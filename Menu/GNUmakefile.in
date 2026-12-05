@@ -128,41 +128,44 @@ Menu_HEADER_FILES = \
 	MediaHub.h \
 	TintedMenuItemCell.h
 
-# Resources
-Menu_RESOURCE_FILES = \
-	Menu.png \
-	Resources/Icons/battery.tiff \
-	Resources/Icons/battery-medium.tiff \
-	Resources/Icons/battery-low.tiff \
-	Resources/Icons/battery-charged.tiff \
-	Resources/Icons/battery-charging.tiff \
-	Resources/Icons/volume-high.tiff \
-	Resources/Icons/volume-medium.tiff \
-	Resources/Icons/volume-low.tiff \
-	Resources/Icons/volume-muted.tiff \
-	Resources/Icons/wlan.tiff \
-	Resources/Icons/wlan-good.tiff \
-	Resources/Icons/wlan-ok.tiff \
-	Resources/Icons/wlan-weak.tiff \
-	Resources/Icons/wlan-disabled.tiff \
-	Resources/Icons/wlan-off.tiff \
-	Resources/Icons/brightness.tiff \
-	Resources/Icons/media-play.tiff \
-	Resources/Icons/media-pause.tiff \
-	Resources/Icons/media-stop.tiff \
-	Resources/Icons/media-next.tiff \
-	Resources/Icons/media-previous.tiff \
-	Resources/Icons/clock.tiff \
-	Resources/Icons/cpu.tiff \
-	Resources/Icons/ram.tiff \
-	Resources/Icons/build-failed.tiff \
-	Resources/Icons/build-unknown.tiff \
-	Resources/Icons/build-running.tiff \
-	Resources/Icons/build-passed.tiff \
-	Resources/Icons/wlan-locked.tiff \
-	Resources/Icons/wlan-good-locked.tiff \
-	Resources/Icons/wlan-ok-locked.tiff \
-	Resources/Icons/wlan-weak-locked.tiff
+# Resources.  The menu extra glyphs are rendered from Resources/Icons/<name>.svg
+# at build time (see the rules after application.make).
+MENU_ICONS = \
+	battery \
+	battery-medium \
+	battery-low \
+	battery-charged \
+	battery-charging \
+	volume-high \
+	volume-medium \
+	volume-low \
+	volume-muted \
+	wlan \
+	wlan-good \
+	wlan-ok \
+	wlan-weak \
+	wlan-disabled \
+	wlan-off \
+	brightness \
+	clock \
+	cpu \
+	ram \
+	build-failed \
+	build-unknown \
+	build-running \
+	build-passed \
+	wlan-locked \
+	wlan-good-locked \
+	wlan-ok-locked \
+	wlan-weak-locked \
+	media-play \
+	media-pause \
+	media-stop \
+	media-next \
+	media-previous
+ICON_OUT_DIR = obj/Icons
+ICON_TIFFS = $(foreach i,$(MENU_ICONS),$(ICON_OUT_DIR)/$(i).tiff)
+Menu_RESOURCE_FILES = Menu.png $(ICON_TIFFS)
 
 # Libraries and frameworks - configured by configure script
 DBUS_LIBS = @DBUS_LIBS@
@@ -253,22 +256,30 @@ include $(GNUSTEP_MAKEFILES)/application.make
 # The SVGs are drawn on the 18px menu extra grid and must be rendered 1:1;
 # any resampling blurs their pixel-aligned edges.  Each TIFF carries an 18px
 # 72 dpi page and a 36px 144 dpi page so NSImage picks a sharp bitmap at
-# GSScaleFactor 1 and 2.  The TIFFs are committed so that building does not
-# need an SVG renderer; run "make icons" after editing an SVG.  Defined after
-# application.make so it does not become the default goal.  svgconvert is
-# built from this repository; ImageMagick's convert only assembles the TIFF
-# pages, so only someone regenerating the icons needs it.
-.PHONY: icons
-icons:
-	set -e; for svg in Resources/Icons/*.svg; do \
-	  tiff=$${svg%.svg}.tiff; \
-	  svgconvert -background none $$svg -resize 18x18! $$tiff.1x.png; \
-	  svgconvert -background none $$svg -resize 36x36! $$tiff.2x.png; \
-	  convert \( $$tiff.1x.png -set units PixelsPerInch -set density 72 \) \
-	    \( $$tiff.2x.png -set units PixelsPerInch -set density 144 \) \
-	    -type TrueColorAlpha -compress lzw -define tiff:alpha=associated $$tiff; \
-	  rm -f $$tiff.1x.png $$tiff.2x.png; \
-	done
+# GSScaleFactor 1 and 2.  svgconvert (built from svgconvert/ in
+# gershwin-components) renders the pages; it only writes PNG, so the small
+# tiffpages tool in Tools/ joins them, as no external image converter may be
+# used by the build.  A missing svgconvert is a hard error, there is no
+# fallback image.  Defined after application.make so these rules do not
+# become the default goal.
+SVGCONVERT := $(shell command -v svgconvert 2>/dev/null || { test -x /System/Library/Tools/svgconvert && echo /System/Library/Tools/svgconvert; })
+TIFFPAGES = Tools/tiffpages/obj/tiffpages
+
+$(TIFFPAGES): Tools/tiffpages/main.m Tools/tiffpages/GNUmakefile
+	@(cd Tools/tiffpages && GNUSTEP_MAKEFILES=$(GNUSTEP_MAKEFILES) MAKEFLAGS= $(MAKE) all)
+
+$(ICON_OUT_DIR)/%.tiff: Resources/Icons/%.svg $(TIFFPAGES)
+	@test -n "$(SVGCONVERT)" || { echo "error: svgconvert not found in PATH or /System/Library/Tools; Menu renders its icons with it (build and install svgconvert/ from gershwin-components first)" >&2; exit 1; }
+	@mkdir -p $(ICON_OUT_DIR)
+	@$(SVGCONVERT) -background none $< -resize 18x18! $@.1x.png
+	@$(SVGCONVERT) -background none $< -resize 36x36! $@.2x.png
+	@$(TIFFPAGES) $@ $@.1x.png 72 $@.2x.png 144
+	@rm -f $@.1x.png $@.2x.png
+
+before-all:: $(ICON_TIFFS)
+
+after-clean::
+	@(cd Tools/tiffpages && GNUSTEP_MAKEFILES=$(GNUSTEP_MAKEFILES) MAKEFLAGS= $(MAKE) clean)
 
 # Build standalone .gsmenuextra bundles after main app is compiled.
 # This runs inside Menu's own nested build, whose GNUSTEP_TYPE/INSTANCE/

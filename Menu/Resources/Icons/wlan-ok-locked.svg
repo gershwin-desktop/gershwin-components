@@ -5,8 +5,8 @@
   <g mask="url(#lockgap)">
   <rect x="7.5" y="13" width="3" height="3" rx="1.5"/>
   <path d="M5.111 12.111 A5.5 5.5 0 0 1 12.889 12.111" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
-  <path d="M2.636 9.636 A9 9 0 0 1 15.364 9.636" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.3"/>
-  <path d="M0.161 7.161 A12.5 12.5 0 0 1 17.839 7.161" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.3"/>
+  <path d="M2.636 9.636 A9 9 0 0 1 15.364 9.636" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.09"/>
+  <path d="M0.161 7.161 A12.5 12.5 0 0 1 17.839 7.161" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.09"/>
   </g>
   <rect x="12" y="13" width="6" height="5" rx="0.75"/>
   <path d="M13.5 13 V11.75 A1.5 1.5 0 0 1 16.5 11.75 V13" fill="none" stroke="#000" stroke-width="1.25"/>

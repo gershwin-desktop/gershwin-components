@@ -51,7 +51,7 @@ int main(void)
       NSColor *white = [NSColor colorWithDeviceRed: 1 green: 1 blue: 1 alpha: 1];
       NSColor *highlight = [NSColor selectedMenuItemTextColor];
       NSImage *icon = [[NSImage alloc]
-                        initWithContentsOfFile: @"../../Resources/Icons/cpu.tiff"];
+                        initWithContentsOfFile: @"../../obj/Icons/cpu.tiff"];
       NSSize iconSize = NSMakeSize(18, 18);
       [icon setSize: iconSize];
       NSArray *iconReps = [icon representations];
@@ -110,7 +110,7 @@ int main(void)
 
       START_SET("menu bar icons updated by an extra")
         NSImage *update = [[NSImage alloc]
-                            initWithContentsOfFile: @"../../Resources/Icons/ram.tiff"];
+                            initWithContentsOfFile: @"../../obj/Icons/ram.tiff"];
         [update setSize: iconSize];
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: @"30%"
                                                       action: NULL

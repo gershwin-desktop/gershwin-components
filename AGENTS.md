@@ -60,10 +60,11 @@ to the SYSTEM domain unless noted.
 - `svgconvert/` is a C++17 command line tool (lunasvg and plutovg vendored
   in `ThirdParty/`, MIT) that renders SVG to PNG and takes ImageMagick
   convert's SVG options (`-background -density -size -resize -gravity
-  -extent`). appwrap and the `gmake icons` targets use it, so no system needs
-  ImageMagick or librsvg. Built with `ctool.make` (no Foundation), installed
-  to `/System/Library/Tools`; never install it as `convert`. Keep the
-  vendored files unchanged; `svgconvert/README.md` says how to update them.
+  -extent`). appwrap, the Menu build and AppGarden's `gmake icons` use it,
+  so no system needs ImageMagick or librsvg. Built with `ctool.make` (no
+  Foundation), installed to `/System/Library/Tools`, before the other
+  components by the top-level install; never install it as `convert`. Keep
+  the vendored files unchanged; `svgconvert/README.md` says how to update them.
 - `UIBridge/` is a DO-based UI-driving server (separate from the DriveUI
   uitest tooling, which moved to gershwin-developer). Do not conflate them.
 
@@ -74,10 +75,16 @@ to the SYSTEM domain unless noted.
   `GNUmakefile.in` and the committed `GNUmakefile` so they stay in sync.
 - Cross-platform blocks fall back on `UNAME_S` (Linux/FreeBSD/NextBSD/OpenBSD).
   Keep every platform's branch working; CI builds FreeBSD, Arch, Debian, OpenBSD.
-- Menu and AppGarden glyphs: edit the `.svg` sources, then run `gmake icons`
-  in that component to regenerate the committed `.tiff` files (svgconvert
-  renders the pages, ImageMagick assembles the TIFF, on a developer machine
-  only). The build itself renders no SVG, and the live images do not ship
+- Menu icons: edit the `.svg` sources in `Menu/Resources/Icons` (listed in
+  `MENU_ICONS` of the GNUmakefile). The build renders each into a two-page TIFF
+  (18 px at 72 dpi, 36 px at 144 dpi) in `obj/Icons` with `svgconvert` and
+  Menu's own build-time helper `Tools/tiffpages`; no rasters are committed and
+  no ImageMagick is needed, only an installed `svgconvert`.
+  `Menu/Tests/check-icons.sh` checks the rendered TIFFs after `gmake`.
+- AppGarden glyphs: edit the `.svg` sources, then run `gmake icons` in
+  AppGarden to regenerate the committed `.tiff` files (svgconvert renders the
+  pages, ImageMagick assembles the TIFF, on a developer machine only). The
+  build itself renders no SVG there, and the live images do not ship
   ImageMagick, so nothing at build or run time may call `convert`/`magick`;
   use `svgconvert` for SVG. A regenerated TIFF is byte-different even when
   visually identical, so don't commit icon churn unless intended.
