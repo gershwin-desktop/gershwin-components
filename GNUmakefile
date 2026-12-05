@@ -95,6 +95,12 @@ install:
 		echo "Installing PackageManager framework..."; \
 		$(MAKE) -C PackageManager install; \
 	fi
+	@# svgconvert renders the icons of Menu during its build, and Phase 2
+	@# goes in ASCII order, which puts Menu before svgconvert.
+	@if [ -d "svgconvert" ] && [ -f "svgconvert/GNUmakefile" ]; then \
+		echo "Installing svgconvert..."; \
+		$(MAKE) -C svgconvert install; \
+	fi
 	@# Phase 2: install everything else
 	@for d in $(filter-out Libraries,$(SUBDIRS)); do \
 		if ( [ -f "$${d}/Makefile.in" ] && ( [ ! -f "$${d}/Makefile" ] || [ "$${d}/Makefile.in" -nt "$${d}/Makefile" ] ) ) || \
