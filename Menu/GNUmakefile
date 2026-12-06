@@ -221,9 +221,10 @@ AS_NEEDED_FLAG = $(shell ld --help 2>/dev/null | grep -q -- '--as-needed' && ech
 
 # ── libdbus, and the menu extras that need it ─────────────────────────────
 # Menu's own bus connection needs libdbus, and configure will not write a
-# makefile without it.  The MediaExtra is a separate matter: it steers
-# media players over MPRIS2, so where libdbus is not there it has nothing
-# to steer anything with, and it is left out of the build and out of the
+# makefile without it.  The MediaExtra and the NotificationsExtra are a
+# separate matter: one steers media players over MPRIS2, the other serves
+# org.freedesktop.Notifications, so where libdbus is not there they have
+# nothing to talk over, and they are left out of the build and out of the
 # installation instead of failing either.
 #
 # The answer comes from has-libdbus.sh, which compiles a program using both
@@ -244,8 +245,8 @@ MENU_EXTRA_DIRS = ClockExtra BatteryExtra CPUExtra RAMExtra WLANExtra SoundExtra
 MENU_EXTRA_BUNDLES = ClockExtra/Clock BatteryExtra/Battery CPUExtra/CPU RAMExtra/RAM \
 	WLANExtra/WLAN SoundExtra/Sound BrightnessExtra/Brightness BuildMonitorExtra/BuildMonitor KeyboardExtra/Keyboard
 ifeq ($(HAVE_LIBDBUS),yes)
-MENU_EXTRA_DIRS += MediaExtra
-MENU_EXTRA_BUNDLES += MediaExtra/Media
+MENU_EXTRA_DIRS += MediaExtra NotificationsExtra
+MENU_EXTRA_BUNDLES += MediaExtra/Media NotificationsExtra/Notifications
 endif
 
 # Canonical install location for Menu.app

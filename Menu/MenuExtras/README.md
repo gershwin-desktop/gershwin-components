@@ -92,7 +92,10 @@ that asks.
 An extra that cannot do anything without a library is left out of the build
 and out of the installation where that library is missing, and is skipped
 quietly rather than failing. `MediaExtra` steers media players over MPRIS2,
-so it is built only where `libdbus` is; Menu's own `GNUmakefile` compiles a
+and `NotificationsExtra` serves `org.freedesktop.Notifications` (translucent
+panels at the top right, Do Not Disturb in its menu; it never takes the name
+from another notification daemon, so stop that one first), so both are built
+only where `libdbus` is; Menu's own `GNUmakefile` compiles a
 one-line program against `<dbus/dbus.h>` and `$(DBUS_LIBS)` to find out, and
 the two lists of extras - the directories to build and the bundles to
 install - are kept in `MENU_EXTRA_DIRS` and `MENU_EXTRA_BUNDLES` so they

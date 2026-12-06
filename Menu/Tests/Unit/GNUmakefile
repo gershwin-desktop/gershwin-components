@@ -2,7 +2,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry
+TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -246,5 +246,28 @@ t_ProcessHogMonitor_INCLUDE_DIRS += -I../../../Processes
 ../../ProcessHogMonitor.m_FILE_FLAGS += $(ARCFLAGS)
 ../../../Processes/ProcessInfo.m_FILE_FLAGS += -DGS_WITH_ARC=1 $(ARCFLAGS)
 ../../../Processes/ProcessHealth.m_FILE_FLAGS += -DGS_WITH_ARC=1 $(ARCFLAGS)
+
+t_NotificationCenter_OBJC_FILES = t_NotificationCenter.m ../../MenuExtras/NotificationsExtra/NotificationCenter.m
+t_NotificationCenter_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
+../../MenuExtras/NotificationsExtra/NotificationCenter.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+
+t_NotificationText_OBJC_FILES = t_NotificationText.m ../../MenuExtras/NotificationsExtra/NotificationText.m
+t_NotificationText_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
+../../MenuExtras/NotificationsExtra/NotificationText.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+
+t_NotificationIcon_OBJC_FILES = t_NotificationIcon.m ../../MenuExtras/NotificationsExtra/NotificationIcon.m \
+	../../MenuExtras/NotificationsExtra/NotificationCenter.m
+t_NotificationIcon_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
+t_NotificationIcon_TOOL_LIBS += -lgnustep-gui
+../../MenuExtras/NotificationsExtra/NotificationIcon.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+
+t_NotificationStackLayout_OBJC_FILES = t_NotificationStackLayout.m ../../MenuExtras/NotificationsExtra/NotificationStackLayout.m
+t_NotificationStackLayout_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
+../../MenuExtras/NotificationsExtra/NotificationStackLayout.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+
+t_NotificationShape_OBJC_FILES = t_NotificationShape.m ../../MenuExtras/NotificationsExtra/NotificationShape.m
+t_NotificationShape_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
+t_NotificationShape_TOOL_LIBS += -lgnustep-gui -lX11
+../../MenuExtras/NotificationsExtra/NotificationShape.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make
