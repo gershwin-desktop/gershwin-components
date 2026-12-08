@@ -79,9 +79,21 @@
  * (2400x35 instead of 1920x28 after the primary moved below a 100%
  * monitor). */
 @interface MenuBarWindow : NSWindow
+@property (nonatomic, weak) AppMenuWidget *pressListener;
 @end
 
 @implementation MenuBarWindow
+
+/* Every press anywhere in the bar, including empty space and menu extras,
+ * which start no menu tracking, is a click outside the current app. */
+- (void)sendEvent:(NSEvent *)event
+{
+    NSEventType type = [event type];
+    if (type == NSLeftMouseDown || type == NSRightMouseDown || type == NSOtherMouseDown) {
+        [self.pressListener noteMenuBarPressed];
+    }
+    [super sendEvent:event];
+}
 
 - (void)applicationDidChangeScreenParameters:(NSNotification *)notification
 {
@@ -1420,6 +1432,7 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     NSDebugLLog(@"gwcomp", @"MenuController: Setting up protocol manager connection");
     // Set up the AppMenuWidget with the protocol manager
     [self.appMenuWidget setProtocolManager:[MenuProtocolManager sharedManager]];
+    [(MenuBarWindow *)self.menuBar setPressListener:self.appMenuWidget];
     NSDebugLLog(@"gwcomp", @"MenuController: Protocol manager connected to AppMenuWidget");
     
     // Update all protocol handlers with the AppMenuWidget reference

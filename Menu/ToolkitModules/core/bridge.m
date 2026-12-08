@@ -298,6 +298,11 @@ static void CollectStates(const GadNode *node, NSMutableArray *out)
   /* GTK has no application-level menu without a window. */
 }
 
+- (oneway void)menuBarDidBeginTracking
+{
+  /* The toolkit closes its own popups on the grab the menu bar takes. */
+}
+
 @end
 
 #pragma mark C interface

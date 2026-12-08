@@ -44,6 +44,9 @@
 // current (pulled or pushed within the TTL).  Implemented only by
 // GNUStepMenuImporter; the click path uses it to skip the synchronous pull.
 - (BOOL)menuStatesAreFreshForWindow:(unsigned long)windowId withinTTL:(NSTimeInterval)ttl;
+// Tell the client the menu bar was pressed.  Implemented only by
+// GNUStepMenuImporter.
+- (void)noteMenuBarTrackingForWindow:(unsigned long)windowId pid:(pid_t)pid;
 // Application-level (windowless-app) menus.  Implemented only by
 // GNUStepMenuImporter; the other importers return NO/nil.
 - (BOOL)hasApplicationMenuForPID:(pid_t)pid;
@@ -111,6 +114,10 @@ typedef NS_ENUM(NSInteger, MenuProtocolType) {
 // Returns YES when the window's enabled/checkmark states are known to be
 // current within the TTL, so callers can skip the synchronous pull.
 - (BOOL)menuStatesAreFreshForWindow:(unsigned long)windowId withinTTL:(NSTimeInterval)ttl;
+
+// Tell the window's client (windowId 0: the windowless app pid's) that the
+// menu bar was pressed, so it can close what an outside click closes.
+- (void)noteMenuBarTrackingForWindow:(unsigned long)windowId pid:(pid_t)pid;
 
 // Re-register the global shortcuts for the given window's menu by delegating
 // to the protocol handler that manages the window.

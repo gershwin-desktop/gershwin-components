@@ -87,6 +87,9 @@ extern NSString * const AppMenuWidgetDidRebuildMenuNotification;
 - (void)updateForActiveWindow;
 - (void)updateForActiveWindowId:(unsigned long)windowId;
 - (void)clearMenu;
+// Tell the current app that the menu bar was pressed, as any outside click
+// would; repeats for one press are harmless.
+- (void)noteMenuBarPressed;
 - (void)clearMenuAndHideView;
 - (void)displayMenuForWindow:(unsigned long)windowId;
 - (void)setupMenuViewWithMenu:(NSMenu *)menu;

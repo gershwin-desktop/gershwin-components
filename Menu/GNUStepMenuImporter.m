@@ -126,6 +126,7 @@ static NSString *const kGershwinMenuClientNamePrefix = @"io.github.gershwin-desk
 // (connectionWithRegisteredName:) must never run on the main thread, or the
 // whole menu bar freezes while a window switch is being processed.
 @property (nonatomic) dispatch_queue_t menuScanQueue;
+- (void)_sendMenuBarTrackingToClient:(NSArray *)clientAndPort;
 @end
 
 /* What a rebuild of the menu bar shows: titles, separators, shortcuts and
@@ -1885,6 +1886,75 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
         self.lastStateRefreshByWindow[@(windowId)] = @([NSDate timeIntervalSinceReferenceDate]);
     }
     return YES;
+}
+
+- (void)noteMenuBarTrackingForWindow:(unsigned long)windowId pid:(pid_t)pid
+{
+    NSString *clientName = nil;
+    if (windowId != 0) {
+        clientName = [self.clientNamesByWindow objectForKey:@(windowId)];
+    } else if (pid > 0) {
+        clientName = [self _clientNameForPID:pid];
+    }
+    if (!clientName) return;
+
+    if ([GNUStepMenuActionHandler existingConnectionForClient:clientName]) {
+        [self _sendMenuBarTrackingToClient:@[clientName]];
+        return;
+    }
+    /* No probe has cached this client yet, or its port went stale.  Look up
+       only the port off the main thread, so the press never waits on the
+       name server.  Not a whole connection as the probes make: when that
+       worker-thread connection goes away it invalidates the shared send
+       port, and the cache is empty again by the next press. */
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        @autoreleasepool {
+            NSPort *port = nil;
+            @try {
+                port = [[NSPortNameServer systemDefaultPortNameServer] portForName:clientName];
+            } @catch (NSException *e) {
+                port = nil;
+            }
+            if (!port) return;
+            /* Not dispatch_get_main_queue(), which GNUstep's run loop does
+               not drain while Menu idles, and in the tracking mode too: the
+               press usually starts menu tracking, which would hold the send
+               until the menu closes. */
+            [self performSelectorOnMainThread:@selector(_sendMenuBarTrackingToClient:)
+                                   withObject:@[clientName, port]
+                                waitUntilDone:NO
+                                        modes:@[NSDefaultRunLoopMode, NSEventTrackingRunLoopMode]];
+        }
+    });
+}
+
+/* clientAndPort: the client name, and the port looked up for it when the
+   cache had none. */
+- (void)_sendMenuBarTrackingToClient:(NSArray *)clientAndPort
+{
+    NSString *clientName = clientAndPort[0];
+    NSConnection *connection = [GNUStepMenuActionHandler existingConnectionForClient:clientName];
+    if (!connection && [clientAndPort count] > 1) {
+        NSPort *receivePort = [[NSConnection defaultConnection] receivePort];
+        NSPort *sendPort = clientAndPort[1];
+        if ([receivePort isMemberOfClass:[sendPort class]]) {
+            connection = [NSConnection connectionWithReceivePort:receivePort sendPort:sendPort];
+            [GNUStepMenuActionHandler cacheConnection:connection forClient:clientName];
+        }
+    }
+    if (!connection || ![connection isValid]) return;
+    [connection setRequestTimeout:0.3];
+    [connection setReplyTimeout:0.3];
+    @try {
+        id proxy = [connection rootProxy];
+        /* The protocol gives the proxy the oneway signature locally, so the
+           send costs no method-signature round trip and never waits for a
+           reply, even from a client that does not know the method. */
+        [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
+        [(id<GSGNUstepMenuClient>)proxy menuBarDidBeginTracking];
+    } @catch (NSException *e) {
+        NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: menuBarDidBeginTracking to %@ failed: %@", clientName, e);
+    }
 }
 
 /* Returns YES when the enabled/checkmark states for the window are known to be

@@ -1601,6 +1601,12 @@ static int handleX11Error(Display *display, XErrorEvent *event)
     (void)menu;
 }
 
+- (void)noteMenuBarPressed
+{
+    [self.protocolManager noteMenuBarTrackingForWindow:self.currentWindowId
+                                                   pid:self.currentWindowPID];
+}
+
 /* Called via NSMenuDidBeginTrackingNotification for the main menu.
    GNUstep's NSMenuView does not call the menuWillOpen: delegate method and
    does not post NSMenuDidBeginTrackingNotification for submenus (they use
@@ -1631,6 +1637,12 @@ static int handleX11Error(Display *display, XErrorEvent *event)
     /* Mark tracking so populateSystemMenu never restructures the live menu. */
     self.menuTracking = YES;
     unsigned long windowId = self.currentWindowId;
+
+    /* Before any freshness gate: the client must hear of every press, as it
+       would of any other outside click, not only of those that pull states.
+       MenuBarWindow reports presses too; this also covers tracking that
+       starts without one. */
+    [self noteMenuBarPressed];
 
     if (windowId == 0) {
         /* Application-level menu (windowless app): refresh enabled/checkmark

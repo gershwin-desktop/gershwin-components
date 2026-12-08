@@ -626,6 +626,16 @@
     return YES;
 }
 
+- (void)noteMenuBarTrackingForWindow:(unsigned long)windowId pid:(pid_t)pid
+{
+    /* Only GNUstep clients have a channel for the notice; GTK and DBus menus
+       learn of the press through their own toolkit. */
+    id<MenuProtocolHandler> handler = [self handlerForType:MenuProtocolTypeGNUstep];
+    if (handler && [handler respondsToSelector:@selector(noteMenuBarTrackingForWindow:pid:)]) {
+        [handler noteMenuBarTrackingForWindow:windowId pid:pid];
+    }
+}
+
 #pragma mark - Cleanup
 
 - (void)cleanup

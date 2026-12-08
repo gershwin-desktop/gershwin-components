@@ -27,6 +27,10 @@
 // synchronous pull.  Windows we do not track report YES.
 - (BOOL)menuStatesAreFreshForWindow:(unsigned long)windowId withinTTL:(NSTimeInterval)ttl;
 
+// Tell the client of the window (windowId 0: of the windowless app pid) that
+// the menu bar was pressed.  Never blocks; see menuBarDidBeginTracking.
+- (void)noteMenuBarTrackingForWindow:(unsigned long)windowId pid:(pid_t)pid;
+
 // The authoritative current menu client name for a window (from the last
 // accepted menu push).  Menu item actions use this instead of the possibly
 // stale client name embedded in a menu item left over from a previous app

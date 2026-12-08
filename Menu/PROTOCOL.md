@@ -518,6 +518,22 @@ window, using the client name (`io.github.gershwin-desktop.MenuClient.<pid>`).
 Menu.app calls this (on cached connections only, never blocking on name lookup)
 when it started after the windowless app, so the app re-pushes its menu.
 
+## Menu Bar Tracking Notice
+
+```objectivec
+- (oneway void)menuBarDidBeginTracking;
+```
+
+Menu.app sends this to the client of the current window (or of the windowless
+app) each time the user presses the menu bar, before it decides whether item
+states need a pull.  A press in the menu bar never reaches the client and does
+not make it resign key or active, so without this notice the client cannot
+close what any other outside click closes, such as transient popovers.  It is
+oneway, with short timeouts, and the client's port is looked up off the main
+thread when no connection is cached, so a press never waits on a client: one
+that does not implement the method logs an unknown selector and Menu.app is
+not affected.
+
 ### Root-window coordination with the window manager
 
 Two Gershwin root properties connect Menu.app and the WM:

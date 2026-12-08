@@ -58,4 +58,11 @@
 // has but nothing changed, or the complete new menu data.  Clients that do not
 // implement it are not asked again.  Must respond promptly (< 300 ms).
 - (bycopy id)refreshedMenuDataForWindow:(NSNumber *)windowId;
+
+// The user pressed the menu bar.  The menu bar is another process, so the
+// client sees neither the click nor a loss of key or active status; this is
+// how it learns to close what an outside click closes (transient popovers).
+// Sent on every press, never only when states are stale.  Oneway, so a client
+// without the method cannot block or break Menu.app.
+- (oneway void)menuBarDidBeginTracking;
 @end
