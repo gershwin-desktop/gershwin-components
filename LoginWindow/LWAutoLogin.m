@@ -6,7 +6,7 @@
 
 #import "LWAutoLogin.h"
 
-#ifndef __linux__
+#if !defined(__linux__) && !defined(__OpenBSD__)
 #include <sys/types.h>
 #include <sys/sysctl.h>
 #endif
@@ -79,6 +79,10 @@ NSString *LWBootIdentity(void)
                                                     error:NULL];
     return bootId ? [bootId stringByTrimmingCharactersInSet:
                         [NSCharacterSet whitespaceAndNewlineCharacterSet]] : @"";
+#elif defined(__OpenBSD__)
+    /* OpenBSD has no boot identity and no sysctlbyname; its rc empties
+     * /var/run at boot, which is what makes the marker per boot there. */
+    return @"";
 #else
     /* Not kern.boottime: ntpd steps the clock after boot and that value moves
      * with it, so the marker would stop matching and a later LoginWindow
