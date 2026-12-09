@@ -55,6 +55,7 @@
     pid_t xServerPid;
     pid_t _cjkFontHelperPid;
     BOOL isTerminating;
+    BOOL autoLoginPending;
     KeyboardManager *_keyboardManager;
     NSWindow *_logWindow;
     NSTextView *_logTextView;
@@ -89,6 +90,7 @@
 - (void)shakeWindow;
 - (void)saveLastLoggedInUser:(NSString *)username;
 - (NSString *)loadLastLoggedInUser;
+- (NSString *)userToPrefill;
 - (void)saveLastSession:(NSString *)sessionExec;
 - (NSString *)loadLastSession;
 - (void)updateLoginButtonState;

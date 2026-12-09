@@ -6,6 +6,7 @@
 
 #import "LoginWindow.h"
 #import "LWLanguageNames.h"
+#import "LWAutoLogin.h"
 #import "LWCJKFont.h"
 #import <pwd.h>
 #import <unistd.h>
@@ -334,6 +335,11 @@ static void runConsoleUserTool(const char *verb, const char *user)
     // layout before any NSLocalizedString call is made.
     [self applyDetectedLanguage];
 
+    // Decided before the panel exists: with automatic login it must never
+    // appear, it only shows after the user logs out.
+    NSString *autoLoginUser = [self autoLoginUserForThisBoot];
+    autoLoginPending = (autoLoginUser != nil);
+
     // Log window is created lazily on Cmd+L (showKeyboardLayoutLog:)
     [self createLoginWindow];
 
@@ -342,19 +348,21 @@ static void runConsoleUserTool(const char *verb, const char *user)
     // bundle cached a different language before detection ran.
     [self updateLocalizedStrings];
 
-    // Validate LoginWindow.plist security BEFORE anything accesses it
-    if (![self validateLoginWindowPreferencesFile]) {
-        NSDebugLLog(@"gwcomp", @"[DEBUG] LoginWindow.plist validation failed, skipping auto-login");
-    } else {
-        // Check for auto-login user after window is created but before showing it
-        [self checkAutoLogin];
+    if (autoLoginUser) {
+        [self startAutoLoginOnce:autoLoginUser];
     }
+    // Every path that does not end in a running session shows the panel.
+    autoLoginPending = NO;
 
     // Load desktop background (image or solid color) and set X11 root window
     // background. NextBSD already painted its solid root in createLoginWindow,
     // before the panel was ordered front.
     if (!LWIsNextBSD()) {
         [self loadDesktopBackground];
+    }
+
+    if (sessionPid > 0) {
+        return;
     }
 
     [loginWindow makeKeyAndOrderFront:self];
@@ -1126,8 +1134,10 @@ static NSDictionary *parseStringsFile(NSString *path)
         [self renderDesktopBackground];
     }
 
-    [loginWindow makeKeyAndOrderFront:self];
-    [loginWindow makeMainWindow];
+    if (!autoLoginPending) {
+        [loginWindow makeKeyAndOrderFront:self];
+        [loginWindow makeMainWindow];
+    }
     [loginWindow setIgnoresMouseEvents:NO];
     [loginWindow setAcceptsMouseMovedEvents:YES];
     
@@ -1263,7 +1273,9 @@ static NSDictionary *parseStringsFile(NSString *path)
     // Set initial focus
     [loginWindow makeFirstResponder:usernameField];
     // Make window key and main to accept input
-    [loginWindow makeKeyAndOrderFront:self];
+    if (!autoLoginPending) {
+        [loginWindow makeKeyAndOrderFront:self];
+    }
     [loginWindow setIgnoresMouseEvents:NO];
     [loginWindow setAcceptsMouseMovedEvents:YES];
     
@@ -1271,7 +1283,7 @@ static NSDictionary *parseStringsFile(NSString *path)
     [passwordField setNextKeyView:usernameField];
     
     // Load and pre-fill last logged-in user
-    NSString *lastUser = [self loadLastLoggedInUser];
+    NSString *lastUser = [self userToPrefill];
     if (lastUser) {
         [usernameField setStringValue:lastUser];
         NSDebugLLog(@"gwcomp", @"[DEBUG] Pre-filled username field with last logged-in user: %@", lastUser);
@@ -1912,46 +1924,47 @@ static NSDictionary *parseStringsFile(NSString *path)
     return YES;
 }
 
-- (void)checkAutoLogin
+// Who to log in automatically at this boot, or nil. A configured
+// autoLoginUser wins; without one the rule in LWAutoLogin.h applies, so the
+// Live ISOs of every OS need no configuration. A LoginWindow.plist with unsafe
+// ownership or mode disables both, since anybody could have named an account.
+- (NSString *)autoLoginUserForThisBoot
 {
-    NSDebugLLog(@"gwcomp", @"[DEBUG] Checking for auto-login user");
-    
-    // File has already been validated in applicationDidFinishLaunching
-    // Read the autoLoginUser from system-wide LoginWindow.plist like other settings
     NSString *plistPath = [self getLoginWindowPreferencesPath];
-    
-    NSDictionary *plistData = [NSDictionary dictionaryWithContentsOfFile:plistPath];
-    NSString *autoLoginUser = [plistData objectForKey:@"autoLoginUser"];
-    
-    NSDebugLLog(@"gwcomp", @"[DEBUG] Auto-login setting from LoginWindow.plist (%@): %@",
-          plistPath, autoLoginUser ? autoLoginUser : @"(none)");
-    
-    if (autoLoginUser && [autoLoginUser length] > 0) {
-        NSDebugLLog(@"gwcomp", @"[DEBUG] Auto-login user found: %@", autoLoginUser);
-        
-        // Verify that the user exists
-        const char *user_cstr = [autoLoginUser UTF8String];
-        struct passwd *pwd = getpwnam(user_cstr);
-        
-        if (pwd) {
-            NSDebugLLog(@"gwcomp", @"[DEBUG] Auto-login user verified, starting session automatically");
-            
-            // Hide the login window immediately since we're auto-logging in
-            [loginWindow orderOut:self];
-            
-            // Set the username field (for logging purposes)
-            [usernameField setStringValue:autoLoginUser];
-            [self updatePasswordFieldVisibility];
-            
-            // Start the session without password authentication for auto-login
-            // Note: This bypasses password authentication for auto-login
-            [self startAutoLoginSession:autoLoginUser];
-        } else {
-            NSDebugLLog(@"gwcomp", @"[DEBUG] Auto-login user '%@' not found in system, showing login window", autoLoginUser);
+    id configured = nil;
+    if ([[NSFileManager defaultManager] fileExistsAtPath:plistPath]) {
+        if (![self validateLoginWindowPreferencesFile]) {
+            return nil;
         }
-    } else {
-        NSDebugLLog(@"gwcomp", @"[DEBUG] No auto-login user configured, showing login window");
+        configured = [[NSDictionary dictionaryWithContentsOfFile:plistPath] objectForKey:@"autoLoginUser"];
     }
+
+    if ([configured isKindOfClass:[NSString class]] && [configured length] > 0) {
+        if (getpwnam([configured UTF8String]) == NULL) {
+            NSLog(@"[LoginWindow] autoLoginUser '%@' does not exist, showing the login window", configured);
+            return nil;
+        }
+        if (LWAutoLoginDoneThisBoot(LWAutoLoginMarkerPath, LWBootIdentity())) {
+            return nil;
+        }
+        return configured;
+    }
+    return LWSystemRuleAutoLoginUser();
+}
+
+- (void)startAutoLoginOnce:(NSString *)username
+{
+    // Recorded before the session starts: a LoginWindow that is restarted
+    // (crash, KeepAlive, respawn) must show the panel, not log in again.
+    if (!LWRecordAutoLogin(LWAutoLoginMarkerPath, LWBootIdentity())) {
+        NSLog(@"[LoginWindow] Cannot write %@, not logging in automatically", LWAutoLoginMarkerPath);
+        return;
+    }
+    [usernameField setStringValue:username];
+    [self updatePasswordFieldVisibility];
+    // The name to type after logging out is the one this session used.
+    [self saveLastLoggedInUser:username];
+    [self startAutoLoginSession:username];
 }
 
 - (void)startAutoLoginSession:(NSString *)username
@@ -2881,7 +2894,7 @@ static bool isDetachedDaemon(const char *comm)
     [passwordField setStringValue:@""];
     
     // Load and pre-fill last logged-in user instead of clearing username
-    NSString *lastUser = [self loadLastLoggedInUser];
+    NSString *lastUser = [self userToPrefill];
     if (lastUser) {
         [usernameField setStringValue:lastUser];
         NSDebugLLog(@"gwcomp", @"[DEBUG] Pre-filled username field with last logged-in user: %@", lastUser);
@@ -2968,6 +2981,14 @@ static bool isDetachedDaemon(const char *comm)
     } else {
         NSDebugLLog(@"gwcomp", @"[DEBUG] Failed to save last logged-in user to %@", plistPath);
     }
+}
+
+// The last user, else "admin" where that account has no password: on a fresh
+// system nothing else says which name to type.
+- (NSString *)userToPrefill
+{
+    NSString *lastUser = [self loadLastLoggedInUser];
+    return lastUser ? lastUser : LWSystemPrefillUser();
 }
 
 - (NSString *)loadLastLoggedInUser

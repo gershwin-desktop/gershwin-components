@@ -13,7 +13,21 @@ A simple, minimalist login manager for GNUstep-based desktop environments.
 4. Disable other display managers (gdm, lightdm, etc.) in `/etc/rc.conf`
 
 
-## Enabling
+## Automatic login
+
+Without any configuration, LoginWindow logs in automatically when the local
+directory (`/Local/Library/DirectoryServices/Users.plist`) holds exactly one
+account, named `admin`, with `noPassword` set, and the machine is not joined
+to a directory server (no `/Network` line in `/etc/fstab`). This is how every
+Live ISO boots straight into the desktop. Setting a password or adding a
+second account turns it off.
+
+Automatic login happens once per boot, also with `autoLoginUser` below: after
+logging out, and after a restart of LoginWindow, the login window is shown.
+`/var/run/LoginWindow.autologin` records the boot. The name field shows the
+last user, or `admin` when that account has no password.
+
+## Enabling for another account
 
 Create the local preferences directory if it doesn't exist
 
