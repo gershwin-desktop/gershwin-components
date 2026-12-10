@@ -24,7 +24,9 @@ Keychain_OBJC_FILES = \
 	UI/KCAppDelegate.m
 
 # Generated below with the installed executable's path in it.
+Keychain_APPLICATION_ICON = Keychain.png
 Keychain_RESOURCE_FILES = \
+	Resources/Keychain.png \
 	org.freedesktop.secrets.service \
 	Resources/README-dbus-activation.txt
 
