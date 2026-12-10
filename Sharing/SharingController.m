@@ -196,18 +196,28 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 
 - (BOOL)runHelperWithSudo:(NSString *)command
 {
-    // Use sudo -A -E to prompt for password if needed
-    // -A uses SUDO_ASKPASS for graphical password prompt (if set in environment)
-    // -E preserves environment
-    NSString *fullCommand = [NSString stringWithFormat:@"sudo -A -E %@ %@", helperPath, command];
-    
-    // Use NSTask with /bin/sh to run the sudo command
+    return [self runHelperWithSudoArguments:[NSArray arrayWithObject:command]];
+}
+
+- (BOOL)runHelperWithSudoArguments:(NSArray *)arguments
+{
+    NSString *command = [arguments componentsJoinedByString:@" "];
+    /* sudo -A asks through SUDO_ASKPASS, -E keeps it.  The helper and its
+       arguments go to sudo as separate words, with no shell in between, so
+       nothing the user typed (such as a computer name) is ever parsed. */
+    NSString *sudoPath = @"/usr/bin/sudo";
+    if (![[NSFileManager defaultManager] isExecutableFileAtPath:sudoPath]) {
+        sudoPath = @"/usr/local/bin/sudo";
+    }
+    NSMutableArray *sudoArguments = [NSMutableArray arrayWithObjects:@"-A", @"-E", helperPath, nil];
+    [sudoArguments addObjectsFromArray:arguments];
+
     NSTask *task = [[NSTask alloc] init];
     NSPipe *pipe = [NSPipe pipe];
     NSPipe *errorPipe = [NSPipe pipe];
     
-    [task setLaunchPath:@"/bin/sh"];
-    [task setArguments:[NSArray arrayWithObjects:@"-c", fullCommand, nil]];
+    [task setLaunchPath:sudoPath];
+    [task setArguments:sudoArguments];
     [task setStandardOutput:pipe];
     [task setStandardError:errorPipe];
     
@@ -534,8 +544,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     
     NSDebugLog(@"SharingController: Setting hostname to: %@", newHostname);
     
-    NSString *command = [NSString stringWithFormat:@"set-hostname %@", newHostname];
-    BOOL success = [self runHelperWithSudo:command];
+    BOOL success = [self runHelperWithSudoArguments:
+                             [NSArray arrayWithObjects:@"set-hostname", newHostname, nil]];
     
     if (success) {
         ASSIGN(currentHostname, newHostname);
