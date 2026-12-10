@@ -11,6 +11,14 @@
 //
 
 #import "NetworkSetupSteps.h"
+#import <AppearanceMetrics.h>
+
+/* The assistant card is 378 points wide; labels end 8 points before the
+ * controls, as on the other assistants' pages. */
+static const CGFloat NSNPageWidth = 378.0;
+static const CGFloat NSNLabelWidth = 120.0;
+static const CGFloat NSNControlX = 120.0 + METRICS_SPACE_8;
+static const CGFloat NSNRowGap = 12.0;
 
 @implementation NSNetworkConfigStep
 
@@ -20,8 +28,8 @@
 {
     if (self = [super init]) {
         NSDebugLLog(@"gwcomp", @"[NSNetworkConfigStep] init");
-        self.stepTitle = @"Network Configuration";
-        self.stepDescription = @"Configure your network interface settings";
+        self.stepTitle = NSLocalizedString(@"Network Configuration", @"");
+        self.stepDescription = NSLocalizedString(@"Choose the network interface and how it gets its address.", @"");
         [self setupView];
     }
     return self;
@@ -43,107 +51,76 @@
     [super dealloc];
 }
 
+static NSTextField *NSNAddLabel(NSView *parent, NSString *title, CGFloat y)
+{
+    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, y - 3, NSNLabelWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    [label setStringValue:title];
+    [label setBezeled:NO];
+    [label setDrawsBackground:NO];
+    [label setEditable:NO];
+    [label setSelectable:NO];
+    [label setAlignment:NSRightTextAlignment];
+    [parent addSubview:label];
+    return [label autorelease];
+}
+
+- (NSTextField *)addressFieldAtY:(CGFloat)y label:(NSString *)title
+{
+    NSNAddLabel(_stepView, title, y);
+    NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(NSNControlX, y, NSNPageWidth - NSNControlX, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    [field setEnabled:NO];
+    [_stepView addSubview:field];
+    return field;
+}
+
 - (void)setupView
 {
     NSDebugLLog(@"gwcomp", @"[NSNetworkConfigStep] setupView");
-    // Match installer card inner area (approx 354x204)
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 354, 204)];
-    CGFloat left = 24.0; // Standard left margin  
-    CGFloat rightInset = 24.0; // Standard right margin
-    CGFloat fieldX = 154.0; // Adjusted for new left margin
-    CGFloat fieldW = 354.0 - fieldX - rightInset; // Recalculated width
+    /* Three groups from the top: the interface, how it gets its address,
+     * and the manual address fields, which only take input when manual
+     * configuration is chosen. */
+    const CGFloat rowHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    const CGFloat radioHeight = 18.0;
+    const CGFloat height = rowHeight + METRICS_SPACE_16
+        + 2 * radioHeight + METRICS_SPACE_8 + METRICS_SPACE_16
+        + 4 * rowHeight + 3 * NSNRowGap;
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, NSNPageWidth, height)];
 
-    // Interface selection with standard spacing
-    NSTextField *interfaceLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(left, 172, 120, 16)];
-    [interfaceLabel setStringValue:NSLocalizedString(@"Network Interface:", @"")];
-    [interfaceLabel setBezeled:NO];
-    [interfaceLabel setDrawsBackground:NO];
-    [interfaceLabel setEditable:NO];
-    [interfaceLabel setSelectable:NO];
-    [_stepView addSubview:interfaceLabel];
-    [interfaceLabel release];
-
-    _interfacePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(fieldX, 168, fieldW, 24)];
+    CGFloat y = height - rowHeight;
+    NSNAddLabel(_stepView, NSLocalizedString(@"Network Interface:", @""), y);
+    _interfacePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(NSNControlX, y, NSNPageWidth - NSNControlX, rowHeight)];
     [_interfacePopup addItemWithTitle:NSLocalizedString(@"em0 (Ethernet)", @"")];
     [_interfacePopup addItemWithTitle:NSLocalizedString(@"wlan0 (Wireless)", @"")];
     [_interfacePopup addItemWithTitle:NSLocalizedString(@"re0 (Ethernet)", @"")];
     [_stepView addSubview:_interfacePopup];
 
-    // Configuration method radio buttons (compact)
-    _dhcpRadio = [[NSButton alloc] initWithFrame:NSMakeRect(left, 140, 322, 18)];
+    y -= METRICS_SPACE_16 + radioHeight;
+    NSNAddLabel(_stepView, NSLocalizedString(@"Configure:", @""), y);
+    _dhcpRadio = [[NSButton alloc] initWithFrame:NSMakeRect(NSNControlX, y, NSNPageWidth - NSNControlX, radioHeight)];
     [_dhcpRadio setButtonType:NSRadioButton];
-    [_dhcpRadio setTitle:@"Obtain IP address automatically (DHCP)"];
-    [_dhcpRadio setState:NSOnState]; // Default selection
+    [_dhcpRadio setTitle:NSLocalizedString(@"Using DHCP", @"")];
+    [_dhcpRadio setState:NSOnState];
     [_dhcpRadio setTarget:self];
     [_dhcpRadio setAction:@selector(configMethodChanged:)];
     [_stepView addSubview:_dhcpRadio];
 
-    _manualRadio = [[NSButton alloc] initWithFrame:NSMakeRect(left, 118, 322, 18)];
+    y -= METRICS_SPACE_8 + radioHeight;
+    _manualRadio = [[NSButton alloc] initWithFrame:NSMakeRect(NSNControlX, y, NSNPageWidth - NSNControlX, radioHeight)];
     [_manualRadio setButtonType:NSRadioButton];
-    [_manualRadio setTitle:@"Use manual configuration"];
+    [_manualRadio setTitle:NSLocalizedString(@"Manually", @"")];
     [_manualRadio setState:NSOffState];
     [_manualRadio setTarget:self];
     [_manualRadio setAction:@selector(configMethodChanged:)];
     [_stepView addSubview:_manualRadio];
 
-    // Manual configuration fields (initially disabled)
-    // Row Y origins for fields
-    CGFloat row1Y = 104.0;
-    CGFloat row2Y = 76.0;
-    CGFloat row3Y = 48.0;
-    CGFloat row4Y = 20.0;
-
-    NSTextField *ipLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(left + 24, row1Y + 4, 100, 16)];
-    [ipLabel setStringValue:NSLocalizedString(@"IP Address:", @"")];
-    [ipLabel setBezeled:NO];
-    [ipLabel setDrawsBackground:NO];
-    [ipLabel setEditable:NO];
-    [ipLabel setSelectable:NO];
-    [_stepView addSubview:ipLabel];
-    [ipLabel release];
-
-    _ipAddressField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldX, row1Y, fieldW, 22)];
-    [_ipAddressField setEnabled:NO];
-    [_stepView addSubview:_ipAddressField];
-
-    NSTextField *maskLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(left + 24, row2Y + 4, 100, 16)];
-    [maskLabel setStringValue:NSLocalizedString(@"Subnet Mask:", @"")];
-    [maskLabel setBezeled:NO];
-    [maskLabel setDrawsBackground:NO];
-    [maskLabel setEditable:NO];
-    [maskLabel setSelectable:NO];
-    [_stepView addSubview:maskLabel];
-    [maskLabel release];
-
-    _subnetMaskField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldX, row2Y, fieldW, 22)];
-    [_subnetMaskField setEnabled:NO];
-    [_stepView addSubview:_subnetMaskField];
-
-    NSTextField *gatewayLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(left + 16, row3Y + 4, 100, 16)];
-    [gatewayLabel setStringValue:NSLocalizedString(@"Gateway:", @"")];
-    [gatewayLabel setBezeled:NO];
-    [gatewayLabel setDrawsBackground:NO];
-    [gatewayLabel setEditable:NO];
-    [gatewayLabel setSelectable:NO];
-    [_stepView addSubview:gatewayLabel];
-    [gatewayLabel release];
-
-    _gatewayField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldX, row3Y, fieldW, 22)];
-    [_gatewayField setEnabled:NO];
-    [_stepView addSubview:_gatewayField];
-
-    NSTextField *dnsLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(left + 16, row4Y + 4, 100, 16)];
-    [dnsLabel setStringValue:NSLocalizedString(@"DNS Server:", @"")];
-    [dnsLabel setBezeled:NO];
-    [dnsLabel setDrawsBackground:NO];
-    [dnsLabel setEditable:NO];
-    [dnsLabel setSelectable:NO];
-    [_stepView addSubview:dnsLabel];
-    [dnsLabel release];
-
-    _dnsField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldX, row4Y, fieldW, 22)];
-    [_dnsField setEnabled:NO];
-    [_stepView addSubview:_dnsField];
+    y -= METRICS_SPACE_16 + rowHeight;
+    _ipAddressField = [self addressFieldAtY:y label:NSLocalizedString(@"IP Address:", @"")];
+    y -= NSNRowGap + rowHeight;
+    _subnetMaskField = [self addressFieldAtY:y label:NSLocalizedString(@"Subnet Mask:", @"")];
+    y -= NSNRowGap + rowHeight;
+    _gatewayField = [self addressFieldAtY:y label:NSLocalizedString(@"Router:", @"")];
+    y -= NSNRowGap + rowHeight;
+    _dnsField = [self addressFieldAtY:y label:NSLocalizedString(@"DNS Server:", @"")];
 }
 
 - (void)configMethodChanged:(id)sender

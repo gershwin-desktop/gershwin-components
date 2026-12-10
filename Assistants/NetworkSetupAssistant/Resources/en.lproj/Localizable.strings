@@ -20,7 +20,12 @@
 "Network Interface:" = "Network Interface:";
 "IP Address:" = "IP Address:";
 "Subnet Mask:" = "Subnet Mask:";
-"Gateway:" = "Gateway:";
+"Network Configuration" = "Network Configuration";
+"Choose the network interface and how it gets its address." = "Choose the network interface and how it gets its address.";
+"Configure:" = "Configure:";
+"Using DHCP" = "Using DHCP";
+"Manually" = "Manually";
+"Router:" = "Router:";
 "DNS Server:" = "DNS Server:";
 "Enter authentication credentials (optional):" = "Enter authentication credentials (optional):";
 "Username:" = "Username:";

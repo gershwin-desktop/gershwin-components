@@ -20,7 +20,12 @@
 "Network Interface:" = "Netzwerkschnittstelle:";
 "IP Address:" = "IP-Adresse:";
 "Subnet Mask:" = "Subnetzmaske:";
-"Gateway:" = "Gateway:";
+"Network Configuration" = "Netzwerkkonfiguration";
+"Choose the network interface and how it gets its address." = "Wählen Sie die Netzwerkschnittstelle und wie sie ihre Adresse erhält.";
+"Configure:" = "Konfigurieren:";
+"Using DHCP" = "Über DHCP";
+"Manually" = "Manuell";
+"Router:" = "Router:";
 "DNS Server:" = "DNS-Server:";
 "Enter authentication credentials (optional):" = "Geben Sie Authentifizierungsdaten ein (optional):";
 "Username:" = "Benutzername:";
