@@ -5,6 +5,7 @@
  */
 
 #import "ConsoleController.h"
+#import "AppearanceMetrics.h"
 #import <stdarg.h>
 #import <sys/stat.h>
 
@@ -1194,40 +1195,62 @@ static ConsoleController *sharedInstance = nil;
 
 - (IBAction)newQuery:(id)sender
 {
-    // Create a panel for input
-    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 300, 100)
+    // Laid out per the house metrics: window margins, the prompt 8px above
+    // its field, a group gap before the buttons, Create at the lower right
+    CGFloat fieldWidth = 300;
+    CGFloat labelHeight = 17;
+    CGFloat width = METRICS_CONTENT_SIDE_MARGIN * 2 + fieldWidth;
+    CGFloat height = METRICS_CONTENT_BOTTOM_MARGIN + METRICS_BUTTON_HEIGHT + METRICS_SPACE_16
+        + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_8 + labelHeight
+        + METRICS_CONTENT_TOP_MARGIN;
+    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
                                                 styleMask:NSTitledWindowMask
                                                   backing:NSBackingStoreBuffered
                                                     defer:NO];
     [panel setTitle:@"New System Log Query"];
-    
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(10, 60, 280, 20)];
-    [label setStringValue:@"Enter a name for the new query:"];
+
+    CGFloat buttonY = METRICS_CONTENT_BOTTOM_MARGIN;
+    CGFloat fieldY = buttonY + METRICS_BUTTON_HEIGHT + METRICS_SPACE_16;
+    CGFloat labelY = fieldY + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_8;
+
+    NSTextField *label = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, labelY, fieldWidth, labelHeight)];
+    [label setStringValue:@"Name of the new query:"];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [label setBezeled:NO];
     [label setDrawsBackground:NO];
     [label setEditable:NO];
+    // Not selectable, so the panel's first responder is the field
+    [label setSelectable:NO];
     [[panel contentView] addSubview:label];
     [label release];
-    
-    NSTextField *input = [[NSTextField alloc] initWithFrame:NSMakeRect(10, 35, 280, 24)];
+
+    NSTextField *input = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, fieldY, fieldWidth,
+                   METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [[panel contentView] addSubview:input];
-    
-    NSButton *createBtn = [[NSButton alloc] initWithFrame:NSMakeRect(190, 5, 90, 24)];
+    [panel setInitialFirstResponder:input];
+
+    CGFloat createX = width - METRICS_CONTENT_SIDE_MARGIN - METRICS_BUTTON_MIN_WIDTH;
+    NSButton *createBtn = [[NSButton alloc] initWithFrame:
+        NSMakeRect(createX, buttonY, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
     [createBtn setTitle:@"Create"];
     [createBtn setTarget:panel];
     [createBtn setAction:@selector(stopModal)];
     [createBtn setKeyEquivalent:@"\r"];
     [[panel contentView] addSubview:createBtn];
     [createBtn release];
-    
-    NSButton *cancelBtn = [[NSButton alloc] initWithFrame:NSMakeRect(100, 5, 90, 24)];
+
+    NSButton *cancelBtn = [[NSButton alloc] initWithFrame:
+        NSMakeRect(createX - METRICS_BUTTON_HORIZ_INTERSPACE - METRICS_BUTTON_MIN_WIDTH, buttonY,
+                   METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
     [cancelBtn setTitle:@"Cancel"];
     [cancelBtn setTarget:panel];
     [cancelBtn setAction:@selector(abortModal)];
     [cancelBtn setKeyEquivalent:@"\033"];
     [[panel contentView] addSubview:cancelBtn];
     [cancelBtn release];
-    
+
     [panel center];
     [panel makeKeyAndOrderFront:nil];
     

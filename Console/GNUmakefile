@@ -22,6 +22,7 @@ Console_HEADERS = \
 	LogEntry.h \
 	LogQuery.h \
 	LogSource.h \
+	AppearanceMetrics.h \
 	ConsoleController.h
 
 Console_RESOURCE_FILES = \
