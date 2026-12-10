@@ -6,6 +6,7 @@
 
 
 #import "GSAssistantFramework.h"
+#import "AppearanceMetrics.h"
 
 // Helper function to get framework bundle for localization
 static NSBundle *getFrameworkBundle() {
@@ -385,7 +386,10 @@ static NSBundle *getFrameworkBundle() {
 
 - (NSView *)createCompletionViewWithMessage:(NSString *)message success:(BOOL)success {
     // Create container view with explicit frame to ensure proper sizing for installer cards
-    NSView *containerView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 378, 264)];
+    /* A failure shows only the icon, right below the description, so the
+     * view must stay short enough to fit under a description of a few lines. */
+    const CGFloat iconY = success ? 170 : 0;
+    NSView *containerView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 378, success ? 264 : 64 + METRICS_SPACE_16)];
     containerView.translatesAutoresizingMaskIntoConstraints = YES; // Use frame-based layout
     
     // Status icon - try to use PNG assets from framework bundle first, fallback to Unicode characters
@@ -420,7 +424,7 @@ static NSBundle *getFrameworkBundle() {
     
     if (iconPath) {
         // Use PNG icon - center it in the upper area
-        NSImageView *statusIcon = [[NSImageView alloc] initWithFrame:NSMakeRect(157, 170, 64, 64)];
+        NSImageView *statusIcon = [[NSImageView alloc] initWithFrame:NSMakeRect(157, iconY, 64, 64)];
         NSImage *icon = [[NSImage alloc] initWithContentsOfFile:iconPath];
         if (icon) {
             [statusIcon setImage:icon];
@@ -429,7 +433,7 @@ static NSBundle *getFrameworkBundle() {
         [containerView addSubview:statusIcon];
     } else {
         // Fallback to Unicode characters - center in upper area
-        NSTextField *statusIcon = [[NSTextField alloc] initWithFrame:NSMakeRect(157, 170, 64, 64)];
+        NSTextField *statusIcon = [[NSTextField alloc] initWithFrame:NSMakeRect(157, iconY, 64, 64)];
         statusIcon.editable = NO;
         statusIcon.selectable = NO;
         statusIcon.bordered = NO;
@@ -450,6 +454,12 @@ static NSBundle *getFrameworkBundle() {
         [containerView addSubview:statusIcon];
     }
     
+    /* A failure is explained by the page description, which reads as the
+     * heading of the card; repeating it under the icon would say it twice. */
+    if (!success) {
+        return containerView;
+    }
+
     // Status message - use proper layout with word wrapping and centering within card bounds
     NSTextField *statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 40, 338, 120)];
     statusLabel.editable = NO;
@@ -474,6 +484,12 @@ static NSBundle *getFrameworkBundle() {
 
 - (BOOL)canGoBack {
     return NO; // Never allow going back from completion steps
+}
+
+/* The window asks the step for its button title; without this the title an
+ * assistant chose for its last page was ignored and every page said Finish. */
+- (NSString *)continueButtonTitle {
+    return self.customContinueTitle;
 }
 
 @end

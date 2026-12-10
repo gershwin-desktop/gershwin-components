@@ -2,7 +2,8 @@
 # Settings for the assistant framework's unit tests.  gnustep-tests
 # regenerates GNUmakefile on every run, so everything a tool needs beyond
 # its own t_*.m lives here.  Build the framework first (gmake in
-# AssistantFramework), then run "gnustep-tests --sequential ." (headless).
+# AssistantFramework), then run "gnustep-tests --sequential ." with
+# DISPLAY set to a private Xvfb (t_CompletionStep builds views).
 #
 # The tests link the framework built in this tree, not the installed copy.
 # GNUstep.sh puts the installed libraries in LD_LIBRARY_PATH, which beats a

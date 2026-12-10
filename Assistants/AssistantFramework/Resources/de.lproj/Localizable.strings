@@ -13,6 +13,7 @@
 "Setup Complete" = "Einrichtung fertig";
 "Setup Failed" = "Einrichtung fehlgeschlagen";
 "Close" = "Schließen";
+"Quit" = "Beenden";
 
 /* Step titles and descriptions */
 "Welcome" = "Willkommen";

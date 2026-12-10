@@ -849,7 +849,11 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 - (void)showErrorPageWithTitle:(NSString *)title message:(NSString *)message {
     GSCompletionStep *errorStep = [[GSCompletionStep alloc] initWithCompletionMessage:message success:NO];
     errorStep.title = title;
-    errorStep.stepDescription = GSAssistantLocalized(@"An error occurred during the process.", @"Error page description");
+    /* The only way on from an error page is out: say whether that ends the
+     * application or only closes this window. */
+    errorStep.customContinueTitle = _terminatesApplicationOnClose
+        ? GSAssistantLocalized(@"Quit", @"Button title on an error page that quits the application")
+        : GSAssistantLocalized(@"Close", @"Button title on an error page that closes the window");
     
     [self.steps removeAllObjects];
     [self addStep:errorStep];

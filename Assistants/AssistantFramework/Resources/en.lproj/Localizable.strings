@@ -13,6 +13,7 @@
 "Setup Complete" = "Setup Complete";
 "Setup Failed" = "Setup Failed";
 "Close" = "Close";
+"Quit" = "Quit";
 
 /* Step titles and descriptions */
 "Welcome" = "Welcome";

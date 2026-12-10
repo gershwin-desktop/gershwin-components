@@ -152,11 +152,13 @@ to the SYSTEM domain unless noted.
 - `gershwin-session/Tests/`: which supervised apps keep the session's OOM
   protection (`SessionOOM.c`) and the write into `/proc/self/oom_score_adj`:
   `gnustep-tests --sequential .` there, headless.
-- `Assistants/AssistantFramework/Tests/Unit/` (disk names, links the
-  framework built in the tree; `gmake` in AssistantFramework first) and
+- `Assistants/AssistantFramework/Tests/Unit/` (disk names and the last
+  page, links the framework built in the tree; `gmake` in
+  AssistantFramework first; `t_CompletionStep` builds views, so set
+  `DISPLAY` to a private Xvfb) and
   `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases
-  answer, refused and broken answers): `gnustep-tests --sequential .`,
-  headless, no network.
+  answer, refused and broken answers, headless):
+  `gnustep-tests --sequential .`, no network.
 - `MarkdownTextConverter/Tests/`: `t_ParagraphSpacing` and
   `t_TextBlockBackground`, `gnustep-tests --sequential .` with `DISPLAY` set
   to a private Xvfb (the converter picks fonts).
