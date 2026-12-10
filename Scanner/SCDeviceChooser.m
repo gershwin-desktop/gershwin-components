@@ -12,12 +12,54 @@
 /* Room for a permission problem with its fix, which takes a few lines */
 static const CGFloat SCStatusHeight = 84;
 
+/* Table that says in gray, centered in its visible area, why it is empty */
+@interface SCHintTableView : NSTableView
+@property (nonatomic, copy) NSString *hint;
+@end
+
+@implementation SCHintTableView
+
+- (void) setHint: (NSString *)hint
+{
+  if (_hint == hint || [_hint isEqualToString: hint])
+    {
+      return;
+    }
+  _hint = [hint copy];
+  [self setNeedsDisplay: YES];
+}
+
+- (void) drawRect: (NSRect)rect
+{
+  [super drawRect: rect];
+  if ([_hint length] == 0 || [self numberOfRows] > 0)
+    {
+      return;
+    }
+
+  NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
+  [style setAlignment: NSCenterTextAlignment];
+  NSDictionary *attributes = @{
+    NSFontAttributeName: [NSFont systemFontOfSize: 13],
+    NSForegroundColorAttributeName: [NSColor disabledControlTextColor],
+    NSParagraphStyleAttributeName: style,
+  };
+  NSRect bounds = [self visibleRect];
+  CGFloat height = [_hint sizeWithAttributes: attributes].height;
+  [_hint drawInRect: NSMakeRect(NSMinX(bounds) + METRICS_SPACE_8,
+                                NSMidY(bounds) - height / 2.0,
+                                NSWidth(bounds) - 2 * METRICS_SPACE_8, height)
+     withAttributes: attributes];
+}
+
+@end
+
 @interface SCDeviceChooser () <NSTableViewDataSource, NSTableViewDelegate>
 @end
 
 @implementation SCDeviceChooser
 {
-  NSTableView *_table;
+  SCHintTableView *_table;
   NSTextField *_status;
   NSProgressIndicator *_spinner;
   NSButton *_rescan;
@@ -83,7 +125,7 @@ static const CGFloat SCStatusHeight = 84;
   [scroll setHasVerticalScroller: YES];
   [scroll setBorderType: NSBezelBorder];
   [scroll setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
-  _table = [[NSTableView alloc] initWithFrame: [[scroll contentView] bounds]];
+  _table = [[SCHintTableView alloc] initWithFrame: [[scroll contentView] bounds]];
   column = [[NSTableColumn alloc] initWithIdentifier: @"name"];
   [[column headerCell] setStringValue: @"Scanner"];
   [column setResizingMask: NSTableColumnAutoresizingMask];
@@ -165,6 +207,7 @@ static const CGFloat SCStatusHeight = 84;
     }
   _searching = YES;
   _devices = nil;
+  [_table setHint: @"Looking for Scanners..."];
   [_table reloadData];
   [self setBusy: NO message: @"Looking for scanners..."];
   [_spinner startAnimation: nil];
@@ -194,6 +237,7 @@ static const CGFloat SCStatusHeight = 84;
   _searching = NO;
   _devices = [result objectForKey: @"devices"];
   [_spinner stopAnimation: nil];
+  [_table setHint: @"No Scanners Found"];
   [_table reloadData];
   if (error != nil)
     {
@@ -203,9 +247,10 @@ static const CGFloat SCStatusHeight = 84;
     {
       NSString *usb = [SCPermissionCheck problemWithUSBAccess];
 
+      /* The list itself says that nothing was found; this line says what to do */
       [_status setStringValue: usb
-        ? [@"No scanners found. If yours is connected by USB: " stringByAppendingString: usb]
-        : @"No scanners found. Check that the scanner is switched on and connected."];
+        ? [@"If your scanner is connected by USB: " stringByAppendingString: usb]
+        : @"Check that the scanner is switched on and connected, then click Search Again."];
     }
   else
     {
