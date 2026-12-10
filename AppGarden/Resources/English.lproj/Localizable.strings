@@ -133,7 +133,6 @@
 /* GitHub stars (AGGitHubInfo, AGDetailViewController). */
 "%@ stars on GitHub" = "%@ stars on GitHub";
 "1 star on GitHub" = "1 star on GitHub";
-"GitHub stars unavailable" = "GitHub stars unavailable";
 "Checking..." = "Checking...";
 "License as reported by GitHub" = "License as reported by GitHub";
 "GitHub rate limit reached." = "GitHub rate limit reached.";

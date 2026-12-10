@@ -513,24 +513,23 @@ static const CGFloat kAGDetailTightGap = 4.0;
 
 - (void)showStars:(NSNumber *)stars error:(NSError *)error
 {
-  NSColor *gray = [NSColor disabledControlTextColor];
-  NSString *text;
-  if (stars != nil)
+  (void)error;
+  /* A missing count tells the user nothing about the app, so the line
+   * simply ends without it. */
+  if (stars == nil)
     {
-      NSNumberFormatter *formatter = [[NSNumberFormatter alloc] init];
-      [formatter setNumberStyle:NSNumberFormatterDecimalStyle];
-      NSString *count = [formatter stringFromNumber:stars];
-      text = ([stars integerValue] == 1)
-          ? NSLocalizedString(@"1 star on GitHub", @"")
-          : [NSString stringWithFormat:NSLocalizedString(@"%@ stars on GitHub", @""), count];
+      return;
     }
-  else
-    text = NSLocalizedString(@"GitHub stars unavailable", @"");
+  NSColor *gray = [NSColor disabledControlTextColor];
+  NSNumberFormatter *formatter = [[NSNumberFormatter alloc] init];
+  [formatter setNumberStyle:NSNumberFormatterDecimalStyle];
+  NSString *count = [formatter stringFromNumber:stars];
+  NSString *text = ([stars integerValue] == 1)
+      ? NSLocalizedString(@"1 star on GitHub", @"")
+      : [NSString stringWithFormat:NSLocalizedString(@"%@ stars on GitHub", @""), count];
 
   [_metaViews addObject:[self labelWithString:@"  \u00b7  " font:METRICS_FONT_SYSTEM_REGULAR_11 color:gray]];
   NSTextField *label = [self labelWithString:text font:METRICS_FONT_SYSTEM_REGULAR_11 color:gray];
-  if (stars == nil)
-    [label setToolTip:[error localizedDescription]];
   [_metaViews addObject:label];
   [self layoutDetailContentView:_contentView];
 }
