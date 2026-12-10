@@ -16,6 +16,10 @@
     NSTextField *titleLabel;
     NSTextField *instructionLabel;
     NSButton *restartButton;
+    NSButton *showDisksButton;
+    NSString *stateMessage;
+    BOOL needsPassword;
+    BOOL listsThroughHelper;
     NSMutableArray *bootEntries;
     BOOL bootOrderChanged;
     

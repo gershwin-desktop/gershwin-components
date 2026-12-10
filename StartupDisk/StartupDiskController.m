@@ -34,6 +34,23 @@ static NSString *StartupDiskSudoPath(NSString **error)
     return nil;
 }
 
+/* efibootmgr lives in sbin on most systems; only fixed directories are
+   searched, as for sudo above. */
+static NSString *StartupDiskEfibootmgrPath(void)
+{
+    NSArray *directories = [NSArray arrayWithObjects:
+                            @"/usr/sbin", @"/usr/bin", @"/sbin",
+                            @"/usr/local/sbin", @"/usr/local/bin", nil];
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    for (NSString *directory in directories) {
+        NSString *path = [directory stringByAppendingPathComponent:@"efibootmgr"];
+        if ([fileManager isExecutableFileAtPath:path]) {
+            return path;
+        }
+    }
+    return nil;
+}
+
 // Custom cell class for displaying icons with text
 @interface BootEntryCell : NSTextFieldCell
 {
@@ -333,7 +350,16 @@ static NSString *StartupDiskSudoPath(NSString **error)
     [restartButton setBezelStyle:NSRoundedBezelStyle];
     [restartButton setTarget:self];
     [restartButton setAction:@selector(restartClicked:)];
+    [restartButton setEnabled:NO];
     [mainView addSubview:restartButton];
+
+    showDisksButton = [[NSButton alloc] initWithFrame:NSZeroRect];
+    [showDisksButton setTitle:@"Show Disks..."];
+    [showDisksButton setBezelStyle:NSRoundedBezelStyle];
+    [showDisksButton setTarget:self];
+    [showDisksButton setAction:@selector(showDisksClicked:)];
+    [showDisksButton setHidden:YES];
+    [mainView addSubview:showDisksButton];
     
     [self relayoutWithWidth:NSWidth(frame)];
     
@@ -375,6 +401,7 @@ static NSString *StartupDiskSudoPath(NSString **error)
     [scrollView setFrame:NSMakeRect(side, tableY, w - 2 * side, tableH)];
     
     [restartButton setFrame:NSMakeRect(w - side - buttonW, buttonY, buttonW, buttonH)];
+    [showDisksButton setFrame:NSMakeRect(side, buttonY, buttonW, buttonH)];
     
     // Make the table column track the scroll view width (leave 20px for the
     // vertical scroller, per METRICS_SCROLLBAR_WIDTH 11 + margin).
@@ -437,10 +464,54 @@ static NSString *StartupDiskSudoPath(NSString **error)
                            withObject:nil];
 }
 
+/* Reading the entries needs no root where the firmware variables are
+   readable (Linux), so the password is asked for only when a change is
+   applied, or when the user asks to see entries only root can read. */
+- (NSDictionary *)listBootEntriesDirectly
+{
+    NSString *tool = StartupDiskEfibootmgrPath();
+    if (tool == nil) {
+        return [NSDictionary dictionaryWithObjectsAndKeys:
+                [NSNumber numberWithBool:NO], @"success",
+                @"", @"output",
+                @"missing", @"reason", nil];
+    }
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    NSPipe *pipe = [NSPipe pipe];
+    [task setLaunchPath:tool];
+    [task setStandardOutput:pipe];
+    [task setStandardError:pipe];
+    NSData *data = nil;
+    @try {
+        [task launch];
+        data = [[pipe fileHandleForReading] readDataToEndOfFile];
+        [task waitUntilExit];
+    } @catch (NSException *exception) {
+        return [NSDictionary dictionaryWithObjectsAndKeys:
+                [NSNumber numberWithBool:NO], @"success",
+                @"", @"output",
+                [exception reason], @"error", nil];
+    }
+    NSString *output = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
+    BOOL success = [task terminationStatus] == 0;
+    return [NSDictionary dictionaryWithObjectsAndKeys:
+            [NSNumber numberWithBool:success], @"success",
+            success ? output : @"", @"output",
+            success ? @"" : output, @"error", nil];
+}
+
 - (void)fetchBootEntriesInBackground
 {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
-    
+
+    if (!listsThroughHelper) {
+        [self performSelectorOnMainThread:@selector(handleBootEntriesResult:)
+                               withObject:[self listBootEntriesDirectly]
+                            waitUntilDone:NO];
+        [pool release];
+        return;
+    }
+
     // Start the helper process if not already running
     if (![self startHelperProcess]) {
         NSDebugLLog(@"gwcomp", @"StartupDiskController: Failed to start helper process");
@@ -504,37 +575,32 @@ static NSString *StartupDiskSudoPath(NSString **error)
         }
         NSDebugLLog(@"gwcomp", @"StartupDiskController: efibootmgr failed: %@", errorOutput);
         
-        // Show error panel instead of creating fake entries
-        NSString *errorMessage;
-        NSString *detailedError = errorOutput;
-        
-        // If no specific error was captured, provide a generic message
-        if (!detailedError || [detailedError length] == 0) {
-            detailedError = @"Command failed with no error output (exit code 1)";
-        }
-        
-        if ([detailedError containsString:@"must be run as root"] || [detailedError containsString:@"Permission denied"]) {
-            errorMessage = @"Administrator privileges required to access boot entries";
-        } else if ([detailedError containsString:@"No such file or directory"]) {
-            errorMessage = @"EFI boot manager not available on this system";
-        } else if ([detailedError containsString:@"No BootOrder"] || [detailedError containsString:@"No such variable"]) {
-            errorMessage = @"No EFI boot entries found on this system";
-        } else if ([detailedError containsString:@"exit code 1"]) {
-            errorMessage = @"EFI boot manager is not supported or not available on this system";
+        /* Said in the pane rather than in an alert: most of these are the
+           lasting state of the computer, and the list refreshes every few
+           seconds. */
+        NSString *detailedError = [errorOutput stringByTrimmingCharactersInSet:
+                                   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        needsPassword = NO;
+        if ([[resultDict objectForKey:@"reason"] isEqualToString:@"missing"]) {
+            [self setStateMessage:@"The efibootmgr tool is not installed, so the startup disks cannot be listed."];
+        } else if ([detailedError rangeOfString:@"not supported" options:NSCaseInsensitiveSearch].location != NSNotFound) {
+            [self setStateMessage:@"This computer did not start up with EFI, so its startup disk cannot be chosen here."];
+        } else if ([detailedError rangeOfString:@"root"].location != NSNotFound ||
+                   [detailedError rangeOfString:@"Permission denied"].location != NSNotFound ||
+                   [detailedError rangeOfString:@"Operation not permitted"].location != NSNotFound) {
+            needsPassword = YES;
+            [self setStateMessage:@"Your administrator password is needed to read the startup disks."];
+        } else if ([detailedError length] > 0) {
+            [self setStateMessage:[NSString stringWithFormat:@"The startup disks could not be read: %@", detailedError]];
         } else {
-            errorMessage = @"Boot manager error occurred";
+            [self setStateMessage:@"The startup disks could not be read."];
         }
-        
-        // Show error panel
-        [self showBootErrorAlert:[NSDictionary dictionaryWithObjectsAndKeys:
-                                  @"Startup Disk Error", @"title",
-                                  [NSString stringWithFormat:@"%@\n\nDetailed error: %@", errorMessage, detailedError], @"message",
-                                  nil]];
-        
         [self updateBootEntriesDisplay];
         return;
     } else {
         NSDebugLLog(@"gwcomp", @"StartupDiskController: efibootmgr succeeded, parsing output");
+        needsPassword = NO;
+        [self setStateMessage:nil];
         NSDebugLLog(@"gwcomp", @"StartupDiskController: efibootmgr output length = %lu", (unsigned long)[output length]);
         
         if ([output length] > 0) {
@@ -613,6 +679,18 @@ static NSString *StartupDiskSudoPath(NSString **error)
     NSDebugLLog(@"gwcomp", @"StartupDiskController: refreshBootEntries completed");
 }
 
+- (void)setStateMessage:(NSString *)message
+{
+    [stateMessage release];
+    stateMessage = [message copy];
+}
+
+- (void)showDisksClicked:(id)sender
+{
+    listsThroughHelper = YES;
+    [self refreshBootEntries];
+}
+
 - (void)updateBootEntriesDisplay
 {
     NSDebugLLog(@"gwcomp", @"StartupDiskController: updateBootEntriesDisplay called");
@@ -631,9 +709,13 @@ static NSString *StartupDiskSudoPath(NSString **error)
         NSDictionary *firstEntry = [bootEntries objectAtIndex:0];
         NSString *description = [firstEntry objectForKey:@"description"];
         [instructionLabel setStringValue:[NSString stringWithFormat:@"Default startup disk: %@", description]];
+    } else if (stateMessage != nil) {
+        [instructionLabel setStringValue:stateMessage];
     } else {
-        [instructionLabel setStringValue:@"No boot entries found"];
+        [instructionLabel setStringValue:@"No startup disks were found."];
     }
+    [restartButton setEnabled:[bootEntries count] > 0];
+    [showDisksButton setHidden:!needsPassword];
     
     NSDebugLLog(@"gwcomp", @"StartupDiskController: updateBootEntriesDisplay completed");
 }
@@ -825,6 +907,11 @@ static NSString *StartupDiskSudoPath(NSString **error)
         [alert release];
         
         if (result == NSAlertFirstButtonReturn) {
+            /* The first change of the session: the helper, and with it the
+               password prompt, starts only now. */
+            if (![self startHelperProcess]) {
+                return;
+            }
             // Set the next boot entry using the helper process
             NSString *command = [NSString stringWithFormat:@"set_next_boot %@", bootnum];
             NSString *response = nil;
@@ -1478,6 +1565,8 @@ static NSString *StartupDiskSudoPath(NSString **error)
     [titleLabel release];
     [instructionLabel release];
     [restartButton release];
+    [showDisksButton release];
+    [stateMessage release];
     [scrollView release];
     [tableView release];
     [super dealloc];
