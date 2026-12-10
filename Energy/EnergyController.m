@@ -504,7 +504,6 @@ static const int kDefaultChargeLimit = 80;
     [labelField setFont:[NSFont systemFontOfSize:11]];
     [labelField setAutoresizingMask:NSViewMaxXMargin];
     [box addSubview:labelField];
-    [labelField release];
 
     [slider setFrame:NSMakeRect(pad + labelW + gap, y, sliderW, 22)];
     [slider setAutoresizingMask:NSViewWidthSizable];
