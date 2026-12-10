@@ -127,6 +127,14 @@
 {
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"Keyboard"];
     NSArray *chosen = [KeyboardBackend menuLayouts];
+    /* The layout in use is always listed, checked, so the menu says what is
+       active even before the user puts layouts into it. */
+    NSString *current = [self currentLayout];
+    if (current != nil
+        && ![KeyboardBackend menuLayouts:chosen containLayout:current variant:[self currentVariant]]) {
+        [m addItem:[self itemForLayout:current variant:[self currentVariant]
+                                  title:[self displayNameForLayout:current variant:[self currentVariant]]]];
+    }
     for (NSDictionary *entry in chosen) {
         NSString *layout = [entry objectForKey:@"layout"];
         NSString *variant = [entry objectForKey:@"variant"];
@@ -135,7 +143,7 @@
     }
     [m addItem:[NSMenuItem separatorItem]];
     NSMenuItem *customize = [[NSMenuItem alloc] initWithTitle:
-        NSLocalizedString(@"Customize...", @"Keyboard extra: opens the Keyboard preferences")
+        NSLocalizedString(@"Open Keyboard Preferences...", @"Keyboard extra: opens the Keyboard preferences")
                                                        action:@selector(openKeyboardPrefs:)
                                                 keyEquivalent:@""];
     [customize setTarget:self];
