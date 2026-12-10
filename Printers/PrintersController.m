@@ -210,7 +210,6 @@ static void deviceCallback(const char *device_class,
 /* Layout helpers (HIG group boxes and rows). */
 - (NSButton *)buttonWithTitle:(NSString *)title
                        action:(SEL)action
-                         frame:(NSRect)frame
                         square:(BOOL)square;
 @end
 
@@ -269,6 +268,7 @@ static void deviceCallback(const char *device_class,
     [cancelJobButton release];
     [pauseJobButton release];
     [statusLabel release];
+    [emptyListLabel release];
     [printerInfoLabel release];
     [privilegeWarningLabel release];
     [addPrinterPanel release];
@@ -382,40 +382,23 @@ static void deviceCallback(const char *device_class,
     }
 }
 
+/* Shared by the initial build and every relayout. */
+static const CGFloat kStatusHeight = 18.0;
+static const CGFloat kJobTableHeight = 80.0;
+static const CGFloat kMiniButtonWidth = 28.0;
+
 - (NSView *)createMainView
 {
     if (mainView) {
         return mainView;
     }
 
-    const CGFloat winW = 560, winH = 440;
-    const CGFloat sideMargin = METRICS_CONTENT_SIDE_MARGIN;      /* 24 */
-    const CGFloat topMargin = METRICS_CONTENT_TOP_MARGIN;        /* 15 */
-    const CGFloat bottomMargin = METRICS_SPACE_12;
-    const CGFloat statusH = 18;
-    const CGFloat buttonH = METRICS_BUTTON_HEIGHT;               /* 20 */
-    const CGFloat rowGap = METRICS_SPACE_8;
-    const CGFloat jobTableH = 80;
-
-    mainView = [[PrintersMainView alloc] initWithFrame:NSMakeRect(0, 0, winW, winH)];
+    mainView = [[PrintersMainView alloc] initWithFrame:NSMakeRect(0, 0, 560, 440)];
     [(PrintersMainView *)mainView setLayoutOwner:self];
     [mainView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    CGFloat contentW = winW - 2 * sideMargin;
-
-    /* Bottom-up vertical layout (all recomputed in relayoutWithWidth:):
-       status, job buttons, job table (butts against buttons), printer
-       buttons, printer table (butts against buttons). */
-    CGFloat statusY = bottomMargin;
-    CGFloat jobButtonsY = statusY + statusH + rowGap;
-    CGFloat jobTableBottom = jobButtonsY + buttonH;           /* no gap */
-    CGFloat jobTableTop = jobTableBottom + jobTableH;
-    CGFloat printerButtonsY = jobTableTop + rowGap;
-    CGFloat printerTableBottom = printerButtonsY + buttonH;  /* no gap */
-    CGFloat printerTableTop = winH - topMargin;
 
     /* ---- Printer table ---- */
-    printerScroll = [[NSScrollView alloc] initWithFrame:
-        NSMakeRect(sideMargin, printerTableBottom, contentW, printerTableTop - printerTableBottom)];
+    printerScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100)];
     [printerScroll setHasVerticalScroller:YES];
     [printerScroll setHasHorizontalScroller:NO];
     [printerScroll setBorderType:NSBezelBorder];
@@ -429,36 +412,29 @@ static void deviceCallback(const char *device_class,
     [self addPrinterTableColumnsToTable:printerTable];
     [printerScroll setDocumentView:printerTable];
 
-    /* ---- Printer action row: [+][-] Default Options ---- */
-    CGFloat bx = sideMargin;
-    addButton = [self buttonWithTitle:@"+"
-                               action:@selector(addPrinter:)
-                                 frame:NSMakeRect(bx, printerButtonsY, 28, buttonH)
-                                square:YES];
-    bx += 28 - 1;   /* one outline-width overlap */
-    removeButton = [self buttonWithTitle:@"-"
-                                  action:@selector(removePrinter:)
-                                    frame:NSMakeRect(bx, printerButtonsY, 28, buttonH)
-                                   square:YES];
+    /* Added after the scroll view so it draws on top of the empty list. */
+    emptyListLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
+    [emptyListLabel setStringValue:@"No printers are set up. Click + to add one."];
+    [emptyListLabel setBezeled:NO];
+    [emptyListLabel setEditable:NO];
+    [emptyListLabel setSelectable:NO];
+    [emptyListLabel setDrawsBackground:NO];
+    [emptyListLabel setAlignment:NSCenterTextAlignment];
+    [emptyListLabel setTextColor:[NSColor disabledControlTextColor]];
+    [emptyListLabel sizeToFit];
+    [mainView addSubview:emptyListLabel];
+
+    /* ---- Printer action row: [+][-] Make Default, Options... ---- */
+    addButton = [self buttonWithTitle:@"+" action:@selector(addPrinter:) square:YES];
+    removeButton = [self buttonWithTitle:@"-" action:@selector(removePrinter:) square:YES];
     [removeButton setEnabled:NO];
-    bx += 28 + METRICS_SPACE_8;
-
-    defaultButton = [self buttonWithTitle:@"Default"
-                                   action:@selector(setDefaultPrinter:)
-                                     frame:NSMakeRect(bx, printerButtonsY, 70, buttonH)
-                                    square:NO];
+    defaultButton = [self buttonWithTitle:@"Make Default" action:@selector(setDefaultPrinter:) square:NO];
     [defaultButton setEnabled:NO];
-    bx += 70 + METRICS_SPACE_8;
-
-    optionsButton = [self buttonWithTitle:@"Options..."
-                                   action:@selector(showPrinterOptions:)
-                                     frame:NSMakeRect(bx, printerButtonsY, 70, buttonH)
-                                    square:NO];
+    optionsButton = [self buttonWithTitle:@"Options..." action:@selector(showPrinterOptions:) square:NO];
     [optionsButton setEnabled:NO];
 
     /* ---- Job table ---- */
-    jobScroll = [[NSScrollView alloc] initWithFrame:
-        NSMakeRect(sideMargin, jobTableBottom, contentW, jobTableH)];
+    jobScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100)];
     [jobScroll setHasVerticalScroller:YES];
     [jobScroll setHasHorizontalScroller:NO];
     [jobScroll setBorderType:NSBezelBorder];
@@ -472,122 +448,83 @@ static void deviceCallback(const char *device_class,
     [self addJobTableColumnsToTable:jobTable];
     [jobScroll setDocumentView:jobTable];
 
-    /* ---- Job action row: Cancel Hold ---- */
-    CGFloat jx = sideMargin;
-    cancelJobButton = [self buttonWithTitle:@"Cancel"
-                                     action:@selector(cancelJob:)
-                                       frame:NSMakeRect(jx, jobButtonsY, 70, buttonH)
-                                      square:NO];
+    /* ---- Job action row: Cancel Job, Hold Job ---- */
+    cancelJobButton = [self buttonWithTitle:@"Cancel Job" action:@selector(cancelJob:) square:NO];
     [cancelJobButton setEnabled:NO];
-    jx += 70 + METRICS_SPACE_8;
-
-    pauseJobButton = [self buttonWithTitle:@"Hold"
-                                    action:@selector(pauseResumeJob:)
-                                      frame:NSMakeRect(jx, jobButtonsY, 70, buttonH)
-                                     square:NO];
+    pauseJobButton = [self buttonWithTitle:@"Hold Job" action:@selector(pauseResumeJob:) square:NO];
     [pauseJobButton setEnabled:NO];
 
     /* ---- Status label at the bottom ---- */
-    statusLabel = [[NSTextField alloc] initWithFrame:
-        NSMakeRect(sideMargin, statusY, contentW, statusH)];
+    statusLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
     [statusLabel setStringValue:@""];
     [statusLabel setBezeled:NO];
     [statusLabel setEditable:NO];
     [statusLabel setSelectable:NO];
     [statusLabel setDrawsBackground:NO];
-    [statusLabel setFont:[NSFont systemFontOfSize:9]];
-    [statusLabel setTextColor:[NSColor darkGrayColor]];
-    [statusLabel setAutoresizingMask:(NSViewWidthSizable | NSViewMaxYMargin)];
+    [statusLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [statusLabel setTextColor:[NSColor disabledControlTextColor]];
     [mainView addSubview:statusLabel];
 
+    [self relayoutWithWidth:NSWidth([mainView bounds])];
     return mainView;
 }
 
-/* Re-lay out the pane for the given width. Positions are computed
-   bottom-up and explicitly so nothing relies on autoresizing quirks. */
+/* Lays out the pane for the given width. Positions are computed bottom-up
+   and explicitly so nothing relies on autoresizing quirks: status, job
+   buttons, job table (butts against its buttons), printer buttons, printer
+   table (butts against its buttons). */
 - (void)relayoutWithWidth:(CGFloat)width
 {
-    const CGFloat sideMargin = METRICS_CONTENT_SIDE_MARGIN;  /* 24 */
-    const CGFloat topMargin = METRICS_CONTENT_TOP_MARGIN;    /* 15 */
-    const CGFloat bottomMargin = METRICS_SPACE_12;
-    const CGFloat statusH = 18;
+    if (statusLabel == nil) {
+        return;
+    }
+    const CGFloat sideMargin = METRICS_CONTENT_SIDE_MARGIN;
     const CGFloat buttonH = METRICS_BUTTON_HEIGHT;
-    const CGFloat rowGap = METRICS_SPACE_8;
-    const CGFloat jobTableH = 80;
-    CGFloat height = [mainView bounds].size.height;
-    CGFloat contentW = width - 2 * sideMargin;
-    NSRect f;
+    const CGFloat pushW = METRICS_BUTTON_MIN_WIDTH;
+    const CGFloat height = NSHeight([mainView bounds]);
+    const CGFloat contentW = width - 2 * sideMargin;
 
-    CGFloat statusY = bottomMargin;
-    CGFloat jobButtonsY = statusY + statusH + rowGap;
+    CGFloat statusY = METRICS_SPACE_12;
+    CGFloat jobButtonsY = statusY + kStatusHeight + METRICS_SPACE_8;
     CGFloat jobTableBottom = jobButtonsY + buttonH;
-    CGFloat jobTableTop = jobTableBottom + jobTableH;
-    CGFloat printerButtonsY = jobTableTop + rowGap;
+    CGFloat printerButtonsY = jobTableBottom + kJobTableHeight + METRICS_SPACE_8;
     CGFloat printerTableBottom = printerButtonsY + buttonH;
-    CGFloat printerTableTop = height - topMargin;
+    CGFloat printerTableTop = height - METRICS_CONTENT_TOP_MARGIN;
 
-    if (statusLabel) {
-        f = [statusLabel frame];
-        f.origin.x = sideMargin;
-        f.size.width = contentW;
-        f.origin.y = statusY;
-        f.size.height = statusH;
-        [statusLabel setFrame:f];
-    }
+    [statusLabel setFrame:NSMakeRect(sideMargin, statusY, contentW, kStatusHeight)];
+    NSRect printerFrame = NSMakeRect(sideMargin, printerTableBottom, contentW,
+                                     printerTableTop - printerTableBottom);
+    [printerScroll setFrame:printerFrame];
+    [jobScroll setFrame:NSMakeRect(sideMargin, jobTableBottom, contentW, kJobTableHeight)];
 
-    if (printerScroll && jobScroll) {
-        NSRect pf = [printerScroll frame];
-        pf.origin.x = sideMargin;
-        pf.size.width = contentW;
-        pf.origin.y = printerTableBottom;
-        pf.size.height = printerTableTop - printerTableBottom;
-        [printerScroll setFrame:pf];
+    NSRect hint = [emptyListLabel frame];
+    hint.size.width = contentW;
+    hint.origin.x = sideMargin;
+    hint.origin.y = floor(NSMidY(printerFrame) - NSHeight(hint) / 2);
+    [emptyListLabel setFrame:hint];
 
-        NSRect jf = [jobScroll frame];
-        jf.origin.x = sideMargin;
-        jf.size.width = contentW;
-        jf.origin.y = jobTableBottom;
-        jf.size.height = jobTableTop - jobTableBottom;
-        [jobScroll setFrame:jf];
-    }
+    CGFloat x = sideMargin;
+    [addButton setFrame:NSMakeRect(x, printerButtonsY, kMiniButtonWidth, buttonH)];
+    x += kMiniButtonWidth - 1;   /* the two 1 px outlines coincide */
+    [removeButton setFrame:NSMakeRect(x, printerButtonsY, kMiniButtonWidth, buttonH)];
+    x += kMiniButtonWidth + METRICS_SPACE_12;
+    [defaultButton setFrame:NSMakeRect(x, printerButtonsY, pushW, buttonH)];
+    x += pushW + METRICS_BUTTON_HORIZ_INTERSPACE;
+    [optionsButton setFrame:NSMakeRect(x, printerButtonsY, pushW, buttonH)];
 
-    if ([addButton superview]) {
-        CGFloat bx = sideMargin;
-        f = [addButton frame];
-        f.origin.x = bx; f.origin.y = printerButtonsY; f.size.height = buttonH;
-        [addButton setFrame:f];
-        bx += 28 - 1;
-        f = [removeButton frame];
-        f.origin.x = bx; f.origin.y = printerButtonsY; f.size.height = buttonH;
-        [removeButton setFrame:f];
-        bx += 28 + METRICS_SPACE_8;
-        f = [defaultButton frame];
-        f.origin.x = bx; f.origin.y = printerButtonsY; f.size.height = buttonH;
-        [defaultButton setFrame:f];
-        bx += 70 + METRICS_SPACE_8;
-        f = [optionsButton frame];
-        f.origin.x = bx; f.origin.y = printerButtonsY; f.size.height = buttonH;
-        [optionsButton setFrame:f];
-
-        CGFloat jx = sideMargin;
-        f = [cancelJobButton frame];
-        f.origin.x = jx; f.origin.y = jobButtonsY; f.size.height = buttonH;
-        [cancelJobButton setFrame:f];
-        jx += 70 + METRICS_SPACE_8;
-        f = [pauseJobButton frame];
-        f.origin.x = jx; f.origin.y = jobButtonsY; f.size.height = buttonH;
-        [pauseJobButton setFrame:f];
-    }
+    x = sideMargin;
+    [cancelJobButton setFrame:NSMakeRect(x, jobButtonsY, pushW, buttonH)];
+    x += pushW + METRICS_BUTTON_HORIZ_INTERSPACE;
+    [pauseJobButton setFrame:NSMakeRect(x, jobButtonsY, pushW, buttonH)];
 }
 
 /* A push button; square = rectangular (NSRegularSquareBezelStyle) for the
    "+"/"-" row, rounded otherwise. */
 - (NSButton *)buttonWithTitle:(NSString *)title
                        action:(SEL)action
-                         frame:(NSRect)frame
                         square:(BOOL)square
 {
-    NSButton *button = [[NSButton alloc] initWithFrame:frame];
+    NSButton *button = [[NSButton alloc] initWithFrame:NSZeroRect];
     [button setTitle:title];
     [button setButtonType:NSMomentaryPushInButton];
     [button setBezelStyle:square ? NSRegularSquareBezelStyle : NSRoundedBezelStyle];
@@ -744,7 +681,7 @@ static void deviceCallback(const char *device_class,
            when the pane is selected. */
         cupsAvailable = [self isCupsAvailable];
         if (!cupsAvailable) {
-            [statusLabel setStringValue:@"The printing service (CUPS) is not running."];
+            [statusLabel setStringValue:@"The printing service is not running."];
             return;
         }
     }
@@ -819,9 +756,8 @@ static void deviceCallback(const char *device_class,
     // Refresh jobs for selected printer
     [self refreshJobs];
     
-    // Update status
-    NSString *statusText = [NSString stringWithFormat:@"%lu printer(s) available", (unsigned long)[printers count]];
-    [statusLabel setStringValue:statusText];
+    [emptyListLabel setHidden:[printers count] > 0];
+    [statusLabel setStringValue:[PrinterListing summaryForPrinterCount:[printers count]]];
 }
 
 - (void)refreshJobs

@@ -39,4 +39,15 @@
     return visible;
 }
 
++ (NSString *)summaryForPrinterCount:(NSUInteger)count
+{
+    if (count == 0) {
+        return @"";
+    }
+    if (count == 1) {
+        return @"1 printer";
+    }
+    return [NSString stringWithFormat:@"%lu printers", (unsigned long)count];
+}
+
 @end

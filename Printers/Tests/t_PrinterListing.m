@@ -73,6 +73,15 @@ int main(void)
     }
     END_SET("everything else stays, in the order CUPS gave")
 
+    START_SET("the status line counts printers in words")
+    {
+        PASS_EQUAL([PrinterListing summaryForPrinterCount:0], @"",
+                   "none: the empty list carries the hint instead");
+        PASS_EQUAL([PrinterListing summaryForPrinterCount:1], @"1 printer", "one, singular");
+        PASS_EQUAL([PrinterListing summaryForPrinterCount:3], @"3 printers", "several, plural");
+    }
+    END_SET("the status line counts printers in words")
+
     [arp release];
     return 0;
 }

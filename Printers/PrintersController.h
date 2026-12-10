@@ -99,6 +99,7 @@ typedef struct cups_job_s cups_job_t;
     NSButton *pauseJobButton;
     
     NSTextField *statusLabel;
+    NSTextField *emptyListLabel;
     NSTextField *printerInfoLabel;
     
     NSMutableArray *printers;

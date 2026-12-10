@@ -19,4 +19,8 @@
  * order given. */
 + (NSArray *)visibleNamesFromEntries:(NSArray *)entries;
 
+/* The status line under the lists.  Empty for no printers: the list itself
+ * then says how to add one. */
++ (NSString *)summaryForPrinterCount:(NSUInteger)count;
+
 @end
