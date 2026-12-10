@@ -29,12 +29,14 @@ static NSString *const kAGWindowFrameAutosaveName = @"AGMainWindowCompact";
 static NSString *const kAGShowToolkitCategoriesKey = @"AGShowToolkitCategories";
 
 /* Three columns of cards: 24 + 3 * 160 + 2 * 16 + 24 points beside the
- * 200 point sidebar and its divider. */
-static const CGFloat kAGInitialWidth = 780.0;
+ * 230 point sidebar and its divider. */
+static const CGFloat kAGInitialWidth = 810.0;
 static const CGFloat kAGInitialHeight = 680.0;
-static const CGFloat kAGMinimumWidth = 760.0;
+static const CGFloat kAGMinimumWidth = 790.0;
 static const CGFloat kAGMinimumHeight = 480.0;
-static const CGFloat kAGSidebarWidth = 200.0;
+/* Wide enough for the longest category names ("Video Conferencing",
+ * "Graphics & Design") next to a four-digit count and the scroller. */
+static const CGFloat kAGSidebarWidth = 230.0;
 static const CGFloat kAGTopBarHeight = 52.0;
 static const CGFloat kAGSearchFieldWidth = 240.0;
 /* An image-only button is a square, not the 100 points a titled button
@@ -540,7 +542,7 @@ static NSImage *AGBackArrowImage(void)
 
 #pragma mark - NSSplitViewDelegate
 
-/* The sidebar is fixed at 200 points: the design does not need a resizable
+/* The sidebar has a fixed width: the design does not need a resizable
  * one and a fixed width keeps every page layout predictable. */
 - (CGFloat)splitView:(NSSplitView *)splitView
     constrainMinCoordinate:(CGFloat)proposedMinimum
