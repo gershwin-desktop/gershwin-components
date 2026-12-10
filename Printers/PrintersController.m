@@ -1197,8 +1197,8 @@ static const CGFloat kMiniButtonWidth = 28.0;
     
     // Cancel the job
     if (cupsCancelJob2(CUPS_HTTP_DEFAULT, printerName, jobId, 0) == 0) {
-        NSDebugLLog(@"gwcomp", @"[Printers] Cancelled job: %d", jobId);
-        [statusLabel setStringValue:[NSString stringWithFormat:@"Job %d cancelled", jobId]];
+        NSDebugLLog(@"gwcomp", @"[Printers] Canceled job: %d", jobId);
+        [statusLabel setStringValue:[NSString stringWithFormat:@"Job %d was canceled.", jobId]];
     } else {
         NSDebugLLog(@"gwcomp", @"[Printers] Failed to cancel job: %d - %s", jobId, cupsLastErrorString());
         [statusLabel setStringValue:[NSString stringWithFormat:@"Failed to cancel job: %s", cupsLastErrorString()]];
@@ -1604,7 +1604,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
         
         if (success) {
             [addPrinterPanel orderOut:nil];
-            [statusLabel setStringValue:[NSString stringWithFormat:@"Printer \"%@\" added successfully", printerName]];
+            [statusLabel setStringValue:[NSString stringWithFormat:@"The printer \"%@\" was added.", printerName]];
             [self refreshPrinters:nil];
         } else {
             NSAlert *alert = [[NSAlert alloc] init];
