@@ -6,6 +6,7 @@
 
 
 #import "GSAssistantFramework.h"
+#import "AppearanceMetrics.h"
 
 // The framework ships its own localized tables, but a consuming application may
 // want to override any of them, so the application is asked first and this
@@ -973,22 +974,17 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     _installerButtonAreaView = [[NSView alloc] initWithFrame:buttonFrame];
     [_contentView addSubview:_installerButtonAreaView];
     
-    // Create installer buttons per spec - 20px from bottom edge
-    CGFloat buttonY = 20.0; // bottom margin 20px as per spacing guidelines
-    
-    // Options button (left side, hidden by default) with standard margins
-    NSRect optionsFrame = NSMakeRect(24, buttonY, 80, 24);
-    _optionsButton = [[NSButton alloc] initWithFrame:optionsFrame];
+    // Options button (lower left, hidden by default)
+    _optionsButton = [[NSButton alloc] initWithFrame:NSZeroRect];
     [_optionsButton setTitle:GSAssistantLocalized(@"Options...", @"Options button title")];
     [_optionsButton setBezelStyle:NSRoundedBezelStyle];
     [_optionsButton setTarget:self];
     [_optionsButton setAction:@selector(optionsButtonClicked:)];
     [_optionsButton setHidden:YES];
     [_installerButtonAreaView addSubview:_optionsButton];
-    
-    // Continue button (right side) 100x24, right edge 24px
-    NSRect continueFrame = NSMakeRect(_windowWidth - 24 - 100, buttonY, 100, 24);
-    _continueButton = [[NSButton alloc] initWithFrame:continueFrame];
+
+    // Continue is the default button, in the lower right corner
+    _continueButton = [[NSButton alloc] initWithFrame:NSZeroRect];
     [_continueButton setTitle:GSAssistantLocalized(@"Continue", @"Continue button title")];
     [_continueButton setBezelStyle:NSRoundedBezelStyle];
     [_continueButton setKeyEquivalent:@"\r"];
@@ -996,18 +992,38 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     [_continueButton setAction:@selector(continueClicked:)];
     [_continueButton setEnabled:NO];
     [_installerButtonAreaView addSubview:_continueButton];
-    
-    // Back button (left of continue by 12px), 80x24
-    NSRect backFrame = NSMakeRect(_windowWidth - 24 - 100 - 12 - 80, buttonY, 80, 24);
-    _backButton = [[NSButton alloc] initWithFrame:backFrame];
+
+    // Go Back sits directly to the left of Continue
+    _backButton = [[NSButton alloc] initWithFrame:NSZeroRect];
     [_backButton setTitle:GSAssistantLocalized(@"Go Back", @"Go back button title")];
     [_backButton setBezelStyle:NSRoundedBezelStyle];
     [_backButton setTarget:self];
     [_backButton setAction:@selector(backClicked:)];
     [_backButton setEnabled:NO];
     [_installerButtonAreaView addSubview:_backButton];
-    
+
+    [self layoutInstallerButtons];
+
     NSDebugLLog(@"gwcomp", @"[GSAssistantWindow] Installer button area setup complete (flat)");
+}
+
+/* Button titles change from step to step (Continue, Install, Finish, and
+ * their translations), so the row is re-measured every time: standard height,
+ * never narrower than the minimum width, right-aligned with Go Back to the
+ * left of the default button. */
+- (void)layoutInstallerButtons {
+    CGFloat y = METRICS_CONTENT_BOTTOM_MARGIN;
+    CGFloat right = _windowWidth - METRICS_CONTENT_SIDE_MARGIN;
+    for (NSButton *button in @[_continueButton, _backButton]) {
+        [button sizeToFit];
+        CGFloat width = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth([button frame]));
+        [button setFrame:NSMakeRect(right - width, y, width, METRICS_BUTTON_HEIGHT)];
+        right -= width + METRICS_BUTTON_HORIZ_INTERSPACE;
+    }
+    [_optionsButton sizeToFit];
+    [_optionsButton setFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y,
+                                        MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth([_optionsButton frame])),
+                                        METRICS_BUTTON_HEIGHT)];
 }
 
 - (void)createInstallerStepIndicators {
@@ -1216,6 +1232,8 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     
     // Options button is hidden by default
     _optionsButton.hidden = YES;
+
+    [self layoutInstallerButtons];
 }
 
 #pragma mark - Installer Button Actions
