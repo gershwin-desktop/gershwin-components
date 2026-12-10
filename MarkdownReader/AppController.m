@@ -137,7 +137,8 @@ static const CGFloat MRCascadeOffset = 24.0;
   NSData *data = [NSData dataWithContentsOfFile: filename];
   if (!data)
     {
-      NSRunAlertPanel(@"Error", @"Could not read file %@", @"OK", nil, nil, filename);
+      [self reportDocument: filename
+               notOpenedBecause: [self readFailureReasonForFile: filename]];
       return NO;
     }
 
@@ -149,7 +150,9 @@ static const CGFloat MRCascadeOffset = 24.0;
 
   if (!content)
     {
-      NSRunAlertPanel(@"Error", @"Could not parse markdown in %@", @"OK", nil, nil, filename);
+      // The converter only gives up on text that is not UTF-8
+      [self reportDocument: filename
+               notOpenedBecause: @"Markdown Reader can only open plain text documents."];
       return NO;
     }
 
@@ -203,6 +206,38 @@ static const CGFloat MRCascadeOffset = 24.0;
   [window setReleasedWhenClosed: YES];
 
   return YES;
+}
+
+// The alert names the document and says in plain words why it did not open
+- (void) reportDocument: (NSString *)filename notOpenedBecause: (NSString *)reason
+{
+  NSAlert *alert = [[NSAlert alloc] init];
+  [alert setAlertStyle: NSWarningAlertStyle];
+  [alert setMessageText: [NSString stringWithFormat:
+    @"The document \"%@\" could not be opened.", [filename lastPathComponent]]];
+  [alert setInformativeText: reason];
+  [alert addButtonWithTitle: @"OK"];
+  [alert runModal];
+  RELEASE(alert);
+}
+
+- (NSString *) readFailureReasonForFile: (NSString *)filename
+{
+  NSFileManager *fm = [NSFileManager defaultManager];
+  BOOL isDirectory = NO;
+  if (![fm fileExistsAtPath: filename isDirectory: &isDirectory])
+    {
+      return @"The file could not be found. It may have been moved or deleted.";
+    }
+  if (isDirectory)
+    {
+      return @"It is a folder, not a document.";
+    }
+  if (![fm isReadableFileAtPath: filename])
+    {
+      return @"You do not have permission to open it.";
+    }
+  return @"The file could not be read.";
 }
 
 - (void) showAboutPanel: (id)sender
