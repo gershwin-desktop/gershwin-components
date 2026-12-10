@@ -126,20 +126,6 @@ static const float kBottomBarHeight =
   [self fillNameColumnToWidth];
 }
 
-// Full-row stripes without the per-cell gaps the stock alternating colors leave.
-- (void)drawRow:(NSInteger)row clipRect:(NSRect)clipRect
-{
-  if ([self isRowSelected:row]) {
-    [[NSColor selectedControlColor] setFill];
-  } else if (row % 2 == 0) {
-    [[NSColor controlBackgroundColor] setFill];
-  } else {
-    [[NSColor colorWithCalibratedWhite:0.93 alpha:1.0] setFill];
-  }
-  NSRectFill([self rectOfRow:row]);
-  [super drawRow:row clipRect:clipRect];
-}
-
 - (void)mouseDown:(NSEvent *)event
 {
   if ([event modifierFlags] & NSControlKeyMask) {
@@ -340,6 +326,7 @@ static const float kBottomBarHeight =
   [tableScroll setAutoresizingMask:(NSViewWidthSizable | NSViewHeightSizable)];
 
   _tableView = [[SWForceToggleTableView alloc] initWithFrame:[[tableScroll contentView] bounds]];
+  [_tableView setUsesAlternatingRowBackgroundColors:YES];
   [(SWForceToggleTableView *)_tableView setToggleController:self];
   [_tableView setDataSource:self];
   [_tableView setDelegate:self];
