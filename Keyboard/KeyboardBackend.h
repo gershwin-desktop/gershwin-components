@@ -25,10 +25,11 @@
           setxkbmap:(NSString *)setxkbmapPath
               error:(NSString **)error;
 
-/* Apple ISO keyboards have the key left of 1 and the key left of Z swapped
- * against PC ISO boards, and XKB's applealu_iso model does not remap them. */
-+ (BOOL)needsAppleISOKeySwapForKeyboardType:(NSString *)keyboardType isApple:(BOOL)isApple;
-+ (BOOL)applyAppleISOKeySwap;
+/* ISO keyboards with Command and Option keys have the key left of 1 and
+ * the key left of Z swapped against PC ISO boards, and the XKB model for
+ * them (applealu_iso) does not remap the two. */
++ (BOOL)needsISOKeySwapForKeyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard;
++ (BOOL)applyISOKeySwap;
 
 /* The layouts XKB knows, read from rules/base.lst: layout code -> human
  * description.  *variantsByLayout (optional) receives layout code -> array of
@@ -44,7 +45,7 @@
 + (NSDictionary *)currentXkbSettings;
 
 /* Remembers layout and variant for the next login and leaves the other saved
- * keys (options, keyboard type, Apple flag) as the Keyboard pane wrote them. */
+ * keys (options, keyboard type, Command keyboard flag) as the Keyboard pane wrote them. */
 + (void)persistLayout:(NSString *)layout variant:(NSString *)variant;
 
 /* The layouts the user chose to have in the menu bar's Keyboard menu, each a
@@ -62,6 +63,11 @@
 /* Posted (distributed) whenever the saved layout or the menu layouts change,
  * so the menu extra in the running Menu follows the preference pane at once. */
 extern NSString *const KeyboardBackendPreferencesDidChangeNotification;
+
+/* The saved-preferences key that says the keyboard has Command and Option
+ * keys. Its stored name predates this wording and stays, so settings saved
+ * by earlier versions still load. */
+extern NSString *const KeyboardBackendCommandKeyboardKey;
 + (void)announcePreferencesChange;
 
 @end

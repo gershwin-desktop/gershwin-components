@@ -74,7 +74,7 @@ static NSArray *MouseSettings(PointerDeviceKind kind)
                                  backend:@"KeyboardBackend +applyLayout:variant:options:setxkbmap:error:"
                          applierSelector:@"applyKeyboardLayout:"],
             S(kKeyboardDomain, @[@"isApple", @"keyboardType"],
-              @"KeyboardBackend +applyAppleISOKeySwap", @"applyAppleISOKeySwap:"),
+              @"KeyboardBackend +applyISOKeySwap", @"applyISOKeySwap:"),
 
         ]];
         /* Per device class, speed before the curve: the System and Flat

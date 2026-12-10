@@ -16,7 +16,7 @@
 - (BOOL)apply:(SAPlannedApply *)planned;
 
 - (BOOL)applyKeyboardLayout:(NSDictionary *)values;
-- (BOOL)applyAppleISOKeySwap:(NSDictionary *)values;
+- (BOOL)applyISOKeySwap:(NSDictionary *)values;
 
 /* The pointer settings take one key of any device class (mouseSpeed,
  * trackpadSpeed, ...); the class comes from the key's prefix. */

@@ -17,7 +17,7 @@
     NSScrollView *variantScroll;
     NSTextField *statusLabel;
     NSTextField *tryTextField;
-    NSButton *isAppleKeyboardCheckbox;
+    NSButton *commandKeyboardCheckbox;
     NSPopUpButton *keyboardTypePopup;
 
     NSDictionary *layouts;
@@ -39,7 +39,7 @@
 - (void)relayoutWithWidth:(CGFloat)width;
 - (void)refreshFromSystem;
 - (IBAction)applySelection:(id)sender;
-- (IBAction)isAppleKeyboardCheckboxChanged:(id)sender;
+- (IBAction)commandKeyboardCheckboxChanged:(id)sender;
 - (IBAction)keyboardTypeChanged:(id)sender;
 
 @end

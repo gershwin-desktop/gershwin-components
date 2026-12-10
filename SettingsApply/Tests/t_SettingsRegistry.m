@@ -43,7 +43,7 @@ int main(void)
         }
         NSDictionary *want = @{
             @"KeyboardPreferences/layout" : @"applyKeyboardLayout:",
-            @"KeyboardPreferences/isApple+keyboardType" : @"applyAppleISOKeySwap:",
+            @"KeyboardPreferences/isApple+keyboardType" : @"applyISOKeySwap:",
             @"MousePreferences/mouseSpeed" : @"applyPointerSpeed:",
             @"MousePreferences/mouseCurveProfile+mouseCurvePrecision+mouseCurveStart+mouseCurveEnd+mouseCurveFast" : @"applyPointerCurve:",
             @"MousePreferences/mouseNaturalScrolling" : @"applyPointerNaturalScrolling:",

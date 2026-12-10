@@ -30,7 +30,7 @@ static void
 usage(const char *prog)
 {
   fprintf(stderr, "Usage: %s [value]\n\n", prog);
-  fprintf(stderr, "Read or set the Apple prev-lang:kbd EFI NVRAM variable.\n");
+  fprintf(stderr, "Read or set the firmware's prev-lang:kbd EFI NVRAM variable.\n");
   fprintf(stderr, "This variable persists the keyboard layout across boot volumes.\n\n");
   fprintf(stderr, "Without arguments, prints the current value.\n");
   fprintf(stderr, "With a value (e.g., de:3), sets it.\n\n");

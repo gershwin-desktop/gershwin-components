@@ -86,10 +86,10 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 - (NSString *)displayNameForLayout:(NSString *)layout variant:(NSString *)variant;
 - (void)selectLayout:(NSString *)layout variant:(NSString *)variant;
 - (BOOL)applyLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options error:(NSString **)error;
-- (void)persistUserDefaultsLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType isApple:(BOOL)isApple;
-- (void)writeUserAutostartWithLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType isApple:(BOOL)isApple;
-- (BOOL)updateSystemKeyboardFileWithLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType isApple:(BOOL)isApple error:(NSString **)error;
-- (NSString *)modelForKeyboardType:(NSString *)keyboardType isApple:(BOOL)isApple;
+- (void)persistUserDefaultsLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard;
+- (void)writeUserAutostartWithLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard;
+- (BOOL)updateSystemKeyboardFileWithLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard error:(NSString **)error;
+- (NSString *)modelForKeyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard;
 - (NSString *)shellEscapedValue:(NSString *)value;
 - (NSString *)trimmed:(NSString *)value;
 - (void)updateStatus:(NSString *)message;
@@ -127,7 +127,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     [variantScroll release];
     [statusLabel release];
     [tryTextField release];
-    [isAppleKeyboardCheckbox release];
+    [commandKeyboardCheckbox release];
     [keyboardTypePopup release];
     [layouts release];
     [variantsByLayout release];
@@ -174,15 +174,15 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
                                       inView:mainView];
     {
         CGFloat by = keyboardTypeBoxH - boxTitleInset - METRICS_SPACE_16 - checkboxRowH;
-        [self addCheckbox:isAppleKeyboardCheckbox =
+        [self addCheckbox:commandKeyboardCheckbox =
                    [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease]
                     toBox:keyboardTypeBox y:by width:boxW];
-        [isAppleKeyboardCheckbox setButtonType:NSSwitchButton];
+        [commandKeyboardCheckbox setButtonType:NSSwitchButton];
         /* Name the keyboard by the keys printed on it, which is how a user
            recognizes it, rather than by its maker. */
-        [isAppleKeyboardCheckbox setTitle:@"Keyboard with Command and Option keys"];
-        [isAppleKeyboardCheckbox setTarget:self];
-        [isAppleKeyboardCheckbox setAction:@selector(isAppleKeyboardCheckboxChanged:)];
+        [commandKeyboardCheckbox setTitle:@"Keyboard with Command and Option keys"];
+        [commandKeyboardCheckbox setTarget:self];
+        [commandKeyboardCheckbox setAction:@selector(commandKeyboardCheckboxChanged:)];
 
         by -= METRICS_SPACE_8 + rowH;
         [self addPopUpRowWithLabel:@"Type:"
@@ -687,13 +687,13 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     return YES;
 }
 
-- (void)persistUserDefaultsLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType isApple:(BOOL)isApple
+- (void)persistUserDefaultsLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard
 {
     if (isRefreshing) {
         NSDebugLog(@"[Keyboard] persistUserDefaultsLayout blocked during refresh");
         return;
     }
-    NSDebugLog(@"[Keyboard] persistUserDefaultsLayout: layout='%@' variant='%@' options='%@' keyboardType='%@' isApple=%d", layout, variant, options, keyboardType, isApple);
+    NSDebugLog(@"[Keyboard] persistUserDefaultsLayout: layout='%@' variant='%@' options='%@' keyboardType='%@' commandKeyboard=%d", layout, variant, options, keyboardType, commandKeyboard);
     NSMutableDictionary *domain = [NSMutableDictionary dictionary];
     if (layout) {
         [domain setObject:layout forKey:@"layout"];
@@ -707,7 +707,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     if (keyboardType) {
         [domain setObject:keyboardType forKey:@"keyboardType"];
     }
-    [domain setObject:[NSNumber numberWithBool:isApple] forKey:@"isApple"];
+    [domain setObject:[NSNumber numberWithBool:commandKeyboard] forKey:KeyboardBackendCommandKeyboardKey];
     /* Not a setting of this pane's selection: the layouts offered in the menu
        bar must survive every new selection. */
     [domain setObject:[KeyboardBackend menuLayouts] forKey:@"menuLayouts"];
@@ -718,13 +718,13 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     [KeyboardBackend announcePreferencesChange];
 }
 
-- (void)writeUserAutostartWithLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType isApple:(BOOL)isApple
+- (void)writeUserAutostartWithLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard
 {
     if (isRefreshing) {
         NSDebugLog(@"[Keyboard] writeUserAutostartWithLayout blocked during refresh");
         return;
     }
-    NSDebugLog(@"[Keyboard] writeUserAutostartWithLayout: layout='%@' variant='%@' options='%@' keyboardType='%@' isApple=%d", layout, variant, options, keyboardType, isApple);
+    NSDebugLog(@"[Keyboard] writeUserAutostartWithLayout: layout='%@' variant='%@' options='%@' keyboardType='%@' commandKeyboard=%d", layout, variant, options, keyboardType, commandKeyboard);
     NSString *home = NSHomeDirectory();
     NSString *binDir = [home stringByAppendingPathComponent:@".local/bin"];
     NSString *scriptPath = [binDir stringByAppendingPathComponent:@"gershwin-apply-keyboard.sh"];
@@ -735,7 +735,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     NSString *escapedLayout = [self shellEscapedValue:(layout ? layout : @"")];
     NSString *escapedVariant = [self shellEscapedValue:(variant ? variant : @"")];
     NSString *escapedOptions = [self shellEscapedValue:(options ? options : @"")];
-    NSString *model = [self modelForKeyboardType:(keyboardType ? keyboardType : @"") isApple:isApple];
+    NSString *model = [self modelForKeyboardType:(keyboardType ? keyboardType : @"") commandKeyboard:commandKeyboard];
     NSString *escapedModel = [self shellEscapedValue:model];
 
     NSMutableString *script = [NSMutableString string];
@@ -754,11 +754,11 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     [script appendString:@"'\"\nelse\n  cmd=\"$cmd -option ''\"\nfi\nsh -c \"$cmd\" >/dev/null 2>&1\n"];
     
     /*
-     * Apple ISO Keyboard TLDE/LSGT Swap Fix
+     * TLDE/LSGT swap for ISO keyboards with Command and Option keys
      * 
-     * Problem: Apple ISO keyboards have two keys physically swapped compared to PC ISO keyboards:
+     * Problem: these keyboards have two keys physically swapped compared to PC ISO keyboards:
      * 
-     * PC ISO Layout:              Apple ISO Layout:
+     * PC ISO Layout:              Command keyboard ISO Layout:
      *   Top-left: ^ (TLDE = 49)     Top-left: < (physically TLDE = 49)
      *   Left of Z: < (LSGT = 94)    Left of Z: ^ (physically LSGT = 94)
      * 
@@ -769,14 +769,14 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
      * 
      * Solution: After setxkbmap configures the layout, use xmodmap to swap the symbol
      * mappings for keycodes 49 and 94, so they match what users expect based on the
-     * physical key labels and positions on Apple ISO keyboards.
+     * physical key labels and positions on these keyboards.
      * 
      * For German (de) layout specifically:
      *   - Keycode 49 should produce: < > (less/greater with bar/dagger on level 3/4)
      *   - Keycode 94 should produce: ^ ° (circumflex/degree with notsign on level 3)
      */
-    if (isApple && [keyboardType isEqualToString:@"ISO"]) {
-        [script appendString:@"\n# Fix Apple ISO keyboard TLDE/LSGT swap\n"];
+    if (commandKeyboard && [keyboardType isEqualToString:@"ISO"]) {
+        [script appendString:@"\n# Swap TLDE/LSGT for an ISO keyboard with Command keys\n"];
         [script appendString:@"if command -v xmodmap >/dev/null 2>&1; then\n"];
         [script appendString:@"  xmodmap -e 'keycode 49 = less greater less greater bar dagger bar' >/dev/null 2>&1 || true\n"];
         [script appendString:@"  xmodmap -e 'keycode 94 = asciicircum degree asciicircum degree notsign notsign notsign' >/dev/null 2>&1 || true\n"];
@@ -788,7 +788,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     [fm setAttributes:attrs ofItemAtPath:scriptPath error:nil];
 }
 
-- (BOOL)updateSystemKeyboardFileWithLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType isApple:(BOOL)isApple error:(NSString **)error
+- (BOOL)updateSystemKeyboardFileWithLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard error:(NSString **)error
 {
     if (isRefreshing) {
         NSDebugLog(@"[Keyboard] updateSystemKeyboardFileWithLayout blocked during refresh");
@@ -797,14 +797,14 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         }
         return NO;
     }
-    NSDebugLog(@"[Keyboard] updateSystemKeyboardFileWithLayout: layout='%@' variant='%@' options='%@' keyboardType='%@' isApple=%d", layout, variant, options, keyboardType, isApple);
+    NSDebugLog(@"[Keyboard] updateSystemKeyboardFileWithLayout: layout='%@' variant='%@' options='%@' keyboardType='%@' commandKeyboard=%d", layout, variant, options, keyboardType, commandKeyboard);
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *tmpPath = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSProcessInfo processInfo] globallyUniqueString]];
 
     NSDictionary *systemDefaults = [self systemKeyboardDefaults];
     NSString *model = nil;
     if ([keyboardType length]) {
-        model = [self modelForKeyboardType:keyboardType isApple:isApple];
+        model = [self modelForKeyboardType:keyboardType commandKeyboard:commandKeyboard];
     } else {
         model = [systemDefaults objectForKey:@"XKBMODEL"];
         if (![model length]) {
@@ -862,9 +862,9 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     return YES;
 }
 
-- (NSString *)modelForKeyboardType:(NSString *)keyboardType isApple:(BOOL)isApple
+- (NSString *)modelForKeyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard
 {
-    if (isApple) {
+    if (commandKeyboard) {
         if ([keyboardType isEqualToString:@"ISO"]) {
             return @"applealu_iso";
         } else if ([keyboardType isEqualToString:@"JIS"]) {
@@ -911,7 +911,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     [alert runModal];
 }
 
-- (IBAction)isAppleKeyboardCheckboxChanged:(id)sender
+- (IBAction)commandKeyboardCheckboxChanged:(id)sender
 {
     (void)sender;
     // Don't apply changes during initial refresh
@@ -953,14 +953,14 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     }
 
     NSString *options = @"";
-    if ([isAppleKeyboardCheckbox state] == NSOnState) {
+    if ([commandKeyboardCheckbox state] == NSOnState) {
         options = @"altwin:swap_alt_win";
     }
 
     NSString *keyboardType = [[keyboardTypePopup titleOfSelectedItem] copy];
-    BOOL isApple = ([isAppleKeyboardCheckbox state] == NSOnState);
+    BOOL commandKeyboard = ([commandKeyboardCheckbox state] == NSOnState);
 
-    NSDebugLog(@"[Keyboard] Applying layout='%@' variant='%@' options='%@' keyboardType='%@' isApple=%d", layout, variant, options, keyboardType, isApple);
+    NSDebugLog(@"[Keyboard] Applying layout='%@' variant='%@' options='%@' keyboardType='%@' commandKeyboard=%d", layout, variant, options, keyboardType, commandKeyboard);
 
     [self updateStatus:@"Applying layout..."];
 
@@ -974,10 +974,10 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         BOOL success = [self applyLayout:layoutCopy variant:variantCopy options:optionsCopy error:&applyError];
         NSString *errorCopy = [applyError copy];
 
-        // Apple ISO TLDE/LSGT swap
-        if (success && [KeyboardBackend needsAppleISOKeySwapForKeyboardType:keyboardType isApple:isApple]) {
-            NSDebugLog(@"[Keyboard] Applying TLDE/LSGT swap for Apple ISO keyboard");
-            [KeyboardBackend applyAppleISOKeySwap];
+        // TLDE/LSGT swap for an ISO keyboard with Command keys
+        if (success && [KeyboardBackend needsISOKeySwapForKeyboardType:keyboardType commandKeyboard:commandKeyboard]) {
+            NSDebugLog(@"[Keyboard] Applying TLDE/LSGT swap for an ISO keyboard with Command keys");
+            [KeyboardBackend applyISOKeySwap];
         }
 
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -993,11 +993,11 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
             }
             [errorCopy release];
 
-            [self persistUserDefaultsLayout:layoutCopy variant:variantCopy options:optionsCopy keyboardType:keyboardType isApple:isApple];
-            [self writeUserAutostartWithLayout:layoutCopy variant:variantCopy options:optionsCopy keyboardType:keyboardType isApple:isApple];
+            [self persistUserDefaultsLayout:layoutCopy variant:variantCopy options:optionsCopy keyboardType:keyboardType commandKeyboard:commandKeyboard];
+            [self writeUserAutostartWithLayout:layoutCopy variant:variantCopy options:optionsCopy keyboardType:keyboardType commandKeyboard:commandKeyboard];
 
             NSString *systemError = nil;
-            BOOL systemUpdated = [self updateSystemKeyboardFileWithLayout:layoutCopy variant:variantCopy options:optionsCopy keyboardType:keyboardType isApple:isApple error:&systemError];
+            BOOL systemUpdated = [self updateSystemKeyboardFileWithLayout:layoutCopy variant:variantCopy options:optionsCopy keyboardType:keyboardType commandKeyboard:commandKeyboard error:&systemError];
 
             NSMutableString *status = [NSMutableString stringWithFormat:@"Active layout: %@", layoutCopy];
             if ([variantCopy length]) {
@@ -1046,7 +1046,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
             NSString *variant = [system objectForKey:@"XKBVARIANT"];
             NSString *options = [system objectForKey:@"XKBOPTIONS"];
             NSString *keyboardType = nil;
-            NSNumber *savedIsApple = nil;
+            NSNumber *savedCommandKeyboard = nil;
             NSDebugLog(@"[Keyboard] System config file: layout='%@' variant='%@' options='%@'", layout, variant, options);
 
             // If system config is empty, try current XKB settings
@@ -1071,9 +1071,9 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
                 variant = [saved objectForKey:@"variant"];
                 options = [saved objectForKey:@"options"];
                 keyboardType = [saved objectForKey:@"keyboardType"];
-                savedIsApple = [saved objectForKey:@"isApple"];
-                if (savedIsApple) {
-                    [isAppleKeyboardCheckbox setState:([savedIsApple boolValue] ? NSOnState : NSOffState)];
+                savedCommandKeyboard = [saved objectForKey:KeyboardBackendCommandKeyboardKey];
+                if (savedCommandKeyboard) {
+                    [commandKeyboardCheckbox setState:([savedCommandKeyboard boolValue] ? NSOnState : NSOffState)];
                 }
             }
 
@@ -1094,22 +1094,23 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
             NSDebugLog(@"[Keyboard] Final values to select: layout='%@' variant='%@' options='%@' keyboardType='%@'", layout, variant, options, keyboardType);
             [self selectLayout:layout variant:variant];
 
-            // Determine Apple state
-            BOOL modelIndicatesApple = NO;
+            // Does the keyboard have Command and Option keys?
+            BOOL modelIndicatesCommandKeyboard = NO;
             NSString *modelVal = [system objectForKey:@"XKBMODEL"];
+            // The XKB models for such keyboards share this prefix
             if (modelVal && [modelVal hasPrefix:@"apple"]) {
-                modelIndicatesApple = YES;
+                modelIndicatesCommandKeyboard = YES;
             }
-            BOOL isApple = NO;
-            if (savedIsApple) {
-                isApple = [savedIsApple boolValue];
-            } else if (modelIndicatesApple) {
-                isApple = YES;
+            BOOL commandKeyboard = NO;
+            if (savedCommandKeyboard) {
+                commandKeyboard = [savedCommandKeyboard boolValue];
+            } else if (modelIndicatesCommandKeyboard) {
+                commandKeyboard = YES;
             } else if ([options isEqualToString:@"altwin:swap_alt_win"]) {
-                isApple = YES;
+                commandKeyboard = YES;
             }
 
-            [isAppleKeyboardCheckbox setState:(isApple ? NSOnState : NSOffState)];
+            [commandKeyboardCheckbox setState:(commandKeyboard ? NSOnState : NSOffState)];
 
             if ([keyboardType length]) {
                 [keyboardTypePopup selectItemWithTitle:keyboardType];

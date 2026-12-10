@@ -10,6 +10,7 @@ static NSString *const kSetxkbmapLocal = @"/usr/local/bin/setxkbmap";
 static NSString *const kSetxkbmapSystem = @"/usr/bin/setxkbmap";
 static NSString *const kKeyboardDomain = @"KeyboardPreferences";
 NSString *const KeyboardBackendPreferencesDidChangeNotification = @"io.github.gershwin-desktop.KeyboardPreferencesDidChange";
+NSString *const KeyboardBackendCommandKeyboardKey = @"isApple";
 static NSString *const kMenuLayoutsKey = @"menuLayouts";
 
 /* The part of Menu's configuration server this needs. */
@@ -140,12 +141,12 @@ static NSArray *InstalledExtraIdentifiers(void)
     return YES;
 }
 
-+ (BOOL)needsAppleISOKeySwapForKeyboardType:(NSString *)keyboardType isApple:(BOOL)isApple
++ (BOOL)needsISOKeySwapForKeyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard
 {
-    return isApple && [keyboardType isEqualToString:@"ISO"];
+    return commandKeyboard && [keyboardType isEqualToString:@"ISO"];
 }
 
-+ (BOOL)applyAppleISOKeySwap
++ (BOOL)applyISOKeySwap
 {
     NSTask *xmodmapTask = [[NSTask alloc] init];
     [xmodmapTask setLaunchPath:@"/usr/bin/xmodmap"];

@@ -183,15 +183,15 @@
     NSDictionary *saved = [KeyboardBackend savedPreferences];
     NSString *options = [saved objectForKey:@"options"];
     NSString *keyboardType = [saved objectForKey:@"keyboardType"];
-    BOOL isApple = [[saved objectForKey:@"isApple"] boolValue];
+    BOOL commandKeyboard = [[saved objectForKey:KeyboardBackendCommandKeyboardKey] boolValue];
 
     /* setxkbmap takes a while; the menu bar must not wait for it. */
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
         NSString *error = nil;
         BOOL ok = [KeyboardBackend applyLayout:layout variant:variant options:options
                                       setxkbmap:[KeyboardBackend findSetxkbmap] error:&error];
-        if (ok && [KeyboardBackend needsAppleISOKeySwapForKeyboardType:keyboardType isApple:isApple]) {
-            [KeyboardBackend applyAppleISOKeySwap];
+        if (ok && [KeyboardBackend needsISOKeySwapForKeyboardType:keyboardType commandKeyboard:commandKeyboard]) {
+            [KeyboardBackend applyISOKeySwap];
         }
         dispatch_async(dispatch_get_main_queue(), ^{
             if (!ok) {

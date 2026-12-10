@@ -95,20 +95,20 @@ static void Refuse(NSString *key, id value)
     return YES;
 }
 
-- (BOOL)applyAppleISOKeySwap:(NSDictionary *)values
+- (BOOL)applyISOKeySwap:(NSDictionary *)values
 {
-    id isApple;
+    id commandKeyboard;
     NSString *keyboardType;
-    if (![self scalar:@"isApple" in:values into:&isApple]
+    if (![self scalar:KeyboardBackendCommandKeyboardKey in:values into:&commandKeyboard]
         || ![self string:@"keyboardType" in:values into:&keyboardType]) {
         return NO;
     }
-    /* Only an Apple ISO board needs the swap; for any other board the
+    /* Only an ISO board with Command keys needs the swap; for any other board the
        layout just loaded is already right and there is nothing to do. */
-    if (![KeyboardBackend needsAppleISOKeySwapForKeyboardType:keyboardType isApple:[isApple boolValue]]) {
+    if (![KeyboardBackend needsISOKeySwapForKeyboardType:keyboardType commandKeyboard:[commandKeyboard boolValue]]) {
         return YES;
     }
-    return [KeyboardBackend applyAppleISOKeySwap];
+    return [KeyboardBackend applyISOKeySwap];
 }
 
 #pragma mark - Mouse
