@@ -33,3 +33,7 @@
 
 /* Error messages */
 "Installation Failed" = "Installation fehlgeschlagen";
+
+/* Image source */
+"Source:" = "Quelle:";
+"Show test versions" = "Testversionen anzeigen";

@@ -57,18 +57,24 @@
     NSDebugLLog(@"gwcomp", @"CLMImageSelectionStep: setupView");
     
     // Fit step view to installer card inner area
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 354, 228)];
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 378, 258)];
     
-    // Repository selection (flush top) - 24px side margins per HIG
-    NSTextField *repoLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(24, 210, 86, 16)];
-    [repoLabel setStringValue:NSLocalizedString(@"Repository:", @"")];
+    /* The card already provides the window margins, so the page uses its
+     * full width: right-aligned label, 8 point gap, then the control. */
+    const CGFloat labelWidth = 80.0;
+    const CGFloat controlX = labelWidth + 8.0;
+    const CGFloat pageWidth = NSWidth([_stepView frame]);
+
+    NSTextField *repoLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 226, labelWidth, 16)];
+    [repoLabel setStringValue:NSLocalizedString(@"Source:", @"")];
+    [repoLabel setAlignment:NSRightTextAlignment];
     [repoLabel setBezeled:NO];
     [repoLabel setDrawsBackground:NO];
     [repoLabel setEditable:NO];
     [repoLabel setSelectable:NO];
     [_stepView addSubview:repoLabel];
     
-    _repositoryPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(112, 208, 218, 20)];
+    _repositoryPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(controlX, 223, pageWidth - controlX, 22)];
     NSArray<NSString *> *repos = CLMAvailableRepositories();
     for (NSString *repoURL in repos) {
         NSString *repoTitle = repoURL;
@@ -89,21 +95,21 @@
     [_stepView addSubview:_repositoryPopUp];
     
     // Prerelease checkbox
-    _prereleaseCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(24, 188, 220, 18)];
+    _prereleaseCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(controlX, 200, 180, 18)];
     [_prereleaseCheckbox setButtonType:NSSwitchButton];
-    [_prereleaseCheckbox setTitle:@"Show Pre-release builds"];
+    [_prereleaseCheckbox setTitle:NSLocalizedString(@"Show test versions", @"")];
     [_prereleaseCheckbox setState:NSOffState];
     [_prereleaseCheckbox setTarget:self];
     [_prereleaseCheckbox setAction:@selector(prereleaseChanged:)];
     [_stepView addSubview:_prereleaseCheckbox];
     
     // Loading indicator and label
-    _loadingIndicator = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(240, 188, 16, 16)];
+    _loadingIndicator = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(controlX + 186, 201, 16, 16)];
     [_loadingIndicator setStyle:NSProgressIndicatorSpinningStyle];
     [_loadingIndicator setDisplayedWhenStopped:NO];
     [_stepView addSubview:_loadingIndicator];
     
-    _loadingLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(260, 186, 90, 18)];
+    _loadingLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(controlX + 206, 200, pageWidth - controlX - 206, 18)];
     [_loadingLabel setStringValue:NSLocalizedString(@"Loading...", @"")];
     [_loadingLabel setBezeled:NO];
     [_loadingLabel setDrawsBackground:NO];
@@ -113,8 +119,7 @@
     [_loadingLabel setHidden:YES];
     [_stepView addSubview:_loadingLabel];
     
-    // Release table (flush below checkbox) - 24px side margins per HIG
-    NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(24, 86, 306, 100)];
+    NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 84, pageWidth, 108)];
     [scrollView setHasVerticalScroller:YES];
     [scrollView setHasHorizontalScroller:NO];
     [scrollView setBorderType:NSBezelBorder];
@@ -126,7 +131,7 @@
     // Add columns
     NSTableColumn *nameColumn = [[NSTableColumn alloc] initWithIdentifier:@"name"];
     [[nameColumn headerCell] setStringValue:NSLocalizedString(@"Release", @"")];
-    [nameColumn setWidth:190];
+    [nameColumn setWidth:pageWidth - 164];
     [_releaseTableView addTableColumn:nameColumn];
     
     NSTableColumn *versionColumn = [[NSTableColumn alloc] initWithIdentifier:@"version"];
@@ -159,7 +164,7 @@
                                                object:_releaseTableView];
     
     // Info labels below the table
-    _dateLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(24, 70, 306, 14)];
+    _dateLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 68, pageWidth, 14)];
     [_dateLabel setStringValue:NSLocalizedString(@"", @"")];
     [_dateLabel setBezeled:NO];
     [_dateLabel setDrawsBackground:NO];
@@ -168,7 +173,7 @@
     [_dateLabel setFont:[NSFont systemFontOfSize:10]];
     [_stepView addSubview:_dateLabel];
     
-    _urlLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(24, 26, 306, 42)];
+    _urlLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 24, pageWidth, 42)];
     [_urlLabel setStringValue:NSLocalizedString(@"", @"")];
     [_urlLabel setBezeled:NO];
     [_urlLabel setDrawsBackground:NO];
@@ -179,7 +184,7 @@
     [[_urlLabel cell] setUsesSingleLineMode:NO];
     [_stepView addSubview:_urlLabel];
     
-    _sizeLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(24, 10, 306, 14)];
+    _sizeLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 8, pageWidth, 14)];
     [_sizeLabel setStringValue:NSLocalizedString(@"", @"")];
     [_sizeLabel setBezeled:NO];
     [_sizeLabel setDrawsBackground:NO];
