@@ -5,6 +5,7 @@
  */
 
 #import "MenuControllerPrefPane.h"
+#import "AppearanceMetrics.h"
 
 static NSString *const kMenuAppBundleID = @"Menu";
 static NSString *const kEnabledKey = @"GSMenuExtraEnabled";
@@ -272,16 +273,41 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
 
     _mainView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, w, h)];
 
+    /* The host places the pane right below its toolbar, so the list
+       starts at the top of the view, under a line that says what the
+       checkboxes do. */
+    NSFont *headerFont = METRICS_FONT_SYSTEM_REGULAR_13;
+    CGFloat headerHeight = ceil([headerFont defaultLineHeightForFont]);
+    CGFloat contentWidth = w - 2 * METRICS_CONTENT_SIDE_MARGIN;
+    NSTextField *header = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, h - headerHeight,
+                   contentWidth, headerHeight)];
+    [header setStringValue:@"Show these items in the menu bar:"];
+    [header setFont:headerFont];
+    [header setBezeled:NO];
+    [header setDrawsBackground:NO];
+    [header setEditable:NO];
+    [header setSelectable:NO];
+    [header setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
+    [_mainView addSubview:header];
+    [header release];
+
+    CGFloat listTop = h - headerHeight - METRICS_SPACE_8;
     NSScrollView *scrollView = [[NSScrollView alloc]
-        initWithFrame:NSMakeRect(20, 20, w - 40, h - 40)];
+        initWithFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN,
+                                 METRICS_CONTENT_BOTTOM_MARGIN, contentWidth,
+                                 listTop - METRICS_CONTENT_BOTTOM_MARGIN)];
     [scrollView setHasVerticalScroller:YES];
+    [scrollView setBorderType:NSBezelBorder];
     [scrollView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
 
-    _tableView = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, w - 60, h - 60)];
+    _tableView = [[NSTableView alloc] initWithFrame:
+        [[scrollView contentView] bounds]];
     [_tableView setDataSource:(id<NSTableViewDataSource>)self];
     [_tableView setDelegate:(id<NSTableViewDelegate>)self];
     [_tableView setHeaderView:nil];
     [_tableView setAllowsMultipleSelection:NO];
+    [_tableView setAutoresizingMask:NSViewWidthSizable];
 
     NSTableColumn *enabledCol = [[NSTableColumn alloc] initWithIdentifier:@"enabled"];
     [[enabledCol headerCell] setStringValue:@""];
@@ -301,7 +327,8 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
 
     NSTableColumn *nameCol = [[NSTableColumn alloc] initWithIdentifier:@"name"];
     [[nameCol headerCell] setStringValue:@"Extra"];
-    [nameCol setWidth:w - 100];
+    [nameCol setWidth:contentWidth - 30];
+    [nameCol setResizingMask:NSTableColumnAutoresizingMask];
     [nameCol setEditable:NO];
     [_tableView addTableColumn:nameCol];
     [nameCol release];
@@ -319,6 +346,10 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
     [_extras setArray:scanned];
     [self readEnabledState];
     [_tableView reloadData];
+    /* The host widens the pane after it was built; GNUstep does not carry
+       that into the table, so the row stripes would stop short of the
+       scroller. */
+    [_tableView sizeLastColumnToFit];
 }
 
 @end
