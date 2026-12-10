@@ -11,6 +11,10 @@
 static const float SP_LEFT_PANEL_WIDTH = 200.0;
 static const float SP_WINDOW_WIDTH = 700.0;
 static const float SP_WINDOW_HEIGHT = 500.0;
+/* Breathing room around the computer name and the clock, so the strip above
+   the panes reads as a header and not as text stuck to the window edges. */
+static const float SP_HEADER_INSET = 8.0;
+static const float SP_HEADER_PADDING = 4.0;
 
 
 @interface SPDataItem : NSObject
@@ -373,10 +377,12 @@ static const float SP_WINDOW_HEIGHT = 500.0;
 
     NSFont *hostFont = METRICS_FONT_SYSTEM_REGULAR_11;
     CGFloat fontH = ceil([hostFont ascender] + fabs([hostFont descender]) + [hostFont leading]);
-    CGFloat paneTop = contentSize.height - fontH;
+    CGFloat paneTop = contentSize.height - fontH - 2 * SP_HEADER_PADDING;
+    CGFloat headerY = paneTop + SP_HEADER_PADDING;
 
     /* Hostname (top left) */
-    _hostnameField = [[NSTextField alloc] initWithFrame:NSMakeRect(8, paneTop, SP_LEFT_PANEL_WIDTH - 8, fontH)];
+    _hostnameField = [[NSTextField alloc] initWithFrame:NSMakeRect(SP_HEADER_INSET, headerY,
+        SP_LEFT_PANEL_WIDTH - SP_HEADER_INSET, fontH)];
     [_hostnameField setStringValue:[SystemInfo hostname]];
     [_hostnameField setEditable:NO];
     [_hostnameField setSelectable:NO];
@@ -390,7 +396,9 @@ static const float SP_WINDOW_HEIGHT = 500.0;
     [contentView addSubview:_hostnameField];
 
     /* Date/time (top right) */
-    _timeField = [[NSTextField alloc] initWithFrame:NSMakeRect(contentSize.width - 200, paneTop, 192, fontH)];
+    CGFloat timeWidth = contentSize.width - SP_LEFT_PANEL_WIDTH - SP_HEADER_INSET;
+    _timeField = [[NSTextField alloc] initWithFrame:NSMakeRect(contentSize.width - SP_HEADER_INSET - timeWidth,
+        headerY, timeWidth, fontH)];
     [_timeField setEditable:NO];
     [_timeField setSelectable:NO];
     [_timeField setBordered:NO];
