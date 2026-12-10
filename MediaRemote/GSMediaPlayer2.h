@@ -106,6 +106,8 @@
 /// must not assume the player is playing.
 - (BOOL)resumeForClient:(bycopy NSString *)client;
 
+@optional
+
 /* Saying that something changed.
  *
  * Everything above is a question, and a question is answered with the state
