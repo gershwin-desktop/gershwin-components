@@ -4,8 +4,8 @@
 "Setup Assistant" = "Einrichtungsassistent";
 "Welcome" = "Willkommen";
 "Welcome to Gershwin" = "Willkommen bei Gershwin";
-"This assistant will help you set up your new Gershwin system. You will be asked to configure your language, keyboard, regional settings, create a user account, and set your computer name." = "Dieser Assistent hilft Ihnen, Ihr neues Gershwin-System einzurichten. Sie werden gebeten, Ihre Sprache, Tastatur, regionale Einstellungen, ein Benutzerkonto und Ihren Computernamen zu konfigurieren.";
-"Click Continue to begin." = "Klicken Sie auf Fortfahren, um zu beginnen.";
+"This assistant sets up your computer. It asks for your language and keyboard, your region, the date and time, a user account and a name for the computer." = "Dieser Assistent richtet Ihren Computer ein. Er fragt nach Sprache und Tastatur, Region, Datum und Uhrzeit, einem Benutzerkonto und einem Namen für den Computer.";
+"Click Continue to begin." = "Klicken Sie auf Weiter, um zu beginnen.";
 
 /* Language */
 "Language" = "Sprache";
@@ -62,7 +62,7 @@
 "The computer name is how your device appears on the network. The local host name is used for local networking and file sharing." = "Der Computername ist, wie Ihr Gerät im Netzwerk erscheint. Der lokale Hostname wird für lokale Netzwerk- und Dateifreigabe verwendet.";
 
 /* Common */
-"Continue" = "Fortfahren";
+"Continue" = "Weiter";
 "Cancel Setup?" = "Einrichtung abbrechen?";
 "Are you sure you want to cancel the setup? Any progress will be lost." = "Sind Sie sicher, dass Sie die Einrichtung abbrechen möchten? Der gesamte Fortschritt geht verloren.";
 "Cancel Setup" = "Einrichtung abbrechen";

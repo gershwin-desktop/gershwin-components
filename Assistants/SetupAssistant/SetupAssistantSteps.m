@@ -109,9 +109,9 @@ static const CGFloat kSATopGap      = 12.0;    /* clears the card description */
         /* The whole welcome is one block of text in the card; repeating it
          * in a second, differently styled label only said the same twice. */
         self.stepDescription = [NSString stringWithFormat:@"%@\n\n%@",
-            NSLocalizedString(@"This assistant will help you set up your new Gershwin system. "
-                              "You will be asked to configure your language, keyboard, regional settings, "
-                              "create a user account, and set your computer name.", @""),
+            NSLocalizedString(@"This assistant sets up your computer. It asks for your "
+                              "language and keyboard, your region, the date and time, "
+                              "a user account and a name for the computer.", @""),
             NSLocalizedString(@"Click Continue to begin.", @"")];
         [self setupView];
     }

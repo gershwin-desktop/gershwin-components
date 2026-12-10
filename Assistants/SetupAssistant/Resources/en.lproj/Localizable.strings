@@ -4,7 +4,7 @@
 "Setup Assistant" = "Setup Assistant";
 "Welcome" = "Welcome";
 "Welcome to Gershwin" = "Welcome to Gershwin";
-"This assistant will help you set up your new Gershwin system. You will be asked to configure your language, keyboard, regional settings, create a user account, and set your computer name." = "This assistant will help you set up your new Gershwin system. You will be asked to configure your language, keyboard, regional settings, create a user account, and set your computer name.";
+"This assistant sets up your computer. It asks for your language and keyboard, your region, the date and time, a user account and a name for the computer." = "This assistant sets up your computer. It asks for your language and keyboard, your region, the date and time, a user account and a name for the computer.";
 "Click Continue to begin." = "Click Continue to begin.";
 
 /* Language */
