@@ -77,7 +77,7 @@ static StickyNoteDatabase *sharedInstance = nil;
     }
     if ([notes count] == 0) {
         StickyNoteDocument *sampleNote = [[StickyNoteDocument alloc]
-            initWithText:@"Welcome to Stickies!\n\nType or paste text here.\nUse the Note menu to change colors.\nUse Window menu to float or make translucent."
+            initWithText:@"Welcome to Stickies!\n\nType or paste text here.\nTo change the color of a note, choose Note > Color.\nTo keep a note above other windows, choose Window > Float on Top. To see through it, choose Window > Translucent."
                    color:nil frame:NSMakeRect(200, 300, 280, 240)
                     font:nil
               floatOnTop:NO translucent:NO collapsed:NO
