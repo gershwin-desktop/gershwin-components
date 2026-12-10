@@ -1,0 +1,21 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <Foundation/Foundation.h>
+
+/* Keys of the dictionaries BEParseBectlList returns. */
+extern NSString *const BENameKey;        /* the boot environment's name */
+extern NSString *const BEStatusKey;      /* in words, for the list */
+extern NSString *const BEMountPointKey;  /* empty when not mounted */
+extern NSString *const BESizeKey;
+extern NSString *const BECreatedKey;
+extern NSString *const BERunningKey;     /* NSNumber: the system runs from it */
+extern NSString *const BENextKey;        /* NSNumber: the next startup uses it */
+
+/* The rows of "bectl list -H": name, active flags (N now, R on restart),
+   mount point ("-" when none), space used and creation date, separated by
+   tabs.  Lines that do not have all five fields are skipped. */
+NSArray *BEParseBectlList(NSString *output);

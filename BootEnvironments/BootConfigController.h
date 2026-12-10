@@ -6,39 +6,24 @@
 
 #import <AppKit/AppKit.h>
 
-@class BootConfiguration;
-
+/* The boot environments bectl lists, and the changes bectl makes to them. */
 @interface BootConfigController : NSObject <NSTableViewDataSource, NSTableViewDelegate>
 {
     NSView *mainView;
     NSTableView *configTableView;
-    NSArrayController *configArrayController;
-    NSMutableArray *bootConfigurations;
-    NSButton *createButton;
-    NSButton *editButton;
-    NSButton *deleteButton;
-    NSButton *setActiveButton;
+    NSArray *bootEnvironments;
 }
 
 - (NSView *)createMainView;
 - (void)refreshConfigurations:(id)sender;
-- (void)createConfiguration:(id)sender;
-- (void)editConfiguration:(id)sender;
-- (void)deleteConfiguration:(id)sender;
-- (void)setActiveConfiguration:(id)sender;
-- (void)tableViewSelectionDidChange:(NSNotification *)notification;
+- (void)createBootEnvironment:(id)sender;
+- (void)renameBootEnvironment:(id)sender;
+- (void)deleteBootEnvironment:(id)sender;
+- (void)activateBootEnvironment:(id)sender;
+- (void)mountBootEnvironment:(id)sender;
+- (void)unmountBootEnvironment:(id)sender;
 - (void)updateSelectionButtons;
 - (void)reloadTable;
-- (void)loadFromBootEnvironments;
-- (void)parseBectlOutput:(NSString *)output;
-- (void)loadFromLoaderConf;
-- (void)parseLoaderConf:(NSString *)content;
-- (void)showBootEnvironmentDialog:(BootConfiguration *)config isEdit:(BOOL)isEdit;
-- (BOOL)createBootEnvironmentWithBectl:(NSString *)beName;
-- (BOOL)deleteBootEnvironmentWithBectl:(NSString *)beName;
-- (void)handleDialogCancel:(id)sender;
-- (void)showSuccessDialog:(NSString *)title message:(NSString *)message;
 - (void)showErrorDialog:(NSString *)title message:(NSString *)message;
-- (BOOL)checkPrivilegesForAction:(NSString *)action;
 
 @end

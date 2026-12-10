@@ -7,6 +7,7 @@
 #import <Cocoa/Cocoa.h>
 
 @interface MainView : NSView
+@property (nonatomic, strong) NSTextField *statusLabel;
 @property (nonatomic, strong) NSScrollView *tableScrollView;
 @property (nonatomic, strong) NSTableView *tableView;
 @property (nonatomic, strong) NSButton *createButton;

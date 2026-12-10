@@ -13,6 +13,7 @@ static const CGFloat kSquareButtonWidth = 28.0;
 
 @implementation MainView
 
+@synthesize statusLabel = _statusLabel;
 @synthesize tableScrollView = _tableScrollView;
 @synthesize tableView = _tableView;
 @synthesize createButton = _createButton;
@@ -42,6 +43,15 @@ static const CGFloat kSquareButtonWidth = 28.0;
 {
     self = [super initWithFrame:frame];
     if (self) {
+        /* What the list means, or why it is empty. */
+        _statusLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
+        [_statusLabel setBezeled:NO];
+        [_statusLabel setDrawsBackground:NO];
+        [_statusLabel setEditable:NO];
+        [_statusLabel setSelectable:NO];
+        [_statusLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+        [self addSubview:_statusLabel];
+
         _tableScrollView = [[NSScrollView alloc] initWithFrame:NSZeroRect];
         [_tableScrollView setHasVerticalScroller:YES];
         [_tableScrollView setBorderType:NSBezelBorder];
@@ -52,7 +62,7 @@ static const CGFloat kSquareButtonWidth = 28.0;
 
         _createButton = [self newButtonWithTitle:@"+" square:YES];
         _deleteButton = [self newButtonWithTitle:@"-" square:YES];
-        _editButton = [self newButtonWithTitle:@"Edit..." square:NO];
+        _editButton = [self newButtonWithTitle:@"Rename..." square:NO];
         _mountButton = [self newButtonWithTitle:@"Mount" square:NO];
         _unmountButton = [self newButtonWithTitle:@"Unmount" square:NO];
         _setActiveButton = [self newButtonWithTitle:@"Set Active" square:NO];
@@ -65,6 +75,7 @@ static const CGFloat kSquareButtonWidth = 28.0;
 
 - (void)dealloc
 {
+    [_statusLabel release];
     [_tableScrollView release];
     [_tableView release];
     [_createButton release];
@@ -78,10 +89,11 @@ static const CGFloat kSquareButtonWidth = 28.0;
 
 - (void)setupTableView
 {
-    NSArray *columnInfo = @[ @[@"name", @"Name", @250],
-                             @[@"size", @"Size", @100],
-                             @[@"date", @"Date", @150],
-                             @[@"active", @"Active", @80] ];
+    NSArray *columnInfo = @[ @[@"name", @"Name", @130],
+                             @[@"status", @"Status", @150],
+                             @[@"mountPoint", @"Mounted At", @110],
+                             @[@"size", @"Size", @60],
+                             @[@"created", @"Created", @110] ];
     for (NSArray *info in columnInfo) {
         NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:info[0]];
         [[col headerCell] setStringValue:info[1]];
@@ -119,8 +131,12 @@ static const CGFloat kSquareButtonWidth = 28.0;
         x -= METRICS_BUTTON_HORIZ_INTERSPACE;
     }
 
+    const CGFloat labelH = 17;
+    CGFloat labelY = NSHeight(bounds) - METRICS_SPACE_16 - labelH;
+    [_statusLabel setFrame:NSMakeRect(side, labelY, right - side, labelH)];
+
     CGFloat tableBottom = squareY + METRICS_BUTTON_HEIGHT - 1;
-    CGFloat tableTop = NSHeight(bounds) - METRICS_SPACE_16;
+    CGFloat tableTop = labelY - METRICS_SPACE_8;
     [_tableScrollView setFrame:NSMakeRect(side, tableBottom, right - side,
                                           MAX(tableTop - tableBottom, 0))];
 }

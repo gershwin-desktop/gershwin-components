@@ -6,15 +6,16 @@ A GNUstep System Preferences pane for managing FreeBSD boot environments.
 
 ## Features
 
-- **Show boot environments**: Display all available boot environments in a table view
-- **Create New Configurations**: Add new boot environments with custom kernel, root filesystem, and boot options
-- **Edit Configurations**: Modify existing boot environments
-- **Switch Active Configuration**: Set which configuration should be used as the default boot option
-- **Delete Configurations**: Remove unwanted boot environments
+- **List**: the boot environments `bectl list` reports, with which one runs
+  now, which one starts next, where each is mounted, its size and age
+- **Create**: a new boot environment as a copy of the running system
+- **Rename**, **Mount**, **Unmount** and **Delete** a boot environment
+- **Set Active**: choose the boot environment the computer starts up from
 
 ## Privileges
 
-This uses [SudoAskPass.app](https://github.com/probonopd/sudoaskpass) to become root when needed to execute the underlying `bectl` commands.
+This uses [SudoAskPass.app](https://github.com/probonopd/sudoaskpass) to become root for the `bectl` commands that change something; the list is
+read without a password.
 
 ## Building
 

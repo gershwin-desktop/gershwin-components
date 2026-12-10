@@ -2,7 +2,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 BUNDLE_NAME = BootEnvironments
-BootEnvironments_OBJC_FILES = BootEnvironmentPane.m BootConfigController.m MainView.m
+BootEnvironments_OBJC_FILES = BootEnvironmentPane.m BootConfigController.m MainView.m BEBectlList.m
 BootEnvironments_RESOURCE_FILES = BootEnvironments.png
 BootEnvironments_BUNDLE_LIBS = -lPreferencePanes
 BootEnvironments_PRINCIPAL_CLASS = BootEnvironmentPane
