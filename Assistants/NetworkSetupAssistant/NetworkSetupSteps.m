@@ -12,6 +12,8 @@
 
 #import "NetworkSetupSteps.h"
 #import <AppearanceMetrics.h>
+#include <ifaddrs.h>
+#include <net/if.h>
 
 /* The assistant card is 378 points wide; labels end 8 points before the
  * controls, as on the other assistants' pages. */
@@ -19,6 +21,28 @@ static const CGFloat NSNPageWidth = 378.0;
 static const CGFloat NSNLabelWidth = 120.0;
 static const CGFloat NSNControlX = 120.0 + METRICS_SPACE_8;
 static const CGFloat NSNRowGap = 12.0;
+
+/* The computer's network interfaces, in the order the system lists them,
+ * without loopback, which is never set up by hand. */
+static NSArray *NSNNetworkInterfaceNames(void)
+{
+    struct ifaddrs *list = NULL;
+    if (getifaddrs(&list) != 0) {
+        return @[];
+    }
+    NSMutableArray *names = [NSMutableArray array];
+    for (struct ifaddrs *entry = list; entry != NULL; entry = entry->ifa_next) {
+        if (entry->ifa_name == NULL || (entry->ifa_flags & IFF_LOOPBACK)) {
+            continue;
+        }
+        NSString *name = [NSString stringWithUTF8String:entry->ifa_name];
+        if (![names containsObject:name]) {
+            [names addObject:name];
+        }
+    }
+    freeifaddrs(list);
+    return names;
+}
 
 @implementation NSNetworkConfigStep
 
@@ -69,6 +93,7 @@ static NSTextField *NSNAddLabel(NSView *parent, NSString *title, CGFloat y)
     NSNAddLabel(_stepView, title, y);
     NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(NSNControlX, y, NSNPageWidth - NSNControlX, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [field setEnabled:NO];
+    [field setDelegate:self];
     [_stepView addSubview:field];
     return field;
 }
@@ -89,9 +114,13 @@ static NSTextField *NSNAddLabel(NSView *parent, NSString *title, CGFloat y)
     CGFloat y = height - rowHeight;
     NSNAddLabel(_stepView, NSLocalizedString(@"Network Interface:", @""), y);
     _interfacePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(NSNControlX, y, NSNPageWidth - NSNControlX, rowHeight)];
-    [_interfacePopup addItemWithTitle:NSLocalizedString(@"em0 (Ethernet)", @"")];
-    [_interfacePopup addItemWithTitle:NSLocalizedString(@"wlan0 (Wireless)", @"")];
-    [_interfacePopup addItemWithTitle:NSLocalizedString(@"re0 (Ethernet)", @"")];
+    NSArray *interfaces = NSNNetworkInterfaceNames();
+    if ([interfaces count] > 0) {
+        [_interfacePopup addItemsWithTitles:interfaces];
+    } else {
+        [_interfacePopup addItemWithTitle:NSLocalizedString(@"No network interface found", @"")];
+        [_interfacePopup setEnabled:NO];
+    }
     [_stepView addSubview:_interfacePopup];
 
     y -= METRICS_SPACE_16 + radioHeight;
@@ -162,8 +191,16 @@ static NSTextField *NSNAddLabel(NSView *parent, NSString *title, CGFloat y)
     return _stepView;
 }
 
+- (void)controlTextDidChange:(NSNotification *)notification
+{
+    [self requestNavigationUpdate];
+}
+
 - (BOOL)canContinue
 {
+    if (![_interfacePopup isEnabled]) {
+        return NO;
+    }
     if ([_dhcpRadio state] == NSOnState) {
         return YES; // DHCP mode is always valid
     }
@@ -179,7 +216,7 @@ static NSTextField *NSNAddLabel(NSView *parent, NSString *title, CGFloat y)
 
 - (NSString *)selectedInterface
 {
-    return [_interfacePopup titleOfSelectedItem];
+    return [_interfacePopup isEnabled] ? [_interfacePopup titleOfSelectedItem] : nil;
 }
 
 - (BOOL)usesDHCP
@@ -217,8 +254,8 @@ static NSTextField *NSNAddLabel(NSView *parent, NSString *title, CGFloat y)
 {
     if (self = [super init]) {
         NSDebugLLog(@"gwcomp", @"[NSAuthConfigStep] init");
-        self.stepTitle = @"Authentication";
-        self.stepDescription = @"Set up network authentication";
+        self.stepTitle = NSLocalizedString(@"Authentication", @"");
+        self.stepDescription = NSLocalizedString(@"Only needed when the network asks for a name and password.", @"");
         [self setupView];
     }
     return self;
@@ -238,81 +275,44 @@ static NSTextField *NSNAddLabel(NSView *parent, NSString *title, CGFloat y)
     [super dealloc];
 }
 
+- (NSTextField *)authFieldOfClass:(Class)fieldClass label:(NSString *)title y:(CGFloat)y
+{
+    NSNAddLabel(_stepView, title, y);
+    NSTextField *field = [[fieldClass alloc] initWithFrame:NSMakeRect(NSNControlX, y, NSNPageWidth - NSNControlX, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    [field setDelegate:self];
+    [_stepView addSubview:field];
+    return field;
+}
+
 - (void)setupView
 {
-    NSDebugLLog(@"gwcomp", @"[NSAuthConfigStep] setupView");
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 354, 204)];
+    /* Two groups: the account some networks ask for, and the WLAN
+     * password, which only takes input when WPA is switched on. */
+    const CGFloat rowHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    const CGFloat checkHeight = 18.0;
+    const CGFloat height = 3 * rowHeight + 2 * NSNRowGap + METRICS_SPACE_16
+        + checkHeight + METRICS_SPACE_8 + rowHeight;
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, NSNPageWidth, height)];
 
-    NSTextField *infoLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 176, 322, 16)];
-    [infoLabel setStringValue:NSLocalizedString(@"Enter authentication credentials (optional):", @"")];
-    [infoLabel setBezeled:NO];
-    [infoLabel setDrawsBackground:NO];
-    [infoLabel setEditable:NO];
-    [infoLabel setSelectable:NO];
-    [_stepView addSubview:infoLabel];
-    [infoLabel release];
+    CGFloat y = height - rowHeight;
+    _usernameField = [self authFieldOfClass:[NSTextField class] label:NSLocalizedString(@"User Name:", @"") y:y];
+    y -= NSNRowGap + rowHeight;
+    _passwordField = (NSSecureTextField *)[self authFieldOfClass:[NSSecureTextField class] label:NSLocalizedString(@"Password:", @"") y:y];
+    y -= NSNRowGap + rowHeight;
+    _domainField = [self authFieldOfClass:[NSTextField class] label:NSLocalizedString(@"Domain:", @"") y:y];
 
-    // Username field
-    NSTextField *usernameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 148, 100, 16)];
-    [usernameLabel setStringValue:NSLocalizedString(@"Username:", @"")];
-    [usernameLabel setBezeled:NO];
-    [usernameLabel setDrawsBackground:NO];
-    [usernameLabel setEditable:NO];
-    [usernameLabel setSelectable:NO];
-    [_stepView addSubview:usernameLabel];
-    [usernameLabel release];
-
-    _usernameField = [[NSTextField alloc] initWithFrame:NSMakeRect(130, 144, 208, 22)];
-    [_stepView addSubview:_usernameField];
-
-    // Password field
-    NSTextField *passwordLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 120, 100, 16)];
-    [passwordLabel setStringValue:NSLocalizedString(@"Password:", @"")];
-    [passwordLabel setBezeled:NO];
-    [passwordLabel setDrawsBackground:NO];
-    [passwordLabel setEditable:NO];
-    [passwordLabel setSelectable:NO];
-    [_stepView addSubview:passwordLabel];
-    [passwordLabel release];
-
-    _passwordField = [[NSSecureTextField alloc] initWithFrame:NSMakeRect(130, 116, 208, 22)];
-    [_stepView addSubview:_passwordField];
-
-    // Domain field
-    NSTextField *domainLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 92, 100, 16)];
-    [domainLabel setStringValue:NSLocalizedString(@"Domain:", @"")];
-    [domainLabel setBezeled:NO];
-    [domainLabel setDrawsBackground:NO];
-    [domainLabel setEditable:NO];
-    [domainLabel setSelectable:NO];
-    [_stepView addSubview:domainLabel];
-    [domainLabel release];
-
-    _domainField = [[NSTextField alloc] initWithFrame:NSMakeRect(130, 88, 208, 22)];
-    [_stepView addSubview:_domainField];
-
-    // WPA checkbox
-    _enableWPACheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(16, 60, 300, 18)];
+    y -= METRICS_SPACE_16 + checkHeight;
+    _enableWPACheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(NSNControlX, y, NSNPageWidth - NSNControlX, checkHeight)];
     [_enableWPACheckbox setButtonType:NSSwitchButton];
-    [_enableWPACheckbox setTitle:@"Enable WPA/WPA2 Security"];
+    [_enableWPACheckbox setTitle:NSLocalizedString(@"Use WPA or WPA2", @"")];
     [_enableWPACheckbox setState:NSOffState];
     [_enableWPACheckbox setTarget:self];
     [_enableWPACheckbox setAction:@selector(wpaCheckboxChanged:)];
     [_stepView addSubview:_enableWPACheckbox];
 
-    // WPA Password field
-    NSTextField *wpaPasswordLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 32, 100, 16)];
-    [wpaPasswordLabel setStringValue:NSLocalizedString(@"WPA Password:", @"")];
-    [wpaPasswordLabel setBezeled:NO];
-    [wpaPasswordLabel setDrawsBackground:NO];
-    [wpaPasswordLabel setEditable:NO];
-    [wpaPasswordLabel setSelectable:NO];
-    [_stepView addSubview:wpaPasswordLabel];
-    [wpaPasswordLabel release];
-
-    _wpaPasswordField = [[NSSecureTextField alloc] initWithFrame:NSMakeRect(130, 28, 208, 22)];
-    [_wpaPasswordField setEnabled:NO]; // Initially disabled
-    [_stepView addSubview:_wpaPasswordField];
+    y -= METRICS_SPACE_8 + rowHeight;
+    _wpaPasswordField = (NSSecureTextField *)[self authFieldOfClass:[NSSecureTextField class] label:NSLocalizedString(@"WLAN Password:", @"") y:y];
+    [_wpaPasswordField setEnabled:NO];
 }
 
 - (void)wpaCheckboxChanged:(id)sender
@@ -339,6 +339,11 @@ static NSTextField *NSNAddLabel(NSView *parent, NSString *title, CGFloat y)
 - (NSView *)stepView
 {
     return _stepView;
+}
+
+- (void)controlTextDidChange:(NSNotification *)notification
+{
+    [self requestNavigationUpdate];
 }
 
 - (BOOL)canContinue

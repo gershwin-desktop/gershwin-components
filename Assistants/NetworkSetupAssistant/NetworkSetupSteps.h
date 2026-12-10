@@ -14,7 +14,7 @@
 #import "GSAssistantFramework.h"
 
 // Network Configuration Step
-@interface NSNetworkConfigStep : NSObject <GSAssistantStepProtocol>
+@interface NSNetworkConfigStep : NSObject <GSAssistantStepProtocol, NSTextFieldDelegate>
 {
     NSView *_stepView;
     NSPopUpButton *_interfacePopup;
@@ -30,6 +30,7 @@
 @property (copy, nonatomic) NSString *stepTitle;
 @property (copy, nonatomic) NSString *stepDescription;
 
+/* nil when the computer has no network interface besides loopback. */
 - (NSString *)selectedInterface;
 - (BOOL)usesDHCP;
 - (NSString *)ipAddress;
@@ -40,7 +41,7 @@
 @end
 
 // Authentication Configuration Step
-@interface NSAuthConfigStep : NSObject <GSAssistantStepProtocol>
+@interface NSAuthConfigStep : NSObject <GSAssistantStepProtocol, NSTextFieldDelegate>
 {
     NSView *_stepView;
     NSTextField *_usernameField;
