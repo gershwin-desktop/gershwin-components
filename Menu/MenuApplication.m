@@ -9,10 +9,11 @@
 #import "MenuController.h"
 #import "X11ShortcutManager.h"
 #import "DBusMenuParser.h"
-#import "DBusConnection.h"
+#import "MenuRunLoopModes.h"
 #import "CustomMenuPanel.h"
 #import "ActionSearch.h"
 #import <signal.h>
+#import <fcntl.h>
 #import <unistd.h>
 #import <time.h>
 #import <stdlib.h>
@@ -26,8 +27,10 @@ static MenuController *g_controller = nil;
 static volatile sig_atomic_t cleanup_in_progress = 0;
 static volatile sig_atomic_t termination_requested = 0;
 static BOOL terminationSignalHandled = NO;
-static BOOL existingInstanceHandled = NO;
 static time_t signal_received_time = 0;
+/* Written by the signal handler, read on the main thread in every mode Menu
+   runs in, so a quit request is handled while a menu is open too. */
+static int terminationPipe[2] = {-1, -1};
 
 // Direct signal handler (runs in signal context, must be async-signal-safe)
 static void direct_signal_handler(int sig)
@@ -38,8 +41,11 @@ static void direct_signal_handler(int sig)
         signal_received_time = time(NULL);
         // Set a 3-second alarm: if cleanup doesn't finish, SIGALRM will force exit
         alarm(3);
-        // Note: The dispatch source event will be delivered to the main queue
-        // and handleTerminationSignal will be called
+        if (terminationPipe[1] >= 0) {
+            unsigned char signalNumber = (unsigned char)sig;
+            ssize_t written = write(terminationPipe[1], &signalNumber, 1);
+            (void)written;
+        }
         return;
     }
     
@@ -83,11 +89,10 @@ id menu_drawRectWithoutBottomLine(id self, SEL _cmd, NSRect dirtyRect);
 
 @interface MenuApplication ()
 {
-    dispatch_source_t terminationSignalSources[3];
-    NSUInteger terminationSignalSourceCount;
+    NSFileHandle *terminationSignalReader;
 }
 - (void)installGracefulTerminationSignals;
-- (void)installTerminationSourceForSignal:(int)sig name:(NSString *)name;
+- (void)terminationSignalArrived:(NSNotification *)notification;
 - (void)handleTerminationSignal:(int)sig;
 - (void)trackKeyAndMainWindows;
 @end
@@ -178,87 +183,6 @@ id menu_drawRectWithoutBottomLine(id self, SEL cmd __attribute__((unused)), NSRe
     return nil; // drawRect: returns void, but IMP expects id return type
 }
 
-- (void)checkForExistingMenuApplicationAsync
-{
-    // Run the check in a background thread to avoid blocking startup
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        [self checkForExistingMenuApplicationBackground];
-    });
-}
-
-- (void)checkForExistingMenuApplicationBackground
-{
-    @autoreleasepool {
-        NSDebugLLog(@"gwcomp", @"MenuApplication: Checking for existing menu applications (async)...");
-        
-        // Create a temporary DBus connection to check if services are already registered
-        GNUDBusConnection *tempConnection = [GNUDBusConnection sessionBus];
-        if (![tempConnection isConnected]) {
-            NSDebugLLog(@"gwcomp", @"MenuApplication: Cannot connect to DBus to check for existing services");
-            return; // If we can't connect to DBus, let the app try to start normally
-        }
-        
-        // Check if com.canonical.AppMenu.Registrar service is already running
-        BOOL serviceExists = NO;
-        
-        @try {
-            // Use DBus introspection to check if the service exists
-            id result = [tempConnection callMethod:@"NameHasOwner"
-                                         onService:@"org.freedesktop.DBus"
-                                        objectPath:@"/org/freedesktop/DBus"
-                                         interface:@"org.freedesktop.DBus"
-                                         arguments:@[@"com.canonical.AppMenu.Registrar"]];
-            
-            if (result && [result respondsToSelector:@selector(boolValue)]) {
-                serviceExists = [result boolValue];
-            }
-        }
-        @catch (NSException *exception) {
-            NSDebugLLog(@"gwcomp", @"MenuApplication: Exception while checking for existing service: %@", exception);
-            serviceExists = NO;
-        }
-        
-        if (serviceExists) {
-            NSDebugLLog(@"gwcomp", @"MenuApplication: Found existing AppMenu.Registrar service - another menu application is running");
-
-            // Under auto-relaunch supervision, avoid modal alert loops. Terminate quietly by default.
-            dispatch_async(dispatch_get_main_queue(), ^{
-                if (!existingInstanceHandled) {
-                    existingInstanceHandled = YES;
-                    [self showMenuConflictAlert];
-                }
-            });
-        } else {
-            NSDebugLLog(@"gwcomp", @"MenuApplication: No conflicting menu applications found");
-        }
-    }
-}
-
-- (void)showMenuConflictAlert
-{
-    NSString *interactiveConflict = [[[NSProcessInfo processInfo] environment] objectForKey:@"MENU_SHOW_CONFLICT_ALERT"];
-    BOOL shouldShowAlert = (interactiveConflict != nil && [interactiveConflict length] > 0);
-
-    if (!shouldShowAlert) {
-        NSDebugLLog(@"gwcomp", @"MenuApplication: Existing Menu service detected; terminating this instance quietly");
-        [self terminate:nil];
-        return;
-    }
-
-    NSLog(@"NSAlert: Menu Application Already Running");
-    NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:NSLocalizedString(@"Menu Application Already Running", @"Menu app conflict dialog title")];
-    [alert setInformativeText:NSLocalizedString(@"Another menu application is already running. Only one menu application can run at a time.", @"Menu app conflict dialog message")];
-    [alert addButtonWithTitle:NSLocalizedString(@"OK", @"OK button")];
-    [alert setAlertStyle:NSWarningAlertStyle];
-    
-    NSDebugLLog(@"gwcomp", @"MenuApplication: Showing conflict alert...");
-    [alert runModal];
-
-    NSDebugLLog(@"gwcomp", @"MenuApplication: Conflict alert dismissed, terminating this instance");
-    [self terminate:nil];
-}
-
 + (MenuApplication *)sharedApplication
 {
     if (NSApp == nil) {
@@ -290,8 +214,11 @@ id menu_drawRectWithoutBottomLine(id self, SEL cmd __attribute__((unused)), NSRe
         hasSwizzled = YES;
     }
     
-    // Check for existing menu applications asynchronously (non-blocking)
-    [self checkForExistingMenuApplicationAsync];
+    /* No check for another Menu here: main() has already taken this
+       display over from any previous Menu (MenuTakeOverDisplay), and the
+       AppMenu registrar name is requested with replacement allowed. A
+       D-Bus name check raced the previous Menu's exit and made this one
+       quit while the bus still listed the killed instance. */
     
     // DON'T call super finishLaunching as it may be causing immediate termination
     // [super finishLaunching];
@@ -390,40 +317,41 @@ id menu_drawRectWithoutBottomLine(id self, SEL cmd __attribute__((unused)), NSRe
         NSDebugLLog(@"gwcomp", @"MenuApplication: SIGALRM handler installed");
     }
     
-    terminationSignalSourceCount = 0;
-    [self installTerminationSourceForSignal:SIGTERM name:@"SIGTERM"];
-    [self installTerminationSourceForSignal:SIGINT name:@"SIGINT"];
+    /* A self-pipe rather than a dispatch source: the main queue is only
+       drained in the default run loop mode, so while a menu was open a
+       SIGTERM waited until the menu closed, and a new Menu taking over the
+       display had to kill this one. */
+    if (pipe(terminationPipe) == 0) {
+        fcntl(terminationPipe[0], F_SETFD, FD_CLOEXEC);
+        fcntl(terminationPipe[1], F_SETFD, FD_CLOEXEC);
+        fcntl(terminationPipe[1], F_SETFL, O_NONBLOCK);
+        terminationSignalReader = [[NSFileHandle alloc] initWithFileDescriptor:terminationPipe[0]
+                                                                closeOnDealloc:YES];
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(terminationSignalArrived:)
+                                                     name:NSFileHandleReadCompletionNotification
+                                                   object:terminationSignalReader];
+        [terminationSignalReader readInBackgroundAndNotifyForModes:MenuRunLoopModes()];
+    } else {
+        NSDebugLLog(@"gwcomp", @"MenuApplication: Warning: no termination pipe, signals end Menu through the alarm only");
+    }
+    if (signal(SIGTERM, direct_signal_handler) == SIG_ERR) {
+        NSDebugLLog(@"gwcomp", @"MenuApplication: Warning: failed to install handler for SIGTERM");
+    }
+    if (signal(SIGINT, direct_signal_handler) == SIG_ERR) {
+        NSDebugLLog(@"gwcomp", @"MenuApplication: Warning: failed to install handler for SIGINT");
+    }
     // Ignore SIGHUP - terminal hangup should not terminate the menu bar.
     signal(SIGHUP, SIG_IGN);
 }
 
-- (void)installTerminationSourceForSignal:(int)sig name:(NSString *)name
+- (void)terminationSignalArrived:(NSNotification *)notification
 {
-    // Install direct signal handler that sets termination_requested and alarm timeout
-    if (signal(sig, direct_signal_handler) == SIG_ERR) {
-        NSDebugLLog(@"gwcomp", @"MenuApplication: Warning: failed to install handler for %@", name);
+    NSData *data = [[notification userInfo] objectForKey:NSFileHandleNotificationDataItem];
+    if ([data length] == 0) {
         return;
     }
-
-    // Create dispatch source to handle termination on the main queue
-    dispatch_source_t source = dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL,
-                                                      (uintptr_t)sig,
-                                                      0,
-                                                      dispatch_get_main_queue());
-    if (!source) {
-        NSDebugLLog(@"gwcomp", @"MenuApplication: Warning: failed to create dispatch source for %@", name);
-        return;
-    }
-
-    dispatch_source_set_event_handler(source, ^{
-        [self handleTerminationSignal:sig];
-    });
-    dispatch_resume(source);
-    if (terminationSignalSourceCount < 3) {
-        terminationSignalSources[terminationSignalSourceCount++] = source;
-    }
-
-    NSDebugLLog(@"gwcomp", @"MenuApplication: %@ dispatch source registered", name);
+    [self handleTerminationSignal:((const unsigned char *)[data bytes])[0]];
 }
 
 - (void)handleTerminationSignal:(int)sig
