@@ -2071,12 +2071,13 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self.timeMenuView setAutoresizingMask:NSViewMinXMargin | NSViewMaxYMargin | NSViewMinYMargin];
 
     NSDebugLLog(@"gwcomp", @"MenuController: About to schedule time update timer");
-    // Start timer to update time
-    self.timeUpdateTimer = [NSTimer scheduledTimerWithTimeInterval:1.0
-                                                        target:self
-                                                      selector:@selector(updateTimeMenu)
-                                                      userInfo:nil
-                                                       repeats:YES];
+    // Start timer to update time, also while a menu is open
+    self.timeUpdateTimer = [NSTimer timerWithTimeInterval:1.0
+                                                   target:self
+                                                 selector:@selector(updateTimeMenu)
+                                                 userInfo:nil
+                                                  repeats:YES];
+    MenuAddTimerToRunLoop(self.timeUpdateTimer, [NSRunLoop currentRunLoop]);
     NSDebugLLog(@"gwcomp", @"MenuController: Timer scheduled successfully");
     [self updateTimeMenu];
     NSDebugLLog(@"gwcomp", @"MenuController: Initial time update called");

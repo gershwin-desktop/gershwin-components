@@ -5,6 +5,7 @@
  */
 
 #import "MenuExtraManager.h"
+#import "MenuRunLoopModes.h"
 #import "GSExtrasMenuView.h"
 #import "GSMenuExtra.h"
 #import "GSMenuExtraContext.h"
@@ -913,11 +914,14 @@ static NSString *const GSMenuExtrasChangedNotification =
 
 - (void)startUpdateTimers
 {
-    _updateTimer = [NSTimer scheduledTimerWithTimeInterval:2.0
-                                                    target:self
-                                                  selector:@selector(updateTimerFired:)
-                                                  userInfo:[_menuExtras copy]
-                                                   repeats:YES];
+    /* Also in the tracking modes, so the extras keep updating while one
+       of the menus is open. */
+    _updateTimer = [NSTimer timerWithTimeInterval:2.0
+                                           target:self
+                                         selector:@selector(updateTimerFired:)
+                                         userInfo:[_menuExtras copy]
+                                          repeats:YES];
+    MenuAddTimerToRunLoop(_updateTimer, [NSRunLoop currentRunLoop]);
     [self updateTimerFired:_updateTimer];
 }
 
