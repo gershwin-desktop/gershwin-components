@@ -15,6 +15,8 @@ NSString *const PrefKeyYTDLPFormat = @"YTDLPFormat";
 NSString *const PrefKeyYTDLPPath   = @"YTDLPPath";
 NSString *const PrefKeyFadeEnabled = @"PlayerFadeEnabled";
 NSString *const PrefKeyPodcastAutoPlayOldestUnplayed = @"PlayerPodcastAutoPlayOldestUnplayed";
+NSString *const PlayerFadePreferenceDidChangeNotification =
+    @"PlayerFadePreferenceDidChangeNotification";
 
 // Default values
 static NSString *const kDefaultFormat = @"best/best";
@@ -130,8 +132,8 @@ static FormatTag tagForFormatString(NSString *format)
     CGFloat btnH = METRICS_BUTTON_HEIGHT;
     CGFloat inputH = METRICS_TEXT_INPUT_FIELD_HEIGHT;
     CGFloat gap = METRICS_SPACE_16;   // Between control groups
-    CGFloat labelW = 100.0;
-    CGFloat panelW = 420.0;
+    CGFloat labelW = 130.0;
+    CGFloat panelW = 450.0;
     CGFloat popUpW = panelW - 2 * margin - labelW - METRICS_SPACE_8;
 
     // Row heights: fade checkbox + gap + podcast auto-play popup + gap +
@@ -141,17 +143,19 @@ static FormatTag tagForFormatString(NSString *format)
         + bottomMargin;
     NSRect panelRect = NSMakeRect(0, 0, panelW, contentH);
 
-    _panel = [[NSPanel alloc] initWithContentRect:panelRect
-                                        styleMask:(NSTitledWindowMask |
-                                                   NSClosableWindowMask |
-                                                   NSUtilityWindowMask)
-                                          backing:NSBackingStoreBuffered
-                                            defer:YES];
-    [_panel setTitle:@"Preferences"];
-    [_panel setFloatingPanel:YES];
-    [_panel setHidesOnDeactivate:NO];
+    // A document-style window that stays open beside the player
+    _panel = [[NSWindow alloc] initWithContentRect:panelRect
+                                         styleMask:(NSTitledWindowMask |
+                                                    NSClosableWindowMask |
+                                                    NSMiniaturizableWindowMask)
+                                           backing:NSBackingStoreBuffered
+                                             defer:YES];
+    [_panel setTitle:@"Player Preferences"];
+    [_panel setReleasedWhenClosed:NO];
+    [_panel center];
+    [_panel setFrameAutosaveName:@"PlayerPreferences"];
 
-    // End modal session when window closes via titlebar close button
+    // A location typed without pressing Return is kept on closing
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(_closePanel:)
                                                  name:NSWindowWillCloseNotification
@@ -175,7 +179,7 @@ static FormatTag tagForFormatString(NSString *format)
     _fadeCheckbox = [[NSButton alloc] initWithFrame:
         NSMakeRect(margin + labelW + METRICS_SPACE_8, y, popUpW, checkboxH)];
     [_fadeCheckbox setButtonType:NSSwitchButton];
-    [_fadeCheckbox setTitle:@"Fade in and out, cross-fade"];
+    [_fadeCheckbox setTitle:@"Fade in and out between songs"];
     [_fadeCheckbox setState:[PreferencesController fadeDuration] > 0 ? NSOnState : NSOffState];
     [_fadeCheckbox setTarget:self];
     [_fadeCheckbox setAction:@selector(_fadeChanged:)];
@@ -197,9 +201,9 @@ static FormatTag tagForFormatString(NSString *format)
 
     _podcastAutoPlayPopUp = [[NSPopUpButton alloc] initWithFrame:
         NSMakeRect(margin + labelW + METRICS_SPACE_8, y, popUpW, btnH) pullsDown:NO];
-    [_podcastAutoPlayPopUp addItemWithTitle:@"Play newest episode"];
+    [_podcastAutoPlayPopUp addItemWithTitle:@"Play Newest Episode"];
     [[_podcastAutoPlayPopUp lastItem] setTag:0];
-    [_podcastAutoPlayPopUp addItemWithTitle:@"Play oldest unplayed episode"];
+    [_podcastAutoPlayPopUp addItemWithTitle:@"Play Oldest Unplayed Episode"];
     [[_podcastAutoPlayPopUp lastItem] setTag:1];
     [_podcastAutoPlayPopUp selectItemWithTag:
         [PreferencesController podcastAutoPlayOldestUnplayed] ? 1 : 0];
@@ -212,7 +216,7 @@ static FormatTag tagForFormatString(NSString *format)
     // ---- Format quality ----
     NSTextField *fmtLabel = [[[NSTextField alloc] initWithFrame:
         NSMakeRect(margin, y, labelW, btnH)] autorelease];
-    [fmtLabel setStringValue:@"Stream quality:"];
+    [fmtLabel setStringValue:@"Web Video Quality:"];
     [fmtLabel setBezeled:NO];
     [fmtLabel setDrawsBackground:NO];
     [fmtLabel setEditable:NO];
@@ -223,21 +227,21 @@ static FormatTag tagForFormatString(NSString *format)
 
     _formatPopUp = [[NSPopUpButton alloc] initWithFrame:
         NSMakeRect(margin + labelW + METRICS_SPACE_8, y, popUpW, btnH) pullsDown:NO];
-    [_formatPopUp addItemWithTitle:@"Best (auto)"];
+    [_formatPopUp addItemWithTitle:@"Automatic"];
     [[_formatPopUp lastItem] setTag:FormatTagBestAuto];
-    [_formatPopUp addItemWithTitle:@"Best Audio only"];
+    [_formatPopUp addItemWithTitle:@"Sound Only"];
     [[_formatPopUp lastItem] setTag:FormatTagBestAudio];
-    [_formatPopUp addItemWithTitle:@"Best Video+Audio"];
+    [_formatPopUp addItemWithTitle:@"Best Picture and Sound"];
     [[_formatPopUp lastItem] setTag:FormatTagBestVideo];
-    [_formatPopUp addItemWithTitle:@"1080p max"];
+    [_formatPopUp addItemWithTitle:@"Up to 1080p"];
     [[_formatPopUp lastItem] setTag:FormatTag1080p];
-    [_formatPopUp addItemWithTitle:@"720p max"];
+    [_formatPopUp addItemWithTitle:@"Up to 720p"];
     [[_formatPopUp lastItem] setTag:FormatTag720p];
-    [_formatPopUp addItemWithTitle:@"480p max"];
+    [_formatPopUp addItemWithTitle:@"Up to 480p"];
     [[_formatPopUp lastItem] setTag:FormatTag480p];
-    [_formatPopUp addItemWithTitle:@"360p max"];
+    [_formatPopUp addItemWithTitle:@"Up to 360p"];
     [[_formatPopUp lastItem] setTag:FormatTag360p];
-    [_formatPopUp addItemWithTitle:@"Worst"];
+    [_formatPopUp addItemWithTitle:@"Smallest Download"];
     [[_formatPopUp lastItem] setTag:FormatTagWorst];
 
     // Select current preference
@@ -255,7 +259,7 @@ static FormatTag tagForFormatString(NSString *format)
     // ---- yt-dlp path ----
     NSTextField *pathLabel = [[[NSTextField alloc] initWithFrame:
         NSMakeRect(margin, y, labelW, inputH)] autorelease];
-    [pathLabel setStringValue:@"yt-dlp path:"];
+    [pathLabel setStringValue:@"Web Video Tool:"];
     [pathLabel setBezeled:NO];
     [pathLabel setDrawsBackground:NO];
     [pathLabel setEditable:NO];
@@ -310,10 +314,7 @@ static FormatTag tagForFormatString(NSString *format)
 - (void)showPreferencesWindow:(NSWindow *)parentWindow
 {
     [self _buildPanel];
-
-    [_panel center];
     [_panel makeKeyAndOrderFront:self];
-    [NSApp runModalForWindow:_panel];
 }
 
 - (void)_fadeChanged:(id)sender
@@ -321,6 +322,9 @@ static FormatTag tagForFormatString(NSString *format)
     [[NSUserDefaults standardUserDefaults] setBool:([_fadeCheckbox state] == NSOnState)
                                             forKey:PrefKeyFadeEnabled];
     [[NSUserDefaults standardUserDefaults] synchronize];
+    [[NSNotificationCenter defaultCenter]
+        postNotificationName:PlayerFadePreferenceDidChangeNotification
+                      object:self];
 }
 
 - (void)_podcastAutoPlayChanged:(id)sender
@@ -356,7 +360,7 @@ static FormatTag tagForFormatString(NSString *format)
         ? [_pathField stringValue] : kDefaultPath;
 
     [_checkButton setEnabled:NO];
-    [_statusLabel setStringValue:@"Checking…"];
+    [_statusLabel setStringValue:@"Checking..."];
     [_statusLabel setTextColor:[NSColor grayColor]];
 
     PlayerRunInBackground(^{
@@ -378,10 +382,10 @@ static FormatTag tagForFormatString(NSString *format)
         PlayerRunOnMainThread(^{
             [_checkButton setEnabled:YES];
             if (available) {
-                [_statusLabel setStringValue:@"✓ Available"];
+                [_statusLabel setStringValue:@"Installed"];
                 [_statusLabel setTextColor:[NSColor colorWithCalibratedRed:0.2 green:0.6 blue:0.2 alpha:1.0]];
             } else {
-                [_statusLabel setStringValue:@"✗ Not found"];
+                [_statusLabel setStringValue:@"Not found"];
                 [_statusLabel setTextColor:[NSColor redColor]];
             }
         });
@@ -390,8 +394,7 @@ static FormatTag tagForFormatString(NSString *format)
 
 - (void)_closePanel:(id)sender
 {
-    [NSApp stopModal];
-    [_panel orderOut:self];
+    [self _pathFieldAction:sender];
 }
 
 @end

@@ -14,6 +14,7 @@ extern NSString *const PrefKeyYTDLPFormat;
 extern NSString *const PrefKeyYTDLPPath;
 extern NSString *const PrefKeyFadeEnabled;
 extern NSString *const PrefKeyPodcastAutoPlayOldestUnplayed;
+extern NSString *const PlayerFadePreferenceDidChangeNotification;
 
 /**
  * PreferencesController
@@ -23,12 +24,13 @@ extern NSString *const PrefKeyPodcastAutoPlayOldestUnplayed;
  *   - yt-dlp binary path
  *
  * Preferences are persisted via NSUserDefaults so they survive app restarts.
- * The controller is a one-shot window - call showPreferencesWindow: to
- * display it modally.
+ * The window is modeless: every change is saved as it is made, and a
+ * change of the fade setting is announced with
+ * PlayerFadePreferenceDidChangeNotification.
  */
 @interface PreferencesController : NSObject
 {
-    NSPanel *_panel;
+    NSWindow *_panel;
     NSPopUpButton *_formatPopUp;
     NSTextField *_pathField;
     NSTextField *_statusLabel;

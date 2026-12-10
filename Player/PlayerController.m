@@ -80,6 +80,13 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [[session playlist] setShuffle:[defaults boolForKey:PlayerDefaultsShuffle]];
 
         [self applyFadePreference];
+        /* Preferences stays open while playing, so a fade setting takes
+           effect as soon as it is changed there */
+        [[NSNotificationCenter defaultCenter]
+            addObserver:self
+               selector:@selector(applyFadePreference)
+                   name:PlayerFadePreferenceDidChangeNotification
+                 object:nil];
 
         coverImages = [[NSMutableDictionary alloc] init];
         streamTitles = [[NSMutableDictionary alloc] init];
@@ -94,6 +101,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
 - (void)dealloc
 {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
     [positionTimer invalidate];
     [fadeTimer invalidate];
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
@@ -974,9 +982,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     if (!preferencesController) {
         preferencesController = [[PreferencesController alloc] init];
     }
-    // The panel is modal: its settings are final once it returns
     [preferencesController showPreferencesWindow:mainWindow];
-    [self applyFadePreference];
 }
 
 - (void)applyFadePreference
