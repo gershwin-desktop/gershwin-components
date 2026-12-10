@@ -36,6 +36,7 @@ ADDITIONAL_LDFLAGS += -Wl,-rpath,/System/Library/Frameworks/PackageManager.frame
 Build_APPLICATION_ICON = Build.png
 
 Build_RESOURCE_FILES = \
+	Resources/Build.png \
 	Resources/check.png \
 	Resources/Blacklist.plist \
 	Resources/GNUstep.info.plist \
