@@ -407,7 +407,7 @@ static const CGFloat SEErrorHeight = 14.0;
     [_soundCheck setState:NSOnState];
     [v addSubview:_soundCheck];
 
-    [self _label:@"Linux Display:" x:0 y:displayY - SELabelDrop w:SELabelWidth in:v];
+    [self _label:@"Display:" x:0 y:displayY - SELabelDrop w:SELabelWidth in:v];
     _linuxDisplayPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, displayY, SEPageWidth - SEControlX, SERowHeight) pullsDown:NO];
     [_linuxDisplayPopup addItemsWithTitles:@[
         @"virtio-vga (recommended)",
