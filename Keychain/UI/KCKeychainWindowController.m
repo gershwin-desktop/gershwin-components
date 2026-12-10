@@ -170,7 +170,10 @@ static const CGFloat kMiniButtonWidth = 28.0;
              name: NSViewFrameDidChangeNotification
            object: [itemsScroll contentView]];
   /* Only now: restoring the saved frame resizes the window, and the
-   * controls must already be there to follow it. */
+   * controls must already be there to follow it. The first time there is
+   * no saved frame, and the window would sit at the screen corner. */
+  if (![window setFrameUsingName: @"KeychainMainWindow"])
+    [window center];
   [window setFrameAutosaveName: @"KeychainMainWindow"];
   [self fitColumnsOfTable: _collectionsTable];
   [self fitColumnsOfTable: _itemsTable];
