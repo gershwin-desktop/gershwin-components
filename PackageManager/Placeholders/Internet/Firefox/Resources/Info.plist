@@ -4,6 +4,8 @@
 <dict>
   <key>CFBundleExecutable</key>
   <string>Firefox</string>
+  <key>CFBundleIconFile</key>
+  <string>Firefox.png</string>
   <key>CFBundleIdentifier</key>
   <string>org.mozilla.firefox</string>
   <key>CFBundleName</key>
