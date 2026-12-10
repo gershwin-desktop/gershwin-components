@@ -71,6 +71,10 @@
   NSMenu *appMenu = [[NSMenu alloc] initWithTitle:appName];
   [appMenu addItemWithTitle:@"About Software Update" action:@selector(showAbout:) keyEquivalent:@""];
   [appMenu addItem:[NSMenuItem separatorItem]];
+  [appMenu addItemWithTitle:@"Hide Software Update" action:@selector(hide:) keyEquivalent:@"h"];
+  [appMenu addItemWithTitle:@"Hide Others" action:@selector(hideOtherApplications:) keyEquivalent:@""];
+  [appMenu addItemWithTitle:@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
+  [appMenu addItem:[NSMenuItem separatorItem]];
   [appMenu addItemWithTitle:@"Quit Software Update" action:@selector(terminate:) keyEquivalent:@"q"];
   [appMenuItem setSubmenu:appMenu];
 
