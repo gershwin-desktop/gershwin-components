@@ -9,7 +9,7 @@
 #import "LogEntry.h"
 #import "LogQuery.h"
 
-@interface ConsoleController : NSObject <LogSourceDelegate, NSTableViewDataSource, NSTableViewDelegate, NSOutlineViewDataSource, NSWindowDelegate>
+@interface ConsoleController : NSObject <LogSourceDelegate, NSTableViewDataSource, NSTableViewDelegate, NSOutlineViewDataSource, NSWindowDelegate, NSTextFieldDelegate>
 {
     NSMutableArray *_logSources;
     NSMutableArray *_allLogEntries;

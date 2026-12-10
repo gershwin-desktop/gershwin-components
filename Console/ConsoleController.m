@@ -17,6 +17,9 @@ static const CGFloat kDefaultMessageListFraction = 0.7;
 
 static ConsoleController *sharedInstance = nil;
 
+// Marks the New System Log Query name field for the text delegate
+static const NSInteger kQueryNameFieldTag = 4201;
+
 @implementation ConsoleController
 
 + (ConsoleController *)sharedController
@@ -1193,6 +1196,19 @@ static ConsoleController *sharedInstance = nil;
     }
 }
 
+// Escape in the query name field means Cancel, as it does everywhere else
+// in the panel; GNUstep binds it to complete: in a text field
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)textView
+    doCommandBySelector:(SEL)command
+{
+    if ([control tag] == kQueryNameFieldTag
+        && (command == @selector(complete:) || command == @selector(cancelOperation:))) {
+        [NSApp abortModal];
+        return YES;
+    }
+    return NO;
+}
+
 - (IBAction)newQuery:(id)sender
 {
     // Laid out per the house metrics: window margins, the prompt 8px above
@@ -1230,6 +1246,10 @@ static ConsoleController *sharedInstance = nil;
                    METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [[panel contentView] addSubview:input];
     [panel setInitialFirstResponder:input];
+    // The field editor takes Escape for itself; the delegate turns it back
+    // into Cancel
+    [input setTag:kQueryNameFieldTag];
+    [input setDelegate:self];
 
     CGFloat createX = width - METRICS_CONTENT_SIDE_MARGIN - METRICS_BUTTON_MIN_WIDTH;
     NSButton *createBtn = [[NSButton alloc] initWithFrame:
