@@ -29,7 +29,7 @@ static const CGFloat MRCascadeOffset = 24.0;
 
   NSMenu *appMenu = [[NSMenu alloc] initWithTitle: appName];
   [appMenu addItemWithTitle: [NSString stringWithFormat: @"About %@", appName]
-                     action: @selector(orderFrontStandardAboutPanel:)
+                     action: @selector(showAboutPanel:)
               keyEquivalent: @""];
   [appMenu addItem: [NSMenuItem separatorItem]];
   [appMenu addItemWithTitle: [NSString stringWithFormat: @"Hide %@", appName]
@@ -247,7 +247,18 @@ static const CGFloat MRCascadeOffset = 24.0;
 
 - (void) showAboutPanel: (id)sender
 {
+  Class infoPanelClass = NSClassFromString(@"GSInfoPanel");
+
   [NSApp orderFrontStandardAboutPanel: sender];
+  /* The theme titles the panel after the executable, which has no space
+   * in its name; the panel should carry the name the user sees. */
+  for (NSWindow *w in [NSApp windows])
+    {
+      if (infoPanelClass != Nil && [w isKindOfClass: infoPanelClass])
+        {
+          [w setTitle: @"About Markdown Reader"];
+        }
+    }
 }
 
 - (IBAction) closeAllWindows: (id)sender
