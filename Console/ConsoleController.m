@@ -20,6 +20,32 @@ static ConsoleController *sharedInstance = nil;
 // Marks the New System Log Query name field for the text delegate
 static const NSInteger kQueryNameFieldTag = 4201;
 
+// The theme draws the disclosure triangle in a box as tall as the arrow
+// image plus 5px, pinned to the top of the row, which leaves it above the
+// row text. Moving the box to the middle of the row lines the two up, and
+// clicks hit the triangle where it is drawn.
+@interface ConsoleSourceListView : NSOutlineView
+@end
+
+@implementation ConsoleSourceListView
+
+- (NSRect)frameOfOutlineCellAtRow:(NSInteger)row
+{
+    NSRect frame = [super frameOfOutlineCellAtRow:row];
+    if (NSIsEmptyRect(frame)) {
+        return frame;
+    }
+    NSImage *arrow = [NSImage imageNamed:@"common_ArrowRightH"];
+    CGFloat boxHeight = [arrow size].height + 5;
+    CGFloat offset = floor((NSHeight([self rectOfRow:row]) - boxHeight) / 2);
+    if (offset > 0) {
+        frame.origin.y += offset;
+    }
+    return frame;
+}
+
+@end
+
 @implementation ConsoleController
 
 + (ConsoleController *)sharedController
@@ -308,7 +334,7 @@ static const NSInteger kQueryNameFieldTag = 4201;
     [leftScroll setBorderType:NSNoBorder];
     [leftScroll setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
 
-    _logListView = [[NSOutlineView alloc] initWithFrame:[[leftScroll contentView] bounds]];
+    _logListView = [[ConsoleSourceListView alloc] initWithFrame:[[leftScroll contentView] bounds]];
     [_logListView setDataSource:self];
     [_logListView setDelegate:self];
     [_logListView setHeaderView:nil];
