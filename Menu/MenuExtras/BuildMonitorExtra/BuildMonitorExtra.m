@@ -395,7 +395,7 @@ static NSString *ConfigKey(NSString *key)
                                              styleMask: NSTitledWindowMask | NSClosableWindowMask
                                                backing: NSBackingStoreBuffered
                                                  defer: NO];
-    [_configPanel setTitle: @"Build Monitor Configuration"];
+    [_configPanel setTitle: @"Build Monitor Repositories"];
     [_configPanel setBecomesKeyOnlyIfNeeded: NO];
     [_configPanel setDelegate: self];
 
@@ -404,7 +404,7 @@ static NSString *ConfigKey(NSString *key)
     NSTextField *label;
 
     label = [[NSTextField alloc] initWithFrame: NSMakeRect(pad, h - 24, sw, 18)];
-    [label setStringValue: @"Repositories (one per line, format: owner/repo):"];
+    [label setStringValue: @"Repositories to watch, one owner/name per line:"];
     [label setBezeled: NO];
     [label setDrawsBackground: NO];
     [label setEditable: NO];
@@ -433,7 +433,7 @@ static NSString *ConfigKey(NSString *key)
     }
 
     label = [[NSTextField alloc] initWithFrame: NSMakeRect(pad, 80, sw, 18)];
-    [label setStringValue: @"Token (optional, for private repos):"];
+    [label setStringValue: @"Access Token (needed only for private repositories):"];
     [label setBezeled: NO];
     [label setDrawsBackground: NO];
     [label setEditable: NO];
@@ -615,13 +615,13 @@ static NSString *ConfigKey(NSString *key)
     NSMenu *m = [[NSMenu alloc] initWithTitle: @"BuildMonitor"];
 
     if (_repoCount == 0) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: @"Not configured"
+        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: @"No Repositories Watched"
                                                       action: NULL
                                                keyEquivalent: @""];
         [item setEnabled: NO];
         [m addItem: item];
         [m addItem: [NSMenuItem separatorItem]];
-        NSMenuItem *cfg = [[NSMenuItem alloc] initWithTitle: @"Configure..."
+        NSMenuItem *cfg = [[NSMenuItem alloc] initWithTitle: @"Choose Repositories..."
                                                      action: @selector(showConfigPanel)
                                               keyEquivalent: @""];
         [cfg setTarget: self];
@@ -630,7 +630,7 @@ static NSString *ConfigKey(NSString *key)
     }
 
     if (_fetchError) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: @"Some repos unreachable"
+        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: @"Some Repositories Could Not Be Checked"
                                                       action: NULL
                                                keyEquivalent: @""];
         [item setEnabled: NO];
@@ -669,7 +669,7 @@ static NSString *ConfigKey(NSString *key)
     [refreshItem setTarget: self];
     [m addItem: refreshItem];
 
-    NSMenuItem *configureItem = [[NSMenuItem alloc] initWithTitle: @"Configure..."
+    NSMenuItem *configureItem = [[NSMenuItem alloc] initWithTitle: @"Choose Repositories..."
                                                           action: @selector(showConfigPanel)
                                                    keyEquivalent: @""];
     [configureItem setTarget: self];
