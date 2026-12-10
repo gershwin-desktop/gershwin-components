@@ -91,6 +91,7 @@ Profiler_HEADER_FILES = \
 	Controllers/PRMemoryWindowController.h \
 	Controllers/PRProfilerWindowController.h
 
+Profiler_APPLICATION_ICON = Profiler.png
 Profiler_RESOURCE_FILES = Resources/Dependencies.plist Resources/Profiler.png
 
 Profiler_MAIN_MODEL_FILE =
