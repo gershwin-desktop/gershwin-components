@@ -38,6 +38,7 @@ renderdump_OBJC_FILES = renderdump.m \
                         ../../Sources/Core/GSHelpNode.m \
                         ../../Sources/Core/GSHelpParserRegistry.m \
                         ../../Sources/Core/GSHelpURL.m \
+                        ../../Sources/Core/GSHelpManLocator.m \
                         ../../Sources/Parsers/GSGSdocParser.m \
                         ../../Sources/Parsers/GSHelpFormatDetector.m \
                         ../../Sources/Parsers/GSManParser.m \
