@@ -524,7 +524,9 @@ static NSString *const kDefaultsConfirmDestructive =
     DUPartition *selected = [self selectedPartition];
     if (selected == nil) {
         _nameField.stringValue = @"";
+        // An empty pop-up looks broken; it says there is nothing to format
         [_formatPopup removeAllItems];
+        [_formatPopup addItemWithTitle:NSLocalizedString(@"None", nil)];
         _sizeValue.stringValue = @"";
         return;
     }
@@ -626,6 +628,12 @@ static NSString *const kDefaultsConfirmDestructive =
     }
     if (currentCount >= 1 && currentCount <= itemCount) {
         [_schemePopup selectItemAtIndex:(NSInteger)currentCount - 1];
+    } else if (currentCount == 0) {
+        /* A disk without a partition scheme must not read "1 Partition".
+         * The item carries no count, so choosing it changes nothing. */
+        [_schemePopup insertItemWithTitle:NSLocalizedString(@"None", nil)
+                                  atIndex:0];
+        [_schemePopup selectItemAtIndex:0];
     }
 }
 

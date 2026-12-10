@@ -291,6 +291,30 @@ static const unsigned long long kMinimumDragSizeBytes = 1024ull * 1024ull;
         [label drawAtPoint:origin];
     }
 
+    // An empty frame looks broken; say why nothing is in it.
+    if (sorted.count == 0) {
+        NSString *hint = self.layout != nil
+            ? NSLocalizedString(@"This disk has no partitions. Choose a "
+                                @"volume scheme to add some.", nil)
+            : NSLocalizedString(@"Select a disk to see its partitions.", nil);
+        NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
+        style.alignment = NSCenterTextAlignment;
+        NSDictionary *attributes = @{
+            NSFontAttributeName : METRICS_FONT_SYSTEM_REGULAR_13,
+            NSForegroundColorAttributeName : [NSColor disabledControlTextColor],
+            NSParagraphStyleAttributeName : style
+        };
+        NSRect textRect = NSInsetRect(area, METRICS_SPACE_12, 0);
+        NSRect needed = [hint boundingRectWithSize:NSMakeSize(NSWidth(textRect), CGFLOAT_MAX)
+                                           options:NSStringDrawingUsesLineFragmentOrigin
+                                        attributes:attributes];
+        textRect.origin.y = NSMidY(area) - ceil(NSHeight(needed)) / 2.0;
+        textRect.size.height = ceil(NSHeight(needed));
+        [hint drawWithRect:textRect
+                   options:NSStringDrawingUsesLineFragmentOrigin
+                attributes:attributes];
+    }
+
     // Frame around the whole map so empty devices read as one disk.
     [[NSColor darkGrayColor] setStroke];
     NSBezierPath *frame =
