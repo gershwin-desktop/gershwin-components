@@ -9,8 +9,12 @@
 #import "OPDSEntry.h"
 #import "LibraryStore.h"
 #import "LibraryBook.h"
+#import "AppearanceMetrics.h"
 
-static const CGFloat kBarHeight = 44.0;
+/* The control strip at the top: the window's top margin above the tallest
+ * control (a text field) and the same below it. */
+static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
+                                  + METRICS_TEXT_INPUT_FIELD_HEIGHT;
 
 @interface OPDSBrowserController () <NSTableViewDataSource, NSTableViewDelegate>
 @property (nonatomic, strong) NSSearchField *searchField;
@@ -145,40 +149,46 @@ static const CGFloat kBarHeight = 44.0;
   [_spinner setDisplayedWhenStopped:NO];
   [topBar addSubview:_spinner];
 
-  // Layout toolbar
-  CGFloat Y = (kBarHeight - 26.0) / 2.0;
-  CGFloat x = 16.0;
-  for (NSView *v in @[_feedPopup, _searchField, _reloadButton])
+  // Layout toolbar: side margins, 12 between controls, each control at its
+  // own height and centered in the strip.
+  CGFloat x = METRICS_CONTENT_SIDE_MARGIN;
+  NSArray *row = @[_feedPopup, _searchField, _reloadButton];
+  for (NSView *v in row)
     {
+      CGFloat h = (v == _reloadButton) ? METRICS_BUTTON_HEIGHT
+                                       : METRICS_TEXT_INPUT_FIELD_HEIGHT;
       NSRect f = [v frame];
       f.origin.x = x;
-      f.origin.y = Y;
-      f.size.height = 26.0;
+      f.size.height = h;
+      f.origin.y = floor((kBarHeight - h) / 2.0);
+      if (v == _reloadButton)
+        {
+          f.size.width = METRICS_BUTTON_MIN_WIDTH;
+        }
       [v setFrame:f];
-      x += f.size.width + 12.0;
+      x += f.size.width + METRICS_SPACE_12;
     }
-  // Right-align the download button.
-  NSRect df = [_downloadButton frame];
-  df.origin.x = r.size.width - df.size.width - 16.0;
-  df.origin.y = Y;
-  df.size.height = 26.0;
+  NSRect df = NSMakeRect(r.size.width - METRICS_BUTTON_MIN_WIDTH - METRICS_CONTENT_SIDE_MARGIN,
+                         floor((kBarHeight - METRICS_BUTTON_HEIGHT) / 2.0),
+                         METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT);
   [_downloadButton setFrame:df];
   [_downloadButton setAutoresizingMask:(NSViewMinXMargin)];
   // The spinner sits just left of Download and the status text takes the
   // room between, so neither can run under the button.
   NSRect sf = [_spinner frame];
-  sf.origin.x = NSMinX(df) - 8.0 - NSWidth(sf);
+  sf.origin.x = NSMinX(df) - METRICS_SPACE_8 - NSWidth(sf);
   sf.origin.y = floor((kBarHeight - NSHeight(sf)) / 2.0);
   [_spinner setFrame:sf];
   [_spinner setAutoresizingMask:(NSViewMinXMargin)];
   NSRect lf = [_statusLabel frame];
   lf.origin.x = x;
-  lf.origin.y = floor((kBarHeight - 16.0) / 2.0);
   lf.size.height = 16.0;
-  lf.size.width = MAX(0.0, NSMinX(sf) - 8.0 - x);
+  lf.origin.y = floor((kBarHeight - lf.size.height) / 2.0);
+  lf.size.width = MAX(0.0, NSMinX(sf) - METRICS_SPACE_8 - x);
   [_statusLabel setFrame:lf];
   [_statusLabel setAutoresizingMask:(NSViewWidthSizable)];
   [[_statusLabel cell] setLineBreakMode:NSLineBreakByTruncatingTail];
+  [_statusLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
 
   // --- Table view ---
   NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:

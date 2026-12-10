@@ -30,6 +30,7 @@ Books_OBJC_FILES = \
 	OPDSBrowserController.m
 
 Books_HEADER_FILES = \
+	AppearanceMetrics.h \
 	BooksAppDelegate.h \
 	LibraryStore.h \
 	LibraryBook.h \
