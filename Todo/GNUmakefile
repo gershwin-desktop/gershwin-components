@@ -21,6 +21,9 @@ Todo_OBJC_FILES = \
 	TDPreferencesWindowController.m \
 	TDAppDelegate.m
 
+Todo_APPLICATION_ICON = Todo.png
+Todo_RESOURCE_FILES = Todo.png
+
 ADDITIONAL_OBJCFLAGS += -Wall -Wno-deprecated
 
 include $(GNUSTEP_MAKEFILES)/application.make
