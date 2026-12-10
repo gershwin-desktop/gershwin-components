@@ -270,6 +270,7 @@ static const CGFloat kTopInset = 24.0;
     {
       _selectedIndex = idx;
       [self setNeedsDisplay:YES];
+      [_delegate bookshelfSelectionDidChange];
     }
 
   // WHY manual double-click: GNUstep's NSEvent clickCount is unreliable, so we

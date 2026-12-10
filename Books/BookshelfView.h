@@ -11,6 +11,7 @@
 - (void)bookshelfDidRequestOpen:(LibraryBook *)book;
 - (void)bookshelfDidRequestAddFiles:(NSArray<NSString *> *)paths;
 - (void)bookshelfDidRequestDelete:(LibraryBook *)book;
+- (void)bookshelfSelectionDidChange;
 @end
 
 @interface BookshelfView : NSView

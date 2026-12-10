@@ -71,10 +71,10 @@
   [mainMenu setSubmenu:appMenu forItem:appItem];
 
   NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:@"File"];
-  [fileMenu addItemWithTitle:@"Add Book…"
+  [fileMenu addItemWithTitle:@"Add Book..."
                        action:@selector(addBookFromMenu:)
                 keyEquivalent:@"o"];
-  [fileMenu addItemWithTitle:@"Browse Store…"
+  [fileMenu addItemWithTitle:@"Book Store"
                        action:@selector(browseStore:)
                 keyEquivalent:@"S"];
   [fileMenu addItemWithTitle:@"Open Library"

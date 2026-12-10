@@ -10,14 +10,23 @@
 #import "LibraryStore.h"
 #import "LibraryBook.h"
 #import "BookReaderController.h"
-#import "OPDSBrowserController.h"
 
 @interface BookshelfController () <BookshelfViewDelegate, NSWindowDelegate>
 @property (nonatomic, strong) BookshelfView *shelf;
 @property (nonatomic, strong) NSScrollView *scroll;
 @property (nonatomic, strong) NSMutableArray<BookReaderController *> *openReaders;
-@property (nonatomic, strong) OPDSBrowserController *browser;
+@property (nonatomic, strong) NSButton *openButton;
+@property (nonatomic, strong) NSButton *removeButton;
 @end
+
+// Toolbar strip laid out per the house metrics: 15px top margin, 24px side
+// margin, 20px-high buttons at least 100px wide with 12px between them.
+static const CGFloat kToolbarHeight = 47.0;
+static const CGFloat kToolbarTopMargin = 15.0;
+static const CGFloat kToolbarSideMargin = 24.0;
+static const CGFloat kButtonHeight = 20.0;
+static const CGFloat kButtonMinWidth = 100.0;
+static const CGFloat kButtonSpacing = 12.0;
 
 @implementation BookshelfController
 
@@ -47,16 +56,21 @@
   self.window = win;
 
   NSView *content = [win contentView];
-  NSRect bar = NSMakeRect(0, r.size.height - 46, r.size.width, 46);
+  NSRect bar = NSMakeRect(0, r.size.height - kToolbarHeight, r.size.width, kToolbarHeight);
   NSView *toolbar = [[NSView alloc] initWithFrame:bar];
   [toolbar setAutoresizingMask:(NSViewWidthSizable | NSViewMinYMargin)];
-  [self addButtonTo:toolbar title:@"Add Book" action:@selector(addBook:) x:16];
-  [self addButtonTo:toolbar title:@"Open" action:@selector(openSelected:) x:116];
-  [self addButtonTo:toolbar title:@"Remove" action:@selector(removeSelected:) x:206];
-  [self addButtonTo:toolbar title:@"Store" action:@selector(openStore:) x:296];
+  CGFloat x = kToolbarSideMargin;
+  x = NSMaxX([[self addButtonTo:toolbar title:@"Add Book..." action:@selector(addBook:) x:x target:self] frame]) + kButtonSpacing;
+  _openButton = [self addButtonTo:toolbar title:@"Open" action:@selector(openSelected:) x:x target:self];
+  x = NSMaxX([_openButton frame]) + kButtonSpacing;
+  _removeButton = [self addButtonTo:toolbar title:@"Remove" action:@selector(removeSelected:) x:x target:self];
+  x = NSMaxX([_removeButton frame]) + kButtonSpacing;
+  // nil target: the app delegate owns the single Book Store window that the
+  // File menu opens as well.
+  [self addButtonTo:toolbar title:@"Book Store" action:@selector(browseStore:) x:x target:nil];
   [content addSubview:toolbar];
 
-  NSRect sv = NSMakeRect(0, 0, r.size.width, r.size.height - 46);
+  NSRect sv = NSMakeRect(0, 0, r.size.width, r.size.height - kToolbarHeight);
   _scroll = [[NSScrollView alloc] initWithFrame:sv];
   [_scroll setAutoresizingMask:(NSViewWidthSizable | NSViewHeightSizable)];
   [_scroll setHasVerticalScroller:YES];
@@ -74,19 +88,33 @@
   [self reload];
 }
 
-- (void)addButtonTo:(NSView *)parent title:(NSString *)title action:(SEL)action x:(CGFloat)x
+- (NSButton *)addButtonTo:(NSView *)parent title:(NSString *)title action:(SEL)action
+                        x:(CGFloat)x target:(id)target
 {
-  NSButton *b = [[NSButton alloc] initWithFrame:NSMakeRect(x, 9, 92, 28)];
+  CGFloat y = NSHeight([parent frame]) - kToolbarTopMargin - kButtonHeight;
+  NSButton *b = [[NSButton alloc] initWithFrame:NSMakeRect(x, y, kButtonMinWidth, kButtonHeight)];
   [b setBezelStyle:NSRoundedBezelStyle];
   [b setTitle:title];
-  [b setTarget:self];
+  [b setTarget:target];
   [b setAction:action];
+  [b sizeToFit];
+  [b setFrame:NSMakeRect(x, y, MAX(kButtonMinWidth, NSWidth([b frame])), kButtonHeight)];
+  [b setAutoresizingMask:NSViewMinYMargin];
   [parent addSubview:b];
+  return b;
 }
 
 - (void)reload
 {
   [_shelf setBooks:[[LibraryStore sharedStore] books]];
+  [self updateSelectionButtons];
+}
+
+- (void)updateSelectionButtons
+{
+  BOOL hasSelection = _shelf.selectedIndex >= 0;
+  [_openButton setEnabled:hasSelection];
+  [_removeButton setEnabled:hasSelection];
 }
 
 - (void)addBook:(id)sender
@@ -120,13 +148,6 @@
   [[LibraryStore sharedStore] removeBook:books[_shelf.selectedIndex]];
   _shelf.selectedIndex = -1;
   [self reload];
-}
-
-- (void)openStore:(id)sender
-{
-  if (_browser == nil)
-    _browser = [[OPDSBrowserController alloc] initWithFeedURL:nil title:nil];
-  [_browser showWindow:self];
 }
 
 - (BOOL)openBook:(LibraryBook *)book
@@ -215,6 +236,11 @@
 }
 
 #pragma mark - BookshelfViewDelegate
+
+- (void)bookshelfSelectionDidChange
+{
+  [self updateSelectionButtons];
+}
 
 - (void)bookshelfDidRequestOpen:(LibraryBook *)book
 {
