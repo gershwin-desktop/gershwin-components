@@ -287,7 +287,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     // Title label
     NSDebugLLog(@"gwcomp", @"StartupDiskController: Creating title label");
     titleLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
-    [titleLabel setStringValue:@"Drag boot entries to arrange their priority order"];
+    [titleLabel setStringValue:@"Drag the startup disks into the order the computer tries them in."];
     [titleLabel setBezeled:NO];
     [titleLabel setDrawsBackground:NO];
     [titleLabel setEditable:NO];
@@ -298,7 +298,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     // Instruction label
     NSDebugLLog(@"gwcomp", @"StartupDiskController: Creating instruction label");
     instructionLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
-    [instructionLabel setStringValue:@"The first entry in the list will be used as the default startup disk"];
+    [instructionLabel setStringValue:@"The computer starts up from the first one."];
     [instructionLabel setBezeled:NO];
     [instructionLabel setDrawsBackground:NO];
     [instructionLabel setEditable:NO];
@@ -328,7 +328,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     
     // Add a single column
     NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:@"BootEntry"];
-    [column setTitle:@"Boot Entries"];
+    [column setTitle:@"Startup Disks"];
     [column setWidth:tableFrame.size.width - 20];
     [column setResizingMask:NSTableColumnAutoresizingMask];
     
@@ -708,7 +708,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     if ([bootEntries count] > 0) {
         NSDictionary *firstEntry = [bootEntries objectAtIndex:0];
         NSString *description = [firstEntry objectForKey:@"description"];
-        [instructionLabel setStringValue:[NSString stringWithFormat:@"Default startup disk: %@", description]];
+        [instructionLabel setStringValue:[NSString stringWithFormat:@"The computer starts up from %@.", description]];
     } else if (stateMessage != nil) {
         [instructionLabel setStringValue:stateMessage];
     } else {
@@ -809,20 +809,15 @@ static NSString *StartupDiskEfibootmgrPath(void)
     if (success) {
         NSDebugLLog(@"gwcomp", @"StartupDiskController: Boot order applied successfully");
         bootOrderChanged = NO;
-        
-        NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Boot Order Applied"];
-        [alert setInformativeText:@"The boot priority order has been successfully updated."];
-        [alert addButtonWithTitle:@"OK"];
-        [alert setAlertStyle:NSInformationalAlertStyle];
-        [alert runModal];
-        [alert release];
+        /* The line above the list names the new first disk; an alert after
+           every drag would only repeat it. */
+        [self updateBootEntriesDisplay];
     } else {
         NSDebugLLog(@"gwcomp", @"StartupDiskController: Failed to apply boot order: %@", errorOutput);
         
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Failed to Apply Boot Order"];
-        [alert setInformativeText:[NSString stringWithFormat:@"Could not update the boot priority order.\n\nError: %@", errorOutput ? errorOutput : @"Unknown error"]];
+        [alert setMessageText:@"The Startup Order Was Not Changed"];
+        [alert setInformativeText:[errorOutput length] > 0 ? errorOutput : @"efibootmgr reported an error."];
         [alert addButtonWithTitle:@"OK"];
         [alert setAlertStyle:NSCriticalAlertStyle];
         [alert runModal];
@@ -889,16 +884,9 @@ static NSString *StartupDiskEfibootmgrPath(void)
             return;
         }
         
-        NSString *priorityInfo = @"";
-        if (selectedRow == 0) {
-            priorityInfo = @" (highest priority)";
-        } else {
-            priorityInfo = [NSString stringWithFormat:@" (priority %ld)", (long)(selectedRow + 1)];
-        }
-        
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Restart Computer"];
-        [alert setInformativeText:[NSString stringWithFormat:@"Are you sure you want to restart your computer now?\n\nYour computer will restart using:\n%@%@\n\nAny unsaved work will be lost.", description, priorityInfo]];
+        [alert setMessageText:@"Are you sure you want to restart the computer?"];
+        [alert setInformativeText:[NSString stringWithFormat:@"The computer will start up from %@ this time. Work that is not saved will be lost.", description]];
         [alert addButtonWithTitle:@"Restart"];
         [alert addButtonWithTitle:@"Cancel"];
         [alert setAlertStyle:NSCriticalAlertStyle];
@@ -929,8 +917,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
                 if (!restartSuccess) {
                     NSDebugLLog(@"gwcomp", @"Error restarting system: %@", restartError);
                     NSAlert *errorAlert = [[NSAlert alloc] init];
-                    [errorAlert setMessageText:@"Restart Failed"];
-                    [errorAlert setInformativeText:[NSString stringWithFormat:@"Boot entry was set successfully, but failed to restart the system.\n\nError: %@\n\nPlease restart manually.", restartError ? restartError : @"Unknown error"]];
+                    [errorAlert setMessageText:@"The Computer Did Not Restart"];
+                    [errorAlert setInformativeText:[NSString stringWithFormat:@"It will start up from %@ when you restart it. %@", description, restartError ? restartError : @""]];
                     [errorAlert addButtonWithTitle:@"OK"];
                     [errorAlert setAlertStyle:NSWarningAlertStyle];
                     [errorAlert runModal];
@@ -938,8 +926,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
                 }
             } else {
                 NSAlert *errorAlert = [[NSAlert alloc] init];
-                [errorAlert setMessageText:@"Failed to Set Startup Disk"];
-                [errorAlert setInformativeText:[NSString stringWithFormat:@"Could not set the next boot entry.\n\nError details: %@", errorOutput ? errorOutput : @"Unknown error"]];
+                [errorAlert setMessageText:@"The Startup Disk Was Not Changed"];
+                [errorAlert setInformativeText:[errorOutput length] > 0 ? errorOutput : @"efibootmgr reported an error."];
                 [errorAlert addButtonWithTitle:@"OK"];
                 [errorAlert setAlertStyle:NSCriticalAlertStyle];
                 [errorAlert runModal];
@@ -1475,7 +1463,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     if ([bootEntries count] > 0) {
         NSDictionary *firstEntry = [bootEntries objectAtIndex:0];
         NSString *description = [firstEntry objectForKey:@"description"];
-        [instructionLabel setStringValue:[NSString stringWithFormat:@"Default startup disk: %@", description]];
+        [instructionLabel setStringValue:[NSString stringWithFormat:@"The computer starts up from %@.", description]];
     }
     
     NSDebugLLog(@"gwcomp", @"StartupDiskController: Boot order changed and applied automatically");
