@@ -11,6 +11,12 @@
 #import "BSDBackend.h"
 #import "CaptivePortalDetector.h"
 #import "AppearanceMetrics.h"
+
+/* The OnDemand bundle's install method, looked up by name at run time: every
+   GUI app loads that bundle, so the build need not depend on its header. */
+@protocol NetworkOnDemand
++ (BOOL)installPackagesFromPlistAtPath:(NSString *)plistPath title:(NSString *)title;
+@end
 #include <sys/utsname.h>
 #if defined(__FreeBSD__) || defined(__DragonFly__)
 #include <sys/sysctl.h>
@@ -438,18 +444,40 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     CGFloat viewHeight = NSHeight([mainView bounds]);
     
     NSTextField *errorLabel = [[NSTextField alloc] initWithFrame:
-                               NSMakeRect(kContentSideMargin, viewHeight/2 - 40, viewWidth - kContentSideMargin*2, 80)];
-    [errorLabel setStringValue:@"Network configuration is not available.\n\n"
-                                "NetworkManager is required but is not installed.\n"
-                                "Select this pane again to install it."];
+                               NSMakeRect(kContentSideMargin, viewHeight/2 - 20, viewWidth - kContentSideMargin*2, 40)];
+    [errorLabel setStringValue:@"Network settings need NetworkManager, which is not installed."];
     [errorLabel setBezeled:NO];
     [errorLabel setDrawsBackground:NO];
     [errorLabel setEditable:NO];
     [errorLabel setSelectable:NO];
     [errorLabel setFont:[NSFont systemFontOfSize:13]];
     [errorLabel setAlignment:NSCenterTextAlignment];
+    [errorLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin | NSViewMaxYMargin];
     [mainView addSubview:errorLabel];
     [errorLabel release];
+
+    if (NSClassFromString(@"OnDemand") != Nil) {
+        NSButton *installButton = [[NSButton alloc] initWithFrame:
+            NSMakeRect(floor((viewWidth - METRICS_BUTTON_MIN_WIDTH) / 2), viewHeight/2 - 20 - METRICS_BUTTON_HEIGHT,
+                       METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
+        [installButton setTitle:@"Install..."];
+        [installButton setBezelStyle:NSRoundedBezelStyle];
+        [installButton setTarget:self];
+        [installButton setAction:@selector(installNetworkManager:)];
+        [installButton setAutoresizingMask:NSViewMinXMargin | NSViewMaxXMargin | NSViewMinYMargin | NSViewMaxYMargin];
+        [mainView addSubview:installButton];
+        [installButton release];
+    }
+}
+
+- (void)installNetworkManager:(id)sender
+{
+    NSString *path = [[NSBundle bundleForClass:[self class]] pathForResource:@"Dependencies" ofType:@"plist"];
+    Class<NetworkOnDemand> onDemand = (Class<NetworkOnDemand>)NSClassFromString(@"OnDemand");
+    if (path != nil && onDemand != Nil
+        && [onDemand installPackagesFromPlistAtPath:path title:@"Network"]) {
+        [self reloadIfBackendBecameAvailable];
+    }
 }
 
 #pragma mark - Service List View
