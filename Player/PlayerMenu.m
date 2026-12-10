@@ -56,9 +56,6 @@ static NSString *functionKey(unichar key)
     NSMenu *file = [self addSubmenu:@"File" to:mainMenu];
     [self addItemTo:file title:@"Open..." action:@selector(openFile:) key:@"o" target:target];
     [self addItemTo:file title:@"Open URL..." action:@selector(openURL:) key:@"u" target:target];
-    [file addItem:[NSMenuItem separatorItem]];
-    [self addItemTo:file title:@"Close Window"
-             action:@selector(performClose:) key:@"w" target:nil];
 
     // For the text fields: radio search and the URL dialog
     NSMenu *edit = [self addSubmenu:@"Edit" to:mainMenu];
@@ -85,7 +82,9 @@ static NSString *functionKey(unichar key)
                 key:functionKey(NSUpArrowFunctionKey) target:target];
     [self addItemTo:playback title:@"Decrease Volume" action:@selector(decreaseVolume:)
                 key:functionKey(NSDownArrowFunctionKey) target:target];
-    [self addItemTo:playback title:@"Mute" action:@selector(toggleMute:) key:@"" target:target];
+    item = [self addItemTo:playback title:@"Mute" action:@selector(toggleMute:)
+                       key:functionKey(NSDownArrowFunctionKey) target:target];
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     [playback addItem:[NSMenuItem separatorItem]];
     [self addItemTo:playback title:@"Repeat" action:@selector(toggleRepeat:) key:@"R" target:target];
     [self addItemTo:playback title:@"Shuffle" action:@selector(toggleShuffle:) key:@"S" target:target];
@@ -107,6 +106,16 @@ static NSString *functionKey(unichar key)
     item = (NSMenuItem *)[NSMenuItem separatorItem];
     [item setTag:PlayerMenuSubscriptionListTag];
     [podcasts addItem:item];
+
+    NSMenu *window = [self addSubmenu:@"Window" to:mainMenu];
+    [self addItemTo:window title:@"Minimize"
+             action:@selector(performMiniaturize:) key:@"m" target:nil];
+    [self addItemTo:window title:@"Zoom" action:@selector(performZoom:) key:@"" target:nil];
+    [self addItemTo:window title:@"Close" action:@selector(performClose:) key:@"w" target:nil];
+    [window addItem:[NSMenuItem separatorItem]];
+    [self addItemTo:window title:@"Bring All to Front"
+             action:@selector(arrangeInFront:) key:@"" target:nil];
+    [NSApp setWindowsMenu:window];
 
     return mainMenu;
 }

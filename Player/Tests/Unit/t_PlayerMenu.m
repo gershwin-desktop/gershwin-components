@@ -80,7 +80,6 @@ int main(void)
       @[@"Player/Preferences...", @"openPreferences:"],
       @[@"File/Open...", @"openFile:"],
       @[@"File/Open URL...", @"openURL:"],
-      @[@"File/Close Window", @"performClose:"],
       @[@"Playback/Play", @"playPause:"],
       @[@"Playback/Stop", @"stop:"],
       @[@"Playback/Next Track", @"nextTrack:"],
@@ -91,7 +90,11 @@ int main(void)
       @[@"Playback/Repeat", @"toggleRepeat:"],
       @[@"Playback/Shuffle", @"toggleShuffle:"],
       @[@"View/Enter Full Screen", @"toggleFullscreen:"],
-      @[@"Radio/Internet Radio", @"toggleRadioMode:"]];
+      @[@"Radio/Internet Radio", @"toggleRadioMode:"],
+      @[@"Window/Minimize", @"performMiniaturize:"],
+      @[@"Window/Zoom", @"performZoom:"],
+      @[@"Window/Close", @"performClose:"],
+      @[@"Window/Bring All to Front", @"arrangeInFront:"]];
     NSEnumerator *e = [expected objectEnumerator];
     NSArray *want;
     while ((want = [e nextObject]) != nil)
@@ -102,8 +105,13 @@ int main(void)
         PASS_EQUAL(NSStringFromSelector([item action]), [want objectAtIndex: 1],
                    "%s sends the right action", path);
       }
-    PASS([find(items, @"File/Close Window") target] == nil,
-         "Close Window goes to the key window, not to the controller");
+    PASS([find(items, @"Window/Close") target] == nil,
+         "Close goes to the key window, not to the controller");
+    PASS([NSApp windowsMenu] == [find(items, @"Window/Close") menu],
+         "the Window menu lists the open windows");
+    PASS([find(items, @"Playback/Mute") keyEquivalentModifierMask]
+           == (NSCommandKeyMask | NSAlternateKeyMask),
+         "Mute sits next to Decrease Volume, on Option-Command-Down Arrow");
     PASS([find(items, @"Playback/Play") target] == target,
          "player commands go to the controller");
     PASS(find(items, @"Radio/Stop Radio") == nil,
