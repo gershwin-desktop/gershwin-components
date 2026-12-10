@@ -36,6 +36,11 @@ const CGFloat GSAssistantInstallerWindowHeight = 460.0;
 const CGFloat GSAssistantInstallerSidebarWidth = 170.0;
 const CGFloat GSAssistantInstallerButtonAreaHeight = 60.0;
 static const CGFloat GSAssistantWatermarkOpacity = 0.18;
+// The step title is the topmost element of the content area and the card
+// starts a control gap below it; the step list lines up with the card.
+static const CGFloat GSAssistantInstallerTitleHeight = 26.0;
+static const CGFloat GSAssistantInstallerCardTopInset =
+  METRICS_CONTENT_TOP_MARGIN + GSAssistantInstallerTitleHeight + METRICS_SPACE_8;
 
 // Legacy constants for compatibility
 static const CGFloat GSAssistantWindowMinWidth = 600.0;
@@ -956,12 +961,10 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     CGFloat ch = [_mainContentView frame].size.height;
 
     // Space around the semi-transparent card - optimize for maximum vertical space
-    CGFloat sideInset = 24.0; // Standard side margins
-    CGFloat bottomInset = 20.0; // Standard bottom margin
-    // Reserve room for the step title
-    CGFloat topInsetForTitle = 72.0;
-
-    NSRect cardFrame = NSMakeRect(sideInset, bottomInset, cw - (2*sideInset), ch - (bottomInset + topInsetForTitle));
+    CGFloat sideInset = METRICS_CONTENT_SIDE_MARGIN;
+    CGFloat bottomInset = METRICS_CONTENT_BOTTOM_MARGIN;
+    NSRect cardFrame = NSMakeRect(sideInset, bottomInset, cw - (2*sideInset),
+                                  ch - (bottomInset + GSAssistantInstallerCardTopInset));
 
     // Card first (rectangular, semi-transparent, subtle border)
     _installerContentCardView = [[GSInstallerCardView alloc] initWithFrame:cardFrame];
@@ -1030,16 +1033,18 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 }
 
 - (void)createInstallerStepIndicators {
-    CGFloat startY = [_sidebarView frame].size.height - 36; // top inset 36px
-    CGFloat stepPitch = 26.0; // 24 height + 2 gap
+    // The first row starts level with the top of the content card
+    CGFloat rowTop = NSHeight([_sidebarView frame]) - GSAssistantInstallerCardTopInset;
+    CGFloat rowHeight = 24.0;
+    CGFloat stepPitch = rowHeight + 2.0;
 
     for (NSInteger i = 0; i < (NSInteger)_stepsArray.count; i++) {
         id<GSAssistantStepProtocol> step = _stepsArray[i];
-        CGFloat yPosition = startY - 45 - (i * stepPitch);
 
         // Row uses the whole sidebar width; the label gets everything the
         // bullet leaves over so a translated step name is not sliced off.
-        NSRect stepFrame = NSMakeRect(4, yPosition - 12, GSAssistantInstallerSidebarWidth - 8, 24);
+        NSRect stepFrame = NSMakeRect(4, rowTop - rowHeight - (i * stepPitch),
+                                      GSAssistantInstallerSidebarWidth - 8, rowHeight);
         NSView *stepRow = [[NSView alloc] initWithFrame:stepFrame];
 
         // Bullet 16x16 at x=8
@@ -1109,10 +1114,13 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     if (_currentIndex < (NSInteger)_stepsArray.count) {
         id<GSAssistantStepProtocol> currentStep = _stepsArray[_currentIndex];
 
-        CGFloat contentWidth = [_mainContentView frame].size.width;
+        NSRect contentFrame = [_mainContentView frame];
 
         // Title above the card
-        NSRect titleFrame = NSMakeRect(24, 336, contentWidth - 48, 26);
+        NSRect titleFrame = NSMakeRect(METRICS_CONTENT_SIDE_MARGIN,
+                                       NSHeight(contentFrame) - METRICS_CONTENT_TOP_MARGIN - GSAssistantInstallerTitleHeight,
+                                       NSWidth(contentFrame) - 2 * METRICS_CONTENT_SIDE_MARGIN,
+                                       GSAssistantInstallerTitleHeight);
         _installerStepTitleField = [[NSTextField alloc] initWithFrame:titleFrame];
         [_installerStepTitleField setStringValue:[currentStep stepTitle] ?: @""];
         [_installerStepTitleField setBezeled:NO];
@@ -1171,7 +1179,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
                                                inner.size.width, descHeight);
             _installerStepDescriptionField.frame = finalDescFrame;
             [_installerContentCardView addSubview:_installerStepDescriptionField];
-            descBlockHeight = descHeight + 6.0;
+            descBlockHeight = descHeight + METRICS_SPACE_8;
         }
 
         // Place step view below the description inside the card
@@ -1233,6 +1241,10 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     }
     
     _backButton.enabled = canGoBack;
+    // There is nothing to go back to from the first step, so the button is
+    // not offered there at all; later steps only disable it when a step
+    // refuses to go back (for example while it is working).
+    _backButton.hidden = (_currentIndex == 0);
     
     if ([step respondsToSelector:@selector(backButtonTitle)]) {
         NSString *customBackTitle = [step backButtonTitle];
