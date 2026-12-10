@@ -298,7 +298,7 @@ static NSString * const TDManifestFilename = @"manifest.plist";
       if (error != NULL)
         {
           *error = [NSError errorWithDomain: TDStoreErrorDomain
-                                        code: -1
+                                        code: TDStoreErrorSyncNotSetUp
                                     userInfo: [NSDictionary dictionaryWithObject:
                                       @"Set a gist ID and a GitHub personal access token in Preferences first."
                                                                            forKey: NSLocalizedDescriptionKey]];

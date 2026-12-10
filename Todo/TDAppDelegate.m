@@ -7,7 +7,6 @@
 #import "TDAppDelegate.h"
 #import "TDMainWindowController.h"
 #import "TDPreferencesWindowController.h"
-#import "TDStore.h"
 
 @interface TDAppDelegate ()
 - (void)buildMainMenu;
@@ -17,17 +16,15 @@
 
 - (void)applicationDidFinishLaunching: (NSNotification *)notification
 {
-  NSError *pullError = nil;
-
   /* The menus target the window controller, so it has to exist first. */
   _mainWindowController = [[TDMainWindowController alloc] init];
   [self buildMainMenu];
   [_mainWindowController showWindow];
 
-  /* A first pull is best-effort: without a gist ID/token yet (first
-   * launch) this just leaves the status line saying so, and the local
-   * cache (if any) is already what -init loaded. */
-  [[TDStore sharedStore] pullWithError: &pullError];
+  /* Best-effort: without a gist ID/token yet (first launch) this just
+   * leaves the status line saying so, and the local cache (if any) is
+   * already what -init loaded. */
+  [_mainWindowController fetchRemoteChanges];
 }
 
 - (void)buildMainMenu
@@ -55,6 +52,9 @@
   item = [fileMenu addItemWithTitle: @"New Task" action: @selector(newTask:) keyEquivalent: @"n"];
   [item setTarget: _mainWindowController];
   item = [fileMenu addItemWithTitle: @"New List" action: @selector(newList:) keyEquivalent: @"N"];
+  [item setTarget: _mainWindowController];
+  [fileMenu addItem: [NSMenuItem separatorItem]];
+  item = [fileMenu addItemWithTitle: @"Sync Now" action: @selector(syncNow:) keyEquivalent: @"r"];
   [item setTarget: _mainWindowController];
   [mainMenu setSubmenu: fileMenu forItem: [mainMenu addItemWithTitle: @"File" action: NULL keyEquivalent: @""]];
 

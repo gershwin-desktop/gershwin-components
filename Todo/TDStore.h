@@ -11,6 +11,13 @@
 
 extern NSString * const TDStoreErrorDomain;
 
+enum
+{
+  /* No gist ID or access token has been entered in Preferences, so the
+   * lists live on this computer only. */
+  TDStoreErrorSyncNotSetUp = 1
+};
+
 /*
  * The single in-memory model of every Todo list, backed by one GitHub
  * gist (one Markdown file per list) and a local cache under the GNUstep

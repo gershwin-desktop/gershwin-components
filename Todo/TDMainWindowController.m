@@ -26,6 +26,7 @@ static const CGFloat TDSpace8 = 8.0;
 static const CGFloat TDSpace12 = 12.0;
 static const CGFloat TDSpace16 = 16.0;
 static const CGFloat TDButtonH = 20.0;
+static const CGFloat TDButtonW = 100.0;
 static const CGFloat TDFieldH = 22.0;
 static const CGFloat TDToolbarH = 24.0;
 static const CGFloat TDSidebarW = 180.0;
@@ -102,8 +103,7 @@ static const CGFloat TDNotesH = 70.0;
   [_notesView setDelegate: nil];
   [_window close];
   [_window release];
-  [_pullButton release];
-  [_pushButton release];
+  [_syncButton release];
   [_statusLabel release];
   [_newListField release];
   [_newTaskField release];
@@ -144,20 +144,13 @@ static const CGFloat TDNotesH = 70.0;
   content = [[[TDMainContentView alloc] initWithOwner: self] autorelease];
   [_window setContentView: content];
 
-  /* Toolbar: pull, push, status */
-  _pullButton = [[NSButton alloc] initWithFrame: NSZeroRect];
-  [_pullButton setTitle: @"Pull"];
-  [_pullButton setBezelStyle: NSRoundedBezelStyle];
-  [_pullButton setTarget: self];
-  [_pullButton setAction: @selector(pull:)];
-  [content addSubview: _pullButton];
-
-  _pushButton = [[NSButton alloc] initWithFrame: NSZeroRect];
-  [_pushButton setTitle: @"Push"];
-  [_pushButton setBezelStyle: NSRoundedBezelStyle];
-  [_pushButton setTarget: self];
-  [_pushButton setAction: @selector(push:)];
-  [content addSubview: _pushButton];
+  /* Toolbar: sync button and the result of the last sync */
+  _syncButton = [[NSButton alloc] initWithFrame: NSZeroRect];
+  [_syncButton setTitle: @"Sync Now"];
+  [_syncButton setBezelStyle: NSRoundedBezelStyle];
+  [_syncButton setTarget: self];
+  [_syncButton setAction: @selector(syncNow:)];
+  [content addSubview: _syncButton];
 
   _statusLabel = [[NSTextField alloc] initWithFrame: NSZeroRect];
   [_statusLabel setEditable: NO];
@@ -166,7 +159,8 @@ static const CGFloat TDNotesH = 70.0;
   [_statusLabel setDrawsBackground: NO];
   [_statusLabel setAlignment: NSRightTextAlignment];
   [_statusLabel setFont: [NSFont systemFontOfSize: 11.0]];
-  [_statusLabel setStringValue: @"Not yet synced"];
+  [_statusLabel setTextColor: [NSColor darkGrayColor]];
+  [_statusLabel setStringValue: @"Not synced yet"];
   [content addSubview: _statusLabel];
 
   /* Sidebar: wood table of lists, plus an add-list row */
@@ -328,10 +322,10 @@ static const CGFloat TDNotesH = 70.0;
       return;
     }
 
-  [_pullButton setFrame: NSMakeRect(TDMargin, toolbarY, 90.0, TDButtonH)];
-  [_pushButton setFrame: NSMakeRect(TDMargin + 90.0 + TDSpace12, toolbarY, 90.0, TDButtonH)];
-  [_statusLabel setFrame: NSMakeRect(TDMargin + 2 * 90.0 + 2 * TDSpace12, toolbarY,
-                                       w - TDMargin - (TDMargin + 2 * 90.0 + 2 * TDSpace12), TDButtonH)];
+  [_syncButton setFrame: NSMakeRect(TDMargin, toolbarY, TDButtonW, TDButtonH)];
+  /* 11pt text in a 14px-high field, centered on the button's 20px row */
+  [_statusLabel setFrame: NSMakeRect(TDMargin + TDButtonW + TDSpace12, toolbarY + 3.0,
+                                       w - TDMargin - (TDMargin + TDButtonW + TDSpace12), 14.0)];
 
   /* Sidebar column: add-list row pinned to the bottom, table above it */
   [_addListButton setFrame: NSMakeRect(sidebarX + TDSidebarW - 70.0, rowY, 70.0, TDButtonH)];
@@ -618,34 +612,49 @@ static const CGFloat TDNotesH = 70.0;
 
 /* --- actions --- */
 
-- (void)pull: (id)sender
+- (void)showSyncResult: (BOOL)synced error: (NSError *)error
 {
-  NSError *error = nil;
+  NSString *status;
 
-  if ([[TDStore sharedStore] pullWithError: &error])
+  if (synced)
     {
-      [_statusLabel setStringValue: @"Pulled from gist"];
+      status = [NSString stringWithFormat: @"Synced at %@",
+                         [NSDateFormatter localizedStringFromDate: [NSDate date]
+                                                        dateStyle: NSDateFormatterNoStyle
+                                                        timeStyle: NSDateFormatterShortStyle]];
+    }
+  else if ([[error domain] isEqualToString: TDStoreErrorDomain]
+           && [error code] == TDStoreErrorSyncNotSetUp)
+    {
+      status = @"Saved on this computer only. Set up syncing in Preferences.";
     }
   else
     {
-      [_statusLabel setStringValue: [NSString stringWithFormat: @"Pull failed: %@", [error localizedDescription]]];
+      status = [NSString stringWithFormat: @"Could not sync (%@). Changes are saved on this computer.",
+                         [error localizedDescription]];
     }
+  [_statusLabel setStringValue: status];
+}
+
+- (void)fetchRemoteChanges
+{
+  NSError *error = nil;
+  BOOL synced = [[TDStore sharedStore] pullWithError: &error];
+
+  [self showSyncResult: synced error: error];
   [_sidebarTable reloadData];
   [_taskOutline reloadData];
 }
 
-- (void)push: (id)sender
+- (void)syncNow: (id)sender
 {
   NSError *error = nil;
+  TDStore *store = [TDStore sharedStore];
+  BOOL synced = [store pullWithError: &error] && [store pushWithError: &error];
 
-  if ([[TDStore sharedStore] pushWithError: &error])
-    {
-      [_statusLabel setStringValue: @"Pushed to gist"];
-    }
-  else
-    {
-      [_statusLabel setStringValue: [NSString stringWithFormat: @"Push failed: %@", [error localizedDescription]]];
-    }
+  [self showSyncResult: synced error: error];
+  [_sidebarTable reloadData];
+  [_taskOutline reloadData];
 }
 
 - (void)newTask: (id)sender
@@ -671,7 +680,7 @@ static const CGFloat TDNotesH = 70.0;
   [[TDStore sharedStore] addListNamed: name];
   [_newListField setStringValue: @""];
   [_sidebarTable reloadData];
-  [self push: nil];
+  [self commitAndSync];
 }
 
 - (void)addTask: (id)sender
@@ -712,20 +721,14 @@ static const CGFloat TDNotesH = 70.0;
 - (void)commitAndSync
 {
   NSError *error = nil;
+  BOOL synced;
 
   if (_selectedList != nil)
     {
       [[TDStore sharedStore] saveListLocally: _selectedList];
     }
-  if ([[TDStore sharedStore] pushWithError: &error])
-    {
-      [_statusLabel setStringValue: @"Pushed to gist"];
-    }
-  else
-    {
-      [_statusLabel setStringValue: [NSString stringWithFormat: @"Saved locally; push failed: %@",
-                                       [error localizedDescription]]];
-    }
+  synced = [[TDStore sharedStore] pushWithError: &error];
+  [self showSyncResult: synced error: error];
 }
 
 @end

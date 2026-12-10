@@ -45,8 +45,7 @@
   NSButton *_addTaskButtonRef;
   NSButton *_addSubtaskButton;
 
-  NSButton *_pullButton;
-  NSButton *_pushButton;
+  NSButton *_syncButton;
   NSTextField *_statusLabel;
 
   TDList *_selectedList;
@@ -62,5 +61,12 @@
  * that creates a task or a list. */
 - (void)newTask: (id)sender;
 - (void)newList: (id)sender;
+
+/* Two-way sync with the gist set up in Preferences: fetch and merge the
+ * remote lists, then upload the result. */
+- (void)syncNow: (id)sender;
+
+/* Launch-time refresh: fetch and merge only, nothing is uploaded. */
+- (void)fetchRemoteChanges;
 
 @end
