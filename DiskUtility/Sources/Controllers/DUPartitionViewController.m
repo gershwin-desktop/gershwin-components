@@ -196,7 +196,7 @@ static NSString *const kDefaultsConfirmDestructive =
     label.bezeled = NO;
     label.drawsBackground = NO;
     label.stringValue = text;
-    label.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    label.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [label sizeToFit];
     return label;
 }
@@ -206,11 +206,12 @@ static NSString *const kDefaultsConfirmDestructive =
     NSButton *button = [[NSButton alloc] initWithFrame:NSZeroRect];
     button.title = title;
     button.bezelStyle = NSRoundedBezelStyle;
-    button.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    button.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [button sizeToFit];
     {
         NSRect frame = button.frame;
-        frame.size.height = METRICS_BUTTON_SMALL_HEIGHT;
+        frame.size.width = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth(frame));
+        frame.size.height = METRICS_BUTTON_HEIGHT;
         button.frame = frame;
     }
     [button setTarget:self];
@@ -221,12 +222,12 @@ static NSString *const kDefaultsConfirmDestructive =
 - (NSButton *)smallButtonWithTitle:(NSString *)title action:(SEL)action
 {
     NSButton *button = [self buttonWithTitle:title action:action];
-    button.font = METRICS_FONT_SYSTEM_BOLD_11;
+    button.font = METRICS_FONT_SYSTEM_BOLD_13;
+    /* The +/- glyph buttons stay as narrow as their title, unlike text
+     * buttons, but share the row's 20px height. */
     [button sizeToFit];
-    /* Re-clamp: sizeToFit after the bold-font swap can re-expand the frame
-     * past the small-button height (HIG small buttons are 17px). */
     NSRect frame = button.frame;
-    frame.size.height = METRICS_BUTTON_SMALL_HEIGHT;
+    frame.size.height = METRICS_BUTTON_HEIGHT;
     button.frame = frame;
     return button;
 }
@@ -248,7 +249,7 @@ static NSString *const kDefaultsConfirmDestructive =
 
     // Controls row above: +/- on the left, Options... on the right.
     CGFloat controlsRowY =
-        bottomRowY + METRICS_BUTTON_SMALL_HEIGHT + METRICS_SPACE_16;
+        bottomRowY + METRICS_BUTTON_HEIGHT + METRICS_SPACE_16;
     _addButton.frameOrigin = NSMakePoint(side, controlsRowY);
     _removeButton.frameOrigin =
         NSMakePoint(NSMaxX(_addButton.frame) + METRICS_BUTTON_HORIZ_INTERSPACE,
@@ -267,7 +268,7 @@ static NSString *const kDefaultsConfirmDestructive =
     DUPlaceLabelBeforeControl(_schemeTitle, _schemePopup);
 
     // Middle band: map on the left, volume info column pinned right.
-    CGFloat controlsHeight = METRICS_BUTTON_SMALL_HEIGHT;
+    CGFloat controlsHeight = METRICS_BUTTON_HEIGHT;
     CGFloat bandBottom = controlsRowY + controlsHeight + METRICS_SPACE_8;
     CGFloat bandTop = topRowY - METRICS_SPACE_8;
     CGFloat formLeft = width - side - kVolumeFormWidth;
