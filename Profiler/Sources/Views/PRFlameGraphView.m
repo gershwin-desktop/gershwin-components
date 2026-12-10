@@ -265,9 +265,14 @@
                             @"time goes.";
         NSDictionary *attributes = @{
             NSFontAttributeName: [NSFont systemFontOfSize:12],
-            NSForegroundColorAttributeName: [NSColor darkGrayColor]
+            NSForegroundColorAttributeName: [NSColor grayColor]
         };
-        [message drawAtPoint:NSMakePoint(16, 16) withAttributes:attributes];
+        NSRect visible = [self visibleRect];
+        NSSize size = [message sizeWithAttributes:attributes];
+        [message drawAtPoint:NSMakePoint(
+                     floor(NSMidX(visible) - size.width / 2),
+                     floor(NSMidY(visible) - size.height / 2))
+              withAttributes:attributes];
     }
 }
 

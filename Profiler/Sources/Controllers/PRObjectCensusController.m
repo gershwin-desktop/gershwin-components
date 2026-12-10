@@ -160,7 +160,7 @@ static const CGFloat kRowHeight = 22.0;
     [content addSubview:_summaryLabel];
 
     CGFloat statusY = METRICS_CONTENT_BOTTOM_MARGIN;
-    _statusLabel = [self labelWithString:@"Ready."
+    _statusLabel = [self labelWithString:@""
                                    frame:NSMakeRect(margin, statusY, width, 18)];
     [_statusLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [content addSubview:_statusLabel];

@@ -116,13 +116,16 @@
 
     if (![self hasData]) {
         NSDictionary *attributes = @{
-            NSFontAttributeName: [NSFont systemFontOfSize:10],
-            NSForegroundColorAttributeName: [NSColor darkGrayColor]
+            NSFontAttributeName: [NSFont systemFontOfSize:11],
+            NSForegroundColorAttributeName: [NSColor grayColor]
         };
-        [(_values == nil && _curve == nil ? @"No recording yet" :
-          @"The recording was too short to show a curve")
-         drawAtPoint:NSMakePoint(6, NSHeight(bounds) / 2 - 6)
-                          withAttributes:attributes];
+        NSString *hint = (_values == nil && _curve == nil) ?
+                         @"No recording yet" :
+                         @"The recording was too short to show a curve";
+        NSSize size = [hint sizeWithAttributes:attributes];
+        [hint drawAtPoint:NSMakePoint(floor(NSMidX(bounds) - size.width / 2),
+                                      floor(NSMidY(bounds) - size.height / 2))
+           withAttributes:attributes];
         [[NSColor colorWithCalibratedWhite:0.80 alpha:1.0] set];
         NSFrameRectWithWidth(bounds, 1.0);
         return;

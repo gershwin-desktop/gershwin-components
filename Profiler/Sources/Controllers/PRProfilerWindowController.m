@@ -246,7 +246,7 @@ static const CGFloat kTransportIconSize = 13.0;
 
     /* Status line at the bottom, tabs in between. */
     CGFloat statusY = METRICS_CONTENT_BOTTOM_MARGIN;
-    _statusLabel = [self labelWithString:@"Ready."
+    _statusLabel = [self labelWithString:@""
                                    frame:NSMakeRect(margin, statusY, width, 18)
                                alignment:NSLeftTextAlignment];
     [_statusLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
@@ -483,7 +483,7 @@ static const CGFloat kTransportIconSize = 13.0;
 
     if (profile == nil) {
         [_headerLabel setStringValue:@"The recording failed."];
-        [_statusLabel setStringValue:@"Ready."];
+        [_statusLabel setStringValue:@""];
         [self showError:error];
         return;
     }
