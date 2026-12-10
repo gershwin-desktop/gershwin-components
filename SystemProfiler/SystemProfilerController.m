@@ -354,7 +354,8 @@ static const float SP_HEADER_PADDING = 4.0;
 - (void)_updateTime
 {
     NSDateFormatter *fmt = [[NSDateFormatter alloc] init];
-    [fmt setDateFormat:@"EEEE, MMMM d  HH:mm:ss"];
+    [fmt setDateStyle:NSDateFormatterFullStyle];
+    [fmt setTimeStyle:NSDateFormatterMediumStyle];
     [_timeField setStringValue:[fmt stringFromDate:[NSDate date]]];
 }
 
@@ -446,6 +447,8 @@ static const float SP_HEADER_PADDING = 4.0;
     [_keyColumn setWidth:120];
     [_keyColumn setResizingMask:NSTableColumnNoResizing];
     [[_keyColumn dataCell] setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    /* Labels end at their value, like the labels of a form */
+    [[_keyColumn dataCell] setAlignment:NSRightTextAlignment];
 
     _valueColumn = [[NSTableColumn alloc] initWithIdentifier:@"Value"];
     [_valueColumn setWidth:200];
