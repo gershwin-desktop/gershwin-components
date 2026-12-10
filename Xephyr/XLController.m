@@ -121,8 +121,13 @@ static NSString *const kCustomSize = @"Custom";
     NSMenu *windowMenu = [self addSubmenuWithTitle:NSLocalizedString(@"Window", @"") toMenu:mainMenu];
     [windowMenu addItemWithTitle:NSLocalizedString(@"Minimize", @"")
                           action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Zoom", @"")
+                          action:@selector(performZoom:) keyEquivalent:@""];
     [windowMenu addItemWithTitle:NSLocalizedString(@"Close", @"")
                           action:@selector(performClose:) keyEquivalent:@"w"];
+    [windowMenu addItem:[NSMenuItem separatorItem]];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Bring All to Front", @"")
+                          action:@selector(arrangeInFront:) keyEquivalent:@""];
 
     [NSApp setMainMenu:mainMenu];
     [NSApp setWindowsMenu:windowMenu];
