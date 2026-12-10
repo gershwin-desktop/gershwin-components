@@ -338,6 +338,10 @@ static const NSInteger kQueryNameFieldTag = 4201;
     [_logListView setDataSource:self];
     [_logListView setDelegate:self];
     [_logListView setHeaderView:nil];
+    // The cell inset is half the spacing; 12 keeps the triangles 6px off
+    // the pane's edge instead of nearly touching it
+    [_logListView setIntercellSpacing:
+        NSMakeSize(12, [_logListView intercellSpacing].height)];
     [_logListView setColumnAutoresizingStyle:NSTableViewLastColumnOnlyAutoresizingStyle];
 
     NSTableColumn *nameColumn = [[NSTableColumn alloc] initWithIdentifier:@"name"];
