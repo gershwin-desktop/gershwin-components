@@ -18,7 +18,7 @@
 #import "AppearanceMetrics.h"
 
 static const CGFloat kWindowWidth = 1120.0;
-static const CGFloat kWindowHeight = 780.0;
+static const CGFloat kWindowHeight = 700.0;
 static const CGFloat kTimelineHeight = 56.0;
 static const CGFloat kRowHeight = 22.0;
 static const CGFloat kTransportWidth = 34.0;
@@ -51,8 +51,27 @@ static const CGFloat kTransportIconSize = 13.0;
     _flatController = [[PRFlatTableController alloc] init];
 
     [self buildInterface];
-    [window center];
+    [self placeWindowOnScreen];
     return self;
+}
+
+/* On a screen too small for the preferred size the window shrinks to the
+   area below the menu bar, which the autoresizing masks absorb, instead of
+   hiding its top row of controls under the menu bar. */
+- (void)placeWindowOnScreen
+{
+    NSWindow *window = [self window];
+    NSRect visible = [[NSScreen mainScreen] visibleFrame];
+    NSRect frame = [window frame];
+
+    frame.size.width = MIN(NSWidth(frame), NSWidth(visible));
+    frame.size.height = MIN(NSHeight(frame), NSHeight(visible));
+    frame.origin.x = NSMinX(visible) +
+                     floor((NSWidth(visible) - NSWidth(frame)) / 2);
+    /* Like -center, a little above the middle. */
+    frame.origin.y = NSMinY(visible) +
+                     floor((NSHeight(visible) - NSHeight(frame)) * 2 / 3);
+    [window setFrame:frame display:NO];
 }
 
 /* Small helpers */
@@ -131,9 +150,11 @@ static const CGFloat kTransportIconSize = 13.0;
 - (void)buildInterface
 {
     NSView *content = [[self window] contentView];
+    /* The window may already have been made smaller to fit the screen. */
+    NSSize contentSize = [content bounds].size;
     CGFloat margin = METRICS_CONTENT_SIDE_MARGIN;
-    CGFloat width = kWindowWidth - 2 * margin;
-    CGFloat y = kWindowHeight - METRICS_CONTENT_TOP_MARGIN - kRowHeight;
+    CGFloat width = contentSize.width - 2 * margin;
+    CGFloat y = contentSize.height - METRICS_CONTENT_TOP_MARGIN - kRowHeight;
 
     _recordButton = [self transportButtonWithImage:
                      [PRAppearance recordIconOfSize:kTransportIconSize]
@@ -159,7 +180,7 @@ static const CGFloat kTransportIconSize = 13.0;
 
     CGFloat searchWidth = 220;
     _searchField = [[NSSearchField alloc] initWithFrame:
-                    NSMakeRect(kWindowWidth - margin - searchWidth, y,
+                    NSMakeRect(contentSize.width - margin - searchWidth, y,
                                searchWidth, kRowHeight)];
     [_searchField setTarget:self];
     [_searchField setAction:@selector(searchChanged:)];
@@ -209,8 +230,8 @@ static const CGFloat kTransportIconSize = 13.0;
     [content addSubview:_headerLabel];
 
     _matchedLabel = [self labelWithString:@""
-                                    frame:NSMakeRect(kWindowWidth - margin - 160,
-                                                     y, 160, 18)
+                                    frame:NSMakeRect(contentSize.width -
+                                                     margin - 160, y, 160, 18)
                                 alignment:NSRightTextAlignment];
     [_matchedLabel setAutoresizingMask:NSViewMinXMargin | NSViewMinYMargin];
     [content addSubview:_matchedLabel];
