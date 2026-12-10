@@ -259,3 +259,4 @@ NS_ASSUME_NONNULL_END
 #import "GSSelectionStep.h"
 #import "GSEnhancedProgressStep.h"
 #import "GSStepBulletView.h"
+#import "GSAccountCreationStep.h"

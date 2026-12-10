@@ -80,3 +80,12 @@
 "SD Card" = "SD Card";
 "External Disk" = "External Disk";
 "Disk" = "Disk";
+
+/* Account creation */
+"Creating Account" = "Creating Account";
+"Your account is being created with the name and password you entered." = "Your account is being created with the name and password you entered.";
+"Creating the account..." = "Creating the account...";
+"Done." = "Done.";
+"Account Not Created" = "Account Not Created";
+"Directory Services is not installed, so no account can be created." = "Directory Services is not installed, so no account can be created.";
+"The directory tool reported an error." = "The directory tool reported an error.";

@@ -80,3 +80,12 @@
 "SD Card" = "SD-Karte";
 "External Disk" = "Externes Laufwerk";
 "Disk" = "Laufwerk";
+
+/* Account creation */
+"Creating Account" = "Account wird erstellt";
+"Your account is being created with the name and password you entered." = "Ihr Account wird mit dem eingegebenen Namen und Kennwort erstellt.";
+"Creating the account..." = "Account wird erstellt...";
+"Done." = "Fertig.";
+"Account Not Created" = "Account nicht erstellt";
+"Directory Services is not installed, so no account can be created." = "Die Verzeichnisdienste sind nicht installiert, daher kann kein Account erstellt werden.";
+"The directory tool reported an error." = "Das Verzeichniswerkzeug hat einen Fehler gemeldet.";
