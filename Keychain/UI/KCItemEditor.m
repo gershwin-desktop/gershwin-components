@@ -26,8 +26,7 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
 {
   CGFloat width = METRICS_WIN_MIN_WIDTH;
   CGFloat height = METRICS_CONTENT_TOP_MARGIN + KCFormHeight(4)
-    + METRICS_SPACE_8 + METRICS_SPACE_16
-    + METRICS_SPACE_12 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
+    + METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
   NSPanel *panel = [[NSPanel alloc]
     initWithContentRect: NSMakeRect(0, 0, width, height)
               styleMask: NSTitledWindowMask | NSClosableWindowMask
@@ -55,8 +54,9 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
   _errorLabel = KCMakeLabel(@"");
   [_errorLabel setTextColor: [NSColor redColor]];
   [_errorLabel setFont: METRICS_FONT_SYSTEM_REGULAR_11];
-  [_errorLabel setFrame: NSMakeRect(fieldX, y - METRICS_SPACE_8 - METRICS_SPACE_16,
+  [_errorLabel setFrame: NSMakeRect(fieldX, y - KCFormErrorHeight,
     width - fieldX - METRICS_CONTENT_SIDE_MARGIN, METRICS_SPACE_16)];
+  [_errorLabel setHidden: YES];
   [content addSubview: _errorLabel];
 
   add = KCMakeButton(@"Add", self, @selector(add:));
@@ -82,7 +82,7 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
   [_serviceField setStringValue: @""];
   [_accountField setStringValue: @""];
   [_passwordField setStringValue: @""];
-  [_errorLabel setStringValue: @""];
+  KCSetFormError(_errorLabel, nil);
   [[self window] center];
   [self showWindow: self];
   [[self window] makeFirstResponder: _nameField];
@@ -97,12 +97,12 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
 
   if ([_collection isLocked])
     {
-      [_errorLabel setStringValue: @"The keychain was locked meanwhile."];
+      KCSetFormError(_errorLabel, @"The keychain was locked meanwhile.");
       return;
     }
   if ([service length] == 0 || [[_passwordField stringValue] length] == 0)
     {
-      [_errorLabel setStringValue: @"Enter at least a service and a password."];
+      KCSetFormError(_errorLabel, @"Enter at least a service and a password.");
       return;
     }
   [attributes setObject: kGenericSchema forKey: @"xdg:schema"];

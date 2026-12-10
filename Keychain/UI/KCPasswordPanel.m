@@ -70,8 +70,7 @@ static NSMutableSet *KCOpenPanels(void)
 
       height = METRICS_CONTENT_TOP_MARGIN + messageH + METRICS_SPACE_16
         + KCFormHeight([rows count] / 2)
-        + METRICS_SPACE_8 + METRICS_SPACE_16
-        + METRICS_SPACE_12 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
+        + METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
 
       _panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, width, height)
         styleMask: NSTitledWindowMask | NSClosableWindowMask
@@ -90,12 +89,13 @@ static NSMutableSet *KCOpenPanels(void)
       [content addSubview: messageLabel];
       y -= METRICS_SPACE_16;
 
-      y = KCLayoutFormRows(content, rows, y, width) - METRICS_SPACE_8;
+      y = KCLayoutFormRows(content, rows, y, width);
 
       _errorLabel = KCMakeLabel(@"");
       [_errorLabel setTextColor: [NSColor redColor]];
       [_errorLabel setFont: METRICS_FONT_SYSTEM_REGULAR_11];
-      [_errorLabel setFrame: NSMakeRect(fieldX, y - METRICS_SPACE_16, fieldW, METRICS_SPACE_16)];
+      [_errorLabel setFrame: NSMakeRect(fieldX, y - KCFormErrorHeight, fieldW, METRICS_SPACE_16)];
+      [_errorLabel setHidden: YES];
       [content addSubview: _errorLabel];
 
       [ok setKeyEquivalent: @"\r"];
@@ -168,7 +168,7 @@ static NSMutableSet *KCOpenPanels(void)
 
   if (problem != nil)
     {
-      [_errorLabel setStringValue: problem];
+      KCSetFormError(_errorLabel, problem);
       [_passwordField setStringValue: @""];
       [_verifyField setStringValue: @""];
       [_panel makeFirstResponder: _passwordField];
