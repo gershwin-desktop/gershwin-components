@@ -123,22 +123,13 @@ gscr_alert_for_report (GSCrashReport *report)
   [alert setMessageText:[NSString stringWithFormat:@"%@ quit unexpectedly.",
                             appName]];
 
-  NSMutableString *info = [NSMutableString string];
-  [info appendFormat:@"Reason: %@ (%@)\nTime: %@",
-                  (report.classification ?: @"Crash"),
-                  (report.signal ?: @"unknown signal"),
-                  gscr_fmt_date (report.timestamp)];
-  if ([report.diagnosis length] > 0)
-    [info appendFormat:@"\n\nProbable cause: %@", report.diagnosis];
-  if (report.coreAvailable == NO)
-    {
-      NSString *reason = report.coreUnavailableReason
-        ?: @"the system did not save the application's memory.";
-      [info appendFormat:@"\n\nThe report is less detailed than usual "
-                          @"because %@", reason];
-    }
-  [info appendString:@"\n\nClick Show Details to see the full report."];
-  [alert setInformativeText:info];
+  /* The signal, the analyzer's diagnosis and the missing core dump mean
+     something to a developer, not to the person whose work just vanished;
+     they stay in the details window. */
+  [alert setInformativeText:
+      @"Click Show Details to see the report. It describes what the "
+      @"application was doing when it quit and can help its developers "
+      @"find the cause."];
 
   [alert addButtonWithTitle:@"Close"];
   [alert addButtonWithTitle:@"Show Details"];
