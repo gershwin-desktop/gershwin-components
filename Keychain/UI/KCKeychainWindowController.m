@@ -21,6 +21,36 @@ static const CGFloat kStatusHeight = 18.0;
  * Shortcuts pane. */
 static const CGFloat kMiniButtonWidth = 28.0;
 
+/* The corner above a list's scroller, drawn with the theme's header cell
+ * so the header row runs across the whole pane instead of ending in a
+ * separate box. */
+@interface KCHeaderCornerView : NSView
+@end
+
+@implementation KCHeaderCornerView
+{
+  NSTableHeaderCell *_cell;
+}
+
+- (instancetype) initWithFrame: (NSRect)frame
+{
+  if ((self = [super initWithFrame: frame]) != nil)
+    _cell = [[NSTableHeaderCell alloc] initTextCell: @""];
+  return self;
+}
+
+- (BOOL) isFlipped
+{
+  return YES;
+}
+
+- (void) drawRect: (NSRect)rect
+{
+  [_cell drawWithFrame: [self bounds] inView: self];
+}
+
+@end
+
 @implementation KCKeychainWindowController
 {
   KCKeyring *_keyring;
@@ -53,6 +83,9 @@ static const CGFloat kMiniButtonWidth = 28.0;
 - (NSScrollView *) scrollViewWithTable: (NSTableView *)table
 {
   NSScrollView *scroll = [[NSScrollView alloc] initWithFrame: NSZeroRect];
+  /* The corner must be in place before the scroll view takes the table. */
+  [table setCornerView:
+    [[KCHeaderCornerView alloc] initWithFrame: [[table cornerView] frame]]];
   [scroll setHasVerticalScroller: YES];
   [scroll setHasHorizontalScroller: NO];
   [scroll setBorderType: NSBezelBorder];
