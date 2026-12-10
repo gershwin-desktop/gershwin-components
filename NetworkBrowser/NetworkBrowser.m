@@ -64,14 +64,12 @@ static const CGFloat kHintHeight = 40.0;
     {
       NSAlert *alert = [[NSAlert alloc] init];
       [alert setAlertStyle: NSWarningAlertStyle];
-      [alert setMessageText: @"mDNS-SD Support Not Available"];
-      [alert setInformativeText: 
-        @"This GNUstep installation was not built with mDNS-SD (DNS-SD) support. "
-        @"Network service discovery will not work.\n\n"
-        @"To enable this feature, you need to:\n"
-        @"1. Install libdns_sd development files (libavahi-compat-libdnssd-dev on Debian)\n"
-        @"2. Rebuild GNUstep with DNS-SD support\n\n"
-        @"The application will continue but service discovery is unavailable."];
+      [alert setMessageText: @"Network Browser cannot look for services."];
+      [alert setInformativeText:
+        @"The system libraries were built without service discovery "
+        @"(DNS-SD), so the lists will stay empty. To fix this, install the "
+        @"DNS-SD compatibility library (libavahi-compat-libdnssd-dev on "
+        @"Debian) and rebuild the base library with it."];
       [alert addButtonWithTitle: @"Continue"];
       [alert addButtonWithTitle: @"Quit"];
       
