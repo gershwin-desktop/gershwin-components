@@ -7,7 +7,7 @@
   <key>CFBundleExecutable</key>
   <string>Ultimaker Cura</string>
   <key>CFBundleIconFile</key>
-  <string>Ultimaker Cura.png</string>
+  <string>Ultimaker_Cura.png</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
