@@ -12,6 +12,10 @@
 #import "TXTRecordFormatter.h"
 #import "ServiceTypeName.h"
 
+/* Hints keep the content margin of the window from the pane edges. */
+static const CGFloat kHintInset = 24.0;
+static const CGFloat kHintHeight = 32.0;
+
 @implementation NetworkBrowser
 
 - (id)init
@@ -41,6 +45,9 @@
     }
   RELEASE(types);
   RELEASE(services);
+  RELEASE(typesHint);
+  RELEASE(servicesHint);
+  RELEASE(detailsHint);
   RELEASE(window);
   [super dealloc];
 }
@@ -120,6 +127,7 @@
 
   [typesScroll setDocumentView: typesTable];
   [contentView addSubview: typesScroll];
+  typesHint = RETAIN([self addHintToPane: typesScroll]);
   RELEASE(typesScroll);
 
   /* Middle pane: Services */
@@ -145,6 +153,7 @@
 
   [servicesScroll setDocumentView: servicesTable];
   [contentView addSubview: servicesScroll];
+  servicesHint = RETAIN([self addHintToPane: servicesScroll]);
   RELEASE(servicesScroll);
 
   /* Right pane: Details */
@@ -164,8 +173,10 @@
 
   [detailsScroll setDocumentView: detailsText];
   [contentView addSubview: detailsScroll];
+  detailsHint = RETAIN([self addHintToPane: detailsScroll]);
   RELEASE(detailsScroll);
 
+  [self updateEmptyHints];
   [window makeKeyAndOrderFront: nil];
 
   /* Start browsing for service types */
@@ -173,6 +184,72 @@
   [typeBrowser setDelegate: self];
   [typeBrowser searchForServicesOfType: @"_services._dns-sd._udp"
                                inDomain: @"local"];
+}
+
+/* Empty panes */
+
+/* A short gray line centered over an empty pane says what belongs there,
+   instead of leaving blank rows or a blank page. It sits above the scroll
+   view's clip view so it does not scroll with the content. */
+- (NSTextField *)addHintToPane:(NSScrollView *)pane
+{
+  NSRect bounds = [pane bounds];
+  NSRect frame = NSMakeRect(kHintInset,
+                            floor(NSMidY(bounds) - kHintHeight / 2),
+                            NSWidth(bounds) - 2 * kHintInset,
+                            kHintHeight);
+  NSTextField *hint = [[NSTextField alloc] initWithFrame: frame];
+
+  [hint setEditable: NO];
+  [hint setSelectable: NO];
+  [hint setBordered: NO];
+  [hint setBezeled: NO];
+  [hint setDrawsBackground: NO];
+  [hint setAlignment: NSCenterTextAlignment];
+  [hint setTextColor: [NSColor disabledControlTextColor]];
+  [hint setFont: [NSFont systemFontOfSize: 11]];
+  [[hint cell] setWraps: YES];
+  [hint setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin
+                             | NSViewMaxYMargin];
+  [pane addSubview: hint];
+  return AUTORELEASE(hint);
+}
+
+- (void)setHint:(NSTextField *)hint text:(NSString *)text
+{
+  [hint setStringValue: text ? text : @""];
+  [hint setHidden: text == nil];
+  [hint setNeedsDisplay: YES];
+}
+
+- (void)updateEmptyHints
+{
+  NSString *typesMessage = nil;
+  NSString *servicesMessage = nil;
+  NSString *detailsMessage = nil;
+
+  if ([types count] == 0)
+    {
+      typesMessage = @"No services found on the local network.";
+    }
+  if ([services count] == 0)
+    {
+      if ([typesTable selectedRow] < 0)
+        {
+          servicesMessage = @"Select a service type to see its services.";
+        }
+      else
+        {
+          servicesMessage = @"No services of this type found.";
+        }
+    }
+  if ([servicesTable selectedRow] < 0)
+    {
+      detailsMessage = @"Select a service to see its details.";
+    }
+  [self setHint: typesHint text: typesMessage];
+  [self setHint: servicesHint text: servicesMessage];
+  [self setHint: detailsHint text: detailsMessage];
 }
 
 /* NSTableViewDataSource methods */
@@ -254,6 +331,7 @@
     {
       [self updateDetailsForSelectedService];
     }
+  [self updateEmptyHints];
 }
 
 /**
@@ -324,10 +402,6 @@
             }
         }
     }
-  else
-    {
-      [details appendString: @"(No service selected)"];
-    }
 
   [detailsText setString: details];
   RELEASE(details);
@@ -386,6 +460,7 @@
         }
       [types addObject: aNetService];
       [typesTable reloadData];
+      [self updateEmptyHints];
     }
   else if (aNetServiceBrowser == serviceBrowser)
     {
@@ -399,6 +474,7 @@
         }
       [services addObject: aNetService];
       [servicesTable reloadData];
+      [self updateEmptyHints];
     }
 }
 
@@ -432,6 +508,7 @@
       [servicesTable reloadData];
       [detailsText setString: @""];
     }
+  [self updateEmptyHints];
 }
 
 - (void)netServiceBrowser:(NSNetServiceBrowser *)aNetServiceBrowser

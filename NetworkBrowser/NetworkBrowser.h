@@ -20,6 +20,9 @@
   NSTableView *typesTable;
   NSTableView *servicesTable;
   NSTextView *detailsText;
+  NSTextField *typesHint;
+  NSTextField *servicesHint;
+  NSTextField *detailsHint;
   NSNetServiceBrowser *typeBrowser;
   NSNetServiceBrowser *serviceBrowser;
   NSMutableArray *types;
