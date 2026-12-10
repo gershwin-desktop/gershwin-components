@@ -284,6 +284,21 @@ static void deviceCallback(const char *device_class,
     [super dealloc];
 }
 
+/* Tells apart a missing CUPS (OnDemand offers it) from one that is
+   installed but stopped, so the empty list names the right remedy. */
+- (NSString *)cupsMissingMessage
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSArray *paths = [NSArray arrayWithObjects:@"/usr/sbin/cupsd",
+                      @"/usr/local/sbin/cupsd", nil];
+    for (NSString *path in paths) {
+        if ([fm isExecutableFileAtPath:path]) {
+            return @"Printing is not available because the printing service is stopped.";
+        }
+    }
+    return @"Printing is not available because the printing service is not installed.";
+}
+
 - (BOOL)isCupsAvailable
 {
     // Try to connect to CUPS server
@@ -681,10 +696,21 @@ static const CGFloat kMiniButtonWidth = 28.0;
            when the pane is selected. */
         cupsAvailable = [self isCupsAvailable];
         if (!cupsAvailable) {
-            [statusLabel setStringValue:@"The printing service is not running."];
+            /* Without cupsd nothing can be added, so + stays off and the
+               empty list says why instead of inviting a click. */
+            [addButton setEnabled:NO];
+            [emptyListLabel setStringValue:[self cupsMissingMessage]];
+            [emptyListLabel setHidden:NO];
+            [statusLabel setStringValue:@""];
+            [self updateButtonStates];
+            [self updateJobButtonStates];
             return;
         }
+        [addButton setEnabled:userInLpadminGroup];
     }
+    /* Set on every pass: willSelect may have found cupsd again after this
+       label explained that it was missing. */
+    [emptyListLabel setStringValue:@"No printers are set up. Click + to add one."];
     
     NSDebugLLog(@"gwcomp", @"[Printers] Refreshing printer list...");
     
