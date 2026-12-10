@@ -70,7 +70,7 @@ static NSTextField *KCReadOnlyField(void)
   _accountField = KCReadOnlyField();
   _createdField = KCReadOnlyField();
   _modifiedField = KCReadOnlyField();
-  _passwordField = KCMakeField(YES);
+  _passwordField = [self concealedPasswordField];
 
   y = KCLayoutFormRows(content, [NSArray arrayWithObjects:
     @"Name:", _nameField, @"Service:", _serviceField, @"Account:", _accountField,
@@ -86,6 +86,7 @@ static NSTextField *KCReadOnlyField(void)
 
   _saveButton = KCMakeButton(@"Save Changes", self, @selector(save:));
   _copyButton = KCMakeButton(@"Copy Password", self, @selector(copyPassword:));
+  [_saveButton setKeyEquivalent: @"\r"];
   KCLayoutButtonRow([NSArray arrayWithObjects: _saveButton, _copyButton, nil],
     width - METRICS_CONTENT_SIDE_MARGIN, METRICS_CONTENT_BOTTOM_MARGIN);
   [content addSubview: _saveButton];
@@ -94,22 +95,30 @@ static NSTextField *KCReadOnlyField(void)
   return self;
 }
 
+/* Until the password is shown, its row is a framed, empty field saying
+   that it is hidden, rather than nothing at all. A secure field that may
+   not be edited draws no frame in GNUstep, so a plain one stands in. */
+- (NSTextField *) concealedPasswordField
+{
+  NSTextField *field = KCMakeField(NO);
+
+  [field setEditable: NO];
+  [field setSelectable: NO];
+  [[field cell] setPlaceholderString: @"Hidden"];
+  return field;
+}
+
 - (void) conceal
 {
   NSView *content = [[self window] contentView];
-  NSTextField *secure;
+  NSTextField *hidden;
 
   _revealed = NO;
   [_showPassword setState: NSOffState];
-  if ([_passwordField isKindOfClass: [NSSecureTextField class]])
-    {
-      [_passwordField setStringValue: @""];
-      return;
-    }
-  secure = KCMakeField(YES);
-  [secure setFrame: [_passwordField frame]];
-  [content replaceSubview: _passwordField with: secure];
-  _passwordField = secure;
+  hidden = [self concealedPasswordField];
+  [hidden setFrame: [_passwordField frame]];
+  [content replaceSubview: _passwordField with: hidden];
+  _passwordField = hidden;
 }
 
 - (void) reveal
@@ -145,7 +154,8 @@ static NSTextField *KCReadOnlyField(void)
   [_createdField setStringValue: usable ? [_dateFormatter stringFromDate: [item created]] : @""];
   [_modifiedField setStringValue: usable ? [_dateFormatter stringFromDate: [item modified]] : @""];
   [_nameField setEditable: usable];
-  [_passwordField setEditable: usable && _revealed];
+  if (_revealed)
+    [_passwordField setEditable: usable];
   [_showPassword setEnabled: usable];
   [_copyButton setEnabled: usable];
   [_saveButton setEnabled: usable];
