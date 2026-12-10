@@ -274,10 +274,12 @@
 	return @"Unknown";
 }
 
+/* USER is often unset (a session started by a display manager, a service),
+   so ask the account database through NSUserName instead. */
 + (NSString *)userName
 {
-	const char *u = getenv("USER");
-	return u ? [NSString stringWithUTF8String:u] : @"Unknown";
+	NSString *name = NSUserName();
+	return [name length] > 0 ? name : @"Unknown";
 }
 
 + (NSString *)osVersion
