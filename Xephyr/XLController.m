@@ -71,6 +71,16 @@ static NSString *const kCustomSize = @"Custom";
     return [label autorelease];
 }
 
+// Row labels are right-aligned and end 8px before their control, so the
+// colons line up and every label reads as part of its row
+- (NSTextField *)rowLabelWithString:(NSString *)string y:(CGFloat)y left:(CGFloat)left
+{
+    NSTextField *label = [self labelWithString:string
+        frame:NSMakeRect(left, y, kLabelColumnWidth - METRICS_SPACE_8, kLabelHeight)];
+    [label setAlignment:NSRightTextAlignment];
+    return label;
+}
+
 - (NSTextField *)fieldWithFrame:(NSRect)frame
 {
     NSTextField *field = [[NSTextField alloc] initWithFrame:frame];
@@ -163,8 +173,8 @@ static NSString *const kCustomSize = @"Custom";
 
     // Size row
     CGFloat y = height - METRICS_CONTENT_TOP_MARGIN - rowHeight;
-    [content addSubview:[self labelWithString:NSLocalizedString(@"Screen size:", @"")
-                                        frame:NSMakeRect(left, y + labelOffset, kLabelColumnWidth, kLabelHeight)]];
+    [content addSubview:[self rowLabelWithString:NSLocalizedString(@"Screen size:", @"")
+                                               y:y + labelOffset left:left]];
     sizePopUp = [[NSPopUpButton alloc] initWithFrame:
         NSMakeRect(controlLeft, y, 150, rowHeight) pullsDown:NO];
     [sizePopUp setFont:METRICS_FONT_SYSTEM_REGULAR_13];
@@ -197,12 +207,14 @@ static NSString *const kCustomSize = @"Custom";
     heightField = [[self fieldWithFrame:
         NSMakeRect(NSMaxX([times frame]) + METRICS_SPACE_8, y,
                    kDimensionFieldWidth, rowHeight)] retain];
+    // Numbers line up on the right, like the width before it
+    [heightField setAlignment:NSRightTextAlignment];
     [content addSubview:heightField];
 
     // Screens row
     y -= METRICS_SPACE_12 + rowHeight;
-    [content addSubview:[self labelWithString:NSLocalizedString(@"Screens:", @"")
-                                        frame:NSMakeRect(left, y + labelOffset, kLabelColumnWidth, kLabelHeight)]];
+    [content addSubview:[self rowLabelWithString:NSLocalizedString(@"Screens:", @"")
+                                               y:y + labelOffset left:left]];
     screensPopUp = [[NSPopUpButton alloc] initWithFrame:
         NSMakeRect(controlLeft, y, 70, rowHeight) pullsDown:NO];
     [screensPopUp setFont:METRICS_FONT_SYSTEM_REGULAR_13];
@@ -214,8 +226,8 @@ static NSString *const kCustomSize = @"Custom";
 
     // Command row
     y -= METRICS_SPACE_12 + rowHeight;
-    [content addSubview:[self labelWithString:NSLocalizedString(@"Command:", @"")
-                                        frame:NSMakeRect(left, y + labelOffset, kLabelColumnWidth, kLabelHeight)]];
+    [content addSubview:[self rowLabelWithString:NSLocalizedString(@"Command:", @"")
+                                               y:y + labelOffset left:left]];
     commandField = [[self fieldWithFrame:
         NSMakeRect(controlLeft, y, contentWidth - kLabelColumnWidth, rowHeight)] retain];
     [commandField setContinuous:NO];
