@@ -855,7 +855,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [afpCheckbox setState:afpEnabled ? NSOnState : NSOffState];
         NSRunAlertPanel(@"AFP Error", 
                        @"Failed to modify AFP service.\n\n"
-                       @"AFP (Apple Filing Protocol) requires Netatalk to be installed. "
+                       @"Sharing files over AFP requires Netatalk to be installed. "
                        @"Please install Netatalk using your system's package manager:\n"
                        @"• Debian/Ubuntu: sudo apt-get install netatalk\n"
                        @"• Fedora/RHEL: sudo dnf install netatalk\n"
@@ -1444,7 +1444,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [afpStatusLabel setTextColor:naColor];
         [afpInfoLabel setStringValue:[self canInstallPackagesForService:@"AFP"]
             ? @"It is installed when you turn this on."
-            : @"Install Netatalk to enable Apple File Sharing (AFP)."];
+            : @"Install Netatalk to share files over AFP."];
         [afpInfoLabel setHidden:NO];
     } else {
         [afpCheckbox setEnabled:YES];
@@ -1487,7 +1487,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [smbCheckbox setState:NSOffState];
         [smbStatusLabel setStringValue:@"N/A"];
         [smbStatusLabel setTextColor:naColor];
-        [smbInfoLabel setStringValue:@"Install Samba to enable Windows File Sharing (SMB)."];
+        [smbInfoLabel setStringValue:@"Install Samba to share files over SMB."];
         [smbInfoLabel setHidden:NO];
     } else {
         [smbCheckbox setEnabled:YES];
@@ -1850,7 +1850,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         ty = addService(tv, ty, &sftpCheckbox, &sftpStatusLabel, &sftpInfoLabel,
                         @"File Transfer (SFTP)", @"Off", @selector(toggleSFTP:), YES);
         ty = addService(tv, ty, &afpCheckbox, &afpStatusLabel, &afpInfoLabel,
-                        @"Apple File Sharing (AFP)", @"Off", @selector(toggleAFP:), YES);
+                        @"AFP File Sharing", @"Off", @selector(toggleAFP:), YES);
         addService(tv, ty, &smbCheckbox, &smbStatusLabel, &smbInfoLabel,
                    @"Windows File Sharing (SMB)", @"Off", @selector(toggleSMB:), YES);
         [fileTab setView:tv];
