@@ -40,6 +40,7 @@ static const float SP_HEADER_PADDING = 4.0;
     NSTextField *_hostnameField;
     NSTextField *_timeField;
     NSTimer *_timeTimer;
+    NSTextField *_emptyHint;
 }
 - (NSString *)_applicationName;
 - (void)_setupMenu;
@@ -459,6 +460,25 @@ static const float SP_HEADER_PADDING = 4.0;
     [_detailTable setPostsFrameChangedNotifications:YES];
     [rightScrollView setDocumentView:_detailTable];
     [contentView addSubview:rightScrollView];
+
+    /* An empty list looks like a failure to read; say that nothing was
+       found instead */
+    _emptyHint = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(NSMinX(rightFrame) + METRICS_SPACE_16,
+                   floor(NSMidY(rightFrame) - 10),
+                   NSWidth(rightFrame) - 2 * METRICS_SPACE_16, 20)];
+    [_emptyHint setEditable:NO];
+    [_emptyHint setSelectable:NO];
+    [_emptyHint setBordered:NO];
+    [_emptyHint setBezeled:NO];
+    [_emptyHint setDrawsBackground:NO];
+    [_emptyHint setAlignment:NSCenterTextAlignment];
+    [_emptyHint setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [_emptyHint setTextColor:[NSColor disabledControlTextColor]];
+    [_emptyHint setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin |
+                                    NSViewMaxYMargin];
+    [_emptyHint setHidden:YES];
+    [contentView addSubview:_emptyHint];
     [[NSNotificationCenter defaultCenter] addObserver:self
         selector:@selector(_resizeValueColumn)
         name:NSViewFrameDidChangeNotification
@@ -543,6 +563,8 @@ static const float SP_HEADER_PADDING = 4.0;
     _currentValues = values;
     [_detailTable reloadData];
     [_detailTable deselectAll:nil];
+    [_emptyHint setStringValue:[self _emptyHintForCategory:[item title]]];
+    [_emptyHint setHidden:[keys count] > 0];
 
     CGFloat maxW = 0;
     for (NSString *key in keys) {
@@ -553,6 +575,28 @@ static const float SP_HEADER_PADDING = 4.0;
     CGFloat keyW = ceil(maxW) + 10;
     [_keyColumn setWidth:keyW];
     [self _resizeValueColumn];
+}
+
+- (NSString *)_emptyHintForCategory:(NSString *)title
+{
+    NSDictionary *hints = @{
+        @"Storage": @"No disks were found.",
+        @"Filesystems": @"No mounted filesystems were found.",
+        @"PCI / Hardware": @"No PCI devices were found.",
+        @"USB": @"No USB devices were found.",
+        @"Displays": @"No displays were found.",
+        @"Energy": @"No power sources were found.",
+        @"Bluetooth": @"No Bluetooth controllers were found.",
+        @"Network": @"No network interfaces were found.",
+        @"Audio": @"No sound devices were found.",
+        @"Kernel Extensions": @"No loaded kernel modules were found.",
+        @"Input": @"No keyboards or pointing devices were found."
+    };
+    NSString *hint = [hints objectForKey:title];
+    if (hint == nil) {
+        hint = @"No information was found.";
+    }
+    return hint;
 }
 
 #pragma mark - NSTableViewDataSource
