@@ -155,7 +155,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     const CGFloat rowH = METRICS_TEXT_INPUT_FIELD_HEIGHT;        /* 22 */
     const CGFloat checkboxRowH = METRICS_RADIO_BUTTON_LINE_SPACING; /* 20 */
     const CGFloat boxTitleInset = 14.0;
-    const CGFloat keyboardTypeBoxH = 96;      /* apple checkbox, type popup */
+    const CGFloat keyboardTypeBoxH = 96;      /* model checkbox, type popup */
     const CGFloat tryFieldH = 24;             /* try text field (no box) */
     const CGFloat statusH = 18;
 
@@ -177,7 +177,9 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
                    [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease]
                     toBox:keyboardTypeBox y:by width:boxW];
         [isAppleKeyboardCheckbox setButtonType:NSSwitchButton];
-        [isAppleKeyboardCheckbox setTitle:@"Apple keyboard"];
+        /* Name the keyboard by the keys printed on it, which is how a user
+           recognizes it, rather than by its maker. */
+        [isAppleKeyboardCheckbox setTitle:@"Keyboard with Command and Option keys"];
         [isAppleKeyboardCheckbox setTarget:self];
         [isAppleKeyboardCheckbox setAction:@selector(isAppleKeyboardCheckboxChanged:)];
 
