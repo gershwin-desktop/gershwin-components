@@ -593,7 +593,7 @@ static const int kFramesPerSecondChoiceCount = 5;
     [self setBusy:NO];
 
     if (status == CaptureStatusCancelled) {
-        [self setStatus:NSLocalizedString(@"Screenshot cancelled", @"")];
+        [self setStatus:NSLocalizedString(@"Screenshot canceled", @"")];
         return;
     }
     if (!image) {
@@ -652,7 +652,7 @@ static const int kFramesPerSecondChoiceCount = 5;
     [panel setCanCreateDirectories:YES];
     if ([panel runModalForDirectory:[defaultPath stringByDeletingLastPathComponent]
                                file:[defaultPath lastPathComponent]] != NSOKButton) {
-        [self setStatus:NSLocalizedString(@"Save cancelled", @"")];
+        [self setStatus:NSLocalizedString(@"Save canceled", @"")];
         return;
     }
 
@@ -928,7 +928,7 @@ static const int kFramesPerSecondChoiceCount = 5;
 {
     [recorder cancel];
     [self finishRecordingSession];
-    [self setStatus:NSLocalizedString(@"Recording cancelled", @"")];
+    [self setStatus:NSLocalizedString(@"Recording canceled", @"")];
 }
 
 - (void)recordingFrame:(RecordingFrame *)frame didChooseFormat:(ScreenRecordingFormat)format

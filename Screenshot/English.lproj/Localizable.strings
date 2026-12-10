@@ -50,7 +50,7 @@
 "Cancel" = "Cancel";
 "Saving..." = "Saving...";
 "Recording in %d..." = "Recording in %d...";
-"Recording cancelled" = "Recording cancelled";
+"Recording canceled" = "Recording canceled";
 "Recording discarded" = "Recording discarded";
 "Recording Failed" = "Recording Failed";
 "Saved to %@" = "Saved to %@";

@@ -123,7 +123,7 @@ enum {
                                                    includeShadow:[ScreenshotPreferences includeWindowShadow]
                                                           status:&status];
     if (status == CaptureStatusCancelled) {
-        fprintf(stderr, "Screenshot: cancelled\n");
+        fprintf(stderr, "Screenshot: canceled\n");
         return ExitFailure;
     }
     if (!image) {
