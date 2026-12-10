@@ -12,7 +12,8 @@ This preference pane allows users to select which system to boot from. It only w
 
 ## Dependencies
 
-- efibootmgr (available in FreeBSD)
+- efibootmgr (part of FreeBSD; elsewhere the pane offers to install it,
+  as listed in `Dependencies.plist`)
 - PreferencePanes framework
 - Working `SUDO_ASKPASS` setup
 
@@ -33,4 +34,8 @@ This will install the preference pane to `/System/Library/Bundles/StartupDisk.pr
 
 ## Privileges
 
-This uses [SudoAskPass.app](https://github.com/probonopd/sudoaskpass) to become root when needed to execute the underlying `efibootmgr` commands.
+The list is read without a password where the firmware variables are
+readable (Linux). Changing the order or restarting uses
+[SudoAskPass.app](https://github.com/probonopd/sudoaskpass) to become root
+for the underlying `efibootmgr` commands; where only root can read the list,
+**Show Disks...** asks for the password first.
