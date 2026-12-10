@@ -31,7 +31,7 @@ Processes_RESOURCE_FILES = Resources/Processes.png
 Processes_MAIN_MODEL_FILE =
 
 
-Processes_APPLICATION_ICON = Processes.icns
+Processes_APPLICATION_ICON = Processes.png
 
 Processes_OBJCFLAGS = -Wall -O2
 Processes_LDFLAGS = -lgnustep-base -lgnustep-gui -ldispatch -Wl,-rpath,/System/Library/Libraries
