@@ -53,6 +53,27 @@ int main(void)
              "an unreadable current governor (nil) checks nothing rather than crashing");
     }
 
+    /* --- titleForGovernor: (what menus and pop-ups show) --- */
+    PASS_EQUAL([CPUGovernorBackend titleForGovernor:@"performance"], @"Highest",
+               "the Linux performance governor reads as the highest speed");
+    PASS_EQUAL([CPUGovernorBackend titleForGovernor:@"powersave"], @"Reduced",
+               "the Linux powersave governor reads as a reduced speed");
+    PASS_EQUAL([CPUGovernorBackend titleForGovernor:@"Minimum"],
+               [CPUGovernorBackend titleForGovernor:@"powersave"],
+               "the BSD policy for the lowest speed reads like the Linux one");
+    {
+        NSArray *govs = @[@"conservative", @"ondemand", @"userspace", @"powersave",
+                          @"performance", @"schedutil"];
+        NSMutableSet *titles = [NSMutableSet set];
+        for (NSString *gov in govs) {
+            [titles addObject:[CPUGovernorBackend titleForGovernor:gov]];
+        }
+        PASS([titles count] == [govs count],
+             "a host offering every Linux governor shows no title twice");
+    }
+    PASS_EQUAL([CPUGovernorBackend titleForGovernor:@"turbo"], @"Turbo",
+               "an unknown governor is shown capitalized rather than hidden");
+
     [arp release];
     return 0;
 }

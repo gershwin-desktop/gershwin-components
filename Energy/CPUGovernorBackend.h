@@ -32,4 +32,9 @@
  * touching hardware. */
 + (NSUInteger)indexOfGovernor:(NSString *)governor inList:(NSArray<NSString *> *)governors;
 
+/* What a person reads for a governor: how fast the processor runs, not
+ * the kernel's policy name. The OS names stay the values that are stored
+ * and written back; only menus and pop-ups show these titles. */
++ (NSString *)titleForGovernor:(NSString *)governor;
+
 @end

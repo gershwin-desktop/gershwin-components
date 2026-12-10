@@ -86,6 +86,35 @@ static BOOL CPUGovBackendWriteSysfs(NSString *path, NSString *value)
     return [governors indexOfObject:governor];
 }
 
++ (NSString *)titleForGovernor:(NSString *)governor
+{
+    /* Linux cpufreq names first, then the fixed policy names offered on the
+     * BSDs. Several Linux governors adjust the speed on their own; the
+     * kernel's default one is plain "Automatic" and the others say how they
+     * differ, so a host offering all of them shows no duplicate title. */
+    static NSDictionary *titles = nil;
+    if (titles == nil) {
+        titles = @{
+            @"performance": @"Highest",
+            @"powersave": @"Reduced",
+            @"schedutil": @"Automatic",
+            @"ondemand": @"Automatic (On Demand)",
+            @"conservative": @"Automatic (Gradual)",
+            @"userspace": @"Manual",
+            @"Maximum": @"Highest",
+            @"Performance": @"Highest",
+            @"Minimum": @"Reduced",
+            @"Power Save": @"Reduced",
+            @"Auto": @"Automatic",
+        };
+    }
+    NSString *title = [titles objectForKey:governor];
+    if (title != nil) {
+        return title;
+    }
+    return [governor capitalizedString];
+}
+
 + (NSArray<NSString *> *)availableGovernors
 {
 #if defined(__linux__)

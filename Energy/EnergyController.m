@@ -166,7 +166,7 @@ static const int kDefaultChargeLimit = 80;
        label in it: the controls then line up down the whole pane, and a
        longer translation widens the column instead of being clipped. */
     const CGFloat labelW = [self labelColumnWidthFor:@[@"Charge battery up to:",
-                                                        @"Governor:",
+                                                        @"Processor Performance:",
                                                         @"Brightness:",
                                                         @"Screen blanks:"]];
 
@@ -233,7 +233,7 @@ static const int kDefaultChargeLimit = 80;
 
         by -= rowGap + rowH;
         governorPopUp = [[NSPopUpButton alloc] initWithFrame:NSZeroRect];
-        [[self addPopUpRowWithLabel:@"Governor:"
+        [[self addPopUpRowWithLabel:@"Processor Performance:"
                              popup:governorPopUp
                              toBox:powerBox
                                  y:by
@@ -539,8 +539,8 @@ static const int kDefaultChargeLimit = 80;
         return;
     }
     // -- CPU Governor --
-    NSString *gov = [[governorPopUp selectedItem] title];
-    if (![gov isEqualToString:[self readGovernor]]) {
+    NSString *gov = [[governorPopUp selectedItem] representedObject];
+    if (gov != nil && ![gov isEqualToString:[self readGovernor]]) {
         [self writeGovernor:gov];
     }
 
@@ -609,10 +609,11 @@ static const int kDefaultChargeLimit = 80;
     [self persistSettings];
     /* A refused write is worth saying out loud: the slider shows the value
        the user asked for while the machine kept the old one, and the next
-       login would ask for the same refused write again. */
+       login would ask for the same refused write again. A change that took
+       effect needs no comment; the controls already show it. */
     [self updateStatus:chargeLimitFailed
-        ? @"Applied, but the battery charge limit could not be set (sudo refused the write)"
-        : @"Applied"];
+        ? @"The battery charge limit could not be changed. You may not have permission."
+        : nil];
 }
 
 - (void)refreshFromSystem
@@ -648,12 +649,16 @@ static const int kDefaultChargeLimit = 80;
     NSArray *govs = [self availableGovernors];
     for (NSString *gov in govs) {
         if ([gov length] > 0) {
-            [governorPopUp addItemWithTitle:gov];
+            [governorPopUp addItemWithTitle:[CPUGovernorBackend titleForGovernor:gov]];
+            [[governorPopUp lastItem] setRepresentedObject:gov];
         }
     }
     NSString *currentGov = [self readGovernor];
     if ([currentGov length] > 0) {
-        [governorPopUp selectItemWithTitle:currentGov];
+        NSInteger index = [governorPopUp indexOfItemWithRepresentedObject:currentGov];
+        if (index >= 0) {
+            [governorPopUp selectItemAtIndex:index];
+        }
     }
 
     // -- Brightness --
@@ -726,7 +731,6 @@ static const int kDefaultChargeLimit = 80;
     [self refreshChargeLimit:savedChargeLimit];
 
     isRefreshing = NO;
-    [self updateStatus:@"Ready"];
 }
 
 - (void)refreshChargeLimit:(NSNumber *)saved
@@ -778,7 +782,10 @@ static const int kDefaultChargeLimit = 80;
 - (void)persistSettings
 {
     NSMutableDictionary *domain = [NSMutableDictionary dictionary];
-    [domain setObject:[[governorPopUp selectedItem] title] forKey:@"governor"];
+    NSString *governor = [[governorPopUp selectedItem] representedObject];
+    if (governor != nil) {
+        [domain setObject:governor forKey:@"governor"];
+    }
     [domain setObject:[NSNumber numberWithInt:[brightnessSlider intValue]] forKey:@"brightness"];
     [domain setObject:[NSNumber numberWithInt:[blankPopUp indexOfSelectedItem]] forKey:@"screenBlank"];
     [domain setObject:[NSNumber numberWithBool:([preventSleepCheckbox state] == NSControlStateValueOn)] forKey:@"preventSleep"];

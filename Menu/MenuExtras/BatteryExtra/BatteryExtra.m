@@ -565,7 +565,7 @@ static const int kBatteryRefreshTicks = 15;
         NSLocalizedString(@"Power Mode", @"Battery extra: CPU governor submenu title")];
     NSUInteger i = 0;
     for (NSString *governor in governors) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:governor
+        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:[CPUGovernorBackend titleForGovernor:governor]
                                                        action:@selector(selectGovernor:)
                                                 keyEquivalent:@""];
         [item setTarget:self];
