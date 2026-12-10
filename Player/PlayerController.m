@@ -370,6 +370,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     muteCheckbox = [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease];
     [muteCheckbox setButtonType:NSSwitchButton];
     [muteCheckbox setTitle:@"Mute"];
+    // Small, like the Volume: label it shares the row with
+    [[muteCheckbox cell] setControlSize:NSSmallControlSize];
+    [muteCheckbox setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [muteCheckbox setState:[session muted] ? NSOnState : NSOffState];
     [muteCheckbox setRefusesFirstResponder:YES];
     [muteCheckbox setTarget:self];
