@@ -11,12 +11,13 @@
 /* Values start in one column, so labels are padded to this width */
 static const NSUInteger GSCrashLabelWidth = 20;
 
-/* Reports written by older collectors store empty strings for unknown
-   fields; both mean "not recorded". */
+/* The collectors write an empty string or "unknown" for a field they
+   could not find out; either way there is nothing worth showing. */
 static BOOL
 gscr_has_text (NSString *value)
 {
-  return [value length] > 0;
+  return [value length] > 0
+    && [value caseInsensitiveCompare:@"unknown"] != NSOrderedSame;
 }
 
 /* One "Label:   value" line, left out when the value is unknown */
@@ -71,11 +72,11 @@ gscr_identifier (GSCrashReport *r)
   gscr_append_field (s, @"Identifier", gscr_identifier (r));
   gscr_append_field (s, @"Version", r.applicationVersion);
   gscr_append_field (s, @"Date/Time", [self stringFromDate:r.timestamp]);
-  gscr_append_field (s, @"OS Version",
-                     [[NSString stringWithFormat:@"%@ %@",
-                         r.osName ?: @"", r.osVersion ?: @""]
-                       stringByTrimmingCharactersInSet:
-                         [NSCharacterSet whitespaceCharacterSet]]);
+  NSMutableArray *os = [NSMutableArray array];
+  for (NSString *part in @[ r.osName ?: @"", r.osVersion ?: @"" ])
+    if (gscr_has_text (part))
+      [os addObject:part];
+  gscr_append_field (s, @"OS Version", [os componentsJoinedByString:@" "]);
   gscr_append_field (s, @"Architecture", r.architecture);
   [s appendString:@"\n"];
 

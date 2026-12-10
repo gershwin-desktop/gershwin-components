@@ -36,6 +36,8 @@ int main(void)
       r.pid = 23717;
       r.executablePath = @"/System/Library/Tools/gs-crash-test";
       r.applicationVersion = @"";
+      r.gnustepBaseVersion = @"unknown";
+      r.faultAddress = @"Unknown";
       r.signal = @"SIGSEGV";
       r.classification = @"Invalid memory access";
       r.crashingThread = -1;
@@ -54,6 +56,8 @@ int main(void)
            && valueColumn(text, @"Path:") == valueColumn(text, @"Exception Type:"),
            "summary values start in one column");
       PASS(!contains(text, @"Version:"), "an empty version is left out");
+      PASS(!contains(text, @"Base Library") && !contains(text, @"Fault Address"),
+           "fields recorded as unknown are left out");
       PASS(!contains(text, @"Crashed Thread:  "),
            "an unknown crashed thread is left out of the summary");
       PASS(!contains(text, @"UNAVAILABLE") && !contains(text, @"UID")
