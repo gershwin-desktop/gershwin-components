@@ -11,6 +11,13 @@
 #include <X11/Xlib.h>
 #include <X11/extensions/Xrandr.h>
 
+/* Every page is laid out for the width the assistant card gives it; a wider
+ * page would be cut off at the card's right edge. */
+static const CGFloat CAPageWidth = 378.0;
+// Right-aligned row labels, then an 8 point gap before the control
+static const CGFloat CALabelWidth = 80.0;
+static const CGFloat CAControlX = 88.0;
+
 #pragma mark - Forward Declarations
 
 @interface GammaController : NSObject
@@ -42,7 +49,9 @@
     self = [super init];
     if (self) {
         self.title = @"Select Display";
-        self.stepDescription = @"Calibrate your display for accurate colors.";
+        self.stepDescription = @"This assistant adjusts your display so that colors look right: "
+                               @"its contrast (gamma), its white point and, if you like, "
+                               @"its shadows, midtones and highlights. Choose the display to adjust.";
         _displayNames = [[NSMutableArray alloc] init];
         _displayModes = [[NSMutableArray alloc] init];
     }
@@ -52,37 +61,24 @@
 - (NSView *)stepView
 {
     if (!_pageView) {
-        _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 440, 180)];
+        _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, CAPageWidth, 72)];
 
-        NSTextField *welcome = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 95, 440, 80)];
-        [welcome setStringValue:@"Calibrate your display for accurate colors.\n"
-         @"Adjust white point, gamma, and fine-tune the\n"
-         @"tone response to match your preferences."];
-        [welcome setBezeled:NO];
-        [welcome setDrawsBackground:NO];
-        [welcome setEditable:NO];
-        [welcome setSelectable:NO];
-        [welcome setFont:[NSFont systemFontOfSize:12]];
-        [welcome setTextColor:[NSColor colorWithCalibratedWhite:0.3 alpha:1.0]];
-        [[welcome cell] setWraps:YES];
-        [[welcome cell] setScrollable:NO];
-        [_pageView addSubview:welcome];
-
-        NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 72, 440, 20)];
-        [label setStringValue:@"Select a display:"];
+        NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 32, CALabelWidth, 20)];
+        [label setStringValue:@"Display:"];
         [label setBezeled:NO];
         [label setDrawsBackground:NO];
         [label setEditable:NO];
         [label setSelectable:NO];
+        [label setAlignment:NSRightTextAlignment];
         [label setFont:[NSFont systemFontOfSize:13]];
         [_pageView addSubview:label];
 
-        _popup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(0, 42, 300, 24)];
+        _popup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(CAControlX, 30, 240, 24)];
         [_popup setTarget:self];
         [_popup setAction:@selector(displaySelected:)];
         [_pageView addSubview:_popup];
 
-        _infoLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 15, 440, 20)];
+        _infoLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(CAControlX, 4, CAPageWidth - CAControlX, 20)];
         [_infoLabel setStringValue:@""];
         [_infoLabel setBezeled:NO];
         [_infoLabel setDrawsBackground:NO];
@@ -166,7 +162,7 @@
         ColorAssistantDelegate *del = (ColorAssistantDelegate *)[self.assistantWindow delegate];
         [del updateSelectedDisplay:name];
         [del.gammaCtrl selectDisplay:name];
-        [_infoLabel setStringValue:[NSString stringWithFormat:@"%@, %@", name, mode]];
+        [_infoLabel setStringValue:mode];
     }
     [self.assistantWindow updateNavigationButtons];
 }
