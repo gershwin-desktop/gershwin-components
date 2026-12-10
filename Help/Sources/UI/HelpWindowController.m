@@ -34,7 +34,11 @@
 /* Layout metrics per the Gershwin AppearanceMetrics house style:
  * 20px buttons, 22px text fields, 8/12px spacing multiples, sidebar
  * width from SPEC 36 (~220pt). */
-static const CGFloat kToolbarHeight = 40.0;
+/* The toolbar strip keeps the window's 15px top margin above its 22px
+ * search field and the same below it, and the 24px side margins. */
+static const CGFloat kToolbarHeight = 15.0 + 22.0 + 15.0;
+static const CGFloat kToolbarSide = 24.0;
+static const CGFloat kGroupGap = 16.0;
 static const CGFloat kButtonHeight = 20.0;
 static const CGFloat kButtonWidth = 100.0;
 static const CGFloat kButtonGap = 12.0;
@@ -228,7 +232,7 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
     [_backButton setEnabled: NO];
     [_forwardButton setEnabled: NO];
     [_backButton setFrame:
-        NSMakeRect(kToolbarPad, (kToolbarHeight - kButtonHeight) / 2.0,
+        NSMakeRect(kToolbarSide, (kToolbarHeight - kButtonHeight) / 2.0,
                    kButtonWidth, kButtonHeight)];
     [_forwardButton setFrame:
         NSMakeRect(NSMaxX([_backButton frame]) + kButtonGap,
@@ -238,9 +242,9 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
     [_toolbar addSubview: _forwardButton];
 
     _searchField = [[NSSearchField alloc] initWithFrame:
-        NSMakeRect(2 * kToolbarPad + 2 * kButtonWidth + kButtonGap,
+        NSMakeRect(kToolbarSide + 2 * kButtonWidth + kButtonGap + kGroupGap,
                    (kToolbarHeight - kFieldHeight) / 2.0,
-                   frame.size.width - (3 * kToolbarPad + 2 * kButtonWidth + kButtonGap),
+                   frame.size.width - (2 * kToolbarSide + 2 * kButtonWidth + kButtonGap + kGroupGap),
                    kFieldHeight)];
     [[_searchField cell] setPlaceholderString: @"Search Help"];
     [_searchField setTarget: self];
@@ -367,16 +371,16 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
     [_toolbar setFrame:
         NSMakeRect(0, height - kToolbarHeight, width, kToolbarHeight)];
     [_backButton setFrame:
-        NSMakeRect(kToolbarPad, (kToolbarHeight - kButtonHeight) / 2.0,
+        NSMakeRect(kToolbarSide, (kToolbarHeight - kButtonHeight) / 2.0,
                    kButtonWidth, kButtonHeight)];
     [_forwardButton setFrame:
         NSMakeRect(NSMaxX([_backButton frame]) + kButtonGap,
                    (kToolbarHeight - kButtonHeight) / 2.0,
                    kButtonWidth, kButtonHeight)];
     [_searchField setFrame:
-        NSMakeRect(2 * kToolbarPad + 2 * kButtonWidth + kButtonGap,
+        NSMakeRect(kToolbarSide + 2 * kButtonWidth + kButtonGap + kGroupGap,
                    (kToolbarHeight - kFieldHeight) / 2.0,
-                   width - (3 * kToolbarPad + 2 * kButtonWidth + kButtonGap),
+                   width - (2 * kToolbarSide + 2 * kButtonWidth + kButtonGap + kGroupGap),
                    kFieldHeight)];
 
     CGFloat bodyHeight = height - kToolbarHeight;
