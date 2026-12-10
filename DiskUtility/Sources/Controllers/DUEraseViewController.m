@@ -330,9 +330,18 @@ static NSString * const kDefaultsConfirmDestructive =
     NSArray<NSDictionary *> *options =
         [self.storageManager eraseSecurityOptions];
 
+    // Room for the radios, a group gap and the Done button, inside the
+    // standard window margins
+    CGFloat panelWidth = 320;
+    CGFloat radiosHeight = options.count > 0
+        ? (CGFloat)(options.count - 1) * METRICS_RADIO_BUTTON_LINE_SPACING +
+              METRICS_RADIO_BUTTON_SIZE
+        : 0;
+    CGFloat panelHeight = METRICS_CONTENT_TOP_MARGIN + radiosHeight +
+                          METRICS_SPACE_20 + METRICS_BUTTON_HEIGHT +
+                          METRICS_CONTENT_BOTTOM_MARGIN;
     NSPanel *panel = [[NSPanel alloc]
-        initWithContentRect:NSMakeRect(0, 0, 320, 40 +
-                                       (CGFloat)options.count * 20 + 50)
+        initWithContentRect:NSMakeRect(0, 0, panelWidth, panelHeight)
                   styleMask:NSTitledWindowMask
                     backing:NSBackingStoreBuffered
                       defer:NO];
@@ -340,14 +349,17 @@ static NSString * const kDefaultsConfirmDestructive =
 
     NSView *content = panel.contentView;
     NSMutableArray<NSButton *> *radios = [NSMutableArray array];
-    CGFloat y = NSHeight(content.frame) - METRICS_CONTENT_TOP_MARGIN - 18;
+    CGFloat y = NSHeight(content.frame) - METRICS_CONTENT_TOP_MARGIN -
+                METRICS_RADIO_BUTTON_SIZE;
     for (NSDictionary *option in options) {
         NSString *method = option[kDUEraseSecurityMethodKey];
         NSButton *radio = [[NSButton alloc]
-            initWithFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y, 260,
+            initWithFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y,
+                                     panelWidth -
+                                         2 * METRICS_CONTENT_SIDE_MARGIN,
                                      METRICS_RADIO_BUTTON_SIZE)];
         radio.buttonType = NSRadioButton;
-        radio.font = METRICS_FONT_SYSTEM_REGULAR_11;
+        radio.font = METRICS_FONT_SYSTEM_REGULAR_13;
         radio.title =
             [method isEqualToString:kDUEraseMethodZerosKey]
                 ? NSLocalizedString(@"Overwrite with zeros", nil)
@@ -365,14 +377,16 @@ static NSString * const kDefaultsConfirmDestructive =
         y -= METRICS_RADIO_BUTTON_LINE_SPACING;
     }
 
-    NSButton *okButton = [[NSButton alloc]
-        initWithFrame:NSMakeRect(NSWidth(content.frame) -
-                                     METRICS_CONTENT_SIDE_MARGIN - 100,
-                                 METRICS_CONTENT_BOTTOM_MARGIN, 100,
-                                 METRICS_BUTTON_HEIGHT)];
+    NSButton *okButton = [[NSButton alloc] initWithFrame:NSZeroRect];
     okButton.title = NSLocalizedString(@"Done", nil);
     okButton.bezelStyle = NSRoundedBezelStyle;
+    okButton.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [okButton sizeToFit];
+    // sizeToFit alone made it narrower and taller than a push button
+    CGFloat okWidth = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth(okButton.frame));
+    okButton.frame = NSMakeRect(
+        panelWidth - METRICS_CONTENT_SIDE_MARGIN - okWidth,
+        METRICS_CONTENT_BOTTOM_MARGIN, okWidth, METRICS_BUTTON_HEIGHT);
     okButton.keyEquivalent = @"\r";
     [okButton setTarget:self];
     [okButton setAction:@selector(securityDialogDone:)];
