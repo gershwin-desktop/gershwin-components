@@ -214,6 +214,15 @@ static const CGFloat kBarHeight = 44.0;
 
 #pragma mark - Feed operations
 
+- (NSString *)countTextForBooks:(NSUInteger)n
+{
+  if (n == 1)
+    {
+      return @"1 book";
+    }
+  return [NSString stringWithFormat:@"%lu books", (unsigned long)n];
+}
+
 - (NSURL *)currentFeedURL
 {
   NSUInteger idx = [_feedPopup indexOfSelectedItem];
@@ -242,15 +251,13 @@ static const CGFloat kBarHeight = 44.0;
         [self.statusLabel setStringValue:[error localizedDescription]];
         return;
       }
-    if (feedTitle != nil)
-      [self.window setTitle:feedTitle];
     // Resolve EPUB download links from per-book subsection feeds.
-    [self.statusLabel setStringValue:@"Resolving downloads..."];
+    [self.statusLabel setStringValue:@"Finding downloads..."];
     [self.parser resolveEPUBLinksForEntries:entries completion:^(NSArray<OPDSEntry *> *resolved) {
       [self.spinner stopAnimation:nil];
       self.entries = resolved;
       [self.tableView reloadData];
-      NSString *count = [NSString stringWithFormat:@"%lu EPUBs", (unsigned long)[resolved count]];
+      NSString *count = [self countTextForBooks:[resolved count]];
       [self.statusLabel setStringValue:count];
     }];
   }];
@@ -278,12 +285,12 @@ static const CGFloat kBarHeight = 44.0;
         return;
       }
     // Resolve EPUB download links from per-book subsection feeds.
-    [self.statusLabel setStringValue:@"Resolving downloads..."];
+    [self.statusLabel setStringValue:@"Finding downloads..."];
     [self.parser resolveEPUBLinksForEntries:entries completion:^(NSArray<OPDSEntry *> *resolved) {
       [self.spinner stopAnimation:nil];
       self.entries = resolved;
       [self.tableView reloadData];
-      NSString *count = [NSString stringWithFormat:@"%lu EPUBs", (unsigned long)[resolved count]];
+      NSString *count = [self countTextForBooks:[resolved count]];
       [self.statusLabel setStringValue:count];
     }];
   }];
@@ -319,11 +326,11 @@ static const CGFloat kBarHeight = 44.0;
   OPDSEntry *entry = _entries[row];
   if (entry.epubURL == nil)
     {
-      NSAlert *a = [NSAlert alertWithMessageText:@"No Download"
+      NSAlert *a = [NSAlert alertWithMessageText:@"This Book Cannot Be Downloaded"
                                     defaultButton:@"OK"
                                   alternateButton:nil
                                       otherButton:nil
-                        informativeTextWithFormat:@"This entry has no EPUB download link."];
+                        informativeTextWithFormat:@"The store offers no EPUB file of this book."];
       [a runModal];
       return;
     }
@@ -346,7 +353,7 @@ static const CGFloat kBarHeight = 44.0;
 
     // Add to library.
     [[LibraryStore sharedStore] addBookAtPath:path];
-    NSString *msg = [NSString stringWithFormat:@"Added: %@", entry.title ?: @"book"];
+    NSString *msg = [NSString stringWithFormat:@"Added \"%@\" to your library", entry.title ?: @"the book"];
     [self.statusLabel setStringValue:msg];
     [self.downloadButton setEnabled:YES];
   }];
