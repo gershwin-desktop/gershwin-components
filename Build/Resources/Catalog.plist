@@ -8,7 +8,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/erincodepirate/gs_analog_clock</string>
 		<key>Description</key>
-		<string>Analog desktop clock showing the current time</string>
+		<string>Show the current time on an analog desktop clock</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -48,7 +48,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/eukara/CellConnect.app</string>
 		<key>Description</key>
-		<string>Frontend for KDE Connect - share files, notifications, and your clipboard with a phone</string>
+		<string>Share files, notifications and your clipboard with a phone through KDE Connect</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -80,7 +80,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/apps-easydiff</string>
 		<key>Description</key>
-		<string>Diff and merge text files side by side</string>
+		<string>Compare two text files side by side and merge their differences</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -96,7 +96,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/alexmyczko/Fortunate.app</string>
 		<key>Description</key>
-		<string>Graphical front-end to BSD fortune</string>
+		<string>Read a random saying or quotation each time you open it</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -112,7 +112,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/routoure/GGTD</string>
 		<key>Description</key>
-		<string>Getting-things-done task manager for organizing your to-dos</string>
+		<string>Organize your to-dos with the getting-things-done method</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -120,7 +120,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gomoku/Gomoku.app-GNUstep</string>
 		<key>Description</key>
-		<string>Extended tic-tac-toe board game</string>
+		<string>Play Gomoku, the board game of getting five in a row</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -128,7 +128,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/onflapp/gs-mail</string>
 		<key>Description</key>
-		<string>Email client for sending and receiving mail</string>
+		<string>Send, receive and organize your email</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -136,7 +136,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/anthonyc-r/MediaPlayer</string>
 		<key>Description</key>
-		<string>Play media through a simple front end for the mpv player</string>
+		<string>Play music and video with the mpv player</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -144,7 +144,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/alexmyczko/ModPlugPlay.app</string>
 		<key>Description</key>
-		<string>Player for tracker modules using libmodplug/libopenmpt</string>
+		<string>Play tracker music modules such as MOD, S3M, XM and IT</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -152,7 +152,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/eukara/MPlayer.app</string>
 		<key>Description</key>
-		<string>Front end for the MPlayer media player</string>
+		<string>Play music and video with the MPlayer media player</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -176,7 +176,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/hsnamr/SmallNote</string>
 		<key>Description</key>
-		<string>Jot down notes in a small note-taking app</string>
+		<string>Jot down short notes in a small window</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -192,7 +192,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/richRemer/Sudedito</string>
 		<key>Description</key>
-		<string>Editor for system sudoers files</string>
+		<string>Edit who may run commands as administrator in the sudoers file</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -208,7 +208,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/poroussel/simpleagenda</string>
 		<key>Description</key>
-		<string>Easy-to-use agenda and calendar</string>
+		<string>Keep your appointments and tasks in an easy agenda and calendar</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -242,7 +242,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/onflapp/gs-textedit</string>
 		<key>Description</key>
-		<string>Editor for plain and rich text documents</string>
+		<string>Write and edit plain and rich text documents</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -250,7 +250,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/probonopd/theunarchiver-gnustep</string>
 		<key>Description</key>
-		<string>Archive extractor for 7-Zip, RAR, StuffIt, tar, zip, and more</string>
+		<string>Extract 7-Zip, RAR, StuffIt, tar, zip and many other archives</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -258,7 +258,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/probonopd/TheLounge</string>
 		<key>Description</key>
-		<string>Native desktop client for The Lounge IRC bouncer - no embedded browser</string>
+		<string>Chat on IRC through a server running The Lounge</string>
 		<key>MakefilePath</key>
 		<string>TLNative/GNUmakefile</string>
 	</dict>
@@ -268,7 +268,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/apps-thematic</string>
 		<key>Description</key>
-		<string>Create image-only desktop themes</string>
+		<string>Create desktop themes made from images</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -276,7 +276,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/apps-themepreview</string>
 		<key>Description</key>
-		<string>Theme preview window with widgets</string>
+		<string>Preview a theme on a window full of sample controls</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -316,7 +316,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gcasa/NXVNCServer</string>
 		<key>Description</key>
-		<string>Share the screen over VNC from a NeXTSTEP or OPENSTEP system</string>
+		<string>Share your screen with other computers over VNC</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -332,7 +332,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/apps-systempreferences</string>
 		<key>Description</key>
-		<string>Adjust system and appearance settings through a preferences application</string>
+		<string>Adjust system and appearance settings</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -340,7 +340,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/apps-videoplayer</string>
 		<key>Description</key>
-		<string>Play video files in a multimedia player</string>
+		<string>Play video files</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -364,7 +364,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/paulodelgado/Weather.app</string>
 		<key>Description</key>
-		<string>Shows weather forecasts and current conditions</string>
+		<string>Check weather forecasts and current conditions</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -372,7 +372,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/onflapp/gs-webbrowser</string>
 		<key>Description</key>
-		<string>Web browser for surfing the internet</string>
+		<string>Browse the web</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -388,7 +388,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/apps-gorm</string>
 		<key>Description</key>
-		<string>Interface Builder - design user interfaces visually, wire outlets and actions, and create .gorm archives</string>
+		<string>Design user interfaces visually and connect them to your code</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -396,7 +396,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/apps-projectcenter</string>
 		<key>Description</key>
-		<string>Integrated development environment - manage code, build apps and frameworks, integrated with Gorm</string>
+		<string>Write, organize and build apps and frameworks in one place, together with Gorm</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -404,7 +404,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Extendable RSS news reader</string>
+		<string>Read news from RSS feeds</string>
 		<key>MakefilePath</key>
 		<string>user-apps/Grr/GNUmakefile</string>
 	</dict>
@@ -414,7 +414,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Analog desktop clock</string>
+		<string>Show the time on an analog desktop clock</string>
 		<key>MakefilePath</key>
 		<string>user-apps/AClock/GNUmakefile</string>
 	</dict>
@@ -424,7 +424,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Music player for MP3, Ogg, FLAC, mod, and WMA</string>
+		<string>Play MP3, Ogg, FLAC, MOD and WMA music files</string>
 		<key>MakefilePath</key>
 		<string>user-apps/Cynthiune/GNUmakefile</string>
 	</dict>
@@ -434,7 +434,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Client for transferring files over FTP</string>
+		<string>Transfer files to and from FTP servers</string>
 		<key>MakefilePath</key>
 		<string>user-apps/FTP/GNUmakefile</string>
 	</dict>
@@ -444,7 +444,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Spreadsheet application for tables and calculations</string>
+		<string>Work with tables and calculations in a spreadsheet</string>
 		<key>MakefilePath</key>
 		<string>user-apps/FlexiSheet/GNUmakefile</string>
 	</dict>
@@ -454,7 +454,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>PDF and PostScript document viewer</string>
+		<string>View PDF and PostScript documents</string>
 		<key>MakefilePath</key>
 		<string>user-apps/GSPdf/GNUmakefile</string>
 	</dict>
@@ -484,7 +484,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Desktop background and screensaver system</string>
+		<string>Show screen savers and animated desktop backgrounds</string>
 		<key>MakefilePath</key>
 		<string>user-apps/InnerSpace/GNUmakefile</string>
 	</dict>
@@ -494,7 +494,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Japanese-English dictionary</string>
+		<string>Look up words in a Japanese-English dictionary</string>
 		<key>MakefilePath</key>
 		<string>user-apps/Jishyo/GNUmakefile</string>
 	</dict>
@@ -504,7 +504,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Image viewer and slideshow</string>
+		<string>View images and show them as a slideshow</string>
 		<key>MakefilePath</key>
 		<string>user-apps/LaternaMagica/GNUmakefile</string>
 	</dict>
@@ -514,7 +514,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Client for the Music Player Daemon (MPD)</string>
+		<string>Control the music playing on a Music Player Daemon (MPD) server</string>
 		<key>MakefilePath</key>
 		<string>user-apps/MPDCon/GNUmakefile</string>
 	</dict>
@@ -524,7 +524,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Presentation app for building slideshows</string>
+		<string>Build and show slide presentations</string>
 		<key>MakefilePath</key>
 		<string>user-apps/PPC/GNUmakefile</string>
 	</dict>
@@ -534,7 +534,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Digital picture frame slideshow</string>
+		<string>Show your photos as a digital picture frame</string>
 		<key>MakefilePath</key>
 		<string>user-apps/PictureFrame/GNUmakefile</string>
 	</dict>
@@ -544,7 +544,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Remote desktop and VNC client</string>
+		<string>Control another computer's desktop over VNC</string>
 		<key>MakefilePath</key>
 		<string>user-apps/RemoteDesk/GNUmakefile</string>
 	</dict>
@@ -554,7 +554,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Calculator for everyday math</string>
+		<string>Do everyday math with a calculator</string>
 		<key>MakefilePath</key>
 		<string>user-apps/Stepulator/GNUmakefile</string>
 	</dict>
@@ -564,7 +564,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>IRC chat client</string>
+		<string>Chat on IRC</string>
 		<key>MakefilePath</key>
 		<string>user-apps/TalkSoup/GNUmakefile</string>
 	</dict>
@@ -574,7 +574,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Web browser</string>
+		<string>Browse the web</string>
 		<key>MakefilePath</key>
 		<string>user-apps/Vespucci/GNUmakefile</string>
 	</dict>
@@ -584,7 +584,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Address and contacts manager</string>
+		<string>Keep the names, addresses and phone numbers of your contacts</string>
 		<key>MakefilePath</key>
 		<string>system-apps/Addresses/GNUmakefile</string>
 	</dict>
@@ -604,7 +604,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Help and documentation viewer</string>
+		<string>Read help and documentation for your apps</string>
 		<key>MakefilePath</key>
 		<string>system-apps/HelpViewer/GNUmakefile</string>
 	</dict>
@@ -614,7 +614,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Package installer for installing software</string>
+		<string>Install software packages</string>
 		<key>MakefilePath</key>
 		<string>system-apps/Installer/GNUmakefile</string>
 	</dict>
@@ -624,7 +624,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Tool for configuring NFS file sharing</string>
+		<string>Set up file sharing over NFS</string>
 		<key>MakefilePath</key>
 		<string>system-apps/NFSConfig/GNUmakefile</string>
 	</dict>
@@ -634,7 +634,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>File synchronization tool</string>
+		<string>Keep the files in two folders in sync</string>
 		<key>MakefilePath</key>
 		<string>system-apps/StepSync/GNUmakefile</string>
 	</dict>
@@ -654,7 +654,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Archive manager for creating and extracting archives</string>
+		<string>Create archives and extract files from them</string>
 		<key>MakefilePath</key>
 		<string>system-apps/Zipper/GNUmakefile</string>
 	</dict>
@@ -664,7 +664,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Battery monitor for laptops</string>
+		<string>Watch your laptop's battery charge</string>
 		<key>MakefilePath</key>
 		<string>system-apps/batmon/GNUmakefile</string>
 	</dict>
@@ -674,7 +674,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Login panel for signing in to the desktop</string>
+		<string>Sign in to the desktop from a login panel</string>
 		<key>MakefilePath</key>
 		<string>system-apps/loginpanel/GNUmakefile</string>
 	</dict>
@@ -684,7 +684,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Ported classic games</string>
+		<string>Play a collection of classic games</string>
 		<key>MakefilePath</key>
 		<string>ported-apps/Games/GNUmakefile</string>
 	</dict>
@@ -694,7 +694,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Ported utility applications</string>
+		<string>Use a collection of small everyday utilities</string>
 		<key>MakefilePath</key>
 		<string>ported-apps/Util/GNUmakefile</string>
 	</dict>
@@ -704,7 +704,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/mclarenlabs/libs-mclaren-alpha</string>
 		<key>Description</key>
-		<string>Scriptable MIDI/audio app using StepTalk and McLaren Synth Kit</string>
+		<string>Write scripts that play MIDI and make sound</string>
 		<key>MakefilePath</key>
 		<string>Applications/MidiTalk/GNUmakefile</string>
 	</dict>
@@ -714,7 +714,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/mclarenlabs/libs-mclaren-alpha</string>
 		<key>Description</key>
-		<string>Two-oscillator and sampling synth with patch save/restore</string>
+		<string>Play a two-oscillator and sampling synthesizer and save your sounds</string>
 		<key>MakefilePath</key>
 		<string>Applications/Synth80/GNUmakefile</string>
 	</dict>
@@ -724,7 +724,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/mclarenlabs/libs-mclaren-alpha</string>
 		<key>Description</key>
-		<string>Monitor MIDI system events</string>
+		<string>Watch the MIDI messages arriving from your devices</string>
 		<key>MakefilePath</key>
 		<string>Applications/MidiMon/GNUmakefile</string>
 	</dict>
@@ -734,7 +734,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/mclarenlabs/libs-mclaren-alpha</string>
 		<key>Description</key>
-		<string>Filter demonstration with real-time slider control</string>
+		<string>Hear a sound filter change as you move its sliders</string>
 		<key>MakefilePath</key>
 		<string>Applications/Demos/MskFilterDemo/GNUmakefile</string>
 	</dict>
@@ -744,7 +744,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/mclarenlabs/libs-mclaren-alpha</string>
 		<key>Description</key>
-		<string>Drawbar organ with reverb and filter</string>
+		<string>Play a drawbar organ with reverb and filter</string>
 		<key>MakefilePath</key>
 		<string>Applications/Demos/MskOrganDemo/GNUmakefile</string>
 	</dict>
@@ -762,7 +762,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/probonopd/DingusPPC.app</string>
 		<key>Description</key>
-		<string>PowerPC emulator for running classic PowerPC-era operating systems and applications</string>
+		<string>Run classic PowerPC operating systems and applications in an emulator</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -770,7 +770,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gcasa/apps-gschess</string>
 		<key>Description</key>
-		<string>Play chess against a built-in alpha-beta AI, with a legal-move engine, move history, board flipping, and undo</string>
+		<string>Play chess against the computer, with move history, board flipping and undo</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -786,7 +786,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gcasa/Breakout</string>
 		<key>Description</key>
-		<string>The classic brick-breaking arcade game, reborn as a desktop app</string>
+		<string>Break bricks with a ball and paddle in the classic arcade game</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -802,7 +802,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gcasa/VIC20</string>
 		<key>Description</key>
-		<string>Emulate a Commodore VIC-20 with a 6502 CPU, video chip, and BASIC interpreter</string>
+		<string>Emulate a Commodore VIC-20 home computer and program it in BASIC</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -842,7 +842,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gcasa/apps-netcheck</string>
 		<key>Description</key>
-		<string>Monitor network interface activity with per-interface RX and TX bars</string>
+		<string>Watch how much each network connection sends and receives</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -850,7 +850,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gcasa/apps-cpucheck</string>
 		<key>Description</key>
-		<string>Monitor CPU usage from the dock</string>
+		<string>Watch processor usage from the dock</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -858,7 +858,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gcasa/apps-memwatch</string>
 		<key>Description</key>
-		<string>Monitor RAM and swap usage in the status bar</string>
+		<string>Watch memory and swap usage in the status bar</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -890,7 +890,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gcasa/ScorePlayer</string>
 		<key>Description</key>
-		<string>Turn a small text score format into a Standard MIDI file and play it on the host system</string>
+		<string>Turn simple text scores into MIDI files and play them</string>
 	</dict>
 	<dict>
 		<key>Name</key>
