@@ -251,11 +251,28 @@
     }
 
     NSString *script = [directory stringByAppendingPathComponent:@"perf.script"];
-    NSString *shell = [NSString stringWithFormat:@"%@ script -i %@ > %@",
-                       perf, data, script];
-    if ([PRPrivilegedTask runTool:@"/bin/sh"
-                        arguments:@[@"-c", shell]
-                         elevated:YES] != 0) {
+    /* perf script runs with the rights that recorded the data, and its
+       output goes straight into a file this process opened: no shell, so
+       the paths (they hold TMPDIR) are never parsed. */
+    [[NSFileManager defaultManager] createFileAtPath:script contents:nil attributes:nil];
+    NSFileHandle *scriptOutput = [NSFileHandle fileHandleForWritingAtPath:script];
+    NSTask *reader = [PRPrivilegedTask taskForTool:perf
+                                         arguments:@[@"script", @"-i", data]
+                                          elevated:YES];
+    int readStatus = -1;
+    if (reader != nil && scriptOutput != nil) {
+        [reader setStandardOutput:scriptOutput];
+        [reader setStandardError:[NSFileHandle fileHandleWithNullDevice]];
+        @try {
+            [reader launch];
+            [reader waitUntilExit];
+            readStatus = [reader terminationStatus];
+        } @catch (NSException *exception) {
+            readStatus = -1;
+        }
+    }
+    [scriptOutput closeFile];
+    if (readStatus != 0) {
         [[NSFileManager defaultManager] removeItemAtPath:directory error:NULL];
         if (error != NULL)
             *error = [self errorWithMessage:@"The recording could not be read."];
