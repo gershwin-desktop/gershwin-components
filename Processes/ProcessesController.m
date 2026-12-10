@@ -37,8 +37,8 @@ static const CGFloat kDrawerWidth = 320.0;
 static const CGFloat kDrawerHeight = 480.0;
 static const CGFloat kSparklineHeight = 54.0;
 
-/* NSTableView subclass that draws full-row alternating backgrounds (no
- * per-cell gaps) and lets a right-click act on the row under the pointer. */
+/* NSTableView subclass that gives the window's spare width to the last
+ * column and lets a right-click act on the row under the pointer. */
 @interface ProcessTableView : NSTableView
 {
     BOOL _fillingLastColumn;
@@ -108,22 +108,6 @@ static const CGFloat kSparklineHeight = 54.0;
 - (void)clipViewFrameChanged:(NSNotification *)aNotification
 {
     [self fillLastColumnToWidth];
-}
-
-- (void)drawRow:(NSInteger)row clipRect:(NSRect)clipRect
-{
-    NSRect rowRect = [self rectOfRow:row];
-
-    if ([self isRowSelected:row]) {
-        [[NSColor selectedControlColor] setFill];
-    } else if (row % 2 == 0) {
-        [[NSColor controlBackgroundColor] setFill];
-    } else {
-        [[NSColor colorWithCalibratedWhite:0.93 alpha:1.0] setFill];
-    }
-    NSRectFill(rowRect);
-
-    [super drawRow:row clipRect:clipRect];
 }
 
 - (NSMenu *)menuForEvent:(NSEvent *)event
@@ -1172,6 +1156,7 @@ static ProcessesController *sharedController = nil;
 
     // Create table view
     _processesTableView = [[ProcessTableView alloc] initWithFrame:[scrollView bounds]];
+    [_processesTableView setUsesAlternatingRowBackgroundColors:YES];
     [_processesTableView setFont:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]]];
     [_processesTableView setRowHeight:[_processesTableView rowHeight] - 2.0];
     [_processesTableView setDataSource:self];
