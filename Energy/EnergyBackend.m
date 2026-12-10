@@ -89,7 +89,13 @@ static const int kChargeResumeGap = 5;
     NSString *battCap = [self readFile:@"/sys/class/power_supply/BAT0/capacity"];
     NSString *battStatus = [self readFile:@"/sys/class/power_supply/BAT0/status"];
 
-    source = [acOnline isEqualToString:@"1"] ? @"AC" : @"Battery";
+    /* A desktop has neither an adapter nor a battery node: what powers it
+       is unknown, not a battery. */
+    if ([acOnline isEqualToString:@"1"]) {
+        source = @"AC";
+    } else if ([battCap length] > 0) {
+        source = @"Battery";
+    }
     if ([battCap length] > 0) percent = [battCap intValue];
     if ([battStatus length] > 0) status = [battStatus capitalizedString];
 #elif defined(__FreeBSD__)

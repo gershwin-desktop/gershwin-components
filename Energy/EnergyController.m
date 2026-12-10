@@ -24,6 +24,7 @@ static const int kDefaultChargeLimit = 80;
 - (BOOL)writePreventSleep:(BOOL)enable;
 - (void)applyAllSettings;
 - (void)updateStatus:(NSString *)message;
+- (void)showBatteryInfo:(NSDictionary *)batt;
 - (void)stopInhibitor;
 - (void)applicationWillTerminate:(NSNotification *)notification;
 - (void)refreshChargeLimit:(NSNumber *)saved;
@@ -187,13 +188,14 @@ static const int kDefaultChargeLimit = 80;
            read-only text, and the row the charge level used to need on its
            own is the one the charge limit now has. */
         CGFloat by = powerBoxH - boxTitleInset - METRICS_SPACE_16 - infoRowH;
-        sourceLabel = [self labelWithText:@"Source: reading..."
+        sourceLabel = [self labelWithText:@""
                                     frame:NSZeroRect
                                 alignment:NSTextAlignmentLeft];
-        batteryPercentLabel = [self labelWithText:@"Battery: --%"
+        batteryPercentLabel = [self labelWithText:@""
                                             frame:NSZeroRect
                                         alignment:NSTextAlignmentRight];
-        CGFloat batteryW = [self measuredWidthOfText:[batteryPercentLabel stringValue]];
+        /* Room for the widest value the label will ever hold. */
+        CGFloat batteryW = [self measuredWidthOfText:@"Battery Charge: 100%"];
         [self addInfoLabel:sourceLabel
                     toBox:powerBox
                     frame:NSMakeRect(METRICS_SPACE_16, by,
@@ -620,28 +622,7 @@ static const int kDefaultChargeLimit = 80;
     isRefreshing = YES;
 
     // -- Power source / battery --
-    NSDictionary *batt = [EnergyBackend readBatteryInfo];
-    NSString *source = [batt objectForKey:@"source"];
-    NSString *status = [batt objectForKey:@"status"];
-
-    if ([source isEqualToString:@"AC"]) {
-        NSString *src = @"Source: AC Power";
-        if ([status length] > 0) {
-            src = [src stringByAppendingFormat:@" (%@)", status];
-        }
-        [sourceLabel setStringValue:src];
-    } else if ([source isEqualToString:@"Battery"]) {
-        [sourceLabel setStringValue:@"Source: Battery"];
-    } else {
-        [sourceLabel setStringValue:@"Source: Unknown"];
-    }
-
-    int battPct = [[batt objectForKey:@"percent"] intValue];
-    if (battPct >= 0) {
-        [batteryPercentLabel setStringValue:[NSString stringWithFormat:@"Battery: %d%%", battPct]];
-    } else {
-        [batteryPercentLabel setStringValue:@"Battery: N/A"];
-    }
+    [self showBatteryInfo:[EnergyBackend readBatteryInfo]];
 
     // -- CPU Governor --
     [governorPopUp removeAllItems];
@@ -879,28 +860,40 @@ static const int kDefaultChargeLimit = 80;
 
 #pragma mark - Polling
 
+/* A machine without a battery shows nothing about one; the power source
+   line names the adapter only when the system reports it. */
+- (void)showBatteryInfo:(NSDictionary *)batt
+{
+    NSString *source = [batt objectForKey:@"source"];
+    NSString *status = [batt objectForKey:@"status"];
+    int percent = [[batt objectForKey:@"percent"] intValue];
+
+    if ([source isEqualToString:@"AC"]) {
+        NSString *text = @"Power Source: Power Adapter";
+        if (percent >= 0 && [status length] > 0) {
+            text = [text stringByAppendingFormat:@" (%@)", status];
+        }
+        [sourceLabel setStringValue:text];
+    } else if ([source isEqualToString:@"Battery"]) {
+        [sourceLabel setStringValue:@"Power Source: Battery"];
+    } else {
+        [sourceLabel setStringValue:@""];
+    }
+
+    if (percent >= 0) {
+        [batteryPercentLabel setStringValue:
+            [NSString stringWithFormat:@"Battery Charge: %d%%", percent]];
+    } else {
+        [batteryPercentLabel setStringValue:@""];
+    }
+}
+
 - (void)pollBattery
 {
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
         NSDictionary *batt = [EnergyBackend readBatteryInfo];
-        NSString *source = [batt objectForKey:@"source"];
-        int percent = [[batt objectForKey:@"percent"] intValue];
-        NSString *status = [batt objectForKey:@"status"];
-
         dispatch_async(dispatch_get_main_queue(), ^{
-            if ([source isEqualToString:@"AC"]) {
-                NSString *src = @"Source: AC Power";
-                if ([status length] > 0) {
-                    src = [src stringByAppendingFormat:@" (%@)", status];
-                }
-                [sourceLabel setStringValue:src];
-            } else if ([source isEqualToString:@"Battery"]) {
-                [sourceLabel setStringValue:@"Source: Battery"];
-            }
-
-            if (percent >= 0) {
-                [batteryPercentLabel setStringValue:[NSString stringWithFormat:@"Battery: %d%%", percent]];
-            }
+            [self showBatteryInfo:batt];
         });
     });
 }
