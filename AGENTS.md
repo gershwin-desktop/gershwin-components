@@ -165,6 +165,10 @@ to the SYSTEM domain unless noted.
   to a private Xvfb (the converter picks fonts).
 - `CrashReporter/Tests/`: `t_ReportText` (crash details text),
   `gnustep-tests --sequential .`, headless.
+- `GlobalShortcuts/Tests/` (`t_GSKeyComboFormatting`, and
+  `t_GSShortcutActions` for the action names the list shows) and
+  `BootEnvironments/Tests/` (`t_BEBectlList`, reading `bectl list -H`):
+  `gmake`, then run `./obj/t_*`, headless.
 - For GNUstep unit/red-green tests, follow the global `gnustep-red-green-tdd`
   skill (PASS macro set + wiring).
 - To drive/inspect a running GUI, use the driveui skill / `drive_ui`.
