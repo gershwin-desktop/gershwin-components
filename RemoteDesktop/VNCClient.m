@@ -15,7 +15,6 @@
 #import <string.h>
 #import <unistd.h>
 #import <errno.h>
-#import <dlfcn.h>
 
 // libvncclient includes
 #include <rfb/rfbclient.h>
@@ -155,28 +154,6 @@ static VNCClient *g_currentVNCClient = nil;
     [_username release];
     [_password release];
     [super dealloc];
-}
-
-#pragma mark - Class Methods
-
-+ (BOOL)isLibVNCClientAvailable
-{
-    // Try to load libvncclient
-    void *handle = dlopen("libvncclient.so", RTLD_LAZY);
-    if (!handle) {
-        handle = dlopen("/usr/local/lib/libvncclient.so", RTLD_LAZY);
-    }
-    if (!handle) {
-        handle = dlopen("/usr/lib/libvncclient.so", RTLD_LAZY);
-    }
-    
-    if (handle) {
-        dlclose(handle);
-        return YES;
-    }
-    
-    NSDebugLLog(@"gwcomp", @"VNCClient: libvncclient not found. Install libvncserver package.");
-    return NO;
 }
 
 #pragma mark - libvncclient Callbacks
@@ -457,13 +434,6 @@ static void VNCErr(const char *format, ...)
 {
     if (_connecting || _connected) {
         NSDebugLLog(@"gwcomp", @"VNCClient: Already connecting or connected");
-        return NO;
-    }
-    
-    if (![VNCClient isLibVNCClientAvailable]) {
-        if (_delegate && [_delegate respondsToSelector:@selector(vncClient:didReceiveError:)]) {
-            [_delegate vncClient:self didReceiveError:@"libvncclient not available"];
-        }
         return NO;
     }
     

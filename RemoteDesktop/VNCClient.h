@@ -82,7 +82,4 @@
 - (void)requestFramebufferUpdate:(NSRect)rect incremental:(BOOL)incremental;
 - (void)requestFullFramebufferUpdate;
 
-// Utility
-+ (BOOL)isLibVNCClientAvailable;
-
 @end

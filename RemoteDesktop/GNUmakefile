@@ -5,6 +5,29 @@ GNUSTEP_LOCAL_APPS := $(GNUSTEP_LOCAL_APPS)/Utilities
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
+# libvncclient (from libvncserver) is required. Not every requirement list in
+# gershwin-developer/Library/OSSupport provisions it, so probe for its header
+# and skip this component with a clear message instead of failing the tree.
+VNC_PROBE_CC := $(CC)
+ifeq ($(strip $(VNC_PROBE_CC)),)
+VNC_PROBE_CC := $(shell command -v clang 2>/dev/null || command -v cc 2>/dev/null || command -v gcc 2>/dev/null)
+endif
+ifneq ($(strip $(VNC_PROBE_CC)),)
+VNCCLIENT_AVAILABLE := $(shell printf '#include <rfb/rfbclient.h>\n' | \
+	$(VNC_PROBE_CC) -I/usr/local/include $(shell pkg-config --cflags libvncclient 2>/dev/null) -x c -E - >/dev/null 2>&1 && echo yes)
+endif
+
+ifneq ($(VNCCLIENT_AVAILABLE),yes)
+
+.PHONY: all build install clean distclean check
+
+all build install clean distclean check:
+	@echo "RemoteDesktop: SKIPPED -- rfb/rfbclient.h not found (libvncserver)."
+	@echo "RemoteDesktop: install the libvncserver development package, then"
+	@echo "RemoteDesktop:   re-run to build this component."
+
+else
+
 APP_NAME = RemoteDesktop
 PACKAGE_NAME = RemoteDesktop
 VERSION = 0.1
@@ -32,25 +55,14 @@ RemoteDesktop_RESOURCE_FILES = \
 
 RemoteDesktop_LOCALIZED_RESOURCE_FILES =
 
-# Check for libvncclient
-HAVE_VNCCLIENT := $(shell pkg-config --exists libvncclient 2>/dev/null && echo yes || echo no)
-
-ifeq ($(HAVE_VNCCLIENT),no)
-  # Try to find the library directly
-  HAVE_VNCCLIENT := $(shell test -f /usr/lib/libvncclient.so -o -f /usr/local/lib/libvncclient.so && echo yes || echo no)
+# VNCClient.m includes <rfb/rfbclient.h> and calls libvncclient directly, so
+# VNC support is not optional: the app cannot be built without it.
+RemoteDesktop_CPPFLAGS += $(shell pkg-config --cflags libvncclient 2>/dev/null)
+VNCCLIENT_LIBS := $(shell pkg-config --libs libvncclient 2>/dev/null)
+ifeq ($(strip $(VNCCLIENT_LIBS)),)
+  VNCCLIENT_LIBS := -lvncclient
 endif
-
-ifeq ($(HAVE_VNCCLIENT),yes)
-  RemoteDesktop_CPPFLAGS += -DHAVE_VNCCLIENT=1
-  ifeq ($(shell pkg-config --exists libvncclient 2>/dev/null && echo yes || echo no),yes)
-    RemoteDesktop_CPPFLAGS += $(shell pkg-config --cflags libvncclient)
-    RemoteDesktop_LDFLAGS += $(shell pkg-config --libs libvncclient)
-  else
-    RemoteDesktop_LDFLAGS += -lvncclient
-  endif
-else
-  $(warning libvncclient not found - VNC support will be disabled at runtime)
-endif
+RemoteDesktop_LDFLAGS += $(VNCCLIENT_LIBS)
 
 # Check for FreeRDP
 HAVE_FREERDP := $(shell pkg-config --exists freerdp2 2>/dev/null && echo yes || echo no)
@@ -91,3 +103,5 @@ include $(GNUSTEP_MAKEFILES)/application.make
 
 before-install::
 	mkdir -p $(GNUSTEP_APPS)
+
+endif

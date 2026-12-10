@@ -488,21 +488,7 @@
 - (void)connectToVNCHost:(NSString *)hostname port:(NSInteger)port username:(NSString *)username password:(NSString *)password headless:(BOOL)headless serviceName:(NSString *)serviceName
 {
     NSDebugLLog(@"gwcomp", @"RemoteDesktop: Opening VNC connection to %@:%ld%@", hostname, (long)port, headless ? @" [headless]" : @"");
-    
-    if (![VNCClient isLibVNCClientAvailable]) {
-        if (headless) {
-            NSDebugLLog(@"gwcomp", @"RemoteDesktop: ERROR - libvncclient is not installed");
-            [NSApp terminate:nil];
-            return;
-        }
-        NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"VNC Library Not Found"];
-        [alert setInformativeText:@"libvncclient is not installed. Please install the libvncserver package."];
-        [alert runModal];
-        [alert release];
-        return;
-    }
-    
+
     NSRect contentRect = NSMakeRect(0, 0, 800, 600);
     VNCWindow *vncWindow = [[VNCWindow alloc] initWithContentRect:contentRect 
                                                          hostname:hostname 
