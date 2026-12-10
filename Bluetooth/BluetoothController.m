@@ -7,6 +7,12 @@
 #import "BluetoothController.h"
 #import <dispatch/dispatch.h>
 
+/* The OnDemand bundle's install method, looked up by name at run time: every
+   GUI app loads that bundle, so the build need not depend on its header. */
+@protocol BluetoothOnDemand
++ (BOOL)installPackagesFromPlistAtPath:(NSString *)plistPath title:(NSString *)title;
+@end
+
 typedef NS_ENUM(NSInteger, BTOperation) {
     BTOperationIdle,
     BTOperationScanning,
@@ -54,6 +60,7 @@ typedef NS_ENUM(NSInteger, BTOperation) {
     [mainView release];
     [controlsView release];
     [unavailableLabel release];
+    [installButton release];
     [powerCheckbox release];
     [discoverableCheckbox release];
     [devicesTable release];
@@ -286,6 +293,8 @@ typedef NS_ENUM(NSInteger, BTOperation) {
        search), so every widget is always built and refreshFromSystem picks
        which of the two groups is visible. */
     mainView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 560, 370)];
+    // Follows the window, so the centered message stays centered in it.
+    [mainView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     controlsView = [[NSView alloc] initWithFrame:[mainView bounds]];
     [mainView addSubview:controlsView];
 
@@ -298,7 +307,17 @@ typedef NS_ENUM(NSInteger, BTOperation) {
     [unavailableLabel setFont:[NSFont systemFontOfSize:13]];
     [unavailableLabel setTextColor:[NSColor grayColor]];
     [unavailableLabel setHidden:YES];
+    [unavailableLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin | NSViewMaxYMargin];
     [mainView addSubview:unavailableLabel];
+
+    installButton = [[NSButton alloc] initWithFrame:NSMakeRect(230, 165 - 12 - 20, 100, 20)];
+    [installButton setTitle:@"Install..."];
+    [installButton setBezelStyle:NSRoundedBezelStyle];
+    [installButton setTarget:self];
+    [installButton setAction:@selector(installTools:)];
+    [installButton setHidden:YES];
+    [installButton setAutoresizingMask:NSViewMinXMargin | NSViewMaxXMargin | NSViewMinYMargin | NSViewMaxYMargin];
+    [mainView addSubview:installButton];
 
     CGFloat labelX = 18;
     CGFloat rowH = 22;
@@ -480,12 +499,24 @@ typedef NS_ENUM(NSInteger, BTOperation) {
 
 - (void)setAdapterAvailable:(BOOL)available
 {
+    BOOL toolMissing = !available && ![self toolExists];
     [controlsView setHidden:!available];
     [unavailableLabel setHidden:available];
+    [installButton setHidden:!toolMissing || NSClassFromString(@"OnDemand") == Nil];
     if (!available) {
-        [unavailableLabel setStringValue:[self toolExists]
-            ? @"Bluetooth controller not found.\nEnsure your adapter is connected."
-            : @"The Bluetooth tools are not installed.\nSelect this pane again to install them."];
+        [unavailableLabel setStringValue:toolMissing
+            ? @"The Bluetooth tools are not installed."
+            : @"No Bluetooth adapter was found.\nMake sure it is connected and turned on."];
+    }
+}
+
+- (void)installTools:(id)sender
+{
+    NSString *path = [[NSBundle bundleForClass:[self class]] pathForResource:@"Dependencies" ofType:@"plist"];
+    Class<BluetoothOnDemand> onDemand = (Class<BluetoothOnDemand>)NSClassFromString(@"OnDemand");
+    if (path != nil && onDemand != Nil
+        && [onDemand installPackagesFromPlistAtPath:path title:@"Bluetooth"]) {
+        [self refreshFromSystem];
     }
 }
 

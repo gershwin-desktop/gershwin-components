@@ -11,6 +11,7 @@
     NSView *mainView;
     NSView *controlsView;
     NSTextField *unavailableLabel;
+    NSButton *installButton;
 
     NSButton *powerCheckbox;
     NSButton *discoverableCheckbox;
