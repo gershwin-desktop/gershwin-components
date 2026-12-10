@@ -388,7 +388,7 @@ static const int kDefaultChargeLimit = 80;
     [label setEditable:NO];
     [label setSelectable:NO];
     [label setDrawsBackground:NO];
-    [label setFont:[NSFont systemFontOfSize:11]];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [label setAlignment:align];
     return label;
 }
@@ -408,7 +408,7 @@ static const int kDefaultChargeLimit = 80;
 - (CGFloat)measuredWidthOfText:(NSString *)text
 {
     NSTextField *probe = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 1000, 20)];
-    [probe setFont:[NSFont systemFontOfSize:11]];
+    [probe setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [probe setBezeled:NO];
     [probe setEditable:NO];
     [probe setDrawsBackground:NO];
@@ -472,7 +472,6 @@ static const int kDefaultChargeLimit = 80;
     NSTextField *labelField = [self labelWithText:label
                                             frame:NSMakeRect(pad, y + 1, labelW, 20)
                                         alignment:NSTextAlignmentRight];
-    [labelField setFont:[NSFont systemFontOfSize:11]];
     [labelField setAutoresizingMask:NSViewMaxXMargin];
     [box addSubview:labelField];
 
@@ -503,7 +502,6 @@ static const int kDefaultChargeLimit = 80;
     NSTextField *labelField = [self labelWithText:label
                                             frame:NSMakeRect(pad, y + 1, labelW, 20)
                                         alignment:NSTextAlignmentRight];
-    [labelField setFont:[NSFont systemFontOfSize:11]];
     [labelField setAutoresizingMask:NSViewMaxXMargin];
     [box addSubview:labelField];
 
@@ -517,7 +515,7 @@ static const int kDefaultChargeLimit = 80;
     [value setEditable:NO];
     [value setSelectable:NO];
     [value setDrawsBackground:NO];
-    [value setFont:[NSFont systemFontOfSize:11]];
+    [value setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [value setAlignment:NSTextAlignmentRight];
     [box addSubview:value];
     return labelField;
