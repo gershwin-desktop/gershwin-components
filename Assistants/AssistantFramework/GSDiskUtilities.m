@@ -107,47 +107,35 @@
 {
     NSDebugLLog(@"gwcomp", @"GSDiskUtilities: unmountPartitionsForDisk: %@", deviceName);
 
-    NSString *diskPattern = [NSString stringWithFormat:@"/dev/%@*", deviceName];
-
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:@"/bin/sh"];
-    [task setArguments:@[@"-c", [NSString stringWithFormat:@"ls %@ 2>/dev/null || true", diskPattern]]];
-
-    NSPipe *pipe = [NSPipe pipe];
-    [task setStandardOutput:pipe];
-
-    NSFileHandle *file = [pipe fileHandleForReading];
-
-    @try {
-        [task launch];
-        [task waitUntilExit];
-
-        NSData *data = [file readDataToEndOfFile];
-        NSString *output = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-
-        NSArray *partitions = [output componentsSeparatedByCharactersInSet:
-            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-
-        for (NSString *partition in partitions) {
-            if ([partition length] > 0) {
-                NSTask *umountTask = [[NSTask alloc] init];
-                [umountTask setLaunchPath:@"/sbin/umount"];
-                [umountTask setArguments:@[partition]];
-
-                @try {
-                    [umountTask launch];
-                    [umountTask waitUntilExit];
-                    NSDebugLLog(@"gwcomp", @"GSDiskUtilities: Unmounted %@", partition);
-                } @catch (NSException *exception) {
-                    NSDebugLLog(@"gwcomp", @"GSDiskUtilities: Could not unmount %@: %@",
-                        partition, [exception reason]);
-                }
-            }
-        }
-    } @catch (NSException *exception) {
-        NSDebugLLog(@"gwcomp", @"GSDiskUtilities: Error finding partitions: %@",
-            [exception reason]);
+    /* The device and its partitions are the /dev entries that start with
+       its name; read from the directory, so the name never reaches a shell. */
+    if ([deviceName length] == 0 || [deviceName rangeOfString:@"/"].location != NSNotFound) {
         return NO;
+    }
+    NSArray *entries = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:@"/dev" error:NULL];
+    if (entries == nil) {
+        NSDebugLLog(@"gwcomp", @"GSDiskUtilities: Could not read /dev");
+        return NO;
+    }
+
+    for (NSString *entry in [entries sortedArrayUsingSelector:@selector(compare:)]) {
+        if (![entry hasPrefix:deviceName]) {
+            continue;
+        }
+        NSString *partition = [@"/dev" stringByAppendingPathComponent:entry];
+        NSTask *umountTask = [[NSTask alloc] init];
+        [umountTask setLaunchPath:@"/sbin/umount"];
+        [umountTask setArguments:@[partition]];
+        [umountTask setStandardError:[NSFileHandle fileHandleWithNullDevice]];
+
+        @try {
+            [umountTask launch];
+            [umountTask waitUntilExit];
+            NSDebugLLog(@"gwcomp", @"GSDiskUtilities: Unmounted %@", partition);
+        } @catch (NSException *exception) {
+            NSDebugLLog(@"gwcomp", @"GSDiskUtilities: Could not unmount %@: %@",
+                partition, [exception reason]);
+        }
     }
 
     return YES;
