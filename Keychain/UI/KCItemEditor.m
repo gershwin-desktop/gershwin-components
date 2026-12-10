@@ -103,6 +103,8 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
   if ([service length] == 0 || [[_passwordField stringValue] length] == 0)
     {
       KCSetFormError(_errorLabel, @"Enter at least a service and a password.");
+      [[self window] makeFirstResponder:
+        [service length] == 0 ? _serviceField : _passwordField];
       return;
     }
   [attributes setObject: kGenericSchema forKey: @"xdg:schema"];

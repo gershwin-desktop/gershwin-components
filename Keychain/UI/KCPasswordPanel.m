@@ -155,23 +155,40 @@ static NSMutableSet *KCOpenPanels(void)
 - (void) ok: (id)sender
 {
   NSString *problem = nil;
+  /* The field the problem is in gets the focus; only a password problem
+   * clears what was typed, so a missing name does not cost the password. */
+  NSTextField *culprit = _passwordField;
+  BOOL clearPasswords = YES;
 
   if (_nameField != nil && [[_nameField stringValue] length] == 0)
-    problem = @"Enter a name.";
+    {
+      problem = @"Enter a name.";
+      culprit = _nameField;
+      clearPasswords = NO;
+    }
   else if (_newPassword && [[_passwordField stringValue] length] == 0)
-    problem = @"Enter a password.";
+    {
+      problem = @"Enter a password.";
+    }
   else if (_newPassword
     && ![[_passwordField stringValue] isEqualToString: [_verifyField stringValue]])
-    problem = @"The passwords do not match.";
+    {
+      problem = @"The passwords do not match.";
+    }
   else
-    problem = _validator(self);
+    {
+      problem = _validator(self);
+    }
 
   if (problem != nil)
     {
       KCSetFormError(_errorLabel, problem);
-      [_passwordField setStringValue: @""];
-      [_verifyField setStringValue: @""];
-      [_panel makeFirstResponder: _passwordField];
+      if (clearPasswords)
+        {
+          [_passwordField setStringValue: @""];
+          [_verifyField setStringValue: @""];
+        }
+      [_panel makeFirstResponder: culprit];
       return;
     }
   [self finish: YES notify: YES];
