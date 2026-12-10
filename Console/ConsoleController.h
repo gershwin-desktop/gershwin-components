@@ -34,6 +34,7 @@
     IBOutlet NSProgressIndicator *_progressIndicator;
     
     BOOL _showingLogList;
+    CGFloat _logListWidth;
 }
 
 + (ConsoleController *)sharedController;

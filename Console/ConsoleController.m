@@ -10,6 +10,10 @@
 
 #define ConsoleDebugLog(...) ((void)0)
 
+static const CGFloat kDefaultLogListWidth = 200.0;
+/* Share of the right side given to the message list over the detail text. */
+static const CGFloat kDefaultMessageListFraction = 0.7;
+
 static ConsoleController *sharedInstance = nil;
 
 @implementation ConsoleController
@@ -39,6 +43,7 @@ static ConsoleController *sharedInstance = nil;
         
         _logEntriesLock = [[NSLock alloc] init];
         _showingLogList = YES;
+        _logListWidth = kDefaultLogListWidth;
         
         [self loadConfiguration];
         [self initializeLogSources];
@@ -71,7 +76,7 @@ static ConsoleController *sharedInstance = nil;
     
     // Configure split view
     if (_splitView) {
-        [_splitView setPosition:200 ofDividerAtIndex:0];
+        [_splitView setPosition:kDefaultLogListWidth ofDividerAtIndex:0];
     }
     
     // Start monitoring
@@ -250,12 +255,30 @@ static ConsoleController *sharedInstance = nil;
     return YES;
 }
 
+- (NSSplitView *)thinSplitViewWithFrame:(NSRect)frame vertical:(BOOL)vertical
+{
+    NSSplitView *split = [[NSSplitView alloc] initWithFrame:frame];
+    [split setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+    [split setVertical:vertical];
+    [split setDividerStyle:NSSplitViewDividerStyleThin];
+    return [split autorelease];
+}
+
+- (void)addLogColumnWithIdentifier:(NSString *)identifier title:(NSString *)title width:(CGFloat)width
+{
+    NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:identifier];
+    [[column headerCell] setStringValue:title];
+    [column setWidth:width];
+    [column setMinWidth:40];
+    [column setEditable:NO];
+    [_logTableView addTableColumn:column];
+    [column release];
+}
+
 - (void)createProgrammaticUI
 {
-    // Create main window
-    NSRect windowRect = NSMakeRect(100, 100, 800, 600);
-    _mainWindow = [[NSWindow alloc] initWithContentRect:windowRect
-                                              styleMask:NSTitledWindowMask | 
+    _mainWindow = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 960, 600)
+                                              styleMask:NSTitledWindowMask |
                                                        NSClosableWindowMask |
                                                        NSMiniaturizableWindowMask |
                                                        NSResizableWindowMask
@@ -263,58 +286,63 @@ static ConsoleController *sharedInstance = nil;
                                                   defer:NO];
     [_mainWindow setTitle:@"Console"];
     [_mainWindow setDelegate:self];
-    
-    // Create split view
-    _splitView = [[NSSplitView alloc] initWithFrame:[[_mainWindow contentView] bounds]];
-    [_splitView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    [_splitView setVertical:YES];
+    [_mainWindow setMinSize:NSMakeSize(640, 400)];
+    [_mainWindow center];
+    // Restores the saved frame now, so the splits below start from it
+    [_mainWindow setFrameAutosaveName:@"ConsoleMainWindow"];
+    NSRect contentBounds = [[_mainWindow contentView] bounds];
+
+    _splitView = [[self thinSplitViewWithFrame:contentBounds vertical:YES] retain];
     [[_mainWindow contentView] addSubview:_splitView];
-    
-    // Left panel - Log list
-    NSScrollView *leftScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, 200, 600)];
+
+    // Left side: the log sources; its groups name themselves, so no header
+    NSScrollView *leftScroll = [[NSScrollView alloc] initWithFrame:
+        NSMakeRect(0, 0, kDefaultLogListWidth, NSHeight(contentBounds))];
     [leftScroll setHasVerticalScroller:YES];
-    [leftScroll setAutoresizingMask:NSViewHeightSizable];
-    
+    [leftScroll setAutohidesScrollers:YES];
+    [leftScroll setBorderType:NSNoBorder];
+    [leftScroll setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+
     _logListView = [[NSOutlineView alloc] initWithFrame:[[leftScroll contentView] bounds]];
     [_logListView setDataSource:self];
     [_logListView setDelegate:self];
-    
+    [_logListView setHeaderView:nil];
+    [_logListView setColumnAutoresizingStyle:NSTableViewLastColumnOnlyAutoresizingStyle];
+
     NSTableColumn *nameColumn = [[NSTableColumn alloc] initWithIdentifier:@"name"];
-    [[nameColumn headerCell] setStringValue:@"Log Sources"];
-    [nameColumn setWidth:180];
+    [nameColumn setEditable:NO];
     [_logListView addTableColumn:nameColumn];
     [nameColumn release];
-    
+
     [_logListView setOutlineTableColumn:[_logListView tableColumnWithIdentifier:@"name"]];
     [leftScroll setDocumentView:_logListView];
+    [_logListView sizeLastColumnToFit];
     [_splitView addSubview:leftScroll];
     [leftScroll release];
-    
-    // Right panel - Split between table and detail
-    NSView *rightPanel = [[NSView alloc] initWithFrame:NSMakeRect(200, 0, 600, 600)];
-    [rightPanel setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    
-    NSSplitView *rightSplit = [[NSSplitView alloc] initWithFrame:[rightPanel bounds]];
-    [rightSplit setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    [rightSplit setVertical:NO];
-    [rightPanel addSubview:rightSplit];
-    
-    // Top area: search + log table
-    NSView *topPanel = [[NSView alloc] initWithFrame:NSMakeRect(0, 200, 600, 400)];
+
+    // Right side: search and messages above, details of the selection below
+    NSRect rightFrame = NSMakeRect(0, 0, NSWidth(contentBounds) - kDefaultLogListWidth,
+                                   NSHeight(contentBounds));
+    NSSplitView *rightSplit = [self thinSplitViewWithFrame:rightFrame vertical:NO];
+
+    NSView *topPanel = [[NSView alloc] initWithFrame:
+        NSMakeRect(0, 0, NSWidth(rightFrame), floor(NSHeight(rightFrame) * kDefaultMessageListFraction))];
     [topPanel setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    
-    CGFloat topHeight = [topPanel bounds].size.height;
-    CGFloat topWidth = [topPanel bounds].size.width;
-    CGFloat searchHeight = 26.0;
-    CGFloat searchMargin = 6.0;
+
+    CGFloat topHeight = NSHeight([topPanel bounds]);
+    CGFloat topWidth = NSWidth([topPanel bounds]);
+    CGFloat searchHeight = 22.0;
+    CGFloat searchMargin = 8.0;
+    NSRect searchFrame = NSMakeRect(searchMargin, topHeight - searchHeight - searchMargin,
+                                    topWidth - 2 * searchMargin, searchHeight);
     BOOL themeSearch = [NSSearchFieldCell instancesRespondToSelector:@selector(EAUsearchButtonRectForBounds:)];
     if (themeSearch)
       {
-        _searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(8, topHeight - searchHeight - searchMargin, topWidth - 16, searchHeight)];
+        _searchField = [[NSSearchField alloc] initWithFrame:searchFrame];
       }
     else
       {
-        NSTextField *tf = [[NSTextField alloc] initWithFrame:NSMakeRect(8, topHeight - searchHeight - searchMargin, topWidth - 16, searchHeight)];
+        NSTextField *tf = [[NSTextField alloc] initWithFrame:searchFrame];
         [tf setBezeled:YES];
         [tf setBezelStyle:NSTextFieldRoundedBezel];
         [tf setEditable:YES];
@@ -327,74 +355,69 @@ static ConsoleController *sharedInstance = nil;
     [(id)_searchField setPlaceholderString:@"Search"];
     [[_searchField cell] setSendsActionOnEndEditing:NO];
     [topPanel addSubview:_searchField];
-    
-    NSScrollView *tableScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, topWidth, topHeight - (searchHeight + searchMargin))];
+
+    // Messages are cut to the column; the detail text below shows them whole
+    NSScrollView *tableScroll = [[NSScrollView alloc] initWithFrame:
+        NSMakeRect(0, 0, topWidth, topHeight - searchHeight - 2 * searchMargin)];
     [tableScroll setHasVerticalScroller:YES];
-    [tableScroll setHasHorizontalScroller:YES];
     [tableScroll setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    
+
     _logTableView = [[NSTableView alloc] initWithFrame:[[tableScroll contentView] bounds]];
     [_logTableView setDataSource:self];
     [_logTableView setDelegate:self];
     [_logTableView setTarget:self];
     [_logTableView setDoubleAction:@selector(showDetailForSelectedLog:)];
     [_logTableView setUsesAlternatingRowBackgroundColors:YES];
-    
-    // Add columns
-    NSTableColumn *timeColumn = [[NSTableColumn alloc] initWithIdentifier:@"timestamp"];
-    [[timeColumn headerCell] setStringValue:@"Time"];
-    [timeColumn setWidth:120];
-    [_logTableView addTableColumn:timeColumn];
-    [timeColumn release];
-    
-    NSTableColumn *processColumn = [[NSTableColumn alloc] initWithIdentifier:@"process"];
-    [[processColumn headerCell] setStringValue:@"Process"];
-    [processColumn setWidth:150];
-    [_logTableView addTableColumn:processColumn];
-    [processColumn release];
-    
-    NSTableColumn *priorityColumn = [[NSTableColumn alloc] initWithIdentifier:@"priority"];
-    [[priorityColumn headerCell] setStringValue:@"Level"];
-    [priorityColumn setWidth:80];
-    [_logTableView addTableColumn:priorityColumn];
-    [priorityColumn release];
-    
-    NSTableColumn *messageColumn = [[NSTableColumn alloc] initWithIdentifier:@"message"];
-    [[messageColumn headerCell] setStringValue:@"Message"];
-    [messageColumn setWidth:300];
-    [_logTableView addTableColumn:messageColumn];
-    [messageColumn release];
-    
+    [_logTableView setColumnAutoresizingStyle:NSTableViewLastColumnOnlyAutoresizingStyle];
+    [_logTableView setAutosaveName:@"ConsoleLogTable"];
+
+    [self addLogColumnWithIdentifier:@"timestamp" title:@"Time" width:100];
+    [self addLogColumnWithIdentifier:@"process" title:@"Process" width:130];
+    [self addLogColumnWithIdentifier:@"priority" title:@"Level" width:60];
+    [self addLogColumnWithIdentifier:@"message" title:@"Message" width:300];
+    [_logTableView setAutosaveTableColumns:YES];
+
     [tableScroll setDocumentView:_logTableView];
+    [_logTableView sizeLastColumnToFit];
     [topPanel addSubview:tableScroll];
     [tableScroll release];
-    
-    // Bottom area: detail view
-    NSView *bottomPanel = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 600, 200)];
+
+    NSView *bottomPanel = [[NSView alloc] initWithFrame:
+        NSMakeRect(0, 0, NSWidth(rightFrame), NSHeight(rightFrame) - NSHeight([topPanel frame]))];
     [bottomPanel setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    
+
     NSScrollView *detailScroll = [[NSScrollView alloc] initWithFrame:[bottomPanel bounds]];
     [detailScroll setHasVerticalScroller:YES];
     [detailScroll setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    
+
     _detailTextView = [[NSTextView alloc] initWithFrame:[[detailScroll contentView] bounds]];
     [_detailTextView setEditable:NO];
     [_detailTextView setSelectable:YES];
+    [_detailTextView setAutoresizingMask:NSViewWidthSizable];
+    [_detailTextView setTextContainerInset:NSMakeSize(4, 4)];
     [detailScroll setDocumentView:_detailTextView];
     [bottomPanel addSubview:detailScroll];
     [detailScroll release];
-    
+
     [rightSplit addSubview:topPanel];
     [rightSplit addSubview:bottomPanel];
-    [rightSplit setPosition:400 ofDividerAtIndex:0];
-    
     [topPanel release];
     [bottomPanel release];
-    [rightSplit release];
-    
-    [_splitView addSubview:rightPanel];
-    [rightPanel release];
-    
+
+    [_splitView addSubview:rightSplit];
+    [_splitView adjustSubviews];
+    [_splitView setPosition:kDefaultLogListWidth ofDividerAtIndex:0];
+    [rightSplit adjustSubviews];
+    [rightSplit setPosition:floor(NSHeight([rightSplit bounds]) * kDefaultMessageListFraction)
+           ofDividerAtIndex:0];
+
+    // Named only after the defaults are in place: a saved layout then
+    // replaces them, and dragging a divider saves the new one
+    [_splitView setAutosaveName:@"ConsoleSourcesSplit"];
+    [_splitView adjustSubviews];
+    [rightSplit setAutosaveName:@"ConsoleMessagesSplit"];
+    [rightSplit adjustSubviews];
+
     [_mainWindow makeKeyAndOrderFront:nil];
 }
 
@@ -1127,10 +1150,11 @@ static ConsoleController *sharedInstance = nil;
 - (IBAction)toggleLogList:(id)sender
 {
     _showingLogList = !_showingLogList;
-    
+
     if (_showingLogList) {
-        [_splitView setPosition:200 ofDividerAtIndex:0];
+        [_splitView setPosition:_logListWidth ofDividerAtIndex:0];
     } else {
+        _logListWidth = NSWidth([[[_splitView subviews] objectAtIndex:0] frame]);
         [_splitView setPosition:0 ofDividerAtIndex:0];
     }
 }
