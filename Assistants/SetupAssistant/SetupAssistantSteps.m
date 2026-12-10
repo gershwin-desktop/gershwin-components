@@ -24,7 +24,6 @@ static const CGFloat kSALabelX      = 20.0;
 static const CGFloat kSALabelWidth  = 130.0;
 static const CGFloat kSAFieldX      = 154.0;   /* kSALabelX + kSALabelWidth + 4 */
 static const CGFloat kSAFieldWidth  = 192.0;   /* kSAStepWidth - kSAFieldX - 20 */
-static const CGFloat kSATextX       = 20.0;
 static const CGFloat kSATextWidth   = 326.0;   /* kSAStepWidth - 2 * 20 */
 static const CGFloat kSATopGap      = 12.0;    /* clears the card description */
 
@@ -107,7 +106,13 @@ static const CGFloat kSATopGap      = 12.0;    /* clears the card description */
 - (instancetype)init {
     if (self = [super init]) {
         self.stepTitle = NSLocalizedString(@"Welcome", @"");
-        self.stepDescription = NSLocalizedString(@"Welcome to the Setup Assistant. This assistant will help you configure your system.", @"");
+        /* The whole welcome is one block of text in the card; repeating it
+         * in a second, differently styled label only said the same twice. */
+        self.stepDescription = [NSString stringWithFormat:@"%@\n\n%@",
+            NSLocalizedString(@"This assistant will help you set up your new Gershwin system. "
+                              "You will be asked to configure your language, keyboard, regional settings, "
+                              "create a user account, and set your computer name.", @""),
+            NSLocalizedString(@"Click Continue to begin.", @"")];
         [self setupView];
     }
     return self;
@@ -122,34 +127,8 @@ static const CGFloat kSATopGap      = 12.0;    /* clears the card description */
 }
 
 - (void)setupView {
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kSAStepWidth, 160)];
-
-    NSTextField *descLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kSATextX, 88, kSATextWidth, 68)];
-    [descLabel setStringValue:NSLocalizedString(@"This assistant will help you set up your new Gershwin system. "
-                                                 "You will be asked to configure your language, keyboard, regional settings, "
-                                                 "create a user account, and set your computer name.", @"")];
-    [descLabel setBezeled:NO];
-    [descLabel setDrawsBackground:NO];
-    [descLabel setEditable:NO];
-    [descLabel setSelectable:NO];
-    [descLabel setFont:[NSFont systemFontOfSize:13]];
-    [[descLabel cell] setWraps:YES];
-    [[descLabel cell] setScrollable:NO];
-    [_stepView addSubview:descLabel];
-    [descLabel release];
-
-    NSTextField *clickLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kSATextX, 60, kSATextWidth, 20)];
-    [clickLabel setStringValue:NSLocalizedString(@"Click Continue to begin.", @"")];
-    [clickLabel setBezeled:NO];
-    [clickLabel setDrawsBackground:NO];
-    [clickLabel setEditable:NO];
-    [clickLabel setSelectable:NO];
-    [clickLabel setFont:[NSFont systemFontOfSize:13]];
-    [_stepView addSubview:clickLabel];
-    [clickLabel release];
-
-    _containerView = [[SAStepContainerView alloc] initWithFrame:[_stepView frame]];
-    [(SAStepContainerView *)_containerView setDesignView:_stepView];
+    // The page has no controls of its own
+    _containerView = [[NSView alloc] initWithFrame:NSZeroRect];
 }
 
 - (NSView *)stepView {
