@@ -192,9 +192,14 @@ int main(int argc, char *argv[]) {
             if (!efiboot_is_boot_number(line + 14)) {
                 send_response(1, "", "Invalid boot number");
             } else {
-                /* efibootmgr requires -n -b <bootnum>; the bare -n <bootnum>
-                   form prints usage and fails. */
+                /* FreeBSD's efibootmgr takes -n as a flag with the entry in
+                   -b; the Linux one takes the entry as the argument of -n
+                   and would read "-b" as the boot number. */
+#ifdef __FreeBSD__
                 char *argv_next[] = { "efibootmgr", "-n", "-b", line + 14, NULL };
+#else
+                char *argv_next[] = { "efibootmgr", "-n", line + 14, NULL };
+#endif
                 result = run_program(argv_next, &output, &error);
                 send_response(result, output, error);
             }
