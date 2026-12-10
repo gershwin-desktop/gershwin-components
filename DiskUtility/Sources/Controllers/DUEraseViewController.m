@@ -187,36 +187,30 @@ static NSString * const kDefaultsConfirmDestructive =
     return label;
 }
 
+// The form starts at the top of the pane; the buttons sit on the bottom
+// row, Erase as the default button in the lower right corner.
 - (void)layoutForWidth:(CGFloat)width height:(CGFloat)height
 {
     CGFloat side = METRICS_CONTENT_SIDE_MARGIN;
     CGFloat bottom = METRICS_CONTENT_BOTTOM_MARGIN;
-    CGFloat contentWidth = width - 2 * side;
-    CGFloat rowGap = METRICS_SPACE_16;
+    CGFloat fieldX = side +
+        DUWidestLabelWidth(@[ _nameLabel, _formatLabel ]) + METRICS_SPACE_8;
+    CGFloat fieldWidth = width - side - fieldX;
 
-    CGFloat eraseY = bottom;
+    CGFloat nameY = height - METRICS_CONTENT_TOP_MARGIN -
+        METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    _nameField.frame = NSMakeRect(fieldX, nameY, fieldWidth,
+                                  METRICS_TEXT_INPUT_FIELD_HEIGHT);
+    DUPlaceLabelBeforeControl(_nameLabel, _nameField);
+
+    CGFloat formatY = nameY - METRICS_SPACE_12 - METRICS_BUTTON_HEIGHT;
+    _formatPopup.frame = NSMakeRect(fieldX, formatY, fieldWidth,
+                                    METRICS_BUTTON_HEIGHT);
+    DUPlaceLabelBeforeControl(_formatLabel, _formatPopup);
+
     [_eraseButton setFrameOrigin:
-        NSMakePoint(width - side - NSWidth(_eraseButton.frame), eraseY)];
-
-    CGFloat securityY = eraseY + METRICS_BUTTON_SMALL_HEIGHT + rowGap;
-    [_securityOptionsButton setFrameOrigin:NSMakePoint(side, securityY)];
-
-    CGFloat formatY = securityY + METRICS_BUTTON_SMALL_HEIGHT + rowGap;
-    _formatPopup.frame =
-        NSMakeRect(side + 90, formatY, contentWidth - 90,
-                   METRICS_BUTTON_HEIGHT);
-    [_formatLabel setFrameOrigin:
-        NSMakePoint(side, formatY +
-                              (METRICS_BUTTON_HEIGHT -
-                               NSHeight(_formatLabel.frame)) / 2.0)];
-
-    CGFloat nameY = formatY + METRICS_TEXT_INPUT_FIELD_HEIGHT + rowGap;
-    _nameField.frame =
-        NSMakeRect(side + 90, nameY, contentWidth - 90,
-                   METRICS_TEXT_INPUT_FIELD_HEIGHT);
-    [_nameLabel setFrameOrigin:
-        NSMakePoint(side, nameY + (METRICS_TEXT_INPUT_FIELD_HEIGHT -
-                                   NSHeight(_nameLabel.frame)) / 2.0)];
+        NSMakePoint(width - side - NSWidth(_eraseButton.frame), bottom)];
+    [_securityOptionsButton setFrameOrigin:NSMakePoint(side, bottom)];
 }
 
 - (void)relayout

@@ -227,56 +227,49 @@ static NSString * const kDefaultsConfirmDestructive =
     return button;
 }
 
+// The form starts at the top of the pane with its labels right-aligned
+// before the fields; the options follow under the fields and Restore is
+// the default button in the lower right corner.
 - (void)layoutForWidth:(CGFloat)width height:(CGFloat)height
 {
     CGFloat side = METRICS_CONTENT_SIDE_MARGIN;
     CGFloat bottom = METRICS_CONTENT_BOTTOM_MARGIN;
-    CGFloat contentWidth = width - 2 * side;
-    CGFloat rowGap = METRICS_SPACE_16;
     CGFloat chooseWidth = NSWidth(_sourceChooseButton.frame);
+    CGFloat chooseX = width - side - chooseWidth;
+    CGFloat fieldX = side +
+        DUWidestLabelWidth(@[ _sourceLabel, _destinationLabel ]) +
+        METRICS_SPACE_8;
+    CGFloat fieldWidth = chooseX - METRICS_SPACE_8 - fieldX;
+    // The small Choose... buttons are centered on their field's row.
+    CGFloat buttonOffset =
+        (METRICS_TEXT_INPUT_FIELD_HEIGHT - METRICS_BUTTON_SMALL_HEIGHT) / 2.0;
 
-    // Bottom row: restore button lower-right.
-    CGFloat restoreY = bottom;
-    [_restoreButton setFrameOrigin:
-        NSMakePoint(width - side - NSWidth(_restoreButton.frame), restoreY)];
-
-    // Checkbox pair stacked 20px baseline-to-baseline (HIG radio/checkbox
-    // line spacing); no height subtraction or the 18px frames overlap.
-    CGFloat checkY = restoreY + METRICS_BUTTON_SMALL_HEIGHT + rowGap;
-    [_skipChecksumCheck setFrameOrigin:NSMakePoint(side, checkY)];
-    [_eraseDestinationCheck setFrameOrigin:
-        NSMakePoint(side, checkY + METRICS_RADIO_BUTTON_LINE_SPACING)];
-
-    // Destination and source rows above that; fields stretch on resize.
-    CGFloat destinationY = checkY +
-        2 * METRICS_RADIO_BUTTON_LINE_SPACING + rowGap;
-    CGFloat fieldWidth = contentWidth - chooseWidth - METRICS_SPACE_8;
-    [_destinationChooseButton setFrameOrigin:
-        NSMakePoint(width - side - chooseWidth, destinationY)];
-    _destinationField.frame =
-        NSMakeRect(side + 90, destinationY, fieldWidth - 90,
-                   METRICS_TEXT_INPUT_FIELD_HEIGHT);
-    _destinationField.autoresizingMask = NSViewWidthSizable;
-    [_destinationLabel setFrameOrigin:
-        NSMakePoint(side,
-                    destinationY + (METRICS_TEXT_INPUT_FIELD_HEIGHT -
-                                    NSHeight(_destinationLabel.frame)) /
-                                       2.0)];
-
-    CGFloat sourceY = destinationY + METRICS_TEXT_INPUT_FIELD_HEIGHT +
-        rowGap;
+    CGFloat sourceY = height - METRICS_CONTENT_TOP_MARGIN -
+        METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    _sourceField.frame = NSMakeRect(fieldX, sourceY, fieldWidth,
+                                    METRICS_TEXT_INPUT_FIELD_HEIGHT);
     [_sourceChooseButton setFrameOrigin:
-        NSMakePoint(width - side - chooseWidth, sourceY)];
-    _sourceField.frame =
-        NSMakeRect(side + 90, sourceY, fieldWidth - 90,
-                   METRICS_TEXT_INPUT_FIELD_HEIGHT);
-    _sourceField.autoresizingMask = NSViewWidthSizable;
-    [_sourceLabel setFrameOrigin:
-        NSMakePoint(side,
-                    sourceY + (METRICS_TEXT_INPUT_FIELD_HEIGHT -
-                               NSHeight(_sourceLabel.frame)) / 2.0)];
+        NSMakePoint(chooseX, sourceY + buttonOffset)];
+    DUPlaceLabelBeforeControl(_sourceLabel, _sourceField);
 
-    (void)height;
+    CGFloat destinationY = sourceY - METRICS_SPACE_12 -
+        METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    _destinationField.frame = NSMakeRect(fieldX, destinationY, fieldWidth,
+                                         METRICS_TEXT_INPUT_FIELD_HEIGHT);
+    [_destinationChooseButton setFrameOrigin:
+        NSMakePoint(chooseX, destinationY + buttonOffset)];
+    DUPlaceLabelBeforeControl(_destinationLabel, _destinationField);
+
+    // Checkboxes stacked 20px baseline-to-baseline (HIG checkbox line
+    // spacing), lined up with the fields they qualify.
+    CGFloat eraseY = destinationY - METRICS_SPACE_16 -
+        NSHeight(_eraseDestinationCheck.frame);
+    [_eraseDestinationCheck setFrameOrigin:NSMakePoint(fieldX, eraseY)];
+    [_skipChecksumCheck setFrameOrigin:
+        NSMakePoint(fieldX, eraseY - METRICS_RADIO_BUTTON_LINE_SPACING)];
+
+    [_restoreButton setFrameOrigin:
+        NSMakePoint(width - side - NSWidth(_restoreButton.frame), bottom)];
 }
 
 #pragma mark - Selection state

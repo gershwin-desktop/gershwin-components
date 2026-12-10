@@ -6,6 +6,8 @@
 
 #import "DUPaneView.h"
 
+#import "AppearanceMetrics.h"
+
 @implementation DUPaneView
 
 - (void)_notifyOwner
@@ -49,3 +51,20 @@
 }
 
 @end
+
+CGFloat DUWidestLabelWidth(NSArray<NSView *> *labels)
+{
+    CGFloat widest = 0.0;
+    for (NSView *label in labels) {
+        widest = MAX(widest, NSWidth(label.frame));
+    }
+    return widest;
+}
+
+void DUPlaceLabelBeforeControl(NSView *label, NSView *control)
+{
+    NSRect controlFrame = control.frame;
+    [label setFrameOrigin:NSMakePoint(
+        NSMinX(controlFrame) - METRICS_SPACE_8 - NSWidth(label.frame),
+        floor(NSMidY(controlFrame) - NSHeight(label.frame) / 2.0))];
+}

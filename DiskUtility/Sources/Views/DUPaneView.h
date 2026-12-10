@@ -22,3 +22,10 @@
 @property (nonatomic, assign) SEL layoutSelector;
 
 @end
+
+// Form rows in these panes put a label right-aligned before its control.
+// The label column is as wide as the widest of its labels.
+CGFloat DUWidestLabelWidth(NSArray<NSView *> *labels);
+// Places `label` so it ends the standard label gap before `control` and is
+// centered on the control's height; the control must already be in place.
+void DUPlaceLabelBeforeControl(NSView *label, NSView *control);

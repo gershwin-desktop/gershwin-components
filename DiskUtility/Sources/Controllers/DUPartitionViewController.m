@@ -257,16 +257,14 @@ static NSString *const kDefaultsConfirmDestructive =
         NSMakePoint(width - side - NSWidth(_optionsButton.frame),
                     controlsRowY);
 
-    // Top row: scheme label plus popup filling the rest of the line.
+    // Top row: scheme label with its popup right after it.
     CGFloat topRowY =
         height - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
     _schemePopup.frame =
-        NSMakeRect(width - side - NSWidth(_schemePopup.frame),
+        NSMakeRect(side + NSWidth(_schemeTitle.frame) + METRICS_SPACE_8,
                    topRowY, NSWidth(_schemePopup.frame),
                    METRICS_BUTTON_HEIGHT);
-    _schemeTitle.frameOrigin =
-        NSMakePoint(side, topRowY + (METRICS_BUTTON_HEIGHT -
-                                     NSHeight(_schemeTitle.frame)) / 2.0);
+    DUPlaceLabelBeforeControl(_schemeTitle, _schemePopup);
 
     // Middle band: map on the left, volume info column pinned right.
     CGFloat controlsHeight = METRICS_BUTTON_SMALL_HEIGHT;
@@ -286,68 +284,42 @@ static NSString *const kDefaultsConfirmDestructive =
     }
     _mapView.frame = NSMakeRect(side, bandBottom, mapWidth, bandHeight);
 
-    /* The three form rows stack BOTTOM-UP, vertically centered against the
-     * map. In tight panes the 12px row gaps compress (2px floor) so the
-     * top row can never ride up into the scheme popup - the rows themselves
-     * always fit because the form column is beside the map, not inside the
-     * band's height budget. */
+    /* The three form rows stack top-down from the top of the map. In tight
+     * panes the 12px row gaps compress (2px floor) so the rows still fit
+     * beside the map. */
     CGFloat formGap = METRICS_SPACE_12;
     CGFloat fixedFormRows = METRICS_TEXT_INPUT_FIELD_HEIGHT +
         METRICS_BUTTON_HEIGHT + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    CGFloat formSpace = bandHeight - METRICS_SPACE_8;
-    if (fixedFormRows + 2 * formGap > formSpace) {
-        formGap = MAX(2.0, (formSpace - fixedFormRows) / 2.0);
+    if (fixedFormRows + 2 * formGap > bandHeight) {
+        formGap = MAX(2.0, (bandHeight - fixedFormRows) / 2.0);
     }
-    CGFloat formBlockHeight = fixedFormRows + 2 * formGap;
-    CGFloat formBottom = bandBottom +
-        MAX((bandHeight - formBlockHeight) / 2.0, 0.0);
-    CGFloat formRowY[3];
-    formRowY[0] = formBottom;                                         // name
-    formRowY[1] = formRowY[0] + METRICS_TEXT_INPUT_FIELD_HEIGHT + formGap; // format
-    formRowY[2] = formRowY[1] + METRICS_BUTTON_HEIGHT + formGap;      // size
+    CGFloat fieldX = formLeft + DUWidestLabelWidth(@[ _nameTitle,
+                                                      _formatTitle,
+                                                      _sizeTitle ]) +
+        METRICS_SPACE_8;
+    CGFloat fieldValueWidth = MAX(width - side - fieldX, 40.0);
 
-
-    CGFloat labelColumnWidth = MAX(MAX(NSWidth(_nameTitle.frame),
-                                       NSWidth(_formatTitle.frame)),
-                                   NSWidth(_sizeTitle.frame));
-    CGFloat fieldValueWidth =
-        kVolumeFormWidth - labelColumnWidth - METRICS_SPACE_8;
-    if (fieldValueWidth < 40.0) {
-        fieldValueWidth = 40.0;
-    }
-    CGFloat fieldX = formLeft + labelColumnWidth + METRICS_SPACE_8;
-
-    _nameField.frame = NSMakeRect(fieldX, formRowY[0],
-                                  fieldValueWidth,
+    CGFloat sizeY = NSMaxY(_mapView.frame) - METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    _sizeValue.frame = NSMakeRect(fieldX, sizeY, fieldValueWidth,
                                   METRICS_TEXT_INPUT_FIELD_HEIGHT);
-    [_nameTitle setFrameOrigin:
-        NSMakePoint(formLeft, formRowY[0] +
-            (METRICS_TEXT_INPUT_FIELD_HEIGHT -
-             NSHeight(_nameTitle.frame)) / 2.0)];
+    DUPlaceLabelBeforeControl(_sizeTitle, _sizeValue);
 
-    _formatPopup.frame =
-        NSMakeRect(fieldX, formRowY[1],
-                   fieldValueWidth, METRICS_BUTTON_HEIGHT);
-    [_formatTitle setFrameOrigin:
-        NSMakePoint(formLeft, formRowY[1] +
-            (METRICS_TEXT_INPUT_FIELD_HEIGHT -
-             NSHeight(_formatTitle.frame)) / 2.0)];
+    CGFloat formatY = sizeY - formGap - METRICS_BUTTON_HEIGHT;
+    _formatPopup.frame = NSMakeRect(fieldX, formatY, fieldValueWidth,
+                                    METRICS_BUTTON_HEIGHT);
+    DUPlaceLabelBeforeControl(_formatTitle, _formatPopup);
 
-    _sizeValue.frame =
-        NSMakeRect(fieldX, formRowY[2],
-                   fieldValueWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
-    [_sizeTitle setFrameOrigin:
-        NSMakePoint(formLeft, formRowY[2] +
-            (METRICS_TEXT_INPUT_FIELD_HEIGHT -
-             NSHeight(_sizeTitle.frame)) / 2.0)];
+    CGFloat nameY = formatY - formGap - METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    _nameField.frame = NSMakeRect(fieldX, nameY, fieldValueWidth,
+                                  METRICS_TEXT_INPUT_FIELD_HEIGHT);
+    DUPlaceLabelBeforeControl(_nameTitle, _nameField);
 
     // Resize behavior: the map absorbs growth; rows pin to their window
     // edge (top row up, bottom rows down, form column rides with the top).
     _mapView.autoresizingMask =
         NSViewWidthSizable | NSViewHeightSizable;
     _schemeTitle.autoresizingMask = NSViewMinYMargin;
-    _schemePopup.autoresizingMask =
-        NSViewMinYMargin | NSViewMinXMargin;
+    _schemePopup.autoresizingMask = NSViewMinYMargin;
     for (NSView *formWidget in @[ _nameTitle, _nameField,
                                   _formatTitle, _formatPopup,
                                   _sizeTitle, _sizeValue ]) {
