@@ -152,13 +152,13 @@ static NSString * const kDefaultsConfirmDestructive =
     _eraseDestinationCheck.buttonType = NSSwitchButton;
     _eraseDestinationCheck.title =
         NSLocalizedString(@"Erase destination", nil);
-    _eraseDestinationCheck.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    _eraseDestinationCheck.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [_eraseDestinationCheck sizeToFit];
 
     _skipChecksumCheck = [[NSButton alloc] initWithFrame:NSZeroRect];
     _skipChecksumCheck.buttonType = NSSwitchButton;
     _skipChecksumCheck.title = NSLocalizedString(@"Skip checksum", nil);
-    _skipChecksumCheck.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    _skipChecksumCheck.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [_skipChecksumCheck sizeToFit];
 
     _restoreButton = [self button:NSLocalizedString(@"Restore", nil)
@@ -209,7 +209,7 @@ static NSString * const kDefaultsConfirmDestructive =
     label.bezeled = NO;
     label.drawsBackground = NO;
     label.stringValue = text;
-    label.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    label.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [label sizeToFit];
     return label;
 }
@@ -230,11 +230,12 @@ static NSString * const kDefaultsConfirmDestructive =
     NSButton *button = [[NSButton alloc] initWithFrame:NSZeroRect];
     button.title = title;
     button.bezelStyle = NSRoundedBezelStyle;
-    button.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    button.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [button sizeToFit];
     {
         NSRect frame = button.frame;
-        frame.size.height = METRICS_BUTTON_SMALL_HEIGHT;
+        frame.size.width = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth(frame));
+        frame.size.height = METRICS_BUTTON_HEIGHT;
         button.frame = frame;
     }
     [button setTarget:self];
@@ -255,9 +256,9 @@ static NSString * const kDefaultsConfirmDestructive =
         DUWidestLabelWidth(@[ _sourceLabel, _destinationLabel ]) +
         METRICS_SPACE_8;
     CGFloat fieldWidth = chooseX - METRICS_SPACE_8 - fieldX;
-    // The small Choose... buttons are centered on their field's row.
+    // The Choose... buttons are centered on their field's row.
     CGFloat buttonOffset =
-        (METRICS_TEXT_INPUT_FIELD_HEIGHT - METRICS_BUTTON_SMALL_HEIGHT) / 2.0;
+        (METRICS_TEXT_INPUT_FIELD_HEIGHT - METRICS_BUTTON_HEIGHT) / 2.0;
 
     CGFloat sourceY = height - METRICS_CONTENT_TOP_MARGIN -
         METRICS_TEXT_INPUT_FIELD_HEIGHT;
