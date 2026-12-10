@@ -40,6 +40,7 @@
   NSScrollView *_taskScroll;
   NSScrollView *_notesScroll;
   NSTextView *_notesView;
+  NSTextField *_notesHint;
   id _notesTarget; /* the TDTask (task or subtask) the notes view edits */
   NSTextField *_newTaskField;
   NSButton *_addTaskButtonRef;

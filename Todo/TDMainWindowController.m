@@ -111,6 +111,7 @@ static const CGFloat TDNotesH = 70.0;
   [_statusLabel release];
   [_newListField release];
   [_newTaskField release];
+  [_notesHint release];
   [_addSubtaskButton release];
   [_draggedTaskItems release];
   [_draggedListRows release];
@@ -285,6 +286,17 @@ static const CGFloat TDNotesH = 70.0;
   [content addSubview: notesScroll];
   _notesScroll = notesScroll;
 
+  /* An empty white box looks broken; say what will appear there */
+  _notesHint = [[NSTextField alloc] initWithFrame: NSZeroRect];
+  [_notesHint setStringValue: @"Select a task to see its notes."];
+  [_notesHint setEditable: NO];
+  [_notesHint setSelectable: NO];
+  [_notesHint setBezeled: NO];
+  [_notesHint setDrawsBackground: NO];
+  [_notesHint setAlignment: NSCenterTextAlignment];
+  [_notesHint setTextColor: [NSColor disabledControlTextColor]];
+  [content addSubview: _notesHint];
+
   _newTaskField = [[NSTextField alloc] initWithFrame: NSZeroRect];
   [_newTaskField setPlaceholderString: @"New task, e.g. Buy milk !important @2026-10-01"];
   [_newTaskField setTarget: self];
@@ -345,6 +357,8 @@ static const CGFloat TDNotesH = 70.0;
   [_newTaskField setFrame: NSMakeRect(taskX, rowY, taskW - 2 * TDButtonW - TDSpace12 - TDSpace8, TDFieldH)];
 
   [_notesScroll setFrame: NSMakeRect(taskX, rowY + TDFieldH + TDSpace8, taskW, TDNotesH)];
+  [_notesHint setFrame: NSMakeRect(taskX + TDSpace12, rowY + TDFieldH + TDSpace8 + floor((TDNotesH - TDFieldH) / 2.0),
+                                     taskW - 2 * TDSpace12, TDFieldH)];
   [_taskScroll setFrame: NSMakeRect(taskX, rowY + TDFieldH + TDSpace8 + TDNotesH + TDSpace8,
                                       taskW, contentTop - (rowY + TDFieldH + TDSpace8 + TDNotesH + TDSpace8))];
 }
@@ -611,6 +625,7 @@ static const CGFloat TDNotesH = 70.0;
 - (void)displayNotesForItem: (id)item
 {
   _notesTarget = item;
+  [_notesHint setHidden: (item != nil)];
   if (item == nil)
     {
       [_notesView setString: @""];
