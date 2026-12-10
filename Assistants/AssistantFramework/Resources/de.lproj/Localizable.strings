@@ -71,3 +71,11 @@
 "Window" = "Fenster";
 "Minimize" = "Minimieren";
 "Zoom" = "Zoomen";
+
+/* Disk names: size first, then what the disk is */
+"%@ %@" = "%@ %@";
+"Virtual Disk" = "Virtuelles Laufwerk";
+"NVMe Disk" = "NVMe-Laufwerk";
+"SD Card" = "SD-Karte";
+"External Disk" = "Externes Laufwerk";
+"Disk" = "Laufwerk";

@@ -168,7 +168,17 @@ NSString *IACheckImageSourceAvailable(void)
 }
 
 @implementation IADiskInfo
-@synthesize devicePath, name, diskDescription, sizeBytes, formattedSize;
+@synthesize devicePath, name, diskDescription, sizeBytes, formattedSize, displayName;
+
+- (void)dealloc
+{
+    [devicePath release];
+    [name release];
+    [diskDescription release];
+    [formattedSize release];
+    [displayName release];
+    [super dealloc];
+}
 @end
 
 @implementation IALicenseStep
@@ -642,9 +652,12 @@ NSString *IACheckImageSourceAvailable(void)
 
 - (void)setupView
 {
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 240)];
+    /* Fills the width of the assistant card; the list names each disk the
+     * way Disk Utility does, so the device node is not shown. */
+    const CGFloat pageWidth = 378.0;
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, pageWidth, 240)];
 
-    _statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 200, 360, 20)];
+    _statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 208, pageWidth - 24, 18)];
     [_statusLabel setBezeled:NO];
     [_statusLabel setDrawsBackground:NO];
     [_statusLabel setEditable:NO];
@@ -652,14 +665,17 @@ NSString *IACheckImageSourceAvailable(void)
     [_statusLabel setStringValue:NSLocalizedString(@"Scanning for disks...", @"")];
     [_stepView addSubview:_statusLabel];
 
-    NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(20, 60, 360, 130)];
+    NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 60, pageWidth, 140)];
     [scrollView setHasVerticalScroller:YES];
     [scrollView setBorderType:NSBezelBorder];
 
     _tableView = [[NSTableView alloc] initWithFrame:[[scrollView contentView] frame]];
-    NSTableColumn *col1 = [[NSTableColumn alloc] initWithIdentifier:@"devicePath"]; [[col1 headerCell] setStringValue:NSLocalizedString(@"Device", @"")]; [col1 setWidth:120]; [_tableView addTableColumn:col1]; [col1 release];
-    NSTableColumn *col2 = [[NSTableColumn alloc] initWithIdentifier:@"name"]; [[col2 headerCell] setStringValue:NSLocalizedString(@"Name", @"")]; [col2 setWidth:160]; [_tableView addTableColumn:col2]; [col2 release];
-    NSTableColumn *col3 = [[NSTableColumn alloc] initWithIdentifier:@"formattedSize"]; [[col3 headerCell] setStringValue:NSLocalizedString(@"Size", @"")]; [col3 setWidth:70]; [_tableView addTableColumn:col3]; [col3 release];
+    NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:@"displayName"];
+    [[column headerCell] setStringValue:NSLocalizedString(@"Disk", @"")];
+    [column setWidth:pageWidth - [NSScroller scrollerWidth] - 4.0];
+    [column setResizingMask:NSTableColumnAutoresizingMask];
+    [_tableView addTableColumn:column];
+    [column release];
 
     [_tableView setDelegate:(id<NSTableViewDelegate>)self];
     [_tableView setDataSource:(id<NSTableViewDataSource>)self];
@@ -667,7 +683,9 @@ NSString *IACheckImageSourceAvailable(void)
     [_stepView addSubview:scrollView];
     [scrollView release];
 
-    _spinner = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(20, 20, 16, 16)];
+    // Spins at the end of the status line while the list is read
+    _spinner = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(pageWidth - 16, 209, 16, 16)];
+    [_spinner setDisplayedWhenStopped:NO];
     [_spinner setStyle:NSProgressIndicatorSpinningStyle];
     [_spinner startAnimation:nil];
     [_stepView addSubview:_spinner];
@@ -761,6 +779,16 @@ NSString *IACheckImageSourceAvailable(void)
                 disk.diskDescription = [d objectForKey:@"description"] ?: @"";
                 disk.sizeBytes = [[d objectForKey:@"sizeBytes"] unsignedLongLongValue];
                 disk.formattedSize = [d objectForKey:@"formattedSize"] ?: @"";
+                /* The NextBSD probe reports only a formatted size, so its
+                 * text is used when the byte count is missing. */
+                NSString *sizeText = disk.sizeBytes > 0
+                    ? [GSDiskUtilities humanReadableSize:disk.sizeBytes]
+                    : disk.formattedSize;
+                disk.displayName = [GSDiskUtilities
+                    displayNameForDiskWithSize:sizeText
+                                   productName:[GSDiskUtilities productNameForDiskModel:disk.diskDescription
+                                                                               nodeName:disk.name
+                                                                              removable:NO]];
                 [_disks addObject:disk];
                 [disk release];
             }
@@ -796,9 +824,9 @@ NSString *IACheckImageSourceAvailable(void)
     if ((NSUInteger)row >= [_disks count]) return @"";
     IADiskInfo *d = [_disks objectAtIndex:row];
     NSString *ident = [tableColumn identifier];
-    if ([ident isEqualToString:@"devicePath"]) return d.devicePath;
-    if ([ident isEqualToString:@"name"]) return d.name;
-    if ([ident isEqualToString:@"formattedSize"]) return d.formattedSize;
+    if ([ident isEqualToString:@"displayName"]) {
+        return d.displayName;
+    }
     return @"";
 }
 
@@ -930,7 +958,7 @@ NSString *IACheckImageSourceAvailable(void)
 - (void)updateWithDisk:(IADiskInfo *)disk
 {
     if (disk) {
-        [_diskInfoLabel setStringValue:[NSString stringWithFormat:@"%@ (%@)", disk.devicePath, disk.formattedSize ? disk.formattedSize : @""]];
+        [_diskInfoLabel setStringValue:disk.displayName];
     } else {
         [_diskInfoLabel setStringValue:@""];
     }

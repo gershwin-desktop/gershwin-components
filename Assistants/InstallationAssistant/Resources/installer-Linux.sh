@@ -96,7 +96,8 @@ enumerate_disks() {
             [ "$dev" = "$ROOT_DISK" ] && continue
             # Also check if root disk starts with this device
             case "$ROOT_DISK" in "$dev"*) continue ;; esac
-            [ -z "$dmodel" ] && dmodel="Unknown Disk"
+            # An empty model is left empty: the assistant then names the
+            # disk by its kind ("Virtual Disk"), like Disk Utility does.
             echo "$dev|$dmodel|$dsize"
         done
     else
@@ -117,7 +118,7 @@ enumerate_disks() {
                 dmodel=$(tr -d '\0' < /sys/block/$name/device/model 2>/dev/null || true)
                 dmodel=$(echo "$dmodel" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
             else
-                dmodel="Unknown Disk"
+                dmodel=""
             fi
             echo "$dev|$dmodel|$dsize"
         done

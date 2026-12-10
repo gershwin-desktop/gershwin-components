@@ -29,9 +29,7 @@
 /* Disk Selection Step */
 "Select Destination Disk" = "Select Destination Disk";
 "Scanning for disks..." = "Scanning for disks...";
-"Device" = "Device";
-"Name" = "Name";
-"Size" = "Size";
+"Disk" = "Disk";
 "Error enumerating disks - see Details" = "Error enumerating disks - see Details";
 "No disks found - see Details" = "No disks found - see Details";
 "Failed to start disk enumeration script" = "Failed to start disk enumeration script";

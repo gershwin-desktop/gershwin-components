@@ -31,6 +31,18 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)formatSize:(long long)sizeInBytes;
 + (NSString *)formatSizeWithUnit:(long long)sizeInBytes unit:(NSString *)preferredUnit;
 
+/* Disk names in the form Disk Utility uses, so a disk reads the same in
+ * every program: the size first, then what the disk is, for example
+ * "256.0 GB Virtual Disk".  Sizes count in steps of 1024 like there. */
++ (NSString *)humanReadableSize:(unsigned long long)bytes;
+// The model the disk reports, or its kind from the device node name
+// ("vda", "nvme0n1", "mmcblk0", "da0") when it reports none.
++ (NSString *)productNameForDiskModel:(nullable NSString *)model
+                             nodeName:(NSString *)nodeName
+                            removable:(BOOL)removable;
++ (NSString *)displayNameForDiskWithSize:(nullable NSString *)sizeText
+                             productName:(NSString *)productName;
+
 // Convenience methods
 + (NSArray *)getRemovableDisks;
 + (NSArray *)getDisksWithMinimumSize:(long long)minimumBytes;

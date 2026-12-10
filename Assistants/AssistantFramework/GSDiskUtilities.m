@@ -477,6 +477,66 @@
     return [self formatSize:sizeInBytes];
 }
 
+#pragma mark - Disk names
+
+static NSString *GSDiskLocalized(NSString *key)
+{
+    return NSLocalizedStringFromTableInBundle(key, nil,
+        [NSBundle bundleForClass:[GSDiskUtilities class]], @"Disk name");
+}
+
++ (NSString *)humanReadableSize:(unsigned long long)bytes
+{
+    static const char *units[] = { "B", "KB", "MB", "GB", "TB", "PB" };
+    double value = (double)bytes;
+    NSUInteger unit = 0;
+    while (value >= 1024.0 && unit < sizeof(units) / sizeof(units[0]) - 1) {
+        value /= 1024.0;
+        unit++;
+    }
+    if (unit == 0) {
+        return [NSString stringWithFormat:@"%llu B", bytes];
+    }
+    return [NSString stringWithFormat:@"%.1f %s", value, units[unit]];
+}
+
++ (NSString *)productNameForDiskModel:(NSString *)model
+                             nodeName:(NSString *)nodeName
+                            removable:(BOOL)removable
+{
+    NSString *trimmed = [model stringByTrimmingCharactersInSet:
+                            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if ([trimmed length] > 0) {
+        return trimmed;
+    }
+    // Paravirtual disks of Linux, FreeBSD and Xen guests
+    for (NSString *prefix in @[@"vd", @"vtbd", @"xvd", @"xbd"]) {
+        if ([nodeName hasPrefix:prefix]) {
+            return GSDiskLocalized(@"Virtual Disk");
+        }
+    }
+    for (NSString *prefix in @[@"nvme", @"nvd", @"nda"]) {
+        if ([nodeName hasPrefix:prefix]) {
+            return GSDiskLocalized(@"NVMe Disk");
+        }
+    }
+    for (NSString *prefix in @[@"mmcblk", @"mmcsd"]) {
+        if ([nodeName hasPrefix:prefix]) {
+            return GSDiskLocalized(@"SD Card");
+        }
+    }
+    return removable ? GSDiskLocalized(@"External Disk") : GSDiskLocalized(@"Disk");
+}
+
++ (NSString *)displayNameForDiskWithSize:(NSString *)sizeText
+                             productName:(NSString *)productName
+{
+    if ([sizeText length] == 0) {
+        return productName;
+    }
+    return [NSString stringWithFormat:GSDiskLocalized(@"%@ %@"), sizeText, productName];
+}
+
 #pragma mark - Convenience methods
 
 + (NSArray *)getRemovableDisks

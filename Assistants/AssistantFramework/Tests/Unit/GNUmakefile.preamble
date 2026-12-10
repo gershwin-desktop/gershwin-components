@@ -1,0 +1,16 @@
+#
+# Settings for the assistant framework's unit tests.  gnustep-tests
+# regenerates GNUmakefile on every run, so everything a tool needs beyond
+# its own t_*.m lives here.  Build the framework first (gmake in
+# AssistantFramework), then run "gnustep-tests --sequential ." (headless).
+#
+# The tests link the framework built in this tree, not the installed copy.
+# GNUstep.sh puts the installed libraries in LD_LIBRARY_PATH, which beats a
+# DT_RUNPATH but not a DT_RPATH, hence --disable-new-dtags.
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+FRAMEWORK_BUILD_DIR := $(CURDIR)/../../GSAssistantFramework.framework/Versions/1
+ADDITIONAL_INCLUDE_DIRS += -I../..
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
+ADDITIONAL_TOOL_LIBS += -L$(FRAMEWORK_BUILD_DIR) -lGSAssistantFramework -lgnustep-gui
+ADDITIONAL_LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,$(FRAMEWORK_BUILD_DIR)

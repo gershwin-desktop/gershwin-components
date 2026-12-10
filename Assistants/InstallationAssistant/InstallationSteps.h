@@ -112,6 +112,8 @@ NSString *IACheckImageSourceAvailable(void);
 @property (copy, nonatomic) NSString *diskDescription;
 @property (assign, nonatomic) unsigned long long sizeBytes;
 @property (copy, nonatomic) NSString *formattedSize;
+// What the user sees, named as in Disk Utility: "256.0 GB Virtual Disk"
+@property (copy, nonatomic) NSString *displayName;
 @end
 
 // ============================================================================

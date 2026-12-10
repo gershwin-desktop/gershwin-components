@@ -161,8 +161,9 @@ enumerate_disks() {
         fi
         [ -z "$size" ] && size=0
         if [ -n "$size" ] && awk -v s="$size" -v m="$MIN_SIZE" 'BEGIN { exit !(s >= m) }' 2>/dev/null; then
+            # An empty description is left empty: the assistant then names
+            # the disk by its kind ("Virtual Disk"), like Disk Utility does.
             desc=$(geom disk list "$d" 2>/dev/null | grep "descr:" | head -n1 | cut -d: -f2 | sed 's/^[[:space:]]*//')
-            [ -z "$desc" ] && desc="Unknown Disk"
             if [ "$DEBUG" = "1" ]; then
                 echo "DIAG: disk=$d size=$size desc=$desc" >&2
             fi

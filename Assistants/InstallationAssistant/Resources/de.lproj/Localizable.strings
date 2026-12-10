@@ -29,9 +29,7 @@
 /* Disk Selection Step */
 "Select Destination Disk" = "Ziellaufwerk auswählen";
 "Scanning for disks..." = "Suche nach Laufwerken...";
-"Device" = "Gerät";
-"Name" = "Name";
-"Size" = "Größe";
+"Disk" = "Laufwerk";
 "Error enumerating disks - see Details" = "Fehler beim Auflisten der Laufwerke";
 "No disks found - see Details" = "Keine Laufwerke gefunden";
 "Failed to start disk enumeration script" = "Laufwerk-Erkennungsskript konnte nicht gestartet werden";
