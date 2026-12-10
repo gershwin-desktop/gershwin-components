@@ -395,7 +395,8 @@ static ConsoleController *sharedInstance = nil;
     [_detailTextView setEditable:NO];
     [_detailTextView setSelectable:YES];
     [_detailTextView setAutoresizingMask:NSViewWidthSizable];
-    [_detailTextView setTextContainerInset:NSMakeSize(4, 4)];
+    // The text keeps a margin from the pane's edges like any window content
+    [_detailTextView setTextContainerInset:NSMakeSize(12, 8)];
     [detailScroll setDocumentView:_detailTextView];
     [bottomPanel addSubview:detailScroll];
     [detailScroll release];
@@ -1317,13 +1318,14 @@ static ConsoleController *sharedInstance = nil;
     if (selected) {
         LogEntry *entry = [_filteredLogEntries objectAtIndex:row];
         
-        if ([entry hasDetailedReport]) {
-            [[_detailTextView textStorage] setAttributedString:
-             [[[NSAttributedString alloc] initWithString:[entry detailedReport]] autorelease]];
-        } else {
-            [[_detailTextView textStorage] setAttributedString:
-             [[[NSAttributedString alloc] initWithString:[entry formattedString]] autorelease]];
-        }
+        NSString *text = [entry hasDetailedReport] ? [entry detailedReport]
+                                                   : [entry formattedString];
+        // A string without attributes is drawn in a bold default face
+        NSDictionary *attributes = [NSDictionary dictionaryWithObject:
+            [NSFont systemFontOfSize:[NSFont systemFontSize]]
+                                                               forKey:NSFontAttributeName];
+        [[_detailTextView textStorage] setAttributedString:
+         [[[NSAttributedString alloc] initWithString:text attributes:attributes] autorelease]];
     }
 }
 
