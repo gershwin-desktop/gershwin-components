@@ -456,13 +456,13 @@ gscr_fmt_date (NSDate *date)
 
   NSAlert *alert = [[NSAlert alloc] init];
   [alert setAlertStyle:NSInformationalAlertStyle];
-  [alert setMessageText:@"Crash collection partially configured"];
+  [alert setMessageText:@"Crash reports may be incomplete."];
   [alert setInformativeText:
-      @"Crash dump collection is partially configured. Core dumps may not "
-      @"be available because the operating system or security policy prevents "
-      @"CrashReporter from configuring them."];
-  [alert addButtonWithTitle:@"Enable"];
-  [alert addButtonWithTitle:@"Later"];
+      @"The system is not set up to save what an application was doing when "
+      @"it quit unexpectedly, so reports may lack the detail needed to find "
+      @"the cause. Crash Reporter can try to set this up now."];
+  [alert addButtonWithTitle:@"Set Up"];
+  [alert addButtonWithTitle:@"Not Now"];
 
   if (_mainWindow != nil)
     {
