@@ -255,7 +255,11 @@ static NSSet *ItemFlowChildWindows(Display *display, Window parent)
     if (!_animationTimer) {
         _lastTime = [NSDate timeIntervalSinceReferenceDate];
         _animationTimer = [NSTimer scheduledTimerWithTimeInterval:1.0/60.0 target:self selector:@selector(updateAnimation:) userInfo:nil repeats:YES];
-        [[NSRunLoop currentRunLoop] addTimer:_animationTimer forMode:NSRunLoopCommonModes];
+        // Keep sliding while the user drags a slider or holds a menu open,
+        // and under a modal panel. NSRunLoopCommonModes would not do it:
+        // GNUstep runs no loop in that mode.
+        [[NSRunLoop currentRunLoop] addTimer:_animationTimer forMode:NSEventTrackingRunLoopMode];
+        [[NSRunLoop currentRunLoop] addTimer:_animationTimer forMode:NSModalPanelRunLoopMode];
     }
 }
 
