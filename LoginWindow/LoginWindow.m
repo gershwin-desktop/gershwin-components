@@ -1154,8 +1154,10 @@ static NSDictionary *parseStringsFile(NSString *path)
     [titleLabel setSelectable:NO];
     [contentView addSubview:titleLabel];
 
-    // Username field
-    usernameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(50, 180+12+60, 100, 20)];
+    // Username field. Labels are right-aligned and end METRICS_SPACE_8
+    // before the fields, which start at x 160.
+    usernameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(50, 180+12+60, 110 - METRICS_SPACE_8, 20)];
+    [usernameLabel setAlignment:NSRightTextAlignment];
     [usernameLabel setStringValue:NSLocalizedString(@"Username:", @"Label for username field")];
     [usernameLabel setBezeled:NO];
     [usernameLabel setDrawsBackground:NO];
@@ -1173,7 +1175,8 @@ static NSDictionary *parseStringsFile(NSString *path)
     [contentView addSubview:usernameField];
 
     // Password field
-    passwordLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(50, 150+12+60, 100, 20)];
+    passwordLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(50, 150+12+60, 110 - METRICS_SPACE_8, 20)];
+    [passwordLabel setAlignment:NSRightTextAlignment];
     [passwordLabel setStringValue:NSLocalizedString(@"Password:", @"Label for password field")];
     [passwordLabel setBezeled:NO];
     [passwordLabel setDrawsBackground:NO];
