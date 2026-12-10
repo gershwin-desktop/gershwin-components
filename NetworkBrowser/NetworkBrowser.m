@@ -11,6 +11,7 @@
 #import "NetworkBrowser.h"
 #import "TXTRecordFormatter.h"
 #import "ServiceTypeName.h"
+#import "PaneHeaderView.h"
 
 /* Hints keep the content margin of the window from the pane edges. */
 static const CGFloat kHintInset = 24.0;
@@ -121,11 +122,10 @@ static const CGFloat kHintHeight = 32.0;
 
   NSTableColumn *typesCol = [[NSTableColumn alloc] initWithIdentifier: @"type"];
   [[typesCol headerCell] setStringValue: @"Service Types"];
-  [typesCol setWidth: 250 - 20];
   [typesTable addTableColumn: typesCol];
   RELEASE(typesCol);
 
-  [typesScroll setDocumentView: typesTable];
+  [self giveFullWidthHeaderToTable: typesTable inPane: typesScroll];
   [contentView addSubview: typesScroll];
   typesHint = RETAIN([self addHintToPane: typesScroll]);
   RELEASE(typesScroll);
@@ -146,18 +146,28 @@ static const CGFloat kHintHeight = 32.0;
 
   NSTableColumn *servicesCol = [[NSTableColumn alloc] initWithIdentifier: @"service"];
   [[servicesCol headerCell] setStringValue: @"Services"];
-  [servicesCol setWidth: 300 - 20];
   [[servicesCol dataCell] setSelectable: NO];
   [servicesTable addTableColumn: servicesCol];
   RELEASE(servicesCol);
 
-  [servicesScroll setDocumentView: servicesTable];
+  [self giveFullWidthHeaderToTable: servicesTable inPane: servicesScroll];
   [contentView addSubview: servicesScroll];
   servicesHint = RETAIN([self addHintToPane: servicesScroll]);
   RELEASE(servicesScroll);
 
-  /* Right pane: Details */
-  NSRect rightRect = NSMakeRect(550, 0, contentRect.size.width - 550, contentRect.size.height);
+  /* Right pane: Details, under a header that continues the row of column
+     headers so the tops of all three panes line up */
+  CGFloat headerHeight = NSHeight([[typesTable headerView] frame]);
+  NSRect rightRect = NSMakeRect(550, 0, contentRect.size.width - 550,
+                                contentRect.size.height - headerHeight);
+  PaneHeaderView *detailsHeader = [[PaneHeaderView alloc]
+    initWithFrame: NSMakeRect(NSMinX(rightRect), NSMaxY(rightRect),
+                              NSWidth(rightRect), headerHeight)
+            title: @"Details"];
+  [detailsHeader setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
+  [contentView addSubview: detailsHeader];
+  RELEASE(detailsHeader);
+
   NSScrollView *detailsScroll = [[NSScrollView alloc] initWithFrame: rightRect];
   [detailsScroll setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
   [detailsScroll setHasVerticalScroller: YES];
@@ -186,6 +196,22 @@ static const CGFloat kHintHeight = 32.0;
                                inDomain: @"local"];
 }
 
+/* The header row runs across the whole pane, scroller included, in one
+   style: the column fills the table, and the corner above the scroller is
+   drawn like the header beside it rather than as a separate box. The corner
+   has to be in place before the scroll view takes the table. */
+- (void)giveFullWidthHeaderToTable:(NSTableView *)table
+                            inPane:(NSScrollView *)pane
+{
+  NSRect cornerFrame = [[table cornerView] frame];
+  PaneHeaderView *corner = [[PaneHeaderView alloc] initWithFrame: cornerFrame
+                                                           title: @""];
+  [table setCornerView: corner];
+  RELEASE(corner);
+  [pane setDocumentView: table];
+  [table sizeLastColumnToFit];
+}
+
 /* Empty panes */
 
 /* A short gray line centered over an empty pane says what belongs there,
@@ -193,7 +219,8 @@ static const CGFloat kHintHeight = 32.0;
    view's clip view so it does not scroll with the content. */
 - (NSTextField *)addHintToPane:(NSScrollView *)pane
 {
-  NSRect bounds = [pane bounds];
+  /* Centered under the header, like the hint of the details pane */
+  NSRect bounds = [[pane contentView] frame];
   NSRect frame = NSMakeRect(kHintInset,
                             floor(NSMidY(bounds) - kHintHeight / 2),
                             NSWidth(bounds) - 2 * kHintInset,

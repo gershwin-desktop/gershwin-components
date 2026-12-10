@@ -14,6 +14,7 @@ NetworkBrowser_APPLICATION_ICON =
 
 NetworkBrowser_HEADER_FILES = \
 	NetworkBrowser.h \
+	PaneHeaderView.h \
 	ServiceListView.h \
 	ServiceDetailsView.h \
 	ServiceTypeName.h \
@@ -22,6 +23,7 @@ NetworkBrowser_HEADER_FILES = \
 NetworkBrowser_OBJC_FILES = \
 	Main.m \
 	NetworkBrowser.m \
+	PaneHeaderView.m \
 	ServiceListView.m \
 	ServiceDetailsView.m \
 	ServiceTypeName.m \
