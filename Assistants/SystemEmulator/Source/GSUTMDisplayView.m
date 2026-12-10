@@ -1,5 +1,5 @@
 #import "GSUTMDisplayView.h"
-#import "AppearanceMetrics.h"
+#import <AppearanceMetrics.h>
 
 @interface GSUTMDisplayView ()
 {

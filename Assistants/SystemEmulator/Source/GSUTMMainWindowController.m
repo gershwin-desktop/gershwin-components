@@ -1,7 +1,7 @@
 #import "GSUTMMainWindowController.h"
 #import "GSUTMConfiguration.h"
 #import "GSUTMAssistant.h"
-#import "AppearanceMetrics.h"
+#import <AppearanceMetrics.h>
 
 @interface VMTableView : NSTableView @end
 @implementation VMTableView

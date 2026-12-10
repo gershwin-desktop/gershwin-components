@@ -2,7 +2,7 @@
 #import "GSUTMConfiguration.h"
 #import "GSUTMMainWindowController.h"
 #import "GSAssistantFramework.h"
-#import "AppearanceMetrics.h"
+#import <AppearanceMetrics.h>
 
 @interface GSUTMAssistant () <GSAssistantWindowDelegate>
 {
