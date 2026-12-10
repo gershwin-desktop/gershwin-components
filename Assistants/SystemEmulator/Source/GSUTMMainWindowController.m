@@ -146,7 +146,7 @@
                                                    styleMask:style
                                                      backing:NSBackingStoreBuffered
                                                        defer:NO];
-    [window setTitle:@"SystemEmulator"];
+    [window setTitle:@"System Emulator"];
     [window setMinSize:NSMakeSize(400, 200)];
     [[window contentView] setAutoresizesSubviews:YES];
 
