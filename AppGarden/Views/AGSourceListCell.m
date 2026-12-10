@@ -2,6 +2,7 @@
 
 #import "AGSourceListCell.h"
 #import "AppearanceMetrics.h"
+#import "AGTextFitting.h"
 
 static const CGFloat kAGSourceRowHeight = 24.0;
 static const CGFloat kAGSourceSpacerHeight = 12.0;
@@ -20,27 +21,11 @@ static NSFont *AGSourceHeaderFont(void)
   return METRICS_FONT_SYSTEM_BOLD_11;
 }
 
-/* Built once: a paragraph style is immutable here, and a row list redrawn on
- * every scroll should not allocate one per row per frame. */
-static NSParagraphStyle *AGSourceTruncatingStyle(void)
-{
-  static NSParagraphStyle *style = nil;
-  if (style == nil)
-    {
-      NSMutableParagraphStyle *mutable = [[NSMutableParagraphStyle alloc] init];
-      [mutable setAlignment:NSLeftTextAlignment];
-      [mutable setLineBreakMode:NSLineBreakByTruncatingTail];
-      style = mutable;
-    }
-  return style;
-}
-
 static NSDictionary *AGSourceItemAttributes(NSColor *color)
 {
   return @{
     NSFontAttributeName : METRICS_FONT_SYSTEM_REGULAR_13,
-    NSForegroundColorAttributeName : color,
-    NSParagraphStyleAttributeName : AGSourceTruncatingStyle()
+    NSForegroundColorAttributeName : color
   };
 }
 
@@ -203,10 +188,12 @@ static NSRect AGSourceIconRect(NSRect frame)
       CGFloat maxWidth = rightEdge - countWidth - labelX;
       if (maxWidth > 0.0)
         {
-          NSSize size = [title sizeWithAttributes:attributes];
+          NSString *fitted = AGTruncateToLines(title, attributes, maxWidth,
+                                               AGLineHeight(attributes), 1);
+          NSSize size = [fitted sizeWithAttributes:attributes];
           NSRect line = NSMakeRect(labelX, AGSourceCenteredTop(attributes, frame),
                                    maxWidth, size.height);
-          [title drawInRect:line withAttributes:attributes];
+          [fitted drawInRect:line withAttributes:attributes];
         }
     }
 

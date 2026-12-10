@@ -42,7 +42,8 @@ AppGarden_OBJC_FILES = \
   Views/AGInstallButton.m \
   Views/AGScreenshotView.m \
   Views/AGPlaceholderIcon.m \
-  Views/AGSourceListCell.m
+  Views/AGSourceListCell.m \
+  Views/AGTextFitting.m
 
 # Both the icon and English.lproj/ live in Resources/, so the resource search
 # root has to be Resources/: gnustep-make reads <root>/<lang>.lproj/<file> for
