@@ -5,7 +5,7 @@
 include $(GNUSTEP_MAKEFILES)/common.make
 
 TEST_TOOL_NAME = t_PRDemangler t_PRParsers t_PRProfile t_PRLegend t_PRCensus t_PRMemoryMap t_PRAllocationTrace \
-	t_PRProcessMonitor
+	t_PRProcessMonitor t_PRDTraceRecorder
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 ADDITIONAL_INCLUDE_DIRS += -I../../Sources/Model -I../../Sources/Views -I../../Sources/Backends
@@ -28,6 +28,7 @@ ARCFLAGS = -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
 ../../Sources/Model/PRProcessInfo.m_FILE_FLAGS += $(ARCFLAGS)
 ../../Sources/Backends/PRPrivilegedTask.m_FILE_FLAGS += $(ARCFLAGS)
 ../../Sources/Backends/PRRecorder.m_FILE_FLAGS += $(ARCFLAGS)
+../../Sources/Backends/PRDTraceRecorder.m_FILE_FLAGS += $(ARCFLAGS)
 ../../Sources/Views/PRAppearance.m_FILE_FLAGS += $(ARCFLAGS)
 ../../Sources/Views/PRFlameGraphView.m_FILE_FLAGS += $(ARCFLAGS)
 ../../Sources/Views/PRLegendView.m_FILE_FLAGS += $(ARCFLAGS)
@@ -45,6 +46,10 @@ t_PRProcessMonitor_OBJC_FILES = t_PRProcessMonitor.m \
 	../../Sources/Model/PRProcessMonitor.m ../../Sources/Model/PRProcessInfo.m
 t_PRAllocationTrace_OBJC_FILES = t_PRAllocationTrace.m \
 	../../Sources/Model/PRAllocationTrace.m \
+	../../Sources/Backends/PRPrivilegedTask.m \
+	../../Sources/Backends/PRRecorder.m $(MODEL_FILES)
+t_PRDTraceRecorder_OBJC_FILES = t_PRDTraceRecorder.m \
+	../../Sources/Backends/PRDTraceRecorder.m \
 	../../Sources/Backends/PRPrivilegedTask.m \
 	../../Sources/Backends/PRRecorder.m $(MODEL_FILES)
 

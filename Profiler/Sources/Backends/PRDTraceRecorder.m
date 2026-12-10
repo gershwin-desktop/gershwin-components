@@ -41,6 +41,30 @@
     return YES;
 }
 
++ (BOOL)commandWordsSurviveSplitting:(NSArray *)words
+{
+    NSCharacterSet *space = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    for (NSString *word in words) {
+        if ([word length] == 0 ||
+            [word rangeOfCharacterFromSet:space].location != NSNotFound)
+            return NO;
+    }
+    return YES;
+}
+
++ (NSString *)launchScriptForCommandWords:(NSArray *)words
+{
+    NSMutableString *script = [NSMutableString stringWithString:@"exec"];
+    for (NSString *word in words) {
+        /* Inside single quotes only the quote itself needs care. */
+        NSString *escaped = [word stringByReplacingOccurrencesOfString:@"'"
+                                                            withString:@"'\\''"];
+        [script appendFormat:@" '%@'", escaped];
+    }
+    [script appendString:@"\n"];
+    return script;
+}
+
 - (NSString *)scriptForRequest
 {
     NSMutableString *script = [NSMutableString string];
@@ -97,8 +121,33 @@
     } else {
         NSMutableArray *words = [NSMutableArray arrayWithObject:[_request launchPath]];
         [words addObjectsFromArray:[_request arguments]];
+        NSString *command = [words componentsJoinedByString:@" "];
+        if (![PRDTraceRecorder commandWordsSurviveSplitting:words]) {
+            /* The pid provider sets its probes in the program dtrace
+               starts, so a shell that execs the real program would lose
+               them; the profile provider only filters on the process ID,
+               which exec keeps. */
+            if ([_request mode] != PRProfileModeCPU)
+                return [self failWithMessage:
+                        @"DTrace cannot pass arguments that contain spaces "
+                        @"to a program whose memory it records. Rename the "
+                        @"files or start the program first and record it "
+                        @"by its process."
+                                       error:error];
+            NSString *launchPath = [_workDirectory stringByAppendingPathComponent:@"launch.sh"];
+            if (![PRDTraceRecorder commandWordsSurviveSplitting:@[launchPath]])
+                return [self failWithMessage:
+                        @"The temporary folder has a space in its path, so "
+                        @"DTrace cannot start the program with these arguments."
+                                       error:error];
+            if (![[PRDTraceRecorder launchScriptForCommandWords:words]
+                    writeToFile:launchPath atomically:YES
+                       encoding:NSUTF8StringEncoding error:error])
+                return NO;
+            command = [@"/bin/sh " stringByAppendingString:launchPath];
+        }
         [arguments addObject:@"-c"];
-        [arguments addObject:[words componentsJoinedByString:@" "]];
+        [arguments addObject:command];
     }
 
     NSTask *task = [PRPrivilegedTask taskForTool:dtrace
