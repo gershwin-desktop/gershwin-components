@@ -79,6 +79,7 @@ static NSMenu *KCSubmenu(NSMenu *main, NSString *title)
   KCAddItem(m, @"Keychain", @selector(showKeychainWindow:), @"1");
   [m addItem: [NSMenuItem separatorItem]];
   KCAddItem(m, @"Minimize", @selector(performMiniaturize:), @"m");
+  KCAddItem(m, @"Zoom", @selector(performZoom:), @"");
   [NSApp setWindowsMenu: m];
 
   [NSApp setMainMenu: main];
