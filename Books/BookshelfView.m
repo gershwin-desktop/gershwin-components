@@ -17,7 +17,6 @@ static const CGFloat kTopInset = 24.0;
 @interface BookshelfView ()
 {
   NSMutableArray<NSValue *> *_bookRects;
-  NSImage *_wood;
   NSTimeInterval _lastClickTime;
   NSInteger _lastClickIndex;
 }
@@ -32,21 +31,9 @@ static const CGFloat kTopInset = 24.0;
     {
       _bookRects = [NSMutableArray array];
       _selectedIndex = -1;
-      _wood = [self bundleImage:@"wood"];
       [self registerForDraggedTypes:@[ NSFilenamesPboardType ]];
     }
   return self;
-}
-
-- (NSImage *)bundleImage:(NSString *)name
-{
-  NSImage *img = [NSImage imageNamed:name];
-  if (img == nil)
-    {
-      NSString *p = [[NSBundle mainBundle] pathForResource:name ofType:@"png"];
-      if (p) img = [[NSImage alloc] initWithContentsOfFile:p];
-    }
-  return img;
 }
 
 - (void)setBooks:(NSArray<LibraryBook *> *)books
@@ -141,21 +128,7 @@ static const CGFloat kTopInset = 24.0;
 - (void)drawRect:(NSRect)dirty
 {
   NSRect b = [self bounds];
-  if (_wood)
-    {
-      // WHY: patterns are anchored to the window's lower-left corner, so a
-      // window resized at its bottom edge slid the wood under the books.
-      // Anchoring to the view's top-left corner keeps it still.
-      [[NSGraphicsContext currentContext]
-          setPatternPhase:[self convertPoint:NSZeroPoint toView:nil]];
-      [[NSColor colorWithPatternImage:_wood] set];
-      NSRectFill(b);
-    }
-  else
-    {
-      [[NSColor colorWithCalibratedRed:0.35 green:0.22 blue:0.12 alpha:1.0] set];
-      NSRectFill(b);
-    }
+  [self drawBackWallInRect:b dirtyRect:dirty];
 
   NSInteger rows = (NSInteger)([_bookRects count] == 0 ? 1 :
       (ceil((double)[_bookRects count] / (double)[[self class] booksPerRowForWidth:b.size.width])));
@@ -170,6 +143,44 @@ static const CGFloat kTopInset = 24.0;
     {
       [self drawSpine:[_bookRects[i] rectValue] book:_books[i] selected:(i == _selectedIndex)];
     }
+
+  if ([_books count] == 0)
+    {
+      [self drawEmptyHint];
+    }
+}
+
+// The shelf's back wall: a dark walnut gradient with faint horizontal grain,
+// drawn rather than tiled from an image so it scales without seams.
+- (void)drawBackWallInRect:(NSRect)r dirtyRect:(NSRect)dirty
+{
+  NSGradient *g = [[NSGradient alloc]
+      initWithStartingColor:[NSColor colorWithCalibratedRed:0.36 green:0.23 blue:0.13 alpha:1.0]
+                endingColor:[NSColor colorWithCalibratedRed:0.27 green:0.16 blue:0.08 alpha:1.0]];
+  [g drawInRect:r angle:0.0];
+
+  // Deterministic grain: every line's position and strength depend only on
+  // its y, so the wall looks the same on every redraw and while scrolling.
+  for (CGFloat y = 3.0 * floor(NSMinY(dirty) / 3.0); y < NSMaxY(dirty); y += 3.0)
+    {
+      CGFloat strength = 0.5 + 0.5 * sin(y * 0.37) * sin(y * 0.053);
+      [[NSColor colorWithCalibratedWhite:0.0 alpha:0.10 * strength] set];
+      NSRectFillUsingOperation(NSMakeRect(NSMinX(dirty), y, NSWidth(dirty), 1.0), NSCompositeSourceOver);
+    }
+}
+
+- (void)drawEmptyHint
+{
+  NSString *hint = @"No books yet. Click Add Book or drag EPUB files here.";
+  NSDictionary *attrs = @{ NSFontAttributeName: [NSFont systemFontOfSize:13.0],
+                           NSForegroundColorAttributeName: [NSColor colorWithCalibratedWhite:0.80 alpha:1.0] };
+  NSSize ts = [hint sizeWithAttributes:attrs];
+  NSRect visible = [self visibleRect];
+  // Centered on the empty top shelf, so the hint sits where books would.
+  CGFloat shelfMidY = kTopInset + (kShelfHeight - kBoardThickness) / 2.0;
+  [hint drawAtPoint:NSMakePoint(floor(NSMidX(visible) - ts.width / 2.0),
+                                floor(shelfMidY - ts.height / 2.0))
+     withAttributes:attrs];
 }
 
 - (void)drawShelfBoard:(NSRect)r

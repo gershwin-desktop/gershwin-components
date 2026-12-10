@@ -56,9 +56,6 @@ Books_HEADER_FILES = \
 
 Books_RESOURCE_FILES = \
 	Books.png \
-	wood.png \
-	shelf.png \
-	book-placeholder.png \
 	BooksInfo.plist
 
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0 -Wno-protocol
