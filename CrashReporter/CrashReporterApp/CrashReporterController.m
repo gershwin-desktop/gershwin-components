@@ -10,6 +10,7 @@
 #import <GSCrashConstants.h>
 #import <GSCrashPlatform.h>
 #import "AppearanceMetrics.h"
+#import "GSCrashReportText.h"
 
 @class GSCrashDetailsWindowController;
 
@@ -71,16 +72,6 @@ static BOOL
 gscr_tool_available (NSString *tool)
 {
   return gscr_path_for_tool (tool) != nil;
-}
-
-static NSString *
-gscr_fmt_date (NSDate *date)
-{
-  if (date == nil)
-    return @"unknown";
-  NSDateFormatter *f = [[NSDateFormatter alloc] init];
-  [f setDateFormat:@"d MMMM yyyy, HH:mm:ss"];
-  return [f stringFromDate:date];
 }
 
 /* ------------------------------------------------------------------ */
@@ -172,99 +163,26 @@ gscr_alert_for_report (GSCrashReport *report)
     initWithFrame:[[win contentView] bounds]];
   [tv setEditable:NO];
   [tv setSelectable:YES];
-  [tv setFont:[NSFont userFixedPitchFontOfSize:10]];
-  [tv setString:[self detailString]];
+  [tv setTextContainerInset:NSMakeSize (METRICS_SPACE_8, METRICS_SPACE_8)];
+  /* Long paths and frames scroll sideways instead of wrapping into the
+     label column */
+  [tv setHorizontallyResizable:YES];
+  [tv setMaxSize:NSMakeSize (FLT_MAX, FLT_MAX)];
+  [[tv textContainer] setWidthTracksTextView:NO];
+  [[tv textContainer] setContainerSize:NSMakeSize (FLT_MAX, FLT_MAX)];
+  [tv setString:[GSCrashReportText detailsForReport:_report]];
+  /* The labels and backtraces line up in columns only in a monospaced
+     face. The user's fixed-pitch font is Courier, which the system does
+     not ship, so GNUstep substitutes a proportional face; Source Code Pro
+     is the monospaced face installed with the system fonts. */
+  [tv setFont:[[NSFontManager sharedFontManager]
+                fontWithFamily:@"Source Code Pro"
+                        traits:0
+                        weight:5
+                          size:11]];
   [scroll setDocumentView:tv];
   [[win contentView] addSubview:scroll];
   return self;
-}
-
-- (NSString *)detailString
-{
-  GSCrashReport *r = _report;
-  NSMutableString *s = [NSMutableString string];
-
-  void (^sec)(NSString *) = ^(NSString *name){
-    [s appendFormat:@"\n%@\n%@\n", name,
-          [@"" stringByPaddingToLength:[name length]
-                            withString:@"-"
-                       startingAtIndex:0]];
-  };
-
-  sec (@"Application");
-  [s appendFormat:@"  Name:    %@\n", r.applicationName ?: @"unknown"];
-  [s appendFormat:@"  Version: %@\n", r.applicationVersion ?: @"unknown"];
-  [s appendFormat:@"  PID:     %d\n", (int)r.pid];
-  [s appendFormat:@"  Exec:    %@\n", r.executablePath ?: @"unknown"];
-  [s appendFormat:@"  UID:     %d\n", (int)r.uid];
-
-  sec (@"System");
-  [s appendFormat:@"  Host:      %@\n", r.hostname ?: @"unknown"];
-  [s appendFormat:@"  OS:        %@ %@\n", r.osName ?: @"unknown",
-                  r.osVersion ?: @""];
-  [s appendFormat:@"  Arch:      %@\n", r.architecture ?: @"unknown"];
-  [s appendFormat:@"  GNUstep:   base %@ / gui %@\n",
-                  r.gnustepBaseVersion ?: @"unknown",
-                  r.gnustepGuiVersion ?: @"unknown"];
-  [s appendFormat:@"  Build ID:  %@\n", r.buildID ?: @"unknown"];
-  [s appendFormat:@"  Time:      %@\n", gscr_fmt_date (r.timestamp)];
-
-  sec (@"Crash");
-  [s appendFormat:@"  Signal:       %@\n", r.signal ?: @"unknown"];
-  [s appendFormat:@"  Fault:        %@\n", r.faultAddress ?: @"unknown"];
-  [s appendFormat:@"  Thread:       %ld\n", (long)r.crashingThread];
-  [s appendFormat:@"  Instruction:  %@\n", r.instructionPointer ?: @"unknown"];
-  [s appendFormat:@"  Stack:        %@\n", r.stackPointer ?: @"unknown"];
-  [s appendFormat:@"  Core:         %@\n",
-                  r.coreAvailable ? @"available" : @"UNAVAILABLE"];
-  if (r.coreAvailable == NO && r.coreUnavailableReason)
-    [s appendFormat:@"    reason: %@\n", r.coreUnavailableReason];
-  [s appendFormat:@"  Symbols:      %@\n",
-                  r.symbolsAvailable ? @"available" : @"unavailable"];
-
-  sec (@"Exception");
-  [s appendFormat:@"  Name:   %@\n", r.exceptionName ?: @"(none)"];
-  [s appendFormat:@"  Reason: %@\n", r.exceptionReason ?: @"(none)"];
-
-  sec (@"Crashing Thread");
-  [s appendFormat:@"  Thread %ld:\n", (long)r.crashingThread];
-  for (NSString *line in r.backtrace)
-    [s appendFormat:@"    %@\n", line];
-
-  sec (@"Other Threads");
-  for (NSDictionary *t in r.threads)
-    {
-      if ([t[@"crashed"] boolValue])
-        continue;
-      [s appendFormat:@"  Thread %@ (%@):\n", t[@"id"], t[@"name"] ?: @""];
-      NSArray *frames = t[@"frames"];
-      for (NSString *fl in frames)
-        [s appendFormat:@"    %@\n", fl];
-    }
-  if ([r.threads count] == 0)
-    [s appendString:@"  (no thread data)\n"];
-
-  sec (@"Loaded Libraries");
-  for (NSString *lib in r.loadedLibraries)
-    [s appendFormat:@"  %@\n", lib];
-  if ([r.loadedLibraries count] == 0)
-    [s appendString:@"  (none recorded)\n"];
-
-  sec (@"Crash Files");
-  [s appendFormat:@"  Directory: %@\n", r.crashDirectory ?: @"unknown"];
-  [s appendFormat:@"  Core:      %@\n", r.coreDumpPath ?: @"(none)"];
-  [s appendFormat:@"  Report:    %@\n",
-                  [r.crashDirectory
-                    stringByAppendingPathComponent:GSCrashReportJSON]];
-
-  if (r.diagnosis)
-    {
-      sec (@"Diagnosis");
-      [s appendFormat:@"  %@ (%@)\n", r.diagnosis,
-                      r.diagnosisConfidence ?: @"Unknown"];
-    }
-
-  return s;
 }
 
 @end
@@ -592,7 +510,7 @@ gscr_alert_for_report (GSCrashReport *report)
   if ([id isEqualToString:@"app"])
     return r.applicationName ?: @"(unknown)";
   if ([id isEqualToString:@"date"])
-    return gscr_fmt_date (r.timestamp);
+    return [GSCrashReportText stringFromDate:r.timestamp];
   if ([id isEqualToString:@"signal"])
     return r.signal ?: @"?";
   return nil;

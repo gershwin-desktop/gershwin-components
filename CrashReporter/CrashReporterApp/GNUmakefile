@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 APP_NAME = CrashReporter
 
 CrashReporter_OBJC_FILES = \
-    CrashReporter.m CrashReporterController.m \
+    CrashReporter.m CrashReporterController.m GSCrashReportText.m \
     ../Library/GSCrashConstants.m \
     ../Library/GSCrashReport.m \
     ../Library/GSCrashReporter.m \

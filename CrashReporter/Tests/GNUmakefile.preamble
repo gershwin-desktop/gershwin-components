@@ -1,0 +1,9 @@
+# The details text is Foundation only, so these run headless:
+#     gnustep-tests --sequential .
+# The units under test are ARC, the test is not (the ObjectTesting macros
+# send explicit retain/release), so ARC is switched on per source file.
+REPORT_SOURCES = ../CrashReporterApp/GSCrashReportText.m \
+    ../Library/GSCrashReport.m ../Library/GSCrashConstants.m
+ADDITIONAL_INCLUDE_DIRS += -I../CrashReporterApp -I../Library
+t_ReportText_OBJC_FILES += $(REPORT_SOURCES)
+$(foreach f,$(REPORT_SOURCES),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
