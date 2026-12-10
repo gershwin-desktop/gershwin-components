@@ -148,9 +148,16 @@ static const CGFloat kMaxImageWidth = 420.0;
 
 #pragma mark Fonts
 
+/* Body text is never bold; bold comes only from markup. The theme's font
+ * resolution caches one face per (family, size), so -userFontOfSize: can
+ * hand back whichever face of the family was resolved first at that size -
+ * in practice the bold title bar font - which rendered every paragraph
+ * bold. Clearing the trait keeps the user's family and size. */
 - (NSFont *)bodyFont
 {
-    return [NSFont userFontOfSize: _userSize];
+    return [[NSFontManager sharedFontManager]
+        convertFont: [NSFont userFontOfSize: _userSize]
+        toNotHaveTrait: NSBoldFontMask];
 }
 
 /* Heuristic: does this font face name look monospaced? GNUstep's
@@ -216,15 +223,16 @@ static const CGFloat kMaxImageWidth = 420.0;
     return best;
 }
 
-/* The system's fixed-pitch (monospaced) font for code blocks and tables.
+/* The system's fixed-pitch (monospaced) font for code blocks, tables and
+ * inline code runs.
  * GNUstep may "resolve" -userFixedPitchFontOfSize: to a proportional
  * substitute (e.g. when Courier is missing) without returning nil, so we
  * only trust it when the resolved face actually looks monospaced. Otherwise
  * we prefer "Source Code Pro" when installed, then any other monospaced
  * face, so code never renders in a proportional face. */
-- (NSFont *)monoFont
+- (NSFont *)monoFontOfSize:(CGFloat)size
 {
-    NSFont *font = [NSFont userFixedPitchFontOfSize: _userSize];
+    NSFont *font = [NSFont userFixedPitchFontOfSize: size];
     if ([self fontLooksMonospaced: font])
       {
         return font;
@@ -236,7 +244,7 @@ static const CGFloat kMaxImageWidth = 420.0;
       }
     if (name != nil)
       {
-        font = [NSFont fontWithName: name size: _userSize];
+        font = [NSFont fontWithName: name size: size];
       }
     if (![self fontLooksMonospaced: font])
       {
@@ -263,7 +271,7 @@ static const CGFloat kMaxImageWidth = 420.0;
 
     if (style & GSHelpTextStyleCode)
       {
-        font = [NSFont userFixedPitchFontOfSize: [font pointSize]];
+        font = [self monoFontOfSize: [font pointSize]];
       }
     if (style & GSHelpTextStyleBold)
       {
@@ -500,7 +508,7 @@ static const CGFloat kMaxImageWidth = 420.0;
 
     /* SPEC 48: code must copy as source text - no prefixes added,
      * only presentation attributes around it. */
-    NSFont *font = [self monoFont];
+    NSFont *font = [self monoFontOfSize: _userSize];
     /* The gap above the code block is a real pinned-height blank line. */
     [self beginBlockSpaceBefore: kBlockGap toString: out];
     NSParagraphStyle *style = [self bodyStyleIndent: indent
