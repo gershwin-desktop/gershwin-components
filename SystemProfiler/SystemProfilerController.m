@@ -37,6 +37,7 @@ static const float SP_WINDOW_HEIGHT = 500.0;
     NSTextField *_timeField;
     NSTimer *_timeTimer;
 }
+- (NSString *)_applicationName;
 - (void)_setupMenu;
 - (void)_buildDataModel;
 - (void)_createWindow;
@@ -222,17 +223,24 @@ static const float SP_WINDOW_HEIGHT = 500.0;
     [self _setupMenu];
 }
 
+/* The executable is called SystemProfiler, so the name people read comes
+   from the bundle instead of the process. */
+- (NSString *)_applicationName
+{
+    return [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleName"];
+}
+
 - (void)_setupMenu
 {
-    NSString *appName = [[NSProcessInfo processInfo] processName];
+    NSString *appName = [self _applicationName];
 
-    NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:@"MainMenu"];
+    NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:appName];
 
     // ---- Application menu ----
     NSMenuItem *appItem = [[NSMenuItem alloc] initWithTitle:appName action:NULL keyEquivalent:@""];
     NSMenu *appMenu = [[NSMenu alloc] initWithTitle:appName];
 
-    [appMenu addItemWithTitle:@"About SystemProfiler..."
+    [appMenu addItemWithTitle:[NSString stringWithFormat:@"About %@", appName]
                        action:@selector(showAbout:)
                 keyEquivalent:@""];
 
@@ -243,6 +251,7 @@ static const float SP_WINDOW_HEIGHT = 500.0;
                 keyEquivalent:@""];
     NSMenu *servicesMenu = [[NSMenu alloc] initWithTitle:@"Services"];
     [[appMenu itemAtIndex:[appMenu numberOfItems] - 1] setSubmenu:servicesMenu];
+    [NSApp setServicesMenu:servicesMenu];
 
     [appMenu addItem:[NSMenuItem separatorItem]];
 
@@ -251,47 +260,41 @@ static const float SP_WINDOW_HEIGHT = 500.0;
                 keyEquivalent:@"h"];
     [appMenu addItemWithTitle:@"Hide Others"
                        action:@selector(hideOtherApplications:)
-                keyEquivalent:@"h"];
-    [[[appMenu itemArray] lastObject] setKeyEquivalentModifierMask:NSAlternateKeyMask | NSCommandKeyMask];
+                keyEquivalent:@""];
     [appMenu addItemWithTitle:@"Show All"
                        action:@selector(unhideAllApplications:)
                 keyEquivalent:@""];
 
     [appMenu addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *quitItem = (NSMenuItem *)[appMenu addItemWithTitle:[NSString stringWithFormat:@"Quit %@", appName]
-                                              action:@selector(terminate:)
-                                       keyEquivalent:@"q"];
-    [quitItem setTarget:NSApp];
+    [appMenu addItemWithTitle:[NSString stringWithFormat:@"Quit %@", appName]
+                       action:@selector(terminate:)
+                keyEquivalent:@"q"];
 
     [appItem setSubmenu:appMenu];
     [mainMenu addItem:appItem];
-
-    // ---- File menu ----
-    NSMenuItem *fileItem = [[NSMenuItem alloc] initWithTitle:@"File" action:NULL keyEquivalent:@""];
-    NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:@"File"];
-
-    [fileMenu addItemWithTitle:@"Close"
-                        action:@selector(performClose:)
-                 keyEquivalent:@"w"];
-
-    [fileItem setSubmenu:fileMenu];
-    [mainMenu addItem:fileItem];
 
     // ---- Edit menu ----
     NSMenuItem *editItem = [[NSMenuItem alloc] initWithTitle:@"Edit" action:NULL keyEquivalent:@""];
     NSMenu *editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
 
-    [editMenu addItemWithTitle:@"Undo" action:@selector(undo:) keyEquivalent:@"z"];
-    [editMenu addItemWithTitle:@"Redo" action:@selector(redo:) keyEquivalent:@"Z"];
-    [editMenu addItem:[NSMenuItem separatorItem]];
-    [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
     [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
-    [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
     [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
 
     [editItem setSubmenu:editMenu];
     [mainMenu addItem:editItem];
+
+    // ---- Window menu ----
+    NSMenuItem *windowItem = [[NSMenuItem alloc] initWithTitle:@"Window" action:NULL keyEquivalent:@""];
+    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
+
+    [windowMenu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [windowMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
+    [windowMenu addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
+
+    [windowItem setSubmenu:windowMenu];
+    [mainMenu addItem:windowItem];
+    [NSApp setWindowsMenu:windowMenu];
 
     [NSApp setMainMenu:mainMenu];
 }
@@ -302,7 +305,7 @@ static const float SP_WINDOW_HEIGHT = 500.0;
 {
     (void)sender;
 
-    NSString *appName = [[NSProcessInfo processInfo] processName];
+    NSString *appName = [self _applicationName];
     NSString *version = @"1.0";
     NSString *buildInfo = [NSString stringWithFormat:@"%@ %@, %@",
         [SystemInfo distributionName], [SystemInfo osVersion],
