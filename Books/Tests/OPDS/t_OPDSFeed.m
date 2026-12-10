@@ -57,6 +57,10 @@ int main(void)
          "summary is the Summary paragraph without its label");
     PASS([d.summary rangeOfString:@"\n"].location == NSNotFound,
          "summary is one line");
+    PASS_EQUAL(d.summary,
+               @"\"Pride and Prejudice\" by Jane Austen is a novel published in 1813. "
+               @"It follows Elizabeth Bennet.",
+               "the automatically generated summary note is left out");
     PASS(d.epubURL != nil, "EPUB link is found");
 
     OPDSEntry *listed = [OPDSEntry entryWithTitle:@"Pride and Prejudice" author:nil];

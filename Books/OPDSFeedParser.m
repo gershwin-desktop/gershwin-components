@@ -45,6 +45,18 @@ static NSString *OneLine(NSString *s)
   return [kept componentsJoinedByString:@" "];
 }
 
+/* Project Gutenberg ends its generated summaries with a note saying so; it
+ * tells a reader nothing about the book, so it is left out. */
+static NSString *WithoutGeneratedNote(NSString *s)
+{
+  NSString *note = @"(This is an automatically generated summary.)";
+  if ([s hasSuffix:note])
+    {
+      return Trimmed([s substringToIndex:[s length] - [note length]]);
+    }
+  return s;
+}
+
 @implementation OPDSXMLParser
 {
   NSMutableString *_text;
@@ -199,7 +211,8 @@ didStartElement:(NSString *)elementName
             {
               if ([para hasPrefix:@"Summary:"] && _current.summary == nil)
                 {
-                  _current.summary = Trimmed([para substringFromIndex:8]);
+                  _current.summary =
+                    WithoutGeneratedNote(Trimmed([para substringFromIndex:8]));
                 }
             }
           _paragraphs = nil;
