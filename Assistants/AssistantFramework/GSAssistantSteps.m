@@ -244,6 +244,8 @@ static NSBundle *getFrameworkBundle() {
 
 - (NSView *)createProgressView {
     GSProgressContentView *containerView = [[GSProgressContentView alloc] initWithFrame:NSZeroRect];
+    // Lays its controls out from whatever area the window gives it
+    [containerView setAutoresizingMask:(NSViewWidthSizable | NSViewHeightSizable)];
 
     // Current task label
     NSTextField *taskLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];

@@ -39,6 +39,15 @@ static const CGFloat kSATopGap      = 12.0;    /* clears the card description */
     NSView *_designView;
 }
 
+- (instancetype)initWithFrame:(NSRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        /* Asks the assistant framework for the whole card, so the design can
+         * be centered in it. */
+        [self setAutoresizingMask:(NSViewWidthSizable | NSViewHeightSizable)];
+    }
+    return self;
+}
+
 - (void)dealloc {
     [_designView release];
     [super dealloc];

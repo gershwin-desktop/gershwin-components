@@ -1174,15 +1174,27 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
             descBlockHeight = descHeight + 6.0;
         }
 
-        // Place step view below the description inside the card with optimized padding to maximize vertical space
+        // Place step view below the description inside the card
         NSView *stepContentView = [currentStep stepView];
         if (stepContentView) {
             NSRect inner = NSInsetRect(_installerContentCardView.bounds, 12.0, 12.0);
-            NSRect innerAdjusted = NSMakeRect(inner.origin.x,
-                                              inner.origin.y,
-                                              inner.size.width,
-                                              inner.size.height - descBlockHeight);
-            [stepContentView setFrame:innerAdjusted];
+            NSRect area = NSMakeRect(inner.origin.x,
+                                     inner.origin.y,
+                                     inner.size.width,
+                                     inner.size.height - descBlockHeight);
+            /* Most step views are fixed designs whose controls are placed
+             * from their bottom edge.  Stretching such a view to the full
+             * card pushes its controls to the bottom and leaves a gap under
+             * the description, so only views that say they can grow are
+             * stretched; the others keep their height and start right
+             * below the description, the way a page reads. */
+            NSRect frame = area;
+            if (([stepContentView autoresizingMask] & NSViewHeightSizable) == 0) {
+                CGFloat height = MIN(NSHeight([stepContentView frame]), NSHeight(area));
+                frame.origin.y = NSMaxY(area) - height;
+                frame.size.height = height;
+            }
+            [stepContentView setFrame:frame];
             [_installerContentCardView addSubview:stepContentView];
         }
     }
