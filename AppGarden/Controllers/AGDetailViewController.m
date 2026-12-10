@@ -556,10 +556,14 @@ static const CGFloat kAGDetailTightGap = 4.0;
   [alert setMessageText:[NSString stringWithFormat:
       NSLocalizedString(@"Remove %@?", @""), [_app displayName]]];
   [alert setInformativeText:NSLocalizedString(@"The application file is moved to the Trash, so you can put it back if you change your mind.", @"")];
-  [alert addButtonWithTitle:NSLocalizedString(@"Remove", @"")];
+  /* Cancel comes first, so it is the default and Return keeps the app;
+   * only the Remove button itself removes it. */
   [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"")];
-  if ([alert runModal] != NSAlertFirstButtonReturn)
-    return;
+  [alert addButtonWithTitle:NSLocalizedString(@"Remove", @"")];
+  if ([alert runModal] != NSAlertSecondButtonReturn)
+    {
+      return;
+    }
 
   NSError *error = nil;
   if (![_installer removeApp:_app error:&error])
