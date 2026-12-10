@@ -514,8 +514,12 @@ static NSString *const kCustomSize = @"Custom";
                 NSLocalizedString(@"Xephyr on display %@ was closed.", @""), display]];
         } else {
             NSString *log = [self excerptOfLog:xephyrLogPath];
-            NSString *message = [NSString stringWithFormat:
-                NSLocalizedString(@"Xephyr exited with status %d.", @""), status];
+            // A clean exit before the display opened is no numbered error,
+            // and "status 0" only puzzles
+            NSString *message = (status == 0)
+                ? NSLocalizedString(@"Xephyr quit before its display was ready.", @"")
+                : [NSString stringWithFormat:
+                    NSLocalizedString(@"Xephyr exited with status %d.", @""), status];
             if ([log length] > 0) {
                 message = [NSString stringWithFormat:@"%@\n%@", message, log];
             }

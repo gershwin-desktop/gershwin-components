@@ -32,6 +32,7 @@
 "Xephyr is running on display %@." = "Xephyr läuft auf Display %@.";
 "Xephyr on display %@ was closed." = "Xephyr auf Display %@ wurde geschlossen.";
 "Xephyr exited with status %d." = "Xephyr wurde mit Status %d beendet.";
+"Xephyr quit before its display was ready." = "Xephyr wurde beendet, bevor sein Display bereit war.";
 "Xephyr did not open display %@ within %d seconds." = "Xephyr hat Display %@ nicht innerhalb von %d Sekunden geöffnet.";
 "The command exited with status %d." = "Der Befehl wurde mit Status %d beendet.";
 "The width must be a number between %ld and %ld." = "Die Breite muss eine Zahl zwischen %ld und %ld sein.";
