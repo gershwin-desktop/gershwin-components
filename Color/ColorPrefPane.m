@@ -245,7 +245,7 @@ static const CGFloat kColorLabelWidth = 120.0;
         _selectedDisplayName = [previousSelection retain];
     } else {
         [_displayPopup selectItemAtIndex:0];
-        _selectedDisplayName = [[[_displayPopup titleOfSelectedItem] retain] retain];
+        _selectedDisplayName = [[_displayPopup titleOfSelectedItem] retain];
     }
 
     [self displaySelectionChanged:nil];
@@ -257,6 +257,7 @@ static const CGFloat kColorLabelWidth = 120.0;
     if (!name) return;
     [_selectedDisplayName release];
     _selectedDisplayName = [name retain];
+    [_selectedProfilePath release];
     _selectedProfilePath = [[_profilePaths objectForKey:name] retain];
     if (!_selectedProfilePath) {
         _selectedProfilePath = [[_displayManager savedProfileForDisplay:name] retain];
