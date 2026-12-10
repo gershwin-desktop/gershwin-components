@@ -132,9 +132,10 @@ extern const CGFloat GSAssistantInstallerButtonAreaHeight;
                                 icon:(nullable NSImage *)icon
                                steps:(NSArray<id<GSAssistantStepProtocol>> *)steps;
 
-// Sets up the shared minimal main menu (About, Quit, Edit) for assistant apps
-// that otherwise run without a menu bar.  Called automatically when an
-// assistant window is created.
+// Installs the standard menu bar (application, Edit and Window menus) unless
+// the app already has a main menu.  Called automatically when an assistant
+// window is created; an app that wants to add items calls it first and then
+// extends the menus.
 + (void)setupMainMenu;
 
 // Step Management

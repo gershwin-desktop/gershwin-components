@@ -3,27 +3,8 @@
 /* Application title */
 "Install Operating System" = "Betriebssystem installieren";
 
-/* App menu */
-"Installer" = "Installationsprogramm";
-"About Installer" = "Über das Installationsprogramm";
-"Hide Installer" = "Installationsprogramm ausblenden";
-"Hide Others" = "Andere ausblenden";
-"Show All" = "Alle einblenden";
-"Quit Installer" = "Installationsprogramm beenden";
-
-/* Edit menu */
-"Edit" = "Bearbeiten";
-"Cut" = "Ausschneiden";
-"Copy" = "Kopieren";
-"Paste" = "Einsetzen";
-"Select All" = "Alles auswählen";
-
 /* Window menu */
-"Window" = "Fenster";
-"Minimize" = "Im Dock ablegen";
-"Zoom" = "Zoomen";
 "Installer Log" = "Installationsprotokoll";
-"Bring All to Front" = "Alle nach vorne bringen";
 
 /* Welcome Step */
 "Welcome" = "Willkommen";

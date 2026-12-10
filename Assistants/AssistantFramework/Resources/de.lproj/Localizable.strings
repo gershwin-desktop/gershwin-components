@@ -54,3 +54,20 @@
 "Configure network settings" = "Netzwerkeinstellungen konfigurieren";
 "Test connection" = "Verbindung testen";
 "Verify connectivity" = "Konnektivität überprüfen";
+
+/* Menu bar */
+"About %@" = "Über %@";
+"Hide %@" = "%@ ausblenden";
+"Hide Others" = "Andere ausblenden";
+"Show All" = "Alle einblenden";
+"Quit %@" = "%@ beenden";
+"Edit" = "Bearbeiten";
+"Undo" = "Widerrufen";
+"Redo" = "Wiederholen";
+"Cut" = "Ausschneiden";
+"Copy" = "Kopieren";
+"Paste" = "Einsetzen";
+"Select All" = "Alles auswählen";
+"Window" = "Fenster";
+"Minimize" = "Minimieren";
+"Zoom" = "Zoomen";

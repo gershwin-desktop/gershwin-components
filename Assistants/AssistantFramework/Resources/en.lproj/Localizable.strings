@@ -54,3 +54,20 @@
 "Configure network settings" = "Configure network settings";
 "Test connection" = "Test connection";
 "Verify connectivity" = "Verify connectivity";
+
+/* Menu bar */
+"About %@" = "About %@";
+"Hide %@" = "Hide %@";
+"Hide Others" = "Hide Others";
+"Show All" = "Show All";
+"Quit %@" = "Quit %@";
+"Edit" = "Edit";
+"Undo" = "Undo";
+"Redo" = "Redo";
+"Cut" = "Cut";
+"Copy" = "Copy";
+"Paste" = "Paste";
+"Select All" = "Select All";
+"Window" = "Window";
+"Minimize" = "Minimize";
+"Zoom" = "Zoom";

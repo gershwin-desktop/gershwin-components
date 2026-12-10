@@ -170,18 +170,6 @@ int main(int argc, const char * argv[]) {
         SetupAssistantAppDelegate *appDelegate = [[SetupAssistantAppDelegate alloc] init];
         [NSApp setDelegate:appDelegate];
 
-        NSMenu *mainMenu = [[NSMenu alloc] init];
-        NSMenuItem *appMenuItem = [[NSMenuItem alloc] init];
-        [mainMenu addItem:appMenuItem];
-        [NSApp setMainMenu:mainMenu];
-
-        NSMenu *appMenu = [[NSMenu alloc] init];
-        NSMenuItem *quitMenuItem = [[NSMenuItem alloc] initWithTitle:@"Quit"
-                                                              action:@selector(terminate:)
-                                                       keyEquivalent:@"q"];
-        [appMenu addItem:quitMenuItem];
-        [appMenuItem setSubmenu:appMenu];
-
         [SetupAssistant showSetupAssistant];
         [NSApp run];
 

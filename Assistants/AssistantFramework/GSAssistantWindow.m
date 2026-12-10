@@ -133,46 +133,52 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 
 + (void)setupMainMenu
 {
-  /* Assistant apps are single-window wizards that otherwise run without a
-   * menu bar, which leaves no way to quit with the standard Cmd+Q (the
-   * DriveUI test harness quits apps with `press "Cmd+Q"`).  Install a shared
-   * minimal menu (About, Quit, Edit) only when the app does not already have
-   * one, so an assistant that builds its own menu keeps it.  Auto-validation
-   * is disabled so the items are never greyed out. */
+  /* Assistants are single-window apps, but they still get the standard menu
+   * bar so Hide, Quit, the editing shortcuts and Minimize work as they do
+   * everywhere else.  An assistant that builds its own menu keeps it. */
   if ([NSApp mainMenu] != nil)
     return;
 
-  NSString *appName = [[NSProcessInfo processInfo] processName];
-  NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:@""];
-  [mainMenu setAutoenablesItems:NO];
+  /* GNUstep's menu organizer looks the application menu up by this exact
+   * title and inserts a second, empty one when it does not find it, so use
+   * the same name it uses. */
+  NSString *appName = [[[NSBundle mainBundle] localizedInfoDictionary]
+                          objectForKey: @"ApplicationName"];
+  if (appName == nil)
+    appName = [[NSProcessInfo processInfo] processName];
 
-  /* Application menu: About only.  Quit belongs in the File menu (Gershwin
-   * convention for the assistants), so the app menu is just About. */
-  NSMenuItem *appItem = [[NSMenuItem alloc] initWithTitle: appName
-                                                   action: nil
-                                            keyEquivalent: @""];
+  NSMenu *mainMenu = [[NSMenu alloc] initWithTitle: appName];
+
   NSMenu *appMenu = [[NSMenu alloc] initWithTitle: appName];
-  [appMenu addItemWithTitle: GSAssistantLocalized(@"About", @"About menu item")
+  [appMenu addItemWithTitle: [NSString stringWithFormat:
+                               GSAssistantLocalized(@"About %@", @"About menu item"), appName]
                      action: @selector(orderFrontStandardAboutPanel:)
               keyEquivalent: @""];
-  [appItem setSubmenu: appMenu];
-  [mainMenu addItem: appItem];
+  [appMenu addItem: [NSMenuItem separatorItem]];
+  [appMenu addItemWithTitle: [NSString stringWithFormat:
+                               GSAssistantLocalized(@"Hide %@", @"Hide menu item"), appName]
+                     action: @selector(hide:)
+              keyEquivalent: @"h"];
+  NSMenuItem *hideOthers = (NSMenuItem *)[appMenu addItemWithTitle:
+                              GSAssistantLocalized(@"Hide Others", @"Hide Others menu item")
+                                              action: @selector(hideOtherApplications:)
+                                       keyEquivalent: @"h"];
+  [hideOthers setKeyEquivalentModifierMask: (NSCommandKeyMask | NSAlternateKeyMask)];
+  [appMenu addItemWithTitle: GSAssistantLocalized(@"Show All", @"Show All menu item")
+                     action: @selector(unhideAllApplications:)
+              keyEquivalent: @""];
+  [appMenu addItem: [NSMenuItem separatorItem]];
+  [appMenu addItemWithTitle: [NSString stringWithFormat:
+                               GSAssistantLocalized(@"Quit %@", @"Quit menu item"), appName]
+                     action: @selector(terminate:)
+              keyEquivalent: @"q"];
+  NSMenuItem *appItem = (NSMenuItem *)[mainMenu addItemWithTitle: appName
+                                            action: NULL
+                                     keyEquivalent: @""];
+  [mainMenu setSubmenu: appMenu forItem: appItem];
 
-  /* File menu: Quit (Cmd+Q). */
-  NSMenuItem *fileItem = [[NSMenuItem alloc] initWithTitle:
-    GSAssistantLocalized(@"File", @"File menu title") action: nil keyEquivalent: @""];
-  NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:
-    GSAssistantLocalized(@"File", @"File menu title")];
-  [fileMenu addItemWithTitle: GSAssistantLocalized(@"Quit", @"Quit menu item")
-                      action: @selector(terminate:)
-               keyEquivalent: @"q"];
-  [fileItem setSubmenu: fileMenu];
-  [mainMenu addItem: fileItem];
-
-  NSMenuItem *editItem = [[NSMenuItem alloc] initWithTitle:
-    GSAssistantLocalized(@"Edit", @"Edit menu title") action: nil keyEquivalent: @""];
-  NSMenu *editMenu = [[NSMenu alloc] initWithTitle:
-    GSAssistantLocalized(@"Edit", @"Edit menu title")];
+  NSString *editTitle = GSAssistantLocalized(@"Edit", @"Edit menu title");
+  NSMenu *editMenu = [[NSMenu alloc] initWithTitle: editTitle];
   [editMenu addItemWithTitle: GSAssistantLocalized(@"Undo", @"Undo menu item")
                       action: @selector(undo:) keyEquivalent: @"z"];
   [editMenu addItemWithTitle: GSAssistantLocalized(@"Redo", @"Redo menu item")
@@ -186,8 +192,24 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
                       action: @selector(paste:) keyEquivalent: @"v"];
   [editMenu addItemWithTitle: GSAssistantLocalized(@"Select All", @"Select All menu item")
                       action: @selector(selectAll:) keyEquivalent: @"a"];
-  [editItem setSubmenu: editMenu];
-  [mainMenu addItem: editItem];
+  NSMenuItem *editItem = (NSMenuItem *)[mainMenu addItemWithTitle: editTitle
+                                             action: NULL
+                                      keyEquivalent: @""];
+  [mainMenu setSubmenu: editMenu forItem: editItem];
+
+  NSString *windowTitle = GSAssistantLocalized(@"Window", @"Window menu title");
+  NSMenu *windowMenu = [[NSMenu alloc] initWithTitle: windowTitle];
+  [windowMenu addItemWithTitle: GSAssistantLocalized(@"Minimize", @"Minimize menu item")
+                        action: @selector(performMiniaturize:) keyEquivalent: @"m"];
+  [windowMenu addItemWithTitle: GSAssistantLocalized(@"Zoom", @"Zoom menu item")
+                        action: @selector(performZoom:) keyEquivalent: @""];
+  [windowMenu addItemWithTitle: GSAssistantLocalized(@"Close", @"Close menu item")
+                        action: @selector(performClose:) keyEquivalent: @"w"];
+  NSMenuItem *windowItem = (NSMenuItem *)[mainMenu addItemWithTitle: windowTitle
+                                               action: NULL
+                                        keyEquivalent: @""];
+  [mainMenu setSubmenu: windowMenu forItem: windowItem];
+  [NSApp setWindowsMenu: windowMenu];
 
   [NSApp setMainMenu: mainMenu];
 }
@@ -263,8 +285,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
         _assistantTitle = [title copy];
         _assistantIcon = icon;
 
-        /* Assistant apps have no menu bar; install the shared minimal menu
-         * (About, Quit, Edit) so Cmd+Q works. */
+        /* Unless the assistant built its own, give it the standard menu bar. */
         [GSAssistantWindow setupMainMenu];
 
         _stepsArray = [[NSMutableArray alloc] initWithArray:steps];

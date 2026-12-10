@@ -3,27 +3,8 @@
 /* Application title */
 "Install Operating System" = "Install Operating System";
 
-/* App menu */
-"Installer" = "Installer";
-"About Installer" = "About Installer";
-"Hide Installer" = "Hide Installer";
-"Hide Others" = "Hide Others";
-"Show All" = "Show All";
-"Quit Installer" = "Quit Installer";
-
-/* Edit menu */
-"Edit" = "Edit";
-"Cut" = "Cut";
-"Copy" = "Copy";
-"Paste" = "Paste";
-"Select All" = "Select All";
-
 /* Window menu */
-"Window" = "Window";
-"Minimize" = "Minimize";
-"Zoom" = "Zoom";
 "Installer Log" = "Installer Log";
-"Bring All to Front" = "Bring All to Front";
 
 /* Welcome Step */
 "Welcome" = "Welcome";
