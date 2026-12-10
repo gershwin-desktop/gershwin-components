@@ -45,3 +45,7 @@
 "The image server is busy. Try again in a few minutes." = "The image server is busy. Try again in a few minutes.";
 "The image server sent an answer that could not be read." = "The image server sent an answer that could not be read.";
 "This computer is not connected to the Internet." = "This computer is not connected to the Internet.";
+"Other Source" = "Other Source";
+"Address of a GitHub releases list or of an image file:" = "Address of a GitHub releases list or of an image file:";
+"OK" = "OK";
+"Cancel" = "Cancel";

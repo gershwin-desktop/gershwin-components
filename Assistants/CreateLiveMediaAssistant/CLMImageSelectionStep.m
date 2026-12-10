@@ -240,75 +240,9 @@
     
     NSInteger repoCount = (NSInteger)[CLMAvailableRepositories() count];
     if (selectedIndex == repoCount) { // Other...
-        NSAlert *alert = [NSAlert alertWithMessageText:@"Custom Repository"
-                                         defaultButton:@"OK"
-                                       alternateButton:@"Cancel"
-                                           otherButton:nil
-                             informativeTextWithFormat:@"Enter the GitHub API URL for releases:"];
-        
-        NSTextField *input = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 400, 24)];
-        [input setStringValue:NSLocalizedString(@"https://api.github.com/repos/owner/repo/releases", @"")];
-
-        if ([alert respondsToSelector:@selector(setAccessoryView:)]) {
-            // Newer AppKit/GNUstep may support accessory views on NSAlert
-            [(id)alert setAccessoryView:input];
-            NSInteger response = [alert runModal];
-            if (response == NSAlertDefaultReturn) {
-                NSString *customURL = [input stringValue];
-                if ([customURL length] > 0) {
-                    [self loadReleasesFromURL:customURL];
-                }
-            }
-        } else {
-            // Fallback for GNUstep without setAccessoryView: - create a small modal panel
-            NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 420, 120)
-                                                        styleMask:(NSTitledWindowMask | NSClosableWindowMask)
-                                                          backing:NSBackingStoreBuffered
-                                                            defer:NO];
-            [panel setTitle:@"Custom Repository"];
-            [panel center];
-
-            NSView *contentView = [panel contentView];
-
-            NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(12, 72, 396, 24)];
-            [label setStringValue:NSLocalizedString(@"Enter the GitHub API URL for releases:", @"")];
-            [label setBezeled:NO];
-            [label setDrawsBackground:NO];
-            [label setEditable:NO];
-            [label setSelectable:NO];
-            [contentView addSubview:label];
-
-            [input setFrame:NSMakeRect(12, 44, 396, 24)];
-            [contentView addSubview:input];
-
-            NSButton *okButton = [[NSButton alloc] initWithFrame:NSMakeRect(320, 10, 90, 24)];
-            [okButton setTitle:@"OK"];
-            [okButton setTarget:NSApp];
-            [okButton setAction:@selector(stopModal)];
-            [okButton setKeyEquivalent:@"\r"];
-            [contentView addSubview:okButton];
-
-            NSButton *cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(220, 10, 90, 24)];
-            [cancelButton setTitle:@"Cancel"];
-            [cancelButton setTarget:NSApp];
-            [cancelButton setAction:@selector(abortModal)];
-            [cancelButton setKeyEquivalent:@"\e"];
-            [contentView addSubview:cancelButton];
-
-            [panel setInitialFirstResponder:input];
-            [panel makeFirstResponder:input];
-
-            NSInteger response = [NSApp runModalForWindow:panel];
-            if (response == NSRunStoppedResponse) {
-                NSString *customURL = [input stringValue];
-                if ([customURL length] > 0) {
-                    [self loadReleasesFromURL:customURL];
-                }
-            }
-
-            // Clean up
-            [panel orderOut:nil];
-        }
+        /* Asked once the pop-up menu has closed: a modal panel run from
+         * inside the menu's tracking leaves the menu drawn on screen. */
+        [self performSelector:@selector(askForCustomSource) withObject:nil afterDelay:0];
     }
     else if (selectedIndex == repoCount + 1) { // Local ISO file...
         NSOpenPanel *openPanel = [NSOpenPanel openPanel];
@@ -337,6 +271,94 @@
         if (selectedIndex >= 0 && selectedIndex < (NSInteger)[repoURLs count]) {
             [self loadReleasesFromURL:[repoURLs objectAtIndex:selectedIndex]];
         }
+    }
+}
+
+/* Asks for the address of another image source: a GitHub releases list or
+ * a single image file.  Returns nil when the user cancels. */
+- (NSString *)runCustomSourcePanel
+{
+    const CGFloat width = 440.0;
+    const CGFloat fieldWidth = width - 2 * METRICS_CONTENT_SIDE_MARGIN;
+    const CGFloat buttonY = METRICS_CONTENT_BOTTOM_MARGIN;
+    const CGFloat fieldY = buttonY + METRICS_BUTTON_HEIGHT + METRICS_SPACE_16;
+    const CGFloat labelY = fieldY + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_8;
+    const CGFloat labelHeight = 17.0;
+    const CGFloat height = labelY + labelHeight + METRICS_CONTENT_TOP_MARGIN;
+
+    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
+                                                styleMask:NSTitledWindowMask
+                                                  backing:NSBackingStoreBuffered
+                                                    defer:NO];
+    [panel setTitle:NSLocalizedString(@"Other Source", @"")];
+    NSView *content = [panel contentView];
+
+    NSTextField *label = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, labelY, fieldWidth, labelHeight)];
+    [label setStringValue:NSLocalizedString(@"Address of a GitHub releases list or of an image file:", @"")];
+    [label setBezeled:NO];
+    [label setDrawsBackground:NO];
+    [label setEditable:NO];
+    [label setSelectable:NO];
+    [content addSubview:label];
+
+    NSTextField *field = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, fieldY, fieldWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    [field setStringValue:@"https://api.github.com/repos/owner/repo/releases"];
+    [content addSubview:field];
+
+    // Default button in the lower right corner, Cancel to its left
+    NSButton *okButton = [[NSButton alloc] initWithFrame:
+        NSMakeRect(width - METRICS_CONTENT_SIDE_MARGIN - METRICS_BUTTON_MIN_WIDTH, buttonY,
+                   METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
+    [okButton setTitle:NSLocalizedString(@"OK", @"")];
+    [okButton setBezelStyle:NSRoundedBezelStyle];
+    [okButton setKeyEquivalent:@"\r"];
+    [okButton setTarget:NSApp];
+    [okButton setAction:@selector(stopModal)];
+    [content addSubview:okButton];
+
+    NSButton *cancelButton = [[NSButton alloc] initWithFrame:
+        NSMakeRect(NSMinX([okButton frame]) - METRICS_BUTTON_HORIZ_INTERSPACE - METRICS_BUTTON_MIN_WIDTH,
+                   buttonY, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
+    [cancelButton setTitle:NSLocalizedString(@"Cancel", @"")];
+    [cancelButton setBezelStyle:NSRoundedBezelStyle];
+    [cancelButton setKeyEquivalent:@"\e"];
+    [cancelButton setTarget:NSApp];
+    [cancelButton setAction:@selector(abortModal)];
+    [content addSubview:cancelButton];
+
+    [panel center];
+    [panel setInitialFirstResponder:field];
+    [panel makeFirstResponder:field];
+    [field selectText:nil];
+    NSInteger response = [NSApp runModalForWindow:panel];
+    [panel orderOut:nil];
+
+    if (response != NSRunStoppedResponse) {
+        return nil;
+    }
+    return [[field stringValue] stringByTrimmingCharactersInSet:
+                [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+- (void)askForCustomSource
+{
+    NSString *customURL = [self runCustomSourcePanel];
+    if ([customURL length] > 0) {
+        [self loadReleasesFromURL:customURL];
+    } else {
+        [self selectPopUpItemForRequestedURL];
+    }
+}
+
+/* After a cancelled Other... the pop-up goes back to the source that is
+ * still shown in the list. */
+- (void)selectPopUpItemForRequestedURL
+{
+    NSUInteger index = [CLMAvailableRepositories() indexOfObject:_requestedURL];
+    if (index != NSNotFound) {
+        [_repositoryPopUp selectItemAtIndex:(NSInteger)index];
     }
 }
 

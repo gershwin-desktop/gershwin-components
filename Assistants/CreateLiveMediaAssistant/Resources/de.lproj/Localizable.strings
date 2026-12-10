@@ -45,3 +45,7 @@
 "The image server is busy. Try again in a few minutes." = "Der Image-Server ist ausgelastet. Versuchen Sie es in einigen Minuten erneut.";
 "The image server sent an answer that could not be read." = "Die Antwort des Image-Servers konnte nicht gelesen werden.";
 "This computer is not connected to the Internet." = "Dieser Computer ist nicht mit dem Internet verbunden.";
+"Other Source" = "Andere Quelle";
+"Address of a GitHub releases list or of an image file:" = "Adresse einer GitHub-Release-Liste oder einer Image-Datei:";
+"OK" = "OK";
+"Cancel" = "Abbrechen";

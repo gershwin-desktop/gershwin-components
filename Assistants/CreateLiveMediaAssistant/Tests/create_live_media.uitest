@@ -1,7 +1,8 @@
 #!/usr/bin/env run_uitest
 # CreateLiveMediaAssistant: the live-medium creation wizard must start, show
-# its window and its main menu, then quit with the standard Cmd+Q shortcut.
-# Nothing is written - the wizard is only opened and inspected.
+# its window and the standard application, Edit and Window menus, then quit
+# with the standard Cmd+Q shortcut.  Nothing is written - the wizard is only
+# opened and inspected.
 #
 # Leaves the computer as it was found: the app is quit at the end.
 #
@@ -9,12 +10,16 @@
 launch application "CreateLiveMediaAssistant"
 wait until window "Create Live Media" timeout 15s
 assert window "Create Live Media"
-assert menu item "CreateLiveMediaAssistant/About" exists
-assert menu item "File/Quit" enabled
-assert menu item "File/Quit" shortcut "Cmd+Q"
+assert menu item "Create Live Media/About Create Live Media" exists
+assert menu item "Create Live Media/Hide Create Live Media" shortcut "Cmd+H"
+assert menu item "Create Live Media/Quit Create Live Media" enabled
+assert menu item "Create Live Media/Quit Create Live Media" shortcut "Cmd+Q"
+assert menu item "Edit/Copy" shortcut "Cmd+C"
+assert menu item "Window/Minimize" shortcut "Cmd+M"
+assert not exists menu item "File/Quit"
 activate application "CreateLiveMediaAssistant"
-wait until menu bar "CreateLiveMediaAssistant" timeout 10s
-press "Alt+Q"
+wait until menu bar "Create Live Media" timeout 10s
+press key "Cmd+Q"
 wait until not exists window "Create Live Media" timeout 5s
 assert not exists application "CreateLiveMediaAssistant"
 log "CreateLiveMediaAssistant starts, shows its wizard and quits"
