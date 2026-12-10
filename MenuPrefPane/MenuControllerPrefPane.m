@@ -7,13 +7,14 @@
 #import "MenuControllerPrefPane.h"
 #import "AppearanceMetrics.h"
 
-static NSString *const kMenuAppBundleID = @"Menu";
+/* Keep in step with GSMenuExtrasChangedNotification in Menu. */
+static NSString *const kExtrasChangedNotification =
+    @"io.github.gershwin-desktop.Menu.ExtrasChanged";
+/* Menu keeps its settings under its bundle identifier, not its name; the
+   pane read and wrote a "Menu" domain that Menu itself never looked at. */
+static NSString *const kMenuAppBundleID = @"io.github.gershwin-desktop.Menu";
 static NSString *const kEnabledKey = @"GSMenuExtraEnabled";
 static NSString *const kOrderKey = @"GSMenuExtraOrder";
-
-@protocol MenuExtraConfigProtocol
-- (BOOL)updateEnabledExtras:(NSArray *)identifiers;
-@end
 
 @implementation MenuControllerPrefPane
 
@@ -36,48 +37,6 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
 }
 
 #pragma mark - Scanning
-
-- (NSArray *)knownCompiledInExtras
-{
-    return [NSArray arrayWithObjects:
-        [NSDictionary dictionaryWithObjectsAndKeys:
-            @"io.github.gershwin-desktop.menuextra.clock", @"identifier",
-            @"Clock", @"name",
-            [NSNumber numberWithInteger:80], @"priority", nil],
-        [NSDictionary dictionaryWithObjectsAndKeys:
-            @"io.github.gershwin-desktop.menuextra.sound", @"identifier",
-            @"Sound", @"name",
-            [NSNumber numberWithInteger:70], @"priority", nil],
-        [NSDictionary dictionaryWithObjectsAndKeys:
-            @"io.github.gershwin-desktop.menuextra.keyboard", @"identifier",
-            @"Keyboard", @"name",
-            [NSNumber numberWithInteger:65], @"priority", nil],
-        [NSDictionary dictionaryWithObjectsAndKeys:
-            @"io.github.gershwin-desktop.menuextra.wlan", @"identifier",
-            @"WLAN", @"name",
-            [NSNumber numberWithInteger:60], @"priority", nil],
-        [NSDictionary dictionaryWithObjectsAndKeys:
-            @"io.github.gershwin-desktop.menuextra.battery", @"identifier",
-            @"Battery", @"name",
-            [NSNumber numberWithInteger:50], @"priority", nil],
-        [NSDictionary dictionaryWithObjectsAndKeys:
-            @"io.github.gershwin-desktop.menuextra.brightness", @"identifier",
-            @"Brightness", @"name",
-            [NSNumber numberWithInteger:40], @"priority", nil],
-        [NSDictionary dictionaryWithObjectsAndKeys:
-            @"io.github.gershwin-desktop.menuextra.buildmonitor", @"identifier",
-            @"Build Monitor", @"name",
-            [NSNumber numberWithInteger:30], @"priority", nil],
-        [NSDictionary dictionaryWithObjectsAndKeys:
-            @"io.github.gershwin-desktop.menuextra.ram", @"identifier",
-            @"RAM", @"name",
-            [NSNumber numberWithInteger:20], @"priority", nil],
-        [NSDictionary dictionaryWithObjectsAndKeys:
-            @"io.github.gershwin-desktop.menuextra.cpu", @"identifier",
-            @"CPU", @"name",
-            [NSNumber numberWithInteger:10], @"priority", nil],
-        nil];
-}
 
 - (NSArray *)scanForExtras
 {
@@ -107,16 +66,22 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
             NSString *ext = [[fullPath pathExtension] lowercaseString];
             if (![ext isEqualToString:@"gsmenuextra"] && ![ext isEqualToString:@"bundle"]) continue;
 
-            NSString *infoPath = [fullPath stringByAppendingPathComponent:@"Resources/Info.plist"];
-            NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:infoPath];
-            if (!info) continue;
+            /* NSBundle reads Info-gnustep.plist, which is what the extras
+               install; looking only for Info.plist found none of them, so
+               the list fell back to a fixed set that lacked Media and
+               Notifications, and saving it switched those two off. */
+            NSDictionary *info = [[NSBundle bundleWithPath:fullPath] infoDictionary];
+            if ([info count] == 0) continue;
 
             NSString *identifier = [info objectForKey:@"CFBundleIdentifier"];
             if (!identifier) {
                 identifier = [[fullPath lastPathComponent] stringByDeletingPathExtension];
             }
 
-            NSString *displayName = [info objectForKey:@"CFBundleName"];
+            NSString *displayName = [info objectForKey:@"CFBundleDisplayName"];
+            if (!displayName) {
+                displayName = [info objectForKey:@"CFBundleName"];
+            }
             if (!displayName) {
                 displayName = [[fullPath lastPathComponent] stringByDeletingPathExtension];
             }
@@ -131,14 +96,6 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
                 displayName, @"name",
                 [NSNumber numberWithInteger:priority], @"priority", nil]
                           forKey:identifier];
-        }
-    }
-
-    NSArray *known = [self knownCompiledInExtras];
-    for (NSDictionary *extra in known) {
-        NSString *ident = [extra objectForKey:@"identifier"];
-        if (![extrasById objectForKey:ident]) {
-            [extrasById setObject:extra forKey:ident];
         }
     }
 
@@ -178,21 +135,16 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
     }
 }
 
-- (void)notifyMenuApp:(NSArray *)enabledArray
+- (void)notifyMenuApp
 {
-    @try {
-        id<MenuExtraConfigProtocol> proxy = (id<MenuExtraConfigProtocol>)
-            [NSConnection rootProxyForConnectionWithRegisteredName:
-                @"io.github.gershwin-desktop.MenuExtraConfigServer" host:nil];
-        if (proxy) {
-            NSLog(@"MenuPrefPane: connected to Menu DO server, calling updateEnabledExtras:");
-            [proxy updateEnabledExtras:enabledArray];
-        } else {
-            NSLog(@"MenuPrefPane: got nil proxy for DO server");
-        }
-    } @catch (NSException *e) {
-        NSLog(@"MenuPrefPane: Could not notify Menu app via DO: %@", e);
-    }
+    /* Menu rereads its defaults domain on this notification, the same way
+       it does after its own extras panel closes. A notification needs no
+       connection, so nothing fails while Menu is not running. */
+    [[NSDistributedNotificationCenter defaultCenter]
+        postNotificationName:kExtrasChangedNotification
+                      object:nil
+                    userInfo:nil
+          deliverImmediately:YES];
 }
 
 - (void)writeEnabledState
@@ -205,14 +157,18 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
         }
     }
 
-    NSMutableDictionary *domain = [NSMutableDictionary dictionary];
+    /* The domain is Menu's own and holds its other settings too, so
+       change only the two keys this pane owns. */
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults synchronize];
+    NSMutableDictionary *domain = [NSMutableDictionary dictionaryWithDictionary:
+        [defaults persistentDomainForName:kMenuAppBundleID]];
     [domain setObject:enabledArray forKey:kEnabledKey];
     [domain setObject:enabledArray forKey:kOrderKey];
-    [[NSUserDefaults standardUserDefaults] setPersistentDomain:domain
-                                                         forName:kMenuAppBundleID];
-    [[NSUserDefaults standardUserDefaults] synchronize];
+    [defaults setPersistentDomain:domain forName:kMenuAppBundleID];
+    [defaults synchronize];
 
-    [self notifyMenuApp:enabledArray];
+    [self notifyMenuApp];
 }
 
 #pragma mark - Table View
