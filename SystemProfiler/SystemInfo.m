@@ -757,10 +757,12 @@
 
 			[pairs addObject:@[@"", @""]];
 			[pairs addObject:@[[NSString stringWithFormat:@"Port %@:", connLabel], @""]];
-			if (name) [pairs addObject:@[@"  Monitor:", name]];
-			[pairs addObject:@[@"  Manufacturer:", mfg]];
-			[pairs addObject:@[@"  Product:", prod]];
-			[pairs addObject:@[@"  Size:", sz]];
+			if (name) {
+				[pairs addObject:@[@"Monitor:", name]];
+			}
+			[pairs addObject:@[@"Manufacturer:", mfg]];
+			[pairs addObject:@[@"Product:", prod]];
+			[pairs addObject:@[@"Size:", sz]];
 			addedConnector = YES;
 		}
 		if (!addedConnector) {
@@ -798,16 +800,17 @@
 			if (r.location == NSNotFound) continue;
 			NSString *val = [[cl substringFromIndex:r.location + 2]
 				stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-			if ([cl hasPrefix:@"direct rendering:"])
-				[pairs addObject:@[@"  Direct Rendering:", val]];
-			else if ([cl hasPrefix:@"OpenGL vendor string:"])
-				[pairs addObject:@[@"  Vendor:", val]];
-			else if ([cl hasPrefix:@"OpenGL renderer string:"])
-				[pairs addObject:@[@"  Renderer:", val]];
-			else if ([cl hasPrefix:@"OpenGL version string:"])
-				[pairs addObject:@[@"  Version:", val]];
-			else if ([cl hasPrefix:@"OpenGL shading language version string:"])
-				[pairs addObject:@[@"  GLSL Version:", val]];
+			if ([cl hasPrefix:@"direct rendering:"]) {
+				[pairs addObject:@[@"Direct Rendering:", val]];
+			} else if ([cl hasPrefix:@"OpenGL vendor string:"]) {
+				[pairs addObject:@[@"Vendor:", val]];
+			} else if ([cl hasPrefix:@"OpenGL renderer string:"]) {
+				[pairs addObject:@[@"Renderer:", val]];
+			} else if ([cl hasPrefix:@"OpenGL version string:"]) {
+				[pairs addObject:@[@"Version:", val]];
+			} else if ([cl hasPrefix:@"OpenGL shading language version string:"]) {
+				[pairs addObject:@[@"GLSL Version:", val]];
+			}
 		}
 		pclose(glfp);
 	}
@@ -836,14 +839,15 @@
 			if (r.location == NSNotFound) continue;
 			NSString *val = [[cl substringFromIndex:r.location + 2]
 				stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-			if ([cl hasPrefix:@"direct rendering:"])
-				[pairs addObject:@[@"  Direct Rendering:", val]];
-			else if ([cl hasPrefix:@"OpenGL vendor string:"])
-				[pairs addObject:@[@"  Vendor:", val]];
-			else if ([cl hasPrefix:@"OpenGL renderer string:"])
-				[pairs addObject:@[@"  Renderer:", val]];
-			else if ([cl hasPrefix:@"OpenGL version string:"])
-				[pairs addObject:@[@"  Version:", val]];
+			if ([cl hasPrefix:@"direct rendering:"]) {
+				[pairs addObject:@[@"Direct Rendering:", val]];
+			} else if ([cl hasPrefix:@"OpenGL vendor string:"]) {
+				[pairs addObject:@[@"Vendor:", val]];
+			} else if ([cl hasPrefix:@"OpenGL renderer string:"]) {
+				[pairs addObject:@[@"Renderer:", val]];
+			} else if ([cl hasPrefix:@"OpenGL version string:"]) {
+				[pairs addObject:@[@"Version:", val]];
+			}
 		}
 		pclose(glfp);
 	}
@@ -922,16 +926,17 @@
 			if (r.location == NSNotFound) continue;
 			NSString *val = [[cl substringFromIndex:r.location + 2]
 				stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-			if ([cl hasPrefix:@"direct rendering:"])
+			if ([cl hasPrefix:@"direct rendering:"]) {
 				[pairs addObject:@[@"Direct Rendering:", val]];
-			else if ([cl hasPrefix:@"OpenGL vendor string:"])
+			} else if ([cl hasPrefix:@"OpenGL vendor string:"]) {
 				[pairs addObject:@[@"GL Vendor:", val]];
-			else if ([cl hasPrefix:@"OpenGL renderer string:"])
+			} else if ([cl hasPrefix:@"OpenGL renderer string:"]) {
 				[pairs addObject:@[@"GL Renderer:", val]];
-			else if ([cl hasPrefix:@"OpenGL version string:"])
+			} else if ([cl hasPrefix:@"OpenGL version string:"]) {
 				[pairs addObject:@[@"GL Version:", val]];
-			else if ([cl hasPrefix:@"OpenGL shading language version string:"])
+			} else if ([cl hasPrefix:@"OpenGL shading language version string:"]) {
 				[pairs addObject:@[@"GLSL Version:", val]];
+			}
 		}
 		pclose(fp);
 	}
@@ -947,14 +952,15 @@
 			if (r.location == NSNotFound) continue;
 			NSString *val = [[cl substringFromIndex:r.location + 2]
 				stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-			if ([cl hasPrefix:@"direct rendering:"])
+			if ([cl hasPrefix:@"direct rendering:"]) {
 				[pairs addObject:@[@"Direct Rendering:", val]];
-			else if ([cl hasPrefix:@"OpenGL vendor string:"])
+			} else if ([cl hasPrefix:@"OpenGL vendor string:"]) {
 				[pairs addObject:@[@"GL Vendor:", val]];
-			else if ([cl hasPrefix:@"OpenGL renderer string:"])
+			} else if ([cl hasPrefix:@"OpenGL renderer string:"]) {
 				[pairs addObject:@[@"GL Renderer:", val]];
-			else if ([cl hasPrefix:@"OpenGL version string:"])
+			} else if ([cl hasPrefix:@"OpenGL version string:"]) {
 				[pairs addObject:@[@"GL Version:", val]];
+			}
 		}
 		pclose(fp);
 	}
