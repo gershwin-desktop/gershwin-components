@@ -152,6 +152,16 @@ to the SYSTEM domain unless noted.
 - `gershwin-session/Tests/`: which supervised apps keep the session's OOM
   protection (`SessionOOM.c`) and the write into `/proc/self/oom_score_adj`:
   `gnustep-tests --sequential .` there, headless.
+- `Assistants/AssistantFramework/Tests/Unit/` (disk names, links the
+  framework built in the tree; `gmake` in AssistantFramework first) and
+  `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases
+  answer, refused and broken answers): `gnustep-tests --sequential .`,
+  headless, no network.
+- `MarkdownTextConverter/Tests/`: `t_ParagraphSpacing` and
+  `t_TextBlockBackground`, `gnustep-tests --sequential .` with `DISPLAY` set
+  to a private Xvfb (the converter picks fonts).
+- `CrashReporter/Tests/`: `t_ReportText` (crash details text),
+  `gnustep-tests --sequential .`, headless.
 - For GNUstep unit/red-green tests, follow the global `gnustep-red-green-tdd`
   skill (PASS macro set + wiring).
 - To drive/inspect a running GUI, use the driveui skill / `drive_ui`.
