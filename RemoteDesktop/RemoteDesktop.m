@@ -99,6 +99,8 @@
     RELEASE(discoveredServices);
     RELEASE(vncWindows);
     RELEASE(rdpWindows);
+    RELEASE(connectButton);
+    RELEASE(emptyListHint);
     RELEASE(window);
     [super dealloc];
 }
@@ -116,44 +118,82 @@
         return;
     }
     
-    // Create main window
-    // Using METRICS_WIN_MIN_WIDTH (500px) * 1.6 for appropriate width per HIG
-    NSRect windowFrame = NSMakeRect(100, 100, METRICS_WIN_MIN_WIDTH * 1.6, 400);
+    [self createMainWindow];
+    [window center];
+    [window makeKeyAndOrderFront:nil];
+    
+    // Start service discovery
+    [self startServiceDiscovery];
+}
+
+- (NSTextField *)formLabelWithTitle:(NSString *)title frame:(NSRect)frame
+{
+    NSTextField *label = [[NSTextField alloc] initWithFrame:frame];
+    [label setStringValue:title];
+    [label setBezeled:NO];
+    [label setDrawsBackground:NO];
+    [label setEditable:NO];
+    [label setSelectable:NO];
+    [label setAlignment:NSRightTextAlignment];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [label setAutoresizingMask:NSViewMinYMargin];
+    return AUTORELEASE(label);
+}
+
+- (NSButton *)connectButtonWithAction:(SEL)action inBoxWidth:(CGFloat)boxWidth
+{
+    NSButton *button = [[NSButton alloc] initWithFrame:
+        NSMakeRect(boxWidth - METRICS_SPACE_16 - METRICS_BUTTON_MIN_WIDTH, METRICS_SPACE_16,
+                   METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
+    [button setTitle:@"Connect"];
+    [button setTarget:self];
+    [button setAction:action];
+    [button setBezelStyle:NSRoundedBezelStyle];
+    [button setAutoresizingMask:NSViewMinXMargin | NSViewMaxYMargin];
+    return AUTORELEASE(button);
+}
+
+- (void)createMainWindow
+{
+    NSRect windowFrame = NSMakeRect(0, 0, METRICS_WIN_MIN_WIDTH * 1.6, 400);
     window = [[NSWindow alloc]
         initWithContentRect:windowFrame
         styleMask:(NSTitledWindowMask | NSClosableWindowMask |
                    NSMiniaturizableWindowMask | NSResizableWindowMask)
         backing:NSBackingStoreBuffered
         defer:NO];
-    
     [window setTitle:@"Remote Desktop"];
     [window setMinSize:NSMakeSize(600, 300)];
     [window setDelegate:self];
-    
+
     NSView *contentView = [window contentView];
-    NSRect contentRect = [contentView bounds];
-    // Using METRICS_CONTENT_SIDE_MARGIN (24px) for padding per HIG
-    CGFloat padding = METRICS_CONTENT_SIDE_MARGIN;
-    
-    // Create split layout: left panel for services list, right panel for details/manual connect
-    CGFloat leftWidth = 350;
-    CGFloat rightWidth = contentRect.size.width - leftWidth - (padding * 3);
-    
-    // Left panel: Discovered Services
-    NSRect leftRect = NSMakeRect(padding, padding, leftWidth, contentRect.size.height - (padding * 2));
-    
-    NSBox *servicesBox = [[NSBox alloc] initWithFrame:leftRect];
-    [servicesBox setTitle:@"Discovered Services"];
+    NSRect bounds = [contentView bounds];
+    CGFloat boxHeight = NSHeight(bounds) - METRICS_CONTENT_TOP_MARGIN - METRICS_CONTENT_BOTTOM_MARGIN;
+    CGFloat leftWidth = 340;
+    CGFloat rightX = METRICS_CONTENT_SIDE_MARGIN + leftWidth + METRICS_SPACE_16;
+    CGFloat rightWidth = NSWidth(bounds) - rightX - METRICS_CONTENT_SIDE_MARGIN;
+
+    // Left: computers announced on the local network
+    NSBox *servicesBox = [[NSBox alloc] initWithFrame:
+        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, METRICS_CONTENT_BOTTOM_MARGIN, leftWidth, boxHeight)];
+    [servicesBox setTitle:@"Nearby Computers"];
     [servicesBox setAutoresizingMask:NSViewHeightSizable | NSViewMaxXMargin];
-    
-    // Using METRICS_SPACE_16 (16px) for spacing between group box edges and enclosed controls per HIG
-    NSRect servicesContentRect = NSMakeRect(METRICS_SPACE_16, 50, leftWidth - (2 * METRICS_SPACE_16), leftRect.size.height - 80);
-    NSScrollView *servicesScroll = [[NSScrollView alloc] initWithFrame:servicesContentRect];
+    NSSize inner = [[servicesBox contentView] frame].size;
+
+    connectButton = RETAIN([self connectButtonWithAction:@selector(connectButtonClicked:)
+                                              inBoxWidth:inner.width]);
+    [connectButton setEnabled:NO];
+    [servicesBox addSubview:connectButton];
+
+    CGFloat listY = METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+    NSRect listFrame = NSMakeRect(METRICS_SPACE_16, listY, inner.width - 2 * METRICS_SPACE_16,
+                                  inner.height - listY - METRICS_SPACE_8);
+    NSScrollView *servicesScroll = [[NSScrollView alloc] initWithFrame:listFrame];
     [servicesScroll setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     [servicesScroll setHasVerticalScroller:YES];
     [servicesScroll setHasHorizontalScroller:NO];
     [servicesScroll setBorderType:NSBezelBorder];
-    
+
     servicesTable = [[NSTableView alloc] initWithFrame:NSZeroRect];
     [servicesTable setDataSource:self];
     [servicesTable setDelegate:self];
@@ -161,122 +201,107 @@
     [servicesTable setAllowsMultipleSelection:NO];
     [servicesTable setDoubleAction:@selector(tableDoubleClicked:)];
     [servicesTable setTarget:self];
-    
+    // A single column needs no header to explain it
+    [servicesTable setHeaderView:nil];
+
     NSTableColumn *nameCol = [[NSTableColumn alloc] initWithIdentifier:@"name"];
-    [[nameCol headerCell] setStringValue:@"Name"];
-    [nameCol setWidth:leftWidth - 40];
     [nameCol setEditable:NO];
     [servicesTable addTableColumn:nameCol];
     RELEASE(nameCol);
-    
+
     [servicesScroll setDocumentView:servicesTable];
+    [servicesTable sizeLastColumnToFit];
     [servicesBox addSubview:servicesScroll];
     RELEASE(servicesScroll);
-    
-    // Connect button below service list
-    // Using METRICS_BUTTON_HEIGHT (20px) for button height per HIG
-    // Using METRICS_CONTENT_BOTTOM_MARGIN (20px) from bottom edge per HIG
-    CGFloat buttonY = METRICS_CONTENT_BOTTOM_MARGIN;
-    CGFloat buttonWidth = 100;
-    NSRect connectRect = NSMakeRect(METRICS_SPACE_16, buttonY, buttonWidth, METRICS_BUTTON_HEIGHT);
-    connectButton = [[NSButton alloc] initWithFrame:connectRect];
-    [connectButton setTitle:@"Connect"];
-    [connectButton setTarget:self];
-    [connectButton setAction:@selector(connectButtonClicked:)];
-    [connectButton setBezelStyle:NSRoundedBezelStyle];
-    [connectButton setEnabled:NO];
-    [servicesBox addSubview:connectButton];
-    
+
+    emptyListHint = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(NSMinX(listFrame), NSMidY(listFrame) - 10, NSWidth(listFrame), 20)];
+    [emptyListHint setStringValue:@"No computers found"];
+    [emptyListHint setBezeled:NO];
+    [emptyListHint setDrawsBackground:NO];
+    [emptyListHint setEditable:NO];
+    [emptyListHint setSelectable:NO];
+    [emptyListHint setAlignment:NSCenterTextAlignment];
+    [emptyListHint setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [emptyListHint setTextColor:[NSColor disabledControlTextColor]];
+    [emptyListHint setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin | NSViewMaxYMargin];
+    [servicesBox addSubview:emptyListHint];
+
     [contentView addSubview:servicesBox];
     RELEASE(servicesBox);
-    
-    // Right panel: Manual Connection
-    NSRect rightRect = NSMakeRect(leftWidth + (padding * 2), padding, rightWidth, contentRect.size.height - (padding * 2));
-    
-    NSBox *manualBox = [[NSBox alloc] initWithFrame:rightRect];
-    [manualBox setTitle:@"Manual Connection"];
+
+    // Right: a computer the list does not show, by address
+    NSBox *manualBox = [[NSBox alloc] initWithFrame:
+        NSMakeRect(rightX, METRICS_CONTENT_BOTTOM_MARGIN, rightWidth, boxHeight)];
+    [manualBox setTitle:@"Connect to Address"];
     [manualBox setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    
-    // Using METRICS_TEXT_INPUT_FIELD_HEIGHT (22px) for text input field height per HIG
-    // Using METRICS_SPACE_16 (16px) for vertical spacing between controls per HIG
-    // Using METRICS_SPACE_8 (8px) for horizontal gap between label and control per HIG
+    inner = [[manualBox contentView] frame].size;
+
     CGFloat fieldHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    CGFloat labelWidth = 80;
-    CGFloat fieldWidth = rightWidth - labelWidth - (3 * METRICS_SPACE_16);
-    CGFloat yPos = rightRect.size.height - 60;
-    
-    // Protocol selection
-    NSTextField *protocolLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(METRICS_SPACE_16, yPos, labelWidth, fieldHeight)];
-    [protocolLabel setStringValue:@"Protocol:"];
-    [protocolLabel setBezeled:NO];
-    [protocolLabel setDrawsBackground:NO];
-    [protocolLabel setEditable:NO];
-    [protocolLabel setSelectable:NO];
-    [protocolLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
-    [manualBox addSubview:protocolLabel];
-    RELEASE(protocolLabel);
-    
-    protocolPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(labelWidth + METRICS_SPACE_16 + METRICS_SPACE_8, yPos - 1, fieldWidth, fieldHeight) pullsDown:NO];
+    CGFloat labelWidth = 70;
+    CGFloat controlX = METRICS_SPACE_16 + labelWidth + METRICS_SPACE_8;
+    CGFloat controlWidth = inner.width - controlX - METRICS_SPACE_16;
+    // Labels sit 3px up in a field-high row so their baseline meets the field text
+    CGFloat labelHeight = fieldHeight - 3;
+    CGFloat y = inner.height - METRICS_SPACE_8 - fieldHeight;
+
+    [manualBox addSubview:[self formLabelWithTitle:@"Protocol:"
+        frame:NSMakeRect(METRICS_SPACE_16, y, labelWidth, labelHeight)]];
+    protocolPopup = [[NSPopUpButton alloc] initWithFrame:
+        NSMakeRect(controlX, y, controlWidth, fieldHeight) pullsDown:NO];
     [protocolPopup addItemWithTitle:@"VNC"];
     [protocolPopup addItemWithTitle:@"RDP"];
+    [protocolPopup setTarget:self];
+    [protocolPopup setAction:@selector(protocolChanged:)];
+    [protocolPopup setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     [manualBox addSubview:protocolPopup];
-    
-    yPos -= METRICS_SPACE_16 + fieldHeight;
-    
-    // Host field
-    NSTextField *hostLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(METRICS_SPACE_16, yPos, labelWidth, fieldHeight)];
-    [hostLabel setStringValue:@"Host:"];
-    [hostLabel setBezeled:NO];
-    [hostLabel setDrawsBackground:NO];
-    [hostLabel setEditable:NO];
-    [hostLabel setSelectable:NO];
-    [hostLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
-    [manualBox addSubview:hostLabel];
-    RELEASE(hostLabel);
-    
-    hostField = [[NSTextField alloc] initWithFrame:NSMakeRect(labelWidth + METRICS_SPACE_16 + METRICS_SPACE_8, yPos, fieldWidth, fieldHeight)];
-    [hostField setPlaceholderString:@"hostname or IP address"];
+
+    y -= METRICS_SPACE_12 + fieldHeight;
+    [manualBox addSubview:[self formLabelWithTitle:@"Address:"
+        frame:NSMakeRect(METRICS_SPACE_16, y, labelWidth, labelHeight)]];
+    hostField = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(controlX, y, controlWidth, fieldHeight)];
+    [hostField setPlaceholderString:@"Name or IP address"];
     [hostField setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [hostField setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     [manualBox addSubview:hostField];
-    
-    yPos -= METRICS_SPACE_16 + fieldHeight;
-    
-    // Port field
-    NSTextField *portLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(METRICS_SPACE_16, yPos, labelWidth, fieldHeight)];
-    [portLabel setStringValue:@"Port:"];
-    [portLabel setBezeled:NO];
-    [portLabel setDrawsBackground:NO];
-    [portLabel setEditable:NO];
-    [portLabel setSelectable:NO];
-    [portLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
-    [manualBox addSubview:portLabel];
-    RELEASE(portLabel);
-    
-    portField = [[NSTextField alloc] initWithFrame:NSMakeRect(labelWidth + METRICS_SPACE_16 + METRICS_SPACE_8, yPos, 80, fieldHeight)];
-    [portField setPlaceholderString:@"5900"];
+
+    y -= METRICS_SPACE_12 + fieldHeight;
+    [manualBox addSubview:[self formLabelWithTitle:@"Port:"
+        frame:NSMakeRect(METRICS_SPACE_16, y, labelWidth, labelHeight)]];
+    portField = [[NSTextField alloc] initWithFrame:NSMakeRect(controlX, y, 80, fieldHeight)];
     [portField setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [portField setAutoresizingMask:NSViewMinYMargin];
     [manualBox addSubview:portField];
-    
-    yPos -= METRICS_SPACE_20 + METRICS_BUTTON_HEIGHT;
-    
-    // Manual connect button
-    // Using METRICS_BUTTON_HEIGHT (20px) for button height per HIG
-    // Using METRICS_SPACE_20 (20px) for vertical spacing between control groups per HIG
-    NSButton *manualConnectButton = [[NSButton alloc] initWithFrame:NSMakeRect(labelWidth + METRICS_SPACE_16 + METRICS_SPACE_8, yPos, 120, METRICS_BUTTON_HEIGHT)];
-    [manualConnectButton setTitle:@"Connect"];
-    [manualConnectButton setTarget:self];
-    [manualConnectButton setAction:@selector(manualConnectButtonClicked:)];
-    [manualConnectButton setBezelStyle:NSRoundedBezelStyle];
+    [self protocolChanged:protocolPopup];
+
+    NSButton *manualConnectButton = [self connectButtonWithAction:@selector(manualConnectButtonClicked:)
+                                                       inBoxWidth:inner.width];
+    // Return connects to the typed address, the lower right button of the window
+    [manualConnectButton setKeyEquivalent:@"\r"];
     [manualBox addSubview:manualConnectButton];
-    RELEASE(manualConnectButton);
-    
+
     [contentView addSubview:manualBox];
     RELEASE(manualBox);
-    
-    [window makeKeyAndOrderFront:nil];
-    
-    // Start service discovery
-    [self startServiceDiscovery];
+
+    [window makeFirstResponder:hostField];
+    [self updateEmptyListHint];
+}
+
+- (NSInteger)defaultPortForSelectedProtocol
+{
+    return ([protocolPopup indexOfSelectedItem] == 0) ? 5900 : 3389;
+}
+
+- (void)protocolChanged:(id)sender
+{
+    [portField setPlaceholderString:
+        [NSString stringWithFormat:@"%ld", (long)[self defaultPortForSelectedProtocol]]];
+}
+
+- (void)updateEmptyListHint
+{
+    [emptyListHint setHidden:([discoveredServices count] > 0)];
 }
 
 - (void)createMenu
@@ -402,25 +427,18 @@
     NSString *host = [hostField stringValue];
     if ([host length] == 0) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Host Required"];
-        [alert setInformativeText:@"Please enter a hostname or IP address."];
+        [alert setMessageText:@"Enter the address of the computer."];
+        [alert setInformativeText:@"Type the name or IP address of the computer you want to connect to."];
         [alert runModal];
         [alert release];
         return;
     }
     
     NSString *portString = [portField stringValue];
-    NSInteger selectedProtocol = [protocolPopup indexOfSelectedItem];
-    
-    NSInteger port;
-    if ([portString length] > 0) {
-        port = [portString integerValue];
-    } else {
-        // Default ports
-        port = (selectedProtocol == 0) ? 5900 : 3389;
-    }
-    
-    if (selectedProtocol == 0) {
+    NSInteger port = ([portString length] > 0) ? [portString integerValue]
+                                               : [self defaultPortForSelectedProtocol];
+
+    if ([protocolPopup indexOfSelectedItem] == 0) {
         // VNC
         [self connectToVNCHost:host port:port username:nil password:nil];
     } else {
@@ -714,6 +732,7 @@
     RELEASE(service);
     
     [servicesTable reloadData];
+    [self updateEmptyListHint];
 }
 
 - (void)netServiceBrowser:(NSNetServiceBrowser *)aNetServiceBrowser
@@ -734,6 +753,7 @@
     
     NSDebugLLog(@"gwcomp", @"RemoteDesktop: Services remaining: %lu", (unsigned long)[discoveredServices count]);
     [servicesTable reloadData];
+    [self updateEmptyListHint];
 }
 
 - (void)netServiceBrowser:(NSNetServiceBrowser *)aNetServiceBrowser
@@ -791,6 +811,7 @@
     }
     
     [servicesTable reloadData];
+    [self updateEmptyListHint];
     
     // Update details if this service is selected
     NSInteger selectedRow = [servicesTable selectedRow];

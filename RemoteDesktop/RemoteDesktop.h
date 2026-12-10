@@ -59,6 +59,7 @@ typedef enum {
     NSWindow *window;
     NSTableView *servicesTable;
     NSButton *connectButton;
+    NSTextField *emptyListHint;
     
     // Manual connection UI
     NSTextField *hostField;
