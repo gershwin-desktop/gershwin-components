@@ -88,4 +88,7 @@
 "Done." = "Fertig.";
 "Account Not Created" = "Account nicht erstellt";
 "Directory Services is not installed, so no account can be created." = "Die Verzeichnisdienste sind nicht installiert, daher kann kein Account erstellt werden.";
-"The directory tool reported an error." = "Das Verzeichniswerkzeug hat einen Fehler gemeldet.";
+"The command reported an error." = "Der Befehl hat einen Fehler gemeldet.";
+"Settings Not Saved" = "Einstellungen nicht gesichert";
+"Saving the keyboard layout..." = "Tastaturbelegung wird gesichert...";
+"Saving the language..." = "Sprache wird gesichert...";

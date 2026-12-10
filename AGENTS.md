@@ -153,7 +153,8 @@ to the SYSTEM domain unless noted.
   protection (`SessionOOM.c`) and the write into `/proc/self/oom_score_adj`:
   `gnustep-tests --sequential .` there, headless.
 - `Assistants/AssistantFramework/Tests/Unit/` (disk names, the last page,
-  error pages and the account command, links the framework built in the tree; `gmake` in
+  error pages, the account and language commands and the chosen keyboard
+  layout, links the framework built in the tree; `gmake` in
   AssistantFramework first; `t_CompletionStep` and `t_ErrorPage` build
   views, so set `DISPLAY` to a private Xvfb) and
   `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases

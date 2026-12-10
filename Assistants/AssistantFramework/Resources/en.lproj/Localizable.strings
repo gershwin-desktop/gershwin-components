@@ -88,4 +88,7 @@
 "Done." = "Done.";
 "Account Not Created" = "Account Not Created";
 "Directory Services is not installed, so no account can be created." = "Directory Services is not installed, so no account can be created.";
-"The directory tool reported an error." = "The directory tool reported an error.";
+"The command reported an error." = "The command reported an error.";
+"Settings Not Saved" = "Settings Not Saved";
+"Saving the keyboard layout..." = "Saving the keyboard layout...";
+"Saving the language..." = "Saving the language...";

@@ -5,9 +5,11 @@
  */
 
 #import "GSAccountCreationStep.h"
+#import "KeyboardManager.h"
 #import <unistd.h>
 
 static NSString *const GSDirectoryTool = @"/System/Library/Tools/dscli";
+static NSString *const GSDefaultsTool = @"/System/Library/Tools/defaults";
 
 static NSString *GSAccountsLocalized(NSString *key)
 {
@@ -28,10 +30,23 @@ static NSString *GSAccountsLocalized(NSString *key)
     return [tool arrayByAddingObjectsFromArray:arguments];
 }
 
++ (NSArray<NSString *> *)commandSettingLanguages:(NSArray<NSString *> *)languages
+                                         forUser:(NSString *)name
+{
+    /* -H so that the defaults tool finds the user's home, not ours. */
+    return @[@"sudo", @"-A", @"-H", @"-u", name, GSDefaultsTool,
+             @"write", @"NSGlobalDomain", @"NSLanguages",
+             [NSString stringWithFormat:@"(%@)", [languages componentsJoinedByString:@", "]]];
+}
+
 /* nil on success, otherwise what the tool said went wrong. */
 + (NSString *)runWithArguments:(NSArray<NSString *> *)arguments input:(NSString *)input
 {
-    NSArray *command = [self commandWithArguments:arguments asRoot:(getuid() == 0)];
+    return [self runCommand:[self commandWithArguments:arguments asRoot:(getuid() == 0)] input:input];
+}
+
++ (NSString *)runCommand:(NSArray<NSString *> *)command input:(NSString *)input
+{
     NSTask *task = [[NSTask alloc] init];
     [task setLaunchPath:@"/usr/bin/env"];
     [task setArguments:command];
@@ -57,7 +72,7 @@ static NSString *GSAccountsLocalized(NSString *key)
     }
     NSString *message = [[NSString alloc] initWithData:errData encoding:NSUTF8StringEncoding];
     message = [message stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    return [message length] > 0 ? message : GSAccountsLocalized(@"The directory tool reported an error.");
+    return [message length] > 0 ? message : GSAccountsLocalized(@"The command reported an error.");
 }
 
 + (NSString *)createAdministratorNamed:(NSString *)name
@@ -134,9 +149,38 @@ static NSString *GSAccountsLocalized(NSString *key)
                    returnToStepAtIndex:back];
         return;
     }
+    error = [self saveSettingsForUser:name];
+    if (error != nil) {
+        /* The account exists, so there is nothing to go back and correct. */
+        [window showErrorPageWithTitle:GSAccountsLocalized(@"Settings Not Saved")
+                               message:error
+                   returnToStepAtIndex:NSNotFound];
+        return;
+    }
     [self updateProgress:1.0 withTask:GSAccountsLocalized(@"Done.")];
     self.canProceed = YES;
     [window goToNextStep];
+}
+
+
+- (NSString *)saveSettingsForUser:(NSString *)name
+{
+    NSString *error = nil;
+    if (self.keyboardLayout != nil) {
+        [self updateProgress:0.7 withTask:GSAccountsLocalized(@"Saving the keyboard layout...")];
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+        error = [GSUserAccounts runCommand:[KeyboardManager commandSavingLayout:self.keyboardLayout
+                                                                         variant:self.keyboardVariant
+                                                                          asRoot:(getuid() == 0)]
+                                     input:nil];
+    }
+    if (error == nil && self.languages != nil) {
+        [self updateProgress:0.9 withTask:GSAccountsLocalized(@"Saving the language...")];
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+        error = [GSUserAccounts runCommand:[GSUserAccounts commandSettingLanguages:self.languages forUser:name]
+                                     input:nil];
+    }
+    return error;
 }
 
 @end

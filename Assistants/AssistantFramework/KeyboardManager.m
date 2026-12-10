@@ -9,6 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <errno.h>
+#include <limits.h>
 #include <sys/stat.h>
 #if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
 #include <dirent.h>
@@ -21,6 +22,25 @@
 #define GW_LOGIN_GETPWCLASS(p) login_getpwclass(p)
 #endif
 #endif
+/* The layouts whose language the login window infers when no other
+ * source names one; also the layouts an assistant can offer. */
+static const char *layoutToLang[][2] = {
+    {"de", "de_DE.UTF-8"}, {"fr", "fr_FR.UTF-8"}, {"es", "es_ES.UTF-8"},
+    {"it", "it_IT.UTF-8"}, {"pt", "pt_PT.UTF-8"}, {"ru", "ru_RU.UTF-8"},
+    {"tr", "tr_TR.UTF-8"}, {"il", "he_IL.UTF-8"}, {"dk", "da_DK.UTF-8"},
+    {"se", "sv_SE.UTF-8"}, {"no", "nb_NO.UTF-8"}, {"fi", "fi_FI.UTF-8"},
+    {"jp", "ja_JP.UTF-8"}, {"kr", "ko_KR.UTF-8"}, {"cn", "zh_CN.UTF-8"},
+    {"cz", "cs_CZ.UTF-8"}, {"hu", "hu_HU.UTF-8"}, {"pl", "pl_PL.UTF-8"},
+    {"sk", "sk_SK.UTF-8"}, {"bg", "bg_BG.UTF-8"}, {"ua", "uk_UA.UTF-8"},
+    {"hr", "hr_HR.UTF-8"}, {"ro", "ro_RO.UTF-8"}, {"si", "sl_SI.UTF-8"},
+    {"ee", "et_EE.UTF-8"}, {"lv", "lv_LV.UTF-8"}, {"lt", "lt_LT.UTF-8"},
+    {"is", "is_IS.UTF-8"}, {"gr", "el_GR.UTF-8"}, {"vn", "vi_VN.UTF-8"},
+    {"th", "th_TH.UTF-8"}, {"nl", "nl_NL.UTF-8"}, {"by", "be_BY.UTF-8"},
+    {"mk", "mk_MK.UTF-8"}, {"mt", "mt_MT.UTF-8"}, {"ca", "fr_CA.UTF-8"},
+    {"gb", "en_GB.UTF-8"}, {"us", "en_US.UTF-8"}, {"br", "pt_BR.UTF-8"},
+    {NULL, NULL}
+};
+
 static NSMutableString *s_log = nil;
 
 static void KbdLog(NSString *fmt, ...)
@@ -372,25 +392,36 @@ static BOOL detectKeyboardFromDeviceTree(const char **layout,
     return NO;
 #endif
 }
-static void writeFileIfAbsent(const char *path, const char *content)
+/* nil on success, else why the file could not be written.  A detected
+ * layout never replaces an existing file, so a configured system is left
+ * alone; a layout the user chose does. */
+static NSString *writeConfigFile(const char *path, const char *content, BOOL replace)
 {
-    if (access(path, F_OK) == 0) {
+    if (!replace && access(path, F_OK) == 0) {
         KbdLog(@"  ✗ %s exists, not overwriting\n", path);
-        return;
+        return nil;
     }
     FILE *fp = fopen(path, "w");
-    if (fp) {
-        fputs(content, fp);
-        fclose(fp);
-        KbdLog(@"  ✓ %s created\n", path);
-    } else {
+    if (!fp) {
         KbdLog(@"  ✗ %s: %s\n", path, strerror(errno));
+        return [NSString stringWithFormat:@"%s: %s", path, strerror(errno)];
     }
+    BOOL written = fputs(content, fp) >= 0;
+    if (fclose(fp) != 0) {
+        written = NO;
+    }
+    if (!written) {
+        return [NSString stringWithFormat:@"%s: %s", path, strerror(errno)];
+    }
+    KbdLog(@"  ✓ %s written\n", path);
+    return nil;
 }
-static void writeKeyboardConfigFile(const char *layout,
-                                    const char *variant,
-                                    const char *options)
+static NSString *writeKeyboardConfigFile(const char *layout,
+                                         const char *variant,
+                                         const char *options,
+                                         BOOL replace)
 {
+    NSString *error = nil;
     const char *kb = layout ? layout : "us";
     const char *vr = variant ? variant : "";
     const char *op = options ? options : "";
@@ -404,7 +435,7 @@ static void writeKeyboardConfigFile(const char *layout,
         "XKBOPTIONS=\"%s\"\n",
         kb, vr, op);
     if (n > 0 && n < (int)sizeof(buf))
-        writeFileIfAbsent("/etc/default/keyboard", buf);
+        error = writeConfigFile("/etc/default/keyboard", buf, replace);
     if (vr[0])
         n = snprintf(buf, sizeof(buf),
             "KEYMAP=\"%s\"\n"
@@ -415,8 +446,14 @@ static void writeKeyboardConfigFile(const char *layout,
         n = snprintf(buf, sizeof(buf),
             "KEYMAP=\"%s\"\n",
             kb);
-    if (n > 0 && n < (int)sizeof(buf))
-        writeFileIfAbsent("/etc/vconsole.conf", buf);
+    /* Some systems link vconsole.conf to the keyboard file, which then
+     * already holds the layout; writing it again would leave only KEYMAP. */
+    char keyboardPath[PATH_MAX], consolePath[PATH_MAX];
+    BOOL sameFile = realpath("/etc/default/keyboard", keyboardPath) != NULL &&
+                    realpath("/etc/vconsole.conf", consolePath) != NULL &&
+                    strcmp(keyboardPath, consolePath) == 0;
+    if (error == nil && !sameFile && n > 0 && n < (int)sizeof(buf))
+        error = writeConfigFile("/etc/vconsole.conf", buf, replace);
 #elif defined(__FreeBSD__)
     if (mkdir("/etc/rc.conf.d", 0755) != 0 && errno != EEXIST)
         NSLog(@"KeyboardManager: WARNING: cannot create /etc/rc.conf.d: %s", strerror(errno));
@@ -425,26 +462,29 @@ static void writeKeyboardConfigFile(const char *layout,
         "keymap=\"%s.kbd\"\n",
         kb);
     if (n > 0 && n < (int)sizeof(buf))
-        writeFileIfAbsent("/etc/rc.conf.d/keyboard", buf);
+        error = writeConfigFile("/etc/rc.conf.d/keyboard", buf, replace);
 #elif defined(__OpenBSD__)
     char buf[256];
     int n = snprintf(buf, sizeof(buf), "%s\n", kb);
     if (n > 0 && n < (int)sizeof(buf))
-        writeFileIfAbsent("/etc/kbdtype", buf);
+        error = writeConfigFile("/etc/kbdtype", buf, replace);
 #elif defined(__NetBSD__)
+    /* wscons.conf holds more than the encoding, so it is never replaced. */
     if (access("/etc/wscons.conf", F_OK) != 0) {
         char buf[512];
         int n = snprintf(buf, sizeof(buf),
             "encoding %s\n",
             kb);
         if (n > 0 && n < (int)sizeof(buf))
-            writeFileIfAbsent("/etc/wscons.conf", buf);
+            error = writeConfigFile("/etc/wscons.conf", buf, NO);
     } else {
         NSLog(@"KeyboardManager: /etc/wscons.conf already exists, not overwriting");
     }
 #endif
     (void)vr;
     (void)op;
+    (void)replace;
+    return error;
 }
 static const char *findSetxkbmap(void)
 {
@@ -932,6 +972,24 @@ static void writeLocaleConfigFile(const char *lang)
 #endif
     (void)lang;
 }
+NSString *const KeyboardManagerSaveLayoutArgument = @"--save-keyboard-layout";
+
+int KeyboardManagerSaveLayoutMain(int argc, const char **argv)
+{
+    if (argc != 4 || strcmp(argv[1], [KeyboardManagerSaveLayoutArgument UTF8String]) != 0) {
+        return -1;
+    }
+    @autoreleasepool {
+        KeyboardManager *manager = [[KeyboardManager alloc] init];
+        [manager chooseLayout:@(argv[2]) variant:@(argv[3])];
+        if (![manager persistConfiguration]) {
+            fprintf(stderr, "%s\n", [[manager lastError] UTF8String]);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 @implementation KeyboardManager
 @synthesize layout = _layout;
 @synthesize variant = _variant;
@@ -1094,22 +1152,6 @@ static void writeLocaleConfigFile(const char *lang)
     KbdLog(@"  Variant: %s\n", (c_variant && c_variant[0]) ? c_variant : "(none)");
     KbdLog(@"  Options: %s\n", (c_options && c_options[0]) ? c_options : "(none)");
     if (!c_language && c_layout) {
-        static const char *layoutToLang[][2] = {
-            {"de", "de_DE.UTF-8"}, {"fr", "fr_FR.UTF-8"}, {"es", "es_ES.UTF-8"},
-            {"it", "it_IT.UTF-8"}, {"pt", "pt_PT.UTF-8"}, {"ru", "ru_RU.UTF-8"},
-            {"tr", "tr_TR.UTF-8"}, {"il", "he_IL.UTF-8"}, {"dk", "da_DK.UTF-8"},
-            {"se", "sv_SE.UTF-8"}, {"no", "nb_NO.UTF-8"}, {"fi", "fi_FI.UTF-8"},
-            {"jp", "ja_JP.UTF-8"}, {"kr", "ko_KR.UTF-8"}, {"cn", "zh_CN.UTF-8"},
-            {"cz", "cs_CZ.UTF-8"}, {"hu", "hu_HU.UTF-8"}, {"pl", "pl_PL.UTF-8"},
-            {"sk", "sk_SK.UTF-8"}, {"bg", "bg_BG.UTF-8"}, {"ua", "uk_UA.UTF-8"},
-            {"hr", "hr_HR.UTF-8"}, {"ro", "ro_RO.UTF-8"}, {"si", "sl_SI.UTF-8"},
-            {"ee", "et_EE.UTF-8"}, {"lv", "lv_LV.UTF-8"}, {"lt", "lt_LT.UTF-8"},
-            {"is", "is_IS.UTF-8"}, {"gr", "el_GR.UTF-8"}, {"vn", "vi_VN.UTF-8"},
-            {"th", "th_TH.UTF-8"}, {"nl", "nl_NL.UTF-8"}, {"by", "be_BY.UTF-8"},
-            {"mk", "mk_MK.UTF-8"}, {"mt", "mt_MT.UTF-8"}, {"ca", "fr_CA.UTF-8"},
-            {"gb", "en_GB.UTF-8"}, {"us", "en_US.UTF-8"}, {"br", "pt_BR.UTF-8"},
-            {NULL, NULL}
-        };
         for (int i = 0; layoutToLang[i][0]; i++) {
             if (strcmp(c_layout, layoutToLang[i][0]) == 0) {
                 c_language = layoutToLang[i][1];
@@ -1145,9 +1187,14 @@ static void writeLocaleConfigFile(const char *lang)
         _lastError = @"No layout detected, cannot persist";
         return NO;
     }
-    writeKeyboardConfigFile([_layout UTF8String],
-                            [_variant UTF8String],
-                            [_options UTF8String]);
+    NSString *error = writeKeyboardConfigFile([_layout UTF8String],
+                                              [_variant UTF8String],
+                                              [_options UTF8String],
+                                              _layoutChosen);
+    if (error != nil) {
+        _lastError = error;
+        return NO;
+    }
     return YES;
 }
 - (BOOL)persistLanguage
@@ -1196,14 +1243,43 @@ static void writeLocaleConfigFile(const char *lang)
     [self applyLanguage];
     return YES;
 }
+- (void)chooseLayout:(NSString *)layout variant:(NSString *)variant
+{
+    _layout = [layout copy];
+    _variant = [variant length] > 0 ? [variant copy] : @"";
+    if (_options == nil) {
+        _options = @"";
+    }
+    _layoutChosen = YES;
+}
 - (BOOL)applyLayout:(NSString *)layout variant:(NSString *)variant
 {
     if (!layout || [layout length] == 0) {
         return NO;
     }
-    return applyKeyboardToXServer([layout UTF8String],
-                                  [variant UTF8String],
-                                  [_options UTF8String]);
+    if (!applyKeyboardToXServer([layout UTF8String],
+                                [variant UTF8String],
+                                [_options UTF8String])) {
+        return NO;
+    }
+    [self chooseLayout:layout variant:variant];
+    return YES;
+}
++ (NSDictionary *)localesByLayout
+{
+    NSMutableDictionary *locales = [NSMutableDictionary dictionary];
+    for (int i = 0; layoutToLang[i][0]; i++) {
+        locales[@(layoutToLang[i][0])] = @(layoutToLang[i][1]);
+    }
+    return locales;
+}
++ (NSArray *)commandSavingLayout:(NSString *)layout
+                         variant:(NSString *)variant
+                          asRoot:(BOOL)asRoot
+{
+    NSArray *tool = @[[[NSBundle mainBundle] executablePath], KeyboardManagerSaveLayoutArgument,
+                      layout, variant ? variant : @""];
+    return asRoot ? tool : [@[@"sudo", @"-A", @"-E"] arrayByAddingObjectsFromArray:tool];
 }
 - (BOOL)setupWithPasswd:(const struct passwd *)pwd
 {

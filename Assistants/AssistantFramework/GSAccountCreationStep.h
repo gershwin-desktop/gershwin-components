@@ -35,6 +35,15 @@
                               password:(NSString *)password
                                created:(BOOL *)created;
 
+/* The command line that makes these languages, most preferred first, the
+ * ones the user's applications appear in.  Runs as that user, so the
+ * defaults land in their home and belong to them. */
++ (NSArray<NSString *> *)commandSettingLanguages:(NSArray<NSString *> *)languages
+                                         forUser:(NSString *)name;
+
+/* nil on success, otherwise what the command wrote to stderr. */
++ (NSString *)runCommand:(NSArray<NSString *> *)command input:(NSString *)input;
+
 @end
 
 /* A progress page that creates the account when it is shown and goes on
@@ -43,5 +52,12 @@
 @interface GSAccountCreationStep : GSProgressStep
 
 - (instancetype)initWithAccountDetails:(id<GSAccountDetails>)details;
+
+/* Saved once the account exists; nil leaves the system's choice.  The
+ * layout goes through KeyboardManager for the whole computer, the
+ * languages into the new account's defaults. */
+@property (nonatomic, copy) NSString *keyboardLayout;
+@property (nonatomic, copy) NSString *keyboardVariant;
+@property (nonatomic, copy) NSArray<NSString *> *languages;
 
 @end
