@@ -825,8 +825,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 - (void)showNoMediaAlert
 {
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
-    [alert setMessageText:@"No Playable Files"];
-    [alert setInformativeText:@"Player plays audio and video files. None were found in what was given."];
+    [alert setMessageText:@"No Audio or Video Files"];
+    [alert setInformativeText:@"None of the items you opened is an audio or video file."];
     [alert runModal];
 }
 
@@ -883,10 +883,10 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [ytdlpBackend setYtdlpPath:[PreferencesController ytdlpPath]];
     if (![ytdlpBackend checkAvailability]) {
         NSAlert *alert = [[[NSAlert alloc] init] autorelease];
-        [alert setMessageText:@"Web Page Addresses Need yt-dlp"];
-        [alert setInformativeText:@"To play media from web pages such as video sites, "
+        [alert setMessageText:@"Playing Web Videos Requires yt-dlp"];
+        [alert setInformativeText:@"To play videos from web pages, "
             @"install yt-dlp with your package manager, or set its location in Preferences.\n\n"
-            @"Addresses of media files and radio streams play without it."];
+            @"Links to media files and radio streams play without it."];
         [alert addButtonWithTitle:@"Open Preferences"];
         [alert addButtonWithTitle:@"Play Directly"];
         [alert addButtonWithTitle:@"Cancel"];
@@ -1006,7 +1006,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [self render];
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
     [alert setAlertStyle:NSWarningAlertStyle];
-    [alert setMessageText:@"No Media Found at This Address"];
+    [alert setMessageText:@"Nothing to Play on This Page"];
     [alert setInformativeText:error ?: @""];
     [alert runModal];
 }
