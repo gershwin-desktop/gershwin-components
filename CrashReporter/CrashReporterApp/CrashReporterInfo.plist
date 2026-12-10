@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//GNUstep//DTD plist 0.9//EN" "http://www.gnustep.org/plist-0_9.xml">
+<plist version="0.9">
+<dict>
+	<key>CFBundleName</key>
+	<string>Crash Reporter</string>
+	<key>CFBundleDisplayName</key>
+	<string>Crash Reporter</string>
+	<key>ApplicationName</key>
+	<string>Crash Reporter</string>
+	<key>ApplicationDescription</key>
+	<string>Tells you when an application quits unexpectedly and keeps a report of what happened</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.gershwin-desktop.CrashReporter</string>
+	<key>CFBundleExecutable</key>
+	<string>CrashReporter</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright (c) 2026 Simon Peter</string>
+	<key>Authors</key>
+	<array>
+		<string>Simon Peter</string>
+	</array>
+	<key>URL</key>
+	<string>https://github.com/gershwin-desktop/gershwin-components</string>
+</dict>
+</plist>

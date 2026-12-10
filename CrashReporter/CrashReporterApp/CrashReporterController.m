@@ -340,6 +340,73 @@ gscr_fmt_date (NSDate *date)
   BOOL _configAlertShown;
 }
 
+- (void)applicationWillFinishLaunching:(NSNotification *)notification
+{
+  [self buildMainMenu];
+}
+
+- (NSMenu *)addSubmenuWithTitle:(NSString *)title toMenu:(NSMenu *)mainMenu
+{
+  NSMenu *menu = [[NSMenu alloc] initWithTitle:title];
+  NSMenuItem *item = (NSMenuItem *)[mainMenu addItemWithTitle:title
+                                                       action:NULL
+                                                keyEquivalent:@""];
+  [mainMenu setSubmenu:menu forItem:item];
+  return menu;
+}
+
+- (void)buildMainMenu
+{
+  NSString *appName = @"Crash Reporter";
+  NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:appName];
+
+  NSMenu *appMenu = [self addSubmenuWithTitle:appName toMenu:mainMenu];
+  [appMenu addItemWithTitle:@"About Crash Reporter"
+                     action:@selector (orderFrontStandardAboutPanel:)
+              keyEquivalent:@""];
+  [appMenu addItem:[NSMenuItem separatorItem]];
+  [appMenu addItemWithTitle:@"Hide Crash Reporter"
+                     action:@selector (hide:)
+              keyEquivalent:@"h"];
+  [appMenu addItemWithTitle:@"Hide Others"
+                     action:@selector (hideOtherApplications:)
+              keyEquivalent:@""];
+  [appMenu addItemWithTitle:@"Show All"
+                     action:@selector (unhideAllApplications:)
+              keyEquivalent:@""];
+  [appMenu addItem:[NSMenuItem separatorItem]];
+  [appMenu addItemWithTitle:@"Quit Crash Reporter"
+                     action:@selector (terminate:)
+              keyEquivalent:@"q"];
+
+  /* Untargeted, so the report text views handle them */
+  NSMenu *editMenu = [self addSubmenuWithTitle:@"Edit" toMenu:mainMenu];
+  [editMenu addItemWithTitle:@"Copy"
+                      action:@selector (copy:)
+               keyEquivalent:@"c"];
+  [editMenu addItemWithTitle:@"Select All"
+                      action:@selector (selectAll:)
+               keyEquivalent:@"a"];
+
+  NSMenu *windowMenu = [self addSubmenuWithTitle:@"Window" toMenu:mainMenu];
+  [windowMenu addItemWithTitle:@"Minimize"
+                        action:@selector (performMiniaturize:)
+                 keyEquivalent:@"m"];
+  [windowMenu addItemWithTitle:@"Zoom"
+                        action:@selector (performZoom:)
+                 keyEquivalent:@""];
+  [windowMenu addItemWithTitle:@"Close"
+                        action:@selector (performClose:)
+                 keyEquivalent:@"w"];
+  [windowMenu addItem:[NSMenuItem separatorItem]];
+  [windowMenu addItemWithTitle:@"Bring All to Front"
+                        action:@selector (arrangeInFront:)
+                 keyEquivalent:@""];
+  [NSApp setWindowsMenu:windowMenu];
+
+  [NSApp setMainMenu:mainMenu];
+}
+
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
 {
   _reports = [[NSMutableArray alloc] init];
@@ -434,7 +501,7 @@ gscr_fmt_date (NSDate *date)
                          | NSMiniaturizableWindowMask | NSResizableWindowMask)
                 backing:NSBackingStoreBuffered
                   defer:YES];
-  [_mainWindow setTitle:@"CrashReporter"];
+  [_mainWindow setTitle:@"Crash Reporter"];
   [_mainWindow setReleasedWhenClosed:NO];
 
   NSView *cv = [_mainWindow contentView];
