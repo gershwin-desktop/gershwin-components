@@ -155,6 +155,7 @@
     
     [mv.unmountButton setTarget:self];
     [mv.unmountButton setAction:@selector(unmountBootEnvironment:)];
+    [self updateSelectionButtons];
 
     return mv;
 }
@@ -175,7 +176,7 @@
     [self loadFromLoaderConf];
     
     NSDebugLLog(@"gwcomp", @"Reloading table view with %lu boot environments", (unsigned long)[bootConfigurations count]);
-    [configTableView reloadData];
+    [self reloadTable];
     NSDebugLLog(@"gwcomp", @"=== Boot Environment Load Complete ===");
 }
 
@@ -418,7 +419,7 @@
     NSDebugLLog(@"gwcomp", @"Reloaded boot environments from system");
     NSDebugLLog(@"gwcomp", @"Boot environment count after refresh: %lu", (unsigned long)[bootConfigurations count]);
     
-    [configTableView reloadData];
+    [self reloadTable];
     NSDebugLLog(@"gwcomp", @"Table view reloaded");
     NSDebugLLog(@"gwcomp", @"=== Boot Environment Refresh Complete ===");
 }
@@ -656,7 +657,7 @@
         }
     }
     
-    [configTableView reloadData];
+    [self reloadTable];
     [dialog close];
     [dialogData release];
 }
@@ -710,7 +711,7 @@
         if (bectlSuccess) {
             NSDebugLLog(@"gwcomp", @"Successfully deleted ZFS boot environment '%@' with bectl", configName);
             [bootConfigurations removeObjectAtIndex:selectedRow];
-            [configTableView reloadData];
+            [self reloadTable];
             [self showSuccessDialog:@"Boot Environment Deleted" message:[NSString stringWithFormat:@"Boot environment '%@' has been deleted successfully.", configName]];
         } else {
             NSDebugLLog(@"gwcomp", @"Failed to delete ZFS boot environment '%@' with bectl", configName);
@@ -742,7 +743,7 @@
         }
         // Activate selected boot environment in UI
         [selectedConfig setActive:YES];
-        [configTableView reloadData];
+        [self reloadTable];
         NSDebugLLog(@"gwcomp", @"Boot environment '%@' set as active via bectl.", beName);
         [self showSuccessDialog:@"Active Boot Environment Set" message:[NSString stringWithFormat:@"Boot environment '%@' has been set as active using bectl.", beName]];
     } else {
@@ -1119,14 +1120,27 @@
     return @"";
 }
 
+/* Every action but creating works on the selected environment, so they are
+   only offered while one is selected rather than answering a click with an
+   error. */
+- (void)updateSelectionButtons {
+    MainView *mv = (MainView *)mainView;
+    BOOL hasSelection = ([configTableView selectedRow] >= 0);
+    [mv.editButton setEnabled:hasSelection];
+    [mv.deleteButton setEnabled:hasSelection];
+    [mv.mountButton setEnabled:hasSelection];
+    [mv.unmountButton setEnabled:hasSelection];
+    [mv.setActiveButton setEnabled:hasSelection];
+}
+
+- (void)reloadTable {
+    [configTableView reloadData];
+    [self updateSelectionButtons];
+}
+
 // Table View Delegate Methods
 - (void)tableViewSelectionDidChange:(NSNotification *)notification {
-    // Selection changed - no form fields to update anymore
-    NSInteger selectedRow = [configTableView selectedRow];
-    if (selectedRow >= 0) {
-        BootConfiguration *config = [bootConfigurations objectAtIndex:selectedRow];
-        NSDebugLLog(@"gwcomp", @"Selected boot environment: %@", [config name]);
-    }
+    [self updateSelectionButtons];
 }
 
 - (void)tableView:(NSTableView *)tableView mouseDownAtRow:(NSInteger)row {

@@ -27,6 +27,8 @@
 - (void)deleteConfiguration:(id)sender;
 - (void)setActiveConfiguration:(id)sender;
 - (void)tableViewSelectionDidChange:(NSNotification *)notification;
+- (void)updateSelectionButtons;
+- (void)reloadTable;
 - (void)loadFromBootEnvironments;
 - (void)parseBectlOutput:(NSString *)output;
 - (void)loadFromLoaderConf;
