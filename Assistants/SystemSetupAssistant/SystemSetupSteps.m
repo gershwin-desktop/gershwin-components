@@ -64,8 +64,9 @@ static const CGFloat SSRowGap = 12.0;
 - (id)fieldOfClass:(Class)fieldClass y:(CGFloat)y
 {
     NSTextField *field = [[fieldClass alloc] initWithFrame:NSMakeRect(SSControlX, y, SSPageWidth - SSControlX, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-    [field setTarget:self];
-    [field setAction:@selector(fieldChanged:)];
+    /* Checked on every keystroke, so Continue turns on as soon as the
+     * page is complete and not only when a field is left. */
+    [field setDelegate:self];
     [_stepView addSubview:field];
     return field;
 }
@@ -95,10 +96,8 @@ static const CGFloat SSRowGap = 12.0;
     _confirmPasswordField = [self fieldOfClass:[NSSecureTextField class] y:y];
 }
 
-- (void)fieldChanged:(id)sender
+- (void)controlTextDidChange:(NSNotification *)notification
 {
-    NSDebugLLog(@"gwcomp", @"[SSUserInfoStep] fieldChanged:%@", sender);
-    // Request navigation button update when fields change
     [self requestNavigationUpdate];
 }
 
@@ -150,110 +149,6 @@ static const CGFloat SSRowGap = 12.0;
 - (NSString *)password
 {
     return [_passwordField stringValue];
-}
-
-@end
-
-@implementation SSPreferencesStep
-
-@synthesize stepTitle, stepDescription;
-
-- (instancetype)init
-{
-    if (self = [super init]) {
-        NSDebugLLog(@"gwcomp", @"[SSPreferencesStep] init");
-        self.stepTitle = NSLocalizedString(@"System Preferences", @"");
-        self.stepDescription = NSLocalizedString(@"Configure system preferences", @"");
-        [self setupView];
-    }
-    return self;
-}
-
-- (void)dealloc
-{
-    NSDebugLLog(@"gwcomp", @"[SSPreferencesStep] dealloc");
-    [_timezonePopup release];
-    [_enableLocationCheckbox release];
-    [_enableUpdateCheckbox release];
-    [_enableFirewallCheckbox release];
-    [_stepView release];
-    [stepTitle release];
-    [stepDescription release];
-    [super dealloc];
-}
-
-- (void)setupView
-{
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 354, 204)];
-
-    // Enable Firewall checkbox with standard spacing
-    _enableFirewallCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(24, 164, 306, 18)];
-    [_enableFirewallCheckbox setButtonType:NSSwitchButton];
-    [_enableFirewallCheckbox setTitle:@"Enable Firewall"];
-    [_enableFirewallCheckbox setState:NSOnState]; // Default to enabled
-    [_stepView addSubview:_enableFirewallCheckbox];
-
-    // Enable Automatic Updates checkbox with standard spacing  
-    _enableUpdateCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(24, 140, 306, 18)];
-    [_enableUpdateCheckbox setButtonType:NSSwitchButton];
-    [_enableUpdateCheckbox setTitle:@"Enable Automatic Updates"];
-    [_enableUpdateCheckbox setState:NSOnState]; // Default to enabled
-    [_stepView addSubview:_enableUpdateCheckbox];
-
-    // Enable Location Services checkbox with standard spacing
-    _enableLocationCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(24, 116, 306, 18)];
-    [_enableLocationCheckbox setButtonType:NSSwitchButton];
-    [_enableLocationCheckbox setTitle:@"Enable Location Services"];
-    [_enableLocationCheckbox setState:NSOffState]; // Default to disabled
-    [_stepView addSubview:_enableLocationCheckbox];
-
-    // Timezone selection with standard spacing
-    NSTextField *timezoneLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(24, 84, 100, 16)];
-    [timezoneLabel setStringValue:NSLocalizedString(@"Timezone:", @"")];
-    [timezoneLabel setBezeled:NO];
-    [timezoneLabel setDrawsBackground:NO];
-    [timezoneLabel setEditable:NO];
-    [timezoneLabel setSelectable:NO];
-    [_stepView addSubview:timezoneLabel];
-    [timezoneLabel release];
-
-    _timezonePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(134, 80, 196, 24)];
-    [_timezonePopup addItemsWithTitles:@[@"America/New_York", @"America/Chicago",
-                                        @"America/Denver", @"America/Los_Angeles",
-                                        @"Europe/London", @"Europe/Paris",
-                                        @"Asia/Tokyo", @"Australia/Sydney"]];
-    [_stepView addSubview:_timezonePopup];
-}
-
-- (NSView *)stepView
-{
-    return _stepView;
-}
-
-- (BOOL)canContinue
-{
-    // Always can continue from preferences step - all selections are optional with defaults
-    return YES;
-}
-
-- (BOOL)enableFirewall
-{
-    return ([_enableFirewallCheckbox state] == NSOnState);
-}
-
-- (BOOL)enableAutomaticUpdates
-{
-    return ([_enableUpdateCheckbox state] == NSOnState);
-}
-
-- (BOOL)enableLocationServices
-{
-    return ([_enableLocationCheckbox state] == NSOnState);
-}
-
-- (NSString *)selectedTimezone
-{
-    return [_timezonePopup titleOfSelectedItem];
 }
 
 @end

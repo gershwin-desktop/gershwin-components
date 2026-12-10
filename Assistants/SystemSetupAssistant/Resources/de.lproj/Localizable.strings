@@ -1,36 +1,23 @@
 /* German localization for SystemSetupAssistant */
 
-/* Application title */
 "System Setup Assistant" = "System-Einrichtungsassistent";
-
-/* Step titles and descriptions */
-"Welcome" = "Willkommen";
-"Read Me" = "Lies mich";
-"Software License Agreement" = "Software-Lizenzvereinbarung";
 "User Information" = "Benutzerinformationen";
-"System Preferences" = "Systemeinstellungen";
-"Applying Settings" = "Einstellungen werden angewendet";
-"Setup Complete" = "Einrichtung abgeschlossen";
-
-/* Step descriptions */
-"Welcome to the assistant" = "Willkommen beim Assistenten";
-"Important information" = "Wichtige Informationen";
-"Please read the license agreement" = "Bitte lesen Sie die Lizenzvereinbarung";
 "Enter your name, an account name and a password." = "Geben Sie Ihren Namen, einen Accountnamen und ein Kennwort ein.";
 "Full Name:" = "Name:";
 "Account Name:" = "Accountname:";
 "Password:" = "Kennwort:";
 "Verify:" = "Bestätigen:";
-"Configure system preferences" = "Systemeinstellungen konfigurieren";
-"Please wait while we apply your settings..." = "Bitte warten Sie, während wir Ihre Einstellungen anwenden...";
-"Setup completed successfully! Your system is now ready to use." = "Die Einrichtung wurde erfolgreich abgeschlossen! Ihr System ist jetzt einsatzbereit.";
-
-/* Navigation buttons */
-"Continue" = "Weiter";
-"Go Back" = "Zurück";
-"Agree" = "Akzeptieren";
-"Disagree" = "Ablehnen";
-"Quit" = "Beenden";
-
-/* Application title */
-"System Setup Assistant" = "System-Einrichtungsassistent";
+"Creating Account" = "Account wird erstellt";
+"Your account is being created with the name and password you entered." = "Ihr Account wird mit dem eingegebenen Namen und Kennwort erstellt.";
+"Creating the account..." = "Account wird erstellt...";
+"Setting the password..." = "Kennwort wird festgelegt...";
+"Done." = "Fertig.";
+"Account Not Created" = "Account nicht erstellt";
+"Directory Services is not installed, so no account can be created." = "Die Verzeichnisdienste sind nicht installiert, daher kann kein Account erstellt werden.";
+"The directory tool reported an error." = "Das Verzeichniswerkzeug hat einen Fehler gemeldet.";
+"Your account is ready. Log out, then log in with your account name and password." = "Ihr Account ist bereit. Melden Sie sich ab und mit Accountname und Kennwort wieder an.";
+"Cancel Setup?" = "Einrichtung abbrechen?";
+"No account has been created yet." = "Es wurde noch kein Account erstellt.";
+"Cancel Setup" = "Einrichtung abbrechen";
+"Continue Setup" = "Einrichtung fortsetzen";
+"Setup is finished." = "Die Einrichtung ist abgeschlossen.";

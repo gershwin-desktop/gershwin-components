@@ -1,33 +1,23 @@
 /* English localization for SystemSetupAssistant */
 
-/* Step titles and descriptions */
-"Welcome" = "Welcome";
-"Read Me" = "Read Me";
-"Software License Agreement" = "Software License Agreement";
+"System Setup Assistant" = "System Setup Assistant";
 "User Information" = "User Information";
-"System Preferences" = "System Preferences";
-"Applying Settings" = "Applying Settings";
-"Setup Complete" = "Setup Complete";
-
-/* Step descriptions */
-"Welcome to the assistant" = "Welcome to the assistant";
-"Important information" = "Important information";
-"Please read the license agreement" = "Please read the license agreement";
 "Enter your name, an account name and a password." = "Enter your name, an account name and a password.";
 "Full Name:" = "Full Name:";
 "Account Name:" = "Account Name:";
 "Password:" = "Password:";
 "Verify:" = "Verify:";
-"Configure system preferences" = "Configure system preferences";
-"Please wait while we apply your settings..." = "Please wait while we apply your settings...";
-"Setup completed successfully! Your system is now ready to use." = "Setup completed successfully! Your system is now ready to use.";
-
-/* Navigation buttons */
-"Continue" = "Continue";
-"Go Back" = "Go Back";
-"Agree" = "Agree";
-"Disagree" = "Disagree";
-"Quit" = "Quit";
-
-/* Application title */
-"System Setup Assistant" = "System Setup Assistant";
+"Creating Account" = "Creating Account";
+"Your account is being created with the name and password you entered." = "Your account is being created with the name and password you entered.";
+"Creating the account..." = "Creating the account...";
+"Setting the password..." = "Setting the password...";
+"Done." = "Done.";
+"Account Not Created" = "Account Not Created";
+"Directory Services is not installed, so no account can be created." = "Directory Services is not installed, so no account can be created.";
+"The directory tool reported an error." = "The directory tool reported an error.";
+"Your account is ready. Log out, then log in with your account name and password." = "Your account is ready. Log out, then log in with your account name and password.";
+"Cancel Setup?" = "Cancel Setup?";
+"No account has been created yet." = "No account has been created yet.";
+"Cancel Setup" = "Cancel Setup";
+"Continue Setup" = "Continue Setup";
+"Setup is finished." = "Setup is finished.";

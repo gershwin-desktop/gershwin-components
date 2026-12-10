@@ -14,7 +14,7 @@
 #import "GSAssistantFramework.h"
 
 // User Information Step
-@interface SSUserInfoStep : NSObject <GSAssistantStepProtocol>
+@interface SSUserInfoStep : NSObject <GSAssistantStepProtocol, NSTextFieldDelegate>
 {
     NSView *_stepView;
     NSTextField *_usernameField;
@@ -30,26 +30,5 @@
 - (NSString *)username;
 - (NSString *)fullName;
 - (NSString *)password;
-
-@end
-
-// System Preferences Step
-@interface SSPreferencesStep : NSObject <GSAssistantStepProtocol>
-{
-    NSView *_stepView;
-    NSButton *_enableFirewallCheckbox;
-    NSButton *_enableUpdateCheckbox;
-    NSButton *_enableLocationCheckbox;
-    NSPopUpButton *_timezonePopup;
-}
-
-@property (readonly, nonatomic) NSView *stepView;
-@property (copy, nonatomic) NSString *stepTitle;
-@property (copy, nonatomic) NSString *stepDescription;
-
-- (BOOL)enableFirewall;
-- (BOOL)enableAutomaticUpdates;
-- (BOOL)enableLocationServices;
-- (NSString *)selectedTimezone;
 
 @end
