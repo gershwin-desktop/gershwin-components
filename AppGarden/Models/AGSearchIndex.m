@@ -130,9 +130,12 @@ static NSArray *AGSortedByName(NSArray *apps)
 {
   NSMutableArray *sorted = [NSMutableArray arrayWithArray:apps];
   [sorted sortUsingComparator:^NSComparisonResult(AGApp *left, AGApp *right) {
-    NSComparisonResult result = [[left displayName] localizedCaseInsensitiveCompare:[right displayName]];
+    // Not the localized compare, which sorted by case here (see AGCatalog).
+    NSComparisonResult result = [[left displayName] caseInsensitiveCompare:[right displayName]];
     if (result == NSOrderedSame)
-      result = [[left name] compare:[right name]];
+      {
+        result = [[left name] compare:[right name]];
+      }
     return result;
   }];
   return sorted;

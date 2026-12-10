@@ -25,11 +25,14 @@
     [sorted addObject:app];
 
   // Case-insensitive so an application whose name is written in capitals
-  // does not collect at the front of the list.
+  // does not collect at the front of the list. Not the localized compare:
+  // with the base library's collation it still sorted by case.
   [sorted sortUsingComparator:^NSComparisonResult(AGApp *left, AGApp *right) {
-    NSComparisonResult result = [[left displayName] localizedCaseInsensitiveCompare:[right displayName]];
+    NSComparisonResult result = [[left displayName] caseInsensitiveCompare:[right displayName]];
     if (result == NSOrderedSame)
-      result = [[left name] compare:[right name]];
+      {
+        result = [[left name] compare:[right name]];
+      }
     return result;
   }];
   _apps = [sorted copy];

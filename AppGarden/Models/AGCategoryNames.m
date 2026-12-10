@@ -124,7 +124,7 @@ static NSSet *AGHiddenCategories = nil;
     NSInteger rightOrder = [AGCategoryNames sortOrderForCategory:right];
     if (leftOrder != rightOrder)
       return (leftOrder < rightOrder) ? NSOrderedAscending : NSOrderedDescending;
-    return [left localizedCaseInsensitiveCompare:right];
+    return [left caseInsensitiveCompare:right];
   }];
 
   return [sorted copy];
