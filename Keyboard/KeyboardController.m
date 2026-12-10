@@ -83,6 +83,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 - (NSDictionary *)currentXkbmapSettingsSync;
 - (void)populateLayoutTable;
 - (void)populateVariantsForLayout:(NSString *)layout;
+- (NSString *)displayNameForLayout:(NSString *)layout variant:(NSString *)variant;
 - (void)selectLayout:(NSString *)layout variant:(NSString *)variant;
 - (BOOL)applyLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options error:(NSString **)error;
 - (void)persistUserDefaultsLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType isApple:(BOOL)isApple;
@@ -207,7 +208,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         const CGFloat tablesH = tablesTop - tablesBottom;
         const CGFloat halfW = (boxW - gap) / 2.0;
 
-        NSTextField *hintLabel = [self labelWithText:@"Click a layout to use it. Tick the box to show it in the Keyboard menu."
+        NSTextField *hintLabel = [self labelWithText:@"Click a layout to use it. Select its checkbox to show it in the Keyboard menu."
                                                frame:NSMakeRect(sideMargin, hintY, contentW, hintH)
                                            alignment:NSTextAlignmentLeft];
         [hintLabel setAutoresizingMask:(NSViewWidthSizable | NSViewMinYMargin)];
@@ -227,7 +228,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         [layoutTable setAllowsEmptySelection:NO];
         [layoutTable addTableColumn:MenuIndicatorColumn()];
         NSTableColumn *layoutColumn = [[NSTableColumn alloc] initWithIdentifier:@"layout"];
-        [layoutColumn setTitle:@""];
+        [layoutColumn setTitle:@"Layout"];
         [layoutColumn setWidth:250];
         [layoutColumn setEditable:NO];
         [layoutTable addTableColumn:layoutColumn];
@@ -248,7 +249,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         [variantTable setAllowsEmptySelection:YES];
         [variantTable addTableColumn:MenuIndicatorColumn()];
         NSTableColumn *variantColumn = [[NSTableColumn alloc] initWithIdentifier:@"variant"];
-        [variantColumn setTitle:@""];
+        [variantColumn setTitle:@"Variant"];
         [variantColumn setWidth:210];
         [variantColumn setEditable:NO];
         [variantTable addTableColumn:variantColumn];
@@ -511,6 +512,24 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     sortedLayouts = [[layouts allKeys] sortedArrayUsingFunction:LayoutComparator context:layouts];
     [sortedLayouts retain];
     [layoutTable reloadData];
+}
+
+/* The name the layout list shows for a layout code and variant code. */
+- (NSString *)displayNameForLayout:(NSString *)layout variant:(NSString *)variant
+{
+    [self ensureMetadataLoaded];
+    if ([variant length] > 0) {
+        for (NSDictionary *entry in [variantsByLayout objectForKey:layout]) {
+            if ([[entry objectForKey:@"code"] isEqualToString:variant]) {
+                return [entry objectForKey:@"description"];
+            }
+        }
+    }
+    NSString *name = [layouts objectForKey:layout];
+    if (name != nil) {
+        return name;
+    }
+    return [layout length] > 0 ? layout : @"None";
 }
 
 - (void)populateVariantsForLayout:(NSString *)layout
@@ -1135,19 +1154,9 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
                 [keyboardTypePopup selectItemAtIndex:0];
             }
 
-            NSMutableString *status = [NSMutableString stringWithFormat:@"Current layout: %@", layout ? layout : @"(unknown)"];
-            if ([variant length]) {
-                [status appendFormat:@" / %@", variant];
-            }
-            if ([keyboardType length]) {
-                [status appendFormat:@" (%@)", keyboardType];
-            }
-            if ([options length]) {
-                [status appendFormat:@" (%@)", options];
-            }
-
-            [status appendString:@". Changes apply instantly."];
-            [self updateStatus:status];
+            // The keyboard type and options already show in their controls.
+            [self updateStatus:[NSString stringWithFormat:@"Current layout: %@. Changes apply instantly.",
+                                [self displayNameForLayout:layout variant:variant]]];
 
             isRefreshing = NO;
             NSDebugLog(@"[Keyboard] refreshFromSystem: END");
