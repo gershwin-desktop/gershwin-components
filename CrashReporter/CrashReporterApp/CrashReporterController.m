@@ -117,7 +117,7 @@ static NSAlert *
 gscr_alert_for_report (GSCrashReport *report)
 {
   NSAlert *alert = [[NSAlert alloc] init];
-  [alert setAlertStyle:NSCriticalAlertStyle];
+  [alert setAlertStyle:NSWarningAlertStyle];
 
   NSString *appName = report.applicationName ?: @"The application";
   [alert setMessageText:[NSString stringWithFormat:@"%@ quit unexpectedly.",
