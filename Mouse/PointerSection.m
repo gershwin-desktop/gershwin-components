@@ -152,7 +152,7 @@ static const CGFloat kRowLabelWidth = 112;
     }
 
     [_editor buildInView:_view top:MIN(leftBottom, y) - METRICS_SPACE_12];
-    [self showDevice:nil preferences:@{}];
+    [self showDevices:@[] preferences:@{}];
     return _view;
 }
 
@@ -183,6 +183,11 @@ static BOOL IsOn(NSString *value)
             shown = d;
         }
     }
+    /* An empty pop-up looks broken; say plainly that there is nothing of
+       this kind to set. */
+    if ([_devices count] == 0) {
+        [_devicePopUp addItemWithTitle:@"None"];
+    }
     [_devicePopUp setEnabled:([_devices count] > 1)];
     if (shown != nil) {
         [_devicePopUp selectItemAtIndex:[_devices indexOfObject:shown]];
@@ -208,6 +213,13 @@ static BOOL IsOn(NSString *value)
     [_tapCheckbox setState:IsOn([device libinputValue:@"Tapping Enabled"])];
     [_tapMapCheckbox setState:IsOn([device libinputValue:@"Tapping Button Mapping Enabled"])];
     [_disableWhileTypingCheckbox setState:IsOn([device libinputValue:@"Disable While Typing Enabled"])];
+    /* Without a device a click could not change anything. */
+    BOOL hasDevice = (device != nil);
+    [_leftHandedCheckbox setEnabled:hasDevice];
+    [_naturalScrollingCheckbox setEnabled:hasDevice];
+    [_tapCheckbox setEnabled:hasDevice];
+    [_tapMapCheckbox setEnabled:hasDevice];
+    [_disableWhileTypingCheckbox setEnabled:hasDevice];
 
     AccelerationCurve curve;
     if (![MousePreferences curve:&curve forKind:_kind inDomain:domain]) {
