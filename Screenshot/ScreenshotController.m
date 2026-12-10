@@ -171,6 +171,8 @@ static const int kFramesPerSecondChoiceCount = 5;
     NSMenu *windowMenu = [self addSubmenuWithTitle:NSLocalizedString(@"Window", @"") toMenu:mainMenu];
     [windowMenu addItemWithTitle:NSLocalizedString(@"Minimize", @"")
                           action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Zoom", @"")
+                          action:@selector(performZoom:) keyEquivalent:@""];
     [windowMenu addItemWithTitle:NSLocalizedString(@"Close", @"")
                           action:@selector(performClose:) keyEquivalent:@"w"];
 
