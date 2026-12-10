@@ -49,7 +49,7 @@
 }
 @end
 
-/* Mirror, display, resolution and scale rows. */
+/* Display, resolution, scale and mirror rows. */
 static const CGFloat DisplaySettingsBoxHeight = 156;
 static const int DisplayRevertSeconds = 15;
 static NSString * const DisplayConfigToolPath = @"/System/Library/Tools/displayconfig";
@@ -162,15 +162,7 @@ static NSMutableDictionary *activeDialogsByID = nil;
     {
         const CGFloat rowsW = boxW;
         CGFloat top = settingsBoxH - boxTitleInset - METRICS_SPACE_16;
-        CGFloat by = top - checkboxRowH;
-        [self addCheckbox:mirrorDisplaysCheckbox =
-                   [[NSButton alloc] initWithFrame:NSZeroRect]
-                    toBox:settingsBox y:by width:rowsW];
-        [mirrorDisplaysCheckbox setButtonType:NSSwitchButton];
-        [mirrorDisplaysCheckbox setTitle:@"Mirror Displays"];
-        [mirrorDisplaysCheckbox setTarget:self];
-        [mirrorDisplaysCheckbox setAction:@selector(mirrorDisplaysChanged:)];
-        by -= METRICS_SPACE_8 + rowH;
+        CGFloat by = top - rowH;
 
         /* Mirrored outputs lie on top of each other in the arrangement, so
          * the hidden one could not be picked there. */
@@ -200,6 +192,17 @@ static NSMutableDictionary *activeDialogsByID = nil;
         [scalePopup setTarget:self];
         [scalePopup setAction:@selector(scaleChanged:)];
         [scalePopup selectItemAtIndex:DisplayScaleFactorStepIndex([self effectiveScaleFactor])];
+
+        /* Under the pop-ups, in their column, so every control of the box
+           starts at the same edge and the labels read as one column. */
+        by -= METRICS_SPACE_8 + checkboxRowH;
+        [self addCheckbox:mirrorDisplaysCheckbox =
+                   [[NSButton alloc] initWithFrame:NSZeroRect]
+                    toBox:settingsBox y:by width:rowsW];
+        [mirrorDisplaysCheckbox setButtonType:NSSwitchButton];
+        [mirrorDisplaysCheckbox setTitle:@"Mirror Displays"];
+        [mirrorDisplaysCheckbox setTarget:self];
+        [mirrorDisplaysCheckbox setAction:@selector(mirrorDisplaysChanged:)];
     }
     y -= settingsBoxH + boxGap;
 
@@ -287,16 +290,19 @@ static NSMutableDictionary *activeDialogsByID = nil;
     [label setEditable:NO];
     [label setSelectable:NO];
     [label setDrawsBackground:NO];
-    [label setFont:[NSFont systemFontOfSize:11]];
     [label setAlignment:align];
     return label;
 }
 
-/* Position a checkbox in the top-left of a group box's content area.
-   Width-flexible so it tracks the box. */
+/* Labels of the pop-up rows are right-aligned in a column this wide. */
+static const CGFloat DisplayRowLabelWidth = 110;
+
+/* Position a checkbox in the control column of a group box's content
+   area.  Width-flexible so it tracks the box. */
 - (void)addCheckbox:(NSButton *)checkbox toBox:(NSBox *)box y:(CGFloat)y width:(CGFloat)w
 {
-    [checkbox setFrame:NSMakeRect(METRICS_SPACE_16, y, w - 2 * METRICS_SPACE_16, 18)];
+    const CGFloat x = METRICS_SPACE_16 + DisplayRowLabelWidth + METRICS_SPACE_8;
+    [checkbox setFrame:NSMakeRect(x, y, w - x - METRICS_SPACE_16, 18)];
     [checkbox setAutoresizingMask:NSViewWidthSizable];
     [box addSubview:checkbox];
 }
@@ -310,14 +316,13 @@ static NSMutableDictionary *activeDialogsByID = nil;
                       width:(CGFloat)w
 {
     const CGFloat pad = METRICS_SPACE_16;
-    const CGFloat labelW = 110;
+    const CGFloat labelW = DisplayRowLabelWidth;
     const CGFloat gap = METRICS_SPACE_8;
     const CGFloat popupW = w - 2 * pad - labelW - gap;
 
     NSTextField *labelField = [self labelWithText:label
                                             frame:NSMakeRect(pad, y + 1, labelW, 20)
                                         alignment:NSTextAlignmentRight];
-    [labelField setFont:[NSFont systemFontOfSize:11]];
     [labelField setAutoresizingMask:NSViewMaxXMargin];
     [box addSubview:labelField];
     [labelField release];
