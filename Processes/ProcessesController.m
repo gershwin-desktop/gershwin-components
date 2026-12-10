@@ -447,18 +447,17 @@ static ProcessesController *sharedController = nil;
         [text appendFormat:@"%lu processes", (unsigned long)[_processes count]];
     }
     if (problems == 0 && watches == 0) {
-        [text appendString:@" - nothing looks wrong"];
+        [text appendString:@", no problems"];
     } else {
-        [text appendString:@" - "];
+        [text appendString:@", "];
         if (problems > 0) {
-            [text appendFormat:@"%lu problem%@", (unsigned long)problems,
-                               (problems == 1 ? @"" : @"s")];
+            [text appendFormat:@"%lu with problems", (unsigned long)problems];
         }
         if (problems > 0 && watches > 0) {
             [text appendString:@", "];
         }
         if (watches > 0) {
-            [text appendFormat:@"%lu worth watching", (unsigned long)watches];
+            [text appendFormat:@"%lu to watch", (unsigned long)watches];
         }
     }
 
@@ -934,7 +933,7 @@ static ProcessesController *sharedController = nil;
     ProcessHealth *health = info.health;
     NSString *summary = [health summary];
     [_drawerStatusLabel setStringValue:(summary != nil ? summary
-                                                       : @"Nothing looks wrong")];
+                                                       : @"No problems found")];
     [_drawerStatusLabel setTextColor:levelTextColor([info healthLevel])];
 
     NSTimeInterval watched = [_history observedDurationForPid:info.pid];
@@ -1124,7 +1123,8 @@ static ProcessesController *sharedController = nil;
     _problemsOnlyCheckbox = [[NSButton alloc]
         initWithFrame:NSMakeRect(8.0, NSHeight(bounds) - topStrip + 2.0, 200.0, 20.0)];
     [_problemsOnlyCheckbox setButtonType:NSSwitchButton];
-    [_problemsOnlyCheckbox setTitle:@"Only what looks wrong"];
+    [_problemsOnlyCheckbox setTitle:@"Show only processes with problems"];
+    [_problemsOnlyCheckbox sizeToFit];
     [_problemsOnlyCheckbox setTarget:self];
     [_problemsOnlyCheckbox setAction:@selector(toggleProblemsOnly:)];
     [_problemsOnlyCheckbox setAutoresizingMask:NSViewMinYMargin];

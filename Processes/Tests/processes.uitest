@@ -1,6 +1,6 @@
 #!/usr/bin/env run_uitest
 # Processes: the process monitor must start, show its window, its main menu and
-# the controls that make the list actionable (the "only what looks wrong"
+# the controls that make the list actionable (the "show only processes with problems"
 # filter, the summary line, the Process menu), then quit with the standard
 # Cmd+Q shortcut.
 #
@@ -26,10 +26,10 @@ assert menu item "Process/Refresh Now" shortcut "Cmd+R"
 
 # The list says what it found; the filter narrows it down to the findings
 wait until textfield "processes" timeout 20s
-assert checkbox "Only what looks wrong" exists
-click checkbox "Only what looks wrong"
-assert checkbox "Only what looks wrong" checked
-click checkbox "Only what looks wrong"
+assert checkbox "Show only processes with problems" exists
+click checkbox "Show only processes with problems"
+assert checkbox "Show only processes with problems" checked
+click checkbox "Show only processes with problems"
 assert text contains "processes"
 
 activate application "Processes"
