@@ -82,6 +82,7 @@ typedef NS_ENUM(NSInteger, BADiskAnalysisResult) {
 // Success and error handling
 - (void)showOperationSuccess:(NSString *)message;
 - (void)showOperationError:(NSString *)message;
+- (void)showRequirementError:(NSString *)message;
 
 // Helper methods
 - (BOOL)checkZFSAvailability;

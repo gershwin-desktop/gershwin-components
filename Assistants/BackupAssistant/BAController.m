@@ -59,15 +59,14 @@
 {
     NSDebugLLog(@"gwcomp", @"BackupAssistant: Creating assistant window");
     
-    // Check ZFS availability first
+    /* Without ZFS there is nothing to do, but the user still needs a
+     * window that says why and that quits the assistant when closed. */
     if (![self checkZFSAvailability]) {
-        [self showOperationError:NSLocalizedString(@"ZFS is not available on this system. Please ensure ZFS support is properly installed.", @"ZFS not available error")];
+        [self showRequirementError:NSLocalizedString(@"ZFS is not available on this system. Install ZFS support, then open the Backup Assistant again.", @"ZFS not available error")];
         return;
     }
-    
-    // HARD REQUIREMENT: /home must be on ZFS
     if (![self checkHomeDirectoryOnZFS]) {
-        [self showOperationError:NSLocalizedString(@"The /home directory must be on a ZFS filesystem to use this Backup Assistant. This tool only works with ZFS-native operations for maximum data integrity and efficiency.", @"ZFS required for /home error")];
+        [self showRequirementError:NSLocalizedString(@"The Backup Assistant copies your home folder with ZFS snapshots, so /home must be on a ZFS file system.", @"ZFS required for /home error")];
         return;
     }
     
@@ -531,6 +530,18 @@
         // Use the auto-complete method which hides navigation buttons
         [_assistantWindow autoCompleteWithSuccessMessage:message];
     }
+}
+
+- (void)showRequirementError:(NSString *)message
+{
+    _assistantWindow = [[GSAssistantWindow alloc] initWithLayoutStyle:GSAssistantLayoutStyleInstaller
+                                                                title:NSLocalizedString(@"Backup Assistant", @"Assistant window title")
+                                                                 icon:[NSImage imageNamed:@"backup_icon"]
+                                                                steps:@[]];
+    [_assistantWindow setDelegate:self];
+    [_assistantWindow showWindow:nil];
+    [_assistantWindow showErrorPageWithTitle:NSLocalizedString(@"ZFS Required", @"Requirement error title")
+                                     message:message];
 }
 
 - (void)showOperationError:(NSString *)message
