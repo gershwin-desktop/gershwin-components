@@ -33,7 +33,9 @@
     // Detail view (right side)  
     NSBox *detailBox;
     NSView *detailView;
+    NSView *statusView;
     NSTabView *detailTabView;
+    NSTextField *detailEmptyHint;
     
     // Status area
     NSImageView *statusIcon;

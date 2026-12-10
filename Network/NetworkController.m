@@ -70,6 +70,50 @@ static const CGFloat kStatusAreaHeight = 60;
 }
 @end
 
+/* The service list says in gray, centered in its visible area, that there
+   is nothing to configure, instead of showing blank rows. */
+@interface NetworkServiceTableView : NSTableView
+{
+    NSString *_emptyHint;
+}
+- (void)setEmptyHint:(NSString *)hint;
+@end
+
+@implementation NetworkServiceTableView
+- (void)dealloc
+{
+    [_emptyHint release];
+    [super dealloc];
+}
+
+- (void)setEmptyHint:(NSString *)hint
+{
+    ASSIGNCOPY(_emptyHint, hint);
+    [self setNeedsDisplay:YES];
+}
+
+- (void)drawRect:(NSRect)rect
+{
+    [super drawRect:rect];
+    if ([_emptyHint length] == 0 || [self numberOfRows] > 0) {
+        return;
+    }
+
+    NSMutableParagraphStyle *style = [[NSMutableParagraphStyle new] autorelease];
+    [style setAlignment:NSCenterTextAlignment];
+    NSDictionary *attributes = [NSDictionary dictionaryWithObjectsAndKeys:
+        METRICS_FONT_SYSTEM_REGULAR_13, NSFontAttributeName,
+        [NSColor disabledControlTextColor], NSForegroundColorAttributeName,
+        style, NSParagraphStyleAttributeName, nil];
+    NSRect bounds = [self visibleRect];
+    CGFloat height = [_emptyHint sizeWithAttributes:attributes].height;
+    [_emptyHint drawInRect:NSMakeRect(NSMinX(bounds) + METRICS_SPACE_8,
+                                      floor(NSMidY(bounds) - height / 2.0),
+                                      NSWidth(bounds) - 2 * METRICS_SPACE_8, height)
+            withAttributes:attributes];
+}
+@end
+
 @interface NetworkController ()
 - (void)updateClonedMacPopup;
 - (void)setWLANTabShown:(BOOL)shown;
@@ -352,13 +396,10 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         f.size.height = splitHeight;
         [detailView setFrame:f];
 
-        if (statusIcon) {
-            NSView *statusView = [statusIcon superview];
-            if (statusView) {
-                NSRect sf = [statusView frame];
-                sf.origin.y = NSHeight(f) - kStatusAreaHeight;
-                [statusView setFrame:sf];
-            }
+        if (statusView) {
+            NSRect sf = [statusView frame];
+            sf.origin.y = NSHeight(f) - kStatusAreaHeight;
+            [statusView setFrame:sf];
         }
         if (detailTabView) {
             NSRect tf = [detailTabView frame];
@@ -433,7 +474,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [serviceScrollView setBorderType:NSBezelBorder];
     [serviceScrollView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     
-    serviceTable = [[NSTableView alloc] initWithFrame:[[serviceScrollView contentView] bounds]];
+    serviceTable = [[NetworkServiceTableView alloc] initWithFrame:[[serviceScrollView contentView] bounds]];
+    [(NetworkServiceTableView *)serviceTable setEmptyHint:@"No Services"];
     [serviceTable setDelegate:self];
     [serviceTable setDataSource:self];
     [serviceTable setRowHeight:36];
@@ -557,11 +599,12 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [detailTabView addTabViewItem:wlanTabItem];
     
     [detailView addSubview:detailTabView];
+    [self createDetailEmptyHint];
 }
 
 - (void)createStatusAreaWithFrame:(NSRect)frame
 {
-    NSView *statusView = [[NSView alloc] initWithFrame:frame];
+    statusView = [[NSView alloc] initWithFrame:frame];
     [statusView setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     
     // Status icon
@@ -594,6 +637,38 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     
     [detailView addSubview:statusView];
     [statusView release];
+}
+
+/* Without a service there is nothing to show or change on the right, so
+   the status area and the tabs make way for a short gray explanation. */
+- (void)createDetailEmptyHint
+{
+    NSFont *font = METRICS_FONT_SYSTEM_REGULAR_13;
+    CGFloat height = ceil([font defaultLineHeightForFont]);
+    NSRect bounds = [detailView bounds];
+
+    detailEmptyHint = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(kSpace12, floor(NSMidY(bounds) - height / 2.0),
+                   NSWidth(bounds) - kSpace12 * 2, height)];
+    [detailEmptyHint setStringValue:@"No network services are available."];
+    [detailEmptyHint setFont:font];
+    [detailEmptyHint setTextColor:[NSColor disabledControlTextColor]];
+    [detailEmptyHint setAlignment:NSCenterTextAlignment];
+    [detailEmptyHint setBezeled:NO];
+    [detailEmptyHint setDrawsBackground:NO];
+    [detailEmptyHint setEditable:NO];
+    [detailEmptyHint setSelectable:NO];
+    [detailEmptyHint setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin | NSViewMaxYMargin];
+    [detailEmptyHint setHidden:YES];
+    [detailView addSubview:detailEmptyHint];
+    [detailEmptyHint release];
+}
+
+- (void)setDetailEmpty:(BOOL)empty
+{
+    [statusView setHidden:empty];
+    [detailTabView setHidden:empty];
+    [detailEmptyHint setHidden:!empty];
 }
 
 - (void)createTCPIPViewForTab:(NSTabViewItem *)tab
@@ -1333,19 +1408,14 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 - (void)updateStatusDisplay
 {
     @try {
-        if (!selectedInterface) {
-            if (statusLabel) [statusLabel setStringValue:@"No Network Services"];
-            if (statusDetailLabel) [statusDetailLabel setStringValue:@""];
-            if (statusIcon) [statusIcon setImage:nil];
+        if (!selectedInterface || ![interfaces containsObject:selectedInterface]) {
+            [statusLabel setStringValue:@""];
+            [statusDetailLabel setStringValue:@""];
+            [statusIcon setImage:nil];
+            [self setDetailEmpty:YES];
             return;
         }
-        
-        if (![interfaces containsObject:selectedInterface]) {
-            if (statusLabel) [statusLabel setStringValue:@"No Network Services"];
-            if (statusDetailLabel) [statusDetailLabel setStringValue:@""];
-            if (statusIcon) [statusIcon setImage:nil];
-            return;
-        }
+        [self setDetailEmpty:NO];
         
         // Set status icon
         NSImage *icon = [self statusIconForInterface:selectedInterface];
