@@ -154,6 +154,7 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
     NSSearchField *_searchField;
     NSView *_sidebar;
     NSTextField *_caption;
+    NSTextField *_noMatchHint;
     NSScrollView *_sidebarScroll;
     NSScrollView *_documentScroll;
     NSOutlineView *_outline;
@@ -300,6 +301,20 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
              object: _sidebarScroll];
     [_sidebar addSubview: _sidebarScroll];
 
+    /* A search that finds nothing would leave a blank list; say so */
+    _noMatchHint = [[NSTextField alloc] initWithFrame:
+        [self noMatchHintFrameForSidebarHeight: height - kToolbarHeight]];
+    [_noMatchHint setStringValue: @"No topics match your search."];
+    [_noMatchHint setBezeled: NO];
+    [_noMatchHint setBordered: NO];
+    [_noMatchHint setEditable: NO];
+    [_noMatchHint setSelectable: NO];
+    [_noMatchHint setDrawsBackground: NO];
+    [_noMatchHint setAlignment: NSCenterTextAlignment];
+    [_noMatchHint setTextColor: [NSColor disabledControlTextColor]];
+    [_noMatchHint setHidden: YES];
+    [_sidebar addSubview: _noMatchHint];
+
     /* Document area fills the rest. */
     _documentScroll = [[NSScrollView alloc] initWithFrame:
         NSMakeRect(kSidebarWidth + 1, 0,
@@ -390,9 +405,18 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
                    kSidebarWidth - 2 * kToolbarPad, 16)];
     [_sidebarScroll setFrame:
         NSMakeRect(0, 0, kSidebarWidth, bodyHeight - kSidebarCaptionHeight)];
+    [_noMatchHint setFrame: [self noMatchHintFrameForSidebarHeight: bodyHeight]];
     [_documentScroll setFrame:
         NSMakeRect(kSidebarWidth + 1, 0,
                    width - kSidebarWidth - 1, bodyHeight)];
+}
+
+/* Near the top of the list, where the first match would be */
+- (NSRect)noMatchHintFrameForSidebarHeight:(CGFloat)sidebarHeight
+{
+    return NSMakeRect(kToolbarPad,
+                      sidebarHeight - kSidebarCaptionHeight - 16 - 20,
+                      kSidebarWidth - 2 * kToolbarPad, 20);
 }
 
 - (NSButton *)toolbarButtonWithTitle:(NSString *)title
@@ -849,6 +873,8 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
       {
         [_outline expandItem: item expandChildren: YES];
       }
+    [_noMatchHint setHidden: (_activeFilter == nil
+                              || [[self topLevelItems] count] > 0)];
 }
 
 /* Deep-copies `item` keeping only children whose title matches the active
