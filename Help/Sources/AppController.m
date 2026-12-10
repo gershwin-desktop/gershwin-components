@@ -33,18 +33,21 @@
                                                 keyEquivalent: @""];
   [mainMenu addItem: appMenuItem];
   NSMenu *appMenu = [[NSMenu alloc] initWithTitle: appName];
-  [appMenu addItemWithTitle: @"About"
+  [appMenu addItemWithTitle: [NSString stringWithFormat: @"About %@", appName]
                      action: @selector(orderFrontStandardAboutPanel:)
               keyEquivalent: @""];
-  [appMenu addItemWithTitle: @"Preferences..."
-                     action: nil
-              keyEquivalent: @","];
   [appMenu addItem: [NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle: @"Hide"
+  [appMenu addItemWithTitle: [NSString stringWithFormat: @"Hide %@", appName]
                      action: @selector(hide:)
               keyEquivalent: @"h"];
+  [appMenu addItemWithTitle: @"Hide Others"
+                     action: @selector(hideOtherApplications:)
+              keyEquivalent: @""];
+  [appMenu addItemWithTitle: @"Show All"
+                     action: @selector(unhideAllApplications:)
+              keyEquivalent: @""];
   [appMenu addItem: [NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle: @"Quit"
+  [appMenu addItemWithTitle: [NSString stringWithFormat: @"Quit %@", appName]
                      action: @selector(terminate:)
               keyEquivalent: @"q"];
   [appMenuItem setSubmenu: appMenu];
@@ -74,12 +77,15 @@
                                                    keyEquivalent: @""];
   [mainMenu addItem: windowMenuItem];
   NSMenu *windowMenu = [[NSMenu alloc] initWithTitle: @"Window"];
-  [windowMenu addItemWithTitle: @"Miniaturize"
+  [windowMenu addItemWithTitle: @"Minimize"
                         action: @selector(performMiniaturize:)
                  keyEquivalent: @"m"];
   [windowMenu addItemWithTitle: @"Zoom"
                         action: @selector(performZoom:)
                  keyEquivalent: @""];
+  [windowMenu addItemWithTitle: @"Close"
+                        action: @selector(performClose:)
+                 keyEquivalent: @"w"];
   [windowMenu addItem: [NSMenuItem separatorItem]];
   [windowMenu addItemWithTitle: @"Bring All to Front"
                         action: @selector(arrangeInFront:)
