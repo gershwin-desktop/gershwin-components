@@ -8,6 +8,14 @@
 #import "ScreenshotActionPanel.h"
 #import "AppearanceMetrics.h"
 
+/* The two class methods of the OnDemand bundle used to install ffmpeg.
+ * Every GUI app loads that bundle at run time and the class is looked up
+ * by name, so the build does not depend on its header. */
+@protocol ScreenshotOnDemand
++ (NSArray *)missingPackagesFromPlistAtPath:(NSString *)plistPath;
++ (BOOL)installPackagesFromPlistAtPath:(NSString *)plistPath title:(NSString *)title;
+@end
+
 /* Height of a one-line label in the 13pt system font without clipping. */
 static const CGFloat kLabelHeight = 17.0;
 static const CGFloat kSmallLabelHeight = 14.0;
@@ -813,15 +821,29 @@ static const int kFramesPerSecondChoiceCount = 5;
     return area;
 }
 
+/* Offers to install ffmpeg the way every other app installs what it
+ * needs; only where that is not possible does it say how to do it by hand.
+ * YES once ffmpeg can be found. */
+- (BOOL)installRecordingSoftware
+{
+    NSString *plist = [[NSBundle mainBundle] pathForResource:@"Dependencies-Recording"
+                                                      ofType:@"plist"];
+    Class<ScreenshotOnDemand> onDemand =
+        (Class<ScreenshotOnDemand>)NSClassFromString(@"OnDemand");
+    if (plist != nil && onDemand != Nil
+        && [[onDemand missingPackagesFromPlistAtPath:plist] count] > 0) {
+        [onDemand installPackagesFromPlistAtPath:plist
+                                           title:NSLocalizedString(@"Screen recording", @"")];
+        return [ScreenRecorder ffmpegPath] != nil;
+    }
+    [self runAlertWithTitle:NSLocalizedString(@"Screen recording needs ffmpeg.", @"")
+                    message:NSLocalizedString(@"Install the ffmpeg package with your package manager, then try again.", @"")];
+    return NO;
+}
+
 - (IBAction)recordArea:(id)sender
 {
-    if (![ScreenRecorder ffmpegPath]) {
-        [self runAlertWithTitle:NSLocalizedString(@"ffmpeg Not Found", @"")
-                        message:NSLocalizedString(@"Screen recording needs ffmpeg. Install it with your package manager:\n\n"
-                                                  @"Debian/Ubuntu: sudo apt install ffmpeg\n"
-                                                  @"Arch: sudo pacman -S ffmpeg\n"
-                                                  @"FreeBSD: sudo pkg install ffmpeg\n"
-                                                  @"OpenBSD: doas pkg_add ffmpeg", @"")];
+    if (![ScreenRecorder ffmpegPath] && ![self installRecordingSoftware]) {
         return;
     }
     [self setBusy:YES];

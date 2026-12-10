@@ -54,7 +54,9 @@
 "Recording discarded" = "Recording discarded";
 "Recording Failed" = "Recording Failed";
 "Saved to %@" = "Saved to %@";
-"ffmpeg Not Found" = "ffmpeg Not Found";
+"Screen recording" = "Screen recording";
+"Screen recording needs ffmpeg." = "Screen recording needs ffmpeg.";
+"Install the ffmpeg package with your package manager, then try again." = "Install the ffmpeg package with your package manager, then try again.";
 "These options apply to screen recordings." = "These options apply to screen recordings.";
 "Frames per second:" = "Frames per second:";
 "Size:" = "Size:";

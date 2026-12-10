@@ -14,7 +14,8 @@ Screenshot_APPLICATION_ICON = Screenshot.png
 # Resource files
 #
 Screenshot_RESOURCE_FILES = \
-	Resources/Screenshot.png
+	Resources/Screenshot.png \
+	Resources/Dependencies-Recording.plist
 
 Screenshot_LOCALIZED_RESOURCE_FILES = \
 	Localizable.strings
