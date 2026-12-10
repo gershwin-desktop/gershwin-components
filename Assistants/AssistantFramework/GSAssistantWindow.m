@@ -35,6 +35,7 @@ const CGFloat GSAssistantInstallerWindowWidth = 620.0;
 const CGFloat GSAssistantInstallerWindowHeight = 460.0;
 const CGFloat GSAssistantInstallerSidebarWidth = 170.0;
 const CGFloat GSAssistantInstallerButtonAreaHeight = 60.0;
+static const CGFloat GSAssistantWatermarkOpacity = 0.18;
 
 // Legacy constants for compatibility
 static const CGFloat GSAssistantWindowMinWidth = 600.0;
@@ -906,7 +907,9 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
         [_contentWatermarkImageView setImage:_assistantIcon];
         [_contentWatermarkImageView setImageScaling:NSImageScaleProportionallyUpOrDown];
         [_contentWatermarkImageView setImageAlignment:NSImageAlignCenter];
-        // Workaround: force faint alpha by compositing image with alpha
+        // The watermark lies under the step list, so it has to stay faint
+        // enough that the gray labels of upcoming steps remain readable.
+        // Composited into a new image because the view alpha is ignored.
         NSImage *icon = _assistantIcon;
         NSImage *faintIcon = [[NSImage alloc] initWithSize:[icon size]];
         [faintIcon lockFocus];
@@ -920,7 +923,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
                 fromRect:NSZeroRect
                 operation:NSCompositeSourceOver
 #endif
-                fraction:0.5];
+                fraction:GSAssistantWatermarkOpacity];
         [faintIcon unlockFocus];
         [_contentWatermarkImageView setImage:faintIcon];
         [_contentWatermarkImageView setAlphaValue:1.0];
