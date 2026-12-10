@@ -269,8 +269,8 @@ static NSString *const kDefaultsConfirmDestructive =
 
     // Middle band: map on the left, volume info column pinned right.
     CGFloat controlsHeight = METRICS_BUTTON_HEIGHT;
-    CGFloat bandBottom = controlsRowY + controlsHeight + METRICS_SPACE_8;
-    CGFloat bandTop = topRowY - METRICS_SPACE_8;
+    CGFloat bandBottom = controlsRowY + controlsHeight + METRICS_SPACE_12;
+    CGFloat bandTop = topRowY - METRICS_SPACE_12;
     CGFloat formLeft = width - side - kVolumeFormWidth;
 
     // The map fills the whole band between the scheme row and the
@@ -283,7 +283,11 @@ static NSString *const kDefaultsConfirmDestructive =
     if (bandHeight < 40.0) {
         bandHeight = 40.0;
     }
-    _mapView.frame = NSMakeRect(side, bandBottom, mapWidth, bandHeight);
+    // The map draws its frame 8px inside its bounds; grow the view by that
+    // much so the drawn frame lines up with the labels and buttons.
+    _mapView.frame = NSInsetRect(
+        NSMakeRect(side, bandBottom, mapWidth, bandHeight),
+        -METRICS_SPACE_8, -METRICS_SPACE_8);
 
     /* The three form rows stack top-down from the top of the map. In tight
      * panes the 12px row gaps compress (2px floor) so the rows still fit
@@ -300,7 +304,7 @@ static NSString *const kDefaultsConfirmDestructive =
         METRICS_SPACE_8;
     CGFloat fieldValueWidth = MAX(width - side - fieldX, 40.0);
 
-    CGFloat sizeY = NSMaxY(_mapView.frame) - METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    CGFloat sizeY = bandBottom + bandHeight - METRICS_TEXT_INPUT_FIELD_HEIGHT;
     _sizeValue.frame = NSMakeRect(fieldX, sizeY, fieldValueWidth,
                                   METRICS_TEXT_INPUT_FIELD_HEIGHT);
     DUPlaceLabelBeforeControl(_sizeTitle, _sizeValue);
