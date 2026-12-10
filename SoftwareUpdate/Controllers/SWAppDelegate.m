@@ -84,6 +84,7 @@
   [mainMenu addItem:windowMenuItem];
   NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
   [windowMenu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+  [windowMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
   [windowMenu addItem:[NSMenuItem separatorItem]];
   _showLogMenuItem = (NSMenuItem *)[windowMenu addItemWithTitle:@"Show Log" action:@selector(toggleLog:) keyEquivalent:@"l"];
   [windowMenuItem setSubmenu:windowMenu];
