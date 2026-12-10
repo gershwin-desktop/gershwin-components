@@ -13,6 +13,7 @@
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
+#import "GSTestPlainTheme.h"
 #import "MenuContentsMatch.h"
 
 static NSMenu *editMenu(NSString *copyTitle, BOOL pasteEnabled, NSInteger wrapState)
@@ -33,12 +34,7 @@ static NSMenu *editMenu(NSString *copyTitle, BOOL pasteEnabled, NSInteger wrapSt
 int main(void)
 {
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSMutableDictionary *arguments = [NSMutableDictionary dictionaryWithDictionary:
-        [defaults volatileDomainForName:NSArgumentDomain]];
-    [arguments setObject:@"GNUstep" forKey:@"GSTheme"];
-    [defaults removeVolatileDomainForName:NSArgumentDomain];
-    [defaults setVolatileDomain:arguments forName:NSArgumentDomain];
+    GSTestUsePlainTheme();
     [NSApplication sharedApplication];
     START_SET("MenuContentsMatch");
 

@@ -9,7 +9,9 @@ include $(GNUSTEP_MAKEFILES)/common.make
 #
 # t_DeviceBrowser checks that the sidebar keeps a volume selected across a
 # rescan, and t_WakeFlows that First Aid and Erase start an ejected disk
-# before they act on it; both need the same display.
+# before they act on it; both need the same display. Each tool switches
+# itself to the plain theme (Tests/GSTestPlainTheme.h at the top of the
+# repository says why), so no -GSTheme argument is needed.
 #
 # The panes are ARC, the test is not (the ObjectTesting macros send explicit
 # retain/release), so ARC is switched on per source file below.

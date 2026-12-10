@@ -10,6 +10,7 @@
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
+#import "GSTestPlainTheme.h"
 #import "GSAssistantFramework.h"
 
 static GSAssistantStep *plainStep(NSString *title)
@@ -22,15 +23,7 @@ int main(void)
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
 
-  /* The desktop theme's behaviors talk to the menu server of the session,
-   * which a private Xvfb does not have; the plain theme needs nothing. */
-  NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-  NSMutableDictionary *arguments = [[[defaults volatileDomainForName:
-    NSArgumentDomain] mutableCopy] autorelease];
-  [arguments setObject: @"GNUstep" forKey: @"GSTheme"];
-  [arguments setObject: [NSArray array] forKey: @"GSAppKitUserBundles"];
-  [defaults removeVolatileDomainForName: NSArgumentDomain];
-  [defaults setVolatileDomain: arguments forName: NSArgumentDomain];
+  GSTestUsePlainTheme();
   [NSApplication sharedApplication];
 
   NSArray *steps = @[plainStep(@"Account"), plainStep(@"Creating"), plainStep(@"Done")];

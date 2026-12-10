@@ -22,6 +22,7 @@
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
+#import "GSTestPlainTheme.h"
 #import "../../GSExtrasMenuView.h"
 
 /* Widths per item title: the provider stands in for the manager and its
@@ -95,14 +96,8 @@ int main(void)
   START_SET("extras menu view widths")
   if (getenv("DISPLAY") == NULL)
     SKIP("no DISPLAY: NSMenuView needs fonts, run under xvfb-run")
-  /* The default theme: the Eau theme hangs an AppKit tool on a private
-     display, and the layout under test is NSMenuView's own. */
-  NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-  NSMutableDictionary *args = [[[defaults volatileDomainForName:NSArgumentDomain] mutableCopy] autorelease];
-  if (args == nil) args = [NSMutableDictionary dictionary];
-  [args setObject:@"GNUstep" forKey:@"GSTheme"];
-  [defaults removeVolatileDomainForName:NSArgumentDomain];
-  [defaults setVolatileDomain:args forName:NSArgumentDomain];
+  /* The layout under test is NSMenuView's own, not the theme's */
+  GSTestUsePlainTheme();
   [NSApplication sharedApplication];
 
   NSDictionary *widths = [NSDictionary dictionaryWithObjectsAndKeys:

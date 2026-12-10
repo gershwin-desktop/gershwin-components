@@ -12,6 +12,8 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 FRAMEWORK_BUILD_DIR := $(CURDIR)/../../GSAssistantFramework.framework/Versions/1
 ADDITIONAL_INCLUDE_DIRS += -I../..
+# GUI tools start in the plain theme (GSTestPlainTheme.h says why)
+ADDITIONAL_INCLUDE_DIRS += -I../../../../Tests
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
 ADDITIONAL_TOOL_LIBS += -L$(FRAMEWORK_BUILD_DIR) -lGSAssistantFramework -lgnustep-gui
 ADDITIONAL_LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,$(FRAMEWORK_BUILD_DIR)
