@@ -52,10 +52,10 @@ static const CGFloat kButtonTitlePadding = 24.0;
 {
     // Right to left, as laid out: default action at the trailing edge
     NSArray *titles = [NSArray arrayWithObjects:
-        NSLocalizedString(@"Save to File", @""),
+        NSLocalizedString(@"Save...", @""),
         NSLocalizedString(@"Cancel", @""),
         NSLocalizedString(@"Copy to Clipboard", @""),
-        NSLocalizedString(@"Copy Text (OCR)", @""),
+        NSLocalizedString(@"Copy Text", @""),
         nil];
     const ScreenshotAction actions[] = {
         ScreenshotActionSave, ScreenshotActionCancel,
