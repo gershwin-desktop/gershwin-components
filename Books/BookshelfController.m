@@ -10,6 +10,7 @@
 #import "LibraryStore.h"
 #import "LibraryBook.h"
 #import "BookReaderController.h"
+#import "AppearanceMetrics.h"
 
 @interface BookshelfController () <BookshelfViewDelegate, NSWindowDelegate>
 @property (nonatomic, strong) BookshelfView *shelf;
@@ -19,14 +20,16 @@
 @property (nonatomic, strong) NSButton *removeButton;
 @end
 
-// Toolbar strip laid out per the house metrics: 15px top margin, 24px side
-// margin, 20px-high buttons at least 100px wide with 12px between them.
-static const CGFloat kToolbarHeight = 47.0;
-static const CGFloat kToolbarTopMargin = 15.0;
-static const CGFloat kToolbarSideMargin = 24.0;
-static const CGFloat kButtonHeight = 20.0;
-static const CGFloat kButtonMinWidth = 100.0;
-static const CGFloat kButtonSpacing = 12.0;
+// Toolbar strip laid out per the house metrics: the window's top and side
+// margins, 20px-high buttons at least 100px wide with 12px between them,
+// and 12px below the buttons before the shelf starts.
+static const CGFloat kToolbarTopMargin = METRICS_CONTENT_TOP_MARGIN;
+static const CGFloat kToolbarSideMargin = METRICS_CONTENT_SIDE_MARGIN;
+static const CGFloat kButtonHeight = METRICS_BUTTON_HEIGHT;
+static const CGFloat kButtonMinWidth = METRICS_BUTTON_MIN_WIDTH;
+static const CGFloat kButtonSpacing = METRICS_BUTTON_HORIZ_INTERSPACE;
+static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTON_HEIGHT
+                                      + METRICS_SPACE_12;
 
 @implementation BookshelfController
 
