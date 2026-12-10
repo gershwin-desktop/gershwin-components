@@ -56,7 +56,7 @@ static const double kCheckedProgressShare = 0.95;
   _headlineField = [[NSTextField alloc] initWithFrame:
     NSMakeRect(METRICS_TEXT_LEFT, kWinHeight - METRICS_CONTENT_TOP_MARGIN - kLineHeight,
                contentRight - METRICS_TEXT_LEFT, kLineHeight)];
-  [_headlineField setStringValue:@"Checking for new commits…"];
+  [_headlineField setStringValue:@"Checking for updates…"];
   [_headlineField setFont:METRICS_FONT_SYSTEM_BOLD_13];
   [_headlineField setBezeled:NO];
   [_headlineField setDrawsBackground:NO];
@@ -115,7 +115,7 @@ static const double kCheckedProgressShare = 0.95;
   // Repositories already in flight when Stop was clicked keep reporting
   // progress for the few seconds it takes them to finish - without this
   // guard, one of those callbacks overwrites "Stopping..." with a fresh
-  // "Fetching ..." line, and the button looks like it did nothing.
+  // progress line, and the button looks like it did nothing.
   if (_stopping) return;
   // The checker reports each repository as it finishes, so index of total is
   // the share done. The bar stops short of full because the work after the
@@ -125,7 +125,7 @@ static const double kCheckedProgressShare = 0.95;
     [_progressBar setDoubleValue:kCheckedProgressShare * (double)index / (double)total];
   }
   [_statusField setStringValue:[NSString stringWithFormat:
-    @"Fetching %@ from origin (%lu of %lu)", name,
+    @"Checked %@ (%lu of %lu)", name,
     (unsigned long)index, (unsigned long)total]];
 }
 

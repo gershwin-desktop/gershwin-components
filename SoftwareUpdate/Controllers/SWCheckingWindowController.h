@@ -5,7 +5,7 @@
  *
  * SWCheckingWindowController - spec screen 1: shown on launch and for
  * "Check Now". An indeterminate progress indicator plus a status line
- * ("Fetching <repo> from origin (n of N)") and a Stop button.
+ * ("Checked <repo> (n of N)") and a Stop button.
  */
 
 #import <AppKit/AppKit.h>
