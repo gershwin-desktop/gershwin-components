@@ -579,7 +579,9 @@ static ProcessesController *sharedController = nil;
         @"It stops at once, without saving. Anything not yet saved in it is "
          "lost, and applications that rely on it may stop working properly.",
         @"Cancel", @"Force Quit", nil);
-    if (answer == NSAlertDefaultReturn) {
+    /* Escape closes the panel with an error code rather than the Cancel
+     * button's, so only the Force Quit button itself may kill. */
+    if (answer != NSAlertAlternateReturn) {
         return;
     }
     [self actOnSelectionWithSignal:SIGKILL];
