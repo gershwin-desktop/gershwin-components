@@ -34,6 +34,7 @@
     NSPopUpButton *_linuxDisplayPopup;
     GSAssistantStep *_devicesStep;
     /* Step 4 - Summary */
+    NSArray *_summaryValues;
     GSAssistantStep *_summaryStep;
 }
 @end
@@ -428,16 +429,48 @@ static const CGFloat SEErrorHeight = 14.0;
 
 - (GSAssistantStep *)_summaryStep
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 500, 300)];
-    NSTextField *t = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 260, 500, 30)];
-    [t setStringValue:@"Review and click Create to finish."];
-    [t setBezeled:NO];
-    [t setEditable:NO];
-    [t setDrawsBackground:NO];
-    [v addSubview:t];
+    /* One row per setting, grouped into machine, media and devices. The
+     * values are filled in by -_buildSummary: each time the page is shown. */
+    NSArray *groups = @[
+        @[@"Name:", @"Architecture:", @"Machine:", @"Memory:", @"CPUs:"],
+        @[@"Disk:", @"Install Media:"],
+        @[@"Network:", @"Sound:", @"Display:"]];
+    const CGFloat rowHeight = 18.0;
+    const CGFloat rowGap = 4.0;
+    CGFloat height = 0;
+    for (NSArray *group in groups) {
+        height += [group count] * rowHeight + ([group count] - 1) * rowGap;
+    }
+    height += ([groups count] - 1) * METRICS_SPACE_16;
+
+    NSView *v = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, SEPageWidth, height)] autorelease];
+    NSFont *valueFont = [NSFont userFixedPitchFontOfSize:11];
+    NSMutableArray *values = [NSMutableArray array];
+    CGFloat y = height - rowHeight;
+    for (NSArray *group in groups) {
+        for (NSString *title in group) {
+            NSTextField *label = [self _label:title x:0 y:y w:SELabelWidth in:v];
+            [label setFrameSize:NSMakeSize(SELabelWidth, rowHeight)];
+
+            NSTextField *value = [[[NSTextField alloc] initWithFrame:
+                NSMakeRect(SEControlX, y, SEPageWidth - SEControlX, rowHeight)] autorelease];
+            [value setBezeled:NO];
+            [value setEditable:NO];
+            [value setSelectable:YES];
+            [value setDrawsBackground:NO];
+            [value setFont:valueFont];
+            [[value cell] setLineBreakMode:NSLineBreakByTruncatingMiddle];
+            [v addSubview:value];
+            [values addObject:value];
+            y -= rowHeight + rowGap;
+        }
+        y -= METRICS_SPACE_16 - rowGap;
+    }
+    [_summaryValues release];
+    _summaryValues = [values copy];
 
     _summaryStep = [[GSAssistantStep alloc] initWithTitle:@"Summary"
-                                              description:@"Review your configuration and create the VM."
+                                              description:@"Check the settings, then click Finish to create the virtual machine."
                                                      view:v];
     _summaryStep.canProceed = YES;
     return _summaryStep;
@@ -557,36 +590,22 @@ static const CGFloat SEErrorHeight = 14.0;
 - (void)_buildSummary:(GSAssistantWindow *)window
 {
     [self _readValues];
-    id<GSAssistantStepProtocol> step = [window.steps objectAtIndex:4];
-    NSView *v = [step stepView];
-    /* Clear old summary */
-    for (NSView *sv in [v subviews]) {
-        if ([sv isKindOfClass:[NSTextField class]] && [sv frame].origin.y < 250)
-            [sv removeFromSuperview];
-    }
-    /* Show summary text */
-    NSString *disk = [_config.diskImagePath length] ? _config.diskImagePath : @"(none)";
-    NSString *cd = [_config.cdromImagePath length] ? _config.cdromImagePath : @"(none)";
-    NSString *txt = [NSString stringWithFormat:
-        @"Name:       %@\nArch:       %@\nTarget:     %@\n"
-        @"Memory:    %lu MB\nCPUs:      %lu\n\n"
-        @"Disk:      %@\nCDROM:     %@\n\n"
-        @"Network:   %@ (%@)\nSound:     %@ (%@)\n"
-        @"Linux GPU: %@",
-        _config.name, _config.architecture, _config.target,
-        (unsigned long)_config.memorySize, (unsigned long)_config.cpuCount,
-        disk, cd,
-        _config.networkCard, _config.networkEnabled ? @"on" : @"off",
-        _config.soundCard, _config.soundEnabled ? @"on" : @"off",
+    NSString *none = @"None";
+    NSArray *strings = @[
+        _config.name ?: @"",
+        _config.architecture ?: @"",
+        _config.target ?: @"",
+        [NSString stringWithFormat:@"%lu MB", (unsigned long)_config.memorySize],
+        [NSString stringWithFormat:@"%lu", (unsigned long)_config.cpuCount],
+        [_config.diskImagePath length] ? _config.diskImagePath : none,
+        [_config.cdromImagePath length] ? _config.cdromImagePath : none,
+        _config.networkEnabled ? _config.networkCard : @"Off",
+        _config.soundEnabled ? _config.soundCard : @"Off",
         _config.linuxHostDisplayCard ?: @"virtio-vga"];
-
-    NSTextField *info = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 20, 500, 220)];
-    [info setStringValue:txt];
-    [info setBezeled:NO];
-    [info setEditable:NO];
-    [info setDrawsBackground:NO];
-    [info setFont:[NSFont fontWithName:@"Menlo" size:11] ?: [NSFont userFixedPitchFontOfSize:11]];
-    [v addSubview:info];
+    NSUInteger i;
+    for (i = 0; i < [strings count]; i++) {
+        [[_summaryValues objectAtIndex:i] setStringValue:[strings objectAtIndex:i]];
+    }
 }
 
 - (void)assistantWindow:(GSAssistantWindow *)window didShowStep:(id<GSAssistantStepProtocol>)step
