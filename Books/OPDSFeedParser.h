@@ -23,6 +23,20 @@
 - (void)resolveEPUBLinksForEntries:(NSArray<OPDSEntry *> *)entries
                         completion:(void (^)(NSArray<OPDSEntry *> *resolved))completion;
 
+// Parses an OPDS (Atom) feed. title, when not NULL, receives the feed's
+// own title. Runs on the calling thread.
++ (NSArray<OPDSEntry *> *)entriesInFeedData:(NSData *)data
+                                      title:(NSString **)title;
+
+// Fills in what a list entry lacks (author, summary, cover) from the entries
+// of the book's own feed.
++ (void)completeEntry:(OPDSEntry *)entry
+          fromDetails:(NSArray<OPDSEntry *> *)details;
+
+// "Austen, Jane" reads "Jane Austen"; a name with more or fewer commas is
+// returned as it is, since its order cannot be told.
++ (NSString *)displayNameForAuthor:(NSString *)name;
+
 // Download an EPUB to a temporary file and return its path via the main queue.
 - (void)downloadEPUBAtURL:(NSURL *)url
                completion:(void (^)(NSString *path, NSError *error))completion;

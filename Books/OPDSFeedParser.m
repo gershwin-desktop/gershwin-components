@@ -23,12 +23,38 @@ static NSString *LocalName(NSString *name)
 @property (nonatomic, copy) NSString *feedTitle;
 @end
 
+static NSString *Trimmed(NSString *s)
+{
+  return [s stringByTrimmingCharactersInSet:
+            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+/* Collapses the line breaks and runs of spaces feeds indent text with. */
+static NSString *OneLine(NSString *s)
+{
+  NSArray *words = [Trimmed(s) componentsSeparatedByCharactersInSet:
+                      [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+  NSMutableArray *kept = [NSMutableArray array];
+  for (NSString *w in words)
+    {
+      if ([w length] > 0)
+        {
+          [kept addObject:w];
+        }
+    }
+  return [kept componentsJoinedByString:@" "];
+}
+
 @implementation OPDSXMLParser
 {
   NSMutableString *_text;
   OPDSEntry *_current;
   BOOL _inEntry;
   BOOL _inAuthor;
+  /* Inside <content> the nested XHTML elements must not end the text, and
+   * its paragraphs are kept apart to find the labeled summary. */
+  BOOL _inContent;
+  NSMutableArray<NSString *> *_paragraphs;
 }
 
 - (void)parseData:(NSData *)data
@@ -39,6 +65,8 @@ static NSString *LocalName(NSString *name)
   _current = nil;
   _inEntry = NO;
   _inAuthor = NO;
+  _inContent = NO;
+  _paragraphs = nil;
 
   NSXMLParser *p = [[NSXMLParser alloc] initWithData:data];
   [p setShouldResolveExternalEntities:NO];
@@ -60,24 +88,41 @@ didStartElement:(NSString *)elementName
     {
       _inEntry = YES;
       _current = [[OPDSEntry alloc] init];
-      _text = [NSMutableString string];
+      _text = nil;
       return;
     }
   if (!_inEntry)
     {
-      if ([e isEqualToString:@"title"])
+      _text = [e isEqualToString:@"title"] ? [NSMutableString string] : nil;
+      return;
+    }
+  if (_inContent)
+    {
+      if ([e isEqualToString:@"p"])
         {
           _text = [NSMutableString string];
-          return;
         }
       return;
     }
-
-  // Inside <entry>
   if ([e isEqualToString:@"author"])
     {
       _inAuthor = YES;
-      _text = [NSMutableString string];
+      _text = nil;
+      return;
+    }
+  if (_inAuthor)
+    {
+      _text = [e isEqualToString:@"name"] ? [NSMutableString string] : nil;
+      return;
+    }
+  if ([e isEqualToString:@"content"])
+    {
+      /* Only XHTML content is read: Gutenberg's list feeds put the author's
+       * name in plain text content, which is no summary. */
+      _inContent = YES;
+      _paragraphs = [attrs[@"type"] isEqualToString:@"xhtml"]
+        ? [NSMutableArray array] : nil;
+      _text = nil;
       return;
     }
   if ([e isEqualToString:@"title"] || [e isEqualToString:@"summary"] ||
@@ -113,6 +158,7 @@ didStartElement:(NSString *)elementName
         _current.subsectionURL = [NSURL URLWithString:href];
       return;
     }
+  _text = nil;
 }
 
 - (void)parser:(NSXMLParser *)parser foundCharacters:(NSString *)string
@@ -132,32 +178,60 @@ didStartElement:(NSString *)elementName
     {
       if ([e isEqualToString:@"title"] && _text != nil)
         {
-          NSString *t = [_text stringByTrimmingCharactersInSet:
-              [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+          NSString *t = Trimmed(_text);
           if ([t length] > 0) _feedTitle = t;
         }
       _text = nil;
       return;
     }
 
-  if ([e isEqualToString:@"author"])
+  if (_inContent)
     {
-      _inAuthor = NO;
-      NSString *name = [_text stringByTrimmingCharactersInSet:
-          [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-      if ([name length] > 0 && _current.author == nil)
-        _current.author = name;
+      if ([e isEqualToString:@"p"] && _text != nil)
+        {
+          [_paragraphs addObject:OneLine(_text)];
+          _text = nil;
+        }
+      else if ([e isEqualToString:@"content"])
+        {
+          _inContent = NO;
+          for (NSString *para in _paragraphs)
+            {
+              if ([para hasPrefix:@"Summary:"] && _current.summary == nil)
+                {
+                  _current.summary = Trimmed([para substringFromIndex:8]);
+                }
+            }
+          _paragraphs = nil;
+        }
+      return;
+    }
+
+  if (_inAuthor)
+    {
+      if ([e isEqualToString:@"name"] && _text != nil)
+        {
+          NSString *name = Trimmed(_text);
+          if ([name length] > 0 && _current.author == nil)
+            {
+              _current.author = [OPDSFeedParser displayNameForAuthor:name];
+            }
+        }
+      else if ([e isEqualToString:@"author"])
+        {
+          _inAuthor = NO;
+        }
       _text = nil;
       return;
     }
+
   if ([_text length] > 0)
     {
-      NSString *trimmed = [_text stringByTrimmingCharactersInSet:
-          [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+      NSString *trimmed = Trimmed(_text);
       if ([e isEqualToString:@"title"])
         _current.title = trimmed;
       else if ([e isEqualToString:@"summary"])
-        _current.summary = trimmed;
+        _current.summary = OneLine(trimmed);
       else if ([e isEqualToString:@"id"])
         _current.identifier = trimmed;
     }
@@ -179,6 +253,54 @@ didStartElement:(NSString *)elementName
 @implementation OPDSFeedParser
 {
   NSOperationQueue *_backgroundQueue;
+}
+
++ (NSArray<OPDSEntry *> *)entriesInFeedData:(NSData *)data
+                                      title:(NSString **)title
+{
+  OPDSXMLParser *xp = [[OPDSXMLParser alloc] init];
+  [xp parseData:data];
+  if (title != NULL)
+    {
+      *title = [xp.feedTitle copy];
+    }
+  return [xp.entries copy];
+}
+
++ (void)completeEntry:(OPDSEntry *)entry
+          fromDetails:(NSArray<OPDSEntry *> *)details
+{
+  for (OPDSEntry *detail in details)
+    {
+      if (entry.author == nil && detail.author != nil)
+        {
+          entry.author = detail.author;
+        }
+      if (entry.summary == nil && detail.summary != nil)
+        {
+          entry.summary = detail.summary;
+        }
+      if (entry.coverURL == nil && detail.coverURL != nil)
+        {
+          entry.coverURL = detail.coverURL;
+        }
+    }
+}
+
++ (NSString *)displayNameForAuthor:(NSString *)name
+{
+  NSArray *parts = [name componentsSeparatedByString:@","];
+  if ([parts count] != 2)
+    {
+      return name;
+    }
+  NSString *last = Trimmed(parts[0]);
+  NSString *first = Trimmed(parts[1]);
+  if ([last length] == 0 || [first length] == 0)
+    {
+      return name;
+    }
+  return [NSString stringWithFormat:@"%@ %@", first, last];
 }
 
 - (instancetype)init
@@ -233,11 +355,8 @@ didStartElement:(NSString *)elementName
         return;
       }
 
-    OPDSXMLParser *xp = [[OPDSXMLParser alloc] init];
-    [xp parseData:data];
-
-    NSArray *entries = [xp.entries copy];
-    NSString *feedTitle = [xp.feedTitle copy];
+    NSString *feedTitle = nil;
+    NSArray *entries = [OPDSFeedParser entriesInFeedData:data title:&feedTitle];
     [blockSelf _deliverFetchResult:entries title:feedTitle completion:completion];
   }];
   [_backgroundQueue addOperation:op];
@@ -284,14 +403,14 @@ didStartElement:(NSString *)elementName
         if ([task terminationStatus] != 0 || data == nil)
           continue;
 
-        OPDSXMLParser *xp = [[OPDSXMLParser alloc] init];
-        [xp parseData:data];
+        NSArray<OPDSEntry *> *details = [OPDSFeedParser entriesInFeedData:data
+                                                                     title:NULL];
 
         // The subsection feed has multiple entries, one per format.
         // Pick the best EPUB: prefer EPUB3 with images, then EPUB with images,
         // then the no-images variant.
         NSURL *bestEPUB = nil;
-        for (OPDSEntry *detail in xp.entries)
+        for (OPDSEntry *detail in details)
           {
             if (detail.epubURL == nil) continue;
             NSString *path = [[detail.epubURL path] lowercaseString];
@@ -305,10 +424,8 @@ didStartElement:(NSString *)elementName
         if (bestEPUB != nil)
           {
             entry.epubURL = bestEPUB;
-            // Prefer the detail's cover if the search entry had none.
-            OPDSEntry *first = [xp.entries count] > 0 ? xp.entries[0] : nil;
-            if (entry.coverURL == nil && first.coverURL != nil)
-              entry.coverURL = first.coverURL;
+            // List feeds name the book only; its own feed has the rest.
+            [OPDSFeedParser completeEntry:entry fromDetails:details];
             [resolved addObject:entry];
           }
       }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+<id>http://www.gutenberg.org/ebooks/1342.opds</id>
+<title>Pride and Prejudice by Jane Austen</title>
+<author>
+<name>Project Gutenberg</name>
+<uri>https://www.gutenberg.org</uri>
+<email>webmaster@gutenberg.org</email>
+</author>
+<entry>
+<title>Pride and Prejudice</title>
+<content type="xhtml">
+<div xmlns="http://www.w3.org/1999/xhtml">
+<p>This edition had all images removed.</p>
+<p>
+Note:
+Wikipedia page about this book: https:<a href="//en.wikipedia.org/wiki/Pride_and_Prejudice">//en.wikipedia.org/wiki/Pride_and_Prejudice</a>
+</p>
+<p>
+Summary:
+"Pride and Prejudice" by Jane Austen is a novel published in 1813.
+It follows Elizabeth Bennet. (This is an automatically generated summary.)
+</p>
+<p>Author: Austen, Jane, 1775-1817</p>
+</div>
+</content>
+<id>urn:gutenberg:1342:2</id>
+<author>
+<name>Austen, Jane</name>
+</author>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" href="https://www.gutenberg.org/ebooks/1342.epub.noimages"/>
+</entry>
+</feed>

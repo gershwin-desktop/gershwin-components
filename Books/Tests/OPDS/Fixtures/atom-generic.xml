@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Some Catalog</title>
+<entry>
+<title>A Book</title>
+<author>
+<name>Ann Writer</name>
+<uri>https://example.org/ann</uri>
+</author>
+<summary>A short tale.</summary>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition/open-access" href="https://example.org/a.epub"/>
+</entry>
+</feed>
