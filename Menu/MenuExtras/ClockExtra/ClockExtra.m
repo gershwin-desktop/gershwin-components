@@ -42,7 +42,7 @@
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    /* A new Global submenu for every build.  MenuExtraManager hangs each
+    /* A new World Clock submenu for every build.  MenuExtraManager hangs each
        menu it gets off a new menu bar item and, on menuNeedsUpdate:, asks
        for the next one while the previous one is still attached.  One
        submenu shared by all builds cannot serve that: NSMenuItem refuses a
@@ -53,7 +53,7 @@
        build).  The delegate methods below therefore work on the menu they
        are handed instead of on a remembered one. */
     NSMenu *globalSubmenu = [[NSMenu alloc] initWithTitle:
-        NSLocalizedString(@"Global", @"Clock extra: world clock submenu title")];
+        NSLocalizedString(@"World Clock", @"Clock extra: world clock submenu title")];
     /* Not declared <NSMenuDelegate> in the header: this GNUstep's
        NSMenuDelegate protocol methods are all implicitly required (no
        @optional marker), and this class only needs the three below -
@@ -62,7 +62,7 @@
     [self rebuildGlobalSubmenuItems:globalSubmenu];
 
     NSMenuItem *globalItem = [[NSMenuItem alloc] initWithTitle:
-        NSLocalizedString(@"Global", @"Clock extra: world clock menu item")
+        NSLocalizedString(@"World Clock", @"Clock extra: world clock menu item")
                                                           action:NULL
                                                    keyEquivalent:@""];
     [globalItem setSubmenu:globalSubmenu];
@@ -71,9 +71,9 @@
     return m;
 }
 
-#pragma mark - Global submenu (world clock)
+#pragma mark - World Clock submenu (world clock)
 
-/* Rebuilds the Global submenu's rows for "now" - one representative city
+/* Rebuilds the World Clock submenu's rows for "now" - one representative city
    per UTC offset, the user's own zone marked, sorted by how far each is
    from the user (see WorldClockList). Called when the submenu is about to
    be shown and, while it stays open, once a minute - a world clock that
@@ -92,8 +92,10 @@
     for (WorldClockEntry *entry in entries) {
         [_worldClockTimeFormatter setTimeZone:[NSTimeZone timeZoneWithName:[entry timeZoneName]]];
         NSString *time = [_worldClockTimeFormatter stringFromDate:now];
-        NSString *title = [NSString stringWithFormat:@"%@ (%@) %@",
-                            [entry abbreviation], [entry cityName], time];
+        /* City and time only: abbreviations such as "-03" or "+04" are
+           what the time zone database has for many zones, and they read as
+           noise next to a city everyone recognizes. */
+        NSString *title = [NSString stringWithFormat:@"%@ %@", [entry cityName], time];
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:NULL keyEquivalent:@""];
         [item setEnabled:NO];
         if ([entry isUserZone]) {
@@ -189,8 +191,8 @@
         [_dateFormatter setDateStyle:NSDateFormatterFullStyle];
 
         /* Fixed 24-hour "HH:mm", independent of locale - a world clock row
-           mixes a dozen zones at once, and each already carries its own
-           abbreviation for identification, so a consistent format reads
+           mixes a dozen zones at once, each named by its city, so a
+           consistent format reads
            better than a per-row AM/PM switch. The time zone is set on this
            formatter per row in -rebuildGlobalSubmenuItems. */
         _worldClockTimeFormatter = [[NSDateFormatter alloc] init];

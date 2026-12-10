@@ -1,6 +1,6 @@
 /* t_ClockMenu.m - ObjectTesting coverage for the Clock extra's menu.
  *
- * The extra caches its Global submenu (the world-clock rows) and hands the
+ * The extra caches its World Clock submenu (the world-clock rows) and hands the
  * same NSMenu object to a new menu item on every build. NSMenuItem refuses a
  * submenu that already has a supermenu, so every build after the first one
  * raised NSInvalidArgumentException. GSMenuExtraInstance's -menu wrapper
@@ -104,14 +104,14 @@ static NSString *LongDateNow(void)
   return [full stringFromDate:[NSDate date]];
 }
 
-/* The Global item and its rows, so the assertions read as what the user
+/* The World Clock item and its rows, so the assertions read as what the user
  * opens rather than as indexes. */
-static NSMenuItem *GlobalItem(NSMenu *menu)
+static NSMenuItem *WorldClockItem(NSMenu *menu)
 {
   NSUInteger i;
   for (i = 0; i < [menu numberOfItems]; i++) {
     NSMenuItem *item = [menu itemAtIndex:i];
-    if ([[item title] isEqualToString:@"Global"]) return item;
+    if ([[item title] isEqualToString:@"World Clock"]) return item;
   }
   return nil;
 }
@@ -181,9 +181,9 @@ int main(int argc, char **argv)
       PASS_EQUAL([dateItem title], LongDateNow(),
                  "and it is the long date, in full style");
 
-      NSMenuItem *global = GlobalItem(menu);
+      NSMenuItem *global = WorldClockItem(menu);
       PASS(global != nil && [global hasSubmenu],
-           "the Global item is there with a submenu");
+           "the World Clock item is there with a submenu");
       PASS(global != nil && [[global submenu] numberOfItems] > 0,
            "and the submenu has world clock rows");
     } else {
@@ -228,11 +228,11 @@ int main(int argc, char **argv)
     PASS([complaints rangeOfString:@"deallocated instance"].location == NSNotFound,
          "the rebuild survives the manager re-entering it (%s)",
          [complaints UTF8String]);
-    PASS(menu != nil && GlobalItem(menu) != nil && [GlobalItem(menu) hasSubmenu],
-         "and the Global item of the new menu has its submenu");
-    PASS(menu != nil && [[GlobalItem(menu) submenu] supermenu] == menu,
+    PASS(menu != nil && WorldClockItem(menu) != nil && [WorldClockItem(menu) hasSubmenu],
+         "and the World Clock item of the new menu has its submenu");
+    PASS(menu != nil && [[WorldClockItem(menu) submenu] supermenu] == menu,
          "which belongs to the new menu");
-    PASS(menu != nil && [[GlobalItem(menu) submenu] numberOfItems] > 0,
+    PASS(menu != nil && [[WorldClockItem(menu) submenu] numberOfItems] > 0,
          "and has world clock rows");
     [menu release];
 
