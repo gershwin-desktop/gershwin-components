@@ -10,9 +10,12 @@ SetupAssistant_OBJC_FILES = \
 	SetupAssistant.m \
 	SetupAssistantSteps.m
 
+# Whole .lproj directories, so each language keeps its own table.  Listing
+# the .strings files flattens them into one Resources/Localizable.strings
+# where the last one (German) wins for every user.
 SetupAssistant_RESOURCE_FILES = \
-	Resources/en.lproj/Localizable.strings \
-	Resources/de.lproj/Localizable.strings
+	Resources/en.lproj \
+	Resources/de.lproj
 
 SetupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base -lX11
 
@@ -25,12 +28,6 @@ after-all::
 	@mkdir -p $(APP_NAME).app/Frameworks
 	@cp -R ../AssistantFramework/GSAssistantFramework.framework $(APP_NAME).app/Frameworks/
 	@echo "Framework embedded in $(APP_NAME).app/Frameworks/"
-	@mkdir -p $(APP_NAME).app/Resources/en.lproj
-	@mkdir -p $(APP_NAME).app/Resources/de.lproj
-	@rm -f $(APP_NAME).app/Resources/Localizable.strings
-	@cp Resources/en.lproj/Localizable.strings $(APP_NAME).app/Resources/en.lproj/
-	@cp Resources/de.lproj/Localizable.strings $(APP_NAME).app/Resources/de.lproj/
-	@echo "Localized resource structure fixed"
 
 .PHONY: custom-install custom-uninstall
 
