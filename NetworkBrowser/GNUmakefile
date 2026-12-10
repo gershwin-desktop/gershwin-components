@@ -95,15 +95,13 @@ ifeq ($(HAVE_DNS_SD_HEADER),yes)
     $(error libdns_sd not found. Please install it:\
       \n  - Debian/Ubuntu: apt-get install libavahi-compat-libdnssd-dev\
       \n  - Fedora/RHEL: dnf install avahi-compat-libdns_sd-devel\
-      \n  - FreeBSD/OpenBSD: pkg install mDNSResponder\
-      \n  - macOS: Should be included in System Framework)
+      \n  - FreeBSD/OpenBSD: pkg install mDNSResponder)
   endif
 else
   $(error dns_sd.h header not found. Please install libdns_sd development files:\
     \n  - Debian/Ubuntu: apt-get install libavahi-compat-libdnssd-dev\
     \n  - Fedora/RHEL: dnf install avahi-compat-libdns_sd-devel\
-    \n  - FreeBSD/OpenBSD: pkg install mDNSResponder\
-    \n  - macOS: Xcode Command Line Tools (xcode-select --install))
+    \n  - FreeBSD/OpenBSD: pkg install mDNSResponder)
 endif
 
 -include GNUmakefile.local

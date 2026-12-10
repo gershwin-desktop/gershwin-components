@@ -19,7 +19,6 @@ NetworkBrowser is designed to work on multiple platforms:
 
 - **Linux**: Debian/Ubuntu, Fedora/RHEL, and other distributions
 - **BSD**: FreeBSD, OpenBSD, and other BSD variants
-- **macOS**: Native support through System Framework
 
 ## Requirements
 

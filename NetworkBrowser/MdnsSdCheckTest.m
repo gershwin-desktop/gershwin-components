@@ -48,7 +48,6 @@ int main(int argc, char *argv[])
       NSDebugLLog(@"gwcomp", @"     - Debian/Ubuntu: sudo apt-get install libavahi-compat-libdnssd-dev");
       NSDebugLLog(@"gwcomp", @"     - Fedora/RHEL: sudo dnf install avahi-compat-libdns_sd-devel");
       NSDebugLLog(@"gwcomp", @"     - FreeBSD/OpenBSD: sudo pkg install mDNSResponder");
-      NSDebugLLog(@"gwcomp", @"     - macOS: Xcode Command Line Tools (xcode-select --install)");
       NSDebugLLog(@"gwcomp", @"");
       NSDebugLLog(@"gwcomp", @"  2. Rebuild GNUstep with DNS-SD support");
       NSDebugLLog(@"gwcomp", @"");
