@@ -74,15 +74,6 @@ static NSString * const kDefaultsConfirmDestructive =
         @"Permission operations apply to system volumes only.",
         nil);
     _instructions.font = METRICS_FONT_SYSTEM_REGULAR_11;
-    [(NSCell *)_instructions.cell setWraps:YES];
-    // Reserve two lines up front: sizeToFit measures a single line for
-    // wrapping cells, truncating the second sentence.
-    {
-        CGFloat lineHeight = METRICS_FONT_SYSTEM_REGULAR_11.defaultLineHeightForFont + 2.0;
-        _instructions.frame =
-            NSMakeRect(0, 0, 352, 2 * lineHeight);
-    }
-    [_instructions sizeToFit];
 
     _showDetailsCheck = [[NSButton alloc] initWithFrame:NSZeroRect];
     _showDetailsCheck.buttonType = NSSwitchButton;
@@ -194,8 +185,18 @@ static NSString * const kDefaultsConfirmDestructive =
         METRICS_BUTTON_VERT_INTERSPACE + METRICS_SPACE_16;
 
     // Instructions pinned to the top of the pane (SPEC section 10); the
-    // details row and buttons stay anchored at the bottom.
-    CGFloat instructionsHeight = NSHeight(_instructions.frame);
+    // details row and buttons stay anchored at the bottom. GNUstep's
+    // sizeToFit measures a wrapping cell as one line, so the paragraph is
+    // measured at the width it wraps to, less the cell's text inset.
+    CGFloat textInset = 2.0;
+    NSDictionary *instructionAttributes =
+        @{ NSFontAttributeName : _instructions.font };
+    CGFloat instructionsHeight = ceil(
+        [_instructions.stringValue
+            boundingRectWithSize:NSMakeSize(contentWidth - 2 * textInset,
+                                            CGFLOAT_MAX)
+                         options:NSStringDrawingUsesLineFragmentOrigin
+                      attributes:instructionAttributes].size.height) + 2 * textInset;
     CGFloat instructionsY = height - METRICS_CONTENT_TOP_MARGIN -
         instructionsHeight;
 
