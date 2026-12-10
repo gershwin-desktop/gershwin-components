@@ -684,8 +684,8 @@ static BOOL isCodeFence(NSString *line, NSString **language);
 
       NSMutableParagraphStyle *para = [[NSMutableParagraphStyle alloc] init];
       [para setParagraphSpacing:0.0];
-      [para setFirstLineHeadIndent:10.0];
-      [para setHeadIndent:10.0];
+      [para setFirstLineHeadIndent:12.0];
+      [para setHeadIndent:12.0];
       [para setTextBlocks:@[block]];
 
       NSDictionary *attributes = @{

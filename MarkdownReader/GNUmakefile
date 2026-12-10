@@ -5,7 +5,8 @@ APP_NAME = MarkdownReader
 MarkdownReader_OBJC_FILES = main.m AppController.m \
     ../MarkdownTextConverter/MarkdownConsumer.m \
     ../MarkdownTextConverter/MarkdownProducer.m \
-    ../MarkdownTextConverter/CodeTextBlock.m
+    ../MarkdownTextConverter/CodeTextBlock.m \
+    ../MarkdownTextConverter/TextBlockLayoutManager.m
 
 MarkdownReader_HEADER_FILES = AppController.h
 

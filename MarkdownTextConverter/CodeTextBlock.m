@@ -48,7 +48,9 @@
                   characterRange: (NSRange)range
                    layoutManager: (NSLayoutManager *)lm
 {
-  NSRect drawRect = rect;
+  /* The typesetter reserves no room for the block's padding, so the box
+     reaches a little into the spacing above and below the code */
+  NSRect drawRect = NSInsetRect(rect, 0.5, -3.5);
   NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:drawRect xRadius:_cornerRadius yRadius:_cornerRadius];
   NSColor *bg = [self backgroundColor];
   if (bg)

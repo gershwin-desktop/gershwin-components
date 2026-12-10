@@ -10,6 +10,7 @@
 
 #import "AppController.h"
 #import "../MarkdownTextConverter/MarkdownConsumer.h"
+#import "../MarkdownTextConverter/TextBlockLayoutManager.h"
 #import <AppKit/AppKit.h>
 
 // Document window geometry: a readable column, inset like a printed page
@@ -189,6 +190,10 @@ static const CGFloat MRCascadeOffset = 24.0;
   [textView setAutoresizingMask: NSViewWidthSizable];
   [[textView textContainer] setContainerSize: NSMakeSize([[scrollView contentView] bounds].size.width, FLT_MAX)];
   [[textView textContainer] setWidthTracksTextView: YES];
+  // Draws the boxes behind code blocks, which the stock one leaves out
+  TextBlockLayoutManager *layoutManager = [[TextBlockLayoutManager alloc] init];
+  [[textView textContainer] replaceLayoutManager: layoutManager];
+  RELEASE(layoutManager);
   
   // Set the attributed string
   [[textView textStorage] setAttributedString: content];

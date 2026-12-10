@@ -4,3 +4,6 @@
 ADDITIONAL_INCLUDE_DIRS += -I..
 t_ParagraphSpacing_OBJC_FILES += ../MarkdownConsumer.m ../CodeTextBlock.m
 t_ParagraphSpacing_TOOL_LIBS += -lgnustep-gui
+t_TextBlockBackground_OBJC_FILES += ../MarkdownConsumer.m ../CodeTextBlock.m \
+    ../TextBlockLayoutManager.m
+t_TextBlockBackground_TOOL_LIBS += -lgnustep-gui
