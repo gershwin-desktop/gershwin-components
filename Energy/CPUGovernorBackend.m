@@ -11,6 +11,7 @@
  * Kept as static C helpers (not instance methods) since this class is all
  * class methods - there is exactly one governor policy per host. */
 
+#if defined(__linux__)
 static NSString *CPUGovBackendReadFile(NSString *path)
 {
     NSString *content = [[NSString alloc] initWithContentsOfFile:path
@@ -18,7 +19,9 @@ static NSString *CPUGovBackendReadFile(NSString *path)
                                                              error:NULL];
     return [content stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
+#endif
 
+#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
 static NSString *CPUGovBackendRunCommand(NSString *cmd, NSArray *args)
 {
     NSTask *task = [[NSTask alloc] init];
@@ -41,28 +44,34 @@ static NSString *CPUGovBackendRunCommand(NSString *cmd, NSArray *args)
     NSString *output = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
     return [output stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
+#endif
 
+#if defined(__linux__)
 /* sudo tee, exactly as the Energy pane does it: this host's sudoers is
  * already set up to let the logged-in user write scaling_governor without a
  * password prompt (see the Energy prefPane, which has used this same path
  * for its own governor popup since before this class existed). */
 static BOOL CPUGovBackendWriteSysfs(NSString *path, NSString *value)
 {
+    /* sudo tee gets the path as its own argument and the value on stdin:
+       no shell, so neither is ever parsed as a command. */
     NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:@"/bin/sh"];
-    [task setArguments:[NSArray arrayWithObjects:
-        @"-c",
-        [NSString stringWithFormat:@"printf '%s' '%@' | /usr/bin/sudo tee '%@' > /dev/null",
-            [value UTF8String], value, path],
-        nil]];
+    NSPipe *input = [NSPipe pipe];
+    [task setLaunchPath:@"/usr/bin/sudo"];
+    [task setArguments:[NSArray arrayWithObjects:@"tee", path, nil]];
+    [task setStandardInput:input];
+    [task setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
     @try {
         [task launch];
     } @catch (NSException *e) {
         return NO;
     }
+    [[input fileHandleForWriting] writeData:[value dataUsingEncoding:NSUTF8StringEncoding]];
+    [[input fileHandleForWriting] closeFile];
     [task waitUntilExit];
     return ([task terminationStatus] == 0);
 }
+#endif
 
 @implementation CPUGovernorBackend
 
@@ -156,10 +165,16 @@ static BOOL CPUGovBackendWriteSysfs(NSString *path, NSString *value)
     BOOL ok = CPUGovBackendWriteSysfs(path, governor);
     /* Apply to every online CPU, not just cpu0 - a governor set on one core
      * only would leave the others at whatever they had before. */
-    CPUGovBackendRunCommand(@"/bin/sh",
-        @[@"-c",
-          @"for cpu in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do printf '%s' \"$1\" | sudo tee \"$cpu\" > /dev/null; done",
-          @"sh", governor]);
+    NSString *cpuDir = @"/sys/devices/system/cpu";
+    for (NSString *entry in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:cpuDir error:NULL]) {
+        NSString *cpuPath = [[cpuDir stringByAppendingPathComponent:entry]
+                                stringByAppendingPathComponent:@"cpufreq/scaling_governor"];
+        if (![entry hasPrefix:@"cpu"] || [entry isEqualToString:@"cpu0"] ||
+            ![[NSFileManager defaultManager] fileExistsAtPath:cpuPath]) {
+            continue;
+        }
+        CPUGovBackendWriteSysfs(cpuPath, governor);
+    }
     return ok;
 #elif defined(__FreeBSD__)
     int freq;

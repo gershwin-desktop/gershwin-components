@@ -37,17 +37,23 @@ static const int kChargeResumeGap = 5;
 
 + (BOOL)writeSysfs:(NSString *)path value:(NSString *)value
 {
+    /* sudo tee gets the path as its own argument and the value on stdin:
+       no shell, so neither is ever parsed as a command. */
     NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:@"/bin/sh"];
-    [task setArguments:[NSArray arrayWithObjects:
-        @"-c",
-        [NSString stringWithFormat:@"printf '%s' '%@' | /usr/bin/sudo tee '%@' > /dev/null",
-            [value UTF8String], value, path],
-        nil]];
-    [task launch];
+    NSPipe *input = [NSPipe pipe];
+    [task setLaunchPath:@"/usr/bin/sudo"];
+    [task setArguments:[NSArray arrayWithObjects:@"tee", path, nil]];
+    [task setStandardInput:input];
+    [task setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
+    @try {
+        [task launch];
+    } @catch (NSException *e) {
+        return NO;
+    }
+    [[input fileHandleForWriting] writeData:[value dataUsingEncoding:NSUTF8StringEncoding]];
+    [[input fileHandleForWriting] closeFile];
     [task waitUntilExit];
-    int status = [task terminationStatus];
-    return (status == 0);
+    return ([task terminationStatus] == 0);
 }
 
 + (NSString *)runCommand:(NSString *)cmd args:(NSArray *)args
@@ -366,10 +372,9 @@ static const int kChargeResumeGap = 5;
             NSString *devPath = [NSString stringWithFormat:@"/dev/%@", d];
             NSString *apmVal = enable ? @"1" : @"254";
             NSString *sdVal = enable ? @"120" : @"0";
-            [self runCommand:@"/bin/sh"
-                        args:[NSArray arrayWithObjects:@"-c",
-                              [NSString stringWithFormat:@"/usr/bin/sudo /usr/sbin/hdparm -B %@ -S %@ '%@' > /dev/null 2>&1",
-                               apmVal, sdVal, devPath], nil]];
+            [self runCommand:@"/usr/bin/sudo"
+                        args:[NSArray arrayWithObjects:@"/usr/sbin/hdparm", @"-B", apmVal,
+                              @"-S", sdVal, devPath, nil]];
         }
     }
     return YES;
@@ -402,10 +407,9 @@ static const int kChargeResumeGap = 5;
     for (NSString *iface in interfaces) {
         if ([iface isEqualToString:@"lo"]) continue;
         NSString *wol = enable ? @"g" : @"d";
-        [self runCommand:@"/bin/sh"
-                    args:[NSArray arrayWithObjects:@"-c",
-                          [NSString stringWithFormat:@"/usr/bin/sudo /usr/sbin/ethtool -s '%@' wol %@ > /dev/null 2>&1",
-                           iface, wol], nil]];
+        [self runCommand:@"/usr/bin/sudo"
+                    args:[NSArray arrayWithObjects:@"/usr/sbin/ethtool", @"-s", iface,
+                          @"wol", wol, nil]];
     }
     return YES;
 #else
