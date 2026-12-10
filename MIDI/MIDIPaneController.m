@@ -166,6 +166,11 @@ static NSTextField *MakeLabel(NSString *text, NSTextAlignment alignment)
     [button setTarget:self];
     [button setAction:action];
     [button sizeToFit];
+    if (!square) {
+        NSRect frame = [button frame];
+        frame.size.width = MAX(NSWidth(frame), METRICS_BUTTON_MIN_WIDTH);
+        [button setFrame:frame];
+    }
     return button;
 }
 
@@ -273,6 +278,7 @@ static NSTextField *MakeLabel(NSString *text, NSTextAlignment alignment)
     [[_routingBox contentView] addSubview:_outputPopUp];
 
     _statusField = MakeLabel(@"", NSLeftTextAlignment);
+    [_statusField setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [[_statusField cell] setWraps:YES];
     [[_statusField cell] setLineBreakMode:NSLineBreakByWordWrapping];
 
@@ -510,9 +516,12 @@ static void FillPopUp(NSPopUpButton *popUp, NSArray *titles, NSInteger index, BO
     FillPopUp(_outputPopUp, v.outputPortTitles, v.outputPortIndex, v.routingEnabled);
 
     [_statusField setStringValue:v.statusText];
+    /* A problem reads as plain text the user should act on; the steady
+       state recedes into gray. Neither is alarming red, which the pane
+       would otherwise show whenever the service is simply not started. */
     [_statusField setTextColor:v.statusIsError
-        ? [NSColor colorWithCalibratedRed:0.7 green:0.0 blue:0.0 alpha:1.0]
-        : [NSColor controlTextColor]];
+        ? [NSColor controlTextColor]
+        : [NSColor disabledControlTextColor]];
     _rendering = NO;
 }
 
