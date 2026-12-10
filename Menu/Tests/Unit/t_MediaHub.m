@@ -281,7 +281,7 @@ int main(void)
                                          error:NULL];
         PASS([decoded isKindOfClass:[NSArray class]],
              "and it decodes to a real array, not a proxy (got %s)",
-             [[decoded class] description]);
+             NSStringFromClass([decoded class]).UTF8String);
         PASS([decoded isKindOfClass:[NSArray class]] &&
                  [decoded count] == [described count],
              "carrying every player, as the in-process list does");
@@ -289,7 +289,7 @@ int main(void)
             id first = [decoded objectAtIndex:0];
             PASS([first isKindOfClass:[NSDictionary class]],
                  "and each entry is a real dictionary, not a proxy (got %s)",
-                 [[first class] description]);
+                 NSStringFromClass([first class]).UTF8String);
             PASS_EQUAL([first objectForKey:@"identifier"], kFakeNativeName,
                        "with the same keys the header promises");
         }

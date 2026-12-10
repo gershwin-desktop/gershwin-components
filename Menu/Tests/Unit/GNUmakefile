@@ -171,7 +171,8 @@ t_MediaHub_OBJC_FILES = t_MediaHub.m ../../MediaHub.m ../../MPRISMediaController
 ../../MPRISMediaController.m_FILE_FLAGS += $(ARCFLAGS)
 t_MediaHub_OBJCFLAGS += -I../../../MediaRemote
 t_MediaHub_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
-t_MediaHub_TOOL_LIBS += -ldbus-1 -ldispatch
+# MediaHub serves its connection in the menu tracking modes, which AppKit defines.
+t_MediaHub_TOOL_LIBS += -ldbus-1 -ldispatch -lgnustep-gui
 
 # The window scans in MenuUtils.m are ARC in Menu; the test tool itself stays
 # non-ARC.  Needs an X display to do anything (it says so when there is none).
