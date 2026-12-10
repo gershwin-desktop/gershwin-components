@@ -5,6 +5,7 @@
  */
 
 #import "SystemInfo.h"
+#import "SPToolOutput.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -767,8 +768,11 @@
 	}
 
 	if ([pairs count] == 0) {
+		/* Without DRM (a virtual screen, say) xrandr is all there is; only
+		   what it prints in a form it does not explain stays raw */
 		NSString *raw = [self displayInfo];
-		if ([raw length] > 0 && ![raw isEqualToString:@"Unknown"]) {
+		[pairs addObjectsFromArray:[SPToolOutput displayRowsFromXrandrOutput:raw]];
+		if ([pairs count] == 0 && [raw length] > 0 && ![raw isEqualToString:@"Unknown"]) {
 			NSArray *lines = [raw componentsSeparatedByString:@"\n"];
 			for (NSString *line in lines) {
 				if ([line length] > 0)
@@ -806,8 +810,11 @@
 		pclose(glfp);
 	}
 #else
+	/* xrandr reads the same on every system; only what it prints in a form
+	   it does not explain stays raw */
 	NSString *raw = [self displayInfo];
-	if ([raw length] > 0 && ![raw isEqualToString:@"Unknown"]) {
+	[pairs addObjectsFromArray:[SPToolOutput displayRowsFromXrandrOutput:raw]];
+	if ([pairs count] == 0 && [raw length] > 0 && ![raw isEqualToString:@"Unknown"]) {
 		NSArray *lines = [raw componentsSeparatedByString:@"\n"];
 		for (NSString *line in lines) {
 			if ([line length] > 0)

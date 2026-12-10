@@ -6,6 +6,7 @@
 
 #import "SystemProfilerController.h"
 #import "SystemInfo.h"
+#import "SPToolOutput.h"
 #import "AppearanceMetrics.h"
 
 static const float SP_LEFT_PANEL_WIDTH = 200.0;
@@ -143,7 +144,19 @@ static const float SP_HEADER_PADDING = 4.0;
     [_rootItems addObject:filesystems];
 
     SPDataItem *pci = [self _categoryItemWithTitle:@"PCI / Hardware"];
-    [pci setDetailPairs:[self _pairsFromList:[SystemInfo pciDevices]]];
+    {
+        NSArray *pciLines = [SystemInfo pciDevices];
+        NSArray *pairs = nil;
+#if defined(__linux__)
+        // lspci -mm quotes its fields, so they can be read as rows
+        pairs = [SPToolOutput pciRowsFromLspciMachineOutput:
+                 [pciLines componentsJoinedByString:@"\n"]];
+#endif
+        if ([pairs count] == 0) {
+            pairs = [self _pairsFromList:pciLines];
+        }
+        [pci setDetailPairs:pairs];
+    }
     [_rootItems addObject:pci];
 
     SPDataItem *usb = [self _categoryItemWithTitle:@"USB"];

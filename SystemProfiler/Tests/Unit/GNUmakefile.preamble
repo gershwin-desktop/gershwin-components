@@ -1,0 +1,7 @@
+# The tool output parser is Foundation only, so these run headless:
+#     gnustep-tests --sequential .
+# The parser is ARC, the test is not (the ObjectTesting macros send explicit
+# retain/release), so ARC is switched on for the parser alone.
+ADDITIONAL_INCLUDE_DIRS += -I../..
+t_ToolOutput_OBJC_FILES += ../../SPToolOutput.m
+../../SPToolOutput.m_FILE_FLAGS += -fobjc-arc

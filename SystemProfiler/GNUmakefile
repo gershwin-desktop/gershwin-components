@@ -14,6 +14,7 @@ VERSION = 1.0
 SystemProfiler_OBJC_FILES = \
 	main.m \
 	SystemInfo.m \
+	SPToolOutput.m \
 	SystemProfilerController.m
 
 SystemProfiler_RESOURCE_FILES = SystemProfiler.png
@@ -21,6 +22,7 @@ SystemProfiler_RESOURCE_FILES = SystemProfiler.png
 SystemProfiler_HEADERS = \
 	AppearanceMetrics.h \
 	SystemInfo.h \
+	SPToolOutput.h \
 	SystemProfilerController.h
 
 SystemProfiler_INFO_PLIST = SystemProfilerInfo.plist
@@ -30,6 +32,7 @@ SystemProfiler_LDFLAGS = -lgnustep-base -lgnustep-gui -ldispatch -Wl,-rpath,/Sys
 
 # Enable ARC for implementation files in this target
 SystemInfo.m_FILE_FLAGS += -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
+SPToolOutput.m_FILE_FLAGS += -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
 SystemProfilerController.m_FILE_FLAGS += -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
 main.m_FILE_FLAGS += -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
 
