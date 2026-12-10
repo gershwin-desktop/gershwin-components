@@ -10,7 +10,7 @@ PACKAGE_NAME = NetworkBrowser
 VERSION = 0.1
 
 NetworkBrowser_PRINCIPAL_CLASS = NSApplication
-NetworkBrowser_APPLICATION_ICON =
+NetworkBrowser_APPLICATION_ICON = NetworkBrowser.png
 
 NetworkBrowser_HEADER_FILES = \
 	NetworkBrowser.h \
@@ -29,7 +29,7 @@ NetworkBrowser_OBJC_FILES = \
 	ServiceTypeName.m \
 	TXTRecordFormatter.m
 
-NetworkBrowser_RESOURCE_FILES =
+NetworkBrowser_RESOURCE_FILES = NetworkBrowser.png
 
 NetworkBrowser_LOCALIZED_RESOURCE_FILES =
 
