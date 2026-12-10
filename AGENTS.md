@@ -169,6 +169,10 @@ to the SYSTEM domain unless noted.
   `t_GSShortcutActions` for the action names the list shows) and
   `BootEnvironments/Tests/` (`t_BEBectlList`, reading `bectl list -H`):
   `gmake`, then run `./obj/t_*`, headless.
+- `Menu/Tests/Unit/`: ObjectTesting tools with a hand-written `GNUmakefile`:
+  `gmake`, then run each `./obj/t_*` (the GUI ones with `DISPLAY` set to a
+  private Xvfb). Never run `gnustep-tests` there: it overwrites that
+  `GNUmakefile` with a generated one, and most tools then fail to build.
 - For GNUstep unit/red-green tests, follow the global `gnustep-red-green-tdd`
   skill (PASS macro set + wiring).
 - To drive/inspect a running GUI, use the driveui skill / `drive_ui`.
