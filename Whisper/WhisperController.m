@@ -2306,9 +2306,28 @@ static const unsigned long long modelMinSizes[] = {
 - (void)buildThread:(NSString *)scriptPath
 {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
-    NSString *cmd = [NSString stringWithFormat:@"sudo -A -E sh '%@' 2>&1 | awk '{print; fflush()}'", scriptPath];
-    FILE *fp = popen([cmd UTF8String], "r");
+    /* sudo gets the shell and the script path as separate words, so the
+       path is never parsed; the script's output and errors share one pipe
+       that is read line by line for the progress bar. */
+    NSString *sudoPath = @"/usr/bin/sudo";
+    if (![[NSFileManager defaultManager] isExecutableFileAtPath:sudoPath]) {
+        sudoPath = @"/usr/local/bin/sudo";
+    }
+    NSTask *task = [[NSTask alloc] init];
+    NSPipe *outputPipe = [NSPipe pipe];
+    [task setLaunchPath:sudoPath];
+    [task setArguments:[NSArray arrayWithObjects:@"-A", @"-E", @"/bin/sh", scriptPath, nil]];
+    [task setStandardOutput:outputPipe];
+    [task setStandardError:outputPipe];
+    FILE *fp = NULL;
+    @try {
+        [task launch];
+        fp = fdopen(dup([[outputPipe fileHandleForReading] fileDescriptor]), "r");
+    } @catch (NSException *e) {
+        fp = NULL;
+    }
     if (!fp) {
+        [task release];
         buildThreadRunning = NO;
         [self performSelectorOnMainThread:@selector(buildDoneWithStatus:)
                                withObject:[NSNumber numberWithInt:-1]
@@ -2329,7 +2348,10 @@ static const unsigned long long modelMinSizes[] = {
             }
         }
     }
-    int status = pclose(fp);
+    fclose(fp);
+    [task waitUntilExit];
+    int status = [task terminationStatus];
+    [task release];
     buildThreadRunning = NO;
     [self performSelectorOnMainThread:@selector(buildDoneWithStatus:)
                            withObject:[NSNumber numberWithInt:status]
