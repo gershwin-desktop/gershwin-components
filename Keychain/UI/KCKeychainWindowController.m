@@ -606,12 +606,16 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
   if (c == nil)
     return;
+  /* Deleting a whole keychain cannot be undone, so Return must not do it:
+   * Cancel is the default and only the Delete button deletes. */
   if (NSRunAlertPanel(@"Delete this keychain?",
         @"The keychain \"%@\" and all %lu items in it will be deleted. "
         @"This cannot be undone.",
-        @"Delete", @"Cancel", nil, [c label],
-        (unsigned long)[[c itemIdentifiers] count]) != NSAlertDefaultReturn)
-    return;
+        @"Cancel", @"Delete", nil, [c label],
+        (unsigned long)[[c itemIdentifiers] count]) != NSAlertAlternateReturn)
+    {
+      return;
+    }
   if (![_keyring deleteCollection: c error: &error])
     NSRunAlertPanel(@"The keychain could not be deleted", @"%@", @"OK", nil, nil,
                     [error localizedDescription]);
