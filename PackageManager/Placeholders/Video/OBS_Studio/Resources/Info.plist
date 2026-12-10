@@ -7,7 +7,7 @@
   <key>CFBundleExecutable</key>
   <string>OBS Studio</string>
   <key>CFBundleIconFile</key>
-  <string>OBS Studio.png</string>
+  <string>OBS_Studio.png</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
