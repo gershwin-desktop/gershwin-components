@@ -5,60 +5,79 @@
  */
 
 #import "MainView.h"
+#import "AppearanceMetrics.h"
+
+/* The +/- buttons are square and narrower than push buttons; they share
+   their touching edge so they read as one control under the list. */
+static const CGFloat kSquareButtonWidth = 28.0;
 
 @implementation MainView
 
-- (instancetype)initWithFrame:(NSRect)frame {
+@synthesize tableScrollView = _tableScrollView;
+@synthesize tableView = _tableView;
+@synthesize createButton = _createButton;
+@synthesize editButton = _editButton;
+@synthesize deleteButton = _deleteButton;
+@synthesize setActiveButton = _setActiveButton;
+@synthesize mountButton = _mountButton;
+@synthesize unmountButton = _unmountButton;
+
+- (NSButton *)newButtonWithTitle:(NSString *)title square:(BOOL)square
+{
+    NSButton *button = [[NSButton alloc] initWithFrame:NSZeroRect];
+    [button setTitle:title];
+    [button setButtonType:NSMomentaryPushInButton];
+    [button setBezelStyle:square ? NSRegularSquareBezelStyle : NSRoundedBezelStyle];
+    [button sizeToFit];
+    NSRect frame = [button frame];
+    frame.size.width = square ? kSquareButtonWidth
+                              : MAX(NSWidth(frame), METRICS_BUTTON_MIN_WIDTH);
+    frame.size.height = METRICS_BUTTON_HEIGHT;
+    [button setFrame:frame];
+    [self addSubview:button];
+    return button;
+}
+
+- (instancetype)initWithFrame:(NSRect)frame
+{
     self = [super initWithFrame:frame];
     if (self) {
-        // Create table scroll view and table view
-        self.tableScrollView = [[NSScrollView alloc] initWithFrame:NSZeroRect];
-        [self.tableScrollView setHasVerticalScroller:YES];
-        [self.tableScrollView setHasHorizontalScroller:YES];
-        [self.tableScrollView setBorderType:NSBezelBorder];
-        
-        self.tableView = [[NSTableView alloc] initWithFrame:NSZeroRect];
-        [self.tableScrollView setDocumentView:self.tableView];
-        [self addSubview:self.tableScrollView];
-        
-        // Create action buttons
-        [self setupButtons];
-        
-        // Setup table columns and appearance
+        _tableScrollView = [[NSScrollView alloc] initWithFrame:NSZeroRect];
+        [_tableScrollView setHasVerticalScroller:YES];
+        [_tableScrollView setBorderType:NSBezelBorder];
+
+        _tableView = [[NSTableView alloc] initWithFrame:NSZeroRect];
+        [_tableScrollView setDocumentView:_tableView];
+        [self addSubview:_tableScrollView];
+
+        _createButton = [self newButtonWithTitle:@"+" square:YES];
+        _deleteButton = [self newButtonWithTitle:@"-" square:YES];
+        _editButton = [self newButtonWithTitle:@"Edit..." square:NO];
+        _mountButton = [self newButtonWithTitle:@"Mount" square:NO];
+        _unmountButton = [self newButtonWithTitle:@"Unmount" square:NO];
+        _setActiveButton = [self newButtonWithTitle:@"Set Active" square:NO];
+
         [self setupTableView];
+        [self layoutSubviewsForBounds:[self bounds]];
     }
     return self;
 }
 
-- (void)setupButtons {
-    // Create action buttons with default style
-    self.createButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [self.createButton setTitle:@"Create"];
-    [self addSubview:self.createButton];
-    
-    self.editButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [self.editButton setTitle:@"Edit"];
-    [self addSubview:self.editButton];
-    
-    self.deleteButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [self.deleteButton setTitle:@"Delete"];
-    [self addSubview:self.deleteButton];
-    
-    self.setActiveButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [self.setActiveButton setTitle:@"Set Active"];
-    [self addSubview:self.setActiveButton];
-    
-    self.mountButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [self.mountButton setTitle:@"Mount"];
-    [self addSubview:self.mountButton];
-    
-    self.unmountButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [self.unmountButton setTitle:@"Unmount"];
-    [self addSubview:self.unmountButton];
+- (void)dealloc
+{
+    [_tableScrollView release];
+    [_tableView release];
+    [_createButton release];
+    [_editButton release];
+    [_deleteButton release];
+    [_setActiveButton release];
+    [_mountButton release];
+    [_unmountButton release];
+    [super dealloc];
 }
 
-- (void)setupTableView {
-    // Create table columns (removed kernel and rootfs columns)
+- (void)setupTableView
+{
     NSArray *columnInfo = @[ @[@"name", @"Name", @250],
                              @[@"size", @"Size", @100],
                              @[@"date", @"Date", @150],
@@ -69,82 +88,46 @@
         [col setWidth:[info[2] floatValue]];
         [col setMinWidth:40];
         [col setResizingMask:NSTableColumnAutoresizingMask];
-        // Make column non-editable
         [col setEditable:NO];
-        [self.tableView addTableColumn:col];
+        [_tableView addTableColumn:col];
+        [col release];
     }
-    // Mac-like table appearance
-    [self.tableView setUsesAlternatingRowBackgroundColors:YES];
-    if ([self.tableView respondsToSelector:@selector(setSelectionHighlightStyle:)]) {
-        [self.tableView setSelectionHighlightStyle:NSTableViewSelectionHighlightStyleRegular];
-    }
-    [self.tableView setRowHeight:22.0];
-    NSFont *font = [NSFont systemFontOfSize:13.0];
-    [self.tableView setFont:font];
-    [self.tableView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    [self.tableScrollView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+    [_tableView setColumnAutoresizingStyle:NSTableViewUniformColumnAutoresizingStyle];
+    [_tableView setUsesAlternatingRowBackgroundColors:YES];
+    [_tableView setRowHeight:METRICS_TEXT_INPUT_FIELD_HEIGHT];
+    [_tableView setFont:METRICS_FONT_SYSTEM_REGULAR_13];
 }
 
-- (void)resizeSubviewsWithOldSize:(NSSize)oldSize {
-    [super resizeSubviewsWithOldSize:oldSize];
-    NSRect bounds = [self bounds];
-    
-    // Button layout at the bottom with default sizing
-    CGFloat buttonHeight = 24; // Default button height
-    CGFloat buttonSpacing = 10;
-    CGFloat bottomMargin = 20;
-    CGFloat leftMargin = 20;
-    
-    // Size buttons to fit their content
-    [self.createButton sizeToFit];
-    [self.editButton sizeToFit];
-    [self.deleteButton sizeToFit];
-    [self.setActiveButton sizeToFit];
-    [self.mountButton sizeToFit];
-    [self.unmountButton sizeToFit];
-    
-    // Position buttons in a row at the bottom
-    CGFloat buttonY = bottomMargin;
-    CGFloat currentX = leftMargin;
-    
-    NSRect createFrame = [self.createButton frame];
-    createFrame.origin = NSMakePoint(currentX, buttonY);
-    [self.createButton setFrame:createFrame];
-    currentX += NSWidth(createFrame) + buttonSpacing;
-    
-    NSRect editFrame = [self.editButton frame];
-    editFrame.origin = NSMakePoint(currentX, buttonY);
-    [self.editButton setFrame:editFrame];
-    currentX += NSWidth(editFrame) + buttonSpacing;
-    
-    NSRect deleteFrame = [self.deleteButton frame];
-    deleteFrame.origin = NSMakePoint(currentX, buttonY);
-    [self.deleteButton setFrame:deleteFrame];
-    currentX += NSWidth(deleteFrame) + buttonSpacing;
-    
-    NSRect activeFrame = [self.setActiveButton frame];
-    activeFrame.origin = NSMakePoint(currentX, buttonY);
-    [self.setActiveButton setFrame:activeFrame];
-    currentX += NSWidth(activeFrame) + buttonSpacing;
-    
-    NSRect mountFrame = [self.mountButton frame];
-    mountFrame.origin = NSMakePoint(currentX, buttonY);
-    [self.mountButton setFrame:mountFrame];
-    currentX += NSWidth(mountFrame) + buttonSpacing;
-    
-    NSRect unmountFrame = [self.unmountButton frame];
-    unmountFrame.origin = NSMakePoint(currentX, buttonY);
-    [self.unmountButton setFrame:unmountFrame];
-    
-    // Layout table above the buttons - use more of the vertical space
-    CGFloat tableTop = bounds.size.height - 20;
-    CGFloat tableBottom = buttonY + buttonHeight + 10; // 10px spacing above buttons
-    CGFloat availableHeight = tableTop - tableBottom;
-    CGFloat tableHeight = availableHeight * 0.8; // Use 80% of available height instead of 50%
-    CGFloat tableStartY = tableBottom + (availableHeight - tableHeight) * 0.5; // Center vertically in remaining space
-    
-    NSRect tableRect = NSMakeRect(leftMargin, tableStartY, bounds.size.width - 40, tableHeight);
-    [self.tableScrollView setFrame:tableRect];
+/* Rows of the list on top, its +/- directly under it, and the actions on the
+   selected environment along the bottom right, Set Active rightmost because
+   choosing what boots next is what the pane is for. */
+- (void)layoutSubviewsForBounds:(NSRect)bounds
+{
+    const CGFloat side = METRICS_CONTENT_SIDE_MARGIN;
+    const CGFloat right = NSWidth(bounds) - side;
+    const CGFloat buttonY = METRICS_CONTENT_BOTTOM_MARGIN;
+    const CGFloat squareY = buttonY + METRICS_BUTTON_HEIGHT + METRICS_SPACE_16;
+
+    [_createButton setFrameOrigin:NSMakePoint(side, squareY)];
+    [_deleteButton setFrameOrigin:NSMakePoint(side + kSquareButtonWidth - 1, squareY)];
+
+    CGFloat x = right;
+    NSArray *actions = @[ _setActiveButton, _unmountButton, _mountButton, _editButton ];
+    for (NSButton *button in actions) {
+        x -= NSWidth([button frame]);
+        [button setFrameOrigin:NSMakePoint(x, buttonY)];
+        x -= METRICS_BUTTON_HORIZ_INTERSPACE;
+    }
+
+    CGFloat tableBottom = squareY + METRICS_BUTTON_HEIGHT - 1;
+    CGFloat tableTop = NSHeight(bounds) - METRICS_SPACE_16;
+    [_tableScrollView setFrame:NSMakeRect(side, tableBottom, right - side,
+                                          MAX(tableTop - tableBottom, 0))];
+}
+
+- (void)resizeSubviewsWithOldSize:(NSSize)oldSize
+{
+    [self layoutSubviewsForBounds:[self bounds]];
 }
 
 @end

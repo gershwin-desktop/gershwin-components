@@ -128,9 +128,6 @@
     MainView *mv = [[MainView alloc] initWithFrame:frame];
     mainView = mv;
 
-    // Set tableView frame to fill the entire view, no padding
-    [mv.tableView setFrame:NSMakeRect(0, 0, frame.size.width, frame.size.height)];
-
     // Set delegate and dataSource for table
     mv.tableView.delegate = self;
     mv.tableView.dataSource = self;
