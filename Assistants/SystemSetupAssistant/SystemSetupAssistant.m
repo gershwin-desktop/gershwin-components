@@ -10,7 +10,6 @@
 #import <GSAssistantFramework.h>
 #import <GSAssistantUtilities.h>
 #import "SystemSetupSteps.h"
-#import <unistd.h>
 
 @interface SystemSetupAppDelegate : NSObject <NSApplicationDelegate>
 @end
@@ -22,39 +21,10 @@
 }
 @end
 
-/* The account is created with dscli, the Directory Services tool that
- * login, sudo and id read users from.  Nothing else is set up here: the
- * assistant offers only what it can really do. */
-static NSString *const SSDirectoryTool = @"/System/Library/Tools/dscli";
-
 @interface SystemSetupDelegate : NSObject <GSAssistantWindowDelegate>
-{
-    SSUserInfoStep *_userInfoStep;
-    GSProgressStep *_accountStep;
-    BOOL _accountStarted;
-}
-- (instancetype)initWithUserInfoStep:(SSUserInfoStep *)userInfoStep
-                         accountStep:(GSProgressStep *)accountStep;
 @end
 
 @implementation SystemSetupDelegate
-
-- (instancetype)initWithUserInfoStep:(SSUserInfoStep *)userInfoStep
-                         accountStep:(GSProgressStep *)accountStep
-{
-    if ((self = [super init])) {
-        _userInfoStep = [userInfoStep retain];
-        _accountStep = [accountStep retain];
-    }
-    return self;
-}
-
-- (void)dealloc
-{
-    [_userInfoStep release];
-    [_accountStep release];
-    [super dealloc];
-}
 
 - (void)assistantWindowDidFinish:(GSAssistantWindow *)window {
     [NSApp terminate:nil];
@@ -73,95 +43,6 @@ static NSString *const SSDirectoryTool = @"/System/Library/Tools/dscli";
     return YES;
 }
 
-- (void)assistantWindow:(GSAssistantWindow *)window didShowStep:(id<GSAssistantStepProtocol>)step
-{
-    if (step != (id<GSAssistantStepProtocol>)_accountStep || _accountStarted) {
-        return;
-    }
-    _accountStarted = YES;
-    /* Let the page draw before the tool, and possibly the password
-     * prompt of sudo, takes over. */
-    [self performSelector:@selector(createAccountInWindow:) withObject:window afterDelay:0];
-}
-
-/* Runs dscli with the given arguments, as root through sudo when the
- * assistant itself is not root, feeding input on stdin.  Returns nil on
- * success, otherwise what the tool said went wrong. */
-- (NSString *)runDirectoryToolWithArguments:(NSArray *)arguments input:(NSString *)input
-{
-    NSTask *task = [[[NSTask alloc] init] autorelease];
-    if (getuid() == 0) {
-        [task setLaunchPath:SSDirectoryTool];
-        [task setArguments:arguments];
-    } else {
-        [task setLaunchPath:@"/usr/bin/env"];
-        [task setArguments:[@[@"sudo", @"-A", @"-E", SSDirectoryTool] arrayByAddingObjectsFromArray:arguments]];
-    }
-    NSPipe *inPipe = [NSPipe pipe];
-    NSPipe *errPipe = [NSPipe pipe];
-    [task setStandardInput:inPipe];
-    [task setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
-    [task setStandardError:errPipe];
-    @try {
-        [task launch];
-    } @catch (NSException *exception) {
-        return [exception reason];
-    }
-    if (input != nil) {
-        [[inPipe fileHandleForWriting] writeData:[[input stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding]];
-    }
-    [[inPipe fileHandleForWriting] closeFile];
-    NSData *errData = [[errPipe fileHandleForReading] readDataToEndOfFile];
-    [task waitUntilExit];
-    if ([task terminationStatus] == 0) {
-        return nil;
-    }
-    NSString *message = [[[NSString alloc] initWithData:errData encoding:NSUTF8StringEncoding] autorelease];
-    message = [message stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    return [message length] > 0 ? message : NSLocalizedString(@"The directory tool reported an error.", @"");
-}
-
-- (void)createAccountInWindow:(GSAssistantWindow *)window
-{
-    NSString *name = [[_userInfoStep username] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    NSString *fullName = [[_userInfoStep fullName] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    NSString *error = nil;
-
-    if (![[NSFileManager defaultManager] isExecutableFileAtPath:SSDirectoryTool]) {
-        error = NSLocalizedString(@"Directory Services is not installed, so no account can be created.", @"");
-    }
-    if (error == nil) {
-        [_accountStep updateProgress:0.3 withTask:NSLocalizedString(@"Creating the account...", @"")];
-        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
-        /* The first account set up on a system administers it. */
-        error = [self runDirectoryToolWithArguments:@[@"user", @"add", name, @"--realname", fullName, @"--admin"]
-                                              input:nil];
-        if (error != nil) {
-            /* Nothing was created, so the user can pick another name (the
-             * usual cause is a name already taken) and try again. */
-            _accountStarted = NO;
-            [window showErrorPageWithTitle:NSLocalizedString(@"Account Not Created", @"")
-                                   message:error
-                        returnToStepAtIndex:0];
-            return;
-        }
-    }
-    if (error == nil) {
-        [_accountStep updateProgress:0.7 withTask:NSLocalizedString(@"Setting the password...", @"")];
-        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
-        error = [self runDirectoryToolWithArguments:@[@"user", @"passwd", name, @"--no-prompt"]
-                                              input:[_userInfoStep password]];
-    }
-
-    if (error != nil) {
-        [window showErrorPageWithTitle:NSLocalizedString(@"Account Not Created", @"") message:error];
-        return;
-    }
-    [_accountStep updateProgress:1.0 withTask:NSLocalizedString(@"Done.", @"")];
-    _accountStep.canProceed = YES;
-    [window goToNextStep];
-}
-
 @end
 
 @interface SystemSetupAssistant : NSObject
@@ -178,11 +59,9 @@ static NSString *const SSDirectoryTool = @"/System/Library/Tools/dscli";
     SSUserInfoStep *userInfoStep = [[[SSUserInfoStep alloc] init] autorelease];
     [builder addStep:userInfoStep];
 
-    GSProgressStep *accountStep = [[[GSProgressStep alloc]
-        initWithTitle:NSLocalizedString(@"Creating Account", @"")
-          description:NSLocalizedString(@"Your account is being created with the name and password you entered.", @"")
-                 view:nil] autorelease];
-    [builder addStep:accountStep];
+    /* Created with the framework's Directory Services step, shared with
+     * the Setup Assistant. */
+    [builder addStep:[[[GSAccountCreationStep alloc] initWithAccountDetails:userInfoStep] autorelease]];
 
     GSCompletionStep *doneStep = [[[GSCompletionStep alloc]
         initWithCompletionMessage:NSLocalizedString(@"Your account is ready. Log out, then log in with your account name and password.", @"")
@@ -195,7 +74,7 @@ static NSString *const SSDirectoryTool = @"/System/Library/Tools/dscli";
     GSAssistantWindow *assistant = [builder build];
     /* The window keeps only a weak reference to its delegate, which lives
      * as long as the application. */
-    assistant.delegate = [[SystemSetupDelegate alloc] initWithUserInfoStep:userInfoStep accountStep:accountStep];
+    assistant.delegate = [[SystemSetupDelegate alloc] init];
     [assistant showWindow:nil];
     [assistant.window makeKeyAndOrderFront:nil];
 }

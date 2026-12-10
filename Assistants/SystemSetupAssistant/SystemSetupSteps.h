@@ -14,7 +14,7 @@
 #import "GSAssistantFramework.h"
 
 // User Information Step
-@interface SSUserInfoStep : NSObject <GSAssistantStepProtocol, NSTextFieldDelegate>
+@interface SSUserInfoStep : NSObject <GSAssistantStepProtocol, GSAccountDetails, NSTextFieldDelegate>
 {
     NSView *_stepView;
     NSTextField *_usernameField;

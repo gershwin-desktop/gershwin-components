@@ -7,14 +7,6 @@
 "Account Name:" = "Account Name:";
 "Password:" = "Password:";
 "Verify:" = "Verify:";
-"Creating Account" = "Creating Account";
-"Your account is being created with the name and password you entered." = "Your account is being created with the name and password you entered.";
-"Creating the account..." = "Creating the account...";
-"Setting the password..." = "Setting the password...";
-"Done." = "Done.";
-"Account Not Created" = "Account Not Created";
-"Directory Services is not installed, so no account can be created." = "Directory Services is not installed, so no account can be created.";
-"The directory tool reported an error." = "The directory tool reported an error.";
 "Your account is ready. Log out, then log in with your account name and password." = "Your account is ready. Log out, then log in with your account name and password.";
 "Cancel Setup?" = "Cancel Setup?";
 "No account has been created yet." = "No account has been created yet.";

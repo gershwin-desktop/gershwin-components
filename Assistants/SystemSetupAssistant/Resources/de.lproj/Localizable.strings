@@ -7,14 +7,6 @@
 "Account Name:" = "Accountname:";
 "Password:" = "Kennwort:";
 "Verify:" = "Bestätigen:";
-"Creating Account" = "Account wird erstellt";
-"Your account is being created with the name and password you entered." = "Ihr Account wird mit dem eingegebenen Namen und Kennwort erstellt.";
-"Creating the account..." = "Account wird erstellt...";
-"Setting the password..." = "Kennwort wird festgelegt...";
-"Done." = "Fertig.";
-"Account Not Created" = "Account nicht erstellt";
-"Directory Services is not installed, so no account can be created." = "Die Verzeichnisdienste sind nicht installiert, daher kann kein Account erstellt werden.";
-"The directory tool reported an error." = "Das Verzeichniswerkzeug hat einen Fehler gemeldet.";
 "Your account is ready. Log out, then log in with your account name and password." = "Ihr Account ist bereit. Melden Sie sich ab und mit Accountname und Kennwort wieder an.";
 "Cancel Setup?" = "Einrichtung abbrechen?";
 "No account has been created yet." = "Es wurde noch kein Account erstellt.";
