@@ -70,6 +70,10 @@ extern NSString * const MediaHubChangedNotification;
 /// player of that name is running.
 - (BOOL)usePlayerWithIdentifier:(NSString *)identifier;
 
+/// knownPlayers described as property list dictionaries, with the keys
+/// GSMediaControl.h gives for -playersPropertyList, which sends this list.
+- (NSArray<NSDictionary *> *)players;
+
 /// Looks the session bus over again at once, and asks the native player
 /// again, instead of at the next poll.
 - (void)refresh;
