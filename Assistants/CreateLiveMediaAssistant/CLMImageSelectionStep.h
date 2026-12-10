@@ -15,13 +15,14 @@
 #import <GSAssistantFramework.h>
 
 @class CLMController;
+@class CLMHintTableView;
 
 @interface CLMImageSelectionStep : NSObject <GSAssistantStepProtocol>
 {
     NSView *_stepView;
     __weak CLMController *_controller;
     NSPopUpButton *_repositoryPopUp;
-    NSTableView *_releaseTableView;
+    CLMHintTableView *_releaseTableView;
     NSArrayController *_releaseArrayController;
     NSButton *_prereleaseCheckbox;
     NSTextField *_dateLabel;

@@ -19,6 +19,45 @@
 #import <GSDiskUtilities.h>
 #import "GSAssistantFramework.h"
 
+/* Table that says in gray, centered in its visible area, why it is empty */
+@interface CLMHintTableView : NSTableView
+@property (nonatomic, copy) NSString *hint;
+@end
+
+@implementation CLMHintTableView
+
+- (void)setHint:(NSString *)hint
+{
+    if (_hint == hint || [_hint isEqualToString:hint]) {
+        return;
+    }
+    _hint = [hint copy];
+    [self setNeedsDisplay:YES];
+}
+
+- (void)drawRect:(NSRect)rect
+{
+    [super drawRect:rect];
+    if ([_hint length] == 0 || [self numberOfRows] > 0) {
+        return;
+    }
+
+    NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
+    [style setAlignment:NSCenterTextAlignment];
+    NSDictionary *attributes = @{
+        NSFontAttributeName: [NSFont systemFontOfSize:13],
+        NSForegroundColorAttributeName: [NSColor disabledControlTextColor],
+        NSParagraphStyleAttributeName: style,
+    };
+    NSRect bounds = [self visibleRect];
+    CGFloat height = [_hint sizeWithAttributes:attributes].height;
+    [_hint drawInRect:NSMakeRect(NSMinX(bounds) + 8.0, NSMidY(bounds) - height / 2.0,
+                                 NSWidth(bounds) - 16.0, height)
+       withAttributes:attributes];
+}
+
+@end
+
 @implementation CLMImageSelectionStep
 
 @synthesize controller = _controller;
@@ -124,7 +163,7 @@
     [scrollView setHasHorizontalScroller:NO];
     [scrollView setBorderType:NSBezelBorder];
     
-    _releaseTableView = [[NSTableView alloc] init];
+    _releaseTableView = [[CLMHintTableView alloc] init];
     [_releaseTableView setAllowsMultipleSelection:NO];
     [_releaseTableView setAllowsEmptySelection:YES];
     
@@ -326,6 +365,7 @@
     _isLoading = YES;
     [_loadingIndicator startAnimation:nil];
     [_loadingLabel setHidden:NO];
+    [_releaseTableView setHint:nil];
     [_availableReleases removeAllObjects];
     [_releaseArrayController rearrangeObjects];
     [_releaseTableView reloadData];
@@ -456,6 +496,7 @@
     
     [_availableReleases addObjectsFromArray:assets];
     [_releaseArrayController rearrangeObjects];
+    [_releaseTableView setHint:NSLocalizedString(@"No Images Available", @"")];
     
     // Force table view to reload its data
     [_releaseTableView reloadData];
@@ -475,6 +516,7 @@
     _isLoading = NO;
     [_loadingIndicator stopAnimation:nil];
     [_loadingLabel setHidden:YES];
+    [_releaseTableView setHint:NSLocalizedString(@"No Images Available", @"")];
     
     // Update navigation buttons since loading state changed
     [self requestNavigationUpdate];
