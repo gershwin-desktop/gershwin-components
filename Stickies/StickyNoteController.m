@@ -272,11 +272,16 @@
 
     NSAlert *alert = [[NSAlert alloc] init];
     [alert setMessageText:@"Note Info"];
+    /* The color name doubles as the saved value, which is lowercase. */
     [alert setInformativeText:[NSString stringWithFormat:
         @"Created: %@\nModified: %@\nColor: %@\nCharacters: %lu",
         created, modified,
-        [StickyNoteColors nameForColor:noteColor],
+        [[StickyNoteColors nameForColor:noteColor] capitalizedString],
         (unsigned long)[[[noteView textView] string] length]]];
+    /* Without an icon the theme draws its warning sign, which makes plain
+     * facts about the note look like a problem. */
+    [alert setAlertStyle:NSInformationalAlertStyle];
+    [alert setIcon:[NSApp applicationIconImage]];
     [alert runModal];
     [alert release];
     [formatter release];
