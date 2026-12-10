@@ -244,6 +244,45 @@ static NSArray *InstalledExtraIdentifiers(void)
     return layoutMap;
 }
 
++ (NSDictionary *)currentXkbSettings
+{
+    NSString *setxkbmap = [self findSetxkbmap];
+    if (setxkbmap == nil) {
+        return @{};
+    }
+
+    NSTask *task = [[NSTask alloc] init];
+    [task setLaunchPath:setxkbmap];
+    [task setArguments:@[@"-query"]];
+    NSPipe *pipe = [NSPipe pipe];
+    [task setStandardOutput:pipe];
+    [task setStandardError:[NSPipe pipe]];
+    // Force C locale for consistent tool output
+    NSMutableDictionary *env = [[[NSProcessInfo processInfo] environment] mutableCopy];
+    [env setObject:@"C" forKey:@"LC_ALL"];
+    [task setEnvironment:env];
+    [task launch];
+    NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
+    [task waitUntilExit];
+    NSString *output = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+
+    NSMutableDictionary *result = [NSMutableDictionary dictionary];
+    for (NSString *line in [output componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
+        NSRange colon = [line rangeOfString:@":"];
+        if (colon.location == NSNotFound) {
+            continue;
+        }
+        NSString *key = [[line substringToIndex:colon.location]
+            stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+        NSString *val = [[line substringFromIndex:colon.location + 1]
+            stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        if ([key length] && [val length]) {
+            [result setObject:val forKey:key];
+        }
+    }
+    return result;
+}
+
 + (NSDictionary *)savedPreferences
 {
     /* Read the file itself: the pane and the long-running Menu are different

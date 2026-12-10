@@ -466,44 +466,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 // Only call from a background thread or during init.
 - (NSDictionary *)currentXkbmapSettingsSync
 {
-    if (!setxkbmapPath) {
-        return [NSDictionary dictionary];
-    }
-
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:setxkbmapPath];
-    [task setArguments:[NSArray arrayWithObject:@"-query"]];
-
-    NSPipe *pipe = [NSPipe pipe];
-    [task setStandardOutput:pipe];
-    [task setStandardError:[NSPipe pipe]];
-
-    // Force C locale for consistent tool output
-    NSMutableDictionary *env = [[[NSProcessInfo processInfo] environment] mutableCopy];
-    [env setObject:@"C" forKey:@"LC_ALL"];
-    [task setEnvironment:env];
-    [env release];
-
-    [task launch];
-    NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
-    [task waitUntilExit];
-    NSString *output = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
-    [task release];
-
-    NSMutableDictionary *result = [NSMutableDictionary dictionary];
-    NSArray *lines = [output componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]];
-    for (NSString *line in lines) {
-        NSRange colon = [line rangeOfString:@":"];
-        if (colon.location == NSNotFound) {
-            continue;
-        }
-        NSString *key = [[line substringToIndex:colon.location] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-        NSString *val = [[line substringFromIndex:colon.location + 1] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-        if ([key length] && [val length]) {
-            [result setObject:val forKey:key];
-        }
-    }
-    return result;
+    return [KeyboardBackend currentXkbSettings];
 }
 
 - (void)populateLayoutTable

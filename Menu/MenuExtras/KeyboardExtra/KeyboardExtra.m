@@ -15,6 +15,9 @@
        -menu runs on the thread that draws every menu bar. */
     NSDictionary *_layoutNames;
     NSDictionary *_variantsByLayout;
+    /* The layout the X server uses, for a user who never picked one. */
+    NSString *_liveLayout;
+    NSString *_liveVariant;
 }
 
 - (void)setContext:(GSMenuExtraContext *)context
@@ -34,9 +37,13 @@
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
         NSDictionary *variants = nil;
         NSDictionary *names = [KeyboardBackend availableLayouts:&variants];
+        NSDictionary *live = [KeyboardBackend currentXkbSettings];
         dispatch_async(dispatch_get_main_queue(), ^{
             self->_layoutNames = names;
             self->_variantsByLayout = variants;
+            /* With several layouts configured, the first is the active one. */
+            self->_liveLayout = [[[live objectForKey:@"layout"] componentsSeparatedByString:@","] firstObject];
+            self->_liveVariant = [[[live objectForKey:@"variant"] componentsSeparatedByString:@","] firstObject];
             [self->_context invalidatePresentation];
         });
     });
@@ -63,12 +70,13 @@
 
 - (NSString *)currentLayout
 {
-    return [[KeyboardBackend savedPreferences] objectForKey:@"layout"];
+    return [[KeyboardBackend savedPreferences] objectForKey:@"layout"] ?: _liveLayout;
 }
 
 - (NSString *)currentVariant
 {
-    return [[KeyboardBackend savedPreferences] objectForKey:@"variant"];
+    NSDictionary *saved = [KeyboardBackend savedPreferences];
+    return [saved objectForKey:@"layout"] != nil ? [saved objectForKey:@"variant"] : _liveVariant;
 }
 
 - (NSString *)displayNameForLayout:(NSString *)layout variant:(NSString *)variant

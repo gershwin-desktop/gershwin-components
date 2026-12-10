@@ -39,6 +39,10 @@
  * gershwin-apply-settings puts back at login; empty when none was saved. */
 + (NSDictionary *)savedPreferences;
 
+/* What the X server uses right now, as setxkbmap -query reports it (keys
+ * such as layout, variant, options, model); empty when setxkbmap is missing. */
++ (NSDictionary *)currentXkbSettings;
+
 /* Remembers layout and variant for the next login and leaves the other saved
  * keys (options, keyboard type, Apple flag) as the Keyboard pane wrote them. */
 + (void)persistLayout:(NSString *)layout variant:(NSString *)variant;
