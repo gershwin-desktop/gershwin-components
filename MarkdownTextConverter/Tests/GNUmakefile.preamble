@@ -1,0 +1,6 @@
+# The converter is compiled into each test tool, so a change is tested
+# without installing the bundle. It picks fonts, so the tests need a
+# display: DISPLAY=:<private Xvfb> gnustep-tests --sequential .
+ADDITIONAL_INCLUDE_DIRS += -I..
+t_ParagraphSpacing_OBJC_FILES += ../MarkdownConsumer.m ../CodeTextBlock.m
+t_ParagraphSpacing_TOOL_LIBS += -lgnustep-gui

@@ -75,6 +75,9 @@
   /* Parser state */
   BOOL _inCodeBlock;
   BOOL _inBlockquote;
+  /* Style of the paragraph still taking lines (normal or blockquote), nil
+     when none is open; points at one of the cached styles above */
+  NSParagraphStyle *_openParagraphStyle;
   BOOL _inList;
   NSUInteger _listLevel;
   BOOL _isOrderedList;

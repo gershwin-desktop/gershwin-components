@@ -426,6 +426,7 @@ static BOOL isCodeFence(NSString *line, NSString **language);
   NSString *language = nil;
   if (isCodeFence(trimmedLine, &language))
     {
+      [self _endOpenBlocks];
       if (_inCodeBlock)
         {
           /* End code block */
@@ -452,6 +453,7 @@ static BOOL isCodeFence(NSString *line, NSString **language);
   /* Handle horizontal rules */
   if (isHorizontalRule(trimmedLine))
     {
+      [self _endOpenBlocks];
       [self _addHorizontalRule];
       return;
     }
@@ -461,6 +463,7 @@ static BOOL isCodeFence(NSString *line, NSString **language);
   if (isHeading(trimmedLine, &headingLevel))
     {
       NSString *headingText = [trimmedLine substringFromIndex:headingLevel + 1];
+      [self _endOpenBlocks];
       [self _addHeading:headingText level:headingLevel];
       return;
     }
@@ -470,6 +473,7 @@ static BOOL isCodeFence(NSString *line, NSString **language);
   NSUInteger listNumber = 0;
   if (isListItem(trimmedLine, &isOrdered, &listNumber))
     {
+      [self _endParagraph];
       /* Extract list item text */
       NSRange markerRange = [trimmedLine rangeOfString:isOrdered ? @"." : @" "];
       if (markerRange.location != NSNotFound)
@@ -486,19 +490,23 @@ static BOOL isCodeFence(NSString *line, NSString **language);
     {
       NSString *quoteText = [[trimmedLine substringFromIndex:1]
                              stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+      [self _endList];
       [self _addBlockquote:quoteText];
       return;
     }
   
-  /* Handle empty lines */
+  /* An empty line only ends what is open; the spacing between blocks comes
+     from their paragraph styles, so it is the same for one blank line or
+     several */
   if ([trimmedLine length] == 0)
     {
-      [self _addParagraphBreak];
+      [self _endOpenBlocks];
       return;
     }
   
   /* Regular paragraph */
-  [self _addParagraph:line];
+  [self _endList];
+  [self _addParagraph:trimmedLine];
 }
 
 - (void)_addHeading:(NSString *)text level:(NSUInteger)level
@@ -508,7 +516,9 @@ static BOOL isCodeFence(NSString *line, NSString **language);
 
   NSFont *headingFont = [_headingFonts objectAtIndex:level - 1];
   NSMutableParagraphStyle *para = [[NSMutableParagraphStyle alloc] init];
-  [para setParagraphSpacing: 12.0 + (6 - level) * 2.0];
+  /* More room above a heading than below it ties it to its section */
+  [para setParagraphSpacingBefore: 6.0];
+  [para setParagraphSpacing: 6.0 + (6 - level) * 2.0];
   [para setFirstLineHeadIndent:0.0];
   [para setHeadIndent:0.0];
   [para setHeaderLevel: level];
@@ -522,7 +532,7 @@ static BOOL isCodeFence(NSString *line, NSString **language);
   NSAttributedString *headingString = [self _parseInlineMarkdown:text
                                                   withAttributes:attributes];
   [_result appendAttributedString:headingString];
-  [_result appendAttributedString:[self _newlineWithParagraphStyle:_normalParagraphStyle]];
+  [_result appendAttributedString:[self _newlineWithParagraphStyle:para]];
   RELEASE(para);
 }
 
@@ -532,10 +542,70 @@ static BOOL isCodeFence(NSString *line, NSString **language);
     NSFontAttributeName: _bodyFont,
     NSParagraphStyleAttributeName: _normalParagraphStyle
   };
-  
+  [self _continueParagraphWithStyle:_normalParagraphStyle
+                         attributes:attributes];
   NSAttributedString *paraString = [self _parseInlineMarkdown:text
                                                withAttributes:attributes];
   [_result appendAttributedString:paraString];
+}
+
+/* Consecutive lines of one paragraph form a single paragraph, joined by a
+   space as in Markdown; a line in another style starts a new one. */
+- (void)_continueParagraphWithStyle:(NSParagraphStyle *)style
+                         attributes:(NSDictionary *)attributes
+{
+  if (_openParagraphStyle == style)
+    {
+      NSAttributedString *space = [[NSAttributedString alloc]
+                                    initWithString:@" " attributes:attributes];
+      [_result appendAttributedString:space];
+      RELEASE(space);
+      return;
+    }
+  [self _endParagraph];
+  _openParagraphStyle = style;
+}
+
+- (void)_endParagraph
+{
+  if (_openParagraphStyle != nil)
+    {
+      [_result appendAttributedString:
+        [self _newlineWithParagraphStyle:_openParagraphStyle]];
+      _openParagraphStyle = nil;
+    }
+}
+
+/* Lines of a list or a code block sit close together; the last one takes
+   the spacing of a paragraph so the block stands apart from what follows. */
+- (void)_spaceLastParagraphLikeBodyText
+{
+  NSRange last = [[_result string] paragraphRangeForRange:
+    NSMakeRange([_result length] - 1, 0)];
+  NSMutableParagraphStyle *style = [[_result attribute:NSParagraphStyleAttributeName
+                                               atIndex:last.location
+                                        effectiveRange:NULL] mutableCopy];
+  [style setParagraphSpacing:[_normalParagraphStyle paragraphSpacing]];
+  [_result addAttribute:NSParagraphStyleAttributeName
+                  value:style
+                  range:last];
+  RELEASE(style);
+}
+
+- (void)_endList
+{
+  if (!_inList)
+    {
+      return;
+    }
+  [self _spaceLastParagraphLikeBodyText];
+  _inList = NO;
+}
+
+- (void)_endOpenBlocks
+{
+  [self _endParagraph];
+  [self _endList];
 }
 
 - (void)_addListItem:(NSString *)text ordered:(BOOL)ordered number:(NSUInteger)number
@@ -573,10 +643,17 @@ static BOOL isCodeFence(NSString *line, NSString **language);
     NSForegroundColorAttributeName: [NSColor grayColor]
   };
   
+  /* A bare ">" separates paragraphs within the quote */
+  if ([text length] == 0)
+    {
+      [self _endParagraph];
+      return;
+    }
+  [self _continueParagraphWithStyle:_blockquoteParagraphStyle
+                         attributes:attributes];
   NSAttributedString *quoteString = [self _parseInlineMarkdown:text
                                                 withAttributes:attributes];
   [_result appendAttributedString:quoteString];
-  [_result appendAttributedString:[self _newlineWithParagraphStyle:_blockquoteParagraphStyle]];
 }
 
 - (void)_addHorizontalRule
@@ -594,14 +671,6 @@ static BOOL isCodeFence(NSString *line, NSString **language);
   RELEASE(hr);
 }
 
-- (void)_addParagraphBreak
-{
-  if ([_result length] > 0)
-    {
-      [_result appendAttributedString:[self _newlineWithParagraphStyle:_normalParagraphStyle]];
-    }
-}
-
 - (void)_finalizeCodeBlock
 {
   if (_codeBlockContent && [_codeBlockContent length] > 0)
@@ -614,7 +683,7 @@ static BOOL isCodeFence(NSString *line, NSString **language);
       [block setWidth: 8.0 type:NSTextBlockAbsoluteValueType forLayer:NSTextBlockPadding];
 
       NSMutableParagraphStyle *para = [[NSMutableParagraphStyle alloc] init];
-      [para setParagraphSpacing:8.0];
+      [para setParagraphSpacing:0.0];
       [para setFirstLineHeadIndent:10.0];
       [para setHeadIndent:10.0];
       [para setTextBlocks:@[block]];
@@ -629,11 +698,10 @@ static BOOL isCodeFence(NSString *line, NSString **language);
                                         initWithString:_codeBlockContent
                                             attributes:attributes];
       [_result appendAttributedString:codeString];
+      [self _spaceLastParagraphLikeBodyText];
       RELEASE(codeString);
       RELEASE(para);
       RELEASE(block);
-
-      [_result appendAttributedString:[self _newlineWithParagraphStyle:_normalParagraphStyle]];
     }
   
   RELEASE(_codeBlockContent);
@@ -649,6 +717,7 @@ static BOOL isCodeFence(NSString *line, NSString **language);
     {
       [self _finalizeCodeBlock];
     }
+  [self _endParagraph];
 }
 
 - (NSAttributedString *)_parseInlineMarkdown:(NSString *)text
