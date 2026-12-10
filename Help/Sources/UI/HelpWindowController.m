@@ -343,6 +343,11 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
      * placeholder, so the field would open blank and unexplained. */
     [_window setInitialFirstResponder: _outline];
     content.searchField = _searchField;
+
+    /* The frame restored above resized the content view before any pane
+     * existed, so the panes were built for the default size; lay them out
+     * once for the size the window really has. */
+    [self relayoutForSize: [content bounds].size];
 }
 
 /* Single source of truth for the pane layout, driven by the content
