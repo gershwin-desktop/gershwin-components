@@ -383,22 +383,42 @@ static NSString * const kUnknownValue = @"-";
         [_view addSubview:imageView];
     }
 
+    // Labels are right-aligned against their values, so each column's
+    // label width is that of its longest label, capped to leave the value
+    // most of the column.
+    NSDictionary *labelAttributes =
+        @{ NSFontAttributeName : METRICS_FONT_SYSTEM_BOLD_11 };
+    CGFloat labelInset = 4.0;
+    CGFloat labelWidths[columnCount];
+    for (NSInteger column = 0; column < columnCount; column++) {
+        labelWidths[column] = 0.0;
+    }
+    for (NSUInteger index = 0; index < rows.count; index++) {
+        NSUInteger columnIndex = index / (NSUInteger)rowsPerColumn;
+        CGFloat needed = ceil([rows[index][0] sizeWithAttributes:labelAttributes].width) +
+            labelInset;
+        labelWidths[columnIndex] = MAX(labelWidths[columnIndex],
+                                       MIN(needed, floor(columnWidth * 0.5)));
+    }
+
     for (NSUInteger index = 0; index < rows.count; index++) {
         NSUInteger columnIndex = index / (NSUInteger)rowsPerColumn;
         NSUInteger rowIndex = index % (NSUInteger)rowsPerColumn;
         CGFloat x = side + columnIndex * (columnWidth + gap);
         CGFloat y =
             gridTop - (CGFloat)(rowIndex + 1) * rowHeight;
+        CGFloat labelWidth = labelWidths[columnIndex];
 
         NSArray<NSString *> *pair = rows[index];
         NSTextField *label = [self textLabel:pair[0] bold:YES];
-        label.frame = NSMakeRect(x, y, columnWidth * 0.45, rowHeight);
+        label.alignment = NSRightTextAlignment;
+        label.frame = NSMakeRect(x, y, labelWidth, rowHeight);
         [_view addSubview:label];
 
         NSTextField *value = [self textLabel:pair[1] bold:NO];
+        CGFloat valueX = x + labelWidth + METRICS_SPACE_8 - labelInset;
         value.frame =
-            NSMakeRect(x + columnWidth * 0.45, y,
-                       columnWidth * 0.55, rowHeight);
+            NSMakeRect(valueX, y, x + columnWidth - valueX, rowHeight);
         [_view addSubview:value];
     }
 }
