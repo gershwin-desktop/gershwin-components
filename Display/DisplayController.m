@@ -451,12 +451,16 @@ static NSString * const DisplayOffItemTitle = @"Off";
     if ([[layout outputs] count] > 1 && ![o primary]) {
         [resolutionPopup addItemWithTitle:DisplayOffItemTitle];
     }
+    /* The item shows "1280 \u00D7 800"; the mode string the layout
+       understands ("1280x800") rides along as its represented object. */
     for (NSString *res in [o resolutionStrings]) {
-        [resolutionPopup addItemWithTitle:res];
+        [resolutionPopup addItemWithTitle:
+            [res stringByReplacingOccurrencesOfString:@"x" withString:@" \u00D7 "]];
+        [[resolutionPopup lastItem] setRepresentedObject:res];
     }
     if ([o enabled]) {
-        [resolutionPopup selectItemWithTitle:
-            [NSString stringWithFormat:@"%dx%d", [o modeWidth], [o modeHeight]]];
+        [resolutionPopup selectItemAtIndex:[resolutionPopup indexOfItemWithRepresentedObject:
+            [NSString stringWithFormat:@"%dx%d", [o modeWidth], [o modeHeight]]]];
     } else {
         [resolutionPopup selectItemWithTitle:DisplayOffItemTitle];
     }
@@ -546,7 +550,8 @@ static NSString * const DisplayOffItemTitle = @"Off";
 
 - (void)resolutionChanged:(id)sender
 {
-    NSString *title = [resolutionPopup titleOfSelectedItem];
+    NSMenuItem *item = (NSMenuItem *)[resolutionPopup selectedItem];
+    NSString *title = [item representedObject] ?: [item title];
     DisplayOutput *o = [layout outputNamed:selectedOutputName];
     if (o == nil || title == nil) return;
 
@@ -562,7 +567,7 @@ static NSString * const DisplayOffItemTitle = @"Off";
     if (wanted == nil) {
         [self updateResolutionPopup];
         [self showError:[NSString stringWithFormat:
-            @"%@ cannot be set to %@.", [o name], title]];
+            @"%@ cannot be set to %@.", [o name], [item title]]];
         return;
     }
     [self applyLayout:wanted confirm:YES];
