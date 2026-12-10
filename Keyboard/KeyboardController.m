@@ -276,7 +276,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
                                 frame:NSMakeRect(sideMargin, bottomMargin,
                                                 contentW, statusH)
                               alignment:NSTextAlignmentLeft];
-    [statusLabel setFont:[NSFont systemFontOfSize:10]];
+    [statusLabel setFont:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]]];
     [statusLabel setAutoresizingMask:(NSViewWidthSizable | NSViewMaxYMargin)];
     [mainView addSubview:statusLabel];
 
@@ -377,9 +377,10 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     const CGFloat popupW = w - 2 * pad - labelW - gap;
 
     NSTextField *labelField = [self labelWithText:label
-                                            frame:NSMakeRect(pad, y + 1, labelW, 20)
+                                            frame:NSMakeRect(pad, y, labelW, 20)
                                         alignment:NSTextAlignmentRight];
-    [labelField setFont:[NSFont systemFontOfSize:11]];
+    /* A control's label reads at the size of the control it names. */
+    [labelField setFont:[NSFont systemFontOfSize:[NSFont systemFontSize]]];
     [labelField setAutoresizingMask:NSViewMaxXMargin];
     [box addSubview:labelField];
     [labelField release];
@@ -999,18 +1000,12 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
             NSString *systemError = nil;
             BOOL systemUpdated = [self updateSystemKeyboardFileWithLayout:layoutCopy variant:variantCopy options:optionsCopy keyboardType:keyboardType commandKeyboard:commandKeyboard error:&systemError];
 
-            NSMutableString *status = [NSMutableString stringWithFormat:@"Active layout: %@", layoutCopy];
-            if ([variantCopy length]) {
-                [status appendFormat:@" / %@", variantCopy];
-            }
-            if ([keyboardType length]) {
-                [status appendFormat:@" (%@)", keyboardType];
-            }
-
-            if (systemUpdated) {
-                [status appendString:@" - saved to /etc/default/keyboard."];
-            } else {
-                [status appendString:@" - saved for this user. System file not updated."];
+            /* Name the layout as the list does, like the status shown when
+               the pane opens; the codes mean nothing to most users. */
+            NSMutableString *status = [NSMutableString stringWithFormat:@"Current layout: %@.",
+                [self displayNameForLayout:layoutCopy variant:variantCopy]];
+            if (!systemUpdated) {
+                [status appendString:@" Saved for your account only; the layout for the whole computer is unchanged."];
                 if ([systemError length]) {
                     [status appendFormat:@" (%@)", systemError];
                 }
