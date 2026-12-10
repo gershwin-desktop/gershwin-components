@@ -48,6 +48,10 @@ static NSMutableDictionary<NSString *, GSMenuExtraInstance *> *GSMenuExtraInstan
 
 static NSString *const GSMenuExtraEnabledKey = @"GSMenuExtraEnabled";
 static NSString *const GSMenuExtraOrderKey = @"GSMenuExtraOrder";
+/* Posted by the Menu pane in System Preferences after it wrote the enabled
+   extras into our defaults domain. */
+static NSString *const GSMenuExtrasChangedNotification =
+    @"io.github.gershwin-desktop.Menu.ExtrasChanged";
 
 @interface MenuExtraManager () <GSExtrasMenuViewWidthProvider>
 {
@@ -353,6 +357,11 @@ static NSString *const GSMenuExtraOrderKey = @"GSMenuExtraOrder";
     }
 
     [self setupDOServer];
+    [[NSDistributedNotificationCenter defaultCenter]
+        addObserver:self
+           selector:@selector(extrasChangedElsewhere:)
+               name:GSMenuExtrasChangedNotification
+             object:nil];
     [self startFileSystemMonitoring];
 }
 
@@ -370,6 +379,16 @@ static NSString *const GSMenuExtraOrderKey = @"GSMenuExtraOrder";
     NSSet *enabledSet = [self loadEnabledPreference];
     NSLog(@"GSMenuExtra: enabledSet=%@", enabledSet ?: @"nil (show all)");
     [self applyEnabledSet:enabledSet];
+}
+
+- (void)extrasChangedElsewhere:(NSNotification *)note
+{
+    (void)note;
+    /* The Menu pane wrote our defaults domain from its own process; drop
+       the cached copy before rereading it, then reload as after our own
+       panel closes. */
+    [[NSUserDefaults standardUserDefaults] synchronize];
+    [self reloadEnabledFromDefaults];
 }
 
 - (void)setupDOServer
@@ -726,6 +745,8 @@ static NSString *const GSMenuExtraOrderKey = @"GSMenuExtraOrder";
     _pendingIdentifiers = nil;
     [_reloadTimer invalidate];
     _reloadTimer = nil;
+
+    [[NSDistributedNotificationCenter defaultCenter] removeObserver:self];
 
     if (_doConnection) {
         [_doConnection invalidate];
