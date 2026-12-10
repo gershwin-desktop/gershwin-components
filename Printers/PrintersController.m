@@ -281,6 +281,7 @@ static void deviceCallback(const char *device_class,
     [driverPopup release];
     [discoverButton release];
     [discoverProgress release];
+    [deviceEmptyLabel release];
     [super dealloc];
 }
 
@@ -1248,136 +1249,150 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
 #pragma mark - Add Printer Panel
 
+/* A right-aligned 13 pt label for the Add Printer panel; autoreleased. */
+- (NSTextField *)panelLabel:(NSString *)text frame:(NSRect)frame
+{
+    NSTextField *label = [[[NSTextField alloc] initWithFrame:frame] autorelease];
+    [label setStringValue:text];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [label setAlignment:NSRightTextAlignment];
+    [label setBezeled:NO];
+    [label setDrawsBackground:NO];
+    [label setEditable:NO];
+    [label setSelectable:NO];
+    return label;
+}
+
 - (void)showAddPrinterPanel
 {
     if (!addPrinterPanel) {
-        addPrinterPanel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 500, 400)
+        /* Laid out bottom-up from the standard margins: the buttons, then
+           the name, location and driver rows, then the search row and the
+           list of printers, then the instruction at the top. */
+        const CGFloat panelW = 500;
+        const CGFloat side = METRICS_CONTENT_SIDE_MARGIN;
+        const CGFloat buttonH = METRICS_BUTTON_HEIGHT;
+        const CGFloat buttonW = METRICS_BUTTON_MIN_WIDTH;
+        const CGFloat fieldH = METRICS_TEXT_INPUT_FIELD_HEIGHT;
+        const CGFloat labelW = 80;
+        const CGFloat labelH = 17;
+        const CGFloat fieldX = side + labelW + METRICS_SPACE_8;
+        const CGFloat fieldW = panelW - side - fieldX;
+        const CGFloat tableH = 160;
+
+        CGFloat buttonsY = METRICS_CONTENT_BOTTOM_MARGIN;
+        CGFloat driverY = buttonsY + buttonH + METRICS_SPACE_16;
+        CGFloat locationY = driverY + fieldH + METRICS_SPACE_8;
+        CGFloat nameY = locationY + fieldH + METRICS_SPACE_8;
+        CGFloat searchY = nameY + fieldH + METRICS_SPACE_16;
+        CGFloat tableY = searchY + buttonH + METRICS_SPACE_8;
+        CGFloat instructY = tableY + tableH + METRICS_SPACE_8;
+        CGFloat panelH = instructY + labelH + METRICS_CONTENT_TOP_MARGIN;
+
+        addPrinterPanel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, panelW, panelH)
                                                      styleMask:(NSTitledWindowMask | NSClosableWindowMask)
                                                        backing:NSBackingStoreBuffered
                                                          defer:YES];
         [addPrinterPanel setTitle:@"Add Printer"];
         [addPrinterPanel setReleasedWhenClosed:NO];
-        
+
         NSView *content = [addPrinterPanel contentView];
-        
-        // Instructions
-        NSTextField *instructLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 360, 460, 30)];
-        [instructLabel setStringValue:@"Select a printer from the list below or enter the printer address manually."];
-        [instructLabel setBezeled:NO];
-        [instructLabel setDrawsBackground:NO];
-        [instructLabel setEditable:NO];
-        [instructLabel setSelectable:NO];
+
+        NSTextField *instructLabel = [self panelLabel:@"Select the printer to add, then name it and choose its driver."
+                                                frame:NSMakeRect(side, instructY, panelW - 2 * side, labelH)];
+        [instructLabel setAlignment:NSLeftTextAlignment];
         [content addSubview:instructLabel];
-        [instructLabel release];
-        
-        // Discover button and progress
-        discoverButton = [[NSButton alloc] initWithFrame:NSMakeRect(20, 325, 100, 24)];
-        [discoverButton setTitle:@"Discover"];
-        [discoverButton setBezelStyle:NSRoundedBezelStyle];
-        [discoverButton setTarget:self];
-        [discoverButton setAction:@selector(discoverDevices:)];
-        [content addSubview:discoverButton];
-        
-        discoverProgress = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(130, 330, 20, 20)];
-        [discoverProgress setStyle:NSProgressIndicatorSpinningStyle];
-        [discoverProgress setDisplayedWhenStopped:NO];
-        [content addSubview:discoverProgress];
-        
-        // Device table
-        deviceScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(20, 160, 460, 160)];
+
+        deviceScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(side, tableY, panelW - 2 * side, tableH)];
         [deviceScroll setHasVerticalScroller:YES];
         [deviceScroll setHasHorizontalScroller:NO];
         [deviceScroll setBorderType:NSBezelBorder];
         [content addSubview:deviceScroll];
-        
+
         deviceTable = [[NSTableView alloc] initWithFrame:[deviceScroll bounds]];
         [deviceTable setDelegate:self];
         [deviceTable setDataSource:self];
         [deviceTable setAllowsMultipleSelection:NO];
         [deviceTable setAllowsEmptySelection:YES];
-        
+
         NSTableColumn *deviceColumn = [[NSTableColumn alloc] initWithIdentifier:@"device"];
         [deviceColumn setTitle:@"Printer"];
-        [deviceColumn setWidth:320];
+        [deviceColumn setWidth:310];
         [deviceColumn setEditable:NO];
         [deviceTable addTableColumn:deviceColumn];
         [deviceColumn release];
-        
+
         NSTableColumn *typeColumn = [[NSTableColumn alloc] initWithIdentifier:@"type"];
         [typeColumn setTitle:@"Type"];
         [typeColumn setWidth:120];
         [typeColumn setEditable:NO];
         [deviceTable addTableColumn:typeColumn];
         [typeColumn release];
-        
+
         [deviceScroll setDocumentView:deviceTable];
-        
-        // Printer name field
-        NSTextField *nameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 125, 100, 20)];
-        [nameLabel setStringValue:@"Name:"];
-        [nameLabel setBezeled:NO];
-        [nameLabel setDrawsBackground:NO];
-        [nameLabel setEditable:NO];
-        [nameLabel setSelectable:NO];
-        [content addSubview:nameLabel];
-        [nameLabel release];
-        
-        printerNameField = [[NSTextField alloc] initWithFrame:NSMakeRect(130, 122, 350, 24)];
-        [printerNameField setPlaceholderString:@"Enter printer name"];
+
+        /* Says what the empty list means: still searching, or nothing found. */
+        deviceEmptyLabel = [[self panelLabel:@""
+                                       frame:NSMakeRect(side + METRICS_SPACE_8,
+                                                        floor(tableY + (tableH - labelH) / 2),
+                                                        panelW - 2 * side - 2 * METRICS_SPACE_8, labelH)] retain];
+        [deviceEmptyLabel setAlignment:NSCenterTextAlignment];
+        [deviceEmptyLabel setTextColor:[NSColor disabledControlTextColor]];
+        [content addSubview:deviceEmptyLabel];
+
+        discoverButton = [[NSButton alloc] initWithFrame:NSMakeRect(panelW - side - buttonW, searchY, buttonW, buttonH)];
+        [discoverButton setTitle:@"Search Again"];
+        [discoverButton setBezelStyle:NSRoundedBezelStyle];
+        [discoverButton setTarget:self];
+        [discoverButton setAction:@selector(discoverDevices:)];
+        [content addSubview:discoverButton];
+
+        discoverProgress = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(panelW - side - buttonW - METRICS_SPACE_8 - 16,
+                                                                                 searchY + 2, 16, 16)];
+        [discoverProgress setStyle:NSProgressIndicatorSpinningStyle];
+        [discoverProgress setDisplayedWhenStopped:NO];
+        [content addSubview:discoverProgress];
+
+        [content addSubview:[self panelLabel:@"Name:" frame:NSMakeRect(side, nameY + 2, labelW, labelH)]];
+        printerNameField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldX, nameY, fieldW, fieldH)];
         [content addSubview:printerNameField];
-        
-        // Location field
-        NSTextField *locationLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 90, 100, 20)];
-        [locationLabel setStringValue:@"Location:"];
-        [locationLabel setBezeled:NO];
-        [locationLabel setDrawsBackground:NO];
-        [locationLabel setEditable:NO];
-        [locationLabel setSelectable:NO];
-        [content addSubview:locationLabel];
-        [locationLabel release];
-        
-        printerLocationField = [[NSTextField alloc] initWithFrame:NSMakeRect(130, 87, 350, 24)];
-        [printerLocationField setPlaceholderString:@"Optional location description"];
+
+        [content addSubview:[self panelLabel:@"Location:" frame:NSMakeRect(side, locationY + 2, labelW, labelH)]];
+        printerLocationField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldX, locationY, fieldW, fieldH)];
+        [printerLocationField setPlaceholderString:@"Optional"];
         [content addSubview:printerLocationField];
-        
-        // Driver popup
-        NSTextField *driverLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 55, 100, 20)];
-        [driverLabel setStringValue:@"Driver:"];
-        [driverLabel setBezeled:NO];
-        [driverLabel setDrawsBackground:NO];
-        [driverLabel setEditable:NO];
-        [driverLabel setSelectable:NO];
-        [content addSubview:driverLabel];
-        [driverLabel release];
-        
-        driverPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(130, 52, 350, 26)];
+
+        [content addSubview:[self panelLabel:@"Driver:" frame:NSMakeRect(side, driverY + 2, labelW, labelH)]];
+        driverPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(fieldX, driverY, fieldW, fieldH)];
         [driverPopup addItemWithTitle:@"Generic PostScript Printer"];
         [driverPopup addItemWithTitle:@"Generic PCL Laser Printer"];
         [driverPopup addItemWithTitle:@"Raw Queue (No Driver)"];
         [driverPopup addItemWithTitle:@"IPP Everywhere"];
         [content addSubview:driverPopup];
-        
+
         // Load additional drivers
         [self populateDriverPopup];
-        
-        // Buttons
-        NSButton *cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(310, 10, 80, 24)];
+
+        NSButton *addBtn = [[NSButton alloc] initWithFrame:NSMakeRect(panelW - side - buttonW, buttonsY, buttonW, buttonH)];
+        [addBtn setTitle:@"Add"];
+        [addBtn setBezelStyle:NSRoundedBezelStyle];
+        [addBtn setKeyEquivalent:@"\r"];
+        [addBtn setTarget:self];
+        [addBtn setAction:@selector(confirmAddPrinter:)];
+        [content addSubview:addBtn];
+
+        NSButton *cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(NSMinX([addBtn frame]) - METRICS_BUTTON_HORIZ_INTERSPACE - buttonW,
+                                                                            buttonsY, buttonW, buttonH)];
         [cancelButton setTitle:@"Cancel"];
         [cancelButton setBezelStyle:NSRoundedBezelStyle];
+        [cancelButton setKeyEquivalent:@"\e"];
         [cancelButton setTarget:self];
         [cancelButton setAction:@selector(cancelAddPrinter:)];
         [content addSubview:cancelButton];
         [cancelButton release];
-        
-        NSButton *addBtn = [[NSButton alloc] initWithFrame:NSMakeRect(400, 10, 80, 24)];
-        [addBtn setTitle:@"Add"];
-        [addBtn setBezelStyle:NSRoundedBezelStyle];
-        [addBtn setTarget:self];
-        [addBtn setAction:@selector(confirmAddPrinter:)];
-        [content addSubview:addBtn];
         [addBtn release];
     }
-    
+
     // Clear previous data
     [discoveredDevices removeAllObjects];
     [deviceTable reloadData];
@@ -1456,6 +1471,8 @@ static const CGFloat kMiniButtonWidth = 28.0;
     
     [discoveredDevices removeAllObjects];
     [deviceTable reloadData];
+    [deviceEmptyLabel setStringValue:@"Looking for printers..."];
+    [deviceEmptyLabel setHidden:NO];
     
     // Run discovery in background
     [NSThread detachNewThreadSelector:@selector(discoverDevicesInBackground) toTarget:self withObject:nil];
@@ -1485,6 +1502,8 @@ static const CGFloat kMiniButtonWidth = 28.0;
     [discoverProgress stopAnimation:nil];
     
     [deviceTable reloadData];
+    [deviceEmptyLabel setStringValue:@"No printers were found. Check that the printer is turned on."];
+    [deviceEmptyLabel setHidden:[discoveredDevices count] > 0];
     
     NSDebugLLog(@"gwcomp", @"[Printers] Discovery complete, found %lu devices", (unsigned long)[discoveredDevices count]);
 }

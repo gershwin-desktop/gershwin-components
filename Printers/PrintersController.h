@@ -118,6 +118,7 @@ typedef struct cups_job_s cups_job_t;
     NSPopUpButton *driverPopup;
     NSButton *discoverButton;
     NSProgressIndicator *discoverProgress;
+    NSTextField *deviceEmptyLabel;
     
     BOOL cupsAvailable;
     BOOL isDiscovering;
