@@ -24,7 +24,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/anthonyc-r/Calculate</string>
 		<key>Description</key>
-		<string>Calculator app</string>
+		<string>Work out sums with a simple calculator</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -474,7 +474,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Vector drawing and illustration app</string>
+		<string>Draw vector illustrations and diagrams</string>
 		<key>MakefilePath</key>
 		<string>user-apps/Graphos/GNUmakefile</string>
 	</dict>
@@ -594,7 +594,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/gap</string>
 		<key>Description</key>
-		<string>Audio mixer control app</string>
+		<string>Set the volume of each sound channel</string>
 		<key>MakefilePath</key>
 		<string>system-apps/AudioMixer/GNUmakefile</string>
 	</dict>
