@@ -228,11 +228,21 @@ static const CGFloat kSpace16 = 16.0;
                                                   keyEquivalent:@""];
     [mainMenu addItem:appMenuItem];
     NSMenu *appMenu = [[NSMenu alloc] initWithTitle:appName];
-    [appMenu addItemWithTitle:NSLocalizedString(@"About", @"About menu item")
+    [appMenu addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"About %@", @"About menu item"), appName]
                        action:@selector(orderFrontStandardAboutPanel:)
                 keyEquivalent:@""];
     [appMenu addItem:[NSMenuItem separatorItem]];
-    [appMenu addItemWithTitle:NSLocalizedString(@"Quit", @"Quit menu item")
+    [appMenu addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Hide %@", @"Hide menu item"), appName]
+                       action:@selector(hide:)
+                keyEquivalent:@"h"];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Hide Others", @"Hide Others menu item")
+                       action:@selector(hideOtherApplications:)
+                keyEquivalent:@""];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Show All", @"Show All menu item")
+                       action:@selector(unhideAllApplications:)
+                keyEquivalent:@""];
+    [appMenu addItem:[NSMenuItem separatorItem]];
+    [appMenu addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Quit %@", @"Quit menu item"), appName]
                        action:@selector(terminate:)
                 keyEquivalent:@"q"];
     [appMenuItem setSubmenu:appMenu];

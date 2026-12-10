@@ -77,10 +77,13 @@
 "Cancel" = "Abbrechen";
 
 /* About menu item */
-"About" = "\u00dcber";
+"About %@" = "\u00dcber %@";
+"Hide %@" = "%@ ausblenden";
+"Hide Others" = "Andere ausblenden";
+"Show All" = "Alle einblenden";
 
 /* Quit menu item */
-"Quit" = "Beenden";
+"Quit %@" = "%@ beenden";
 
 /* Edit menu title */
 "Edit" = "Bearbeiten";

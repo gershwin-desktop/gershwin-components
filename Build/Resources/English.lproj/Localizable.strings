@@ -77,10 +77,13 @@
 "Cancel" = "Cancel";
 
 /* About menu item */
-"About" = "About";
+"About %@" = "About %@";
+"Hide %@" = "Hide %@";
+"Hide Others" = "Hide Others";
+"Show All" = "Show All";
 
 /* Quit menu item */
-"Quit" = "Quit";
+"Quit %@" = "Quit %@";
 
 /* Edit menu title */
 "Edit" = "Edit";
