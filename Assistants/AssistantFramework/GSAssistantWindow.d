@@ -1,1 +1,0 @@
-GSAssistantWindow.o: GSAssistantWindow.m
