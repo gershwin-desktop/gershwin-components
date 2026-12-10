@@ -58,10 +58,12 @@ custom-install: $(APP_NAME)$(EXEEXT)
 	@if [ -n "$(DESTDIR)" ]; then \
 		echo "Installing $(APP_NAME) to $(DESTDIR)$(GNUSTEP_SYSTEM_APPS)"; \
 		mkdir -p $(DESTDIR)$(GNUSTEP_SYSTEM_APPS); \
+		rm -rf $(DESTDIR)$(GNUSTEP_SYSTEM_APPS)/$(APP_NAME).app; \
 		cp -R $(APP_NAME).app $(DESTDIR)$(GNUSTEP_SYSTEM_APPS)/; \
 	else \
 		echo "Installing $(APP_NAME) to $(GNUSTEP_SYSTEM_APPS)"; \
 		mkdir -p $(GNUSTEP_SYSTEM_APPS); \
+		rm -rf $(GNUSTEP_SYSTEM_APPS)/$(APP_NAME).app; \
 		cp -R $(APP_NAME).app $(GNUSTEP_SYSTEM_APPS)/; \
 	fi
 
