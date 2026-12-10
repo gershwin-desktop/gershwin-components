@@ -13,10 +13,11 @@ NSString *const KeyboardBackendPreferencesDidChangeNotification = @"io.github.ge
 NSString *const KeyboardBackendCommandKeyboardKey = @"isApple";
 static NSString *const kMenuLayoutsKey = @"menuLayouts";
 
-/* The part of Menu's configuration server this needs. */
-@protocol KeyboardMenuConfigProtocol
-- (BOOL)updateEnabledExtras:(NSArray *)identifiers;
-@end
+/* Menu's defaults domain (its bundle identifier) and the notification on
+   which it rereads the enabled extras from it. */
+static NSString *const kMenuDomain = @"io.github.gershwin-desktop.Menu";
+static NSString *const kMenuExtrasChangedNotification =
+    @"io.github.gershwin-desktop.Menu.ExtrasChanged";
 
 static NSString *const kKeyboardExtraIdentifier = @"io.github.gershwin-desktop.menuextra.keyboard";
 
@@ -344,10 +345,10 @@ static NSArray *InstalledExtraIdentifiers(void)
 {
     BOOL wanted = [[self menuLayouts] count] >= 2;
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSMutableDictionary *domain = [[defaults persistentDomainForName:@"Menu"] mutableCopy];
-    if (domain == nil) {
-        domain = [NSMutableDictionary dictionary];
-    }
+    /* Menu and the Menu pane write this domain from their own processes. */
+    [defaults synchronize];
+    NSMutableDictionary *domain = [NSMutableDictionary dictionaryWithDictionary:
+        [defaults persistentDomainForName:kMenuDomain]];
     NSArray *saved = [domain objectForKey:@"GSMenuExtraEnabled"];
     if (![saved isKindOfClass:[NSArray class]] || [saved count] == 0) {
         if (wanted) {
@@ -358,7 +359,7 @@ static NSArray *InstalledExtraIdentifiers(void)
     if ([saved containsObject:kKeyboardExtraIdentifier] == wanted) {
         return;
     }
-    NSMutableArray *enabled = [saved mutableCopy];
+    NSMutableArray *enabled = [NSMutableArray arrayWithArray:saved];
     if (wanted) {
         [enabled addObject:kKeyboardExtraIdentifier];
     } else {
@@ -366,25 +367,23 @@ static NSArray *InstalledExtraIdentifiers(void)
     }
     [domain setObject:enabled forKey:@"GSMenuExtraEnabled"];
     /* Menu's own saved order lists the enabled extras too. */
-    NSMutableArray *order = [[domain objectForKey:@"GSMenuExtraOrder"] mutableCopy];
-    if (order != nil) {
+    NSArray *savedOrder = [domain objectForKey:@"GSMenuExtraOrder"];
+    if ([savedOrder isKindOfClass:[NSArray class]]) {
+        NSMutableArray *order = [NSMutableArray arrayWithArray:savedOrder];
         [order removeObject:kKeyboardExtraIdentifier];
         if (wanted) {
             [order addObject:kKeyboardExtraIdentifier];
         }
         [domain setObject:order forKey:@"GSMenuExtraOrder"];
     }
-    [defaults setPersistentDomain:domain forName:@"Menu"];
+    [defaults setPersistentDomain:domain forName:kMenuDomain];
     [defaults synchronize];
 
-    @try {
-        id<KeyboardMenuConfigProtocol> menu = (id<KeyboardMenuConfigProtocol>)
-            [NSConnection rootProxyForConnectionWithRegisteredName:
-                @"io.github.gershwin-desktop.MenuExtraConfigServer" host:nil];
-        [menu updateEnabledExtras:enabled];
-    } @catch (NSException *e) {
-        NSLog(@"KeyboardBackend: could not tell Menu to reload its extras: %@", e);
-    }
+    [[NSDistributedNotificationCenter defaultCenter]
+        postNotificationName:kMenuExtrasChangedNotification
+                      object:nil
+                    userInfo:nil
+          deliverImmediately:YES];
 }
 
 + (void)announcePreferencesChange
