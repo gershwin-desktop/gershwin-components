@@ -1235,7 +1235,7 @@ static ConsoleController *sharedInstance = nil;
     NSButton *createBtn = [[NSButton alloc] initWithFrame:
         NSMakeRect(createX, buttonY, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
     [createBtn setTitle:@"Create"];
-    [createBtn setTarget:panel];
+    [createBtn setTarget:NSApp];
     [createBtn setAction:@selector(stopModal)];
     [createBtn setKeyEquivalent:@"\r"];
     [[panel contentView] addSubview:createBtn];
@@ -1245,7 +1245,7 @@ static ConsoleController *sharedInstance = nil;
         NSMakeRect(createX - METRICS_BUTTON_HORIZ_INTERSPACE - METRICS_BUTTON_MIN_WIDTH, buttonY,
                    METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
     [cancelBtn setTitle:@"Cancel"];
-    [cancelBtn setTarget:panel];
+    [cancelBtn setTarget:NSApp];
     [cancelBtn setAction:@selector(abortModal)];
     [cancelBtn setKeyEquivalent:@"\033"];
     [[panel contentView] addSubview:cancelBtn];
