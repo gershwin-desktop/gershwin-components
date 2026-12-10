@@ -40,6 +40,8 @@
         color = [NSColor colorWithCalibratedWhite:0.88 alpha:1.0];
     } else if (_state == 1) {
         color = _baseColor;
+    } else if (_state == 3) {
+        color = [NSColor colorWithCalibratedRed:0.80 green:0.18 blue:0.16 alpha:1.0];
     } else {
         color = [_baseColor shadowWithLevel:0.15];
     }

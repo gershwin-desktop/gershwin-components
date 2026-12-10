@@ -13,7 +13,7 @@
     NSColor *_baseColor;
 }
 
-@property (nonatomic, assign) NSInteger state; // 0=future, 1=current, 2=completed
+@property (nonatomic, assign) NSInteger state; // 0=future, 1=current, 2=completed, 3=failed
 @property (nonatomic, strong) NSColor *baseColor;
 
 @end

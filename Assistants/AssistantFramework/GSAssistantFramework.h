@@ -165,6 +165,10 @@ extern const CGFloat GSAssistantInstallerButtonAreaHeight;
 // Error and Success Pages
 - (void)showErrorPageWithMessage:(NSString *)message;
 - (void)showErrorPageWithTitle:(NSString *)title message:(NSString *)message;
+/* An error the user can correct: Go Back on the error page returns to the
+ * step at index (for example the page with the field to fix), keeping
+ * everything entered so far.  NSNotFound offers no way back. */
+- (void)showErrorPageWithTitle:(NSString *)title message:(NSString *)message returnToStepAtIndex:(NSInteger)index;
 - (void)showSuccessPageWithTitle:(NSString *)title message:(NSString *)message;
 - (void)autoCompleteWithSuccessMessage:(NSString *)message; // Automatically show success without user interaction
 

@@ -132,6 +132,11 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 @property (nonatomic, strong) NSTextField *installerStepTitleField;
 @property (nonatomic, strong) NSTextField *installerStepDescriptionField;
 
+/* While an error page is shown it stands in for the current step, which
+ * stays the current index so the sidebar marks the step that failed. */
+@property (nonatomic, strong) id<GSAssistantStepProtocol> errorStep;
+@property (nonatomic, assign) NSInteger errorReturnIndex;
+
 @end
 
 @implementation GSAssistantWindow
@@ -599,6 +604,9 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 }
 
 - (id<GSAssistantStepProtocol>)currentStep {
+    if (_errorStep != nil) {
+        return _errorStep;
+    }
     if (_currentIndex >= 0 && (NSUInteger)_currentIndex < _stepsArray.count) {
         return _stepsArray[_currentIndex];
     }
@@ -718,6 +726,10 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 }
 
 - (void)goToNextStep {
+    if (_errorStep != nil) {
+        [self finishAssistant];
+        return;
+    }
     if ((NSUInteger)_currentIndex < _stepsArray.count - 1) {
         _currentIndex++;
         [self showCurrentStep];
@@ -727,6 +739,14 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 }
 
 - (void)goToPreviousStep {
+    if (_errorStep != nil) {
+        if (_errorReturnIndex != NSNotFound) {
+            _errorStep = nil;
+            _currentIndex = _errorReturnIndex;
+            [self showCurrentStep];
+        }
+        return;
+    }
     if (_currentIndex > 0) {
         _currentIndex--;
         [self showCurrentStep];
@@ -810,6 +830,9 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     if ([step respondsToSelector:@selector(canGoBack)]) {
         canGoBack = canGoBack && [step canGoBack];
     }
+    if (_errorStep != nil) {
+        canGoBack = (_errorReturnIndex != NSNotFound);
+    }
     
     _backButton.enabled = canGoBack && !shouldHideButtons;
     _backButton.hidden = !canGoBack || shouldHideButtons;
@@ -847,20 +870,21 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 }
 
 - (void)showErrorPageWithTitle:(NSString *)title message:(NSString *)message {
+    [self showErrorPageWithTitle:title message:message returnToStepAtIndex:NSNotFound];
+}
+
+- (void)showErrorPageWithTitle:(NSString *)title message:(NSString *)message returnToStepAtIndex:(NSInteger)index {
     GSCompletionStep *errorStep = [[GSCompletionStep alloc] initWithCompletionMessage:message success:NO];
     errorStep.title = title;
+    errorStep.assistantWindow = self;
     /* The only way on from an error page is out: say whether that ends the
      * application or only closes this window. */
     errorStep.customContinueTitle = _terminatesApplicationOnClose
         ? GSAssistantLocalized(@"Quit", @"Button title on an error page that quits the application")
         : GSAssistantLocalized(@"Close", @"Button title on an error page that closes the window");
-    
-    [self.steps removeAllObjects];
-    [self addStep:errorStep];
-    
-    _currentIndex = 0;
+    _errorReturnIndex = (index >= 0 && (NSUInteger)index < _stepsArray.count) ? index : NSNotFound;
+    _errorStep = errorStep;
     [self showCurrentStep];
-    
 }
 
 - (void)showSuccessPageWithTitle:(NSString *)title message:(NSString *)message {
@@ -1092,7 +1116,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
             [label setTextColor:[NSColor colorWithCalibratedWhite:0.5 alpha:1.0]];
             [label setFont:[NSFont systemFontOfSize:11]];
         } else if (i == _currentIndex) {
-            [bullet setState:1];
+            [bullet setState:(_errorStep != nil ? 3 : 1)];
             [label setTextColor:[NSColor blackColor]];
             [label setFont:[NSFont boldSystemFontOfSize:11]];
         } else {
@@ -1116,8 +1140,8 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
         }
     }
 
-    if (_currentIndex < (NSInteger)_stepsArray.count) {
-        id<GSAssistantStepProtocol> currentStep = _stepsArray[_currentIndex];
+    id<GSAssistantStepProtocol> currentStep = [self currentStep];
+    if (currentStep != nil) {
 
         NSRect contentFrame = [_mainContentView frame];
 
@@ -1245,11 +1269,17 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
         canGoBack = canGoBack && [step canGoBack];
     }
     
+    // There is nothing to go back to from the first step or from a finished
+    // assistant, so the button is not offered there at all; other steps only
+    // disable it when they refuse to go back (for example while working).
+    // An error page offers it only when the error can be corrected.
+    BOOL offerBack = (_currentIndex > 0 && ![step isKindOfClass:[GSCompletionStep class]]);
+    if (_errorStep != nil) {
+        canGoBack = (_errorReturnIndex != NSNotFound);
+        offerBack = canGoBack;
+    }
     _backButton.enabled = canGoBack;
-    // There is nothing to go back to from the first step, so the button is
-    // not offered there at all; later steps only disable it when a step
-    // refuses to go back (for example while it is working).
-    _backButton.hidden = (_currentIndex == 0);
+    _backButton.hidden = !offerBack;
     
     if ([step respondsToSelector:@selector(backButtonTitle)]) {
         NSString *customBackTitle = [step backButtonTitle];
