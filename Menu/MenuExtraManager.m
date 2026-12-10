@@ -67,11 +67,7 @@ static NSString *const GSMenuExtrasChangedNotification =
        by identifier, so they can go back into the bar where they were. */
     NSMutableDictionary *_hiddenExtraItems;
     NSMutableArray<GSMenuExtraInstance *> *_allExtras;
-    NSConnection *_doConnection;
     BOOL _needsUpdateGuard;
-    BOOL _needsReload;
-    NSTimer *_reloadTimer;
-    NSArray *_pendingIdentifiers;
 
     /* The single leading item currently standing in for whatever extras
        are folded away, or nil when nothing is folded. */
@@ -356,7 +352,6 @@ static NSString *const GSMenuExtrasChangedNotification =
         [inst load];
     }
 
-    [self setupDOServer];
     [[NSDistributedNotificationCenter defaultCenter]
         addObserver:self
            selector:@selector(extrasChangedElsewhere:)
@@ -390,65 +385,6 @@ static NSString *const GSMenuExtrasChangedNotification =
     [[NSUserDefaults standardUserDefaults] synchronize];
     [self reloadEnabledFromDefaults];
 }
-
-- (void)setupDOServer
-{
-    _doConnection = [[NSConnection alloc] init];
-    [_doConnection setRootObject:self];
-    if ([_doConnection registerName:@"io.github.gershwin-desktop.MenuExtraConfigServer"]) {
-        NSLog(@"GSMenuExtra: DO server registered for config changes");
-    }
-}
-
-- (BOOL)updateEnabledExtras:(NSArray *)identifiers
-{
-    NSLog(@"GSMenuExtra: DO received %lu identifiers", (unsigned long)[identifiers count]);
-    _pendingIdentifiers = [NSArray arrayWithArray:identifiers];
-    _needsReload = YES;
-
-    if (!_reloadTimer) {
-        _reloadTimer = [NSTimer scheduledTimerWithTimeInterval:0.5
-                                                        target:self
-                                                      selector:@selector(reloadTimerFired:)
-                                                      userInfo:nil
-                                                       repeats:NO];
-    }
-    NSLog(@"GSMenuExtra: DO method returning YES");
-    return YES;
-}
-
-- (void)reloadTimerFired:(NSTimer *)timer
-{
-    if (!_needsReload || !_pendingIdentifiers || !_allExtras || [_allExtras count] == 0) {
-        _needsReload = NO;
-        _pendingIdentifiers = nil;
-        [_reloadTimer invalidate];
-        _reloadTimer = nil;
-        return;
-    }
-
-    _needsReload = NO;
-    NSArray *pending = _pendingIdentifiers;
-    _pendingIdentifiers = nil;
-    [_reloadTimer invalidate];
-    _reloadTimer = nil;
-
-    for (id obj in pending) {
-        if (![obj isKindOfClass:[NSString class]]) {
-            NSLog(@"GSMenuExtra: reloadTimerFired - BAD identifier type: %@", [obj class]);
-            return;
-        }
-    }
-
-    [[NSUserDefaults standardUserDefaults] setObject:pending forKey:GSMenuExtraEnabledKey];
-    [[NSUserDefaults standardUserDefaults] setObject:pending forKey:GSMenuExtraOrderKey];
-    [[NSUserDefaults standardUserDefaults] synchronize];
-
-    NSSet *enabledSet = [NSSet setWithArray:pending];
-    [self applyEnabledSet:enabledSet];
-}
-
-
 
 - (void)rebuildExtrasMenu
 {
@@ -741,17 +677,7 @@ static NSString *const GSMenuExtrasChangedNotification =
 {
     [self stopUpdateTimers];
 
-    _needsReload = NO;
-    _pendingIdentifiers = nil;
-    [_reloadTimer invalidate];
-    _reloadTimer = nil;
-
     [[NSDistributedNotificationCenter defaultCenter] removeObserver:self];
-
-    if (_doConnection) {
-        [_doConnection invalidate];
-        _doConnection = nil;
-    }
 
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 

@@ -18,10 +18,6 @@
  * titles and the extras not lining up. */
 extern const CGFloat GSExtrasEdgeMargin;
 
-@protocol MenuExtraConfigProtocol
-- (BOOL)updateEnabledExtras:(NSArray *)identifiers;
-@end
-
 @protocol MenuExtraManagerDelegate <NSObject>
 /* The extras changed width or number, so the rest of the bar - the app
    titles, and whatever else shares the bar - has to be laid out again
@@ -29,7 +25,7 @@ extern const CGFloat GSExtrasEdgeMargin;
 - (void)menuExtraManagerNeedsLayout:(MenuExtraManager *)manager;
 @end
 
-@interface MenuExtraManager : NSObject <MenuExtraConfigProtocol>
+@interface MenuExtraManager : NSObject
 
 @property (nonatomic, strong) NSMutableArray<GSMenuExtraInstance *> *menuExtras;
 @property (nonatomic, strong) NSTimer *updateTimer;
