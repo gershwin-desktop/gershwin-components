@@ -339,7 +339,7 @@
     [alert setIcon:[NSImage imageNamed:@"SoftwareUpdate"]];
     [alert setMessageText:@"Your software is up to date."];
     [alert setInformativeText:
-      @"You can rebuild and reinstall the code that is already checked out."];
+      @"You can still rebuild the installed software from its sources and install it again."];
     // OK first, so it is the default button and the one Return activates.
     // Rebuild recompiles and reinstalls every repository, which is a long job
     // to start by accident: someone who taps Return on a dialog that says
@@ -940,7 +940,7 @@
 
   NSAlert *alert = [[NSAlert alloc] init];
   [alert setMessageText:@"Software Update could not restart your computer."];
-  [alert setInformativeText:@"Please restart it yourself to finish updating."];
+  [alert setInformativeText:@"Restart it yourself to finish updating."];
   [alert runModal];
   [NSApp terminate:nil];
 }

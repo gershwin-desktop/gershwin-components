@@ -250,7 +250,7 @@ static const float kBottomBarHeight =
   _devBranchCheckbox = [[NSButton alloc] initWithFrame:
     NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, checkboxY, 260.0, METRICS_RADIO_BUTTON_LINE_SPACING)];
   [_devBranchCheckbox setButtonType:NSSwitchButton];
-  [_devBranchCheckbox setTitle:@"Use Development branch (dev)"];
+  [_devBranchCheckbox setTitle:@"Use the development versions"];
   [_devBranchCheckbox setTarget:self];
   [_devBranchCheckbox setAction:@selector(devBranchToggled:)];
   [_devBranchCheckbox setAutoresizingMask:NSViewMaxXMargin];
@@ -541,7 +541,7 @@ static const float kBottomBarHeight =
     [notes addObject:@"Your computer will need to restart to finish this update."];
   }
   if (_useDevBranch) {
-    [notes addObject:@"Some repositories will switch to the Development branch."];
+    [notes addObject:@"Some repositories will switch to their development versions."];
   }
   if (anyDirty) {
     [notes addObject:@"Local changes in the affected repositories will be temporarily set aside and restored afterward."];
