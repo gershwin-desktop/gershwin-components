@@ -45,6 +45,8 @@
 #include <fcntl.h>
 #include <errno.h>
 
+#include "NetworkHelperValidation.h"
+
 #define MAX_ARGS 32
 #define MAX_OUTPUT 4096
 
@@ -64,6 +66,10 @@ static int run_command_with_output(char *const args[], char *output_buf, size_t 
                                     char *error_buf, size_t error_buf_size);
 static int dhcp_renew(const char *interface);
 static int dhcp_release(const char *interface);
+static int run_silent(char *const args[]);
+static int wpa_cli(const char *interface, const char *a1, const char *a2, const char *a3);
+static int wpa_cli_output(const char *interface, const char *a1, char *out, size_t out_size);
+static void stop_dhclient(const char *interface);
 
 /* Find executable in common paths */
 static int find_executable(const char *name, char *buffer, size_t buffer_size) {
@@ -780,29 +786,32 @@ static int wlan_direct_connect(const char *interface, const char *ssid, const ch
     }
     
     /* Add network in wpa_supplicant */
-    char cmd_buf[512];
-    FILE *fp;
+    char reply[MAX_OUTPUT];
+    char id_buf[16];
+    char ssid_hex[65];
+    char psk_arg[80];
     int network_id = -1;
-    
-    /* Add network and get network ID */
-    snprintf(cmd_buf, sizeof(cmd_buf), "%s -i %s add_network", wpa_cli_path, interface);
-    fp = popen(cmd_buf, "r");
-    if (fp) {
-        if (fscanf(fp, "%d", &network_id) != 1) {
-            fprintf(stderr, "Error: Failed to add network\n");
-            pclose(fp);
-            return 1;
-        }
-        pclose(fp);
-    } else {
-        fprintf(stderr, "Error: Failed to run wpa_cli add_network\n");
+
+    if (!nh_ssid_hex(ssid, ssid_hex, sizeof(ssid_hex))) {
+        fprintf(stderr, "Error: The network name must be 1 to 32 bytes long\n");
         return 1;
     }
-    
+    if (password && password[0] != '\0' && !nh_psk_argument(password, psk_arg, sizeof(psk_arg))) {
+        fprintf(stderr, "Error: The password must be 8 to 63 characters long\n");
+        return 1;
+    }
+
+    /* Add network and get network ID */
+    if (wpa_cli_output(interface, "add_network", reply, sizeof(reply)) != 0 ||
+        sscanf(reply, "%d", &network_id) != 1 || network_id < 0) {
+        fprintf(stderr, "Error: Failed to add network\n");
+        return 1;
+    }
+    snprintf(id_buf, sizeof(id_buf), "%d", network_id);
+
     /* Set SSID */
-    snprintf(cmd_buf, sizeof(cmd_buf), "%s -i %s set_network %d ssid '\"%s\"'",
-             wpa_cli_path, interface, network_id, ssid);
-    result = system(cmd_buf);
+    result = run_silent((char *[]){ wpa_cli_path, "-i", (char *)interface, "set_network",
+                                    id_buf, "ssid", ssid_hex, NULL });
     if (result != 0) {
         fprintf(stderr, "Error: Failed to set SSID\n");
         return 1;
@@ -810,18 +819,16 @@ static int wlan_direct_connect(const char *interface, const char *ssid, const ch
     
     /* Set password if provided */
     if (password && password[0] != '\0') {
-        snprintf(cmd_buf, sizeof(cmd_buf), "%s -i %s set_network %d psk '\"%s\"'",
-                 wpa_cli_path, interface, network_id, password);
-        result = system(cmd_buf);
+        result = run_silent((char *[]){ wpa_cli_path, "-i", (char *)interface, "set_network",
+                                        id_buf, "psk", psk_arg, NULL });
         if (result != 0) {
             fprintf(stderr, "Error: Failed to set password\n");
             return 1;
         }
     } else {
         /* Open network - no encryption */
-        snprintf(cmd_buf, sizeof(cmd_buf), "%s -i %s set_network %d key_mgmt NONE",
-                 wpa_cli_path, interface, network_id);
-        result = system(cmd_buf);
+        result = run_silent((char *[]){ wpa_cli_path, "-i", (char *)interface, "set_network",
+                                        id_buf, "key_mgmt", "NONE", NULL });
         if (result != 0) {
             fprintf(stderr, "Error: Failed to configure open network\n");
             return 1;
@@ -829,26 +836,21 @@ static int wlan_direct_connect(const char *interface, const char *ssid, const ch
     }
     
     /* Enable the network */
-    snprintf(cmd_buf, sizeof(cmd_buf), "%s -i %s enable_network %d",
-             wpa_cli_path, interface, network_id);
-    result = system(cmd_buf);
+    result = wpa_cli(interface, "enable_network", id_buf, NULL);
     if (result != 0) {
         fprintf(stderr, "Error: Failed to enable network\n");
         return 1;
     }
     
     /* Select this network */
-    snprintf(cmd_buf, sizeof(cmd_buf), "%s -i %s select_network %d",
-             wpa_cli_path, interface, network_id);
-    result = system(cmd_buf);
+    result = wpa_cli(interface, "select_network", id_buf, NULL);
     if (result != 0) {
         fprintf(stderr, "Error: Failed to select network\n");
         return 1;
     }
     
     /* Save configuration */
-    snprintf(cmd_buf, sizeof(cmd_buf), "%s -i %s save_config", wpa_cli_path, interface);
-    system(cmd_buf);  /* Ignore errors for save_config */
+    wpa_cli(interface, "save_config", NULL, NULL);  /* Ignore errors for save_config */
     
     /* Wait for connection and check status */
     fprintf(stdout, "Connecting to WLAN '%s'...\n", ssid);
@@ -859,18 +861,10 @@ static int wlan_direct_connect(const char *interface, const char *ssid, const ch
         sleep(1);
         
         /* Check wpa_supplicant state */
-        snprintf(cmd_buf, sizeof(cmd_buf), "%s -i %s status | grep wpa_state", wpa_cli_path, interface);
-        fp = popen(cmd_buf, "r");
-        if (fp) {
-            char status_line[256];
-            if (fgets(status_line, sizeof(status_line), fp)) {
-                if (strstr(status_line, "COMPLETED")) {
-                    connected = 1;
-                    pclose(fp);
-                    break;
-                }
-            }
-            pclose(fp);
+        if (wpa_cli_output(interface, "status", reply, sizeof(reply)) == 0 &&
+            strstr(reply, "wpa_state=COMPLETED")) {
+            connected = 1;
+            break;
         }
         
         if (i % 3 == 0) {
@@ -1059,7 +1053,6 @@ static int bsd_wlan_connect(const char *ssid, const char *password) {
 
     /* Ensure wpa_supplicant is running for this device */
     {
-        char cmd[512];
         struct stat st;
         char socket_path[256];
         
@@ -1086,9 +1079,10 @@ static int bsd_wlan_connect(const char *ssid, const char *password) {
             }
             
             /* Start wpa_supplicant */
-            snprintf(cmd, sizeof(cmd), "/usr/sbin/wpa_supplicant -B -i %s -c /etc/wpa_supplicant.conf", wlan_dev);
-            fprintf(stderr, "network-helper: Running: %s\n", cmd);
-            int ret = system(cmd);
+            char *supplicant_args[] = { "/usr/sbin/wpa_supplicant", "-B", "-i", wlan_dev,
+                                        "-c", "/etc/wpa_supplicant.conf", NULL };
+            fprintf(stderr, "network-helper: Running: /usr/sbin/wpa_supplicant -B -i %s -c /etc/wpa_supplicant.conf\n", wlan_dev);
+            int ret = run_silent(supplicant_args);
             fprintf(stderr, "network-helper: wpa_supplicant started with return code %d\n", ret);
             /* Give it a moment to start */
             sleep(2);
@@ -1096,64 +1090,57 @@ static int bsd_wlan_connect(const char *ssid, const char *password) {
     }
 
     /* Add network via wpa_cli */
-    char cmd[512];
-    FILE *fp;
+    char reply[MAX_OUTPUT];
+    char id_buf[16];
+    char ssid_hex[65];
+    char psk_arg[80];
     int network_id = -1;
 
-    snprintf(cmd, sizeof(cmd), "%s -i %s add_network 2>/dev/null", wpa_cli_path, wlan_dev);
-    fp = popen(cmd, "r");
-    if (fp) {
-        char buf[64];
-        if (fgets(buf, sizeof(buf), fp)) {
-            network_id = atoi(buf);
-        }
-        pclose(fp);
+    if (!nh_ssid_hex(ssid, ssid_hex, sizeof(ssid_hex))) {
+        fprintf(stderr, "Error: The network name must be 1 to 32 bytes long\n");
+        return 1;
+    }
+    if (password && password[0] != '\0' && !nh_psk_argument(password, psk_arg, sizeof(psk_arg))) {
+        fprintf(stderr, "Error: The password must be 8 to 63 characters long\n");
+        return 1;
+    }
+
+    if (wpa_cli_output(wlan_dev, "add_network", reply, sizeof(reply)) == 0) {
+        network_id = atoi(reply);
     }
 
     if (network_id < 0) {
         fprintf(stderr, "Failed to add network in wpa_supplicant (network_id=%d)\n", network_id);
         return 1;
     }
+    snprintf(id_buf, sizeof(id_buf), "%d", network_id);
 
     /* Set SSID */
-    snprintf(cmd, sizeof(cmd), "%s -i %s set_network %d ssid '\"%s\"' >/dev/null 2>&1",
-             wpa_cli_path, wlan_dev, network_id, ssid);
-    if (system(cmd) != 0) {
+    if (run_silent((char *[]){ wpa_cli_path, "-i", wlan_dev, "set_network", id_buf,
+                               "ssid", ssid_hex, NULL }) != 0) {
         fprintf(stderr, "Error: Failed to configure SSID in wpa_supplicant\n");
         return 1;
     }
 
     /* Set password or open network */
     if (password && password[0] != '\0') {
-        snprintf(cmd, sizeof(cmd), "%s -i %s set_network %d psk '\"%s\"' >/dev/null 2>&1",
-                 wpa_cli_path, wlan_dev, network_id, password);
-        if (system(cmd) != 0) {
+        if (run_silent((char *[]){ wpa_cli_path, "-i", wlan_dev, "set_network", id_buf,
+                                   "psk", psk_arg, NULL }) != 0) {
             fprintf(stderr, "Error: Failed to set WiFi password\n");
             return 1;
         }
     } else {
-        snprintf(cmd, sizeof(cmd), "%s -i %s set_network %d key_mgmt NONE >/dev/null 2>&1",
-                 wpa_cli_path, wlan_dev, network_id);
-        if (system(cmd) != 0) {
+        if (run_silent((char *[]){ wpa_cli_path, "-i", wlan_dev, "set_network", id_buf,
+                                   "key_mgmt", "NONE", NULL }) != 0) {
             fprintf(stderr, "Error: Failed to configure open network\n");
             return 1;
         }
     }
 
-    /* Enable network (silent) */
-    snprintf(cmd, sizeof(cmd), "%s -i %s enable_network %d >/dev/null 2>&1",
-             wpa_cli_path, wlan_dev, network_id);
-    system(cmd);
-
-    /* Select network (silent) */
-    snprintf(cmd, sizeof(cmd), "%s -i %s select_network %d >/dev/null 2>&1",
-             wpa_cli_path, wlan_dev, network_id);
-    system(cmd);
-
-    /* Save config (silent) */
-    snprintf(cmd, sizeof(cmd), "%s -i %s save_config >/dev/null 2>&1",
-             wpa_cli_path, wlan_dev);
-    system(cmd);
+    /* Enable, select and save (silent) */
+    wpa_cli(wlan_dev, "enable_network", id_buf, NULL);
+    wpa_cli(wlan_dev, "select_network", id_buf, NULL);
+    wpa_cli(wlan_dev, "save_config", NULL, NULL);
 
     /* Wait for association */
     fprintf(stdout, "Connecting to '%s'...\n", ssid);
@@ -1166,17 +1153,9 @@ static int bsd_wlan_connect(const char *ssid, const char *password) {
             fprintf(stdout, "  (waiting for authentication)\n");
         }
         
-        snprintf(cmd, sizeof(cmd), "%s -i %s status 2>/dev/null", wpa_cli_path, wlan_dev);
-        fp = popen(cmd, "r");
-        if (fp) {
-            char line[256];
-            while (fgets(line, sizeof(line), fp)) {
-                if (strstr(line, "wpa_state=COMPLETED")) {
-                    connected = 1;
-                    break;
-                }
-            }
-            pclose(fp);
+        if (wpa_cli_output(wlan_dev, "status", reply, sizeof(reply)) == 0 &&
+            strstr(reply, "wpa_state=COMPLETED")) {
+            connected = 1;
         }
         if (connected) break;
     }
@@ -1193,9 +1172,7 @@ static int bsd_wlan_connect(const char *ssid, const char *password) {
     /* Request DHCP */
     if (find_dhclient()) {
         /* Kill existing dhclient on this interface */
-        char kill_cmd[256];
-        snprintf(kill_cmd, sizeof(kill_cmd), "pkill -f 'dhclient.*%s' 2>/dev/null", wlan_dev);
-        system(kill_cmd);
+        stop_dhclient(wlan_dev);
         usleep(500000);
 
         char error[MAX_OUTPUT] = {0};
@@ -1256,16 +1233,11 @@ static int bsd_wlan_disconnect(void) {
 
     /* Use wpa_cli disconnect if available */
     if (find_wpa_cli()) {
-        char cmd[512];
-        snprintf(cmd, sizeof(cmd), "%s -i %s disconnect 2>/dev/null",
-                 wpa_cli_path, wlan_dev);
-        system(cmd);
+        wpa_cli(wlan_dev, "disconnect", NULL, NULL);
     }
 
     /* Release DHCP */
-    char kill_cmd[512];
-    snprintf(kill_cmd, sizeof(kill_cmd), "pkill -f 'dhclient.*%s' 2>/dev/null", wlan_dev);
-    system(kill_cmd);
+    stop_dhclient(wlan_dev);
 
     return 0;
 }
@@ -1305,9 +1277,7 @@ static int bsd_interface_disable(const char *device) {
     }
 
     /* Kill dhclient for this interface */
-    char kill_cmd[256];
-    snprintf(kill_cmd, sizeof(kill_cmd), "pkill -f 'dhclient.*%s' 2>/dev/null", device);
-    system(kill_cmd);
+    stop_dhclient(device);
 
     char error[MAX_OUTPUT] = {0};
     char *args[] = {ifconfig_path, (char *)device, "down", NULL};
@@ -1322,9 +1292,7 @@ static int bsd_interface_disable(const char *device) {
 static int bsd_dhcp_renew(const char *interface) {
     if (find_dhclient()) {
         /* Kill existing dhclient */
-        char kill_cmd[256];
-        snprintf(kill_cmd, sizeof(kill_cmd), "pkill -f 'dhclient.*%s' 2>/dev/null", interface);
-        system(kill_cmd);
+        stop_dhclient(interface);
         usleep(500000);
 
         char error[MAX_OUTPUT] = {0};
@@ -1342,9 +1310,7 @@ static int bsd_dhcp_renew(const char *interface) {
 /* DHCP release on FreeBSD */
 static int bsd_dhcp_release(const char *interface) {
     if (find_dhclient()) {
-        char kill_cmd[256];
-        snprintf(kill_cmd, sizeof(kill_cmd), "pkill -f 'dhclient.*%s' 2>/dev/null", interface);
-        system(kill_cmd);
+        stop_dhclient(interface);
         return 0;
     }
     return dhcp_release(interface);
@@ -1364,17 +1330,14 @@ static int bsd_connection_delete(const char *ssid) {
     }
 
     /* List networks and find matching SSID */
-    char cmd[512];
-    snprintf(cmd, sizeof(cmd), "%s -i %s list_networks 2>/dev/null", wpa_cli_path, wlan_dev);
-    FILE *fp = popen(cmd, "r");
-    if (!fp) {
+    char reply[MAX_OUTPUT];
+    if (wpa_cli_output(wlan_dev, "list_networks", reply, sizeof(reply)) != 0) {
         fprintf(stderr, "Failed to list networks\n");
         return 1;
     }
 
-    char line[256];
     int found_id = -1;
-    while (fgets(line, sizeof(line), fp)) {
+    for (char *line = strtok(reply, "\n"); line != NULL; line = strtok(NULL, "\n")) {
         /* Format: "0\tMyNetwork\tany\t[CURRENT]" */
         int net_id;
         char net_ssid[128];
@@ -1385,26 +1348,80 @@ static int bsd_connection_delete(const char *ssid) {
             }
         }
     }
-    pclose(fp);
 
     if (found_id < 0) {
         fprintf(stderr, "Network '%s' not found in wpa_supplicant\n", ssid);
         return 1;
     }
 
-    snprintf(cmd, sizeof(cmd), "%s -i %s remove_network %d 2>/dev/null",
-             wpa_cli_path, wlan_dev, found_id);
-    system(cmd);
-
-    snprintf(cmd, sizeof(cmd), "%s -i %s save_config 2>/dev/null",
-             wpa_cli_path, wlan_dev);
-    system(cmd);
+    char id_buf[16];
+    snprintf(id_buf, sizeof(id_buf), "%d", found_id);
+    wpa_cli(wlan_dev, "remove_network", id_buf, NULL);
+    wpa_cli(wlan_dev, "save_config", NULL, NULL);
 
     fprintf(stdout, "Removed network '%s'\n", ssid);
     return 0;
 }
 
 /* Run a command with stdout capture (needed for BSD find_wlan_device) */
+/* Runs args[0] with exactly these arguments and nothing on stdout or
+   stderr.  No shell is involved anywhere in this helper: it runs as root
+   and some of its arguments, such as SSIDs, come from the air. */
+static int run_silent(char *const args[]) {
+    if (!args || !args[0]) return 1;
+
+    pid_t pid = fork();
+    if (pid < 0) {
+        return 1;
+    }
+    if (pid == 0) {
+        int null_fd = open("/dev/null", O_RDWR);
+        if (null_fd >= 0) {
+            dup2(null_fd, STDOUT_FILENO);
+            dup2(null_fd, STDERR_FILENO);
+            close(null_fd);
+        }
+        setenv("LC_ALL", "C", 1);
+        execv(args[0], args);
+        _exit(127);
+    }
+
+    int status;
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno != EINTR) {
+            return 1;
+        }
+    }
+    return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+}
+
+/* wpa_cli -i <interface> a1 [a2 [a3]], silent; a2 and a3 may be NULL. */
+static int wpa_cli(const char *interface, const char *a1, const char *a2, const char *a3) {
+    char *args[] = { wpa_cli_path, "-i", (char *)interface, (char *)a1,
+                     (char *)a2, a2 ? (char *)a3 : NULL, NULL };
+    return run_silent(args);
+}
+
+/* wpa_cli -i <interface> a1, with its reply in out. */
+static int wpa_cli_output(const char *interface, const char *a1, char *out, size_t out_size) {
+    char error[MAX_OUTPUT] = {0};
+    char *args[] = { wpa_cli_path, "-i", (char *)interface, (char *)a1, NULL };
+    return run_command_with_output(args, out, out_size, error, sizeof(error));
+}
+
+/* Ends the DHCP client of one interface (the interface name is checked
+   before any command gets here). */
+static void stop_dhclient(const char *interface) {
+    char pkill_path[256];
+    char pattern[64];
+    if (!find_executable("pkill", pkill_path, sizeof(pkill_path))) {
+        return;
+    }
+    snprintf(pattern, sizeof(pattern), "dhclient.*%s", interface);
+    char *args[] = { pkill_path, "-f", pattern, NULL };
+    run_silent(args);
+}
+
 static int run_command_with_output(char *const args[], char *output_buf, size_t output_buf_size,
                                     char *error_buf, size_t error_buf_size) {
     if (!args || !args[0]) return 1;
@@ -1706,10 +1723,9 @@ static int bsd_setup_nic(const char *nic) {
         /* Also ensure wpa_supplicant is running for this wlan device */
         if (find_wpa_supplicant()) {
             /* Check if wpa_supplicant is already running for the wlan interface */
-            char check_cmd[256];
-            snprintf(check_cmd, sizeof(check_cmd),
-                     "pgrep -f 'wpa_supplicant.*wlan' >/dev/null 2>&1");
-            if (system(check_cmd) != 0) {
+            char pgrep_path[256];
+            if (find_executable("pgrep", pgrep_path, sizeof(pgrep_path)) &&
+                run_silent((char *[]){ pgrep_path, "-f", "wpa_supplicant.*wlan", NULL }) != 0) {
                 /* Not running; the rc system should start it, but give a hint */
                 fprintf(stdout,
                     "setup-nic: wpa_supplicant not running; it will be started by rc\n");
@@ -1788,6 +1804,16 @@ static void usage(const char *prog) {
     fprintf(stderr, "  interface-disable <device>               Disable interface\n");
 }
 
+/* Interface names go to ifconfig, dhclient, wpa_cli and pkill patterns,
+   so only real-looking names are accepted. */
+static int bad_interface(const char *name) {
+    if (nh_is_interface_name(name)) {
+        return 0;
+    }
+    fprintf(stderr, "Error: '%s' is not a network interface name\n", name);
+    return 1;
+}
+
 int main(int argc, char *argv[]) {
     if (argc < 2) {
         usage(argv[0]);
@@ -1834,7 +1860,9 @@ int main(int argc, char *argv[]) {
             const char *interface = argv[2];
             const char *ssid = argv[3];
             const char *password = (argc >= 5) ? argv[4] : NULL;
-            if (is_freebsd) {
+            if (bad_interface(interface)) {
+                result = 1;
+            } else if (is_freebsd) {
                 /* On FreeBSD, wlan-connect already does the direct method */
                 (void)interface;
                 result = bsd_wlan_connect(ssid, password);
@@ -1848,7 +1876,8 @@ int main(int argc, char *argv[]) {
             result = 1;
         } else {
             const char *interface = argv[2];
-            result = is_freebsd ? bsd_dhcp_renew(interface) : dhcp_renew(interface);
+            result = bad_interface(interface) ? 1
+                   : is_freebsd ? bsd_dhcp_renew(interface) : dhcp_renew(interface);
         }
     } else if (strcmp(command, "dhcp-release") == 0) {
         if (argc < 3) {
@@ -1856,7 +1885,8 @@ int main(int argc, char *argv[]) {
             result = 1;
         } else {
             const char *interface = argv[2];
-            result = is_freebsd ? bsd_dhcp_release(interface) : dhcp_release(interface);
+            result = bad_interface(interface) ? 1
+                   : is_freebsd ? bsd_dhcp_release(interface) : dhcp_release(interface);
         }
     } else if (strcmp(command, "connection-add") == 0) {
         if (is_freebsd) {
@@ -1887,7 +1917,7 @@ int main(int argc, char *argv[]) {
             const char *name = argv[2];
             if (is_freebsd) {
                 /* On FreeBSD, connection-up enables the interface */
-                result = bsd_interface_enable(name);
+                result = bad_interface(name) ? 1 : bsd_interface_enable(name);
             } else {
                 result = connection_up(name);
             }
@@ -1899,7 +1929,7 @@ int main(int argc, char *argv[]) {
         } else {
             const char *name = argv[2];
             if (is_freebsd) {
-                result = bsd_interface_disable(name);
+                result = bad_interface(name) ? 1 : bsd_interface_disable(name);
             } else {
                 result = connection_down(name);
             }
@@ -1910,7 +1940,8 @@ int main(int argc, char *argv[]) {
             result = 1;
         } else {
             const char *device = argv[2];
-            result = is_freebsd ? bsd_interface_enable(device) : interface_enable(device);
+            result = bad_interface(device) ? 1
+                   : is_freebsd ? bsd_interface_enable(device) : interface_enable(device);
         }
     } else if (strcmp(command, "interface-disable") == 0) {
         if (argc < 3) {
@@ -1918,7 +1949,8 @@ int main(int argc, char *argv[]) {
             result = 1;
         } else {
             const char *device = argv[2];
-            result = is_freebsd ? bsd_interface_disable(device) : interface_disable(device);
+            result = bad_interface(device) ? 1
+                   : is_freebsd ? bsd_interface_disable(device) : interface_disable(device);
         }
     } else if (strcmp(command, "wlan-create") == 0) {
         if (!is_freebsd) {
@@ -1929,7 +1961,7 @@ int main(int argc, char *argv[]) {
             result = 1;
         } else {
             const char *phys_dev = argv[2];
-            result = bsd_wlan_create(phys_dev);
+            result = bad_interface(phys_dev) ? 1 : bsd_wlan_create(phys_dev);
         }
     } else if (strcmp(command, "setup-nic") == 0) {
         if (!is_freebsd) {
@@ -1940,7 +1972,7 @@ int main(int argc, char *argv[]) {
             result = 1;
         } else {
             const char *device = argv[2];
-            result = bsd_setup_nic(device);
+            result = bad_interface(device) ? 1 : bsd_setup_nic(device);
         }
     } else {
         fprintf(stderr, "Error: Unknown command '%s'\n\n", command);

@@ -29,12 +29,12 @@ include $(GNUSTEP_MAKEFILES)/bundle.make
 
 # Build the network-helper as a standalone C program (no GNUstep dependency)
 # This allows it to run with elevated privileges without needing GNUstep libraries in the path
-HELPER_SRC = network-helper.c
+HELPER_SRC = network-helper.c NetworkHelperValidation.c
 HELPER_BIN = obj/network-helper
 
-$(HELPER_BIN): $(HELPER_SRC)
+$(HELPER_BIN): $(HELPER_SRC) NetworkHelperValidation.h
 	@mkdir -p obj
-	$(CC) -O2 -Wall -Wextra -Werror -o $@ $<
+	$(CC) -O2 -Wall -Wextra -Werror -o $@ $(HELPER_SRC)
 
 all:: $(HELPER_BIN)
 
