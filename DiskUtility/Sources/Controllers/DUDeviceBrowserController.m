@@ -74,7 +74,10 @@ static NSString * const kColumnIdentifier = @"devices";
         initWithFrame:NSMakeRect(0, 0, 190, 300)];
     _scrollView.documentView = _outlineView;
     _scrollView.hasVerticalScroller = YES;
-    _scrollView.autoresizingMask = NSViewHeightSizable;
+    // A short device list leaves no empty scroller track beside it.
+    _scrollView.autohidesScrollers = YES;
+    // The window sets the pane's width; the list follows it.
+    _scrollView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
 
     _containerView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 190, 300)];
     // Fixed width pane per SPEC section 36; only height follows the window.

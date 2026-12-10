@@ -32,11 +32,12 @@
 #import "DUPreferencesController.h"
 
 // Window geometry per SPEC sections 2 and 37.
-static const CGFloat kDefaultWindowWidth = 780.0;
+static const CGFloat kDefaultWindowWidth = 800.0;
 static const CGFloat kDefaultWindowHeight = 535.0;
 static const CGFloat kMinimumWindowWidth = 650.0;
 static const CGFloat kMinimumWindowHeight = 450.0;
-static const CGFloat kBrowserWidth = 190.0;
+// Fits a disk name ("256.0 GB Virtual Disk") two levels deep.
+static const CGFloat kBrowserWidth = 210.0;
 static const CGFloat kToolbarHeight = 44.0;
 /* The information footer has to hold the widest row set the panel ever
  * produces - a disk reports 9 rows (Device, Connection, Connection Type,
