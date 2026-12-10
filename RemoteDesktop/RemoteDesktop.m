@@ -216,7 +216,7 @@
 
     emptyListHint = [[NSTextField alloc] initWithFrame:
         NSMakeRect(NSMinX(listFrame), NSMidY(listFrame) - 10, NSWidth(listFrame), 20)];
-    [emptyListHint setStringValue:@"No computers found"];
+    [emptyListHint setStringValue:@"No computers found on the network."];
     [emptyListHint setBezeled:NO];
     [emptyListHint setDrawsBackground:NO];
     [emptyListHint setEditable:NO];
@@ -522,8 +522,8 @@
     
     if (![RDPClient isFreeRDPAvailable]) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"RDP Library Not Found"];
-        [alert setInformativeText:@"FreeRDP is not installed. Please install the freerdp2 package."];
+        [alert setMessageText:@"Remote Desktop cannot open RDP connections."];
+        [alert setInformativeText:@"The FreeRDP library is missing. Install the freerdp2 package, then try again."];
         [alert runModal];
         [alert release];
         return;

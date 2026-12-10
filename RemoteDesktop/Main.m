@@ -55,7 +55,7 @@ int main(int argc, char *argv[])
             printf("  -p, --password <pass>        Password for connection (optional)\n");
             printf("  --help                       Show this help message\n");
             printf("\nExamples:\n");
-            printf("  %s --host Users-Mac-mini.local\n", argv[0]);
+            printf("  %s --host office-pc.local\n", argv[0]);
             printf("  %s --host 192.168.1.100 --protocol vnc --password secret\n", argv[0]);
             printf("  %s --host 192.168.1.200 --protocol rdp --user admin --password secret\n", argv[0]);
             exit(0);

@@ -166,8 +166,8 @@
             [NSApp terminate:nil];
         } else {
             NSAlert *alert = [[NSAlert alloc] init];
-            [alert setMessageText:@"VNC Connection Failed"];
-            [alert setInformativeText:@"Failed to connect to VNC server. Please check that the server is running and the address is correct."];
+            [alert setMessageText:@"Could not connect to the computer."];
+            [alert setInformativeText:@"Make sure the computer is turned on, that it shares its screen, and that the address and port are right."];
             [alert runModal];
             [alert release];
         }
@@ -579,8 +579,8 @@
             [NSApp terminate:nil];
         } else {
             NSAlert *alert = [[NSAlert alloc] init];
-            [alert setMessageText:@"VNC Connection Failed"];
-            [alert setInformativeText:@"Could not connect to the VNC server. Please ensure the server is running and accessible."];
+            [alert setMessageText:@"Could not connect to the computer."];
+            [alert setInformativeText:@"Make sure the computer is turned on, that it shares its screen, and that the address and port are right."];
             [alert runModal];
             [alert release];
         }
@@ -597,7 +597,7 @@
     [[NSColor darkGrayColor] setFill];
     NSRectFill(NSMakeRect(0, 0, 640, 480));
     
-    NSString *message = @"VNC Connection Lost";
+    NSString *message = @"The connection was lost.";
     NSDictionary *attributes = [NSDictionary dictionaryWithObjectsAndKeys:
         [NSColor whiteColor], NSForegroundColorAttributeName,
         [NSFont systemFontOfSize:16], NSFontAttributeName,
@@ -616,7 +616,7 @@
     NSDebugLLog(@"gwcomp", @"VNCWindow: VNC error: %@", error);
     
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"VNC Error"];
+    [alert setMessageText:@"The connection to the computer had a problem."];
     [alert setInformativeText:error];
     [alert runModal];
     [alert release];

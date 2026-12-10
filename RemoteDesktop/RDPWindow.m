@@ -148,8 +148,8 @@
     BOOL result = [_rdpClient connectToHost:_hostname port:_port username:_username password:_password domain:_domain];
     if (!result) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"RDP Connection Failed"];
-        [alert setInformativeText:@"Failed to connect to RDP server. Please check that the server is running and the address is correct."];
+        [alert setMessageText:@"Could not connect to the computer."];
+        [alert setInformativeText:@"Make sure the computer is turned on, that it accepts remote desktop connections, and that the address and port are right."];
         [alert runModal];
         [alert release];
     }
@@ -446,8 +446,8 @@
         [self updateDisplay];
     } else {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"RDP Connection Failed"];
-        [alert setInformativeText:@"Could not connect to the RDP server. Please ensure the server is running and accessible."];
+        [alert setMessageText:@"Could not connect to the computer."];
+        [alert setInformativeText:@"Make sure the computer is turned on, that it accepts remote desktop connections, and that the address and port are right."];
         [alert runModal];
         [alert release];
     }
@@ -463,7 +463,7 @@
     [[NSColor darkGrayColor] setFill];
     NSRectFill(NSMakeRect(0, 0, 640, 480));
     
-    NSString *message = @"RDP Connection Lost";
+    NSString *message = @"The connection was lost.";
     NSDictionary *attributes = [NSDictionary dictionaryWithObjectsAndKeys:
         [NSColor whiteColor], NSForegroundColorAttributeName,
         [NSFont systemFontOfSize:16], NSFontAttributeName,
@@ -482,7 +482,7 @@
     NSDebugLLog(@"gwcomp", @"RDPWindow: RDP error: %@", error);
     
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"RDP Error"];
+    [alert setMessageText:@"The connection to the computer had a problem."];
     [alert setInformativeText:error];
     [alert runModal];
     [alert release];
