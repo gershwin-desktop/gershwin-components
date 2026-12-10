@@ -42,8 +42,8 @@
     [submenu addItem:item];
     [submenu addItem:[NSMenuItem separatorItem]];
     item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"Quit %@", appName]
-                                      action:@selector(quitApp:) keyEquivalent:@"q"];
-    [item setTarget:self]; [submenu addItem:item];
+                                      action:@selector(terminate:) keyEquivalent:@"q"];
+    [submenu addItem:item];
 
     /* ==== File ==== */
     item = [[NSMenuItem alloc] initWithTitle:@"File" action:NULL keyEquivalent:@""];
@@ -126,15 +126,11 @@
     return NO;
 }
 
+/* Quit, a termination signal and closing the main window all end here;
+ * the running machine is stopped in applicationWillTerminate:. */
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
 {
-    return NSTerminateCancel;
-}
-
-- (IBAction)quitApp:(id)sender
-{
-    [_mainController cleanupVM];
-    exit(0);
+    return NSTerminateNow;
 }
 
 - (BOOL)application:(NSApplication *)app openFile:(NSString *)filename

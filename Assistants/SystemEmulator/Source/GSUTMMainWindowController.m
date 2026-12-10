@@ -765,9 +765,9 @@
 
 - (void)windowWillClose:(NSNotification *)note
 {
-    [self cleanupVM];
     [_consoleController close];
-    exit(0);
+    // The main window is the application; closing it quits
+    [NSApp terminate:self];
 }
 
 - (void)cleanupVM

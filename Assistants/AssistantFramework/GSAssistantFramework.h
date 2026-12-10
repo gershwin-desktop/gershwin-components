@@ -118,6 +118,10 @@ extern const CGFloat GSAssistantInstallerButtonAreaHeight;
 @property (nonatomic, strong, nullable) NSImage *assistantIcon;
 @property (nonatomic, assign) BOOL showsProgressBar;
 @property (nonatomic, assign) BOOL allowsCancel;
+/* YES (the default) when the assistant is the application: closing its
+ * window quits.  An application that has its own main window and opens an
+ * assistant as a secondary window sets this to NO. */
+@property (nonatomic, assign) BOOL terminatesApplicationOnClose;
 @property (nonatomic, assign) GSAssistantLayoutStyle layoutStyle;
 @property (nonatomic, assign) BOOL showsSidebar;           // For installer layout
 @property (nonatomic, assign) BOOL showsStepIndicators;    // Show step progress in sidebar

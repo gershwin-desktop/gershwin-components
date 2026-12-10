@@ -299,6 +299,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
         _currentIndex = 0;
         _showsProgressBar = (layoutStyle == GSAssistantLayoutStyleDefault);
         _allowsCancel = YES;
+        _terminatesApplicationOnClose = YES;
         _showsSidebar = (layoutStyle == GSAssistantLayoutStyleInstaller);
         _showsStepIndicators = (layoutStyle == GSAssistantLayoutStyleInstaller);
         _stepIndicatorViews = [[NSMutableArray alloc] init];
@@ -1283,8 +1284,10 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 #pragma mark - NSWindowDelegate
 
 - (void)windowWillClose:(NSNotification *)notification {
-    NSDebugLLog(@"gwcomp", @"[GSAssistantWindow] Window closing - user requested shutdown");
-    [NSApp terminate:nil];
+    NSDebugLLog(@"gwcomp", @"[GSAssistantWindow] Window closing");
+    if (_terminatesApplicationOnClose) {
+        [NSApp terminate:nil];
+    }
 }
 
 @end

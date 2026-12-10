@@ -77,6 +77,8 @@
     assistant.showsSidebar = YES;
     assistant.showsStepIndicators = YES;
     assistant.allowsCancel = YES;
+    // A secondary window: closing it must leave the application running
+    assistant.terminatesApplicationOnClose = NO;
     [assistant showWindow:nil];
     /* The delegate is set after init, which is when the initial step was shown;
        re-show it so the preload callback fires. */

@@ -21,6 +21,5 @@
 - (IBAction)startVM:(id)sender;
 - (IBAction)stopVM:(id)sender;
 - (IBAction)openConsole:(id)sender;
-- (IBAction)quitApp:(id)sender;
 
 @end
