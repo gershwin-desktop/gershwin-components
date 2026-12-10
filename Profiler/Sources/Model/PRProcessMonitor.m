@@ -42,6 +42,38 @@
     return self;
 }
 
+/* The kernel's name for a process is the start of its executable's file
+   name, which is not always what the user would recognize: it is cut off
+   after 15 characters, and a program started from a file descriptor (as
+   fexecve does) is named after the descriptor's number, such as "29".
+   The program's own first argument names it fully in both cases. */
++ (NSString *)displayNameForKernelName:(NSString *)kernelName
+                           commandLine:(NSString *)commandLine
+{
+    NSString *first = [[commandLine componentsSeparatedByString:@"\0"]
+                       objectAtIndex:0];
+    NSString *program = [first lastPathComponent];
+    if ([program length] == 0) {
+        return kernelName;
+    }
+    if ([kernelName length] == 0) {
+        return program;
+    }
+
+    NSCharacterSet *notDigits =
+        [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
+    BOOL onlyDigits =
+        [kernelName rangeOfCharacterFromSet:notDigits].location == NSNotFound;
+    if (onlyDigits && ![program isEqualToString:kernelName]) {
+        return program;
+    }
+    if ([kernelName length] == 15 && [program length] > 15 &&
+        [program hasPrefix:kernelName]) {
+        return program;
+    }
+    return kernelName;
+}
+
 #if !defined(PR_BSD_PROCESS_LIST)
 
 /* Field 14 and 15 of /proc/<pid>/stat are the ticks the process spent in
@@ -121,6 +153,8 @@
                          [NSString stringWithFormat:@"/proc/%d/cmdline", pid]
                                                   encoding:NSUTF8StringEncoding
                                                      error:NULL];
+    [info setName:[PRProcessMonitor displayNameForKernelName:[info name]
+                                                 commandLine:cmdline]];
     if ([cmdline length] > 0)
         [info setCommand:[[cmdline stringByReplacingOccurrencesOfString:@"\0"
                                                              withString:@" "]
