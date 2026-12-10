@@ -8,7 +8,7 @@ name: Build Gershwin Components
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, dev-polish]
   pull_request:
   workflow_dispatch:
 
@@ -27,7 +27,9 @@ env:
   # behaviour of whichever checkout.sh we happen to have cloned.
   # For main, master, or any other branch this is empty, which is identical to
   # not setting it at all -- those builds behave exactly as they did before.
-  BRANCH: ${{ (github.ref_name == 'dev' || github.head_ref == 'dev' || github.base_ref == 'dev') && 'dev' || '' }}
+  # dev-polish collects polish work that is to land on dev, so it is built
+  # against the dev stack as well.
+  BRANCH: ${{ (github.ref_name == 'dev' || github.head_ref == 'dev' || github.base_ref == 'dev' || github.ref_name == 'dev-polish' || github.head_ref == 'dev-polish') && 'dev' || '' }}
 
   # gershwin-systempreferences is NOT skipped: it provides the PreferencePanes
   # framework that several component prefPanes (Display, Network, Sound, ...)
