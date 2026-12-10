@@ -121,6 +121,8 @@ static NSString *const kAGHelpURLString =
   NSMenu *windowMenu = [self submenuTitled:NSLocalizedString(@"Window", @"") inMenu:mainMenu];
   [self addItemTitled:NSLocalizedString(@"Minimize", @"")
                action:@selector(performMiniaturize:) key:@"m" modifiers:NSCommandKeyMask toMenu:windowMenu];
+  [self addItemTitled:NSLocalizedString(@"Zoom", @"")
+               action:@selector(performZoom:) key:@"" modifiers:0 toMenu:windowMenu];
   [windowMenu addItem:[NSMenuItem separatorItem]];
   [NSApp setWindowsMenu:windowMenu];
 
