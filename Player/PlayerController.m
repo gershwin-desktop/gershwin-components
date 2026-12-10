@@ -156,10 +156,12 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [conn setRootObject:mediaRemote];
     @try {
         if ([conn registerName:GSMediaPlayer2PlayerServiceName]) {
-            // Common modes, so a modal panel does not stall a client that
-            // asked for silence
-            [[NSRunLoop currentRunLoop] addPort:[conn receivePort]
-                                         forMode:NSRunLoopCommonModes];
+            // Also while an alert or a menu is open, so neither stalls a
+            // client that asked for silence. NSRunLoopCommonModes would not
+            // do it: GNUstep runs no loop in that mode. Connections from
+            // clients take over these modes.
+            [conn addRequestMode:NSModalPanelRunLoopMode];
+            [conn addRequestMode:NSEventTrackingRunLoopMode];
             mediaRemoteConnection = conn;
         } else {
             NSLog(@"Player: cannot register %@, remote control is off",
