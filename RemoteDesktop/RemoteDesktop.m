@@ -281,74 +281,38 @@
 
 - (void)createMenu
 {
-    NSMenu *mainMenu = [[NSMenu alloc] init];
-    
-    // Application menu
-    NSMenuItem *appMenuItem = [[NSMenuItem alloc] initWithTitle:@"RemoteDesktop" action:NULL keyEquivalent:@""];
-    [mainMenu addItem:appMenuItem];
-    
-    NSMenu *appMenu = [[NSMenu alloc] init];
-    [appMenuItem setSubmenu:appMenu];
-    
+    NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:@"Remote Desktop"];
+
+    NSMenuItem *appMenuItem = (NSMenuItem *)[mainMenu addItemWithTitle:@"Remote Desktop" action:NULL keyEquivalent:@""];
+    NSMenu *appMenu = [[NSMenu alloc] initWithTitle:@"Remote Desktop"];
     [appMenu addItemWithTitle:@"About Remote Desktop" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
     [appMenu addItem:[NSMenuItem separatorItem]];
+    [appMenu addItemWithTitle:@"Hide Remote Desktop" action:@selector(hide:) keyEquivalent:@"h"];
+    [appMenu addItemWithTitle:@"Hide Others" action:@selector(hideOtherApplications:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
+    [appMenu addItem:[NSMenuItem separatorItem]];
     [appMenu addItemWithTitle:@"Quit Remote Desktop" action:@selector(terminate:) keyEquivalent:@"q"];
-    
+    [mainMenu setSubmenu:appMenu forItem:appMenuItem];
     RELEASE(appMenu);
-    RELEASE(appMenuItem);
-    
-    // File menu
-    NSMenuItem *fileMenuItem = [[NSMenuItem alloc] initWithTitle:@"File" action:NULL keyEquivalent:@""];
-    [mainMenu addItem:fileMenuItem];
-    
-    NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:@"File"];
-    [fileMenuItem setSubmenu:fileMenu];
-    
-    [fileMenu addItemWithTitle:@"Close Window" action:@selector(performClose:) keyEquivalent:@"w"];
-    
-    RELEASE(fileMenu);
-    RELEASE(fileMenuItem);
-    
-    // Edit menu
-    NSMenuItem *editMenuItem = [[NSMenuItem alloc] initWithTitle:@"Edit" action:NULL keyEquivalent:@""];
-    [mainMenu addItem:editMenuItem];
-    
+
+    NSMenuItem *editMenuItem = (NSMenuItem *)[mainMenu addItemWithTitle:@"Edit" action:NULL keyEquivalent:@""];
     NSMenu *editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
-    [editMenuItem setSubmenu:editMenu];
-    
     [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
     [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
     [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
     [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
-    
+    [mainMenu setSubmenu:editMenu forItem:editMenuItem];
     RELEASE(editMenu);
-    RELEASE(editMenuItem);
-    
-    // Window menu
-    NSMenuItem *windowMenuItem = [[NSMenuItem alloc] initWithTitle:@"Window" action:NULL keyEquivalent:@""];
-    [mainMenu addItem:windowMenuItem];
-    
+
+    NSMenuItem *windowMenuItem = (NSMenuItem *)[mainMenu addItemWithTitle:@"Window" action:NULL keyEquivalent:@""];
     NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
-    [windowMenuItem setSubmenu:windowMenu];
-    
     [windowMenu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
     [windowMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
-    
+    [windowMenu addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
+    [mainMenu setSubmenu:windowMenu forItem:windowMenuItem];
+    [NSApp setWindowsMenu:windowMenu];
     RELEASE(windowMenu);
-    RELEASE(windowMenuItem);
-    
-    // Help menu
-    NSMenuItem *helpMenuItem = [[NSMenuItem alloc] initWithTitle:@"Help" action:NULL keyEquivalent:@""];
-    [mainMenu addItem:helpMenuItem];
-    
-    NSMenu *helpMenu = [[NSMenu alloc] initWithTitle:@"Help"];
-    [helpMenuItem setSubmenu:helpMenu];
-    
-    [helpMenu addItemWithTitle:@"About Remote Desktop" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
-    
-    RELEASE(helpMenu);
-    RELEASE(helpMenuItem);
-    
+
     [NSApp setMainMenu:mainMenu];
     RELEASE(mainMenu);
 }
