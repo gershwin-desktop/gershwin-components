@@ -22,7 +22,6 @@
 }
 
 - (void) applicationWillFinishLaunching: (NSNotification *)notifier;
-- (void) applicationDidFinishLaunching: (NSNotification *)notifier;
 - (BOOL) application: (NSApplication *)app openFile: (NSString *)filename;
 
 - (void) openDocument: (id)sender;

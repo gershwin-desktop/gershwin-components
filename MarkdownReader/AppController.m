@@ -22,133 +22,51 @@ static const CGFloat MRCascadeOffset = 24.0;
 
 - (void) applicationWillFinishLaunching: (NSNotification *)notifier
 {
-  NSMenu *mainMenu = [NSApp mainMenu];
-  if (!mainMenu)
-    {
-      mainMenu = [[NSMenu alloc] initWithTitle: @"MainMenu"];
-      [NSApp setMainMenu: mainMenu];
-    }
+  NSString *appName = @"Markdown Reader";
+  NSMenu *mainMenu = [[NSMenu alloc] initWithTitle: appName];
+  NSMenuItem *item;
 
-  NSString *appName = [[NSProcessInfo processInfo] processName];
-
-  // --- Application menu (AppName) ---
-  NSMenu *appMenu = nil;
-  NSMenuItem *appItem = nil;
-
-  // If an app-like menu already exists, reuse it to avoid duplicates
-  for (NSMenuItem *mi in [mainMenu itemArray])
-    {
-      if ([[mi title] isEqualToString: appName] && [mi submenu] != nil)
-        {
-          // Prefer the existing item if it contains an About entry
-          NSMenu *sub = [mi submenu];
-          for (NSMenuItem *si in [sub itemArray])
-            {
-              if (si.action == @selector(orderFrontStandardAboutPanel:))
-                {
-                  appMenu = sub;
-                  appItem = mi;
-                  break;
-                }
-            }
-          if (appMenu) break;
-        }
-    }
-
-  if (!appMenu)
-    {
-      appMenu = [[NSMenu alloc] initWithTitle: appName];
-      appItem = (NSMenuItem *)[mainMenu addItemWithTitle: appName action: NULL keyEquivalent: @""];
-      [mainMenu setSubmenu: appMenu forItem: appItem];
-    }
-
-  [appMenu addItemWithTitle: [NSString stringWithFormat:@"About %@...", appName]
+  NSMenu *appMenu = [[NSMenu alloc] initWithTitle: appName];
+  [appMenu addItemWithTitle: [NSString stringWithFormat: @"About %@", appName]
                      action: @selector(orderFrontStandardAboutPanel:)
               keyEquivalent: @""];
   [appMenu addItem: [NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle: @"Preferences..."
-                     action: @selector(showPreferences:)
-              keyEquivalent: @","];
-  [appMenu addItem: [NSMenuItem separatorItem]];
-
-  NSMenu *servicesMenu = [[NSMenu alloc] initWithTitle: @"Services"];
-  NSMenuItem *servicesItem = (NSMenuItem *)[appMenu addItemWithTitle: @"Services" action: NULL keyEquivalent: @""];
-  [appMenu setSubmenu: servicesMenu forItem: servicesItem];
-  RELEASE(servicesMenu);
-
-  [appMenu addItem: [NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle: [NSString stringWithFormat:@"Hide %@", appName]
+  [appMenu addItemWithTitle: [NSString stringWithFormat: @"Hide %@", appName]
                      action: @selector(hide:)
               keyEquivalent: @"h"];
   [appMenu addItemWithTitle: @"Hide Others"
                      action: @selector(hideOtherApplications:)
-              keyEquivalent: @"H"];
+              keyEquivalent: @""];
   [appMenu addItemWithTitle: @"Show All"
                      action: @selector(unhideAllApplications:)
               keyEquivalent: @""];
   [appMenu addItem: [NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle: @"Quit"
+  [appMenu addItemWithTitle: [NSString stringWithFormat: @"Quit %@", appName]
                      action: @selector(terminate:)
               keyEquivalent: @"q"];
+  item = (NSMenuItem *)[mainMenu addItemWithTitle: appName action: NULL keyEquivalent: @""];
+  [mainMenu setSubmenu: appMenu forItem: item];
+  RELEASE(appMenu);
 
-  // Remove duplicate top-level items named after the app (keep the appItem we added)
-  NSArray *items = [[mainMenu itemArray] copy];
-  for (NSMenuItem *mi in items)
-    {
-      if (mi != appItem && [[mi title] isEqualToString: appName])
-        {
-          [mainMenu removeItem: mi];
-        }
-    }
-  [items release];
-
-  // --- File menu ---
   NSMenu *fileMenu = [[NSMenu alloc] initWithTitle: @"File"];
-  NSMenuItem *fileItem = (NSMenuItem *)[mainMenu addItemWithTitle: @"File" action: NULL keyEquivalent: @""];
-  [mainMenu setSubmenu: fileMenu forItem: fileItem];
-
-  // Open multiple files
   [fileMenu addItemWithTitle: @"Open..."
                       action: @selector(openDocument:)
                keyEquivalent: @"o"];
+  item = [[NSMenuItem alloc] initWithTitle: @"Close All"
+                                    action: @selector(closeAllWindows:)
+                             keyEquivalent: @"w"];
+  [item setKeyEquivalentModifierMask: (NSEventModifierFlagCommand | NSEventModifierFlagOption)];
+  [fileMenu addItem: item];
+  RELEASE(item);
+  item = (NSMenuItem *)[mainMenu addItemWithTitle: @"File" action: NULL keyEquivalent: @""];
+  [mainMenu setSubmenu: fileMenu forItem: item];
+  RELEASE(fileMenu);
 
-  // Close the frontmost window
-  [fileMenu addItemWithTitle: @"Close"
-                      action: @selector(performClose:)
-               keyEquivalent: @"w"];
-
-  // Close all document windows (Option-Command-W)
-  NSMenuItem *closeAllItem = [[NSMenuItem alloc] initWithTitle:@"Close All"
-                                                        action:@selector(closeAllWindows:)
-                                                 keyEquivalent:@"w"];
-  // Use Command + Option modifier for Close All
-  [closeAllItem setKeyEquivalentModifierMask:(NSEventModifierFlagCommand | NSEventModifierFlagOption)];
-  [fileMenu addItem:closeAllItem];
-  [closeAllItem release];
-
-  [fileMenu addItem: [NSMenuItem separatorItem]];
-  
-  // --- Edit menu ---
+  // Documents are read-only, so Edit offers only what works on a selection
   NSMenu *editMenu = [[NSMenu alloc] initWithTitle: @"Edit"];
-  NSMenuItem *editItem = (NSMenuItem *)[mainMenu addItemWithTitle: @"Edit" action: NULL keyEquivalent: @""];
-  [mainMenu setSubmenu: editMenu forItem: editItem];
-
-  [editMenu addItemWithTitle: @"Undo"
-                      action: @selector(undo:)
-               keyEquivalent: @"z"];
-  [editMenu addItemWithTitle: @"Redo"
-                      action: @selector(redo:)
-               keyEquivalent: @"Z"];
-  [editMenu addItem: [NSMenuItem separatorItem]];
-  [editMenu addItemWithTitle: @"Cut"
-                      action: @selector(cut:)
-               keyEquivalent: @"x"];
   [editMenu addItemWithTitle: @"Copy"
                       action: @selector(copy:)
                keyEquivalent: @"c"];
-  [editMenu addItemWithTitle: @"Paste"
-                      action: @selector(paste:)
-               keyEquivalent: @"v"];
   [editMenu addItemWithTitle: @"Select All"
                       action: @selector(selectAll:)
                keyEquivalent: @"a"];
@@ -156,45 +74,31 @@ static const CGFloat MRCascadeOffset = 24.0;
   [editMenu addItemWithTitle: @"Find..."
                       action: @selector(performFindPanelAction:)
                keyEquivalent: @"f"];
+  item = (NSMenuItem *)[mainMenu addItemWithTitle: @"Edit" action: NULL keyEquivalent: @""];
+  [mainMenu setSubmenu: editMenu forItem: item];
+  RELEASE(editMenu);
 
-  // --- Window menu ---
   NSMenu *windowMenu = [[NSMenu alloc] initWithTitle: @"Window"];
-  NSMenuItem *windowItem = (NSMenuItem *)[mainMenu addItemWithTitle: @"Window" action: NULL keyEquivalent: @""];
-  [mainMenu setSubmenu: windowMenu forItem: windowItem];
-
   [windowMenu addItemWithTitle: @"Minimize"
                         action: @selector(performMiniaturize:)
                  keyEquivalent: @"m"];
   [windowMenu addItemWithTitle: @"Zoom"
                         action: @selector(performZoom:)
                  keyEquivalent: @""];
+  [windowMenu addItemWithTitle: @"Close"
+                        action: @selector(performClose:)
+                 keyEquivalent: @"w"];
   [windowMenu addItem: [NSMenuItem separatorItem]];
   [windowMenu addItemWithTitle: @"Bring All to Front"
                         action: @selector(arrangeInFront:)
                  keyEquivalent: @""];
-
-  // Clean up
-  RELEASE(appMenu);
-  RELEASE(fileMenu);
-  RELEASE(editMenu);
+  item = (NSMenuItem *)[mainMenu addItemWithTitle: @"Window" action: NULL keyEquivalent: @""];
+  [mainMenu setSubmenu: windowMenu forItem: item];
+  [NSApp setWindowsMenu: windowMenu];
   RELEASE(windowMenu);
+
+  [NSApp setMainMenu: mainMenu];
   RELEASE(mainMenu);
-}
-
-- (void) applicationDidFinishLaunching: (NSNotification *)notifier
-{
-  // Some platforms may add a disabled app-name top menu entry after launch; remove any spurious instances
-  [self performSelector:@selector(_removeSpuriousAppMenuItems) withObject:nil afterDelay:0.25];
-
-  // Also remove spurious items when the app becomes active or the menu updates
-  [[NSNotificationCenter defaultCenter] addObserver:self
-                                           selector:@selector(_removeSpuriousAppMenuItems)
-                                               name:NSApplicationDidBecomeActiveNotification
-                                             object:nil];
-  [[NSNotificationCenter defaultCenter] addObserver:self
-                                           selector:@selector(_removeSpuriousAppMenuItems)
-                                               name:NSApplicationDidUpdateNotification
-                                             object:nil];
 }
 
 // Launched without a document: ask for one, as there is nothing to show yet.
@@ -304,48 +208,6 @@ static const CGFloat MRCascadeOffset = 24.0;
 - (void) showAboutPanel: (id)sender
 {
   [NSApp orderFrontStandardAboutPanel: sender];
-}
-
-- (void) _removeSpuriousAppMenuItems
-{
-  NSMenu *mainMenu = [NSApp mainMenu];
-  if (!mainMenu) return;
-  NSArray *items = [[mainMenu itemArray] copy];
-  NSString *appName = [[NSProcessInfo processInfo] processName];
-  for (NSMenuItem *mi in items)
-    {
-      if (![[mi title] isEqualToString: appName])
-        continue;
-      // Keep the app menu that contains the standard About item; remove others
-      NSMenu *sub = [mi submenu];
-      BOOL keep = NO;
-      if (sub)
-        {
-          for (NSMenuItem *si in [sub itemArray])
-            {
-              if (si.action == @selector(orderFrontStandardAboutPanel:))
-                {
-                  keep = YES;
-                  break;
-                }
-            }
-        }
-      if (!keep)
-        {
-          [mainMenu removeItem: mi];
-        }
-    }
-  [items release];
-}
-
-- (void) showPreferences: (id)sender
-{
-  NSAlert *alert = [NSAlert alertWithMessageText:@"Preferences"
-                                   defaultButton:@"OK"
-                                 alternateButton:nil
-                                     otherButton:nil
-                       informativeTextWithFormat:@"No preferences available yet."];
-  [alert runModal];
 }
 
 - (IBAction) closeAllWindows: (id)sender

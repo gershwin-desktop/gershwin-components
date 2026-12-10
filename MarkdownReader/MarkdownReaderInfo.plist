@@ -3,11 +3,11 @@
 <plist version="0.9">
 <dict>
 	<key>CFBundleName</key>
-	<string>MarkdownReader</string>
+	<string>Markdown Reader</string>
 	<key>CFBundleDisplayName</key>
-	<string>MarkdownReader</string>
+	<string>Markdown Reader</string>
 	<key>ApplicationName</key>
-	<string>MarkdownReader</string>
+	<string>Markdown Reader</string>
 	<key>ApplicationDescription</key>
 	<string>Read Markdown documents with rich rendering</string>
 	<key>CFBundleIdentifier</key>
