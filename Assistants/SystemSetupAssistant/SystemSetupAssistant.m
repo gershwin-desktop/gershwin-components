@@ -136,6 +136,15 @@ static NSString *const SSDirectoryTool = @"/System/Library/Tools/dscli";
         /* The first account set up on a system administers it. */
         error = [self runDirectoryToolWithArguments:@[@"user", @"add", name, @"--realname", fullName, @"--admin"]
                                               input:nil];
+        if (error != nil) {
+            /* Nothing was created, so the user can pick another name (the
+             * usual cause is a name already taken) and try again. */
+            _accountStarted = NO;
+            [window showErrorPageWithTitle:NSLocalizedString(@"Account Not Created", @"")
+                                   message:error
+                        returnToStepAtIndex:0];
+            return;
+        }
     }
     if (error == nil) {
         [_accountStep updateProgress:0.7 withTask:NSLocalizedString(@"Setting the password...", @"")];
