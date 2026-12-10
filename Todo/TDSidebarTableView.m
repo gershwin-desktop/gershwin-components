@@ -11,7 +11,8 @@
 
 - (void)drawBackgroundInClipRect: (NSRect)clipRect
 {
-  [TDTexture paintWoodGrainInRect: [self bounds]];
+  /* One board per row, so a selected list fills exactly one plank */
+  [TDTexture paintWoodGrainInRect: [self bounds] plankHeight: [self rowHeight]];
 }
 
 - (void)highlightSelectionInClipRect: (NSRect)clipRect

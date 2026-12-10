@@ -17,6 +17,10 @@
 /* A vertically grained wood panel, as used behind the list sidebar. */
 + (void)paintWoodGrainInRect: (NSRect)rect;
 
+/* The same panel with a seam every plankHeight points from the top of
+ * rect, so a table can make each of its rows one board. */
++ (void)paintWoodGrainInRect: (NSRect)rect plankHeight: (CGFloat)plankHeight;
+
 /* A warm stitched-leather / parchment panel, as used behind the task
  * list. */
 + (void)paintLeatherInRect: (NSRect)rect;

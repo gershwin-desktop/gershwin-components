@@ -11,6 +11,11 @@
 
 + (void)paintWoodGrainInRect: (NSRect)rect
 {
+  [self paintWoodGrainInRect: rect plankHeight: 96.0];
+}
+
++ (void)paintWoodGrainInRect: (NSRect)rect plankHeight: (CGFloat)plankHeight
+{
   NSColor *top = [NSColor colorWithCalibratedRed: 0.42 green: 0.27 blue: 0.14 alpha: 1.0];
   NSColor *bottom = [NSColor colorWithCalibratedRed: 0.27 green: 0.16 blue: 0.08 alpha: 1.0];
   NSGradient *base = [[[NSGradient alloc] initWithStartingColor: top endingColor: bottom] autorelease];
@@ -41,8 +46,12 @@
       lineIndex += 1.0;
     }
 
-  /* Plank seams: a light/dark pair every ~96px, like separate boards. */
-  for (y = rect.origin.y; y < NSMaxY(rect); y += 96.0)
+  /* Plank seams: a light/dark pair between boards. */
+  if (plankHeight < 1.0)
+    {
+      plankHeight = 96.0;
+    }
+  for (y = rect.origin.y; y < NSMaxY(rect); y += plankHeight)
     {
       [[NSColor colorWithCalibratedWhite: 0.0 alpha: 0.35] set];
       [NSBezierPath strokeLineFromPoint: NSMakePoint(rect.origin.x, y)
