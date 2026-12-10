@@ -9,6 +9,7 @@
 #import <GSCrashReport.h>
 #import <GSCrashConstants.h>
 #import <GSCrashPlatform.h>
+#import "AppearanceMetrics.h"
 
 @class GSCrashDetailsWindowController;
 
@@ -335,6 +336,8 @@ gscr_fmt_date (NSDate *date)
 {
   NSWindow *_mainWindow;
   NSTableView *_tableView;
+  NSButton *_showReportButton;
+  NSTextField *_emptyHint;
   NSMutableArray *_reports;
   NSMutableArray *_crashWindows;
   BOOL _configAlertShown;
@@ -494,7 +497,7 @@ gscr_fmt_date (NSDate *date)
 /* Main window listing recent crashes */
 - (void)buildMainWindow
 {
-  NSRect r = NSMakeRect (100, 300, 560, 380);
+  NSRect r = NSMakeRect (0, 0, 560, 380);
   _mainWindow = [[NSWindow alloc]
     initWithContentRect:r
               styleMask:(NSTitledWindowMask | NSClosableWindowMask
@@ -503,53 +506,95 @@ gscr_fmt_date (NSDate *date)
                   defer:YES];
   [_mainWindow setTitle:@"Crash Reporter"];
   [_mainWindow setReleasedWhenClosed:NO];
+  [_mainWindow setMinSize:NSMakeSize (METRICS_WIN_MIN_WIDTH, 240)];
 
   NSView *cv = [_mainWindow contentView];
-  CGFloat w = [cv bounds].size.width;
+  NSRect bounds = [cv bounds];
 
-  NSTextField *hdr = [[NSTextField alloc]
-    initWithFrame:NSMakeRect (20, [cv bounds].size.height - 36, w - 40, 20)];
-  [hdr setStringValue:@"Recent crashes"];
-  [hdr setBezeled:NO];
-  [hdr setDrawsBackground:NO];
-  [hdr setEditable:NO];
-  [hdr setSelectable:NO];
-  [hdr setFont:[NSFont boldSystemFontOfSize:13]];
-  [cv addSubview:hdr];
+  _showReportButton = [[NSButton alloc] initWithFrame:
+    NSMakeRect (NSWidth (bounds) - METRICS_CONTENT_SIDE_MARGIN
+                  - METRICS_BUTTON_MIN_WIDTH,
+                METRICS_CONTENT_BOTTOM_MARGIN,
+                METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
+  [_showReportButton setTitle:@"Show Report"];
+  [_showReportButton setBezelStyle:NSRoundedBezelStyle];
+  [_showReportButton setKeyEquivalent:@"\r"];
+  [_showReportButton setTarget:self];
+  [_showReportButton setAction:@selector (showSelectedReport:)];
+  [_showReportButton setEnabled:NO];
+  [_showReportButton setAutoresizingMask:(NSViewMinXMargin | NSViewMaxYMargin)];
+  [cv addSubview:_showReportButton];
 
-  NSScrollView *scroll = [[NSScrollView alloc]
-    initWithFrame:NSMakeRect (20, 50, w - 40,
-                              [cv bounds].size.height - 90)];
+  CGFloat listY = METRICS_CONTENT_BOTTOM_MARGIN + METRICS_BUTTON_HEIGHT
+                  + METRICS_SPACE_12;
+  NSRect listFrame = NSMakeRect (METRICS_CONTENT_SIDE_MARGIN, listY,
+                                 NSWidth (bounds)
+                                   - 2 * METRICS_CONTENT_SIDE_MARGIN,
+                                 NSHeight (bounds) - listY
+                                   - METRICS_CONTENT_TOP_MARGIN);
+  NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:listFrame];
   [scroll setHasVerticalScroller:YES];
+  [scroll setBorderType:NSBezelBorder];
   [scroll setAutoresizingMask:(NSViewWidthSizable | NSViewHeightSizable)];
 
   _tableView = [[NSTableView alloc] initWithFrame:[scroll bounds]];
-  NSTableColumn *c1 =
-    [[NSTableColumn alloc] initWithIdentifier:@"app"];
-  [c1 setHeaderCell:[[NSTableHeaderCell alloc]
-                      initTextCell:@"Application"]];
-  [c1 setWidth:180];
-  [_tableView addTableColumn:c1];
-
-  NSTableColumn *c2 =
-    [[NSTableColumn alloc] initWithIdentifier:@"date"];
-  [c2 setHeaderCell:[[NSTableHeaderCell alloc] initTextCell:@"Date"]];
-  [c2 setWidth:200];
-  [_tableView addTableColumn:c2];
-
-  NSTableColumn *c3 =
-    [[NSTableColumn alloc] initWithIdentifier:@"signal"];
-  [c3 setHeaderCell:[[NSTableHeaderCell alloc] initTextCell:@"Signal"]];
-  [c3 setWidth:120];
-  [_tableView addTableColumn:c3];
-
+  [self addColumnWithIdentifier:@"app" title:@"Application" width:180];
+  [self addColumnWithIdentifier:@"date" title:@"Date" width:200];
+  [self addColumnWithIdentifier:@"signal" title:@"Signal" width:120];
   [_tableView setDataSource:self];
   [_tableView setDelegate:self];
+  [_tableView setAllowsMultipleSelection:NO];
+  [_tableView setTarget:self];
   [_tableView setDoubleAction:@selector (doubleClicked:)];
   [scroll setDocumentView:_tableView];
+  [_tableView sizeLastColumnToFit];
   [cv addSubview:scroll];
 
+  /* Centered over the list, below the header row */
+  _emptyHint = [[NSTextField alloc] initWithFrame:
+    NSMakeRect (NSMinX (listFrame), NSMidY (listFrame) - 10,
+                NSWidth (listFrame), 20)];
+  [_emptyHint setStringValue:@"No applications have quit unexpectedly"];
+  [_emptyHint setBezeled:NO];
+  [_emptyHint setDrawsBackground:NO];
+  [_emptyHint setEditable:NO];
+  [_emptyHint setSelectable:NO];
+  [_emptyHint setAlignment:NSCenterTextAlignment];
+  [_emptyHint setTextColor:[NSColor disabledControlTextColor]];
+  [_emptyHint setAutoresizingMask:(NSViewWidthSizable | NSViewMinYMargin
+                                   | NSViewMaxYMargin)];
+  [cv addSubview:_emptyHint];
+
+  [_mainWindow center];
   [_mainWindow makeKeyAndOrderFront:self];
+}
+
+- (void)addColumnWithIdentifier:(NSString *)identifier
+                          title:(NSString *)title
+                          width:(CGFloat)width
+{
+  NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:identifier];
+  [[column headerCell] setStringValue:title];
+  [column setWidth:width];
+  [column setEditable:NO];
+  [_tableView addTableColumn:column];
+}
+
+- (void)reportsDidChange
+{
+  [_tableView reloadData];
+  [_emptyHint setHidden:([_reports count] > 0)];
+  [self tableViewSelectionDidChange:nil];
+}
+
+- (void)tableViewSelectionDidChange:(NSNotification *)note
+{
+  [_showReportButton setEnabled:([_tableView selectedRow] >= 0)];
+}
+
+- (void)showSelectedReport:(id)sender
+{
+  [self showReportAtRow:[_tableView selectedRow]];
 }
 
 - (void)refreshReports
@@ -585,7 +630,7 @@ gscr_fmt_date (NSDate *date)
     NSDate *db = [(GSCrashReport *)b timestamp];
     return [db compare:da];
   }];
-  [_tableView reloadData];
+  [self reportsDidChange];
 }
 
 /* NSTableViewDataSource */
@@ -613,7 +658,11 @@ gscr_fmt_date (NSDate *date)
 
 - (void)doubleClicked:(id)sender
 {
-  NSInteger row = [_tableView clickedRow];
+  [self showReportAtRow:[_tableView clickedRow]];
+}
+
+- (void)showReportAtRow:(NSInteger)row
+{
   if (row < 0 || row >= (NSInteger)[_reports count])
     return;
   GSCrashReport *r = _reports[row];
@@ -638,7 +687,7 @@ gscr_fmt_date (NSDate *date)
   if (rep == nil)
     return;
   [_reports insertObject:rep atIndex:0];
-  [_tableView reloadData];
+  [self reportsDidChange];
   GSCrashReportWindowController *wc =
     [[GSCrashReportWindowController alloc] initWithReport:rep];
   [wc showWindow:self];
