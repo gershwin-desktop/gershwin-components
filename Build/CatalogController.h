@@ -19,6 +19,7 @@
     BOOL _catalogRefreshStarted;
     NSProgressIndicator *_spinner;
     NSTextField *_statusLabel;
+    NSTextField *_emptyLabel;
     id _searchFieldEditor;
 }
 

@@ -88,6 +88,7 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     [_buildButton release];
     [_spinner release];
     [_statusLabel release];
+    [_emptyLabel release];
     [super dealloc];
 }
 
@@ -173,6 +174,21 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     [scrollView setDocumentView:_tableView];
     [_tableView sizeLastColumnToFit];
     [contentView addSubview:scrollView];
+
+    /* Without it a filter that matches nothing leaves only blank stripes,
+       which read as a list still loading. */
+    _emptyLabel = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(kSideMargin, y + listH / 2 - 10, kWinWidth - kSideMargin * 2, 20)];
+    [_emptyLabel setBezeled:NO];
+    [_emptyLabel setDrawsBackground:NO];
+    [_emptyLabel setEditable:NO];
+    [_emptyLabel setSelectable:NO];
+    [_emptyLabel setAlignment:NSCenterTextAlignment];
+    [_emptyLabel setTextColor:[NSColor disabledControlTextColor]];
+    [_emptyLabel setStringValue:NSLocalizedString(@"No Matching Apps", @"Hint when the filter matches nothing")];
+    [_emptyLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin | NSViewMaxYMargin];
+    [_emptyLabel setHidden:YES];
+    [contentView addSubview:_emptyLabel positioned:NSWindowAbove relativeTo:scrollView];
 
     y = tableTop + kSpace8;
 
@@ -341,6 +357,7 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     } else {
         [_buildButton setEnabled:NO];
     }
+    [_emptyLabel setHidden:([_filteredEntries count] > 0 || [_entries count] == 0)];
 }
 
 #pragma mark - Actions
