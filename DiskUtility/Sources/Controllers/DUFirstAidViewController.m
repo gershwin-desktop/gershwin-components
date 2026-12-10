@@ -73,27 +73,18 @@ static NSString * const kDefaultsConfirmDestructive =
         @"verify its structure and attempt to repair errors. "
         @"Permission operations apply to system volumes only.",
         nil);
-    _instructions.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    _instructions.font = METRICS_FONT_SYSTEM_REGULAR_13;
 
     _showDetailsCheck = [[NSButton alloc] initWithFrame:NSZeroRect];
     _showDetailsCheck.buttonType = NSSwitchButton;
     _showDetailsCheck.title = NSLocalizedString(@"Show details", nil);
-    _showDetailsCheck.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    _showDetailsCheck.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [_showDetailsCheck setTarget:self];
     [_showDetailsCheck setAction:@selector(toggleShowDetails:)];
 
-    _clearHistoryButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    _clearHistoryButton.title = NSLocalizedString(@"Clear History", nil);
-    _clearHistoryButton.bezelStyle = NSRoundedBezelStyle;
-    _clearHistoryButton.font = METRICS_FONT_SYSTEM_REGULAR_11;
-    [_clearHistoryButton setTarget:self];
-    [_clearHistoryButton setAction:@selector(clearHistory:)];
-    [_clearHistoryButton sizeToFit];
-    {
-        NSRect frame = _clearHistoryButton.frame;
-        frame.size.height = METRICS_BUTTON_SMALL_HEIGHT;
-        _clearHistoryButton.frame = frame;
-    }
+    _clearHistoryButton =
+        [self buttonWithTitle:NSLocalizedString(@"Clear History", nil)
+                       action:@selector(clearHistory:)];
 
     _verifyPermissionsButton =
         [self buttonWithTitle:NSLocalizedString(@"Verify Permissions", nil)
@@ -134,11 +125,13 @@ static NSString * const kDefaultsConfirmDestructive =
     NSButton *button = [[NSButton alloc] initWithFrame:NSZeroRect];
     button.title = title;
     button.bezelStyle = NSRoundedBezelStyle;
-    button.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    // Regular push buttons: 13pt, 20px high, at least 100px wide
+    button.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [button sizeToFit];
     {
         NSRect frame = button.frame;
-        frame.size.height = METRICS_BUTTON_SMALL_HEIGHT;
+        frame.size.width = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth(frame));
+        frame.size.height = METRICS_BUTTON_HEIGHT;
         button.frame = frame;
     }
     [button setTarget:self];
@@ -155,33 +148,32 @@ static NSString * const kDefaultsConfirmDestructive =
     CGFloat x = side;
     CGFloat contentWidth = width - 2 * side;
 
-    // Bottom rows: permission group on the left, filesystem group right.
+    // Bottom rows: permission pair stacked on the left, disk pair stacked
+    // on the right, each pair as wide as its wider button.
     CGFloat rowY = bottom;
-    [_repairPermissionsButton setFrameOrigin:NSMakePoint(x, rowY)];
-    [_verifyPermissionsButton setFrameOrigin:
-        NSMakePoint(x,
-                    rowY + METRICS_BUTTON_SMALL_HEIGHT +
-                        METRICS_BUTTON_VERT_INTERSPACE)];
-
-    CGFloat repairX = width - side -
-        NSWidth(_repairDiskButton.frame);
-    [_repairDiskButton setFrameOrigin:NSMakePoint(repairX, rowY + METRICS_BUTTON_SMALL_HEIGHT + METRICS_BUTTON_VERT_INTERSPACE)];
-    CGFloat verifyX = repairX - NSWidth(_verifyDiskButton.frame) -
-        METRICS_BUTTON_HORIZ_INTERSPACE;
-    // Same row as Repair Disk, so the same (small) button height applies.
-    [_verifyDiskButton setFrameOrigin:
-        NSMakePoint(verifyX,
-                    rowY + METRICS_BUTTON_SMALL_HEIGHT +
-                        METRICS_BUTTON_VERT_INTERSPACE)];
+    CGFloat upperY = rowY + METRICS_BUTTON_HEIGHT + METRICS_BUTTON_VERT_INTERSPACE;
+    CGFloat leftWidth = MAX(NSWidth(_verifyPermissionsButton.frame),
+                            NSWidth(_repairPermissionsButton.frame));
+    CGFloat rightWidth = MAX(NSWidth(_verifyDiskButton.frame),
+                             NSWidth(_repairDiskButton.frame));
+    CGFloat rightX = width - side - rightWidth;
+    _verifyPermissionsButton.frame =
+        NSMakeRect(x, upperY, leftWidth, METRICS_BUTTON_HEIGHT);
+    _repairPermissionsButton.frame =
+        NSMakeRect(x, rowY, leftWidth, METRICS_BUTTON_HEIGHT);
+    _verifyDiskButton.frame =
+        NSMakeRect(rightX, upperY, rightWidth, METRICS_BUTTON_HEIGHT);
+    _repairDiskButton.frame =
+        NSMakeRect(rightX, rowY, rightWidth, METRICS_BUTTON_HEIGHT);
 
     // Log fills the middle; hidden entirely when details are off or when
     // the pane is too short to hold instructions + details row + log
     // without overlap (ARCHITECTURE.md section 31: degrade, never collide).
     BOOL showDetails = self.showDetailsCheck.state == NSOnState;
-    // The bottom cluster stacks TWO button rows (permissions pair left,
-    // disk pair right): 17 + 12 + 17 before any breathing room.
+    // The bottom cluster stacks two button rows: 20 + 12 + 20 before any
+    // breathing room.
     CGFloat logBottom =
-        rowY + 2 * METRICS_BUTTON_SMALL_HEIGHT +
+        rowY + 2 * METRICS_BUTTON_HEIGHT +
         METRICS_BUTTON_VERT_INTERSPACE + METRICS_SPACE_16;
 
     // Instructions pinned to the top of the pane (SPEC section 10); the
