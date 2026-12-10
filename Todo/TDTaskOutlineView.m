@@ -9,6 +9,40 @@
 
 @implementation TDTaskOutlineView
 
+- (void)dealloc
+{
+  [_emptyMessage release];
+  [super dealloc];
+}
+
+- (void)setEmptyMessage: (NSString *)message
+{
+  ASSIGNCOPY(_emptyMessage, message);
+  [self setNeedsDisplay: YES];
+}
+
+- (void)drawRect: (NSRect)rect
+{
+  NSDictionary *attributes;
+  NSRect visible;
+  NSSize size;
+
+  [super drawRect: rect];
+  if ([self numberOfRows] > 0 || [_emptyMessage length] == 0)
+    {
+      return;
+    }
+  attributes = [NSDictionary dictionaryWithObjectsAndKeys:
+    [NSFont systemFontOfSize: 13.0], NSFontAttributeName,
+    [NSColor colorWithCalibratedWhite: 0.45 alpha: 1.0], NSForegroundColorAttributeName,
+    nil];
+  visible = [self visibleRect];
+  size = [_emptyMessage sizeWithAttributes: attributes];
+  [_emptyMessage drawAtPoint: NSMakePoint(floor(NSMidX(visible) - size.width / 2.0),
+                                          floor(NSMidY(visible) - size.height / 2.0))
+              withAttributes: attributes];
+}
+
 - (void)drawBackgroundInClipRect: (NSRect)clipRect
 {
   [TDTexture paintLeatherInRect: [self bounds]];

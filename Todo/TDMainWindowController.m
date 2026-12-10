@@ -28,8 +28,7 @@ static const CGFloat TDSpace16 = 16.0;
 static const CGFloat TDButtonH = 20.0;
 static const CGFloat TDButtonW = 100.0;
 static const CGFloat TDFieldH = 22.0;
-static const CGFloat TDToolbarH = 24.0;
-static const CGFloat TDSidebarW = 180.0;
+static const CGFloat TDSidebarW = 200.0;
 static const CGFloat TDNotesH = 70.0;
 
 @interface TDMainContentView : NSView
@@ -79,6 +78,10 @@ static const CGFloat TDNotesH = 70.0;
 
 @end
 
+@interface TDMainWindowController ()
+- (void)reloadTasks;
+@end
+
 @implementation TDMainWindowController
 
 - (instancetype)init
@@ -88,6 +91,7 @@ static const CGFloat TDNotesH = 70.0;
     {
       [self buildWindow];
       [_sidebarTable reloadData];
+      [self reloadTasks];
     }
   return self;
 }
@@ -310,12 +314,14 @@ static const CGFloat TDNotesH = 70.0;
 {
   CGFloat w = size.width;
   CGFloat h = size.height;
-  CGFloat toolbarY = h - TDTopMargin - TDToolbarH;
+  CGFloat toolbarY = h - TDTopMargin - TDButtonH;
   CGFloat contentTop = toolbarY - TDSpace16;
   CGFloat sidebarX = TDMargin;
   CGFloat taskX = TDMargin + TDSidebarW + TDSpace16;
   CGFloat taskW = w - TDMargin - taskX;
   CGFloat rowY = TDBottomMargin;
+  /* buttons sit centered on the 22px entry fields beside them */
+  CGFloat buttonY = rowY + (TDFieldH - TDButtonH) / 2.0;
 
   if (_window == nil)
     {
@@ -328,15 +334,15 @@ static const CGFloat TDNotesH = 70.0;
                                        w - TDMargin - (TDMargin + TDButtonW + TDSpace12), 14.0)];
 
   /* Sidebar column: add-list row pinned to the bottom, table above it */
-  [_addListButton setFrame: NSMakeRect(sidebarX + TDSidebarW - 70.0, rowY, 70.0, TDButtonH)];
-  [_newListField setFrame: NSMakeRect(sidebarX, rowY, TDSidebarW - 70.0 - TDSpace8, TDFieldH)];
+  [_addListButton setFrame: NSMakeRect(sidebarX + TDSidebarW - TDButtonW, buttonY, TDButtonW, TDButtonH)];
+  [_newListField setFrame: NSMakeRect(sidebarX, rowY, TDSidebarW - TDButtonW - TDSpace8, TDFieldH)];
   [_sidebarScroll setFrame: NSMakeRect(sidebarX, rowY + TDFieldH + TDSpace8,
                                          TDSidebarW, contentTop - (rowY + TDFieldH + TDSpace8))];
 
   /* Task column: add-task row, notes above it, outline above that */
-  [_addSubtaskButton setFrame: NSMakeRect(w - TDMargin - 100.0, rowY, 100.0, TDButtonH)];
-  [_addTaskButtonRef setFrame: NSMakeRect(w - TDMargin - 100.0 - TDSpace12 - 80.0, rowY, 80.0, TDButtonH)];
-  [_newTaskField setFrame: NSMakeRect(taskX, rowY, taskW - 100.0 - 80.0 - 2 * TDSpace12, TDFieldH)];
+  [_addSubtaskButton setFrame: NSMakeRect(w - TDMargin - TDButtonW, buttonY, TDButtonW, TDButtonH)];
+  [_addTaskButtonRef setFrame: NSMakeRect(w - TDMargin - 2 * TDButtonW - TDSpace12, buttonY, TDButtonW, TDButtonH)];
+  [_newTaskField setFrame: NSMakeRect(taskX, rowY, taskW - 2 * TDButtonW - TDSpace12 - TDSpace8, TDFieldH)];
 
   [_notesScroll setFrame: NSMakeRect(taskX, rowY + TDFieldH + TDSpace8, taskW, TDNotesH)];
   [_taskScroll setFrame: NSMakeRect(taskX, rowY + TDFieldH + TDSpace8 + TDNotesH + TDSpace8,
@@ -373,7 +379,7 @@ static const CGFloat TDNotesH = 70.0;
       NSArray *lists = [[TDStore sharedStore] lists];
 
       _selectedList = (row >= 0 && row < (NSInteger)[lists count]) ? [lists objectAtIndex: (NSUInteger)row] : nil;
-      [_taskOutline reloadData];
+      [self reloadTasks];
       [self displayNotesForItem: nil];
     }
 }
@@ -431,6 +437,26 @@ static const CGFloat TDNotesH = 70.0;
 }
 
 /* --- data: task outline (tasks and their subtasks) --- */
+
+- (void)reloadTasks
+{
+  NSString *hint = nil;
+
+  if ([[[TDStore sharedStore] lists] count] == 0)
+    {
+      hint = @"No lists yet. Type a name below and click Add List.";
+    }
+  else if (_selectedList == nil)
+    {
+      hint = @"Select a list to see its tasks.";
+    }
+  else if ([[_selectedList tasks] count] == 0)
+    {
+      hint = @"No tasks yet. Type a task below and click Add Task.";
+    }
+  [_taskOutline setEmptyMessage: hint];
+  [_taskOutline reloadData];
+}
 
 - (id)outlineView: (NSOutlineView *)outlineView child: (NSInteger)index ofItem: (id)item
 {
@@ -576,7 +602,7 @@ static const CGFloat TDNotesH = 70.0;
   [level insertObjects: moved atIndexes: [NSIndexSet indexSetWithIndex: insertAt]];
 
   [self commitAndSync];
-  [_taskOutline reloadData];
+  [self reloadTasks];
   return YES;
 }
 
@@ -643,7 +669,7 @@ static const CGFloat TDNotesH = 70.0;
 
   [self showSyncResult: synced error: error];
   [_sidebarTable reloadData];
-  [_taskOutline reloadData];
+  [self reloadTasks];
 }
 
 - (void)syncNow: (id)sender
@@ -654,7 +680,7 @@ static const CGFloat TDNotesH = 70.0;
 
   [self showSyncResult: synced error: error];
   [_sidebarTable reloadData];
-  [_taskOutline reloadData];
+  [self reloadTasks];
 }
 
 - (void)newTask: (id)sender
@@ -680,6 +706,7 @@ static const CGFloat TDNotesH = 70.0;
   [[TDStore sharedStore] addListNamed: name];
   [_newListField setStringValue: @""];
   [_sidebarTable reloadData];
+  [self reloadTasks];
   [self commitAndSync];
 }
 
@@ -696,7 +723,7 @@ static const CGFloat TDNotesH = 70.0;
   [[_selectedList tasks] addObject: task];
   [_newTaskField setStringValue: @""];
   [self commitAndSync];
-  [_taskOutline reloadData];
+  [self reloadTasks];
 }
 
 - (void)addSubtask: (id)sender
@@ -714,7 +741,7 @@ static const CGFloat TDNotesH = 70.0;
   [[(TDTask *)parent subtasks] addObject: task];
   [_newTaskField setStringValue: @""];
   [self commitAndSync];
-  [_taskOutline reloadData];
+  [self reloadTasks];
   [_taskOutline expandItem: parent];
 }
 
