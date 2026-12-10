@@ -680,7 +680,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     if (!installed) {
         [x11Checkbox setEnabled:NO];
         [x11Checkbox setState:NSOffState];
-        [x11StatusLabel setStringValue:SharingLocalized(@"N/A")];
+        [x11StatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [x11StatusLabel setTextColor:grey];
         [x11InfoLabel setStringValue:SharingLocalized(@"Install the OpenSSH server and xauth to allow X11 forwarding.")];
         [x11InfoLabel setHidden:NO];
@@ -1250,6 +1250,27 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     });
 }
 
+/* Says how other computers find this one, in the user's terms: the
+   discovery backend and the number of announced services are details. */
+- (void)showDiscoveryStatusForHostname:(NSString *)hostname
+{
+    GSServiceDiscoveryManager *mgr = [self ensureServiceDiscoveryManager];
+    if (mgr != nil && [mgr isAvailable]) {
+        if ([hostname length] > 0) {
+            [mdnsStatusLabel setStringValue:[NSString stringWithFormat:
+                SharingLocalized(@"Computers on your local network can reach this computer at %@.local."), hostname]];
+        } else {
+            [mdnsStatusLabel setStringValue:
+                SharingLocalized(@"Computers on your local network can find this computer by its name.")];
+        }
+        [mdnsStatusLabel setTextColor:[NSColor darkGrayColor]];
+    } else {
+        [mdnsStatusLabel setStringValue:
+            SharingLocalized(@"Other computers cannot find this computer by its name. Install Avahi to announce shared services on the local network.")];
+        [mdnsStatusLabel setTextColor:[NSColor grayColor]];
+    }
+}
+
 - (void)updateUIWithHostname:(NSString *)hostname
                           ssh:(BOOL)ssh vnc:(BOOL)vnc sftp:(BOOL)sftp
                           afp:(BOOL)afp smb:(BOOL)smb web:(BOOL)web media:(BOOL)media rdp:(BOOL)rdp cloud:(BOOL)cloud
@@ -1271,27 +1292,11 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     // Clear transient hostname status message (it's set by applyHostname on success)
     [hostnameStatusLabel setStringValue:@""];
 
-    // Light grey for "N/A" (not installed) status
+    // Light grey for the "Not Installed" status
     NSColor *naColor = [NSColor colorWithCalibratedWhite:0.6 alpha:1.0];
 
-    // Update mDNS status label with current hostname
+    [self showDiscoveryStatusForHostname:hostname];
     GSServiceDiscoveryManager *mgr = [self ensureServiceDiscoveryManager];
-    if (mgr && [mgr isAvailable]) {
-        int announcedCount = [[mgr announcedServices] count];
-        NSString *statusText = [NSString stringWithFormat:@"Service Discovery: Available (%@)\n"
-                               @"Publishing services as \"%@\" on the local network.",
-                               [mgr backendName], hostname];
-        if (announcedCount > 0) {
-            statusText = [NSString stringWithFormat:@"Service Discovery: Available (%@)\n"
-                                   @"Publishing services as \"%@\" on the local network (%d active).",
-                                   [mgr backendName], hostname, announcedCount];
-        }
-        [mdnsStatusLabel setStringValue:statusText];
-        [mdnsStatusLabel setTextColor:[NSColor darkGrayColor]];
-    } else {
-        [mdnsStatusLabel setStringValue:@"Service Discovery: Not available\nInstall avahi-daemon or mDNSResponder for automatic network service announcement."];
-        [mdnsStatusLabel setTextColor:[NSColor grayColor]];
-    }
 
     // Determine the address to show in connection info.
     // If mDNS is available, use hostname.local for cleaner, portable connection strings
@@ -1307,7 +1312,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     if (!isSshInstalled) {
         [sshCheckbox setEnabled:[self canInstallPackagesForService:@"SSH"]];
         [sshCheckbox setState:NSOffState];
-        [sshStatusLabel setStringValue:@"N/A"];
+        [sshStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [sshStatusLabel setTextColor:naColor];
         [sshInfoLabel setStringValue:[self canInstallPackagesForService:@"SSH"]
             ? @"It is installed when you turn this on."
@@ -1352,7 +1357,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     if (!isVncInstalled) {
         [vncCheckbox setEnabled:[self canInstallPackagesForService:@"VNC"]];
         [vncCheckbox setState:NSOffState];
-        [vncStatusLabel setStringValue:@"N/A"];
+        [vncStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [vncStatusLabel setTextColor:naColor];
         [vncInfoLabel setStringValue:[self canInstallPackagesForService:@"VNC"]
             ? @"It is installed when you turn this on."
@@ -1397,7 +1402,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     if (!isSftpInstalled) {
         [sftpCheckbox setEnabled:NO];
         [sftpCheckbox setState:NSOffState];
-        [sftpStatusLabel setStringValue:@"N/A"];
+        [sftpStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [sftpStatusLabel setTextColor:naColor];
         [sftpInfoLabel setStringValue:@"SFTP requires the OpenSSH server with SFTP subsystem enabled."];
         [sftpInfoLabel setHidden:NO];
@@ -1440,7 +1445,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     if (!isAfpInstalled) {
         [afpCheckbox setEnabled:[self canInstallPackagesForService:@"AFP"]];
         [afpCheckbox setState:NSOffState];
-        [afpStatusLabel setStringValue:@"N/A"];
+        [afpStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [afpStatusLabel setTextColor:naColor];
         [afpInfoLabel setStringValue:[self canInstallPackagesForService:@"AFP"]
             ? @"It is installed when you turn this on."
@@ -1485,7 +1490,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     if (!isSmbInstalled) {
         [smbCheckbox setEnabled:NO];
         [smbCheckbox setState:NSOffState];
-        [smbStatusLabel setStringValue:@"N/A"];
+        [smbStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [smbStatusLabel setTextColor:naColor];
         [smbInfoLabel setStringValue:@"Install Samba to share files over SMB."];
         [smbInfoLabel setHidden:NO];
@@ -1528,7 +1533,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     if (!isWebInstalled) {
         [webCheckbox setEnabled:NO];
         [webCheckbox setState:NSOffState];
-        [webStatusLabel setStringValue:@"N/A"];
+        [webStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [webStatusLabel setTextColor:naColor];
         [webInfoLabel setStringValue:@"Install nginx to enable Web Server."];
         [webInfoLabel setHidden:NO];
@@ -1571,7 +1576,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     if (!isMediaInstalled) {
         [mediaCheckbox setEnabled:NO];
         [mediaCheckbox setState:NSOffState];
-        [mediaStatusLabel setStringValue:@"N/A"];
+        [mediaStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [mediaStatusLabel setTextColor:naColor];
         [mediaInfoLabel setStringValue:@"Install MiniDLNA (ReadyMedia) to enable Media Sharing."];
         [mediaInfoLabel setHidden:NO];
@@ -1614,7 +1619,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     if (!isRdpInstalled) {
         [rdpCheckbox setEnabled:[self canInstallPackagesForService:@"RDP"]];
         [rdpCheckbox setState:NSOffState];
-        [rdpStatusLabel setStringValue:@"N/A"];
+        [rdpStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [rdpStatusLabel setTextColor:naColor];
         [rdpInfoLabel setStringValue:[self canInstallPackagesForService:@"RDP"]
             ? @"It is installed when you turn this on."
@@ -1662,7 +1667,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     if (!isCloudInstalled) {
         [cloudCheckbox setEnabled:[self canInstallPackagesForService:@"Cloud"]];
         [cloudCheckbox setState:NSOffState];
-        [cloudStatusLabel setStringValue:@"N/A"];
+        [cloudStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [cloudStatusLabel setTextColor:naColor];
         [cloudInfoLabel setStringValue:[self canInstallPackagesForService:@"Cloud"]
             ? @"It is installed when you turn this on."
@@ -1704,13 +1709,15 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     NSView *mainView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 595, viewHeight)];
     [mainView setAutoresizingMask:NSViewWidthSizable];
 
-    CGFloat yPos = viewHeight - METRICS_CONTENT_TOP_MARGIN - 36;  // Start from top with proper margin
+    CGFloat yPos = viewHeight - METRICS_CONTENT_TOP_MARGIN - 12;  // Start from top with proper margin
     CGFloat leftMargin = METRICS_CONTENT_SIDE_MARGIN;  // 24px from window edge
     CGFloat width = 595 - (METRICS_CONTENT_SIDE_MARGIN * 2);  // 24px margins on both sides
     
     // Hostname section
-    NSTextField *hostnameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(leftMargin, yPos - METRICS_TEXT_INPUT_FIELD_HEIGHT, 60, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-    [hostnameLabel setStringValue:@"Name:"];
+    // The label sits 1pt above the field's origin so their text baselines line up.
+    const CGFloat labelWidth = 110;
+    NSTextField *hostnameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(leftMargin, yPos - METRICS_TEXT_INPUT_FIELD_HEIGHT + 1, labelWidth, 20)];
+    [hostnameLabel setStringValue:SharingLocalized(@"Computer Name:")];
     [hostnameLabel setBezeled:NO];
     [hostnameLabel setDrawsBackground:NO];
     [hostnameLabel setEditable:NO];
@@ -1719,9 +1726,9 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     [mainView addSubview:hostnameLabel];
     [hostnameLabel release];
     
-    CGFloat fieldLeft = leftMargin + 60 + METRICS_SPACE_8;
+    CGFloat fieldLeft = leftMargin + labelWidth + METRICS_SPACE_8;
     CGFloat buttonWidth = METRICS_BUTTON_MIN_WIDTH;
-    CGFloat fieldWidth = width - 60 - METRICS_SPACE_8 - buttonWidth - METRICS_SPACE_12;
+    CGFloat fieldWidth = width - labelWidth - METRICS_SPACE_8 - buttonWidth - METRICS_SPACE_12;
     
     hostnameField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldLeft, yPos - METRICS_TEXT_INPUT_FIELD_HEIGHT, fieldWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [hostnameField setStringValue:@""];
@@ -1769,14 +1776,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     [mainView addSubview:mdnsStatusLabel];
     [mdnsStatusLabel release];
     
-    GSServiceDiscoveryManager *mgr = [self ensureServiceDiscoveryManager];
-    if (mgr && [mgr isAvailable]) {
-        NSString *statusText = [NSString stringWithFormat:@"Service Discovery: Available (%@)\nEnabled services will be announced on the local network.",
-                               [mgr backendName]];
-        [mdnsStatusLabel setStringValue:statusText];
-    } else {
-        [mdnsStatusLabel setStringValue:@"Service Discovery: Not available\nInstall avahi-daemon or mDNSResponder for automatic network service announcement."];
-    }
+    [self showDiscoveryStatusForHostname:nil];
     
     // Tab view fills all space between hostname section and mDNS section
     CGFloat mDNSTop = mDNSBottom + mDNSHeight;
@@ -1792,7 +1792,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     
     // Each service row: 18px checkbox, 20px info label below with 8px gap, 12px spacing to next row
     const CGFloat kRowH = METRICS_RADIO_BUTTON_SIZE + METRICS_SPACE_8 + 20 + METRICS_SPACE_12;
-    const CGFloat kTabContentTop = 0;
+    const CGFloat kTabContentTop = METRICS_SPACE_12;
     const CGFloat kTabContentLeft = METRICS_SPACE_12;
     
     CGFloat (^addService)(NSView *, CGFloat, NSButton **, NSTextField **, NSTextField **, NSString *, NSString *, SEL, BOOL) =
@@ -1809,9 +1809,9 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [container addSubview:*checkbox];
         [*checkbox release];
         
-        // Status label: 20px tall, top aligned with checkbox top
-        CGFloat statusY = y - METRICS_RADIO_BUTTON_SIZE + (METRICS_RADIO_BUTTON_SIZE - 20) / 2;
-        *status = [[NSTextField alloc] initWithFrame:NSMakeRect(kTabContentLeft + 210, statusY, 60, 20)];
+        // Status label: 20px tall, its baseline on the checkbox title's
+        CGFloat statusY = y - METRICS_RADIO_BUTTON_SIZE - 2;
+        *status = [[NSTextField alloc] initWithFrame:NSMakeRect(kTabContentLeft + 210, statusY, 110, 20)];
         [*status setStringValue:statusText];
         [*status setBezeled:NO];
         [*status setDrawsBackground:NO];
