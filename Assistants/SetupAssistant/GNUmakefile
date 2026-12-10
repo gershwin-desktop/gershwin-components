@@ -17,7 +17,7 @@ SetupAssistant_RESOURCE_FILES = \
 	Resources/en.lproj \
 	Resources/de.lproj
 
-SetupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base -lX11
+SetupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
 
 SetupAssistant_CPPFLAGS += -Wall -Wextra -I$(shell pwd)/../AssistantFramework/GSAssistantFramework.framework/Versions/1/Headers
 SetupAssistant_LDFLAGS += -L$(shell pwd)/../AssistantFramework/GSAssistantFramework.framework/Versions/1 -lGSAssistantFramework -Wl,-rpath,'$$ORIGIN/Frameworks/GSAssistantFramework.framework/Versions/1'

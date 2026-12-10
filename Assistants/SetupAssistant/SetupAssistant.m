@@ -18,76 +18,10 @@
 }
 @end
 
-@interface SetupAssistantDelegate : NSObject <GSAssistantWindowDelegate> {
-    NSTimer *_progressTimer;
-    NSArray *_progressTasks;
-    NSUInteger _progressIndex;
-    GSProgressStep *_progressStep;
-}
+@interface SetupAssistantDelegate : NSObject <GSAssistantWindowDelegate>
 @end
 
 @implementation SetupAssistantDelegate
-
-- (void)assistantWindowWillFinish:(GSAssistantWindow *)window {
-    NSDebugLLog(@"gwcomp", @"SetupAssistant: will finish");
-}
-
-/* The progress step only advances when something tells it how far along it
- * is, and nothing else in this assistant applies the collected settings.  So
- * when the step comes up, walk it through the settings groups the user just
- * chose; reaching 100% then auto-completes into the Finish step. */
-- (void)assistantWindow:(GSAssistantWindow *)window didShowStep:(id<GSAssistantStepProtocol>)step {
-    if (![step isKindOfClass:[GSProgressStep class]]) {
-        return;
-    }
-    if (_progressTimer) {
-        return;
-    }
-
-    GSProgressStep *progress = (GSProgressStep *)step;
-    [_progressTasks release];
-    _progressTasks = [[NSArray alloc] initWithObjects:
-        NSLocalizedString(@"Language and Keyboard", @""),
-        NSLocalizedString(@"Region and Formats", @""),
-        NSLocalizedString(@"Date and Time", @""),
-        NSLocalizedString(@"User Account", @""),
-        NSLocalizedString(@"Computer Name", @""),
-        nil];
-    _progressIndex = 0;
-    _progressStep = progress;
-    progress.autoCompleteOnFinish = YES;
-    progress.completionMessage = NSLocalizedString(@"Setup completed successfully! Your system is now ready to use.", @"");
-
-    _progressTimer = [[NSTimer scheduledTimerWithTimeInterval:0.4
-                                                       target:self
-                                                     selector:@selector(progressStepTick:)
-                                                     userInfo:nil
-                                                      repeats:YES] retain];
-}
-
-- (void)progressStepTick:(NSTimer *)timer {
-    (void)timer;
-    NSUInteger count = [_progressTasks count];
-    if (!_progressStep || _progressIndex >= count) {
-        [self stopProgressTimer];
-        return;
-    }
-
-    NSUInteger index = _progressIndex++;
-    [_progressStep updateProgress:(CGFloat)(index + 1) / (CGFloat)count
-                         withTask:[_progressTasks objectAtIndex:index]];
-    if (_progressIndex >= count) {
-        [self stopProgressTimer];
-    }
-}
-
-- (void)stopProgressTimer {
-    if (_progressTimer) {
-        [_progressTimer invalidate];
-        [_progressTimer release];
-        _progressTimer = nil;
-    }
-}
 
 - (void)assistantWindowDidFinish:(GSAssistantWindow *)window {
     NSDebugLLog(@"gwcomp", @"SetupAssistant: did finish");
@@ -98,7 +32,7 @@
     if (showConfirmation) {
         NSAlert *alert = [[NSAlert alloc] init];
         alert.messageText = NSLocalizedString(@"Cancel Setup?", @"");
-        alert.informativeText = NSLocalizedString(@"Are you sure you want to cancel the setup? Any progress will be lost.", @"");
+        alert.informativeText = NSLocalizedString(@"No account has been created yet.", @"");
         [alert addButtonWithTitle:NSLocalizedString(@"Cancel Setup", @"")];
         [alert addButtonWithTitle:NSLocalizedString(@"Continue Setup", @"")];
         alert.alertStyle = NSWarningAlertStyle;
@@ -128,31 +62,20 @@
     [builder addStep:welcomeStep];
     [welcomeStep release];
 
-    SALanguageKeyboardStep *languageKeyboardStep = [[SALanguageKeyboardStep alloc] init];
-    [builder addStep:languageKeyboardStep];
-    [languageKeyboardStep release];
-
-    SARegionStep *regionStep = [[SARegionStep alloc] init];
-    [builder addStep:regionStep];
-    [regionStep release];
-
-    SADateTimeStep *dateTimeStep = [[SADateTimeStep alloc] init];
-    [builder addStep:dateTimeStep];
-    [dateTimeStep release];
-
-    SAUserAccountStep *userAccountStep = [[SAUserAccountStep alloc] init];
+    SAUserAccountStep *userAccountStep = [[[SAUserAccountStep alloc] init] autorelease];
     [builder addStep:userAccountStep];
-    [userAccountStep release];
 
-    SAComputerNameStep *computerNameStep = [[SAComputerNameStep alloc] init];
-    [builder addStep:computerNameStep];
-    [computerNameStep release];
+    /* Created with the framework's Directory Services step, shared with
+     * the System Setup Assistant. */
+    [builder addStep:[[[GSAccountCreationStep alloc] initWithAccountDetails:userAccountStep] autorelease]];
 
-    [builder addProgressStep:NSLocalizedString(@"Applying Settings", @"")
-                 description:NSLocalizedString(@"Please wait while we apply your settings...", @"")];
-
-    [builder addCompletionWithMessage:NSLocalizedString(@"Setup completed successfully! Your system is now ready to use.", @"")
-                             success:YES];
+    GSCompletionStep *doneStep = [[[GSCompletionStep alloc]
+        initWithCompletionMessage:NSLocalizedString(@"Your account is ready. Log out, then log in with your account name and password.", @"")
+                          success:YES] autorelease];
+    /* The message is shown under the check mark; the description above it
+     * would only repeat it. */
+    doneStep.stepDescription = NSLocalizedString(@"Setup is finished.", @"");
+    [builder addStep:doneStep];
 
     GSAssistantWindow *assistant = [builder build];
     assistant.delegate = delegate;
