@@ -320,15 +320,18 @@ static const CGFloat kMiniButtonWidth = 28.0;
     }
   else if ([c isLocked])
     {
-      status = [NSString stringWithFormat:
-        @"\"%@\" is locked (%lu items). Click Unlock to see them.",
-        [c label], (unsigned long)[[c itemIdentifiers] count]];
+      NSUInteger count = [[c itemIdentifiers] count];
+      status = [NSString stringWithFormat: (count == 1)
+        ? @"\"%@\" is locked (%lu item). Click Unlock to see it."
+        : @"\"%@\" is locked (%lu items). Click Unlock to see them.",
+        [c label], (unsigned long)count];
       [_itemsTable setHint: @"Keychain Locked"];
     }
   else
     {
-      status = [NSString stringWithFormat: @"%lu of %lu items",
-        (unsigned long)[_visibleItems count], (unsigned long)[[c items] count]];
+      NSUInteger count = [[c items] count];
+      status = [NSString stringWithFormat: (count == 1) ? @"%lu of %lu item" : @"%lu of %lu items",
+        (unsigned long)[_visibleItems count], (unsigned long)count];
       if ([_visibleItems count] > 0)
         [_itemsTable setHint: nil];
       else if ([[c items] count] > 0)
