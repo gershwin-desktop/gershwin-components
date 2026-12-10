@@ -55,6 +55,9 @@
     NSPopUpButton *_groupingPopUp;
 
     NSTextView *_summaryView;
+
+    /* Gray hints over the empty tables until a profile is shown */
+    NSMutableArray *_emptyHints;
 }
 
 - (void)startRecording:(id)sender;

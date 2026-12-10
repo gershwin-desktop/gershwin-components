@@ -348,6 +348,28 @@ static const CGFloat kTransportIconSize = 13.0;
           object:[_flameScroll contentView]];
 }
 
+- (void)addEmptyHintOverScrollView:(NSScrollView *)scroll
+{
+    /* An empty table looks broken; say what will appear there, like the
+       flame graph does */
+    NSRect frame = [scroll frame];
+    NSTextField *hint = [self labelWithString:@"No profile loaded. Record one "
+                                               @"to see where the time goes."
+                                        frame:NSMakeRect(NSMinX(frame),
+                                                         floor(NSMidY(frame) - 10),
+                                                         NSWidth(frame), 20)
+                                    alignment:NSCenterTextAlignment];
+    [hint setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [hint setTextColor:[NSColor disabledControlTextColor]];
+    [hint setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin |
+                              NSViewMaxYMargin];
+    [[scroll superview] addSubview:hint];
+    if (_emptyHints == nil) {
+        _emptyHints = [NSMutableArray array];
+    }
+    [_emptyHints addObject:hint];
+}
+
 - (void)buildTreeTabs
 {
     NSView *topDown = [self addTabWithLabel:@"Top Down"];
@@ -357,6 +379,7 @@ static const CGFloat kTransportIconSize = 13.0;
     [_topDownController configureOutlineView:_topDownOutline];
     [topScroll setDocumentView:_topDownOutline];
     [topDown addSubview:topScroll];
+    [self addEmptyHintOverScrollView:topScroll];
 
     NSView *bottomUp = [self addTabWithLabel:@"Bottom Up"];
     NSScrollView *bottomScroll = [self scrollViewWithFrame:[bottomUp bounds]];
@@ -365,6 +388,7 @@ static const CGFloat kTransportIconSize = 13.0;
     [_bottomUpController configureOutlineView:_bottomUpOutline];
     [bottomScroll setDocumentView:_bottomUpOutline];
     [bottomUp addSubview:bottomScroll];
+    [self addEmptyHintOverScrollView:bottomScroll];
 }
 
 - (void)buildFlatTab
@@ -394,6 +418,7 @@ static const CGFloat kTransportIconSize = 13.0;
     [_flatController configureTableView:_flatTable];
     [scroll setDocumentView:_flatTable];
     [view addSubview:scroll];
+    [self addEmptyHintOverScrollView:scroll];
 }
 
 - (void)buildSummaryTab
@@ -414,6 +439,7 @@ static const CGFloat kTransportIconSize = 13.0;
     [[_summaryView textContainer] setWidthTracksTextView:YES];
     [scroll setDocumentView:_summaryView];
     [view addSubview:scroll];
+    [self addEmptyHintOverScrollView:scroll];
 }
 
 /* Recording */
@@ -520,6 +546,9 @@ static const CGFloat kTransportIconSize = 13.0;
 - (void)showProfile:(PRProfile *)profile
 {
     _profile = profile;
+    for (NSTextField *hint in _emptyHints) {
+        [hint setHidden:(profile != nil)];
+    }
     _range = PRTimeRangeAll();
     _thread = PR_ALL_THREADS;
 
