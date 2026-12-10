@@ -17,6 +17,12 @@ static const CGFloat CAPageWidth = 378.0;
 // Right-aligned row labels, then an 8 point gap before the control
 static const CGFloat CALabelWidth = 80.0;
 static const CGFloat CAControlX = 88.0;
+// Slider readouts sit flush with the right edge of the page
+static const CGFloat CAReadoutWidth = 80.0;
+// Preset buttons: standard push-button height, minimum width and spacing
+static const CGFloat CAButtonHeight = 20.0;
+static const CGFloat CAPresetWidth = 100.0;
+static const CGFloat CAButtonGap = 12.0;
 
 #pragma mark - Forward Declarations
 
@@ -203,9 +209,9 @@ static const CGFloat CAControlX = 88.0;
 - (NSView *)stepView
 {
     if (!_pageView) {
-        _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 440, 180)];
+        _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, CAPageWidth, 124)];
 
-        NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 150, 200, 20)];
+        NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 88, CAPageWidth - CAReadoutWidth, 20)];
         [label setStringValue:@"White Point (Color Temperature):"];
         [label setBezeled:NO];
         [label setDrawsBackground:NO];
@@ -214,7 +220,7 @@ static const CGFloat CAControlX = 88.0;
         [label setFont:[NSFont systemFontOfSize:13]];
         [_pageView addSubview:label];
 
-        _readout = [[NSTextField alloc] initWithFrame:NSMakeRect(340, 150, 100, 20)];
+        _readout = [[NSTextField alloc] initWithFrame:NSMakeRect(CAPageWidth - CAReadoutWidth, 88, CAReadoutWidth, 20)];
         [_readout setStringValue:@"6500 K"];
         [_readout setBezeled:NO];
         [_readout setDrawsBackground:NO];
@@ -224,7 +230,7 @@ static const CGFloat CAControlX = 88.0;
         [_readout setAlignment:NSRightTextAlignment];
         [_pageView addSubview:_readout];
 
-        _slider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 115, 440, 30)];
+        _slider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 56, CAPageWidth, 30)];
         [_slider setMinValue:5000];
         [_slider setMaxValue:7500];
         [_slider setDoubleValue:6500];
@@ -242,7 +248,7 @@ static const CGFloat CAControlX = 88.0;
         ];
         CGFloat bx = 0;
         for (NSDictionary *preset in presets) {
-            NSButton *btn = [[NSButton alloc] initWithFrame:NSMakeRect(bx, 75, 80, 24)];
+            NSButton *btn = [[NSButton alloc] initWithFrame:NSMakeRect(bx, 20, CAPresetWidth, CAButtonHeight)];
             [btn setTitle:preset[@"title"]];
             [btn setButtonType:NSMomentaryPushInButton];
             [btn setBezelStyle:NSRoundedBezelStyle];
@@ -250,7 +256,7 @@ static const CGFloat CAControlX = 88.0;
             [btn setAction:@selector(presetClicked:)];
             [btn setTag:[preset[@"value"] integerValue]];
             [_pageView addSubview:btn];
-            bx += 88;
+            bx += CAPresetWidth + CAButtonGap;
         }
     }
     return _pageView;
@@ -338,13 +344,13 @@ static const CGFloat CAControlX = 88.0;
 - (NSView *)stepView
 {
     if (!_pageView) {
-        _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 440, 280)];
+        _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, CAPageWidth, 220)];
 
         // Gamma reference pattern
-        GammaPatternView *pattern = [[GammaPatternView alloc] initWithFrame:NSMakeRect(40, 190, 360, 80)];
+        GammaPatternView *pattern = [[GammaPatternView alloc] initWithFrame:NSMakeRect(floor((CAPageWidth - 360) / 2), 128, 360, 80)];
         [_pageView addSubview:pattern];
 
-        NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 175, 200, 20)];
+        NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 88, CAPageWidth - CAReadoutWidth, 20)];
         [label setStringValue:@"Gamma:"];
         [label setBezeled:NO];
         [label setDrawsBackground:NO];
@@ -353,7 +359,7 @@ static const CGFloat CAControlX = 88.0;
         [label setFont:[NSFont systemFontOfSize:13]];
         [_pageView addSubview:label];
 
-        _readout = [[NSTextField alloc] initWithFrame:NSMakeRect(340, 175, 100, 20)];
+        _readout = [[NSTextField alloc] initWithFrame:NSMakeRect(CAPageWidth - CAReadoutWidth, 88, CAReadoutWidth, 20)];
         [_readout setStringValue:@"2.2"];
         [_readout setBezeled:NO];
         [_readout setDrawsBackground:NO];
@@ -363,7 +369,7 @@ static const CGFloat CAControlX = 88.0;
         [_readout setAlignment:NSRightTextAlignment];
         [_pageView addSubview:_readout];
 
-        _slider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 140, 440, 30)];
+        _slider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 56, CAPageWidth, 30)];
         [_slider setMinValue:1.0];
         [_slider setMaxValue:2.6];
         [_slider setDoubleValue:2.2];
@@ -381,7 +387,7 @@ static const CGFloat CAControlX = 88.0;
         ];
         CGFloat bx = 0;
         for (NSDictionary *preset in presets) {
-            NSButton *btn = [[NSButton alloc] initWithFrame:NSMakeRect(bx, 100, 80, 24)];
+            NSButton *btn = [[NSButton alloc] initWithFrame:NSMakeRect(bx, 20, CAPresetWidth, CAButtonHeight)];
             [btn setTitle:preset[@"title"]];
             [btn setButtonType:NSMomentaryPushInButton];
             [btn setBezelStyle:NSRoundedBezelStyle];
@@ -389,7 +395,7 @@ static const CGFloat CAControlX = 88.0;
             [btn setAction:@selector(presetClicked:)];
             [btn setTag:(NSInteger)([preset[@"value"] doubleValue] * 10)];
             [_pageView addSubview:btn];
-            bx += 88;
+            bx += CAPresetWidth + CAButtonGap;
         }
     }
     return _pageView;
@@ -481,16 +487,17 @@ static const CGFloat CAControlX = 88.0;
 - (NSView *)stepView
 {
     if (!_pageView) {
-        _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 440, 180)];
+        _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, CAPageWidth, 180)];
 
-        _toggle = [[NSButton alloc] initWithFrame:NSMakeRect(0, 150, 300, 24)];
+        _toggle = [[NSButton alloc] initWithFrame:NSMakeRect(0, 150, CAPageWidth, 24)];
         [_toggle setTitle:@"Enable advanced tone response adjustment"];
         [_toggle setButtonType:NSSwitchButton];
         [_toggle setTarget:self];
         [_toggle setAction:@selector(toggleChanged:)];
         [_pageView addSubview:_toggle];
 
-        _shadowLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 115, 100, 20)];
+        _shadowLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 115, CALabelWidth, 20)];
+        [_shadowLabel setAlignment:NSRightTextAlignment];
         [_shadowLabel setStringValue:@"Shadows:"];
         [_shadowLabel setBezeled:NO];
         [_shadowLabel setDrawsBackground:NO];
@@ -499,7 +506,7 @@ static const CGFloat CAControlX = 88.0;
         [_shadowLabel setFont:[NSFont systemFontOfSize:11]];
         [_pageView addSubview:_shadowLabel];
 
-        _shadowSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(100, 115, 300, 20)];
+        _shadowSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(CAControlX, 115, CAPageWidth - CAControlX, 20)];
         [_shadowSlider setMinValue:0.5];
         [_shadowSlider setMaxValue:1.5];
         [_shadowSlider setDoubleValue:1.0];
@@ -509,7 +516,8 @@ static const CGFloat CAControlX = 88.0;
         [_shadowSlider setEnabled:NO];
         [_pageView addSubview:_shadowSlider];
 
-        _midLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 85, 100, 20)];
+        _midLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 85, CALabelWidth, 20)];
+        [_midLabel setAlignment:NSRightTextAlignment];
         [_midLabel setStringValue:@"Midtones:"];
         [_midLabel setBezeled:NO];
         [_midLabel setDrawsBackground:NO];
@@ -518,7 +526,7 @@ static const CGFloat CAControlX = 88.0;
         [_midLabel setFont:[NSFont systemFontOfSize:11]];
         [_pageView addSubview:_midLabel];
 
-        _midSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(100, 85, 300, 20)];
+        _midSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(CAControlX, 85, CAPageWidth - CAControlX, 20)];
         [_midSlider setMinValue:0.5];
         [_midSlider setMaxValue:1.5];
         [_midSlider setDoubleValue:1.0];
@@ -528,7 +536,8 @@ static const CGFloat CAControlX = 88.0;
         [_midSlider setEnabled:NO];
         [_pageView addSubview:_midSlider];
 
-        _highlightLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 55, 100, 20)];
+        _highlightLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 55, CALabelWidth, 20)];
+        [_highlightLabel setAlignment:NSRightTextAlignment];
         [_highlightLabel setStringValue:@"Highlights:"];
         [_highlightLabel setBezeled:NO];
         [_highlightLabel setDrawsBackground:NO];
@@ -537,7 +546,7 @@ static const CGFloat CAControlX = 88.0;
         [_highlightLabel setFont:[NSFont systemFontOfSize:11]];
         [_pageView addSubview:_highlightLabel];
 
-        _highlightSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(100, 55, 300, 20)];
+        _highlightSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(CAControlX, 55, CAPageWidth - CAControlX, 20)];
         [_highlightSlider setMinValue:0.5];
         [_highlightSlider setMaxValue:1.5];
         [_highlightSlider setDoubleValue:1.0];
@@ -652,10 +661,11 @@ static const CGFloat CAControlX = 88.0;
 - (NSView *)stepView
 {
     if (!_pageView) {
-        _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 440, 180)];
+        _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, CAPageWidth, 180)];
 
-        NSTextField *nameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 150, 120, 20)];
-        [nameLabel setStringValue:@"Profile Name:"];
+        NSTextField *nameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 150, CALabelWidth, 20)];
+        [nameLabel setAlignment:NSRightTextAlignment];
+        [nameLabel setStringValue:@"Name:"];
         [nameLabel setBezeled:NO];
         [nameLabel setDrawsBackground:NO];
         [nameLabel setEditable:NO];
@@ -663,12 +673,12 @@ static const CGFloat CAControlX = 88.0;
         [nameLabel setFont:[NSFont systemFontOfSize:13]];
         [_pageView addSubview:nameLabel];
 
-        _nameField = [[NSTextField alloc] initWithFrame:NSMakeRect(120, 148, 310, 24)];
+        _nameField = [[NSTextField alloc] initWithFrame:NSMakeRect(CAControlX, 149, CAPageWidth - CAControlX, 22)];
         [_nameField setFont:[NSFont systemFontOfSize:13]];
         _savedName = nil;
         [_pageView addSubview:_nameField];
 
-        _summaryLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 30, 440, 100)];
+        _summaryLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 30, CAPageWidth, 100)];
         [_summaryLabel setStringValue:@""];
         [_summaryLabel setBezeled:NO];
         [_summaryLabel setDrawsBackground:NO];
@@ -680,7 +690,7 @@ static const CGFloat CAControlX = 88.0;
         [[_summaryLabel cell] setScrollable:NO];
         [_pageView addSubview:_summaryLabel];
 
-        _allUsersCheck = [[NSButton alloc] initWithFrame:NSMakeRect(0, 5, 300, 24)];
+        _allUsersCheck = [[NSButton alloc] initWithFrame:NSMakeRect(0, 5, CAPageWidth, 24)];
         [_allUsersCheck setTitle:@"Make available to all users"];
         [_allUsersCheck setButtonType:NSSwitchButton];
         [_allUsersCheck setTarget:self];
