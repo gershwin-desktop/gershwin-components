@@ -128,7 +128,7 @@ static const CGFloat kTransportIconSize = 13.0;
     NSButton *button = [[NSButton alloc] initWithFrame:frame];
     [button setButtonType:NSRadioButton];
     [button setTitle:title];
-    [button setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [button setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [button setTarget:self];
     [button setAction:@selector(directionChanged:)];
     [button setAutoresizingMask:NSViewMinYMargin];
@@ -285,28 +285,36 @@ static const CGFloat kTransportIconSize = 13.0;
     CGFloat width = NSWidth([view bounds]);
     CGFloat y = NSHeight([view bounds]) - METRICS_SPACE_8 - kRowHeight;
 
+    /* The row reads left to right at its natural widths: the two
+       directions 16px apart, then the button and its hint. */
     _callersRadio = [self radioWithTitle:@"Callers at the top"
                                    frame:NSMakeRect(METRICS_SPACE_8, y, 150,
                                                     METRICS_RADIO_BUTTON_SIZE)];
+    [_callersRadio sizeToFit];
+    [_callersRadio setFrameOrigin:NSMakePoint(METRICS_SPACE_8, y)];
     [_callersRadio setState:NSOnState];
     [view addSubview:_callersRadio];
 
     _hotFramesRadio = [self radioWithTitle:@"Hot frames at the top"
-                                     frame:NSMakeRect(METRICS_SPACE_8 + 150, y,
-                                                      170,
+                                     frame:NSMakeRect(0, y, 170,
                                                       METRICS_RADIO_BUTTON_SIZE)];
+    [_hotFramesRadio sizeToFit];
+    [_hotFramesRadio setFrameOrigin:
+        NSMakePoint(NSMaxX([_callersRadio frame]) + METRICS_SPACE_16, y)];
     [view addSubview:_hotFramesRadio];
 
+    CGFloat resetX = NSMaxX([_hotFramesRadio frame]) + METRICS_SPACE_16;
     NSButton *reset = [self buttonWithTitle:@"Whole Profile"
                                      action:@selector(resetZoom:)
-                                      frame:NSMakeRect(336, y + 1, 120,
+                                      frame:NSMakeRect(resetX, y + 1, 120,
                                                        METRICS_BUTTON_HEIGHT)];
     [reset setAutoresizingMask:NSViewMinYMargin];
     [view addSubview:reset];
 
+    CGFloat hintX = NSMaxX([reset frame]) + METRICS_SPACE_12;
     _zoomLabel = [self labelWithString:@"Click a frame to zoom into it, right "
                                         @"click to leave it again."
-                                 frame:NSMakeRect(468, y, width - 476, 18)
+                                 frame:NSMakeRect(hintX, y, width - hintX - METRICS_SPACE_8, 18)
                              alignment:NSLeftTextAlignment];
     [_zoomLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     [view addSubview:_zoomLabel];
