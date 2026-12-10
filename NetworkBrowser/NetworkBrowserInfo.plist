@@ -3,11 +3,11 @@
 <plist version="0.9">
 <dict>
 	<key>CFBundleName</key>
-	<string>NetworkBrowser</string>
+	<string>Network Browser</string>
 	<key>CFBundleDisplayName</key>
-	<string>NetworkBrowser</string>
+	<string>Network Browser</string>
 	<key>ApplicationName</key>
-	<string>NetworkBrowser</string>
+	<string>Network Browser</string>
 	<key>ApplicationDescription</key>
 	<string>Browse network services shared on the local network</string>
 	<key>CFBundleIdentifier</key>

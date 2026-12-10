@@ -442,64 +442,87 @@
 
 - (void)createMenu
 {
-  NSMenu *mainMenu = [[NSMenu alloc] init];
-  
+  NSMenu *mainMenu = [[NSMenu alloc] initWithTitle: @"Network Browser"];
+  NSMenuItem *item;
+  NSMenu *menu;
+
   /* Application menu */
-  NSMenuItem *appMenuItem = [[NSMenuItem alloc] initWithTitle:@"NetworkBrowser" action:NULL keyEquivalent:@""];
-  [mainMenu addItem:appMenuItem];
-  
-  NSMenu *appMenu = [[NSMenu alloc] init];
-  [appMenuItem setSubmenu:appMenu];
-  
-  [appMenu addItemWithTitle:@"About Network Browser" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
-  [appMenu addItem:[NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle:@"Quit Network Browser" action:@selector(terminate:) keyEquivalent:@"q"];
-  
-  RELEASE(appMenu);
-  RELEASE(appMenuItem);
-  
+  item = [[NSMenuItem alloc] initWithTitle: @"Network Browser"
+                                    action: NULL
+                             keyEquivalent: @""];
+  menu = [[NSMenu alloc] initWithTitle: @"Network Browser"];
+  [menu addItemWithTitle: @"About Network Browser"
+                  action: @selector(orderFrontStandardAboutPanel:)
+           keyEquivalent: @""];
+  [menu addItem: [NSMenuItem separatorItem]];
+  [menu addItemWithTitle: @"Hide Network Browser"
+                  action: @selector(hide:)
+           keyEquivalent: @"h"];
+  [menu addItemWithTitle: @"Hide Others"
+                  action: @selector(hideOtherApplications:)
+           keyEquivalent: @""];
+  [menu addItemWithTitle: @"Show All"
+                  action: @selector(unhideAllApplications:)
+           keyEquivalent: @""];
+  [menu addItem: [NSMenuItem separatorItem]];
+  [menu addItemWithTitle: @"Quit Network Browser"
+                  action: @selector(terminate:)
+           keyEquivalent: @"q"];
+  [item setSubmenu: menu];
+  [mainMenu addItem: item];
+  RELEASE(menu);
+  RELEASE(item);
+
   /* File menu */
-  NSMenuItem *fileMenuItem = [[NSMenuItem alloc] initWithTitle:@"File" action:NULL keyEquivalent:@""];
-  [mainMenu addItem:fileMenuItem];
-  
-  NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:@"File"];
-  [fileMenuItem setSubmenu:fileMenu];
-  
-  [fileMenu addItemWithTitle:@"Open" action:@selector(openSelectedServiceInBrowser:) keyEquivalent:@"o"];
-  [fileMenu addItem:[NSMenuItem separatorItem]];
-  [fileMenu addItemWithTitle:@"Close Window" action:@selector(performClose:) keyEquivalent:@"w"];
-  
-  RELEASE(fileMenu);
-  RELEASE(fileMenuItem);
-  
-  /* Edit menu */
-  NSMenuItem *editMenuItem = [[NSMenuItem alloc] initWithTitle:@"Edit" action:NULL keyEquivalent:@""];
-  [mainMenu addItem:editMenuItem];
-  
-  NSMenu *editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
-  [editMenuItem setSubmenu:editMenu];
-  
-  [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
-  [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
-  [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
-  [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
-  
-  RELEASE(editMenu);
-  RELEASE(editMenuItem);
-  
-  /* Help menu */
-  NSMenuItem *helpMenuItem = [[NSMenuItem alloc] initWithTitle:@"Help" action:NULL keyEquivalent:@""];
-  [mainMenu addItem:helpMenuItem];
-  
-  NSMenu *helpMenu = [[NSMenu alloc] initWithTitle:@"Help"];
-  [helpMenuItem setSubmenu:helpMenu];
-  
-  [helpMenu addItemWithTitle:@"About Network Browser" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
-  
-  RELEASE(helpMenu);
-  RELEASE(helpMenuItem);
-  
-  [NSApp setMainMenu:mainMenu];
+  item = [[NSMenuItem alloc] initWithTitle: @"File"
+                                    action: NULL
+                             keyEquivalent: @""];
+  menu = [[NSMenu alloc] initWithTitle: @"File"];
+  [menu addItemWithTitle: @"Open"
+                  action: @selector(openSelectedServiceInBrowser:)
+           keyEquivalent: @"o"];
+  [item setSubmenu: menu];
+  [mainMenu addItem: item];
+  RELEASE(menu);
+  RELEASE(item);
+
+  /* Edit menu: everything shown is read-only, so only copying applies. */
+  item = [[NSMenuItem alloc] initWithTitle: @"Edit"
+                                    action: NULL
+                             keyEquivalent: @""];
+  menu = [[NSMenu alloc] initWithTitle: @"Edit"];
+  [menu addItemWithTitle: @"Copy"
+                  action: @selector(copy:)
+           keyEquivalent: @"c"];
+  [menu addItemWithTitle: @"Select All"
+                  action: @selector(selectAll:)
+           keyEquivalent: @"a"];
+  [item setSubmenu: menu];
+  [mainMenu addItem: item];
+  RELEASE(menu);
+  RELEASE(item);
+
+  /* Window menu */
+  item = [[NSMenuItem alloc] initWithTitle: @"Window"
+                                    action: NULL
+                             keyEquivalent: @""];
+  menu = [[NSMenu alloc] initWithTitle: @"Window"];
+  [menu addItemWithTitle: @"Minimize"
+                  action: @selector(performMiniaturize:)
+           keyEquivalent: @"m"];
+  [menu addItemWithTitle: @"Zoom"
+                  action: @selector(performZoom:)
+           keyEquivalent: @""];
+  [menu addItemWithTitle: @"Close"
+                  action: @selector(performClose:)
+           keyEquivalent: @"w"];
+  [item setSubmenu: menu];
+  [mainMenu addItem: item];
+  [NSApp setWindowsMenu: menu];
+  RELEASE(menu);
+  RELEASE(item);
+
+  [NSApp setMainMenu: mainMenu];
   RELEASE(mainMenu);
 }
 
