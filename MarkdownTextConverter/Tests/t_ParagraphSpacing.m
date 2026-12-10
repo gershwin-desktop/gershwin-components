@@ -7,6 +7,7 @@
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "MarkdownConsumer.h"
+#import "GSTestPlainTheme.h"
 
 static NSAttributedString *
 parse(NSString *markdown)
@@ -32,6 +33,7 @@ int main(void)
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
 
   /* The converter picks its fonts, which needs the backend */
+  GSTestUsePlainTheme();
   [NSApplication sharedApplication];
 
   /* Blank lines end blocks but never become empty paragraphs */

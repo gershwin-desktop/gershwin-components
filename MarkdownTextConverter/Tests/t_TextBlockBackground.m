@@ -8,6 +8,7 @@
 #import "Testing.h"
 #import "MarkdownConsumer.h"
 #import "TextBlockLayoutManager.h"
+#import "GSTestPlainTheme.h"
 
 static const CGFloat ContainerWidth = 300.0;
 
@@ -16,6 +17,7 @@ int main(void)
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
 
   /* The converter picks its fonts, which needs the backend */
+  GSTestUsePlainTheme();
   [NSApplication sharedApplication];
 
   NSString *markdown = @"Before\n\n```\nfirst\nsecond\n```\nAfter\n";

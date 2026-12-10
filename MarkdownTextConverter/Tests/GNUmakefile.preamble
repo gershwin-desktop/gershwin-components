@@ -7,3 +7,6 @@ t_ParagraphSpacing_TOOL_LIBS += -lgnustep-gui
 t_TextBlockBackground_OBJC_FILES += ../MarkdownConsumer.m ../CodeTextBlock.m \
     ../TextBlockLayoutManager.m
 t_TextBlockBackground_TOOL_LIBS += -lgnustep-gui
+
+# GUI tools start in the plain theme (GSTestPlainTheme.h says why)
+ADDITIONAL_INCLUDE_DIRS += -I../../Tests

@@ -11,6 +11,7 @@
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "PlayerMenu.h"
+#import "GSTestPlainTheme.h"
 
 static void collect(NSMenu *menu, NSString *path, NSMutableArray *out)
 {
@@ -42,6 +43,7 @@ static NSMenuItem *find(NSArray *items, NSString *path)
 int main(void)
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
+  GSTestUsePlainTheme();
   [NSApplication sharedApplication];
   id target = [[NSObject new] autorelease];
   NSMenu *menu = [PlayerMenu mainMenuWithTarget: target];

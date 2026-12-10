@@ -14,6 +14,7 @@
 
 /* Unit under test: compile its implementation directly into this TU. */
 #include "../../BookTextExtraction.m"
+#import "GSTestPlainTheme.h"
 
 int main(void)
 {
@@ -24,6 +25,7 @@ int main(void)
       fprintf(stderr, "t_CopyToPasteboard needs DISPLAY (a private Xvfb)\n");
       return 1;
     }
+  GSTestUsePlainTheme();
   [NSApplication sharedApplication];
 
   /* --- written to a private pasteboard as plain text and RTF --- */

@@ -9,3 +9,6 @@ t_StickyNoteViewCursor_TOOL_LIBS += -lgnustep-gui
 
 t_StickyNoteDocumentScrollPosition_OBJC_FILES += ../../StickyNoteDocument.m ../../StickyNoteColors.m
 t_StickyNoteDocumentScrollPosition_TOOL_LIBS += -lgnustep-gui
+
+# GUI tools start in the plain theme (GSTestPlainTheme.h says why)
+ADDITIONAL_INCLUDE_DIRS += -I../../../Tests

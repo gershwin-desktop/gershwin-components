@@ -8,6 +8,8 @@ ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
 ADDITIONAL_OBJCFLAGS += -fobjc-runtime=gnustep-2.0 -Wno-unused-parameter
 ADDITIONAL_INCLUDE_DIRS += -I../.. -I../../MenuExtras/BatteryExtra
+# GUI tools start in the plain theme (GSTestPlainTheme.h says why)
+ADDITIONAL_INCLUDE_DIRS += -I../../../Tests
 
 # BatteryExtra.m's default -createLidArmerWithUnsupportedReason: references
 # EnergyLidBackend, so any tool linking the real BatteryExtra.m needs it too

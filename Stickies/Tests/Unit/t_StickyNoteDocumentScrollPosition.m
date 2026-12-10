@@ -8,12 +8,14 @@
 #import <Foundation/Foundation.h>
 #import "ObjectTesting.h"
 #import "StickyNoteDocument.h"
+#import "GSTestPlainTheme.h"
 
 int main(void)
 {
     @autoreleasepool {
         /* StickyNoteDocument falls back to NSFont fontWithName:, which needs
          * a backend connection - run this tool against a private Xvfb. */
+        GSTestUsePlainTheme();
         [NSApplication sharedApplication];
 
         START_SET("scroll position round-trips through the saved database")

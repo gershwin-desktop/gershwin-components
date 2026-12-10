@@ -28,6 +28,7 @@
 #include <fcntl.h>
 #include <stdlib.h>
 #include <unistd.h>
+#import "GSTestPlainTheme.h"
 
 /* Zombies report a message to a freed object on stderr, so the set below
  * reads stderr back from a file instead of hoping for a crash. */
@@ -128,6 +129,7 @@ int main(int argc, char **argv)
     return 1;
   }
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
+  GSTestUsePlainTheme();
   [NSApplication sharedApplication];
 
   ClockExtra *e = [[ClockExtra alloc] init];

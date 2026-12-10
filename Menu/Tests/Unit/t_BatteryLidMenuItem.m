@@ -21,6 +21,7 @@
 #import "BatteryExtra.h"
 #import "GSMenuExtraContext.h"
 #import "EnergyLidCloseOnce.h"
+#import "GSTestPlainTheme.h"
 
 @interface FakeLidEventSource2 : NSObject <EnergyLidEventSource>
 {
@@ -111,6 +112,7 @@ static NSMenuItem *FindLidItem(NSMenu *menu)
 
 int main(void)
 {
+  GSTestUsePlainTheme();
   [NSApplication sharedApplication];
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
 

@@ -11,10 +11,12 @@
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "PlayerViews.h"
+#import "GSTestPlainTheme.h"
 
 int main(void)
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
+  GSTestUsePlainTheme();
   [NSApplication sharedApplication];
 
   START_SET("labels")

@@ -105,4 +105,7 @@ ADDITIONAL_INCLUDE_DIRS += \
     -I$(SOURCES)/Backend/Parsers \
     -I..
 
+# GUI tools start in the plain theme (GSTestPlainTheme.h says why)
+ADDITIONAL_INCLUDE_DIRS += -I../../../Tests
+
 include $(GNUSTEP_MAKEFILES)/test-tool.make

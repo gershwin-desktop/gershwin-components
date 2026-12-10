@@ -22,6 +22,7 @@
 #import "DUStorageDevice.h"
 #import "DUStorageManager.h"
 #import "DUStorageVolume.h"
+#import "GSTestPlainTheme.h"
 
 @interface DUDeviceBrowserController (TestAccess)
 @property (nonatomic, strong) NSOutlineView *outlineView;
@@ -68,6 +69,7 @@ static NSArray *FreshTree(void)
 int main(void)
 {
     NSAutoreleasePool *arp = [NSAutoreleasePool new];
+    GSTestUsePlainTheme();
     [NSApplication sharedApplication];
 
     TestTreeManager *manager = [[TestTreeManager alloc]

@@ -4,3 +4,6 @@
 ADDITIONAL_OBJCFLAGS += -Wno-protocol
 t_TextExtraction_TOOL_LIBS += -lgnustep-gui
 t_CopyToPasteboard_TOOL_LIBS += -lgnustep-gui
+
+# GUI tools start in the plain theme (GSTestPlainTheme.h says why)
+ADDITIONAL_INCLUDE_DIRS += -I../../../Tests

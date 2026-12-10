@@ -28,4 +28,7 @@ t_Render_BodyFont_OBJC_FILES = t_Render_BodyFont.m \
                                ../../Sources/Core/GSHelpManLocator.m \
                                ../../Sources/Rendering/GSHelpRenderer.m
 
+# GUI tools start in the plain theme (GSTestPlainTheme.h says why)
+ADDITIONAL_INCLUDE_DIRS += -I../../../Tests
+
 include $(GNUSTEP_MAKEFILES)/test-tool.make

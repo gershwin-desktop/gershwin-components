@@ -21,6 +21,7 @@
 #import "DUPartitionViewController.h"
 #import "DUStorageManager.h"
 #import "DUStorageObject.h"
+#import "GSTestPlainTheme.h"
 
 // Private controls of the panes, read the way the user sees them.
 @interface DUEraseViewController (TestAccess)
@@ -89,6 +90,7 @@ static void TypeName(id pane, NSTextField *field, NSString *text)
 int main(void)
 {
     NSAutoreleasePool *arp = [NSAutoreleasePool new];
+    GSTestUsePlainTheme();
     [NSApplication sharedApplication];
 
     DUMockStorageBackend *managerBackend = [[DUMockStorageBackend alloc] init];

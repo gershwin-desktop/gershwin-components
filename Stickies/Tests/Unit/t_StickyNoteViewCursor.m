@@ -8,6 +8,7 @@
 #import <Foundation/Foundation.h>
 #import "ObjectTesting.h"
 #import "StickyNoteView.h"
+#import "GSTestPlainTheme.h"
 
 #define RESIZE_HANDLE_SIZE 12.0
 
@@ -17,6 +18,7 @@ int main(void)
         /* StickyNoteView's initWithFrame: builds an NSTextView, and NSFont
          * needs a backend connection before it can be touched at all - run
          * this tool against a private Xvfb, never the user's :0. */
+        GSTestUsePlainTheme();
         [NSApplication sharedApplication];
 
         START_SET("resize handle geometry (cursor tracking rect)")

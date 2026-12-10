@@ -23,6 +23,7 @@
 #import "DUStorageDevice.h"
 #import "DUStorageManager.h"
 #import "TestControllableBackend.h"
+#import "GSTestPlainTheme.h"
 
 // The panes' button actions, driven the way a click would.
 @interface DUFirstAidViewController (TestAccess)
@@ -85,6 +86,7 @@ static DUStorageObject *Awake(DUControllableBackend *backend)
 int main(void)
 {
     NSAutoreleasePool *arp = [NSAutoreleasePool new];
+    GSTestUsePlainTheme();
     [NSApplication sharedApplication];
     // No confirmation panels in an unattended run.
     [[NSUserDefaults standardUserDefaults]

@@ -14,6 +14,7 @@
 #import "GSHelpNode.h"
 #import "GSHelpDocument.h"
 #import "GSHelpRenderer.h"
+#import "GSTestPlainTheme.h"
 
 static GSHelpText *Run(NSString *string, GSHelpTextStyle style)
 {
@@ -39,6 +40,7 @@ int main(void)
   GSHelpParagraph *para;
   NSAttributedString *out;
 
+  GSTestUsePlainTheme();
   [NSApplication sharedApplication];
   /* Resolve the title bar font before anything asks for the user font,
    * the order a titled window imposes in the app. */
