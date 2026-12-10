@@ -12,6 +12,12 @@
 #import "../MarkdownTextConverter/MarkdownConsumer.h"
 #import <AppKit/AppKit.h>
 
+// Document window geometry: a readable column, inset like a printed page
+static const CGFloat MRDocumentWidth = 640.0;
+static const CGFloat MRDocumentHeight = 760.0;
+static const CGFloat MRDocumentTextInset = 16.0;
+static const CGFloat MRCascadeOffset = 24.0;
+
 @implementation AppController
 
 - (void) applicationWillFinishLaunching: (NSNotification *)notifier
@@ -243,11 +249,24 @@
       return NO;
     }
 
-  NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 600, 800)
+  // A page-like column that never runs past the usable screen height
+  NSRect visible = [[NSScreen mainScreen] visibleFrame];
+  NSRect contentRect = NSMakeRect(0, 0, MRDocumentWidth,
+                                  MIN(MRDocumentHeight, NSHeight(visible) - MRCascadeOffset * 3));
+  NSWindow *window = [[NSWindow alloc] initWithContentRect: contentRect
                                                  styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
                                                    backing: NSBackingStoreBuffered
                                                      defer: NO];
   [window setTitle: [filename lastPathComponent]];
+
+  // Each new document steps down and right from the last, starting top left
+  static NSPoint cascadePoint;
+  if (NSEqualPoints(cascadePoint, NSZeroPoint))
+    {
+      cascadePoint = NSMakePoint(NSMinX(visible) + MRCascadeOffset,
+                                 NSMaxY(visible) - MRCascadeOffset);
+    }
+  cascadePoint = [window cascadeTopLeftFromPoint: cascadePoint];
 
   NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame: [[window contentView] bounds]];
   [scrollView setHasVerticalScroller: YES];
@@ -267,6 +286,7 @@
   // Set the attributed string
   [[textView textStorage] setAttributedString: content];
   [textView setEditable: NO];
+  [textView setTextContainerInset: NSMakeSize(MRDocumentTextInset, MRDocumentTextInset)];
 
   [scrollView setDocumentView: textView];
   [window setContentView: scrollView];
