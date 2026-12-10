@@ -11,6 +11,7 @@
 #import "StickyNoteColors.h"
 #import "StickyNoteDatabase.h"
 #import "StickiesAppDelegate.h"
+#import "StickyInfoPanel.h"
 
 #define TITLE_BAR_HEIGHT 22.0
 
@@ -180,6 +181,7 @@
 
 - (void)windowWillClose:(NSNotification *)notification
 {
+    [[StickyInfoPanel sharedPanel] noteWillClose:self];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [noteWindow setDelegate:nil];
 
@@ -263,28 +265,7 @@
 
 - (void)showNoteInfo
 {
-    NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
-    [formatter setDateStyle:NSDateFormatterMediumStyle];
-    [formatter setTimeStyle:NSDateFormatterShortStyle];
-
-    NSString *created = [formatter stringFromDate:creationDate];
-    NSString *modified = [formatter stringFromDate:modificationDate];
-
-    NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"Note Info"];
-    /* The color name doubles as the saved value, which is lowercase. */
-    [alert setInformativeText:[NSString stringWithFormat:
-        @"Created: %@\nModified: %@\nColor: %@\nCharacters: %lu",
-        created, modified,
-        [[StickyNoteColors nameForColor:noteColor] capitalizedString],
-        (unsigned long)[[[noteView textView] string] length]]];
-    /* Without an icon the theme draws its warning sign, which makes plain
-     * facts about the note look like a problem. */
-    [alert setAlertStyle:NSInformationalAlertStyle];
-    [alert setIcon:[NSApp applicationIconImage]];
-    [alert runModal];
-    [alert release];
-    [formatter release];
+    [[StickyInfoPanel sharedPanel] showForNote:self];
 }
 
 - (void)setNoteColor:(NSColor *)color
@@ -333,6 +314,7 @@
 - (void)windowDidBecomeKey:(NSNotification *)notification
 {
     [noteView setNeedsDisplay:YES];
+    [[StickyInfoPanel sharedPanel] noteDidChange:self];
 }
 
 - (void)windowDidResignKey:(NSNotification *)notification
@@ -343,6 +325,7 @@
 - (void)updateModificationDate
 {
     self.modificationDate = [NSDate date];
+    [[StickyInfoPanel sharedPanel] noteDidChange:self];
 }
 
 @end

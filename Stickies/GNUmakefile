@@ -15,6 +15,7 @@ Stickies_OBJC_FILES = \
 	StickyNoteDocument.m \
 	StickyNoteDatabase.m \
 	StickyNoteColors.m \
+	StickyInfoPanel.m \
 	StickyWorkArea.m
 
 Stickies_HEADER_FILES = \
@@ -25,6 +26,7 @@ Stickies_HEADER_FILES = \
 	StickyNoteDocument.h \
 	StickyNoteDatabase.h \
 	StickyNoteColors.h \
+	StickyInfoPanel.h \
 	StickyWorkArea.h
 
 Stickies_RESOURCE_FILES = \
