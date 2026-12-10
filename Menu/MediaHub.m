@@ -5,6 +5,7 @@
  */
 
 #import "MediaHub.h"
+#import "MenuRunLoopModes.h"
 
 #import "GSMediaPlayer2.h"
 #import "MPRISMediaController.h"
@@ -267,7 +268,7 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
     NSPort *receivePort = [connection receivePort];
     if (receivePort != nil) {
         @try {
-            [[NSRunLoop currentRunLoop] addPort:receivePort forMode:NSRunLoopCommonModes];
+            MenuAddPortToRunLoop(receivePort, [NSRunLoop currentRunLoop]);
         } @catch (NSException *e) {
             NSDebugLLog(@"gwcomp", @"MediaHub: cannot serve on the run loop: %@", e);
         }
@@ -311,7 +312,7 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
         return nil;
     }
     @try {
-        [[NSRunLoop currentRunLoop] addPort:receivePort forMode:NSRunLoopCommonModes];
+        MenuAddPortToRunLoop(receivePort, [NSRunLoop currentRunLoop]);
     } @catch (NSException *e) {
         NSDebugLLog(@"gwcomp", @"MediaHub: cannot take state changes: %@", e);
         return nil;

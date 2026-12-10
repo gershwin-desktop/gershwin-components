@@ -5,6 +5,7 @@
  */
 
 #import "GNUStepMenuImporter.h"
+#import "MenuRunLoopModes.h"
 #import "GNUStepMenuActionHandler.h"
 #import "AppMenuWidget.h"
 #import "MenuUtils.h"
@@ -297,11 +298,11 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         return NO;
     }
 
-    // Safely add receive port to run loop in common modes only (avoid adding many specific modes)
+    // Serve the menu server while a menu is open too (see MenuRunLoopModes.h)
     NSPort *receivePort = [connection receivePort];
     if (receivePort && [receivePort isKindOfClass:[NSPort class]]) {
         @try {
-            [[NSRunLoop currentRunLoop] addPort:receivePort forMode:NSRunLoopCommonModes];
+            MenuAddPortToRunLoop(receivePort, [NSRunLoop currentRunLoop]);
         } @catch (NSException *e) {
             NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Exception adding receive port to run loop: %@", e);
         }
@@ -365,7 +366,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                 if (receivePort && [receivePort isKindOfClass:[NSPort class]]) {
                     dispatch_async(dispatch_get_main_queue(), ^{
                         @try {
-                            [[NSRunLoop currentRunLoop] addPort:receivePort forMode:NSRunLoopCommonModes];
+                            MenuAddPortToRunLoop(receivePort, [NSRunLoop currentRunLoop]);
                         } @catch (NSException *ex) {
                             NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Exception adding receive port during retry: %@", ex);
                         }
@@ -396,7 +397,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
             if (receivePort && [receivePort isKindOfClass:[NSPort class]]) {
                 dispatch_async(dispatch_get_main_queue(), ^{
                     @try {
-                        [[NSRunLoop currentRunLoop] addPort:receivePort forMode:NSRunLoopCommonModes];
+                        MenuAddPortToRunLoop(receivePort, [NSRunLoop currentRunLoop]);
                     } @catch (NSException *e) {
                         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Exception adding receive port during retry: %@", e);
                     }
@@ -441,8 +442,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: MenuServer registration lost - re-registering");
         NSPort *oldPort = [self.menuServerConnection receivePort];
         if (oldPort) {
-            [[NSRunLoop currentRunLoop] removePort: oldPort
-                                           forMode: NSRunLoopCommonModes];
+            MenuRemovePortFromRunLoop(oldPort, [NSRunLoop currentRunLoop]);
         }
         [self.menuServerConnection invalidate];
         self.menuServerConnection = nil;

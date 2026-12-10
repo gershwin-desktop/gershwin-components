@@ -6,6 +6,7 @@
 
 
 #import "MenuController.h"
+#import "MenuRunLoopModes.h"
 #import "MenuBarView.h"
 #import "AppMenuWidget.h"
 #import "MenuProtocolManager.h"
@@ -927,7 +928,7 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
                                                                                                                      selector:@selector(logCPUUsageSample:)
                                                                                                                      userInfo:nil
                                                                                                                         repeats:YES];
-        [[NSRunLoop mainRunLoop] addTimer:self.cpuUsageLogTimer forMode:NSRunLoopCommonModes];
+        MenuAddTimerToRunLoop(self.cpuUsageLogTimer, [NSRunLoop mainRunLoop]);
 }
 
 - (void)stopCPUUsageLogging

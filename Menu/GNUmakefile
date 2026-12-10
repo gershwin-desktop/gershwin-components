@@ -77,6 +77,7 @@ Menu_OBJC_FILES = \
 
 # Header files
 Menu_HEADER_FILES = \
+	MenuRunLoopModes.h \
 	MenuApplication.h \
 	MenuController.h \
 	MenuProfiler.h \
