@@ -93,7 +93,21 @@ static const CGFloat TDNotesH = 70.0;
 
 - (void)dealloc
 {
+  /* The views keep plain (unretained) pointers back to us; clear them so
+   * nothing that outlives this object can message it. */
+  [_sidebarTable setDataSource: nil];
+  [_sidebarTable setDelegate: nil];
+  [_taskOutline setDataSource: nil];
+  [_taskOutline setDelegate: nil];
+  [_notesView setDelegate: nil];
+  [_window close];
   [_window release];
+  [_pullButton release];
+  [_pushButton release];
+  [_statusLabel release];
+  [_newListField release];
+  [_newTaskField release];
+  [_addSubtaskButton release];
   [_draggedTaskItems release];
   [_draggedListRows release];
   [super dealloc];
@@ -119,6 +133,11 @@ static const CGFloat TDNotesH = 70.0;
                                                       | NSMiniaturizableWindowMask | NSResizableWindowMask)
                                            backing: NSBackingStoreBuffered
                                              defer: NO];
+  /* This controller owns the window through _window; if closing it also
+   * released it, the window would be freed while AppKit still tracks it
+   * and the app would crash when it terminates after the last window
+   * closes, or on Quit. */
+  [_window setReleasedWhenClosed: NO];
   [_window setTitle: @"Todo"];
   [_window setMinSize: NSMakeSize(620.0, 380.0)];
 

@@ -50,12 +50,6 @@
   [[TDStore sharedStore] pullWithError: &pullError];
 }
 
-- (void)applicationWillTerminate: (NSNotification *)notification
-{
-  [_mainWindowController release];
-  _mainWindowController = nil;
-}
-
 - (void)showPreferences: (id)sender
 {
   [[TDPreferencesWindowController sharedController] showWindow];

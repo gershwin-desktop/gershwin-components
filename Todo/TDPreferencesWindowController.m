@@ -58,6 +58,9 @@ static const CGFloat TDPButtonH = 20.0;
                                          styleMask: (NSTitledWindowMask | NSClosableWindowMask)
                                            backing: NSBackingStoreBuffered
                                              defer: NO];
+  /* Owned by this shared controller and shown again on every
+   * Preferences..., so closing it must only hide it. */
+  [_window setReleasedWhenClosed: NO];
   [_window setTitle: @"Todo Preferences"];
   content = [_window contentView];
 
