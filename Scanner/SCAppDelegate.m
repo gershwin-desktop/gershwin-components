@@ -69,15 +69,18 @@
   m = [self addMenu: @"Scanner" to: main];
   [self add: @"About Scanner" action: @selector(orderFrontStandardAboutPanel:)
         key: @"" to: m];
+  [m addItem: [NSMenuItem separatorItem]];
   [self add: @"Preferences..." action: @selector(showPreferences:) key: @"," to: m];
   [m addItem: [NSMenuItem separatorItem]];
   [self add: @"Hide Scanner" action: @selector(hide:) key: @"h" to: m];
+  [self add: @"Hide Others" action: @selector(hideOtherApplications:) key: @"" to: m];
+  [self add: @"Show All" action: @selector(unhideAllApplications:) key: @"" to: m];
+  [m addItem: [NSMenuItem separatorItem]];
   [self add: @"Quit Scanner" action: @selector(terminate:) key: @"q" to: m];
 
   m = [self addMenu: @"File" to: main];
   [self add: @"Choose Scanner..." action: @selector(chooseScanner:) key: @"O" to: m];
   [self add: @"Show Saved File" action: @selector(showSavedFile:) key: @"" to: m];
-  [self add: @"Close" action: @selector(performClose:) key: @"w" to: m];
 
   m = [self addMenu: @"Edit" to: main];
   [self add: @"Cut" action: @selector(cut:) key: @"x" to: m];
@@ -113,6 +116,8 @@
 
   m = [self addMenu: @"Window" to: main];
   [self add: @"Minimize" action: @selector(performMiniaturize:) key: @"m" to: m];
+  [self add: @"Zoom" action: @selector(performZoom:) key: @"" to: m];
+  [self add: @"Close" action: @selector(performClose:) key: @"w" to: m];
   [NSApp setWindowsMenu: m];
 
   [NSApp setMainMenu: main];
