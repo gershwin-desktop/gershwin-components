@@ -86,7 +86,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
   CGFloat side = METRICS_CONTENT_SIDE_MARGIN;
   CGFloat topRowY = H - METRICS_CONTENT_TOP_MARGIN - METRICS_TEXT_INPUT_FIELD_HEIGHT;
-  CGFloat statusY = METRICS_SPACE_12;
+  CGFloat statusY = METRICS_CONTENT_BOTTOM_MARGIN;
   CGFloat buttonsY = statusY + kStatusHeight + METRICS_SPACE_8;
   CGFloat tablesY = buttonsY + METRICS_BUTTON_HEIGHT;
   CGFloat tablesTop = topRowY - METRICS_SPACE_12;
