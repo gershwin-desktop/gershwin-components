@@ -63,6 +63,7 @@
 "Installation complete" = "Installation complete";
 "The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk." = "The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk.";
 "Restart" = "Restart";
+"Quit" = "Quit";
 
 /* Cancel dialog */
 "Cancel Installation?" = "Cancel Installation?";

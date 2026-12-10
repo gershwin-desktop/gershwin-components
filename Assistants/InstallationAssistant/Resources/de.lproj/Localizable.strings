@@ -63,6 +63,7 @@
 "Installation complete" = "Installation abgeschlossen";
 "The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk." = "Das Betriebssystem wurde erfolgreich installiert.\nBitte starten Sie Ihren Computer neu, um vom neuen Laufwerk zu starten.";
 "Restart" = "Neu starten";
+"Quit" = "Beenden";
 
 /* Cancel dialog */
 "Cancel Installation?" = "Installation abbrechen?";

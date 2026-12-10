@@ -126,7 +126,7 @@
         GSCompletionStep *errorStep = [[GSCompletionStep alloc]
             initWithCompletionMessage:msg success:NO];
         errorStep.title = NSLocalizedString(@"Installation Failed", @"");
-        errorStep.customContinueTitle = NSLocalizedString(@"Close", @"");
+        errorStep.customContinueTitle = NSLocalizedString(@"Quit", @"");
         errorStep.hideNavigationButtons = NO;
 
         [_assistantWindow.steps removeAllObjects];
