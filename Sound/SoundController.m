@@ -1010,15 +1010,15 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
 {
     unavailableLabel = [[NSTextField alloc] initWithFrame:
                         NSMakeRect(50, kPaneHeight/2 - 30, kPaneWidth - 100, 60)];
-    [unavailableLabel setStringValue:@"No audio system available.\n\n"
-                                     @"Please check your audio hardware and drivers."];
+    [unavailableLabel setStringValue:@"Sound is not available.\n\n"
+                                     @"No sound hardware was found, or its driver is not loaded."];
     [unavailableLabel setBezeled:NO];
     [unavailableLabel setEditable:NO];
     [unavailableLabel setSelectable:NO];
     [unavailableLabel setDrawsBackground:NO];
     [unavailableLabel setAlignment:NSCenterTextAlignment];
-    [unavailableLabel setFont:[NSFont systemFontOfSize:14]];
-    [unavailableLabel setTextColor:[NSColor grayColor]];
+    [unavailableLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [unavailableLabel setTextColor:[NSColor disabledControlTextColor]];
     [unavailableLabel setHidden:YES];
     [mainView addSubview:unavailableLabel];
     [unavailableLabel release];
