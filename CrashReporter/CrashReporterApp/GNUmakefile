@@ -14,6 +14,9 @@ CrashReporter_OBJC_FILES = \
     ../Library/GSCrashPlatformGeneric.m
 CrashReporter_C_FILES = ../Library/gscrash_marker.c
 
+CrashReporter_APPLICATION_ICON = CrashReporter.png
+CrashReporter_RESOURCE_FILES = CrashReporter.png
+
 ADDITIONAL_OBJCFLAGS += -fobjc-arc $(shell gnustep-config --objc-flags) -I$(CURDIR)/../Library
 ADDITIONAL_CFLAGS += -I$(CURDIR)/../Library
 
