@@ -264,7 +264,8 @@ static const CGFloat TDNotesH = 70.0;
 
   _notesView = [[NSTextView alloc] initWithFrame: NSZeroRect];
   [_notesView setDelegate: self];
-  [_notesView setFont: [NSFont systemFontOfSize: 12.0]];
+  /* The size of the entry fields, so typed notes read like the task titles */
+  [_notesView setFont: [NSFont systemFontOfSize: 13.0]];
   [_notesView setRichText: NO];
   [_notesView setEditable: NO];
   /* An NSTextView left at its defaults inside a scroll view grows to its
