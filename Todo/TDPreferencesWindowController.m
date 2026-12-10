@@ -7,13 +7,55 @@
 #import "TDPreferencesWindowController.h"
 #import "TDPreferences.h"
 
-static const CGFloat TDPMargin = 24.0;
+/* Layout metrics of the theme (AppearanceMetrics.h) */
+static const CGFloat TDPWidth = 460.0;
 static const CGFloat TDPTop = 15.0;
-static const CGFloat TDPLabelW = 110.0;
+static const CGFloat TDPSide = 24.0;
+static const CGFloat TDPBottom = 20.0;
 static const CGFloat TDPFieldH = 22.0;
-static const CGFloat TDPSpace8 = 8.0;
-static const CGFloat TDPSpace16 = 16.0;
+static const CGFloat TDPButtonW = 100.0;
 static const CGFloat TDPButtonH = 20.0;
+static const CGFloat TDPSpace8 = 8.0;
+static const CGFloat TDPSpace12 = 12.0;
+static const CGFloat TDPSpace16 = 16.0;
+static const CGFloat TDPSpace20 = 20.0;
+
+static NSTextField *
+TDPText (NSString *text, NSFont *font, CGFloat width)
+{
+  NSTextField *field = [[[NSTextField alloc] initWithFrame: NSZeroRect] autorelease];
+  CGFloat inset = 2.0;
+  NSRect fit;
+
+  [field setStringValue: text];
+  [field setFont: font];
+  [field setEditable: NO];
+  [field setSelectable: NO];
+  [field setBordered: NO];
+  [field setDrawsBackground: NO];
+  [[field cell] setWraps: YES];
+  /* GNUstep sizes a wrapping cell as one line, so measure the text at the
+     width it wraps to */
+  fit = [text boundingRectWithSize: NSMakeSize(width - 2 * inset, CGFLOAT_MAX)
+                           options: NSStringDrawingUsesLineFragmentOrigin
+                        attributes: [NSDictionary dictionaryWithObject: font
+                                                                forKey: NSFontAttributeName]];
+  [field setFrameSize: NSMakeSize(width, ceil(NSHeight(fit)) + 2 * inset)];
+  return field;
+}
+
+static NSButton *
+TDPButton (NSString *title, id target, SEL action, CGFloat x)
+{
+  NSButton *button = [[[NSButton alloc] initWithFrame:
+    NSMakeRect(x, TDPBottom, TDPButtonW, TDPButtonH)] autorelease];
+
+  [button setTitle: title];
+  [button setBezelStyle: NSRoundedBezelStyle];
+  [button setTarget: target];
+  [button setAction: action];
+  return button;
+}
 
 @implementation TDPreferencesWindowController
 
@@ -44,17 +86,37 @@ static const CGFloat TDPButtonH = 20.0;
   [super dealloc];
 }
 
+/* An explanation on top, the two fields with right-aligned labels, a
+   note on where the token is kept, then Cancel and the default Save in
+   the lower right corner. */
 - (void)buildWindow
 {
-  NSRect frame = NSMakeRect(200.0, 200.0, 460.0, 150.0);
+  CGFloat textWidth = TDPWidth - 2 * TDPSide;
+  NSFont *small = [NSFont systemFontOfSize: 11.0];
+  NSTextField *intro = TDPText (
+    @"To keep your lists the same on several computers, Todo can save them "
+    @"in a gist on GitHub. Enter the gist and an access token that may "
+    @"change it.", [NSFont systemFontOfSize: 13.0], textWidth);
+  NSTextField *gistLabel = TDPText (@"Gist ID:", [NSFont systemFontOfSize: 13.0], 0);
+  NSTextField *tokenLabel = TDPText (@"Access Token:", [NSFont systemFontOfSize: 13.0], 0);
+  NSTextField *note;
+  NSButton *saveButton, *cancelButton;
   NSView *content;
-  NSTextField *gistLabel, *tokenLabel, *noteLabel;
-  NSButton *saveButton;
-  CGFloat w = frame.size.width;
-  CGFloat h = frame.size.height;
-  CGFloat y;
+  CGFloat labelWidth, fieldX, height, y;
 
-  _window = [[NSWindow alloc] initWithContentRect: frame
+  [gistLabel sizeToFit];
+  [tokenLabel sizeToFit];
+  labelWidth = MAX (NSWidth ([gistLabel frame]), NSWidth ([tokenLabel frame]));
+  fieldX = TDPSide + labelWidth + TDPSpace8;
+  note = TDPText (@"The gist ID is the last part of the gist's web address. "
+                  @"The token is kept with your other Todo preferences.",
+                  small, TDPWidth - TDPSide - fieldX);
+  [note setTextColor: [NSColor darkGrayColor]];
+
+  height = TDPTop + NSHeight ([intro frame]) + TDPSpace16
+    + TDPFieldH + TDPSpace12 + TDPFieldH + TDPSpace8 + NSHeight ([note frame])
+    + TDPSpace20 + TDPButtonH + TDPBottom;
+  _window = [[NSWindow alloc] initWithContentRect: NSMakeRect (0, 0, TDPWidth, height)
                                          styleMask: (NSTitledWindowMask | NSClosableWindowMask)
                                            backing: NSBackingStoreBuffered
                                              defer: NO];
@@ -64,62 +126,65 @@ static const CGFloat TDPButtonH = 20.0;
   [_window setTitle: @"Todo Preferences"];
   content = [_window contentView];
 
-  y = h - TDPTop - TDPFieldH;
-  gistLabel = [[[NSTextField alloc] initWithFrame: NSMakeRect(TDPMargin, y, TDPLabelW, TDPFieldH)] autorelease];
-  [gistLabel setStringValue: @"Gist ID:"];
-  [gistLabel setEditable: NO];
-  [gistLabel setBordered: NO];
-  [gistLabel setDrawsBackground: NO];
-  [content addSubview: gistLabel];
-
-  _gistIdField = [[NSTextField alloc] initWithFrame:
-    NSMakeRect(TDPMargin + TDPLabelW + TDPSpace8, y, w - TDPMargin * 2 - TDPLabelW - TDPSpace8, TDPFieldH)];
-  [_gistIdField setStringValue: ([TDPreferences gistId] != nil) ? [TDPreferences gistId] : @""];
-  [content addSubview: _gistIdField];
-  [_gistIdField release];
+  y = height - TDPTop - NSHeight ([intro frame]);
+  [intro setFrameOrigin: NSMakePoint (TDPSide, y)];
+  [content addSubview: intro];
 
   y -= TDPSpace16 + TDPFieldH;
-  tokenLabel = [[[NSTextField alloc] initWithFrame: NSMakeRect(TDPMargin, y, TDPLabelW, TDPFieldH)] autorelease];
-  [tokenLabel setStringValue: @"Access token:"];
-  [tokenLabel setEditable: NO];
-  [tokenLabel setBordered: NO];
-  [tokenLabel setDrawsBackground: NO];
-  [content addSubview: tokenLabel];
+  _gistIdField = [[NSTextField alloc] initWithFrame:
+    NSMakeRect (fieldX, y, TDPWidth - TDPSide - fieldX, TDPFieldH)];
+  [content addSubview: _gistIdField];
+  [_gistIdField release];
+  [gistLabel setFrameOrigin: NSMakePoint (fieldX - TDPSpace8 - NSWidth ([gistLabel frame]),
+    floor (y + (TDPFieldH - NSHeight ([gistLabel frame])) / 2))];
+  [content addSubview: gistLabel];
 
+  y -= TDPSpace12 + TDPFieldH;
   _tokenField = [[NSSecureTextField alloc] initWithFrame:
-    NSMakeRect(TDPMargin + TDPLabelW + TDPSpace8, y, w - TDPMargin * 2 - TDPLabelW - TDPSpace8, TDPFieldH)];
-  [_tokenField setStringValue: ([TDPreferences token] != nil) ? [TDPreferences token] : @""];
+    NSMakeRect (fieldX, y, TDPWidth - TDPSide - fieldX, TDPFieldH)];
   [content addSubview: _tokenField];
   [_tokenField release];
+  [tokenLabel setFrameOrigin: NSMakePoint (fieldX - TDPSpace8 - NSWidth ([tokenLabel frame]),
+    floor (y + (TDPFieldH - NSHeight ([tokenLabel frame])) / 2))];
+  [content addSubview: tokenLabel];
 
-  y -= TDPSpace16 + 14.0;
-  noteLabel = [[[NSTextField alloc] initWithFrame: NSMakeRect(TDPMargin, y, w - TDPMargin * 2, 28.0)] autorelease];
-  [noteLabel setStringValue: @"Stored in this account's defaults for now; Keychain.app will hold it once available."];
-  [noteLabel setFont: [NSFont systemFontOfSize: 11.0]];
-  [noteLabel setTextColor: [NSColor darkGrayColor]];
-  [noteLabel setEditable: NO];
-  [noteLabel setBordered: NO];
-  [noteLabel setDrawsBackground: NO];
-  [content addSubview: noteLabel];
+  y -= TDPSpace8 + NSHeight ([note frame]);
+  [note setFrameOrigin: NSMakePoint (fieldX, y)];
+  [content addSubview: note];
 
-  saveButton = [[[NSButton alloc] initWithFrame:
-    NSMakeRect(w - TDPMargin - 100.0, TDPTop, 100.0, TDPButtonH)] autorelease];
-  [saveButton setTitle: @"Save"];
-  [saveButton setBezelStyle: NSRoundedBezelStyle];
-  [saveButton setTarget: self];
-  [saveButton setAction: @selector(save:)];
+  saveButton = TDPButton (@"Save", self, @selector(save:),
+                          TDPWidth - TDPSide - TDPButtonW);
+  [saveButton setKeyEquivalent: @"\r"];
   [content addSubview: saveButton];
+  cancelButton = TDPButton (@"Cancel", self, @selector(cancel:),
+                            NSMinX ([saveButton frame]) - TDPSpace12 - TDPButtonW);
+  [cancelButton setKeyEquivalent: @"\e"];
+  [content addSubview: cancelButton];
+
+  [_gistIdField setNextKeyView: _tokenField];
+  [_tokenField setNextKeyView: _gistIdField];
+  [_window setInitialFirstResponder: _gistIdField];
+  [_window center];
 }
 
+/* Every opening starts from what is saved, so Cancel leaves no trace */
 - (void)showWindow
 {
+  [_gistIdField setStringValue: ([TDPreferences gistId] != nil) ? [TDPreferences gistId] : @""];
+  [_tokenField setStringValue: ([TDPreferences token] != nil) ? [TDPreferences token] : @""];
   [_window makeKeyAndOrderFront: nil];
+  [_window makeFirstResponder: _gistIdField];
 }
 
 - (void)save: (id)sender
 {
   [TDPreferences setGistId: [_gistIdField stringValue]];
   [TDPreferences setToken: [_tokenField stringValue]];
+  [_window orderOut: nil];
+}
+
+- (void)cancel: (id)sender
+{
   [_window orderOut: nil];
 }
 
