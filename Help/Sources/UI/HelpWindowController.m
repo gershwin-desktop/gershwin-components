@@ -718,8 +718,8 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
 
 #pragma mark Welcome document
 
-/* Built-in sample so the UI renders real content before any parser
- * exists; exercises every node kind the renderer supports. */
+/* The page shown before anything is chosen: it tells the user where the
+ * help is and how to move around in it, in the words of the window. */
 - (GSHelpDocument *)welcomeDocument
 {
     GSHelpDocument *document = [GSHelpDocument new];
@@ -735,11 +735,8 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
     [root appendNode: h1];
 
     GSHelpParagraph *intro = [GSHelpParagraph new];
-    [intro appendNode: [self textRun: @"This viewer displays " style: GSHelpTextStylePlain]];
-    [intro appendNode: [self textRun: @"Markdown" style: GSHelpTextStyleBold]];
-    [intro appendNode: [self textRun: @", " style: GSHelpTextStylePlain]];
-    [intro appendNode: [self textRun: @"man" style: GSHelpTextStyleItalic]];
-    [intro appendNode: [self textRun: @" and GSdoc documentation in one native interface. Select any text to copy it." style: GSHelpTextStylePlain]];
+    [intro appendNode: [self textRun: @"Help collects the guides of your applications and "
+                                      @"the manual pages of command line tools in one place." style: GSHelpTextStylePlain]];
     [root appendNode: intro];
 
     GSHelpAnchor *startAnchor = [GSHelpAnchor new];
@@ -747,70 +744,39 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
     [root appendNode: startAnchor];
 
     GSHelpHeading *h2 = [GSHelpHeading new];
-    h2.text = @"Getting Started";
+    h2.text = @"Finding Your Way";
     h2.level = 2;
     [root appendNode: h2];
 
-    GSHelpParagraph *openPara = [GSHelpParagraph new];
-    [openPara appendNode: [self textRun: @"Open a document from the command line:" style: GSHelpTextStylePlain]];
-    [root appendNode: openPara];
-
     GSHelpList *steps = [GSHelpList new];
-    [steps appendNode: [self listItemWithTexts: @[@"Pass a file path to Help.app"]]];
-    [steps appendNode: [self listItemWithTexts: @[@"Use the contents list on the left to jump between sections"]]];
-    GSHelpListItem *nestedParent = [self listItemWithTexts: @[@"Supported sources"]];
-    GSHelpList *nested = [GSHelpList new];
-    nested.ordered = YES;
-    [nested appendNode: [self listItemWithTexts: @[@"Markdown documents"]]];
-    GSHelpListItem *manItem = [self listItemWithTexts: @[@"Unix man pages"]];
-    [manItem appendNode: [self textRun: @" (monospace)" style: GSHelpTextStyleCode]];
-    [nested appendNode: manItem];
-    [nestedParent appendNode: nested];
-    [steps appendNode: nestedParent];
+    [steps appendNode: [self listItemWithTexts: @[@"Choose a topic in the list on the left to read it."]]];
+    [steps appendNode: [self listItemWithTexts: @[@"Type a word in the Search Help field to list only the topics whose names contain it."]]];
+    [steps appendNode: [self listItemWithTexts: @[@"Click Back and Forward to return to pages you have already read."]]];
+    [steps appendNode: [self listItemWithTexts: @[@"Select text and choose Edit > Copy to use it elsewhere."]]];
     [root appendNode: steps];
 
     GSHelpHeading *h3 = [GSHelpHeading new];
-    h3.text = @"Example Command";
-    h3.level = 3;
+    h3.text = @"What You Find Here";
+    h3.level = 2;
     [root appendNode: h3];
-
-    GSHelpCodeBlock *code = [GSHelpCodeBlock new];
-    code.code = @"Help.app README.md\nHelp.app --man ls";
-    code.language = @"shell";
-    [root appendNode: code];
-
-    GSHelpQuote *quote = [GSHelpQuote new];
-    GSHelpParagraph *quotePara = [GSHelpParagraph new];
-    [quotePara appendNode: [self textRun: @"Documentation is displayed natively - no web engine involved." style: GSHelpTextStylePlain]];
-    [quote appendNode: quotePara];
-    [root appendNode: quote];
-
-    GSHelpParagraph *linkPara = [GSHelpParagraph new];
-    GSHelpLink *link = [GSHelpLink new];
-    link.target = @"help://app/welcome/getting-started";
-    [link appendLabelRun: @"Getting started section" style: GSHelpTextStylePlain];
-    [linkPara appendNode: link];
-    [linkPara appendNode: [self textRun: @" links resolve inside the documentation." style: GSHelpTextStylePlain]];
-    [root appendNode: linkPara];
-
-    GSHelpHeading *h4 = [GSHelpHeading new];
-    h4.text = @"Format Overview";
-    h4.level = 4;
-    [root appendNode: h4];
 
     GSHelpTable *table = [GSHelpTable new];
     GSHelpTableRow *header = [GSHelpTableRow new];
-    [header appendCellWithText: @"Format"];
-    [header appendCellWithText: @"Used for"];
+    [header appendCellWithText: @"Group"];
+    [header appendCellWithText: @"Contents"];
     [table appendNode: header];
     GSHelpTableRow *row1 = [GSHelpTableRow new];
-    [row1 appendCellWithText: @"Markdown"];
-    [row1 appendCellWithText: @"Application guides"];
+    [row1 appendCellWithText: @"Applications"];
+    [row1 appendCellWithText: @"Guides to the applications on this computer"];
     [table appendNode: row1];
     GSHelpTableRow *row2 = [GSHelpTableRow new];
-    [row2 appendCellWithText: @"man"];
-    [row2 appendCellWithText: @"Command line tools"];
+    [row2 appendCellWithText: @"Manual Pages"];
+    [row2 appendCellWithText: @"How to use command line tools"];
     [table appendNode: row2];
+    GSHelpTableRow *row3 = [GSHelpTableRow new];
+    [row3 appendCellWithText: @"Documentation"];
+    [row3 appendCellWithText: @"Other documents installed with the system"];
+    [table appendNode: row3];
     [root appendNode: table];
 
     document.rootNode = root;
