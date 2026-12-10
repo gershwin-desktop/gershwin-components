@@ -1,8 +1,9 @@
 #!/usr/bin/env run_uitest
 # ColorAssistant: the display-calibrator assistant must start and show its
-# window and main menu, then quit with the standard Cmd+Q shortcut.  The
-# window shows either the calibration wizard (on a system with a calibratable
-# display) or an explicit error page (headless/Xvfb systems), never hangs.
+# window and the standard application, Edit and Window menus, then quit with
+# the standard Cmd+Q shortcut.  The window shows either the calibration
+# wizard (on a system with a calibratable display) or an explicit error page
+# (headless/Xvfb systems), never hangs.
 #
 # Leaves the computer as it was found: the app is quit at the end.
 #
@@ -10,12 +11,16 @@
 launch application "ColorAssistant"
 wait until window "Color Assistant" timeout 15s
 assert window "Color Assistant"
-assert menu item "ColorAssistant/About" exists
-assert menu item "File/Quit" enabled
-assert menu item "File/Quit" shortcut "Cmd+Q"
+assert menu item "Color Assistant/About Color Assistant" exists
+assert menu item "Color Assistant/Hide Color Assistant" shortcut "Cmd+H"
+assert menu item "Color Assistant/Quit Color Assistant" enabled
+assert menu item "Color Assistant/Quit Color Assistant" shortcut "Cmd+Q"
+assert menu item "Edit/Copy" shortcut "Cmd+C"
+assert menu item "Window/Minimize" shortcut "Cmd+M"
+assert not exists menu item "File/Quit"
 activate application "ColorAssistant"
-wait until menu bar "ColorAssistant" timeout 10s
-press "Alt+Q"
+wait until menu bar "Color Assistant" timeout 10s
+press key "Cmd+Q"
 wait until not exists window "Color Assistant" timeout 5s
 assert not exists application "ColorAssistant"
 log "ColorAssistant starts, shows its wizard or error page and quits"
