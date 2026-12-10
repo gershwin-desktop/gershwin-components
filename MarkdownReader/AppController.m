@@ -177,10 +177,6 @@
 
 - (void) applicationDidFinishLaunching: (NSNotification *)notifier
 {
-  // Attempt to open a document immediately if none are open
-  // We use performSelector:withObject:afterDelay: to let the event loop start first
-  [self performSelector:@selector(openDocument:) withObject:nil afterDelay:0.1];
-
   // Some platforms may add a disabled app-name top menu entry after launch; remove any spurious instances
   [self performSelector:@selector(_removeSpuriousAppMenuItems) withObject:nil afterDelay:0.25];
 
@@ -193,6 +189,20 @@
                                            selector:@selector(_removeSpuriousAppMenuItems)
                                                name:NSApplicationDidUpdateNotification
                                              object:nil];
+}
+
+// Launched without a document: ask for one, as there is nothing to show yet.
+// AppKit skips this when the app was started to open files.
+- (BOOL) applicationShouldOpenUntitledFile: (NSApplication *)sender
+{
+  return YES;
+}
+
+- (BOOL) applicationOpenUntitledFile: (NSApplication *)sender
+{
+  // Deferred so the modal panel runs once the event loop is up
+  [self performSelector: @selector(openDocument:) withObject: nil afterDelay: 0.0];
+  return YES;
 }
 
 - (void) openDocument: (id)sender
