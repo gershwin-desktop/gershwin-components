@@ -285,9 +285,13 @@ static NSString * const kDefaultsConfirmDestructive =
             [_formatPopup selectItemAtIndex:firstEnabled];
         }
 
-        // Prefill with the current display name; users usually keep it.
+        // Prefill with the volume's current name; users usually keep it.
+        // A whole disk's name describes the hardware, not a volume.
         if (!nameEdited) {
-            self.prefilledName = object.displayName ?: @"";
+            self.prefilledName =
+                object.type == DUStorageObjectTypeDevice
+                    ? NSLocalizedString(@"Untitled", nil)
+                    : (object.displayName ?: @"");
             _nameField.stringValue = self.prefilledName;
         }
     } else {
