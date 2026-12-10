@@ -310,16 +310,17 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
                                  METRICS_BUTTON_SMALL_HEIGHT)];
     stopButton.title = NSLocalizedString(@"Stop", nil);
     stopButton.bezelStyle = NSRoundedBezelStyle;
-    stopButton.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    // Stop is an ordinary push button, so it gets the regular size
+    stopButton.font = METRICS_FONT_SYSTEM_REGULAR_13;
     stopButton.autoresizingMask = NSViewMinXMargin;
     [stopButton setTarget:self];
     [stopButton setAction:@selector(stopClicked:)];
     [stopButton sizeToFit];
+    CGFloat stopWidth = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth(stopButton.frame));
     stopButton.frame = NSMakeRect(
-        NSWidth(content.frame) - METRICS_CONTENT_SIDE_MARGIN -
-            NSWidth(stopButton.frame),
-        (kOperationStripHeight - METRICS_BUTTON_SMALL_HEIGHT) / 2.0,
-        NSWidth(stopButton.frame), METRICS_BUTTON_SMALL_HEIGHT);
+        NSWidth(content.frame) - METRICS_CONTENT_SIDE_MARGIN - stopWidth,
+        (kOperationStripHeight - METRICS_BUTTON_HEIGHT) / 2.0,
+        stopWidth, METRICS_BUTTON_HEIGHT);
 
     [strip addSubview:bar];
     [strip addSubview:status];
