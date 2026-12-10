@@ -9,6 +9,9 @@ MarkdownReader_OBJC_FILES = main.m AppController.m \
 
 MarkdownReader_HEADER_FILES = AppController.h
 
+MarkdownReader_APPLICATION_ICON = MarkdownReader.png
+MarkdownReader_RESOURCE_FILES = MarkdownReader.png
+
 ADDITIONAL_INCLUDE_DIRS += -I../MarkdownTextConverter
 
 include $(GNUSTEP_MAKEFILES)/application.make
