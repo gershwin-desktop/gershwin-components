@@ -36,7 +36,8 @@
  * width from SPEC 36 (~220pt). */
 static const CGFloat kToolbarHeight = 40.0;
 static const CGFloat kButtonHeight = 20.0;
-static const CGFloat kButtonWidth = 64.0;
+static const CGFloat kButtonWidth = 100.0;
+static const CGFloat kButtonGap = 12.0;
 static const CGFloat kFieldHeight = 22.0;
 static const CGFloat kSidebarWidth = 220.0;
 static const CGFloat kToolbarPad = 12.0;
@@ -179,8 +180,9 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
       {
         _history = [GSHelpHistory new];
         [self buildWindow];
-        _currentURL = [NSURL URLWithString: kGSHelpWelcomeURL];
-        [self loadDocument: [self welcomeDocument]];
+        /* Through the history like any other page, so Back returns to
+         * the welcome page from the first document opened. */
+        [self displayURL: [NSURL URLWithString: kGSHelpWelcomeURL] push: YES];
         [self loadCatalog];
       }
     [_window makeKeyAndOrderFront: self];
@@ -229,18 +231,18 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
         NSMakeRect(kToolbarPad, (kToolbarHeight - kButtonHeight) / 2.0,
                    kButtonWidth, kButtonHeight)];
     [_forwardButton setFrame:
-        NSMakeRect(NSMaxX([_backButton frame]) + 8.0,
+        NSMakeRect(NSMaxX([_backButton frame]) + kButtonGap,
                    (kToolbarHeight - kButtonHeight) / 2.0,
                    kButtonWidth, kButtonHeight)];
     [_toolbar addSubview: _backButton];
     [_toolbar addSubview: _forwardButton];
 
     _searchField = [[NSSearchField alloc] initWithFrame:
-        NSMakeRect(2 * kToolbarPad + 2 * kButtonWidth,
+        NSMakeRect(2 * kToolbarPad + 2 * kButtonWidth + kButtonGap,
                    (kToolbarHeight - kFieldHeight) / 2.0,
-                   frame.size.width - (3 * kToolbarPad + 2 * kButtonWidth),
+                   frame.size.width - (3 * kToolbarPad + 2 * kButtonWidth + kButtonGap),
                    kFieldHeight)];
-    [[_searchField cell] setPlaceholderString: @"Search Documentation"];
+    [[_searchField cell] setPlaceholderString: @"Search Help"];
     [_searchField setTarget: self];
     [_searchField setAction: @selector(searchAction:)];
     [_toolbar addSubview: _searchField];
@@ -337,7 +339,9 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
     [_searchField setNextKeyView: _outline];
     [_outline setNextKeyView: _textView];
     [_textView setNextKeyView: _backButton];
-    [_window setInitialFirstResponder: _searchField];
+    /* Start in the contents list: a focused search field hides its
+     * placeholder, so the field would open blank and unexplained. */
+    [_window setInitialFirstResponder: _outline];
     content.searchField = _searchField;
 }
 
@@ -361,13 +365,13 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
         NSMakeRect(kToolbarPad, (kToolbarHeight - kButtonHeight) / 2.0,
                    kButtonWidth, kButtonHeight)];
     [_forwardButton setFrame:
-        NSMakeRect(NSMaxX([_backButton frame]) + 8.0,
+        NSMakeRect(NSMaxX([_backButton frame]) + kButtonGap,
                    (kToolbarHeight - kButtonHeight) / 2.0,
                    kButtonWidth, kButtonHeight)];
     [_searchField setFrame:
-        NSMakeRect(2 * kToolbarPad + 2 * kButtonWidth,
+        NSMakeRect(2 * kToolbarPad + 2 * kButtonWidth + kButtonGap,
                    (kToolbarHeight - kFieldHeight) / 2.0,
-                   width - (3 * kToolbarPad + 2 * kButtonWidth),
+                   width - (3 * kToolbarPad + 2 * kButtonWidth + kButtonGap),
                    kFieldHeight)];
 
     CGFloat bodyHeight = height - kToolbarHeight;
