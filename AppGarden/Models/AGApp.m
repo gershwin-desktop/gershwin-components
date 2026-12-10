@@ -73,8 +73,11 @@ static NSURL *AGLinkURL(NSArray *links, NSString *wantedType)
  * Nil stays nil, so an item without a description keeps meaning that. */
 static NSString *AGPlainText(NSString *text)
 {
-  if (text == nil || [text rangeOfString:@"<"].location == NSNotFound)
-    return text;
+  if (text == nil || ([text rangeOfString:@"<"].location == NSNotFound
+                      && [text rangeOfString:@"&"].location == NSNotFound))
+    {
+      return text;
+    }
 
   NSMutableString *plain = [NSMutableString stringWithCapacity:[text length]];
   NSScanner *scanner = [NSScanner scannerWithString:text];
@@ -97,11 +100,16 @@ static NSString *AGPlainText(NSString *text)
         [plain appendString:@"\n"];
     }
 
-  NSDictionary *entities = @{ @"&amp;" : @"&", @"&lt;" : @"<", @"&gt;" : @">",
-                              @"&quot;" : @"\"", @"&#39;" : @"'", @"&nbsp;" : @" " };
-  for (NSString *entity in entities)
-    [plain replaceOccurrencesOfString:entity withString:[entities objectForKey:entity]
-                              options:0 range:NSMakeRange(0, [plain length])];
+  /* &amp; goes last, so "&amp;lt;" stays the literal text "&lt;" */
+  NSArray *entities = @[ @[ @"&lt;", @"<" ], @[ @"&gt;", @">" ], @[ @"&quot;", @"\"" ],
+                         @[ @"&#39;", @"'" ], @[ @"&#039;", @"'" ], @[ @"&apos;", @"'" ],
+                         @[ @"&nbsp;", @" " ], @[ @"&amp;", @"&" ] ];
+  for (NSArray *entity in entities)
+    {
+      [plain replaceOccurrencesOfString:[entity objectAtIndex:0]
+                             withString:[entity objectAtIndex:1]
+                                options:0 range:NSMakeRange(0, [plain length])];
+    }
   return [plain stringByTrimmingCharactersInSet:
       [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }

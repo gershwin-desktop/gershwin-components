@@ -182,6 +182,17 @@ int main(void)
                "the summary is taken from the cleaned text");
   }
 
+  /* --- entities decode even where the text has no tags --- */
+  {
+    NSString *json = @"{\"items\": [{\"name\": \"Plain\", \"description\": \"Programmer&apos;s editor &amp;lt;b&amp;gt;\"}]}";
+    NSError *entityError = nil;
+    AGCatalog *catalog = [AGFeedParser catalogFromData: [json dataUsingEncoding: NSUTF8StringEncoding]
+                                             fetchDate: [NSDate date]
+                                                 error: &entityError];
+    PASS_EQUAL([[catalog appNamed: @"Plain"] descriptionText], @"Programmer's editor &lt;b&gt;",
+               "entities decode without tags, and an escaped ampersand only once");
+  }
+
   /* --- fail hard on documents that are not a usable feed --- */
   {
     NSError *emptyError = nil;
