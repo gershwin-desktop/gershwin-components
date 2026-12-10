@@ -243,6 +243,42 @@ int main(void)
              "plan rebuilt from the mutated layout reflects it");
     }
 
+    // ------------------------------------------------------------------
+    // Disk names in the sidebar
+    // ------------------------------------------------------------------
+    {
+        NSString *named = [DUStorageDevice
+            displayNameWithProductName:@"Samsung SSD"
+                         capacityBytes:256ull * GiB
+                               ejected:NO];
+        PASS([named hasPrefix:@"256"] && [named hasSuffix:@" Samsung SSD"],
+             "a disk reads as its size, then its product name");
+        PASS_EQUAL([DUStorageDevice displayNameWithProductName:@"Stick"
+                                                 capacityBytes:0
+                                                       ejected:YES],
+                   @"Stick (Ejected)", "an ejected disk says so");
+        PASS_EQUAL([DUStorageDevice displayNameWithProductName:@"Optical Drive"
+                                                 capacityBytes:0
+                                                       ejected:NO],
+                   @"Optical Drive", "a drive without a medium shows no size");
+
+        PASS_EQUAL([DUStorageDevice productNameForDeviceNodeName:@"vda"
+                                                       removable:NO],
+                   @"Virtual Disk", "virtio disks are virtual disks");
+        PASS_EQUAL([DUStorageDevice productNameForDeviceNodeName:@"nvme0n1"
+                                                       removable:NO],
+                   @"NVMe Disk", "NVMe namespaces are NVMe disks");
+        PASS_EQUAL([DUStorageDevice productNameForDeviceNodeName:@"mmcblk0"
+                                                       removable:YES],
+                   @"SD Card", "MMC block devices are SD cards");
+        PASS_EQUAL([DUStorageDevice productNameForDeviceNodeName:@"sdb"
+                                                       removable:YES],
+                   @"External Disk", "other removable disks are external");
+        PASS_EQUAL([DUStorageDevice productNameForDeviceNodeName:@"ada0"
+                                                       removable:NO],
+                   @"Disk", "anything else is a plain disk");
+    }
+
     [pool release];
     return 0;
 }

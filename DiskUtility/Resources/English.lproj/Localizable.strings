@@ -1,6 +1,8 @@
 /* Localizable.strings - Disk Utility (English)
    Keys are the English user-facing strings; value equals key. */
 
+"%@ %@" = "%@ %@";
+"%@ (Ejected)" = "%@ (Ejected)";
 "%@ - Information" = "%@ - Information";
 "%@ already exists. Overwrite it?" = "%@ already exists. Overwrite it?";
 "%@ checking %@..." = "%@ checking %@...";
@@ -89,6 +91,7 @@
 "Disabled" = "Disabled";
 "Discovery failed" = "Discovery failed";
 "Disk Utility" = "Disk Utility";
+"Disk" = "Disk";
 "Done" = "Done";
 "Edit" = "Edit";
 "Eject" = "Eject";
@@ -107,6 +110,7 @@
 "Erasing a whole disk requires gpart, " = "Erasing a whole disk requires gpart, ";
 "Erasing volume..." = "Erasing volume...";
 "Existing signatures could not be " = "Existing signatures could not be ";
+"External Disk" = "External Disk";
 "External" = "External";
 "Files:" = "Files:";
 "Filesystem:" = "Filesystem:";
@@ -144,6 +148,7 @@
 "Mount Point:" = "Mount Point:";
 "Mounted:" = "Mounted:";
 "Mounting failed." = "Mounting failed.";
+"NVMe Disk" = "NVMe Disk";
 "Name:" = "Name:";
 "Neither cdcontrol nor " = "Neither cdcontrol nor ";
 "Neither parted nor sfdisk is " = "Neither parted nor sfdisk is ";
@@ -261,6 +266,7 @@
 "Restoring..." = "Restoring...";
 "Revert" = "Revert";
 "Running image tool" = "Running image tool";
+"SD Card" = "SD Card";
 "Save As:" = "Save As:";
 "Secure zeroing requires dd, which is " = "Secure zeroing requires dd, which is ";
 "Security Options..." = "Security Options...";
@@ -274,7 +280,6 @@
 "Source:" = "Source:";
 "Standard erase" = "Standard erase";
 "Stop" = "Stop";
-"Storage Device" = "Storage Device";
 "Storage management is not available " = "Storage management is not available ";
 "Supported" = "Supported";
 "Target Drive:" = "Target Drive:";
@@ -361,6 +366,7 @@
 "Verifying checksum..." = "Verifying checksum...";
 "Verifying volume structure..." = "Verifying volume structure...";
 "Verifying volume..." = "Verifying volume...";
+"Virtual Disk" = "Virtual Disk";
 "VirtualBox disk image (.vdi)" = "VirtualBox disk image (.vdi)";
 "Volume Scheme:" = "Volume Scheme:";
 "Volume repaired." = "Volume repaired.";

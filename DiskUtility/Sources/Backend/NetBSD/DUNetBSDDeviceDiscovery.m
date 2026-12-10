@@ -285,12 +285,14 @@ static NSString * const kWholeDiskLetter = @"d";
 
     DUStorageDevice *device = [[DUStorageDevice alloc]
         initWithIdentifier:[@"netbsd-disk-" stringByAppendingString:name]];
-    device.displayName =
-        [NSString stringWithFormat:@"%@ (%@)",
-             description.length > 0 ? description
-                                    : NSLocalizedString(@"Storage Device",
-                                                        nil),
-             [DUParsing humanReadableSizeFromBytes:capacity]];
+    device.displayName = [DUStorageDevice
+        displayNameWithProductName:description.length > 0
+                                       ? description
+                                       : [DUStorageDevice
+                                             productNameForDeviceNodeName:name
+                                                                removable:NO]
+                     capacityBytes:capacity
+                           ejected:NO];
     device.devicePath = [@"/dev/" stringByAppendingString:name];
     device.backendPath = device.devicePath;
     device.capacityBytes = capacity;

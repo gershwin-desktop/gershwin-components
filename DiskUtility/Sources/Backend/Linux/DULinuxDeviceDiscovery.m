@@ -475,6 +475,11 @@ extern NSString * const kLsblkKeyFstype;
             continue;
         }
         if ([type isEqualToString:@"disk"]) {
+            // Compressed RAM swap is a "disk" to lsblk but holds nothing a
+            // user could manage; the sysfs path skips it the same way.
+            if ([row[kLsblkKeyName] hasPrefix:@"zram"]) {
+                continue;
+            }
             DUStorageDevice *device = [self deviceFromRow:row];
             [self attachPartitionsToDisk:device];
             [roots addObject:device];
@@ -503,12 +508,15 @@ extern NSString * const kLsblkKeyFstype;
     // A removable disk the kernel keeps with no medium (size 0) was
     // ejected while still plugged in; its size would only read "0 B".
     BOOL ejected = capacity == 0 && [self boolValue:row[kLsblkKeyRemovable]];
+    NSString *product = model.length > 0
+        ? model
+        : [DUStorageDevice
+              productNameForDeviceNodeName:name
+                                 removable:[self boolValue:row[kLsblkKeyRemovable]]];
     device.displayName =
-        [NSString stringWithFormat:@"%@ (%@)",
-             model.length > 0 ? model
-                              : NSLocalizedString(@"Storage Device", nil),
-             ejected ? NSLocalizedString(@"Ejected", nil)
-                     : [DUParsing humanReadableSizeFromBytes:capacity]];
+        [DUStorageDevice displayNameWithProductName:product
+                                      capacityBytes:capacity
+                                            ejected:ejected];
     device.backendPath = row[kLsblkKeyPath] ?: device.devicePath;
     device.devicePath = row[kLsblkKeyPath];
     device.capacityBytes = capacity;
@@ -566,11 +574,12 @@ extern NSString * const kLsblkKeyFstype;
 
     DUStorageDevice *drive = [[DUStorageDevice alloc]
         initWithIdentifier:[@"linux-optical-" stringByAppendingString:name]];
-    drive.displayName = [NSString stringWithFormat:@"%@ (%@)",
-                             model.length > 0 ? model
-                                              : NSLocalizedString(
-                                                    @"Optical Drive", nil),
-                             [DUParsing humanReadableSizeFromBytes:capacity]];
+    drive.displayName = [DUStorageDevice
+        displayNameWithProductName:model.length > 0
+                                       ? model
+                                       : NSLocalizedString(@"Optical Drive", nil)
+                     capacityBytes:capacity
+                           ejected:NO];
     drive.backendPath = row[kLsblkKeyPath];
     drive.devicePath = row[kLsblkKeyPath];
     drive.capacityBytes = capacity;

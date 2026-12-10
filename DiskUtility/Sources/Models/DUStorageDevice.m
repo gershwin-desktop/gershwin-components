@@ -6,6 +6,7 @@
 
 #import "DUStorageDevice.h"
 
+#import "DUParsing.h"
 #import "DUProcessRunner.h"
 
 @implementation DUStorageDevice
@@ -21,6 +22,47 @@
 {
     NSParameterAssert(type == DUStorageObjectTypeDevice);
     return [super initWithType:DUStorageObjectTypeDevice identifier:identifier];
+}
+
++ (NSString *)displayNameWithProductName:(NSString *)productName
+                           capacityBytes:(unsigned long long)capacity
+                                 ejected:(BOOL)ejected
+{
+    if (ejected) {
+        return [NSString stringWithFormat:
+                    NSLocalizedString(@"%@ (Ejected)", @"Disk name"),
+                    productName];
+    }
+    // An empty optical drive has no capacity worth a "0 B".
+    if (capacity == 0) {
+        return productName;
+    }
+    return [NSString stringWithFormat:
+                NSLocalizedString(@"%@ %@", @"Disk size, then disk name"),
+                [DUParsing humanReadableSizeFromBytes:capacity], productName];
+}
+
++ (NSString *)productNameForDeviceNodeName:(NSString *)nodeName
+                                 removable:(BOOL)removable
+{
+    // Paravirtual disks of Linux, FreeBSD and Xen guests.
+    for (NSString *prefix in @[ @"vd", @"vtbd", @"xvd", @"xbd" ]) {
+        if ([nodeName hasPrefix:prefix]) {
+            return NSLocalizedString(@"Virtual Disk", nil);
+        }
+    }
+    for (NSString *prefix in @[ @"nvme", @"nvd", @"nda" ]) {
+        if ([nodeName hasPrefix:prefix]) {
+            return NSLocalizedString(@"NVMe Disk", nil);
+        }
+    }
+    for (NSString *prefix in @[ @"mmcblk", @"mmcsd" ]) {
+        if ([nodeName hasPrefix:prefix]) {
+            return NSLocalizedString(@"SD Card", nil);
+        }
+    }
+    return removable ? NSLocalizedString(@"External Disk", nil)
+                     : NSLocalizedString(@"Disk", nil);
 }
 
 // Best-effort SMART self-assessment for a block device. Relies on

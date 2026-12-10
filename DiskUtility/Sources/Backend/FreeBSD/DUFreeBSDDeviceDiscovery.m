@@ -164,11 +164,14 @@ static BOOL IsSliceShapedChildName(NSString *childName, NSString *parentName)
 
     DUStorageDevice *device = [[DUStorageDevice alloc]
         initWithIdentifier:[@"freebsd-disk-" stringByAppendingString:name]];
-    device.displayName =
-        [NSString stringWithFormat:@"%@ (%@)",
-             descr.length > 0 ? descr
-                              : NSLocalizedString(@"Storage Device", nil),
-             [DUParsing humanReadableSizeFromBytes:capacity]];
+    device.displayName = [DUStorageDevice
+        displayNameWithProductName:descr.length > 0
+                                       ? descr
+                                       : [DUStorageDevice
+                                             productNameForDeviceNodeName:name
+                                                                removable:NO]
+                     capacityBytes:capacity
+                           ejected:NO];
     device.devicePath = [@"/dev/" stringByAppendingString:name];
     device.backendPath = device.devicePath;
     device.capacityBytes = capacity;

@@ -65,6 +65,19 @@ typedef NS_ENUM(NSInteger, DUStorageSmartStatus) {
 // through -[DUStorageManager wakeObject:completion:].
 @property (nonatomic) BOOL mediumEjected;
 
+// Sidebar name of a whole disk: its size first, so it stays readable when
+// the row is cut off, then what the disk is, e.g. "256.0 GB Samsung SSD"
+// or "10.2 MB Virtual Disk". An ejected disk reads "<product> (Ejected)";
+// a drive without a medium shows the product name alone.
++ (NSString *)displayNameWithProductName:(NSString *)productName
+                           capacityBytes:(unsigned long long)capacity
+                                 ejected:(BOOL)ejected;
+
+// Generic product name derived from the kernel's device node name (e.g.
+// "vda", "nvme0n1", "mmcblk0", "da0") for disks that report no model.
++ (NSString *)productNameForDeviceNodeName:(NSString *)nodeName
+                                 removable:(BOOL)removable;
+
 - (instancetype)initWithIdentifier:(NSString *)identifier;
 
 @end
