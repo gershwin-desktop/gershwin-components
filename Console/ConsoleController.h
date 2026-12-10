@@ -63,7 +63,7 @@
 - (IBAction)clearLogs:(id)sender;
 - (IBAction)newQuery:(id)sender;
 - (IBAction)search:(id)sender;
-- (IBAction)copyLogEntry:(id)sender;
+- (IBAction)copy:(id)sender;
 - (IBAction)saveLogToFile:(id)sender;
 
 // Configuration

@@ -180,98 +180,74 @@ static ConsoleController *sharedInstance = nil;
     [task release];
 }
 
+- (NSMenu *)addSubmenuWithTitle:(NSString *)title toMenu:(NSMenu *)mainMenu
+{
+    NSMenuItem *item = (NSMenuItem *)[mainMenu addItemWithTitle:title action:NULL keyEquivalent:@""];
+    NSMenu *submenu = [[NSMenu alloc] initWithTitle:title];
+    [mainMenu setSubmenu:submenu forItem:item];
+    [submenu release];
+    return submenu;
+}
+
+- (void)addItemWithTitle:(NSString *)title action:(SEL)action
+           keyEquivalent:(NSString *)key toMenu:(NSMenu *)menu
+{
+    [(NSMenuItem *)[menu addItemWithTitle:title action:action keyEquivalent:key] setTarget:self];
+}
+
 - (void)createMenu
 {
-    NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:@"MainMenu"];
-    
-    // App menu
-    NSMenuItem *appMenuItem = [[NSMenuItem alloc] initWithTitle:@"Console" action:NULL keyEquivalent:@""];
-    NSMenu *appMenu = [[NSMenu alloc] initWithTitle:@"Console"];
-    
+    NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:@"Console"];
+
+    NSMenu *appMenu = [self addSubmenuWithTitle:@"Console" toMenu:mainMenu];
     [appMenu addItemWithTitle:@"About Console" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
     [appMenu addItem:[NSMenuItem separatorItem]];
-    [appMenu addItemWithTitle:@"Preferences..." action:NULL keyEquivalent:@","];
-    [appMenu addItem:[NSMenuItem separatorItem]];
     [appMenu addItemWithTitle:@"Hide Console" action:@selector(hide:) keyEquivalent:@"h"];
+    [appMenu addItemWithTitle:@"Hide Others" action:@selector(hideOtherApplications:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
+    [appMenu addItem:[NSMenuItem separatorItem]];
     [appMenu addItemWithTitle:@"Quit Console" action:@selector(terminate:) keyEquivalent:@"q"];
-    
-    [appMenuItem setSubmenu:appMenu];
-    [mainMenu addItem:appMenuItem];
-    [appMenuItem release];
-    [appMenu release];
-    
-    // File menu
-    NSMenuItem *fileMenuItem = [[NSMenuItem alloc] initWithTitle:@"File" action:NULL keyEquivalent:@""];
-    NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:@"File"];
-    
-        NSMenuItem *newQueryItem = (NSMenuItem *)[fileMenu addItemWithTitle:@"New System Log Query" 
-                                         action:@selector(newQuery:) 
-                                     keyEquivalent:@"n"];
-    [newQueryItem setTarget:self];
-    
+
+    NSMenu *fileMenu = [self addSubmenuWithTitle:@"File" toMenu:mainMenu];
+    [self addItemWithTitle:@"New System Log Query..." action:@selector(newQuery:)
+             keyEquivalent:@"n" toMenu:fileMenu];
     [fileMenu addItem:[NSMenuItem separatorItem]];
-    
-        NSMenuItem *saveItem = (NSMenuItem *)[fileMenu addItemWithTitle:@"Save Log to File..." 
-                                        action:@selector(saveLogToFile:) 
-                                    keyEquivalent:@"s"];
-    [saveItem setTarget:self];
-    
-    [fileMenu addItem:[NSMenuItem separatorItem]];
-    [fileMenu addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
-    
-    [fileMenuItem setSubmenu:fileMenu];
-    [mainMenu addItem:fileMenuItem];
-    [fileMenuItem release];
-    [fileMenu release];
-    
-    // Edit menu
-    NSMenuItem *editMenuItem = [[NSMenuItem alloc] initWithTitle:@"Edit" action:NULL keyEquivalent:@""];
-    NSMenu *editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
-    
-        NSMenuItem *copyItem = (NSMenuItem *)[editMenu addItemWithTitle:@"Copy" 
-                                        action:@selector(copyLogEntry:) 
-                                    keyEquivalent:@"c"];
-    [copyItem setTarget:self];
-    
+    [self addItemWithTitle:@"Save a Copy As..." action:@selector(saveLogToFile:)
+             keyEquivalent:@"s" toMenu:fileMenu];
+
+    // Untargeted, so the search field and the detail text get them first;
+    // with the log list focused, copy: reaches this controller as delegate
+    NSMenu *editMenu = [self addSubmenuWithTitle:@"Edit" toMenu:mainMenu];
+    [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
+    [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
+    [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
+    [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
     [editMenu addItem:[NSMenuItem separatorItem]];
-    
-        NSMenuItem *clearItem = (NSMenuItem *)[editMenu addItemWithTitle:@"Clear Log Entries" 
-                                         action:@selector(clearLogs:) 
-                                     keyEquivalent:@"k"];
-    [clearItem setTarget:self];
-    
-    [editMenuItem setSubmenu:editMenu];
-    [mainMenu addItem:editMenuItem];
-    [editMenuItem release];
-    [editMenu release];
-    
-    // View menu
-    NSMenuItem *viewMenuItem = [[NSMenuItem alloc] initWithTitle:@"View" action:NULL keyEquivalent:@""];
-    NSMenu *viewMenu = [[NSMenu alloc] initWithTitle:@"View"];
-    
-        NSMenuItem *toggleListItem = (NSMenuItem *)[viewMenu addItemWithTitle:@"Show Log List" 
-                                           action:@selector(toggleLogList:) 
-                                       keyEquivalent:@"l"];
-    [toggleListItem setTarget:self];
-    
-    [viewMenuItem setSubmenu:viewMenu];
-    [mainMenu addItem:viewMenuItem];
-    [viewMenuItem release];
-    [viewMenu release];
-    
-    // Window menu
-    NSMenuItem *windowMenuItem = [[NSMenuItem alloc] initWithTitle:@"Window" action:NULL keyEquivalent:@""];
-    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
-    
+    [self addItemWithTitle:@"Clear Log Entries" action:@selector(clearLogs:)
+             keyEquivalent:@"k" toMenu:editMenu];
+
+    NSMenu *viewMenu = [self addSubmenuWithTitle:@"View" toMenu:mainMenu];
+    [self addItemWithTitle:@"Hide Log List" action:@selector(toggleLogList:)
+             keyEquivalent:@"l" toMenu:viewMenu];
+
+    NSMenu *windowMenu = [self addSubmenuWithTitle:@"Window" toMenu:mainMenu];
     [windowMenu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
-    
-    [windowMenuItem setSubmenu:windowMenu];
-    [mainMenu addItem:windowMenuItem];
-    [windowMenuItem release];
-    [windowMenu release];
-    
+    [windowMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
+    [windowMenu addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
+    [NSApp setWindowsMenu:windowMenu];
+
     [NSApp setMainMenu:mainMenu];
     [mainMenu release];
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item
+{
+    if ([item action] == @selector(toggleLogList:)) {
+        [item setTitle:_showingLogList ? @"Hide Log List" : @"Show Log List"];
+    } else if ([item action] == @selector(copy:)) {
+        return [_logTableView selectedRow] >= 0;
+    }
+    return YES;
 }
 
 - (void)createProgrammaticUI
@@ -1246,7 +1222,7 @@ static ConsoleController *sharedInstance = nil;
     }
 }
 
-- (IBAction)copyLogEntry:(id)sender
+- (IBAction)copy:(id)sender
 {
     NSInteger row = [_logTableView selectedRow];
     if (row >= 0 && row < [_filteredLogEntries count]) {
