@@ -167,6 +167,10 @@ NSString *IACheckImageSourceAvailable(void)
     return result;
 }
 
+/* Inner width of the assistant card: every page fills it, the card already
+ * provides the window margins. */
+static const CGFloat IAPageWidth = 378.0;
+
 @implementation IADiskInfo
 @synthesize devicePath, name, diskDescription, sizeBytes, formattedSize, displayName;
 
@@ -205,15 +209,18 @@ NSString *IACheckImageSourceAvailable(void)
 
 - (void)setupView
 {
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 250)];
-    
-    // License text view with scroll
-    NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(20, 50, 360, 180)];
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 250)];
+
+    // The license fills the page above the checkbox that accepts it
+    NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 26, IAPageWidth, 224)];
     [scrollView setHasVerticalScroller:YES];
     [scrollView setHasHorizontalScroller:NO];
     [scrollView setBorderType:NSBezelBorder];
-    
-    _licenseTextView = [[NSTextView alloc] init];
+
+    _licenseTextView = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, [scrollView contentSize].width, 224)];
+    [_licenseTextView setHorizontallyResizable:NO];
+    [_licenseTextView setVerticallyResizable:YES];
+    [_licenseTextView setAutoresizingMask:NSViewWidthSizable];
     [_licenseTextView setEditable:NO];
     [_licenseTextView setString:@"BSD 2-Clause License\n\nCopyright (c) 2023, Gershwin Project\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."];
     
@@ -222,7 +229,7 @@ NSString *IACheckImageSourceAvailable(void)
     [scrollView release];
     
     // Agreement checkbox
-    _agreeCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(24, 20, 350, 20)];
+    _agreeCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 18)];
     [_agreeCheckbox setButtonType:NSSwitchButton];
     [_agreeCheckbox setTitle:@"I agree to the terms and conditions of this license"];
     [_agreeCheckbox setState:NSOffState];
@@ -368,9 +375,10 @@ NSString *IACheckImageSourceAvailable(void)
 
 - (void)setupView
 {
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 200)];
-    
-    NSTextField *optionsLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 170, 350, 20)];
+    // A label, then its group of checkboxes 8 points below, 20 points apart
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 96)];
+
+    NSTextField *optionsLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 78, IAPageWidth, 18)];
     [optionsLabel setStringValue:NSLocalizedString(@"Choose optional components to install:", @"")];
     [optionsLabel setBezeled:NO];
     [optionsLabel setDrawsBackground:NO];
@@ -380,21 +388,21 @@ NSString *IACheckImageSourceAvailable(void)
     [optionsLabel release];
     
     // Development Tools checkbox
-    _installDevelopmentToolsCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(20, 140, 350, 20)];
+    _installDevelopmentToolsCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(0, 52, IAPageWidth, 18)];
     [_installDevelopmentToolsCheckbox setButtonType:NSSwitchButton];
     [_installDevelopmentToolsCheckbox setTitle:@"Development Tools (GCC, Make, etc.)"];
     [_installDevelopmentToolsCheckbox setState:NSOnState]; // Default to checked
     [_stepView addSubview:_installDevelopmentToolsCheckbox];
     
     // Linux Compatibility checkbox
-    _installLinuxCompatibilityCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(20, 110, 350, 20)];
+    _installLinuxCompatibilityCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(0, 32, IAPageWidth, 18)];
     [_installLinuxCompatibilityCheckbox setButtonType:NSSwitchButton];
     [_installLinuxCompatibilityCheckbox setTitle:@"Linux Compatibility Layer"];
     [_installLinuxCompatibilityCheckbox setState:NSOnState]; // Default to checked
     [_stepView addSubview:_installLinuxCompatibilityCheckbox];
     
     // Documentation checkbox
-    _installDocumentationCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(20, 80, 350, 20)];
+    _installDocumentationCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(0, 12, IAPageWidth, 18)];
     [_installDocumentationCheckbox setButtonType:NSSwitchButton];
     [_installDocumentationCheckbox setTitle:@"Documentation and Examples"];
     [_installDocumentationCheckbox setState:NSOnState]; // Default to checked
@@ -654,7 +662,7 @@ NSString *IACheckImageSourceAvailable(void)
 {
     /* Fills the width of the assistant card; the list names each disk the
      * way Disk Utility does, so the device node is not shown. */
-    const CGFloat pageWidth = 378.0;
+    const CGFloat pageWidth = IAPageWidth;
     _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, pageWidth, 240)];
 
     _statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 208, pageWidth - 24, 18)];
@@ -917,9 +925,11 @@ NSString *IACheckImageSourceAvailable(void)
 
 - (void)setupView
 {
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 200)];
+    /* The warning, the disk it is about, then the checkbox that accepts it,
+     * a control group further down. */
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 92)];
 
-    _warningLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 120, 360, 60)];
+    _warningLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 60, IAPageWidth, 32)];
     [_warningLabel setBezeled:NO];
     [_warningLabel setDrawsBackground:NO];
     [_warningLabel setEditable:NO];
@@ -928,7 +938,7 @@ NSString *IACheckImageSourceAvailable(void)
     [[_warningLabel cell] setWraps:YES];
     [_stepView addSubview:_warningLabel];
 
-    _confirmCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(20, 90, 360, 20)];
+    _confirmCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 18)];
     [_confirmCheckbox setButtonType:NSSwitchButton];
     [_confirmCheckbox setTitle:NSLocalizedString(@"I understand that all data will be erased", @"")];
     [_confirmCheckbox setState:NSOffState];
@@ -936,7 +946,8 @@ NSString *IACheckImageSourceAvailable(void)
     [_confirmCheckbox setAction:@selector(checkboxToggled:)];
     [_stepView addSubview:_confirmCheckbox];
 
-    _diskInfoLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 60, 360, 20)];
+    _diskInfoLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 34, IAPageWidth, 18)];
+    [_diskInfoLabel setFont:[NSFont boldSystemFontOfSize:0]];
     [_diskInfoLabel setBezeled:NO];
     [_diskInfoLabel setDrawsBackground:NO];
     [_diskInfoLabel setEditable:NO];
