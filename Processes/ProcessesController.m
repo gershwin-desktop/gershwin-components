@@ -1220,8 +1220,20 @@ static ProcessesController *sharedController = nil;
         [[NSSortDescriptor alloc] initWithKey:@"healthLevel" ascending:NO]];
     [_processesTableView setSortDescriptors:_sortDescriptors];
 
+    /* Restored only once every column exists, since a column the table does
+     * not have yet cannot take its saved width or position. */
+    [_processesTableView setAutosaveName:@"ProcessesTable"];
+    [_processesTableView setAutosaveTableColumns:YES];
+
     [scrollView setDocumentView:_processesTableView];
     [[_mainWindow contentView] addSubview:scrollView];
+
+    /* After the subviews exist, so their autoresizing follows the restored
+     * size; the first time, center the window instead. */
+    if (![_mainWindow setFrameUsingName:@"ProcessesMainWindow"]) {
+        [_mainWindow center];
+    }
+    [_mainWindow setFrameAutosaveName:@"ProcessesMainWindow"];
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender
