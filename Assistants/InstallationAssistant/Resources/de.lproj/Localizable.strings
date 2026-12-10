@@ -63,7 +63,6 @@
 "Installation complete" = "Installation abgeschlossen";
 "The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk." = "Das Betriebssystem wurde erfolgreich installiert.\nBitte starten Sie Ihren Computer neu, um vom neuen Laufwerk zu starten.";
 "Restart" = "Neu starten";
-"Quit" = "Beenden";
 
 /* Cancel dialog */
 "Cancel Installation?" = "Installation abbrechen?";
@@ -83,3 +82,4 @@
 "Select the disk where you want to install the operating system." = "Wählen Sie das Laufwerk, auf dem das Betriebssystem installiert werden soll.";
 "1 disk found" = "1 Laufwerk gefunden";
 "%lu disks found" = "%lu Laufwerke gefunden";
+"The installation did not finish. Choose Installer Log from the Window menu to see what went wrong." = "Die Installation wurde nicht abgeschlossen. Wählen Sie Installationsprotokoll im Menü Fenster, um zu sehen, was schiefging.";

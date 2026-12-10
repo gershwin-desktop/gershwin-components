@@ -120,19 +120,10 @@
     if (success && _assistantWindow) {
         [_assistantWindow goToNextStep];
     } else if (!success && _assistantWindow) {
-        NSString *msg = NSLocalizedString(
-            @"An error occurred during installation.\n\nPlease check the log for details.",
-            @"");
-        GSCompletionStep *errorStep = [[GSCompletionStep alloc]
-            initWithCompletionMessage:msg success:NO];
-        errorStep.title = NSLocalizedString(@"Installation Failed", @"");
-        errorStep.customContinueTitle = NSLocalizedString(@"Quit", @"");
-        errorStep.hideNavigationButtons = NO;
-
-        [_assistantWindow.steps removeAllObjects];
-        [_assistantWindow addStep:errorStep];
-        [_assistantWindow goToStepAtIndex:0];
-        [errorStep release];
+        /* The framework's error page marks the step that failed and,
+         * since closing the installer quits it, offers Quit. */
+        [_assistantWindow showErrorPageWithTitle:NSLocalizedString(@"Installation Failed", @"")
+            message:NSLocalizedString(@"The installation did not finish. Choose Installer Log from the Window menu to see what went wrong.", @"")];
     }
 }
 

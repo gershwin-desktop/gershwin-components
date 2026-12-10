@@ -63,7 +63,6 @@
 "Installation complete" = "Installation complete";
 "The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk." = "The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk.";
 "Restart" = "Restart";
-"Quit" = "Quit";
 
 /* Cancel dialog */
 "Cancel Installation?" = "Cancel Installation?";
@@ -83,3 +82,4 @@
 "Select the disk where you want to install the operating system." = "Select the disk where you want to install the operating system.";
 "1 disk found" = "1 disk found";
 "%lu disks found" = "%lu disks found";
+"The installation did not finish. Choose Installer Log from the Window menu to see what went wrong." = "The installation did not finish. Choose Installer Log from the Window menu to see what went wrong.";
