@@ -49,7 +49,20 @@ static const CGFloat kRowHeight = 22.0;
     [label setSelectable:NO];
     [label setBordered:NO];
     [label setDrawsBackground:NO];
-    [label setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    return label;
+}
+
+/* A label in front of a control: as wide as its text and centered on the
+   row, because a 13pt line drawn at the top of a 22px row sits too high */
+- (NSTextField *)rowLabelWithString:(NSString *)string at:(NSPoint)origin
+{
+    NSTextField *label = [self labelWithString:string frame:NSZeroRect];
+    [label sizeToFit];
+    NSSize size = [label frame].size;
+    [label setFrame:NSMakeRect(origin.x,
+                               origin.y + floor((kRowHeight - size.height) / 2),
+                               size.width, size.height)];
     return label;
 }
 
@@ -89,14 +102,17 @@ static const CGFloat kRowHeight = 22.0;
     CGFloat width = kWindowWidth - 2 * margin;
     CGFloat y = kWindowHeight - METRICS_CONTENT_TOP_MARGIN - kRowHeight;
 
-    [content addSubview:[self labelWithString:@"Program:"
-                                        frame:NSMakeRect(margin, y, 60,
-                                                         kRowHeight)]];
+    NSTextField *programLabel =
+        [self rowLabelWithString:@"Program:" at:NSMakePoint(margin, y)];
+    [programLabel setAutoresizingMask:NSViewMinYMargin];
+    [content addSubview:programLabel];
 
     CGFloat buttonsWidth = 3 * 90 + 2 * METRICS_BUTTON_HORIZ_INTERSPACE;
+    CGFloat fieldX = NSMaxX([programLabel frame]) + METRICS_SPACE_8;
     _programField = [[NSTextField alloc] initWithFrame:
-                     NSMakeRect(margin + 64, y,
-                                width - 64 - buttonsWidth - METRICS_SPACE_8,
+                     NSMakeRect(fieldX, y,
+                                kWindowWidth - margin - buttonsWidth -
+                                METRICS_SPACE_8 - fieldX,
                                 kRowHeight)];
     [[_programField cell] setPlaceholderString:
      @"The program to start and watch"];
@@ -155,13 +171,15 @@ static const CGFloat kRowHeight = 22.0;
     _summaryLabel = [self labelWithString:
                      @"Start a program to see which of its classes grow."
                                     frame:NSMakeRect(margin, y, width, 18)];
-    [_summaryLabel setFont:METRICS_FONT_SYSTEM_BOLD_11];
+    [_summaryLabel setFont:METRICS_FONT_SYSTEM_BOLD_13];
     [_summaryLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     [content addSubview:_summaryLabel];
 
     CGFloat statusY = METRICS_CONTENT_BOTTOM_MARGIN;
     _statusLabel = [self labelWithString:@""
                                    frame:NSMakeRect(margin, statusY, width, 18)];
+    /* Small like any status line, it is only informative */
+    [_statusLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [_statusLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [content addSubview:_statusLabel];
 

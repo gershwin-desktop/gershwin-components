@@ -69,7 +69,20 @@ static const CGFloat kListWidth = 260.0;
     [label setSelectable:NO];
     [label setBordered:NO];
     [label setDrawsBackground:NO];
-    [label setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    return label;
+}
+
+/* A label in front of a control: as wide as its text and centered on the
+   row, because a 13pt line drawn at the top of a 22px row sits too high */
+- (NSTextField *)rowLabelWithString:(NSString *)string at:(NSPoint)origin
+{
+    NSTextField *label = [self labelWithString:string frame:NSZeroRect];
+    [label sizeToFit];
+    NSSize size = [label frame].size;
+    [label setFrame:NSMakeRect(origin.x,
+                               origin.y + floor((kRowHeight - size.height) / 2),
+                               size.width, size.height)];
     return label;
 }
 
@@ -118,12 +131,14 @@ static const CGFloat kListWidth = 260.0;
     [content addSubview:_searchField];
 
     CGFloat rightX = margin + kListWidth + METRICS_SPACE_8;
-    [content addSubview:[self labelWithString:@"Add up by:"
-                                        frame:NSMakeRect(rightX, y, 70,
-                                                         kRowHeight)]];
+    NSTextField *groupingLabel =
+        [self rowLabelWithString:@"Add up by:" at:NSMakePoint(rightX, y)];
+    [groupingLabel setAutoresizingMask:NSViewMinYMargin];
+    [content addSubview:groupingLabel];
 
     _groupingPopUp = [[NSPopUpButton alloc] initWithFrame:
-                      NSMakeRect(rightX + 74, y, 220, kRowHeight)
+                      NSMakeRect(NSMaxX([groupingLabel frame]) + METRICS_SPACE_8,
+                                 y, 220, kRowHeight)
                                              pullsDown:NO];
     [_groupingPopUp addItemWithTitle:@"What it is used for"];
     [_groupingPopUp addItemWithTitle:@"File or mapping"];
@@ -138,13 +153,15 @@ static const CGFloat kListWidth = 260.0;
                                     frame:NSMakeRect(rightX, y,
                                                      kWindowWidth - margin -
                                                      rightX, 18)];
-    [_summaryLabel setFont:METRICS_FONT_SYSTEM_BOLD_11];
+    [_summaryLabel setFont:METRICS_FONT_SYSTEM_BOLD_13];
     [_summaryLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     [content addSubview:_summaryLabel];
 
     CGFloat statusY = METRICS_CONTENT_BOTTOM_MARGIN;
     _statusLabel = [self labelWithString:@"" frame:NSMakeRect(margin, statusY,
                                                               width, 18)];
+    /* Small like any status line, it is only informative */
+    [_statusLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [_statusLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [content addSubview:_statusLabel];
 

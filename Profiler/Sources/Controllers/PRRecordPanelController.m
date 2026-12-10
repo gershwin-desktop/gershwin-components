@@ -41,7 +41,24 @@ static const CGFloat kRowHeight = 22.0;
     [label setBordered:NO];
     [label setDrawsBackground:NO];
     [label setAlignment:alignment];
-    [label setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    return label;
+}
+
+/* A label beside a control, centered on its row: a 13pt line drawn at the
+   top of a 22px row sits too high next to the field or pop-up */
+- (NSTextField *)rowLabelWithString:(NSString *)string
+                              frame:(NSRect)frame
+                          alignment:(NSTextAlignment)alignment
+{
+    NSTextField *label = [self labelWithString:string
+                                         frame:frame
+                                     alignment:alignment];
+    CGFloat height = [[label cell] cellSize].height;
+    [label setFrame:NSMakeRect(NSMinX(frame),
+                               NSMinY(frame) +
+                               floor((NSHeight(frame) - height) / 2),
+                               NSWidth(frame), height)];
     return label;
 }
 
@@ -158,9 +175,9 @@ static const CGFloat kRowHeight = 22.0;
 
     /* Program to start. */
     y -= METRICS_SPACE_12 + kRowHeight;
-    [content addSubview:[self labelWithString:@"Program:"
-                                        frame:NSMakeRect(margin, y, kLabelWidth, kRowHeight)
-                                    alignment:NSRightTextAlignment]];
+    [content addSubview:[self rowLabelWithString:@"Program:"
+                                           frame:NSMakeRect(margin, y, kLabelWidth, kRowHeight)
+                                       alignment:NSRightTextAlignment]];
     CGFloat chooseWidth = 96;
     _launchField = [[NSTextField alloc] initWithFrame:
                     NSMakeRect(margin + kLabelWidth + METRICS_SPACE_8, y,
@@ -178,9 +195,9 @@ static const CGFloat kRowHeight = 22.0;
     [content addSubview:choose];
 
     y -= METRICS_SPACE_8 + kRowHeight;
-    [content addSubview:[self labelWithString:@"Arguments:"
-                                        frame:NSMakeRect(margin, y, kLabelWidth, kRowHeight)
-                                    alignment:NSRightTextAlignment]];
+    [content addSubview:[self rowLabelWithString:@"Arguments:"
+                                           frame:NSMakeRect(margin, y, kLabelWidth, kRowHeight)
+                                       alignment:NSRightTextAlignment]];
     _argumentsField = [[NSTextField alloc] initWithFrame:
                        NSMakeRect(margin + kLabelWidth + METRICS_SPACE_8, y,
                                   contentWidth - kLabelWidth - METRICS_SPACE_8,
@@ -247,10 +264,10 @@ static const CGFloat kRowHeight = 22.0;
     [_durationField setStringValue:@"10"];
     [_durationField setAlignment:NSRightTextAlignment];
     [boxContent addSubview:_durationField];
-    [boxContent addSubview:[self labelWithString:@"seconds"
-                                           frame:NSMakeRect(METRICS_SPACE_16 + 224,
-                                                            by, 80, kRowHeight)
-                                       alignment:NSLeftTextAlignment]];
+    [boxContent addSubview:[self rowLabelWithString:@"seconds"
+                                              frame:NSMakeRect(METRICS_SPACE_16 + 224,
+                                                               by, 80, kRowHeight)
+                                          alignment:NSLeftTextAlignment]];
 
     /* Note and buttons. */
     CGFloat buttonY = METRICS_CONTENT_BOTTOM_MARGIN;
@@ -297,10 +314,10 @@ static const CGFloat kRowHeight = 22.0;
 
 - (void)addRowLabel:(NSString *)title y:(CGFloat)y toView:(NSView *)view
 {
-    [view addSubview:[self labelWithString:title
-                                     frame:NSMakeRect(METRICS_SPACE_16, y,
-                                                      kLabelWidth, kRowHeight)
-                                 alignment:NSRightTextAlignment]];
+    [view addSubview:[self rowLabelWithString:title
+                                        frame:NSMakeRect(METRICS_SPACE_16, y,
+                                                         kLabelWidth, kRowHeight)
+                                    alignment:NSRightTextAlignment]];
 }
 
 - (void)addColumn:(NSString *)identifier

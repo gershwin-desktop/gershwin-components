@@ -87,7 +87,22 @@ static const CGFloat kTransportIconSize = 13.0;
     [label setBordered:NO];
     [label setDrawsBackground:NO];
     [label setAlignment:alignment];
-    [label setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    return label;
+}
+
+/* A label in front of a control: as wide as its text and centered on the
+   row, because a 13pt line drawn at the top of a 22px row sits too high */
+- (NSTextField *)rowLabelWithString:(NSString *)string at:(NSPoint)origin
+{
+    NSTextField *label = [self labelWithString:string
+                                         frame:NSZeroRect
+                                     alignment:NSLeftTextAlignment];
+    [label sizeToFit];
+    NSSize size = [label frame].size;
+    [label setFrame:NSMakeRect(origin.x,
+                               origin.y + floor((kRowHeight - size.height) / 2),
+                               size.width, size.height)];
     return label;
 }
 
@@ -225,7 +240,7 @@ static const CGFloat kTransportIconSize = 13.0;
                                           @"measure a program."
                                    frame:NSMakeRect(margin, y, width - 160, 18)
                                alignment:NSLeftTextAlignment];
-    [_headerLabel setFont:METRICS_FONT_SYSTEM_BOLD_11];
+    [_headerLabel setFont:METRICS_FONT_SYSTEM_BOLD_13];
     [_headerLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     [content addSubview:_headerLabel];
 
@@ -233,6 +248,8 @@ static const CGFloat kTransportIconSize = 13.0;
                                     frame:NSMakeRect(contentSize.width -
                                                      margin - 160, y, 160, 18)
                                 alignment:NSRightTextAlignment];
+    /* A caption under the search field, so it stays small */
+    [_matchedLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [_matchedLabel setAutoresizingMask:NSViewMinXMargin | NSViewMinYMargin];
     [content addSubview:_matchedLabel];
 
@@ -249,6 +266,8 @@ static const CGFloat kTransportIconSize = 13.0;
     _statusLabel = [self labelWithString:@""
                                    frame:NSMakeRect(margin, statusY, width, 18)
                                alignment:NSLeftTextAlignment];
+    /* Small like any status line, it is only informative */
+    [_statusLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [_statusLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [content addSubview:_statusLabel];
 
@@ -316,6 +335,8 @@ static const CGFloat kTransportIconSize = 13.0;
                                         @"click to leave it again."
                                  frame:NSMakeRect(hintX, y, width - hintX - METRICS_SPACE_8, 18)
                              alignment:NSLeftTextAlignment];
+    /* A caption explaining the graph, not a control label */
+    [_zoomLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [_zoomLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     [view addSubview:_zoomLabel];
 
@@ -397,12 +418,15 @@ static const CGFloat kTransportIconSize = 13.0;
     CGFloat width = NSWidth([view bounds]);
     CGFloat y = NSHeight([view bounds]) - METRICS_SPACE_8 - kRowHeight;
 
-    [view addSubview:[self labelWithString:@"Add up by:"
-                                     frame:NSMakeRect(METRICS_SPACE_8, y, 70, kRowHeight)
-                                 alignment:NSLeftTextAlignment]];
+    NSTextField *groupingLabel =
+        [self rowLabelWithString:@"Add up by:"
+                              at:NSMakePoint(METRICS_SPACE_8, y)];
+    [groupingLabel setAutoresizingMask:NSViewMinYMargin];
+    [view addSubview:groupingLabel];
 
     _groupingPopUp = [[NSPopUpButton alloc] initWithFrame:
-                      NSMakeRect(82, y, 220, kRowHeight) pullsDown:NO];
+                      NSMakeRect(NSMaxX([groupingLabel frame]) + METRICS_SPACE_8,
+                                 y, 220, kRowHeight) pullsDown:NO];
     [_groupingPopUp addItemWithTitle:@"Function"];
     [_groupingPopUp addItemWithTitle:@"Objective-C class"];
     [_groupingPopUp addItemWithTitle:@"Binary"];
