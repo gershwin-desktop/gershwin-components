@@ -113,7 +113,7 @@ static const CGFloat kBarHeight = 44.0;
   [topBar addSubview:_searchField];
 
   // Reload button
-  _reloadButton = [[NSButton alloc] initWithFrame:NSMakeRect(0, 9, 60, 26)];
+  _reloadButton = [[NSButton alloc] initWithFrame:NSMakeRect(0, 9, 100, 26)];
   [_reloadButton setTitle:@"Reload"];
   [_reloadButton setBezelStyle:NSRoundedBezelStyle];
   [_reloadButton setTarget:self];
@@ -121,7 +121,7 @@ static const CGFloat kBarHeight = 44.0;
   [topBar addSubview:_reloadButton];
 
   // Download button (right-aligned)
-  _downloadButton = [[NSButton alloc] initWithFrame:NSMakeRect(0, 9, 80, 26)];
+  _downloadButton = [[NSButton alloc] initWithFrame:NSMakeRect(0, 9, 100, 26)];
   [_downloadButton setTitle:@"Download"];
   [_downloadButton setBezelStyle:NSRoundedBezelStyle];
   [_downloadButton setTarget:self];
@@ -148,14 +148,14 @@ static const CGFloat kBarHeight = 44.0;
   // Layout toolbar
   CGFloat Y = (kBarHeight - 26.0) / 2.0;
   CGFloat x = 16.0;
-  for (NSView *v in @[_feedPopup, _searchField, _reloadButton, _statusLabel, _spinner])
+  for (NSView *v in @[_feedPopup, _searchField, _reloadButton])
     {
       NSRect f = [v frame];
       f.origin.x = x;
       f.origin.y = Y;
       f.size.height = 26.0;
       [v setFrame:f];
-      x += f.size.width + 8.0;
+      x += f.size.width + 12.0;
     }
   // Right-align the download button.
   NSRect df = [_downloadButton frame];
@@ -164,6 +164,21 @@ static const CGFloat kBarHeight = 44.0;
   df.size.height = 26.0;
   [_downloadButton setFrame:df];
   [_downloadButton setAutoresizingMask:(NSViewMinXMargin)];
+  // The spinner sits just left of Download and the status text takes the
+  // room between, so neither can run under the button.
+  NSRect sf = [_spinner frame];
+  sf.origin.x = NSMinX(df) - 8.0 - NSWidth(sf);
+  sf.origin.y = floor((kBarHeight - NSHeight(sf)) / 2.0);
+  [_spinner setFrame:sf];
+  [_spinner setAutoresizingMask:(NSViewMinXMargin)];
+  NSRect lf = [_statusLabel frame];
+  lf.origin.x = x;
+  lf.origin.y = floor((kBarHeight - 16.0) / 2.0);
+  lf.size.height = 16.0;
+  lf.size.width = MAX(0.0, NSMinX(sf) - 8.0 - x);
+  [_statusLabel setFrame:lf];
+  [_statusLabel setAutoresizingMask:(NSViewWidthSizable)];
+  [[_statusLabel cell] setLineBreakMode:NSLineBreakByTruncatingTail];
 
   // --- Table view ---
   NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:
