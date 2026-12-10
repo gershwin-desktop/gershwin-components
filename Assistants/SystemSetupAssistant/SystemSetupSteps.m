@@ -11,6 +11,14 @@
 //
 
 #import "SystemSetupSteps.h"
+#import <AppearanceMetrics.h>
+
+/* The assistant card is 378 points wide; labels end 8 points before the
+ * controls, as on the other assistants' pages. */
+static const CGFloat SSPageWidth = 378.0;
+static const CGFloat SSLabelWidth = 110.0;
+static const CGFloat SSControlX = 110.0 + METRICS_SPACE_8;
+static const CGFloat SSRowGap = 12.0;
 
 @implementation SSUserInfoStep
 
@@ -20,8 +28,8 @@
 {
     if (self = [super init]) {
         NSDebugLLog(@"gwcomp", @"[SSUserInfoStep] init");
-        self.stepTitle = @"User Information";
-        self.stepDescription = @"Please provide your user information";
+        self.stepTitle = NSLocalizedString(@"User Information", @"");
+        self.stepDescription = NSLocalizedString(@"Enter your name, an account name and a password.", @"");
         [self setupView];
     }
     return self;
@@ -40,73 +48,51 @@
     [super dealloc];
 }
 
+- (NSTextField *)labelWithTitle:(NSString *)title y:(CGFloat)y
+{
+    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, y - 3, SSLabelWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    [label setStringValue:title];
+    [label setBezeled:NO];
+    [label setDrawsBackground:NO];
+    [label setEditable:NO];
+    [label setSelectable:NO];
+    [label setAlignment:NSRightTextAlignment];
+    [_stepView addSubview:label];
+    return [label autorelease];
+}
+
+- (id)fieldOfClass:(Class)fieldClass y:(CGFloat)y
+{
+    NSTextField *field = [[fieldClass alloc] initWithFrame:NSMakeRect(SSControlX, y, SSPageWidth - SSControlX, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    [field setTarget:self];
+    [field setAction:@selector(fieldChanged:)];
+    [_stepView addSubview:field];
+    return field;
+}
+
 - (void)setupView
 {
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 354, 204)];
+    /* Four rows on the assistant card, labels right-aligned against the
+     * fields, the first row at the top of the view. */
+    const CGFloat rowStep = METRICS_TEXT_INPUT_FIELD_HEIGHT + SSRowGap;
+    const CGFloat height = 4 * METRICS_TEXT_INPUT_FIELD_HEIGHT + 3 * SSRowGap;
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, SSPageWidth, height)];
 
-    CGFloat left = 16.0;
-    CGFloat fieldX = 130.0;
-    CGFloat fieldW = 354.0 - fieldX - 16.0;
+    CGFloat y = height - METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    [self labelWithTitle:NSLocalizedString(@"Full Name:", @"") y:y];
+    _fullNameField = [self fieldOfClass:[NSTextField class] y:y];
 
-    // Full Name field
-    NSTextField *fullNameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(left, 160, 100, 16)];
-    [fullNameLabel setStringValue:NSLocalizedString(@"Full Name:", @"")];
-    [fullNameLabel setBezeled:NO];
-    [fullNameLabel setDrawsBackground:NO];
-    [fullNameLabel setEditable:NO];
-    [fullNameLabel setSelectable:NO];
-    [_stepView addSubview:fullNameLabel];
-    [fullNameLabel release];
+    y -= rowStep;
+    [self labelWithTitle:NSLocalizedString(@"Account Name:", @"") y:y];
+    _usernameField = [self fieldOfClass:[NSTextField class] y:y];
 
-    _fullNameField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldX, 156, fieldW, 22)];
-    [_fullNameField setTarget:self];
-    [_fullNameField setAction:@selector(fieldChanged:)];
-    [_stepView addSubview:_fullNameField];
+    y -= rowStep;
+    [self labelWithTitle:NSLocalizedString(@"Password:", @"") y:y];
+    _passwordField = [self fieldOfClass:[NSSecureTextField class] y:y];
 
-    // Username field
-    NSTextField *usernameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(left, 128, 100, 16)];
-    [usernameLabel setStringValue:NSLocalizedString(@"Username:", @"")];
-    [usernameLabel setBezeled:NO];
-    [usernameLabel setDrawsBackground:NO];
-    [usernameLabel setEditable:NO];
-    [usernameLabel setSelectable:NO];
-    [_stepView addSubview:usernameLabel];
-    [usernameLabel release];
-
-    _usernameField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldX, 124, fieldW, 22)];
-    [_usernameField setTarget:self];
-    [_usernameField setAction:@selector(fieldChanged:)];
-    [_stepView addSubview:_usernameField];
-
-    // Password field
-    NSTextField *passwordLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(left, 96, 100, 16)];
-    [passwordLabel setStringValue:NSLocalizedString(@"Password:", @"")];
-    [passwordLabel setBezeled:NO];
-    [passwordLabel setDrawsBackground:NO];
-    [passwordLabel setEditable:NO];
-    [passwordLabel setSelectable:NO];
-    [_stepView addSubview:passwordLabel];
-    [passwordLabel release];
-
-    _passwordField = [[NSSecureTextField alloc] initWithFrame:NSMakeRect(fieldX, 92, fieldW, 22)];
-    [_passwordField setTarget:self];
-    [_passwordField setAction:@selector(fieldChanged:)];
-    [_stepView addSubview:_passwordField];
-
-    // Confirm Password field
-    NSTextField *confirmLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(left, 64, 100, 16)];
-    [confirmLabel setStringValue:NSLocalizedString(@"Confirm:", @"")];
-    [confirmLabel setBezeled:NO];
-    [confirmLabel setDrawsBackground:NO];
-    [confirmLabel setEditable:NO];
-    [confirmLabel setSelectable:NO];
-    [_stepView addSubview:confirmLabel];
-    [confirmLabel release];
-
-    _confirmPasswordField = [[NSSecureTextField alloc] initWithFrame:NSMakeRect(fieldX, 60, fieldW, 22)];
-    [_confirmPasswordField setTarget:self];
-    [_confirmPasswordField setAction:@selector(fieldChanged:)];
-    [_stepView addSubview:_confirmPasswordField];
+    y -= rowStep;
+    [self labelWithTitle:NSLocalizedString(@"Verify:", @"") y:y];
+    _confirmPasswordField = [self fieldOfClass:[NSSecureTextField class] y:y];
 }
 
 - (void)fieldChanged:(id)sender
@@ -176,8 +162,8 @@
 {
     if (self = [super init]) {
         NSDebugLLog(@"gwcomp", @"[SSPreferencesStep] init");
-        self.stepTitle = @"System Preferences";
-        self.stepDescription = @"Configure your system preferences";
+        self.stepTitle = NSLocalizedString(@"System Preferences", @"");
+        self.stepDescription = NSLocalizedString(@"Configure system preferences", @"");
         [self setupView];
     }
     return self;

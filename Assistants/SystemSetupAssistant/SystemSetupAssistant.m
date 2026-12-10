@@ -86,11 +86,11 @@
     [preferencesStep release];
     
     NSDebugLLog(@"gwcomp", @"[SystemSetupAssistant] Adding progress step...");
-    [builder addProgressStep:@"Applying Settings" 
-           description:@"Please wait while we apply your settings..."];
+    [builder addProgressStep:NSLocalizedString(@"Applying Settings", @"")
+           description:NSLocalizedString(@"Please wait while we apply your settings...", @"")];
     
     NSDebugLLog(@"gwcomp", @"[SystemSetupAssistant] Adding completion step...");
-    [builder addCompletionWithMessage:@"Setup completed successfully! Your system is now ready to use." 
+    [builder addCompletionWithMessage:NSLocalizedString(@"Setup completed successfully! Your system is now ready to use.", @"")
            success:YES];
     
     NSDebugLLog(@"gwcomp", @"[SystemSetupAssistant] Building assistant...");

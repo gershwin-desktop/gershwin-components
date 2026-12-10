@@ -16,7 +16,11 @@
 "Welcome to the assistant" = "Willkommen beim Assistenten";
 "Important information" = "Wichtige Informationen";
 "Please read the license agreement" = "Bitte lesen Sie die Lizenzvereinbarung";
-"Enter your user information" = "Geben Sie Ihre Benutzerinformationen ein";
+"Enter your name, an account name and a password." = "Geben Sie Ihren Namen, einen Accountnamen und ein Kennwort ein.";
+"Full Name:" = "Name:";
+"Account Name:" = "Accountname:";
+"Password:" = "Kennwort:";
+"Verify:" = "Bestätigen:";
 "Configure system preferences" = "Systemeinstellungen konfigurieren";
 "Please wait while we apply your settings..." = "Bitte warten Sie, während wir Ihre Einstellungen anwenden...";
 "Setup completed successfully! Your system is now ready to use." = "Die Einrichtung wurde erfolgreich abgeschlossen! Ihr System ist jetzt einsatzbereit.";

@@ -10,16 +10,12 @@ APP_NAME = SystemSetupAssistant
 # Source files
 SystemSetupAssistant_OBJC_FILES = SystemSetupAssistant.m SystemSetupSteps.m
 
-# Resource files
+# Whole .lproj directories, so each language keeps its own table.  Listing
+# the .strings files flattens them into one Resources/Localizable.strings
+# where the last one (German) wins for every user.
 SystemSetupAssistant_RESOURCE_FILES = \
-	Resources/en.lproj/Welcome.txt \
-	Resources/en.lproj/ReadMe.txt \
-	Resources/en.lproj/License.txt \
-	Resources/en.lproj/Localizable.strings \
-	Resources/de.lproj/Welcome.txt \
-	Resources/de.lproj/ReadMe.txt \
-	Resources/de.lproj/License.txt \
-	Resources/de.lproj/Localizable.strings
+	Resources/en.lproj \
+	Resources/de.lproj
 
 # Required frameworks and libraries - use GNUstep naming
 SystemSetupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
@@ -36,16 +32,6 @@ after-all::
 	@mkdir -p $(APP_NAME).app/Frameworks
 	@cp -R ../AssistantFramework/GSAssistantFramework.framework $(APP_NAME).app/Frameworks/
 	@echo "Framework embedded in $(APP_NAME).app/Frameworks/"
-	@echo "Fixing localized resource structure..."
-	@mkdir -p $(APP_NAME).app/Resources/en.lproj
-	@mkdir -p $(APP_NAME).app/Resources/de.lproj
-	@# Remove any flattened Localizable.strings; GNUstep may have overwritten it
-	@# with the last-listed language (de), so we cannot rely on its contents.
-	@rm -f $(APP_NAME).app/Resources/Localizable.strings
-	@# Explicitly copy each localization from source to guarantee correct content.
-	@cp Resources/en.lproj/Localizable.strings $(APP_NAME).app/Resources/en.lproj/
-	@cp Resources/de.lproj/Localizable.strings $(APP_NAME).app/Resources/de.lproj/
-	@echo "Localized resource structure fixed"
 
 # Custom install target
 .PHONY: custom-install custom-uninstall
