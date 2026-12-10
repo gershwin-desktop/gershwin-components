@@ -31,7 +31,12 @@
 #import "MediaHub.h"
 
 #import "GNUstepGUI/GSTheme.h"
-#include <GNUstepGUI/GSDisplayServer.h>
+/* GSDisplayServer.h declares a few methods without a return type, which
+   this build warns about; the header is gnustep-gui's, not ours. */
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wmissing-method-return-type"
+#import <GNUstepGUI/GSDisplayServer.h>
+#pragma clang diagnostic pop
 #import <X11/Xlib.h>
 #import <X11/XF86keysym.h>
 #import <X11/Xatom.h>
