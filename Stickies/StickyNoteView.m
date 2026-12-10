@@ -45,6 +45,9 @@
         [textView setUsesFindPanel:YES];
         [textView setFont:[NSFont fontWithName:@"Helvetica" size:14.0]];
         [textView setAutoresizingMask:NSViewWidthSizable];
+        /* The line fragment padding alone leaves the text almost touching
+         * the edge of the note. */
+        [textView setTextContainerInset:NSMakeSize(4.0, 4.0)];
 
         [scrollView setDocumentView:textView];
         [textView release];
