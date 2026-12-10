@@ -750,9 +750,9 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     const CGFloat sideMargin = METRICS_CONTENT_SIDE_MARGIN;   /* 24 */
     const CGFloat labelW = 110;
     const CGFloat gap = METRICS_SPACE_8;
-    const CGFloat setButtonW = 60;
+    const CGFloat setButtonW = METRICS_BUTTON_MIN_WIDTH;
     const CGFloat rowH = METRICS_TEXT_INPUT_FIELD_HEIGHT;     /* 22 */
-    const CGFloat buttonW = 80;
+    const CGFloat buttonW = METRICS_BUTTON_MIN_WIDTH;
     const CGFloat buttonH = METRICS_BUTTON_HEIGHT;            /* 20 */
     const CGFloat contentW = winW - 2 * sideMargin;
 
@@ -785,7 +785,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     [contentView addSubview:keyComboField];
 
     setButton = [[NSButton alloc] initWithFrame:
-        NSMakeRect(sideMargin + labelW + gap + fieldW + gap, y, setButtonW, buttonH)];
+        NSMakeRect(sideMargin + labelW + gap + fieldW + gap, y + 1, setButtonW, buttonH)];
     [setButton setTitle:@"Set"];
     [setButton setButtonType:NSMomentaryPushInButton];
     [setButton setBezelStyle:NSRoundedBezelStyle];
