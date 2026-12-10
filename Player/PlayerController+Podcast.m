@@ -13,34 +13,6 @@
 #import "PodcastChapter.h"
 #import "StreamPlayer.h"
 
-// GNUstep's -setUsesAlternatingRowBackgroundColors: only has an effect when
-// the active theme's NSColorList happens to supply two visibly distinct
-// "rowBackgroundColor"/"alternateRowBackgroundColor" entries; under Eau it
-// does not (ProcessesController.m's ProcessTableView hits the same thing),
-// so the stripes are painted directly instead, the same way that table does.
-@interface PodcastEpisodeTableView : NSTableView
-@end
-
-@implementation PodcastEpisodeTableView
-
-- (void)drawRow:(NSInteger)row clipRect:(NSRect)clipRect
-{
-    NSRect rowRect = [self rectOfRow:row];
-
-    if ([self isRowSelected:row]) {
-        [[NSColor selectedControlColor] setFill];
-    } else if (row % 2 == 0) {
-        [[NSColor controlBackgroundColor] setFill];
-    } else {
-        [[NSColor colorWithCalibratedWhite:0.93 alpha:1.0] setFill];
-    }
-    NSRectFill(rowRect);
-
-    [super drawRow:row clipRect:clipRect];
-}
-
-@end
-
 @implementation PlayerController (Podcast)
 
 - (void)createPodcastViews
@@ -71,7 +43,8 @@
     [backButton setHidden:YES];
     [contentView addSubview:backButton];
 
-    episodeTableView = [[[PodcastEpisodeTableView alloc] initWithFrame:NSZeroRect] autorelease];
+    episodeTableView = [[[NSTableView alloc] initWithFrame:NSZeroRect] autorelease];
+    [episodeTableView setUsesAlternatingRowBackgroundColors:YES];
     NSTableColumn *titleColumn = [[[NSTableColumn alloc] initWithIdentifier:@"title"] autorelease];
     [[titleColumn headerCell] setStringValue:@"Title"];
     [titleColumn setWidth:300];
@@ -784,9 +757,8 @@
     return nil;
 }
 
-// The cell's own opaque background would otherwise paint over
-// PodcastEpisodeTableView's striping (ProcessesController.m's
-// willDisplayCell: does the same for the same reason).
+// The cell's own opaque background would otherwise paint over the table's
+// alternating row colors.
 - (void)tableView:(NSTableView *)tableView willDisplayCell:(id)cell
    forTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row
 {
