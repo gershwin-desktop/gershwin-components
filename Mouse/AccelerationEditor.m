@@ -20,6 +20,10 @@ static const CGFloat kColumnSliderWidth = 100;
 static const CGFloat kColumnValueWidth = 60;
 /* Start and End never meet, so the S-curve between them stays defined. */
 static const double kMinimumRange = 0.02;
+/* Edits take effect as soon as the user lets go, like every other setting
+   in the pane.  The delayed apply only fires in the default run loop mode,
+   so a drag (tracked in its own mode) is applied once, after it ends. */
+static const NSTimeInterval kApplyDelay = 0.2;
 
 static NSUInteger ProfileIndex(NSString *profile)
 {
@@ -40,8 +44,6 @@ static NSUInteger ProfileIndex(NSString *profile)
 
     CurveView *_curveView;
     NSPopUpButton *_profilePopUp;
-    NSButton *_applyButton;
-    NSButton *_restoreButton;
     NSSlider *_precisionSlider;
     NSSlider *_startSlider;
     NSSlider *_endSlider;
@@ -70,6 +72,7 @@ static NSUInteger ProfileIndex(NSString *profile)
 
 - (void)dealloc
 {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self];
     [_profile release];
     [_curveView setDelegate:nil];
     [super dealloc];
@@ -80,18 +83,6 @@ static NSUInteger ProfileIndex(NSString *profile)
     /* The profile row, then the four slider rows the curve sits beside. */
     return MousePaneRowHeight + METRICS_SPACE_8
         + 4 * MousePaneRowHeight + 3 * METRICS_SPACE_8 + METRICS_SPACE_16;
-}
-
-- (NSButton *)addButton:(NSString *)title frame:(NSRect)frame toView:(NSView *)view action:(SEL)action
-{
-    NSButton *button = [[[NSButton alloc] initWithFrame:frame] autorelease];
-    [button setTitle:title];
-    [button setBezelStyle:NSRoundedBezelStyle];
-    [button setTarget:self];
-    [button setAction:action];
-    [button setAutoresizingMask:NSViewMinXMargin | NSViewMinYMargin];
-    [view addSubview:button];
-    return button;
 }
 
 - (NSSlider *)addColumnRow:(NSString *)label inView:(NSView *)view x:(CGFloat)x y:(CGFloat)y
@@ -111,8 +102,6 @@ static NSUInteger ProfileIndex(NSString *profile)
     const CGFloat pad = METRICS_SPACE_16;
     const CGFloat gap = METRICS_SPACE_8;
     const CGFloat rowH = MousePaneRowHeight;
-    const CGFloat btnW = METRICS_BUTTON_MIN_WIDTH;
-    const CGFloat btnH = METRICS_BUTTON_HEIGHT;
     const CGFloat width = NSWidth([view frame]);
     const CGFloat columnW = kColumnLabelWidth + kColumnSliderWidth + kColumnValueWidth + 2 * gap;
     const CGFloat columnX = width - pad - columnW;
@@ -123,14 +112,6 @@ static NSUInteger ProfileIndex(NSString *profile)
     _profilePopUp = MousePaneAddPopUpRow(view, @"Acceleration:", profileRow,
                                          self, @selector(profileChanged:));
     [_profilePopUp addItemsWithTitles:@[@"System", @"Flat", @"Custom"]];
-
-    _applyButton = [self addButton:@"Apply"
-                             frame:NSMakeRect(width - pad - btnW, y + 1, btnW, btnH)
-                            toView:view action:@selector(applyCurve:)];
-    _restoreButton = [self addButton:@"Restore"
-                               frame:NSMakeRect(width - pad - 2 * btnW - METRICS_BUTTON_HORIZ_INTERSPACE,
-                                                y + 1, btnW, btnH)
-                              toView:view action:@selector(restoreCurve:)];
 
     CGFloat areaTop = y - gap;
     _curveView = [[[CurveView alloc] initWithFrame:
@@ -197,7 +178,6 @@ static NSUInteger ProfileIndex(NSString *profile)
 - (void)updateControls
 {
     BOOL isCustom = [_profile isEqualToString:@"custom"];
-    BOOL edited = !AccelerationCurveEqualToCurve(_pendingCurve, _savedCurve);
     AccelerationCurve shown = _pendingCurve;
     NSArray *gains = nil;
     BOOL showsRange = YES;
@@ -228,8 +208,6 @@ static NSUInteger ProfileIndex(NSString *profile)
     [_startSlider setEnabled:isCustom];
     [_endSlider setEnabled:isCustom];
     [_fastSlider setEnabled:isCustom];
-    [_applyButton setEnabled:(isCustom && edited)];
-    [_restoreButton setEnabled:(isCustom && edited)];
 }
 
 - (BOOL)applyProfile:(NSString *)profile curve:(AccelerationCurve)curve
@@ -248,11 +226,24 @@ static NSUInteger ProfileIndex(NSString *profile)
 - (void)profileChanged:(id)sender
 {
     (void)sender;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(applyPendingCurve) object:nil];
     NSString *profile = kProfiles[[_profilePopUp indexOfSelectedItem]];
     /* Custom takes the curve on screen; a built-in profile drops unapplied
        edits so the editor never shows a curve the device does not have. */
     AccelerationCurve curve = [profile isEqualToString:@"custom"] ? _pendingCurve : _savedCurve;
     [self applyProfile:profile curve:curve];
+    [self updateControls];
+}
+
+- (void)scheduleApply
+{
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(applyPendingCurve) object:nil];
+    [self performSelector:@selector(applyPendingCurve) withObject:nil afterDelay:kApplyDelay];
+}
+
+- (void)applyPendingCurve
+{
+    [self applyProfile:@"custom" curve:_pendingCurve];
     [self updateControls];
 }
 
@@ -269,26 +260,14 @@ static NSUInteger ProfileIndex(NSString *profile)
         _pendingCurve.fast = MAX([_fastSlider doubleValue], _pendingCurve.precision);
     }
     [self updateControls];
-}
-
-- (void)applyCurve:(id)sender
-{
-    (void)sender;
-    [self applyProfile:@"custom" curve:_pendingCurve];
-    [self updateControls];
-}
-
-- (void)restoreCurve:(id)sender
-{
-    (void)sender;
-    _pendingCurve = _savedCurve;
-    [self updateControls];
+    [self scheduleApply];
 }
 
 - (void)curveViewDidChange:(CurveView *)curveView
 {
     _pendingCurve = [curveView curve];
     [self updateControls];
+    [self scheduleApply];
 }
 
 @end
