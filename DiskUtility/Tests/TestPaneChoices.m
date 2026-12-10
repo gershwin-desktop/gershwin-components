@@ -37,6 +37,7 @@
 
 static NSString * const kExternalDisk = @"mock-disk-external";
 static NSString * const kInternalDisk = @"mock-disk-internal";
+static NSString * const kDataPartition = @"mock-part-data";
 
 static DUStorageObject *Find(NSArray *objects, NSString *identifier)
 {
@@ -133,19 +134,21 @@ int main(void)
     [erase refreshForObject:other capabilities:other.capabilities];
     PASS_EQUAL(SelectedFormat(erase.formatPopup), defaultFormat,
                "selecting another disk resets the format to the default");
-    PASS_EQUAL(erase.nameField.stringValue, other.displayName,
-               "selecting another disk prefills its own name");
+    PASS_EQUAL(erase.nameField.stringValue, @"Untitled",
+               "a whole disk suggests Untitled, not its hardware name");
     [pool release];
     [second release];
 
-    // An untouched name follows the object, e.g. after it was renamed.
+    // An untouched name follows a partition, e.g. after a rename.
     pool = [NSAutoreleasePool new];
-    disk = Discover(kExternalDisk, &first);
-    [erase refreshForObject:disk capabilities:disk.capabilities];
-    DUStorageObject *renamed = Discover(kExternalDisk, &second);
-    renamed.displayName = @"Renamed Disk";
+    DUStorageObject *data = Discover(kDataPartition, &first);
+    [erase refreshForObject:data capabilities:data.capabilities];
+    PASS_EQUAL(erase.nameField.stringValue, data.displayName,
+               "a partition prefills its own name");
+    DUStorageObject *renamed = Discover(kDataPartition, &second);
+    renamed.displayName = @"Renamed";
     [erase refreshForObject:renamed capabilities:renamed.capabilities];
-    PASS_EQUAL(erase.nameField.stringValue, @"Renamed Disk",
+    PASS_EQUAL(erase.nameField.stringValue, @"Renamed",
                "a name the user did not edit follows the refreshed object");
     [pool release];
     [first release];
