@@ -176,6 +176,13 @@ enumerate_disks() {
     done
 }
 
+# Disk models come from the hardware and may hold quotes or backslashes;
+# escape them so the JSON the assistant reads stays valid.  Control
+# characters cannot occur in a model and are dropped.
+json_escape() {
+    printf '%s' "$1" | tr -d '\000-\037' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+
 # ---- --list-disks mode: output JSON and exit ----
 if [ "$LIST_DISKS" = "1" ]; then
     printf '['
@@ -192,7 +199,7 @@ if [ "$LIST_DISKS" = "1" ]; then
             size_hr=$(awk -v b="$dsize" 'BEGIN { if (b>=1073741824) printf "%.1f GB", b/1073741824; else if (b>=1048576) printf "%.1f MB", b/1048576; else printf "%d B", b }')
         fi
         printf '{"devicePath":"/dev/%s","name":"%s","description":"%s","sizeBytes":%s,"formattedSize":"%s"}' \
-            "$dname" "$dname" "$ddesc" "$dsize" "$size_hr"
+            "$dname" "$dname" "$(json_escape "$ddesc")" "$dsize" "$size_hr"
     done
     printf ']\n'
     exit 0
