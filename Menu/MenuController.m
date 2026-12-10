@@ -1875,44 +1875,22 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
 
         NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
 
-        // CRITICAL FIX: Only validate the shown window if it's still the active window
-        // If we've switched to a different window, don't clear the menu for the OLD window
-        if (activeWindow == 0) {
-            // No active window reported.  The WM is transiently reporting 0
-            // (e.g. Chromium recycling its window IDs), so the shown window
-            // may be stale even though the app is still frontmost.  Clearing
-            // here made every app's menu vanish a few seconds after it loaded
-            // - and unregistered its shortcuts.  Keep the menu until we know
-            // what is actually active.
-            NSDebugLLog(@"gwcomp", @"MenuController: No active window - keeping current menu");
-            MenuWatchdogReset(&_watchdogState);
-            MENU_PROFILE_END(windowValidationTick);
-            return;
-        }
-        if (activeWindow != 0 && shownWindow != activeWindow) {
-            // We've switched to a different window - the shown window ID is stale
-            // Don't validate it, let the normal window change handling take care of it
+        MenuWatchdogInspection inspection =
+            MenuWatchdogInspectionFor(activeWindow, shownWindow,
+                                      self.appMenuWidget.currentMenu != nil);
+        if (inspection == MenuWatchdogInspectNothing) {
             MenuWatchdogReset(&_watchdogState);
             MENU_PROFILE_END(windowValidationTick);
             return;
         }
 
-        // CRITICAL: If shown window IS the active window AND we have a menu for it, DON'T clear it!
-        // The window manager says this is the active window, so trust that it exists
-        // Only clear if we have NO menu (meaning menu failed to load/register)
-        if (shownWindow == activeWindow && self.appMenuWidget.currentMenu != nil) {
-            // We have a menu for the current active window - keep it!
-            // Don't validate with X11 calls that might fail during WM operations
-            MenuWatchdogReset(&_watchdogState);
-            MENU_PROFILE_END(windowValidationTick);
-            return;
-        }
-
-        // Only validate and potentially clear if:
-        // 1. Window is shown but we have no menu for it, OR
-        // 2. Active window is 0 (no window focused)
+        // A destroyed window is cleared at once; one still there but
+        // unmapped only after two ticks (see MenuWindowWatchdog.h).
         BOOL shownValid = [MenuUtils isWindowValid:shownWindow];
-        BOOL shownMapped = shownValid && [MenuUtils isWindowMapped:shownWindow];
+        BOOL shownMapped = shownValid;
+        if (shownValid && inspection == MenuWatchdogInspectExistenceAndMapping) {
+            shownMapped = [MenuUtils isWindowMapped:shownWindow];
+        }
         if (MenuWatchdogShouldClear(&_watchdogState, shownWindow, shownValid, shownMapped)) {
             NSDebugLog(@"MenuController: Watchdog detected invalid/closed window 0x%lx - clearing menu", shownWindow);
             MenuWatchdogReset(&_watchdogState);
@@ -1924,12 +1902,11 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
             return;
         }
 
-        // NOTE: no longer clear when the WM reports no active window while a
-        // menu is shown.  _NET_ACTIVE_WINDOW is transiently 0 whenever the
-        // focused app juggles internal/helper windows (e.g. Chromium), so this
-        // cleared every app's menu - and unregistered its shortcuts - a few
-        // seconds after it loaded.  The shown window is still valid and mapped
-        // (checked above), so the menu must stay until a real focus change.
+        // A valid, mapped window is kept even with no active window:
+        // _NET_ACTIVE_WINDOW is transiently 0 whenever the focused app
+        // juggles helper windows (e.g. Chromium), and clearing then made
+        // every app's menu vanish - and its shortcuts unregister - a few
+        // seconds after it loaded.
     }
     @catch (NSException *ex) {
         NSDebugLLog(@"gwcomp", @"MenuController: Exception in windowValidationTick: %@", ex);

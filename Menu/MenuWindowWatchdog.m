@@ -33,3 +33,19 @@ BOOL MenuWatchdogShouldClear(MenuWatchdogState *state,
     state->unmappedTicks++;
     return state->unmappedTicks >= kUnmappedTicksBeforeClear;
 }
+
+MenuWatchdogInspection MenuWatchdogInspectionFor(unsigned long activeWindow,
+                                                 unsigned long shownWindow,
+                                                 BOOL shownHasMenu)
+{
+    if (shownWindow == 0) {
+        return MenuWatchdogInspectNothing;
+    }
+    if (activeWindow != 0 && activeWindow != shownWindow) {
+        return MenuWatchdogInspectNothing;
+    }
+    if (activeWindow == shownWindow && shownHasMenu) {
+        return MenuWatchdogInspectExistence;
+    }
+    return MenuWatchdogInspectExistenceAndMapping;
+}

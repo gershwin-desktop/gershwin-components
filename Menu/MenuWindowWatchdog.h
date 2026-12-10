@@ -22,3 +22,20 @@ BOOL MenuWatchdogShouldClear(MenuWatchdogState *state,
                              unsigned long windowId,
                              BOOL valid,
                              BOOL mapped);
+
+// How much of the shown window a watchdog tick checks.
+typedef NS_ENUM(NSInteger, MenuWatchdogInspection) {
+    MenuWatchdogInspectNothing,     // no menu shown, or another window is active
+    MenuWatchdogInspectExistence,   // only whether the window still exists
+    MenuWatchdogInspectExistenceAndMapping,
+};
+
+// Decides what a watchdog tick checks. The shown window that is active and
+// has its menu is checked only for existence: a window manager may keep
+// reporting a window as active after its app died, while a minimized but
+// active window keeps its menu. With no active window (reported both while
+// an app juggles helper windows and after the frontmost app died) and for a
+// shown window without a menu, mapping is checked too.
+MenuWatchdogInspection MenuWatchdogInspectionFor(unsigned long activeWindow,
+                                                 unsigned long shownWindow,
+                                                 BOOL shownHasMenu);

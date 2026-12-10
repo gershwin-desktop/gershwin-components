@@ -40,6 +40,20 @@ int main(void)
   PASS(MenuWatchdogShouldClear(&st, 0x10, NO, NO),
     "a destroyed window is cleared at once");
 
+  /* What a tick checks of the shown window. */
+  PASS(MenuWatchdogInspectionFor(0, 0x10, YES)
+       == MenuWatchdogInspectExistenceAndMapping,
+    "no active window: the shown window is checked, it may be gone");
+  PASS(MenuWatchdogInspectionFor(0x20, 0x10, YES) == MenuWatchdogInspectNothing,
+    "another window is active: the focus change handles it");
+  PASS(MenuWatchdogInspectionFor(0x10, 0x10, YES) == MenuWatchdogInspectExistence,
+    "active with its menu: checked only for existence, the WM may report a dead window");
+  PASS(MenuWatchdogInspectionFor(0x10, 0x10, NO)
+       == MenuWatchdogInspectExistenceAndMapping,
+    "active without a menu: fully checked");
+  PASS(MenuWatchdogInspectionFor(0, 0, NO) == MenuWatchdogInspectNothing,
+    "nothing shown: nothing to check");
+
   [arp release];
   return 0;
 }
