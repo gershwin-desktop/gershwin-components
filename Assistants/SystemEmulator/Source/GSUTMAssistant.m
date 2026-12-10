@@ -237,17 +237,33 @@
 
 - (GSAssistantStep *)_imagesStep
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 500, 300)];
+    /* Two rows across the assistant card: right-aligned label, the path
+     * field 8 points after it, Browse... at the right edge.  Labels sit
+     * 3 points lower so their text shares the baseline of the field's. */
+    const CGFloat pageWidth = 378.0;
+    const CGFloat labelWidth = 92.0;
+    const CGFloat fieldX = labelWidth + METRICS_SPACE_8;
+    const CGFloat buttonX = pageWidth - METRICS_BUTTON_MIN_WIDTH;
+    const CGFloat fieldWidth = buttonX - METRICS_SPACE_8 - fieldX;
+    const CGFloat rowHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    const CGFloat rowGap = 12.0;
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, pageWidth, 2 * rowHeight + rowGap)];
 
-    [self _label:@"Disk Image:" x:0 y:200 w:120 in:v];
-    _diskField = [self _field:NSMakeRect(0, 170, 256, METRICS_TEXT_INPUT_FIELD_HEIGHT) placeholder:@"Disk path"];
+    CGFloat y = rowHeight + rowGap;
+    [self _label:@"Disk Image:" x:0 y:y - 3 w:labelWidth in:v];
+    _diskField = [self _field:NSMakeRect(fieldX, y, fieldWidth, rowHeight) placeholder:@"Disk path"];
     [v addSubview:_diskField];
-    [v addSubview:[self _btnWithTitle:@"Browse" frame:NSMakeRect(264, 170, 80, METRICS_TEXT_INPUT_FIELD_HEIGHT) action:@selector(_browseDisk)]];
+    [v addSubview:[self _btnWithTitle:@"Browse..."
+                                frame:NSMakeRect(buttonX, y + 1, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)
+                               action:@selector(_browseDisk)]];
 
-    [self _label:@"CDROM:" x:0 y:130 w:120 in:v];
-    _cdField = [self _field:NSMakeRect(0, 100, 256, METRICS_TEXT_INPUT_FIELD_HEIGHT) placeholder:@"ISO path"];
+    y = 0;
+    [self _label:@"Install Media:" x:0 y:y - 3 w:labelWidth in:v];
+    _cdField = [self _field:NSMakeRect(fieldX, y, fieldWidth, rowHeight) placeholder:@"ISO path"];
     [v addSubview:_cdField];
-    [v addSubview:[self _btnWithTitle:@"Browse" frame:NSMakeRect(264, 100, 80, METRICS_TEXT_INPUT_FIELD_HEIGHT) action:@selector(_browseCdrom)]];
+    [v addSubview:[self _btnWithTitle:@"Browse..."
+                                frame:NSMakeRect(buttonX, y + 1, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)
+                               action:@selector(_browseCdrom)]];
 
     /* Observe changes for guessing */
     [[NSNotificationCenter defaultCenter] addObserver:self
