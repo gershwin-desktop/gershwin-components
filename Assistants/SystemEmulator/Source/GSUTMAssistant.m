@@ -94,7 +94,7 @@
     if (valid) {
         [_nameError setStringValue:@""];
     } else {
-        [_nameError setStringValue:@"VM name is required"];
+        [_nameError setStringValue:@"Enter a name for the virtual machine."];
     }
     _nameStep.canProceed = valid;
     [_nameStep.assistantWindow updateNavigationButtons];
@@ -107,7 +107,7 @@
     if (valid) {
         [_memError setStringValue:@""];
     } else {
-        [_memError setStringValue:@"Enter 64-1048576 MB"];
+        [_memError setStringValue:@"Enter a size from 64 to 1048576 MB."];
     }
     _sysStep.canProceed = valid;
     [_sysStep.assistantWindow updateNavigationButtons];
@@ -235,33 +235,37 @@
     return @"x86_64";
 }
 
+/* Every page is a column of rows across the assistant card: a right-aligned
+ * label, then the control 8 points after it.  Labels sit 3 points lower
+ * than their control so the texts share a baseline. */
+static const CGFloat SEPageWidth = 378.0;
+static const CGFloat SELabelWidth = 92.0;
+static const CGFloat SEControlX = 92.0 + METRICS_SPACE_8;
+static const CGFloat SERowHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
+static const CGFloat SERowGap = 12.0;
+static const CGFloat SELabelDrop = 3.0;
+static const CGFloat SEErrorHeight = 14.0;
+
 #pragma mark - Step 0: Select Images
 
 - (GSAssistantStep *)_imagesStep
 {
-    /* Two rows across the assistant card: right-aligned label, the path
-     * field 8 points after it, Browse... at the right edge.  Labels sit
-     * 3 points lower so their text shares the baseline of the field's. */
-    const CGFloat pageWidth = 378.0;
-    const CGFloat labelWidth = 92.0;
-    const CGFloat fieldX = labelWidth + METRICS_SPACE_8;
-    const CGFloat buttonX = pageWidth - METRICS_BUTTON_MIN_WIDTH;
-    const CGFloat fieldWidth = buttonX - METRICS_SPACE_8 - fieldX;
-    const CGFloat rowHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    const CGFloat rowGap = 12.0;
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, pageWidth, 2 * rowHeight + rowGap)];
+    // Browse... sits at the right edge of each row
+    const CGFloat buttonX = SEPageWidth - METRICS_BUTTON_MIN_WIDTH;
+    const CGFloat fieldWidth = buttonX - METRICS_SPACE_8 - SEControlX;
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, SEPageWidth, 2 * SERowHeight + SERowGap)];
 
-    CGFloat y = rowHeight + rowGap;
-    [self _label:@"Disk Image:" x:0 y:y - 3 w:labelWidth in:v];
-    _diskField = [self _field:NSMakeRect(fieldX, y, fieldWidth, rowHeight) placeholder:@"Disk path"];
+    CGFloat y = SERowHeight + SERowGap;
+    [self _label:@"Disk Image:" x:0 y:y - SELabelDrop w:SELabelWidth in:v];
+    _diskField = [self _field:NSMakeRect(SEControlX, y, fieldWidth, SERowHeight) placeholder:@"Disk path"];
     [v addSubview:_diskField];
     [v addSubview:[self _btnWithTitle:@"Browse..."
                                 frame:NSMakeRect(buttonX, y + 1, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)
                                action:@selector(_browseDisk)]];
 
     y = 0;
-    [self _label:@"Install Media:" x:0 y:y - 3 w:labelWidth in:v];
-    _cdField = [self _field:NSMakeRect(fieldX, y, fieldWidth, rowHeight) placeholder:@"ISO path"];
+    [self _label:@"Install Media:" x:0 y:y - SELabelDrop w:SELabelWidth in:v];
+    _cdField = [self _field:NSMakeRect(SEControlX, y, fieldWidth, SERowHeight) placeholder:@"ISO path"];
     [v addSubview:_cdField];
     [v addSubview:[self _btnWithTitle:@"Browse..."
                                 frame:NSMakeRect(buttonX, y + 1, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)
@@ -289,23 +293,23 @@
 
 - (GSAssistantStep *)_nameStep
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 500, 300)];
+    // Name, the line for its error, then the architecture
+    const CGFloat controlWidth = SEPageWidth - SEControlX;
+    const CGFloat archY = 0;
+    const CGFloat errorY = archY + SERowHeight + METRICS_SPACE_8;
+    const CGFloat nameY = errorY + SEErrorHeight + 2;
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, SEPageWidth, nameY + SERowHeight)];
 
-    [self _label:@"VM Name:" x:0 y:200 w:120 in:v];
-    _nameField = [self _field:NSMakeRect(130, 200, 260, 22) placeholder:@"e.g. Windows 10"];
+    [self _label:@"Name:" x:0 y:nameY - SELabelDrop w:SELabelWidth in:v];
+    _nameField = [self _field:NSMakeRect(SEControlX, nameY, controlWidth, SERowHeight) placeholder:@"e.g. Windows 10"];
     [_nameField setStringValue:@"My VM"];
     [v addSubview:_nameField];
 
-    _nameError = [[NSTextField alloc] initWithFrame:NSMakeRect(130, 178, 260, 16)];
-    [_nameError setTextColor:[NSColor redColor]];
-    [_nameError setBezeled:NO];
-    [_nameError setEditable:NO];
-    [_nameError setDrawsBackground:NO];
-    [_nameError setFont:[NSFont systemFontOfSize:10]];
+    _nameError = [self _errorLabel:NSMakeRect(SEControlX, errorY, controlWidth, SEErrorHeight)];
     [v addSubview:_nameError];
 
-    [self _label:@"Architecture:" x:0 y:140 w:120 in:v];
-    _archPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(130, 140, 180, 24) pullsDown:NO];
+    [self _label:@"Architecture:" x:0 y:archY - SELabelDrop w:SELabelWidth in:v];
+    _archPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, archY, 140, SERowHeight) pullsDown:NO];
     [_archPopup addItemsWithTitles:@[@"x86_64", @"aarch64"]];
     [v addSubview:_archPopup];
 
@@ -325,32 +329,33 @@
 
 - (GSAssistantStep *)_systemStep
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 500, 300)];
+    // Memory with the line for its error, then cores and machine type
+    const CGFloat machineY = 0;
+    const CGFloat cpuY = machineY + SERowHeight + SERowGap;
+    const CGFloat errorY = cpuY + SERowHeight + METRICS_SPACE_8;
+    const CGFloat memY = errorY + SEErrorHeight + 2;
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, SEPageWidth, memY + SERowHeight)];
 
-    [self _label:@"Memory:" x:0 y:200 w:120 in:v];
-    _memField = [self _field:NSMakeRect(130, 200, 100, 22) placeholder:@"512"];
+    [self _label:@"Memory:" x:0 y:memY - SELabelDrop w:SELabelWidth in:v];
+    _memField = [self _field:NSMakeRect(SEControlX, memY, 80, SERowHeight) placeholder:@"512"];
     [_memField setStringValue:@"2048"];
     [v addSubview:_memField];
-    [self _label:@"MB" x:240 y:200 w:40 in:v];
+    NSTextField *unit = [self _label:@"MB" x:SEControlX + 80 + METRICS_SPACE_8 y:memY - SELabelDrop w:40 in:v];
+    [unit setAlignment:NSLeftTextAlignment];
 
-    _memError = [[NSTextField alloc] initWithFrame:NSMakeRect(130, 178, 200, 16)];
-    [_memError setTextColor:[NSColor redColor]];
-    [_memError setBezeled:NO];
-    [_memError setEditable:NO];
-    [_memError setDrawsBackground:NO];
-    [_memError setFont:[NSFont systemFontOfSize:10]];
+    _memError = [self _errorLabel:NSMakeRect(SEControlX, errorY, SEPageWidth - SEControlX, SEErrorHeight)];
     [v addSubview:_memError];
 
-    [self _label:@"CPU Cores:" x:0 y:140 w:120 in:v];
-    _cpuPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(130, 140, 80, 24) pullsDown:NO];
+    [self _label:@"CPU Cores:" x:0 y:cpuY - SELabelDrop w:SELabelWidth in:v];
+    _cpuPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, cpuY, 80, SERowHeight) pullsDown:NO];
     for (int i = 1; i <= 16; i++) {
         [_cpuPopup addItemWithTitle:[NSString stringWithFormat:@"%d", i]];
     }
     [_cpuPopup selectItemAtIndex:1]; /* 2 cores default */
     [v addSubview:_cpuPopup];
 
-    [self _label:@"Machine:" x:0 y:100 w:120 in:v];
-    _targetPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(130, 100, 200, 24) pullsDown:NO];
+    [self _label:@"Machine:" x:0 y:machineY - SELabelDrop w:SELabelWidth in:v];
+    _targetPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, machineY, SEPageWidth - SEControlX, SERowHeight) pullsDown:NO];
     [_targetPopup addItemsWithTitles:@[@"q35 (modern, recommended)", @"pc (legacy)", @"virt (ARM)"]];
     [v addSubview:_targetPopup];
 
@@ -370,32 +375,39 @@
 
 - (GSAssistantStep *)_devicesStep
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 500, 300)];
+    /* Network and sound each have a model and an Enabled checkbox after
+     * it; the display card takes the full row. */
+    const CGFloat popupWidth = 180.0;
+    const CGFloat checkX = SEControlX + popupWidth + METRICS_SPACE_8;
+    const CGFloat displayY = 0;
+    const CGFloat soundY = displayY + SERowHeight + SERowGap;
+    const CGFloat netY = soundY + SERowHeight + SERowGap;
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, SEPageWidth, netY + SERowHeight)];
 
-    [self _label:@"Network:" x:0 y:200 w:120 in:v];
-    _netPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(130, 200, 180, 24) pullsDown:NO];
+    [self _label:@"Network:" x:0 y:netY - SELabelDrop w:SELabelWidth in:v];
+    _netPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, netY, popupWidth, SERowHeight) pullsDown:NO];
     [_netPopup addItemsWithTitles:@[@"rtl8139", @"e1000", @"virtio-net-pci", @"ne2k_pci"]];
     [v addSubview:_netPopup];
 
-    _netCheck = [[NSButton alloc] initWithFrame:NSMakeRect(320, 200, 100, 22)];
+    _netCheck = [[NSButton alloc] initWithFrame:NSMakeRect(checkX, netY + 2, SEPageWidth - checkX, 18)];
     [_netCheck setButtonType:NSSwitchButton];
     [_netCheck setTitle:@"Enabled"];
     [_netCheck setState:NSOnState];
     [v addSubview:_netCheck];
 
-    [self _label:@"Sound:" x:0 y:160 w:120 in:v];
-    _soundPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(130, 160, 180, 24) pullsDown:NO];
+    [self _label:@"Sound:" x:0 y:soundY - SELabelDrop w:SELabelWidth in:v];
+    _soundPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, soundY, popupWidth, SERowHeight) pullsDown:NO];
     [_soundPopup addItemsWithTitles:@[@"ac97", @"hda", @"sb16"]];
     [v addSubview:_soundPopup];
 
-    _soundCheck = [[NSButton alloc] initWithFrame:NSMakeRect(320, 160, 100, 22)];
+    _soundCheck = [[NSButton alloc] initWithFrame:NSMakeRect(checkX, soundY + 2, SEPageWidth - checkX, 18)];
     [_soundCheck setButtonType:NSSwitchButton];
     [_soundCheck setTitle:@"Enabled"];
     [_soundCheck setState:NSOnState];
     [v addSubview:_soundCheck];
 
-    [self _label:@"Linux Display:" x:0 y:120 w:120 in:v];
-    _linuxDisplayPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(130, 120, 180, 24) pullsDown:NO];
+    [self _label:@"Linux Display:" x:0 y:displayY - SELabelDrop w:SELabelWidth in:v];
+    _linuxDisplayPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, displayY, SEPageWidth - SEControlX, SERowHeight) pullsDown:NO];
     [_linuxDisplayPopup addItemsWithTitles:@[
         @"virtio-vga (recommended)",
         @"virtio-ramfb",
@@ -433,7 +445,7 @@
 
 #pragma mark - Helpers
 
-- (void)_label:(NSString *)t x:(CGFloat)x y:(CGFloat)y w:(CGFloat)w in:(NSView *)parent
+- (NSTextField *)_label:(NSString *)t x:(CGFloat)x y:(CGFloat)y w:(CGFloat)w in:(NSView *)parent
 {
     NSTextField *l = [[NSTextField alloc] initWithFrame:NSMakeRect(x, y, w, 22)];
     [l setStringValue:t];
@@ -443,6 +455,20 @@
     [l setAlignment:NSRightTextAlignment];
     [l setFont:[NSFont systemFontOfSize:12]];
     [parent addSubview:l];
+    return l;
+}
+
+// Red one-line message under the control it is about
+- (NSTextField *)_errorLabel:(NSRect)frame
+{
+    NSTextField *e = [[NSTextField alloc] initWithFrame:frame];
+    [e setTextColor:[NSColor redColor]];
+    [e setBezeled:NO];
+    [e setEditable:NO];
+    [e setSelectable:NO];
+    [e setDrawsBackground:NO];
+    [e setFont:[NSFont systemFontOfSize:10]];
+    return e;
 }
 
 - (NSTextField *)_field:(NSRect)frame placeholder:(NSString *)ph
