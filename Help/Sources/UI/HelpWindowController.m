@@ -137,6 +137,7 @@ static const CGFloat kSidebarCaptionHeight = 26.0;
 /* Sentinel URL for the pinned "Getting Started" sidebar entry. The
  * catalog emits this; we route it to the built-in welcome document. */
 static NSString * const kGSHelpWelcomeURL = @"help://welcome";
+static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
 
 @implementation HelpWindowController
 {
@@ -197,6 +198,13 @@ static NSString * const kGSHelpWelcomeURL = @"help://welcome";
                                               defer: NO];
     [_window setTitle: @"Help"];
     [_window setMinSize: NSMakeSize(500, 300)];
+    /* Reopen where the user last left the window; the first time, center
+     * it instead of leaving it at the screen origin. */
+    if (![_window setFrameUsingName: kGSHelpWindowFrameName])
+      {
+        [_window center];
+      }
+    [_window setFrameAutosaveName: kGSHelpWindowFrameName];
 
     GSHelpContentView *content =
         [[GSHelpContentView alloc] initWithFrame: frame];
