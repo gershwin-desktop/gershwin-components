@@ -6,6 +6,7 @@
 
 #import "GlobalShortcutsController.h"
 #import "GSKeyComboFormatting.h"
+#import "GSShortcutActions.h"
 #import "AppearanceMetrics.h"
 #include <dirent.h>
 #include <ctype.h>
@@ -196,7 +197,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     [keyColumn release];
 
     NSTableColumn *commandColumn = [[NSTableColumn alloc] initWithIdentifier:@"command"];
-    [commandColumn setTitle:@"Command"];
+    [commandColumn setTitle:@"Action"];
     [commandColumn setWidth:contentW - 180 - 20];
     [commandColumn setMinWidth:100];
     [commandColumn setResizingMask:NSTableColumnAutoresizingMask];
@@ -228,7 +229,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     [statusLabel setEditable:NO];
     [statusLabel setSelectable:NO];
     [statusLabel setDrawsBackground:NO];
-    [statusLabel setFont:[NSFont systemFontOfSize:10]];
+    [statusLabel setFont:[NSFont systemFontOfSize:11]];
     [statusLabel setAutoresizingMask:(NSViewWidthSizable | NSViewMaxYMargin)];
     [mainView addSubview:statusLabel];
 
@@ -657,6 +658,13 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
         NSString *identifier = [tableColumn identifier];
         if ([identifier isEqualToString:@"keyCombo"]) {
             return GSDisplayStringForKeyCombo([shortcut objectForKey:identifier]);
+        }
+        if ([identifier isEqualToString:@"command"]) {
+            /* The command itself is in the edit sheet; the list says what
+               the shortcut does. */
+            return GSActionNameForCommand([shortcut objectForKey:identifier], ^BOOL(NSString *name) {
+                return [[NSWorkspace sharedWorkspace] fullPathForApplication:name] != nil;
+            });
         }
         return [shortcut objectForKey:identifier];
     }

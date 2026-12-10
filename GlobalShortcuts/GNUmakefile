@@ -5,7 +5,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 GlobalShortcuts_OBJCFLAGS += -Wall -Wextra -Werror -O2
 
 BUNDLE_NAME = GlobalShortcuts
-GlobalShortcuts_OBJC_FILES = GlobalShortcutsPane.m GlobalShortcutsController.m GSKeyComboFormatting.m
+GlobalShortcuts_OBJC_FILES = GlobalShortcutsPane.m GlobalShortcutsController.m GSKeyComboFormatting.m GSShortcutActions.m
 GlobalShortcuts_RESOURCE_FILES = GlobalShortcuts.png
 GlobalShortcuts_BUNDLE_LIBS = -lPreferencePanes
 GlobalShortcuts_PRINCIPAL_CLASS = GlobalShortcutsPane
