@@ -17,8 +17,6 @@
 // per AppearanceMetrics; the tab bar eats the rest of the height).
 static const CGFloat kPaneWidth = 640.0;
 static const CGFloat kPaneHeight = 440.0;
-static const CGFloat kTabContentWidth = 640.0;  // window content width
-static const CGFloat kTabContentHeight = 400.0; // content below the tab bar
 static const CGFloat kMargin = 24.0;
 static const CGFloat kSmallMargin = 10.0;
 static const CGFloat kLabelHeight = 17.0;
@@ -207,9 +205,11 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
 - (void)createSoundEffectsTab:(NSTabViewItem *)tab
 {
     // Use fixed dimensions since tab view bounds may not be set yet
-    CGFloat contentWidth = kTabContentWidth;
-    CGFloat contentHeight = kTabContentHeight;
-    CGFloat yPos = contentHeight - kMargin - 10;
+    /* The tab view exists at its final size before its tabs are built,
+       so its content rectangle is the space the tabs really have. */
+    CGFloat contentWidth = NSWidth([mainTabView contentRect]);
+    CGFloat contentHeight = NSHeight([mainTabView contentRect]);
+    CGFloat yPos = contentHeight - METRICS_CONTENT_TOP_MARGIN;
 
     effectsView = [tab view];
 
@@ -221,7 +221,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     [alertLabel setEditable:NO];
     [alertLabel setSelectable:NO];
     [alertLabel setDrawsBackground:NO];
-    [alertLabel setFont:[NSFont systemFontOfSize:13]];
+    [alertLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [[tab view] addSubview:alertLabel];
     [alertLabel release];
     
@@ -274,7 +274,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     [alertVolumeLabel setEditable:NO];
     [alertVolumeLabel setSelectable:NO];
     [alertVolumeLabel setDrawsBackground:NO];
-    [alertVolumeLabel setFont:[NSFont systemFontOfSize:12]];
+    [alertVolumeLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [[tab view] addSubview:alertVolumeLabel];
     [alertVolumeLabel release];
     
@@ -294,16 +294,11 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     [alertVolumeSlider setAction:@selector(alertVolumeChanged:)];
     [[tab view] addSubview:alertVolumeSlider];
     
-    yPos -= listHeight + kMargin + kSmallMargin;
+    yPos -= listHeight;
     
-    // Separator line
-    NSBox *separator = [[NSBox alloc] initWithFrame:
-                        NSMakeRect(kMargin, yPos, contentWidth - 2 * kMargin, 1)];
-    [separator setBoxType:NSBoxSeparator];
-    [[tab view] addSubview:separator];
-    [separator release];
-    
-    yPos -= kMargin;
+    /* The alert sound and the overall volume are two groups; the space
+       between them separates them, no line. */
+    yPos -= METRICS_SPACE_16;
     
     // Output volume label and slider at bottom
     NSTextField *outputVolLabel = [[NSTextField alloc] initWithFrame:
@@ -313,7 +308,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     [outputVolLabel setEditable:NO];
     [outputVolLabel setSelectable:NO];
     [outputVolLabel setDrawsBackground:NO];
-    [outputVolLabel setFont:[NSFont systemFontOfSize:12]];
+    [outputVolLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [[tab view] addSubview:outputVolLabel];
     [outputVolLabel release];
     
@@ -372,9 +367,11 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
 - (void)createOutputTab:(NSTabViewItem *)tab
 {
     // Use fixed dimensions since tab view bounds may not be set yet
-    CGFloat contentWidth = kTabContentWidth;
-    CGFloat contentHeight = kTabContentHeight;
-    CGFloat yPos = contentHeight - kMargin - 10;
+    /* The tab view exists at its final size before its tabs are built,
+       so its content rectangle is the space the tabs really have. */
+    CGFloat contentWidth = NSWidth([mainTabView contentRect]);
+    CGFloat contentHeight = NSHeight([mainTabView contentRect]);
+    CGFloat yPos = contentHeight - METRICS_CONTENT_TOP_MARGIN;
     
     // "Select a device for sound output:" label
     NSTextField *selectLabel = [[NSTextField alloc] initWithFrame:
@@ -385,7 +382,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     [selectLabel setEditable:NO];
     [selectLabel setSelectable:NO];
     [selectLabel setDrawsBackground:NO];
-    [selectLabel setFont:[NSFont systemFontOfSize:13]];
+    [selectLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [[tab view] addSubview:selectLabel];
     [selectLabel release];
     
@@ -442,7 +439,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     [noOutputDevicesLabel setSelectable:NO];
     [noOutputDevicesLabel setDrawsBackground:NO];
     [noOutputDevicesLabel setAlignment:NSCenterTextAlignment];
-    [noOutputDevicesLabel setFont:[NSFont systemFontOfSize:12]];
+    [noOutputDevicesLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [noOutputDevicesLabel setTextColor:[NSColor grayColor]];
     [noOutputDevicesLabel setHidden:YES];
     [[tab view] addSubview:noOutputDevicesLabel];
@@ -468,7 +465,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     [outputDeviceSettingsLabel setEditable:NO];
     [outputDeviceSettingsLabel setSelectable:NO];
     [outputDeviceSettingsLabel setDrawsBackground:NO];
-    [outputDeviceSettingsLabel setFont:[NSFont systemFontOfSize:12]];
+    [outputDeviceSettingsLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [outputDeviceSettingsLabel setTextColor:[NSColor grayColor]];
     [[tab view] addSubview:outputDeviceSettingsLabel];
     [outputDeviceSettingsLabel release];
@@ -483,7 +480,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     [outputBalanceLabel setEditable:NO];
     [outputBalanceLabel setSelectable:NO];
     [outputBalanceLabel setDrawsBackground:NO];
-    [outputBalanceLabel setFont:[NSFont systemFontOfSize:12]];
+    [outputBalanceLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [[tab view] addSubview:outputBalanceLabel];
     [outputBalanceLabel release];
     
@@ -536,7 +533,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     [outputVolumeLabel setEditable:NO];
     [outputVolumeLabel setSelectable:NO];
     [outputVolumeLabel setDrawsBackground:NO];
-    [outputVolumeLabel setFont:[NSFont systemFontOfSize:12]];
+    [outputVolumeLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [[tab view] addSubview:outputVolumeLabel];
     [outputVolumeLabel release];
     
@@ -575,7 +572,7 @@ static NSTextField *jackLabel(NSString *text, NSRect frame, NSTextAlignment alig
     [label setSelectable:NO];
     [label setDrawsBackground:NO];
     [label setAlignment:alignment];
-    [label setFont:[NSFont systemFontOfSize:12]];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [label setAutoresizingMask:NSViewMinYMargin];
     return [label autorelease];
 }
@@ -583,7 +580,7 @@ static NSTextField *jackLabel(NSString *text, NSRect frame, NSTextAlignment alig
 static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
 {
     NSPopUpButton *popup = [[NSPopUpButton alloc] initWithFrame:frame pullsDown:NO];
-    [popup setFont:[NSFont systemFontOfSize:12]];
+    [popup setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [popup setTarget:target];
     [popup setAction:action];
     [popup setAutoresizingMask:NSViewMinYMargin];
@@ -617,7 +614,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
                        NSMakeRect(0, y, 90, kJackRowHeight)];
     [jackUseCheckbox setButtonType:NSSwitchButton];
     [jackUseCheckbox setTitle:@"Use JACK"];
-    [jackUseCheckbox setFont:[NSFont systemFontOfSize:12]];
+    [jackUseCheckbox setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [jackUseCheckbox setToolTip:@"JACK is a professional audio server for "
         @"music production. It lets applications exchange sound with very "
         @"little delay, at the price of more work for the computer."];
@@ -848,9 +845,11 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
 - (void)createInputTab:(NSTabViewItem *)tab
 {
     // Use fixed dimensions since tab view bounds may not be set yet
-    CGFloat contentWidth = kTabContentWidth;
-    CGFloat contentHeight = kTabContentHeight;
-    CGFloat yPos = contentHeight - kMargin - 10;
+    /* The tab view exists at its final size before its tabs are built,
+       so its content rectangle is the space the tabs really have. */
+    CGFloat contentWidth = NSWidth([mainTabView contentRect]);
+    CGFloat contentHeight = NSHeight([mainTabView contentRect]);
+    CGFloat yPos = contentHeight - METRICS_CONTENT_TOP_MARGIN;
     
     // "Select a device for sound input:" label
     NSTextField *selectLabel = [[NSTextField alloc] initWithFrame:
@@ -861,7 +860,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     [selectLabel setEditable:NO];
     [selectLabel setSelectable:NO];
     [selectLabel setDrawsBackground:NO];
-    [selectLabel setFont:[NSFont systemFontOfSize:13]];
+    [selectLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [[tab view] addSubview:selectLabel];
     [selectLabel release];
     
@@ -918,7 +917,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     [noInputDevicesLabel setSelectable:NO];
     [noInputDevicesLabel setDrawsBackground:NO];
     [noInputDevicesLabel setAlignment:NSCenterTextAlignment];
-    [noInputDevicesLabel setFont:[NSFont systemFontOfSize:12]];
+    [noInputDevicesLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [noInputDevicesLabel setTextColor:[NSColor grayColor]];
     [noInputDevicesLabel setHidden:YES];
     [[tab view] addSubview:noInputDevicesLabel];
@@ -934,7 +933,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     [inputDeviceSettingsLabel setEditable:NO];
     [inputDeviceSettingsLabel setSelectable:NO];
     [inputDeviceSettingsLabel setDrawsBackground:NO];
-    [inputDeviceSettingsLabel setFont:[NSFont systemFontOfSize:12]];
+    [inputDeviceSettingsLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [inputDeviceSettingsLabel setTextColor:[NSColor grayColor]];
     [[tab view] addSubview:inputDeviceSettingsLabel];
     [inputDeviceSettingsLabel release];
@@ -949,7 +948,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     [inputVolumeLabel setEditable:NO];
     [inputVolumeLabel setSelectable:NO];
     [inputVolumeLabel setDrawsBackground:NO];
-    [inputVolumeLabel setFont:[NSFont systemFontOfSize:12]];
+    [inputVolumeLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [[tab view] addSubview:inputVolumeLabel];
     [inputVolumeLabel release];
     
@@ -986,7 +985,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     [inputLevelLabel setEditable:NO];
     [inputLevelLabel setSelectable:NO];
     [inputLevelLabel setDrawsBackground:NO];
-    [inputLevelLabel setFont:[NSFont systemFontOfSize:12]];
+    [inputLevelLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [[tab view] addSubview:inputLevelLabel];
     [inputLevelLabel release];
     
