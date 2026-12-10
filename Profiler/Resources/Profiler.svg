@@ -3,10 +3,10 @@
  <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f9"/><stop offset="0.45" stop-color="#aeb6c1"/><stop offset="0.7" stop-color="#e3e7ec"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
  <linearGradient id="metalv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f9"/><stop offset="1" stop-color="#8b95a2"/></linearGradient>
  <radialGradient id="face" cx="0.45" cy="0.35" r="0.75"><stop offset="0" stop-color="#ffffff"/><stop offset="0.8" stop-color="#eef1f5"/><stop offset="1" stop-color="#cfd5dd"/></radialGradient>
- <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5"><stop offset="0.75" stop-color="#000" stop-opacity="0.35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+ <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 </defs>
-<ellipse cx="262" cy="302" rx="226" ry="214" fill="url(#shadow)"/>
+<ellipse cx="256" cy="476" rx="190" ry="26" fill="url(#shadow)"/>
 <rect x="226" y="40" width="60" height="30" rx="8" fill="url(#metalv)" stroke="#5f6874" stroke-width="3"/>
 <rect x="238" y="66" width="36" height="58" rx="6" fill="url(#metal)" stroke="#5f6874" stroke-width="3"/>
 <g transform="rotate(42 256 290)"><rect x="238" y="80" width="36" height="40" rx="6" fill="url(#metal)" stroke="#5f6874" stroke-width="3"/></g>
