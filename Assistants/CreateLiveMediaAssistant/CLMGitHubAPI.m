@@ -25,59 +25,88 @@
 
 @end
 
+NSString * const CLMGitHubAPIErrorDomain = @"io.github.gershwin-desktop.CreateLiveMediaAssistant.GitHubAPI";
+
+static NSError *CLMGitHubAPIMakeError(CLMGitHubAPIError code)
+{
+    NSString *reason = nil;
+    switch (code) {
+        case CLMGitHubAPIErrorUnreachable:
+            reason = NSLocalizedString(@"The image server could not be reached. Check the network connection.", @"");
+            break;
+        case CLMGitHubAPIErrorBusy:
+            reason = NSLocalizedString(@"The image server is busy. Try again in a few minutes.", @"");
+            break;
+        case CLMGitHubAPIErrorUnexpected:
+            reason = NSLocalizedString(@"The image server sent an answer that could not be read.", @"");
+            break;
+    }
+    return [NSError errorWithDomain:CLMGitHubAPIErrorDomain
+                               code:code
+                           userInfo:@{NSLocalizedDescriptionKey: reason}];
+}
+
 @implementation CLMGitHubAPI
 
-+ (NSArray *)fetchReleasesFromRepository:(NSString *)repoURL includePrereleases:(BOOL)includePrereleases
++ (NSArray *)fetchReleasesFromRepository:(NSString *)repoURL
+                      includePrereleases:(BOOL)includePrereleases
+                                   error:(NSError **)error
 {
     NSDebugLLog(@"gwcomp", @"CLMGitHubAPI: fetchReleasesFromRepository: %@", repoURL);
-    
-    NSMutableArray *releases = [NSMutableArray array];
-    
-    // Create URL request
+
     NSURL *url = [NSURL URLWithString:repoURL];
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
     [request setValue:@"application/vnd.github.v3+json" forHTTPHeaderField:@"Accept"];
     [request setValue:@"CreateLiveMediaAssistant/1.0" forHTTPHeaderField:@"User-Agent"];
     [request setTimeoutInterval:30.0];
-    
-    // Perform synchronous request
+
     NSHTTPURLResponse *response = nil;
     NSError *connectionError = nil;
     NSData *data = [NSURLConnection sendSynchronousRequest:request
                                          returningResponse:&response
                                                      error:&connectionError];
-    
-    if (connectionError) {
+    if (connectionError || !response) {
         NSLog(@"CLMGitHubAPI: Connection error for %@: %@", repoURL, [connectionError localizedDescription]);
-        return releases;
+        if (error) {
+            *error = CLMGitHubAPIMakeError(CLMGitHubAPIErrorUnreachable);
+        }
+        return nil;
     }
-    
-    if (!data || [data length] == 0) {
-        NSLog(@"CLMGitHubAPI: No data received for %@", repoURL);
-        return releases;
+    return [self releasesFromResponseData:data
+                               statusCode:[response statusCode]
+                       includePrereleases:includePrereleases
+                                    error:error];
+}
+
++ (NSArray *)releasesFromResponseData:(NSData *)data
+                           statusCode:(NSInteger)statusCode
+                   includePrereleases:(BOOL)includePrereleases
+                                error:(NSError **)error
+{
+    /* The API answers 403 or 429 once the hourly allowance for this address
+     * is used up; that passes by itself, so it is told apart from a broken
+     * answer. */
+    if (statusCode == 403 || statusCode == 429) {
+        NSLog(@"CLMGitHubAPI: HTTP %ld, requests refused for now", (long)statusCode);
+        if (error) {
+            *error = CLMGitHubAPIMakeError(CLMGitHubAPIErrorBusy);
+        }
+        return nil;
     }
-    
-    NSInteger statusCode = [response statusCode];
-    NSLog(@"CLMGitHubAPI: HTTP %ld for %@", (long)statusCode, repoURL);
-    if (statusCode != 200) {
-        NSString *body = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-        NSLog(@"CLMGitHubAPI: Response body: %@", body);
-        return releases;
+
+    id jsonResult = nil;
+    if (statusCode == 200 && [data length] > 0) {
+        jsonResult = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
     }
-    
-    // Parse JSON response
-    NSError *jsonError = nil;
-    id jsonResult = [NSJSONSerialization JSONObjectWithData:data
-                                                     options:0
-                                                       error:&jsonError];
-    
-    if (jsonError || ![jsonResult isKindOfClass:[NSArray class]]) {
-        NSLog(@"CLMGitHubAPI: JSON parsing error: %@", [jsonError localizedDescription]);
-        NSString *body = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-        NSLog(@"CLMGitHubAPI: Raw response (first 2000 chars): %@", [body substringToIndex:MIN([body length], 2000)]);
-        return releases;
+    if (![jsonResult isKindOfClass:[NSArray class]]) {
+        NSLog(@"CLMGitHubAPI: HTTP %ld without a release list", (long)statusCode);
+        if (error) {
+            *error = CLMGitHubAPIMakeError(CLMGitHubAPIErrorUnexpected);
+        }
+        return nil;
     }
-    
+
+    NSMutableArray *releases = [NSMutableArray array];
     NSArray *jsonReleases = (NSArray *)jsonResult;
     NSLog(@"CLMGitHubAPI: Found %lu releases in JSON", (unsigned long)[jsonReleases count]);
     

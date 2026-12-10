@@ -18,6 +18,7 @@
 #import <GSNetworkUtilities.h>
 #import <GSDiskUtilities.h>
 #import "GSAssistantFramework.h"
+#import <AppearanceMetrics.h>
 
 /* Table that says in gray, centered in its visible area, why it is empty */
 @interface CLMHintTableView : NSTableView
@@ -49,10 +50,14 @@
         NSForegroundColorAttributeName: [NSColor disabledControlTextColor],
         NSParagraphStyleAttributeName: style,
     };
+    // Error hints run over more than one line, so they are measured wrapped
     NSRect bounds = [self visibleRect];
-    CGFloat height = [_hint sizeWithAttributes:attributes].height;
+    CGFloat width = NSWidth(bounds) - 16.0;
+    CGFloat height = ceil([_hint boundingRectWithSize:NSMakeSize(width, NSHeight(bounds))
+                                              options:NSStringDrawingUsesLineFragmentOrigin
+                                           attributes:attributes].size.height);
     [_hint drawInRect:NSMakeRect(NSMinX(bounds) + 8.0, NSMidY(bounds) - height / 2.0,
-                                 NSWidth(bounds) - 16.0, height)
+                                 width, height)
        withAttributes:attributes];
 }
 
@@ -114,19 +119,7 @@
     [_stepView addSubview:repoLabel];
     
     _repositoryPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(controlX, 223, pageWidth - controlX, 22)];
-    NSArray<NSString *> *repos = CLMAvailableRepositories();
-    for (NSString *repoURL in repos) {
-        NSString *repoTitle = repoURL;
-        NSRange prefixRange = [repoTitle rangeOfString:@"https://api.github.com/repos/"];
-        if (prefixRange.location != NSNotFound) {
-            repoTitle = [repoTitle substringFromIndex:prefixRange.location + prefixRange.length];
-            NSRange suffixRange = [repoTitle rangeOfString:@"/releases"];
-            if (suffixRange.location != NSNotFound) {
-                repoTitle = [repoTitle substringToIndex:suffixRange.location];
-            }
-        }
-        [_repositoryPopUp addItemWithTitle:NSLocalizedString(repoTitle, @"")];
-    }
+    [_repositoryPopUp addItemsWithTitles:CLMAvailableRepositoryNames()];
     [_repositoryPopUp addItemWithTitle:NSLocalizedString(@"Other...", @"")];
     [_repositoryPopUp addItemWithTitle:NSLocalizedString(@"Local ISO file...", @"")];
     [_repositoryPopUp setTarget:self];
@@ -141,22 +134,6 @@
     [_prereleaseCheckbox setTarget:self];
     [_prereleaseCheckbox setAction:@selector(prereleaseChanged:)];
     [_stepView addSubview:_prereleaseCheckbox];
-    
-    // Loading indicator and label
-    _loadingIndicator = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(controlX + 186, 201, 16, 16)];
-    [_loadingIndicator setStyle:NSProgressIndicatorSpinningStyle];
-    [_loadingIndicator setDisplayedWhenStopped:NO];
-    [_stepView addSubview:_loadingIndicator];
-    
-    _loadingLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(controlX + 206, 200, pageWidth - controlX - 206, 18)];
-    [_loadingLabel setStringValue:NSLocalizedString(@"Loading...", @"")];
-    [_loadingLabel setBezeled:NO];
-    [_loadingLabel setDrawsBackground:NO];
-    [_loadingLabel setEditable:NO];
-    [_loadingLabel setSelectable:NO];
-    [_loadingLabel setFont:[NSFont systemFontOfSize:11]];
-    [_loadingLabel setHidden:YES];
-    [_stepView addSubview:_loadingLabel];
     
     NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 84, pageWidth, 108)];
     [scrollView setHasVerticalScroller:YES];
@@ -185,6 +162,28 @@
     
     [scrollView setDocumentView:_releaseTableView];
     [_stepView addSubview:scrollView];
+
+    /* While the list is looked up the table says so in its hint; the
+     * spinner sits centered above that line. */
+    _loadingIndicator = [[NSProgressIndicator alloc] initWithFrame:
+        NSMakeRect(NSMidX([scrollView frame]) - 8.0, NSMinY([scrollView frame]) + 58.0, 16, 16)];
+    [_loadingIndicator setStyle:NSProgressIndicatorSpinningStyle];
+    [_loadingIndicator setDisplayedWhenStopped:NO];
+    [_stepView addSubview:_loadingIndicator];
+
+    // Offered below the table when the list could not be looked up
+    _retryButton = [[NSButton alloc] initWithFrame:NSZeroRect];
+    [_retryButton setTitle:NSLocalizedString(@"Try Again", @"")];
+    [_retryButton setBezelStyle:NSRoundedBezelStyle];
+    [_retryButton sizeToFit];
+    CGFloat retryWidth = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth([_retryButton frame]));
+    [_retryButton setFrame:NSMakeRect(pageWidth - retryWidth,
+                                      NSMinY([scrollView frame]) - METRICS_SPACE_8 - METRICS_BUTTON_HEIGHT,
+                                      retryWidth, METRICS_BUTTON_HEIGHT)];
+    [_retryButton setTarget:self];
+    [_retryButton setAction:@selector(reload:)];
+    [_retryButton setHidden:YES];
+    [_stepView addSubview:_retryButton];
     
     // Array controller for table data
     _releaseArrayController = [[NSArrayController alloc] init];
@@ -344,50 +343,97 @@
 - (void)prereleaseChanged:(id)sender
 {
     NSDebugLLog(@"gwcomp", @"CLMImageSelectionStep: prereleaseChanged");
-    [self repositoryChanged:nil]; // Reload current repository with new prerelease setting
+    /* Reload what is shown with the new setting.  Going through
+     * repositoryChanged: would ask again for a custom URL or a local file;
+     * a local file has no test versions at all. */
+    NSInteger selectedIndex = [_repositoryPopUp indexOfSelectedItem];
+    NSInteger repoCount = (NSInteger)[CLMAvailableRepositories() count];
+    if (selectedIndex == repoCount + 1) {
+        return;
+    }
+    [self reload:sender];
 }
 
 - (void)loadReleasesFromURL:(NSString *)repoURL
 {
     NSDebugLLog(@"gwcomp", @"CLMImageSelectionStep: loadReleasesFromURL: %@", repoURL);
-    
-    if (_isLoading) {
-        return;
-    }
-    
+
+    _requestedURL = [repoURL copy];
+    [_retryButton setHidden:YES];
+
     // Check if this is a direct download URL (single image, not a GitHub API query)
     NSURL *parsedURL = [NSURL URLWithString:repoURL];
     if (parsedURL && [CLMStreamOperation isImageAssetName:[parsedURL lastPathComponent]]) {
         [self loadDirectDownloadURL:repoURL];
         return;
     }
-    
+
     _isLoading = YES;
     [_loadingIndicator startAnimation:nil];
-    [_loadingLabel setHidden:NO];
-    [_releaseTableView setHint:nil];
+    [_releaseTableView setHint:NSLocalizedString(@"Looking for available images...", @"")];
     [_availableReleases removeAllObjects];
     [_releaseArrayController rearrangeObjects];
     [_releaseTableView reloadData];
     [_releaseTableView deselectAll:nil];
     [self requestNavigationUpdate];
-    
-    // Check internet connection
-    if (![_controller checkInternetConnection]) {
-        [self showError:@"This requires an active internet connection."];
-        return;
-    }
-    
+
+    /* The lookup waits for the network, possibly for many seconds, so it
+     * runs in the background.  Switching the source or the test versions
+     * starts a new lookup; the answer of an older one is dropped. */
+    NSUInteger generation = ++_loadGeneration;
     BOOL includePrereleases = ([_prereleaseCheckbox state] == NSOnState);
-    NSArray *releases = [CLMGitHubAPI fetchReleasesFromRepository:repoURL includePrereleases:includePrereleases];
-    NSArray *isoAssets = [CLMGitHubAPI extractISOAssetsFromReleases:releases 
-                                             includePrereleases:includePrereleases];
-    
-    [self finishLoadingWithAssets:isoAssets];
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        NSError *error = nil;
+        NSArray *assets = nil;
+        if ([GSNetworkUtilities checkInternetConnectivity]) {
+            NSArray *releases = [CLMGitHubAPI fetchReleasesFromRepository:repoURL
+                                                       includePrereleases:includePrereleases
+                                                                    error:&error];
+            if (releases) {
+                assets = [CLMGitHubAPI extractISOAssetsFromReleases:releases
+                                                 includePrereleases:includePrereleases];
+            }
+        } else {
+            error = [NSError errorWithDomain:CLMGitHubAPIErrorDomain
+                                        code:CLMGitHubAPIErrorUnreachable
+                                    userInfo:@{NSLocalizedDescriptionKey:
+                NSLocalizedString(@"This computer is not connected to the Internet.", @"")}];
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            __strong typeof(weakSelf) strongSelf = weakSelf;
+            if (!strongSelf || generation != strongSelf->_loadGeneration) {
+                return;
+            }
+            if (assets) {
+                [strongSelf finishLoadingWithAssets:assets];
+            } else {
+                [strongSelf failLoadingWithError:error];
+            }
+        });
+    });
+}
+
+/* A list, a direct URL or a local file replaces whatever is still being
+ * looked up, so the answer of that lookup must not land in the table. */
+- (void)cancelLookup
+{
+    _loadGeneration++;
+    _isLoading = NO;
+    [_loadingIndicator stopAnimation:nil];
+    [_retryButton setHidden:YES];
+}
+
+- (void)reload:(id)sender
+{
+    if (_requestedURL) {
+        [self loadReleasesFromURL:_requestedURL];
+    }
 }
 
 - (void)loadDirectDownloadURL:(NSString *)urlString
 {
+    [self cancelLookup];
     NSDebugLLog(@"gwcomp", @"CLMImageSelectionStep: loadDirectDownloadURL: %@", urlString);
     
     [_availableReleases removeAllObjects];
@@ -448,6 +494,7 @@
 
 - (void)loadLocalFile:(NSString *)filePath
 {
+    [self cancelLookup];
     NSDebugLLog(@"gwcomp", @"CLMImageSelectionStep: loadLocalFile: %@", filePath);
     
     [_availableReleases removeAllObjects];
@@ -486,7 +533,6 @@
     
     _isLoading = NO;
     [_loadingIndicator stopAnimation:nil];
-    [_loadingLabel setHidden:YES];
     
     // Add formatted size to each asset
     for (NSMutableDictionary *asset in assets) {
@@ -509,24 +555,17 @@
     
 }
 
-- (void)showError:(NSString *)message
+- (void)failLoadingWithError:(NSError *)error
 {
-    NSDebugLLog(@"gwcomp", @"CLMImageSelectionStep: showError: %@", message);
-    
+    NSDebugLLog(@"gwcomp", @"CLMImageSelectionStep: failLoadingWithError: %@", error);
+
     _isLoading = NO;
     [_loadingIndicator stopAnimation:nil];
-    [_loadingLabel setHidden:YES];
-    [_releaseTableView setHint:NSLocalizedString(@"No Images Available", @"")];
-    
-    // Update navigation buttons since loading state changed
+    [_releaseTableView setHint:[NSString stringWithFormat:@"%@\n%@",
+        NSLocalizedString(@"The list of images could not be loaded.", @""),
+        [error localizedDescription]]];
+    [_retryButton setHidden:NO];
     [self requestNavigationUpdate];
-    
-    NSAlert *alert = [NSAlert alertWithMessageText:@"Error"
-                                     defaultButton:@"OK"
-                                   alternateButton:nil
-                                       otherButton:nil
-                         informativeTextWithFormat:@"%@", message];
-    [alert runModal];
 }
 
 - (void)tableSelectionChanged:(NSNotification *)notification

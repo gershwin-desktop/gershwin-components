@@ -45,7 +45,6 @@
 - (void)showInstallationError:(NSString *)message;
 
 // Helper methods
-- (BOOL)checkInternetConnection;
 - (long long)requiredDiskSpaceInMiB;
 - (void)stopDiskPolling; // Failsafe to stop disk polling from any step
 @end

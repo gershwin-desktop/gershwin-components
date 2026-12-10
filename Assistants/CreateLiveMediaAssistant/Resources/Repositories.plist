@@ -1,8 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
+<!-- Each source: the name shown in the Source pop-up (localized through
+     Localizable.strings) and the GitHub repository whose releases carry
+     the images. -->
 <array>
-	<string>gershwin-desktop/gershwin-desktop</string>
-	<string>ventoy/Ventoy</string>
+	<dict>
+		<key>Name</key>
+		<string>Gershwin</string>
+		<key>Repository</key>
+		<string>gershwin-desktop/gershwin-desktop</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Ventoy</string>
+		<key>Repository</key>
+		<string>ventoy/Ventoy</string>
+	</dict>
 </array>
 </plist>

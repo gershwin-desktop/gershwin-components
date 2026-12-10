@@ -38,3 +38,10 @@
 "Source:" = "Source:";
 "Show test versions" = "Show test versions";
 "No Images Available" = "No Images Available";
+"Looking for available images..." = "Looking for available images...";
+"Try Again" = "Try Again";
+"The list of images could not be loaded." = "The list of images could not be loaded.";
+"The image server could not be reached. Check the network connection." = "The image server could not be reached. Check the network connection.";
+"The image server is busy. Try again in a few minutes." = "The image server is busy. Try again in a few minutes.";
+"The image server sent an answer that could not be read." = "The image server sent an answer that could not be read.";
+"This computer is not connected to the Internet." = "This computer is not connected to the Internet.";

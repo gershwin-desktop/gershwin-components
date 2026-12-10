@@ -1,0 +1,27 @@
+#
+# Settings for CreateLiveMediaAssistant's unit tests.  gnustep-tests
+# regenerates GNUmakefile on every run, so everything a tool needs beyond
+# its own t_*.m lives here.  Run them with "gnustep-tests --sequential ."
+# (headless, no network).
+#
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+ADDITIONAL_INCLUDE_DIRS += -I../..
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
+
+# CLMGitHubAPI asks CLMStreamOperation which assets are images, and that
+# class brings the downloader, the extractor and the writer with it.
+CLM_DEP_LIBS := $(shell pkg-config --libs libcurl libarchive 2>/dev/null)
+ifeq ($(strip $(CLM_DEP_LIBS)),)
+CLM_DEP_LIBS := -L/usr/local/lib -lcurl -larchive
+endif
+
+t_GitHubAPI_OBJC_FILES += ../../CLMGitHubAPI.m ../../CLMStreamOperation.m \
+	../../CLMStreamDownloader.m ../../CLMArchiveExtractor.m \
+	../../CLMBlockDeviceWriter.m
+t_GitHubAPI_TOOL_LIBS += $(CLM_DEP_LIBS) -ldispatch
+
+# The assistant's sources are written for ARC; Testing.h is not, so only
+# they are compiled with it.
+CLM_ARC_SOURCES = $(filter ../../%,$(t_GitHubAPI_OBJC_FILES))
+$(foreach f,$(CLM_ARC_SOURCES),$(eval $(f)_FILE_FLAGS += -fobjc-arc))

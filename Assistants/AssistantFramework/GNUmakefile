@@ -28,7 +28,8 @@ GSAssistantFramework_HEADER_FILES = \
 	GSEnhancedProgressStep.h \
 	GSStepBulletView.h \
 	GSLocaleHelper.h \
-	KeyboardManager.h
+	KeyboardManager.h \
+	AppearanceMetrics.h
 
 # Headers that should be included in the framework headers
 GSAssistantFramework_HEADER_FILES_INSTALL_DIR = GSAssistantFramework

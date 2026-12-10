@@ -100,12 +100,6 @@
 
 #pragma mark - Helper Methods
 
-- (BOOL)checkInternetConnection
-{
-    NSDebugLLog(@"gwcomp", @"CLMController: checkInternetConnection");
-    return [GSNetworkUtilities checkInternetConnectivity];
-}
-
 - (long long)requiredDiskSpaceInMiB
 {
     return (_selectedImageSize / (1024 * 1024));

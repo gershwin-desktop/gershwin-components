@@ -38,3 +38,10 @@
 "Source:" = "Quelle:";
 "Show test versions" = "Testversionen anzeigen";
 "No Images Available" = "Keine Images verfügbar";
+"Looking for available images..." = "Verfügbare Images werden gesucht...";
+"Try Again" = "Erneut versuchen";
+"The list of images could not be loaded." = "Die Liste der Images konnte nicht geladen werden.";
+"The image server could not be reached. Check the network connection." = "Der Image-Server ist nicht erreichbar. Überprüfen Sie die Netzwerkverbindung.";
+"The image server is busy. Try again in a few minutes." = "Der Image-Server ist ausgelastet. Versuchen Sie es in einigen Minuten erneut.";
+"The image server sent an answer that could not be read." = "Die Antwort des Image-Servers konnte nicht gelesen werden.";
+"This computer is not connected to the Internet." = "Dieser Computer ist nicht mit dem Internet verbunden.";

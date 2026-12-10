@@ -29,8 +29,10 @@
     NSTextField *_urlLabel;
     NSTextField *_sizeLabel;
     NSProgressIndicator *_loadingIndicator;
-    NSTextField *_loadingLabel;
+    NSButton *_retryButton;
     NSMutableArray *_availableReleases;
+    NSString *_requestedURL;
+    NSUInteger _loadGeneration;
     BOOL _isLoading;
 }
 
