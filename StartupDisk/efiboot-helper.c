@@ -8,51 +8,107 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <spawn.h>
 #include <sys/wait.h>
 #include <errno.h>
 #include <sys/types.h>
 
+#include "EfibootValidation.h"
+
 static pid_t authorized_parent_pid = 0;
 
-int run_command(const char *command, char **output, char **error) {
-    FILE *fp;
+/* Runs as root, so programs come from fixed system directories and get a
+   fixed PATH rather than whatever the caller had. */
+static char *const child_environment[] = {
+    "PATH=/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/sbin:/usr/local/bin",
+    NULL
+};
+
+static const char *find_program(const char *name)
+{
+    static const char *const dirs[] = {
+        "/usr/sbin", "/sbin", "/usr/bin", "/bin", "/usr/local/sbin", "/usr/local/bin", NULL
+    };
+    static char path[256];
+    for (int i = 0; dirs[i] != NULL; i++) {
+        snprintf(path, sizeof(path), "%s/%s", dirs[i], name);
+        if (access(path, X_OK) == 0) {
+            return path;
+        }
+    }
+    return NULL;
+}
+
+/* Runs argv[0] with exactly the given arguments - no shell, so nothing in
+   them is ever interpreted - and collects its stdout and stderr. */
+static int run_program(char *const argv[], char **output, char **error)
+{
+    const char *path = find_program(argv[0]);
+    int fds[2];
+    posix_spawn_file_actions_t actions;
+    pid_t pid;
     char *cmd_output = NULL;
     size_t output_size = 0;
     char buffer[4096];
-    int exit_code;
-    
-    // Create command with stderr redirection
-    char full_command[8192];
-    snprintf(full_command, sizeof(full_command), "%s 2>&1", command);
-    
-    fp = popen(full_command, "r");
-    if (fp == NULL) {
+    ssize_t got;
+    int status = 0;
+    int err;
+
+    *output = NULL;
+    if (path == NULL) {
+        *error = strdup("The program is not installed");
+        return -1;
+    }
+    if (pipe(fds) != 0) {
         *error = strdup("Failed to execute command");
         return -1;
     }
-    
-    // Read all output
-    while (fgets(buffer, sizeof(buffer), fp) != NULL) {
-        size_t len = strlen(buffer);
-        cmd_output = realloc(cmd_output, output_size + len + 1);
-        if (cmd_output == NULL) {
-            pclose(fp);
-            return -1;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, fds[1], STDOUT_FILENO);
+    posix_spawn_file_actions_adddup2(&actions, fds[1], STDERR_FILENO);
+    posix_spawn_file_actions_addclose(&actions, fds[0]);
+    posix_spawn_file_actions_addclose(&actions, fds[1]);
+    err = posix_spawn(&pid, path, &actions, NULL, argv, child_environment);
+    posix_spawn_file_actions_destroy(&actions);
+    close(fds[1]);
+    if (err != 0) {
+        close(fds[0]);
+        *error = strdup("Failed to execute command");
+        return -1;
+    }
+
+    while ((got = read(fds[0], buffer, sizeof(buffer))) != 0) {
+        char *grown;
+        if (got < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            break;
         }
-        strcpy(cmd_output + output_size, buffer);
-        output_size += len;
+        grown = realloc(cmd_output, output_size + (size_t)got + 1);
+        if (grown == NULL) {
+            break;
+        }
+        cmd_output = grown;
+        memcpy(cmd_output + output_size, buffer, (size_t)got);
+        output_size += (size_t)got;
+        cmd_output[output_size] = '\0';
     }
-    
-    exit_code = pclose(fp);
-    
-    if (cmd_output == NULL) {
-        cmd_output = strdup("");
+    close(fds[0]);
+
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno != EINTR) {
+            status = 0;
+            break;
+        }
     }
-    
-    *output = cmd_output;
-    *error = strdup(""); // Since we redirect stderr to stdout
-    
-    return WEXITSTATUS(exit_code);
+
+    *output = cmd_output != NULL ? cmd_output : strdup("");
+    *error = strdup(""); /* stderr is merged into the output */
+    if (!WIFEXITED(status)) {
+        return -1;
+    }
+    return WEXITSTATUS(status);
 }
 
 void send_response(int result, const char *output, const char *error) {
@@ -118,23 +174,33 @@ int main(int argc, char *argv[]) {
             continue;
         }
         
-        if (strncmp(line, "list", 4) == 0) {
-            result = run_command("efibootmgr", &output, &error);
+        if (strcmp(line, "list") == 0) {
+            char *argv_list[] = { "efibootmgr", NULL };
+            result = run_program(argv_list, &output, &error);
             send_response(result, output, error);
         } else if (strncmp(line, "set_boot_order ", 15) == 0) {
-            char command[1024];
-            snprintf(command, sizeof(command), "efibootmgr -o %s", line + 15);
-            result = run_command(command, &output, &error);
-            send_response(result, output, error);
+            /* Only hex boot numbers reach efibootmgr; anything else could
+               be read as further options. */
+            if (!efiboot_is_boot_order(line + 15)) {
+                send_response(1, "", "Invalid boot order");
+            } else {
+                char *argv_order[] = { "efibootmgr", "-o", line + 15, NULL };
+                result = run_program(argv_order, &output, &error);
+                send_response(result, output, error);
+            }
         } else if (strncmp(line, "set_next_boot ", 14) == 0) {
-            char command[2048];
-            /* efibootmgr requires -n -b <bootnum>; the bare -n <bootnum>
-               form prints usage and fails. */
-            snprintf(command, sizeof(command), "efibootmgr -n -b %s", line + 14);
-            result = run_command(command, &output, &error);
-            send_response(result, output, error);
+            if (!efiboot_is_boot_number(line + 14)) {
+                send_response(1, "", "Invalid boot number");
+            } else {
+                /* efibootmgr requires -n -b <bootnum>; the bare -n <bootnum>
+                   form prints usage and fails. */
+                char *argv_next[] = { "efibootmgr", "-n", "-b", line + 14, NULL };
+                result = run_program(argv_next, &output, &error);
+                send_response(result, output, error);
+            }
         } else if (strcmp(line, "restart") == 0) {
-            result = run_command("shutdown -r now", &output, &error);
+            char *argv_restart[] = { "shutdown", "-r", "now", NULL };
+            result = run_program(argv_restart, &output, &error);
             send_response(result, output, error);
         } else if (strcmp(line, "ping") == 0) {
             printf("PONG\n");

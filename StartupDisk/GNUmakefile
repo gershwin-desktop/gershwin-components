@@ -11,6 +11,16 @@ BUNDLE_EXTENSION = .prefPane
 
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
+# The root helper is plain C and built here for the running system, so the
+# bundle never ships a binary made elsewhere.
+before-all:: efiboot-helper
+
+efiboot-helper: efiboot-helper.c EfibootValidation.c EfibootValidation.h
+	$(CC) -Wall -Wextra -O2 -o $@ efiboot-helper.c EfibootValidation.c
+
+after-clean::
+	rm -f efiboot-helper
+
 # gmake install will install the bundle in /System/Library/Bundles/StartupDisk.prefPane
 # gmake uninstall will remove the bundle from /System/Library/Bundles/StartupDisk.prefPane
 

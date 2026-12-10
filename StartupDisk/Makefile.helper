@@ -1,6 +1,6 @@
 CFLAGS = -Wall -Wextra -O2
 TARGET = efiboot-helper
-SOURCE = efiboot-helper.c
+SOURCE = efiboot-helper.c EfibootValidation.c
 
 all: $(TARGET)
 
