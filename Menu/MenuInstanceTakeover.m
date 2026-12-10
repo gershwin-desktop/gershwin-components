@@ -23,6 +23,15 @@ static NSString *MenuReadLink(NSString *linkPath)
     return [NSString stringWithUTF8String:buffer];
 }
 
+NSString *MenuExecutablePathFromLink(NSString *link)
+{
+    static NSString *const deletedMarker = @" (deleted)";
+    if ([link hasSuffix:deletedMarker]) {
+        return [link substringToIndex:[link length] - [deletedMarker length]];
+    }
+    return link;
+}
+
 NSString *MenuExecutablePathForProcess(pid_t pid)
 {
     // Linux procfs names it exe, the BSD procfs file.
@@ -30,6 +39,7 @@ NSString *MenuExecutablePathForProcess(pid_t pid)
     if (!linked) {
         linked = MenuReadLink([NSString stringWithFormat:@"/proc/%d/file", (int)pid]);
     }
+    linked = MenuExecutablePathFromLink(linked);
     if (!linked) {
         return nil;
     }

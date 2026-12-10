@@ -38,6 +38,16 @@ int main(void)
   PASS(mine != nil && [mine hasSuffix: @"t_MenuInstanceTakeover"],
        "the executable of a live process is found");
 
+  /* Updating Menu replaces its binary; the running copy's link then reads
+     "... (deleted)" and must still count as the same program. */
+  PASS([MenuExecutablePathFromLink(@"/System/Menu.app/Menu (deleted)")
+        isEqualToString:@"/System/Menu.app/Menu"],
+       "a replaced binary still names its program");
+  PASS([MenuExecutablePathFromLink(@"/System/Menu.app/Menu")
+        isEqualToString:@"/System/Menu.app/Menu"],
+       "a current binary is named as it is");
+  PASS(MenuExecutablePathFromLink(nil) == nil, "no link, no program");
+
   [arp release];
   return 0;
 }

@@ -7,6 +7,11 @@
 #import <Foundation/Foundation.h>
 #include <sys/types.h>
 
+// The program path a procfs executable link names. Linux appends
+// " (deleted)" once the binary was replaced, as an update of Menu does, and
+// the old copy must still be recognized as this program.
+NSString *MenuExecutablePathFromLink(NSString *link);
+
 // Canonical path of the program a process runs, or nil when it cannot be read
 // (process gone, other user, no procfs).
 NSString *MenuExecutablePathForProcess(pid_t pid);
