@@ -15,7 +15,7 @@
 
 /* Hints keep the content margin of the window from the pane edges. */
 static const CGFloat kHintInset = 24.0;
-static const CGFloat kHintHeight = 32.0;
+static const CGFloat kHintHeight = 40.0;
 
 @implementation NetworkBrowser
 
@@ -234,7 +234,7 @@ static const CGFloat kHintHeight = 32.0;
   [hint setDrawsBackground: NO];
   [hint setAlignment: NSCenterTextAlignment];
   [hint setTextColor: [NSColor disabledControlTextColor]];
-  [hint setFont: [NSFont systemFontOfSize: 11]];
+  [hint setFont: [NSFont systemFontOfSize: 13]];
   [[hint cell] setWraps: YES];
   [hint setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin
                              | NSViewMaxYMargin];
