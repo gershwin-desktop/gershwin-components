@@ -254,7 +254,13 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
                            middleHeight)];
     operationArea.autoresizingMask =
         NSViewWidthSizable | NSViewHeightSizable;
+    // The tab view keeps clear of the sidebar, the toolbar line and the
+    // window edge instead of touching them.
     [self embedSubview:_operationController.tabView inContainer:operationArea];
+    _operationController.tabView.frame =
+        NSMakeRect(METRICS_SPACE_12, 0,
+                   NSWidth(operationArea.bounds) - 2 * METRICS_SPACE_12,
+                   NSHeight(operationArea.bounds) - METRICS_SPACE_8);
 
     // Operation status strip: progress bar, live tool status and a Stop
     // control. Hidden while idle; its reserved space keeps the layout
