@@ -252,7 +252,7 @@ static rfbCredential *VNCGetCredential(rfbClient *client, int credentialType)
         
         // Defensive check - must have both valid credentials
         if (!username || [username length] == 0) {
-            NSDebugLLog(@"gwcomp", @"VNCClient: ERROR - Empty username! Apple Remote Desktop requires both username AND password.");
+            NSDebugLLog(@"gwcomp", @"VNCClient: ERROR - Empty username! Remote management sign-in needs both a username and a password.");
             [username release];
             [password release];
             return NULL;
@@ -394,10 +394,10 @@ static void VNCErr(const char *format, ...)
     
     va_end(args);
     
-    // Check for Apple Remote Desktop authentication schemes (30, 35)
+    // Check for the remote management sign-in schemes (30, 35)
     // libvncclient logs "Unknown authentication scheme from VNC server: 30" or "35"
     if (strstr(buffer, "Unknown authentication scheme") != NULL) {
-        // Check for scheme 30 or 35 (Apple Remote Desktop)
+        // Check for scheme 30 or 35 (remote management sign-in)
         if (strstr(buffer, ": 30") != NULL || strstr(buffer, ": 35") != NULL ||
             strstr(buffer, ", 30") != NULL || strstr(buffer, ", 35") != NULL) {
             
@@ -405,15 +405,11 @@ static void VNCErr(const char *format, ...)
             if (g_currentVNCClient && g_currentVNCClient->_delegate && 
                 [g_currentVNCClient->_delegate respondsToSelector:@selector(vncClient:didReceiveError:)]) {
                 
-                NSString *errorMessage = @"This server uses Apple Remote Desktop authentication, "
-                    @"which is not supported by standard VNC clients.\n\n"
-                    @"To connect to this Mac, enable standard VNC authentication:\n\n"
-                    @"1. Open System Preferences → Sharing\n"
-                    @"2. Select 'Remote Management' or 'Screen Sharing'\n"
-                    @"3. Click 'Computer Settings...'\n"
-                    @"4. Check 'VNC viewers may control screen with password'\n"
-                    @"5. Set a VNC password\n\n"
-                    @"Then retry the connection.";
+                NSString *errorMessage = @"This computer asks for a kind of "
+                    @"sign-in that Remote Desktop does not support. In the "
+                    @"computer's screen sharing settings, let VNC viewers "
+                    @"control the screen with a password and set that "
+                    @"password, then connect again.";
                 
                 [g_currentVNCClient performSelectorOnMainThread:@selector(notifyError:)
                                                      withObject:errorMessage
@@ -609,7 +605,9 @@ static void VNCErr(const char *format, ...)
     
     if (!connectResult || !_rfbClient) {
         NSDebugLLog(@"gwcomp", @"VNCClient: All connection attempts failed");
-        [self notifyConnectionResult:NO error:@"Failed to connect to VNC server. The server may use unsupported authentication (e.g., Apple Remote Desktop)."];
+        // No extra error: the window already says the connection failed,
+        // and a second alert on top of it only guessed at the cause
+        [self notifyConnectionResult:NO error:nil];
         goto cleanup;
     }
     
