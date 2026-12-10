@@ -63,6 +63,7 @@ static ConsoleController *sharedInstance = nil;
     [_currentSourceName release];
     [_currentSourcePrefix release];
     [_logEntriesLock release];
+    [_detailHint release];
     [super dealloc];
 }
 
@@ -398,6 +399,20 @@ static ConsoleController *sharedInstance = nil;
     [detailScroll setDocumentView:_detailTextView];
     [bottomPanel addSubview:detailScroll];
     [detailScroll release];
+
+    // An empty white pane looks broken; say what will appear there
+    NSRect bounds = [bottomPanel bounds];
+    _detailHint = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(24, floor(NSMidY(bounds) - 10), NSWidth(bounds) - 48, 20)];
+    [_detailHint setStringValue:@"Select a message to see all of it here."];
+    [_detailHint setEditable:NO];
+    [_detailHint setSelectable:NO];
+    [_detailHint setBezeled:NO];
+    [_detailHint setDrawsBackground:NO];
+    [_detailHint setAlignment:NSCenterTextAlignment];
+    [_detailHint setTextColor:[NSColor disabledControlTextColor]];
+    [_detailHint setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin | NSViewMaxYMargin];
+    [bottomPanel addSubview:_detailHint];
 
     [rightSplit addSubview:topPanel];
     [rightSplit addSubview:bottomPanel];
@@ -846,6 +861,10 @@ static ConsoleController *sharedInstance = nil;
 - (void)updateLogTable
 {
     [_logTableView reloadData];
+    // A new filter can drop the selected message without a selection notice
+    if ([_logTableView selectedRow] < 0 && [_detailHint isHidden]) {
+        [self showDetailForSelectedLog:nil];
+    }
     
     // Scroll to bottom
     if ([_filteredLogEntries count] > 0) {
@@ -1289,7 +1308,13 @@ static ConsoleController *sharedInstance = nil;
 - (void)showDetailForSelectedLog:(id)sender
 {
     NSInteger row = [_logTableView selectedRow];
-    if (row >= 0 && row < [_filteredLogEntries count]) {
+    BOOL selected = (row >= 0 && row < [_filteredLogEntries count]);
+    [_detailHint setHidden:selected];
+    if (!selected) {
+        [[_detailTextView textStorage] setAttributedString:
+         [[[NSAttributedString alloc] initWithString:@""] autorelease]];
+    }
+    if (selected) {
         LogEntry *entry = [_filteredLogEntries objectAtIndex:row];
         
         if ([entry hasDetailedReport]) {

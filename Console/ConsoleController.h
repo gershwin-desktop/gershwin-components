@@ -31,6 +31,7 @@
     IBOutlet NSSplitView *_splitView;
     IBOutlet NSTextField *_searchField;
     IBOutlet NSTextView *_detailTextView;
+    NSTextField *_detailHint;
     IBOutlet NSProgressIndicator *_progressIndicator;
     
     BOOL _showingLogList;
