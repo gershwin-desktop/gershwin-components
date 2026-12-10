@@ -6,6 +6,7 @@
 
 #import "CatalogController.h"
 #import "CatalogEntry.h"
+#import "CatalogEntryCell.h"
 #import "BuildController.h"
 
 /* A field editor for the search field that intercepts Up/Down. Instead of
@@ -53,14 +54,16 @@ static const CGFloat kBottomMargin = 20.0;
 static const CGFloat kTopMargin = 15.0;
 static const CGFloat kBtnHeight = 20.0;
 static const CGFloat kBtnWide = 100.0;
-static const CGFloat kBtnHSpace = 10.0;
+static const CGFloat kBtnHSpace = 12.0;
 static const CGFloat kSpace16 = 16.0;
 static const CGFloat kSpace8 = 8.0;
-static const CGFloat kRowHeight = 20.0;
+/* Two lines: the app name and its description. */
+static const CGFloat kRowHeight = 36.0;
 static const CGFloat kSearchFieldHeight = 22.0;
 
-static const CGFloat kWinWidth = 420.0;
-static const CGFloat kWinHeight = 260.0;
+static const CGFloat kWinWidth = 520.0;
+static const CGFloat kWinHeight = 440.0;
+static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
 
 @implementation CatalogController
 
@@ -108,7 +111,7 @@ static const CGFloat kWinHeight = 260.0;
                                             backing:NSBackingStoreBuffered
                                               defer:NO];
     [_window setTitle:NSLocalizedString(@"Build", @"Window title")];
-    [_window setMinSize:NSMakeSize(300, 200)];
+    [_window setMinSize:NSMakeSize(360, 260)];
     [_window setDelegate:(id)self];
 
     NSView *contentView = [_window contentView];
@@ -122,6 +125,7 @@ static const CGFloat kWinHeight = 260.0;
     [_buildButton setAction:@selector(buildClicked:)];
     [_buildButton setEnabled:NO];
     [_buildButton setKeyEquivalent:@"\r"];
+    [_buildButton setAutoresizingMask:NSViewMinXMargin | NSViewMaxYMargin];
     [contentView addSubview:_buildButton];
 
     /* Open button (to the left of Build) */
@@ -130,6 +134,7 @@ static const CGFloat kWinHeight = 260.0;
     [openButton setTitle:NSLocalizedString(@"Open…", @"Open button")];
     [openButton setTarget:self];
     [openButton setAction:@selector(openClicked:)];
+    [openButton setAutoresizingMask:NSViewMinXMargin | NSViewMaxYMargin];
     [contentView addSubview:openButton];
 
     y += btnH + kSpace16;
@@ -149,10 +154,13 @@ static const CGFloat kWinHeight = 260.0;
     [_tableView setAllowsMultipleSelection:NO];
     [_tableView setAllowsEmptySelection:NO];
     [_tableView setHeaderView:nil];
+    [_tableView setColumnAutoresizingStyle:NSTableViewUniformColumnAutoresizingStyle];
 
     NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:@"name"];
     [[column headerCell] setStringValue:NSLocalizedString(@"App", @"Table column header: app name")];
     [column setEditable:NO];
+    [column setResizingMask:NSTableColumnAutoresizingMask];
+    [column setDataCell:[[[CatalogEntryCell alloc] initTextCell:@""] autorelease]];
     [column setWidth:tableW];
     [_tableView addTableColumn:column];
 
@@ -163,6 +171,7 @@ static const CGFloat kWinHeight = 260.0;
     [_tableView setDoubleAction:@selector(buildClicked:)];
 
     [scrollView setDocumentView:_tableView];
+    [_tableView sizeLastColumnToFit];
     [contentView addSubview:scrollView];
 
     y = tableTop + kSpace8;
@@ -225,6 +234,7 @@ static const CGFloat kWinHeight = 260.0;
     [contentView addSubview:_statusLabel];
 
     [_window center];
+    [_window setFrameAutosaveName:kWindowAutosaveName];
     [_window orderFront:nil];
 
     /* Give the list keyboard focus so Up/Down navigate rows on the very first
@@ -273,11 +283,7 @@ static const CGFloat kWinHeight = 260.0;
 - (id)tableView:(NSTableView *)tableView objectValueForTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row
 {
     if (row < 0 || row >= (NSInteger)[_filteredEntries count]) return nil;
-    CatalogEntry *entry = [_filteredEntries objectAtIndex:row];
-    if (entry.desc) {
-        return [NSString stringWithFormat:@"%@ \u2014 %@", entry.name, entry.desc];
-    }
-    return entry.name;
+    return [_filteredEntries objectAtIndex:row];
 }
 
 #pragma mark - Search
