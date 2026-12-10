@@ -13,7 +13,7 @@
 static NSString *const kProfiles[] = { @"system", @"flat", @"custom" };
 static const NSUInteger kProfileCount = 3;
 
-static const CGFloat kProfileLabelWidth = 96;
+static const CGFloat kProfileLabelWidth = 112;
 static const CGFloat kProfilePopUpWidth = 140;
 static const CGFloat kColumnLabelWidth = 74;
 static const CGFloat kColumnSliderWidth = 100;

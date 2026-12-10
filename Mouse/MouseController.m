@@ -120,6 +120,7 @@ static NSInteger DoubleClickTimeForSliderValue(double value)
 
     statusLabel = MousePaneLabel(@"", NSMakeRect(side, bottom, contentW, kStatusHeight),
                                  NSTextAlignmentLeft);
+    [statusLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [statusLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [mainView addSubview:statusLabel];
 
@@ -131,8 +132,8 @@ static NSInteger DoubleClickTimeForSliderValue(double value)
         NSMakeRect(side, rowY, contentW, doubleClickH)] autorelease];
     [doubleClickRow setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [mainView addSubview:doubleClickRow];
-    MousePaneRow row = { 0, MousePaneCaptionHeight, contentW, 120, 0, MousePaneRowStretches };
-    doubleClickSlider = MousePaneAddSliderRow(doubleClickRow, @"Double-click speed:", row,
+    MousePaneRow row = { 0, MousePaneCaptionHeight, contentW, 136, 0, MousePaneRowStretches };
+    doubleClickSlider = MousePaneAddSliderRow(doubleClickRow, @"Double-Click Speed:", row,
                                               NULL, self, @selector(doubleClickChanged:));
     [doubleClickSlider setMinValue:kDoubleClickFastest];
     [doubleClickSlider setMaxValue:kDoubleClickSlowest];

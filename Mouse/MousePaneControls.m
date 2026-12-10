@@ -24,7 +24,7 @@ NSTextField *MousePaneLabel(NSString *text, NSRect frame, NSTextAlignment alignm
     [label setEditable:NO];
     [label setSelectable:NO];
     [label setDrawsBackground:NO];
-    [label setFont:[NSFont systemFontOfSize:11]];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [label setAlignment:alignment];
     return label;
 }

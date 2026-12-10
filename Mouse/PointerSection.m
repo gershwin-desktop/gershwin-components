@@ -10,7 +10,7 @@
 #import "MousePaneControls.h"
 #import "AppearanceMetrics.h"
 
-static const CGFloat kRowLabelWidth = 96;
+static const CGFloat kRowLabelWidth = 112;
 
 @implementation PointerSection
 {
@@ -110,7 +110,7 @@ static const CGFloat kRowLabelWidth = 96;
     _devicePopUp = MousePaneAddPopUpRow(_view, @"Device:", row, self, @selector(deviceChanged:));
 
     row.y = y -= rowH + gap;
-    _speedSlider = MousePaneAddSliderRow(_view, @"Tracking speed:", row, NULL,
+    _speedSlider = MousePaneAddSliderRow(_view, @"Tracking Speed:", row, NULL,
                                          self, @selector(speedChanged:));
     [_speedSlider setMinValue:-1.0];
     [_speedSlider setMaxValue:1.0];
@@ -119,7 +119,7 @@ static const CGFloat kRowLabelWidth = 96;
 
     if ([self hasScrollSpeed]) {
         row.y = y -= rowH + gap + MousePaneCaptionHeight;
-        _scrollSlider = MousePaneAddSliderRow(_view, @"Scrolling speed:", row, NULL,
+        _scrollSlider = MousePaneAddSliderRow(_view, @"Scrolling Speed:", row, NULL,
                                               self, @selector(scrollSpeedChanged:));
         [_scrollSlider setMinValue:[MouseBackend minimumScrollSpeed]];
         [_scrollSlider setMaxValue:[MouseBackend maximumScrollSpeed]];
