@@ -5,6 +5,7 @@
  */
 
 #import "GlobalShortcutsController.h"
+#import "GSKeyComboFormatting.h"
 #import "AppearanceMetrics.h"
 #include <dirent.h>
 #include <ctype.h>
@@ -333,14 +334,13 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     }
 
     if (!merged || [merged count] == 0) {
-        [statusLabel setStringValue:@"No shortcuts configured. Add shortcuts to create GlobalShortcuts domain."];
+        [statusLabel setStringValue:@"No shortcuts yet. Click + to add one."];
         return NO;
     }
 
     // Convert merged dictionary to array of dictionaries for table view
     NSEnumerator *keyEnum = [merged keyEnumerator];
     NSString *keyCombo;
-    int shortcutCount = 0;
 
     while ((keyCombo = [keyEnum nextObject])) {
         NSString *command = [merged objectForKey:keyCombo];
@@ -350,13 +350,12 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
                 command, @"command",
                 nil];
             [shortcuts addObject:shortcut];
-            shortcutCount++;
         }
     }
     
-    NSString *status = [NSString stringWithFormat:@"Loaded %d shortcuts. Changes will be applied to Workspace automatically.", 
-                       shortcutCount];
-    [statusLabel setStringValue:status];
+    /* The count is visible in the list itself; what the user cannot see is
+       that there is nothing to save or apply. */
+    [statusLabel setStringValue:@"Changes take effect immediately."];
     
     return YES;
 }
@@ -655,7 +654,11 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
 {
     if (row >= 0 && row < (NSInteger)[shortcuts count]) {
         NSDictionary *shortcut = [shortcuts objectAtIndex:row];
-        return [shortcut objectForKey:[tableColumn identifier]];
+        NSString *identifier = [tableColumn identifier];
+        if ([identifier isEqualToString:@"keyCombo"]) {
+            return GSDisplayStringForKeyCombo([shortcut objectForKey:identifier]);
+        }
+        return [shortcut objectForKey:identifier];
     }
     return nil;
 }
