@@ -848,10 +848,15 @@ static const CGFloat kTransportIconSize = 13.0;
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item
 {
-    if ([item action] == @selector(exportFoldedStacks:))
+    if ([item action] == @selector(exportFoldedStacks:)) {
         return _profile != nil;
-    if ([item action] == @selector(stopRecording:))
+    }
+    if ([item action] == @selector(startRecording:)) {
+        return ![_recorder isRecording];
+    }
+    if ([item action] == @selector(stopRecording:)) {
         return [_recorder isRecording];
+    }
     return YES;
 }
 

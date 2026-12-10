@@ -15,14 +15,35 @@
 {
     NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Profiler"];
 
-    id<NSMenuItem> infoItem = [menu addItemWithTitle:@"Info"
-                                            action:NULL
-                                     keyEquivalent:@""];
-    NSMenu *info = [[NSMenu alloc] initWithTitle:@"Info"];
-    [info addItemWithTitle:@"About Profiler"
-                    action:@selector(orderFrontStandardInfoPanel:)
-             keyEquivalent:@""];
-    [menu setSubmenu:info forItem:infoItem];
+    id<NSMenuItem> appItem = [menu addItemWithTitle:@"Profiler"
+                                           action:NULL
+                                    keyEquivalent:@""];
+    NSMenu *app = [[NSMenu alloc] initWithTitle:@"Profiler"];
+    [app addItemWithTitle:@"About Profiler"
+                   action:@selector(orderFrontStandardAboutPanel:)
+            keyEquivalent:@""];
+    [app addItem:[NSMenuItem separatorItem]];
+    id<NSMenuItem> servicesItem = [app addItemWithTitle:@"Services"
+                                               action:NULL
+                                        keyEquivalent:@""];
+    NSMenu *services = [[NSMenu alloc] initWithTitle:@"Services"];
+    [app setSubmenu:services forItem:servicesItem];
+    [NSApp setServicesMenu:services];
+    [app addItem:[NSMenuItem separatorItem]];
+    [app addItemWithTitle:@"Hide Profiler"
+                   action:@selector(hide:)
+            keyEquivalent:@"h"];
+    [app addItemWithTitle:@"Hide Others"
+                   action:@selector(hideOtherApplications:)
+            keyEquivalent:@""];
+    [app addItemWithTitle:@"Show All"
+                   action:@selector(unhideAllApplications:)
+            keyEquivalent:@""];
+    [app addItem:[NSMenuItem separatorItem]];
+    [app addItemWithTitle:@"Quit Profiler"
+                   action:@selector(terminate:)
+            keyEquivalent:@"q"];
+    [menu setSubmenu:app forItem:appItem];
 
     id<NSMenuItem> profileItem = [menu addItemWithTitle:@"Profile"
                                                action:NULL
@@ -62,31 +83,25 @@
              keyEquivalent:@"a"];
     [menu setSubmenu:edit forItem:editItem];
 
-    id<NSMenuItem> windowsItem = [menu addItemWithTitle:@"Windows"
-                                               action:NULL
-                                        keyEquivalent:@""];
-    NSMenu *windows = [[NSMenu alloc] initWithTitle:@"Windows"];
-    [windows addItemWithTitle:@"Arrange in Front"
-                       action:@selector(arrangeInFront:)
-                keyEquivalent:@""];
-    [windows addItemWithTitle:@"Miniaturize Window"
-                       action:@selector(performMiniaturize:)
-                keyEquivalent:@"m"];
-    [windows addItemWithTitle:@"Close Window"
-                       action:@selector(performClose:)
-                keyEquivalent:@"w"];
-    [menu setSubmenu:windows forItem:windowsItem];
-    [NSApp setWindowsMenu:windows];
-
-    id<NSMenuItem> servicesItem = [menu addItemWithTitle:@"Services"
-                                                action:NULL
-                                         keyEquivalent:@""];
-    NSMenu *services = [[NSMenu alloc] initWithTitle:@"Services"];
-    [menu setSubmenu:services forItem:servicesItem];
-    [NSApp setServicesMenu:services];
-
-    [menu addItemWithTitle:@"Hide" action:@selector(hide:) keyEquivalent:@"h"];
-    [menu addItemWithTitle:@"Quit" action:@selector(terminate:) keyEquivalent:@"q"];
+    id<NSMenuItem> windowItem = [menu addItemWithTitle:@"Window"
+                                              action:NULL
+                                       keyEquivalent:@""];
+    NSMenu *window = [[NSMenu alloc] initWithTitle:@"Window"];
+    [window addItemWithTitle:@"Minimize"
+                      action:@selector(performMiniaturize:)
+               keyEquivalent:@"m"];
+    [window addItemWithTitle:@"Zoom"
+                      action:@selector(performZoom:)
+               keyEquivalent:@""];
+    [window addItemWithTitle:@"Close"
+                      action:@selector(performClose:)
+               keyEquivalent:@"w"];
+    [window addItem:[NSMenuItem separatorItem]];
+    [window addItemWithTitle:@"Bring All to Front"
+                      action:@selector(arrangeInFront:)
+               keyEquivalent:@""];
+    [menu setSubmenu:window forItem:windowItem];
+    [NSApp setWindowsMenu:window];
 
     [NSApp setMainMenu:menu];
 }
@@ -184,6 +199,14 @@
 - (void)exportFoldedStacks:(id)sender
 {
     [_windowController exportFoldedStacks:sender];
+}
+
+/* The profile items target the delegate so they work whichever window is
+   key, which keeps the window controller out of the responder chain; it
+   still knows best whether a recording can start or stop. */
+- (BOOL)validateMenuItem:(NSMenuItem *)item
+{
+    return [_windowController validateMenuItem:item];
 }
 
 @end
