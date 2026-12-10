@@ -111,9 +111,8 @@
   [mainMenu setSubmenu:windowMenu forItem:windowItem];
   [NSApp setWindowsMenu:windowMenu];
 
-  NSMenu *helpMenu = [[NSMenu alloc] initWithTitle:@"Help"];
-  NSMenuItem *helpItem = (NSMenuItem *)[mainMenu addItemWithTitle:@"Help" action:NULL keyEquivalent:@""];
-  [mainMenu setSubmenu:helpMenu forItem:helpItem];
+  /* No Help menu: Books ships no help pages, and an empty menu only
+   * shows up grayed out. */
 
   [NSApp setMainMenu:mainMenu];
 }
