@@ -8,14 +8,14 @@
 #
 # Run with: run_uitest Assistants/ColorAssistant/Tests/color_assistant.uitest
 launch application "ColorAssistant"
-wait until window "Display Calibrator Assistant" timeout 15s
-assert window "Display Calibrator Assistant"
+wait until window "Color Assistant" timeout 15s
+assert window "Color Assistant"
 assert menu item "ColorAssistant/About" exists
 assert menu item "File/Quit" enabled
 assert menu item "File/Quit" shortcut "Cmd+Q"
 activate application "ColorAssistant"
 wait until menu bar "ColorAssistant" timeout 10s
 press "Alt+Q"
-wait until not exists window "Display Calibrator Assistant" timeout 5s
+wait until not exists window "Color Assistant" timeout 5s
 assert not exists application "ColorAssistant"
 log "ColorAssistant starts, shows its wizard or error page and quits"

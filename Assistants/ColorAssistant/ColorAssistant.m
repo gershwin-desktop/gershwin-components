@@ -303,7 +303,7 @@ int main(int argc, const char *argv[])
         CASavePage *save = [[CASavePage alloc] init];
 
         GSAssistantBuilder *builder = [GSAssistantBuilder builder];
-        [builder withTitle:@"Display Calibrator Assistant"];
+        [builder withTitle:@"Color Assistant"];
         [builder withIcon:[NSImage imageNamed:@"NSApplicationIcon"]];
         [builder allowingCancel:YES];
         [builder withDelegate:delegate];
@@ -322,7 +322,7 @@ int main(int argc, const char *argv[])
          * would silently do nothing.  Show an explicit error page instead
          * of pretending calibration works. */
         if (![[delegate gammaCtrl] canCalibrate]) {
-            [assistant showErrorPageWithTitle:@"Display Calibrator Assistant"
+            [assistant showErrorPageWithTitle:@"Calibration Not Available"
                 message:@"Display calibration is not available on this system.\n"
                        "There is no display whose color output can be adjusted."];
         }
