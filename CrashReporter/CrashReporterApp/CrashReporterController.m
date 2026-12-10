@@ -84,118 +84,68 @@ gscr_fmt_date (NSDate *date)
 }
 
 /* ------------------------------------------------------------------ */
-/* Crash report window (SPEC 19, 21, 22)                               */
+/* Crash report alert (SPEC 19, 21, 22)                                */
 /* ------------------------------------------------------------------ */
 
-@interface GSCrashReportWindowController : NSWindowController
+enum
 {
-  GSCrashReport *_report;
-  NSAlert *_alert;
-  GSCrashDetailsWindowController *_detailsController;
+  GSCrashAlertClose = NSAlertFirstButtonReturn,
+  GSCrashAlertShowDetails = NSAlertSecondButtonReturn,
+  GSCrashAlertOpenFolder = NSAlertThirdButtonReturn
+};
+
+static BOOL
+gscr_can_open_folder (void)
+{
+  return gscr_tool_available (@"xdg-open") || gscr_tool_available (@"gio");
 }
-- (instancetype)initWithReport:(GSCrashReport *)report;
-@end
 
-@implementation GSCrashReportWindowController
-
-- (instancetype)initWithReport:(GSCrashReport *)report
+static void
+gscr_open_folder (NSString *dir)
 {
-  _report = report;
+  if (dir == nil)
+    return;
+  if (gscr_tool_available (@"xdg-open"))
+    gscr_launch_tool (@"xdg-open", @[dir]);
+  else
+    gscr_launch_tool (@"gio", @[@"open", dir]);
+}
 
+/* NSAlert only builds its panel while it runs, so the alert is run modally
+   rather than shown as a free-standing window. */
+static NSAlert *
+gscr_alert_for_report (GSCrashReport *report)
+{
   NSAlert *alert = [[NSAlert alloc] init];
-  /* Standard alert icon + HIG layout: icon left, message, body, buttons. */
   [alert setAlertStyle:NSCriticalAlertStyle];
 
-  NSString *appName = _report.applicationName ?: @"Application";
+  NSString *appName = report.applicationName ?: @"The application";
   [alert setMessageText:[NSString stringWithFormat:@"%@ quit unexpectedly.",
                             appName]];
 
   NSMutableString *info = [NSMutableString string];
-  [info appendFormat:@"The application terminated because of a %@ (%@).",
-                  (_report.classification ?: @"crash"),
-                  _report.signal ?: @"unknown signal"];
-  [info appendFormat:@"\n\nCrash time: %@", gscr_fmt_date (_report.timestamp)];
-  if (_report.diagnosis != nil && [_report.diagnosis length] > 0)
-    [info appendFormat:@"\n\nProbable cause: %@", _report.diagnosis];
-  if (_report.coreAvailable == NO)
+  [info appendFormat:@"Reason: %@ (%@)\nTime: %@",
+                  (report.classification ?: @"Crash"),
+                  (report.signal ?: @"unknown signal"),
+                  gscr_fmt_date (report.timestamp)];
+  if ([report.diagnosis length] > 0)
+    [info appendFormat:@"\n\nProbable cause: %@", report.diagnosis];
+  if (report.coreAvailable == NO)
     {
-      NSString *reason = _report.coreUnavailableReason
-        ?: @"the operating system did not provide a core dump.";
-      [info appendFormat:@"\n\nA crash was detected, but the core dump is "
-                          @"unavailable because %@", reason];
+      NSString *reason = report.coreUnavailableReason
+        ?: @"the system did not save the application's memory.";
+      [info appendFormat:@"\n\nThe report is less detailed than usual "
+                          @"because %@", reason];
     }
-  [info appendFormat:@"\n\nA crash dump and diagnostic information were saved."];
-  [info appendFormat:@"\n\nLocation: %@",
-                  _report.crashDirectory ?: @"unknown location"];
+  [info appendString:@"\n\nClick Show Details to see the full report."];
   [alert setInformativeText:info];
 
-  NSButton *details = [alert addButtonWithTitle:@"Show Details"];
-  [details setTarget:self];
-  [details setAction:@selector (showDetails:)];
-
-  BOOL folderOK = gscr_tool_available (@"xdg-open")
-                  || gscr_tool_available (@"gio");
-  NSButton *openFolder = [alert addButtonWithTitle:@"Open Folder"];
-  [openFolder setTarget:self];
-  [openFolder setAction:@selector (openFolder:)];
-  [openFolder setEnabled:folderOK];
-
-  NSButton *copyPath = [alert addButtonWithTitle:@"Copy Path"];
-  [copyPath setTarget:self];
-  [copyPath setAction:@selector (copyPath:)];
-
-  NSButton *close = [alert addButtonWithTitle:@"Close"];
-  [close setKeyEquivalent:@"\r"];
-  [close setTarget:self];
-  [close setAction:@selector (closeWindow:)];
-
-  _alert = alert;
-  self = [super initWithWindow:[alert window]];
-  if (self == nil)
-    return nil;
-  return self;
+  [alert addButtonWithTitle:@"Close"];
+  [alert addButtonWithTitle:@"Show Details"];
+  if (gscr_can_open_folder ())
+    [alert addButtonWithTitle:@"Show in Folder"];
+  return alert;
 }
-
-- (void)showDetails:(id)sender
-{
-  [self showDetailsWindow];
-}
-
-- (void)showDetailsWindow
-{
-  /* Lazily-built details panel (SPEC 20) */
-  if (_detailsController == nil)
-    _detailsController =
-      [[GSCrashDetailsWindowController alloc] initWithReport:_report];
-  [_detailsController showWindow:self];
-  [[_detailsController window] makeKeyAndOrderFront:self];
-}
-
-- (void)openFolder:(id)sender
-{
-  NSString *dir = _report.crashDirectory;
-  if (dir == nil)
-    return;
-  NSString *tool = gscr_tool_available (@"xdg-open") ? @"xdg-open"
-                                                     : @"gio";
-  NSArray *args = gscr_tool_available (@"xdg-open")
-    ? @[dir] : @[@"open", dir];
-  gscr_launch_tool (tool, args);
-}
-
-- (void)copyPath:(id)sender
-{
-  NSPasteboard *pb = [NSPasteboard generalPasteboard];
-  [pb declareTypes:@[NSStringPboardType] owner:nil];
-  [pb setString:(_report.crashDirectory ?: @"") forType:NSStringPboardType];
-}
-
-- (void)closeWindow:(id)sender
-{
-  [[self window] orderOut:self];
-}
-
-@end
 
 /* ------------------------------------------------------------------ */
 /* Details panel (SPEC 20)                                             */
@@ -216,6 +166,7 @@ gscr_fmt_date (NSDate *date)
                                                   defer:YES];
   [win setTitle:[NSString stringWithFormat:@"Crash Details - %@",
                   (_report.applicationName ?: @"Application")]];
+  [win center];
   self = [super initWithWindow:win];
   if (self == nil)
     return nil;
@@ -339,7 +290,7 @@ gscr_fmt_date (NSDate *date)
   NSButton *_showReportButton;
   NSTextField *_emptyHint;
   NSMutableArray *_reports;
-  NSMutableArray *_crashWindows;
+  NSMutableDictionary *_detailsControllers;
   BOOL _configAlertShown;
 }
 
@@ -413,7 +364,7 @@ gscr_fmt_date (NSDate *date)
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
 {
   _reports = [[NSMutableArray alloc] init];
-  _crashWindows = [[NSMutableArray alloc] init];
+  _detailsControllers = [[NSMutableDictionary alloc] init];
 
   [self ensureDaemonRunning];
   [self buildMainWindow];
@@ -665,15 +616,29 @@ gscr_fmt_date (NSDate *date)
 {
   if (row < 0 || row >= (NSInteger)[_reports count])
     return;
-  GSCrashReport *r = _reports[row];
-  /* Open the "what to do with this crash report" dialog (the same NSAlert-style
-     panel shown for a fresh crash); its "Show Details" button reveals the full
-     report. */
-  GSCrashReportWindowController *wc =
-    [[GSCrashReportWindowController alloc] initWithReport:r];
+  [self presentReport:_reports[row]];
+}
+
+- (void)presentReport:(GSCrashReport *)report
+{
+  NSInteger choice = [gscr_alert_for_report (report) runModal];
+  if (choice == GSCrashAlertShowDetails)
+    [self showDetailsForReport:report];
+  else if (choice == GSCrashAlertOpenFolder)
+    gscr_open_folder (report.crashDirectory);
+}
+
+/* One details window per report, brought forward when asked for again */
+- (void)showDetailsForReport:(GSCrashReport *)report
+{
+  NSString *key = report.crashDirectory ?: @"";
+  GSCrashDetailsWindowController *wc = _detailsControllers[key];
+  if (wc == nil)
+    {
+      wc = [[GSCrashDetailsWindowController alloc] initWithReport:report];
+      _detailsControllers[key] = wc;
+    }
   [wc showWindow:self];
-  [[wc window] makeKeyAndOrderFront:self];
-  [_crashWindows addObject:wc];
 }
 
 /* SPEC 4: handle incoming crash notifications */
@@ -688,11 +653,7 @@ gscr_fmt_date (NSDate *date)
     return;
   [_reports insertObject:rep atIndex:0];
   [self reportsDidChange];
-  GSCrashReportWindowController *wc =
-    [[GSCrashReportWindowController alloc] initWithReport:rep];
-  [wc showWindow:self];
-  [[wc window] makeKeyAndOrderFront:self];
-  [_crashWindows addObject:wc];
+  [self presentReport:rep];
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app
