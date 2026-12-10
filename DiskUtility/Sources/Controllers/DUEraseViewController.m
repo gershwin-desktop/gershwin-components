@@ -92,11 +92,12 @@ static NSString * const kDefaultsConfirmDestructive =
     _securityOptionsButton.title =
         NSLocalizedString(@"Security Options...", nil);
     _securityOptionsButton.bezelStyle = NSRoundedBezelStyle;
-    _securityOptionsButton.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    _securityOptionsButton.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [_securityOptionsButton sizeToFit];
     {
         NSRect frame = _securityOptionsButton.frame;
-        frame.size.height = METRICS_BUTTON_SMALL_HEIGHT;
+        frame.size.width = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth(frame));
+        frame.size.height = METRICS_BUTTON_HEIGHT;
         _securityOptionsButton.frame = frame;
     }
 
@@ -106,11 +107,12 @@ static NSString * const kDefaultsConfirmDestructive =
     _eraseButton = [[NSButton alloc] initWithFrame:NSZeroRect];
     _eraseButton.title = NSLocalizedString(@"Erase", nil);
     _eraseButton.bezelStyle = NSRoundedBezelStyle;
-    _eraseButton.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    _eraseButton.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [_eraseButton sizeToFit];
     {
         NSRect frame = _eraseButton.frame;
-        frame.size.height = METRICS_BUTTON_SMALL_HEIGHT;
+        frame.size.width = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth(frame));
+        frame.size.height = METRICS_BUTTON_HEIGHT;
         _eraseButton.frame = frame;
     }
 
@@ -182,7 +184,7 @@ static NSString * const kDefaultsConfirmDestructive =
     label.bezeled = NO;
     label.drawsBackground = NO;
     label.stringValue = text;
-    label.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    label.font = METRICS_FONT_SYSTEM_REGULAR_13;
     [label sizeToFit];
     return label;
 }
