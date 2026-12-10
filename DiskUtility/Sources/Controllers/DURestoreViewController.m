@@ -124,7 +124,9 @@ static NSString * const kDefaultsConfirmDestructive =
 
     _sourceLabel = [self label:NSLocalizedString(@"Source:", nil)];
     DUFileDropTextField *sourceField = [[DUFileDropTextField alloc] init];
-    sourceField.editable = NO;
+    [self setUpChoiceField:sourceField
+               placeholder:NSLocalizedString(
+                   @"Drag a disk image here or click Choose...", nil)];
     // Let image files be dropped straight onto the Source field, mirroring
     // the "Image File..." route in the chooser.
     [sourceField
@@ -139,7 +141,9 @@ static NSString * const kDefaultsConfirmDestructive =
 
     _destinationLabel = [self label:NSLocalizedString(@"Destination:", nil)];
     _destinationField = [[NSTextField alloc] init];
-    _destinationField.editable = NO;
+    [self setUpChoiceField:_destinationField
+               placeholder:NSLocalizedString(
+                   @"Click Choose... to pick a disk", nil)];
     _destinationChooseButton =
         [self button:NSLocalizedString(@"Choose...", nil)
               action:@selector(chooseDestination:)];
@@ -208,6 +212,17 @@ static NSString * const kDefaultsConfirmDestructive =
     label.font = METRICS_FONT_SYSTEM_REGULAR_11;
     [label sizeToFit];
     return label;
+}
+
+/* Source and Destination look like the Name field on the Erase tab, but
+   only Choose... or a drop fills them in; the gray placeholder says how. */
+- (void)setUpChoiceField:(NSTextField *)field placeholder:(NSString *)text
+{
+    field.editable = NO;
+    field.selectable = NO;
+    field.bezeled = YES;
+    field.drawsBackground = YES;
+    [[field cell] setPlaceholderString:text];
 }
 
 - (NSButton *)button:(NSString *)title action:(SEL)action
