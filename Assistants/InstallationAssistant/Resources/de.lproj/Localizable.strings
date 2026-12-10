@@ -28,12 +28,10 @@
 
 /* Disk Selection Step */
 "Select Destination Disk" = "Ziellaufwerk auswählen";
-"Choose a physical disk to install to" = "Wählen Sie ein Laufwerk für die Installation";
 "Scanning for disks..." = "Suche nach Laufwerken...";
 "Device" = "Gerät";
 "Name" = "Name";
 "Size" = "Größe";
-"Found %lu disk(s)" = "%lu Laufwerk(e) gefunden";
 "Error enumerating disks - see Details" = "Fehler beim Auflisten der Laufwerke";
 "No disks found - see Details" = "Keine Laufwerke gefunden";
 "Failed to start disk enumeration script" = "Laufwerk-Erkennungsskript konnte nicht gestartet werden";
@@ -80,3 +78,9 @@
 /* Updated disk messages */
 "Error enumerating disks" = "Fehler beim Auflisten der Laufwerke";
 "No disks found" = "Keine Laufwerke gefunden";
+
+/* Welcome and disk selection */
+"Click Continue to begin." = "Klicken Sie auf Fortfahren, um zu beginnen.";
+"Select the disk where you want to install the operating system." = "Wählen Sie das Laufwerk, auf dem das Betriebssystem installiert werden soll.";
+"1 disk found" = "1 Laufwerk gefunden";
+"%lu disks found" = "%lu Laufwerke gefunden";

@@ -28,12 +28,10 @@
 
 /* Disk Selection Step */
 "Select Destination Disk" = "Select Destination Disk";
-"Choose a physical disk to install to" = "Choose a physical disk to install to";
 "Scanning for disks..." = "Scanning for disks...";
 "Device" = "Device";
 "Name" = "Name";
 "Size" = "Size";
-"Found %lu disk(s)" = "Found %lu disk(s)";
 "Error enumerating disks - see Details" = "Error enumerating disks - see Details";
 "No disks found - see Details" = "No disks found - see Details";
 "Failed to start disk enumeration script" = "Failed to start disk enumeration script";
@@ -80,3 +78,9 @@
 /* Updated disk messages */
 "Error enumerating disks" = "Error enumerating disks";
 "No disks found" = "No disks found";
+
+/* Welcome and disk selection */
+"Click Continue to begin." = "Click Continue to begin.";
+"Select the disk where you want to install the operating system." = "Select the disk where you want to install the operating system.";
+"1 disk found" = "1 disk found";
+"%lu disks found" = "%lu disks found";

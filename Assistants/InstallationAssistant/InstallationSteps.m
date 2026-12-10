@@ -431,7 +431,11 @@ NSString *IACheckImageSourceAvailable(void)
 {
     if (self = [super init]) {
         self.stepTitle = NSLocalizedString(@"Welcome", @"");
-        self.stepDescription = NSLocalizedString(@"Welcome to the installer", @"");
+        /* The welcome is one block of text in the card rather than a
+         * generic line followed by the real message. */
+        self.stepDescription = [NSString stringWithFormat:@"%@\n\n%@",
+            NSLocalizedString(@"This assistant will guide you through installing the operating system.", @""),
+            NSLocalizedString(@"Click Continue to begin.", @"")];
         [self setupView];
     }
     return self;
@@ -447,18 +451,8 @@ NSString *IACheckImageSourceAvailable(void)
 
 - (void)setupView
 {
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 200)];
-
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 140, 360, 40)];
-    [label setBezeled:NO];
-    [label setDrawsBackground:NO];
-    [label setEditable:NO];
-    [label setSelectable:NO];
-    [label setStringValue:NSLocalizedString(@"This assistant will guide you through installing the operating system.", @"")];
-    [[label cell] setWraps:YES];
-    [label setFont:[NSFont systemFontOfSize:12]];
-    [_stepView addSubview:label];
-    [label release];
+    // The page has no controls of its own
+    _stepView = [[NSView alloc] initWithFrame:NSZeroRect];
 }
 
 - (NSView *)stepView
@@ -623,7 +617,7 @@ NSString *IACheckImageSourceAvailable(void)
 {
     if (self = [super init]) {
         self.stepTitle = NSLocalizedString(@"Select Destination Disk", @"");
-        self.stepDescription = NSLocalizedString(@"Choose a physical disk to install to", @"");
+        self.stepDescription = NSLocalizedString(@"Select the disk where you want to install the operating system.", @"");
         _disks = [[NSMutableArray alloc] init];
         _diagnostics = [[NSMutableString alloc] init];
         [self setupView];
@@ -770,7 +764,9 @@ NSString *IACheckImageSourceAvailable(void)
                 [_disks addObject:disk];
                 [disk release];
             }
-            [_statusLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Found %lu disk(s)", @""), (unsigned long)[_disks count]]];
+            [_statusLabel setStringValue:([_disks count] == 1
+                ? NSLocalizedString(@"1 disk found", @"")
+                : [NSString stringWithFormat:NSLocalizedString(@"%lu disks found", @""), (unsigned long)[_disks count]])];
             [_tableView reloadData];
             NSDebugLLog(@"gwcomp", @"IADiskSelectionStep: found %lu disk(s)", (unsigned long)[_disks count]);
         } else {
