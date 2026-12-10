@@ -8,17 +8,41 @@
 
 - (void)setupMainMenu
 {
-    _mainMenu = [[NSMenu alloc] init];
+    /* GNUstep's menu organizer looks the application menu up by the
+     * application's name and adds a second, empty one when the titles
+     * differ, so the main menu and its first item carry that name. */
+    NSString *appName = [[[NSBundle mainBundle] localizedInfoDictionary]
+                            objectForKey:@"ApplicationName"];
+    if (appName == nil) {
+        appName = [[NSProcessInfo processInfo] processName];
+    }
+    _mainMenu = [[NSMenu alloc] initWithTitle:appName];
     NSMenuItem *item;
     NSMenu *submenu;
 
-    /* ==== SystemEmulator ==== */
-    item = [[NSMenuItem alloc] initWithTitle:@"SystemEmulator" action:NULL keyEquivalent:@""];
-    submenu = [[NSMenu alloc] initWithTitle:@"SystemEmulator"];
+    /* ==== Application ==== */
+    item = [[NSMenuItem alloc] initWithTitle:appName action:NULL keyEquivalent:@""];
+    submenu = [[NSMenu alloc] initWithTitle:appName];
     [item setSubmenu:submenu];
     [_mainMenu addItem:item];
 
-    item = [[NSMenuItem alloc] initWithTitle:@"About SystemEmulator" action:@selector(showAboutPanel:) keyEquivalent:@""];
+    item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"About %@", appName]
+                                      action:@selector(showAboutPanel:) keyEquivalent:@""];
+    [item setTarget:self]; [submenu addItem:item];
+    [submenu addItem:[NSMenuItem separatorItem]];
+    item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"Hide %@", appName]
+                                      action:@selector(hide:) keyEquivalent:@"h"];
+    [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:@"Hide Others"
+                                      action:@selector(hideOtherApplications:) keyEquivalent:@"h"];
+    [item setKeyEquivalentModifierMask:(NSCommandKeyMask | NSAlternateKeyMask)];
+    [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:@"Show All"
+                                      action:@selector(unhideAllApplications:) keyEquivalent:@""];
+    [submenu addItem:item];
+    [submenu addItem:[NSMenuItem separatorItem]];
+    item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"Quit %@", appName]
+                                      action:@selector(quitApp:) keyEquivalent:@"q"];
     [item setTarget:self]; [submenu addItem:item];
 
     /* ==== File ==== */
@@ -27,17 +51,12 @@
     [item setSubmenu:submenu];
     [_mainMenu addItem:item];
 
-    item = [[NSMenuItem alloc] initWithTitle:@"New" action:@selector(newVM:) keyEquivalent:@"n"];
+    item = [[NSMenuItem alloc] initWithTitle:@"New Virtual Machine..." action:@selector(newVM:) keyEquivalent:@"n"];
     [item setTarget:self]; [submenu addItem:item];
     item = [[NSMenuItem alloc] initWithTitle:@"Open..." action:@selector(openVM:) keyEquivalent:@"o"];
     [item setTarget:self]; [submenu addItem:item];
+    [submenu addItem:[NSMenuItem separatorItem]];
     item = [[NSMenuItem alloc] initWithTitle:@"Save" action:@selector(saveVM:) keyEquivalent:@"s"];
-    [item setTarget:self]; [submenu addItem:item];
-    [submenu addItem:[NSMenuItem separatorItem]];
-    item = [[NSMenuItem alloc] initWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
-    [submenu addItem:item];
-    [submenu addItem:[NSMenuItem separatorItem]];
-    item = [[NSMenuItem alloc] initWithTitle:@"Quit" action:@selector(quitApp:) keyEquivalent:@"q"];
     [item setTarget:self]; [submenu addItem:item];
 
     /* ==== Edit ==== */
@@ -73,6 +92,10 @@
 
     item = [[NSMenuItem alloc] initWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"]; [submenu addItem:item];
     item = [[NSMenuItem alloc] initWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""]; [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"]; [submenu addItem:item];
+    [submenu addItem:[NSMenuItem separatorItem]];
+    item = [[NSMenuItem alloc] initWithTitle:@"Bring All to Front" action:@selector(arrangeInFront:) keyEquivalent:@""]; [submenu addItem:item];
+    [NSApp setWindowsMenu:submenu];
 
     [NSApp setMainMenu:_mainMenu];
     [_mainMenu performSelector:@selector(menuChanged)];
