@@ -12,6 +12,7 @@
 #import "DisplayArrangement.h"
 #import "DisplayConfiguration.h"
 #import "AppearanceMetrics.h"
+#import "DisplayConfirmationPanel.h"
 #import <math.h>
 
 @class DisplayController;
@@ -719,61 +720,26 @@ static NSString * const DisplayOffItemTitle = @"Off";
 
 - (void)showConfirmationDialogWithPreviousLayout:(DisplayLayout *)previous
 {
-    NSWindow *confirmWindow = [[NSWindow alloc]
-        initWithContentRect:NSMakeRect(100, 100, 400, 150)
-                  styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable)
-                    backing:NSBackingStoreBuffered
-                      defer:NO];
-    [confirmWindow setTitle:@"Display Settings Changed"];
-    [confirmWindow setLevel:NSFloatingWindowLevel];
-    [confirmWindow setHidesOnDeactivate:NO];
-    [confirmWindow setReleasedWhenClosed:NO];
-
-    NSView *contentView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 150)];
-    [confirmWindow setContentView:contentView];
-
-    NSTextField *messageLabel = [self labelWithText:
-        [NSString stringWithFormat:@"Keep these display settings?\n"
-                                   @"They are reverted in %d seconds otherwise.",
-                                   DisplayRevertSeconds]
-                                             frame:NSMakeRect(20, 80, 360, 40)
-                                         alignment:NSCenterTextAlignment];
-    [messageLabel setFont:[NSFont systemFontOfSize:12]];
-    [contentView addSubview:messageLabel];
-    [messageLabel release];
-
-    NSTextField *countdownLabel = [self labelWithText:
-        [NSString stringWithFormat:@"%d", DisplayRevertSeconds]
-                                               frame:NSMakeRect(20, 50, 360, 20)
-                                           alignment:NSCenterTextAlignment];
-    [countdownLabel setFont:[NSFont boldSystemFontOfSize:16]];
-    [contentView addSubview:countdownLabel];
-
-    NSButton *revertButton = [[NSButton alloc] initWithFrame:NSMakeRect(220, 20, 80, 25)];
-    [revertButton setTitle:@"Revert"];
-    [revertButton setKeyEquivalent:@"\e"];
-    [contentView addSubview:revertButton];
-
-    NSButton *keepButton = [[NSButton alloc] initWithFrame:NSMakeRect(310, 20, 70, 25)];
-    [keepButton setTitle:@"Keep"];
-    [keepButton setKeyEquivalent:@"\r"];
-    [contentView addSubview:keepButton];
-
     if (!activeDialogsByID) activeDialogsByID = [[NSMutableDictionary alloc] init];
     NSInteger dialogID = ++dialogIDCounter;
+
+    NSBundle *bundle = [NSBundle bundleForClass:[self class]];
+    NSImage *icon = [[NSImage alloc] initWithContentsOfFile:
+        [bundle pathForImageResource:@"Display"]];
+    DisplayConfirmationPanel *panel = [[DisplayConfirmationPanel alloc]
+        initWithIcon:icon
+              target:self
+        revertAction:@selector(resolutionRevertClicked:)
+          keepAction:@selector(resolutionKeepClicked:)
+                 tag:dialogID];
+    [icon release];
+    [panel setSecondsLeft:DisplayRevertSeconds];
+
     NSMutableDictionary *dialogData = [NSMutableDictionary dictionary];
-    [dialogData setObject:confirmWindow forKey:@"window"];
+    [dialogData setObject:panel forKey:@"window"];
     [dialogData setObject:previous forKey:@"previousLayout"];
-    [dialogData setObject:countdownLabel forKey:@"countdownLabel"];
     [dialogData setObject:[NSNumber numberWithInt:DisplayRevertSeconds] forKey:@"countdown"];
     [activeDialogsByID setObject:dialogData forKey:[NSNumber numberWithInteger:dialogID]];
-
-    [revertButton setTarget:self];
-    [revertButton setAction:@selector(resolutionRevertClicked:)];
-    [revertButton setTag:dialogID];
-    [keepButton setTarget:self];
-    [keepButton setAction:@selector(resolutionKeepClicked:)];
-    [keepButton setTag:dialogID];
 
     /* The timer carries only the id, so it does not keep the dialog alive. */
     NSTimer *countdownTimer = [NSTimer timerWithTimeInterval:1.0
@@ -784,23 +750,17 @@ static NSString * const DisplayOffItemTitle = @"Off";
     [[NSRunLoop mainRunLoop] addTimer:countdownTimer forMode:NSDefaultRunLoopMode];
     [dialogData setObject:countdownTimer forKey:@"timer"];
 
-    [confirmWindow center];
-    [confirmWindow makeKeyAndOrderFront:nil];
-    [confirmWindow orderFrontRegardless];
-
-    [countdownLabel release];
-    [revertButton release];
-    [keepButton release];
-    [contentView release];
-    [confirmWindow release];
+    [panel center];
+    [panel makeKeyAndOrderFront:nil];
+    [panel orderFrontRegardless];
+    [panel release];
 }
 
 - (void)restartPendingConfirmation
 {
     for (NSMutableDictionary *dialogData in [activeDialogsByID allValues]) {
         [dialogData setObject:[NSNumber numberWithInt:DisplayRevertSeconds] forKey:@"countdown"];
-        [[dialogData objectForKey:@"countdownLabel"] setStringValue:
-            [NSString stringWithFormat:@"%d", DisplayRevertSeconds]];
+        [[dialogData objectForKey:@"window"] setSecondsLeft:DisplayRevertSeconds];
     }
 }
 
@@ -829,8 +789,7 @@ static NSString * const DisplayOffItemTitle = @"Off";
     }
     int countdown = [[dialogData objectForKey:@"countdown"] intValue] - 1;
     [dialogData setObject:[NSNumber numberWithInt:countdown] forKey:@"countdown"];
-    [[dialogData objectForKey:@"countdownLabel"] setStringValue:
-        [NSString stringWithFormat:@"%d", countdown]];
+    [[dialogData objectForKey:@"window"] setSecondsLeft:countdown];
     if (countdown <= 0) [self finishDialog:dialogID revert:YES];
 }
 
