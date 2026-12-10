@@ -575,10 +575,10 @@ static ProcessesController *sharedController = nil;
     /* Killing a process outright loses whatever it had not saved, so it is
      * worth one question. */
     NSInteger answer = NSRunAlertPanel(
-        @"Force Quit Process",
-        @"%@ (%d) will be killed immediately. Anything it has not saved is "
-         "lost, and programs it belongs to may misbehave afterwards.",
-        @"Cancel", @"Force Quit", nil, [info displayName], info.pid);
+        [NSString stringWithFormat:@"Force \"%@\" to quit?", [info displayName]],
+        @"It stops at once, without saving. Anything not yet saved in it is "
+         "lost, and applications that rely on it may stop working properly.",
+        @"Cancel", @"Force Quit", nil);
     if (answer == NSAlertDefaultReturn) {
         return;
     }
