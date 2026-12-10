@@ -648,6 +648,18 @@ static const CGFloat TDNotesH = 70.0;
     }
 }
 
+- (void)newTask: (id)sender
+{
+  [_window makeKeyAndOrderFront: nil];
+  [_window makeFirstResponder: _newTaskField];
+}
+
+- (void)newList: (id)sender
+{
+  [_window makeKeyAndOrderFront: nil];
+  [_window makeFirstResponder: _newListField];
+}
+
 - (void)addList: (id)sender
 {
   NSString *name = [_newListField stringValue];

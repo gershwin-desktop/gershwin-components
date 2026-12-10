@@ -58,4 +58,9 @@
 
 - (void)showWindow;
 
+/* File menu: bring the window forward and put the cursor in the field
+ * that creates a task or a list. */
+- (void)newTask: (id)sender;
+- (void)newList: (id)sender;
+
 @end
