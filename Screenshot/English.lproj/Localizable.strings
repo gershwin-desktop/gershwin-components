@@ -9,11 +9,14 @@
 "Save" = "Save";
 "Copy to Clipboard" = "Copy to Clipboard";
 "File Name:" = "File Name:";
-"Delay (seconds):" = "Delay (seconds):";
+"Capture:" = "Capture:";
+"Delay:" = "Delay:";
+"None" = "None";
+"%d seconds" = "%d seconds";
 
 /* Status Messages */
-"Ready to take screenshot" = "Ready to take screenshot";
 "Taking screenshot..." = "Taking screenshot...";
+"Screenshot in %d seconds..." = "Screenshot in %d seconds...";
 "Screenshot captured successfully" = "Screenshot captured successfully";
 "Failed to capture screenshot" = "Failed to capture screenshot";
 "Screenshot copied to clipboard" = "Screenshot copied to clipboard";
@@ -41,7 +44,6 @@
 "Show All" = "Show All";
 
 /* Screen Recording */
-"Record a video:" = "Record a video:";
 "Record Area..." = "Record Area...";
 "Record" = "Record";
 "Stop" = "Stop";

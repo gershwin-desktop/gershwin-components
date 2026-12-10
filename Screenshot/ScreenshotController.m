@@ -10,12 +10,16 @@
 
 /* Height of a one-line label in the 13pt system font without clipping. */
 static const CGFloat kLabelHeight = 17.0;
-static const CGFloat kDelayFieldWidth = 50.0;
+static const CGFloat kSmallLabelHeight = 14.0;
+static const CGFloat kPopUpWidth = 160.0;
+/* Wide enough that the status beside the buttons can name a saved file. */
+static const CGFloat kMainWindowWidth = 560.0;
+static const CGFloat kSpinnerSize = 16.0;
 static const CGFloat kPreferencesWidth = 320.0;
 
-/* The countdown cannot be interrupted, so a typo must not lock the
- * controls for a long time. */
-static const int kMaximumDelay = 60;
+/* The countdown cannot be interrupted, so only short delays are offered. */
+static const int kDelayChoices[] = { 0, 5, 10 };
+static const int kDelayChoiceCount = 3;
 
 /* orderOut: reaches the X server only once the run loop flushes, and the
  * window manager and compositor then need to repaint what the window
@@ -30,9 +34,8 @@ static NSString * const kRecordingAreaKey = @"ScreenRecordingArea";
 static const int kFramesPerSecondChoices[] = { 10, 15, 24, 30, 60 };
 static const int kFramesPerSecondChoiceCount = 5;
 
-/* GNUstep's NSWindow does not turn Escape into cancelOperation:, and the
- * delay field's editor would swallow the key anyway, so the window looks
- * at it before anything else does. */
+/* GNUstep's NSWindow does not turn Escape into cancelOperation:, so the
+ * window looks at the key before anything else does. */
 @interface ScreenshotMainWindow : NSWindow
 @end
 
@@ -73,10 +76,9 @@ static const int kFramesPerSecondChoiceCount = 5;
     [ocrTask release];
     [ocrInputPath release];
     [statusLabel release];
-    [windowButton release];
-    [areaButton release];
-    [screenButton release];
-    [delayField release];
+    [modePopUp release];
+    [delayPopUp release];
+    [captureButton release];
     [progressIndicator release];
     [frameCheckbox release];
     [shadowCheckbox release];
@@ -160,7 +162,6 @@ static const int kFramesPerSecondChoiceCount = 5;
     [appMenu addItemWithTitle:NSLocalizedString(@"Quit Screenshot", @"")
                        action:@selector(terminate:) keyEquivalent:@"q"];
 
-    // Needed for the delay field's clipboard shortcuts
     NSMenu *editMenu = [self addSubmenuWithTitle:NSLocalizedString(@"Edit", @"") toMenu:mainMenu];
     [editMenu addItemWithTitle:NSLocalizedString(@"Cut", @"") action:@selector(cut:) keyEquivalent:@"x"];
     [editMenu addItemWithTitle:NSLocalizedString(@"Copy", @"") action:@selector(copy:) keyEquivalent:@"c"];
@@ -178,18 +179,38 @@ static const int kFramesPerSecondChoiceCount = 5;
     [mainMenu release];
 }
 
+- (NSTextField *)rightAlignedLabel:(NSString *)string
+{
+    NSTextField *label = [self labelWithString:string frame:NSZeroRect];
+    [label setAlignment:NSRightTextAlignment];
+    [label sizeToFit];
+    return label;
+}
+
+- (NSButton *)sizedButtonWithTitle:(NSString *)title action:(SEL)action
+{
+    NSButton *button = [self buttonWithTitle:title action:action frame:NSZeroRect];
+    [button setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [button sizeToFit];
+    [button setFrameSize:NSMakeSize(MAX(METRICS_BUTTON_MIN_WIDTH, ceil(NSWidth([button frame]))),
+                                    METRICS_BUTTON_HEIGHT)];
+    return button;
+}
+
+- (NSPopUpButton *)plainPopUpWithFrame:(NSRect)frame
+{
+    NSPopUpButton *popUp = [[NSPopUpButton alloc] initWithFrame:frame pullsDown:NO];
+    [popUp setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    return [popUp autorelease];
+}
+
 - (void)createMainWindow
 {
-    CGFloat width = METRICS_WIN_MIN_WIDTH;
-    CGFloat height = METRICS_CONTENT_TOP_MARGIN + kLabelHeight
-                   + METRICS_SPACE_16 + kLabelHeight
-                   + METRICS_SPACE_8 + METRICS_BUTTON_HEIGHT
-                   + METRICS_SPACE_16 + kLabelHeight
-                   + METRICS_SPACE_8 + METRICS_BUTTON_HEIGHT
-                   + METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT
+    CGFloat width = kMainWindowWidth;
+    CGFloat height = METRICS_CONTENT_TOP_MARGIN
+                   + METRICS_BUTTON_HEIGHT + METRICS_SPACE_8 + METRICS_BUTTON_HEIGHT
+                   + METRICS_SPACE_20 + METRICS_BUTTON_HEIGHT
                    + METRICS_CONTENT_BOTTOM_MARGIN;
-    CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
-    CGFloat contentWidth = width - 2 * METRICS_CONTENT_SIDE_MARGIN;
 
     mainWindow = [[ScreenshotMainWindow alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
                                                          styleMask:NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask
@@ -202,74 +223,72 @@ static const int kFramesPerSecondChoiceCount = 5;
     [mainWindow setHidesOnDeactivate:NO];
     NSView *content = [mainWindow contentView];
 
-    CGFloat y = height - METRICS_CONTENT_TOP_MARGIN - kLabelHeight;
-    statusLabel = [[self labelWithString:NSLocalizedString(@"Ready to take screenshot", @"")
-                                   frame:NSMakeRect(left, y, contentWidth, kLabelHeight)] retain];
-    [content addSubview:statusLabel];
+    // Labels and pop-ups form one column block centered in the window
+    NSTextField *modeLabel = [self rightAlignedLabel:NSLocalizedString(@"Capture:", @"")];
+    NSTextField *delayLabel = [self rightAlignedLabel:NSLocalizedString(@"Delay:", @"")];
+    CGFloat labelWidth = ceil(MAX(NSWidth([modeLabel frame]), NSWidth([delayLabel frame])));
+    CGFloat labelX = floor((width - (labelWidth + METRICS_SPACE_8 + kPopUpWidth)) / 2);
+    CGFloat popUpX = labelX + labelWidth + METRICS_SPACE_8;
+    CGFloat labelOffset = floor((METRICS_BUTTON_HEIGHT - kLabelHeight) / 2);
 
-    y -= METRICS_SPACE_16 + kLabelHeight;
-    [content addSubview:[self labelWithString:NSLocalizedString(@"Select capture mode:", @"")
-                                        frame:NSMakeRect(left, y, contentWidth, kLabelHeight)]];
-
-    y -= METRICS_SPACE_8 + METRICS_BUTTON_HEIGHT;
-    // Whole pixels keep the bezels crisp; the last button takes the remainder
-    CGFloat spacing = METRICS_BUTTON_HORIZ_INTERSPACE;
-    CGFloat buttonWidth = floor((contentWidth - 2 * spacing) / 3);
-    CGFloat lastWidth = contentWidth - 2 * (buttonWidth + spacing);
-    windowButton = [[self buttonWithTitle:NSLocalizedString(@"Window", @"")
-                                  action:@selector(takeWindowScreenshot:)
-                                   frame:NSMakeRect(left, y, buttonWidth, METRICS_BUTTON_HEIGHT)] retain];
-    areaButton = [[self buttonWithTitle:NSLocalizedString(@"Area", @"")
-                                action:@selector(takeAreaScreenshot:)
-                                 frame:NSMakeRect(left + buttonWidth + spacing, y,
-                                                  buttonWidth, METRICS_BUTTON_HEIGHT)] retain];
-    screenButton = [[self buttonWithTitle:NSLocalizedString(@"Full Screen", @"")
-                                  action:@selector(takeScreenScreenshot:)
-                                   frame:NSMakeRect(left + 2 * (buttonWidth + spacing), y,
-                                                    lastWidth, METRICS_BUTTON_HEIGHT)] retain];
-    [content addSubview:windowButton];
-    [content addSubview:areaButton];
-    [content addSubview:screenButton];
-
-    y -= METRICS_SPACE_16 + kLabelHeight;
-    [content addSubview:[self labelWithString:NSLocalizedString(@"Record a video:", @"")
-                                        frame:NSMakeRect(left, y, contentWidth, kLabelHeight)]];
+    CGFloat y = height - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
+    [modeLabel setFrame:NSMakeRect(labelX, y + labelOffset, labelWidth, kLabelHeight)];
+    [content addSubview:modeLabel];
+    modePopUp = [[self plainPopUpWithFrame:NSMakeRect(popUpX, y, kPopUpWidth, METRICS_BUTTON_HEIGHT)] retain];
+    [modePopUp addItemWithTitle:NSLocalizedString(@"Window", @"")];
+    [[modePopUp lastItem] setTag:ScreenshotModeWindow];
+    [modePopUp addItemWithTitle:NSLocalizedString(@"Area", @"")];
+    [[modePopUp lastItem] setTag:ScreenshotModeArea];
+    [modePopUp addItemWithTitle:NSLocalizedString(@"Full Screen", @"")];
+    [[modePopUp lastItem] setTag:ScreenshotModeScreen];
+    [content addSubview:modePopUp];
 
     y -= METRICS_SPACE_8 + METRICS_BUTTON_HEIGHT;
-    recordButton = [[self buttonWithTitle:NSLocalizedString(@"Record Area...", @"")
-                                  action:@selector(recordArea:)
-                                   frame:NSMakeRect(left, y, buttonWidth, METRICS_BUTTON_HEIGHT)] retain];
+    [delayLabel setFrame:NSMakeRect(labelX, y + labelOffset, labelWidth, kLabelHeight)];
+    [content addSubview:delayLabel];
+    delayPopUp = [[self plainPopUpWithFrame:NSMakeRect(popUpX, y, kPopUpWidth, METRICS_BUTTON_HEIGHT)] retain];
+    for (int i = 0; i < kDelayChoiceCount; i++) {
+        NSString *title = kDelayChoices[i] == 0
+            ? NSLocalizedString(@"None", @"No delay before the screenshot")
+            : [NSString stringWithFormat:NSLocalizedString(@"%d seconds", @""), kDelayChoices[i]];
+        [delayPopUp addItemWithTitle:title];
+        [[delayPopUp lastItem] setTag:kDelayChoices[i]];
+    }
+    [content addSubview:delayPopUp];
+
+    // Default button lower right, the secondary action to its left
+    y = METRICS_CONTENT_BOTTOM_MARGIN;
+    captureButton = [[self sizedButtonWithTitle:NSLocalizedString(@"Take Screenshot", @"")
+                                         action:@selector(takeScreenshot:)] retain];
+    [captureButton setKeyEquivalent:@"\r"];
+    [captureButton setFrameOrigin:NSMakePoint(width - METRICS_CONTENT_SIDE_MARGIN - NSWidth([captureButton frame]), y)];
+    [content addSubview:captureButton];
+
+    recordButton = [[self sizedButtonWithTitle:NSLocalizedString(@"Record Area...", @"")
+                                        action:@selector(recordArea:)] retain];
+    [recordButton setFrameOrigin:NSMakePoint(NSMinX([captureButton frame]) - METRICS_BUTTON_HORIZ_INTERSPACE
+                                             - NSWidth([recordButton frame]), y)];
     [content addSubview:recordButton];
 
-    y -= METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    // Vertically centers the label text on the field text
-    CGFloat labelOffset = floor((METRICS_TEXT_INPUT_FIELD_HEIGHT - kLabelHeight) / 2);
-    NSTextField *delayLabel = [self labelWithString:NSLocalizedString(@"Delay (seconds):", @"")
-                                              frame:NSMakeRect(left, y + labelOffset, 0, kLabelHeight)];
-    [delayLabel sizeToFit];
-    [delayLabel setFrame:NSMakeRect(left, y + labelOffset,
-                                    ceil(NSWidth([delayLabel frame])), kLabelHeight)];
-    [content addSubview:delayLabel];
-
-    delayField = [[NSTextField alloc] initWithFrame:
-        NSMakeRect(NSMaxX([delayLabel frame]) + METRICS_SPACE_8, y,
-                   kDelayFieldWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-    [delayField setFont:METRICS_FONT_SYSTEM_REGULAR_13];
-    [delayField setBezeled:YES];
-    [delayField setDrawsBackground:YES];
-    [delayField setEditable:YES];
-    [delayField setAlignment:NSRightTextAlignment];
-    [delayField setIntValue:0];
-    [content addSubview:delayField];
-
-    CGFloat spinnerSize = 16.0;
+    // Progress of a countdown or capture shows at the lower left
+    CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
     progressIndicator = [[NSProgressIndicator alloc] initWithFrame:
-        NSMakeRect(width - METRICS_CONTENT_SIDE_MARGIN - spinnerSize,
-                   y + floor((METRICS_TEXT_INPUT_FIELD_HEIGHT - spinnerSize) / 2),
-                   spinnerSize, spinnerSize)];
+        NSMakeRect(left, y + floor((METRICS_BUTTON_HEIGHT - kSpinnerSize) / 2),
+                   kSpinnerSize, kSpinnerSize)];
     [progressIndicator setStyle:NSProgressIndicatorSpinningStyle];
     [progressIndicator setDisplayedWhenStopped:NO];
     [content addSubview:progressIndicator];
+
+    CGFloat statusX = left + kSpinnerSize + METRICS_SPACE_8;
+    statusLabel = [[self labelWithString:@""
+                                   frame:NSMakeRect(statusX,
+                                                    y + floor((METRICS_BUTTON_HEIGHT - kSmallLabelHeight) / 2),
+                                                    NSMinX([recordButton frame]) - METRICS_SPACE_12 - statusX,
+                                                    kSmallLabelHeight)] retain];
+    [statusLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [statusLabel setTextColor:[NSColor darkGrayColor]];
+    [[statusLabel cell] setLineBreakMode:NSLineBreakByTruncatingTail];
+    [content addSubview:statusLabel];
 
     [mainWindow center];
 }
@@ -395,15 +414,16 @@ static const int kFramesPerSecondChoiceCount = 5;
 - (void)setStatus:(NSString *)status
 {
     [statusLabel setStringValue:status];
+    // The line is truncated when long; the tooltip shows all of it
+    [statusLabel setToolTip:[status length] > 0 ? status : nil];
 }
 
 - (void)setBusy:(BOOL)busy
 {
-    [windowButton setEnabled:!busy];
-    [areaButton setEnabled:!busy];
-    [screenButton setEnabled:!busy];
+    [modePopUp setEnabled:!busy];
+    [delayPopUp setEnabled:!busy];
+    [captureButton setEnabled:!busy];
     [recordButton setEnabled:!busy];
-    [delayField setEnabled:!busy];
     if (busy)
         [progressIndicator startAnimation:self];
     else
@@ -450,19 +470,9 @@ static const int kFramesPerSecondChoiceCount = 5;
 
 #pragma mark - Actions
 
-- (IBAction)takeWindowScreenshot:(id)sender
+- (IBAction)takeScreenshot:(id)sender
 {
-    [self beginCaptureWithMode:ScreenshotModeWindow];
-}
-
-- (IBAction)takeAreaScreenshot:(id)sender
-{
-    [self beginCaptureWithMode:ScreenshotModeArea];
-}
-
-- (IBAction)takeScreenScreenshot:(id)sender
-{
-    [self beginCaptureWithMode:ScreenshotModeScreen];
+    [self beginCaptureWithMode:(ScreenshotMode)[modePopUp selectedTag]];
 }
 
 - (IBAction)showPreferences:(id)sender
@@ -498,9 +508,7 @@ static const int kFramesPerSecondChoiceCount = 5;
 
 - (int)delaySeconds
 {
-    int delay = MAX(0, MIN([delayField intValue], kMaximumDelay));
-    [delayField setIntValue:delay];
-    return delay;
+    return (int)[delayPopUp selectedTag];
 }
 
 - (void)beginCaptureWithMode:(ScreenshotMode)mode
@@ -528,7 +536,7 @@ static const int kFramesPerSecondChoiceCount = 5;
 - (void)showCountdown
 {
     [self setStatus:[NSString stringWithFormat:
-        NSLocalizedString(@"Taking screenshot in %d seconds...", @""), remainingDelay]];
+        NSLocalizedString(@"Screenshot in %d seconds...", @""), remainingDelay]];
 }
 
 - (void)countdownTick:(NSTimer *)timer
@@ -620,7 +628,7 @@ static const int kFramesPerSecondChoiceCount = 5;
         [self recognizeTextInCapturedImage];
         break;
     case ScreenshotActionCancel:
-        [self setStatus:NSLocalizedString(@"Ready to take screenshot", @"")];
+        [self setStatus:@""];
         break;
     }
 }

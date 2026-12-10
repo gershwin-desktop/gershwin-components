@@ -18,11 +18,10 @@
 {
     NSWindow *mainWindow;
     NSTextField *statusLabel;
-    NSButton *windowButton;
-    NSButton *areaButton;
-    NSButton *screenButton;
+    NSPopUpButton *modePopUp;
+    NSPopUpButton *delayPopUp;
+    NSButton *captureButton;
     NSButton *recordButton;
-    NSTextField *delayField;
     NSProgressIndicator *progressIndicator;
 
     ScreenshotActionPanel *actionPanel;
@@ -51,9 +50,7 @@
     NSString *ocrInputPath;
 }
 
-- (IBAction)takeWindowScreenshot:(id)sender;
-- (IBAction)takeAreaScreenshot:(id)sender;
-- (IBAction)takeScreenScreenshot:(id)sender;
+- (IBAction)takeScreenshot:(id)sender;
 - (IBAction)showPreferences:(id)sender;
 - (IBAction)toggleIncludeFrame:(id)sender;
 - (IBAction)toggleIncludeShadow:(id)sender;

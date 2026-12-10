@@ -13,9 +13,8 @@
 launch application "Screenshot"
 wait until window "Screenshot" timeout 15s
 assert window "Screenshot"
-assert text contains "Ready to take screenshot"
-assert button "Window"
-assert button "Full Screen"
+assert button "Take Screenshot"
+assert button "Record Area..."
 assert menu item "Screenshot/Quit" shortcut "Cmd+Q"
 select menu "Screenshot/Quit"
 wait until not exists window "Screenshot" timeout 5s
