@@ -8,7 +8,6 @@
 "Your account is ready. Log out, then log in with your account name and password." = "Ihr Account ist bereit. Melden Sie sich ab und mit Accountname und Kennwort wieder an.";
 "Setup is finished." = "Die Einrichtung ist abgeschlossen.";
 "Welcome" = "Willkommen";
-"This assistant creates the first account on this computer. You will use it to log in and to administer the computer." = "Dieser Assistent erstellt den ersten Account auf diesem Computer. Mit ihm melden Sie sich an und verwalten den Computer.";
 "Click Continue to begin." = "Klicken Sie auf Weiter, um zu beginnen.";
 "User Account" = "Benutzerkonto";
 "Enter your name, an account name and a password." = "Geben Sie Ihren Namen, einen Accountnamen und ein Kennwort ein.";
@@ -18,3 +17,10 @@
 "Verify:" = "Bestätigen:";
 "Use only lowercase letters, digits and underscores for the account name, starting with a letter." = "Verwenden Sie für den Accountnamen nur Kleinbuchstaben, Ziffern und Unterstriche, beginnend mit einem Buchstaben.";
 "The passwords do not match." = "Die Kennwörter stimmen nicht überein.";
+"This assistant sets the language and the keyboard layout and creates the first account on this computer. You will use the account to log in and to administer the computer." = "Dieser Assistent legt die Sprache und die Tastaturbelegung fest und erstellt den ersten Account auf diesem Computer. Mit dem Account melden Sie sich an und verwalten den Computer.";
+"Language and Keyboard" = "Sprache und Tastatur";
+"Choose the language of your account and the keyboard layout of this computer." = "Wählen Sie die Sprache Ihres Accounts und die Tastaturbelegung dieses Computers.";
+"Language:" = "Sprache:";
+"Keyboard:" = "Tastatur:";
+"Try It:" = "Ausprobieren:";
+"This layout could not be loaded." = "Diese Belegung konnte nicht geladen werden.";

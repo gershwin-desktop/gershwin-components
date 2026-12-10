@@ -8,7 +8,6 @@
 "Your account is ready. Log out, then log in with your account name and password." = "Your account is ready. Log out, then log in with your account name and password.";
 "Setup is finished." = "Setup is finished.";
 "Welcome" = "Welcome";
-"This assistant creates the first account on this computer. You will use it to log in and to administer the computer." = "This assistant creates the first account on this computer. You will use it to log in and to administer the computer.";
 "Click Continue to begin." = "Click Continue to begin.";
 "User Account" = "User Account";
 "Enter your name, an account name and a password." = "Enter your name, an account name and a password.";
@@ -18,3 +17,10 @@
 "Verify:" = "Verify:";
 "Use only lowercase letters, digits and underscores for the account name, starting with a letter." = "Use only lowercase letters, digits and underscores for the account name, starting with a letter.";
 "The passwords do not match." = "The passwords do not match.";
+"This assistant sets the language and the keyboard layout and creates the first account on this computer. You will use the account to log in and to administer the computer." = "This assistant sets the language and the keyboard layout and creates the first account on this computer. You will use the account to log in and to administer the computer.";
+"Language and Keyboard" = "Language and Keyboard";
+"Choose the language of your account and the keyboard layout of this computer." = "Choose the language of your account and the keyboard layout of this computer.";
+"Language:" = "Language:";
+"Keyboard:" = "Keyboard:";
+"Try It:" = "Try It:";
+"This layout could not be loaded." = "This layout could not be loaded.";

@@ -27,8 +27,9 @@ static const CGFloat kSARowGap = 12.0;
         /* The whole welcome is one block of text in the card; repeating it
          * in a second, differently styled label only said the same twice. */
         self.stepDescription = [NSString stringWithFormat:@"%@\n\n%@",
-            NSLocalizedString(@"This assistant creates the first account on this computer. "
-                              "You will use it to log in and to administer the computer.", @""),
+            NSLocalizedString(@"This assistant sets the language and the keyboard layout and creates "
+                              "the first account on this computer. You will use the account to log in "
+                              "and to administer the computer.", @""),
             NSLocalizedString(@"Click Continue to begin.", @"")];
         [self setupView];
     }
@@ -54,6 +55,208 @@ static const CGFloat kSARowGap = 12.0;
 
 - (BOOL)canContinue {
     return YES;
+}
+
+@end
+
+#pragma mark - SALanguageKeyboardStep
+
+/* The language code of a locale such as de_DE.UTF-8. */
+static NSString *SALanguageCode(NSString *locale)
+{
+    return [[locale componentsSeparatedByString:@"_"] objectAtIndex:0];
+}
+
+@implementation SALanguageKeyboardStep
+
+@synthesize stepTitle, stepDescription, assistantWindow;
+
+- (instancetype)initWithAccountCreationStep:(GSAccountCreationStep *)creationStep {
+    if (self = [super init]) {
+        self.stepTitle = NSLocalizedString(@"Language and Keyboard", @"");
+        self.stepDescription = NSLocalizedString(@"Choose the language of your account and the keyboard layout of this computer.", @"");
+        _creationStep = creationStep;
+        _keyboard = [[KeyboardManager alloc] init];
+        /* The layout the login window would use now, so that Continue
+         * without a change keeps it. */
+        [_keyboard detectKeyboardWithPasswd:NULL];
+        [self setupView];
+        [self languageChanged:nil];
+        [self keyboardChanged:nil];
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [_stepView release];
+    [_languagePopUp release];
+    [_keyboardPopUp release];
+    [_keyboard release];
+    [stepTitle release];
+    [stepDescription release];
+    [super dealloc];
+}
+
+- (NSTextField *)labelWithTitle:(NSString *)title y:(CGFloat)y {
+    NSTextField *label = [[[NSTextField alloc] initWithFrame:NSMakeRect(0, y + 1, kSALabelWidth, 17)] autorelease];
+    [label setStringValue:title];
+    [label setBezeled:NO];
+    [label setDrawsBackground:NO];
+    [label setEditable:NO];
+    [label setSelectable:NO];
+    [label setAlignment:NSRightTextAlignment];
+    [_stepView addSubview:label];
+    return label;
+}
+
+- (NSPopUpButton *)popUpWithLabel:(NSString *)title y:(CGFloat)y action:(SEL)action {
+    [self labelWithTitle:title y:y];
+    NSPopUpButton *popUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(kSAControlX, y, kSAPageWidth - kSAControlX, METRICS_BUTTON_HEIGHT) pullsDown:NO];
+    [popUp setTarget:self];
+    [popUp setAction:action];
+    [_stepView addSubview:popUp];
+    return popUp;
+}
+
+/* Only languages the controls of every application are translated into,
+ * and that the login window can set up a locale for. */
+- (void)fillLanguages {
+    NSArray *translated = [[NSBundle bundleForClass:[NSApplication class]] localizations];
+    NSLocale *english = [[[NSLocale alloc] initWithLocaleIdentifier:@"en"] autorelease];
+    NSDictionary *locales = [KeyboardManager localesByLayout];
+    NSMutableDictionary *localeByLanguage = [NSMutableDictionary dictionary];
+    /* Sorted, so a language with several keyboards always gets the same
+     * locale. */
+    for (NSString *layout in [[locales allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
+        NSString *code = SALanguageCode([locales objectForKey:layout]);
+        NSString *name = [english displayNameForKey:NSLocaleLanguageCode value:code];
+        if (name != nil && [translated containsObject:name] && [localeByLanguage objectForKey:name] == nil) {
+            [localeByLanguage setObject:[locales objectForKey:layout] forKey:name];
+        }
+    }
+
+    /* The interface font has Latin letters only; other scripts would show
+     * as question marks. */
+    NSCharacterSet *latin = [NSCharacterSet characterSetWithRange:NSMakeRange(0, 0x250)];
+    NSMutableArray *items = [NSMutableArray array];
+    for (NSString *name in localeByLanguage) {
+        NSString *code = SALanguageCode([localeByLanguage objectForKey:name]);
+        NSLocale *own = [[[NSLocale alloc] initWithLocaleIdentifier:code] autorelease];
+        /* Each language under its own name, so it can be found by someone
+         * who does not read the current one. */
+        NSString *title = [own displayNameForKey:NSLocaleLanguageCode value:code];
+        if (![latin isSupersetOfSet:[NSCharacterSet characterSetWithCharactersInString:title]]) {
+            title = [[NSLocale currentLocale] displayNameForKey:NSLocaleLanguageCode value:code];
+        }
+        title = [[[title substringToIndex:1] uppercaseString] stringByAppendingString:[title substringFromIndex:1]];
+        [items addObject:@{@"title": title, @"name": name, @"locale": [localeByLanguage objectForKey:name]}];
+    }
+    [items sortUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"title" ascending:YES]]];
+
+    NSArray *current = [[NSUserDefaults standardUserDefaults] stringArrayForKey:@"NSLanguages"];
+    NSString *preferred = [current count] > 0 ? [current objectAtIndex:0] : @"English";
+    for (NSDictionary *item in items) {
+        [_languagePopUp addItemWithTitle:[item objectForKey:@"title"]];
+        [[_languagePopUp lastItem] setRepresentedObject:item];
+        if ([[item objectForKey:@"name"] isEqualToString:preferred]) {
+            [_languagePopUp selectItem:[_languagePopUp lastItem]];
+        }
+    }
+}
+
+/* The layouts whose language the login window knows, named after the
+ * language and country they are made for. */
+- (void)fillKeyboards {
+    NSDictionary *locales = [KeyboardManager localesByLayout];
+    NSLocale *current = [NSLocale currentLocale];
+    NSMutableArray *items = [NSMutableArray array];
+    for (NSString *layout in locales) {
+        NSString *identifier = [[[locales objectForKey:layout] componentsSeparatedByString:@"."] objectAtIndex:0];
+        NSString *title = [current displayNameForKey:NSLocaleIdentifier value:identifier];
+        [items addObject:@{@"title": title ? title : layout, @"layout": layout}];
+    }
+    [items sortUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"title" ascending:YES]]];
+    for (NSDictionary *item in items) {
+        [_keyboardPopUp addItemWithTitle:[item objectForKey:@"title"]];
+        [[_keyboardPopUp lastItem] setRepresentedObject:[item objectForKey:@"layout"]];
+    }
+    NSInteger index = [_keyboardPopUp indexOfItemWithRepresentedObject:[_keyboard layout]];
+    if (index < 0) {
+        /* A layout configured outside this list stays the choice. */
+        [_keyboardPopUp addItemWithTitle:[_keyboard layout]];
+        [[_keyboardPopUp lastItem] setRepresentedObject:[_keyboard layout]];
+        index = [_keyboardPopUp numberOfItems] - 1;
+    }
+    [_keyboardPopUp selectItemAtIndex:index];
+}
+
+- (void)setupView {
+    const CGFloat rowHeight = METRICS_BUTTON_HEIGHT;
+    const CGFloat fieldHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    const CGFloat height = 2 * rowHeight + fieldHeight + 2 * kSARowGap + METRICS_SPACE_8 + 16;
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kSAPageWidth, height)];
+
+    CGFloat y = height - rowHeight;
+    _languagePopUp = [self popUpWithLabel:NSLocalizedString(@"Language:", @"") y:y action:@selector(languageChanged:)];
+    [self fillLanguages];
+    y -= rowHeight + kSARowGap;
+    _keyboardPopUp = [self popUpWithLabel:NSLocalizedString(@"Keyboard:", @"") y:y action:@selector(keyboardChanged:)];
+    [self fillKeyboards];
+    y -= fieldHeight + kSARowGap;
+
+    /* Somewhere to try the layout before typing a password with it. */
+    [self labelWithTitle:NSLocalizedString(@"Try It:", @"") y:y - 3];
+    NSTextField *tryField = [[[NSTextField alloc] initWithFrame:NSMakeRect(kSAControlX, y, kSAPageWidth - kSAControlX, fieldHeight)] autorelease];
+    [_stepView addSubview:tryField];
+
+    _statusLabel = [[[NSTextField alloc] initWithFrame:NSMakeRect(kSAControlX, 0, kSAPageWidth - kSAControlX, 16)] autorelease];
+    [_statusLabel setStringValue:@""];
+    [_statusLabel setBezeled:NO];
+    [_statusLabel setDrawsBackground:NO];
+    [_statusLabel setEditable:NO];
+    [_statusLabel setSelectable:NO];
+    [_statusLabel setFont:[NSFont systemFontOfSize:11]];
+    [_statusLabel setTextColor:[NSColor systemRedColor]];
+    [_stepView addSubview:_statusLabel];
+}
+
+/* The keyboard's locale when it is for the chosen language, so English
+ * with a US keyboard is en_US; otherwise the language's own. */
+- (void)applyLocale {
+    NSString *locale = [[[_languagePopUp selectedItem] representedObject] objectForKey:@"locale"];
+    NSString *keyboardLocale = [[KeyboardManager localesByLayout] objectForKey:[_keyboard layout]];
+    if (keyboardLocale != nil && [SALanguageCode(keyboardLocale) isEqualToString:SALanguageCode(locale)]) {
+        locale = keyboardLocale;
+    }
+    /* The commands the assistant runs from now on speak it too. */
+    [_keyboard applyUserLanguage:locale];
+}
+
+- (void)languageChanged:(id)sender {
+    NSString *name = [[[_languagePopUp selectedItem] representedObject] objectForKey:@"name"];
+    /* English stays behind the choice for text that is not translated. */
+    _creationStep.languages = [name isEqualToString:@"English"] ? @[name] : @[name, @"English"];
+    [self applyLocale];
+}
+
+- (void)keyboardChanged:(id)sender {
+    NSString *layout = [[_keyboardPopUp selectedItem] representedObject];
+    if ([_keyboard applyLayout:layout variant:@""]) {
+        [_statusLabel setStringValue:@""];
+    } else {
+        [_statusLabel setStringValue:NSLocalizedString(@"This layout could not be loaded.", @"")];
+    }
+    _creationStep.keyboardLayout = [_keyboard layout];
+    _creationStep.keyboardVariant = [_keyboard variant];
+    [self applyLocale];
+}
+
+- (NSView *)stepView {
+    return _stepView;
+}
+
+- (BOOL)canContinue {
+    return [_languagePopUp selectedItem] != nil;
 }
 
 @end

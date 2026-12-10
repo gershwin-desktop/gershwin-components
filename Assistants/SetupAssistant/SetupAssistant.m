@@ -7,6 +7,7 @@
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
 #import <GSAssistantFramework.h>
+#import <KeyboardManager.h>
 #import "SetupAssistantSteps.h"
 
 @interface SetupAssistantAppDelegate : NSObject <NSApplicationDelegate>
@@ -63,11 +64,13 @@
     [welcomeStep release];
 
     SAUserAccountStep *userAccountStep = [[[SAUserAccountStep alloc] init] autorelease];
-    [builder addStep:userAccountStep];
-
     /* Created with the framework's Directory Services step, shared with
-     * the System Setup Assistant. */
-    [builder addStep:[[[GSAccountCreationStep alloc] initWithAccountDetails:userAccountStep] autorelease]];
+     * the System Setup Assistant; it also saves language and keyboard. */
+    GSAccountCreationStep *creationStep = [[[GSAccountCreationStep alloc] initWithAccountDetails:userAccountStep] autorelease];
+
+    [builder addStep:[[[SALanguageKeyboardStep alloc] initWithAccountCreationStep:creationStep] autorelease]];
+    [builder addStep:userAccountStep];
+    [builder addStep:creationStep];
 
     GSCompletionStep *doneStep = [[[GSCompletionStep alloc]
         initWithCompletionMessage:NSLocalizedString(@"Your account is ready. Log out, then log in with your account name and password.", @"")
@@ -86,7 +89,12 @@
 @end
 
 int main(int argc, const char * argv[]) {
-    (void)argc; (void)argv;
+    /* The chosen keyboard layout is saved by running this program again
+     * as root; that run saves it and ends without a window. */
+    int status = KeyboardManagerSaveLayoutMain(argc, argv);
+    if (status >= 0) {
+        return status;
+    }
     @autoreleasepool {
         [NSApplication sharedApplication];
 
