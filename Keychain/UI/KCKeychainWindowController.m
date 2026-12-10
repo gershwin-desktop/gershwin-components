@@ -25,7 +25,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
 {
   KCKeyring *_keyring;
   NSTableView *_collectionsTable;
-  NSTableView *_itemsTable;
+  KCHintTableView *_itemsTable;
   NSSearchField *_searchField;
   NSButton *_lockButton;
   NSButton *_addButton;
@@ -122,7 +122,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
   [collectionsScroll setAutoresizingMask: NSViewHeightSizable];
   [content addSubview: collectionsScroll];
 
-  _itemsTable = [[NSTableView alloc] initWithFrame: NSZeroRect];
+  _itemsTable = [[KCHintTableView alloc] initWithFrame: NSZeroRect];
   /* Relative widths; fitColumnsOfTable: scales them to the view. */
   [_itemsTable addTableColumn: [self columnWithIdentifier: @"label" title: @"Name" width: 120]];
   [_itemsTable addTableColumn: [self columnWithIdentifier: @"service" title: @"Service" width: 100]];
@@ -314,14 +314,28 @@ static const CGFloat kMiniButtonWidth = 28.0;
   [_searchField setEnabled: c != nil && ![c isLocked]];
 
   if (c == nil)
-    status = @"No keychains yet. Choose File > New Keychain, or let an application create one.";
+    {
+      status = @"No keychains yet. Choose File > New Keychain, or let an application create one.";
+      [_itemsTable setHint: @"No Keychains"];
+    }
   else if ([c isLocked])
-    status = [NSString stringWithFormat:
-      @"\"%@\" is locked (%lu items). Click Unlock to see them.",
-      [c label], (unsigned long)[[c itemIdentifiers] count]];
+    {
+      status = [NSString stringWithFormat:
+        @"\"%@\" is locked (%lu items). Click Unlock to see them.",
+        [c label], (unsigned long)[[c itemIdentifiers] count]];
+      [_itemsTable setHint: @"Keychain Locked"];
+    }
   else
-    status = [NSString stringWithFormat: @"%lu of %lu items",
-      (unsigned long)[_visibleItems count], (unsigned long)[[c items] count]];
+    {
+      status = [NSString stringWithFormat: @"%lu of %lu items",
+        (unsigned long)[_visibleItems count], (unsigned long)[[c items] count]];
+      if ([_visibleItems count] > 0)
+        [_itemsTable setHint: nil];
+      else if ([[c items] count] > 0)
+        [_itemsTable setHint: @"No Matching Items"];
+      else
+        [_itemsTable setHint: @"No Items"];
+    }
   [_statusLabel setStringValue: status];
   [_inspector setItem: [self selectedItem] collection: c];
 

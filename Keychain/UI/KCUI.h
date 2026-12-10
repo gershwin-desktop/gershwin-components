@@ -37,3 +37,9 @@ CGFloat KCFormHeight(NSUInteger rows);
 
 /* Height a wrapping label needs at a given width. */
 CGFloat KCWrappedHeight(NSTextField *label, CGFloat width);
+
+/* Table that says in gray, centered in its visible area, why it is empty
+ * (no keychain, keychain locked, nothing matches). */
+@interface KCHintTableView : NSTableView
+@property (nonatomic, copy) NSString *hint;
+@end

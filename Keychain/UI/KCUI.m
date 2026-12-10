@@ -125,3 +125,36 @@ CGFloat KCLayoutFormRows(NSView *content, NSArray *rows, CGFloat top, CGFloat wi
     }
   return y;
 }
+
+@implementation KCHintTableView
+
+- (void) setHint: (NSString *)hint
+{
+  if ([_hint isEqualToString: hint] || (_hint == nil && hint == nil))
+    return;
+  _hint = [hint copy];
+  [self setNeedsDisplay: YES];
+}
+
+- (void) drawRect: (NSRect)rect
+{
+  [super drawRect: rect];
+  if ([_hint length] == 0 || [self numberOfRows] > 0)
+    return;
+
+  NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
+  [style setAlignment: NSCenterTextAlignment];
+  NSDictionary *attributes = @{
+    NSFontAttributeName: METRICS_FONT_SYSTEM_REGULAR_13,
+    NSForegroundColorAttributeName: [NSColor disabledControlTextColor],
+    NSParagraphStyleAttributeName: style,
+  };
+  NSRect bounds = [self visibleRect];
+  CGFloat height = [_hint sizeWithAttributes: attributes].height;
+  [_hint drawInRect: NSMakeRect(NSMinX(bounds) + METRICS_SPACE_8,
+                                NSMidY(bounds) - height / 2.0,
+                                NSWidth(bounds) - 2 * METRICS_SPACE_8, height)
+     withAttributes: attributes];
+}
+
+@end
