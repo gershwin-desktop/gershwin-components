@@ -670,7 +670,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     [self refreshStatus:nil];
 }
 
-- (void)updateX11UIWithState:(NSString *)state installed:(BOOL)installed
+- (void)updateX11UIWithState:(NSString *)state installed:(BOOL)installed sshRunning:(BOOL)sshRunning
 {
     if (!x11Checkbox) {
         return;
@@ -698,7 +698,11 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         if (x11Enabled) {
             [x11StatusLabel setStringValue:SharingLocalized(@"On")];
             [x11StatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
-            [x11InfoLabel setStringValue:SharingLocalized(@"To use it: ssh -X user@host")];
+            // The setting lives in the sshd configuration, so it can be on
+            // while Remote Login is off; say so rather than imply it works.
+            [x11InfoLabel setStringValue:sshRunning
+                ? SharingLocalized(@"To use it: ssh -X user@host")
+                : SharingLocalized(@"Takes effect when Remote Login is turned on.")];
             [x11InfoLabel setHidden:NO];
         } else {
             [x11StatusLabel setStringValue:SharingLocalized(@"Off")];
@@ -1240,7 +1244,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 
         dispatch_async(dispatch_get_main_queue(), ^{
             isRefreshingStatus = NO;
-            [self updateX11UIWithState:x11State installed:isX11Installed];
+            [self updateX11UIWithState:x11State installed:isX11Installed sshRunning:ssh];
             [self updateUIWithHostname:hostname
                                    ssh:ssh vnc:vnc sftp:sftp afp:afp smb:smb web:web media:media rdp:rdp cloud:cloud
                           sshInstalled:isSshInstalled vncInstalled:isVncInstalled

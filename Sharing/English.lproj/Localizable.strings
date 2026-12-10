@@ -13,3 +13,4 @@
 "Computers on your local network can find this computer by its name." = "Computers on your local network can find this computer by its name.";
 "Other computers cannot find this computer by its name. Install Avahi to announce shared services on the local network." = "Other computers cannot find this computer by its name. Install Avahi to announce shared services on the local network.";
 "Computer Name:" = "Computer Name:";
+"Takes effect when Remote Login is turned on." = "Takes effect when Remote Login is turned on.";
