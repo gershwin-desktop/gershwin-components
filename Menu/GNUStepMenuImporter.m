@@ -302,7 +302,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     NSPort *receivePort = [connection receivePort];
     if (receivePort && [receivePort isKindOfClass:[NSPort class]]) {
         @try {
-            MenuAddPortToRunLoop(receivePort, [NSRunLoop currentRunLoop]);
+            MenuServeConnectionInMenuModes(connection);
         } @catch (NSException *e) {
             NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Exception adding receive port to run loop: %@", e);
         }
@@ -366,7 +366,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                 if (receivePort && [receivePort isKindOfClass:[NSPort class]]) {
                     dispatch_async(dispatch_get_main_queue(), ^{
                         @try {
-                            MenuAddPortToRunLoop(receivePort, [NSRunLoop currentRunLoop]);
+                            MenuServeConnectionInMenuModes(conn);
                         } @catch (NSException *ex) {
                             NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Exception adding receive port during retry: %@", ex);
                         }
@@ -397,7 +397,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
             if (receivePort && [receivePort isKindOfClass:[NSPort class]]) {
                 dispatch_async(dispatch_get_main_queue(), ^{
                     @try {
-                        MenuAddPortToRunLoop(receivePort, [NSRunLoop currentRunLoop]);
+                        MenuServeConnectionInMenuModes(connection);
                     } @catch (NSException *e) {
                         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Exception adding receive port during retry: %@", e);
                     }
@@ -440,10 +440,6 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         /* The name is gone - our connection's registration was lost.  Drop the
            stale connection so registerService: creates a fresh one. */
         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: MenuServer registration lost - re-registering");
-        NSPort *oldPort = [self.menuServerConnection receivePort];
-        if (oldPort) {
-            MenuRemovePortFromRunLoop(oldPort, [NSRunLoop currentRunLoop]);
-        }
         [self.menuServerConnection invalidate];
         self.menuServerConnection = nil;
         [self registerService];

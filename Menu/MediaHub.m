@@ -268,7 +268,7 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
     NSPort *receivePort = [connection receivePort];
     if (receivePort != nil) {
         @try {
-            MenuAddPortToRunLoop(receivePort, [NSRunLoop currentRunLoop]);
+            MenuServeConnectionInMenuModes(connection);
         } @catch (NSException *e) {
             NSDebugLLog(@"gwcomp", @"MediaHub: cannot serve on the run loop: %@", e);
         }
@@ -312,7 +312,7 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
         return nil;
     }
     @try {
-        MenuAddPortToRunLoop(receivePort, [NSRunLoop currentRunLoop]);
+        MenuServeConnectionInMenuModes(connection);
     } @catch (NSException *e) {
         NSDebugLLog(@"gwcomp", @"MediaHub: cannot take state changes: %@", e);
         return nil;

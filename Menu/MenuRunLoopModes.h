@@ -19,17 +19,13 @@ static inline NSArray<NSRunLoopMode> *MenuRunLoopModes(void)
     return @[NSDefaultRunLoopMode, NSEventTrackingRunLoopMode, NSModalPanelRunLoopMode];
 }
 
-static inline void MenuAddPortToRunLoop(NSPort *port, NSRunLoop *runLoop)
+/* Adds the modes to the connection's request modes rather than its port to
+ * the run loop: connections that clients open to it inherit the request
+ * modes, while a port added by hand would serve only the first one. */
+static inline void MenuServeConnectionInMenuModes(NSConnection *connection)
 {
     for (NSRunLoopMode mode in MenuRunLoopModes()) {
-        [runLoop addPort:port forMode:mode];
-    }
-}
-
-static inline void MenuRemovePortFromRunLoop(NSPort *port, NSRunLoop *runLoop)
-{
-    for (NSRunLoopMode mode in MenuRunLoopModes()) {
-        [runLoop removePort:port forMode:mode];
+        [connection addRequestMode:mode];
     }
 }
 
