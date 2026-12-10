@@ -11,7 +11,6 @@
 #import "AppearanceMetrics.h"
 
 static const CGFloat kRowLabelWidth = 96;
-static const CGFloat kRowValueWidth = 40;
 
 @implementation PointerSection
 {
@@ -23,9 +22,7 @@ static const CGFloat kRowValueWidth = 40;
 
     NSPopUpButton *_devicePopUp;
     NSSlider *_speedSlider;
-    NSTextField *_speedValue;
     NSSlider *_scrollSlider;
-    NSTextField *_scrollValue;
     NSButton *_leftHandedCheckbox;
     NSButton *_naturalScrollingCheckbox;
     NSButton *_tapCheckbox;
@@ -113,21 +110,22 @@ static const CGFloat kRowValueWidth = 40;
     _devicePopUp = MousePaneAddPopUpRow(_view, @"Device:", row, self, @selector(deviceChanged:));
 
     row.y = y -= rowH + gap;
-    row.valueWidth = kRowValueWidth;
-    _speedSlider = MousePaneAddSliderRow(_view, @"Tracking speed:", row, &_speedValue,
+    _speedSlider = MousePaneAddSliderRow(_view, @"Tracking speed:", row, NULL,
                                          self, @selector(speedChanged:));
     [_speedSlider setMinValue:-1.0];
     [_speedSlider setMaxValue:1.0];
     [_speedSlider setNumberOfTickMarks:11];
+    MousePaneAddSliderCaptions(_view, _speedSlider, @"Slow", @"Fast");
 
     if ([self hasScrollSpeed]) {
-        row.y = y -= rowH + gap;
-        _scrollSlider = MousePaneAddSliderRow(_view, @"Scrolling speed:", row, &_scrollValue,
+        row.y = y -= rowH + gap + MousePaneCaptionHeight;
+        _scrollSlider = MousePaneAddSliderRow(_view, @"Scrolling speed:", row, NULL,
                                               self, @selector(scrollSpeedChanged:));
         [_scrollSlider setMinValue:[MouseBackend minimumScrollSpeed]];
         [_scrollSlider setMaxValue:[MouseBackend maximumScrollSpeed]];
+        MousePaneAddSliderCaptions(_view, _scrollSlider, @"Slow", @"Fast");
     }
-    CGFloat leftBottom = y;
+    CGFloat leftBottom = y - MousePaneCaptionHeight;
 
     /* Right column: switches. */
     const CGFloat boxH = MousePaneCheckboxHeight;
@@ -199,13 +197,11 @@ static BOOL IsOn(NSString *value)
 
     float speed = [[device libinputValue:@"Accel Speed"] floatValue];
     [_speedSlider setFloatValue:speed];
-    [_speedValue setStringValue:[NSString stringWithFormat:@"%.2f", speed]];
 
     NSString *distance = [device libinputValue:@"Scrolling Pixel Distance"];
     [_scrollSlider setEnabled:(distance != nil)];
     double scroll = distance ? [MouseBackend scrollSpeedForPixelDistance:[distance intValue]] : 1.0;
     [_scrollSlider setDoubleValue:scroll];
-    [_scrollValue setStringValue:(distance ? [NSString stringWithFormat:@"%.2fx", scroll] : @"-")];
 
     [_leftHandedCheckbox setState:IsOn([device libinputValue:@"Left Handed Enabled"])];
     [_naturalScrollingCheckbox setState:IsOn([device libinputValue:@"Natural Scrolling Enabled"])];
@@ -254,7 +250,6 @@ static BOOL IsOn(NSString *value)
 - (void)speedChanged:(id)sender
 {
     float speed = [sender floatValue];
-    [_speedValue setStringValue:[NSString stringWithFormat:@"%.2f", speed]];
     [_editor setSpeedSetting:speed];
     [self applied:[_backend applySpeed:speed toKind:_kind]
             value:[NSNumber numberWithFloat:speed] setting:MousePreferencesSpeed what:@"speed"];
@@ -263,7 +258,6 @@ static BOOL IsOn(NSString *value)
 - (void)scrollSpeedChanged:(id)sender
 {
     double speed = [sender doubleValue];
-    [_scrollValue setStringValue:[NSString stringWithFormat:@"%.2fx", speed]];
     [self applied:[_backend applyScrollSpeed:speed toKind:_kind]
             value:[NSNumber numberWithDouble:speed] setting:MousePreferencesScrollSpeed
              what:@"scrolling speed"];

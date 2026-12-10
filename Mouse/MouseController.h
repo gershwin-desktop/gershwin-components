@@ -20,7 +20,6 @@
     NSTabView *devicesTabView;
     NSTextField *noDeviceLabel;
     NSSlider *doubleClickSlider;
-    NSTextField *doubleClickValue;
     NSTextField *statusLabel;
 
     MouseBackend *backend;

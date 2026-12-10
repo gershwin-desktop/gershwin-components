@@ -31,6 +31,8 @@ typedef struct {
 extern const CGFloat MousePaneCheckboxHeight;
 extern const CGFloat MousePaneCheckboxStep;
 extern const CGFloat MousePaneRowHeight;
+/* Height a slider's end captions add below its row. */
+extern const CGFloat MousePaneCaptionHeight;
 
 NSTextField *MousePaneLabel(NSString *text, NSRect frame, NSTextAlignment alignment);
 
@@ -41,6 +43,11 @@ NSButton *MousePaneAddCheckbox(NSView *view, NSString *title, NSRect frame,
 /* label, slider and (with valueWidth) a value field to its right. */
 NSSlider *MousePaneAddSliderRow(NSView *view, NSString *label, MousePaneRow row,
                                 NSTextField **value, id target, SEL action);
+
+/* Small captions under both ends of a slider ("Slow" ... "Fast"), which
+ * say what moving it does where a raw number would not mean anything to
+ * the user.  They follow the slider's resizing. */
+void MousePaneAddSliderCaptions(NSView *view, NSSlider *slider, NSString *minimum, NSString *maximum);
 
 NSPopUpButton *MousePaneAddPopUpRow(NSView *view, NSString *label, MousePaneRow row,
                                     id target, SEL action);

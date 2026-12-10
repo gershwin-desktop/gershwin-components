@@ -10,6 +10,7 @@
 const CGFloat MousePaneCheckboxHeight = METRICS_RADIO_BUTTON_SIZE;
 const CGFloat MousePaneCheckboxStep = METRICS_RADIO_BUTTON_LINE_SPACING;
 const CGFloat MousePaneRowHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
+const CGFloat MousePaneCaptionHeight = 12;
 
 /* Labels sit 1pt above the control's origin so their baseline lines up with
    the control's text. */
@@ -89,6 +90,31 @@ NSSlider *MousePaneAddSliderRow(NSView *view, NSString *label, MousePaneRow row,
     [slider setAutoresizingMask:ControlMask(row)];
     [view addSubview:slider];
     return slider;
+}
+
+static NSTextField *AddCaption(NSView *view, NSString *text, NSRect frame,
+                               NSTextAlignment alignment, NSUInteger mask)
+{
+    NSTextField *caption = MousePaneLabel(text, frame, alignment);
+    [caption setFont:METRICS_FONT_LABEL_10];
+    [caption setAutoresizingMask:mask | NSViewMinYMargin];
+    [view addSubview:caption];
+    return caption;
+}
+
+void MousePaneAddSliderCaptions(NSView *view, NSSlider *slider, NSString *minimum, NSString *maximum)
+{
+    NSRect s = [slider frame];
+    NSUInteger mask = [slider autoresizingMask];
+    CGFloat halfW = floor(NSWidth(s) / 2);
+    /* Tucked under the track, which sits in the middle of the row. */
+    CGFloat y = NSMinY(s) - MousePaneCaptionHeight + 3;
+    NSUInteger leftMask = (mask & NSViewMinXMargin) ? NSViewMinXMargin : NSViewMaxXMargin;
+    NSUInteger rightMask = (mask & (NSViewMinXMargin | NSViewWidthSizable)) ? NSViewMinXMargin : NSViewMaxXMargin;
+    AddCaption(view, minimum, NSMakeRect(NSMinX(s), y, halfW, MousePaneCaptionHeight),
+               NSTextAlignmentLeft, leftMask);
+    AddCaption(view, maximum, NSMakeRect(NSMaxX(s) - halfW, y, halfW, MousePaneCaptionHeight),
+               NSTextAlignmentRight, rightMask);
 }
 
 NSPopUpButton *MousePaneAddPopUpRow(NSView *view, NSString *label, MousePaneRow row,

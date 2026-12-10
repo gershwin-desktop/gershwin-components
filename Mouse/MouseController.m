@@ -120,25 +120,25 @@ static NSInteger DoubleClickTimeForSliderValue(double value)
 
     statusLabel = MousePaneLabel(@"", NSMakeRect(side, bottom, contentW, kStatusHeight),
                                  NSTextAlignmentLeft);
-    [statusLabel setFont:[NSFont systemFontOfSize:10]];
     [statusLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [mainView addSubview:statusLabel];
 
     /* One setting for every pointer and every app, so it sits outside the
        per-device box. */
     CGFloat rowY = bottom + kStatusHeight + METRICS_SPACE_8;
+    const CGFloat doubleClickH = rowH + MousePaneCaptionHeight;
     NSView *doubleClickRow = [[[NSView alloc] initWithFrame:
-        NSMakeRect(side, rowY, contentW, rowH)] autorelease];
+        NSMakeRect(side, rowY, contentW, doubleClickH)] autorelease];
     [doubleClickRow setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [mainView addSubview:doubleClickRow];
-    MousePaneRow row = { 0, 0, contentW, 120, 60, MousePaneRowStretches };
+    MousePaneRow row = { 0, MousePaneCaptionHeight, contentW, 120, 0, MousePaneRowStretches };
     doubleClickSlider = MousePaneAddSliderRow(doubleClickRow, @"Double-click speed:", row,
-                                              &doubleClickValue, self,
-                                              @selector(doubleClickChanged:));
+                                              NULL, self, @selector(doubleClickChanged:));
     [doubleClickSlider setMinValue:kDoubleClickFastest];
     [doubleClickSlider setMaxValue:kDoubleClickSlowest];
+    MousePaneAddSliderCaptions(doubleClickRow, doubleClickSlider, @"Slow", @"Fast");
 
-    CGFloat boxBottom = rowY + rowH + METRICS_SPACE_12;
+    CGFloat boxBottom = rowY + doubleClickH + METRICS_SPACE_12;
     CGFloat boxH = winH - METRICS_CONTENT_TOP_MARGIN - boxBottom;
     devicesBox = [[[NSBox alloc] initWithFrame:NSMakeRect(side, boxBottom, contentW, boxH)] autorelease];
     [devicesBox setTitle:@"Pointing Devices"];
@@ -274,7 +274,6 @@ static NSInteger DoubleClickTimeForSliderValue(double value)
         ms = kDoubleClickDefault;
     }
     [doubleClickSlider setDoubleValue:SliderValueForDoubleClickTime(ms)];
-    [doubleClickValue setStringValue:[NSString stringWithFormat:@"%ld ms", (long)ms]];
 }
 
 /* Applications read it when they start, so it takes effect in every app
@@ -282,7 +281,6 @@ static NSInteger DoubleClickTimeForSliderValue(double value)
 - (void)doubleClickChanged:(id)sender
 {
     NSInteger ms = DoubleClickTimeForSliderValue([sender doubleValue]);
-    [doubleClickValue setStringValue:[NSString stringWithFormat:@"%ld ms", (long)ms]];
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     NSMutableDictionary *global = [NSMutableDictionary dictionaryWithDictionary:
         [defaults persistentDomainForName:NSGlobalDomain]];
