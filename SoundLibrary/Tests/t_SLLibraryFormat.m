@@ -286,6 +286,56 @@ int main(void)
     [fm removeItemAtPath: file error: NULL];
   END_SET("merging into songs the library has")
 
+  START_SET("folders in the file")
+    SLLibrary *lib = [[SLLibrary new] autorelease];
+    SLTrack *t = [[SLTrack new] autorelease];
+    t.name = @"Song";
+    [t setPath: @"/music/song.mp3"];
+    t = [lib addTrack: t];
+    SLPlaylist *folder = [lib addFolderNamed: @"Moods"];
+    SLPlaylist *p = [lib addPlaylistNamed: @"Calm" smartRules: nil];
+    [lib addTracks: [NSArray arrayWithObject: t] toPlaylist: p atIndex: NSNotFound];
+    [lib movePlaylist: p intoFolder: folder];
+    NSString *path = tempPath(@"folders.xml");
+    PASS([SLLibraryFormat writeLibrary: lib toPath: path backupPath: nil
+                    applicationVersion: @"1.0" error: NULL], "written");
+    NSDictionary *plist = [NSDictionary dictionaryWithContentsOfFile: path];
+    NSDictionary *written = nil;
+    NSDictionary *writtenChild = nil;
+    for (NSDictionary *d in [plist objectForKey: @"Playlists"]) {
+      if ([[d objectForKey: @"Name"] isEqual: @"Moods"]) {
+        written = d;
+      }
+      if ([[d objectForKey: @"Name"] isEqual: @"Calm"]) {
+        writtenChild = d;
+      }
+    }
+    PASS([[written objectForKey: @"Folder"] boolValue], "a folder is marked as one");
+    PASS([[written objectForKey: @"Playlist Items"] count] == 1,
+         "with the songs of its playlists, for other readers");
+    PASS_EQUAL([writtenChild objectForKey: @"Parent Persistent ID"], folder.persistentID,
+               "a playlist names its folder");
+    SLLibrary *back = [SLLibraryFormat readLibraryAtPath: path error: NULL];
+    SLPlaylist *folderBack = [back playlistWithPersistentID: folder.persistentID];
+    SLPlaylist *pBack = [back playlistWithPersistentID: p.persistentID];
+    PASS(folderBack.folder && [folderBack.trackIDs count] == 0, "the folder is read back as one");
+    PASS([back parentOfPlaylist: pBack] == folderBack, "the playlist is in it again");
+    PASS([[back tracksOfPlaylist: folderBack] count] == 1, "the folder's songs come from its playlist");
+    PASS([folderBack.extraProperties objectForKey: @"Folder"] == nil
+         && [pBack.extraProperties objectForKey: @"Parent Persistent ID"] == nil,
+         "neither key is kept twice");
+
+    // The same library merged into one that has these persistent IDs
+    SLImportReport *report = [SLLibraryFormat importLibrary: back into: lib];
+    PASS(report.playlistsAdded == 2, "both are added");
+    SLPlaylist *newFolder = [[lib playlists] objectAtIndex: 2];
+    SLPlaylist *newChild = [[lib playlists] objectAtIndex: 3];
+    PASS(newFolder.folder && ![newFolder.persistentID isEqual: folder.persistentID],
+         "a clashing folder gets a new persistent ID");
+    PASS([lib parentOfPlaylist: newChild] == newFolder, "and its playlist follows it");
+    [fm removeItemAtPath: path error: NULL];
+  END_SET("folders in the file")
+
   START_SET("broken files")
     NSError *error = nil;
     PASS([SLLibraryFormat libraryWithData: [@"<html>no</html>" dataUsingEncoding: NSUTF8StringEncoding]

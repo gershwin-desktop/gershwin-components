@@ -119,6 +119,23 @@ static NSDictionary *playlistSnapshot(SLLibrary *library, SLPlaylist *p)
     [[SLUndoManager() prepareWithInvocationTarget:self] restoreRemoved:next];
 }
 
+- (void)restoreFolders:(NSDictionary *)args
+{
+    SLLibrary *library = args[@"library"];
+    NSMutableArray *now = [NSMutableArray array];
+    for (NSArray *place in args[@"places"]) {
+        SLPlaylist *p = place[0];
+        [now addObject:@[p, p.parentPersistentID ?: @""]];
+    }
+    [[SLUndoManager() prepareWithInvocationTarget:self] restoreFolders:@{@"library": library, @"places": now}];
+    [library beginChanges];
+    for (NSArray *place in args[@"places"]) {
+        NSString *pid = place[1];
+        [library movePlaylist:place[0] intoFolder:[pid length] ? [library playlistWithPersistentID:pid] : nil];
+    }
+    [library endChanges];
+}
+
 - (void)reinsertPlaylist:(NSDictionary *)args
 {
     SLLibrary *library = args[@"library"];
@@ -189,6 +206,18 @@ void SLUndoRegisterPlaylistDeletion(SLLibrary *library, SLPlaylist *playlist)
     [[um prepareWithInvocationTarget:[SLUndoActions shared]]
         reinsertPlaylist:@{@"library": library, @"playlist": playlist, @"index": @(index)}];
     [um setActionName:@"Delete Playlist"];
+}
+
+void SLUndoRegisterPlaylistMoves(SLLibrary *library, NSArray *playlists)
+{
+    NSMutableArray *places = [NSMutableArray array];
+    for (SLPlaylist *p in playlists) {
+        [places addObject:@[p, p.parentPersistentID ?: @""]];
+    }
+    NSUndoManager *um = SLUndoManager();
+    [[um prepareWithInvocationTarget:[SLUndoActions shared]]
+        restoreFolders:@{@"library": library, @"places": places}];
+    [um setActionName:@"Move Playlist"];
 }
 
 void SLUndoRegisterPlaylistCreation(SLLibrary *library, SLPlaylist *playlist, NSString *actionName)

@@ -125,6 +125,9 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
         case SLSourceSmartPlaylist:
             _emptyMessage = @"No songs match the rules of this smart playlist.";
             break;
+        case SLSourceFolder:
+            _emptyMessage = @"The playlists in this folder have no songs.\nDrag playlists onto the folder to put them in it.";
+            break;
         }
     }
     // Stripes under a message would read as rows that are not there

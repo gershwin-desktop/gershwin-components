@@ -29,6 +29,8 @@ void SLUndoRegisterPlaylistChange(SLLibrary *library, SLPlaylist *playlist, NSSt
 void SLUndoRegisterRemoval(SLLibrary *library, id removed, NSDictionary *trashed, NSString *actionName);
 /// Call before deleting a playlist.
 void SLUndoRegisterPlaylistDeletion(SLLibrary *library, SLPlaylist *playlist);
+/// Call before moving playlists into or out of folders.
+void SLUndoRegisterPlaylistMoves(SLLibrary *library, NSArray *playlists);
 /// Call after making a playlist.
 void SLUndoRegisterPlaylistCreation(SLLibrary *library, SLPlaylist *playlist, NSString *actionName);
 

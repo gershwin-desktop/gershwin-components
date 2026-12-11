@@ -21,6 +21,7 @@
 #import "AppearanceMetrics.h"
 
 NSString *const SLTrackIDsPboardType = @"io.github.gershwin-desktop.SoundLibrary.TrackIDs";
+NSString *const SLPlaylistsPboardType = @"io.github.gershwin-desktop.SoundLibrary.Playlists";
 
 static const CGFloat kTopBarHeight = 64.0;
 static const CGFloat kBottomBarHeight = 30.0;
@@ -213,7 +214,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [_sourceList setDelegate:(id)self];
     [_sourceList setTarget:self];
     [_sourceList setDoubleAction:@selector(sourceDoubleClicked:)];
-    [_sourceList registerForDraggedTypes:@[SLTrackIDsPboardType, NSFilenamesPboardType]];
+    [_sourceList registerForDraggedTypes:@[SLTrackIDsPboardType, NSFilenamesPboardType, SLPlaylistsPboardType]];
     _sourceScroll = [[NSScrollView alloc] initWithFrame:[_sourcePane bounds]];
     [_sourceScroll setHasVerticalScroller:YES];
     [_sourceScroll setBorderType:NSNoBorder];
@@ -890,6 +891,21 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [self beginRenamingItem:item];
 }
 
+- (IBAction)newPlaylistFolder:(id)sender
+{
+    // Made inside the folder chosen, as one more level of sorting
+    SLLibrary *lib = [self library];
+    SLPlaylist *f = [lib addFolderNamed:nil];
+    SLPlaylist *selected = [self selectedPlaylist];
+    if (selected.folder) {
+        [lib movePlaylist:f intoFolder:selected];
+    }
+    SLUndoRegisterPlaylistCreation(lib, f, @"New Folder");
+    SLSourceItem *item = [self itemForPlaylist:f];
+    [self selectSourceItem:item];
+    [self beginRenamingItem:item];
+}
+
 - (IBAction)newPlaylistFromSelection:(id)sender
 {
     NSArray *tracks = [self selectedTracks];
@@ -958,16 +974,31 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     if (p == nil) {
         return;
     }
+    NSArray *inside = [[self library] descendantsOfPlaylist:p];
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:[NSString stringWithFormat:@"Delete the playlist \"%@\"?", p.name]];
+    if (p.folder) {
+        NSString *what = [inside count] == 1 ? @"the playlist"
+            : [NSString stringWithFormat:@"the %lu playlists", (unsigned long)[inside count]];
+        [alert setMessageText:[inside count] > 0
+            ? [NSString stringWithFormat:@"Delete the folder \"%@\" and %@ in it?", p.name, what]
+            : [NSString stringWithFormat:@"Delete the folder \"%@\"?", p.name]];
+    } else {
+        [alert setMessageText:[NSString stringWithFormat:@"Delete the playlist \"%@\"?", p.name]];
+    }
     [alert setInformativeText:@"The songs stay in the library."];
     [alert addButtonWithTitle:@"Delete"];
     [alert addButtonWithTitle:@"Cancel"];
     if ([alert runModal] != NSAlertFirstButtonReturn) {
         return;
     }
-    SLUndoRegisterPlaylistDeletion([self library], p);
-    [[self library] removePlaylist:p];
+    // One by one, so undo puts each back where it was
+    [[self library] beginChanges];
+    for (SLPlaylist *each in [inside arrayByAddingObject:p]) {
+        SLUndoRegisterPlaylistDeletion([self library], each);
+        [[self library] removePlaylist:each];
+    }
+    [[self library] endChanges];
+    [SLUndoManager() setActionName:p.folder ? @"Delete Folder" : @"Delete Playlist"];
     [self selectSourceItem:[[_sourceGroups firstObject] children][0]];
 }
 
@@ -1056,7 +1087,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
         return;
     }
     SLPlaylist *playlist = [self selectedPlaylist];
-    if (playlist && [playlist isSmart]) {
+    if (playlist && ([playlist isSmart] || playlist.folder)) {
         NSBeep();
         return;
     }
@@ -1171,7 +1202,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     }
     if (action == @selector(delete:)) {
         return ([_window firstResponder] == _sourceList && playlist)
-            || (songs && [[_songTable selectedRowIndexes] count] > 0 && ![playlist isSmart]);
+            || (songs && [[_songTable selectedRowIndexes] count] > 0 && ![playlist isSmart] && !playlist.folder);
     }
     if (action == @selector(renamePlaylist:) || action == @selector(deletePlaylist:)) {
         return playlist != nil;

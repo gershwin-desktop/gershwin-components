@@ -243,6 +243,19 @@ static void noteAt(NSRect r)
             NSRectFill(NSMakeRect(x + w * 0.06, y + h * (0.62 - i * 0.2), w * 0.44, MAX(1.5, h * 0.09)));
         }
         noteAt(NSMakeRect(x + w * 0.5, y + h * 0.08, w * 0.46, h * 0.72));
+    } else if ([name isEqual:@"folder"]) {
+        // A plain file folder: a tab on the back, the front below
+        NSBezierPath *back = [NSBezierPath bezierPath];
+        [back moveToPoint:NSMakePoint(x + w * 0.06, y + h * 0.16)];
+        [back lineToPoint:NSMakePoint(x + w * 0.06, y + h * 0.82)];
+        [back lineToPoint:NSMakePoint(x + w * 0.38, y + h * 0.82)];
+        [back lineToPoint:NSMakePoint(x + w * 0.46, y + h * 0.72)];
+        [back lineToPoint:NSMakePoint(x + w * 0.94, y + h * 0.72)];
+        [back lineToPoint:NSMakePoint(x + w * 0.94, y + h * 0.16)];
+        [back closePath];
+        [back setLineWidth:line];
+        [back stroke];
+        NSRectFill(NSMakeRect(x + w * 0.06, y + h * 0.16, w * 0.88, h * 0.44));
     } else if ([name isEqual:@"smart"]) {
         // A playlist that fills itself: lines and a gear
         int i;

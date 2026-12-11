@@ -225,6 +225,46 @@ int main(void)
     PASS([from isEqual: @"/"] && [to isEqual: @"/x"], "the root is a folder too");
   END_SET("missing files")
 
+  START_SET("folders")
+    SLLibrary *lib = [[SLLibrary new] autorelease];
+    SLTrack *a = [lib addTrack: song(@"A", @"X")];
+    SLTrack *b = [lib addTrack: song(@"B", @"X")];
+    SLTrack *c = [lib addTrack: song(@"C", @"Y")];
+    SLPlaylist *folder = [lib addFolderNamed: nil];
+    PASS(folder.folder && [folder.name isEqual: @"untitled folder"], "a new folder");
+    SLPlaylist *inner = [lib addFolderNamed: @"Inner"];
+    SLPlaylist *p1 = [lib addPlaylistNamed: @"One" smartRules: nil];
+    SLPlaylist *p2 = [lib addPlaylistNamed: @"Two" smartRules: nil];
+    [lib addTracks: @[b, a] toPlaylist: p1 atIndex: NSNotFound];
+    [lib addTracks: @[a, c] toPlaylist: p2 atIndex: NSNotFound];
+    PASS([lib movePlaylist: inner intoFolder: folder], "a folder goes into a folder");
+    PASS([lib movePlaylist: p1 intoFolder: folder] && [lib movePlaylist: p2 intoFolder: inner],
+         "playlists go into folders");
+    PASS([lib parentOfPlaylist: p2] == inner && [lib parentOfPlaylist: inner] == folder
+         && [lib parentOfPlaylist: folder] == nil, "each knows its folder");
+    PASS_EQUAL([[lib childrenOfPlaylist: nil] valueForKey: @"name"], (@[@"untitled folder"]),
+               "only the outer folder is at the top");
+    PASS_EQUAL([[lib childrenOfPlaylist: folder] valueForKey: @"name"], (@[@"Inner", @"One"]),
+               "a folder's own playlists, in library order");
+    PASS_EQUAL([[lib descendantsOfPlaylist: folder] valueForKey: @"name"], (@[@"Two", @"Inner", @"One"]),
+               "everything inside, the deepest first");
+    PASS_EQUAL(names([lib tracksOfPlaylist: folder]), (@[@"A", @"C", @"B"]),
+               "a folder's songs are its playlists', each once");
+    PASS(![lib movePlaylist: folder intoFolder: inner], "a folder cannot go inside itself");
+    PASS(![lib movePlaylist: folder intoFolder: folder], "nor into itself");
+    PASS(![lib movePlaylist: p1 intoFolder: p2], "a playlist is no folder");
+    [lib addTracks: @[c] toPlaylist: folder atIndex: NSNotFound];
+    PASS([folder.trackIDs count] == 0, "songs are not added to a folder itself");
+    PASS([lib movePlaylist: p2 intoFolder: nil] && [lib parentOfPlaylist: p2] == nil,
+         "a playlist goes back to the top");
+    p2.parentPersistentID = @"NOSUCHFOLDER";
+    PASS([lib parentOfPlaylist: p2] == nil, "a playlist whose folder is gone shows at the top");
+    p2.parentPersistentID = folder.persistentID;
+    folder.parentPersistentID = inner.persistentID;
+    PASS([[lib descendantsOfPlaylist: folder] count] == 3,
+         "folders put into each other by a broken file are each visited once");
+  END_SET("folders")
+
   START_SET("change notifications")
     SLLibrary *lib = [[SLLibrary new] autorelease];
     ChangeCounter *counter = [[ChangeCounter new] autorelease];

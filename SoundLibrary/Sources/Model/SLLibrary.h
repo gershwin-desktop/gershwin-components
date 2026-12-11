@@ -79,10 +79,22 @@ extern NSString *const SLLibraryDidChangeNotification;
 - (void)renamePlaylist:(SLPlaylist *)playlist to:(NSString *)name;
 /// The rules changed: the playlist is worked out again.
 - (void)setSmartRules:(SLSmartRules *)rules ofPlaylist:(SLPlaylist *)playlist;
+/// A new, empty folder at the top.
+- (SLPlaylist *)addFolderNamed:(NSString *)name;
+/// The folder a playlist is in, nil at the top (or if its folder is gone).
+- (SLPlaylist *)parentOfPlaylist:(SLPlaylist *)playlist;
+/// The playlists in a folder, nil for those at the top, in library order.
+- (NSArray *)childrenOfPlaylist:(SLPlaylist *)folder;
+/// Everything inside a folder, at any depth, the deepest first.
+- (NSArray *)descendantsOfPlaylist:(SLPlaylist *)folder;
+/// Puts a playlist into a folder (nil: at the top).  NO for something
+/// that is not a folder, or a folder into itself or one inside it.
+- (BOOL)movePlaylist:(SLPlaylist *)playlist intoFolder:(SLPlaylist *)folder;
 /// "untitled playlist", "untitled playlist 2"...
 - (NSString *)uniquePlaylistName:(NSString *)base;
 
-/// The songs of a playlist, in its order (a smart one's worked out).
+/// The songs of a playlist, in its order (a smart one's worked out; a
+/// folder's are those of the playlists in it, each once).
 - (NSArray *)tracksOfPlaylist:(SLPlaylist *)playlist;
 /// Adds the songs at the index (NSNotFound: at the end).
 - (void)addTracks:(NSArray *)tracks toPlaylist:(SLPlaylist *)playlist atIndex:(NSUInteger)index;

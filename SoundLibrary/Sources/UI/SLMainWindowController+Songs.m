@@ -329,6 +329,7 @@ static NSArray *defaultColumns(void)
         break;
     case SLSourcePlaylist:
     case SLSourceSmartPlaylist:
+    case SLSourceFolder:
         self.sourceTracks = [lib tracksOfPlaylist:source.playlist];
         break;
     default:

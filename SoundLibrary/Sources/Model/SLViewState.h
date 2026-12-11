@@ -17,7 +17,8 @@ typedef NS_ENUM(NSInteger, SLSourceKind) {
     SLSourcePodcasts,
     SLSourceRadio,
     SLSourcePlaylist,
-    SLSourceSmartPlaylist
+    SLSourceSmartPlaylist,
+    SLSourceFolder
 };
 
 /// How the songs are shown.  The raw values are kept in the defaults.

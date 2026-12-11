@@ -29,6 +29,10 @@
 /// A smart playlist from another program, whose rules this one cannot
 /// read: it keeps the songs it had and its rules data is written back.
 @property (nonatomic, assign) BOOL foreignSmart;
+/// A folder holds playlists, not songs; its songs are theirs.
+@property (nonatomic, assign) BOOL folder;
+/// The folder the playlist is in, nil at the top.
+@property (nonatomic, copy) NSString *parentPersistentID;
 /// What the library file holds for the playlist beyond the known keys.
 @property (nonatomic, strong) NSMutableDictionary *extraProperties;
 

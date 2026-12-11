@@ -79,6 +79,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSShiftKeyMask];
     item = addItem(file, @"New Smart Playlist...", @selector(newSmartPlaylist:), @"n");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    addItem(file, @"New Folder", @selector(newPlaylistFolder:), nil);
     addItem(file, @"Edit Smart Playlist...", @selector(editSmartPlaylist:), nil);
     addItem(file, @"Rename Playlist", @selector(renamePlaylist:), nil);
     [file addItem:[NSMenuItem separatorItem]];

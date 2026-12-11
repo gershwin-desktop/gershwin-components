@@ -56,6 +56,7 @@
 - (IBAction)decreaseVolume:(id)sender;
 - (IBAction)newPlaylist:(id)sender;
 - (IBAction)newPlaylistFromSelection:(id)sender;
+- (IBAction)newPlaylistFolder:(id)sender;
 - (IBAction)newSmartPlaylist:(id)sender;
 - (IBAction)editSmartPlaylist:(id)sender;
 - (IBAction)renamePlaylist:(id)sender;

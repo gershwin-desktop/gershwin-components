@@ -351,6 +351,74 @@ static NSDate *wholeSeconds(NSDate *date)
     return p;
 }
 
+- (SLPlaylist *)addFolderNamed:(NSString *)name
+{
+    SLPlaylist *p = [[SLPlaylist alloc] init];
+    p.name = [name length] > 0 ? name : [self uniquePlaylistName:@"untitled folder"];
+    p.folder = YES;
+    [self addPlaylist:p];
+    return p;
+}
+
+- (SLPlaylist *)parentOfPlaylist:(SLPlaylist *)playlist
+{
+    if ([playlist.parentPersistentID length] == 0) {
+        return nil;
+    }
+    SLPlaylist *parent = [self playlistWithPersistentID:playlist.parentPersistentID];
+    return parent.folder && parent != playlist ? parent : nil;
+}
+
+- (NSArray *)childrenOfPlaylist:(SLPlaylist *)folder
+{
+    NSMutableArray *children = [NSMutableArray array];
+    for (SLPlaylist *p in _playlists) {
+        if ([self parentOfPlaylist:p] == folder) {
+            [children addObject:p];
+        }
+    }
+    return children;
+}
+
+// A file from elsewhere may put two folders into each other: each is
+// visited once
+- (void)collectDescendantsOf:(SLPlaylist *)folder into:(NSMutableArray *)all seen:(NSHashTable *)seen
+{
+    if (!folder.folder) {
+        return;
+    }
+    [seen addObject:folder];
+    for (SLPlaylist *child in [self childrenOfPlaylist:folder]) {
+        if ([seen containsObject:child]) {
+            continue;
+        }
+        [seen addObject:child];
+        [self collectDescendantsOf:child into:all seen:seen];
+        [all addObject:child];
+    }
+}
+
+- (NSArray *)descendantsOfPlaylist:(SLPlaylist *)folder
+{
+    NSMutableArray *all = [NSMutableArray array];
+    [self collectDescendantsOf:folder into:all seen:[NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality]];
+    return all;
+}
+
+- (BOOL)movePlaylist:(SLPlaylist *)playlist intoFolder:(SLPlaylist *)folder
+{
+    if (folder != nil && (!folder.folder || folder == playlist
+                          || [[self descendantsOfPlaylist:playlist] indexOfObjectIdenticalTo:folder] != NSNotFound)) {
+        return NO;
+    }
+    if ([self parentOfPlaylist:playlist] == folder) {
+        return YES;
+    }
+    playlist.parentPersistentID = folder.persistentID;
+    [self didChange];
+    return YES;
+}
+
 - (void)removePlaylist:(SLPlaylist *)playlist
 {
     [_playlists removeObjectIdenticalTo:playlist];
@@ -448,6 +516,22 @@ static NSDate *wholeSeconds(NSDate *date)
 
 - (NSArray *)tracksOfPlaylist:(SLPlaylist *)playlist
 {
+    if (playlist.folder) {
+        NSMutableArray *tracks = [NSMutableArray array];
+        NSMutableSet *seen = [NSMutableSet set];
+        for (SLPlaylist *child in [self descendantsOfPlaylist:playlist]) {
+            if (child.folder) {
+                continue;
+            }
+            for (SLTrack *t in [self tracksOfPlaylist:child]) {
+                if (![seen containsObject:@(t.trackID)]) {
+                    [seen addObject:@(t.trackID)];
+                    [tracks addObject:t];
+                }
+            }
+        }
+        return tracks;
+    }
     NSMutableArray *tracks = [NSMutableArray arrayWithCapacity:[playlist.trackIDs count]];
     for (NSNumber *n in playlist.trackIDs) {
         SLTrack *t = _tracksByID[n];
@@ -460,7 +544,7 @@ static NSDate *wholeSeconds(NSDate *date)
 
 - (void)addTracks:(NSArray *)tracks toPlaylist:(SLPlaylist *)playlist atIndex:(NSUInteger)index
 {
-    if ([playlist isSmart] || [tracks count] == 0) {
+    if ([playlist isSmart] || playlist.folder || [tracks count] == 0) {
         return;
     }
     NSMutableArray *ids = [NSMutableArray array];

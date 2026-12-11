@@ -39,39 +39,81 @@
     [library.children addObject:[self itemWithKind:SLSourceRadio title:@"Radio"]];
     SLSourceItem *playlists = [self groupWithTitle:@"PLAYLISTS"];
     self.sourceGroups = [NSMutableArray arrayWithObjects:library, playlists, nil];
+    NSArray *open = [[NSUserDefaults standardUserDefaults] arrayForKey:@"SoundLibraryOpenFolders"];
+    self.openFolders = [NSMutableSet setWithArray:open ?: @[]];
     [self fillPlaylists];
     [self.sourceList reloadData];
-    for (SLSourceItem *group in self.sourceGroups) {
-        [self.sourceList expandItem:group];
+    [self openSourceItems:self.sourceGroups];
+}
+
+static SLSourceKind kindOfPlaylist(SLPlaylist *p)
+{
+    if (p.folder) {
+        return SLSourceFolder;
+    }
+    return [p isSmart] ? SLSourceSmartPlaylist : SLSourcePlaylist;
+}
+
+static void collectItems(SLSourceItem *item, NSMutableDictionary *into)
+{
+    for (SLSourceItem *child in item.children) {
+        if (child.playlist) {
+            into[@(child.playlist.playlistID)] = child;
+        }
+        collectItems(child, into);
     }
 }
 
-// Smart playlists first, then the others, each in the order made, as the
-// rules lists stand apart from what the user put together by hand
-- (void)fillPlaylists
+// Folders first, then smart playlists, then the others, each in the
+// order made, as the rules lists stand apart from what the user put
+// together by hand; the same inside every folder
+- (void)fillChildrenOf:(SLSourceItem *)parent folder:(SLPlaylist *)folder
+              existing:(NSDictionary *)existing
 {
-    SLSourceItem *group = self.sourceGroups[1];
-    NSMutableDictionary *existing = [NSMutableDictionary dictionary];
-    for (SLSourceItem *item in group.children) {
-        existing[@(item.playlist.playlistID)] = item;
-    }
+    NSMutableArray *folders = [NSMutableArray array];
     NSMutableArray *smart = [NSMutableArray array];
     NSMutableArray *plain = [NSMutableArray array];
-    for (SLPlaylist *p in [[self library] playlists]) {
+    for (SLPlaylist *p in [[self library] childrenOfPlaylist:folder]) {
         // The same item object for the same playlist, so the selection
         // and the playing source survive a reload
         SLSourceItem *item = existing[@(p.playlistID)];
         if (item == nil || item.playlist != p) {
-            item = [self itemWithKind:[p isSmart] ? SLSourceSmartPlaylist : SLSourcePlaylist
-                                title:p.name];
+            item = [self itemWithKind:kindOfPlaylist(p) title:p.name];
             item.playlist = p;
         }
-        item.kind = [p isSmart] ? SLSourceSmartPlaylist : SLSourcePlaylist;
+        item.kind = kindOfPlaylist(p);
         item.title = p.name;
-        [([p isSmart] ? smart : plain) addObject:item];
+        if (p.folder) {
+            item.children = item.children ?: [NSMutableArray array];
+            [self fillChildrenOf:item folder:p existing:existing];
+            [folders addObject:item];
+        } else {
+            item.children = nil;
+            [([p isSmart] ? smart : plain) addObject:item];
+        }
     }
-    [group.children setArray:smart];
-    [group.children addObjectsFromArray:plain];
+    [parent.children setArray:folders];
+    [parent.children addObjectsFromArray:smart];
+    [parent.children addObjectsFromArray:plain];
+}
+
+- (void)fillPlaylists
+{
+    SLSourceItem *group = self.sourceGroups[1];
+    NSMutableDictionary *existing = [NSMutableDictionary dictionary];
+    collectItems(group, existing);
+    [self fillChildrenOf:group folder:nil existing:existing];
+}
+
+- (void)openSourceItems:(NSArray *)items
+{
+    for (SLSourceItem *item in items) {
+        if (item.group || (item.kind == SLSourceFolder
+                           && [self.openFolders containsObject:item.playlist.persistentID ?: @""])) {
+            [self.sourceList expandItem:item];
+            [self openSourceItems:item.children];
+        }
+    }
 }
 
 - (void)reloadSources
@@ -79,9 +121,7 @@
     SLSourceItem *selected = self.selectedSource;
     [self fillPlaylists];
     [self.sourceList reloadData];
-    for (SLSourceItem *group in self.sourceGroups) {
-        [self.sourceList expandItem:group];
-    }
+    [self openSourceItems:self.sourceGroups];
     if (selected.playlist && ![[[self library] playlists] containsObject:selected.playlist]) {
         [self selectSourceItem:[self.sourceGroups[0] children][0]];
         return;
@@ -92,15 +132,28 @@
     }
 }
 
-- (SLSourceItem *)itemForPlaylist:(SLPlaylist *)playlist
+static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
 {
-    [self reloadSources];
-    for (SLSourceItem *item in [self.sourceGroups[1] children]) {
-        if (item.playlist == playlist) {
-            return item;
+    for (SLSourceItem *child in item.children) {
+        if (child.playlist == playlist) {
+            return child;
+        }
+        SLSourceItem *found = findItem(child, playlist);
+        if (found) {
+            return found;
         }
     }
     return nil;
+}
+
+- (SLSourceItem *)itemForPlaylist:(SLPlaylist *)playlist
+{
+    // Its folders are opened, so it can be seen
+    for (SLPlaylist *f = [[self library] parentOfPlaylist:playlist]; f; f = [[self library] parentOfPlaylist:f]) {
+        [self.openFolders addObject:f.persistentID];
+    }
+    [self reloadSources];
+    return findItem(self.sourceGroups[1], playlist);
 }
 
 - (SLPlaylist *)selectedPlaylist
@@ -164,7 +217,7 @@
 
 - (BOOL)outlineView:(NSOutlineView *)outline isItemExpandable:(id)item
 {
-    return [item group];
+    return [item group] || ((SLSourceItem *)item).kind == SLSourceFolder;
 }
 
 - (id)outlineView:(NSOutlineView *)outline objectValueForTableColumn:(NSTableColumn *)column
@@ -205,7 +258,32 @@
 
 - (BOOL)outlineView:(NSOutlineView *)outline shouldCollapseItem:(id)item
 {
-    return NO;
+    return ![item group];
+}
+
+- (void)outlineViewItemDidExpand:(NSNotification *)n
+{
+    SLSourceItem *item = [n userInfo][@"NSObject"];
+    if (item.kind == SLSourceFolder && item.playlist.persistentID
+        && ![self.openFolders containsObject:item.playlist.persistentID]) {
+        [self.openFolders addObject:item.playlist.persistentID];
+        [self saveOpenFolders];
+    }
+}
+
+- (void)saveOpenFolders
+{
+    [[NSUserDefaults standardUserDefaults] setObject:[self.openFolders allObjects]
+                                              forKey:@"SoundLibraryOpenFolders"];
+}
+
+- (void)outlineViewItemDidCollapse:(NSNotification *)n
+{
+    SLSourceItem *item = [n userInfo][@"NSObject"];
+    if (item.kind == SLSourceFolder && item.playlist.persistentID) {
+        [self.openFolders removeObject:item.playlist.persistentID];
+        [self saveOpenFolders];
+    }
 }
 
 - (void)outlineView:(NSOutlineView *)outline willDisplayCell:(id)cell
@@ -235,6 +313,9 @@
             break;
         case SLSourceSmartPlaylist:
             glyph = @"smart";
+            break;
+        case SLSourceFolder:
+            glyph = @"folder";
             break;
         }
     }
@@ -272,6 +353,34 @@
     }
 }
 
+#pragma mark - Dragging playlists
+
+- (BOOL)outlineView:(NSOutlineView *)outline writeItems:(NSArray *)items toPasteboard:(NSPasteboard *)pboard
+{
+    NSMutableArray *ids = [NSMutableArray array];
+    for (SLSourceItem *item in items) {
+        if (item.playlist.persistentID == nil) {
+            return NO;
+        }
+        [ids addObject:item.playlist.persistentID];
+    }
+    [pboard declareTypes:@[SLPlaylistsPboardType] owner:nil];
+    [pboard setPropertyList:ids forType:SLPlaylistsPboardType];
+    return YES;
+}
+
+- (NSArray *)playlistsFromPasteboard:(NSPasteboard *)pboard
+{
+    NSMutableArray *playlists = [NSMutableArray array];
+    for (id pid in [pboard propertyListForType:SLPlaylistsPboardType]) {
+        SLPlaylist *p = [pid isKindOfClass:[NSString class]] ? [[self library] playlistWithPersistentID:pid] : nil;
+        if (p) {
+            [playlists addObject:p];
+        }
+    }
+    return playlists;
+}
+
 #pragma mark - Dropping on sources
 
 - (NSDragOperation)outlineView:(NSOutlineView *)outline validateDrop:(id<NSDraggingInfo>)info
@@ -279,6 +388,21 @@
 {
     SLSourceItem *target = item;
     NSPasteboard *pboard = [info draggingPasteboard];
+    if ([[pboard types] containsObject:SLPlaylistsPboardType]) {
+        // Into a folder, or out to the top; never into itself
+        SLPlaylist *folder = target.kind == SLSourceFolder && !target.group ? target.playlist : nil;
+        if (folder == nil && !(target == nil || target == self.sourceGroups[1])) {
+            return NSDragOperationNone;
+        }
+        for (SLPlaylist *p in [self playlistsFromPasteboard:pboard]) {
+            if (p == folder || [[[self library] descendantsOfPlaylist:p] containsObject:folder]) {
+                return NSDragOperationNone;
+            }
+        }
+        [outline setDropItem:folder ? target : self.sourceGroups[1] dropChildIndex:NSOutlineViewDropOnItemIndex];
+        // The outline view offers no move between its own rows
+        return NSDragOperationGeneric;
+    }
     BOOL songs = [[pboard types] containsObject:SLTrackIDsPboardType];
     BOOL files = [[pboard types] containsObject:NSFilenamesPboardType];
     if (target.kind == SLSourcePlaylist && !target.group) {
@@ -304,6 +428,21 @@
 {
     SLSourceItem *target = item;
     NSPasteboard *pboard = [info draggingPasteboard];
+    if ([[pboard types] containsObject:SLPlaylistsPboardType]) {
+        SLPlaylist *folder = target.kind == SLSourceFolder && !target.group ? target.playlist : nil;
+        NSArray *moving = [self playlistsFromPasteboard:pboard];
+        SLUndoRegisterPlaylistMoves([self library], moving);
+        [[self library] beginChanges];
+        for (SLPlaylist *p in moving) {
+            [[self library] movePlaylist:p intoFolder:folder];
+        }
+        [[self library] endChanges];
+        if (folder) {
+            [self.openFolders addObject:folder.persistentID];
+            [self reloadSources];
+        }
+        return YES;
+    }
     NSArray *tracks = [self tracksFromPasteboard:pboard];
     NSArray *files = [[pboard types] containsObject:NSFilenamesPboardType]
         ? [pboard propertyListForType:NSFilenamesPboardType] : nil;

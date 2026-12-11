@@ -20,6 +20,8 @@
 
 /// The pasteboard type of songs dragged within the program: track IDs.
 extern NSString *const SLTrackIDsPboardType;
+/// Playlists dragged in the source list: their persistent IDs.
+extern NSString *const SLPlaylistsPboardType;
 
 /// One row of the source list.
 @interface SLSourceItem : NSObject
@@ -56,6 +58,8 @@ extern NSString *const SLTrackIDsPboardType;
 @property (nonatomic, strong) NSImageView *artworkView;
 @property (nonatomic, strong) NSMutableArray *sourceGroups;
 @property (nonatomic, strong) SLSourceItem *selectedSource;
+/// The persistent IDs of the folders shown open.
+@property (nonatomic, strong) NSMutableSet *openFolders;
 
 // Songs
 @property (nonatomic, strong) NSView *contentPane;

@@ -94,7 +94,7 @@ static NSError *formatError(NSString *reason)
 
 static NSString *const kBuiltInListKeys[] = {
     @"Master", @"Distinguished Kind", @"Music", @"Movies", @"TV Shows", @"Podcasts",
-    @"Audiobooks", @"Purchased Music", @"Folder"
+    @"Audiobooks", @"Purchased Music"
 };
 
 @implementation SLImportReport
@@ -239,6 +239,12 @@ static NSString *const kBuiltInListKeys[] = {
     if (playlist.smartRules) {
         d[kSmartRulesKey] = [playlist.smartRules propertyList];
     }
+    if (playlist.folder) {
+        d[@"Folder"] = @YES;
+    }
+    if ([playlist.parentPersistentID length] > 0) {
+        d[@"Parent Persistent ID"] = playlist.parentPersistentID;
+    }
     d[@"Playlist Items"] = [self itemsForTracks:[library tracksOfPlaylist:playlist]];
     return d;
 }
@@ -278,7 +284,12 @@ static NSString *const kBuiltInListKeys[] = {
     p.playlistID = [playlistID isKindOfClass:[NSNumber class]] ? [playlistID integerValue] : 0;
     id persistentID = d[@"Playlist Persistent ID"];
     p.persistentID = [persistentID isKindOfClass:[NSString class]] ? persistentID : nil;
-    NSArray *items = d[@"Playlist Items"];
+    p.folder = [d[@"Folder"] respondsToSelector:@selector(boolValue)] && [d[@"Folder"] boolValue];
+    id parent = d[@"Parent Persistent ID"];
+    p.parentPersistentID = [parent isKindOfClass:[NSString class]] ? parent : nil;
+    // A folder's songs are written for other readers; here they come
+    // from the playlists in it
+    NSArray *items = p.folder ? nil : d[@"Playlist Items"];
     if ([items isKindOfClass:[NSArray class]]) {
         for (NSDictionary *item in items) {
             if (![item isKindOfClass:[NSDictionary class]]) {
@@ -297,7 +308,7 @@ static NSString *const kBuiltInListKeys[] = {
         p.foreignSmart = YES;
     }
     for (NSString *key in @[@"Name", @"Playlist ID", @"Playlist Persistent ID", @"All Items",
-                            @"Playlist Items", kSmartRulesKey]) {
+                            @"Playlist Items", kSmartRulesKey, @"Folder", @"Parent Persistent ID"]) {
         [extra removeObjectForKey:key];
     }
     p.extraProperties = extra;
@@ -577,12 +588,16 @@ static NSString *const kBuiltInListKeys[] = {
         idMap[@(foreign.trackID)] = @(added.trackID);
         report.tracksAdded++;
     }
+    NSMutableDictionary *renamed = [NSMutableDictionary dictionary];
+    NSMutableArray *added = [NSMutableArray array];
     for (SLPlaylist *foreign in [source playlists]) {
         SLPlaylist *p = [[SLPlaylist alloc] init];
         p.name = foreign.name;
         p.persistentID = foreign.persistentID;
         p.smartRules = [foreign.smartRules copy];
         p.foreignSmart = foreign.foreignSmart;
+        p.folder = foreign.folder;
+        p.parentPersistentID = foreign.parentPersistentID;
         p.extraProperties = [foreign.extraProperties mutableCopy];
         for (NSNumber *n in foreign.trackIDs) {
             NSNumber *mapped = idMap[n];
@@ -591,7 +606,18 @@ static NSString *const kBuiltInListKeys[] = {
             }
         }
         [library addPlaylist:p];
+        if (foreign.persistentID) {
+            renamed[foreign.persistentID] = p.persistentID;
+        }
+        [added addObject:p];
         report.playlistsAdded++;
+    }
+    // A playlist that clashed with one here got a new persistent ID; the
+    // playlists in it follow
+    for (SLPlaylist *p in added) {
+        if (p.parentPersistentID && renamed[p.parentPersistentID]) {
+            p.parentPersistentID = renamed[p.parentPersistentID];
+        }
     }
     [library endChanges];
     return report;
