@@ -66,6 +66,13 @@ static const CGFloat kLabelWidth = 76.0;
     [_panel setReleasedWhenClosed:NO];
     [_panel setContentView:form];
     [_panel setFrameAutosaveName:@"PictureLibraryAdjust"];
+    // The first time at the lower right, away from the photo's middle
+    NSRect frame = [_panel frame];
+    if (NSMinX(frame) <= 0 && NSMinY(frame) <= 0) {
+        NSRect screen = [[NSScreen mainScreen] visibleFrame];
+        [_panel setFrameOrigin:NSMakePoint(NSMaxX(screen) - NSWidth(frame) - METRICS_SPACE_24,
+                                           NSMinY(screen) + METRICS_ICON_SIDE)];
+    }
     PLFitWindowKeepingPlace(_panel, NSMakeSize(kPanelWidth, height));
 }
 

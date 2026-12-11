@@ -38,6 +38,9 @@
     [panel setCanChooseFiles:YES];
     [panel setCanChooseDirectories:YES];
     [panel setAllowsMultipleSelection:YES];
+    // Photos usually come from the home folder, not from where the
+    // program was started
+    [panel setDirectoryURL:[NSURL fileURLWithPath:NSHomeDirectory()]];
     if ([panel runModal] != NSOKButton) {
         return;
     }
@@ -343,10 +346,8 @@
     default:
         break;
     }
+    // The thumbnails stay: the Trash shows them, and Put Back needs them
     [self.library moveToTrash:photos];
-    for (PLPhoto *p in photos) {
-        [self.thumbnails forgetPhoto:p];
-    }
 }
 
 - (void)deletePermanently:(NSArray *)photos
@@ -429,14 +430,18 @@
     [panel setCanChooseDirectories:YES];
     [panel setCanCreateDirectories:YES];
     [panel setAllowsMultipleSelection:NO];
+    // The folder exported to last, else the pictures folder rather than
+    // wherever the program was started
     NSString *last = [[NSUserDefaults standardUserDefaults] stringForKey:PLDefaultsExportFolder];
-    if (last) {
-        [panel setDirectoryURL:[NSURL fileURLWithPath:last]];
+    if (last == nil) {
+        last = [NSHomeDirectory() stringByAppendingPathComponent:@"Pictures"];
     }
+    [panel setDirectoryURL:[NSURL fileURLWithPath:last]];
     if ([panel runModal] != NSOKButton) {
         return;
     }
-    NSString *directory = [[[panel URLs] firstObject] path];
+    // With no folder chosen inside it, the folder shown is meant
+    NSString *directory = [[[panel URLs] firstObject] path] ?: [[panel directoryURL] path];
     if (directory == nil) {
         return;
     }
