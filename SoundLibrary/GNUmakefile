@@ -51,6 +51,7 @@ SL_UI = \
 	Sources/UI/SLMainWindowController+Sources.m \
 	Sources/UI/SLMainWindowController+Streams.m \
 	Sources/UI/SLPlaybackController.m \
+	Sources/UI/SLPreferencesWindow.m \
 	Sources/UI/SLPrompt.m \
 	Sources/UI/SLSmartPlaylistEditor.m \
 	Sources/UI/SLSongTableView.m \

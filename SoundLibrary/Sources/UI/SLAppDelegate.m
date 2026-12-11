@@ -14,6 +14,7 @@
 #import "SLMainWindowController.h"
 #import "SLEqualizerWindow.h"
 #import "SLLoudnessAnalyzer.h"
+#import "SLPreferencesWindow.h"
 #import "PlayerMediaRemote.h"
 
 @interface SLAppDelegate () <SLPlaybackControllerDelegate, SLImporterDelegate, PlayerMediaRemoteTarget>
@@ -26,6 +27,7 @@
     SLMainWindowController *_mainWindow;
     SLEqualizerWindow *_equalizer;
     SLLoudnessAnalyzer *_loudness;
+    SLPreferencesWindow *_preferences;
     PlayerMediaRemote *_mediaRemote;
     NSConnection *_mediaRemoteConnection;
     NSArray *_pendingFiles;
@@ -59,6 +61,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 
     NSMenu *app = addSubmenu(main, @"SoundLibrary");
     addItem(app, @"About SoundLibrary", @selector(orderFrontStandardAboutPanel:), nil);
+    [app addItem:[NSMenuItem separatorItem]];
+    addItem(app, @"Preferences...", @selector(showPreferences:), @",");
     [app addItem:[NSMenuItem separatorItem]];
     addItem(app, @"Hide SoundLibrary", @selector(hide:), @"h");
     addItem(app, @"Quit SoundLibrary", @selector(terminate:), @"q");
@@ -254,6 +258,18 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     }
 }
 
+- (IBAction)showPreferences:(id)sender
+{
+    if (_preferences == nil) {
+        _preferences = [[SLPreferencesWindow alloc] initWithPlayback:_playback store:_store];
+        __weak SLAppDelegate *weakSelf = self;
+        [_preferences setFolderChanged:^{
+            [weakSelf updateCopyFolder];
+        }];
+    }
+    [_preferences show];
+}
+
 - (IBAction)showEqualizer:(id)sender
 {
     if (_equalizer == nil) {
@@ -350,7 +366,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     SEL action = [item action];
     if (action == @selector(addToLibrary:) || action == @selector(importLibrary:)
         || action == @selector(exportLibrary:) || action == @selector(showMainWindow:)
-        || action == @selector(showEqualizer:)) {
+        || action == @selector(showEqualizer:) || action == @selector(showPreferences:)) {
         return YES;
     }
     if (action == @selector(toggleLeveling:)) {

@@ -39,6 +39,11 @@
 
 @property (nonatomic, weak) id<SLPlaybackControllerDelegate> delegate;
 @property (nonatomic, assign) BOOL shuffle;
+/// What shuffle keeps together; takes effect at once while a list plays.
+@property (nonatomic, assign) SLShuffleMode shuffleMode;
+/// Seconds songs overlap, fading one out as the next fades in; 0 for
+/// none (songs then follow each other with only a short blend).
+@property (nonatomic, assign) NSTimeInterval crossfade;
 @property (nonatomic, assign) SLRepeatMode repeatMode;
 /// 0 to 1.
 @property (nonatomic, assign) float volume;

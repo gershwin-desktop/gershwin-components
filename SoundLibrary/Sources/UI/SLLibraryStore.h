@@ -44,6 +44,10 @@
 
 /// The folder imported files are copied into, when that is switched on.
 - (NSString *)musicFolderPath;
+/// Moves where new files are copied to (nil: the default place).  The
+/// files already there stay.
+- (void)setMusicFolderPath:(NSString *)path;
+- (NSString *)defaultMusicFolder;
 
 @end
 

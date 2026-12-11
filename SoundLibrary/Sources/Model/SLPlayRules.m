@@ -60,3 +60,59 @@ NSInteger SLBookmarkAfterPlay(SLTrack *track, NSTimeInterval position, SLPlayOut
     }
     return (NSInteger)llround(MAX(0, position) * 1000.0);
 }
+
+static NSString *groupKey(SLTrack *t, SLShuffleMode mode, NSUInteger index)
+{
+    NSString *lone = [NSString stringWithFormat:@"\n%lu", (unsigned long)index];
+    if (mode == SLShuffleAlbums) {
+        if ([t.album length] == 0) {
+            return lone;
+        }
+        // The same album title by other artists is another album, but a
+        // compilation is one album whoever sings
+        NSString *artist = t.compilation ? @"" : ([t displayAlbumArtist] ?: @"");
+        return [NSString stringWithFormat:@"%@\n%@", [artist lowercaseString], [t.album lowercaseString]];
+    }
+    if (mode == SLShuffleGroupings && [t.grouping length] > 0) {
+        return [NSString stringWithFormat:@"%@\n%@", [t.album lowercaseString] ?: @"",
+                                                     [t.grouping lowercaseString]];
+    }
+    return lone;
+}
+
+NSArray *SLShuffledOrder(NSArray *tracks, NSUInteger current, SLShuffleMode mode)
+{
+    NSUInteger count = [tracks count];
+    if (count == 0) {
+        return @[];
+    }
+    if (current >= count) {
+        current = 0;
+    }
+    // The groups in the order the list first reaches them
+    NSMutableArray *groups = [NSMutableArray array];
+    NSMutableDictionary *byKey = [NSMutableDictionary dictionary];
+    for (NSUInteger i = 0; i < count; i++) {
+        NSString *key = groupKey(tracks[i], mode, i);
+        NSMutableArray *g = byKey[key];
+        if (g == nil) {
+            g = [NSMutableArray array];
+            byKey[key] = g;
+            [groups addObject:g];
+        }
+        [g addObject:@(i)];
+    }
+    NSMutableArray *first = byKey[groupKey(tracks[current], mode, current)];
+    [groups removeObjectIdenticalTo:first];
+    for (NSUInteger i = [groups count]; i > 1; i--) {
+        [groups exchangeObjectAtIndex:i - 1 withObjectAtIndex:(NSUInteger)(random() % i)];
+    }
+    NSUInteger split = [first indexOfObject:@(current)];
+    NSMutableArray *order = [NSMutableArray arrayWithCapacity:count];
+    [order addObjectsFromArray:[first subarrayWithRange:NSMakeRange(split, [first count] - split)]];
+    for (NSArray *g in groups) {
+        [order addObjectsFromArray:g];
+    }
+    [order addObjectsFromArray:[first subarrayWithRange:NSMakeRange(0, split)]];
+    return order;
+}

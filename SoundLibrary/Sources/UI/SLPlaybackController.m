@@ -8,6 +8,7 @@
 #import "SLSongList.h"
 #import "SLTrack.h"
 #import "PlayerSession.h"
+#import "PlayerPlaylist.h"
 #import "StreamPlayer.h"
 #import "RadioManager.h"
 #import "RadioStation.h"
@@ -49,7 +50,10 @@ typedef void (^SLShaperSetup)(NSString *item, SLSoundShaper *shaper);
 
 @end
 
+// Without crossfading songs still blend this long, so the join of a
+// live album or a continuous mix does not click
 static const NSTimeInterval kFadeDuration = 0.4;
+static const NSTimeInterval kLongestCrossfade = 12.0;
 
 @interface SLPlaybackController () <PlayerSessionDelegate, RadioManagerDelegate>
 @end
@@ -96,6 +100,8 @@ static const NSTimeInterval kFadeDuration = 0.4;
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
         id volume = [defaults objectForKey:@"SoundLibraryVolume"];
         self.volume = volume ? [volume floatValue] : 0.8f;
+        _shuffleMode = (SLShuffleMode)[defaults integerForKey:@"SoundLibraryShuffleBy"];
+        self.crossfade = [defaults doubleForKey:@"SoundLibraryCrossfade"];
         self.shuffle = [defaults boolForKey:@"SoundLibraryShuffle"];
         self.repeatMode = (SLRepeatMode)[defaults integerForKey:@"SoundLibraryRepeat"];
         _positionWatch = [NSTimer scheduledTimerWithTimeInterval:0.5 target:self
@@ -116,8 +122,51 @@ static const NSTimeInterval kFadeDuration = 0.4;
 - (void)setShuffle:(BOOL)shuffle
 {
     _shuffle = shuffle;
-    [[_session playlist] setShuffle:shuffle];
+    [self applyShuffle];
     [[NSUserDefaults standardUserDefaults] setBool:shuffle forKey:@"SoundLibraryShuffle"];
+}
+
+- (void)setShuffleMode:(SLShuffleMode)mode
+{
+    if (mode != SLShuffleSongs && mode != SLShuffleAlbums && mode != SLShuffleGroupings) {
+        mode = SLShuffleSongs;
+    }
+    _shuffleMode = mode;
+    [[NSUserDefaults standardUserDefaults] setInteger:mode forKey:@"SoundLibraryShuffleBy"];
+    if (_shuffle) {
+        [self applyShuffle];
+    }
+}
+
+// Player's list shuffles songs on its own; albums and groupings are laid
+// out here, in the list's playing order, the song that plays first
+- (void)applyShuffle
+{
+    PlayerPlaylist *playlist = [_session playlist];
+    // Setting it again lays out a new order
+    [playlist setShuffle:NO];
+    if (!_shuffle) {
+        return;
+    }
+    [playlist setShuffle:YES];
+    NSArray *tracks = [_items tracks];
+    if (_shuffleMode == SLShuffleSongs || [tracks count] < 2 || [playlist count] != [tracks count]) {
+        return;
+    }
+    NSUInteger current = [playlist currentIndex];
+    NSArray *order = SLShuffledOrder(tracks, current == NSNotFound ? 0 : current, _shuffleMode);
+    NSArray *items = [_items items];
+    for (NSUInteger k = 1; k < [order count]; k++) {
+        [playlist placeItem:items[[order[k] unsignedIntegerValue]]
+                 afterIndex:[order[k - 1] unsignedIntegerValue]];
+    }
+}
+
+- (void)setCrossfade:(NSTimeInterval)seconds
+{
+    _crossfade = MAX(0, MIN(kLongestCrossfade, seconds));
+    [_session setFadeDuration:_crossfade > 0 ? _crossfade : kFadeDuration];
+    [[NSUserDefaults standardUserDefaults] setDouble:_crossfade forKey:@"SoundLibraryCrossfade"];
 }
 
 - (void)setRepeatMode:(SLRepeatMode)mode
@@ -275,8 +324,8 @@ static const NSTimeInterval kFadeDuration = 0.4;
     [_session playItems:[items items] fromIndex:index];
     [[_session playlist] setRepeat:_repeatMode == SLRepeatAll];
     [[_session playlist] setRepeatOne:_repeatMode == SLRepeatOne];
-    if (_shuffle && ![[_session playlist] shuffle]) {
-        [[_session playlist] setShuffle:YES];
+    if (_shuffle) {
+        [self applyShuffle];
     }
     [self beginWatching];
     [self changed];
@@ -530,7 +579,9 @@ static const NSTimeInterval kFadeDuration = 0.4;
     if (_watchedTrack == nil || _countedWatched) {
         return;
     }
-    if (_watchedTrack == [self currentTrack] && [_session state] == PlayerPlaybackPlaying) {
+    // Only a song the listener leaves is still the player's; one that
+    // ended (or repeats) has its last position recorded already
+    if (byUser && _watchedTrack == [self currentTrack] && [_session state] == PlayerPlaybackPlaying) {
         _watchedPosition = [_session currentTime];
     }
     _countedWatched = YES;
@@ -552,7 +603,11 @@ static const NSTimeInterval kFadeDuration = 0.4;
 - (void)playerSessionDidChangeTrack:(PlayerSession *)session
 {
     // The song that ended had its last position recorded a moment ago;
-    // a song that repeats is the same object again, so look at the index
+    // a song that repeats is the same object again, so look at the index.
+    // A crossfade moved on that long before the end.
+    if (_watchedTrack && !_countedWatched) {
+        _watchedPosition += _crossfade;
+    }
     [self noteWatchedTrackEnded:NO];
     [self beginWatching];
     [self changed];

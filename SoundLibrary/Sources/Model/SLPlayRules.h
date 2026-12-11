@@ -35,4 +35,20 @@ SLPlayOutcome SLOutcomeOfPlay(SLTrack *track, NSTimeInterval from, NSTimeInterva
 /// at position, in milliseconds: nothing once it was heard to its end.
 NSInteger SLBookmarkAfterPlay(SLTrack *track, NSTimeInterval position, SLPlayOutcome outcome);
 
+/// What shuffling keeps together.  The raw values are kept in the
+/// defaults.
+typedef NS_ENUM(NSInteger, SLShuffleMode) {
+    SLShuffleSongs,
+    SLShuffleAlbums,
+    SLShuffleGroupings
+};
+
+/// A shuffled playing order of the songs, as indexes into them: the one
+/// at current first and the rest of its album (or grouping) after it,
+/// then the other albums in random order, each in the order of the list,
+/// and last the songs of the first album that came before current.
+/// Songs without a grouping are each their own.  For SLShuffleSongs
+/// every song is on its own.
+NSArray *SLShuffledOrder(NSArray *tracks, NSUInteger current, SLShuffleMode mode);
+
 #endif /* SLPlayRules_h */

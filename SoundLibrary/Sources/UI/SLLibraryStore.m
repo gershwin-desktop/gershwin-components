@@ -99,6 +99,14 @@ static const NSTimeInterval kSaveDelay = 2.0;
     return [path length] > 0 ? path : [self defaultMusicFolder];
 }
 
+- (void)setMusicFolderPath:(NSString *)path
+{
+    _library.musicFolder = [[NSURL fileURLWithPath:path ?: [self defaultMusicFolder] isDirectory:YES]
+                            absoluteString];
+    // The folder is part of the library file
+    [_library tracksDidChange:@[]];
+}
+
 - (void)libraryDidChange:(NSNotification *)n
 {
     if (_saveTimer == nil) {

@@ -81,6 +81,56 @@ int main()
     PASS([[items tracks] count] == 3 && [items indexOfTrack: b] == 1, "unless one is chosen to play");
   END_SET("songs marked to be skipped")
 
+  START_SET("shuffling")
+    NSMutableArray *list = [NSMutableArray array];
+    NSArray *albums = [NSArray arrayWithObjects: @"A", @"B", @"C", @"D", @"E", nil];
+    int i, a;
+    for (a = 0; a < 5; a++)
+      for (i = 0; i < 4; i++)
+        {
+          SLTrack *t = song([NSString stringWithFormat: @"%d-%d", a, i], 1000);
+          t.album = [albums objectAtIndex: a];
+          t.artist = @"Band";
+          t.grouping = i < 2 ? @"Part One" : nil;
+          [list addObject: t];
+        }
+    srandom(7);
+    NSArray *order = SLShuffledOrder(list, 6, SLShuffleAlbums);
+    NSSet *all = [NSSet setWithArray: order];
+    PASS([order count] == 20 && [all count] == 20, "every song comes once");
+    PASS([[order objectAtIndex: 0] intValue] == 6 && [[order objectAtIndex: 1] intValue] == 7,
+         "the chosen song opens, the rest of its album follows");
+    PASS([[order lastObject] intValue] == 5, "its album's earlier songs come last");
+    BOOL together = YES, inListOrder = YES;
+    for (i = 2; i + 4 <= 18; i += 4)
+      {
+        int start = [[order objectAtIndex: i] intValue];
+        for (a = 1; a < 4; a++)
+          {
+            int n = [[order objectAtIndex: i + a] intValue];
+            if (n / 4 != start / 4) together = NO;
+            if (n != start + a) inListOrder = NO;
+          }
+      }
+    PASS(together && inListOrder, "each other album plays whole and in order");
+    BOOL moved = NO;
+    int tries;
+    for (tries = 0; tries < 10 && !moved; tries++)
+      {
+        NSArray *o = SLShuffledOrder(list, 0, SLShuffleAlbums);
+        if ([[o objectAtIndex: 4] intValue] != 4) moved = YES;
+      }
+    PASS(moved, "the albums do come in another order");
+
+    order = SLShuffledOrder(list, 0, SLShuffleGroupings);
+    PASS([[order objectAtIndex: 0] intValue] == 0 && [[order objectAtIndex: 1] intValue] == 1,
+         "by grouping, a grouping's songs stay together");
+    PASS([[NSSet setWithArray: order] count] == 20, "and the songs without one each go alone");
+    order = SLShuffledOrder(list, 3, SLShuffleSongs);
+    PASS([[order objectAtIndex: 0] intValue] == 3 && [order count] == 20, "by song, each on its own");
+    PASS([SLShuffledOrder([NSArray array], 0, SLShuffleAlbums) count] == 0, "no songs, no order");
+  END_SET("shuffling")
+
   [arp release];
   return 0;
 }
