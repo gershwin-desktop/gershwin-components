@@ -154,6 +154,13 @@ PVSubmenu (NSMenu *menu, NSString *title)
   PVAddItem (view, @"Actual Size", @selector(actualSize:), @"1", 0);
   [view addItem: [NSMenuItem separatorItem]];
   PVAddItem (view, @"Slideshow", @selector(startSlideshow:), @"F", 0);
+  [view addItem: [NSMenuItem separatorItem]];
+  /* Both go to the window, which titles the first Hide or Show Toolbar
+     as fits. */
+  PVAddItem (view, @"Hide Toolbar", @selector(toggleToolbarShown:), @"t",
+             cmd | NSAlternateKeyMask);
+  PVAddItem (view, @"Customize Toolbar...",
+             @selector(runToolbarCustomizationPalette:), @"", 0);
 
   go = PVSubmenu (menu, @"Go");
   PVAddItem (go, @"Previous", @selector(goPrevious:), @"", 0);

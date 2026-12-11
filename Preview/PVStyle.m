@@ -17,8 +17,8 @@ PVThemeColor (NSString *name, NSColor *fallback)
 
 @implementation PVStyle
 
-/* The theme gives toolbars the window's background, so Preview's strip
-   reads as part of the window and not of the document. */
+/* The status bar takes the theme's toolbar background, so it reads as
+   part of the window and not of the document. */
 + (NSColor *) bar { return [[GSTheme theme] toolbarBackgroundColor]; }
 + (NSColor *) sidebar { return [NSColor controlBackgroundColor]; }
 + (NSColor *) backdrop { return [NSColor grayColor]; }

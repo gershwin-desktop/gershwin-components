@@ -26,7 +26,7 @@ typedef enum
 } PVIcon;
 
 @interface PVStyle : NSObject
-+ (NSColor *) bar;		/* the toolbar and the status bar */
++ (NSColor *) bar;		/* the status bar */
 + (NSColor *) sidebar;
 + (NSColor *) backdrop;		/* behind the picture or the pages */
 + (NSColor *) line;

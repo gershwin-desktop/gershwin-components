@@ -6,6 +6,7 @@
 #import "PVViews.h"
 #import "PVStyle.h"
 #import "PVPDFDocument.h"
+#import <objc/runtime.h>
 
 static void
 PVRound (NSRect r, CGFloat radius, NSColor *color)
@@ -33,6 +34,20 @@ PVShadow (NSRect r, NSColor *behind)
 
 /* Every toolbar control is as high as a text field. */
 #define PVControlHeight METRICS_TEXT_INPUT_FIELD_HEIGHT
+
+NSString *const PVToolbarIdentifier = @"PreviewToolbar";
+NSString *const PVToolbarSidebarItemIdentifier = @"PVToolbarSidebar";
+NSString *const PVToolbarZoomItemIdentifier = @"PVToolbarZoom";
+NSString *const PVToolbarActionsItemIdentifier = @"PVToolbarActions";
+NSString *const PVToolbarMatchesItemIdentifier = @"PVToolbarMatches";
+NSString *const PVToolbarSearchItemIdentifier = @"PVToolbarSearch";
+
+/* Where the control and the text of a two-part item are, in its view,
+   and where the control of a one-part item is. */
+enum { PVItemControlTag = 1, PVItemTextTag = 2 };
+
+/* What the toolbar keeps its delegate under. */
+static char PVToolbarDelegateKey;
 
 /* What each segment of the action group does. */
 static const PVTool PVActionTools[] = {
@@ -88,132 +103,72 @@ PVToolbarLabel (NSTextAlignment alignment)
                   color: [PVStyle text] alignment: alignment];
 }
 
-@implementation PVToolbar
-
-- (id) initWithFrame: (NSRect)frame owner: (id<PVViewsOwner>)o
+/* A control alone in a plain view of its size. The toolbar sizes a
+   control it holds directly to fit each time it lays out, and drops it
+   when that makes it taller than the bar, as showing a hidden toolbar
+   does; a plain view is left as it is. */
+static NSView *
+PVHolder (NSControl *control)
 {
-  if ((self = [super initWithFrame: frame]) != nil)
-    {
-      owner = o;
-      sidebarControl = PVSegments (@[[PVStyle icon: PVIconSidebar]],
-                                   @[@"Show or hide the sidebar"],
-                                   NSSegmentSwitchTrackingSelectAny,
-                                   self, @selector(sidebarClicked:));
-      zoomControl = PVSegments (@[PVSegmentImage (@"NSRemoveTemplate"),
-                                  PVSegmentImage (@"NSAddTemplate")],
-                                @[@"Zoom Out", @"Zoom In"],
-                                NSSegmentSwitchTrackingMomentary,
-                                self, @selector(zoomClicked:));
-      zoomLabel = PVToolbarLabel (NSLeftTextAlignment);
-      [zoomLabel setStringValue: @"100%"];
-      actionControl = PVSegments (@[[PVStyle icon: PVIconRotate],
-                                    PVSegmentImage (@"NSInfo"),
-                                    [PVStyle icon: PVIconSlideshow],
-                                    [PVStyle icon: PVIconExport]],
-                                  @[@"Rotate Left", @"Get Info",
-                                    @"Slideshow", @"Export"],
-                                  NSSegmentSwitchTrackingMomentary,
-                                  self, @selector(actionClicked:));
-      matchLabel = PVToolbarLabel (NSRightTextAlignment);
-      matchControl = PVSegments (@[PVSegmentImage (@"common_ArrowUp"),
-                                   PVSegmentImage (@"common_ArrowDown")],
-                                 @[@"Find Previous", @"Find Next"],
-                                 NSSegmentSwitchTrackingMomentary,
-                                 self, @selector(matchClicked:));
-      [matchLabel setHidden: YES];
-      [matchControl setHidden: YES];
-      search = [[NSSearchField alloc]
-                 initWithFrame: NSMakeRect (0, 0, METRICS_TOOLBAR_SEARCH_WIDTH,
-                                            PVControlHeight)];
-      [[search cell] setPlaceholderString: @"Search"];
-      [search setTarget: self];
-      [search setAction: @selector(searchAction:)];
-      [search setDelegate: (id) self];
-      [self addSubview: sidebarControl];
-      [self addSubview: zoomControl];
-      [self addSubview: zoomLabel];
-      [self addSubview: actionControl];
-      [self addSubview: matchLabel];
-      [self addSubview: matchControl];
-      [self addSubview: search];
-      [self setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
-      [self layoutControls];
-    }
-  return self;
+  NSSize size = [control frame].size;
+  NSView *holder = [[NSView alloc]
+                     initWithFrame: NSMakeRect (0, 0, size.width,
+                                                size.height)];
+
+  [control setTag: PVItemControlTag];
+  [control setFrameOrigin: NSZeroPoint];
+  [control setAutoresizingMask: NSViewWidthSizable];
+  [holder addSubview: control];
+  [holder setAutoresizesSubviews: YES];
+  return holder;
 }
 
-- (BOOL) isFlipped
+/* A control and its text side by side in one item, 8 apart, so the text
+   stays with its control wherever the item goes; the text on the side
+   textFirst says, and as wide as the item leaves it. */
+static NSView *
+PVControlWithText (NSControl *control, NSTextField *text, CGFloat textWidth,
+                   BOOL textFirst)
 {
-  return YES;
-}
-
-- (BOOL) isOpaque
-{
-  return YES;
-}
-
-- (NSSearchField *) searchField
-{
-  return search;
-}
-
-/* Every control on one line, in the middle of the strip; groups packed
-   from the left, the search field and its match count from the right. */
-- (void) layoutControls
-{
-  NSRect b = [self bounds];
   NSFont *font = METRICS_FONT_SYSTEM_REGULAR_11;
   CGFloat lineHeight = [PVStyle lineHeight: font];
-  CGFloat y = floor ((b.size.height - PVControlHeight) / 2);
-  CGFloat x = METRICS_TOOLBAR_SIDE_MARGIN;
-  CGFloat labelY = floor ((b.size.height - lineHeight) / 2);
-  /* Room for the widest zoom the label shows. */
-  CGFloat zoomWidth = [PVStyle widthOfWidest: @[@"Width", @"6400%"]
-                                        font: font];
-  CGFloat right;
+  CGFloat controlWidth = [control frame].size.width;
+  NSView *pair = [[NSView alloc]
+                   initWithFrame: NSMakeRect (0, 0, controlWidth
+                                              + METRICS_SPACE_8 + textWidth,
+                                              PVControlHeight)];
+  CGFloat textY = floor ((PVControlHeight - lineHeight) / 2);
 
-  [sidebarControl setFrameOrigin: NSMakePoint (x, y)];
-  x = NSMaxX ([sidebarControl frame]) + METRICS_TOOLBAR_BUTTON_SPACING;
-  [zoomControl setFrameOrigin: NSMakePoint (x, y)];
-  /* The zoom is the control's text: 8 from it. */
-  x = NSMaxX ([zoomControl frame]) + METRICS_SPACE_8;
-  [zoomLabel setFrame: NSMakeRect (x, labelY, zoomWidth, lineHeight)];
-  x = NSMaxX ([zoomLabel frame]) + METRICS_TOOLBAR_BUTTON_SPACING;
-  [actionControl setFrameOrigin: NSMakePoint (x, y)];
-  x = NSMaxX ([actionControl frame]) + METRICS_TOOLBAR_BUTTON_SPACING;
-
-  right = NSMaxX (b) - METRICS_TOOLBAR_SIDE_MARGIN;
-  [search setFrame: NSMakeRect (right - METRICS_TOOLBAR_SEARCH_WIDTH, y,
-                                METRICS_TOOLBAR_SEARCH_WIDTH,
-                                PVControlHeight)];
-  right = NSMinX ([search frame]) - METRICS_TOOLBAR_BUTTON_SPACING;
-  [matchControl setFrameOrigin:
-                  NSMakePoint (right - [matchControl frame].size.width, y)];
-  right = NSMinX ([matchControl frame]) - METRICS_SPACE_8;
-  [matchLabel setFrame: NSMakeRect (x, labelY, MAX (0, right - x),
-                                    lineHeight)];
+  [control setTag: PVItemControlTag];
+  [text setTag: PVItemTextTag];
+  [text setAutoresizingMask: NSViewWidthSizable];
+  if (textFirst)
+    {
+      [text setFrame: NSMakeRect (0, textY, textWidth, lineHeight)];
+      [control setFrameOrigin: NSMakePoint (textWidth + METRICS_SPACE_8, 0)];
+      [control setAutoresizingMask: NSViewMinXMargin];
+    }
+  else
+    {
+      [control setFrameOrigin: NSZeroPoint];
+      [control setAutoresizingMask: NSViewMaxXMargin];
+      [text setFrame: NSMakeRect (controlWidth + METRICS_SPACE_8, textY,
+                                  textWidth, lineHeight)];
+    }
+  [pair addSubview: control];
+  [pair addSubview: text];
+  [pair setAutoresizesSubviews: YES];
+  return pair;
 }
 
-/* Called whenever the strip changes size, however its frame is set. */
-- (void) resizeSubviewsWithOldSize: (NSSize)old
+/* What a field shows: while it is being typed in, the control itself
+   has the text only from the end of the typing on. */
+static NSString *
+PVFieldText (NSControl *field)
 {
-  [self layoutControls];
-}
+  NSText *editor = [field currentEditor];
 
-- (void) drawRect: (NSRect)r
-{
-  NSRect b = [self bounds];
-
-  [[PVStyle bar] set];
-  NSRectFill (r);
-  /* One line under the strip, where the document starts. */
-  [[PVStyle line] set];
-  NSRectFill (NSMakeRect (0, NSMaxY (b) - 1, b.size.width, 1));
-}
-
-- (void) sidebarClicked: (id)sender
-{
-  [owner toolClicked: PVToolSidebar];
+  return editor != nil ? [editor string] : [field stringValue];
 }
 
 /* The segment clicked. The gui library leaves a momentary segment
@@ -228,6 +183,246 @@ PVTakeSegment (NSSegmentedControl *control)
       [control setSelected: NO forSegment: i];
     }
   return i;
+}
+
+@implementation PVToolbar
+
+- (id) initWithOwner: (id<PVViewsOwner>)o
+{
+  if ((self = [super init]) != nil)
+    {
+      NSString *configKey = [@"NSToolbar Config "
+                              stringByAppendingString: PVToolbarIdentifier];
+
+      owner = o;
+      zoomText = @"100%";
+      searchText = @"";
+      toolbar = [[NSToolbar alloc] initWithIdentifier: PVToolbarIdentifier];
+      [toolbar setAllowsUserCustomization: YES];
+      [toolbar setAutosavesConfiguration: YES];
+      /* The controls only, as the strip showed them, until the person
+         picks another mode, which the saved configuration then keeps. */
+      if ([[NSUserDefaults standardUserDefaults] objectForKey: configKey]
+          == nil)
+        {
+          [toolbar setDisplayMode: NSToolbarDisplayModeIconOnly];
+        }
+      [toolbar setDelegate: (id) self];
+      /* NSToolbar keeps its delegate unretained, but may outlive the
+         window: the gui library keeps every toolbar in a list until its
+         last release, and a new toolbar with the same identifier takes
+         its items from the first one there. So the toolbar keeps this
+         delegate, which can still answer it after the window is gone,
+         rather than losing its items to a nil delegate. */
+      objc_setAssociatedObject (toolbar, &PVToolbarDelegateKey, self,
+                                OBJC_ASSOCIATION_RETAIN);
+    }
+  return self;
+}
+
+- (void) invalidate
+{
+  /* The controls go on with the toolbar, which may live a little longer
+     than the window; they must not reach the closed viewer. The toolbar
+     keeps this object, so letting go of it here breaks the cycle. */
+  owner = nil;
+  toolbar = nil;
+}
+
+- (NSToolbar *) toolbar
+{
+  return toolbar;
+}
+
++ (NSArray *) defaultItemIdentifiers
+{
+  return @[PVToolbarSidebarItemIdentifier, PVToolbarZoomItemIdentifier,
+           PVToolbarActionsItemIdentifier,
+           NSToolbarFlexibleSpaceItemIdentifier,
+           PVToolbarMatchesItemIdentifier, PVToolbarSearchItemIdentifier];
+}
+
++ (NSArray *) allowedItemIdentifiers
+{
+  return @[PVToolbarSidebarItemIdentifier, PVToolbarZoomItemIdentifier,
+           PVToolbarActionsItemIdentifier, PVToolbarMatchesItemIdentifier,
+           PVToolbarSearchItemIdentifier,
+           NSToolbarFlexibleSpaceItemIdentifier, NSToolbarSpaceItemIdentifier,
+           NSToolbarSeparatorItemIdentifier];
+}
+
+/* The view of the toolbar's item with this identifier; nil when the
+   person took the item out. */
+- (id) viewOfItem: (NSString *)identifier
+{
+  NSEnumerator *e = [[toolbar items] objectEnumerator];
+  NSToolbarItem *item;
+
+  while ((item = [e nextObject]) != nil)
+    {
+      if ([[item itemIdentifier] isEqual: identifier])
+        {
+          return [item view];
+        }
+    }
+  return nil;
+}
+
+/* The control of the toolbar's one-control item with this identifier,
+   inside the plain view that holds it. */
+- (id) controlOfItem: (NSString *)identifier
+{
+  return [[self viewOfItem: identifier] viewWithTag: PVItemControlTag];
+}
+
+/* ---- the items ---- */
+
+- (NSToolbarItem *) item: (NSString *)identifier label: (NSString *)label
+                    view: (NSView *)view
+{
+  NSToolbarItem *item = [[NSToolbarItem alloc]
+                          initWithItemIdentifier: identifier];
+  NSSize size = [view frame].size;
+
+  [item setLabel: label];
+  [item setPaletteLabel: label];
+  [item setView: [view isKindOfClass: [NSControl class]]
+                  ? PVHolder ((NSControl *) view) : view];
+  [item setMinSize: size];
+  [item setMaxSize: size];
+  return item;
+}
+
+- (NSToolbarItem *) sidebarItem
+{
+  NSString *tip = @"Show or hide the sidebar";
+  NSSegmentedControl *c = PVSegments (@[[PVStyle icon: PVIconSidebar]],
+                                      @[tip],
+                                      NSSegmentSwitchTrackingSelectAny,
+                                      self, @selector(sidebarClicked:));
+  NSToolbarItem *item;
+
+  [c setSelected: sidebarOn forSegment: 0];
+  item = [self item: PVToolbarSidebarItemIdentifier label: @"Sidebar"
+               view: c];
+  /* One segment, so its tip is the whole item's. */
+  [item setToolTip: tip];
+  return item;
+}
+
+- (NSToolbarItem *) zoomItem
+{
+  NSSegmentedControl *c = PVSegments (@[PVSegmentImage (@"NSRemoveTemplate"),
+                                        PVSegmentImage (@"NSAddTemplate")],
+                                      @[@"Zoom Out", @"Zoom In"],
+                                      NSSegmentSwitchTrackingMomentary,
+                                      self, @selector(zoomClicked:));
+  NSTextField *text = PVToolbarLabel (NSLeftTextAlignment);
+  /* Room for the widest zoom the text shows. */
+  CGFloat width = ceil ([PVStyle widthOfWidest: @[@"Width", @"6400%"]
+                                          font: METRICS_FONT_SYSTEM_REGULAR_11]);
+
+  [text setStringValue: zoomText];
+  return [self item: PVToolbarZoomItemIdentifier label: @"Zoom"
+               view: PVControlWithText (c, text, width, NO)];
+}
+
+- (NSToolbarItem *) actionsItem
+{
+  NSSegmentedControl *c = PVSegments (@[[PVStyle icon: PVIconRotate],
+                                        PVSegmentImage (@"NSInfo"),
+                                        [PVStyle icon: PVIconSlideshow],
+                                        [PVStyle icon: PVIconExport]],
+                                      @[@"Rotate Left", @"Get Info",
+                                        @"Slideshow", @"Export"],
+                                      NSSegmentSwitchTrackingMomentary,
+                                      self, @selector(actionClicked:));
+
+  return [self item: PVToolbarActionsItemIdentifier label: @"Actions"
+               view: c];
+}
+
+- (NSToolbarItem *) matchesItem
+{
+  NSSegmentedControl *c = PVSegments (@[PVSegmentImage (@"common_ArrowUp"),
+                                        PVSegmentImage (@"common_ArrowDown")],
+                                      @[@"Find Previous", @"Find Next"],
+                                      NSSegmentSwitchTrackingMomentary,
+                                      self, @selector(matchClicked:));
+  NSTextField *text = PVToolbarLabel (NSRightTextAlignment);
+  /* As wide as a long count, so the item keeps one width: the toolbar
+     hands out spare width in one pass, which works for one item that
+     grows (the search field) but not two. */
+  CGFloat width = ceil ([PVStyle widthOfWidest: @[@"8888 of 8888"]
+                                          font: METRICS_FONT_SYSTEM_REGULAR_11]);
+  NSView *pair = PVControlWithText (c, text,
+                                    MAX (width, METRICS_TOOLBAR_COUNT_MIN_WIDTH),
+                                    YES);
+  NSToolbarItem *item = [self item: PVToolbarMatchesItemIdentifier
+                             label: @"Matches" view: pair];
+
+  /* Only while searching, as before: "3 of 12" and the arrows. */
+  [text setStringValue: matchText != nil ? matchText : @""];
+  [text setHidden: matchText == nil];
+  [c setHidden: matchText == nil];
+  return item;
+}
+
+- (NSToolbarItem *) searchItem
+{
+  NSSearchField *field = [[NSSearchField alloc]
+                           initWithFrame:
+                             NSMakeRect (0, 0, METRICS_TOOLBAR_SEARCH_WIDTH,
+                                         PVControlHeight)];
+  NSToolbarItem *item;
+
+  [[field cell] setPlaceholderString: @"Search"];
+  [field setStringValue: searchText];
+  [field setTarget: self];
+  [field setAction: @selector(searchAction:)];
+  [field setDelegate: (id) self];
+  item = [self item: PVToolbarSearchItemIdentifier label: @"Search"
+               view: field];
+  /* Narrower only when the window is. */
+  [item setMinSize: NSMakeSize (METRICS_TOOLBAR_SEARCH_MIN_WIDTH,
+                                PVControlHeight)];
+  return item;
+}
+
+/* ---- NSToolbar delegate ---- */
+
+- (NSToolbarItem *) toolbar: (NSToolbar *)tb
+      itemForItemIdentifier: (NSString *)identifier
+  willBeInsertedIntoToolbar: (BOOL)flag
+{
+  if ([identifier isEqual: PVToolbarSidebarItemIdentifier])
+    return [self sidebarItem];
+  if ([identifier isEqual: PVToolbarZoomItemIdentifier])
+    return [self zoomItem];
+  if ([identifier isEqual: PVToolbarActionsItemIdentifier])
+    return [self actionsItem];
+  if ([identifier isEqual: PVToolbarMatchesItemIdentifier])
+    return [self matchesItem];
+  if ([identifier isEqual: PVToolbarSearchItemIdentifier])
+    return [self searchItem];
+  return nil;
+}
+
+- (NSArray *) toolbarDefaultItemIdentifiers: (NSToolbar *)tb
+{
+  return [PVToolbar defaultItemIdentifiers];
+}
+
+- (NSArray *) toolbarAllowedItemIdentifiers: (NSToolbar *)tb
+{
+  return [PVToolbar allowedItemIdentifiers];
+}
+
+/* ---- actions ---- */
+
+- (void) sidebarClicked: (id)sender
+{
+  [owner toolClicked: PVToolSidebar];
 }
 
 - (void) zoomClicked: (id)sender
@@ -263,29 +458,83 @@ PVTakeSegment (NSSegmentedControl *control)
 
 - (void) searchAction: (id)sender
 {
-  [owner searchFor: [search stringValue]];
+  /* The field's cell sends the action as the person types with no
+     sender, so the field is the one in the toolbar. */
+  NSSearchField *field = [self controlOfItem: PVToolbarSearchItemIdentifier];
+
+  if (field == nil)
+    {
+      return;
+    }
+  searchText = [PVFieldText (field) copy];
+  [owner searchFor: searchText];
 }
 
 - (void) controlTextDidChange: (NSNotification *)n
 {
-  [owner searchFor: [search stringValue]];
+  searchText = [PVFieldText ([n object]) copy];
+  [owner searchFor: searchText];
+}
+
+/* ---- what the controls show ---- */
+
+- (NSString *) searchText
+{
+  return searchText;
+}
+
+- (void) setSearchText: (NSString *)s
+{
+  NSSearchField *field = [self controlOfItem: PVToolbarSearchItemIdentifier];
+
+  searchText = s != nil ? [s copy] : @"";
+  /* Setting the text ends the editing, so only when it differs from
+     what is being typed. */
+  if (field != nil && ![PVFieldText (field) isEqual: searchText])
+    {
+      [field setStringValue: searchText];
+    }
+}
+
+- (BOOL) focusSearchField
+{
+  NSSearchField *field;
+
+  if (![toolbar isVisible])
+    {
+      [toolbar setVisible: YES];
+    }
+  field = [self controlOfItem: PVToolbarSearchItemIdentifier];
+  if (field == nil)
+    {
+      return NO;
+    }
+  return [[field window] makeFirstResponder: field];
 }
 
 - (void) setZoomText: (NSString *)s
 {
-  [zoomLabel setStringValue: s != nil ? s : @""];
+  zoomText = s != nil ? [s copy] : @"";
+  [[[self viewOfItem: PVToolbarZoomItemIdentifier] viewWithTag: PVItemTextTag]
+    setStringValue: zoomText];
 }
 
 - (void) setMatchText: (NSString *)s
 {
-  [matchLabel setStringValue: s != nil ? s : @""];
-  [matchLabel setHidden: s == nil];
-  [matchControl setHidden: s == nil];
+  NSView *pair = [self viewOfItem: PVToolbarMatchesItemIdentifier];
+  NSTextField *text = [pair viewWithTag: PVItemTextTag];
+
+  matchText = [s copy];
+  [text setStringValue: s != nil ? s : @""];
+  [text setHidden: s == nil];
+  [[pair viewWithTag: PVItemControlTag] setHidden: s == nil];
 }
 
 - (void) setSidebarOn: (BOOL)flag
 {
-  [sidebarControl setSelected: flag forSegment: 0];
+  sidebarOn = flag;
+  [[self controlOfItem: PVToolbarSidebarItemIdentifier]
+    setSelected: flag forSegment: 0];
 }
 
 @end
@@ -927,7 +1176,7 @@ PVTakeSegment (NSSegmentedControl *control)
 
   [[PVStyle bar] set];
   NSRectFill (b);
-  /* One line over the strip, where the document ends. */
+  /* One line along the top of the status bar, where the document ends. */
   [[PVStyle line] set];
   NSRectFill (NSMakeRect (0, 0, b.size.width, 1));
   s = [PVStyle sizeOfText: @"Hg" font: font];

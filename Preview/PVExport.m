@@ -405,11 +405,11 @@
   [e buildWithName: [[path lastPathComponent] stringByDeletingPathExtension]
             folder: [path stringByDeletingLastPathComponent]];
   /* Over the top of the window's pages, under its toolbar, as a sheet
-     is. */
+     is: the content view starts below the toolbar. */
   [e->panel setFrameTopLeftPoint:
               NSMakePoint (NSMidX (f) - [e->panel frame].size.width / 2,
-                           NSMaxY ([window contentRectForFrameRect: f])
-                           - PVToolbarHeight)];
+                           NSMinY (f)
+                           + NSMaxY ([[window contentView] frame]))];
   [e->panel makeFirstResponder: e->nameField];
   for (;;)
     {

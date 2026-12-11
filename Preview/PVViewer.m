@@ -83,15 +83,8 @@ PVQuoted (NSString *s)
   PVContentView *content = [[PVContentView alloc]
                              initWithFrame: frame viewer: self];
 
-  toolbar = [[PVToolbar alloc]
-              initWithFrame: NSMakeRect (0, 0, frame.size.width,
-                                         PVToolbarHeight)
-                      owner: self];
-  [content addSubview: toolbar];
-
   sideScroll = [[NSScrollView alloc] initWithFrame:
-                                       NSMakeRect (0, PVToolbarHeight,
-                                                   PVSidebarWidth, 100)];
+                                       NSMakeRect (0, 0, PVSidebarWidth, 100)];
   [sideScroll setHasVerticalScroller: YES];
   [sideScroll setBorderType: NSNoBorder];
   [sideScroll setDrawsBackground: YES];
@@ -110,8 +103,7 @@ PVQuoted (NSString *s)
   contexts = [[NSMutableDictionary alloc] init];
 
   scroll = [[NSScrollView alloc] initWithFrame:
-                                   NSMakeRect (PVSidebarWidth,
-                                               PVToolbarHeight, 100, 100)];
+                                   NSMakeRect (PVSidebarWidth, 0, 100, 100)];
   [scroll setHasVerticalScroller: YES];
   [scroll setHasHorizontalScroller: YES];
   [scroll setAutohidesScrollers: YES];
@@ -314,7 +306,8 @@ PVAskPassword (NSString *name, BOOL wrong)
         }
       {
         NSSize page = [pdf sizeOfPage: 0];
-        double z = MIN (1.0, (visible.size.height * 0.85 - PVToolbarHeight
+        double z = MIN (1.0, (visible.size.height * 0.85
+                              - METRICS_TOOLBAR_HEIGHT
                               - PVStatusHeight - 2 * PVMargin) / page.height);
 
         content = NSMakeSize (page.width * z + 2 * PVMargin + 20
@@ -340,13 +333,13 @@ PVAskPassword (NSString *name, BOOL wrong)
       shown = folder;
       z = MIN (1.0, MIN ((visible.size.width * 0.8 - PVSidebarWidth
                           - 2 * PVMargin) / [rep pixelsWide],
-                         (visible.size.height * 0.8 - PVToolbarHeight
+                         (visible.size.height * 0.8 - METRICS_TOOLBAR_HEIGHT
                           - PVStatusHeight - 2 * PVMargin)
                          / [rep pixelsHigh]));
       content = NSMakeSize ([rep pixelsWide] * z + 2 * PVMargin
                             + (sidebarShown ? PVSidebarWidth : 0),
                             [rep pixelsHigh] * z + 2 * PVMargin
-                            + PVToolbarHeight + PVStatusHeight);
+                            + METRICS_TOOLBAR_HEIGHT + PVStatusHeight);
     }
   content.width = MAX (content.width, 720);
   content.height = MAX (content.height, 480);
@@ -361,8 +354,18 @@ PVAskPassword (NSString *name, BOOL wrong)
                            defer: NO];
   [window setReleasedWhenClosed: NO];
   [window setDelegate: (id) self];
-  [window setMinSize: NSMakeSize (560, 360)];
   [window setContentView: [self makeViews: frame]];
+  /* The size above allows for the toolbar, but adding one grows the
+     window by its height to keep the content's; putting the frame back
+     makes the toolbar take its room from the content instead. */
+  frame = [window frame];
+  toolbar = [[PVToolbar alloc] initWithOwner: self];
+  [window setToolbar: [toolbar toolbar]];
+  [window setFrame: frame display: NO];
+  /* Set only now: adding the toolbar raises a minimum set before it by
+     the toolbar's height, and the minimum is for the whole window. Wide
+     enough for every item of the toolbar at its narrowest. */
+  [window setMinSize: NSMakeSize (620, 360)];
   [toolbar setSidebarOn: sidebarShown];
   if (isPDF)
     {
@@ -426,14 +429,11 @@ PVAskPassword (NSString *name, BOOL wrong)
   NSRect b = [[window contentView] bounds];
   CGFloat side = !sidebarShown ? 0
     : (contentsShown || [self searching]) ? PVContentsWidth : PVSidebarWidth;
-  CGFloat mainHeight = b.size.height - PVToolbarHeight - PVStatusHeight;
+  CGFloat mainHeight = b.size.height - PVStatusHeight;
 
-  [toolbar setFrame: NSMakeRect (0, 0, b.size.width, PVToolbarHeight)];
   [sideScroll setHidden: !sidebarShown];
-  [sideScroll setFrame: NSMakeRect (0, PVToolbarHeight, side,
-                                    b.size.height - PVToolbarHeight)];
-  [scroll setFrame: NSMakeRect (side, PVToolbarHeight,
-                                b.size.width - side, mainHeight)];
+  [sideScroll setFrame: NSMakeRect (0, 0, side, b.size.height)];
+  [scroll setFrame: NSMakeRect (side, 0, b.size.width - side, mainHeight)];
   [status setFrame: NSMakeRect (side, b.size.height - PVStatusHeight,
                                 b.size.width - side, PVStatusHeight)];
   if (sidebarShown && [self searching])
@@ -614,7 +614,7 @@ static const double PVZooms[] = {
   /* Choosing either ends a search, whose results had their place. */
   if ([self searching])
     {
-      [[toolbar searchField] setStringValue: @""];
+      [toolbar setSearchText: @""];
       [self runSearch];
     }
   if (contentsShown)
@@ -1584,6 +1584,11 @@ PVAskPage (int current, int count)
     return;
   [NSObject cancelPreviousPerformRequestsWithTarget: self];
   [infoPanel close];
+  /* The toolbar may live on a little after the window (the gui library
+     keeps every toolbar in a list until its last release), so its
+     controls are cut off from this viewer now. */
+  [toolbar invalidate];
+  [window setToolbar: nil];
   [[NSNotificationCenter defaultCenter]
     postNotificationName: PVViewerClosedNotification object: self];
 }
@@ -1683,10 +1688,7 @@ PVAskPage (int current, int count)
 
 - (void) searchFor: (NSString *)text
 {
-  NSSearchField *field = [toolbar searchField];
-
-  if (![[field stringValue] isEqual: text])
-    [field setStringValue: text];
+  [toolbar setSearchText: text];
   [NSObject cancelPreviousPerformRequestsWithTarget: self
                                            selector: @selector(runSearch)
                                              object: nil];
@@ -1715,7 +1717,7 @@ PVAskPage (int current, int count)
 
 - (void) runSearch
 {
-  NSString *q = [[[toolbar searchField] stringValue]
+  NSString *q = [[toolbar searchText]
                   stringByTrimmingCharactersInSet:
                     [NSCharacterSet whitespaceAndNewlineCharacterSet]];
   NSUInteger i;
@@ -1781,7 +1783,9 @@ PVAskPage (int current, int count)
 
 - (void) find: (id)sender
 {
-  [window makeFirstResponder: [toolbar searchField]];
+  /* Nowhere to type when the person took the field out of the toolbar. */
+  if (![toolbar focusSearchField])
+    NSBeep ();
 }
 
 /* ---- keys ---- */

@@ -2,8 +2,9 @@
  * Copyright (C) 2026 Joseph Maloney <pkgdemonteam@gmail.com>
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * Preview's own views: the toolbar, the sidebar of pictures or pages,
- * the status bar, and what shows the picture or the PDF's pages.
+ * Preview's own views: the toolbar's controls, the sidebar of pictures
+ * or pages, the status bar, and what shows the picture or the PDF's
+ * pages.
  */
 
 #ifndef _PV_VIEWS_H_
@@ -11,10 +12,6 @@
 
 #import <AppKit/AppKit.h>
 #import "AppearanceMetrics.h"
-
-/* The toolbar strip: a text-field-high row of controls and its margins. */
-#define PVToolbarHeight (METRICS_TEXT_INPUT_FIELD_HEIGHT \
-                         + 2 * METRICS_TOOLBAR_VERTICAL_MARGIN)
 
 @class PVPDFDocument;
 @class PVMatch;
@@ -62,24 +59,46 @@ typedef enum
 
 /* ---- the toolbar -------------------------------------------------------- */
 
-/* A strip of standard controls under the title bar: segmented controls,
-   the zoom as text, and the search field at the right end. */
-@interface PVToolbar : NSView
+/* The window's toolbar and its items, by identifier. */
+extern NSString *const PVToolbarIdentifier;
+extern NSString *const PVToolbarSidebarItemIdentifier;
+extern NSString *const PVToolbarZoomItemIdentifier;
+extern NSString *const PVToolbarActionsItemIdentifier;
+extern NSString *const PVToolbarMatchesItemIdentifier;
+extern NSString *const PVToolbarSearchItemIdentifier;
+
+/* The window's NSToolbar, which the theme draws, and its delegate:
+   segmented controls, the zoom as text, the match count with Find
+   Previous and Find Next while searching, and the search field at the
+   right end. The person may rearrange the toolbar, which makes its
+   controls anew, so they are looked up among the toolbar's items when
+   they are needed, and what they show is kept here for a control made
+   later. */
+@interface PVToolbar : NSObject
 {
   __unsafe_unretained id<PVViewsOwner> owner;
-  NSSegmentedControl *sidebarControl;
-  NSSegmentedControl *zoomControl;
-  NSTextField *zoomLabel;
-  NSSegmentedControl *actionControl;
-  NSTextField *matchLabel;
-  NSSegmentedControl *matchControl;
-  NSSearchField *search;
+  NSToolbar *toolbar;
+  NSString *zoomText;
+  NSString *matchText;		/* nil: not searching */
+  NSString *searchText;
+  BOOL sidebarOn;
 }
-- (id) initWithFrame: (NSRect)frame owner: (id<PVViewsOwner>)o;
-- (NSSearchField *) searchField;
+- (id) initWithOwner: (id<PVViewsOwner>)o;
+- (NSToolbar *) toolbar;
+/* What a new toolbar shows, and what the person may add to it. */
++ (NSArray *) defaultItemIdentifiers;
++ (NSArray *) allowedItemIdentifiers;
+/* What is in the search field, even while the toolbar has none. */
+- (NSString *) searchText;
+- (void) setSearchText: (NSString *)s;
+/* Gives the search field the keyboard, showing the toolbar if it was
+   hidden; NO when the person took the field out of the toolbar. */
+- (BOOL) focusSearchField;
 - (void) setZoomText: (NSString *)s;
 - (void) setMatchText: (NSString *)s;
 - (void) setSidebarOn: (BOOL)flag;
+/* The window is going away: the controls must not reach its viewer. */
+- (void) invalidate;
 @end
 
 /* ---- the sidebar -------------------------------------------------------- */

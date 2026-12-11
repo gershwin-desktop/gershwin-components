@@ -1,5 +1,6 @@
 # Preview's PDF structure reader and writer and the page operations are
-# Foundation and zlib only, so these run headless:
+# Foundation and zlib only, so their tests run headless (t_PVToolbar, at
+# the end, is the exception):
 #     gnustep-tests --sequential .
 # t_PageOperations also opens every file it writes with Poppler, through
 # Preview's own PVPoppler.cc, to see that a real reader takes it.
@@ -31,3 +32,15 @@ t_PageOperations_OBJC_FILES += $(PDF_SOURCES)
 t_PageOperations_CC_FILES += ../PVPoppler.cc
 t_PageOperations_CCFLAGS += -std=c++17
 t_PageOperations_TOOL_LIBS += $(POPPLER_LIBS) -lz -lstdc++
+
+# t_PVToolbar builds the window's toolbar, so it needs DISPLAY set to a
+# private Xvfb; without one its sets are skipped.
+# PVViews.m draws the pages too, which brings in the document, the
+# picture reader and Poppler.
+VIEW_SOURCES = ../PVViews.m ../PVStyle.m ../PVPDFDocument.m ../PVImage.m
+$(foreach f,$(VIEW_SOURCES),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
+t_PVToolbar_OBJC_FILES += $(VIEW_SOURCES) $(PDF_SOURCES)
+t_PVToolbar_CC_FILES += ../PVPoppler.cc
+t_PVToolbar_CCFLAGS += -std=c++17
+t_PVToolbar_TOOL_LIBS += -lgnustep-gui $(POPPLER_LIBS) -lz -lm -lstdc++
+ADDITIONAL_INCLUDE_DIRS += -I../../Tests

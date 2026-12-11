@@ -218,15 +218,19 @@ static const float METRICS_NUMBER_FIELD_WIDTH = 64.0;
 // Rows of read-only label and value pairs (an Info window) shall be spaced
 // 20px baseline to baseline, as checkboxes and radio buttons are.
 static const float METRICS_INFO_ROW_SPACING = 20.0;
-// Toolbar strip: controls are text-field high (22px) with 8px above and
-// below, 12px from the window sides, and toolbar buttons 8px apart (see the
-// spacing guidelines above).
-static const float METRICS_TOOLBAR_VERTICAL_MARGIN = 8.0;
-static const float METRICS_TOOLBAR_SIDE_MARGIN = 12.0;
-static const float METRICS_TOOLBAR_BUTTON_SPACING = 8.0;
+// Toolbar: the window's NSToolbar, drawn by the theme. Its controls are
+// text-field high (22px); the toolbar itself puts 20px between items and
+// 10px between them and the window sides. A text that belongs to a control
+// (the zoom, the match count) shares its item, 8px from it. The toolbar is
+// 41px high, which the first size of a window allows for.
+static const float METRICS_TOOLBAR_HEIGHT = 41.0;
 // Each segment of a toolbar segmented control shall be 30px wide.
 static const float METRICS_TOOLBAR_SEGMENT_WIDTH = 30.0;
-// A toolbar search field shall be 180px wide.
+// A toolbar search field shall be 180px wide, and no narrower than 120px
+// when the window is.
 static const float METRICS_TOOLBAR_SEARCH_WIDTH = 180.0;
+static const float METRICS_TOOLBAR_SEARCH_MIN_WIDTH = 120.0;
+// A count beside its control (the matches found) shall keep at least 40px.
+static const float METRICS_TOOLBAR_COUNT_MIN_WIDTH = 40.0;
 
 #endif // APPEARANCE_METRICS_H
