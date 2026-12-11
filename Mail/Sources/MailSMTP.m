@@ -99,7 +99,7 @@ header_from(NSData *raw)
 {
 	const char *p = [raw bytes];
 	size_t n = [raw length];
-	const char *end = memmem(p, n, "\r\n\r\n", 4);
+	const char *end = MailFindBytes(p, n, "\r\n\r\n", 4);
 	NSString *head = [[[NSString alloc] initWithBytes: p length: end ? (NSUInteger)(end - p) : MIN(n, (size_t)8192)
 	    encoding: NSISOLatin1StringEncoding] autorelease];
 	NSEnumerator *e = [[head componentsSeparatedByString: @"\r\n"] objectEnumerator];

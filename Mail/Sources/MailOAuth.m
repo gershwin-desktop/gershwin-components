@@ -129,7 +129,7 @@ MailPostForm(NSString *url, NSDictionary *form, int *status, NSString **err)
 		[resp appendBytes: buf length: n];
 	mailstream_close(s);
 	const char *r = [resp bytes];
-	const char *sep = [resp length] ? memmem(r, [resp length], "\r\n\r\n", 4) : NULL;
+	const char *sep = [resp length] ? MailFindBytes(r, [resp length], "\r\n\r\n", 4) : NULL;
 	if (sep == NULL || sscanf(r, "HTTP/%*s %d", status) != 1) {
 		*err = [NSString stringWithFormat: @"%@ gave no answer that could be read.", [u host]];
 		return nil;

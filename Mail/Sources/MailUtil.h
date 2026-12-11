@@ -16,6 +16,8 @@ NSString *MailSupportDirectory(void);
  * dropped and read again, instead of a private copy), read when small. Only for Mail's own Maildir files, which are
  * written whole and renamed into place, never changed in place: a mapped file cut short under it would be a crash. */
 NSData *MailReadMessageFile(NSString *path);
+/* the first NEEDLE in the N bytes at HAY, or NULL: memmem(), which glibc declares only with _GNU_SOURCE */
+const char *MailFindBytes(const char *hay, size_t n, const char *needle, size_t m);
 
 /* An RFC 2047 header value ("=?utf-8?B?...?=" words, or raw 8-bit text) as a string; nil in, nil out. */
 NSString *MailDecodeHeader(const char *s);

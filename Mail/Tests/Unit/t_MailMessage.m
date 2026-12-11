@@ -59,6 +59,13 @@ main(void)
 	PASS([b rangeOfString: @"Second & last"].location != NSNotFound, "HTML alone is shown as text: %s", [b UTF8String]);
 	END_SET("alternative");
 
+	START_SET("byte search");
+	const char *resp = "HTTP/1.1 200 OK\r\nA: b\r\n\r\n{}";
+	PASS(MailFindBytes(resp, strlen(resp), "\r\n\r\n", 4) == resp + 21, "the end of the headers is found");
+	PASS(MailFindBytes(resp, 10, "\r\n\r\n", 4) == NULL, "not past the length given");
+	PASS(MailFindBytes("ab", 2, "abc", 3) == NULL, "a needle longer than the bytes is not found");
+	END_SET("byte search");
+
 	START_SET("renamed file");
 	NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:
 	    [NSString stringWithFormat: @"t_MailMessage-%d", (int)getpid()]];

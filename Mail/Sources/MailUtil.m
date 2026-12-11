@@ -522,6 +522,21 @@ read_file(NSString *path)
 	return [NSData dataWithContentsOfFile: path];
 }
 
+const char *
+MailFindBytes(const char *hay, size_t n, const char *needle, size_t m)
+{
+	size_t i;
+	if (m == 0) {
+		return hay;
+	}
+	for (i = 0; i + m <= n; i++) {
+		if (hay[i] == needle[0] && memcmp(hay + i, needle, m) == 0) {
+			return hay + i;
+		}
+	}
+	return NULL;
+}
+
 NSData *
 MailReadMessageFile(NSString *path)
 {
