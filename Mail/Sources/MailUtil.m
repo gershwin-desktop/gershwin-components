@@ -190,32 +190,57 @@ calendar(void)
 	return [NSCalendar currentCalendar];
 }
 
+/* dates as the user's locale writes them ("12/4/26", "11:28 PM" in the US); a formatter per thread, as a formatter
+ * is not safe to share between threads */
+static NSDateFormatter *
+formatter(NSDateFormatterStyle date, NSDateFormatterStyle time)
+{
+	NSMutableDictionary *t = [[NSThread currentThread] threadDictionary];
+	NSString *key = [NSString stringWithFormat: @"MailDateFormatter-%d-%d", (int)date, (int)time];
+	NSDateFormatter *f = [t objectForKey: key];
+	if (f == nil) {
+		f = [[[NSDateFormatter alloc] init] autorelease];
+		[f setFormatterBehavior: NSDateFormatterBehavior10_4];
+		[f setLocale: [NSLocale currentLocale]];
+		[f setDateStyle: date];
+		[f setTimeStyle: time];
+		[t setObject: f forKey: key];
+	}
+	return f;
+}
+
 NSString *
 MailListDate(NSDate *d)
 {
-	if (d == nil)
+	if (d == nil) {
 		return @"";
+	}
 	NSCalendar *cal = calendar();
 	NSDate *now = [NSDate date];
 	unsigned units = NSYearCalendarUnit | NSMonthCalendarUnit | NSDayCalendarUnit;
 	NSDateComponents *a = [cal components: units fromDate: d], *b = [cal components: units fromDate: now];
 	NSDate *da = [cal dateFromComponents: a], *db = [cal dateFromComponents: b];
 	NSInteger days = (NSInteger)floor(([db timeIntervalSinceReferenceDate] - [da timeIntervalSinceReferenceDate]) / 86400.0 + 0.5);
-	if (days <= 0)
-		return [d descriptionWithCalendarFormat: @"%H:%M" timeZone: nil locale: nil];
-	if (days == 1)
+	if (days <= 0) {
+		return [formatter(NSDateFormatterNoStyle, NSDateFormatterShortStyle) stringFromDate: d];
+	}
+	if (days == 1) {
 		return @"Yesterday";
-	if (days < 7)
+	}
+	if (days < 7) {
 		return [d descriptionWithCalendarFormat: @"%A" timeZone: nil locale: nil];
-	return [d descriptionWithCalendarFormat: @"%d/%m/%y" timeZone: nil locale: nil];
+	}
+	return [formatter(NSDateFormatterShortStyle, NSDateFormatterNoStyle) stringFromDate: d];
 }
 
 NSString *
 MailLongDate(NSDate *d)
 {
-	if (d == nil)
+	if (d == nil) {
 		return @"";
-	return [d descriptionWithCalendarFormat: @"%A %e %B %Y at %H:%M" timeZone: nil locale: nil];
+	}
+	return [NSString stringWithFormat: @"%@ at %@", [formatter(NSDateFormatterFullStyle, NSDateFormatterNoStyle) stringFromDate: d],
+	    [formatter(NSDateFormatterNoStyle, NSDateFormatterShortStyle) stringFromDate: d]];
 }
 
 NSString *

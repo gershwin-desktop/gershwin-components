@@ -7,7 +7,7 @@
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_MailMessage
+TEST_TOOL_NAME = t_MailMessage t_MailDates
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../../Sources
 
@@ -18,5 +18,9 @@ include ../../system.make
 t_MailMessage_OBJC_FILES = t_MailMessage.m ../../Sources/MailMessage.m ../../Sources/MailUtil.m
 t_MailMessage_C_FILES = $(LIBETPAN_FILES)
 t_MailMessage_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
+
+t_MailDates_OBJC_FILES = t_MailDates.m ../../Sources/MailUtil.m
+t_MailDates_C_FILES = $(LIBETPAN_FILES)
+t_MailDates_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make
