@@ -51,6 +51,49 @@
 }
 @end
 
+/* Keeps the last samples written to the audio output */
+@interface TappedPlayer : StreamPlayer
+{
+@public
+  volatile int lastSample;
+  volatile int writes;
+}
+@end
+
+@implementation TappedPlayer
+- (BOOL)writeAudio:(const char *)bytes length:(int)length
+{
+  if (length >= 2)
+    {
+      lastSample = ((const int16_t *)bytes)[0];
+      writes++;
+    }
+  return [super writeAudio: bytes length: length];
+}
+@end
+
+/* Puts a fixed level on every sample, so its effect can be heard */
+@interface LevelProcessor : NSObject <StreamPlayerAudioProcessor>
+{
+@public
+  volatile int calls;
+  volatile int lastRate;
+}
+@end
+
+@implementation LevelProcessor
+- (void)processSamples:(int16_t *)samples frames:(int)frames sampleRate:(int)rate
+{
+  int i;
+  for (i = 0; i < frames * 2; i++)
+    {
+      samples[i] = 1000;
+    }
+  calls++;
+  lastRate = rate;
+}
+@end
+
 @interface StopRecorder : NSObject <StreamPlayerDelegate>
 {
 @public
@@ -414,6 +457,29 @@ int main(void)
     [sp setVolume: 0.7f];
     PASS(fabsf([sp volume] - 0.7f) < 0.001f, "fading leaves the volume alone");
   END_SET("fading")
+
+  START_SET("an audio processor")
+    TappedPlayer *sp = [[[TappedPlayer alloc] init] autorelease];
+    LevelProcessor *proc = [[LevelProcessor new] autorelease];
+    PASS([sp audioProcessor] == nil, "a new player has no processor");
+    [sp setAudioProcessor: proc];
+    PASS([sp audioProcessor] == proc, "the processor is kept");
+    [sp setAudioDriverName: @"null"];
+    [sp setVolume: 0.5f];
+    [sp playURL: wav];
+    spin(0.5);
+    PASS(proc->calls > 0 && proc->lastRate > 0,
+         "the processor sees the frames played (%d calls, %d Hz)", proc->calls, proc->lastRate);
+    PASS(sp->writes > 0 && sp->lastSample == 500,
+         "what it makes is heard, with the volume after it (%d)", sp->lastSample);
+    [sp setAudioProcessor: nil];
+    int calls = proc->calls;
+    [sp playURL: wav];
+    spin(0.5);
+    PASS(proc->calls == calls && sp->lastSample == 0,
+         "once removed it is no longer called (%d)", sp->lastSample);
+    [sp close];
+  END_SET("an audio processor")
 
   [[NSFileManager defaultManager] removeItemAtPath: wav error: NULL];
   [[NSFileManager defaultManager] removeItemAtPath: shortWav error: NULL];

@@ -13,6 +13,17 @@
 @class StreamPlayer;
 
 /**
+ * Shapes the sound before the volume and the fade apply: an equalizer, a
+ * loudness gain.  Called on the playback thread with interleaved stereo
+ * 16-bit samples, which it changes in place; it must not block.
+ */
+@protocol StreamPlayerAudioProcessor <NSObject>
+- (void)processSamples:(int16_t *)samples
+                frames:(int)frames
+            sampleRate:(int)sampleRate;
+@end
+
+/**
  * All delegate messages arrive on the main thread.  Messages that belong to
  * a stream that has since been replaced by -openURL:error: are dropped.
  */
@@ -160,6 +171,11 @@
     // ICY metadata tracking
     NSDictionary *_lastMetadata;
 
+    // Set from the main thread, used on the playback thread; guarded by
+    // _processorLock so it is never released while it runs
+    id<StreamPlayerAudioProcessor> _audioProcessor;
+    NSLock *_processorLock;
+
     // Generation counter - incremented by each openURL: so that delegate
     // messages still on their way from the previous stream are dropped.
     volatile NSUInteger _generation;
@@ -178,6 +194,8 @@
 /// The libao driver to play through ("alsa", "null"...); nil: libao's
 /// default.  Takes effect at the next stream.
 @property (nonatomic, copy) NSString *audioDriverName;
+/// Processes every frame heard, before the volume applies; retained.
+@property (retain) id<StreamPlayerAudioProcessor> audioProcessor;
 @property (nonatomic, readonly, copy) NSString *currentURL;
 /// YES if the stream contains a video track.
 @property (nonatomic, readonly) BOOL hasVideo;

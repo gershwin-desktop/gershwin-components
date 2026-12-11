@@ -113,6 +113,7 @@ static int interruptCallback(void *opaque)
         _pauseCondition = [[NSCondition alloc] init];
         _attempt = [[StreamOpenAttempt alloc] init];
         _seekLock = [[NSLock alloc] init];
+        _processorLock = [[NSLock alloc] init];
         _seekTarget = -1.0;
         _audioStreamIndex = -1;
         _videoStreamIndex = -1;
@@ -127,10 +128,31 @@ static int interruptCallback(void *opaque)
     [_attempt release];
     [_pauseCondition release];
     [_seekLock release];
+    [_audioProcessor release];
+    [_processorLock release];
     [super dealloc];
 }
 
 #pragma mark - Properties
+
+- (id<StreamPlayerAudioProcessor>)audioProcessor
+{
+    [_processorLock lock];
+    id<StreamPlayerAudioProcessor> p = [[_audioProcessor retain] autorelease];
+    [_processorLock unlock];
+    return p;
+}
+
+- (void)setAudioProcessor:(id<StreamPlayerAudioProcessor>)processor
+{
+    [processor retain];
+    [_processorLock lock];
+    id<StreamPlayerAudioProcessor> old = _audioProcessor;
+    _audioProcessor = processor;
+    [_processorLock unlock];
+    // Released outside the lock: the last release may take time
+    [old release];
+}
 
 - (BOOL)isPlaying
 {
@@ -988,6 +1010,9 @@ static int interruptCallback(void *opaque)
 
     int16_t *samples = (int16_t *)_audioBuffer;
     int sampleCount = converted * 2;  // stereo
+    [_processorLock lock];
+    [_audioProcessor processSamples:samples frames:converted sampleRate:_audioSampleRate];
+    [_processorLock unlock];
     float volume = _muted ? 0.0f : _volume;
     // The fade is interpolated across the frame, so it has no steps
     double now = monotonicSeconds();
