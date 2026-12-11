@@ -16,6 +16,7 @@
 #import "SLGlyphs.h"
 #import "SLImageTextCell.h"
 #import "SLInfoPanel.h"
+#import "SLTrash.h"
 #import "SLSmartPlaylistEditor.h"
 #import "AppearanceMetrics.h"
 
@@ -1077,16 +1078,42 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [alert setMessageText:[tracks count] == 1
         ? [NSString stringWithFormat:@"Remove \"%@\" from the library?", [tracks[0] displayName]]
         : [NSString stringWithFormat:@"Remove %lu songs from the library?", (unsigned long)[tracks count]]];
-    [alert setInformativeText:@"They are also removed from every playlist. The files stay where they are. Edit > Undo brings them back."];
-    [alert addButtonWithTitle:@"Remove"];
-    [alert addButtonWithTitle:@"Cancel"];
-    if ([alert runModal] != NSAlertFirstButtonReturn) {
+    NSMutableArray *paths = [NSMutableArray array];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (SLTrack *t in tracks) {
+        if ([t path] != nil && [fm fileExistsAtPath:[t path]]) {
+            [paths addObject:[t path]];
+        }
+    }
+    if ([paths count] > 0) {
+        [alert setInformativeText:@"They are also removed from every playlist. The files can stay where they are or go to the Trash. Edit > Undo brings everything back."];
+        [alert addButtonWithTitle:@"Keep Files"];
+        [alert addButtonWithTitle:@"Cancel"];
+        [alert addButtonWithTitle:@"Move to Trash"];
+    } else {
+        [alert setInformativeText:@"They are also removed from every playlist. Edit > Undo brings them back."];
+        [alert addButtonWithTitle:@"Remove"];
+        [alert addButtonWithTitle:@"Cancel"];
+    }
+    NSInteger answer = [alert runModal];
+    if (answer != NSAlertFirstButtonReturn && answer != NSAlertThirdButtonReturn) {
         return;
     }
     [_playback tracksWereRemoved:tracks];
+    // Moved before the songs leave the library, so a file that cannot
+    // move is never lost track of
+    NSDictionary *trashed = nil;
+    if (answer == NSAlertThirdButtonReturn) {
+        trashed = SLMoveFilesToTrash(paths, SLTrashFolder());
+    }
     // The pictures stay until quitting, for undo
     id removed = [[self library] removeTracksRemembering:tracks];
-    SLUndoRegisterRemoval([self library], removed, [tracks count] == 1 ? @"Remove Song" : @"Remove Songs");
+    SLUndoRegisterRemoval([self library], removed, trashed, [tracks count] == 1 ? @"Remove Song" : @"Remove Songs");
+    if (trashed != nil && [trashed count] < [paths count]) {
+        NSRunAlertPanel(@"Some files could not be moved to the Trash",
+                        @"%lu of %lu files stay where they were.", @"OK", nil, nil,
+                        (unsigned long)([paths count] - [trashed count]), (unsigned long)[paths count]);
+    }
     [_songTable deselectAll:nil];
 }
 

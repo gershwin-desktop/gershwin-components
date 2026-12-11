@@ -8,6 +8,7 @@
 #import "SLLibrary.h"
 #import "SLPlaylist.h"
 #import "SLTrack.h"
+#import "SLTrash.h"
 
 NSUndoManager *SLUndoManager(void)
 {
@@ -82,17 +83,34 @@ static NSDictionary *playlistSnapshot(SLLibrary *library, SLPlaylist *p)
 {
     SLLibrary *library = args[@"library"];
     id removed = args[@"removed"];
+    NSDictionary *moves = args[@"moves"];
+    // The files come back with the songs, or the songs would be missing
+    if (moves != nil) {
+        SLPutBackFromTrash(moves);
+    }
     [[SLUndoManager() prepareWithInvocationTarget:self]
-        removeAgain:@{@"library": library, @"tracks": removed[@"tracks"]}];
+        removeAgain:@{@"library": library, @"tracks": removed[@"tracks"], @"trash": @(moves != nil)}];
     [library restoreRemovedTracks:removed];
 }
 
 - (void)removeAgain:(NSDictionary *)args
 {
     SLLibrary *library = args[@"library"];
-    id removed = [library removeTracksRemembering:args[@"tracks"]];
-    [[SLUndoManager() prepareWithInvocationTarget:self]
-        restoreRemoved:@{@"library": library, @"removed": removed}];
+    NSArray *tracks = args[@"tracks"];
+    NSMutableDictionary *next = [NSMutableDictionary dictionary];
+    if ([args[@"trash"] boolValue]) {
+        NSMutableArray *paths = [NSMutableArray array];
+        for (SLTrack *t in tracks) {
+            if ([t path] != nil) {
+                [paths addObject:[t path]];
+            }
+        }
+        next[@"moves"] = SLMoveFilesToTrash(paths, SLTrashFolder());
+    }
+    id removed = [library removeTracksRemembering:tracks];
+    next[@"library"] = library;
+    next[@"removed"] = removed;
+    [[SLUndoManager() prepareWithInvocationTarget:self] restoreRemoved:next];
 }
 
 - (void)reinsertPlaylist:(NSDictionary *)args
@@ -140,14 +158,18 @@ void SLUndoRegisterPlaylistChange(SLLibrary *library, SLPlaylist *playlist, NSSt
     [um setActionName:actionName];
 }
 
-void SLUndoRegisterRemoval(SLLibrary *library, id removed, NSString *actionName)
+void SLUndoRegisterRemoval(SLLibrary *library, id removed, NSDictionary *trashed, NSString *actionName)
 {
     if ([removed[@"tracks"] count] == 0) {
         return;
     }
+    NSMutableDictionary *args = [NSMutableDictionary dictionaryWithDictionary:
+        @{@"library": library, @"removed": removed}];
+    if (trashed != nil) {
+        args[@"moves"] = trashed;
+    }
     NSUndoManager *um = SLUndoManager();
-    [[um prepareWithInvocationTarget:[SLUndoActions shared]]
-        restoreRemoved:@{@"library": library, @"removed": removed}];
+    [[um prepareWithInvocationTarget:[SLUndoActions shared]] restoreRemoved:args];
     [um setActionName:actionName];
 }
 

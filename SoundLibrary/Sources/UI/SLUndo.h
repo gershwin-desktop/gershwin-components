@@ -23,8 +23,10 @@ NSUndoManager *SLUndoManager(void);
 void SLUndoRegisterTrackEdit(SLLibrary *library, NSArray *tracks, NSString *actionName);
 /// Call before changing a plain playlist's songs or name.
 void SLUndoRegisterPlaylistChange(SLLibrary *library, SLPlaylist *playlist, NSString *actionName);
-/// Call after -removeTracksRemembering:, with what it returned.
-void SLUndoRegisterRemoval(SLLibrary *library, id removed, NSString *actionName);
+/// Call after -removeTracksRemembering:, with what it returned, and with
+/// what SLMoveFilesToTrash returned if the files went to the trash (nil
+/// otherwise): undo puts them back too.
+void SLUndoRegisterRemoval(SLLibrary *library, id removed, NSDictionary *trashed, NSString *actionName);
 /// Call before deleting a playlist.
 void SLUndoRegisterPlaylistDeletion(SLLibrary *library, SLPlaylist *playlist);
 /// Call after making a playlist.
