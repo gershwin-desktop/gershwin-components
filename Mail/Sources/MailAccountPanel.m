@@ -4,6 +4,7 @@
 #import "MailUtil.h"
 #import "MailViews.h"
 #import "MailOAuth.h"
+#import "AppearanceMetrics.h"
 #include <fcntl.h>
 #include <unistd.h>
 #include <dispatch/dispatch.h>
@@ -17,7 +18,7 @@ make_label(NSView *v, NSString *s, NSRect r, BOOL bold)
 	[l setSelectable: NO];
 	[l setBezeled: NO];
 	[l setDrawsBackground: NO];
-	[l setFont: bold ? [NSFont boldSystemFontOfSize: 12] : [NSFont systemFontOfSize: 12]];
+	[l setFont: bold ? METRICS_FONT_SYSTEM_BOLD_13 : METRICS_FONT_SYSTEM_REGULAR_13];
 	[l setAlignment: bold ? NSLeftTextAlignment : NSRightTextAlignment];
 	[v addSubview: l];
 	return l;
@@ -27,7 +28,7 @@ static NSTextField *
 make_field(NSView *v, NSRect r)
 {
 	NSTextField *f = [[[NSTextField alloc] initWithFrame: r] autorelease];
-	[f setFont: [NSFont systemFontOfSize: 12]];
+	[f setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[v addSubview: f];
 	return f;
 }
@@ -92,27 +93,33 @@ centered(CGFloat w, CGFloat h)
 	cancelPipe[0] = cancelPipe[1] = -1;
 	/* a panel, not a window: a window becoming key makes the Eau theme push the application's menu to the menu bar, and that
 	 * distributed-objects call crashed GNUstep base here twice (QEMU, 2026-11-08); a panel makes no push */
-	panel = [[MailKeyOrderPanel alloc] initWithContentRect: centered(480, 626)
+	/* laid out from the top on the desktop's metrics: a row is a 22 px field and 8 px of space, labels right-aligned
+	 * against the fields, the buttons at the bottom right */
+	const CGFloat lw = 120, fw = 320, row = METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_8;
+	const CGFloat W = METRICS_CONTENT_SIDE_MARGIN * 2 + lw + METRICS_SPACE_8 + fw, H = 586;
+	const CGFloat lx = METRICS_CONTENT_SIDE_MARGIN, fx = lx + lw + METRICS_SPACE_8, hostW = 200, portW = 56;
+	const CGFloat popH = METRICS_BUTTON_HEIGHT, popY = (METRICS_TEXT_INPUT_FIELD_HEIGHT - METRICS_BUTTON_HEIGHT) / 2;
+	panel = [[MailKeyOrderPanel alloc] initWithContentRect: centered(W, H)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask backing: NSBackingStoreBuffered defer: NO];
 	[panel setHidesOnDeactivate: NO];
 	[panel setDelegate: (id)self];
 	[panel setTitle: @"Mail Account"];
 	NSView *v = [panel contentView];
-	CGFloat y = 586, lx = 16, lw = 110, fx = 132, fw = 330;
+	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - 18;
 
 	make_label(v, @"Sign in to your mail account. iCloud and Yahoo need an app password.",
-	    NSMakeRect(lx, y, 448, 18), NO);
+	    NSMakeRect(lx, y, W - 2 * lx, 18), NO);
 	[[[v subviews] lastObject] setAlignment: NSLeftTextAlignment];
-	y -= 34;
-	make_label(v, @"Full Name:", NSMakeRect(lx, y, lw, 18), NO);
-	nameField = [make_field(v, NSMakeRect(fx, y - 2, fw, 22)) retain];
-	y -= 30;
-	make_label(v, @"Email Address:", NSMakeRect(lx, y, lw, 18), NO);
-	emailField = [make_field(v, NSMakeRect(fx, y - 2, fw, 22)) retain];
+	y -= METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
+	make_label(v, @"Full Name:", NSMakeRect(lx, y + 2, lw, 18), NO);
+	nameField = [make_field(v, NSMakeRect(fx, y, fw, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
+	y -= row;
+	make_label(v, @"Email Address:", NSMakeRect(lx, y + 2, lw, 18), NO);
+	emailField = [make_field(v, NSMakeRect(fx, y, fw, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
 	[emailField setDelegate: (id)self];
-	y -= 32;
-	make_label(v, @"Sign in with:", NSMakeRect(lx, y, lw, 18), NO);
-	authPopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(fx, y - 4, 200, 26) pullsDown: NO];
+	y -= row;
+	make_label(v, @"Sign in with:", NSMakeRect(lx, y + 2, lw, 18), NO);
+	authPopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(fx, y + popY, hostW, popH) pullsDown: NO];
 	[authPopup addItemWithTitle: @"Password"];
 	[authPopup addItemWithTitle: @"Google (OAuth)"];
 	[authPopup addItemWithTitle: @"Microsoft (OAuth)"];
@@ -120,66 +127,69 @@ centered(CGFloat w, CGFloat h)
 	[authPopup setAction: @selector(authChanged:)];
 	[authPopup setRefusesFirstResponder: YES];
 	[v addSubview: authPopup];
-	y -= 32;
-	make_label(v, @"Password:", NSMakeRect(lx, y, lw, 18), NO);
-	passField = [[NSSecureTextField alloc] initWithFrame: NSMakeRect(fx, y - 2, fw, 22)];
+	y -= row;
+	make_label(v, @"Password:", NSMakeRect(lx, y + 2, lw, 18), NO);
+	passField = [[NSSecureTextField alloc] initWithFrame: NSMakeRect(fx, y, fw, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+	[passField setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[v addSubview: passField];
 
-	y -= 38;
-	make_label(v, @"Incoming Mail (IMAP)", NSMakeRect(lx, y, 300, 18), YES);
-	y -= 28;
-	make_label(v, @"Server:", NSMakeRect(lx, y, lw, 18), NO);
-	imapHost = [make_field(v, NSMakeRect(fx, y - 2, 200, 22)) retain];
-	make_label(v, @"Port:", NSMakeRect(fx + 204, y, 36, 18), NO);
-	imapPort = [make_field(v, NSMakeRect(fx + 244, y - 2, 50, 22)) retain];
-	y -= 30;
-	make_label(v, @"User Name:", NSMakeRect(lx, y, lw, 18), NO);
-	imapUser = [make_field(v, NSMakeRect(fx, y - 2, 200, 22)) retain];
-	imapSec = [make_security(v, NSMakeRect(fx + 210, y - 4, 120, 26)) retain];
+	/* a server's host and port on one row, its user name and security on the next */
+	CGFloat portX = fx + fw - portW, secW = fw - hostW - METRICS_SPACE_8;
+	NSTextField **hosts[2] = { &imapHost, &smtpHost }, **ports[2] = { &imapPort, &smtpPort }, **users[2] = { &imapUser, &smtpUser };
+	NSPopUpButton **secs[2] = { &imapSec, &smtpSec };
+	NSString *heads[2] = { @"Incoming Mail (IMAP)", @"Outgoing Mail (SMTP)" };
+	int k;
+	for (k = 0; k < 2; k++) {
+		y -= METRICS_SPACE_20 + 18;
+		make_label(v, heads[k], NSMakeRect(lx, y, W - 2 * lx, 18), YES);
+		y -= METRICS_SPACE_8 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
+		make_label(v, @"Server:", NSMakeRect(lx, y + 2, lw, 18), NO);
+		*hosts[k] = [make_field(v, NSMakeRect(fx, y, hostW, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
+		make_label(v, @"Port:", NSMakeRect(fx + hostW, y + 2, portX - fx - hostW - METRICS_SPACE_8, 18), NO);
+		*ports[k] = [make_field(v, NSMakeRect(portX, y, portW, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
+		y -= row;
+		make_label(v, @"User Name:", NSMakeRect(lx, y + 2, lw, 18), NO);
+		*users[k] = [make_field(v, NSMakeRect(fx, y, hostW, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
+		*secs[k] = [make_security(v, NSMakeRect(fx + hostW + METRICS_SPACE_8, y + popY, secW, popH)) retain];
+	}
 
-	y -= 38;
-	make_label(v, @"Outgoing Mail (SMTP)", NSMakeRect(lx, y, 300, 18), YES);
-	y -= 28;
-	make_label(v, @"Server:", NSMakeRect(lx, y, lw, 18), NO);
-	smtpHost = [make_field(v, NSMakeRect(fx, y - 2, 200, 22)) retain];
-	make_label(v, @"Port:", NSMakeRect(fx + 204, y, 36, 18), NO);
-	smtpPort = [make_field(v, NSMakeRect(fx + 244, y - 2, 50, 22)) retain];
-	y -= 30;
-	make_label(v, @"User Name:", NSMakeRect(lx, y, lw, 18), NO);
-	smtpUser = [make_field(v, NSMakeRect(fx, y - 2, 200, 22)) retain];
-	smtpSec = [make_security(v, NSMakeRect(fx + 210, y - 4, 120, 26)) retain];
-
-	y -= 36;
-	make_label(v, @"Other Addresses:", NSMakeRect(lx, y, lw, 18), NO);
-	aliasField = [make_field(v, NSMakeRect(fx, y - 2, fw, 22)) retain];
+	y -= METRICS_SPACE_20 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
+	make_label(v, @"Other Addresses:", NSMakeRect(lx, y + 2, lw, 18), NO);
+	aliasField = [make_field(v, NSMakeRect(fx, y, fw, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
 	[[aliasField cell] setPlaceholderString: @"me@example.org, Me <work@example.com>"];
-	y -= 34;
-	make_label(v, @"Signature:", NSMakeRect(lx, y, lw, 18), NO);
-	NSScrollView *ss = [[[NSScrollView alloc] initWithFrame: NSMakeRect(fx, y - 50, fw, 70)] autorelease];
+	y -= METRICS_SPACE_8 + 70;
+	make_label(v, @"Signature:", NSMakeRect(lx, y + 70 - 20, lw, 18), NO);
+	NSScrollView *ss = [[[NSScrollView alloc] initWithFrame: NSMakeRect(fx, y, fw, 70)] autorelease];
 	[ss setHasVerticalScroller: YES];
 	[ss setBorderType: NSBezelBorder];
 	sigView = [[NSTextView alloc] initWithFrame: NSMakeRect(0, 0, [ss contentSize].width, [ss contentSize].height)];
 	[sigView setRichText: NO];
-	[sigView setFont: [NSFont systemFontOfSize: 12]];
+	[sigView setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[sigView setVerticallyResizable: YES];
 	[sigView setHorizontallyResizable: NO];
 	[sigView setAutoresizingMask: NSViewWidthSizable];
 	[[sigView textContainer] setWidthTracksTextView: YES];
 	[ss setDocumentView: sigView];
 	[v addSubview: ss];
-	y -= 60;
-	message = [make_label(v, @"", NSMakeRect(lx, y - 14, 448, 34), NO) retain];
+
+	/* what the sign-in is doing, or why it failed, between the fields and the buttons */
+	CGFloat by = METRICS_CONTENT_BOTTOM_MARGIN;
+	CGFloat my = by + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+	message = [make_label(v, @"", NSMakeRect(lx, my, W - 2 * lx, y - METRICS_SPACE_12 - my), NO) retain];
 	[message setAlignment: NSLeftTextAlignment];
+	[message setFont: METRICS_FONT_SYSTEM_REGULAR_11];
 	[message setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
 
-	okButton = [[NSButton alloc] initWithFrame: NSMakeRect(372, 12, 92, 28)];
+	CGFloat bw = METRICS_BUTTON_MIN_WIDTH;
+	okButton = [[NSButton alloc] initWithFrame: NSMakeRect(W - lx - bw, by, bw, METRICS_BUTTON_HEIGHT)];
 	[okButton setTitle: @"Sign In"];
 	[okButton setBezelStyle: NSRoundedBezelStyle];
 	[okButton setKeyEquivalent: @"\r"];
 	[okButton setTarget: self];
 	[okButton setAction: @selector(signIn:)];
 	[v addSubview: okButton];
-	cancelButton = [[NSButton alloc] initWithFrame: NSMakeRect(274, 12, 92, 28)];
+	cancelButton = [[NSButton alloc] initWithFrame: NSMakeRect(W - lx - 2 * bw - METRICS_BUTTON_HORIZ_INTERSPACE, by, bw,
+	    METRICS_BUTTON_HEIGHT)];
 	[cancelButton setTitle: @"Cancel"];
 	[cancelButton setBezelStyle: NSRoundedBezelStyle];
 	[cancelButton setKeyEquivalent: @"\e"];
