@@ -931,25 +931,31 @@ static SLTrack *trackAtRow(sqlite3_stmt *s)
         }
     }
 
-    NSMutableIndexSet *seen = [NSMutableIndexSet indexSet];
-    for (SLTrack *t in [library tracks]) {
-        NSUInteger row = (NSUInteger)t.storeRow;
-        if (t.storeRow <= 0 || ![_storedTrackRows containsIndex:row] || [seen containsIndex:row]) {
+    // Rows are never given twice (a copy of a song has none), so when
+    // as many songs as stored rows are found, none was removed, and the
+    // rows seen need not be collected: the common case, a play, stays
+    // a single pass
+    NSArray *tracks = [library tracks];
+    for (SLTrack *t in tracks) {
+        if (t.storeRow <= 0 || ![_storedTrackRows containsIndex:(NSUInteger)t.storeRow]) {
             // New, or back (undo) after its row was deleted
             t.storeRow = _nextTrackRow++;
-            row = (NSUInteger)t.storeRow;
             [changes->_insertedTracks addObject:[self snapshotOfTrack:t row:t.storeRow]];
-            [_storedTrackRows addIndex:row];
+            [_storedTrackRows addIndex:(NSUInteger)t.storeRow];
+            t.storedRevision = t.revision;
         } else if (t.revision != t.storedRevision) {
             [changes->_updatedTracks addObject:[self snapshotOfTrack:t row:t.storeRow]];
+            t.storedRevision = t.revision;
         }
-        t.storedRevision = t.revision;
-        [seen addIndex:row];
     }
-    NSMutableIndexSet *gone = [_storedTrackRows mutableCopy];
-    [gone removeIndexes:seen];
-    [changes->_deletedTrackRows addIndexes:gone];
-    [_storedTrackRows removeIndexes:gone];
+    if ([_storedTrackRows count] != [tracks count]) {
+        NSMutableIndexSet *gone = [_storedTrackRows mutableCopy];
+        for (SLTrack *t in tracks) {
+            [gone removeIndex:(NSUInteger)t.storeRow];
+        }
+        [changes->_deletedTrackRows addIndexes:gone];
+        [_storedTrackRows removeIndexes:gone];
+    }
 
     NSMutableSet *seenPlaylists = [NSMutableSet set];
     NSArray *playlists = [library playlists];
