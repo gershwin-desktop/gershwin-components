@@ -1031,8 +1031,17 @@ step_in(NSArray *order, NSView *v, int step)
 	for (i = 0; i < n; i++) {
 		NSView *o = [order objectAtIndex: i];
 		/* v may be the view itself or something inside it (an NSTextView in its scroll view) */
-		if (o == v || [v isDescendantOf: o] || [o isDescendantOf: v])
-			return [order objectAtIndex: (i + n + step) % n];
+		if (o == v || [v isDescendantOf: o] || [o isDescendantOf: v]) {
+			/* skip what cannot take typing now, as the password under OAuth: Tab would stay put */
+			NSUInteger k;
+			for (k = 1; k < n; k++) {
+				NSView *c = [order objectAtIndex: (i + n + step * (int)k) % n];
+				if (![c isHiddenOrHasHiddenAncestor] && (![c isKindOfClass: [NSControl class]] || [(NSControl *)c isEnabled])) {
+					return c;
+				}
+			}
+			return o;
+		}
 	}
 	return nil;
 }
