@@ -37,12 +37,10 @@ static const float kCompactHeight = kHeaderHeight + METRICS_SPACE_16 + kDetailsR
 static const float kExpandedHeight = kHeaderHeight + METRICS_SPACE_16 + kDetailsRowHeight
                                     + METRICS_SPACE_16 + kDetailsBoxHeight
                                     + METRICS_SPACE_16 + kFooterHeight;
-// The Eau theme draws the disclosure triangle at 40% of its button's frame
-// (Eau+Button.m _eau_drawDisclosureArrow), so the stock 13x13 GNUstep
-// disclosure button renders a ~5pt glyph - much smaller and fainter than the
-// handoff mockup's bold, nearly edge-to-edge triangle. Sizing the button up
-// is the only lever this theme call exposes for that.
-static const float kDisclosureSide = 24.0;
+// The standard disclosure button: the Eau theme fills 70% of it
+// (Eau+Button.m _eau_drawDisclosureArrow), a 9 pt triangle the size of the
+// text beside it. A larger button drew a triangle twice that size.
+static const float kDisclosureSide = 13.0;
 
 // GNUstep's NSView -alphaValue is a documented no-op (there is no layer
 // backing yet), so fading the details box in/out cannot be done by animating
@@ -190,7 +188,7 @@ static int savedStdoutFd = -1;
     NSButton *okButton;
     NSButton *cancelButton;
     NSButton *detailsButton;
-    NSTextField *detailsLabel;
+    NSButton *detailsLabel;   // the word beside the triangle opens the details too
     NSTextField *commandLabel;
     NSScrollView *commandScrollView;
     NSString *sudoCommand;
@@ -226,6 +224,7 @@ static int savedStdoutFd = -1;
 - (void)okClicked:(id)sender;
 - (void)cancelClicked:(id)sender;
 - (void)detailsClicked:(id)sender;
+- (void)detailsLabelClicked:(id)sender;
 - (void)detailsAnimTick:(NSTimer *)stepTimer;
 - (void)applicationWillFinishLaunching:(NSNotification *)notification;
 - (void)applicationDidFinishLaunching:(NSNotification *)notification;
@@ -444,15 +443,24 @@ static int savedStdoutFd = -1;
     [detailsButton setAutoresizingMask:NSViewMinYMargin];
     [contentView addSubview:detailsButton];
 
-    NSRect detailsLabelRect = NSMakeRect(NSMaxX(detailsRect) + METRICS_SPACE_8, detailsRowY,
+    // the closed triangle is 6 pt wide in its 13 pt button and the label's
+    // cell insets its title by 3 pt, so this leaves the word about 5 pt from
+    // the triangle's tip, as a disclosure row has it
+    NSRect detailsLabelRect = NSMakeRect(NSMaxX(detailsRect) - 1.0, detailsRowY,
                                           100.0, kDetailsRowHeight);
-    detailsLabel = [[NSTextField alloc] initWithFrame:detailsLabelRect];
-    [detailsLabel setStringValue:@"Details"];
+    // a borderless button, so a click on the word opens the details as a
+    // click on the small triangle does
+    detailsLabel = [[NSButton alloc] initWithFrame:detailsLabelRect];
+    [detailsLabel setTitle:@"Details"];
     [detailsLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
-    [detailsLabel setBezeled:NO];
-    [detailsLabel setDrawsBackground:NO];
-    [detailsLabel setEditable:NO];
-    [detailsLabel setSelectable:NO];
+    [detailsLabel setBordered:NO];
+    [detailsLabel setAlignment:NSLeftTextAlignment];
+    [detailsLabel setRefusesFirstResponder:YES];
+    [detailsLabel sizeToFit];
+    [detailsLabel setFrame:NSMakeRect(NSMinX(detailsLabelRect), detailsRowY,
+                                      NSWidth([detailsLabel frame]), kDetailsRowHeight)];
+    [detailsLabel setTarget:self];
+    [detailsLabel setAction:@selector(detailsLabelClicked:)];
     [detailsLabel setAutoresizingMask:NSViewMinYMargin];
     [contentView addSubview:detailsLabel];
 
@@ -631,6 +639,13 @@ static int savedStdoutFd = -1;
     [sudoCommand release];
     [requesterName release];
     [super dealloc];
+}
+
+- (void)detailsLabelClicked:(id)sender
+{
+    // the triangle shows the state, so flip it as its own click would
+    [detailsButton setState:([detailsButton state] == NSOnState) ? NSOffState : NSOnState];
+    [self detailsClicked:detailsButton];
 }
 
 - (void)detailsClicked:(id)sender
