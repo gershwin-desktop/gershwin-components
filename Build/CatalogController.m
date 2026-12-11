@@ -358,6 +358,8 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
         [_buildButton setEnabled:NO];
     }
     [_emptyLabel setHidden:([_filteredEntries count] > 0 || [_entries count] == 0)];
+    // Stripes behind the message would read as blank rows.
+    [_tableView setUsesAlternatingRowBackgroundColors:[_emptyLabel isHidden]];
 }
 
 #pragma mark - Actions
