@@ -902,7 +902,10 @@ static void DrawShadeGradient(NSRect r, CGFloat startAlpha, CGFloat endAlpha, CG
 {
   for (NSInteger i = 0; i < (NSInteger)[_bookRects count]; i++)
     {
-      if (NSMouseInRect(p, [self coverRectForBookAtIndex:i], YES))
+      // The book's whole frame first: only the book under the pointer needs
+      // its cover, to know the cover's shape
+      if (NSMouseInRect(p, [_bookRects[i] rectValue], YES)
+          && NSMouseInRect(p, [self coverRectForBookAtIndex:i], YES))
         {
           return i;
         }
