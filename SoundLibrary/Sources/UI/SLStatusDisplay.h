@@ -11,6 +11,17 @@
 
 @class SLStatusDisplay;
 
+/// Where each part of the display goes, in its flipped coordinates.  In
+/// the slim display the title and subtitle share the title rect and the
+/// subtitle rect is empty.
+typedef struct {
+    NSRect title;
+    NSRect subtitle;
+    NSRect elapsed;
+    NSRect bar;
+    NSRect remaining;
+} SLStatusDisplayLayout;
+
 @protocol SLStatusDisplayDelegate <NSObject>
 /// The user dragged or clicked the position bar.
 - (void)statusDisplay:(SLStatusDisplay *)display seekTo:(double)value;
@@ -37,6 +48,10 @@
 /// One line of text, the title and the subtitle side by side, above the
 /// position: what fits the height of a toolbar.
 @property (nonatomic, assign) BOOL slim;
+/// The parts' places for the current size, type and position.
+- (SLStatusDisplayLayout)displayLayout;
+/// The radius of the knob on the position bar.
+- (CGFloat)knobRadius;
 @end
 
 #endif /* SLStatusDisplay_h */

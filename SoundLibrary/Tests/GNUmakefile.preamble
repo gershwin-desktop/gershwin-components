@@ -6,7 +6,8 @@
 # Settings for SoundLibrary's unit tests.  gnustep-tests regenerates
 # GNUmakefile on every run, so everything a tool needs beyond its own
 # t_*.m lives here.  Run them with "gnustep-tests --sequential ." (the
-# tools share sources), headless.  The model is ARC and Foundation only;
+# tools share sources), headless except t_SLStatusDisplay (DISPLAY set
+# to a private Xvfb).  The model is ARC and Foundation only;
 # the test tools stay MRC, as Testing.h expects; Player's engine is MRC.
 #
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
@@ -50,3 +51,10 @@ t_SLTagWriter_OBJC_FILES += ../Sources/Import/SLConverter.m ../Sources/Import/SL
 ../Sources/Import/SLTagWriter.m_FILE_FLAGS += -fobjc-arc
 ADDITIONAL_INCLUDE_DIRS += -I../Sources/Import
 t_SLTagWriter_TOOL_LIBS += -lavformat -lavcodec -lavutil -lswresample
+
+# The now playing display draws text, so it needs the GUI library
+t_SLStatusDisplay_OBJC_FILES += ../Sources/UI/SLStatusDisplay.m ../Sources/UI/SLGlyphs.m
+../Sources/UI/SLStatusDisplay.m_FILE_FLAGS += -fobjc-arc
+../Sources/UI/SLGlyphs.m_FILE_FLAGS += -fobjc-arc
+ADDITIONAL_INCLUDE_DIRS += -I../Sources/UI
+t_SLStatusDisplay_TOOL_LIBS += -lgnustep-gui

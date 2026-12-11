@@ -12,7 +12,7 @@
 static NSString *const kMiniShownKey = @"SoundLibraryMiniPlayerShown";
 static const CGFloat kMiniWidth = 430;
 // The display, with METRICS_SPACE_8 around it, sets the window's height
-static const CGFloat kMiniDisplayHeight = 40;
+static const CGFloat kMiniDisplayHeight = 56;
 static const CGFloat kMiniPlayDiameter = 30;
 static const CGFloat kMiniSkipDiameter = 24;
 static const CGFloat kMiniVolumeWidth = 64;
