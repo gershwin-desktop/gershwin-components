@@ -28,7 +28,11 @@ the originals, and show or export them.
   arrow keys; search over titles, keywords, descriptions, cameras, event
   and file names.
 - **Viewing**: double-click opens a photo large, with previous and next.
-  A full screen slideshow cross-fades from photo to photo.
+  A full screen slideshow, drawn with OpenGL, slowly pans and zooms
+  over each photo (the Ken Burns effect) and dissolves or fades through
+  black into the next, with music from a SoundLibrary playlist or chosen
+  songs if wanted (played with Player's engine; the music library is
+  only read), the photos spread over the music's length on request.
 - **Information**: title, 0 to 5 stars, keywords and description, and an
   Info panel with the pixel size, file details, and the date, camera and
   exposure read from the EXIF data (parsed in the program, no extra

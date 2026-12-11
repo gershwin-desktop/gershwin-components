@@ -16,6 +16,9 @@
 #import "PLExportPanel.h"
 #import "PLSmartAlbumEditor.h"
 #import "PLSlideshow.h"
+#import "PLSlideshowPanel.h"
+#import "PLSlideshowSettings.h"
+#import "PLSoundtrackPlayer.h"
 #import "PLPreferencesWindow.h"
 #import "PLPrompt.h"
 #import "AppearanceMetrics.h"
@@ -486,9 +489,15 @@
     if ([photos count] == 0) {
         return;
     }
-    double seconds = [[NSUserDefaults standardUserDefaults] doubleForKey:PLDefaultsSlideSeconds];
+    NSArray *songs = nil;
+    PLSlideshowSettings *settings = [PLSlideshowPanel runForCount:[photos count] over:self.window songs:&songs];
+    if (settings == nil) {
+        return;
+    }
+    // nil when there is no music, or none of it can be found
+    PLSoundtrackPlayer *soundtrack = [songs count] > 0 ? [[PLSoundtrackPlayer alloc] initWithSongs:songs] : nil;
     self.slideshow = [[PLSlideshow alloc] initWithPhotos:photos start:start thumbnails:self.thumbnails
-                                                 seconds:seconds > 0 ? seconds : 3];
+                                                settings:settings soundtrack:soundtrack];
     self.slideshow.delegate = self;
     [self.infoPanel close];
     [self.adjustPanel close];
