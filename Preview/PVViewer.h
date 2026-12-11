@@ -12,6 +12,7 @@
 #import <AppKit/AppKit.h>
 #import "PVViews.h"
 #import "PVContents.h"
+#import "PVResults.h"
 
 @class PVPDFDocument;
 @class PVPDFFile;
@@ -20,7 +21,8 @@
 /* Posted when a viewer's window has closed. */
 extern NSString *const PVViewerClosedNotification;
 
-@interface PVViewer : NSObject <PVViewsOwner, PVContentsOwner>
+@interface PVViewer : NSObject <PVViewsOwner, PVContentsOwner,
+                                PVResultsOwner>
 {
   NSString *path;
   BOOL isPDF;
@@ -60,6 +62,8 @@ extern NSString *const PVViewerClosedNotification;
   BOOL contentsShown;
   PVPDFFile *outlineFile;	/* whose outline contents shows */
   NSDictionary *outlinePages;	/* page object number -> index now */
+  PVResultsView *results;	/* the matches, while searching */
+  NSMutableDictionary *contexts;	/* match index -> words around it */
 
   NSPanel *infoPanel;
   PVSlideshow *slideshow;

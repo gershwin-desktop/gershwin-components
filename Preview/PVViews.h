@@ -99,6 +99,8 @@ typedef enum
 - (NSIndexSet *) selectedIndexes;
 /* Chooses rows; the first becomes the current one. */
 - (void) setSelectedIndexes: (NSIndexSet *)indexes;
+/* Scrolls the current row into view, as after being shown again. */
+- (void) revealSelected;
 @end
 
 /* ---- the status bar ----------------------------------------------------- */

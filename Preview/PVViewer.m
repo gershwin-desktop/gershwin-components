@@ -106,6 +106,10 @@ PVQuoted (NSString *s)
   contents = [[PVContentsView alloc] initWithFrame:
                                        NSMakeRect (0, 0, PVSidebarWidth, 100)
                                              owner: self];
+  results = [[PVResultsView alloc] initWithFrame:
+                                     NSMakeRect (0, 0, PVSidebarWidth, 100)
+                                           owner: self];
+  contexts = [[NSMutableDictionary alloc] init];
 
   scroll = [[NSScrollView alloc] initWithFrame:
                                    NSMakeRect (PVSidebarWidth,
@@ -410,6 +414,8 @@ PVAskPassword (NSString *name, BOOL wrong)
   RELEASE (sideScroll);
   RELEASE (sidebar);
   RELEASE (contents);
+  RELEASE (results);
+  RELEASE (contexts);
   RELEASE (outlineFile);
   RELEASE (outlinePages);
   RELEASE (scroll);
@@ -457,7 +463,7 @@ PVAskPassword (NSString *name, BOOL wrong)
 {
   NSRect b = [[window contentView] bounds];
   CGFloat side = !sidebarShown ? 0
-    : contentsShown ? PVContentsWidth : PVSidebarWidth;
+    : (contentsShown || [self searching]) ? PVContentsWidth : PVSidebarWidth;
   CGFloat mainHeight = b.size.height - PVToolbarHeight - PVStatusHeight;
 
   [toolbar setFrame: NSMakeRect (0, 0, b.size.width, PVToolbarHeight)];
@@ -468,7 +474,9 @@ PVAskPassword (NSString *name, BOOL wrong)
                                 b.size.width - side, mainHeight)];
   [status setFrame: NSMakeRect (side, b.size.height - PVStatusHeight,
                                 b.size.width - side, PVStatusHeight)];
-  if (sidebarShown && contentsShown)
+  if (sidebarShown && [self searching])
+    [results reload];
+  else if (sidebarShown && contentsShown)
     [contents reload];
   else if (sidebarShown)
     [sidebar reload];
@@ -490,6 +498,7 @@ PVAskPassword (NSString *name, BOOL wrong)
   [toolbar setNeedsDisplay: YES];
   [sidebar setNeedsDisplay: YES];
   [contents setNeedsDisplay: YES];
+  [results setNeedsDisplay: YES];
   [status setNeedsDisplay: YES];
   [[scroll documentView] setNeedsDisplay: YES];
   if (infoPanel != nil && [infoPanel isVisible])
@@ -635,26 +644,111 @@ static const double PVZooms[] = {
 - (void) showContents: (BOOL)flag
 {
   contentsShown = flag && isPDF;
+  /* Choosing either ends a search, whose results had their place. */
+  if ([self searching])
+    {
+      [[toolbar searchField] setStringValue: @""];
+      [self runSearch];
+    }
   if (contentsShown)
-    {
-      [self readOutline];
-      [sideScroll setDocumentView: contents];
-      [contents setCurrentPage: currentPage];
-    }
-  else
-    {
-      [sideScroll setDocumentView: sidebar];
-    }
+    [self readOutline];
+  [self placeSideView];
   if (!sidebarShown)
-    {
-      [self toggleSidebar: nil];
-    }
+    [self toggleSidebar: nil];
   else
+    [self layoutViews];
+  [window makeFirstResponder: [sideScroll documentView]];
+}
+
+/* A PDF being searched shows its matches in the sidebar until the
+   search is cleared, as the thumbnails or the contents did before. */
+- (BOOL) searching
+{
+  return isPDF && [query length] > 0;
+}
+
+- (void) placeSideView
+{
+  NSView *v = [self searching] ? (NSView *) results
+    : contentsShown ? (NSView *) contents : (NSView *) sidebar;
+
+  if ([sideScroll documentView] == v)
+    return;
+  [sideScroll setDocumentView: v];
+  [self layoutViews];
+  /* The page shown may have changed while the thumbnails were away. */
+  if (v == sidebar)
+    [sidebar revealSelected];
+  else if (v == contents)
+    [contents setCurrentPage: currentPage];
+}
+
+- (NSUInteger) resultsCount
+{
+  return [matches count];
+}
+
+- (NSString *) resultsPageLabel: (NSUInteger)i
+{
+  return [NSString stringWithFormat: @"Page %d",
+                   ((PVMatch *) [matches objectAtIndex: i])->page + 1];
+}
+
+/* About forty characters before the match and sixty after, on one line,
+   from the page's text around the match's first glyph. */
+- (NSString *) resultsContext: (NSUInteger)i match: (NSRange *)range
+{
+  NSNumber *key = [NSNumber numberWithUnsignedInteger: i];
+  NSArray *known = [contexts objectForKey: key];
+  PVMatch *m = [matches objectAtIndex: i];
+  PVPageText *t;
+  NSMutableString *s;
+  NSRange found;
+  int g, from;
+
+  if (known != nil)
     {
-      [self layoutViews];
+      *range = [[known objectAtIndex: 1] rangeValue];
+      return [known objectAtIndex: 0];
     }
-  [window makeFirstResponder: contentsShown ? (NSView *) contents
-                                            : (NSView *) sidebar];
+  *range = NSMakeRange (0, [query length]);
+  t = [pdf textOfPage: m->page];
+  g = t == nil ? -1 : [t glyphNearest:
+                           NSMakePoint (NSMinX (m->rect) + 0.5,
+                                        NSMidY (m->rect))];
+  if (g < 0)
+    return query;
+  from = MAX (0, g - 40);
+  s = [NSMutableString string];
+  if (g > from)
+    {
+      [s appendString: [t stringFrom: from to: g - 1]];
+      if (t->text.flags[g - 1] & (PVGlyphSpace | PVGlyphLine))
+        [s appendString: @" "];
+    }
+  found = NSMakeRange ([s length], 0);
+  [s appendString: [t stringFrom: g
+                               to: MIN (t->text.count - 1,
+                                        g + (int) [query length] + 60)]];
+  [s replaceOccurrencesOfString: @"\n" withString: @" "
+                        options: 0 range: NSMakeRange (0, [s length])];
+  /* The match where its glyph is, else wherever the text has it. */
+  found = [s rangeOfString: query
+                   options: NSCaseInsensitiveSearch | NSAnchoredSearch
+                     range: NSMakeRange (found.location,
+                                         [s length] - found.location)];
+  if (found.location == NSNotFound)
+    found = [s rangeOfString: query options: NSCaseInsensitiveSearch];
+  *range = found;
+  [contexts setObject: [NSArray arrayWithObjects:
+                                  s, [NSValue valueWithRange: found], nil]
+               forKey: key];
+  return s;
+}
+
+- (void) resultsChose: (NSUInteger)i
+{
+  [self showMatch: (NSInteger) i];
 }
 
 - (void) showThumbnails: (id)sender
@@ -1642,6 +1736,7 @@ PVAskPage (int current, int count)
     % [matches count];
   [pdfCanvas setMatches: matches current: matchIndex];
   [pdfCanvas revealMatch: [matches objectAtIndex: matchIndex]];
+  [results setCurrent: matchIndex];
   [toolbar setMatchText: [NSString stringWithFormat: @"%ld of %lu",
                                    (long) matchIndex + 1,
                                    (unsigned long) [matches count]]];
@@ -1681,6 +1776,10 @@ PVAskPage (int current, int count)
     return;
   ASSIGN (query, q);
   ASSIGN (matches, [pdf search: q]);
+  [contexts removeAllObjects];
+  [results setCurrent: -1];
+  [self placeSideView];
+  [results reload];
   if ([q length] == 0)
     {
       DESTROY (matches);

@@ -461,6 +461,11 @@ PVShadow (NSRect r, NSColor *behind)
     [self scrollRectToVisible: NSInsetRect ([self rowRect: index], 0, -4)];
 }
 
+- (void) revealSelected
+{
+  [self reveal: selected];
+}
+
 - (void) setSelectedIndex: (NSInteger)index
 {
   if (index == selected && (index < 0 || [selection containsIndex: index]))
