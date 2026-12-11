@@ -25,7 +25,9 @@ typedef NS_ENUM(NSInteger, SLSourceKind) {
 typedef NS_ENUM(NSInteger, SLViewMode) {
     SLViewModeList,
     SLViewModeGrid,
-    SLViewModeFlow
+    SLViewModeFlow,
+    /// The list with each album's cover beside its songs
+    SLViewModeAlbum
 };
 
 /// The raw values are kept in the defaults.
@@ -114,6 +116,8 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode);
 @property (nonatomic, readonly) BOOL showsBrowser;
 @property (nonatomic, readonly) BOOL showsFlow;
 @property (nonatomic, readonly) BOOL showsGrid;
+/// The list grouped by album, the cover beside each group.
+@property (nonatomic, readonly) BOOL showsAlbums;
 @property (nonatomic, readonly) BOOL showsArtwork;
 @property (nonatomic, readonly) BOOL viewModesEnabled;
 @property (nonatomic, readonly) BOOL browserEnabled;

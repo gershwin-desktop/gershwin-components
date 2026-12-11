@@ -16,6 +16,7 @@
 #import "ItemFlowView.h"
 
 @class SLLibrary;
+@class SLAlbumRowLayout;
 
 /// The top and bottom bars: a quiet gray gradient with a hairline on the
 /// side that meets the list.
@@ -126,7 +127,12 @@ extern NSString *const SLPlaylistsPboardType;
 
 // What the list shows
 @property (nonatomic, copy) NSArray *sourceTracks;     // before search and browser
-@property (nonatomic, copy) NSArray *displayedTracks;  // the rows
+@property (nonatomic, copy) NSArray *displayedTracks;  // the songs, in the order shown
+/// The list's rows: the songs, or in the Album view the songs of each
+/// album and NSNull where an album is padded to its cover's height.
+@property (nonatomic, copy) NSArray *songRows;
+/// The Album view's rows by album, nil in the other views.
+@property (nonatomic, strong) SLAlbumRowLayout *albumLayout;
 @property (nonatomic, copy) NSArray *albums;           // of the rows, for flow and grid
 @property (nonatomic, copy) NSString *sortKey;
 @property (nonatomic, assign) BOOL sortAscending;
@@ -188,6 +194,10 @@ extern NSString *const SLPlaylistsPboardType;
 - (void)playSelectionOrList;
 - (void)selectTrackInList:(SLTrack *)track;
 - (void)syncFlowToSelection;
+/// Whether the list is grouped by album beside the covers.
+- (BOOL)groupsByAlbum;
+/// Adds or removes the column the covers are drawn in.
+- (void)showAlbumColumn:(BOOL)show;
 /// Album Flow again from the albums, pictures included.
 - (void)reloadFlow;
 /// The browser's columns from left to right (SLBrowserColumn numbers).

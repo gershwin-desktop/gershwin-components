@@ -70,6 +70,7 @@
 - (IBAction)delete:(id)sender;
 - (IBAction)selectAll:(id)sender;
 - (IBAction)showAsList:(id)sender;
+- (IBAction)showAsAlbums:(id)sender;
 - (IBAction)showAsGrid:(id)sender;
 - (IBAction)showAsFlow:(id)sender;
 - (IBAction)toggleBrowser:(id)sender;

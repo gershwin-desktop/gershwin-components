@@ -27,7 +27,8 @@ NSString *SLViewModeKey(SLSourceKind kind, NSString *playlistID)
 
 static BOOL isViewMode(NSInteger mode)
 {
-    return mode == SLViewModeList || mode == SLViewModeGrid || mode == SLViewModeFlow;
+    return mode == SLViewModeList || mode == SLViewModeGrid || mode == SLViewModeFlow
+        || mode == SLViewModeAlbum;
 }
 
 SLViewMode SLStoredViewMode(NSDictionary *modes, NSString *key, SLViewMode fallback)
@@ -131,6 +132,7 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
     SLViewMode mode = songs ? in.viewMode : SLViewModeList;
     _showsFlow = mode == SLViewModeFlow;
     _showsGrid = mode == SLViewModeGrid;
+    _showsAlbums = mode == SLViewModeAlbum;
     _showsArtwork = in.artworkWanted;
 
     if (in.rowCount > 0) {

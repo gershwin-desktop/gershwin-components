@@ -143,6 +143,10 @@ int main(void)
                "the scope is named in the field");
     in.viewMode = SLViewModeGrid;
     PASS([SLViewState stateWithInputs: in].showsGrid, "the album grid");
+    in.viewMode = SLViewModeAlbum;
+    s = [SLViewState stateWithInputs: in];
+    PASS(s.showsAlbums && !s.showsGrid && !s.showsFlow, "the list grouped by album");
+    in.viewMode = SLViewModeGrid;
     in.source = SLSourceRadio;
     s = [SLViewState stateWithInputs: in];
     PASS(!s.showsGrid && !s.showsFlow && !s.showsBrowser && !s.viewModesEnabled,
@@ -178,6 +182,9 @@ int main(void)
     PASS(SLStoredViewMode(modes, @"Radio", SLViewModeList) == SLViewModeList, "not a view: the fallback");
     PASS(SLStoredViewMode(modes, @"Playlist A1B2", SLViewModeList) == SLViewModeList, "nor is a string");
     PASS(SLStoredViewMode(nil, nil, SLViewModeGrid) == SLViewModeGrid, "nothing remembered at all");
+    modes = [NSDictionary dictionaryWithObject: [NSNumber numberWithInteger: SLViewModeAlbum]
+                                        forKey: @"Music"];
+    PASS(SLStoredViewMode(modes, @"Music", SLViewModeList) == SLViewModeAlbum, "the Album view too");
   END_SET("the view of each source")
 
   [arp release];

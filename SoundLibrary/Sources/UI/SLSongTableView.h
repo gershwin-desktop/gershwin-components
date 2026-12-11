@@ -21,6 +21,13 @@
 - (void)songTableViewTogglePlay:(SLSongTableView *)table;
 /// A click on the rating column set the stars of a row.
 - (void)songTableView:(SLSongTableView *)table setStars:(NSInteger)stars forRow:(NSInteger)row;
+/// The rows of the group (an album) a row belongs to; NSNotFound for none.
+- (NSRange)songTableView:(SLSongTableView *)table rowsOfGroupAtRow:(NSInteger)row;
+/// Draws the picture of the group a row belongs to into RECT, the
+/// group's part of the group column.
+- (void)songTableView:(SLSongTableView *)table drawGroupAtRow:(NSInteger)row inRect:(NSRect)rect;
+/// A click (COUNT 1) or double-click on the picture of a row's group.
+- (void)songTableView:(SLSongTableView *)table clickedGroupAtRow:(NSInteger)row count:(NSInteger)count;
 @end
 
 /**
@@ -32,6 +39,8 @@
 @property (nonatomic, weak) id<SLSongTableViewActions> actions;
 /// Shown while the table has no rows; nil for none.
 @property (nonatomic, copy) NSString *emptyMessage;
+/// The column one picture spans each group's rows in, nil for none.
+@property (nonatomic, copy) NSString *groupColumnIdentifier;
 /// The identifier of the column whose clicks set ratings.
 @property (nonatomic, copy) NSString *ratingColumnIdentifier;
 @end

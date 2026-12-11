@@ -166,6 +166,13 @@ static void noteAt(NSRect r)
         for (i = 0; i < 4; i++) {
             NSRectFill(NSMakeRect(x + w * 0.12, y + h * (0.18 + i * 0.19), w * 0.76, MAX(1.5, h * 0.1)));
         }
+    } else if ([name isEqual:@"viewAlbum"]) {
+        // A cover on the left, its songs beside it
+        NSRectFill(NSMakeRect(x + w * 0.1, y + h * 0.42, w * 0.34, h * 0.4));
+        int i;
+        for (i = 0; i < 4; i++) {
+            NSRectFill(NSMakeRect(x + w * 0.52, y + h * (0.18 + i * 0.19), w * 0.38, MAX(1.5, h * 0.1)));
+        }
     } else if ([name isEqual:@"viewGrid"]) {
         int i, j;
         for (i = 0; i < 2; i++) {

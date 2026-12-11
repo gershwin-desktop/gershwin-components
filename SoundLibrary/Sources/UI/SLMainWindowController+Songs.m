@@ -15,8 +15,14 @@
 #import "SLPlaybackController.h"
 #import "SLImporter.h"
 #import "SLGlyphs.h"
+#include <math.h>
 
 static NSString *const kPlayingColumn = @"playing";
+static NSString *const kAlbumColumn = @"albumArtwork";
+// The Album view's cover column, and the margin round each cover
+static const CGFloat kAlbumColumnWidth = 132;
+static const CGFloat kAlbumCoverMargin = 7;
+static const CGFloat kAlbumCaptionHeight = 30;
 static NSString *const kColumnsDefault = @"SoundLibraryColumns";
 static NSString *const kWidthsDefault = @"SoundLibraryColumnWidths";
 
@@ -188,7 +194,7 @@ static NSArray *defaultColumns(void)
 {
     NSMutableArray *ids = [NSMutableArray array];
     for (NSTableColumn *c in [self.songTable tableColumns]) {
-        if (![[c identifier] isEqual:kPlayingColumn]) {
+        if (![[c identifier] isEqual:kPlayingColumn] && ![[c identifier] isEqual:kAlbumColumn]) {
             [ids addObject:[c identifier]];
         }
     }
@@ -230,15 +236,47 @@ static NSArray *defaultColumns(void)
             }
         }
     }
+    if ([self groupsByAlbum]) {
+        [self showAlbumColumn:YES];
+    }
     [self.songTable setHeaderView:[self.songTable headerView]];
     [[self.songTable headerView] setMenu:[self columnMenu]];
+}
+
+- (BOOL)groupsByAlbum
+{
+    SLSourceKind kind = self.selectedSource.kind;
+    return self.viewMode == SLViewModeAlbum && kind != SLSourceRadio && kind != SLSourcePodcasts;
+}
+
+- (void)showAlbumColumn:(BOOL)show
+{
+    SLSongTableView *table = self.songTable;
+    NSTableColumn *column = [table tableColumnWithIdentifier:kAlbumColumn];
+    if (show && column == nil) {
+        column = [[NSTableColumn alloc] initWithIdentifier:kAlbumColumn];
+        [[column headerCell] setStringValue:@"Album"];
+        [column setWidth:kAlbumColumnWidth];
+        [column setMinWidth:kAlbumColumnWidth];
+        [column setMaxWidth:kAlbumColumnWidth];
+        [column setEditable:NO];
+        [column setResizingMask:NSTableColumnNoResizing];
+        [table addTableColumn:column];
+        [table moveColumn:[table numberOfColumns] - 1 toColumn:0];
+    } else if (!show && column) {
+        [table removeTableColumn:column];
+    }
+    [table setGroupColumnIdentifier:show ? kAlbumColumn : nil];
+    [table setNeedsDisplay:YES];
 }
 
 - (void)saveColumnSettings
 {
     NSMutableDictionary *widths = [NSMutableDictionary dictionary];
     for (NSTableColumn *c in [self.songTable tableColumns]) {
-        widths[[c identifier]] = @([c width]);
+        if (![[c identifier] isEqual:kAlbumColumn]) {
+            widths[[c identifier]] = @([c width]);
+        }
     }
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     [defaults setObject:[self visibleColumnIdentifiers] forKey:kColumnsDefault];
@@ -300,7 +338,8 @@ static NSArray *defaultColumns(void)
 
 - (void)tableView:(NSTableView *)table didClickTableColumn:(NSTableColumn *)column
 {
-    if (table != self.songTable || [[column identifier] isEqual:kPlayingColumn]) {
+    if (table != self.songTable || [[column identifier] isEqual:kPlayingColumn]
+        || [[column identifier] isEqual:kAlbumColumn]) {
         return;
     }
     NSString *key = [column identifier];
@@ -421,12 +460,27 @@ static NSArray *defaultColumns(void)
     }
     self.displayedTracks = SLSortTracks(tracks, self.sortKey, self.sortAscending);
     self.albums = SLAlbumsOfTracks(self.displayedTracks);
+    if ([self groupsByAlbum]) {
+        // Each album's songs together, in the order of the sort; laid out
+        // once here, so drawing and clicks only look rows up
+        NSUInteger plain = [self albumRowsNeededWithCover:YES];
+        NSUInteger captioned = [self albumRowsNeededWithCover:NO];
+        self.albumLayout = [[SLAlbumRowLayout alloc] initWithGroups:self.albums
+                                                        minimumRows:^NSUInteger (id album) {
+            return [[album artworkTrack] hasArtwork] ? plain : captioned;
+        }];
+        self.displayedTracks = self.albumLayout.tracks;
+        self.songRows = self.albumLayout.rows;
+    } else {
+        self.albumLayout = nil;
+        self.songRows = self.displayedTracks;
+    }
     [self.songTable reloadData];
     [self updateSortIndicator];
 
     NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
     NSSet *keep = [NSSet setWithArray:selected];
-    [self.displayedTracks enumerateObjectsUsingBlock:^(id t, NSUInteger i, BOOL *stop) {
+    [self.songRows enumerateObjectsUsingBlock:^(id t, NSUInteger i, BOOL *stop) {
         if ([keep containsObject:t]) {
             [rows addIndex:i];
         }
@@ -443,18 +497,25 @@ static NSArray *defaultColumns(void)
 - (NSArray *)tracksForRows:(NSIndexSet *)rows
 {
     NSMutableArray *tracks = [NSMutableArray array];
-    NSArray *shown = self.displayedTracks;
+    NSArray *shown = self.songRows;
     [rows enumerateIndexesUsingBlock:^(NSUInteger row, BOOL *stop) {
-        if (row < [shown count]) {
+        if (row < [shown count] && shown[row] != [NSNull null]) {
             [tracks addObject:shown[row]];
         }
     }];
     return tracks;
 }
 
+- (NSUInteger)albumRowsNeededWithCover:(BOOL)cover
+{
+    CGFloat pitch = [self.songTable rowHeight] + [self.songTable intercellSpacing].height;
+    CGFloat height = kAlbumColumnWidth + (cover ? 0 : kAlbumCaptionHeight);
+    return (NSUInteger)ceil(height / MAX(1, pitch));
+}
+
 - (void)selectTrackInList:(SLTrack *)track
 {
-    NSUInteger row = [self.displayedTracks indexOfObjectIdenticalTo:track];
+    NSUInteger row = [self.songRows indexOfObjectIdenticalTo:track];
     if (row == NSNotFound) {
         return;
     }
@@ -605,7 +666,7 @@ static NSArray *defaultColumns(void)
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)table
 {
     if (table == self.songTable) {
-        return (NSInteger)[self.displayedTracks count];
+        return (NSInteger)[self.songRows count];
     }
     NSUInteger column = [self.browserTables indexOfObjectIdenticalTo:table];
     if (column != NSNotFound) {
@@ -622,7 +683,10 @@ static NSArray *defaultColumns(void)
         [dates setDateFormat:@"M/d/yy h:mm a"];
     }
     if ([key isEqual:SLColumnPlaylistOrder]) {
-        return [NSString stringWithFormat:@"%ld", (long)row + 1];
+        // Grouped, the rows are no longer the songs' places in the list
+        NSUInteger place = self.albumLayout ? [self.albumLayout trackIndexOfRow:(NSUInteger)row] + 1
+                                            : (NSUInteger)row + 1;
+        return [NSString stringWithFormat:@"%lu", (unsigned long)place];
     }
     if ([key isEqual:SLColumnName]) {
         return [t displayName];
@@ -677,11 +741,15 @@ static NSArray *defaultColumns(void)
 - (id)tableView:(NSTableView *)table objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row
 {
     if (table == self.songTable) {
-        if (row < 0 || (NSUInteger)row >= [self.displayedTracks count]) {
+        if (row < 0 || (NSUInteger)row >= [self.songRows count]
+            || self.songRows[row] == [NSNull null]) {
             return nil;
         }
-        SLTrack *t = self.displayedTracks[row];
+        SLTrack *t = self.songRows[row];
         NSString *key = [column identifier];
+        if ([key isEqual:kAlbumColumn]) {
+            return nil;
+        }
         if ([key isEqual:kPlayingColumn]) {
             static NSImage *speaker;
             if (speaker == nil) {
@@ -719,8 +787,8 @@ static NSArray *defaultColumns(void)
         [cell setFont:row == 0 ? [NSFont boldSystemFontOfSize:11] : [NSFont systemFontOfSize:11]];
     }
     if (table == self.songTable && [cell respondsToSelector:@selector(setTextColor:)]) {
-        SLTrack *t = (NSUInteger)row < [self.displayedTracks count] ? self.displayedTracks[row] : nil;
-        NSString *path = [t path];
+        id t = (NSUInteger)row < [self.songRows count] ? self.songRows[row] : nil;
+        NSString *path = t == [NSNull null] ? nil : [t path];
         // A song whose file is gone reads as gray
         BOOL missing = path && ![[NSFileManager defaultManager] fileExistsAtPath:path];
         [cell setTextColor:missing ? [NSColor grayColor] : [NSColor blackColor]];
@@ -730,6 +798,92 @@ static NSArray *defaultColumns(void)
 - (BOOL)tableView:(NSTableView *)table shouldEditTableColumn:(NSTableColumn *)column row:(NSInteger)row
 {
     return NO;
+}
+
+// The rows that pad an album to its cover hold no song
+- (BOOL)tableView:(NSTableView *)table shouldSelectRow:(NSInteger)row
+{
+    if (table != self.songTable) {
+        return YES;
+    }
+    return row >= 0 && (NSUInteger)row < [self.songRows count] && self.songRows[row] != [NSNull null];
+}
+
+#pragma mark - Album view
+
+- (NSRange)songTableView:(SLSongTableView *)table rowsOfGroupAtRow:(NSInteger)row
+{
+    SLAlbumRowLayout *layout = self.albumLayout;
+    NSUInteger group = row >= 0 ? [layout groupOfRow:(NSUInteger)row] : NSNotFound;
+    return group == NSNotFound ? NSMakeRange(NSNotFound, 0) : [layout rowsOfGroup:group];
+}
+
+- (SLAlbum *)albumAtRow:(NSInteger)row
+{
+    NSUInteger group = row >= 0 ? [self.albumLayout groupOfRow:(NSUInteger)row] : NSNotFound;
+    return group == NSNotFound ? nil : self.albumLayout.groups[group];
+}
+
+- (void)songTableView:(SLSongTableView *)table drawGroupAtRow:(NSInteger)row inRect:(NSRect)rect
+{
+    SLAlbum *album = [self albumAtRow:row];
+    if (album == nil) {
+        return;
+    }
+    CGFloat side = NSWidth(rect) - 2 * kAlbumCoverMargin;
+    NSRect cover = NSMakeRect(NSMinX(rect) + kAlbumCoverMargin, NSMinY(rect) + kAlbumCoverMargin,
+                              side, side);
+    SLTrack *art = [album artworkTrack];
+    NSImage *image = [art hasArtwork] ? [self.store thumbnailForTrack:art] : nil;
+    BOOL caption = image == nil;
+    if (image == nil) {
+        image = [self.store placeholderArtwork];
+        // Without a cover the album is named under the generic picture
+        cover = NSInsetRect(cover, 14, 14);
+        cover.origin.y = NSMinY(rect) + kAlbumCoverMargin;
+    }
+    NSSize size = [image size];
+    [image drawInRect:cover fromRect:NSMakeRect(0, 0, size.width, size.height)
+            operation:NSCompositeSourceOver fraction:1 respectFlipped:YES hints:nil];
+    if (!caption) {
+        return;
+    }
+    NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
+    [style setAlignment:NSCenterTextAlignment];
+    [style setLineBreakMode:NSLineBreakByTruncatingTail];
+    NSDictionary *bold = @{NSFontAttributeName: [NSFont boldSystemFontOfSize:10],
+                           NSParagraphStyleAttributeName: style};
+    NSDictionary *plain = @{NSFontAttributeName: [NSFont systemFontOfSize:10],
+                            NSForegroundColorAttributeName: [NSColor darkGrayColor],
+                            NSParagraphStyleAttributeName: style};
+    CGFloat y = NSMaxY(cover) + 3;
+    NSRect line = NSMakeRect(NSMinX(rect) + 4, y, NSWidth(rect) - 8, 13);
+    if (NSMaxY(line) <= NSMaxY(rect)) {
+        [([album.title length] ? album.title : @"Unknown Album") drawInRect:line withAttributes:bold];
+    }
+    line.origin.y += 13;
+    if (NSMaxY(line) <= NSMaxY(rect)) {
+        [([album.artist length] ? album.artist : @"Unknown Artist") drawInRect:line withAttributes:plain];
+    }
+}
+
+- (void)songTableView:(SLSongTableView *)table clickedGroupAtRow:(NSInteger)row count:(NSInteger)count
+{
+    SLAlbum *album = [self albumAtRow:row];
+    if (album == nil) {
+        return;
+    }
+    if (count >= 2) {
+        if ([self ensureFileOfTrack:[album.tracks firstObject]]) {
+            [self.playback playTracks:album.tracks startingAt:[album.tracks firstObject]
+                               source:self.selectedSource];
+        }
+        return;
+    }
+    // An album's songs come first in its rows, the padding after them
+    NSRange rows = [self songTableView:table rowsOfGroupAtRow:row];
+    rows.length = [album.tracks count];
+    [table selectRowIndexes:[NSIndexSet indexSetWithIndexesInRange:rows] byExtendingSelection:NO];
 }
 
 - (void)tableViewSelectionDidChange:(NSNotification *)n
@@ -794,7 +948,7 @@ static NSArray *defaultColumns(void)
 
 - (BOOL)canReorderPlaylist
 {
-    return self.selectedSource.kind == SLSourcePlaylist
+    return self.selectedSource.kind == SLSourcePlaylist && self.albumLayout == nil
         && [self.sortKey isEqual:SLColumnPlaylistOrder] && self.sortAscending
         && [[self.searchField stringValue] length] == 0
         && [self.displayedTracks count] == [self.sourceTracks count];
@@ -812,7 +966,12 @@ static NSArray *defaultColumns(void)
     if (own && !(playlist && [self canReorderPlaylist])) {
         return NSDragOperationNone;
     }
-    [table setDropRow:row dropOperation:NSTableViewDropAbove];
+    if (self.albumLayout && !own) {
+        // Grouped by album there is no place between songs: drops append
+        [table setDropRow:-1 dropOperation:NSTableViewDropOn];
+    } else {
+        [table setDropRow:row dropOperation:NSTableViewDropAbove];
+    }
     if (own) {
         return NSDragOperationMove;
     }
@@ -836,6 +995,9 @@ static NSArray *defaultColumns(void)
         [[self library] moveRows:self.draggedRows inPlaylist:playlist toIndex:(NSUInteger)row];
         self.draggedRows = nil;
         return YES;
+    }
+    if (row < 0 || self.albumLayout) {
+        row = (NSInteger)[self.sourceTracks count];
     }
     NSArray *tracks = [self tracksFromPasteboard:pboard];
     if ([tracks count] > 0 && playlist) {
@@ -913,7 +1075,7 @@ static NSArray *defaultColumns(void)
     SLAlbum *album = self.albums[index];
     NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
     for (SLTrack *t in album.tracks) {
-        NSUInteger row = [self.displayedTracks indexOfObjectIdenticalTo:t];
+        NSUInteger row = [self.songRows indexOfObjectIdenticalTo:t];
         if (row != NSNotFound) {
             [rows addIndex:row];
         }

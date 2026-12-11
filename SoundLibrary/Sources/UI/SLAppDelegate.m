@@ -127,9 +127,11 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     NSMenu *view = addSubmenu(main, @"View");
     item = addItem(view, @"as List", @selector(showAsList:), @"3");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
-    item = addItem(view, @"as Grid", @selector(showAsGrid:), @"4");
+    item = addItem(view, @"as Album", @selector(showAsAlbums:), @"4");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
-    item = addItem(view, @"as Album Flow", @selector(showAsFlow:), @"5");
+    item = addItem(view, @"as Grid", @selector(showAsGrid:), @"5");
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    item = addItem(view, @"as Album Flow", @selector(showAsFlow:), @"6");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     [view addItem:[NSMenuItem separatorItem]];
     addItem(view, @"Show Column Browser", @selector(toggleBrowser:), @"b");

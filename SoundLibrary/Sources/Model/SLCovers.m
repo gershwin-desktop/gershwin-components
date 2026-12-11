@@ -32,3 +32,83 @@ NSRange SLCoverRange(NSUInteger selected, NSUInteger count, NSUInteger radius)
     NSUInteger end = MIN(count, selected + radius + 1);
     return NSMakeRange(first, end - first);
 }
+
+@implementation SLAlbumRowLayout
+{
+    NSMutableData *_starts;   // NSUInteger: the first row of each group, then the row count
+    NSMutableData *_firsts;   // NSUInteger: the index in -tracks of each group's first song
+}
+
+- (instancetype)initWithGroups:(NSArray *)groups minimumRows:(NSUInteger (^)(id group))minimum
+{
+    self = [super init];
+    if (self) {
+        _groups = [groups copy];
+        NSMutableArray *rows = [NSMutableArray array];
+        NSMutableArray *tracks = [NSMutableArray array];
+        _starts = [NSMutableData dataWithLength:([groups count] + 1) * sizeof(NSUInteger)];
+        NSUInteger *starts = [_starts mutableBytes];
+        _firsts = [NSMutableData dataWithLength:([groups count] + 1) * sizeof(NSUInteger)];
+        NSUInteger *firsts = [_firsts mutableBytes];
+        NSUInteger g = 0;
+        for (id group in groups) {
+            firsts[g] = [tracks count];
+            starts[g++] = [rows count];
+            NSArray *items = [group tracks];
+            [rows addObjectsFromArray:items];
+            [tracks addObjectsFromArray:items];
+            NSUInteger need = minimum ? minimum(group) : 0;
+            for (NSUInteger n = [items count]; n < need; n++) {
+                [rows addObject:[NSNull null]];
+            }
+        }
+        starts[g] = [rows count];
+        _rows = rows;
+        _tracks = tracks;
+    }
+    return self;
+}
+
+- (NSRange)rowsOfGroup:(NSUInteger)group
+{
+    if (group >= [_groups count]) {
+        return NSMakeRange(NSNotFound, 0);
+    }
+    const NSUInteger *starts = [_starts bytes];
+    return NSMakeRange(starts[group], starts[group + 1] - starts[group]);
+}
+
+- (NSUInteger)groupOfRow:(NSUInteger)row
+{
+    NSUInteger count = [_groups count];
+    const NSUInteger *starts = [_starts bytes];
+    if (count == 0 || row >= starts[count]) {
+        return NSNotFound;
+    }
+    // The last group starting at or before the row
+    NSUInteger low = 0, high = count - 1;
+    while (low < high) {
+        NSUInteger mid = (low + high + 1) / 2;
+        if (starts[mid] <= row) {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+    return low;
+}
+
+- (NSUInteger)trackIndexOfRow:(NSUInteger)row
+{
+    NSUInteger group = [self groupOfRow:row];
+    if (group == NSNotFound) {
+        return NSNotFound;
+    }
+    const NSUInteger *starts = [_starts bytes];
+    const NSUInteger *firsts = [_firsts bytes];
+    NSUInteger offset = row - starts[group];
+    NSUInteger songs = (group + 1 < [_groups count] ? firsts[group + 1] : [_tracks count]) - firsts[group];
+    return offset < songs ? firsts[group] + offset : NSNotFound;
+}
+
+@end

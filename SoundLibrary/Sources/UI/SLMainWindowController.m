@@ -307,12 +307,12 @@ static NSString *SLSafeExportName(NSString *name)
     [[_searchField cell] setSearchMenuTemplate:[self searchMenu]];
     [bar addSubview:_searchField];
 
-    _viewModeControl = [[NSSegmentedControl alloc] initWithFrame:NSMakeRect(NSWidth(b) - 290, 20, 96, 24)];
-    [_viewModeControl setSegmentCount:3];
-    NSArray *glyphs = @[@"viewList", @"viewGrid", @"viewFlow"];
-    NSArray *tips = @[@"As a list", @"As album covers", @"In Album Flow"];
+    _viewModeControl = [[NSSegmentedControl alloc] initWithFrame:NSMakeRect(NSWidth(b) - 320, 20, 126, 24)];
+    [_viewModeControl setSegmentCount:4];
+    NSArray *glyphs = @[@"viewList", @"viewAlbum", @"viewGrid", @"viewFlow"];
+    NSArray *tips = @[@"As a list", @"As a list by album", @"As album covers", @"In Album Flow"];
     NSInteger i;
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 4; i++) {
         [_viewModeControl setImage:[SLGlyphs imageNamed:glyphs[i] size:14 color:nil] forSegment:i];
         [_viewModeControl setWidth:30 forSegment:i];
         [[_viewModeControl cell] setToolTip:tips[i] forSegment:i];
@@ -582,7 +582,7 @@ static NSString *SLSafeExportName(NSString *name)
     [[_searchField cell] setPlaceholderString:s.searchPlaceholder];
 
     [_viewModeControl setEnabled:s.viewModesEnabled];
-    [_viewModeControl setSelectedSegment:s.showsGrid ? 1 : s.showsFlow ? 2 : 0];
+    [_viewModeControl setSelectedSegment:s.showsAlbums ? 1 : s.showsGrid ? 2 : s.showsFlow ? 3 : 0];
     [_browserButton setEnabled:s.browserEnabled];
     [_browserButton setState:s.showsBrowser ? NSOnState : NSOffState];
     [_artworkButton setState:s.showsArtwork ? NSOnState : NSOffState];
@@ -600,6 +600,9 @@ static NSString *SLSafeExportName(NSString *name)
     if (old == nil || old.showsBrowser != s.showsBrowser || old.showsFlow != s.showsFlow
         || old.showsGrid != s.showsGrid || old.showsArtwork != s.showsArtwork) {
         [self layoutContent];
+    }
+    if (old == nil || old.showsAlbums != s.showsAlbums) {
+        [self showAlbumColumn:s.showsAlbums];
     }
     [_songTable setNeedsDisplay:YES];
 }
@@ -776,9 +779,14 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (void)setViewModeTo:(SLViewMode)mode
 {
+    BOOL regroup = (mode == SLViewModeAlbum) != (_viewMode == SLViewModeAlbum);
     _viewMode = mode;
     _viewModes[[self viewModeKey]] = @(mode);
     [[NSUserDefaults standardUserDefaults] setObject:_viewModes forKey:kViewModesKey];
+    if (regroup) {
+        // The rows change: the songs are grouped by album, or no longer
+        [self refilter];
+    }
     [self updateView];
     if (mode == SLViewModeFlow) {
         [self reloadFlow];
@@ -789,12 +797,20 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (void)viewModeChanged:(id)sender
 {
-    [self setViewModeTo:(SLViewMode)[_viewModeControl selectedSegment]];
+    // The segments run as the menu does; the raw modes as they were added
+    static const SLViewMode modes[] = { SLViewModeList, SLViewModeAlbum, SLViewModeGrid, SLViewModeFlow };
+    NSInteger segment = [_viewModeControl selectedSegment];
+    [self setViewModeTo:segment >= 0 && segment < 4 ? modes[segment] : SLViewModeList];
 }
 
 - (IBAction)showAsList:(id)sender
 {
     [self setViewModeTo:SLViewModeList];
+}
+
+- (IBAction)showAsAlbums:(id)sender
+{
+    [self setViewModeTo:SLViewModeAlbum];
 }
 
 - (IBAction)showAsGrid:(id)sender
@@ -1366,8 +1382,9 @@ static NSString *SLSafeExportName(NSString *name)
         return playlist.smartRules != nil || playlist.foreignSmart;
     }
     if (action == @selector(showAsList:) || action == @selector(showAsGrid:)
-        || action == @selector(showAsFlow:)) {
+        || action == @selector(showAsFlow:) || action == @selector(showAsAlbums:)) {
         SLViewMode mode = action == @selector(showAsList:) ? SLViewModeList
+            : action == @selector(showAsAlbums:) ? SLViewModeAlbum
             : action == @selector(showAsGrid:) ? SLViewModeGrid : SLViewModeFlow;
         [item setState:_viewMode == mode ? NSOnState : NSOffState];
         return songs;

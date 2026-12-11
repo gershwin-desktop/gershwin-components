@@ -26,9 +26,44 @@ static const CGFloat kStarsLeft = 4.0;
     return [super menuForEvent:event];
 }
 
+- (NSInteger)groupColumn
+{
+    return _groupColumnIdentifier ? [self columnWithIdentifier:_groupColumnIdentifier] : -1;
+}
+
+// The rows draw stripes and the selection across the group column; each
+// group's picture is painted over its part of it, and a line ends it
+- (void)drawGroupsInRect:(NSRect)rect
+{
+    NSInteger column = [self groupColumn];
+    if (column < 0 || ![_actions respondsToSelector:@selector(songTableView:rowsOfGroupAtRow:)]
+        || ![_actions respondsToSelector:@selector(songTableView:drawGroupAtRow:inRect:)]) {
+        return;
+    }
+    NSRange visible = [self rowsInRect:rect];
+    NSRect columnRect = [self rectOfColumn:column];
+    NSInteger row = (NSInteger)visible.location;
+    while (row < (NSInteger)NSMaxRange(visible) && row < [self numberOfRows]) {
+        NSRange group = [_actions songTableView:self rowsOfGroupAtRow:row];
+        if (group.location == NSNotFound || group.length == 0) {
+            break;
+        }
+        NSRect rows = NSUnionRect([self rectOfRow:(NSInteger)group.location],
+                                  [self rectOfRow:(NSInteger)NSMaxRange(group) - 1]);
+        NSRect box = NSMakeRect(NSMinX(columnRect), NSMinY(rows), NSWidth(columnRect), NSHeight(rows));
+        [[self backgroundColor] set];
+        NSRectFill(box);
+        [_actions songTableView:self drawGroupAtRow:row inRect:box];
+        [[NSColor colorWithCalibratedWhite:0.82 alpha:1] set];
+        NSRectFill(NSMakeRect(NSMinX(rect), NSMaxY(rows) - 1, NSWidth(rect), 1));
+        row = (NSInteger)NSMaxRange(group);
+    }
+}
+
 - (void)drawRect:(NSRect)rect
 {
     [super drawRect:rect];
+    [self drawGroupsInRect:rect];
     if ([self numberOfRows] > 0 || [_emptyMessage length] == 0) {
         return;
     }
@@ -72,6 +107,13 @@ static const CGFloat kStarsLeft = 4.0;
     NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
     NSInteger row = [self rowAtPoint:p];
     NSInteger column = [self columnAtPoint:p];
+    if (row >= 0 && column >= 0 && column == [self groupColumn]
+        && [_actions respondsToSelector:@selector(songTableView:clickedGroupAtRow:count:)]) {
+        // The picture stands for its album: not one row of it
+        [[self window] makeFirstResponder:self];
+        [_actions songTableView:self clickedGroupAtRow:row count:[event clickCount]];
+        return;
+    }
     if (row >= 0 && column >= 0 && _ratingColumnIdentifier && [event clickCount] == 1
         && [[[[self tableColumns] objectAtIndex:column] identifier] isEqual:_ratingColumnIdentifier]
         && [self isRowSelected:row]

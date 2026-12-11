@@ -184,6 +184,8 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
     if (item.kind == SLSourceRadio || item.kind == SLSourcePodcasts) {
         self.sourceTracks = @[];
         self.displayedTracks = @[];
+        self.songRows = @[];
+        self.albumLayout = nil;
         self.albums = @[];
         [self reloadStreams];
         [self updateView];
