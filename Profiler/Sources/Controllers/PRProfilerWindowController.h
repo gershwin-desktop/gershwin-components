@@ -58,6 +58,8 @@
 
     /* Gray hints over the empty tables until a profile is shown */
     NSMutableArray *_emptyHints;
+    // The lists the hints cover: they have no stripes while a hint shows.
+    NSMutableArray<NSTableView *> *_emptyHintTables;
 }
 
 - (void)startRecording:(id)sender;

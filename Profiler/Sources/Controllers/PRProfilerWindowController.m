@@ -389,6 +389,14 @@ static const CGFloat kTransportIconSize = 13.0;
         _emptyHints = [NSMutableArray array];
     }
     [_emptyHints addObject:hint];
+    if ([[scroll documentView] isKindOfClass:[NSTableView class]]) {
+        if (_emptyHintTables == nil) {
+            _emptyHintTables = [NSMutableArray array];
+        }
+        [_emptyHintTables addObject:[scroll documentView]];
+        // The hint shows until a profile arrives.
+        [[scroll documentView] setUsesAlternatingRowBackgroundColors:NO];
+    }
 }
 
 - (void)buildTreeTabs
@@ -572,6 +580,10 @@ static const CGFloat kTransportIconSize = 13.0;
     _profile = profile;
     for (NSTextField *hint in _emptyHints) {
         [hint setHidden:(profile != nil)];
+    }
+    // Stripes behind the hint would read as blank rows.
+    for (NSTableView *table in _emptyHintTables) {
+        [table setUsesAlternatingRowBackgroundColors:(profile != nil)];
     }
     _range = PRTimeRangeAll();
     _thread = PR_ALL_THREADS;
