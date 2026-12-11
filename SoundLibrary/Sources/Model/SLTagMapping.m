@@ -6,6 +6,8 @@
 
 #import "SLTagMapping.h"
 #import "SLTrack.h"
+#import "SLLoudness.h"
+#include <math.h>
 
 NSInteger SLParseNumberPair(NSString *text, NSInteger *count)
 {
@@ -128,6 +130,11 @@ void SLTrackApplyTags(SLTrack *track, NSDictionary *tags)
     }
     if ((s = firstTag(tags, @[@"composer-sort", @"composersort"]))) {
         track.sortComposer = s;
+    }
+    // A loudness the tags tell spares measuring the song
+    double lufs = SLLoudnessFromTags(tags);
+    if (!isnan(lufs)) {
+        track.loudness = SLStoredLoudness(lufs);
     }
     if ([firstTag(tags, @[@"podcast"]) length] > 0
         || [[firstTag(tags, @[@"genre"]) lowercaseString] isEqual:@"podcast"]) {

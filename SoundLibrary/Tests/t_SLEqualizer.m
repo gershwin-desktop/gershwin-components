@@ -165,14 +165,14 @@ int main()
 
   START_SET("a song's own gain")
     SLTrack *t = [[SLTrack new] autorelease];
-    PASS(SLGainOfTrack(t) == 0.0f, "a song without adjustment plays as it is");
+    PASS(SLGainOfTrack(t, NO) == 0.0f, "a song without adjustment plays as it is");
     [t setVolumeAdjustment: 255];
-    PASS(fabsf(SLGainOfTrack(t) - 6.02f) < 0.05f, "+100%% is twice as loud");
+    PASS(fabsf(SLGainOfTrack(t, NO) - 6.02f) < 0.05f, "+100%% is twice as loud");
     [t setVolumeAdjustment: -128];
-    PASS(fabsf(SLGainOfTrack(t) + 6.0f) < 0.1f, "-50%% is half as loud");
+    PASS(fabsf(SLGainOfTrack(t, NO) + 6.0f) < 0.1f, "-50%% is half as loud");
     [t setVolumeAdjustment: -255];
-    PASS(SLGainOfTrack(t) <= -60.0f, "-100%% is silent");
-    PASS(SLGainOfTrack(nil) == 0.0f, "no song, no change");
+    PASS(SLGainOfTrack(t, NO) <= -60.0f, "-100%% is silent");
+    PASS(SLGainOfTrack(nil, YES) == 0.0f, "no song, no change");
   END_SET("a song's own gain")
 
   [arp release];

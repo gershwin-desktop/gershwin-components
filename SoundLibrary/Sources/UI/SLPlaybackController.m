@@ -16,6 +16,7 @@
 static NSString *const kEqualizerOnKey = @"SoundLibraryEqualizerOn";
 static NSString *const kEqualizerKey = @"SoundLibraryEqualizer";
 static NSString *const kUserPresetsKey = @"SoundLibraryEqualizerPresets";
+static NSString *const kLevelingKey = @"SoundLibraryLevelLoudness";
 
 typedef void (^SLShaperSetup)(NSString *item, SLSoundShaper *shaper);
 
@@ -152,10 +153,18 @@ static const NSTimeInterval kFadeDuration = 0.4;
         }
     }
     _equalizerEnabled = [defaults boolForKey:kEqualizerOnKey];
+    _levelsLoudness = [defaults boolForKey:kLevelingKey];
     _equalizerPreset = [SLEqualizerPreset presetWithPropertyList:[defaults objectForKey:kEqualizerKey]];
     if (_equalizerPreset == nil) {
         _equalizerPreset = [[SLEqualizerPreset builtInPresets][0] copy];
     }
+}
+
+- (void)setLevelsLoudness:(BOOL)levels
+{
+    _levelsLoudness = levels;
+    [[NSUserDefaults standardUserDefaults] setBool:levels forKey:kLevelingKey];
+    [self soundSettingsDidChange];
 }
 
 - (NSArray *)userPresets
@@ -236,7 +245,7 @@ static const NSTimeInterval kFadeDuration = 0.4;
         preset = _equalizerPreset;
     }
     [shaper setPreset:preset];
-    [shaper setGain:SLGainOfTrack(track)];
+    [shaper setGain:SLGainOfTrack(track, _levelsLoudness)];
 }
 
 - (void)soundSettingsDidChange

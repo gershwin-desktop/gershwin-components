@@ -6,6 +6,7 @@
 
 #import "SLEqualizer.h"
 #import "SLTrack.h"
+#import "SLLoudness.h"
 #include <math.h>
 #include <pthread.h>
 
@@ -203,10 +204,17 @@ static float clampGain(float g)
 
 @end
 
-float SLGainOfTrack(SLTrack *track)
+float SLGainOfTrack(SLTrack *track, BOOL leveling)
 {
     double factor = 1.0 + MAX(-255, MIN(255, track.volumeAdjustment)) / 255.0;
-    return factor <= 0.001 ? -60.0f : (float)(20.0 * log10(factor));
+    if (factor <= 0.001) {
+        return -60.0f;
+    }
+    double gain = 20.0 * log10(factor);
+    if (leveling && track) {
+        gain += SLLevelingGainForLoudness(SLLoudnessOfTrack(track));
+    }
+    return (float)gain;
 }
 
 #pragma mark - The sound shaper

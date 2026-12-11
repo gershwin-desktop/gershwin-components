@@ -40,6 +40,8 @@
 /// 0 to 1.
 @property (nonatomic, assign) float volume;
 
+/// Songs are played at the same loudness, as far as it was measured.
+@property (nonatomic, assign) BOOL levelsLoudness;
 /// The equalizer shapes every song without a preset of its own.
 @property (nonatomic, assign) BOOL equalizerEnabled;
 /// What the equalizer is set to; its name is that of a preset, or

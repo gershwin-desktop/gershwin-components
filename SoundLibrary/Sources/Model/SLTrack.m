@@ -54,7 +54,7 @@
                             @"sortName", @"sortArtist", @"sortAlbumArtist", @"sortAlbum",
                             @"sortComposer", @"startTime", @"stopTime", @"bookmarkable",
                             @"bookmarkTime", @"equalizer", @"volumeAdjustment", @"disabled",
-                            @"lyrics"]) {
+                            @"lyrics", @"loudness"]) {
         [copy setValue:[self valueForKey:key] forKey:key];
     }
     copy.extraProperties = [_extraProperties mutableCopy];

@@ -171,13 +171,14 @@ int main(void)
     SLTrack *x = [[SLTrack new] autorelease];
     SLTrackApplyTags(x, @{@"grouping": @"Movement I", @"tbpm": @"120", @"compilation": @"1",
                           @"lyrics-eng": @"la la", @"artist-sort": @"Band, The",
-                          @"albumsort": @"Shore"});
+                          @"albumsort": @"Shore", @"replaygain_track_gain": @"-2.00 dB"});
     PASS_EQUAL(x.grouping, @"Movement I", "grouping");
     PASS(x.bpm == 120, "beats per minute");
     PASS(x.compilation, "a compilation");
     PASS_EQUAL(x.lyrics, @"la la", "lyrics named after their language");
     PASS_EQUAL(x.sortArtist, @"Band, The", "the sort artist");
     PASS_EQUAL(x.sortAlbum, @"Shore", "the sort album, as Vorbis names it");
+    PASS(x.loudness == -1600, "the loudness its ReplayGain tag tells");
     PASS(SLParseYear(@"1999-05-01") == 1999 && SLParseYear(@"2004") == 2004
          && SLParseYear(@"99") == 0, "years");
     SLTrack *t = [[SLTrack new] autorelease];

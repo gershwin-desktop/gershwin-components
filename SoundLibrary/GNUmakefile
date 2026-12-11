@@ -32,10 +32,12 @@ SL_MODEL = \
 	Sources/Model/SLSongList.m \
 	Sources/Model/SLFormat.m \
 	Sources/Model/SLViewState.m \
-	Sources/Model/SLEqualizer.m
+	Sources/Model/SLEqualizer.m \
+	Sources/Model/SLLoudness.m
 
 SL_UI = \
 	Sources/Import/SLImporter.m \
+	Sources/Import/SLLoudnessAnalyzer.m \
 	Sources/UI/SLAlbumGridView.m \
 	Sources/UI/SLAppDelegate.m \
 	Sources/UI/SLEqualizerWindow.m \

@@ -80,6 +80,7 @@ static const SLKeyMapping kTrackKeys[] = {
     {"Location", "location", SLKeyString},
     {"SoundLibrary Has Artwork", "hasArtwork", SLKeyBool},
     {"SoundLibrary Lyrics", "lyrics", SLKeyString},
+    {"SoundLibrary Loudness", "loudness", SLKeyInteger},
 };
 
 // Written from other properties: never kept as extra data

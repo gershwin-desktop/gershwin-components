@@ -67,6 +67,7 @@ static SLTrack *fullTrack(void)
   t.volumeAdjustment = -51;
   t.disabled = YES;
   t.lyrics = @"line one\nline two";
+  t.loudness = -1234;
   [t setPath: @"/music/Les Ondes/Nuits/07 Café.flac"];
   [t.extraProperties setObject: @"kept" forKey: @"Some Future Key"];
   return t;
@@ -81,7 +82,7 @@ static BOOL sameTrack(SLTrack *a, SLTrack *b)
     @"trackType", @"podcast", @"hasArtwork", @"extraProperties", @"grouping", @"bpm",
     @"skipCount", @"skipDate", @"compilation", @"sortName", @"sortArtist", @"sortAlbumArtist",
     @"sortAlbum", @"sortComposer", @"startTime", @"stopTime", @"bookmarkable", @"bookmarkTime",
-    @"equalizer", @"volumeAdjustment", @"disabled", @"lyrics"];
+    @"equalizer", @"volumeAdjustment", @"disabled", @"lyrics", @"loudness"];
   NSEnumerator *e = [keys objectEnumerator];
   NSString *key;
   while ((key = [e nextObject]) != nil)

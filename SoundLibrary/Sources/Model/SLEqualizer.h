@@ -65,7 +65,8 @@ extern const float SLEqualizerRange;
 @end
 
 /// The gain a song plays at, in dB: its volume adjustment, where -100%
-/// is silence and +100% twice as loud.
-float SLGainOfTrack(SLTrack *track);
+/// is silence and +100% twice as loud, and with leveling the gain that
+/// brings its measured loudness to the target.
+float SLGainOfTrack(SLTrack *track, BOOL leveling);
 
 #endif /* SLEqualizer_h */

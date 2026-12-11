@@ -13,6 +13,7 @@
 #import "SLImporter.h"
 #import "SLMainWindowController.h"
 #import "SLEqualizerWindow.h"
+#import "SLLoudnessAnalyzer.h"
 #import "PlayerMediaRemote.h"
 
 @interface SLAppDelegate () <SLPlaybackControllerDelegate, SLImporterDelegate, PlayerMediaRemoteTarget>
@@ -24,6 +25,7 @@
     SLImporter *_importer;
     SLMainWindowController *_mainWindow;
     SLEqualizerWindow *_equalizer;
+    SLLoudnessAnalyzer *_loudness;
     PlayerMediaRemote *_mediaRemote;
     NSConnection *_mediaRemoteConnection;
     NSArray *_pendingFiles;
@@ -124,6 +126,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(repeat, @"Off", @selector(setRepeatOff:), nil);
     addItem(repeat, @"All", @selector(setRepeatAll:), nil);
     addItem(repeat, @"One", @selector(setRepeatOne:), nil);
+    addItem(controls, @"Level Loudness", @selector(toggleLeveling:), nil);
     NSMenu *rating = addSubmenu(controls, @"Rating");
     NSArray *ratings = @[@"None", @"1 Star", @"2 Stars", @"3 Stars", @"4 Stars", @"5 Stars"];
     for (NSUInteger i = 0; i < [ratings count]; i++) {
@@ -158,6 +161,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     _importer = [[SLImporter alloc] initWithLibrary:[_store library]];
     [_importer setDelegate:self];
     [self updateCopyFolder];
+    _loudness = [[SLLoudnessAnalyzer alloc] initWithLibrary:[_store library]];
     _mainWindow = [[SLMainWindowController alloc] initWithStore:_store playback:_playback importer:_importer];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(libraryDidChange:)
                                                  name:SLLibraryDidChangeNotification
@@ -174,6 +178,9 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     if (_pendingFiles) {
         [_importer addPaths:_pendingFiles toPlaylist:nil];
         _pendingFiles = nil;
+    }
+    if ([_playback levelsLoudness]) {
+        [_loudness start];
     }
 }
 
@@ -199,6 +206,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 
 - (void)applicationWillTerminate:(NSNotification *)notification
 {
+    [_loudness stop];
     [_playback stop];
     [_mediaRemoteConnection invalidate];
 }
@@ -226,11 +234,25 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 - (void)libraryDidChange:(NSNotification *)note
 {
     [_mainWindow libraryDidChange];
+    if ([_playback levelsLoudness]) {
+        [_loudness start];
+    }
     // A song's preset or volume adjustment may have changed
     [_playback soundSettingsDidChange];
 }
 
 #pragma mark - Actions
+
+- (IBAction)toggleLeveling:(id)sender
+{
+    BOOL on = ![_playback levelsLoudness];
+    [_playback setLevelsLoudness:on];
+    if (on) {
+        [_loudness start];
+    } else {
+        [_loudness stop];
+    }
+}
 
 - (IBAction)showEqualizer:(id)sender
 {
@@ -329,6 +351,10 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     if (action == @selector(addToLibrary:) || action == @selector(importLibrary:)
         || action == @selector(exportLibrary:) || action == @selector(showMainWindow:)
         || action == @selector(showEqualizer:)) {
+        return YES;
+    }
+    if (action == @selector(toggleLeveling:)) {
+        [item setState:[_playback levelsLoudness] ? NSOnState : NSOffState];
         return YES;
     }
     if ([_mainWindow respondsToSelector:@selector(validateMenuItem:)]) {
