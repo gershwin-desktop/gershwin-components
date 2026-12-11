@@ -1,0 +1,46 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <Foundation/Foundation.h>
+#import "BluetoothModels.h"
+
+/* Reads what NextBSD's bluetooth(8) prints. Pure, so it is tested on any
+   system. Tables are taken as bytes: the tool pads and cuts its columns in
+   bytes, so a name with non-ASCII letters would shift every later column
+   if the line were cut in characters. */
+@interface NextBSDBluetoothOutputParser : NSObject
+
+/* "status": nil when the daemon reports no controller. */
++ (BluetoothAdapterState *)adapterStateFromStatusOutput:(NSString *)text;
+
+/* A table with a header line, as "list" and "scan" print: one dictionary
+   per row, keyed by the header's words. Empty for "no paired devices" and
+   "no devices found". */
++ (NSArray *)rowsFromTableOutput:(NSData *)output;
+
+/* "list": the paired devices. */
++ (NSArray *)devicesFromListOutput:(NSData *)output;
+
+/* "scan": the devices found, paired ones with paired set. */
++ (NSArray *)devicesFromScanOutput:(NSData *)output;
+
+/* "device <device>": updates name, kind, paired and connected. */
++ (void)applyDeviceOutput:(NSString *)text toDevice:(BluetoothDevice *)device;
+
+/* The line "pair --no-prompt" prints when it exits with status 3:
+   "address=<addr> method=<method> passkey=<digits> expires=<seconds>".
+   nil when the line is not one; "expires" becomes the answer timeout. */
++ (BluetoothPairingStep *)pairingStepFromPromptLine:(NSString *)text;
+
+/* What the tool printed on standard error, as one sentence without the
+   "bluetooth: verb:" prefix. */
++ (NSString *)messageFromErrorOutput:(NSString *)text;
+
+/* The tool's lowercase kind names ("headphones", "hifi audio") as the
+   pane shows kinds; nil for "-". */
++ (NSString *)kindFromToolKind:(NSString *)kind;
+
+@end

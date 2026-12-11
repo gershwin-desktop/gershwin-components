@@ -23,6 +23,13 @@
             <key>packages</key>
             <array/>
         </dict>
+        <key>nextbsd</key>
+        <dict>
+            <key>description</key>
+            <string>NextBSD's Bluetooth service and its bluetooth command are part of the base system</string>
+            <key>packages</key>
+            <array/>
+        </dict>
         <key>openbsd</key>
         <dict>
             <key>description</key>

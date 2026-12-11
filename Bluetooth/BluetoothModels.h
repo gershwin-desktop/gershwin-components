@@ -83,6 +83,7 @@ typedef NS_ENUM(NSInteger, BluetoothPairingMethod) {
     BluetoothPairingMethod method;
     NSString *passkey;
     NSString *message;
+    NSTimeInterval answerTimeout;
 }
 
 @property (assign) BluetoothPairingState state;
@@ -91,6 +92,8 @@ typedef NS_ENUM(NSInteger, BluetoothPairingMethod) {
 @property (copy) NSString *passkey;
 /* Why it failed, for the status line. */
 @property (copy) NSString *message;
+/* Seconds the device gives the user to answer, 0 when unknown. */
+@property (assign) NSTimeInterval answerTimeout;
 
 + (BluetoothPairingStep *)stepWithState:(BluetoothPairingState)state;
 + (BluetoothPairingStep *)failureWithMessage:(NSString *)message;

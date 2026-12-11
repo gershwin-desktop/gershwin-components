@@ -76,6 +76,7 @@
 @synthesize method;
 @synthesize passkey;
 @synthesize message;
+@synthesize answerTimeout;
 
 + (BluetoothPairingStep *)stepWithState:(BluetoothPairingState)aState
 {

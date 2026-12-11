@@ -7,23 +7,24 @@
 #import "BluetoothPane.h"
 #import "BluetoothController.h"
 #import "BlueZBackend.h"
+#import "NextBSDBluetoothBackend.h"
 
 @implementation BluetoothPane
 
 /* On Linux the pane stays visible without bluetoothctl: OnDemand offers to
    install it, from the Dependencies.plist in this bundle, when the pane is
-   selected.  Elsewhere the pane only shows when a stack it can drive is
-   there. */
+   selected.  NextBSD has its own stack in the base system.  Elsewhere the
+   pane only shows when a stack it can drive is there. */
 + (BOOL)isCompatible {
 #ifdef __linux__
   return YES;
 #else
-  return [BlueZBackend isInstalled];
+  return [NextBSDBluetoothBackend isSupportedSystem] || [BlueZBackend isInstalled];
 #endif
 }
 
 + (NSString *)compatibilityReason {
-  return @"bluetoothctl not found - Bluetooth configuration requires bluez";
+  return @"Neither bluetoothctl (BlueZ) nor NextBSD's bluetooth command was found";
 }
 
 - (id)initWithBundle:(NSBundle *)bundle
