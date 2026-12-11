@@ -17,6 +17,8 @@
 
 @end
 
+NSString *const LibraryStoreDidUpdateCoversNotification = @"LibraryStoreDidUpdateCoversNotification";
+
 @implementation LibraryStore
 
 + (instancetype)sharedStore
@@ -35,6 +37,7 @@
       _mutableBooks = [NSMutableArray array];
       [self load];
       [self loadCurrent];
+      [self fetchMissingCovers];
     }
   return self;
 }
@@ -80,6 +83,45 @@
     {
       NSLog(@"Books: failed to load library store: %@", ex);
     }
+}
+
+// Libraries written before covers were kept point at covers in extraction
+// folders that are long gone; each such book is opened once, off the main
+// thread so the shelf shows at once, and gets its cover when it is ready
+- (void)fetchMissingCovers
+{
+  NSMutableArray *missing = [NSMutableArray array];
+  for (LibraryBook *b in _mutableBooks)
+    {
+      if (!b.coverChecked)
+        {
+          [missing addObject:b];
+        }
+    }
+  if ([missing count] == 0)
+    {
+      return;
+    }
+  [NSThread detachNewThreadSelector:@selector(fetchCoversOf:) toTarget:self withObject:missing];
+}
+
+- (void)fetchCoversOf:(NSArray *)books
+{
+  @autoreleasepool
+    {
+      for (LibraryBook *b in books)
+        {
+          [b refreshCover];
+        }
+      [self performSelectorOnMainThread:@selector(coversFetched) withObject:nil waitUntilDone:NO];
+    }
+}
+
+- (void)coversFetched
+{
+  [self save];
+  [[NSNotificationCenter defaultCenter] postNotificationName:LibraryStoreDidUpdateCoversNotification
+                                                      object:self];
 }
 
 - (void)save

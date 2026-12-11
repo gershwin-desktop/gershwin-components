@@ -7,6 +7,9 @@
 #import <Foundation/Foundation.h>
 #import "LibraryBook.h"
 
+// Posted on the main thread when books got their covers after loading.
+extern NSString *const LibraryStoreDidUpdateCoversNotification;
+
 @interface LibraryStore : NSObject
 
 + (instancetype)sharedStore;

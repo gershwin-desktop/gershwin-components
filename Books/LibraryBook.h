@@ -11,7 +11,13 @@
 @property (nonatomic, copy) NSString *epubPath;
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic, copy) NSString *author;
+// The book's cover, copied out of the EPUB into the Covers folder next to
+// the library, so the shelf can show it without opening the book; nil when
+// the book has none.
 @property (nonatomic, copy) NSString *coverPath;
+// YES once the cover was looked for in the EPUB; libraries from before
+// covers were kept say NO, and their covers are fetched once.
+@property (nonatomic, assign) BOOL coverChecked;
 @property (nonatomic, copy) NSDate *addedDate;
 @property (nonatomic, assign) NSUInteger lastSpreadIndex;
 @property (nonatomic, assign) CGFloat fontSize;
@@ -27,5 +33,10 @@
 - (instancetype)initWithEpubPath:(NSString *)path;
 - (NSString *)displayTitle;
 - (NSString *)displayAuthor;
+// Opens the EPUB again and keeps a copy of its cover; slow, so callers run it
+// off the main thread.
+- (void)refreshCover;
+// Where a book's covers are kept: Books/Covers in Application Support.
++ (NSString *)coverDirectory;
 
 @end

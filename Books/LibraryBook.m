@@ -43,12 +43,71 @@
             _title = [book.title copy];
           if ([book.author length] > 0)
             _author = [book.author copy];
-          if ([book.coverPath length] > 0)
-            _coverPath = [book.coverPath copy];
+          // The extracted files go away with cleanupExtraction, so the
+          // cover is copied out first
+          _coverPath = [self keepCoverAt:book.coverPath];
+          _coverChecked = YES;
           [book cleanupExtraction];
         }
     }
   return self;
+}
+
++ (NSString *)coverDirectory
+{
+  NSArray *dirs = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
+                                                      NSUserDomainMask, YES);
+  NSString *base = [dirs firstObject];
+  if (base == nil)
+    {
+      base = NSTemporaryDirectory();
+    }
+  return [[base stringByAppendingPathComponent:@"Books"] stringByAppendingPathComponent:@"Covers"];
+}
+
+// A name that stays the same for the same book between launches (NSString's
+// -hash is not promised to), so a book finds its cover again
+static NSString *StableName(NSString *path)
+{
+  uint64_t h = 1469598103934665603ULL;
+  const char *bytes = [path UTF8String];
+  for (const char *c = bytes; c != NULL && *c != 0; c++)
+    {
+      h ^= (unsigned char)*c;
+      h *= 1099511628211ULL;
+    }
+  return [NSString stringWithFormat:@"%016llx", (unsigned long long)h];
+}
+
+- (NSString *)keepCoverAt:(NSString *)source
+{
+  if ([source length] == 0 || [_epubPath length] == 0)
+    {
+      return nil;
+    }
+  NSFileManager *fm = [NSFileManager defaultManager];
+  NSString *dir = [[self class] coverDirectory];
+  [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:NULL];
+  NSString *ext = [[source pathExtension] length] > 0 ? [source pathExtension] : @"img";
+  NSString *target = [[dir stringByAppendingPathComponent:StableName([_epubPath stringByStandardizingPath])]
+                         stringByAppendingPathExtension:ext];
+  [fm removeItemAtPath:target error:NULL];
+  if (![fm copyItemAtPath:source toPath:target error:NULL])
+    {
+      return nil;
+    }
+  return target;
+}
+
+- (void)refreshCover
+{
+  EPUBBook *book = [[EPUBBook alloc] initWithEPUBAtPath:_epubPath error:NULL];
+  if (book != nil)
+    {
+      _coverPath = [self keepCoverAt:book.coverPath];
+      [book cleanupExtraction];
+    }
+  _coverChecked = YES;
 }
 
 - (NSString *)displayTitle
@@ -67,6 +126,7 @@
   [coder encodeObject:_title forKey:@"title"];
   [coder encodeObject:_author forKey:@"author"];
   [coder encodeObject:_coverPath forKey:@"coverPath"];
+  [coder encodeBool:_coverChecked forKey:@"coverChecked"];
   [coder encodeObject:_addedDate forKey:@"addedDate"];
   [coder encodeInteger:(NSInteger)_lastSpreadIndex forKey:@"lastSpreadIndex"];
   [coder encodeDouble:_fontSize forKey:@"fontSize"];
@@ -86,6 +146,7 @@
       _title = [coder decodeObjectForKey:@"title"];
       _author = [coder decodeObjectForKey:@"author"];
       _coverPath = [coder decodeObjectForKey:@"coverPath"];
+      _coverChecked = [coder decodeBoolForKey:@"coverChecked"];
       _addedDate = [coder decodeObjectForKey:@"addedDate"];
       _lastSpreadIndex = (NSUInteger)[coder decodeIntegerForKey:@"lastSpreadIndex"];
       _fontSize = [coder decodeDoubleForKey:@"fontSize"];
