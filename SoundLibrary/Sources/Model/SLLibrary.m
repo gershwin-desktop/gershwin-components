@@ -192,6 +192,47 @@ static NSDate *wholeSeconds(NSDate *date)
     [self didChange];
 }
 
+- (BOOL)setLocation:(NSString *)location ofTrack:(SLTrack *)track
+{
+    if ([location isEqual:track.location]) {
+        return YES;
+    }
+    if (location && _tracksByLocation[location] != nil) {
+        return NO;
+    }
+    if (track.location && _tracksByLocation[track.location] == track) {
+        [_tracksByLocation removeObjectForKey:track.location];
+    }
+    track.location = location;
+    if (location && _tracksByID[@(track.trackID)] == track) {
+        _tracksByLocation[location] = track;
+    }
+    [self didChange];
+    return YES;
+}
+
+- (NSArray *)relocateMissingTracksFrom:(NSString *)oldFolder to:(NSString *)newFolder
+                                exists:(BOOL (^)(NSString *path))exists
+{
+    NSString *prefix = [oldFolder hasSuffix:@"/"] ? oldFolder : [oldFolder stringByAppendingString:@"/"];
+    NSMutableArray *found = [NSMutableArray array];
+    [self beginChanges];
+    for (SLTrack *t in [_tracks copy]) {
+        NSString *path = [t path];
+        if (!t.missing || ![path hasPrefix:prefix]) {
+            continue;
+        }
+        NSString *candidate = [newFolder stringByAppendingPathComponent:[path substringFromIndex:[prefix length]]];
+        if (exists(candidate)
+            && [self setLocation:[[NSURL fileURLWithPath:candidate] absoluteString] ofTrack:t]) {
+            t.missing = NO;
+            [found addObject:t];
+        }
+    }
+    [self endChanges];
+    return found;
+}
+
 - (id)removeTracksRemembering:(NSArray *)tracks
 {
     NSMutableArray *kept = [NSMutableArray array];
@@ -467,3 +508,23 @@ static NSDate *wholeSeconds(NSDate *date)
 }
 
 @end
+
+void SLFoldersOfMove(NSString *oldPath, NSString *newPath,
+                     NSString **oldFolder, NSString **newFolder)
+{
+    NSArray *from = [[oldPath stringByStandardizingPath] pathComponents];
+    NSArray *to = [[newPath stringByStandardizingPath] pathComponents];
+    NSUInteger shared = 0;
+    // The file name must match before any folder counts as moved along
+    while (shared < [from count] - 1 && shared < [to count] - 1
+           && [from[[from count] - 1 - shared] isEqual:to[[to count] - 1 - shared]]) {
+        shared++;
+    }
+    if (shared == 0) {
+        *oldFolder = [oldPath stringByDeletingLastPathComponent];
+        *newFolder = [newPath stringByDeletingLastPathComponent];
+        return;
+    }
+    *oldFolder = [NSString pathWithComponents:[from subarrayWithRange:NSMakeRange(0, [from count] - shared)]];
+    *newFolder = [NSString pathWithComponents:[to subarrayWithRange:NSMakeRange(0, [to count] - shared)]];
+}

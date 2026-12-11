@@ -181,6 +181,50 @@ int main(void)
     PASS([a.name isEqual: @"A"] && a.rating == 0 && a.lyrics == nil, "a song takes back its earlier values");
   END_SET("undoing")
 
+  START_SET("missing files")
+    SLLibrary *lib = [[SLLibrary new] autorelease];
+    SLTrack *a = [[SLTrack new] autorelease];
+    a.name = @"A";
+    a.location = @"file:///old/music/Band/One.mp3";
+    SLTrack *b = [[SLTrack new] autorelease];
+    b.name = @"B";
+    b.location = @"file:///old/music/Band/Two.mp3";
+    SLTrack *c = [[SLTrack new] autorelease];
+    c.name = @"C";
+    c.location = @"file:///old/other/Three.mp3";
+    SLTrack *d = [[SLTrack new] autorelease];
+    d.name = @"D";
+    d.location = @"file:///new/music/Band/Two.mp3";
+    [lib addTrack: a];
+    [lib addTrack: b];
+    [lib addTrack: c];
+    a.missing = b.missing = c.missing = YES;
+    PASS([lib setLocation: @"file:///new/music/Band/One.mp3" ofTrack: a]
+         && [lib trackWithLocation: @"file:///new/music/Band/One.mp3"] == a
+         && [lib trackWithLocation: @"file:///old/music/Band/One.mp3"] == nil,
+         "a song found elsewhere takes its new location");
+    a.missing = NO;
+    NSSet *onDisk = [NSSet setWithObjects: @"/new/music/Band/Two.mp3", @"/new/other/Three.mp3", nil];
+    NSArray *found = [lib relocateMissingTracksFrom: @"/old/music" to: @"/new/music"
+                                             exists: ^BOOL(NSString *path) { return [onDisk containsObject: path]; }];
+    PASS([found count] == 1 && [found objectAtIndex: 0] == b && !b.missing
+         && [b.location isEqual: @"file:///new/music/Band/Two.mp3"],
+         "the other missing songs of that folder are found where it went");
+    PASS(c.missing && [c.location hasPrefix: @"file:///old/other"], "songs of other folders are left alone");
+    [lib addTrack: d];
+    PASS(![lib setLocation: @"file:///new/music/Band/Two.mp3" ofTrack: c],
+         "a location another song has is refused");
+    SLTrack *copy = [[c copy] autorelease];
+    PASS(!copy.missing, "being missing is not part of what is kept");
+    NSString *from = nil, *to = nil;
+    SLFoldersOfMove(@"/old/Music/Band/Album/a.mp3", @"/disk/Band/Album/a.mp3", &from, &to);
+    PASS([from isEqual: @"/old/Music"] && [to isEqual: @"/disk"], "a moved folder is told by the path it kept");
+    SLFoldersOfMove(@"/old/Music/a.mp3", @"/disk/b.mp3", &from, &to);
+    PASS([from isEqual: @"/old/Music"] && [to isEqual: @"/disk"], "a renamed file gives its own folders");
+    SLFoldersOfMove(@"/a.mp3", @"/x/a.mp3", &from, &to);
+    PASS([from isEqual: @"/"] && [to isEqual: @"/x"], "the root is a folder too");
+  END_SET("missing files")
+
   START_SET("change notifications")
     SLLibrary *lib = [[SLLibrary new] autorelease];
     ChangeCounter *counter = [[ChangeCounter new] autorelease];

@@ -51,6 +51,14 @@ extern NSString *const SLLibraryDidChangeNotification;
 /// there for the location instead, if there is one.
 - (SLTrack *)addTrack:(SLTrack *)track;
 - (void)removeTracks:(NSArray *)tracks;
+/// The song's file is elsewhere now (found again, or moved by the
+/// library); NO if another song has that location already.
+- (BOOL)setLocation:(NSString *)location ofTrack:(SLTrack *)track;
+/// The songs marked missing whose files were under oldFolder are looked
+/// for at the same place under newFolder, as when a whole folder moved;
+/// those found there get their new location.  Returns them.
+- (NSArray *)relocateMissingTracksFrom:(NSString *)oldFolder to:(NSString *)newFolder
+                                exists:(BOOL (^)(NSString *path))exists;
 /// Removes the songs and returns what -restoreRemovedTracks: needs to
 /// put them back where they were, in the playlists too (for undo).
 - (id)removeTracksRemembering:(NSArray *)tracks;
@@ -99,5 +107,12 @@ extern NSString *const SLLibraryDidChangeNotification;
 - (NSInteger)nextTrackID;
 
 @end
+
+/// The folders a file moved between, from where it was and where it was
+/// found: the parts of the paths that differ before the trailing folders
+/// they share (/old/Music/Band/a.mp3 and /disk/Band/a.mp3 give /old/Music
+/// and /disk).  With different file names, the files' own folders.
+void SLFoldersOfMove(NSString *oldPath, NSString *newPath,
+                     NSString **oldFolder, NSString **newFolder);
 
 #endif /* SLLibrary_h */

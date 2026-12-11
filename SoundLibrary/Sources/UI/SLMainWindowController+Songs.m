@@ -467,7 +467,7 @@ static NSArray *defaultColumns(void)
 {
     NSArray *selected = [self selectedTracks];
     SLTrack *start = [selected firstObject] ?: [self.displayedTracks firstObject];
-    if (start == nil) {
+    if (start == nil || ![self ensureFileOfTrack:start]) {
         return;
     }
     if ([self.viewState showsGrid] && [selected count] > 0) {
@@ -476,6 +476,75 @@ static NSArray *defaultColumns(void)
         return;
     }
     [self.playback playTracks:self.displayedTracks startingAt:start source:self.selectedSource];
+}
+
+#pragma mark - Missing files
+
+// A song whose file is gone cannot play: the listener is offered to find
+// it.  NO if it is still missing.
+- (BOOL)ensureFileOfTrack:(SLTrack *)track
+{
+    NSString *path = [track path];
+    if (path == nil || [[NSFileManager defaultManager] fileExistsAtPath:path]) {
+        if (track.missing) {
+            track.missing = NO;
+            [self.songTable setNeedsDisplay:YES];
+        }
+        return YES;
+    }
+    track.missing = YES;
+    [self.songTable setNeedsDisplay:YES];
+    return [self locateTrack:track];
+}
+
+- (BOOL)locateTrack:(SLTrack *)track
+{
+    NSString *oldPath = [track path];
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:[NSString stringWithFormat:@"The song \"%@\" could not be found.",
+                           [track displayName]]];
+    [alert setInformativeText:[NSString stringWithFormat:
+        @"Its file was at %@.\n\nIf it moved, locate it; songs missing from the same folder are then looked for there too.",
+        oldPath]];
+    [alert addButtonWithTitle:@"Locate..."];
+    [alert addButtonWithTitle:@"Cancel"];
+    if ([alert runModal] != NSAlertFirstButtonReturn) {
+        return NO;
+    }
+    // The open panel starts as near the old place as still exists
+    NSString *start = [oldPath stringByDeletingLastPathComponent];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    while ([start length] > 1 && ![fm fileExistsAtPath:start]) {
+        start = [start stringByDeletingLastPathComponent];
+    }
+    NSOpenPanel *open = [NSOpenPanel openPanel];
+    [open setCanChooseFiles:YES];
+    [open setCanChooseDirectories:NO];
+    [open setAllowsMultipleSelection:NO];
+    [open setTitle:[NSString stringWithFormat:@"Locate \"%@\"", [track displayName]]];
+    if ([open runModalForDirectory:start file:[oldPath lastPathComponent] types:nil] != NSOKButton) {
+        return NO;
+    }
+    NSString *newPath = [[open filenames] firstObject];
+    SLLibrary *library = [self library];
+    if (![library setLocation:[[NSURL fileURLWithPath:newPath] absoluteString] ofTrack:track]) {
+        NSRunAlertPanel(@"That file is another song's", @"%@ is in the library already.",
+                        @"OK", nil, nil, [newPath lastPathComponent]);
+        return NO;
+    }
+    track.missing = NO;
+    NSString *oldFolder = nil, *newFolder = nil;
+    SLFoldersOfMove(oldPath, newPath, &oldFolder, &newFolder);
+    NSArray *found = [library relocateMissingTracksFrom:oldFolder to:newFolder exists:^BOOL(NSString *p) {
+        return [fm fileExistsAtPath:p];
+    }];
+    if ([found count] > 0) {
+        NSRunAlertPanel(@"Other missing songs were found",
+                        @"%lu more songs were found in %@.", @"OK", nil, nil,
+                        (unsigned long)[found count], newFolder);
+    }
+    [self.songTable setNeedsDisplay:YES];
+    return YES;
 }
 
 - (void)songDoubleClicked:(id)sender
@@ -615,6 +684,9 @@ static NSArray *defaultColumns(void)
             static NSImage *speaker;
             if (speaker == nil) {
                 speaker = [SLGlyphs imageNamed:@"speaker" size:12 color:nil];
+            }
+            if (t.missing) {
+                return [SLGlyphs imageNamed:@"missing" size:12 color:nil];
             }
             return t == [self.playback currentTrack] ? speaker : nil;
         }

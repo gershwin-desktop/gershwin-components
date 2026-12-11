@@ -35,6 +35,8 @@
 - (void)playbackDidChange;
 /// The library changed: lists, browser and status line again.
 - (void)libraryDidChange;
+/// Songs were marked as missing or found: the marks are drawn again.
+- (void)missingFilesDidChange;
 - (void)importProgress:(NSUInteger)done of:(NSUInteger)total;
 - (void)stationsDidChange;
 

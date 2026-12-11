@@ -87,6 +87,8 @@
 /// Unchecked: skipped when playing through a list.
 @property (nonatomic, assign) BOOL disabled;
 @property (nonatomic, copy) NSString *lyrics;
+/// Its file was looked for and not found.  Not kept in the library file.
+@property (nonatomic, assign) BOOL missing;
 /// How loud the song sounds, in hundredths of LUFS; 0 while not measured.
 @property (nonatomic, assign) NSInteger loudness;
 

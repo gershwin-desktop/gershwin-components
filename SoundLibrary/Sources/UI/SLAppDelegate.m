@@ -34,6 +34,7 @@
     NSConnection *_mediaRemoteConnection;
     NSArray *_pendingFiles;
     BOOL _launched;
+    BOOL _checkingFiles;
 }
 
 #pragma mark - Menus
@@ -196,6 +197,58 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     if ([_playback levelsLoudness]) {
         [_loudness start];
     }
+    [self checkForMissingFiles];
+}
+
+- (void)applicationDidBecomeActive:(NSNotification *)notification
+{
+    // Files are often moved while the application is in the background
+    if (_launched) {
+        [self checkForMissingFiles];
+    }
+}
+
+// Looking at thousands of files can take a while on a slow disk, so it
+// runs in the background; the marks are set on the main thread.
+- (void)checkForMissingFiles
+{
+    if (_checkingFiles) {
+        return;
+    }
+    NSMutableArray *tracks = [NSMutableArray array];
+    NSMutableArray *paths = [NSMutableArray array];
+    for (SLTrack *t in [[_store library] tracks]) {
+        NSString *path = [t path];
+        if (path != nil) {
+            [tracks addObject:t];
+            [paths addObject:path];
+        }
+    }
+    _checkingFiles = YES;
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
+        NSFileManager *fm = [[NSFileManager alloc] init];
+        NSMutableIndexSet *gone = [NSMutableIndexSet indexSet];
+        [paths enumerateObjectsUsingBlock:^(NSString *path, NSUInteger i, BOOL *stop) {
+            if (![fm fileExistsAtPath:path]) {
+                [gone addIndex:i];
+            }
+        }];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            BOOL changed = NO;
+            for (NSUInteger i = 0; i < [tracks count]; i++) {
+                SLTrack *t = tracks[i];
+                BOOL missing = [gone containsIndex:i];
+                if (t.missing != missing) {
+                    t.missing = missing;
+                    changed = YES;
+                }
+            }
+            self->_checkingFiles = NO;
+            if (changed) {
+                [self->_mainWindow missingFilesDidChange];
+            }
+        });
+    });
 }
 
 - (void)updateCopyFolder

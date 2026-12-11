@@ -99,6 +99,13 @@ static void noteAt(NSRect r)
         triangle(b, right);
         CGFloat barX = right ? NSMaxX(b) - w * 0.02 : x + w * 0.02;
         NSRectFill(NSMakeRect(barX, y + h * 0.22, MAX(1.5, w * 0.08), h * 0.56));
+    } else if ([name isEqual:@"missing"]) {
+        // An exclamation mark in a ring: the file is not where it was
+        NSBezierPath *ring = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(r, line, line)];
+        [ring setLineWidth:line];
+        [ring stroke];
+        NSRectFill(NSMakeRect(x + w * 0.44, y + h * 0.40, w * 0.12, h * 0.36));
+        NSRectFill(NSMakeRect(x + w * 0.44, y + h * 0.22, w * 0.12, h * 0.11));
     } else if ([name isEqual:@"shuffle"]) {
         NSBezierPath *p = [NSBezierPath bezierPath];
         [p setLineWidth:line * 1.2];

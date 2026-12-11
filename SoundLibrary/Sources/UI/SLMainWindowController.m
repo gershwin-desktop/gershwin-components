@@ -602,6 +602,11 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [self updateView];
 }
 
+- (void)missingFilesDidChange
+{
+    [_songTable setNeedsDisplay:YES];
+}
+
 - (void)playbackDidChange
 {
     [self updateView];

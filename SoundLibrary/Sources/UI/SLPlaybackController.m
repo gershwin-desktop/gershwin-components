@@ -652,6 +652,14 @@ static const NSTimeInterval kLongestCrossfade = 12.0;
 - (void)playerSession:(PlayerSession *)session didFailToOpenItem:(NSString *)item
                 error:(NSError *)error userOpened:(BOOL)userOpened
 {
+    // A file that vanished since the last check gets its mark at once
+    for (SLTrack *t in [_items tracks]) {
+        NSString *path = [t path];
+        if (path != nil && ([t.location isEqual:item] || [path isEqual:item])
+            && ![[NSFileManager defaultManager] fileExistsAtPath:path]) {
+            t.missing = YES;
+        }
+    }
     [self changed];
 }
 
