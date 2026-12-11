@@ -170,6 +170,36 @@ int main(void)
     PASS([p indexAfterCurrent] != first, "repeat continues the run after wrapping");
   END_SET("picking a track while shuffling")
 
+  START_SET("songs queued to play next")
+    PlayerPlaylist *p = playlistWith(5);
+    [p setCurrentIndex: 1];
+    PASS_EQUAL([p upcomingIndexes], (@[@2, @3, @4]), "the rest of the list is upcoming");
+    PASS([p placeItem: @"/music/4.mp3" afterIndex: NSNotFound] == 4, "a song of the list");
+    PASS([p indexAfterCurrent] == 4, "plays next");
+    NSUInteger added = [p placeItem: @"/music/new.mp3" afterIndex: 4];
+    PASS(added == 5, "a new song is added");
+    PASS_EQUAL([p upcomingIndexes], (@[@4, @5, @2, @3]),
+               "and queued after the one queued before it");
+    [p setCurrentIndex: 4];
+    PASS([p indexAfterCurrent] == 5, "the queue plays in order");
+    [p setCurrentIndex: 5];
+    PASS([p indexAfterCurrent] == 2, "then the list goes on where it was");
+    PASS([p placeItem: @"/music/new.mp3" afterIndex: NSNotFound] == 5,
+         "queueing the song that plays changes nothing");
+    PASS_EQUAL([p upcomingIndexes], (@[@2, @3]), "nothing moved");
+    PlayerPlaylist *idle = playlistWith(2);
+    [idle placeItem: @"/music/1.mp3" afterIndex: NSNotFound];
+    PASS([idle indexAfterCurrent] == 1, "with nothing chosen a queued song comes first");
+    PlayerPlaylist *mixed = playlistWith(6);
+    [mixed setShuffle: YES];
+    [mixed setCurrentIndex: [mixed indexAfterCurrent]];
+    NSUInteger cur = [mixed currentIndex];
+    NSUInteger pick = (cur + 3) % 6;
+    [mixed placeItem: [mixed itemAtIndex: pick] afterIndex: NSNotFound];
+    PASS([mixed indexAfterCurrent] == pick, "queueing works while shuffling");
+    PASS([[mixed upcomingIndexes] count] == 5, "and every other song still comes once");
+  END_SET("songs queued to play next")
+
   [arp release];
   return 0;
 }

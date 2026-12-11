@@ -45,6 +45,15 @@
 - (NSUInteger)addItem:(NSString *)item;
 - (void)removeAllItems;
 
+/// Puts an item (added if it is new) in the playing order right after
+/// the item at afterIndex, NSNotFound meaning the current one, so it plays
+/// next from there: a queue of songs to hear before the rest.  Returns
+/// the item's index; the current item itself is left where it is.
+- (NSUInteger)placeItem:(NSString *)item afterIndex:(NSUInteger)afterIndex;
+/// The indices still to play after the current item, in playing order
+/// (without the wrap-around of repeat).
+- (NSArray *)upcomingIndexes;
+
 /// The index to play for "Next" and when a track ends, NSNotFound at the end.
 - (NSUInteger)indexAfterCurrent;
 /// The index to play when the current item ends by itself: the current

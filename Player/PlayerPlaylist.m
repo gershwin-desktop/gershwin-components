@@ -77,6 +77,38 @@
     return index;
 }
 
+- (NSUInteger)placeItem:(NSString *)item afterIndex:(NSUInteger)afterIndex
+{
+    NSUInteger index = [self addItem:item];
+    if (index == _currentIndex) {
+        return index;
+    }
+    NSNumber *n = [NSNumber numberWithUnsignedInteger:index];
+    NSUInteger anchor = afterIndex == NSNotFound ? _currentIndex : afterIndex;
+    [_order removeObject:n];
+    NSUInteger anchorPos = anchor == NSNotFound ? NSNotFound
+        : [_order indexOfObject:[NSNumber numberWithUnsignedInteger:anchor]];
+    if (anchorPos == NSNotFound) {
+        // Nothing to follow: it opens the list
+        [_order insertObject:n atIndex:0];
+    } else {
+        [_order insertObject:n atIndex:anchorPos + 1];
+    }
+    if (_currentIndex != NSNotFound) {
+        _position = [_order indexOfObject:[NSNumber numberWithUnsignedInteger:_currentIndex]];
+    }
+    return index;
+}
+
+- (NSArray *)upcomingIndexes
+{
+    NSUInteger start = _position == NSNotFound ? 0 : _position + 1;
+    if (start >= [_order count]) {
+        return [NSArray array];
+    }
+    return [_order subarrayWithRange:NSMakeRange(start, [_order count] - start)];
+}
+
 - (void)removeAllItems
 {
     [_items removeAllObjects];
