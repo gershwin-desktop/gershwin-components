@@ -23,8 +23,15 @@ ADDITIONAL_LIB_DIRS += -L/usr/local/lib
 endif
 
 MAIL_SYSTEM_LIBS = -lsqlite3 -lxml2 -lssl -lcrypto -lz -ldispatch -lpthread
-# iconv is part of the C library on Linux and FreeBSD; OpenBSD has it in a package
+# iconv is part of the C library on Linux and FreeBSD, and in a package on
+# OpenBSD. Where that package (GNU libiconv) is installed in /usr/local, its
+# header comes first on the BSDs and renames the calls to libiconv_*, which
+# only its library has.
 ifeq ($(MAIL_UNAME_S),OpenBSD)
 MAIL_SYSTEM_LIBS += -liconv
+else ifneq ($(filter FreeBSD NextBSD,$(MAIL_UNAME_S)),)
+ifneq ($(wildcard /usr/local/include/iconv.h),)
+MAIL_SYSTEM_LIBS += -liconv
+endif
 endif
 
