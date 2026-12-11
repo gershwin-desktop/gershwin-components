@@ -8,6 +8,7 @@
 #import "PVExport.h"
 #import "PVImage.h"
 #import "PVPDFDocument.h"
+#import "PVPageList.h"
 #import "PVSlideshow.h"
 #import "PVStyle.h"
 #import <GNUstepBase/GNUstep.h>
@@ -381,6 +382,13 @@ PVAskPassword (NSString *name, BOOL wrong)
   [[NSNotificationCenter defaultCenter]
     addObserver: self selector: @selector(slideshowEnded:)
            name: PVSlideshowEndedNotification object: nil];
+  if (isPDF)
+    {
+      savedPages = RETAIN ([pdf pages]);
+      [[NSNotificationCenter defaultCenter]
+        addObserver: self selector: @selector(pagesChanged:)
+               name: PVPDFDocumentPagesChangedNotification object: pdf];
+    }
   return self;
 }
 
@@ -409,6 +417,7 @@ PVAskPassword (NSString *name, BOOL wrong)
   RELEASE (matches);
   RELEASE (query);
   RELEASE (pageThumbs);
+  RELEASE (savedPages);
   RELEASE (infoPanel);
   RELEASE (slideshow);
   [super dealloc];
@@ -630,7 +639,8 @@ static const double PVZooms[] = {
   [thumbQueue removeObjectAtIndex: 0];
   if (isPDF)
     {
-      NSBitmapImageRep *rep = [pdf thumbnailOfPage: [key intValue]];
+      /* Queued as the page itself: it may have moved since. */
+      NSBitmapImageRep *rep = [pdf thumbnailOfPageObject: key];
 
       if (rep != nil)
         {
@@ -640,7 +650,7 @@ static const double PVZooms[] = {
                                                       [rep pixelsHigh])]);
 
           [img addRepresentation: rep];
-          [pageThumbs setObject: img forKey: key];
+          [pageThumbs setObject: img forKey: [pdf keyOfPageObject: key]];
         }
       [sidebar setNeedsDisplay: YES];
     }
@@ -678,11 +688,10 @@ static const double PVZooms[] = {
 {
   if (isPDF)
     {
-      NSNumber *key = [NSNumber numberWithInt: (int) i];
-      NSImage *img = [pageThumbs objectForKey: key];
+      NSImage *img = [pageThumbs objectForKey: [pdf keyOfPage: (int) i]];
 
-      if (img == nil)
-        [self queueThumbnail: key];
+      if (img == nil && i < [[pdf pages] count])
+        [self queueThumbnail: [[pdf pages] objectAtIndex: i]];
       return img;
     }
   else
@@ -820,14 +829,11 @@ static const double PVZooms[] = {
 {
   if (isPDF)
     {
-      int page = currentPage;
+      NSIndexSet *all = [NSIndexSet indexSetWithIndexesInRange:
+                                      NSMakeRange (0, [pdf pageCount])];
 
-      [pdf setRotation: [pdf rotation] + q];
-      [pdfCanvas clearSelection];
-      [pageThumbs removeAllObjects];
-      [sidebar reload];
-      [self applyZoom: zoom fit: fit];
-      [self goToPage: page];
+      [pdf setPages: [PVPageList pages: [pdf pages] turningIndexes: all
+                                    by: q]];
       return;
     }
   ASSIGN (bitmap, [PVImage bitmap: bitmap rotated: q]);
@@ -878,17 +884,102 @@ static const double PVZooms[] = {
   return YES;
 }
 
+/* ---- the pages of a PDF ---- */
+
+- (BOOL) pagesEdited
+{
+  return isPDF && ![[pdf pages] isEqualToArray: savedPages];
+}
+
+/* After every edit, undo, redo and save: the pages are a new list. */
+- (void) pagesChanged: (NSNotification *)n
+{
+  int page = MIN (currentPage, [pdf pageCount] - 1);
+
+  [pdfCanvas clearSelection];
+  [sidebar reload];
+  /* Matches name pages by position, which has changed. */
+  if ([query length] > 0)
+    {
+      DESTROY (query);
+      [self runSearch];
+    }
+  [self applyZoom: zoom fit: fit];
+  [self goToPage: MAX (0, page)];
+  [window setDocumentEdited: [self pagesEdited]];
+  if (infoPanel != nil && [infoPanel isVisible])
+    [self rebuildInfo];
+}
+
+- (BOOL) savePDFTo: (NSString *)to
+{
+  NSError *error = nil;
+
+  if (![pdf saveToPath: to error: &error])
+    {
+      NSRunAlertPanel (@"The PDF couldn't be saved.", @"%@", @"OK", nil, nil,
+                       [error localizedDescription]);
+      return NO;
+    }
+  ASSIGN (path, [pdf path]);
+  ASSIGN (savedPages, [pdf pages]);
+  [window setDocumentEdited: NO];
+  [self updateStatus];
+  return YES;
+}
+
 - (void) saveDocument: (id)sender
 {
-  if (!isPDF && turned != 0)
+  if (isPDF)
+    {
+      if ([self pagesEdited])
+        [self savePDFTo: path];
+      return;
+    }
+  if (turned != 0)
     [self saveTurned];
+}
+
+- (void) saveDocumentAs: (id)sender
+{
+  NSSavePanel *panel = [NSSavePanel savePanel];
+
+  if (!isPDF)
+    return;
+  [panel setTitle: @"Save As"];
+  [panel setAllowedFileTypes: [NSArray arrayWithObject: @"pdf"]];
+  if ([panel runModalForDirectory: [path stringByDeletingLastPathComponent]
+                             file: [path lastPathComponent]] != NSOKButton)
+    return;
+  [self savePDFTo: [[panel filename] stringByStandardizingPath]];
 }
 
 - (BOOL) canClose
 {
   int answer;
 
-  if (isPDF || turned == 0)
+  if (isPDF)
+    {
+      if (![self pagesEdited])
+        return YES;
+      answer = NSRunAlertPanel ([NSString stringWithFormat:
+                                            @"Do you want to save the changes "
+                                          @"you made to %@?",
+                                          PVQuoted ([path lastPathComponent])],
+                                @"Your changes will be lost if you don't "
+                                @"save them.",
+                                @"Save", @"Don't Save", @"Cancel");
+      if (answer == NSAlertDefaultReturn)
+        return [self savePDFTo: path];
+      if (answer == NSAlertAlternateReturn)
+        {
+          [window setDocumentEdited: NO];
+          ASSIGN (savedPages, [pdf pages]);
+          return YES;
+        }
+      return NO;
+    }
+  if (turned == 0)
     return YES;
   answer = NSRunAlertPanel ([NSString stringWithFormat:
                                         @"Do you want to keep %@ turned?",
@@ -1374,7 +1465,9 @@ PVDateString (NSDate *d)
       NSBeep ();
       return;
     }
-  [PVExport runForWindow: window bitmap: rep path: path pageLabel: label];
+  [PVExport runForWindow: window bitmap: rep path: path pageLabel: label
+                 pdfData: [self pagesEdited]
+                   ? [pdf PDFDataWithPages: [pdf pages] error: NULL] : nil];
 }
 
 /* File > Print…: every page of a PDF (the panel's range picks some), or
@@ -1427,7 +1520,9 @@ PVDateString (NSDate *d)
   if (a == @selector(toggleSidebar:))
     [item setTitle: sidebarShown ? @"Hide Sidebar" : @"Show Sidebar"];
   if (a == @selector(saveDocument:))
-    return !isPDF && turned != 0;
+    return isPDF ? [self pagesEdited] : turned != 0;
+  if (a == @selector(saveDocumentAs:))
+    return isPDF;
   if (a == @selector(findNext:) || a == @selector(findPrevious:))
     return [matches count] > 0;
   if (a == @selector(copy:))

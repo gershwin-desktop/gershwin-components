@@ -77,16 +77,15 @@ PVPDFOpen (const char *path, int *locked)
   return PVPDFOpenWithPassword (path, NULL, locked);
 }
 
-extern "C" PVPDF *
-PVPDFOpenWithPassword (const char *path, const char *password, int *locked)
+/* Unlocks an encrypted document and wraps it; deletes it and answers
+   NULL when it stays locked. */
+static PVPDF *
+PVWrap (poppler::document *doc, const char *password, int *locked)
 {
-  poppler::document *doc;
   PVPDF *pdf;
 
-  poppler::set_debug_error_function (PVQuiet, NULL);
   if (locked != NULL)
     *locked = 0;
-  doc = poppler::document::load_from_file (path);
   if (doc == NULL)
     return NULL;
   /* unlock() answers whether it's still locked; either password opens
@@ -104,6 +103,28 @@ PVPDFOpenWithPassword (const char *path, const char *password, int *locked)
   pdf->doc = doc;
   pdf->pages.assign (doc->pages () > 0 ? doc->pages () : 0, NULL);
   return pdf;
+}
+
+extern "C" PVPDF *
+PVPDFOpenWithPassword (const char *path, const char *password, int *locked)
+{
+  poppler::set_debug_error_function (PVQuiet, NULL);
+  return PVWrap (poppler::document::load_from_file (path), password, locked);
+}
+
+extern "C" PVPDF *
+PVPDFOpenData (const char *bytes, long length, const char *password,
+               int *locked)
+{
+  poppler::set_debug_error_function (PVQuiet, NULL);
+  if (bytes == NULL || length <= 0 || length > 0x7fffffffL)
+    {
+      if (locked != NULL)
+        *locked = 0;
+      return NULL;
+    }
+  return PVWrap (poppler::document::load_from_raw_data (bytes, (int) length),
+                 password, locked);
 }
 
 extern "C" void

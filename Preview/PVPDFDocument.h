@@ -1,13 +1,18 @@
 /*
  * Copyright (C) 2026 Joseph Maloney <pkgdemonteam@gmail.com>
+ * Copyright (c) 2026 Simon Peter
  * SPDX-License-Identifier: BSD-2-Clause
  *
  * PVPDFDocument: an open PDF. Pages are rendered by Poppler when they are
  * first shown, at the resolution they are shown at, and the last few are
  * kept; so are the thumbnails and each page's text.
  *
+ * Its pages are a list of PVPage (PVPageList.h): pages of the file opened,
+ * or of others pasted in, each turned by quarters the person chose. Save
+ * writes that list with PVPDFWriter.
+ *
  * Points on a page are PDF points from the top left of the page as it is
- * shown, turned as the person turned it (rotation, quarters clockwise).
+ * shown, turned as the person turned it (quarters clockwise).
  */
 
 #ifndef _PV_PDF_DOCUMENT_H_
@@ -37,17 +42,21 @@
 - (NSString *) stringFrom: (int)from to: (int)to;
 @end
 
+@class PVPDFFile;
+@class PVPage;
+
+/* Posted when the pages change (an edit, undo, a save). */
+extern NSString *const PVPDFDocumentPagesChangedNotification;
+
 @interface PVPDFDocument : NSObject
 {
-  PVPDF *pdf;
   NSString *path;
-  int pages;
-  NSSize *sizes;
-  int rotation;
+  PVPDFFile *primary;		/* the file opened: its catalog and info */
+  NSArray *pages;		/* PVPage, as shown and as saved */
   NSMutableDictionary *renders;	/* "page dpi" -> NSBitmapImageRep */
   NSMutableArray *renderOrder;
-  NSMutableDictionary *thumbs;	/* page -> NSBitmapImageRep */
-  NSMutableDictionary *texts;	/* page -> PVPageText */
+  NSMutableDictionary *thumbs;	/* page key -> NSBitmapImageRep */
+  NSMutableDictionary *texts;	/* page text key -> PVPageText */
 }
 /* nil when it can't be opened; *locked when it needs a password. */
 + (PVPDFDocument *) documentWithPath: (NSString *)path locked: (BOOL *)locked;
@@ -56,15 +65,44 @@
 + (PVPDFDocument *) documentWithPath: (NSString *)path
                             password: (NSString *)password
                               locked: (BOOL *)locked;
+/* The pages of a PDF in memory (pasted or dropped) or in a file (to
+   insert), ready to show; nil when Poppler can't open it or it is
+   locked. */
++ (NSArray *) pagesOfPDFData: (NSData *)data;
++ (NSArray *) pagesOfPDFAtPath: (NSString *)path locked: (BOOL *)locked;
 
 - (NSString *) path;
+- (PVPDFFile *) primaryFile;
 - (int) pageCount;
+
+/* The pages, in order (PVPage). Setting them is how every page edit is
+   made; undo sets the old list again. */
+- (NSArray *) pages;
+- (void) setPages: (NSArray *)newPages;
+/* Why the pages can't be edited (an encrypted or unreadable file), or
+   nil when they can. */
+- (NSString *) whyPagesCannotBeEdited: (NSArray *)somePages;
+/* A new PDF of somePages, for Save, Copy and Export; nil and *error
+   when it can't be written. */
+- (NSData *) PDFDataWithPages: (NSArray *)somePages error: (NSError **)error;
+/* Writes the pages to path and goes on with that file, as Save and Save
+   As do. */
+- (BOOL) saveToPath: (NSString *)newPath error: (NSError **)error;
+
 /* As shown: turned. */
 - (NSSize) sizeOfPage: (int)page;
 /* Before the person's turning. */
 - (NSSize) unturnedSizeOfPage: (int)page;
-- (int) rotation;
-- (void) setRotation: (int)quarters;
+/* Quarter turns the person gave the page. */
+- (int) quartersOfPage: (int)page;
+/* Names the page as it looks, for caching what is drawn of it: the same
+   for the same page turned the same, wherever it moves. */
+- (NSString *) keyOfPage: (int)page;
+
+/* The same for a page object, which keeps naming the same page while
+   pages move. */
+- (NSString *) keyOfPageObject: (PVPage *)p;
+- (NSBitmapImageRep *) thumbnailOfPageObject: (PVPage *)p;
 
 /* The page at dpi, turned. */
 - (NSBitmapImageRep *) renderPage: (int)page dpi: (double)dpi;

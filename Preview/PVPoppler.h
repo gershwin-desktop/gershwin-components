@@ -49,6 +49,10 @@ PVPDF *PVPDFOpen (const char *path, int *locked);
    password; NULL for none): *locked stays set when it's wrong. */
 PVPDF *PVPDFOpenWithPassword (const char *path, const char *password,
                               int *locked);
+/* The same for a PDF in memory, which must stay there, unchanged, until
+   PVPDFClose. */
+PVPDF *PVPDFOpenData (const char *bytes, long length, const char *password,
+                      int *locked);
 void PVPDFClose (PVPDF *pdf);
 
 int PVPDFPageCount (PVPDF *pdf);

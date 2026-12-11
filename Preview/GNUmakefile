@@ -19,15 +19,24 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 APP_NAME = Preview
 Preview_OBJC_FILES = main.m PVController.m PVViewer.m PVViews.m PVStyle.m \
-	PVImage.m PVPDFDocument.m PVExport.m PVSlideshow.m PVPrint.m
+	PVImage.m PVPDFDocument.m PVExport.m PVSlideshow.m PVPrint.m \
+	$(PREVIEW_PDF_FILES)
 Preview_CC_FILES = PVPoppler.cc
 Preview_HEADER_FILES = PVController.h PVViewer.h PVViews.h PVStyle.h \
-	PVImage.h PVPDFDocument.h PVExport.h PVSlideshow.h PVPoppler.h PVPrint.h
+	PVImage.h PVPDFDocument.h PVExport.h PVSlideshow.h PVPoppler.h PVPrint.h \
+	PVPDFObjects.h PVPDFParser.h PVPDFFile.h PVPDFWriter.h PVPageList.h
 Preview_RESOURCE_FILES = Resources/Preview.png Resources/Preview.help
 Preview_APPLICATION_ICON = Preview.png
 Preview_OBJCFLAGS = -Wall -Wextra -Wno-unused-parameter
 Preview_CCFLAGS = -Wall -Wextra -Wno-unused-parameter -std=c++17
 Preview_GUI_LIBS += -lpoppler-cpp -lz -lm
+
+# Preview's own PDF structure reader and writer, for page editing: ARC,
+# Foundation and zlib only (Tests/ runs them headless). The rest of
+# Preview is manual retain/release, as imported.
+PREVIEW_PDF_FILES = PVPDFObjects.m PVPDFParser.m PVPDFFile.m PVPDFWriter.m \
+	PVPageList.m
+$(foreach f,$(PREVIEW_PDF_FILES),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
 
 # poppler-cpp's headers are included as <poppler/cpp/...>, so the include
 # directory is the one above them. FreeBSD and OpenBSD keep packages in

@@ -20,6 +20,7 @@
   RELEASE (folders);
   RELEASE (bitmap);
   RELEASE (pdfPath);
+  RELEASE (pdfData);
   RELEASE (pageLabel);
   RELEASE (sourcePath);
   [super dealloc];
@@ -76,7 +77,7 @@ PVText (NSRect frame, NSString *s, NSColor *color, NSTextAlignment align)
   NSBitmapImageRep *rep = bitmap;
 
   if ([self copiesPDF])
-    return [NSData dataWithContentsOfFile: pdfPath];
+    return pdfData != nil ? pdfData : [NSData dataWithContentsOfFile: pdfPath];
   if ([self reduction] > 1)
     rep = [PVImage bitmap: rep reducedBy: [self reduction]];
   return [PVImage dataForBitmap: rep format: [self format]
@@ -395,10 +396,21 @@ PVText (NSRect frame, NSString *s, NSColor *color, NSTextAlignment align)
                  path: (NSString *)path
             pageLabel: (NSString *)label
 {
+  [self runForWindow: window bitmap: rep path: path pageLabel: label
+             pdfData: nil];
+}
+
++ (void) runForWindow: (NSWindow *)window
+               bitmap: (NSBitmapImageRep *)rep
+                 path: (NSString *)path
+            pageLabel: (NSString *)label
+              pdfData: (NSData *)data
+{
   PVExport *e = AUTORELEASE ([[PVExport alloc] init]);
   NSRect f = [window frame];
 
   e->bitmap = RETAIN (rep);
+  e->pdfData = RETAIN (data);
   if ([PVImage isPDFPath: path])
     e->pdfPath = [path copy];
   e->pageLabel = [label copy];

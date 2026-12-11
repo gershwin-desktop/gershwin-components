@@ -26,6 +26,7 @@
   NSMutableArray *folders;
   NSBitmapImageRep *bitmap;
   NSString *pdfPath;
+  NSData *pdfData;
   NSString *pageLabel;
   int sourceFormat;
   NSString *sourcePath;
@@ -37,6 +38,13 @@
                bitmap: (NSBitmapImageRep *)bitmap
                  path: (NSString *)path
             pageLabel: (NSString *)label;
+/* The same, exporting pdfData as the PDF instead of the file at path:
+   the pages as they are shown, edited. */
++ (void) runForWindow: (NSWindow *)window
+               bitmap: (NSBitmapImageRep *)bitmap
+                 path: (NSString *)path
+            pageLabel: (NSString *)label
+              pdfData: (NSData *)data;
 @end
 
 #endif
