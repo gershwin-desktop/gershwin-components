@@ -53,7 +53,56 @@ int main(void)
     PASS_EQUAL(names(SLFilterTracks(all, @"cafe")), (@[@"Café"]), "accents are ignored");
     PASS([SLFilterTracks(all, @"  ") count] == 6, "blank search shows all");
     PASS([SLFilterTracks(all, @"choral") count] == 1, "genres are searched");
+    PASS_EQUAL(names(SLFilterTracksInScope(all, @"chorus", SLSearchArtists)), (@[@"Café"]),
+               "the artists scope finds an artist");
+    PASS([SLFilterTracksInScope(all, @"shore", SLSearchArtists) count] == 0,
+         "and not an album");
+    PASS([SLFilterTracksInScope(all, @"shore", SLSearchAlbums) count] == 3, "the albums scope");
+    PASS_EQUAL(names(SLFilterTracksInScope(all, @"zeb", SLSearchSongs)), (@[@"Zebra"]),
+               "the songs scope looks at names");
+    PASS([SLFilterTracksInScope(all, @"beacon", SLSearchSongs) count] == 0,
+         "and not at artists");
+    SLTrack *comp1 = song(@"Opus", @"Writer", @"Works", 1, 1, nil);
+    comp1.composer = @"Hildegard";
+    PASS_EQUAL(names(SLFilterTracksInScope(@[comp1, b1], @"hilde", SLSearchComposers)),
+               (@[@"Opus"]), "the composers scope");
   END_SET("search")
+
+  START_SET("duplicates")
+    SLTrack *d1 = song(@"Tide", @"Harbor", @"One", 1, 1, nil);
+    SLTrack *d2 = song(@"tide", @"HARBOR", @"Two", 1, 1, nil);
+    SLTrack *d3 = song(@"Tide", @"Elsewhere", @"Three", 1, 1, nil);
+    PASS_EQUAL(SLDuplicateTracks(@[d1, b1, d3, d2]), (@[d1, d2]),
+               "same name and artist, case ignored, in the order given");
+    PASS([SLDuplicateTracks(all) count] == 0, "no duplicates, none shown");
+  END_SET("duplicates")
+
+  START_SET("sort-as fields and compilations")
+    SLTrack *s1 = song(@"Alpha", @"Zed", @"X", 1, 1, nil);
+    SLTrack *s2 = song(@"Beta", @"Young", @"X", 1, 2, nil);
+    s1.sortArtist = @"Aaa";
+    PASS_EQUAL(names(SLSortTracks(@[s2, s1], SLColumnArtist, YES)), (@[@"Alpha", @"Beta"]),
+               "a sort artist puts Zed first");
+    s2.sortName = @"0 first";
+    PASS_EQUAL(names(SLSortTracks(@[s1, s2], SLColumnName, YES)), (@[@"Beta", @"Alpha"]),
+               "a sort name");
+    SLTrack *v1 = song(@"Hit A", @"Guest", @"Hits", 1, 1, @"Pop");
+    SLTrack *v2 = song(@"Hit B", @"Other", @"Hits", 1, 2, @"Pop");
+    v1.compilation = YES;
+    v2.compilation = YES;
+    PASS_EQUAL(SLBrowserValues(@[b1, v1, v2], SLBrowserArtist), (@[SLCompilationsArtist, @"Beacon"]),
+               "compilations are one entry, first among the artists");
+    PASS([SLTracksInBrowserColumn(@[b1, v1, v2], SLBrowserArtist,
+                                  [NSSet setWithObject: SLCompilationsArtist]) count] == 2,
+         "choosing it takes the compilations");
+    NSArray *albums = SLAlbumsOfTracks(@[v1, v2]);
+    PASS([albums count] == 1, "a compilation is one album, whoever plays");
+    PASS_EQUAL([[albums objectAtIndex: 0] artist], @"Various Artists", "by various artists");
+    SLTrack *work = song(@"Opus", @"Writer", @"Works", 1, 1, nil);
+    work.composer = @"Hildegard";
+    PASS_EQUAL(SLBrowserValues(@[work, b1], SLBrowserComposer), (@[@"Hildegard"]),
+               "composers in the browser");
+  END_SET("sort-as fields and compilations")
 
   START_SET("sorting")
     PASS_EQUAL(names(SLSortTracks(all, SLColumnArtist, YES)),
@@ -119,6 +168,16 @@ int main(void)
     count = -1;
     PASS(SLParseNumberPair(@"7", &count) == 7 && count == -1, "a lone number");
     PASS(SLParseNumberPair(@"x", NULL) == 0, "no number");
+    SLTrack *x = [[SLTrack new] autorelease];
+    SLTrackApplyTags(x, @{@"grouping": @"Movement I", @"tbpm": @"120", @"compilation": @"1",
+                          @"lyrics-eng": @"la la", @"artist-sort": @"Band, The",
+                          @"albumsort": @"Shore"});
+    PASS_EQUAL(x.grouping, @"Movement I", "grouping");
+    PASS(x.bpm == 120, "beats per minute");
+    PASS(x.compilation, "a compilation");
+    PASS_EQUAL(x.lyrics, @"la la", "lyrics named after their language");
+    PASS_EQUAL(x.sortArtist, @"Band, The", "the sort artist");
+    PASS_EQUAL(x.sortAlbum, @"Shore", "the sort album, as Vorbis names it");
     PASS(SLParseYear(@"1999-05-01") == 1999 && SLParseYear(@"2004") == 2004
          && SLParseYear(@"99") == 0, "years");
     SLTrack *t = [[SLTrack new] autorelease];

@@ -128,6 +128,10 @@ int main(void)
     SLViewState *s = [SLViewState stateWithInputs: in];
     PASS(s.showsFlow && !s.showsGrid && s.showsBrowser, "Album Flow over the list, with the browser");
     PASS_EQUAL(s.statusLine, @"10 songs, 3.2 days, 5.6 GB", "the status line");
+    PASS_EQUAL(s.searchPlaceholder, @"Search", "searching everything");
+    in.searchScope = SLSearchComposers;
+    PASS_EQUAL([SLViewState stateWithInputs: in].searchPlaceholder, @"Search Composers",
+               "the scope is named in the field");
     in.viewMode = SLViewModeGrid;
     PASS([SLViewState stateWithInputs: in].showsGrid, "the album grid");
     in.source = SLSourceRadio;

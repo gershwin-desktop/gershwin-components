@@ -64,6 +64,9 @@
 - (IBAction)showAsFlow:(id)sender;
 - (IBAction)toggleBrowser:(id)sender;
 - (IBAction)toggleArtwork:(id)sender;
+- (IBAction)toggleBrowserComposer:(id)sender;
+- (IBAction)toggleDuplicates:(id)sender;
+- (IBAction)setSearchScopeFromMenu:(id)sender;
 - (IBAction)goToCurrentSong:(id)sender;
 - (IBAction)focusSearch:(id)sender;
 - (IBAction)setRatingFromMenu:(id)sender;

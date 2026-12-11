@@ -9,6 +9,7 @@
 
 #import <Foundation/Foundation.h>
 #import "PlayerPlaybackMachine.h"
+#import "SLSongList.h"
 
 /// What the source list has chosen.
 typedef NS_ENUM(NSInteger, SLSourceKind) {
@@ -64,6 +65,7 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode);
 @property (nonatomic, assign) BOOL browserWanted;
 @property (nonatomic, assign) BOOL artworkWanted;
 @property (nonatomic, copy) NSString *searchText;
+@property (nonatomic, assign) SLSearchScope searchScope;
 /// Rows shown, and the songs of the source before search and browser.
 @property (nonatomic, assign) NSUInteger rowCount;
 @property (nonatomic, assign) NSUInteger sourceCount;

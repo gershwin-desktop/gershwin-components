@@ -85,6 +85,12 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(edit, @"Select All", @selector(selectAll:), @"a");
     [edit addItem:[NSMenuItem separatorItem]];
     addItem(edit, @"Find", @selector(focusSearch:), @"f");
+    NSMenu *scopes = addSubmenu(edit, @"Search In");
+    NSArray *scopeTitles = @[@"All", @"Artists", @"Albums", @"Composers", @"Songs"];
+    for (NSUInteger i = 0; i < [scopeTitles count]; i++) {
+        item = addItem(scopes, scopeTitles[i], @selector(setSearchScopeFromMenu:), nil);
+        [item setTag:(NSInteger)i];
+    }
 
     NSMenu *view = addSubmenu(main, @"View");
     item = addItem(view, @"as List", @selector(showAsList:), @"3");
@@ -95,6 +101,9 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     [view addItem:[NSMenuItem separatorItem]];
     addItem(view, @"Show Column Browser", @selector(toggleBrowser:), @"b");
+    addItem(view, @"Show Composer in Browser", @selector(toggleBrowserComposer:), nil);
+    [view addItem:[NSMenuItem separatorItem]];
+    addItem(view, @"Show Duplicates", @selector(toggleDuplicates:), nil);
     addItem(view, @"Show Artwork", @selector(toggleArtwork:), @"g");
 
     NSMenu *controls = addSubmenu(main, @"Controls");

@@ -49,6 +49,24 @@ static SLTrack *fullTrack(void)
   t.playDate = [NSDate dateWithTimeIntervalSince1970: 1300000000];
   t.rating = 60;
   t.hasArtwork = YES;
+  t.grouping = @"Side B";
+  t.bpm = 96;
+  t.skipCount = 3;
+  t.skipDate = [NSDate dateWithTimeIntervalSince1970: 1310000000];
+  t.compilation = YES;
+  t.sortName = @"Cafe";
+  t.sortArtist = @"Ondes, Les";
+  t.sortAlbumArtist = @"Various";
+  t.sortAlbum = @"Nights";
+  t.sortComposer = @"Ondes";
+  t.startTime = 1500;
+  t.stopTime = 200000;
+  t.bookmarkable = YES;
+  t.bookmarkTime = 61000;
+  t.equalizer = @"Jazz";
+  t.volumeAdjustment = -51;
+  t.disabled = YES;
+  t.lyrics = @"line one\nline two";
   [t setPath: @"/music/Les Ondes/Nuits/07 Café.flac"];
   [t.extraProperties setObject: @"kept" forKey: @"Some Future Key"];
   return t;
@@ -60,7 +78,10 @@ static BOOL sameTrack(SLTrack *a, SLTrack *b)
     @"genre", @"composer", @"comments", @"kind", @"size", @"totalTime", @"discNumber",
     @"discCount", @"trackNumber", @"trackCount", @"year", @"bitRate", @"sampleRate",
     @"dateModified", @"dateAdded", @"playCount", @"playDate", @"rating", @"location",
-    @"trackType", @"podcast", @"hasArtwork", @"extraProperties"];
+    @"trackType", @"podcast", @"hasArtwork", @"extraProperties", @"grouping", @"bpm",
+    @"skipCount", @"skipDate", @"compilation", @"sortName", @"sortArtist", @"sortAlbumArtist",
+    @"sortAlbum", @"sortComposer", @"startTime", @"stopTime", @"bookmarkable", @"bookmarkTime",
+    @"equalizer", @"volumeAdjustment", @"disabled", @"lyrics"];
   NSEnumerator *e = [keys objectEnumerator];
   NSString *key;
   while ((key = [e nextObject]) != nil)

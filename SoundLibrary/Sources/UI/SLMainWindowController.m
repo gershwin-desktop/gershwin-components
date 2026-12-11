@@ -86,6 +86,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
         _artworkWanted = [defaults objectForKey:@"SoundLibraryShowsArtwork"]
             ? [defaults boolForKey:@"SoundLibraryShowsArtwork"] : YES;
         _showsRemaining = [defaults boolForKey:@"SoundLibraryShowsRemaining"];
+        self.browserShowsComposer = [defaults boolForKey:@"SoundLibraryBrowserShowsComposer"];
         _sortKey = SLColumnArtist;
         _sortAscending = YES;
         [self buildWindow];
@@ -282,6 +283,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [_searchField setAction:@selector(searchChanged:)];
     [_searchField setDelegate:self];
     [[_searchField cell] setPlaceholderString:@"Search"];
+    [[_searchField cell] setSearchMenuTemplate:[self searchMenu]];
     [bar addSubview:_searchField];
 
     _viewModeControl = [[NSSegmentedControl alloc] initWithFrame:NSMakeRect(NSWidth(b) - 290, 20, 96, 24)];
@@ -344,6 +346,17 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [_subscribeButton setHidden:YES];
     [bar addSubview:_subscribeButton];
 
+    _showAllButton = [[NSButton alloc] initWithFrame:NSMakeRect(NSWidth(b) - 150, 5, 110,
+                                                                METRICS_BUTTON_HEIGHT)];
+    [_showAllButton setTitle:@"Show All Songs"];
+    [_showAllButton setBezelStyle:NSRoundedBezelStyle];
+    [_showAllButton setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [_showAllButton setTarget:self];
+    [_showAllButton setAction:@selector(toggleDuplicates:)];
+    [_showAllButton setAutoresizingMask:NSViewMinXMargin];
+    [_showAllButton setHidden:YES];
+    [bar addSubview:_showAllButton];
+
     _statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(160, 7, NSWidth(b) - 330, 16)];
     [_statusLabel setEditable:NO];
     [_statusLabel setSelectable:NO];
@@ -380,12 +393,18 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [_browserPane setHidden:!browser];
     if (browser) {
         [_browserPane setFrame:NSMakeRect(0, 0, NSWidth(b), kBrowserHeight)];
-        CGFloat w = floor(NSWidth(b) / 3);
+        NSArray *order = [self browserColumnOrder];
+        NSUInteger n = [order count];
+        CGFloat w = floor(NSWidth(b) / n);
+        for (NSTableView *t in _browserTables) {
+            [[t enclosingScrollView] setHidden:YES];
+        }
         NSUInteger i;
-        for (i = 0; i < 3; i++) {
-            NSScrollView *scroll = [_browserTables[i] enclosingScrollView];
-            CGFloat width = i == 2 ? NSWidth(b) - 2 * w : w - 1;
+        for (i = 0; i < n; i++) {
+            NSScrollView *scroll = [_browserTables[[order[i] integerValue]] enclosingScrollView];
+            CGFloat width = i == n - 1 ? NSWidth(b) - (n - 1) * w : w - 1;
             [scroll setFrame:NSMakeRect(i * w, 0, width, kBrowserHeight - 1)];
+            [scroll setHidden:NO];
         }
         y = kBrowserHeight;
     }
@@ -483,6 +502,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     in.browserWanted = _browserWanted;
     in.artworkWanted = _artworkWanted;
     in.searchText = [_searchField stringValue];
+    in.searchScope = self.searchScope;
     BOOL streams = _selectedSource.kind == SLSourceRadio || _selectedSource.kind == SLSourcePodcasts;
     if (streams) {
         in.rowCount = (NSUInteger)[self streamRowCount];
@@ -550,6 +570,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [_repeatButton setToolTip:s.repeatToolTip];
     BOOL podcasts = _selectedSource.kind == SLSourcePodcasts;
     [_subscribeButton setHidden:!podcasts];
+    [_showAllButton setHidden:!self.showingDuplicates];
     [_browserButton setHidden:podcasts];
 
     [self updateArtwork];
@@ -758,6 +779,48 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [_searchField setStringValue:@""];
     [self refilter];
     [self selectTrackInList:current];
+}
+
+- (NSMenu *)searchMenu
+{
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Search"];
+    NSArray *titles = @[@"All", @"Artists", @"Albums", @"Composers", @"Songs"];
+    NSUInteger i;
+    for (i = 0; i < [titles count]; i++) {
+        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:titles[i]
+                                                         action:@selector(setSearchScopeFromMenu:)
+                                                  keyEquivalent:@""];
+        [item setTag:(NSInteger)i];
+        [item setTarget:self];
+    }
+    return menu;
+}
+
+- (IBAction)setSearchScopeFromMenu:(id)sender
+{
+    self.searchScope = (SLSearchScope)[sender tag];
+    [self updateView];
+    [self refilter];
+}
+
+- (IBAction)toggleDuplicates:(id)sender
+{
+    self.showingDuplicates = !self.showingDuplicates;
+    if (self.showingDuplicates) {
+        // Next to each other, so the copies are seen at once
+        self.sortKey = SLColumnName;
+        self.sortAscending = YES;
+    }
+    [self refilter];
+}
+
+- (IBAction)toggleBrowserComposer:(id)sender
+{
+    self.browserShowsComposer = !self.browserShowsComposer;
+    [[NSUserDefaults standardUserDefaults] setBool:self.browserShowsComposer
+                                            forKey:@"SoundLibraryBrowserShowsComposer"];
+    [self layoutContent];
+    [self refilter];
 }
 
 - (IBAction)focusSearch:(id)sender
@@ -1070,6 +1133,18 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     }
     if (action == @selector(toggleBrowser:)) {
         [item setTitle:[_viewState showsBrowser] ? @"Hide Column Browser" : @"Show Column Browser"];
+        return songs;
+    }
+    if (action == @selector(setSearchScopeFromMenu:)) {
+        [item setState:[item tag] == (NSInteger)self.searchScope ? NSOnState : NSOffState];
+        return YES;
+    }
+    if (action == @selector(toggleDuplicates:)) {
+        [item setTitle:self.showingDuplicates ? @"Show All Songs" : @"Show Duplicates"];
+        return songs;
+    }
+    if (action == @selector(toggleBrowserComposer:)) {
+        [item setState:self.browserShowsComposer ? NSOnState : NSOffState];
         return songs;
     }
     if (action == @selector(toggleArtwork:)) {

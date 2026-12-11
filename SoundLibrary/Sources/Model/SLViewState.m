@@ -142,7 +142,10 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
         _searchPlaceholder = @"Search Podcasts";
     } else {
         _statusLine = SLFormatStatusLine(in.rowCount, in.shownSeconds, in.shownBytes);
-        _searchPlaceholder = @"Search";
+        NSArray *scopes = @[@"Search", @"Search Artists", @"Search Albums", @"Search Composers",
+                            @"Search Songs"];
+        NSUInteger scope = (NSUInteger)in.searchScope;
+        _searchPlaceholder = scope < [scopes count] ? scopes[scope] : @"Search";
     }
 
     _shuffleOn = in.shuffle;

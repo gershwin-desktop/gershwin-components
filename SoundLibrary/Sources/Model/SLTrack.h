@@ -61,6 +61,33 @@
 /// The file has a picture, kept in the library's artwork folder.
 @property (nonatomic, assign) BOOL hasArtwork;
 
+@property (nonatomic, copy) NSString *grouping;
+@property (nonatomic, assign) NSInteger bpm;
+@property (nonatomic, assign) NSInteger skipCount;
+@property (nonatomic, copy) NSDate *skipDate;
+/// Part of an album by various artists: listed under the album alone.
+@property (nonatomic, assign) BOOL compilation;
+// What the song sorts by instead of the name shown ("Beatles" for
+// "The Beatles"); empty means the shown name
+@property (nonatomic, copy) NSString *sortName;
+@property (nonatomic, copy) NSString *sortArtist;
+@property (nonatomic, copy) NSString *sortAlbumArtist;
+@property (nonatomic, copy) NSString *sortAlbum;
+@property (nonatomic, copy) NSString *sortComposer;
+/// Where playing starts and stops, in milliseconds; 0 for the ends.
+@property (nonatomic, assign) NSInteger startTime;
+@property (nonatomic, assign) NSInteger stopTime;
+/// Playing resumes where it was left (audiobooks, long episodes).
+@property (nonatomic, assign) BOOL bookmarkable;
+@property (nonatomic, assign) NSInteger bookmarkTime;
+/// The equalizer preset the song plays with, nil for the current one.
+@property (nonatomic, copy) NSString *equalizer;
+/// -255 to 255, as the library file keeps it (255: +100%).
+@property (nonatomic, assign) NSInteger volumeAdjustment;
+/// Unchecked: skipped when playing through a list.
+@property (nonatomic, assign) BOOL disabled;
+@property (nonatomic, copy) NSString *lyrics;
+
 /// What a library file holds for the track that this class has no
 /// property for; written back unchanged so no reader loses data.
 @property (nonatomic, strong) NSMutableDictionary *extraProperties;

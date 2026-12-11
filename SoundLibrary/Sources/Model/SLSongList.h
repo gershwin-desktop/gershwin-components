@@ -31,6 +31,10 @@ extern NSString *const SLColumnSampleRate;
 extern NSString *const SLColumnSize;
 extern NSString *const SLColumnKind;
 extern NSString *const SLColumnComments;
+extern NSString *const SLColumnGrouping;
+extern NSString *const SLColumnBPM;
+extern NSString *const SLColumnSkipCount;
+extern NSString *const SLColumnLastSkipped;
 /// A playlist's own order: no sorting.
 extern NSString *const SLColumnPlaylistOrder;
 
@@ -38,20 +42,43 @@ extern NSString *const SLColumnPlaylistOrder;
 typedef NS_ENUM(NSInteger, SLBrowserColumn) {
     SLBrowserGenre,
     SLBrowserArtist,
-    SLBrowserAlbum
+    SLBrowserAlbum,
+    SLBrowserComposer
 };
+
+/// What the search field looks at.
+typedef NS_ENUM(NSInteger, SLSearchScope) {
+    SLSearchAll,
+    SLSearchArtists,
+    SLSearchAlbums,
+    SLSearchComposers,
+    SLSearchSongs
+};
+
+/// The artist entry under which compilations are listed in the browser.
+extern NSString *const SLCompilationsArtist;
 
 /// The songs whose name, artist, album artist, album, genre or composer
 /// contain every word of the search text (case and accents ignored).
 NSArray *SLFilterTracks(NSArray *tracks, NSString *searchText);
+/// The same, looking only at what the scope names.
+NSArray *SLFilterTracksInScope(NSArray *tracks, NSString *searchText, SLSearchScope scope);
+
+/// The songs that are there more than once: the same name and artist
+/// (case and accents ignored), in the order given.
+NSArray *SLDuplicateTracks(NSArray *tracks);
 
 /// Sorted by the key; ties are broken the way a record collection is
 /// ordered (artist, album, disc, track), so an album always plays in
-/// order.  Leading articles ("The", "A", "An") are ignored for names.
+/// order.  Leading articles ("The", "A", "An") are ignored for names, and
+/// a song's sort-as fields are used where they are set.
 NSArray *SLSortTracks(NSArray *tracks, NSString *key, BOOL ascending);
 
-/// The distinct non-empty values of a browser column, sorted.
+/// The distinct non-empty values of a browser column, sorted (the
+/// compilations entry first among artists).
 NSArray *SLBrowserValues(NSArray *tracks, SLBrowserColumn column);
+/// The songs among the values chosen in one column; nil or empty takes all.
+NSArray *SLTracksInBrowserColumn(NSArray *tracks, SLBrowserColumn column, NSSet *chosen);
 /// The songs within the browser's choice; an empty or nil set takes all.
 NSArray *SLTracksInBrowserSelection(NSArray *tracks, NSSet *genres, NSSet *artists, NSSet *albums);
 

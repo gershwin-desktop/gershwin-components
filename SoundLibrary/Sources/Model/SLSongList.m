@@ -27,6 +27,11 @@ NSString *const SLColumnSize = @"size";
 NSString *const SLColumnKind = @"kind";
 NSString *const SLColumnComments = @"comments";
 NSString *const SLColumnPlaylistOrder = @"playlistOrder";
+NSString *const SLColumnGrouping = @"grouping";
+NSString *const SLColumnBPM = @"bpm";
+NSString *const SLColumnSkipCount = @"skipCount";
+NSString *const SLColumnLastSkipped = @"skipDate";
+NSString *const SLCompilationsArtist = @"Compilations";
 
 // Lowercase without accents, so "cafe" finds "Caf\u00e9".  Done by hand:
 // the diacritic-insensitive search option is not honored everywhere.
@@ -50,6 +55,48 @@ static NSString *folded(NSString *s)
 
 NSArray *SLFilterTracks(NSArray *tracks, NSString *searchText)
 {
+    return SLFilterTracksInScope(tracks, searchText, SLSearchAll);
+}
+
+static NSString *searchedText(SLTrack *t, SLSearchScope scope)
+{
+    switch (scope) {
+    case SLSearchArtists:
+        return [NSString stringWithFormat:@"%@\n%@", t.artist ?: @"", t.albumArtist ?: @""];
+    case SLSearchAlbums:
+        return t.album ?: @"";
+    case SLSearchComposers:
+        return t.composer ?: @"";
+    case SLSearchSongs:
+        return [t displayName] ?: @"";
+    case SLSearchAll:
+        break;
+    }
+    return [NSString stringWithFormat:@"%@\n%@\n%@\n%@\n%@\n%@\n%@", [t displayName],
+            t.artist ?: @"", t.albumArtist ?: @"", t.album ?: @"",
+            t.genre ?: @"", t.composer ?: @"", t.grouping ?: @""];
+}
+
+NSArray *SLDuplicateTracks(NSArray *tracks)
+{
+    NSMutableDictionary *counts = [NSMutableDictionary dictionary];
+    NSMutableArray *keys = [NSMutableArray arrayWithCapacity:[tracks count]];
+    for (SLTrack *t in tracks) {
+        NSString *key = folded([NSString stringWithFormat:@"%@\n%@", [t displayName], t.artist ?: @""]);
+        [keys addObject:key];
+        counts[key] = @([counts[key] integerValue] + 1);
+    }
+    NSMutableArray *dups = [NSMutableArray array];
+    [tracks enumerateObjectsUsingBlock:^(SLTrack *t, NSUInteger i, BOOL *stop) {
+        if ([counts[keys[i]] integerValue] > 1) {
+            [dups addObject:t];
+        }
+    }];
+    return dups;
+}
+
+NSArray *SLFilterTracksInScope(NSArray *tracks, NSString *searchText, SLSearchScope scope)
+{
     NSMutableArray *words = [NSMutableArray array];
     for (NSString *word in [searchText componentsSeparatedByCharactersInSet:
                             [NSCharacterSet whitespaceAndNewlineCharacterSet]]) {
@@ -62,9 +109,7 @@ NSArray *SLFilterTracks(NSArray *tracks, NSString *searchText)
     }
     NSMutableArray *found = [NSMutableArray array];
     for (SLTrack *t in tracks) {
-        NSString *text = folded([NSString stringWithFormat:@"%@\n%@\n%@\n%@\n%@\n%@", [t displayName],
-                                 t.artist ?: @"", t.albumArtist ?: @"", t.album ?: @"",
-                                 t.genre ?: @"", t.composer ?: @""]);
+        NSString *text = folded(searchedText(t, scope));
         BOOL all = YES;
         for (NSString *word in words) {
             if ([text rangeOfString:word].location == NSNotFound) {
@@ -112,6 +157,14 @@ static NSComparisonResult compareText(NSString *a, NSString *b, BOOL articles)
     return [a compare:b options:NSCaseInsensitiveSearch | NSNumericSearch];
 }
 
+// The sort-as text is used as it is; only the shown text loses its article
+static NSComparisonResult compareSortAs(NSString *sortA, NSString *a, NSString *sortB, NSString *b)
+{
+    NSString *x = [sortA length] > 0 ? sortA : sortable(a);
+    NSString *y = [sortB length] > 0 ? sortB : sortable(b);
+    return compareText(x, y, NO);
+}
+
 static NSComparisonResult compareNumbers(long long a, long long b)
 {
     return a < b ? NSOrderedAscending : a > b ? NSOrderedDescending : NSOrderedSame;
@@ -125,22 +178,36 @@ static NSComparisonResult compareDates(NSDate *a, NSDate *b)
 static NSComparisonResult compareByKey(SLTrack *a, SLTrack *b, NSString *key)
 {
     if ([key isEqual:SLColumnName]) {
-        return compareText([a displayName], [b displayName], YES);
+        return compareSortAs(a.sortName, [a displayName], b.sortName, [b displayName]);
     }
     if ([key isEqual:SLColumnArtist]) {
-        return compareText(a.artist, b.artist, YES);
+        return compareSortAs(a.sortArtist, a.artist, b.sortArtist, b.artist);
     }
     if ([key isEqual:SLColumnAlbumArtist]) {
-        return compareText([a displayAlbumArtist], [b displayAlbumArtist], YES);
+        NSString *sa = [a.albumArtist length] ? a.sortAlbumArtist : a.sortArtist;
+        NSString *sb = [b.albumArtist length] ? b.sortAlbumArtist : b.sortArtist;
+        return compareSortAs(sa, [a displayAlbumArtist], sb, [b displayAlbumArtist]);
     }
     if ([key isEqual:SLColumnAlbum]) {
-        return compareText(a.album, b.album, YES);
+        return compareSortAs(a.sortAlbum, a.album, b.sortAlbum, b.album);
     }
     if ([key isEqual:SLColumnGenre]) {
         return compareText(a.genre, b.genre, NO);
     }
     if ([key isEqual:SLColumnComposer]) {
-        return compareText(a.composer, b.composer, YES);
+        return compareSortAs(a.sortComposer, a.composer, b.sortComposer, b.composer);
+    }
+    if ([key isEqual:SLColumnGrouping]) {
+        return compareText(a.grouping, b.grouping, NO);
+    }
+    if ([key isEqual:SLColumnBPM]) {
+        return compareNumbers(a.bpm, b.bpm);
+    }
+    if ([key isEqual:SLColumnSkipCount]) {
+        return compareNumbers(a.skipCount, b.skipCount);
+    }
+    if ([key isEqual:SLColumnLastSkipped]) {
+        return compareDates(a.skipDate, b.skipDate);
     }
     if ([key isEqual:SLColumnKind]) {
         return compareText(a.kind, b.kind, NO);
@@ -232,9 +299,11 @@ static NSString *browserValue(SLTrack *t, SLBrowserColumn column)
     case SLBrowserGenre:
         return t.genre;
     case SLBrowserArtist:
-        return [t displayAlbumArtist];
+        return t.compilation ? SLCompilationsArtist : [t displayAlbumArtist];
     case SLBrowserAlbum:
         return t.album;
+    case SLBrowserComposer:
+        return t.composer;
     }
     return nil;
 }
@@ -249,9 +318,26 @@ NSArray *SLBrowserValues(NSArray *tracks, SLBrowserColumn column)
         }
     }
     BOOL articles = column != SLBrowserGenre;
-    return [[values allObjects] sortedArrayUsingComparator:^NSComparisonResult(id a, id b) {
+    BOOL compilations = column == SLBrowserArtist && [values containsObject:SLCompilationsArtist];
+    [values removeObject:SLCompilationsArtist];
+    NSArray *sorted = [[values allObjects] sortedArrayUsingComparator:^NSComparisonResult(id a, id b) {
         return compareText(a, b, articles);
     }];
+    return compilations ? [@[SLCompilationsArtist] arrayByAddingObjectsFromArray:sorted] : sorted;
+}
+
+NSArray *SLTracksInBrowserColumn(NSArray *tracks, SLBrowserColumn column, NSSet *chosen)
+{
+    if ([chosen count] == 0) {
+        return tracks;
+    }
+    NSMutableArray *kept = [NSMutableArray array];
+    for (SLTrack *t in tracks) {
+        if ([chosen containsObject:browserValue(t, column) ?: @""]) {
+            [kept addObject:t];
+        }
+    }
+    return kept;
 }
 
 NSArray *SLTracksInBrowserSelection(NSArray *tracks, NSSet *genres, NSSet *artists, NSSet *albums)
@@ -259,20 +345,9 @@ NSArray *SLTracksInBrowserSelection(NSArray *tracks, NSSet *genres, NSSet *artis
     if ([genres count] == 0 && [artists count] == 0 && [albums count] == 0) {
         return tracks;
     }
-    NSMutableArray *chosen = [NSMutableArray array];
-    for (SLTrack *t in tracks) {
-        if ([genres count] > 0 && ![genres containsObject:t.genre ?: @""]) {
-            continue;
-        }
-        if ([artists count] > 0 && ![artists containsObject:[t displayAlbumArtist] ?: @""]) {
-            continue;
-        }
-        if ([albums count] > 0 && ![albums containsObject:t.album ?: @""]) {
-            continue;
-        }
-        [chosen addObject:t];
-    }
-    return chosen;
+    tracks = SLTracksInBrowserColumn(tracks, SLBrowserGenre, genres);
+    tracks = SLTracksInBrowserColumn(tracks, SLBrowserArtist, artists);
+    return SLTracksInBrowserColumn(tracks, SLBrowserAlbum, albums);
 }
 
 @implementation SLPlaybackItems
@@ -335,7 +410,8 @@ NSArray *SLAlbumsOfTracks(NSArray *tracks)
     for (SLTrack *t in tracks) {
         NSString *title = t.album ?: @"";
         // Songs without an album make one per artist, not one big heap
-        NSString *artist = [t displayAlbumArtist] ?: @"";
+        NSString *artist = t.compilation && [t.albumArtist length] == 0
+            ? @"Various Artists" : ([t displayAlbumArtist] ?: @"");
         NSString *key = [NSString stringWithFormat:@"%@\n%@", [artist lowercaseString],
                                                    [title lowercaseString]];
         SLAlbum *album = byKey[key];

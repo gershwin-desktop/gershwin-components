@@ -103,6 +103,10 @@ extern NSString *const SLTrackIDsPboardType;
 @property (nonatomic, strong) NSArray *podcastShows;     // what the show list lists
 @property (nonatomic, strong) NSArray *podcastEpisodes;
 @property (nonatomic, assign) BOOL stationsRequested;
+@property (nonatomic, assign) SLSearchScope searchScope;
+@property (nonatomic, assign) BOOL browserShowsComposer;
+@property (nonatomic, assign) BOOL showingDuplicates;
+@property (nonatomic, strong) NSButton *showAllButton;
 
 // Shared, in SLMainWindowController.m
 - (void)updateView;
@@ -137,6 +141,8 @@ extern NSString *const SLTrackIDsPboardType;
 - (void)syncFlowToSelection;
 /// Album Flow again from the albums, pictures included.
 - (void)reloadFlow;
+/// The browser's columns from left to right (SLBrowserColumn numbers).
+- (NSArray *)browserColumnOrder;
 - (void)updateFlowCaption;
 - (BOOL)canReorderPlaylist;
 - (void)writeTracks:(NSArray *)tracks toPasteboard:(NSPasteboard *)pboard;

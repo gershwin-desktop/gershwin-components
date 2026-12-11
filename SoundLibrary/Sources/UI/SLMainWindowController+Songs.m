@@ -49,6 +49,10 @@ static SLColumnSpec columnSpecs(NSUInteger i, NSUInteger *count)
         {SLColumnSize, "Size", 64, YES},
         {SLColumnKind, "Kind", 120, NO},
         {SLColumnComments, "Comments", 150, NO},
+        {SLColumnGrouping, "Grouping", 120, NO},
+        {SLColumnBPM, "BPM", 44, YES},
+        {SLColumnSkipCount, "Skips", 46, YES},
+        {SLColumnLastSkipped, "Last Skipped", 120, NO},
     };
     if (count) {
         *count = sizeof(specs) / sizeof(specs[0]);
@@ -91,7 +95,8 @@ static NSArray *defaultColumns(void)
 
     self.browserPane = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 600, 150)];
     NSMutableArray *tables = [NSMutableArray array];
-    for (NSString *title in @[@"Genre", @"Artist", @"Album"]) {
+    // In SLBrowserColumn order; Composer is shown only when asked for
+    for (NSString *title in @[@"Genre", @"Artist", @"Album", @"Composer"]) {
         NSTableView *t = [self browserTableTitled:title];
         NSScrollView *scroll = [self scrollViewWithTable:t];
         [scroll setHasHorizontalScroller:NO];
@@ -100,7 +105,7 @@ static NSArray *defaultColumns(void)
         [tables addObject:t];
     }
     self.browserTables = tables;
-    self.browserValues = @[@[], @[], @[]];
+    self.browserValues = @[@[], @[], @[], @[]];
     [pane addSubview:self.browserPane];
 
     self.flowView = [[ItemFlowView alloc] initWithFrame:NSMakeRect(-2, -2, 1, 1)];
@@ -379,33 +384,37 @@ static NSArray *defaultColumns(void)
     [t selectRowIndexes:rows byExtendingSelection:NO];
 }
 
+- (NSArray *)browserColumnOrder
+{
+    if (self.browserShowsComposer) {
+        return @[@(SLBrowserGenre), @(SLBrowserComposer), @(SLBrowserArtist), @(SLBrowserAlbum)];
+    }
+    return @[@(SLBrowserGenre), @(SLBrowserArtist), @(SLBrowserAlbum)];
+}
+
 - (void)refilter
 {
     NSArray *selected = [self tracksForRows:[self.songTable selectedRowIndexes]];
-    NSArray *tracks = SLFilterTracks(self.sourceTracks, [self.searchField stringValue]);
+    NSArray *tracks = SLFilterTracksInScope(self.sourceTracks, [self.searchField stringValue],
+                                            self.searchScope);
+    if (self.showingDuplicates) {
+        tracks = SLDuplicateTracks(tracks);
+    }
 
     BOOL songs = self.selectedSource.kind != SLSourceRadio && self.selectedSource.kind != SLSourcePodcasts;
     if (self.browserWanted && songs) {
         NSMutableArray *allValues = [self.browserValues mutableCopy];
-        NSArray *genres = SLBrowserValues(tracks, SLBrowserGenre);
-        NSSet *genre = [self keep:[self selectedValuesOfBrowser:0] among:genres];
-        NSSet *artist = [self selectedValuesOfBrowser:1];
-        NSSet *album = [self selectedValuesOfBrowser:2];
+        // The tables read the values as each column is shown
         self.browserValues = allValues;
         // Each column offers what the columns before it leave
-        [self showBrowserColumn:0 values:genres chosen:genre updating:allValues];
-        self.browserValues = allValues;
-        tracks = SLTracksInBrowserSelection(tracks, genre, nil, nil);
-        NSArray *artists = SLBrowserValues(tracks, SLBrowserArtist);
-        artist = [self keep:artist among:artists];
-        [self showBrowserColumn:1 values:artists chosen:artist updating:allValues];
-        self.browserValues = allValues;
-        tracks = SLTracksInBrowserSelection(tracks, nil, artist, nil);
-        NSArray *albums = SLBrowserValues(tracks, SLBrowserAlbum);
-        album = [self keep:album among:albums];
-        [self showBrowserColumn:2 values:albums chosen:album updating:allValues];
-        self.browserValues = allValues;
-        tracks = SLTracksInBrowserSelection(tracks, nil, nil, album);
+        for (NSNumber *n in [self browserColumnOrder]) {
+            SLBrowserColumn column = (SLBrowserColumn)[n integerValue];
+            NSArray *values = SLBrowserValues(tracks, column);
+            NSSet *chosen = [self keep:[self selectedValuesOfBrowser:column] among:values];
+            [self showBrowserColumn:column values:values chosen:chosen updating:allValues];
+            self.browserValues = allValues;
+            tracks = SLTracksInBrowserColumn(tracks, column, chosen);
+        }
     }
     self.displayedTracks = SLSortTracks(tracks, self.sortKey, self.sortAscending);
     self.albums = SLAlbumsOfTracks(self.displayedTracks);
@@ -548,6 +557,15 @@ static NSArray *defaultColumns(void)
     if ([key isEqual:SLColumnPlayCount]) {
         return t.playCount > 0 ? [NSString stringWithFormat:@"%ld", (long)t.playCount] : @"";
     }
+    if ([key isEqual:SLColumnSkipCount]) {
+        return t.skipCount > 0 ? [NSString stringWithFormat:@"%ld", (long)t.skipCount] : @"";
+    }
+    if ([key isEqual:SLColumnBPM]) {
+        return t.bpm > 0 ? [NSString stringWithFormat:@"%ld", (long)t.bpm] : @"";
+    }
+    if ([key isEqual:SLColumnLastSkipped]) {
+        return t.skipDate ? [dates stringFromDate:t.skipDate] : @"";
+    }
     if ([key isEqual:SLColumnYear]) {
         return t.year > 0 ? [NSString stringWithFormat:@"%ld", (long)t.year] : @"";
     }
@@ -594,8 +612,8 @@ static NSArray *defaultColumns(void)
     if (browser != NSNotFound) {
         NSArray *values = self.browserValues[browser];
         if (row == 0) {
-            NSArray *plural = @[@"Genres", @"Artists", @"Albums"];
-            NSArray *singular = @[@"Genre", @"Artist", @"Album"];
+            NSArray *plural = @[@"Genres", @"Artists", @"Albums", @"Composers"];
+            NSArray *singular = @[@"Genre", @"Artist", @"Album", @"Composer"];
             return [NSString stringWithFormat:@"All (%lu %@)", (unsigned long)[values count],
                     [values count] == 1 ? singular[browser] : plural[browser]];
         }

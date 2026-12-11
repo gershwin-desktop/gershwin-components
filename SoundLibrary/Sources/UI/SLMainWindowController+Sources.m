@@ -123,6 +123,7 @@
     }
     // Each source starts unsearched: the text belonged to the other one
     [self.searchField setStringValue:@""];
+    self.showingDuplicates = NO;
     if (item.kind == SLSourceRadio || item.kind == SLSourcePodcasts) {
         self.sourceTracks = @[];
         self.displayedTracks = @[];

@@ -50,6 +50,13 @@
     copy.trackType = _trackType;
     copy.podcast = _podcast;
     copy.hasArtwork = _hasArtwork;
+    for (NSString *key in @[@"grouping", @"bpm", @"skipCount", @"skipDate", @"compilation",
+                            @"sortName", @"sortArtist", @"sortAlbumArtist", @"sortAlbum",
+                            @"sortComposer", @"startTime", @"stopTime", @"bookmarkable",
+                            @"bookmarkTime", @"equalizer", @"volumeAdjustment", @"disabled",
+                            @"lyrics"]) {
+        [copy setValue:[self valueForKey:key] forKey:key];
+    }
     copy.extraProperties = [_extraProperties mutableCopy];
     return copy;
 }

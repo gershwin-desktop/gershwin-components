@@ -94,6 +94,41 @@ void SLTrackApplyTags(SLTrack *track, NSDictionary *tags)
     if (year > 0) {
         track.year = year;
     }
+    if ((s = firstTag(tags, @[@"grouping", @"tit1", @"contentgroup"]))) {
+        track.grouping = s;
+    }
+    if ((s = firstTag(tags, @[@"bpm", @"tbpm", @"tmpo"])) && [s integerValue] > 0) {
+        track.bpm = [s integerValue];
+    }
+    if ((s = firstTag(tags, @[@"compilation", @"tcmp", @"cpil"]))) {
+        track.compilation = [s integerValue] > 0 || [[s lowercaseString] isEqual:@"true"];
+    }
+    // FFmpeg names ID3 lyrics after their language: "lyrics-eng"
+    NSMutableArray *lyricsKeys = [NSMutableArray arrayWithObjects:@"lyrics", @"unsyncedlyrics", nil];
+    for (NSString *key in [[tags allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
+        if ([key hasPrefix:@"lyrics-"]) {
+            [lyricsKeys addObject:key];
+        }
+    }
+    if ((s = firstTag(tags, lyricsKeys))) {
+        track.lyrics = s;
+    }
+    // FFmpeg's names for the sort-as tags, then the Vorbis comment ones
+    if ((s = firstTag(tags, @[@"title-sort", @"titlesort"]))) {
+        track.sortName = s;
+    }
+    if ((s = firstTag(tags, @[@"artist-sort", @"artistsort"]))) {
+        track.sortArtist = s;
+    }
+    if ((s = firstTag(tags, @[@"album_artist-sort", @"albumartistsort"]))) {
+        track.sortAlbumArtist = s;
+    }
+    if ((s = firstTag(tags, @[@"album-sort", @"albumsort"]))) {
+        track.sortAlbum = s;
+    }
+    if ((s = firstTag(tags, @[@"composer-sort", @"composersort"]))) {
+        track.sortComposer = s;
+    }
     if ([firstTag(tags, @[@"podcast"]) length] > 0
         || [[firstTag(tags, @[@"genre"]) lowercaseString] isEqual:@"podcast"]) {
         track.podcast = YES;
