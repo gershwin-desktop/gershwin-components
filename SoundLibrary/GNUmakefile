@@ -37,7 +37,8 @@ SL_MODEL = \
 	Sources/Model/SLPlayRules.m \
 	Sources/Model/SLTrash.m \
 	Sources/Model/SLOrganizer.m \
-	Sources/Model/SLPlaylistFiles.m
+	Sources/Model/SLPlaylistFiles.m \
+	Sources/Model/SLPodcastDownloads.m
 
 SL_UI = \
 	Sources/Import/SLImporter.m \
@@ -57,6 +58,7 @@ SL_UI = \
 	Sources/UI/SLMainWindowController+Sources.m \
 	Sources/UI/SLMainWindowController+Streams.m \
 	Sources/UI/SLPlaybackController.m \
+	Sources/UI/SLPodcastCenter.m \
 	Sources/UI/SLPreferencesWindow.m \
 	Sources/UI/SLPrompt.m \
 	Sources/UI/SLSmartPlaylistEditor.m \

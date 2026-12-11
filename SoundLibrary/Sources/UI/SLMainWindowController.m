@@ -21,6 +21,8 @@
 #import "SLPlaylistFiles.h"
 #import "SLLibraryFormat.h"
 #import "SLSmartPlaylistEditor.h"
+#import "SLPodcastCenter.h"
+#import "PodcastManager.h"
 #import "AppearanceMetrics.h"
 
 NSString *const SLTrackIDsPboardType = @"io.github.gershwin-desktop.SoundLibrary.TrackIDs";
@@ -1242,6 +1244,13 @@ static NSString *SLSafeExportName(NSString *name)
     SEL action = [item action];
     BOOL songs = _selectedSource.kind != SLSourceRadio && _selectedSource.kind != SLSourcePodcasts;
     SLPlaylist *playlist = [self selectedPlaylist];
+    if (action == @selector(downloadEpisode:) || action == @selector(deleteEpisodeDownload:)
+        || action == @selector(markEpisodePlayed:)) {
+        return [self validateEpisodeItem:item];
+    }
+    if (action == @selector(updatePodcasts:)) {
+        return ![_podcastCenter isUpdating] && [[[PodcastManager sharedManager] subscriptions] count] > 0;
+    }
     if (action == @selector(playPause:)) {
         [item setTitle:[_viewState playShowsPause] ? @"Pause" : @"Play"];
         return [_viewState playEnabled];

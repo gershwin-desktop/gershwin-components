@@ -9,6 +9,7 @@
 #import "SLLibraryStore.h"
 #import "SLTagSync.h"
 #import "SLConverter.h"
+#import "SLPodcastCenter.h"
 
 static const CGFloat kWidth = 480;
 static const CGFloat kTabHeight = 340;
@@ -31,6 +32,7 @@ static const CGFloat kTabHeight = 340;
     NSButton *_copyCheck;
     NSButton *_organizeCheck;
     NSButton *_writeTagsCheck;
+    NSButton *_podcastCheck;
     NSPopUpButton *_convertPopUp;
     NSPopUpButton *_bitRatePopUp;
 }
@@ -103,6 +105,13 @@ static const CGFloat kTabHeight = 340;
     _composerCheck = [self check:@"Show Composer in the column browser"
                            frame:NSMakeRect(16, y, 400, 22) action:@selector(composerToggled:)];
     [v addSubview:_composerCheck];
+    y -= 40;
+    _podcastCheck = [self check:@"Download new podcast episodes automatically"
+                          frame:NSMakeRect(16, y, 400, 22) action:@selector(podcastDownloadToggled:)];
+    [v addSubview:_podcastCheck];
+    y -= 20;
+    [v addSubview:[self note:@"Podcasts are checked for new episodes every hour."
+                       frame:NSMakeRect(36, y, 420, 16)]];
     return v;
 }
 
@@ -242,6 +251,7 @@ static const CGFloat kTabHeight = 340;
     [_copyCheck setState:[defaults boolForKey:@"SoundLibraryCopyFilesToFolder"] ? NSOnState : NSOffState];
     [_organizeCheck setState:[defaults boolForKey:@"SoundLibraryKeepOrganized"] ? NSOnState : NSOffState];
     [_writeTagsCheck setState:SLWritesTagsIntoFiles() ? NSOnState : NSOffState];
+    [_podcastCheck setState:[SLPodcastCenter downloadsAutomatically] ? NSOnState : NSOffState];
     SLAudioFormat format = [SLConverter preferredFormat];
     [_convertPopUp selectItemWithTag:format];
     [_bitRatePopUp selectItemWithTag:[SLConverter preferredBitRate]];
@@ -338,6 +348,12 @@ static const CGFloat kTabHeight = 340;
     [defaults setInteger:[[_convertPopUp selectedItem] tag] forKey:@"SoundLibraryConvertFormat"];
     [defaults setInteger:[[_bitRatePopUp selectedItem] tag] forKey:@"SoundLibraryConvertBitRate"];
     [_bitRatePopUp setEnabled:[SLConverter formatIsLossy:[SLConverter preferredFormat]]];
+}
+
+- (void)podcastDownloadToggled:(id)sender
+{
+    [[NSUserDefaults standardUserDefaults] setBool:[_podcastCheck state] == NSOnState
+                                            forKey:@"SoundLibraryPodcastAutoDownload"];
 }
 
 - (void)writeTagsToggled:(id)sender

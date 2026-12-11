@@ -163,6 +163,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 
     NSMenu *advanced = addSubmenu(main, @"Advanced");
     addItem(advanced, @"Convert Selection", @selector(convertSelection:), nil);
+    [advanced addItem:[NSMenuItem separatorItem]];
+    addItem(advanced, @"Update Podcasts", @selector(updatePodcasts:), nil);
 
     NSMenu *window = addSubmenu(main, @"Window");
     addItem(window, @"Minimize", @selector(performMiniaturize:), @"m");

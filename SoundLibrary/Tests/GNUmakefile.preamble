@@ -26,7 +26,8 @@ SL_MODEL = \
 	../Sources/Model/SLPlayRules.m \
 	../Sources/Model/SLTrash.m \
 	../Sources/Model/SLOrganizer.m \
-	../Sources/Model/SLPlaylistFiles.m
+	../Sources/Model/SLPlaylistFiles.m \
+	../Sources/Model/SLPodcastDownloads.m
 
 $(foreach t,$(TEST_TOOL_NAME),$(eval $(t)_OBJC_FILES += $(SL_MODEL)))
 $(foreach f,$(SL_MODEL),$(eval $(f)_FILE_FLAGS += -fobjc-arc))

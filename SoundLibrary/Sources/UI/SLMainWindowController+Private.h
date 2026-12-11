@@ -16,6 +16,8 @@
 #import "ItemFlowView.h"
 
 @class SLLibrary;
+@class SLPodcastCenter;
+@class PodcastEpisode;
 @class SLPlaylist;
 
 /// The pasteboard type of songs dragged within the program: track IDs.
@@ -77,6 +79,8 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) NSView *podcastPane;
 @property (nonatomic, strong) SLSongTableView *showTable;
 @property (nonatomic, strong) SLSongTableView *episodeTable;
+@property (nonatomic, strong) SLPodcastCenter *podcastCenter;
+@property (nonatomic, strong) NSTimer *podcastTimer;
 
 // Bottom bar
 @property (nonatomic, strong) NSView *bottomBar;
@@ -165,6 +169,14 @@ extern NSString *const SLPlaylistsPboardType;
 - (void)streamTableSelectionDidChange:(NSTableView *)table;
 - (void)streamTableDoubleClicked:(NSTableView *)table;
 - (IBAction)subscribeToPodcast:(id)sender;
+- (IBAction)updatePodcasts:(id)sender;
+- (IBAction)downloadEpisode:(id)sender;
+- (IBAction)deleteEpisodeDownload:(id)sender;
+- (IBAction)markEpisodePlayed:(id)sender;
+/// The episode selected in the podcast pane, nil if none.
+- (PodcastEpisode *)chosenEpisode;
+/// Whether an item of the episode menu applies to the episode clicked.
+- (BOOL)validateEpisodeItem:(NSMenuItem *)item;
 @end
 
 #endif /* SLMainWindowController_Private_h */
