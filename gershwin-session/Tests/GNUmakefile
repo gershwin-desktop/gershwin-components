@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  t_SessionOOM
+TEST_TOOL_NAME =  t_SessionOOM t_SessionWM
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
@@ -22,6 +22,7 @@ ADDITIONAL_OBJCCFLAGS += -Wno-deprecated
 
 
 t_SessionOOM_OBJC_FILES=t_SessionOOM.m
+t_SessionWM_OBJC_FILES=t_SessionWM.m
 
 -include GNUmakefile.preamble
 -include make-check.mak

@@ -43,6 +43,12 @@
  * under memory pressure the kernel kills the biggest ordinary app instead
  * of the desktop.  See SessionOOM.h.
  *
+ * When WindowManager is among the apps, it is started first, and the others
+ * only once it is ready (or after three seconds at most): the X11 backend
+ * looks for a window manager once, when an app connects, and an app that
+ * comes up before it runs without the window manager's hints for good.
+ * Restarts later on never wait.  See SessionWM.h.
+ *
  * This is plain C on purpose: the supervisor lives as long as the session
  * and has nothing to do that needs a Foundation runtime, which alone
  * cost it ten megabytes of private memory.
@@ -66,6 +72,12 @@
 #include <unistd.h>
 
 #include "SessionOOM.h"
+#include "SessionWM.h"
+
+/* How long the session start waits for the window manager before it
+ * starts the other apps anyway; it is normally ready in well under a
+ * fifth of a second */
+#define WM_READY_TIMEOUT_SECONDS 3.0
 
 /* A supervised app counts as runaway when its CPU time grows faster than
  * CPU_RUNAWAY_RATE cores continuously for longer than CPU_RUNAWAY_SECONDS.
@@ -535,6 +547,48 @@ static void launchMissingApps(App *apps, int count)
     }
 }
 
+/* Asked while the session waits for the window manager: the wait ends at
+ * once when the session is told to end or the window manager has died. */
+static int windowManagerStillStarting(void *ctx)
+{
+  return keepRunning && appIsRunning((App *)ctx);
+}
+
+/* Starts the window manager on its own and waits until it is ready, so
+ * the apps started after it see it when they connect to the display. */
+static void startWindowManagerFirst(App *wm)
+{
+  double started;
+  GSSessionWMResult r;
+
+  launchMissingApps(wm, 1);
+  if (wm->pid <= 0)
+    {
+      return;
+    }
+  started = monotonicSeconds();
+  r = GSSessionWaitForWindowManager(NULL, WM_READY_TIMEOUT_SECONDS, windowManagerStillStarting, wm);
+  switch (r)
+    {
+    case GSSessionWMReady:
+      logLine("%s is ready after %.0f ms; starting the other apps.", wm->name,
+        (monotonicSeconds() - started) * 1000.0);
+      break;
+    case GSSessionWMTimedOut:
+      logLine("%s is not ready after %.0f s; starting the other apps anyway.",
+        wm->name, WM_READY_TIMEOUT_SECONDS);
+      break;
+    case GSSessionWMUnreachable:
+      logLine("The display did not answer within %.0f s; starting the other"
+        " apps without waiting for %s.", WM_READY_TIMEOUT_SECONDS, wm->name);
+      break;
+    case GSSessionWMGaveUp:
+      logLine("Stopped waiting for %s, which exited or the session is"
+        " ending.", wm->name);
+      break;
+    }
+}
+
 #if defined(__linux__)
 /* Say whether the core apps are protected from the OOM killer.  Only root
  * can lower oom_score_adj, so a session that was not started through
@@ -579,6 +633,7 @@ int main(int argc, char *argv[])
   App *apps;
   int count = argc - 1;
   int lastAutoRestart = -1;
+  int wm;
   const char *display;
   char pidText[32];
   int i;
@@ -619,6 +674,12 @@ int main(int argc, char *argv[])
 #if defined(__linux__)
   logOOMProtection();
 #endif
+
+  wm = GSSessionWindowManagerIndex(argv + 1, count);
+  if (wm >= 0 && display != NULL)
+    {
+      startWindowManagerFirst(&apps[wm]);
+    }
 
   while (keepRunning)
     {

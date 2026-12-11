@@ -158,7 +158,10 @@ to the SYSTEM domain unless noted.
   Application Support/Books/Shelf Covers, so a launch decodes no full
   covers): `gmake`, then run `./obj/t_*`, headless.
 - `gershwin-session/Tests/`: which supervised apps keep the session's OOM
-  protection (`SessionOOM.c`) and the write into `/proc/self/oom_score_adj`:
+  protection (`SessionOOM.c`) and the write into `/proc/self/oom_score_adj`
+  (`t_SessionOOM`), and waiting for the window manager before the other
+  apps start (`t_SessionWM`, `SessionWM.c`; it starts a private `Xvfb`
+  itself and fakes the window manager's check window):
   `gnustep-tests --sequential .` there, headless.
 - `Assistants/AssistantFramework/Tests/Unit/` (disk names, the last page,
   error pages, the account and language commands and the chosen keyboard
