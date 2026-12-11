@@ -48,7 +48,7 @@
 @property (nonatomic, assign) NSInteger orientation;
 @property (nonatomic, copy) NSString *cameraMake;
 @property (nonatomic, copy) NSString *cameraModel;
-/// Exposure, aperture, sensitivity and focal length in a line.
+/// Exposure time, f-number, sensitivity and focal length in a line.
 @property (nonatomic, copy) NSString *exposure;
 /// Never nil.
 @property (nonatomic, strong) PLEdits *edits;
