@@ -72,10 +72,9 @@ int main(void)
               ItemFlowTransform t = ItemFlowItemTransform(front, position);
               ItemFlowCamera camera = ItemFlowCameraForViewSize(size);
               NSRect frontRect = ItemFlowProjectQuad(t, camera, size);
-              /* The upper half of the reflection, y -2 to -1. */
-              NSRect upperReflection = ItemFlowProjectQuadPart(t,
-                (ItemFlowReflectionBottom + ItemFlowReflectionTop) / 2,
-                ItemFlowReflectionTop, camera, size);
+              /* The reflection, down to where it has faded out. */
+              NSRect reflection = ItemFlowProjectQuadPart(t,
+                ItemFlowReflectionBottom, ItemFlowReflectionTop, camera, size);
 
               if (!inside(frontRect, size))
                 {
@@ -83,11 +82,11 @@ int main(void)
                   problem = [NSString stringWithFormat:@"front %ld at %@",
                     (long)front, NSStringFromRect(frontRect)];
                 }
-              if (!inside(upperReflection, size))
+              if (!inside(reflection, size))
                 {
                   reflectionInside = NO;
                   problem = [NSString stringWithFormat:@"reflection of %ld at %@",
-                    (long)front, NSStringFromRect(upperReflection)];
+                    (long)front, NSStringFromRect(reflection)];
                 }
               for (NSInteger side = 0; side < ITEM_COUNT; side++)
                 {
@@ -108,7 +107,7 @@ int main(void)
                [name UTF8String], position, [problem UTF8String]);
           PASS(frontInside, "%s at position %g: the front item lies inside the view %s",
                [name UTF8String], position, [problem UTF8String]);
-          PASS(reflectionInside, "%s at position %g: the upper half of the reflection"
+          PASS(reflectionInside, "%s at position %g: the reflection"
                " lies inside the view %s", [name UTF8String], position,
                [problem UTF8String]);
         }
@@ -155,6 +154,21 @@ int main(void)
             oneLine = NO;
         }
       PASS(oneLine, "%s: every item stands on the same line", [name UTF8String]);
+
+      /* The pictures get about two thirds of the height, the reflection
+       * one third: the floor line lies 65 to 70 percent down the view. */
+      CGFloat fromTop = 1.0 - floorY / size.height;
+      PASS(fromTop >= 0.65 && fromTop <= 0.70,
+           "%s: the floor line lies %.1f%% down the view", [name UTF8String],
+           fromTop * 100.0);
+
+      /* Where the width allows, the front item takes most of the height. */
+      if (size.width / size.height >= 2.0)
+        {
+          CGFloat share = NSHeight(pictureRect(5, 5, size)) / size.height;
+          PASS(share >= 0.6, "%s: the front item is %.0f%% of the view height",
+               [name UTF8String], share * 100.0);
+        }
     }
 
   /* From position 3 to 4 every item moves one way, without a jump where

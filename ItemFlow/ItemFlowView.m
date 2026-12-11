@@ -358,7 +358,10 @@ static NSSet *ItemFlowChildWindows(Display *display, Window parent)
     GLdouble aspect = (size.height > 0) ? (GLdouble)size.width / (GLdouble)size.height : 1.0;
     GLdouble fH = tan(camera.fovY / 360.0 * M_PI) * ItemFlowNearPlane;
     GLdouble fW = fH * aspect;
-    glFrustum(-fW, fW, -fH, fH, ItemFlowNearPlane, ItemFlowFarPlane);
+    // Shifted, not tilted, so the floor stays a straight line across the
+    // view at camera.horizon of its height.
+    glFrustum(-fW, fW, -2.0 * fH * camera.horizon, 2.0 * fH * (1.0 - camera.horizon),
+              ItemFlowNearPlane, ItemFlowFarPlane);
     
     glMatrixMode(GL_MODELVIEW);
 }
@@ -428,14 +431,17 @@ static NSSet *ItemFlowChildWindows(Display *display, Window parent)
     glBindTexture(GL_TEXTURE_2D, texID ? texID : _placeholderTexID);
     
     if (reflection) {
-        // The picture upside down below it, fading out downwards.
+        // The lower part of the picture upside down below it, fading out
+        // downwards: as much of the picture as the reflection is high.
+        GLfloat faded = 1.0f - (ItemFlowReflectionTop - ItemFlowReflectionBottom)
+                               / (ItemFlowPictureTop - ItemFlowPictureBottom);
         glBegin(GL_QUADS);
         glColor4f(1.0f, 1.0f, 1.0f, REFLECTION_OPACITY);
         glTexCoord2f(0.0f, 1.0f); glVertex3f(-1.0f, ItemFlowReflectionTop, 0.0f);
         glTexCoord2f(1.0f, 1.0f); glVertex3f( 1.0f, ItemFlowReflectionTop, 0.0f);
         glColor4f(1.0f, 1.0f, 1.0f, 0.0f);
-        glTexCoord2f(1.0f, 0.0f); glVertex3f( 1.0f, ItemFlowReflectionBottom, 0.0f);
-        glTexCoord2f(0.0f, 0.0f); glVertex3f(-1.0f, ItemFlowReflectionBottom, 0.0f);
+        glTexCoord2f(1.0f, faded); glVertex3f( 1.0f, ItemFlowReflectionBottom, 0.0f);
+        glTexCoord2f(0.0f, faded); glVertex3f(-1.0f, ItemFlowReflectionBottom, 0.0f);
         glEnd();
     } else {
         // Darken the items on the sides a little.

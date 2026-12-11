@@ -9,7 +9,9 @@
 
 const float ItemFlowPictureBottom = -1.0f;
 const float ItemFlowPictureTop = 1.0f;
-const float ItemFlowReflectionBottom = -3.0f;
+// The reflection fades out over the lower 37.5 percent of the picture, so
+// the pictures get most of the height and the floor only a hint of them.
+const float ItemFlowReflectionBottom = -1.75f;
 const float ItemFlowReflectionTop = -1.0f;
 const float ItemFlowNearPlane = 0.5f;
 const float ItemFlowFarPlane = 100.0f;
@@ -29,6 +31,10 @@ static const float kFieldOfView = 50.0f;
 // Room above the front item, and beside the first side items, as fractions
 // of half the view.
 static const float kTopMargin = 0.05f;
+static const float kBottomMargin = 0.05f;
+// Where the floor line lies, as a fraction of the view height from the
+// bottom: the pictures get about two thirds, the reflection one third.
+static const float kHorizon = 0.32f;
 static const float kSideMargin = 0.02f;
 
 ItemFlowTransform ItemFlowItemTransform(NSInteger index, CGFloat position)
@@ -65,13 +71,20 @@ ItemFlowCamera ItemFlowCameraForViewSize(NSSize size)
     float aspect = (size.height > 0) ? (float)(size.width / size.height) : 1.0f;
 
     // The eye is at the height of the floor the items stand on, so every
-    // item's bottom edge, near or far, lies on one line across the middle
-    // of the view: the pictures above it, their reflections below.
+    // item's bottom edge, near or far, lies on one line across the view:
+    // the pictures above it, their reflections below.  The view is shifted
+    // so that this line lies at kHorizon of its height.
     float y = -ItemFlowPictureBottom;
 
-    // Far enough for the front item, with room above it.  The reflection
-    // is as high as the picture, so it fits below the line as well.
-    float distance = (ItemFlowPictureTop + y) / ((1.0f - kTopMargin) * slope);
+    // Far enough for the front item above the line, with room above it,
+    // and for its reflection below the line.
+    float distance = (ItemFlowPictureTop + y)
+                     / (2.0f * (1.0f - kHorizon) * slope * (1.0f - kTopMargin));
+    float deepEnough = (ItemFlowReflectionTop - ItemFlowReflectionBottom)
+                       / (2.0f * kHorizon * slope * (1.0f - kBottomMargin));
+    if (deepEnough > distance) {
+        distance = deepEnough;
+    }
 
     // And for the first side item on either side.  Its outer edge is the
     // one nearest the camera.
@@ -87,6 +100,7 @@ ItemFlowCamera ItemFlowCameraForViewSize(NSSize size)
     camera.y = y;
     camera.distance = distance;
     camera.fovY = kFieldOfView;
+    camera.horizon = kHorizon;
     return camera;
 }
 
@@ -107,7 +121,9 @@ NSRect ItemFlowProjectQuadPart(ItemFlowTransform transform, float yBottom, float
         float ez = -qx * sinf(radians) + transform.translateZ - camera.distance;
         float depth = -ez;
         CGFloat px = (ex / (depth * slope * aspect) + 1.0f) / 2.0f * viewSize.width;
-        CGFloat py = (ey / (depth * slope) + 1.0f) / 2.0f * viewSize.height;
+        // The view spans 2 * slope of height per unit of depth, with eye
+        // level at camera.horizon of it.
+        CGFloat py = (ey / (depth * slope * 2.0f) + camera.horizon) * viewSize.height;
         minX = MIN(minX, px);
         maxX = MAX(maxX, px);
         minY = MIN(minY, py);

@@ -9,7 +9,8 @@
  * without any drawing, so the placement can be checked without a screen.
  *
  * Every item is a square quad from -1 to 1 in x and y; its reflection lies
- * below it, from y -3 to -1.  An item at distance d from the current
+ * below it, from y -1 down to ItemFlowReflectionBottom, where it has faded
+ * out.  An item at distance d from the current
  * position stands in front for d == 0, in the transition zone for |d| < 1,
  * and in one of the two side stacks for |d| >= 1.
  */
@@ -25,11 +26,15 @@ typedef struct {
 } ItemFlowTransform;
 
 /* The camera looks down -z with a vertical field of view of fovY degrees;
- * the scene is moved up by y and away from it by distance. */
+ * the scene is moved up by y and away from it by distance.  The view is
+ * shifted vertically so that the camera's eye level (y 0 after the move)
+ * lies at the fraction horizon of the view height, counted from the
+ * bottom. */
 typedef struct {
     float y;
     float distance;
     float fovY;
+    float horizon;
 } ItemFlowCamera;
 
 /* The y range of the picture of an item, and of its reflection. */
@@ -43,7 +48,8 @@ ItemFlowTransform ItemFlowItemTransform(NSInteger index, CGFloat position);
 
 /* The camera that fits the front item, its reflection and the first side
  * item on either side into a view of the given size, with the floor the
- * items stand on across the middle of the view. */
+ * items stand on across the view at about two thirds of its height from
+ * the top. */
 ItemFlowCamera ItemFlowCameraForViewSize(NSSize size);
 
 /* The rectangle, in the view's points (origin bottom left), that encloses
