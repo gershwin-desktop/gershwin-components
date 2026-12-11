@@ -1,0 +1,32 @@
+# Welcome to PictureLibrary
+PictureLibrary keeps your photos in one place: it imports them, puts them into events by the day they were taken, and lets you rate, describe, sort into albums, edit, show and export them.
+
+# Importing photos
+Choose File > Import..., or drag photos or folders onto the window. Folders are searched through for pictures (JPEG, PNG, TIFF and GIF).
+By default the photos are copied into the library folder, Pictures/PictureLibrary in your home folder. In Preferences you can choose to leave them where they are instead; the library then refers to them there.
+Photos already in the library are left out. The photos of an import are put into events, one for each day they were taken on unless you choose otherwise in Preferences. The date comes from the camera's information in the file.
+
+# Finding your way
+Events shows each event as one photo. Move the pointer across an event to skim through its photos; double-click it to see them all. Photos shows every photo, by the date taken. Last Import and Last 12 Months show what is new.
+The slider at the bottom right makes the photos larger or smaller. Type in the search field to show only the photos whose title, keywords, description, camera, event or file name contain the words.
+Click a photo to choose it; Shift-click chooses a range, Command-click adds or removes one, and dragging across the background draws a rectangle around photos.
+
+# Albums
+Click + at the bottom left, or choose File > New Album, then drag photos onto the album. Folders hold albums. A smart album holds the photos that match its rules, such as "Rating is more than 3 stars" or "Date Taken is in the last 2 months", and keeps itself up to date.
+Removing a photo from an album leaves it in the library.
+
+# Information and ratings
+Choose Photos > Show Info to see and change the title, rating, keywords and description of the chosen photo, and to see its size, its file, and the camera and exposure it was taken with. With several photos chosen, a rating or keywords given there go to all of them. Command-0 to Command-5 rate the chosen photos.
+
+# Viewing and editing
+Double-click a photo to see it large. The arrow keys show the previous and next photo; Escape or Done goes back.
+Edits never change the original file. Rotate turns the photo by a quarter. Crop shows a frame to drag; choose a shape from the menu, then click Apply. The straighten slider turns the photo a few degrees to level the horizon. Adjust changes brightness, contrast and saturation. Revert to Original takes all edits away.
+
+# Slideshows
+Click the slideshow button to show the chosen photos, or all shown, on the whole screen, each fading into the next. The arrow keys go back and on, Space pauses, Escape ends. Preferences set how long each photo is shown.
+
+# Exporting
+Choose File > Export... to write the chosen photos, with their edits, into a folder as JPEG or PNG files, at their full size or smaller.
+
+# Deleting
+Move to Trash takes photos out of the events and albums into the Trash, from where Put Back returns them. Empty Trash deletes them for good: photos copied into the library are deleted from the disk; photos referenced where they were stay there.

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>English</string>
+    <key>CFBundleExecutable</key>
+    <string>PictureLibrary</string>
+    <key>CFBundleIconFile</key>
+    <string>PictureLibrary</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.gershwin-desktop.PictureLibrary</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>PictureLibrary</string>
+    <key>CFBundleDisplayName</key>
+    <string>PictureLibrary</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright (c) 2026 Simon Peter</string>
+    <key>NSMainNibFile</key>
+    <string></string>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+
+    <key>ApplicationName</key>
+    <string>PictureLibrary</string>
+    <key>ApplicationDescription</key>
+    <string>Import, organize, edit and show your photos</string>
+    <key>ApplicationIcon</key>
+    <string>PictureLibrary</string>
+    <key>ApplicationRelease</key>
+    <string>1.0</string>
+    <key>ApplicationVersion</key>
+    <string>1.0</string>
+    <key>Authors</key>
+    <array>
+        <string>Simon Peter</string>
+    </array>
+    <key>Copyright</key>
+    <string>Copyright (c) 2026 Simon Peter</string>
+    <key>CopyrightDescription</key>
+    <string>Released under the BSD 2-Clause License</string>
+    <key>URL</key>
+    <string>https://github.com/gershwin-desktop/gershwin-components</string>
+</dict>
+</plist>

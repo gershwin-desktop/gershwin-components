@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Simon Peter / SPDX-License-Identifier: BSD-2-Clause -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f7fd0"/>
+      <stop offset="1" stop-color="#a9d2f2"/>
+    </linearGradient>
+    <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b9a4a"/>
+      <stop offset="1" stop-color="#3f7a35"/>
+    </linearGradient>
+    <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fbf4f"/>
+      <stop offset="1" stop-color="#4f9333"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6e6e6"/>
+    </linearGradient>
+    <linearGradient id="backSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e59a3c"/>
+      <stop offset="1" stop-color="#f6d27a"/>
+    </linearGradient>
+    <clipPath id="front">
+      <rect x="28" y="38" width="80" height="58"/>
+    </clipPath>
+  </defs>
+  <!-- The photo behind, turned a little -->
+  <g transform="rotate(-12 54 62)">
+    <rect x="12" y="24" width="88" height="70" rx="2" fill="#000" opacity="0.18" transform="translate(1.5 2.5)"/>
+    <rect x="12" y="24" width="88" height="70" rx="2" fill="url(#paper)" stroke="#9a9a9a" stroke-width="1"/>
+    <rect x="18" y="30" width="76" height="52" fill="url(#backSky)"/>
+    <path d="M18 72 L40 56 L56 66 L74 50 L94 64 L94 82 L18 82 Z" fill="#8a5a2b" opacity="0.85"/>
+  </g>
+  <!-- The photo in front -->
+  <rect x="22" y="32" width="92" height="76" rx="2" fill="#000" opacity="0.25" transform="translate(2 3)"/>
+  <rect x="22" y="32" width="92" height="76" rx="2" fill="url(#paper)" stroke="#8c8c8c" stroke-width="1"/>
+  <g clip-path="url(#front)">
+    <rect x="28" y="38" width="80" height="58" fill="url(#sky)"/>
+    <circle cx="90" cy="54" r="8" fill="#fff4b0"/>
+    <circle cx="90" cy="54" r="6" fill="#ffd84a"/>
+    <path d="M24 84 Q46 62 66 76 T112 70 L112 100 L24 100 Z" fill="url(#hillBack)"/>
+    <path d="M24 92 Q52 78 80 88 T112 86 L112 100 L24 100 Z" fill="url(#hillFront)"/>
+  </g>
+  <rect x="28" y="38" width="80" height="58" fill="none" stroke="#6f6f6f" stroke-width="0.75"/>
+</svg>
