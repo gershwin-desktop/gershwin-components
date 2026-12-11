@@ -1,0 +1,1092 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "SLMainWindowController+Private.h"
+#import "SLLibraryStore.h"
+#import "SLLibrary.h"
+#import "SLPlaylist.h"
+#import "SLSmartRules.h"
+#import "SLTrack.h"
+#import "SLPlaybackController.h"
+#import "SLImporter.h"
+#import "SLGlyphs.h"
+#import "SLImageTextCell.h"
+#import "SLInfoPanel.h"
+#import "SLSmartPlaylistEditor.h"
+#import "AppearanceMetrics.h"
+
+NSString *const SLTrackIDsPboardType = @"io.github.gershwin-desktop.SoundLibrary.TrackIDs";
+
+static const CGFloat kTopBarHeight = 64.0;
+static const CGFloat kBottomBarHeight = 30.0;
+static const CGFloat kSourceWidth = 190.0;
+static const CGFloat kBrowserHeight = 150.0;
+static const CGFloat kDisplayWidth = 400.0;
+static const NSTimeInterval kSubtitleInterval = 3.0;
+
+@implementation SLSourceItem
+@end
+
+/// The top and bottom bars: a quiet gray gradient with a hairline on the
+/// side that meets the list.
+@interface SLBarView : NSView
+@property (nonatomic, assign) BOOL hairlineAtTop;
+@end
+
+@implementation SLBarView
+- (void)drawRect:(NSRect)rect
+{
+    NSRect b = [self bounds];
+    NSGradient *g = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedWhite:0.90 alpha:1]
+                                                  endingColor:[NSColor colorWithCalibratedWhite:0.80 alpha:1]];
+    [g drawInRect:b angle:-90];
+    [[NSColor colorWithCalibratedWhite:0.55 alpha:1] set];
+    NSRectFill(_hairlineAtTop ? NSMakeRect(0, NSMaxY(b) - 1, NSWidth(b), 1)
+                              : NSMakeRect(0, 0, NSWidth(b), 1));
+}
+@end
+
+/// Laid out from the top down.
+@interface SLFlippedView : NSView
+@end
+
+@implementation SLFlippedView
+- (BOOL)isFlipped
+{
+    return YES;
+}
+@end
+
+@implementation SLMainWindowController
+{
+    NSTimer *_subtitleTimer;
+    SLInfoPanel *_infoPanel;
+    SLSmartPlaylistEditor *_smartEditor;
+}
+
+- (instancetype)initWithStore:(SLLibraryStore *)store
+                     playback:(SLPlaybackController *)playback
+                     importer:(SLImporter *)importer
+{
+    self = [super init];
+    if (self) {
+        _store = store;
+        _playback = playback;
+        _importer = importer;
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        _viewMode = (SLViewMode)[defaults integerForKey:@"SoundLibraryViewMode"];
+        if (_viewMode != SLViewModeGrid && _viewMode != SLViewModeFlow) {
+            _viewMode = SLViewModeList;
+        }
+        _browserWanted = [defaults boolForKey:@"SoundLibraryShowsBrowser"];
+        _artworkWanted = [defaults objectForKey:@"SoundLibraryShowsArtwork"]
+            ? [defaults boolForKey:@"SoundLibraryShowsArtwork"] : YES;
+        _showsRemaining = [defaults boolForKey:@"SoundLibraryShowsRemaining"];
+        _sortKey = SLColumnArtist;
+        _sortAscending = YES;
+        [self buildWindow];
+        [self buildSourceList];
+        [self selectSourceItem:[[_sourceGroups firstObject] children][0]];
+        _subtitleTimer = [NSTimer scheduledTimerWithTimeInterval:kSubtitleInterval target:self
+                                                        selector:@selector(nextSubtitle:)
+                                                        userInfo:nil repeats:YES];
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [_subtitleTimer invalidate];
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (SLLibrary *)library
+{
+    return [_store library];
+}
+
+- (void)showWindow
+{
+    [_window makeKeyAndOrderFront:nil];
+}
+
+#pragma mark - Building
+
+- (NSButton *)barButtonWithGlyph:(NSString *)glyph action:(SEL)action toolTip:(NSString *)tip
+{
+    NSButton *b = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 28, 22)];
+    [b setButtonType:NSMomentaryPushInButton];
+    [b setBezelStyle:NSRegularSquareBezelStyle];
+    [b setImage:[SLGlyphs imageNamed:glyph size:14 color:nil]];
+    [b setImagePosition:NSImageOnly];
+    [b setTarget:self];
+    [b setAction:action];
+    [b setToolTip:tip];
+    return b;
+}
+
+- (NSButton *)transportButton:(NSString *)glyph diameter:(CGFloat)d action:(SEL)action
+                      toolTip:(NSString *)tip
+{
+    NSButton *b = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, d, d)];
+    [b setButtonType:NSMomentaryChangeButton];
+    [b setBordered:NO];
+    [b setImagePosition:NSImageOnly];
+    [b setImage:[SLGlyphs transportImage:glyph diameter:d pressed:NO]];
+    [b setAlternateImage:[SLGlyphs transportImage:glyph diameter:d pressed:YES]];
+    [b setTarget:self];
+    [b setAction:action];
+    [b setToolTip:tip];
+    return b;
+}
+
+- (NSScrollView *)scrollViewWithTable:(NSTableView *)table
+{
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)];
+    [scroll setHasVerticalScroller:YES];
+    [scroll setHasHorizontalScroller:YES];
+    [scroll setAutohidesScrollers:YES];
+    [scroll setBorderType:NSNoBorder];
+    [scroll setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+    [scroll setDocumentView:table];
+    return scroll;
+}
+
+- (void)buildWindow
+{
+    NSRect frame = NSMakeRect(80, 80, 1000, 640);
+    _window = [[NSWindow alloc] initWithContentRect:frame
+                                          styleMask:NSTitledWindowMask | NSClosableWindowMask
+                                                    | NSMiniaturizableWindowMask | NSResizableWindowMask
+                                            backing:NSBackingStoreBuffered defer:NO];
+    [_window setTitle:@"SoundLibrary"];
+    [_window setMinSize:NSMakeSize(720, 420)];
+    [_window setDelegate:self];
+    [_window setReleasedWhenClosed:NO];
+    [_window setFrameAutosaveName:@"SoundLibraryMainWindow"];
+    NSView *content = [_window contentView];
+    NSRect b = [content bounds];
+
+    [self buildTopBarIn:content bounds:b];
+    [self buildBottomBarIn:content bounds:b];
+
+    _splitView = [[NSSplitView alloc] initWithFrame:NSMakeRect(0, kBottomBarHeight, NSWidth(b),
+                                                               NSHeight(b) - kTopBarHeight - kBottomBarHeight)];
+    [_splitView setVertical:YES];
+    [_splitView setDelegate:self];
+    [_splitView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+    [content addSubview:_splitView];
+
+    _sourcePane = [[SLFlippedView alloc] initWithFrame:NSMakeRect(0, 0, kSourceWidth, NSHeight([_splitView bounds]))];
+    _contentPane = [[SLFlippedView alloc] initWithFrame:NSMakeRect(0, 0, NSWidth(b) - kSourceWidth - 1,
+                                                                    NSHeight([_splitView bounds]))];
+    [_splitView addSubview:_sourcePane];
+    [_splitView addSubview:_contentPane];
+    [_sourcePane setPostsFrameChangedNotifications:YES];
+    [_contentPane setPostsFrameChangedNotifications:YES];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(paneFrameChanged:)
+                                                 name:NSViewFrameDidChangeNotification object:_sourcePane];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(paneFrameChanged:)
+                                                 name:NSViewFrameDidChangeNotification object:_contentPane];
+
+    _sourceList = [[NSOutlineView alloc] initWithFrame:NSMakeRect(0, 0, kSourceWidth, 300)];
+    NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:@"source"];
+    [col setEditable:YES];
+    [col setDataCell:[[SLImageTextCell alloc] initTextCell:@""]];
+    [col setWidth:kSourceWidth - 4];
+    [_sourceList addTableColumn:col];
+    [_sourceList setOutlineTableColumn:col];
+    [_sourceList setHeaderView:nil];
+    [_sourceList setRowHeight:20];
+    [_sourceList setIndentationPerLevel:6];
+    NSColor *sourceColor = [NSColor colorWithCalibratedRed:0.87 green:0.89 blue:0.92 alpha:1];
+    [_sourceList setBackgroundColor:sourceColor];
+    [_sourceList setUsesAlternatingRowBackgroundColors:NO];
+    [_sourceList setDataSource:(id)self];
+    [_sourceList setDelegate:(id)self];
+    [_sourceList setTarget:self];
+    [_sourceList setDoubleAction:@selector(sourceDoubleClicked:)];
+    [_sourceList registerForDraggedTypes:@[SLTrackIDsPboardType, NSFilenamesPboardType]];
+    _sourceScroll = [[NSScrollView alloc] initWithFrame:[_sourcePane bounds]];
+    [_sourceScroll setHasVerticalScroller:YES];
+    [_sourceScroll setBorderType:NSNoBorder];
+    [_sourceScroll setAutohidesScrollers:YES];
+    [_sourceScroll setBackgroundColor:sourceColor];
+    [_sourceScroll setDrawsBackground:YES];
+    [_sourceScroll setDocumentView:_sourceList];
+    [_sourcePane addSubview:_sourceScroll];
+
+    _artworkView = [[NSImageView alloc] initWithFrame:NSMakeRect(0, 0, kSourceWidth, kSourceWidth)];
+    [_artworkView setImageScaling:NSImageScaleProportionallyUpOrDown];
+    [_artworkView setImageFrameStyle:NSImageFrameNone];
+    [_artworkView setEditable:NO];
+    [_sourcePane addSubview:_artworkView];
+
+    [self buildSongViews];
+    [self buildStreamViews];
+    [self layoutContent];
+}
+
+- (void)buildTopBarIn:(NSView *)content bounds:(NSRect)b
+{
+    SLBarView *bar = [[SLBarView alloc] initWithFrame:NSMakeRect(0, NSHeight(b) - kTopBarHeight,
+                                                                 NSWidth(b), kTopBarHeight)];
+    [bar setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
+    _topBar = bar;
+    [content addSubview:bar];
+
+    _previousButton = [self transportButton:@"previous" diameter:30 action:@selector(previousTrack:)
+                                    toolTip:@"Previous song"];
+    [_previousButton setFrameOrigin:NSMakePoint(14, 17)];
+    _playButton = [self transportButton:@"play" diameter:38 action:@selector(playPause:)
+                                toolTip:@"Play"];
+    [_playButton setFrameOrigin:NSMakePoint(48, 13)];
+    _nextButton = [self transportButton:@"next" diameter:30 action:@selector(nextTrack:)
+                                toolTip:@"Next song"];
+    [_nextButton setFrameOrigin:NSMakePoint(90, 17)];
+    [bar addSubview:_previousButton];
+    [bar addSubview:_playButton];
+    [bar addSubview:_nextButton];
+
+    NSImageView *low = [[NSImageView alloc] initWithFrame:NSMakeRect(132, 25, 14, 14)];
+    [low setImage:[SLGlyphs imageNamed:@"volumeLow" size:14 color:nil]];
+    [bar addSubview:low];
+    _volumeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(148, 23, 84, 18)];
+    [[_volumeSlider cell] setControlSize:NSSmallControlSize];
+    [_volumeSlider setMinValue:0];
+    [_volumeSlider setMaxValue:1];
+    [_volumeSlider setFloatValue:[_playback volume]];
+    [_volumeSlider setTarget:self];
+    [_volumeSlider setAction:@selector(volumeChanged:)];
+    [_volumeSlider setContinuous:YES];
+    [_volumeSlider setToolTip:@"Volume"];
+    [bar addSubview:_volumeSlider];
+    NSImageView *high = [[NSImageView alloc] initWithFrame:NSMakeRect(234, 25, 14, 14)];
+    [high setImage:[SLGlyphs imageNamed:@"volumeHigh" size:14 color:nil]];
+    [bar addSubview:high];
+
+    _display = [[SLStatusDisplay alloc] initWithFrame:NSMakeRect(floor((NSWidth(b) - kDisplayWidth) / 2), 8,
+                                                                 kDisplayWidth, kTopBarHeight - 16)];
+    [_display setAutoresizingMask:NSViewMinXMargin | NSViewMaxXMargin];
+    [_display setDelegate:self];
+    [bar addSubview:_display];
+
+    _searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(NSWidth(b) - 174, 21, 160,
+                                                                   METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    [_searchField setAutoresizingMask:NSViewMinXMargin];
+    [_searchField setTarget:self];
+    [_searchField setAction:@selector(searchChanged:)];
+    [_searchField setDelegate:self];
+    [[_searchField cell] setPlaceholderString:@"Search"];
+    [bar addSubview:_searchField];
+
+    _viewModeControl = [[NSSegmentedControl alloc] initWithFrame:NSMakeRect(NSWidth(b) - 290, 20, 96, 24)];
+    [_viewModeControl setSegmentCount:3];
+    NSArray *glyphs = @[@"viewList", @"viewGrid", @"viewFlow"];
+    NSArray *tips = @[@"As a list", @"As album covers", @"In Album Flow"];
+    NSInteger i;
+    for (i = 0; i < 3; i++) {
+        [_viewModeControl setImage:[SLGlyphs imageNamed:glyphs[i] size:14 color:nil] forSegment:i];
+        [_viewModeControl setWidth:30 forSegment:i];
+        [[_viewModeControl cell] setToolTip:tips[i] forSegment:i];
+    }
+    [_viewModeControl setTarget:self];
+    [_viewModeControl setAction:@selector(viewModeChanged:)];
+    [_viewModeControl setAutoresizingMask:NSViewMinXMargin];
+    [bar addSubview:_viewModeControl];
+}
+
+- (void)buildBottomBarIn:(NSView *)content bounds:(NSRect)b
+{
+    SLBarView *bar = [[SLBarView alloc] initWithFrame:NSMakeRect(0, 0, NSWidth(b), kBottomBarHeight)];
+    [bar setHairlineAtTop:YES];
+    [bar setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
+    _bottomBar = bar;
+    [content addSubview:bar];
+
+    _addPlaylistButton = [self barButtonWithGlyph:@"plus" action:@selector(newPlaylist:)
+                                          toolTip:@"New playlist"];
+    _shuffleButton = [self barButtonWithGlyph:@"shuffle" action:@selector(toggleShuffle:)
+                                      toolTip:@"Shuffle"];
+    [_shuffleButton setButtonType:NSPushOnPushOffButton];
+    _repeatButton = [self barButtonWithGlyph:@"repeat" action:@selector(cycleRepeat:)
+                                     toolTip:@"Repeat"];
+    [_repeatButton setButtonType:NSPushOnPushOffButton];
+    _artworkButton = [self barButtonWithGlyph:@"artwork" action:@selector(toggleArtwork:)
+                                      toolTip:@"Show or hide the artwork"];
+    [_artworkButton setButtonType:NSPushOnPushOffButton];
+    NSArray *left = @[_addPlaylistButton, _shuffleButton, _repeatButton, _artworkButton];
+    CGFloat x = 8;
+    for (NSButton *button in left) {
+        [button setFrameOrigin:NSMakePoint(x, 4)];
+        [bar addSubview:button];
+        x += 32;
+    }
+
+    _browserButton = [self barButtonWithGlyph:@"browser" action:@selector(toggleBrowser:)
+                                      toolTip:@"Show or hide the column browser"];
+    [_browserButton setButtonType:NSPushOnPushOffButton];
+    [_browserButton setFrameOrigin:NSMakePoint(NSWidth(b) - 36, 4)];
+    [_browserButton setAutoresizingMask:NSViewMinXMargin];
+    [bar addSubview:_browserButton];
+
+    _subscribeButton = [[NSButton alloc] initWithFrame:NSMakeRect(NSWidth(b) - 120, 5, 110,
+                                                                  METRICS_BUTTON_HEIGHT)];
+    [_subscribeButton setTitle:@"Subscribe"];
+    [_subscribeButton setBezelStyle:NSRoundedBezelStyle];
+    [_subscribeButton setTarget:self];
+    [_subscribeButton setAction:@selector(subscribeToPodcast:)];
+    [_subscribeButton setAutoresizingMask:NSViewMinXMargin];
+    [_subscribeButton setHidden:YES];
+    [bar addSubview:_subscribeButton];
+
+    _statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(160, 7, NSWidth(b) - 330, 16)];
+    [_statusLabel setEditable:NO];
+    [_statusLabel setSelectable:NO];
+    [_statusLabel setBordered:NO];
+    [_statusLabel setDrawsBackground:NO];
+    [_statusLabel setAlignment:NSCenterTextAlignment];
+    [_statusLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [_statusLabel setAutoresizingMask:NSViewWidthSizable];
+    [bar addSubview:_statusLabel];
+}
+
+#pragma mark - Layout
+
+- (void)paneFrameChanged:(NSNotification *)n
+{
+    [self layoutContent];
+}
+
+- (void)layoutContent
+{
+    NSRect src = [_sourcePane bounds];
+    BOOL artwork = _viewState ? [_viewState showsArtwork] : _artworkWanted;
+    CGFloat art = artwork ? NSWidth(src) : 0;
+    [_sourceScroll setFrame:NSMakeRect(0, 0, NSWidth(src), NSHeight(src) - art)];
+    [_artworkView setFrame:NSMakeRect(0, NSHeight(src) - art, NSWidth(src), art)];
+    [_artworkView setHidden:!artwork];
+    [[_sourceList tableColumns][0] setWidth:MAX(60, NSWidth(src) - 20)];
+
+    NSRect b = [_contentPane bounds];
+    CGFloat y = 0;
+    BOOL radio = _selectedSource.kind == SLSourceRadio;
+    BOOL podcasts = _selectedSource.kind == SLSourcePodcasts;
+    BOOL browser = [_viewState showsBrowser];
+    [_browserPane setHidden:!browser];
+    if (browser) {
+        [_browserPane setFrame:NSMakeRect(0, 0, NSWidth(b), kBrowserHeight)];
+        CGFloat w = floor(NSWidth(b) / 3);
+        NSUInteger i;
+        for (i = 0; i < 3; i++) {
+            NSScrollView *scroll = [_browserTables[i] enclosingScrollView];
+            CGFloat width = i == 2 ? NSWidth(b) - 2 * w : w - 1;
+            [scroll setFrame:NSMakeRect(i * w, 0, width, kBrowserHeight - 1)];
+        }
+        y = kBrowserHeight;
+    }
+    BOOL flow = [_viewState showsFlow];
+    NSRect flowFrame = NSMakeRect(-2, -2, 1, 1);
+    if (flow) {
+        CGFloat h = floor(MAX(160, (NSHeight(b) - y) * 0.45));
+        flowFrame = NSMakeRect(0, y, NSWidth(b), h);
+        y += h;
+    }
+    [self setFlowFrame:flowFrame];
+
+    NSRect rest = NSMakeRect(0, y, NSWidth(b), NSHeight(b) - y);
+    BOOL grid = [_viewState showsGrid];
+    [_songScroll setHidden:grid || radio || podcasts];
+    [_gridScroll setHidden:!grid || radio || podcasts];
+    [_stationScroll setHidden:!radio];
+    [_podcastPane setHidden:!podcasts];
+    [_songScroll setFrame:rest];
+    [_gridScroll setFrame:rest];
+    [_stationScroll setFrame:rest];
+    [_podcastPane setFrame:rest];
+    [_gridView setAlbums:_albums];
+}
+
+// The carousel draws into an X window of its own that stays on screen
+// when the view is hidden: it is parked outside the window instead
+- (void)setFlowFrame:(NSRect)frame
+{
+    if (NSEqualRects([_flowView frame], frame)) {
+        return;
+    }
+    [_flowView setFrame:frame];
+    NSOpenGLContext *gl = [_flowView openGLContext];
+    if ([gl view] == _flowView) {
+        [gl makeCurrentContext];
+        [_flowView update];
+        [_flowView reshape];
+    }
+    [_flowView setNeedsDisplay:YES];
+}
+
+- (CGFloat)splitView:(NSSplitView *)split constrainMinCoordinate:(CGFloat)proposed ofSubviewAt:(NSInteger)index
+{
+    return 140;
+}
+
+- (CGFloat)splitView:(NSSplitView *)split constrainMaxCoordinate:(CGFloat)proposed ofSubviewAt:(NSInteger)index
+{
+    return 340;
+}
+
+- (void)splitView:(NSSplitView *)split resizeSubviewsWithOldSize:(NSSize)oldSize
+{
+    // The sources keep their width; the songs take what the window gains
+    NSRect b = [split bounds];
+    CGFloat divider = [split dividerThickness];
+    CGFloat left = MIN(NSWidth([_sourcePane frame]), NSWidth(b) - 200);
+    [_sourcePane setFrame:NSMakeRect(0, 0, left, NSHeight(b))];
+    [_contentPane setFrame:NSMakeRect(left + divider, 0, NSWidth(b) - left - divider, NSHeight(b))];
+}
+
+#pragma mark - State
+
+- (SLViewInputs *)viewInputs
+{
+    SLViewInputs *in = [[SLViewInputs alloc] init];
+    SLPlaybackController *p = _playback;
+    in.playbackState = [p state];
+    in.pausePending = [p pausePending];
+    in.buffering = [p buffering];
+    in.hasNext = [p hasNext];
+    in.hasPrevious = [p hasPrevious];
+    in.errorText = [p errorText];
+    SLTrack *current = [p currentTrack];
+    if ([p streaming]) {
+        in.nowPlayingTitle = [p streamTitle];
+        in.nowPlayingArtist = [p streamSubtitle];
+        in.live = [p live];
+    } else if (current) {
+        in.nowPlayingTitle = [current displayName];
+        in.nowPlayingArtist = current.artist;
+        in.nowPlayingAlbum = current.album;
+    }
+    in.position = [p position];
+    in.duration = [p duration];
+    in.showsRemaining = _showsRemaining;
+    in.subtitleTick = _subtitleTick;
+    in.source = _selectedSource.kind;
+    in.sourceName = _selectedSource.title;
+    in.viewMode = _viewMode;
+    in.browserWanted = _browserWanted;
+    in.artworkWanted = _artworkWanted;
+    in.searchText = [_searchField stringValue];
+    BOOL streams = _selectedSource.kind == SLSourceRadio || _selectedSource.kind == SLSourcePodcasts;
+    if (streams) {
+        in.rowCount = (NSUInteger)[self streamRowCount];
+        in.sourceCount = in.rowCount;
+    } else {
+        in.rowCount = [_displayedTracks count];
+        in.sourceCount = [_sourceTracks count];
+        NSTimeInterval seconds = 0;
+        long long bytes = 0;
+        for (SLTrack *t in _displayedTracks) {
+            seconds += t.totalTime / 1000.0;
+            bytes += t.size;
+        }
+        in.shownSeconds = seconds;
+        in.shownBytes = bytes;
+    }
+    in.hasSelection = [[_songTable selectedRowIndexes] count] > 0;
+    in.shuffle = [p shuffle];
+    in.repeatMode = [p repeatMode];
+    return in;
+}
+
+- (void)updateView
+{
+    SLViewState *old = _viewState;
+    SLViewState *s = [SLViewState stateWithInputs:[self viewInputs]];
+    _viewState = s;
+
+    NSString *glyph = s.playShowsPause ? @"pause" : @"play";
+    [_playButton setImage:[SLGlyphs transportImage:glyph diameter:38 pressed:NO]];
+    [_playButton setAlternateImage:[SLGlyphs transportImage:glyph diameter:38 pressed:YES]];
+    [_playButton setToolTip:s.playTitle];
+    [_playButton setEnabled:s.playEnabled];
+    [_nextButton setEnabled:s.nextEnabled];
+    [_previousButton setEnabled:s.previousEnabled];
+
+    [_display setTitle:s.displayTitle];
+    [_display setSubtitle:s.displaySubtitle];
+    [_display setElapsedText:s.elapsedText];
+    [_display setRemainingText:s.remainingText];
+    [_display setShowsPosition:s.showsPosition];
+    [_display setSeekEnabled:s.seekEnabled];
+    [_display setMaxValue:s.seekMax];
+    [_display setValue:s.seekValue];
+
+    [_songTable setEmptyMessage:s.emptyMessage];
+    [_songTable setUsesAlternatingRowBackgroundColors:s.alternatingRows];
+    [_gridView setEmptyMessage:s.emptyMessage];
+    [_stationTable setEmptyMessage:s.emptyMessage];
+    [_showTable setEmptyMessage:s.emptyMessage];
+    [_stationTable setUsesAlternatingRowBackgroundColors:s.alternatingRows];
+    [_showTable setUsesAlternatingRowBackgroundColors:s.alternatingRows];
+    [_statusLabel setStringValue:_importStatus ?: s.statusLine];
+    [[_searchField cell] setPlaceholderString:s.searchPlaceholder];
+
+    [_viewModeControl setEnabled:s.viewModesEnabled];
+    [_viewModeControl setSelectedSegment:s.showsGrid ? 1 : s.showsFlow ? 2 : 0];
+    [_browserButton setEnabled:s.browserEnabled];
+    [_browserButton setState:s.showsBrowser ? NSOnState : NSOffState];
+    [_artworkButton setState:s.showsArtwork ? NSOnState : NSOffState];
+    [_shuffleButton setState:s.shuffleOn ? NSOnState : NSOffState];
+    [_repeatButton setState:s.repeatMode == SLRepeatOff ? NSOffState : NSOnState];
+    [_repeatButton setImage:[SLGlyphs imageNamed:s.repeatMode == SLRepeatOne ? @"repeatOne" : @"repeat"
+                                             size:14 color:nil]];
+    [_repeatButton setToolTip:s.repeatToolTip];
+    BOOL podcasts = _selectedSource.kind == SLSourcePodcasts;
+    [_subscribeButton setHidden:!podcasts];
+    [_browserButton setHidden:podcasts];
+
+    [self updateArtwork];
+    if (old == nil || old.showsBrowser != s.showsBrowser || old.showsFlow != s.showsFlow
+        || old.showsGrid != s.showsGrid || old.showsArtwork != s.showsArtwork) {
+        [self layoutContent];
+    }
+    [_songTable setNeedsDisplay:YES];
+}
+
+- (void)updateArtwork
+{
+    if (![_viewState showsArtwork]) {
+        return;
+    }
+    NSArray *selected = [self selectedTracks];
+    SLTrack *track = [selected count] > 0 ? selected[0] : [_playback currentTrack];
+    NSImage *image = track ? [_store artworkForTrack:track] : nil;
+    image = image ?: [_store placeholderArtwork];
+    if ([_artworkView image] != image) {
+        [_artworkView setImage:image];
+    }
+}
+
+- (void)nextSubtitle:(NSTimer *)timer
+{
+    _subtitleTick++;
+    [self updateView];
+}
+
+- (void)playbackDidChange
+{
+    [self updateView];
+}
+
+- (void)libraryDidChange
+{
+    [self reloadSources];
+    [self reloadSongs];
+}
+
+- (void)importProgress:(NSUInteger)done of:(NSUInteger)total
+{
+    _importStatus = done < total
+        ? [NSString stringWithFormat:@"Adding songs: %lu of %lu", (unsigned long)done, (unsigned long)total]
+        : nil;
+    [self updateView];
+}
+
+- (void)stationsDidChange
+{
+    [self reloadStreams];
+}
+
+#pragma mark - Status display
+
+- (void)statusDisplay:(SLStatusDisplay *)display seekTo:(double)value
+{
+    [_playback seekTo:value];
+}
+
+- (void)statusDisplayToggleRemaining:(SLStatusDisplay *)display
+{
+    _showsRemaining = !_showsRemaining;
+    [[NSUserDefaults standardUserDefaults] setBool:_showsRemaining forKey:@"SoundLibraryShowsRemaining"];
+    [self updateView];
+}
+
+#pragma mark - Transport
+
+- (IBAction)playPause:(id)sender
+{
+    if ([_playback hasSomethingToPlay]) {
+        [_playback togglePlayPause];
+    } else {
+        [self playSelectionOrList];
+    }
+}
+
+- (IBAction)nextTrack:(id)sender
+{
+    [_playback next];
+}
+
+- (IBAction)previousTrack:(id)sender
+{
+    [_playback previous];
+}
+
+- (IBAction)stopPlayback:(id)sender
+{
+    [_playback stop];
+}
+
+- (IBAction)toggleShuffle:(id)sender
+{
+    [_playback setShuffle:![_playback shuffle]];
+    [self updateView];
+}
+
+- (IBAction)cycleRepeat:(id)sender
+{
+    [_playback setRepeatMode:SLRepeatModeAfter([_playback repeatMode])];
+    [self updateView];
+}
+
+- (IBAction)setRepeatOff:(id)sender
+{
+    [_playback setRepeatMode:SLRepeatOff];
+    [self updateView];
+}
+
+- (IBAction)setRepeatAll:(id)sender
+{
+    [_playback setRepeatMode:SLRepeatAll];
+    [self updateView];
+}
+
+- (IBAction)setRepeatOne:(id)sender
+{
+    [_playback setRepeatMode:SLRepeatOne];
+    [self updateView];
+}
+
+- (void)volumeChanged:(id)sender
+{
+    [_playback setVolume:[_volumeSlider floatValue]];
+}
+
+- (IBAction)increaseVolume:(id)sender
+{
+    [_playback setVolume:[_playback volume] + 0.1f];
+    [_volumeSlider setFloatValue:[_playback volume]];
+}
+
+- (IBAction)decreaseVolume:(id)sender
+{
+    [_playback setVolume:[_playback volume] - 0.1f];
+    [_volumeSlider setFloatValue:[_playback volume]];
+}
+
+#pragma mark - Views
+
+- (void)setViewModeTo:(SLViewMode)mode
+{
+    _viewMode = mode;
+    [[NSUserDefaults standardUserDefaults] setInteger:mode forKey:@"SoundLibraryViewMode"];
+    [self updateView];
+    if (mode == SLViewModeFlow) {
+        [_flowView reloadData];
+        [self syncFlowToSelection];
+    } else if (mode == SLViewModeGrid) {
+        [_gridView setAlbums:_albums];
+    }
+}
+
+- (void)viewModeChanged:(id)sender
+{
+    [self setViewModeTo:(SLViewMode)[_viewModeControl selectedSegment]];
+}
+
+- (IBAction)showAsList:(id)sender
+{
+    [self setViewModeTo:SLViewModeList];
+}
+
+- (IBAction)showAsGrid:(id)sender
+{
+    [self setViewModeTo:SLViewModeGrid];
+}
+
+- (IBAction)showAsFlow:(id)sender
+{
+    [self setViewModeTo:SLViewModeFlow];
+}
+
+- (IBAction)toggleBrowser:(id)sender
+{
+    _browserWanted = !_browserWanted;
+    [[NSUserDefaults standardUserDefaults] setBool:_browserWanted forKey:@"SoundLibraryShowsBrowser"];
+    if (!_browserWanted) {
+        // Hidden, the browser must not keep narrowing the list
+        for (NSTableView *t in _browserTables) {
+            [t selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+        }
+    }
+    [self refilter];
+}
+
+- (IBAction)toggleArtwork:(id)sender
+{
+    _artworkWanted = !_artworkWanted;
+    [[NSUserDefaults standardUserDefaults] setBool:_artworkWanted forKey:@"SoundLibraryShowsArtwork"];
+    [self updateView];
+}
+
+- (IBAction)goToCurrentSong:(id)sender
+{
+    SLTrack *current = [_playback currentTrack];
+    if (current == nil) {
+        return;
+    }
+    id source = [_playback playingSource];
+    if ([source isKindOfClass:[SLSourceItem class]] && source != _selectedSource) {
+        [self selectSourceItem:source];
+    }
+    [_searchField setStringValue:@""];
+    [self refilter];
+    [self selectTrackInList:current];
+}
+
+- (IBAction)focusSearch:(id)sender
+{
+    [_window makeFirstResponder:_searchField];
+}
+
+- (void)searchChanged:(id)sender
+{
+    if (_selectedSource.kind == SLSourceRadio || _selectedSource.kind == SLSourcePodcasts) {
+        [self searchStreams:[_searchField stringValue]];
+        return;
+    }
+    [self refilter];
+}
+
+- (void)controlTextDidChange:(NSNotification *)n
+{
+    // Songs are searched while typing; radio and podcasts ask a server,
+    // so they wait for Return
+    if ([n object] == _searchField && _selectedSource.kind != SLSourceRadio
+        && _selectedSource.kind != SLSourcePodcasts) {
+        [self refilter];
+    }
+}
+
+#pragma mark - Playlists
+
+- (void)beginRenamingItem:(SLSourceItem *)item
+{
+    NSInteger row = [_sourceList rowForItem:item];
+    if (row >= 0) {
+        [_sourceList selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+        [_sourceList editColumn:0 row:row withEvent:nil select:YES];
+    }
+}
+
+- (SLPlaylist *)addPlaylistWithTracks:(NSArray *)tracks
+{
+    SLLibrary *lib = [self library];
+    SLPlaylist *p = [lib addPlaylistNamed:[lib uniquePlaylistName:@"untitled playlist"] smartRules:nil];
+    if ([tracks count] > 0) {
+        [lib addTracks:tracks toPlaylist:p atIndex:NSNotFound];
+    }
+    return p;
+}
+
+- (IBAction)newPlaylist:(id)sender
+{
+    SLPlaylist *p = [self addPlaylistWithTracks:nil];
+    SLSourceItem *item = [self itemForPlaylist:p];
+    [self selectSourceItem:item];
+    [self beginRenamingItem:item];
+}
+
+- (IBAction)newPlaylistFromSelection:(id)sender
+{
+    NSArray *tracks = [self selectedTracks];
+    SLPlaylist *p = [self addPlaylistWithTracks:tracks];
+    // Named after the album or artist they share, as people name such lists
+    NSString *album = [[tracks valueForKey:@"album"] firstObject];
+    NSSet *albums = [NSSet setWithArray:[tracks valueForKey:@"album"]];
+    if ([tracks count] > 0 && [albums count] == 1 && [album isKindOfClass:[NSString class]]
+        && [album length] > 0) {
+        [[self library] renamePlaylist:p to:[[self library] uniquePlaylistName:album]];
+    }
+    SLSourceItem *item = [self itemForPlaylist:p];
+    [self selectSourceItem:item];
+    [self beginRenamingItem:item];
+}
+
+- (IBAction)newSmartPlaylist:(id)sender
+{
+    if (_smartEditor == nil) {
+        _smartEditor = [[SLSmartPlaylistEditor alloc] init];
+    }
+    __weak SLMainWindowController *weakSelf = self;
+    [_smartEditor editRules:nil name:[[self library] uniquePlaylistName:@"untitled smart playlist"]
+                   inWindow:_window completion:^(SLSmartRules *rules, NSString *name) {
+        SLMainWindowController *me = weakSelf;
+        if (rules == nil || me == nil) {
+            return;
+        }
+        SLPlaylist *p = [[me library] addPlaylistNamed:name smartRules:rules];
+        [me selectSourceItem:[me itemForPlaylist:p]];
+    }];
+}
+
+- (IBAction)editSmartPlaylist:(id)sender
+{
+    SLPlaylist *p = [self selectedPlaylist];
+    if (![p isSmart]) {
+        return;
+    }
+    if (_smartEditor == nil) {
+        _smartEditor = [[SLSmartPlaylistEditor alloc] init];
+    }
+    __weak SLMainWindowController *weakSelf = self;
+    [_smartEditor editRules:p.smartRules name:p.name inWindow:_window
+                 completion:^(SLSmartRules *rules, NSString *name) {
+        SLMainWindowController *me = weakSelf;
+        if (rules == nil || me == nil) {
+            return;
+        }
+        [[me library] renamePlaylist:p to:name];
+        [[me library] setSmartRules:rules ofPlaylist:p];
+    }];
+}
+
+- (IBAction)renamePlaylist:(id)sender
+{
+    if ([self selectedPlaylist]) {
+        [self beginRenamingItem:_selectedSource];
+    }
+}
+
+- (IBAction)deletePlaylist:(id)sender
+{
+    SLPlaylist *p = [self selectedPlaylist];
+    if (p == nil) {
+        return;
+    }
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:[NSString stringWithFormat:@"Delete the playlist \"%@\"?", p.name]];
+    [alert setInformativeText:@"The songs stay in the library."];
+    [alert addButtonWithTitle:@"Delete"];
+    [alert addButtonWithTitle:@"Cancel"];
+    if ([alert runModal] != NSAlertFirstButtonReturn) {
+        return;
+    }
+    [[self library] removePlaylist:p];
+    [self selectSourceItem:[[_sourceGroups firstObject] children][0]];
+}
+
+#pragma mark - Songs
+
+- (NSArray *)selectedTracks
+{
+    if (_selectedSource.kind == SLSourceRadio || _selectedSource.kind == SLSourcePodcasts) {
+        return @[];
+    }
+    if ([_viewState showsGrid] && [_gridView selectedIndex] != NSNotFound
+        && [_gridView selectedIndex] < [_albums count]) {
+        return [[_albums[[_gridView selectedIndex]] tracks] copy];
+    }
+    return [self tracksForRows:[_songTable selectedRowIndexes]];
+}
+
+- (IBAction)getInfo:(id)sender
+{
+    NSArray *tracks = [self selectedTracks];
+    if ([tracks count] == 0) {
+        return;
+    }
+    if (_infoPanel == nil) {
+        _infoPanel = [[SLInfoPanel alloc] initWithStore:_store];
+    }
+    [_infoPanel showTracks:tracks];
+}
+
+- (IBAction)delete:(id)sender
+{
+    if ([_window firstResponder] == _sourceList && [self selectedPlaylist]) {
+        [self deletePlaylist:sender];
+        return;
+    }
+    [self songTableViewDeleteSelection:_songTable];
+}
+
+- (IBAction)selectAll:(id)sender
+{
+    [_songTable selectAll:sender];
+}
+
+- (IBAction)setRatingFromMenu:(id)sender
+{
+    NSArray *tracks = [self selectedTracks];
+    for (SLTrack *t in tracks) {
+        [t setStars:[sender tag]];
+    }
+    [[self library] tracksDidChange:tracks];
+}
+
+- (void)songTableViewPlaySelection:(SLSongTableView *)table
+{
+    if ([self isStreamTable:table]) {
+        [self streamTableDoubleClicked:table];
+        return;
+    }
+    [self playSelectionOrList];
+}
+
+- (void)songTableViewTogglePlay:(SLSongTableView *)table
+{
+    [self playPause:table];
+}
+
+- (void)songTableView:(SLSongTableView *)table setStars:(NSInteger)stars forRow:(NSInteger)row
+{
+    NSArray *tracks = [self tracksForRows:[NSIndexSet indexSetWithIndex:row]];
+    for (SLTrack *t in tracks) {
+        [t setStars:stars];
+    }
+    [[self library] tracksDidChange:tracks];
+}
+
+- (void)songTableViewDeleteSelection:(SLSongTableView *)table
+{
+    if (table != _songTable) {
+        return;
+    }
+    NSIndexSet *rows = [_songTable selectedRowIndexes];
+    if ([rows count] == 0) {
+        return;
+    }
+    SLPlaylist *playlist = [self selectedPlaylist];
+    if (playlist && [playlist isSmart]) {
+        NSBeep();
+        return;
+    }
+    if (playlist) {
+        // The rows of the playlist, which may name a song more than once
+        NSMutableIndexSet *playlistRows = [NSMutableIndexSet indexSet];
+        if ([self canReorderPlaylist]) {
+            [playlistRows addIndexes:rows];
+        } else {
+            NSArray *tracks = [self tracksForRows:rows];
+            NSArray *ids = [tracks valueForKey:@"trackID"];
+            [playlist.trackIDs enumerateObjectsUsingBlock:^(id obj, NSUInteger i, BOOL *stop) {
+                if ([ids containsObject:obj]) {
+                    [playlistRows addIndex:i];
+                }
+            }];
+        }
+        [[self library] removeRows:playlistRows fromPlaylist:playlist];
+        [_songTable deselectAll:nil];
+        return;
+    }
+    NSArray *tracks = [self tracksForRows:rows];
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:[tracks count] == 1
+        ? [NSString stringWithFormat:@"Remove \"%@\" from the library?", [tracks[0] displayName]]
+        : [NSString stringWithFormat:@"Remove %lu songs from the library?", (unsigned long)[tracks count]]];
+    [alert setInformativeText:@"They are also removed from every playlist. The files stay where they are."];
+    [alert addButtonWithTitle:@"Remove"];
+    [alert addButtonWithTitle:@"Cancel"];
+    if ([alert runModal] != NSAlertFirstButtonReturn) {
+        return;
+    }
+    [_playback tracksWereRemoved:tracks];
+    [_store removeArtworkForTracks:tracks];
+    [[self library] removeTracks:tracks];
+    [_songTable deselectAll:nil];
+}
+
+#pragma mark - Menu validation
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item
+{
+    SEL action = [item action];
+    BOOL songs = _selectedSource.kind != SLSourceRadio && _selectedSource.kind != SLSourcePodcasts;
+    SLPlaylist *playlist = [self selectedPlaylist];
+    if (action == @selector(playPause:)) {
+        [item setTitle:[_viewState playShowsPause] ? @"Pause" : @"Play"];
+        return [_viewState playEnabled];
+    }
+    if (action == @selector(nextTrack:)) {
+        return [_viewState nextEnabled];
+    }
+    if (action == @selector(previousTrack:)) {
+        return [_viewState previousEnabled];
+    }
+    if (action == @selector(toggleShuffle:)) {
+        [item setState:[_playback shuffle] ? NSOnState : NSOffState];
+        return YES;
+    }
+    if (action == @selector(setRepeatOff:) || action == @selector(setRepeatAll:)
+        || action == @selector(setRepeatOne:)) {
+        SLRepeatMode mode = action == @selector(setRepeatOff:) ? SLRepeatOff
+            : action == @selector(setRepeatAll:) ? SLRepeatAll : SLRepeatOne;
+        [item setState:[_playback repeatMode] == mode ? NSOnState : NSOffState];
+        return YES;
+    }
+    if (action == @selector(getInfo:) || action == @selector(newPlaylistFromSelection:)) {
+        return songs && [[self selectedTracks] count] > 0;
+    }
+    if (action == @selector(setRatingFromMenu:)) {
+        NSArray *tracks = [self selectedTracks];
+        NSSet *stars = [NSSet setWithArray:[tracks valueForKey:@"stars"]];
+        [item setState:[stars count] == 1 && [[stars anyObject] integerValue] == [item tag]
+            ? NSOnState : NSOffState];
+        return songs && [tracks count] > 0;
+    }
+    if (action == @selector(delete:)) {
+        return ([_window firstResponder] == _sourceList && playlist)
+            || (songs && [[_songTable selectedRowIndexes] count] > 0 && ![playlist isSmart]);
+    }
+    if (action == @selector(renamePlaylist:) || action == @selector(deletePlaylist:)) {
+        return playlist != nil;
+    }
+    if (action == @selector(editSmartPlaylist:)) {
+        return playlist.smartRules != nil || playlist.foreignSmart;
+    }
+    if (action == @selector(showAsList:) || action == @selector(showAsGrid:)
+        || action == @selector(showAsFlow:)) {
+        SLViewMode mode = action == @selector(showAsList:) ? SLViewModeList
+            : action == @selector(showAsGrid:) ? SLViewModeGrid : SLViewModeFlow;
+        [item setState:_viewMode == mode ? NSOnState : NSOffState];
+        return songs;
+    }
+    if (action == @selector(toggleBrowser:)) {
+        [item setTitle:[_viewState showsBrowser] ? @"Hide Column Browser" : @"Show Column Browser"];
+        return songs;
+    }
+    if (action == @selector(toggleArtwork:)) {
+        [item setTitle:[_viewState showsArtwork] ? @"Hide Artwork" : @"Show Artwork"];
+        return YES;
+    }
+    if (action == @selector(goToCurrentSong:)) {
+        return [_playback currentTrack] != nil;
+    }
+    if (action == @selector(selectAll:)) {
+        return songs && ![_viewState showsGrid];
+    }
+    return YES;
+}
+
+#pragma mark - Window
+
+- (void)windowWillClose:(NSNotification *)n
+{
+    [self saveColumnSettings];
+}
+
+@end

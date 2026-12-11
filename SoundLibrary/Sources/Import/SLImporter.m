@@ -1,0 +1,291 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "SLImporter.h"
+#import "SLLibrary.h"
+#import "SLPlaylist.h"
+#import "SLTrack.h"
+#import "SLTagMapping.h"
+#import "PlayerMediaInfo.h"
+#include <math.h>
+
+static const NSUInteger kBatchSize = 25;
+
+@implementation SLImporter
+{
+    SLLibrary *_library;
+    NSOperationQueue *_queue;
+    NSUInteger _jobs;
+    NSMutableArray *_failures;
+}
+
+- (instancetype)initWithLibrary:(SLLibrary *)library
+{
+    self = [super init];
+    if (self) {
+        _library = library;
+        _queue = [[NSOperationQueue alloc] init];
+        // One at a time: FFmpeg reads files faster one after the other on a
+        // disk, and the batches arrive in the order of the folders
+        [_queue setMaxConcurrentOperationCount:1];
+        _failures = [NSMutableArray array];
+    }
+    return self;
+}
+
+- (BOOL)isBusy
+{
+    return _jobs > 0;
+}
+
++ (NSString *)safeName:(NSString *)name fallback:(NSString *)fallback
+{
+    NSString *s = [name length] > 0 ? name : fallback;
+    s = [s stringByReplacingOccurrencesOfString:@"/" withString:@"_"];
+    if ([s hasPrefix:@"."]) {
+        s = [@"_" stringByAppendingString:[s substringFromIndex:1]];
+    }
+    return [s length] > 120 ? [s substringToIndex:120] : s;
+}
+
++ (NSString *)destinationForTrack:(SLTrack *)track inFolder:(NSString *)folder
+                        extension:(NSString *)extension
+{
+    NSString *artist = [self safeName:[track displayAlbumArtist] fallback:@"Unknown Artist"];
+    NSString *album = [self safeName:track.album fallback:@"Unknown Album"];
+    NSString *name = [self safeName:[track displayName] fallback:@"Untitled"];
+    NSString *file = track.trackNumber > 0
+        ? [NSString stringWithFormat:@"%02ld %@", (long)track.trackNumber, name] : name;
+    if (track.discCount > 1 && track.discNumber > 0) {
+        file = [NSString stringWithFormat:@"%ld-%@", (long)track.discNumber, file];
+    }
+    file = [file stringByAppendingPathExtension:[extension lowercaseString]];
+    return [[[folder stringByAppendingPathComponent:artist] stringByAppendingPathComponent:album]
+            stringByAppendingPathComponent:file];
+}
+
++ (NSData *)folderArtworkForFile:(NSString *)path
+{
+    // The names rippers and download shops leave next to an album
+    static NSArray *names;
+    if (names == nil) {
+        names = @[@"cover", @"folder", @"front", @"album", @"albumart", @"albumartsmall"];
+    }
+    NSString *dir = [path stringByDeletingLastPathComponent];
+    NSArray *entries = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:NULL];
+    for (NSString *wanted in names) {
+        for (NSString *entry in entries) {
+            NSString *ext = [[entry pathExtension] lowercaseString];
+            if (![@[@"jpg", @"jpeg", @"png"] containsObject:ext]) {
+                continue;
+            }
+            if ([[[entry stringByDeletingPathExtension] lowercaseString] isEqual:wanted]) {
+                NSData *data = [NSData dataWithContentsOfFile:[dir stringByAppendingPathComponent:entry]];
+                if ([data length] > 0) {
+                    return data;
+                }
+            }
+        }
+    }
+    return nil;
+}
+
++ (SLTrack *)trackForFile:(NSString *)path artwork:(NSData **)artwork
+{
+    PlayerMediaInfo *info = [PlayerMediaInfo detailedInfoForItem:path];
+    if (info == nil) {
+        return nil;
+    }
+    SLTrack *track = [[SLTrack alloc] init];
+    [track setPath:path];
+    track.kind = SLKindForPath(path);
+    SLTrackApplyTags(track, [info tags]);
+    track.totalTime = (NSInteger)llround([info duration] * 1000.0);
+    track.bitRate = [info bitRate] / 1000;
+    track.sampleRate = [info sampleRate];
+    NSDictionary *attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:NULL];
+    track.size = (long long)[attrs fileSize];
+    NSDate *modified = [attrs fileModificationDate];
+    if (modified) {
+        track.dateModified = [NSDate dateWithTimeIntervalSinceReferenceDate:
+                              floor([modified timeIntervalSinceReferenceDate])];
+    }
+    if ([track.name length] == 0) {
+        track.name = [[path lastPathComponent] stringByDeletingPathExtension];
+    }
+    NSData *picture = [info artwork] ?: [self folderArtworkForFile:path];
+    track.hasArtwork = [picture length] > 0;
+    if (artwork) {
+        *artwork = picture;
+    }
+    return track;
+}
+
+- (void)addPaths:(NSArray *)paths toPlaylist:(SLPlaylist *)playlist
+{
+    if ([paths count] == 0) {
+        return;
+    }
+    NSMutableSet *known = [NSMutableSet set];
+    for (SLTrack *t in [_library tracks]) {
+        NSString *p = [t path];
+        if (p) {
+            [known addObject:p];
+        }
+    }
+    NSString *copyInto = [_managedFolder copy];
+    _jobs++;
+    __weak SLImporter *weakSelf = self;
+    [_queue addOperationWithBlock:^{
+        [weakSelf runJob:paths known:known copyInto:copyInto playlist:playlist];
+    }];
+}
+
+// Background: which files a job takes, in folder order
+- (NSArray *)filesIn:(NSArray *)paths
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSSet *extensions = SLAudioFileExtensions();
+    NSMutableArray *files = [NSMutableArray array];
+    for (NSString *path in paths) {
+        BOOL dir = NO;
+        if (![fm fileExistsAtPath:path isDirectory:&dir]) {
+            continue;
+        }
+        if (!dir) {
+            [files addObject:[path stringByStandardizingPath]];
+            continue;
+        }
+        NSMutableArray *found = [NSMutableArray array];
+        NSDirectoryEnumerator *e = [fm enumeratorAtPath:path];
+        NSString *relative;
+        while ((relative = [e nextObject]) != nil) {
+            if ([[relative lastPathComponent] hasPrefix:@"."]) {
+                if ([[[e fileAttributes] fileType] isEqual:NSFileTypeDirectory]) {
+                    [e skipDescendents];
+                }
+                continue;
+            }
+            if ([extensions containsObject:[[relative pathExtension] lowercaseString]]) {
+                [found addObject:[[path stringByAppendingPathComponent:relative] stringByStandardizingPath]];
+            }
+        }
+        [found sortUsingSelector:@selector(compare:)];
+        [files addObjectsFromArray:found];
+    }
+    return files;
+}
+
+- (void)runJob:(NSArray *)paths known:(NSMutableSet *)known copyInto:(NSString *)copyInto
+      playlist:(SLPlaylist *)playlist
+{
+    NSArray *files;
+    @autoreleasepool {
+        files = [self filesIn:paths];
+    }
+    NSUInteger total = [files count];
+    NSUInteger done = 0;
+    NSMutableArray *batch = [NSMutableArray array];
+    NSMutableDictionary *artwork = [NSMutableDictionary dictionary];
+    NSMutableArray *failures = [NSMutableArray array];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *file in files) {
+        @autoreleasepool {
+            done++;
+            if ([known containsObject:file]) {
+                // Already in the library: for a playlist drop it is still wanted
+                if (playlist) {
+                    [batch addObject:file];
+                }
+            } else {
+                NSData *picture = nil;
+                SLTrack *track = [SLImporter trackForFile:file artwork:&picture];
+                if (track == nil) {
+                    [failures addObject:file];
+                } else {
+                    if (copyInto && ![file hasPrefix:[copyInto stringByAppendingString:@"/"]]) {
+                        NSString *dest = [SLImporter destinationForTrack:track inFolder:copyInto
+                                                               extension:[file pathExtension]];
+                        [fm createDirectoryAtPath:[dest stringByDeletingLastPathComponent]
+                      withIntermediateDirectories:YES attributes:nil error:NULL];
+                        if ([fm fileExistsAtPath:dest] || [fm copyItemAtPath:file toPath:dest error:NULL]) {
+                            [track setPath:dest];
+                        }
+                    }
+                    [known addObject:file];
+                    track.persistentID = [SLTrack makePersistentID];
+                    if (picture) {
+                        artwork[track.persistentID] = picture;
+                    }
+                    [batch addObject:track];
+                }
+            }
+            if ([batch count] >= kBatchSize || done == total) {
+                NSArray *items = [batch copy];
+                NSDictionary *pictures = [artwork copy];
+                [batch removeAllObjects];
+                [artwork removeAllObjects];
+                NSUInteger doneNow = done;
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [self deliver:items artwork:pictures playlist:playlist done:doneNow of:total];
+                });
+            }
+        }
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self finishJobWithFailures:failures];
+    });
+}
+
+// Main thread
+- (void)deliver:(NSArray *)items artwork:(NSDictionary *)artwork playlist:(SLPlaylist *)playlist
+           done:(NSUInteger)done of:(NSUInteger)total
+{
+    NSMutableArray *added = [NSMutableArray array];
+    NSMutableArray *forPlaylist = [NSMutableArray array];
+    [_library beginChanges];
+    for (id item in items) {
+        if ([item isKindOfClass:[NSString class]]) {
+            SLTrack *existing = [_library trackWithLocation:[[NSURL fileURLWithPath:item] absoluteString]];
+            if (existing) {
+                [forPlaylist addObject:existing];
+            }
+            continue;
+        }
+        SLTrack *track = [_library addTrack:item];
+        if (track == item) {
+            [added addObject:track];
+        }
+        [forPlaylist addObject:track];
+    }
+    if (playlist && [[_library playlists] containsObject:playlist]) {
+        [_library addTracks:forPlaylist toPlaylist:playlist atIndex:NSNotFound];
+    }
+    if ([_delegate respondsToSelector:@selector(importer:didAddTracks:artwork:)]) {
+        [_delegate importer:self didAddTracks:added artwork:artwork];
+    }
+    [_library endChanges];
+    if ([_delegate respondsToSelector:@selector(importer:didProgress:of:)]) {
+        [_delegate importer:self didProgress:done of:total];
+    }
+}
+
+- (void)finishJobWithFailures:(NSArray *)failures
+{
+    [_failures addObjectsFromArray:failures];
+    if (_jobs > 0) {
+        _jobs--;
+    }
+    if (_jobs == 0) {
+        NSArray *all = [_failures copy];
+        [_failures removeAllObjects];
+        if ([_delegate respondsToSelector:@selector(importerDidFinish:failures:)]) {
+            [_delegate importerDidFinish:self failures:all];
+        }
+    }
+}
+
+@end

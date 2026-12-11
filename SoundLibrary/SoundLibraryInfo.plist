@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>English</string>
+    <key>CFBundleExecutable</key>
+    <string>SoundLibrary</string>
+    <key>CFBundleIconFile</key>
+    <string>SoundLibrary</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.gershwin-desktop.SoundLibrary</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>SoundLibrary</string>
+    <key>CFBundleDisplayName</key>
+    <string>SoundLibrary</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright (c) 2026 Simon Peter</string>
+    <key>NSMainNibFile</key>
+    <string></string>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+
+    <key>ApplicationName</key>
+    <string>SoundLibrary</string>
+    <key>ApplicationDescription</key>
+    <string>Organize and play your music, podcasts and internet radio</string>
+    <key>ApplicationIcon</key>
+    <string>SoundLibrary</string>
+    <key>ApplicationRelease</key>
+    <string>1.0</string>
+    <key>ApplicationVersion</key>
+    <string>1.0</string>
+    <key>Authors</key>
+    <array>
+        <string>Simon Peter</string>
+    </array>
+    <key>Copyright</key>
+    <string>Copyright (c) 2026 Simon Peter</string>
+    <key>CopyrightDescription</key>
+    <string>Released under the BSD 2-Clause License</string>
+    <key>URL</key>
+    <string>https://github.com/gershwin-desktop/gershwin-components</string>
+
+    <key>NSTypes</key>
+    <array>
+        <dict>
+            <key>NSHumanReadableName</key>
+            <string>Audio File</string>
+            <key>NSUnixExtensions</key>
+            <array>
+                <string>mp3</string>
+                <string>m4a</string>
+                <string>aac</string>
+                <string>flac</string>
+                <string>ogg</string>
+                <string>oga</string>
+                <string>opus</string>
+                <string>wav</string>
+                <string>aiff</string>
+                <string>aif</string>
+                <string>wma</string>
+            </array>
+            <key>NSMIMETypes</key>
+            <array>
+                <string>audio/mpeg</string>
+                <string>audio/mp4</string>
+                <string>audio/flac</string>
+                <string>audio/ogg</string>
+                <string>audio/opus</string>
+                <string>audio/wav</string>
+                <string>audio/x-wav</string>
+                <string>audio/aiff</string>
+            </array>
+            <key>NSRole</key>
+            <string>Viewer</string>
+        </dict>
+    </array>
+</dict>
+</plist>

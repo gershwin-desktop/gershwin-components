@@ -1,0 +1,441 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "SLAppDelegate.h"
+#import "SLLibraryStore.h"
+#import "SLLibrary.h"
+#import "SLLibraryFormat.h"
+#import "SLTrack.h"
+#import "SLPlaybackController.h"
+#import "SLImporter.h"
+#import "SLMainWindowController.h"
+#import "PlayerMediaRemote.h"
+
+@interface SLAppDelegate () <SLPlaybackControllerDelegate, SLImporterDelegate, PlayerMediaRemoteTarget>
+@end
+
+@implementation SLAppDelegate {
+    SLLibraryStore *_store;
+    SLPlaybackController *_playback;
+    SLImporter *_importer;
+    SLMainWindowController *_mainWindow;
+    PlayerMediaRemote *_mediaRemote;
+    NSConnection *_mediaRemoteConnection;
+    NSArray *_pendingFiles;
+    BOOL _launched;
+}
+
+#pragma mark - Menus
+
+static NSMenuItem *addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
+{
+    NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:title action:action keyEquivalent:key ?: @""];
+    return item;
+}
+
+static NSMenu *addSubmenu(NSMenu *main, NSString *title)
+{
+    NSMenuItem *item = (NSMenuItem *)[main addItemWithTitle:title action:NULL keyEquivalent:@""];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:title];
+    [main setSubmenu:menu forItem:item];
+    return menu;
+}
+
+- (void)buildMenus
+{
+    NSMenu *main = [[NSMenu alloc] initWithTitle:@"SoundLibrary"];
+    NSString *left = [NSString stringWithFormat:@"%C", (unichar)NSLeftArrowFunctionKey];
+    NSString *right = [NSString stringWithFormat:@"%C", (unichar)NSRightArrowFunctionKey];
+    NSString *up = [NSString stringWithFormat:@"%C", (unichar)NSUpArrowFunctionKey];
+    NSString *down = [NSString stringWithFormat:@"%C", (unichar)NSDownArrowFunctionKey];
+    NSMenuItem *item;
+
+    NSMenu *app = addSubmenu(main, @"SoundLibrary");
+    addItem(app, @"About SoundLibrary", @selector(orderFrontStandardAboutPanel:), nil);
+    [app addItem:[NSMenuItem separatorItem]];
+    addItem(app, @"Hide SoundLibrary", @selector(hide:), @"h");
+    addItem(app, @"Quit SoundLibrary", @selector(terminate:), @"q");
+
+    NSMenu *file = addSubmenu(main, @"File");
+    addItem(file, @"New Playlist", @selector(newPlaylist:), @"n");
+    item = addItem(file, @"New Playlist from Selection", @selector(newPlaylistFromSelection:), @"N");
+    item = addItem(file, @"New Smart Playlist...", @selector(newSmartPlaylist:), @"n");
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    addItem(file, @"Edit Smart Playlist...", @selector(editSmartPlaylist:), nil);
+    addItem(file, @"Rename Playlist", @selector(renamePlaylist:), nil);
+    [file addItem:[NSMenuItem separatorItem]];
+    addItem(file, @"Add to Library...", @selector(addToLibrary:), @"o");
+    addItem(file, @"Import Library...", @selector(importLibrary:), nil);
+    addItem(file, @"Export Library...", @selector(exportLibrary:), nil);
+    [file addItem:[NSMenuItem separatorItem]];
+    addItem(file, @"Get Info", @selector(getInfo:), @"i");
+    addItem(file, @"Subscribe to Podcast...", @selector(subscribeToPodcast:), nil);
+    [file addItem:[NSMenuItem separatorItem]];
+    addItem(file, @"Close Window", @selector(performClose:), @"w");
+
+    NSMenu *edit = addSubmenu(main, @"Edit");
+    addItem(edit, @"Cut", @selector(cut:), @"x");
+    addItem(edit, @"Copy", @selector(copy:), @"c");
+    addItem(edit, @"Paste", @selector(paste:), @"v");
+    item = addItem(edit, @"Delete", @selector(delete:), [NSString stringWithFormat:@"%C", (unichar)NSBackspaceCharacter]);
+    [item setKeyEquivalentModifierMask:0];
+    addItem(edit, @"Select All", @selector(selectAll:), @"a");
+    [edit addItem:[NSMenuItem separatorItem]];
+    addItem(edit, @"Find", @selector(focusSearch:), @"f");
+
+    NSMenu *view = addSubmenu(main, @"View");
+    item = addItem(view, @"as List", @selector(showAsList:), @"3");
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    item = addItem(view, @"as Grid", @selector(showAsGrid:), @"4");
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    item = addItem(view, @"as Album Flow", @selector(showAsFlow:), @"5");
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    [view addItem:[NSMenuItem separatorItem]];
+    addItem(view, @"Show Column Browser", @selector(toggleBrowser:), @"b");
+    addItem(view, @"Show Artwork", @selector(toggleArtwork:), @"g");
+
+    NSMenu *controls = addSubmenu(main, @"Controls");
+    addItem(controls, @"Play", @selector(playPause:), nil);
+    addItem(controls, @"Stop", @selector(stopPlayback:), @".");
+    addItem(controls, @"Next Song", @selector(nextTrack:), right);
+    addItem(controls, @"Previous Song", @selector(previousTrack:), left);
+    addItem(controls, @"Go to Current Song", @selector(goToCurrentSong:), @"l");
+    [controls addItem:[NSMenuItem separatorItem]];
+    addItem(controls, @"Increase Volume", @selector(increaseVolume:), up);
+    addItem(controls, @"Decrease Volume", @selector(decreaseVolume:), down);
+    [controls addItem:[NSMenuItem separatorItem]];
+    addItem(controls, @"Shuffle", @selector(toggleShuffle:), nil);
+    NSMenu *repeat = addSubmenu(controls, @"Repeat");
+    addItem(repeat, @"Off", @selector(setRepeatOff:), nil);
+    addItem(repeat, @"All", @selector(setRepeatAll:), nil);
+    addItem(repeat, @"One", @selector(setRepeatOne:), nil);
+    NSMenu *rating = addSubmenu(controls, @"Rating");
+    NSArray *ratings = @[@"None", @"1 Star", @"2 Stars", @"3 Stars", @"4 Stars", @"5 Stars"];
+    for (NSUInteger i = 0; i < [ratings count]; i++) {
+        item = addItem(rating, ratings[i], @selector(setRatingFromMenu:), nil);
+        [item setTag:(NSInteger)i];
+    }
+
+    NSMenu *window = addSubmenu(main, @"Window");
+    addItem(window, @"Minimize", @selector(performMiniaturize:), @"m");
+    addItem(window, @"SoundLibrary", @selector(showMainWindow:), @"1");
+    [NSApp setWindowsMenu:window];
+
+    [NSApp setMainMenu:main];
+}
+
+#pragma mark - Launching and quitting
+
+- (void)applicationWillFinishLaunching:(NSNotification *)notification
+{
+    // Random picks (smart playlists, new persistent IDs) differ per run
+    srandom((unsigned)time(NULL) ^ (unsigned)getpid());
+    [self buildMenus];
+}
+
+- (void)applicationDidFinishLaunching:(NSNotification *)notification
+{
+    _store = [[SLLibraryStore alloc] init];
+    _playback = [[SLPlaybackController alloc] init];
+    [_playback setDelegate:self];
+    _importer = [[SLImporter alloc] initWithLibrary:[_store library]];
+    [_importer setDelegate:self];
+    [self updateCopyFolder];
+    _mainWindow = [[SLMainWindowController alloc] initWithStore:_store playback:_playback importer:_importer];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(libraryDidChange:)
+                                                 name:SLLibraryDidChangeNotification
+                                               object:[_store library]];
+    [_mainWindow showWindow];
+    [self serveMediaRemote];
+    _launched = YES;
+    if ([_store loadProblem]) {
+        NSRunAlertPanel(@"The library could not be read",
+                        @"%@\n\nSoundLibrary started with %@.", @"OK", nil, nil,
+                        [_store loadProblem],
+                        [[_store library] count] > 0 ? @"the backup copy" : @"an empty library");
+    }
+    if (_pendingFiles) {
+        [_importer addPaths:_pendingFiles toPlaylist:nil];
+        _pendingFiles = nil;
+    }
+}
+
+- (void)updateCopyFolder
+{
+    BOOL copy = [[NSUserDefaults standardUserDefaults] boolForKey:@"SoundLibraryCopyFilesToFolder"];
+    [_importer setManagedFolder:copy ? [_store musicFolderPath] : nil];
+}
+
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
+{
+    NSError *error = nil;
+    if (_store && ![_store saveNow:&error]) {
+        NSInteger answer = NSRunAlertPanel(@"The library could not be saved",
+                                           @"%@", @"Quit Anyway", @"Cancel", nil,
+                                           [error localizedDescription] ?: @"Writing the file failed.");
+        if (answer != NSAlertDefaultReturn) {
+            return NSTerminateCancel;
+        }
+    }
+    return NSTerminateNow;
+}
+
+- (void)applicationWillTerminate:(NSNotification *)notification
+{
+    [_playback stop];
+    [_mediaRemoteConnection invalidate];
+}
+
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender
+{
+    return NO;
+}
+
+- (BOOL)application:(NSApplication *)sender openFile:(NSString *)filename
+{
+    [self application:sender openFiles:@[filename]];
+    return YES;
+}
+
+- (void)application:(NSApplication *)sender openFiles:(NSArray *)filenames
+{
+    if (!_launched) {
+        _pendingFiles = [(_pendingFiles ?: @[]) arrayByAddingObjectsFromArray:filenames];
+        return;
+    }
+    [_importer addPaths:filenames toPlaylist:nil];
+}
+
+- (void)libraryDidChange:(NSNotification *)note
+{
+    [_mainWindow libraryDidChange];
+}
+
+#pragma mark - Actions
+
+- (IBAction)showMainWindow:(id)sender
+{
+    [_mainWindow showWindow];
+}
+
+- (IBAction)addToLibrary:(id)sender
+{
+    NSOpenPanel *open = [NSOpenPanel openPanel];
+    [open setTitle:@"Add to Library"];
+    [open setAllowsMultipleSelection:YES];
+    [open setCanChooseDirectories:YES];
+    [open setCanChooseFiles:YES];
+    if ([open runModal] != NSModalResponseOK) {
+        return;
+    }
+    [self updateCopyFolder];
+    [_importer addPaths:[open filenames] toPlaylist:nil];
+}
+
+- (IBAction)importLibrary:(id)sender
+{
+    NSOpenPanel *open = [NSOpenPanel openPanel];
+    [open setTitle:@"Import Library"];
+    [open setAllowsMultipleSelection:NO];
+    [open setCanChooseDirectories:NO];
+    if ([open runModalForTypes:@[@"xml"]] != NSModalResponseOK) {
+        return;
+    }
+    NSString *path = [[open filenames] firstObject];
+    NSError *error = nil;
+    SLImportReport *report = [SLLibraryFormat importLibraryAtPath:path into:[_store library] error:&error];
+    if (report == nil) {
+        NSRunAlertPanel(@"The library could not be imported", @"%@", @"OK", nil, nil,
+                        [error localizedDescription] ?: @"The file is not a library.");
+        return;
+    }
+    NSMutableString *text = [NSMutableString stringWithFormat:
+        @"%lu songs added, %lu already in the library, %lu playlists added.",
+        (unsigned long)report.tracksAdded, (unsigned long)report.tracksMerged,
+        (unsigned long)report.playlistsAdded];
+    NSUInteger missing = [report.missingFiles count];
+    if (missing > 0) {
+        [text appendFormat:@"\n\nThe files of %lu songs cannot be found; they are marked "
+                           @"in the list until they are back:", (unsigned long)missing];
+        NSUInteger shown = MIN(missing, (NSUInteger)8);
+        for (NSUInteger i = 0; i < shown; i++) {
+            [text appendFormat:@"\n%@", report.missingFiles[i]];
+        }
+        if (missing > shown) {
+            [text appendFormat:@"\n(and %lu more)", (unsigned long)(missing - shown)];
+        }
+    }
+    NSRunAlertPanel(@"Library imported", @"%@", @"OK", nil, nil, text);
+}
+
+- (IBAction)exportLibrary:(id)sender
+{
+    NSSavePanel *save = [NSSavePanel savePanel];
+    [save setTitle:@"Export Library"];
+    [save setRequiredFileType:@"xml"];
+    if ([save runModalForDirectory:nil file:@"Library.xml"] != NSModalResponseOK) {
+        return;
+    }
+    NSError *error = nil;
+    if (![SLLibraryFormat writeLibrary:[_store library] toPath:[save filename] backupPath:nil
+                    applicationVersion:[SLLibraryStore applicationVersion] error:&error]) {
+        NSRunAlertPanel(@"The library could not be exported", @"%@", @"OK", nil, nil,
+                        [error localizedDescription] ?: @"Writing the file failed.");
+    }
+}
+
+// Everything else the menus ask for is the window's business, also while
+// a panel (Get Info) is the key window
+- (BOOL)respondsToSelector:(SEL)selector
+{
+    return [super respondsToSelector:selector] || [_mainWindow respondsToSelector:selector];
+}
+
+- (id)forwardingTargetForSelector:(SEL)selector
+{
+    return [_mainWindow respondsToSelector:selector] ? _mainWindow : nil;
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item
+{
+    SEL action = [item action];
+    if (action == @selector(addToLibrary:) || action == @selector(importLibrary:)
+        || action == @selector(exportLibrary:) || action == @selector(showMainWindow:)) {
+        return YES;
+    }
+    if ([_mainWindow respondsToSelector:@selector(validateMenuItem:)]) {
+        return [(id)_mainWindow validateMenuItem:item];
+    }
+    return YES;
+}
+
+#pragma mark - Playback
+
+- (void)playbackDidChange:(SLPlaybackController *)playback
+{
+    NSString *was = [_mediaRemote playbackStatus];
+    [_mainWindow playbackDidChange];
+    [_mediaRemote notePlaybackChanged];
+    if (was) {
+        [_mediaRemote playbackStateDidChange:was];
+    }
+}
+
+- (void)playback:(SLPlaybackController *)playback didFinishTrack:(SLTrack *)track
+{
+    [[_store library] noteTrackPlayed:track at:[NSDate date]];
+}
+
+- (void)playbackStationsDidChange:(SLPlaybackController *)playback
+{
+    [_mainWindow stationsDidChange];
+}
+
+#pragma mark - Importing
+
+- (void)importer:(SLImporter *)importer didProgress:(NSUInteger)done of:(NSUInteger)total
+{
+    [_mainWindow importProgress:done of:total];
+}
+
+- (void)importer:(SLImporter *)importer didAddTracks:(NSArray *)tracks artwork:(NSDictionary *)artwork
+{
+    [artwork enumerateKeysAndObjectsUsingBlock:^(id persistentID, id data, BOOL *stop) {
+        SLTrack *t = [[self->_store library] trackWithPersistentID:persistentID];
+        if (t) {
+            [self->_store storeArtwork:data forTrack:t];
+        }
+    }];
+}
+
+- (void)importerDidFinish:(SLImporter *)importer failures:(NSArray *)failures
+{
+    [_mainWindow importProgress:1 of:1];
+    if ([failures count] == 0) {
+        return;
+    }
+    NSMutableString *text = [NSMutableString stringWithFormat:
+        @"%lu files could not be read as music:", (unsigned long)[failures count]];
+    NSUInteger shown = MIN([failures count], (NSUInteger)8);
+    for (NSUInteger i = 0; i < shown; i++) {
+        [text appendFormat:@"\n%@", [failures[i] lastPathComponent]];
+    }
+    if ([failures count] > shown) {
+        [text appendFormat:@"\n(and %lu more)", (unsigned long)([failures count] - shown)];
+    }
+    NSRunAlertPanel(@"Some files were not added", @"%@", @"OK", nil, nil, text);
+}
+
+#pragma mark - Media remote
+
+// Serve the session's media remote (the menu bar's playback control, and
+// programs that need silence for a moment) unless another player has it
+- (void)serveMediaRemote
+{
+    _mediaRemote = [[PlayerMediaRemote alloc] initWithPlayer:self];
+    NSConnection *conn = [[NSConnection alloc] init];
+    [conn setRootObject:_mediaRemote];
+    @try {
+        if ([conn registerName:GSMediaPlayer2PlayerServiceName]) {
+            [conn addRequestMode:NSModalPanelRunLoopMode];
+            [conn addRequestMode:NSEventTrackingRunLoopMode];
+            _mediaRemoteConnection = conn;
+        } else {
+            NSLog(@"SoundLibrary: %@ is taken, the remote control is off",
+                  GSMediaPlayer2PlayerServiceName);
+            _mediaRemote = nil;
+        }
+    } @catch (NSException *e) {
+        NSLog(@"SoundLibrary: cannot register %@: %@", GSMediaPlayer2PlayerServiceName, e);
+        _mediaRemote = nil;
+    }
+}
+
+- (NSString *)mediaRemotePlaybackStatus
+{
+    switch ([_playback state]) {
+        case PlayerPlaybackOpening:
+            return [_playback pausePending] ? GSMediaPlayer2Paused : GSMediaPlayer2Playing;
+        case PlayerPlaybackPlaying:
+            return GSMediaPlayer2Playing;
+        case PlayerPlaybackPaused:
+            return GSMediaPlayer2Paused;
+        default:
+            return GSMediaPlayer2Stopped;
+    }
+}
+
+- (void)mediaRemotePlay
+{
+    NSString *status = [self mediaRemotePlaybackStatus];
+    if (![status isEqual:GSMediaPlayer2Playing]) {
+        [_mainWindow playPause:nil];
+    }
+}
+
+- (void)mediaRemotePause
+{
+    if ([[self mediaRemotePlaybackStatus] isEqual:GSMediaPlayer2Playing]) {
+        [_playback togglePlayPause];
+    }
+}
+
+- (void)mediaRemoteStop
+{
+    [_playback stop];
+}
+
+- (void)mediaRemoteNext
+{
+    [_playback next];
+}
+
+- (void)mediaRemotePrevious
+{
+    [_playback previous];
+}
+
+@end

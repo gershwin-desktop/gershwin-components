@@ -1,0 +1,107 @@
+#
+# Copyright (c) 2026 Simon Peter
+#
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# GNUmakefile for SoundLibrary, a music library and jukebox
+#
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ $(error You need to set GNUSTEP_MAKEFILES before compiling!)
+endif
+
+include $(GNUSTEP_MAKEFILES)/common.make
+
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+APP_NAME = SoundLibrary
+PACKAGE_NAME = SoundLibrary
+SoundLibrary_PRINCIPAL_CLASS = NSApplication
+SoundLibrary_APPLICATION_ICON = SoundLibrary.png
+SoundLibrary_RESOURCE_FILES = Resources/SoundLibrary.png
+
+SL_MODEL = \
+	Sources/Model/SLTrack.m \
+	Sources/Model/SLPlaylist.m \
+	Sources/Model/SLSmartRules.m \
+	Sources/Model/SLLibrary.m \
+	Sources/Model/SLLibraryFormat.m \
+	Sources/Model/SLTagMapping.m \
+	Sources/Model/SLSongList.m \
+	Sources/Model/SLFormat.m \
+	Sources/Model/SLViewState.m
+
+SL_UI = \
+	Sources/Import/SLImporter.m \
+	Sources/UI/SLAlbumGridView.m \
+	Sources/UI/SLAppDelegate.m \
+	Sources/UI/SLGlyphs.m \
+	Sources/UI/SLImageTextCell.m \
+	Sources/UI/SLInfoPanel.m \
+	Sources/UI/SLLibraryStore.m \
+	Sources/UI/SLMainWindowController.m \
+	Sources/UI/SLMainWindowController+Songs.m \
+	Sources/UI/SLMainWindowController+Sources.m \
+	Sources/UI/SLMainWindowController+Streams.m \
+	Sources/UI/SLPlaybackController.m \
+	Sources/UI/SLSmartPlaylistEditor.m \
+	Sources/UI/SLSongTableView.m \
+	Sources/UI/SLStatusDisplay.m \
+	Sources/main.m
+
+# Player's engine, built here from Player's own sources rather than copied:
+# playback (FFmpeg and libao), the play order, tags, radio, podcasts and
+# the media remote.  It is written with manual reference counting.
+PLAYER_ENGINE = \
+	../Player/StreamPlayer.m \
+	../Player/PlayerSession.m \
+	../Player/PlayerPlaybackMachine.m \
+	../Player/PlayerPlaylist.m \
+	../Player/PlayerAsync.m \
+	../Player/PlayerMediaInfo.m \
+	../Player/PlayerMediaRemote.m \
+	../MediaRemote/GSMediaPlayer2.m \
+	../Player/RadioStation.m \
+	../Player/RadioBrowser.m \
+	../Player/RadioManager.m \
+	../Player/Podcast.m \
+	../Player/PodcastEpisode.m \
+	../Player/PodcastChapter.m \
+	../Player/PodcastSearch.m \
+	../Player/PodcastFeedParser.m \
+	../Player/PodcastManager.m
+
+SoundLibrary_OBJC_FILES = $(SL_MODEL) $(SL_UI) $(PLAYER_ENGINE)
+
+$(foreach f,$(SL_MODEL) $(SL_UI),$(eval $(f)_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions))
+$(foreach f,$(PLAYER_ENGINE),$(eval $(f)_FILE_FLAGS += -fno-objc-arc))
+
+ADDITIONAL_INCLUDE_DIRS += -ISources/Model -ISources/Import -ISources/UI -I../Player -I../MediaRemote
+ADDITIONAL_OBJCFLAGS += -Wall
+
+#
+# ItemFlow (Album Flow).  Usually installed system-wide; on CI it is built
+# in the tree and not yet installed, so -L finds it either way.
+#
+ITEMFLOW_SRC := $(CURDIR)/../ItemFlow
+ITEMFLOW_LIB := $(ITEMFLOW_SRC)/ItemFlow.framework/Versions/Current
+ADDITIONAL_INCLUDE_DIRS += -I$(ITEMFLOW_SRC)
+ADDITIONAL_LDFLAGS += -L$(ITEMFLOW_LIB)
+ADDITIONAL_GUI_LIBS += -lItemFlow -lGL -lGLU
+# ItemFlow uses libdispatch; the strict FreeBSD linker needs it named.
+ADDITIONAL_GUI_LIBS += -ldispatch
+
+#
+# FFmpeg (decoding, tags) and libao (sound output)
+#
+ADDITIONAL_INCLUDE_DIRS += $(shell pkg-config --cflags libavformat libavcodec libavutil libswresample libswscale)
+ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs libavformat libavcodec libavutil libswresample libswscale)
+ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs ao)
+
+-include GNUmakefile.preamble
+
+include $(GNUSTEP_MAKEFILES)/application.make
+
+-include GNUmakefile.postamble

@@ -1,0 +1,73 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#ifndef SLMainWindowController_h
+#define SLMainWindowController_h
+
+#import <AppKit/AppKit.h>
+
+@class SLLibraryStore;
+@class SLPlaybackController;
+@class SLImporter;
+@class SLTrack;
+
+/**
+ * The library window: sources on the left, the top bar with the transport
+ * and the status display, the column browser, Album Flow or the album
+ * grid, the song list and the status line.  What it shows is worked out
+ * by SLViewState; this class builds the views and wires them.
+ */
+@interface SLMainWindowController : NSObject <NSWindowDelegate>
+
+@property (nonatomic, readonly) NSWindow *window;
+
+- (instancetype)initWithStore:(SLLibraryStore *)store
+                     playback:(SLPlaybackController *)playback
+                     importer:(SLImporter *)importer;
+- (void)showWindow;
+
+/// The songs chosen in the list (or the album chosen in the grid).
+- (NSArray *)selectedTracks;
+/// Brings everything the window shows up to date with the playback.
+- (void)playbackDidChange;
+/// The library changed: lists, browser and status line again.
+- (void)libraryDidChange;
+- (void)importProgress:(NSUInteger)done of:(NSUInteger)total;
+- (void)stationsDidChange;
+
+/// Menu and button actions the application delegate forwards
+- (IBAction)playPause:(id)sender;
+- (IBAction)nextTrack:(id)sender;
+- (IBAction)previousTrack:(id)sender;
+- (IBAction)stopPlayback:(id)sender;
+- (IBAction)toggleShuffle:(id)sender;
+- (IBAction)cycleRepeat:(id)sender;
+- (IBAction)setRepeatOff:(id)sender;
+- (IBAction)setRepeatAll:(id)sender;
+- (IBAction)setRepeatOne:(id)sender;
+- (IBAction)increaseVolume:(id)sender;
+- (IBAction)decreaseVolume:(id)sender;
+- (IBAction)newPlaylist:(id)sender;
+- (IBAction)newPlaylistFromSelection:(id)sender;
+- (IBAction)newSmartPlaylist:(id)sender;
+- (IBAction)editSmartPlaylist:(id)sender;
+- (IBAction)renamePlaylist:(id)sender;
+- (IBAction)deletePlaylist:(id)sender;
+- (IBAction)getInfo:(id)sender;
+- (IBAction)delete:(id)sender;
+- (IBAction)selectAll:(id)sender;
+- (IBAction)showAsList:(id)sender;
+- (IBAction)showAsGrid:(id)sender;
+- (IBAction)showAsFlow:(id)sender;
+- (IBAction)toggleBrowser:(id)sender;
+- (IBAction)toggleArtwork:(id)sender;
+- (IBAction)goToCurrentSong:(id)sender;
+- (IBAction)focusSearch:(id)sender;
+- (IBAction)setRatingFromMenu:(id)sender;
+
+@end
+
+#endif /* SLMainWindowController_h */

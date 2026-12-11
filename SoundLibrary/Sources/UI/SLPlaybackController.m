@@ -1,0 +1,411 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "SLPlaybackController.h"
+#import "SLSongList.h"
+#import "SLTrack.h"
+#import "PlayerSession.h"
+#import "StreamPlayer.h"
+#import "RadioManager.h"
+#import "RadioStation.h"
+
+// A song counts as played once it got this close to its end
+static const NSTimeInterval kPlayedMargin = 5.0;
+static const NSTimeInterval kFadeDuration = 0.4;
+
+@interface SLPlaybackController () <PlayerSessionDelegate, RadioManagerDelegate>
+@end
+
+@implementation SLPlaybackController
+{
+    PlayerSession *_session;
+    SLPlaybackItems *_items;
+    NSTimer *_positionWatch;
+    // The song that was current, and how far it got, to tell a play that
+    // ended from one that was skipped
+    SLTrack *_watchedTrack;
+    NSTimeInterval _watchedPosition;
+    NSTimeInterval _watchedDuration;
+    BOOL _countedWatched;
+    NSString *_episodeTitle;
+    NSString *_episodeShow;
+}
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        StreamPlayer *player = [[StreamPlayer alloc] init];
+        _session = [[PlayerSession alloc] initWithMedia:player];
+        [_session setDelegate:self];
+        [_session setFadeDuration:kFadeDuration];
+        [_session setMediaFactory:^id<MediaPlayback>(void) {
+            return [[StreamPlayer alloc] init];
+        }];
+        [[RadioManager sharedManager] setDelegate:self];
+        [[RadioManager sharedManager] setFadeDuration:kFadeDuration];
+
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        id volume = [defaults objectForKey:@"SoundLibraryVolume"];
+        self.volume = volume ? [volume floatValue] : 0.8f;
+        self.shuffle = [defaults boolForKey:@"SoundLibraryShuffle"];
+        self.repeatMode = (SLRepeatMode)[defaults integerForKey:@"SoundLibraryRepeat"];
+        _positionWatch = [NSTimer scheduledTimerWithTimeInterval:0.5 target:self
+                                                        selector:@selector(watchPosition:)
+                                                        userInfo:nil repeats:YES];
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [_positionWatch invalidate];
+    [_session setDelegate:nil];
+}
+
+#pragma mark - Settings
+
+- (void)setShuffle:(BOOL)shuffle
+{
+    _shuffle = shuffle;
+    [[_session playlist] setShuffle:shuffle];
+    [[NSUserDefaults standardUserDefaults] setBool:shuffle forKey:@"SoundLibraryShuffle"];
+}
+
+- (void)setRepeatMode:(SLRepeatMode)mode
+{
+    if (mode != SLRepeatOff && mode != SLRepeatAll && mode != SLRepeatOne) {
+        mode = SLRepeatOff;
+    }
+    _repeatMode = mode;
+    [[_session playlist] setRepeat:mode == SLRepeatAll];
+    [[_session playlist] setRepeatOne:mode == SLRepeatOne];
+    [[NSUserDefaults standardUserDefaults] setInteger:mode forKey:@"SoundLibraryRepeat"];
+}
+
+- (void)setVolume:(float)volume
+{
+    _volume = MAX(0.0f, MIN(1.0f, volume));
+    [_session setVolume:_volume];
+    [[RadioManager sharedManager] setVolume:_volume];
+    [[NSUserDefaults standardUserDefaults] setFloat:_volume forKey:@"SoundLibraryVolume"];
+}
+
+#pragma mark - Commands
+
+- (void)playTracks:(NSArray *)tracks startingAt:(SLTrack *)track source:(id)source
+{
+    SLPlaybackItems *items = [SLPlaybackItems itemsForTracks:tracks];
+    if ([[items items] count] == 0) {
+        return;
+    }
+    NSUInteger index = track ? [items indexOfTrack:track] : 0;
+    if (index == NSNotFound) {
+        index = 0;
+    }
+    [self stopStream];
+    [self noteWatchedTrackEnded];
+    _items = items;
+    _playingSource = source;
+    // The settings belong to the list, which the session replaces
+    [_session playItems:[items items] fromIndex:index];
+    [[_session playlist] setRepeat:_repeatMode == SLRepeatAll];
+    [[_session playlist] setRepeatOne:_repeatMode == SLRepeatOne];
+    if (_shuffle && ![[_session playlist] shuffle]) {
+        [[_session playlist] setShuffle:YES];
+    }
+    [self changed];
+}
+
+- (void)stopMusic
+{
+    if ([_session state] != PlayerPlaybackEmpty && [_session state] != PlayerPlaybackStopped) {
+        [self noteWatchedTrackEnded];
+        [_session stop];
+    }
+}
+
+- (void)stopStream
+{
+    if (_streaming) {
+        _streaming = NO;
+        [[RadioManager sharedManager] stop];
+    }
+}
+
+- (void)playStation:(RadioStation *)station
+{
+    [self stopMusic];
+    _streaming = YES;
+    _live = YES;
+    _episodeTitle = nil;
+    _episodeShow = nil;
+    [[RadioManager sharedManager] playStation:station];
+    [self changed];
+}
+
+- (void)playEpisodeURL:(NSString *)url title:(NSString *)title show:(NSString *)show
+{
+    [self stopMusic];
+    _streaming = YES;
+    _live = NO;
+    _episodeTitle = [title copy];
+    _episodeShow = [show copy];
+    [[RadioManager sharedManager] playURL:url displayName:title];
+    [self changed];
+}
+
+- (void)togglePlayPause
+{
+    if (_streaming) {
+        RadioManager *radio = [RadioManager sharedManager];
+        if (_live && [radio state] != PlayerPlaybackStopped) {
+            // A live station cannot pause: it stops, and plays again from now
+            [radio stop];
+        } else if (_live && [radio currentStreamURL]) {
+            [radio playURL:[radio currentStreamURL] displayName:[radio currentStationName]];
+        } else {
+            [radio togglePause];
+        }
+        [self changed];
+        return;
+    }
+    [_session togglePlayPause];
+}
+
+- (void)stop
+{
+    [self stopStream];
+    [self stopMusic];
+    [self changed];
+}
+
+- (void)next
+{
+    if (!_streaming) {
+        [self noteWatchedTrackEnded];
+        [_session next];
+    }
+}
+
+- (void)previous
+{
+    if (!_streaming) {
+        [self noteWatchedTrackEnded];
+        [_session previous];
+    }
+}
+
+- (void)seekTo:(NSTimeInterval)seconds
+{
+    if (_streaming) {
+        [[RadioManager sharedManager] seekToTime:seconds];
+    } else {
+        [_session seekToTime:seconds];
+    }
+}
+
+- (BOOL)hasSomethingToPlay
+{
+    if (_streaming) {
+        return YES;
+    }
+    return [[_session playlist] count] > 0;
+}
+
+- (void)tracksWereRemoved:(NSArray *)tracks
+{
+    if (_items == nil) {
+        return;
+    }
+    for (SLTrack *t in tracks) {
+        if ([_items indexOfTrack:t] != NSNotFound) {
+            // The player's list holds files that are no longer songs
+            [_session stop];
+            _items = nil;
+            _watchedTrack = nil;
+            [self changed];
+            return;
+        }
+    }
+}
+
+#pragma mark - State
+
+- (SLTrack *)currentTrack
+{
+    if (_streaming || _items == nil) {
+        return nil;
+    }
+    NSUInteger index = [[_session playlist] currentIndex];
+    return index < [[_items tracks] count] ? [_items tracks][index] : nil;
+}
+
+- (NSArray *)playingTracks
+{
+    return [_items tracks];
+}
+
+- (PlayerPlaybackState)state
+{
+    return _streaming ? [[RadioManager sharedManager] state] : [_session state];
+}
+
+- (BOOL)pausePending
+{
+    return _streaming ? [[RadioManager sharedManager] isPausePending] : [_session isPausePending];
+}
+
+- (BOOL)buffering
+{
+    return _streaming ? [[RadioManager sharedManager] isBuffering] : [_session isBuffering];
+}
+
+- (NSString *)errorText
+{
+    NSError *error = _streaming ? [[RadioManager sharedManager] lastError] : [_session lastError];
+    return [error localizedDescription];
+}
+
+- (NSTimeInterval)position
+{
+    return _streaming ? [[RadioManager sharedManager] currentTime] : [_session currentTime];
+}
+
+- (NSTimeInterval)duration
+{
+    if (_streaming) {
+        return [[RadioManager sharedManager] duration];
+    }
+    NSTimeInterval d = [_session duration];
+    // Before the file is open the library knows its length
+    if (d <= 0) {
+        d = [[self currentTrack] totalTime] / 1000.0;
+    }
+    return d;
+}
+
+- (BOOL)hasNext
+{
+    return !_streaming && [_session canGoNext];
+}
+
+- (BOOL)hasPrevious
+{
+    return !_streaming && [_session canGoPrevious];
+}
+
+- (NSString *)streamTitle
+{
+    if (!_streaming) {
+        return nil;
+    }
+    return _episodeTitle ?: [[RadioManager sharedManager] currentStationName];
+}
+
+- (NSString *)streamSubtitle
+{
+    return _streaming ? _episodeShow : nil;
+}
+
+- (void)changed
+{
+    [_delegate playbackDidChange:self];
+}
+
+#pragma mark - Counting plays
+
+- (void)watchPosition:(NSTimer *)timer
+{
+    SLTrack *current = [self currentTrack];
+    PlayerPlaybackState state = [_session state];
+    if (current != _watchedTrack) {
+        [self noteWatchedTrackEnded];
+        _watchedTrack = current;
+        _countedWatched = NO;
+        _watchedPosition = 0;
+    }
+    if (current && (state == PlayerPlaybackPlaying || state == PlayerPlaybackPaused)) {
+        _watchedPosition = [_session currentTime];
+        _watchedDuration = [_session duration];
+    }
+    if (state == PlayerPlaybackPlaying || _streaming) {
+        // The position moves on its own; the window shows it
+        [self changed];
+    }
+}
+
+- (void)noteWatchedTrackEnded
+{
+    if (_watchedTrack && !_countedWatched && _watchedDuration > 0
+        && _watchedPosition >= _watchedDuration - kPlayedMargin) {
+        _countedWatched = YES;
+        [_delegate playback:self didFinishTrack:_watchedTrack];
+    }
+}
+
+#pragma mark - PlayerSessionDelegate
+
+- (void)playerSessionDidChangeState:(PlayerSession *)session
+{
+    [self changed];
+}
+
+- (void)playerSessionDidChangeTrack:(PlayerSession *)session
+{
+    // The song that ended had its last position recorded a moment ago;
+    // a song that repeats is the same object again, so look at the index
+    [self noteWatchedTrackEnded];
+    _watchedTrack = [self currentTrack];
+    _countedWatched = NO;
+    _watchedPosition = 0;
+    [self changed];
+}
+
+- (void)playerSession:(PlayerSession *)session didFailToOpenItem:(NSString *)item
+                error:(NSError *)error userOpened:(BOOL)userOpened
+{
+    [self changed];
+}
+
+#pragma mark - RadioManagerDelegate
+
+- (void)radioManagerDidUpdateStations:(RadioManager *)manager
+{
+    if ([_delegate respondsToSelector:@selector(playbackStationsDidChange:)]) {
+        [_delegate playbackStationsDidChange:self];
+    }
+}
+
+- (void)radioManager:(RadioManager *)manager didLoadIconAtIndex:(NSUInteger)index
+{
+    [self radioManagerDidUpdateStations:manager];
+}
+
+- (void)radioManagerDidChangeState:(RadioManager *)manager
+{
+    [self changed];
+}
+
+- (void)radioManagerDidStop:(RadioManager *)manager
+{
+    [self changed];
+}
+
+- (void)radioManager:(RadioManager *)manager didFailWithError:(NSString *)errorMessage
+{
+    [self changed];
+}
+
+- (void)radioManager:(RadioManager *)manager didUpdateRadioText:(NSString *)radioText
+{
+    if (_live) {
+        _episodeShow = [radioText length] > 0 ? [radioText copy] : nil;
+    }
+    [self changed];
+}
+
+@end

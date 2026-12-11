@@ -1,0 +1,50 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#ifndef SLLibraryStore_h
+#define SLLibraryStore_h
+
+#import <AppKit/AppKit.h>
+
+@class SLLibrary;
+@class SLTrack;
+@class SLAlbum;
+
+/**
+ * Where the library lives on disk and keeping it there: the library file
+ * in the user's Library/SoundLibrary folder (or the folder the
+ * SoundLibraryDirectory default names, for tests), saved a moment after
+ * each change and at quit, the previous file kept as a backup, and the
+ * pictures of the songs in an Artwork folder beside it.
+ */
+@interface SLLibraryStore : NSObject
+
+@property (nonatomic, readonly) SLLibrary *library;
+@property (nonatomic, readonly) NSString *directory;
+@property (nonatomic, readonly) NSString *libraryPath;
+/// Why the library file could not be read at launch, nil if it could.
+@property (nonatomic, readonly) NSString *loadProblem;
+
++ (NSString *)applicationVersion;
+
+- (instancetype)init;
+/// Writes the library now if it changed since the last save.
+- (BOOL)saveNow:(NSError **)error;
+
+/// The picture of a song, else nil.
+- (NSImage *)artworkForTrack:(SLTrack *)track;
+/// The picture of an album, else a drawn stand-in.
+- (NSImage *)artworkForAlbum:(SLAlbum *)album;
+- (NSImage *)placeholderArtwork;
+- (void)storeArtwork:(NSData *)data forTrack:(SLTrack *)track;
+- (void)removeArtworkForTracks:(NSArray *)tracks;
+
+/// The folder imported files are copied into, when that is switched on.
+- (NSString *)musicFolderPath;
+
+@end
+
+#endif /* SLLibraryStore_h */

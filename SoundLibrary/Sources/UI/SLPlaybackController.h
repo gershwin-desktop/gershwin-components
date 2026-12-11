@@ -1,0 +1,83 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#ifndef SLPlaybackController_h
+#define SLPlaybackController_h
+
+#import <Foundation/Foundation.h>
+#import "PlayerPlaybackMachine.h"
+#import "SLViewState.h"
+
+@class SLTrack;
+@class SLPlaybackController;
+@class RadioStation;
+
+@protocol SLPlaybackControllerDelegate <NSObject>
+/// The state, the song or the stream changed.
+- (void)playbackDidChange:(SLPlaybackController *)playback;
+/// A song played to its end (or nearly): it counts as played.
+- (void)playback:(SLPlaybackController *)playback didFinishTrack:(SLTrack *)track;
+@optional
+/// Radio: the station list changed, or a station's icon arrived.
+- (void)playbackStationsDidChange:(SLPlaybackController *)playback;
+@end
+
+/**
+ * What plays: songs of the library through Player's playback engine
+ * (PlayerSession on a StreamPlayer), or a radio station or podcast
+ * episode through Player's RadioManager.  Only one of them sounds at a
+ * time; the window asks this one object what to show.
+ */
+@interface SLPlaybackController : NSObject
+
+@property (nonatomic, weak) id<SLPlaybackControllerDelegate> delegate;
+@property (nonatomic, assign) BOOL shuffle;
+@property (nonatomic, assign) SLRepeatMode repeatMode;
+/// 0 to 1.
+@property (nonatomic, assign) float volume;
+
+/// The song that plays (or is chosen to), nil while a stream plays.
+@property (nonatomic, readonly) SLTrack *currentTrack;
+/// The songs handed to the player, in playing order before shuffling.
+@property (nonatomic, readonly) NSArray *playingTracks;
+/// What the songs are being played from (the source list item).
+@property (nonatomic, readonly) id playingSource;
+/// A radio station or an episode is what plays.
+@property (nonatomic, readonly) BOOL streaming;
+@property (nonatomic, readonly) NSString *streamTitle;
+@property (nonatomic, readonly) NSString *streamSubtitle;
+@property (nonatomic, readonly) BOOL live;
+
+- (instancetype)init;
+
+/// Plays the songs from the one given, in the order given.
+- (void)playTracks:(NSArray *)tracks startingAt:(SLTrack *)track source:(id)source;
+- (void)playStation:(RadioStation *)station;
+- (void)playEpisodeURL:(NSString *)url title:(NSString *)title show:(NSString *)show;
+
+- (void)togglePlayPause;
+- (void)stop;
+- (void)next;
+- (void)previous;
+- (void)seekTo:(NSTimeInterval)seconds;
+/// Something is chosen that Play would start or resume.
+- (BOOL)hasSomethingToPlay;
+
+- (PlayerPlaybackState)state;
+- (BOOL)pausePending;
+- (BOOL)buffering;
+- (NSString *)errorText;
+- (NSTimeInterval)position;
+- (NSTimeInterval)duration;
+- (BOOL)hasNext;
+- (BOOL)hasPrevious;
+
+/// The songs removed from the library: what plays of them stops.
+- (void)tracksWereRemoved:(NSArray *)tracks;
+
+@end
+
+#endif /* SLPlaybackController_h */

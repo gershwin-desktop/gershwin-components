@@ -1,0 +1,813 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "SLMainWindowController+Private.h"
+#import "SLLibrary.h"
+#import "SLLibraryStore.h"
+#import "SLPlaylist.h"
+#import "SLTrack.h"
+#import "SLFormat.h"
+#import "SLPlaybackController.h"
+#import "SLImporter.h"
+#import "SLGlyphs.h"
+
+static NSString *const kPlayingColumn = @"playing";
+static NSString *const kColumnsDefault = @"SoundLibraryColumns";
+static NSString *const kWidthsDefault = @"SoundLibraryColumnWidths";
+
+/// One column the song list can show.
+typedef struct {
+    __unsafe_unretained NSString *identifier;
+    const char *title;
+    CGFloat width;
+    BOOL right;
+} SLColumnSpec;
+
+static SLColumnSpec columnSpecs(NSUInteger i, NSUInteger *count)
+{
+    SLColumnSpec specs[] = {
+        {SLColumnPlaylistOrder, "#", 34, YES},
+        {SLColumnName, "Name", 220, NO},
+        {SLColumnTime, "Time", 52, YES},
+        {SLColumnArtist, "Artist", 150, NO},
+        {SLColumnAlbum, "Album", 150, NO},
+        {SLColumnGenre, "Genre", 90, NO},
+        {SLColumnRating, "Rating", 72, NO},
+        {SLColumnPlayCount, "Plays", 46, YES},
+        {SLColumnAlbumArtist, "Album Artist", 130, NO},
+        {SLColumnComposer, "Composer", 120, NO},
+        {SLColumnYear, "Year", 44, YES},
+        {SLColumnTrackNumber, "Track #", 60, YES},
+        {SLColumnDiscNumber, "Disc #", 52, YES},
+        {SLColumnLastPlayed, "Last Played", 120, NO},
+        {SLColumnDateAdded, "Date Added", 120, NO},
+        {SLColumnBitRate, "Bit Rate", 70, YES},
+        {SLColumnSampleRate, "Sample Rate", 80, YES},
+        {SLColumnSize, "Size", 64, YES},
+        {SLColumnKind, "Kind", 120, NO},
+        {SLColumnComments, "Comments", 150, NO},
+    };
+    if (count) {
+        *count = sizeof(specs) / sizeof(specs[0]);
+    }
+    return specs[MIN(i, sizeof(specs) / sizeof(specs[0]) - 1)];
+}
+
+static NSArray *defaultColumns(void)
+{
+    return @[SLColumnPlaylistOrder, SLColumnName, SLColumnTime, SLColumnArtist, SLColumnAlbum,
+             SLColumnGenre, SLColumnRating, SLColumnPlayCount];
+}
+
+@implementation SLMainWindowController (Songs)
+
+#pragma mark - Building
+
+- (NSTableView *)browserTableTitled:(NSString *)title
+{
+    NSTableView *t = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, 200, 100)];
+    NSTableColumn *c = [[NSTableColumn alloc] initWithIdentifier:title];
+    [[c headerCell] setStringValue:title];
+    [c setEditable:NO];
+    [c setWidth:200];
+    [c setResizingMask:NSTableColumnAutoresizingMask];
+    [t addTableColumn:c];
+    [t setColumnAutoresizingStyle:NSTableViewUniformColumnAutoresizingStyle];
+    [t setAllowsMultipleSelection:YES];
+    [t setAllowsEmptySelection:NO];
+    [t setUsesAlternatingRowBackgroundColors:YES];
+    [t setRowHeight:17];
+    [t setDataSource:self];
+    [t setDelegate:self];
+    return t;
+}
+
+- (void)buildSongViews
+{
+    NSView *pane = self.contentPane;
+
+    self.browserPane = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 600, 150)];
+    NSMutableArray *tables = [NSMutableArray array];
+    for (NSString *title in @[@"Genre", @"Artist", @"Album"]) {
+        NSTableView *t = [self browserTableTitled:title];
+        NSScrollView *scroll = [self scrollViewWithTable:t];
+        [scroll setHasHorizontalScroller:NO];
+        [scroll setBorderType:NSBezelBorder];
+        [self.browserPane addSubview:scroll];
+        [tables addObject:t];
+    }
+    self.browserTables = tables;
+    self.browserValues = @[@[], @[], @[]];
+    [pane addSubview:self.browserPane];
+
+    self.flowView = [[ItemFlowView alloc] initWithFrame:NSMakeRect(-2, -2, 1, 1)];
+    [self.flowView setDataSource:self];
+    [self.flowView setDelegate:self];
+    [pane addSubview:self.flowView];
+
+    SLSongTableView *table = [[SLSongTableView alloc] initWithFrame:NSMakeRect(0, 0, 600, 400)];
+    [table setActions:self];
+    [table setRatingColumnIdentifier:SLColumnRating];
+    [table setAllowsMultipleSelection:YES];
+    [table setAllowsColumnReordering:YES];
+    [table setAllowsColumnResizing:YES];
+    [table setColumnAutoresizingStyle:NSTableViewNoColumnAutoresizing];
+    [table setRowHeight:17];
+    [table setIntercellSpacing:NSMakeSize(4, 1)];
+    [table setDataSource:self];
+    [table setDelegate:self];
+    [table setTarget:self];
+    [table setDoubleAction:@selector(songDoubleClicked:)];
+    [table registerForDraggedTypes:@[SLTrackIDsPboardType, NSFilenamesPboardType]];
+    [table setDraggingSourceOperationMask:NSDragOperationCopy | NSDragOperationMove forLocal:YES];
+    [table setDraggingSourceOperationMask:NSDragOperationCopy forLocal:NO];
+    self.songTable = table;
+    [self loadColumnSettings];
+    [table setMenu:[self songContextMenu]];
+    self.songScroll = [self scrollViewWithTable:table];
+    [pane addSubview:self.songScroll];
+
+    self.gridView = [[SLAlbumGridView alloc] initWithFrame:NSMakeRect(0, 0, 600, 400)];
+    [self.gridView setDelegate:self];
+    self.gridScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, 600, 400)];
+    [self.gridScroll setHasVerticalScroller:YES];
+    [self.gridScroll setBorderType:NSNoBorder];
+    [self.gridScroll setDocumentView:self.gridView];
+    [pane addSubview:self.gridScroll];
+}
+
+#pragma mark - Columns
+
+- (NSTableColumn *)makeColumn:(SLColumnSpec)spec
+{
+    NSTableColumn *c = [[NSTableColumn alloc] initWithIdentifier:spec.identifier];
+    [[c headerCell] setStringValue:[NSString stringWithUTF8String:spec.title]];
+    [c setWidth:spec.width];
+    [c setMinWidth:24];
+    [c setEditable:NO];
+    [c setResizingMask:NSTableColumnUserResizingMask];
+    if ([spec.identifier isEqual:SLColumnRating]) {
+        [c setDataCell:[[SLRatingCell alloc] initTextCell:@""]];
+    }
+    NSCell *cell = [c dataCell];
+    [cell setFont:[NSFont systemFontOfSize:11]];
+    if (spec.right) {
+        [cell setAlignment:NSRightTextAlignment];
+    }
+    if ([cell respondsToSelector:@selector(setLineBreakMode:)]) {
+        [(NSTextFieldCell *)cell setLineBreakMode:NSLineBreakByTruncatingTail];
+    }
+    return c;
+}
+
+- (NSArray *)visibleColumnIdentifiers
+{
+    NSMutableArray *ids = [NSMutableArray array];
+    for (NSTableColumn *c in [self.songTable tableColumns]) {
+        if (![[c identifier] isEqual:kPlayingColumn]) {
+            [ids addObject:[c identifier]];
+        }
+    }
+    return ids;
+}
+
+- (void)loadColumnSettings
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSArray *wanted = [defaults arrayForKey:kColumnsDefault] ?: defaultColumns();
+    NSDictionary *widths = [defaults dictionaryForKey:kWidthsDefault];
+    for (NSTableColumn *c in [[self.songTable tableColumns] copy]) {
+        [self.songTable removeTableColumn:c];
+    }
+    // The playing song's speaker, always first
+    NSTableColumn *playing = [[NSTableColumn alloc] initWithIdentifier:kPlayingColumn];
+    [[playing headerCell] setStringValue:@""];
+    [playing setWidth:18];
+    [playing setMinWidth:18];
+    [playing setMaxWidth:18];
+    [playing setEditable:NO];
+    [playing setResizingMask:NSTableColumnNoResizing];
+    [playing setDataCell:[[NSImageCell alloc] initImageCell:nil]];
+    [self.songTable addTableColumn:playing];
+
+    NSUInteger count = 0;
+    columnSpecs(0, &count);
+    for (NSString *identifier in wanted) {
+        NSUInteger i;
+        for (i = 0; i < count; i++) {
+            SLColumnSpec spec = columnSpecs(i, NULL);
+            if ([spec.identifier isEqual:identifier]) {
+                NSTableColumn *c = [self makeColumn:spec];
+                NSNumber *w = widths[identifier];
+                if ([w respondsToSelector:@selector(doubleValue)] && [w doubleValue] >= 24) {
+                    [c setWidth:[w doubleValue]];
+                }
+                [self.songTable addTableColumn:c];
+            }
+        }
+    }
+    [self.songTable setHeaderView:[self.songTable headerView]];
+    [[self.songTable headerView] setMenu:[self columnMenu]];
+}
+
+- (void)saveColumnSettings
+{
+    NSMutableDictionary *widths = [NSMutableDictionary dictionary];
+    for (NSTableColumn *c in [self.songTable tableColumns]) {
+        widths[[c identifier]] = @([c width]);
+    }
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults setObject:[self visibleColumnIdentifiers] forKey:kColumnsDefault];
+    [defaults setObject:widths forKey:kWidthsDefault];
+}
+
+- (NSMenu *)columnMenu
+{
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Columns"];
+    NSUInteger count = 0;
+    columnSpecs(0, &count);
+    NSArray *visible = [self visibleColumnIdentifiers];
+    NSUInteger i;
+    for (i = 0; i < count; i++) {
+        SLColumnSpec spec = columnSpecs(i, NULL);
+        if ([spec.identifier isEqual:SLColumnName]) {
+            continue;   // the list without names would say nothing
+        }
+        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:[NSString stringWithUTF8String:spec.title]
+                                           action:@selector(toggleColumn:) keyEquivalent:@""];
+        [item setTarget:self];
+        [item setRepresentedObject:spec.identifier];
+        [item setState:[visible containsObject:spec.identifier] ? NSOnState : NSOffState];
+    }
+    return menu;
+}
+
+- (void)toggleColumn:(NSMenuItem *)sender
+{
+    NSString *identifier = [sender representedObject];
+    NSMutableArray *ids = [[self visibleColumnIdentifiers] mutableCopy];
+    if ([ids containsObject:identifier]) {
+        [ids removeObject:identifier];
+    } else {
+        [ids addObject:identifier];
+    }
+    [self saveColumnSettings];
+    [[NSUserDefaults standardUserDefaults] setObject:ids forKey:kColumnsDefault];
+    [self loadColumnSettings];
+    [self updateSortIndicator];
+    [self.songTable reloadData];
+}
+
+- (void)updateSortIndicator
+{
+    for (NSTableColumn *c in [self.songTable tableColumns]) {
+        BOOL sorted = [[c identifier] isEqual:self.sortKey];
+        NSImage *indicator = nil;
+        if (sorted) {
+            indicator = [NSImage imageNamed:self.sortAscending ? @"NSAscendingSortIndicator"
+                                                               : @"NSDescendingSortIndicator"];
+        }
+        [self.songTable setIndicatorImage:indicator inTableColumn:c];
+        if (sorted) {
+            [self.songTable setHighlightedTableColumn:c];
+        }
+    }
+}
+
+- (void)tableView:(NSTableView *)table didClickTableColumn:(NSTableColumn *)column
+{
+    if (table != self.songTable || [[column identifier] isEqual:kPlayingColumn]) {
+        return;
+    }
+    NSString *key = [column identifier];
+    if ([key isEqual:SLColumnPlaylistOrder] && self.selectedSource.playlist == nil) {
+        return;
+    }
+    if ([key isEqual:self.sortKey]) {
+        self.sortAscending = !self.sortAscending;
+    } else {
+        self.sortKey = key;
+        // Numbers people rank read best from the top
+        self.sortAscending = !([key isEqual:SLColumnRating] || [key isEqual:SLColumnPlayCount]
+                               || [key isEqual:SLColumnLastPlayed] || [key isEqual:SLColumnDateAdded]);
+    }
+    [self refilter];
+}
+
+#pragma mark - Filling
+
+- (void)reloadSongs
+{
+    SLSourceItem *source = self.selectedSource;
+    SLLibrary *lib = [self library];
+    switch (source.kind) {
+    case SLSourceMusic:
+        self.sourceTracks = [lib musicTracks];
+        break;
+    case SLSourcePlaylist:
+    case SLSourceSmartPlaylist:
+        self.sourceTracks = [lib tracksOfPlaylist:source.playlist];
+        break;
+    default:
+        self.sourceTracks = @[];
+        break;
+    }
+    [self refilter];
+}
+
+- (NSSet *)selectedValuesOfBrowser:(NSUInteger)column
+{
+    NSTableView *t = self.browserTables[column];
+    NSIndexSet *rows = [t selectedRowIndexes];
+    if ([rows count] == 0 || [rows containsIndex:0]) {
+        return nil;
+    }
+    NSArray *values = self.browserValues[column];
+    NSMutableSet *set = [NSMutableSet set];
+    [rows enumerateIndexesUsingBlock:^(NSUInteger row, BOOL *stop) {
+        if (row - 1 < [values count]) {
+            [set addObject:values[row - 1]];
+        }
+    }];
+    return set;
+}
+
+- (NSSet *)keep:(NSSet *)chosen among:(NSArray *)values
+{
+    if (chosen == nil) {
+        return nil;
+    }
+    NSMutableSet *kept = [chosen mutableCopy];
+    [kept intersectSet:[NSSet setWithArray:values]];
+    return [kept count] > 0 ? kept : nil;
+}
+
+- (void)showBrowserColumn:(NSUInteger)column values:(NSArray *)values chosen:(NSSet *)chosen
+                 updating:(NSMutableArray *)allValues
+{
+    allValues[column] = values;
+    NSTableView *t = self.browserTables[column];
+    [t reloadData];
+    NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
+    if (chosen) {
+        [values enumerateObjectsUsingBlock:^(id v, NSUInteger i, BOOL *stop) {
+            if ([chosen containsObject:v]) {
+                [rows addIndex:i + 1];
+            }
+        }];
+    }
+    if ([rows count] == 0) {
+        [rows addIndex:0];
+    }
+    [t selectRowIndexes:rows byExtendingSelection:NO];
+}
+
+- (void)refilter
+{
+    NSArray *selected = [self tracksForRows:[self.songTable selectedRowIndexes]];
+    NSArray *tracks = SLFilterTracks(self.sourceTracks, [self.searchField stringValue]);
+
+    BOOL songs = self.selectedSource.kind != SLSourceRadio && self.selectedSource.kind != SLSourcePodcasts;
+    if (self.browserWanted && songs) {
+        NSMutableArray *allValues = [self.browserValues mutableCopy];
+        NSArray *genres = SLBrowserValues(tracks, SLBrowserGenre);
+        NSSet *genre = [self keep:[self selectedValuesOfBrowser:0] among:genres];
+        NSSet *artist = [self selectedValuesOfBrowser:1];
+        NSSet *album = [self selectedValuesOfBrowser:2];
+        self.browserValues = allValues;
+        // Each column offers what the columns before it leave
+        [self showBrowserColumn:0 values:genres chosen:genre updating:allValues];
+        self.browserValues = allValues;
+        tracks = SLTracksInBrowserSelection(tracks, genre, nil, nil);
+        NSArray *artists = SLBrowserValues(tracks, SLBrowserArtist);
+        artist = [self keep:artist among:artists];
+        [self showBrowserColumn:1 values:artists chosen:artist updating:allValues];
+        self.browserValues = allValues;
+        tracks = SLTracksInBrowserSelection(tracks, nil, artist, nil);
+        NSArray *albums = SLBrowserValues(tracks, SLBrowserAlbum);
+        album = [self keep:album among:albums];
+        [self showBrowserColumn:2 values:albums chosen:album updating:allValues];
+        self.browserValues = allValues;
+        tracks = SLTracksInBrowserSelection(tracks, nil, nil, album);
+    }
+    self.displayedTracks = SLSortTracks(tracks, self.sortKey, self.sortAscending);
+    self.albums = SLAlbumsOfTracks(self.displayedTracks);
+    [self.songTable reloadData];
+    [self updateSortIndicator];
+
+    NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
+    NSSet *keep = [NSSet setWithArray:selected];
+    [self.displayedTracks enumerateObjectsUsingBlock:^(id t, NSUInteger i, BOOL *stop) {
+        if ([keep containsObject:t]) {
+            [rows addIndex:i];
+        }
+    }];
+    [self.songTable selectRowIndexes:rows byExtendingSelection:NO];
+
+    [self.gridView setAlbums:self.albums];
+    if ([self.viewState showsFlow] || self.viewMode == SLViewModeFlow) {
+        self.suppressFlowSelection = YES;
+        [self.flowView setItemCount:[self.albums count]];
+        [self.flowView reloadData];
+        self.suppressFlowSelection = NO;
+        [self syncFlowToSelection];
+    }
+    [self updateView];
+}
+
+- (NSArray *)tracksForRows:(NSIndexSet *)rows
+{
+    NSMutableArray *tracks = [NSMutableArray array];
+    NSArray *shown = self.displayedTracks;
+    [rows enumerateIndexesUsingBlock:^(NSUInteger row, BOOL *stop) {
+        if (row < [shown count]) {
+            [tracks addObject:shown[row]];
+        }
+    }];
+    return tracks;
+}
+
+- (void)selectTrackInList:(SLTrack *)track
+{
+    NSUInteger row = [self.displayedTracks indexOfObjectIdenticalTo:track];
+    if (row == NSNotFound) {
+        return;
+    }
+    [self.songTable selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+    [self.songTable scrollRowToVisible:row];
+    [self.window makeFirstResponder:self.songTable];
+}
+
+#pragma mark - Playing
+
+- (void)playSelectionOrList
+{
+    NSArray *selected = [self selectedTracks];
+    SLTrack *start = [selected firstObject] ?: [self.displayedTracks firstObject];
+    if (start == nil) {
+        return;
+    }
+    if ([self.viewState showsGrid] && [selected count] > 0) {
+        // In the grid, an album is what is chosen and what plays
+        [self.playback playTracks:selected startingAt:start source:self.selectedSource];
+        return;
+    }
+    [self.playback playTracks:self.displayedTracks startingAt:start source:self.selectedSource];
+}
+
+- (void)songDoubleClicked:(id)sender
+{
+    if ([self.songTable clickedRow] >= 0) {
+        [self playSelectionOrList];
+    }
+}
+
+#pragma mark - Context menu
+
+- (NSMenu *)songContextMenu
+{
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Song"];
+    [[menu addItemWithTitle:@"Play" action:@selector(playSelectedFromMenu:) keyEquivalent:@""] setTarget:self];
+    [[menu addItemWithTitle:@"Get Info" action:@selector(getInfo:) keyEquivalent:@""] setTarget:self];
+    NSMenuItem *rating = (NSMenuItem *)[menu addItemWithTitle:@"Rating" action:NULL keyEquivalent:@""];
+    NSMenu *stars = [[NSMenu alloc] initWithTitle:@"Rating"];
+    NSInteger i;
+    for (i = 0; i <= 5; i++) {
+        NSString *title = i == 0 ? @"None" : [@"" stringByPaddingToLength:(NSUInteger)i
+                                                                  withString:@"★" startingAtIndex:0];
+        NSMenuItem *item = (NSMenuItem *)[stars addItemWithTitle:title action:@selector(setRatingFromMenu:) keyEquivalent:@""];
+        [item setTag:i];
+        [item setTarget:self];
+    }
+    [rating setSubmenu:stars];
+    [menu addItem:[NSMenuItem separatorItem]];
+    [[menu addItemWithTitle:@"New Playlist from Selection" action:@selector(newPlaylistFromSelection:)
+              keyEquivalent:@""] setTarget:self];
+    [[menu addItemWithTitle:@"Delete" action:@selector(delete:) keyEquivalent:@""] setTarget:self];
+    return menu;
+}
+
+- (void)playSelectedFromMenu:(id)sender
+{
+    [self playSelectionOrList];
+}
+
+#pragma mark - NSTableViewDataSource
+
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)table
+{
+    if (table == self.songTable) {
+        return (NSInteger)[self.displayedTracks count];
+    }
+    NSUInteger column = [self.browserTables indexOfObjectIdenticalTo:table];
+    if (column != NSNotFound) {
+        return (NSInteger)[self.browserValues[column] count] + 1;
+    }
+    return [self numberOfRowsInStreamTable:table];
+}
+
+- (NSString *)textForTrack:(SLTrack *)t column:(NSString *)key row:(NSInteger)row
+{
+    static NSDateFormatter *dates;
+    if (dates == nil) {
+        dates = [[NSDateFormatter alloc] init];
+        [dates setDateFormat:@"M/d/yy h:mm a"];
+    }
+    if ([key isEqual:SLColumnPlaylistOrder]) {
+        return [NSString stringWithFormat:@"%ld", (long)row + 1];
+    }
+    if ([key isEqual:SLColumnName]) {
+        return [t displayName];
+    }
+    if ([key isEqual:SLColumnTime]) {
+        return t.totalTime > 0 ? SLFormatTime(t.totalTime / 1000.0) : @"";
+    }
+    if ([key isEqual:SLColumnTrackNumber] || [key isEqual:SLColumnDiscNumber]) {
+        BOOL track = [key isEqual:SLColumnTrackNumber];
+        NSInteger n = track ? t.trackNumber : t.discNumber;
+        NSInteger of = track ? t.trackCount : t.discCount;
+        if (n <= 0) {
+            return @"";
+        }
+        return of > 0 ? [NSString stringWithFormat:@"%ld of %ld", (long)n, (long)of]
+                      : [NSString stringWithFormat:@"%ld", (long)n];
+    }
+    if ([key isEqual:SLColumnPlayCount]) {
+        return t.playCount > 0 ? [NSString stringWithFormat:@"%ld", (long)t.playCount] : @"";
+    }
+    if ([key isEqual:SLColumnYear]) {
+        return t.year > 0 ? [NSString stringWithFormat:@"%ld", (long)t.year] : @"";
+    }
+    if ([key isEqual:SLColumnBitRate]) {
+        return t.bitRate > 0 ? [NSString stringWithFormat:@"%ld kbps", (long)t.bitRate] : @"";
+    }
+    if ([key isEqual:SLColumnSampleRate]) {
+        return t.sampleRate > 0 ? [NSString stringWithFormat:@"%.1f kHz", t.sampleRate / 1000.0] : @"";
+    }
+    if ([key isEqual:SLColumnSize]) {
+        return t.size > 0 ? SLFormatSize(t.size) : @"";
+    }
+    if ([key isEqual:SLColumnLastPlayed]) {
+        return t.playDate ? [dates stringFromDate:t.playDate] : @"";
+    }
+    if ([key isEqual:SLColumnDateAdded]) {
+        return t.dateAdded ? [dates stringFromDate:t.dateAdded] : @"";
+    }
+    id value = [t valueForKey:key];
+    return [value isKindOfClass:[NSString class]] ? value : @"";
+}
+
+- (id)tableView:(NSTableView *)table objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row
+{
+    if (table == self.songTable) {
+        if (row < 0 || (NSUInteger)row >= [self.displayedTracks count]) {
+            return nil;
+        }
+        SLTrack *t = self.displayedTracks[row];
+        NSString *key = [column identifier];
+        if ([key isEqual:kPlayingColumn]) {
+            static NSImage *speaker;
+            if (speaker == nil) {
+                speaker = [SLGlyphs imageNamed:@"speaker" size:12 color:nil];
+            }
+            return t == [self.playback currentTrack] ? speaker : nil;
+        }
+        if ([key isEqual:SLColumnRating]) {
+            return @([t stars]);
+        }
+        return [self textForTrack:t column:key row:row];
+    }
+    NSUInteger browser = [self.browserTables indexOfObjectIdenticalTo:table];
+    if (browser != NSNotFound) {
+        NSArray *values = self.browserValues[browser];
+        if (row == 0) {
+            NSArray *plural = @[@"Genres", @"Artists", @"Albums"];
+            NSArray *singular = @[@"Genre", @"Artist", @"Album"];
+            return [NSString stringWithFormat:@"All (%lu %@)", (unsigned long)[values count],
+                    [values count] == 1 ? singular[browser] : plural[browser]];
+        }
+        return (NSUInteger)row - 1 < [values count] ? values[row - 1] : nil;
+    }
+    return [self streamTable:table valueForColumn:column row:row];
+}
+
+- (void)tableView:(NSTableView *)table willDisplayCell:(id)cell
+   forTableColumn:(NSTableColumn *)column row:(NSInteger)row
+{
+    if ([self.browserTables indexOfObjectIdenticalTo:table] != NSNotFound
+        && [cell respondsToSelector:@selector(setFont:)]) {
+        [cell setFont:row == 0 ? [NSFont boldSystemFontOfSize:11] : [NSFont systemFontOfSize:11]];
+    }
+    if (table == self.songTable && [cell respondsToSelector:@selector(setTextColor:)]) {
+        SLTrack *t = (NSUInteger)row < [self.displayedTracks count] ? self.displayedTracks[row] : nil;
+        NSString *path = [t path];
+        // A song whose file is gone reads as gray
+        BOOL missing = path && ![[NSFileManager defaultManager] fileExistsAtPath:path];
+        [cell setTextColor:missing ? [NSColor grayColor] : [NSColor blackColor]];
+    }
+}
+
+- (BOOL)tableView:(NSTableView *)table shouldEditTableColumn:(NSTableColumn *)column row:(NSInteger)row
+{
+    return NO;
+}
+
+- (void)tableViewSelectionDidChange:(NSNotification *)n
+{
+    NSTableView *table = [n object];
+    if (table == self.songTable) {
+        [self syncFlowToSelection];
+        [self updateView];
+        return;
+    }
+    if ([self.browserTables indexOfObjectIdenticalTo:table] != NSNotFound) {
+        if (!self.refilteringBrowser) {
+            self.refilteringBrowser = YES;
+            [self refilter];
+            self.refilteringBrowser = NO;
+        }
+        return;
+    }
+    [self streamTableSelectionDidChange:table];
+}
+
+#pragma mark - Dragging songs
+
+- (void)writeTracks:(NSArray *)tracks toPasteboard:(NSPasteboard *)pboard
+{
+    NSMutableArray *paths = [NSMutableArray array];
+    for (SLTrack *t in tracks) {
+        if ([t path]) {
+            [paths addObject:[t path]];
+        }
+    }
+    [pboard declareTypes:@[SLTrackIDsPboardType, NSFilenamesPboardType] owner:nil];
+    [pboard setPropertyList:[tracks valueForKey:@"trackID"] forType:SLTrackIDsPboardType];
+    [pboard setPropertyList:paths forType:NSFilenamesPboardType];
+}
+
+- (NSArray *)tracksFromPasteboard:(NSPasteboard *)pboard
+{
+    if (![[pboard types] containsObject:SLTrackIDsPboardType]) {
+        return @[];
+    }
+    NSMutableArray *tracks = [NSMutableArray array];
+    for (id n in [pboard propertyListForType:SLTrackIDsPboardType]) {
+        SLTrack *t = [[self library] trackWithID:[n integerValue]];
+        if (t) {
+            [tracks addObject:t];
+        }
+    }
+    return tracks;
+}
+
+- (BOOL)tableView:(NSTableView *)table writeRowsWithIndexes:(NSIndexSet *)rows
+     toPasteboard:(NSPasteboard *)pboard
+{
+    if (table != self.songTable || [rows count] == 0) {
+        return NO;
+    }
+    [self writeTracks:[self tracksForRows:rows] toPasteboard:pboard];
+    self.draggedRows = rows;
+    return YES;
+}
+
+- (BOOL)canReorderPlaylist
+{
+    return self.selectedSource.kind == SLSourcePlaylist
+        && [self.sortKey isEqual:SLColumnPlaylistOrder] && self.sortAscending
+        && [[self.searchField stringValue] length] == 0
+        && [self.displayedTracks count] == [self.sourceTracks count];
+}
+
+- (NSDragOperation)tableView:(NSTableView *)table validateDrop:(id<NSDraggingInfo>)info
+                 proposedRow:(NSInteger)row proposedDropOperation:(NSTableViewDropOperation)op
+{
+    if (table != self.songTable) {
+        return NSDragOperationNone;
+    }
+    NSPasteboard *pboard = [info draggingPasteboard];
+    BOOL own = [info draggingSource] == self.songTable;
+    BOOL playlist = self.selectedSource.kind == SLSourcePlaylist;
+    if (own && !(playlist && [self canReorderPlaylist])) {
+        return NSDragOperationNone;
+    }
+    [table setDropRow:row dropOperation:NSTableViewDropAbove];
+    if (own) {
+        return NSDragOperationMove;
+    }
+    if ([[pboard types] containsObject:SLTrackIDsPboardType]) {
+        return playlist ? NSDragOperationCopy : NSDragOperationNone;
+    }
+    if ([[pboard types] containsObject:NSFilenamesPboardType]
+        && self.selectedSource.kind != SLSourceSmartPlaylist) {
+        return NSDragOperationCopy;
+    }
+    return NSDragOperationNone;
+}
+
+- (BOOL)tableView:(NSTableView *)table acceptDrop:(id<NSDraggingInfo>)info
+              row:(NSInteger)row dropOperation:(NSTableViewDropOperation)op
+{
+    NSPasteboard *pboard = [info draggingPasteboard];
+    SLPlaylist *playlist = self.selectedSource.kind == SLSourcePlaylist ? self.selectedSource.playlist : nil;
+    if ([info draggingSource] == self.songTable && playlist && self.draggedRows) {
+        [[self library] moveRows:self.draggedRows inPlaylist:playlist toIndex:(NSUInteger)row];
+        self.draggedRows = nil;
+        return YES;
+    }
+    NSArray *tracks = [self tracksFromPasteboard:pboard];
+    if ([tracks count] > 0 && playlist) {
+        [[self library] addTracks:tracks toPlaylist:playlist atIndex:(NSUInteger)row];
+        return YES;
+    }
+    NSArray *files = [pboard propertyListForType:NSFilenamesPboardType];
+    if ([files count] > 0) {
+        [self.importer addPaths:files toPlaylist:playlist];
+        return YES;
+    }
+    return NO;
+}
+
+#pragma mark - Album Flow
+
+- (NSUInteger)numberOfItemsInItemFlowView:(ItemFlowView *)view
+{
+    return [self.albums count];
+}
+
+- (NSImage *)itemFlowView:(ItemFlowView *)view imageAtIndex:(NSUInteger)index
+{
+    return index < [self.albums count] ? [self.store artworkForAlbum:self.albums[index]] : nil;
+}
+
+- (void)itemFlowView:(ItemFlowView *)view didSelectItemAtIndex:(NSUInteger)index
+{
+    if (self.suppressFlowSelection || index >= [self.albums count]) {
+        return;
+    }
+    // Browsing the covers walks the list along: the album's songs are chosen
+    SLAlbum *album = self.albums[index];
+    NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
+    for (SLTrack *t in album.tracks) {
+        NSUInteger row = [self.displayedTracks indexOfObjectIdenticalTo:t];
+        if (row != NSNotFound) {
+            [rows addIndex:row];
+        }
+    }
+    self.suppressFlowSelection = YES;
+    [self.songTable selectRowIndexes:rows byExtendingSelection:NO];
+    if ([rows count] > 0) {
+        [self.songTable scrollRowToVisible:[rows lastIndex]];
+        [self.songTable scrollRowToVisible:[rows firstIndex]];
+    }
+    self.suppressFlowSelection = NO;
+}
+
+- (void)syncFlowToSelection
+{
+    if (self.suppressFlowSelection || ![self.viewState showsFlow]) {
+        return;
+    }
+    NSArray *selected = [self tracksForRows:[self.songTable selectedRowIndexes]];
+    SLTrack *track = [selected firstObject] ?: [self.playback currentTrack];
+    if (track == nil) {
+        return;
+    }
+    NSUInteger i;
+    for (i = 0; i < [self.albums count]; i++) {
+        if ([[self.albums[i] tracks] indexOfObjectIdenticalTo:track] != NSNotFound) {
+            if ([self.flowView selectedIndex] != i) {
+                self.suppressFlowSelection = YES;
+                [self.flowView setSelectedIndex:i];
+                self.suppressFlowSelection = NO;
+            }
+            return;
+        }
+    }
+}
+
+#pragma mark - Album grid
+
+- (NSImage *)albumGridView:(SLAlbumGridView *)view imageForAlbumAtIndex:(NSUInteger)index
+{
+    return index < [self.albums count] ? [self.store artworkForAlbum:self.albums[index]] : nil;
+}
+
+- (void)albumGridView:(SLAlbumGridView *)view didSelectAlbumAtIndex:(NSUInteger)index
+{
+    [self updateView];
+}
+
+- (void)albumGridView:(SLAlbumGridView *)view playAlbumAtIndex:(NSUInteger)index
+{
+    if (index < [self.albums count]) {
+        NSArray *tracks = [self.albums[index] tracks];
+        [self.playback playTracks:tracks startingAt:[tracks firstObject] source:self.selectedSource];
+    }
+}
+
+@end

@@ -1,0 +1,156 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#ifndef SLMainWindowController_Private_h
+#define SLMainWindowController_Private_h
+
+#import "SLMainWindowController.h"
+#import "SLViewState.h"
+#import "SLSongList.h"
+#import "SLStatusDisplay.h"
+#import "SLSongTableView.h"
+#import "SLAlbumGridView.h"
+#import "ItemFlowView.h"
+
+@class SLLibrary;
+@class SLPlaylist;
+
+/// The pasteboard type of songs dragged within the program: track IDs.
+extern NSString *const SLTrackIDsPboardType;
+
+/// One row of the source list.
+@interface SLSourceItem : NSObject
+@property (nonatomic, assign) SLSourceKind kind;
+@property (nonatomic, assign) BOOL group;
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic, strong) SLPlaylist *playlist;
+@property (nonatomic, strong) NSMutableArray *children;
+@end
+
+@interface SLMainWindowController () <SLStatusDisplayDelegate, SLSongTableViewActions,
+    NSSplitViewDelegate, NSTextFieldDelegate>
+
+@property (nonatomic, strong) SLLibraryStore *store;
+@property (nonatomic, strong) SLPlaybackController *playback;
+@property (nonatomic, strong) SLImporter *importer;
+@property (nonatomic, readonly) SLLibrary *library;
+
+// Top bar
+@property (nonatomic, strong) NSView *topBar;
+@property (nonatomic, strong) NSButton *previousButton;
+@property (nonatomic, strong) NSButton *playButton;
+@property (nonatomic, strong) NSButton *nextButton;
+@property (nonatomic, strong) NSSlider *volumeSlider;
+@property (nonatomic, strong) SLStatusDisplay *display;
+@property (nonatomic, strong) NSSegmentedControl *viewModeControl;
+@property (nonatomic, strong) NSSearchField *searchField;
+
+// Sources
+@property (nonatomic, strong) NSSplitView *splitView;
+@property (nonatomic, strong) NSView *sourcePane;
+@property (nonatomic, strong) NSOutlineView *sourceList;
+@property (nonatomic, strong) NSScrollView *sourceScroll;
+@property (nonatomic, strong) NSImageView *artworkView;
+@property (nonatomic, strong) NSMutableArray *sourceGroups;
+@property (nonatomic, strong) SLSourceItem *selectedSource;
+
+// Songs
+@property (nonatomic, strong) NSView *contentPane;
+@property (nonatomic, strong) NSView *browserPane;
+@property (nonatomic, strong) NSArray *browserTables;   // genre, artist, album
+@property (nonatomic, strong) NSArray *browserValues;   // NSArray per column
+@property (nonatomic, strong) ItemFlowView *flowView;
+@property (nonatomic, strong) NSScrollView *songScroll;
+@property (nonatomic, strong) SLSongTableView *songTable;
+@property (nonatomic, strong) NSScrollView *gridScroll;
+@property (nonatomic, strong) SLAlbumGridView *gridView;
+@property (nonatomic, strong) NSScrollView *stationScroll;
+@property (nonatomic, strong) SLSongTableView *stationTable;
+@property (nonatomic, strong) NSView *podcastPane;
+@property (nonatomic, strong) SLSongTableView *showTable;
+@property (nonatomic, strong) SLSongTableView *episodeTable;
+
+// Bottom bar
+@property (nonatomic, strong) NSView *bottomBar;
+@property (nonatomic, strong) NSButton *addPlaylistButton;
+@property (nonatomic, strong) NSButton *shuffleButton;
+@property (nonatomic, strong) NSButton *repeatButton;
+@property (nonatomic, strong) NSButton *artworkButton;
+@property (nonatomic, strong) NSButton *browserButton;
+@property (nonatomic, strong) NSButton *subscribeButton;
+@property (nonatomic, strong) NSTextField *statusLabel;
+
+// What the list shows
+@property (nonatomic, copy) NSArray *sourceTracks;     // before search and browser
+@property (nonatomic, copy) NSArray *displayedTracks;  // the rows
+@property (nonatomic, copy) NSArray *albums;           // of the rows, for flow and grid
+@property (nonatomic, copy) NSString *sortKey;
+@property (nonatomic, assign) BOOL sortAscending;
+@property (nonatomic, assign) SLViewMode viewMode;
+@property (nonatomic, assign) BOOL browserWanted;
+@property (nonatomic, assign) BOOL artworkWanted;
+@property (nonatomic, assign) BOOL showsRemaining;
+@property (nonatomic, assign) NSUInteger subtitleTick;
+@property (nonatomic, assign) BOOL suppressFlowSelection;
+@property (nonatomic, strong) SLViewState *viewState;
+@property (nonatomic, copy) NSString *importStatus;
+@property (nonatomic, assign) BOOL refilteringBrowser;
+@property (nonatomic, strong) NSIndexSet *draggedRows;
+@property (nonatomic, strong) NSArray *podcastShows;     // what the show list lists
+@property (nonatomic, strong) NSArray *podcastEpisodes;
+@property (nonatomic, assign) BOOL stationsRequested;
+
+// Shared, in SLMainWindowController.m
+- (void)updateView;
+- (void)layoutContent;
+- (NSButton *)barButtonWithGlyph:(NSString *)glyph action:(SEL)action toolTip:(NSString *)tip;
+- (NSScrollView *)scrollViewWithTable:(NSTableView *)table;
+
+@end
+
+/// The source list (SLMainWindowController+Sources.m)
+// No protocols named: GNUstep declares every outline view method required
+@interface SLMainWindowController (Sources)
+- (void)buildSourceList;
+- (void)reloadSources;
+- (void)selectSourceItem:(SLSourceItem *)item;
+- (SLSourceItem *)itemForPlaylist:(SLPlaylist *)playlist;
+- (SLPlaylist *)selectedPlaylist;
+@end
+
+/// The song list, the browser, Album Flow and the grid
+/// (SLMainWindowController+Songs.m)
+@interface SLMainWindowController (Songs) <NSTableViewDataSource, NSTableViewDelegate,
+    SLAlbumGridViewDelegate, ItemFlowViewDataSource, ItemFlowViewDelegate>
+- (void)buildSongViews;
+- (void)reloadSongs;
+- (void)refilter;
+- (void)loadColumnSettings;
+- (void)saveColumnSettings;
+- (NSArray *)tracksForRows:(NSIndexSet *)rows;
+- (void)playSelectionOrList;
+- (void)selectTrackInList:(SLTrack *)track;
+- (void)syncFlowToSelection;
+- (BOOL)canReorderPlaylist;
+- (void)writeTracks:(NSArray *)tracks toPasteboard:(NSPasteboard *)pboard;
+- (NSArray *)tracksFromPasteboard:(NSPasteboard *)pboard;
+@end
+
+/// Radio and podcasts (SLMainWindowController+Streams.m)
+@interface SLMainWindowController (Streams)
+- (void)buildStreamViews;
+- (void)reloadStreams;
+- (void)searchStreams:(NSString *)text;
+- (NSInteger)streamRowCount;
+- (BOOL)isStreamTable:(NSTableView *)table;
+- (NSInteger)numberOfRowsInStreamTable:(NSTableView *)table;
+- (id)streamTable:(NSTableView *)table valueForColumn:(NSTableColumn *)column row:(NSInteger)row;
+- (void)streamTableSelectionDidChange:(NSTableView *)table;
+- (void)streamTableDoubleClicked:(NSTableView *)table;
+- (IBAction)subscribeToPodcast:(id)sender;
+@end
+
+#endif /* SLMainWindowController_Private_h */

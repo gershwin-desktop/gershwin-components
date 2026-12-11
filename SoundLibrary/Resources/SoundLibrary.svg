@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Copyright (c) 2026 Simon Peter; SPDX-License-Identifier: BSD-2-Clause -->
+  <defs>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3efe6"/>
+      <stop offset="1" stop-color="#cfc6b4"/>
+    </linearGradient>
+    <radialGradient id="vinyl" cx="45%" cy="40%" r="65%">
+      <stop offset="0" stop-color="#4a4a4a"/>
+      <stop offset="1" stop-color="#111111"/>
+    </radialGradient>
+    <linearGradient id="label" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6a13a"/>
+      <stop offset="1" stop-color="#d9661c"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="14" width="78" height="100" rx="6" fill="url(#box)" stroke="#8a806c" stroke-width="2"/>
+  <rect x="16" y="24" width="62" height="6" rx="2" fill="#b9ae98"/>
+  <rect x="16" y="36" width="48" height="6" rx="2" fill="#b9ae98"/>
+  <circle cx="80" cy="70" r="42" fill="url(#vinyl)" stroke="#000" stroke-width="1.5"/>
+  <circle cx="80" cy="70" r="34" fill="none" stroke="#5a5a5a" stroke-width="0.8"/>
+  <circle cx="80" cy="70" r="27" fill="none" stroke="#5a5a5a" stroke-width="0.8"/>
+  <circle cx="80" cy="70" r="16" fill="url(#label)" stroke="#8c3d0c" stroke-width="1"/>
+  <circle cx="80" cy="70" r="2.5" fill="#1a1a1a"/>
+  <path d="M30 96 L30 60 L48 54 L48 62 L36 66 L36 98 A7 6 0 1 1 30 96 Z" fill="#2d5aa8" stroke="#163066" stroke-width="1"/>
+</svg>
