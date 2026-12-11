@@ -351,6 +351,18 @@ verify_reason(long result)
 }
 
 /* TLS over a connected socket; the socket is the driver's on success, still the caller's on failure */
+/* the name the certificate must carry: OpenSSL 4 replaced SSL_set1_host with SSL_set1_dnsname, which LibreSSL and
+ * the OpenSSL 3 of the other systems do not have */
+static int
+expect_host(SSL *ssl, const char *host)
+{
+#if defined(OPENSSL_VERSION_MAJOR) && OPENSSL_VERSION_MAJOR >= 4 && !defined(LIBRESSL_VERSION_NUMBER)
+	return SSL_set1_dnsname(ssl, host);
+#else
+	return SSL_set1_host(ssl, host);
+#endif
+}
+
 static mailstream_low *
 tls_open(int fd, const char *host, int timeout_s, char *err, size_t errlen)
 {
@@ -371,7 +383,7 @@ tls_open(int fd, const char *host, int timeout_s, char *err, size_t errlen)
 	cache_key(fd, host, t->key, sizeof(t->key));
 	t->ssl = SSL_new(ctx);
 	if (t->ssl == NULL || SSL_set_fd(t->ssl, fd) != 1 || SSL_set_tlsext_host_name(t->ssl, host) != 1
-	    || SSL_set1_host(t->ssl, host) != 1 || SSL_set_ex_data(t->ssl, key_index, t->key) != 1) {
+	    || expect_host(t->ssl, host) != 1 || SSL_set_ex_data(t->ssl, key_index, t->key) != 1) {
 		snprintf(err, errlen, "TLS setup failed");
 		goto fail;
 	}
