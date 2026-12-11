@@ -16,8 +16,13 @@
 /* "status": nil when the daemon reports no controller. */
 + (BluetoothAdapterState *)adapterStateFromStatusOutput:(NSString *)text;
 
+/* The battery of each connected device that reports one, by address,
+   from the "connected:" lines of "status". */
++ (NSDictionary *)batteriesFromStatusOutput:(NSString *)text;
+
 /* A table with a header line, as "list" and "scan" print: one dictionary
-   per row, keyed by the header's words. Empty for "no paired devices" and
+   per row, keyed by the header's words; "<WORD> filled" is set when the
+   field fills its column, so the tool may have cut it. Empty for "no paired devices" and
    "no devices found". */
 + (NSArray *)rowsFromTableOutput:(NSData *)output;
 

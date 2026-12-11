@@ -38,6 +38,7 @@
 @synthesize address;
 @synthesize name;
 @synthesize kind;
+@synthesize nameTruncated;
 @synthesize paired;
 @synthesize connected;
 @synthesize trusted;
@@ -65,7 +66,7 @@
 - (NSString *)displayName
 {
     if ([name length] > 0) {
-        return name;
+        return nameTruncated ? [name stringByAppendingString:@"..."] : name;
     }
     return address;
 }

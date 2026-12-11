@@ -58,8 +58,11 @@ int main(void)
         PASS([[backend knownDevices] count] == 0, "nothing is paired yet");
 
         NSArray *found = [backend scanForDevices:12];
-        PASS([found count] == 2, "the scan finds two devices");
-        PASS_EQUAL(lastCall(), @"scan -t 12", "the scan time is passed on");
+        PASS([found count] == 3, "the scan finds three devices");
+        PASS_EQUAL([(BluetoothDevice *)[found objectAtIndex:2] name], @"Long name of device 66:66:66:66:66:66",
+                   "a name the scan table cut is completed with \"device\"");
+        PASS([readState(@"calls") rangeOfString:@"scan -t 12\n"].location != NSNotFound,
+             "the scan time is passed on");
         PASS_EQUAL([(BluetoothDevice *)[found objectAtIndex:0] kind], @"Mouse", "with their kinds");
 
         PASS([backend setPowered:NO] && [lastCall() isEqualToString:@"power off"], "power off");
@@ -113,8 +116,17 @@ int main(void)
         PASS([paired count] == 3, "three devices are paired now");
         PASS([[paired objectAtIndex:0] paired] && [[paired objectAtIndex:0] trusted],
              "listed as paired, with auto-connect");
-        PASS_EQUAL([[paired objectAtIndex:0] name], @"Device 11:11:11:11:11:11", "with the whole name");
-        PASS([[paired objectAtIndex:0] batteryPercent] == 75, "and the battery from \"device\"");
+        PASS_EQUAL([[paired objectAtIndex:0] name], @"Long name of device 11:11:11:11:11:11",
+                   "with the whole name, not the one the list cut");
+        PASS(![[paired objectAtIndex:0] nameTruncated], "which is known to be whole");
+
+        [backend adapterState];
+        [@"" writeToFile:[stateDir stringByAppendingPathComponent:@"calls"] atomically:NO
+                encoding:NSUTF8StringEncoding error:NULL];
+        paired = [backend knownDevices];
+        PASS_EQUAL(readState(@"calls"), @"list\n", "polling again asks for no names it already has");
+        PASS([[paired objectAtIndex:0] batteryPercent] == 64, "and takes the battery from \"status\"");
+        PASS([[paired objectAtIndex:1] batteryPercent] == -1, "a disconnected device shows none");
     }
     END_SET("pairing")
 

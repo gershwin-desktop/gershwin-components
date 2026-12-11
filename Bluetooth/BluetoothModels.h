@@ -42,6 +42,7 @@
     NSString *address;
     NSString *name;
     NSString *kind;
+    BOOL nameTruncated;
     BOOL paired;
     BOOL connected;
     BOOL trusted;
@@ -51,6 +52,9 @@
 
 @property (copy) NSString *address;
 @property (copy) NSString *name;
+/* Set when name is only the start of the device's name, as a tool cut
+   it to a column, and the whole name could not be had. */
+@property (assign) BOOL nameTruncated;
 /* User-facing device kind ("Headphones", "Keyboard"), nil when unknown. */
 @property (copy) NSString *kind;
 @property (assign) BOOL paired;
@@ -62,6 +66,8 @@
 @property (assign) NSInteger batteryPercent;
 @property (copy) NSString *profiles;
 
+/* The name, marked with "..." when it is only its start; else the
+   address. */
 - (NSString *)displayName;
 
 @end

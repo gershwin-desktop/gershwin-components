@@ -18,6 +18,11 @@
 @interface NextBSDBluetoothBackend : NSObject <BluetoothBackend>
 {
     NSString *toolPath;
+    /* Whole names from "device", by address: the tables cut names, and
+       asking for each row on every poll would cost a run per device. */
+    NSMutableDictionary *fullNames;
+    /* The batteries the last "status" printed, by address. */
+    NSDictionary *lastBatteries;
 }
 
 /* Whether this is NextBSD, or a system with its bluetooth(8). */

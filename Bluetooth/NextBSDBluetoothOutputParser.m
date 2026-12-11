@@ -30,6 +30,34 @@ static NSString *nameOrNil(NSString *name)
 
 @implementation NextBSDBluetoothOutputParser
 
++ (NSDictionary *)batteriesFromStatusOutput:(NSString *)text
+{
+    NSMutableDictionary *batteries = [NSMutableDictionary dictionary];
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        /* "connected:     <name> <address> (<profiles>), battery 80%" */
+        if (![line hasPrefix:@"connected:"]) {
+            continue;
+        }
+        NSRange battery = [line rangeOfString:@"), battery " options:NSBackwardsSearch];
+        NSRange open = [line rangeOfString:@" (" options:NSBackwardsSearch];
+        if (battery.location == NSNotFound || open.location == NSNotFound
+            || open.location > battery.location) {
+            continue;
+        }
+        NSString *before = [line substringToIndex:open.location];
+        NSRange space = [before rangeOfString:@" " options:NSBackwardsSearch];
+        if (space.location == NSNotFound) {
+            continue;
+        }
+        NSString *address = [before substringFromIndex:NSMaxRange(space)];
+        NSInteger percent = [[line substringFromIndex:NSMaxRange(battery)] integerValue];
+        if ([address length] >= 17 && percent >= 0 && percent <= 100) {
+            [batteries setObject:[NSNumber numberWithInteger:percent] forKey:address];
+        }
+    }
+    return batteries;
+}
+
 + (BluetoothAdapterState *)adapterStateFromStatusOutput:(NSString *)text
 {
     BluetoothAdapterState *state = nil;
@@ -152,6 +180,12 @@ static NSString *nameOrNil(NSString *name)
                 to = lineLength;
             }
             NSString *field = @"";
+            /* A field that reaches the separator filled its column, so the
+               tool may have cut it there. */
+            if (c + 1 < count && to == [[starts objectAtIndex:c + 1] unsignedIntegerValue]
+                && to >= 2 && to - 2 >= from && line[to - 2] != ' ') {
+                [row setObject:@"yes" forKey:[[names objectAtIndex:c] stringByAppendingString:@" filled"]];
+            }
             if (from < to) {
                 field = [BluetoothCommand stringFromData:[NSData dataWithBytes:line + from length:to - from]];
                 field = [field stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
@@ -172,6 +206,7 @@ static NSString *nameOrNil(NSString *name)
         BluetoothDevice *device = [[[BluetoothDevice alloc] init] autorelease];
         [device setAddress:[row objectForKey:@"ADDRESS"]];
         [device setName:nameOrNil([row objectForKey:@"NAME"])];
+        [device setNameTruncated:[device name] != nil && [row objectForKey:@"NAME filled"] != nil];
         unsigned int cod = 0;
         [[NSScanner scannerWithString:[row objectForKey:@"CLASS"] ?: @""] scanHexInt:&cod];
         [device setKind:BluetoothKindName(cod, 0)];
@@ -191,6 +226,7 @@ static NSString *nameOrNil(NSString *name)
         BluetoothDevice *device = [[[BluetoothDevice alloc] init] autorelease];
         [device setAddress:[row objectForKey:@"ADDRESS"]];
         [device setName:nameOrNil([row objectForKey:@"NAME"])];
+        [device setNameTruncated:[device name] != nil && [row objectForKey:@"NAME filled"] != nil];
         [device setKind:[self kindFromToolKind:[row objectForKey:@"CLASS"]]];
         [device setPaired:[[row objectForKey:@"PAIRED"] isEqualToString:@"yes"]];
         [devices addObject:device];
@@ -210,6 +246,7 @@ static NSString *nameOrNil(NSString *name)
             /* "list" cuts names to its column; this one is whole. */
             if (nameOrNil(value) != nil) {
                 [device setName:value];
+                [device setNameTruncated:NO];
             }
         } else if ([key isEqualToString:@"class"]) {
             unsigned int cod = 0;

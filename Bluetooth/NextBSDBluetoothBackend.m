@@ -23,6 +23,7 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
 - (BluetoothCommandResult *)run:(NSArray *)arguments timeout:(NSTimeInterval)timeout;
 - (NSString *)errorOf:(BluetoothCommandResult *)result fallback:(NSString *)fallback;
 - (BluetoothPairingStep *)waitForPairingWithDevice:(NSString *)address seconds:(NSTimeInterval)seconds;
+- (void)completeNamesOfDevices:(NSArray *)devices;
 @end
 
 @implementation NextBSDBluetoothBackend
@@ -51,6 +52,8 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
     self = [super init];
     if (self) {
         toolPath = [path copy];
+        fullNames = [[NSMutableDictionary alloc] init];
+        lastBatteries = [[NSDictionary alloc] init];
     }
     return self;
 }
@@ -58,6 +61,8 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
 - (void)dealloc
 {
     [toolPath release];
+    [fullNames release];
+    [lastBatteries release];
     [super dealloc];
 }
 
@@ -118,7 +123,41 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
         }
         return nil;
     }
+    /* The pane reads the devices right after the adapter, so the
+       batteries "status" prints come for free. */
+    [lastBatteries release];
+    lastBatteries = [[NextBSDBluetoothOutputParser batteriesFromStatusOutput:[result outputString]] retain];
     return [NextBSDBluetoothOutputParser adapterStateFromStatusOutput:[result outputString]];
+}
+
+/* A cached whole name stays good while the table still shows its start:
+   a device renamed to something else gets asked again. */
+- (void)completeNamesOfDevices:(NSArray *)devices
+{
+    for (BluetoothDevice *device in devices) {
+        if (![device nameTruncated]) {
+            continue;
+        }
+        NSString *address = [device address];
+        NSString *whole = [fullNames objectForKey:address];
+        if (whole == nil || ![whole hasPrefix:[device name]]) {
+            BluetoothCommandResult *one = [self run:[NSArray arrayWithObjects:@"device", address, nil]
+                                            timeout:10.0];
+            if (![one succeeded]) {
+                /* Shown marked as cut, and asked again next time. */
+                continue;
+            }
+            BluetoothDevice *probe = [[[BluetoothDevice alloc] init] autorelease];
+            [NextBSDBluetoothOutputParser applyDeviceOutput:[one outputString] toDevice:probe];
+            whole = [probe name];
+            if (whole == nil) {
+                continue;
+            }
+            [fullNames setObject:whole forKey:address];
+        }
+        [device setName:whole];
+        [device setNameTruncated:NO];
+    }
 }
 
 - (NSArray *)knownDevices
@@ -128,13 +167,11 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
         return [NSArray array];
     }
     NSArray *devices = [NextBSDBluetoothOutputParser devicesFromListOutput:[result output]];
-    /* "list" cuts names to its column and leaves out the battery; "device"
-       has both, and is answered by bluetoothd from memory. */
+    [self completeNamesOfDevices:devices];
     for (BluetoothDevice *device in devices) {
-        BluetoothCommandResult *one = [self run:[NSArray arrayWithObjects:@"device", [device address], nil]
-                                        timeout:10.0];
-        if ([one succeeded]) {
-            [NextBSDBluetoothOutputParser applyDeviceOutput:[one outputString] toDevice:device];
+        NSNumber *battery = [lastBatteries objectForKey:[device address]];
+        if (battery != nil && [device connected]) {
+            [device setBatteryPercent:[battery integerValue]];
         }
     }
     return devices;
@@ -168,7 +205,9 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
     if (![result succeeded]) {
         return [NSArray array];
     }
-    return [NextBSDBluetoothOutputParser devicesFromScanOutput:[result output]];
+    NSArray *devices = [NextBSDBluetoothOutputParser devicesFromScanOutput:[result output]];
+    [self completeNamesOfDevices:devices];
+    return devices;
 }
 
 - (BluetoothPairingStep *)pairDevice:(NSString *)address
@@ -251,6 +290,7 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
 
 - (NSString *)removeDevice:(NSString *)address
 {
+    [fullNames removeObjectForKey:address];
     return [self errorOf:[self run:[NSArray arrayWithObjects:@"unpair", address, nil] timeout:15.0]
                 fallback:@"Removing failed"];
 }

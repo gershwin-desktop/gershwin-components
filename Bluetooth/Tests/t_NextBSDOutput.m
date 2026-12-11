@@ -60,6 +60,16 @@ int main(void)
         PASS_EQUAL([s name], @"thinkpad-t460s", "name is read");
         PASS([s note] == nil, "a working controller has no note");
 
+        NSDictionary *batteries = [NextBSDBluetoothOutputParser batteriesFromStatusOutput:
+            [status stringByAppendingString:
+             @"connected:     MX (Master) 3 F4:73:35:12:34:56/random (HOGP), battery 64%\n"
+             @"connected:     Keys C8:2E:47:11:22:33/random (HOGP)\n"]];
+        PASS([batteries count] == 2, "each connected device with a battery is read");
+        PASS_EQUAL([batteries objectForKey:@"B8:D5:0B:12:34:56"], [NSNumber numberWithInt:80],
+                   "a headset's battery");
+        PASS_EQUAL([batteries objectForKey:@"F4:73:35:12:34:56/random"], [NSNumber numberWithInt:64],
+                   "a name with parentheses does not hide the address");
+
         PASS([NextBSDBluetoothOutputParser adapterStateFromStatusOutput:
               @"state:         idle (no controller)\npower:         on\npaired:        0\ncontrollers:   none\n"] == nil,
              "no controller gives nil");
@@ -97,18 +107,22 @@ int main(void)
         BluetoothDevice *mouse = [devices objectAtIndex:0];
         PASS_EQUAL([mouse address], @"F4:73:35:12:34:56/random", "an LE random address keeps its suffix");
         PASS_EQUAL([mouse name], @"MX Master 3", "the name is read");
+        PASS(![mouse nameTruncated], "a short name is whole");
         PASS([mouse paired] && [mouse connected] && [mouse trusted], "paired, connected, auto-connect");
         PASS_EQUAL([mouse profiles], @"HOGP", "the profiles are read");
         PASS([mouse kind] == nil, "an LE device has no class in the list");
 
         BluetoothDevice *beats = [devices objectAtIndex:1];
         PASS_EQUAL([beats name], @"Beats Studio Pro Wireles", "a long name is cut where the tool cuts it");
+        PASS([beats nameTruncated], "and known to be cut");
+        PASS_EQUAL([beats displayName], @"Beats Studio Pro Wireles...", "so it is never shown as if whole");
         PASS_EQUAL([beats kind], @"Headphones", "the class gives the kind");
         PASS(![beats connected] && ![beats trusted], "disconnected, no auto-connect");
         PASS([beats profiles] == nil, "no profiles");
 
         BluetoothDevice *cut = [devices objectAtIndex:2];
         PASS_EQUAL([cut name], @"Bose QuietComfort Kopfh", "a name cut inside a character loses that character only");
+        PASS([cut nameTruncated], "and is known to be cut too");
         PASS_EQUAL([cut kind], @"Headset", "columns after a cut name are still found");
         PASS([cut connected] && [cut trusted], "and read");
         PASS_EQUAL([cut profiles], @"A2DPSink,AVRCP", "up to the last one");
@@ -160,6 +174,7 @@ int main(void)
             @"  battery:     80% (hands-free)\n"
                                               toDevice:d];
         PASS_EQUAL([d name], @"Beats Studio Pro Wireless Headphones", "the whole name replaces the cut one");
+        PASS(![d nameTruncated], "and is whole");
         PASS([d paired] && [d connected], "paired and connected");
         PASS_EQUAL([d kind], @"Headphones", "the class gives the kind");
         PASS_EQUAL([d profiles], @"A2DPSink,AVRCP,HFP", "profiles are read");

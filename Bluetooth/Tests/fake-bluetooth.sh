@@ -40,6 +40,9 @@ status)
 	fi
 	printf 'state:         active\npower:         on\ndiscoverable:  off\n'
 	printf 'auto-connect:  on\npaired:        %d\n' "$(wc -l < "$dir/paired")"
+	if is_paired 11:11:11:11:11:11; then
+		printf 'connected:     Device 11:11:11:11:11:11 11:11:11:11:11:11 (HOGP), battery 64%%\n'
+	fi
 	printf '\ncontroller:    ubt0\n  transport:   USB 8087:0a2b\n  state:       on\n'
 	printf '  address:     A4:34:D9:01:02:03\n  name:        fake\n'
 	printf '  powered:     on\n  discoverable: off\n  features:    SSP LE EIR\n'
@@ -51,7 +54,11 @@ list)
 	fi
 	printf '%-24s %-24s %-6s %-8s %-4s %-12s %s\n' ADDRESS NAME CLASS LINK AUTO STATE PROFILES
 	while read -r a; do
-		printf '%-24s %-24.24s %06x %-8s %-4s %-12s %s\n' "$a" "Device $a" 2360344 BR/EDR yes disconnected -
+		state=disconnected
+		if [ "$a" = 11:11:11:11:11:11 ]; then
+			state=connected
+		fi
+		printf '%-24s %-24.24s %06x %-8s %-4s %-12s %s\n' "$a" "Long name of device $a" 2360344 BR/EDR yes $state -
 	done < "$dir/paired"
 	;;
 scan)
@@ -59,6 +66,8 @@ scan)
 	printf '%-24s %-28s %-15s %-6s %-12s %s\n' ADDRESS NAME CLASS LINK SIGNAL PAIRED
 	printf '%-24s %-28.28s %-15s %-6s %-12s %s\n' 11:11:11:11:11:11 "MX Master 3" mouse LE "***  -58" no
 	printf '%-24s %-28.28s %-15s %-6s %-12s %s\n' 22:22:22:22:22:22 Phone phone BR/EDR "**   -66" no
+	printf '%-24s %-28.28s %-15s %-6s %-12s %s\n' 66:66:66:66:66:66 "Long name of device 66:66:66:66:66:66" \
+	    speaker BR/EDR "*    -77" no
 	;;
 pair)
 	case "$2" in
@@ -97,7 +106,7 @@ confirm)
 	;;
 device)
 	echo "$2"
-	echo "  name:        Device $2"
+	echo "  name:        Long name of device $2"
 	echo "  class:       240418 headphones"
 	if is_paired "$2"; then
 		echo "  paired:      yes"
