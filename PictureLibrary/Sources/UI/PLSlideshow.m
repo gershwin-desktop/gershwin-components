@@ -12,6 +12,7 @@
 #import "PLPhoto.h"
 #import "PLRender.h"
 #import "PLThumbnailCache.h"
+#import "PLSoundtrackPlayer.h"
 #import <GNUstepGUI/GSDisplayServer.h>
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
@@ -24,6 +25,8 @@ static const NSTimeInterval kFrameSeconds = 1.0 / 60.0;
 static const NSTimeInterval kQuickTransitionSeconds = 0.5;
 /// The show ends by fading to black, at least this long.
 static const NSTimeInterval kEndFadeSeconds = 1.0;
+/// The music fades out this long when the show ends.
+static const NSTimeInterval kMusicFadeSeconds = 2.0;
 /// How long the help line stays after the mouse moved, and how long it
 /// then takes to fade.
 static const NSTimeInterval kOverlaySeconds = 3.0;
@@ -141,6 +144,7 @@ static void AskForFullScreen(NSWindow *window)
     NSUInteger _startIndex;
     PLThumbnailCache *_thumbnails;
     PLSlideshowSettings *_settings;
+    PLSoundtrackPlayer *_soundtrack;
     PLSlideWindow *_window;
     NSView<PLSlideRendering> *_view;
     NSTimer *_timer;
@@ -181,9 +185,11 @@ static void AskForFullScreen(NSWindow *window)
 
 - (instancetype)initWithPhotos:(NSArray *)photos start:(NSUInteger)start
                     thumbnails:(PLThumbnailCache *)thumbnails settings:(PLSlideshowSettings *)settings
+                    soundtrack:(PLSoundtrackPlayer *)soundtrack
 {
     self = [super init];
     if (self) {
+        _soundtrack = soundtrack;
         _photos = [photos copy];
         _startIndex = start < [photos count] ? start : 0;
         _thumbnails = thumbnails;
@@ -240,11 +246,16 @@ static void AskForFullScreen(NSWindow *window)
     _order = PLSlideshowOrder([_photos count], _startIndex, _settings.shuffle, seed);
     _position = 0;
     _slotSeconds = MAX(_settings.transitionSeconds + 0.5, _settings.secondsPerPhoto);
+    if (_settings.fitToMusic && _soundtrack.length > 0) {
+        _slotSeconds = PLSlideSecondsToFit([_order count], _soundtrack.length, _settings.transitionSeconds,
+                                           PLSlideFitMinimumSeconds, PLSlideFitMaximumSeconds, _slotSeconds);
+    }
     _strength = _settings.panAndZoom ? PLPanZoomStrength(_settings.panZoomAmount) : 0;
     _clockOrigin = monotonicSeconds();
     [self showOverlay];
     [self updatePictures];
     [self drawFrame];
+    [_soundtrack start];
     _timer = [NSTimer timerWithTimeInterval:kFrameSeconds target:self selector:@selector(tick:) userInfo:nil
                                     repeats:YES];
     // Also while a menu or a modal panel runs, so the show never stalls
@@ -262,6 +273,8 @@ static void AskForFullScreen(NSWindow *window)
     [_timer invalidate];
     _timer = nil;
     [self setCursorHidden:NO];
+    [_soundtrack fadeOutAndStopAfter:kMusicFadeSeconds];
+    _soundtrack = nil;
     [_view finishDrawing];
     [_window orderOut:nil];
     PLPhoto *photo = nil;
@@ -290,9 +303,11 @@ static void AskForFullScreen(NSWindow *window)
     if (_paused) {
         _pausedTotal += monotonicSeconds() - _pausedAt;
         _paused = NO;
+        [_soundtrack resume];
     } else {
         _pausedAt = monotonicSeconds();
         _paused = YES;
+        [_soundtrack pause];
     }
     [self showOverlay];
 }
@@ -445,6 +460,9 @@ static void AskForFullScreen(NSWindow *window)
 - (void)beginEnding
 {
     _ending = YES;
+    // The music fades with the last photo
+    [_soundtrack fadeOutAndStopAfter:kMusicFadeSeconds];
+    _soundtrack = nil;
     _outgoing = _current;
     _current = nil;
     _transitioning = YES;

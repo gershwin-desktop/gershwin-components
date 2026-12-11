@@ -6,11 +6,13 @@
 
 #import "PLSlideshowPanel.h"
 #import "PLSlideshowSettings.h"
+#import "PLSoundtrackLibrary.h"
 #import "PLFormat.h"
+#import "PLSlideshowTiming.h"
 #import "PLLayout.h"
 #import "AppearanceMetrics.h"
 
-static const CGFloat kWidth = 470;
+static const CGFloat kWidth = 500;
 static const CGFloat kLabelWidth = 100;
 static const CGFloat kPopUpWidth = 180;
 static const CGFloat kSmallPopUpWidth = 120;
@@ -18,6 +20,153 @@ static const CGFloat kSmallPopUpWidth = 120;
 /// The choices offered, in seconds; the Preferences offer the same.
 static const double kSeconds[] = {2, 3, 5, 8, 10};
 static const double kTransitionSeconds[] = {0.5, 1, 1.5, 2, 3};
+
+/// The song list's size and its columns' widths.
+static const CGFloat kPickerWidth = 600;
+static const CGFloat kPickerTableHeight = 320;
+static const CGFloat kCheckColumnWidth = 24;
+static const CGFloat kNameColumnWidth = 190;
+static const CGFloat kArtistColumnWidth = 155;
+
+static NSString *const kChosenSongsItem = @"songs";
+
+static NSString *lengthText(double seconds)
+{
+    NSInteger minutes = (NSInteger)llround(seconds / 60);
+    if (minutes < 1) {
+        return @"less than a minute";
+    }
+    if (minutes < 60) {
+        return minutes == 1 ? @"1 minute" : [NSString stringWithFormat:@"%ld minutes", (long)minutes];
+    }
+    return [NSString stringWithFormat:@"%ld h %02ld min", (long)(minutes / 60), (long)(minutes % 60)];
+}
+
+static NSString *songsText(NSArray *songs)
+{
+    NSUInteger count = [songs count];
+    NSString *n = count == 1 ? @"1 song" : [NSString stringWithFormat:@"%lu songs", (unsigned long)count];
+    double length = PLSoundtrackLength(songs);
+    return length > 0 ? [NSString stringWithFormat:@"%@, %@", n, lengthText(length)] : n;
+}
+
+#pragma mark - Choosing songs
+
+/**
+ * The library's songs by artist and album, each with a box to tick: the
+ * songs ticked are the music, in that order.
+ */
+@interface PLSongPicker : NSObject <NSTableViewDataSource>
+@end
+
+@implementation PLSongPicker {
+    NSArray *_songs;
+    NSMutableSet *_chosen;
+}
+
+- (NSArray *)chooseFrom:(NSArray *)songs chosen:(NSArray *)chosenIDs over:(NSWindow *)window
+{
+    _songs = songs;
+    _chosen = [NSMutableSet setWithArray:chosenIDs ?: @[]];
+    CGFloat side = METRICS_CONTENT_SIDE_MARGIN;
+    CGFloat strip = METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN + METRICS_SPACE_12;
+    CGFloat height = METRICS_CONTENT_TOP_MARGIN + kPickerTableHeight + strip;
+    NSView *content = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPickerWidth, height)];
+
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(side, strip, kPickerWidth - 2 * side,
+                                                                          kPickerTableHeight)];
+    [scroll setHasVerticalScroller:YES];
+    [scroll setBorderType:NSBezelBorder];
+    NSTableView *table = [[NSTableView alloc] initWithFrame:[[scroll contentView] bounds]];
+    NSTableColumn *check = [[NSTableColumn alloc] initWithIdentifier:@"play"];
+    NSButtonCell *box = [[NSButtonCell alloc] init];
+    [box setButtonType:NSSwitchButton];
+    [box setTitle:@""];
+    [check setDataCell:box];
+    [check setWidth:kCheckColumnWidth];
+    [[check headerCell] setStringValue:@""];
+    [table addTableColumn:check];
+    NSArray *columns = @[@[@"name", @"Name", @(kNameColumnWidth)], @[@"artist", @"Artist", @(kArtistColumnWidth)],
+                         @[@"album", @"Album", @(kArtistColumnWidth)]];
+    for (NSArray *c in columns) {
+        NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:c[0]];
+        [[column headerCell] setStringValue:c[1]];
+        [column setWidth:[c[2] doubleValue]];
+        [column setEditable:NO];
+        [table addTableColumn:column];
+    }
+    [table setDataSource:self];
+    [table setUsesAlternatingRowBackgroundColors:YES];
+    [scroll setDocumentView:table];
+    [content addSubview:scroll];
+
+    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kPickerWidth, height)
+                                                styleMask:NSTitledWindowMask backing:NSBackingStoreBuffered
+                                                    defer:NO];
+    [panel setTitle:@"Choose Songs"];
+    [panel setContentView:content];
+    NSButton *cancel = PLMakePushButton(@"Cancel", self, @selector(end:));
+    [cancel setTag:NSModalResponseCancel];
+    [cancel setKeyEquivalent:@"\e"];
+    NSButton *ok = PLMakePushButton(@"Choose", self, @selector(end:));
+    [ok setTag:NSModalResponseOK];
+    [ok setKeyEquivalent:@"\r"];
+    [content addSubview:cancel];
+    [content addSubview:ok];
+    PLPlaceButtonsAtLowerRight(@[cancel, ok], kPickerWidth);
+    NSRect parent = [window frame];
+    [panel setFrameOrigin:NSMakePoint(NSMidX(parent) - kPickerWidth / 2, NSMaxY(parent) - NSHeight([panel frame]))];
+    NSInteger answer = [NSApp runModalForWindow:panel];
+    [panel orderOut:nil];
+    if (answer != NSModalResponseOK) {
+        return nil;
+    }
+    NSMutableArray *ids = [NSMutableArray array];
+    for (PLSoundtrackSong *song in _songs) {
+        if ([_chosen containsObject:@(song.trackID)]) {
+            [ids addObject:@(song.trackID)];
+        }
+    }
+    return ids;
+}
+
+- (void)end:(id)sender
+{
+    [NSApp stopModalWithCode:[sender tag]];
+}
+
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)table
+{
+    return (NSInteger)[_songs count];
+}
+
+- (id)tableView:(NSTableView *)table objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row
+{
+    PLSoundtrackSong *song = _songs[(NSUInteger)row];
+    NSString *identifier = [column identifier];
+    if ([identifier isEqual:@"play"]) {
+        return @([_chosen containsObject:@(song.trackID)]);
+    }
+    return [song valueForKey:identifier];
+}
+
+- (void)tableView:(NSTableView *)table setObjectValue:(id)value forTableColumn:(NSTableColumn *)column
+              row:(NSInteger)row
+{
+    if (![[column identifier] isEqual:@"play"]) {
+        return;
+    }
+    NSNumber *trackID = @(((PLSoundtrackSong *)_songs[(NSUInteger)row]).trackID);
+    if ([value boolValue]) {
+        [_chosen addObject:trackID];
+    } else {
+        [_chosen removeObject:trackID];
+    }
+}
+
+@end
+
+#pragma mark - The panel
 
 static NSInteger indexOfClosest(const double *values, NSUInteger count, double value)
 {
@@ -48,18 +197,32 @@ static NSString *secondsTitle(double seconds)
     NSPopUpButton *_amountPopUp;
     NSButton *_shuffleCheck;
     NSButton *_repeatCheck;
+    PLSoundtrackLibrary *_library;
+    NSPopUpButton *_musicPopUp;
+    NSButton *_chooseButton;
+    NSTextField *_musicNote;
+    NSButton *_fitCheck;
 }
 
-+ (PLSlideshowSettings *)runForCount:(NSUInteger)count over:(NSWindow *)window
++ (PLSlideshowSettings *)runForCount:(NSUInteger)count over:(NSWindow *)window songs:(NSArray **)songs
 {
     PLSlideshowPanel *panel = [[PLSlideshowPanel alloc] init];
-    return [panel runForCount:count over:window];
+    PLSlideshowSettings *settings = [panel runForCount:count over:window];
+    if (songs) {
+        *songs = settings ? [panel songs] : @[];
+    }
+    return settings;
 }
 
 - (PLSlideshowSettings *)runForCount:(NSUInteger)count over:(NSWindow *)window
 {
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
     _settings = [PLSlideshowSettings settingsFromDefaults:d];
+    NSError *error = nil;
+    _library = [PLSoundtrackLibrary libraryAtPath:[PLSoundtrackLibrary defaultPath] error:&error];
+    if (_library == nil) {
+        NSDebugLLog(@"PictureLibrary", @"No soundtrack: %@", [error localizedDescription]);
+    }
     [self buildForCount:count];
     [self refresh];
     NSRect parent = window ? [window frame] : [[NSScreen mainScreen] visibleFrame];
@@ -114,6 +277,30 @@ static NSString *secondsTitle(double seconds)
     [v addSpace:METRICS_RADIO_BUTTON_LINE_SPACING - METRICS_RADIO_BUTTON_SIZE];
     _repeatCheck = PLMakeCheckbox(@"Repeat", self, @selector(changed:));
     [v addView:_repeatCheck x:controlX];
+    [v addSpace:METRICS_SPACE_16];
+
+    _musicPopUp = PLMakePopUp(@[@"None"], kPopUpWidth, self, @selector(changed:));
+    [[_musicPopUp itemAtIndex:0] setRepresentedObject:[NSNull null]];
+    for (PLSoundtrackPlaylist *p in [_library playlists]) {
+        [_musicPopUp addItemWithTitle:@""];
+        [[_musicPopUp lastItem] setTitle:p.name];
+        [[_musicPopUp lastItem] setRepresentedObject:p];
+    }
+    if ([[_library songs] count] > 0) {
+        [[_musicPopUp menu] addItem:[NSMenuItem separatorItem]];
+        [_musicPopUp addItemWithTitle:@"Chosen songs"];
+        [[_musicPopUp lastItem] setRepresentedObject:kChosenSongsItem];
+    }
+    _chooseButton = PLMakePushButton(@"Choose Songs...", self, @selector(chooseSongs:));
+    [v addLabel:@"Music:" controls:@[_musicPopUp, _chooseButton]];
+    // One line high; -refresh says what the music is
+    _musicNote = [v addNote:@"No music" x:controlX];
+    [v addSpace:METRICS_SPACE_8];
+    _fitCheck = PLMakeCheckbox(@"Fit slideshow to music", self, @selector(changed:));
+    [v addView:_fitCheck x:controlX];
+    [v addNote:[NSString stringWithFormat:@"The photos are spread over the songs, %g to %g seconds each.",
+                                          PLSlideFitMinimumSeconds, PLSlideFitMaximumSeconds]
+             x:controlX + METRICS_CHECKBOX_TITLE_INDENT];
     [v addSpace:METRICS_SPACE_20 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN
                - METRICS_CONTENT_SIDE_MARGIN];
     CGFloat height = [v finish];
@@ -150,6 +337,58 @@ static NSString *secondsTitle(double seconds)
     [_amountPopUp setEnabled:_settings.panAndZoom];
     [_shuffleCheck setState:_settings.shuffle ? NSOnState : NSOffState];
     [_repeatCheck setState:_settings.repeat ? NSOnState : NSOffState];
+
+    NSInteger music = 0;
+    for (NSInteger i = 0; i < [_musicPopUp numberOfItems]; i++) {
+        id item = [[_musicPopUp itemAtIndex:i] representedObject];
+        BOOL playlist = _settings.soundtrack == PLSoundtrackKindPlaylist && [item isKindOfClass:[PLSoundtrackPlaylist class]]
+                        && [((PLSoundtrackPlaylist *)item).persistentID isEqual:_settings.playlistID];
+        BOOL songs = _settings.soundtrack == PLSoundtrackKindSongs && [item isEqual:kChosenSongsItem];
+        if (playlist || songs) {
+            music = i;
+        }
+    }
+    [_musicPopUp selectItemAtIndex:music];
+    [_musicPopUp setEnabled:_library != nil];
+    [_chooseButton setEnabled:[[_library songs] count] > 0];
+    NSArray *songs = [self songs];
+    NSString *note = nil;
+    if (_library == nil) {
+        note = @"No SoundLibrary library was found to choose music from.";
+    } else if (music == 0) {
+        note = @"Choose a playlist, or songs, from SoundLibrary.";
+    } else if ([songs count] == 0) {
+        note = @"None of these songs can be found.";
+    } else {
+        note = songsText(songs);
+    }
+    [_musicNote setStringValue:note];
+    [_fitCheck setState:_settings.fitToMusic ? NSOnState : NSOffState];
+    [_fitCheck setEnabled:[songs count] > 0 && PLSoundtrackLength(songs) > 0];
+}
+
+/// The songs the music would play, those whose files are there.
+- (NSArray *)songs
+{
+    NSArray *songs = @[];
+    if (_settings.soundtrack == PLSoundtrackKindPlaylist) {
+        songs = [_library playlistWithPersistentID:_settings.playlistID].songs ?: @[];
+    } else if (_settings.soundtrack == PLSoundtrackKindSongs) {
+        songs = [_library songsWithIDs:_settings.songIDs];
+    }
+    return PLSoundtrackPlayableSongs(songs);
+}
+
+- (void)chooseSongs:(id)sender
+{
+    PLSongPicker *picker = [[PLSongPicker alloc] init];
+    NSArray *ids = [picker chooseFrom:[_library songs] chosen:_settings.songIDs over:_panel];
+    [self take];
+    if (ids) {
+        _settings.songIDs = ids;
+        _settings.soundtrack = [ids count] > 0 ? PLSoundtrackKindSongs : PLSoundtrackKindNone;
+    }
+    [self refresh];
 }
 
 /// The settings as the controls show them.
@@ -164,11 +403,30 @@ static NSString *secondsTitle(double seconds)
     _settings.panZoomAmount = (PLPanZoomAmount)MAX(0, [_amountPopUp indexOfSelectedItem]);
     _settings.shuffle = [_shuffleCheck state] == NSOnState;
     _settings.repeat = [_repeatCheck state] == NSOnState;
+    id music = [[_musicPopUp selectedItem] representedObject];
+    if ([music isKindOfClass:[PLSoundtrackPlaylist class]]) {
+        _settings.soundtrack = PLSoundtrackKindPlaylist;
+        _settings.playlistID = ((PLSoundtrackPlaylist *)music).persistentID;
+    } else if ([music isEqual:kChosenSongsItem]) {
+        _settings.soundtrack = PLSoundtrackKindSongs;
+    } else if (_library != nil) {
+        // Without a library the choice is kept for when there is one
+        _settings.soundtrack = PLSoundtrackKindNone;
+    }
+    if ([_fitCheck isEnabled]) {
+        _settings.fitToMusic = [_fitCheck state] == NSOnState;
+    }
 }
 
 - (void)changed:(id)sender
 {
     [self take];
+    // Chosen songs, and none chosen yet: the list to choose them from
+    if (sender == _musicPopUp && _settings.soundtrack == PLSoundtrackKindSongs
+        && [[_library songsWithIDs:_settings.songIDs] count] == 0) {
+        [self chooseSongs:sender];
+        return;
+    }
     [self refresh];
 }
 

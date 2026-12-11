@@ -13,12 +13,13 @@
 
 /**
  * Asks, over WINDOW, how a slideshow of COUNT photos plays: the time
- * per photo, the transition, pan and zoom, the order and the music.
- * Starts from the choices made last time and remembers the new ones.
- * nil when cancelled.
+ * per photo, the transition, pan and zoom, the order and the music, a
+ * playlist or songs of SoundLibrary's library.  Starts from the choices
+ * made last time and remembers the new ones.  nil when cancelled; else
+ * SONGS has the music's songs (PLSoundtrackSong), empty for none.
  */
 @interface PLSlideshowPanel : NSObject
-+ (PLSlideshowSettings *)runForCount:(NSUInteger)count over:(NSWindow *)window;
++ (PLSlideshowSettings *)runForCount:(NSUInteger)count over:(NSWindow *)window songs:(NSArray **)songs;
 @end
 
 #endif /* PLSlideshowPanel_h */

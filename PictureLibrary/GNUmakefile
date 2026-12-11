@@ -65,6 +65,7 @@ PL_UI = \
 	Sources/UI/PLSlideshowPanel.m \
 	Sources/UI/PLSlideGLView.m \
 	Sources/UI/PLSlideImageView.m \
+	Sources/UI/PLSoundtrackPlayer.m \
 	Sources/UI/PLSmartAlbumEditor.m \
 	Sources/UI/PLExportPanel.m \
 	Sources/UI/PLPreferencesWindow.m \
@@ -72,11 +73,24 @@ PL_UI = \
 	Sources/UI/PLPrompt.m \
 	Sources/main.m
 
-PictureLibrary_OBJC_FILES = $(PL_MODEL) $(PL_UI)
+# Player's engine plays the slideshow's music, built here from Player's
+# own sources rather than copied: playback (FFmpeg and libao), the play
+# order and the session that drives them.  It is written with manual
+# reference counting.
+PLAYER_ENGINE = \
+	../Player/StreamPlayer.m \
+	../Player/PlayerSession.m \
+	../Player/PlayerPlaybackMachine.m \
+	../Player/PlayerPlaylist.m \
+	../Player/PlayerAsync.m
+
+PictureLibrary_OBJC_FILES = $(PL_MODEL) $(PL_UI) $(PLAYER_ENGINE)
 
 $(foreach f,$(PL_MODEL) $(PL_UI),$(eval $(f)_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions))
+$(foreach f,$(PLAYER_ENGINE),$(eval $(f)_FILE_FLAGS += -fno-objc-arc))
 
-ADDITIONAL_INCLUDE_DIRS += -I. -ISources/Model -ISources/Import -ISources/UI
+# The application's own headers come before Player's
+ADDITIONAL_INCLUDE_DIRS += -I. -ISources/Model -ISources/Import -ISources/UI -I../Player
 ADDITIONAL_OBJCFLAGS += -Wall
 
 #
@@ -87,6 +101,13 @@ SQLITE_CFLAGS := $(shell pkg-config --cflags sqlite3 2>/dev/null)
 SQLITE_LIBS := $(shell pkg-config --libs sqlite3 2>/dev/null || echo -lsqlite3)
 ADDITIONAL_OBJCFLAGS += $(SQLITE_CFLAGS)
 ADDITIONAL_GUI_LIBS += $(SQLITE_LIBS)
+
+#
+# FFmpeg (decoding) and libao (sound output) for the engine
+#
+ADDITIONAL_INCLUDE_DIRS += $(shell pkg-config --cflags libavformat libavcodec libavutil libswresample libswscale ao)
+ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs libavformat libavcodec libavutil libswresample libswscale)
+ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs ao)
 
 #
 # OpenGL for the slideshow, and Xlib to ask the window manager for full

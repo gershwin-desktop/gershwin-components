@@ -12,9 +12,9 @@
 
 /// Where a slideshow's music comes from.
 typedef NS_ENUM(NSInteger, PLSoundtrackKind) {
-    PLSoundtrackNone = 0,
-    PLSoundtrackPlaylist = 1,
-    PLSoundtrackSongs = 2
+    PLSoundtrackKindNone = 0,
+    PLSoundtrackKindPlaylist = 1,
+    PLSoundtrackKindSongs = 2
 };
 
 /**

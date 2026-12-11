@@ -91,7 +91,7 @@ static id valueOfClass(NSUserDefaults *d, NSString *key, Class cls)
         s.repeat = [n boolValue];
     }
     n = valueOfClass(d, kSoundtrackKey, [NSNumber class]);
-    if (n && [n integerValue] >= PLSoundtrackNone && [n integerValue] <= PLSoundtrackSongs) {
+    if (n && [n integerValue] >= PLSoundtrackKindNone && [n integerValue] <= PLSoundtrackKindSongs) {
         s.soundtrack = (PLSoundtrackKind)[n integerValue];
     }
     s.playlistID = valueOfClass(d, kPlaylistKey, [NSString class]);
