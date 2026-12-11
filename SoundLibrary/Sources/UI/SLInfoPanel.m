@@ -11,12 +11,12 @@
 #import "SLFormat.h"
 
 static const CGFloat kPanelWidth = 500;
-static const CGFloat kTabHeight = 380;
+static const CGFloat kTabHeight = 420;
 
 /// The number properties, edited as text: empty means none (0).
 static NSArray *numberFields(void)
 {
-    return @[@"year", @"trackNumber", @"trackCount", @"discNumber", @"discCount"];
+    return @[@"year", @"trackNumber", @"trackCount", @"discNumber", @"discCount", @"bpm"];
 }
 
 @implementation SLInfoPanel {
@@ -36,6 +36,16 @@ static NSArray *numberFields(void)
     NSImageView *_artworkView;
     NSData *_newArtwork;
     BOOL _removeArtwork;
+    // Options, sorting, lyrics
+    NSMutableDictionary *_checks;      // property -> switch
+    NSMutableDictionary *_originalChecks;
+    NSMutableDictionary *_timeFields;  // startTime/stopTime -> field
+    NSSlider *_volumeSlider;
+    NSTextField *_volumeLabel;
+    BOOL _volumeTouched;
+    NSTextView *_lyricsView;
+    NSString *_originalLyrics;
+    NSMutableDictionary *_sortHints;   // sort property -> label showing the shown value
 }
 
 - (instancetype)initWithStore:(SLLibraryStore *)store
@@ -44,6 +54,10 @@ static NSArray *numberFields(void)
         _store = store;
         _fields = [NSMutableDictionary dictionary];
         _original = [NSMutableDictionary dictionary];
+        _checks = [NSMutableDictionary dictionary];
+        _originalChecks = [NSMutableDictionary dictionary];
+        _timeFields = [NSMutableDictionary dictionary];
+        _sortHints = [NSMutableDictionary dictionary];
         [self buildPanel];
     }
     return self;
@@ -84,14 +98,13 @@ static NSArray *numberFields(void)
     _summaryText = [self labelWithString:@"" frame:NSMakeRect(12, 10, kPanelWidth - 50, kTabHeight - 160)];
     [_summaryText setFont:[NSFont systemFontOfSize:11]];
     [[_summaryText cell] setWraps:YES];
-    [_summaryText setSelectable:YES];
     [v addSubview:_summaryText];
     return v;
 }
 
 - (NSTextField *)addField:(NSString *)key label:(NSString *)label frame:(NSRect)frame to:(NSView *)v
 {
-    NSTextField *l = [self labelWithString:label frame:NSMakeRect(frame.origin.x, frame.origin.y + 24,
+    NSTextField *l = [self labelWithString:label frame:NSMakeRect(frame.origin.x, NSMaxY(frame) + 2,
                                                                   frame.size.width, 16)];
     [l setFont:[NSFont systemFontOfSize:11]];
     [v addSubview:l];
@@ -102,34 +115,61 @@ static NSArray *numberFields(void)
     return f;
 }
 
+- (NSButton *)addCheck:(NSString *)key title:(NSString *)title frame:(NSRect)frame to:(NSView *)v
+{
+    NSButton *b = [[NSButton alloc] initWithFrame:frame];
+    [b setButtonType:NSSwitchButton];
+    [b setTitle:title];
+    [b setAllowsMixedState:YES];
+    [b setTarget:self];
+    [b setAction:@selector(checkClicked:)];
+    [v addSubview:b];
+    _checks[key] = b;
+    return b;
+}
+
+// A click leaves "mixed" for good: on or off for every song
+- (void)checkClicked:(NSButton *)sender
+{
+    if ([sender state] == NSMixedState) {
+        [sender setState:NSOnState];
+    }
+}
+
 - (NSView *)buildInfo
 {
     NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
     CGFloat w = kPanelWidth - 50;
     CGFloat half = (w - 12) / 2;
+    CGFloat right = 24 + half;
     CGFloat y = kTabHeight - 52;
     [self addField:@"name" label:@"Name" frame:NSMakeRect(12, y, w, 22) to:v];
     y -= 46;
     [self addField:@"artist" label:@"Artist" frame:NSMakeRect(12, y, half, 22) to:v];
-    [self addField:@"year" label:@"Year" frame:NSMakeRect(24 + half, y, 70, 22) to:v];
+    [self addField:@"year" label:@"Year" frame:NSMakeRect(right, y, 60, 22) to:v];
+    [self addField:@"bpm" label:@"BPM" frame:NSMakeRect(right + 76, y, 50, 22) to:v];
     y -= 46;
     [self addField:@"albumArtist" label:@"Album Artist" frame:NSMakeRect(12, y, half, 22) to:v];
-    [self addField:@"trackNumber" label:@"Track Number" frame:NSMakeRect(24 + half, y, 40, 22) to:v];
-    [v addSubview:[self labelWithString:@"of" frame:NSMakeRect(68 + half, y + 2, 16, 18)]];
-    [self addField:@"trackCount" label:@"" frame:NSMakeRect(86 + half, y, 40, 22) to:v];
+    [self addField:@"trackNumber" label:@"Track Number" frame:NSMakeRect(right, y, 40, 22) to:v];
+    [v addSubview:[self labelWithString:@"of" frame:NSMakeRect(right + 44, y + 2, 16, 18)]];
+    [self addField:@"trackCount" label:@"" frame:NSMakeRect(right + 62, y, 40, 22) to:v];
     y -= 46;
     [self addField:@"album" label:@"Album" frame:NSMakeRect(12, y, half, 22) to:v];
-    [self addField:@"discNumber" label:@"Disc Number" frame:NSMakeRect(24 + half, y, 40, 22) to:v];
-    [v addSubview:[self labelWithString:@"of" frame:NSMakeRect(68 + half, y + 2, 16, 18)]];
-    [self addField:@"discCount" label:@"" frame:NSMakeRect(86 + half, y, 40, 22) to:v];
+    [self addField:@"discNumber" label:@"Disc Number" frame:NSMakeRect(right, y, 40, 22) to:v];
+    [v addSubview:[self labelWithString:@"of" frame:NSMakeRect(right + 44, y + 2, 16, 18)]];
+    [self addField:@"discCount" label:@"" frame:NSMakeRect(right + 62, y, 40, 22) to:v];
+    y -= 46;
+    [self addField:@"grouping" label:@"Grouping" frame:NSMakeRect(12, y, half, 22) to:v];
+    [self addCheck:@"compilation" title:@"Part of a compilation"
+             frame:NSMakeRect(right, y, half, 22) to:v];
     y -= 46;
     [self addField:@"composer" label:@"Composer" frame:NSMakeRect(12, y, w, 22) to:v];
     y -= 46;
     [self addField:@"genre" label:@"Genre" frame:NSMakeRect(12, y, half, 22) to:v];
-    NSTextField *ratingLabel = [self labelWithString:@"Rating" frame:NSMakeRect(24 + half, y + 24, 100, 16)];
+    NSTextField *ratingLabel = [self labelWithString:@"Rating" frame:NSMakeRect(right, y + 24, 100, 16)];
     [ratingLabel setFont:[NSFont systemFontOfSize:11]];
     [v addSubview:ratingLabel];
-    _ratingPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(24 + half, y - 1, 140, 24) pullsDown:NO];
+    _ratingPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(right, y - 1, 140, 24) pullsDown:NO];
     [_ratingPopUp addItemsWithTitles:@[@"None", @"*", @"* *", @"* * *", @"* * * *", @"* * * * *"]];
     [v addSubview:_ratingPopUp];
     y -= 46;
@@ -140,10 +180,98 @@ static NSArray *numberFields(void)
     return v;
 }
 
+- (NSView *)buildOptions
+{
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
+    CGFloat y = kTabHeight - 50;
+    [v addSubview:[self labelWithString:@"Volume Adjustment:" frame:NSMakeRect(12, y + 2, 140, 18)]];
+    _volumeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(156, y, 220, 22)];
+    [_volumeSlider setMinValue:-100];
+    [_volumeSlider setMaxValue:100];
+    [_volumeSlider setTarget:self];
+    [_volumeSlider setAction:@selector(volumeMoved:)];
+    [v addSubview:_volumeSlider];
+    _volumeLabel = [self labelWithString:@"" frame:NSMakeRect(384, y + 2, 70, 18)];
+    [v addSubview:_volumeLabel];
+    y -= 22;
+    NSTextField *scale = [self labelWithString:@"-100%            None            +100%"
+                                         frame:NSMakeRect(156, y, 220, 16)];
+    [scale setFont:[NSFont systemFontOfSize:9]];
+    [scale setAlignment:NSCenterTextAlignment];
+    [v addSubview:scale];
+    y -= 44;
+    NSArray *times = @[@[@"startTime", @"Start Time:"], @[@"stopTime", @"Stop Time:"]];
+    for (NSArray *t in times) {
+        [v addSubview:[self labelWithString:t[1] frame:NSMakeRect(12, y + 2, 140, 18)]];
+        NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(156, y, 80, 22)];
+        [[f cell] setPlaceholderString:[t[0] isEqual:@"startTime"] ? @"0:00" : @"the end"];
+        [v addSubview:f];
+        _timeFields[t[0]] = f;
+        y -= 32;
+    }
+    y -= 12;
+    [self addCheck:@"bookmarkable" title:@"Remember playback position"
+             frame:NSMakeRect(12, y, 400, 22) to:v];
+    y -= 30;
+    [self addCheck:@"disabled" title:@"Skip when playing through a list"
+             frame:NSMakeRect(12, y, 400, 22) to:v];
+    return v;
+}
+
+- (NSView *)buildSorting
+{
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
+    CGFloat w = kPanelWidth - 50;
+    CGFloat y = kTabHeight - 52;
+    NSArray *rows = @[@[@"sortName", @"Sort Name"], @[@"sortArtist", @"Sort Artist"],
+                      @[@"sortAlbumArtist", @"Sort Album Artist"], @[@"sortAlbum", @"Sort Album"],
+                      @[@"sortComposer", @"Sort Composer"]];
+    for (NSArray *row in rows) {
+        [self addField:row[0] label:row[1] frame:NSMakeRect(12, y, w, 22) to:v];
+        y -= 52;
+    }
+    NSTextField *hint = [self labelWithString:@"A song is sorted by these instead of the names "
+                                              @"shown, when they are filled in."
+                                        frame:NSMakeRect(12, y + 8, w, 32)];
+    [[hint cell] setWraps:YES];
+    [hint setTextColor:[NSColor darkGrayColor]];
+    [hint setFont:[NSFont systemFontOfSize:11]];
+    [v addSubview:hint];
+    return v;
+}
+
+- (NSView *)buildLyrics
+{
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(12, 12, kPanelWidth - 50,
+                                                                          kTabHeight - 24)];
+    [scroll setHasVerticalScroller:YES];
+    [scroll setBorderType:NSBezelBorder];
+    _lyricsView = [[NSTextView alloc] initWithFrame:[[scroll contentView] bounds]];
+    [_lyricsView setRichText:NO];
+    [_lyricsView setFont:[NSFont systemFontOfSize:12]];
+    [_lyricsView setAutoresizingMask:NSViewWidthSizable];
+    [scroll setDocumentView:_lyricsView];
+    [v addSubview:scroll];
+    return v;
+}
+
+- (void)volumeMoved:(id)sender
+{
+    _volumeTouched = YES;
+    [self showVolume];
+}
+
+- (void)showVolume
+{
+    NSInteger percent = (NSInteger)lround([_volumeSlider doubleValue]);
+    [_volumeLabel setStringValue:percent == 0 ? @"None" : [NSString stringWithFormat:@"%+ld%%", (long)percent]];
+}
+
 - (NSView *)buildArtwork
 {
     NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
-    _artworkView = [[NSImageView alloc] initWithFrame:NSMakeRect((kPanelWidth - 20 - 260) / 2, 70, 260, 260)];
+    _artworkView = [[NSImageView alloc] initWithFrame:NSMakeRect((kPanelWidth - 20 - 300) / 2, 66, 300, 300)];
     [_artworkView setImageScaling:NSImageScaleProportionallyUpOrDown];
     [_artworkView setImageFrameStyle:NSImageFrameGrayBezel];
     [_artworkView setEditable:YES];
@@ -151,7 +279,7 @@ static NSArray *numberFields(void)
     [_artworkView setAction:@selector(artworkDropped:)];
     [v addSubview:_artworkView];
     NSTextField *hint = [self labelWithString:@"Drag a picture here, or add one from a file."
-                                        frame:NSMakeRect(12, 340, kPanelWidth - 50, 18)];
+                                        frame:NSMakeRect(12, 376, kPanelWidth - 50, 18)];
     [hint setAlignment:NSCenterTextAlignment];
     [hint setTextColor:[NSColor darkGrayColor]];
     [v addSubview:hint];
@@ -174,7 +302,8 @@ static NSArray *numberFields(void)
     NSView *content = [_panel contentView];
     _tabs = [[NSTabView alloc] initWithFrame:NSMakeRect(4, 50, kPanelWidth - 8, kTabHeight + 34)];
     NSArray *tabs = @[@[@"Summary", [self buildSummary]], @[@"Info", [self buildInfo]],
-                      @[@"Artwork", [self buildArtwork]]];
+                      @[@"Options", [self buildOptions]], @[@"Sorting", [self buildSorting]],
+                      @[@"Lyrics", [self buildLyrics]], @[@"Artwork", [self buildArtwork]]];
     for (NSArray *t in tabs) {
         NSTabViewItem *item = [[NSTabViewItem alloc] initWithIdentifier:t[0]];
         [item setLabel:t[0]];
@@ -278,9 +407,54 @@ static NSArray *numberFields(void)
         [f setStringValue:text];
         [[f cell] setPlaceholderString:shared == nil && many ? @"Mixed" : @""];
     }
+    [_originalChecks removeAllObjects];
+    for (NSString *key in _checks) {
+        NSNumber *shared = [self sharedValueForKey:key];
+        NSInteger state = shared ? ([shared boolValue] ? NSOnState : NSOffState) : NSMixedState;
+        [_checks[key] setState:state];
+        _originalChecks[key] = @(state);
+    }
+    for (NSString *key in _timeFields) {
+        NSNumber *shared = [self sharedValueForKey:key];
+        NSString *text = shared && [shared integerValue] > 0
+            ? SLFormatTime([shared integerValue] / 1000.0) : @"";
+        [_timeFields[key] setStringValue:text];
+        [[_timeFields[key] cell] setPlaceholderString:shared == nil && many ? @"Mixed"
+                                 : ([key isEqual:@"startTime"] ? @"0:00" : @"the end")];
+        if (shared) {
+            _original[key] = text;
+        } else {
+            [_original removeObjectForKey:key];
+        }
+    }
+    NSNumber *volume = [self sharedValueForKey:@"volumeAdjustment"];
+    [_volumeSlider setDoubleValue:volume ? round([volume integerValue] * 100.0 / 255.0) : 0];
+    _volumeTouched = NO;
+    [self showVolume];
+    if (volume == nil) {
+        [_volumeLabel setStringValue:@"Mixed"];
+    }
+    // The shown names, so the user sees what a sort field stands in for
+    for (NSString *key in @[@"sortName", @"sortArtist", @"sortAlbumArtist", @"sortAlbum",
+                            @"sortComposer"]) {
+        if ([[_fields[key] stringValue] length] == 0 && !(many && _original[key] == nil)) {
+            NSString *shown = [key isEqual:@"sortName"] ? @"name" : [[key substringFromIndex:4]
+                               stringByReplacingCharactersInRange:NSMakeRange(0, 1)
+                               withString:[[key substringWithRange:NSMakeRange(4, 1)] lowercaseString]];
+            id value = [self sharedValueForKey:shown];
+            [[_fields[key] cell] setPlaceholderString:[value isKindOfClass:[NSString class]] ? value : @""];
+        }
+    }
+    NSString *lyrics = [self sharedValueForKey:@"lyrics"];
+    _originalLyrics = lyrics;
+    [_lyricsView setString:lyrics ?: @""];
+    [_lyricsView setEditable:!many || lyrics != nil];
     NSNumber *stars = [self sharedValueForKey:@"stars"];
     _originalRating = stars ? [stars integerValue] : -1;
-    [_ratingPopUp removeItemWithTitle:@"Mixed"];
+    // GNUstep does not take removing an item that is not there
+    if ([_ratingPopUp indexOfItemWithTitle:@"Mixed"] >= 0) {
+        [_ratingPopUp removeItemWithTitle:@"Mixed"];
+    }
     if (stars) {
         [_ratingPopUp selectItemAtIndex:[stars integerValue]];
     } else {
@@ -377,7 +551,32 @@ static NSArray *numberFields(void)
     }
     NSInteger rating = [_ratingPopUp indexOfSelectedItem];
     BOOL ratingChanged = rating <= 5 && rating != _originalRating;
-    if ([changes count] == 0 && !ratingChanged && _newArtwork == nil && !_removeArtwork) {
+    NSMutableDictionary *checkChanges = [NSMutableDictionary dictionary];
+    for (NSString *key in _checks) {
+        NSInteger state = [_checks[key] state];
+        if (state != NSMixedState && state != [_originalChecks[key] integerValue]) {
+            checkChanges[key] = @(state == NSOnState);
+        }
+    }
+    NSMutableDictionary *timeChanges = [NSMutableDictionary dictionary];
+    for (NSString *key in _timeFields) {
+        NSString *text = [[_timeFields[key] stringValue] stringByTrimmingCharactersInSet:
+                          [NSCharacterSet whitespaceCharacterSet]];
+        NSString *original = _original[key];
+        if (original == nil ? [text length] == 0 : [text isEqual:original]) {
+            continue;
+        }
+        NSTimeInterval seconds = [text length] ? SLParseTime(text) : 0;
+        if (seconds >= 0) {
+            timeChanges[key] = @((NSInteger)llround(seconds * 1000));
+        }
+    }
+    NSString *lyrics = [_lyricsView string];
+    BOOL lyricsChanged = [_lyricsView isEditable]
+        && !([lyrics isEqual:_originalLyrics ?: @""]);
+    BOOL changed = [changes count] > 0 || ratingChanged || [checkChanges count] > 0
+        || [timeChanges count] > 0 || _volumeTouched || lyricsChanged;
+    if (!changed && _newArtwork == nil && !_removeArtwork) {
         return;
     }
     NSArray *numbers = numberFields();
@@ -392,6 +591,14 @@ static NSArray *numberFields(void)
         }
         if (ratingChanged) {
             [t setStars:rating];
+        }
+        [t setValuesForKeysWithDictionary:checkChanges];
+        [t setValuesForKeysWithDictionary:timeChanges];
+        if (_volumeTouched) {
+            t.volumeAdjustment = (NSInteger)lround([_volumeSlider doubleValue] * 255.0 / 100.0);
+        }
+        if (lyricsChanged) {
+            t.lyrics = [lyrics length] ? lyrics : nil;
         }
     }
     if (_newArtwork) {

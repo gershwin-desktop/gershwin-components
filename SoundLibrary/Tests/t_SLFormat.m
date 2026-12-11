@@ -44,6 +44,15 @@ int main(void)
     PASS_EQUAL(SLFormatStatusLine(0, 0, 0), @"", "nothing for an empty list");
   END_SET("sizes and the status line")
 
+  START_SET("times typed in")
+    PASS(SLParseTime(@"1:23") == 83, "minutes and seconds");
+    PASS(SLParseTime(@"1:02:03") == 3723, "hours too");
+    PASS(SLParseTime(@" 45 ") == 45, "seconds alone");
+    PASS(SLParseTime(@"0:01.5") == 1.5, "fractions of a second");
+    PASS(SLParseTime(@"") == -1 && SLParseTime(@"abc") == -1 && SLParseTime(@"1:75") == -1
+         && SLParseTime(@"1::2") == -1 && SLParseTime(@"1.5:00") == -1, "nonsense is refused");
+  END_SET("times typed in")
+
   [arp release];
   return 0;
 }

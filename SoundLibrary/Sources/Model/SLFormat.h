@@ -19,6 +19,8 @@ NSString *SLFormatTime(NSTimeInterval seconds);
 NSString *SLFormatTotalTime(NSTimeInterval seconds);
 /// "512 KB", "68.2 MB", "5.6 GB".
 NSString *SLFormatSize(long long bytes);
+/// "1:23", "1:02:03", "83" or "1:23.5" in seconds; -1 for anything else.
+NSTimeInterval SLParseTime(NSString *text);
 /// The line under the list: "1,234 songs, 3.2 days, 5.6 GB"; empty for
 /// no songs.
 NSString *SLFormatStatusLine(NSUInteger count, NSTimeInterval seconds, long long bytes);

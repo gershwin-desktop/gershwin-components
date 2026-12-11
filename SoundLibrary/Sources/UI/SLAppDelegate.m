@@ -61,7 +61,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 
     NSMenu *file = addSubmenu(main, @"File");
     addItem(file, @"New Playlist", @selector(newPlaylist:), @"n");
-    item = addItem(file, @"New Playlist from Selection", @selector(newPlaylistFromSelection:), @"N");
+    item = addItem(file, @"New Playlist from Selection", @selector(newPlaylistFromSelection:), @"n");
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSShiftKeyMask];
     item = addItem(file, @"New Smart Playlist...", @selector(newSmartPlaylist:), @"n");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     addItem(file, @"Edit Smart Playlist...", @selector(editSmartPlaylist:), nil);

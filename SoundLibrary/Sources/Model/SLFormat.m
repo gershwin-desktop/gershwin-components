@@ -84,3 +84,33 @@ NSString *SLFormatStatusLine(NSUInteger count, NSTimeInterval seconds, long long
     return [NSString stringWithFormat:@"%@, %@, %@", SLFormatSongCount(count),
                                       SLFormatTotalTime(seconds), SLFormatSize(bytes)];
 }
+
+NSTimeInterval SLParseTime(NSString *text)
+{
+    NSString *t = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    if ([t length] == 0) {
+        return -1;
+    }
+    NSArray *parts = [t componentsSeparatedByString:@":"];
+    if ([parts count] > 3) {
+        return -1;
+    }
+    NSCharacterSet *digits = [NSCharacterSet characterSetWithCharactersInString:@"0123456789."];
+    double seconds = 0;
+    NSUInteger i;
+    for (i = 0; i < [parts count]; i++) {
+        NSString *p = parts[i];
+        BOOL last = i == [parts count] - 1;
+        if ([p length] == 0 || [[p stringByTrimmingCharactersInSet:digits] length] > 0
+            || (!last && [p rangeOfString:@"."].location != NSNotFound)
+            || [[p componentsSeparatedByString:@"."] count] > 2) {
+            return -1;
+        }
+        // Minutes and seconds after the first part stay below 60
+        if (i > 0 && [p doubleValue] >= 60) {
+            return -1;
+        }
+        seconds = seconds * 60 + [p doubleValue];
+    }
+    return seconds;
+}
