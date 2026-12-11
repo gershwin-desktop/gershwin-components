@@ -524,13 +524,7 @@ static const double PVZooms[] = {
   NSSize s;
 
   if (isPDF)
-    {
-      s = [pdf sizeOfPage: currentPage];
-      if (fitWidth)
-        return MAX (0.1, (v.width - 2 * PVMargin) / s.width);
-      return MAX (0.1, MIN ((v.width - 2 * PVMargin) / s.width,
-                            (v.height - 2 * PVMargin) / s.height));
-    }
+    return [pdfCanvas zoomFitting: v page: currentPage widthOnly: fitWidth];
   if (bitmap == nil)
     return 1;
   s = NSMakeSize ([bitmap pixelsWide], [bitmap pixelsHigh]);
@@ -620,6 +614,20 @@ static const double PVZooms[] = {
         [self applyZoom: PVZooms[i] fit: NO];
         return;
       }
+}
+
+- (void) showContinuous: (id)sender
+{
+  [pdfCanvas setTwoPages: NO];
+  [self applyZoom: zoom fit: fit];
+  [self goToPage: currentPage];
+}
+
+- (void) showTwoPages: (id)sender
+{
+  [pdfCanvas setTwoPages: YES];
+  [self applyZoom: zoom fit: fit];
+  [self goToPage: currentPage];
 }
 
 - (void) zoomToFit: (id)sender
@@ -1033,6 +1041,9 @@ static const double PVZooms[] = {
     return;
   if (isPDF)
     {
+      /* Two pages side by side turn together, as a book's do. */
+      if ([pdfCanvas twoPages] && (by == 1 || by == -1))
+        by = (currentPage / 2 + by) * 2 - currentPage;
       [self goToPage: MAX (0, MIN ((int) n - 1, currentPage + by))];
       return;
     }
@@ -1714,6 +1725,9 @@ PVAskPage (int current, int count)
   if (!isPDF)
     return;
   page = [pdfCanvas pageAt: [pdfCanvas visibleRect]];
+  /* Of two pages side by side, the one gone to stays the current one. */
+  if ([pdfCanvas twoPages] && page / 2 == currentPage / 2)
+    return;
   if (page != currentPage)
     {
       currentPage = page;
@@ -2172,6 +2186,13 @@ PVDateString (NSDate *d)
     }
   if (a == @selector(saveDocument:))
     return isPDF ? [self pagesEdited] : turned != 0;
+  if (a == @selector(showContinuous:) || a == @selector(showTwoPages:))
+    {
+      [item setState: isPDF && [pdfCanvas twoPages]
+                         == (a == @selector(showTwoPages:))
+                      ? NSOnState : NSOffState];
+      return isPDF;
+    }
   if (a == @selector(zoomToFit:))
     [item setState: fit && !fitWidth ? NSOnState : NSOffState];
   if (a == @selector(zoomToFitWidth:))

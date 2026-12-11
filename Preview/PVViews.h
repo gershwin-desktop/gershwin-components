@@ -141,6 +141,10 @@ typedef enum
   NSInteger currentMatch;
   /* selection: glyphs on one page */
   int selPage, selFrom, selTo;
+  BOOL twoPages;		/* pages side by side, in pairs */
+  NSRect *places;		/* each page's rect, x from the middle */
+  int placeCount;
+  NSSize extent;		/* what the pages need, margins included */
 }
 - (id) initWithFrame: (NSRect)frame owner: (id<PVViewsOwner>)o;
 - (void) setDocument: (PVPDFDocument *)d;
@@ -148,6 +152,13 @@ typedef enum
 - (double) zoom;
 - (void) setDeviceScale: (double)s;
 - (void) fitToVisibleSize: (NSSize)size;
+/* Pages one below the other, or side by side in pairs (1 and 2, 3 and
+   4, ...), as a printed document lies open. */
+- (void) setTwoPages: (BOOL)flag;
+- (BOOL) twoPages;
+/* The zoom at which the page, with the page beside it when there are
+   two, fits size; in width only, or whole. */
+- (double) zoomFitting: (NSSize)size page: (int)page widthOnly: (BOOL)w;
 /* Where the page is in the view. */
 - (NSRect) rectOfPage: (int)page;
 /* The page in the middle of rect. */

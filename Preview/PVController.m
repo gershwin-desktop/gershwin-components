@@ -148,6 +148,9 @@ PVSubmenu (NSMenu *menu, NSString *title)
   PVAddItem (view, @"Table of Contents", @selector(showTableOfContents:),
              @"3", cmd | NSAlternateKeyMask);
   [view addItem: [NSMenuItem separatorItem]];
+  PVAddItem (view, @"Continuous", @selector(showContinuous:), @"", 0);
+  PVAddItem (view, @"Two Pages", @selector(showTwoPages:), @"", 0);
+  [view addItem: [NSMenuItem separatorItem]];
   PVAddItem (view, @"Zoom In", @selector(zoomIn:), @"+", 0);
   PVAddItem (view, @"Zoom Out", @selector(zoomOut:), @"-", 0);
   PVAddItem (view, @"Zoom to Fit", @selector(zoomToFit:), @"0", 0);

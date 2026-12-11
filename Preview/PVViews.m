@@ -1087,6 +1087,7 @@ PVDragScroll (NSView *view, NSEvent *event)
 
 - (void) dealloc
 {
+  free (places);
   RELEASE (doc);
   RELEASE (matches);
   [super dealloc];
@@ -1111,6 +1112,7 @@ PVDragScroll (NSView *view, NSEvent *event)
 {
   ASSIGN (doc, d);
   selPage = -1;
+  [self placePages];
 }
 
 - (double) zoom
@@ -1121,6 +1123,7 @@ PVDragScroll (NSView *view, NSEvent *event)
 - (void) setZoom: (double)z
 {
   zoom = z;
+  [self placePages];
 }
 
 - (void) setDeviceScale: (double)s
@@ -1128,28 +1131,79 @@ PVDragScroll (NSView *view, NSEvent *event)
   scale = s > 0 ? s : 1;
 }
 
-- (CGFloat) widestPage
+/* Where every page goes at the zoom, worked out once for each layout
+   rather than for every page drawn: with hundreds of pages, summing the
+   heights above each one made drawing slow. */
+- (void) placePages
 {
   int i, n = [doc pageCount];
-  CGFloat w = 0;
+  CGFloat y = PVMargin, widest = 0;
 
-  for (i = 0; i < n; i++)
-    w = MAX (w, [doc sizeOfPage: i].width);
-  return w;
+  places = realloc (places, MAX (1, n) * sizeof (NSRect));
+  placeCount = n;
+  for (i = 0; i < n; i += twoPages ? 2 : 1)
+    {
+      NSSize a = [doc sizeOfPage: i], b = NSZeroSize;
+      CGFloat rowWidth, rowHeight, x;
+
+      a = NSMakeSize (floor (a.width * zoom), floor (a.height * zoom));
+      if (twoPages && i + 1 < n)
+        {
+          b = [doc sizeOfPage: i + 1];
+          b = NSMakeSize (floor (b.width * zoom), floor (b.height * zoom));
+        }
+      rowWidth = a.width + (b.width > 0 ? PVPageGap + b.width : 0);
+      rowHeight = MAX (a.height, b.height);
+      x = -floor (rowWidth / 2);
+      /* Pages of a pair that differ in height meet at their middles. */
+      places[i] = NSMakeRect (x, y + floor ((rowHeight - a.height) / 2),
+                              a.width, a.height);
+      if (b.width > 0)
+        places[i + 1] = NSMakeRect (x + a.width + PVPageGap,
+                                    y + floor ((rowHeight - b.height) / 2),
+                                    b.width, b.height);
+      widest = MAX (widest, rowWidth);
+      y += rowHeight + PVPageGap;
+    }
+  extent = NSMakeSize (ceil (widest) + 2 * PVMargin,
+                       y - PVPageGap + PVMargin);
+}
+
+- (void) setTwoPages: (BOOL)flag
+{
+  twoPages = flag;
+  [self layout];
+}
+
+- (BOOL) twoPages
+{
+  return twoPages;
+}
+
+- (double) zoomFitting: (NSSize)v page: (int)page widthOnly: (BOOL)w
+{
+  NSSize s = [doc sizeOfPage: page];
+  CGFloat gap = 0;
+  int other = page ^ 1;
+
+  if (twoPages && other < [doc pageCount])
+    {
+      NSSize o = [doc sizeOfPage: other];
+
+      s = NSMakeSize (s.width + o.width, MAX (s.height, o.height));
+      gap = PVPageGap;
+    }
+  if (w)
+    return MAX (0.1, (v.width - 2 * PVMargin - gap) / s.width);
+  return MAX (0.1, MIN ((v.width - 2 * PVMargin - gap) / s.width,
+                        (v.height - 2 * PVMargin) / s.height));
 }
 
 - (void) fitToVisibleSize: (NSSize)visible
 {
-  int i, n = [doc pageCount];
-  CGFloat h = PVMargin;
-
-  for (i = 0; i < n; i++)
-    h += floor ([doc sizeOfPage: i].height * zoom) + PVPageGap;
-  h += PVMargin - PVPageGap;
-  [self setFrameSize: NSMakeSize (MAX (visible.width,
-                                       ceil ([self widestPage] * zoom)
-                                       + 2 * PVMargin),
-                                  MAX (visible.height, h))];
+  [self placePages];
+  [self setFrameSize: NSMakeSize (MAX (visible.width, extent.width),
+                                  MAX (visible.height, extent.height))];
   [[self window] invalidateCursorRectsForView: self];
   [self setNeedsDisplay: YES];
 }
@@ -1164,16 +1218,16 @@ PVDragScroll (NSView *view, NSEvent *event)
 
 - (NSRect) rectOfPage: (int)page
 {
-  int i;
-  CGFloat y = PVMargin;
-  NSSize s;
-  NSRect b = [self bounds];
+  NSRect r;
 
-  for (i = 0; i < page; i++)
-    y += floor ([doc sizeOfPage: i].height * zoom) + PVPageGap;
-  s = [doc sizeOfPage: page];
-  s = NSMakeSize (floor (s.width * zoom), floor (s.height * zoom));
-  return NSMakeRect (floor (NSMidX (b) - s.width / 2), y, s.width, s.height);
+  /* The pages changed since the last layout: place them again. */
+  if (placeCount != [doc pageCount])
+    [self placePages];
+  if (page < 0 || page >= placeCount)
+    return NSZeroRect;
+  r = places[page];
+  r.origin.x += floor (NSMidX ([self bounds]));
+  return r;
 }
 
 - (int) pageAt: (NSRect)visible
