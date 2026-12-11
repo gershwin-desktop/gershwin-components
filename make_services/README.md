@@ -225,12 +225,20 @@ application per extension:
 #### System default applications
 
 `make_services` also writes the system's default applications into
-`.GNUstepExtPrefs` (`SystemDefaults.m`; today PDFs open in `Preview.app`).
-Without that, `NSWorkspace` opens a file with the first application it finds
-that lists the extension without a role or as an Editor, ahead of any
-Viewer. Wrapped applications and AppImages register their `.desktop`
-`MimeType=` types without a role, so a browser or graphics program that
-lists `application/pdf` would open PDFs instead of Preview.
+`.GNUstepExtPrefs` (`SystemDefaults.m`): every application of these
+components (bundle identifier `io.github.gershwin-desktop.*`) opens the file
+types it registers, e.g. pictures and PDFs in Preview, sound and video in
+Player, EPUB in Books, Markdown in MarkdownReader, logs in Console. Without
+that, `NSWorkspace` opens a file with the first application it finds that
+lists the extension without a role or as an Editor, ahead of any Viewer.
+Wrapped applications and AppImages register their `.desktop` `MimeType=`
+types without a role, so a browser or graphics program would open PDFs
+and pictures instead of Preview.
+
+Where several system applications list a type, a precedence list decides
+(Player before SoundLibrary, MarkdownReader before Help). Some types are
+left out on purpose: Whisper transcribes and is never the default, and
+plain text stays with the text editor rather than Console or Help.
 
 A default is written only for an extension the user has not chosen an
 application for, and only while its application is installed. It is marked

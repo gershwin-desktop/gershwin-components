@@ -390,7 +390,28 @@ main(int argc, char** argv, char **env_c)
 	prefs = [NSDeserializer deserializePropertyListFromData: data
 					     mutableContainers: NO];
       }
-    updated = MSApplySystemDefaults(prefs, MSSystemDefaultApplications(),
+    NSMutableSet	*systemApps = [NSMutableSet set];
+    NSEnumerator	*names = [applicationMap keyEnumerator];
+    NSString		*name;
+
+    /* The system's own applications, by their bundle identifiers */
+    while ((name = [names nextObject]) != nil)
+      {
+	id		appPath = [applicationMap objectForKey: name];
+	NSString	*identifier;
+
+	if ([appPath isKindOfClass: [NSString class]] == NO)
+	  {
+	    continue;
+	  }
+	identifier = [[NSBundle bundleWithPath: appPath] bundleIdentifier];
+	if ([identifier hasPrefix: MSSystemApplicationPrefix])
+	  {
+	    [systemApps addObject: name];
+	  }
+      }
+    updated = MSApplySystemDefaults(prefs,
+      MSSystemDefaultApplications(extensionsMap, systemApps),
       [NSSet setWithArray: [applicationMap allKeys]]);
     if (updated != nil)
       {

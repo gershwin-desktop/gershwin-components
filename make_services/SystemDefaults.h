@@ -11,11 +11,12 @@
  * from the applications that list the extension, taking the first Editor
  * it meets over any Viewer. Wrapped applications and AppImages register
  * their .desktop MimeType= types without a role, which counts as Editor,
- * so any of them listing application/pdf (web browsers, image and office
- * programs) would win over Preview, which views PDFs. make_services writes
- * these system defaults into the user's choices, marked as its own, so
- * that a choice the user makes always stays and a default goes away again
- * with its application.
+ * so a browser or graphics program listing PDF, a picture or a sound type
+ * would win over the system's own Preview or Player, which register as
+ * Viewers. make_services writes the system's own applications into the
+ * user's choices for the types they register, marked as its own, so that
+ * a choice the user makes always stays and a default goes away again with
+ * its application.
  */
 
 #import <Foundation/Foundation.h>
@@ -24,8 +25,17 @@
  * there as the system default; an entry without it is the user's. */
 extern NSString *const MSSystemDefaultKey;
 
-/* Extension (lowercase) to application name ("Preview.app"). */
-NSDictionary *MSSystemDefaultApplications(void);
+/* Bundle identifiers of the system's own applications start with this. */
+extern NSString *const MSSystemApplicationPrefix;
+
+/* Extension (lowercase) to application name ("Preview.app"), given
+ * make_services' extensions map (extension to the applications that list
+ * it) and the names of the system's own applications installed. Each
+ * system application opens the types it registers, minus exclusions in
+ * SystemDefaults.m; where several list a type, the precedence there
+ * decides. */
+NSDictionary *MSSystemDefaultApplications(NSDictionary *extensionsMap,
+                                          NSSet *systemApps);
 
 /* Returns the extension preferences with the system defaults applied, or
  * nil when nothing changes. For each extension in defaults whose

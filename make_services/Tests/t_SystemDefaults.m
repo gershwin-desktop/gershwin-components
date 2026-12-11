@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* t_SystemDefaults.m - make_services makes Preview open PDFs until the
- * user picks another application, and never overrides that choice. */
+/* t_SystemDefaults.m - make_services makes the system's own applications
+ * open the types they register until the user picks another application, and never overrides that choice. */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
@@ -32,8 +32,60 @@ int main(void)
   withPreview = [NSSet setWithObjects: @"Preview.app", @"Chromium.app", nil];
   withoutPreview = [NSSet setWithObjects: @"Chromium.app", nil];
 
-  PASS_EQUAL([MSSystemDefaultApplications() objectForKey: @"pdf"], @"Preview.app",
-             "PDFs open in Preview by default");
+  /* The table, from what the applications register */
+  {
+    NSDictionary *any = [NSDictionary dictionary];
+    NSDictionary *map = [NSDictionary dictionaryWithObjectsAndKeys:
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Preview.app",
+                                                  any, @"Chromium.app", nil], @"pdf",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Preview.app",
+                                                  any, @"GIMP.app", nil], @"png",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Whisper.app",
+                                                  any, @"SoundLibrary.app",
+                                                  any, @"Player.app", nil], @"mp3",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"SoundLibrary.app",
+                                                  any, @"Whisper.app", nil], @"opus",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Whisper.app", nil], @"m4b",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Help.app",
+                                                  any, @"MarkdownReader.app", nil], @"md",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Help.app", nil], @"markdown",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Console.app",
+                                                  any, @"Help.app", nil], @"txt",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Console.app", nil], @"log",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Books.app",
+                                                  any, @"Calibre.app", nil], @"epub",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Player.app", nil], @"*",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"Inkscape.app", nil], @"svg",
+      nil];
+    NSSet *system = [NSSet setWithObjects: @"Preview.app", @"Player.app",
+      @"SoundLibrary.app", @"Whisper.app", @"Help.app", @"MarkdownReader.app",
+      @"Console.app", @"Books.app", nil];
+    NSDictionary *table = MSSystemDefaultApplications(map, system);
+
+    PASS_EQUAL([table objectForKey: @"pdf"], @"Preview.app",
+               "PDFs open in Preview by default");
+    PASS_EQUAL([table objectForKey: @"png"], @"Preview.app",
+               "and so do pictures");
+    PASS_EQUAL([table objectForKey: @"mp3"], @"Player.app",
+               "sound opens in Player, ahead of SoundLibrary and Whisper");
+    PASS_EQUAL([table objectForKey: @"opus"], @"SoundLibrary.app",
+               "SoundLibrary opens sound Player does not list");
+    PASS([table objectForKey: @"m4b"] == nil,
+         "Whisper is never the default: it transcribes, it does not play");
+    PASS_EQUAL([table objectForKey: @"md"], @"MarkdownReader.app",
+               "Markdown opens in MarkdownReader rather than Help");
+    PASS_EQUAL([table objectForKey: @"markdown"], @"Help.app",
+               "and in Help where MarkdownReader is not there");
+    PASS([table objectForKey: @"txt"] == nil,
+         "plain text is left to the text editor");
+    PASS_EQUAL([table objectForKey: @"log"], @"Console.app", "logs open in Console");
+    PASS_EQUAL([table objectForKey: @"epub"], @"Books.app",
+               "any system application opens what it registers");
+    PASS([table objectForKey: @"*"] == nil,
+         "the wildcard of applications that open anything gets none");
+    PASS([table objectForKey: @"svg"] == nil,
+         "types only other applications register get none");
+  }
 
   /* No preferences yet */
   seeded = MSApplySystemDefaults(nil, pdfDefault, withPreview);

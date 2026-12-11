@@ -7,14 +7,94 @@
 
 NSString *const MSSystemDefaultKey = @"GSSystemDefault";
 
-NSDictionary *
-MSSystemDefaultApplications(void)
+NSString *const MSSystemApplicationPrefix = @"io.github.gershwin-desktop.";
+
+/* Where two system applications list the same type, the one earlier here
+   opens it: Player plays a double-clicked sound file, while SoundLibrary
+   would add it to a library; MarkdownReader is the Markdown reader, Help
+   shows help books. Applications not listed come after, by name. */
+static NSArray *
+precedence(void)
 {
-  /* Preview views and edits PDF pages; without this a wrapped browser
-     or image program that lists PDF would open them. */
+  return [NSArray arrayWithObjects:
+    @"Preview.app", @"Player.app", @"SoundLibrary.app",
+    @"MarkdownReader.app", @"Help.app", nil];
+}
+
+/* Types a system application lists but should not open by default: an
+   empty array means none of them. Whisper transcribes sound, it does not
+   play it; plain text belongs to the text editor (TextEdit, not part of
+   these components), not to Console's log viewer or to Help. */
+static NSDictionary *
+exclusions(void)
+{
   return [NSDictionary dictionaryWithObjectsAndKeys:
-    @"Preview.app", @"pdf",
+    [NSArray array], @"Whisper.app",
+    [NSArray arrayWithObjects: @"txt", @"text", nil], @"Console.app",
+    [NSArray arrayWithObjects: @"txt", @"text", nil], @"Help.app",
     nil];
+}
+
+static NSComparisonResult
+compareByPrecedence(id a, id b, void *context)
+{
+  NSArray *order = (__bridge NSArray *)context;
+  NSUInteger ia = [order indexOfObject: a];
+  NSUInteger ib = [order indexOfObject: b];
+
+  if (ia != ib)
+    {
+      return (ia < ib) ? NSOrderedAscending : NSOrderedDescending;
+    }
+  return [a compare: b];
+}
+
+NSDictionary *
+MSSystemDefaultApplications(NSDictionary *extensionsMap, NSSet *systemApps)
+{
+  NSMutableDictionary *result = [NSMutableDictionary dictionary];
+  NSArray *order = precedence();
+  NSDictionary *excluded = exclusions();
+  NSEnumerator *e = [extensionsMap keyEnumerator];
+  NSString *ext;
+
+  while ((ext = [e nextObject]) != nil)
+    {
+      id apps = [extensionsMap objectForKey: ext];
+      NSMutableArray *candidates = [NSMutableArray array];
+      NSEnumerator *a;
+      NSString *app;
+
+      /* "*" is the wildcard of applications that open anything */
+      if ([ext isEqualToString: @"*"]
+        || [apps isKindOfClass: [NSDictionary class]] == NO)
+        {
+          continue;
+        }
+      a = [apps keyEnumerator];
+      while ((app = [a nextObject]) != nil)
+        {
+          NSArray *skip = [excluded objectForKey: app];
+
+          if ([systemApps containsObject: app] == NO)
+            {
+              continue;
+            }
+          if (skip != nil && ([skip count] == 0 || [skip containsObject: ext]))
+            {
+              continue;
+            }
+          [candidates addObject: app];
+        }
+      if ([candidates count] > 0)
+        {
+          [candidates sortUsingFunction: compareByPrecedence
+                                context: (__bridge void *)order];
+          [result setObject: [candidates objectAtIndex: 0]
+                     forKey: [ext lowercaseString]];
+        }
+    }
+  return result;
 }
 
 /* The entry of one extension, as it should be. */
