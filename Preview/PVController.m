@@ -151,6 +151,9 @@ PVSubmenu (NSMenu *menu, NSString *title)
   PVAddItem (go, @"Next", @selector(goNext:), @"", 0);
   PVAddItem (go, @"First", @selector(goFirst:), @"", 0);
   PVAddItem (go, @"Last", @selector(goLast:), @"", 0);
+  [go addItem: [NSMenuItem separatorItem]];
+  PVAddItem (go, @"Go to Page…", @selector(goToPageNumber:), @"g",
+             cmd | NSAlternateKeyMask);
 
   tools = PVSubmenu (menu, @"Tools");
   PVAddItem (tools, @"Rotate Left", @selector(rotateLeft:), @"l", 0);

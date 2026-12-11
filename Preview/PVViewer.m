@@ -828,6 +828,90 @@ static const double PVZooms[] = {
 - (void) goFirst: (id)sender { [self step: -100000]; }
 - (void) goLast: (id)sender { [self step: 100000]; }
 
+/* The Go to Page panel: "Page [ ] of N", Cancel and Go, laid out as the
+   password panel is. The page number, or 0 when cancelled. */
+static int
+PVAskPage (int current, int count)
+{
+  const CGFloat width = 300;
+  const CGFloat height = PVTopMargin + PVFieldHeight + PVGroupGap
+    + PVPushHeight + PVBottomMargin;
+  NSPanel *panel = [[NSPanel alloc]
+    initWithContentRect: NSMakeRect (0, 0, width, height)
+              styleMask: NSTitledWindowMask
+                backing: NSBackingStoreBuffered
+                  defer: NO];
+  NSView *cv = [panel contentView];
+  CGFloat fieldY = height - PVTopMargin - PVFieldHeight;
+  NSTextField *label = AUTORELEASE ([[NSTextField alloc]
+    initWithFrame: NSMakeRect (PVSideMargin, fieldY + 2, 50, 18)]);
+  NSTextField *field = AUTORELEASE ([[NSTextField alloc]
+    initWithFrame: NSMakeRect (PVSideMargin + 50, fieldY, 70,
+                               PVFieldHeight)]);
+  NSTextField *of = AUTORELEASE ([[NSTextField alloc]
+    initWithFrame: NSMakeRect (PVSideMargin + 50 + 70 + PVLabelGap,
+                               fieldY + 2, 100, 18)]);
+  NSButton *go = AUTORELEASE ([[NSButton alloc]
+    initWithFrame: NSMakeRect (width - PVSideMargin - PVPushWidth,
+                               PVBottomMargin, PVPushWidth, PVPushHeight)]);
+  NSButton *cancel = AUTORELEASE ([[NSButton alloc]
+    initWithFrame: NSMakeRect (width - PVSideMargin - 2 * PVPushWidth
+                               - PVPushGap, PVBottomMargin,
+                               PVPushWidth, PVPushHeight)]);
+  NSEnumerator *e;
+  NSTextField *t;
+  int page = 0;
+
+  [panel setTitle: @"Go to Page"];
+  e = [[NSArray arrayWithObjects: label, of, nil] objectEnumerator];
+  while ((t = [e nextObject]) != nil)
+    {
+      [t setEditable: NO];
+      [t setSelectable: NO];
+      [t setBordered: NO];
+      [t setBezeled: NO];
+      [t setDrawsBackground: NO];
+    }
+  [label setStringValue: @"Page:"];
+  [of setStringValue: [NSString stringWithFormat: @"of %d", count]];
+  [field setStringValue: [NSString stringWithFormat: @"%d", current]];
+  [go setTitle: @"Go"];
+  [go setKeyEquivalent: @"\r"];
+  [go setTarget: NSApp];
+  [go setAction: @selector (stopModal)];
+  [cancel setTitle: @"Cancel"];
+  [cancel setKeyEquivalent: @"\033"];
+  [cancel setTarget: NSApp];
+  [cancel setAction: @selector (abortModal)];
+  [cv addSubview: label];
+  [cv addSubview: field];
+  [cv addSubview: of];
+  [cv addSubview: go];
+  [cv addSubview: cancel];
+  [panel center];
+  [panel makeFirstResponder: field];
+  [field selectText: nil];
+  if ([NSApp runModalForWindow: panel] == NSModalResponseStop)
+    page = [field intValue];
+  [panel orderOut: nil];
+  RELEASE (panel);
+  return page;
+}
+
+- (void) goToPageNumber: (id)sender
+{
+  int page;
+
+  if (!isPDF)
+    return;
+  page = PVAskPage (currentPage + 1, [pdf pageCount]);
+  if (page <= 0)
+    return;
+  /* A number past the end goes to the last page, as paging does. */
+  [self goToPage: MIN (page, [pdf pageCount]) - 1];
+  [window makeFirstResponder: pdfCanvas];
+}
+
 - (void) rotateBy: (int)q
 {
   if (isPDF)
@@ -1785,7 +1869,7 @@ PVDateString (NSDate *d)
     [item setTitle: sidebarShown ? @"Hide Sidebar" : @"Show Sidebar"];
   if (a == @selector(saveDocument:))
     return isPDF ? [self pagesEdited] : turned != 0;
-  if (a == @selector(saveDocumentAs:))
+  if (a == @selector(saveDocumentAs:) || a == @selector(goToPageNumber:))
     return isPDF;
   if (a == @selector(findNext:) || a == @selector(findPrevious:))
     return [matches count] > 0;
