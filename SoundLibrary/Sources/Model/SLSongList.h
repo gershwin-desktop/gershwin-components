@@ -88,6 +88,8 @@ NSArray *SLTracksInBrowserSelection(NSArray *tracks, NSSet *genres, NSSet *artis
 @property (nonatomic, readonly) NSArray *items;    // paths and URLs
 @property (nonatomic, readonly) NSArray *tracks;   // SLTrack, one per item
 + (instancetype)itemsForTracks:(NSArray *)tracks;
+/// Leaves out the songs marked to be skipped, but for the one chosen.
++ (instancetype)itemsForTracks:(NSArray *)tracks chosen:(SLTrack *)chosen;
 /// The item index of the track, NSNotFound if it is not among them.
 - (NSUInteger)indexOfTrack:(SLTrack *)track;
 @end

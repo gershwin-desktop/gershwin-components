@@ -137,6 +137,10 @@ int main(void)
                "one that is not live keeps the songs it had");
     [lib setSmartRules: fixed ofPlaylist: snapshot];
     PASS([[lib tracksOfPlaylist: snapshot] count] == 2, "until its rules are set again");
+    [lib noteTrackSkipped: a at: when];
+    [lib noteTrackSkipped: a at: when];
+    PASS(a.skipCount == 2 && [a.skipDate isEqual: when] && a.playCount == 1,
+         "skips are counted and dated apart from plays");
   END_SET("plays and live smart playlists")
 
   START_SET("change notifications")

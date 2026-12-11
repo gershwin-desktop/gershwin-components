@@ -49,8 +49,6 @@ typedef void (^SLShaperSetup)(NSString *item, SLSoundShaper *shaper);
 
 @end
 
-// A song counts as played once it got this close to its end
-static const NSTimeInterval kPlayedMargin = 5.0;
 static const NSTimeInterval kFadeDuration = 0.4;
 
 @interface SLPlaybackController () <PlayerSessionDelegate, RadioManagerDelegate>
@@ -64,6 +62,7 @@ static const NSTimeInterval kFadeDuration = 0.4;
     // The song that was current, and how far it got, to tell a play that
     // ended from one that was skipped
     SLTrack *_watchedTrack;
+    NSTimeInterval _watchedFrom;
     NSTimeInterval _watchedPosition;
     NSTimeInterval _watchedDuration;
     BOOL _countedWatched;
@@ -260,7 +259,7 @@ static const NSTimeInterval kFadeDuration = 0.4;
 
 - (void)playTracks:(NSArray *)tracks startingAt:(SLTrack *)track source:(id)source
 {
-    SLPlaybackItems *items = [SLPlaybackItems itemsForTracks:tracks];
+    SLPlaybackItems *items = [SLPlaybackItems itemsForTracks:tracks chosen:track];
     if ([[items items] count] == 0) {
         return;
     }
@@ -269,7 +268,7 @@ static const NSTimeInterval kFadeDuration = 0.4;
         index = 0;
     }
     [self stopStream];
-    [self noteWatchedTrackEnded];
+    [self noteWatchedTrackEnded:YES];
     _items = items;
     _playingSource = source;
     // The settings belong to the list, which the session replaces
@@ -279,13 +278,14 @@ static const NSTimeInterval kFadeDuration = 0.4;
     if (_shuffle && ![[_session playlist] shuffle]) {
         [[_session playlist] setShuffle:YES];
     }
+    [self beginWatching];
     [self changed];
 }
 
 - (void)stopMusic
 {
     if ([_session state] != PlayerPlaybackEmpty && [_session state] != PlayerPlaybackStopped) {
-        [self noteWatchedTrackEnded];
+        [self noteWatchedTrackEnded:NO];
         [_session stop];
     }
 }
@@ -348,7 +348,7 @@ static const NSTimeInterval kFadeDuration = 0.4;
 - (void)next
 {
     if (!_streaming) {
-        [self noteWatchedTrackEnded];
+        [self noteWatchedTrackEnded:YES];
         [_session next];
     }
 }
@@ -356,7 +356,7 @@ static const NSTimeInterval kFadeDuration = 0.4;
 - (void)previous
 {
     if (!_streaming) {
-        [self noteWatchedTrackEnded];
+        [self noteWatchedTrackEnded:YES];
         [_session previous];
     }
 }
@@ -480,19 +480,42 @@ static const NSTimeInterval kFadeDuration = 0.4;
 
 #pragma mark - Counting plays
 
+// The song that is now current starts being watched, from its start time
+// or where it was left
+- (void)beginWatching
+{
+    SLTrack *current = [self currentTrack];
+    _watchedTrack = current;
+    _countedWatched = NO;
+    _watchedFrom = current ? SLStartPositionOfTrack(current) : 0;
+    _watchedPosition = _watchedFrom;
+    _watchedDuration = 0;
+    if (_watchedFrom > 0) {
+        [_session seekToTime:_watchedFrom];
+    }
+}
+
 - (void)watchPosition:(NSTimer *)timer
 {
     SLTrack *current = [self currentTrack];
     PlayerPlaybackState state = [_session state];
     if (current != _watchedTrack) {
-        [self noteWatchedTrackEnded];
-        _watchedTrack = current;
-        _countedWatched = NO;
-        _watchedPosition = 0;
+        [self noteWatchedTrackEnded:NO];
+        [self beginWatching];
     }
     if (current && (state == PlayerPlaybackPlaying || state == PlayerPlaybackPaused)) {
         _watchedPosition = [_session currentTime];
         _watchedDuration = [_session duration];
+        // A stop time ends the song early, as if it ended there
+        NSTimeInterval end = SLEndPositionOfTrack(current, _watchedDuration);
+        if (current.stopTime > 0 && end > 0 && _watchedPosition >= end && state == PlayerPlaybackPlaying) {
+            [self noteWatchedTrackEnded:NO];
+            if ([_session canGoNext]) {
+                [_session next];
+            } else {
+                [_session stop];
+            }
+        }
     }
     if (state == PlayerPlaybackPlaying || _streaming) {
         // The position moves on its own; the window shows it
@@ -500,13 +523,23 @@ static const NSTimeInterval kFadeDuration = 0.4;
     }
 }
 
-- (void)noteWatchedTrackEnded
+// byUser: the listener moved on (Next, another song), so leaving early
+// counts as a skip
+- (void)noteWatchedTrackEnded:(BOOL)byUser
 {
-    if (_watchedTrack && !_countedWatched && _watchedDuration > 0
-        && _watchedPosition >= _watchedDuration - kPlayedMargin) {
-        _countedWatched = YES;
-        [_delegate playback:self didFinishTrack:_watchedTrack];
+    if (_watchedTrack == nil || _countedWatched) {
+        return;
     }
+    if (_watchedTrack == [self currentTrack] && [_session state] == PlayerPlaybackPlaying) {
+        _watchedPosition = [_session currentTime];
+    }
+    _countedWatched = YES;
+    SLPlayOutcome outcome = SLOutcomeOfPlay(_watchedTrack, _watchedFrom, _watchedPosition, _watchedDuration);
+    if (outcome == SLPlayOutcomeSkipped && !byUser) {
+        outcome = SLPlayOutcomeNone;
+    }
+    NSInteger bookmark = SLBookmarkAfterPlay(_watchedTrack, _watchedPosition, outcome);
+    [_delegate playback:self trackDidStop:_watchedTrack outcome:outcome bookmark:bookmark];
 }
 
 #pragma mark - PlayerSessionDelegate
@@ -520,10 +553,8 @@ static const NSTimeInterval kFadeDuration = 0.4;
 {
     // The song that ended had its last position recorded a moment ago;
     // a song that repeats is the same object again, so look at the index
-    [self noteWatchedTrackEnded];
-    _watchedTrack = [self currentTrack];
-    _countedWatched = NO;
-    _watchedPosition = 0;
+    [self noteWatchedTrackEnded:NO];
+    [self beginWatching];
     [self changed];
 }
 

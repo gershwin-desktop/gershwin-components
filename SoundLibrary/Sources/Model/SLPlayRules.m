@@ -1,0 +1,62 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "SLPlayRules.h"
+#import "SLTrack.h"
+
+// A song counts as played once it got this close to its end
+static const NSTimeInterval kPlayedMargin = 5.0;
+// Passed over within this window after its start, it counts as skipped;
+// before it the listener was only looking, after it he had listened
+static const NSTimeInterval kSkipFrom = 2.0;
+static const NSTimeInterval kSkipUntil = 20.0;
+
+NSTimeInterval SLStartPositionOfTrack(SLTrack *track)
+{
+    if (track.bookmarkable && track.bookmarkTime > 0) {
+        return track.bookmarkTime / 1000.0;
+    }
+    return MAX(0, track.startTime) / 1000.0;
+}
+
+NSTimeInterval SLEndPositionOfTrack(SLTrack *track, NSTimeInterval duration)
+{
+    if (duration <= 0) {
+        duration = track.totalTime / 1000.0;
+    }
+    NSTimeInterval stop = track.stopTime / 1000.0;
+    if (stop > 0 && (duration <= 0 || stop < duration)) {
+        return stop;
+    }
+    return MAX(0, duration);
+}
+
+SLPlayOutcome SLOutcomeOfPlay(SLTrack *track, NSTimeInterval from, NSTimeInterval position,
+                              NSTimeInterval duration)
+{
+    NSTimeInterval end = SLEndPositionOfTrack(track, duration);
+    if (end <= 0) {
+        return SLPlayOutcomeNone;
+    }
+    // A song shorter than the margin must still be heard to its end
+    NSTimeInterval margin = MIN(kPlayedMargin, (end - from) / 2);
+    if (position >= end - margin) {
+        return SLPlayOutcomePlayed;
+    }
+    NSTimeInterval heard = position - from;
+    if (heard >= kSkipFrom && heard < kSkipUntil) {
+        return SLPlayOutcomeSkipped;
+    }
+    return SLPlayOutcomeNone;
+}
+
+NSInteger SLBookmarkAfterPlay(SLTrack *track, NSTimeInterval position, SLPlayOutcome outcome)
+{
+    if (!track.bookmarkable || outcome == SLPlayOutcomePlayed) {
+        return 0;
+    }
+    return (NSInteger)llround(MAX(0, position) * 1000.0);
+}

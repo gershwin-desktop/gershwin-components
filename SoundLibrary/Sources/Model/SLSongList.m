@@ -352,6 +352,17 @@ NSArray *SLTracksInBrowserSelection(NSArray *tracks, NSSet *genres, NSSet *artis
 
 @implementation SLPlaybackItems
 
++ (instancetype)itemsForTracks:(NSArray *)tracks chosen:(SLTrack *)chosen
+{
+    NSMutableArray *playable = [NSMutableArray arrayWithCapacity:[tracks count]];
+    for (SLTrack *t in tracks) {
+        if (!t.disabled || t == chosen) {
+            [playable addObject:t];
+        }
+    }
+    return [self itemsForTracks:playable];
+}
+
 + (instancetype)itemsForTracks:(NSArray *)tracks
 {
     SLPlaybackItems *p = [[self alloc] init];

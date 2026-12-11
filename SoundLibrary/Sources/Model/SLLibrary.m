@@ -199,6 +199,13 @@ static NSDate *wholeSeconds(NSDate *date)
     [self didChange];
 }
 
+- (void)noteTrackSkipped:(SLTrack *)track at:(NSDate *)date
+{
+    track.skipCount += 1;
+    track.skipDate = wholeSeconds(date);
+    [self didChange];
+}
+
 - (void)tracksDidChange:(NSArray *)tracks
 {
     [self didChange];

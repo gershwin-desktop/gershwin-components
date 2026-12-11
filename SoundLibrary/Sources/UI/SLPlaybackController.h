@@ -10,6 +10,7 @@
 #import <Foundation/Foundation.h>
 #import "PlayerPlaybackMachine.h"
 #import "SLViewState.h"
+#import "SLPlayRules.h"
 
 @class SLTrack;
 @class SLPlaybackController;
@@ -19,8 +20,10 @@
 @protocol SLPlaybackControllerDelegate <NSObject>
 /// The state, the song or the stream changed.
 - (void)playbackDidChange:(SLPlaybackController *)playback;
-/// A song played to its end (or nearly): it counts as played.
-- (void)playback:(SLPlaybackController *)playback didFinishTrack:(SLTrack *)track;
+/// A song stopped sounding: it counts as the outcome says.  A song that
+/// remembers its position is given where it was left (milliseconds).
+- (void)playback:(SLPlaybackController *)playback trackDidStop:(SLTrack *)track
+         outcome:(SLPlayOutcome)outcome bookmark:(NSInteger)bookmark;
 @optional
 /// Radio: the station list changed, or a station's icon arrived.
 - (void)playbackStationsDidChange:(SLPlaybackController *)playback;

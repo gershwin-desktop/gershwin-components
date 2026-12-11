@@ -75,6 +75,8 @@ extern NSString *const SLLibraryDidChangeNotification;
 
 /// A song played to its end: one more play, played now.
 - (void)noteTrackPlayed:(SLTrack *)track at:(NSDate *)date;
+/// The song was passed over after a moment's listening.
+- (void)noteTrackSkipped:(SLTrack *)track at:(NSDate *)date;
 /// Tags, ratings or the like of these tracks changed.
 - (void)tracksDidChange:(NSArray *)tracks;
 /// Works out the live smart playlists again.

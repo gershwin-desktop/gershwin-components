@@ -375,9 +375,23 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     }
 }
 
-- (void)playback:(SLPlaybackController *)playback didFinishTrack:(SLTrack *)track
+- (void)playback:(SLPlaybackController *)playback trackDidStop:(SLTrack *)track
+         outcome:(SLPlayOutcome)outcome bookmark:(NSInteger)bookmark
 {
-    [[_store library] noteTrackPlayed:track at:[NSDate date]];
+    SLLibrary *library = [_store library];
+    // The song may have been removed while it played
+    if (![[library tracks] containsObject:track]) {
+        return;
+    }
+    if (track.bookmarkable && track.bookmarkTime != bookmark) {
+        track.bookmarkTime = bookmark;
+        [library tracksDidChange:@[track]];
+    }
+    if (outcome == SLPlayOutcomePlayed) {
+        [library noteTrackPlayed:track at:[NSDate date]];
+    } else if (outcome == SLPlayOutcomeSkipped) {
+        [library noteTrackSkipped:track at:[NSDate date]];
+    }
 }
 
 - (void)playbackStationsDidChange:(SLPlaybackController *)playback
