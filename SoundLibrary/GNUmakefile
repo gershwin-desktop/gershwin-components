@@ -28,6 +28,7 @@ SL_MODEL = \
 	Sources/Model/SLSmartRules.m \
 	Sources/Model/SLLibrary.m \
 	Sources/Model/SLLibraryFormat.m \
+	Sources/Model/SLLibraryDatabase.m \
 	Sources/Model/SLTagMapping.m \
 	Sources/Model/SLSongList.m \
 	Sources/Model/SLFormat.m \
@@ -125,6 +126,14 @@ ADDITIONAL_GUI_LIBS += -ldispatch
 ADDITIONAL_INCLUDE_DIRS += $(shell pkg-config --cflags libavformat libavcodec libavutil libswresample libswscale)
 ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs libavformat libavcodec libavutil libswresample libswscale)
 ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs ao)
+
+#
+# SQLite, the library's store
+#
+SQLITE_CFLAGS := $(shell pkg-config --cflags sqlite3 2>/dev/null)
+SQLITE_LIBS := $(shell pkg-config --libs sqlite3 2>/dev/null || echo -lsqlite3)
+ADDITIONAL_OBJCFLAGS += $(SQLITE_CFLAGS)
+ADDITIONAL_GUI_LIBS += $(SQLITE_LIBS)
 
 -include GNUmakefile.preamble
 

@@ -18,6 +18,7 @@ SL_MODEL = \
 	../Sources/Model/SLSmartRules.m \
 	../Sources/Model/SLLibrary.m \
 	../Sources/Model/SLLibraryFormat.m \
+	../Sources/Model/SLLibraryDatabase.m \
 	../Sources/Model/SLTagMapping.m \
 	../Sources/Model/SLSongList.m \
 	../Sources/Model/SLFormat.m \
@@ -36,6 +37,12 @@ $(foreach t,$(TEST_TOOL_NAME),$(eval $(t)_OBJC_FILES += $(SL_MODEL)))
 $(foreach f,$(SL_MODEL),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
 
 ADDITIONAL_INCLUDE_DIRS += -I../Sources/Model -I../../Player
+
+# The library's store, which every tool links with the model
+SQLITE_CFLAGS := $(shell pkg-config --cflags sqlite3 2>/dev/null)
+SQLITE_LIBS := $(shell pkg-config --libs sqlite3 2>/dev/null || echo -lsqlite3)
+ADDITIONAL_OBJCFLAGS += $(SQLITE_CFLAGS)
+ADDITIONAL_TOOL_LIBS += $(SQLITE_LIBS)
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
 
 # Play order is tested through Player's own engine, with a fake player
