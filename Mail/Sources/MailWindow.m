@@ -7,7 +7,9 @@
 #import "AppearanceMetrics.h"
 #include <dispatch/dispatch.h>
 
-#define BAR_H 44.0
+#define BAR_H 38.0
+#define TOOL_SEGMENT_W 32.0
+#define TOOL_GLYPH 16.0
 #define SIDEBAR_W 200.0
 #define LIST_W 340.0
 #define STATUS_H 22.0
@@ -40,19 +42,40 @@
 
 @implementation MailWindow
 
-static NSButton *
-tool_button(NSString *icon, NSString *tip, id target, SEL action, NSRect r)
+/* a toolbar glyph at the size of the desktop's toolbar segments, dimmed while its action cannot be done */
+static NSImage *
+tool_image(NSString *icon, BOOL enabled)
 {
-	NSButton *b = [[[NSButton alloc] initWithFrame: r] autorelease];
-	[b setImage: MailIcon([NSString stringWithFormat: @"tb-%@-normal", icon])];
-	[b setImagePosition: NSImageOnly];
-	[b setBezelStyle: NSRegularSquareBezelStyle];
-	[b setBordered: NO];
-	[b setTarget: target];
-	[b setAction: action];
-	[b setToolTip: tip];
-	return b;
+	static NSMutableDictionary *cache;
+	NSString *key = [NSString stringWithFormat: @"tb-%@-%@", icon, enabled ? @"normal" : @"disabled"];
+	NSImage *i;
+	if (cache == nil) {
+		cache = [[NSMutableDictionary alloc] init];
+	}
+	if ((i = [cache objectForKey: key]) == nil) {
+		i = [[MailIcon(key) copy] autorelease];
+		[i setScalesWhenResized: YES];
+		[i setSize: NSMakeSize(TOOL_GLYPH, TOOL_GLYPH)];
+		if (i != nil) {
+			[cache setObject: i forKey: key];
+		}
+	}
+	return i;
 }
+
+/* the toolbar: groups of segments, one action each, as the other applications of the desktop have it */
+/* (selectors by name: a selector is not a constant this runtime can put in a static table) */
+static const struct { NSString *icon, *tip; NSString *action; int group; } tools[] = {
+	{ @"getmail", @"Get Mail", @"getMail:", 0 },
+	{ @"compose", @"New Message", @"compose:", 1 },
+	{ @"archive", @"Archive", @"archive:", 2 },
+	{ @"delete", @"Delete", @"deleteMessages:", 2 },
+	{ @"reply", @"Reply", @"reply:", 3 },
+	{ @"replyall", @"Reply All", @"replyAll:", 3 },
+	{ @"forward", @"Forward", @"forward:", 3 },
+	{ @"flag", @"Flag", @"toggleFlag:", 4 },
+};
+#define TOOL_COUNT (sizeof(tools) / sizeof(tools[0]))
 
 - (MailTable *) makeTable: (id)cell rowHeight: (CGFloat)h sidebar: (BOOL)sb
 {
@@ -121,25 +144,33 @@ scroller_for(NSTableView *t, NSRect r)
 	/* toolbar: Get Mail, Compose | Archive, Delete | Reply, Reply All, Forward | Flag */
 	MailToolbarView *bar = [[[MailToolbarView alloc] initWithFrame: NSMakeRect(0, NSHeight(b) - BAR_H, NSWidth(b), BAR_H)] autorelease];
 	[bar setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
-	struct { NSString *icon, *tip; SEL sel; CGFloat gap; } tb[] = {
-		{ @"getmail", @"Get Mail", @selector(getMail:), 0 },
-		{ @"compose", @"New Message", @selector(compose:), 14 },
-		{ @"archive", @"Archive", @selector(archive:), 0 },
-		{ @"delete", @"Delete", @selector(deleteMessages:), 14 },
-		{ @"reply", @"Reply", @selector(reply:), 0 },
-		{ @"replyall", @"Reply All", @selector(replyAll:), 0 },
-		{ @"forward", @"Forward", @selector(forward:), 14 },
-		{ @"flag", @"Flag", @selector(toggleFlag:), 0 },
-	};
-	CGFloat x = 12;
-	unsigned i;
-	for (i = 0; i < sizeof(tb) / sizeof(tb[0]); i++) {
-		NSButton *btn = tool_button(tb[i].icon, tb[i].tip, self, tb[i].sel, NSMakeRect(x, 7, 36, 30));
-		[bar addSubview: btn];
-		[buttons setObject: btn forKey: tb[i].icon];
-		x += 38 + tb[i].gap;
+	CGFloat x = METRICS_SPACE_8, cy = floor((BAR_H - METRICS_TEXT_INPUT_FIELD_HEIGHT) / 2);
+	unsigned i = 0;
+	while (i < TOOL_COUNT) {
+		unsigned first = i, n = 0;
+		while (i < TOOL_COUNT && tools[i].group == tools[first].group) {
+			i++;
+			n++;
+		}
+		NSSegmentedControl *c = [[[NSSegmentedControl alloc] initWithFrame:
+		    NSMakeRect(x, cy, TOOL_SEGMENT_W * n, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
+		[c setSegmentCount: n];
+		unsigned k;
+		for (k = 0; k < n; k++) {
+			[c setImage: tool_image(tools[first + k].icon, YES) forSegment: k];
+			[c setWidth: TOOL_SEGMENT_W forSegment: k];
+			[[c cell] setToolTip: tools[first + k].tip forSegment: k];
+			[buttons setObject: c forKey: tools[first + k].icon];
+		}
+		[[c cell] setTrackingMode: NSSegmentSwitchTrackingMomentary];
+		[c setTarget: self];
+		[c setAction: @selector(toolClicked:)];
+		[c setTag: first];
+		[bar addSubview: c];
+		x += TOOL_SEGMENT_W * n + METRICS_SPACE_12;
 	}
-	searchField = [[NSSearchField alloc] initWithFrame: NSMakeRect(NSWidth(b) - 232, 10, 220, 24)];
+	searchField = [[NSSearchField alloc] initWithFrame: NSMakeRect(NSWidth(b) - 200 - METRICS_SPACE_8, cy, 200,
+	    METRICS_TEXT_INPUT_FIELD_HEIGHT)];
 	[searchField setAutoresizingMask: NSViewMinXMargin];
 	[[searchField cell] setPlaceholderString: @"Search"];
 	[[searchField cell] setSendsSearchStringImmediately: NO];
@@ -961,19 +992,30 @@ scroller_for(NSTableView *t, NSRect r)
 
 - (void) updateButtons
 {
-	struct { NSString *icon; SEL sel; } map[] = {
-		{ @"getmail", @selector(getMail:) }, { @"compose", @selector(compose:) }, { @"archive", @selector(archive:) },
-		{ @"delete", @selector(deleteMessages:) }, { @"reply", @selector(reply:) }, { @"replyall", @selector(replyAll:) },
-		{ @"forward", @selector(forward:) }, { @"flag", @selector(toggleFlag:) },
-	};
 	unsigned i;
-	for (i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
-		BOOL on = [self validateAction: map[i].sel];
-		NSButton *b = [buttons objectForKey: map[i].icon];
-		if ([b isEnabled] != on) {
-			[b setEnabled: on];
-			[b setImage: MailIcon([NSString stringWithFormat: @"tb-%@-%@", map[i].icon, on ? @"normal" : @"disabled"])];
+	for (i = 0; i < TOOL_COUNT; i++) {
+		BOOL on = [self validateAction: NSSelectorFromString(tools[i].action)];
+		NSSegmentedControl *c = [buttons objectForKey: tools[i].icon];
+		NSInteger seg = (NSInteger)i - [c tag];
+		if ([c isEnabledForSegment: seg] != on) {
+			[c setEnabled: on forSegment: seg];
+			[c setImage: tool_image(tools[i].icon, on) forSegment: seg];
 		}
+	}
+}
+
+/* a segment of the toolbar: its action (the tag of a group is the index of its first tool) */
+- (void) toolClicked: (NSSegmentedControl *)sender
+{
+	NSInteger seg = [sender selectedSegment];
+	if (seg < 0) {
+		return;
+	}
+	/* the gui library leaves a momentary segment selected, as if it were a switch */
+	[sender setSelected: NO forSegment: seg];
+	NSUInteger i = (NSUInteger)([sender tag] + seg);
+	if (i < TOOL_COUNT && [sender isEnabledForSegment: seg]) {
+		[self performSelector: NSSelectorFromString(tools[i].action) withObject: sender];
 	}
 }
 
