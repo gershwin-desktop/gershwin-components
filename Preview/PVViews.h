@@ -10,6 +10,11 @@
 #define _PV_VIEWS_H_
 
 #import <AppKit/AppKit.h>
+#import "AppearanceMetrics.h"
+
+/* The toolbar strip: a text-field-high row of controls and its margins. */
+#define PVToolbarHeight (METRICS_TEXT_INPUT_FIELD_HEIGHT \
+                         + 2 * METRICS_TOOLBAR_VERTICAL_MARGIN)
 
 @class PVPDFDocument;
 @class PVMatch;

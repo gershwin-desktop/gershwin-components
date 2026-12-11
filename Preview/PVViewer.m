@@ -16,7 +16,6 @@
 
 NSString *const PVViewerClosedNotification = @"PVViewerClosed";
 
-#define PVToolbarHeight 36
 #define PVStatusHeight 26
 #define PVSidebarWidth 156
 /* Titles need more room than thumbnails. */
@@ -176,12 +175,35 @@ PVQuoted (NSString *s)
 static NSString *
 PVAskPassword (NSString *name, BOOL wrong)
 {
-  /* Laid out as an alert: the icon and the text 24 from the top, the
-     field under the note, the buttons bottom right. */
-  const CGFloat width = 420;
-  const CGFloat textWidth = width - PVAlertTextLeft - PVSideMargin;
-  const CGFloat height = PVAlertInset + 22 + PVLabelGap + 18 + PVLabelGap
-    + PVFieldHeight + PVGroupGap + PVPushHeight + PVBottomMargin;
+  /* Laid out as the theme lays out an alert: alert wide, the icon at the
+     top left, the title and the note right of it, the field 8 under the
+     note, the buttons at the lower right a group (20) below. */
+  NSFont *titleFont = METRICS_FONT_SYSTEM_BOLD_13;
+  NSFont *noteFont = METRICS_FONT_SYSTEM_REGULAR_11;
+  const CGFloat width = METRICS_WIN_MIN_WIDTH;
+  const CGFloat textWidth = width - METRICS_TEXT_LEFT
+    - METRICS_CONTENT_SIDE_MARGIN;
+  NSString *titleText = [NSString stringWithFormat:
+    @"\u201c%@\u201d is locked with a password.", name];
+  NSString *noteText = wrong ? @"That password didn't open it. Try again:"
+                             : @"Enter the password to open it:";
+  NSAttributedString *measured = [[NSAttributedString alloc]
+    initWithString: titleText
+        attributes: @{NSFontAttributeName: titleFont}];
+  CGFloat titleHeight = ceil ([measured boundingRectWithSize:
+                                          NSMakeSize (textWidth, FLT_MAX)
+                                                     options:
+                                 NSStringDrawingUsesLineFragmentOrigin]
+                                .size.height);
+  CGFloat noteHeight = [PVStyle lineHeight: noteFont];
+  CGFloat buttonRow = METRICS_SPACE_20 + METRICS_BUTTON_HEIGHT
+    + METRICS_CONTENT_BOTTOM_MARGIN;
+  const CGFloat height = MAX (METRICS_CONTENT_TOP_MARGIN + titleHeight
+                              + METRICS_TITLE_MESSAGE_GAP + noteHeight
+                              + METRICS_SPACE_8
+                              + METRICS_TEXT_INPUT_FIELD_HEIGHT + buttonRow,
+                              METRICS_ICON_TOP + METRICS_ICON_SIDE
+                              + buttonRow);
   NSPanel *panel = [[NSPanel alloc]
     initWithContentRect: NSMakeRect (0, 0, width, height)
               styleMask: NSTitledWindowMask
@@ -189,63 +211,42 @@ PVAskPassword (NSString *name, BOOL wrong)
                   defer: NO];
   NSView *cv = [panel contentView];
   NSImageView *icon = [[NSImageView alloc]
-    initWithFrame: NSMakeRect (PVAlertInset,
-                               height - PVAlertInset - PVAlertIcon,
-                               PVAlertIcon, PVAlertIcon)];
-  NSTextField *title = [[NSTextField alloc]
-    initWithFrame: NSMakeRect (PVAlertTextLeft, height - PVAlertInset - 22,
-                               textWidth, 22)];
-  NSTextField *note = [[NSTextField alloc]
-    initWithFrame: NSMakeRect (PVAlertTextLeft,
-                               height - PVAlertInset - 22 - PVLabelGap - 18,
-                               textWidth, 18)];
-  NSSecureTextField *field = [[NSSecureTextField alloc]
-    initWithFrame: NSMakeRect (PVAlertTextLeft,
-                               PVBottomMargin + PVPushHeight + PVGroupGap,
-                               textWidth, PVFieldHeight)];
-  NSButton *open = [[NSButton alloc]
-    initWithFrame: NSMakeRect (width - PVSideMargin - PVPushWidth,
-                               PVBottomMargin, PVPushWidth, PVPushHeight)];
-  NSButton *cancel = [[NSButton alloc]
-    initWithFrame: NSMakeRect (width - PVSideMargin - 2 * PVPushWidth
-                               - PVPushGap, PVBottomMargin,
-                               PVPushWidth, PVPushHeight)];
+    initWithFrame: NSMakeRect (METRICS_ICON_LEFT,
+                               height - METRICS_ICON_TOP - METRICS_ICON_SIDE,
+                               METRICS_ICON_SIDE, METRICS_ICON_SIDE)];
+  CGFloat y = height - METRICS_CONTENT_TOP_MARGIN - titleHeight;
+  NSTextField *title = [PVStyle label: titleText font: titleFont
+                                color: [PVStyle text]
+                            alignment: NSLeftTextAlignment];
+  NSTextField *note = [PVStyle label: noteText font: noteFont
+                               color: [PVStyle text]
+                           alignment: NSLeftTextAlignment];
+  NSSecureTextField *field;
+  NSButton *open = [PVStyle pushButton: @"Open" target: NSApp
+                                action: @selector (stopModal) key: @"\r"];
+  NSButton *cancel = [PVStyle pushButton: @"Cancel" target: NSApp
+                                  action: @selector (abortModal)
+                                     key: @"\033"];
   NSString *result = nil;
   NSInteger answer;
-  NSTextField *t;
-  NSEnumerator *e;
 
+  [title setFrame: NSMakeRect (METRICS_TEXT_LEFT, y, textWidth,
+                               titleHeight)];
+  y -= METRICS_TITLE_MESSAGE_GAP + noteHeight;
+  [note setFrame: NSMakeRect (METRICS_TEXT_LEFT, y, textWidth, noteHeight)];
+  y -= METRICS_SPACE_8 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
+  field = [[NSSecureTextField alloc]
+            initWithFrame: NSMakeRect (METRICS_TEXT_LEFT, y, textWidth,
+                                       METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+  [field setFont: METRICS_FONT_SYSTEM_REGULAR_13];
   [panel setTitle: @"Locked PDF"];
   [icon setImage: [NSApp applicationIconImage]];
   [icon setImageScaling: NSImageScaleProportionallyUpOrDown];
-  e = [[NSArray arrayWithObjects: title, note, nil] objectEnumerator];
-  while ((t = [e nextObject]) != nil)
-    {
-      [t setEditable: NO];
-      [t setSelectable: NO];
-      [t setBordered: NO];
-      [t setBezeled: NO];
-      [t setDrawsBackground: NO];
-    }
-  [title setStringValue: [NSString stringWithFormat:
-    @"\u201c%@\u201d is locked with a password.", name]];
-  [note setStringValue: wrong ? @"That password didn't open it. Try again:"
-                              : @"Enter the password to open it:"];
-  [note setFont: [NSFont systemFontOfSize: PVSmallFontSize]];
-  [open setTitle: @"Open"];
-  [open setKeyEquivalent: @"\r"];
-  [open setTarget: NSApp];
-  [open setAction: @selector (stopModal)];
-  [cancel setTitle: @"Cancel"];
-  [cancel setKeyEquivalent: @"\033"];
-  [cancel setTarget: NSApp];
-  [cancel setAction: @selector (abortModal)];
   [cv addSubview: icon];
   [cv addSubview: title];
   [cv addSubview: note];
   [cv addSubview: field];
-  [cv addSubview: open];
-  [cv addSubview: cancel];
+  [PVStyle placeButtons: @[open, cancel] inView: cv];
   [panel center];
   [panel makeFirstResponder: field];
   answer = [NSApp runModalForWindow: panel];
@@ -1008,61 +1009,59 @@ static const double PVZooms[] = {
 static int
 PVAskPage (int current, int count)
 {
-  const CGFloat width = 300;
-  const CGFloat height = PVTopMargin + PVFieldHeight + PVGroupGap
-    + PVPushHeight + PVBottomMargin;
+  /* "Page: [ ] of N" in the middle, 8 between label and field; the
+     buttons a group (20) below at the lower right. */
+  NSFont *font = METRICS_FONT_SYSTEM_REGULAR_13;
+  CGFloat lineHeight = [PVStyle lineHeight: font];
+  NSString *ofText = [NSString stringWithFormat: @"of %d", count];
+  NSTextField *label = [PVStyle label: @"Page:" font: font
+                                color: [PVStyle text]
+                            alignment: NSRightTextAlignment];
+  NSTextField *of = [PVStyle label: ofText font: font color: [PVStyle text]
+                         alignment: NSLeftTextAlignment];
+  CGFloat labelWidth = [PVStyle widthOfWidest: @[@"Page:"] font: font];
+  CGFloat ofWidth = [PVStyle widthOfWidest: @[ofText] font: font];
+  CGFloat rowWidth = labelWidth + METRICS_SPACE_8
+    + METRICS_NUMBER_FIELD_WIDTH + METRICS_SPACE_8 + ofWidth;
+  NSButton *go = [PVStyle pushButton: @"Go" target: NSApp
+                              action: @selector (stopModal) key: @"\r"];
+  NSButton *cancel = [PVStyle pushButton: @"Cancel" target: NSApp
+                                  action: @selector (abortModal)
+                                     key: @"\033"];
+  NSArray *buttons = @[go, cancel];
+  const CGFloat width = MAX (2 * METRICS_CONTENT_SIDE_MARGIN + rowWidth,
+                             [PVStyle widthOfButtons: buttons]);
+  const CGFloat height = METRICS_CONTENT_TOP_MARGIN
+    + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_20
+    + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
   NSPanel *panel = [[NSPanel alloc]
     initWithContentRect: NSMakeRect (0, 0, width, height)
               styleMask: NSTitledWindowMask
                 backing: NSBackingStoreBuffered
                   defer: NO];
   NSView *cv = [panel contentView];
-  CGFloat fieldY = height - PVTopMargin - PVFieldHeight;
-  NSTextField *label = [[NSTextField alloc]
-    initWithFrame: NSMakeRect (PVSideMargin, fieldY + 2, 50, 18)];
-  NSTextField *field = [[NSTextField alloc]
-    initWithFrame: NSMakeRect (PVSideMargin + 50, fieldY, 70,
-                               PVFieldHeight)];
-  NSTextField *of = [[NSTextField alloc]
-    initWithFrame: NSMakeRect (PVSideMargin + 50 + 70 + PVLabelGap,
-                               fieldY + 2, 100, 18)];
-  NSButton *go = [[NSButton alloc]
-    initWithFrame: NSMakeRect (width - PVSideMargin - PVPushWidth,
-                               PVBottomMargin, PVPushWidth, PVPushHeight)];
-  NSButton *cancel = [[NSButton alloc]
-    initWithFrame: NSMakeRect (width - PVSideMargin - 2 * PVPushWidth
-                               - PVPushGap, PVBottomMargin,
-                               PVPushWidth, PVPushHeight)];
-  NSEnumerator *e;
-  NSTextField *t;
+  CGFloat fieldY = height - METRICS_CONTENT_TOP_MARGIN
+    - METRICS_TEXT_INPUT_FIELD_HEIGHT;
+  CGFloat labelY = fieldY + floor ((METRICS_TEXT_INPUT_FIELD_HEIGHT
+                                    - lineHeight) / 2);
+  CGFloat x = floor ((width - rowWidth) / 2);
+  NSTextField *field;
   int page = 0;
 
+  [label setFrame: NSMakeRect (x, labelY, labelWidth, lineHeight)];
+  x += labelWidth + METRICS_SPACE_8;
+  field = [[NSTextField alloc]
+            initWithFrame: NSMakeRect (x, fieldY, METRICS_NUMBER_FIELD_WIDTH,
+                                       METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+  [field setFont: font];
+  x += METRICS_NUMBER_FIELD_WIDTH + METRICS_SPACE_8;
+  [of setFrame: NSMakeRect (x, labelY, ofWidth, lineHeight)];
   [panel setTitle: @"Go to Page"];
-  e = [[NSArray arrayWithObjects: label, of, nil] objectEnumerator];
-  while ((t = [e nextObject]) != nil)
-    {
-      [t setEditable: NO];
-      [t setSelectable: NO];
-      [t setBordered: NO];
-      [t setBezeled: NO];
-      [t setDrawsBackground: NO];
-    }
-  [label setStringValue: @"Page:"];
-  [of setStringValue: [NSString stringWithFormat: @"of %d", count]];
   [field setStringValue: [NSString stringWithFormat: @"%d", current]];
-  [go setTitle: @"Go"];
-  [go setKeyEquivalent: @"\r"];
-  [go setTarget: NSApp];
-  [go setAction: @selector (stopModal)];
-  [cancel setTitle: @"Cancel"];
-  [cancel setKeyEquivalent: @"\033"];
-  [cancel setTarget: NSApp];
-  [cancel setAction: @selector (abortModal)];
   [cv addSubview: label];
   [cv addSubview: field];
   [cv addSubview: of];
-  [cv addSubview: go];
-  [cv addSubview: cancel];
+  [PVStyle placeButtons: buttons inView: cv];
   [panel center];
   [panel makeFirstResponder: field];
   [field selectText: nil];
@@ -1535,16 +1534,19 @@ PVAskPage (int current, int count)
     {
       if (![self pagesEdited])
         return YES;
+      /* The theme puts the default button at the right, the alternate
+         left of it and the other one leftmost; the order wanted is
+         Don't Save, Cancel, Save, so Cancel goes in as the alternate. */
       answer = NSRunAlertPanel ([NSString stringWithFormat:
                                             @"Do you want to save the changes "
                                           @"you made to %@?",
                                           PVQuoted ([path lastPathComponent])],
                                 @"Your changes will be lost if you don't "
                                 @"save them.",
-                                @"Save", @"Don't Save", @"Cancel");
+                                @"Save", @"Cancel", @"Don't Save");
       if (answer == NSAlertDefaultReturn)
         return [self savePDFTo: path];
-      if (answer == NSAlertAlternateReturn)
+      if (answer == NSAlertOtherReturn)
         {
           [window setDocumentEdited: NO];
           savedPages = [pdf pages];
@@ -1559,10 +1561,10 @@ PVAskPage (int current, int count)
                                       PVQuoted ([path lastPathComponent])],
                             @"Preview saves it turned. If you don't save it, "
                             @"it stays as it was.",
-                            @"Save", @"Don't Save", @"Cancel");
+                            @"Save", @"Cancel", @"Don't Save");
   if (answer == NSAlertDefaultReturn)
     return [self saveTurned];
-  if (answer == NSAlertAlternateReturn)
+  if (answer == NSAlertOtherReturn)
     {
       turned = 0;
       [window setDocumentEdited: NO];
@@ -1838,25 +1840,6 @@ PVAskPage (int current, int count)
 
 /* ---- Info ---- */
 
-static NSTextField *
-PVLabel (NSRect frame, NSString *text, NSFont *font, NSColor *color,
-         NSTextAlignment alignment)
-{
-  NSTextField *label = [[NSTextField alloc]
-                         initWithFrame: frame];
-
-  [label setStringValue: text != nil ? text : @""];
-  [label setEditable: NO];
-  [label setSelectable: YES];
-  [label setBordered: NO];
-  [label setBezeled: NO];
-  [label setDrawsBackground: NO];
-  [label setFont: font];
-  [label setTextColor: color];
-  [label setAlignment: alignment];
-  return label;
-}
-
 static NSString *
 PVDateString (NSDate *d)
 {
@@ -1954,16 +1937,36 @@ PVDateString (NSDate *d)
 
 - (void) rebuildInfo
 {
+  /* Label and value pairs on 20 px baselines with no lines between
+     them, the labels right-aligned 8 from the values, and the margins of
+     any dialog. A long value is cut rather than making the panel wider
+     than the share of the screen a window may take. */
   NSArray *rows = [self infoRows];
   NSView *content;
-  NSFont *font = [PVStyle fontOfSize: PVTextFontSize bold: NO];
-  CGFloat labelWidth = 110, valueWidth = 268, rowHeight = 26, y, height;
-  CGFloat width = PVSideMargin + labelWidth + PVLabelGap + valueWidth
-    + PVSideMargin;
+  NSFont *font = METRICS_FONT_SYSTEM_REGULAR_13;
+  CGFloat lineHeight = [PVStyle lineHeight: font];
+  NSMutableArray *keys = [NSMutableArray array];
+  NSMutableArray *values = [NSMutableArray array];
+  CGFloat labelWidth, valueWidth, y, width, height, widest;
   NSRect frame;
   NSUInteger i;
 
-  height = PVTopMargin + [rows count] * rowHeight + PVBottomMargin;
+  for (i = 0; i < [rows count]; i++)
+    {
+      [keys addObject: [[rows objectAtIndex: i] objectAtIndex: 0]];
+      [values addObject: [[rows objectAtIndex: i] objectAtIndex: 1]];
+    }
+  labelWidth = [PVStyle widthOfWidest: keys font: font];
+  valueWidth = [PVStyle widthOfWidest: values font: font];
+  widest = floor ([[window screen] visibleFrame].size.width
+                  * METRICS_SIZE_SCALE)
+    - 2 * METRICS_CONTENT_SIDE_MARGIN - labelWidth - METRICS_SPACE_8;
+  valueWidth = MAX (0, MIN (valueWidth, widest));
+  width = 2 * METRICS_CONTENT_SIDE_MARGIN + labelWidth + METRICS_SPACE_8
+    + valueWidth;
+  height = METRICS_CONTENT_TOP_MARGIN + lineHeight
+    + ([rows count] > 0 ? ([rows count] - 1) * METRICS_INFO_ROW_SPACING : 0)
+    + METRICS_CONTENT_BOTTOM_MARGIN;
   if (infoPanel == nil)
     {
       infoPanel = [[NSPanel alloc]
@@ -1976,11 +1979,13 @@ PVDateString (NSDate *d)
       [infoPanel setFloatingPanel: YES];
       [infoPanel setHidesOnDeactivate: YES];
       [infoPanel setBecomesKeyOnlyIfNeeded: YES];
+      /* Beside the window, 12 from it, as far right as the screen lets
+         it be. */
       frame = [window frame];
       [infoPanel setFrameTopLeftPoint:
-                   NSMakePoint (MIN (NSMaxX (frame) + 12,
+                   NSMakePoint (MIN (NSMaxX (frame) + METRICS_SPACE_12,
                                      NSMaxX ([[window screen] visibleFrame])
-                                     - width - 8),
+                                     - width),
                                 NSMaxY (frame))];
     }
   else
@@ -1994,39 +1999,27 @@ PVDateString (NSDate *d)
                                  [path lastPathComponent]]];
   content = [[NSView alloc]
               initWithFrame: NSMakeRect (0, 0, width, height)];
-  y = height - PVTopMargin;
+  y = height - METRICS_CONTENT_TOP_MARGIN - lineHeight;
   for (i = 0; i < [rows count]; i++)
     {
-      NSArray *row = [rows objectAtIndex: i];
-      NSBox *rule;
+      NSTextField *key = [PVStyle label: [keys objectAtIndex: i] font: font
+                                  color: [PVStyle dim]
+                              alignment: NSRightTextAlignment];
+      NSTextField *value = [PVStyle label: [values objectAtIndex: i]
+                                     font: font color: [PVStyle text]
+                                alignment: NSLeftTextAlignment];
 
-      y -= rowHeight;
-      rule = [[NSBox alloc] initWithFrame:
-                              NSMakeRect (PVSideMargin,
-                                          y + rowHeight - 1,
-                                          width
-                                          - 2 * PVSideMargin,
-                                          1)];
-      [rule setBoxType: NSBoxCustom];
-      [rule setBorderType: NSNoBorder];
-      [rule setFillColor: [PVStyle line]];
-      [rule setTitlePosition: NSNoTitle];
-      if (i > 0)
-        [content addSubview: rule];
-      {
-        NSTextField *key = PVLabel (NSMakeRect (PVSideMargin, y + 4,
-                                                labelWidth, 18),
-                                    [row objectAtIndex: 0], font,
-                                    [PVStyle dim], NSRightTextAlignment);
-
-        [key setSelectable: NO];
-        [content addSubview: key];
-      }
-      [content addSubview: PVLabel (NSMakeRect (PVSideMargin + labelWidth
-                                                + PVLabelGap, y + 4,
-                                                valueWidth, 18),
-                                    [row objectAtIndex: 1], font,
-                                    [PVStyle text], NSLeftTextAlignment)];
+      [key setFrame: NSMakeRect (METRICS_CONTENT_SIDE_MARGIN, y,
+                                 labelWidth, lineHeight)];
+      [value setFrame: NSMakeRect (METRICS_CONTENT_SIDE_MARGIN + labelWidth
+                                   + METRICS_SPACE_8, y, valueWidth,
+                                   lineHeight)];
+      /* Values can be copied, as before. */
+      [value setSelectable: YES];
+      [[value cell] setLineBreakMode: NSLineBreakByTruncatingTail];
+      [content addSubview: key];
+      [content addSubview: value];
+      y -= METRICS_INFO_ROW_SPACING;
     }
   [infoPanel setContentView: content];
 }

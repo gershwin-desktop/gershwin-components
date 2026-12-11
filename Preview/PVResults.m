@@ -94,8 +94,8 @@ static const CGFloat PVResultsInset = 8;
 - (void) drawContext: (NSString *)s match: (NSRange)m inRect: (NSRect)r
                color: (NSColor *)color
 {
-  NSFont *font = [PVStyle fontOfSize: 11 bold: NO];
-  NSFont *bold = [PVStyle fontOfSize: 11 bold: YES];
+  NSFont *font = METRICS_FONT_SYSTEM_REGULAR_11;
+  NSFont *bold = METRICS_FONT_SYSTEM_BOLD_11;
   NSString *before, *found, *after;
   CGFloat x = NSMinX (r), w;
   NSUInteger cut = 0;
@@ -136,7 +136,7 @@ static const CGFloat PVResultsInset = 8;
 
 - (void) drawRect: (NSRect)r
 {
-  NSFont *small = [PVStyle fontOfSize: 11 bold: NO];
+  NSFont *small = METRICS_FONT_SYSTEM_REGULAR_11;
   NSRect b = [self bounds];
   NSUInteger i, n = [owner resultsCount];
   BOOL active = [self hasKeyboard];
@@ -148,7 +148,7 @@ static const CGFloat PVResultsInset = 8;
   NSRectFill (NSMakeRect (NSMaxX (b) - 1, NSMinY (r), 1, r.size.height));
   if (n == 0)
     {
-      NSFont *font = [PVStyle fontOfSize: 12 bold: NO];
+      NSFont *font = METRICS_FONT_SYSTEM_REGULAR_13;
       NSString *none = @"No Results";
       NSSize s = [PVStyle sizeOfText: none font: font];
 

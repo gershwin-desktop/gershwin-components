@@ -75,7 +75,7 @@ NSString *const PVSlideshowEndedNotification = @"PVSlideshowEnded";
     }
   if (hint != nil)
     {
-      NSFont *f = [PVStyle fontOfSize: 13 bold: NO];
+      NSFont *f = METRICS_FONT_SYSTEM_REGULAR_13;
       NSSize s = [PVStyle sizeOfText: hint font: f];
       NSRect h = NSMakeRect (floor (NSMidX (b) - s.width / 2 - 14),
                              NSMaxY (b) - 60, s.width + 28, s.height + 12);

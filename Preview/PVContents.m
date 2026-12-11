@@ -178,8 +178,8 @@ static const CGFloat PVContentsTriangle = 14;
 
 - (void) drawRect: (NSRect)r
 {
-  NSFont *font = [PVStyle fontOfSize: 12 bold: NO];
-  NSFont *small = [PVStyle fontOfSize: 11 bold: NO];
+  NSFont *font = METRICS_FONT_SYSTEM_REGULAR_13;
+  NSFont *small = METRICS_FONT_SYSTEM_REGULAR_11;
   NSRect b = [self bounds];
   BOOL active = [self hasKeyboard];
   NSUInteger i;

@@ -31,12 +31,8 @@ PVShadow (NSRect r, NSColor *behind)
 
 /* ======================================================================== */
 
-#define PVToolbarHeight 36
-#define PVControlHeight 22	/* METRICS_TEXT_INPUT_FIELD_HEIGHT */
-#define PVSegmentWidth 30
-#define PVToolbarEdge 12
-#define PVToolbarGap 8		/* the theme's spacing of toolbar buttons */
-#define PVSearchWidth 180
+/* Every toolbar control is as high as a text field. */
+#define PVControlHeight METRICS_TEXT_INPUT_FIELD_HEIGHT
 
 /* What each segment of the action group does. */
 static const PVTool PVActionTools[] = {
@@ -63,15 +59,16 @@ PVSegments (NSArray *images, NSArray *tips, NSSegmentSwitchTracking mode,
             id target, SEL action)
 {
   NSSegmentedControl *c = [[NSSegmentedControl alloc]
-                            initWithFrame: NSMakeRect (0, 0, 10,
-                                                       PVControlHeight)];
+                            initWithFrame:
+                              NSMakeRect (0, 0, METRICS_TOOLBAR_SEGMENT_WIDTH,
+                                          PVControlHeight)];
   NSUInteger i;
 
   [c setSegmentCount: [images count]];
   for (i = 0; i < [images count]; i++)
     {
       [c setImage: [images objectAtIndex: i] forSegment: i];
-      [c setWidth: PVSegmentWidth forSegment: i];
+      [c setWidth: METRICS_TOOLBAR_SEGMENT_WIDTH forSegment: i];
       [[c cell] setToolTip: [tips objectAtIndex: i] forSegment: i];
     }
   [[c cell] setTrackingMode: mode];
@@ -87,18 +84,8 @@ PVSegments (NSArray *images, NSArray *tips, NSSegmentSwitchTracking mode,
 static NSTextField *
 PVToolbarLabel (NSTextAlignment alignment)
 {
-  NSTextField *t = [[NSTextField alloc]
-                     initWithFrame: NSMakeRect (0, 0, 10, 16)];
-
-  [t setEditable: NO];
-  [t setSelectable: NO];
-  [t setBordered: NO];
-  [t setBezeled: NO];
-  [t setDrawsBackground: NO];
-  [t setAlignment: alignment];
-  [t setFont: [PVStyle fontOfSize: PVSmallFontSize bold: NO]];
-  [t setTextColor: [PVStyle text]];
-  return t;
+  return [PVStyle label: @"" font: METRICS_FONT_SYSTEM_REGULAR_11
+                  color: [PVStyle text] alignment: alignment];
 }
 
 @implementation PVToolbar
@@ -136,7 +123,7 @@ PVToolbarLabel (NSTextAlignment alignment)
       [matchLabel setHidden: YES];
       [matchControl setHidden: YES];
       search = [[NSSearchField alloc]
-                 initWithFrame: NSMakeRect (0, 0, PVSearchWidth,
+                 initWithFrame: NSMakeRect (0, 0, METRICS_TOOLBAR_SEARCH_WIDTH,
                                             PVControlHeight)];
       [[search cell] setPlaceholderString: @"Search"];
       [search setTarget: self];
@@ -175,28 +162,36 @@ PVToolbarLabel (NSTextAlignment alignment)
 - (void) layoutControls
 {
   NSRect b = [self bounds];
+  NSFont *font = METRICS_FONT_SYSTEM_REGULAR_11;
+  CGFloat lineHeight = [PVStyle lineHeight: font];
   CGFloat y = floor ((b.size.height - PVControlHeight) / 2);
-  CGFloat x = PVToolbarEdge;
-  CGFloat labelY = floor ((b.size.height - 16) / 2);
+  CGFloat x = METRICS_TOOLBAR_SIDE_MARGIN;
+  CGFloat labelY = floor ((b.size.height - lineHeight) / 2);
+  /* Room for the widest zoom the label shows. */
+  CGFloat zoomWidth = [PVStyle widthOfWidest: @[@"Width", @"6400%"]
+                                        font: font];
   CGFloat right;
 
   [sidebarControl setFrameOrigin: NSMakePoint (x, y)];
-  x = NSMaxX ([sidebarControl frame]) + PVToolbarGap;
+  x = NSMaxX ([sidebarControl frame]) + METRICS_TOOLBAR_BUTTON_SPACING;
   [zoomControl setFrameOrigin: NSMakePoint (x, y)];
-  x = NSMaxX ([zoomControl frame]) + 4;
-  [zoomLabel setFrame: NSMakeRect (x, labelY, 44, 16)];
-  x = NSMaxX ([zoomLabel frame]) + PVToolbarGap;
+  /* The zoom is the control's text: 8 from it. */
+  x = NSMaxX ([zoomControl frame]) + METRICS_SPACE_8;
+  [zoomLabel setFrame: NSMakeRect (x, labelY, zoomWidth, lineHeight)];
+  x = NSMaxX ([zoomLabel frame]) + METRICS_TOOLBAR_BUTTON_SPACING;
   [actionControl setFrameOrigin: NSMakePoint (x, y)];
-  x = NSMaxX ([actionControl frame]) + PVToolbarGap;
+  x = NSMaxX ([actionControl frame]) + METRICS_TOOLBAR_BUTTON_SPACING;
 
-  right = NSMaxX (b) - PVToolbarEdge;
-  [search setFrame: NSMakeRect (right - PVSearchWidth, y, PVSearchWidth,
+  right = NSMaxX (b) - METRICS_TOOLBAR_SIDE_MARGIN;
+  [search setFrame: NSMakeRect (right - METRICS_TOOLBAR_SEARCH_WIDTH, y,
+                                METRICS_TOOLBAR_SEARCH_WIDTH,
                                 PVControlHeight)];
-  right = NSMinX ([search frame]) - PVToolbarGap;
+  right = NSMinX ([search frame]) - METRICS_TOOLBAR_BUTTON_SPACING;
   [matchControl setFrameOrigin:
                   NSMakePoint (right - [matchControl frame].size.width, y)];
-  right = NSMinX ([matchControl frame]) - 4;
-  [matchLabel setFrame: NSMakeRect (x, labelY, MAX (0, right - x), 16)];
+  right = NSMinX ([matchControl frame]) - METRICS_SPACE_8;
+  [matchLabel setFrame: NSMakeRect (x, labelY, MAX (0, right - x),
+                                    lineHeight)];
 }
 
 /* Called whenever the strip changes size, however its frame is set. */
@@ -430,7 +425,7 @@ PVTakeSegment (NSSegmentedControl *control)
 - (void) drawRect: (NSRect)r
 {
   NSUInteger i, n = [tops count];
-  NSFont *font = [PVStyle fontOfSize: 11 bold: NO];
+  NSFont *font = METRICS_FONT_SYSTEM_REGULAR_11;
   NSRect b = [self bounds];
   BOOL active = [self hasKeyboard];
 
@@ -925,7 +920,7 @@ PVTakeSegment (NSSegmentedControl *control)
 - (void) drawRect: (NSRect)r
 {
   NSRect b = [self bounds];
-  NSFont *font = [PVStyle fontOfSize: PVSmallFontSize bold: NO];
+  NSFont *font = METRICS_FONT_SYSTEM_REGULAR_11;
   CGFloat x = 14, y;
   NSUInteger i;
   NSSize s;

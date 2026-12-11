@@ -162,14 +162,6 @@ PVIconPath (PVIcon icon)
   return image;
 }
 
-+ (NSFont *) fontOfSize: (CGFloat)size bold: (BOOL)bold
-{
-  NSFont *f = bold ? [NSFont boldSystemFontOfSize: size]
-    : [NSFont systemFontOfSize: size];
-
-  return f != nil ? f : [NSFont userFontOfSize: size];
-}
-
 /* ---- text ---- */
 
 + (void) drawText: (NSString *)s at: (NSPoint)point font: (NSFont *)font
@@ -234,6 +226,94 @@ PVIconPath (PVIcon icon)
   if (bytes < 1000LL * 1000 * 1000)
     return [NSString stringWithFormat: @"%.1f MB", bytes / 1e6];
   return [NSString stringWithFormat: @"%.2f GB", bytes / 1e9];
+}
+
+@end
+
+@implementation PVStyle (Layout)
+
++ (CGFloat) lineHeight: (NSFont *)font
+{
+  return ceil ([font defaultLineHeightForFont]);
+}
+
++ (CGFloat) widthOfWidest: (NSArray *)strings font: (NSFont *)font
+{
+  CGFloat w = 0;
+
+  for (NSString *s in strings)
+    {
+      w = MAX (w, ceil ([self sizeOfText: s font: font].width));
+    }
+  return w;
+}
+
++ (NSTextField *) label: (NSString *)s font: (NSFont *)font
+                  color: (NSColor *)color
+              alignment: (NSTextAlignment)alignment
+{
+  NSTextField *t = [[NSTextField alloc] initWithFrame: NSZeroRect];
+
+  [t setStringValue: s != nil ? s : @""];
+  [t setEditable: NO];
+  [t setSelectable: NO];
+  [t setBordered: NO];
+  [t setBezeled: NO];
+  [t setDrawsBackground: NO];
+  [t setFont: font];
+  [t setTextColor: color];
+  [t setAlignment: alignment];
+  return t;
+}
+
++ (NSButton *) pushButton: (NSString *)title target: (id)target
+                   action: (SEL)action key: (NSString *)key
+{
+  NSButton *b = [[NSButton alloc] initWithFrame: NSZeroRect];
+
+  [b setBezelStyle: NSRoundedBezelStyle];
+  [b setFont: METRICS_FONT_SYSTEM_REGULAR_13];
+  [b setTitle: title];
+  [b setTarget: target];
+  [b setAction: action];
+  if (key != nil)
+    {
+      [b setKeyEquivalent: key];
+    }
+  [b sizeToFit];
+  [b setFrameSize: NSMakeSize (MAX (METRICS_BUTTON_MIN_WIDTH,
+                                    [b frame].size.width),
+                               METRICS_BUTTON_HEIGHT)];
+  return b;
+}
+
++ (void) placeButtons: (NSArray *)buttons inView: (NSView *)view
+{
+  CGFloat x = NSMaxX ([view bounds]) - METRICS_CONTENT_SIDE_MARGIN;
+
+  for (NSButton *b in buttons)
+    {
+      x -= [b frame].size.width;
+      [b setFrameOrigin: NSMakePoint (x, METRICS_CONTENT_BOTTOM_MARGIN)];
+      [b setAutoresizingMask: NSViewMinXMargin | NSViewMaxYMargin];
+      [view addSubview: b];
+      x -= METRICS_BUTTON_HORIZ_INTERSPACE;
+    }
+}
+
++ (CGFloat) widthOfButtons: (NSArray *)buttons
+{
+  CGFloat w = 2 * METRICS_CONTENT_SIDE_MARGIN;
+
+  for (NSButton *b in buttons)
+    {
+      w += [b frame].size.width;
+    }
+  if ([buttons count] > 1)
+    {
+      w += ([buttons count] - 1) * METRICS_BUTTON_HORIZ_INTERSPACE;
+    }
+  return w;
 }
 
 @end

@@ -14,6 +14,7 @@
 #define _PV_STYLE_H_
 
 #import <AppKit/AppKit.h>
+#import "AppearanceMetrics.h"
 
 /* Toolbar glyphs that the system has no image for. */
 typedef enum
@@ -45,8 +46,6 @@ typedef enum
 /* A system image by name, nil when the system has none. */
 + (NSImage *) systemImage: (NSString *)name;
 
-+ (NSFont *) fontOfSize: (CGFloat)size bold: (BOOL)bold;
-
 /* Text in a flipped view, its top left at point. */
 + (void) drawText: (NSString *)s at: (NSPoint)point font: (NSFont *)font
             color: (NSColor *)color;
@@ -62,22 +61,26 @@ typedef enum
 + (NSString *) sizeString: (long long)bytes;
 @end
 
-/* Spacing in the Info, Export and password panels: the theme's
-   AppearanceMetrics.h, so they line up with every other window. */
-#define PVSideMargin 24.0	/* METRICS_CONTENT_SIDE_MARGIN */
-#define PVTopMargin 15.0	/* METRICS_CONTENT_TOP_MARGIN */
-#define PVBottomMargin 20.0	/* METRICS_CONTENT_BOTTOM_MARGIN */
-#define PVPushWidth 100.0	/* METRICS_BUTTON_MIN_WIDTH */
-#define PVPushHeight 20.0	/* METRICS_BUTTON_HEIGHT */
-#define PVPushGap 12.0		/* METRICS_BUTTON_HORIZ_INTERSPACE */
-#define PVFieldHeight 22.0	/* METRICS_TEXT_INPUT_FIELD_HEIGHT */
-#define PVLabelGap 8.0		/* METRICS_SPACE_8: a control and its label */
-#define PVStackGap 16.0		/* METRICS_SPACE_16: two controls stacked */
-#define PVGroupGap 20.0		/* METRICS_SPACE_20: two groups */
-#define PVAlertIcon 64.0	/* METRICS_ICON_SIDE */
-#define PVAlertInset 24.0	/* METRICS_ICON_LEFT, METRICS_ICON_TOP */
-#define PVAlertTextLeft 104.0	/* METRICS_TEXT_LEFT */
-#define PVTextFontSize 13.0	/* METRICS_FONT_SYSTEM_REGULAR_13 */
-#define PVSmallFontSize 11.0	/* METRICS_FONT_SYSTEM_REGULAR_11 */
+/* Dialog layout. Every size and gap comes from AppearanceMetrics.h; these
+   only measure text and place the standard controls by its rules. */
+@interface PVStyle (Layout)
+/* How tall a one-line label in font is. */
++ (CGFloat) lineHeight: (NSFont *)font;
+/* How wide the widest of the strings is in font. */
++ (CGFloat) widthOfWidest: (NSArray *)strings font: (NSFont *)font;
+/* A read-only label. */
++ (NSTextField *) label: (NSString *)s font: (NSFont *)font
+                  color: (NSColor *)color
+              alignment: (NSTextAlignment)alignment;
+/* A push button: 20 high and at least 100 wide, wider when its title
+   needs it. */
++ (NSButton *) pushButton: (NSString *)title target: (id)target
+                   action: (SEL)action key: (NSString *)key;
+/* Places push buttons at the lower right of view, default first and
+   then leftward (Cancel, then any alternate), 12 apart. */
++ (void) placeButtons: (NSArray *)buttons inView: (NSView *)view;
+/* What the buttons need across, margins included. */
++ (CGFloat) widthOfButtons: (NSArray *)buttons;
+@end
 
 #endif
