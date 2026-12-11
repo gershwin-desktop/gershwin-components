@@ -8,3 +8,4 @@ BT_SOURCES = ../BluetoothModels.m ../BluetoothCommand.m ../BlueZOutputParser.m
 t_BlueZOutput_OBJC_FILES += $(BT_SOURCES)
 ADDITIONAL_TOOL_LIBS += -ldispatch
 t_BluetoothCommand_OBJC_FILES += $(BT_SOURCES)
+t_DeviceKinds_OBJC_FILES += $(BT_SOURCES)
