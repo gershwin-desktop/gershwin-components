@@ -28,6 +28,13 @@ pictureRect(NSInteger index, CGFloat position, NSSize size)
 }
 
 /* Inside, allowing for float rounding. */
+static BOOL
+inside(NSRect rect, NSSize size)
+{
+  return NSMinX(rect) >= -0.01 && NSMinY(rect) >= -0.01
+    && NSMaxX(rect) <= size.width + 0.01 && NSMaxY(rect) <= size.height + 0.01;
+}
+
 /* Apart, with at least a sliver of view between them. */
 static BOOL
 apart(NSRect a, NSRect b)
@@ -54,7 +61,7 @@ int main(void)
       for (NSUInteger p = 0; p < POSITION_COUNT; p++)
         {
           CGFloat position = kPositions[p];
-          BOOL clear = YES;
+          BOOL clear = YES, frontInside = YES, reflectionInside = YES;
           NSString *problem = @"";
 
           /* The front item: the one at the position, or both halfway. */
@@ -63,8 +70,25 @@ int main(void)
               if (fabs(front - position) > 0.5)
                 continue;
               ItemFlowTransform t = ItemFlowItemTransform(front, position);
-              NSRect frontRect = ItemFlowProjectQuad(t,
-                ItemFlowCameraForViewSize(size), size);
+              ItemFlowCamera camera = ItemFlowCameraForViewSize(size);
+              NSRect frontRect = ItemFlowProjectQuad(t, camera, size);
+              /* The upper half of the reflection, y -2 to -1. */
+              NSRect upperReflection = ItemFlowProjectQuadPart(t,
+                (ItemFlowReflectionBottom + ItemFlowReflectionTop) / 2,
+                ItemFlowReflectionTop, camera, size);
+
+              if (!inside(frontRect, size))
+                {
+                  frontInside = NO;
+                  problem = [NSString stringWithFormat:@"front %ld at %@",
+                    (long)front, NSStringFromRect(frontRect)];
+                }
+              if (!inside(upperReflection, size))
+                {
+                  reflectionInside = NO;
+                  problem = [NSString stringWithFormat:@"reflection of %ld at %@",
+                    (long)front, NSStringFromRect(upperReflection)];
+                }
               for (NSInteger side = 0; side < ITEM_COUNT; side++)
                 {
                   if (fabs(side - position) < 1.0)
@@ -82,6 +106,11 @@ int main(void)
             }
           PASS(clear, "%s at position %g: no side item overlaps the front item %s",
                [name UTF8String], position, [problem UTF8String]);
+          PASS(frontInside, "%s at position %g: the front item lies inside the view %s",
+               [name UTF8String], position, [problem UTF8String]);
+          PASS(reflectionInside, "%s at position %g: the upper half of the reflection"
+               " lies inside the view %s", [name UTF8String], position,
+               [problem UTF8String]);
         }
 
       /* The stacks mirror each other around the middle of the view. */
@@ -102,6 +131,30 @@ int main(void)
       PASS(mirrored, "%s: item i-1 and item i+1 are mirrored around the middle",
            [name UTF8String]);
 
+      /* In a narrow view, too, the first side item of either stack shows. */
+      BOOL sidesShow = YES;
+      for (NSInteger center = 1; center < ITEM_COUNT - 1; center++)
+        {
+          if (!inside(pictureRect(center - 1, center, size), size)
+              || !inside(pictureRect(center + 1, center, size), size))
+            sidesShow = NO;
+        }
+      PASS(sidesShow, "%s: the first side item on either side lies inside the view",
+           [name UTF8String]);
+
+      /* All items stand on one line: the bottom edge of the front item and
+       * of every side item meet the floor at the same height. */
+      BOOL oneLine = YES;
+      CGFloat floorY = NSMinY(pictureRect(5, 5, size));
+      for (NSInteger i = 0; i < ITEM_COUNT; i++)
+        {
+          ItemFlowTransform t = ItemFlowItemTransform(i, 5);
+          NSRect bottomEdge = ItemFlowProjectQuadPart(t, ItemFlowPictureBottom,
+            ItemFlowPictureBottom, ItemFlowCameraForViewSize(size), size);
+          if (!near(NSMinY(bottomEdge), floorY) || !near(NSMaxY(bottomEdge), floorY))
+            oneLine = NO;
+        }
+      PASS(oneLine, "%s: every item stands on the same line", [name UTF8String]);
     }
 
   /* From position 3 to 4 every item moves one way, without a jump where

@@ -26,8 +26,10 @@ static const float kSideDepth = -1.5f;      // z of the side stacks
 static const float kSideAngle = 70.0f;      // their turn, in degrees
 
 static const float kFieldOfView = 50.0f;
-static const float kCameraY = 0.3f;
-static const float kCameraDistance = 3.8f;
+// Room above the front item, and beside the first side items, as fractions
+// of half the view.
+static const float kTopMargin = 0.05f;
+static const float kSideMargin = 0.02f;
 
 ItemFlowTransform ItemFlowItemTransform(NSInteger index, CGFloat position)
 {
@@ -59,9 +61,31 @@ ItemFlowTransform ItemFlowItemTransform(NSInteger index, CGFloat position)
 
 ItemFlowCamera ItemFlowCameraForViewSize(NSSize size)
 {
+    float slope = tanf(kFieldOfView / 360.0f * (float)M_PI);
+    float aspect = (size.height > 0) ? (float)(size.width / size.height) : 1.0f;
+
+    // The eye is at the height of the floor the items stand on, so every
+    // item's bottom edge, near or far, lies on one line across the middle
+    // of the view: the pictures above it, their reflections below.
+    float y = -ItemFlowPictureBottom;
+
+    // Far enough for the front item, with room above it.  The reflection
+    // is as high as the picture, so it fits below the line as well.
+    float distance = (ItemFlowPictureTop + y) / ((1.0f - kTopMargin) * slope);
+
+    // And for the first side item on either side.  Its outer edge is the
+    // one nearest the camera.
+    float radians = kSideAngle / 180.0f * (float)M_PI;
+    float outerX = kCenterSpacing + cosf(radians);
+    float outerZ = kSideDepth + sinf(radians);
+    float wideEnough = outerX / (slope * aspect * (1.0f - kSideMargin)) + outerZ;
+    if (wideEnough > distance) {
+        distance = wideEnough;
+    }
+
     ItemFlowCamera camera;
-    camera.y = kCameraY;
-    camera.distance = kCameraDistance;
+    camera.y = y;
+    camera.distance = distance;
     camera.fovY = kFieldOfView;
     return camera;
 }

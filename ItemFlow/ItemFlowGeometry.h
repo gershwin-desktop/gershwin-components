@@ -41,7 +41,9 @@ extern const float ItemFlowNearPlane, ItemFlowFarPlane;
 
 ItemFlowTransform ItemFlowItemTransform(NSInteger index, CGFloat position);
 
-/* The camera for a view of the given size. */
+/* The camera that fits the front item, its reflection and the first side
+ * item on either side into a view of the given size, with the floor the
+ * items stand on across the middle of the view. */
 ItemFlowCamera ItemFlowCameraForViewSize(NSSize size);
 
 /* The rectangle, in the view's points (origin bottom left), that encloses
