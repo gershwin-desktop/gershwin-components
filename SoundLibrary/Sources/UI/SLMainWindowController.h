@@ -9,6 +9,7 @@
 
 #import <AppKit/AppKit.h>
 
+@class SLViewState;
 @class SLLibraryStore;
 @class SLPlaybackController;
 @class SLImporter;
@@ -79,6 +80,15 @@
 - (IBAction)focusSearch:(id)sender;
 - (IBAction)setRatingFromMenu:(id)sender;
 
+@end
+
+@interface SLMainWindowController (MiniPlayer)
+/// Shows what the main window shows of playback, if the mini player is built.
+- (void)updateMiniPlayer:(SLViewState *)state;
+/// Swaps the main window for a small one with the controls and display.
+- (IBAction)toggleMiniPlayer:(id)sender;
+/// Shows the mini player when it was open at the last quit.
+- (void)restoreMiniPlayer;
 @end
 
 #endif /* SLMainWindowController_h */

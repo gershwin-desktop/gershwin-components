@@ -169,6 +169,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     NSMenu *window = addSubmenu(main, @"Window");
     addItem(window, @"Minimize", @selector(performMiniaturize:), @"m");
     addItem(window, @"SoundLibrary", @selector(showMainWindow:), @"1");
+    item = addItem(window, @"Mini Player", @selector(toggleMiniPlayer:), @"m");
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSShiftKeyMask];
     addItem(window, @"Coming Up", @selector(showComingUp:), nil);
     item = addItem(window, @"Equalizer", @selector(showEqualizer:), @"e");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
@@ -200,6 +202,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
                                                  name:SLLibraryDidChangeNotification
                                                object:[_store library]];
     [_mainWindow showWindow];
+    [_mainWindow restoreMiniPlayer];
     [self serveMediaRemote];
     _launched = YES;
     if ([_store loadProblem]) {

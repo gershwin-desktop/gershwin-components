@@ -39,12 +39,6 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
 @implementation SLSourceItem
 @end
 
-/// The top and bottom bars: a quiet gray gradient with a hairline on the
-/// side that meets the list.
-@interface SLBarView : NSView
-@property (nonatomic, assign) BOOL hairlineAtTop;
-@end
-
 @implementation SLBarView
 - (void)drawRect:(NSRect)rect
 {
@@ -562,6 +556,7 @@ static NSString *SLSafeExportName(NSString *name)
     [_display setSeekEnabled:s.seekEnabled];
     [_display setMaxValue:s.seekMax];
     [_display setValue:s.seekValue];
+    [self updateMiniPlayer:s];
 
     [_songTable setEmptyMessage:s.emptyMessage];
     [_songTable setUsesAlternatingRowBackgroundColors:s.alternatingRows];
@@ -734,19 +729,23 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (void)volumeChanged:(id)sender
 {
-    [_playback setVolume:[_volumeSlider floatValue]];
+    [_playback setVolume:[sender floatValue]];
+    [_volumeSlider setFloatValue:[_playback volume]];
+    [_miniVolume setFloatValue:[_playback volume]];
 }
 
 - (IBAction)increaseVolume:(id)sender
 {
     [_playback setVolume:[_playback volume] + 0.1f];
     [_volumeSlider setFloatValue:[_playback volume]];
+    [_miniVolume setFloatValue:[_playback volume]];
 }
 
 - (IBAction)decreaseVolume:(id)sender
 {
     [_playback setVolume:[_playback volume] - 0.1f];
     [_volumeSlider setFloatValue:[_playback volume]];
+    [_miniVolume setFloatValue:[_playback volume]];
 }
 
 #pragma mark - Views
@@ -1247,6 +1246,10 @@ static NSString *SLSafeExportName(NSString *name)
     if (action == @selector(downloadEpisode:) || action == @selector(deleteEpisodeDownload:)
         || action == @selector(markEpisodePlayed:)) {
         return [self validateEpisodeItem:item];
+    }
+    if (action == @selector(toggleMiniPlayer:)) {
+        [item setState:[_miniWindow isVisible] ? NSOnState : NSOffState];
+        return YES;
     }
     if (action == @selector(updatePodcasts:)) {
         return ![_podcastCenter isUpdating] && [[[PodcastManager sharedManager] subscriptions] count] > 0;

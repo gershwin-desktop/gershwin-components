@@ -16,6 +16,13 @@
 #import "ItemFlowView.h"
 
 @class SLLibrary;
+
+/// The top and bottom bars: a quiet gray gradient with a hairline on the
+/// side that meets the list.
+@interface SLBarView : NSView
+@property (nonatomic, assign) BOOL hairlineAtTop;
+@end
+
 @class SLPodcastCenter;
 @class PodcastEpisode;
 @class SLPlaylist;
@@ -81,6 +88,12 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) SLSongTableView *episodeTable;
 @property (nonatomic, strong) SLPodcastCenter *podcastCenter;
 @property (nonatomic, strong) NSTimer *podcastTimer;
+@property (nonatomic, strong) NSWindow *miniWindow;
+@property (nonatomic, strong) SLStatusDisplay *miniDisplay;
+@property (nonatomic, strong) NSButton *miniPrevious;
+@property (nonatomic, strong) NSButton *miniPlay;
+@property (nonatomic, strong) NSButton *miniNext;
+@property (nonatomic, strong) NSSlider *miniVolume;
 
 // Bottom bar
 @property (nonatomic, strong) NSView *bottomBar;
@@ -120,6 +133,9 @@ extern NSString *const SLPlaylistsPboardType;
 - (void)updateView;
 - (void)layoutContent;
 - (NSButton *)barButtonWithGlyph:(NSString *)glyph action:(SEL)action toolTip:(NSString *)tip;
+- (NSButton *)transportButton:(NSString *)glyph diameter:(CGFloat)d action:(SEL)action
+                      toolTip:(NSString *)tip;
+- (void)volumeChanged:(id)sender;
 - (NSScrollView *)scrollViewWithTable:(NSTableView *)table;
 
 @end
