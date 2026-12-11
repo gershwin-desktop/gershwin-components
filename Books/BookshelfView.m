@@ -218,12 +218,18 @@ static CGFloat BoardY(NSInteger row)
   NSRect b = [self bounds];
   [self drawBackWallInRect:b dirtyRect:dirty];
 
-  // Shelves all the way down, empty ones too, so the case looks whole
+  [self drawSidesInRect:b dirtyRect:dirty];
+  // Shelves all the way down, empty ones too, so the case looks whole.
+  // The boards span the case in front of the sides' inner faces and end
+  // at their front edges
   NSInteger rows = (NSInteger)ceil(NSHeight(b) / kShelfHeight);
+  [NSGraphicsContext saveGraphicsState];
+  NSRectClip(NSInsetRect(b, kPostFront, 0));
   for (NSInteger r = 0; r < rows; r++)
     {
-      [self drawShelfBoardAtY:BoardY(r) width:NSWidth(b)];
+      [self drawShelfBoardAtY:BoardY(r) width:NSWidth(b) row:r];
     }
+  [NSGraphicsContext restoreGraphicsState];
 
   NSInteger perRow = [[self class] booksPerRowForWidth:NSWidth(b)];
   for (NSInteger i = 0; i < (NSInteger)[_bookRects count]; i++)
@@ -245,48 +251,304 @@ static CGFloat BoardY(NSInteger row)
     }
 }
 
-// The back of the case: warm honey-colored wood, darker towards the sides
-// as if lit from the front, with faint grain; drawn so it scales without
-// seams
-- (void)drawBackWallInRect:(NSRect)r dirtyRect:(NSRect)dirty
-{
-  NSColor *edge = [NSColor colorWithCalibratedRed:0.42 green:0.27 blue:0.15 alpha:1.0];
-  NSColor *middle = [NSColor colorWithCalibratedRed:0.56 green:0.38 blue:0.22 alpha:1.0];
-  NSGradient *g = [[NSGradient alloc] initWithColorsAndLocations:
-      edge, 0.0, middle, 0.5, edge, 1.0, nil];
-  [g drawInRect:r angle:0.0];
+#pragma mark - Wood
 
-  // Deterministic grain: every line's position and strength depend only on
-  // its y, so the wall looks the same on every redraw and while scrolling.
-  for (CGFloat y = 2.0 * floor(NSMinY(dirty) / 2.0); y < NSMaxY(dirty); y += 2.0)
-    {
-      CGFloat strength = 0.5 + 0.5 * sin(y * 0.29) * sin(y * 0.041 + 1.3);
-      [[NSColor colorWithCalibratedRed:0.20 green:0.10 blue:0.03 alpha:0.09 * strength] set];
-      NSRectFillUsingOperation(NSMakeRect(NSMinX(dirty), y, NSWidth(dirty), 1.0), NSCompositeSourceOver);
-    }
+// The wood is made here rather than shipped as a picture: value noise
+// shaped into growth rings, fibers and slow swirls.  Every lattice wraps
+// at the tile's size, so the tile repeats without a seam.
+static const int kGrainLength = 512;   // along the grain
+static const int kGrainAcross = 256;   // across it
+// Side posts as wide as the room left beside the outer columns
+static const CGFloat kPostFront = 10.0;
+static const CGFloat kPostSide = 8.0;
+
+static float WoodHash(int x, int y, uint32_t seed)
+{
+  uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u + seed * 2246822519u;
+  h = (h ^ (h >> 13)) * 1274126177u;
+  h ^= h >> 16;
+  return (float)(h & 0xffffff) / 16777215.0f;
 }
 
-// A board seen a little from above: its lit upper surface, a front edge
-// with a highlight along its top, and the shadow it casts on the wall
-- (void)drawShelfBoardAtY:(CGFloat)y width:(CGFloat)width
+static float WoodSmooth(float t)
 {
+  return t * t * (3.0f - 2.0f * t);
+}
+
+// Value noise whose lattice repeats every px by py cells
+static float WoodNoise(float x, float y, int px, int py, uint32_t seed)
+{
+  int xi = (int)floorf(x);
+  int yi = (int)floorf(y);
+  float fx = WoodSmooth(x - (float)xi);
+  float fy = WoodSmooth(y - (float)yi);
+  int x0 = ((xi % px) + px) % px;
+  int y0 = ((yi % py) + py) % py;
+  int x1 = (x0 + 1) % px;
+  int y1 = (y0 + 1) % py;
+  float a = WoodHash(x0, y0, seed) + (WoodHash(x1, y0, seed) - WoodHash(x0, y0, seed)) * fx;
+  float b = WoodHash(x0, y1, seed) + (WoodHash(x1, y1, seed) - WoodHash(x0, y1, seed)) * fx;
+  return a + (b - a) * fy;
+}
+
+static float WoodFractal(float x, float y, int px, int py, uint32_t seed)
+{
+  float sum = 0.0f;
+  float amp = 0.5f;
+  for (int o = 0; o < 3; o++)
+    {
+      sum += amp * WoodNoise(x, y, px, py, seed + (uint32_t)o);
+      x *= 2.0f;
+      y *= 2.0f;
+      px *= 2;
+      py *= 2;
+      amp *= 0.5f;
+    }
+  return sum / 0.875f;
+}
+
+// How dark the wood is at a point: 0 for the pale early wood, 1 for the
+// thin dark rings
+static float WoodDarkness(int along, int across)
+{
+  float u = (float)along;
+  float v = (float)across;
+  // Slow drift along the grain: a board's rings run nearly straight
+  float swirl = WoodFractal(u / 256.0f, v / 128.0f, kGrainLength / 256, kGrainAcross / 128, 11u) - 0.5f;
+  float wobble = WoodNoise(u / 64.0f, v / 32.0f, kGrainLength / 64, kGrainAcross / 32, 17u) - 0.5f;
+  // A whole number of rings across the tile keeps it seamless
+  float t = v / (float)kGrainAcross * 22.0f + swirl * 2.2f + wobble * 0.35f;
+  float r = t - floorf(t);
+  // Each ring: pale early wood darkening gradually into a thin late band
+  float ring = powf(r, 2.5f);
+  if (r > 0.9f)
+    {
+      ring *= 1.0f - WoodSmooth((r - 0.9f) / 0.1f);
+    }
+  // Fibers: long thin streaks along the grain
+  float fiber = WoodNoise(u / 64.0f, v / 2.0f, kGrainLength / 64, kGrainAcross / 2, 23u);
+  float fine = WoodNoise(u / 16.0f, v / 0.5f, kGrainLength / 16, kGrainAcross * 2, 37u);
+  // Broad patches of lighter and darker wood
+  float patch = WoodFractal(u / 128.0f, v / 64.0f, kGrainLength / 128, kGrainAcross / 64, 41u) - 0.5f;
+  float k = 0.22f + 0.34f * ring + 0.16f * fiber + 0.08f * fine + 0.30f * patch;
+  return fmaxf(0.0f, fminf(1.0f, k));
+}
+
+// The grain runs across the image when horizontal, up and down otherwise
+static NSImage *WoodTexture(BOOL horizontal)
+{
+  int w = horizontal ? kGrainLength : kGrainAcross;
+  int h = horizontal ? kGrainAcross : kGrainLength;
+  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
+                                                                  pixelsWide:w
+                                                                  pixelsHigh:h
+                                                               bitsPerSample:8
+                                                             samplesPerPixel:3
+                                                                    hasAlpha:NO
+                                                                    isPlanar:NO
+                                                              colorSpaceName:NSDeviceRGBColorSpace
+                                                                 bytesPerRow:w * 3
+                                                                bitsPerPixel:24];
+  unsigned char *px = [rep bitmapData];
+  // Warm honey for the early wood, dark umber for the rings
+  const float light[3] = { 0.72f, 0.51f, 0.31f };
+  const float dark[3] = { 0.42f, 0.25f, 0.13f };
+  for (int y = 0; y < h; y++)
+    {
+      for (int x = 0; x < w; x++)
+        {
+          float k = horizontal ? WoodDarkness(x, y) : WoodDarkness(y, x);
+          unsigned char *p = px + (y * w + x) * 3;
+          for (int c = 0; c < 3; c++)
+            {
+              p[c] = (unsigned char)lrintf(255.0f * (light[c] + (dark[c] - light[c]) * k));
+            }
+        }
+    }
+  NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(w, h)];
+  [image addRepresentation:rep];
+  return image;
+}
+
+// Made once: the noise is too slow to compute while drawing
+static NSImage *HorizontalWood(void)
+{
+  static NSImage *wood = nil;
+  if (wood == nil)
+    {
+      wood = WoodTexture(YES);
+    }
+  return wood;
+}
+
+static NSImage *VerticalWood(void)
+{
+  static NSImage *wood = nil;
+  if (wood == nil)
+    {
+      wood = WoodTexture(NO);
+    }
+  return wood;
+}
+
+// Each board is cut from its own part of the wood, so neighboring boards
+// do not repeat each other
+static uint32_t BoardSeed(NSInteger row)
+{
+  uint32_t h = (uint32_t)(row + 1) * 2654435761u;
+  h ^= h >> 15;
+  h *= 0x45d9f3bu;
+  h ^= h >> 16;
+  return h;
+}
+
+// Lays the horizontal wood along dest, starting offset pixels into the
+// grain, taking srcHeight rows from srcY (fewer rows than dest is high
+// stretch the grain, more squeeze it, as a surface seen at a slant does)
+static void DrawGrainStrip(NSRect dest, CGFloat offset, CGFloat srcY, CGFloat srcHeight)
+{
+  NSImage *wood = HorizontalWood();
+  CGFloat len = (CGFloat)kGrainLength;
+  CGFloat x = NSMinX(dest) - fmod(offset, len);
+  [NSGraphicsContext saveGraphicsState];
+  NSRectClip(dest);
+  for (; x < NSMaxX(dest); x += len)
+    {
+      [wood drawInRect:NSMakeRect(x, NSMinY(dest), len, NSHeight(dest))
+              fromRect:NSMakeRect(0, srcY, len, srcHeight)
+             operation:NSCompositeCopy
+              fraction:1.0];
+    }
+  [NSGraphicsContext restoreGraphicsState];
+}
+
+static void FillWithShade(NSRect r, CGFloat white, CGFloat alpha)
+{
+  [[NSColor colorWithCalibratedWhite:white alpha:alpha] set];
+  NSRectFillUsingOperation(r, NSCompositeSourceOver);
+}
+
+// In this flipped view an angle of 90 runs from the top of r downwards
+static void DrawShadeGradient(NSRect r, CGFloat startAlpha, CGFloat endAlpha, CGFloat angle)
+{
+  NSGradient *g = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedWhite:0.0 alpha:startAlpha]
+                                                endingColor:[NSColor colorWithCalibratedWhite:0.0 alpha:endAlpha]];
+  [g drawInRect:r angle:angle];
+}
+
+// The back panel: the same wood, in the shade of the case, darker at the
+// sides; anchored to the view so it scrolls with the shelves
+- (void)drawBackWallInRect:(NSRect)r dirtyRect:(NSRect)dirty
+{
+  NSImage *wood = HorizontalWood();
+  CGFloat len = (CGFloat)kGrainLength;
+  CGFloat across = (CGFloat)kGrainAcross;
+  for (CGFloat y = across * floor(NSMinY(dirty) / across); y < NSMaxY(dirty); y += across)
+    {
+      for (CGFloat x = len * floor(NSMinX(dirty) / len); x < NSMaxX(dirty); x += len)
+        {
+          [wood drawInRect:NSMakeRect(x, y, len, across)
+                  fromRect:NSMakeRect(0, 0, len, across)
+                 operation:NSCompositeCopy
+                  fraction:1.0];
+        }
+    }
+  // Farther back than the boards, so less light reaches it
+  FillWithShade(dirty, 0.0, 0.22);
+  NSColor *clear = [NSColor colorWithCalibratedWhite:0.0 alpha:0.0];
+  NSColor *edge = [NSColor colorWithCalibratedWhite:0.0 alpha:0.35];
+  NSGradient *sides = [[NSGradient alloc] initWithColorsAndLocations:
+      edge, 0.0, clear, 0.18, clear, 0.82, edge, 1.0, nil];
+  [sides drawInRect:NSMakeRect(NSMinX(r), NSMinY(dirty), NSWidth(r), NSHeight(dirty)) angle:0.0];
+}
+
+// A board seen a little from above, lit from above and in front: its
+// upper surface catches the most light, its front edge less towards the
+// bottom; above it the wall darkens where little light gets in, below it
+// the board casts a soft shadow onto the wall
+- (void)drawShelfBoardAtY:(CGFloat)y width:(CGFloat)width row:(NSInteger)row
+{
+  uint32_t seed = BoardSeed(row);
+  CGFloat offset = (CGFloat)(seed % (uint32_t)kGrainLength);
+  CGFloat band = (CGFloat)((seed >> 9) % (uint32_t)(kGrainAcross - 48));
   NSRect top = NSMakeRect(0, y, width, kBoardTop);
   NSRect front = NSMakeRect(0, NSMaxY(top), width, kBoardFront);
-  NSRect shadow = NSMakeRect(0, NSMaxY(front), width, 12.0);
 
-  [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedRed:0.0 green:0.0 blue:0.0 alpha:0.40]
-                                 endingColor:[NSColor colorWithCalibratedRed:0.0 green:0.0 blue:0.0 alpha:0.0]]
-      drawInRect:shadow angle:90.0];
-  [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedRed:0.50 green:0.33 blue:0.18 alpha:1.0]
-                                 endingColor:[NSColor colorWithCalibratedRed:0.70 green:0.50 blue:0.31 alpha:1.0]]
-      drawInRect:top angle:90.0];
-  [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedRed:0.62 green:0.42 blue:0.24 alpha:1.0]
-                                 endingColor:[NSColor colorWithCalibratedRed:0.40 green:0.25 blue:0.12 alpha:1.0]]
-      drawInRect:front angle:90.0];
-  [[NSColor colorWithCalibratedRed:0.86 green:0.68 blue:0.46 alpha:0.9] set];
-  NSRectFill(NSMakeRect(0, NSMinY(front), width, 1.0));
-  [[NSColor colorWithCalibratedRed:0.20 green:0.11 blue:0.04 alpha:0.9] set];
-  NSRectFill(NSMakeRect(0, NSMaxY(front) - 1.0, width, 1.0));
+  // The corner between wall and board gets little light
+  DrawShadeGradient(NSMakeRect(0, y - 16.0, width, 16.0), 0.28, 0.0, -90.0);
+  // The board's shadow on the wall: dark close under it, soft farther down
+  DrawShadeGradient(NSMakeRect(0, NSMaxY(front), width, 7.0), 0.45, 0.0, 90.0);
+  DrawShadeGradient(NSMakeRect(0, NSMaxY(front), width, 34.0), 0.22, 0.0, 90.0);
+
+  // The upper surface, foreshortened: many rows of grain in a few pixels
+  DrawGrainStrip(top, offset, band, 28.0);
+  // Lighter towards the front where it meets the light
+  NSGradient *lit = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedWhite:0.0 alpha:0.28]
+                                                  endingColor:[NSColor colorWithCalibratedWhite:1.0 alpha:0.12]];
+  [lit drawInRect:top angle:90.0];
+
+  // The front edge, with the grain as it is
+  DrawGrainStrip(front, offset + 97.0, band + 30.0, kBoardFront);
+  DrawShadeGradient(front, 0.05, 0.38, 90.0);
+  // Some boards a shade lighter or darker than others, as real ones are
+  CGFloat tone = (CGFloat)((seed >> 20) % 100) / 100.0;
+  FillWithShade(front, tone > 0.5 ? 1.0 : 0.0, fabs(tone - 0.5) * 0.12);
+  FillWithShade(top, tone > 0.5 ? 1.0 : 0.0, fabs(tone - 0.5) * 0.12);
+
+  // A rounded front edge catches a line of light; the lower edge is dark
+  FillWithShade(NSMakeRect(0, NSMinY(front), width, 1.0), 1.0, 0.38);
+  FillWithShade(NSMakeRect(0, NSMinY(front) + 1.0, width, 1.0), 1.0, 0.12);
+  FillWithShade(NSMakeRect(0, NSMaxY(front) - 1.0, width, 1.0), 0.0, 0.55);
+}
+
+// The case's sides, drawn before the boards: the inner face of each side, turned towards the
+// books and in shade, then its front edge, which takes the same light as
+// the boards' fronts
+- (void)drawSidesInRect:(NSRect)b dirtyRect:(NSRect)dirty
+{
+  NSImage *wood = VerticalWood();
+  CGFloat len = (CGFloat)kGrainLength;
+  CGFloat inner = kPostFront + kPostSide;
+  NSRect posts[2] = { NSMakeRect(0, NSMinY(dirty), inner, NSHeight(dirty)),
+                      NSMakeRect(NSMaxX(b) - inner, NSMinY(dirty), inner, NSHeight(dirty)) };
+  for (int i = 0; i < 2; i++)
+    {
+      if (!NSIntersectsRect(posts[i], dirty))
+        {
+          continue;
+        }
+      [NSGraphicsContext saveGraphicsState];
+      NSRectClip(posts[i]);
+      // Each side from its own part of the wood
+      CGFloat srcX = i == 0 ? 20.0 : 150.0;
+      for (CGFloat y = len * floor(NSMinY(dirty) / len); y < NSMaxY(dirty); y += len)
+        {
+          [wood drawInRect:NSMakeRect(NSMinX(posts[i]), y, inner, len)
+                  fromRect:NSMakeRect(srcX, 0, inner * 2.0, len)
+                 operation:NSCompositeCopy
+                  fraction:1.0];
+        }
+      [NSGraphicsContext restoreGraphicsState];
+
+      BOOL left = i == 0;
+      NSRect face = left ? NSMakeRect(kPostFront, NSMinY(dirty), kPostSide, NSHeight(dirty))
+                         : NSMakeRect(NSMaxX(b) - inner, NSMinY(dirty), kPostSide, NSHeight(dirty));
+      NSRect edge = left ? NSMakeRect(0, NSMinY(dirty), kPostFront, NSHeight(dirty))
+                         : NSMakeRect(NSMaxX(b) - kPostFront, NSMinY(dirty), kPostFront, NSHeight(dirty));
+      // Darker towards the back of the case, where it meets the wall
+      DrawShadeGradient(face, 0.28, 0.55, left ? 0.0 : 180.0);
+      FillWithShade(edge, 0.0, 0.10);
+      // The edge's corners: light on the outside, a dark line where it
+      // turns into the inner face
+      FillWithShade(NSMakeRect(left ? NSMinX(edge) : NSMaxX(edge) - 1.0, NSMinY(edge), 1.0, NSHeight(edge)),
+                    0.0, 0.35);
+      FillWithShade(NSMakeRect(left ? NSMaxX(edge) - 1.0 : NSMinX(edge), NSMinY(edge), 1.0, NSHeight(edge)),
+                    1.0, 0.22);
+      // The sides cast a little shade onto the back wall beside them
+      NSRect wallShade = left ? NSMakeRect(inner, NSMinY(dirty), 10.0, NSHeight(dirty))
+                              : NSMakeRect(NSMaxX(b) - inner - 10.0, NSMinY(dirty), 10.0, NSHeight(dirty));
+      DrawShadeGradient(wallShade, 0.30, 0.0, left ? 0.0 : 180.0);
+    }
 }
 
 - (void)drawEmptyHint
