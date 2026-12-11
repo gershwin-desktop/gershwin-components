@@ -102,6 +102,8 @@
 - (void)setStars:(NSInteger)stars;
 /// The album artist, else the artist: who an album is listed under.
 - (NSString *)displayAlbumArtist;
+/// Every value of the other track becomes this one's (for undo).
+- (void)takeValuesOfTrack:(SLTrack *)other;
 /// The name, else the file name without extension.
 - (NSString *)displayName;
 

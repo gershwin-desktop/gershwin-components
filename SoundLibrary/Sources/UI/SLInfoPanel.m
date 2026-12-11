@@ -5,6 +5,7 @@
  */
 
 #import "SLInfoPanel.h"
+#import "SLUndo.h"
 #import "SLLibraryStore.h"
 #import "SLLibrary.h"
 #import "SLTrack.h"
@@ -620,6 +621,7 @@ static NSArray *numberFields(void)
         return;
     }
     NSArray *numbers = numberFields();
+    SLUndoRegisterTrackEdit([_store library], _tracks, @"Get Info");
     for (SLTrack *t in _tracks) {
         for (NSString *key in changes) {
             NSString *text = changes[key];

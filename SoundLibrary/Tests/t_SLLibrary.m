@@ -143,6 +143,44 @@ int main(void)
          "skips are counted and dated apart from plays");
   END_SET("plays and live smart playlists")
 
+  START_SET("undoing")
+    SLLibrary *lib = [[SLLibrary new] autorelease];
+    SLTrack *a = [lib addTrack: song(@"A", @"X")];
+    SLTrack *b = [lib addTrack: song(@"B", @"Y")];
+    SLTrack *c = [lib addTrack: song(@"C", @"Z")];
+    SLPlaylist *mix = [lib addPlaylistNamed: @"Mix" smartRules: nil];
+    [lib addTracks: [NSArray arrayWithObjects: b, a, b, c, nil] toPlaylist: mix atIndex: NSNotFound];
+    NSInteger bID = b.trackID;
+    NSString *bPID = [[b.persistentID copy] autorelease];
+    id removed = [lib removeTracksRemembering: [NSArray arrayWithObject: b]];
+    PASS([lib count] == 2 && [[lib tracksOfPlaylist: mix] count] == 2, "the song is gone, from the playlist too");
+    [lib restoreRemovedTracks: removed];
+    PASS([lib count] == 3 && [lib trackWithID: bID] == b && [b.persistentID isEqual: bPID],
+         "undoing brings it back with its IDs");
+    PASS_EQUAL(names([lib tracksOfPlaylist: mix]), (@[@"B", @"A", @"B", @"C"]),
+               "and back in the playlist where it was, as often as it was");
+
+    NSInteger mixID = mix.playlistID;
+    SLPlaylist *other = [lib addPlaylistNamed: @"Other" smartRules: nil];
+    NSUInteger at = [lib indexOfPlaylist: mix];
+    [lib removePlaylist: mix];
+    [lib insertPlaylist: mix atIndex: at];
+    PASS([lib indexOfPlaylist: mix] == at && mix.playlistID == mixID
+         && [lib indexOfPlaylist: other] == at + 1, "a deleted playlist comes back in its place");
+    [lib insertPlaylist: mix atIndex: 0];
+    PASS([[lib playlists] count] == 2, "but not twice");
+
+    [lib setTrackIDs: [NSArray arrayWithObject: @(c.trackID)] ofPlaylist: mix];
+    PASS_EQUAL(names([lib tracksOfPlaylist: mix]), @[@"C"], "a playlist's songs can be set back");
+
+    SLTrack *before = [[a copy] autorelease];
+    a.name = @"Changed";
+    a.rating = 80;
+    a.lyrics = @"words";
+    [a takeValuesOfTrack: before];
+    PASS([a.name isEqual: @"A"] && a.rating == 0 && a.lyrics == nil, "a song takes back its earlier values");
+  END_SET("undoing")
+
   START_SET("change notifications")
     SLLibrary *lib = [[SLLibrary new] autorelease];
     ChangeCounter *counter = [[ChangeCounter new] autorelease];

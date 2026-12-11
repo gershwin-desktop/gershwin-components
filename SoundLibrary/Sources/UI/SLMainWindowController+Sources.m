@@ -5,6 +5,7 @@
  */
 
 #import "SLMainWindowController+Private.h"
+#import "SLUndo.h"
 #import "SLLibrary.h"
 #import "SLPlaylist.h"
 #import "SLImporter.h"
@@ -184,7 +185,8 @@
     SLSourceItem *source = item;
     NSString *name = [[value description] stringByTrimmingCharactersInSet:
                       [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    if (source.playlist && [name length] > 0) {
+    if (source.playlist && [name length] > 0 && ![name isEqual:source.playlist.name]) {
+        SLUndoRegisterPlaylistChange([self library], source.playlist, @"Rename Playlist");
         [[self library] renamePlaylist:source.playlist to:name];
     }
 }
@@ -309,6 +311,9 @@
     if (target == nil || target.group) {
         SLLibrary *lib = [self library];
         playlist = [lib addPlaylistNamed:[lib uniquePlaylistName:@"untitled playlist"] smartRules:nil];
+        SLUndoRegisterPlaylistCreation(lib, playlist, @"New Playlist");
+    } else if ([tracks count] > 0) {
+        SLUndoRegisterPlaylistChange([self library], playlist, @"Add to Playlist");
     }
     if ([tracks count] > 0) {
         if (playlist) {

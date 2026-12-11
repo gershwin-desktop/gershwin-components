@@ -192,6 +192,45 @@ static NSDate *wholeSeconds(NSDate *date)
     [self didChange];
 }
 
+- (id)removeTracksRemembering:(NSArray *)tracks
+{
+    NSMutableArray *kept = [NSMutableArray array];
+    NSMutableSet *ids = [NSMutableSet set];
+    for (SLTrack *t in tracks) {
+        if (_tracksByID[@(t.trackID)] == t) {
+            [kept addObject:t];
+            [ids addObject:@(t.trackID)];
+        }
+    }
+    // The playlists' songs before, for those the removal changes
+    NSMutableArray *playlists = [NSMutableArray array];
+    for (SLPlaylist *p in _playlists) {
+        for (NSNumber *n in p.trackIDs) {
+            if ([ids containsObject:n]) {
+                [playlists addObject:@[p, [p.trackIDs copy]]];
+                break;
+            }
+        }
+    }
+    [self removeTracks:kept];
+    return @{@"tracks": kept, @"playlists": playlists};
+}
+
+- (void)restoreRemovedTracks:(id)removed
+{
+    [self beginChanges];
+    for (SLTrack *t in removed[@"tracks"]) {
+        [self addTrack:t];
+    }
+    for (NSArray *entry in removed[@"playlists"]) {
+        SLPlaylist *p = entry[0];
+        p.trackIDs = [entry[1] mutableCopy];
+    }
+    [self refreshSmartPlaylists];
+    [self didChange];
+    [self endChanges];
+}
+
 - (void)noteTrackPlayed:(SLTrack *)track at:(NSDate *)date
 {
     track.playCount += 1;
@@ -274,6 +313,32 @@ static NSDate *wholeSeconds(NSDate *date)
 - (void)removePlaylist:(SLPlaylist *)playlist
 {
     [_playlists removeObjectIdenticalTo:playlist];
+    [self didChange];
+}
+
+- (void)insertPlaylist:(SLPlaylist *)playlist atIndex:(NSUInteger)index
+{
+    if ([_playlists indexOfObjectIdenticalTo:playlist] != NSNotFound) {
+        return;
+    }
+    [self addPlaylist:playlist];
+    [_playlists removeObjectIdenticalTo:playlist];
+    [_playlists insertObject:playlist atIndex:MIN(index, [_playlists count])];
+    [self didChange];
+}
+
+- (NSUInteger)indexOfPlaylist:(SLPlaylist *)playlist
+{
+    return [_playlists indexOfObjectIdenticalTo:playlist];
+}
+
+- (void)setTrackIDs:(NSArray *)trackIDs ofPlaylist:(SLPlaylist *)playlist
+{
+    if ([playlist isSmart]) {
+        return;
+    }
+    playlist.trackIDs = [trackIDs mutableCopy];
+    [self refreshSmartPlaylists];
     [self didChange];
 }
 

@@ -19,45 +19,50 @@
     return self;
 }
 
-- (id)copyWithZone:(NSZone *)zone
+- (void)takeValuesOfTrack:(SLTrack *)other
 {
-    SLTrack *copy = [[SLTrack allocWithZone:zone] init];
-    copy.trackID = _trackID;
-    copy.persistentID = _persistentID;
-    copy.name = _name;
-    copy.artist = _artist;
-    copy.albumArtist = _albumArtist;
-    copy.album = _album;
-    copy.genre = _genre;
-    copy.composer = _composer;
-    copy.comments = _comments;
-    copy.kind = _kind;
-    copy.size = _size;
-    copy.totalTime = _totalTime;
-    copy.discNumber = _discNumber;
-    copy.discCount = _discCount;
-    copy.trackNumber = _trackNumber;
-    copy.trackCount = _trackCount;
-    copy.year = _year;
-    copy.bitRate = _bitRate;
-    copy.sampleRate = _sampleRate;
-    copy.dateModified = _dateModified;
-    copy.dateAdded = _dateAdded;
-    copy.playCount = _playCount;
-    copy.playDate = _playDate;
-    copy.rating = _rating;
-    copy.location = _location;
-    copy.trackType = _trackType;
-    copy.podcast = _podcast;
-    copy.hasArtwork = _hasArtwork;
+    self.trackID = other.trackID;
+    self.persistentID = other.persistentID;
+    self.name = other.name;
+    self.artist = other.artist;
+    self.albumArtist = other.albumArtist;
+    self.album = other.album;
+    self.genre = other.genre;
+    self.composer = other.composer;
+    self.comments = other.comments;
+    self.kind = other.kind;
+    self.size = other.size;
+    self.totalTime = other.totalTime;
+    self.discNumber = other.discNumber;
+    self.discCount = other.discCount;
+    self.trackNumber = other.trackNumber;
+    self.trackCount = other.trackCount;
+    self.year = other.year;
+    self.bitRate = other.bitRate;
+    self.sampleRate = other.sampleRate;
+    self.dateModified = other.dateModified;
+    self.dateAdded = other.dateAdded;
+    self.playCount = other.playCount;
+    self.playDate = other.playDate;
+    self.rating = other.rating;
+    self.location = other.location;
+    self.trackType = other.trackType;
+    self.podcast = other.podcast;
+    self.hasArtwork = other.hasArtwork;
     for (NSString *key in @[@"grouping", @"bpm", @"skipCount", @"skipDate", @"compilation",
                             @"sortName", @"sortArtist", @"sortAlbumArtist", @"sortAlbum",
                             @"sortComposer", @"startTime", @"stopTime", @"bookmarkable",
                             @"bookmarkTime", @"equalizer", @"volumeAdjustment", @"disabled",
                             @"lyrics", @"loudness"]) {
-        [copy setValue:[self valueForKey:key] forKey:key];
+        [self setValue:[other valueForKey:key] forKey:key];
     }
-    copy.extraProperties = [_extraProperties mutableCopy];
+    self.extraProperties = [other.extraProperties mutableCopy];
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+    SLTrack *copy = [[SLTrack allocWithZone:zone] init];
+    [copy takeValuesOfTrack:self];
     return copy;
 }
 

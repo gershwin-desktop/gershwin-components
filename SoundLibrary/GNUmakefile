@@ -57,6 +57,7 @@ SL_UI = \
 	Sources/UI/SLSmartPlaylistEditor.m \
 	Sources/UI/SLSongTableView.m \
 	Sources/UI/SLStatusDisplay.m \
+	Sources/UI/SLUndo.m \
 	Sources/main.m
 
 # Player's engine, built here from Player's own sources rather than copied:

@@ -14,6 +14,18 @@ static const CGFloat kStarsLeft = 4.0;
 
 @implementation SLSongTableView
 
+// The menu is about the row clicked: it is selected first, unless it is
+// one of several chosen already
+- (NSMenu *)menuForEvent:(NSEvent *)event
+{
+    NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
+    NSInteger row = [self rowAtPoint:p];
+    if (row >= 0 && ![self isRowSelected:row]) {
+        [self selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row] byExtendingSelection:NO];
+    }
+    return [super menuForEvent:event];
+}
+
 - (void)drawRect:(NSRect)rect
 {
     [super drawRect:rect];

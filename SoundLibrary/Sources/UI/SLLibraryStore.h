@@ -41,6 +41,9 @@
 - (NSImage *)placeholderArtwork;
 - (void)storeArtwork:(NSData *)data forTrack:(SLTrack *)track;
 - (void)removeArtworkForTracks:(NSArray *)tracks;
+/// Deletes the pictures of songs no longer in the library (kept until
+/// then so removing songs can be undone).
+- (void)pruneArtwork;
 
 /// The folder imported files are copied into, when that is switched on.
 - (NSString *)musicFolderPath;

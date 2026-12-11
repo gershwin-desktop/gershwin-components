@@ -5,6 +5,7 @@
  */
 
 #import "SLMainWindowController+Private.h"
+#import "SLUndo.h"
 #import "SLLibrary.h"
 #import "SLLibraryStore.h"
 #import "SLPlaylist.h"
@@ -757,12 +758,14 @@ static NSArray *defaultColumns(void)
     NSPasteboard *pboard = [info draggingPasteboard];
     SLPlaylist *playlist = self.selectedSource.kind == SLSourcePlaylist ? self.selectedSource.playlist : nil;
     if ([info draggingSource] == self.songTable && playlist && self.draggedRows) {
+        SLUndoRegisterPlaylistChange([self library], playlist, @"Move Songs");
         [[self library] moveRows:self.draggedRows inPlaylist:playlist toIndex:(NSUInteger)row];
         self.draggedRows = nil;
         return YES;
     }
     NSArray *tracks = [self tracksFromPasteboard:pboard];
     if ([tracks count] > 0 && playlist) {
+        SLUndoRegisterPlaylistChange([self library], playlist, @"Add to Playlist");
         [[self library] addTracks:tracks toPlaylist:playlist atIndex:(NSUInteger)row];
         return YES;
     }

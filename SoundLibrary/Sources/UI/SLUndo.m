@@ -1,0 +1,172 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "SLUndo.h"
+#import "SLLibrary.h"
+#import "SLPlaylist.h"
+#import "SLTrack.h"
+
+NSUndoManager *SLUndoManager(void)
+{
+    static NSUndoManager *manager;
+    if (manager == nil) {
+        manager = [[NSUndoManager alloc] init];
+        // Plenty for a session, and the snapshots stay bounded
+        [manager setLevelsOfUndo:50];
+    }
+    return manager;
+}
+
+/// Carries out undo and redo: the undo manager keeps it and the
+/// arguments alive as long as it needs them.
+@interface SLUndoActions : NSObject
+@end
+
+@implementation SLUndoActions
+
++ (SLUndoActions *)shared
+{
+    static SLUndoActions *shared;
+    if (shared == nil) {
+        shared = [[SLUndoActions alloc] init];
+    }
+    return shared;
+}
+
+static NSArray *snapshotsOf(NSArray *tracks)
+{
+    NSMutableArray *pairs = [NSMutableArray arrayWithCapacity:[tracks count]];
+    for (SLTrack *t in tracks) {
+        [pairs addObject:@[t, [t copy]]];
+    }
+    return pairs;
+}
+
+- (void)restoreTracks:(NSDictionary *)args
+{
+    SLLibrary *library = args[@"library"];
+    NSArray *pairs = args[@"pairs"];
+    NSMutableArray *tracks = [NSMutableArray array];
+    for (NSArray *pair in pairs) {
+        [tracks addObject:pair[0]];
+    }
+    [[SLUndoManager() prepareWithInvocationTarget:self]
+        restoreTracks:@{@"library": library, @"pairs": snapshotsOf(tracks)}];
+    for (NSArray *pair in pairs) {
+        [pair[0] takeValuesOfTrack:pair[1]];
+    }
+    [library tracksDidChange:tracks];
+}
+
+static NSDictionary *playlistSnapshot(SLLibrary *library, SLPlaylist *p)
+{
+    return @{@"library": library, @"playlist": p, @"trackIDs": [p.trackIDs copy] ?: @[],
+             @"name": p.name ?: @""};
+}
+
+- (void)restorePlaylist:(NSDictionary *)args
+{
+    SLLibrary *library = args[@"library"];
+    SLPlaylist *p = args[@"playlist"];
+    [[SLUndoManager() prepareWithInvocationTarget:self] restorePlaylist:playlistSnapshot(library, p)];
+    [library beginChanges];
+    [library renamePlaylist:p to:args[@"name"]];
+    [library setTrackIDs:args[@"trackIDs"] ofPlaylist:p];
+    [library endChanges];
+}
+
+- (void)restoreRemoved:(NSDictionary *)args
+{
+    SLLibrary *library = args[@"library"];
+    id removed = args[@"removed"];
+    [[SLUndoManager() prepareWithInvocationTarget:self]
+        removeAgain:@{@"library": library, @"tracks": removed[@"tracks"]}];
+    [library restoreRemovedTracks:removed];
+}
+
+- (void)removeAgain:(NSDictionary *)args
+{
+    SLLibrary *library = args[@"library"];
+    id removed = [library removeTracksRemembering:args[@"tracks"]];
+    [[SLUndoManager() prepareWithInvocationTarget:self]
+        restoreRemoved:@{@"library": library, @"removed": removed}];
+}
+
+- (void)reinsertPlaylist:(NSDictionary *)args
+{
+    SLLibrary *library = args[@"library"];
+    SLPlaylist *p = args[@"playlist"];
+    [library insertPlaylist:p atIndex:[args[@"index"] unsignedIntegerValue]];
+    [[SLUndoManager() prepareWithInvocationTarget:self] deletePlaylist:@{@"library": library, @"playlist": p}];
+}
+
+- (void)deletePlaylist:(NSDictionary *)args
+{
+    SLLibrary *library = args[@"library"];
+    SLPlaylist *p = args[@"playlist"];
+    NSUInteger index = [library indexOfPlaylist:p];
+    if (index == NSNotFound) {
+        return;
+    }
+    [[SLUndoManager() prepareWithInvocationTarget:self]
+        reinsertPlaylist:@{@"library": library, @"playlist": p, @"index": @(index)}];
+    [library removePlaylist:p];
+}
+
+@end
+
+void SLUndoRegisterTrackEdit(SLLibrary *library, NSArray *tracks, NSString *actionName)
+{
+    if ([tracks count] == 0) {
+        return;
+    }
+    NSUndoManager *um = SLUndoManager();
+    [[um prepareWithInvocationTarget:[SLUndoActions shared]]
+        restoreTracks:@{@"library": library, @"pairs": snapshotsOf(tracks)}];
+    [um setActionName:actionName];
+}
+
+void SLUndoRegisterPlaylistChange(SLLibrary *library, SLPlaylist *playlist, NSString *actionName)
+{
+    if (playlist == nil || [playlist isSmart]) {
+        return;
+    }
+    NSUndoManager *um = SLUndoManager();
+    [[um prepareWithInvocationTarget:[SLUndoActions shared]]
+        restorePlaylist:playlistSnapshot(library, playlist)];
+    [um setActionName:actionName];
+}
+
+void SLUndoRegisterRemoval(SLLibrary *library, id removed, NSString *actionName)
+{
+    if ([removed[@"tracks"] count] == 0) {
+        return;
+    }
+    NSUndoManager *um = SLUndoManager();
+    [[um prepareWithInvocationTarget:[SLUndoActions shared]]
+        restoreRemoved:@{@"library": library, @"removed": removed}];
+    [um setActionName:actionName];
+}
+
+void SLUndoRegisterPlaylistDeletion(SLLibrary *library, SLPlaylist *playlist)
+{
+    NSUInteger index = [library indexOfPlaylist:playlist];
+    if (index == NSNotFound) {
+        return;
+    }
+    NSUndoManager *um = SLUndoManager();
+    [[um prepareWithInvocationTarget:[SLUndoActions shared]]
+        reinsertPlaylist:@{@"library": library, @"playlist": playlist, @"index": @(index)}];
+    [um setActionName:@"Delete Playlist"];
+}
+
+void SLUndoRegisterPlaylistCreation(SLLibrary *library, SLPlaylist *playlist, NSString *actionName)
+{
+    NSUndoManager *um = SLUndoManager();
+    [[um prepareWithInvocationTarget:[SLUndoActions shared]]
+        deletePlaylist:@{@"library": library, @"playlist": playlist}];
+    [um setActionName:actionName];
+}

@@ -51,6 +51,10 @@ extern NSString *const SLLibraryDidChangeNotification;
 /// there for the location instead, if there is one.
 - (SLTrack *)addTrack:(SLTrack *)track;
 - (void)removeTracks:(NSArray *)tracks;
+/// Removes the songs and returns what -restoreRemovedTracks: needs to
+/// put them back where they were, in the playlists too (for undo).
+- (id)removeTracksRemembering:(NSArray *)tracks;
+- (void)restoreRemovedTracks:(id)removed;
 
 - (NSArray *)playlists;
 - (SLPlaylist *)playlistWithID:(NSInteger)playlistID;
@@ -59,6 +63,11 @@ extern NSString *const SLLibraryDidChangeNotification;
 - (void)addPlaylist:(SLPlaylist *)playlist;
 - (SLPlaylist *)addPlaylistNamed:(NSString *)name smartRules:(SLSmartRules *)rules;
 - (void)removePlaylist:(SLPlaylist *)playlist;
+/// Puts a playlist back where it was, with its IDs (for undo).
+- (void)insertPlaylist:(SLPlaylist *)playlist atIndex:(NSUInteger)index;
+- (NSUInteger)indexOfPlaylist:(SLPlaylist *)playlist;
+/// Gives a plain playlist these songs, in this order (for undo).
+- (void)setTrackIDs:(NSArray *)trackIDs ofPlaylist:(SLPlaylist *)playlist;
 - (void)renamePlaylist:(SLPlaylist *)playlist to:(NSString *)name;
 /// The rules changed: the playlist is worked out again.
 - (void)setSmartRules:(SLSmartRules *)rules ofPlaylist:(SLPlaylist *)playlist;

@@ -183,6 +183,17 @@ static const NSTimeInterval kSaveDelay = 2.0;
     track.hasArtwork = YES;
 }
 
+- (void)pruneArtwork
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *dir = [self artworkDirectory];
+    for (NSString *name in [fm contentsOfDirectoryAtPath:dir error:NULL]) {
+        if ([_library trackWithPersistentID:name] == nil) {
+            [fm removeItemAtPath:[dir stringByAppendingPathComponent:name] error:NULL];
+        }
+    }
+}
+
 - (void)removeArtworkForTracks:(NSArray *)tracks
 {
     for (SLTrack *t in tracks) {

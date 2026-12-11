@@ -88,6 +88,10 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(file, @"Close Window", @selector(performClose:), @"w");
 
     NSMenu *edit = addSubmenu(main, @"Edit");
+    addItem(edit, @"Undo", @selector(undo:), @"z");
+    item = addItem(edit, @"Redo", @selector(redo:), @"z");
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSShiftKeyMask];
+    [edit addItem:[NSMenuItem separatorItem]];
     addItem(edit, @"Cut", @selector(cut:), @"x");
     addItem(edit, @"Copy", @selector(copy:), @"c");
     addItem(edit, @"Paste", @selector(paste:), @"v");
@@ -218,6 +222,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 {
     [_loudness stop];
     [_playback stop];
+    [_store pruneArtwork];
     [_mediaRemoteConnection invalidate];
 }
 

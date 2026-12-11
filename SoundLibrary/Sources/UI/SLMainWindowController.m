@@ -5,6 +5,7 @@
  */
 
 #import "SLMainWindowController+Private.h"
+#import "SLUndo.h"
 #import "SLLibraryStore.h"
 #import "SLLibrary.h"
 #import "SLPlaylist.h"
@@ -865,6 +866,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     if ([tracks count] > 0) {
         [lib addTracks:tracks toPlaylist:p atIndex:NSNotFound];
     }
+    SLUndoRegisterPlaylistCreation(lib, p, @"New Playlist");
     return p;
 }
 
@@ -905,6 +907,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
             return;
         }
         SLPlaylist *p = [[me library] addPlaylistNamed:name smartRules:rules];
+        SLUndoRegisterPlaylistCreation([me library], p, @"New Smart Playlist");
         [me selectSourceItem:[me itemForPlaylist:p]];
     }];
 }
@@ -951,6 +954,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     if ([alert runModal] != NSAlertFirstButtonReturn) {
         return;
     }
+    SLUndoRegisterPlaylistDeletion([self library], p);
     [[self library] removePlaylist:p];
     [self selectSourceItem:[[_sourceGroups firstObject] children][0]];
 }
@@ -999,6 +1003,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
 - (IBAction)setRatingFromMenu:(id)sender
 {
     NSArray *tracks = [self selectedTracks];
+    SLUndoRegisterTrackEdit([self library], tracks, @"Rating");
     for (SLTrack *t in tracks) {
         [t setStars:[sender tag]];
     }
@@ -1022,6 +1027,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
 - (void)songTableView:(SLSongTableView *)table setStars:(NSInteger)stars forRow:(NSInteger)row
 {
     NSArray *tracks = [self tracksForRows:[NSIndexSet indexSetWithIndex:row]];
+    SLUndoRegisterTrackEdit([self library], tracks, @"Rating");
     for (SLTrack *t in tracks) {
         [t setStars:stars];
     }
@@ -1056,6 +1062,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
                 }
             }];
         }
+        SLUndoRegisterPlaylistChange([self library], playlist, @"Remove from Playlist");
         [[self library] removeRows:playlistRows fromPlaylist:playlist];
         [_songTable deselectAll:nil];
         return;
@@ -1065,16 +1072,24 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [alert setMessageText:[tracks count] == 1
         ? [NSString stringWithFormat:@"Remove \"%@\" from the library?", [tracks[0] displayName]]
         : [NSString stringWithFormat:@"Remove %lu songs from the library?", (unsigned long)[tracks count]]];
-    [alert setInformativeText:@"They are also removed from every playlist. The files stay where they are."];
+    [alert setInformativeText:@"They are also removed from every playlist. The files stay where they are. Edit > Undo brings them back."];
     [alert addButtonWithTitle:@"Remove"];
     [alert addButtonWithTitle:@"Cancel"];
     if ([alert runModal] != NSAlertFirstButtonReturn) {
         return;
     }
     [_playback tracksWereRemoved:tracks];
-    [_store removeArtworkForTracks:tracks];
-    [[self library] removeTracks:tracks];
+    // The pictures stay until quitting, for undo
+    id removed = [[self library] removeTracksRemembering:tracks];
+    SLUndoRegisterRemoval([self library], removed, [tracks count] == 1 ? @"Remove Song" : @"Remove Songs");
     [_songTable deselectAll:nil];
+}
+
+#pragma mark - Undo
+
+- (NSUndoManager *)windowWillReturnUndoManager:(NSWindow *)window
+{
+    return SLUndoManager();
 }
 
 #pragma mark - Menu validation
