@@ -22,7 +22,8 @@
     [field setTarget:self];
     [field setAction:@selector(podcastSearch:)];
     [field setHidden:YES];
-    [contentView addSubview:field];
+    // The search field, Subscribe and Back live in the podcast screens'
+    // toolbars (PlayerToolbars), not the content
     podcastSearchField = field;
 
     subscribeButton = [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease];
@@ -32,7 +33,6 @@
     [subscribeButton setAction:@selector(toggleSubscribe:)];
     [subscribeButton setRefusesFirstResponder:YES];
     [subscribeButton setHidden:YES];
-    [contentView addSubview:subscribeButton];
 
     backButton = [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease];
     [backButton setBezelStyle:NSRoundedBezelStyle];
@@ -41,7 +41,6 @@
     [backButton setAction:@selector(backToShows:)];
     [backButton setRefusesFirstResponder:YES];
     [backButton setHidden:YES];
-    [contentView addSubview:backButton];
 
     episodeTableView = [[[NSTableView alloc] initWithFrame:NSZeroRect] autorelease];
     [episodeTableView setUsesAlternatingRowBackgroundColors:YES];
@@ -189,10 +188,11 @@
 #pragma mark - Layout
 
 // Shows screen: the same carousel + search field idiom as Radio, with a
-// Subscribe/Unsubscribe button beside the search field. Episodes screen:
-// a Back button where the search field was, and a table in place of the
-// carousel - episodes share one artwork, so a table of title/date/duration
-// carries more information than a row of identical covers.
+// Subscribe/Unsubscribe button beside the search field in the toolbar.
+// Episodes screen: a Back button in the toolbar where the search field
+// was, and a table in place of the carousel - episodes share one artwork,
+// so a table of title/date/duration carries more information than a row
+// of identical covers.
 - (void)layoutPodcastMode
 {
     NSRect bounds = [contentView bounds];
@@ -217,16 +217,10 @@
     [self placeRadioSpinner];
     y += 17 + METRICS_SPACE_12;
 
-    CGFloat topRowY = H - METRICS_CONTENT_TOP_MARGIN - METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    CGFloat buttonY = topRowY + (METRICS_TEXT_INPUT_FIELD_HEIGHT - METRICS_BUTTON_HEIGHT) / 2.0;
-
-    CGFloat topBarBottom = topRowY - METRICS_SPACE_12;
-    [topBarView setFrame:NSMakeRect(0, topBarBottom, W, H - topBarBottom)];
-
+    // The search field, Subscribe and Back are in the toolbar above, so
+    // the content below starts right at its top
     if (showingEpisodes) {
-        [backButton setFrame:NSMakeRect(left, buttonY, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-
-        // Bottom-up, under the Back button: the timeline sits right above
+        // Bottom-up, under the toolbar: the timeline sits right above
         // the transport cluster (it is about current playback, so it
         // belongs with the controls below it), show notes above that, and
         // the episode table - the primary content - takes whatever space
@@ -239,19 +233,13 @@
         [showNotesScrollView setFrame:NSMakeRect(left, afterTimeline, right - left, notesHeight)];
         CGFloat afterNotes = afterTimeline + notesHeight + METRICS_SPACE_12;
 
-        [episodeScrollView setFrame:NSMakeRect(left, afterNotes, right - left,
-                                                topRowY - METRICS_SPACE_12 - afterNotes)];
+        [episodeScrollView setFrame:NSMakeRect(left, afterNotes, right - left, H - afterNotes)];
         // The carousel draws through its own X subwindow, which -setHidden:
         // above does not unmap - it has to be parked at zero size, same as
         // when video replaces it (setPictureFrame:'s own doc comment)
         [self setPictureFrame:NSZeroRect];
     } else {
-        CGFloat buttonWidth = METRICS_BUTTON_MIN_WIDTH;
-        CGFloat fieldWidth = (right - left) - buttonWidth - METRICS_SPACE_8;
-        [podcastSearchField setFrame:NSMakeRect(left, topRowY, fieldWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-        [subscribeButton setFrame:NSMakeRect(left + fieldWidth + METRICS_SPACE_8, buttonY,
-                                              buttonWidth, METRICS_BUTTON_HEIGHT)];
-        [self setPictureFrame:NSMakeRect(0, y, W, topRowY - METRICS_SPACE_12 - y)];
+        [self setPictureFrame:NSMakeRect(0, y, W, H - y)];
     }
 }
 

@@ -42,6 +42,7 @@ Player_HEADER_FILES = \
 	PlayerPlaylist.h \
 	PlayerMenu.h \
 	PlayerViews.h \
+	PlayerToolbar.h \
 	PlayerAsync.h \
 	PlayerMediaInfo.h \
 	RadioStation.h \
@@ -68,6 +69,7 @@ Player_OBJC_FILES = \
 	PlayerPlaylist.m \
 	PlayerMenu.m \
 	PlayerViews.m \
+	PlayerToolbar.m \
 	PlayerAsync.m \
 	PlayerMediaInfo.m \
 	RadioStation.m \

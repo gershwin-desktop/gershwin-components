@@ -124,6 +124,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [fadeStartDate release];
     [mediaRemoteConnection release];
     [mediaRemote release];
+    [mainWindow setToolbar:nil];
+    [toolbars invalidate];
+    [toolbars release];
     [mainWindow release];
     [super dealloc];
 }
@@ -306,13 +309,6 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [mainWindow setContentView:contentView];
     [mainWindow setInitialFirstResponder:contentView];
 
-    // Added before flowView and the search row's controls, so it draws
-    // behind both
-    topBarView = [[[PlayerBarView alloc] initWithFrame:NSZeroRect] autorelease];
-    [topBarView setHairlineAtBottom:YES];
-    [topBarView setHidden:YES];
-    [contentView addSubview:topBarView];
-
     flowView = [[[ItemFlowView alloc] initWithFrame:NSZeroRect] autorelease];
     [flowView setDataSource:self];
     [flowView setDelegate:self];
@@ -391,6 +387,10 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
     [self createRadioViews];
     [self createPodcastViews];
+    toolbars = [[PlayerToolbars alloc] initWithRadioSearchField:searchField
+                                             podcastSearchField:podcastSearchField
+                                                subscribeButton:subscribeButton
+                                                     backButton:backButton];
 
     // Restoring the frame resizes the window, which lays out all views, so
     // they must all exist by now
@@ -468,6 +468,10 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
 - (void)windowDidResize:(NSNotification *)notification
 {
+    // -showToolbar: lays out once the window has its frame back
+    if (switchingToolbar) {
+        return;
+    }
     [self layoutSubviews];
     [self updateWindowShape];
 }
@@ -501,7 +505,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [statusLabel setHidden:!v.status];
     [self setViews:@[podcastSearchField, subscribeButton] hidden:!v.podcastSearch];
     [self setViews:@[backButton, episodeScrollView, showNotesScrollView] hidden:!v.episodes];
-    [topBarView setHidden:!v.topBar];
+    [self showToolbar:v.toolbar ? [toolbars toolbarForScreen:view.screen] : nil];
     [self setViews:[self transportViews] hidden:!v.transport];
     [self setViews:[self volumeViews] hidden:!v.volume];
     [contentView setBlackBackground:isFullscreen];
@@ -524,6 +528,21 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     shownVideo = v.video;
     screenShown = YES;
     [contentView setNeedsDisplay:YES];
+}
+
+// A screen's toolbar, or none. The window keeps its frame, so the toolbar
+// takes its room from the content, as the bar drawn in the content did,
+// and switching screens does not make the window jump.
+- (void)showToolbar:(NSToolbar *)toolbar
+{
+    if ([mainWindow toolbar] == toolbar) {
+        return;
+    }
+    NSRect frame = [mainWindow frame];
+    switchingToolbar = YES;
+    [mainWindow setToolbar:toolbar];
+    [mainWindow setFrame:frame display:YES];
+    switchingToolbar = NO;
 }
 
 - (void)setViews:(NSArray *)views hidden:(BOOL)hidden

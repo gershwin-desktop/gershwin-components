@@ -19,7 +19,7 @@
     [field setTarget:self];
     [field setAction:@selector(radioSearch:)];
     [field setHidden:YES];
-    [contentView addSubview:field];
+    // Lives in the radio screen's toolbar (PlayerToolbars), not the content
     searchField = field;
 
     statusLabel = [self labelWithFont:METRICS_FONT_SYSTEM_BOLD_13];
@@ -90,7 +90,7 @@
 
 #pragma mark - Layout
 
-// Search at the top, stations in the middle, then what plays, the
+// Search in the toolbar, stations in the middle, then what plays, the
 // transport and the volume at the bottom.
 - (void)layoutRadioMode
 {
@@ -116,13 +116,9 @@
     [self placeRadioSpinner];
     y += 17 + METRICS_SPACE_12;
 
-    CGFloat searchY = H - METRICS_CONTENT_TOP_MARGIN - METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    [searchField setFrame:NSMakeRect(left, searchY, right - left, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-
-    CGFloat topBarBottom = searchY - METRICS_SPACE_12;
-    [topBarView setFrame:NSMakeRect(0, topBarBottom, W, H - topBarBottom)];
-
-    [self setPictureFrame:NSMakeRect(0, y, W, topBarBottom - y)];
+    // The search field is in the toolbar above, so the stations reach the
+    // top of the content
+    [self setPictureFrame:NSMakeRect(0, y, W, H - y)];
 }
 
 #pragma mark - Controls

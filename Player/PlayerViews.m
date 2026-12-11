@@ -147,6 +147,21 @@ void PlayerSetWindowShapePath(NSWindow *window, NSData *path)
     PlayerSetWindowShapePath(self, path);
 }
 
+// The frame is saved whole, toolbar included. The stock string leaves out
+// the height of a toolbar that is shown, which suits a window whose toolbar
+// grows it; here a screen's toolbar comes and goes inside the same frame,
+// and the frame is restored before any toolbar is there, so a window closed
+// on the radio screen came back that much lower at every start. Same format
+// as the stock string: the frame, then the screen's visible frame.
+- (NSString *)stringWithSavedFrame
+{
+    NSRect frame = [self frame];
+    NSRect screen = [[self screen] visibleFrame];
+    return [NSString stringWithFormat:@"%d %d %d %d %d %d %d %d ",
+            (int)NSMinX(frame), (int)NSMinY(frame), (int)NSWidth(frame), (int)NSHeight(frame),
+            (int)NSMinX(screen), (int)NSMinY(screen), (int)NSWidth(screen), (int)NSHeight(screen)];
+}
+
 @end
 
 @implementation PlayerContentView
@@ -311,34 +326,6 @@ NSTextField *PlayerMakeLabel(NSFont *font)
     [[label cell] setLineBreakMode:NSLineBreakByTruncatingMiddle];
     return label;
 }
-
-@implementation PlayerBarView
-
-@synthesize hairlineAtBottom = _hairlineAtBottom;
-
-- (BOOL)isOpaque
-{
-    return YES;
-}
-
-- (void)drawRect:(NSRect)dirtyRect
-{
-    NSRect b = [self bounds];
-    NSGradient *g = [[[NSGradient alloc]
-        initWithStartingColor:[NSColor colorWithCalibratedWhite:0.82 alpha:1.0]
-                  endingColor:[NSColor colorWithCalibratedWhite:0.92 alpha:1.0]] autorelease];
-    [g drawInRect:b angle:90.0];
-
-    CGFloat y = _hairlineAtBottom ? NSMinY(b) + 0.5 : NSMaxY(b) - 0.5;
-    [[NSColor colorWithCalibratedWhite:0.62 alpha:1.0] setStroke];
-    NSBezierPath *line = [NSBezierPath bezierPath];
-    [line moveToPoint:NSMakePoint(NSMinX(b), y)];
-    [line lineToPoint:NSMakePoint(NSMaxX(b), y)];
-    [line setLineWidth:1.0];
-    [line stroke];
-}
-
-@end
 
 @implementation PlayerTimelineView
 

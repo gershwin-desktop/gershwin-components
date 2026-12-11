@@ -2,7 +2,7 @@
 # Settings for Player's unit tests.  gnustep-tests regenerates GNUmakefile
 # on every run, so everything a tool needs beyond its own t_*.m lives here.
 # Run them with "gnustep-tests --sequential ." (the tools share sources).
-# t_PlayerMenu and t_PlayerViews need a DISPLAY.
+# t_PlayerMenu, t_PlayerToolbar and t_PlayerViews need a DISPLAY.
 #
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
@@ -27,6 +27,8 @@ t_PlayerMenu_OBJC_FILES += ../../PlayerMenu.m
 t_PlayerMenu_TOOL_LIBS += -lgnustep-gui
 t_PlayerViews_OBJC_FILES += ../../PlayerViews.m
 t_PlayerViews_TOOL_LIBS += -lgnustep-gui $(shell pkg-config --libs x11)
+t_PlayerToolbar_OBJC_FILES += ../../PlayerToolbar.m ../../PlayerViews.m
+t_PlayerToolbar_TOOL_LIBS += -lgnustep-gui $(shell pkg-config --libs x11)
 t_PlayerMediaInfo_OBJC_FILES += Support/TestMedia.m ../../PlayerMediaInfo.m
 t_PlayerMediaInfo_TOOL_LIBS += $(FFMPEG_LIBS)
 t_RadioManager_OBJC_FILES += Support/TestMedia.m ../../RadioManager.m \

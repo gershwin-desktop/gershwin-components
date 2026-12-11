@@ -50,7 +50,7 @@ typedef struct {
     BOOL status;
     BOOL podcastSearch;   // with Subscribe
     BOOL episodes;        // Back, the episode table and the show notes
-    BOOL topBar;
+    BOOL toolbar;          // the screen's toolbar
     BOOL transport;
     BOOL volume;
 } PlayerViewVisibility;

@@ -214,7 +214,7 @@ int main(void)
     PASS(v.screen == PlayerViewScreenLocal && v.visible.trackInfo && v.visible.positionSlider
          && v.visible.carousel && !v.visible.video, "local: track info, slider and covers");
     PASS(!v.visible.radioSearch && !v.visible.status && !v.visible.podcastSearch
-         && !v.visible.episodes && !v.visible.timeline && !v.visible.topBar,
+         && !v.visible.episodes && !v.visible.timeline && !v.visible.toolbar,
          "and nothing of the radio or podcasts");
     in.showsVideo = YES;
     v = PlayerViewStateMake(PlayerPlaybackPlaying, in);
@@ -224,7 +224,7 @@ int main(void)
     in.showsVideo = YES;
     v = PlayerViewStateMake(PlayerPlaybackOpening, in);
     PASS(v.screen == PlayerViewScreenRadio && v.visible.radioSearch && v.visible.status
-         && v.visible.radioText && v.visible.topBar && v.visible.carousel,
+         && v.visible.radioText && v.visible.toolbar && v.visible.carousel,
          "radio: search, status, station covers");
     PASS(!v.visible.trackInfo && !v.visible.positionSlider && !v.visible.episodes
          && !v.visible.podcastSearch && !v.visible.timeline && !v.visible.video,

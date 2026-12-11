@@ -69,19 +69,19 @@ static PlayerViewVisibility visibilityOf(PlayerViewScreen screen, PlayerViewInpu
         v.radioSearch = YES;
         v.radioText = YES;
         v.status = YES;
-        v.topBar = YES;
+        v.toolbar = YES;
         break;
     case PlayerViewScreenPodcastShows:
         v.carousel = YES;
         v.podcastSearch = YES;
         v.status = YES;
-        v.topBar = YES;
+        v.toolbar = YES;
         break;
     case PlayerViewScreenPodcastEpisodes:
         v.episodes = YES;
         v.timeline = YES;
         v.status = YES;
-        v.topBar = YES;
+        v.toolbar = YES;
         break;
     }
     return v;

@@ -15,6 +15,7 @@
 #import "PlayerSession.h"
 #import "PlayerViewState.h"
 #import "PlayerViews.h"
+#import "PlayerToolbar.h"
 #import "PlayerMediaRemote.h"
 
 #import "PodcastManager.h"
@@ -38,9 +39,12 @@
 
     // Cover art carousel and video
     ItemFlowView *flowView;
-    // The toolbar-like gradient strip behind Radio/Podcast's search row,
-    // above the carousel; hidden in Local mode, which has no such row
-    PlayerBarView *topBarView;
+    // The toolbars of the radio and podcast screens, which hold their
+    // search fields and buttons; the local player has none
+    PlayerToolbars *toolbars;
+    // Set while a toolbar comes or goes, which resizes the window twice
+    // before the layout that follows it
+    BOOL switchingToolbar;
     NSView *videoView;
     VideoRenderView *videoRenderView;
     NSProgressIndicator *progressIndicator;

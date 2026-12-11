@@ -47,14 +47,6 @@
 /// the start and the end of a title stay readable.
 NSTextField *PlayerMakeLabel(NSFont *font);
 
-/// A toolbar-like strip: a subtle vertical gradient (lighter at the top, so
-/// it reads as a surface the window's frame continues into) with a hairline
-/// at one edge. Same treatment as FMRackNew's FMBarView, behind the search
-/// row above the carousel in Radio/Podcast mode.
-@interface PlayerBarView : NSView
-@property (nonatomic, assign) BOOL hairlineAtBottom;
-@end
-
 /// A seek bar: a track with a playhead at the current time and small tick
 /// marks for chapters. Click or drag anywhere to scrub; -action fires once
 /// the mouse goes up, the same "seek once, not while dragging" rule
@@ -106,6 +98,8 @@ void PlayerSetWindowShapePath(NSWindow *window, NSData *path);
 
 /// The player window: its bottom edge curves down towards the middle, drawn
 /// by the window manager when it supports window outlines (_WM_SHAPE_PATH).
+/// Its saved frame includes the toolbar, which comes and goes with the
+/// screen inside the same frame.
 @interface PlayerWindow : NSWindow
 {
     CGFloat _bottomCurveDepth;
