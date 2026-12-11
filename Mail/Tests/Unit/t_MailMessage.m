@@ -1,0 +1,81 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/* t_MailMessage.m - reading messages as they come from the server: the
+ * text of a plain message, of a quoted-printable one, of one in another
+ * character set, and the plain part of an alternative; a message file
+ * renamed under its reader when its flags change.  Headless. */
+
+#import <Foundation/Foundation.h>
+#import "Testing.h"
+#import "MailMessage.h"
+#import "MailUtil.h"
+
+static NSString *
+body_of(NSString *raw)
+{
+	NSData *d = [[raw stringByReplacingOccurrencesOfString: @"\n" withString: @"\r\n"] dataUsingEncoding: NSUTF8StringEncoding];
+	MailParsedMessage *p = [MailParsedMessage parseData: d preferPlainText: YES];
+	return p ? [p body] : nil;
+}
+
+int
+main(void)
+{
+	NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+	NSString *b;
+
+	START_SET("plain text");
+	b = body_of(@"From: Carol <carol@example.net>\nSubject: Report\nMIME-Version: 1.0\n"
+	    "Content-Type: text/plain; charset=utf-8\n\nHello,\n\nthe draft is attached.\n");
+	PASS(b != nil, "a plain message is read");
+	PASS([b rangeOfString: @"the draft is attached."].location != NSNotFound, "its text is the body: %s", [b UTF8String]);
+	b = body_of(@"From: a@example.org\nSubject: No type\n\nJust text.\n");
+	PASS([b rangeOfString: @"Just text."].location != NSNotFound, "a message without MIME headers has its text: %s", [b UTF8String]);
+	END_SET("plain text");
+
+	START_SET("encodings");
+	b = body_of(@"From: a@example.org\nMIME-Version: 1.0\nContent-Type: text/plain; charset=utf-8\n"
+	    "Content-Transfer-Encoding: quoted-printable\n\nCaf=C3=A9 au lait\n");
+	PASS([b rangeOfString: @"Café au lait"].location != NSNotFound, "quoted-printable is decoded: %s", [b UTF8String]);
+	b = body_of(@"From: a@example.org\nMIME-Version: 1.0\nContent-Type: text/plain; charset=iso-8859-1\n"
+	    "Content-Transfer-Encoding: quoted-printable\n\nGr=FC=DFe\n");
+	PASS([b rangeOfString: @"Grüße"].location != NSNotFound, "Latin-1 is converted: %s", [b UTF8String]);
+	b = body_of(@"From: a@example.org\nMIME-Version: 1.0\nContent-Type: text/plain; charset=utf-8\n"
+	    "Content-Transfer-Encoding: base64\n\nSGVsbG8gd29ybGQ=\n");
+	PASS([b rangeOfString: @"Hello world"].location != NSNotFound, "base64 is decoded: %s", [b UTF8String]);
+	END_SET("encodings");
+
+	START_SET("alternative");
+	b = body_of(@"From: a@example.org\nMIME-Version: 1.0\nContent-Type: multipart/alternative; boundary=\"b1\"\n\n"
+	    "--b1\nContent-Type: text/plain; charset=utf-8\n\nPlain words\n"
+	    "--b1\nContent-Type: text/html; charset=utf-8\n\n<p>HTML <b>words</b></p>\n--b1--\n");
+	PASS([b rangeOfString: @"Plain words"].location != NSNotFound, "the plain part is shown: %s", [b UTF8String]);
+	b = body_of(@"From: a@example.org\nMIME-Version: 1.0\nContent-Type: text/html; charset=utf-8\n\n"
+	    "<html><body><p>First</p><p>Second &amp; last</p></body></html>\n");
+	PASS([b rangeOfString: @"Second & last"].location != NSNotFound, "HTML alone is shown as text: %s", [b UTF8String]);
+	END_SET("alternative");
+
+	START_SET("renamed file");
+	NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:
+	    [NSString stringWithFormat: @"t_MailMessage-%d", (int)getpid()]];
+	NSFileManager *fm = [NSFileManager defaultManager];
+	[fm createDirectoryAtPath: dir withIntermediateDirectories: YES attributes: nil error: NULL];
+	NSString *unread = [dir stringByAppendingPathComponent: @"100_7.mail:2,"];
+	NSString *read = [dir stringByAppendingPathComponent: @"100_7.mail:2,S"];
+	[[@"Subject: x\r\n\r\nbody\r\n" dataUsingEncoding: NSUTF8StringEncoding] writeToFile: unread atomically: YES];
+	PASS([MailReadMessageFile(unread) length] > 0, "a message file is read");
+	[fm moveItemAtPath: unread toPath: read error: NULL];
+	PASS([MailReadMessageFile(unread) length] > 0, "it is still read after marking it read renamed it");
+	[[@"other" dataUsingEncoding: NSUTF8StringEncoding] writeToFile: [dir stringByAppendingPathComponent: @"100_70.mail:2,"] atomically: YES];
+	[fm removeItemAtPath: read error: NULL];
+	PASS(MailReadMessageFile(unread) == nil, "a gone message is not mistaken for one whose name begins the same");
+	[fm removeItemAtPath: dir error: NULL];
+	END_SET("renamed file");
+
+	[pool release];
+	return 0;
+}

@@ -188,6 +188,11 @@ to the SYSTEM domain unless noted.
 - `MarkdownTextConverter/Tests/`: `t_ParagraphSpacing` and
   `t_TextBlockBackground`, `gnustep-tests --sequential .` with `DISPLAY` set
   to a private Xvfb (the converter picks fonts).
+- `Mail/Tests/Unit/`: `t_MailMessage` (reading messages: plain,
+  quoted-printable, other character sets, alternatives, HTML as text, and a
+  message file renamed under its reader): `gmake`, then
+  `./obj/t_MailMessage`, headless. It builds the vendored libetpan again
+  through `Mail/libetpan.make`.
 - `CrashReporter/Tests/`: `t_ReportText` (crash details text),
   `gnustep-tests --sequential .`, headless.
 - `GlobalShortcuts/Tests/` (`t_GSKeyComboFormatting`, and

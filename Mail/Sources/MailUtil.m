@@ -464,16 +464,50 @@ MailParseSearch(NSString *text)
 
 #define MAP_FROM (256 * 1024)	/* below it a read is cheaper than setting up a mapping */
 
-NSData *
-MailReadMessageFile(NSString *path)
+/* A Maildir file's name ends in its flags (":2,FS"), so marking a message read renames it; a reader that took the
+ * name a moment before finds it under the same name with other flags. */
+static NSString *
+renamed_message_file(NSString *path)
 {
-	if (path == nil)
-		return nil;
+	NSString *dir = [path stringByDeletingLastPathComponent];
+	NSString *name = [path lastPathComponent];
+	NSRange colon = [name rangeOfString: @":2," options: NSBackwardsSearch];
+	NSString *stem = colon.location == NSNotFound ? name : [name substringToIndex: colon.location];
+	NSString *prefix = [stem stringByAppendingString: @":2,"];
+	NSEnumerator *e = [[[NSFileManager defaultManager] contentsOfDirectoryAtPath: dir error: NULL] objectEnumerator];
+	NSString *f;
+	while ((f = [e nextObject]) != nil) {
+		if ([f isEqualToString: stem] || [f hasPrefix: prefix]) {
+			return [dir stringByAppendingPathComponent: f];
+		}
+	}
+	return nil;
+}
+
+static NSData *
+read_file(NSString *path)
+{
 	NSDictionary *a = [[NSFileManager defaultManager] attributesOfItemAtPath: path error: NULL];
 	if (a != nil && [a fileSize] >= MAP_FROM) {
 		NSData *d = [NSData dataWithContentsOfMappedFile: path];
-		if (d != nil)
+		if (d != nil) {
 			return d;
+		}
 	}
 	return [NSData dataWithContentsOfFile: path];
+}
+
+NSData *
+MailReadMessageFile(NSString *path)
+{
+	NSData *d;
+	NSString *now;
+	if (path == nil) {
+		return nil;
+	}
+	if ((d = read_file(path)) != nil) {
+		return d;
+	}
+	now = renamed_message_file(path);
+	return now != nil ? read_file(now) : nil;
 }
