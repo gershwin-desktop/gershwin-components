@@ -5,7 +5,6 @@
 
 #import "PVController.h"
 #import "PVImage.h"
-#import "PVStyle.h"
 #import "PVViewer.h"
 
 #define PVRecentKey @"PreviewRecentFiles"
@@ -289,19 +288,6 @@ PVSubmenu (NSMenu *menu, NSString *title)
 {
 }
 
-/* ---- appearance ---- */
-
-- (void) settingsChanged: (NSNotification *)n
-{
-  NSString *key = [[n userInfo] objectForKey: @"key"];
-
-  if (key != nil && ![key isEqual: @"NBAppearance"])
-    return;
-  [PVStyle reload];
-  [[NSNotificationCenter defaultCenter]
-    postNotificationName: PVStyleChangedNotification object: nil];
-}
-
 /* ---- the application ---- */
 
 - (void) applicationWillFinishLaunching: (NSNotification *)n
@@ -310,9 +296,6 @@ PVSubmenu (NSMenu *menu, NSString *title)
   [[NSNotificationCenter defaultCenter]
     addObserver: self selector: @selector(viewerClosed:)
            name: PVViewerClosedNotification object: nil];
-  [[NSDistributedNotificationCenter defaultCenter]
-    addObserver: self selector: @selector(settingsChanged:)
-           name: @"org.nextbsd.DesktopSettingsChanged" object: nil];
 }
 
 /* Files named on the command line: "Preview picture.png". */

@@ -6,59 +6,161 @@
 #import "PVStyle.h"
 #import <GNUstepGUI/GSTheme.h>
 
-NSString *const PVStyleChangedNotification = @"PVStyleChanged";
+/* A color the theme names, else the standard one. */
+static NSColor *
+PVThemeColor (NSString *name, NSColor *fallback)
+{
+  NSColor *c = [[GSTheme theme] colorNamed: name state: GSThemeNormalState];
 
-static BOOL light = NO;
-static BOOL haveRead = NO;
-
-#define PICK(d, l) ([PVStyle light] ? (l) : (d))
+  return c != nil ? c : fallback;
+}
 
 @implementation PVStyle
 
-+ (void) reload
-{
-  NSArray *allowed = [NSArray arrayWithObjects: @"dark", @"light", nil];
-  NSUserDefaults *defs = [NSUserDefaults standardUserDefaults];
-  id v;
+/* The theme gives toolbars the window's background, so Preview's strip
+   reads as part of the window and not of the document. */
++ (NSColor *) bar { return [[GSTheme theme] toolbarBackgroundColor]; }
++ (NSColor *) sidebar { return [NSColor controlBackgroundColor]; }
++ (NSColor *) backdrop { return [NSColor grayColor]; }
++ (NSColor *) line { return [NSColor controlShadowColor]; }
++ (NSColor *) text { return [NSColor controlTextColor]; }
++ (NSColor *) dim { return [NSColor darkGrayColor]; }
++ (NSColor *) faint { return [NSColor disabledControlTextColor]; }
 
-  [defs synchronize];
-  v = [[defs persistentDomainForName: NSGlobalDomain]
-        objectForKey: @"NBAppearance"];
-  if (![allowed containsObject: v])
-    v = [defs objectForKey: @"NBAppearance"];
-  if (![allowed containsObject: v])
-    v = [[[GSTheme theme] infoDictionary] objectForKey: @"NBAppearance"];
-  light = [v isEqual: @"light"];
-  haveRead = YES;
+/* The names the theme's tables use, so a chosen row here looks like one
+   in every list. */
++ (NSColor *) selectionActive: (BOOL)active
+{
+  if (active)
+    {
+      return PVThemeColor (@"highlightedTableRowBackgroundColor",
+                           [NSColor alternateSelectedControlColor]);
+    }
+  return PVThemeColor (@"inactiveHighlightedTableRowBackgroundColor",
+                       [NSColor secondarySelectedControlColor]);
 }
 
-+ (BOOL) light
++ (NSColor *) selectedTextActive: (BOOL)active
 {
-  if (!haveRead)
-    [self reload];
-  return light;
+  if (active)
+    {
+      return PVThemeColor (@"highlightedTableRowTextColor",
+                           [NSColor alternateSelectedControlTextColor]);
+    }
+  return [self text];
 }
 
-+ (NSColor *) rgb: (unsigned)v alpha: (CGFloat)a
+/* Laid over the page's picture, so the text under it stays readable. */
++ (NSColor *) textSelection
 {
-  return [NSColor colorWithCalibratedRed: ((v >> 16) & 255) / 255.0
-                                   green: ((v >> 8) & 255) / 255.0
-                                    blue: (v & 255) / 255.0
-                                   alpha: a];
+  return [[NSColor selectedTextBackgroundColor] colorWithAlphaComponent: 0.5];
 }
 
-+ (NSColor *) window { return PICK ([self rgb: 0x1c1e23 alpha: 1], [self rgb: 0xf7f7f9 alpha: 1]); }
-+ (NSColor *) bar { return PICK ([self rgb: 0x24272d alpha: 1], [self rgb: 0xe8e9ed alpha: 1]); }
-+ (NSColor *) sidebar { return PICK ([self rgb: 0x202227 alpha: 1], [self rgb: 0xeef0f3 alpha: 1]); }
-+ (NSColor *) backdrop { return PICK ([self rgb: 0x15171b alpha: 1], [self rgb: 0xdfe2e7 alpha: 1]); }
-+ (NSColor *) line { return PICK ([self rgb: 0xffffff alpha: .09], [self rgb: 0x000000 alpha: .10]); }
-+ (NSColor *) text { return PICK ([self rgb: 0xe9ebef alpha: 1], [self rgb: 0x1d1f24 alpha: 1]); }
-+ (NSColor *) dim { return PICK ([self rgb: 0x9aa0ac alpha: 1], [self rgb: 0x5f6470 alpha: 1]); }
-+ (NSColor *) faint { return PICK ([self rgb: 0x6b7180 alpha: 1], [self rgb: 0x8d929c alpha: 1]); }
-+ (NSColor *) accent { return PICK ([self rgb: 0x00d4ff alpha: 1], [self rgb: 0x00a3c7 alpha: 1]); }
-+ (NSColor *) accentText { return PICK ([self rgb: 0x04141a alpha: 1], [self rgb: 0xffffff alpha: 1]); }
-+ (NSColor *) selection { return PICK ([self rgb: 0x00d4ff alpha: .18], [self rgb: 0x00a3c7 alpha: .16]); }
-+ (NSColor *) field { return PICK ([self rgb: 0x121418 alpha: 1], [self rgb: 0xffffff alpha: 1]); }
++ (NSColor *) match: (BOOL)current
+{
+  return current ? [[NSColor orangeColor] colorWithAlphaComponent: 0.55]
+    : [[NSColor yellowColor] colorWithAlphaComponent: 0.45];
+}
+
+/* ---- images ---- */
+
++ (NSImage *) systemImage: (NSString *)name
+{
+  return [NSImage imageNamed: name];
+}
+
+/* The shapes, solid as classic toolbar glyphs are, on a 16 x 16 grid
+   with y going up. */
+static NSBezierPath *
+PVIconPath (PVIcon icon)
+{
+  NSBezierPath *p = [NSBezierPath bezierPath];
+
+  switch (icon)
+    {
+    case PVIconSidebar:
+      /* A window with its drawer filled in. */
+      [p setWindingRule: NSEvenOddWindingRule];
+      [p appendBezierPathWithRect: NSMakeRect (1, 2, 14, 12)];
+      [p appendBezierPathWithRect: NSMakeRect (6, 3, 8, 10)];
+      break;
+    case PVIconRotate:
+      {
+        /* Three quarters of a circle, counterclockwise from the left
+           round to the top, where the head points on to the left. */
+        NSBezierPath *arc = [NSBezierPath bezierPath];
+
+        [arc appendBezierPathWithArcWithCenter: NSMakePoint (8, 7.5)
+                                        radius: 5
+                                    startAngle: 180 endAngle: 450
+                                     clockwise: NO];
+        [arc setLineWidth: 2];
+        p = arc;
+        break;
+      }
+    case PVIconSlideshow:
+      /* A screen on its stand, a play mark on it. */
+      [p setWindingRule: NSEvenOddWindingRule];
+      [p appendBezierPathWithRect: NSMakeRect (1, 4, 14, 10)];
+      [p appendBezierPathWithRect: NSMakeRect (2, 5, 12, 8)];
+      [p moveToPoint: NSMakePoint (6.5, 6.5)];
+      [p lineToPoint: NSMakePoint (11, 9)];
+      [p lineToPoint: NSMakePoint (6.5, 11.5)];
+      [p closePath];
+      [p appendBezierPathWithRect: NSMakeRect (7, 2, 2, 2)];
+      [p appendBezierPathWithRect: NSMakeRect (4, 1, 8, 1)];
+      break;
+    case PVIconExport:
+      /* An arrow out of a tray. */
+      [p moveToPoint: NSMakePoint (8, 15)];
+      [p lineToPoint: NSMakePoint (12.5, 10.5)];
+      [p lineToPoint: NSMakePoint (9.5, 10.5)];
+      [p lineToPoint: NSMakePoint (9.5, 6)];
+      [p lineToPoint: NSMakePoint (6.5, 6)];
+      [p lineToPoint: NSMakePoint (6.5, 10.5)];
+      [p lineToPoint: NSMakePoint (3.5, 10.5)];
+      [p closePath];
+      [p moveToPoint: NSMakePoint (1, 8)];
+      [p lineToPoint: NSMakePoint (3, 8)];
+      [p lineToPoint: NSMakePoint (3, 3)];
+      [p lineToPoint: NSMakePoint (13, 3)];
+      [p lineToPoint: NSMakePoint (13, 8)];
+      [p lineToPoint: NSMakePoint (15, 8)];
+      [p lineToPoint: NSMakePoint (15, 1)];
+      [p lineToPoint: NSMakePoint (1, 1)];
+      [p closePath];
+      break;
+    }
+  return p;
+}
+
++ (NSImage *) icon: (PVIcon)icon
+{
+  NSImage *image = [[NSImage alloc] initWithSize: NSMakeSize (16, 16)];
+  NSBezierPath *p = PVIconPath (icon);
+
+  [image lockFocus];
+  [[self text] set];
+  if (icon == PVIconRotate)
+    {
+      NSBezierPath *head = [NSBezierPath bezierPath];
+
+      /* The arc is stroked; its head sits where it starts, at the top,
+         pointing left. */
+      [p stroke];
+      [head moveToPoint: NSMakePoint (4.5, 12.5)];
+      [head lineToPoint: NSMakePoint (9, 16)];
+      [head lineToPoint: NSMakePoint (9, 9)];
+      [head closePath];
+      [head fill];
+    }
+  else
+    {
+      [p fill];
+    }
+  [image unlockFocus];
+  return image;
+}
 
 + (NSFont *) fontOfSize: (CGFloat)size bold: (BOOL)bold
 {
@@ -66,157 +168,6 @@ static BOOL haveRead = NO;
     : [NSFont systemFontOfSize: size];
 
   return f != nil ? f : [NSFont userFontOfSize: size];
-}
-
-/* ---- glyphs ---- */
-
-/* An arc as SVG's "a" draws it (a circle, rx = ry = r), from the path's
-   current point to (x, y), in a flipped grid. */
-static void
-PVArc (NSBezierPath *p, CGFloat r, BOOL large, BOOL sweep, CGFloat x,
-       CGFloat y)
-{
-  NSPoint from = [p currentPoint];
-  CGFloat dx = (x - from.x) / 2, dy = (y - from.y) / 2;
-  CGFloat d2 = dx * dx + dy * dy, h, cx, cy, a0, a1;
-
-  if (d2 <= 0)
-    return;
-  if (d2 > r * r)
-    r = sqrt (d2);
-  h = sqrt (MAX (r * r - d2, 0)) / sqrt (d2);
-  /* The centre is to one side of the chord's middle. */
-  if (large == sweep)
-    h = -h;
-  cx = from.x + dx - h * dy;
-  cy = from.y + dy + h * dx;
-  a0 = atan2 (from.y - cy, from.x - cx) * 180 / M_PI;
-  a1 = atan2 (y - cy, x - cx) * 180 / M_PI;
-  /* In a flipped grid, clockwise on screen is the angle going up. */
-  [p appendBezierPathWithArcWithCenter: NSMakePoint (cx, cy) radius: r
-                            startAngle: a0 endAngle: a1 clockwise: !sweep];
-}
-
-static NSBezierPath *
-PVParsePath (NSString *svg)
-{
-  NSBezierPath *p = [NSBezierPath bezierPath];
-  const char *s = [svg UTF8String];
-  char command = 'M';
-  NSPoint cur = NSZeroPoint, start = NSZeroPoint;
-  double v[7];
-  int need, i;
-
-  while (*s != '\0')
-    {
-      while (*s == ' ' || *s == ',')
-        s++;
-      if (*s == '\0')
-        break;
-      if (strchr ("MmLlHhVvCcAaZz", *s) != NULL)
-        {
-          command = *s++;
-          if (command == 'Z' || command == 'z')
-            {
-              [p closePath];
-              cur = start;
-              continue;
-            }
-          continue;
-        }
-      switch (command)
-        {
-        case 'H': case 'h': case 'V': case 'v': need = 1; break;
-        case 'C': case 'c': need = 6; break;
-        case 'A': case 'a': need = 7; break;
-        default: need = 2; break;
-        }
-      for (i = 0; i < need; i++)
-        {
-          char *end;
-
-          while (*s == ' ' || *s == ',')
-            s++;
-          v[i] = strtod (s, &end);
-          if (end == s)
-            return p;
-          s = end;
-        }
-      switch (command)
-        {
-        case 'M': case 'm':
-          if (command == 'm')
-            cur = NSMakePoint (cur.x + v[0], cur.y + v[1]);
-          else
-            cur = NSMakePoint (v[0], v[1]);
-          [p moveToPoint: cur];
-          start = cur;
-          /* Pairs after a move are lines. */
-          command = (command == 'm') ? 'l' : 'L';
-          break;
-        case 'L': cur = NSMakePoint (v[0], v[1]); [p lineToPoint: cur]; break;
-        case 'l':
-          cur = NSMakePoint (cur.x + v[0], cur.y + v[1]);
-          [p lineToPoint: cur];
-          break;
-        case 'H': cur.x = v[0]; [p lineToPoint: cur]; break;
-        case 'h': cur.x += v[0]; [p lineToPoint: cur]; break;
-        case 'V': cur.y = v[0]; [p lineToPoint: cur]; break;
-        case 'v': cur.y += v[0]; [p lineToPoint: cur]; break;
-        case 'C': case 'c':
-          {
-            CGFloat ox = command == 'c' ? cur.x : 0;
-            CGFloat oy = command == 'c' ? cur.y : 0;
-
-            [p curveToPoint: NSMakePoint (ox + v[4], oy + v[5])
-              controlPoint1: NSMakePoint (ox + v[0], oy + v[1])
-              controlPoint2: NSMakePoint (ox + v[2], oy + v[3])];
-            cur = NSMakePoint (ox + v[4], oy + v[5]);
-            break;
-          }
-        case 'A': case 'a':
-          {
-            CGFloat x = v[5], y = v[6];
-
-            if (command == 'a')
-              {
-                x += cur.x;
-                y += cur.y;
-              }
-            PVArc (p, v[0], v[3] != 0, v[4] != 0, x, y);
-            cur = NSMakePoint (x, y);
-            break;
-          }
-        }
-    }
-  return p;
-}
-
-+ (void) strokeGlyph: (NSString *)svg inRect: (NSRect)rect
-               color: (NSColor *)color width: (CGFloat)width
-{
-  static NSMutableDictionary *cache = nil;
-  NSBezierPath *path;
-  NSAffineTransform *t = [NSAffineTransform transform];
-  CGFloat s = rect.size.width / 24.0;
-
-  if (cache == nil)
-    cache = [[NSMutableDictionary alloc] init];
-  path = [cache objectForKey: svg];
-  if (path == nil)
-    {
-      path = PVParsePath (svg);
-      [cache setObject: path forKey: svg];
-    }
-  path = [path copy];
-  [t translateXBy: rect.origin.x yBy: rect.origin.y];
-  [t scaleBy: s];
-  [path transformUsingAffineTransform: t];
-  [path setLineWidth: width * s];
-  [path setLineCapStyle: NSRoundLineCapStyle];
-  [path setLineJoinStyle: NSRoundLineJoinStyle];
-  [color set];
-  [path stroke];
 }
 
 /* ---- text ---- */

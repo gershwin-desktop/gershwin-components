@@ -212,7 +212,6 @@ PVText (NSRect frame, NSString *s, NSColor *color, NSTextAlignment align)
                         backing: NSBackingStoreBuffered
                           defer: NO];
   [panel setTitle: @"Export"];
-  [panel setBackgroundColor: [PVStyle window]];
   content = [panel contentView];
 
   y = height - PVTopMargin - 20;

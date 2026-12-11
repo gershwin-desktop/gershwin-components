@@ -50,6 +50,26 @@ static const CGFloat PVContentsTriangle = 14;
   return [rows count] > 0;
 }
 
+/* The current row shows the theme's selection while this list has the
+   keyboard, its gray one otherwise. */
+- (BOOL) becomeFirstResponder
+{
+  [self setNeedsDisplay: YES];
+  return YES;
+}
+
+- (BOOL) resignFirstResponder
+{
+  [self setNeedsDisplay: YES];
+  return YES;
+}
+
+- (BOOL) hasKeyboard
+{
+  return [[self window] firstResponder] == self
+    && [[self window] isKeyWindow];
+}
+
 - (void) addRows: (NSArray *)list depth: (NSUInteger)depth
 {
   for (PVPDFOutlineItem *item in list)
@@ -161,14 +181,14 @@ static const CGFloat PVContentsTriangle = 14;
   NSFont *font = [PVStyle fontOfSize: 12 bold: NO];
   NSFont *small = [PVStyle fontOfSize: 11 bold: NO];
   NSRect b = [self bounds];
+  BOOL active = [self hasKeyboard];
   NSUInteger i;
 
   [[PVStyle sidebar] set];
   NSRectFill (r);
+  /* The edge toward the pages. */
   [[PVStyle line] set];
-  NSRectFillUsingOperation (NSMakeRect (NSMaxX (b) - 1, NSMinY (r), 1,
-                                        r.size.height),
-                            NSCompositeSourceOver);
+  NSRectFill (NSMakeRect (NSMaxX (b) - 1, NSMinY (r), 1, r.size.height));
   if ([rows count] == 0)
     {
       NSString *none = @"No Table of Contents";
@@ -189,25 +209,36 @@ static const CGFloat PVContentsTriangle = 14;
       CGFloat right = NSMaxX (row) - 6;
       NSString *number, *title;
       NSSize ns;
+      BOOL on = ((NSInteger) i == current);
+      NSColor *color = on ? [PVStyle selectedTextActive: active]
+        : [PVStyle text];
 
       if (!NSIntersectsRect (row, r))
         {
           continue;
         }
-      if ((NSInteger) i == current)
+      if (on)
         {
-          [[PVStyle selection] set];
-          [[NSBezierPath bezierPathWithRoundedRect: row
-                                           xRadius: 6 yRadius: 6] fill];
+          [[PVStyle selectionActive: active] set];
+          NSRectFill (row);
         }
       if ([[item children] count] > 0)
         {
-          BOOL on = [opened containsObject: item];
+          /* The theme draws the triangle, as for any disclosure
+             button: right when closed, down when open. */
+          static NSButtonCell *triangle = nil;
 
-          [PVStyle strokeGlyph: on ? @"M6 9 L12 15 L18 9"
-                                   : @"M9 6 L15 12 L9 18"
-                        inRect: NSMakeRect (x, NSMidY (row) - 5, 10, 10)
-                         color: [PVStyle dim] width: 1.5];
+          if (triangle == nil)
+            {
+              triangle = [[NSButtonCell alloc] initTextCell: @""];
+              [triangle setButtonType: NSOnOffButton];
+              [triangle setBezelStyle: NSDisclosureBezelStyle];
+            }
+          [triangle setState: [opened containsObject: item] ? NSOnState
+                                                            : NSOffState];
+          [triangle drawWithFrame: NSMakeRect (x - 2, floor (NSMidY (row)
+                                                              - 7), 14, 14)
+                           inView: self];
         }
       x += PVContentsTriangle;
       if (page >= 0)
@@ -217,7 +248,7 @@ static const CGFloat PVContentsTriangle = 14;
           right -= ns.width;
           [PVStyle drawText: number
                          at: NSMakePoint (right, NSMidY (row) - ns.height / 2)
-                       font: small color: [PVStyle dim]];
+                       font: small color: on ? color : [PVStyle dim]];
           right -= 6;
         }
       title = [PVStyle text: [item title] fitting: MAX (0, right - x)
@@ -228,7 +259,7 @@ static const CGFloat PVContentsTriangle = 14;
                                                           font: font].height
                                            / 2)
                    font: font
-                  color: page >= 0 ? [PVStyle text] : [PVStyle faint]];
+                  color: page >= 0 || on ? color : [PVStyle faint]];
     }
 }
 

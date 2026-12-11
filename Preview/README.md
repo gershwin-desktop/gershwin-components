@@ -25,7 +25,9 @@ file from File Viewer, page through it, zoom, rotate or export it.
 - **Export** (⌘E): PNG, JPEG (with a quality slider), TIFF or PDF, full or
   half size, with the size the copy will be shown before it's saved. A PDF's
   page exports as a picture, or the PDF as itself.
-- Light and Dark follow `NBAppearance`, like every NextBSD app.
+- It looks like the rest of the desktop: standard controls in the toolbar,
+  the theme's colors and selection in the sidebar, and a neutral gray
+  behind the pages.
 - A help book, `Resources/Preview.help`, which Help shows (nextbsd/apps-help).
 
 Its `Info-gnustep.plist` registers png, jpg/jpeg/jpe, tif/tiff, gif, bmp and

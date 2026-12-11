@@ -31,10 +31,75 @@ PVShadow (NSRect r, NSColor *behind)
 
 /* ======================================================================== */
 
-#define PVToolbarHeight 40
-#define PVButtonWidth 30
-#define PVButtonHeight 26
-#define PVSearchWidth 210
+#define PVToolbarHeight 36
+#define PVControlHeight 22	/* METRICS_TEXT_INPUT_FIELD_HEIGHT */
+#define PVSegmentWidth 30
+#define PVToolbarEdge 12
+#define PVToolbarGap 8		/* the theme's spacing of toolbar buttons */
+#define PVSearchWidth 180
+
+/* What each segment of the action group does. */
+static const PVTool PVActionTools[] = {
+  PVToolRotate, PVToolInfo, PVToolSlides, PVToolShare
+};
+
+/* The system's image, small enough for a segment. */
+static NSImage *
+PVSegmentImage (NSString *name)
+{
+  NSImage *image = [[PVStyle systemImage: name] copy];
+  NSSize s = [image size];
+
+  if (image != nil && (s.width > 16 || s.height > 16))
+    {
+      [image setScalesWhenResized: YES];
+      [image setSize: NSMakeSize (16, 16)];
+    }
+  return image;
+}
+
+static NSSegmentedControl *
+PVSegments (NSArray *images, NSArray *tips, NSSegmentSwitchTracking mode,
+            id target, SEL action)
+{
+  NSSegmentedControl *c = [[NSSegmentedControl alloc]
+                            initWithFrame: NSMakeRect (0, 0, 10,
+                                                       PVControlHeight)];
+  NSUInteger i;
+
+  [c setSegmentCount: [images count]];
+  for (i = 0; i < [images count]; i++)
+    {
+      [c setImage: [images objectAtIndex: i] forSegment: i];
+      [c setWidth: PVSegmentWidth forSegment: i];
+      [[c cell] setToolTip: [tips objectAtIndex: i] forSegment: i];
+    }
+  [[c cell] setTrackingMode: mode];
+  [c setTarget: target];
+  [c setAction: action];
+  /* Fitted to the segments, so each image sits in the middle of an equal
+     part (a wider frame gives the rest to the last segment). */
+  [c sizeToFit];
+  [c setFrameSize: NSMakeSize ([c frame].size.width, PVControlHeight)];
+  return c;
+}
+
+static NSTextField *
+PVToolbarLabel (NSTextAlignment alignment)
+{
+  NSTextField *t = [[NSTextField alloc]
+                     initWithFrame: NSMakeRect (0, 0, 10, 16)];
+
+  [t setEditable: NO];
+  [t setSelectable: NO];
+  [t setBordered: NO];
+  [t setBezeled: NO];
+  [t setDrawsBackground: NO];
+  [t setAlignment: alignment];
+  [t setFont: [PVStyle fontOfSize: PVSmallFontSize bold: NO]];
+  [t setTextColor: [PVStyle text]];
+  return t;
+}
 
 @implementation PVToolbar
 
@@ -43,30 +108,59 @@ PVShadow (NSRect r, NSColor *behind)
   if ((self = [super initWithFrame: frame]) != nil)
     {
       owner = o;
-      pressed = -1;
-      zoomText = @"100%";
+      sidebarControl = PVSegments (@[[PVStyle icon: PVIconSidebar]],
+                                   @[@"Show or hide the sidebar"],
+                                   NSSegmentSwitchTrackingSelectAny,
+                                   self, @selector(sidebarClicked:));
+      zoomControl = PVSegments (@[PVSegmentImage (@"NSRemoveTemplate"),
+                                  PVSegmentImage (@"NSAddTemplate")],
+                                @[@"Zoom Out", @"Zoom In"],
+                                NSSegmentSwitchTrackingMomentary,
+                                self, @selector(zoomClicked:));
+      zoomLabel = PVToolbarLabel (NSLeftTextAlignment);
+      [zoomLabel setStringValue: @"100%"];
+      actionControl = PVSegments (@[[PVStyle icon: PVIconRotate],
+                                    PVSegmentImage (@"NSInfo"),
+                                    [PVStyle icon: PVIconSlideshow],
+                                    [PVStyle icon: PVIconExport]],
+                                  @[@"Rotate Left", @"Get Info",
+                                    @"Slideshow", @"Export"],
+                                  NSSegmentSwitchTrackingMomentary,
+                                  self, @selector(actionClicked:));
+      matchLabel = PVToolbarLabel (NSRightTextAlignment);
+      matchControl = PVSegments (@[PVSegmentImage (@"common_ArrowUp"),
+                                   PVSegmentImage (@"common_ArrowDown")],
+                                 @[@"Find Previous", @"Find Next"],
+                                 NSSegmentSwitchTrackingMomentary,
+                                 self, @selector(matchClicked:));
+      [matchLabel setHidden: YES];
+      [matchControl setHidden: YES];
       search = [[NSSearchField alloc]
-                 initWithFrame: NSMakeRect (frame.size.width - 10
-                                            - PVSearchWidth, 7,
-                                            PVSearchWidth, PVButtonHeight)];
-      [search setAutoresizingMask: NSViewMinXMargin];
+                 initWithFrame: NSMakeRect (0, 0, PVSearchWidth,
+                                            PVControlHeight)];
       [[search cell] setPlaceholderString: @"Search"];
       [search setTarget: self];
       [search setAction: @selector(searchAction:)];
       [search setDelegate: (id) self];
+      [self addSubview: sidebarControl];
+      [self addSubview: zoomControl];
+      [self addSubview: zoomLabel];
+      [self addSubview: actionControl];
+      [self addSubview: matchLabel];
+      [self addSubview: matchControl];
       [self addSubview: search];
       [self setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
+      [self layoutControls];
     }
   return self;
 }
-
 
 - (BOOL) isFlipped
 {
   return YES;
 }
 
-- (BOOL) acceptsFirstMouse: (NSEvent *)event
+- (BOOL) isOpaque
 {
   return YES;
 }
@@ -74,6 +168,102 @@ PVShadow (NSRect r, NSColor *behind)
 - (NSSearchField *) searchField
 {
   return search;
+}
+
+/* Every control on one line, in the middle of the strip; groups packed
+   from the left, the search field and its match count from the right. */
+- (void) layoutControls
+{
+  NSRect b = [self bounds];
+  CGFloat y = floor ((b.size.height - PVControlHeight) / 2);
+  CGFloat x = PVToolbarEdge;
+  CGFloat labelY = floor ((b.size.height - 16) / 2);
+  CGFloat right;
+
+  [sidebarControl setFrameOrigin: NSMakePoint (x, y)];
+  x = NSMaxX ([sidebarControl frame]) + PVToolbarGap;
+  [zoomControl setFrameOrigin: NSMakePoint (x, y)];
+  x = NSMaxX ([zoomControl frame]) + 4;
+  [zoomLabel setFrame: NSMakeRect (x, labelY, 44, 16)];
+  x = NSMaxX ([zoomLabel frame]) + PVToolbarGap;
+  [actionControl setFrameOrigin: NSMakePoint (x, y)];
+  x = NSMaxX ([actionControl frame]) + PVToolbarGap;
+
+  right = NSMaxX (b) - PVToolbarEdge;
+  [search setFrame: NSMakeRect (right - PVSearchWidth, y, PVSearchWidth,
+                                PVControlHeight)];
+  right = NSMinX ([search frame]) - PVToolbarGap;
+  [matchControl setFrameOrigin:
+                  NSMakePoint (right - [matchControl frame].size.width, y)];
+  right = NSMinX ([matchControl frame]) - 4;
+  [matchLabel setFrame: NSMakeRect (x, labelY, MAX (0, right - x), 16)];
+}
+
+/* Called whenever the strip changes size, however its frame is set. */
+- (void) resizeSubviewsWithOldSize: (NSSize)old
+{
+  [self layoutControls];
+}
+
+- (void) drawRect: (NSRect)r
+{
+  NSRect b = [self bounds];
+
+  [[PVStyle bar] set];
+  NSRectFill (r);
+  /* One line under the strip, where the document starts. */
+  [[PVStyle line] set];
+  NSRectFill (NSMakeRect (0, NSMaxY (b) - 1, b.size.width, 1));
+}
+
+- (void) sidebarClicked: (id)sender
+{
+  [owner toolClicked: PVToolSidebar];
+}
+
+/* The segment clicked. The gui library leaves a momentary segment
+   selected after the click, so it would stay lit as if it were a switch. */
+static NSInteger
+PVTakeSegment (NSSegmentedControl *control)
+{
+  NSInteger i = [control selectedSegment];
+
+  if (i >= 0)
+    {
+      [control setSelected: NO forSegment: i];
+    }
+  return i;
+}
+
+- (void) zoomClicked: (id)sender
+{
+  NSInteger i = PVTakeSegment (sender);
+
+  if (i >= 0)
+    {
+      [owner toolClicked: i == 0 ? PVToolZoomOut : PVToolZoomIn];
+    }
+}
+
+- (void) actionClicked: (id)sender
+{
+  NSInteger i = PVTakeSegment (sender);
+
+  if (i >= 0 && i < (NSInteger) (sizeof PVActionTools
+                                 / sizeof PVActionTools[0]))
+    {
+      [owner toolClicked: PVActionTools[i]];
+    }
+}
+
+- (void) matchClicked: (id)sender
+{
+  NSInteger i = PVTakeSegment (sender);
+
+  if (i >= 0)
+    {
+      [owner toolClicked: i == 0 ? PVToolPreviousMatch : PVToolNextMatch];
+    }
 }
 
 - (void) searchAction: (id)sender
@@ -88,158 +278,19 @@ PVShadow (NSRect r, NSColor *behind)
 
 - (void) setZoomText: (NSString *)s
 {
-  zoomText = s;
-  [self setNeedsDisplay: YES];
+  [zoomLabel setStringValue: s != nil ? s : @""];
 }
 
 - (void) setMatchText: (NSString *)s
 {
-  matchText = s;
-  [self setNeedsDisplay: YES];
+  [matchLabel setStringValue: s != nil ? s : @""];
+  [matchLabel setHidden: s == nil];
+  [matchControl setHidden: s == nil];
 }
 
 - (void) setSidebarOn: (BOOL)flag
 {
-  sidebarOn = flag;
-  [self setNeedsDisplay: YES];
-}
-
-- (NSFont *) font
-{
-  return [PVStyle fontOfSize: 12 bold: NO];
-}
-
-- (void) layoutRects
-{
-  CGFloat x = 10, y = (PVToolbarHeight - PVButtonHeight) / 2;
-  int i;
-
-#define PVNEXT(tool) do { rects[tool] = NSMakeRect (x, y, PVButtonWidth, \
-                                                   PVButtonHeight); \
-                          x += PVButtonWidth + 4; } while (0)
-  PVNEXT (PVToolSidebar);
-  x += 9;
-  PVNEXT (PVToolZoomOut);
-  x += 44;
-  PVNEXT (PVToolZoomIn);
-  x += 9;
-  PVNEXT (PVToolRotate);
-  PVNEXT (PVToolInfo);
-  PVNEXT (PVToolSlides);
-  PVNEXT (PVToolShare);
-#undef PVNEXT
-  x = NSMinX ([search frame]) - 6 - 2 * PVButtonWidth;
-  rects[PVToolPreviousMatch] = NSMakeRect (x, y, PVButtonWidth,
-                                           PVButtonHeight);
-  rects[PVToolNextMatch] = NSMakeRect (x + PVButtonWidth, y, PVButtonWidth,
-                                       PVButtonHeight);
-  if (matchText == nil)
-    for (i = PVToolPreviousMatch; i <= PVToolNextMatch; i++)
-      rects[i] = NSZeroRect;
-}
-
-- (void) drawRect: (NSRect)r
-{
-  static NSString *glyphs[PVToolCount];
-  NSRect b = [self bounds];
-  NSFont *font = [self font];
-  NSSize s;
-  int i;
-
-  if (glyphs[0] == nil)
-    {
-      glyphs[PVToolSidebar] = PVGlyphSidebar;
-      glyphs[PVToolZoomOut] = PVGlyphZoomOut;
-      glyphs[PVToolZoomIn] = PVGlyphZoomIn;
-      glyphs[PVToolRotate] = PVGlyphRotate;
-      glyphs[PVToolInfo] = PVGlyphInfo;
-      glyphs[PVToolSlides] = PVGlyphSlides;
-      glyphs[PVToolShare] = PVGlyphShare;
-      glyphs[PVToolPreviousMatch] = PVGlyphUp;
-      glyphs[PVToolNextMatch] = PVGlyphDown;
-    }
-  [self layoutRects];
-  [[PVStyle bar] set];
-  NSRectFill (b);
-  [[PVStyle line] set];
-  NSRectFillUsingOperation (NSMakeRect (0, NSMaxY (b) - 1, b.size.width, 1),
-                            NSCompositeSourceOver);
-
-  /* separators */
-  NSRectFillUsingOperation (NSMakeRect (NSMaxX (rects[PVToolSidebar]) + 4,
-                                        11, 1, 18), NSCompositeSourceOver);
-  NSRectFillUsingOperation (NSMakeRect (NSMaxX (rects[PVToolZoomIn]) + 4,
-                                        11, 1, 18), NSCompositeSourceOver);
-
-  for (i = 0; i < PVToolCount; i++)
-    {
-      BOOL on = (i == PVToolSidebar && sidebarOn);
-      NSRect g;
-
-      if (NSIsEmptyRect (rects[i]))
-        continue;
-      if (on || i == pressed)
-        PVRound (rects[i], 6, [PVStyle selection]);
-      g = NSMakeRect (NSMidX (rects[i]) - 8.5, NSMidY (rects[i]) - 8.5,
-                      17, 17);
-      [PVStyle strokeGlyph: glyphs[i] inRect: g
-                     color: on ? [PVStyle accent] : [PVStyle text]
-                     width: 1.7];
-    }
-
-  s = [PVStyle sizeOfText: zoomText font: font];
-  [PVStyle drawText: zoomText
-                 at: NSMakePoint (NSMaxX (rects[PVToolZoomOut]) + 4
-                                  + (44 - s.width) / 2,
-                                  (PVToolbarHeight - s.height) / 2)
-               font: font color: [PVStyle dim]];
-
-  if (matchText != nil)
-    {
-      s = [PVStyle sizeOfText: matchText font: font];
-      [PVStyle drawText: matchText
-                     at: NSMakePoint (NSMinX (rects[PVToolPreviousMatch])
-                                      - 2 - s.width,
-                                      (PVToolbarHeight - s.height) / 2)
-                   font: font color: [PVStyle dim]];
-    }
-}
-
-- (int) toolAt: (NSPoint)p
-{
-  int i;
-
-  [self layoutRects];
-  for (i = 0; i < PVToolCount; i++)
-    if (NSPointInRect (p, rects[i]))
-      return i;
-  return -1;
-}
-
-- (void) mouseDown: (NSEvent *)event
-{
-  NSPoint p = [self convertPoint: [event locationInWindow] fromView: nil];
-  int tool = [self toolAt: p];
-  NSEvent *e;
-
-  if (tool < 0)
-    return;
-  pressed = tool;
-  [self setNeedsDisplay: YES];
-  for (;;)
-    {
-      e = [[self window] nextEventMatchingMask: NSLeftMouseUpMask
-                                                | NSLeftMouseDraggedMask];
-      p = [self convertPoint: [e locationInWindow] fromView: nil];
-      pressed = NSPointInRect (p, rects[tool]) ? tool : -1;
-      [self setNeedsDisplay: YES];
-      if ([e type] == NSLeftMouseUp)
-        break;
-    }
-  pressed = -1;
-  [self setNeedsDisplay: YES];
-  if (NSPointInRect (p, rects[tool]))
-    [owner toolClicked: tool];
+  [sidebarControl setSelected: flag forSegment: 0];
 }
 
 @end
@@ -381,14 +432,13 @@ PVShadow (NSRect r, NSColor *behind)
   NSUInteger i, n = [tops count];
   NSFont *font = [PVStyle fontOfSize: 11 bold: NO];
   NSRect b = [self bounds];
-  BOOL keyboard = [self hasKeyboard];
+  BOOL active = [self hasKeyboard];
 
   [[PVStyle sidebar] set];
   NSRectFill (r);
+  /* The edge toward the pages. */
   [[PVStyle line] set];
-  NSRectFillUsingOperation (NSMakeRect (NSMaxX (b) - 1, NSMinY (r), 1,
-                                        r.size.height),
-                            NSCompositeSourceOver);
+  NSRectFill (NSMakeRect (NSMaxX (b) - 1, NSMinY (r), 1, r.size.height));
   for (i = 0; i < n; i++)
     {
       NSRect row = [self rowRect: i], t;
@@ -398,27 +448,25 @@ PVShadow (NSRect r, NSColor *behind)
       BOOL on = [selection containsIndex: i];
 
       if (!NSIntersectsRect (row, r))
-        continue;
+        {
+          continue;
+        }
+      /* A chosen page as a chosen row in any list: the theme's color
+         while Cut, Copy, Delete and Rotate would act on it, gray
+         otherwise. */
       if (on)
-        PVRound (row, 8, [PVStyle selection]);
+        {
+          PVRound (row, 4, [PVStyle selectionActive: active]);
+        }
       t = [self thumbnailRect: i];
-      PVShadow (t, [PVStyle sidebar]);
+      PVShadow (t, [NSColor whiteColor]);
       thumb = [owner sidebarThumbnail: i];
       if (thumb != nil)
-        [PVStyle drawImage: thumb inRect: t];
-      else
-        PVRound (t, 2, [PVStyle line]);
-      /* With the keyboard here, the chosen pages are what Cut, Copy,
-         Delete and Rotate act on: show it on the pages themselves. */
-      if (on && keyboard)
         {
-          NSBezierPath *ring = [NSBezierPath bezierPathWithRect:
-                                               NSInsetRect (t, -2, -2)];
-
-          [ring setLineWidth: 2];
-          [[PVStyle accent] set];
-          [ring stroke];
+          [PVStyle drawImage: thumb inRect: t];
         }
+      [[PVStyle line] set];
+      NSFrameRect (NSInsetRect (t, -1, -1));
       label = [PVStyle text: [owner sidebarLabel: i]
                     fitting: row.size.width - 12 font: font];
       ls = [PVStyle sizeOfText: label font: font];
@@ -426,7 +474,8 @@ PVShadow (NSRect r, NSColor *behind)
                      at: NSMakePoint (floor (NSMidX (row) - ls.width / 2),
                                       NSMaxY (t) + 5)
                    font: font
-                  color: on ? [PVStyle text] : [PVStyle dim]];
+                  color: on ? [PVStyle selectedTextActive: active]
+                            : [PVStyle text]];
     }
   if (dropIndex >= 0)
     {
@@ -435,7 +484,8 @@ PVShadow (NSRect r, NSColor *behind)
         : (n > 0 ? NSMaxY ([self rowRect: n - 1]) + 2 : PVSidebarPad);
 
       PVRound (NSMakeRect (PVSidebarPad, y - 1.5, b.size.width
-                           - 2 * PVSidebarPad, 3), 1.5, [PVStyle accent]);
+                           - 2 * PVSidebarPad, 3), 1.5,
+               [PVStyle selectionActive: YES]);
     }
 }
 
@@ -875,16 +925,16 @@ PVShadow (NSRect r, NSColor *behind)
 - (void) drawRect: (NSRect)r
 {
   NSRect b = [self bounds];
-  NSFont *font = [PVStyle fontOfSize: 11.5 bold: NO];
+  NSFont *font = [PVStyle fontOfSize: PVSmallFontSize bold: NO];
   CGFloat x = 14, y;
   NSUInteger i;
   NSSize s;
 
   [[PVStyle bar] set];
   NSRectFill (b);
+  /* One line over the strip, where the document ends. */
   [[PVStyle line] set];
-  NSRectFillUsingOperation (NSMakeRect (0, 0, b.size.width, 1),
-                            NSCompositeSourceOver);
+  NSRectFill (NSMakeRect (0, 0, b.size.width, 1));
   s = [PVStyle sizeOfText: @"Hg" font: font];
   y = floor ((b.size.height - s.height) / 2) + 1;
   for (i = 0; i < [left count]; i++)
@@ -892,7 +942,7 @@ PVShadow (NSRect r, NSColor *behind)
       NSString *t = [left objectAtIndex: i];
 
       [PVStyle drawText: t at: NSMakePoint (x, y) font: font
-                  color: [PVStyle dim]];
+                  color: [PVStyle text]];
       x += [PVStyle sizeOfText: t font: font].width + 14;
     }
   if (right != nil)
@@ -901,7 +951,7 @@ PVShadow (NSRect r, NSColor *behind)
       if (NSMaxX (b) - 14 - s.width > x)
         [PVStyle drawText: right
                        at: NSMakePoint (NSMaxX (b) - 14 - s.width, y)
-                     font: font color: [PVStyle dim]];
+                     font: font color: [PVStyle text]];
     }
 }
 
@@ -1283,8 +1333,7 @@ PVDragScroll (NSView *view, NSEvent *event)
 
           if (match->page != i)
             continue;
-          [[PVStyle rgb: (NSInteger) m == currentMatch ? 0xff9f1a : 0xffd84d
-                  alpha: (NSInteger) m == currentMatch ? 0.55 : 0.45] set];
+          [[PVStyle match: (NSInteger) m == currentMatch] set];
           NSRectFillUsingOperation (NSInsetRect ([self viewRect: match->rect
                                                          onPage: i], -1, -1),
                                     NSCompositeSourceOver);
@@ -1296,7 +1345,7 @@ PVDragScroll (NSView *view, NSEvent *event)
           PVPageText *t = [doc textOfPage: i];
           int a = MIN (selFrom, selTo), b = MAX (selFrom, selTo), g;
 
-          [[PVStyle rgb: 0x2f7fff alpha: 0.35] set];
+          [[PVStyle textSelection] set];
           for (g = a; g <= b && g < t->text.count; g++)
             {
               PVRect gr = t->text.rects[g];

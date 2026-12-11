@@ -2,12 +2,12 @@
  * Copyright (C) 2026 Joseph Maloney <pkgdemonteam@gmail.com>
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * PVStyle: Preview's colors, fonts and glyphs, from the mockup
- * (nextbsd/nextbsd#716). The theme draws the window and the standard
- * controls; Preview draws its toolbar, sidebar, status bar and the area
- * behind the picture, Dark or Light as NBAppearance says (the person's
- * choice in NSGlobalDomain, else the theme's default, else dark), as every
- * NextBSD app reads it.
+ * PVStyle: where Preview's colors, fonts and glyphs come from. The theme
+ * draws the window and the standard controls; the views Preview draws
+ * itself (the sidebar, the status bar, the area behind the pages) take
+ * the system's colors, so they follow the theme like every other
+ * window. Only the area behind the pages is a fixed neutral gray, the
+ * classic backdrop that lets white pages stand out.
  */
 
 #ifndef _PV_STYLE_H_
@@ -15,16 +15,16 @@
 
 #import <AppKit/AppKit.h>
 
-/* Posted in this process when the appearance changes. */
-extern NSString *const PVStyleChangedNotification;
+/* Toolbar glyphs that the system has no image for. */
+typedef enum
+{
+  PVIconSidebar,
+  PVIconRotate,
+  PVIconSlideshow,
+  PVIconExport
+} PVIcon;
 
 @interface PVStyle : NSObject
-+ (BOOL) light;
-+ (void) reload;
-
-+ (NSColor *) rgb: (unsigned)value alpha: (CGFloat)alpha;
-
-+ (NSColor *) window;		/* the Info and Export panels */
 + (NSColor *) bar;		/* the toolbar and the status bar */
 + (NSColor *) sidebar;
 + (NSColor *) backdrop;		/* behind the picture or the pages */
@@ -32,17 +32,20 @@ extern NSString *const PVStyleChangedNotification;
 + (NSColor *) text;
 + (NSColor *) dim;
 + (NSColor *) faint;
-+ (NSColor *) accent;
-+ (NSColor *) accentText;
-+ (NSColor *) selection;	/* the sidebar's chosen row, a pressed button */
-+ (NSColor *) field;
+/* A chosen row: the theme's selection while the list has the keyboard
+   in the key window (active), its gray one otherwise. */
++ (NSColor *) selectionActive: (BOOL)active;
++ (NSColor *) selectedTextActive: (BOOL)active;
+/* Over a page: chosen text, and search matches. */
++ (NSColor *) textSelection;
++ (NSColor *) match: (BOOL)current;
+
+/* 16 x 16, in the control text color. */
++ (NSImage *) icon: (PVIcon)icon;
+/* A system image by name, nil when the system has none. */
++ (NSImage *) systemImage: (NSString *)name;
 
 + (NSFont *) fontOfSize: (CGFloat)size bold: (BOOL)bold;
-
-/* Strokes an SVG path drawn on a 24 x 24 grid (M L H V C A Z, either
-   case) into rect, in a flipped view, with round caps and joins. */
-+ (void) strokeGlyph: (NSString *)svg inRect: (NSRect)rect
-               color: (NSColor *)color width: (CGFloat)width;
 
 /* Text in a flipped view, its top left at point. */
 + (void) drawText: (NSString *)s at: (NSPoint)point font: (NSFont *)font
@@ -60,8 +63,7 @@ extern NSString *const PVStyleChangedNotification;
 @end
 
 /* Spacing in the Info, Export and password panels: the theme's
-   AppearanceMetrics.h (nextbsd/nextbsd#871), so they line up with every
-   other NextBSD window. */
+   AppearanceMetrics.h, so they line up with every other window. */
 #define PVSideMargin 24.0	/* METRICS_CONTENT_SIDE_MARGIN */
 #define PVTopMargin 15.0	/* METRICS_CONTENT_TOP_MARGIN */
 #define PVBottomMargin 20.0	/* METRICS_CONTENT_BOTTOM_MARGIN */
@@ -77,17 +79,5 @@ extern NSString *const PVStyleChangedNotification;
 #define PVAlertTextLeft 104.0	/* METRICS_TEXT_LEFT */
 #define PVTextFontSize 13.0	/* METRICS_FONT_SYSTEM_REGULAR_13 */
 #define PVSmallFontSize 11.0	/* METRICS_FONT_SYSTEM_REGULAR_11 */
-
-/* The mockup's glyphs. */
-#define PVGlyphSidebar @"M4 5h16v14H4zM9 5v14"
-#define PVGlyphZoomOut @"M10.5 4a6.5 6.5 0 1 0 .01 0M15.5 15.5L20 20M7.5 10.5h6"
-#define PVGlyphZoomIn @"M10.5 4a6.5 6.5 0 1 0 .01 0M15.5 15.5L20 20M7.5 10.5h6M10.5 7.5v6"
-#define PVGlyphRotate @"M5 12a7 7 0 1 0 2-5M5 4v4h4"
-#define PVGlyphInfo @"M12 3a9 9 0 1 0 .01 0M12 11v6M12 7.5h.01"
-#define PVGlyphSlides @"M4 5h16v11H4zM8 20h8M12 16v4M10 8.5v4l3.5-2z"
-#define PVGlyphShare @"M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"
-#define PVGlyphUp @"M6 15l6-6 6 6"
-#define PVGlyphDown @"M6 9l6 6 6-6"
-#define PVGlyphSearch @"M10.5 4a6.5 6.5 0 1 0 .01 0M15.5 15.5L20 20"
 
 #endif

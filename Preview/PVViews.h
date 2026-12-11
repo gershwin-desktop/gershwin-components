@@ -2,9 +2,8 @@
  * Copyright (C) 2026 Joseph Maloney <pkgdemonteam@gmail.com>
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * Preview's own views, as the mockup draws them (nextbsd/nextbsd#716):
- * the toolbar, the sidebar of pictures or pages, the status bar, and what
- * shows the picture or the PDF's pages.
+ * Preview's own views: the toolbar, the sidebar of pictures or pages,
+ * the status bar, and what shows the picture or the PDF's pages.
  */
 
 #ifndef _PV_VIEWS_H_
@@ -58,15 +57,18 @@ typedef enum
 
 /* ---- the toolbar -------------------------------------------------------- */
 
+/* A strip of standard controls under the title bar: segmented controls,
+   the zoom as text, and the search field at the right end. */
 @interface PVToolbar : NSView
 {
   __unsafe_unretained id<PVViewsOwner> owner;
+  NSSegmentedControl *sidebarControl;
+  NSSegmentedControl *zoomControl;
+  NSTextField *zoomLabel;
+  NSSegmentedControl *actionControl;
+  NSTextField *matchLabel;
+  NSSegmentedControl *matchControl;
   NSSearchField *search;
-  NSString *zoomText;
-  NSString *matchText;		/* nil: no search */
-  BOOL sidebarOn;
-  int pressed;
-  NSRect rects[PVToolCount];
 }
 - (id) initWithFrame: (NSRect)frame owner: (id<PVViewsOwner>)o;
 - (NSSearchField *) searchField;

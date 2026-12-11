@@ -37,6 +37,26 @@ static const CGFloat PVResultsInset = 8;
   return [owner resultsCount] > 0;
 }
 
+/* The current row shows the theme's selection while this list has the
+   keyboard, its gray one otherwise. */
+- (BOOL) becomeFirstResponder
+{
+  [self setNeedsDisplay: YES];
+  return YES;
+}
+
+- (BOOL) resignFirstResponder
+{
+  [self setNeedsDisplay: YES];
+  return YES;
+}
+
+- (BOOL) hasKeyboard
+{
+  return [[self window] firstResponder] == self
+    && [[self window] isKeyWindow];
+}
+
 - (NSRect) rowRect: (NSUInteger)i
 {
   return NSMakeRect (PVResultsPad, PVResultsPad + i * PVResultsRowHeight,
@@ -104,7 +124,7 @@ static const CGFloat PVResultsInset = 8;
               color: color];
   x += [PVStyle sizeOfText: before font: font].width;
   [PVStyle drawText: found at: NSMakePoint (x, NSMinY (r)) font: bold
-              color: [PVStyle text]];
+              color: color];
   x += w;
   if (NSMaxX (r) - x > 8)
     {
@@ -119,13 +139,13 @@ static const CGFloat PVResultsInset = 8;
   NSFont *small = [PVStyle fontOfSize: 11 bold: NO];
   NSRect b = [self bounds];
   NSUInteger i, n = [owner resultsCount];
+  BOOL active = [self hasKeyboard];
 
   [[PVStyle sidebar] set];
   NSRectFill (r);
+  /* The edge toward the pages. */
   [[PVStyle line] set];
-  NSRectFillUsingOperation (NSMakeRect (NSMaxX (b) - 1, NSMinY (r), 1,
-                                        r.size.height),
-                            NSCompositeSourceOver);
+  NSRectFill (NSMakeRect (NSMaxX (b) - 1, NSMinY (r), 1, r.size.height));
   if (n == 0)
     {
       NSFont *font = [PVStyle fontOfSize: 12 bold: NO];
@@ -144,25 +164,27 @@ static const CGFloat PVResultsInset = 8;
       NSRect inner = NSInsetRect (row, PVResultsInset, 0);
       NSRange m = NSMakeRange (NSNotFound, 0);
       NSString *context;
+      BOOL on = ((NSInteger) i == current);
+      NSColor *color = on ? [PVStyle selectedTextActive: active]
+        : [PVStyle text];
 
       if (!NSIntersectsRect (row, r))
         {
           continue;
         }
-      if ((NSInteger) i == current)
+      if (on)
         {
-          [[PVStyle selection] set];
-          [[NSBezierPath bezierPathWithRoundedRect: NSInsetRect (row, 0, 1)
-                                           xRadius: 6 yRadius: 6] fill];
+          [[PVStyle selectionActive: active] set];
+          NSRectFill (row);
         }
       [PVStyle drawText: [owner resultsPageLabel: i]
                      at: NSMakePoint (NSMinX (inner), NSMinY (row) + 5)
-                   font: small color: [PVStyle dim]];
+                   font: small color: on ? color : [PVStyle dim]];
       context = [owner resultsContext: i match: &m];
       [self drawContext: context match: m
                  inRect: NSMakeRect (NSMinX (inner), NSMinY (row) + 21,
                                      inner.size.width, 16)
-                  color: [PVStyle text]];
+                  color: color];
     }
 }
 

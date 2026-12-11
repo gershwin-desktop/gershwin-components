@@ -16,7 +16,7 @@
 
 NSString *const PVViewerClosedNotification = @"PVViewerClosed";
 
-#define PVToolbarHeight 40
+#define PVToolbarHeight 36
 #define PVStatusHeight 26
 #define PVSidebarWidth 156
 /* Titles need more room than thumbnails. */
@@ -362,7 +362,6 @@ PVAskPassword (NSString *name, BOOL wrong)
   [window setDelegate: (id) self];
   [window setMinSize: NSMakeSize (560, 360)];
   [window setContentView: [self makeViews: frame]];
-  [window setBackgroundColor: [PVStyle backdrop]];
   [toolbar setSidebarOn: sidebarShown];
   if (isPDF)
     {
@@ -383,9 +382,6 @@ PVAskPassword (NSString *name, BOOL wrong)
   [window makeFirstResponder: isPDF ? (NSView *) pdfCanvas
                                     : (NSView *) imageCanvas];
   [self updateStatus];
-  [[NSNotificationCenter defaultCenter]
-    addObserver: self selector: @selector(styleChanged:)
-           name: PVStyleChangedNotification object: nil];
   [[NSNotificationCenter defaultCenter]
     addObserver: self selector: @selector(slideshowEnded:)
            name: PVSlideshowEndedNotification object: nil];
@@ -452,22 +448,6 @@ PVAskPassword (NSString *name, BOOL wrong)
   else
     [imageCanvas fitToVisibleSize: [scroll contentSize]];
   [[window contentView] setNeedsDisplay: YES];
-}
-
-- (void) styleChanged: (NSNotification *)n
-{
-  [window setBackgroundColor: [PVStyle backdrop]];
-  [scroll setBackgroundColor: [PVStyle backdrop]];
-  [sideScroll setBackgroundColor: [PVStyle sidebar]];
-  [[window contentView] setNeedsDisplay: YES];
-  [toolbar setNeedsDisplay: YES];
-  [sidebar setNeedsDisplay: YES];
-  [contents setNeedsDisplay: YES];
-  [results setNeedsDisplay: YES];
-  [status setNeedsDisplay: YES];
-  [[scroll documentView] setNeedsDisplay: YES];
-  if (infoPanel != nil && [infoPanel isVisible])
-    [self rebuildInfo];
 }
 
 /* ---- zoom ---- */
@@ -2012,7 +1992,6 @@ PVDateString (NSDate *d)
     }
   [infoPanel setTitle: [NSString stringWithFormat: @"Info: %@",
                                  [path lastPathComponent]]];
-  [infoPanel setBackgroundColor: [PVStyle window]];
   content = [[NSView alloc]
               initWithFrame: NSMakeRect (0, 0, width, height)];
   y = height - PVTopMargin;
