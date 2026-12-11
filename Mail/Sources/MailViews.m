@@ -55,6 +55,12 @@ accent(void)
 	return [NSColor colorWithCalibratedRed: 0.18 green: 0.50 blue: 0.85 alpha: 1];
 }
 
+NSColor *
+MailSourceListColor(void)
+{
+	return [NSColor colorWithCalibratedRed: 0.87 green: 0.89 blue: 0.92 alpha: 1];
+}
+
 static NSColor *
 gray(void)
 {
@@ -68,20 +74,36 @@ gray(void)
 - (void) setSidebarStyle: (BOOL)s
 {
 	sidebarStyle = s;
-	if (s)
-		[self setBackgroundColor: [NSColor colorWithCalibratedRed: 0.93 green: 0.94 blue: 0.96 alpha: 1]];
+	if (s) {
+		/* a source list: one tint behind the rows, no stripes */
+		[self setBackgroundColor: MailSourceListColor()];
+		[self setUsesAlternatingRowBackgroundColors: NO];
+	}
 }
 
+/* The selection spans the whole row as a gradient bar with a darker line on top, blue while the table has the
+ * keyboard (and always in the sidebar, which shows where you are), gray otherwise; the rows draw white text on it. */
 - (void) highlightSelectionInClipRect: (NSRect)clip
 {
 	NSIndexSet *rows = [self selectedRowIndexes];
 	NSUInteger i;
 	BOOL key = [[self window] isKeyWindow] && [[self window] firstResponder] == self;
-	[(key || sidebarStyle ? accent() : [NSColor colorWithCalibratedWhite: 0.80 alpha: 1]) set];
+	BOOL blue = key || (sidebarStyle && [[self window] isKeyWindow]);
+	NSColor *top = blue ? [NSColor colorWithCalibratedRed: 0.37 green: 0.60 blue: 0.88 alpha: 1]
+	    : [NSColor colorWithCalibratedWhite: 0.68 alpha: 1];
+	NSColor *bottom = blue ? [NSColor colorWithCalibratedRed: 0.16 green: 0.40 blue: 0.76 alpha: 1]
+	    : [NSColor colorWithCalibratedWhite: 0.54 alpha: 1];
+	NSColor *line = blue ? [NSColor colorWithCalibratedRed: 0.27 green: 0.50 blue: 0.82 alpha: 1]
+	    : [NSColor colorWithCalibratedWhite: 0.60 alpha: 1];
+	NSGradient *g = [[[NSGradient alloc] initWithStartingColor: top endingColor: bottom] autorelease];
 	for (i = [rows firstIndex]; i != NSNotFound; i = [rows indexGreaterThanIndex: i]) {
-		NSRect r = NSInsetRect([self rectOfRow: (NSInteger)i], sidebarStyle ? 6 : 4, sidebarStyle ? 1 : 2);
-		if (NSIntersectsRect(r, clip))
-			[[NSBezierPath bezierPathWithRoundedRect: r xRadius: 6 yRadius: 6] fill];
+		NSRect r = [self rectOfRow: (NSInteger)i];
+		if (!NSIntersectsRect(r, clip)) {
+			continue;
+		}
+		[g drawInRect: r angle: [self isFlipped] ? 90 : -90];
+		[line set];
+		NSRectFill(NSMakeRect(NSMinX(r), [self isFlipped] ? NSMinY(r) : NSMaxY(r) - 1, NSWidth(r), 1));
 	}
 }
 
@@ -170,13 +192,19 @@ mailbox_icon(MailMailbox *m)
 	x += 24;
 	CGFloat right = NSMaxX(f) - 14;
 	if ([m unread] > 0) {
-		NSDictionary *ca = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont systemFontOfSize: 11], NSFontAttributeName,
-		    selected ? [NSColor whiteColor] : gray(), NSForegroundColorAttributeName, nil];
+		/* the unread count in a pill: white on blue-gray, blue on white in the selected row */
+		NSDictionary *ca = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 11], NSFontAttributeName,
+		    selected ? [NSColor colorWithCalibratedRed: 0.20 green: 0.42 blue: 0.76 alpha: 1] : [NSColor whiteColor],
+		    NSForegroundColorAttributeName, nil];
 		NSAttributedString *cs = [[[NSAttributedString alloc] initWithString:
 		    [NSString stringWithFormat: @"%d", [m unread]] attributes: ca] autorelease];
 		NSSize sz = [cs size];
-		[cs drawAtPoint: NSMakePoint(right - sz.width, NSMinY(f) + (NSHeight(f) - sz.height) / 2)];
-		right -= sz.width + 8;
+		CGFloat pw = MAX(sz.width + 12, 22);
+		NSRect pill = NSMakeRect(right - pw, NSMinY(f) + floor((NSHeight(f) - 16) / 2), pw, 16);
+		[(selected ? [NSColor whiteColor] : [NSColor colorWithCalibratedRed: 0.55 green: 0.62 blue: 0.73 alpha: 1]) set];
+		[[NSBezierPath bezierPathWithRoundedRect: pill xRadius: 8 yRadius: 8] fill];
+		[cs drawAtPoint: NSMakePoint(NSMidX(pill) - sz.width / 2, NSMinY(pill) + (16 - sz.height) / 2)];
+		right -= pw + 6;
 	}
 	NSDictionary *ta = [NSDictionary dictionaryWithObjectsAndKeys:
 	    [m unread] > 0 && [[m special] isEqualToString: @"inbox"] ? [NSFont boldSystemFontOfSize: 13] : [NSFont systemFontOfSize: 13],

@@ -32,7 +32,7 @@
 @implementation MailSidebarPane
 - (void) drawRect: (NSRect)r
 {
-	[[NSColor colorWithCalibratedRed: 0.93 green: 0.94 blue: 0.96 alpha: 1] set];
+	[MailSourceListColor() set];
 	NSRectFill(r);
 }
 @end

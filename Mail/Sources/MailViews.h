@@ -104,4 +104,7 @@ void MailStyleBody(NSMutableAttributedString *as);
 
 /* tail-truncated attributed string with the font fallback of MailDisplayText */
 NSAttributedString *MailFittedString(NSString *s, NSDictionary *attrs, CGFloat width);
+/* the sidebar's tint, as the other source lists of the desktop have it */
+NSColor *MailSourceListColor(void);
+
 NSImage *MailIcon(NSString *name);
