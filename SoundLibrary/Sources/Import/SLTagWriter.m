@@ -45,8 +45,10 @@ static const char *muxerFor(NSString *path)
 
 static NSDictionary *dictionaryOf(AVDictionary *d, NSMutableDictionary *into)
 {
-    const AVDictionaryEntry *e = NULL;
-    while ((e = av_dict_iterate(d, e))) {
+    // av_dict_iterate needs FFmpeg 6.1; this walk works with the 5.x
+    // libraries that Debian stable still ships.
+    AVDictionaryEntry *e = NULL;
+    while ((e = av_dict_get(d, "", e, AV_DICT_IGNORE_SUFFIX))) {
         NSString *key = [NSString stringWithUTF8String:e->key];
         NSString *value = [NSString stringWithUTF8String:e->value];
         if (key && value) {
