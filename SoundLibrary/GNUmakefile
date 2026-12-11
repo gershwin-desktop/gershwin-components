@@ -54,6 +54,7 @@ SL_UI = \
 	Sources/UI/SLGlyphs.m \
 	Sources/UI/SLImageTextCell.m \
 	Sources/UI/SLInfoPanel.m \
+	Sources/UI/SLLayout.m \
 	Sources/UI/SLLibraryStore.m \
 	Sources/UI/SLMainWindowController.m \
 	Sources/UI/SLMainWindowController+Songs.m \
@@ -101,7 +102,9 @@ SoundLibrary_OBJC_FILES = $(SL_MODEL) $(SL_UI) $(PLAYER_ENGINE)
 $(foreach f,$(SL_MODEL) $(SL_UI),$(eval $(f)_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions))
 $(foreach f,$(PLAYER_ENGINE),$(eval $(f)_FILE_FLAGS += -fno-objc-arc))
 
-ADDITIONAL_INCLUDE_DIRS += -ISources/Model -ISources/Import -ISources/UI -I../Player -I../MediaRemote
+# The application's own copy of the appearance metrics comes before
+# Player's, which the engine sources include
+ADDITIONAL_INCLUDE_DIRS += -I. -ISources/Model -ISources/Import -ISources/UI -I../Player -I../MediaRemote
 ADDITIONAL_OBJCFLAGS += -Wall
 
 #

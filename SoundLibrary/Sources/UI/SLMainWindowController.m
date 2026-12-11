@@ -24,17 +24,19 @@
 #import "SLSmartPlaylistEditor.h"
 #import "SLPodcastCenter.h"
 #import "PodcastManager.h"
-#import "AppearanceMetrics.h"
+#import "SLLayout.h"
 #import "SLCovers.h"
 
 NSString *const SLTrackIDsPboardType = @"io.github.gershwin-desktop.SoundLibrary.TrackIDs";
 NSString *const SLPlaylistsPboardType = @"io.github.gershwin-desktop.SoundLibrary.Playlists";
 
-static const CGFloat kBottomBarHeight = 30.0;
+// The bar's buttons with METRICS_SPACE_8 / 2 above and below
+static const CGFloat kBottomBarHeight = METRICS_BEVEL_BUTTON_HEIGHT + METRICS_SPACE_8;
 static const CGFloat kSourceWidth = 190.0;
 static const CGFloat kWindowMinWidth = 840.0;
 static NSString *const kViewModesKey = @"SoundLibraryViewModes";
-static const CGFloat kFlowCaptionHeight = 34;
+// The album and the artist under the covers, a row of the system font each
+static const CGFloat kFlowCaptionHeight = 2 * METRICS_ROW_HEIGHT;
 static NSString *const kPaneFractionsKey = @"SoundLibraryPaneFractions";
 static const CGFloat kPaneDividerHeight = 8;
 // The least the covers above the divider and the list below it keep
@@ -50,6 +52,13 @@ static const CGFloat kDisplayHeight = 32.0;
 // The round buttons, play the largest, as tall as the toolbar allows
 static const CGFloat kPlayDiameter = 32.0;
 static const CGFloat kSkipDiameter = 26.0;
+static const CGFloat kVolumeSliderWidth = 84.0;
+// The view switcher: one segment per view, each wide enough for its icon
+static const NSInteger kViewModeCount = 4;
+static const CGFloat kViewSegmentWidth = 30.0;
+// The switcher's frame around its segments
+static const CGFloat kViewModeWidth = 126.0;
+static const CGFloat kExportPopUpWidth = 220.0;
 static const NSTimeInterval kSubtitleInterval = 3.0;
 
 @implementation SLSourceItem
@@ -231,10 +240,11 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (NSButton *)barButtonWithGlyph:(NSString *)glyph action:(SEL)action toolTip:(NSString *)tip
 {
-    NSButton *b = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 28, 22)];
+    NSButton *b = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, METRICS_BEVEL_BUTTON_WIDTH,
+                                                             METRICS_BEVEL_BUTTON_HEIGHT)];
     [b setButtonType:NSMomentaryPushInButton];
     [b setBezelStyle:NSRegularSquareBezelStyle];
-    [b setImage:[SLGlyphs imageNamed:glyph size:14 color:nil]];
+    [b setImage:[SLGlyphs imageNamed:glyph size:METRICS_BEVEL_ICON_SIDE color:nil]];
     [b setImagePosition:NSImageOnly];
     [b setTarget:self];
     [b setAction:action];
@@ -322,7 +332,7 @@ static NSString *SLSafeExportName(NSString *name)
     [_sourceList addTableColumn:col];
     [_sourceList setOutlineTableColumn:col];
     [_sourceList setHeaderView:nil];
-    [_sourceList setRowHeight:20];
+    [_sourceList setRowHeight:METRICS_ROW_HEIGHT];
     [_sourceList setIndentationPerLevel:6];
     NSColor *sourceColor = [NSColor colorWithCalibratedRed:0.87 green:0.89 blue:0.92 alpha:1];
     [_sourceList setBackgroundColor:sourceColor];
@@ -366,7 +376,7 @@ static NSString *SLSafeExportName(NSString *name)
     _nextButton = [self transportButton:@"next" diameter:kSkipDiameter action:@selector(nextTrack:)
                                 toolTip:@"Next song"];
 
-    _volumeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, 84, 18)];
+    _volumeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, kVolumeSliderWidth, METRICS_SLIDER_HEIGHT)];
     [[_volumeSlider cell] setControlSize:NSSmallControlSize];
     [_volumeSlider setMinValue:0];
     [_volumeSlider setMaxValue:1];
@@ -380,7 +390,8 @@ static NSString *SLSafeExportName(NSString *name)
     [_display setSlim:YES];
     [_display setDelegate:self];
 
-    _searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(0, 0, 160,
+    // Its toolbar item gives it its width
+    _searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(0, 0, METRICS_BUTTON_MIN_WIDTH,
                                                                    METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [_searchField setTarget:self];
     [_searchField setAction:@selector(searchChanged:)];
@@ -388,14 +399,16 @@ static NSString *SLSafeExportName(NSString *name)
     [[_searchField cell] setPlaceholderString:@"Search"];
     [[_searchField cell] setSearchMenuTemplate:[self searchMenu]];
 
-    _viewModeControl = [[NSSegmentedControl alloc] initWithFrame:NSMakeRect(0, 0, 126, 24)];
-    [_viewModeControl setSegmentCount:4];
+    _viewModeControl = [[NSSegmentedControl alloc] initWithFrame:NSMakeRect(0, 0, kViewModeWidth,
+                                                                            METRICS_BEVEL_BUTTON_HEIGHT)];
+    [_viewModeControl setSegmentCount:kViewModeCount];
     NSArray *glyphs = @[@"viewList", @"viewAlbum", @"viewGrid", @"viewFlow"];
     NSArray *tips = @[@"As a list", @"As a list by album", @"As album covers", @"In Album Flow"];
     NSInteger i;
-    for (i = 0; i < 4; i++) {
-        [_viewModeControl setImage:[SLGlyphs imageNamed:glyphs[i] size:14 color:nil] forSegment:i];
-        [_viewModeControl setWidth:30 forSegment:i];
+    for (i = 0; i < kViewModeCount; i++) {
+        [_viewModeControl setImage:[SLGlyphs imageNamed:glyphs[i] size:METRICS_BEVEL_ICON_SIDE color:nil]
+                        forSegment:i];
+        [_viewModeControl setWidth:kViewSegmentWidth forSegment:i];
         [[_viewModeControl cell] setToolTip:tips[i] forSegment:i];
     }
     [_viewModeControl setTarget:self];
@@ -422,46 +435,46 @@ static NSString *SLSafeExportName(NSString *name)
                                       toolTip:@"Show or hide the artwork"];
     [_artworkButton setButtonType:NSPushOnPushOffButton];
     NSArray *left = @[_addPlaylistButton, _shuffleButton, _repeatButton, _artworkButton];
-    CGFloat x = 8;
+    // Bar buttons go METRICS_SPACE_8 apart and from the window's edges, like
+    // toolbar buttons
+    CGFloat buttonY = floor((kBottomBarHeight - METRICS_BEVEL_BUTTON_HEIGHT) / 2);
+    CGFloat x = METRICS_SPACE_8;
     for (NSButton *button in left) {
-        [button setFrameOrigin:NSMakePoint(x, 4)];
+        [button setFrameOrigin:NSMakePoint(x, buttonY)];
         [bar addSubview:button];
-        x += 32;
+        x += METRICS_BEVEL_BUTTON_WIDTH + METRICS_SPACE_8;
     }
+    CGFloat leftEnd = x - METRICS_SPACE_8;
 
     _browserButton = [self barButtonWithGlyph:@"browser" action:@selector(toggleBrowser:)
                                       toolTip:@"Show or hide the column browser"];
     [_browserButton setButtonType:NSPushOnPushOffButton];
-    [_browserButton setFrameOrigin:NSMakePoint(NSWidth(b) - 36, 4)];
+    [_browserButton setFrameOrigin:NSMakePoint(NSWidth(b) - METRICS_SPACE_8 - METRICS_BEVEL_BUTTON_WIDTH, buttonY)];
     [_browserButton setAutoresizingMask:NSViewMinXMargin];
     [bar addSubview:_browserButton];
 
-    _subscribeButton = [[NSButton alloc] initWithFrame:NSMakeRect(NSWidth(b) - 120, 5, 110,
-                                                                  METRICS_BUTTON_HEIGHT)];
-    [_subscribeButton setTitle:@"Subscribe"];
-    [_subscribeButton setBezelStyle:NSRoundedBezelStyle];
-    [_subscribeButton setTarget:self];
-    [_subscribeButton setAction:@selector(subscribeToPodcast:)];
-    [_subscribeButton setAutoresizingMask:NSViewMinXMargin];
-    [_subscribeButton setHidden:YES];
-    [bar addSubview:_subscribeButton];
+    // Podcasts have no browser, so Subscribe takes its place at the right;
+    // Show All Songs stands left of the browser button
+    CGFloat pushY = floor((kBottomBarHeight - METRICS_BUTTON_HEIGHT) / 2);
+    _subscribeButton = SLMakePushButton(@"Subscribe", self, @selector(subscribeToPodcast:));
+    [_subscribeButton setFrameOrigin:NSMakePoint(NSMaxX([_browserButton frame]) - NSWidth([_subscribeButton frame]),
+                                                 pushY)];
+    _showAllButton = SLMakePushButton(@"Show All Songs", self, @selector(toggleDuplicates:));
+    [_showAllButton setFrameOrigin:NSMakePoint(NSMinX([_browserButton frame]) - METRICS_SPACE_12
+                                               - NSWidth([_showAllButton frame]), pushY)];
+    for (NSButton *button in @[_subscribeButton, _showAllButton]) {
+        [button setAutoresizingMask:NSViewMinXMargin];
+        [button setHidden:YES];
+        [bar addSubview:button];
+    }
 
-    _showAllButton = [[NSButton alloc] initWithFrame:NSMakeRect(NSWidth(b) - 150, 5, 110,
-                                                                METRICS_BUTTON_HEIGHT)];
-    [_showAllButton setTitle:@"Show All Songs"];
-    [_showAllButton setBezelStyle:NSRoundedBezelStyle];
-    [_showAllButton setFont:METRICS_FONT_SYSTEM_REGULAR_11];
-    [_showAllButton setTarget:self];
-    [_showAllButton setAction:@selector(toggleDuplicates:)];
-    [_showAllButton setAutoresizingMask:NSViewMinXMargin];
-    [_showAllButton setHidden:YES];
-    [bar addSubview:_showAllButton];
-
-    _statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(160, 7, NSWidth(b) - 330, 16)];
-    [_statusLabel setEditable:NO];
-    [_statusLabel setSelectable:NO];
-    [_statusLabel setBordered:NO];
-    [_statusLabel setDrawsBackground:NO];
+    // Centered in the bar, clear of the buttons on either side
+    CGFloat inset = leftEnd + METRICS_SPACE_12;
+    _statusLabel = SLMakeLabel(@"", METRICS_FONT_SYSTEM_REGULAR_11);
+    [[_statusLabel cell] setWraps:NO];
+    CGFloat labelHeight = NSHeight([_statusLabel frame]);
+    [_statusLabel setFrame:NSMakeRect(inset, floor((kBottomBarHeight - labelHeight) / 2),
+                                      NSWidth(b) - 2 * inset, labelHeight)];
     [_statusLabel setAlignment:NSCenterTextAlignment];
     [_statusLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [_statusLabel setAutoresizingMask:NSViewWidthSizable];
@@ -1256,18 +1269,16 @@ static NSString *SLSafeExportName(NSString *name)
     }
     NSSavePanel *save = [NSSavePanel savePanel];
     [save setTitle:@"Export Playlist"];
-    NSView *accessory = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 320, 36)];
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 9, 70, 18)];
-    [label setStringValue:@"Format:"];
-    [label setEditable:NO];
-    [label setBordered:NO];
-    [label setDrawsBackground:NO];
-    [label setAlignment:NSRightTextAlignment];
+    // The format's label, METRICS_SPACE_8 from its pop-up button, with
+    // METRICS_SPACE_8 above and below them
+    NSTextField *label = SLMakeLabel(@"Format:", nil);
+    NSPopUpButton *format = SLMakePopUp(@[@"M3U playlist", @"PLS playlist", @"Library file (XML)"],
+                                        kExportPopUpWidth, self, @selector(exportFormatChosen:));
+    CGFloat height = METRICS_BUTTON_HEIGHT + 2 * METRICS_SPACE_8;
+    [label setFrameOrigin:NSMakePoint(0, floor((height - NSHeight([label frame])) / 2))];
+    [format setFrameOrigin:NSMakePoint(NSMaxX([label frame]) + METRICS_SPACE_8, METRICS_SPACE_8)];
+    NSView *accessory = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, NSMaxX([format frame]), height)];
     [accessory addSubview:label];
-    NSPopUpButton *format = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(76, 4, 220, 26) pullsDown:NO];
-    [format addItemsWithTitles:@[@"M3U playlist", @"PLS playlist", @"Library file (XML)"]];
-    [format setTarget:self];
-    [format setAction:@selector(exportFormatChosen:)];
     [accessory addSubview:format];
     [save setAccessoryView:accessory];
     [save setRequiredFileType:@"m3u"];

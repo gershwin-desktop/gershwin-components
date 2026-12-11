@@ -10,9 +10,24 @@
 #import "SLLibrary.h"
 #import "SLTrack.h"
 #import "SLFormat.h"
+#import "SLLayout.h"
 
-static const CGFloat kPanelWidth = 500;
-static const CGFloat kTabHeight = 420;
+// The width of each tab's pane; the panel is as tall as the tallest
+static const CGFloat kPaneWidth = 480;
+static const CGFloat kSummaryArtworkSide = 120;
+static const CGFloat kArtworkSide = 300;
+// Room for three lines of comments
+static const CGFloat kCommentsHeight = 64;
+// Fields for numbers: a year, and the two or three digits of the others
+static const CGFloat kYearWidth = 60;
+static const CGFloat kNumberWidth = 50;
+static const CGFloat kRatingPopUpWidth = 140;
+static const CGFloat kOptionsLabelWidth = 140;
+static const CGFloat kVolumeSliderWidth = 220;
+// Room for the longest value the volume label shows, "+100%"
+static const CGFloat kVolumeLabelWidth = 60;
+static const CGFloat kPresetPopUpWidth = 220;
+static const CGFloat kTimeFieldWidth = 80;
 
 /// The number properties, edited as text: empty means none (0).
 static NSArray *numberFields(void)
@@ -66,67 +81,76 @@ static NSArray *numberFields(void)
     return self;
 }
 
-- (NSTextField *)labelWithString:(NSString *)s frame:(NSRect)frame
+- (SLFormView *)pane
 {
-    NSTextField *l = [[NSTextField alloc] initWithFrame:frame];
-    [l setStringValue:s];
-    [l setEditable:NO];
-    [l setSelectable:NO];
-    [l setBordered:NO];
-    [l setDrawsBackground:NO];
-    return l;
-}
-
-- (NSButton *)buttonWithTitle:(NSString *)title frame:(NSRect)frame action:(SEL)action
-{
-    NSButton *b = [[NSButton alloc] initWithFrame:frame];
-    [b setTitle:title];
-    [b setBezelStyle:NSRoundedBezelStyle];
-    [b setTarget:self];
-    [b setAction:action];
-    return b;
+    return [[SLFormView alloc] initWithWidth:kPaneWidth margin:METRICS_SPACE_16];
 }
 
 - (NSView *)buildSummary
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
-    _summaryArtwork = [[NSImageView alloc] initWithFrame:NSMakeRect(12, kTabHeight - 140, 120, 120)];
+    SLFormView *v = [self pane];
+    _summaryArtwork = [[NSImageView alloc] initWithFrame:NSMakeRect(0, 0, kSummaryArtworkSide,
+                                                                    kSummaryArtworkSide)];
     [_summaryArtwork setImageScaling:NSImageScaleProportionallyUpOrDown];
     [_summaryArtwork setImageFrameStyle:NSImageFrameGrayBezel];
-    [v addSubview:_summaryArtwork];
-    _summaryTitle = [self labelWithString:@"" frame:NSMakeRect(144, kTabHeight - 80, kPanelWidth - 180, 60)];
-    [_summaryTitle setFont:[NSFont boldSystemFontOfSize:13]];
-    [[_summaryTitle cell] setWraps:YES];
-    [v addSubview:_summaryTitle];
-    _summaryText = [self labelWithString:@"" frame:NSMakeRect(12, 10, kPanelWidth - 50, kTabHeight - 160)];
-    [_summaryText setFont:[NSFont systemFontOfSize:11]];
-    [[_summaryText cell] setWraps:YES];
-    [v addSubview:_summaryText];
+    CGFloat top = v.y;
+    [v addView:_summaryArtwork x:0];
+    CGFloat below = v.y;
+    CGFloat titleX = kSummaryArtworkSide + METRICS_SPACE_16;
+    _summaryTitle = SLMakeLabel(@"", METRICS_FONT_SYSTEM_BOLD_13);
+    [_summaryTitle setFrameSize:NSMakeSize([v rowWidth] - titleX, kSummaryArtworkSide)];
+    v.y = top;
+    [v addView:_summaryTitle x:titleX];
+    v.y = below + METRICS_SPACE_16;
+    _summaryText = SLMakeLabel(@"", METRICS_FONT_SYSTEM_REGULAR_11);
+    [_summaryText setFrameSize:NSMakeSize([v rowWidth], kSummaryArtworkSide)];
+    // The facts take whatever the tallest pane leaves below the artwork
+    [_summaryText setAutoresizingMask:NSViewHeightSizable];
+    [v addView:_summaryText x:0];
+    [v finish];
     return v;
 }
 
-- (NSTextField *)addField:(NSString *)key label:(NSString *)label frame:(NSRect)frame to:(NSView *)v
+// A field WIDTH wide at X with its caption above it, the row starting at
+// TOP; returns the field.  The caller moves on to the next row.
+- (NSTextField *)addField:(NSString *)key caption:(NSString *)caption x:(CGFloat)x width:(CGFloat)width
+                      top:(CGFloat)top to:(SLFormView *)v
 {
-    NSTextField *l = [self labelWithString:label frame:NSMakeRect(frame.origin.x, NSMaxY(frame) + 2,
-                                                                  frame.size.width, 16)];
-    [l setFont:[NSFont systemFontOfSize:11]];
-    [v addSubview:l];
-    NSTextField *f = [[NSTextField alloc] initWithFrame:frame];
-    [f setFont:[NSFont systemFontOfSize:12]];
-    [v addSubview:f];
-    _fields[key] = f;
-    return f;
+    NSTextField *label = SLMakeLabel(caption, METRICS_FONT_SYSTEM_REGULAR_11);
+    v.y = top;
+    [v addView:label x:x];
+    v.y += METRICS_NOTE_GAP;
+    NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, width,
+                                                                       METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    [field setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [v addView:field x:x];
+    _fields[key] = field;
+    return field;
 }
 
-- (NSButton *)addCheck:(NSString *)key title:(NSString *)title frame:(NSRect)frame to:(NSView *)v
+// Where the field of a captioned row starts, from the row's top
+- (CGFloat)captionHeight
 {
-    NSButton *b = [[NSButton alloc] initWithFrame:frame];
-    [b setButtonType:NSSwitchButton];
-    [b setTitle:title];
+    return NSHeight([SLMakeLabel(@"Name", METRICS_FONT_SYSTEM_REGULAR_11) frame]) + METRICS_NOTE_GAP;
+}
+
+// A number field, then "of" and a second number field, as in "Track 3 of 12"
+- (void)addField:(NSString *)key ofField:(NSString *)countKey caption:(NSString *)caption x:(CGFloat)x
+             top:(CGFloat)top to:(SLFormView *)v
+{
+    NSTextField *field = [self addField:key caption:caption x:x width:kNumberWidth top:top to:v];
+    NSTextField *of = SLMakeLabel(@"of", nil);
+    v.y = NSMinY([field frame]) + floor((METRICS_TEXT_INPUT_FIELD_HEIGHT - NSHeight([of frame])) / 2);
+    CGFloat ofX = x + kNumberWidth + METRICS_SPACE_8;
+    [v addView:of x:ofX];
+    [self addField:countKey caption:@"" x:ofX + NSWidth([of frame]) + METRICS_SPACE_8 width:kNumberWidth
+               top:top to:v];
+}
+
+- (NSButton *)addCheck:(NSString *)key title:(NSString *)title
+{
+    NSButton *b = SLMakeCheckbox(title, self, @selector(checkClicked:));
     [b setAllowsMixedState:YES];
-    [b setTarget:self];
-    [b setAction:@selector(checkClicked:)];
-    [v addSubview:b];
     _checks[key] = b;
     return b;
 }
@@ -141,125 +165,124 @@ static NSArray *numberFields(void)
 
 - (NSView *)buildInfo
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
-    CGFloat w = kPanelWidth - 50;
-    CGFloat half = (w - 12) / 2;
-    CGFloat right = 24 + half;
-    CGFloat y = kTabHeight - 52;
-    [self addField:@"name" label:@"Name" frame:NSMakeRect(12, y, w, 22) to:v];
-    y -= 46;
-    [self addField:@"artist" label:@"Artist" frame:NSMakeRect(12, y, half, 22) to:v];
-    [self addField:@"year" label:@"Year" frame:NSMakeRect(right, y, 60, 22) to:v];
-    [self addField:@"bpm" label:@"BPM" frame:NSMakeRect(right + 76, y, 50, 22) to:v];
-    y -= 46;
-    [self addField:@"albumArtist" label:@"Album Artist" frame:NSMakeRect(12, y, half, 22) to:v];
-    [self addField:@"trackNumber" label:@"Track Number" frame:NSMakeRect(right, y, 50, 22) to:v];
-    [v addSubview:[self labelWithString:@"of" frame:NSMakeRect(right + 54, y + 2, 16, 18)]];
-    [self addField:@"trackCount" label:@"" frame:NSMakeRect(right + 72, y, 50, 22) to:v];
-    y -= 46;
-    [self addField:@"album" label:@"Album" frame:NSMakeRect(12, y, half, 22) to:v];
-    [self addField:@"discNumber" label:@"Disc Number" frame:NSMakeRect(right, y, 50, 22) to:v];
-    [v addSubview:[self labelWithString:@"of" frame:NSMakeRect(right + 54, y + 2, 16, 18)]];
-    [self addField:@"discCount" label:@"" frame:NSMakeRect(right + 72, y, 50, 22) to:v];
-    y -= 46;
-    [self addField:@"grouping" label:@"Grouping" frame:NSMakeRect(12, y, half, 22) to:v];
-    [self addCheck:@"compilation" title:@"Part of a compilation"
-             frame:NSMakeRect(right, y, half, 22) to:v];
-    y -= 46;
-    [self addField:@"composer" label:@"Composer" frame:NSMakeRect(12, y, w, 22) to:v];
-    y -= 46;
-    [self addField:@"genre" label:@"Genre" frame:NSMakeRect(12, y, half, 22) to:v];
-    NSTextField *ratingLabel = [self labelWithString:@"Rating" frame:NSMakeRect(right, y + 24, 100, 16)];
-    [ratingLabel setFont:[NSFont systemFontOfSize:11]];
-    [v addSubview:ratingLabel];
-    _ratingPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(right, y - 1, 140, 24) pullsDown:NO];
-    [_ratingPopUp addItemsWithTitles:@[@"None", @"*", @"* *", @"* * *", @"* * * *", @"* * * * *"]];
-    [v addSubview:_ratingPopUp];
-    y -= 46;
-    NSTextField *comments = [self addField:@"comments" label:@"Comments"
-                                     frame:NSMakeRect(12, 12, w, y - 12 + 22) to:v];
+    SLFormView *v = [self pane];
+    CGFloat w = [v rowWidth];
+    CGFloat half = (w - METRICS_SPACE_16) / 2;
+    CGFloat right = half + METRICS_SPACE_16;
+    // Each row: captions, fields, then the space before the next row
+    CGFloat row = [self captionHeight] + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_16;
+    CGFloat top = v.y;
+    [self addField:@"name" caption:@"Name" x:0 width:w top:top to:v];
+    top += row;
+    [self addField:@"artist" caption:@"Artist" x:0 width:half top:top to:v];
+    [self addField:@"year" caption:@"Year" x:right width:kYearWidth top:top to:v];
+    [self addField:@"bpm" caption:@"BPM" x:right + kYearWidth + METRICS_SPACE_16 width:kNumberWidth
+               top:top to:v];
+    top += row;
+    [self addField:@"albumArtist" caption:@"Album Artist" x:0 width:half top:top to:v];
+    [self addField:@"trackNumber" ofField:@"trackCount" caption:@"Track Number" x:right top:top to:v];
+    top += row;
+    [self addField:@"album" caption:@"Album" x:0 width:half top:top to:v];
+    [self addField:@"discNumber" ofField:@"discCount" caption:@"Disc Number" x:right top:top to:v];
+    top += row;
+    [self addField:@"grouping" caption:@"Grouping" x:0 width:half top:top to:v];
+    NSButton *compilation = [self addCheck:@"compilation" title:@"Part of a compilation"];
+    // On the line of the fields beside it
+    v.y = top + [self captionHeight] + floor((METRICS_TEXT_INPUT_FIELD_HEIGHT - METRICS_RADIO_BUTTON_SIZE) / 2);
+    [v addView:compilation x:right];
+    top += row;
+    [self addField:@"composer" caption:@"Composer" x:0 width:w top:top to:v];
+    top += row;
+    [self addField:@"genre" caption:@"Genre" x:0 width:half top:top to:v];
+    v.y = top;
+    [v addView:SLMakeLabel(@"Rating", METRICS_FONT_SYSTEM_REGULAR_11) x:right];
+    v.y += METRICS_NOTE_GAP + floor((METRICS_TEXT_INPUT_FIELD_HEIGHT - METRICS_BUTTON_HEIGHT) / 2);
+    _ratingPopUp = SLMakePopUp(@[@"None", @"*", @"* *", @"* * *", @"* * * *", @"* * * * *"],
+                               kRatingPopUpWidth, nil, NULL);
+    [v addView:_ratingPopUp x:right];
+    top += row;
+    NSTextField *comments = [self addField:@"comments" caption:@"Comments" x:0 width:w top:top to:v];
+    [comments setFrameSize:NSMakeSize(w, kCommentsHeight)];
+    v.y = NSMaxY([comments frame]);
     [[comments cell] setWraps:YES];
     [[comments cell] setScrollable:NO];
+    [v finish];
     return v;
 }
 
 - (NSView *)buildOptions
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
-    CGFloat y = kTabHeight - 50;
-    [v addSubview:[self labelWithString:@"Volume Adjustment:" frame:NSMakeRect(12, y + 2, 140, 18)]];
-    _volumeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(156, y, 220, 22)];
+    SLFormView *v = [self pane];
+    v.labelWidth = kOptionsLabelWidth;
+    CGFloat controlX = kOptionsLabelWidth + METRICS_SPACE_8;
+    _volumeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, kVolumeSliderWidth, METRICS_SLIDER_HEIGHT)];
     [_volumeSlider setMinValue:-100];
     [_volumeSlider setMaxValue:100];
     [_volumeSlider setTarget:self];
     [_volumeSlider setAction:@selector(volumeMoved:)];
-    [v addSubview:_volumeSlider];
-    _volumeLabel = [self labelWithString:@"" frame:NSMakeRect(384, y + 2, 70, 18)];
-    [v addSubview:_volumeLabel];
-    y -= 22;
-    NSTextField *scale = [self labelWithString:@"-100%            None            +100%"
-                                         frame:NSMakeRect(156, y, 220, 16)];
-    [scale setFont:[NSFont systemFontOfSize:9]];
-    [scale setAlignment:NSCenterTextAlignment];
-    [v addSubview:scale];
-    y -= 36;
-    [v addSubview:[self labelWithString:@"Equalizer Preset:" frame:NSMakeRect(12, y + 3, 140, 18)]];
-    _presetPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(156, y, 220, 24) pullsDown:NO];
-    [v addSubview:_presetPopUp];
-    y -= 44;
+    _volumeLabel = SLMakeLabel(@"", nil);
+    [_volumeLabel setFrameSize:NSMakeSize(kVolumeLabelWidth, NSHeight([_volumeLabel frame]))];
+    [v addLabel:@"Volume Adjustment:" controls:@[_volumeSlider, _volumeLabel]];
+    // The slider's scale: its ends and its middle
+    NSArray *marks = @[@"-100%", @"None", @"+100%"];
+    CGFloat top = v.y;
+    for (NSUInteger i = 0; i < [marks count]; i++) {
+        NSTextField *mark = SLMakeLabel(marks[i], METRICS_FONT_LABEL_10);
+        CGFloat x = controlX + floor((kVolumeSliderWidth - NSWidth([mark frame])) * i / ([marks count] - 1));
+        v.y = top;
+        [v addView:mark x:x];
+    }
+    [v addSpace:METRICS_SPACE_16];
+    _presetPopUp = SLMakePopUp(@[], kPresetPopUpWidth, nil, NULL);
+    [v addLabel:@"Equalizer Preset:" controls:@[_presetPopUp]];
+    [v addSpace:METRICS_SPACE_20];
     NSArray *times = @[@[@"startTime", @"Start Time:"], @[@"stopTime", @"Stop Time:"]];
     for (NSArray *t in times) {
-        [v addSubview:[self labelWithString:t[1] frame:NSMakeRect(12, y + 2, 140, 18)]];
-        NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(156, y, 80, 22)];
+        NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, kTimeFieldWidth,
+                                                                   METRICS_TEXT_INPUT_FIELD_HEIGHT)];
         [[f cell] setPlaceholderString:[t[0] isEqual:@"startTime"] ? @"0:00" : @"the end"];
-        [v addSubview:f];
+        [v addLabel:t[1] controls:@[f]];
         _timeFields[t[0]] = f;
-        y -= 32;
+        [v addSpace:METRICS_SPACE_8];
     }
-    y -= 12;
-    [self addCheck:@"bookmarkable" title:@"Remember playback position"
-             frame:NSMakeRect(12, y, 400, 22) to:v];
-    y -= 30;
-    [self addCheck:@"disabled" title:@"Skip when playing through a list"
-             frame:NSMakeRect(12, y, 400, 22) to:v];
+    [v addSpace:METRICS_SPACE_20 - METRICS_SPACE_8];
+    [v addView:[self addCheck:@"bookmarkable" title:@"Remember playback position"] x:controlX];
+    [v addSpace:METRICS_RADIO_BUTTON_LINE_SPACING - METRICS_RADIO_BUTTON_SIZE];
+    [v addView:[self addCheck:@"disabled" title:@"Skip when playing through a list"] x:controlX];
+    [v finish];
     return v;
 }
 
 - (NSView *)buildSorting
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
-    CGFloat w = kPanelWidth - 50;
-    CGFloat y = kTabHeight - 52;
+    SLFormView *v = [self pane];
     NSArray *rows = @[@[@"sortName", @"Sort Name"], @[@"sortArtist", @"Sort Artist"],
                       @[@"sortAlbumArtist", @"Sort Album Artist"], @[@"sortAlbum", @"Sort Album"],
                       @[@"sortComposer", @"Sort Composer"]];
     for (NSArray *row in rows) {
-        [self addField:row[0] label:row[1] frame:NSMakeRect(12, y, w, 22) to:v];
-        y -= 52;
+        [self addField:row[0] caption:row[1] x:0 width:[v rowWidth] top:v.y to:v];
+        [v addSpace:METRICS_SPACE_16];
     }
-    NSTextField *hint = [self labelWithString:@"A song is sorted by these instead of the names "
-                                              @"shown, when they are filled in."
-                                        frame:NSMakeRect(12, y + 8, w, 32)];
-    [[hint cell] setWraps:YES];
-    [hint setTextColor:[NSColor darkGrayColor]];
-    [hint setFont:[NSFont systemFontOfSize:11]];
-    [v addSubview:hint];
+    [v addNote:@"A song is sorted by these instead of the names shown, when they are filled in." x:0];
+    [v finish];
     return v;
 }
 
 - (NSView *)buildLyrics
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
-    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(12, 12, kPanelWidth - 50,
-                                                                          kTabHeight - 24)];
+    SLFormView *v = [self pane];
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, [v rowWidth], kArtworkSide)];
     [scroll setHasVerticalScroller:YES];
     [scroll setBorderType:NSBezelBorder];
+    // As tall as the tallest pane allows
+    [scroll setAutoresizingMask:NSViewHeightSizable];
     _lyricsView = [[NSTextView alloc] initWithFrame:[[scroll contentView] bounds]];
     [_lyricsView setRichText:NO];
-    [_lyricsView setFont:[NSFont systemFontOfSize:12]];
+    [_lyricsView setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [_lyricsView setAutoresizingMask:NSViewWidthSizable];
     [scroll setDocumentView:_lyricsView];
-    [v addSubview:scroll];
+    [v addView:scroll x:0];
+    [v finish];
     return v;
 }
 
@@ -277,29 +300,52 @@ static NSArray *numberFields(void)
 
 - (NSView *)buildArtwork
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kPanelWidth - 20, kTabHeight)];
-    _artworkView = [[NSImageView alloc] initWithFrame:NSMakeRect((kPanelWidth - 20 - 300) / 2, 66, 300, 300)];
+    SLFormView *v = [self pane];
+    NSTextField *hint = SLMakeLabel(@"Drag a picture here, or add one from a file.", nil);
+    [hint setAlignment:NSCenterTextAlignment];
+    [hint setTextColor:[NSColor darkGrayColor]];
+    [hint setFrameSize:NSMakeSize([v rowWidth], NSHeight([hint frame]))];
+    [v addView:hint x:0];
+    [v addSpace:METRICS_SPACE_16];
+    _artworkView = [[NSImageView alloc] initWithFrame:NSMakeRect(0, 0, kArtworkSide, kArtworkSide)];
     [_artworkView setImageScaling:NSImageScaleProportionallyUpOrDown];
     [_artworkView setImageFrameStyle:NSImageFrameGrayBezel];
     [_artworkView setEditable:YES];
     [_artworkView setTarget:self];
     [_artworkView setAction:@selector(artworkDropped:)];
-    [v addSubview:_artworkView];
-    NSTextField *hint = [self labelWithString:@"Drag a picture here, or add one from a file."
-                                        frame:NSMakeRect(12, 376, kPanelWidth - 50, 18)];
-    [hint setAlignment:NSCenterTextAlignment];
-    [hint setTextColor:[NSColor darkGrayColor]];
-    [v addSubview:hint];
-    [v addSubview:[self buttonWithTitle:@"Add..." frame:NSMakeRect(kPanelWidth / 2 - 110, 24, 96, 28)
-                                 action:@selector(addArtwork:)]];
-    [v addSubview:[self buttonWithTitle:@"Remove" frame:NSMakeRect(kPanelWidth / 2 - 4, 24, 96, 28)
-                                 action:@selector(removeArtwork:)]];
+    [v addView:_artworkView x:floor(([v rowWidth] - kArtworkSide) / 2)];
+    [v addSpace:METRICS_SPACE_16];
+    // Centered under the picture they change
+    NSButton *add = SLMakePushButton(@"Add...", self, @selector(addArtwork:));
+    NSButton *remove = SLMakePushButton(@"Remove", self, @selector(removeArtwork:));
+    CGFloat both = NSWidth([add frame]) + METRICS_BUTTON_HORIZ_INTERSPACE + NSWidth([remove frame]);
+    CGFloat top = v.y;
+    CGFloat x = 2 * floor(([v rowWidth] - both) / 4);
+    [v addView:add x:x];
+    v.y = top;
+    [v addView:remove x:x + NSWidth([add frame]) + METRICS_BUTTON_HORIZ_INTERSPACE];
+    [v finish];
     return v;
 }
 
 - (void)buildPanel
 {
-    _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kPanelWidth, kTabHeight + 90)
+    NSArray *titles = @[@"Summary", @"Info", @"Options", @"Sorting", @"Lyrics", @"Artwork"];
+    NSArray *panes = @[[self buildSummary], [self buildInfo], [self buildOptions], [self buildSorting],
+                       [self buildLyrics], [self buildArtwork]];
+    // Every pane as tall as the tallest, so their rows start at the top
+    CGFloat height = 0;
+    for (NSView *pane in panes) {
+        height = MAX(height, NSHeight([pane frame]));
+    }
+    for (NSView *pane in panes) {
+        [pane setFrameSize:NSMakeSize(kPaneWidth, height)];
+    }
+    _tabs = SLMakeTabView(titles, panes);
+    CGFloat buttonsTop = METRICS_CONTENT_BOTTOM_MARGIN + METRICS_BUTTON_HEIGHT + METRICS_SPACE_16;
+    NSSize size = NSMakeSize(NSWidth([_tabs frame]) + 2 * METRICS_CONTENT_SIDE_MARGIN,
+                             METRICS_SPACE_12 + NSHeight([_tabs frame]) + buttonsTop);
+    _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, size.width, size.height)
                                         styleMask:NSTitledWindowMask | NSClosableWindowMask
                                           backing:NSBackingStoreBuffered
                                             defer:NO];
@@ -307,25 +353,15 @@ static NSArray *numberFields(void)
     [_panel setHidesOnDeactivate:NO];
     [_panel setFloatingPanel:NO];
     NSView *content = [_panel contentView];
-    _tabs = [[NSTabView alloc] initWithFrame:NSMakeRect(4, 50, kPanelWidth - 8, kTabHeight + 34)];
-    NSArray *tabs = @[@[@"Summary", [self buildSummary]], @[@"Info", [self buildInfo]],
-                      @[@"Options", [self buildOptions]], @[@"Sorting", [self buildSorting]],
-                      @[@"Lyrics", [self buildLyrics]], @[@"Artwork", [self buildArtwork]]];
-    for (NSArray *t in tabs) {
-        NSTabViewItem *item = [[NSTabViewItem alloc] initWithIdentifier:t[0]];
-        [item setLabel:t[0]];
-        [item setView:t[1]];
-        [_tabs addTabViewItem:item];
-    }
+    [_tabs setFrameOrigin:NSMakePoint(METRICS_CONTENT_SIDE_MARGIN, buttonsTop)];
     [content addSubview:_tabs];
-    NSButton *cancel = [self buttonWithTitle:@"Cancel" frame:NSMakeRect(kPanelWidth - 206, 12, 90, 28)
-                                      action:@selector(cancel:)];
+    NSButton *cancel = SLMakePushButton(@"Cancel", self, @selector(cancel:));
     [cancel setKeyEquivalent:@"\e"];
-    NSButton *ok = [self buttonWithTitle:@"OK" frame:NSMakeRect(kPanelWidth - 106, 12, 90, 28)
-                                  action:@selector(ok:)];
+    NSButton *ok = SLMakePushButton(@"OK", self, @selector(ok:));
     [ok setKeyEquivalent:@"\r"];
     [content addSubview:cancel];
     [content addSubview:ok];
+    SLPlaceButtonsAtLowerRight(@[cancel, ok], size.width);
     [_panel center];
 }
 

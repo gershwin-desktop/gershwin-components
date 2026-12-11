@@ -93,7 +93,7 @@ static NSArray *defaultColumns(void)
     [t setAllowsMultipleSelection:YES];
     [t setAllowsEmptySelection:NO];
     [t setUsesAlternatingRowBackgroundColors:YES];
-    [t setRowHeight:17];
+    [t setRowHeight:METRICS_SMALL_ROW_HEIGHT];
     [t setDataSource:self];
     [t setDelegate:self];
     return t;
@@ -136,7 +136,7 @@ static NSArray *defaultColumns(void)
     [caption setBackgroundColor:[NSColor blackColor]];
     [caption setTextColor:[NSColor whiteColor]];
     [caption setAlignment:NSCenterTextAlignment];
-    [caption setFont:[NSFont boldSystemFontOfSize:12]];
+    [caption setFont:METRICS_FONT_SYSTEM_BOLD_13];
     [[caption cell] setWraps:YES];
     [caption setHidden:YES];
     self.flowCaption = caption;
@@ -149,7 +149,7 @@ static NSArray *defaultColumns(void)
     [table setAllowsColumnReordering:YES];
     [table setAllowsColumnResizing:YES];
     [table setColumnAutoresizingStyle:NSTableViewNoColumnAutoresizing];
-    [table setRowHeight:17];
+    [table setRowHeight:METRICS_SMALL_ROW_HEIGHT];
     [table setIntercellSpacing:NSMakeSize(4, 1)];
     [table setDataSource:self];
     [table setDelegate:self];
@@ -196,7 +196,7 @@ static NSArray *defaultColumns(void)
         [c setDataCell:[[SLRatingCell alloc] initTextCell:@""]];
     }
     NSCell *cell = [c dataCell];
-    [cell setFont:[NSFont systemFontOfSize:11]];
+    [cell setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     if (spec.right) {
         [cell setAlignment:NSRightTextAlignment];
     }
@@ -859,7 +859,7 @@ static NSArray *defaultColumns(void)
     }
     if ([self.browserTables indexOfObjectIdenticalTo:table] != NSNotFound
         && [cell respondsToSelector:@selector(setFont:)]) {
-        [cell setFont:row == 0 ? [NSFont boldSystemFontOfSize:11] : [NSFont systemFontOfSize:11]];
+        [cell setFont:row == 0 ? METRICS_FONT_SYSTEM_BOLD_11 : METRICS_FONT_SYSTEM_REGULAR_11];
     }
     if (table == self.songTable && [cell respondsToSelector:@selector(setTextColor:)]) {
         id t = (NSUInteger)row < [self.songRows count] ? self.songRows[row] : nil;
@@ -944,9 +944,9 @@ static NSArray *defaultColumns(void)
     NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
     [style setAlignment:NSCenterTextAlignment];
     [style setLineBreakMode:NSLineBreakByTruncatingTail];
-    NSDictionary *bold = @{NSFontAttributeName: [NSFont boldSystemFontOfSize:10],
+    NSDictionary *bold = @{NSFontAttributeName: METRICS_FONT_LABEL_BOLD_10,
                            NSParagraphStyleAttributeName: style};
-    NSDictionary *plain = @{NSFontAttributeName: [NSFont systemFontOfSize:10],
+    NSDictionary *plain = @{NSFontAttributeName: METRICS_FONT_LABEL_10,
                             NSForegroundColorAttributeName: [NSColor darkGrayColor],
                             NSParagraphStyleAttributeName: style};
     CGFloat y = NSMaxY(cover) + 3;

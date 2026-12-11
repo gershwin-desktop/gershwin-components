@@ -14,6 +14,7 @@
 #import "SLSongTableView.h"
 #import "SLAlbumGridView.h"
 #import "ItemFlowView.h"
+#import "SLLayout.h"
 
 @class SLLibrary;
 @class SLAlbumRowLayout;

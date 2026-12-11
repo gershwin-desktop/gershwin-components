@@ -10,9 +10,16 @@
 #import "SLTagSync.h"
 #import "SLConverter.h"
 #import "SLPodcastCenter.h"
+#import "SLLayout.h"
 
-static const CGFloat kWidth = 480;
-static const CGFloat kTabHeight = 340;
+// The width of each tab's pane; the window is as tall as the tallest
+static const CGFloat kPaneWidth = 480;
+static const CGFloat kShufflePopUpWidth = 160;
+static const CGFloat kConvertPopUpWidth = 140;
+static const CGFloat kBitRatePopUpWidth = 110;
+static const CGFloat kCrossfadeSliderWidth = 200;
+// Room for the longest value the crossfade label shows
+static const CGFloat kCrossfadeLabelWidth = 90;
 
 @implementation SLPreferencesWindow
 {
@@ -50,87 +57,49 @@ static const CGFloat kTabHeight = 340;
 
 #pragma mark - Building
 
-- (NSTextField *)label:(NSString *)text frame:(NSRect)frame
+- (NSButton *)check:(NSString *)title action:(SEL)action
 {
-    NSTextField *label = [[NSTextField alloc] initWithFrame:frame];
-    [label setStringValue:text];
-    [label setEditable:NO];
-    [label setSelectable:NO];
-    [label setBordered:NO];
-    [label setDrawsBackground:NO];
-    return label;
+    return SLMakeCheckbox(title, self, action);
 }
 
-- (NSTextField *)note:(NSString *)text frame:(NSRect)frame
+- (SLFormView *)pane
 {
-    NSTextField *note = [self label:text frame:frame];
-    [note setFont:[NSFont systemFontOfSize:10]];
-    [note setTextColor:[NSColor darkGrayColor]];
-    return note;
-}
-
-- (NSButton *)check:(NSString *)title frame:(NSRect)frame action:(SEL)action
-{
-    NSButton *check = [[NSButton alloc] initWithFrame:frame];
-    [check setButtonType:NSSwitchButton];
-    [check setTitle:title];
-    [check setTarget:self];
-    [check setAction:action];
-    return check;
-}
-
-- (NSButton *)button:(NSString *)title frame:(NSRect)frame action:(SEL)action
-{
-    NSButton *button = [[NSButton alloc] initWithFrame:frame];
-    [button setTitle:title];
-    [button setBezelStyle:NSRoundedBezelStyle];
-    [button setTarget:self];
-    [button setAction:action];
-    return button;
+    return [[SLFormView alloc] initWithWidth:kPaneWidth margin:METRICS_SPACE_16];
 }
 
 - (NSView *)buildGeneral
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWidth - 20, kTabHeight)];
-    CGFloat y = kTabHeight - 50;
-    [v addSubview:[self label:@"Shuffle by:" frame:NSMakeRect(16, y + 3, 120, 18)]];
-    _shufflePopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(140, y, 160, 24) pullsDown:NO];
-    [_shufflePopUp addItemsWithTitles:@[@"Songs", @"Albums", @"Groupings"]];
-    [_shufflePopUp setTarget:self];
-    [_shufflePopUp setAction:@selector(shuffleModeChosen:)];
-    [v addSubview:_shufflePopUp];
-    y -= 24;
-    [v addSubview:[self note:@"Albums and groupings keep their songs together, in order."
-                       frame:NSMakeRect(140, y, 320, 16)]];
-    y -= 40;
-    _composerCheck = [self check:@"Show Composer in the column browser"
-                           frame:NSMakeRect(16, y, 400, 22) action:@selector(composerToggled:)];
-    [v addSubview:_composerCheck];
-    y -= 40;
+    SLFormView *v = [self pane];
+    _shufflePopUp = SLMakePopUp(@[@"Songs", @"Albums", @"Groupings"], kShufflePopUpWidth,
+                                self, @selector(shuffleModeChosen:));
+    [v addLabel:@"Shuffle by:" controls:@[_shufflePopUp]];
+    [v addNote:@"Albums and groupings keep their songs together, in order."
+             x:[v xOf:_shufflePopUp]];
+    [v addSpace:METRICS_SPACE_20];
+    _composerCheck = [self check:@"Show Composer in the column browser" action:@selector(composerToggled:)];
+    [v addView:_composerCheck x:0];
+    [v addSpace:METRICS_SPACE_20];
     _podcastCheck = [self check:@"Download new podcast episodes automatically"
-                          frame:NSMakeRect(16, y, 400, 22) action:@selector(podcastDownloadToggled:)];
-    [v addSubview:_podcastCheck];
-    y -= 20;
-    [v addSubview:[self note:@"Podcasts are checked for new episodes every hour."
-                       frame:NSMakeRect(36, y, 420, 16)]];
+                         action:@selector(podcastDownloadToggled:)];
+    [v addView:_podcastCheck x:0];
+    [v addNote:@"Podcasts are checked for new episodes every hour." x:METRICS_CHECKBOX_TITLE_INDENT];
+    [v finish];
     return v;
 }
 
 - (NSView *)buildPlayback
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWidth - 20, kTabHeight)];
-    CGFloat y = kTabHeight - 50;
+    SLFormView *v = [self pane];
     _fadeCheck = [self check:@"Fade in and out when pausing, stopping and switching"
-                       frame:NSMakeRect(16, y, 440, 22) action:@selector(fadeToggled:)];
-    [v addSubview:_fadeCheck];
-    y -= 20;
-    [v addSubview:[self note:@"Also when quitting while something plays, and for radio and podcasts."
-                       frame:NSMakeRect(36, y, 420, 16)]];
-    y -= 44;
-    _crossfadeCheck = [self check:@"Crossfade songs:" frame:NSMakeRect(16, y, 140, 22)
-                           action:@selector(crossfadeToggled:)];
-    [v addSubview:_crossfadeCheck];
-    _crossfadeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(160, y, 200, 22)];
+                      action:@selector(fadeToggled:)];
+    [v addView:_fadeCheck x:0];
+    [v addNote:@"Also when quitting while something plays, and for radio and podcasts."
+             x:METRICS_CHECKBOX_TITLE_INDENT];
+    [v addSpace:METRICS_SPACE_20];
+
+    _crossfadeCheck = [self check:@"Crossfade songs:" action:@selector(crossfadeToggled:)];
+    _crossfadeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, kCrossfadeSliderWidth,
+                                                                  METRICS_SLIDER_HEIGHT)];
     [_crossfadeSlider setMinValue:1];
     [_crossfadeSlider setMaxValue:12];
     // What crossfading starts with when switched on
@@ -138,97 +107,109 @@ static const CGFloat kTabHeight = 340;
     [_crossfadeSlider setContinuous:YES];
     [_crossfadeSlider setTarget:self];
     [_crossfadeSlider setAction:@selector(crossfadeMoved:)];
-    [v addSubview:_crossfadeSlider];
-    _crossfadeLabel = [self label:@"" frame:NSMakeRect(368, y + 2, 90, 18)];
-    [v addSubview:_crossfadeLabel];
-    y -= 22;
-    [v addSubview:[self note:@"1 second                                       12 seconds"
-                       frame:NSMakeRect(160, y, 220, 16)]];
-    y -= 44;
-    _levelingCheck = [self check:@"Level loudness" frame:NSMakeRect(16, y, 300, 22)
-                          action:@selector(levelingToggled:)];
-    [v addSubview:_levelingCheck];
-    y -= 20;
-    [v addSubview:[self note:@"Plays every song at the same loudness. Songs are measured once, in the background."
-                       frame:NSMakeRect(36, y, 420, 16)]];
-    y -= 44;
-    [v addSubview:[self button:@"Equalizer..." frame:NSMakeRect(16, y, 120, 28)
-                        action:@selector(showEqualizer:)]];
+    _crossfadeLabel = SLMakeLabel(@"", nil);
+    [_crossfadeLabel setFrameSize:NSMakeSize(kCrossfadeLabelWidth, NSHeight([_crossfadeLabel frame]))];
+    // The checkbox is the row's label: the slider and its value follow it
+    CGFloat top = v.y;
+    [v addView:_crossfadeCheck x:0];
+    CGFloat sliderX = NSWidth([_crossfadeCheck frame]) + METRICS_SPACE_8;
+    v.y = top;
+    [v addView:_crossfadeSlider x:sliderX];
+    v.y = top;
+    [v addView:_crossfadeLabel x:sliderX + kCrossfadeSliderWidth + METRICS_SPACE_8];
+    v.y = top + METRICS_SLIDER_HEIGHT;
+    NSTextField *shortest = SLMakeLabel(@"1 second", METRICS_FONT_LABEL_10);
+    NSTextField *longest = SLMakeLabel(@"12 seconds", METRICS_FONT_LABEL_10);
+    [v addView:shortest x:sliderX];
+    v.y -= NSHeight([shortest frame]);
+    [v addView:longest x:sliderX + kCrossfadeSliderWidth - NSWidth([longest frame])];
+    [v addSpace:METRICS_SPACE_20];
+
+    _levelingCheck = [self check:@"Level loudness" action:@selector(levelingToggled:)];
+    [v addView:_levelingCheck x:0];
+    [v addNote:@"Plays every song at the same loudness. Songs are measured once, in the background."
+             x:METRICS_CHECKBOX_TITLE_INDENT];
+    [v addSpace:METRICS_SPACE_20];
+    [v addView:SLMakePushButton(@"Equalizer...", self, @selector(showEqualizer:)) x:0];
+    [v finish];
     return v;
 }
 
 - (NSView *)buildAdvanced
 {
-    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWidth - 20, kTabHeight)];
-    CGFloat y = kTabHeight - 40;
-    [v addSubview:[self label:@"Music folder location:" frame:NSMakeRect(16, y, 300, 18)]];
-    y -= 28;
-    _folderField = [self label:@"" frame:NSMakeRect(16, y, kWidth - 60, 20)];
+    SLFormView *v = [self pane];
+    [v addView:SLMakeLabel(@"Music folder location:", nil) x:0];
+    [v addSpace:METRICS_SPACE_8];
+    _folderField = SLMakeLabel(@"", nil);
+    [_folderField setFrameSize:NSMakeSize([v rowWidth], METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [_folderField setBordered:YES];
     [_folderField setDrawsBackground:YES];
     [_folderField setBackgroundColor:[NSColor whiteColor]];
+    [[_folderField cell] setWraps:NO];
     [[_folderField cell] setLineBreakMode:NSLineBreakByTruncatingMiddle];
-    [v addSubview:_folderField];
-    y -= 36;
-    [v addSubview:[self button:@"Change..." frame:NSMakeRect(kWidth - 244, y, 96, 28)
-                        action:@selector(changeFolder:)]];
-    [v addSubview:[self button:@"Reset" frame:NSMakeRect(kWidth - 144, y, 96, 28)
-                        action:@selector(resetFolder:)]];
-    y -= 44;
+    [v addView:_folderField x:0];
+    [v addSpace:METRICS_BUTTON_VERT_INTERSPACE];
+    // Reset is the alternate to Change..., so it goes to its left
+    NSButton *reset = SLMakePushButton(@"Reset", self, @selector(resetFolder:));
+    NSButton *change = SLMakePushButton(@"Change...", self, @selector(changeFolder:));
+    CGFloat top = v.y;
+    [v addView:change x:[v rowWidth] - NSWidth([change frame])];
+    v.y = top;
+    [v addView:reset x:[v xOf:change] - METRICS_BUTTON_HORIZ_INTERSPACE - NSWidth([reset frame])];
+    [v addSpace:METRICS_SPACE_20];
+
     _copyCheck = [self check:@"Copy files to the music folder when adding to the library"
-                       frame:NSMakeRect(16, y, 440, 22) action:@selector(copyToggled:)];
-    [v addSubview:_copyCheck];
-    y -= 30;
-    _organizeCheck = [self check:@"Keep the music folder organized"
-                           frame:NSMakeRect(16, y, 440, 22) action:@selector(organizeToggled:)];
-    [v addSubview:_organizeCheck];
-    y -= 20;
-    [v addSubview:[self note:@"Files in it are named after their songs and kept in artist and album folders."
-                       frame:NSMakeRect(36, y, 420, 16)]];
-    y -= 34;
+                      action:@selector(copyToggled:)];
+    [v addView:_copyCheck x:0];
+    [v addSpace:METRICS_RADIO_BUTTON_LINE_SPACING - METRICS_RADIO_BUTTON_SIZE];
+    _organizeCheck = [self check:@"Keep the music folder organized" action:@selector(organizeToggled:)];
+    [v addView:_organizeCheck x:0];
+    [v addNote:@"Files in it are named after their songs and kept in artist and album folders."
+             x:METRICS_CHECKBOX_TITLE_INDENT];
+    [v addSpace:METRICS_SPACE_20];
     _writeTagsCheck = [self check:@"Write changes to song information into the files"
-                            frame:NSMakeRect(16, y, 440, 22) action:@selector(writeTagsToggled:)];
-    [v addSubview:_writeTagsCheck];
-    y -= 20;
-    [v addSubview:[self note:@"Other programs then see the same names. MP3, AAC, FLAC, Vorbis and Opus files."
-                       frame:NSMakeRect(36, y, 420, 16)]];
-    y -= 40;
-    [v addSubview:[self label:@"Convert songs to:" frame:NSMakeRect(16, y + 3, 120, 18)]];
-    _convertPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(140, y, 140, 24) pullsDown:NO];
+                           action:@selector(writeTagsToggled:)];
+    [v addView:_writeTagsCheck x:0];
+    [v addNote:@"Other programs then see the same names. MP3, AAC, FLAC, Vorbis and Opus files."
+             x:METRICS_CHECKBOX_TITLE_INDENT];
+    [v addSpace:METRICS_SPACE_20];
+
+    _convertPopUp = SLMakePopUp(@[], kConvertPopUpWidth, self, @selector(convertFormatChosen:));
     for (NSNumber *format in [SLConverter availableFormats]) {
         [_convertPopUp addItemWithTitle:[SLConverter nameOfFormat:(SLAudioFormat)[format integerValue]]];
         [[_convertPopUp lastItem] setTag:[format integerValue]];
     }
-    [_convertPopUp setTarget:self];
-    [_convertPopUp setAction:@selector(convertFormatChosen:)];
-    [v addSubview:_convertPopUp];
-    _bitRatePopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(290, y, 110, 24) pullsDown:NO];
+    _bitRatePopUp = SLMakePopUp(@[], kBitRatePopUpWidth, self, @selector(convertFormatChosen:));
     for (NSNumber *kbps in [SLConverter bitRates]) {
         [_bitRatePopUp addItemWithTitle:[NSString stringWithFormat:@"%@ kbps", kbps]];
         [[_bitRatePopUp lastItem] setTag:[kbps integerValue]];
     }
-    [_bitRatePopUp setTarget:self];
-    [_bitRatePopUp setAction:@selector(convertFormatChosen:)];
-    [v addSubview:_bitRatePopUp];
+    [v addLabel:@"Convert songs to:" controls:@[_convertPopUp, _bitRatePopUp]];
+    [v finish];
     return v;
 }
 
 - (void)build
 {
-    _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kWidth, kTabHeight + 50)
+    NSArray *panes = @[[self buildGeneral], [self buildPlayback], [self buildAdvanced]];
+    // Every pane as tall as the tallest, so their rows start at the top
+    CGFloat height = 0;
+    for (NSView *pane in panes) {
+        height = MAX(height, NSHeight([pane frame]));
+    }
+    for (NSView *pane in panes) {
+        [pane setFrameSize:NSMakeSize(kPaneWidth, height)];
+    }
+    NSTabView *tabs = SLMakeTabView(@[@"General", @"Playback", @"Advanced"], panes);
+    NSSize size = NSMakeSize(NSWidth([tabs frame]) + 2 * METRICS_CONTENT_SIDE_MARGIN,
+                             METRICS_SPACE_12 + NSHeight([tabs frame]) + METRICS_CONTENT_BOTTOM_MARGIN);
+    _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, size.width, size.height)
                                         styleMask:NSTitledWindowMask | NSClosableWindowMask
                                           backing:NSBackingStoreBuffered defer:NO];
     [_panel setTitle:@"Preferences"];
     [_panel setReleasedWhenClosed:NO];
-    NSTabView *tabs = [[NSTabView alloc] initWithFrame:NSMakeRect(4, 8, kWidth - 8, kTabHeight + 34)];
-    NSArray *pages = @[@[@"General", [self buildGeneral]], @[@"Playback", [self buildPlayback]],
-                       @[@"Advanced", [self buildAdvanced]]];
-    for (NSArray *page in pages) {
-        NSTabViewItem *item = [[NSTabViewItem alloc] initWithIdentifier:page[0]];
-        [item setLabel:page[0]];
-        [item setView:page[1]];
-        [tabs addTabViewItem:item];
-    }
+    // The tabs METRICS_SPACE_12 below the top edge, the pane inset by the margins
+    [tabs setFrameOrigin:NSMakePoint(METRICS_CONTENT_SIDE_MARGIN, METRICS_CONTENT_BOTTOM_MARGIN)];
     [[_panel contentView] addSubview:tabs];
 }
 

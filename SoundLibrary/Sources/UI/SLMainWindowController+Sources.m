@@ -299,7 +299,7 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
      forTableColumn:(NSTableColumn *)column item:(id)item
 {
     SLSourceItem *source = item;
-    [cell setFont:source.group ? [NSFont boldSystemFontOfSize:10] : [NSFont systemFontOfSize:12]];
+    [cell setFont:source.group ? METRICS_FONT_LABEL_BOLD_10 : METRICS_FONT_SYSTEM_REGULAR_13];
     [cell setTextColor:source.group ? [NSColor colorWithCalibratedWhite:0.4 alpha:1]
                                     : [NSColor blackColor]];
     if (![cell isKindOfClass:[SLImageTextCell class]]) {

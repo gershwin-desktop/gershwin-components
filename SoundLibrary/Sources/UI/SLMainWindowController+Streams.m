@@ -32,11 +32,11 @@
         [[c headerCell] setStringValue:spec[1]];
         [c setWidth:[spec[2] doubleValue]];
         [c setEditable:NO];
-        [[c dataCell] setFont:[NSFont systemFontOfSize:11]];
+        [[c dataCell] setFont:METRICS_FONT_SYSTEM_REGULAR_11];
         [t addTableColumn:c];
     }
     [t setColumnAutoresizingStyle:NSTableViewLastColumnOnlyAutoresizingStyle];
-    [t setRowHeight:17];
+    [t setRowHeight:METRICS_SMALL_ROW_HEIGHT];
     [t setActions:self];
     [t setDataSource:self];
     [t setDelegate:self];

@@ -5,6 +5,7 @@
  */
 
 #import "SLPrompt.h"
+#import "SLLayout.h"
 
 @interface SLPromptButtons : NSObject
 @end
@@ -16,59 +17,73 @@
 }
 @end
 
-static void addButtons(NSView *content, SLPromptButtons *target, NSString *okTitle)
+static NSArray *addButtons(NSView *content, SLPromptButtons *target, NSString *okTitle)
 {
-    NSArray *buttons = @[@[@"Cancel", @(NSModalResponseCancel), @"\e", @228],
-                         @[okTitle, @(NSModalResponseOK), @"\r", @328]];
-    for (NSArray *b in buttons) {
-        NSButton *button = [[NSButton alloc] initWithFrame:NSMakeRect([b[3] doubleValue], 12, 96, 28)];
-        [button setTitle:b[0]];
-        [button setBezelStyle:NSRoundedBezelStyle];
-        [button setTag:[b[1] integerValue]];
-        [button setKeyEquivalent:b[2]];
-        [button setTarget:target];
-        [button setAction:@selector(end:)];
+    NSButton *cancel = SLMakePushButton(@"Cancel", target, @selector(end:));
+    [cancel setTag:NSModalResponseCancel];
+    [cancel setKeyEquivalent:@"\e"];
+    NSButton *ok = SLMakePushButton(okTitle, target, @selector(end:));
+    [ok setTag:NSModalResponseOK];
+    [ok setKeyEquivalent:@"\r"];
+    NSArray *buttons = @[cancel, ok];
+    for (NSButton *button in buttons) {
         [content addSubview:button];
     }
+    SLPlaceButtonsAtLowerRight(buttons, NSWidth([content bounds]));
+    return buttons;
+}
+
+// Below a dialog's controls: the gap, the buttons and the bottom margin
+static CGFloat buttonRowHeight(void)
+{
+    return METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
 }
 
 static NSInteger runPanel(NSPanel *panel, NSWindow *over)
 {
     NSRect parent = over ? [over frame] : [[NSScreen mainScreen] visibleFrame];
+    // Where an alert comes down: centered, a little below the top
     [panel setFrameOrigin:NSMakePoint(NSMidX(parent) - NSWidth([panel frame]) / 2,
-                                      NSMaxY(parent) - 100 - NSHeight([panel frame]))];
+                                      NSMaxY(parent) - METRICS_ICON_SIDE - NSHeight([panel frame]))];
     NSInteger answer = [NSApp runModalForWindow:panel];
     [panel orderOut:nil];
     return answer;
 }
 
-BOOL SLAskForChoices(NSWindow *over, NSString *title, NSString *message,
-                     NSArray *choices, NSMutableArray *checked, NSString *okTitle)
+static NSPanel *makePanel(NSString *title, CGFloat height)
 {
-    CGFloat height = 104 + 26 * [choices count];
-    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 440, height)
+    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, METRICS_WIN_MIN_WIDTH, height)
                                                 styleMask:NSTitledWindowMask
                                                   backing:NSBackingStoreBuffered defer:NO];
     [panel setTitle:title];
+    return panel;
+}
+
+BOOL SLAskForChoices(NSWindow *over, NSString *title, NSString *message,
+                     NSArray *choices, NSMutableArray *checked, NSString *okTitle)
+{
+    CGFloat inner = METRICS_WIN_MIN_WIDTH - 2 * METRICS_CONTENT_SIDE_MARGIN;
+    NSTextField *label = SLMakeLabel(message, nil);
+    CGFloat textHeight = SLLabelHeight(label, inner);
+    CGFloat boxesHeight = [choices count] > 0
+        ? ([choices count] - 1) * METRICS_RADIO_BUTTON_LINE_SPACING + METRICS_RADIO_BUTTON_SIZE : 0;
+    CGFloat height = METRICS_CONTENT_TOP_MARGIN + textHeight + METRICS_SPACE_16 + boxesHeight
+        + buttonRowHeight();
+    NSPanel *panel = makePanel(title, height);
     NSView *content = [panel contentView];
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(16, height - 52, 408, 36)];
-    [label setStringValue:message];
-    [label setEditable:NO];
-    [label setBordered:NO];
-    [label setDrawsBackground:NO];
-    [label setSelectable:NO];
-    [[label cell] setWraps:YES];
+    CGFloat y = height - METRICS_CONTENT_TOP_MARGIN - textHeight;
+    [label setFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y, inner, textHeight)];
     [content addSubview:label];
+    y -= METRICS_SPACE_16;
     NSMutableArray *boxes = [NSMutableArray array];
-    CGFloat y = height - 84;
     for (NSUInteger i = 0; i < [choices count]; i++) {
-        NSButton *box = [[NSButton alloc] initWithFrame:NSMakeRect(16, y, 408, 22)];
-        [box setButtonType:NSSwitchButton];
-        [box setTitle:choices[i]];
+        NSButton *box = SLMakeCheckbox(choices[i], nil, NULL);
+        [box setFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y - METRICS_RADIO_BUTTON_SIZE, inner,
+                                 METRICS_RADIO_BUTTON_SIZE)];
         [box setState:[checked[i] boolValue] ? NSOnState : NSOffState];
         [content addSubview:box];
         [boxes addObject:box];
-        y -= 26;
+        y -= METRICS_RADIO_BUTTON_LINE_SPACING;
     }
     SLPromptButtons *target = [[SLPromptButtons alloc] init];
     addButtons(content, target, okTitle);
@@ -86,18 +101,19 @@ BOOL SLAskForChoices(NSWindow *over, NSString *title, NSString *message,
 NSString *SLAskForText(NSWindow *over, NSString *title, NSString *prompt,
                        NSString *placeholder, NSString *initial, NSString *okTitle)
 {
-    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 440, 120)
-                                                styleMask:NSTitledWindowMask
-                                                  backing:NSBackingStoreBuffered defer:NO];
-    [panel setTitle:title];
+    CGFloat inner = METRICS_WIN_MIN_WIDTH - 2 * METRICS_CONTENT_SIDE_MARGIN;
+    NSTextField *label = SLMakeLabel(prompt, nil);
+    CGFloat textHeight = SLLabelHeight(label, inner);
+    CGFloat height = METRICS_CONTENT_TOP_MARGIN + textHeight + METRICS_SPACE_8
+        + METRICS_TEXT_INPUT_FIELD_HEIGHT + buttonRowHeight();
+    NSPanel *panel = makePanel(title, height);
     NSView *content = [panel contentView];
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 84, 408, 18)];
-    [label setStringValue:prompt];
-    [label setEditable:NO];
-    [label setBordered:NO];
-    [label setDrawsBackground:NO];
+    CGFloat y = height - METRICS_CONTENT_TOP_MARGIN - textHeight;
+    [label setFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y, inner, textHeight)];
     [content addSubview:label];
-    NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 56, 408, 22)];
+    y -= METRICS_SPACE_8 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y, inner,
+                                                                       METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     if (placeholder) {
         [[field cell] setPlaceholderString:placeholder];
     }

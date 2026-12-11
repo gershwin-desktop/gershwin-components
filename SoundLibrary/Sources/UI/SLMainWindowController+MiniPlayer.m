@@ -7,10 +7,15 @@
 #import "SLMainWindowController+Private.h"
 #import "SLPlaybackController.h"
 #import "SLGlyphs.h"
+#import "SLLayout.h"
 
 static NSString *const kMiniShownKey = @"SoundLibraryMiniPlayerShown";
 static const CGFloat kMiniWidth = 430;
-static const CGFloat kMiniHeight = 56;
+// The display, with METRICS_SPACE_8 around it, sets the window's height
+static const CGFloat kMiniDisplayHeight = 40;
+static const CGFloat kMiniPlayDiameter = 30;
+static const CGFloat kMiniSkipDiameter = 24;
+static const CGFloat kMiniVolumeWidth = 64;
 
 /// Quitting closes the windows too; that must not count as closing the
 /// mini player, which should be back at the next launch
@@ -23,29 +28,28 @@ static BOOL quitting;
 
 - (void)buildMiniPlayer
 {
-    NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(200, 600, kMiniWidth, kMiniHeight)
+    CGFloat height = kMiniDisplayHeight + 2 * METRICS_SPACE_8;
+    NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, kMiniWidth, height)
                                               styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                         | NSMiniaturizableWindowMask
                                                 backing:NSBackingStoreBuffered defer:NO];
     [w setTitle:@"SoundLibrary"];
     [w setReleasedWhenClosed:NO];
+    [w center];
     [w setFrameAutosaveName:@"SoundLibraryMiniPlayer"];
-    SLBottomBarView *bar = [[SLBottomBarView alloc] initWithFrame:NSMakeRect(0, 0, kMiniWidth, kMiniHeight)];
+    SLFitWindowKeepingPlace(w, NSMakeSize(kMiniWidth, height));
+    SLBottomBarView *bar = [[SLBottomBarView alloc] initWithFrame:NSMakeRect(0, 0, kMiniWidth, height)];
     [w setContentView:bar];
-
-    self.miniPrevious = [self transportButton:@"previous" diameter:24 action:@selector(previousTrack:)
-                                      toolTip:@"Previous song"];
-    [self.miniPrevious setFrameOrigin:NSMakePoint(10, 16)];
-    self.miniPlay = [self transportButton:@"play" diameter:30 action:@selector(playPause:) toolTip:@"Play"];
-    [self.miniPlay setFrameOrigin:NSMakePoint(37, 13)];
-    self.miniNext = [self transportButton:@"next" diameter:24 action:@selector(nextTrack:)
+    // Left to right, each centered on the window's middle: the buttons
+    // METRICS_SPACE_8 apart like toolbar buttons, then the volume and the
+    // display, set apart from them by METRICS_SPACE_12
+    self.miniPrevious = [self transportButton:@"previous" diameter:kMiniSkipDiameter
+                                       action:@selector(previousTrack:) toolTip:@"Previous song"];
+    self.miniPlay = [self transportButton:@"play" diameter:kMiniPlayDiameter action:@selector(playPause:)
+                                  toolTip:@"Play"];
+    self.miniNext = [self transportButton:@"next" diameter:kMiniSkipDiameter action:@selector(nextTrack:)
                                   toolTip:@"Next song"];
-    [self.miniNext setFrameOrigin:NSMakePoint(70, 16)];
-    [bar addSubview:self.miniPrevious];
-    [bar addSubview:self.miniPlay];
-    [bar addSubview:self.miniNext];
-
-    self.miniVolume = [[NSSlider alloc] initWithFrame:NSMakeRect(102, 19, 64, 18)];
+    self.miniVolume = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, kMiniVolumeWidth, METRICS_SLIDER_HEIGHT)];
     [[self.miniVolume cell] setControlSize:NSSmallControlSize];
     [self.miniVolume setMinValue:0];
     [self.miniVolume setMaxValue:1];
@@ -53,13 +57,20 @@ static BOOL quitting;
     [self.miniVolume setTarget:self];
     [self.miniVolume setAction:@selector(volumeChanged:)];
     [self.miniVolume setToolTip:@"Volume"];
-    [bar addSubview:self.miniVolume];
-
-    self.miniDisplay = [[SLStatusDisplay alloc] initWithFrame:NSMakeRect(176, 6, kMiniWidth - 186, kMiniHeight - 12)];
+    CGFloat x = METRICS_SPACE_8;
+    NSArray *row = @[self.miniPrevious, self.miniPlay, self.miniNext, self.miniVolume];
+    for (NSView *view in row) {
+        [view setFrameOrigin:NSMakePoint(x, floor((height - NSHeight([view frame])) / 2))];
+        [bar addSubview:view];
+        BOOL buttonFollows = view == self.miniPrevious || view == self.miniPlay;
+        x = NSMaxX([view frame]) + (buttonFollows ? METRICS_SPACE_8 : METRICS_SPACE_12);
+    }
+    self.miniDisplay = [[SLStatusDisplay alloc] initWithFrame:NSMakeRect(x, METRICS_SPACE_8,
+                                                                         kMiniWidth - METRICS_SPACE_8 - x,
+                                                                         kMiniDisplayHeight)];
     [self.miniDisplay setCompact:YES];
     [self.miniDisplay setDelegate:self];
     [bar addSubview:self.miniDisplay];
-
     self.miniWindow = w;
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(miniPlayerWillClose:)
                                                  name:NSWindowWillCloseNotification object:w];
@@ -110,8 +121,8 @@ static BOOL quitting;
         return;
     }
     NSString *glyph = s.playShowsPause ? @"pause" : @"play";
-    [self.miniPlay setImage:[SLGlyphs transportImage:glyph diameter:30 pressed:NO]];
-    [self.miniPlay setAlternateImage:[SLGlyphs transportImage:glyph diameter:30 pressed:YES]];
+    [self.miniPlay setImage:[SLGlyphs transportImage:glyph diameter:kMiniPlayDiameter pressed:NO]];
+    [self.miniPlay setAlternateImage:[SLGlyphs transportImage:glyph diameter:kMiniPlayDiameter pressed:YES]];
     [self.miniPlay setToolTip:s.playTitle];
     [self.miniPlay setEnabled:s.playEnabled];
     [self.miniNext setEnabled:s.nextEnabled];

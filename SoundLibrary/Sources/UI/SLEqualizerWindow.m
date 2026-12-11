@@ -8,10 +8,17 @@
 #import "SLEqualizer.h"
 #import "SLPlaybackController.h"
 #import "SLPrompt.h"
+#import "SLLayout.h"
 
 static NSString *const kManualName = @"Manual";
 static const NSInteger kMakePresetTag = 1;
 static const NSInteger kDeletePresetTag = 2;
+static const CGFloat kPresetPopUpWidth = 206;
+static const CGFloat kSliderLength = 130;
+// From one band's slider to the next; each band's name is this wide
+static const CGFloat kBandStep = 36;
+// Room for the longest mark of the scale, "+12 dB"
+static const CGFloat kScaleWidth = 40;
 
 @implementation SLEqualizerWindow
 {
@@ -33,22 +40,18 @@ static const NSInteger kDeletePresetTag = 2;
     return self;
 }
 
-static NSTextField *smallLabel(NSString *text, NSRect frame, NSTextAlignment alignment)
+static NSTextField *smallLabel(NSString *text, CGFloat width, NSTextAlignment alignment)
 {
-    NSTextField *label = [[NSTextField alloc] initWithFrame:frame];
-    [label setStringValue:text];
-    [label setEditable:NO];
-    [label setSelectable:NO];
-    [label setBordered:NO];
-    [label setDrawsBackground:NO];
+    NSTextField *label = SLMakeLabel(text, METRICS_FONT_LABEL_10);
     [label setAlignment:alignment];
-    [label setFont:[NSFont systemFontOfSize:9]];
+    [label setFrameSize:NSMakeSize(width, NSHeight([label frame]))];
     return label;
 }
 
-- (NSSlider *)verticalSliderAt:(CGFloat)x
+- (NSSlider *)verticalSlider
 {
-    NSSlider *slider = [[NSSlider alloc] initWithFrame:NSMakeRect(x, 40, 22, 130)];
+    // Upright, a slider is as wide as one lying down is high
+    NSSlider *slider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, METRICS_SLIDER_HEIGHT, kSliderLength)];
     [slider setMinValue:-SLEqualizerRange];
     [slider setMaxValue:SLEqualizerRange];
     [slider setDoubleValue:0];
@@ -60,7 +63,17 @@ static NSTextField *smallLabel(NSString *text, NSRect frame, NSTextAlignment ali
 
 - (void)build
 {
-    _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 470, 230)
+    NSArray *names = @[@"32", @"64", @"125", @"250", @"500", @"1K", @"2K", @"4K", @"8K", @"16K"];
+    CGFloat preampX = METRICS_CONTENT_SIDE_MARGIN + kScaleWidth + METRICS_SPACE_8;
+    // The preamp stands apart from the bands it feeds
+    CGFloat firstBandX = preampX + METRICS_SLIDER_HEIGHT + METRICS_SPACE_24;
+    CGFloat width = firstBandX + (SLEqualizerBandCount - 1) * kBandStep + METRICS_SLIDER_HEIGHT
+        + METRICS_CONTENT_SIDE_MARGIN;
+    CGFloat nameHeight = NSHeight([smallLabel(@"32", kBandStep, NSCenterTextAlignment) frame]);
+    CGFloat sliderY = METRICS_CONTENT_BOTTOM_MARGIN + nameHeight + METRICS_NOTE_GAP;
+    CGFloat lineY = sliderY + kSliderLength + METRICS_SPACE_16;
+    CGFloat height = lineY + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_TOP_MARGIN;
+    _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
                                         styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                   | NSUtilityWindowMask
                                           backing:NSBackingStoreBuffered defer:NO];
@@ -69,41 +82,48 @@ static NSTextField *smallLabel(NSString *text, NSRect frame, NSTextAlignment ali
     [_panel setHidesOnDeactivate:YES];
     [_panel setReleasedWhenClosed:NO];
     [_panel setFrameAutosaveName:@"SoundLibraryEqualizer"];
+    SLFitWindowKeepingPlace(_panel, NSMakeSize(width, height));
     NSView *content = [_panel contentView];
 
-    _onCheck = [[NSButton alloc] initWithFrame:NSMakeRect(14, 196, 60, 22)];
-    [_onCheck setButtonType:NSSwitchButton];
-    [_onCheck setTitle:@"On"];
-    [_onCheck setTarget:self];
-    [_onCheck setAction:@selector(toggleOn:)];
+    _onCheck = SLMakeCheckbox(@"On", self, @selector(toggleOn:));
+    [_onCheck setFrameOrigin:NSMakePoint(METRICS_CONTENT_SIDE_MARGIN,
+                                         lineY + floor((METRICS_BUTTON_HEIGHT - METRICS_RADIO_BUTTON_SIZE) / 2))];
     [content addSubview:_onCheck];
 
-    _presetPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(250, 194, 206, 24) pullsDown:NO];
-    [_presetPopUp setTarget:self];
-    [_presetPopUp setAction:@selector(presetChosen:)];
+    _presetPopUp = SLMakePopUp(@[], kPresetPopUpWidth, self, @selector(presetChosen:));
+    [_presetPopUp setFrameOrigin:NSMakePoint(width - METRICS_CONTENT_SIDE_MARGIN - kPresetPopUpWidth, lineY)];
     [content addSubview:_presetPopUp];
 
-    // The dB scale, beside the preamp
-    [content addSubview:smallLabel(@"+12 dB", NSMakeRect(6, 160, 40, 12), NSRightTextAlignment)];
-    [content addSubview:smallLabel(@"0 dB", NSMakeRect(6, 99, 40, 12), NSRightTextAlignment)];
-    [content addSubview:smallLabel(@"-12 dB", NSMakeRect(6, 38, 40, 12), NSRightTextAlignment)];
+    // The dB scale beside the preamp, its marks level with the knob at
+    // the top, middle and bottom of its travel
+    NSArray *marks = @[@"-12 dB", @"0 dB", @"+12 dB"];
+    CGFloat travel = kSliderLength - METRICS_SLIDER_HEIGHT;
+    for (NSUInteger i = 0; i < [marks count]; i++) {
+        NSTextField *mark = smallLabel(marks[i], kScaleWidth, NSRightTextAlignment);
+        CGFloat center = sliderY + METRICS_SLIDER_HEIGHT / 2 + travel * i / ([marks count] - 1);
+        [mark setFrameOrigin:NSMakePoint(METRICS_CONTENT_SIDE_MARGIN, floor(center - NSHeight([mark frame]) / 2))];
+        [content addSubview:mark];
+    }
 
-    _preampSlider = [self verticalSliderAt:54];
+    _preampSlider = [self verticalSlider];
+    [_preampSlider setFrameOrigin:NSMakePoint(preampX, sliderY)];
     [content addSubview:_preampSlider];
-    [content addSubview:smallLabel(@"Preamp", NSMakeRect(40, 20, 50, 14), NSCenterTextAlignment)];
+    NSTextField *preamp = smallLabel(@"Preamp", kBandStep + METRICS_SPACE_16, NSCenterTextAlignment);
+    [preamp setFrameOrigin:NSMakePoint(preampX + floor((METRICS_SLIDER_HEIGHT - NSWidth([preamp frame])) / 2),
+                                       METRICS_CONTENT_BOTTOM_MARGIN)];
+    [content addSubview:preamp];
 
-    NSBox *line = [[NSBox alloc] initWithFrame:NSMakeRect(96, 40, 1, 130)];
-    [line setBoxType:NSBoxSeparator];
-    [content addSubview:line];
-
-    NSArray *names = @[@"32", @"64", @"125", @"250", @"500", @"1K", @"2K", @"4K", @"8K", @"16K"];
     for (NSUInteger i = 0; i < SLEqualizerBandCount; i++) {
-        CGFloat x = 110 + i * 35;
-        NSSlider *slider = [self verticalSliderAt:x];
+        CGFloat x = firstBandX + i * kBandStep;
+        NSSlider *slider = [self verticalSlider];
+        [slider setFrameOrigin:NSMakePoint(x, sliderY)];
         [slider setTag:(NSInteger)i];
         [content addSubview:slider];
         [_bandSliders addObject:slider];
-        [content addSubview:smallLabel(names[i], NSMakeRect(x - 8, 20, 38, 14), NSCenterTextAlignment)];
+        NSTextField *name = smallLabel(names[i], kBandStep, NSCenterTextAlignment);
+        [name setFrameOrigin:NSMakePoint(x + floor((METRICS_SLIDER_HEIGHT - kBandStep) / 2),
+                                         METRICS_CONTENT_BOTTOM_MARGIN)];
+        [content addSubview:name];
     }
 }
 

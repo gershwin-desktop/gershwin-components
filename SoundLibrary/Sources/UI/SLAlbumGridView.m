@@ -5,6 +5,7 @@
  */
 
 #import "SLAlbumGridView.h"
+#import "SLLayout.h"
 #import "SLCovers.h"
 #import "SLPrintout.h"
 #include <math.h>
@@ -142,7 +143,7 @@ static const CGFloat kBadgeHeight = 18.0;
 // list of the classic jukebox showed unplayed episodes
 - (void)drawBadge:(NSString *)badge onCover:(NSRect)cover
 {
-    NSFont *font = [NSFont boldSystemFontOfSize:11];
+    NSFont *font = METRICS_FONT_SYSTEM_BOLD_11;
     NSDictionary *attrs = @{NSFontAttributeName: font, NSForegroundColorAttributeName: [NSColor whiteColor]};
     CGFloat textWidth = [badge sizeWithAttributes:attrs].width;
     CGFloat width = MAX(kBadgeHeight, ceil(textWidth) + 12);
@@ -163,7 +164,7 @@ static const CGFloat kBadgeHeight = 18.0;
     NSRectFill(dirty);
     if ([_items count] == 0 && _emptyMessage) {
         NSRect visible = [self visibleRect];
-        [self drawString:_emptyMessage font:[NSFont systemFontOfSize:13] color:[NSColor grayColor]
+        [self drawString:_emptyMessage font:METRICS_FONT_SYSTEM_REGULAR_13 color:[NSColor grayColor]
                   inRect:NSMakeRect(NSMinX(visible) + 20, NSMidY(visible) - 20, NSWidth(visible) - 40, 40)];
         return;
     }
@@ -202,10 +203,10 @@ static const CGFloat kBadgeHeight = 18.0;
         }
         // On the selection's color the captions read in white
         BOOL chosen = [_selection containsIndex:i];
-        [self drawString:item.title ?: @"" font:[NSFont boldSystemFontOfSize:11]
+        [self drawString:item.title ?: @"" font:METRICS_FONT_SYSTEM_BOLD_11
                    color:chosen ? [NSColor whiteColor] : [NSColor blackColor]
                   inRect:NSMakeRect(NSMinX(cell) + 4, NSMaxY(cover) + 5, kCellWidth - 8, 15)];
-        [self drawString:item.subtitle ?: @"" font:[NSFont systemFontOfSize:11]
+        [self drawString:item.subtitle ?: @"" font:METRICS_FONT_SYSTEM_REGULAR_11
                    color:chosen ? [NSColor colorWithCalibratedWhite:0.92 alpha:1] : [NSColor darkGrayColor]
                   inRect:NSMakeRect(NSMinX(cell) + 4, NSMaxY(cover) + 20, kCellWidth - 8, 15)];
         if ([item.badge length] > 0) {

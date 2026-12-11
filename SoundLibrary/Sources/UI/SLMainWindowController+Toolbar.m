@@ -10,9 +10,7 @@
 #import "AppearanceMetrics.h"
 
 static NSString *const kToolbarIdentifier = @"SoundLibraryMainToolbar";
-static NSString *const kPreviousItem = @"SoundLibraryPrevious";
-static NSString *const kPlayItem = @"SoundLibraryPlay";
-static NSString *const kNextItem = @"SoundLibraryNext";
+static NSString *const kTransportItem = @"SoundLibraryTransport";
 static NSString *const kVolumeItem = @"SoundLibraryVolume";
 static NSString *const kDisplayItem = @"SoundLibraryDisplay";
 static NSString *const kViewModeItem = @"SoundLibraryViewMode";
@@ -24,7 +22,7 @@ static NSString *const kSearchItem = @"SoundLibrarySearch";
 static const CGFloat kDisplayMinWidth = 200.0;
 static const CGFloat kDisplayMaxWidth = 520.0;
 static const CGFloat kSearchWidth = 150.0;
-static const CGFloat kVolumeIconSize = 14.0;
+static const CGFloat kVolumeIconSize = METRICS_BEVEL_ICON_SIDE;
 
 @implementation SLMainWindowController (Toolbar)
 
@@ -36,8 +34,20 @@ static const CGFloat kVolumeIconSize = 14.0;
     // could not, so the set is fixed; whether it is shown is remembered
     [toolbar setAllowsUserCustomization:NO];
     [toolbar setAutosavesConfiguration:YES];
-    if ([[NSUserDefaults standardUserDefaults] objectForKey:configKey] == nil) {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSDictionary *saved = [defaults dictionaryForKey:configKey];
+    if (saved == nil) {
         [toolbar setDisplayMode:NSToolbarDisplayModeIconOnly];
+    } else {
+        // The toolbar would show the items saved with it, which a later
+        // version may no longer have; the set is fixed, so it is always
+        // the current one
+        NSArray *items = [self toolbarDefaultItemIdentifiers:toolbar];
+        if (![saved[@"items"] isEqual:items]) {
+            NSMutableDictionary *current = [saved mutableCopy];
+            current[@"items"] = items;
+            [defaults setObject:current forKey:configKey];
+        }
     }
     [toolbar setDelegate:self];
     return toolbar;
@@ -65,17 +75,39 @@ static const CGFloat kVolumeIconSize = 14.0;
     return item;
 }
 
+// The toolbar puts space of its own between items; the transport
+// buttons share one item, so they can go METRICS_SPACE_8 apart
+- (NSView *)transportView
+{
+    NSArray *buttons = @[self.previousButton, self.playButton, self.nextButton];
+    CGFloat width = 0;
+    CGFloat height = 0;
+    for (NSButton *button in buttons) {
+        width += NSWidth([button frame]);
+        height = MAX(height, NSHeight([button frame]));
+    }
+    width += ([buttons count] - 1) * METRICS_SPACE_8;
+    NSView *view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, height)];
+    CGFloat x = 0;
+    for (NSButton *button in buttons) {
+        [button setFrameOrigin:NSMakePoint(x, floor((height - NSHeight([button frame])) / 2))];
+        [view addSubview:button];
+        x = NSMaxX([button frame]) + METRICS_SPACE_8;
+    }
+    return view;
+}
+
 - (NSView *)volumeView
 {
     CGFloat sliderWidth = NSWidth([self.volumeSlider frame]);
     CGFloat sliderHeight = NSHeight([self.volumeSlider frame]);
-    CGFloat width = 2 * (kVolumeIconSize + METRICS_SPACE_8 / 2) + sliderWidth;
+    CGFloat width = 2 * (kVolumeIconSize + METRICS_SPACE_8) + sliderWidth;
     NSView *view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, sliderHeight)];
     CGFloat iconY = floor((sliderHeight - kVolumeIconSize) / 2);
     NSImageView *low = [[NSImageView alloc] initWithFrame:NSMakeRect(0, iconY, kVolumeIconSize, kVolumeIconSize)];
     [low setImage:[SLGlyphs imageNamed:@"volumeLow" size:kVolumeIconSize color:nil]];
     [view addSubview:low];
-    [self.volumeSlider setFrameOrigin:NSMakePoint(kVolumeIconSize + METRICS_SPACE_8 / 2, 0)];
+    [self.volumeSlider setFrameOrigin:NSMakePoint(kVolumeIconSize + METRICS_SPACE_8, 0)];
     [view addSubview:self.volumeSlider];
     NSImageView *high = [[NSImageView alloc] initWithFrame:NSMakeRect(width - kVolumeIconSize, iconY,
                                                                       kVolumeIconSize, kVolumeIconSize)];
@@ -87,14 +119,8 @@ static const CGFloat kVolumeIconSize = 14.0;
 - (NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSString *)identifier
  willBeInsertedIntoToolbar:(BOOL)flag
 {
-    if ([identifier isEqual:kPreviousItem]) {
-        return [self toolbarItem:identifier label:@"Previous" view:self.previousButton];
-    }
-    if ([identifier isEqual:kPlayItem]) {
-        return [self toolbarItem:identifier label:@"Play" view:self.playButton];
-    }
-    if ([identifier isEqual:kNextItem]) {
-        return [self toolbarItem:identifier label:@"Next" view:self.nextButton];
+    if ([identifier isEqual:kTransportItem]) {
+        return [self toolbarItem:identifier label:@"Controls" view:[self transportView]];
     }
     if ([identifier isEqual:kVolumeItem]) {
         return [self toolbarItem:identifier label:@"Volume" view:[self volumeView]];
@@ -123,7 +149,7 @@ static const CGFloat kVolumeIconSize = 14.0;
 - (NSArray *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar
 {
     // The display between flexible spaces stays in the middle
-    return @[kPreviousItem, kPlayItem, kNextItem, kVolumeItem, NSToolbarFlexibleSpaceItemIdentifier,
+    return @[kTransportItem, kVolumeItem, NSToolbarFlexibleSpaceItemIdentifier,
              kDisplayItem, NSToolbarFlexibleSpaceItemIdentifier, kViewModeItem, kSearchItem];
 }
 

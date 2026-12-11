@@ -6,9 +6,21 @@
 
 #import "SLSmartPlaylistEditor.h"
 #import "SLSmartRules.h"
+#import "SLLayout.h"
 
-static const CGFloat kRowHeight = 30;
 static const CGFloat kWidth = 640;
+// Every line of the editor is as tall as its text fields; the pop-up
+// buttons and checkboxes are centered on it
+static const CGFloat kLineHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
+static const CGFloat kMatchPopUpWidth = 70;
+static const CGFloat kFieldPopUpWidth = 130;
+static const CGFloat kOpPopUpWidth = 150;
+static const CGFloat kRangeEndWidth = 70;
+// A plus or minus sign with room for the button's round ends
+static const CGFloat kRuleButtonWidth = 28;
+static const CGFloat kLimitFieldWidth = 50;
+static const CGFloat kLimitUnitWidth = 90;
+static const CGFloat kOrderPopUpWidth = 200;
 
 /// The controls of one rule.
 @interface SLRuleRow : NSObject
@@ -49,85 +61,75 @@ static NSDateFormatter *ruleDateFormatter(void)
     NSTextField *_nameField;
     NSView *_bottomView;
     NSTextField *_matchRest;
+    NSTextField *_selectedBy;
+    NSTextField *_nameLabel;
+    NSArray *_buttons;
 }
 
-- (NSTextField *)labelWithString:(NSString *)s frame:(NSRect)frame
+// Places VIEW at X, centered on the line whose top is TOP
+static void placeOnLine(NSView *view, CGFloat x, CGFloat top)
 {
-    NSTextField *l = [[NSTextField alloc] initWithFrame:frame];
-    [l setStringValue:s];
-    [l setEditable:NO];
-    [l setSelectable:NO];
-    [l setBordered:NO];
-    [l setDrawsBackground:NO];
-    return l;
+    [view setFrameOrigin:NSMakePoint(x, top - kLineHeight + floor((kLineHeight - NSHeight([view frame])) / 2))];
 }
 
-- (NSPopUpButton *)popUpWithTitles:(NSArray *)titles frame:(NSRect)frame
+// The x just right of VIEW, SPACE away
+static CGFloat after(NSView *view, CGFloat space)
 {
-    NSPopUpButton *p = [[NSPopUpButton alloc] initWithFrame:frame pullsDown:NO];
-    [p addItemsWithTitles:titles];
-    return p;
+    return NSMaxX([view frame]) + space;
 }
 
-- (NSButton *)buttonWithTitle:(NSString *)title frame:(NSRect)frame action:(SEL)action
+- (NSButton *)buttonWithTitle:(NSString *)title width:(CGFloat)width action:(SEL)action
 {
-    NSButton *b = [[NSButton alloc] initWithFrame:frame];
+    NSButton *b = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, width, METRICS_BUTTON_HEIGHT)];
     [b setTitle:title];
+    [b setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [b setBezelStyle:NSRoundedBezelStyle];
     [b setTarget:self];
     [b setAction:action];
     return b;
 }
 
-- (NSButton *)checkWithTitle:(NSString *)title frame:(NSRect)frame
+- (NSTextField *)fieldWithWidth:(CGFloat)width
 {
-    NSButton *b = [[NSButton alloc] initWithFrame:frame];
-    [b setButtonType:NSSwitchButton];
-    [b setTitle:title];
-    return b;
+    return [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, width, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
 }
 
 - (void)buildPanel
 {
-    _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kWidth, 200)
+    _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kWidth, METRICS_WIN_MIN_HEIGHT)
                                         styleMask:NSTitledWindowMask
                                           backing:NSBackingStoreBuffered
                                             defer:NO];
     [_panel setTitle:@"Smart Playlist"];
     NSView *content = [_panel contentView];
 
-    _matchCheck = [self checkWithTitle:@"Match" frame:NSMakeRect(16, 0, 70, 22)];
+    _matchCheck = SLMakeCheckbox(@"Match", self, @selector(matchChanged:));
     [_matchCheck setState:NSOnState];
-    [_matchCheck setTarget:self];
-    [_matchCheck setAction:@selector(matchChanged:)];
-    _matchPopUp = [self popUpWithTitles:@[@"all", @"any"] frame:NSMakeRect(86, 0, 70, 24)];
-    _matchRest = [self labelWithString:@"of the following rules:" frame:NSMakeRect(162, 0, 220, 20)];
+    _matchPopUp = SLMakePopUp(@[@"all", @"any"], kMatchPopUpWidth, nil, NULL);
+    _matchRest = SLMakeLabel(@"of the following rules:", nil);
     for (NSView *v in @[_matchCheck, _matchPopUp, _matchRest]) {
         [content addSubview:v];
     }
 
-    _rulesView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWidth, kRowHeight)];
+    _rulesView = [[NSView alloc] initWithFrame:NSZeroRect];
     [content addSubview:_rulesView];
 
-    _bottomView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWidth, 150)];
-    _limitCheck = [self checkWithTitle:@"Limit to" frame:NSMakeRect(16, 118, 80, 22)];
-    [_limitCheck setTarget:self];
-    [_limitCheck setAction:@selector(limitChanged:)];
-    _limitField = [[NSTextField alloc] initWithFrame:NSMakeRect(98, 118, 50, 22)];
-    _limitUnit = [self popUpWithTitles:[SLSmartRules limitUnits] frame:NSMakeRect(154, 116, 90, 24)];
-    NSTextField *by = [self labelWithString:@"selected by" frame:NSMakeRect(250, 120, 80, 18)];
-    _limitOrder = [self popUpWithTitles:[SLSmartRules selectionOrders] frame:NSMakeRect(332, 116, 200, 24)];
-    _liveCheck = [self checkWithTitle:@"Live updating" frame:NSMakeRect(16, 88, 200, 22)];
-    NSTextField *nameLabel = [self labelWithString:@"Name:" frame:NSMakeRect(16, 56, 50, 18)];
-    _nameField = [[NSTextField alloc] initWithFrame:NSMakeRect(70, 54, kWidth - 86, 22)];
-    NSButton *cancel = [self buttonWithTitle:@"Cancel" frame:NSMakeRect(kWidth - 206, 12, 90, 28)
-                                      action:@selector(cancel:)];
+    _bottomView = [[NSView alloc] initWithFrame:NSZeroRect];
+    _limitCheck = SLMakeCheckbox(@"Limit to", self, @selector(limitChanged:));
+    _limitField = [self fieldWithWidth:kLimitFieldWidth];
+    _limitUnit = SLMakePopUp([SLSmartRules limitUnits], kLimitUnitWidth, nil, NULL);
+    _selectedBy = SLMakeLabel(@"selected by", nil);
+    _limitOrder = SLMakePopUp([SLSmartRules selectionOrders], kOrderPopUpWidth, nil, NULL);
+    _liveCheck = SLMakeCheckbox(@"Live updating", nil, NULL);
+    _nameLabel = SLMakeLabel(@"Name:", nil);
+    _nameField = [self fieldWithWidth:0];
+    NSButton *cancel = SLMakePushButton(@"Cancel", self, @selector(cancel:));
     [cancel setKeyEquivalent:@"\e"];
-    NSButton *ok = [self buttonWithTitle:@"OK" frame:NSMakeRect(kWidth - 106, 12, 90, 28)
-                                  action:@selector(ok:)];
+    NSButton *ok = SLMakePushButton(@"OK", self, @selector(ok:));
     [ok setKeyEquivalent:@"\r"];
-    for (NSView *v in @[_limitCheck, _limitField, _limitUnit, by, _limitOrder, _liveCheck,
-                        nameLabel, _nameField, cancel, ok]) {
+    _buttons = @[cancel, ok];
+    for (NSView *v in @[_limitCheck, _limitField, _limitUnit, _selectedBy, _limitOrder, _liveCheck,
+                        _nameLabel, _nameField, cancel, ok]) {
         [_bottomView addSubview:v];
     }
     [content addSubview:_bottomView];
@@ -136,22 +138,21 @@ static NSDateFormatter *ruleDateFormatter(void)
 - (SLRuleRow *)makeRow
 {
     SLRuleRow *row = [[SLRuleRow alloc] init];
-    row.view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWidth, kRowHeight)];
-    row.field = [self popUpWithTitles:[SLSmartRules fields] frame:NSMakeRect(16, 3, 130, 24)];
-    [row.field setTarget:self];
-    [row.field setAction:@selector(fieldChanged:)];
-    row.op = [self popUpWithTitles:@[] frame:NSMakeRect(150, 3, 150, 24)];
-    [row.op setTarget:self];
-    [row.op setAction:@selector(opChanged:)];
-    row.value = [[NSTextField alloc] initWithFrame:NSMakeRect(306, 4, 150, 22)];
-    row.toLabel = [self labelWithString:@"to" frame:NSMakeRect(460, 6, 20, 18)];
-    row.value2 = [[NSTextField alloc] initWithFrame:NSMakeRect(482, 4, 70, 22)];
-    row.removeButton = [self buttonWithTitle:@"-" frame:NSMakeRect(kWidth - 78, 3, 28, 24)
-                                      action:@selector(removeRule:)];
-    row.addButton = [self buttonWithTitle:@"+" frame:NSMakeRect(kWidth - 46, 3, 28, 24)
-                                   action:@selector(addRule:)];
+    row.view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWidth, kLineHeight)];
+    row.field = SLMakePopUp([SLSmartRules fields], kFieldPopUpWidth, self, @selector(fieldChanged:));
+    row.op = SLMakePopUp(@[], kOpPopUpWidth, self, @selector(opChanged:));
+    row.value = [self fieldWithWidth:0];
+    row.toLabel = SLMakeLabel(@"to", nil);
+    row.value2 = [self fieldWithWidth:kRangeEndWidth];
+    row.removeButton = [self buttonWithTitle:@"-" width:kRuleButtonWidth action:@selector(removeRule:)];
+    row.addButton = [self buttonWithTitle:@"+" width:kRuleButtonWidth action:@selector(addRule:)];
     [row.removeButton setToolTip:@"Remove this rule"];
     [row.addButton setToolTip:@"Add a rule"];
+    placeOnLine(row.field, METRICS_CONTENT_SIDE_MARGIN, kLineHeight);
+    placeOnLine(row.op, after(row.field, METRICS_SPACE_8), kLineHeight);
+    placeOnLine(row.addButton, kWidth - METRICS_CONTENT_SIDE_MARGIN - kRuleButtonWidth, kLineHeight);
+    placeOnLine(row.removeButton, NSMinX([row.addButton frame]) - METRICS_SPACE_8 - kRuleButtonWidth,
+                kLineHeight);
     for (NSView *v in @[row.field, row.op, row.value, row.toLabel, row.value2,
                         row.removeButton, row.addButton]) {
         [row.view addSubview:v];
@@ -201,7 +202,15 @@ static NSDateFormatter *ruleDateFormatter(void)
         hint = @"seconds";
     }
     [[row.value cell] setPlaceholderString:hint];
-    [row.value setFrame:NSMakeRect(306, 4, range ? 150 : 246, 22)];
+    // The value takes the line up to the buttons, sharing it with the
+    // range's end when there is one
+    CGFloat valueX = after(row.op, METRICS_SPACE_8);
+    CGFloat end = NSMinX([row.removeButton frame]) - METRICS_SPACE_16;
+    CGFloat rangeEnd = METRICS_SPACE_8 + NSWidth([row.toLabel frame]) + METRICS_SPACE_8 + kRangeEndWidth;
+    [row.value setFrameSize:NSMakeSize(end - valueX - (range ? rangeEnd : 0), METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    placeOnLine(row.value, valueX, kLineHeight);
+    placeOnLine(row.toLabel, after(row.value, METRICS_SPACE_8), kLineHeight);
+    placeOnLine(row.value2, after(row.toLabel, METRICS_SPACE_8), kLineHeight);
     [row.view setNeedsDisplay:YES];
 }
 
@@ -209,8 +218,14 @@ static NSDateFormatter *ruleDateFormatter(void)
 {
     NSUInteger count = [_rows count];
     BOOL enabled = [_matchCheck state] == NSOnState;
-    CGFloat rulesHeight = count * kRowHeight;
-    CGFloat height = 150 + rulesHeight + 44;
+    // The rules are one group: their lines go METRICS_BUTTON_VERT_INTERSPACE apart
+    CGFloat ruleStep = kLineHeight + METRICS_BUTTON_VERT_INTERSPACE;
+    CGFloat rulesHeight = count > 0 ? count * ruleStep - METRICS_BUTTON_VERT_INTERSPACE : 0;
+    // Below the rules: the limit, live updating, the name and the buttons
+    CGFloat bottomHeight = METRICS_SPACE_20 + kLineHeight + METRICS_RADIO_BUTTON_LINE_SPACING
+        + METRICS_SPACE_20 + kLineHeight + METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT
+        + METRICS_CONTENT_BOTTOM_MARGIN;
+    CGFloat height = METRICS_CONTENT_TOP_MARGIN + kLineHeight + METRICS_SPACE_16 + rulesHeight + bottomHeight;
     NSRect frame = [_panel frame];
     NSRect content = NSMakeRect(0, 0, kWidth, height);
     NSRect newFrame = [_panel frameRectForContentRect:content];
@@ -218,14 +233,20 @@ static NSDateFormatter *ruleDateFormatter(void)
     newFrame.origin.y = NSMaxY(frame) - newFrame.size.height;
     [_panel setFrame:newFrame display:NO];
 
-    [_bottomView setFrame:NSMakeRect(0, 0, kWidth, 150)];
-    [_rulesView setFrame:NSMakeRect(0, 150, kWidth, rulesHeight)];
+    CGFloat top = height - METRICS_CONTENT_TOP_MARGIN;
+    placeOnLine(_matchCheck, METRICS_CONTENT_SIDE_MARGIN, top);
+    placeOnLine(_matchPopUp, after(_matchCheck, METRICS_SPACE_8), top);
+    placeOnLine(_matchRest, after(_matchPopUp, METRICS_SPACE_8), top);
+    [_matchPopUp setEnabled:enabled];
+    top -= kLineHeight + METRICS_SPACE_16;
+
+    [_rulesView setFrame:NSMakeRect(0, top - rulesHeight, kWidth, rulesHeight)];
     NSUInteger i = 0;
     for (SLRuleRow *row in _rows) {
         if ([row.view superview] != _rulesView) {
             [_rulesView addSubview:row.view];
         }
-        [row.view setFrame:NSMakeRect(0, rulesHeight - (i + 1) * kRowHeight, kWidth, kRowHeight)];
+        [row.view setFrameOrigin:NSMakePoint(0, rulesHeight - i * ruleStep - kLineHeight)];
         // The last rule cannot go: a smart playlist needs one, or none at all
         [row.removeButton setEnabled:enabled && count > 1];
         for (NSControl *c in @[row.field, row.op, row.value, row.value2, row.addButton]) {
@@ -233,16 +254,24 @@ static NSDateFormatter *ruleDateFormatter(void)
         }
         i++;
     }
-    NSRect r = [_matchCheck frame];
-    r.origin.y = height - 34;
-    [_matchCheck setFrame:r];
-    r = [_matchPopUp frame];
-    r.origin.y = height - 35;
-    [_matchPopUp setFrame:r];
-    r = [_matchRest frame];
-    r.origin.y = height - 32;
-    [_matchRest setFrame:r];
-    [_matchPopUp setEnabled:enabled];
+
+    [_bottomView setFrame:NSMakeRect(0, 0, kWidth, bottomHeight)];
+    top = bottomHeight - METRICS_SPACE_20;
+    placeOnLine(_limitCheck, METRICS_CONTENT_SIDE_MARGIN, top);
+    placeOnLine(_limitField, after(_limitCheck, METRICS_SPACE_8), top);
+    placeOnLine(_limitUnit, after(_limitField, METRICS_SPACE_8), top);
+    placeOnLine(_selectedBy, after(_limitUnit, METRICS_SPACE_8), top);
+    placeOnLine(_limitOrder, after(_selectedBy, METRICS_SPACE_8), top);
+    // On the next checkbox baseline, under "Limit to"
+    top -= kLineHeight + METRICS_RADIO_BUTTON_LINE_SPACING - METRICS_RADIO_BUTTON_SIZE;
+    [_liveCheck setFrameOrigin:NSMakePoint(METRICS_CONTENT_SIDE_MARGIN, top - METRICS_RADIO_BUTTON_SIZE)];
+    top -= METRICS_RADIO_BUTTON_SIZE + METRICS_SPACE_20;
+    placeOnLine(_nameLabel, METRICS_CONTENT_SIDE_MARGIN, top);
+    CGFloat nameX = after(_nameLabel, METRICS_SPACE_8);
+    [_nameField setFrameSize:NSMakeSize(kWidth - METRICS_CONTENT_SIDE_MARGIN - nameX,
+                                        METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    placeOnLine(_nameField, nameX, top);
+    SLPlaceButtonsAtLowerRight(_buttons, kWidth);
     [self limitChanged:nil];
     [[_panel contentView] setNeedsDisplay:YES];
 }

@@ -8,10 +8,13 @@
 #import "SLPlaybackController.h"
 #import "SLLibraryStore.h"
 #import "SLGlyphs.h"
+#import "SLLayout.h"
 
-static const CGFloat kNowWidth = 460;
-static const CGFloat kNowHeight = 600;
 static const CGFloat kArtSize = 400;
+// The transport buttons, larger than the toolbar's, which a toolbar
+// limits in height
+static const CGFloat kNowPlayDiameter = 38;
+static const CGFloat kNowSkipDiameter = 30;
 
 /// A dark backdrop that lets the artwork stand out.
 @interface SLNowPlayingBackdrop : NSView
@@ -40,17 +43,13 @@ static const CGFloat kArtSize = 400;
 
 @end
 
-static NSTextField *nowPlayingLabel(NSRect frame, NSFont *font, NSColor *color)
+static NSTextField *nowPlayingLabel(NSFont *font, NSColor *color)
 {
-    NSTextField *f = [[NSTextField alloc] initWithFrame:frame];
-    [f setEditable:NO];
-    [f setSelectable:NO];
-    [f setBordered:NO];
-    [f setBezeled:NO];
-    [f setDrawsBackground:NO];
+    NSTextField *f = SLMakeLabel(@"", font);
+    [f setFrameSize:NSMakeSize(kArtSize, NSHeight([f frame]))];
     [f setAlignment:NSCenterTextAlignment];
-    [f setFont:font];
     [f setTextColor:color];
+    [[f cell] setWraps:NO];
     [[f cell] setLineBreakMode:NSLineBreakByTruncatingTail];
     [f setAutoresizingMask:NSViewWidthSizable];
     return f;
@@ -62,45 +61,59 @@ static NSTextField *nowPlayingLabel(NSRect frame, NSFont *font, NSColor *color)
 
 - (void)buildNowPlaying
 {
-    NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(240, 120, kNowWidth, kNowHeight)
+    NSTextField *title = nowPlayingLabel(METRICS_FONT_SYSTEM_BOLD_13, [NSColor whiteColor]);
+    NSTextField *detail = nowPlayingLabel(METRICS_FONT_SYSTEM_REGULAR_13,
+                                          [NSColor colorWithCalibratedWhite:0.75 alpha:1]);
+    NSTextField *time = nowPlayingLabel(METRICS_FONT_SYSTEM_REGULAR_11,
+                                        [NSColor colorWithCalibratedWhite:0.6 alpha:1]);
+    NSButton *previous = [self transportButton:@"previous" diameter:kNowSkipDiameter
+                                        action:@selector(previousTrack:) toolTip:@"Previous song"];
+    NSButton *play = [self transportButton:@"play" diameter:kNowPlayDiameter action:@selector(playPause:)
+                                   toolTip:@"Play"];
+    NSButton *next = [self transportButton:@"next" diameter:kNowSkipDiameter action:@selector(nextTrack:)
+                                   toolTip:@"Next song"];
+
+    // From the bottom: the buttons, the three lines of text, the artwork
+    // with as much space around it at the top as at the sides
+    CGFloat margin = METRICS_CONTENT_SIDE_MARGIN;
+    CGFloat width = kArtSize + 2 * margin;
+    CGFloat buttonsY = METRICS_CONTENT_BOTTOM_MARGIN;
+    CGFloat timeY = buttonsY + kNowPlayDiameter + METRICS_SPACE_16;
+    CGFloat detailY = timeY + NSHeight([time frame]) + METRICS_TITLE_MESSAGE_GAP;
+    CGFloat titleY = detailY + NSHeight([detail frame]) + METRICS_TITLE_MESSAGE_GAP;
+    CGFloat artY = titleY + NSHeight([title frame]) + METRICS_SPACE_16;
+    CGFloat height = artY + kArtSize + margin;
+
+    NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
                                               styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                         | NSMiniaturizableWindowMask
                                                 backing:NSBackingStoreBuffered defer:NO];
     [w setTitle:@"Now Playing"];
     [w setReleasedWhenClosed:NO];
+    [w center];
     [w setFrameAutosaveName:@"SoundLibraryNowPlaying"];
-    NSView *v = [[SLNowPlayingBackdrop alloc] initWithFrame:NSMakeRect(0, 0, kNowWidth, kNowHeight)];
+    SLFitWindowKeepingPlace(w, NSMakeSize(width, height));
+    NSView *v = [[SLNowPlayingBackdrop alloc] initWithFrame:NSMakeRect(0, 0, width, height)];
     [w setContentView:v];
 
-    CGFloat margin = (kNowWidth - kArtSize) / 2;
-    NSImageView *art = [[NSImageView alloc] initWithFrame:NSMakeRect(margin, kNowHeight - margin - kArtSize,
-                                                                     kArtSize, kArtSize)];
+    NSImageView *art = [[NSImageView alloc] initWithFrame:NSMakeRect(margin, artY, kArtSize, kArtSize)];
     [art setImageScaling:NSImageScaleProportionallyUpOrDown];
     [art setImageFrameStyle:NSImageFrameNone];
     [v addSubview:art];
 
-    CGFloat y = kNowHeight - margin - kArtSize - 40;
-    NSTextField *title = nowPlayingLabel(NSMakeRect(margin, y, kArtSize, 24),
-                                         [NSFont boldSystemFontOfSize:17], [NSColor whiteColor]);
-    y -= 22;
-    NSTextField *detail = nowPlayingLabel(NSMakeRect(margin, y, kArtSize, 18), [NSFont systemFontOfSize:13],
-                                          [NSColor colorWithCalibratedWhite:0.75 alpha:1]);
-    y -= 22;
-    NSTextField *time = nowPlayingLabel(NSMakeRect(margin, y, kArtSize, 16), [NSFont systemFontOfSize:11],
-                                        [NSColor colorWithCalibratedWhite:0.6 alpha:1]);
+    [title setFrameOrigin:NSMakePoint(margin, titleY)];
+    [detail setFrameOrigin:NSMakePoint(margin, detailY)];
+    [time setFrameOrigin:NSMakePoint(margin, timeY)];
     [v addSubview:title];
     [v addSubview:detail];
     [v addSubview:time];
 
-    NSButton *previous = [self transportButton:@"previous" diameter:30 action:@selector(previousTrack:)
-                                       toolTip:@"Previous song"];
-    NSButton *play = [self transportButton:@"play" diameter:38 action:@selector(playPause:) toolTip:@"Play"];
-    NSButton *next = [self transportButton:@"next" diameter:30 action:@selector(nextTrack:)
-                                   toolTip:@"Next song"];
-    CGFloat center = kNowWidth / 2;
-    [play setFrameOrigin:NSMakePoint(center - 19, 18)];
-    [previous setFrameOrigin:NSMakePoint(center - 19 - 44, 22)];
-    [next setFrameOrigin:NSMakePoint(center + 19 + 14, 22)];
+    // Centered on the play button, METRICS_SPACE_8 apart like toolbar buttons
+    CGFloat playX = floor((width - kNowPlayDiameter) / 2);
+    CGFloat skipY = buttonsY + floor((kNowPlayDiameter - kNowSkipDiameter) / 2);
+    [play setFrameOrigin:NSMakePoint(playX, buttonsY)];
+    [previous setFrameOrigin:NSMakePoint(playX - METRICS_SPACE_8 - kNowSkipDiameter, skipY)];
+    [next setFrameOrigin:NSMakePoint(playX + kNowPlayDiameter + METRICS_SPACE_8, skipY)];
     [v addSubview:previous];
     [v addSubview:play];
     [v addSubview:next];
@@ -130,8 +143,8 @@ static NSTextField *nowPlayingLabel(NSRect frame, NSFont *font, NSColor *color)
         return;
     }
     NSString *glyph = s.playShowsPause ? @"pause" : @"play";
-    [self.nowPlay setImage:[SLGlyphs transportImage:glyph diameter:38 pressed:NO]];
-    [self.nowPlay setAlternateImage:[SLGlyphs transportImage:glyph diameter:38 pressed:YES]];
+    [self.nowPlay setImage:[SLGlyphs transportImage:glyph diameter:kNowPlayDiameter pressed:NO]];
+    [self.nowPlay setAlternateImage:[SLGlyphs transportImage:glyph diameter:kNowPlayDiameter pressed:YES]];
     [self.nowPlay setToolTip:s.playTitle];
     [self.nowPlay setEnabled:s.playEnabled];
     [self.nowNext setEnabled:s.nextEnabled];

@@ -5,6 +5,7 @@
  */
 
 #import "SLSongTableView.h"
+#import "SLLayout.h"
 #import "SLGlyphs.h"
 #include <math.h>
 
@@ -69,7 +70,7 @@ static const CGFloat kStarsLeft = 4.0;
     }
     NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
     [style setAlignment:NSCenterTextAlignment];
-    NSDictionary *attrs = @{NSFontAttributeName: [NSFont systemFontOfSize:13],
+    NSDictionary *attrs = @{NSFontAttributeName: METRICS_FONT_SYSTEM_REGULAR_13,
                             NSForegroundColorAttributeName: [NSColor grayColor],
                             NSParagraphStyleAttributeName: style};
     NSRect visible = [self visibleRect];
