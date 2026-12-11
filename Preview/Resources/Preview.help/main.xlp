@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<document>
+<header>
+  <title>Preview Help</title>
+</header>
+
+<chapter id="pictures" name="Looking at pictures" keywords="image photo zoom rotate slideshow sidebar">
+<p>Open a picture from File Viewer, or with <b>File › Open</b>. The other
+pictures in its folder are listed down the sidebar: click one, or press
+<kbd>↑</kbd> and <kbd>↓</kbd>, to go through them. Type in the search
+field to list only those whose names match.</p>
+
+<aside>
+  <h2>From the keyboard</h2>
+  <table>
+    <tr><td><kbd>⌘+</kbd> <kbd>⌘-</kbd></td><td>Zoom in, zoom out</td></tr>
+    <tr><td><kbd>⌘0</kbd></td><td>Fit the window</td></tr>
+    <tr><td><kbd>⌘1</kbd></td><td>Actual size</td></tr>
+    <tr><td><kbd>⌘L</kbd> <kbd>⌘R</kbd></td><td>Rotate left, right</td></tr>
+    <tr><td><kbd>⌘I</kbd></td><td>Get Info</td></tr>
+    <tr><td><kbd>⌥⌘S</kbd></td><td>Hide or show the sidebar</td></tr>
+    <tr><td><kbd>⇧⌘F</kbd></td><td>Slideshow</td></tr>
+    <tr><td><kbd>⌘P</kbd></td><td>Print</td></tr>
+  </table>
+  <related>
+    <ref id="trouble">If something doesn't work</ref>
+  </related>
+</aside>
+
+<img src="preview-window.png" width="560"/>
+
+<p><b>Rotate</b> turns the picture a quarter. Preview saves it turned
+with <kbd>⌘S</kbd>, or asks when you close it or go to another picture.</p>
+
+<p><b>File › Get Info</b> shows the picture's size, format and colour, and, for a
+photo, when and with what camera it was taken. <kbd>⌘C</kbd> copies the
+picture.</p>
+
+<p>The <b>slideshow</b> <kbd>⇧⌘F</kbd> shows the folder's pictures full
+screen, one every few seconds. <kbd>←</kbd> and <kbd>→</kbd> go back and
+on, <kbd>Space</kbd> pauses, <kbd>Esc</kbd> ends it.</p>
+
+<p><b>File › Print</b> <kbd>⌘P</kbd> prints the picture, or the PDF.</p>
+</chapter>
+
+<chapter id="pdf" name="Reading a PDF" keywords="pdf search find copy text select pages">
+<p>A PDF's pages are listed down the sidebar; click one to go to it.
+Pages stay sharp at any zoom.</p>
+
+<p>To <b>search</b>, press <kbd>⌘F</kbd> or click the search field, and
+type. Every match is marked on the
+pages, and the status bar says how many there are. The arrows beside the
+field, or <kbd>⌘G</kbd> and <kbd>⇧⌘G</kbd>, go from one to the next.</p>
+
+<p>To <b>copy text</b>, drag across it, then press <kbd>⌘C</kbd>, or click
+it with the right button and choose <b>Copy</b>. <b>Search for</b> in the
+same menu looks for what you selected.</p>
+
+<p><b>Rotate</b> turns the pages while you read; the PDF itself isn't
+changed. <b>File › Get Info</b> shows how many pages it has, their size,
+and its title, author and producer.</p>
+</chapter>
+
+<chapter id="export" name="Saving a copy" keywords="export save png jpeg tiff pdf size">
+<p><b>File › Export</b> <kbd>⌘E</kbd> saves a copy as PNG, JPEG, TIFF or PDF, full size
+or half size. For JPEG, the <b>Quality</b> slider trades size for detail.
+The size the copy will be is shown before you save it.</p>
+
+<p>For a PDF, PNG, JPEG and TIFF save the page you are looking at as a
+picture; PDF saves the whole document.</p>
+</chapter>
+
+<chapter id="trouble" name="If something doesn't work" keywords="problem error can't open password locked damaged save permission">
+<ul>
+  <li><b>“Preview can't open this file”</b>: it isn't a picture or a
+    PDF.</li>
+  <li><b>“The picture couldn't be opened”</b> or <b>“The PDF couldn't be
+    opened”</b>: the file is damaged, or in a format Preview can't
+    read.</li>
+  <li><b>“This PDF is locked with a password”</b>: Preview can't open PDFs
+    that need a password.</li>
+  <li><b>“The picture couldn't be saved”</b> after rotating: Preview can't
+    write every format, or you may not have permission to change the file.
+    Use <b>File › Export</b> to save a turned copy somewhere else.</li>
+  <li><b>“The copy couldn't be saved”</b> when exporting: choose another
+    place, one you can write in. Exporting a PDF as PDF over itself isn't
+    allowed; give the copy another name or place.</li>
+</ul>
+</chapter>
+</document>
