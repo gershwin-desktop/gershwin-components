@@ -581,6 +581,8 @@ static const float SP_HEADER_PADDING = 4.0;
     [_detailTable deselectAll:nil];
     [_emptyHint setStringValue:[self _emptyHintForCategory:[item title]]];
     [_emptyHint setHidden:[keys count] > 0];
+    // Stripes behind the message would read as blank rows.
+    [_detailTable setUsesAlternatingRowBackgroundColors:[_emptyHint isHidden]];
 
     CGFloat maxW = 0;
     for (NSString *key in keys) {
