@@ -24,10 +24,14 @@
     NSUInteger _position;         // position of the current item in _order
     NSUInteger _currentIndex;
     BOOL _repeat;
+    BOOL _repeatOne;
     BOOL _shuffle;
 }
 
 @property (nonatomic, assign) BOOL repeat;
+/// The current item plays again each time it ends by itself; Next and
+/// Previous still move along the list.
+@property (nonatomic, assign) BOOL repeatOne;
 @property (nonatomic, assign) BOOL shuffle;
 /// Index of the item that is loaded, NSNotFound if none.
 @property (nonatomic, assign) NSUInteger currentIndex;
@@ -43,6 +47,9 @@
 
 /// The index to play for "Next" and when a track ends, NSNotFound at the end.
 - (NSUInteger)indexAfterCurrent;
+/// The index to play when the current item ends by itself: the current
+/// one again with repeatOne, otherwise the one after it.
+- (NSUInteger)indexAfterCurrentEnds;
 /// The index to play for "Previous", NSNotFound at the start.
 - (NSUInteger)indexBeforeCurrent;
 

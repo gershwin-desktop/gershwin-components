@@ -77,6 +77,21 @@ int main(void)
     PASS([one indexAfterCurrent] == 0, "a single track repeats itself");
   END_SET("in order with repeat")
 
+  START_SET("repeating one track")
+    PlayerPlaylist *p = playlistWith(3);
+    [p setRepeatOne: YES];
+    PASS([p indexAfterCurrentEnds] == 0, "with no current item the first comes");
+    [p setCurrentIndex: 1];
+    PASS([p indexAfterCurrentEnds] == 1, "a track that ends plays again");
+    PASS([p indexAfterCurrent] == 2, "while next still moves on");
+    PASS([p indexBeforeCurrent] == 0, "and previous goes back");
+    [p setCurrentIndex: 2];
+    PASS([p indexAfterCurrentEnds] == 2, "the last one repeats too");
+    [p setRepeatOne: NO];
+    PASS([p indexAfterCurrentEnds] == NSNotFound,
+         "without it, the end of the last track ends the list");
+  END_SET("repeating one track")
+
   START_SET("shuffle plays every track once")
     PlayerPlaylist *p = playlistWith(10);
     [p setCurrentIndex: 4];

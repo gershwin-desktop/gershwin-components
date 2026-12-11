@@ -418,6 +418,25 @@ int main(void)
          "a remembered list comes back stopped, its item chosen, its position pending");
   END_SET("Stopped")
 
+  START_SET("repeating one track")
+    PlayerPlaybackMachine *m = playing();
+    [[m playlist] setRepeatOne: YES];
+    PlayerTransition *t = media(m, PlayerEventNearEnd);
+    PASS(![t handled], "a repeating track does not cross-fade into itself");
+    t = media(m, PlayerEventEnded);
+    PASS([t state] == PlayerPlaybackOpening
+         && [[t effectOfType: PlayerEffectOpen] index] == 0,
+         "it opens again once it has ended");
+    media(m, PlayerEventOpened);
+    t = command(m, PlayerEventNext);
+    PASS([[t effectOfType: PlayerEffectOpen] index] == 1, "next still goes on to the next track");
+    media(m, PlayerEventOpened);
+    command(m, PlayerEventPause);
+    t = media(m, PlayerEventEnded);
+    PASS([t state] == PlayerPlaybackStopped && [[m playlist] currentIndex] == 1,
+         "ending while paused keeps the repeating track chosen");
+  END_SET("repeating one track")
+
   [arp release];
   return 0;
 }

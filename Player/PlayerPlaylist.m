@@ -10,6 +10,7 @@
 @implementation PlayerPlaylist
 
 @synthesize repeat = _repeat;
+@synthesize repeatOne = _repeatOne;
 @synthesize currentIndex = _currentIndex;
 
 - (instancetype)init
@@ -173,6 +174,14 @@
         return [[_order objectAtIndex:_position + 1] unsignedIntegerValue];
     }
     return _repeat ? [[_order objectAtIndex:0] unsignedIntegerValue] : NSNotFound;
+}
+
+- (NSUInteger)indexAfterCurrentEnds
+{
+    if (_repeatOne && _currentIndex != NSNotFound) {
+        return _currentIndex;
+    }
+    return [self indexAfterCurrent];
 }
 
 - (NSUInteger)indexBeforeCurrent

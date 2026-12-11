@@ -417,9 +417,10 @@ static BOOL isMediaEvent(PlayerEventType type)
     case PlayerEventEnded:
         return [self advanceAfterEnd];
     case PlayerEventNearEnd: {
-        NSUInteger next = [_playlist indexAfterCurrent];
-        if (next == NSNotFound) {
-            return NO;   // the last item plays out to its end
+        NSUInteger next = [_playlist indexAfterCurrentEnds];
+        if (next == NSNotFound || next == [_playlist currentIndex]) {
+            // The last item, or one that repeats, plays out to its end
+            return NO;
         }
         return [self startFrom:next skipping:YES crossFade:YES];
     }
@@ -459,7 +460,7 @@ static BOOL isMediaEvent(PlayerEventType type)
     case PlayerEventEnded: {
         // The end came in after the pause: ready on the next item, without
         // playing it behind the user's back
-        NSUInteger next = [_playlist indexAfterCurrent];
+        NSUInteger next = [_playlist indexAfterCurrentEnds];
         [self stopWith:PlayerEffectClose];
         [self chooseIndex:next != NSNotFound ? next : 0];
         return YES;
@@ -668,7 +669,7 @@ static BOOL isMediaEvent(PlayerEventType type)
 
 - (BOOL)advanceAfterEnd
 {
-    NSUInteger next = [_playlist indexAfterCurrent];
+    NSUInteger next = [_playlist indexAfterCurrentEnds];
     if (next != NSNotFound) {
         return [self startFrom:next skipping:YES crossFade:NO];
     }

@@ -719,6 +719,40 @@ int main(void)
          "nothing or something unreadable leaves the list empty");
   END_SET("the list is remembered")
 
+  START_SET("playing a list from a chosen item")
+    FakeMedia *m = [[FakeMedia new] autorelease];
+    PlayerSession *s = [[[PlayerSession alloc] initWithMedia: m] autorelease];
+    [s setFadeDuration: 0];
+    [s openItems: @[@"/music/other.mp3"]];
+    [s playItems: tracks() fromIndex: 1];
+    PASS([[s playlist] count] == 3, "the list replaces what was there");
+    PASS_EQUAL(m->openedURL, @"/music/2.mp3", "the chosen item plays first");
+    PASS([s state] == PlayerPlaybackPlaying, "and plays");
+    [m finishTrack];
+    PASS_EQUAL(m->openedURL, @"/music/3.mp3", "then the list goes on in order");
+
+    [[s playlist] setShuffle: YES];
+    NSArray *ten = @[@"/m/0", @"/m/1", @"/m/2", @"/m/3", @"/m/4",
+                     @"/m/5", @"/m/6", @"/m/7", @"/m/8", @"/m/9"];
+    [s playItems: ten fromIndex: 7];
+    PASS_EQUAL(m->openedURL, @"/m/7", "shuffled, the chosen item still plays first");
+    PASS([[s playlist] shuffle], "shuffle stays on");
+    NSMutableSet *heard = [NSMutableSet setWithObject: m->openedURL];
+    int steps = 0;
+    while (steps < 20 && [s state] == PlayerPlaybackPlaying)
+      {
+        [m finishTrack];
+        if ([s state] == PlayerPlaybackPlaying)
+          {
+            [heard addObject: m->openedURL];
+          }
+        steps++;
+      }
+    PASS([heard count] == 10 && steps == 10, "and every item comes once after it");
+    [s playItems: ten fromIndex: 10];
+    PASS([s state] == PlayerPlaybackStopped, "an index past the end is ignored");
+  END_SET("playing a list from a chosen item")
+
   START_SET("fading switched off")
     FakeMedia *m = [[FakeMedia new] autorelease];
     PlayerSession *s = [[[PlayerSession alloc] initWithMedia: m] autorelease];

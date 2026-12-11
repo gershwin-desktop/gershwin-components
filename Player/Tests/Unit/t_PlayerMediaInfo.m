@@ -11,6 +11,8 @@
 #import "Testing.h"
 #import "PlayerMediaInfo.h"
 #import "TestMedia.h"
+#include <math.h>
+#include <stdlib.h>
 
 int main(void)
 {
@@ -28,6 +30,20 @@ int main(void)
     PASS_EQUAL([info genre], @"Test Genre", "the genre tag is read");
     PASS([info artwork] == nil, "a file without a picture has no artwork");
   END_SET("tags")
+
+  START_SET("details")
+    NSDictionary *more = @{@"INAM": @"Numbered", @"IPRT": @"3", @"ICRD": @"1999"};
+    NSString *numbered = TestMediaWriteTaggedWAV(@"infodetail", 1.5, more);
+    PlayerMediaInfo *info = [PlayerMediaInfo detailedInfoForItem: numbered];
+    PASS_EQUAL([[info tags] objectForKey: @"track"], @"3", "the track number is among the tags");
+    PASS_EQUAL([[info tags] objectForKey: @"date"], @"1999", "and so is the date");
+    PASS(fabs([info duration] - 1.5) < 0.05, "the duration is read (%f)", [info duration]);
+    PASS([info sampleRate] == 8000, "the sample rate is read");
+    /* 16 bit mono at 8 kHz, plus what the header adds over the length */
+    PASS(labs([info bitRate] - 128000) < 1300, "the bit rate is read (%ld)", (long)[info bitRate]);
+    PASS([info albumArtist] == nil, "a file without an album artist names none");
+    [[NSFileManager defaultManager] removeItemAtPath: numbered error: NULL];
+  END_SET("details")
 
   START_SET("no tags")
     PlayerMediaInfo *info = [PlayerMediaInfo infoForItem: plain];

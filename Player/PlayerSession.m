@@ -122,6 +122,23 @@ static BOOL isStream(NSString *item)
     [self send:event];
 }
 
+- (void)playItems:(NSArray *)items fromIndex:(NSUInteger)index
+{
+    if (index >= [items count]) {
+        return;
+    }
+    [self send:PlayerEventMake(PlayerEventStop)];
+    [self send:PlayerEventMake(PlayerEventClear)];
+    // Loaded in list order, so the index names the chosen item; turning
+    // shuffle on again afterwards shuffles the rest behind it.
+    PlayerPlaylist *playlist = [self playlist];
+    BOOL shuffle = [playlist shuffle];
+    [playlist setShuffle:NO];
+    [self send:PlayerEventLoadItems(items, index, -1.0)];
+    [playlist setShuffle:shuffle];
+    [self send:PlayerEventMake(PlayerEventPlay)];
+}
+
 - (BOOL)playItemAtIndex:(NSUInteger)index
 {
     if (index >= [[self playlist] count]) {

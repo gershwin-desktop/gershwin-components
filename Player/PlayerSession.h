@@ -95,6 +95,11 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
 /// Appends what the user added (a drop) to the playlist; starts playing it
 /// if nothing is playing.
 - (void)addItems:(NSArray *)items;
+/// Replaces the playlist with the items and plays the one at the index
+/// first (a song chosen in a longer list); with shuffle on, the others
+/// follow in a fresh random order.  Unlike -openItems:, a failure is
+/// shown in the window only.
+- (void)playItems:(NSArray *)items fromIndex:(NSUInteger)index;
 /// Plays the given playlist item unless it is already the one playing.
 /// Returns NO if there is no such item.
 - (BOOL)playItemAtIndex:(NSUInteger)index;

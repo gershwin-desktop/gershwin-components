@@ -18,17 +18,37 @@
 {
     NSDictionary *_tags;
     NSData *_artwork;
+    NSTimeInterval _duration;
+    NSInteger _bitRate;
+    NSInteger _sampleRate;
 }
 
 /// nil for a file that cannot be read, and for stream URLs: probing them
 /// would wait on the network.
 + (instancetype)infoForItem:(NSString *)item;
 
+/// Also reads the streams' parameters (duration, bit and sample rate)
+/// as exactly as FFmpeg can, which decodes a little of the file: for a
+/// music library importing in the background rather than for playback.
++ (instancetype)detailedInfoForItem:(NSString *)item;
+
 - (NSString *)title;
 - (NSString *)artist;
 - (NSString *)album;
 - (NSString *)genre;
 - (NSString *)composer;
+/// The album's artist, nil if the file names none (unlike -artist, which
+/// falls back to it).
+- (NSString *)albumArtist;
+/// Every tag of the file, the keys lowercased as FFmpeg names them
+/// ("track", "disc", "date", "album_artist"...).
+- (NSDictionary *)tags;
+/// Seconds, 0 if unknown.
+- (NSTimeInterval)duration;
+/// Bits per second of the whole file, 0 if unknown.
+- (NSInteger)bitRate;
+/// Of the first audio stream, 0 if there is none.
+- (NSInteger)sampleRate;
 /// The embedded cover picture (JPEG or PNG data), nil if there is none.
 - (NSData *)artwork;
 

@@ -27,6 +27,16 @@ static void addTags(AVDictionary *metadata, NSMutableDictionary *tags)
 
 + (instancetype)infoForItem:(NSString *)item
 {
+    return [self infoForItem:item probingStreams:NO];
+}
+
++ (instancetype)detailedInfoForItem:(NSString *)item
+{
+    return [self infoForItem:item probingStreams:YES];
+}
+
++ (instancetype)infoForItem:(NSString *)item probingStreams:(BOOL)probe
+{
     if ([item rangeOfString:@"://"].location != NSNotFound && ![item hasPrefix:@"file://"]) {
         return nil;
     }
@@ -35,7 +45,13 @@ static void addTags(AVDictionary *metadata, NSMutableDictionary *tags)
         return nil;
     }
 
+    if (probe && avformat_find_stream_info(ctx, NULL) < 0) {
+        avformat_close_input(&ctx);
+        return nil;
+    }
+
     NSMutableDictionary *tags = [NSMutableDictionary dictionary];
+    NSInteger sampleRate = 0;
     NSData *artwork = nil;
     addTags(ctx->metadata, tags);
     unsigned int i;
@@ -43,15 +59,23 @@ static void addTags(AVDictionary *metadata, NSMutableDictionary *tags)
         AVStream *stream = ctx->streams[i];
         // Ogg and Opus keep their tags on the audio stream
         addTags(stream->metadata, tags);
+        if (stream->codecpar->codec_type == AVMEDIA_TYPE_AUDIO && sampleRate == 0) {
+            sampleRate = stream->codecpar->sample_rate;
+        }
         if ((stream->disposition & AV_DISPOSITION_ATTACHED_PIC)
             && artwork == nil && stream->attached_pic.size > 0) {
             artwork = [NSData dataWithBytes:stream->attached_pic.data
                                      length:stream->attached_pic.size];
         }
     }
+    NSTimeInterval duration = ctx->duration > 0 ? (NSTimeInterval)ctx->duration / AV_TIME_BASE : 0;
+    NSInteger bitRate = ctx->bit_rate > 0 ? (NSInteger)ctx->bit_rate : 0;
     avformat_close_input(&ctx);
 
     PlayerMediaInfo *info = [[[self alloc] init] autorelease];
+    info->_duration = duration;
+    info->_bitRate = bitRate;
+    info->_sampleRate = sampleRate;
     info->_tags = [tags copy];
     info->_artwork = [artwork retain];
     return info;
@@ -70,5 +94,10 @@ static void addTags(AVDictionary *metadata, NSMutableDictionary *tags)
 - (NSString *)genre { return [_tags objectForKey:@"genre"]; }
 - (NSString *)composer { return [_tags objectForKey:@"composer"]; }
 - (NSData *)artwork { return _artwork; }
+- (NSString *)albumArtist { return [_tags objectForKey:@"album_artist"]; }
+- (NSDictionary *)tags { return _tags; }
+- (NSTimeInterval)duration { return _duration; }
+- (NSInteger)bitRate { return _bitRate; }
+- (NSInteger)sampleRate { return _sampleRate; }
 
 @end
