@@ -701,7 +701,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
                empty list says why instead of inviting a click. */
             [addButton setEnabled:NO];
             [emptyListLabel setStringValue:[self cupsMissingMessage]];
-            [emptyListLabel setHidden:NO];
+            [self setEmptyLabel:emptyListLabel ofTable:printerTable hidden:NO];
             [statusLabel setStringValue:@""];
             [self updateButtonStates];
             [self updateJobButtonStates];
@@ -783,7 +783,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
     // Refresh jobs for selected printer
     [self refreshJobs];
     
-    [emptyListLabel setHidden:[printers count] > 0];
+    [self setEmptyLabel:emptyListLabel ofTable:printerTable hidden:[printers count] > 0];
     [statusLabel setStringValue:[PrinterListing summaryForPrinterCount:[printers count]]];
 }
 
@@ -860,6 +860,14 @@ static const CGFloat kMiniButtonWidth = 28.0;
     if (selectedPrinter) {
         [selectedPrinter setJobCount:(int)[jobs count]];
     }
+}
+
+// Shows or hides the message over an empty list.  Stripes behind the
+// message would read as blank rows, so the list has them only without it.
+- (void)setEmptyLabel:(NSTextField *)label ofTable:(NSTableView *)table hidden:(BOOL)hidden
+{
+    [label setHidden:hidden];
+    [table setUsesAlternatingRowBackgroundColors:hidden];
 }
 
 - (void)updateButtonStates
@@ -1472,7 +1480,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
     [discoveredDevices removeAllObjects];
     [deviceTable reloadData];
     [deviceEmptyLabel setStringValue:@"Looking for printers..."];
-    [deviceEmptyLabel setHidden:NO];
+    [self setEmptyLabel:deviceEmptyLabel ofTable:deviceTable hidden:NO];
     
     // Run discovery in background
     [NSThread detachNewThreadSelector:@selector(discoverDevicesInBackground) toTarget:self withObject:nil];
@@ -1503,7 +1511,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
     
     [deviceTable reloadData];
     [deviceEmptyLabel setStringValue:@"No printers were found. Check that the printer is turned on."];
-    [deviceEmptyLabel setHidden:[discoveredDevices count] > 0];
+    [self setEmptyLabel:deviceEmptyLabel ofTable:deviceTable hidden:[discoveredDevices count] > 0];
     
     NSDebugLLog(@"gwcomp", @"[Printers] Discovery complete, found %lu devices", (unsigned long)[discoveredDevices count]);
 }
