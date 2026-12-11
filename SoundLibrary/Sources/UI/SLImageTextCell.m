@@ -14,8 +14,10 @@ static const CGFloat kGap = 4.0;
 - (id)copyWithZone:(NSZone *)zone
 {
     SLImageTextCell *copy = [super copyWithZone:zone];
-    // NSCell copies bytes: the strong reference has to be taken anew
-    copy->_image = nil;
+    // NSCell copies bytes: the copy holds the pointer without owning it.
+    // Clearing it through ARC would release the original's image, so the
+    // slot is cleared without a release and the reference taken anew.
+    memset((void *)&copy->_image, 0, sizeof(id));
     copy.image = _image;
     return copy;
 }
