@@ -370,13 +370,46 @@ static NSImage *WoodTexture(BOOL horizontal)
   return image;
 }
 
-// Made once: the noise is too slow to compute while drawing
+// Raise this whenever WoodDarkness or the wood's colors change: the copies
+// kept on disk carry it in their names, so old ones are not used
+static const int kWoodRevision = 1;
+
+// Made once and kept on disk: the noise takes tens of milliseconds, which
+// would hold up the first sight of the shelf at every launch
+static NSImage *KeptWood(BOOL horizontal)
+{
+  NSArray *dirs = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES);
+  NSString *dir = [[dirs firstObject] stringByAppendingPathComponent:@"Books"];
+  NSString *name = [NSString stringWithFormat:@"Wood-%d-%@.tiff", kWoodRevision,
+                    horizontal ? @"across" : @"upright"];
+  NSString *path = dir ? [dir stringByAppendingPathComponent:name] : nil;
+  NSData *data = path ? [NSData dataWithContentsOfFile:path] : nil;
+  NSBitmapImageRep *rep = data ? [NSBitmapImageRep imageRepWithData:data] : nil;
+  int w = horizontal ? kGrainLength : kGrainAcross;
+  int h = horizontal ? kGrainAcross : kGrainLength;
+  if (rep != nil && [rep pixelsWide] == w && [rep pixelsHigh] == h)
+    {
+      NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(w, h)];
+      [image addRepresentation:rep];
+      return image;
+    }
+  NSImage *image = WoodTexture(horizontal);
+  if (dir != nil)
+    {
+      [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES
+                                                 attributes:nil error:NULL];
+      NSBitmapImageRep *made = (NSBitmapImageRep *)[[image representations] firstObject];
+      [[made TIFFRepresentation] writeToFile:path atomically:YES];
+    }
+  return image;
+}
+
 static NSImage *HorizontalWood(void)
 {
   static NSImage *wood = nil;
   if (wood == nil)
     {
-      wood = WoodTexture(YES);
+      wood = KeptWood(YES);
     }
   return wood;
 }
@@ -386,7 +419,7 @@ static NSImage *VerticalWood(void)
   static NSImage *wood = nil;
   if (wood == nil)
     {
-      wood = WoodTexture(NO);
+      wood = KeptWood(NO);
     }
   return wood;
 }
