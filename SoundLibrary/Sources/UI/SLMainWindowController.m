@@ -207,7 +207,11 @@ static NSString *SLSafeExportName(NSString *name)
     _sourceList = [[NSOutlineView alloc] initWithFrame:NSMakeRect(0, 0, kSourceWidth, 300)];
     NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:@"source"];
     [col setEditable:YES];
-    [col setDataCell:[[SLImageTextCell alloc] initTextCell:@""]];
+    SLImageTextCell *sourceCell = [[SLImageTextCell alloc] initTextCell:@""];
+    // Word wrapping would drop the last words of a long playlist name
+    // onto a line the row does not show
+    [sourceCell setLineBreakMode:NSLineBreakByTruncatingTail];
+    [col setDataCell:sourceCell];
     [col setWidth:kSourceWidth - 4];
     [_sourceList addTableColumn:col];
     [_sourceList setOutlineTableColumn:col];
