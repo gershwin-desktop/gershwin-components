@@ -29,6 +29,7 @@ SL_MODEL = \
 	Sources/Model/SLLibrary.m \
 	Sources/Model/SLLibraryFormat.m \
 	Sources/Model/SLLibraryDatabase.m \
+	Sources/Model/SLFileIdentity.m \
 	Sources/Model/SLTagMapping.m \
 	Sources/Model/SLSongList.m \
 	Sources/Model/SLFormat.m \
