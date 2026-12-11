@@ -14,3 +14,15 @@ NSString *TestMediaWriteSilentWAV(NSString *tag, NSTimeInterval seconds);
  * (keys: INAM title, IART artist, IPRD album, IGNR genre). */
 NSString *TestMediaWriteTaggedWAV(NSString *tag, NSTimeInterval seconds,
                                   NSDictionary *info);
+
+/* An http:// address on the loopback interface that takes the connection
+ * and never answers, as a station that is slow to respond: unlike a
+ * distant address, it neither fails early on a machine without a route
+ * nor depends on the network at all.  The listener stays open until the
+ * process ends. */
+NSString *TestMediaSilentServerURL(void);
+
+/* Runs the current run loop until the condition holds or the timeout
+ * passes, and returns whether it holds: for waiting on something that
+ * happens soon, but later on a busy machine. */
+BOOL TestMediaWaitFor(NSTimeInterval timeout, BOOL (^condition)(void));

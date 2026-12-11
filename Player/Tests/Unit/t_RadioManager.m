@@ -45,14 +45,14 @@ int main(void)
     PASS([rm isPlaying], "the station plays");
     float g = [[rm player] fadeGain];
     PASS(g > 0.0f && g < 1.0f, "it starts quiet and gets louder (%f)", g);
-    spin(1.2);
-    PASS([[rm player] fadeGain] == 1.0f, "then plays at full volume");
+    PASS(TestMediaWaitFor(5.0, ^BOOL{ return [[rm player] fadeGain] == 1.0f; }),
+         "then plays at full volume");
   END_SET("tuning in fades in")
 
   START_SET("switching stations crossfades")
     StreamPlayer *old = [[[rm player] retain] autorelease];
     /* An address that never answers keeps the new station connecting */
-    [rm playURL: @"http://10.255.255.1:8000/stream"];
+    [rm playURL: TestMediaSilentServerURL()];
     PASS([rm player] != old, "the new station has a player of its own");
     spin(0.5);
     PASS([old isPlaying] && [old fadeGain] == 1.0f,
@@ -65,9 +65,9 @@ int main(void)
          "and only now the old one fades out (%f)", [old fadeGain]);
     PASS([[rm player] fadeGain] > 0.0f && [[rm player] fadeGain] < 1.0f,
          "while the new one fades in (%f)", [[rm player] fadeGain]);
-    spin(1.3);
-    PASS(![old isPlaying], "the old station stops once it has faded out");
-    PASS([rm isPlaying] && [[rm player] fadeGain] == 1.0f,
+    PASS(TestMediaWaitFor(5.0, ^BOOL{ return ![old isPlaying]; }),
+         "the old station stops once it has faded out");
+    PASS(TestMediaWaitFor(5.0, ^BOOL{ return [rm isPlaying] && [[rm player] fadeGain] == 1.0f; }),
          "the new station plays at full volume");
   END_SET("switching stations crossfades")
 

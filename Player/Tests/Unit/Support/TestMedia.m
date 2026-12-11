@@ -6,6 +6,9 @@
 
 #import "TestMedia.h"
 #include <unistd.h>
+#include <string.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
 
 static void put32(NSMutableData *d, uint32_t v)
 {
@@ -72,4 +75,45 @@ NSString *TestMediaWriteTaggedWAV(NSString *tag, NSTimeInterval seconds,
 NSString *TestMediaWriteSilentWAV(NSString *tag, NSTimeInterval seconds)
 {
   return TestMediaWriteTaggedWAV(tag, seconds, nil);
+}
+
+NSString *TestMediaSilentServerURL(void)
+{
+  static NSString *url;
+  if (url == nil)
+    {
+      struct sockaddr_in addr;
+      socklen_t len = sizeof(addr);
+      memset(&addr, 0, sizeof(addr));
+      addr.sin_family = AF_INET;
+      addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+      int listener = socket(AF_INET, SOCK_STREAM, 0);
+      /* Never accepted: the kernel completes the connection, the request
+       * goes out, and no answer ever comes */
+      if (listener < 0
+          || bind(listener, (struct sockaddr *)&addr, sizeof(addr)) < 0
+          || listen(listener, 16) < 0
+          || getsockname(listener, (struct sockaddr *)&addr, &len) < 0)
+        {
+          return @"http://127.0.0.1:9/stream";
+        }
+      url = [[NSString alloc] initWithFormat: @"http://127.0.0.1:%d/stream",
+        (int)ntohs(addr.sin_port)];
+    }
+  return url;
+}
+
+BOOL TestMediaWaitFor(NSTimeInterval timeout, BOOL (^condition)(void))
+{
+  NSDate *end = [NSDate dateWithTimeIntervalSinceNow: timeout];
+  while (!condition())
+    {
+      if ([end timeIntervalSinceNow] <= 0)
+        {
+          return NO;
+        }
+      [[NSRunLoop currentRunLoop] runUntilDate:
+        [NSDate dateWithTimeIntervalSinceNow: 0.05]];
+    }
+  return YES;
 }

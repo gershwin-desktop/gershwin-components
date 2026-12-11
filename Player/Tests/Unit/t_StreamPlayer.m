@@ -304,7 +304,7 @@ int main(void)
     /* An address that never answers: connecting would hang for seconds */
     rec->failures = 0;
     NSDate *before = [NSDate date];
-    [sp playURL: @"http://10.255.255.1:8000/stream"];
+    [sp playURL: TestMediaSilentServerURL()];
     NSTimeInterval callTime = -[before timeIntervalSinceNow];
     PASS(callTime < 0.1, "connecting does not block the caller (%f s)", callTime);
     PASS([sp isConnecting], "the player says it is connecting");
@@ -333,10 +333,10 @@ int main(void)
     [[NSFileManager defaultManager] removeItemAtPath: srt error: NULL];
 
     rec->failures = 0;
-    [sp playURL: @"http://10.255.255.1:8000/stream"];
+    [sp playURL: TestMediaSilentServerURL()];
     spin(0.2);
     [sp playURL: shortWav];
-    spin(0.4);
+    TestMediaWaitFor(5.0, ^BOOL{ return rec->starts > 0 || rec->failures > 0; });
     PASS(rec->starts == 1 && rec->failures == 0,
          "a new stream replaces one that is still connecting");
     [sp setDelegate: nil];
