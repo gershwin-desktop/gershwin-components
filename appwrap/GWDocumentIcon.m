@@ -164,6 +164,15 @@
       NSDictionary *attrs = [NSDictionary dictionaryWithObjectsAndKeys:font, NSFontAttributeName, textColor, NSForegroundColorAttributeName, nil];
 
       NSSize textSize = [extensionText sizeWithAttributes:attrs];
+      /* Long extensions (MARKDOWN, GNUMAKEFILE) would run off the page:
+         narrow the label to the width the page leaves inside its edges. */
+      CGFloat maxWidth = size * 0.62;
+      if (textSize.width > maxWidth)
+        {
+          font = [NSFont boldSystemFontOfSize:size * 0.18 * maxWidth / textSize.width];
+          attrs = [NSDictionary dictionaryWithObjectsAndKeys:font, NSFontAttributeName, textColor, NSForegroundColorAttributeName, nil];
+          textSize = [extensionText sizeWithAttributes:attrs];
+        }
       NSPoint textPoint = NSMakePoint((size - textSize.width) / 2.0, textBottom - (textSize.height * 0.5));
       [extensionText drawAtPoint:textPoint withAttributes:attrs];
     }
