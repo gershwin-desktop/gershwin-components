@@ -46,7 +46,8 @@ static const NSUInteger kMaxPending = 600;
     NSOperationQueue *_renderQueue;
     NSLock *_lock;
     NSMutableArray *_pending;          // newest last
-    NSMutableArray *_backgroundPending;
+    NSMutableArray *_backgroundPending; // the first to make last
+    NSMutableSet *_backgroundKeys;
     NSMutableSet *_pendingKeys;
     NSMutableDictionary *_generations; // channel -> NSNumber
     // The last picture read for large rendering, so changing an edit
@@ -69,6 +70,7 @@ static const NSUInteger kMaxPending = 600;
         _lock = [[NSLock alloc] init];
         _pending = [NSMutableArray array];
         _backgroundPending = [NSMutableArray array];
+        _backgroundKeys = [NSMutableSet set];
         _pendingKeys = [NSMutableSet set];
         _generations = [NSMutableDictionary dictionary];
     }
@@ -136,15 +138,19 @@ static NSString *keyOf(PLPhoto *photo)
 
 - (void)prepareThumbnailsForPhotos:(NSArray *)photos
 {
-    NSFileManager *fm = [NSFileManager defaultManager];
+    // Whether a thumbnail is on disk already is found out by the workers,
+    // not here on the main thread; each photo is queued once
     [_lock lock];
-    for (PLPhoto *p in photos) {
-        PLThumbRequest *r = [self requestFor:p];
-        if ([_pendingKeys containsObject:r.key] || [fm fileExistsAtPath:r.thumbPath]) {
+    for (PLPhoto *p in [photos reverseObjectEnumerator]) {
+        NSString *key = keyOf(p);
+        if ([_pendingKeys containsObject:key] || [_backgroundKeys containsObject:key]
+            || [_memory objectForKey:key] != nil) {
             continue;
         }
+        PLThumbRequest *r = [self requestFor:p];
         r.background = YES;
-        [_backgroundPending insertObject:r atIndex:0];
+        [_backgroundKeys addObject:key];
+        [_backgroundPending addObject:r];
     }
     NSUInteger count = [_backgroundPending count];
     [_lock unlock];
@@ -174,7 +180,7 @@ static NSString *keyOf(PLPhoto *photo)
         } else if ([_backgroundPending count] > 0) {
             r = [_backgroundPending lastObject];
             [_backgroundPending removeLastObject];
-            [_pendingKeys addObject:r.key];
+            [_backgroundKeys removeObject:r.key];
         }
         [_lock unlock];
         if (r == nil) {
@@ -182,13 +188,16 @@ static NSString *keyOf(PLPhoto *photo)
         }
         @autoreleasepool {
             NSBitmapImageRep *rep = [self thumbnailRepFor:r];
+            // Made ahead of time only for the disk: nobody waits for it,
+            // and a thumbnail written meanwhile is no failure
+            if (r.background) {
+                continue;
+            }
             [_lock lock];
             [_pendingKeys removeObject:r.key];
             [_lock unlock];
-            if (!r.background || rep == nil) {
-                NSDictionary *done = @{@"request": r, @"rep": rep ?: [NSNull null]};
-                [self performSelectorOnMainThread:@selector(thumbnailDone:) withObject:done waitUntilDone:NO];
-            }
+            NSDictionary *done = @{@"request": r, @"rep": rep ?: [NSNull null]};
+            [self performSelectorOnMainThread:@selector(thumbnailDone:) withObject:done waitUntilDone:NO];
         }
     }
 }
@@ -328,6 +337,7 @@ static NSString *keyOf(PLPhoto *photo)
     [_lock lock];
     [_pending removeAllObjects];
     [_backgroundPending removeAllObjects];
+    [_backgroundKeys removeAllObjects];
     [_pendingKeys removeAllObjects];
     [_lock unlock];
     [_thumbQueue cancelAllOperations];
