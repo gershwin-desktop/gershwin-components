@@ -726,6 +726,11 @@ static BOOL fileExists(NSString *path)
     [_mainWindow stationsDidChange];
 }
 
+- (void)playback:(SLPlaybackController *)playback didLoadIconOfStationAtIndex:(NSUInteger)index
+{
+    [_mainWindow iconOfStationDidLoad:index];
+}
+
 #pragma mark - Importing
 
 - (void)importer:(SLImporter *)importer didProgress:(NSUInteger)done of:(NSUInteger)total

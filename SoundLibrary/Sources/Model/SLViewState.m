@@ -128,8 +128,9 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
     }
 
     BOOL songs = in.source != SLSourceRadio && in.source != SLSourcePodcasts;
-    // Songs and podcasts have covers; radio is a plain list
-    _viewModesEnabled = in.source != SLSourceRadio;
+    // Every source has covers: albums, podcasts, station icons; a station
+    // has no songs to list beside its icon
+    _viewModesEnabled = YES;
     _albumViewEnabled = in.source != SLSourceRadio;
     _browserEnabled = songs;
     _showsBrowser = songs && in.browserWanted;

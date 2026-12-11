@@ -166,8 +166,14 @@ int main(void)
     in.sourceCount = 10;
     in.source = SLSourceRadio;
     s = [SLViewState stateWithInputs: in];
-    PASS(!s.showsGrid && !s.showsFlow && !s.showsBrowser && !s.viewModesEnabled,
-         "radio is a plain list");
+    PASS(s.showsGrid && !s.showsBrowser && s.viewModesEnabled && !s.albumViewEnabled,
+         "radio as a grid of station icons, without a browser or the Album view");
+    in.viewMode = SLViewModeAlbum;
+    s = [SLViewState stateWithInputs: in];
+    PASS(!s.showsAlbums && !s.showsGrid && !s.showsFlow && s.viewMode == SLViewModeList,
+         "a station has no songs to group: the list instead");
+    in.viewMode = SLViewModeFlow;
+    PASS([SLViewState stateWithInputs: in].showsFlow, "and the icons in Album Flow");
     PASS_EQUAL(s.statusLine, @"10 stations", "of stations");
     PASS_EQUAL(s.searchPlaceholder, @"Search Stations", "searched as such");
   END_SET("views and status")

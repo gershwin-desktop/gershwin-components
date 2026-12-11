@@ -25,8 +25,11 @@
 - (void)playback:(SLPlaybackController *)playback trackDidStop:(SLTrack *)track
          outcome:(SLPlayOutcome)outcome bookmark:(NSInteger)bookmark;
 @optional
-/// Radio: the station list changed, or a station's icon arrived.
+/// Radio: the station list changed.
 - (void)playbackStationsDidChange:(SLPlaybackController *)playback;
+@optional
+/// The icon of the station at INDEX of the station list arrived.
+- (void)playback:(SLPlaybackController *)playback didLoadIconOfStationAtIndex:(NSUInteger)index;
 @end
 
 /**

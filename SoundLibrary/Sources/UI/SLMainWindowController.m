@@ -556,7 +556,8 @@ static NSString *SLSafeExportName(NSString *name)
 {
     switch (_selectedSource.kind) {
     case SLSourceRadio:
-        return _stationScroll;
+        // The station grid fills the pane; the flow has the list below
+        return [_viewState showsGrid] ? nil : _stationScroll;
     case SLSourcePodcasts:
         return _episodeScroll;
     default:
@@ -711,7 +712,11 @@ static NSString *SLSafeExportName(NSString *name)
     [_stationTable setUsesAlternatingRowBackgroundColors:s.alternatingRows];
     [_showTable setUsesAlternatingRowBackgroundColors:s.alternatingRows];
     [_statusLabel setStringValue:_importStatus ?: s.statusLine];
-    [[_searchField cell] setPlaceholderString:s.searchPlaceholder];
+    if (![[[_searchField cell] placeholderString] isEqual:s.searchPlaceholder]) {
+        [[_searchField cell] setPlaceholderString:s.searchPlaceholder];
+        // The cell does not ask for a redraw of its own
+        [_searchField setNeedsDisplay:YES];
+    }
 
     [_viewModeControl setEnabled:s.viewModesEnabled];
     [_viewModeControl setEnabled:s.albumViewEnabled forSegment:1];
@@ -810,6 +815,20 @@ static NSString *SLSafeExportName(NSString *name)
 - (void)stationsDidChange
 {
     [self reloadStreams];
+}
+
+- (void)iconOfStationDidLoad:(NSUInteger)index
+{
+    if (_selectedSource.kind != SLSourceRadio) {
+        return;
+    }
+    [_gridView reloadItemAtIndex:index];
+    [_stationTable setNeedsDisplayInRect:[_stationTable rectOfRow:(NSInteger)index]];
+    if ([_viewState showsFlow] && index < [_coverItems count]) {
+        // As Player does: the carousel makes the new icon into a texture
+        [self imageOfCoverItem:_coverItems[index]];
+        [_flowView updateTexturesForIndices:[NSIndexSet indexSetWithIndex:index]];
+    }
 }
 
 #pragma mark - Status display

@@ -6,6 +6,7 @@
 
 #import "SLAlbumGridView.h"
 #import "SLCovers.h"
+#import "SLPrintout.h"
 #include <math.h>
 
 static const CGFloat kCover = 132.0;
@@ -117,9 +118,24 @@ static const CGFloat kBadgeHeight = 18.0;
 {
     NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
     [style setAlignment:NSCenterTextAlignment];
-    [style setLineBreakMode:NSLineBreakByTruncatingTail];
-    [s drawInRect:r withAttributes:@{NSFontAttributeName: font, NSForegroundColorAttributeName: color,
-                                     NSParagraphStyleAttributeName: style}];
+    [style setLineBreakMode:NSLineBreakByClipping];
+    NSDictionary *attrs = @{NSFontAttributeName: font, NSForegroundColorAttributeName: color,
+                            NSParagraphStyleAttributeName: style};
+    // Centered text that truncates its tail loses both ends here, so a
+    // long caption is cut by hand to the longest start that fits
+    if (s != nil && [s sizeWithAttributes:attrs].width > NSWidth(r)) {
+        NSUInteger low = 1, high = [s length];
+        while (low < high) {
+            NSUInteger mid = (low + high + 1) / 2;
+            if ([SLPrintoutFit(s, mid) sizeWithAttributes:attrs].width <= NSWidth(r)) {
+                low = mid;
+            } else {
+                high = mid - 1;
+            }
+        }
+        s = SLPrintoutFit(s, low);
+    }
+    [s drawInRect:r withAttributes:attrs];
 }
 
 // A count in a pill on the cover's top right corner, as the source

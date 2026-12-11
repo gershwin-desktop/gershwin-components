@@ -44,6 +44,8 @@
 /// Shows a message in the status line for a few seconds.
 - (void)showNotice:(NSString *)notice;
 - (void)stationsDidChange;
+/// The icon of the station at INDEX arrived: drawn where it is shown.
+- (void)iconOfStationDidLoad:(NSUInteger)index;
 
 /// Menu and button actions the application delegate forwards
 - (IBAction)playPause:(id)sender;

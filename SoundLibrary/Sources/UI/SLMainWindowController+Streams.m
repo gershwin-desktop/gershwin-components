@@ -47,8 +47,11 @@
 
 - (void)buildStreamViews
 {
-    self.stationTable = [self streamTableWithColumns:@[@[@"name", @"Station", @260],
+    self.stationTable = [self streamTableWithColumns:@[@[@"icon", @"", @22], @[@"name", @"Station", @260],
                                                        @[@"subtext", @"Description", @400]]];
+    NSImageCell *iconCell = [[NSImageCell alloc] initImageCell:nil];
+    [iconCell setImageScaling:NSImageScaleProportionallyDown];
+    [[self.stationTable tableColumnWithIdentifier:@"icon"] setDataCell:iconCell];
     self.stationScroll = [self scrollViewWithTable:self.stationTable];
     [self.contentPane addSubview:self.stationScroll];
 
@@ -202,8 +205,45 @@
     if (self.selectedSource.kind == SLSourcePodcasts) {
         self.coverItems = [self podcastCoverItems];
         [self reloadCovers];
+    } else if (self.selectedSource.kind == SLSourceRadio) {
+        self.coverItems = SLCoverItemsOfStations([[RadioManager sharedManager] stations]);
+        [self reloadCovers];
     }
     [self updateView];
+}
+
+- (NSImage *)iconOfStation:(RadioStation *)station
+{
+    // The station's own icon once fetched; Player's drawn stand-in, with
+    // the station's name, while it loads or when the station has none
+    return [[RadioManager sharedManager] imageForStation:station];
+}
+
+- (void)prefetchIconsOfStationsInRange:(NSRange)range
+{
+    RadioManager *radio = [RadioManager sharedManager];
+    NSUInteger end = MIN(NSMaxRange(range), [[radio stations] count]);
+    for (NSUInteger i = range.location; i < end; i++) {
+        [radio prefetchIconForStationAtIndex:i];
+    }
+}
+
+- (void)chooseStationAtIndex:(NSUInteger)index
+{
+    if (index >= [[[RadioManager sharedManager] stations] count]
+        || [self.stationTable selectedRow] == (NSInteger)index) {
+        return;
+    }
+    [self.stationTable selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
+    [self.stationTable scrollRowToVisible:(NSInteger)index];
+}
+
+- (void)playStationAtIndex:(NSUInteger)index
+{
+    NSArray *stations = [[RadioManager sharedManager] stations];
+    if (index < [stations count]) {
+        [self.playback playStation:stations[index]];
+    }
 }
 
 - (NSArray *)podcastCoverItems
@@ -325,6 +365,9 @@
             return nil;
         }
         RadioStation *s = stations[row];
+        if ([key isEqual:@"icon"]) {
+            return [self iconOfStation:s];
+        }
         return [key isEqual:@"name"] ? s.name : s.subtext;
     }
     if (table == self.showTable) {
@@ -376,6 +419,12 @@
 
 - (void)streamTableSelectionDidChange:(NSTableView *)table
 {
+    if (table == self.stationTable) {
+        NSInteger row = [table selectedRow];
+        NSArray *stations = [[RadioManager sharedManager] stations];
+        [self showCoverOfObject:row >= 0 && (NSUInteger)row < [stations count] ? stations[row] : nil];
+        return;
+    }
     if (table == self.showTable) {
         NSInteger row = [table selectedRow];
         if (row >= 0 && (NSUInteger)row < [self.podcastShows count]) {

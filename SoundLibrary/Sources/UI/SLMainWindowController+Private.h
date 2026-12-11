@@ -36,6 +36,7 @@
 @class SLPodcastCenter;
 @class PodcastEpisode;
 @class Podcast;
+@class RadioStation;
 @class SLPlaylist;
 
 /// The pasteboard type of songs dragged within the program: track IDs.
@@ -269,6 +270,13 @@ extern NSString *const SLPlaylistsPboardType;
 - (NSImage *)imageOfPodcast:(Podcast *)show;
 /// Chooses the podcast in the show list, which loads its episodes.
 - (void)choosePodcastAtIndex:(NSUInteger)index;
+/// The icon of a station, Player's stand-in while it has none.
+- (NSImage *)iconOfStation:(RadioStation *)station;
+/// Fetches the icons of the stations shown, and only those.
+- (void)prefetchIconsOfStationsInRange:(NSRange)range;
+/// Chooses the station in the station list.
+- (void)chooseStationAtIndex:(NSUInteger)index;
+- (void)playStationAtIndex:(NSUInteger)index;
 /// Plays the newest episode of a podcast, if its feed was read.
 - (void)playNewestEpisodeOfPodcast:(Podcast *)show;
 /// The episode list's rows again, grouped by podcast in the Album view.

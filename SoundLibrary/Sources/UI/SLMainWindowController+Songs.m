@@ -16,6 +16,7 @@
 #import "SLImporter.h"
 #import "SLGlyphs.h"
 #import "Podcast.h"
+#import "RadioStation.h"
 #include <math.h>
 
 static NSString *const kPlayingColumn = @"playing";
@@ -805,6 +806,11 @@ static NSArray *defaultColumns(void)
 - (void)tableView:(NSTableView *)table willDisplayCell:(id)cell
    forTableColumn:(NSTableColumn *)column row:(NSInteger)row
 {
+    if (table == self.stationTable && [[column identifier] isEqual:@"icon"] && row >= 0) {
+        // Drawn, so the row is in view: its icon is worth fetching
+        [self prefetchIconsOfStationsInRange:NSMakeRange((NSUInteger)row, 1)];
+        return;
+    }
     if ([self.browserTables indexOfObjectIdenticalTo:table] != NSNotFound
         && [cell respondsToSelector:@selector(setFont:)]) {
         [cell setFont:row == 0 ? [NSFont boldSystemFontOfSize:11] : [NSFont systemFontOfSize:11]];
@@ -1073,6 +1079,9 @@ static NSArray *defaultColumns(void)
     if ([object isKindOfClass:[Podcast class]]) {
         return [self imageOfPodcast:object];
     }
+    if ([object isKindOfClass:[RadioStation class]]) {
+        return [self iconOfStation:object];
+    }
     return nil;
 }
 
@@ -1083,11 +1092,15 @@ static NSArray *defaultColumns(void)
     if ([self.viewState showsFlow]) {
         [self reloadFlow];
     }
-    if (![self coversAreSongs]) {
+    if (self.selectedSource.kind == SLSourcePodcasts) {
         // The podcast chosen in the list is the cover chosen
         NSInteger row = [self.showTable selectedRow];
         id show = row >= 0 && (NSUInteger)row < [self.podcastShows count] ? self.podcastShows[row] : nil;
         [self showCoverOfObject:show];
+    } else if (self.selectedSource.kind == SLSourceRadio) {
+        NSInteger row = [self.stationTable selectedRow];
+        [self showCoverOfObject:row >= 0 && (NSUInteger)row < [self.coverItems count]
+                                ? [self.coverItems[row] object] : nil];
     }
 }
 
@@ -1133,6 +1146,10 @@ static NSArray *defaultColumns(void)
 - (void)loadFlowCovers
 {
     NSRange range = SLCoverRange([self.flowView selectedIndex], [self.coverItems count], 12);
+    if (self.selectedSource.kind == SLSourceRadio) {
+        // As Player's radio does: the icons around the station in front
+        [self prefetchIconsOfStationsInRange:range];
+    }
     // Thumbnails are drawn here, before the carousel makes its GL context
     // current: drawn while that context is current they come out empty
     for (NSUInteger i = range.location; i < NSMaxRange(range); i++) {
@@ -1178,6 +1195,11 @@ static NSArray *defaultColumns(void)
     [self updateFlowCaption];
     [self loadFlowCovers];
     if (self.suppressFlowSelection || index >= [self.coverItems count]) {
+        return;
+    }
+    if (self.selectedSource.kind == SLSourceRadio) {
+        // Choosing a station only marks it: it plays on a double click
+        [self chooseStationAtIndex:index];
         return;
     }
     if (![self coversAreSongs]) {
@@ -1232,10 +1254,19 @@ static NSArray *defaultColumns(void)
 
 - (void)albumGridViewSelectionDidChange:(SLAlbumGridView *)view
 {
-    if (![self coversAreSongs] && [view selectedIndex] != NSNotFound) {
+    if (self.selectedSource.kind == SLSourcePodcasts && [view selectedIndex] != NSNotFound) {
         [self choosePodcastAtIndex:[view selectedIndex]];
+    } else if (self.selectedSource.kind == SLSourceRadio && [view selectedIndex] != NSNotFound) {
+        [self chooseStationAtIndex:[view selectedIndex]];
     }
     [self updateView];
+}
+
+- (void)albumGridView:(SLAlbumGridView *)view willShowItemsInRange:(NSRange)range
+{
+    if (self.selectedSource.kind == SLSourceRadio) {
+        [self prefetchIconsOfStationsInRange:range];
+    }
 }
 
 - (void)albumGridView:(SLAlbumGridView *)view playAlbumAtIndex:(NSUInteger)index
@@ -1246,6 +1277,10 @@ static NSArray *defaultColumns(void)
     SLCoverItem *item = self.coverItems[index];
     if ([item.object isKindOfClass:[Podcast class]]) {
         [self playNewestEpisodeOfPodcast:item.object];
+        return;
+    }
+    if ([item.object isKindOfClass:[RadioStation class]]) {
+        [self playStationAtIndex:index];
         return;
     }
     NSArray *tracks = item.tracks;

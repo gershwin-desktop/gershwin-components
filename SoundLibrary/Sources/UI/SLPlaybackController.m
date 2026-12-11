@@ -674,7 +674,10 @@ static const NSTimeInterval kLongestCrossfade = 12.0;
 
 - (void)radioManager:(RadioManager *)manager didLoadIconAtIndex:(NSUInteger)index
 {
-    [self radioManagerDidUpdateStations:manager];
+    // Only that station is drawn again, not the whole list
+    if ([_delegate respondsToSelector:@selector(playback:didLoadIconOfStationAtIndex:)]) {
+        [_delegate playback:self didLoadIconOfStationAtIndex:index];
+    }
 }
 
 - (void)radioManagerDidChangeState:(RadioManager *)manager
