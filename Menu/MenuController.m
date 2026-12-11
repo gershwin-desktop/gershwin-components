@@ -29,6 +29,7 @@
 #import "ForceQuitPanel.h"
 #import "MediaKeyController.h"
 #import "MediaHub.h"
+#import "MenuTrackingKeyboard.h"
 
 #import "GNUstepGUI/GSTheme.h"
 /* GSDisplayServer.h declares a few methods without a return type, which
@@ -91,14 +92,29 @@
 @implementation MenuBarWindow
 
 /* Every press anywhere in the bar, including empty space and menu extras,
- * which start no menu tracking, is a click outside the current app. */
+ * which start no menu tracking, is a click outside the current app.
+ *
+ * A press that opens a menu returns only when the menu closes: GNUstep
+ * tracks the menu inside it.  The keyboard is Menu's for that long, so
+ * that Escape, the arrow keys and Return work in the menu (the theme's
+ * tracking handles them once they are in the queue) and no key reaches the
+ * application behind it, which keeps the focus all along. */
 - (void)sendEvent:(NSEvent *)event
 {
     NSEventType type = [event type];
-    if (type == NSLeftMouseDown || type == NSRightMouseDown || type == NSOtherMouseDown) {
-        [self.pressListener noteMenuBarPressed];
+    if (type != NSLeftMouseDown && type != NSRightMouseDown && type != NSOtherMouseDown) {
+        [super sendEvent:event];
+        return;
     }
-    [super sendEvent:event];
+    [self.pressListener noteMenuBarPressed];
+
+    MenuTrackingKeyboard *keyboard = [MenuTrackingKeyboard sharedKeyboard];
+    [keyboard beginTracking];
+    @try {
+        [super sendEvent:event];
+    } @finally {
+        [keyboard endTracking];
+    }
 }
 
 - (void)applicationDidChangeScreenParameters:(NSNotification *)notification
