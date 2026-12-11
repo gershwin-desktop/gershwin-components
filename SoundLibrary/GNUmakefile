@@ -62,6 +62,7 @@ SL_UI = \
 	Sources/UI/SLMainWindowController+Streams.m \
 	Sources/UI/SLMainWindowController+Toolbar.m \
 	Sources/UI/SLMainWindowController+MiniPlayer.m \
+	Sources/UI/SLMainWindowController+FullScreen.m \
 	Sources/UI/SLMainWindowController+NowPlaying.m \
 	Sources/UI/SLPlaybackController.m \
 	Sources/UI/SLPodcastCenter.m \
@@ -125,6 +126,12 @@ ADDITIONAL_GUI_LIBS += -ldispatch
 ADDITIONAL_INCLUDE_DIRS += $(shell pkg-config --cflags libavformat libavcodec libavutil libswresample libswscale)
 ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs libavformat libavcodec libavutil libswresample libswscale)
 ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs ao)
+
+#
+# Xlib, to ask the window manager for full screen (_NET_WM_STATE)
+#
+ADDITIONAL_INCLUDE_DIRS += $(shell pkg-config --cflags x11)
+ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs x11)
 
 -include GNUmakefile.preamble
 

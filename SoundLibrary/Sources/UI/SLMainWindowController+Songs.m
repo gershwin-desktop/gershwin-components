@@ -1215,6 +1215,7 @@ static NSArray *defaultColumns(void)
     }
     SLCoverItem *item = self.coverItems[i];
     [self.flowCaption setStringValue:[NSString stringWithFormat:@"%@\n%@", item.title, item.subtitle]];
+    [self updateFullScreenCaption];
 }
 
 - (void)selectRowsOfAlbumAtIndex:(NSUInteger)index

@@ -155,6 +155,10 @@ static NSColor *SLBarGradientTopColor(void)
         _played([self selectedIndex]);
         return;
     }
+    if (c == 0x1b && _escaped) {
+        _escaped();
+        return;
+    }
     [super keyDown:event];
 }
 
@@ -452,6 +456,12 @@ static NSString *SLSafeExportName(NSString *name)
     [_browserButton setFrameOrigin:NSMakePoint(NSWidth(b) - METRICS_SPACE_8 - METRICS_BEVEL_BUTTON_WIDTH, buttonY)];
     [_browserButton setAutoresizingMask:NSViewMinXMargin];
     [bar addSubview:_browserButton];
+    _fullScreenButton = [self barButtonWithGlyph:@"fullScreen" action:@selector(toggleFullScreen:)
+                                         toolTip:@"Show the covers on the full screen"];
+    [_fullScreenButton setFrameOrigin:NSMakePoint(NSMinX([_browserButton frame]) - METRICS_SPACE_8
+                                                  - METRICS_BEVEL_BUTTON_WIDTH, buttonY)];
+    [_fullScreenButton setAutoresizingMask:NSViewMinXMargin];
+    [bar addSubview:_fullScreenButton];
 
     // Podcasts have no browser, so Subscribe takes its place at the right;
     // Show All Songs stands left of the browser button
@@ -460,7 +470,7 @@ static NSString *SLSafeExportName(NSString *name)
     [_subscribeButton setFrameOrigin:NSMakePoint(NSMaxX([_browserButton frame]) - NSWidth([_subscribeButton frame]),
                                                  pushY)];
     _showAllButton = SLMakePushButton(@"Show All Songs", self, @selector(toggleDuplicates:));
-    [_showAllButton setFrameOrigin:NSMakePoint(NSMinX([_browserButton frame]) - METRICS_SPACE_12
+    [_showAllButton setFrameOrigin:NSMakePoint(NSMinX([_fullScreenButton frame]) - METRICS_SPACE_12
                                                - NSWidth([_showAllButton frame]), pushY)];
     for (NSButton *button in @[_subscribeButton, _showAllButton]) {
         [button setAutoresizingMask:NSViewMinXMargin];
@@ -623,6 +633,10 @@ static NSString *SLSafeExportName(NSString *name)
 // when the view is hidden: it is parked outside the window instead
 - (void)setFlowFrame:(NSRect)frame
 {
+    // In full screen the covers are on the stage, which places them itself
+    if (self.fullScreen) {
+        return;
+    }
     if (NSEqualRects([_flowView frame], frame)) {
         return;
     }
@@ -736,6 +750,7 @@ static NSString *SLSafeExportName(NSString *name)
     [_display setValue:s.seekValue];
     [self updateMiniPlayer:s];
     [self updateNowPlaying:s];
+    [self updateFullScreen:s];
 
     [_songTable setEmptyMessage:s.listEmptyMessage];
     [_songTable setUsesAlternatingRowBackgroundColors:s.listAlternatingRows];
@@ -1549,6 +1564,10 @@ static NSString *SLSafeExportName(NSString *name)
     }
     if (action == @selector(printSongList:)) {
         return songs && [self.displayedTracks count] > 0;
+    }
+    if (action == @selector(toggleFullScreen:)) {
+        [item setTitle:self.fullScreen ? @"Exit Full Screen" : @"Enter Full Screen"];
+        return self.fullScreen || [self canShowFullScreen];
     }
     if (action == @selector(toggleMiniPlayer:)) {
         [item setState:[_miniWindow isVisible] ? NSOnState : NSOffState];

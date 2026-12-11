@@ -292,6 +292,31 @@ static void noteAt(NSRect r)
         [gear appendBezierPathWithOvalInRect:NSMakeRect(c.x - w * 0.08, c.y - w * 0.08, w * 0.16, w * 0.16)];
         [gear setWindingRule:NSEvenOddWindingRule];
         [gear fill];
+    } else if ([name isEqual:@"fullScreen"] || [name isEqual:@"exitFullScreen"]) {
+        // Four corners: pointing out to fill the screen, in to leave it
+        BOOL out = [name isEqual:@"fullScreen"];
+        CGFloat arm = w * 0.26;
+        CGFloat edge = w * 0.14;
+        CGFloat inner = w * 0.40;
+        NSPoint corners[4] = {
+            NSMakePoint(x + (out ? edge : inner), y + (out ? edge : inner)),
+            NSMakePoint(x + w - (out ? edge : inner), y + (out ? edge : inner)),
+            NSMakePoint(x + (out ? edge : inner), y + h - (out ? edge : inner)),
+            NSMakePoint(x + w - (out ? edge : inner), y + h - (out ? edge : inner)),
+        };
+        for (int i = 0; i < 4; i++) {
+            // Each corner's arms run towards the middle when pointing out,
+            // and towards the edges when pointing in
+            CGFloat dx = (i % 2 == 0) == out ? arm : -arm;
+            CGFloat dy = (i < 2) == out ? arm : -arm;
+            NSBezierPath *p = [NSBezierPath bezierPath];
+            [p moveToPoint:NSMakePoint(corners[i].x + dx, corners[i].y)];
+            [p lineToPoint:corners[i]];
+            [p lineToPoint:NSMakePoint(corners[i].x, corners[i].y + dy)];
+            [p setLineWidth:line];
+            [p setLineCapStyle:NSSquareLineCapStyle];
+            [p stroke];
+        }
     } else if ([name isEqual:@"miniPlayer"]) {
         NSBezierPath *frame = [NSBezierPath bezierPathWithRect:NSInsetRect(r, w * 0.08, h * 0.3)];
         [frame setLineWidth:line];

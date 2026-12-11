@@ -144,6 +144,10 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(view, @"Show Duplicates", @selector(toggleDuplicates:), nil);
     addItem(view, @"Show Artwork", @selector(toggleArtwork:), @"g");
     [view addItem:[NSMenuItem separatorItem]];
+    // Command-F is Find
+    item = addItem(view, @"Enter Full Screen", @selector(toggleFullScreen:), @"f");
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSControlKeyMask];
+    [view addItem:[NSMenuItem separatorItem]];
     // The window names it Hide or Show Toolbar as the toolbar is
     item = addItem(view, @"Hide Toolbar", @selector(toggleToolbarShown:), @"t");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];

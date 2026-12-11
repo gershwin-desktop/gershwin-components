@@ -38,9 +38,20 @@
 /// as the grid does.
 @interface SLFlowView : ItemFlowView
 @property (nonatomic, copy) void (^played)(NSUInteger index);
+/// Escape was pressed (it leaves full screen).
+@property (nonatomic, copy) void (^escaped)(void);
 @end
 
 @class SLPodcastCenter;
+
+/// The covers of the source in Album Flow on the whole screen, with the
+/// song playing and the transport below them.
+@interface SLMainWindowController (FullScreen)
+- (IBAction)toggleFullScreen:(id)sender;
+- (BOOL)canShowFullScreen;
+- (void)updateFullScreen:(SLViewState *)s;
+- (void)updateFullScreenCaption;
+@end
 
 /// The window's toolbar, its items showing the controls above.
 @interface SLMainWindowController (Toolbar) <NSToolbarDelegate>
@@ -141,6 +152,19 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) NSButton *nowPrevious;
 @property (nonatomic, strong) NSButton *nowPlay;
 @property (nonatomic, strong) NSButton *nowNext;
+// Full screen (+FullScreen)
+@property (nonatomic, assign) BOOL fullScreen;
+@property (nonatomic, strong) NSView *fullScreenStage;
+@property (nonatomic, strong) NSTextField *fullScreenCaption;
+@property (nonatomic, strong) SLStatusDisplay *fullScreenDisplay;
+@property (nonatomic, strong) NSButton *fullScreenPrevious;
+@property (nonatomic, strong) NSButton *fullScreenPlay;
+@property (nonatomic, strong) NSButton *fullScreenNext;
+@property (nonatomic, strong) NSButton *fullScreenExit;
+@property (nonatomic, assign) SLViewMode viewModeBeforeFullScreen;
+@property (nonatomic, assign) NSRect frameBeforeFullScreen;
+@property (nonatomic, assign) BOOL toolbarShownBeforeFullScreen;
+@property (nonatomic, assign) BOOL windowManagerFullScreen;
 
 // Bottom bar
 @property (nonatomic, strong) NSView *bottomBar;
@@ -149,6 +173,7 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) NSButton *repeatButton;
 @property (nonatomic, strong) NSButton *artworkButton;
 @property (nonatomic, strong) NSButton *browserButton;
+@property (nonatomic, strong) NSButton *fullScreenButton;
 @property (nonatomic, strong) NSButton *subscribeButton;
 @property (nonatomic, strong) NSTextField *statusLabel;
 
@@ -169,6 +194,7 @@ extern NSString *const SLPlaylistsPboardType;
 /// Source name -> the view it was last seen in (see SLViewModeKey).
 @property (nonatomic, strong) NSMutableDictionary *viewModes;
 - (void)restoreViewModeOfSource;
+- (void)setViewModeTo:(SLViewMode)mode;
 @property (nonatomic, assign) BOOL browserWanted;
 @property (nonatomic, assign) BOOL artworkWanted;
 @property (nonatomic, assign) BOOL showsRemaining;
