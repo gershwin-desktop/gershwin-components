@@ -1765,7 +1765,10 @@ static void _walkDTDir(NSString *dirPath, NSString *relPath, NSMutableArray *pai
 	}
 #endif
 #if defined(__linux__)
-	NSString *show = [self _runCmd:@"/usr/bin/bluetoothctl -- show 2>/dev/null"];
+	/* These answers span several lines; _runCmd would keep only the first,
+	 * leaving the adapter powered off and at most one device. */
+	int status = 0;
+	NSString *show = [self _runCmdOutput:@"/usr/bin/bluetoothctl -- show 2>/dev/null" status:&status];
 	if ([show length] > 0) {
 		NSString *addr = @"";
 		NSString *name = @"";
@@ -1798,7 +1801,7 @@ static void _walkDTDir(NSString *dirPath, NSString *relPath, NSMutableArray *pai
 		[pairs addObject:@[@"Discoverable:", discoverable ? @"Yes" : @"No"]];
 		[pairs addObject:@[@"Pairable:", pairable ? @"Yes" : @"No"]];
 
-		NSString *paired = [self _runCmd:@"/usr/bin/bluetoothctl -- devices Paired 2>/dev/null"];
+		NSString *paired = [self _runCmdOutput:@"/usr/bin/bluetoothctl -- devices Paired 2>/dev/null" status:&status];
 		if ([paired length] > 0) {
 			int count = 0;
 			for (NSString *line in [paired componentsSeparatedByString:@"\n"]) {
@@ -1807,7 +1810,7 @@ static void _walkDTDir(NSString *dirPath, NSString *relPath, NSMutableArray *pai
 			[pairs addObject:@[@"Paired Devices:", [NSString stringWithFormat:@"%d", count]]];
 		}
 
-		NSString *connected = [self _runCmd:@"/usr/bin/bluetoothctl -- devices Connected 2>/dev/null"];
+		NSString *connected = [self _runCmdOutput:@"/usr/bin/bluetoothctl -- devices Connected 2>/dev/null" status:&status];
 		if ([connected length] > 0) {
 			int count = 0;
 			for (NSString *line in [connected componentsSeparatedByString:@"\n"]) {
