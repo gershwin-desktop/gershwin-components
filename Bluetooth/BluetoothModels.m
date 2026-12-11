@@ -87,6 +87,7 @@
 @synthesize passkey;
 @synthesize message;
 @synthesize answerTimeout;
+@synthesize service;
 
 + (BluetoothPairingStep *)stepWithState:(BluetoothPairingState)aState
 {
@@ -106,6 +107,7 @@
 {
     [passkey release];
     [message release];
+    [service release];
     [super dealloc];
 }
 

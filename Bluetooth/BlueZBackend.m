@@ -7,13 +7,19 @@
 #import "BlueZBackend.h"
 #import "BlueZOutputParser.h"
 #import "BluetoothCommand.h"
-#import <dispatch/dispatch.h>
+#import "BlueZSession.h"
+
+/* How long one bluetoothctl command may take to answer. */
+static const NSTimeInterval BlueZCommandWait = 10.0;
+/* How long a pairing may go without a word from BlueZ: the device and
+   bluetoothd time out their own questions well before. */
+static const NSTimeInterval BlueZPairingWait = 90.0;
 
 @interface BlueZBackend ()
 - (NSString *)tool;
 - (NSString *)run:(NSString *)command timeout:(NSTimeInterval)timeout;
-- (NSString *)runSession:(NSArray *)lines pauses:(NSArray *)pauses;
-- (BOOL)sessionSucceeded:(NSString *)output;
+- (BluetoothPairingStep *)followPairing;
+- (void)endPairing;
 @end
 
 @implementation BlueZBackend
@@ -23,8 +29,18 @@
     return [BluetoothCommand pathForTool:@"bluetoothctl"] != nil;
 }
 
+- (id)initWithToolPath:(NSString *)path
+{
+    self = [super init];
+    if (self) {
+        toolPath = [path copy];
+    }
+    return self;
+}
+
 - (void)dealloc
 {
+    [self endPairing];
     [toolPath release];
     [super dealloc];
 }
@@ -56,77 +72,6 @@
     }
     return [[result outputString] stringByTrimmingCharactersInSet:
             [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-}
-
-/* Some bluetoothctl commands only work while the session that started them
-   lives (a scan, an agent answering a pairing), so they are typed into one
-   interactive session, each line followed by its pause in seconds. */
-- (NSString *)runSession:(NSArray *)lines pauses:(NSArray *)pauses
-{
-    NSString *tool = [self tool];
-    if (tool == nil) {
-        return nil;
-    }
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:tool];
-    NSPipe *inPipe = [NSPipe pipe];
-    NSPipe *outPipe = [NSPipe pipe];
-    [task setStandardInput:inPipe];
-    [task setStandardOutput:outPipe];
-    [task setStandardError:[NSFileHandle fileHandleWithNullDevice]];
-    @try {
-        [task launch];
-    }
-    @catch (NSException *e) {
-        NSLog(@"Bluetooth: cannot run %@: %@", tool, [e reason]);
-        [task release];
-        return nil;
-    }
-
-    /* Read while typing: a long scan prints more than a pipe holds. */
-    __block NSData *outData = nil;
-    NSFileHandle *outRead = [outPipe fileHandleForReading];
-    dispatch_semaphore_t done = dispatch_semaphore_create(0);
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        outData = [[outRead readDataToEndOfFile] retain];
-        dispatch_semaphore_signal(done);
-    });
-
-    NSFileHandle *inWrite = [inPipe fileHandleForWriting];
-    @try {
-        for (NSUInteger i = 0; i < [lines count]; i++) {
-            NSString *line = [[lines objectAtIndex:i] stringByAppendingString:@"\n"];
-            [inWrite writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];
-            if (i < [pauses count]) {
-                [NSThread sleepForTimeInterval:[[pauses objectAtIndex:i] doubleValue]];
-            }
-        }
-        [inWrite writeData:[@"quit\n" dataUsingEncoding:NSUTF8StringEncoding]];
-    }
-    @catch (NSException *e) {
-        /* bluetoothctl quit early; what it printed is still read below. */
-        NSLog(@"Bluetooth: bluetoothctl session ended early: %@", [e reason]);
-    }
-    [inWrite closeFile];
-
-    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15LL * NSEC_PER_SEC)) != 0) {
-        [task terminate];
-        dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
-    }
-    [task waitUntilExit];
-    dispatch_release(done);
-    [task release];
-    NSString *output = [BluetoothCommand stringFromData:outData];
-    [outData release];
-    return [BlueZOutputParser stringByRemovingTerminalEscapes:output];
-}
-
-- (BOOL)sessionSucceeded:(NSString *)output
-{
-    return output != nil
-        && [output rangeOfString:@"Failed" options:NSCaseInsensitiveSearch].location == NSNotFound
-        && [output rangeOfString:@"Error" options:NSCaseInsensitiveSearch].location == NSNotFound
-        && [output rangeOfString:@"Invalid" options:NSCaseInsensitiveSearch].location == NSNotFound;
 }
 
 #pragma mark - BluetoothBackend
@@ -179,12 +124,38 @@
 
 - (NSArray *)scanForDevices:(NSTimeInterval)seconds
 {
-    /* "devices" at the end lists what the scan found under the names
-       resolved meanwhile, which the "[NEW]" lines may lack. */
-    NSString *output = [self runSession:[NSArray arrayWithObjects:@"scan on", @"devices", @"scan off", nil]
-                                 pauses:[NSArray arrayWithObjects:[NSNumber numberWithDouble:seconds],
-                                         [NSNumber numberWithDouble:0.5], nil]];
-    NSArray *found = [BlueZOutputParser devicesFromDeviceLines:output];
+    /* A scan lives as long as the session that started it. Everything the
+       session prints is kept: "[NEW]" lines name what was found, and
+       "devices" at the end lists it with the names resolved meanwhile. */
+    BlueZSession *session = [[[BlueZSession alloc] initWithToolPath:[self tool]] autorelease];
+    if (![session start]) {
+        return [NSArray array];
+    }
+    NSMutableArray *seen = [NSMutableArray array];
+    [session send:@"scan on"];
+    NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    while ([end timeIntervalSinceNow] > 0 && ![session hasEnded]) {
+        NSString *line = [session nextLineWithin:[end timeIntervalSinceNow]];
+        if (line != nil) {
+            [seen addObject:line];
+        }
+    }
+    [session send:@"devices"];
+    [session send:@"scan off"];
+    for (;;) {
+        NSString *line = [session nextLineWithin:BlueZCommandWait];
+        if (line == nil) {
+            break;
+        }
+        [seen addObject:line];
+        if ([line rangeOfString:@"Discovery stopped"].location != NSNotFound
+            || [line rangeOfString:@"Failed to stop discovery"].location != NSNotFound) {
+            break;
+        }
+    }
+    [session close];
+
+    NSArray *found = [BlueZOutputParser devicesFromDeviceLines:[seen componentsJoinedByString:@"\n"]];
     for (BluetoothDevice *device in found) {
         NSString *info = [self run:[NSString stringWithFormat:@"info %@", [device address]] timeout:8.0];
         [BlueZOutputParser applyInfoProperties:[BlueZOutputParser propertiesFromInfoOutput:info]
@@ -193,30 +164,82 @@
     return found;
 }
 
-/* bluetoothctl has no way to report what a pairing needs, so the agents
-   that need no input are tried first, and only then the user is asked for
-   a PIN. */
+/* Pairing runs in one bluetoothctl whose agent stays registered for the
+   whole pairing, so every question BlueZ asks reaches the pane, and the
+   answer goes back into the same session. */
 - (BluetoothPairingStep *)pairDevice:(NSString *)address
 {
-    NSString *pair = [NSString stringWithFormat:@"pair %@", address];
-    NSString *trust = [NSString stringWithFormat:@"trust %@", address];
-    NSNumber *settle = [NSNumber numberWithDouble:0.3];
+    [self endPairing];
+    NSString *tool = [self tool];
+    if (tool == nil) {
+        return [BluetoothPairingStep failureWithMessage:@"The Bluetooth tools are not installed"];
+    }
+    pairing = [[BlueZSession alloc] initWithToolPath:tool];
+    if (![pairing start]) {
+        [self endPairing];
+        return [BluetoothPairingStep failureWithMessage:@"bluetoothctl could not be started"];
+    }
+    pairingAddress = [address copy];
 
-    NSString *output = [self runSession:[NSArray arrayWithObjects:@"agent NoInputNoOutput", pair, trust, nil]
-                                 pauses:[NSArray arrayWithObjects:settle,
-                                         [NSNumber numberWithDouble:5.0], settle, nil]];
-    if ([self sessionSucceeded:output]) {
-        return [BluetoothPairingStep stepWithState:BluetoothPairingSucceeded];
+    [pairing send:@"agent KeyboardDisplay"];
+    if ([pairing waitForLineContaining:[NSArray arrayWithObjects:@"Agent registered",
+                                        @"Agent is already registered", nil]
+                                within:BlueZCommandWait] == nil) {
+        [self endPairing];
+        return [BluetoothPairingStep failureWithMessage:@"The pairing agent could not be registered"];
     }
-    output = [self runSession:[NSArray arrayWithObjects:@"agent DisplayYesNo", pair, @"yes", trust, nil]
-                       pauses:[NSArray arrayWithObjects:settle, [NSNumber numberWithDouble:3.0],
-                               [NSNumber numberWithDouble:2.0], settle, nil]];
-    if ([self sessionSucceeded:output]) {
-        return [BluetoothPairingStep stepWithState:BluetoothPairingSucceeded];
+    [pairing send:@"default-agent"];
+    if ([pairing waitForLineContaining:[NSArray arrayWithObject:@"Default agent request successful"]
+                                within:BlueZCommandWait] == nil) {
+        [self endPairing];
+        return [BluetoothPairingStep failureWithMessage:@"The pairing agent could not be registered"];
     }
-    BluetoothPairingStep *step = [BluetoothPairingStep stepWithState:BluetoothPairingNeedsAnswer];
-    [step setMethod:BluetoothPairingMethodPIN];
-    return step;
+    [pairing send:[NSString stringWithFormat:@"pair %@", address]];
+    return [self followPairing];
+}
+
+/* Reads the session until the pairing ends or needs the user. */
+- (BluetoothPairingStep *)followPairing
+{
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:BlueZPairingWait];
+    for (;;) {
+        NSTimeInterval left = [deadline timeIntervalSinceNow];
+        NSString *line = left > 0 ? [pairing nextLineWithin:left] : nil;
+        if (line == nil) {
+            NSString *why = [pairing hasEnded] ? @"bluetoothctl quit during the pairing" : @"Pairing timed out";
+            [pairing send:[NSString stringWithFormat:@"cancel-pairing %@", pairingAddress]];
+            [self endPairing];
+            return [BluetoothPairingStep failureWithMessage:why];
+        }
+        BluetoothPairingStep *step = [BlueZOutputParser pairingStepFromSessionLine:line device:pairingAddress];
+        if (step == nil) {
+            continue;
+        }
+        switch ([step state]) {
+        case BluetoothPairingSucceeded:
+            /* Trusted, so the device can reconnect by itself later, as the
+               pane did before. */
+            [pairing send:[NSString stringWithFormat:@"trust %@", pairingAddress]];
+            [pairing waitForLineContaining:[NSArray arrayWithObjects:@"trust succeeded", @"trust failed", nil]
+                                    within:BlueZCommandWait];
+            [self endPairing];
+            return step;
+        case BluetoothPairingFailed:
+            [self endPairing];
+            return step;
+        case BluetoothPairingWaitingForDevice:
+            /* bluetoothctl prints the passkey again for every key typed on
+               the device; the pane only needs it once. */
+            if ([[step passkey] isEqualToString:shownPasskey]) {
+                continue;
+            }
+            [shownPasskey release];
+            shownPasskey = [[step passkey] copy];
+            return step;
+        case BluetoothPairingNeedsAnswer:
+            return step;
+        }
+    }
 }
 
 - (BluetoothPairingStep *)continuePairingWithDevice:(NSString *)address
@@ -224,21 +247,44 @@
                                               reply:(NSString *)reply
 {
     (void)step;
-    if ([reply length] == 0 || [reply isEqualToString:@"no"]) {
-        return [BluetoothPairingStep failureWithMessage:@"Pairing cancelled"];
+    if (pairing == nil || ![pairingAddress isEqualToString:address]) {
+        return [BluetoothPairingStep failureWithMessage:@"The pairing was interrupted"];
     }
-    NSNumber *settle = [NSNumber numberWithDouble:0.3];
-    NSNumber *second = [NSNumber numberWithDouble:1.0];
-    NSString *output = [self runSession:[NSArray arrayWithObjects:@"agent KeyboardDisplay",
-                                         [NSString stringWithFormat:@"pair %@", address],
-                                         reply, @"yes",
-                                         [NSString stringWithFormat:@"trust %@", address], nil]
-                                 pauses:[NSArray arrayWithObjects:settle, [NSNumber numberWithDouble:3.0],
-                                         second, second, settle, nil]];
-    if ([self sessionSucceeded:output]) {
-        return [BluetoothPairingStep stepWithState:BluetoothPairingSucceeded];
+    if (reply != nil) {
+        [pairing send:reply];
     }
-    return [BluetoothPairingStep failureWithMessage:@"Pairing failed"];
+    return [self followPairing];
+}
+
+- (BluetoothPairingStep *)cancelPairingWithDevice:(NSString *)address step:(BluetoothPairingStep *)step
+{
+    if (pairing != nil && [pairingAddress isEqualToString:address]) {
+        /* A yes/no question is answered no; a PIN or passkey has no way to
+           say no, but quitting unregisters the agent, and BlueZ cancels
+           the request it was waiting on. */
+        if ([step method] == BluetoothPairingMethodNumericComparison
+            || [step method] == BluetoothPairingMethodAuthorization) {
+            [pairing send:@"no"];
+        }
+    }
+    [self endPairing];
+    return [BluetoothPairingStep failureWithMessage:@"Pairing cancelled"];
+}
+
+- (void)endPairing
+{
+    [pairing close];
+    [pairing release];
+    pairing = nil;
+    [pairingAddress release];
+    pairingAddress = nil;
+    [shownPasskey release];
+    shownPasskey = nil;
+}
+
+- (void)shutdown
+{
+    [self endPairing];
 }
 
 - (NSString *)connectDevice:(NSString *)address

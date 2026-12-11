@@ -86,7 +86,10 @@ typedef NS_ENUM(NSInteger, BluetoothPairingMethod) {
     BluetoothPairingMethodNumericComparison,
     BluetoothPairingMethodPasskeyEntry,
     BluetoothPairingMethodPasskeyDisplay,
-    BluetoothPairingMethodPIN
+    BluetoothPairingMethodPIN,
+    /* Allow the device to pair, or to use a service, with nothing to
+       compare: yes or no. */
+    BluetoothPairingMethodAuthorization
 };
 
 /* Where a pairing stands after a backend call. */
@@ -97,6 +100,7 @@ typedef NS_ENUM(NSInteger, BluetoothPairingMethod) {
     NSString *passkey;
     NSString *message;
     NSTimeInterval answerTimeout;
+    NSString *service;
 }
 
 @property (assign) BluetoothPairingState state;
@@ -107,6 +111,8 @@ typedef NS_ENUM(NSInteger, BluetoothPairingMethod) {
 @property (copy) NSString *message;
 /* Seconds the device gives the user to answer, 0 when unknown. */
 @property (assign) NSTimeInterval answerTimeout;
+/* The service an authorization is for, nil for pairing itself. */
+@property (copy) NSString *service;
 
 + (BluetoothPairingStep *)stepWithState:(BluetoothPairingState)state;
 + (BluetoothPairingStep *)failureWithMessage:(NSString *)message;

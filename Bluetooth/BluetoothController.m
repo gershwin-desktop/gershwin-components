@@ -62,7 +62,14 @@ static const NSTimeInterval BTScanSeconds = 12.0;
 
 - (void)dealloc
 {
-    [backend release];
+    /* After whatever still runs on the queue, end the backend's session.
+       Should the app quit first, bluetoothctl sees its input close and
+       quits by itself. */
+    id<BluetoothBackend> be = backend;
+    dispatch_async(backendQueue, ^{
+        [be shutdown];
+        [be release];
+    });
     dispatch_release(backendQueue);
     [mainView release];
     [controlsView release];
@@ -657,6 +664,7 @@ static const NSTimeInterval BTScanSeconds = 12.0;
 - (void)handlePairingStep:(BluetoothPairingStep *)step device:(BluetoothDevice *)dev
 {
     NSString *reply = nil;
+    BOOL cancelled = NO;
     switch ([step state]) {
     case BluetoothPairingSucceeded:
         NSLog(@"Bluetooth: paired with %@ (%@)", [dev displayName], [dev address]);
@@ -669,7 +677,8 @@ static const NSTimeInterval BTScanSeconds = 12.0;
     case BluetoothPairingNeedsAnswer:
         /* No answer is a refusal, which the device is told rather than
            left waiting. */
-        reply = [self askForPairingReply:step device:dev] ?: @"no";
+        reply = [self askForPairingReply:step device:dev];
+        cancelled = (reply == nil);
         [self updateStatus:[NSString stringWithFormat:@"Pairing with %@...", [dev displayName]]];
         break;
     case BluetoothPairingWaitingForDevice:
@@ -681,7 +690,9 @@ static const NSTimeInterval BTScanSeconds = 12.0;
     NSString *address = [dev address];
     dispatch_async(backendQueue, ^{
         NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
-        BluetoothPairingStep *next = [[be continuePairingWithDevice:address step:step reply:reply] retain];
+        BluetoothPairingStep *next = cancelled
+            ? [[be cancelPairingWithDevice:address step:step] retain]
+            : [[be continuePairingWithDevice:address step:step reply:reply] retain];
         dispatch_async(dispatch_get_main_queue(), ^{
             [self handlePairingStep:next device:dev];
             [next release];
@@ -701,6 +712,16 @@ static const NSTimeInterval BTScanSeconds = 12.0;
         [alert setInformativeText:[NSString stringWithFormat:
             @"Does %@ show the number %@?", [dev displayName], [step passkey]]];
         [alert addButtonWithTitle:@"Pair"];
+        [alert addButtonWithTitle:@"Cancel"];
+        return [alert runModal] == NSAlertFirstButtonReturn ? @"yes" : nil;
+    }
+    case BluetoothPairingMethodAuthorization: {
+        NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+        [alert setMessageText:title];
+        [alert setInformativeText:[step service] != nil
+            ? [NSString stringWithFormat:@"Allow %@ to use the service %@?", [dev displayName], [step service]]
+            : [NSString stringWithFormat:@"Allow %@ to pair with this computer?", [dev displayName]]];
+        [alert addButtonWithTitle:@"Allow"];
         [alert addButtonWithTitle:@"Cancel"];
         return [alert runModal] == NSAlertFirstButtonReturn ? @"yes" : nil;
     }

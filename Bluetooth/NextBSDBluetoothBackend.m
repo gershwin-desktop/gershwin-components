@@ -241,9 +241,6 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
     if (reply != nil) {
         BluetoothCommandResult *result = [self run:[NSArray arrayWithObjects:@"confirm", address, reply, nil]
                                            timeout:15.0];
-        if ([reply isEqualToString:@"no"]) {
-            return [BluetoothPairingStep failureWithMessage:@"Pairing cancelled"];
-        }
         if (![result succeeded]) {
             return [BluetoothPairingStep failureWithMessage:[self errorOf:result fallback:@"Pairing failed"]];
         }
@@ -251,6 +248,21 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
     /* The answer only lets the daemon go on; the pairing is done when the
        device shows up as paired. */
     return [self waitForPairingWithDevice:address seconds:wait + 10.0];
+}
+
+/* bluetooth(8) "confirm <device> no" refuses any prompt, a PIN or
+   passkey included, so the device is not left waiting. */
+- (BluetoothPairingStep *)cancelPairingWithDevice:(NSString *)address step:(BluetoothPairingStep *)step
+{
+    if ([step state] == BluetoothPairingNeedsAnswer) {
+        [self run:[NSArray arrayWithObjects:@"confirm", address, @"no", nil] timeout:15.0];
+    }
+    return [BluetoothPairingStep failureWithMessage:@"Pairing cancelled"];
+}
+
+/* Nothing runs between calls: bluetoothd owns every pairing. */
+- (void)shutdown
+{
 }
 
 - (BluetoothPairingStep *)waitForPairingWithDevice:(NSString *)address seconds:(NSTimeInterval)seconds

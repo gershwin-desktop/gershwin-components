@@ -41,11 +41,21 @@
    user; with NeedsAnswer or WaitingForDevice, the pane asks or tells the
    user and then calls -continuePairingWithDevice:reply:. */
 - (BluetoothPairingStep *)pairDevice:(NSString *)address;
-/* reply is "yes" or "no" for a number to compare, the passkey or PIN
-   typed, or nil when the user types the passkey on the device itself. */
+/* reply is "yes" for a number to compare or a question to allow, the
+   passkey or PIN typed, or nil when the user types the passkey on the
+   device itself. */
 - (BluetoothPairingStep *)continuePairingWithDevice:(NSString *)address
                                                step:(BluetoothPairingStep *)step
                                               reply:(NSString *)reply;
+
+/* The user said no or closed the question: the device is told no where
+   the stack allows it, and the pairing ends. Returns the failed step. */
+- (BluetoothPairingStep *)cancelPairingWithDevice:(NSString *)address
+                                             step:(BluetoothPairingStep *)step;
+
+/* Ends whatever the backend keeps running (a pairing session); called on
+   the backend queue when the pane goes away. */
+- (void)shutdown;
 
 /* nil on success, else a message for the status line. */
 - (NSString *)connectDevice:(NSString *)address;

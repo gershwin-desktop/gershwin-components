@@ -6,7 +6,7 @@ Bluetooth_OBJCFLAGS += -Wall -Wextra -Werror -O2
 BUNDLE_NAME = Bluetooth
 Bluetooth_OBJC_FILES = BluetoothPane.m BluetoothController.m \
 	BluetoothModels.m BluetoothCommand.m BluetoothBackendFactory.m \
-	BlueZBackend.m BlueZOutputParser.m \
+	BlueZBackend.m BlueZOutputParser.m BlueZSession.m \
 	NextBSDBluetoothBackend.m NextBSDBluetoothOutputParser.m
 Bluetooth_RESOURCE_FILES = Bluetooth.png Dependencies.plist
 Bluetooth_BUNDLE_LIBS = -lPreferencePanes

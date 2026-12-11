@@ -212,4 +212,118 @@ static unsigned int scanHex(NSString *value)
     }
 }
 
+/* The number after "label" up to the end of the digits, nil if none. */
+static NSString *digitsAfter(NSString *line, NSString *label)
+{
+    NSRange r = [line rangeOfString:label];
+    if (r.location == NSNotFound) {
+        return nil;
+    }
+    NSScanner *scanner = [NSScanner scannerWithString:[line substringFromIndex:NSMaxRange(r)]];
+    NSString *digits = nil;
+    [scanner scanCharactersFromSet:[NSCharacterSet decimalDigitCharacterSet] intoString:&digits];
+    return digits;
+}
+
++ (NSString *)messageForBlueZError:(NSString *)error
+{
+    /* org.bluez.Error.<Name> [description] */
+    NSString *name = [[error componentsSeparatedByString:@" "] objectAtIndex:0];
+    if ([name hasPrefix:@"org.bluez.Error."]) {
+        name = [name substringFromIndex:16];
+    }
+    NSDictionary *messages = [NSDictionary dictionaryWithObjectsAndKeys:
+        @"The device refused the pairing", @"AuthenticationRejected",
+        @"Pairing cancelled", @"AuthenticationCanceled",
+        @"Pairing failed: the codes did not match", @"AuthenticationFailed",
+        @"Pairing timed out", @"AuthenticationTimeout",
+        @"The device could not be reached", @"ConnectionAttemptFailed",
+        @"The device could not be reached", @"PageTimeout",
+        @"Bluetooth is busy; try again", @"InProgress",
+        @"The device is not available; scan again", @"DoesNotExist",
+        nil];
+    return [messages objectForKey:name] ?: @"Pairing failed";
+}
+
++ (BluetoothPairingStep *)pairingStepFromSessionLine:(NSString *)line device:(NSString *)address
+{
+    BluetoothPairingStep *step = nil;
+    NSString *digits = nil;
+
+    if ([line rangeOfString:@"Pairing successful"].location != NSNotFound
+        || ([line rangeOfString:[NSString stringWithFormat:@"[CHG] Device %@ Paired: yes", address]].location
+            != NSNotFound)) {
+        return [BluetoothPairingStep stepWithState:BluetoothPairingSucceeded];
+    }
+    NSRange failed = [line rangeOfString:@"Failed to pair: "];
+    if (failed.location != NSNotFound) {
+        NSString *error = [line substringFromIndex:NSMaxRange(failed)];
+        /* Paired before, which is what was asked. */
+        if ([error hasPrefix:@"org.bluez.Error.AlreadyExists"]) {
+            return [BluetoothPairingStep stepWithState:BluetoothPairingSucceeded];
+        }
+        return [BluetoothPairingStep failureWithMessage:[self messageForBlueZError:error]];
+    }
+    if ([line rangeOfString:[NSString stringWithFormat:@"Device %@ not available", address]].location
+        != NSNotFound) {
+        return [BluetoothPairingStep failureWithMessage:@"The device is not available; scan again"];
+    }
+
+    /* "[agent] Confirm passkey 042917 (yes/no): " */
+    if ((digits = digitsAfter(line, @"Confirm passkey ")) != nil && [line hasSuffix:@"(yes/no):"]) {
+        step = [BluetoothPairingStep stepWithState:BluetoothPairingNeedsAnswer];
+        [step setMethod:BluetoothPairingMethodNumericComparison];
+        [step setPasskey:digits];
+        return step;
+    }
+    if ([line rangeOfString:@"Enter PIN code:"].location != NSNotFound) {
+        step = [BluetoothPairingStep stepWithState:BluetoothPairingNeedsAnswer];
+        [step setMethod:BluetoothPairingMethodPIN];
+        return step;
+    }
+    if ([line rangeOfString:@"Enter passkey"].location != NSNotFound) {
+        step = [BluetoothPairingStep stepWithState:BluetoothPairingNeedsAnswer];
+        [step setMethod:BluetoothPairingMethodPasskeyEntry];
+        return step;
+    }
+    /* "[agent] Accept pairing (yes/no): " */
+    if ([line rangeOfString:@"Accept pairing (yes/no):"].location != NSNotFound) {
+        step = [BluetoothPairingStep stepWithState:BluetoothPairingNeedsAnswer];
+        [step setMethod:BluetoothPairingMethodAuthorization];
+        return step;
+    }
+    /* "[agent] Authorize service 0000110d-... (yes/no): " */
+    NSRange authorize = [line rangeOfString:@"Authorize service "];
+    if (authorize.location != NSNotFound && [line hasSuffix:@"(yes/no):"]) {
+        step = [BluetoothPairingStep stepWithState:BluetoothPairingNeedsAnswer];
+        [step setMethod:BluetoothPairingMethodAuthorization];
+        NSString *rest = [line substringFromIndex:NSMaxRange(authorize)];
+        NSString *uuid = [[rest componentsSeparatedByString:@" "] objectAtIndex:0];
+        if ([uuid length] > 0 && ![uuid hasPrefix:@"("]) {
+            [step setService:uuid];
+        }
+        return step;
+    }
+    /* "[agent] Passkey: 123456", printed again as keys are typed on the
+       device; "[agent] PIN code: 0000" for a legacy keyboard. */
+    if ((digits = digitsAfter(line, @"[agent] Passkey: ")) != nil && [digits length] > 0) {
+        step = [BluetoothPairingStep stepWithState:BluetoothPairingWaitingForDevice];
+        [step setMethod:BluetoothPairingMethodPasskeyDisplay];
+        [step setPasskey:digits];
+        return step;
+    }
+    NSRange pin = [line rangeOfString:@"[agent] PIN code: "];
+    if (pin.location != NSNotFound) {
+        NSString *code = [[line substringFromIndex:NSMaxRange(pin)] stringByTrimmingCharactersInSet:
+                          [NSCharacterSet whitespaceCharacterSet]];
+        if ([code length] > 0) {
+            step = [BluetoothPairingStep stepWithState:BluetoothPairingWaitingForDevice];
+            [step setMethod:BluetoothPairingMethodPasskeyDisplay];
+            [step setPasskey:code];
+            return step;
+        }
+    }
+    return nil;
+}
+
 @end

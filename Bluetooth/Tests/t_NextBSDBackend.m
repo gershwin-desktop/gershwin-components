@@ -97,7 +97,7 @@ int main(void)
         step = [backend pairDevice:@"55:55:55:55:55:55"];
         PASS([step method] == BluetoothPairingMethodPIN, "a PIN is asked for");
         NSDate *start = [NSDate date];
-        step = [backend continuePairingWithDevice:@"55:55:55:55:55:55" step:step reply:@"no"];
+        step = [backend cancelPairingWithDevice:@"55:55:55:55:55:55" step:step];
         PASS([step state] == BluetoothPairingFailed && [[step message] isEqualToString:@"Pairing cancelled"],
              "cancelling refuses the pairing");
         PASS_EQUAL(readState(@"answer"), @"no\n", "and the device is told no, not left waiting");

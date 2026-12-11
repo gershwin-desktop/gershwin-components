@@ -27,4 +27,10 @@
    device. */
 + (void)applyInfoProperties:(NSDictionary *)properties toDevice:(BluetoothDevice *)device;
 
+/* What one line of an interactive bluetoothctl says about a pairing in
+   progress: a prompt of its agent (NeedsAnswer), a passkey or PIN to type
+   on the device (WaitingForDevice), success or failure; nil for anything
+   else. The texts are those of BlueZ's client/agent.c and client/main.c. */
++ (BluetoothPairingStep *)pairingStepFromSessionLine:(NSString *)line device:(NSString *)address;
+
 @end
