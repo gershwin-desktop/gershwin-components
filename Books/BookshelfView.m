@@ -26,7 +26,9 @@ static const CGFloat kStandDepth = 4.0;
 @interface BookshelfView ()
 {
   NSMutableArray<NSValue *> *_bookRects;
-  NSMutableDictionary<NSString *, NSImage *> *_covers;
+  // Only so many covers stay in memory: a large library scrolled through
+  // would otherwise keep every one it has shown
+  NSCache *_covers;
   // Covers being made in the background, by path; the queue is shared with
   // the worker thread and guarded by itself
   NSMutableSet<NSString *> *_pendingCovers;
@@ -53,7 +55,8 @@ static BOOL IsBook(id object)
   if (self)
     {
       _bookRects = [NSMutableArray array];
-      _covers = [NSMutableDictionary dictionary];
+      _covers = [[NSCache alloc] init];
+      [_covers setCountLimit:160];
       _pendingCovers = [NSMutableSet set];
       _coverQueue = [NSMutableArray array];
       _selectedIndex = -1;
@@ -181,7 +184,7 @@ static CGFloat BoardY(NSInteger row)
     {
       return nil;
     }
-  NSImage *cached = _covers[path];
+  NSImage *cached = [_covers objectForKey:path];
   if (cached != nil)
     {
       return [cached isValid] && [cached size].width > 0 ? cached : nil;
@@ -226,7 +229,7 @@ static CGFloat BoardY(NSInteger row)
     }
   // A cover that does not load is remembered too, so it is not read again
   // on every redraw
-  _covers[path] = image ?: [[NSImage alloc] initWithSize:NSZeroSize];
+  [_covers setObject:(image ?: [[NSImage alloc] initWithSize:NSZeroSize]) forKey:path];
   return image;
 }
 
