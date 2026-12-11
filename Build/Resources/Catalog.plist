@@ -914,5 +914,15 @@
 			<string>OMD_SKIP_TESTS=1</string>
 		</array>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>PictureLibrary</string>
+		<key>GitURL</key>
+		<string>https://github.com/gershwin-desktop/gershwin-components</string>
+		<key>Description</key>
+		<string>Import your photos, sort them into events and albums, rate and edit them, and show them as a slideshow</string>
+		<key>MakefilePath</key>
+		<string>PictureLibrary/GNUmakefile</string>
+	</dict>
 </array>
 </plist>

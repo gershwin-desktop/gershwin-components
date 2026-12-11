@@ -1,0 +1,38 @@
+#
+# Copyright (c) 2026 Simon Peter
+#
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Settings for PictureLibrary's unit tests.  gnustep-tests regenerates
+# GNUmakefile on every run, so everything a tool needs beyond its own
+# t_*.m lives here.  Run them with "gnustep-tests --sequential ." (the
+# tools share sources); all of them are headless.  The model is ARC and
+# Foundation only; the test tools stay MRC, as Testing.h expects.
+#
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+PL_MODEL = \
+	../Sources/Model/PLPhoto.m \
+	../Sources/Model/PLEdits.m \
+	../Sources/Model/PLRender.m \
+	../Sources/Model/PLImageInfo.m \
+	../Sources/Model/PLSmartRules.m \
+	../Sources/Model/PLFormat.m \
+	../Sources/Model/PLEventGrouping.m \
+	../Sources/Model/PLLibrary.m \
+	../Sources/Model/PLLibraryFolder.m \
+	../Sources/Model/PLDatabase.m \
+	../Sources/Model/PLLibraryWriter.m \
+	../Sources/Model/PLViewState.m
+
+$(foreach t,$(TEST_TOOL_NAME),$(eval $(t)_OBJC_FILES += $(PL_MODEL)))
+$(foreach f,$(PL_MODEL),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
+
+ADDITIONAL_INCLUDE_DIRS += -I../Sources/Model
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
+
+# SQLite, the library's store
+SQLITE_CFLAGS := $(shell pkg-config --cflags sqlite3 2>/dev/null)
+SQLITE_LIBS := $(shell pkg-config --libs sqlite3 2>/dev/null || echo -lsqlite3)
+ADDITIONAL_OBJCFLAGS += $(SQLITE_CFLAGS)
+ADDITIONAL_TOOL_LIBS += $(SQLITE_LIBS)
