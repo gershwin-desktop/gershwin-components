@@ -53,6 +53,7 @@ extern NSString *const PVViewerClosedNotification;
   int currentPage;
   NSMutableDictionary *pageThumbs;	/* page key -> NSImage */
   NSArray *savedPages;		/* the pages as the file has them */
+  NSUndoManager *undo;		/* page edits */
 
   NSPanel *infoPanel;
   PVSlideshow *slideshow;

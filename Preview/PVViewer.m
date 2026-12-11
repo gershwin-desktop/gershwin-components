@@ -261,6 +261,7 @@ PVAskPassword (NSString *name, BOOL wrong)
   thumbSizes = [[NSMutableDictionary alloc] init];
   thumbQueue = [[NSMutableArray alloc] init];
   pageThumbs = [[NSMutableDictionary alloc] init];
+  undo = [[NSUndoManager alloc] init];
   matchIndex = -1;
   sidebarShown = [defs objectForKey: PVSidebarKey] == nil
     || [defs boolForKey: PVSidebarKey];
@@ -418,6 +419,8 @@ PVAskPassword (NSString *name, BOOL wrong)
   RELEASE (query);
   RELEASE (pageThumbs);
   RELEASE (savedPages);
+  [undo removeAllActions];
+  RELEASE (undo);
   RELEASE (infoPanel);
   RELEASE (slideshow);
   [super dealloc];
@@ -829,11 +832,14 @@ static const double PVZooms[] = {
 {
   if (isPDF)
     {
-      NSIndexSet *all = [NSIndexSet indexSetWithIndexesInRange:
-                                      NSMakeRange (0, [pdf pageCount])];
+      NSIndexSet *chosen = [self chosenPages];
 
-      [pdf setPages: [PVPageList pages: [pdf pages] turningIndexes: all
-                                    by: q]];
+      if (![self mayEditPages: [pdf pages]])
+        return;
+      [self changePages: [PVPageList pages: [pdf pages]
+                             turningIndexes: chosen by: q]
+             actionName: q < 0 ? @"Rotate Left" : @"Rotate Right"
+              selecting: chosen];
       return;
     }
   ASSIGN (bitmap, [PVImage bitmap: bitmap rotated: q]);
@@ -889,6 +895,72 @@ static const double PVZooms[] = {
 - (BOOL) pagesEdited
 {
   return isPDF && ![[pdf pages] isEqualToArray: savedPages];
+}
+
+/* The pages Rotate, Cut, Copy and Delete act on: those chosen in the
+   sidebar, else the one shown. */
+- (NSIndexSet *) chosenPages
+{
+  NSIndexSet *chosen = [sidebar selectedIndexes];
+
+  if ([chosen count] == 0 && [pdf pageCount] > 0)
+    chosen = [NSIndexSet indexSetWithIndex: currentPage];
+  return chosen;
+}
+
+/* NO, after saying why, when some of the pages can't be edited. */
+- (BOOL) mayEditPages: (NSArray *)somePages
+{
+  NSString *why = [pdf whyPagesCannotBeEdited: somePages];
+
+  if (why == nil)
+    return YES;
+  NSRunAlertPanel (@"Preview can't change these pages.", @"%@", @"OK", nil,
+                   nil, why);
+  return NO;
+}
+
+/* Every page edit goes through here: the old list is what undo puts
+   back, with the pages that were chosen then. */
+- (void) changePages: (NSArray *)newPages
+          actionName: (NSString *)name
+           selecting: (NSIndexSet *)chosen
+{
+  NSArray *old = RETAIN ([pdf pages]);
+  NSIndexSet *oldChosen = [sidebar selectedIndexes];
+
+  [[undo prepareWithInvocationTarget: self] changePages: old
+                                             actionName: name
+                                              selecting: oldChosen];
+  [undo setActionName: name];
+  [pdf setPages: newPages];
+  RELEASE (old);
+  if ([chosen count] > 0)
+    {
+      [sidebar setSelectedIndexes: chosen];
+      [self goToPage: (int) [chosen firstIndex]];
+    }
+}
+
+- (NSUndoManager *) windowWillReturnUndoManager: (NSWindow *)w
+{
+  return undo;
+}
+
+/* ---- the sidebar's Edit menu ---- */
+
+- (BOOL) sidebarEditsPages
+{
+  return isPDF;
+}
+
+- (void) sidebarPerform: (SEL)action
+{
+}
+
+- (BOOL) sidebarValidates: (SEL)action
+{
+  return NO;
 }
 
 /* After every edit, undo, redo and save: the pages are a new list. */

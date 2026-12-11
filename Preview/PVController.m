@@ -120,6 +120,9 @@ PVSubmenu (NSMenu *menu, NSString *title)
   PVAddItem (file, @"Get Info", @selector(showInfo:), @"i", 0);
 
   edit = PVSubmenu (menu, @"Edit");
+  PVAddItem (edit, @"Undo", @selector(undo:), @"z", 0);
+  PVAddItem (edit, @"Redo", @selector(redo:), @"Z", 0);
+  [edit addItem: [NSMenuItem separatorItem]];
   PVAddItem (edit, @"Cut", @selector(cut:), @"x", 0);
   PVAddItem (edit, @"Copy", @selector(copy:), @"c", 0);
   PVAddItem (edit, @"Paste", @selector(paste:), @"v", 0);

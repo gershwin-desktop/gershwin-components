@@ -264,6 +264,8 @@ PVShadow (NSRect r, NSColor *behind)
     {
       owner = o;
       selected = -1;
+      anchor = -1;
+      selection = [[NSMutableIndexSet alloc] init];
       tops = [[NSMutableArray alloc] init];
     }
   return self;
@@ -272,6 +274,7 @@ PVShadow (NSRect r, NSColor *behind)
 - (void) dealloc
 {
   RELEASE (tops);
+  RELEASE (selection);
   [super dealloc];
 }
 
@@ -283,6 +286,31 @@ PVShadow (NSRect r, NSColor *behind)
 - (BOOL) isOpaque
 {
   return YES;
+}
+
+/* The sidebar takes the keyboard when a thumbnail is clicked, so that
+   the Edit menu and the arrow keys work on the pages. */
+- (BOOL) acceptsFirstResponder
+{
+  return [owner sidebarCount] > 0;
+}
+
+- (BOOL) becomeFirstResponder
+{
+  [self setNeedsDisplay: YES];
+  return YES;
+}
+
+- (BOOL) resignFirstResponder
+{
+  [self setNeedsDisplay: YES];
+  return YES;
+}
+
+- (BOOL) hasKeyboard
+{
+  return [[self window] firstResponder] == self
+    && [[self window] isKeyWindow];
 }
 
 - (void) reload
@@ -300,6 +328,10 @@ PVShadow (NSRect r, NSColor *behind)
         + PVSidebarLabel + PVSidebarPad + 2;
     }
   height = y + PVSidebarPad;
+  if (n < NSNotFound)
+    [selection removeIndexesInRange: NSMakeRange (n, NSNotFound - n)];
+  if (selected >= (NSInteger) n)
+    selected = -1;
   [self setFrameSize: NSMakeSize (visible.width, MAX (height,
                                                       visible.height))];
   [self setNeedsDisplay: YES];
@@ -315,11 +347,21 @@ PVShadow (NSRect r, NSColor *behind)
                      - 2 * PVSidebarPad, h);
 }
 
+- (NSRect) thumbnailRect: (NSUInteger)i
+{
+  NSRect row = [self rowRect: i];
+  NSSize ts = [owner sidebarThumbnailSize: i];
+
+  return NSMakeRect (floor (NSMidX (row) - ts.width / 2),
+                     NSMinY (row) + PVSidebarPad, ts.width, ts.height);
+}
+
 - (void) drawRect: (NSRect)r
 {
   NSUInteger i, n = [tops count];
   NSFont *font = [PVStyle fontOfSize: 11 bold: NO];
   NSRect b = [self bounds];
+  BOOL keyboard = [self hasKeyboard];
 
   [[PVStyle sidebar] set];
   NSRectFill (r);
@@ -330,24 +372,33 @@ PVShadow (NSRect r, NSColor *behind)
   for (i = 0; i < n; i++)
     {
       NSRect row = [self rowRect: i], t;
-      NSSize ts = [owner sidebarThumbnailSize: i];
       NSImage *thumb;
       NSString *label;
       NSSize ls;
-      BOOL on = ((NSInteger) i == selected);
+      BOOL on = [selection containsIndex: i];
 
       if (!NSIntersectsRect (row, r))
         continue;
       if (on)
         PVRound (row, 8, [PVStyle selection]);
-      t = NSMakeRect (floor (NSMidX (row) - ts.width / 2),
-                      NSMinY (row) + PVSidebarPad, ts.width, ts.height);
+      t = [self thumbnailRect: i];
       PVShadow (t, [PVStyle sidebar]);
       thumb = [owner sidebarThumbnail: i];
       if (thumb != nil)
         [PVStyle drawImage: thumb inRect: t];
       else
         PVRound (t, 2, [PVStyle line]);
+      /* With the keyboard here, the chosen pages are what Cut, Copy,
+         Delete and Rotate act on: show it on the pages themselves. */
+      if (on && keyboard)
+        {
+          NSBezierPath *ring = [NSBezierPath bezierPathWithRect:
+                                               NSInsetRect (t, -2, -2)];
+
+          [ring setLineWidth: 2];
+          [[PVStyle accent] set];
+          [ring stroke];
+        }
       label = [PVStyle text: [owner sidebarLabel: i]
                     fitting: row.size.width - 12 font: font];
       ls = [PVStyle sizeOfText: label font: font];
@@ -364,28 +415,221 @@ PVShadow (NSRect r, NSColor *behind)
   return selected;
 }
 
-- (void) setSelectedIndex: (NSInteger)index
+- (void) reveal: (NSInteger)index
 {
-  if (index == selected)
-    return;
-  selected = index;
   if (index >= 0 && index < (NSInteger) [tops count])
     [self scrollRectToVisible: NSInsetRect ([self rowRect: index], 0, -4)];
+}
+
+- (void) setSelectedIndex: (NSInteger)index
+{
+  if (index == selected && (index < 0 || [selection containsIndex: index]))
+    return;
+  if (index < 0)
+    [selection removeAllIndexes];
+  else if (![selection containsIndex: index])
+    {
+      [selection removeAllIndexes];
+      [selection addIndex: index];
+      anchor = index;
+    }
+  selected = index;
+  [self reveal: index];
   [self setNeedsDisplay: YES];
 }
 
-- (void) mouseDown: (NSEvent *)event
+- (NSIndexSet *) selectedIndexes
 {
-  NSPoint p = [self convertPoint: [event locationInWindow] fromView: nil];
+  return AUTORELEASE ([selection copy]);
+}
+
+- (void) setSelectedIndexes: (NSIndexSet *)indexes
+{
+  [selection removeAllIndexes];
+  [selection addIndexes: indexes];
+  if ([tops count] < NSNotFound)
+    [selection removeIndexesInRange:
+                 NSMakeRange ([tops count], NSNotFound - [tops count])];
+  selected = [selection count] > 0 ? (NSInteger) [selection firstIndex] : -1;
+  anchor = selected;
+  [self reveal: selected];
+  [self setNeedsDisplay: YES];
+}
+
+- (NSInteger) rowAt: (NSPoint)p
+{
   NSUInteger i;
 
   for (i = 0; i < [tops count]; i++)
     if (NSPointInRect (p, [self rowRect: i]))
-      {
-        [self setSelectedIndex: i];
-        [owner sidebarChose: i];
+      return (NSInteger) i;
+  return -1;
+}
+
+/* Click chooses one page, Shift-click a run of them, Command-click adds
+   or takes away one, as in every list of the time. */
+- (void) mouseDown: (NSEvent *)event
+{
+  NSPoint p = [self convertPoint: [event locationInWindow] fromView: nil];
+  NSInteger row = [self rowAt: p];
+  unsigned int mods = [event modifierFlags];
+
+  if ([self acceptsFirstResponder])
+    [[self window] makeFirstResponder: self];
+  if (row < 0)
+    return;
+  if ((mods & NSShiftKeyMask) && anchor >= 0)
+    {
+      [selection removeAllIndexes];
+      [selection addIndexesInRange:
+                   NSMakeRange (MIN (anchor, row), labs (row - anchor) + 1)];
+    }
+  else if (mods & NSCommandKeyMask)
+    {
+      if ([selection containsIndex: row] && [selection count] > 1)
+        {
+          [selection removeIndex: row];
+          if (row == selected)
+            selected = (NSInteger) [selection firstIndex];
+          [self setNeedsDisplay: YES];
+          return;
+        }
+      [selection addIndex: row];
+      anchor = row;
+    }
+  else
+    {
+      [selection removeAllIndexes];
+      [selection addIndex: row];
+      anchor = row;
+    }
+  selected = row;
+  [self setNeedsDisplay: YES];
+  [owner sidebarChose: row];
+}
+
+- (void) keyDown: (NSEvent *)event
+{
+  NSString *c = [event charactersIgnoringModifiers];
+  unichar k = [c length] > 0 ? [c characterAtIndex: 0] : 0;
+  NSInteger n = (NSInteger) [tops count], to;
+
+  if ((k == NSDeleteCharacter || k == NSBackspaceCharacter
+       || k == NSDeleteFunctionKey) && [owner sidebarEditsPages])
+    {
+      [owner sidebarPerform: @selector(delete:)];
+      return;
+    }
+  if (k == NSUpArrowFunctionKey || k == NSDownArrowFunctionKey)
+    {
+      if (n == 0)
         return;
-      }
+      to = selected + (k == NSUpArrowFunctionKey ? -1 : 1);
+      to = MAX (0, MIN (n - 1, to));
+      if ([event modifierFlags] & NSShiftKeyMask)
+        {
+          /* Shift-arrow grows or shrinks the run from the anchor. */
+          NSInteger from = anchor >= 0 ? anchor : selected;
+
+          [selection removeAllIndexes];
+          [selection addIndexesInRange:
+                       NSMakeRange (MIN (from, to), labs (to - from) + 1)];
+          selected = to;
+          [self reveal: to];
+          [self setNeedsDisplay: YES];
+          [owner sidebarChose: to];
+          return;
+        }
+      [self setSelectedIndex: -1];
+      [self setSelectedIndex: to];
+      [owner sidebarChose: to];
+      return;
+    }
+  if (![owner viewKeyDown: event])
+    [super keyDown: event];
+}
+
+/* ---- the Edit menu, on the chosen pages ---- */
+
+- (void) cut: (id)sender
+{
+  [owner sidebarPerform: _cmd];
+}
+
+- (void) copy: (id)sender
+{
+  [owner sidebarPerform: _cmd];
+}
+
+- (void) paste: (id)sender
+{
+  [owner sidebarPerform: _cmd];
+}
+
+- (void) delete: (id)sender
+{
+  [owner sidebarPerform: _cmd];
+}
+
+- (void) selectAll: (id)sender
+{
+  if ([tops count] == 0)
+    return;
+  [selection addIndexesInRange: NSMakeRange (0, [tops count])];
+  if (selected < 0)
+    selected = 0;
+  [self setNeedsDisplay: YES];
+}
+
+- (BOOL) validateMenuItem: (id<NSMenuItem>)item
+{
+  SEL a = [item action];
+
+  if (a == @selector(selectAll:))
+    return [tops count] > 0;
+  if (a == @selector(cut:) || a == @selector(copy:) || a == @selector(paste:)
+      || a == @selector(delete:))
+    return [owner sidebarValidates: a];
+  return YES;
+}
+
+- (NSMenu *) menuForEvent: (NSEvent *)event
+{
+  NSPoint p = [self convertPoint: [event locationInWindow] fromView: nil];
+  NSInteger row = [self rowAt: p];
+  NSMenu *menu;
+  id<NSMenuItem> item;
+  NSString *titles[] = { @"Rotate Left", @"Rotate Right", nil, @"Cut",
+                         @"Copy", @"Paste", @"Delete" };
+  SEL actions[] = { @selector(rotateLeft:), @selector(rotateRight:), NULL,
+                    @selector(cut:), @selector(copy:), @selector(paste:),
+                    @selector(delete:) };
+  unsigned i;
+
+  if (![owner sidebarEditsPages])
+    return nil;
+  [[self window] makeFirstResponder: self];
+  /* A right click on a page not chosen chooses it, as a click would. */
+  if (row >= 0 && ![selection containsIndex: row])
+    {
+      [self setSelectedIndex: row];
+      [owner sidebarChose: row];
+    }
+  menu = AUTORELEASE ([[NSMenu alloc] initWithTitle: @""]);
+  for (i = 0; i < sizeof (actions) / sizeof (actions[0]); i++)
+    {
+      if (actions[i] == NULL)
+        {
+          [menu addItem: [NSMenuItem separatorItem]];
+          continue;
+        }
+      item = [menu addItemWithTitle: titles[i] action: actions[i]
+                      keyEquivalent: @""];
+      /* Rotate goes to the window's viewer, the rest to the sidebar;
+         both are on the responder chain from here. */
+      [item setTarget: nil];
+    }
+  return menu;
 }
 
 @end

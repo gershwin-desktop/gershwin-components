@@ -41,6 +41,12 @@ typedef enum
 - (BOOL) viewKeyDown: (NSEvent *)event;
 - (void) pagesScrolled;
 - (void) searchFor: (NSString *)text;
+/* The thumbnails show a PDF's pages, which can be edited. */
+- (BOOL) sidebarEditsPages;
+/* Edit menu actions (cut:, copy:, paste:, delete:) and the context
+   menu's, sent while the sidebar has the keyboard. */
+- (void) sidebarPerform: (SEL)action;
+- (BOOL) sidebarValidates: (SEL)action;
 @end
 
 /* ---- the toolbar -------------------------------------------------------- */
@@ -67,7 +73,9 @@ typedef enum
 @interface PVSidebar : NSView
 {
   id<PVViewsOwner> owner;
-  NSInteger selected;
+  NSInteger selected;		/* the row shown, -1 for none */
+  NSMutableIndexSet *selection;	/* every chosen row, with selected */
+  NSInteger anchor;		/* where a Shift-click range starts */
   NSMutableArray *tops;		/* each row's top */
   CGFloat height;
 }
@@ -75,7 +83,13 @@ typedef enum
 /* The rows changed: count, sizes, labels. */
 - (void) reload;
 - (NSInteger) selectedIndex;
+/* Shows index as the current row. It stays one of several chosen when
+   it is among them (paging through chosen pages keeps them chosen);
+   otherwise it becomes the only one. */
 - (void) setSelectedIndex: (NSInteger)index;
+- (NSIndexSet *) selectedIndexes;
+/* Chooses rows; the first becomes the current one. */
+- (void) setSelectedIndexes: (NSIndexSet *)indexes;
 @end
 
 /* ---- the status bar ----------------------------------------------------- */
