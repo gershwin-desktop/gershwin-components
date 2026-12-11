@@ -1,0 +1,66 @@
+/* MailMessage: reading a downloaded message (libetpan's MIME parser) and building an outgoing one (libetpan's
+ * MIME writer). HTML bodies are turned into text with libxml2's HTML parser: no remote content is ever loaded. */
+#import <Foundation/Foundation.h>
+
+@interface MailAttachment : NSObject
+{
+	NSString *filename, *mimeType, *contentId;
+	NSData *data;
+}
+- (id) initWithName: (NSString *)n type: (NSString *)t data: (NSData *)d;	/* t nil: from the name */
+- (NSString *) contentId;		/* an inline picture's Content-ID (no <>), for cid: in HTML */
+- (void) setContentId: (NSString *)c;
+- (NSString *) filename;
+- (NSString *) mimeType;
+- (NSData *) data;	/* decoded */
+@end
+
+@interface MailParsedMessage : NSObject
+{
+	NSString *body;
+	BOOL html;
+	NSMutableArray *attachments;
+	NSString *messageId, *inReplyTo, *bcc;
+	NSArray *references;
+	NSString *htmlSource;
+	NSMutableDictionary *inlineParts;
+	NSString *listUnsubscribe;
+	BOOL oneClick;
+}
+/* nil if it cannot be parsed at all */
++ (MailParsedMessage *) parseData: (NSData *)raw preferPlainText: (BOOL)plain;
+- (NSString *) body;		/* the text to show */
+- (BOOL) bodyWasHTML;
+- (NSString *) htmlSource;	/* the HTML shown, as HTML (when the HTML part was chosen), else nil */
+- (NSDictionary *) inlineParts;
+/* List-Unsubscribe (RFC 2369): its https: address and its mailto:, either may be nil; one-click (RFC 8058,
+ * List-Unsubscribe-Post) means a POST to the https: address unsubscribes, with nothing to open */
+- (NSString *) unsubscribeURL;
+- (NSString *) unsubscribeMailto;
+- (BOOL) unsubscribeOneClick;	/* Content-ID (no <>) -> MailAttachment: the images an HTML body shows by cid: */
+- (NSArray *) attachments;	/* MailAttachment */
+- (NSString *) snippet;		/* the opening of the body, quotes and blank lines left out, at most 200 characters */
+- (NSString *) messageId;	/* "<id@host>" */
+- (NSArray *) references;	/* "<id@host>" each, oldest first */
+- (NSString *) inReplyTo;	/* "<id@host>" or nil */
+- (NSString *) bcc;		/* a draft's Bcc header, "Name <addr>, ..." or nil */
+@end
+
+/* An RFC 5322 message: text/plain UTF-8, quoted-printable. `to`, `cc` are arrays of "Name <addr>" or "addr" strings
+ * (Bcc recipients are not written into the message: MailSMTP gives them to the server only). `inReplyTo` and
+ * `references` are "<id>" strings or nil. Returns nil if an address cannot be read. */
+NSData *MailBuildMessage(NSString *from, NSArray *to, NSArray *cc, NSString *subject, NSString *body,
+    NSString *inReplyTo, NSArray *references);
+/* the same, with files (MailAttachment: multipart/mixed, each base64), a Bcc header (only for a draft, which keeps its
+ * Bcc; never for a message sent) and a given Message-ID ("<id>"; nil makes one). */
+NSData *MailBuildMessageEx(NSString *from, NSArray *to, NSArray *cc, NSArray *bccHeader, NSString *subject, NSString *body,
+    NSString *inReplyTo, NSArray *references, NSArray *attachments, NSString *messageId);
+/* With an HTML body as well: multipart/alternative of the plain text and the HTML, the HTML with its pictures
+ * (MailAttachment with -contentId, shown by cid:) in multipart/related; files in multipart/mixed around it. */
+NSData *MailBuildMessageRich(NSString *from, NSArray *to, NSArray *cc, NSArray *bccHeader, NSString *subject, NSString *body,
+    NSString *html, NSArray *inlineImages, NSString *inReplyTo, NSArray *references, NSArray *attachments, NSString *messageId);
+NSString *MailMimeTypeForFilename(NSString *name);
+NSString *MailNewMessageID(NSString *fromAddress);	/* "<unique.mail@the sender's domain>" */
+
+/* whether HTML refers to anything on the web (images, styles): what Load Remote Content would fetch */
+BOOL MailHTMLHasRemoteContent(NSString *html);

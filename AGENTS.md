@@ -65,6 +65,13 @@ to the SYSTEM domain unless noted.
   Foundation), installed to `/System/Library/Tools`, before the other
   components by the top-level install; never install it as `convert`. Keep
   the vendored files unchanged; `svgconvert/README.md` says how to update them.
+- `Mail/` is the mail application, adopted from Mail2 (MIT) and written
+  with manual retain/release (no ARC, keep it that way there). It builds a
+  subset of libetpan from `Mail/ThirdParty/libetpan` (BSD, compiled with
+  `-w`, keep those files unchanged) and does TLS itself on OpenSSL
+  (`Sources/MailTLS.c`); it links only libraries every supported system
+  already has (OpenSSL/LibreSSL, SQLite, libxml2, zlib, libdispatch). HTML
+  mail is shown as text until the desktop has a web view.
 - `UIBridge/` is a DO-based UI-driving server (separate from the DriveUI
   uitest tooling, which moved to gershwin-developer). Do not conflate them.
 

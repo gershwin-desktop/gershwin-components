@@ -1,0 +1,92 @@
+# Mail
+
+Mail reads and sends your mail. It shows your mailboxes, the messages of the
+selected mailbox and the selected message side by side, and works with any
+IMAP and SMTP account.
+
+## What it does
+
+- **Accounts**: any IMAP account. The servers are filled in from the address
+  (Gmail, iCloud, Fastmail, Yahoo, Outlook.com, otherwise `imap.` and `smtp.`
+  on its domain) and Sign In checks them before saving. Sign in with a
+  password (or app password), or with OAuth for Google and Microsoft (see
+  below). Several accounts get an All Inboxes mailbox.
+- **Reading**: mailboxes with unread counts, conversations (one row each, all
+  their messages in the message pane), quote levels in color, attachments to
+  preview, save or drag out, smart mailboxes (Unread, Flagged, Follow Up, the
+  Outbox, saved searches), search with `from:`, `to:`, `subject:`,
+  `has:attachment`, `is:unread`, `before:` and `after:`, Unsubscribe, Mute
+  Conversation and Block Sender.
+- **HTML mail** is shown as text for now; an HTML view will follow once the
+  desktop has a web view.
+- **Writing**: rich text, spelling as you type (the system spell checker),
+  addresses completed from your mail, attachments, Undo Send, Send Later,
+  Remind Me If No Reply, and an Outbox on disk, so mail written offline is
+  sent when it can be. Drafts are saved on the server.
+- **Organizing**: Archive, Delete, Flag, Junk, Move, Snooze, Undo, rules for
+  new mail (also as a Sieve script on the server), folders and Gmail labels.
+- **Staying in sync**: new mail is pushed to the Inbox (IMAP IDLE), the other
+  folders are checked every 2 minutes; with CONDSTORE only changes are fetched.
+- **On the desktop**: the unread count of the Inboxes is a badge on Mail's
+  icon in the dock, and `mailto:` links open a new message.
+
+Passwords and OAuth tokens are kept in `~/Library/Mail/Accounts.plist`
+(mode 600). The index is `~/Library/Mail/Index.sqlite`, the messages are
+Maildir files next to it.
+
+## OAuth
+
+Google and Microsoft give mail access only to applications registered with
+them, so Mail uses client IDs you register yourself:
+
+- **Google**: in the Google Cloud console create a project, enable the Gmail
+  API, set up the consent screen and create an OAuth client of type
+  *Desktop app*. Then:
+
+  ```sh
+  defaults write Mail MailGoogleClientID <id>
+  defaults write Mail MailGoogleClientSecret <secret>
+  ```
+
+- **Microsoft**: in Microsoft Entra (App registrations) register an
+  application for personal and organizational accounts, allow public client
+  flows and add the delegated permissions `IMAP.AccessAsUser.All`,
+  `SMTP.Send` and `offline_access`. Then
+  `defaults write Mail MailMicrosoftClientID <id>`.
+
+## Defaults
+
+`MailSyncDays` (30), `MailConversations`, `MailComposeRich`,
+`MailUndoSendDelay` (5 seconds; 0 sends at once), `MailPreferPlainText`,
+`MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
+`MailDebug` (logs the IMAP and SMTP conversation, passwords left out; also
+`MAILAPP_DEBUG=1` in the environment). `MAILAPP_SUPPORT_DIR` puts the
+account settings, index and messages in another directory (for tests).
+
+## How it is built
+
+Each account has a serial dispatch queue that owns one IMAP connection; the
+results reach the main thread through the run loop. Changes are written to
+the index first, so the window shows them before the server hears of them.
+
+- `Sources/MailTLS.c` is a libetpan stream driver on OpenSSL (LibreSSL on
+  OpenBSD): TLS 1.2 or later, the certificate checked against the system's
+  CA bundle and the host name, sessions kept per server.
+- `Sources/MailSpell.m` uses the system spell checker.
+- `ThirdParty/libetpan` is the part of libetpan Mail uses (IMAP, SMTP, IMF,
+  MIME and the stream layer), built into the application so no system needs
+  libetpan installed. It is libetpan 2.0.1 at commit
+  `404efbd1981d99b2480163997c728262391d94da`, BSD licensed (`COPYRIGHT`),
+  unchanged except that the headers are gathered in `include/libetpan` and
+  `config/config.h` and `include/libetpan/libetpan-config.h` are written
+  for this build (no SASL, no TLS of libetpan's own: `MailTLS.c` provides it).
+
+The build needs only what the desktop already installs: OpenSSL, SQLite,
+libxml2, zlib and libdispatch (and libiconv on OpenBSD).
+
+## Origin
+
+Mail is adopted from [Mail2](https://github.com/anurodhp/mail2) by Anurodh
+Pokharel (MIT, see `LICENSE`), at commit
+`d832d61cebd3db9c63f8335093301c04e3a19017`. The icons are from Lucide (ISC,
+`Resources/Icons/LICENSE-lucide`).

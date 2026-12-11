@@ -1,0 +1,1725 @@
+/* MailWindow: the three-pane viewer (see MailWindow.h). */
+#import "MailWindow.h"
+#import "MailCompose.h"
+#import "MailUtil.h"
+#import "MailOutbox.h"
+#import "MailSnooze.h"
+#include <dispatch/dispatch.h>
+
+#define BAR_H 44.0
+#define SIDEBAR_W 200.0
+#define LIST_W 340.0
+#define STATUS_H 22.0
+#define LIST_LIMIT 3000
+
+@interface MailToolbarView : NSView
+@end
+@implementation MailToolbarView
+- (void) drawRect: (NSRect)r
+{
+	NSRect b = [self bounds];
+	NSGradient *g = [[[NSGradient alloc] initWithStartingColor: [NSColor colorWithCalibratedWhite: 0.97 alpha: 1]
+	                                               endingColor: [NSColor colorWithCalibratedWhite: 0.90 alpha: 1]] autorelease];
+	[g drawInRect: b angle: -90];
+	[[NSColor colorWithCalibratedWhite: 0.75 alpha: 1] set];
+	NSRectFill(NSMakeRect(0, 0, NSWidth(b), 1));
+}
+@end
+
+/* the sidebar pane: the mailbox table over a status line */
+@interface MailSidebarPane : NSView
+@end
+@implementation MailSidebarPane
+- (void) drawRect: (NSRect)r
+{
+	[[NSColor colorWithCalibratedRed: 0.93 green: 0.94 blue: 0.96 alpha: 1] set];
+	NSRectFill(r);
+}
+@end
+
+@implementation MailWindow
+
+static NSButton *
+tool_button(NSString *icon, NSString *tip, id target, SEL action, NSRect r)
+{
+	NSButton *b = [[[NSButton alloc] initWithFrame: r] autorelease];
+	[b setImage: MailIcon([NSString stringWithFormat: @"tb-%@-normal", icon])];
+	[b setImagePosition: NSImageOnly];
+	[b setBezelStyle: NSRegularSquareBezelStyle];
+	[b setBordered: NO];
+	[b setTarget: target];
+	[b setAction: action];
+	[b setToolTip: tip];
+	return b;
+}
+
+- (MailTable *) makeTable: (id)cell rowHeight: (CGFloat)h sidebar: (BOOL)sb
+{
+	MailTable *t = [[MailTable alloc] initWithFrame: NSMakeRect(0, 0, 100, 100)];
+	NSTableColumn *c = [[[NSTableColumn alloc] initWithIdentifier: @"main"] autorelease];
+	[c setDataCell: cell];
+	[c setEditable: NO];
+	[c setResizingMask: NSTableColumnAutoresizingMask];
+	[t addTableColumn: c];
+	[t setHeaderView: nil];
+	[t setCornerView: nil];
+	[t setRowHeight: h];
+	[t setIntercellSpacing: NSMakeSize(0, 0)];
+	[t setColumnAutoresizingStyle: NSTableViewUniformColumnAutoresizingStyle];
+	[t setAllowsEmptySelection: YES];
+	[t setAllowsMultipleSelection: !sb];
+	[t setSidebarStyle: sb];
+	[t setDataSource: (id)self];
+	[t setDelegate: (id)self];
+	if (sb)
+		[t registerForDraggedTypes: [NSArray arrayWithObject: @"MailMessageRows"]];
+	return t;
+}
+
+static NSScrollView *
+scroller_for(NSTableView *t, NSRect r)
+{
+	NSScrollView *s = [[[NSScrollView alloc] initWithFrame: r] autorelease];
+	[s setHasVerticalScroller: YES];
+	[s setAutohidesScrollers: YES];
+	[s setBorderType: NSNoBorder];
+	[s setDocumentView: t];
+	[s setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
+	[t setFrameSize: NSMakeSize([s contentSize].width, NSHeight([t frame]))];
+	[[[t tableColumns] objectAtIndex: 0] setWidth: [s contentSize].width];
+	return s;
+}
+
+- (id) initWithSessions: (NSArray *)s
+{
+	if ((self = [super init]) == nil)
+		return nil;
+	sessions = [s retain];
+	sidebarItems = [[NSMutableArray alloc] init];
+	buttons = [[NSMutableDictionary alloc] init];
+
+	NSRect fr = NSMakeRect(80, 80, 1120, 700);
+	NSRect screen = [[NSScreen mainScreen] visibleFrame];
+	if (NSWidth(screen) > 0) {
+		fr.size.width = MIN(fr.size.width, NSWidth(screen) - 40);
+		fr.size.height = MIN(fr.size.height, NSHeight(screen) - 60);
+		fr.origin.x = NSMinX(screen) + (NSWidth(screen) - NSWidth(fr)) / 2;
+		fr.origin.y = NSMinY(screen) + (NSHeight(screen) - NSHeight(fr)) / 2;
+	}
+	window = [[NSWindow alloc] initWithContentRect: fr
+	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
+	    backing: NSBackingStoreBuffered defer: NO];
+	[window setReleasedWhenClosed: NO];
+	[window setTitle: @"Mail"];
+	[window setDelegate: self];
+	[window setMinSize: NSMakeSize(760, 400)];
+	[window setFrameAutosaveName: @"MailViewer"];
+	NSView *cv = [window contentView];
+	NSRect b = [cv bounds];
+
+	/* toolbar: Get Mail, Compose | Archive, Delete | Reply, Reply All, Forward | Flag */
+	MailToolbarView *bar = [[[MailToolbarView alloc] initWithFrame: NSMakeRect(0, NSHeight(b) - BAR_H, NSWidth(b), BAR_H)] autorelease];
+	[bar setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
+	struct { NSString *icon, *tip; SEL sel; CGFloat gap; } tb[] = {
+		{ @"getmail", @"Get Mail", @selector(getMail:), 0 },
+		{ @"compose", @"New Message", @selector(compose:), 14 },
+		{ @"archive", @"Archive", @selector(archive:), 0 },
+		{ @"delete", @"Delete", @selector(deleteMessages:), 14 },
+		{ @"reply", @"Reply", @selector(reply:), 0 },
+		{ @"replyall", @"Reply All", @selector(replyAll:), 0 },
+		{ @"forward", @"Forward", @selector(forward:), 14 },
+		{ @"flag", @"Flag", @selector(toggleFlag:), 0 },
+	};
+	CGFloat x = 12;
+	unsigned i;
+	for (i = 0; i < sizeof(tb) / sizeof(tb[0]); i++) {
+		NSButton *btn = tool_button(tb[i].icon, tb[i].tip, self, tb[i].sel, NSMakeRect(x, 7, 36, 30));
+		[bar addSubview: btn];
+		[buttons setObject: btn forKey: tb[i].icon];
+		x += 38 + tb[i].gap;
+	}
+	searchField = [[NSSearchField alloc] initWithFrame: NSMakeRect(NSWidth(b) - 232, 10, 220, 24)];
+	[searchField setAutoresizingMask: NSViewMinXMargin];
+	[[searchField cell] setPlaceholderString: @"Search"];
+	[[searchField cell] setSendsSearchStringImmediately: NO];
+	[searchField setTarget: self];
+	[searchField setAction: @selector(search:)];
+	[bar addSubview: searchField];
+	[cv addSubview: bar];
+
+	NSSplitView *split = [[[NSSplitView alloc] initWithFrame: NSMakeRect(0, 0, NSWidth(b), NSHeight(b) - BAR_H)] autorelease];
+	[split setVertical: YES];
+	[split setDelegate: self];
+	[split setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
+	CGFloat h = NSHeight([split bounds]);
+
+	/* pane 1: mailboxes and the status line */
+	MailSidebarPane *sp = [[[MailSidebarPane alloc] initWithFrame: NSMakeRect(0, 0, SIDEBAR_W, h)] autorelease];
+	sidebarCell = [[MailSidebarCell alloc] initTextCell: @""];
+	sidebar = [self makeTable: sidebarCell rowHeight: 26 sidebar: YES];
+	NSScrollView *ss = scroller_for(sidebar, NSMakeRect(0, STATUS_H, SIDEBAR_W, h - STATUS_H));
+	sidebarScroll = [ss retain];
+	/* Undo Send: over the status line while a message waits its few seconds */
+	undoBar = [[NSView alloc] initWithFrame: NSMakeRect(0, STATUS_H, SIDEBAR_W, 32)];
+	[undoBar setAutoresizingMask: NSViewWidthSizable | NSViewMaxYMargin];
+	undoLabel = [[NSTextField alloc] initWithFrame: NSMakeRect(10, 7, SIDEBAR_W - 90, 18)];
+	[undoLabel setEditable: NO];
+	[undoLabel setSelectable: NO];
+	[undoLabel setBezeled: NO];
+	[undoLabel setDrawsBackground: NO];
+	[undoLabel setFont: [NSFont systemFontOfSize: 11]];
+	[undoLabel setStringValue: @"Sending…"];
+	[undoBar addSubview: undoLabel];
+	NSButton *ub = [[[NSButton alloc] initWithFrame: NSMakeRect(SIDEBAR_W - 76, 3, 68, 26)] autorelease];
+	[ub setTitle: @"Undo"];
+	[ub setBezelStyle: NSRoundedBezelStyle];
+	[ub setTarget: self];
+	[ub setAction: @selector(undoSend:)];
+	[ub setAutoresizingMask: NSViewMinXMargin];
+	[undoBar addSubview: ub];
+	[undoBar setHidden: YES];
+	[ss setDrawsBackground: NO];
+	[sp addSubview: ss];
+	statusField = [[NSTextField alloc] initWithFrame: NSMakeRect(10, 2, SIDEBAR_W - 16, STATUS_H - 4)];
+	[statusField setEditable: NO];
+	[statusField setSelectable: NO];
+	[statusField setBezeled: NO];
+	[statusField setDrawsBackground: NO];
+	[statusField setFont: [NSFont systemFontOfSize: 11]];
+	[statusField setTextColor: [NSColor colorWithCalibratedWhite: 0.40 alpha: 1]];
+	[statusField setAutoresizingMask: NSViewWidthSizable | NSViewMaxYMargin];
+	[sp addSubview: statusField];
+	[sp addSubview: undoBar];
+
+	/* pane 2: messages */
+	messageCell = [[MailMessageCell alloc] initTextCell: @""];
+	list = [self makeTable: messageCell rowHeight: 62 sidebar: NO];
+	[list setBackgroundColor: [NSColor whiteColor]];
+	[list setTarget: self];
+	[list setDoubleAction: @selector(listDoubleClicked:)];
+	childRows = [[NSMutableSet alloc] init];
+	stickyRows = [[NSMutableSet alloc] init];
+	NSScrollView *ls = scroller_for(list, NSMakeRect(0, 0, LIST_W, h));
+
+	/* pane 3: the message */
+	messageView = [[MailMessageView alloc] initWithFrame: NSMakeRect(0, 0, NSWidth(b) - SIDEBAR_W - LIST_W - 2, h)];
+
+	[split addSubview: sp];
+	[split addSubview: ls];
+	[split addSubview: messageView];
+	[split adjustSubviews];
+	[self layoutSplit: split keepFirst: YES];
+	[cv addSubview: split];
+
+	NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
+	[nc addObserver: self selector: @selector(mailboxesChanged:) name: MailMailboxesChanged object: nil];
+	[nc addObserver: self selector: @selector(messagesChanged:) name: MailMessagesChanged object: nil];
+	[nc addObserver: self selector: @selector(statusChanged:) name: MailStatusChanged object: nil];
+	[nc addObserver: self selector: @selector(outboxChanged:) name: MailOutboxChanged object: nil];
+	[nc addObserver: self selector: @selector(laterChanged:) name: MailLaterChanged object: nil];
+
+	[self reloadSidebar];
+	[self updateButtons];
+	[window makeKeyAndOrderFront: nil];
+	[window makeFirstResponder: list];
+	return self;
+}
+
+- (void) dealloc
+{
+	[NSObject cancelPreviousPerformRequestsWithTarget: self];
+	[[NSNotificationCenter defaultCenter] removeObserver: self];
+	[window release]; [sessions release]; [sidebarItems release]; [sidebar release]; [list release];
+	[sidebarCell release]; [messageCell release]; [messageView release]; [statusField release]; [buttons release];
+	[current release]; [messages release]; [parsed release];
+	[searchField release]; [searchText release]; [serverHits release]; [expanded release]; [childRows release];
+	[stickyRows release];
+	[undo release]; [undoBar release]; [undoLabel release]; [sidebarScroll release];
+	[super dealloc];
+}
+
+- (NSWindow *) window { return window; }
+
+- (void) setSessions: (NSArray *)s
+{
+	ASSIGN(sessions, s);
+	[self reloadSidebar];
+}
+
+/* ---- split view: fixed sidebar and list widths ---- */
+
+- (void) layoutSplit: (NSSplitView *)sv keepFirst: (BOOL)keep
+{
+	NSArray *v = [sv subviews];
+	if ([v count] != 3)
+		return;
+	NSRect b = [sv bounds];
+	CGFloat d = [sv dividerThickness];
+	CGFloat w0 = NSWidth([[v objectAtIndex: 0] frame]), w1 = NSWidth([[v objectAtIndex: 1] frame]);
+	if (keep) {
+		w0 = SIDEBAR_W;
+		w1 = LIST_W;
+	}
+	w0 = MAX(140, MIN(w0, 320));
+	w1 = MAX(220, MIN(w1, NSWidth(b) - w0 - 2 * d - 240));
+	CGFloat w2 = MAX(0, NSWidth(b) - w0 - w1 - 2 * d);
+	[[v objectAtIndex: 0] setFrame: NSMakeRect(0, 0, w0, NSHeight(b))];
+	[[v objectAtIndex: 1] setFrame: NSMakeRect(w0 + d, 0, w1, NSHeight(b))];
+	[[v objectAtIndex: 2] setFrame: NSMakeRect(w0 + w1 + 2 * d, 0, w2, NSHeight(b))];
+}
+
+- (void) splitView: (NSSplitView *)sv resizeSubviewsWithOldSize: (NSSize)old
+{
+	[self layoutSplit: sv keepFirst: NO];
+}
+
+- (CGFloat) splitView: (NSSplitView *)sv constrainMinCoordinate: (CGFloat)p ofSubviewAt: (NSInteger)i
+{
+	return i == 0 ? 140 : NSMaxX([[[sv subviews] objectAtIndex: 0] frame]) + 220;
+}
+
+- (CGFloat) splitView: (NSSplitView *)sv constrainMaxCoordinate: (CGFloat)p ofSubviewAt: (NSInteger)i
+{
+	return i == 0 ? 320 : NSWidth([sv bounds]) - 240;
+}
+
+/* ---- data ---- */
+
+- (MailSession *) sessionForAccount: (NSString *)ident
+{
+	NSEnumerator *e = [sessions objectEnumerator];
+	MailSession *s;
+	while ((s = [e nextObject]) != nil)
+		if ([[[s account] identifier] isEqualToString: ident])
+			return s;
+	return nil;
+}
+
+/* All Inboxes or Flagged: messages of several mailboxes and accounts */
+- (BOOL) showingAllInboxes
+{
+	return current != nil && [current isVirtual];
+}
+
+/* the account of the mailbox shown; in All Inboxes, of the selected message (else the first account) */
+- (MailSession *) currentSession
+{
+	if ([self showingAllInboxes]) {
+		MailMessageInfo *m = [[self selectedMessages] count] ? [[self selectedMessages] objectAtIndex: 0] : nil;
+		MailSession *s = m ? [self sessionForMessage: m] : nil;
+		return s ? s : ([sessions count] ? [sessions objectAtIndex: 0] : nil);
+	}
+	return current ? [self sessionForAccount: [current account]] : nil;
+}
+
+- (MailSession *) sessionForMessage: (MailMessageInfo *)m
+{
+	MailMailbox *mb = [[MailStore sharedStore] mailboxWithID: [m mbid]];
+	return mb ? [self sessionForAccount: [mb account]] : nil;
+}
+
+/* runs the action once per account with that account's messages (All Inboxes mixes them) */
+- (void) eachSession: (NSArray *)msgs do: (void (^)(MailSession *s, NSArray *mine))action
+{
+	NSMutableDictionary *by = [NSMutableDictionary dictionary];
+	NSEnumerator *e = [msgs objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil) {
+		MailSession *s = [self sessionForMessage: m];
+		if (s == nil)
+			continue;
+		NSValue *k = [NSValue valueWithNonretainedObject: s];
+		NSMutableArray *a = [by objectForKey: k];
+		if (a == nil)
+			[by setObject: (a = [NSMutableArray array]) forKey: k];
+		[a addObject: m];
+	}
+	NSEnumerator *ke = [by keyEnumerator];
+	NSValue *k;
+	while ((k = [ke nextObject]) != nil)
+		action([k nonretainedObjectValue], [by objectForKey: k]);
+}
+
+- (void) reloadSidebar
+{
+	NSEnumerator *e = [sessions objectEnumerator];
+	MailSession *s;
+	[sidebarItems removeAllObjects];
+	if ([sessions count] > 1)
+		[sidebarItems addObject: [MailMailbox allInboxes]];
+	/* Unread, while there is something unread (or it is shown) */
+	if ([sessions count] > 0 && ([[MailStore sharedStore] unreadCount] > 0 || [current mbid] == MailUnreadID))
+		[sidebarItems addObject: [MailMailbox unreadSmart]];
+	/* Follow Up, while a reminder is due */
+	NSUInteger due = [[[MailLater shared] dueFollowUps] count];
+	if (due > 0 || [current mbid] == MailFollowUpID)
+		[sidebarItems addObject: [MailMailbox followUp: (int)due]];
+	/* the Outbox, while something waits to go */
+	NSUInteger waiting = [[[MailOutbox shared] items] count];
+	if (waiting > 0 || [current mbid] == MailOutboxID)
+		[sidebarItems addObject: [MailMailbox outbox: (int)waiting]];
+	/* Flagged, while there is something flagged (or it is the mailbox shown) */
+	MailMailbox *fl = [MailMailbox flagged];
+	if ([sessions count] > 0 && ([fl unread] > 0 || [current mbid] == MailFlaggedID))
+		[sidebarItems addObject: fl];
+	/* saved searches */
+	NSArray *saved = [[NSUserDefaults standardUserDefaults] arrayForKey: @"MailSavedSearches"];
+	NSUInteger si;
+	for (si = 0; si < [saved count] && [sessions count] > 0; si++) {
+		NSDictionary *d = [saved objectAtIndex: si];
+		if ([d isKindOfClass: [NSDictionary class]] && [[d objectForKey: @"Query"] length])
+			[sidebarItems addObject: [MailMailbox savedSearch: [d objectForKey: @"Name"] query: [d objectForKey: @"Query"] index: (int)si]];
+	}
+	while ((s = [e nextObject]) != nil) {
+		NSArray *boxes = [[MailStore sharedStore] mailboxesForAccount: [[s account] identifier]];
+		[sidebarItems addObject: [[s account] email]];
+		[sidebarItems addObjectsFromArray: boxes];
+	}
+	[sidebar reloadData];
+	/* keep (or make) the selection */
+	NSInteger sel = -1, first = -1;
+	NSUInteger i;
+	for (i = 0; i < [sidebarItems count]; i++) {
+		id it = [sidebarItems objectAtIndex: i];
+		if (![it isKindOfClass: [MailMailbox class]])
+			continue;
+		if (current && [it mbid] == [current mbid])
+			sel = i;
+		if (first < 0 && ([[it special] isEqualToString: @"inbox"] || [[it special] isEqualToString: @"allinboxes"]))
+			first = i;
+	}
+	syncingSelection = YES;
+	if (sel >= 0) {
+		ASSIGN(current, [sidebarItems objectAtIndex: sel]);	/* fresh counts */
+		[sidebar selectRowIndexes: [NSIndexSet indexSetWithIndex: sel] byExtendingSelection: NO];
+	} else if (first >= 0) {	/* nothing chosen yet, or the mailbox shown is gone (its account removed) */
+		DESTROY(current);
+		[sidebar selectRowIndexes: [NSIndexSet indexSetWithIndex: first] byExtendingSelection: NO];
+		syncingSelection = NO;
+		[self selectMailbox: [sidebarItems objectAtIndex: first]];
+	}
+	syncingSelection = NO;
+	[self updateTitle];
+}
+
+- (void) updateTitle
+{
+	if (current == nil) {
+		[window setTitle: @"Mail"];
+		return;
+	}
+	if (searchText != nil) {
+		[window setTitle: [NSString stringWithFormat: @"%@ - %lu found for “%@”", [current displayName],
+		    (unsigned long)[messages count], searchText]];
+		return;
+	}
+	int unread = [[MailStore sharedStore] unreadInMailbox: [current mbid]];
+	[window setTitle: unread > 0 ? [NSString stringWithFormat: @"%@ (%d unread)", [current displayName], unread]
+	                             : [NSString stringWithFormat: @"%@ (%lu messages)", [current displayName], (unsigned long)[messages count]]];
+}
+
+- (NSArray *) selectedMessages
+{
+	NSMutableArray *r = [NSMutableArray array];
+	NSIndexSet *rows = [list selectedRowIndexes];
+	NSUInteger i;
+	for (i = [rows firstIndex]; i != NSNotFound; i = [rows indexGreaterThanIndex: i])
+		if (i < [messages count])
+			[r addObject: [messages objectAtIndex: i]];
+	return r;
+}
+
+- (MailMessageInfo *) selectedMessage
+{
+	NSArray *s = [self selectedMessages];
+	return [s count] == 1 ? [s objectAtIndex: 0] : nil;
+}
+
++ (BOOL) organizesByConversation
+{
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	return [d objectForKey: @"MailConversations"] == nil || [d boolForKey: @"MailConversations"];
+}
+
+- (BOOL) showsConversations
+{
+	return searchText == nil && [MailWindow organizesByConversation] && [current mbid] != MailUnreadID &&
+	    [current mbid] != MailFollowUpID &&
+	    [current mbid] > MailSavedSearchBase;
+}
+
+/* the rows: search results; or the newest message of each conversation, with the opened one's other messages under
+ * it; or every message */
+- (NSArray *) rowsForCurrent
+{
+	MailStore *store = [MailStore sharedStore];
+	[childRows removeAllObjects];
+	if (current == nil)
+		return [NSArray array];
+	if ([current mbid] == MailOutboxID)
+		return [self outboxRows];
+	if ([current mbid] == MailFollowUpID)
+		return [store messagesWithMessageIDs: [[MailLater shared] dueFollowUps]];
+	if ([current mbid] <= MailSavedSearchBase) {	/* a saved search, narrowed by the search field */
+		NSString *q = searchText ? [NSString stringWithFormat: @"%@ %@", [current name], searchText] : [current name];
+		return [store searchMailbox: MailEverywhereID text: q alsoUids: nil limit: LIST_LIMIT];
+	}
+	if ([current mbid] == MailUnreadID && searchText == nil) {
+		/* what was read here stays until the mailbox is left */
+		NSMutableArray *r = [NSMutableArray arrayWithArray: [store messagesInMailbox: MailUnreadID limit: LIST_LIMIT]];
+		NSMutableSet *have = [NSMutableSet set];
+		NSEnumerator *ue = [r objectEnumerator];
+		MailMessageInfo *um;
+		while ((um = [ue nextObject]) != nil)
+			[have addObject: [NSNumber numberWithLongLong: [um rowid]]];
+		ue = [[stickyRows allObjects] objectEnumerator];
+		NSNumber *rid;
+		while ((rid = (NSNumber *)[ue nextObject]) != nil)
+			if (![have containsObject: rid]) {
+				MailMessageInfo *sm = [store messageWithRowID: [rid longLongValue]];
+				if (sm != nil && ([sm flags] & MailFlagDeleted) == 0)
+					[r addObject: sm];
+			}
+		[r sortUsingComparator: ^NSComparisonResult(id a, id b) { return [[b date] compare: [a date]]; }];
+		ue = [r objectEnumerator];
+		while ((um = [ue nextObject]) != nil)
+			[stickyRows addObject: [NSNumber numberWithLongLong: [um rowid]]];
+		return r;
+	}
+	if (searchText != nil)
+		return [store searchMailbox: [current mbid] text: searchText alsoUids: serverHits limit: LIST_LIMIT];
+	if (![self showsConversations])
+		return [store messagesInMailbox: [current mbid] limit: LIST_LIMIT];
+	NSArray *heads = [store conversationsInMailbox: [current mbid] limit: LIST_LIMIT];
+	if (expanded == nil)
+		return heads;
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity: [heads count] + 8];
+	NSEnumerator *e = [heads objectEnumerator];
+	MailMessageInfo *h;
+	while ((h = [e nextObject]) != nil) {
+		[rows addObject: h];
+		if ([h threadCount] > 1 && [[h thread] isEqualToString: expanded]) {
+			NSEnumerator *ce = [[store messagesInConversation: expanded mailbox: [current mbid]] objectEnumerator];
+			MailMessageInfo *c;
+			while ((c = [ce nextObject]) != nil) {
+				if ([c rowid] == [h rowid])
+					continue;
+				[rows addObject: c];
+				[childRows addObject: [NSNumber numberWithLongLong: [c rowid]]];
+			}
+		}
+	}
+	return rows;
+}
+
+/* reloads the list from the index, keeping the selection by row id */
+- (void) reloadMessages
+{
+	NSMutableSet *keep = [NSMutableSet set];
+	NSEnumerator *e = [[self selectedMessages] objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil)
+		[keep addObject: [NSNumber numberWithLongLong: [m rowid]]];
+	ASSIGN(messages, [self rowsForCurrent]);
+	[list reloadData];
+	NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
+	NSUInteger i;
+	for (i = 0; i < [messages count]; i++)
+		if ([keep containsObject: [NSNumber numberWithLongLong: [[messages objectAtIndex: i] rowid]]])
+			[rows addIndex: i];
+	syncingSelection = YES;
+	[list selectRowIndexes: rows byExtendingSelection: NO];
+	syncingSelection = NO;
+	/* the shown message vanished (moved, deleted on another device) */
+	if ([messageView message] != nil && [rows count] == 0)
+		[self showSelection];
+	[self updateTitle];
+	[self updateButtons];
+}
+
+/* opens the conversation of the selected row, and closes the one open when the selection leaves it */
+- (BOOL) updateExpansion
+{
+	NSArray *sel = [self selectedMessages];
+	NSString *want = expanded;
+	if (![self showsConversations])
+		return NO;
+	if ([sel count] == 1) {
+		MailMessageInfo *m = [sel objectAtIndex: 0];
+		BOOL isChild = [childRows containsObject: [NSNumber numberWithLongLong: [m rowid]]];
+		if (!isChild)
+			want = [m threadCount] > 1 ? [m thread] : nil;
+	} else if ([sel count] == 0)
+		want = nil;
+	if (want == expanded || [want isEqualToString: expanded])
+		return NO;
+	ASSIGN(expanded, want);
+	[self reloadMessages];
+	return YES;
+}
+
+/* the messages an action applies to: a closed conversation's row stands for all its messages */
+- (NSArray *) actionMessages
+{
+	NSMutableArray *r = [NSMutableArray array];
+	NSEnumerator *e = [[self selectedMessages] objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil) {
+		if ([self showsConversations] && [m threadCount] > 1 && ![[m thread] isEqualToString: expanded])
+			[r addObjectsFromArray: [[MailStore sharedStore] messagesInConversation: [m thread] mailbox: [m mbid]]];
+		else
+			[r addObject: m];
+	}
+	return r;
+}
+
+- (void) selectMailbox: (MailMailbox *)m
+{
+	if (current != nil && m != nil && [current mbid] == [m mbid])
+		return;
+	ASSIGN(current, m);
+	DESTROY(expanded);
+	[stickyRows removeAllObjects];
+	if (searchText != nil) {	/* a search is of one mailbox */
+		DESTROY(searchText);
+		DESTROY(serverHits);
+		[searchField setStringValue: @""];
+	}
+	loadingOlder = NO;
+	[list deselectAll: nil];
+	DESTROY(messages);
+	[self reloadMessages];
+	[list scrollRowToVisible: 0];
+	[self showSelection];
+	if ([self showingAllInboxes]) {
+		NSEnumerator *e = [sessions objectEnumerator];
+		MailSession *ss;
+		while ((ss = [e nextObject]) != nil)
+			[ss checkInboxAnd: nil];
+	} else if (m != nil && [m selectable])
+		[[self currentSession] syncMailbox: m];
+}
+
+/* ---- notifications ---- */
+
+- (void) mailboxesChanged: (NSNotification *)n
+{
+	[self reloadSidebar];
+}
+
+- (void) messagesChanged: (NSNotification *)n
+{
+	long long mbid = [[[n userInfo] objectForKey: @"Mailbox"] longLongValue];
+	if (current != nil && (mbid == [current mbid] || [current mbid] == MailFlaggedID || [current mbid] == MailUnreadID ||
+	    [current mbid] <= MailSavedSearchBase ||
+	    ([current mbid] == MailAllInboxesID && [[[[MailStore sharedStore] mailboxWithID: mbid] special] isEqualToString: @"inbox"])))
+		[self reloadMessages];
+	/* Flagged comes and goes with the flagged messages */
+	BOOL listed = NO;
+	NSUInteger j;
+	for (j = 0; j < [sidebarItems count]; j++)
+		if ([[sidebarItems objectAtIndex: j] isKindOfClass: [MailMailbox class]] && [[sidebarItems objectAtIndex: j] mbid] == MailFlaggedID)
+			listed = YES;
+	BOOL unreadListed = NO;
+	for (j = 0; j < [sidebarItems count]; j++)
+		if ([[sidebarItems objectAtIndex: j] isKindOfClass: [MailMailbox class]] && [[sidebarItems objectAtIndex: j] mbid] == MailUnreadID)
+			unreadListed = YES;
+	if (listed != ([[MailStore sharedStore] flaggedCount] > 0 || [current mbid] == MailFlaggedID) ||
+	    unreadListed != ([[MailStore sharedStore] unreadCount] > 0 || [current mbid] == MailUnreadID))
+		[self reloadSidebar];
+	/* the unread counts */
+	NSUInteger i;
+	for (i = 0; i < [sidebarItems count]; i++) {
+		id it = [sidebarItems objectAtIndex: i];
+		if ([it isKindOfClass: [MailMailbox class]] && ([it mbid] == mbid || [it isVirtual])) {
+			((MailMailbox *)it)->unread = [[MailStore sharedStore] unreadInMailbox: [it mbid]];
+			[sidebar setNeedsDisplayInRect: [sidebar rectOfRow: i]];
+		}
+	}
+}
+
+- (void) statusChanged: (NSNotification *)n
+{
+	NSEnumerator *e = [sessions objectEnumerator];
+	MailSession *s;
+	NSString *st = nil, *err = nil;
+	while ((s = [e nextObject]) != nil) {
+		if ([s status] && st == nil)
+			st = [s status];
+		if ([s lastError] && err == nil)
+			err = [s lastError];
+	}
+	if (st != nil) {
+		[statusField setTextColor: [NSColor colorWithCalibratedWhite: 0.40 alpha: 1]];
+		[statusField setStringValue: st];
+		[statusField setToolTip: nil];
+	} else if (err != nil) {
+		[statusField setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
+		[statusField setStringValue: err];
+		[statusField setToolTip: err];
+	} else {
+		[statusField setStringValue: @""];
+		[statusField setToolTip: nil];
+	}
+}
+
+/* ---- table data ---- */
+
+- (NSInteger) numberOfRowsInTableView: (NSTableView *)t
+{
+	return t == sidebar ? (NSInteger)[sidebarItems count] : (NSInteger)[messages count];
+}
+
+- (id) tableView: (NSTableView *)t objectValueForTableColumn: (NSTableColumn *)c row: (NSInteger)r
+{
+	return nil;	/* the cells draw their items, set in willDisplayCell */
+}
+
+- (void) tableView: (NSTableView *)t willDisplayCell: (id)cell forTableColumn: (NSTableColumn *)c row: (NSInteger)r
+{
+	if (t == sidebar && r < (NSInteger)[sidebarItems count])
+		[(MailSidebarCell *)cell setItem: [sidebarItems objectAtIndex: r] selected: [t isRowSelected: r]];
+	else if (t == list && r < (NSInteger)[messages count]) {
+		MailMessageInfo *m = [messages objectAtIndex: r];
+		BOOL child = [childRows containsObject: [NSNumber numberWithLongLong: [m rowid]]];
+		[(MailMessageCell *)cell setMessage: m selected: [t isRowSelected: r] child: child
+		    count: [self showsConversations] && !child ? [m threadCount] : 1];
+		/* the end of the list is in view: fetch what came before the first sync's 30 days */
+		if (r == (NSInteger)[messages count] - 1 && searchText == nil)
+			[self performSelector: @selector(loadOlderIfNeeded) withObject: nil afterDelay: 0];
+	}
+}
+
+- (void) loadOlderIfNeeded
+{
+	MailSession *s = [self currentSession];
+	if (loadingOlder || current == nil || [self showingAllInboxes] || searchText != nil || ![s hasOlderMessagesIn: current] || [s isBusy])
+		return;
+	[self getOlderMessages: nil];
+}
+
+- (void) getOlderMessages: (id)sender
+{
+	MailSession *s = [self currentSession];
+	if (loadingOlder || current == nil || [self showingAllInboxes] || ![s hasOlderMessagesIn: current])
+		return;
+	loadingOlder = YES;
+	long long mbid = [current mbid];
+	[s loadOlderMessagesIn: current count: 100 completion: ^(int added) {
+		if (current != nil && [current mbid] == mbid)
+			loadingOlder = NO;
+	}];
+}
+
+/* ---- search ---- */
+
+- (void) focusSearch: (id)sender
+{
+	[window makeKeyAndOrderFront: nil];
+	[window makeFirstResponder: searchField];
+}
+
+/* GNUstep's search field sends its action at every keystroke: the list follows at once (the index is quick), the
+ * server is asked once typing pauses */
+- (void) search: (id)sender
+{
+	NSString *q = [[searchField stringValue] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	searchGeneration++;
+	[NSObject cancelPreviousPerformRequestsWithTarget: self selector: @selector(searchServer) object: nil];
+	if ([q length] == 0 || current == nil) {
+		DESTROY(searchText);
+		DESTROY(serverHits);
+		[self reloadMessages];
+		[self statusChanged: nil];
+		return;
+	}
+	if (![q isEqualToString: searchText])
+		DESTROY(serverHits);
+	ASSIGN(searchText, q);
+	DESTROY(expanded);
+	[self reloadMessages];
+	[list scrollRowToVisible: 0];
+	[self performSelector: @selector(searchServer) withObject: nil afterDelay: 0.8];
+}
+
+/* the server's matches, which also finds mail older than what was synced */
+- (void) searchServer
+{
+	if (searchText == nil || current == nil || [self showingAllInboxes])	/* All Inboxes: what is here */
+		return;
+	unsigned gen = searchGeneration;
+	NSString *q = [[searchText copy] autorelease];
+	[statusField setStringValue: @"Searching the server…"];
+	[[self currentSession] searchServer: q inMailbox: current completion: ^(NSArray *uids, NSString *err) {
+		if (gen != searchGeneration)
+			return;
+		[self statusChanged: nil];
+		if (uids != nil) {
+			ASSIGN(serverHits, uids);
+			[self reloadMessages];
+		} else if (err != nil)
+			[statusField setStringValue: err];
+	}];
+}
+
+/* ---- drafts ---- */
+
+- (void) listDoubleClicked: (id)sender
+{
+	if ([list clickedRow] >= 0)
+		[self editDraft: sender];
+}
+
+- (void) tableReturnKey: (NSTableView *)t
+{
+	if (t == list)
+		[self editDraft: t];
+}
+
+- (void) editDraft: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	if ([m outboxId]) {	/* back out of the Outbox, into a compose window */
+		NSDictionary *back = [[MailOutbox shared] takeBack: [m outboxId]];
+		if (back != nil)
+			[MailCompose reopenOutgoing: back sessions: sessions];
+		return;
+	}
+	if (m == nil || !([m isDraft] || [[current special] isEqualToString: @"drafts"]))
+		return;
+	if (parsed == nil || [[messageView message] rowid] != [m rowid])
+		return;	/* still downloading: the next try works */
+	[MailCompose editDraft: m parsed: parsed session: [self sessionForMessage: m] sessions: sessions];
+}
+
+- (BOOL) tableView: (NSTableView *)t shouldSelectRow: (NSInteger)r
+{
+	if (t != sidebar)
+		return YES;
+	id it = r < (NSInteger)[sidebarItems count] ? [sidebarItems objectAtIndex: r] : nil;
+	return [it isKindOfClass: [MailMailbox class]] && [it selectable];
+}
+
+- (void) tableViewSelectionDidChange: (NSNotification *)n
+{
+	if (syncingSelection)
+		return;
+	if ([n object] == sidebar) {
+		NSInteger r = [sidebar selectedRow];
+		if (r >= 0 && r < (NSInteger)[sidebarItems count])
+			[self selectMailbox: [sidebarItems objectAtIndex: r]];
+	} else if ([n object] == list) {
+		[self updateExpansion];
+		[self showSelection];
+		[self updateButtons];
+	}
+}
+
+- (void) tableDeleteKey: (NSTableView *)t
+{
+	if (t == list)
+		[self deleteMessages: t];
+}
+
+/* ---- showing a message ---- */
+
+- (void) display: (MailMessageInfo *)m path: (NSString *)path generation: (unsigned)gen
+{
+	[m retain];
+	[path retain];
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+		NSData *raw = MailReadMessageFile(path);
+		NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+		/* no HTML engine yet: the plain part when there is one (MailPreferPlainText, default YES), else the HTML as text */
+		BOOL plain = (![ud objectForKey: @"MailPreferPlainText"] || [ud boolForKey: @"MailPreferPlainText"]);
+		MailParsedMessage *p = [[MailParsedMessage parseData: raw preferPlainText: plain] retain];
+		MailRunOnMain(^{
+			if (MailDebug())
+				NSLog(@"Mail: parsed uid %u: %lu characters, %s", [m uid], (unsigned long)[[p body] length], gen == showGeneration ? "shown" : "stale");
+			if (gen == showGeneration) {
+				ASSIGN(parsed, p);
+				if (p != nil) {
+					[messageView showMessage: m body: [p body] attachments: [p attachments] html: [p htmlSource]
+					    inlineParts: [p inlineParts]];
+					[messageView setParsed: p];
+					[[self sessionForMessage: m] labelsOf: m completion: ^(NSArray *labels) {
+						if (gen == showGeneration && labels)
+							[messageView setLabels: labels];
+					}];
+				}
+				else
+					[messageView showMessage: m body: @"This message could not be read." attachments: nil];
+				[self updateButtons];
+			}
+			[p release];
+			[m release];
+			[path release];
+		});
+		[pool release];
+	});
+}
+
+- (void) showSelection
+{
+	NSArray *sel = [self selectedMessages];
+	showGeneration++;
+	DESTROY(parsed);
+	if ([sel count] != 1) {
+		[messageView showNothing: [sel count] > 1 ? [NSString stringWithFormat: @"%lu messages selected", (unsigned long)[sel count]]
+		                                          : @"No Message Selected"];
+		return;
+	}
+	MailMessageInfo *m = [sel objectAtIndex: 0];
+	if ([m outboxId]) {	/* waiting in the Outbox: its own file */
+		MailParsedMessage *op = [MailParsedMessage parseData: [[MailOutbox shared] messageFor: [m outboxId]] preferPlainText: NO];
+		ASSIGN(parsed, op);
+		[messageView showMessage: m body: [op body] attachments: [op attachments] html: [op htmlSource] inlineParts: [op inlineParts]];
+		[self updateButtons];
+		return;
+	}
+	/* a closed conversation's row: all of it, one after the other */
+	if ([self showsConversations] && [m threadCount] > 1 && ![childRows containsObject: [NSNumber numberWithLongLong: [m rowid]]]) {
+		[self showConversationOf: m generation: showGeneration];
+		return;
+	}
+	MailSession *s = [self sessionForMessage: m];
+	if (MailDebug())
+		NSLog(@"Mail: show message uid %u (%@)", [m uid], [m file] ? @"downloaded" : @"to download");
+	unsigned gen = showGeneration;
+	NSString *path = [[MailStore sharedStore] pathForMessage: m];
+	if (path != nil && [[NSFileManager defaultManager] fileExistsAtPath: path])
+		[self display: m path: path generation: gen];
+	else {
+		[messageView showMessage: m body: @"Downloading…" attachments: nil];
+		[s fetchMessage: m completion: ^(NSString *err) {
+			if (gen != showGeneration)
+				return;
+			NSString *p = [[MailStore sharedStore] pathForMessage: m];
+			if (err == nil && p != nil)
+				[self display: m path: p generation: gen];
+			else
+				[messageView showMessage: m body: [NSString stringWithFormat: @"The message could not be downloaded.\n\n%@",
+				    err ? err : @""] attachments: nil];
+		}];
+	}
+	/* read as soon as it is shown */
+	if ([m isUnread])
+		[s setFlag: MailFlagSeen on: YES forMessages: [NSArray arrayWithObject: m]];
+}
+
+/* ---- actions ---- */
+
+- (BOOL) validateAction: (SEL)a
+{
+	if ([current mbid] == MailOutboxID) {	/* only what makes sense for messages not sent yet */
+		if (a == @selector(deleteMessages:) || a == @selector(sendNow:) || a == @selector(showSource:))
+			return [[self selectedMessages] count] > 0;
+		if (a == @selector(editDraft:))
+			return [self selectedMessage] != nil;
+		if (a == @selector(getMail:) || a == @selector(compose:) || a == @selector(newMailbox:))
+			return [sessions count] > 0;
+		return NO;
+	}
+	if (a == @selector(sendNow:) || a == @selector(undoSend:))
+		return NO;
+	if (a == @selector(getMail:) || a == @selector(compose:))
+		return [sessions count] > 0;
+	if (a == @selector(reply:) || a == @selector(replyAll:) || a == @selector(forward:))
+		return [self selectedMessage] != nil && parsed != nil;
+	if (a == @selector(archive:))
+		return [[self selectedMessages] count] > 0 && ![[current special] isEqualToString: @"archive"] &&
+		    ![[current special] isEqualToString: @"all"];
+	if (a == @selector(deleteMessages:) || a == @selector(toggleFlag:) || a == @selector(toggleRead:))
+		return [[self selectedMessages] count] > 0;
+	if (a == @selector(showSource:))
+		return [self selectedMessage] != nil;
+	if (a == @selector(toggleMute:))
+		return [[self selectedMessage] thread] != nil;
+	if (a == @selector(labelAs:))
+		return [[self selectedMessages] count] > 0 && [self sessionOfSelection] != nil;
+	if (a == @selector(snooze:))
+		return [[self selectedMessages] count] > 0 && ([self inSnoozed] || ![current isVirtual] || [current mbid] == MailAllInboxesID);
+	if (a == @selector(stopReminding:))
+		return [current mbid] == MailFollowUpID && [[self selectedMessages] count] > 0;
+	if (a == @selector(toggleBlock:))
+		return [[self selectedMessage] fromAddr] != nil;
+	if (a == @selector(moveTo:) || a == @selector(markJunk:) || a == @selector(applyRules:))
+		return [[self selectedMessages] count] > 0;
+	if (a == @selector(saveSearch:))
+		return searchText != nil;
+	if (a == @selector(deleteMailbox:))
+		return [self currentIsOwnFolder] || [current mbid] <= MailSavedSearchBase;
+	if (a == @selector(renameMailbox:))
+		return [self currentIsOwnFolder];
+	if (a == @selector(newMailbox:))
+		return [sessions count] > 0;
+	if (a == @selector(getOlderMessages:))
+		return current != nil && ![self showingAllInboxes] && !loadingOlder && [[self currentSession] hasOlderMessagesIn: current];
+	if (a == @selector(editDraft:))
+		return [[self selectedMessage] isDraft] && parsed != nil;
+	return YES;
+}
+
+- (void) updateButtons
+{
+	struct { NSString *icon; SEL sel; } map[] = {
+		{ @"getmail", @selector(getMail:) }, { @"compose", @selector(compose:) }, { @"archive", @selector(archive:) },
+		{ @"delete", @selector(deleteMessages:) }, { @"reply", @selector(reply:) }, { @"replyall", @selector(replyAll:) },
+		{ @"forward", @selector(forward:) }, { @"flag", @selector(toggleFlag:) },
+	};
+	unsigned i;
+	for (i = 0; i < sizeof(map) / sizeof(map[0]); i++) {
+		BOOL on = [self validateAction: map[i].sel];
+		NSButton *b = [buttons objectForKey: map[i].icon];
+		if ([b isEnabled] != on) {
+			[b setEnabled: on];
+			[b setImage: MailIcon([NSString stringWithFormat: @"tb-%@-%@", map[i].icon, on ? @"normal" : @"disabled"])];
+		}
+	}
+}
+
+- (BOOL) validateMenuItem: (NSMenuItem *)item
+{
+	MailMessageInfo *m = [self selectedMessage];
+	if ([item action] == @selector(labelAs:))
+		[item setTitle: [[self sessionOfSelection] isGmail] ? @"Label As…" : @"Copy To…"];
+	if ([item action] == @selector(snooze:))
+		[item setTitle: [self inSnoozed] ? @"Unsnooze" : @"Snooze…"];
+	if ([item action] == @selector(toggleMute:))
+		[item setTitle: m && [[MailStore sharedStore] isThreadMuted: [m thread]] ? @"Unmute Conversation" : @"Mute Conversation"];
+	if ([item action] == @selector(toggleBlock:))
+		[item setTitle: m && [[MailStore sharedStore] isAddressBlocked: [m fromAddr]] ? @"Unblock Sender" : @"Block Sender"];
+	return [self validateAction: [item action]];
+}
+
+- (void) toggleConversations: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: ![MailWindow organizesByConversation] forKey: @"MailConversations"];
+	DESTROY(expanded);
+	[self reloadMessages];
+}
+
+- (void) getMail: (id)sender
+{
+	NSEnumerator *e = [sessions objectEnumerator];
+	MailSession *s;
+	while ((s = [e nextObject]) != nil) {
+		[s refreshMailboxes];
+		[s checkInboxAnd: current];
+		[s watchFolders];
+	}
+}
+
+- (void) compose: (id)sender
+{
+	if (MailDebug())
+		NSLog(@"Mail: compose");
+	if ([sessions count] == 0)
+		return;
+	NSMutableArray *ordered = [NSMutableArray arrayWithArray: sessions];
+	MailSession *s = [self currentSession];
+	if (s != nil) {	/* From: the account being looked at */
+		[ordered removeObject: s];
+		[ordered insertObject: s atIndex: 0];
+	}
+	[MailCompose newMessageWithSessions: ordered to: nil];
+}
+
+- (void) reply: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	if (m != nil && parsed != nil)
+		[MailCompose replyTo: m parsed: parsed session: [self sessionForMessage: m] sessions: sessions replyAll: NO];
+}
+
+- (void) replyAll: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	if (m != nil && parsed != nil)
+		[MailCompose replyTo: m parsed: parsed session: [self sessionForMessage: m] sessions: sessions replyAll: YES];
+}
+
+- (void) forward: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	if (m != nil && parsed != nil)
+		[MailCompose forward: m parsed: parsed session: [self sessionForMessage: m] sessions: sessions];
+}
+
+/* after removing rows: select the next message down */
+- (void) removeSelectedThen: (void (^)(NSArray *msgs))action
+{
+	NSArray *sel = [self selectedMessages];
+	if ([sel count] == 0)
+		return;
+	NSInteger next = (NSInteger)[[list selectedRowIndexes] lastIndex] + 1 - (NSInteger)[sel count];
+	action([self actionMessages]);
+	DESTROY(expanded);
+	[self reloadMessages];
+	if ([messages count] > 0) {
+		next = MAX(0, MIN(next, (NSInteger)[messages count] - 1));
+		[list selectRowIndexes: [NSIndexSet indexSetWithIndex: next] byExtendingSelection: NO];
+		[list scrollRowToVisible: next];
+	}
+	[self showSelection];
+}
+
+/* ---- a conversation in the message pane ---- */
+
+/* downloads what is missing (one after the other), parses them all off the main thread, shows them, marks them read */
+- (void) showConversationOf: (MailMessageInfo *)head generation: (unsigned)gen
+{
+	NSArray *newestFirst = [[MailStore sharedStore] messagesInConversation: [head thread] mailbox: [current mbid]];
+	NSArray *msgs = [[newestFirst reverseObjectEnumerator] allObjects];
+	NSMutableArray *missing = [NSMutableArray array];
+	NSEnumerator *e = [msgs objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil)
+		if ([[MailStore sharedStore] pathForMessage: m] == nil)
+			[missing addObject: m];
+	if ([missing count]) {
+		[messageView showMessage: head body: @"Downloading the conversation…" attachments: nil];
+		MailMessageInfo *first = [missing objectAtIndex: 0];
+		[[self sessionForMessage: first] fetchMessage: first completion: ^(NSString *err) {
+			if (gen != showGeneration)
+				return;
+			if (err != nil) {
+				[messageView showMessage: head body: [NSString stringWithFormat: @"The conversation could not be downloaded.\n\n%@", err]
+				    attachments: nil];
+				return;
+			}
+			[self showConversationOf: head generation: gen];
+		}];
+		return;
+	}
+	[msgs retain];
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+		NSMutableArray *parsedAll = [NSMutableArray array];
+		NSEnumerator *pe = [msgs objectEnumerator];
+		MailMessageInfo *pm;
+		while ((pm = [pe nextObject]) != nil) {
+			NSString *path = [[MailStore sharedStore] pathForMessage: pm];
+			MailParsedMessage *p = path ? [MailParsedMessage parseData: MailReadMessageFile(path) preferPlainText: YES] : nil;
+			[parsedAll addObject: p ? (id)p : (id)[NSNull null]];
+		}
+		[parsedAll retain];
+		MailRunOnMain(^{
+			if (gen == showGeneration) {
+				[messageView showConversation: msgs parsed: parsedAll];
+				id last = [parsedAll lastObject];
+				if ([last isKindOfClass: [MailParsedMessage class]])
+					ASSIGN(parsed, last);	/* Reply answers the newest */
+				[self updateButtons];
+				NSMutableArray *unread = [NSMutableArray array];
+				NSEnumerator *ue = [msgs objectEnumerator];
+				MailMessageInfo *um;
+				while ((um = [ue nextObject]) != nil)
+					if ([um isUnread])
+						[unread addObject: um];
+				[self eachSession: unread do: ^(MailSession *s, NSArray *mine) { [s setFlag: MailFlagSeen on: YES forMessages: mine]; }];
+			}
+			[parsedAll release];
+			[msgs release];
+		});
+		[pool release];
+	});
+}
+
+/* ---- the Outbox ---- */
+
+/* its items as rows: To, Subject, when (or why not yet) */
+- (NSArray *) outboxRows
+{
+	NSMutableArray *r = [NSMutableArray array];
+	NSEnumerator *e = [[[MailOutbox shared] items] reverseObjectEnumerator];
+	NSDictionary *d;
+	long long n = 0;
+	while ((d = [e nextObject]) != nil) {
+		MailMessageInfo *m = [[[MailMessageInfo alloc] init] autorelease];
+		m->rowid = -(++n);
+		m->mbid = MailOutboxID;
+		m->flags = MailFlagSeen;
+		m->fromName = [[NSString stringWithFormat: @"To: %@", [d objectForKey: @"To"] ? [d objectForKey: @"To"] : @""] retain];
+		m->to = [[d objectForKey: @"To"] retain];
+		m->subject = [[d objectForKey: @"Subject"] retain];
+		m->date = [[d objectForKey: @"SendAt"] retain];
+		m->outboxId = [[d objectForKey: @"Id"] retain];
+		NSString *state;
+		if ([[MailOutbox shared] isSending: [d objectForKey: @"Id"]])
+			state = @"Sending now…";
+		else if ([d objectForKey: @"Error"])
+			state = [NSString stringWithFormat: @"Not sent yet: %@", [d objectForKey: @"Error"]];
+		else if ([[d objectForKey: @"SendAt"] timeIntervalSinceNow] > 60)
+			state = [NSString stringWithFormat: @"Sends %@", MailLongDate([d objectForKey: @"SendAt"])];
+		else
+			state = @"Sending…";
+		m->snippet = [state retain];
+		[r addObject: m];
+	}
+	return r;
+}
+
+- (void) outboxChanged: (NSNotification *)n
+{
+	NSArray *items = [[MailOutbox shared] items];
+	NSDictionary *undoable = nil;
+	NSEnumerator *e = [items objectEnumerator];
+	NSDictionary *d;
+	while ((d = [e nextObject]) != nil)
+		if ([d objectForKey: @"Undoable"])
+			undoable = d;
+	if (undoable)
+		[undoLabel setStringValue: [NSString stringWithFormat: @"Sending “%@”…", [undoable objectForKey: @"Subject"]]];
+	BOOL show = undoable != nil;
+	if ([undoBar isHidden] == show) {
+		[undoBar setHidden: !show];
+		NSRect f = [sidebarScroll frame], sb = [[sidebarScroll superview] bounds];
+		CGFloat bottom = STATUS_H + (show ? 32 : 0);
+		f.origin.y = bottom;
+		f.size.height = NSHeight(sb) - bottom;
+		[sidebarScroll setFrame: f];
+	}
+	[self reloadSidebar];
+	if ([current mbid] == MailOutboxID)
+		[self reloadMessages];
+}
+
+/* the newest message still in its Undo moment comes back to a compose window */
+- (void) undoSend: (id)sender
+{
+	NSString *ident = nil;
+	NSEnumerator *e = [[[MailOutbox shared] items] objectEnumerator];
+	NSDictionary *d;
+	while ((d = [e nextObject]) != nil)
+		if ([d objectForKey: @"Undoable"])
+			ident = [d objectForKey: @"Id"];
+	NSDictionary *back = ident ? [[MailOutbox shared] takeBack: ident] : nil;
+	if (back != nil)
+		[MailCompose reopenOutgoing: back sessions: sessions];
+	else if (ident != nil)
+		NSRunAlertPanel(@"Undo Send", @"Too late: the message is on its way.", @"OK", nil, nil);
+}
+
+- (void) sendNow: (id)sender
+{
+	NSEnumerator *e = [[self selectedMessages] objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil)
+		if ([m outboxId])
+			[[MailOutbox shared] sendNow: [m outboxId]];
+}
+
+/* ---- moves that Edit > Undo takes back ---- */
+
+- (NSUndoManager *) windowWillReturnUndoManager: (NSWindow *)w
+{
+	if (undo == nil)
+		undo = [[NSUndoManager alloc] init];
+	return undo;
+}
+
+/* moves the account's messages to dest and remembers how to bring them back (by Message-ID, per source mailbox) */
+- (void) move: (NSArray *)mine of: (MailSession *)s to: (MailMailbox *)dest action: (NSString *)name
+{
+	NSMutableDictionary *bySource = [NSMutableDictionary dictionary];
+	NSEnumerator *e = [mine objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil) {
+		if ([m messageId] == nil || [m mbid] == [dest mbid])
+			continue;
+		NSNumber *k = [NSNumber numberWithLongLong: [m mbid]];
+		NSMutableArray *a = [bySource objectForKey: k];
+		if (a == nil)
+			[bySource setObject: (a = [NSMutableArray array]) forKey: k];
+		[a addObject: [m messageId]];
+	}
+	[s moveMessages: mine toMailbox: dest];
+	NSUndoManager *um = [self windowWillReturnUndoManager: window];
+	NSEnumerator *ke = [bySource keyEnumerator];
+	NSNumber *k;
+	while ((k = [ke nextObject]) != nil) {
+		MailMailbox *src = [[MailStore sharedStore] mailboxWithID: [k longLongValue]];
+		if (src == nil)
+			continue;
+		[[um prepareWithInvocationTarget: self] moveBack: [bySource objectForKey: k] of: s from: dest to: src action: name];
+		[um setActionName: name];
+	}
+}
+
+/* the undo (and, the other way round, the redo) of a move */
+- (void) moveBack: (NSArray *)ids of: (MailSession *)s from: (MailMailbox *)from to: (MailMailbox *)to action: (NSString *)name
+{
+	[s moveBackMessageIDs: ids from: from to: to];
+	NSUndoManager *um = [self windowWillReturnUndoManager: window];
+	[[um prepareWithInvocationTarget: self] moveBack: ids of: s from: to to: from action: name];
+	[um setActionName: name];
+}
+
+/* the destination of Archive, Delete or Junk for an account; nil when it has none (Delete in the Trash: for good) */
+- (MailMailbox *) destination: (NSString *)special of: (MailSession *)s
+{
+	MailMailbox *d = [s mailboxWithSpecial: special];
+	if (d == nil && [special isEqualToString: @"archive"])
+		d = [s mailboxWithSpecial: @"all"];
+	return d;
+}
+
+- (void) archive: (id)sender
+{
+	if (![self validateAction: _cmd])
+		return;
+	__block BOOL missing = NO;
+	[self eachSession: [self selectedMessages] do: ^(MailSession *s, NSArray *mine) {
+		if ([s mailboxWithSpecial: @"archive"] == nil && [s mailboxWithSpecial: @"all"] == nil)
+			missing = YES;
+	}];
+	if (missing) {
+		NSRunAlertPanel(@"No Archive Mailbox", @"The account has no Archive mailbox.", @"OK", nil, nil);
+		return;
+	}
+	[self removeSelectedThen: ^(NSArray *msgs) {
+		[self eachSession: msgs do: ^(MailSession *s, NSArray *mine) {
+			[self move: mine of: s to: [self destination: @"archive" of: s] action: @"Archive"];
+		}];
+	}];
+}
+
+- (void) deleteMessages: (id)sender
+{
+	if ([current mbid] == MailOutboxID) {	/* unsent: they never go */
+		NSArray *sel = [self selectedMessages];
+		if ([sel count] == 0 || NSRunAlertPanel(@"Delete Unsent Messages?", @"They will not be sent.", @"Delete", @"Cancel", nil)
+		    != NSAlertDefaultReturn)
+			return;
+		NSEnumerator *e = [sel objectEnumerator];
+		MailMessageInfo *m;
+		while ((m = [e nextObject]) != nil)
+			[[MailOutbox shared] takeBack: [m outboxId]];
+		return;
+	}
+	if ([[current special] isEqualToString: @"trash"] &&
+	    NSRunAlertPanel(@"Delete Permanently?", @"Messages deleted from the Trash cannot be recovered.",
+	        @"Delete", @"Cancel", nil) != NSAlertDefaultReturn)
+		return;
+	[self removeSelectedThen: ^(NSArray *msgs) {
+		[self eachSession: msgs do: ^(MailSession *s, NSArray *mine) {
+			MailMailbox *trash = [self destination: @"trash" of: s];
+			if (trash == nil || [[current special] isEqualToString: @"trash"])
+				[s moveMessages: mine toSpecial: @"trash"];	/* for good: nothing to undo */
+			else
+				[self move: mine of: s to: trash action: @"Delete"];
+		}];
+	}];
+}
+
+/* ---- moving and folders ---- */
+
+/* the selected messages' account, when they all have the same one */
+- (MailSession *) sessionOfSelection
+{
+	MailSession *one = nil;
+	NSEnumerator *e = [[self actionMessages] objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil) {
+		MailSession *s = [self sessionForMessage: m];
+		if (one != nil && s != one)
+			return nil;
+		one = s;
+	}
+	return one;
+}
+
+- (void) moveTo: (id)sender
+{
+	MailSession *s = [self sessionOfSelection];
+	if (s == nil) {
+		if ([[self selectedMessages] count])
+			NSRunAlertPanel(@"Move To", @"The messages are in different accounts: move them from each account's own mailbox.",
+			    @"OK", nil, nil);
+		return;
+	}
+	NSMutableArray *boxes = [NSMutableArray array];
+	NSEnumerator *e = [[[MailStore sharedStore] mailboxesForAccount: [[s account] identifier]] objectEnumerator];
+	MailMailbox *m;
+	while ((m = [e nextObject]) != nil)
+		if ([m selectable] && [m mbid] != [current mbid])
+			[boxes addObject: m];
+	unsigned long n = (unsigned long)[[self actionMessages] count];
+	MailMailbox *dest = MailChooseMailbox(@"Move To", [NSString stringWithFormat: n == 1 ? @"Move the message to:"
+	    : @"Move the %lu messages to:", n], boxes, @"Move");
+	if (dest != nil)
+		[self removeSelectedThen: ^(NSArray *msgs) { [self move: msgs of: s to: dest action: @"Move"]; }];
+}
+
+/* the message as it came, in a window of its own */
+- (void) showSource: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	NSString *path = m && ![m outboxId] ? [[MailStore sharedStore] pathForMessage: m] : nil;
+	NSData *raw = [m outboxId] ? [[MailOutbox shared] messageFor: [m outboxId]] : path ? MailReadMessageFile(path) : nil;
+	if (raw == nil) {
+		if (m != nil)
+			NSRunAlertPanel(@"Raw Source", @"The message is not downloaded yet: show it first.", @"OK", nil, nil);
+		return;
+	}
+	NSString *text = [[[NSString alloc] initWithData: raw encoding: NSUTF8StringEncoding] autorelease];
+	if (text == nil)
+		text = [[[NSString alloc] initWithData: raw encoding: NSISOLatin1StringEncoding] autorelease];
+	NSRect f = NSOffsetRect([window frame], 40, -40);
+	f.size = NSMakeSize(720, 560);
+	NSWindow *w = [[NSWindow alloc] initWithContentRect: f
+	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
+	    backing: NSBackingStoreBuffered defer: NO];
+	[w setTitle: [NSString stringWithFormat: @"Source: %@", [[m subject] length] ? [m subject] : @"(no subject)"]];
+	[w setReleasedWhenClosed: YES];
+	NSScrollView *sv = [[[NSScrollView alloc] initWithFrame: [[w contentView] bounds]] autorelease];
+	[sv setHasVerticalScroller: YES];
+	[sv setHasHorizontalScroller: YES];
+	[sv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
+	NSTextView *tv = [[[NSTextView alloc] initWithFrame: NSMakeRect(0, 0, [sv contentSize].width, [sv contentSize].height)] autorelease];
+	[tv setEditable: NO];
+	[tv setRichText: NO];
+	[tv setFont: [NSFont userFixedPitchFontOfSize: 11]];
+	[tv setHorizontallyResizable: YES];
+	[tv setVerticallyResizable: YES];
+	[tv setMaxSize: NSMakeSize(1e7, 1e7)];
+	[[tv textContainer] setContainerSize: NSMakeSize(1e7, 1e7)];
+	[[tv textContainer] setWidthTracksTextView: NO];
+	[tv setString: text];
+	[sv setDocumentView: tv];
+	[[w contentView] addSubview: sv];
+	[w makeKeyAndOrderFront: nil];
+}
+
+/* ---- snooze, follow up ---- */
+
+- (BOOL) inSnoozed
+{
+	return current != nil && ![current isVirtual] && [current depth] == 0 && [[current displayName] isEqualToString: @"Snoozed"];
+}
+
+- (void) snooze: (id)sender
+{
+	if ([self inSnoozed]) {	/* Unsnooze: back now */
+		NSEnumerator *e = [[self actionMessages] objectEnumerator];
+		MailMessageInfo *m;
+		while ((m = [e nextObject]) != nil)
+			if ([m messageId])
+				[[MailLater shared] wake: [m messageId]];
+		return;
+	}
+	NSArray *msgs = [self actionMessages];
+	if ([msgs count] == 0)
+		return;
+	NSDate *when = MailChooseSnoozeTime();
+	if (when == nil)
+		return;
+	[self removeSelectedThen: ^(NSArray *sel) {
+		[self eachSession: msgs do: ^(MailSession *s, NSArray *mine) { [[MailLater shared] snooze: mine of: s until: when]; }];
+	}];
+}
+
+- (void) stopReminding: (id)sender
+{
+	NSEnumerator *e = [[self selectedMessages] objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil)
+		if ([m messageId])
+			[[MailLater shared] stopReminding: [m messageId]];
+}
+
+- (void) laterChanged: (NSNotification *)n
+{
+	BOOL listed = NO;
+	NSUInteger j;
+	for (j = 0; j < [sidebarItems count]; j++)
+		if ([[sidebarItems objectAtIndex: j] isKindOfClass: [MailMailbox class]] && [[sidebarItems objectAtIndex: j] mbid] == MailFollowUpID)
+			listed = YES;
+	if (listed != ([[[MailLater shared] dueFollowUps] count] > 0 || [current mbid] == MailFollowUpID))
+		[self reloadSidebar];
+	if ([current mbid] == MailFollowUpID)
+		[self reloadMessages];
+}
+
+/* ---- mute, block ---- */
+
+- (void) toggleMute: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	if ([m thread] == nil)
+		return;
+	[[MailStore sharedStore] setThread: [m thread] muted: ![[MailStore sharedStore] isThreadMuted: [m thread]]];
+	[list setNeedsDisplay: YES];
+}
+
+- (void) toggleBlock: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	NSString *addr = [m fromAddr];
+	MailStore *store = [MailStore sharedStore];
+	if (addr == nil)
+		return;
+	if ([store isAddressBlocked: addr]) {
+		[store setAddress: addr blocked: NO];
+		return;
+	}
+	NSInteger r = NSRunAlertPanel(@"Block Sender?", @"New mail from %@ will go straight to the Trash.",
+	    @"Block and Move Their Mail", @"Cancel", @"Block", addr);
+	if (r == NSAlertAlternateReturn)
+		return;
+	[store setAddress: addr blocked: YES];
+	if (r == NSAlertDefaultReturn) {	/* what is here from them, to the Trash too */
+		NSString *q = [NSString stringWithFormat: @"from:\"%@\"", addr];
+		NSArray *theirs = [store searchMailbox: [current isVirtual] ? MailEverywhereID : [current mbid] text: q alsoUids: nil limit: 5000];
+		[self eachSession: theirs do: ^(MailSession *s, NSArray *mine) {
+			MailMailbox *trash = [s mailboxWithSpecial: @"trash"];
+			NSMutableArray *notInTrash = [NSMutableArray array];
+			NSEnumerator *e = [mine objectEnumerator];
+			MailMessageInfo *x;
+			while ((x = [e nextObject]) != nil)
+				if ([x mbid] != [trash mbid])
+					[notInTrash addObject: x];
+			if (trash != nil && [notInTrash count])
+				[self move: notInTrash of: s to: trash action: @"Block Sender"];
+		}];
+		[self reloadMessages];
+		[self showSelection];
+	}
+}
+
+/* Gmail: Label As (a copy in the label's mailbox adds the label); elsewhere Copy To */
+- (void) labelAs: (id)sender
+{
+	MailSession *s = [self sessionOfSelection];
+	if (s == nil)
+		return;
+	NSMutableArray *boxes = [NSMutableArray array];
+	NSEnumerator *e = [[[MailStore sharedStore] mailboxesForAccount: [[s account] identifier]] objectEnumerator];
+	MailMailbox *m;
+	while ((m = [e nextObject]) != nil)
+		if ([m selectable] && [m special] == nil && [m mbid] != [current mbid])
+			[boxes addObject: m];
+	if ([boxes count] == 0) {
+		NSRunAlertPanel([s isGmail] ? @"Label As" : @"Copy To", @"There is no label or folder of your own to use yet.", @"OK", nil, nil);
+		return;
+	}
+	MailMailbox *dest = MailChooseMailbox([s isGmail] ? @"Label As" : @"Copy To",
+	    [s isGmail] ? @"Add the label:" : @"Put a copy in:", boxes, [s isGmail] ? @"Label" : @"Copy");
+	if (dest != nil)
+		[s copyMessages: [self actionMessages] toMailbox: dest];
+}
+
+- (void) applyRules: (id)sender
+{
+	[self eachSession: [self actionMessages] do: ^(MailSession *s, NSArray *mine) { [s applyRulesTo: mine]; }];
+}
+
+/* Junk; in the Junk mailbox, "not junk" back to the Inbox */
+- (void) markJunk: (id)sender
+{
+	BOOL inJunk = [[current special] isEqualToString: @"junk"];
+	__block BOOL missing = NO;
+	[self eachSession: [self actionMessages] do: ^(MailSession *s, NSArray *mine) {
+		if ([s mailboxWithSpecial: inJunk ? @"inbox" : @"junk"] == nil)
+			missing = YES;
+	}];
+	if (missing) {
+		NSRunAlertPanel(@"No Junk Mailbox", @"The account has no Junk mailbox.", @"OK", nil, nil);
+		return;
+	}
+	[self removeSelectedThen: ^(NSArray *msgs) {
+		[self eachSession: msgs do: ^(MailSession *s, NSArray *mine) {
+			[self move: mine of: s to: [self destination: inJunk ? @"inbox" : @"junk" of: s]
+			    action: inJunk ? @"Not Junk" : @"Mark as Junk"];
+		}];
+	}];
+}
+
+- (void) newMailbox: (id)sender
+{
+	MailSession *s = [self showingAllInboxes] || current == nil ? ([sessions count] ? [sessions objectAtIndex: 0] : nil)
+	                                                             : [self currentSession];
+	if (s == nil)
+		return;
+	NSString *name = MailAskString(@"New Mailbox", [NSString stringWithFormat: @"A new mailbox in %@:", [[s account] email]],
+	    @"", @"Create");
+	if (name != nil)
+		[s createMailboxNamed: name];
+}
+
+/* the search in the field (with a saved search's own, if one is shown) as a smart mailbox */
+- (void) saveSearch: (id)sender
+{
+	if (searchText == nil)
+		return;
+	NSString *q = [current mbid] <= MailSavedSearchBase ? [NSString stringWithFormat: @"%@ %@", [current name], searchText] : searchText;
+	NSString *name = MailAskString(@"Save Search", @"Name of the smart mailbox:", searchText, @"Save");
+	if (name == nil)
+		return;
+	NSMutableArray *saved = [NSMutableArray arrayWithArray: [[NSUserDefaults standardUserDefaults] arrayForKey: @"MailSavedSearches"]];
+	[saved addObject: [NSDictionary dictionaryWithObjectsAndKeys: name, @"Name", q, @"Query", nil]];
+	[[NSUserDefaults standardUserDefaults] setObject: saved forKey: @"MailSavedSearches"];
+	[self reloadSidebar];
+}
+
+- (void) deleteSavedSearch
+{
+	NSInteger i = (NSInteger)(MailSavedSearchBase - [current mbid]);
+	NSMutableArray *saved = [NSMutableArray arrayWithArray: [[NSUserDefaults standardUserDefaults] arrayForKey: @"MailSavedSearches"]];
+	if (i < 0 || i >= (NSInteger)[saved count])
+		return;
+	if (NSRunAlertPanel(@"Delete Smart Mailbox?", @"Delete “%@”? The messages stay where they are.", @"Delete", @"Cancel", nil,
+	    [current displayName]) != NSAlertDefaultReturn)
+		return;
+	[saved removeObjectAtIndex: i];
+	[[NSUserDefaults standardUserDefaults] setObject: saved forKey: @"MailSavedSearches"];
+	DESTROY(current);
+	[self reloadSidebar];
+}
+
+- (BOOL) currentIsOwnFolder
+{
+	return current != nil && ![self showingAllInboxes] && [current special] == nil;
+}
+
+- (void) renameMailbox: (id)sender
+{
+	if (![self currentIsOwnFolder])
+		return;
+	NSString *name = MailAskString(@"Rename Mailbox", [NSString stringWithFormat: @"Rename “%@” to:", [current displayName]],
+	    [current displayName], @"Rename");
+	if (name != nil && ![name isEqualToString: [current displayName]])
+		[[self currentSession] renameMailbox: current to: name];
+}
+
+- (void) deleteMailbox: (id)sender
+{
+	if ([current mbid] <= MailSavedSearchBase) {
+		[self deleteSavedSearch];
+		return;
+	}
+	if (![self currentIsOwnFolder])
+		return;
+	if (NSRunAlertPanel(@"Delete Mailbox?", @"Delete “%@” and every message in it, on the server too? This cannot be undone.",
+	    @"Delete", @"Cancel", nil, [current displayName]) != NSAlertDefaultReturn)
+		return;
+	[[self currentSession] deleteMailbox: current];
+}
+
+/* ---- drag messages onto a mailbox ---- */
+
+#define MAILAPP_MESSAGES_TYPE @"MailMessageRows"
+
+- (BOOL) tableView: (NSTableView *)t writeRowsWithIndexes: (NSIndexSet *)rows toPasteboard: (NSPasteboard *)pb
+{
+	if (t != list)
+		return NO;
+	NSMutableArray *ids = [NSMutableArray array];
+	NSUInteger i;
+	for (i = [rows firstIndex]; i != NSNotFound; i = [rows indexGreaterThanIndex: i])
+		if (i < [messages count])
+			[ids addObject: [NSNumber numberWithLongLong: [[messages objectAtIndex: i] rowid]]];
+	if ([ids count] == 0)
+		return NO;
+	/* dragging part of the selection drags all of it (and a closed conversation all its messages) */
+	if ([[list selectedRowIndexes] containsIndexes: rows]) {
+		[ids removeAllObjects];
+		NSEnumerator *e = [[self actionMessages] objectEnumerator];
+		MailMessageInfo *m;
+		while ((m = [e nextObject]) != nil)
+			[ids addObject: [NSNumber numberWithLongLong: [m rowid]]];
+	}
+	[pb declareTypes: [NSArray arrayWithObject: MAILAPP_MESSAGES_TYPE] owner: nil];
+	return [pb setPropertyList: ids forType: MAILAPP_MESSAGES_TYPE];
+}
+
+/* the older form of the same, which some versions of gnustep-gui call */
+- (BOOL) tableView: (NSTableView *)t writeRows: (NSArray *)rows toPasteboard: (NSPasteboard *)pb
+{
+	NSMutableIndexSet *set = [NSMutableIndexSet indexSet];
+	NSEnumerator *e = [rows objectEnumerator];
+	NSNumber *n;
+	while ((n = [e nextObject]) != nil)
+		[set addIndex: [n unsignedIntegerValue]];
+	return [self tableView: t writeRowsWithIndexes: set toPasteboard: pb];
+}
+
+- (NSArray *) draggedMessages: (id <NSDraggingInfo>)info
+{
+	NSArray *ids = [[info draggingPasteboard] propertyListForType: MAILAPP_MESSAGES_TYPE];
+	NSMutableArray *r = [NSMutableArray array];
+	NSEnumerator *e = [ids objectEnumerator];
+	NSNumber *n;
+	while ((n = [e nextObject]) != nil) {
+		MailMessageInfo *m = [[MailStore sharedStore] messageWithRowID: [n longLongValue]];
+		if (m != nil)
+			[r addObject: m];
+	}
+	return r;
+}
+
+- (NSDragOperation) tableView: (NSTableView *)t validateDrop: (id <NSDraggingInfo>)info proposedRow: (NSInteger)row
+       proposedDropOperation: (NSTableViewDropOperation)op
+{
+	if (t != sidebar || row < 0 || row >= (NSInteger)[sidebarItems count])
+		return NSDragOperationNone;
+	id it = [sidebarItems objectAtIndex: row];
+	if (![it isKindOfClass: [MailMailbox class]] || ![it selectable] || [it isVirtual])
+		return NSDragOperationNone;
+	NSArray *msgs = [self draggedMessages: info];
+	if ([msgs count] == 0)
+		return NSDragOperationNone;
+	/* within one account: IMAP moves inside a server */
+	NSEnumerator *e = [msgs objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil)
+		if (![[[[MailStore sharedStore] mailboxWithID: [m mbid]] account] isEqualToString: [it account]] || [m mbid] == [it mbid])
+			return NSDragOperationNone;
+	[t setDropRow: row dropOperation: NSTableViewDropOn];
+	return NSDragOperationMove;
+}
+
+- (BOOL) tableView: (NSTableView *)t acceptDrop: (id <NSDraggingInfo>)info row: (NSInteger)row
+     dropOperation: (NSTableViewDropOperation)op
+{
+	if ([self tableView: t validateDrop: info proposedRow: row proposedDropOperation: op] == NSDragOperationNone)
+		return NO;
+	MailMailbox *dest = [sidebarItems objectAtIndex: row];
+	NSArray *msgs = [self draggedMessages: info];
+	MailSession *s = [self sessionForAccount: [dest account]];
+	[self move: msgs of: s to: dest action: @"Move"];
+	[self reloadMessages];
+	[self showSelection];
+	return YES;
+}
+
+- (void) toggleFlag: (id)sender
+{
+	NSArray *sel = [self actionMessages];
+	if ([sel count] == 0)
+		return;
+	BOOL on = ([[sel objectAtIndex: 0] flags] & MailFlagFlagged) == 0;
+	[self eachSession: sel do: ^(MailSession *s, NSArray *mine) { [s setFlag: MailFlagFlagged on: on forMessages: mine]; }];
+	[list setNeedsDisplay: YES];
+}
+
+- (void) toggleRead: (id)sender
+{
+	NSArray *sel = [self actionMessages];
+	if ([sel count] == 0)
+		return;
+	BOOL read = [[sel objectAtIndex: 0] isUnread];
+	[self eachSession: sel do: ^(MailSession *s, NSArray *mine) { [s setFlag: MailFlagSeen on: read forMessages: mine]; }];
+	[list setNeedsDisplay: YES];
+}
+
+- (BOOL) windowShouldClose: (id)w
+{
+	/* the viewer hides; the app keeps running for new mail and the badge */
+	[window orderOut: nil];
+	return NO;
+}
+
+@end

@@ -1,0 +1,518 @@
+/*
+ * Mail: a small IMAP mail application, on libetpan, SQLite and OpenSSL. See README.md.
+ *
+ *   Mail [mailto:address]
+ *
+ * Defaults (all optional): MailSyncDays (days of mail fetched when a mailbox is first opened, 30),
+ * MailPreferPlainText (NO shows the HTML part, as text, when a message has both), MailDebug (YES logs the
+ * IMAP and SMTP conversation, passwords left out; also MAILAPP_DEBUG=1).
+ */
+#import <AppKit/AppKit.h>
+#include <signal.h>
+#include <stdlib.h>
+#include <unistd.h>
+#import "MailAccount.h"
+#import "MailAccountPanel.h"
+#import "MailRulesWindow.h"
+#import "MailOutbox.h"
+#import "MailSnooze.h"
+#import "MailCompose.h"
+#import "MailSession.h"
+#import "MailStore.h"
+#import "MailWindow.h"
+#import "MailUtil.h"
+
+/* Exceptions raised inside the event loop are reported through an NSAlert that this theme suppresses when the text
+ * is empty. Log them instead. */
+@interface MailApplication : NSApplication
+@end
+
+/* "NSTextView editing <field at y>" for a field editor, else the class */
+static NSString *
+responder_name(id r)
+{
+	if ([r isKindOfClass: [NSTextView class]] && [r isFieldEditor] && [r delegate] != nil)
+		return [NSString stringWithFormat: @"field editor of %@ at y=%.0f", [[r delegate] class], NSMinY([[r delegate] frame])];
+	return NSStringFromClass([r class]);
+}
+
+@implementation MailApplication
+- (void) sendEvent: (NSEvent *)e
+{
+	if ([e type] == NSApplicationDefined && [e subtype] == MAILAPP_WAKE_SUBTYPE) {
+		MailWakeEventHandled();
+		return;
+	}
+	BOOL log = MailDebug() && ([e type] == NSLeftMouseDown || [e type] == NSLeftMouseUp || [e type] == NSKeyDown);
+	if (log) {
+		NSString *chars = [e type] == NSKeyDown ? [e charactersIgnoringModifiers] : @"";
+		NSLog(@"Mail: event %d '%@' (0x%x) window %ld, first responder %@", (int)[e type],
+		    [chars length] && [chars characterAtIndex: 0] >= 32 ? chars : @"", [chars length] ? [chars characterAtIndex: 0] : 0,
+		    (long)[e windowNumber], responder_name([[self keyWindow] firstResponder]));
+	}
+	[super sendEvent: e];
+	if (log)
+		NSLog(@"Mail: handled; first responder %@", responder_name([[self keyWindow] firstResponder]));
+}
+
+- (void) reportException: (NSException *)e
+{
+	NSLog(@"Mail exception %@: %@ %@", [e name], [e reason], [e userInfo]);
+}
+@end
+
+@interface MailApp : NSObject <MailAccountsOwner>
+{
+	NSMutableArray *accounts;
+	NSMutableArray *sessions;
+	MailWindow *viewer;
+	MailAccountsWindow *accountsWindow;
+	MailRulesWindow *rulesWindow;
+}
+@end
+
+static NSMenuItem *
+add_item(NSMenu *m, NSString *title, SEL action, NSString *key, id target)
+{
+	NSMenuItem *i = (NSMenuItem *)[m addItemWithTitle: title action: action keyEquivalent: key ? key : @""];
+	[i setTarget: target];
+	return i;
+}
+
+static NSString *
+mailto_argument(void)
+{
+	NSArray *args = [[NSProcessInfo processInfo] arguments];
+	NSUInteger i;
+	for (i = 1; i < [args count]; i++) {
+		NSString *a = [args objectAtIndex: i];
+		if ([a hasPrefix: @"-"] && [a length] > 1) {
+			i++;	/* a default and its value */
+			continue;
+		}
+		if ([[a lowercaseString] hasPrefix: @"mailto:"])
+			return a;
+	}
+	return nil;
+}
+
+/* MAILAPP_DEBUG=1: a heartbeat on the main thread's run loop and a watchdog thread that logs when it stops, with the
+ * run-loop mode it was last seen in (a stuck main thread, or one inside a tracking loop) */
+static volatile double heartbeat;
+static NSString *volatile heartbeatMode;
+
+@interface MailWatchdog : NSObject
+@end
+@implementation MailWatchdog
+- (void) beat: (NSTimer *)t
+{
+	heartbeat = [NSDate timeIntervalSinceReferenceDate];
+	heartbeatMode = [[NSRunLoop currentRunLoop] currentMode];
+}
+- (void) watch: (id)unused
+{
+	for (;;) {
+		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+		double age;
+		[NSThread sleepForTimeInterval: 5];
+		age = [NSDate timeIntervalSinceReferenceDate] - heartbeat;
+		if (heartbeat > 0 && age > 4)
+			NSLog(@"Mail watchdog: main run loop silent for %.0f s, last in %@", age, heartbeatMode);
+		[pool release];
+	}
+}
++ (void) start
+{
+	MailWatchdog *w = [[MailWatchdog alloc] init];
+	NSTimer *t = [NSTimer timerWithTimeInterval: 1 target: w selector: @selector(beat:) userInfo: nil repeats: YES];
+	NSRunLoop *rl = [NSRunLoop currentRunLoop];
+	[rl addTimer: t forMode: NSDefaultRunLoopMode];
+	[rl addTimer: t forMode: NSEventTrackingRunLoopMode];
+	[rl addTimer: t forMode: NSModalPanelRunLoopMode];
+	[NSThread detachNewThreadSelector: @selector(watch:) toTarget: w withObject: nil];
+}
+@end
+
+@implementation MailApp
+
+/* one session per account, in the accounts' order: a session whose account object is still in the list keeps running
+ * (an edited account is a new object: its session is restarted), the others stop */
+- (void) startSessions
+{
+	NSMutableArray *next = [NSMutableArray array];
+	NSEnumerator *e = [accounts objectEnumerator];
+	MailAccount *a;
+	while ((a = [e nextObject]) != nil) {
+		MailSession *found = nil, *s;
+		NSEnumerator *se = [sessions objectEnumerator];
+		while ((s = [se nextObject]) != nil)
+			if ([s account] == a)
+				found = s;
+		if (found == nil) {
+			found = [[[MailSession alloc] initWithAccount: a] autorelease];
+			[found start];
+		}
+		[next addObject: found];
+	}
+	e = [sessions objectEnumerator];
+	MailSession *old;
+	while ((old = [e nextObject]) != nil)
+		if (![next containsObject: old])
+			[old stop];
+	[sessions setArray: next];
+	if (viewer == nil)
+		viewer = [[MailWindow alloc] initWithSessions: sessions];
+	else
+		[viewer setSessions: [NSArray arrayWithArray: sessions]];
+	[accountsWindow reload];
+	MailUpdateDockBadge();
+}
+
+- (NSArray *) accounts { return accounts; }
+
+- (void) saveAccounts
+{
+	if (![MailAccount saveAccounts: accounts])
+		NSRunAlertPanel(@"Cannot Save the Accounts", @"The account settings could not be written to %@.",
+		    @"OK", nil, nil, MailSupportDirectory());
+}
+
+/* a refresh brought a new OAuth refresh token (MailOAuth) */
+- (void) accountChanged: (NSNotification *)n
+{
+	[self saveAccounts];
+}
+
+- (void) addAccount: (id)sender
+{
+	[MailAccountPanel showForAccount: nil completion: ^(MailAccount *a) {
+		if (a != nil)
+			[self addOrReplaceAccount: a];
+	}];
+}
+
+- (void) addOrReplaceAccount: (MailAccount *)a
+{
+	NSUInteger i;
+	for (i = 0; i < [accounts count]; i++)
+		if ([[[accounts objectAtIndex: i] identifier] isEqualToString: [a identifier]]) {
+			[accounts replaceObjectAtIndex: i withObject: a];	/* the same address again: its settings are replaced */
+			break;
+		}
+	if (i == [accounts count])
+		[accounts addObject: a];
+	[self saveAccounts];
+	[self startSessions];
+}
+
+- (void) showAccounts: (id)sender
+{
+	if (accountsWindow == nil)
+		accountsWindow = [[MailAccountsWindow alloc] initWithOwner: self];
+	[accountsWindow show];
+}
+
+- (void) editAccountAtIndex: (NSUInteger)i
+{
+	if (i >= [accounts count])
+		return;
+	MailAccount *old = [accounts objectAtIndex: i];
+	[MailAccountPanel showForAccount: old completion: ^(MailAccount *a) {
+		NSUInteger at = [accounts indexOfObjectIdenticalTo: old];
+		if (a == nil || at == NSNotFound)	/* cancelled, or removed meanwhile */
+			return;
+		[accounts replaceObjectAtIndex: at withObject: a];
+		[self saveAccounts];
+		[self startSessions];
+	}];
+}
+
+- (void) removeAccountAtIndex: (NSUInteger)i
+{
+	if (i >= [accounts count])
+		return;
+	MailAccount *a = [accounts objectAtIndex: i];
+	if (NSRunAlertPanel(@"Remove Account?", @"Remove %@ from Mail? Its downloaded mail is deleted from this computer; "
+	    "nothing changes on the server.", @"Remove", @"Cancel", nil, [a email]) != NSAlertDefaultReturn)
+		return;
+	[a retain];
+	[accounts removeObjectAtIndex: i];
+	[self startSessions];	/* its session stops before its files go */
+	[[MailStore sharedStore] removeAccount: [a identifier]];
+	[a release];
+	[self saveAccounts];
+	[viewer setSessions: [NSArray arrayWithArray: sessions]];
+}
+
+- (void) showViewer: (id)sender
+{
+	[[viewer window] makeKeyAndOrderFront: nil];
+}
+
+- (void) showAbout: (id)sender
+{
+	NSDictionary *opts = [NSDictionary dictionaryWithObjectsAndKeys:
+	    @"Mail", @"ApplicationName",
+	    @"Reads and sends your mail.", @"ApplicationDescription",
+	    @"0.10", @"ApplicationRelease",
+	    [NSArray arrayWithObjects: @"Anurodh Pokharel", @"Simon Peter", nil], @"Authors",
+	    @"Copyright (c) 2026 Anurodh Pokharel and Simon Peter. MIT license.", @"Copyright",
+	    @"Adopted from Mail2. Uses libetpan (BSD), SQLite (public domain) and OpenSSL. Icons from Lucide (ISC).",
+	    @"CopyrightDescription", nil];
+	[NSApp orderFrontStandardAboutPanelWithOptions: opts];
+}
+
+/* the viewer's actions, from the menus */
+- (void) getMail: (id)s { [viewer getMail: s]; }
+- (void) compose: (id)s { [viewer compose: s]; }
+- (void) reply: (id)s { [viewer reply: s]; }
+- (void) replyAll: (id)s { [viewer replyAll: s]; }
+- (void) forward: (id)s { [viewer forward: s]; }
+- (void) archive: (id)s { [viewer archive: s]; }
+- (void) deleteMessages: (id)s { [viewer deleteMessages: s]; }
+- (void) toggleFlag: (id)s { [viewer toggleFlag: s]; }
+- (void) toggleRead: (id)s { [viewer toggleRead: s]; }
+- (void) getOlderMessages: (id)s { [viewer getOlderMessages: s]; }
+- (void) focusSearch: (id)s { [viewer focusSearch: s]; }
+- (void) toggleConversations: (id)s { [viewer toggleConversations: s]; }
+- (void) editDraft: (id)s { [viewer editDraft: s]; }
+- (void) moveTo: (id)s { [viewer moveTo: s]; }
+- (void) applyRules: (id)s { [viewer applyRules: s]; }
+- (void) showSource: (id)s { [viewer showSource: s]; }
+- (void) sendNow: (id)s { [viewer sendNow: s]; }
+- (void) saveSearch: (id)s { [viewer saveSearch: s]; }
+- (void) toggleMute: (id)s { [viewer toggleMute: s]; }
+- (void) snooze: (id)s { [viewer snooze: s]; }
+- (void) labelAs: (id)s { [viewer labelAs: s]; }
+- (void) stopReminding: (id)s { [viewer stopReminding: s]; }
+- (void) toggleBlock: (id)s { [viewer toggleBlock: s]; }
+
+- (void) showRules: (id)sender
+{
+	if (rulesWindow == nil)
+		rulesWindow = [[MailRulesWindow alloc] initWithAccounts: accounts];
+	[rulesWindow setAccounts: accounts];
+	[rulesWindow show];
+}
+- (void) markJunk: (id)s { [viewer markJunk: s]; }
+- (void) newMailbox: (id)s { [viewer newMailbox: s]; }
+- (void) renameMailbox: (id)s { [viewer renameMailbox: s]; }
+- (void) deleteMailbox: (id)s { [viewer deleteMailbox: s]; }
+
+- (BOOL) validateMenuItem: (NSMenuItem *)i
+{
+	SEL a = [i action];
+
+	if ((a == @selector(toggleMute:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:)) && viewer != nil)
+		return [viewer validateMenuItem: i];
+	if (a == @selector(toggleConversations:)) {
+		[i setState: [MailWindow organizesByConversation] ? NSOnState : NSOffState];
+		return YES;
+	}
+	if (a == @selector(focusSearch:))
+		return viewer != nil;
+	if ([viewer respondsToSelector: a] && a != @selector(window))
+		return [viewer validateAction: a];
+	return YES;
+}
+
+- (void) buildMenus
+{
+	NSMenu *main = [[NSMenu alloc] initWithTitle: @"Mail"], *m;
+	NSMenuItem *it;
+
+	m = [[NSMenu alloc] initWithTitle: @"Mail"];
+	add_item(m, @"About Mail", @selector(showAbout:), nil, self);
+	add_item(m, @"Accounts…", @selector(showAccounts:), @",", self);
+	add_item(m, @"Add Account…", @selector(addAccount:), nil, self);
+	add_item(m, @"Rules…", @selector(showRules:), nil, self);
+	add_item(m, @"Hide Mail", @selector(hide:), @"h", NSApp);
+	add_item(m, @"Quit Mail", @selector(terminate:), @"q", NSApp);
+	[main setSubmenu: m forItem: add_item(main, @"Mail", NULL, nil, nil)]; [m release];
+
+	m = [[NSMenu alloc] initWithTitle: @"File"];
+	add_item(m, @"New Message", @selector(compose:), @"n", self);
+	add_item(m, @"Viewer Window", @selector(showViewer:), @"0", self);
+	add_item(m, @"Attach File…", @selector(attachFile:), nil, nil);		/* to the compose window in front */
+	add_item(m, @"Save as Draft", @selector(saveDraft:), @"s", nil);
+	add_item(m, @"Send Later…", @selector(sendLater:), nil, nil);
+	add_item(m, @"Remind Me If No Reply…", @selector(remindIfNoReply:), nil, nil);
+	add_item(m, @"Close Window", @selector(performClose:), @"w", nil);
+	[main setSubmenu: m forItem: add_item(main, @"File", NULL, nil, nil)]; [m release];
+
+	m = [[NSMenu alloc] initWithTitle: @"Edit"];
+	add_item(m, @"Undo", @selector(undo:), @"z", nil);
+	add_item(m, @"Redo", @selector(redo:), @"Z", nil);
+	add_item(m, @"Cut", @selector(cut:), @"x", nil);
+	add_item(m, @"Copy", @selector(copy:), @"c", nil);
+	add_item(m, @"Paste", @selector(paste:), @"v", nil);
+	add_item(m, @"Select All", @selector(selectAll:), @"a", nil);
+	add_item(m, @"Find…", @selector(focusSearch:), @"f", self);
+	[main setSubmenu: m forItem: add_item(main, @"Edit", NULL, nil, nil)]; [m release];
+
+	/* Format: for the compose window in front (its text view and the font manager) */
+	m = [[NSMenu alloc] initWithTitle: @"Format"];
+	it = add_item(m, @"Bold", @selector(addFontTrait:), @"b", [NSFontManager sharedFontManager]);
+	[it setTag: NSBoldFontMask];
+	it = add_item(m, @"Italic", @selector(addFontTrait:), @"i", [NSFontManager sharedFontManager]);
+	[it setTag: NSItalicFontMask];
+	add_item(m, @"Underline", @selector(underline:), @"u", nil);
+	it = add_item(m, @"Bigger", @selector(modifyFont:), @"+", [NSFontManager sharedFontManager]);
+	[it setTag: NSSizeUpFontAction];
+	it = add_item(m, @"Smaller", @selector(modifyFont:), @"-", [NSFontManager sharedFontManager]);
+	[it setTag: NSSizeDownFontAction];
+	[m addItem: [NSMenuItem separatorItem]];
+	add_item(m, @"Add Link…", @selector(addLink:), @"k", nil);
+	add_item(m, @"Bulleted List", @selector(toggleBulletList:), @"7", nil);
+	add_item(m, @"Numbered List", @selector(toggleNumberedList:), @"8", nil);
+	add_item(m, @"Increase Quote Level", @selector(increaseQuoteLevel:), @"'", nil);
+	add_item(m, @"Decrease Quote Level", @selector(decreaseQuoteLevel:), @"\"", nil);
+	[m addItem: [NSMenuItem separatorItem]];
+	add_item(m, @"Make Plain Text", @selector(togglePlainText:), @"T", nil);
+	[main setSubmenu: m forItem: add_item(main, @"Format", NULL, nil, nil)]; [m release];
+
+	m = [[NSMenu alloc] initWithTitle: @"View"];
+	add_item(m, @"Organize by Conversation", @selector(toggleConversations:), nil, self);
+	[main setSubmenu: m forItem: add_item(main, @"View", NULL, nil, nil)]; [m release];
+
+	m = [[NSMenu alloc] initWithTitle: @"Mailbox"];
+	it = add_item(m, @"Get All New Mail", @selector(getMail:), @"N", self);
+	add_item(m, @"Get Older Messages", @selector(getOlderMessages:), nil, self);
+	[m addItem: [NSMenuItem separatorItem]];
+	add_item(m, @"Save Search as Smart Mailbox…", @selector(saveSearch:), nil, self);
+	add_item(m, @"New Mailbox…", @selector(newMailbox:), nil, self);
+	add_item(m, @"Rename Mailbox…", @selector(renameMailbox:), nil, self);
+	add_item(m, @"Delete Mailbox…", @selector(deleteMailbox:), nil, self);
+	[main setSubmenu: m forItem: add_item(main, @"Mailbox", NULL, nil, nil)]; [m release];
+
+	m = [[NSMenu alloc] initWithTitle: @"Message"];
+	add_item(m, @"Edit Draft", @selector(editDraft:), @"e", self);
+	add_item(m, @"Reply", @selector(reply:), @"r", self);
+	add_item(m, @"Reply All", @selector(replyAll:), @"R", self);
+	add_item(m, @"Forward", @selector(forward:), @"F", self);
+	add_item(m, @"Archive", @selector(archive:), @"A", self);
+	add_item(m, @"Move to Trash", @selector(deleteMessages:), nil, self);
+	add_item(m, @"Move To…", @selector(moveTo:), @"M", self);
+	add_item(m, @"Copy To…", @selector(labelAs:), nil, self);
+	add_item(m, @"Mark as Junk", @selector(markJunk:), @"J", self);
+	add_item(m, @"Apply Rules", @selector(applyRules:), nil, self);
+	add_item(m, @"Snooze…", @selector(snooze:), nil, self);
+	add_item(m, @"Stop Reminding", @selector(stopReminding:), nil, self);
+	add_item(m, @"Mute Conversation", @selector(toggleMute:), nil, self);
+	add_item(m, @"Block Sender", @selector(toggleBlock:), nil, self);
+	add_item(m, @"Show Raw Source", @selector(showSource:), nil, self);
+	add_item(m, @"Send Now", @selector(sendNow:), nil, self);
+	add_item(m, @"Mark as Read/Unread", @selector(toggleRead:), @"U", self);
+	add_item(m, @"Flag/Unflag", @selector(toggleFlag:), @"L", self);
+	[main setSubmenu: m forItem: add_item(main, @"Message", NULL, nil, nil)]; [m release];
+
+	m = [[NSMenu alloc] initWithTitle: @"Windows"];
+	add_item(m, @"Minimize", @selector(performMiniaturize:), @"m", nil);
+	[main setSubmenu: m forItem: add_item(main, @"Windows", NULL, nil, nil)];
+	[NSApp setWindowsMenu: m];
+	[m release];
+
+	[NSApp setMainMenu: main];
+	[main release];
+	(void)it;
+}
+
+- (void) applicationDidFinishLaunching: (NSNotification *)n
+{
+	[self buildMenus];
+	if (MailDebug()) {
+		[MailWatchdog start];
+	}
+	accounts = [[NSMutableArray alloc] initWithArray: [MailAccount loadAccounts]];
+	[[NSNotificationCenter defaultCenter] addObserver: self selector: @selector(accountChanged:) name: MailAccountChanged object: nil];
+	NSLog(@"Mail: %lu account(s) in %@", (unsigned long)[accounts count], MailSupportDirectory());
+	sessions = [[NSMutableArray alloc] init];
+	if ([MailStore sharedStore] == nil) {
+		NSRunAlertPanel(@"Mail Cannot Start", @"The mail index in %@ could not be opened.", @"Quit", nil, nil, MailSupportDirectory());
+		[NSApp terminate: nil];
+		return;
+	}
+	[self startSessions];
+	/* the Outbox sends through the sessions; what an earlier run left goes now */
+	[[MailOutbox shared] setSessionLookup: ^id (NSString *ident) {
+		NSEnumerator *e = [sessions objectEnumerator];
+		MailSession *s;
+		while ((s = [e nextObject]) != nil)
+			if ([[[s account] identifier] isEqualToString: ident])
+				return s;
+		return nil;
+	}];
+	[viewer outboxChanged: nil];
+	[[MailLater shared] setSessionLookup: ^id (NSString *ident) {
+		NSEnumerator *e = [sessions objectEnumerator];
+		MailSession *s;
+		while ((s = [e nextObject]) != nil)
+			if ([[[s account] identifier] isEqualToString: ident])
+				return s;
+		return nil;
+	}];
+	[[MailLater shared] performSelector: @selector(check) withObject: nil afterDelay: 20];	/* after the first sync */
+	if ([accounts count] == 0)
+		[self addAccount: nil];
+	NSString *to = mailto_argument();
+	if (to != nil && [sessions count] > 0)
+		[MailCompose newMessageWithSessions: sessions mailto: to];
+}
+
+/* mailto: from the file manager or the browser (NSWorkspace openURL / openFile) */
+- (BOOL) application: (NSApplication *)app openFile: (NSString *)file
+{
+	if ([[file lowercaseString] hasPrefix: @"mailto:"] && [sessions count] > 0) {
+		[MailCompose newMessageWithSessions: sessions mailto: file];
+		return YES;
+	}
+	return NO;
+}
+
+- (BOOL) applicationShouldTerminateAfterLastWindowClosed: (NSApplication *)a
+{
+	return NO;	/* keeps checking mail and the dock badge; quit with Cmd-Q */
+}
+
+- (BOOL) applicationShouldHandleReopen: (NSApplication *)a hasVisibleWindows: (BOOL)visible
+{
+	[self showViewer: nil];
+	return NO;
+}
+
+- (void) applicationWillTerminate: (NSNotification *)n
+{
+	NSEnumerator *e = [sessions objectEnumerator];
+	MailSession *s;
+	while ((s = [e nextObject]) != nil)
+		[s stop];
+	MailClearDockBadge();
+}
+
+@end
+
+/* with MAILAPP_DEBUG=1, SIGUSR1 exits at once through exit(), so atexit reports (of a profiler, say) are written
+ * even when the main thread is stuck */
+static void
+debug_exit(int sig)
+{
+	exit(3);
+}
+
+int
+main(int argc, const char *argv[])
+{
+	NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+	/* a server that closes the connection while we write must not end the application; write() reports EPIPE */
+	signal(SIGPIPE, SIG_IGN);
+	if (getenv("MAILAPP_DEBUG") && *getenv("MAILAPP_DEBUG") == '1') {
+		signal(SIGUSR1, debug_exit);
+	}
+	MailApp *delegate;
+	[MailApplication sharedApplication];
+	delegate = [[MailApp alloc] init];
+	[NSApp setDelegate: delegate];
+	[NSApp run];
+	[pool release];
+	return 0;
+}

@@ -1,0 +1,21 @@
+{
+	CFBundleIdentifier = "io.github.gershwin-desktop.Mail";
+	ApplicationName = "Mail";
+	ApplicationDescription = "Reads and sends your mail.";
+	NSIcon = "Mail.png";
+	NSTypes = (
+		{
+			NSName = "Mail Message";
+			NSHumanReadableName = "Mail Message";
+			NSRole = Viewer;
+			NSIcon = "Mail.png";
+			NSUnixExtensions = ( eml );
+		}
+	);
+	CFBundleURLTypes = (
+		{
+			CFBundleURLName = "Email Address";
+			CFBundleURLSchemes = ( mailto );
+		}
+	);
+}
