@@ -153,14 +153,14 @@ static NSArray *numberFields(void)
     [self addField:@"bpm" label:@"BPM" frame:NSMakeRect(right + 76, y, 50, 22) to:v];
     y -= 46;
     [self addField:@"albumArtist" label:@"Album Artist" frame:NSMakeRect(12, y, half, 22) to:v];
-    [self addField:@"trackNumber" label:@"Track Number" frame:NSMakeRect(right, y, 40, 22) to:v];
-    [v addSubview:[self labelWithString:@"of" frame:NSMakeRect(right + 44, y + 2, 16, 18)]];
-    [self addField:@"trackCount" label:@"" frame:NSMakeRect(right + 62, y, 40, 22) to:v];
+    [self addField:@"trackNumber" label:@"Track Number" frame:NSMakeRect(right, y, 50, 22) to:v];
+    [v addSubview:[self labelWithString:@"of" frame:NSMakeRect(right + 54, y + 2, 16, 18)]];
+    [self addField:@"trackCount" label:@"" frame:NSMakeRect(right + 72, y, 50, 22) to:v];
     y -= 46;
     [self addField:@"album" label:@"Album" frame:NSMakeRect(12, y, half, 22) to:v];
-    [self addField:@"discNumber" label:@"Disc Number" frame:NSMakeRect(right, y, 40, 22) to:v];
-    [v addSubview:[self labelWithString:@"of" frame:NSMakeRect(right + 44, y + 2, 16, 18)]];
-    [self addField:@"discCount" label:@"" frame:NSMakeRect(right + 62, y, 40, 22) to:v];
+    [self addField:@"discNumber" label:@"Disc Number" frame:NSMakeRect(right, y, 50, 22) to:v];
+    [v addSubview:[self labelWithString:@"of" frame:NSMakeRect(right + 54, y + 2, 16, 18)]];
+    [self addField:@"discCount" label:@"" frame:NSMakeRect(right + 72, y, 50, 22) to:v];
     y -= 46;
     [self addField:@"grouping" label:@"Grouping" frame:NSMakeRect(12, y, half, 22) to:v];
     [self addCheck:@"compilation" title:@"Part of a compilation"
