@@ -75,7 +75,6 @@
 - (void)keyboardLayoutChanged:(id)sender;
 - (void)resetLoginWindow;
 - (void)monitorSession;
-- (void)releaseLoginDaemons;
 - (void)reapStrayChildren;
 - (void)startCJKFontInstall;
 - (void)reapCJKFontHelper;

@@ -6,16 +6,16 @@
 
 #import <Foundation/Foundation.h>
 
-/* Which of the servers the login screen started as root LoginWindow stops
- * once the session has begun.  Only the pasteboard server: LoginWindow uses
- * the pasteboard on the login screen alone, and nothing starts it again
- * meanwhile.  The notification server (gdnc) stays: LoginWindow's AppKit
- * posts to it each time the app loses or gains the focus, and libs-base
- * starts a new one at once when it is gone, so stopping it saved nothing,
- * and a post just after the stop failed with "port was invalidated" and
- * ended LoginWindow, which holds the X server of the whole desktop. */
-BOOL LWReleasesLoginDaemon(const char *name);
-
-/* Defaults LoginWindow registers before AppKit starts: a lost connection to
- * the notification server is logged instead of ending the process. */
+/* The notification (gdnc) and pasteboard (gpbs) servers the login screen
+ * starts as root stay for the whole session, next to the user's own: the
+ * hidden LoginWindow keeps its connections to them while it waits for the
+ * logout, and its AppKit posts to gdnc each time the app loses or gains the
+ * focus.  Stopping them after the login made the next use fail with "port
+ * was invalidated" and ended LoginWindow, which holds the X server of the
+ * whole desktop; libs-base also started a new gdnc at once, so it did not
+ * even save the memory.
+ *
+ * Defaults LoginWindow registers before AppKit starts: should the
+ * notification server go away anyway, the failure is logged instead of
+ * ending the process. */
 NSDictionary *LWLoginWindowDefaults(void);

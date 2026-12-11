@@ -5,12 +5,6 @@
  */
 
 #import "LWLoginDaemons.h"
-#include <string.h>
-
-BOOL LWReleasesLoginDaemon(const char *name)
-{
-    return name != NULL && strcmp(name, "gpbs") == 0;
-}
 
 NSDictionary *LWLoginWindowDefaults(void)
 {

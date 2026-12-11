@@ -1863,7 +1863,11 @@ static NSDictionary *parseStringsFile(NSString *path)
         // Hide the login window and release UI to free memory
         [self releaseLoginUI];
         
-        [self releaseLoginDaemons];
+        // The servers the login screen started as root (gdnc, gpbs) stay
+        // for the session: LoginWindow keeps using them while it waits,
+        // and one stopped under it ended LoginWindow (see LWLoginDaemons.h).
+        // Only the launcher libs-gui leaves behind is reaped.
+        [self reapStrayChildren];
         [self startCJKFontInstall];
         NSDebugLLog(@"gwcomp", @"[DEBUG] LoginWindow hidden, monitoring session PID %d", pid);
         
@@ -2325,7 +2329,11 @@ static NSDictionary *parseStringsFile(NSString *path)
         
         // Hide the login window (it's already visible from startup)
         [loginWindow orderOut:nil];
-        [self releaseLoginDaemons];
+        // The servers the login screen started as root (gdnc, gpbs) stay
+        // for the session: LoginWindow keeps using them while it waits,
+        // and one stopped under it ended LoginWindow (see LWLoginDaemons.h).
+        // Only the launcher libs-gui leaves behind is reaped.
+        [self reapStrayChildren];
         [self startCJKFontInstall];
         
         NSDebugLLog(@"gwcomp", @"[DEBUG] LoginWindow hidden, monitoring auto-login session PID %d", pid);
@@ -2724,22 +2732,6 @@ static bool isDetachedDaemon(const char *comm)
     }
     // ECHILD: the logout cleanup's waitpid(-1) reaped it first.
     _cjkFontHelperPid = 0;
-}
-
-/* The login screen needed its own pasteboard server. It is started on demand
-   and would stay behind owned by root, next to the user's own, for the whole
-   session; it is started again when the login screen comes back after the
-   logout. LWReleasesLoginDaemon says why the notification server stays. */
-- (void)releaseLoginDaemons
-{
-    [self reapStrayChildren];
-
-    scanProcessesOfUID(0, ^(pid_t pid, pid_t ppid, pid_t pgid, pid_t sid, const char *name, bool zombie) {
-        if (LWReleasesLoginDaemon(name)) {
-            NSDebugLog(@"Releasing login daemon %s (PID %d)", name, pid);
-            kill(pid, SIGTERM);
-        }
-    });
 }
 
 - (void)showStatus:(NSString *)message

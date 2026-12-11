@@ -164,7 +164,7 @@ to the SYSTEM domain unless noted.
   itself and fakes the window manager's check window):
   `gnustep-tests --sequential .` there, headless.
 - `LoginWindow/Tests/`: the automatic login rule, the CJK font, the
-  language names and which root servers are stopped after a login
+  language names and that a lost notification server does not end it
   (`t_LoginDaemons`): `gnustep-tests --sequential .`, headless.
 - `make_services/Tests/`: `t_SystemDefaults` (which application opens a
   type until the user picks one) and `t_DocumentIconChoice` (which file
