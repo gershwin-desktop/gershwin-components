@@ -37,7 +37,8 @@ PL_MODEL = \
 	Sources/Model/PLViewState.m \
 	Sources/Model/PLPanZoom.m \
 	Sources/Model/PLSlideshowTiming.m \
-	Sources/Model/PLSoundtrackLibrary.m
+	Sources/Model/PLSoundtrackLibrary.m \
+	Sources/Model/PLSlideshowSettings.m
 
 PL_UI = \
 	Sources/Import/PLBitmapIO.m \
@@ -61,6 +62,9 @@ PL_UI = \
 	Sources/UI/PLAdjustPanel.m \
 	Sources/UI/PLRatingView.m \
 	Sources/UI/PLSlideshow.m \
+	Sources/UI/PLSlideshowPanel.m \
+	Sources/UI/PLSlideGLView.m \
+	Sources/UI/PLSlideImageView.m \
 	Sources/UI/PLSmartAlbumEditor.m \
 	Sources/UI/PLExportPanel.m \
 	Sources/UI/PLPreferencesWindow.m \
@@ -83,6 +87,14 @@ SQLITE_CFLAGS := $(shell pkg-config --cflags sqlite3 2>/dev/null)
 SQLITE_LIBS := $(shell pkg-config --libs sqlite3 2>/dev/null || echo -lsqlite3)
 ADDITIONAL_OBJCFLAGS += $(SQLITE_CFLAGS)
 ADDITIONAL_GUI_LIBS += $(SQLITE_LIBS)
+
+#
+# OpenGL for the slideshow, and Xlib to ask the window manager for full
+# screen (_NET_WM_STATE)
+#
+GL_LIBS := $(shell pkg-config --libs gl 2>/dev/null || echo -lGL)
+ADDITIONAL_INCLUDE_DIRS += $(shell pkg-config --cflags gl x11 2>/dev/null)
+ADDITIONAL_GUI_LIBS += $(GL_LIBS) $(shell pkg-config --libs x11 2>/dev/null || echo -lX11)
 
 -include GNUmakefile.preamble
 

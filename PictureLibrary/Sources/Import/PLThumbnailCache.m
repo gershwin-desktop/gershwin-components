@@ -270,6 +270,29 @@ static NSString *keyOf(PLPhoto *photo)
 - (void)renderPhoto:(PLPhoto *)photo edits:(PLEdits *)edits maxSide:(NSUInteger)side
             channel:(NSString *)channel completion:(void (^)(NSImage *image))completion
 {
+    [self render:photo edits:edits maxSide:side channel:channel makeRep:YES
+      completion:^(PLBitmap *bitmap, NSBitmapImageRep *rep) {
+        NSImage *image = nil;
+        if (rep) {
+            image = [[NSImage alloc] initWithSize:NSMakeSize([rep pixelsWide], [rep pixelsHigh])];
+            [image addRepresentation:rep];
+        }
+        completion(image);
+    }];
+}
+
+- (void)renderBitmapOfPhoto:(PLPhoto *)photo edits:(PLEdits *)edits maxSide:(NSUInteger)side
+                    channel:(NSString *)channel completion:(void (^)(PLBitmap *bitmap))completion
+{
+    [self render:photo edits:edits maxSide:side channel:channel makeRep:NO
+      completion:^(PLBitmap *bitmap, NSBitmapImageRep *rep) {
+        completion(bitmap);
+    }];
+}
+
+- (void)render:(PLPhoto *)photo edits:(PLEdits *)edits maxSide:(NSUInteger)side channel:(NSString *)channel
+       makeRep:(BOOL)makeRep completion:(void (^)(PLBitmap *bitmap, NSBitmapImageRep *rep))completion
+{
     edits = edits ?: photo.edits;
     [_lock lock];
     NSInteger generation = [_generations[channel] integerValue] + 1;
@@ -292,17 +315,12 @@ static NSString *keyOf(PLPhoto *photo)
         }
         PLBitmap *source = [cache sourceForKey:sourceKey path:path orientation:orientation reduce:reduce];
         PLBitmap *out = source ? PLBitmapRender(source, edits, side) : nil;
-        NSBitmapImageRep *rep = out ? PLRepFromBitmap(out, NO) : nil;
+        NSBitmapImageRep *rep = out && makeRep ? PLRepFromBitmap(out, NO) : nil;
         PLOnMainThread(^{
             if (![weakSelf isGeneration:generation ofChannel:channel]) {
                 return;
             }
-            NSImage *image = nil;
-            if (rep) {
-                image = [[NSImage alloc] initWithSize:NSMakeSize([rep pixelsWide], [rep pixelsHigh])];
-                [image addRepresentation:rep];
-            }
-            completion(image);
+            completion(out, rep);
         });
     }];
 }

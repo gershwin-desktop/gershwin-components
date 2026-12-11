@@ -16,6 +16,8 @@
 #import "PLExportPanel.h"
 #import "PLSmartAlbumEditor.h"
 #import "PLSlideshow.h"
+#import "PLSlideshowPanel.h"
+#import "PLSlideshowSettings.h"
 #import "PLPreferencesWindow.h"
 #import "PLPrompt.h"
 #import "AppearanceMetrics.h"
@@ -486,9 +488,12 @@
     if ([photos count] == 0) {
         return;
     }
-    double seconds = [[NSUserDefaults standardUserDefaults] doubleForKey:PLDefaultsSlideSeconds];
+    PLSlideshowSettings *settings = [PLSlideshowPanel runForCount:[photos count] over:self.window];
+    if (settings == nil) {
+        return;
+    }
     self.slideshow = [[PLSlideshow alloc] initWithPhotos:photos start:start thumbnails:self.thumbnails
-                                                 seconds:seconds > 0 ? seconds : 3];
+                                                settings:settings];
     self.slideshow.delegate = self;
     [self.infoPanel close];
     [self.adjustPanel close];

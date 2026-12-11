@@ -12,6 +12,7 @@
 @class PLPhoto;
 @class PLEdits;
 @class PLLibraryFolder;
+@class PLBitmap;
 
 /// Posted on the main thread when a thumbnail asked for is ready;
 /// userInfo "photoID" (NSNumber).
@@ -49,6 +50,10 @@ extern const NSUInteger PLThumbnailSide;
 /// request on CHANNEL came first.
 - (void)renderPhoto:(PLPhoto *)photo edits:(PLEdits *)edits maxSide:(NSUInteger)side
             channel:(NSString *)channel completion:(void (^)(NSImage *image))completion;
+/// The same as plain pixels, for pictures that are not drawn by AppKit
+/// (the slideshow's textures).
+- (void)renderBitmapOfPhoto:(PLPhoto *)photo edits:(PLEdits *)edits maxSide:(NSUInteger)side
+                    channel:(NSString *)channel completion:(void (^)(PLBitmap *bitmap))completion;
 
 /// Waits for nothing and drops what is not started (when quitting).
 - (void)cancelAll;
