@@ -19,6 +19,7 @@ Books_OBJC_FILES = \
 	TOCPanelController.m \
 	EPUBBook.m \
 	EPUBTOCEntry.m \
+	EPUBArchive.m \
 	EPUBParser.m \
 	EPUBPageRenderer.m \
 	EPUBHTMLConverter.m \
@@ -60,7 +61,8 @@ Books_RESOURCE_FILES = \
 	BooksInfo.plist
 
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0 -Wno-protocol
-ADDITIONAL_GUI_LIBS += -lGL
+# zlib inflates the books' files; GNUstep itself links it on every system
+ADDITIONAL_GUI_LIBS += -lGL -lz
 
 include $(GNUSTEP_MAKEFILES)/application.make
 

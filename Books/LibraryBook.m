@@ -91,8 +91,10 @@ static NSString *StableName(NSString *path)
   NSString *ext = [[source pathExtension] length] > 0 ? [source pathExtension] : @"img";
   NSString *target = [[dir stringByAppendingPathComponent:StableName([_epubPath stringByStandardizingPath])]
                          stringByAppendingPathExtension:ext];
-  [fm removeItemAtPath:target error:NULL];
-  if (![fm copyItemAtPath:source toPath:target error:NULL])
+  // Read from the open book's archive: the cover is the one file of the
+  // book that is written to disk
+  NSData *bytes = EPUBContentData(source);
+  if (bytes == nil || ![bytes writeToFile:target atomically:YES])
     {
       return nil;
     }

@@ -5,6 +5,7 @@
  */
 
 #import "EPUBParser.h"
+#import "EPUBArchive.h"
 #import "EPUBBook.h"
 #import "EPUBTOCEntry.h"
 
@@ -627,61 +628,31 @@ static NSString *ResolveRelativeToExtractRoot(NSString *src, NSString *baseDir, 
 
     /* EPUB RS 3.3, 4.2: validate the OCF ZIP container (encryption, compression
        method, ZIP version) before extracting anything. */
-    NSData *zipData = [NSData dataWithContentsOfFile:epubPath];
+    // Mapped, so only the parts of the file that are read come from disk
+    NSData *zipData = [NSData dataWithContentsOfFile:epubPath options:NSDataReadingMappedIfSafe error:NULL];
     if (!EPUBZipIsValidContainer(zipData, error))
     {
         return nil;
     }
 
-    NSString *tmp = NSTemporaryDirectory();
-    NSString *extractDir = [tmp stringByAppendingPathComponent:
+    // Nothing is unpacked: the files are read from the container when they
+    // are needed, under a folder name that is never created on disk, so the
+    // rest of the reader can keep working with paths
+    EPUBArchive *archive = [EPUBArchive archiveWithData:zipData error:error];
+    if (archive == nil)
+    {
+        return nil;
+    }
+    NSString *extractDir = [NSTemporaryDirectory() stringByAppendingPathComponent:
         [@"epub-" stringByAppendingString:[[NSProcessInfo processInfo] globallyUniqueString]]];
-    NSError *err = nil;
-    if (![fm createDirectoryAtPath:extractDir withIntermediateDirectories:YES attributes:nil error:&err])
-    {
-        if (error) { *error = err; }
-        return nil;
-    }
-
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:@"/usr/bin/unzip"];
-    [task setArguments:@[@"-o", @"-q", epubPath, @"-d", extractDir]];
-    NSPipe *pipe = [NSPipe pipe];
-    [task setStandardOutput:pipe];
-    [task setStandardError:pipe];
-    @try
-    {
-        [task launch];
-        [task waitUntilExit];
-    }
-    @catch (NSException *e)
-    {
-        if (error)
-        {
-            *error = [NSError errorWithDomain:@"EPUBParser" code:3
-                                     userInfo:@{NSLocalizedDescriptionKey:
-                                         [@"unzip failed: " stringByAppendingString:[e reason]]}];
-        }
-        return nil;
-    }
-    if ([task terminationStatus] != 0)
-    {
-        if (error)
-        {
-            *error = [NSError errorWithDomain:@"EPUBParser" code:4
-                                     userInfo:@{NSLocalizedDescriptionKey: @"unzip returned non-zero status"}];
-        }
-        return nil;
-    }
-    /* Read pipe so it cannot block; output is tiny with -q. */
-    (void)[[pipe fileHandleForReading] readDataToEndOfFile];
+    [archive registerAtRoot:extractDir];
 
     extractDir = [extractDir stringByStandardizingPath];
 
     /* container.xml -> OPF path */
     NSString *containerPath = [extractDir stringByAppendingPathComponent:@"META-INF/container.xml"];
     _ContainerParser *cp = [[_ContainerParser alloc] init];
-    NSXMLParser *cxml = [[NSXMLParser alloc] initWithContentsOfURL:[NSURL fileURLWithPath:containerPath]];
+    NSXMLParser *cxml = [[NSXMLParser alloc] initWithData:EPUBContentData(containerPath) ?: [NSData data]];
     [cxml setDelegate:cp];
     [cxml setShouldResolveExternalEntities:NO];
     [cxml parse];
@@ -700,7 +671,7 @@ static NSString *ResolveRelativeToExtractRoot(NSString *src, NSString *baseDir, 
 
     /* OPF metadata + manifest + spine */
     _OPFParser *op = [[_OPFParser alloc] init];
-    NSXMLParser *oxml = [[NSXMLParser alloc] initWithContentsOfURL:[NSURL fileURLWithPath:opfPath]];
+    NSXMLParser *oxml = [[NSXMLParser alloc] initWithData:EPUBContentData(opfPath) ?: [NSData data]];
     [oxml setDelegate:op];
     [oxml setShouldResolveExternalEntities:NO];
     [oxml parse];
@@ -803,7 +774,7 @@ static NSString *ResolveRelativeToExtractRoot(NSString *src, NSString *baseDir, 
         _NavParser *np = [[_NavParser alloc] init];
         np.navDocDir = navDir;
         np.extractRoot = extractDir;
-        NSXMLParser *nxml = [[NSXMLParser alloc] initWithContentsOfURL:[NSURL fileURLWithPath:navPath]];
+        NSXMLParser *nxml = [[NSXMLParser alloc] initWithData:EPUBContentData(navPath) ?: [NSData data]];
         [nxml setDelegate:np];
     [nxml setShouldResolveExternalEntities:NO];
         [nxml parse];
@@ -841,7 +812,7 @@ static NSString *ResolveRelativeToExtractRoot(NSString *src, NSString *baseDir, 
             _NCXParser *npx = [[_NCXParser alloc] init];
             npx.opfDir = opfDir;
             npx.extractRoot = extractDir;
-            NSXMLParser *nxml = [[NSXMLParser alloc] initWithContentsOfURL:[NSURL fileURLWithPath:ncxPath]];
+            NSXMLParser *nxml = [[NSXMLParser alloc] initWithData:EPUBContentData(ncxPath) ?: [NSData data]];
             [nxml setDelegate:npx];
     [nxml setShouldResolveExternalEntities:NO];
             [nxml parse];
@@ -869,6 +840,7 @@ static NSString *ResolveRelativeToExtractRoot(NSString *src, NSString *baseDir, 
     // absent the reading system MUST assume "default" (nil here means default).
     [book setPageProgressionDirection:op.pageProgressionDirection];
     [book setValue:extractDir forKey:@"extractedRoot"];
+    [book setArchive:archive];
     return book;
 }
 

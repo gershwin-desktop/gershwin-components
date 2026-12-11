@@ -5,6 +5,7 @@
  */
 
 #import "EPUBHTMLConverter.h"
+#import "EPUBArchive.h"
 
 @interface BooksImageAttachmentCell : NSTextAttachmentCell
 @end
@@ -206,7 +207,7 @@ static NSColor *ParseCSSColor(NSString *value)
                            baseURL:(NSURL *)base
                              error:(NSError **)error
 {
-  NSData *raw = [NSData dataWithContentsOfFile:path];
+  NSData *raw = EPUBContentData(path);
   if (raw == nil)
     {
       if (error) *error = [NSError errorWithDomain:@"EPUBHTML" code:1
@@ -426,7 +427,7 @@ static NSColor *ParseCSSColor(NSString *value)
 - (void)loadStylesheetsFromPath:(NSString *)path
 {
   NSString *dir = [path stringByDeletingLastPathComponent];
-  NSData *raw = [NSData dataWithContentsOfFile:path];
+  NSData *raw = EPUBContentData(path);
   if (raw == nil) return;
   NSString *html = [[NSString alloc] initWithData:raw encoding:NSUTF8StringEncoding];
   if (html == nil) return;
@@ -458,7 +459,7 @@ static NSColor *ParseCSSColor(NSString *value)
 
 - (void)loadCSSFile:(NSString *)cssPath
 {
-  NSData *data = [NSData dataWithContentsOfFile:cssPath];
+  NSData *data = EPUBContentData(cssPath);
   if (data == nil) return;
   NSString *css = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
   if (css == nil) return;
@@ -538,7 +539,7 @@ static NSColor *ParseCSSColor(NSString *value)
       NSString *fontPath = [cssDir stringByAppendingPathComponent:urlStr];
       fontPath = [fontPath stringByStandardizingPath];
 
-      if ([[NSFileManager defaultManager] fileExistsAtPath:fontPath])
+      if (EPUBContentExists(fontPath))
         {
           NSString *key = [family lowercaseString];
           // Prefer bold/italic variants if specified.
@@ -1183,7 +1184,8 @@ didStartElement:(NSString *)element
               return;
             }
         }
-      img = [[NSImage alloc] initWithContentsOfFile:path];
+      NSData *bytes = EPUBContentData(path);
+      img = bytes != nil ? [[NSImage alloc] initWithData:bytes] : nil;
     }
 
   if (img == nil)

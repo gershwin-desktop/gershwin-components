@@ -9,6 +9,7 @@
 #import "LibraryBook.h"
 #import "LibraryStore.h"
 #import "EPUBBook.h"
+#import "EPUBArchive.h"
 #import "EPUBTOCEntry.h"
 #import "EPUBPageRenderer.h"
 #import "EPUBHTMLConverter.h"
@@ -200,8 +201,12 @@
   _docRelPaths = [NSMutableDictionary dictionary];
   for (NSString *docAbs in _epub.spine)
     {
-      NSData *data = [NSData dataWithContentsOfFile:docAbs];
-      if (data == nil) continue;
+      // Only asked whether it is there: the converter reads it, and reading
+      // it here as well would inflate every chapter twice
+      if (!EPUBContentExists(docAbs))
+        {
+          continue;
+        }
       // Remember each spine document's path relative to the EPUB root so
       // annotations can carry a standard `source` for that resource.
       NSString *rel = [docAbs stringByReplacingOccurrencesOfString:_epub.extractedRoot

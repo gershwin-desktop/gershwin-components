@@ -6,6 +6,7 @@
 
 #import <Foundation/Foundation.h>
 #import "EPUBTOCEntry.h"
+#import "EPUBArchive.h"
 
 @interface EPUBBook : NSObject
 
@@ -24,10 +25,14 @@
 //                   @"label": <page label string, e.g. "1", "iv", "A-12"> }.
 // Absent (nil) when the publication ships no page-list.
 @property (nonatomic, copy) NSArray<NSDictionary<NSString *, NSString *> *> *pageList;
+// The folder the book's files appear to be in.  Nothing is written there:
+// EPUBContentData() reads them from the archive while the book is open.
 @property (nonatomic, copy, readonly) NSString *extractedRoot;
+@property (nonatomic, strong) EPUBArchive *archive;
 
 - (instancetype)initWithEPUBAtPath:(NSString *)epubPath error:(NSError **)error;
 - (NSString *)absolutePathForContent:(NSString *)relativePath;
+// Closes the book's archive: its files can no longer be read.
 - (void)cleanupExtraction;
 
 @end

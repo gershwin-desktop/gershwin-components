@@ -7,6 +7,7 @@
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
 #import "EPUBBook.h"
+#import "EPUBArchive.h"
 #import "EPUBTOCEntry.h"
 #import "EPUBPaginator.h"
 #import "EPUBPageRenderer.h"
@@ -34,6 +35,10 @@ int main(void)
       CHECK([book.title isEqualToString:@"Test Book"], "title parsed");
       CHECK([book.author isEqualToString:@"Jane Author"], "author parsed");
       CHECK([book.spine count] == 2, "spine has two items");
+      // Read in place: nothing of the book is written to disk
+      CHECK(![[NSFileManager defaultManager] fileExistsAtPath:book.extractedRoot],
+            "no folder is unpacked on disk");
+      CHECK(EPUBContentData([book.spine firstObject]) != nil, "a chapter is read from the archive");
       CHECK([book.tableOfContents count] == 2, "TOC has two entries");
       if ([book.tableOfContents count] == 2)
         {

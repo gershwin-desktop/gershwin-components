@@ -37,6 +37,7 @@
     _pageList = [result.pageList copy];
     _pageProgressionDirection = [result.pageProgressionDirection copy];
     _extractedRoot = [result.extractedRoot copy];
+    _archive = result.archive;
     return self;
 }
 
@@ -55,11 +56,8 @@
 
 - (void)cleanupExtraction
 {
-    if (self.extractedRoot == nil)
-    {
-        return;
-    }
-    [[NSFileManager defaultManager] removeItemAtPath:self.extractedRoot error:NULL];
+    [_archive unregister];
+    _archive = nil;
 }
 
 @end

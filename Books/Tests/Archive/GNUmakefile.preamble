@@ -1,0 +1,5 @@
+# The archive is Foundation and zlib only; the test tool stays MRC as the
+# ObjectTesting macros expect, the unit under test gets ARC.
+ADDITIONAL_OBJCFLAGS += -Wno-protocol
+../../EPUBArchive.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+t_EPUBArchive_TOOL_LIBS += -lz
