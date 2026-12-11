@@ -8,6 +8,7 @@ TOOL_NAME = make_services
 make_services_OBJC_FILES = \
 	make_services.m \
 	AppImageReader.m \
+	SystemDefaults.m \
 	../appwrap/GWDocumentIcon.m \
 	../appwrap/GWUtils.m
 
@@ -19,6 +20,8 @@ make_services_INSTALL_DIR = /System/Library/Tools
 # Prefer clang19; fall back to clang or system cc if unavailable
 CC ?= $(shell command -v clang19 2>/dev/null || command -v clang 2>/dev/null || echo cc)
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Wno-unused-parameter -O2
+# The system defaults are newer code, written for ARC.
+SystemDefaults.m_FILE_FLAGS += -fobjc-arc
 
 # make_services is a Foundation tool; AppKit (via -lgnustep-gui) is needed to
 # composite the document icons for AppImage file types.

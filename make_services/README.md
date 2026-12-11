@@ -222,6 +222,31 @@ application per extension:
 }
 ```
 
+#### System default applications
+
+`make_services` also writes the system's default applications into
+`.GNUstepExtPrefs` (`SystemDefaults.m`; today PDFs open in `Preview.app`).
+Without that, `NSWorkspace` opens a file with the first application it finds
+that lists the extension without a role or as an Editor, ahead of any
+Viewer. Wrapped applications and AppImages register their `.desktop`
+`MimeType=` types without a role, so a browser or graphics program that
+lists `application/pdf` would open PDFs instead of Preview.
+
+A default is written only for an extension the user has not chosen an
+application for, and only while its application is installed. It is marked
+with `GSSystemDefault`:
+
+```
+{
+    pdf = { GSSystemDefault = "Preview.app"; Viewer = "Preview.app"; };
+}
+```
+
+A choice the user makes later (the Inspector writes `Editor`) wins, and
+`make_services` then removes its mark and Viewer; a default whose
+application is gone is removed on the next run. `Tests/` checks these
+rules: `gmake`, then `./obj/t_SystemDefaults`.
+
 ### `.GNUstepURLPrefs`
 
 Written by `NSWorkspace` when a default application is chosen for a URL scheme.

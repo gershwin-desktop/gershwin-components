@@ -31,6 +31,7 @@
 #import <AppKit/AppKit.h>
 
 #import "AppImageReader.h"
+#import "SystemDefaults.h"
 #import "GWDocumentIcon.h"
 #import "GWUtils.h"
 
@@ -373,6 +374,38 @@ main(int argc, char** argv, char **env_c)
 	  exit(EXIT_FAILURE);
 	}
     }
+  /*
+   *	Apply the system's default applications to the user's extension
+   *	preferences (see SystemDefaults.h); the user's own choices stay.
+   */
+  {
+    NSString		*prefsPath;
+    NSDictionary	*prefs = nil;
+    NSDictionary	*updated;
+
+    prefsPath = [usrRoot stringByAppendingPathComponent: @".GNUstepExtPrefs"];
+    if ([mgr isReadableFileAtPath: prefsPath])
+      {
+	data = [NSData dataWithContentsOfFile: prefsPath];
+	prefs = [NSDeserializer deserializePropertyListFromData: data
+					     mutableContainers: NO];
+      }
+    updated = MSApplySystemDefaults(prefs, MSSystemDefaultApplications(),
+      [NSSet setWithArray: [applicationMap allKeys]]);
+    if (updated != nil)
+      {
+	data = [NSSerializer serializePropertyList: updated];
+	if ([data writeToFile: prefsPath atomically: YES] == NO)
+	  {
+	    if (verbose > 0)
+	      NSLog(@"couldn't write %@", prefsPath);
+	  }
+	else if (verbose > 0)
+	  {
+	    NSLog(@"updated the default applications in %@", prefsPath);
+	  }
+      }
+  }
   if (lookupValue != nil)
     {
       printLookupForValue(lookupValue);
