@@ -37,9 +37,11 @@ Someone already logged in picks the types up after `make_services`.
 
 ## Building
 
-It needs GNUstep and poppler-cpp (`libpoppler-cpp.so.3`, headers in
-`/usr/include/poppler/cpp`, from the system's poppler-cpp development
-package). `PVPoppler.cc` is the only C++; the rest is Objective-C, built
+It needs GNUstep and poppler-cpp, Poppler's C++ library with its headers
+and `poppler-cpp.pc`, found through `pkg-config`. The package is
+`libpoppler-cpp-dev` on Debian, Ubuntu, Devuan and Zorin, `poppler` on
+Arch, Artix, Manjaro, FreeBSD, GhostBSD, NextBSD and OpenBSD, and
+`poppler-cpp-devel` on Void. Without it the build stops and says so. `PVPoppler.cc` is the only C++; the rest is Objective-C, built
 with ARC.
 
 ```sh

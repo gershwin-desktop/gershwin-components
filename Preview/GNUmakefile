@@ -6,7 +6,7 @@
 #
 # Pictures are read by GNUstep's NSBitmapImageRep (BMP by Preview itself).
 # PDFs are rendered, searched and their text read by Poppler: poppler-cpp
-# (libpoppler-cpp and its headers under poppler/cpp), through PVPoppler.cc,
+# (libpoppler-cpp and its poppler-*.h headers), through PVPoppler.cc,
 # the only C++ in it. zlib compresses the pictures Export writes as PDF.
 
 ifeq ($(GNUSTEP_MAKEFILES),)
@@ -29,7 +29,7 @@ Preview_RESOURCE_FILES = Resources/Preview.png Resources/Preview.help
 Preview_APPLICATION_ICON = Preview.png
 Preview_OBJCFLAGS = -fobjc-arc -Wall -Wextra -Wno-unused-parameter
 Preview_CCFLAGS = -Wall -Wextra -Wno-unused-parameter -std=c++17
-Preview_GUI_LIBS += -lpoppler-cpp -lz -lm
+Preview_GUI_LIBS += -lz -lm
 
 # Preview's own PDF structure reader and writer, for page editing and
 # the table of contents: Foundation and zlib only, so Tests/ runs them
@@ -37,27 +37,20 @@ Preview_GUI_LIBS += -lpoppler-cpp -lz -lm
 PREVIEW_PDF_FILES = PVPDFObjects.m PVPDFParser.m PVPDFFile.m PVPDFWriter.m \
 	PVPageList.m PVPDFOutline.m
 
-# poppler-cpp's headers are included as <poppler/cpp/...>, so the include
-# directory is the one above them. FreeBSD and OpenBSD keep packages in
-# /usr/local; Linux and NextBSD keep it in /usr.
-PREVIEW_UNAME_S := $(shell uname -s)
-ifeq ($(PREVIEW_UNAME_S),Linux)
-  PREVIEW_PREFIX = /usr
-endif
-ifeq ($(PREVIEW_UNAME_S),FreeBSD)
-  PREVIEW_PREFIX = /usr/local
-endif
-ifeq ($(PREVIEW_UNAME_S),NextBSD)
-  PREVIEW_PREFIX = /usr
-endif
-ifeq ($(PREVIEW_UNAME_S),OpenBSD)
-  PREVIEW_PREFIX = /usr/local
-endif
-ifneq ($(PREVIEW_PREFIX),/usr)
-  ifneq ($(PREVIEW_PREFIX),)
-    ADDITIONAL_INCLUDE_DIRS += -I$(PREVIEW_PREFIX)/include
-    ADDITIONAL_LIB_DIRS += -L$(PREVIEW_PREFIX)/lib
+# poppler-cpp is found through pkg-config on every system: its package
+# installs poppler-cpp.pc, whose flags name the directory with the
+# poppler-*.h headers (under /usr on Linux and NextBSD, /usr/local on
+# FreeBSD and OpenBSD), so no prefix is guessed here. Without it the build
+# stops at once and names the package to install, instead of failing in
+# the compiler. Cleaning needs no Poppler.
+PREVIEW_CLEANING := $(filter clean distclean,$(MAKECMDGOALS))
+PREVIEW_HAS_POPPLER := $(shell pkg-config --exists poppler-cpp 2>/dev/null && echo yes)
+ifeq ($(PREVIEW_CLEANING),)
+  ifneq ($(PREVIEW_HAS_POPPLER),yes)
+    $(error Preview needs poppler-cpp (Poppler's C++ library and headers). Install it: Debian, Ubuntu, Devuan, Zorin: libpoppler-cpp-dev; Arch, Artix, Manjaro: poppler; Void: poppler-cpp-devel; FreeBSD, GhostBSD, NextBSD: poppler; OpenBSD: poppler)
   endif
 endif
+ADDITIONAL_CCFLAGS += $(shell pkg-config --cflags poppler-cpp 2>/dev/null)
+Preview_GUI_LIBS += $(shell pkg-config --libs poppler-cpp 2>/dev/null)
 
 include $(GNUSTEP_MAKEFILES)/application.make
