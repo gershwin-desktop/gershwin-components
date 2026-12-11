@@ -46,12 +46,23 @@ static const CGFloat kTimeGap = 4.0;
 
 - (CGFloat)barHeight
 {
-    return _slim ? 5 : 6;
+    return 5;
 }
 
 - (CGFloat)knobRadius
 {
-    return _slim ? 4 : 5;
+    // A point smaller in the toolbar's 32 points, to stay below the text
+    return _slim ? 4 : 4.5;
+}
+
+// One device pixel, so the rims stay one pixel wide when scaled
+- (CGFloat)devicePixel
+{
+    CGFloat scale = [[self window] userSpaceScaleFactor];
+    if (scale <= 0) {
+        scale = [[NSScreen mainScreen] userSpaceScaleFactor];
+    }
+    return scale > 0 ? 1 / scale : 1;
 }
 
 static CGFloat lineHeight(NSFont *font)
@@ -143,17 +154,28 @@ static CGFloat lineHeight(NSFont *font)
 
 - (void)drawRect:(NSRect)dirty
 {
-    NSRect b = NSInsetRect([self bounds], 0.5, 0.5);
-    NSBezierPath *panel = [NSBezierPath bezierPath];
-    [panel appendBezierPathWithRoundedRect:b xRadius:kRadius yRadius:kRadius];
-    // A soft, slightly warm screen, lit from the top
-    NSGradient *g = [[NSGradient alloc]
-        initWithStartingColor:[NSColor colorWithCalibratedRed:0.95 green:0.95 blue:0.91 alpha:1]
-                  endingColor:[NSColor colorWithCalibratedRed:0.86 green:0.87 blue:0.82 alpha:1]];
-    [g drawInBezierPath:panel angle:90];
-    [[NSColor colorWithCalibratedWhite:0.52 alpha:1] set];
-    [panel setLineWidth:1];
-    [panel stroke];
+    // Set into the bar: a light lip under the display, a darker rim, then
+    // the face, shaded from its top edge.  The view is flipped, so each
+    // gradient starts at the top
+    CGFloat px = [self devicePixel];
+    NSRect b = NSInsetRect([self bounds], 1, 1);
+    [[NSColor colorWithCalibratedWhite:1.0 alpha:0.7] setFill];
+    [[NSBezierPath bezierPathWithRoundedRect:NSOffsetRect(b, 0, px) xRadius:kRadius yRadius:kRadius] fill];
+    NSBezierPath *outer = [NSBezierPath bezierPathWithRoundedRect:b xRadius:kRadius yRadius:kRadius];
+    [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedWhite:0.50 alpha:1]
+                                   endingColor:[NSColor colorWithCalibratedWhite:0.68 alpha:1]]
+        drawInBezierPath:outer angle:90];
+    NSRect faceRect = NSInsetRect(b, px, px);
+    NSBezierPath *face = [NSBezierPath bezierPathWithRoundedRect:faceRect xRadius:kRadius - px yRadius:kRadius - px];
+    [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedRed:0.78 green:0.80 blue:0.77 alpha:1]
+                                   endingColor:[NSColor colorWithCalibratedRed:0.91 green:0.93 blue:0.91 alpha:1]]
+        drawInBezierPath:face angle:90];
+    [NSGraphicsContext saveGraphicsState];
+    [face addClip];
+    [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedWhite:0 alpha:0.22]
+                                   endingColor:[NSColor colorWithCalibratedWhite:0 alpha:0]]
+        drawInRect:NSMakeRect(NSMinX(faceRect), NSMinY(faceRect), NSWidth(faceRect), 7) angle:90];
+    [NSGraphicsContext restoreGraphicsState];
 
     NSColor *ink = [NSColor colorWithCalibratedWhite:0.12 alpha:1];
     NSColor *soft = [NSColor colorWithCalibratedWhite:0.35 alpha:1];
@@ -189,42 +211,55 @@ static CGFloat lineHeight(NSFont *font)
         return;
     }
 
-    NSRect bar = layout.bar;
-    CGFloat barHeight = [self barHeight];
     [self drawText:_elapsedText font:[self timeFont] color:soft inRect:layout.elapsed
          alignment:NSRightTextAlignment];
     [self drawText:_remainingText font:[self timeFont] color:soft inRect:layout.remaining
          alignment:NSLeftTextAlignment];
 
-    NSBezierPath *track = [NSBezierPath bezierPath];
-    [track appendBezierPathWithRoundedRect:bar xRadius:barHeight / 2 yRadius:barHeight / 2];
-    [[NSColor colorWithCalibratedWhite:0.98 alpha:0.9] set];
-    [track fill];
-    [[NSColor colorWithCalibratedWhite:0.45 alpha:1] set];
-    [track setLineWidth:1];
-    [track stroke];
-    if (_maxValue > 0) {
-        CGFloat fraction = MAX(0, MIN(1, _value / _maxValue));
-        NSRect filled = bar;
-        filled.size.width = MAX(barHeight, NSWidth(bar) * fraction);
-        NSBezierPath *done = [NSBezierPath bezierPath];
-        [done appendBezierPathWithRoundedRect:filled xRadius:barHeight / 2 yRadius:barHeight / 2];
-        [[NSColor colorWithCalibratedWhite:0.42 alpha:1] set];
-        [done fill];
-        if (_seekEnabled) {
-            // The knob: a small diamond on the edge of what has played
-            CGFloat cx = NSMinX(bar) + NSWidth(bar) * fraction;
-            CGFloat cy = NSMidY(bar);
-            CGFloat r = [self knobRadius];
-            NSBezierPath *knob = [NSBezierPath bezierPath];
-            [knob moveToPoint:NSMakePoint(cx, cy - r)];
-            [knob lineToPoint:NSMakePoint(cx + r, cy)];
-            [knob lineToPoint:NSMakePoint(cx, cy + r)];
-            [knob lineToPoint:NSMakePoint(cx - r, cy)];
-            [knob closePath];
-            [[NSColor colorWithCalibratedWhite:0.15 alpha:1] set];
-            [knob fill];
-        }
+    [self drawBar:layout.bar];
+}
+
+// A groove with a lip under it, darker where the song has played, and a
+// round knob on the edge of what has played while seeking is possible
+- (void)drawBar:(NSRect)bar
+{
+    CGFloat px = [self devicePixel];
+    CGFloat radius = NSHeight(bar) / 2;
+    NSBezierPath *groove = [NSBezierPath bezierPathWithRoundedRect:bar xRadius:radius yRadius:radius];
+    [[NSColor colorWithCalibratedWhite:1.0 alpha:0.6] setFill];
+    [[NSBezierPath bezierPathWithRoundedRect:NSOffsetRect(bar, 0, px) xRadius:radius yRadius:radius] fill];
+    [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedWhite:0.82 alpha:1]
+                                   endingColor:[NSColor colorWithCalibratedWhite:0.93 alpha:1]]
+        drawInBezierPath:groove angle:90];
+
+    CGFloat fraction = _maxValue > 0 ? MAX(0, MIN(1, _value / _maxValue)) : 0;
+    CGFloat playX = NSMinX(bar) + NSWidth(bar) * fraction;
+    [NSGraphicsContext saveGraphicsState];
+    [groove addClip];
+    if (playX > NSMinX(bar)) {
+        [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedWhite:0.38 alpha:1]
+                                       endingColor:[NSColor colorWithCalibratedWhite:0.58 alpha:1]]
+            drawInRect:NSMakeRect(NSMinX(bar), NSMinY(bar), playX - NSMinX(bar), NSHeight(bar)) angle:90];
+    }
+    [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedWhite:0 alpha:0.3]
+                                   endingColor:[NSColor colorWithCalibratedWhite:0 alpha:0]]
+        drawInRect:NSMakeRect(NSMinX(bar), NSMinY(bar), NSWidth(bar), 3 * px) angle:90];
+    [NSGraphicsContext restoreGraphicsState];
+    NSBezierPath *rim = [NSBezierPath bezierPathWithRoundedRect:NSInsetRect(bar, px / 2, px / 2)
+                                                        xRadius:radius yRadius:radius];
+    [rim setLineWidth:px];
+    [[NSColor colorWithCalibratedWhite:0.35 alpha:1] setStroke];
+    [rim stroke];
+
+    if (_seekEnabled && _maxValue > 0) {
+        CGFloat d = 2 * [self knobRadius];
+        NSBezierPath *knob = [NSBezierPath bezierPathWithOvalInRect:
+            NSMakeRect(playX - d / 2, NSMidY(bar) - d / 2, d, d)];
+        [[NSColor controlColor] setFill];
+        [knob fill];
+        [[NSColor controlShadowColor] setStroke];
+        [knob setLineWidth:px];
+        [knob stroke];
     }
 }
 
