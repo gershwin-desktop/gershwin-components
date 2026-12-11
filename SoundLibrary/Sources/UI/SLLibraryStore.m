@@ -292,8 +292,8 @@ static NSImage *thumbnailOfData(NSData *data)
     }
 }
 
-// A record sleeve without a picture: a soft gradient with a disc and a
-// note, drawn here so no picture file needs to ship
+// A record sleeve without a picture: a soft gradient with a plain disc,
+// drawn here so no picture file needs to ship
 - (NSImage *)placeholderArtwork
 {
     if (_placeholder) {
@@ -308,16 +308,10 @@ static NSImage *thumbnailOfData(NSData *data)
     NSRect disc = NSMakeRect(48, 48, 160, 160);
     [[NSColor colorWithCalibratedWhite:0.70 alpha:1] set];
     [[NSBezierPath bezierPathWithOvalInRect:disc] fill];
-    [[NSColor colorWithCalibratedWhite:0.62 alpha:1] set];
-    NSBezierPath *groove = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(disc, 22, 22)];
-    [groove setLineWidth:1.5];
-    [groove stroke];
-    groove = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(disc, 40, 40)];
-    [groove stroke];
+    // Only the disc and its light middle: grooves and a spindle dot
+    // made the symbol busy at the small sizes the lists show it at
     [[NSColor colorWithCalibratedWhite:0.90 alpha:1] set];
     [[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(disc, 62, 62)] fill];
-    [[NSColor colorWithCalibratedWhite:0.55 alpha:1] set];
-    [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(125, 125, 6, 6)] fill];
     [image unlockFocus];
     _placeholder = image;
     return image;
