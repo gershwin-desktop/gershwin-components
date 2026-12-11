@@ -5,6 +5,7 @@
 #import "MailRichText.h"
 #import "MailOutbox.h"
 #import "MailSpell.h"
+#import "AppearanceMetrics.h"
 #include <ctype.h>
 #include <math.h>
 
@@ -20,8 +21,7 @@ label(NSView *parent, NSString *s, NSRect r)
 	[l setBezeled: NO];
 	[l setDrawsBackground: NO];
 	[l setAlignment: NSRightTextAlignment];
-	[l setTextColor: [NSColor colorWithCalibratedWhite: 0.45 alpha: 1]];
-	[l setFont: [NSFont systemFontOfSize: 12]];
+	[l setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[l setAutoresizingMask: NSViewMinYMargin];
 	[parent addSubview: l];
 	return l;
@@ -31,10 +31,7 @@ static NSTextField *
 field(NSView *parent, NSRect r)
 {
 	NSTextField *f = [[[NSTextField alloc] initWithFrame: r] autorelease];
-	[f setFont: [NSFont systemFontOfSize: 13]];
-	[f setBezeled: NO];
-	[f setBordered: NO];
-	[f setDrawsBackground: NO];
+	[f setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[f setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
 	[parent addSubview: f];
 	return f;
@@ -44,13 +41,13 @@ field(NSView *parent, NSRect r)
 @interface MailRuleView : NSView
 @end
 @implementation MailRuleView
-- (void) drawRect: (NSRect)r { [[NSColor colorWithCalibratedWhite: 0.86 alpha: 1] set]; NSRectFill([self bounds]); }
+- (void) drawRect: (NSRect)r { [[NSColor colorWithCalibratedWhite: 0.70 alpha: 1] set]; NSRectFill([self bounds]); }
 @end
 
 static void
 rule(NSView *parent, CGFloat y, CGFloat width)
 {
-	MailRuleView *v = [[[MailRuleView alloc] initWithFrame: NSMakeRect(12, y, width - 24, 1)] autorelease];
+	MailRuleView *v = [[[MailRuleView alloc] initWithFrame: NSMakeRect(0, y, width, 1)] autorelease];
 	[v setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
 	[parent addSubview: v];
 }
@@ -234,55 +231,56 @@ quote(NSString *body)
 	[window setDelegate: self];
 	[window setMinSize: NSMakeSize(420, 300)];
 	NSView *cv = [window contentView];
-	CGFloat W = NSWidth([cv bounds]), H = NSHeight([cv bounds]), y = H - 44;
+	CGFloat W = NSWidth([cv bounds]), H = NSHeight([cv bounds]);
+	const CGFloat barH = 38, fh = METRICS_TEXT_INPUT_FIELD_HEIGHT, step = fh + METRICS_SPACE_8;
+	const CGFloat lx = METRICS_SPACE_12, lw = 64, fx = lx + lw + METRICS_SPACE_8, rm = METRICS_SPACE_12;
 
-	/* the toolbar: Send on the left, where the eye starts */
-	sendButton = [[NSButton alloc] initWithFrame: NSMakeRect(12, H - 36, 84, 28)];
+	/* the toolbar, as the viewer's: Send on the left, where the eye starts, then Attach */
+	MailToolbarView *bar = [[[MailToolbarView alloc] initWithFrame: NSMakeRect(0, H - barH, W, barH)] autorelease];
+	[bar setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
+	[cv addSubview: bar];
+	CGFloat by = floor((barH - fh) / 2);
+	sendButton = [[NSButton alloc] initWithFrame: NSMakeRect(METRICS_SPACE_8, by, 84, fh)];
 	[sendButton setTitle: @"Send"];
 	[sendButton setImage: MailIcon(@"sb-sent")];
 	[sendButton setImagePosition: NSImageLeft];
 	[sendButton setBezelStyle: NSRoundedBezelStyle];
+	[sendButton setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[sendButton setTarget: self];
 	[sendButton setAction: @selector(send:)];
 	[sendButton setKeyEquivalent: @"D"];	/* Shift-Cmd-D, the usual Send */
 	[sendButton setKeyEquivalentModifierMask: NSCommandKeyMask | NSShiftKeyMask];
-	[sendButton setAutoresizingMask: NSViewMinYMargin];
-	[cv addSubview: sendButton];
-	attachButton = [[NSButton alloc] initWithFrame: NSMakeRect(104, H - 36, 92, 28)];
+	[bar addSubview: sendButton];
+	attachButton = [[NSButton alloc] initWithFrame: NSMakeRect(NSMaxX([sendButton frame]) + METRICS_SPACE_12, by, 96, fh)];
 	[attachButton setTitle: @"Attach…"];
 	[attachButton setImage: MailIcon(@"sb-attachment")];
 	[attachButton setImagePosition: NSImageLeft];
 	[attachButton setBezelStyle: NSRoundedBezelStyle];
+	[attachButton setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[attachButton setTarget: self];
 	[attachButton setAction: @selector(attachFile:)];
-	[attachButton setAutoresizingMask: NSViewMinYMargin];
 	[attachButton setRefusesFirstResponder: YES];
-	[cv addSubview: attachButton];
+	[bar addSubview: attachButton];
 	attachments = [[NSMutableArray alloc] init];
 	lastLengths = [[NSMutableDictionary alloc] init];
 
-	y = H - 48;
-	rule(cv, y, W);
-	y -= 28;
-	label(cv, @"To:", NSMakeRect(8, y + 4, 62, 18));
-	toField = [field(cv, NSMakeRect(74, y + 3, W - 86, 22)) retain];
-	rule(cv, y, W);
-	y -= 28;
-	label(cv, @"Cc:", NSMakeRect(8, y + 4, 62, 18));
-	ccField = [field(cv, NSMakeRect(74, y + 3, W - 86, 22)) retain];
-	rule(cv, y, W);
-	y -= 28;
-	label(cv, @"Bcc:", NSMakeRect(8, y + 4, 62, 18));
-	bccField = [field(cv, NSMakeRect(74, y + 3, W - 86, 22)) retain];
-	rule(cv, y, W);
-	y -= 28;
-	label(cv, @"Subject:", NSMakeRect(8, y + 4, 62, 18));
-	subjectField = [field(cv, NSMakeRect(74, y + 3, W - 86, 22)) retain];
-
-	rule(cv, y, W);
-	y -= 30;
-	label(cv, @"From:", NSMakeRect(8, y + 6, 62, 18));
-	fromPopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(74, y + 2, MIN(360, W - 86), 24) pullsDown: NO];
+	/* the headers: a label and a field per row on the window's gray, the body under a hairline */
+	CGFloat y = H - barH - METRICS_SPACE_12 - fh;
+	label(cv, @"To:", NSMakeRect(lx, y + 2, lw, 18));
+	toField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
+	y -= step;
+	label(cv, @"Cc:", NSMakeRect(lx, y + 2, lw, 18));
+	ccField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
+	y -= step;
+	label(cv, @"Bcc:", NSMakeRect(lx, y + 2, lw, 18));
+	bccField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
+	y -= step;
+	label(cv, @"Subject:", NSMakeRect(lx, y + 2, lw, 18));
+	subjectField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
+	y -= step;
+	label(cv, @"From:", NSMakeRect(lx, y + 2, lw, 18));
+	fromPopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(fx, y + (fh - METRICS_BUTTON_HEIGHT) / 2,
+	    MIN(360, W - fx - rm), METRICS_BUTTON_HEIGHT) pullsDown: NO];
 	NSEnumerator *e = [sessions objectEnumerator];
 	MailSession *ss;
 	/* every account's addresses, its aliases after it; the account's own address chosen */
@@ -302,6 +300,7 @@ quote(NSString *body)
 	[fromPopup setAction: @selector(fromChanged:)];
 	[fromPopup setAutoresizingMask: NSViewMinYMargin];
 	[cv addSubview: fromPopup];
+	y -= METRICS_SPACE_12;
 	rule(cv, y, W);
 
 	/* the attached files, a strip between the headers and the body (hidden while there are none) */

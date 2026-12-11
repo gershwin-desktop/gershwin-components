@@ -15,19 +15,6 @@
 #define STATUS_H 22.0
 #define LIST_LIMIT 3000
 
-@interface MailToolbarView : NSView
-@end
-@implementation MailToolbarView
-- (void) drawRect: (NSRect)r
-{
-	NSRect b = [self bounds];
-	NSGradient *g = [[[NSGradient alloc] initWithStartingColor: [NSColor colorWithCalibratedWhite: 0.97 alpha: 1]
-	                                               endingColor: [NSColor colorWithCalibratedWhite: 0.90 alpha: 1]] autorelease];
-	[g drawInRect: b angle: -90];
-	[[NSColor colorWithCalibratedWhite: 0.75 alpha: 1] set];
-	NSRectFill(NSMakeRect(0, 0, NSWidth(b), 1));
-}
-@end
 
 /* the sidebar pane: the mailbox table over a status line */
 @interface MailSidebarPane : NSView

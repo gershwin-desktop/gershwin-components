@@ -104,6 +104,10 @@ void MailStyleBody(NSMutableAttributedString *as);
 
 /* tail-truncated attributed string with the font fallback of MailDisplayText */
 NSAttributedString *MailFittedString(NSString *s, NSDictionary *attrs, CGFloat width);
+/* the strip along the top of the viewer and the compose window that holds their actions */
+@interface MailToolbarView : NSView
+@end
+
 /* A push button on the desktop's metrics: 20 px high, at least 100 px wide and wide enough for 16 px on each side of
  * its title. MailPlaceButtons sets a row of them right-aligned against RIGHT at Y, 12 px apart, the first (the
  * default) rightmost. */

@@ -95,6 +95,19 @@ gray(void)
 	return [NSColor colorWithCalibratedWhite: 0.45 alpha: 1];
 }
 
+/* the strip of a window's actions: a light gradient over a hairline */
+@implementation MailToolbarView
+- (void) drawRect: (NSRect)r
+{
+	NSRect b = [self bounds];
+	NSGradient *g = [[[NSGradient alloc] initWithStartingColor: [NSColor colorWithCalibratedWhite: 0.97 alpha: 1]
+	                                               endingColor: [NSColor colorWithCalibratedWhite: 0.90 alpha: 1]] autorelease];
+	[g drawInRect: b angle: -90];
+	[[NSColor colorWithCalibratedWhite: 0.75 alpha: 1] set];
+	NSRectFill(NSMakeRect(0, 0, NSWidth(b), 1));
+}
+@end
+
 /* ---- the tables ---- */
 
 @implementation MailTable
