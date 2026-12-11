@@ -286,6 +286,13 @@ static NSString *nameOrNil(NSString *name)
     return step;
 }
 
++ (BOOL)errorOutputMeansServiceDown:(NSString *)text
+{
+    return [text rangeOfString:@"cannot reach org.nextbsd.bluetooth"].location != NSNotFound
+        || [text rangeOfString:@"is bluetoothd running"].location != NSNotFound
+        || [text rangeOfString:@": RPC failed"].location != NSNotFound;
+}
+
 + (NSString *)messageFromErrorOutput:(NSString *)text
 {
     NSString *line = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -293,7 +300,7 @@ static NSString *nameOrNil(NSString *name)
     if ([line hasPrefix:@"bluetooth: "]) {
         line = [line substringFromIndex:11];
     }
-    if ([line rangeOfString:@"is bluetoothd running"].location != NSNotFound) {
+    if ([self errorOutputMeansServiceDown:text]) {
         return @"The Bluetooth service is not running";
     }
     /* "pair: pairing rejected": the verb is what the user just did. */

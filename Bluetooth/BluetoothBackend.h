@@ -25,7 +25,8 @@
 - (NSString *)trustSettingName;
 - (NSString *)trustActionTitleForTrusted:(BOOL)trusted;
 
-/* nil when there is no usable controller, or the stack cannot be reached. */
+/* nil when there is no controller; a state with only unavailableReason
+   set when the stack itself cannot be reached. */
 - (BluetoothAdapterState *)adapterState;
 /* The devices the stack remembers; paired ones have paired set. */
 - (NSArray *)knownDevices;

@@ -132,6 +132,34 @@ int main(void)
     }
     END_SET("device actions")
 
+    START_SET("service down")
+    {
+        NSString *flag = [stateDir stringByAppendingPathComponent:@"down"];
+        [@"" writeToFile:flag atomically:NO encoding:NSUTF8StringEncoding error:NULL];
+        BluetoothAdapterState *s = [backend adapterState];
+        PASS(s != nil && [s unavailableReason] != nil, "an unreachable bluetoothd is reported");
+        PASS([[s unavailableReason] rangeOfString:@"service is not running"].location != NSNotFound,
+             "as the service not running");
+        PASS_EQUAL([backend connectDevice:@"11:11:11:11:11:11"], @"The Bluetooth service is not running",
+                   "and actions say the same");
+        [fm removeItemAtPath:flag error:NULL];
+
+        flag = [stateDir stringByAppendingPathComponent:@"died"];
+        [@"" writeToFile:flag atomically:NO encoding:NSUTF8StringEncoding error:NULL];
+        s = [backend adapterState];
+        PASS([s unavailableReason] != nil, "a daemon that died during the call counts as not running");
+        [fm removeItemAtPath:flag error:NULL];
+
+        flag = [stateDir stringByAppendingPathComponent:@"nocontroller"];
+        [@"" writeToFile:flag atomically:NO encoding:NSUTF8StringEncoding error:NULL];
+        PASS([backend adapterState] == nil, "a running daemon without a controller means no adapter");
+        [fm removeItemAtPath:flag error:NULL];
+
+        s = [backend adapterState];
+        PASS(s != nil && [s unavailableReason] == nil && [s powered], "and with the daemon back all is well");
+    }
+    END_SET("service down")
+
     START_SET("missing tool")
     {
         NextBSDBluetoothBackend *none = [[[NextBSDBluetoothBackend alloc]

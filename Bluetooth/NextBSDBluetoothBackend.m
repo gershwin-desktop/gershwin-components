@@ -109,6 +109,13 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
 {
     BluetoothCommandResult *result = [self run:[NSArray arrayWithObject:@"status"] timeout:10.0];
     if (![result succeeded]) {
+        /* A daemon that hangs is as unusable as one that is gone. */
+        if ([result timedOut]
+            || ([result launched]
+                && [NextBSDBluetoothOutputParser errorOutputMeansServiceDown:[result errorString]])) {
+            return [BluetoothAdapterState unavailableStateWithReason:
+                    @"The Bluetooth service is not running.\nIt is started with the system (bluetoothd)."];
+        }
         return nil;
     }
     return [NextBSDBluetoothOutputParser adapterStateFromStatusOutput:[result outputString]];

@@ -35,6 +35,13 @@
    nil when the line is not one; "expires" becomes the answer timeout. */
 + (BluetoothPairingStep *)pairingStepFromPromptLine:(NSString *)text;
 
+/* Whether a failed run means bluetoothd is not there: bluetooth(8) says
+   "cannot reach org.nextbsd.bluetooth ... is bluetoothd running?" when
+   the Mach service has no server, and "RPC failed" when the daemon went
+   away during the call. A daemon that runs always answers, even with no
+   controller. */
++ (BOOL)errorOutputMeansServiceDown:(NSString *)text;
+
 /* What the tool printed on standard error, as one sentence without the
    "bluetooth: verb:" prefix. */
 + (NSString *)messageFromErrorOutput:(NSString *)text;

@@ -29,7 +29,7 @@ static const NSTimeInterval BTScanSeconds = 12.0;
 - (void)applyAdapterState:(BluetoothAdapterState *)state
                   devices:(NSArray *)devices
                forgetScan:(BOOL)forgetScan;
-- (void)setAdapterAvailable:(BOOL)available;
+- (void)setAdapterAvailable:(BOOL)available reason:(NSString *)reason;
 - (void)updateDetailForDevice:(BluetoothDevice *)dev;
 - (void)updateButtonStates;
 - (BOOL)beginOperation:(BTOperation)op status:(NSString *)status;
@@ -314,7 +314,7 @@ static const NSTimeInterval BTScanSeconds = 12.0;
     return mainView;
 }
 
-- (void)setAdapterAvailable:(BOOL)available
+- (void)setAdapterAvailable:(BOOL)available reason:(NSString *)reason
 {
     BOOL toolMissing = !available && ![backend toolsInstalled];
     [controlsView setHidden:!available];
@@ -322,9 +322,14 @@ static const NSTimeInterval BTScanSeconds = 12.0;
     [installButton setHidden:!toolMissing || ![backend toolsInstallable]
                              || NSClassFromString(@"OnDemand") == Nil];
     if (!available) {
-        [unavailableLabel setStringValue:toolMissing
-            ? @"The Bluetooth tools are not installed."
-            : @"No Bluetooth adapter was found.\nMake sure it is connected and turned on."];
+        if (toolMissing) {
+            [unavailableLabel setStringValue:@"The Bluetooth tools are not installed."];
+        } else if (reason != nil) {
+            [unavailableLabel setStringValue:reason];
+        } else {
+            [unavailableLabel setStringValue:
+                @"No Bluetooth adapter was found.\nMake sure it is connected and turned on."];
+        }
     }
 }
 
@@ -381,10 +386,11 @@ static const NSTimeInterval BTScanSeconds = 12.0;
                   devices:(NSArray *)devices
                forgetScan:(BOOL)forgetScan
 {
-    [self setAdapterAvailable:(state != nil)];
-    if (state == nil) {
+    if (state == nil || [state unavailableReason] != nil) {
+        [self setAdapterAvailable:NO reason:[state unavailableReason]];
         return;
     }
+    [self setAdapterAvailable:YES reason:nil];
     /* An operation started while the query ran owns the switches until it
        ends and queries again itself. */
     if (self.currentOperation != BTOperationIdle && self.currentOperation != BTOperationScanning) {

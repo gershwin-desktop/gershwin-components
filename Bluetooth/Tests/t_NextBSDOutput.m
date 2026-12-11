@@ -221,6 +221,12 @@ int main(void)
                     @"bluetooth: cannot reach org.nextbsd.bluetooth - is bluetoothd running?\n"],
                    @"The Bluetooth service is not running", "an unreachable daemon is said plainly");
         PASS([NextBSDBluetoothOutputParser messageFromErrorOutput:@""] == nil, "no output, no message");
+        PASS([NextBSDBluetoothOutputParser errorOutputMeansServiceDown:@"bluetooth: RPC failed\n"],
+             "a failed RPC means the daemon is gone");
+        PASS(![NextBSDBluetoothOutputParser errorOutputMeansServiceDown:@"bluetooth: no Bluetooth adapters\n"],
+             "no adapter is not the daemon being down");
+        PASS(![NextBSDBluetoothOutputParser errorOutputMeansServiceDown:@"bluetooth: pair: pairing failed\n"],
+             "nor is a failed pairing");
     }
     END_SET("errors")
 

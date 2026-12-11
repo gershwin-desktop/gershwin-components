@@ -16,6 +16,7 @@
     NSString *address;
     NSString *name;
     NSString *note;
+    NSString *unavailableReason;
 }
 
 @property (assign) BOOL powered;
@@ -26,6 +27,12 @@
    firmware, initializing) or broken, so the pane can say why instead of
    pretending it is off. */
 @property (copy) NSString *note;
+/* Set, with nothing else, when the stack itself cannot be reached (its
+   service is not running): then there is no controller to speak of, but
+   saying "no adapter" would send the user looking for the wrong fault. */
+@property (copy) NSString *unavailableReason;
+
++ (BluetoothAdapterState *)unavailableStateWithReason:(NSString *)reason;
 
 @end
 

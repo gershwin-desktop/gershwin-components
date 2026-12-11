@@ -13,12 +13,21 @@
 @synthesize address;
 @synthesize name;
 @synthesize note;
+@synthesize unavailableReason;
+
++ (BluetoothAdapterState *)unavailableStateWithReason:(NSString *)reason
+{
+    BluetoothAdapterState *state = [[[self alloc] init] autorelease];
+    [state setUnavailableReason:reason];
+    return state;
+}
 
 - (void)dealloc
 {
     [address release];
     [name release];
     [note release];
+    [unavailableReason release];
     [super dealloc];
 }
 

@@ -15,12 +15,29 @@ dir=${FAKE_BLUETOOTH_DIR:?}
 echo "$*" >> "$dir/calls"
 touch "$dir/paired"
 
+# bluetoothd not running: bluetooth(8) cannot look up its Mach service.
+# The dash in its message is an em dash, written here as its bytes.
+if [ -e "$dir/down" ]; then
+	printf 'bluetooth: cannot reach org.nextbsd.bluetooth \342\200\224 is bluetoothd running?\n' >&2
+	exit 1
+fi
+# bluetoothd died during the call.
+if [ -e "$dir/died" ]; then
+	echo "bluetooth: RPC failed" >&2
+	exit 1
+fi
+
 is_paired() {
 	grep -qx "$1" "$dir/paired"
 }
 
 case "$1" in
 status)
+	if [ -e "$dir/nocontroller" ]; then
+		printf 'state:         idle (no controller)\npower:         on\n'
+		printf 'discoverable:  off\nauto-connect:  on\npaired:        0\ncontrollers:   none\n'
+		exit 0
+	fi
 	printf 'state:         active\npower:         on\ndiscoverable:  off\n'
 	printf 'auto-connect:  on\npaired:        %d\n' "$(wc -l < "$dir/paired")"
 	printf '\ncontroller:    ubt0\n  transport:   USB 8087:0a2b\n  state:       on\n'
