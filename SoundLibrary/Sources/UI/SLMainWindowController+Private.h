@@ -41,6 +41,10 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) NSMutableArray *children;
 @end
 
+/// The source list; Delete and Backspace delete the chosen playlist.
+@interface SLSourceListView : NSOutlineView
+@end
+
 /// The artwork pane; a click on it sends its action, which a plain image
 /// view does not do in GNUstep.
 @interface SLArtworkView : NSImageView
@@ -163,6 +167,9 @@ extern NSString *const SLPlaylistsPboardType;
 - (void)selectSourceItem:(SLSourceItem *)item;
 - (SLSourceItem *)itemForPlaylist:(SLPlaylist *)playlist;
 - (SLPlaylist *)selectedPlaylist;
+- (NSMenu *)sourceListMenu;
+/// Plays the chosen playlist from its first song.
+- (IBAction)playSelectedPlaylist:(id)sender;
 @end
 
 /// The song list, the browser, Album Flow and the grid

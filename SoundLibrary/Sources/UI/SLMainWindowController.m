@@ -204,7 +204,7 @@ static NSString *SLSafeExportName(NSString *name)
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(paneFrameChanged:)
                                                  name:NSViewFrameDidChangeNotification object:_contentPane];
 
-    _sourceList = [[NSOutlineView alloc] initWithFrame:NSMakeRect(0, 0, kSourceWidth, 300)];
+    _sourceList = [[SLSourceListView alloc] initWithFrame:NSMakeRect(0, 0, kSourceWidth, 300)];
     NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:@"source"];
     [col setEditable:YES];
     SLImageTextCell *sourceCell = [[SLImageTextCell alloc] initTextCell:@""];
@@ -225,6 +225,7 @@ static NSString *SLSafeExportName(NSString *name)
     [_sourceList setDelegate:(id)self];
     [_sourceList setTarget:self];
     [_sourceList setDoubleAction:@selector(sourceDoubleClicked:)];
+    [_sourceList setMenu:[self sourceListMenu]];
     [_sourceList registerForDraggedTypes:@[SLTrackIDsPboardType, NSFilenamesPboardType, SLPlaylistsPboardType]];
     _sourceScroll = [[NSScrollView alloc] initWithFrame:[_sourcePane bounds]];
     [_sourceScroll setHasVerticalScroller:YES];
@@ -1103,10 +1104,13 @@ static NSString *SLSafeExportName(NSString *name)
     } else {
         [alert setMessageText:[NSString stringWithFormat:@"Delete the playlist \"%@\"?", p.name]];
     }
-    [alert setInformativeText:@"The songs stay in the library."];
+    [alert setInformativeText:@"The songs stay in the library. "
+                              @"Hold down Option while deleting to skip this question."];
     [alert addButtonWithTitle:@"Delete"];
     [alert addButtonWithTitle:@"Cancel"];
-    if ([alert runModal] != NSAlertFirstButtonReturn) {
+    // Option-Delete deletes without asking; undo can bring it back
+    BOOL ask = ([[NSApp currentEvent] modifierFlags] & NSAlternateKeyMask) == 0;
+    if (ask && [alert runModal] != NSAlertFirstButtonReturn) {
         return;
     }
     // One by one, so undo puts each back where it was
@@ -1339,6 +1343,9 @@ static NSString *SLSafeExportName(NSString *name)
     if (action == @selector(renamePlaylist:) || action == @selector(deletePlaylist:)
         || action == @selector(exportPlaylist:)) {
         return playlist != nil;
+    }
+    if (action == @selector(playSelectedPlaylist:)) {
+        return playlist != nil && [self.displayedTracks count] > 0;
     }
     if (action == @selector(editSmartPlaylist:)) {
         return playlist.smartRules != nil || playlist.foreignSmart;

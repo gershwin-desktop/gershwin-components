@@ -89,6 +89,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(file, @"New Folder", @selector(newPlaylistFolder:), nil);
     addItem(file, @"Edit Smart Playlist...", @selector(editSmartPlaylist:), nil);
     addItem(file, @"Rename Playlist", @selector(renamePlaylist:), nil);
+    addItem(file, @"Delete Playlist", @selector(deletePlaylist:), nil);
     [file addItem:[NSMenuItem separatorItem]];
     addItem(file, @"Add to Library...", @selector(addToLibrary:), @"o");
     addItem(file, @"Import Library...", @selector(importLibrary:), nil);

@@ -6,6 +6,7 @@
 
 #import "SLMainWindowController+Private.h"
 #import "SLUndo.h"
+#import "SLPlaybackController.h"
 #import "SLLibrary.h"
 #import "SLPlaylist.h"
 #import "SLImporter.h"
@@ -466,6 +467,52 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
         return YES;
     }
     return NO;
+}
+
+#pragma mark - Source list menu
+
+- (NSMenu *)sourceListMenu
+{
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Playlist"];
+    NSArray *items = @[@[@"Play", @"playSelectedPlaylist:"], @[@"Rename", @"renamePlaylist:"],
+                       @[@"Delete", @"deletePlaylist:"], @[@"Edit Smart Playlist...", @"editSmartPlaylist:"],
+                       @[@"-", @""], @[@"New Playlist", @"newPlaylist:"],
+                       @[@"New Smart Playlist...", @"newSmartPlaylist:"], @[@"New Folder", @"newPlaylistFolder:"]];
+    for (NSArray *spec in items) {
+        if ([spec[0] isEqual:@"-"]) {
+            [menu addItem:[NSMenuItem separatorItem]];
+            continue;
+        }
+        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:spec[0] action:NSSelectorFromString(spec[1])
+                                                  keyEquivalent:@""];
+        [item setTarget:self];
+    }
+    return menu;
+}
+
+- (IBAction)playSelectedPlaylist:(id)sender
+{
+    NSArray *tracks = self.displayedTracks;
+    if ([self selectedPlaylist] != nil && [tracks count] > 0) {
+        [self.playback playTracks:tracks startingAt:tracks[0] source:self.selectedSource];
+    }
+}
+
+@end
+
+@implementation SLSourceListView
+
+- (void)keyDown:(NSEvent *)event
+{
+    NSString *chars = [event charactersIgnoringModifiers];
+    unichar c = [chars length] > 0 ? [chars characterAtIndex:0] : 0;
+    id target = [self delegate];
+    if ((c == NSDeleteCharacter || c == NSBackspaceCharacter || c == NSDeleteFunctionKey)
+        && [target respondsToSelector:@selector(selectedPlaylist)] && [target selectedPlaylist] != nil) {
+        [target deletePlaylist:self];
+        return;
+    }
+    [super keyDown:event];
 }
 
 @end
