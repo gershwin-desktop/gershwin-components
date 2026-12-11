@@ -1,0 +1,86 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "SLFormat.h"
+#include <math.h>
+
+NSString *SLFormatInteger(long long n)
+{
+    BOOL negative = n < 0;
+    unsigned long long u = negative ? (unsigned long long)(-n) : (unsigned long long)n;
+    NSString *digits = [NSString stringWithFormat:@"%llu", u];
+    NSMutableString *out = [NSMutableString string];
+    NSUInteger len = [digits length];
+    NSUInteger i;
+    for (i = 0; i < len; i++) {
+        if (i > 0 && (len - i) % 3 == 0) {
+            [out appendString:@","];
+        }
+        [out appendString:[digits substringWithRange:NSMakeRange(i, 1)]];
+    }
+    return negative ? [@"-" stringByAppendingString:out] : out;
+}
+
+NSString *SLFormatSongCount(NSUInteger count)
+{
+    return [NSString stringWithFormat:@"%@ %@", SLFormatInteger((long long)count),
+                                      count == 1 ? @"song" : @"songs"];
+}
+
+NSString *SLFormatTime(NSTimeInterval seconds)
+{
+    long total = seconds > 0 ? (long)floor(seconds) : 0;
+    long h = total / 3600;
+    long m = (total % 3600) / 60;
+    long s = total % 60;
+    if (h > 0) {
+        return [NSString stringWithFormat:@"%ld:%02ld:%02ld", h, m, s];
+    }
+    return [NSString stringWithFormat:@"%ld:%02ld", m, s];
+}
+
+static NSString *oneDecimal(double value, NSString *singular, NSString *plural)
+{
+    NSString *number = [NSString stringWithFormat:@"%.1f", value];
+    if ([number hasSuffix:@".0"]) {
+        number = [number substringToIndex:[number length] - 2];
+    }
+    return [NSString stringWithFormat:@"%@ %@", number,
+                                      [number isEqual:@"1"] ? singular : plural];
+}
+
+NSString *SLFormatTotalTime(NSTimeInterval seconds)
+{
+    if (seconds < 3600) {
+        return oneDecimal(seconds / 60.0, @"minute", @"minutes");
+    }
+    if (seconds < 86400) {
+        return oneDecimal(seconds / 3600.0, @"hour", @"hours");
+    }
+    return oneDecimal(seconds / 86400.0, @"day", @"days");
+}
+
+NSString *SLFormatSize(long long bytes)
+{
+    double kb = bytes / 1024.0;
+    if (kb < 1024) {
+        return [NSString stringWithFormat:@"%.0f KB", ceil(kb)];
+    }
+    double mb = kb / 1024.0;
+    if (mb < 1024) {
+        return [NSString stringWithFormat:@"%.1f MB", mb];
+    }
+    return [NSString stringWithFormat:@"%.1f GB", mb / 1024.0];
+}
+
+NSString *SLFormatStatusLine(NSUInteger count, NSTimeInterval seconds, long long bytes)
+{
+    if (count == 0) {
+        return @"";
+    }
+    return [NSString stringWithFormat:@"%@, %@, %@", SLFormatSongCount(count),
+                                      SLFormatTotalTime(seconds), SLFormatSize(bytes)];
+}

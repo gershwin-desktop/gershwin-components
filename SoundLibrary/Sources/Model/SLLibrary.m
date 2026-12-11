@@ -1,0 +1,397 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "SLLibrary.h"
+#import "SLTrack.h"
+#import "SLPlaylist.h"
+#import "SLSmartRules.h"
+#include <math.h>
+
+NSString *const SLLibraryDidChangeNotification = @"SLLibraryDidChangeNotification";
+
+// The library file keeps whole seconds; dates are cut to them when they
+// are made, so a saved library reads back equal
+static NSDate *wholeSeconds(NSDate *date)
+{
+    return [NSDate dateWithTimeIntervalSinceReferenceDate:floor([date timeIntervalSinceReferenceDate])];
+}
+
+@implementation SLLibrary
+{
+    NSMutableArray *_tracks;
+    NSMutableDictionary *_tracksByID;
+    NSMutableDictionary *_tracksByLocation;
+    NSMutableDictionary *_tracksByPersistentID;
+    NSMutableArray *_playlists;
+    NSInteger _nextTrackID;
+    NSInteger _nextPlaylistID;
+    NSUInteger _batchDepth;
+    BOOL _changedInBatch;
+}
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _tracks = [NSMutableArray array];
+        _tracksByID = [NSMutableDictionary dictionary];
+        _tracksByLocation = [NSMutableDictionary dictionary];
+        _tracksByPersistentID = [NSMutableDictionary dictionary];
+        _playlists = [NSMutableArray array];
+        _extraProperties = [NSMutableDictionary dictionary];
+        _preservedPlaylists = [NSMutableArray array];
+        _libraryPersistentID = [SLTrack makePersistentID];
+        _nextTrackID = 1000;
+        _nextPlaylistID = 100000;
+    }
+    return self;
+}
+
+#pragma mark - Changes
+
+- (void)beginChanges
+{
+    _batchDepth++;
+}
+
+- (void)endChanges
+{
+    if (_batchDepth > 0) {
+        _batchDepth--;
+    }
+    if (_batchDepth == 0 && _changedInBatch) {
+        _changedInBatch = NO;
+        [self didChange];
+    }
+}
+
+- (void)didChange
+{
+    _changeCount++;
+    if (_batchDepth > 0) {
+        _changedInBatch = YES;
+        return;
+    }
+    [self refreshSmartPlaylists];
+    [[NSNotificationCenter defaultCenter] postNotificationName:SLLibraryDidChangeNotification
+                                                        object:self];
+}
+
+#pragma mark - Tracks
+
+- (NSArray *)tracks
+{
+    return [_tracks copy];
+}
+
+- (NSUInteger)count
+{
+    return [_tracks count];
+}
+
+- (SLTrack *)trackWithID:(NSInteger)trackID
+{
+    return _tracksByID[@(trackID)];
+}
+
+- (SLTrack *)trackWithLocation:(NSString *)location
+{
+    return location ? _tracksByLocation[location] : nil;
+}
+
+- (SLTrack *)trackWithPersistentID:(NSString *)persistentID
+{
+    return persistentID ? _tracksByPersistentID[[persistentID uppercaseString]] : nil;
+}
+
+- (NSArray *)musicTracks
+{
+    NSMutableArray *music = [NSMutableArray array];
+    for (SLTrack *t in _tracks) {
+        if (!t.podcast) {
+            [music addObject:t];
+        }
+    }
+    return music;
+}
+
+- (NSArray *)podcastTracks
+{
+    NSMutableArray *podcasts = [NSMutableArray array];
+    for (SLTrack *t in _tracks) {
+        if (t.podcast) {
+            [podcasts addObject:t];
+        }
+    }
+    return podcasts;
+}
+
+- (NSInteger)nextTrackID
+{
+    return _nextTrackID;
+}
+
+- (SLTrack *)addTrack:(SLTrack *)track
+{
+    SLTrack *existing = [self trackWithLocation:track.location];
+    if (existing) {
+        return existing;
+    }
+    if (track.trackID <= 0 || _tracksByID[@(track.trackID)] != nil) {
+        while (_tracksByID[@(_nextTrackID)] != nil) {
+            _nextTrackID++;
+        }
+        track.trackID = _nextTrackID++;
+    } else if (track.trackID >= _nextTrackID) {
+        _nextTrackID = track.trackID + 1;
+    }
+    if ([track.persistentID length] == 0 || [self trackWithPersistentID:track.persistentID]) {
+        track.persistentID = [SLTrack makePersistentID];
+    }
+    track.persistentID = [track.persistentID uppercaseString];
+    if (track.dateAdded == nil) {
+        track.dateAdded = wholeSeconds([NSDate date]);
+    }
+    [_tracks addObject:track];
+    _tracksByID[@(track.trackID)] = track;
+    _tracksByPersistentID[track.persistentID] = track;
+    if (track.location) {
+        _tracksByLocation[track.location] = track;
+    }
+    [self didChange];
+    return track;
+}
+
+- (void)removeTracks:(NSArray *)tracks
+{
+    if ([tracks count] == 0) {
+        return;
+    }
+    NSMutableSet *ids = [NSMutableSet set];
+    for (SLTrack *t in tracks) {
+        if (_tracksByID[@(t.trackID)] != t) {
+            continue;
+        }
+        [ids addObject:@(t.trackID)];
+        [_tracks removeObjectIdenticalTo:t];
+        [_tracksByID removeObjectForKey:@(t.trackID)];
+        [_tracksByPersistentID removeObjectForKey:t.persistentID];
+        if (t.location) {
+            [_tracksByLocation removeObjectForKey:t.location];
+        }
+    }
+    for (SLPlaylist *p in _playlists) {
+        NSIndexSet *gone = [p.trackIDs indexesOfObjectsPassingTest:^BOOL(id obj, NSUInteger i, BOOL *stop) {
+            return [ids containsObject:obj];
+        }];
+        [p.trackIDs removeObjectsAtIndexes:gone];
+    }
+    [self didChange];
+}
+
+- (void)noteTrackPlayed:(SLTrack *)track at:(NSDate *)date
+{
+    track.playCount += 1;
+    track.playDate = wholeSeconds(date);
+    [self didChange];
+}
+
+- (void)tracksDidChange:(NSArray *)tracks
+{
+    [self didChange];
+}
+
+#pragma mark - Playlists
+
+- (NSArray *)playlists
+{
+    return [_playlists copy];
+}
+
+- (SLPlaylist *)playlistWithID:(NSInteger)playlistID
+{
+    for (SLPlaylist *p in _playlists) {
+        if (p.playlistID == playlistID) {
+            return p;
+        }
+    }
+    return nil;
+}
+
+- (SLPlaylist *)playlistWithPersistentID:(NSString *)persistentID
+{
+    for (SLPlaylist *p in _playlists) {
+        if ([p.persistentID caseInsensitiveCompare:persistentID] == NSOrderedSame) {
+            return p;
+        }
+    }
+    return nil;
+}
+
+- (void)addPlaylist:(SLPlaylist *)playlist
+{
+    if (playlist.playlistID <= 0 || [self playlistWithID:playlist.playlistID]) {
+        while ([self playlistWithID:_nextPlaylistID]) {
+            _nextPlaylistID++;
+        }
+        playlist.playlistID = _nextPlaylistID++;
+    } else if (playlist.playlistID >= _nextPlaylistID) {
+        _nextPlaylistID = playlist.playlistID + 1;
+    }
+    if ([playlist.persistentID length] == 0 || [self playlistWithPersistentID:playlist.persistentID]) {
+        playlist.persistentID = [SLTrack makePersistentID];
+    }
+    if ([playlist.name length] == 0) {
+        playlist.name = [self uniquePlaylistName:@"untitled playlist"];
+    }
+    [_playlists addObject:playlist];
+    [self didChange];
+}
+
+- (SLPlaylist *)addPlaylistNamed:(NSString *)name smartRules:(SLSmartRules *)rules
+{
+    SLPlaylist *p = [[SLPlaylist alloc] init];
+    p.name = name;
+    p.smartRules = rules;
+    [self addPlaylist:p];
+    if (rules && !rules.liveUpdating) {
+        // A list that does not follow the library is filled once, now
+        [self fillSmartPlaylist:p];
+    }
+    return p;
+}
+
+- (void)removePlaylist:(SLPlaylist *)playlist
+{
+    [_playlists removeObjectIdenticalTo:playlist];
+    [self didChange];
+}
+
+- (void)renamePlaylist:(SLPlaylist *)playlist to:(NSString *)name
+{
+    if ([name length] == 0 || [name isEqual:playlist.name]) {
+        return;
+    }
+    playlist.name = name;
+    [self didChange];
+}
+
+- (void)setSmartRules:(SLSmartRules *)rules ofPlaylist:(SLPlaylist *)playlist
+{
+    playlist.smartRules = rules;
+    if (playlist.foreignSmart) {
+        // Its old rules data would contradict the new rules in every reader
+        playlist.foreignSmart = NO;
+        [playlist.extraProperties removeObjectForKey:@"Smart Info"];
+        [playlist.extraProperties removeObjectForKey:@"Smart Criteria"];
+    }
+    [self fillSmartPlaylist:playlist];
+    [self didChange];
+}
+
+- (NSString *)uniquePlaylistName:(NSString *)base
+{
+    NSMutableSet *names = [NSMutableSet set];
+    for (SLPlaylist *p in _playlists) {
+        if (p.name) {
+            [names addObject:p.name];
+        }
+    }
+    if (![names containsObject:base]) {
+        return base;
+    }
+    NSUInteger n = 2;
+    while ([names containsObject:[NSString stringWithFormat:@"%@ %lu", base, (unsigned long)n]]) {
+        n++;
+    }
+    return [NSString stringWithFormat:@"%@ %lu", base, (unsigned long)n];
+}
+
+- (void)fillSmartPlaylist:(SLPlaylist *)playlist
+{
+    if (!playlist.smartRules) {
+        return;
+    }
+    NSArray *tracks = [playlist.smartRules tracksMatchingTracks:_tracks now:[NSDate date]
+                                                           seed:playlist.persistentID];
+    NSMutableArray *ids = [NSMutableArray arrayWithCapacity:[tracks count]];
+    for (SLTrack *t in tracks) {
+        [ids addObject:@(t.trackID)];
+    }
+    playlist.trackIDs = ids;
+}
+
+- (void)refreshSmartPlaylists
+{
+    for (SLPlaylist *p in _playlists) {
+        if (p.smartRules.liveUpdating) {
+            [self fillSmartPlaylist:p];
+        }
+    }
+}
+
+- (NSArray *)tracksOfPlaylist:(SLPlaylist *)playlist
+{
+    NSMutableArray *tracks = [NSMutableArray arrayWithCapacity:[playlist.trackIDs count]];
+    for (NSNumber *n in playlist.trackIDs) {
+        SLTrack *t = _tracksByID[n];
+        if (t) {
+            [tracks addObject:t];
+        }
+    }
+    return tracks;
+}
+
+- (void)addTracks:(NSArray *)tracks toPlaylist:(SLPlaylist *)playlist atIndex:(NSUInteger)index
+{
+    if ([playlist isSmart] || [tracks count] == 0) {
+        return;
+    }
+    NSMutableArray *ids = [NSMutableArray array];
+    for (SLTrack *t in tracks) {
+        if (_tracksByID[@(t.trackID)] == t) {
+            [ids addObject:@(t.trackID)];
+        }
+    }
+    if (index > [playlist.trackIDs count]) {
+        index = [playlist.trackIDs count];
+    }
+    [playlist.trackIDs insertObjects:ids
+                           atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(index, [ids count])]];
+    [self didChange];
+}
+
+- (void)removeRows:(NSIndexSet *)rows fromPlaylist:(SLPlaylist *)playlist
+{
+    if ([playlist isSmart]) {
+        return;
+    }
+    NSMutableIndexSet *valid = [rows mutableCopy];
+    [valid removeIndexesInRange:NSMakeRange([playlist.trackIDs count], NSNotFound - [playlist.trackIDs count])];
+    [playlist.trackIDs removeObjectsAtIndexes:valid];
+    [self didChange];
+}
+
+- (void)moveRows:(NSIndexSet *)rows inPlaylist:(SLPlaylist *)playlist toIndex:(NSUInteger)index
+{
+    if ([playlist isSmart] || [rows count] == 0) {
+        return;
+    }
+    NSMutableArray *ids = playlist.trackIDs;
+    if ([rows lastIndex] >= [ids count]) {
+        return;
+    }
+    NSArray *moving = [ids objectsAtIndexes:rows];
+    // Rows above the drop point move it up as they leave
+    NSUInteger above = [rows countOfIndexesInRange:NSMakeRange(0, MIN(index, [ids count]))];
+    [ids removeObjectsAtIndexes:rows];
+    NSUInteger at = MIN(index - above, [ids count]);
+    [ids insertObjects:moving
+             atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(at, [moving count])]];
+    [self didChange];
+}
+
+@end

@@ -1,0 +1,154 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/* t_SLViewState.m - what the window shows for a state: the transport
+ * buttons, the status display, the empty list's message and its rows,
+ * the views of each source, and the repeat button.  Headless. */
+
+#import <Foundation/Foundation.h>
+#import "Testing.h"
+#import "SLViewState.h"
+
+static SLViewInputs *inputs(void)
+{
+  SLViewInputs *in = [[SLViewInputs new] autorelease];
+  in.playbackState = PlayerPlaybackEmpty;
+  in.source = SLSourceMusic;
+  in.viewMode = SLViewModeList;
+  return in;
+}
+
+static SLViewInputs *playing(void)
+{
+  SLViewInputs *in = inputs();
+  in.playbackState = PlayerPlaybackPlaying;
+  in.nowPlayingTitle = @"Tide";
+  in.nowPlayingArtist = @"Harbor";
+  in.nowPlayingAlbum = @"Coast";
+  in.position = 65;
+  in.duration = 200;
+  in.hasNext = YES;
+  in.rowCount = 10;
+  in.sourceCount = 10;
+  return in;
+}
+
+int main(void)
+{
+  NSAutoreleasePool *arp = [NSAutoreleasePool new];
+
+  START_SET("idle")
+    SLViewState *s = [SLViewState stateWithInputs: inputs()];
+    PASS(!s.playShowsPause && !s.playEnabled && !s.nextEnabled && !s.previousEnabled,
+         "an empty library has nothing to play");
+    PASS_EQUAL(s.displayTitle, @"SoundLibrary", "the display names the program");
+    PASS(s.displaySubtitle == nil && !s.showsPosition, "and shows no position");
+    SLViewInputs *in = inputs();
+    in.rowCount = 3;
+    in.sourceCount = 3;
+    PASS([SLViewState stateWithInputs: in].playEnabled, "with songs listed, play starts them");
+  END_SET("idle")
+
+  START_SET("playing")
+    SLViewState *s = [SLViewState stateWithInputs: playing()];
+    PASS(s.playShowsPause && [s.playTitle isEqual: @"Pause"], "play turns into pause");
+    PASS(s.nextEnabled && s.previousEnabled, "next and previous work");
+    PASS_EQUAL(s.displayTitle, @"Tide", "the song on the first line");
+    PASS_EQUAL(s.displaySubtitle, @"Harbor", "the artist on the second");
+    SLViewInputs *in = playing();
+    in.subtitleTick = 1;
+    PASS_EQUAL([SLViewState stateWithInputs: in].displaySubtitle, @"Coast",
+               "then the album, in turn");
+    PASS_EQUAL(s.elapsedText, @"1:05", "the time played");
+    PASS_EQUAL(s.remainingText, @"3:20", "and the length");
+    in.showsRemaining = YES;
+    PASS_EQUAL([SLViewState stateWithInputs: in].remainingText, @"-2:15",
+               "or the time left, when clicked");
+    PASS(s.showsPosition && s.seekEnabled && s.seekMax == 200 && s.seekValue == 65,
+         "the position bar can seek");
+    in = playing();
+    in.playbackState = PlayerPlaybackPaused;
+    s = [SLViewState stateWithInputs: in];
+    PASS(!s.playShowsPause && s.seekEnabled, "paused: play again, still seekable");
+    in.playbackState = PlayerPlaybackOpening;
+    s = [SLViewState stateWithInputs: in];
+    PASS(s.playShowsPause && !s.seekEnabled && [s.displaySubtitle isEqual: @"Opening..."],
+         "opening: no seeking yet");
+    in.pausePending = YES;
+    PASS(![SLViewState stateWithInputs: in].playShowsPause, "unless pause was pressed meanwhile");
+    in = playing();
+    in.live = YES;
+    in.duration = 0;
+    s = [SLViewState stateWithInputs: in];
+    PASS(!s.seekEnabled && [s.remainingText isEqual: @"Live"], "a live stream has no length");
+    in = playing();
+    in.buffering = YES;
+    PASS_EQUAL([SLViewState stateWithInputs: in].displaySubtitle, @"Buffering...", "buffering");
+    in = playing();
+    in.playbackState = PlayerPlaybackStopped;
+    in.errorText = @"The file cannot be read";
+    s = [SLViewState stateWithInputs: in];
+    PASS_EQUAL(s.displaySubtitle, @"The file cannot be read", "a failure is shown in the display");
+    in.position = 500;
+    in.errorText = nil;
+    in.playbackState = PlayerPlaybackPlaying;
+    PASS([SLViewState stateWithInputs: in].seekValue == 200, "the position never passes the end");
+  END_SET("playing")
+
+  START_SET("the empty list")
+    SLViewInputs *in = inputs();
+    SLViewState *s = [SLViewState stateWithInputs: in];
+    PASS([s.emptyMessage hasPrefix: @"Your music library is empty."], "an empty library says how to fill it");
+    PASS(!s.alternatingRows, "and has no row stripes under the message");
+    in.source = SLSourcePlaylist;
+    PASS([[SLViewState stateWithInputs: in].emptyMessage hasPrefix: @"This playlist is empty."],
+         "an empty playlist says songs can be dragged there");
+    in.source = SLSourceSmartPlaylist;
+    PASS([[SLViewState stateWithInputs: in].emptyMessage rangeOfString: @"rules"].location != NSNotFound,
+         "an empty smart playlist names its rules");
+    in.source = SLSourceMusic;
+    in.sourceCount = 5;
+    in.searchText = @"zzz";
+    PASS_EQUAL([SLViewState stateWithInputs: in].emptyMessage, @"No items match \"zzz\".",
+               "a search without results says so");
+    in.rowCount = 2;
+    s = [SLViewState stateWithInputs: in];
+    PASS(s.emptyMessage == nil && s.alternatingRows, "rows: stripes, no message");
+  END_SET("the empty list")
+
+  START_SET("views and status")
+    SLViewInputs *in = playing();
+    in.viewMode = SLViewModeFlow;
+    in.browserWanted = YES;
+    in.shownSeconds = 3.2 * 86400;
+    in.shownBytes = (long long)(5.6 * 1024 * 1024 * 1024);
+    SLViewState *s = [SLViewState stateWithInputs: in];
+    PASS(s.showsFlow && !s.showsGrid && s.showsBrowser, "Album Flow over the list, with the browser");
+    PASS_EQUAL(s.statusLine, @"10 songs, 3.2 days, 5.6 GB", "the status line");
+    in.viewMode = SLViewModeGrid;
+    PASS([SLViewState stateWithInputs: in].showsGrid, "the album grid");
+    in.source = SLSourceRadio;
+    s = [SLViewState stateWithInputs: in];
+    PASS(!s.showsGrid && !s.showsFlow && !s.showsBrowser && !s.viewModesEnabled,
+         "radio is a plain list");
+    PASS_EQUAL(s.statusLine, @"10 stations", "of stations");
+    PASS_EQUAL(s.searchPlaceholder, @"Search Stations", "searched as such");
+  END_SET("views and status")
+
+  START_SET("repeat")
+    PASS(SLRepeatModeAfter(SLRepeatOff) == SLRepeatAll && SLRepeatModeAfter(SLRepeatAll) == SLRepeatOne
+         && SLRepeatModeAfter(SLRepeatOne) == SLRepeatOff, "off, all, one, off");
+    SLViewInputs *in = inputs();
+    in.repeatMode = SLRepeatOne;
+    in.shuffle = YES;
+    SLViewState *s = [SLViewState stateWithInputs: in];
+    PASS(s.repeatMode == SLRepeatOne && s.shuffleOn, "the buttons show the modes");
+    PASS_EQUAL(s.repeatToolTip, @"Repeat the current song", "and say what they do");
+  END_SET("repeat")
+
+  [arp release];
+  return 0;
+}

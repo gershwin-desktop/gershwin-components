@@ -1,0 +1,115 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#ifndef SLViewState_h
+#define SLViewState_h
+
+#import <Foundation/Foundation.h>
+#import "PlayerPlaybackMachine.h"
+
+/// What the source list has chosen.
+typedef NS_ENUM(NSInteger, SLSourceKind) {
+    SLSourceMusic,
+    SLSourcePodcasts,
+    SLSourceRadio,
+    SLSourcePlaylist,
+    SLSourceSmartPlaylist
+};
+
+/// How the songs are shown.  The raw values are kept in the defaults.
+typedef NS_ENUM(NSInteger, SLViewMode) {
+    SLViewModeList,
+    SLViewModeGrid,
+    SLViewModeFlow
+};
+
+/// The raw values are kept in the defaults.
+typedef NS_ENUM(NSInteger, SLRepeatMode) {
+    SLRepeatOff,
+    SLRepeatAll,
+    SLRepeatOne
+};
+
+/// The next repeat mode for a click on the repeat button: off, all, one.
+SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode);
+
+/// Everything the window shows depends on.
+@interface SLViewInputs : NSObject
+@property (nonatomic, assign) PlayerPlaybackState playbackState;
+@property (nonatomic, assign) BOOL pausePending;
+@property (nonatomic, assign) BOOL buffering;
+@property (nonatomic, assign) BOOL hasNext;
+@property (nonatomic, assign) BOOL hasPrevious;
+@property (nonatomic, copy) NSString *errorText;
+
+@property (nonatomic, copy) NSString *nowPlayingTitle;
+@property (nonatomic, copy) NSString *nowPlayingArtist;
+@property (nonatomic, copy) NSString *nowPlayingAlbum;
+/// A live stream: no length, no seeking.
+@property (nonatomic, assign) BOOL live;
+@property (nonatomic, assign) NSTimeInterval position;
+@property (nonatomic, assign) NSTimeInterval duration;
+/// The right-hand time counts down what is left rather than the length.
+@property (nonatomic, assign) BOOL showsRemaining;
+/// Which of artist and album the second line shows; it changes every
+/// few seconds, as there is room for one only.
+@property (nonatomic, assign) NSUInteger subtitleTick;
+
+@property (nonatomic, assign) SLSourceKind source;
+@property (nonatomic, copy) NSString *sourceName;
+@property (nonatomic, assign) SLViewMode viewMode;
+@property (nonatomic, assign) BOOL browserWanted;
+@property (nonatomic, assign) BOOL artworkWanted;
+@property (nonatomic, copy) NSString *searchText;
+/// Rows shown, and the songs of the source before search and browser.
+@property (nonatomic, assign) NSUInteger rowCount;
+@property (nonatomic, assign) NSUInteger sourceCount;
+@property (nonatomic, assign) NSTimeInterval shownSeconds;
+@property (nonatomic, assign) long long shownBytes;
+@property (nonatomic, assign) BOOL hasSelection;
+
+@property (nonatomic, assign) BOOL shuffle;
+@property (nonatomic, assign) SLRepeatMode repeatMode;
+@end
+
+/// What the window shows for the inputs: a pure function of them, so
+/// every case is tested without a window.
+@interface SLViewState : NSObject
+@property (nonatomic, readonly) BOOL playShowsPause;
+@property (nonatomic, readonly) NSString *playTitle;
+@property (nonatomic, readonly) BOOL playEnabled;
+@property (nonatomic, readonly) BOOL nextEnabled;
+@property (nonatomic, readonly) BOOL previousEnabled;
+
+/// The status display: two lines, the times and the position bar.
+@property (nonatomic, readonly) NSString *displayTitle;
+@property (nonatomic, readonly) NSString *displaySubtitle;
+@property (nonatomic, readonly) NSString *elapsedText;
+@property (nonatomic, readonly) NSString *remainingText;
+@property (nonatomic, readonly) BOOL showsPosition;
+@property (nonatomic, readonly) BOOL seekEnabled;
+@property (nonatomic, readonly) double seekMax;
+@property (nonatomic, readonly) double seekValue;
+
+/// nil while the list has rows.
+@property (nonatomic, readonly) NSString *emptyMessage;
+@property (nonatomic, readonly) BOOL alternatingRows;
+@property (nonatomic, readonly) BOOL showsBrowser;
+@property (nonatomic, readonly) BOOL showsFlow;
+@property (nonatomic, readonly) BOOL showsGrid;
+@property (nonatomic, readonly) BOOL showsArtwork;
+@property (nonatomic, readonly) BOOL viewModesEnabled;
+@property (nonatomic, readonly) BOOL browserEnabled;
+@property (nonatomic, readonly) NSString *statusLine;
+@property (nonatomic, readonly) NSString *searchPlaceholder;
+@property (nonatomic, readonly) BOOL shuffleOn;
+@property (nonatomic, readonly) SLRepeatMode repeatMode;
+@property (nonatomic, readonly) NSString *repeatToolTip;
+
++ (instancetype)stateWithInputs:(SLViewInputs *)inputs;
+@end
+
+#endif /* SLViewState_h */

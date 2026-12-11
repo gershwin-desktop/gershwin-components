@@ -1,0 +1,33 @@
+#
+# Copyright (c) 2026 Simon Peter
+#
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Settings for SoundLibrary's unit tests.  gnustep-tests regenerates
+# GNUmakefile on every run, so everything a tool needs beyond its own
+# t_*.m lives here.  Run them with "gnustep-tests --sequential ." (the
+# tools share sources), headless.  The model is ARC and Foundation only;
+# the test tools stay MRC, as Testing.h expects; Player's engine is MRC.
+#
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+SL_MODEL = \
+	../Sources/Model/SLTrack.m \
+	../Sources/Model/SLPlaylist.m \
+	../Sources/Model/SLSmartRules.m \
+	../Sources/Model/SLLibrary.m \
+	../Sources/Model/SLLibraryFormat.m \
+	../Sources/Model/SLTagMapping.m \
+	../Sources/Model/SLSongList.m \
+	../Sources/Model/SLFormat.m \
+	../Sources/Model/SLViewState.m
+
+$(foreach t,$(TEST_TOOL_NAME),$(eval $(t)_OBJC_FILES += $(SL_MODEL)))
+$(foreach f,$(SL_MODEL),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
+
+ADDITIONAL_INCLUDE_DIRS += -I../Sources/Model -I../../Player
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
+
+# Play order is tested through Player's own engine, with a fake player
+t_SLPlayOrder_OBJC_FILES += ../../Player/PlayerSession.m ../../Player/PlayerPlaybackMachine.m \
+	../../Player/PlayerPlaylist.m ../../Player/PlayerAsync.m
