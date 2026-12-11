@@ -38,6 +38,7 @@
     [library.children addObject:[self itemWithKind:SLSourceMusic title:@"Music"]];
     [library.children addObject:[self itemWithKind:SLSourcePodcasts title:@"Podcasts"]];
     [library.children addObject:[self itemWithKind:SLSourceRadio title:@"Radio"]];
+    [library.children addObject:[self itemWithKind:SLSourceComingUp title:@"Coming Up"]];
     SLSourceItem *playlists = [self groupWithTitle:@"PLAYLISTS"];
     self.sourceGroups = [NSMutableArray arrayWithObjects:library, playlists, nil];
     NSArray *open = [[NSUserDefaults standardUserDefaults] arrayForKey:@"SoundLibraryOpenFolders"];
@@ -190,10 +191,12 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
         [self reloadStreams];
         [self updateView];
         [self layoutContent];
+        [self reloadCovers];
         return;
     }
-    // A playlist is shown in its own order; the library by artist
-    if (item.kind == SLSourcePlaylist) {
+    // A playlist is shown in its own order, what is coming up in the
+    // order it plays; the library by artist
+    if (item.kind == SLSourcePlaylist || item.kind == SLSourceComingUp) {
         self.sortKey = SLColumnPlaylistOrder;
         self.sortAscending = YES;
     } else if ([self.sortKey isEqual:SLColumnPlaylistOrder]) {
@@ -206,9 +209,7 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
     [self reloadSongs];
     [self.songTable scrollRowToVisible:0];
     [self layoutContent];
-    if ([self.viewState showsFlow]) {
-        [self reloadFlow];
-    }
+    [self reloadCovers];
 }
 
 #pragma mark - NSOutlineViewDataSource
@@ -324,6 +325,9 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
             break;
         case SLSourceFolder:
             glyph = @"folder";
+            break;
+        case SLSourceComingUp:
+            glyph = @"comingUp";
             break;
         }
     }

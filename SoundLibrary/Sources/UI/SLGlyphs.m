@@ -244,6 +244,13 @@ static void noteAt(NSRect r)
         [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(x + w * 0.16, y + h * 0.22, w * 0.34, h * 0.34)] fill];
         NSRectFill(NSMakeRect(x + w * 0.58, y + h * 0.44, w * 0.26, MAX(1, h * 0.06)));
         NSRectFill(NSMakeRect(x + w * 0.58, y + h * 0.32, w * 0.26, MAX(1, h * 0.06)));
+    } else if ([name isEqual:@"comingUp"]) {
+        // A list with a play mark at the song that comes next
+        triangle(NSMakeRect(x + w * 0.04, y + h * 0.56, w * 0.26, h * 0.3), YES);
+        int i;
+        for (i = 0; i < 3; i++) {
+            NSRectFill(NSMakeRect(x + w * 0.38, y + h * (0.66 - i * 0.24), w * 0.56, MAX(1.5, h * 0.1)));
+        }
     } else if ([name isEqual:@"playlist"]) {
         int i;
         for (i = 0; i < 3; i++) {

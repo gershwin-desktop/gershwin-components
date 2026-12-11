@@ -41,6 +41,9 @@ ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
 t_SLPlayOrder_OBJC_FILES += ../../Player/PlayerSession.m ../../Player/PlayerPlaybackMachine.m \
 	../../Player/PlayerPlaylist.m ../../Player/PlayerAsync.m
 
+# The covers of podcasts and stations are made from Player's own objects
+t_SLCovers_OBJC_FILES += ../../Player/Podcast.m ../../Player/RadioStation.m
+
 # Converting and writing tags run through FFmpeg on files the tool makes
 t_SLTagWriter_OBJC_FILES += ../Sources/Import/SLConverter.m ../Sources/Import/SLTagWriter.m
 ../Sources/Import/SLConverter.m_FILE_FLAGS += -fobjc-arc

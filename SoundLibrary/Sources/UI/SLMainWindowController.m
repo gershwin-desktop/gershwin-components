@@ -25,6 +25,7 @@
 #import "SLPodcastCenter.h"
 #import "PodcastManager.h"
 #import "AppearanceMetrics.h"
+#import "SLCovers.h"
 
 NSString *const SLTrackIDsPboardType = @"io.github.gershwin-desktop.SoundLibrary.TrackIDs";
 NSString *const SLPlaylistsPboardType = @"io.github.gershwin-desktop.SoundLibrary.Playlists";
@@ -34,6 +35,13 @@ static const CGFloat kBottomBarHeight = 30.0;
 static const CGFloat kSourceWidth = 190.0;
 static NSString *const kViewModesKey = @"SoundLibraryViewModes";
 static const CGFloat kFlowCaptionHeight = 34;
+static NSString *const kPaneFractionsKey = @"SoundLibraryPaneFractions";
+static const CGFloat kPaneDividerHeight = 8;
+// The least the covers above the divider and the list below it keep
+static const CGFloat kMinFlowHeight = 160;
+static const CGFloat kMinGridHeight = 190;
+static const CGFloat kMinShowsHeight = 60;
+static const CGFloat kMinListHeight = 80;
 static const CGFloat kBrowserHeight = 150.0;
 static const CGFloat kDisplayWidth = 400.0;
 static const NSTimeInterval kSubtitleInterval = 3.0;
@@ -69,6 +77,37 @@ static NSColor *SLBarGradientTopColor(void)
     [[NSColor gridColor] set];
     NSRectFill(_hairlineAtTop ? NSMakeRect(0, NSMaxY(b) - 1, NSWidth(b), 1)
                               : NSMakeRect(0, 0, NSWidth(b), 1));
+}
+
+@end
+
+@implementation SLPaneDivider
+
+- (void)drawRect:(NSRect)rect
+{
+    NSRect b = [self bounds];
+    NSGradient *g = [[NSGradient alloc] initWithStartingColor:SLBarGradientBottomColor()
+                                                  endingColor:SLBarGradientTopColor()];
+    [g drawInRect:b angle:90.0];
+    [[NSColor gridColor] set];
+    NSRectFill(NSMakeRect(0, 0, NSWidth(b), 1));
+    NSRectFill(NSMakeRect(0, NSMaxY(b) - 1, NSWidth(b), 1));
+    // A dimple in the middle says it can be dragged
+    [[NSColor colorWithCalibratedWhite:0.45 alpha:1] set];
+    NSRectFill(NSMakeRect(floor(NSMidX(b)) - 1, floor(NSMidY(b)) - 1, 3, 3));
+}
+
+- (void)resetCursorRects
+{
+    [self addCursorRect:[self bounds] cursor:[NSCursor resizeUpDownCursor]];
+}
+
+- (void)mouseDragged:(NSEvent *)event
+{
+    if (_moved) {
+        NSPoint p = [[self superview] convertPoint:[event locationInWindow] fromView:nil];
+        _moved(p.y - NSHeight([self bounds]) / 2);
+    }
 }
 
 @end
@@ -114,6 +153,8 @@ static NSString *SLSafeExportName(NSString *name)
             _viewModes[@"Music"] = @([defaults integerForKey:@"SoundLibraryViewMode"]);
         }
         _viewMode = SLStoredViewMode(_viewModes, @"Music", SLViewModeList);
+        _paneFractions = [[defaults dictionaryForKey:kPaneFractionsKey] mutableCopy]
+            ?: [NSMutableDictionary dictionary];
         _browserWanted = [defaults boolForKey:@"SoundLibraryShowsBrowser"];
         _artworkWanted = [defaults objectForKey:@"SoundLibraryShowsArtwork"]
             ? [defaults boolForKey:@"SoundLibraryShowsArtwork"] : YES;
@@ -426,9 +467,7 @@ static NSString *SLSafeExportName(NSString *name)
     [[_sourceList tableColumns][0] setWidth:MAX(60, NSWidth(src) - 20)];
 
     NSRect b = [_contentPane bounds];
-    CGFloat y = 0;
-    BOOL radio = _selectedSource.kind == SLSourceRadio;
-    BOOL podcasts = _selectedSource.kind == SLSourcePodcasts;
+    CGFloat y = [self paneTop];
     BOOL browser = [_viewState showsBrowser];
     [_browserPane setHidden:!browser];
     if (browser) {
@@ -446,31 +485,105 @@ static NSString *SLSafeExportName(NSString *name)
             [scroll setFrame:NSMakeRect(i * w, 0, width, kBrowserHeight - 1)];
             [scroll setHidden:NO];
         }
-        y = kBrowserHeight;
     }
-    BOOL flow = [_viewState showsFlow];
+
+    // The covers (or the podcasts' list) above the divider, the list below
+    NSString *top = [self paneAboveDivider];
+    NSView *list = [self listBelowDivider];
+    CGFloat rest = NSHeight(b) - y;
+    CGFloat coverHeight = 0;
+    if (top && list) {
+        coverHeight = SLCoverPaneHeight(rest - kPaneDividerHeight, [_paneFractions[top] doubleValue],
+                                        [self minimumHeightAbove:top], kMinListHeight);
+    } else if (top) {
+        coverHeight = rest;
+    }
+    BOOL flow = [top isEqual:@"Flow"];
     NSRect flowFrame = NSMakeRect(-2, -2, 1, 1);
     if (flow) {
-        CGFloat h = floor(MAX(160, (NSHeight(b) - y) * 0.45));
-        flowFrame = NSMakeRect(0, y, NSWidth(b), h);
-        y += h;
-        [_flowCaption setFrame:NSMakeRect(0, y, NSWidth(b), kFlowCaptionHeight)];
-        y += kFlowCaptionHeight;
+        flowFrame = NSMakeRect(0, y, NSWidth(b), MAX(1, coverHeight - kFlowCaptionHeight));
+        [_flowCaption setFrame:NSMakeRect(0, y + NSHeight(flowFrame), NSWidth(b), kFlowCaptionHeight)];
     }
     [_flowCaption setHidden:!flow];
     [self setFlowFrame:flowFrame];
+    BOOL grid = [top isEqual:@"Grid"];
+    [_gridScroll setHidden:!grid];
+    if (grid) {
+        [_gridScroll setFrame:NSMakeRect(0, y, NSWidth(b), coverHeight)];
+        [_gridView fitToScrollView];
+    }
+    BOOL shows = [top isEqual:@"Shows"];
+    [_showScroll setHidden:!shows];
+    if (shows) {
+        [_showScroll setFrame:NSMakeRect(0, y, NSWidth(b), coverHeight)];
+    }
+    y += coverHeight;
+    [_paneDivider setHidden:!(top && list)];
+    if (top && list) {
+        [_paneDivider setFrame:NSMakeRect(0, y, NSWidth(b), kPaneDividerHeight)];
+        y += kPaneDividerHeight;
+    }
+    NSRect below = NSMakeRect(0, y, NSWidth(b), MAX(0, NSHeight(b) - y));
+    for (NSView *v in @[_songScroll, _stationScroll, _episodeScroll]) {
+        [v setHidden:v != list];
+    }
+    [list setFrame:below];
+}
 
-    NSRect rest = NSMakeRect(0, y, NSWidth(b), NSHeight(b) - y);
-    BOOL grid = [_viewState showsGrid];
-    [_songScroll setHidden:grid || radio || podcasts];
-    [_gridScroll setHidden:!grid || radio || podcasts];
-    [_stationScroll setHidden:!radio];
-    [_podcastPane setHidden:!podcasts];
-    [_songScroll setFrame:rest];
-    [_gridScroll setFrame:rest];
-    [_stationScroll setFrame:rest];
-    [_podcastPane setFrame:rest];
-    [_gridView setAlbums:_albums];
+/// Where the panes start: below the browser when it is shown.
+- (CGFloat)paneTop
+{
+    return [_viewState showsBrowser] ? kBrowserHeight : 0;
+}
+
+/// What sits above the divider: Album Flow, the grid, the podcasts' list.
+- (NSString *)paneAboveDivider
+{
+    if ([_viewState showsFlow]) {
+        return @"Flow";
+    }
+    if ([_viewState showsGrid]) {
+        return @"Grid";
+    }
+    if (_selectedSource.kind == SLSourcePodcasts && ![_viewState showsAlbums]) {
+        return @"Shows";
+    }
+    return nil;
+}
+
+/// The list below the divider, nil where the covers fill the pane.
+- (NSView *)listBelowDivider
+{
+    switch (_selectedSource.kind) {
+    case SLSourceRadio:
+        return _stationScroll;
+    case SLSourcePodcasts:
+        return _episodeScroll;
+    default:
+        // The grid of albums fills the pane
+        return [_viewState showsGrid] ? nil : _songScroll;
+    }
+}
+
+- (CGFloat)minimumHeightAbove:(NSString *)top
+{
+    if ([top isEqual:@"Flow"]) {
+        return kMinFlowHeight;
+    }
+    return [top isEqual:@"Grid"] ? kMinGridHeight : kMinShowsHeight;
+}
+
+- (void)paneDividerMovedTo:(CGFloat)y
+{
+    NSString *top = [self paneAboveDivider];
+    CGFloat rest = NSHeight([_contentPane bounds]) - [self paneTop] - kPaneDividerHeight;
+    if (top == nil || rest <= 0) {
+        return;
+    }
+    double fraction = MAX(0.05, MIN(0.95, (y - [self paneTop]) / rest));
+    _paneFractions[top] = @(fraction);
+    [[NSUserDefaults standardUserDefaults] setObject:_paneFractions forKey:kPaneFractionsKey];
+    [self layoutContent];
 }
 
 // The carousel draws into an X window of its own that stays on screen
@@ -601,6 +714,7 @@ static NSString *SLSafeExportName(NSString *name)
     [[_searchField cell] setPlaceholderString:s.searchPlaceholder];
 
     [_viewModeControl setEnabled:s.viewModesEnabled];
+    [_viewModeControl setEnabled:s.albumViewEnabled forSegment:1];
     [_viewModeControl setSelectedSegment:s.showsAlbums ? 1 : s.showsGrid ? 2 : s.showsFlow ? 3 : 0];
     [_browserButton setEnabled:s.browserEnabled];
     [_browserButton setState:s.showsBrowser ? NSOnState : NSOffState];
@@ -617,12 +731,13 @@ static NSString *SLSafeExportName(NSString *name)
 
     [self updateArtwork];
     if (old == nil || old.showsBrowser != s.showsBrowser || old.showsFlow != s.showsFlow
-        || old.showsGrid != s.showsGrid || old.showsArtwork != s.showsArtwork) {
+        || old.showsGrid != s.showsGrid || old.showsAlbums != s.showsAlbums
+        || old.showsArtwork != s.showsArtwork) {
         [self layoutContent];
     }
-    if (old == nil || old.showsAlbums != s.showsAlbums) {
-        [self showAlbumColumn:s.showsAlbums];
-    }
+    // Each source has its own view: the columns follow the source too
+    [self showAlbumColumn:s.showsAlbums && !podcasts];
+    [self showGroupColumn:s.showsAlbums && podcasts inTable:_episodeTable title:@"Podcast"];
     [_songTable setNeedsDisplay:YES];
 }
 
@@ -653,6 +768,11 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (void)playbackDidChange
 {
+    // What is coming up moves on with every song
+    if (_selectedSource.kind == SLSourceComingUp
+        && ![[_playback upcomingTracks] isEqualToArray:_sourceTracks]) {
+        [self reloadSongs];
+    }
     [self updateView];
 }
 
@@ -803,15 +923,15 @@ static NSString *SLSafeExportName(NSString *name)
     _viewModes[[self viewModeKey]] = @(mode);
     [[NSUserDefaults standardUserDefaults] setObject:_viewModes forKey:kViewModesKey];
     if (regroup) {
-        // The rows change: the songs are grouped by album, or no longer
-        [self refilter];
+        // The rows change: grouped by album or podcast, or no longer
+        if (_selectedSource.kind == SLSourcePodcasts) {
+            [self reloadEpisodeRows];
+        } else {
+            [self refilter];
+        }
     }
     [self updateView];
-    if (mode == SLViewModeFlow) {
-        [self reloadFlow];
-    } else if (mode == SLViewModeGrid) {
-        [_gridView setAlbums:_albums];
-    }
+    [self reloadCovers];
 }
 
 - (void)viewModeChanged:(id)sender
@@ -1181,9 +1301,15 @@ static NSString *SLSafeExportName(NSString *name)
     if (_selectedSource.kind == SLSourceRadio || _selectedSource.kind == SLSourcePodcasts) {
         return @[];
     }
-    if ([_viewState showsGrid] && [_gridView selectedIndex] != NSNotFound
-        && [_gridView selectedIndex] < [_albums count]) {
-        return [[_albums[[_gridView selectedIndex]] tracks] copy];
+    if ([_viewState showsGrid] && [[_gridView selectedIndexes] count] > 0) {
+        // In the grid, the albums chosen are what is chosen
+        NSMutableArray *tracks = [NSMutableArray array];
+        [[_gridView selectedIndexes] enumerateIndexesUsingBlock:^(NSUInteger i, BOOL *stop) {
+            if (i < [self->_coverItems count]) {
+                [tracks addObjectsFromArray:[self->_coverItems[i] tracks]];
+            }
+        }];
+        return tracks;
     }
     return [self tracksForRows:[_songTable selectedRowIndexes]];
 }
@@ -1259,7 +1385,8 @@ static NSString *SLSafeExportName(NSString *name)
         return;
     }
     SLPlaylist *playlist = [self selectedPlaylist];
-    if (playlist && ([playlist isSmart] || playlist.folder)) {
+    // What is coming up is the play order's, not a list of the library's
+    if ((playlist && ([playlist isSmart] || playlist.folder)) || _selectedSource.kind == SLSourceComingUp) {
         NSBeep();
         return;
     }
@@ -1388,7 +1515,8 @@ static NSString *SLSafeExportName(NSString *name)
     }
     if (action == @selector(delete:)) {
         return ([_window firstResponder] == _sourceList && playlist)
-            || (songs && [[_songTable selectedRowIndexes] count] > 0 && ![playlist isSmart] && !playlist.folder);
+            || (songs && [[_songTable selectedRowIndexes] count] > 0 && ![playlist isSmart] && !playlist.folder
+                && _selectedSource.kind != SLSourceComingUp);
     }
     if (action == @selector(renamePlaylist:) || action == @selector(deletePlaylist:)
         || action == @selector(exportPlaylist:)) {
@@ -1405,8 +1533,8 @@ static NSString *SLSafeExportName(NSString *name)
         SLViewMode mode = action == @selector(showAsList:) ? SLViewModeList
             : action == @selector(showAsAlbums:) ? SLViewModeAlbum
             : action == @selector(showAsGrid:) ? SLViewModeGrid : SLViewModeFlow;
-        [item setState:_viewMode == mode ? NSOnState : NSOffState];
-        return songs;
+        [item setState:_viewState.viewMode == mode ? NSOnState : NSOffState];
+        return mode == SLViewModeAlbum ? _viewState.albumViewEnabled : _viewState.viewModesEnabled;
     }
     if (action == @selector(toggleBrowser:)) {
         [item setTitle:[_viewState showsBrowser] ? @"Hide Column Browser" : @"Show Column Browser"];
@@ -1434,6 +1562,7 @@ static NSString *SLSafeExportName(NSString *name)
     if (action == @selector(selectAll:)) {
         return songs && ![_viewState showsGrid];
     }
+
     return YES;
 }
 

@@ -12,24 +12,41 @@
 @class SLAlbumGridView;
 
 @protocol SLAlbumGridViewDelegate <NSObject>
+/// The cover at INDEX; nil while there is none to show yet.
 - (NSImage *)albumGridView:(SLAlbumGridView *)view imageForAlbumAtIndex:(NSUInteger)index;
 @optional
-- (void)albumGridView:(SLAlbumGridView *)view didSelectAlbumAtIndex:(NSUInteger)index;
-/// Double click or Return: play the album.
+/// The covers chosen changed by a click or a key.
+- (void)albumGridViewSelectionDidChange:(SLAlbumGridView *)view;
+/// Double click on a cover: play what it stands for.
 - (void)albumGridView:(SLAlbumGridView *)view playAlbumAtIndex:(NSUInteger)index;
+/// Return or Enter: play what is chosen.
+- (void)albumGridViewPlaySelection:(SLAlbumGridView *)view;
+/// The covers about to be drawn, so their pictures can be asked for.
+- (void)albumGridView:(SLAlbumGridView *)view willShowItemsInRange:(NSRange)range;
 @end
 
 /**
- * The albums as a grid of covers with title and artist beneath, filling
- * the width of the scroll view it sits in.
+ * Covers in a grid, title and subtitle beneath each and a badge on its
+ * corner where it has one, filling the width of the scroll view it sits
+ * in.  The items are SLCoverItem objects: albums, podcasts or stations.
  */
 @interface SLAlbumGridView : NSView
 @property (nonatomic, weak) id<SLAlbumGridViewDelegate> delegate;
-/// SLAlbum objects.
-@property (nonatomic, copy) NSArray *albums;
-@property (nonatomic, assign) NSUInteger selectedIndex;
+/// SLCoverItem objects.
+@property (nonatomic, copy) NSArray *items;
+/// Command and Shift clicks choose more than one cover.
+@property (nonatomic, assign) BOOL allowsMultipleSelection;
+/// The first cover chosen, NSNotFound for none.
+@property (nonatomic, readonly) NSUInteger selectedIndex;
+@property (nonatomic, readonly) NSIndexSet *selectedIndexes;
 @property (nonatomic, copy) NSString *emptyMessage;
+/// Chooses covers without telling the delegate.
+- (void)selectIndexes:(NSIndexSet *)indexes;
 - (void)scrollSelectionToVisible;
+/// Takes the width of the scroll view again after it was resized.
+- (void)fitToScrollView;
+/// Redraws the cover at INDEX (its picture arrived).
+- (void)reloadItemAtIndex:(NSUInteger)index;
 @end
 
 #endif /* SLAlbumGridView_h */

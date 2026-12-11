@@ -41,6 +41,8 @@
 /// The picture of an album, else a drawn stand-in.
 - (NSImage *)artworkForAlbum:(SLAlbum *)album;
 - (NSImage *)placeholderArtwork;
+/// The stand-in for a podcast without a picture (yet).
+- (NSImage *)placeholderPodcastArtwork;
 /// The pictures as the grid and Album Flow show them: read on first use
 /// and kept no larger than kSLThumbnailLimit, a few hundred at a time.
 - (NSImage *)thumbnailForTrack:(SLTrack *)track;

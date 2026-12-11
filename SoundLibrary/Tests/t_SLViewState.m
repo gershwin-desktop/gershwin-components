@@ -146,7 +146,24 @@ int main(void)
     in.viewMode = SLViewModeAlbum;
     s = [SLViewState stateWithInputs: in];
     PASS(s.showsAlbums && !s.showsGrid && !s.showsFlow, "the list grouped by album");
+    PASS(s.viewMode == SLViewModeAlbum && s.albumViewEnabled, "as chosen");
+    in.source = SLSourcePodcasts;
+    s = [SLViewState stateWithInputs: in];
+    PASS(s.showsAlbums && s.viewModesEnabled && !s.showsBrowser && !s.browserEnabled,
+         "podcasts by their episodes too, without a browser");
+    in.viewMode = SLViewModeFlow;
+    PASS([SLViewState stateWithInputs: in].showsFlow, "and in Album Flow");
+    in.source = SLSourceComingUp;
     in.viewMode = SLViewModeGrid;
+    s = [SLViewState stateWithInputs: in];
+    PASS(s.showsGrid && s.browserEnabled, "what is coming up, as covers");
+    in.rowCount = 0;
+    in.sourceCount = 0;
+    in.searchText = @"";
+    PASS([[SLViewState stateWithInputs: in].emptyMessage hasPrefix: @"Nothing is coming up."],
+         "nothing coming up says so");
+    in.rowCount = 10;
+    in.sourceCount = 10;
     in.source = SLSourceRadio;
     s = [SLViewState stateWithInputs: in];
     PASS(!s.showsGrid && !s.showsFlow && !s.showsBrowser && !s.viewModesEnabled,
@@ -169,6 +186,7 @@ int main(void)
   START_SET("the view of each source")
     PASS_EQUAL(SLViewModeKey(SLSourceMusic, nil), @"Music", "the music by its kind");
     PASS_EQUAL(SLViewModeKey(SLSourcePodcasts, @"X"), @"Podcasts", "podcasts too, whatever the ID");
+    PASS_EQUAL(SLViewModeKey(SLSourceComingUp, nil), @"Coming Up", "and what is coming up");
     PASS_EQUAL(SLViewModeKey(SLSourcePlaylist, @"A1B2"), @"Playlist A1B2", "a playlist by its ID");
     PASS_EQUAL(SLViewModeKey(SLSourceSmartPlaylist, @"C3"), @"Playlist C3", "smart ones alike");
     PASS_EQUAL(SLViewModeKey(SLSourceFolder, @"D4"), @"Playlist D4", "and folders");

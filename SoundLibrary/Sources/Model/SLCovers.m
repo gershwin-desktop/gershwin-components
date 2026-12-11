@@ -5,6 +5,9 @@
  */
 
 #import "SLCovers.h"
+#import "SLSongList.h"
+#import "Podcast.h"
+#import "RadioStation.h"
 #include <math.h>
 
 NSSize SLThumbnailSize(NSSize size, CGFloat limit)
@@ -112,3 +115,84 @@ NSRange SLCoverRange(NSUInteger selected, NSUInteger count, NSUInteger radius)
 }
 
 @end
+
+@implementation SLCoverItem
+
++ (instancetype)itemWithTitle:(NSString *)title subtitle:(NSString *)subtitle
+                        badge:(NSString *)badge object:(id)object
+{
+    SLCoverItem *item = [[self alloc] init];
+    item->_title = [title copy];
+    item->_subtitle = [subtitle copy];
+    item->_badge = [badge copy];
+    item->_object = object;
+    return item;
+}
+
+@end
+
+NSArray *SLCoverItemsOfAlbums(NSArray *albums)
+{
+    NSMutableArray *items = [NSMutableArray arrayWithCapacity:[albums count]];
+    for (SLAlbum *album in albums) {
+        SLCoverItem *item = [SLCoverItem itemWithTitle:[album.title length] ? album.title : @"Unknown Album"
+                                              subtitle:[album.artist length] ? album.artist : @"Unknown Artist"
+                                                 badge:nil object:album];
+        item.tracks = album.tracks;
+        [items addObject:item];
+    }
+    return items;
+}
+
+NSString *SLUnplayedBadge(NSInteger count)
+{
+    return count > 0 ? [NSString stringWithFormat:@"%ld", (long)count] : nil;
+}
+
+NSArray *SLCoverItemsOfPodcasts(NSArray *shows, NSInteger (^unplayed)(id show))
+{
+    NSMutableArray *items = [NSMutableArray arrayWithCapacity:[shows count]];
+    for (Podcast *show in shows) {
+        NSString *title = [[show name] length] ? [show name] : [show feedURL];
+        [items addObject:[SLCoverItem itemWithTitle:title ?: @"Podcast" subtitle:[show artistName] ?: @""
+                                              badge:unplayed ? SLUnplayedBadge(unplayed(show)) : nil
+                                             object:show]];
+    }
+    return items;
+}
+
+NSArray *SLCoverItemsOfStations(NSArray *stations)
+{
+    NSMutableArray *items = [NSMutableArray arrayWithCapacity:[stations count]];
+    for (RadioStation *station in stations) {
+        NSString *name = [[station name] length] ? [station name] : @"Radio Station";
+        [items addObject:[SLCoverItem itemWithTitle:name subtitle:[station subtext] ?: @""
+                                              badge:nil object:station]];
+    }
+    return items;
+}
+
+NSUInteger SLIndexOfCoverObject(NSArray *items, id object)
+{
+    if (object == nil) {
+        return NSNotFound;
+    }
+    return [items indexOfObjectPassingTest:^BOOL(SLCoverItem *item, NSUInteger i, BOOL *stop) {
+        return [item.object isEqual:object];
+    }];
+}
+
+CGFloat SLCoverPaneHeight(CGFloat height, double fraction, CGFloat minCovers, CGFloat minList)
+{
+    if (height <= 0) {
+        return 0;
+    }
+    if (!(fraction > 0 && fraction < 1)) {
+        fraction = 0.45;
+    }
+    if (height < minCovers + minList) {
+        // No room for both minimums: share what there is by the fraction
+        return floor(height * fraction);
+    }
+    return floor(MAX(minCovers, MIN(height - minList, height * fraction)));
+}

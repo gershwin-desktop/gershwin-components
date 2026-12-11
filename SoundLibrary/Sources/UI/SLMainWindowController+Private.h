@@ -17,6 +17,7 @@
 
 @class SLLibrary;
 @class SLAlbumRowLayout;
+@class SLCoverItem;
 
 /// The top and bottom bars: a quiet gray gradient with a hairline on the
 /// side that meets the list.
@@ -24,8 +25,17 @@
 @property (nonatomic, assign) BOOL hairlineAtTop;
 @end
 
+/// The bar between the covers and the list beneath them, dragged to
+/// share the height between the two.
+@interface SLPaneDivider : NSView
+/// Called while dragging with where the divider should go, in the
+/// coordinates of its superview.
+@property (nonatomic, copy) void (^moved)(CGFloat y);
+@end
+
 @class SLPodcastCenter;
 @class PodcastEpisode;
+@class Podcast;
 @class SLPlaylist;
 
 /// The pasteboard type of songs dragged within the program: track IDs.
@@ -93,9 +103,14 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) SLAlbumGridView *gridView;
 @property (nonatomic, strong) NSScrollView *stationScroll;
 @property (nonatomic, strong) SLSongTableView *stationTable;
-@property (nonatomic, strong) NSView *podcastPane;
+@property (nonatomic, strong) NSScrollView *showScroll;
+@property (nonatomic, strong) NSScrollView *episodeScroll;
 @property (nonatomic, strong) SLSongTableView *showTable;
 @property (nonatomic, strong) SLSongTableView *episodeTable;
+@property (nonatomic, strong) SLPaneDivider *paneDivider;
+/// What sits above the divider ("Flow", "Grid", "Shows") -> the share of
+/// the height it had last.
+@property (nonatomic, strong) NSMutableDictionary *paneFractions;
 @property (nonatomic, strong) SLPodcastCenter *podcastCenter;
 @property (nonatomic, strong) NSTimer *podcastTimer;
 /// The search text the list was last filtered with.
@@ -134,6 +149,8 @@ extern NSString *const SLPlaylistsPboardType;
 /// The Album view's rows by album, nil in the other views.
 @property (nonatomic, strong) SLAlbumRowLayout *albumLayout;
 @property (nonatomic, copy) NSArray *albums;           // of the rows, for flow and grid
+/// What the grid and Album Flow show for the source (SLCoverItem).
+@property (nonatomic, copy) NSArray *coverItems;
 @property (nonatomic, copy) NSString *sortKey;
 @property (nonatomic, assign) BOOL sortAscending;
 @property (nonatomic, assign) SLViewMode viewMode;
@@ -150,7 +167,12 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, assign) BOOL refilteringBrowser;
 @property (nonatomic, strong) NSIndexSet *draggedRows;
 @property (nonatomic, strong) NSArray *podcastShows;     // what the show list lists
-@property (nonatomic, strong) NSArray *podcastEpisodes;
+@property (nonatomic, strong) NSArray *podcastEpisodes;  // of the show chosen
+/// The episode list's rows: the episodes of the show chosen, or in the
+/// Album view those of every podcast and NSNull where one is padded.
+@property (nonatomic, copy) NSArray *episodeRows;
+/// The Album view's episodes by podcast, nil in the other views.
+@property (nonatomic, strong) SLAlbumRowLayout *podcastLayout;
 @property (nonatomic, assign) BOOL stationsRequested;
 @property (nonatomic, assign) SLSearchScope searchScope;
 @property (nonatomic, assign) BOOL browserShowsComposer;
@@ -165,6 +187,8 @@ extern NSString *const SLPlaylistsPboardType;
                       toolTip:(NSString *)tip;
 - (void)volumeChanged:(id)sender;
 - (NSScrollView *)scrollViewWithTable:(NSTableView *)table;
+/// The divider was dragged to Y: the covers above it take that height.
+- (void)paneDividerMovedTo:(CGFloat)y;
 
 @end
 
@@ -198,6 +222,19 @@ extern NSString *const SLPlaylistsPboardType;
 - (BOOL)groupsByAlbum;
 /// Adds or removes the column the covers are drawn in.
 - (void)showAlbumColumn:(BOOL)show;
+- (void)showGroupColumn:(BOOL)show inTable:(SLSongTableView *)table title:(NSString *)title;
+/// How many rows the picture of a group of the Album view spans.
+- (NSUInteger)albumRowsNeededWithCover:(BOOL)cover;
+/// Draws a group's picture and, without one, its names in the group
+/// column of the Album view.
+- (void)drawGroupImage:(NSImage *)image placeholder:(BOOL)placeholder title:(NSString *)title
+              subtitle:(NSString *)subtitle inRect:(NSRect)rect;
+/// The grid and Album Flow again from the cover items.
+- (void)reloadCovers;
+/// The picture of a cover item: the album's, the podcast's, the station's.
+- (NSImage *)imageOfCoverItem:(SLCoverItem *)item;
+/// The cover of the item that stands for OBJECT in the grid and the flow.
+- (void)showCoverOfObject:(id)object;
 /// Album Flow again from the albums, pictures included.
 - (void)reloadFlow;
 /// The browser's columns from left to right (SLBrowserColumn numbers).
@@ -226,6 +263,16 @@ extern NSString *const SLPlaylistsPboardType;
 - (IBAction)markEpisodePlayed:(id)sender;
 /// The episode selected in the podcast pane, nil if none.
 - (PodcastEpisode *)chosenEpisode;
+/// The cover items of the podcasts listed.
+- (NSArray *)podcastCoverItems;
+/// The podcast's picture, the generic one while it has none.
+- (NSImage *)imageOfPodcast:(Podcast *)show;
+/// Chooses the podcast in the show list, which loads its episodes.
+- (void)choosePodcastAtIndex:(NSUInteger)index;
+/// Plays the newest episode of a podcast, if its feed was read.
+- (void)playNewestEpisodeOfPodcast:(Podcast *)show;
+/// The episode list's rows again, grouped by podcast in the Album view.
+- (void)reloadEpisodeRows;
 /// Whether an item of the episode menu applies to the episode clicked.
 - (BOOL)validateEpisodeItem:(NSMenuItem *)item;
 @end

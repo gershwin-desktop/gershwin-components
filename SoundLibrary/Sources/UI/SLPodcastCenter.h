@@ -16,6 +16,9 @@
 @protocol SLPodcastCenterDelegate <NSObject>
 /// Something to show changed: a download's progress, a count.
 - (void)podcastCenterDidChange:(SLPodcastCenter *)center;
+@optional
+/// The picture of a podcast was downloaded (see -artworkFileOfShow:).
+- (void)podcastCenter:(SLPodcastCenter *)center didLoadArtworkOfShow:(Podcast *)show;
 @end
 
 /**
@@ -61,6 +64,14 @@
 - (void)updateAll;
 /// Counts again after an episode was played.
 - (void)playedEpisodesDidChange;
+
+/// Where the pictures of podcasts are kept, one file per feed.
+@property (nonatomic, copy) NSString *artworkFolder;
+/// The podcast's picture as downloaded, nil until it is.
+- (NSString *)artworkFileOfShow:(Podcast *)show;
+/// Downloads the podcast's picture in the background unless it is there
+/// or was tried already: the one the directory named, else the feed's.
+- (void)fetchArtworkOfShow:(Podcast *)show;
 
 @end
 

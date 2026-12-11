@@ -48,4 +48,42 @@ NSRange SLCoverRange(NSUInteger selected, NSUInteger count, NSUInteger radius);
 
 @end
 
+/**
+ * One cover of the grid or Album Flow: an album, a podcast or a radio
+ * station, with the two lines of its caption and what it stands for.
+ */
+@interface SLCoverItem : NSObject
+@property (nonatomic, readonly, copy) NSString *title;
+@property (nonatomic, readonly, copy) NSString *subtitle;
+/// Drawn on the cover's corner (a podcast's unplayed episodes), nil for none.
+@property (nonatomic, readonly, copy) NSString *badge;
+/// The SLAlbum, Podcast or RadioStation shown.
+@property (nonatomic, readonly, strong) id object;
+/// The songs or episodes beneath the cover, as a group of the Album view.
+@property (nonatomic, copy) NSArray *tracks;
++ (instancetype)itemWithTitle:(NSString *)title subtitle:(NSString *)subtitle
+                        badge:(NSString *)badge object:(id)object;
+@end
+
+/// The covers of SLAlbum objects: the album's songs beneath each.
+NSArray *SLCoverItemsOfAlbums(NSArray *albums);
+/// The covers of Podcast objects, titled by name (else the feed's
+/// address), badged with what UNPLAYED counts (nil: no badges).
+NSArray *SLCoverItemsOfPodcasts(NSArray *shows, NSInteger (^unplayed)(id show));
+/// The covers of RadioStation objects.
+NSArray *SLCoverItemsOfStations(NSArray *stations);
+/// The badge for a number of unplayed episodes: nil for none.
+NSString *SLUnplayedBadge(NSInteger count);
+
+/// The index of the item in ITEMS standing for OBJECT (compared with
+/// -isEqual:), NSNotFound if none does.
+NSUInteger SLIndexOfCoverObject(NSArray *items, id object);
+
+/**
+ * The height of the covers above a list in a pane of HEIGHT: FRACTION
+ * of it, kept so that both the covers and the list keep their minimum
+ * heights where there is room for both.
+ */
+CGFloat SLCoverPaneHeight(CGFloat height, double fraction, CGFloat minCovers, CGFloat minList);
+
 #endif /* SLCovers_h */

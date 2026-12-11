@@ -15,6 +15,7 @@
 #import "SLPlaybackController.h"
 #import "SLImporter.h"
 #import "SLGlyphs.h"
+#import "Podcast.h"
 #include <math.h>
 
 static NSString *const kPlayingColumn = @"playing";
@@ -161,9 +162,18 @@ static NSArray *defaultColumns(void)
     [self.gridView setDelegate:self];
     self.gridScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, 600, 400)];
     [self.gridScroll setHasVerticalScroller:YES];
+    [self.gridScroll setAutohidesScrollers:YES];
     [self.gridScroll setBorderType:NSNoBorder];
     [self.gridScroll setDocumentView:self.gridView];
     [pane addSubview:self.gridScroll];
+
+    self.paneDivider = [[SLPaneDivider alloc] initWithFrame:NSMakeRect(0, 0, 600, 8)];
+    __weak SLMainWindowController *weakSelf = self;
+    [self.paneDivider setMoved:^(CGFloat y) {
+        [weakSelf paneDividerMovedTo:y];
+    }];
+    [self.paneDivider setHidden:YES];
+    [pane addSubview:self.paneDivider];
 }
 
 #pragma mark - Columns
@@ -251,11 +261,18 @@ static NSArray *defaultColumns(void)
 
 - (void)showAlbumColumn:(BOOL)show
 {
-    SLSongTableView *table = self.songTable;
+    [self showGroupColumn:show inTable:self.songTable title:@"Album"];
+}
+
+- (void)showGroupColumn:(BOOL)show inTable:(SLSongTableView *)table title:(NSString *)title
+{
     NSTableColumn *column = [table tableColumnWithIdentifier:kAlbumColumn];
-    if (show && column == nil) {
+    if (show == (column != nil)) {
+        return;
+    }
+    if (show) {
         column = [[NSTableColumn alloc] initWithIdentifier:kAlbumColumn];
-        [[column headerCell] setStringValue:@"Album"];
+        [[column headerCell] setStringValue:title];
         [column setWidth:kAlbumColumnWidth];
         [column setMinWidth:kAlbumColumnWidth];
         [column setMaxWidth:kAlbumColumnWidth];
@@ -263,7 +280,7 @@ static NSArray *defaultColumns(void)
         [column setResizingMask:NSTableColumnNoResizing];
         [table addTableColumn:column];
         [table moveColumn:[table numberOfColumns] - 1 toColumn:0];
-    } else if (!show && column) {
+    } else {
         [table removeTableColumn:column];
     }
     [table setGroupColumnIdentifier:show ? kAlbumColumn : nil];
@@ -371,6 +388,9 @@ static NSArray *defaultColumns(void)
     case SLSourceSmartPlaylist:
     case SLSourceFolder:
         self.sourceTracks = [lib tracksOfPlaylist:source.playlist];
+        break;
+    case SLSourceComingUp:
+        self.sourceTracks = [self.playback upcomingTracks];
         break;
     default:
         self.sourceTracks = @[];
@@ -487,11 +507,9 @@ static NSArray *defaultColumns(void)
     }];
     [self.songTable selectRowIndexes:rows byExtendingSelection:NO];
 
-    [self.gridView setAlbums:self.albums];
-    if ([self.viewState showsFlow] || self.viewMode == SLViewModeFlow) {
-        [self reloadFlow];
-    }
+    self.coverItems = SLCoverItemsOfAlbums(self.albums);
     [self updateView];
+    [self reloadCovers];
 }
 
 - (NSArray *)tracksForRows:(NSIndexSet *)rows
@@ -531,6 +549,11 @@ static NSArray *defaultColumns(void)
     NSArray *selected = [self selectedTracks];
     SLTrack *start = [selected firstObject] ?: [self.displayedTracks firstObject];
     if (start == nil || ![self ensureFileOfTrack:start]) {
+        return;
+    }
+    if (self.selectedSource.kind == SLSourceComingUp) {
+        // A song coming up is jumped to: the play order stays as it is
+        [self.playback playUpcomingTrack:start];
         return;
     }
     if ([self.viewState showsGrid] && [selected count] > 0) {
@@ -803,49 +826,67 @@ static NSArray *defaultColumns(void)
 // The rows that pad an album to its cover hold no song
 - (BOOL)tableView:(NSTableView *)table shouldSelectRow:(NSInteger)row
 {
-    if (table != self.songTable) {
+    // The rows that pad a group to its picture hold nothing to choose
+    NSArray *rows = table == self.songTable ? self.songRows : table == self.episodeTable ? self.episodeRows : nil;
+    if (rows == nil) {
         return YES;
     }
-    return row >= 0 && (NSUInteger)row < [self.songRows count] && self.songRows[row] != [NSNull null];
+    return row >= 0 && (NSUInteger)row < [rows count] && rows[row] != [NSNull null];
 }
 
 #pragma mark - Album view
 
+- (SLAlbumRowLayout *)groupLayoutOfTable:(SLSongTableView *)table
+{
+    return table == self.episodeTable ? self.podcastLayout : table == self.songTable ? self.albumLayout : nil;
+}
+
 - (NSRange)songTableView:(SLSongTableView *)table rowsOfGroupAtRow:(NSInteger)row
 {
-    SLAlbumRowLayout *layout = self.albumLayout;
+    SLAlbumRowLayout *layout = [self groupLayoutOfTable:table];
     NSUInteger group = row >= 0 ? [layout groupOfRow:(NSUInteger)row] : NSNotFound;
     return group == NSNotFound ? NSMakeRange(NSNotFound, 0) : [layout rowsOfGroup:group];
 }
 
-- (SLAlbum *)albumAtRow:(NSInteger)row
+- (id)groupOfTable:(SLSongTableView *)table atRow:(NSInteger)row
 {
-    NSUInteger group = row >= 0 ? [self.albumLayout groupOfRow:(NSUInteger)row] : NSNotFound;
-    return group == NSNotFound ? nil : self.albumLayout.groups[group];
+    SLAlbumRowLayout *layout = [self groupLayoutOfTable:table];
+    NSUInteger group = row >= 0 ? [layout groupOfRow:(NSUInteger)row] : NSNotFound;
+    return group == NSNotFound ? nil : layout.groups[group];
 }
 
 - (void)songTableView:(SLSongTableView *)table drawGroupAtRow:(NSInteger)row inRect:(NSRect)rect
 {
-    SLAlbum *album = [self albumAtRow:row];
-    if (album == nil) {
-        return;
+    id group = [self groupOfTable:table atRow:row];
+    if ([group isKindOfClass:[SLAlbum class]]) {
+        SLAlbum *album = group;
+        SLTrack *art = [album artworkTrack];
+        NSImage *image = [art hasArtwork] ? [self.store thumbnailForTrack:art] : nil;
+        [self drawGroupImage:image ?: [self.store placeholderArtwork] placeholder:image == nil
+                       title:[album.title length] ? album.title : @"Unknown Album"
+                    subtitle:[album.artist length] ? album.artist : @"Unknown Artist" inRect:rect];
+    } else if ([group isKindOfClass:[SLCoverItem class]]) {
+        SLCoverItem *item = group;
+        NSImage *image = [self imageOfCoverItem:item];
+        BOOL placeholder = image == [self.store placeholderPodcastArtwork];
+        [self drawGroupImage:image placeholder:placeholder title:item.title subtitle:item.subtitle inRect:rect];
     }
+}
+
+- (void)drawGroupImage:(NSImage *)image placeholder:(BOOL)placeholder title:(NSString *)title
+              subtitle:(NSString *)subtitle inRect:(NSRect)rect
+{
     CGFloat side = NSWidth(rect) - 2 * kAlbumCoverMargin;
-    NSRect cover = NSMakeRect(NSMinX(rect) + kAlbumCoverMargin, NSMinY(rect) + kAlbumCoverMargin,
-                              side, side);
-    SLTrack *art = [album artworkTrack];
-    NSImage *image = [art hasArtwork] ? [self.store thumbnailForTrack:art] : nil;
-    BOOL caption = image == nil;
-    if (image == nil) {
-        image = [self.store placeholderArtwork];
-        // Without a cover the album is named under the generic picture
+    NSRect cover = NSMakeRect(NSMinX(rect) + kAlbumCoverMargin, NSMinY(rect) + kAlbumCoverMargin, side, side);
+    if (placeholder) {
+        // Without a picture of its own the group is named under the generic one
         cover = NSInsetRect(cover, 14, 14);
         cover.origin.y = NSMinY(rect) + kAlbumCoverMargin;
     }
     NSSize size = [image size];
     [image drawInRect:cover fromRect:NSMakeRect(0, 0, size.width, size.height)
             operation:NSCompositeSourceOver fraction:1 respectFlipped:YES hints:nil];
-    if (!caption) {
+    if (!placeholder) {
         return;
     }
     NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
@@ -859,30 +900,32 @@ static NSArray *defaultColumns(void)
     CGFloat y = NSMaxY(cover) + 3;
     NSRect line = NSMakeRect(NSMinX(rect) + 4, y, NSWidth(rect) - 8, 13);
     if (NSMaxY(line) <= NSMaxY(rect)) {
-        [([album.title length] ? album.title : @"Unknown Album") drawInRect:line withAttributes:bold];
+        [title ?: @"" drawInRect:line withAttributes:bold];
     }
     line.origin.y += 13;
     if (NSMaxY(line) <= NSMaxY(rect)) {
-        [([album.artist length] ? album.artist : @"Unknown Artist") drawInRect:line withAttributes:plain];
+        [subtitle ?: @"" drawInRect:line withAttributes:plain];
     }
 }
 
 - (void)songTableView:(SLSongTableView *)table clickedGroupAtRow:(NSInteger)row count:(NSInteger)count
 {
-    SLAlbum *album = [self albumAtRow:row];
-    if (album == nil) {
+    id group = [self groupOfTable:table atRow:row];
+    NSArray *tracks = [group tracks];
+    if (group == nil) {
         return;
     }
     if (count >= 2) {
-        if ([self ensureFileOfTrack:[album.tracks firstObject]]) {
-            [self.playback playTracks:album.tracks startingAt:[album.tracks firstObject]
-                               source:self.selectedSource];
+        if ([group isKindOfClass:[SLCoverItem class]]) {
+            [self playNewestEpisodeOfPodcast:[group object]];
+        } else if ([tracks count] > 0 && [self ensureFileOfTrack:[tracks firstObject]]) {
+            [self.playback playTracks:tracks startingAt:[tracks firstObject] source:self.selectedSource];
         }
         return;
     }
-    // An album's songs come first in its rows, the padding after them
+    // A group's songs come first in its rows, the padding after them
     NSRange rows = [self songTableView:table rowsOfGroupAtRow:row];
-    rows.length = [album.tracks count];
+    rows.length = [tracks count];
     [table selectRowIndexes:[NSIndexSet indexSetWithIndexesInRange:rows] byExtendingSelection:NO];
 }
 
@@ -1013,22 +1056,71 @@ static NSArray *defaultColumns(void)
     return NO;
 }
 
+#pragma mark - Covers
+
+- (BOOL)coversAreSongs
+{
+    SLSourceKind kind = self.selectedSource.kind;
+    return kind != SLSourcePodcasts && kind != SLSourceRadio;
+}
+
+- (NSImage *)imageOfCoverItem:(SLCoverItem *)item
+{
+    id object = item.object;
+    if ([object isKindOfClass:[SLAlbum class]]) {
+        return [self.store thumbnailForAlbum:object];
+    }
+    if ([object isKindOfClass:[Podcast class]]) {
+        return [self imageOfPodcast:object];
+    }
+    return nil;
+}
+
+- (void)reloadCovers
+{
+    [self.gridView setAllowsMultipleSelection:[self coversAreSongs]];
+    [self.gridView setItems:self.coverItems];
+    if ([self.viewState showsFlow]) {
+        [self reloadFlow];
+    }
+    if (![self coversAreSongs]) {
+        // The podcast chosen in the list is the cover chosen
+        NSInteger row = [self.showTable selectedRow];
+        id show = row >= 0 && (NSUInteger)row < [self.podcastShows count] ? self.podcastShows[row] : nil;
+        [self showCoverOfObject:show];
+    }
+}
+
+- (void)showCoverOfObject:(id)object
+{
+    NSUInteger i = SLIndexOfCoverObject(self.coverItems, object);
+    [self.gridView selectIndexes:i == NSNotFound ? [NSIndexSet indexSet] : [NSIndexSet indexSetWithIndex:i]];
+    [self.gridView scrollSelectionToVisible];
+    if (i != NSNotFound && [self.viewState showsFlow] && [self.flowView selectedIndex] != i) {
+        self.suppressFlowSelection = YES;
+        [self.flowView setSelectedIndex:i];
+        self.suppressFlowSelection = NO;
+        [self loadFlowCovers];
+        [self updateFlowCaption];
+    }
+}
+
 #pragma mark - Album Flow
 
 - (NSUInteger)numberOfItemsInItemFlowView:(ItemFlowView *)view
 {
-    return [self.albums count];
+    return [self.coverItems count];
 }
 
 - (NSImage *)itemFlowView:(ItemFlowView *)view imageAtIndex:(NSUInteger)index
 {
-    return index < [self.albums count] ? [self.store thumbnailForAlbum:self.albums[index]] : nil;
+    return index < [self.coverItems count] ? [self imageOfCoverItem:self.coverItems[index]] : nil;
 }
 
 - (void)reloadFlow
 {
     self.suppressFlowSelection = YES;
-    [self.flowView setItemCount:[self.albums count]];
+    [self.flowView setItemCount:[self.coverItems count]];
     [self.flowView reloadData];
     self.suppressFlowSelection = NO;
     [self syncFlowToSelection];
@@ -1036,11 +1128,11 @@ static NSArray *defaultColumns(void)
     [self updateFlowCaption];
 }
 
-// Of thousands of albums only those near the front are ever seen; their
-// covers are made into textures as the carousel turns
+// Of thousands of covers only those near the front are ever seen; they
+// are made into textures as the carousel turns
 - (void)loadFlowCovers
 {
-    NSRange range = SLCoverRange([self.flowView selectedIndex], [self.albums count], 12);
+    NSRange range = SLCoverRange([self.flowView selectedIndex], [self.coverItems count], 12);
     // Thumbnails are drawn here, before the carousel makes its GL context
     // current: drawn while that context is current they come out empty
     for (NSUInteger i = range.location; i < NSMaxRange(range); i++) {
@@ -1054,24 +1146,16 @@ static NSArray *defaultColumns(void)
 - (void)updateFlowCaption
 {
     NSUInteger i = [self.flowView selectedIndex];
-    if (i >= [self.albums count]) {
+    if (i >= [self.coverItems count]) {
         [self.flowCaption setStringValue:@""];
         return;
     }
-    SLAlbum *album = self.albums[i];
-    NSString *title = [album.title length] ? album.title : @"Unknown Album";
-    NSString *artist = [album.artist length] ? album.artist : @"Unknown Artist";
-    [self.flowCaption setStringValue:[NSString stringWithFormat:@"%@\n%@", title, artist]];
+    SLCoverItem *item = self.coverItems[i];
+    [self.flowCaption setStringValue:[NSString stringWithFormat:@"%@\n%@", item.title, item.subtitle]];
 }
 
-- (void)itemFlowView:(ItemFlowView *)view didSelectItemAtIndex:(NSUInteger)index
+- (void)selectRowsOfAlbumAtIndex:(NSUInteger)index
 {
-    [self updateFlowCaption];
-    [self loadFlowCovers];
-    if (self.suppressFlowSelection || index >= [self.albums count]) {
-        return;
-    }
-    // Browsing the covers walks the list along: the album's songs are chosen
     SLAlbum *album = self.albums[index];
     NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
     for (SLTrack *t in album.tracks) {
@@ -1089,9 +1173,34 @@ static NSArray *defaultColumns(void)
     self.suppressFlowSelection = NO;
 }
 
+- (void)itemFlowView:(ItemFlowView *)view didSelectItemAtIndex:(NSUInteger)index
+{
+    [self updateFlowCaption];
+    [self loadFlowCovers];
+    if (self.suppressFlowSelection || index >= [self.coverItems count]) {
+        return;
+    }
+    if (![self coversAreSongs]) {
+        // Turning past podcasts reads only the feed of the one it stops at
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(chooseFlowPodcast)
+                                                   object:nil];
+        [self performSelector:@selector(chooseFlowPodcast) withObject:nil afterDelay:0.3];
+        return;
+    }
+    // Browsing the covers walks the list along: the album's songs are chosen
+    [self selectRowsOfAlbumAtIndex:index];
+}
+
+- (void)chooseFlowPodcast
+{
+    if ([self.viewState showsFlow] && self.selectedSource.kind == SLSourcePodcasts) {
+        [self choosePodcastAtIndex:[self.flowView selectedIndex]];
+    }
+}
+
 - (void)syncFlowToSelection
 {
-    if (self.suppressFlowSelection || ![self.viewState showsFlow]) {
+    if (self.suppressFlowSelection || ![self.viewState showsFlow] || ![self coversAreSongs]) {
         return;
     }
     NSArray *selected = [self tracksForRows:[self.songTable selectedRowIndexes]];
@@ -1118,18 +1227,41 @@ static NSArray *defaultColumns(void)
 
 - (NSImage *)albumGridView:(SLAlbumGridView *)view imageForAlbumAtIndex:(NSUInteger)index
 {
-    return index < [self.albums count] ? [self.store thumbnailForAlbum:self.albums[index]] : nil;
+    return index < [self.coverItems count] ? [self imageOfCoverItem:self.coverItems[index]] : nil;
 }
 
-- (void)albumGridView:(SLAlbumGridView *)view didSelectAlbumAtIndex:(NSUInteger)index
+- (void)albumGridViewSelectionDidChange:(SLAlbumGridView *)view
 {
+    if (![self coversAreSongs] && [view selectedIndex] != NSNotFound) {
+        [self choosePodcastAtIndex:[view selectedIndex]];
+    }
     [self updateView];
 }
 
 - (void)albumGridView:(SLAlbumGridView *)view playAlbumAtIndex:(NSUInteger)index
 {
-    if (index < [self.albums count]) {
-        NSArray *tracks = [self.albums[index] tracks];
+    if (index >= [self.coverItems count]) {
+        return;
+    }
+    SLCoverItem *item = self.coverItems[index];
+    if ([item.object isKindOfClass:[Podcast class]]) {
+        [self playNewestEpisodeOfPodcast:item.object];
+        return;
+    }
+    NSArray *tracks = item.tracks;
+    if ([tracks count] > 0 && [self ensureFileOfTrack:[tracks firstObject]]) {
+        [self.playback playTracks:tracks startingAt:[tracks firstObject] source:self.selectedSource];
+    }
+}
+
+- (void)albumGridViewPlaySelection:(SLAlbumGridView *)view
+{
+    if (![self coversAreSongs]) {
+        [self albumGridView:view playAlbumAtIndex:[view selectedIndex]];
+        return;
+    }
+    NSArray *tracks = [self selectedTracks];
+    if ([tracks count] > 0 && [self ensureFileOfTrack:[tracks firstObject]]) {
         [self.playback playTracks:tracks startingAt:[tracks firstObject] source:self.selectedSource];
     }
 }

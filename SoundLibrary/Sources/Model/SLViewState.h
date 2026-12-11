@@ -18,7 +18,9 @@ typedef NS_ENUM(NSInteger, SLSourceKind) {
     SLSourceRadio,
     SLSourcePlaylist,
     SLSourceSmartPlaylist,
-    SLSourceFolder
+    SLSourceFolder,
+    /// The songs still to come, in playing order
+    SLSourceComingUp
 };
 
 /// How the songs are shown.  The raw values are kept in the defaults.
@@ -120,6 +122,10 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode);
 @property (nonatomic, readonly) BOOL showsAlbums;
 @property (nonatomic, readonly) BOOL showsArtwork;
 @property (nonatomic, readonly) BOOL viewModesEnabled;
+/// The Album view is offered (not for radio: a station has no songs).
+@property (nonatomic, readonly) BOOL albumViewEnabled;
+/// The view the source is shown in, after what it offers.
+@property (nonatomic, readonly) SLViewMode viewMode;
 @property (nonatomic, readonly) BOOL browserEnabled;
 @property (nonatomic, readonly) NSString *statusLine;
 @property (nonatomic, readonly) NSString *searchPlaceholder;

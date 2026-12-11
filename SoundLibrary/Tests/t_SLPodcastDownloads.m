@@ -92,6 +92,29 @@ int main()
     PASS(SLFeedTitle(nil) == nil, "no data, nil");
   END_SET("the title of a feed")
 
+  START_SET("the picture of a feed")
+    NSString *both = @"<?xml version=\"1.0\"?><rss version=\"2.0\" "
+      @"xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"><channel><title>Show</title>"
+      @"<image><url> http://example.com/small.png </url></image>"
+      @"<itunes:image href=\"http://example.com/large.jpg\"/>"
+      @"<item><itunes:image href=\"http://example.com/episode.jpg\"/></item></channel></rss>";
+    PASS_EQUAL(SLFeedImageURL([both dataUsingEncoding: NSUTF8StringEncoding]),
+               @"http://example.com/large.jpg", "the large picture wins");
+    NSString *plain = @"<rss><channel><title>Show</title><item><image><url>http://x/ep.png</url></image>"
+      @"</item><image><url>http://example.com/logo.png</url></image></channel></rss>";
+    PASS_EQUAL(SLFeedImageURL([plain dataUsingEncoding: NSUTF8StringEncoding]),
+               @"http://example.com/logo.png", "the channel's image url, trimmed, not an episode's");
+    NSString *none = @"<rss><channel><title>Show</title><item><itunes:image href=\"http://x/e.jpg\"/>"
+      @"</item></channel></rss>";
+    PASS(SLFeedImageURL([none dataUsingEncoding: NSUTF8StringEncoding]) == nil,
+         "an episode's picture is not the podcast's");
+    PASS(SLFeedImageURL(nil) == nil, "no data, nil");
+    NSString *a = SLPodcastArtworkFileName(@"https://example.com/feed.xml");
+    PASS_EQUAL(a, SLPodcastArtworkFileName(@"https://example.com/feed.xml"), "the same feed, the same file");
+    PASS(![a isEqual: SLPodcastArtworkFileName(@"https://example.com/other.xml")], "another feed, another file");
+    PASS([a rangeOfString: @"/"].location == NSNotFound && [a hasSuffix: @".image"], "a plain file name");
+  END_SET("the picture of a feed")
+
   START_SET("unplayed")
     NSSet *played = [NSSet setWithObjects: @"a", @"c", nil];
     PASS(SLUnplayedCount([NSArray arrayWithObjects: @"a", @"b", @"c", @"d", nil],

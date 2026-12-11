@@ -4,12 +4,14 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import <AppKit/AppKit.h>
 #import "SLPodcastCenter.h"
 #import "SLPodcastDownloads.h"
 #import "PodcastManager.h"
 #import "PodcastFeedParser.h"
 #import "Podcast.h"
 #import "PodcastEpisode.h"
+#import "PlayerAsync.h"
 
 /// No more than this many new episodes of a show are fetched at a time
 static const NSUInteger kAutomaticLimit = 3;
@@ -35,6 +37,7 @@ static const NSUInteger kAutomaticLimit = 3;
     NSMutableDictionary *_episodes;    // feed URL -> episode IDs
     NSMutableDictionary *_episodeObjects; // feed URL -> episodes, newest first
     NSUInteger _pendingFeeds;
+    NSMutableSet *_artworkTried;       // feed URLs whose picture was asked for
 }
 
 + (BOOL)downloadsAutomatically
@@ -56,6 +59,7 @@ static const NSUInteger kAutomaticLimit = 3;
         _active = [NSMutableDictionary dictionary];
         _episodes = [NSMutableDictionary dictionary];
         _episodeObjects = [NSMutableDictionary dictionary];
+        _artworkTried = [NSMutableSet set];
     }
     return self;
 }
@@ -300,6 +304,65 @@ static const NSUInteger kAutomaticLimit = 3;
 - (void)playedEpisodesDidChange
 {
     [self changed];
+}
+
+#pragma mark - Artwork
+
+- (NSString *)artworkPathOfShow:(Podcast *)show
+{
+    NSString *feed = [show feedURL];
+    if ([feed length] == 0 || [_artworkFolder length] == 0) {
+        return nil;
+    }
+    return [_artworkFolder stringByAppendingPathComponent:SLPodcastArtworkFileName(feed)];
+}
+
+- (NSString *)artworkFileOfShow:(Podcast *)show
+{
+    NSString *path = [self artworkPathOfShow:show];
+    return path && [[NSFileManager defaultManager] fileExistsAtPath:path] ? path : nil;
+}
+
+static NSData *fetchData(NSString *address)
+{
+    NSURL *url = [NSURL URLWithString:address ?: @""];
+    if (url == nil) {
+        return nil;
+    }
+    NSURLRequest *request = [NSURLRequest requestWithURL:url
+                                             cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                         timeoutInterval:20.0];
+    return [NSURLConnection sendSynchronousRequest:request returningResponse:NULL error:NULL];
+}
+
+- (void)fetchArtworkOfShow:(Podcast *)show
+{
+    NSString *path = [self artworkPathOfShow:show];
+    NSString *feed = [show feedURL];
+    // Once a session: a podcast without a picture is not asked again and again
+    if (path == nil || [_artworkTried containsObject:feed] || [self artworkFileOfShow:show]) {
+        return;
+    }
+    [_artworkTried addObject:feed];
+    NSString *named = [show artworkURL];
+    NSString *folder = _artworkFolder;
+    PlayerRunInBackground(^{
+        NSString *address = [named length] > 0 ? named : SLFeedImageURL(fetchData(feed));
+        NSData *data = [address length] > 0 ? fetchData(address) : nil;
+        // Decoded on the main thread, as AppKit wants images made
+        PlayerRunOnMainThread(^{
+            BOOL saved = NO;
+            // Only a picture is kept: an error page would stand in for the art
+            if ([data length] > 0 && [[NSImage alloc] initWithData:data] != nil) {
+                [[NSFileManager defaultManager] createDirectoryAtPath:folder withIntermediateDirectories:YES
+                                                           attributes:nil error:NULL];
+                saved = [data writeToFile:path atomically:YES];
+            }
+            if (saved && [self->_delegate respondsToSelector:@selector(podcastCenter:didLoadArtworkOfShow:)]) {
+                [self->_delegate podcastCenter:self didLoadArtworkOfShow:show];
+            }
+        });
+    });
 }
 
 @end

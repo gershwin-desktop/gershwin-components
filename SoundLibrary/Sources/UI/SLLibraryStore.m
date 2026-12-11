@@ -10,6 +10,7 @@
 #import "SLLibraryFormat.h"
 #import "SLSongList.h"
 #import "SLTrack.h"
+#import "SLGlyphs.h"
 
 static NSString *const kLibraryFileName = @"SoundLibrary Library.xml";
 static NSString *const kBackupFileName = @"SoundLibrary Library (Previous).xml";
@@ -22,6 +23,7 @@ static const NSTimeInterval kSaveDelay = 2.0;
     NSTimer *_saveTimer;
     NSMutableDictionary *_images;   // persistent ID -> NSImage, or NSNull
     NSImage *_placeholder;
+    NSImage *_podcastPlaceholder;
     NSCache *_thumbnails;           // persistent ID or path -> NSImage, or NSNull
 }
 
@@ -318,6 +320,26 @@ static NSImage *thumbnailOfData(NSData *data)
     [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(125, 125, 6, 6)] fill];
     [image unlockFocus];
     _placeholder = image;
+    return image;
+}
+
+// A podcast without a picture of its own: the same soft gradient as
+// the record sleeve, with the podcast mark the source list shows
+- (NSImage *)placeholderPodcastArtwork
+{
+    if (_podcastPlaceholder) {
+        return _podcastPlaceholder;
+    }
+    NSSize size = NSMakeSize(256, 256);
+    NSImage *image = [[NSImage alloc] initWithSize:size];
+    [image lockFocus];
+    NSGradient *g = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedWhite:0.93 alpha:1]
+                                                  endingColor:[NSColor colorWithCalibratedWhite:0.78 alpha:1]];
+    [g drawInRect:NSMakeRect(0, 0, size.width, size.height) angle:-90];
+    NSImage *mark = [SLGlyphs imageNamed:@"podcast" size:144 color:[NSColor colorWithCalibratedWhite:0.62 alpha:1]];
+    [mark drawInRect:NSMakeRect(56, 56, 144, 144) fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1];
+    [image unlockFocus];
+    _podcastPlaceholder = image;
     return image;
 }
 

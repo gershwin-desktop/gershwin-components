@@ -17,6 +17,8 @@ NSString *SLViewModeKey(SLSourceKind kind, NSString *playlistID)
         return @"Podcasts";
     case SLSourceRadio:
         return @"Radio";
+    case SLSourceComingUp:
+        return @"Coming Up";
     case SLSourcePlaylist:
     case SLSourceSmartPlaylist:
     case SLSourceFolder:
@@ -126,10 +128,16 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
     }
 
     BOOL songs = in.source != SLSourceRadio && in.source != SLSourcePodcasts;
-    _viewModesEnabled = songs;
+    // Songs and podcasts have covers; radio is a plain list
+    _viewModesEnabled = in.source != SLSourceRadio;
+    _albumViewEnabled = in.source != SLSourceRadio;
     _browserEnabled = songs;
     _showsBrowser = songs && in.browserWanted;
-    SLViewMode mode = songs ? in.viewMode : SLViewModeList;
+    SLViewMode mode = in.viewMode;
+    if (!_viewModesEnabled || (mode == SLViewModeAlbum && !_albumViewEnabled)) {
+        mode = SLViewModeList;
+    }
+    _viewMode = mode;
     _showsFlow = mode == SLViewModeFlow;
     _showsGrid = mode == SLViewModeGrid;
     _showsAlbums = mode == SLViewModeAlbum;
@@ -161,6 +169,10 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
             break;
         case SLSourceFolder:
             _emptyMessage = @"The playlists in this folder have no songs.\nDrag playlists onto the folder to put them in it.";
+            break;
+        case SLSourceComingUp:
+            _emptyMessage = @"Nothing is coming up.\n"
+                            @"Play a song, or choose Play Next or Add to Coming Up for songs to follow it.";
             break;
         }
     }

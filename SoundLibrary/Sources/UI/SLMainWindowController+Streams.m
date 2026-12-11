@@ -17,6 +17,7 @@
 #import "SLLibraryStore.h"
 #import "SLPodcastDownloads.h"
 #import "PlayerAsync.h"
+#import "SLCovers.h"
 
 @interface SLMainWindowController (StreamsDelegate) <PodcastManagerDelegate, SLPodcastCenterDelegate>
 @end
@@ -51,8 +52,6 @@
     self.stationScroll = [self scrollViewWithTable:self.stationTable];
     [self.contentPane addSubview:self.stationScroll];
 
-    NSSplitView *split = [[NSSplitView alloc] initWithFrame:NSMakeRect(0, 0, 600, 400)];
-    [split setVertical:NO];
     self.showTable = [self streamTableWithColumns:@[@[@"name", @"Podcast", @300],
                                                     @[@"artist", @"Author", @200],
                                                     @[@"unplayed", @"Unplayed", @70],
@@ -71,15 +70,12 @@
         [item setTarget:self];
     }
     [self.episodeTable setMenu:episodeMenu];
-    NSScrollView *shows = [self scrollViewWithTable:self.showTable];
-    NSScrollView *episodes = [self scrollViewWithTable:self.episodeTable];
-    [shows setFrame:NSMakeRect(0, 0, 600, 160)];
-    [episodes setFrame:NSMakeRect(0, 161, 600, 239)];
-    [split addSubview:shows];
-    [split addSubview:episodes];
-    [split setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-    self.podcastPane = split;
-    [self.contentPane addSubview:split];
+    // The podcasts above the divider, the episodes of the one chosen below
+    self.showScroll = [self scrollViewWithTable:self.showTable];
+    self.episodeScroll = [self scrollViewWithTable:self.episodeTable];
+    [self.contentPane addSubview:self.showScroll];
+    [self.contentPane addSubview:self.episodeScroll];
+    self.episodeRows = @[];
 
     [[PodcastManager sharedManager] setDelegate:self];
     self.podcastShows = [[PodcastManager sharedManager] subscriptions];
@@ -89,6 +85,7 @@
     NSString *folder = [[self.store musicFolderPath] stringByAppendingPathComponent:@"Podcasts"];
     self.podcastCenter = [[SLPodcastCenter alloc] initWithListFile:list folder:folder];
     [self.podcastCenter setDelegate:self];
+    [self.podcastCenter setArtworkFolder:[[self.store directory] stringByAppendingPathComponent:@"Podcast Artwork"]];
     // New episodes are looked for soon after launch and then every hour
     [self performSelector:@selector(updatePodcasts:) withObject:nil afterDelay:5.0];
     self.podcastTimer = [NSTimer scheduledTimerWithTimeInterval:3600 target:self
@@ -103,7 +100,20 @@
 
 - (PodcastEpisode *)episodeAtRow:(NSInteger)row
 {
-    return row >= 0 && (NSUInteger)row < [self.podcastEpisodes count] ? self.podcastEpisodes[row] : nil;
+    id e = row >= 0 && (NSUInteger)row < [self.episodeRows count] ? self.episodeRows[row] : nil;
+    return e == [NSNull null] ? nil : e;
+}
+
+/// The podcast of an episode row: in the Album view the group's, else
+/// the one chosen
+- (Podcast *)showOfEpisodeAtRow:(NSInteger)row
+{
+    SLAlbumRowLayout *layout = self.podcastLayout;
+    NSUInteger group = layout && row >= 0 ? [layout groupOfRow:(NSUInteger)row] : NSNotFound;
+    if (group != NSNotFound) {
+        return [layout.groups[group] object];
+    }
+    return [[PodcastManager sharedManager] currentShow];
 }
 
 // The table's clicked row outlives the click (a right click does not
@@ -119,14 +129,15 @@
     if (column < 0 || ![[[self.episodeTable tableColumns][column] identifier] isEqual:@"get"]) {
         return;
     }
-    PodcastEpisode *e = [self episodeAtRow:[self.episodeTable clickedRow]];
+    NSInteger row = [self.episodeTable clickedRow];
+    PodcastEpisode *e = [self episodeAtRow:row];
     if (e == nil || [self.podcastCenter fileOfEpisode:e]) {
         return;
     }
     if ([self.podcastCenter progressOfEpisode:e] >= 0) {
         [self.podcastCenter cancelDownloadOfEpisode:e];
     } else {
-        [self.podcastCenter downloadEpisode:e ofShow:[[PodcastManager sharedManager] currentShow]];
+        [self.podcastCenter downloadEpisode:e ofShow:[self showOfEpisodeAtRow:row]];
     }
 }
 
@@ -134,7 +145,7 @@
 {
     PodcastEpisode *e = [self chosenEpisode];
     if (e) {
-        [self.podcastCenter downloadEpisode:e ofShow:[[PodcastManager sharedManager] currentShow]];
+        [self.podcastCenter downloadEpisode:e ofShow:[self showOfEpisodeAtRow:[self.episodeTable selectedRow]]];
     }
 }
 
@@ -187,8 +198,80 @@
     self.podcastShows = [self searchingPodcasts] ? [podcasts searchResults] : [podcasts subscriptions];
     [self.stationTable reloadData];
     [self.showTable reloadData];
-    [self.episodeTable reloadData];
+    [self reloadEpisodeRows];
+    if (self.selectedSource.kind == SLSourcePodcasts) {
+        self.coverItems = [self podcastCoverItems];
+        [self reloadCovers];
+    }
     [self updateView];
+}
+
+- (NSArray *)podcastCoverItems
+{
+    SLPodcastCenter *center = self.podcastCenter;
+    return SLCoverItemsOfPodcasts(self.podcastShows, ^NSInteger (id show) {
+        return [center unplayedCountOfShow:show];
+    });
+}
+
+- (void)reloadEpisodeRows
+{
+    // The view chosen, not the view state: this runs while a source is chosen
+    if (self.selectedSource.kind == SLSourcePodcasts && self.viewMode == SLViewModeAlbum) {
+        // Every podcast's episodes beneath its picture
+        NSArray *groups = SLCoverItemsOfPodcasts(self.podcastShows, nil);
+        for (SLCoverItem *group in groups) {
+            group.tracks = [self.podcastCenter episodesOfShow:group.object] ?: @[];
+        }
+        NSUInteger rows = [self albumRowsNeededWithCover:YES];
+        self.podcastLayout = [[SLAlbumRowLayout alloc] initWithGroups:groups minimumRows:^NSUInteger (id g) {
+            return rows;
+        }];
+        self.episodeRows = self.podcastLayout.rows;
+    } else {
+        self.podcastLayout = nil;
+        self.episodeRows = self.podcastEpisodes ?: @[];
+    }
+    [self.episodeTable setUsesAlternatingRowBackgroundColors:[self.episodeRows count] > 0];
+    [self.episodeTable reloadData];
+}
+
+- (NSImage *)imageOfPodcast:(Podcast *)show
+{
+    NSString *file = [self.podcastCenter artworkFileOfShow:show];
+    NSImage *image = file ? [self.store thumbnailOfFile:file] : nil;
+    if (image == nil) {
+        [self.podcastCenter fetchArtworkOfShow:show];
+    }
+    return image ?: [self.store placeholderPodcastArtwork];
+}
+
+- (void)choosePodcastAtIndex:(NSUInteger)index
+{
+    if (index >= [self.podcastShows count] || [self.showTable selectedRow] == (NSInteger)index) {
+        return;
+    }
+    [self.showTable selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
+    [self.showTable scrollRowToVisible:(NSInteger)index];
+}
+
+- (void)playNewestEpisodeOfPodcast:(Podcast *)show
+{
+    PodcastEpisode *newest = [[self.podcastCenter episodesOfShow:show] firstObject];
+    if (newest) {
+        [self playEpisode:newest ofShow:show];
+    } else {
+        NSBeep();
+    }
+}
+
+- (void)playEpisode:(PodcastEpisode *)e ofShow:(Podcast *)show
+{
+    [[PodcastManager sharedManager] markEpisodePlayed:e];
+    // From the file when it was downloaded, so it plays without the network
+    NSString *file = [self.podcastCenter fileOfEpisode:e];
+    [self.playback playEpisodeURL:file ?: e.streamURL title:e.title show:show.name];
+    [self.podcastCenter playedEpisodesDidChange];
 }
 
 - (void)searchStreams:(NSString *)text
@@ -228,7 +311,7 @@
         return (NSInteger)[self.podcastShows count];
     }
     if (table == self.episodeTable) {
-        return (NSInteger)[self.podcastEpisodes count];
+        return (NSInteger)[self.episodeRows count];
     }
     return 0;
 }
@@ -261,10 +344,10 @@
         }
         return [[PodcastManager sharedManager] isSubscribed:p] ? @"Subscribed" : @"";
     }
-    if ((NSUInteger)row >= [self.podcastEpisodes count]) {
+    PodcastEpisode *e = [self episodeAtRow:row];
+    if (e == nil || [key isEqual:@"albumArtwork"]) {
         return nil;
     }
-    PodcastEpisode *e = self.podcastEpisodes[row];
     if ([key isEqual:@"played"]) {
         // A dot for what has not been heard yet
         return [[PodcastManager sharedManager] isEpisodePlayed:e] ? @"" : @"\u2022";
@@ -297,8 +380,9 @@
         NSInteger row = [table selectedRow];
         if (row >= 0 && (NSUInteger)row < [self.podcastShows count]) {
             self.podcastEpisodes = @[];
-            [self.episodeTable reloadData];
+            [self reloadEpisodeRows];
             [[PodcastManager sharedManager] selectShow:self.podcastShows[row]];
+            [self showCoverOfObject:self.podcastShows[row]];
         }
     }
 }
@@ -319,14 +403,8 @@
         if ((NSUInteger)row < [stations count]) {
             [self.playback playStation:stations[row]];
         }
-    } else if (table == self.episodeTable && (NSUInteger)row < [self.podcastEpisodes count]) {
-        PodcastEpisode *e = self.podcastEpisodes[row];
-        Podcast *show = [[PodcastManager sharedManager] currentShow];
-        [[PodcastManager sharedManager] markEpisodePlayed:e];
-        // From the file when it was downloaded, so it plays without the network
-        NSString *file = [self.podcastCenter fileOfEpisode:e];
-        [self.playback playEpisodeURL:file ?: e.streamURL title:e.title show:show.name];
-        [self.podcastCenter playedEpisodesDidChange];
+    } else if (table == self.episodeTable && [self episodeAtRow:row]) {
+        [self playEpisode:[self episodeAtRow:row] ofShow:[self showOfEpisodeAtRow:row]];
     } else if (table == self.showTable) {
         [self subscribeToPodcast:table];
     }
@@ -385,9 +463,17 @@
 {
     // A new reading of the feed shown brings its new episodes into view
     NSArray *latest = [center episodesOfShow:[[PodcastManager sharedManager] currentShow]];
-    if (latest && [self.podcastEpisodes count] > 0 && ![latest isEqualToArray:self.podcastEpisodes]) {
+    if (self.podcastLayout) {
+        PodcastEpisode *selected = [self chosenEpisode];
+        [self reloadEpisodeRows];
+        NSUInteger row = selected ? [self.episodeRows indexOfObjectIdenticalTo:selected] : NSNotFound;
+        if (row != NSNotFound) {
+            [self.episodeTable selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+        }
+    } else if (latest && [self.podcastEpisodes count] > 0 && ![latest isEqualToArray:self.podcastEpisodes]) {
         PodcastEpisode *selected = [self chosenEpisode];
         self.podcastEpisodes = latest;
+        [self reloadEpisodeRows];
         NSString *selectedID = selected ? [SLPodcastCenter identifierOfEpisode:selected] : nil;
         NSUInteger row = [latest indexOfObjectPassingTest:^BOOL(PodcastEpisode *e, NSUInteger i, BOOL *stop) {
             return selectedID && [[SLPodcastCenter identifierOfEpisode:e] isEqual:selectedID];
@@ -398,7 +484,28 @@
     }
     [self.showTable reloadData];
     [self.episodeTable reloadData];
+    if (self.selectedSource.kind == SLSourcePodcasts) {
+        // The unplayed counts on the covers
+        self.coverItems = [self podcastCoverItems];
+        [self.gridView setItems:self.coverItems];
+    }
     [self updateView];
+}
+
+- (void)podcastCenter:(SLPodcastCenter *)center didLoadArtworkOfShow:(Podcast *)show
+{
+    [self.store forgetThumbnailOfFile:[center artworkFileOfShow:show]];
+    NSUInteger i = SLIndexOfCoverObject(self.coverItems, show);
+    if (i == NSNotFound || self.selectedSource.kind != SLSourcePodcasts) {
+        return;
+    }
+    [self.gridView reloadItemAtIndex:i];
+    [self.episodeTable setNeedsDisplay:YES];
+    if ([self.viewState showsFlow]) {
+        // Drawn before the carousel's GL context is current, as it wants
+        [self imageOfPodcast:show];
+        [self.flowView updateTexturesForIndices:[NSIndexSet indexSetWithIndex:i]];
+    }
 }
 
 - (void)podcastManagerDidUpdateSearchResults:(PodcastManager *)manager
@@ -420,8 +527,7 @@
     self.podcastEpisodes = [self.podcastCenter episodesOfShow:show] ?: episodes ?: @[];
     [self.episodeTable setEmptyMessage:error ? [NSString stringWithFormat:@"The episodes could not be loaded: %@", error]
                                              : @"This podcast has no episodes."];
-    [self.episodeTable setUsesAlternatingRowBackgroundColors:[self.podcastEpisodes count] > 0];
-    [self.episodeTable reloadData];
+    [self reloadEpisodeRows];
 }
 
 @end

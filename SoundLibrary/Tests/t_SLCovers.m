@@ -9,6 +9,9 @@
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #import "SLCovers.h"
+#import "SLSongList.h"
+#import "Podcast.h"
+#import "RadioStation.h"
 
 @interface TGroup : NSObject
 @property (nonatomic, retain) NSArray *tracks;
@@ -107,6 +110,58 @@ int main(void)
     PASS(found == 10000, "every row finds its album");
     PASS([[NSDate date] timeIntervalSinceDate: start] < 0.5, "quickly");
   END_SET("10,000 songs")
+
+  START_SET("the covers of albums, podcasts and stations")
+    SLAlbum *named = [[SLAlbum new] autorelease];
+    named.title = @"Coast";
+    named.artist = @"Harbor";
+    [named.tracks addObject: @"song"];
+    SLAlbum *unnamed = [[SLAlbum new] autorelease];
+    NSArray *items = SLCoverItemsOfAlbums([NSArray arrayWithObjects: named, unnamed, nil]);
+    SLCoverItem *first = [items objectAtIndex: 0];
+    PASS_EQUAL(first.title, @"Coast", "an album by its title");
+    PASS_EQUAL(first.subtitle, @"Harbor", "and its artist");
+    PASS(first.object == named && [first.tracks count] == 1 && first.badge == nil,
+         "standing for the album, its songs beneath");
+    PASS_EQUAL([[items objectAtIndex: 1] title], @"Unknown Album", "an album without a title");
+    PASS_EQUAL([[items objectAtIndex: 1] subtitle], @"Unknown Artist", "nor an artist");
+
+    Podcast *show = [Podcast podcastWithPropertyList:
+      [NSDictionary dictionaryWithObjectsAndKeys: @"Field Notes", @"name", @"file:///a.xml", @"feedURL",
+                                                  @"Aurora", @"artistName", nil]];
+    Podcast *bare = [Podcast podcastWithPropertyList:
+      [NSDictionary dictionaryWithObject: @"file:///b.xml" forKey: @"feedURL"]];
+    items = SLCoverItemsOfPodcasts([NSArray arrayWithObjects: show, bare, nil],
+                                   ^NSInteger (id p) { return p == show ? 3 : 0; });
+    PASS_EQUAL([[items objectAtIndex: 0] title], @"Field Notes", "a podcast by its name");
+    PASS_EQUAL([[items objectAtIndex: 0] badge], @"3", "badged with its unplayed episodes");
+    PASS_EQUAL([[items objectAtIndex: 1] title], @"file:///b.xml", "without a name, by its feed");
+    PASS([[items objectAtIndex: 1] badge] == nil, "nothing unplayed, no badge");
+    PASS([[SLCoverItemsOfPodcasts([NSArray arrayWithObject: show], nil) objectAtIndex: 0] badge] == nil,
+         "no counts, no badges");
+    PASS(SLUnplayedBadge(-1) == nil && SLUnplayedBadge(0) == nil, "before the feed was read: none");
+
+    RadioStation *station = [RadioStation stationWithPropertyList:
+      [NSDictionary dictionaryWithObjectsAndKeys: @"Harbor FM", @"name", @"Jazz", @"subtext",
+                                                  @"http://x/s", @"streamURL", nil]];
+    items = SLCoverItemsOfStations([NSArray arrayWithObject: station]);
+    PASS([[items objectAtIndex: 0] object] == station
+         && [[[items objectAtIndex: 0] title] isEqual: @"Harbor FM"]
+         && [[[items objectAtIndex: 0] subtitle] isEqual: @"Jazz"], "a station by its name");
+    PASS(SLIndexOfCoverObject(items, station) == 0, "found by what it stands for");
+    PASS(SLIndexOfCoverObject(items, show) == NSNotFound && SLIndexOfCoverObject(items, nil) == NSNotFound,
+         "not found otherwise");
+  END_SET("the covers of albums, podcasts and stations")
+
+  START_SET("covers above a list")
+    PASS(SLCoverPaneHeight(600, 0.5, 160, 100) == 300, "the fraction remembered");
+    PASS(SLCoverPaneHeight(600, 0.1, 160, 100) == 160, "covers keep their minimum");
+    PASS(SLCoverPaneHeight(600, 0.95, 160, 100) == 500, "and so does the list");
+    PASS(SLCoverPaneHeight(200, 0.5, 160, 100) == 100, "too small for both: shared");
+    PASS(SLCoverPaneHeight(600, 0, 160, 100) == 270 && SLCoverPaneHeight(600, 3, 160, 100) == 270,
+         "nonsense: the usual share");
+    PASS(SLCoverPaneHeight(0, 0.5, 160, 100) == 0, "no room, no covers");
+  END_SET("covers above a list")
 
   [arp release];
   return 0;

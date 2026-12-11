@@ -185,6 +185,85 @@ NSString *SLFeedTitle(NSData *feed)
     return reader.title;
 }
 
+/// Finds the channel's picture outside any item: an itunes:image's href
+/// wins over the url inside an image element
+@interface SLFeedImageReader : NSObject <NSXMLParserDelegate>
+@property (nonatomic, strong) NSMutableString *text;
+@property (nonatomic, copy) NSString *href;
+@property (nonatomic, copy) NSString *url;
+@property (nonatomic, assign) NSInteger itemDepth;
+@property (nonatomic, assign) BOOL inImage;
+@end
+
+@implementation SLFeedImageReader
+
+- (void)parser:(NSXMLParser *)parser didStartElement:(NSString *)name namespaceURI:(NSString *)uri
+ qualifiedName:(NSString *)qName attributes:(NSDictionary *)attributes
+{
+    if ([name isEqual:@"item"] || [name isEqual:@"entry"]) {
+        _itemDepth++;
+    } else if (_itemDepth > 0) {
+        return;
+    } else if ([name isEqual:@"itunes:image"] || [qName isEqual:@"itunes:image"]
+               || ([name isEqual:@"image"] && attributes[@"href"])) {
+        if (_href == nil && [attributes[@"href"] length] > 0) {
+            _href = attributes[@"href"];
+            [parser abortParsing];
+        }
+    } else if ([name isEqual:@"image"]) {
+        _inImage = YES;
+    } else if (_inImage && [name isEqual:@"url"] && _url == nil) {
+        _text = [NSMutableString string];
+    }
+}
+
+- (void)parser:(NSXMLParser *)parser foundCharacters:(NSString *)string
+{
+    [_text appendString:string];
+}
+
+- (void)parser:(NSXMLParser *)parser didEndElement:(NSString *)name namespaceURI:(NSString *)uri
+ qualifiedName:(NSString *)qName
+{
+    if ([name isEqual:@"item"] || [name isEqual:@"entry"]) {
+        _itemDepth--;
+    } else if ([name isEqual:@"image"]) {
+        _inImage = NO;
+    } else if ([name isEqual:@"url"] && _text) {
+        NSString *url = [_text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        _text = nil;
+        if ([url length] > 0) {
+            _url = url;
+        }
+    }
+}
+
+@end
+
+NSString *SLFeedImageURL(NSData *feed)
+{
+    if ([feed length] == 0) {
+        return nil;
+    }
+    NSXMLParser *parser = [[NSXMLParser alloc] initWithData:feed];
+    SLFeedImageReader *reader = [[SLFeedImageReader alloc] init];
+    [parser setDelegate:reader];
+    [parser parse];
+    return reader.href ?: reader.url;
+}
+
+NSString *SLPodcastArtworkFileName(NSString *feedURL)
+{
+    // FNV-1a over the address: short, stable and safe as a file name
+    const char *bytes = [feedURL ?: @"" UTF8String];
+    unsigned long long hash = 1469598103934665603ULL;
+    for (; *bytes; bytes++) {
+        hash ^= (unsigned char)*bytes;
+        hash *= 1099511628211ULL;
+    }
+    return [NSString stringWithFormat:@"%016llx.image", hash];
+}
+
 NSUInteger SLUnplayedCount(NSArray *episodeIDs, BOOL (^played)(NSString *episodeID))
 {
     NSUInteger count = 0;

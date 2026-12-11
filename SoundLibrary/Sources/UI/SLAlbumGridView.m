@@ -5,20 +5,27 @@
  */
 
 #import "SLAlbumGridView.h"
-#import "SLSongList.h"
+#import "SLCovers.h"
+#include <math.h>
 
 static const CGFloat kCover = 132.0;
 static const CGFloat kCellWidth = 156.0;
 static const CGFloat kCellHeight = 186.0;
 static const CGFloat kMargin = 12.0;
+static const CGFloat kBadgeHeight = 18.0;
 
 @implementation SLAlbumGridView
+{
+    NSMutableIndexSet *_selection;
+    NSUInteger _anchor;     // where a Shift click extends from
+}
 
 - (instancetype)initWithFrame:(NSRect)frame
 {
     self = [super initWithFrame:frame];
     if (self) {
-        _selectedIndex = NSNotFound;
+        _selection = [NSMutableIndexSet indexSet];
+        _anchor = NSNotFound;
     }
     return self;
 }
@@ -33,35 +40,43 @@ static const CGFloat kMargin = 12.0;
     return YES;
 }
 
+- (NSUInteger)selectedIndex
+{
+    return [_selection count] > 0 ? [_selection firstIndex] : NSNotFound;
+}
+
+- (NSIndexSet *)selectedIndexes
+{
+    return [_selection copy];
+}
+
 - (NSUInteger)columns
 {
     CGFloat width = NSWidth([[self enclosingScrollView] contentView].bounds);
     return MAX((NSUInteger)1, (NSUInteger)((width - kMargin) / kCellWidth));
 }
 
-- (void)updateSize
+- (void)fitToScrollView
 {
     NSScrollView *scroll = [self enclosingScrollView];
     NSSize visible = [[scroll contentView] bounds].size;
-    NSUInteger rows = ([_albums count] + [self columns] - 1) / [self columns];
+    NSUInteger rows = ([_items count] + [self columns] - 1) / [self columns];
     CGFloat height = MAX(visible.height, kMargin + rows * kCellHeight);
     [self setFrameSize:NSMakeSize(visible.width, height)];
 }
 
-- (void)setAlbums:(NSArray *)albums
+- (void)setItems:(NSArray *)items
 {
-    _albums = [albums copy];
-    if (_selectedIndex != NSNotFound && _selectedIndex >= [_albums count]) {
-        _selectedIndex = NSNotFound;
-    }
-    [self updateSize];
+    _items = [items copy];
+    [_selection removeIndexesInRange:NSMakeRange([_items count], NSNotFound - [_items count])];
+    [self fitToScrollView];
     [self setNeedsDisplay:YES];
 }
 
 - (void)resizeWithOldSuperviewSize:(NSSize)size
 {
     [super resizeWithOldSuperviewSize:size];
-    [self updateSize];
+    [self fitToScrollView];
 }
 
 - (NSRect)cellRectAtIndex:(NSUInteger)index
@@ -73,10 +88,24 @@ static const CGFloat kMargin = 12.0;
                       kCellWidth, kCellHeight);
 }
 
+/// The items whose rows RECT touches: drawing and loading need no others.
+- (NSRange)itemsInRect:(NSRect)rect
+{
+    NSUInteger cols = [self columns];
+    NSUInteger count = [_items count];
+    CGFloat top = MAX(0, NSMinY(rect) - kMargin);
+    NSUInteger firstRow = (NSUInteger)floor(top / kCellHeight);
+    NSUInteger lastRow = (NSUInteger)floor(MAX(0, NSMaxY(rect) - kMargin) / kCellHeight);
+    NSUInteger first = MIN(count, firstRow * cols);
+    NSUInteger end = MIN(count, (lastRow + 1) * cols);
+    return NSMakeRange(first, end - first);
+}
+
 - (NSUInteger)indexAtPoint:(NSPoint)p
 {
+    NSRange range = [self itemsInRect:NSMakeRect(p.x, p.y, 1, 1)];
     NSUInteger i;
-    for (i = 0; i < [_albums count]; i++) {
+    for (i = range.location; i < NSMaxRange(range); i++) {
         if (NSPointInRect(p, [self cellRectAtIndex:i])) {
             return i;
         }
@@ -93,61 +122,126 @@ static const CGFloat kMargin = 12.0;
                                      NSParagraphStyleAttributeName: style}];
 }
 
+// A count in a pill on the cover's top right corner, as the source
+// list of the classic jukebox showed unplayed episodes
+- (void)drawBadge:(NSString *)badge onCover:(NSRect)cover
+{
+    NSFont *font = [NSFont boldSystemFontOfSize:11];
+    NSDictionary *attrs = @{NSFontAttributeName: font, NSForegroundColorAttributeName: [NSColor whiteColor]};
+    CGFloat textWidth = [badge sizeWithAttributes:attrs].width;
+    CGFloat width = MAX(kBadgeHeight, ceil(textWidth) + 12);
+    NSRect pill = NSMakeRect(NSMaxX(cover) - width + 4, NSMinY(cover) - 4, width, kBadgeHeight);
+    NSBezierPath *path = [NSBezierPath bezierPath];
+    [path appendBezierPathWithRoundedRect:pill xRadius:kBadgeHeight / 2 yRadius:kBadgeHeight / 2];
+    [[NSColor colorWithCalibratedRed:0.30 green:0.45 blue:0.78 alpha:1] set];
+    [path fill];
+    [[NSColor whiteColor] set];
+    [path setLineWidth:1.5];
+    [path stroke];
+    [badge drawAtPoint:NSMakePoint(NSMidX(pill) - textWidth / 2, NSMinY(pill) + 2) withAttributes:attrs];
+}
+
 - (void)drawRect:(NSRect)dirty
 {
     [[NSColor controlBackgroundColor] set];
     NSRectFill(dirty);
-    if ([_albums count] == 0 && _emptyMessage) {
+    if ([_items count] == 0 && _emptyMessage) {
         NSRect visible = [self visibleRect];
         [self drawString:_emptyMessage font:[NSFont systemFontOfSize:13] color:[NSColor grayColor]
                   inRect:NSMakeRect(NSMinX(visible) + 20, NSMidY(visible) - 20, NSWidth(visible) - 40, 40)];
         return;
     }
+    NSRange range = [self itemsInRect:dirty];
+    if (range.length > 0 && [_delegate respondsToSelector:@selector(albumGridView:willShowItemsInRange:)]) {
+        [_delegate albumGridView:self willShowItemsInRange:range];
+    }
     NSUInteger i;
-    for (i = 0; i < [_albums count]; i++) {
+    for (i = range.location; i < NSMaxRange(range); i++) {
         NSRect cell = [self cellRectAtIndex:i];
         if (!NSIntersectsRect(cell, dirty)) {
             continue;
         }
-        SLAlbum *album = _albums[i];
+        SLCoverItem *item = _items[i];
         NSRect cover = NSMakeRect(NSMidX(cell) - kCover / 2, NSMinY(cell) + 6, kCover, kCover);
-        if (i == _selectedIndex) {
+        if ([_selection containsIndex:i]) {
             [[NSColor selectedControlColor] set];
             NSBezierPath *hl = [NSBezierPath bezierPath];
             [hl appendBezierPathWithRoundedRect:NSInsetRect(cell, 3, 0) xRadius:6 yRadius:6];
             [hl fill];
         }
         NSImage *image = [_delegate albumGridView:self imageForAlbumAtIndex:i];
-        [image drawInRect:cover fromRect:NSZeroRect operation:NSCompositeSourceOver
-                 fraction:1 respectFlipped:YES hints:nil];
-        [[NSColor colorWithCalibratedWhite:0 alpha:0.25] set];
-        NSFrameRect(cover);
-        NSString *title = [album.title length] > 0 ? album.title : @"Unknown Album";
-        NSString *artist = [album.artist length] > 0 ? album.artist : @"Unknown Artist";
-        [self drawString:title font:[NSFont boldSystemFontOfSize:11] color:[NSColor blackColor]
+        if (image) {
+            // Square art fills the cover; other shapes are fitted inside it
+            NSSize size = [image size];
+            NSRect fit = cover;
+            if (size.width > 0 && size.height > 0 && fabs(size.width - size.height) > 1) {
+                CGFloat scale = MIN(kCover / size.width, kCover / size.height);
+                fit = NSMakeRect(NSMidX(cover) - size.width * scale / 2, NSMaxY(cover) - size.height * scale,
+                                 size.width * scale, size.height * scale);
+            }
+            [image drawInRect:fit fromRect:NSZeroRect operation:NSCompositeSourceOver
+                     fraction:1 respectFlipped:YES hints:nil];
+            [[NSColor colorWithCalibratedWhite:0 alpha:0.25] set];
+            NSFrameRect(fit);
+        }
+        // On the selection's color the captions read in white
+        BOOL chosen = [_selection containsIndex:i];
+        [self drawString:item.title ?: @"" font:[NSFont boldSystemFontOfSize:11]
+                   color:chosen ? [NSColor whiteColor] : [NSColor blackColor]
                   inRect:NSMakeRect(NSMinX(cell) + 4, NSMaxY(cover) + 5, kCellWidth - 8, 15)];
-        [self drawString:artist font:[NSFont systemFontOfSize:11] color:[NSColor darkGrayColor]
+        [self drawString:item.subtitle ?: @"" font:[NSFont systemFontOfSize:11]
+                   color:chosen ? [NSColor colorWithCalibratedWhite:0.92 alpha:1] : [NSColor darkGrayColor]
                   inRect:NSMakeRect(NSMinX(cell) + 4, NSMaxY(cover) + 20, kCellWidth - 8, 15)];
+        if ([item.badge length] > 0) {
+            [self drawBadge:item.badge onCover:cover];
+        }
     }
 }
 
-- (void)selectIndex:(NSUInteger)index
+- (void)reloadItemAtIndex:(NSUInteger)index
 {
-    if (index == _selectedIndex) {
+    if (index < [_items count]) {
+        [self setNeedsDisplayInRect:NSInsetRect([self cellRectAtIndex:index], 0, -6)];
+    }
+}
+
+- (void)selectIndexes:(NSIndexSet *)indexes
+{
+    NSMutableIndexSet *chosen = [indexes mutableCopy] ?: [NSMutableIndexSet indexSet];
+    [chosen removeIndexesInRange:NSMakeRange([_items count], NSNotFound - [_items count])];
+    if (!_allowsMultipleSelection && [chosen count] > 1) {
+        chosen = [NSMutableIndexSet indexSetWithIndex:[chosen firstIndex]];
+    }
+    if ([chosen isEqualToIndexSet:_selection]) {
         return;
     }
-    _selectedIndex = index;
+    _selection = chosen;
+    _anchor = [chosen count] > 0 ? [chosen firstIndex] : NSNotFound;
     [self setNeedsDisplay:YES];
+}
+
+/// A choice made by the listener: shown, scrolled to and told.
+- (void)chooseIndexes:(NSIndexSet *)indexes
+{
+    NSUInteger anchor = _anchor;
+    NSIndexSet *before = [_selection copy];
+    [self selectIndexes:indexes];
+    if ([indexes count] > 1) {
+        // Extending keeps where the extension started
+        _anchor = anchor;
+    }
     [self scrollSelectionToVisible];
-    if (index != NSNotFound && [_delegate respondsToSelector:@selector(albumGridView:didSelectAlbumAtIndex:)]) {
-        [_delegate albumGridView:self didSelectAlbumAtIndex:index];
+    if (![before isEqualToIndexSet:_selection]
+        && [_delegate respondsToSelector:@selector(albumGridViewSelectionDidChange:)]) {
+        [_delegate albumGridViewSelectionDidChange:self];
     }
 }
 
 - (void)scrollSelectionToVisible
 {
-    if (_selectedIndex != NSNotFound && _selectedIndex < [_albums count]) {
-        [self scrollRectToVisible:[self cellRectAtIndex:_selectedIndex]];
+    NSUInteger i = _anchor != NSNotFound && [_selection containsIndex:_anchor] ? _anchor : [self selectedIndex];
+    if (i != NSNotFound && i < [_items count]) {
+        [self scrollRectToVisible:[self cellRectAtIndex:i]];
     }
 }
 
@@ -155,9 +249,28 @@ static const CGFloat kMargin = 12.0;
 {
     [[self window] makeFirstResponder:self];
     NSUInteger index = [self indexAtPoint:[self convertPoint:[event locationInWindow] fromView:nil]];
-    [self selectIndex:index];
-    if ([event clickCount] == 2 && index != NSNotFound
-        && [_delegate respondsToSelector:@selector(albumGridView:playAlbumAtIndex:)]) {
+    NSUInteger flags = [event modifierFlags];
+    if (index == NSNotFound) {
+        [self chooseIndexes:[NSIndexSet indexSet]];
+        return;
+    }
+    if (_allowsMultipleSelection && (flags & NSCommandKeyMask)) {
+        NSMutableIndexSet *chosen = [_selection mutableCopy];
+        if ([chosen containsIndex:index]) {
+            [chosen removeIndex:index];
+        } else {
+            [chosen addIndex:index];
+        }
+        [self chooseIndexes:chosen];
+        return;
+    }
+    if (_allowsMultipleSelection && (flags & NSShiftKeyMask) && _anchor != NSNotFound) {
+        NSUInteger from = MIN(_anchor, index);
+        [self chooseIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(from, MAX(_anchor, index) - from + 1)]];
+        return;
+    }
+    [self chooseIndexes:[NSIndexSet indexSetWithIndex:index]];
+    if ([event clickCount] == 2 && [_delegate respondsToSelector:@selector(albumGridView:playAlbumAtIndex:)]) {
         [_delegate albumGridView:self playAlbumAtIndex:index];
     }
 }
@@ -166,35 +279,39 @@ static const CGFloat kMargin = 12.0;
 {
     NSString *chars = [event charactersIgnoringModifiers];
     unichar c = [chars length] > 0 ? [chars characterAtIndex:0] : 0;
-    NSUInteger count = [_albums count];
+    NSUInteger count = [_items count];
     if (count == 0) {
         [super keyDown:event];
         return;
     }
     NSUInteger cols = [self columns];
-    NSUInteger i = _selectedIndex == NSNotFound ? 0 : _selectedIndex;
+    BOOL none = [_selection count] == 0;
+    NSUInteger i = none ? 0 : (_anchor != NSNotFound ? _anchor : [self selectedIndex]);
+    NSUInteger next = i;
     switch (c) {
     case NSLeftArrowFunctionKey:
-        [self selectIndex:i > 0 ? i - 1 : 0];
-        return;
+        next = i > 0 ? i - 1 : 0;
+        break;
     case NSRightArrowFunctionKey:
-        [self selectIndex:MIN(count - 1, _selectedIndex == NSNotFound ? 0 : i + 1)];
-        return;
+        next = none ? 0 : MIN(count - 1, i + 1);
+        break;
     case NSUpArrowFunctionKey:
-        [self selectIndex:i >= cols ? i - cols : i];
-        return;
+        next = i >= cols ? i - cols : i;
+        break;
     case NSDownArrowFunctionKey:
-        [self selectIndex:MIN(count - 1, i + cols)];
-        return;
+        next = none ? 0 : MIN(count - 1, i + cols);
+        break;
     case NSCarriageReturnCharacter:
     case NSEnterCharacter:
-        if (_selectedIndex != NSNotFound && [_delegate respondsToSelector:@selector(albumGridView:playAlbumAtIndex:)]) {
-            [_delegate albumGridView:self playAlbumAtIndex:_selectedIndex];
+        if (!none && [_delegate respondsToSelector:@selector(albumGridViewPlaySelection:)]) {
+            [_delegate albumGridViewPlaySelection:self];
         }
         return;
     default:
         [super keyDown:event];
+        return;
     }
+    [self chooseIndexes:[NSIndexSet indexSetWithIndex:next]];
 }
 
 @end
