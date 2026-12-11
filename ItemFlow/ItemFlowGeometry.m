@@ -1,0 +1,118 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "ItemFlowGeometry.h"
+#import <math.h>
+
+const float ItemFlowPictureBottom = -1.0f;
+const float ItemFlowPictureTop = 1.0f;
+const float ItemFlowReflectionBottom = -3.0f;
+const float ItemFlowReflectionTop = -1.0f;
+const float ItemFlowNearPlane = 0.5f;
+const float ItemFlowFarPlane = 100.0f;
+
+/*
+ * The side stacks stand back from the front item, turned towards the
+ * middle, with a gap to it at every position: the inner edge of the first
+ * side item lies outside the front item as drawn, also while an item moves
+ * between the front and a stack.  ItemFlowTests checks that.
+ */
+static const float kCenterSpacing = 2.4f;   // x of the first side item
+static const float kStackSpacing = 0.45f;   // x between items in a stack
+static const float kSideDepth = -1.5f;      // z of the side stacks
+static const float kSideAngle = 70.0f;      // their turn, in degrees
+
+static const float kFieldOfView = 50.0f;
+static const float kCameraY = 0.3f;
+static const float kCameraDistance = 3.8f;
+
+ItemFlowTransform ItemFlowItemTransform(NSInteger index, CGFloat position)
+{
+    float d = (float)((CGFloat)index - position);
+    float absD = fabsf(d);
+    float x, z, angle;
+
+    if (absD < 1.0f) {
+        // Moving between the front and a stack.  The item leaves the middle
+        // slowly and turns and steps back early, so it is narrow before it
+        // comes near the stack, and an item coming to the front clears its
+        // stack the same way.
+        float settle = 1.0f - (1.0f - absD) * (1.0f - absD);
+        x = kCenterSpacing * absD * absD;
+        z = kSideDepth * settle;
+        angle = kSideAngle * settle;
+    } else {
+        x = kCenterSpacing + (absD - 1.0f) * kStackSpacing;
+        z = kSideDepth;
+        angle = kSideAngle;
+    }
+
+    ItemFlowTransform transform;
+    transform.translateX = (d >= 0.0f) ? x : -x;
+    transform.translateZ = z;
+    transform.rotateY = (d >= 0.0f) ? -angle : angle;
+    return transform;
+}
+
+ItemFlowCamera ItemFlowCameraForViewSize(NSSize size)
+{
+    ItemFlowCamera camera;
+    camera.y = kCameraY;
+    camera.distance = kCameraDistance;
+    camera.fovY = kFieldOfView;
+    return camera;
+}
+
+NSRect ItemFlowProjectQuadPart(ItemFlowTransform transform, float yBottom, float yTop,
+                               ItemFlowCamera camera, NSSize viewSize)
+{
+    float radians = transform.rotateY / 180.0f * (float)M_PI;
+    float slope = tanf(camera.fovY / 360.0f * (float)M_PI);
+    float aspect = (viewSize.height > 0) ? (float)(viewSize.width / viewSize.height) : 1.0f;
+    CGFloat minX = INFINITY, maxX = -INFINITY, minY = INFINITY, maxY = -INFINITY;
+
+    for (int corner = 0; corner < 4; corner++) {
+        float qx = (corner & 1) ? 1.0f : -1.0f;
+        float qy = (corner & 2) ? yTop : yBottom;
+        // glRotatef around y, then glTranslatef, then the camera's move.
+        float ex = qx * cosf(radians) + transform.translateX;
+        float ey = qy + camera.y;
+        float ez = -qx * sinf(radians) + transform.translateZ - camera.distance;
+        float depth = -ez;
+        CGFloat px = (ex / (depth * slope * aspect) + 1.0f) / 2.0f * viewSize.width;
+        CGFloat py = (ey / (depth * slope) + 1.0f) / 2.0f * viewSize.height;
+        minX = MIN(minX, px);
+        maxX = MAX(maxX, px);
+        minY = MIN(minY, py);
+        maxY = MAX(maxY, py);
+    }
+    return NSMakeRect(minX, minY, maxX - minX, maxY - minY);
+}
+
+NSRect ItemFlowProjectQuad(ItemFlowTransform transform, ItemFlowCamera camera, NSSize viewSize)
+{
+    return ItemFlowProjectQuadPart(transform, ItemFlowPictureBottom, ItemFlowPictureTop,
+                                   camera, viewSize);
+}
+
+void ItemFlowDrawingOrder(NSUInteger count, CGFloat position, NSUInteger *order)
+{
+    // The farther an item is from the position, the farther back it stands
+    // and the farther out in its stack: drawn first, it lies under its
+    // neighbors nearer the middle.  Both ends of the list are the farthest
+    // items of their side, so taking the farther end each time sorts them.
+    if (count == 0) {
+        return;
+    }
+    NSUInteger left = 0, right = count - 1;
+    for (NSUInteger n = 0; n < count; n++) {
+        if (fabs((CGFloat)left - position) > fabs((CGFloat)right - position)) {
+            order[n] = left++;
+        } else {
+            order[n] = right--;
+        }
+    }
+}

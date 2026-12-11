@@ -5,6 +5,7 @@
  */
 
 #import "ItemFlowView.h"
+#import "ItemFlowGeometry.h"
 #import <AppKit/NSOpenGL.h>
 #import <AppKit/NSScrollView.h>
 #import <AppKit/NSClipView.h>
@@ -14,12 +15,7 @@
 #import <X11/extensions/shape.h>
 #import <math.h>
 
-// Configuration Constants
-#define COVER_SPACING 0.45f
-#define CENTER_SPACING 1.3f
-#define SIDE_ANGLE 70.0f
-#define CAMERA_Z -3.8f
-#define CAMERA_Y 0.3f
+// Configuration Constants; ItemFlowGeometry.m places the items and camera.
 #define REFLECTION_OPACITY 0.4f
 #define ITEM_WIDTH_PX 60.0f // Virtual pixels per item for scroll bar
 
@@ -314,6 +310,10 @@ static NSSet *ItemFlowChildWindows(Display *display, Window parent)
     glEnable(GL_TEXTURE_2D);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    // Transparent texels, such as the space above a wide picture, must not
+    // write depth: they would hide what lies behind them.
+    glEnable(GL_ALPHA_TEST);
+    glAlphaFunc(GL_GREATER, 0.01f);
     
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f); // Black background
     glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
@@ -330,16 +330,19 @@ static NSSet *ItemFlowChildWindows(Display *display, Window parent)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
 
+// The size the picture is framed for: in a scroll view only the visible
+// part counts.
+- (NSSize)framingSize {
+    if ([self superview] && [[self superview] isKindOfClass:[NSClipView class]]) {
+        return [[self superview] bounds].size;
+    }
+    return [self bounds].size;
+}
+
 - (void)reshape {
     [self applyUncoveredRects];
     [super reshape];
-    NSRect bounds = [self bounds];
-    // If we are in a scroll view, use the visible bounds for perspective aspect ratio
-    if ([self superview] && [[self superview] isKindOfClass:[NSClipView class]]) {
-        bounds = [[self superview] bounds];
-    }
-    GLsizei w = (GLsizei)bounds.size.width;
-    GLsizei h = (GLsizei)bounds.size.height;
+    NSSize size = [self framingSize];
     // The GL surface is in device pixels, which differ from points when
     // the window is scaled (GSScaleFactor); window base coordinates are
     // device pixels.
@@ -349,15 +352,13 @@ static NSSet *ItemFlowChildWindows(Display *display, Window parent)
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     
-    GLdouble aspect = (GLdouble)w / (GLdouble)(h ?: 1);
-    
-    // gluPerspective equivalent
-    GLdouble fovY = 50.0;
-    GLdouble zNear = 0.5;
-    GLdouble zFar = 100.0;
-    GLdouble fH = tan(fovY / 360.0 * M_PI) * zNear;
+    // gluPerspective with the camera's field of view, which
+    // ItemFlowProjectQuad assumes as well.
+    ItemFlowCamera camera = ItemFlowCameraForViewSize(size);
+    GLdouble aspect = (size.height > 0) ? (GLdouble)size.width / (GLdouble)size.height : 1.0;
+    GLdouble fH = tan(camera.fovY / 360.0 * M_PI) * ItemFlowNearPlane;
     GLdouble fW = fH * aspect;
-    glFrustum(-fW, fW, -fH, fH, zNear, zFar);
+    glFrustum(-fW, fW, -fH, fH, ItemFlowNearPlane, ItemFlowFarPlane);
     
     glMatrixMode(GL_MODELVIEW);
 }
@@ -370,19 +371,22 @@ static NSSet *ItemFlowChildWindows(Display *display, Window parent)
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glLoadIdentity();
     
+    NSSize size = [self framingSize];
+    ItemFlowCamera camera = ItemFlowCameraForViewSize(size);
+
     // Offset camera so it's always centered in the visible part of the view
     NSRect visibleRect = [self visibleRect];
     CGFloat viewWidth = [self bounds].size.width;
-    if (viewWidth > visibleRect.size.width) {
+    if (viewWidth > visibleRect.size.width && size.height > 0) {
         CGFloat offsetX = NSMidX(visibleRect) - (viewWidth / 2.0f);
-        float aspect = (float)visibleRect.size.width / (float)visibleRect.size.height;
-        float h = tanf(50.0f / 360.0f * (float)M_PI) * fabsf(CAMERA_Z);
+        float aspect = (float)(size.width / size.height);
+        float h = tanf(camera.fovY / 360.0f * (float)M_PI) * camera.distance;
         float w = h * aspect;
         float glOffsetX = ((float)offsetX / (float)visibleRect.size.width) * (w * 2.0f);
         glTranslatef(glOffsetX, 0.0f, 0.0f);
     }
 
-    glTranslatef(0.0f, CAMERA_Y, CAMERA_Z);
+    glTranslatef(0.0f, camera.y, -camera.distance);
     
     [self drawItems];
     
@@ -392,125 +396,65 @@ static NSSet *ItemFlowChildWindows(Display *display, Window parent)
 - (void)drawItems {
     NSUInteger count = _textures.count;
     if (count == 0) return;
-    
-    // Sort items so we draw back-to-front for transparency handling (Painter's Algorithm)
-    // The "Peak" is at _currentPosition.
-    // Things left of peak (index < current) draw 0 -> floor(current)
-    // Things right of peak (index > current) draw max -> ceil(current)
-    
-    NSInteger centerIdx = (NSInteger)(_currentPosition);
-    if (centerIdx < 0) centerIdx = 0;
-    
-    // Draw Left Stack: 0 up to centerIdx-1
-    for (NSInteger i = 0; i < centerIdx; i++) {
-        [self drawItemAtIndex:i];
+
+    // Back to front, also while the position lies between two items.
+    NSUInteger *order = malloc(count * sizeof(NSUInteger));
+    if (order == NULL) return;
+    ItemFlowDrawingOrder(count, _currentPosition, order);
+
+    // The reflections first, without depth: they fade out and must not hide
+    // one another.  No picture lies behind a reflection it overlaps, since
+    // all items stand on one floor, so the pictures then go over them.
+    glDepthMask(GL_FALSE);
+    for (NSUInteger n = 0; n < count; n++) {
+        [self drawItemAtIndex:order[n] reflection:YES];
     }
-    
-    // Draw Right Stack: last down to centerIdx+1
-    for (NSInteger i = count - 1; i > centerIdx; i--) {
-        [self drawItemAtIndex:i];
+    glDepthMask(GL_TRUE);
+    for (NSUInteger n = 0; n < count; n++) {
+        [self drawItemAtIndex:order[n] reflection:NO];
     }
-    
-    // Draw the "middle" items (centerIdx and maybe centerIdx+1 if doing fractional transition)
-    // Actually, just draw centerIdx last.
-    // It's possible multiple items are 'near' center during transition.
-    // Ideally we sort by Z distance.
-    // But simplistic sorting:
-    // 0..centerIdx (exclusive)
-    // count..centerIdx (exclusive)
-    // Then centerIdx itself.
-    
-    [self drawItemAtIndex:centerIdx];
+    free(order);
 }
 
-- (void)drawItemAtIndex:(NSInteger)index {
-    if (index < 0 || index >= (NSInteger)_textures.count) return;
-    
+- (void)drawItemAtIndex:(NSUInteger)index reflection:(BOOL)reflection {
+    if (index >= _textures.count) return;
+
+    ItemFlowTransform transform = ItemFlowItemTransform((NSInteger)index, _currentPosition);
     glPushMatrix();
-    
-    float d = (float)index - _currentPosition;
-    float absD = fabsf(d);
-    
-    float translateX = 0.0f;
-    float translateZ = 0.0f;
-    float rotateY = 0.0f;
-    
-    const float zCenter = 0.0f;
-    const float zSide = -2.5f;
-    
-    if (absD < 1.0f) {
-        // Transition Zone (0 to 1)
-        float t = absD; // 0 is center, 1 is side
-        
-        // Linear or Ease-in/out
-        // X moves from 0 to CENTER_SPACING
-        float xDist = CENTER_SPACING * t;
-        translateX = (d >= 0) ? xDist : -xDist;
-        
-        // Z moves from zCenter to zSide
-        translateZ = zCenter * (1.0f - t) + zSide * t;
-        
-        // Rotation 0 to SIDE_ANGLE
-        float angle = SIDE_ANGLE * t;
-        rotateY = (d >= 0) ? -angle : angle;
-        
-    } else {
-        // Side Zone (> 1)
-        float normD = absD - 1.0f;
-        float xBase = CENTER_SPACING;
-        float xRest = normD * COVER_SPACING;
-        
-        float xTotal = xBase + xRest;
-        translateX = (d >= 0) ? xTotal : -xTotal;
-        
-        translateZ = zSide;
-        rotateY = (d >= 0) ? -SIDE_ANGLE : SIDE_ANGLE;
-    }
-    
-    glTranslatef(translateX, 0.0f, translateZ);
-    glRotatef(rotateY, 0.0f, 1.0f, 0.0f);
+    glTranslatef(transform.translateX, 0.0f, transform.translateZ);
+    glRotatef(transform.rotateY, 0.0f, 1.0f, 0.0f);
     
     GLuint texID = [_textures[index] unsignedIntValue];
     glBindTexture(GL_TEXTURE_2D, texID ? texID : _placeholderTexID);
     
-    // 1. Draw Reflection w/ Gradient Alpha
-    // Save state
-    glPushMatrix();
-    glTranslatef(0.0f, -2.0f, 0.0f); // Move down
-    glScalef(1.0f, -1.0f, 1.0f);     // Flip Y
-    
-    // Draw Quad with Gradient
-    glBegin(GL_QUADS);
-    // Reflection Top (geometry bottom -1) -> Alpha REFLECTION_OPACITY
-    glColor4f(1.0f, 1.0f, 1.0f, REFLECTION_OPACITY);
-    glTexCoord2f(0.0f, 1.0f); glVertex3f(-1.0f, -1.0f, 0.0f);
-    glTexCoord2f(1.0f, 1.0f); glVertex3f( 1.0f, -1.0f, 0.0f);
-    
-    // Reflection Bottom (geometry top +1) -> Alpha 0.0
-    glColor4f(1.0f, 1.0f, 1.0f, 0.0f);
-    glTexCoord2f(1.0f, 0.0f); glVertex3f( 1.0f,  1.0f, 0.0f);
-    glTexCoord2f(0.0f, 0.0f); glVertex3f(-1.0f,  1.0f, 0.0f);
-    glEnd();
-    
-    glPopMatrix();
-    
-    // 2. Draw Main Image
-    // Optional: Darken based on distance
-    float brightness = 1.0f;
-    if (absD > 0.5f) {
-        // Fade to grey slightly when on side
-        float factor = (absD - 0.5f) * 0.3f;
-        if (factor > 0.6f) factor = 0.6f;
-        brightness = 1.0f - factor;
+    if (reflection) {
+        // The picture upside down below it, fading out downwards.
+        glBegin(GL_QUADS);
+        glColor4f(1.0f, 1.0f, 1.0f, REFLECTION_OPACITY);
+        glTexCoord2f(0.0f, 1.0f); glVertex3f(-1.0f, ItemFlowReflectionTop, 0.0f);
+        glTexCoord2f(1.0f, 1.0f); glVertex3f( 1.0f, ItemFlowReflectionTop, 0.0f);
+        glColor4f(1.0f, 1.0f, 1.0f, 0.0f);
+        glTexCoord2f(1.0f, 0.0f); glVertex3f( 1.0f, ItemFlowReflectionBottom, 0.0f);
+        glTexCoord2f(0.0f, 0.0f); glVertex3f(-1.0f, ItemFlowReflectionBottom, 0.0f);
+        glEnd();
+    } else {
+        // Darken the items on the sides a little.
+        float absD = fabsf((float)((CGFloat)index - _currentPosition));
+        float brightness = 1.0f;
+        if (absD > 0.5f) {
+            float factor = (absD - 0.5f) * 0.3f;
+            if (factor > 0.6f) factor = 0.6f;
+            brightness = 1.0f - factor;
+        }
+        glColor3f(brightness, brightness, brightness);
+        
+        glBegin(GL_QUADS);
+        glTexCoord2f(0.0f, 1.0f); glVertex3f(-1.0f, ItemFlowPictureBottom, 0.0f);
+        glTexCoord2f(1.0f, 1.0f); glVertex3f( 1.0f, ItemFlowPictureBottom, 0.0f);
+        glTexCoord2f(1.0f, 0.0f); glVertex3f( 1.0f, ItemFlowPictureTop, 0.0f);
+        glTexCoord2f(0.0f, 0.0f); glVertex3f(-1.0f, ItemFlowPictureTop, 0.0f);
+        glEnd();
     }
-    glColor3f(brightness, brightness, brightness);
-    
-    glBegin(GL_QUADS);
-    glTexCoord2f(0.0f, 1.0f); glVertex3f(-1.0f, -1.0f, 0.0f);
-    glTexCoord2f(1.0f, 1.0f); glVertex3f( 1.0f, -1.0f, 0.0f);
-    glTexCoord2f(1.0f, 0.0f); glVertex3f( 1.0f,  1.0f, 0.0f);
-    glTexCoord2f(0.0f, 0.0f); glVertex3f(-1.0f,  1.0f, 0.0f);
-    glEnd();
     
     glPopMatrix();
 }

@@ -1,0 +1,6 @@
+# The placement is plain C on Foundation, so these run headless:
+#     gnustep-tests --sequential .
+# They build ItemFlowGeometry.m from the framework's sources, so they check
+# exactly the numbers ItemFlowView draws with.
+ADDITIONAL_INCLUDE_DIRS += -I..
+t_ItemFlowGeometry_OBJC_FILES += ../ItemFlowGeometry.m
