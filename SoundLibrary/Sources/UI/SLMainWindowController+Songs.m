@@ -107,6 +107,20 @@ static NSArray *defaultColumns(void)
     [self.flowView setDataSource:self];
     [self.flowView setDelegate:self];
     [pane addSubview:self.flowView];
+    // The album in the middle, named below the covers
+    NSTextField *caption = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 400, 36)];
+    [caption setEditable:NO];
+    [caption setSelectable:NO];
+    [caption setBordered:NO];
+    [caption setDrawsBackground:YES];
+    [caption setBackgroundColor:[NSColor blackColor]];
+    [caption setTextColor:[NSColor whiteColor]];
+    [caption setAlignment:NSCenterTextAlignment];
+    [caption setFont:[NSFont boldSystemFontOfSize:12]];
+    [[caption cell] setWraps:YES];
+    [caption setHidden:YES];
+    self.flowCaption = caption;
+    [pane addSubview:caption];
 
     SLSongTableView *table = [[SLSongTableView alloc] initWithFrame:NSMakeRect(0, 0, 600, 400)];
     [table setActions:self];
@@ -409,11 +423,7 @@ static NSArray *defaultColumns(void)
 
     [self.gridView setAlbums:self.albums];
     if ([self.viewState showsFlow] || self.viewMode == SLViewModeFlow) {
-        self.suppressFlowSelection = YES;
-        [self.flowView setItemCount:[self.albums count]];
-        [self.flowView reloadData];
-        self.suppressFlowSelection = NO;
-        [self syncFlowToSelection];
+        [self reloadFlow];
     }
     [self updateView];
 }
@@ -744,8 +754,36 @@ static NSArray *defaultColumns(void)
     return index < [self.albums count] ? [self.store artworkForAlbum:self.albums[index]] : nil;
 }
 
+- (void)reloadFlow
+{
+    self.suppressFlowSelection = YES;
+    [self.flowView setItemCount:[self.albums count]];
+    [self.flowView reloadData];
+    if ([self.albums count] > 0) {
+        [self.flowView updateTexturesForIndices:
+         [NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, [self.albums count])]];
+    }
+    self.suppressFlowSelection = NO;
+    [self syncFlowToSelection];
+    [self updateFlowCaption];
+}
+
+- (void)updateFlowCaption
+{
+    NSUInteger i = [self.flowView selectedIndex];
+    if (i >= [self.albums count]) {
+        [self.flowCaption setStringValue:@""];
+        return;
+    }
+    SLAlbum *album = self.albums[i];
+    NSString *title = [album.title length] ? album.title : @"Unknown Album";
+    NSString *artist = [album.artist length] ? album.artist : @"Unknown Artist";
+    [self.flowCaption setStringValue:[NSString stringWithFormat:@"%@\n%@", title, artist]];
+}
+
 - (void)itemFlowView:(ItemFlowView *)view didSelectItemAtIndex:(NSUInteger)index
 {
+    [self updateFlowCaption];
     if (self.suppressFlowSelection || index >= [self.albums count]) {
         return;
     }
@@ -785,6 +823,7 @@ static NSArray *defaultColumns(void)
                 [self.flowView setSelectedIndex:i];
                 self.suppressFlowSelection = NO;
             }
+            [self updateFlowCaption];
             return;
         }
     }

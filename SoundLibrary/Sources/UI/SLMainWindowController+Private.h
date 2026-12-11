@@ -63,6 +63,7 @@ extern NSString *const SLTrackIDsPboardType;
 @property (nonatomic, strong) NSArray *browserTables;   // genre, artist, album
 @property (nonatomic, strong) NSArray *browserValues;   // NSArray per column
 @property (nonatomic, strong) ItemFlowView *flowView;
+@property (nonatomic, strong) NSTextField *flowCaption;
 @property (nonatomic, strong) NSScrollView *songScroll;
 @property (nonatomic, strong) SLSongTableView *songTable;
 @property (nonatomic, strong) NSScrollView *gridScroll;
@@ -134,6 +135,9 @@ extern NSString *const SLTrackIDsPboardType;
 - (void)playSelectionOrList;
 - (void)selectTrackInList:(SLTrack *)track;
 - (void)syncFlowToSelection;
+/// Album Flow again from the albums, pictures included.
+- (void)reloadFlow;
+- (void)updateFlowCaption;
 - (BOOL)canReorderPlaylist;
 - (void)writeTracks:(NSArray *)tracks toPasteboard:(NSPasteboard *)pboard;
 - (NSArray *)tracksFromPasteboard:(NSPasteboard *)pboard;

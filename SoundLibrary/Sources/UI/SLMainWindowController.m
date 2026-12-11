@@ -23,6 +23,7 @@ NSString *const SLTrackIDsPboardType = @"io.github.gershwin-desktop.SoundLibrary
 static const CGFloat kTopBarHeight = 64.0;
 static const CGFloat kBottomBarHeight = 30.0;
 static const CGFloat kSourceWidth = 190.0;
+static const CGFloat kFlowCaptionHeight = 34;
 static const CGFloat kBrowserHeight = 150.0;
 static const CGFloat kDisplayWidth = 400.0;
 static const NSTimeInterval kSubtitleInterval = 3.0;
@@ -394,7 +395,10 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
         CGFloat h = floor(MAX(160, (NSHeight(b) - y) * 0.45));
         flowFrame = NSMakeRect(0, y, NSWidth(b), h);
         y += h;
+        [_flowCaption setFrame:NSMakeRect(0, y, NSWidth(b), kFlowCaptionHeight)];
+        y += kFlowCaptionHeight;
     }
+    [_flowCaption setHidden:!flow];
     [self setFlowFrame:flowFrame];
 
     NSRect rest = NSMakeRect(0, y, NSWidth(b), NSHeight(b) - y);
@@ -695,8 +699,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [[NSUserDefaults standardUserDefaults] setInteger:mode forKey:@"SoundLibraryViewMode"];
     [self updateView];
     if (mode == SLViewModeFlow) {
-        [_flowView reloadData];
-        [self syncFlowToSelection];
+        [self reloadFlow];
     } else if (mode == SLViewModeGrid) {
         [_gridView setAlbums:_albums];
     }
