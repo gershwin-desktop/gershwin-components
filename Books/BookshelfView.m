@@ -29,6 +29,10 @@ static const CGFloat kStandDepth = 4.0;
   // Only so many covers stay in memory: a large library scrolled through
   // would otherwise keep every one it has shown
   NSCache *_covers;
+  // Until when the current draw may read kept covers itself; past it the
+  // rest are read in the background, so a large window full of books
+  // still shows at once
+  NSTimeInterval _coverReadDeadline;
   // Covers being made in the background, by path; the queue is shared with
   // the worker thread and guarded by itself
   NSMutableSet<NSString *> *_pendingCovers;
@@ -198,7 +202,8 @@ static CGFloat BoardY(NSInteger row)
   NSFileManager *fm = [NSFileManager defaultManager];
   NSDate *coverDate = [[fm attributesOfItemAtPath:path error:NULL] fileModificationDate];
   NSDate *keptDate = [[fm attributesOfItemAtPath:kept error:NULL] fileModificationDate];
-  if (coverDate != nil && keptDate != nil && [keptDate compare:coverDate] != NSOrderedAscending)
+  if (coverDate != nil && keptDate != nil && [keptDate compare:coverDate] != NSOrderedAscending
+      && [NSDate timeIntervalSinceReferenceDate] < _coverReadDeadline)
     {
       NSData *data = [NSData dataWithContentsOfFile:kept];
       NSBitmapImageRep *rep = data ? [NSBitmapImageRep imageRepWithData:data] : nil;
@@ -344,6 +349,7 @@ static CGFloat BoardY(NSInteger row)
 
 - (void)drawRect:(NSRect)dirty
 {
+  _coverReadDeadline = [NSDate timeIntervalSinceReferenceDate] + 0.06;
   NSRect b = [self bounds];
   [self drawBackWallInRect:b dirtyRect:dirty];
 
