@@ -49,10 +49,9 @@ Applications folder and starts like any other application.
   application has a Remove button that deletes the file after asking.
 - Applications the catalog only links to a web page for show Open Page.
 
-`INSTRUCTIONS.md` is the brief the application was built from, `FEED.md`
-documents the feed's shape and every irregularity the parser survives,
-`DOWNLOADS.md` documents how a Get works out which file to fetch, and
-`RISKS.md` documents the risk keywords a Get checks first.
+`FEED.md` documents the feed's shape and every irregularity the parser
+survives, `DOWNLOADS.md` documents how a Get works out which file to fetch,
+and `RISKS.md` documents the risk keywords a Get checks first.
 `Fixtures/feed-sample.json` holds 15 real entries covering all of them.
 `~/Library/Caches/io.github.gershwin-desktop.AppGarden/` for six hours, so a
 second launch shows the grid at once. When the catalog cannot be fetched, the
@@ -102,9 +101,8 @@ uitest slot after the application has been installed:
 
 ## Design record
 
-`INSTRUCTIONS.md` is the brief the application was built from, `FEED.md`
-documents the feed's shape and every irregularity the parser survives,
-`DOWNLOADS.md` documents how a Get works out which release and which file to
-fetch, and `RISKS.md` documents the risk categories and the keywords that
-raise the panel. `Fixtures/feed-sample.json` holds 15 real entries covering
-all of them, `Fixtures/feed-risk.json` three invented ones for the panel.
+`FEED.md` documents the feed's shape and every irregularity the parser
+survives, `DOWNLOADS.md` documents how a Get works out which release and
+which file to fetch, and `RISKS.md` documents the risk categories and the
+keywords that raise the panel. `Fixtures/feed-sample.json` holds 15 real
+entries covering all of them, `Fixtures/feed-risk.json` three invented ones for the panel.

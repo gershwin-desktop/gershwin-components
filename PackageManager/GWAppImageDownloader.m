@@ -123,8 +123,7 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
 
 /* The release-resolution half, declared here because the entry point is
  * called from -downloadAppImageFromGitHubRepo: above its definition. The
- * reasoning behind each rule lives in AppGarden/INSTRUCTIONS.md section 8,
- * "Which release, and which file in it".
+ * reasoning behind each rule lives in AppGarden/DOWNLOADS.md.
  *
  * None of this is public API: a caller reaches it only through
  * -downloadAppImageFromGitHubRepo:appName:progress:error: and
