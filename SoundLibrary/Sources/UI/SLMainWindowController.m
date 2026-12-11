@@ -41,17 +41,36 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
 @implementation SLSourceItem
 @end
 
+// The colors of AppGarden's top bar, so the windows of the desktop
+// share one surface
+static NSColor *SLBarGradientBottomColor(void)
+{
+    return [NSColor colorWithCalibratedWhite:0.82 alpha:1.0];
+}
+
+static NSColor *SLBarGradientTopColor(void)
+{
+    return [NSColor colorWithCalibratedWhite:0.92 alpha:1.0];
+}
+
 @implementation SLBarView
+
+- (BOOL)isOpaque
+{
+    return YES;
+}
+
 - (void)drawRect:(NSRect)rect
 {
     NSRect b = [self bounds];
-    NSGradient *g = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithCalibratedWhite:0.90 alpha:1]
-                                                  endingColor:[NSColor colorWithCalibratedWhite:0.80 alpha:1]];
-    [g drawInRect:b angle:-90];
-    [[NSColor colorWithCalibratedWhite:0.55 alpha:1] set];
+    NSGradient *g = [[NSGradient alloc] initWithStartingColor:SLBarGradientBottomColor()
+                                                  endingColor:SLBarGradientTopColor()];
+    [g drawInRect:b angle:90.0];
+    [[NSColor gridColor] set];
     NSRectFill(_hairlineAtTop ? NSMakeRect(0, NSMaxY(b) - 1, NSWidth(b), 1)
                               : NSMakeRect(0, 0, NSWidth(b), 1));
 }
+
 @end
 
 /// Laid out from the top down.
