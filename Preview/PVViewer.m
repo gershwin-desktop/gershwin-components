@@ -1143,6 +1143,27 @@ PVAskPage (int current, int count)
          actionName: [pasted count] == 1 ? @"Paste Page" : @"Paste Pages"];
 }
 
+/* Every page of the PDFs chosen goes after the last chosen page, as a
+   paste does, so a document can be put together from several files. */
+- (void) insertPagesFromFile: (id)sender
+{
+  NSOpenPanel *panel = [NSOpenPanel openPanel];
+  NSIndexSet *chosen = [sidebar selectedIndexes];
+
+  if (!isPDF || ![self mayEditPages: [pdf pages]])
+    return;
+  [panel setAllowsMultipleSelection: YES];
+  [panel setTitle: @"Insert Pages"];
+  if ([panel runModalForDirectory: [path stringByDeletingLastPathComponent]
+                             file: nil
+                            types: [NSArray arrayWithObject: @"pdf"]]
+      != NSOKButton)
+    return;
+  (void) [self sidebarInsertFiles: [panel filenames]
+                           before: [chosen count] > 0 ? [chosen lastIndex] + 1
+                                                      : [[pdf pages] count]];
+}
+
 /* ---- dragging thumbnails ---- */
 
 - (void) sidebarMovePages: (NSIndexSet *)indexes before: (NSUInteger)index
@@ -1869,7 +1890,8 @@ PVDateString (NSDate *d)
     [item setTitle: sidebarShown ? @"Hide Sidebar" : @"Show Sidebar"];
   if (a == @selector(saveDocument:))
     return isPDF ? [self pagesEdited] : turned != 0;
-  if (a == @selector(saveDocumentAs:) || a == @selector(goToPageNumber:))
+  if (a == @selector(saveDocumentAs:) || a == @selector(goToPageNumber:)
+      || a == @selector(insertPagesFromFile:))
     return isPDF;
   if (a == @selector(findNext:) || a == @selector(findPrevious:))
     return [matches count] > 0;

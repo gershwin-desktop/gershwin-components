@@ -131,6 +131,9 @@ PVSubmenu (NSMenu *menu, NSString *title)
   PVAddItem (edit, @"Delete", @selector(delete:), @"", 0);
   PVAddItem (edit, @"Select All", @selector(selectAll:), @"a", 0);
   [edit addItem: [NSMenuItem separatorItem]];
+  PVAddItem (edit, @"Insert Pages from File…",
+             @selector(insertPagesFromFile:), @"", 0);
+  [edit addItem: [NSMenuItem separatorItem]];
   PVAddItem (edit, @"Find…", @selector(find:), @"f", 0);
   PVAddItem (edit, @"Find Next", @selector(findNext:), @"g", 0);
   PVAddItem (edit, @"Find Previous", @selector(findPrevious:), @"G", 0);
