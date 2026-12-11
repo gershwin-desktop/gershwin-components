@@ -27,6 +27,7 @@ static const CGFloat kTabHeight = 250;
     // Advanced
     NSTextField *_folderField;
     NSButton *_copyCheck;
+    NSButton *_organizeCheck;
 }
 
 - (instancetype)initWithPlayback:(SLPlaybackController *)playback store:(SLLibraryStore *)store
@@ -155,6 +156,13 @@ static const CGFloat kTabHeight = 250;
     _copyCheck = [self check:@"Copy files to the music folder when adding to the library"
                        frame:NSMakeRect(16, y, 440, 22) action:@selector(copyToggled:)];
     [v addSubview:_copyCheck];
+    y -= 30;
+    _organizeCheck = [self check:@"Keep the music folder organized"
+                           frame:NSMakeRect(16, y, 440, 22) action:@selector(organizeToggled:)];
+    [v addSubview:_organizeCheck];
+    y -= 20;
+    [v addSubview:[self note:@"Files in it are named after their songs and kept in artist and album folders."
+                       frame:NSMakeRect(36, y, 420, 16)]];
     return v;
 }
 
@@ -202,6 +210,7 @@ static const CGFloat kTabHeight = 250;
     [_levelingCheck setState:[_playback levelsLoudness] ? NSOnState : NSOffState];
     [_folderField setStringValue:[_store musicFolderPath]];
     [_copyCheck setState:[defaults boolForKey:@"SoundLibraryCopyFilesToFolder"] ? NSOnState : NSOffState];
+    [_organizeCheck setState:[defaults boolForKey:@"SoundLibraryKeepOrganized"] ? NSOnState : NSOffState];
 }
 
 - (void)showCrossfade
@@ -277,6 +286,13 @@ static const CGFloat kTabHeight = 250;
 {
     [[NSUserDefaults standardUserDefaults] setBool:[_copyCheck state] == NSOnState
                                             forKey:@"SoundLibraryCopyFilesToFolder"];
+    [self folderSettingsChanged];
+}
+
+- (void)organizeToggled:(id)sender
+{
+    [[NSUserDefaults standardUserDefaults] setBool:[_organizeCheck state] == NSOnState
+                                            forKey:@"SoundLibraryKeepOrganized"];
     [self folderSettingsChanged];
 }
 

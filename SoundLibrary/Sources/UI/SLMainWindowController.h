@@ -38,6 +38,8 @@
 /// Songs were marked as missing or found: the marks are drawn again.
 - (void)missingFilesDidChange;
 - (void)importProgress:(NSUInteger)done of:(NSUInteger)total;
+/// Long work in the background, shown in the status line; nil when over.
+- (void)showActivity:(NSString *)activity;
 - (void)stationsDidChange;
 
 /// Menu and button actions the application delegate forwards

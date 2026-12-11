@@ -16,6 +16,8 @@
 #import "SLLoudnessAnalyzer.h"
 #import "SLPreferencesWindow.h"
 #import "SLComingUpWindow.h"
+#import "SLOrganizer.h"
+#import "SLPrompt.h"
 #import "PlayerMediaRemote.h"
 
 @interface SLAppDelegate () <SLPlaybackControllerDelegate, SLImporterDelegate, PlayerMediaRemoteTarget>
@@ -35,6 +37,7 @@
     NSArray *_pendingFiles;
     BOOL _launched;
     BOOL _checkingFiles;
+    BOOL _organizing;
 }
 
 #pragma mark - Menus
@@ -82,6 +85,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(file, @"Add to Library...", @selector(addToLibrary:), @"o");
     addItem(file, @"Import Library...", @selector(importLibrary:), nil);
     addItem(file, @"Export Library...", @selector(exportLibrary:), nil);
+    addItem(file, @"Organize Library...", @selector(organizeLibrary:), nil);
     [file addItem:[NSMenuItem separatorItem]];
     addItem(file, @"Get Info", @selector(getInfo:), @"i");
     addItem(file, @"Subscribe to Podcast...", @selector(subscribeToPodcast:), nil);
@@ -307,6 +311,69 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     }
     // A song's preset or volume adjustment may have changed
     [_playback soundSettingsDidChange];
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"SoundLibraryKeepOrganized"]) {
+        // Once a burst of changes (an import, a multiple edit) is over
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(keepOrganized) object:nil];
+        [self performSelector:@selector(keepOrganized) withObject:nil afterDelay:0.5];
+    }
+}
+
+#pragma mark - The music folder
+
+static BOOL fileExists(NSString *path)
+{
+    return [[NSFileManager defaultManager] fileExistsAtPath:path];
+}
+
+// Renames within the music folder are quick, so they happen right away
+- (void)keepOrganized
+{
+    if (_organizing || ![[NSUserDefaults standardUserDefaults] boolForKey:@"SoundLibraryKeepOrganized"]) {
+        return;
+    }
+    NSString *folder = [_store musicFolderPath];
+    NSArray *plan = SLPlanFileMoves([[_store library] tracks], folder, YES, NO,
+                                    ^BOOL(NSString *p) { return fileExists(p); });
+    if ([plan count] > 0) {
+        SLApplyFileMoves([_store library], SLPerformFileMoves(plan, folder));
+    }
+}
+
+- (IBAction)organizeLibrary:(id)sender
+{
+    NSString *folder = [_store musicFolderPath];
+    NSMutableArray *checked = [NSMutableArray arrayWithObjects:@NO, @YES, nil];
+    NSString *message = [NSString stringWithFormat:@"Songs are put into %@, in folders by artist and album.", folder];
+    if (!SLAskForChoices([_mainWindow window], @"Organize Library", message,
+                         @[@"Copy songs kept elsewhere into the music folder",
+                           @"Reorganize the files in the music folder"],
+                         checked, @"OK")) {
+        return;
+    }
+    BOOL consolidate = [checked[0] boolValue];
+    BOOL reorganize = [checked[1] boolValue];
+    NSArray *plan = SLPlanFileMoves([[_store library] tracks], folder, reorganize, consolidate,
+                                    ^BOOL(NSString *p) { return fileExists(p); });
+    if ([plan count] == 0) {
+        NSRunAlertPanel(@"The library is organized", @"No file needs to move.", @"OK", nil, nil);
+        return;
+    }
+    // Copying a whole library takes a while; the work runs in the
+    // background and the songs follow their files at the end
+    _organizing = YES;
+    [_mainWindow showActivity:[NSString stringWithFormat:@"Organizing %lu files...", (unsigned long)[plan count]]];
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        NSArray *done = SLPerformFileMoves(plan, folder);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self->_organizing = NO;
+            NSUInteger applied = SLApplyFileMoves([self->_store library], done);
+            [self->_mainWindow showActivity:nil];
+            NSUInteger failed = [plan count] - [done count];
+            NSRunAlertPanel(@"The library is organized",
+                            failed > 0 ? @"%lu files were put in place; %lu could not be." : @"%lu files were put in place.",
+                            @"OK", nil, nil, (unsigned long)applied, (unsigned long)failed);
+        });
+    });
 }
 
 #pragma mark - Actions
@@ -337,6 +404,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
         __weak SLAppDelegate *weakSelf = self;
         [_preferences setFolderChanged:^{
             [weakSelf updateCopyFolder];
+            [weakSelf keepOrganized];
         }];
     }
     [_preferences show];
@@ -440,6 +508,10 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
         || action == @selector(exportLibrary:) || action == @selector(showMainWindow:)
         || action == @selector(showEqualizer:) || action == @selector(showPreferences:)
         || action == @selector(showComingUp:)) {
+        return YES;
+    }
+    if (action == @selector(organizeLibrary:)) {
+        return !_organizing;
         return YES;
     }
     if (action == @selector(toggleLeveling:)) {

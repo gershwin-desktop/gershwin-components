@@ -56,8 +56,14 @@ static NSArray *snapshotsOf(NSArray *tracks)
     }
     [[SLUndoManager() prepareWithInvocationTarget:self]
         restoreTracks:@{@"library": library, @"pairs": snapshotsOf(tracks)}];
+    // The file stays where it is now: it may have been moved since (the
+    // music folder kept organized moves it back), and the library knows
+    // songs by their files
     for (NSArray *pair in pairs) {
-        [pair[0] takeValuesOfTrack:pair[1]];
+        SLTrack *t = pair[0];
+        NSString *location = t.location;
+        [t takeValuesOfTrack:pair[1]];
+        t.location = location;
     }
     [library tracksDidChange:tracks];
 }

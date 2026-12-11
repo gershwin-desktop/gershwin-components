@@ -16,4 +16,12 @@
 NSString *SLAskForText(NSWindow *over, NSString *title, NSString *prompt,
                        NSString *placeholder, NSString *initial, NSString *okTitle);
 
+/**
+ * A small modal window with a message and check boxes, over the window
+ * given.  choices holds one title per box; checked comes in with their
+ * states and goes out with the chosen ones.  NO when cancelled.
+ */
+BOOL SLAskForChoices(NSWindow *over, NSString *title, NSString *message,
+                     NSArray *choices, NSMutableArray *checked, NSString *okTitle);
+
 #endif /* SLPrompt_h */

@@ -9,6 +9,7 @@
 #import "SLPlaylist.h"
 #import "SLTrack.h"
 #import "SLTagMapping.h"
+#import "SLOrganizer.h"
 #import "PlayerMediaInfo.h"
 #include <math.h>
 
@@ -41,30 +42,10 @@ static const NSUInteger kBatchSize = 25;
     return _jobs > 0;
 }
 
-+ (NSString *)safeName:(NSString *)name fallback:(NSString *)fallback
-{
-    NSString *s = [name length] > 0 ? name : fallback;
-    s = [s stringByReplacingOccurrencesOfString:@"/" withString:@"_"];
-    if ([s hasPrefix:@"."]) {
-        s = [@"_" stringByAppendingString:[s substringFromIndex:1]];
-    }
-    return [s length] > 120 ? [s substringToIndex:120] : s;
-}
-
 + (NSString *)destinationForTrack:(SLTrack *)track inFolder:(NSString *)folder
                         extension:(NSString *)extension
 {
-    NSString *artist = [self safeName:[track displayAlbumArtist] fallback:@"Unknown Artist"];
-    NSString *album = [self safeName:track.album fallback:@"Unknown Album"];
-    NSString *name = [self safeName:[track displayName] fallback:@"Untitled"];
-    NSString *file = track.trackNumber > 0
-        ? [NSString stringWithFormat:@"%02ld %@", (long)track.trackNumber, name] : name;
-    if (track.discCount > 1 && track.discNumber > 0) {
-        file = [NSString stringWithFormat:@"%ld-%@", (long)track.discNumber, file];
-    }
-    file = [file stringByAppendingPathExtension:[extension lowercaseString]];
-    return [[[folder stringByAppendingPathComponent:artist] stringByAppendingPathComponent:album]
-            stringByAppendingPathComponent:file];
+    return SLOrganizedPath(track, folder, extension);
 }
 
 + (NSData *)folderArtworkForFile:(NSString *)path
@@ -207,11 +188,13 @@ static const NSUInteger kBatchSize = 25;
                     [failures addObject:file];
                 } else {
                     if (copyInto && ![file hasPrefix:[copyInto stringByAppendingString:@"/"]]) {
-                        NSString *dest = [SLImporter destinationForTrack:track inFolder:copyInto
-                                                               extension:[file pathExtension]];
+                        // Another song of the same name keeps its file
+                        NSString *dest = SLUniquePath([SLImporter destinationForTrack:track inFolder:copyInto
+                                                                            extension:[file pathExtension]],
+                                                      ^BOOL(NSString *p) { return [fm fileExistsAtPath:p]; });
                         [fm createDirectoryAtPath:[dest stringByDeletingLastPathComponent]
                       withIntermediateDirectories:YES attributes:nil error:NULL];
-                        if ([fm fileExistsAtPath:dest] || [fm copyItemAtPath:file toPath:dest error:NULL]) {
+                        if ([fm copyItemAtPath:file toPath:dest error:NULL]) {
                             [track setPath:dest];
                         }
                     }

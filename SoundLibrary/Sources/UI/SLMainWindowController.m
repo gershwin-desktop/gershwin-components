@@ -627,6 +627,12 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     [self updateView];
 }
 
+- (void)showActivity:(NSString *)activity
+{
+    _importStatus = [activity copy];
+    [self updateView];
+}
+
 - (void)stationsDidChange
 {
     [self reloadStreams];
