@@ -526,6 +526,8 @@ static const double PVZooms[] = {
   if (isPDF)
     {
       s = [pdf sizeOfPage: currentPage];
+      if (fitWidth)
+        return MAX (0.1, (v.width - 2 * PVMargin) / s.width);
       return MAX (0.1, MIN ((v.width - 2 * PVMargin) / s.width,
                             (v.height - 2 * PVMargin) / s.height));
     }
@@ -539,7 +541,7 @@ static const double PVZooms[] = {
 - (void) updateZoom
 {
   if (isPDF && fit)
-    [toolbar setZoomText: @"Fit"];
+    [toolbar setZoomText: fitWidth ? @"Width" : @"Fit"];
   else
     [toolbar setZoomText: [NSString stringWithFormat: @"%.0f%%",
                                     zoom * 100]];
@@ -565,7 +567,9 @@ static const double PVZooms[] = {
     {
       [pdfCanvas setZoom: z];
       [pdfCanvas fitToVisibleSize: [scroll contentSize]];
-      if (fit)
+      /* Fit shows the page whole; as wide as the window, the place read
+         stays where it was. */
+      if (fit && !fitWidth)
         [pdfCanvas revealPage: page];
       else
         {
@@ -620,6 +624,15 @@ static const double PVZooms[] = {
 
 - (void) zoomToFit: (id)sender
 {
+  fitWidth = NO;
+  [self applyZoom: zoom fit: YES];
+}
+
+/* Text pages read best as wide as the window allows, scrolling down
+   through them; this stays as the window is resized, as Fit does. */
+- (void) zoomToFitWidth: (id)sender
+{
+  fitWidth = isPDF;
   [self applyZoom: zoom fit: YES];
 }
 
@@ -2143,6 +2156,13 @@ PVDateString (NSDate *d)
     }
   if (a == @selector(saveDocument:))
     return isPDF ? [self pagesEdited] : turned != 0;
+  if (a == @selector(zoomToFit:))
+    [item setState: fit && !fitWidth ? NSOnState : NSOffState];
+  if (a == @selector(zoomToFitWidth:))
+    {
+      [item setState: fit && fitWidth ? NSOnState : NSOffState];
+      return isPDF;
+    }
   if (a == @selector(saveDocumentAs:) || a == @selector(goToPageNumber:)
       || a == @selector(insertPagesFromFile:)
       || a == @selector(saveChosenPagesAs:))

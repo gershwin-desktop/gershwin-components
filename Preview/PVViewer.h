@@ -37,6 +37,7 @@ extern NSString *const PVViewerClosedNotification;
   BOOL sidebarShown;
   double zoom;
   BOOL fit;
+  BOOL fitWidth;		/* fit fills the width, not the page */
 
   /* a picture */
   NSArray *folder;		/* every picture in its folder */

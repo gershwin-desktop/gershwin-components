@@ -151,6 +151,8 @@ PVSubmenu (NSMenu *menu, NSString *title)
   PVAddItem (view, @"Zoom In", @selector(zoomIn:), @"+", 0);
   PVAddItem (view, @"Zoom Out", @selector(zoomOut:), @"-", 0);
   PVAddItem (view, @"Zoom to Fit", @selector(zoomToFit:), @"0", 0);
+  PVAddItem (view, @"Zoom to Fit Width", @selector(zoomToFitWidth:), @"",
+             0);
   PVAddItem (view, @"Actual Size", @selector(actualSize:), @"1", 0);
   [view addItem: [NSMenuItem separatorItem]];
   PVAddItem (view, @"Slideshow", @selector(startSlideshow:), @"F", 0);
