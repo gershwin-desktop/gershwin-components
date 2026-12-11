@@ -9,6 +9,36 @@
 #include "../../PodcastEpisode.m"
 #include "../../PodcastFeedParser.m"
 
+/// Parses the feed again and again, counting the episodes whose dates
+/// came out right; feeds are read on several threads at once
+@interface TFeedReader : NSThread
+{
+@public
+    NSData *feed;
+    NSUInteger good;
+    NSUInteger runs;
+}
+@end
+
+@implementation TFeedReader
+- (void)main
+{
+    NSUInteger i;
+    for (i = 0; i < runs; i++) {
+        NSAutoreleasePool *pool = [NSAutoreleasePool new];
+        PodcastFeedParser *parser = [[PodcastFeedParser alloc] init];
+        NSArray *episodes = [parser parseFeedData:feed];
+        if ([episodes count] == 2
+            && [[[episodes objectAtIndex:0] pubDate] timeIntervalSince1970] == 1727784000.0
+            && [[episodes objectAtIndex:1] pubDate] != nil) {
+            good++;
+        }
+        [parser release];
+        [pool release];
+    }
+}
+@end
+
 static NSString *const kSampleFeed =
     @"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
     @"<rss version=\"2.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\""
@@ -106,6 +136,28 @@ int main(void)
              "plain seconds (no colon) parses correctly");
         PASS(EQ([PodcastChapter secondsFromPSCTimeString:@"01:02:03"], 3723.0),
              "H:MM:SS (no fraction) parses correctly");
+    }
+
+    /* --- several feeds read at once, as a subscription update does --- */
+    {
+        NSData *data = [kSampleFeed dataUsingEncoding:NSUTF8StringEncoding];
+        NSMutableArray *readers = [NSMutableArray array];
+        NSUInteger i;
+        for (i = 0; i < 8; i++) {
+            TFeedReader *reader = [[[TFeedReader alloc] init] autorelease];
+            reader->feed = data;
+            reader->runs = 50;
+            [readers addObject:reader];
+            [reader start];
+        }
+        NSUInteger good = 0;
+        for (TFeedReader *reader in readers) {
+            while (![reader isFinished]) {
+                [NSThread sleepForTimeInterval:0.01];
+            }
+            good += reader->good;
+        }
+        PASS(good == 8 * 50, "eight threads reading feeds at once all get every date right");
     }
 
     [arp release];

@@ -211,20 +211,28 @@
     if ([string length] == 0) {
         return nil;
     }
+    // Shared by every feed being read, and feeds are read on several
+    // threads at once: a date formatter is not safe to use from two
+    // threads, so one is used at a time
     static NSDateFormatter *numericOffsetFormatter = nil;
     static NSDateFormatter *zoneNameFormatter = nil;
-    if (!numericOffsetFormatter) {
-        numericOffsetFormatter = [[NSDateFormatter alloc] init];
-        [numericOffsetFormatter setLocale:[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease]];
-        [numericOffsetFormatter setDateFormat:@"EEE, dd MMM yyyy HH:mm:ss ZZZ"];
+    NSDate *date = nil;
+    @synchronized([PodcastFeedParser class]) {
+        if (!numericOffsetFormatter) {
+            numericOffsetFormatter = [[NSDateFormatter alloc] init];
+            [numericOffsetFormatter setLocale:[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease]];
+            [numericOffsetFormatter setDateFormat:@"EEE, dd MMM yyyy HH:mm:ss ZZZ"];
 
-        zoneNameFormatter = [[NSDateFormatter alloc] init];
-        [zoneNameFormatter setLocale:[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease]];
-        [zoneNameFormatter setDateFormat:@"EEE, dd MMM yyyy HH:mm:ss zzz"];
-    }
-    NSDate *date = [numericOffsetFormatter dateFromString:string];
-    if (!date) {
-        date = [zoneNameFormatter dateFromString:string];
+            zoneNameFormatter = [[NSDateFormatter alloc] init];
+            [zoneNameFormatter setLocale:[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease]];
+            [zoneNameFormatter setDateFormat:@"EEE, dd MMM yyyy HH:mm:ss zzz"];
+        }
+        date = [numericOffsetFormatter dateFromString:string];
+        if (!date) {
+            date = [zoneNameFormatter dateFromString:string];
+        }
+        // Kept beyond the lock by whoever asked
+        [[date retain] autorelease];
     }
     return date;
 }
