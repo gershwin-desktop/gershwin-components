@@ -20,7 +20,8 @@ SL_MODEL = \
 	../Sources/Model/SLTagMapping.m \
 	../Sources/Model/SLSongList.m \
 	../Sources/Model/SLFormat.m \
-	../Sources/Model/SLViewState.m
+	../Sources/Model/SLViewState.m \
+	../Sources/Model/SLEqualizer.m
 
 $(foreach t,$(TEST_TOOL_NAME),$(eval $(t)_OBJC_FILES += $(SL_MODEL)))
 $(foreach f,$(SL_MODEL),$(eval $(f)_FILE_FLAGS += -fobjc-arc))

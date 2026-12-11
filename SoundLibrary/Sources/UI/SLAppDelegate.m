@@ -12,6 +12,7 @@
 #import "SLPlaybackController.h"
 #import "SLImporter.h"
 #import "SLMainWindowController.h"
+#import "SLEqualizerWindow.h"
 #import "PlayerMediaRemote.h"
 
 @interface SLAppDelegate () <SLPlaybackControllerDelegate, SLImporterDelegate, PlayerMediaRemoteTarget>
@@ -22,6 +23,7 @@
     SLPlaybackController *_playback;
     SLImporter *_importer;
     SLMainWindowController *_mainWindow;
+    SLEqualizerWindow *_equalizer;
     PlayerMediaRemote *_mediaRemote;
     NSConnection *_mediaRemoteConnection;
     NSArray *_pendingFiles;
@@ -132,6 +134,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     NSMenu *window = addSubmenu(main, @"Window");
     addItem(window, @"Minimize", @selector(performMiniaturize:), @"m");
     addItem(window, @"SoundLibrary", @selector(showMainWindow:), @"1");
+    item = addItem(window, @"Equalizer", @selector(showEqualizer:), @"e");
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     [NSApp setWindowsMenu:window];
 
     [NSApp setMainMenu:main];
@@ -222,9 +226,19 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 - (void)libraryDidChange:(NSNotification *)note
 {
     [_mainWindow libraryDidChange];
+    // A song's preset or volume adjustment may have changed
+    [_playback soundSettingsDidChange];
 }
 
 #pragma mark - Actions
+
+- (IBAction)showEqualizer:(id)sender
+{
+    if (_equalizer == nil) {
+        _equalizer = [[SLEqualizerWindow alloc] initWithPlayback:_playback];
+    }
+    [_equalizer show];
+}
 
 - (IBAction)showMainWindow:(id)sender
 {
@@ -313,7 +327,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 {
     SEL action = [item action];
     if (action == @selector(addToLibrary:) || action == @selector(importLibrary:)
-        || action == @selector(exportLibrary:) || action == @selector(showMainWindow:)) {
+        || action == @selector(exportLibrary:) || action == @selector(showMainWindow:)
+        || action == @selector(showEqualizer:)) {
         return YES;
     }
     if ([_mainWindow respondsToSelector:@selector(validateMenuItem:)]) {

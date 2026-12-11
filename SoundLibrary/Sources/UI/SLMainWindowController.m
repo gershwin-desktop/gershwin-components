@@ -978,6 +978,7 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     if (_infoPanel == nil) {
         _infoPanel = [[SLInfoPanel alloc] initWithStore:_store];
     }
+    [_infoPanel setPresetNames:[[_playback allPresets] valueForKey:@"name"]];
     [_infoPanel showTracks:tracks];
 }
 

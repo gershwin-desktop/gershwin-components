@@ -43,6 +43,8 @@ static NSArray *numberFields(void)
     NSSlider *_volumeSlider;
     NSTextField *_volumeLabel;
     BOOL _volumeTouched;
+    NSPopUpButton *_presetPopUp;
+    NSString *_originalPreset;         // "" for none, nil when mixed
     NSTextView *_lyricsView;
     NSString *_originalLyrics;
     NSMutableDictionary *_sortHints;   // sort property -> label showing the shown value
@@ -199,6 +201,10 @@ static NSArray *numberFields(void)
     [scale setFont:[NSFont systemFontOfSize:9]];
     [scale setAlignment:NSCenterTextAlignment];
     [v addSubview:scale];
+    y -= 36;
+    [v addSubview:[self labelWithString:@"Equalizer Preset:" frame:NSMakeRect(12, y + 3, 140, 18)]];
+    _presetPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(156, y, 220, 24) pullsDown:NO];
+    [v addSubview:_presetPopUp];
     y -= 44;
     NSArray *times = @[@[@"startTime", @"Start Time:"], @[@"stopTime", @"Stop Time:"]];
     for (NSArray *t in times) {
@@ -445,6 +451,7 @@ static NSArray *numberFields(void)
             [[_fields[key] cell] setPlaceholderString:[value isKindOfClass:[NSString class]] ? value : @""];
         }
     }
+    [self fillPresetPopUp];
     NSString *lyrics = [self sharedValueForKey:@"lyrics"];
     _originalLyrics = lyrics;
     [_lyricsView setString:lyrics ?: @""];
@@ -460,6 +467,34 @@ static NSArray *numberFields(void)
     } else {
         [_ratingPopUp addItemWithTitle:@"Mixed"];
         [_ratingPopUp selectItemWithTitle:@"Mixed"];
+    }
+}
+
+- (void)fillPresetPopUp
+{
+    [_presetPopUp removeAllItems];
+    [_presetPopUp addItemWithTitle:@"None"];
+    [[_presetPopUp menu] addItem:[NSMenuItem separatorItem]];
+    for (NSString *name in _presetNames) {
+        // The pop-up keeps one item per title
+        if ([_presetPopUp indexOfItemWithTitle:name] < 0) {
+            [_presetPopUp addItemWithTitle:name];
+        }
+    }
+    id shared = [self sharedValueForKey:@"equalizer"];
+    _originalPreset = shared;
+    if (shared == nil) {
+        [[_presetPopUp menu] insertItem:[NSMenuItem separatorItem] atIndex:0];
+        [_presetPopUp insertItemWithTitle:@"Mixed" atIndex:0];
+        [_presetPopUp selectItemAtIndex:0];
+    } else if ([shared length] == 0) {
+        [_presetPopUp selectItemWithTitle:@"None"];
+    } else {
+        // A preset since deleted is still shown, so OK does not drop it
+        if ([_presetPopUp indexOfItemWithTitle:shared] < 0) {
+            [_presetPopUp addItemWithTitle:shared];
+        }
+        [_presetPopUp selectItemWithTitle:shared];
     }
 }
 
@@ -574,8 +609,13 @@ static NSArray *numberFields(void)
     NSString *lyrics = [_lyricsView string];
     BOOL lyricsChanged = [_lyricsView isEditable]
         && !([lyrics isEqual:_originalLyrics ?: @""]);
+    NSString *preset = [_presetPopUp titleOfSelectedItem];
+    if ([preset isEqual:@"None"]) {
+        preset = @"";
+    }
+    BOOL presetChanged = preset && ![preset isEqual:@"Mixed"] && ![preset isEqual:_originalPreset];
     BOOL changed = [changes count] > 0 || ratingChanged || [checkChanges count] > 0
-        || [timeChanges count] > 0 || _volumeTouched || lyricsChanged;
+        || [timeChanges count] > 0 || _volumeTouched || lyricsChanged || presetChanged;
     if (!changed && _newArtwork == nil && !_removeArtwork) {
         return;
     }
@@ -599,6 +639,9 @@ static NSArray *numberFields(void)
         }
         if (lyricsChanged) {
             t.lyrics = [lyrics length] ? lyrics : nil;
+        }
+        if (presetChanged) {
+            t.equalizer = [preset length] ? preset : nil;
         }
     }
     if (_newArtwork) {

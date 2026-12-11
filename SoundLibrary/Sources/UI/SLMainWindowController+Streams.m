@@ -5,6 +5,7 @@
  */
 
 #import "SLMainWindowController+Private.h"
+#import "SLPrompt.h"
 #import "SLPlaybackController.h"
 #import "SLFormat.h"
 #import "RadioManager.h"
@@ -217,52 +218,6 @@
     }
 }
 
-- (void)endFeedPanel:(id)sender
-{
-    [NSApp stopModalWithCode:[sender tag]];
-}
-
-/// A small window that asks for a feed address; nil when cancelled.
-- (NSString *)askForFeedAddress
-{
-    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 440, 120)
-                                                styleMask:NSTitledWindowMask
-                                                  backing:NSBackingStoreBuffered defer:NO];
-    [panel setTitle:@"Subscribe to Podcast"];
-    NSView *content = [panel contentView];
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 84, 408, 18)];
-    [label setStringValue:@"Address of the podcast's feed:"];
-    [label setEditable:NO];
-    [label setBordered:NO];
-    [label setDrawsBackground:NO];
-    [content addSubview:label];
-    NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 56, 408, 22)];
-    [[field cell] setPlaceholderString:@"https://example.com/feed.xml"];
-    [content addSubview:field];
-    NSArray *buttons = @[@[@"Cancel", @(NSModalResponseCancel), @"\e", @228],
-                         @[@"Subscribe", @(NSModalResponseOK), @"\r", @328]];
-    for (NSArray *b in buttons) {
-        NSButton *button = [[NSButton alloc] initWithFrame:NSMakeRect([b[3] doubleValue], 12, 96, 28)];
-        [button setTitle:b[0]];
-        [button setBezelStyle:NSRoundedBezelStyle];
-        [button setTag:[b[1] integerValue]];
-        [button setKeyEquivalent:b[2]];
-        [button setTarget:self];
-        [button setAction:@selector(endFeedPanel:)];
-        [content addSubview:button];
-    }
-    NSRect parent = [self.window frame];
-    [panel setFrameOrigin:NSMakePoint(NSMidX(parent) - 220, NSMaxY(parent) - 220)];
-    [panel makeFirstResponder:field];
-    NSInteger answer = [NSApp runModalForWindow:panel];
-    [panel orderOut:nil];
-    if (answer != NSModalResponseOK) {
-        return nil;
-    }
-    return [[field stringValue] stringByTrimmingCharactersInSet:
-            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-}
-
 - (IBAction)subscribeToPodcast:(id)sender
 {
     PodcastManager *podcasts = [PodcastManager sharedManager];
@@ -279,7 +234,8 @@
         return;
     }
     // Nothing chosen: by the address of its feed
-    NSString *url = [self askForFeedAddress];
+    NSString *url = SLAskForText(self.window, @"Subscribe to Podcast", @"Address of the podcast's feed:",
+                                 @"https://example.com/feed.xml", nil, @"Subscribe");
     if ([url length] == 0) {
         return;
     }

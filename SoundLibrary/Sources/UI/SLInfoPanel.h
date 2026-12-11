@@ -21,6 +21,8 @@
 - (instancetype)initWithStore:(SLLibraryStore *)store;
 - (void)showTracks:(NSArray *)tracks;
 @property (nonatomic, readonly) NSPanel *panel;
+/// The equalizer presets a song can be given, by name.
+@property (nonatomic, copy) NSArray *presetNames;
 
 @end
 

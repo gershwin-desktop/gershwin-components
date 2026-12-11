@@ -14,6 +14,7 @@
 @class SLTrack;
 @class SLPlaybackController;
 @class RadioStation;
+@class SLEqualizerPreset;
 
 @protocol SLPlaybackControllerDelegate <NSObject>
 /// The state, the song or the stream changed.
@@ -38,6 +39,23 @@
 @property (nonatomic, assign) SLRepeatMode repeatMode;
 /// 0 to 1.
 @property (nonatomic, assign) float volume;
+
+/// The equalizer shapes every song without a preset of its own.
+@property (nonatomic, assign) BOOL equalizerEnabled;
+/// What the equalizer is set to; its name is that of a preset, or
+/// "Manual" once the sliders moved away from one.
+@property (nonatomic, copy) SLEqualizerPreset *equalizerPreset;
+/// The presets the user made, in the order made.
+@property (nonatomic, readonly) NSArray *userPresets;
+/// Built-in presets, then the user's.
+- (NSArray *)allPresets;
+/// Keeps the equalizer's setting as a preset of that name, replacing one
+/// of the user's of the name.
+- (void)saveEqualizerPresetNamed:(NSString *)name;
+- (void)deleteUserPresetNamed:(NSString *)name;
+/// A song's settings that shape its sound changed (its preset, its
+/// volume adjustment): what plays takes them up.
+- (void)soundSettingsDidChange;
 
 /// The song that plays (or is chosen to), nil while a stream plays.
 @property (nonatomic, readonly) SLTrack *currentTrack;

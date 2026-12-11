@@ -11,6 +11,42 @@
 #import "StreamPlayer.h"
 #import "RadioManager.h"
 #import "RadioStation.h"
+#import "SLEqualizer.h"
+
+static NSString *const kEqualizerOnKey = @"SoundLibraryEqualizerOn";
+static NSString *const kEqualizerKey = @"SoundLibraryEqualizer";
+static NSString *const kUserPresetsKey = @"SoundLibraryEqualizerPresets";
+
+typedef void (^SLShaperSetup)(NSString *item, SLSoundShaper *shaper);
+
+/// A player whose sound is shaped for each song before it starts, so its
+/// first samples are already right.
+@interface SLShapedPlayer : StreamPlayer
+@property (nonatomic, readonly) SLSoundShaper *shaper;
+@property (nonatomic, copy) SLShaperSetup setup;
+@end
+
+@implementation SLShapedPlayer
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _shaper = [[SLSoundShaper alloc] init];
+        [self setAudioProcessor:_shaper];
+    }
+    return self;
+}
+
+- (void)playURL:(NSString *)url
+{
+    if (_setup) {
+        _setup(url, _shaper);
+    }
+    [super playURL:url];
+}
+
+@end
 
 // A song counts as played once it got this close to its end
 static const NSTimeInterval kPlayedMargin = 5.0;
@@ -32,18 +68,27 @@ static const NSTimeInterval kFadeDuration = 0.4;
     BOOL _countedWatched;
     NSString *_episodeTitle;
     NSString *_episodeShow;
+    NSMutableArray *_userPresets;
 }
 
 - (instancetype)init
 {
     self = [super init];
     if (self) {
-        StreamPlayer *player = [[StreamPlayer alloc] init];
+        [self loadEqualizer];
+        __weak SLPlaybackController *weakSelf = self;
+        SLShaperSetup setup = ^(NSString *item, SLSoundShaper *shaper) {
+            [weakSelf shape:shaper forItem:item];
+        };
+        SLShapedPlayer *player = [[SLShapedPlayer alloc] init];
+        [player setSetup:setup];
         _session = [[PlayerSession alloc] initWithMedia:player];
         [_session setDelegate:self];
         [_session setFadeDuration:kFadeDuration];
         [_session setMediaFactory:^id<MediaPlayback>(void) {
-            return [[StreamPlayer alloc] init];
+            SLShapedPlayer *p = [[SLShapedPlayer alloc] init];
+            [p setSetup:setup];
+            return p;
         }];
         [[RadioManager sharedManager] setDelegate:self];
         [[RadioManager sharedManager] setFadeDuration:kFadeDuration];
@@ -92,6 +137,114 @@ static const NSTimeInterval kFadeDuration = 0.4;
     [_session setVolume:_volume];
     [[RadioManager sharedManager] setVolume:_volume];
     [[NSUserDefaults standardUserDefaults] setFloat:_volume forKey:@"SoundLibraryVolume"];
+}
+
+#pragma mark - Equalizer
+
+- (void)loadEqualizer
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    _userPresets = [NSMutableArray array];
+    for (id plist in [defaults arrayForKey:kUserPresetsKey]) {
+        SLEqualizerPreset *p = [SLEqualizerPreset presetWithPropertyList:plist];
+        if (p) {
+            [_userPresets addObject:p];
+        }
+    }
+    _equalizerEnabled = [defaults boolForKey:kEqualizerOnKey];
+    _equalizerPreset = [SLEqualizerPreset presetWithPropertyList:[defaults objectForKey:kEqualizerKey]];
+    if (_equalizerPreset == nil) {
+        _equalizerPreset = [[SLEqualizerPreset builtInPresets][0] copy];
+    }
+}
+
+- (NSArray *)userPresets
+{
+    return [_userPresets copy];
+}
+
+- (NSArray *)allPresets
+{
+    return [[SLEqualizerPreset builtInPresets] arrayByAddingObjectsFromArray:_userPresets];
+}
+
+- (void)setEqualizerEnabled:(BOOL)enabled
+{
+    _equalizerEnabled = enabled;
+    [[NSUserDefaults standardUserDefaults] setBool:enabled forKey:kEqualizerOnKey];
+    [self soundSettingsDidChange];
+}
+
+- (void)setEqualizerPreset:(SLEqualizerPreset *)preset
+{
+    _equalizerPreset = [preset copy];
+    [[NSUserDefaults standardUserDefaults] setObject:[_equalizerPreset propertyList] forKey:kEqualizerKey];
+    [self soundSettingsDidChange];
+}
+
+- (void)storeUserPresets
+{
+    NSMutableArray *list = [NSMutableArray array];
+    for (SLEqualizerPreset *p in _userPresets) {
+        [list addObject:[p propertyList]];
+    }
+    [[NSUserDefaults standardUserDefaults] setObject:list forKey:kUserPresetsKey];
+}
+
+- (void)saveEqualizerPresetNamed:(NSString *)name
+{
+    SLEqualizerPreset *p = [_equalizerPreset copy];
+    p.name = name;
+    NSUInteger i;
+    for (i = 0; i < [_userPresets count]; i++) {
+        if ([[_userPresets[i] name] isEqual:name]) {
+            break;
+        }
+    }
+    if (i < [_userPresets count]) {
+        _userPresets[i] = p;
+    } else {
+        [_userPresets addObject:p];
+    }
+    [self storeUserPresets];
+    [self setEqualizerPreset:p];
+}
+
+- (void)deleteUserPresetNamed:(NSString *)name
+{
+    NSIndexSet *gone = [_userPresets indexesOfObjectsPassingTest:^BOOL(id p, NSUInteger i, BOOL *stop) {
+        return [[p name] isEqual:name];
+    }];
+    [_userPresets removeObjectsAtIndexes:gone];
+    [self storeUserPresets];
+}
+
+// A song's own preset wins over the equalizer, so a song set to "Spoken
+// Word" sounds so whatever plays around it
+- (void)shape:(SLSoundShaper *)shaper forItem:(NSString *)item
+{
+    SLTrack *track = nil;
+    NSUInteger index = [[_items items] indexOfObject:item];
+    if (index != NSNotFound) {
+        track = [_items tracks][index];
+    }
+    SLEqualizerPreset *preset = nil;
+    if ([track.equalizer length] > 0) {
+        preset = [SLEqualizerPreset presetNamed:track.equalizer userPresets:_userPresets];
+    }
+    if (preset == nil && _equalizerEnabled) {
+        preset = _equalizerPreset;
+    }
+    [shaper setPreset:preset];
+    [shaper setGain:SLGainOfTrack(track)];
+}
+
+- (void)soundSettingsDidChange
+{
+    id media = [_session media];
+    if ([media isKindOfClass:[SLShapedPlayer class]] && [media currentURL]) {
+        [self shape:[media shaper] forItem:[media currentURL]];
+    }
 }
 
 #pragma mark - Commands

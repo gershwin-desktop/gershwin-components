@@ -31,12 +31,14 @@ SL_MODEL = \
 	Sources/Model/SLTagMapping.m \
 	Sources/Model/SLSongList.m \
 	Sources/Model/SLFormat.m \
-	Sources/Model/SLViewState.m
+	Sources/Model/SLViewState.m \
+	Sources/Model/SLEqualizer.m
 
 SL_UI = \
 	Sources/Import/SLImporter.m \
 	Sources/UI/SLAlbumGridView.m \
 	Sources/UI/SLAppDelegate.m \
+	Sources/UI/SLEqualizerWindow.m \
 	Sources/UI/SLGlyphs.m \
 	Sources/UI/SLImageTextCell.m \
 	Sources/UI/SLInfoPanel.m \
@@ -46,6 +48,7 @@ SL_UI = \
 	Sources/UI/SLMainWindowController+Sources.m \
 	Sources/UI/SLMainWindowController+Streams.m \
 	Sources/UI/SLPlaybackController.m \
+	Sources/UI/SLPrompt.m \
 	Sources/UI/SLSmartPlaylistEditor.m \
 	Sources/UI/SLSongTableView.m \
 	Sources/UI/SLStatusDisplay.m \
