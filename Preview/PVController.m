@@ -113,6 +113,8 @@ PVSubmenu (NSMenu *menu, NSString *title)
   PVAddItem (file, @"Close", @selector(performClose:), @"w", 0);
   PVAddItem (file, @"Save", @selector(saveDocument:), @"s", 0);
   PVAddItem (file, @"Save As…", @selector(saveDocumentAs:), @"S", 0);
+  PVAddItem (file, @"Save Selected Pages As…", @selector(saveChosenPagesAs:),
+             @"", 0);
   PVAddItem (file, @"Export…", @selector(exportDocument:), @"e", 0);
   [file addItem: [NSMenuItem separatorItem]];
   PVAddItem (file, @"Print…", @selector(printDocument:), @"p", 0);

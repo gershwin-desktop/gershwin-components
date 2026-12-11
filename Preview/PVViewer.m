@@ -1323,6 +1323,35 @@ PVAskPage (int current, int count)
   [self savePDFTo: [[panel filename] stringByStandardizingPath]];
 }
 
+/* The chosen pages become a PDF of their own; the open document stays
+   as it is, so taking a chapter out of a long file needs no undo. */
+- (void) saveChosenPagesAs: (id)sender
+{
+  NSArray *some = [PVPageList pages: [pdf pages]
+                          atIndexes: [self chosenPages]];
+  NSSavePanel *panel = [NSSavePanel savePanel];
+  NSString *name = [[[path lastPathComponent] stringByDeletingPathExtension]
+                     stringByAppendingString: @" (pages).pdf"];
+  NSError *error = nil;
+  NSData *data;
+
+  if (!isPDF || [some count] == 0 || ![self mayEditPages: some])
+    return;
+  [panel setTitle: @"Save Selected Pages"];
+  [panel setAllowedFileTypes: [NSArray arrayWithObject: @"pdf"]];
+  if ([panel runModalForDirectory: [path stringByDeletingLastPathComponent]
+                             file: name] != NSOKButton)
+    return;
+  data = [pdf PDFDataWithPages: some error: &error];
+  if (data == nil
+      || ![data writeToFile: [[panel filename] stringByStandardizingPath]
+                    options: NSDataWritingAtomic error: &error])
+    {
+      NSRunAlertPanel (@"The pages couldn't be saved.", @"%@", @"OK", nil,
+                       nil, [error localizedDescription]);
+    }
+}
+
 - (BOOL) canClose
 {
   int answer;
@@ -1891,7 +1920,8 @@ PVDateString (NSDate *d)
   if (a == @selector(saveDocument:))
     return isPDF ? [self pagesEdited] : turned != 0;
   if (a == @selector(saveDocumentAs:) || a == @selector(goToPageNumber:)
-      || a == @selector(insertPagesFromFile:))
+      || a == @selector(insertPagesFromFile:)
+      || a == @selector(saveChosenPagesAs:))
     return isPDF;
   if (a == @selector(findNext:) || a == @selector(findPrevious:))
     return [matches count] > 0;
