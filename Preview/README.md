@@ -60,4 +60,31 @@ FreeBSD, NextBSD, OpenBSD), the bundle identifier is
 `.DISABLED` file keeps the top-level `gmake` from building it until it is
 ready; build it here with `gmake`.
 
+Added here:
+
+- **PDF page editing:** rotate (⌘L, ⌘R), cut, copy, paste and delete the
+  chosen pages (also between windows and with other programs, as PDF on
+  the pasteboard), reorder them by dragging thumbnails, drag them into
+  another window or drop PDF files on the sidebar, Edit > Insert Pages
+  from File, with undo and redo (⌘Z, ⇧⌘Z). Save (⌘S), Save As (⇧⌘S) and
+  File > Save Selected Pages As write a new PDF with Preview's own writer
+  (`PVPDFWriter`), which reads the file's structure itself (`PVPDFFile`:
+  xref tables and streams, object streams, incremental updates, damaged
+  files) and keeps the outline, links, forms and document info. Encrypted
+  PDFs open for reading, but their pages can't be edited, and Preview
+  says why.
+- **Table of contents** (View > Table of Contents, ⌥⌘3) in the sidebar,
+  from the PDF's outline, following the pages through edits.
+- **Search results** listed in the sidebar while searching, with the
+  words around each match.
+- **Go to Page** (⌥⌘G), **Zoom to Fit Width**, **Two Pages** side by
+  side, and more in the Info panel (subject, keywords, modified, PDF
+  version, encryption).
+
+Preview links gnustep-gui, gnustep-base, poppler-cpp, zlib and libm.
+
+`Tests/` holds ObjectTesting tools for the PDF reader and writer, the
+page operations and the outline; they run headless with
+`gnustep-tests --sequential .` there (Poppler checks every file written).
+
 BSD 2-Clause; see [LICENSE](LICENSE).
