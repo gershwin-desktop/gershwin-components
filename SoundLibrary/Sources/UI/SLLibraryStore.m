@@ -5,6 +5,7 @@
  */
 
 #import "SLLibraryStore.h"
+#import "SLCovers.h"
 #import "SLLibrary.h"
 #import "SLLibraryFormat.h"
 #import "SLSongList.h"
@@ -21,6 +22,7 @@ static const NSTimeInterval kSaveDelay = 2.0;
     NSTimer *_saveTimer;
     NSMutableDictionary *_images;   // persistent ID -> NSImage, or NSNull
     NSImage *_placeholder;
+    NSCache *_thumbnails;           // persistent ID or path -> NSImage, or NSNull
 }
 
 + (NSString *)applicationVersion
@@ -181,6 +183,79 @@ static const NSTimeInterval kSaveDelay = 2.0;
     return [self artworkForTrack:[album artworkTrack]] ?: [self placeholderArtwork];
 }
 
+// Covers are drawn at 130 points in the grid and 256 pixels in the
+// carousel's textures; more is memory for nothing
+static const CGFloat kSLThumbnailLimit = 256;
+
+static NSImage *thumbnailOfData(NSData *data)
+{
+    NSImage *full = data ? [[NSImage alloc] initWithData:data] : nil;
+    NSImageRep *rep = [[full representations] firstObject];
+    if (rep == nil) {
+        return nil;
+    }
+    // Pixels, not points: a picture's resolution can make its size small
+    NSSize pixels = NSMakeSize([rep pixelsWide], [rep pixelsHigh]);
+    if (pixels.width <= 0 || pixels.height <= 0) {
+        pixels = [full size];
+    }
+    NSSize size = SLThumbnailSize(pixels, kSLThumbnailLimit);
+    if (size.width <= 0) {
+        return nil;
+    }
+    NSImage *thumb = [[NSImage alloc] initWithSize:size];
+    [thumb lockFocus];
+    [[NSGraphicsContext currentContext] setImageInterpolation:NSImageInterpolationHigh];
+    [full drawInRect:NSMakeRect(0, 0, size.width, size.height) fromRect:NSZeroRect
+           operation:NSCompositeCopy fraction:1];
+    [thumb unlockFocus];
+    return thumb;
+}
+
+- (NSCache *)thumbnails
+{
+    if (_thumbnails == nil) {
+        _thumbnails = [[NSCache alloc] init];
+        [_thumbnails setCountLimit:400];
+    }
+    return _thumbnails;
+}
+
+- (NSImage *)thumbnailForKey:(NSString *)key path:(NSString *)path
+{
+    id thumb = [[self thumbnails] objectForKey:key];
+    if (thumb == nil) {
+        thumb = thumbnailOfData([NSData dataWithContentsOfFile:path]) ?: (id)[NSNull null];
+        [[self thumbnails] setObject:thumb forKey:key];
+    }
+    return [thumb isKindOfClass:[NSImage class]] ? thumb : nil;
+}
+
+- (NSImage *)thumbnailForTrack:(SLTrack *)track
+{
+    if (!track.hasArtwork || track.persistentID == nil) {
+        return nil;
+    }
+    return [self thumbnailForKey:track.persistentID path:[self artworkPathForTrack:track]];
+}
+
+- (NSImage *)thumbnailForAlbum:(SLAlbum *)album
+{
+    return [self thumbnailForTrack:[album artworkTrack]] ?: [self placeholderArtwork];
+}
+
+- (NSImage *)thumbnailOfFile:(NSString *)path
+{
+    return path ? [self thumbnailForKey:path path:path] : nil;
+}
+
+- (void)forgetThumbnailOfFile:(NSString *)path
+{
+    if (path) {
+        [[self thumbnails] removeObjectForKey:path];
+    }
+}
+
 - (void)storeArtwork:(NSData *)data forTrack:(SLTrack *)track
 {
     if ([data length] == 0 || track.persistentID == nil) {
@@ -188,6 +263,7 @@ static const NSTimeInterval kSaveDelay = 2.0;
     }
     [data writeToFile:[self artworkPathForTrack:track] atomically:YES];
     [_images removeObjectForKey:track.persistentID];
+    [[self thumbnails] removeObjectForKey:track.persistentID];
     track.hasArtwork = YES;
 }
 
@@ -208,6 +284,7 @@ static const NSTimeInterval kSaveDelay = 2.0;
         if (t.persistentID) {
             [[NSFileManager defaultManager] removeItemAtPath:[self artworkPathForTrack:t] error:NULL];
             [_images removeObjectForKey:t.persistentID];
+            [[self thumbnails] removeObjectForKey:t.persistentID];
             t.hasArtwork = NO;
         }
     }

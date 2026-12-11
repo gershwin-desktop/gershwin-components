@@ -5,6 +5,7 @@
  */
 
 #import "SLMainWindowController+Private.h"
+#import "SLCovers.h"
 #import "SLUndo.h"
 #import "SLLibrary.h"
 #import "SLLibraryStore.h"
@@ -859,7 +860,7 @@ static NSArray *defaultColumns(void)
 
 - (NSImage *)itemFlowView:(ItemFlowView *)view imageAtIndex:(NSUInteger)index
 {
-    return index < [self.albums count] ? [self.store artworkForAlbum:self.albums[index]] : nil;
+    return index < [self.albums count] ? [self.store thumbnailForAlbum:self.albums[index]] : nil;
 }
 
 - (void)reloadFlow
@@ -867,13 +868,25 @@ static NSArray *defaultColumns(void)
     self.suppressFlowSelection = YES;
     [self.flowView setItemCount:[self.albums count]];
     [self.flowView reloadData];
-    if ([self.albums count] > 0) {
-        [self.flowView updateTexturesForIndices:
-         [NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, [self.albums count])]];
-    }
     self.suppressFlowSelection = NO;
     [self syncFlowToSelection];
+    [self loadFlowCovers];
     [self updateFlowCaption];
+}
+
+// Of thousands of albums only those near the front are ever seen; their
+// covers are made into textures as the carousel turns
+- (void)loadFlowCovers
+{
+    NSRange range = SLCoverRange([self.flowView selectedIndex], [self.albums count], 12);
+    // Thumbnails are drawn here, before the carousel makes its GL context
+    // current: drawn while that context is current they come out empty
+    for (NSUInteger i = range.location; i < NSMaxRange(range); i++) {
+        [self itemFlowView:self.flowView imageAtIndex:i];
+    }
+    if (range.length > 0) {
+        [self.flowView updateTexturesForIndices:[NSIndexSet indexSetWithIndexesInRange:range]];
+    }
 }
 
 - (void)updateFlowCaption
@@ -892,6 +905,7 @@ static NSArray *defaultColumns(void)
 - (void)itemFlowView:(ItemFlowView *)view didSelectItemAtIndex:(NSUInteger)index
 {
     [self updateFlowCaption];
+    [self loadFlowCovers];
     if (self.suppressFlowSelection || index >= [self.albums count]) {
         return;
     }
@@ -930,6 +944,7 @@ static NSArray *defaultColumns(void)
                 self.suppressFlowSelection = YES;
                 [self.flowView setSelectedIndex:i];
                 self.suppressFlowSelection = NO;
+                [self loadFlowCovers];
             }
             [self updateFlowCaption];
             return;
@@ -941,7 +956,7 @@ static NSArray *defaultColumns(void)
 
 - (NSImage *)albumGridView:(SLAlbumGridView *)view imageForAlbumAtIndex:(NSUInteger)index
 {
-    return index < [self.albums count] ? [self.store artworkForAlbum:self.albums[index]] : nil;
+    return index < [self.albums count] ? [self.store thumbnailForAlbum:self.albums[index]] : nil;
 }
 
 - (void)albumGridView:(SLAlbumGridView *)view didSelectAlbumAtIndex:(NSUInteger)index

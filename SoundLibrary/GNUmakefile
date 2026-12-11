@@ -39,7 +39,8 @@ SL_MODEL = \
 	Sources/Model/SLOrganizer.m \
 	Sources/Model/SLPlaylistFiles.m \
 	Sources/Model/SLPodcastDownloads.m \
-	Sources/Model/SLPrintout.m
+	Sources/Model/SLPrintout.m \
+	Sources/Model/SLCovers.m
 
 SL_UI = \
 	Sources/Import/SLImporter.m \

@@ -41,6 +41,14 @@
 /// The picture of an album, else a drawn stand-in.
 - (NSImage *)artworkForAlbum:(SLAlbum *)album;
 - (NSImage *)placeholderArtwork;
+/// The pictures as the grid and Album Flow show them: read on first use
+/// and kept no larger than kSLThumbnailLimit, a few hundred at a time.
+- (NSImage *)thumbnailForTrack:(SLTrack *)track;
+/// The album's thumbnail, else the drawn stand-in.
+- (NSImage *)thumbnailForAlbum:(SLAlbum *)album;
+/// The thumbnail of a picture file (a podcast's), nil if unreadable.
+- (NSImage *)thumbnailOfFile:(NSString *)path;
+- (void)forgetThumbnailOfFile:(NSString *)path;
 - (void)storeArtwork:(NSData *)data forTrack:(SLTrack *)track;
 - (void)removeArtworkForTracks:(NSArray *)tracks;
 /// Deletes the pictures of songs no longer in the library (kept until
