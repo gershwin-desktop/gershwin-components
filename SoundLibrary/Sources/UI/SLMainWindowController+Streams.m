@@ -163,7 +163,7 @@
     PodcastEpisode *e = self.podcastEpisodes[row];
     if ([key isEqual:@"played"]) {
         // A dot for what has not been heard yet
-        return [[PodcastManager sharedManager] isEpisodePlayed:e] ? @"" : @"•";
+        return [[PodcastManager sharedManager] isEpisodePlayed:e] ? @"" : @"\u2022";
     }
     if ([key isEqual:@"title"]) {
         return e.title;

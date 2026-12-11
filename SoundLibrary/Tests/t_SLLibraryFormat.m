@@ -26,7 +26,7 @@ static NSString *tempPath(NSString *name)
 static SLTrack *fullTrack(void)
 {
   SLTrack *t = [[SLTrack new] autorelease];
-  t.name = @"Café à minuit";
+  t.name = @"Caf\u00e9 \u00e0 minuit";
   t.artist = @"Les Ondes";
   t.albumArtist = @"Various Artists";
   t.album = @"Nuits";
@@ -68,7 +68,7 @@ static SLTrack *fullTrack(void)
   t.disabled = YES;
   t.lyrics = @"line one\nline two";
   t.loudness = -1234;
-  [t setPath: @"/music/Les Ondes/Nuits/07 Café.flac"];
+  [t setPath: @"/music/Les Ondes/Nuits/07 Caf\u00e9.flac"];
   [t.extraProperties setObject: @"kept" forKey: @"Some Future Key"];
   return t;
 }

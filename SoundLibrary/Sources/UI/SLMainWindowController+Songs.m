@@ -571,7 +571,7 @@ static NSArray *defaultColumns(void)
     NSInteger i;
     for (i = 0; i <= 5; i++) {
         NSString *title = i == 0 ? @"None" : [@"" stringByPaddingToLength:(NSUInteger)i
-                                                                  withString:@"★" startingAtIndex:0];
+                                                                  withString:@"\u2605" startingAtIndex:0];
         NSMenuItem *item = (NSMenuItem *)[stars addItemWithTitle:title action:@selector(setRatingFromMenu:) keyEquivalent:@""];
         [item setTag:i];
         [item setTarget:self];

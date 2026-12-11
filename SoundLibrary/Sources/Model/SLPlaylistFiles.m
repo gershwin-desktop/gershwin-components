@@ -115,7 +115,7 @@ NSArray *SLPlaylistFileEntries(NSString *text, SLPlaylistFileType type, NSString
 {
     NSMutableArray *entries = [NSMutableArray array];
     // A byte order mark would stick to the first line
-    if ([text hasPrefix:@"﻿"]) {
+    if ([text hasPrefix:@"\ufeff"]) {
         text = [text substringFromIndex:1];
     }
     NSArray *lines = [text componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]];
