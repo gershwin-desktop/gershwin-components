@@ -22,9 +22,13 @@
 
 + (NSInteger)booksPerRowForWidth:(CGFloat)w;
 + (CGFloat)contentHeightForCount:(NSInteger)count width:(CGFloat)w;
-+ (NSArray<NSValue *> *)spineRectsForCount:(NSInteger)count width:(CGFloat)w;
+// The largest cover each book can have, which the cover is fitted into
++ (NSArray<NSValue *> *)bookFramesForCount:(NSInteger)count width:(CGFloat)w;
+// The height of one shelf, with its covers, board and captions
++ (CGFloat)shelfHeight;
 
 - (void)reloadData;
+// Where the book's cover is drawn
 - (NSRect)rectForBookAtIndex:(NSInteger)index;
 
 @end

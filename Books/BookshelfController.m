@@ -88,6 +88,10 @@ static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTO
   [content addSubview:_scroll];
 
   _openReaders = [NSMutableArray array];
+  // Covers of books from older libraries arrive after the window is up
+  [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(coversDidUpdate:)
+                                               name:LibraryStoreDidUpdateCoversNotification
+                                             object:nil];
   [self reload];
 }
 
@@ -105,6 +109,11 @@ static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTO
   [b setAutoresizingMask:NSViewMinYMargin];
   [parent addSubview:b];
   return b;
+}
+
+- (void)coversDidUpdate:(NSNotification *)note
+{
+  [_shelf reloadData];
 }
 
 - (void)reload
