@@ -2,7 +2,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape
+TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -179,6 +179,18 @@ t_MediaHub_TOOL_LIBS += -ldbus-1 -ldispatch -lgnustep-gui
 t_MenuUtilsWindows_OBJC_FILES = t_MenuUtilsWindows.m ../../MenuUtils.m
 ../../MenuUtils.m_FILE_FLAGS += $(ARCFLAGS)
 t_MenuUtilsWindows_TOOL_LIBS += -lX11 -ldispatch
+
+# Which window gets the keyboard back after the search box; MenuUtils.m
+# carries its ARC flags from t_MenuUtilsWindows above.
+t_MenuFocusReturn_OBJC_FILES = t_MenuFocusReturn.m ../../MenuFocusReturn.m ../../MenuUtils.m
+../../MenuFocusReturn.m_FILE_FLAGS += $(ARCFLAGS)
+t_MenuFocusReturn_TOOL_LIBS += -lX11 -ldispatch
+
+# Which keys reach an open menu; the class beside it, which needs a display,
+# is linked but not used, so this runs headless.
+t_MenuTrackingKeyboard_OBJC_FILES = t_MenuTrackingKeyboard.m ../../MenuTrackingKeyboard.m
+../../MenuTrackingKeyboard.m_FILE_FLAGS += $(ARCFLAGS)
+t_MenuTrackingKeyboard_TOOL_LIBS += -lX11 -ldispatch -lgnustep-gui
 
 # CaptivePortalDetector.m is plain (non-ARC) Objective-C over libcurl; link the
 # source rather than the library so the test needs nothing installed.

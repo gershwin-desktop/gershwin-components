@@ -31,6 +31,8 @@ Menu_OBJC_FILES = \
 	DBusMenuParser.m \
 	DBusMenuLayout.m \
 	MenuContentsMatch.m \
+	MenuFocusReturn.m \
+	MenuTrackingKeyboard.m \
 	MenuItemSubmenuSwizzle.m \
 	GTKMenuParser.m \
 	DBusMenuShortcutParser.m \
@@ -93,6 +95,8 @@ Menu_HEADER_FILES = \
 	DBusMenuParser.h \
 	DBusMenuLayout.h \
 	MenuContentsMatch.h \
+	MenuFocusReturn.h \
+	MenuTrackingKeyboard.h \
 	GTKMenuParser.h \
 	DBusMenuShortcutParser.h \
 	GNUStepMenuActionHandler.h \

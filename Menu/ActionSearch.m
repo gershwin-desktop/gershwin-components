@@ -9,6 +9,7 @@
 #import "AppMenuWidget.h"
 #import "X11ShortcutManager.h"
 #import "MenuUtils.h"
+#import "MenuFocusReturn.h"
 #import "PrimaryMonitor.h"
 #import <X11/Xatom.h>
 #import "WindowMonitor.h"
@@ -155,6 +156,11 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
 @property (nonatomic, strong) NSTask *indexSearchTask;
 @property (nonatomic, copy) NSString *indexSearchQuery;
 @property (nonatomic, copy) NSString *pendingIndexQuery;
+
+/* The window that was frontmost when the search opened.  The box takes the
+   keyboard without becoming the active window, so closing it would leave
+   the keyboard with nobody; it is handed back to this window. */
+@property (nonatomic, assign) unsigned long previousFrontmostWindow;
 
 - (void)cancelSearch;
 @end
@@ -436,6 +442,9 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
 
 - (void)showSearchPopupAtPoint:(NSPoint)point
 {
+    if (![self.searchPanel isVisible]) {
+        self.previousFrontmostWindow = [MenuFocusReturn frontmostWindowOfOtherProgram];
+    }
     [[X11ShortcutManager sharedManager] suspendKeyGrabs];
 
     [self collectMenuItems];
@@ -507,6 +516,9 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
 
 - (void)hideSearchPopup
 {
+    BOOL wasShown = [self.searchPanel isVisible];
+    unsigned long previousWindow = self.previousFrontmostWindow;
+    self.previousFrontmostWindow = 0;
     self.focusLossArmed = NO;
 
     [self cancelIndexSearch];
@@ -525,16 +537,20 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
 
     [self.searchPanel orderOut:nil];
     [[X11ShortcutManager sharedManager] resumeKeyGrabs];
+    if (wasShown) {
+        [MenuFocusReturn returnKeyboardToWindow:previousWindow];
+    }
     NSDebugLLog(@"gwcomp", @"ActionSearchController: Hiding search popup");
 }
 
 - (void)cancelSearch
 {
     [self.searchField setStringValue:@""];
+    /* Hiding the search hands the keyboard back to the application that
+       was frontmost before it opened.  Hiding Menu as well did not: its
+       windows have no window manager focus to give back, so X left the
+       keyboard with the root window. */
     [self hideSearchPopup];
-    /* Deactivating hands the keyboard back to the application that was
-       frontmost before the search was opened; the menu bar cannot hide. */
-    [NSApp hide:nil];
 }
 
 - (void)toggleSearchPopupAtPoint:(NSPoint)point
