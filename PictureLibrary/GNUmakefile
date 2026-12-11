@@ -34,7 +34,9 @@ PL_MODEL = \
 	Sources/Model/PLLibraryFolder.m \
 	Sources/Model/PLDatabase.m \
 	Sources/Model/PLLibraryWriter.m \
-	Sources/Model/PLViewState.m
+	Sources/Model/PLViewState.m \
+	Sources/Model/PLPanZoom.m \
+	Sources/Model/PLSlideshowTiming.m
 
 PL_UI = \
 	Sources/Import/PLBitmapIO.m \
