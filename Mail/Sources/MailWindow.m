@@ -4,6 +4,7 @@
 #import "MailUtil.h"
 #import "MailOutbox.h"
 #import "MailSnooze.h"
+#import "AppearanceMetrics.h"
 #include <dispatch/dispatch.h>
 
 #define BAR_H 44.0
@@ -162,7 +163,7 @@ scroller_for(NSTableView *t, NSRect r)
 	/* Undo Send: over the status line while a message waits its few seconds */
 	undoBar = [[NSView alloc] initWithFrame: NSMakeRect(0, STATUS_H, SIDEBAR_W, 32)];
 	[undoBar setAutoresizingMask: NSViewWidthSizable | NSViewMaxYMargin];
-	undoLabel = [[NSTextField alloc] initWithFrame: NSMakeRect(10, 7, SIDEBAR_W - 90, 18)];
+	undoLabel = [[NSTextField alloc] initWithFrame: NSMakeRect(10, 7, SIDEBAR_W - 10 - METRICS_BUTTON_MIN_WIDTH - 2 * METRICS_SPACE_8, 18)];
 	[undoLabel setEditable: NO];
 	[undoLabel setSelectable: NO];
 	[undoLabel setBezeled: NO];
@@ -170,11 +171,8 @@ scroller_for(NSTableView *t, NSRect r)
 	[undoLabel setFont: [NSFont systemFontOfSize: 11]];
 	[undoLabel setStringValue: @"Sending…"];
 	[undoBar addSubview: undoLabel];
-	NSButton *ub = [[[NSButton alloc] initWithFrame: NSMakeRect(SIDEBAR_W - 76, 3, 68, 26)] autorelease];
-	[ub setTitle: @"Undo"];
-	[ub setBezelStyle: NSRoundedBezelStyle];
-	[ub setTarget: self];
-	[ub setAction: @selector(undoSend:)];
+	NSButton *ub = MailPushButton(@"Undo", self, @selector(undoSend:));
+	[ub setFrameOrigin: NSMakePoint(SIDEBAR_W - NSWidth([ub frame]) - METRICS_SPACE_8, floor((32 - METRICS_BUTTON_HEIGHT) / 2))];
 	[ub setAutoresizingMask: NSViewMinXMargin];
 	[undoBar addSubview: ub];
 	[undoBar setHidden: YES];

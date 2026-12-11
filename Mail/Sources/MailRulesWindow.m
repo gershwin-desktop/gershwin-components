@@ -4,6 +4,8 @@
 #import "MailStore.h"
 #import "MailUtil.h"
 #import "MailSieve.h"
+#import "MailViews.h"
+#import "AppearanceMetrics.h"
 #include <dispatch/dispatch.h>
 
 /* ---- the editor of one rule (modal) ---- */
@@ -29,6 +31,7 @@ label(NSView *v, NSString *s, NSRect r)
 	[l setSelectable: NO];
 	[l setBezeled: NO];
 	[l setDrawsBackground: NO];
+	[l setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[l setAlignment: NSRightTextAlignment];
 	[v addSubview: l];
 	return l;
@@ -49,56 +52,60 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	if ((self = [super init]) == nil)
 		return nil;
 	accounts = [a retain];
+	/* rows of a label and its control on the desktop's metrics: 22 px rows 8 px apart, pop-ups 20 px high in them */
+	const CGFloat side = METRICS_CONTENT_SIDE_MARGIN, lw = 90, cx = side + lw + METRICS_SPACE_8, cw = 320;
+	const CGFloat W = cx + cw + side, rowH = METRICS_TEXT_INPUT_FIELD_HEIGHT, step = rowH + METRICS_SPACE_8;
+	const CGFloat popY = (rowH - METRICS_BUTTON_HEIGHT) / 2, popH = METRICS_BUTTON_HEIGHT;
+	const CGFloat H = METRICS_CONTENT_TOP_MARGIN + 5 * step + METRICS_SPACE_12 + 18 + METRICS_SPACE_12 + METRICS_BUTTON_HEIGHT +
+	    METRICS_CONTENT_BOTTOM_MARGIN;
 	NSRect v = [[NSScreen mainScreen] visibleFrame];
-	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(floor(NSMidX(v) - 230), floor(NSMidY(v) - 40), 460, 250)
+	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(floor(NSMidX(v) - W / 2), floor(NSMidY(v) - H / 2), W, H)
 	    styleMask: NSTitledWindowMask backing: NSBackingStoreBuffered defer: NO];
 	[panel setTitle: @"Rule"];
 	[panel setHidesOnDeactivate: NO];
 	NSView *cv = [panel contentView];
-	CGFloat y = 206;
-	label(cv, @"For mail to:", NSMakeRect(10, y + 4, 110, 18));
-	accountPop = [popup(cv, NSMakeRect(126, y, 316, 26), self, @selector(accountChanged:)) retain];
+	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - rowH;
+	label(cv, @"For mail to:", NSMakeRect(side, y + 2, lw, 18));
+	accountPop = [popup(cv, NSMakeRect(cx, y + popY, cw, popH), self, @selector(accountChanged:)) retain];
 	[accountPop addItemWithTitle: @"Every account"];
 	NSEnumerator *e = [accounts objectEnumerator];
 	MailAccount *acc;
-	while ((acc = [e nextObject]) != nil)
+	while ((acc = [e nextObject]) != nil) {
 		[accountPop addItemWithTitle: [acc email]];
-	y -= 36;
-	label(cv, @"If:", NSMakeRect(10, y + 4, 110, 18));
-	fieldPop = [popup(cv, NSMakeRect(126, y, 150, 26), nil, NULL) retain];
+	}
+	y -= step;
+	label(cv, @"If:", NSMakeRect(side, y + 2, lw, 18));
+	fieldPop = [popup(cv, NSMakeRect(cx, y + popY, 150, popH), nil, NULL) retain];
 	[fieldPop addItemWithTitle: @"From"];
 	[fieldPop addItemWithTitle: @"To or Cc"];
 	[fieldPop addItemWithTitle: @"Subject"];
 	[fieldPop addItemWithTitle: @"Any of these"];
-	label(cv, @"contains", NSMakeRect(276, y + 4, 60, 18));
-	y -= 32;
-	textField = [[NSTextField alloc] initWithFrame: NSMakeRect(126, y, 316, 24)];
+	NSTextField *contains = label(cv, @"contains", NSMakeRect(cx + 150 + METRICS_SPACE_8, y + 2, 80, 18));
+	[contains setAlignment: NSLeftTextAlignment];
+	y -= step;
+	textField = [[NSTextField alloc] initWithFrame: NSMakeRect(cx, y, cw, rowH)];
+	[textField setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[cv addSubview: textField];
-	y -= 40;
-	label(cv, @"Then:", NSMakeRect(10, y + 4, 110, 18));
-	actionPop = [popup(cv, NSMakeRect(126, y, 316, 26), self, @selector(actionChanged:)) retain];
+	y -= step;
+	label(cv, @"Then:", NSMakeRect(side, y + 2, lw, 18));
+	actionPop = [popup(cv, NSMakeRect(cx, y + popY, cw, popH), self, @selector(actionChanged:)) retain];
 	[actionPop addItemWithTitle: @"Move to mailbox"];
 	[actionPop addItemWithTitle: @"Mark as Read"];
 	[actionPop addItemWithTitle: @"Flag"];
 	[actionPop addItemWithTitle: @"Move to Trash"];
-	y -= 32;
-	mailboxPop = [popup(cv, NSMakeRect(126, y, 316, 26), nil, NULL) retain];
-	note = [label(cv, @"", NSMakeRect(10, 44, 440, 18)) retain];
+	y -= step;
+	mailboxPop = [popup(cv, NSMakeRect(cx, y + popY, cw, popH), nil, NULL) retain];
+	CGFloat by = METRICS_CONTENT_BOTTOM_MARGIN;
+	note = [label(cv, @"", NSMakeRect(side, by + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12, W - 2 * side, 18)) retain];
 	[note setAlignment: NSLeftTextAlignment];
+	[note setFont: METRICS_FONT_SYSTEM_REGULAR_11];
 	[note setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
-	NSButton *ok = [[[NSButton alloc] initWithFrame: NSMakeRect(350, 10, 92, 28)] autorelease];
-	[ok setTitle: @"OK"];
-	[ok setBezelStyle: NSRoundedBezelStyle];
+	NSButton *ok = MailPushButton(@"OK", self, @selector(ok:));
 	[ok setKeyEquivalent: @"\r"];
-	[ok setTarget: self];
-	[ok setAction: @selector(ok:)];
-	[cv addSubview: ok];
-	NSButton *cancel = [[[NSButton alloc] initWithFrame: NSMakeRect(252, 10, 92, 28)] autorelease];
-	[cancel setTitle: @"Cancel"];
-	[cancel setBezelStyle: NSRoundedBezelStyle];
+	NSButton *cancel = MailPushButton(@"Cancel", self, @selector(cancel:));
 	[cancel setKeyEquivalent: @"\e"];
-	[cancel setTarget: self];
-	[cancel setAction: @selector(cancel:)];
+	MailPlaceButtons([NSArray arrayWithObjects: ok, cancel, nil], W - side, by);
+	[cv addSubview: ok];
 	[cv addSubview: cancel];
 	return self;
 }
@@ -197,18 +204,34 @@ popup(NSView *v, NSRect r, id target, SEL action)
 		return nil;
 	accounts = [a retain];
 	rules = [[NSMutableArray alloc] initWithArray: [MailRule loadRules]];
+	/* what rules do above the list, Add, Edit and Remove under it on the left, Put on Server on the right */
+	const CGFloat W = 560, H = 320, side = METRICS_CONTENT_SIDE_MARGIN;
+	const CGFloat by = METRICS_CONTENT_BOTTOM_MARGIN, listY = by + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+	const CGFloat hintY = H - METRICS_CONTENT_TOP_MARGIN - 18;
 	NSRect v = [[NSScreen mainScreen] visibleFrame];
-	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(floor(NSMidX(v) - 260), floor(NSMidY(v) - 100), 520, 300)
+	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(floor(NSMidX(v) - W / 2), floor(NSMidY(v) - H / 2), W, H)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask backing: NSBackingStoreBuffered defer: NO];
 	[panel setTitle: @"Rules"];
 	[panel setReleasedWhenClosed: NO];
 	[panel setHidesOnDeactivate: NO];
+	[panel setMinSize: NSMakeSize(W, 220)];
 	NSView *cv = [panel contentView];
-	NSScrollView *sv = [[[NSScrollView alloc] initWithFrame: NSMakeRect(16, 56, 488, 228)] autorelease];
+	NSTextField *hint = [[[NSTextField alloc] initWithFrame: NSMakeRect(side, hintY, W - 2 * side, 18)] autorelease];
+	[hint setStringValue: @"Rules apply to new mail as it arrives in an Inbox."];
+	[hint setEditable: NO];
+	[hint setSelectable: NO];
+	[hint setBezeled: NO];
+	[hint setDrawsBackground: NO];
+	[hint setFont: METRICS_FONT_SYSTEM_REGULAR_11];
+	[hint setTextColor: [NSColor colorWithCalibratedWhite: 0.45 alpha: 1]];
+	[hint setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
+	[cv addSubview: hint];
+	NSScrollView *sv = [[[NSScrollView alloc] initWithFrame: NSMakeRect(side, listY, W - 2 * side,
+	    hintY - METRICS_SPACE_8 - listY)] autorelease];
 	[sv setHasVerticalScroller: YES];
 	[sv setBorderType: NSBezelBorder];
 	[sv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
-	table = [[NSTableView alloc] initWithFrame: NSMakeRect(0, 0, 470, 228)];
+	table = [[NSTableView alloc] initWithFrame: NSMakeRect(0, 0, [sv contentSize].width, [sv contentSize].height)];
 	NSTableColumn *on = [[[NSTableColumn alloc] initWithIdentifier: @"on"] autorelease];
 	[[on headerCell] setStringValue: @"On"];
 	[on setWidth: 30];
@@ -218,7 +241,7 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	[on setDataCell: check];
 	NSTableColumn *what = [[[NSTableColumn alloc] initWithIdentifier: @"rule"] autorelease];
 	[[what headerCell] setStringValue: @"Rule"];
-	[what setWidth: 430];
+	[what setWidth: [sv contentSize].width - 36];
 	[what setEditable: NO];
 	[table addTableColumn: on];
 	[table addTableColumn: what];
@@ -229,35 +252,24 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	[table setDoubleAction: @selector(edit:)];
 	[sv setDocumentView: table];
 	[cv addSubview: sv];
-	struct { NSString *t; SEL s; CGFloat x, w; } b[] = {
-		{ @"Add…", @selector(add:), 16, 90 }, { @"Edit…", @selector(edit:), 112, 90 }, { @"Remove", @selector(remove:), 208, 90 },
-	};
+	NSButton *add = MailPushButton(@"Add…", self, @selector(add:));
+	NSButton *edit = MailPushButton(@"Edit…", self, @selector(edit:));
+	NSButton *remove = MailPushButton(@"Remove", self, @selector(remove:));
+	CGFloat x = side;
+	NSButton *btns[3] = { add, edit, remove };
 	unsigned i;
 	for (i = 0; i < 3; i++) {
-		NSButton *btn = [[[NSButton alloc] initWithFrame: NSMakeRect(b[i].x, 14, b[i].w, 28)] autorelease];
-		[btn setTitle: b[i].t];
-		[btn setBezelStyle: NSRoundedBezelStyle];
-		[btn setTarget: self];
-		[btn setAction: b[i].s];
-		[cv addSubview: btn];
-		if (i == 1) editButton = [btn retain];
-		if (i == 2) removeButton = [btn retain];
+		[btns[i] setFrameOrigin: NSMakePoint(x, by)];
+		[cv addSubview: btns[i]];
+		x += NSWidth([btns[i] frame]) + METRICS_BUTTON_HORIZ_INTERSPACE;
 	}
-	NSButton *srv = [[[NSButton alloc] initWithFrame: NSMakeRect(304, 14, 130, 28)] autorelease];
-	[srv setTitle: @"Put on Server…"];
-	[srv setBezelStyle: NSRoundedBezelStyle];
-	[srv setTarget: self];
-	[srv setAction: @selector(putOnServer:)];
+	editButton = [edit retain];
+	removeButton = [remove retain];
+	NSButton *srv = MailPushButton(@"Put on Server…", self, @selector(putOnServer:));
+	MailPlaceButtons([NSArray arrayWithObject: srv], W - side, by);
+	[srv setAutoresizingMask: NSViewMinXMargin];
 	[srv setToolTip: @"Run these rules on the server too (Sieve), even while Mail is closed"];
 	[cv addSubview: srv];
-	NSTextField *hint = [[[NSTextField alloc] initWithFrame: NSMakeRect(438, 18, 80, 18)] autorelease];
-	[hint setStringValue: @"New mail."];
-	[hint setEditable: NO];
-	[hint setBezeled: NO];
-	[hint setDrawsBackground: NO];
-	[hint setFont: [NSFont systemFontOfSize: 11]];
-	[hint setTextColor: [NSColor colorWithCalibratedWhite: 0.45 alpha: 1]];
-	[cv addSubview: hint];
 	return self;
 }
 

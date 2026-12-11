@@ -3,6 +3,7 @@
 #import "MailUtil.h"
 #import "MailDisplayText.h"
 #import "MailOAuth.h"
+#import "AppearanceMetrics.h"
 #include <math.h>
 
 NSImage *
@@ -53,6 +54,33 @@ static NSColor *
 accent(void)
 {
 	return [NSColor colorWithCalibratedRed: 0.18 green: 0.50 blue: 0.85 alpha: 1];
+}
+
+NSButton *
+MailPushButton(NSString *title, id target, SEL action)
+{
+	NSButton *b = [[[NSButton alloc] initWithFrame: NSMakeRect(0, 0, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)] autorelease];
+	NSDictionary *a = [NSDictionary dictionaryWithObject: METRICS_FONT_SYSTEM_REGULAR_13 forKey: NSFontAttributeName];
+	[b setTitle: title];
+	[b setFont: METRICS_FONT_SYSTEM_REGULAR_13];
+	[b setBezelStyle: NSRoundedBezelStyle];
+	[b setTarget: target];
+	[b setAction: action];
+	[b setFrameSize: NSMakeSize(MAX(METRICS_BUTTON_MIN_WIDTH, ceil([title sizeWithAttributes: a].width) +
+	    2 * METRICS_BUTTON_TITLE_MIN_MARGIN), METRICS_BUTTON_HEIGHT)];
+	return b;
+}
+
+void
+MailPlaceButtons(NSArray *buttons, CGFloat right, CGFloat y)
+{
+	NSEnumerator *e = [buttons objectEnumerator];
+	NSButton *b;
+	while ((b = [e nextObject]) != nil) {
+		right -= NSWidth([b frame]);
+		[b setFrameOrigin: NSMakePoint(right, y)];
+		right -= METRICS_BUTTON_HORIZ_INTERSPACE;
+	}
 }
 
 NSColor *
@@ -511,19 +539,13 @@ preview_attachment(MailAttachment *a)
 	[content setFrame: NSMakeRect(0, 44, want.width, want.height)];
 	[content setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
 	[cv addSubview: content];
-	NSButton *save = [[[NSButton alloc] initWithFrame: NSMakeRect(want.width - 196, 8, 90, 28)] autorelease];
-	[save setTitle: @"Save…"];
-	[save setBezelStyle: NSRoundedBezelStyle];
-	[save setTarget: c];
-	[save setAction: @selector(save:)];
+	NSButton *open = MailPushButton(@"Open", c, @selector(open:));
+	NSButton *save = MailPushButton(@"Save…", c, @selector(save:));
+	MailPlaceButtons([NSArray arrayWithObjects: open, save, nil], want.width - METRICS_CONTENT_SIDE_MARGIN,
+	    floor((44 - METRICS_BUTTON_HEIGHT) / 2));
+	[open setAutoresizingMask: NSViewMinXMargin];
 	[save setAutoresizingMask: NSViewMinXMargin];
 	[cv addSubview: save];
-	NSButton *open = [[[NSButton alloc] initWithFrame: NSMakeRect(want.width - 100, 8, 90, 28)] autorelease];
-	[open setTitle: @"Open"];
-	[open setBezelStyle: NSRoundedBezelStyle];
-	[open setTarget: c];
-	[open setAction: @selector(open:)];
-	[open setAutoresizingMask: NSViewMinXMargin];
 	[cv addSubview: open];
 	[c->window makeKeyAndOrderFront: nil];
 	return YES;
@@ -851,17 +873,19 @@ MailStyleBody(NSMutableAttributedString *as)
 	ASSIGN(shown, p);
 	BOOL can = [p unsubscribeURL] != nil || [p unsubscribeMailto] != nil;
 	if (can && unsubButton == nil) {
-		unsubButton = [[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 100, 22)];
+		/* a small button, as it sits in the header beside small text */
+		unsubButton = [[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 100, METRICS_BUTTON_SMALL_HEIGHT)];
 		[unsubButton setTitle: @"Unsubscribe"];
 		[unsubButton setBezelStyle: NSRoundedBezelStyle];
-		[unsubButton setFont: [NSFont systemFontOfSize: 11]];
+		[[unsubButton cell] setControlSize: NSSmallControlSize];
+		[unsubButton setFont: METRICS_FONT_SYSTEM_REGULAR_11];
 		[unsubButton setTarget: self];
 		[unsubButton setAction: @selector(unsubscribe:)];
 		[unsubButton setAutoresizingMask: NSViewMinXMargin];
 		[unsubButton setToolTip: @"Ask the sender to stop sending this list (List-Unsubscribe)"];
 		[self addSubview: unsubButton];
 	}
-	[unsubButton setFrameOrigin: NSMakePoint(NSWidth([self bounds]) - 116, 30)];
+	[unsubButton setFrameOrigin: NSMakePoint(NSWidth([self bounds]) - 116, 32)];
 	[unsubButton setHidden: !can];
 }
 
@@ -1045,35 +1069,39 @@ KEY_ORDER_METHODS
 static NSInteger
 run_question(NSString *title, NSString *message, NSView *control, NSString *okTitle)
 {
+	const CGFloat W = 420, side = METRICS_CONTENT_SIDE_MARGIN, ch = METRICS_TEXT_INPUT_FIELD_HEIGHT;
+	const CGFloat H = METRICS_CONTENT_TOP_MARGIN + 18 + METRICS_SPACE_8 + ch + METRICS_SPACE_20 + METRICS_BUTTON_HEIGHT +
+	    METRICS_CONTENT_BOTTOM_MARGIN;
 	NSRect v = [[NSScreen mainScreen] visibleFrame];
-	NSRect r = NSMakeRect(floor(NSMidX(v) - 200), floor(NSMidY(v)), 400, 132);
+	NSRect r = NSMakeRect(floor(NSMidX(v) - W / 2), floor(NSMidY(v)), W, H);
 	NSPanel *p = [[NSPanel alloc] initWithContentRect: r styleMask: NSTitledWindowMask backing: NSBackingStoreBuffered defer: NO];
 	MailAsker *a = [[MailAsker alloc] init];
 	[p setTitle: title];
 	[p setHidesOnDeactivate: NO];
 	NSView *cv = [p contentView];
-	NSTextField *l = [[[NSTextField alloc] initWithFrame: NSMakeRect(16, 96, 368, 20)] autorelease];
+	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - 18;
+	NSTextField *l = [[[NSTextField alloc] initWithFrame: NSMakeRect(side, y, W - 2 * side, 18)] autorelease];
 	[l setStringValue: message];
+	[l setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[l setEditable: NO];
 	[l setSelectable: NO];
 	[l setBezeled: NO];
 	[l setDrawsBackground: NO];
 	[cv addSubview: l];
-	[control setFrame: NSMakeRect(16, 60, 368, 26)];
+	y -= METRICS_SPACE_8 + ch;
+	/* a pop-up is a button: 20 px, in the middle of the field's height */
+	if ([control isKindOfClass: [NSPopUpButton class]]) {
+		[control setFrame: NSMakeRect(side, y + (ch - METRICS_BUTTON_HEIGHT) / 2, W - 2 * side, METRICS_BUTTON_HEIGHT)];
+	} else {
+		[control setFrame: NSMakeRect(side, y, W - 2 * side, ch)];
+	}
 	[cv addSubview: control];
-	NSButton *ok = [[[NSButton alloc] initWithFrame: NSMakeRect(292, 12, 92, 28)] autorelease];
-	[ok setTitle: okTitle ? okTitle : @"OK"];
-	[ok setBezelStyle: NSRoundedBezelStyle];
+	NSButton *ok = MailPushButton(okTitle ? okTitle : @"OK", a, @selector(ok:));
 	[ok setKeyEquivalent: @"\r"];
-	[ok setTarget: a];
-	[ok setAction: @selector(ok:)];
-	[cv addSubview: ok];
-	NSButton *cancel = [[[NSButton alloc] initWithFrame: NSMakeRect(194, 12, 92, 28)] autorelease];
-	[cancel setTitle: @"Cancel"];
-	[cancel setBezelStyle: NSRoundedBezelStyle];
+	NSButton *cancel = MailPushButton(@"Cancel", a, @selector(cancel:));
 	[cancel setKeyEquivalent: @"\e"];
-	[cancel setTarget: a];
-	[cancel setAction: @selector(cancel:)];
+	MailPlaceButtons([NSArray arrayWithObjects: ok, cancel, nil], W - side, METRICS_CONTENT_BOTTOM_MARGIN);
+	[cv addSubview: ok];
 	[cv addSubview: cancel];
 	[NSApp activateIgnoringOtherApps: YES];
 	[p makeKeyAndOrderFront: nil];

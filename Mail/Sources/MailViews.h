@@ -104,6 +104,12 @@ void MailStyleBody(NSMutableAttributedString *as);
 
 /* tail-truncated attributed string with the font fallback of MailDisplayText */
 NSAttributedString *MailFittedString(NSString *s, NSDictionary *attrs, CGFloat width);
+/* A push button on the desktop's metrics: 20 px high, at least 100 px wide and wide enough for 16 px on each side of
+ * its title. MailPlaceButtons sets a row of them right-aligned against RIGHT at Y, 12 px apart, the first (the
+ * default) rightmost. */
+NSButton *MailPushButton(NSString *title, id target, SEL action);
+void MailPlaceButtons(NSArray *buttons, CGFloat right, CGFloat y);
+
 /* the sidebar's tint, as the other source lists of the desktop have it */
 NSColor *MailSourceListColor(void);
 
