@@ -14,7 +14,16 @@
 /* On Linux the pane stays visible without bluetoothctl: OnDemand offers to
    install it, from the Dependencies.plist in this bundle, when the pane is
    selected.  NextBSD has its own stack in the base system.  Elsewhere the
-   pane only shows when a stack it can drive is there. */
+   pane only shows when a stack it can drive is there.
+
+   FreeBSD's own stack is deliberately not driven: hcsecd pairs only with a
+   PIN taken from the root-owned hcsecd.conf and has no Secure Simple
+   Pairing, so no number can be compared or shown; nothing in the base
+   system pairs or uses LE devices, so LE-only mice and keyboards cannot
+   work; bthidd needs a root-edited bthidd.conf per device; and there is
+   no audio profile a user session can turn on.  A pane that pairs some
+   old keyboards through sudo and fails for everything else would do more
+   harm than good, so the pane stays hidden there. */
 + (BOOL)isCompatible {
 #ifdef __linux__
   return YES;
