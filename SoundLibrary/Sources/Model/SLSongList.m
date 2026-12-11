@@ -5,6 +5,7 @@
  */
 
 #import "SLSongList.h"
+#include <stdlib.h>
 // Messages only: the model links no part of the player
 #import "PlayerPlaylist.h"
 #import "SLTrack.h"
@@ -159,98 +160,180 @@ static NSComparisonResult compareText(NSString *a, NSString *b, BOOL articles)
     return [a compare:b options:NSCaseInsensitiveSearch | NSNumericSearch];
 }
 
-// The sort-as text is used as it is; only the shown text loses its article
-static NSComparisonResult compareSortAs(NSString *sortA, NSString *a, NSString *sortB, NSString *b)
+/// Text to sort by, kept as UTF-16 so that comparing it (most of the
+/// sorting time on a large library) needs no string machinery
+@interface SLSortText : NSObject
 {
-    NSString *x = [sortA length] > 0 ? sortA : sortable(a);
-    NSString *y = [sortB length] > 0 ? sortB : sortable(b);
-    return compareText(x, y, NO);
+@public
+    unichar *chars;
+    NSUInteger length;
+}
+- (instancetype)initWithString:(NSString *)s;
+@end
+
+@implementation SLSortText
+- (instancetype)initWithString:(NSString *)s
+{
+    if ((self = [super init])) {
+        length = [s length];
+        chars = malloc(sizeof(unichar) * (length + 1));
+        [s getCharacters:chars range:NSMakeRange(0, length)];
+    }
+    return self;
 }
 
-static NSComparisonResult compareNumbers(long long a, long long b)
+- (void)dealloc
 {
-    return a < b ? NSOrderedAscending : a > b ? NSOrderedDescending : NSOrderedSame;
+    free(chars);
+}
+@end
+
+static BOOL isDigit(unichar c)
+{
+    return c >= '0' && c <= '9';
 }
 
-static NSComparisonResult compareDates(NSDate *a, NSDate *b)
+// Like a numeric search: runs of digits compare by their value, so
+// "Track 2" comes before "Track 10"
+static NSComparisonResult compareSortTexts(SLSortText *x, SLSortText *y)
 {
-    return [(a ?: [NSDate distantPast]) compare:(b ?: [NSDate distantPast])];
-}
-
-static NSComparisonResult compareByKey(SLTrack *a, SLTrack *b, NSString *key)
-{
-    if ([key isEqual:SLColumnName]) {
-        return compareSortAs(a.sortName, [a displayName], b.sortName, [b displayName]);
+    const unichar *a = x->chars;
+    const unichar *b = y->chars;
+    NSUInteger la = x->length, lb = y->length, i = 0, j = 0;
+    while (i < la && j < lb) {
+        if (isDigit(a[i]) && isDigit(b[j])) {
+            while (i < la && a[i] == '0') {
+                i++;
+            }
+            while (j < lb && b[j] == '0') {
+                j++;
+            }
+            NSUInteger si = i, sj = j;
+            while (i < la && isDigit(a[i])) {
+                i++;
+            }
+            while (j < lb && isDigit(b[j])) {
+                j++;
+            }
+            if (i - si != j - sj) {
+                return i - si < j - sj ? NSOrderedAscending : NSOrderedDescending;
+            }
+            for (NSUInteger k = 0; k < i - si; k++) {
+                if (a[si + k] != b[sj + k]) {
+                    return a[si + k] < b[sj + k] ? NSOrderedAscending : NSOrderedDescending;
+                }
+            }
+            continue;
+        }
+        if (a[i] != b[j]) {
+            return a[i] < b[j] ? NSOrderedAscending : NSOrderedDescending;
+        }
+        i++;
+        j++;
     }
-    if ([key isEqual:SLColumnArtist]) {
-        return compareSortAs(a.sortArtist, a.artist, b.sortArtist, b.artist);
-    }
-    if ([key isEqual:SLColumnAlbumArtist]) {
-        NSString *sa = [a.albumArtist length] ? a.sortAlbumArtist : a.sortArtist;
-        NSString *sb = [b.albumArtist length] ? b.sortAlbumArtist : b.sortArtist;
-        return compareSortAs(sa, [a displayAlbumArtist], sb, [b displayAlbumArtist]);
-    }
-    if ([key isEqual:SLColumnAlbum]) {
-        return compareSortAs(a.sortAlbum, a.album, b.sortAlbum, b.album);
-    }
-    if ([key isEqual:SLColumnGenre]) {
-        return compareText(a.genre, b.genre, NO);
-    }
-    if ([key isEqual:SLColumnComposer]) {
-        return compareSortAs(a.sortComposer, a.composer, b.sortComposer, b.composer);
-    }
-    if ([key isEqual:SLColumnGrouping]) {
-        return compareText(a.grouping, b.grouping, NO);
-    }
-    if ([key isEqual:SLColumnBPM]) {
-        return compareNumbers(a.bpm, b.bpm);
-    }
-    if ([key isEqual:SLColumnSkipCount]) {
-        return compareNumbers(a.skipCount, b.skipCount);
-    }
-    if ([key isEqual:SLColumnLastSkipped]) {
-        return compareDates(a.skipDate, b.skipDate);
-    }
-    if ([key isEqual:SLColumnKind]) {
-        return compareText(a.kind, b.kind, NO);
-    }
-    if ([key isEqual:SLColumnComments]) {
-        return compareText(a.comments, b.comments, NO);
-    }
-    if ([key isEqual:SLColumnLastPlayed]) {
-        return compareDates(a.playDate, b.playDate);
-    }
-    if ([key isEqual:SLColumnDateAdded]) {
-        return compareDates(a.dateAdded, b.dateAdded);
-    }
-    if ([key isEqual:SLColumnYear]) {
-        return compareNumbers(a.year, b.year);
-    }
-    if ([key isEqual:SLColumnTime]) {
-        return compareNumbers(a.totalTime, b.totalTime);
-    }
-    if ([key isEqual:SLColumnTrackNumber]) {
-        return compareNumbers(a.trackNumber, b.trackNumber);
-    }
-    if ([key isEqual:SLColumnDiscNumber]) {
-        return compareNumbers(a.discNumber, b.discNumber);
-    }
-    if ([key isEqual:SLColumnRating]) {
-        return compareNumbers(a.rating, b.rating);
-    }
-    if ([key isEqual:SLColumnPlayCount]) {
-        return compareNumbers(a.playCount, b.playCount);
-    }
-    if ([key isEqual:SLColumnBitRate]) {
-        return compareNumbers(a.bitRate, b.bitRate);
-    }
-    if ([key isEqual:SLColumnSampleRate]) {
-        return compareNumbers(a.sampleRate, b.sampleRate);
-    }
-    if ([key isEqual:SLColumnSize]) {
-        return compareNumbers(a.size, b.size);
+    if (i < la || j < lb) {
+        return i < la ? NSOrderedDescending : NSOrderedAscending;
     }
     return NSOrderedSame;
+}
+
+// What a song is sorted by under a column: the text as it is compared
+// (sort-as text, else without a leading article; lowercase), a number or
+// a date.  Worked out once per song and sort rather than once per
+// comparison, which on a large library is most of the sorting time.
+static SLSortText *sortText(NSString *text)
+{
+    return [[SLSortText alloc] initWithString:[text length] > 0 ? [text lowercaseString] : @""];
+}
+
+// Sort-as text counts as it is; the shown text loses a leading article
+static SLSortText *sortAsText(NSString *sortAs, NSString *shown)
+{
+    if ([sortAs length] > 0) {
+        return sortText(sortAs);
+    }
+    NSString *lower = [shown lowercaseString] ?: @"";
+    for (NSString *article in @[@"the ", @"a ", @"an "]) {
+        if ([lower length] > [article length] && [lower hasPrefix:article]) {
+            return [[SLSortText alloc] initWithString:[lower substringFromIndex:[article length]]];
+        }
+    }
+    return [[SLSortText alloc] initWithString:lower];
+}
+
+static id sortValue(SLTrack *t, NSString *key)
+{
+    NSString *text = nil;
+    if ([key isEqual:SLColumnName]) {
+        return sortAsText(t.sortName, [t displayName]);
+    } else if ([key isEqual:SLColumnArtist]) {
+        return sortAsText(t.sortArtist, t.artist);
+    } else if ([key isEqual:SLColumnAlbumArtist]) {
+        return sortAsText([t.albumArtist length] ? t.sortAlbumArtist : t.sortArtist, [t displayAlbumArtist]);
+    } else if ([key isEqual:SLColumnAlbum]) {
+        return sortAsText(t.sortAlbum, t.album);
+    } else if ([key isEqual:SLColumnGenre]) {
+        text = t.genre;
+    } else if ([key isEqual:SLColumnComposer]) {
+        return sortAsText(t.sortComposer, t.composer);
+    } else if ([key isEqual:SLColumnGrouping]) {
+        text = t.grouping;
+    } else if ([key isEqual:SLColumnKind]) {
+        text = t.kind;
+    } else if ([key isEqual:SLColumnComments]) {
+        text = t.comments;
+    } else if ([key isEqual:SLColumnBPM]) {
+        return @(t.bpm);
+    } else if ([key isEqual:SLColumnSkipCount]) {
+        return @(t.skipCount);
+    } else if ([key isEqual:SLColumnLastSkipped]) {
+        return t.skipDate ?: [NSDate distantPast];
+    } else if ([key isEqual:SLColumnLastPlayed]) {
+        return t.playDate ?: [NSDate distantPast];
+    } else if ([key isEqual:SLColumnDateAdded]) {
+        return t.dateAdded ?: [NSDate distantPast];
+    } else if ([key isEqual:SLColumnYear]) {
+        return @(t.year);
+    } else if ([key isEqual:SLColumnTime]) {
+        return @(t.totalTime);
+    } else if ([key isEqual:SLColumnTrackNumber]) {
+        return @(t.trackNumber);
+    } else if ([key isEqual:SLColumnDiscNumber]) {
+        return @(t.discNumber);
+    } else if ([key isEqual:SLColumnRating]) {
+        return @(t.rating);
+    } else if ([key isEqual:SLColumnPlayCount]) {
+        return @(t.playCount);
+    } else if ([key isEqual:SLColumnBitRate]) {
+        return @(t.bitRate);
+    } else if ([key isEqual:SLColumnSampleRate]) {
+        return @(t.sampleRate);
+    } else if ([key isEqual:SLColumnSize]) {
+        return @(t.size);
+    } else {
+        return [NSNull null];
+    }
+    return sortText(text);
+}
+
+static NSComparisonResult compareSortValues(id a, id b)
+{
+    if ([a isKindOfClass:[SLSortText class]]) {
+        SLSortText *x = a;
+        SLSortText *y = b;
+        // Songs without the value come after those with it
+        if (x->length == 0 || y->length == 0) {
+            if (x->length == y->length) {
+                return NSOrderedSame;
+            }
+            return x->length == 0 ? NSOrderedDescending : NSOrderedAscending;
+        }
+        return compareSortTexts(x, y);
+    }
+    if (a == [NSNull null]) {
+        return NSOrderedSame;
+    }
+    return [a compare:b];
 }
 
 NSArray *SLSortTracks(NSArray *tracks, NSString *key, BOOL ascending)
@@ -267,21 +350,28 @@ NSArray *SLSortTracks(NSArray *tracks, NSString *key, BOOL ascending)
         tiebreak = @[SLColumnAlbumArtist, SLColumnAlbum, SLColumnDiscNumber, SLColumnTrackNumber,
                      SLColumnName];
     }
-    // Stable: equal songs keep the order they came in
+    // Stable: equal songs keep the order they came in.  Each entry holds
+    // the song, its place, and its values for the column and tiebreaks
+    NSArray *keys = [@[key] arrayByAddingObjectsFromArray:tiebreak];
+    NSUInteger keyCount = [keys count];
     NSMutableArray *indexed = [NSMutableArray arrayWithCapacity:[tracks count]];
     NSUInteger i = 0;
     for (SLTrack *t in tracks) {
-        [indexed addObject:@[t, @(i++)]];
+        NSMutableArray *entry = [NSMutableArray arrayWithCapacity:keyCount + 2];
+        [entry addObject:t];
+        [entry addObject:@(i++)];
+        for (NSString *k in keys) {
+            [entry addObject:sortValue(t, k)];
+        }
+        [indexed addObject:entry];
     }
     [indexed sortUsingComparator:^NSComparisonResult(NSArray *x, NSArray *y) {
-        SLTrack *a = x[0];
-        SLTrack *b = y[0];
-        NSComparisonResult r = compareByKey(a, b, key);
+        NSComparisonResult r = compareSortValues(x[2], y[2]);
         if (r != NSOrderedSame) {
             return ascending ? r : (NSComparisonResult)-r;
         }
-        for (NSString *k in tiebreak) {
-            r = compareByKey(a, b, k);
+        for (NSUInteger k = 1; k < keyCount; k++) {
+            r = compareSortValues(x[k + 2], y[k + 2]);
             if (r != NSOrderedSame) {
                 return r;
             }

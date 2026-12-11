@@ -177,6 +177,7 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
     }
     // Each source starts unsearched: the text belonged to the other one
     [self.searchField setStringValue:@""];
+    self.appliedSearch = @"";
     self.showingDuplicates = NO;
     if (item.kind == SLSourceRadio || item.kind == SLSourcePodcasts) {
         self.sourceTracks = @[];

@@ -813,6 +813,7 @@ static NSString *SLSafeExportName(NSString *name)
         [self selectSourceItem:source];
     }
     [_searchField setStringValue:@""];
+    _appliedSearch = @"";
     [self refilter];
     [self selectTrackInList:current];
 }
@@ -870,6 +871,18 @@ static NSString *SLSafeExportName(NSString *name)
         [self searchStreams:[_searchField stringValue]];
         return;
     }
+    [self searchTextChanged];
+}
+
+// The field both sends its action and reports the change while typing;
+// a large library is filtered once per change, not twice
+- (void)searchTextChanged
+{
+    NSString *text = [_searchField stringValue] ?: @"";
+    if ([text isEqual:_appliedSearch]) {
+        return;
+    }
+    _appliedSearch = [text copy];
     [self refilter];
 }
 
@@ -879,7 +892,7 @@ static NSString *SLSafeExportName(NSString *name)
     // so they wait for Return
     if ([n object] == _searchField && _selectedSource.kind != SLSourceRadio
         && _selectedSource.kind != SLSourcePodcasts) {
-        [self refilter];
+        [self searchTextChanged];
     }
 }
 

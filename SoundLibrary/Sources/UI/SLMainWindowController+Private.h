@@ -88,6 +88,8 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) SLSongTableView *episodeTable;
 @property (nonatomic, strong) SLPodcastCenter *podcastCenter;
 @property (nonatomic, strong) NSTimer *podcastTimer;
+/// The search text the list was last filtered with.
+@property (nonatomic, copy) NSString *appliedSearch;
 @property (nonatomic, strong) NSWindow *miniWindow;
 @property (nonatomic, strong) SLStatusDisplay *miniDisplay;
 @property (nonatomic, strong) NSButton *miniPrevious;
