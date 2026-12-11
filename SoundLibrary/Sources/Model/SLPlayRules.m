@@ -116,3 +116,28 @@ NSArray *SLShuffledOrder(NSArray *tracks, NSUInteger current, SLShuffleMode mode
     [order addObjectsFromArray:[first subarrayWithRange:NSMakeRange(0, split)]];
     return order;
 }
+
+const NSTimeInterval SLFadeLength = 1.0;
+const NSTimeInterval SLLongestCrossfade = 12.0;
+
+SLFadeLengths SLFadeLengthsFor(BOOL fades, NSTimeInterval crossfade)
+{
+    SLFadeLengths lengths;
+    lengths.fade = fades ? SLFadeLength : 0;
+    lengths.streams = lengths.fade;
+    // A crossfade is its own setting: it overlaps songs whether or not
+    // pausing and stopping fade, and without it songs join end to end
+    lengths.crossfade = crossfade > 0 ? MIN(crossfade, SLLongestCrossfade) : 0;
+    return lengths;
+}
+
+double SLFadeOutLevel(double t)
+{
+    if (!(t > 0)) {
+        return 1.0;
+    }
+    if (t >= 1) {
+        return 0.0;
+    }
+    return 1.0 - t * t * (3.0 - 2.0 * t);
+}

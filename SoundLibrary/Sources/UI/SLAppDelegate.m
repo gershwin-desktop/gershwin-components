@@ -45,6 +45,10 @@
     BOOL _organizing;
     BOOL _writingTags;
     BOOL _converting;
+    // Quitting waits for the sound to fade out
+    NSTimer *_quitFade;
+    NSDate *_quitFadeStart;
+    BOOL _quittingAfterFade;
 }
 
 #pragma mark - Menus
@@ -286,6 +290,15 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
 {
+    if (_quittingAfterFade) {
+        return NSTerminateNow;
+    }
+    if (_quitFade) {
+        // Quit again while fading: the fade already ends in quitting
+        return NSTerminateCancel;
+    }
+    // How far the song got goes into the library before it is saved
+    [_playback noteListeningBeforeQuitting];
     NSError *error = nil;
     if (_store && ![_store saveNow:&error]) {
         NSInteger answer = NSRunAlertPanel(@"The library could not be saved",
@@ -295,7 +308,35 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
             return NSTerminateCancel;
         }
     }
-    return NSTerminateNow;
+    [[NSUserDefaults standardUserDefaults] synchronize];
+
+    if ([_playback state] != PlayerPlaybackPlaying || ![_playback fadesEnabled]) {
+        return NSTerminateNow;
+    }
+    // As Player does: the sound fades out behind the scenes, everything
+    // saved, instead of being cut off
+    [[NSApp windows] makeObjectsPerformSelector:@selector(orderOut:) withObject:nil];
+    _quitFadeStart = [NSDate date];
+    _quitFade = [NSTimer timerWithTimeInterval:0.02 target:self selector:@selector(quitFadeTick:)
+                                      userInfo:nil repeats:YES];
+    // The run loop waits for the answer in the modal panel mode
+    [[NSRunLoop currentRunLoop] addTimer:_quitFade forMode:NSDefaultRunLoopMode];
+    [[NSRunLoop currentRunLoop] addTimer:_quitFade forMode:NSModalPanelRunLoopMode];
+    return NSTerminateLater;
+}
+
+- (void)quitFadeTick:(NSTimer *)timer
+{
+    double t = -[_quitFadeStart timeIntervalSinceNow] / SLFadeLength;
+    [_playback setOutputLevel:(float)SLFadeOutLevel(t)];
+    if (t < 1.0) {
+        return;
+    }
+    [_quitFade invalidate];
+    _quitFade = nil;
+    [_playback stop];
+    _quittingAfterFade = YES;
+    [NSApp replyToApplicationShouldTerminate:YES];
 }
 
 - (void)applicationWillTerminate:(NSNotification *)notification

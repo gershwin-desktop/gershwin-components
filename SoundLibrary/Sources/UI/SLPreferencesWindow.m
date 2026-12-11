@@ -23,6 +23,7 @@ static const CGFloat kTabHeight = 340;
     NSPopUpButton *_shufflePopUp;
     NSButton *_composerCheck;
     // Playback
+    NSButton *_fadeCheck;
     NSButton *_crossfadeCheck;
     NSSlider *_crossfadeSlider;
     NSTextField *_crossfadeLabel;
@@ -119,6 +120,13 @@ static const CGFloat kTabHeight = 340;
 {
     NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWidth - 20, kTabHeight)];
     CGFloat y = kTabHeight - 50;
+    _fadeCheck = [self check:@"Fade in and out when pausing, stopping and switching"
+                       frame:NSMakeRect(16, y, 440, 22) action:@selector(fadeToggled:)];
+    [v addSubview:_fadeCheck];
+    y -= 20;
+    [v addSubview:[self note:@"Also when quitting while something plays, and for radio and podcasts."
+                       frame:NSMakeRect(36, y, 420, 16)]];
+    y -= 44;
     _crossfadeCheck = [self check:@"Crossfade songs:" frame:NSMakeRect(16, y, 140, 22)
                            action:@selector(crossfadeToggled:)];
     [v addSubview:_crossfadeCheck];
@@ -239,6 +247,7 @@ static const CGFloat kTabHeight = 340;
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     [_shufflePopUp selectItemAtIndex:[_playback shuffleMode]];
     [_composerCheck setState:[defaults boolForKey:@"SoundLibraryBrowserShowsComposer"] ? NSOnState : NSOffState];
+    [_fadeCheck setState:[_playback fadesEnabled] ? NSOnState : NSOffState];
     NSTimeInterval crossfade = [_playback crossfade];
     [_crossfadeCheck setState:crossfade > 0 ? NSOnState : NSOffState];
     [_crossfadeSlider setEnabled:crossfade > 0];
@@ -279,6 +288,11 @@ static const CGFloat kTabHeight = 340;
     // The window keeps the setting and lays out its browser
     [NSApp sendAction:@selector(toggleBrowserComposer:) to:nil from:self];
     [self refresh];
+}
+
+- (void)fadeToggled:(id)sender
+{
+    [_playback setFadesEnabled:[_fadeCheck state] == NSOnState];
 }
 
 - (void)crossfadeToggled:(id)sender

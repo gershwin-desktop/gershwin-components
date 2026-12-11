@@ -51,4 +51,27 @@ typedef NS_ENUM(NSInteger, SLShuffleMode) {
 /// every song is on its own.
 NSArray *SLShuffledOrder(NSArray *tracks, NSUInteger current, SLShuffleMode mode);
 
+/// How long sound fades with fading on, in seconds, as in Player.
+extern const NSTimeInterval SLFadeLength;
+/// The longest crossfade between songs, in seconds.
+extern const NSTimeInterval SLLongestCrossfade;
+
+/// How long each kind of change sounds, in seconds; 0 is at once.
+typedef struct {
+    /// Pause, stop, resume, switching songs by hand and streams fading in.
+    NSTimeInterval fade;
+    /// A song that ends into the next one; 0 plays them end to end.
+    NSTimeInterval crossfade;
+    /// Radio stations and podcast episodes starting, stopping, switching.
+    NSTimeInterval streams;
+} SLFadeLengths;
+
+/// The lengths for the two settings: fading on or off, and the crossfade
+/// between songs (0 for none; clamped to SLLongestCrossfade).
+SLFadeLengths SLFadeLengthsFor(BOOL fades, NSTimeInterval crossfade);
+
+/// The share of the volume left at fraction t (0 to 1) of a fade out:
+/// smoothstep, so it starts and ends gently.
+double SLFadeOutLevel(double t);
+
 #endif /* SLPlayRules_h */

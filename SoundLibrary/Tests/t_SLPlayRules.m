@@ -131,6 +131,26 @@ int main()
     PASS([SLShuffledOrder([NSArray array], 0, SLShuffleAlbums) count] == 0, "no songs, no order");
   END_SET("shuffling")
 
+  START_SET("fading and crossfading")
+    SLFadeLengths l = SLFadeLengthsFor(YES, 0);
+    PASS(l.fade == 1.0 && l.streams == 1.0, "fading on: pause, stop, resume and streams fade a second");
+    PASS(l.crossfade == 0, "and without a crossfade songs join end to end");
+    l = SLFadeLengthsFor(NO, 0);
+    PASS(l.fade == 0 && l.streams == 0 && l.crossfade == 0, "fading off: everything at once");
+    l = SLFadeLengthsFor(YES, 6);
+    PASS(l.fade == 1.0 && l.crossfade == 6, "a crossfade overlaps songs by its own length");
+    l = SLFadeLengthsFor(NO, 6);
+    PASS(l.fade == 0 && l.streams == 0 && l.crossfade == 6,
+         "and does so with fading off, while pausing stops at once");
+    PASS(SLFadeLengthsFor(YES, 99).crossfade == SLLongestCrossfade, "no longer than the longest");
+    PASS(SLFadeLengthsFor(YES, -3).crossfade == 0, "nonsense is none");
+
+    PASS(SLFadeOutLevel(0) == 1.0 && SLFadeOutLevel(1) == 0.0, "a fade out runs from full to silent");
+    PASS(SLFadeOutLevel(0.5) == 0.5, "half way at half time");
+    PASS(SLFadeOutLevel(0.1) > 0.95 && SLFadeOutLevel(0.9) < 0.05, "starting and ending gently");
+    PASS(SLFadeOutLevel(-1) == 1.0 && SLFadeOutLevel(2) == 0.0, "clamped outside");
+  END_SET("fading and crossfading")
+
   [arp release];
   return 0;
 }

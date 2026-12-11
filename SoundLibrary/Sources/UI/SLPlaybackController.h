@@ -44,9 +44,12 @@
 @property (nonatomic, assign) BOOL shuffle;
 /// What shuffle keeps together; takes effect at once while a list plays.
 @property (nonatomic, assign) SLShuffleMode shuffleMode;
-/// Seconds songs overlap, fading one out as the next fades in; 0 for
-/// none (songs then follow each other with only a short blend).
+/// Seconds a song that ends overlaps the next one as it fades out; 0
+/// for none (songs then follow each other end to end).
 @property (nonatomic, assign) NSTimeInterval crossfade;
+/// Pausing, stopping, resuming, switching and streams fade in and out
+/// (SLFadeLength), as in Player; otherwise they happen at once.
+@property (nonatomic, assign) BOOL fadesEnabled;
 @property (nonatomic, assign) SLRepeatMode repeatMode;
 /// 0 to 1.
 @property (nonatomic, assign) float volume;
@@ -98,6 +101,12 @@
 - (BOOL)hasSomethingToPlay;
 
 - (PlayerPlaybackState)state;
+/// Notes how far the song that plays got, as stopping would, so that it
+/// is in the library before it is saved on quitting.
+- (void)noteListeningBeforeQuitting;
+/// Turns what is heard down to a share of the volume without changing
+/// the volume setting: the fade out on quitting.
+- (void)setOutputLevel:(float)level;
 - (BOOL)pausePending;
 - (BOOL)buffering;
 - (NSString *)errorText;

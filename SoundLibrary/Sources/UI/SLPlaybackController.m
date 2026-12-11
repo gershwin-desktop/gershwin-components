@@ -50,10 +50,7 @@ typedef void (^SLShaperSetup)(NSString *item, SLSoundShaper *shaper);
 
 @end
 
-// Without crossfading songs still blend this long, so the join of a
-// live album or a continuous mix does not click
-static const NSTimeInterval kFadeDuration = 0.4;
-static const NSTimeInterval kLongestCrossfade = 12.0;
+static NSString *const kFadeEnabledKey = @"SoundLibraryFadeEnabled";
 
 @interface SLPlaybackController () <PlayerSessionDelegate, RadioManagerDelegate>
 @end
@@ -91,16 +88,16 @@ static const NSTimeInterval kLongestCrossfade = 12.0;
         [player setSetup:setup];
         _session = [[PlayerSession alloc] initWithMedia:player];
         [_session setDelegate:self];
-        [_session setFadeDuration:kFadeDuration];
         [_session setMediaFactory:^id<MediaPlayback>(void) {
             SLShapedPlayer *p = [[SLShapedPlayer alloc] init];
             [p setSetup:setup];
             return p;
         }];
         [[RadioManager sharedManager] setDelegate:self];
-        [[RadioManager sharedManager] setFadeDuration:kFadeDuration];
 
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        // Fading is on unless it was switched off, as in Player
+        _fadesEnabled = [defaults objectForKey:kFadeEnabledKey] == nil || [defaults boolForKey:kFadeEnabledKey];
         id volume = [defaults objectForKey:@"SoundLibraryVolume"];
         self.volume = volume ? [volume floatValue] : 0.8f;
         _shuffleMode = (SLShuffleMode)[defaults integerForKey:@"SoundLibraryShuffleBy"];
@@ -167,9 +164,25 @@ static const NSTimeInterval kLongestCrossfade = 12.0;
 
 - (void)setCrossfade:(NSTimeInterval)seconds
 {
-    _crossfade = MAX(0, MIN(kLongestCrossfade, seconds));
-    [_session setFadeDuration:_crossfade > 0 ? _crossfade : kFadeDuration];
+    _crossfade = SLFadeLengthsFor(YES, seconds).crossfade;
+    [self applyFades];
     [[NSUserDefaults standardUserDefaults] setDouble:_crossfade forKey:@"SoundLibraryCrossfade"];
+}
+
+- (void)setFadesEnabled:(BOOL)fades
+{
+    _fadesEnabled = fades;
+    [self applyFades];
+    [[NSUserDefaults standardUserDefaults] setBool:fades forKey:kFadeEnabledKey];
+}
+
+// Applied at once, also to what plays now
+- (void)applyFades
+{
+    SLFadeLengths lengths = SLFadeLengthsFor(_fadesEnabled, _crossfade);
+    [_session setFadeDuration:lengths.fade];
+    [_session setCrossfadeDuration:lengths.crossfade];
+    [[RadioManager sharedManager] setFadeDuration:lengths.streams];
 }
 
 - (void)setRepeatMode:(SLRepeatMode)mode
@@ -181,6 +194,13 @@ static const NSTimeInterval kLongestCrossfade = 12.0;
     [[_session playlist] setRepeat:mode == SLRepeatAll];
     [[_session playlist] setRepeatOne:mode == SLRepeatOne];
     [[NSUserDefaults standardUserDefaults] setInteger:mode forKey:@"SoundLibraryRepeat"];
+}
+
+- (void)setOutputLevel:(float)level
+{
+    float heard = _volume * MAX(0.0f, MIN(1.0f, level));
+    [_session setVolume:heard];
+    [[RadioManager sharedManager] setVolume:heard];
 }
 
 - (void)setVolume:(float)volume
@@ -610,6 +630,15 @@ static const NSTimeInterval kLongestCrossfade = 12.0;
 
 // byUser: the listener moved on (Next, another song), so leaving early
 // counts as a skip
+- (void)noteListeningBeforeQuitting
+{
+    if (_watchedTrack != nil && _watchedTrack == [self currentTrack] && [_session state] == PlayerPlaybackPlaying) {
+        _watchedPosition = [_session currentTime];
+    }
+    // Quitting is not passing a song over: it never counts as a skip
+    [self noteWatchedTrackEnded:NO];
+}
+
 - (void)noteWatchedTrackEnded:(BOOL)byUser
 {
     if (_watchedTrack == nil || _countedWatched) {
