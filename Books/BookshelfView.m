@@ -351,8 +351,8 @@ static NSImage *WoodTexture(BOOL horizontal)
                                                                 bitsPerPixel:24];
   unsigned char *px = [rep bitmapData];
   // Warm honey for the early wood, dark umber for the rings
-  const float light[3] = { 0.66f, 0.46f, 0.27f };
-  const float dark[3] = { 0.53f, 0.35f, 0.19f };
+  const float light[3] = { 0.64f, 0.44f, 0.26f };
+  const float dark[3] = { 0.57f, 0.38f, 0.21f };
   for (int y = 0; y < h; y++)
     {
       for (int x = 0; x < w; x++)
