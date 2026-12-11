@@ -51,6 +51,12 @@ extern NSString *const SLOwnKeyPrefix;
 + (NSData *)dataForLibrary:(SLLibrary *)library applicationVersion:(NSString *)version;
 + (SLLibrary *)libraryWithData:(NSData *)data error:(NSError **)error;
 
+/// One playlist as a file of its own: its songs and the playlist, which
+/// "Import Library" (here or elsewhere) adds to a library.  A smart
+/// playlist or a folder is written as the songs it holds now.
++ (NSData *)dataForPlaylist:(SLPlaylist *)playlist ofLibrary:(SLLibrary *)library
+         applicationVersion:(NSString *)version;
+
 /// Writes the file atomically; the file there before is kept next to it
 /// as backupPath (when given).
 + (BOOL)writeLibrary:(SLLibrary *)library toPath:(NSString *)path

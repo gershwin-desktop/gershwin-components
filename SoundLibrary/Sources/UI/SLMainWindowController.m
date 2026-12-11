@@ -17,6 +17,8 @@
 #import "SLImageTextCell.h"
 #import "SLInfoPanel.h"
 #import "SLTrash.h"
+#import "SLPlaylistFiles.h"
+#import "SLLibraryFormat.h"
 #import "SLSmartPlaylistEditor.h"
 #import "AppearanceMetrics.h"
 
@@ -63,6 +65,13 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     return YES;
 }
 @end
+
+// A playlist's name as a file name
+static NSString *SLSafeExportName(NSString *name)
+{
+    NSString *s = [name length] > 0 ? name : @"Playlist";
+    return [s stringByReplacingOccurrencesOfString:@"/" withString:@"-"];
+}
 
 @implementation SLMainWindowController
 {
@@ -961,6 +970,59 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
     }];
 }
 
+// The format follows the choice in the panel; the name's extension
+// follows the format
+- (void)exportFormatChosen:(NSPopUpButton *)sender
+{
+    NSSavePanel *save = (NSSavePanel *)[sender window];
+    NSArray *extensions = @[@"m3u", @"pls", @"xml"];
+    [save setRequiredFileType:extensions[[sender indexOfSelectedItem]]];
+}
+
+- (IBAction)exportPlaylist:(id)sender
+{
+    SLPlaylist *p = [self selectedPlaylist];
+    if (p == nil) {
+        return;
+    }
+    NSSavePanel *save = [NSSavePanel savePanel];
+    [save setTitle:@"Export Playlist"];
+    NSView *accessory = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 320, 36)];
+    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 9, 70, 18)];
+    [label setStringValue:@"Format:"];
+    [label setEditable:NO];
+    [label setBordered:NO];
+    [label setDrawsBackground:NO];
+    [label setAlignment:NSRightTextAlignment];
+    [accessory addSubview:label];
+    NSPopUpButton *format = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(76, 4, 220, 26) pullsDown:NO];
+    [format addItemsWithTitles:@[@"M3U playlist", @"PLS playlist", @"Library file (XML)"]];
+    [format setTarget:self];
+    [format setAction:@selector(exportFormatChosen:)];
+    [accessory addSubview:format];
+    [save setAccessoryView:accessory];
+    [save setRequiredFileType:@"m3u"];
+    NSString *name = SLSafeExportName(p.name);
+    if ([save runModalForDirectory:nil file:name] != NSModalResponseOK) {
+        return;
+    }
+    NSString *path = [save filename];
+    NSInteger chosen = [format indexOfSelectedItem];
+    NSData *data = nil;
+    if (chosen == 2) {
+        data = [SLLibraryFormat dataForPlaylist:p ofLibrary:[self library]
+                             applicationVersion:[SLLibraryStore applicationVersion]];
+    } else {
+        NSString *text = SLPlaylistFileText([[self library] tracksOfPlaylist:p],
+                                            chosen == 0 ? SLPlaylistFileM3U : SLPlaylistFilePLS);
+        data = [text dataUsingEncoding:NSUTF8StringEncoding];
+    }
+    if (![data writeToFile:path atomically:YES]) {
+        NSRunAlertPanel(@"The playlist could not be exported", @"%@ cannot be written.",
+                        @"OK", nil, nil, path);
+    }
+}
+
 - (IBAction)renamePlaylist:(id)sender
 {
     if ([self selectedPlaylist]) {
@@ -1204,7 +1266,8 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
         return ([_window firstResponder] == _sourceList && playlist)
             || (songs && [[_songTable selectedRowIndexes] count] > 0 && ![playlist isSmart] && !playlist.folder);
     }
-    if (action == @selector(renamePlaylist:) || action == @selector(deletePlaylist:)) {
+    if (action == @selector(renamePlaylist:) || action == @selector(deletePlaylist:)
+        || action == @selector(exportPlaylist:)) {
         return playlist != nil;
     }
     if (action == @selector(editSmartPlaylist:)) {

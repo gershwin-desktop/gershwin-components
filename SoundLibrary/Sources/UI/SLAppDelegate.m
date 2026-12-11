@@ -86,6 +86,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(file, @"Add to Library...", @selector(addToLibrary:), @"o");
     addItem(file, @"Import Library...", @selector(importLibrary:), nil);
     addItem(file, @"Export Library...", @selector(exportLibrary:), nil);
+    addItem(file, @"Export Playlist...", @selector(exportPlaylist:), nil);
     addItem(file, @"Organize Library...", @selector(organizeLibrary:), nil);
     [file addItem:[NSMenuItem separatorItem]];
     addItem(file, @"Get Info", @selector(getInfo:), @"i");

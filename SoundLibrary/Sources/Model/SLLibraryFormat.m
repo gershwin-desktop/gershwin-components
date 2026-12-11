@@ -439,6 +439,39 @@ static NSString *const kBuiltInListKeys[] = {
     return [self dataWithoutDocumentType:data];
 }
 
++ (NSData *)dataForPlaylist:(SLPlaylist *)playlist ofLibrary:(SLLibrary *)library
+         applicationVersion:(NSString *)version
+{
+    NSMutableDictionary *root = [NSMutableDictionary dictionary];
+    root[@"Major Version"] = @1;
+    root[@"Minor Version"] = @1;
+    root[@"Application Version"] = version ?: @"1.0";
+    root[@"Date"] = [NSDate date];
+    root[@"Features"] = @5;
+    root[@"Show Content Ratings"] = [NSNumber numberWithBool:YES];
+    if (library.libraryPersistentID) {
+        root[@"Library Persistent ID"] = library.libraryPersistentID;
+    }
+    NSArray *songs = [library tracksOfPlaylist:playlist];
+    NSMutableDictionary *tracks = [NSMutableDictionary dictionary];
+    for (SLTrack *t in songs) {
+        tracks[[NSString stringWithFormat:@"%ld", (long)t.trackID]] = [self propertyListForTrack:t];
+    }
+    root[@"Tracks"] = tracks;
+    // On its own, it is a plain list of the songs it holds: no folder
+    // around it, no rules a reader could work out differently
+    NSMutableDictionary *p = [[self propertyListForPlaylist:playlist library:library] mutableCopy];
+    for (NSString *key in @[@"Folder", @"Parent Persistent ID", kSmartRulesKey, @"Smart Info", @"Smart Criteria"]) {
+        [p removeObjectForKey:key];
+    }
+    root[@"Playlists"] = @[p];
+    NSData *data = [NSPropertyListSerialization dataWithPropertyList:root
+                                                              format:NSPropertyListXMLFormat_v1_0
+                                                             options:0
+                                                               error:NULL];
+    return [self dataWithoutDocumentType:data];
+}
+
 // The document type names a vendor's DTD; readers of the format do not
 // need it, and none of them fetches it
 + (NSData *)dataWithoutDocumentType:(NSData *)data

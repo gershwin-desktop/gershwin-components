@@ -10,6 +10,7 @@
 #import "SLTrack.h"
 #import "SLTagMapping.h"
 #import "SLOrganizer.h"
+#import "SLPlaylistFiles.h"
 #import "PlayerMediaInfo.h"
 #include <math.h>
 
@@ -107,6 +108,29 @@ static const NSUInteger kBatchSize = 25;
 
 - (void)addPaths:(NSArray *)paths toPlaylist:(SLPlaylist *)playlist
 {
+    // A playlist file becomes a playlist of that name, with its songs
+    // added to the library as they are listed
+    NSMutableArray *plain = [NSMutableArray array];
+    for (NSString *path in paths) {
+        SLPlaylistFileType type = SLPlaylistFileTypeForPath(path);
+        if (type == SLPlaylistFileUnknown) {
+            [plain addObject:path];
+            continue;
+        }
+        NSArray *entries = SLPlaylistFileEntries(SLReadPlaylistFile(path) ?: @"", type,
+                                                 [path stringByDeletingLastPathComponent]);
+        NSMutableArray *files = [NSMutableArray array];
+        for (NSString *entry in entries) {
+            // Web addresses are stations, which the Radio source keeps
+            if ([entry hasPrefix:@"/"] && SLPlaylistFileTypeForPath(entry) == SLPlaylistFileUnknown) {
+                [files addObject:entry];
+            }
+        }
+        NSString *name = [[path lastPathComponent] stringByDeletingPathExtension];
+        SLPlaylist *list = [_library addPlaylistNamed:[_library uniquePlaylistName:name] smartRules:nil];
+        [self addPaths:files toPlaylist:list];
+    }
+    paths = plain;
     if ([paths count] == 0) {
         return;
     }

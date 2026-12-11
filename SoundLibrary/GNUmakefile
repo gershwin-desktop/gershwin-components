@@ -36,7 +36,8 @@ SL_MODEL = \
 	Sources/Model/SLLoudness.m \
 	Sources/Model/SLPlayRules.m \
 	Sources/Model/SLTrash.m \
-	Sources/Model/SLOrganizer.m
+	Sources/Model/SLOrganizer.m \
+	Sources/Model/SLPlaylistFiles.m
 
 SL_UI = \
 	Sources/Import/SLImporter.m \
