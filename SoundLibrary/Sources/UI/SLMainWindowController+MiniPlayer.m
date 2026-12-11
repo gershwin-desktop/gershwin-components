@@ -35,6 +35,9 @@ static BOOL quitting;
                                                 backing:NSBackingStoreBuffered defer:NO];
     [w setTitle:@"SoundLibrary"];
     [w setReleasedWhenClosed:NO];
+    // Window > Mini Player switches to it; listed among the windows too,
+    // it would be a second "SoundLibrary" next to the main window's
+    [w setExcludedFromWindowsMenu:YES];
     [w center];
     [w setFrameAutosaveName:@"SoundLibraryMiniPlayer"];
     SLFitWindowKeepingPlace(w, NSMakeSize(kMiniWidth, height));
@@ -76,6 +79,32 @@ static BOOL quitting;
                                                  name:NSWindowWillCloseNotification object:w];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applicationWillQuit:)
                                                  name:NSApplicationWillTerminateNotification object:nil];
+    // Only one of the two windows is open at a time. The main window can
+    // come back by more ways than closing the mini player (Window >
+    // SoundLibrary, the window list in the Window menu, which orders a
+    // window front without asking us), and the mini player too, so each
+    // one that becomes the key window puts the other away
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(mainWindowDidBecomeKey:)
+                                                 name:NSWindowDidBecomeKeyNotification object:self.window];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(miniWindowDidBecomeKey:)
+                                                 name:NSWindowDidBecomeKeyNotification object:w];
+}
+
+- (void)mainWindowDidBecomeKey:(NSNotification *)note
+{
+    if ([self.miniWindow isVisible]) {
+        // orderOut, not close: closing would show the main window again
+        [self.miniWindow orderOut:nil];
+        [[NSUserDefaults standardUserDefaults] setBool:NO forKey:kMiniShownKey];
+    }
+}
+
+- (void)miniWindowDidBecomeKey:(NSNotification *)note
+{
+    if ([self.window isVisible]) {
+        [self.window orderOut:nil];
+    }
+    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:kMiniShownKey];
 }
 
 - (IBAction)toggleMiniPlayer:(id)sender
