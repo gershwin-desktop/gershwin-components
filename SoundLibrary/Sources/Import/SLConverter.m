@@ -22,7 +22,8 @@ typedef struct {
 } FormatInfo;
 
 static const FormatInfo kFormats[] = {
-    [SLAudioFormatAAC] = {"AAC", "m4a", "ipod", {"aac", NULL}, YES},
+    // NULL: FFmpeg picks the muxer it registers for the extension
+    [SLAudioFormatAAC] = {"AAC", "m4a", NULL, {"aac", NULL}, YES},
     [SLAudioFormatMP3] = {"MP3", "mp3", "mp3", {"libmp3lame", NULL}, YES},
     [SLAudioFormatFLAC] = {"FLAC", "flac", "flac", {"flac", NULL}, NO},
     [SLAudioFormatVorbis] = {"Ogg Vorbis", "ogg", "ogg", {"libvorbis", NULL}, YES},
@@ -107,7 +108,8 @@ static int chooseSampleRate(const AVCodecContext *ctx, const AVCodec *codec, int
 {
     NSMutableArray *formats = [NSMutableArray array];
     for (int f = 0; f < kFormatCount; f++) {
-        if (encoderOf(f) && av_guess_format(kFormats[f].muxer, NULL, NULL)) {
+        NSString *sample = [@"sample." stringByAppendingString:@(kFormats[f].extension)];
+        if (encoderOf(f) && av_guess_format(kFormats[f].muxer, [sample UTF8String], NULL)) {
             [formats addObject:@(f)];
         }
     }
@@ -351,7 +353,8 @@ static int decodeAndQueue(Job *j, AVPacket *packet)
         }
         st->time_base = j->enc->time_base;
         // Ogg keeps its comments with the stream, the others with the file
-        BOOL streamTags = strcmp(kFormats[format].muxer, "ogg") == 0 || strcmp(kFormats[format].muxer, "opus") == 0;
+        const char *muxer = j->out->oformat->name;
+        BOOL streamTags = strcmp(muxer, "ogg") == 0 || strcmp(muxer, "opus") == 0;
         for (NSString *key in tags) {
             NSString *value = tags[key];
             if ([value isKindOfClass:[NSString class]] && [value length] > 0) {

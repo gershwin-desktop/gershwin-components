@@ -26,7 +26,10 @@ static const char *muxerFor(NSString *path)
         return "mp3";
     }
     if ([ext isEqual:@"m4a"] || [ext isEqual:@"m4b"]) {
-        return "ipod";
+        // The muxer FFmpeg registers for the extension, which writes the
+        // tag atoms players read in these files
+        const AVOutputFormat *format = av_guess_format(NULL, "sample.m4a", NULL);
+        return format ? format->name : NULL;
     }
     if ([ext isEqual:@"flac"]) {
         return "flac";
