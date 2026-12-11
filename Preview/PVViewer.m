@@ -365,7 +365,8 @@ PVAskPassword (NSString *name, BOOL wrong)
   /* Set only now: adding the toolbar raises a minimum set before it by
      the toolbar's height, and the minimum is for the whole window. Wide
      enough for every item of the toolbar at its narrowest. */
-  [window setMinSize: NSMakeSize (620, 360)];
+  [window setMinSize: NSMakeSize (METRICS_VIEWER_MIN_WIDTH,
+                                  METRICS_VIEWER_MIN_HEIGHT)];
   [toolbar setSidebarOn: sidebarShown];
   if (isPDF)
     {

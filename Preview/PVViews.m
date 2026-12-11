@@ -38,7 +38,10 @@ PVShadow (NSRect r, NSColor *behind)
 NSString *const PVToolbarIdentifier = @"PreviewToolbar";
 NSString *const PVToolbarSidebarItemIdentifier = @"PVToolbarSidebar";
 NSString *const PVToolbarZoomItemIdentifier = @"PVToolbarZoom";
-NSString *const PVToolbarActionsItemIdentifier = @"PVToolbarActions";
+NSString *const PVToolbarRotateItemIdentifier = @"PVToolbarRotate";
+NSString *const PVToolbarInfoItemIdentifier = @"PVToolbarInfo";
+NSString *const PVToolbarSlideshowItemIdentifier = @"PVToolbarSlideshow";
+NSString *const PVToolbarExportItemIdentifier = @"PVToolbarExport";
 NSString *const PVToolbarMatchesItemIdentifier = @"PVToolbarMatches";
 NSString *const PVToolbarSearchItemIdentifier = @"PVToolbarSearch";
 
@@ -48,11 +51,6 @@ enum { PVItemControlTag = 1, PVItemTextTag = 2 };
 
 /* What the toolbar keeps its delegate under. */
 static char PVToolbarDelegateKey;
-
-/* What each segment of the action group does. */
-static const PVTool PVActionTools[] = {
-  PVToolRotate, PVToolInfo, PVToolSlides, PVToolShare
-};
 
 /* The system's image, small enough for a segment. */
 static NSImage *
@@ -237,7 +235,8 @@ PVTakeSegment (NSSegmentedControl *control)
 + (NSArray *) defaultItemIdentifiers
 {
   return @[PVToolbarSidebarItemIdentifier, PVToolbarZoomItemIdentifier,
-           PVToolbarActionsItemIdentifier,
+           PVToolbarRotateItemIdentifier, PVToolbarInfoItemIdentifier,
+           PVToolbarSlideshowItemIdentifier, PVToolbarExportItemIdentifier,
            NSToolbarFlexibleSpaceItemIdentifier,
            PVToolbarMatchesItemIdentifier, PVToolbarSearchItemIdentifier];
 }
@@ -245,7 +244,9 @@ PVTakeSegment (NSSegmentedControl *control)
 + (NSArray *) allowedItemIdentifiers
 {
   return @[PVToolbarSidebarItemIdentifier, PVToolbarZoomItemIdentifier,
-           PVToolbarActionsItemIdentifier, PVToolbarMatchesItemIdentifier,
+           PVToolbarRotateItemIdentifier, PVToolbarInfoItemIdentifier,
+           PVToolbarSlideshowItemIdentifier, PVToolbarExportItemIdentifier,
+           PVToolbarMatchesItemIdentifier,
            PVToolbarSearchItemIdentifier,
            NSToolbarFlexibleSpaceItemIdentifier, NSToolbarSpaceItemIdentifier,
            NSToolbarSeparatorItemIdentifier];
@@ -327,19 +328,27 @@ PVTakeSegment (NSSegmentedControl *control)
                view: PVControlWithText (c, text, width, NO)];
 }
 
-- (NSToolbarItem *) actionsItem
+/* A button of its own for a command that has no partner. Joined
+   segments say the buttons belong together as alternatives (zoom out and
+   in, previous and next match); rotating, the info, the slideshow and
+   exporting are unrelated, so each is a separate item, which the person
+   can also place or remove on its own. The tag is the tool it sends. */
+- (NSToolbarItem *) commandItem: (NSString *)identifier
+                          label: (NSString *)label
+                            tip: (NSString *)tip
+                          image: (NSImage *)image
+                           tool: (PVTool)tool
 {
-  NSSegmentedControl *c = PVSegments (@[[PVStyle icon: PVIconRotate],
-                                        PVSegmentImage (@"NSInfo"),
-                                        [PVStyle icon: PVIconSlideshow],
-                                        [PVStyle icon: PVIconExport]],
-                                      @[@"Rotate Left", @"Get Info",
-                                        @"Slideshow", @"Export"],
+  NSSegmentedControl *c = PVSegments (@[image], @[tip],
                                       NSSegmentSwitchTrackingMomentary,
-                                      self, @selector(actionClicked:));
+                                      self, @selector(commandClicked:));
+  NSToolbarItem *item;
 
-  return [self item: PVToolbarActionsItemIdentifier label: @"Actions"
-               view: c];
+  [[c cell] setTag: tool forSegment: 0];
+  item = [self item: identifier label: label view: c];
+  /* One segment, so its tip is the whole item's. */
+  [item setToolTip: tip];
+  return item;
 }
 
 - (NSToolbarItem *) matchesItem
@@ -399,8 +408,23 @@ PVTakeSegment (NSSegmentedControl *control)
     return [self sidebarItem];
   if ([identifier isEqual: PVToolbarZoomItemIdentifier])
     return [self zoomItem];
-  if ([identifier isEqual: PVToolbarActionsItemIdentifier])
-    return [self actionsItem];
+  if ([identifier isEqual: PVToolbarRotateItemIdentifier])
+    return [self commandItem: identifier label: @"Rotate"
+                         tip: @"Rotate Left" image: [PVStyle icon: PVIconRotate]
+                        tool: PVToolRotate];
+  if ([identifier isEqual: PVToolbarInfoItemIdentifier])
+    return [self commandItem: identifier label: @"Info"
+                         tip: @"Get Info" image: PVSegmentImage (@"NSInfo")
+                        tool: PVToolInfo];
+  if ([identifier isEqual: PVToolbarSlideshowItemIdentifier])
+    return [self commandItem: identifier label: @"Slideshow"
+                         tip: @"Slideshow"
+                       image: [PVStyle icon: PVIconSlideshow]
+                        tool: PVToolSlides];
+  if ([identifier isEqual: PVToolbarExportItemIdentifier])
+    return [self commandItem: identifier label: @"Export"
+                         tip: @"Export" image: [PVStyle icon: PVIconExport]
+                        tool: PVToolShare];
   if ([identifier isEqual: PVToolbarMatchesItemIdentifier])
     return [self matchesItem];
   if ([identifier isEqual: PVToolbarSearchItemIdentifier])
@@ -435,14 +459,11 @@ PVTakeSegment (NSSegmentedControl *control)
     }
 }
 
-- (void) actionClicked: (id)sender
+- (void) commandClicked: (id)sender
 {
-  NSInteger i = PVTakeSegment (sender);
-
-  if (i >= 0 && i < (NSInteger) (sizeof PVActionTools
-                                 / sizeof PVActionTools[0]))
+  if (PVTakeSegment (sender) == 0)
     {
-      [owner toolClicked: PVActionTools[i]];
+      [owner toolClicked: (PVTool) [[sender cell] tagForSegment: 0]];
     }
 }
 

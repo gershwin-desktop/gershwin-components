@@ -232,5 +232,10 @@ static const float METRICS_TOOLBAR_SEARCH_WIDTH = 180.0;
 static const float METRICS_TOOLBAR_SEARCH_MIN_WIDTH = 120.0;
 // A count beside its control (the matches found) shall keep at least 40px.
 static const float METRICS_TOOLBAR_COUNT_MIN_WIDTH = 40.0;
+// A viewer window shall be no narrower than its default toolbar items with
+// the search field at its narrowest (measured: 700px) and no lower than
+// 360px.
+static const float METRICS_VIEWER_MIN_WIDTH = 700.0;
+static const float METRICS_VIEWER_MIN_HEIGHT = 360.0;
 
 #endif // APPEARANCE_METRICS_H

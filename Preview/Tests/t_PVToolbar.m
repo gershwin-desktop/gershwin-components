@@ -181,13 +181,16 @@ main (void)
     defaults = [delegate toolbarDefaultItemIdentifiers: toolbar];
     expected = [NSArray arrayWithObjects: PVToolbarSidebarItemIdentifier,
                         PVToolbarZoomItemIdentifier,
-                        PVToolbarActionsItemIdentifier,
+                        PVToolbarRotateItemIdentifier,
+                        PVToolbarInfoItemIdentifier,
+                        PVToolbarSlideshowItemIdentifier,
+                        PVToolbarExportItemIdentifier,
                         NSToolbarFlexibleSpaceItemIdentifier,
                         PVToolbarMatchesItemIdentifier,
                         PVToolbarSearchItemIdentifier, nil];
     PASS ([defaults isEqualToArray: expected],
-          "sidebar, zoom and actions at the left, matches and search at"
-          " the right");
+          "sidebar, zoom and the four commands at the left, matches and"
+          " search at the right");
     PASS ([defaults isEqualToArray: [PVToolbar defaultItemIdentifiers]],
           "the delegate answers with the class's own list");
 
@@ -256,7 +259,7 @@ main (void)
     [window setReleasedWhenClosed: NO];
     [window setToolbar: toolbar];
 
-    PASS ([[toolbar items] count] == 6, "the window's toolbar has six items");
+    PASS ([[toolbar items] count] == 9, "the window's toolbar has nine items");
 
     c = ControlNamed (toolbar, PVToolbarSidebarItemIdentifier);
     ClickSegment (c, 0);
@@ -274,16 +277,29 @@ main (void)
     PASS ([[[pair viewWithTag: TextTag] stringValue] isEqualToString: @"250%"],
           "the zoom shows as text next to its buttons");
 
-    c = ControlNamed (toolbar, PVToolbarActionsItemIdentifier);
-    PASS ([c segmentCount] == 4, "rotate, info, slideshow and export");
+    /* Unrelated commands are not joined: each is a button of its own */
+    c = ControlNamed (toolbar, PVToolbarRotateItemIdentifier);
+    PASS ([c segmentCount] == 1, "rotate is a button of its own");
     ClickSegment (c, 0);
-    PASS (owner->tool == PVToolRotate, "the first action rotates");
-    ClickSegment (c, 1);
-    PASS (owner->tool == PVToolInfo, "the second action shows the info");
-    ClickSegment (c, 2);
-    PASS (owner->tool == PVToolSlides, "the third starts the slideshow");
-    ClickSegment (c, 3);
-    PASS (owner->tool == PVToolShare, "the fourth exports");
+    PASS (owner->tool == PVToolRotate, "and rotates");
+    PASS (![c isSelectedForSegment: 0], "without staying lit");
+    c = ControlNamed (toolbar, PVToolbarInfoItemIdentifier);
+    PASS ([c segmentCount] == 1, "info is a button of its own");
+    ClickSegment (c, 0);
+    PASS (owner->tool == PVToolInfo, "and shows the info");
+    c = ControlNamed (toolbar, PVToolbarSlideshowItemIdentifier);
+    PASS ([c segmentCount] == 1, "slideshow is a button of its own");
+    ClickSegment (c, 0);
+    PASS (owner->tool == PVToolSlides, "and starts the slideshow");
+    c = ControlNamed (toolbar, PVToolbarExportItemIdentifier);
+    PASS ([c segmentCount] == 1, "export is a button of its own");
+    ClickSegment (c, 0);
+    PASS (owner->tool == PVToolShare, "and exports");
+    PASS ([[ItemNamed (toolbar, PVToolbarZoomItemIdentifier) view]
+             viewWithTag: ControlTag] != nil
+          && [[[ItemNamed (toolbar, PVToolbarZoomItemIdentifier) view]
+                viewWithTag: ControlTag] segmentCount] == 2,
+          "zoom out and in stay joined as a pair");
 
     pair = [ItemNamed (toolbar, PVToolbarMatchesItemIdentifier) view];
     PASS ([[pair viewWithTag: ControlTag] isHidden] && [[pair viewWithTag: TextTag] isHidden],
@@ -331,7 +347,7 @@ main (void)
     ClickSegment (c, 0);
     PASS (owner->clicks == clicks,
           "a closed window's toolbar no longer reaches its viewer");
-    PASS ([[toolbar items] count] == 6,
+    PASS ([[toolbar items] count] == 9,
           "and keeps its items, which the next window's toolbar copies");
     [window setToolbar: nil];
     [window close];
@@ -356,8 +372,8 @@ main (void)
                              defer: YES];
     [window setReleasedWhenClosed: NO];
     [window setToolbar: [controller toolbar]];
-    PASS ([[[controller toolbar] items] count] == 6,
-          "the new window's toolbar has all six items");
+    PASS ([[[controller toolbar] items] count] == 9,
+          "the new window's toolbar has all nine items");
     ClickSegment (ControlNamed ([controller toolbar],
                                 PVToolbarSidebarItemIdentifier), 0);
     PASS (owner->tool == PVToolSidebar && owner->clicks == 1,

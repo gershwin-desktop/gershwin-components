@@ -63,14 +63,18 @@ typedef enum
 extern NSString *const PVToolbarIdentifier;
 extern NSString *const PVToolbarSidebarItemIdentifier;
 extern NSString *const PVToolbarZoomItemIdentifier;
-extern NSString *const PVToolbarActionsItemIdentifier;
+extern NSString *const PVToolbarRotateItemIdentifier;
+extern NSString *const PVToolbarInfoItemIdentifier;
+extern NSString *const PVToolbarSlideshowItemIdentifier;
+extern NSString *const PVToolbarExportItemIdentifier;
 extern NSString *const PVToolbarMatchesItemIdentifier;
 extern NSString *const PVToolbarSearchItemIdentifier;
 
-/* The window's NSToolbar, which the theme draws, and its delegate:
-   segmented controls, the zoom as text, the match count with Find
-   Previous and Find Next while searching, and the search field at the
-   right end. The person may rearrange the toolbar, which makes its
+/* The window's NSToolbar, which the theme draws, and its delegate: the
+   sidebar button, zoom out and in joined as a pair with the zoom as
+   text, rotate, info, slideshow and export as separate buttons, the
+   match count with Find Previous and Find Next joined while searching,
+   and the search field at the right end. The person may rearrange the toolbar, which makes its
    controls anew, so they are looked up among the toolbar's items when
    they are needed, and what they show is kept here for a control made
    later. */
