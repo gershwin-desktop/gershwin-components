@@ -2,4 +2,6 @@
 # units under test get ARC, keyed by their path.
 ADDITIONAL_OBJCFLAGS += -Wno-protocol
 ../../BookshelfView.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+../../BookCoverThumbnails.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
 t_BookshelfLayout_TOOL_LIBS += -lgnustep-gui
+t_CoverThumbnails_TOOL_LIBS += -lgnustep-gui

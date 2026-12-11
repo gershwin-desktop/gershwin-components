@@ -10,6 +10,7 @@ Books_OBJC_FILES = \
 	LibraryBook.m \
 	BookshelfController.m \
 	BookshelfView.m \
+	BookCoverThumbnails.m \
 	BookReaderController.m \
 	BookPageView.m \
 	BookPageTextView.m \
@@ -37,6 +38,7 @@ Books_HEADER_FILES = \
 	LibraryBook.h \
 	BookshelfController.h \
 	BookshelfView.h \
+	BookCoverThumbnails.h \
 	BookReaderController.h \
 	BookPageView.h \
 	BookPageTextView.h \

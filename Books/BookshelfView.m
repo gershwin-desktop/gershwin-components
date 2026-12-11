@@ -5,6 +5,7 @@
  */
 
 #import "BookshelfView.h"
+#import "BookCoverThumbnails.h"
 #include <math.h>
 
 // One shelf row: room above the tallest cover, the covers, the board they
@@ -26,6 +27,11 @@ static const CGFloat kStandDepth = 4.0;
 {
   NSMutableArray<NSValue *> *_bookRects;
   NSMutableDictionary<NSString *, NSImage *> *_covers;
+  // Covers being made in the background, by path; the queue is shared with
+  // the worker thread and guarded by itself
+  NSMutableSet<NSString *> *_pendingCovers;
+  NSMutableArray<NSString *> *_coverQueue;
+  BOOL _coverWorkerRunning;
   NSTimeInterval _lastClickTime;
   NSInteger _lastClickIndex;
 }
@@ -48,6 +54,8 @@ static BOOL IsBook(id object)
     {
       _bookRects = [NSMutableArray array];
       _covers = [NSMutableDictionary dictionary];
+      _pendingCovers = [NSMutableSet set];
+      _coverQueue = [NSMutableArray array];
       _selectedIndex = -1;
       [self registerForDraggedTypes:@[ NSFilenamesPboardType ]];
     }
@@ -161,8 +169,11 @@ static CGFloat BoardY(NSInteger row)
 
 #pragma mark - Covers
 
-// The book's own cover, scaled down once to what the shelf draws (twice
-// that, for sharp scaled screens), and nil while it has none
+// The book's own cover, as small as the shelf draws it (twice that, for
+// sharp scaled screens), and nil while it has none or while it is being
+// made.  A small copy kept on disk is read at once, being a few kilobytes;
+// only a cover the shelf has not shown before is scaled down, in the
+// background, so the shelf never waits for a large cover to decode.
 - (NSImage *)coverForBook:(LibraryBook *)book
 {
   NSString *path = IsBook(book) ? book.coverPath : nil;
@@ -175,25 +186,140 @@ static CGFloat BoardY(NSInteger row)
     {
       return [cached isValid] && [cached size].width > 0 ? cached : nil;
     }
-  NSImage *full = [[NSImage alloc] initWithContentsOfFile:path];
-  NSImage *thumb = nil;
-  if (full != nil && [full size].width > 0 && [full size].height > 0)
+  if ([_pendingCovers containsObject:path])
     {
-      NSSize fs = [full size];
-      CGFloat scale = MIN(2.0 * kCoverMaxWidth / fs.width, 2.0 * kCoverMaxHeight / fs.height);
-      scale = MIN(scale, 1.0);
-      NSSize ts = NSMakeSize(MAX(1.0, floor(fs.width * scale)), MAX(1.0, floor(fs.height * scale)));
-      thumb = [[NSImage alloc] initWithSize:ts];
-      [thumb lockFocus];
-      [[NSGraphicsContext currentContext] setImageInterpolation:NSImageInterpolationHigh];
-      [full drawInRect:NSMakeRect(0, 0, ts.width, ts.height) fromRect:NSZeroRect
-             operation:NSCompositeCopy fraction:1.0];
-      [thumb unlockFocus];
+      return nil;
     }
-  // A file that does not load is remembered too, so it is not read again
+  NSString *dir = [BookCoverThumbnails defaultCacheDirectory];
+  NSString *kept = [BookCoverThumbnails thumbnailPathForCoverPath:path inDirectory:dir];
+  NSFileManager *fm = [NSFileManager defaultManager];
+  NSDate *coverDate = [[fm attributesOfItemAtPath:path error:NULL] fileModificationDate];
+  NSDate *keptDate = [[fm attributesOfItemAtPath:kept error:NULL] fileModificationDate];
+  if (coverDate != nil && keptDate != nil && [keptDate compare:coverDate] != NSOrderedAscending)
+    {
+      NSData *data = [NSData dataWithContentsOfFile:kept];
+      NSBitmapImageRep *rep = data ? [NSBitmapImageRep imageRepWithData:data] : nil;
+      if (rep != nil)
+        {
+          return [self keepCover:rep forPath:path];
+        }
+    }
+  [self queueCoverAtPath:path];
+  return nil;
+}
+
+- (BOOL)isCoverPendingForBook:(LibraryBook *)book
+{
+  return IsBook(book) && [book.coverPath length] > 0 && [_pendingCovers containsObject:book.coverPath];
+}
+
+- (NSImage *)keepCover:(NSBitmapImageRep *)rep forPath:(NSString *)path
+{
+  NSImage *image = nil;
+  if (rep != nil && [rep pixelsWide] > 0 && [rep pixelsHigh] > 0)
+    {
+      // Sized in pixels: the cover rect keeps its proportions and draws
+      // it smaller
+      image = [[NSImage alloc] initWithSize:NSMakeSize([rep pixelsWide], [rep pixelsHigh])];
+      [rep setSize:[image size]];
+      [image addRepresentation:rep];
+    }
+  // A cover that does not load is remembered too, so it is not read again
   // on every redraw
-  _covers[path] = thumb ?: [[NSImage alloc] initWithSize:NSZeroSize];
-  return thumb;
+  _covers[path] = image ?: [[NSImage alloc] initWithSize:NSZeroSize];
+  return image;
+}
+
+- (void)queueCoverAtPath:(NSString *)path
+{
+  [_pendingCovers addObject:path];
+  BOOL start = NO;
+  @synchronized (_coverQueue)
+    {
+      [_coverQueue addObject:path];
+      if (!_coverWorkerRunning)
+        {
+          _coverWorkerRunning = YES;
+          start = YES;
+        }
+    }
+  // A thread of its own rather than a dispatch queue, which is not
+  // dependable in every build of the runtime here
+  if (start)
+    {
+      [NSThread detachNewThreadSelector:@selector(makeQueuedCovers) toTarget:self withObject:nil];
+    }
+}
+
+// The worker: makes the queued covers one after the other, handing each
+// to the main thread as soon as it is ready, and ends when none are left
+- (void)makeQueuedCovers
+{
+  NSString *dir = [BookCoverThumbnails defaultCacheDirectory];
+  NSSize max = NSMakeSize(2.0 * kCoverMaxWidth, 2.0 * kCoverMaxHeight);
+  for (;;)
+    {
+      NSString *path = nil;
+      @synchronized (_coverQueue)
+        {
+          if ([_coverQueue count] == 0)
+            {
+              _coverWorkerRunning = NO;
+              return;
+            }
+          path = _coverQueue[0];
+          [_coverQueue removeObjectAtIndex:0];
+        }
+      @autoreleasepool
+        {
+          NSBitmapImageRep *rep = [BookCoverThumbnails thumbnailForCoverAtPath:path cacheDirectory:dir
+                                                                fittingPixels:max];
+          NSMutableDictionary *result = [NSMutableDictionary dictionaryWithObject:path forKey:@"path"];
+          if (rep != nil)
+            {
+              result[@"rep"] = rep;
+            }
+          [self performSelectorOnMainThread:@selector(coverMade:) withObject:result waitUntilDone:NO];
+        }
+    }
+}
+
+- (void)coverMade:(NSDictionary *)result
+{
+  NSString *path = result[@"path"];
+  NSBitmapImageRep *rep = result[@"rep"];
+  [_pendingCovers removeObject:path];
+  if (rep != nil)
+    {
+      [self keepCover:rep forPath:path];
+    }
+  else
+    {
+      [self keepCover:[self scaledCoverAtPath:path] forPath:path];
+    }
+  [self setNeedsDisplay:YES];
+}
+
+// For the few image layouts the background scaling does not read: drawn
+// down here, on the main thread, as drawing must be
+- (NSBitmapImageRep *)scaledCoverAtPath:(NSString *)path
+{
+  NSImage *full = [[NSImage alloc] initWithContentsOfFile:path];
+  if (full == nil || [full size].width <= 0 || [full size].height <= 0)
+    {
+      return nil;
+    }
+  NSSize fs = [full size];
+  CGFloat scale = MIN(1.0, MIN(2.0 * kCoverMaxWidth / fs.width, 2.0 * kCoverMaxHeight / fs.height));
+  NSSize ts = NSMakeSize(MAX(1.0, floor(fs.width * scale)), MAX(1.0, floor(fs.height * scale)));
+  NSImage *thumb = [[NSImage alloc] initWithSize:ts];
+  [thumb lockFocus];
+  [[NSGraphicsContext currentContext] setImageInterpolation:NSImageInterpolationHigh];
+  [full drawInRect:NSMakeRect(0, 0, ts.width, ts.height) fromRect:NSZeroRect
+         operation:NSCompositeCopy fraction:1.0];
+  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithFocusedViewRect:NSMakeRect(0, 0, ts.width, ts.height)];
+  [thumb unlockFocus];
+  return rep;
 }
 
 // The cover's place: as wide and tall as its picture allows within the
@@ -645,6 +771,13 @@ static void DrawShadeGradient(NSRect r, CGFloat startAlpha, CGFloat endAlpha, CG
     {
       [cover drawInRect:r fromRect:NSZeroRect operation:NSCompositeSourceOver
                fraction:1.0 respectFlipped:YES hints:nil];
+    }
+  else if ([self isCoverPendingForBook:book])
+    {
+      // A blank board while the cover is made, rather than a cloth cover
+      // that would be replaced a moment later
+      [[NSColor colorWithCalibratedRed:0.86 green:0.83 blue:0.77 alpha:1.0] set];
+      NSRectFill(r);
     }
   else
     {
