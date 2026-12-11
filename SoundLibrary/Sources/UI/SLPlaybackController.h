@@ -103,6 +103,14 @@
 - (BOOL)hasNext;
 - (BOOL)hasPrevious;
 
+/// Queues the songs to come up: right after the song that plays (next),
+/// or after the songs queued before.  With nothing playing they play.
+- (void)queueTracks:(NSArray *)tracks next:(BOOL)next;
+/// The songs still to come, in playing order.
+- (NSArray *)upcomingTracks;
+/// Jumps to a song still to come.
+- (void)playUpcomingTrack:(SLTrack *)track;
+
 /// The songs removed from the library: what plays of them stops.
 - (void)tracksWereRemoved:(NSArray *)tracks;
 

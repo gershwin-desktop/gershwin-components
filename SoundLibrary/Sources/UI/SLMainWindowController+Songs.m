@@ -490,6 +490,10 @@ static NSArray *defaultColumns(void)
 {
     NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Song"];
     [[menu addItemWithTitle:@"Play" action:@selector(playSelectedFromMenu:) keyEquivalent:@""] setTarget:self];
+    [[menu addItemWithTitle:@"Play Next" action:@selector(playNext:) keyEquivalent:@""] setTarget:self];
+    [[menu addItemWithTitle:@"Add to Coming Up" action:@selector(addToComingUp:) keyEquivalent:@""]
+     setTarget:self];
+    [menu addItem:[NSMenuItem separatorItem]];
     [[menu addItemWithTitle:@"Get Info" action:@selector(getInfo:) keyEquivalent:@""] setTarget:self];
     NSMenuItem *rating = (NSMenuItem *)[menu addItemWithTitle:@"Rating" action:NULL keyEquivalent:@""];
     NSMenu *stars = [[NSMenu alloc] initWithTitle:@"Rating"];
@@ -512,6 +516,16 @@ static NSArray *defaultColumns(void)
 - (void)playSelectedFromMenu:(id)sender
 {
     [self playSelectionOrList];
+}
+
+- (IBAction)playNext:(id)sender
+{
+    [self.playback queueTracks:[self selectedTracks] next:YES];
+}
+
+- (IBAction)addToComingUp:(id)sender
+{
+    [self.playback queueTracks:[self selectedTracks] next:NO];
 }
 
 #pragma mark - NSTableViewDataSource

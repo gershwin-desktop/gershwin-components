@@ -73,6 +73,8 @@ static const NSTimeInterval kLongestCrossfade = 12.0;
     NSString *_episodeTitle;
     NSString *_episodeShow;
     NSMutableArray *_userPresets;
+    // The item index of the last song queued to come up
+    NSUInteger _queueAnchor;
 }
 
 - (instancetype)init
@@ -80,6 +82,7 @@ static const NSTimeInterval kLongestCrossfade = 12.0;
     self = [super init];
     if (self) {
         [self loadEqualizer];
+        _queueAnchor = NSNotFound;
         __weak SLPlaybackController *weakSelf = self;
         SLShaperSetup setup = ^(NSString *item, SLSoundShaper *shaper) {
             [weakSelf shape:shaper forItem:item];
@@ -320,6 +323,7 @@ static const NSTimeInterval kLongestCrossfade = 12.0;
     [self noteWatchedTrackEnded:YES];
     _items = items;
     _playingSource = source;
+    _queueAnchor = NSNotFound;
     // The settings belong to the list, which the session replaces
     [_session playItems:[items items] fromIndex:index];
     [[_session playlist] setRepeat:_repeatMode == SLRepeatAll];
@@ -329,6 +333,38 @@ static const NSTimeInterval kLongestCrossfade = 12.0;
     }
     [self beginWatching];
     [self changed];
+}
+
+- (void)queueTracks:(NSArray *)tracks next:(BOOL)next
+{
+    if ([tracks count] == 0) {
+        return;
+    }
+    if (_streaming || _items == nil || [_session state] == PlayerPlaybackEmpty
+        || [_session state] == PlayerPlaybackStopped) {
+        [self playTracks:tracks startingAt:tracks[0] source:nil];
+        return;
+    }
+    _queueAnchor = SLQueueTracks([_session playlist], _items, tracks, next, _queueAnchor);
+    [self changed];
+}
+
+- (NSArray *)upcomingTracks
+{
+    if (_streaming || _items == nil) {
+        return @[];
+    }
+    return SLUpcomingTracks([_session playlist], _items);
+}
+
+- (void)playUpcomingTrack:(SLTrack *)track
+{
+    NSUInteger index = [_items indexOfTrack:track];
+    if (index == NSNotFound || _streaming) {
+        return;
+    }
+    [self noteWatchedTrackEnded:YES];
+    [_session playItemAtIndex:index];
 }
 
 - (void)stopMusic

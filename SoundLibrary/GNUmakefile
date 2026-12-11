@@ -41,6 +41,7 @@ SL_UI = \
 	Sources/Import/SLLoudnessAnalyzer.m \
 	Sources/UI/SLAlbumGridView.m \
 	Sources/UI/SLAppDelegate.m \
+	Sources/UI/SLComingUpWindow.m \
 	Sources/UI/SLEqualizerWindow.m \
 	Sources/UI/SLGlyphs.m \
 	Sources/UI/SLImageTextCell.m \

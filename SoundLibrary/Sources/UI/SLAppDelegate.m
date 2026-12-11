@@ -15,6 +15,7 @@
 #import "SLEqualizerWindow.h"
 #import "SLLoudnessAnalyzer.h"
 #import "SLPreferencesWindow.h"
+#import "SLComingUpWindow.h"
 #import "PlayerMediaRemote.h"
 
 @interface SLAppDelegate () <SLPlaybackControllerDelegate, SLImporterDelegate, PlayerMediaRemoteTarget>
@@ -28,6 +29,7 @@
     SLEqualizerWindow *_equalizer;
     SLLoudnessAnalyzer *_loudness;
     SLPreferencesWindow *_preferences;
+    SLComingUpWindow *_comingUp;
     PlayerMediaRemote *_mediaRemote;
     NSConnection *_mediaRemoteConnection;
     NSArray *_pendingFiles;
@@ -122,6 +124,9 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(controls, @"Previous Song", @selector(previousTrack:), left);
     addItem(controls, @"Go to Current Song", @selector(goToCurrentSong:), @"l");
     [controls addItem:[NSMenuItem separatorItem]];
+    addItem(controls, @"Play Next", @selector(playNext:), nil);
+    addItem(controls, @"Add to Coming Up", @selector(addToComingUp:), nil);
+    [controls addItem:[NSMenuItem separatorItem]];
     addItem(controls, @"Increase Volume", @selector(increaseVolume:), up);
     addItem(controls, @"Decrease Volume", @selector(decreaseVolume:), down);
     [controls addItem:[NSMenuItem separatorItem]];
@@ -141,6 +146,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     NSMenu *window = addSubmenu(main, @"Window");
     addItem(window, @"Minimize", @selector(performMiniaturize:), @"m");
     addItem(window, @"SoundLibrary", @selector(showMainWindow:), @"1");
+    addItem(window, @"Coming Up", @selector(showComingUp:), nil);
     item = addItem(window, @"Equalizer", @selector(showEqualizer:), @"e");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     [NSApp setWindowsMenu:window];
@@ -258,6 +264,14 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     }
 }
 
+- (IBAction)showComingUp:(id)sender
+{
+    if (_comingUp == nil) {
+        _comingUp = [[SLComingUpWindow alloc] initWithPlayback:_playback];
+    }
+    [_comingUp show];
+}
+
 - (IBAction)showPreferences:(id)sender
 {
     if (_preferences == nil) {
@@ -366,7 +380,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     SEL action = [item action];
     if (action == @selector(addToLibrary:) || action == @selector(importLibrary:)
         || action == @selector(exportLibrary:) || action == @selector(showMainWindow:)
-        || action == @selector(showEqualizer:) || action == @selector(showPreferences:)) {
+        || action == @selector(showEqualizer:) || action == @selector(showPreferences:)
+        || action == @selector(showComingUp:)) {
         return YES;
     }
     if (action == @selector(toggleLeveling:)) {
@@ -385,6 +400,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 {
     NSString *was = [_mediaRemote playbackStatus];
     [_mainWindow playbackDidChange];
+    [_comingUp playbackDidChange];
     [_mediaRemote notePlaybackChanged];
     if (was) {
         [_mediaRemote playbackStateDidChange:was];

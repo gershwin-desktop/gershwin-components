@@ -1105,7 +1105,8 @@ static const NSTimeInterval kSubtitleInterval = 3.0;
         [item setState:[_playback repeatMode] == mode ? NSOnState : NSOffState];
         return YES;
     }
-    if (action == @selector(getInfo:) || action == @selector(newPlaylistFromSelection:)) {
+    if (action == @selector(getInfo:) || action == @selector(newPlaylistFromSelection:)
+        || action == @selector(playNext:) || action == @selector(addToComingUp:)) {
         return songs && [[self selectedTracks] count] > 0;
     }
     if (action == @selector(setRatingFromMenu:)) {

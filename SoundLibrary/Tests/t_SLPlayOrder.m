@@ -157,6 +157,52 @@ int main(void)
          [[heard componentsJoinedByString: @" "] UTF8String]);
   END_SET("shuffle")
 
+  START_SET("songs queued to come up")
+    InstantMedia *m = [[InstantMedia new] autorelease];
+    PlayerSession *s = [[[PlayerSession alloc] initWithMedia: m] autorelease];
+    [s setFadeDuration: 0];
+    NSMutableArray *list = [NSMutableArray array];
+    int i;
+    for (i = 0; i < 5; i++)
+      {
+        [list addObject: song([NSString stringWithFormat: @"q%d", i], i)];
+      }
+    SLTrack *other = song(@"x", 9), *another = song(@"y", 10);
+    SLPlaybackItems *items = [SLPlaybackItems itemsForTracks: list];
+    [s playItems: [items items] fromIndex: 0];
+    NSUInteger anchor = SLQueueTracks([s playlist], items, [NSArray arrayWithObject: [list objectAtIndex: 3]],
+                                      NO, NSNotFound);
+    NSArray *upcoming = SLUpcomingTracks([s playlist], items);
+    PASS([upcoming count] == 4 && [upcoming objectAtIndex: 0] == [list objectAtIndex: 3],
+         "a song of the list added to come up comes next, and only once");
+    anchor = SLQueueTracks([s playlist], items, [NSArray arrayWithObjects: other, another, nil], NO, anchor);
+    upcoming = SLUpcomingTracks([s playlist], items);
+    PASS([upcoming count] == 6 && [upcoming objectAtIndex: 1] == other
+         && [upcoming objectAtIndex: 2] == another,
+         "songs from elsewhere join after the ones queued before, in order");
+    anchor = SLQueueTracks([s playlist], items, [NSArray arrayWithObject: [list objectAtIndex: 4]], YES, anchor);
+    upcoming = SLUpcomingTracks([s playlist], items);
+    PASS([upcoming objectAtIndex: 0] == [list objectAtIndex: 4] && [upcoming objectAtIndex: 3] == another,
+         "play next goes before them all");
+    anchor = SLQueueTracks([s playlist], items, [NSArray arrayWithObject: [list objectAtIndex: 1]], NO, anchor);
+    upcoming = SLUpcomingTracks([s playlist], items);
+    PASS([upcoming objectAtIndex: 4] == [list objectAtIndex: 1],
+         "and the queue still ends after the songs added to come up");
+    SLQueueTracks([s playlist], items, [NSArray arrayWithObject: [list objectAtIndex: 0]], YES, anchor);
+    PASS([SLUpcomingTracks([s playlist], items) count] == 6, "the song that plays is not queued");
+    NSMutableArray *heard = [NSMutableArray array];
+    while ([s state] == PlayerPlaybackPlaying && [heard count] < 10)
+      {
+        [m finish];
+        if ([s state] == PlayerPlaybackPlaying)
+          {
+            [heard addObject: nameOf(m->url)];
+          }
+      }
+    PASS_EQUAL([heard componentsJoinedByString: @" "], @"q4 q3 x y q1 q2",
+               "and they play in that order, the rest of the list after them");
+  END_SET("songs queued to come up")
+
   [arp release];
   return 0;
 }

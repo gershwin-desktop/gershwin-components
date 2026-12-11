@@ -5,6 +5,8 @@
  */
 
 #import "SLSongList.h"
+// Messages only: the model links no part of the player
+#import "PlayerPlaylist.h"
 #import "SLTrack.h"
 
 NSString *const SLColumnName = @"name";
@@ -389,7 +391,61 @@ NSArray *SLTracksInBrowserSelection(NSArray *tracks, NSSet *genres, NSSet *artis
     return [_tracks indexOfObjectIdenticalTo:track];
 }
 
+- (NSUInteger)addTrack:(SLTrack *)track
+{
+    NSString *item = [track path] ?: track.location;
+    if ([item length] == 0) {
+        return NSNotFound;
+    }
+    NSUInteger index = [_items indexOfObject:item];
+    if (index != NSNotFound) {
+        return index;
+    }
+    _items = [_items arrayByAddingObject:item];
+    _tracks = [_tracks arrayByAddingObject:track];
+    return [_items count] - 1;
+}
+
 @end
+
+NSUInteger SLQueueTracks(PlayerPlaylist *playlist, SLPlaybackItems *items, NSArray *tracks,
+                         BOOL next, NSUInteger anchor)
+{
+    NSUInteger current = [playlist currentIndex];
+    BOOL anchorAhead = anchor != NSNotFound
+        && [[playlist upcomingIndexes] containsObject:@(anchor)];
+    NSUInteger after = (next || !anchorAhead) ? current : anchor;
+    NSUInteger last = NSNotFound;
+    for (SLTrack *t in tracks) {
+        NSUInteger index = [items addTrack:t];
+        // The song that plays stays where it is
+        if (index == NSNotFound || index == current) {
+            continue;
+        }
+        [playlist placeItem:[items items][index] afterIndex:after];
+        after = index;
+        last = index;
+    }
+    if (last == NSNotFound) {
+        return anchorAhead ? anchor : NSNotFound;
+    }
+    // Songs played next go before those queued earlier, which still end
+    // the queue
+    return (next && anchorAhead) ? anchor : last;
+}
+
+NSArray *SLUpcomingTracks(PlayerPlaylist *playlist, SLPlaybackItems *items)
+{
+    NSMutableArray *upcoming = [NSMutableArray array];
+    NSArray *tracks = [items tracks];
+    for (NSNumber *n in [playlist upcomingIndexes]) {
+        NSUInteger i = [n unsignedIntegerValue];
+        if (i < [tracks count]) {
+            [upcoming addObject:tracks[i]];
+        }
+    }
+    return upcoming;
+}
 
 @implementation SLAlbum
 

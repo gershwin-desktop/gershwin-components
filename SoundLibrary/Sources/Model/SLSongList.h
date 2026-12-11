@@ -92,7 +92,23 @@ NSArray *SLTracksInBrowserSelection(NSArray *tracks, NSSet *genres, NSSet *artis
 + (instancetype)itemsForTracks:(NSArray *)tracks chosen:(SLTrack *)chosen;
 /// The item index of the track, NSNotFound if it is not among them.
 - (NSUInteger)indexOfTrack:(SLTrack *)track;
+/// Adds a song after the others, as the player's list adds its item;
+/// a song whose file is there already is not added again.  The item
+/// index of the song; NSNotFound for a song without a file.
+- (NSUInteger)addTrack:(SLTrack *)track;
 @end
+
+@class PlayerPlaylist;
+
+/// Queues songs in the player's list: right after the song that plays
+/// (next) or after those queued before (anchor: the item index of the
+/// last song queued, NSNotFound if none), each kept in the order given.
+/// Songs not in the list yet join it.  Returns the new anchor.
+NSUInteger SLQueueTracks(PlayerPlaylist *playlist, SLPlaybackItems *items, NSArray *tracks,
+                         BOOL next, NSUInteger anchor);
+
+/// The songs still to come, in playing order.
+NSArray *SLUpcomingTracks(PlayerPlaylist *playlist, SLPlaybackItems *items);
 
 /// One album of a list: its songs in list order and its cover.
 @interface SLAlbum : NSObject
