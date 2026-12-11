@@ -273,9 +273,31 @@ PVShadow (NSRect r, NSColor *behind)
 
 - (void) dealloc
 {
+  [[NSNotificationCenter defaultCenter] removeObserver: self];
   RELEASE (tops);
   RELEASE (selection);
   [super dealloc];
+}
+
+/* The ring on the chosen pages shows where the keyboard is, so it goes
+   and comes back with the window's key status. */
+- (void) keyChanged: (NSNotification *)n
+{
+  [self setNeedsDisplay: YES];
+}
+
+- (void) viewDidMoveToWindow
+{
+  NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
+
+  [super viewDidMoveToWindow];
+  [nc removeObserver: self];
+  if ([self window] == nil)
+    return;
+  [nc addObserver: self selector: @selector(keyChanged:)
+             name: NSWindowDidBecomeKeyNotification object: [self window]];
+  [nc addObserver: self selector: @selector(keyChanged:)
+             name: NSWindowDidResignKeyNotification object: [self window]];
 }
 
 - (BOOL) isFlipped
