@@ -33,6 +33,12 @@
 @property (nonatomic, copy) void (^moved)(CGFloat y);
 @end
 
+/// Album Flow that plays the cover in front on a double click or Return,
+/// as the grid does.
+@interface SLFlowView : ItemFlowView
+@property (nonatomic, copy) void (^played)(NSUInteger index);
+@end
+
 @class SLPodcastCenter;
 @class PodcastEpisode;
 @class Podcast;
@@ -218,6 +224,13 @@ extern NSString *const SLPlaylistsPboardType;
 - (NSArray *)tracksForRows:(NSIndexSet *)rows;
 - (void)playSelectionOrList;
 - (void)selectTrackInList:(SLTrack *)track;
+- (void)selectTracksInList:(NSArray *)tracks;
+/// Whether the list shows only the songs of the covers chosen in the grid.
+- (BOOL)listsChosenCovers;
+/// Whether the covers are albums of songs, not podcasts or stations.
+- (BOOL)coversAreSongs;
+- (void)listSongsOfChosenCovers;
+- (void)playCoverAtIndex:(NSUInteger)index;
 - (void)syncFlowToSelection;
 /// Whether the list is grouped by album beside the covers.
 - (BOOL)groupsByAlbum;

@@ -182,6 +182,45 @@ NSUInteger SLIndexOfCoverObject(NSArray *items, id object)
     }];
 }
 
+NSArray *SLTracksOfCoverItems(NSArray *items, NSIndexSet *indexes)
+{
+    NSMutableArray *tracks = [NSMutableArray array];
+    [indexes enumerateIndexesUsingBlock:^(NSUInteger i, BOOL *stop) {
+        if (i >= [items count]) {
+            *stop = YES;
+            return;
+        }
+        NSArray *beneath = [items[i] tracks];
+        if (beneath != nil) {
+            [tracks addObjectsFromArray:beneath];
+        }
+    }];
+    return tracks;
+}
+
+NSIndexSet *SLIndexesOfCoverItemsWithTracks(NSArray *items, NSArray *tracks)
+{
+    NSMutableIndexSet *indexes = [NSMutableIndexSet indexSet];
+    if ([tracks count] == 0) {
+        return indexes;
+    }
+    // Songs are the same objects from one filtering to the next, while
+    // the albums holding them are made anew
+    NSHashTable *wanted = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
+    for (id t in tracks) {
+        [wanted addObject:t];
+    }
+    [items enumerateObjectsUsingBlock:^(SLCoverItem *item, NSUInteger i, BOOL *stop) {
+        for (id t in item.tracks) {
+            if ([wanted containsObject:t]) {
+                [indexes addIndex:i];
+                break;
+            }
+        }
+    }];
+    return indexes;
+}
+
 CGFloat SLCoverPaneHeight(CGFloat height, double fraction, CGFloat minCovers, CGFloat minList)
 {
     if (height <= 0) {

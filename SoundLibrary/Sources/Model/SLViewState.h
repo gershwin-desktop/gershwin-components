@@ -85,6 +85,8 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode);
 @property (nonatomic, assign) NSTimeInterval shownSeconds;
 @property (nonatomic, assign) long long shownBytes;
 @property (nonatomic, assign) BOOL hasSelection;
+/// Whether any cover of the grid is chosen: the list below shows its songs.
+@property (nonatomic, assign) BOOL coversChosen;
 
 @property (nonatomic, assign) BOOL shuffle;
 @property (nonatomic, assign) SLRepeatMode repeatMode;
@@ -115,6 +117,10 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode);
 /// nil while the list has rows.
 @property (nonatomic, readonly) NSString *emptyMessage;
 @property (nonatomic, readonly) BOOL alternatingRows;
+/// The song list's message and stripes: below the grid it shows only the
+/// chosen albums' songs, so it can be empty while the source is not.
+@property (nonatomic, readonly) NSString *listEmptyMessage;
+@property (nonatomic, readonly) BOOL listAlternatingRows;
 @property (nonatomic, readonly) BOOL showsBrowser;
 @property (nonatomic, readonly) BOOL showsFlow;
 @property (nonatomic, readonly) BOOL showsGrid;

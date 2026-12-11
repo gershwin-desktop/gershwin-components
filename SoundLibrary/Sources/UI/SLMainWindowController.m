@@ -112,6 +112,39 @@ static NSColor *SLBarGradientTopColor(void)
 
 @end
 
+@implementation SLFlowView
+
+- (BOOL)acceptsFirstResponder
+{
+    return YES;
+}
+
+- (void)mouseDown:(NSEvent *)event
+{
+    NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
+    CGFloat width = NSWidth([self bounds]);
+    BOOL front = p.x >= width * 0.35 && p.x <= width * 0.65;
+    [[self window] makeFirstResponder:self];
+    if (front && [event clickCount] == 2 && _played) {
+        _played([self selectedIndex]);
+        return;
+    }
+    [super mouseDown:event];
+}
+
+- (void)keyDown:(NSEvent *)event
+{
+    NSString *chars = [event charactersIgnoringModifiers];
+    unichar c = [chars length] > 0 ? [chars characterAtIndex:0] : 0;
+    if ((c == NSCarriageReturnCharacter || c == NSEnterCharacter) && _played) {
+        _played([self selectedIndex]);
+        return;
+    }
+    [super keyDown:event];
+}
+
+@end
+
 /// Laid out from the top down.
 @interface SLFlippedView : NSView
 @end
@@ -561,8 +594,8 @@ static NSString *SLSafeExportName(NSString *name)
     case SLSourcePodcasts:
         return _episodeScroll;
     default:
-        // The grid of albums fills the pane
-        return [_viewState showsGrid] ? nil : _songScroll;
+        // Below the grid, the songs of the albums chosen there
+        return _songScroll;
     }
 }
 
@@ -673,7 +706,8 @@ static NSString *SLSafeExportName(NSString *name)
         in.shownSeconds = seconds;
         in.shownBytes = bytes;
     }
-    in.hasSelection = [[_songTable selectedRowIndexes] count] > 0;
+    in.coversChosen = [[_gridView selectedIndexes] count] > 0;
+    in.hasSelection = [[_songTable selectedRowIndexes] count] > 0 || ([self listsChosenCovers] && in.coversChosen);
     in.shuffle = [p shuffle];
     in.repeatMode = [p repeatMode];
     return in;
@@ -704,8 +738,8 @@ static NSString *SLSafeExportName(NSString *name)
     [self updateMiniPlayer:s];
     [self updateNowPlaying:s];
 
-    [_songTable setEmptyMessage:s.emptyMessage];
-    [_songTable setUsesAlternatingRowBackgroundColors:s.alternatingRows];
+    [_songTable setEmptyMessage:s.listEmptyMessage];
+    [_songTable setUsesAlternatingRowBackgroundColors:s.listAlternatingRows];
     [_gridView setEmptyMessage:s.emptyMessage];
     [_stationTable setEmptyMessage:s.emptyMessage];
     [_showTable setEmptyMessage:s.emptyMessage];
@@ -938,19 +972,39 @@ static NSString *SLSafeExportName(NSString *name)
 - (void)setViewModeTo:(SLViewMode)mode
 {
     BOOL regroup = (mode == SLViewModeAlbum) != (_viewMode == SLViewModeAlbum);
+    BOOL wasGrid = [self listsChosenCovers];
+    // What was chosen stays chosen: songs become their albums' covers in
+    // the grid, and the grid's albums their songs in the other views
+    NSArray *chosen = [self coversAreSongs] ? [self selectedTracks] : nil;
     _viewMode = mode;
     _viewModes[[self viewModeKey]] = @(mode);
     [[NSUserDefaults standardUserDefaults] setObject:_viewModes forKey:kViewModesKey];
-    if (regroup) {
-        // The rows change: grouped by album or podcast, or no longer
+    BOOL grid = [self listsChosenCovers];
+    if (grid && !wasGrid) {
+        [_gridView setItems:_coverItems];
+        [_gridView selectIndexes:SLIndexesOfCoverItemsWithTracks(_coverItems, chosen)];
+    }
+    if (regroup || grid != wasGrid) {
+        // The rows change: grouped by album or podcast, or no longer, or
+        // only the chosen albums' songs
         if (_selectedSource.kind == SLSourcePodcasts) {
             [self reloadEpisodeRows];
         } else {
             [self refilter];
         }
     }
+    if (wasGrid && !grid && [chosen count] > 0) {
+        [self selectTracksInList:chosen];
+        NSInteger first = [[_songTable selectedRowIndexes] firstIndex];
+        if (first != NSNotFound) {
+            [_songTable scrollRowToVisible:first];
+        }
+    }
     [self updateView];
     [self reloadCovers];
+    if (grid) {
+        [_gridView scrollSelectionToVisible];
+    }
 }
 
 - (void)viewModeChanged:(id)sender
@@ -1320,8 +1374,10 @@ static NSString *SLSafeExportName(NSString *name)
     if (_selectedSource.kind == SLSourceRadio || _selectedSource.kind == SLSourcePodcasts) {
         return @[];
     }
-    if ([_viewState showsGrid] && [[_gridView selectedIndexes] count] > 0) {
-        // In the grid, the albums chosen are what is chosen
+    if ([self listsChosenCovers] && [[_gridView selectedIndexes] count] > 0
+        && !([_window firstResponder] == _songTable && [[_songTable selectedRowIndexes] count] > 0)) {
+        // In the grid the albums chosen are what is chosen, unless songs
+        // of the list below are
         NSMutableArray *tracks = [NSMutableArray array];
         [[_gridView selectedIndexes] enumerateIndexesUsingBlock:^(NSUInteger i, BOOL *stop) {
             if (i < [self->_coverItems count]) {

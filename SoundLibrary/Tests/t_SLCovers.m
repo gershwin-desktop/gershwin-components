@@ -153,6 +153,48 @@ int main(void)
          "not found otherwise");
   END_SET("the covers of albums, podcasts and stations")
 
+  START_SET("the songs below the grid")
+    NSString *a1 = [NSString stringWithFormat: @"a%d", 1], *a2 = [NSString stringWithFormat: @"a%d", 2];
+    NSString *b1 = [NSString stringWithFormat: @"b%d", 1], *c1 = [NSString stringWithFormat: @"c%d", 1];
+    NSMutableArray *items = [NSMutableArray array];
+    NSArray *groups = [NSArray arrayWithObjects: [NSArray arrayWithObjects: a1, a2, nil],
+                                                 [NSArray arrayWithObject: b1],
+                                                 [NSArray arrayWithObject: c1], nil];
+    NSUInteger i;
+    for (i = 0; i < [groups count]; i++) {
+      SLCoverItem *item = [SLCoverItem itemWithTitle: @"t" subtitle: @"s" badge: nil object: nil];
+      item.tracks = [groups objectAtIndex: i];
+      [items addObject: item];
+    }
+    NSMutableIndexSet *chosen = [NSMutableIndexSet indexSetWithIndex: 2];
+    [chosen addIndex: 0];
+    NSArray *expected = [NSArray arrayWithObjects: a1, a2, c1, nil];
+    PASS_EQUAL(SLTracksOfCoverItems(items, chosen), expected, "the chosen covers' songs, cover by cover");
+    PASS([SLTracksOfCoverItems(items, [NSIndexSet indexSet]) count] == 0, "none chosen, no songs");
+    PASS([SLTracksOfCoverItems(items, [NSIndexSet indexSetWithIndex: 7]) count] == 0, "past the end: none");
+
+    PASS([SLIndexesOfCoverItemsWithTracks(items, [NSArray arrayWithObjects: a2, c1, nil])
+          isEqualToIndexSet: chosen], "covers found again by any of their songs");
+    PASS([SLIndexesOfCoverItemsWithTracks(items, [NSArray arrayWithObject: @"b1"]) count] == 0,
+         "by the song itself, not an equal one");
+    PASS([SLIndexesOfCoverItemsWithTracks(items, nil) count] == 0, "no songs, no covers");
+
+    NSMutableArray *many = [NSMutableArray array];
+    NSMutableArray *songs = [NSMutableArray array];
+    for (i = 0; i < 10000; i++) {
+      [songs addObject: [NSString stringWithFormat: @"song %lu", (unsigned long)i]];
+      if (i % 10 == 9) {
+        SLCoverItem *item = [SLCoverItem itemWithTitle: @"t" subtitle: @"s" badge: nil object: nil];
+        item.tracks = [songs subarrayWithRange: NSMakeRange(i - 9, 10)];
+        [many addObject: item];
+      }
+    }
+    NSDate *start = [NSDate date];
+    NSIndexSet *all = SLIndexesOfCoverItemsWithTracks(many, songs);
+    PASS([all count] == 1000 && [SLTracksOfCoverItems(many, all) count] == 10000, "10,000 songs");
+    PASS([[NSDate date] timeIntervalSinceDate: start] < 0.5, "quickly");
+  END_SET("the songs below the grid")
+
   START_SET("covers above a list")
     PASS(SLCoverPaneHeight(600, 0.5, 160, 100) == 300, "the fraction remembered");
     PASS(SLCoverPaneHeight(600, 0.1, 160, 100) == 160, "covers keep their minimum");

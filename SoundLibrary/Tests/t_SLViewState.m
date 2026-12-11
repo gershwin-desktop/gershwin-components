@@ -126,6 +126,27 @@ int main(void)
     in.rowCount = 2;
     s = [SLViewState stateWithInputs: in];
     PASS(s.emptyMessage == nil && s.alternatingRows, "rows: stripes, no message");
+    PASS(s.listEmptyMessage == nil && s.listAlternatingRows, "the list as well");
+
+    in.viewMode = SLViewModeGrid;
+    s = [SLViewState stateWithInputs: in];
+    PASS(s.emptyMessage == nil, "the grid has covers");
+    PASS_EQUAL(s.listEmptyMessage, @"Choose an album to see its songs.",
+               "while no cover is chosen, the list below says what it is for");
+    PASS(!s.listAlternatingRows, "without stripes");
+    in.coversChosen = YES;
+    s = [SLViewState stateWithInputs: in];
+    PASS(s.listEmptyMessage == nil && s.listAlternatingRows, "a chosen album's songs: a list as usual");
+    in.coversChosen = NO;
+    in.source = SLSourcePodcasts;
+    PASS([SLViewState stateWithInputs: in].listEmptyMessage == nil, "podcasts list their episodes elsewhere");
+    in.source = SLSourceMusic;
+    in.viewMode = SLViewModeFlow;
+    PASS([SLViewState stateWithInputs: in].listEmptyMessage == nil, "below Album Flow every song is listed");
+    in.viewMode = SLViewModeGrid;
+    in.rowCount = 0;
+    s = [SLViewState stateWithInputs: in];
+    PASS_EQUAL(s.listEmptyMessage, s.emptyMessage, "no covers at all: the source's own message");
   END_SET("the empty list")
 
   START_SET("views and status")

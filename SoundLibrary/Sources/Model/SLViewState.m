@@ -179,6 +179,11 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
     }
     // Stripes under a message would read as rows that are not there
     _alternatingRows = in.rowCount > 0;
+    _listEmptyMessage = _emptyMessage;
+    if (_showsGrid && songs && in.rowCount > 0 && !in.coversChosen) {
+        _listEmptyMessage = @"Choose an album to see its songs.";
+    }
+    _listAlternatingRows = _listEmptyMessage == nil;
 
     if (in.source == SLSourceRadio) {
         _statusLine = in.rowCount == 0 ? @""

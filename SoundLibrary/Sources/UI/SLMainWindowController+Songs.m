@@ -118,7 +118,12 @@ static NSArray *defaultColumns(void)
     self.browserValues = @[@[], @[], @[], @[]];
     [pane addSubview:self.browserPane];
 
-    self.flowView = [[ItemFlowView alloc] initWithFrame:NSMakeRect(-2, -2, 1, 1)];
+    SLFlowView *flow = [[SLFlowView alloc] initWithFrame:NSMakeRect(-2, -2, 1, 1)];
+    __weak SLMainWindowController *flowOwner = self;
+    flow.played = ^(NSUInteger index) {
+        [flowOwner playCoverAtIndex:index];
+    };
+    self.flowView = flow;
     [self.flowView setDataSource:self];
     [self.flowView setDelegate:self];
     [pane addSubview:self.flowView];
@@ -458,6 +463,10 @@ static NSArray *defaultColumns(void)
 - (void)refilter
 {
     NSArray *selected = [self tracksForRows:[self.songTable selectedRowIndexes]];
+    // Below the grid only the chosen albums' songs are listed: the albums
+    // are made anew here, so they are found again by their songs
+    BOOL listsCovers = [self listsChosenCovers];
+    NSArray *chosen = listsCovers ? SLTracksOfCoverItems(self.coverItems, [self.gridView selectedIndexes]) : nil;
     NSArray *tracks = SLFilterTracksInScope(self.sourceTracks, [self.searchField stringValue],
                                             self.searchScope);
     if (self.showingDuplicates) {
@@ -496,19 +505,16 @@ static NSArray *defaultColumns(void)
         self.albumLayout = nil;
         self.songRows = self.displayedTracks;
     }
+    self.coverItems = SLCoverItemsOfAlbums(self.albums);
+    if (listsCovers) {
+        [self.gridView setItems:self.coverItems];
+        [self.gridView selectIndexes:SLIndexesOfCoverItemsWithTracks(self.coverItems, chosen)];
+        self.songRows = SLTracksOfCoverItems(self.coverItems, [self.gridView selectedIndexes]);
+    }
     [self.songTable reloadData];
     [self updateSortIndicator];
+    [self selectTracksInList:selected];
 
-    NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
-    NSSet *keep = [NSSet setWithArray:selected];
-    [self.songRows enumerateObjectsUsingBlock:^(id t, NSUInteger i, BOOL *stop) {
-        if ([keep containsObject:t]) {
-            [rows addIndex:i];
-        }
-    }];
-    [self.songTable selectRowIndexes:rows byExtendingSelection:NO];
-
-    self.coverItems = SLCoverItemsOfAlbums(self.albums);
     [self updateView];
     [self reloadCovers];
 }
@@ -532,8 +538,46 @@ static NSArray *defaultColumns(void)
     return (NSUInteger)ceil(height / MAX(1, pitch));
 }
 
+/// Selects the rows of TRACKS that the list shows, and no others.
+- (void)selectTracksInList:(NSArray *)tracks
+{
+    NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
+    if ([tracks count] > 0) {
+        NSSet *keep = [NSSet setWithArray:tracks];
+        [self.songRows enumerateObjectsUsingBlock:^(id t, NSUInteger i, BOOL *stop) {
+            if ([keep containsObject:t]) {
+                [rows addIndex:i];
+            }
+        }];
+    }
+    [self.songTable selectRowIndexes:rows byExtendingSelection:NO];
+}
+
+- (BOOL)listsChosenCovers
+{
+    return self.viewMode == SLViewModeGrid && [self coversAreSongs];
+}
+
+- (void)listSongsOfChosenCovers
+{
+    if (![self listsChosenCovers]) {
+        return;
+    }
+    NSArray *selected = [self tracksForRows:[self.songTable selectedRowIndexes]];
+    self.songRows = SLTracksOfCoverItems(self.coverItems, [self.gridView selectedIndexes]);
+    [self.songTable reloadData];
+    [self selectTracksInList:selected];
+    [self.songTable scrollRowToVisible:0];
+}
+
 - (void)selectTrackInList:(SLTrack *)track
 {
+    if ([self listsChosenCovers] && [self.songRows indexOfObjectIdenticalTo:track] == NSNotFound) {
+        // Below the grid the song is listed once its album is chosen
+        [self.gridView selectIndexes:SLIndexesOfCoverItemsWithTracks(self.coverItems, @[track])];
+        [self.gridView scrollSelectionToVisible];
+        [self listSongsOfChosenCovers];
+    }
     NSUInteger row = [self.songRows indexOfObjectIdenticalTo:track];
     if (row == NSNotFound) {
         return;
@@ -557,9 +601,11 @@ static NSArray *defaultColumns(void)
         [self.playback playUpcomingTrack:start];
         return;
     }
-    if ([self.viewState showsGrid] && [selected count] > 0) {
-        // In the grid, an album is what is chosen and what plays
-        [self.playback playTracks:selected startingAt:start source:self.selectedSource];
+    if ([self listsChosenCovers] && [selected count] > 0) {
+        // In the grid the chosen albums play; from a song of the list
+        // below, on through the songs listed there
+        NSArray *queue = [self.window firstResponder] == self.songTable ? self.songRows : selected;
+        [self.playback playTracks:queue startingAt:start source:self.selectedSource];
         return;
     }
     [self.playback playTracks:self.displayedTracks startingAt:start source:self.selectedSource];
@@ -1259,6 +1305,7 @@ static NSArray *defaultColumns(void)
     } else if (self.selectedSource.kind == SLSourceRadio && [view selectedIndex] != NSNotFound) {
         [self chooseStationAtIndex:[view selectedIndex]];
     }
+    [self listSongsOfChosenCovers];
     [self updateView];
 }
 
@@ -1270,6 +1317,13 @@ static NSArray *defaultColumns(void)
 }
 
 - (void)albumGridView:(SLAlbumGridView *)view playAlbumAtIndex:(NSUInteger)index
+{
+    [self playCoverAtIndex:index];
+}
+
+/// Plays what a cover stands for: an album, a podcast's newest episode,
+/// a station.
+- (void)playCoverAtIndex:(NSUInteger)index
 {
     if (index >= [self.coverItems count]) {
         return;
@@ -1292,7 +1346,7 @@ static NSArray *defaultColumns(void)
 - (void)albumGridViewPlaySelection:(SLAlbumGridView *)view
 {
     if (![self coversAreSongs]) {
-        [self albumGridView:view playAlbumAtIndex:[view selectedIndex]];
+        [self playCoverAtIndex:[view selectedIndex]];
         return;
     }
     NSArray *tracks = [self selectedTracks];

@@ -79,6 +79,12 @@ NSString *SLUnplayedBadge(NSInteger count);
 /// -isEqual:), NSNotFound if none does.
 NSUInteger SLIndexOfCoverObject(NSArray *items, id object);
 
+/// The songs of the items at INDEXES, cover by cover: what the list
+/// below the grid shows.
+NSArray *SLTracksOfCoverItems(NSArray *items, NSIndexSet *indexes);
+/// The indexes of the items with any of TRACKS beneath them: the covers
+/// to choose again when the covers are made anew.
+NSIndexSet *SLIndexesOfCoverItemsWithTracks(NSArray *items, NSArray *tracks);
 /**
  * The height of the covers above a list in a pane of HEIGHT: FRACTION
  * of it, kept so that both the covers and the list keep their minimum
