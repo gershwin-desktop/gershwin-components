@@ -22,6 +22,18 @@ ADDITIONAL_INCLUDE_DIRS += -I/usr/local/include
 ADDITIONAL_LIB_DIRS += -L/usr/local/lib
 endif
 
+# OAuth clients a distribution registered for its users (README: Gmail and Outlook):
+#   gmake MAIL_GOOGLE_CLIENT_ID=... MAIL_GOOGLE_CLIENT_SECRET=... MAIL_MICROSOFT_CLIENT_ID=...
+ifneq ($(MAIL_GOOGLE_CLIENT_ID),)
+ADDITIONAL_OBJCFLAGS += -DMAIL_GOOGLE_CLIENT_ID='"$(MAIL_GOOGLE_CLIENT_ID)"'
+endif
+ifneq ($(MAIL_GOOGLE_CLIENT_SECRET),)
+ADDITIONAL_OBJCFLAGS += -DMAIL_GOOGLE_CLIENT_SECRET='"$(MAIL_GOOGLE_CLIENT_SECRET)"'
+endif
+ifneq ($(MAIL_MICROSOFT_CLIENT_ID),)
+ADDITIONAL_OBJCFLAGS += -DMAIL_MICROSOFT_CLIENT_ID='"$(MAIL_MICROSOFT_CLIENT_ID)"'
+endif
+
 MAIL_SYSTEM_LIBS = -lsqlite3 -lxml2 -lssl -lcrypto -lz -ldispatch -lpthread
 # iconv is part of the C library on Linux and FreeBSD, and in a package on
 # OpenBSD. Where that package (GNU libiconv) is installed in /usr/local, its

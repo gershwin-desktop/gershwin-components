@@ -21,6 +21,7 @@
 	NSTextView *sigView;
 	NSTextField *aliasField;
 	NSButton *okButton, *cancelButton;
+	NSButton *appPasswordButton;	/* Gmail with a password: where Google makes an app password */
 	NSString *autoDomain;
 	BOOL testing;
 	MailAccount *result;

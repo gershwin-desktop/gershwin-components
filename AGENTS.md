@@ -190,8 +190,10 @@ to the SYSTEM domain unless noted.
   to a private Xvfb (the converter picks fonts).
 - `Mail/Tests/Unit/`: `t_MailMessage` (reading messages: plain,
   quoted-printable, other character sets, alternatives, HTML as text, and a
-  message file renamed under its reader) and `t_MailDates` (list and header
-  dates in the user's locale; run with `LANG=en_US.UTF-8`): `gmake`, then
+  message file renamed under its reader), `t_MailDates` (list and header
+  dates in the user's locale; run with `LANG=en_US.UTF-8`) and
+  `t_MailAccount` (Gmail setup: servers, app passwords, refused logins):
+  `gmake`, then
   run each `./obj/t_*`, headless. It builds the vendored libetpan again
   through `Mail/libetpan.make`.
 - `CrashReporter/Tests/`: `t_ReportText` (crash details text),

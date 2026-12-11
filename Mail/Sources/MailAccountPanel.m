@@ -196,6 +196,12 @@ centered(CGFloat w, CGFloat h)
 	[cancelButton setTarget: self];
 	[cancelButton setAction: @selector(cancel:)];
 	[v addSubview: cancelButton];
+	appPasswordButton = [MailPushButton(@"Create App Password…", self, @selector(openAppPasswords:)) retain];
+	[appPasswordButton setFrameOrigin: NSMakePoint(lx, by)];
+	[appPasswordButton setRefusesFirstResponder: YES];
+	[appPasswordButton setToolTip: @"Opens Google's page for app passwords in the browser"];
+	[appPasswordButton setHidden: YES];
+	[v addSubview: appPasswordButton];
 
 	/* an explicit loop of the text fields (see MailCompose.m: GNUstep's recalculated one included buttons) */
 	[okButton setRefusesFirstResponder: YES];
@@ -223,7 +229,7 @@ centered(CGFloat w, CGFloat h)
 	[panel release]; [nameField release]; [emailField release]; [passField release];
 	[imapHost release]; [imapPort release]; [imapUser release]; [imapSec release];
 	[smtpHost release]; [smtpPort release]; [smtpUser release]; [smtpSec release];
-	[message release]; [okButton release]; [cancelButton release]; [autoDomain release]; [result release];
+	[message release]; [okButton release]; [cancelButton release]; [appPasswordButton release]; [autoDomain release]; [result release];
 	[authPopup release]; [existing release]; [completion release]; [sigView release]; [aliasField release];
 	if (cancelPipe[0] >= 0) { close(cancelPipe[0]); close(cancelPipe[1]); }
 	[super dealloc];
@@ -264,27 +270,41 @@ centered(CGFloat w, CGFloat h)
 	ASSIGN(autoDomain, domain);
 	[self fillFrom: [MailAccount accountForEmail: e]];
 	if (!authChosen) {
-		[authPopup selectItemAtIndex: [MailAccount oauthProviderForEmail: e]];
-		[self updateAuth];
+		/* Gmail: Google's page when this system can open it (a Google client ID), else an app password */
+		MailAuth want = [MailAccount oauthProviderForEmail: e];
+		if (want == MailAuthGoogle && [MailOAuth missingClientMessage: want] != nil) {
+			want = MailAuthPassword;
+		}
+		[authPopup selectItemAtIndex: want];
 	}
+	[self updateAuth];
 }
 
 /* OAuth: no password; what Sign In will do */
 - (void) updateAuth
 {
 	MailAuth a = (MailAuth)[authPopup indexOfSelectedItem];
+	BOOL gmail = [MailAccount isGmail: [emailField stringValue]];
 	[passField setEnabled: a == MailAuthPassword];
 	[passField setEditable: a == MailAuthPassword];
+	[appPasswordButton setHidden: !(gmail && a == MailAuthPassword)];
 	if (a == MailAuthPassword) {
-		[message setStringValue: @""];
+		[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
+		[message setStringValue: gmail ? @"Gmail needs an app password: turn on 2-Step Verification for your Google account, "
+		    "choose Create App Password, and enter the 16 letters Google shows as the password." : @""];
 		return;
 	}
 	NSString *missing = [MailOAuth missingClientMessage: a];
 	[message setTextColor: missing ? [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]
 	                               : [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
 	[message setStringValue: missing ? missing : (a == MailAuthGoogle
-	    ? @"Sign In opens Google's sign-in page in the browser."
+	    ? @"Sign In opens Google's sign-in page in the browser. No app password is needed, with or without 2-Step Verification."
 	    : @"Sign In shows a code to enter on Microsoft's sign-in page.")];
+}
+
+- (void) openAppPasswords: (id)sender
+{
+	[[NSWorkspace sharedWorkspace] openURL: [NSURL URLWithString: [MailAccount gmailAppPasswordURL]]];
 }
 
 - (void) authChanged: (id)sender
@@ -297,7 +317,7 @@ centered(CGFloat w, CGFloat h)
 {
 	MailAccount *a = [MailAccount accountForEmail: [emailField stringValue]];
 	[a setFullName: [nameField stringValue]];
-	[a setPassword: [passField stringValue]];
+	[a setPassword: [MailAccount password: [passField stringValue] forEmail: [emailField stringValue]]];
 	[a setImapHost: [imapHost stringValue]];
 	[a setImapPort: [imapPort intValue]];
 	[a setImapUser: [imapUser stringValue]];
@@ -380,7 +400,9 @@ centered(CGFloat w, CGFloat h)
 				[self finish];
 			} else {
 				[message setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
-				[message setStringValue: err ? err : @"Cannot sign in."];
+				NSString *advice = [a auth] == MailAuthPassword && [MailAccount isGmail: [a email]]
+				    ? [MailAccount gmailAdviceForError: err] : nil;
+				[message setStringValue: advice ? advice : (err ? err : @"Cannot sign in.")];
 			}
 			[err release];
 			[a release];

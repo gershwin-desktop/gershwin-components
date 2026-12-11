@@ -22,6 +22,17 @@ typedef enum { MailAuthPassword = 0, MailAuthGoogle = 1, MailAuthMicrosoft = 2 }
 + (MailAuth) oauthProviderForEmail: (NSString *)email;
 /* settings guessed from the address: Gmail, iCloud, Fastmail, Yahoo, else imap./smtp. on the domain */
 + (MailAccount *) accountForEmail: (NSString *)email;
+
+/* Gmail (gmail.com, googlemail.com). Google takes an account's own password for mail from no application: signing
+ * in is with Google's page (OAuth, with a client ID, see MailOAuth.h), or with an app password, which Google offers
+ * once 2-Step Verification is on. */
++ (BOOL) isGmail: (NSString *)email;
+/* where Google makes app passwords */
++ (NSString *) gmailAppPasswordURL;
+/* the password as the server wants it: Google shows an app password in groups of four ("abcd efgh ijkl mnop") */
++ (NSString *) password: (NSString *)password forEmail: (NSString *)email;
+/* what to tell a Gmail user whose sign-in the server refused with ERROR, or nil when it is not that */
++ (NSString *) gmailAdviceForError: (NSString *)error;
 + (NSArray *) loadAccounts;
 + (BOOL) saveAccounts: (NSArray *)accounts;
 

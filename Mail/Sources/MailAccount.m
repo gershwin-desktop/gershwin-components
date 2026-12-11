@@ -40,6 +40,46 @@ NSString *const MailAccountChanged = @"MailAccountChanged";
 	return MailAuthPassword;
 }
 
++ (BOOL) isGmail: (NSString *)addr
+{
+	NSString *domain = [[[addr componentsSeparatedByString: @"@"] lastObject] lowercaseString];
+	return [addr rangeOfString: @"@"].location != NSNotFound &&
+	    ([domain isEqualToString: @"gmail.com"] || [domain isEqualToString: @"googlemail.com"]);
+}
+
++ (NSString *) gmailAppPasswordURL
+{
+	return @"https://myaccount.google.com/apppasswords";
+}
+
++ (NSString *) password: (NSString *)password forEmail: (NSString *)addr
+{
+	if (![self isGmail: addr]) {
+		return password;
+	}
+	/* an app password is 16 letters; the spaces are only how Google shows it */
+	return [[password componentsSeparatedByCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]]
+	    componentsJoinedByString: @""];
+}
+
++ (NSString *) gmailAdviceForError: (NSString *)error
+{
+	NSString *e = [error lowercaseString];
+	/* a message to nil answers location 0, which reads as found */
+	if (e == nil) {
+		return nil;
+	}
+	if ([e rangeOfString: @"application-specific password"].location != NSNotFound ||
+	    [e rangeOfString: @"authenticationfailed"].location != NSNotFound ||
+	    [e rangeOfString: @"invalid credentials"].location != NSNotFound ||
+	    [e rangeOfString: @"refused the user name or password"].location != NSNotFound ||
+	    [e rangeOfString: @"login failed"].location != NSNotFound) {
+		return @"Google did not accept the password. Gmail needs an app password, not your Google password: "
+		    "turn on 2-Step Verification, choose Create App Password, and enter the 16 letters it shows.";
+	}
+	return nil;
+}
+
 + (MailAccount *) accountForEmail: (NSString *)addr
 {
 	MailAccount *a = [[[MailAccount alloc] init] autorelease];

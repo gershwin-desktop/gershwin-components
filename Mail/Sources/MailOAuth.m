@@ -33,10 +33,37 @@ setting(NSString *key, NSString *fallback)
 #define MS_TOKEN setting(@"MailMicrosoftTokenURL", @"https://login.microsoftonline.com/common/oauth2/v2.0/token")
 #define MS_SCOPE @"https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send offline_access"
 
+/* A distribution that registered its own OAuth clients builds them in (see system.make),
+   so its users sign in to Gmail and Outlook without setting anything; a user default still wins. */
+#ifndef MAIL_GOOGLE_CLIENT_ID
+#define MAIL_GOOGLE_CLIENT_ID ""
+#endif
+#ifndef MAIL_GOOGLE_CLIENT_SECRET
+#define MAIL_GOOGLE_CLIENT_SECRET ""
+#endif
+#ifndef MAIL_MICROSOFT_CLIENT_ID
+#define MAIL_MICROSOFT_CLIENT_ID ""
+#endif
+
+static NSString *
+built_in(const char *v)
+{
+	return *v ? [NSString stringWithUTF8String: v] : nil;
+}
+
 static NSString *
 client_id(MailAuth p)
 {
-	return setting(p == MailAuthGoogle ? @"MailGoogleClientID" : @"MailMicrosoftClientID", nil);
+	if (p == MailAuthGoogle) {
+		return setting(@"MailGoogleClientID", built_in(MAIL_GOOGLE_CLIENT_ID));
+	}
+	return setting(@"MailMicrosoftClientID", built_in(MAIL_MICROSOFT_CLIENT_ID));
+}
+
+static NSString *
+google_secret(void)
+{
+	return setting(@"MailGoogleClientSecret", built_in(MAIL_GOOGLE_CLIENT_SECRET));
 }
 
 /* ---- HTTP ---- */
@@ -214,9 +241,12 @@ token_error(NSDictionary *j, int status)
 {
 	if (p == MailAuthPassword || client_id(p) != nil)
 		return nil;
-	return [NSString stringWithFormat: @"Mail needs your own %@ OAuth client ID to sign in this way (see Mail's README): "
-	    "defaults write Mail %@ <id>.", [self providerName: p],
-	    p == MailAuthGoogle ? @"MailGoogleClientID" : @"MailMicrosoftClientID"];
+	if (p == MailAuthGoogle) {
+		return @"This copy of Mail has no Google sign-in. Choose Password and use an app password, "
+		    "or set an OAuth client ID: defaults write io.github.gershwin-desktop.Mail MailGoogleClientID <id> (see Mail's README).";
+	}
+	return @"This copy of Mail has no Microsoft sign-in. Set an OAuth client ID: "
+	    "defaults write io.github.gershwin-desktop.Mail MailMicrosoftClientID <id> (see Mail's README).";
 }
 
 + (void) forgetAccessTokenForAccount: (MailAccount *)a
@@ -244,7 +274,7 @@ token_error(NSDictionary *j, int status)
 	}
 	NSMutableDictionary *form = [NSMutableDictionary dictionaryWithObjectsAndKeys: @"refresh_token", @"grant_type",
 	    [a refreshToken], @"refresh_token", client_id([a auth]), @"client_id", nil];
-	NSString *secret = setting(@"MailGoogleClientSecret", nil);
+	NSString *secret = google_secret();
 	if ([a auth] == MailAuthGoogle && secret)
 		[form setObject: secret forKey: @"client_secret"];
 	if ([a auth] == MailAuthMicrosoft)
@@ -379,7 +409,7 @@ query_value(NSString *query, NSString *name)
 	}
 	NSMutableDictionary *form = [NSMutableDictionary dictionaryWithObjectsAndKeys: @"authorization_code", @"grant_type",
 	    code, @"code", client_id(MailAuthGoogle), @"client_id", redirect, @"redirect_uri", verifier, @"code_verifier", nil];
-	NSString *secret = setting(@"MailGoogleClientSecret", nil);
+	NSString *secret = google_secret();
 	if (secret)
 		[form setObject: secret forKey: @"client_secret"];
 	int status = 0;

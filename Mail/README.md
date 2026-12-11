@@ -10,7 +10,7 @@ IMAP and SMTP account.
   (Gmail, iCloud, Fastmail, Yahoo, Outlook.com, otherwise `imap.` and `smtp.`
   on its domain) and Sign In checks them before saving. Sign in with a
   password (or app password), or with OAuth for Google and Microsoft (see
-  below). Several accounts get an All Inboxes mailbox.
+  Gmail and OAuth below). Several accounts get an All Inboxes mailbox.
 - **Reading**: mailboxes with unread counts, conversations (one row each, all
   their messages in the message pane), quote levels in color, attachments to
   preview, save or drag out, smart mailboxes (Unread, Flagged, Follow Up, the
@@ -34,28 +34,55 @@ Passwords and OAuth tokens are kept in `~/Library/Mail/Accounts.plist`
 (mode 600). The index is `~/Library/Mail/Index.sqlite`, the messages are
 Maildir files next to it.
 
+## Gmail
+
+Google never accepts your Google password from a mail application. Mail
+offers two ways in, and the account panel picks the one this copy can use:
+
+- **App password** (needs 2-Step Verification on the Google account): with a
+  Gmail address and Password chosen, the panel shows *Create App
+  Password...*, which opens Google's app password page. Enter the 16 letters
+  Google shows as the password; the spaces Google puts between them do not
+  matter. If Google refuses the password, the panel says what to do instead
+  of the server's answer.
+- **Google sign-in** (OAuth, works with or without 2-Step Verification):
+  when this copy of Mail has a Google client ID (built in or set as below),
+  a Gmail address chooses Google, and Sign In opens Google's page in the
+  browser.
+
+A Google account without 2-Step Verification can only use Google sign-in.
+
 ## OAuth
 
 Google and Microsoft give mail access only to applications registered with
-them, so Mail uses client IDs you register yourself:
+them. A distribution that registered its own clients builds them in:
+
+```sh
+gmake MAIL_GOOGLE_CLIENT_ID=<id> MAIL_GOOGLE_CLIENT_SECRET=<secret> \
+    MAIL_MICROSOFT_CLIENT_ID=<id>
+```
+
+Otherwise, or to use other clients, set client IDs you register yourself
+(a user default wins over a built-in one):
 
 - **Google**: in the Google Cloud console create a project, enable the Gmail
   API, set up the consent screen and create an OAuth client of type
   *Desktop app*. Then:
 
   ```sh
-  defaults write Mail MailGoogleClientID <id>
-  defaults write Mail MailGoogleClientSecret <secret>
+  defaults write io.github.gershwin-desktop.Mail MailGoogleClientID <id>
+  defaults write io.github.gershwin-desktop.Mail MailGoogleClientSecret <secret>
   ```
 
 - **Microsoft**: in Microsoft Entra (App registrations) register an
   application for personal and organizational accounts, allow public client
   flows and add the delegated permissions `IMAP.AccessAsUser.All`,
   `SMTP.Send` and `offline_access`. Then
-  `defaults write Mail MailMicrosoftClientID <id>`.
+  `defaults write io.github.gershwin-desktop.Mail MailMicrosoftClientID <id>`.
 
 ## Defaults
 
+Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 `MailSyncDays` (30), `MailConversations`, `MailComposeRich`,
 `MailUndoSendDelay` (5 seconds; 0 sends at once), `MailPreferPlainText`,
 `MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
