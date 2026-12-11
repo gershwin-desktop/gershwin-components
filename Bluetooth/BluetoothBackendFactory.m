@@ -1,0 +1,17 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "BluetoothBackend.h"
+#import "BlueZBackend.h"
+
+@implementation BluetoothBackendFactory
+
++ (id<BluetoothBackend>)backendForThisSystem
+{
+    return [[[BlueZBackend alloc] init] autorelease];
+}
+
+@end

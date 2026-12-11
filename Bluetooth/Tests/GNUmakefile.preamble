@@ -1,0 +1,10 @@
+# The backends' parsers and the command runner are Foundation only, so
+# these run headless, with no Bluetooth stack on the machine:
+#     gnustep-tests --sequential .
+# They build the pane's own sources, so they check exactly what it parses.
+ADDITIONAL_INCLUDE_DIRS += -I..
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror
+BT_SOURCES = ../BluetoothModels.m ../BluetoothCommand.m ../BlueZOutputParser.m
+t_BlueZOutput_OBJC_FILES += $(BT_SOURCES)
+ADDITIONAL_TOOL_LIBS += -ldispatch
+t_BluetoothCommand_OBJC_FILES += $(BT_SOURCES)

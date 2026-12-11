@@ -6,25 +6,19 @@
 
 #import "BluetoothPane.h"
 #import "BluetoothController.h"
-#include <stdlib.h>
+#import "BlueZBackend.h"
 
 @implementation BluetoothPane
 
 /* On Linux the pane stays visible without bluetoothctl: OnDemand offers to
    install it, from the Dependencies.plist in this bundle, when the pane is
-   selected.  Elsewhere BlueZ does not exist, so there is nothing to offer. */
+   selected.  Elsewhere the pane only shows when a stack it can drive is
+   there. */
 + (BOOL)isCompatible {
 #ifdef __linux__
   return YES;
 #else
-  NSString *pathEnv = [NSString stringWithUTF8String: getenv("PATH")];
-  NSArray *paths = [pathEnv componentsSeparatedByString: @":"];
-  for (NSString *dir in paths) {
-    if ([[NSFileManager defaultManager] isExecutableFileAtPath:
-          [dir stringByAppendingPathComponent: @"bluetoothctl"]])
-      return YES;
-  }
-  return NO;
+  return [BlueZBackend isInstalled];
 #endif
 }
 

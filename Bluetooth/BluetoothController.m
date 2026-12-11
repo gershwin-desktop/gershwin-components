@@ -5,7 +5,6 @@
  */
 
 #import "BluetoothController.h"
-#import <dispatch/dispatch.h>
 
 /* The OnDemand bundle's install method, looked up by name at run time: every
    GUI app loads that bundle, so the build need not depend on its header. */
@@ -15,26 +14,32 @@
 
 typedef NS_ENUM(NSInteger, BTOperation) {
     BTOperationIdle,
+    BTOperationSwitching,
     BTOperationScanning,
     BTOperationPairing,
     BTOperationConnecting,
     BTOperationDisconnecting,
+    BTOperationChangingDevice,
 };
 
+static const NSTimeInterval BTScanSeconds = 12.0;
+
 @interface BluetoothController ()
-- (NSString *)runBluetoothctl:(NSString *)command timeout:(NSTimeInterval)timeout;
-- (NSString *)runBluetoothctl:(NSString *)command;
-- (BOOL)toolExists;
-- (NSString *)adapterShowOutput;
+- (void)queryBackendForgettingScan:(BOOL)forgetScan;
+- (void)applyAdapterState:(BluetoothAdapterState *)state
+                  devices:(NSArray *)devices
+               forgetScan:(BOOL)forgetScan;
 - (void)setAdapterAvailable:(BOOL)available;
-- (NSArray *)parseDeviceList;
-- (NSDictionary *)parseDeviceInfo:(NSString *)address;
-- (void)loadPairedDevices;
-- (void)applyPower:(BOOL)on discoverable:(BOOL)disc;
-- (void)updateDetailForDevice:(NSDictionary *)dev;
+- (void)updateDetailForDevice:(BluetoothDevice *)dev;
 - (void)updateButtonStates;
-- (void)setOperation:(BTOperation)op status:(NSString *)status;
+- (BOOL)beginOperation:(BTOperation)op status:(NSString *)status;
+- (void)endOperationWithStatus:(NSString *)status;
 - (void)updateStatus:(NSString *)message;
+- (BluetoothDevice *)selectedDevice;
+- (BOOL)isDiscoveredRow:(NSInteger)row;
+- (void)handlePairingStep:(BluetoothPairingStep *)step device:(BluetoothDevice *)dev;
+- (NSString *)askForPairingReply:(BluetoothPairingStep *)step device:(BluetoothDevice *)dev;
+- (NSString *)promptForText:(NSString *)message title:(NSString *)title placeholder:(NSString *)placeholder;
 @property (assign) BTOperation currentOperation;
 @end
 
@@ -46,17 +51,19 @@ typedef NS_ENUM(NSInteger, BTOperation) {
 {
     self = [super init];
     if (self) {
-        isRefreshing = YES;
         _currentOperation = BTOperationIdle;
+        backend = [[BluetoothBackendFactory backendForThisSystem] retain];
+        backendQueue = dispatch_queue_create("io.github.gershwin-desktop.Bluetooth.backend", NULL);
         pairedDevices = [[NSArray alloc] init];
         discoveredDevices = [[NSArray alloc] init];
-        deviceInfoCache = [[NSMutableDictionary alloc] init];
     }
     return self;
 }
 
 - (void)dealloc
 {
+    [backend release];
+    dispatch_release(backendQueue);
     [mainView release];
     [controlsView release];
     [unavailableLabel release];
@@ -72,6 +79,7 @@ typedef NS_ENUM(NSInteger, BTOperation) {
     [detailAddress release];
     [detailPaired release];
     [detailConnected release];
+    [detailTrustedLabel release];
     [detailTrusted release];
     [pairButton release];
     [connectButton release];
@@ -81,214 +89,18 @@ typedef NS_ENUM(NSInteger, BTOperation) {
     [scanButton release];
     [scanSpinner release];
     [statusLabel release];
-    [deviceInfoCache release];
     [super dealloc];
-}
-
-#pragma mark - Command Execution
-
-- (NSString *)runBluetoothctl:(NSString *)command timeout:(NSTimeInterval)timeout
-{
-    if (![self toolExists]) {
-        NSLog(@"Bluetooth: bluetoothctl not found");
-        return nil;
-    }
-    NSDebugLLog(@"gwcomp", @"Bluetooth: run '%@' (timeout %.1fs)", command, timeout);
-    /* Split command into separate arguments for bluetoothctl -- */
-    NSMutableArray *args = [NSMutableArray arrayWithObject:@"--"];
-    NSArray *parts = [command componentsSeparatedByString:@" "];
-    for (NSString *p in parts) {
-        if ([p length] > 0)
-            [args addObject:p];
-    }
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:@"/usr/bin/bluetoothctl"];
-    [task setArguments:args];
-    NSPipe *outPipe = [NSPipe pipe];
-    NSPipe *errPipe = [NSPipe pipe];
-    [task setStandardOutput:outPipe];
-    [task setStandardError:errPipe];
-
-    // Force C locale for consistent tool output
-    NSMutableDictionary *env = [[[NSProcessInfo processInfo] environment] mutableCopy];
-    [env setObject:@"C" forKey:@"LC_ALL"];
-    [task setEnvironment:env];
-    [env release];
-
-    [task launch];
-
-    dispatch_semaphore_t sem = dispatch_semaphore_create(0);
-    dispatch_queue_t bg = dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0);
-    dispatch_async(bg, ^{
-        [task waitUntilExit];
-        dispatch_semaphore_signal(sem);
-    });
-
-    NSString *output = nil;
-    long wait = dispatch_semaphore_wait(sem,
-        dispatch_time(DISPATCH_TIME_NOW, (int64_t)(timeout * NSEC_PER_SEC)));
-    if (wait != 0) {
-        NSLog(@"Bluetooth: TIMEOUT after %.1fs for '%@'", timeout, command);
-        [task terminate];
-        [task waitUntilExit];
-    } else {
-        int exitCode = [task terminationStatus];
-        NSData *data = [[outPipe fileHandleForReading] readDataToEndOfFile];
-        output = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
-        output = [output stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-        if (exitCode != 0 && [command hasPrefix:@"pair"] == NO && [command hasPrefix:@"connect"] == NO)
-            NSDebugLLog(@"gwcomp", @"Bluetooth: cmd='%@' exit=%d", command, exitCode);
-    }
-    dispatch_release(sem);
-    [task release];
-    if (!output) NSLog(@"Bluetooth: command '%@' returned no output", command);
-    return output;
-}
-
-- (NSString *)runBluetoothctl:(NSString *)command
-{
-    return [self runBluetoothctl:command timeout:10.0];
-}
-
-- (BOOL)toolExists
-{
-    return [[NSFileManager defaultManager] isExecutableFileAtPath:@"/usr/bin/bluetoothctl"];
-}
-
-/* Returns the "show" output so one bluetoothctl run answers both "is there
-   an adapter" and "what state is it in"; nil means no usable adapter. */
-- (NSString *)adapterShowOutput
-{
-#if !defined(__linux__)
-    NSDebugLLog(@"gwcomp", @"Bluetooth: platform not supported");
-    return nil;
-#else
-    if (![self toolExists]) {
-        NSDebugLLog(@"gwcomp", @"Bluetooth: tool not available");
-        return nil;
-    }
-    NSString *out = [self runBluetoothctl:@"show" timeout:5.0];
-    BOOL avail = (out != nil && [out rangeOfString:@"Controller"].location != NSNotFound);
-    NSDebugLLog(@"gwcomp", @"Bluetooth: %@", avail ? @"adapter found" : @"no adapter");
-    return avail ? out : nil;
-#endif
-}
-
-#pragma mark - Device List Parsing
-
-- (NSArray *)parseDeviceList
-{
-    NSString *out = [self runBluetoothctl:@"devices"];
-    if (!out) return [NSArray array];
-    NSMutableArray *devices = [NSMutableArray array];
-    for (NSString *line in [out componentsSeparatedByString:@"\n"]) {
-        NSScanner *scanner = [NSScanner scannerWithString:line];
-        NSString *tmp = nil;
-        [scanner scanString:@"Device" intoString:&tmp];
-        if (!tmp) continue;
-        NSString *addr = nil;
-        [scanner scanUpToString:@" " intoString:&addr];
-        if ([addr length] == 0) continue;
-        [scanner scanCharactersFromSet:[NSCharacterSet whitespaceCharacterSet]
-                           intoString:NULL];
-        NSString *name = nil;
-        if (![scanner isAtEnd])
-            name = [[line substringFromIndex:[scanner scanLocation]]
-                    stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-        if (name == nil || [name length] == 0) name = addr;
-        [devices addObject:[NSDictionary dictionaryWithObjectsAndKeys:
-                            addr, @"address", name, @"name", nil]];
-    }
-    return devices;
-}
-
-- (NSDictionary *)parseDeviceInfo:(NSString *)address
-{
-    if ([address length] == 0) return [NSDictionary dictionary];
-    /* Check cache first */
-    NSDictionary *cached = [deviceInfoCache objectForKey:address];
-    if (cached) return cached;
-    /* Fetch from bluetoothd */
-    NSString *out = [self runBluetoothctl:[NSString stringWithFormat:@"info %@", address] timeout:8.0];
-    if (!out) return [NSDictionary dictionary];
-    NSMutableDictionary *info = [NSMutableDictionary dictionary];
-    for (NSString *line in [out componentsSeparatedByString:@"\n"]) {
-        NSString *trimmed = [line stringByTrimmingCharactersInSet:
-                             [NSCharacterSet whitespaceCharacterSet]];
-        NSArray *parts = [trimmed componentsSeparatedByString:@": "];
-        if ([parts count] >= 2) {
-            NSString *key = [parts[0] stringByTrimmingCharactersInSet:
-                             [NSCharacterSet whitespaceCharacterSet]];
-            NSString *val = [[parts subarrayWithRange:NSMakeRange(1, [parts count] - 1)]
-                             componentsJoinedByString:@": "];
-            val = [val stringByTrimmingCharactersInSet:
-                   [NSCharacterSet whitespaceCharacterSet]];
-            if ([key length] > 0)
-                [info setObject:val forKey:key];
-        }
-    }
-    [deviceInfoCache setObject:info forKey:address];
-    return info;
-}
-
-- (void)cacheAllDeviceInfo
-{
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
-        NSMutableArray *allAddrs = [NSMutableArray array];
-        for (NSDictionary *d in pairedDevices)
-            [allAddrs addObject:[d objectForKey:@"address"]];
-        for (NSDictionary *d in discoveredDevices)
-            [allAddrs addObject:[d objectForKey:@"address"]];
-        for (NSString *addr in allAddrs) {
-            if ([deviceInfoCache objectForKey:addr] == nil)
-                [self parseDeviceInfo:addr];
-        }
-    });
-}
-
-- (void)loadPairedDevices
-{
-    NSArray *all = [self parseDeviceList];
-    NSMutableArray *paired = [NSMutableArray array];
-    NSMutableArray *pairedAddrs = [NSMutableArray array];
-    for (NSDictionary *d in all) {
-        NSString *addr = [d objectForKey:@"address"];
-        NSDictionary *info = [self parseDeviceInfo:addr];
-        NSString *pairedStr = [info objectForKey:@"Paired"];
-        if (pairedStr && [pairedStr rangeOfString:@"yes" options:NSCaseInsensitiveSearch].location != NSNotFound) {
-            [paired addObject:d];
-            [pairedAddrs addObject:addr];
-            NSDebugLLog(@"gwcomp", @"Bluetooth: paired device %@ (%@)", [d objectForKey:@"name"], addr);
-            continue;
-        }
-        NSString *bonded = [info objectForKey:@"Bonded"];
-        if (bonded && [bonded rangeOfString:@"yes" options:NSCaseInsensitiveSearch].location != NSNotFound) {
-            [paired addObject:d];
-            [pairedAddrs addObject:addr];
-            NSDebugLLog(@"gwcomp", @"Bluetooth: bonded device %@ (%@)", [d objectForKey:@"name"], addr);
-        }
-    }
-    /* Remove discovered devices that are now paired */
-    NSMutableArray *filteredDiscovered = [NSMutableArray array];
-    for (NSDictionary *d in discoveredDevices) {
-        if (![pairedAddrs containsObject:[d objectForKey:@"address"]])
-            [filteredDiscovered addObject:d];
-    }
-    [discoveredDevices release];
-    discoveredDevices = [filteredDiscovered retain];
-
-    NSDebugLLog(@"gwcomp", @"Bluetooth: %lu paired/bonded device(s)", (unsigned long)[paired count]);
-    [pairedDevices release];
-    pairedDevices = [paired retain];
 }
 
 #pragma mark - UI
 
 - (NSView *)createMainView
 {
-    if (mainView) return mainView;
+    if (mainView) {
+        return mainView;
+    }
 
-    /* Adapter presence is only known after querying bluetoothctl, which must
+    /* Adapter presence is only known after asking the backend, which must
        not happen while the host merely loads the view (e.g. to index it for
        search), so every widget is always built and refreshFromSystem picks
        which of the two groups is visible. */
@@ -425,10 +237,12 @@ typedef NS_ENUM(NSInteger, BTOperation) {
     dy -= 22;
 
     /* Detail fields */
-    NSArray *keys = [NSArray arrayWithObjects:@"Type:", @"Address:", @"Paired:", @"Connected:", @"Trusted:", nil];
+    NSArray *keys = [NSArray arrayWithObjects:@"Type:", @"Address:", @"Paired:", @"Connected:",
+                     [[backend trustSettingName] stringByAppendingString:@":"], nil];
     NSTextField **vals[] = {&detailType, &detailAddress, &detailPaired, &detailConnected, &detailTrusted};
+    NSUInteger fieldCount = sizeof(vals) / sizeof(vals[0]);
 
-    for (NSUInteger i = 0; i < 5; i++) {
+    for (NSUInteger i = 0; i < fieldCount; i++) {
         NSTextField *kl = [[NSTextField alloc] initWithFrame:NSMakeRect(detailX, dy, 80, 16)];
         [kl setBezeled:NO];
         [kl setEditable:NO];
@@ -474,11 +288,12 @@ typedef NS_ENUM(NSInteger, BTOperation) {
     [disconnectButton setTarget:self];
     [disconnectButton setAction:@selector(disconnectDevice:)];
     [disconnectButton setEnabled:NO];
+    [disconnectButton setHidden:YES];
     [controlsView addSubview:disconnectButton];
     dy -= 24;
 
-    trustButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX, dy, 70, 22)];
-    [trustButton setTitle:@"Trust"];
+    trustButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX, dy, 150, 22)];
+    [trustButton setTitle:[backend trustActionTitleForTrusted:NO]];
     [trustButton setTarget:self];
     [trustButton setAction:@selector(trustDevice:)];
     [trustButton setEnabled:NO];
@@ -499,10 +314,11 @@ typedef NS_ENUM(NSInteger, BTOperation) {
 
 - (void)setAdapterAvailable:(BOOL)available
 {
-    BOOL toolMissing = !available && ![self toolExists];
+    BOOL toolMissing = !available && ![backend toolsInstalled];
     [controlsView setHidden:!available];
     [unavailableLabel setHidden:available];
-    [installButton setHidden:!toolMissing || NSClassFromString(@"OnDemand") == Nil];
+    [installButton setHidden:!toolMissing || ![backend toolsInstallable]
+                             || NSClassFromString(@"OnDemand") == Nil];
     if (!available) {
         [unavailableLabel setStringValue:toolMissing
             ? @"The Bluetooth tools are not installed."
@@ -512,6 +328,7 @@ typedef NS_ENUM(NSInteger, BTOperation) {
 
 - (void)installTools:(id)sender
 {
+    (void)sender;
     NSString *path = [[NSBundle bundleForClass:[self class]] pathForResource:@"Dependencies" ofType:@"plist"];
     Class<BluetoothOnDemand> onDemand = (Class<BluetoothOnDemand>)NSClassFromString(@"OnDemand");
     if (path != nil && onDemand != Nil
@@ -524,76 +341,118 @@ typedef NS_ENUM(NSInteger, BTOperation) {
 
 - (void)refreshFromSystem
 {
-    NSDebugLLog(@"gwcomp", @"Bluetooth refreshFromSystem: start");
-    isRefreshing = YES;
-
-    NSString *show = [self adapterShowOutput];
-    [self setAdapterAvailable:(show != nil)];
-    if (show == nil) {
-        isRefreshing = NO;
-        return;
-    }
-
-    BOOL powered = ([show rangeOfString:@"Powered: yes"].location != NSNotFound);
-    BOOL discoverable = ([show rangeOfString:@"Discoverable: yes"].location != NSNotFound);
-    NSDebugLLog(@"gwcomp", @"Bluetooth: state: powered=%d discoverable=%d", powered, discoverable);
-
-    [powerCheckbox setState:powered ? NSOnState : NSOffState];
-    [discoverableCheckbox setState:discoverable ? NSOnState : NSOffState];
-
-    if (!powered) {
-        [pairedDevices release];
-        pairedDevices = [[NSArray alloc] init];
-        [discoveredDevices release];
-        discoveredDevices = [[NSArray alloc] init];
-        [devicesTable reloadData];
-        [self updateDetailForDevice:nil];
-        [self updateButtonStates];
-        isRefreshing = NO;
-        [self updateStatus:@"Bluetooth off"];
-        return;
-    }
-
-    [self loadPairedDevices];
-    [self cacheAllDeviceInfo];
-    [devicesTable reloadData];
-    [self updateDetailForDevice:nil];
-    [self updateButtonStates];
-
-    isRefreshing = NO;
-    [self updateStatus:@"Ready"];
-    NSDebugLLog(@"gwcomp", @"Bluetooth refreshFromSystem: done");
+    [self queryBackendForgettingScan:YES];
 }
 
 - (void)pollDevices
 {
     if (self.currentOperation != BTOperationIdle) {
-        NSDebugLLog(@"gwcomp", @"Bluetooth pollDevices: skip (operation %ld active)", (long)self.currentOperation);
         return;
     }
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
-        NSString *show = [self runBluetoothctl:@"show" timeout:5.0];
-        BOOL powered = (show != nil && [show rangeOfString:@"Powered: yes"].location != NSNotFound);
-        BOOL discoverable = (show != nil && [show rangeOfString:@"Discoverable: yes"].location != NSNotFound);
-        [self loadPairedDevices];
-        [self cacheAllDeviceInfo];
+    [self queryBackendForgettingScan:NO];
+}
 
+/* One query at a time: a slow stack (BlueZ runs a tool per device) must
+   not pile up polls behind each other. */
+- (void)queryBackendForgettingScan:(BOOL)forgetScan
+{
+    if (queryInFlight) {
+        return;
+    }
+    queryInFlight = YES;
+    id<BluetoothBackend> be = backend;
+    dispatch_async(backendQueue, ^{
+        NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+        BluetoothAdapterState *state = [[be adapterState] retain];
+        NSArray *devices = [([state powered] ? [be knownDevices] : [NSArray array]) retain];
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (isRefreshing || self.currentOperation != BTOperationIdle) return;
-            if (([powerCheckbox state] == NSOnState) != powered)
-                [powerCheckbox setState:powered ? NSOnState : NSOffState];
-            if (([discoverableCheckbox state] == NSOnState) != discoverable)
-                [discoverableCheckbox setState:discoverable ? NSOnState : NSOffState];
-            [discoverableCheckbox setEnabled:powered];
-            [scanButton setEnabled:powered];
-            [devicesTable reloadData];
+            queryInFlight = NO;
+            [self applyAdapterState:state devices:devices forgetScan:forgetScan];
+            [state release];
+            [devices release];
         });
+        [pool release];
     });
+}
+
+- (void)applyAdapterState:(BluetoothAdapterState *)state
+                  devices:(NSArray *)devices
+               forgetScan:(BOOL)forgetScan
+{
+    [self setAdapterAvailable:(state != nil)];
+    if (state == nil) {
+        return;
+    }
+    /* An operation started while the query ran owns the switches until it
+       ends and queries again itself. */
+    if (self.currentOperation != BTOperationIdle && self.currentOperation != BTOperationScanning) {
+        return;
+    }
+
+    [powerCheckbox setState:[state powered] ? NSOnState : NSOffState];
+    [discoverableCheckbox setState:[state discoverable] ? NSOnState : NSOffState];
+
+    NSString *selectedAddress = [[[[self selectedDevice] address] retain] autorelease];
+
+    NSMutableArray *paired = [NSMutableArray array];
+    NSMutableSet *pairedAddresses = [NSMutableSet set];
+    for (BluetoothDevice *d in devices) {
+        if ([d paired]) {
+            [paired addObject:d];
+            [pairedAddresses addObject:[d address]];
+        }
+    }
+    NSMutableArray *discovered = [NSMutableArray array];
+    if (!forgetScan && [state powered]) {
+        for (BluetoothDevice *d in discoveredDevices) {
+            if (![pairedAddresses containsObject:[d address]]) {
+                [discovered addObject:d];
+            }
+        }
+    }
+    [pairedDevices release];
+    pairedDevices = [paired copy];
+    [discoveredDevices release];
+    discoveredDevices = [discovered copy];
+
+    [devicesTable reloadData];
+    /* Keep the user's selection across polls by address: the rows can move
+       as devices pair or vanish. */
+    NSInteger row = -1;
+    NSUInteger total = [pairedDevices count] + [discoveredDevices count];
+    for (NSUInteger i = 0; selectedAddress != nil && i < total; i++) {
+        BluetoothDevice *d = i < [pairedDevices count]
+            ? [pairedDevices objectAtIndex:i]
+            : [discoveredDevices objectAtIndex:i - [pairedDevices count]];
+        if ([[d address] isEqualToString:selectedAddress]) {
+            row = (NSInteger)i;
+            break;
+        }
+    }
+    if (row >= 0) {
+        [devicesTable selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)row]
+                  byExtendingSelection:NO];
+    } else {
+        [devicesTable deselectAll:nil];
+    }
+    [self updateDetailForDevice:[self selectedDevice]];
+    [self updateButtonStates];
+
+    if (self.currentOperation == BTOperationIdle) {
+        if ([state note] != nil) {
+            [self updateStatus:[state note]];
+        } else if (![state powered]) {
+            [self updateStatus:@"Bluetooth off"];
+        } else if ([[statusLabel stringValue] length] == 0
+                   || [[statusLabel stringValue] isEqualToString:@"Bluetooth off"]) {
+            [self updateStatus:@"Ready"];
+        }
+    }
 }
 
 #pragma mark - Detail & Button State
 
-- (void)updateDetailForDevice:(NSDictionary *)dev
+- (void)updateDetailForDevice:(BluetoothDevice *)dev
 {
     if (!dev) {
         [deviceInfoLabel setStringValue:@"No device selected"];
@@ -604,178 +463,76 @@ typedef NS_ENUM(NSInteger, BTOperation) {
         [detailTrusted setStringValue:@"-"];
         return;
     }
-    NSString *addr = [dev objectForKey:@"address"];
-    NSString *name = [dev objectForKey:@"name"];
-    NSDictionary *info = [self parseDeviceInfo:addr];
-    [deviceInfoLabel setStringValue:([name length] > 0) ? name : addr];
-    [detailType setStringValue:[self _typeLabelForInfo:info]];
-    [detailAddress setStringValue:addr ?: @"-"];
-    [detailPaired setStringValue:[info objectForKey:@"Paired"] ?: @"no"];
-    [detailConnected setStringValue:[info objectForKey:@"Connected"] ?: @"no"];
-    [detailTrusted setStringValue:[info objectForKey:@"Trusted"] ?: @"no"];
-
-    BOOL scanning = (self.currentOperation == BTOperationScanning);
-    /* For unpaired discovered devices, show Pair button even when not scanning */
-    BOOL idle = (self.currentOperation == BTOperationIdle);
-    NSInteger row = [devicesTable selectedRow];
-    BOOL isDiscovered = (idle && row >= 0 && (NSUInteger)row >= [pairedDevices count]);
-
-    [pairButton setHidden:!(scanning || isDiscovered)];
-    [connectButton setHidden:(scanning || isDiscovered)];
-    [disconnectButton setHidden:(scanning || isDiscovered)];
-    [trustButton setHidden:(scanning || isDiscovered)];
-}
-
-- (void)setUIEnabled:(BOOL)enabled
-{
-    [powerCheckbox setEnabled:YES]; /* always enabled */
-    [discoverableCheckbox setEnabled:enabled];
-    [devicesTable setEnabled:enabled];
-    [scanButton setEnabled:enabled];
-    [removeButton setEnabled:NO];
-    [pairButton setEnabled:NO];
-    [connectButton setEnabled:NO];
-    [disconnectButton setEnabled:NO];
-    [trustButton setEnabled:NO];
+    [deviceInfoLabel setStringValue:[dev displayName]];
+    [detailType setStringValue:[dev kind] ?: @"-"];
+    [detailAddress setStringValue:[dev address]];
+    [detailPaired setStringValue:[dev paired] ? @"yes" : @"no"];
+    if ([dev paired]) {
+        [detailConnected setStringValue:[dev connected] ? @"yes" : @"no"];
+        [detailTrusted setStringValue:[dev trusted] ? @"yes" : @"no"];
+    } else {
+        [detailConnected setStringValue:@"-"];
+        [detailTrusted setStringValue:@"-"];
+    }
 }
 
 - (void)updateButtonStates
 {
-    NSDictionary *dev = [self selectedDevice];
-    BOOL hasDev = (dev != nil);
+    BluetoothDevice *dev = [self selectedDevice];
     BOOL idle = (self.currentOperation == BTOperationIdle);
-    BOOL scanning = (self.currentOperation == BTOperationScanning);
     BOOL powered = ([powerCheckbox state] == NSOnState);
+    BOOL discovered = [self isDiscoveredRow:[devicesTable selectedRow]];
 
-    if (!powered) {
-        [self setUIEnabled:NO];
-        return;
-    }
-    [devicesTable setEnabled:YES];
-    [discoverableCheckbox setEnabled:YES];
-    [scanButton setEnabled:idle];
-    [removeButton setEnabled:(hasDev && idle)];
+    [powerCheckbox setEnabled:idle];
+    [discoverableCheckbox setEnabled:powered && idle];
+    [devicesTable setEnabled:powered];
+    [scanButton setEnabled:powered && idle];
 
-    if (hasDev && idle) {
-        NSInteger row = [devicesTable selectedRow];
-        BOOL isDiscovered = (row >= 0 && (NSUInteger)row >= [pairedDevices count]);
-        [pairButton setHidden:!isDiscovered];
-        [pairButton setEnabled:isDiscovered];
-    } else {
-        [pairButton setHidden:!scanning];
-        [pairButton setEnabled:(hasDev && scanning)];
-    }
+    /* A device from the scan can only be paired; a paired one has the
+       other actions. */
+    [pairButton setHidden:!discovered];
+    [disconnectButton setHidden:discovered || ![dev connected]];
+    [connectButton setHidden:discovered || [dev connected]];
+    [trustButton setHidden:discovered];
 
-    if (!hasDev || !idle) {
-        [connectButton setEnabled:NO];
-        [disconnectButton setEnabled:NO];
-        [trustButton setEnabled:NO];
-        return;
-    }
-
-    NSString *addr = [dev objectForKey:@"address"];
-    NSDictionary *info = [self parseDeviceInfo:addr];
-    BOOL isConnected = ([[info objectForKey:@"Connected"] rangeOfString:@"yes" options:NSCaseInsensitiveSearch].location != NSNotFound);
-    BOOL isTrusted = ([[info objectForKey:@"Trusted"] rangeOfString:@"yes" options:NSCaseInsensitiveSearch].location != NSNotFound);
-
-    [connectButton setEnabled:!isConnected];
-    [disconnectButton setEnabled:isConnected];
-    [trustButton setTitle:isTrusted ? @"Untrust" : @"Trust"];
-    [trustButton setEnabled:YES];
+    BOOL usable = powered && idle && dev != nil;
+    [pairButton setEnabled:usable && discovered];
+    [removeButton setEnabled:usable];
+    [connectButton setEnabled:usable && !discovered && ![dev connected]];
+    [disconnectButton setEnabled:usable && !discovered && [dev connected]];
+    [trustButton setEnabled:usable && !discovered];
+    [trustButton setTitle:[backend trustActionTitleForTrusted:[dev trusted]]];
 }
 
-- (NSDictionary *)selectedDevice
+- (BOOL)isDiscoveredRow:(NSInteger)row
+{
+    return row >= 0 && (NSUInteger)row >= [pairedDevices count]
+        && (NSUInteger)row < [pairedDevices count] + [discoveredDevices count];
+}
+
+- (BluetoothDevice *)selectedDevice
 {
     NSInteger row = [devicesTable selectedRow];
-    if (row < 0) return nil;
-    if (self.currentOperation == BTOperationScanning) {
-        if ((NSUInteger)row < [discoveredDevices count])
-            return [discoveredDevices objectAtIndex:row];
+    if (row < 0) {
         return nil;
     }
     NSUInteger urow = (NSUInteger)row;
-    if (urow < [pairedDevices count])
+    if (urow < [pairedDevices count]) {
         return [pairedDevices objectAtIndex:urow];
+    }
     urow -= [pairedDevices count];
-    if (urow < [discoveredDevices count])
+    if (urow < [discoveredDevices count]) {
         return [discoveredDevices objectAtIndex:urow];
+    }
     return nil;
-}
-
-#pragma mark - Power / Discoverable
-
-- (IBAction)settingChanged:(id)sender
-{
-    (void)sender;
-    if (isRefreshing) return;
-    if (self.currentOperation != BTOperationIdle) {
-        NSDebugLLog(@"gwcomp", @"Bluetooth: settingChanged blocked (op %ld)", (long)self.currentOperation);
-        [self updateStatus:@"Please wait for current operation to complete"];
-        return;
-    }
-    BOOL powerOn = ([powerCheckbox state] == NSOnState);
-    BOOL discOn = ([discoverableCheckbox state] == NSOnState);
-    NSDebugLLog(@"gwcomp", @"Bluetooth: setting power=%d discoverable=%d", powerOn, discOn);
-    self.currentOperation = BTOperationPairing; /* reuse as generic "busy" */
-    [self updateStatus:powerOn ? @"Powering on..." : @"Powering off..."];
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        [self applyPower:powerOn discoverable:discOn];
-        /* Wait for state to settle - poll up to 5s */
-        BOOL actualPower = !powerOn;
-        BOOL actualDisc = discOn;
-        for (int i = 0; i < 10; i++) {
-            [NSThread sleepForTimeInterval:0.5];
-            NSString *show = [self runBluetoothctl:@"show" timeout:5.0];
-            actualPower = (show != nil && [show rangeOfString:@"Powered: yes"].location != NSNotFound);
-            actualDisc = (show != nil && [show rangeOfString:@"Discoverable: yes"].location != NSNotFound);
-            if (actualPower == powerOn) break;
-        }
-        dispatch_async(dispatch_get_main_queue(), ^{
-            NSLog(@"Bluetooth: power state now: powered=%d discoverable=%d (requested: power=%d disc=%d)",
-                  actualPower, actualDisc, powerOn, discOn);
-            isRefreshing = YES;
-            [powerCheckbox setState:actualPower ? NSOnState : NSOffState];
-            [discoverableCheckbox setState:actualDisc ? NSOnState : NSOffState];
-            isRefreshing = NO;
-            self.currentOperation = BTOperationIdle;
-            if (!actualPower) {
-                /* Clear device lists when powered off */
-                [pairedDevices release];
-                pairedDevices = [[NSArray alloc] init];
-                [discoveredDevices release];
-                discoveredDevices = [[NSArray alloc] init];
-                [devicesTable reloadData];
-                [self updateDetailForDevice:nil];
-                [self updateStatus:@"Bluetooth off"];
-            } else {
-                [self refreshFromSystem];
-            }
-            [self updateButtonStates];
-        });
-    });
-}
-
-- (void)applyPower:(BOOL)on discoverable:(BOOL)disc
-{
-    [self runBluetoothctl:on ? @"power on" : @"power off" timeout:10.0];
-    if (on) {
-        [self runBluetoothctl:disc ? @"discoverable on" : @"discoverable off" timeout:5.0];
-    }
 }
 
 #pragma mark - Operations
 
-- (void)setOperation:(BTOperation)op status:(NSString *)status
-{
-    self.currentOperation = op;
-    [self updateButtonStates];
-    if (status) [self updateStatus:status];
-}
-
 - (BOOL)beginOperation:(BTOperation)op status:(NSString *)status
 {
     if (self.currentOperation != BTOperationIdle) {
-        [self updateStatus:@"Another operation is in progress"];
+        [self updateStatus:@"Please wait for the current operation to complete"];
         return NO;
     }
     self.currentOperation = op;
@@ -784,394 +541,310 @@ typedef NS_ENUM(NSInteger, BTOperation) {
     return YES;
 }
 
+/* Ends the operation and reads the new state, which the operation changed. */
 - (void)endOperationWithStatus:(NSString *)status
 {
     NSDebugLLog(@"gwcomp", @"Bluetooth: operation ended: %@", status);
     self.currentOperation = BTOperationIdle;
     [self updateStatus:status ?: @"Ready"];
     [self updateButtonStates];
-    /* Free discovered devices 30s after scan ends so user can still pair */
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 30LL * NSEC_PER_SEC),
-                   dispatch_get_main_queue(), ^{
-        if (self.currentOperation == BTOperationIdle) {
-            NSDebugLLog(@"gwcomp", @"Bluetooth: freeing discovered devices list");
-            [discoveredDevices release];
-            discoveredDevices = [[NSArray alloc] init];
-            [devicesTable reloadData];
-        }
-    });
-    [devicesTable reloadData];
+    [self queryBackendForgettingScan:NO];
 }
 
-- (void)endOperationWithError:(NSString *)error
+/* Runs one backend call off the main thread, then hands its message (nil
+   on success) back to the main thread. */
+- (void)runDeviceOperation:(BTOperation)op
+                    status:(NSString *)status
+                      call:(NSString *(^)(id<BluetoothBackend> be))call
+                      done:(NSString *)doneStatus
 {
-    NSLog(@"Bluetooth: OPERATION FAILED: %@", error);
-    self.currentOperation = BTOperationIdle;
-    [self updateStatus:error ?: @"Failed"];
-    [self updateButtonStates];
-}
-
-#pragma mark - Actions
-
-- (NSString *)promptForPIN:(NSString *)deviceName
-{
-    __block NSString *result = nil;
-    dispatch_semaphore_t sem = dispatch_semaphore_create(0);
-    dispatch_async(dispatch_get_main_queue(), ^{
-        /* Build a simple PIN entry panel */
-        NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 320, 140)
-                                                   styleMask:NSTitledWindowMask | NSClosableWindowMask
-                                                     backing:NSBackingStoreBuffered
-                                                       defer:NO];
-        [panel setTitle:[NSString stringWithFormat:@"Pair with %@", deviceName ?: @"Device"]];
-        [panel center];
-
-        NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 95, 280, 20)];
-        [label setBezeled:NO];
-        [label setEditable:NO];
-        [label setSelectable:NO];
-        [label setDrawsBackground:NO];
-        [label setStringValue:@"Enter the PIN shown on the device:"];
-        [label setFont:[NSFont systemFontOfSize:12]];
-        [[panel contentView] addSubview:label];
-        [label release];
-
-        NSTextField *input = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 55, 280, 24)];
-        [input setPlaceholderString:@"PIN code"];
-        [[panel contentView] addSubview:input];
-
-        NSButton *okButton = [[NSButton alloc] initWithFrame:NSMakeRect(130, 10, 80, 28)];
-        [okButton setTitle:@"Pair"];
-        [okButton setBezelStyle:NSRoundedBezelStyle];
-        [okButton setKeyEquivalent:@"\r"];
-        [okButton setTarget:NSApp];
-        [okButton setAction:@selector(stopModalWithCode:)];
-        [okButton setTag:NSModalResponseOK];
-        [[panel contentView] addSubview:okButton];
-
-        NSButton *cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(215, 10, 80, 28)];
-        [cancelButton setTitle:@"Cancel"];
-        [cancelButton setBezelStyle:NSRoundedBezelStyle];
-        [cancelButton setTarget:NSApp];
-        [cancelButton setAction:@selector(stopModalWithCode:)];
-        [cancelButton setTag:NSModalResponseCancel];
-        [[panel contentView] addSubview:cancelButton];
-
-        [panel setInitialFirstResponder:input];
-        NSInteger code = [NSApp runModalForWindow:panel];
-        [panel orderOut:nil];
-
-        if (code == NSModalResponseOK) {
-            result = [[input stringValue] copy];
-        }
-        [input release];
-        [okButton release];
-        [cancelButton release];
-        [panel release];
-        dispatch_semaphore_signal(sem);
+    if (![self beginOperation:op status:status]) {
+        return;
+    }
+    id<BluetoothBackend> be = backend;
+    dispatch_async(backendQueue, ^{
+        NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+        NSString *error = [call(be) copy];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (error != nil) {
+                NSLog(@"Bluetooth: %@", error);
+            }
+            [self endOperationWithStatus:error ?: doneStatus];
+            [error release];
+        });
+        [pool release];
     });
-    dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
-    dispatch_release(sem);
-    return [result autorelease];
 }
+
+#pragma mark - Power / Discoverable
+
+- (IBAction)settingChanged:(id)sender
+{
+    BOOL powerOn = ([powerCheckbox state] == NSOnState);
+    BOOL discOn = ([discoverableCheckbox state] == NSOnState);
+    BOOL powerChanged = (sender == powerCheckbox);
+    NSString *status = powerChanged ? (powerOn ? @"Turning Bluetooth on..." : @"Turning Bluetooth off...")
+                                    : (discOn ? @"Making this computer discoverable..." : @"Hiding this computer...");
+    if (![self beginOperation:BTOperationSwitching status:status]) {
+        /* The click already flipped the box; undo it, the state did not
+           change. */
+        [sender setState:[sender state] == NSOnState ? NSOffState : NSOnState];
+        return;
+    }
+    id<BluetoothBackend> be = backend;
+    dispatch_async(backendQueue, ^{
+        NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+        BOOL ok = powerChanged ? [be setPowered:powerOn] : [be setDiscoverable:discOn];
+        /* A controller takes a moment to power up or down; wait for it to
+           report the new state rather than show the old one again. */
+        for (int i = 0; ok && powerChanged && i < 10; i++) {
+            if ([[be adapterState] powered] == powerOn) {
+                break;
+            }
+            [NSThread sleepForTimeInterval:0.5];
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self endOperationWithStatus:ok ? nil : @"Bluetooth did not accept the change"];
+        });
+        [pool release];
+    });
+}
+
+#pragma mark - Pairing
 
 - (IBAction)pairDevice:(id)sender
 {
     (void)sender;
-    NSDictionary *dev = [self selectedDevice];
-    if (!dev) return;
-
-    NSString *addr = [dev objectForKey:@"address"];
-    NSString *name = [dev objectForKey:@"name"];
-    NSLog(@"Bluetooth: user initiated PAIR with %@ (%@)", name, addr);
-    if (![self beginOperation:BTOperationPairing status:[NSString stringWithFormat:@"Pairing with %@...", addr]])
+    BluetoothDevice *dev = [[[self selectedDevice] retain] autorelease];
+    if (!dev) {
         return;
-
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        /* Three attempts: Just Works, Confirm, then ask for PIN */
-        BOOL ok = NO;
-        int strategy;
-
-        for (strategy = 0; strategy < 3 && !ok; strategy++) {
-            NSTask *task = [[NSTask alloc] init];
-            [task setLaunchPath:@"/usr/bin/bluetoothctl"];
-            NSPipe *inPipe = [NSPipe pipe];
-            NSPipe *outPipe = [NSPipe pipe];
-            [task setStandardInput:inPipe];
-            [task setStandardOutput:outPipe];
-            [task setStandardError:[NSPipe pipe]];
-            [task launch];
-
-            NSFileHandle *inWrite = [inPipe fileHandleForWriting];
-
-            if (strategy == 0) {
-                [inWrite writeData:[@"agent NoInputNoOutput\n" dataUsingEncoding:NSUTF8StringEncoding]];
-                [NSThread sleepForTimeInterval:0.3];
-                [inWrite writeData:[[NSString stringWithFormat:@"pair %@\n", addr] dataUsingEncoding:NSUTF8StringEncoding]];
-                [NSThread sleepForTimeInterval:5.0];
-            } else if (strategy == 1) {
-                [inWrite writeData:[@"agent DisplayYesNo\n" dataUsingEncoding:NSUTF8StringEncoding]];
-                [NSThread sleepForTimeInterval:0.3];
-                [inWrite writeData:[[NSString stringWithFormat:@"pair %@\n", addr] dataUsingEncoding:NSUTF8StringEncoding]];
-                [NSThread sleepForTimeInterval:3.0];
-                [inWrite writeData:[@"yes\n" dataUsingEncoding:NSUTF8StringEncoding]];
-                [NSThread sleepForTimeInterval:2.0];
-            } else {
-                /* Ask user for PIN via dialog */
-                NSString *pin = [self promptForPIN:name];
-                if ([pin length] == 0) break;
-
-                [inWrite writeData:[@"agent KeyboardDisplay\n" dataUsingEncoding:NSUTF8StringEncoding]];
-                [NSThread sleepForTimeInterval:0.3];
-                [inWrite writeData:[[NSString stringWithFormat:@"pair %@\n", addr] dataUsingEncoding:NSUTF8StringEncoding]];
-                [NSThread sleepForTimeInterval:3.0];
-                [inWrite writeData:[[NSString stringWithFormat:@"%@\n", pin] dataUsingEncoding:NSUTF8StringEncoding]];
-                [NSThread sleepForTimeInterval:1.0];
-                [inWrite writeData:[@"yes\n" dataUsingEncoding:NSUTF8StringEncoding]];
-                [NSThread sleepForTimeInterval:1.0];
-            }
-
-            [inWrite writeData:[[NSString stringWithFormat:@"trust %@\n", addr] dataUsingEncoding:NSUTF8StringEncoding]];
-            [NSThread sleepForTimeInterval:0.3];
-            [inWrite writeData:[@"quit\n" dataUsingEncoding:NSUTF8StringEncoding]];
-            [inWrite closeFile];
-
-            NSData *outData = [[outPipe fileHandleForReading] readDataToEndOfFile];
-            [task waitUntilExit];
-            [task release];
-
-            NSString *output = [[[NSString alloc] initWithData:outData encoding:NSUTF8StringEncoding] autorelease];
-            ok = (output != nil &&
-                  [output rangeOfString:@"Failed" options:NSCaseInsensitiveSearch].location == NSNotFound &&
-                  [output rangeOfString:@"Error" options:NSCaseInsensitiveSearch].location == NSNotFound &&
-                  [output rangeOfString:@"Invalid" options:NSCaseInsensitiveSearch].location == NSNotFound);
-            NSLog(@"Bluetooth: pair strategy %d %s", strategy, ok ? "OK" : "FAIL");
-        }
-
+    }
+    NSLog(@"Bluetooth: pairing with %@ (%@)", [dev displayName], [dev address]);
+    if (![self beginOperation:BTOperationPairing
+                       status:[NSString stringWithFormat:@"Pairing with %@...", [dev displayName]]]) {
+        return;
+    }
+    id<BluetoothBackend> be = backend;
+    NSString *address = [dev address];
+    dispatch_async(backendQueue, ^{
+        NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+        BluetoothPairingStep *step = [[be pairDevice:address] retain];
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (ok) {
-                NSLog(@"Bluetooth: paired successfully with %@ (%@)", name, addr);
-                [self endOperationWithStatus:@"Paired successfully"];
-                self.currentOperation = BTOperationIdle;
-                [self refreshFromSystem];
-            } else {
-                NSLog(@"Bluetooth: PAIRING FAILED for %@ (%@)", name, addr);
-                [self endOperationWithError:@"Pairing failed"];
-            }
+            [self handlePairingStep:step device:dev];
+            [step release];
         });
+        [pool release];
     });
 }
+
+- (void)handlePairingStep:(BluetoothPairingStep *)step device:(BluetoothDevice *)dev
+{
+    NSString *reply = nil;
+    switch ([step state]) {
+    case BluetoothPairingSucceeded:
+        NSLog(@"Bluetooth: paired with %@ (%@)", [dev displayName], [dev address]);
+        [self endOperationWithStatus:[NSString stringWithFormat:@"Paired with %@", [dev displayName]]];
+        return;
+    case BluetoothPairingFailed:
+        NSLog(@"Bluetooth: pairing with %@ failed: %@", [dev address], [step message]);
+        [self endOperationWithStatus:[step message] ?: @"Pairing failed"];
+        return;
+    case BluetoothPairingNeedsAnswer:
+        /* No answer is a refusal, which the device is told rather than
+           left waiting. */
+        reply = [self askForPairingReply:step device:dev] ?: @"no";
+        [self updateStatus:[NSString stringWithFormat:@"Pairing with %@...", [dev displayName]]];
+        break;
+    case BluetoothPairingWaitingForDevice:
+        [self updateStatus:[NSString stringWithFormat:@"Type %@ on %@, then press Enter on it",
+                            [step passkey], [dev displayName]]];
+        break;
+    }
+    id<BluetoothBackend> be = backend;
+    NSString *address = [dev address];
+    dispatch_async(backendQueue, ^{
+        NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+        BluetoothPairingStep *next = [[be continuePairingWithDevice:address step:step reply:reply] retain];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self handlePairingStep:next device:dev];
+            [next release];
+        });
+        [pool release];
+    });
+}
+
+/* nil when the user cancels. */
+- (NSString *)askForPairingReply:(BluetoothPairingStep *)step device:(BluetoothDevice *)dev
+{
+    NSString *title = [NSString stringWithFormat:@"Pair with %@", [dev displayName]];
+    switch ([step method]) {
+    case BluetoothPairingMethodNumericComparison: {
+        NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+        [alert setMessageText:title];
+        [alert setInformativeText:[NSString stringWithFormat:
+            @"Does %@ show the number %@?", [dev displayName], [step passkey]]];
+        [alert addButtonWithTitle:@"Pair"];
+        [alert addButtonWithTitle:@"Cancel"];
+        return [alert runModal] == NSAlertFirstButtonReturn ? @"yes" : nil;
+    }
+    case BluetoothPairingMethodPasskeyEntry:
+        return [self promptForText:[NSString stringWithFormat:@"Enter the passkey %@ shows:", [dev displayName]]
+                             title:title
+                       placeholder:@"Passkey"];
+    default:
+        return [self promptForText:[NSString stringWithFormat:@"Enter the PIN for %@:", [dev displayName]]
+                             title:title
+                       placeholder:@"PIN code"];
+    }
+}
+
+- (NSString *)promptForText:(NSString *)message title:(NSString *)title placeholder:(NSString *)placeholder
+{
+    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 320, 140)
+                                                styleMask:NSTitledWindowMask | NSClosableWindowMask
+                                                  backing:NSBackingStoreBuffered
+                                                    defer:NO];
+    [panel setTitle:title];
+    [panel center];
+
+    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 95, 280, 20)];
+    [label setBezeled:NO];
+    [label setEditable:NO];
+    [label setSelectable:NO];
+    [label setDrawsBackground:NO];
+    [label setStringValue:message];
+    [label setFont:[NSFont systemFontOfSize:12]];
+    [[panel contentView] addSubview:label];
+    [label release];
+
+    NSTextField *input = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 55, 280, 24)];
+    [input setPlaceholderString:placeholder];
+    [[panel contentView] addSubview:input];
+
+    NSButton *okButton = [[NSButton alloc] initWithFrame:NSMakeRect(130, 10, 80, 28)];
+    [okButton setTitle:@"Pair"];
+    [okButton setBezelStyle:NSRoundedBezelStyle];
+    [okButton setKeyEquivalent:@"\r"];
+    [okButton setTarget:NSApp];
+    [okButton setAction:@selector(stopModalWithCode:)];
+    [okButton setTag:NSModalResponseOK];
+    [[panel contentView] addSubview:okButton];
+
+    NSButton *cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(215, 10, 80, 28)];
+    [cancelButton setTitle:@"Cancel"];
+    [cancelButton setBezelStyle:NSRoundedBezelStyle];
+    [cancelButton setTarget:NSApp];
+    [cancelButton setAction:@selector(stopModalWithCode:)];
+    [cancelButton setTag:NSModalResponseCancel];
+    [[panel contentView] addSubview:cancelButton];
+
+    [panel setInitialFirstResponder:input];
+    NSInteger code = [NSApp runModalForWindow:panel];
+    [panel orderOut:nil];
+
+    NSString *result = nil;
+    if (code == NSModalResponseOK) {
+        result = [[[input stringValue] copy] autorelease];
+    }
+    [input release];
+    [okButton release];
+    [cancelButton release];
+    [panel release];
+    return [result length] > 0 ? result : nil;
+}
+
+#pragma mark - Device Actions
 
 - (IBAction)connectDevice:(id)sender
 {
     (void)sender;
-    NSDictionary *dev = [self selectedDevice];
-    if (!dev) return;
-
-    NSString *addr = [dev objectForKey:@"address"];
-    NSString *name = [dev objectForKey:@"name"];
-    NSLog(@"Bluetooth: user initiated CONNECT to %@ (%@)", name, addr);
-    if (![self beginOperation:BTOperationConnecting status:[NSString stringWithFormat:@"Connecting to %@...", addr]])
+    BluetoothDevice *dev = [self selectedDevice];
+    if (!dev) {
         return;
-
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        NSString *result = [self runBluetoothctl:[NSString stringWithFormat:@"connect %@", addr] timeout:30.0];
-        BOOL ok = (result != nil && [result rangeOfString:@"Failed" options:NSCaseInsensitiveSearch].location == NSNotFound
-                   && [result rangeOfString:@"Unable" options:NSCaseInsensitiveSearch].location == NSNotFound);
-
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (ok) {
-                NSLog(@"Bluetooth: connected to %@ (%@)", name, addr);
-                [self endOperationWithStatus:@"Connected"];
-            } else {
-                NSLog(@"Bluetooth: CONNECTION FAILED to %@ (%@) - %@", name, addr, result ?: @"no output");
-                [self endOperationWithError:@"Connection failed"];
-            }
-        });
-    });
+    }
+    NSString *address = [dev address];
+    [self runDeviceOperation:BTOperationConnecting
+                      status:[NSString stringWithFormat:@"Connecting to %@...", [dev displayName]]
+                        call:^NSString *(id<BluetoothBackend> be) { return [be connectDevice:address]; }
+                        done:@"Connected"];
 }
 
 - (IBAction)disconnectDevice:(id)sender
 {
     (void)sender;
-    NSDictionary *dev = [self selectedDevice];
-    if (!dev) return;
-
-    NSString *addr = [dev objectForKey:@"address"];
-    NSString *name = [dev objectForKey:@"name"];
-    NSLog(@"Bluetooth: user initiated DISCONNECT from %@ (%@)", name, addr);
-    if (![self beginOperation:BTOperationDisconnecting status:[NSString stringWithFormat:@"Disconnecting %@...", addr]])
+    BluetoothDevice *dev = [self selectedDevice];
+    if (!dev) {
         return;
-
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        [self runBluetoothctl:[NSString stringWithFormat:@"disconnect %@", addr] timeout:10.0];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            NSLog(@"Bluetooth: disconnected from %@ (%@)", name, addr);
-            [self endOperationWithStatus:@"Disconnected"];
-        });
-    });
+    }
+    NSString *address = [dev address];
+    [self runDeviceOperation:BTOperationDisconnecting
+                      status:[NSString stringWithFormat:@"Disconnecting %@...", [dev displayName]]
+                        call:^NSString *(id<BluetoothBackend> be) { return [be disconnectDevice:address]; }
+                        done:@"Disconnected"];
 }
 
 - (IBAction)trustDevice:(id)sender
 {
     (void)sender;
-    NSDictionary *dev = [self selectedDevice];
-    if (!dev || self.currentOperation != BTOperationIdle) return;
-
-    NSString *addr = [dev objectForKey:@"address"];
-    NSString *name = [dev objectForKey:@"name"];
-    NSDictionary *info = [self parseDeviceInfo:addr];
-    BOOL trusted = ([[info objectForKey:@"Trusted"] rangeOfString:@"yes" options:NSCaseInsensitiveSearch].location != NSNotFound);
-    NSLog(@"Bluetooth: user initiated %@ %@ (%@)", trusted ? @"UNTRUST" : @"TRUST", name, addr);
-
-    [self updateStatus:trusted ? @"Untrusting..." : @"Trusting..."];
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        [self runBluetoothctl:trusted ? [NSString stringWithFormat:@"untrust %@", addr] : [NSString stringWithFormat:@"trust %@", addr] timeout:5.0];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            NSDebugLLog(@"gwcomp", @"Bluetooth: %@ %@", trusted ? @"untrusted" : @"trusted", addr);
-            [self updateDetailForDevice:[self selectedDevice]];
-            [self updateButtonStates];
-            [self updateStatus:trusted ? @"Untrusted" : @"Trusted"];
-        });
-    });
+    BluetoothDevice *dev = [self selectedDevice];
+    if (!dev) {
+        return;
+    }
+    NSString *address = [dev address];
+    BOOL trust = ![dev trusted];
+    [self runDeviceOperation:BTOperationChangingDevice
+                      status:@"Changing the device's setting..."
+                        call:^NSString *(id<BluetoothBackend> be) { return [be setDevice:address trusted:trust]; }
+                        done:@"Ready"];
 }
 
 - (IBAction)removeDevice:(id)sender
 {
     (void)sender;
-    NSDictionary *dev = [self selectedDevice];
-    if (!dev || self.currentOperation != BTOperationIdle) return;
-
-    NSString *addr = [dev objectForKey:@"address"];
-    NSString *name = [dev objectForKey:@"name"];
-    NSLog(@"Bluetooth: user initiated REMOVE of %@ (%@)", name, addr);
-    [self updateStatus:[NSString stringWithFormat:@"Removing %@...", addr]];
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        [self runBluetoothctl:[NSString stringWithFormat:@"remove %@", addr] timeout:10.0];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            NSLog(@"Bluetooth: removed %@ (%@)", name, addr);
-            [self refreshFromSystem];
-        });
-    });
+    BluetoothDevice *dev = [self selectedDevice];
+    if (!dev) {
+        return;
+    }
+    NSString *address = [dev address];
+    [self runDeviceOperation:BTOperationChangingDevice
+                      status:[NSString stringWithFormat:@"Removing %@...", [dev displayName]]
+                        call:^NSString *(id<BluetoothBackend> be) { return [be removeDevice:address]; }
+                        done:@"Removed"];
 }
 
 - (IBAction)startScan:(id)sender
 {
     (void)sender;
-    if (self.currentOperation != BTOperationIdle) {
-        NSDebugLLog(@"gwcomp", @"Bluetooth: scan blocked (op %ld)", (long)self.currentOperation);
-        [self updateStatus:@"Please wait for current operation to complete"];
+    if (![self beginOperation:BTOperationScanning
+                       status:[NSString stringWithFormat:@"Scanning for %.0f seconds...", BTScanSeconds]]) {
         return;
     }
-    NSLog(@"Bluetooth: starting scan for 12 seconds");
-    self.currentOperation = BTOperationScanning;
-    [scanButton setEnabled:NO];
     [scanSpinner startAnimation:nil];
-    [discoveredDevices release];
-    discoveredDevices = [[NSArray alloc] init];
-    [devicesTable reloadData];
-    [self updateButtonStates];
-    [self updateDetailForDevice:nil];
-    [self updateStatus:@"Scanning for 12 seconds..."];
-
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        /* Use interactive bluetoothctl with stdin pipe to keep D-Bus alive during scan */
-        NSTask *task = [[NSTask alloc] init];
-        [task setLaunchPath:@"/usr/bin/bluetoothctl"];
-        NSPipe *inPipe = [NSPipe pipe];
-        NSPipe *outPipe = [NSPipe pipe];
-        [task setStandardInput:inPipe];
-        [task setStandardOutput:outPipe];
-        [task setStandardError:[NSPipe pipe]];
-        [task launch];
-
-        /* Send scan command, wait 12s, then stop */
-        NSFileHandle *inWrite = [inPipe fileHandleForWriting];
-        [inWrite writeData:[@"scan on\n" dataUsingEncoding:NSUTF8StringEncoding]];
-        NSDebugLLog(@"gwcomp", @"Bluetooth: scan: scan on sent, waiting 12s...");
-        [NSThread sleepForTimeInterval:12.0];
-        [inWrite writeData:[@"devices\nscan off\nquit\n" dataUsingEncoding:NSUTF8StringEncoding]];
-        [inWrite closeFile];
-
-        /* Read all output */
-        NSData *outData = [[outPipe fileHandleForReading] readDataToEndOfFile];
-        [task waitUntilExit];
-        [task release];
-
-        /* Parse output for devices */
-        NSString *output = [[[NSString alloc] initWithData:outData encoding:NSUTF8StringEncoding] autorelease];
-        NSDebugLLog(@"gwcomp", @"Bluetooth: scan raw output (%.2000s)", [output UTF8String]);
-
-        /* Strip ANSI escape codes and parse Device lines */
-        NSMutableString *clean = [NSMutableString stringWithString:output ?: @""];
-        NSRange r;
-        while ((r = [clean rangeOfString:@"\033[" options:NSLiteralSearch]).location != NSNotFound) {
-            NSRange end = [clean rangeOfString:@"m" options:NSLiteralSearch
-                                        range:NSMakeRange(r.location, [clean length] - r.location)];
-            if (end.location != NSNotFound)
-                [clean deleteCharactersInRange:NSMakeRange(r.location, end.location - r.location + 1)];
-            else
-                break;
-        }
-        /* Also strip cursor movement escapes like [19P, [K */
-        while ((r = [clean rangeOfString:@"\033[" options:NSLiteralSearch]).location != NSNotFound) {
-            NSRange end = [clean rangeOfCharacterFromSet:[NSCharacterSet letterCharacterSet]
-                                                 options:NSLiteralSearch
-                                                   range:NSMakeRange(r.location, [clean length] - r.location)];
-            if (end.location != NSNotFound)
-                [clean deleteCharactersInRange:NSMakeRange(r.location, end.location - r.location + 1)];
-            else
-                break;
-        }
-
-        /* Parse all known devices from output */
-        NSMutableArray *found = [NSMutableArray array];
-        for (NSString *line in [clean componentsSeparatedByString:@"\n"]) {
-            NSScanner *sc = [NSScanner scannerWithString:line];
-            NSString *deviceTag = nil;
-            [sc scanString:@"Device" intoString:&deviceTag];
-            if (!deviceTag) continue;
-            NSString *addr = nil;
-            [sc scanUpToString:@" " intoString:&addr];
-            if ([addr length] == 0) continue;
-            [sc scanCharactersFromSet:[NSCharacterSet whitespaceCharacterSet] intoString:NULL];
-            NSString *name = nil;
-            if (![sc isAtEnd])
-                name = [[line substringFromIndex:[sc scanLocation]]
-                        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-            if (name == nil || [name length] == 0) name = addr;
-            [found addObject:[NSDictionary dictionaryWithObjectsAndKeys:addr, @"address", name, @"name", nil]];
-        }
-
-        /* Load current paired list to find new devices */
-        [self loadPairedDevices];
-        NSMutableArray *newDevices = [NSMutableArray array];
-        for (NSDictionary *d in found) {
-            BOOL alreadyPaired = NO;
-            for (NSDictionary *p in pairedDevices) {
-                if ([[d objectForKey:@"address"] isEqualToString:[p objectForKey:@"address"]]) {
-                    alreadyPaired = YES;
-                    break;
-                }
-            }
-            if (!alreadyPaired) {
-                [newDevices addObject:d];
-                /* Pre-fetch device info while still on background thread */
-                [self parseDeviceInfo:[d objectForKey:@"address"]];
-            }
-        }
-
+    id<BluetoothBackend> be = backend;
+    dispatch_async(backendQueue, ^{
+        NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+        NSArray *found = [[be scanForDevices:BTScanSeconds] retain];
         dispatch_async(dispatch_get_main_queue(), ^{
             [scanSpinner stopAnimation:nil];
+            NSMutableSet *pairedAddresses = [NSMutableSet set];
+            for (BluetoothDevice *d in pairedDevices) {
+                [pairedAddresses addObject:[d address]];
+            }
+            NSMutableArray *fresh = [NSMutableArray array];
+            for (BluetoothDevice *d in found) {
+                if (![d paired] && ![pairedAddresses containsObject:[d address]]) {
+                    [fresh addObject:d];
+                }
+            }
+            NSLog(@"Bluetooth: scan found %lu new device(s), %lu in all",
+                  (unsigned long)[fresh count], (unsigned long)[found count]);
             [discoveredDevices release];
-            discoveredDevices = [newDevices retain];
-            NSLog(@"Bluetooth: scan found %lu new, %lu total known",
-                  (unsigned long)[newDevices count], (unsigned long)[found count]);
+            discoveredDevices = [fresh copy];
             [devicesTable reloadData];
-            [self updateButtonStates];
-            self.currentOperation = BTOperationIdle;
-            [self updateStatus:@"Scan complete"];
+            [found release];
+            [self endOperationWithStatus:[fresh count] > 0 ? @"Scan complete" : @"No new devices found"];
         });
+        [pool release];
     });
 }
 
@@ -1180,69 +853,30 @@ typedef NS_ENUM(NSInteger, BTOperation) {
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView
 {
     (void)tableView;
-    if (self.currentOperation == BTOperationScanning)
-        return [discoveredDevices count];
-    return [pairedDevices count] + [discoveredDevices count];
-}
-
-- (NSString *)_typeLabelForInfo:(NSDictionary *)info
-{
-    NSString *classStr = [info objectForKey:@"Class"];
-    if ([classStr length] > 0) {
-        NSScanner *sc = [NSScanner scannerWithString:classStr];
-        unsigned int classVal = 0;
-        [sc scanHexInt:&classVal];
-        unsigned int major = (classVal >> 8) & 0x1F;
-        NSString *type;
-        switch (major) {
-            case 0x01: type = @"Computer"; break;
-            case 0x02: type = @"Phone"; break;
-            case 0x03: type = @"Network"; break;
-            case 0x04: type = @"Audio"; break;
-            case 0x05: type = @"Peripheral"; break;
-            case 0x06: type = @"Imaging"; break;
-            case 0x07: type = @"Wearable"; break;
-            case 0x08: type = @"Toy"; break;
-            case 0x09: type = @"Health"; break;
-            default: type = [NSString stringWithFormat:@"Other(%d)", major]; break;
-        }
-        return type;
-    }
-    return @"Unknown";
+    return (NSInteger)([pairedDevices count] + [discoveredDevices count]);
 }
 
 - (id)tableView:(NSTableView *)tableView objectValueForTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row
 {
     (void)tableView;
     (void)tableColumn;
-    if (self.currentOperation == BTOperationScanning) {
-        if (row < 0 || (NSUInteger)row >= [discoveredDevices count]) return @"";
-        NSDictionary *d = [discoveredDevices objectAtIndex:row];
-        NSString *n = [d objectForKey:@"name"];
-        NSString *a = [d objectForKey:@"address"];
-        return [NSString stringWithFormat:@"%@ (%@)", n ?: a, a];
+    if (row < 0) {
+        return @"";
     }
-    /* Show paired devices first, then discovered unpaired devices */
-    if ((NSUInteger)row < [pairedDevices count]) {
-        NSDictionary *d = [pairedDevices objectAtIndex:row];
-        NSString *addr = [d objectForKey:@"address"];
-        NSString *name = [d objectForKey:@"name"];
-        NSDictionary *info = [self parseDeviceInfo:addr];
-        BOOL connected = ([[info objectForKey:@"Connected"] rangeOfString:@"yes" options:NSCaseInsensitiveSearch].location != NSNotFound);
-        NSString *icon = [self _typeLabelForInfo:info];
-        if ([icon length] > 0) icon = [icon stringByAppendingString:@" "];
-        return [NSString stringWithFormat:@"%@%@ %@ (%@)", icon, connected ? @"●" : @"○", name ?: addr, addr];
+    NSUInteger urow = (NSUInteger)row;
+    BOOL discovered = (urow >= [pairedDevices count]);
+    if (discovered) {
+        urow -= [pairedDevices count];
+        if (urow >= [discoveredDevices count]) {
+            return @"";
+        }
     }
-    /* Discovered (unpaired) devices */
-    NSUInteger idx = row - [pairedDevices count];
-    if (idx >= [discoveredDevices count]) return @"";
-    NSDictionary *d = [discoveredDevices objectAtIndex:idx];
-    NSString *n = [d objectForKey:@"name"];
-    NSString *a = [d objectForKey:@"address"];
-    NSDictionary *info = [self parseDeviceInfo:a];
-    NSString *icon = [self _typeLabelForInfo:info];
-    if ([icon length] > 0) icon = [icon stringByAppendingString:@" "];
-    return [NSString stringWithFormat:@"%@+ %@ (%@)", icon, n ?: a, a];
+    BluetoothDevice *d = discovered ? [discoveredDevices objectAtIndex:urow] : [pairedDevices objectAtIndex:urow];
+    NSString *kind = [d kind] ? [[d kind] stringByAppendingString:@" "] : @"";
+    /* A paired device shows whether it is connected, a found one that it
+       can be added. */
+    NSString *mark = discovered ? @"+" : ([d connected] ? @"●" : @"○");
+    return [NSString stringWithFormat:@"%@%@ %@ (%@)", kind, mark, [d displayName], [d address]];
 }
 
 - (void)tableViewSelectionDidChange:(NSNotification *)notification
