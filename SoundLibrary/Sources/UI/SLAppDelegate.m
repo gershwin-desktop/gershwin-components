@@ -5,6 +5,7 @@
  */
 
 #import "SLAppDelegate.h"
+#import "PlayerAsync.h"
 #import "SLLibraryStore.h"
 #import "SLLibrary.h"
 #import "SLLibraryFormat.h"
@@ -231,7 +232,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
         }
     }
     _checkingFiles = YES;
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
+    PlayerRunInBackground(^{
         NSFileManager *fm = [[NSFileManager alloc] init];
         NSMutableIndexSet *gone = [NSMutableIndexSet indexSet];
         [paths enumerateObjectsUsingBlock:^(NSString *path, NSUInteger i, BOOL *stop) {
@@ -239,7 +240,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
                 [gone addIndex:i];
             }
         }];
-        dispatch_async(dispatch_get_main_queue(), ^{
+        PlayerRunOnMainThread(^{
             BOOL changed = NO;
             for (NSUInteger i = 0; i < [tracks count]; i++) {
                 SLTrack *t = tracks[i];
@@ -364,9 +365,9 @@ static BOOL fileExists(NSString *path)
     // background and the songs follow their files at the end
     _organizing = YES;
     [_mainWindow showActivity:[NSString stringWithFormat:@"Organizing %lu files...", (unsigned long)[plan count]]];
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+    PlayerRunInBackground(^{
         NSArray *done = SLPerformFileMoves(plan, folder);
-        dispatch_async(dispatch_get_main_queue(), ^{
+        PlayerRunOnMainThread(^{
             self->_organizing = NO;
             NSUInteger applied = SLApplyFileMoves([self->_store library], done);
             [self->_mainWindow showActivity:nil];

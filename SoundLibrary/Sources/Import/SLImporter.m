@@ -5,6 +5,7 @@
  */
 
 #import "SLImporter.h"
+#import "PlayerAsync.h"
 #import "SLLibrary.h"
 #import "SLPlaylist.h"
 #import "SLTrack.h"
@@ -236,13 +237,13 @@ static const NSUInteger kBatchSize = 25;
                 [batch removeAllObjects];
                 [artwork removeAllObjects];
                 NSUInteger doneNow = done;
-                dispatch_async(dispatch_get_main_queue(), ^{
+                PlayerRunOnMainThread(^{
                     [self deliver:items artwork:pictures playlist:playlist done:doneNow of:total];
                 });
             }
         }
     }
-    dispatch_async(dispatch_get_main_queue(), ^{
+    PlayerRunOnMainThread(^{
         [self finishJobWithFailures:failures];
     });
 }
