@@ -444,6 +444,8 @@ gscr_alert_for_report (GSCrashReport *report)
 {
   [_tableView reloadData];
   [_emptyHint setHidden:([_reports count] > 0)];
+  // Stripes behind the message would read as blank rows.
+  [_tableView setUsesAlternatingRowBackgroundColors:[_emptyHint isHidden]];
   [self tableViewSelectionDidChange:nil];
 }
 
