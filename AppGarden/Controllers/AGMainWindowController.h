@@ -8,8 +8,8 @@
 
 @class AGFeedLoader, AGImageCache, AGInstaller;
 
-/* The single window: sidebar on the left, the top bar with the back arrow
-   and the search field, the optional status banner and the page stack on
+/* The single window: the toolbar with the back arrow and the search field,
+   the sidebar on the left, the optional status banner and the page stack on
    the right. Also the target of every catalog and navigation menu item. */
 @interface AGMainWindowController : NSWindowController
 

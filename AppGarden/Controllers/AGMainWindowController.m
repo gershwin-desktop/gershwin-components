@@ -19,7 +19,7 @@
 #import "AGSearchIndex.h"
 #import "AGCategoryNames.h"
 #import "AGDiscoverOrder.h"
-#import "AGColors.h"
+#import "AGToolbar.h"
 #import "AppearanceMetrics.h"
 
 /* Not the first name this was saved under: windows saved at an older, wider
@@ -37,7 +37,6 @@ static const CGFloat kAGMinimumHeight = 480.0;
 /* Wide enough for the longest category names ("Video Conferencing",
  * "Graphics & Design") next to a four-digit count and the scroller. */
 static const CGFloat kAGSidebarWidth = 230.0;
-static const CGFloat kAGTopBarHeight = 52.0;
 static const CGFloat kAGSearchFieldWidth = 240.0;
 /* An image-only button is a square, not the 100 points a titled button
    wants: the chevron is 16 points like every other glyph in the app, and
@@ -105,36 +104,7 @@ static NSImage *AGBackArrowImage(void)
 
 @end
 
-#pragma mark - Top bar and page container
-
-/* A subtle vertical gradient (lighter at the top, so it reads as a surface
-   the window's frame continues into rather than a stripe painted on the
-   content), with a one-point separator at the bottom edge. Same treatment
-   as FMRackNew's FMBarView and Player's PlayerBarView. */
-@interface AGTopBarView : NSView
-@end
-
-@implementation AGTopBarView
-
-- (BOOL)isOpaque
-{
-  return YES;
-}
-
-- (void)drawRect:(NSRect)dirtyRect
-{
-  (void)dirtyRect;
-  NSRect b = [self bounds];
-  NSGradient *g = [[NSGradient alloc]
-      initWithStartingColor:AGTopBarGradientBottomColor()
-                endingColor:AGTopBarGradientTopColor()];
-  [g drawInRect:b angle:90.0];
-
-  [[NSColor gridColor] set];
-  NSRectFill(NSMakeRect(0.0, 0.0, NSWidth(b), 1.0));
-}
-
-@end
+#pragma mark - Page container
 
 /* Escape anywhere in the page area pops the navigation stack. The page views
    do not know about the stack, so the container turns the key into an
@@ -351,7 +321,7 @@ static NSImage *AGBackArrowImage(void)
   BOOL _bannerVisible;
   NSSplitView *_splitView;
   NSView *_contentArea;
-  AGTopBarView *_topBar;
+  AGToolbar *_toolbar;
   NSButton *_backButton;
   NSSearchField *_searchField;
   AGSearchFieldEditor *_searchFieldEditor;
@@ -387,9 +357,15 @@ static NSImage *AGBackArrowImage(void)
       _toolkitCategoriesShown = [self showsToolkitCategories];
 
       [window setTitle:NSLocalizedString(@"AppGarden", @"")];
-      [window setMinSize:NSMakeSize(kAGMinimumWidth, kAGMinimumHeight)];
       [window setReleasedWhenClosed:NO];
       [window setDelegate:self];
+      /* The toolbar goes in before the saved frame is restored, which
+         already has the toolbar's room in it. */
+      [self buildToolbar];
+      /* Set only now: adding the toolbar raises a minimum set before it by
+         the toolbar's height, and the minimum is meant for the whole
+         window, toolbar included. */
+      [window setMinSize:NSMakeSize(kAGMinimumWidth, kAGMinimumHeight)];
       [window center];
       [window setFrameAutosaveName:kAGWindowFrameAutosaveName];
 
@@ -441,7 +417,6 @@ static NSImage *AGBackArrowImage(void)
   [_splitView adjustSubviews];
   [contentView addSubview:_splitView];
 
-  [self buildTopBar];
 
   _banner = [[AGStatusBannerController alloc] init];
   [_banner setTarget:self];
@@ -455,16 +430,9 @@ static NSImage *AGBackArrowImage(void)
   [self layoutContentArea];
 }
 
-- (void)buildTopBar
+- (void)buildToolbar
 {
-  NSRect areaBounds = [_contentArea bounds];
-  _topBar = [[AGTopBarView alloc] initWithFrame:NSMakeRect(0.0, NSHeight(areaBounds) - kAGTopBarHeight,
-                                                           NSWidth(areaBounds), kAGTopBarHeight)];
-  [_topBar setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
-  [_contentArea addSubview:_topBar];
-
-  CGFloat buttonY = floor((kAGTopBarHeight - kAGBackButtonSide) / 2.0);
-  _backButton = [[NSButton alloc] initWithFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, buttonY,
+  _backButton = [[NSButton alloc] initWithFrame:NSMakeRect(0.0, 0.0,
                                                            kAGBackButtonSide, kAGBackButtonSide)];
   [_backButton setBezelStyle:NSRoundedBezelStyle];
   /* The arrow is the whole control, so nothing is drawn but the arrow. The
@@ -484,12 +452,8 @@ static NSImage *AGBackArrowImage(void)
   /* A button in a bar is not in the Tab loop: the search field is, and
      Tab from there goes into the grid. */
   [_backButton setRefusesFirstResponder:YES];
-  [_backButton setAutoresizingMask:NSViewMaxXMargin];
-  [_topBar addSubview:_backButton];
 
-  CGFloat fieldY = floor((kAGTopBarHeight - METRICS_TEXT_INPUT_FIELD_HEIGHT) / 2.0);
-  NSRect fieldFrame = NSMakeRect(NSWidth(areaBounds) - METRICS_CONTENT_SIDE_MARGIN - kAGSearchFieldWidth,
-                                 fieldY, kAGSearchFieldWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
+  NSRect fieldFrame = NSMakeRect(0.0, 0.0, kAGSearchFieldWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
   /* The Eau theme draws NSSearchField with its own magnifier and clear
    * button; without that theme hook a plain rounded text field is the
    * closest look, as Build's catalog does. */
@@ -510,18 +474,26 @@ static NSImage *AGBackArrowImage(void)
   [_searchField setFont:METRICS_FONT_SYSTEM_REGULAR_13];
   [_searchField setTarget:self];
   [_searchField setAction:@selector(searchChanged:)];
-  [_searchField setAutoresizingMask:NSViewMinXMargin];
   [[NSNotificationCenter defaultCenter] addObserver:self
                                            selector:@selector(searchChanged:)
                                                name:NSControlTextDidChangeNotification
                                              object:_searchField];
-  [_topBar addSubview:_searchField];
+
+  _toolbar = [[AGToolbar alloc] initWithBackButton:_backButton searchField:_searchField];
+  /* Adding a toolbar grows the window by its height to keep the content
+     size; putting the frame back makes the toolbar take its room from the
+     page area instead, as the bar it replaces did, so the window opens at
+     the size it always had. */
+  NSWindow *window = [self window];
+  NSRect frame = [window frame];
+  [window setToolbar:[_toolbar toolbar]];
+  [window setFrame:frame display:NO];
 }
 
 - (void)layoutContentArea
 {
   NSRect bounds = [_contentArea bounds];
-  CGFloat top = NSHeight(bounds) - kAGTopBarHeight;
+  CGFloat top = NSHeight(bounds);
   NSView *bannerView = [_banner view];
   if (_bannerVisible)
     {
@@ -803,7 +775,7 @@ static NSImage *AGBackArrowImage(void)
     }
   [_rootGridPage setEmptyMessage:emptyMessage];
   [_rootGridPage setApps:apps];
-  [self updateTopBar];
+  [self updateToolbar];
 }
 
 - (void)showRootPage
@@ -842,12 +814,12 @@ static NSImage *AGBackArrowImage(void)
   [_searchField setNextKeyView:[self currentGridView]];
   if ([self currentGridView] == nil)
     [[self window] makeFirstResponder:_pageContainer];
-  [self updateTopBar];
+  [self updateToolbar];
 }
 
-- (void)updateTopBar
+- (void)updateToolbar
 {
-  /* Nothing names the page in the bar any more: the sidebar selection says
+  /* Nothing names the page in the toolbar: the sidebar selection says
      which scope is open and the window title says which app this is, so a
      third copy of the name between the back arrow and the search field
      was saying the same thing twice. */
@@ -917,6 +889,10 @@ static NSImage *AGBackArrowImage(void)
 - (void)focusSearchField:(id)sender
 {
   (void)sender;
+  /* Find has to land in the field even when the user hid the toolbar. */
+  NSToolbar *toolbar = [[self window] toolbar];
+  if (![toolbar isVisible])
+    [toolbar setVisible:YES];
   [[self window] makeFirstResponder:_searchField];
 }
 

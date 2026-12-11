@@ -92,3 +92,16 @@ t_AGRiskAdviser_OBJC_FILES += ../../Models/AGRiskAdviser.m \
 ../../Services/AGGitHubInfo.m_FILE_FLAGS += $(AG_ARCFLAGS)
 
 t_AGGitHubInfo_OBJC_FILES += ../../Services/AGGitHubInfo.m $(AG_APP_SOURCES)
+
+# --- the main window's toolbar (appended; above stays untouched) ---
+# The only AppKit tool here: it builds the toolbar items, so it links the
+# gui library and runs with DISPLAY set.
+
+ADDITIONAL_INCLUDE_DIRS += -I../../Controllers
+# GUI tools start in the plain theme (GSTestPlainTheme.h says why)
+ADDITIONAL_INCLUDE_DIRS += -I../../../Tests
+
+../../Controllers/AGToolbar.m_FILE_FLAGS += $(AG_ARCFLAGS)
+
+t_AGToolbar_OBJC_FILES += ../../Controllers/AGToolbar.m
+t_AGToolbar_TOOL_LIBS += -lgnustep-gui

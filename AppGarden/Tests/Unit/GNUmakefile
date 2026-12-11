@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  t_AGCategoryNames t_AGDiscoverOrder t_AGDownloadResolver t_AGFeedLoader t_AGFeedParser t_AGGitHubInfo t_AGGridLayout t_AGInstallRegistry t_AGInstallTask t_AGLicenseFormatter t_AGRiskAdviser t_AGSearchIndex
+TEST_TOOL_NAME =  t_AGCategoryNames t_AGDiscoverOrder t_AGDownloadResolver t_AGFeedLoader t_AGFeedParser t_AGGitHubInfo t_AGGridLayout t_AGInstallRegistry t_AGInstallTask t_AGLicenseFormatter t_AGRiskAdviser t_AGSearchIndex t_AGToolbar
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
@@ -33,6 +33,7 @@ t_AGInstallTask_OBJC_FILES=t_AGInstallTask.m
 t_AGLicenseFormatter_OBJC_FILES=t_AGLicenseFormatter.m
 t_AGRiskAdviser_OBJC_FILES=t_AGRiskAdviser.m
 t_AGSearchIndex_OBJC_FILES=t_AGSearchIndex.m
+t_AGToolbar_OBJC_FILES=t_AGToolbar.m
 
 -include GNUmakefile.preamble
 -include make-check.mak

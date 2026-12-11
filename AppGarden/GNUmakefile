@@ -33,6 +33,7 @@ AppGarden_OBJC_FILES = \
   Services/AGInstallRegistry.m \
   Controllers/AGAppDelegate.m \
   Controllers/AGMainWindowController.m \
+  Controllers/AGToolbar.m \
   Controllers/AGSidebarController.m \
   Controllers/AGGridViewController.m \
   Controllers/AGDetailViewController.m \

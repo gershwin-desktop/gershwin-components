@@ -6,7 +6,7 @@
 
 #import <AppKit/AppKit.h>
 
-/* The slim strip under the top bar that tells the user the catalog on screen
+/* The slim strip under the toolbar that tells the user the catalog on screen
    is stale or could not be fetched, with one Retry button. The window
    controller decides when it is shown; this only draws it and reports the
    click. */

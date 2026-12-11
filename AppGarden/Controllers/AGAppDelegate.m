@@ -113,6 +113,11 @@ static NSString *const kAGHelpURLString =
   [viewMenu addItem:[NSMenuItem separatorItem]];
   [self addItemTitled:NSLocalizedString(@"Reload Catalog", @"")
                action:@selector(reloadCatalog:) key:@"r" modifiers:NSCommandKeyMask toMenu:viewMenu];
+  [viewMenu addItem:[NSMenuItem separatorItem]];
+  /* Sent to the window, which titles it Hide or Show Toolbar as fits. */
+  [self addItemTitled:NSLocalizedString(@"Hide Toolbar", @"")
+               action:@selector(toggleToolbarShown:) key:@"t"
+            modifiers:(NSCommandKeyMask | NSAlternateKeyMask) toMenu:viewMenu];
 
   NSMenu *goMenu = [self submenuTitled:NSLocalizedString(@"Go", @"") inMenu:mainMenu];
   [self addItemTitled:NSLocalizedString(@"Back", @"")

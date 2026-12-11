@@ -146,8 +146,9 @@
 
 /* --------------------------------------------------------- Controllers */
 
-/* Top bar and banner (AGMainWindowController, AGStatusBannerController).
- * "Back" is the tooltip and the identity of the top bar's arrow, which
+/* Toolbar and banner (AGMainWindowController, AGToolbar,
+ * AGStatusBannerController). "Back" is the tooltip, the toolbar item's
+ * label and the identity of the toolbar's arrow, which
  * draws no text. The banner's first %@ is the fetch date, the second the
  * download error. */
 "Back" = "Back";
@@ -200,6 +201,7 @@
 "Find" = "Find";
 "View" = "View";
 "Reload Catalog" = "Reload Catalog";
+"Hide Toolbar" = "Hide Toolbar";
 "Go" = "Go";
 "Window" = "Window";
 "Minimize" = "Minimize";
