@@ -242,9 +242,16 @@ static const CGFloat kHintHeight = 40.0;
 
 - (void)setHint:(NSTextField *)hint text:(NSString *)text
 {
+  id list = [(NSScrollView *)[hint superview] documentView];
+
   [hint setStringValue: text ? text : @""];
   [hint setHidden: text == nil];
   [hint setNeedsDisplay: YES];
+  /* Stripes behind the message would read as blank rows */
+  if ([list isKindOfClass: [NSTableView class]])
+    {
+      [list setUsesAlternatingRowBackgroundColors: text == nil];
+    }
 }
 
 - (void)updateEmptyHints
