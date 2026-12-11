@@ -153,6 +153,10 @@ to the SYSTEM domain unless noted.
   memory with zlib (Books never unpacks a book to disk and needs no `unzip`):
   stored and deflated files, names leaving the container, damaged data.
   `gmake`, then `./obj/t_EPUBArchive`, headless.
+- `Books/Tests/Bookshelf/`: `t_BookshelfLayout` (where the covers stand)
+  and `t_CoverThumbnails` (the small cover copies the shelf keeps in
+  Application Support/Books/Shelf Covers, so a launch decodes no full
+  covers): `gmake`, then run `./obj/t_*`, headless.
 - `gershwin-session/Tests/`: which supervised apps keep the session's OOM
   protection (`SessionOOM.c`) and the write into `/proc/self/oom_score_adj`:
   `gnustep-tests --sequential .` there, headless.
