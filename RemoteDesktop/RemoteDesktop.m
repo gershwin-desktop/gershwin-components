@@ -302,6 +302,8 @@
 - (void)updateEmptyListHint
 {
     [emptyListHint setHidden:([discoveredServices count] > 0)];
+    // Stripes behind the message would read as blank rows.
+    [servicesTable setUsesAlternatingRowBackgroundColors:[emptyListHint isHidden]];
 }
 
 - (void)createMenu
