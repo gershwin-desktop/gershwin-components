@@ -30,9 +30,9 @@
 NSString *const SLTrackIDsPboardType = @"io.github.gershwin-desktop.SoundLibrary.TrackIDs";
 NSString *const SLPlaylistsPboardType = @"io.github.gershwin-desktop.SoundLibrary.Playlists";
 
-static const CGFloat kTopBarHeight = 64.0;
 static const CGFloat kBottomBarHeight = 30.0;
 static const CGFloat kSourceWidth = 190.0;
+static const CGFloat kWindowMinWidth = 840.0;
 static NSString *const kViewModesKey = @"SoundLibraryViewModes";
 static const CGFloat kFlowCaptionHeight = 34;
 static NSString *const kPaneFractionsKey = @"SoundLibraryPaneFractions";
@@ -43,14 +43,20 @@ static const CGFloat kMinGridHeight = 190;
 static const CGFloat kMinShowsHeight = 60;
 static const CGFloat kMinListHeight = 80;
 static const CGFloat kBrowserHeight = 150.0;
+// The status display's width until the toolbar sizes it, and its height:
+// a toolbar shows no view taller than 32 points
 static const CGFloat kDisplayWidth = 400.0;
+static const CGFloat kDisplayHeight = 32.0;
+// The round buttons, play the largest, as tall as the toolbar allows
+static const CGFloat kPlayDiameter = 32.0;
+static const CGFloat kSkipDiameter = 26.0;
 static const NSTimeInterval kSubtitleInterval = 3.0;
 
 @implementation SLSourceItem
 @end
 
-// The colors of AppGarden's top bar, so the windows of the desktop
-// share one surface
+// The colors the theme draws toolbars with, so the bottom bar and the
+// divider match the toolbar above them
 static NSColor *SLBarGradientBottomColor(void)
 {
     return [NSColor colorWithCalibratedWhite:0.82 alpha:1.0];
@@ -61,7 +67,7 @@ static NSColor *SLBarGradientTopColor(void)
     return [NSColor colorWithCalibratedWhite:0.92 alpha:1.0];
 }
 
-@implementation SLBarView
+@implementation SLBottomBarView
 
 - (BOOL)isOpaque
 {
@@ -271,18 +277,22 @@ static NSString *SLSafeExportName(NSString *name)
                                                     | NSMiniaturizableWindowMask | NSResizableWindowMask
                                             backing:NSBackingStoreBuffered defer:NO];
     [_window setTitle:@"SoundLibrary"];
-    [_window setMinSize:NSMakeSize(720, 420)];
+    // Narrow enough to keep beside other work, wide enough for every
+    // toolbar item with the status display at its narrowest
+    [_window setMinSize:NSMakeSize(kWindowMinWidth, 420)];
     [_window setDelegate:self];
     [_window setReleasedWhenClosed:NO];
     [_window setFrameAutosaveName:@"SoundLibraryMainWindow"];
     NSView *content = [_window contentView];
     NSRect b = [content bounds];
 
-    [self buildTopBarIn:content bounds:b];
+    [self buildToolbarControls];
+    [_window setToolbar:[self makeToolbar]];
+    b = [content bounds];
     [self buildBottomBarIn:content bounds:b];
 
     _splitView = [[NSSplitView alloc] initWithFrame:NSMakeRect(0, kBottomBarHeight, NSWidth(b),
-                                                               NSHeight(b) - kTopBarHeight - kBottomBarHeight)];
+                                                               NSHeight(b) - kBottomBarHeight)];
     [_splitView setVertical:YES];
     [_splitView setDelegate:self];
     [_splitView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
@@ -346,31 +356,17 @@ static NSString *SLSafeExportName(NSString *name)
     [self layoutContent];
 }
 
-- (void)buildTopBarIn:(NSView *)content bounds:(NSRect)b
+// The controls of the toolbar; its items show them (see +Toolbar)
+- (void)buildToolbarControls
 {
-    SLBarView *bar = [[SLBarView alloc] initWithFrame:NSMakeRect(0, NSHeight(b) - kTopBarHeight,
-                                                                 NSWidth(b), kTopBarHeight)];
-    [bar setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
-    _topBar = bar;
-    [content addSubview:bar];
-
-    _previousButton = [self transportButton:@"previous" diameter:30 action:@selector(previousTrack:)
+    _previousButton = [self transportButton:@"previous" diameter:kSkipDiameter action:@selector(previousTrack:)
                                     toolTip:@"Previous song"];
-    [_previousButton setFrameOrigin:NSMakePoint(14, 17)];
-    _playButton = [self transportButton:@"play" diameter:38 action:@selector(playPause:)
+    _playButton = [self transportButton:@"play" diameter:kPlayDiameter action:@selector(playPause:)
                                 toolTip:@"Play"];
-    [_playButton setFrameOrigin:NSMakePoint(48, 13)];
-    _nextButton = [self transportButton:@"next" diameter:30 action:@selector(nextTrack:)
+    _nextButton = [self transportButton:@"next" diameter:kSkipDiameter action:@selector(nextTrack:)
                                 toolTip:@"Next song"];
-    [_nextButton setFrameOrigin:NSMakePoint(90, 17)];
-    [bar addSubview:_previousButton];
-    [bar addSubview:_playButton];
-    [bar addSubview:_nextButton];
 
-    NSImageView *low = [[NSImageView alloc] initWithFrame:NSMakeRect(132, 25, 14, 14)];
-    [low setImage:[SLGlyphs imageNamed:@"volumeLow" size:14 color:nil]];
-    [bar addSubview:low];
-    _volumeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(148, 23, 84, 18)];
+    _volumeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, 84, 18)];
     [[_volumeSlider cell] setControlSize:NSSmallControlSize];
     [_volumeSlider setMinValue:0];
     [_volumeSlider setMaxValue:1];
@@ -379,28 +375,20 @@ static NSString *SLSafeExportName(NSString *name)
     [_volumeSlider setAction:@selector(volumeChanged:)];
     [_volumeSlider setContinuous:YES];
     [_volumeSlider setToolTip:@"Volume"];
-    [bar addSubview:_volumeSlider];
-    NSImageView *high = [[NSImageView alloc] initWithFrame:NSMakeRect(234, 25, 14, 14)];
-    [high setImage:[SLGlyphs imageNamed:@"volumeHigh" size:14 color:nil]];
-    [bar addSubview:high];
 
-    _display = [[SLStatusDisplay alloc] initWithFrame:NSMakeRect(floor((NSWidth(b) - kDisplayWidth) / 2), 8,
-                                                                 kDisplayWidth, kTopBarHeight - 16)];
-    [_display setAutoresizingMask:NSViewMinXMargin | NSViewMaxXMargin];
+    _display = [[SLStatusDisplay alloc] initWithFrame:NSMakeRect(0, 0, kDisplayWidth, kDisplayHeight)];
+    [_display setSlim:YES];
     [_display setDelegate:self];
-    [bar addSubview:_display];
 
-    _searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(NSWidth(b) - 174, 21, 160,
+    _searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(0, 0, 160,
                                                                    METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-    [_searchField setAutoresizingMask:NSViewMinXMargin];
     [_searchField setTarget:self];
     [_searchField setAction:@selector(searchChanged:)];
     [_searchField setDelegate:self];
     [[_searchField cell] setPlaceholderString:@"Search"];
     [[_searchField cell] setSearchMenuTemplate:[self searchMenu]];
-    [bar addSubview:_searchField];
 
-    _viewModeControl = [[NSSegmentedControl alloc] initWithFrame:NSMakeRect(NSWidth(b) - 320, 20, 126, 24)];
+    _viewModeControl = [[NSSegmentedControl alloc] initWithFrame:NSMakeRect(0, 0, 126, 24)];
     [_viewModeControl setSegmentCount:4];
     NSArray *glyphs = @[@"viewList", @"viewAlbum", @"viewGrid", @"viewFlow"];
     NSArray *tips = @[@"As a list", @"As a list by album", @"As album covers", @"In Album Flow"];
@@ -412,13 +400,11 @@ static NSString *SLSafeExportName(NSString *name)
     }
     [_viewModeControl setTarget:self];
     [_viewModeControl setAction:@selector(viewModeChanged:)];
-    [_viewModeControl setAutoresizingMask:NSViewMinXMargin];
-    [bar addSubview:_viewModeControl];
 }
 
 - (void)buildBottomBarIn:(NSView *)content bounds:(NSRect)b
 {
-    SLBarView *bar = [[SLBarView alloc] initWithFrame:NSMakeRect(0, 0, NSWidth(b), kBottomBarHeight)];
+    SLBottomBarView *bar = [[SLBottomBarView alloc] initWithFrame:NSMakeRect(0, 0, NSWidth(b), kBottomBarHeight)];
     [bar setHairlineAtTop:YES];
     [bar setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     _bottomBar = bar;
@@ -720,8 +706,8 @@ static NSString *SLSafeExportName(NSString *name)
     _viewState = s;
 
     NSString *glyph = s.playShowsPause ? @"pause" : @"play";
-    [_playButton setImage:[SLGlyphs transportImage:glyph diameter:38 pressed:NO]];
-    [_playButton setAlternateImage:[SLGlyphs transportImage:glyph diameter:38 pressed:YES]];
+    [_playButton setImage:[SLGlyphs transportImage:glyph diameter:kPlayDiameter pressed:NO]];
+    [_playButton setAlternateImage:[SLGlyphs transportImage:glyph diameter:kPlayDiameter pressed:YES]];
     [_playButton setToolTip:s.playTitle];
     [_playButton setEnabled:s.playEnabled];
     [_nextButton setEnabled:s.nextEnabled];
@@ -1115,6 +1101,10 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (IBAction)focusSearch:(id)sender
 {
+    // The field is in the toolbar, which Find shows if it was hidden
+    if (![[_window toolbar] isVisible]) {
+        [[_window toolbar] setVisible:YES];
+    }
     [_window makeFirstResponder:_searchField];
 }
 

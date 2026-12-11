@@ -30,7 +30,7 @@ static BOOL quitting;
     [w setTitle:@"SoundLibrary"];
     [w setReleasedWhenClosed:NO];
     [w setFrameAutosaveName:@"SoundLibraryMiniPlayer"];
-    SLBarView *bar = [[SLBarView alloc] initWithFrame:NSMakeRect(0, 0, kMiniWidth, kMiniHeight)];
+    SLBottomBarView *bar = [[SLBottomBarView alloc] initWithFrame:NSMakeRect(0, 0, kMiniWidth, kMiniHeight)];
     [w setContentView:bar];
 
     self.miniPrevious = [self transportButton:@"previous" diameter:24 action:@selector(previousTrack:)

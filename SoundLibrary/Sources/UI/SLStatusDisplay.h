@@ -34,6 +34,9 @@
 @property (nonatomic, assign) double value;
 /// Smaller type, for the mini player.
 @property (nonatomic, assign) BOOL compact;
+/// One line of text, the title and the subtitle side by side, above the
+/// position: what fits the height of a toolbar.
+@property (nonatomic, assign) BOOL slim;
 @end
 
 #endif /* SLStatusDisplay_h */

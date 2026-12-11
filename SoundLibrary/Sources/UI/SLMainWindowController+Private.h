@@ -19,9 +19,9 @@
 @class SLAlbumRowLayout;
 @class SLCoverItem;
 
-/// The top and bottom bars: a quiet gray gradient with a hairline on the
-/// side that meets the list.
-@interface SLBarView : NSView
+/// The bottom bar and the mini player: the gray gradient the theme gives
+/// toolbars, with a hairline on the side that meets the list.
+@interface SLBottomBarView : NSView
 @property (nonatomic, assign) BOOL hairlineAtTop;
 @end
 
@@ -40,6 +40,11 @@
 @end
 
 @class SLPodcastCenter;
+
+/// The window's toolbar, its items showing the controls above.
+@interface SLMainWindowController (Toolbar) <NSToolbarDelegate>
+- (NSToolbar *)makeToolbar;
+@end
 @class PodcastEpisode;
 @class Podcast;
 @class RadioStation;
@@ -77,7 +82,6 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, readonly) SLLibrary *library;
 
 // Top bar
-@property (nonatomic, strong) NSView *topBar;
 @property (nonatomic, strong) NSButton *previousButton;
 @property (nonatomic, strong) NSButton *playButton;
 @property (nonatomic, strong) NSButton *nextButton;

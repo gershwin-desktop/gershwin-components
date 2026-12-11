@@ -1,0 +1,135 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "SLMainWindowController+Private.h"
+#import "SLGlyphs.h"
+#import "SLStatusDisplay.h"
+#import "AppearanceMetrics.h"
+
+static NSString *const kToolbarIdentifier = @"SoundLibraryMainToolbar";
+static NSString *const kPreviousItem = @"SoundLibraryPrevious";
+static NSString *const kPlayItem = @"SoundLibraryPlay";
+static NSString *const kNextItem = @"SoundLibraryNext";
+static NSString *const kVolumeItem = @"SoundLibraryVolume";
+static NSString *const kDisplayItem = @"SoundLibraryDisplay";
+static NSString *const kViewModeItem = @"SoundLibraryViewMode";
+static NSString *const kSearchItem = @"SoundLibrarySearch";
+
+// The status display is the only item that changes width: the toolbar
+// hands out spare width in one pass, so when two items reach their
+// widest the width the second one could not take stays unused
+static const CGFloat kDisplayMinWidth = 200.0;
+static const CGFloat kDisplayMaxWidth = 520.0;
+static const CGFloat kSearchWidth = 150.0;
+static const CGFloat kVolumeIconSize = 14.0;
+
+@implementation SLMainWindowController (Toolbar)
+
+- (NSToolbar *)makeToolbar
+{
+    NSString *configKey = [@"NSToolbar Config " stringByAppendingString:kToolbarIdentifier];
+    NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier:kToolbarIdentifier];
+    // The items show the window's own controls, which a palette of copies
+    // could not, so the set is fixed; whether it is shown is remembered
+    [toolbar setAllowsUserCustomization:NO];
+    [toolbar setAutosavesConfiguration:YES];
+    if ([[NSUserDefaults standardUserDefaults] objectForKey:configKey] == nil) {
+        [toolbar setDisplayMode:NSToolbarDisplayModeIconOnly];
+    }
+    [toolbar setDelegate:self];
+    return toolbar;
+}
+
+- (NSToolbarItem *)toolbarItem:(NSString *)identifier label:(NSString *)label view:(NSView *)view
+{
+    // Shown as icons only, an item is as wide as its view; GSToolbarView
+    // shares the flexible space out by the items' minimum sizes
+    NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:identifier];
+    NSSize size = [view frame].size;
+    // The toolbar sizes a control to fit each time it lays out, and drops
+    // it when that makes it taller than the bar (as showing a hidden
+    // toolbar did); a plain holder keeps the control at its own size
+    NSView *holder = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, size.width, size.height)];
+    [holder setAutoresizesSubviews:YES];
+    [view setFrameOrigin:NSZeroPoint];
+    [view setAutoresizingMask:NSViewWidthSizable];
+    [holder addSubview:view];
+    [item setLabel:label];
+    [item setPaletteLabel:label];
+    [item setView:holder];
+    [item setMinSize:size];
+    [item setMaxSize:size];
+    return item;
+}
+
+- (NSView *)volumeView
+{
+    CGFloat sliderWidth = NSWidth([self.volumeSlider frame]);
+    CGFloat sliderHeight = NSHeight([self.volumeSlider frame]);
+    CGFloat width = 2 * (kVolumeIconSize + METRICS_SPACE_8 / 2) + sliderWidth;
+    NSView *view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, sliderHeight)];
+    CGFloat iconY = floor((sliderHeight - kVolumeIconSize) / 2);
+    NSImageView *low = [[NSImageView alloc] initWithFrame:NSMakeRect(0, iconY, kVolumeIconSize, kVolumeIconSize)];
+    [low setImage:[SLGlyphs imageNamed:@"volumeLow" size:kVolumeIconSize color:nil]];
+    [view addSubview:low];
+    [self.volumeSlider setFrameOrigin:NSMakePoint(kVolumeIconSize + METRICS_SPACE_8 / 2, 0)];
+    [view addSubview:self.volumeSlider];
+    NSImageView *high = [[NSImageView alloc] initWithFrame:NSMakeRect(width - kVolumeIconSize, iconY,
+                                                                      kVolumeIconSize, kVolumeIconSize)];
+    [high setImage:[SLGlyphs imageNamed:@"volumeHigh" size:kVolumeIconSize color:nil]];
+    [view addSubview:high];
+    return view;
+}
+
+- (NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSString *)identifier
+ willBeInsertedIntoToolbar:(BOOL)flag
+{
+    if ([identifier isEqual:kPreviousItem]) {
+        return [self toolbarItem:identifier label:@"Previous" view:self.previousButton];
+    }
+    if ([identifier isEqual:kPlayItem]) {
+        return [self toolbarItem:identifier label:@"Play" view:self.playButton];
+    }
+    if ([identifier isEqual:kNextItem]) {
+        return [self toolbarItem:identifier label:@"Next" view:self.nextButton];
+    }
+    if ([identifier isEqual:kVolumeItem]) {
+        return [self toolbarItem:identifier label:@"Volume" view:[self volumeView]];
+    }
+    if ([identifier isEqual:kViewModeItem]) {
+        return [self toolbarItem:identifier label:@"View" view:self.viewModeControl];
+    }
+    if ([identifier isEqual:kDisplayItem]) {
+        NSToolbarItem *item = [self toolbarItem:identifier label:@"Now Playing" view:self.display];
+        // The one item that gives way when the window narrows
+        [item setMinSize:NSMakeSize(kDisplayMinWidth, NSHeight([self.display frame]))];
+        [item setMaxSize:NSMakeSize(kDisplayMaxWidth, NSHeight([self.display frame]))];
+        return item;
+    }
+    if ([identifier isEqual:kSearchItem]) {
+        // The holder takes the field's width, which the toolbar keeps
+        [self.searchField setFrameSize:NSMakeSize(kSearchWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+        NSToolbarItem *item = [self toolbarItem:identifier label:@"Search" view:self.searchField];
+        [item setMinSize:NSMakeSize(kSearchWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+        [item setMaxSize:NSMakeSize(kSearchWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+        return item;
+    }
+    return nil;
+}
+
+- (NSArray *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar
+{
+    // The display between flexible spaces stays in the middle
+    return @[kPreviousItem, kPlayItem, kNextItem, kVolumeItem, NSToolbarFlexibleSpaceItemIdentifier,
+             kDisplayItem, NSToolbarFlexibleSpaceItemIdentifier, kViewModeItem, kSearchItem];
+}
+
+- (NSArray *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar
+{
+    return [self toolbarDefaultItemIdentifiers:toolbar];
+}
+
+@end

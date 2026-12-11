@@ -29,7 +29,7 @@ static const CGFloat kBarHeight = 7.0;
 - (NSRect)barRect
 {
     NSRect b = [self bounds];
-    CGFloat y = NSMaxY(b) - (_compact ? 11 : 13);
+    CGFloat y = NSMaxY(b) - (_compact || _slim ? 11 : 13);
     return NSMakeRect(NSMinX(b) + kTimeWidth + 6, y, NSWidth(b) - 2 * (kTimeWidth + 6), kBarHeight);
 }
 
@@ -53,6 +53,28 @@ static const CGFloat kBarHeight = 7.0;
     [text drawInRect:rect withAttributes:attrs];
 }
 
+// The title in bold and the subtitle after it on one line, cut at the
+// end when the two do not fit
+- (void)drawSlimLineIn:(NSRect)text titleSize:(CGFloat)size ink:(NSColor *)ink soft:(NSColor *)soft
+{
+    NSMutableAttributedString *line = [[NSMutableAttributedString alloc] init];
+    if ([_title length] > 0) {
+        [line appendAttributedString:[[NSAttributedString alloc] initWithString:_title attributes:
+            @{NSFontAttributeName: [NSFont boldSystemFontOfSize:size], NSForegroundColorAttributeName: ink}]];
+    }
+    if ([_subtitle length] > 0) {
+        NSString *rest = [line length] > 0 ? [@"  " stringByAppendingString:_subtitle] : _subtitle;
+        [line appendAttributedString:[[NSAttributedString alloc] initWithString:rest attributes:
+            @{NSFontAttributeName: [NSFont systemFontOfSize:size], NSForegroundColorAttributeName: soft}]];
+    }
+    NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
+    // Centered text cut at its tail would lose both ends here
+    [style setAlignment:[line size].width > NSWidth(text) ? NSLeftTextAlignment : NSCenterTextAlignment];
+    [style setLineBreakMode:NSLineBreakByTruncatingTail];
+    [line addAttribute:NSParagraphStyleAttributeName value:style range:NSMakeRange(0, [line length])];
+    [line drawInRect:NSMakeRect(NSMinX(text), 2, NSWidth(text), size + 5)];
+}
+
 - (void)drawRect:(NSRect)dirty
 {
     NSRect b = NSInsetRect([self bounds], 0.5, 0.5);
@@ -69,8 +91,8 @@ static const CGFloat kBarHeight = 7.0;
 
     NSColor *ink = [NSColor colorWithCalibratedWhite:0.12 alpha:1];
     NSColor *soft = [NSColor colorWithCalibratedWhite:0.35 alpha:1];
-    CGFloat titleSize = _compact ? 11 : 12;
-    CGFloat lineSize = _compact ? 10 : 11;
+    CGFloat titleSize = _compact || _slim ? 11 : 12;
+    CGFloat lineSize = _compact || _slim ? 10 : 11;
     NSRect text = NSInsetRect([self bounds], 12, 0);
 
     if (!_showsPosition && _subtitle == nil) {
@@ -90,13 +112,17 @@ static const CGFloat kBarHeight = 7.0;
         return;
     }
 
-    CGFloat top = _compact ? 3 : 5;
-    [self drawText:_title font:[NSFont boldSystemFontOfSize:titleSize] color:ink
-            inRect:NSMakeRect(NSMinX(text), top, NSWidth(text), titleSize + 5)
-         alignment:NSCenterTextAlignment];
-    [self drawText:_subtitle font:[NSFont systemFontOfSize:lineSize] color:soft
-            inRect:NSMakeRect(NSMinX(text), top + titleSize + 3, NSWidth(text), lineSize + 5)
-         alignment:NSCenterTextAlignment];
+    if (_slim) {
+        [self drawSlimLineIn:text titleSize:titleSize ink:ink soft:soft];
+    } else {
+        CGFloat top = _compact ? 3 : 5;
+        [self drawText:_title font:[NSFont boldSystemFontOfSize:titleSize] color:ink
+                inRect:NSMakeRect(NSMinX(text), top, NSWidth(text), titleSize + 5)
+             alignment:NSCenterTextAlignment];
+        [self drawText:_subtitle font:[NSFont systemFontOfSize:lineSize] color:soft
+                inRect:NSMakeRect(NSMinX(text), top + titleSize + 3, NSWidth(text), lineSize + 5)
+             alignment:NSCenterTextAlignment];
+    }
     if (!_showsPosition) {
         return;
     }
