@@ -5,6 +5,7 @@
  */
 
 #import "SLMainWindowController+Private.h"
+#import "PlayerAsync.h"
 #import "SLUndo.h"
 #import "SLLibraryStore.h"
 #import "SLLibrary.h"
@@ -641,6 +642,17 @@ static NSString *SLSafeExportName(NSString *name)
 {
     _importStatus = [activity copy];
     [self updateView];
+}
+
+- (void)showNotice:(NSString *)notice
+{
+    [self showActivity:notice];
+    PlayerRunOnMainThreadAfter(6.0, ^{
+        // Unless something else is shown by now
+        if ([self->_importStatus isEqual:notice]) {
+            [self showActivity:nil];
+        }
+    });
 }
 
 - (void)stationsDidChange

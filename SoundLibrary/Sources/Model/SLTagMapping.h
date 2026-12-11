@@ -23,6 +23,20 @@ NSInteger SLParseYear(NSString *text);
 /// say nothing about keep their value.
 void SLTrackApplyTags(SLTrack *track, NSDictionary *tags);
 
+/// The tags to write into a song's file, keyed as FFmpeg names them; an
+/// empty value means the file should not have that tag.
+NSDictionary *SLTagsForTrack(SLTrack *track);
+
+/// The tags of after (from SLTagsForTrack) that differ from before: what
+/// an edit changed, so a file is given only those and keeps the rest as
+/// it wrote them (a full date, say, where the library knows the year).
+NSDictionary *SLTagChanges(NSDictionary *before, NSDictionary *after);
+
+/// A file's tags with the new ones put in: every other name the file may
+/// use for the same field (any case) goes, the new value comes in, and
+/// tags this program knows nothing of stay.
+NSDictionary *SLMergeTags(NSDictionary *existing, NSDictionary *changes);
+
 /// "MPEG audio file", "FLAC audio file"... for the file's extension.
 NSString *SLKindForPath(NSString *path);
 

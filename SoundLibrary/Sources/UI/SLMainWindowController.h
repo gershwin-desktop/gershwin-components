@@ -40,6 +40,8 @@
 - (void)importProgress:(NSUInteger)done of:(NSUInteger)total;
 /// Long work in the background, shown in the status line; nil when over.
 - (void)showActivity:(NSString *)activity;
+/// Shows a message in the status line for a few seconds.
+- (void)showNotice:(NSString *)notice;
 - (void)stationsDidChange;
 
 /// Menu and button actions the application delegate forwards

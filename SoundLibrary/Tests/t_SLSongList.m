@@ -41,7 +41,7 @@ int main(void)
   SLTrack *b1 = song(@"First", @"Beacon", @"Shore", 1, 1, @"Rock");
   SLTrack *b3 = song(@"Bonus", @"Beacon", @"Shore", 2, 1, @"Rock");
   SLTrack *t1 = song(@"Zebra", @"The Aardvarks", @"Animals", 1, 1, @"Pop");
-  SLTrack *c1 = song(@"Café", @"Chorus", @"Voices", 0, 3, @"Choral");
+  SLTrack *c1 = song(@"Caf\u00e9", @"Chorus", @"Voices", 0, 3, @"Choral");
   SLTrack *none = song(@"Loose", nil, nil, 0, 0, nil);
   NSArray *all = @[b2, b1, b3, t1, c1, none];
 
@@ -50,10 +50,10 @@ int main(void)
                "by artist, ignoring case");
     PASS_EQUAL(names(SLFilterTracks(all, @"shore bonus")), @[@"Bonus"],
                "every word must match somewhere");
-    PASS_EQUAL(names(SLFilterTracks(all, @"cafe")), (@[@"Café"]), "accents are ignored");
+    PASS_EQUAL(names(SLFilterTracks(all, @"cafe")), (@[@"Caf\u00e9"]), "accents are ignored");
     PASS([SLFilterTracks(all, @"  ") count] == 6, "blank search shows all");
     PASS([SLFilterTracks(all, @"choral") count] == 1, "genres are searched");
-    PASS_EQUAL(names(SLFilterTracksInScope(all, @"chorus", SLSearchArtists)), (@[@"Café"]),
+    PASS_EQUAL(names(SLFilterTracksInScope(all, @"chorus", SLSearchArtists)), (@[@"Caf\u00e9"]),
                "the artists scope finds an artist");
     PASS([SLFilterTracksInScope(all, @"shore", SLSearchArtists) count] == 0,
          "and not an album");
@@ -106,15 +106,15 @@ int main(void)
 
   START_SET("sorting")
     PASS_EQUAL(names(SLSortTracks(all, SLColumnArtist, YES)),
-               (@[@"Zebra", @"First", @"Second", @"Bonus", @"Café", @"Loose"]),
+               (@[@"Zebra", @"First", @"Second", @"Bonus", @"Caf\u00e9", @"Loose"]),
                "by artist: The is ignored, albums play in disc and track order, no artist last");
     PASS_EQUAL(names(SLSortTracks(all, SLColumnArtist, NO)),
-               (@[@"Loose", @"Café", @"First", @"Second", @"Bonus", @"Zebra"]),
+               (@[@"Loose", @"Caf\u00e9", @"First", @"Second", @"Bonus", @"Zebra"]),
                "descending turns the artists round, an album still plays in order");
     PASS_EQUAL(names(SLSortTracks(all, SLColumnName, YES)),
-               (@[@"Bonus", @"Café", @"First", @"Loose", @"Second", @"Zebra"]), "by name");
+               (@[@"Bonus", @"Caf\u00e9", @"First", @"Loose", @"Second", @"Zebra"]), "by name");
     PASS_EQUAL(names(SLSortTracks(all, SLColumnAlbum, YES)),
-               (@[@"Zebra", @"First", @"Second", @"Bonus", @"Café", @"Loose"]), "by album");
+               (@[@"Zebra", @"First", @"Second", @"Bonus", @"Caf\u00e9", @"Loose"]), "by album");
     PASS_EQUAL(names(SLSortTracks(all, SLColumnPlaylistOrder, YES)), names(all),
                "a playlist's own order");
     SLTrack *x = song(@"Same", @"A", @"A", 1, 1, nil);
@@ -124,7 +124,7 @@ int main(void)
     t1.rating = 80;
     c1.rating = 20;
     PASS_EQUAL([names(SLSortTracks(all, SLColumnRating, NO)) subarrayWithRange: NSMakeRange(0, 2)],
-               (@[@"Zebra", @"Café"]), "by rating, best first");
+               (@[@"Zebra", @"Caf\u00e9"]), "by rating, best first");
   END_SET("sorting")
 
   START_SET("the column browser")
@@ -201,6 +201,59 @@ int main(void)
     PASS_EQUAL(SLKindForPath(@"/a/b.FLAC"), @"FLAC audio file", "the kind of a file");
     PASS([SLAudioFileExtensions() containsObject: @"opus"], "audio extensions");
   END_SET("tags")
+
+  START_SET("tags to write")
+    SLTrack *t = [[SLTrack new] autorelease];
+    t.name = @"Late Set";
+    t.artist = @"Mara Quinn";
+    t.albumArtist = @"Various";
+    t.album = @"Blue Hour";
+    t.trackNumber = 2;
+    t.trackCount = 9;
+    t.discNumber = 1;
+    t.year = 1998;
+    t.bpm = 92;
+    t.compilation = YES;
+    t.lyrics = @"la la";
+    t.sortArtist = @"Quinn, Mara";
+    NSDictionary *tags = SLTagsForTrack(t);
+    PASS_EQUAL([tags objectForKey: @"track"], @"2/9", "track and count together");
+    PASS_EQUAL([tags objectForKey: @"disc"], @"1", "a disc without a count");
+    PASS_EQUAL([tags objectForKey: @"date"], @"1998", "the year");
+    PASS_EQUAL([tags objectForKey: @"composer"], @"", "an empty field asks for the tag to go");
+    SLTrack *back = [[SLTrack new] autorelease];
+    SLTrackApplyTags(back, tags);
+    PASS([back.name isEqual: t.name] && [back.albumArtist isEqual: t.albumArtist]
+         && back.trackNumber == 2 && back.trackCount == 9 && back.discNumber == 1
+         && back.year == 1998 && back.bpm == 92 && back.compilation
+         && [back.lyrics isEqual: @"la la"] && [back.sortArtist isEqual: @"Quinn, Mara"],
+         "what is written reads back the same");
+
+    NSMutableDictionary *existing = [NSMutableDictionary dictionary];
+    [existing setObject: @"Old" forKey: @"TITLE"];
+    [existing setObject: @"Old Artist" forKey: @"albumartist"];
+    [existing setObject: @"7" forKey: @"TRACKTOTAL"];
+    [existing setObject: @"words" forKey: @"lyrics-eng"];
+    [existing setObject: @"x264" forKey: @"encoder"];
+    [existing setObject: @"Someone" forKey: @"composer"];
+    NSDictionary *merged = SLMergeTags(existing, tags);
+    PASS_EQUAL([merged objectForKey: @"title"], @"Late Set", "a new value replaces the old");
+    PASS([merged objectForKey: @"TITLE"] == nil && [merged objectForKey: @"albumartist"] == nil
+         && [merged objectForKey: @"TRACKTOTAL"] == nil && [merged objectForKey: @"lyrics-eng"] == nil,
+         "other names of the same fields go, in any case");
+    PASS([merged objectForKey: @"composer"] == nil, "a cleared field goes");
+    PASS_EQUAL([merged objectForKey: @"encoder"], @"x264", "tags this program does not know stay");
+
+    t.year = 1999;
+    t.composer = @"Ines Holt";
+    t.lyrics = nil;
+    NSDictionary *changes = SLTagChanges(tags, SLTagsForTrack(t));
+    PASS([changes count] == 3, "only what the edit changed is written");
+    PASS_EQUAL([changes objectForKey: @"date"], @"1999", "a changed year");
+    PASS_EQUAL([changes objectForKey: @"composer"], @"Ines Holt", "a field that was empty");
+    PASS_EQUAL([changes objectForKey: @"lyrics"], @"", "a field emptied asks for the tag to go");
+    PASS([SLTagChanges(tags, tags) count] == 0, "no edit, nothing to write");
+  END_SET("tags to write")
 
   [arp release];
   return 0;

@@ -9,6 +9,7 @@
 #import "SLPlaylist.h"
 #import "SLTrack.h"
 #import "SLTrash.h"
+#import "SLTagSync.h"
 
 NSUndoManager *SLUndoManager(void)
 {
@@ -56,6 +57,7 @@ static NSArray *snapshotsOf(NSArray *tracks)
     }
     [[SLUndoManager() prepareWithInvocationTarget:self]
         restoreTracks:@{@"library": library, @"pairs": snapshotsOf(tracks)}];
+    SLTagSyncNoteEdit(tracks);
     // The file stays where it is now: it may have been moved since (the
     // music folder kept organized moves it back), and the library knows
     // songs by their files
@@ -164,6 +166,7 @@ void SLUndoRegisterTrackEdit(SLLibrary *library, NSArray *tracks, NSString *acti
     if ([tracks count] == 0) {
         return;
     }
+    SLTagSyncNoteEdit(tracks);
     NSUndoManager *um = SLUndoManager();
     [[um prepareWithInvocationTarget:[SLUndoActions shared]]
         restoreTracks:@{@"library": library, @"pairs": snapshotsOf(tracks)}];

@@ -19,6 +19,8 @@
 #import "SLComingUpWindow.h"
 #import "SLOrganizer.h"
 #import "SLPrompt.h"
+#import "SLTagSync.h"
+#import "SLTagWriter.h"
 #import "PlayerMediaRemote.h"
 
 @interface SLAppDelegate () <SLPlaybackControllerDelegate, SLImporterDelegate, PlayerMediaRemoteTarget>
@@ -39,6 +41,7 @@
     BOOL _launched;
     BOOL _checkingFiles;
     BOOL _organizing;
+    BOOL _writingTags;
 }
 
 #pragma mark - Menus
@@ -314,6 +317,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     }
     // A song's preset or volume adjustment may have changed
     [_playback soundSettingsDidChange];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(writeTagEdits) object:nil];
+    [self performSelector:@selector(writeTagEdits) withObject:nil afterDelay:0.5];
     if ([[NSUserDefaults standardUserDefaults] boolForKey:@"SoundLibraryKeepOrganized"]) {
         // Once a burst of changes (an import, a multiple edit) is over
         [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(keepOrganized) object:nil];
@@ -328,10 +333,48 @@ static BOOL fileExists(NSString *path)
     return [[NSFileManager defaultManager] fileExistsAtPath:path];
 }
 
+// Edits go into the files in the background, one batch at a time; a
+// file being rewritten is not moved meanwhile, nor rewritten while the
+// library is being organized, or the song and its file would part
+- (void)writeTagEdits
+{
+    if (_organizing || _writingTags) {
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(writeTagEdits) object:nil];
+        [self performSelector:@selector(writeTagEdits) withObject:nil afterDelay:1.0];
+        return;
+    }
+    NSArray *writes = SLTagSyncTakeWrites();
+    if ([writes count] == 0 || !SLWritesTagsIntoFiles()) {
+        return;
+    }
+    _writingTags = YES;
+    PlayerRunInBackground(^{
+        NSUInteger failed = 0;
+        for (NSArray *w in writes) {
+            NSError *error = nil;
+            if (![SLTagWriter writeTags:w[1] toFile:w[0] error:&error]) {
+                NSLog(@"SoundLibrary: the song information was not written into %@: %@",
+                      w[0], [error localizedDescription]);
+                failed++;
+            }
+        }
+        PlayerRunOnMainThread(^{
+            self->_writingTags = NO;
+            if (failed > 0) {
+                [self->_mainWindow showNotice:failed == 1
+                    ? @"The song information could not be written into 1 file."
+                    : [NSString stringWithFormat:@"The song information could not be written into %lu files.",
+                                                 (unsigned long)failed]];
+            }
+            [self keepOrganized];
+        });
+    });
+}
+
 // Renames within the music folder are quick, so they happen right away
 - (void)keepOrganized
 {
-    if (_organizing || ![[NSUserDefaults standardUserDefaults] boolForKey:@"SoundLibraryKeepOrganized"]) {
+    if (_organizing || _writingTags || ![[NSUserDefaults standardUserDefaults] boolForKey:@"SoundLibraryKeepOrganized"]) {
         return;
     }
     NSString *folder = [_store musicFolderPath];
@@ -515,7 +558,6 @@ static BOOL fileExists(NSString *path)
     }
     if (action == @selector(organizeLibrary:)) {
         return !_organizing;
-        return YES;
     }
     if (action == @selector(toggleLeveling:)) {
         [item setState:[_playback levelsLoudness] ? NSOnState : NSOffState];

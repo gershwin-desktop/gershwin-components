@@ -142,6 +142,105 @@ void SLTrackApplyTags(SLTrack *track, NSDictionary *tags)
     }
 }
 
+NSDictionary *SLTagsForTrack(SLTrack *track)
+{
+    NSMutableDictionary *tags = [NSMutableDictionary dictionary];
+    NSString *(^text)(NSString *) = ^NSString *(NSString *s) { return s ?: @""; };
+    tags[@"title"] = text(track.name);
+    tags[@"artist"] = text(track.artist);
+    tags[@"album_artist"] = text(track.albumArtist);
+    tags[@"album"] = text(track.album);
+    tags[@"genre"] = text(track.genre);
+    tags[@"composer"] = text(track.composer);
+    tags[@"comment"] = text(track.comments);
+    tags[@"grouping"] = text(track.grouping);
+    tags[@"lyrics"] = text(track.lyrics);
+    tags[@"title-sort"] = text(track.sortName);
+    tags[@"artist-sort"] = text(track.sortArtist);
+    tags[@"album_artist-sort"] = text(track.sortAlbumArtist);
+    tags[@"album-sort"] = text(track.sortAlbum);
+    tags[@"composer-sort"] = text(track.sortComposer);
+    // "3/12" is what every format FFmpeg writes understands
+    if (track.trackNumber > 0) {
+        tags[@"track"] = track.trackCount > 0
+            ? [NSString stringWithFormat:@"%ld/%ld", (long)track.trackNumber, (long)track.trackCount]
+            : [NSString stringWithFormat:@"%ld", (long)track.trackNumber];
+    } else {
+        tags[@"track"] = @"";
+    }
+    if (track.discNumber > 0) {
+        tags[@"disc"] = track.discCount > 0
+            ? [NSString stringWithFormat:@"%ld/%ld", (long)track.discNumber, (long)track.discCount]
+            : [NSString stringWithFormat:@"%ld", (long)track.discNumber];
+    } else {
+        tags[@"disc"] = @"";
+    }
+    tags[@"date"] = track.year > 0 ? [NSString stringWithFormat:@"%ld", (long)track.year] : @"";
+    tags[@"bpm"] = track.bpm > 0 ? [NSString stringWithFormat:@"%ld", (long)track.bpm] : @"";
+    tags[@"compilation"] = track.compilation ? @"1" : @"";
+    return tags;
+}
+
+NSDictionary *SLTagChanges(NSDictionary *before, NSDictionary *after)
+{
+    NSMutableDictionary *changes = [NSMutableDictionary dictionary];
+    for (NSString *key in after) {
+        if (![after[key] isEqual:before[key] ?: @""]) {
+            changes[key] = after[key];
+        }
+    }
+    return changes;
+}
+
+// The other names files use for what FFmpeg calls key
+static NSArray *aliasesOfTag(NSString *key)
+{
+    static NSDictionary *aliases;
+    if (aliases == nil) {
+        aliases = @{@"artist": @[@"performer"],
+                    @"album_artist": @[@"albumartist", @"album artist"],
+                    @"comment": @[@"description"],
+                    @"track": @[@"tracknumber", @"tracktotal", @"totaltracks"],
+                    @"disc": @[@"discnumber", @"disctotal", @"totaldiscs"],
+                    @"date": @[@"year"],
+                    @"grouping": @[@"tit1", @"contentgroup"],
+                    @"bpm": @[@"tbpm", @"tmpo"],
+                    @"compilation": @[@"tcmp", @"cpil"],
+                    @"lyrics": @[@"unsyncedlyrics"],
+                    @"title-sort": @[@"titlesort"],
+                    @"artist-sort": @[@"artistsort"],
+                    @"album_artist-sort": @[@"albumartistsort"],
+                    @"album-sort": @[@"albumsort"],
+                    @"composer-sort": @[@"composersort"]};
+    }
+    return [@[key] arrayByAddingObjectsFromArray:aliases[key] ?: @[]];
+}
+
+NSDictionary *SLMergeTags(NSDictionary *existing, NSDictionary *changes)
+{
+    NSMutableSet *replaced = [NSMutableSet set];
+    for (NSString *key in changes) {
+        for (NSString *name in aliasesOfTag(key)) {
+            [replaced addObject:[name lowercaseString]];
+        }
+    }
+    NSMutableDictionary *merged = [NSMutableDictionary dictionary];
+    for (NSString *key in existing) {
+        NSString *lower = [key lowercaseString];
+        // ID3 lyrics carry their language in the name: "lyrics-eng"
+        BOOL lyrics = [lower hasPrefix:@"lyrics-"] && changes[@"lyrics"] != nil;
+        if (![replaced containsObject:lower] && !lyrics) {
+            merged[key] = existing[key];
+        }
+    }
+    for (NSString *key in changes) {
+        if ([changes[key] length] > 0) {
+            merged[key] = changes[key];
+        }
+    }
+    return merged;
+}
+
 NSString *SLKindForPath(NSString *path)
 {
     static NSDictionary *kinds;

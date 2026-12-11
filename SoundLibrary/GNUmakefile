@@ -41,7 +41,9 @@ SL_MODEL = \
 
 SL_UI = \
 	Sources/Import/SLImporter.m \
+	Sources/Import/SLConverter.m \
 	Sources/Import/SLLoudnessAnalyzer.m \
+	Sources/Import/SLTagWriter.m \
 	Sources/UI/SLAlbumGridView.m \
 	Sources/UI/SLAppDelegate.m \
 	Sources/UI/SLComingUpWindow.m \
@@ -58,6 +60,7 @@ SL_UI = \
 	Sources/UI/SLPreferencesWindow.m \
 	Sources/UI/SLPrompt.m \
 	Sources/UI/SLSmartPlaylistEditor.m \
+	Sources/UI/SLTagSync.m \
 	Sources/UI/SLSongTableView.m \
 	Sources/UI/SLStatusDisplay.m \
 	Sources/UI/SLUndo.m \

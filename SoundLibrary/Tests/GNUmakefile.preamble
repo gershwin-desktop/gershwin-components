@@ -37,3 +37,10 @@ ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
 # Play order is tested through Player's own engine, with a fake player
 t_SLPlayOrder_OBJC_FILES += ../../Player/PlayerSession.m ../../Player/PlayerPlaybackMachine.m \
 	../../Player/PlayerPlaylist.m ../../Player/PlayerAsync.m
+
+# Converting and writing tags run through FFmpeg on files the tool makes
+t_SLTagWriter_OBJC_FILES += ../Sources/Import/SLConverter.m ../Sources/Import/SLTagWriter.m
+../Sources/Import/SLConverter.m_FILE_FLAGS += -fobjc-arc
+../Sources/Import/SLTagWriter.m_FILE_FLAGS += -fobjc-arc
+ADDITIONAL_INCLUDE_DIRS += -I../Sources/Import
+t_SLTagWriter_TOOL_LIBS += -lavformat -lavcodec -lavutil -lswresample

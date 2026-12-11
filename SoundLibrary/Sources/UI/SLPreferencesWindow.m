@@ -7,9 +7,10 @@
 #import "SLPreferencesWindow.h"
 #import "SLPlaybackController.h"
 #import "SLLibraryStore.h"
+#import "SLTagSync.h"
 
 static const CGFloat kWidth = 480;
-static const CGFloat kTabHeight = 250;
+static const CGFloat kTabHeight = 300;
 
 @implementation SLPreferencesWindow
 {
@@ -28,6 +29,7 @@ static const CGFloat kTabHeight = 250;
     NSTextField *_folderField;
     NSButton *_copyCheck;
     NSButton *_organizeCheck;
+    NSButton *_writeTagsCheck;
 }
 
 - (instancetype)initWithPlayback:(SLPlaybackController *)playback store:(SLLibraryStore *)store
@@ -163,6 +165,13 @@ static const CGFloat kTabHeight = 250;
     y -= 20;
     [v addSubview:[self note:@"Files in it are named after their songs and kept in artist and album folders."
                        frame:NSMakeRect(36, y, 420, 16)]];
+    y -= 34;
+    _writeTagsCheck = [self check:@"Write changes to song information into the files"
+                            frame:NSMakeRect(16, y, 440, 22) action:@selector(writeTagsToggled:)];
+    [v addSubview:_writeTagsCheck];
+    y -= 20;
+    [v addSubview:[self note:@"Other programs then see the same names. MP3, AAC, FLAC, Vorbis and Opus files."
+                       frame:NSMakeRect(36, y, 420, 16)]];
     return v;
 }
 
@@ -211,6 +220,7 @@ static const CGFloat kTabHeight = 250;
     [_folderField setStringValue:[_store musicFolderPath]];
     [_copyCheck setState:[defaults boolForKey:@"SoundLibraryCopyFilesToFolder"] ? NSOnState : NSOffState];
     [_organizeCheck setState:[defaults boolForKey:@"SoundLibraryKeepOrganized"] ? NSOnState : NSOffState];
+    [_writeTagsCheck setState:SLWritesTagsIntoFiles() ? NSOnState : NSOffState];
 }
 
 - (void)showCrossfade
@@ -294,6 +304,12 @@ static const CGFloat kTabHeight = 250;
     [[NSUserDefaults standardUserDefaults] setBool:[_organizeCheck state] == NSOnState
                                             forKey:@"SoundLibraryKeepOrganized"];
     [self folderSettingsChanged];
+}
+
+- (void)writeTagsToggled:(id)sender
+{
+    [[NSUserDefaults standardUserDefaults] setBool:[_writeTagsCheck state] == NSOnState
+                                            forKey:@"SoundLibraryWriteTags"];
 }
 
 - (void)folderSettingsChanged
