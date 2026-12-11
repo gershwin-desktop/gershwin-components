@@ -21,6 +21,8 @@
 #import "SLPrompt.h"
 #import "SLTagSync.h"
 #import "SLTagWriter.h"
+#import "SLTagMapping.h"
+#import "SLConverter.h"
 #import "PlayerMediaRemote.h"
 
 @interface SLAppDelegate () <SLPlaybackControllerDelegate, SLImporterDelegate, PlayerMediaRemoteTarget>
@@ -42,6 +44,7 @@
     BOOL _checkingFiles;
     BOOL _organizing;
     BOOL _writingTags;
+    BOOL _converting;
 }
 
 #pragma mark - Menus
@@ -157,6 +160,9 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
         item = addItem(rating, ratings[i], @selector(setRatingFromMenu:), nil);
         [item setTag:(NSInteger)i];
     }
+
+    NSMenu *advanced = addSubmenu(main, @"Advanced");
+    addItem(advanced, @"Convert Selection", @selector(convertSelection:), nil);
 
     NSMenu *window = addSubmenu(main, @"Window");
     addItem(window, @"Minimize", @selector(performMiniaturize:), @"m");
@@ -422,6 +428,103 @@ static BOOL fileExists(NSString *path)
     });
 }
 
+#pragma mark - Converting
+
+// The new files go next to the songs they are made from (where keeping
+// the music folder organized finds them a place of their own); they
+// come into the library with the songs' information and pictures
+- (IBAction)convertSelection:(id)sender
+{
+    SLAudioFormat format = [SLConverter preferredFormat];
+    NSString *extension = [SLConverter extensionOfFormat:format];
+    int kbps = [SLConverter preferredBitRate];
+    NSMutableSet *planned = [NSMutableSet set];
+    NSMutableArray *jobs = [NSMutableArray array];
+    for (SLTrack *t in [_mainWindow selectedTracks]) {
+        NSString *path = [t path];
+        if (path == nil || t.missing
+            || [[[path pathExtension] lowercaseString] isEqual:extension]) {
+            continue;
+        }
+        NSString *base = [[path stringByDeletingPathExtension] stringByAppendingPathExtension:extension];
+        NSString *destination = SLUniquePath(base, ^BOOL(NSString *p) {
+            return [planned containsObject:p] || fileExists(p);
+        });
+        [planned addObject:destination];
+        [jobs addObject:@{@"track": t, @"source": path, @"destination": destination,
+                          @"tags": SLTagsForTrack(t)}];
+    }
+    NSString *name = [SLConverter nameOfFormat:format];
+    if ([jobs count] == 0) {
+        NSRunAlertPanel(@"Nothing to convert",
+                        @"The selected songs are %@ files already, or their files are not here.",
+                        @"OK", nil, nil, name);
+        return;
+    }
+    _converting = YES;
+    NSUInteger total = [jobs count];
+    PlayerRunInBackground(^{
+        NSMutableArray *made = [NSMutableArray array];
+        NSString *firstError = nil;
+        NSUInteger index = 0;
+        for (NSDictionary *job in jobs) {
+            index++;
+            NSString *status = [NSString stringWithFormat:@"Converting %lu of %lu to %@...",
+                                (unsigned long)index, (unsigned long)total, name];
+            PlayerRunOnMainThread(^{
+                [self->_mainWindow showActivity:status];
+            });
+            NSError *error = nil;
+            if (![SLConverter convertFile:job[@"source"] toFile:job[@"destination"] format:format
+                                  bitRate:kbps tags:job[@"tags"] error:&error]) {
+                firstError = firstError ?: [error localizedDescription];
+                continue;
+            }
+            SLTrack *track = [SLImporter trackForFile:job[@"destination"] artwork:NULL];
+            if (track) {
+                [made addObject:@[job[@"track"], track]];
+            }
+        }
+        PlayerRunOnMainThread(^{
+            self->_converting = NO;
+            [self->_mainWindow showActivity:nil];
+            [self addConvertedTracks:made];
+            if ([made count] < total) {
+                NSRunAlertPanel(@"Some songs were not converted",
+                                @"%lu of %lu songs could not be converted to %@: %@",
+                                @"OK", nil, nil, (unsigned long)(total - [made count]),
+                                (unsigned long)total, name, firstError ?: @"the new file could not be read.");
+            }
+        });
+    });
+}
+
+- (void)addConvertedTracks:(NSArray *)made
+{
+    SLLibrary *library = [_store library];
+    NSMutableArray *added = [NSMutableArray array];
+    [library beginChanges];
+    for (NSArray *pair in made) {
+        SLTrack *source = pair[0];
+        // A file converted before, then removed, comes back to its song
+        SLTrack *track = [library addTrack:pair[1]];
+        track.missing = NO;
+        [added addObject:track];
+        // What the user set on the song, which no tag carries
+        track.rating = source.rating;
+        track.equalizer = source.equalizer;
+        track.volumeAdjustment = source.volumeAdjustment;
+        track.startTime = source.startTime;
+        track.stopTime = source.stopTime;
+        NSData *artwork = [_store artworkDataForTrack:source];
+        if (artwork) {
+            [_store storeArtwork:artwork forTrack:track];
+        }
+    }
+    [library tracksDidChange:added];
+    [library endChanges];
+}
+
 #pragma mark - Actions
 
 - (IBAction)toggleLeveling:(id)sender
@@ -558,6 +661,12 @@ static BOOL fileExists(NSString *path)
     }
     if (action == @selector(organizeLibrary:)) {
         return !_organizing;
+    }
+    if (action == @selector(convertSelection:)) {
+        [item setTitle:[NSString stringWithFormat:@"Convert Selection to %@",
+                                 [SLConverter nameOfFormat:[SLConverter preferredFormat]]]];
+        return !_converting && [[SLConverter availableFormats] count] > 0
+            && [[_mainWindow selectedTracks] count] > 0;
     }
     if (action == @selector(toggleLeveling:)) {
         [item setState:[_playback levelsLoudness] ? NSOnState : NSOffState];

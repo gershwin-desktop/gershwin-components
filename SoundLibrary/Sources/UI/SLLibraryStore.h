@@ -36,6 +36,8 @@
 
 /// The picture of a song, else nil.
 - (NSImage *)artworkForTrack:(SLTrack *)track;
+/// The picture of a song as stored, else nil.
+- (NSData *)artworkDataForTrack:(SLTrack *)track;
 /// The picture of an album, else a drawn stand-in.
 - (NSImage *)artworkForAlbum:(SLAlbum *)album;
 - (NSImage *)placeholderArtwork;

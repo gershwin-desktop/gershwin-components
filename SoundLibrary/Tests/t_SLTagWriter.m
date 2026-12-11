@@ -98,6 +98,23 @@ int main()
     PASS([fm fileExistsAtPath: wav], "and is still there");
   END_SET("converting fails cleanly")
 
+  START_SET("the chosen format")
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults setInteger: SLAudioFormatFLAC forKey: @"SoundLibraryConvertFormat"];
+    [defaults setInteger: 192 forKey: @"SoundLibraryConvertBitRate"];
+    PASS([SLConverter preferredFormat] == SLAudioFormatFLAC, "the format chosen");
+    PASS([SLConverter preferredBitRate] == 192, "the bit rate chosen");
+    [defaults setInteger: 99 forKey: @"SoundLibraryConvertFormat"];
+    [defaults setInteger: 7 forKey: @"SoundLibraryConvertBitRate"];
+    PASS([[SLConverter availableFormats] containsObject: @([SLConverter preferredFormat])],
+         "a format that cannot be written gives way to one that can");
+    PASS([SLConverter preferredBitRate] == 256, "a bit rate not offered gives way to 256 kbps");
+    [defaults removeObjectForKey: @"SoundLibraryConvertFormat"];
+    [defaults removeObjectForKey: @"SoundLibraryConvertBitRate"];
+    PASS(![SLConverter formatIsLossy: SLAudioFormatFLAC] && [SLConverter formatIsLossy: SLAudioFormatMP3],
+         "lossless and lossy formats");
+  END_SET("the chosen format")
+
   NSArray *formats = [SLConverter availableFormats];
   PASS([formats count] > 0, "some formats can be converted to");
   for (NSNumber *n in formats) {

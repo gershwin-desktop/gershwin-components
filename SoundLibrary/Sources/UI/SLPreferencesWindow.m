@@ -8,9 +8,10 @@
 #import "SLPlaybackController.h"
 #import "SLLibraryStore.h"
 #import "SLTagSync.h"
+#import "SLConverter.h"
 
 static const CGFloat kWidth = 480;
-static const CGFloat kTabHeight = 300;
+static const CGFloat kTabHeight = 340;
 
 @implementation SLPreferencesWindow
 {
@@ -30,6 +31,8 @@ static const CGFloat kTabHeight = 300;
     NSButton *_copyCheck;
     NSButton *_organizeCheck;
     NSButton *_writeTagsCheck;
+    NSPopUpButton *_convertPopUp;
+    NSPopUpButton *_bitRatePopUp;
 }
 
 - (instancetype)initWithPlayback:(SLPlaybackController *)playback store:(SLLibraryStore *)store
@@ -172,6 +175,24 @@ static const CGFloat kTabHeight = 300;
     y -= 20;
     [v addSubview:[self note:@"Other programs then see the same names. MP3, AAC, FLAC, Vorbis and Opus files."
                        frame:NSMakeRect(36, y, 420, 16)]];
+    y -= 40;
+    [v addSubview:[self label:@"Convert songs to:" frame:NSMakeRect(16, y + 3, 120, 18)]];
+    _convertPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(140, y, 140, 24) pullsDown:NO];
+    for (NSNumber *format in [SLConverter availableFormats]) {
+        [_convertPopUp addItemWithTitle:[SLConverter nameOfFormat:(SLAudioFormat)[format integerValue]]];
+        [[_convertPopUp lastItem] setTag:[format integerValue]];
+    }
+    [_convertPopUp setTarget:self];
+    [_convertPopUp setAction:@selector(convertFormatChosen:)];
+    [v addSubview:_convertPopUp];
+    _bitRatePopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(290, y, 110, 24) pullsDown:NO];
+    for (NSNumber *kbps in [SLConverter bitRates]) {
+        [_bitRatePopUp addItemWithTitle:[NSString stringWithFormat:@"%@ kbps", kbps]];
+        [[_bitRatePopUp lastItem] setTag:[kbps integerValue]];
+    }
+    [_bitRatePopUp setTarget:self];
+    [_bitRatePopUp setAction:@selector(convertFormatChosen:)];
+    [v addSubview:_bitRatePopUp];
     return v;
 }
 
@@ -221,6 +242,11 @@ static const CGFloat kTabHeight = 300;
     [_copyCheck setState:[defaults boolForKey:@"SoundLibraryCopyFilesToFolder"] ? NSOnState : NSOffState];
     [_organizeCheck setState:[defaults boolForKey:@"SoundLibraryKeepOrganized"] ? NSOnState : NSOffState];
     [_writeTagsCheck setState:SLWritesTagsIntoFiles() ? NSOnState : NSOffState];
+    SLAudioFormat format = [SLConverter preferredFormat];
+    [_convertPopUp selectItemWithTag:format];
+    [_bitRatePopUp selectItemWithTag:[SLConverter preferredBitRate]];
+    // Lossless formats keep every bit, so they take no bit rate
+    [_bitRatePopUp setEnabled:[SLConverter formatIsLossy:format]];
 }
 
 - (void)showCrossfade
@@ -304,6 +330,14 @@ static const CGFloat kTabHeight = 300;
     [[NSUserDefaults standardUserDefaults] setBool:[_organizeCheck state] == NSOnState
                                             forKey:@"SoundLibraryKeepOrganized"];
     [self folderSettingsChanged];
+}
+
+- (void)convertFormatChosen:(id)sender
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults setInteger:[[_convertPopUp selectedItem] tag] forKey:@"SoundLibraryConvertFormat"];
+    [defaults setInteger:[[_bitRatePopUp selectedItem] tag] forKey:@"SoundLibraryConvertBitRate"];
+    [_bitRatePopUp setEnabled:[SLConverter formatIsLossy:[SLConverter preferredFormat]]];
 }
 
 - (void)writeTagsToggled:(id)sender

@@ -35,6 +35,14 @@ typedef NS_ENUM(NSInteger, SLAudioFormat) {
 /// Whether the format throws sound away (and so takes a bit rate).
 + (BOOL)formatIsLossy:(SLAudioFormat)format;
 
+/// The format and bit rate (kbps) the user chose to convert to, from
+/// the defaults; a format this FFmpeg cannot write gives way to the
+/// first it can.
++ (SLAudioFormat)preferredFormat;
++ (int)preferredBitRate;
+/// The bit rates offered for lossy formats, NSNumber kbps.
++ (NSArray *)bitRates;
+
 /// Writes source, converted, to destination (replacing nothing: an
 /// existing file is an error).  kbps applies to lossy formats.  tags are
 /// keyed as FFmpeg names them.  NO, with the reason, on failure, and no

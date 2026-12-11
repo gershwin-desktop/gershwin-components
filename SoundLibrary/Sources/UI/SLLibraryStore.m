@@ -168,6 +168,14 @@ static const NSTimeInterval kSaveDelay = 2.0;
     return [image isKindOfClass:[NSImage class]] ? image : nil;
 }
 
+- (NSData *)artworkDataForTrack:(SLTrack *)track
+{
+    if (!track.hasArtwork || track.persistentID == nil) {
+        return nil;
+    }
+    return [NSData dataWithContentsOfFile:[self artworkPathForTrack:track]];
+}
+
 - (NSImage *)artworkForAlbum:(SLAlbum *)album
 {
     return [self artworkForTrack:[album artworkTrack]] ?: [self placeholderArtwork];

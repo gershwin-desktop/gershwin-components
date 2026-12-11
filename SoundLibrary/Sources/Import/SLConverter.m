@@ -249,6 +249,28 @@ static int decodeAndQueue(Job *j, AVPacket *packet)
     return (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) ? 0 : ret;
 }
 
++ (SLAudioFormat)preferredFormat
+{
+    NSArray *available = [self availableFormats];
+    id stored = [[NSUserDefaults standardUserDefaults] objectForKey:@"SoundLibraryConvertFormat"];
+    NSNumber *format = stored ? @([stored integerValue]) : @(SLAudioFormatAAC);
+    if ([available containsObject:format] || [available count] == 0) {
+        return (SLAudioFormat)[format integerValue];
+    }
+    return (SLAudioFormat)[available[0] integerValue];
+}
+
++ (int)preferredBitRate
+{
+    NSInteger kbps = [[NSUserDefaults standardUserDefaults] integerForKey:@"SoundLibraryConvertBitRate"];
+    return [[self bitRates] containsObject:@(kbps)] ? (int)kbps : 256;
+}
+
++ (NSArray *)bitRates
+{
+    return @[@96, @128, @160, @192, @256, @320];
+}
+
 + (BOOL)convertFile:(NSString *)source toFile:(NSString *)destination
              format:(SLAudioFormat)format bitRate:(int)kbps tags:(NSDictionary *)tags
               error:(NSError **)error
