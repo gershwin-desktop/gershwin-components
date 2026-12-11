@@ -1941,17 +1941,33 @@ PVDateString (NSDate *d)
     {
       NSSize s = [pdf unturnedSizeOfPage: currentPage];
       NSDate *made = [pdf creationDate];
+      NSDate *changed = [pdf modificationDate];
+      PVPDFFile *file = [pdf primaryFile];
 
       ROW (@"Pages", ([NSString stringWithFormat: @"%d", [pdf pageCount]]));
       ROW (@"Page size", PVPaperDescription (s));
       ROW (@"Title", [pdf infoForKey: @"Title"]);
+      ROW (@"Subject", [pdf infoForKey: @"Subject"]);
       ROW (@"Author", [pdf infoForKey: @"Author"]);
+      ROW (@"Keywords", [pdf infoForKey: @"Keywords"]);
       ROW (@"Producer", [pdf infoForKey: @"Producer"]);
       ROW (@"Created with", [pdf infoForKey: @"Creator"]);
       if (made != nil)
         ROW (@"Created", PVDateString (made));
+      /* Most files are never changed after they are made: the same
+         date twice says nothing. */
+      if (changed != nil && (made == nil
+                             || fabs ([changed timeIntervalSinceDate: made])
+                                  >= 60))
+        ROW (@"Modified", PVDateString (changed));
       ROW (@"File size", [PVStyle sizeString: [a fileSize]]);
-      ROW (@"Format", @"PDF");
+      ROW (@"Format", ([[file version] length] > 0
+                       ? [NSString stringWithFormat: @"PDF %@", [file version]]
+                       : @"PDF"));
+      /* Why the pages can't be rotated, moved or deleted, before the
+         person tries. */
+      if ([file encrypted])
+        ROW (@"Security", @"Encrypted, can't be edited");
     }
   else
     {

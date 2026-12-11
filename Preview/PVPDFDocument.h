@@ -121,6 +121,7 @@ extern NSString *const PVPDFDocumentPagesChangedNotification;
 /* Info: Title, Author, Producer, Creator, Subject. */
 - (NSString *) infoForKey: (NSString *)key;
 - (NSDate *) creationDate;
+- (NSDate *) modificationDate;
 @end
 
 /* "Letter · 8.5 × 11 in", "A4 · 210 × 297 mm". */

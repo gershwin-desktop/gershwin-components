@@ -604,6 +604,13 @@ PVRendererOf (PVPage *p)
   return t > 0 ? [NSDate dateWithTimeIntervalSince1970: t] : nil;
 }
 
+- (NSDate *) modificationDate
+{
+  time_t t = PVPDFDate ([self primaryPDF], "ModDate");
+
+  return t > 0 ? [NSDate dateWithTimeIntervalSince1970: t] : nil;
+}
+
 @end
 
 NSString *
