@@ -54,12 +54,14 @@ int main(void)
       [NSDictionary dictionaryWithObjectsAndKeys: any, @"Console.app", nil], @"log",
       [NSDictionary dictionaryWithObjectsAndKeys: any, @"Books.app",
                                                   any, @"Calibre.app", nil], @"epub",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"OnDemand.app", nil], @"tgz",
+      [NSDictionary dictionaryWithObjectsAndKeys: any, @"OnDemand.app", nil], @"deb",
       [NSDictionary dictionaryWithObjectsAndKeys: any, @"Player.app", nil], @"*",
       [NSDictionary dictionaryWithObjectsAndKeys: any, @"Inkscape.app", nil], @"svg",
       nil];
     NSSet *system = [NSSet setWithObjects: @"Preview.app", @"Player.app",
       @"SoundLibrary.app", @"Whisper.app", @"Help.app", @"MarkdownReader.app",
-      @"Console.app", @"Books.app", nil];
+      @"Console.app", @"Books.app", @"OnDemand.app", nil];
     NSDictionary *table = MSSystemDefaultApplications(map, system);
 
     PASS_EQUAL([table objectForKey: @"pdf"], @"Preview.app",
@@ -81,6 +83,10 @@ int main(void)
     PASS_EQUAL([table objectForKey: @"log"], @"Console.app", "logs open in Console");
     PASS_EQUAL([table objectForKey: @"epub"], @"Books.app",
                "any system application opens what it registers");
+    PASS([table objectForKey: @"tgz"] == nil,
+         "plain archives are left to an archive tool");
+    PASS_EQUAL([table objectForKey: @"deb"], @"OnDemand.app",
+               "packages open in OnDemand");
     PASS([table objectForKey: @"*"] == nil,
          "the wildcard of applications that open anything gets none");
     PASS([table objectForKey: @"svg"] == nil,

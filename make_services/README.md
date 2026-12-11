@@ -238,7 +238,8 @@ and pictures instead of Preview.
 Where several system applications list a type, a precedence list decides
 (Player before SoundLibrary, MarkdownReader before Help). Some types are
 left out on purpose: Whisper transcribes and is never the default, and
-plain text stays with the text editor rather than Console or Help.
+plain text stays with the text editor rather than Console or Help, and
+`tgz`, `txz` and `tbz` stay with an archive tool rather than OnDemand.
 
 A default is written only for an extension the user has not chosen an
 application for, and only while its application is installed. It is marked

@@ -24,7 +24,9 @@ precedence(void)
 /* Types a system application lists but should not open by default: an
    empty array means none of them. Whisper transcribes sound, it does not
    play it; plain text belongs to the text editor (TextEdit, not part of
-   these components), not to Console's log viewer or to Help. */
+   these components), not to Console's log viewer or to Help. OnDemand
+   lists tgz, txz and tbz because some systems' packages use them, but
+   most such files are plain archives, which an archive tool should open. */
 static NSDictionary *
 exclusions(void)
 {
@@ -32,6 +34,7 @@ exclusions(void)
     [NSArray array], @"Whisper.app",
     [NSArray arrayWithObjects: @"txt", @"text", nil], @"Console.app",
     [NSArray arrayWithObjects: @"txt", @"text", nil], @"Help.app",
+    [NSArray arrayWithObjects: @"tgz", @"txz", @"tbz", nil], @"OnDemand.app",
     nil];
 }
 
