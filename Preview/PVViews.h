@@ -60,7 +60,7 @@ typedef enum
 
 @interface PVToolbar : NSView
 {
-  id<PVViewsOwner> owner;
+  __unsafe_unretained id<PVViewsOwner> owner;
   NSSearchField *search;
   NSString *zoomText;
   NSString *matchText;		/* nil: no search */
@@ -79,7 +79,7 @@ typedef enum
 
 @interface PVSidebar : NSView
 {
-  id<PVViewsOwner> owner;
+  __unsafe_unretained id<PVViewsOwner> owner;
   NSInteger selected;		/* the row shown, -1 for none */
   NSMutableIndexSet *selection;	/* every chosen row, with selected */
   NSInteger anchor;		/* where a Shift-click range starts */
@@ -117,7 +117,7 @@ typedef enum
 
 @interface PVImageCanvas : NSView
 {
-  id<PVViewsOwner> owner;
+  __unsafe_unretained id<PVViewsOwner> owner;
   NSImage *image;
   NSSize pixels;
   double zoom;
@@ -133,7 +133,7 @@ typedef enum
 
 @interface PVPDFCanvas : NSView
 {
-  id<PVViewsOwner> owner;
+  __unsafe_unretained id<PVViewsOwner> owner;
   PVPDFDocument *doc;
   double zoom;
   double scale;			/* device pixels a point */

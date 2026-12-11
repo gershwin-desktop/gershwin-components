@@ -13,7 +13,6 @@
 #import "PVPDFOutline.h"
 #import "PVSlideshow.h"
 #import "PVStyle.h"
-#import <GNUstepBase/GNUstep.h>
 
 NSString *const PVViewerClosedNotification = @"PVViewerClosed";
 
@@ -28,7 +27,7 @@ NSString *const PVViewerClosedNotification = @"PVViewerClosed";
 /* The window's content: lays its views out when it changes size. */
 @interface PVContentView : NSView
 {
-  PVViewer *viewer;
+  __unsafe_unretained PVViewer *viewer;	/* its owner */
 }
 - (id) initWithFrame: (NSRect)frame viewer: (PVViewer *)v;
 @end
@@ -77,13 +76,13 @@ PVQuoted (NSString *s)
 
 + (PVViewer *) viewerWithPath: (NSString *)p
 {
-  return AUTORELEASE ([[PVViewer alloc] initWithPath: p]);
+  return [[PVViewer alloc] initWithPath: p];
 }
 
 - (NSView *) makeViews: (NSRect)frame
 {
-  PVContentView *content = AUTORELEASE ([[PVContentView alloc]
-                                          initWithFrame: frame viewer: self]);
+  PVContentView *content = [[PVContentView alloc]
+                             initWithFrame: frame viewer: self];
 
   toolbar = [[PVToolbar alloc]
               initWithFrame: NSMakeRect (0, 0, frame.size.width,
@@ -189,28 +188,28 @@ PVAskPassword (NSString *name, BOOL wrong)
                 backing: NSBackingStoreBuffered
                   defer: NO];
   NSView *cv = [panel contentView];
-  NSImageView *icon = AUTORELEASE ([[NSImageView alloc]
+  NSImageView *icon = [[NSImageView alloc]
     initWithFrame: NSMakeRect (PVAlertInset,
                                height - PVAlertInset - PVAlertIcon,
-                               PVAlertIcon, PVAlertIcon)]);
-  NSTextField *title = AUTORELEASE ([[NSTextField alloc]
+                               PVAlertIcon, PVAlertIcon)];
+  NSTextField *title = [[NSTextField alloc]
     initWithFrame: NSMakeRect (PVAlertTextLeft, height - PVAlertInset - 22,
-                               textWidth, 22)]);
-  NSTextField *note = AUTORELEASE ([[NSTextField alloc]
+                               textWidth, 22)];
+  NSTextField *note = [[NSTextField alloc]
     initWithFrame: NSMakeRect (PVAlertTextLeft,
                                height - PVAlertInset - 22 - PVLabelGap - 18,
-                               textWidth, 18)]);
-  NSSecureTextField *field = AUTORELEASE ([[NSSecureTextField alloc]
+                               textWidth, 18)];
+  NSSecureTextField *field = [[NSSecureTextField alloc]
     initWithFrame: NSMakeRect (PVAlertTextLeft,
                                PVBottomMargin + PVPushHeight + PVGroupGap,
-                               textWidth, PVFieldHeight)]);
-  NSButton *open = AUTORELEASE ([[NSButton alloc]
+                               textWidth, PVFieldHeight)];
+  NSButton *open = [[NSButton alloc]
     initWithFrame: NSMakeRect (width - PVSideMargin - PVPushWidth,
-                               PVBottomMargin, PVPushWidth, PVPushHeight)]);
-  NSButton *cancel = AUTORELEASE ([[NSButton alloc]
+                               PVBottomMargin, PVPushWidth, PVPushHeight)];
+  NSButton *cancel = [[NSButton alloc]
     initWithFrame: NSMakeRect (width - PVSideMargin - 2 * PVPushWidth
                                - PVPushGap, PVBottomMargin,
-                               PVPushWidth, PVPushHeight)]);
+                               PVPushWidth, PVPushHeight)];
   NSString *result = nil;
   NSInteger answer;
   NSTextField *t;
@@ -251,10 +250,9 @@ PVAskPassword (NSString *name, BOOL wrong)
   [panel makeFirstResponder: field];
   answer = [NSApp runModalForWindow: panel];
   if (answer == NSModalResponseStop)
-    result = AUTORELEASE ([[field stringValue] copy]);
+    result = [[field stringValue] copy];
   [field setStringValue: @""];
   [panel orderOut: nil];
-  RELEASE (panel);
   return result;
 }
 
@@ -281,7 +279,7 @@ PVAskPassword (NSString *name, BOOL wrong)
     {
       BOOL locked = NO;
 
-      pdf = RETAIN ([PVPDFDocument documentWithPath: p locked: &locked]);
+      pdf = [PVPDFDocument documentWithPath: p locked: &locked];
       /* Encrypted: ask for its password until it opens or the person
          cancels. The password only opens the file; it isn't kept. */
       {
@@ -293,12 +291,11 @@ PVAskPassword (NSString *name, BOOL wrong)
 
             if (password == nil)
               {
-                RELEASE (self);
                 return nil;
               }
-            pdf = RETAIN ([PVPDFDocument documentWithPath: p
-                                                 password: password
-                                                   locked: &locked]);
+            pdf = [PVPDFDocument documentWithPath: p
+                                         password: password
+                                           locked: &locked];
             wrong = YES;
           }
       }
@@ -312,7 +309,6 @@ PVAskPassword (NSString *name, BOOL wrong)
             NSRunAlertPanel (@"The PDF couldn't be opened.",
                              @"%@ is damaged, or isn't a PDF.", @"OK", nil,
                              nil, [p lastPathComponent]);
-          RELEASE (self);
           return nil;
         }
       {
@@ -336,12 +332,11 @@ PVAskPassword (NSString *name, BOOL wrong)
                            @"%@ is damaged, or is in a format Preview "
                            @"can't read.", @"OK", nil, nil,
                            [p lastPathComponent]);
-          RELEASE (self);
           return nil;
         }
-      bitmap = RETAIN (rep);
-      folder = RETAIN ([self picturesBeside: path]);
-      shown = RETAIN (folder);
+      bitmap = rep;
+      folder = [self picturesBeside: path];
+      shown = folder;
       z = MIN (1.0, MIN ((visible.size.width * 0.8 - PVSidebarWidth
                           - 2 * PVMargin) / [rep pixelsWide],
                          (visible.size.height * 0.8 - PVToolbarHeight
@@ -396,7 +391,7 @@ PVAskPassword (NSString *name, BOOL wrong)
            name: PVSlideshowEndedNotification object: nil];
   if (isPDF)
     {
-      savedPages = RETAIN ([pdf pages]);
+      savedPages = [pdf pages];
       [[NSNotificationCenter defaultCenter]
         addObserver: self selector: @selector(pagesChanged:)
                name: PVPDFDocumentPagesChangedNotification object: pdf];
@@ -409,37 +404,7 @@ PVAskPassword (NSString *name, BOOL wrong)
   [[NSNotificationCenter defaultCenter] removeObserver: self];
   [NSObject cancelPreviousPerformRequestsWithTarget: self];
   [window setDelegate: nil];
-  RELEASE (window);
-  RELEASE (toolbar);
-  RELEASE (sideScroll);
-  RELEASE (sidebar);
-  RELEASE (contents);
-  RELEASE (results);
-  RELEASE (contexts);
-  RELEASE (outlineFile);
-  RELEASE (outlinePages);
-  RELEASE (scroll);
-  RELEASE (imageCanvas);
-  RELEASE (pdfCanvas);
-  RELEASE (status);
-  RELEASE (path);
-  RELEASE (folder);
-  RELEASE (shown);
-  RELEASE (filter);
-  RELEASE (bitmap);
-  RELEASE (thumbs);
-  RELEASE (thumbSizes);
-  RELEASE (thumbQueue);
-  RELEASE (pdf);
-  RELEASE (matches);
-  RELEASE (query);
-  RELEASE (pageThumbs);
-  RELEASE (savedPages);
   [undo removeAllActions];
-  RELEASE (undo);
-  RELEASE (infoPanel);
-  RELEASE (slideshow);
-  [super dealloc];
 }
 
 - (NSString *) path
@@ -805,7 +770,7 @@ static const double PVZooms[] = {
         [map setObject: [NSNumber numberWithUnsignedInteger: i]
                 forKey: number];
     }
-  ASSIGN (outlinePages, map);
+  outlinePages = map;
 }
 
 /* The outline is that of the file opened, read when first shown and
@@ -816,7 +781,7 @@ static const double PVZooms[] = {
 
   if (f != outlineFile)
     {
-      ASSIGN (outlineFile, f);
+      outlineFile = f;
       [self mapOutlinePages];
       [contents setItems: [PVPDFOutlineItem outlineOfFile: f]];
       return;
@@ -866,7 +831,7 @@ static const double PVZooms[] = {
 
   if ([thumbQueue count] == 0)
     return;
-  key = RETAIN ([thumbQueue objectAtIndex: 0]);
+  key = [thumbQueue objectAtIndex: 0];
   [thumbQueue removeObjectAtIndex: 0];
   if (isPDF)
     {
@@ -875,10 +840,10 @@ static const double PVZooms[] = {
 
       if (rep != nil)
         {
-          NSImage *img = AUTORELEASE ([[NSImage alloc]
-                                        initWithSize:
-                                          NSMakeSize ([rep pixelsWide],
-                                                      [rep pixelsHigh])]);
+          NSImage *img = [[NSImage alloc]
+                           initWithSize:
+                             NSMakeSize ([rep pixelsWide],
+                                         [rep pixelsHigh])];
 
           [img addRepresentation: rep];
           [pageThumbs setObject: img forKey: [pdf keyOfPageObject: key]];
@@ -895,21 +860,20 @@ static const double PVZooms[] = {
       if (rep != nil)
         {
           rep = [PVImage thumbnailOf: rep side: 120];
-          img = AUTORELEASE ([[NSImage alloc]
-                               initWithSize:
-                                 NSMakeSize ([rep pixelsWide],
-                                             [rep pixelsHigh])]);
+          img = [[NSImage alloc]
+                  initWithSize:
+                    NSMakeSize ([rep pixelsWide],
+                                [rep pixelsHigh])];
           [img addRepresentation: rep];
           size = NSMakeSize ([rep pixelsWide], [rep pixelsHigh]);
         }
       else
-        img = AUTORELEASE ([[NSImage alloc] initWithSize:
-                                              NSMakeSize (1, 1)]);
+        img = [[NSImage alloc] initWithSize:
+                                 NSMakeSize (1, 1)];
       [thumbs setObject: img forKey: key];
       [thumbSizes setObject: [NSValue valueWithSize: size] forKey: key];
       [sidebar reload];
     }
-  RELEASE (key);
   if ([thumbQueue count] > 0)
     [self performSelector: @selector(makeThumbnail) withObject: nil
                afterDelay: 0.01];
@@ -1012,8 +976,8 @@ static const double PVZooms[] = {
       NSBeep ();
       return NO;
     }
-  ASSIGN (bitmap, rep);
-  ASSIGN (path, p);
+  bitmap = rep;
+  path = p;
   turned = 0;
   a = [[NSFileManager defaultManager] fileAttributesAtPath: p
                                               traverseLink: YES];
@@ -1074,21 +1038,21 @@ PVAskPage (int current, int count)
                   defer: NO];
   NSView *cv = [panel contentView];
   CGFloat fieldY = height - PVTopMargin - PVFieldHeight;
-  NSTextField *label = AUTORELEASE ([[NSTextField alloc]
-    initWithFrame: NSMakeRect (PVSideMargin, fieldY + 2, 50, 18)]);
-  NSTextField *field = AUTORELEASE ([[NSTextField alloc]
+  NSTextField *label = [[NSTextField alloc]
+    initWithFrame: NSMakeRect (PVSideMargin, fieldY + 2, 50, 18)];
+  NSTextField *field = [[NSTextField alloc]
     initWithFrame: NSMakeRect (PVSideMargin + 50, fieldY, 70,
-                               PVFieldHeight)]);
-  NSTextField *of = AUTORELEASE ([[NSTextField alloc]
+                               PVFieldHeight)];
+  NSTextField *of = [[NSTextField alloc]
     initWithFrame: NSMakeRect (PVSideMargin + 50 + 70 + PVLabelGap,
-                               fieldY + 2, 100, 18)]);
-  NSButton *go = AUTORELEASE ([[NSButton alloc]
+                               fieldY + 2, 100, 18)];
+  NSButton *go = [[NSButton alloc]
     initWithFrame: NSMakeRect (width - PVSideMargin - PVPushWidth,
-                               PVBottomMargin, PVPushWidth, PVPushHeight)]);
-  NSButton *cancel = AUTORELEASE ([[NSButton alloc]
+                               PVBottomMargin, PVPushWidth, PVPushHeight)];
+  NSButton *cancel = [[NSButton alloc]
     initWithFrame: NSMakeRect (width - PVSideMargin - 2 * PVPushWidth
                                - PVPushGap, PVBottomMargin,
-                               PVPushWidth, PVPushHeight)]);
+                               PVPushWidth, PVPushHeight)];
   NSEnumerator *e;
   NSTextField *t;
   int page = 0;
@@ -1125,7 +1089,6 @@ PVAskPage (int current, int count)
   if ([NSApp runModalForWindow: panel] == NSModalResponseStop)
     page = [field intValue];
   [panel orderOut: nil];
-  RELEASE (panel);
   return page;
 }
 
@@ -1157,7 +1120,7 @@ PVAskPage (int current, int count)
               selecting: chosen];
       return;
     }
-  ASSIGN (bitmap, [PVImage bitmap: bitmap rotated: q]);
+  bitmap = [PVImage bitmap: bitmap rotated: q];
   turned = ((turned + q) % 4 + 4) % 4;
   [imageCanvas setBitmap: bitmap];
   [thumbs removeObjectForKey: path];
@@ -1241,7 +1204,7 @@ PVAskPage (int current, int count)
           actionName: (NSString *)name
            selecting: (NSIndexSet *)chosen
 {
-  NSArray *old = RETAIN ([pdf pages]);
+  NSArray *old = [pdf pages];
   NSIndexSet *oldChosen = [sidebar selectedIndexes];
 
   [[undo prepareWithInvocationTarget: self] changePages: old
@@ -1249,7 +1212,6 @@ PVAskPage (int current, int count)
                                               selecting: oldChosen];
   [undo setActionName: name];
   [pdf setPages: newPages];
-  RELEASE (old);
   if ([chosen count] > 0)
     {
       [sidebar setSelectedIndexes: chosen];
@@ -1503,7 +1465,7 @@ PVAskPage (int current, int count)
   /* Matches name pages by position, which has changed. */
   if ([query length] > 0)
     {
-      DESTROY (query);
+      query = nil;
       [self runSearch];
     }
   [self applyZoom: zoom fit: fit];
@@ -1523,8 +1485,8 @@ PVAskPage (int current, int count)
                        [error localizedDescription]);
       return NO;
     }
-  ASSIGN (path, [pdf path]);
-  ASSIGN (savedPages, [pdf pages]);
+  path = [pdf path];
+  savedPages = [pdf pages];
   [window setDocumentEdited: NO];
   [self updateStatus];
   return YES;
@@ -1605,7 +1567,7 @@ PVAskPage (int current, int count)
       if (answer == NSAlertAlternateReturn)
         {
           [window setDocumentEdited: NO];
-          ASSIGN (savedPages, [pdf pages]);
+          savedPages = [pdf pages];
           return YES;
         }
       return NO;
@@ -1781,7 +1743,7 @@ PVAskPage (int current, int count)
       /* Pictures: the sidebar keeps those whose names match. */
       NSMutableArray *keep = [NSMutableArray array];
 
-      ASSIGN (filter, q);
+      filter = q;
       for (i = 0; i < [folder count]; i++)
         {
           NSString *p = [folder objectAtIndex: i];
@@ -1792,7 +1754,7 @@ PVAskPage (int current, int count)
                    .location != NSNotFound)
             [keep addObject: p];
         }
-      ASSIGN (shown, keep);
+      shown = keep;
       [sidebar reload];
       [sidebar setSelectedIndex: [shown indexOfObject: path] == NSNotFound
                ? -1 : (NSInteger) [shown indexOfObject: path]];
@@ -1801,15 +1763,15 @@ PVAskPage (int current, int count)
     }
   if ([q isEqual: query])
     return;
-  ASSIGN (query, q);
-  ASSIGN (matches, [pdf search: q]);
+  query = q;
+  matches = [pdf search: q];
   [contexts removeAllObjects];
   [results setCurrent: -1];
   [self placeSideView];
   [results reload];
   if ([q length] == 0)
     {
-      DESTROY (matches);
+      matches = nil;
       [pdfCanvas setMatches: nil current: -1];
       [toolbar setMatchText: nil];
       [self updateStatus];
@@ -1900,8 +1862,8 @@ static NSTextField *
 PVLabel (NSRect frame, NSString *text, NSFont *font, NSColor *color,
          NSTextAlignment alignment)
 {
-  NSTextField *label = AUTORELEASE ([[NSTextField alloc]
-                                      initWithFrame: frame]);
+  NSTextField *label = [[NSTextField alloc]
+                         initWithFrame: frame];
 
   [label setStringValue: text != nil ? text : @""];
   [label setEditable: NO];
@@ -2051,8 +2013,8 @@ PVDateString (NSDate *d)
   [infoPanel setTitle: [NSString stringWithFormat: @"Info: %@",
                                  [path lastPathComponent]]];
   [infoPanel setBackgroundColor: [PVStyle window]];
-  content = AUTORELEASE ([[NSView alloc]
-                           initWithFrame: NSMakeRect (0, 0, width, height)]);
+  content = [[NSView alloc]
+              initWithFrame: NSMakeRect (0, 0, width, height)];
   y = height - PVTopMargin;
   for (i = 0; i < [rows count]; i++)
     {
@@ -2060,12 +2022,12 @@ PVDateString (NSDate *d)
       NSBox *rule;
 
       y -= rowHeight;
-      rule = AUTORELEASE ([[NSBox alloc] initWithFrame:
-                                           NSMakeRect (PVSideMargin,
-                                                       y + rowHeight - 1,
-                                                       width
-                                                       - 2 * PVSideMargin,
-                                                       1)]);
+      rule = [[NSBox alloc] initWithFrame:
+                              NSMakeRect (PVSideMargin,
+                                          y + rowHeight - 1,
+                                          width
+                                          - 2 * PVSideMargin,
+                                          1)];
       [rule setBoxType: NSBoxCustom];
       [rule setBorderType: NSNoBorder];
       [rule setFillColor: [PVStyle line]];
@@ -2157,11 +2119,19 @@ PVDateString (NSDate *d)
   [slideshow start];
 }
 
+/* Nothing to do: being the argument kept the object until now. */
+- (void) letGo: (id)object
+{
+}
+
 - (void) slideshowEnded: (NSNotification *)n
 {
   if ([n object] != slideshow)
     return;
-  AUTORELEASE (slideshow);
+  /* It is still in the middle of ending, which posted this: it goes
+     only once the run loop is back here. */
+  [self performSelector: @selector(letGo:) withObject: slideshow
+             afterDelay: 0];
   slideshow = nil;
   [window makeKeyAndOrderFront: nil];
   [window makeFirstResponder: [scroll documentView]];

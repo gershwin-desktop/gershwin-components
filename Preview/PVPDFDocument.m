@@ -22,7 +22,6 @@
 - (void) dealloc
 {
   PVTextFree (&text);
-  [super dealloc];
 }
 
 - (int) glyphNearest: (NSPoint)p
@@ -109,8 +108,6 @@
 {
   PVPDFClose (pdf);
   free (sizes);
-  RELEASE (data);
-  [super dealloc];
 }
 
 @end
@@ -142,9 +139,9 @@ PVAttachRenderer (PVPDFFile *file, NSString *password, BOOL *locked)
       PVPDFClose (pdf);
       return NO;
     }
-  r = AUTORELEASE ([[PVRenderer alloc] init]);
+  r = [[PVRenderer alloc] init];
   r->pdf = pdf;
-  r->data = RETAIN (data);
+  r->data = data;
   r->serial = ++serials;
   r->count = PVPDFPageCount (pdf);
   r->sizes = calloc (r->count, sizeof (NSSize));
@@ -184,12 +181,12 @@ PVRendererOf (PVPage *p)
   if ([[file data] length] == 0
       || !PVAttachRenderer (file, password, locked))
     return nil;
-  d = AUTORELEASE ([[PVPDFDocument alloc] init]);
+  d = [[PVPDFDocument alloc] init];
   d->path = [p copy];
-  d->primary = RETAIN (file);
-  d->pages = RETAIN ([PVPageList pagesOfFile: file
-                                       count: ((PVRenderer *)
-                                               [file renderer])->count]);
+  d->primary = file;
+  d->pages = [PVPageList pagesOfFile: file
+                               count: ((PVRenderer *)
+                                       [file renderer])->count];
   d->renders = [[NSMutableDictionary alloc] init];
   d->renderOrder = [[NSMutableArray alloc] init];
   d->thumbs = [[NSMutableDictionary alloc] init];
@@ -222,17 +219,6 @@ PVRendererOf (PVPage *p)
                            count: ((PVRenderer *) [file renderer])->count];
 }
 
-- (void) dealloc
-{
-  RELEASE (path);
-  RELEASE (primary);
-  RELEASE (pages);
-  RELEASE (renders);
-  RELEASE (renderOrder);
-  RELEASE (thumbs);
-  RELEASE (texts);
-  [super dealloc];
-}
 
 - (NSString *) path
 {
@@ -258,7 +244,7 @@ PVRendererOf (PVPage *p)
 {
   if (newPages == pages)
     return;
-  ASSIGN (pages, [NSArray arrayWithArray: newPages]);
+  pages = [NSArray arrayWithArray: newPages];
   /* Renders and thumbnails are keyed by what the page looks like, so
      they stay right; only the order is new. */
   [[NSNotificationCenter defaultCenter]
@@ -354,8 +340,8 @@ PVRendererOf (PVPage *p)
                                      ((PVRenderer *) [file renderer])->serial,
                                      (unsigned long) i]];
     }
-  ASSIGN (primary, file);
-  ASSIGN (path, newPath);
+  primary = file;
+  path = newPath;
   [self setPages: now];
   return YES;
 }
@@ -508,7 +494,7 @@ PVRendererOf (PVPage *p)
   t = [texts objectForKey: key];
   if (t != nil)
     return t;
-  t = AUTORELEASE ([[PVPageText alloc] init]);
+  t = [[PVPageText alloc] init];
   PVPDFText (PVRendererOf (p)->pdf, (int) [p index], &t->text);
   [texts setObject: t forKey: key];
   return t;
@@ -530,7 +516,7 @@ PVRendererOf (PVPage *p)
       n = PVPDFSearch (PVRendererOf (p)->pdf, (int) [p index], q, &rects);
       for (i = 0; i < n; i++)
         {
-          PVMatch *m = AUTORELEASE ([[PVMatch alloc] init]);
+          PVMatch *m = [[PVMatch alloc] init];
 
           m->page = page;
           m->rect = NSMakeRect (rects[i].x, rects[i].y, rects[i].w,

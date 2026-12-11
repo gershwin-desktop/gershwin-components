@@ -7,7 +7,6 @@
 #import "PVImage.h"
 #import "PVStyle.h"
 #import "PVViewer.h"
-#import <GNUstepBase/GNUstep.h>
 
 #define PVRecentKey @"PreviewRecentFiles"
 #define PVRecentMost 10
@@ -27,7 +26,7 @@ PVAddItem (NSMenu *menu, NSString *title, SEL action, NSString *key,
 static NSMenu *
 PVSubmenu (NSMenu *menu, NSString *title)
 {
-  NSMenu *sub = AUTORELEASE ([[NSMenu alloc] initWithTitle: title]);
+  NSMenu *sub = [[NSMenu alloc] initWithTitle: title];
   id<NSMenuItem> item = [menu addItemWithTitle: title action: NULL
                                  keyEquivalent: @""];
 
@@ -48,9 +47,6 @@ PVSubmenu (NSMenu *menu, NSString *title)
 {
   [[NSNotificationCenter defaultCenter] removeObserver: self];
   [[NSDistributedNotificationCenter defaultCenter] removeObserver: self];
-  RELEASE (viewers);
-  RELEASE (recentMenu);
-  [super dealloc];
 }
 
 /* ---- menus ---- */
@@ -98,7 +94,7 @@ PVSubmenu (NSMenu *menu, NSString *title)
 
 - (void) makeMenu
 {
-  NSMenu *menu = AUTORELEASE ([[NSMenu alloc] initWithTitle: @"Preview"]);
+  NSMenu *menu = [[NSMenu alloc] initWithTitle: @"Preview"];
   NSMenu *file, *edit, *view, *go, *tools, *windows, *help;
   unsigned int cmd = NSCommandKeyMask;
 
@@ -107,7 +103,7 @@ PVSubmenu (NSMenu *menu, NSString *title)
 
   file = PVSubmenu (menu, @"File");
   PVAddItem (file, @"Open…", @selector(openDocument:), @"o", 0);
-  recentMenu = RETAIN (PVSubmenu (file, @"Open Recent"));
+  recentMenu = PVSubmenu (file, @"Open Recent");
   [self rebuildRecent];
   [file addItem: [NSMenuItem separatorItem]];
   PVAddItem (file, @"Close", @selector(performClose:), @"w", 0);
@@ -283,9 +279,14 @@ PVSubmenu (NSMenu *menu, NSString *title)
 {
   id viewer = [n object];
 
-  /* It's in the middle of closing: let it finish first. */
-  AUTORELEASE (RETAIN (viewer));
+  /* It's in the middle of closing: let it finish first. Being the
+     argument of a delayed call keeps it until the run loop is back. */
+  [self performSelector: @selector(letGo:) withObject: viewer afterDelay: 0];
   [viewers removeObjectIdenticalTo: viewer];
+}
+
+- (void) letGo: (id)object
+{
 }
 
 /* ---- appearance ---- */

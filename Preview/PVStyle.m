@@ -208,7 +208,7 @@ PVParsePath (NSString *svg)
       path = PVParsePath (svg);
       [cache setObject: path forKey: svg];
     }
-  path = [[path copy] autorelease];
+  path = [path copy];
   [t translateXBy: rect.origin.x yBy: rect.origin.y];
   [t scaleBy: s];
   [path transformUsingAffineTransform: t];

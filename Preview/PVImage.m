@@ -62,18 +62,18 @@ static NSBitmapImageRep *
 PVNewBitmap (int w, int h, int spp, BOOL alpha, NSString *space,
              NSBitmapFormat format)
 {
-  return AUTORELEASE ([[NSBitmapImageRep alloc]
-                        initWithBitmapDataPlanes: NULL
-                                      pixelsWide: w
-                                      pixelsHigh: h
-                                   bitsPerSample: 8
-                                 samplesPerPixel: spp
-                                        hasAlpha: alpha
-                                        isPlanar: NO
-                                  colorSpaceName: space
-                                    bitmapFormat: format
-                                     bytesPerRow: w * spp
-                                    bitsPerPixel: 8 * spp]);
+  return [[NSBitmapImageRep alloc]
+           initWithBitmapDataPlanes: NULL
+                         pixelsWide: w
+                         pixelsHigh: h
+                      bitsPerSample: 8
+                    samplesPerPixel: spp
+                           hasAlpha: alpha
+                           isPlanar: NO
+                     colorSpaceName: space
+                       bitmapFormat: format
+                        bytesPerRow: w * spp
+                       bitsPerPixel: 8 * spp];
 }
 
 /* Any bitmap as 8-bit RGB(A), through NSColor: slow, for the odd ones
@@ -550,12 +550,12 @@ PVTiffString (PVTiff *t, NSUInteger entry)
     return nil;
   while (count > 0 && t->b[at + count - 1] == '\0')
     count--;
-  s = AUTORELEASE ([[NSString alloc] initWithBytes: t->b + at length: count
-                                          encoding: NSUTF8StringEncoding]);
+  s = [[NSString alloc] initWithBytes: t->b + at length: count
+                             encoding: NSUTF8StringEncoding];
   if (s == nil)
-    s = AUTORELEASE ([[NSString alloc] initWithBytes: t->b + at
-                                              length: count
-                                            encoding: NSISOLatin1StringEncoding]);
+    s = [[NSString alloc] initWithBytes: t->b + at
+                                 length: count
+                               encoding: NSISOLatin1StringEncoding];
   s = [s stringByTrimmingCharactersInSet:
            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
   return [s length] > 0 ? s : nil;
@@ -708,9 +708,8 @@ PVExifSegment (NSData *data)
 
 + (NSData *) JPEG: (NSData *)jpeg withExifOf: (NSString *)path
 {
-  NSMutableData *exif = [[PVExifSegment ([NSData dataWithContentsOfFile:
-                                                  path]) mutableCopy]
-                          autorelease];
+  NSMutableData *exif = [PVExifSegment ([NSData dataWithContentsOfFile:
+                                                 path]) mutableCopy];
   const unsigned char *j = [jpeg bytes];
   NSUInteger len = [jpeg length], at = 2;
   NSMutableData *out;

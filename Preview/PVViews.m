@@ -60,13 +60,6 @@ PVShadow (NSRect r, NSColor *behind)
   return self;
 }
 
-- (void) dealloc
-{
-  RELEASE (search);
-  RELEASE (zoomText);
-  RELEASE (matchText);
-  [super dealloc];
-}
 
 - (BOOL) isFlipped
 {
@@ -95,13 +88,13 @@ PVShadow (NSRect r, NSColor *behind)
 
 - (void) setZoomText: (NSString *)s
 {
-  ASSIGN (zoomText, s);
+  zoomText = s;
   [self setNeedsDisplay: YES];
 }
 
 - (void) setMatchText: (NSString *)s
 {
-  ASSIGN (matchText, s);
+  matchText = s;
   [self setNeedsDisplay: YES];
 }
 
@@ -278,10 +271,6 @@ PVShadow (NSRect r, NSColor *behind)
 - (void) dealloc
 {
   [[NSNotificationCenter defaultCenter] removeObserver: self];
-  RELEASE (tops);
-  RELEASE (selection);
-  RELEASE (dragged);
-  [super dealloc];
 }
 
 /* The ring on the chosen pages shows where the keyboard is, so it goes
@@ -485,7 +474,7 @@ PVShadow (NSRect r, NSColor *behind)
 
 - (NSIndexSet *) selectedIndexes
 {
-  return AUTORELEASE ([selection copy]);
+  return [selection copy];
 }
 
 - (void) setSelectedIndexes: (NSIndexSet *)indexes
@@ -594,9 +583,9 @@ PVShadow (NSRect r, NSColor *behind)
   NSPasteboard *pb = [NSPasteboard pasteboardWithName: NSDragPboard];
   NSRect t = [self thumbnailRect: row];
   NSImage *thumb = [owner sidebarThumbnail: row];
-  NSImage *image = AUTORELEASE ([[NSImage alloc] initWithSize: t.size]);
+  NSImage *image = [[NSImage alloc] initWithSize: t.size];
 
-  ASSIGN (dragged, AUTORELEASE ([selection copy]));
+  dragged = [selection copy];
   [image lockFocus];
   [[NSColor whiteColor] set];
   NSRectFill (NSMakeRect (0, 0, t.size.width, t.size.height));
@@ -619,7 +608,7 @@ PVShadow (NSRect r, NSColor *behind)
        pasteboard: pb
            source: self
         slideBack: YES];
-  DESTROY (dragged);
+  dragged = nil;
 }
 
 - (void) pasteboard: (NSPasteboard *)pb provideDataForType: (NSString *)type
@@ -847,7 +836,7 @@ PVShadow (NSRect r, NSColor *behind)
       [self setSelectedIndex: row];
       [owner sidebarChose: row];
     }
-  menu = AUTORELEASE ([[NSMenu alloc] initWithTitle: @""]);
+  menu = [[NSMenu alloc] initWithTitle: @""];
   for (i = 0; i < sizeof (actions) / sizeof (actions[0]); i++)
     {
       if (actions[i] == NULL)
@@ -870,12 +859,6 @@ PVShadow (NSRect r, NSColor *behind)
 
 @implementation PVStatusBar
 
-- (void) dealloc
-{
-  RELEASE (left);
-  RELEASE (right);
-  [super dealloc];
-}
 
 - (BOOL) isFlipped
 {
@@ -884,8 +867,8 @@ PVShadow (NSRect r, NSColor *behind)
 
 - (void) setLeft: (NSArray *)strings right: (NSString *)string
 {
-  ASSIGN (left, strings);
-  ASSIGN (right, string);
+  left = strings;
+  right = string;
   [self setNeedsDisplay: YES];
 }
 
@@ -969,11 +952,6 @@ PVDragScroll (NSView *view, NSEvent *event)
   return self;
 }
 
-- (void) dealloc
-{
-  RELEASE (image);
-  [super dealloc];
-}
 
 - (BOOL) isFlipped
 {
@@ -997,10 +975,10 @@ PVDragScroll (NSView *view, NSEvent *event)
   if (rep != nil)
     {
       pixels = NSMakeSize ([rep pixelsWide], [rep pixelsHigh]);
-      i = AUTORELEASE ([[NSImage alloc] initWithSize: pixels]);
+      i = [[NSImage alloc] initWithSize: pixels];
       [i addRepresentation: rep];
     }
-  ASSIGN (image, i);
+  image = i;
   [self setNeedsDisplay: YES];
 }
 
@@ -1088,9 +1066,6 @@ PVDragScroll (NSView *view, NSEvent *event)
 - (void) dealloc
 {
   free (places);
-  RELEASE (doc);
-  RELEASE (matches);
-  [super dealloc];
 }
 
 - (BOOL) isFlipped
@@ -1110,7 +1085,7 @@ PVDragScroll (NSView *view, NSEvent *event)
 
 - (void) setDocument: (PVPDFDocument *)d
 {
-  ASSIGN (doc, d);
+  doc = d;
   selPage = -1;
   [self placePages];
 }
@@ -1294,9 +1269,9 @@ PVDragScroll (NSView *view, NSEvent *event)
       rep = [doc renderPage: i dpi: dpi];
       if (rep != nil)
         {
-          img = AUTORELEASE ([[NSImage alloc]
-                               initWithSize: NSMakeSize ([rep pixelsWide],
-                                                         [rep pixelsHigh])]);
+          img = [[NSImage alloc]
+                  initWithSize: NSMakeSize ([rep pixelsWide],
+                                            [rep pixelsHigh])];
           [img addRepresentation: rep];
           [PVStyle drawImage: img inRect: p];
         }
@@ -1391,7 +1366,7 @@ PVDragScroll (NSView *view, NSEvent *event)
 
 - (void) setMatches: (NSArray *)m current: (NSInteger)i
 {
-  ASSIGN (matches, m);
+  matches = m;
   currentMatch = i;
   [self setNeedsDisplay: YES];
 }
@@ -1517,7 +1492,7 @@ PVDragScroll (NSView *view, NSEvent *event)
 
   if (s == nil)
     return nil;
-  menu = AUTORELEASE ([[NSMenu alloc] initWithTitle: @""]);
+  menu = [[NSMenu alloc] initWithTitle: @""];
   item = [menu addItemWithTitle: @"Copy" action: @selector(copy:)
                   keyEquivalent: @"c"];
   [item setTarget: self];
@@ -1560,8 +1535,13 @@ PVDragScroll (NSView *view, NSEvent *event)
 - (void) insertText: (id)s { }
 - (void) doCommandBySelector: (SEL)sel
 {
+  /* Every command method returns void, so nothing comes back to leak;
+     ARC can't know that from the selector alone. */
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Warc-performSelector-leaks"
   if ([self respondsToSelector: sel])
     [self performSelector: sel withObject: nil];
+#pragma clang diagnostic pop
 }
 
 @end

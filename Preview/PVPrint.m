@@ -5,7 +5,6 @@
 
 #import "PVPrint.h"
 #import "PVPDFDocument.h"
-#import <GNUstepBase/GNUstep.h>
 
 /* PDF pages are drawn at this resolution for the printer. */
 static const double PVPrintDPI = 300.0;
@@ -32,8 +31,8 @@ static const double PVPrintDPI = 300.0;
   self = [super initWithFrame: NSMakeRect (0, 0, s.width, s.height * n)];
   if (self != nil)
     {
-      pdf = RETAIN (p);
-      bitmap = RETAIN (b);
+      pdf = p;
+      bitmap = b;
       quarters = ((q % 4) + 4) % 4;
       sheet = s;
       count = n;
@@ -41,12 +40,6 @@ static const double PVPrintDPI = 300.0;
   return self;
 }
 
-- (void) dealloc
-{
-  RELEASE (pdf);
-  RELEASE (bitmap);
-  [super dealloc];
-}
 
 /* Not flipped: a bitmap drawn in a flipped view comes out upside down.
    Page 1 is the top sheet, so page p's sheet is (count - p) sheets up
@@ -132,7 +125,7 @@ static const double PVPrintDPI = 300.0;
              name: (NSString *)name
            window: (NSWindow *)window
 {
-  NSPrintInfo *info = AUTORELEASE ([[NSPrintInfo sharedPrintInfo] copy]);
+  NSPrintInfo *info = [[NSPrintInfo sharedPrintInfo] copy];
   NSSize paper, sheet, first;
   PVPrintView *view;
   NSPrintOperation *op;
@@ -160,9 +153,9 @@ static const double PVPrintDPI = 300.0;
     paper = NSMakeSize (paper.height, paper.width);
   sheet = NSMakeSize (paper.width - [info leftMargin] - [info rightMargin],
                       paper.height - [info topMargin] - [info bottomMargin]);
-  view = AUTORELEASE ([[PVPrintView alloc] initWithPDF: pdf bitmap: bitmap
-                                              quarters: quarters
-                                                 sheet: sheet]);
+  view = [[PVPrintView alloc] initWithPDF: pdf bitmap: bitmap
+                                 quarters: quarters
+                                    sheet: sheet];
   op = [NSPrintOperation printOperationWithView: view printInfo: info];
   [op setShowsPrintPanel: YES];
   [op runOperationModalForWindow: window delegate: nil

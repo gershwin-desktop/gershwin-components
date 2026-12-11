@@ -7,7 +7,6 @@
 #import "PVImage.h"
 #import "PVPDFDocument.h"
 #import "PVStyle.h"
-#import <GNUstepBase/GNUstep.h>
 
 NSString *const PVSlideshowEndedNotification = @"PVSlideshowEnded";
 
@@ -31,7 +30,7 @@ NSString *const PVSlideshowEndedNotification = @"PVSlideshowEnded";
 
 @interface PVSlideView : NSView
 {
-  PVSlideshow *show;
+  __unsafe_unretained PVSlideshow *show;	/* its owner */
 }
 - (id) initWithFrame: (NSRect)frame show: (PVSlideshow *)s;
 @end
@@ -137,7 +136,7 @@ NSString *const PVSlideshowEndedNotification = @"PVSlideshowEnded";
 {
   if ((self = [super init]) != nil)
     {
-      paths = RETAIN (p);
+      paths = p;
       count = [p count];
       index = i < count ? i : 0;
       if (rep != nil)
@@ -155,7 +154,7 @@ NSString *const PVSlideshowEndedNotification = @"PVSlideshowEnded";
 {
   if ((self = [super init]) != nil)
     {
-      pdf = RETAIN (d);
+      pdf = d;
       count = [d pageCount];
       index = page >= 0 && (NSUInteger) page < count ? page : 0;
     }
@@ -165,14 +164,6 @@ NSString *const PVSlideshowEndedNotification = @"PVSlideshowEnded";
 - (void) dealloc
 {
   [timer invalidate];
-  RELEASE (window);
-  RELEASE (view);
-  RELEASE (paths);
-  RELEASE (pdf);
-  RELEASE (image);
-  RELEASE (hint);
-  RELEASE (hintUntil);
-  [super dealloc];
 }
 
 - (NSImage *) image
@@ -183,14 +174,14 @@ NSString *const PVSlideshowEndedNotification = @"PVSlideshowEnded";
 - (NSString *) hint
 {
   if (hint != nil && [hintUntil timeIntervalSinceNow] < 0)
-    DESTROY (hint);
+    hint = nil;
   return hint;
 }
 
 - (void) say: (NSString *)s
 {
-  ASSIGN (hint, s);
-  ASSIGN (hintUntil, [NSDate dateWithTimeIntervalSinceNow: 2.5]);
+  hint = s;
+  hintUntil = [NSDate dateWithTimeIntervalSinceNow: 2.5];
   [view setNeedsDisplay: YES];
   [view performSelector: @selector(display) withObject: nil
              afterDelay: 2.6];
@@ -211,7 +202,7 @@ NSString *const PVSlideshowEndedNotification = @"PVSlideshowEnded";
     }
   else
     rep = [PVImage readBitmapAtPath: [paths objectAtIndex: index]];
-  DESTROY (image);
+  image = nil;
   if (rep != nil)
     {
       image = [[NSImage alloc] initWithSize:

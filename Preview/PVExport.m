@@ -6,7 +6,6 @@
 #import "PVExport.h"
 #import "PVImage.h"
 #import "PVStyle.h"
-#import <GNUstepBase/GNUstep.h>
 
 #define PVWidth 460
 #define PVLabelWidth 90
@@ -16,20 +15,12 @@
 - (void) dealloc
 {
   [NSObject cancelPreviousPerformRequestsWithTarget: self];
-  RELEASE (panel);
-  RELEASE (folders);
-  RELEASE (bitmap);
-  RELEASE (pdfPath);
-  RELEASE (pdfData);
-  RELEASE (pageLabel);
-  RELEASE (sourcePath);
-  [super dealloc];
 }
 
 static NSTextField *
 PVText (NSRect frame, NSString *s, NSColor *color, NSTextAlignment align)
 {
-  NSTextField *t = AUTORELEASE ([[NSTextField alloc] initWithFrame: frame]);
+  NSTextField *t = [[NSTextField alloc] initWithFrame: frame];
 
   [t setStringValue: s];
   [t setEditable: NO];
@@ -178,8 +169,8 @@ PVText (NSRect frame, NSString *s, NSColor *color, NSTextAlignment align)
 
 - (NSPopUpButton *) popup: (NSRect)frame
 {
-  NSPopUpButton *p = AUTORELEASE ([[NSPopUpButton alloc]
-                                    initWithFrame: frame pullsDown: NO]);
+  NSPopUpButton *p = [[NSPopUpButton alloc]
+                       initWithFrame: frame pullsDown: NO];
 
   [p setTarget: self];
   [p setAction: @selector(changed:)];
@@ -236,9 +227,9 @@ PVText (NSRect frame, NSString *s, NSColor *color, NSTextAlignment align)
 
   y -= PVGroupGap + PVFieldHeight;
   [self addRow: @"Save as" y: y to: content];
-  nameField = AUTORELEASE ([[NSTextField alloc]
-                             initWithFrame: NSMakeRect (x, y, w,
-                                                        PVFieldHeight)]);
+  nameField = [[NSTextField alloc]
+                initWithFrame: NSMakeRect (x, y, w,
+                                           PVFieldHeight)];
   [content addSubview: nameField];
 
   y -= PVStackGap + PVFieldHeight;
@@ -277,9 +268,9 @@ PVText (NSRect frame, NSString *s, NSColor *color, NSTextAlignment align)
                          @"Quality",
                          [PVStyle dim], NSRightTextAlignment);
   [content addSubview: qualityTitle];
-  qualitySlider = AUTORELEASE ([[NSSlider alloc]
-                                 initWithFrame: NSMakeRect (x, y + 1,
-                                                            w - 70, 20)]);
+  qualitySlider = [[NSSlider alloc]
+                    initWithFrame: NSMakeRect (x, y + 1,
+                                               w - 70, 20)];
   [qualitySlider setMinValue: 0.1];
   [qualitySlider setMaxValue: 1.0];
   [qualitySlider setFloatValue: 0.8];
@@ -309,24 +300,24 @@ PVText (NSRect frame, NSString *s, NSColor *color, NSTextAlignment align)
   [estimate setFont: [PVStyle fontOfSize: PVSmallFontSize bold: NO]];
   [content addSubview: estimate];
 
-  button = AUTORELEASE ([[NSButton alloc]
-                          initWithFrame: NSMakeRect (PVWidth - PVSideMargin
-                                                     - PVPushWidth,
-                                                     PVBottomMargin,
-                                                     PVPushWidth,
-                                                     PVPushHeight)]);
+  button = [[NSButton alloc]
+             initWithFrame: NSMakeRect (PVWidth - PVSideMargin
+                                        - PVPushWidth,
+                                        PVBottomMargin,
+                                        PVPushWidth,
+                                        PVPushHeight)];
   [button setTitle: @"Export"];
   [button setTarget: self];
   [button setAction: @selector(export:)];
   [button setKeyEquivalent: @"\r"];
   [content addSubview: button];
-  button = AUTORELEASE ([[NSButton alloc]
-                          initWithFrame: NSMakeRect (PVWidth - PVSideMargin
-                                                     - 2 * PVPushWidth
-                                                     - PVPushGap,
-                                                     PVBottomMargin,
-                                                     PVPushWidth,
-                                                     PVPushHeight)]);
+  button = [[NSButton alloc]
+             initWithFrame: NSMakeRect (PVWidth - PVSideMargin
+                                        - 2 * PVPushWidth
+                                        - PVPushGap,
+                                        PVBottomMargin,
+                                        PVPushWidth,
+                                        PVPushHeight)];
   [button setTitle: @"Cancel"];
   [button setTarget: self];
   [button setAction: @selector(cancel:)];
@@ -406,11 +397,11 @@ PVText (NSRect frame, NSString *s, NSColor *color, NSTextAlignment align)
             pageLabel: (NSString *)label
               pdfData: (NSData *)data
 {
-  PVExport *e = AUTORELEASE ([[PVExport alloc] init]);
+  PVExport *e = [[PVExport alloc] init];
   NSRect f = [window frame];
 
-  e->bitmap = RETAIN (rep);
-  e->pdfData = RETAIN (data);
+  e->bitmap = rep;
+  e->pdfData = data;
   if ([PVImage isPDFPath: path])
     e->pdfPath = [path copy];
   e->pageLabel = [label copy];
