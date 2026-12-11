@@ -10,6 +10,7 @@
 #import "SLLibrary.h"
 #import "SLLibraryFormat.h"
 #import "SLTrack.h"
+#import "SLFileIdentity.h"
 #import "SLPlaybackController.h"
 #import "SLImporter.h"
 #import "SLMainWindowController.h"
@@ -42,6 +43,9 @@
     NSArray *_pendingFiles;
     BOOL _launched;
     BOOL _checkingFiles;
+    // Old paths of missing songs already searched for, so becoming active
+    // again does not search the same folders each time
+    NSMutableSet *_searchedMissing;
     BOOL _organizing;
     BOOL _writingTags;
     BOOL _converting;
@@ -243,8 +247,15 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     }
 }
 
+// The search for moved files stays short: so many entries looked at,
+// so many folders deep
+static const NSUInteger kMovedFileScanLimit = 20000;
+static const NSUInteger kMovedFileScanDepth = 8;
+
 // Looking at thousands of files can take a while on a slow disk, so it
-// runs in the background; the marks are set on the main thread.
+// runs in the background; the marks are set on the main thread.  Each
+// file found has its identity noted (it may have changed since); for
+// those not found, the folders around them are searched next.
 - (void)checkForMissingFiles
 {
     if (_checkingFiles) {
@@ -261,29 +272,154 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     }
     _checkingFiles = YES;
     PlayerRunInBackground(^{
+        NSMutableArray *files = [NSMutableArray arrayWithCapacity:[paths count]];
+        for (NSString *path in paths) {
+            [files addObject:[SLFileRecord recordOfFileAtPath:path] ?: (id)[NSNull null]];
+        }
+        PlayerRunOnMainThread(^{
+            [self noteFiles:files ofTracks:tracks];
+        });
+    });
+}
+
+- (void)noteFiles:(NSArray *)files ofTracks:(NSArray *)tracks
+{
+    BOOL changed = NO;
+    BOOL identities = NO;
+    NSMutableArray *missing = [NSMutableArray array];
+    for (NSUInteger i = 0; i < [tracks count]; i++) {
+        SLTrack *t = tracks[i];
+        SLFileRecord *file = files[i];
+        BOOL gone = (id)file == [NSNull null];
+        if (t.missing != gone) {
+            t.missing = gone;
+            changed = YES;
+        }
+        if (gone) {
+            [missing addObject:t];
+        } else if (SLTrackTakeFileIdentity(t, file)) {
+            identities = YES;
+        }
+    }
+    if (identities) {
+        // Not a change the listener made: written, but nothing redrawn
+        [_store setNeedsWrite];
+    }
+    if (changed) {
+        [_mainWindow missingFilesDidChange];
+    }
+    [self searchForMovedFilesOf:missing];
+}
+
+// Each missing song is looked for once a launch; the files of the
+// library are never taken for another song's
+- (void)searchForMovedFilesOf:(NSArray *)missing
+{
+    if (_searchedMissing == nil) {
+        _searchedMissing = [NSMutableSet set];
+    }
+    NSMutableArray *tracks = [NSMutableArray array];
+    NSMutableArray *wanted = [NSMutableArray array];
+    for (SLTrack *t in missing) {
+        if (![_searchedMissing containsObject:[t path]]) {
+            [_searchedMissing addObject:[t path]];
+            [tracks addObject:t];
+            [wanted addObject:[SLFileRecord recordOfTrack:t]];
+        }
+    }
+    if ([tracks count] == 0) {
+        _checkingFiles = NO;
+        return;
+    }
+    NSMutableSet *known = [NSMutableSet set];
+    for (SLTrack *t in [[_store library] tracks]) {
+        NSString *path = [t path];
+        if (path) {
+            [known addObject:path];
+        }
+    }
+    NSMutableArray *roots = [NSMutableArray array];
+    [roots addObject:[_store musicFolderPath]];
+    [roots addObject:[NSHomeDirectory() stringByAppendingPathComponent:@"Music"]];
+    PlayerRunInBackground(^{
         NSFileManager *fm = [[NSFileManager alloc] init];
-        NSMutableIndexSet *gone = [NSMutableIndexSet indexSet];
-        [paths enumerateObjectsUsingBlock:^(NSString *path, NSUInteger i, BOOL *stop) {
-            if (![fm fileExistsAtPath:path]) {
-                [gone addIndex:i];
+        // The places the songs were first: a renamed folder is near
+        NSMutableArray *folders = [NSMutableArray array];
+        for (SLFileRecord *w in wanted) {
+            [folders addObjectsFromArray:SLFoldersToSearchForMissingFile(w.path, ^BOOL(NSString *f) {
+                return [fm fileExistsAtPath:f];
+            })];
+        }
+        [folders addObjectsFromArray:roots];
+        NSArray *candidates = SLScanFolders(folders, known, kMovedFileScanLimit, kMovedFileScanDepth);
+        // By inode and by size, so each song is matched against a few
+        // files, not all of them
+        NSMutableDictionary *byInode = [NSMutableDictionary dictionary];
+        NSMutableDictionary *bySize = [NSMutableDictionary dictionary];
+        for (SLFileRecord *c in candidates) {
+            NSString *key = [NSString stringWithFormat:@"%llu:%llu", c.device, c.inode];
+            if (byInode[key] == nil) {
+                byInode[key] = [NSMutableArray array];
+            }
+            [byInode[key] addObject:c];
+            if (bySize[@(c.size)] == nil) {
+                bySize[@(c.size)] = [NSMutableArray array];
+            }
+            [bySize[@(c.size)] addObject:c];
+        }
+        NSMutableArray *found = [NSMutableArray array];
+        NSMutableSet *taken = [NSMutableSet set];
+        [wanted enumerateObjectsUsingBlock:^(SLFileRecord *w, NSUInteger i, BOOL *stop) {
+            NSString *key = [NSString stringWithFormat:@"%llu:%llu", w.device, w.inode];
+            NSMutableArray *near = [NSMutableArray arrayWithArray:w.inode ? byInode[key] ?: @[] : @[]];
+            for (SLFileRecord *c in bySize[@(w.size)]) {
+                if ([near indexOfObjectIdenticalTo:c] == NSNotFound) {
+                    [near addObject:c];
+                }
+            }
+            SLFileRecord *match = SLMatchMovedFile(w, near, ^(SLFileRecord *c) {
+                SLTrack *tags = [SLImporter trackForFile:c.path artwork:NULL];
+                c.tagsRead = YES;
+                c.duration = tags.totalTime;
+                c.name = tags.name;
+                c.artist = tags.artist;
+                c.album = tags.album;
+            });
+            if (match && ![taken containsObject:match.path]) {
+                [taken addObject:match.path];
+                [found addObject:@[@(i), match]];
             }
         }];
         PlayerRunOnMainThread(^{
-            BOOL changed = NO;
-            for (NSUInteger i = 0; i < [tracks count]; i++) {
-                SLTrack *t = tracks[i];
-                BOOL missing = [gone containsIndex:i];
-                if (t.missing != missing) {
-                    t.missing = missing;
-                    changed = YES;
-                }
-            }
-            self->_checkingFiles = NO;
-            if (changed) {
-                [self->_mainWindow missingFilesDidChange];
-            }
+            [self relinkTracks:tracks toFiles:found];
         });
     });
+}
+
+- (void)relinkTracks:(NSArray *)tracks toFiles:(NSArray *)found
+{
+    _checkingFiles = NO;
+    SLLibrary *library = [_store library];
+    NSUInteger relinked = 0;
+    [library beginChanges];
+    for (NSArray *pair in found) {
+        SLTrack *t = tracks[[pair[0] unsignedIntegerValue]];
+        SLFileRecord *file = pair[1];
+        // Removed, or found by the listener, while the search ran
+        if ([library trackWithID:t.trackID] != t || !t.missing) {
+            continue;
+        }
+        if ([library setLocation:[[NSURL fileURLWithPath:file.path] absoluteString] ofTrack:t]) {
+            t.missing = NO;
+            SLTrackTakeFileIdentity(t, file);
+            relinked++;
+        }
+    }
+    [library endChanges];
+    if (relinked > 0) {
+        NSLog(@"SoundLibrary: %lu moved files were found again", (unsigned long)relinked);
+        [_mainWindow missingFilesDidChange];
+    }
 }
 
 - (void)updateCopyFolder
