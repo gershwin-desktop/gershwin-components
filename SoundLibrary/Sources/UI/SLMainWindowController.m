@@ -32,6 +32,7 @@ NSString *const SLPlaylistsPboardType = @"io.github.gershwin-desktop.SoundLibrar
 static const CGFloat kTopBarHeight = 64.0;
 static const CGFloat kBottomBarHeight = 30.0;
 static const CGFloat kSourceWidth = 190.0;
+static NSString *const kViewModesKey = @"SoundLibraryViewModes";
 static const CGFloat kFlowCaptionHeight = 34;
 static const CGFloat kBrowserHeight = 150.0;
 static const CGFloat kDisplayWidth = 400.0;
@@ -88,10 +89,12 @@ static NSString *SLSafeExportName(NSString *name)
         _playback = playback;
         _importer = importer;
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-        _viewMode = (SLViewMode)[defaults integerForKey:@"SoundLibraryViewMode"];
-        if (_viewMode != SLViewModeGrid && _viewMode != SLViewModeFlow) {
-            _viewMode = SLViewModeList;
+        _viewModes = [[defaults dictionaryForKey:kViewModesKey] mutableCopy] ?: [NSMutableDictionary dictionary];
+        // The one view all sources shared before each had its own
+        if (_viewModes[@"Music"] == nil && [defaults objectForKey:@"SoundLibraryViewMode"]) {
+            _viewModes[@"Music"] = @([defaults integerForKey:@"SoundLibraryViewMode"]);
         }
+        _viewMode = SLStoredViewMode(_viewModes, @"Music", SLViewModeList);
         _browserWanted = [defaults boolForKey:@"SoundLibraryShowsBrowser"];
         _artworkWanted = [defaults objectForKey:@"SoundLibraryShowsArtwork"]
             ? [defaults boolForKey:@"SoundLibraryShowsArtwork"] : YES;
@@ -760,10 +763,22 @@ static NSString *SLSafeExportName(NSString *name)
 
 #pragma mark - Views
 
+- (NSString *)viewModeKey
+{
+    return SLViewModeKey(_selectedSource.kind, _selectedSource.playlist.persistentID);
+}
+
+/// The view the newly chosen source was last seen in.
+- (void)restoreViewModeOfSource
+{
+    _viewMode = SLStoredViewMode(_viewModes, [self viewModeKey], SLViewModeList);
+}
+
 - (void)setViewModeTo:(SLViewMode)mode
 {
     _viewMode = mode;
-    [[NSUserDefaults standardUserDefaults] setInteger:mode forKey:@"SoundLibraryViewMode"];
+    _viewModes[[self viewModeKey]] = @(mode);
+    [[NSUserDefaults standardUserDefaults] setObject:_viewModes forKey:kViewModesKey];
     [self updateView];
     if (mode == SLViewModeFlow) {
         [self reloadFlow];

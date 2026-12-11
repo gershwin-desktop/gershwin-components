@@ -162,6 +162,24 @@ int main(void)
     PASS_EQUAL(s.repeatToolTip, @"Repeat the current song", "and say what they do");
   END_SET("repeat")
 
+  START_SET("the view of each source")
+    PASS_EQUAL(SLViewModeKey(SLSourceMusic, nil), @"Music", "the music by its kind");
+    PASS_EQUAL(SLViewModeKey(SLSourcePodcasts, @"X"), @"Podcasts", "podcasts too, whatever the ID");
+    PASS_EQUAL(SLViewModeKey(SLSourcePlaylist, @"A1B2"), @"Playlist A1B2", "a playlist by its ID");
+    PASS_EQUAL(SLViewModeKey(SLSourceSmartPlaylist, @"C3"), @"Playlist C3", "smart ones alike");
+    PASS_EQUAL(SLViewModeKey(SLSourceFolder, @"D4"), @"Playlist D4", "and folders");
+    NSDictionary *modes = [NSDictionary dictionaryWithObjectsAndKeys:
+      [NSNumber numberWithInteger: SLViewModeGrid], @"Music",
+      [NSNumber numberWithInteger: 42], @"Radio",
+      @"nonsense", @"Playlist A1B2", nil];
+    PASS(SLStoredViewMode(modes, @"Music", SLViewModeList) == SLViewModeGrid, "the remembered view");
+    PASS(SLStoredViewMode(modes, @"Podcasts", SLViewModeFlow) == SLViewModeFlow,
+         "the fallback for a source not seen yet");
+    PASS(SLStoredViewMode(modes, @"Radio", SLViewModeList) == SLViewModeList, "not a view: the fallback");
+    PASS(SLStoredViewMode(modes, @"Playlist A1B2", SLViewModeList) == SLViewModeList, "nor is a string");
+    PASS(SLStoredViewMode(nil, nil, SLViewModeGrid) == SLViewModeGrid, "nothing remembered at all");
+  END_SET("the view of each source")
+
   [arp release];
   return 0;
 }

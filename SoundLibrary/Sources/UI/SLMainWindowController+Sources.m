@@ -180,6 +180,7 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
     [self.searchField setStringValue:@""];
     self.appliedSearch = @"";
     self.showingDuplicates = NO;
+    [self restoreViewModeOfSource];
     if (item.kind == SLSourceRadio || item.kind == SLSourcePodcasts) {
         self.sourceTracks = @[];
         self.displayedTracks = @[];
@@ -203,6 +204,9 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
     [self reloadSongs];
     [self.songTable scrollRowToVisible:0];
     [self layoutContent];
+    if ([self.viewState showsFlow]) {
+        [self reloadFlow];
+    }
 }
 
 #pragma mark - NSOutlineViewDataSource

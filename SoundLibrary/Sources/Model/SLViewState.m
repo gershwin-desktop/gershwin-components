@@ -8,6 +8,37 @@
 #import "SLFormat.h"
 #include <math.h>
 
+NSString *SLViewModeKey(SLSourceKind kind, NSString *playlistID)
+{
+    switch (kind) {
+    case SLSourceMusic:
+        return @"Music";
+    case SLSourcePodcasts:
+        return @"Podcasts";
+    case SLSourceRadio:
+        return @"Radio";
+    case SLSourcePlaylist:
+    case SLSourceSmartPlaylist:
+    case SLSourceFolder:
+        break;
+    }
+    return [@"Playlist " stringByAppendingString:playlistID ?: @""];
+}
+
+static BOOL isViewMode(NSInteger mode)
+{
+    return mode == SLViewModeList || mode == SLViewModeGrid || mode == SLViewModeFlow;
+}
+
+SLViewMode SLStoredViewMode(NSDictionary *modes, NSString *key, SLViewMode fallback)
+{
+    id value = key ? modes[key] : nil;
+    if ([value respondsToSelector:@selector(integerValue)] && isViewMode([value integerValue])) {
+        return (SLViewMode)[value integerValue];
+    }
+    return fallback;
+}
+
 SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
 {
     switch (mode) {

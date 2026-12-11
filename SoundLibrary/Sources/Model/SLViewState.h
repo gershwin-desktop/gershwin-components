@@ -35,6 +35,14 @@ typedef NS_ENUM(NSInteger, SLRepeatMode) {
     SLRepeatOne
 };
 
+/// Which of a source's views is remembered under which name: the music,
+/// podcasts and radio by their kind, each playlist (and folder) by its
+/// persistent ID.
+NSString *SLViewModeKey(SLSourceKind kind, NSString *playlistID);
+/// The view remembered under KEY in MODES (name -> raw mode), FALLBACK
+/// when none is, or what is there is not a view.
+SLViewMode SLStoredViewMode(NSDictionary *modes, NSString *key, SLViewMode fallback);
+
 /// The next repeat mode for a click on the repeat button: off, all, one.
 SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode);
 

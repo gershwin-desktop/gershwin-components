@@ -131,6 +131,9 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, copy) NSString *sortKey;
 @property (nonatomic, assign) BOOL sortAscending;
 @property (nonatomic, assign) SLViewMode viewMode;
+/// Source name -> the view it was last seen in (see SLViewModeKey).
+@property (nonatomic, strong) NSMutableDictionary *viewModes;
+- (void)restoreViewModeOfSource;
 @property (nonatomic, assign) BOOL browserWanted;
 @property (nonatomic, assign) BOOL artworkWanted;
 @property (nonatomic, assign) BOOL showsRemaining;
