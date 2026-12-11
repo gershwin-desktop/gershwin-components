@@ -46,6 +46,7 @@ int main(void)
          "an empty library has nothing to play");
     PASS_EQUAL(s.displayTitle, @"SoundLibrary", "the display names the program");
     PASS(s.displaySubtitle == nil && !s.showsPosition, "and shows no position");
+    PASS(s.detailLine == nil, "no artist or album line");
     SLViewInputs *in = inputs();
     in.rowCount = 3;
     in.sourceCount = 3;
@@ -62,6 +63,14 @@ int main(void)
     in.subtitleTick = 1;
     PASS_EQUAL([SLViewState stateWithInputs: in].displaySubtitle, @"Coast",
                "then the album, in turn");
+    PASS_EQUAL(s.detailLine, @"Harbor - Coast", "artist and album on one line for Now Playing");
+    in.subtitleTick = 0;
+    in.nowPlayingAlbum = nil;
+    PASS_EQUAL([SLViewState stateWithInputs: in].detailLine, @"Harbor", "only what is known");
+    in.nowPlayingArtist = nil;
+    PASS_EQUAL([SLViewState stateWithInputs: in].detailLine, @"", "empty, but not nil, while playing");
+    in = playing();
+    in.subtitleTick = 1;
     PASS_EQUAL(s.elapsedText, @"1:05", "the time played");
     PASS_EQUAL(s.remainingText, @"3:20", "and the length");
     in.showsRemaining = YES;

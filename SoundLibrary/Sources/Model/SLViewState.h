@@ -92,6 +92,9 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode);
 @property (nonatomic, readonly) NSString *displaySubtitle;
 @property (nonatomic, readonly) NSString *elapsedText;
 @property (nonatomic, readonly) NSString *remainingText;
+/// Artist and album on one line, "Harbor - Coast", for the Now Playing
+/// window, which has room for both; nil while nothing plays.
+@property (nonatomic, readonly) NSString *detailLine;
 @property (nonatomic, readonly) BOOL showsPosition;
 @property (nonatomic, readonly) BOOL seekEnabled;
 @property (nonatomic, readonly) double seekMax;

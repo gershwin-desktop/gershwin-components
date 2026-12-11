@@ -173,6 +173,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(window, @"SoundLibrary", @selector(showMainWindow:), @"1");
     item = addItem(window, @"Mini Player", @selector(toggleMiniPlayer:), @"m");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSShiftKeyMask];
+    addItem(window, @"Now Playing", @selector(showNowPlaying:), nil);
     addItem(window, @"Coming Up", @selector(showComingUp:), nil);
     item = addItem(window, @"Equalizer", @selector(showEqualizer:), @"e");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];

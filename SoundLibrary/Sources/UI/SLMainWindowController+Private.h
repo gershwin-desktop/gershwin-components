@@ -41,6 +41,11 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) NSMutableArray *children;
 @end
 
+/// The artwork pane; a click on it sends its action, which a plain image
+/// view does not do in GNUstep.
+@interface SLArtworkView : NSImageView
+@end
+
 @interface SLMainWindowController () <SLStatusDisplayDelegate, SLSongTableViewActions,
     NSSplitViewDelegate, NSTextFieldDelegate>
 
@@ -96,6 +101,14 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) NSButton *miniPlay;
 @property (nonatomic, strong) NSButton *miniNext;
 @property (nonatomic, strong) NSSlider *miniVolume;
+@property (nonatomic, strong) NSWindow *nowWindow;
+@property (nonatomic, strong) NSImageView *nowArtwork;
+@property (nonatomic, strong) NSTextField *nowTitle;
+@property (nonatomic, strong) NSTextField *nowDetail;
+@property (nonatomic, strong) NSTextField *nowTime;
+@property (nonatomic, strong) NSButton *nowPrevious;
+@property (nonatomic, strong) NSButton *nowPlay;
+@property (nonatomic, strong) NSButton *nowNext;
 
 // Bottom bar
 @property (nonatomic, strong) NSView *bottomBar;

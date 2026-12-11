@@ -235,9 +235,12 @@ static NSString *SLSafeExportName(NSString *name)
     [_sourceScroll setDocumentView:_sourceList];
     [_sourcePane addSubview:_sourceScroll];
 
-    _artworkView = [[NSImageView alloc] initWithFrame:NSMakeRect(0, 0, kSourceWidth, kSourceWidth)];
+    _artworkView = [[SLArtworkView alloc] initWithFrame:NSMakeRect(0, 0, kSourceWidth, kSourceWidth)];
     [_artworkView setImageScaling:NSImageScaleProportionallyUpOrDown];
     [_artworkView setImageFrameStyle:NSImageFrameNone];
+    // A click on the artwork opens it large
+    [_artworkView setTarget:self];
+    [_artworkView setAction:@selector(showNowPlaying:)];
     [_artworkView setEditable:NO];
     [_sourcePane addSubview:_artworkView];
 
@@ -562,6 +565,7 @@ static NSString *SLSafeExportName(NSString *name)
     [_display setMaxValue:s.seekMax];
     [_display setValue:s.seekValue];
     [self updateMiniPlayer:s];
+    [self updateNowPlaying:s];
 
     [_songTable setEmptyMessage:s.emptyMessage];
     [_songTable setUsesAlternatingRowBackgroundColors:s.alternatingRows];

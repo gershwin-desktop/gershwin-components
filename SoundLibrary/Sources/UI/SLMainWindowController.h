@@ -92,4 +92,11 @@
 - (void)restoreMiniPlayer;
 @end
 
+@interface SLMainWindowController (NowPlaying)
+/// Shows the song that plays in the Now Playing window, if it is open.
+- (void)updateNowPlaying:(SLViewState *)state;
+/// Opens the window with the large artwork of the song that plays.
+- (IBAction)showNowPlaying:(id)sender;
+@end
+
 #endif /* SLMainWindowController_h */

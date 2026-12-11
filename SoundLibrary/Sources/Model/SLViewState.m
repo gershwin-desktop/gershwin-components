@@ -57,6 +57,7 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
         if ([in.nowPlayingAlbum length] > 0) {
             [lines addObject:in.nowPlayingAlbum];
         }
+        _detailLine = [lines count] > 0 ? [lines componentsJoinedByString:@" - "] : @"";
         if (in.errorText) {
             _displaySubtitle = in.errorText;
         } else if (state == PlayerPlaybackOpening) {
