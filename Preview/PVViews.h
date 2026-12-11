@@ -47,6 +47,13 @@ typedef enum
    menu's, sent while the sidebar has the keyboard. */
 - (void) sidebarPerform: (SEL)action;
 - (BOOL) sidebarValidates: (SEL)action;
+/* Dragging thumbnails: within the sidebar the chosen pages move; what
+   is dropped from elsewhere (pages of another window, PDF files) is
+   inserted before index. */
+- (void) sidebarMovePages: (NSIndexSet *)indexes before: (NSUInteger)index;
+- (NSData *) sidebarPDFDataOfPages: (NSIndexSet *)indexes;
+- (BOOL) sidebarInsertPDFData: (NSData *)data before: (NSUInteger)index;
+- (BOOL) sidebarInsertFiles: (NSArray *)paths before: (NSUInteger)index;
 @end
 
 /* ---- the toolbar -------------------------------------------------------- */
@@ -76,6 +83,8 @@ typedef enum
   NSInteger selected;		/* the row shown, -1 for none */
   NSMutableIndexSet *selection;	/* every chosen row, with selected */
   NSInteger anchor;		/* where a Shift-click range starts */
+  NSInteger dropIndex;		/* where a drag would insert, -1 none */
+  NSIndexSet *dragged;		/* the pages being dragged from here */
   NSMutableArray *tops;		/* each row's top */
   CGFloat height;
 }

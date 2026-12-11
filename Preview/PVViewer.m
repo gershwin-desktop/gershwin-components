@@ -1022,20 +1022,30 @@ static const double PVZooms[] = {
           selecting: [NSIndexSet indexSetWithIndex: next]];
 }
 
-/* Pasted pages go after the last chosen page, and are chosen. */
-- (void) pastePages
+/* Inserts pages from elsewhere before index, chosen, as one step. */
+- (BOOL) insertPages: (NSArray *)more
+             atIndex: (NSUInteger)at
+          actionName: (NSString *)name
 {
-  NSPasteboard *pb = [NSPasteboard generalPasteboard];
-  NSData *data = [pb dataForType: NSPDFPboardType];
-  NSArray *pasted = [PVPDFDocument pagesOfPDFData: data];
-  NSIndexSet *chosen = [sidebar selectedIndexes];
-  NSUInteger at = [chosen count] > 0 ? [chosen lastIndex] + 1
-    : [[pdf pages] count];
   NSIndexSet *added = nil;
   NSArray *now;
 
-  if (![self mayEditPages: [pdf pages]])
-    return;
+  if ([more count] == 0 || ![self mayEditPages: [pdf pages]])
+    return NO;
+  now = [PVPageList pages: [pdf pages] inserting: more atIndex: at
+               newIndexes: &added];
+  [self changePages: now actionName: name selecting: added];
+  return YES;
+}
+
+/* Pasted pages go after the last chosen page. */
+- (void) pastePages
+{
+  NSPasteboard *pb = [NSPasteboard generalPasteboard];
+  NSArray *pasted = [PVPDFDocument pagesOfPDFData:
+                                     [pb dataForType: NSPDFPboardType]];
+  NSIndexSet *chosen = [sidebar selectedIndexes];
+
   if ([pasted count] == 0)
     {
       NSRunAlertPanel (@"The pages couldn't be pasted.",
@@ -1043,11 +1053,75 @@ static const double PVZooms[] = {
                        @"OK", nil, nil);
       return;
     }
-  now = [PVPageList pages: [pdf pages] inserting: pasted atIndex: at
-               newIndexes: &added];
+  [self insertPages: pasted
+            atIndex: [chosen count] > 0 ? [chosen lastIndex] + 1
+                                        : [[pdf pages] count]
+         actionName: [pasted count] == 1 ? @"Paste Page" : @"Paste Pages"];
+}
+
+/* ---- dragging thumbnails ---- */
+
+- (void) sidebarMovePages: (NSIndexSet *)indexes before: (NSUInteger)index
+{
+  NSIndexSet *moved = nil;
+  NSArray *now;
+
+  if ([indexes count] == 0 || ![self mayEditPages: [pdf pages]])
+    return;
+  now = [PVPageList pages: [pdf pages] movingIndexes: indexes before: index
+               newIndexes: &moved];
+  /* Dropped where they were: nothing to undo. */
+  if ([now isEqualToArray: [pdf pages]])
+    return;
   [self changePages: now
-         actionName: [pasted count] == 1 ? @"Paste Page" : @"Paste Pages"
-          selecting: added];
+         actionName: [indexes count] == 1 ? @"Move Page" : @"Move Pages"
+          selecting: moved];
+}
+
+- (NSData *) sidebarPDFDataOfPages: (NSIndexSet *)indexes
+{
+  return [pdf PDFDataWithPages: [PVPageList pages: [pdf pages]
+                                        atIndexes: indexes]
+                         error: NULL];
+}
+
+- (BOOL) sidebarInsertPDFData: (NSData *)data before: (NSUInteger)index
+{
+  NSArray *more = [PVPDFDocument pagesOfPDFData: data];
+
+  return [self insertPages: more atIndex: index
+                actionName: [more count] == 1 ? @"Insert Page"
+                                              : @"Insert Pages"];
+}
+
+/* PDF files dropped from the file viewer: all their pages. */
+- (BOOL) sidebarInsertFiles: (NSArray *)paths before: (NSUInteger)index
+{
+  NSMutableArray *more = [NSMutableArray array];
+  NSUInteger i;
+
+  for (i = 0; i < [paths count]; i++)
+    {
+      NSString *p = [paths objectAtIndex: i];
+      BOOL locked = NO;
+      NSArray *some;
+
+      if (![PVImage isPDFPath: p])
+        continue;
+      some = [PVPDFDocument pagesOfPDFAtPath: p locked: &locked];
+      if (some == nil)
+        {
+          NSRunAlertPanel (@"The pages couldn't be inserted.",
+                           locked ? @"%@ is locked with a password."
+                                  : @"%@ is damaged, or isn't a PDF.",
+                           @"OK", nil, nil, [p lastPathComponent]);
+          return NO;
+        }
+      [more addObjectsFromArray: some];
+    }
+  return [self insertPages: more atIndex: index
+                actionName: [more count] == 1 ? @"Insert Page"
+                                              : @"Insert Pages"];
 }
 
 - (void) sidebarPerform: (SEL)action

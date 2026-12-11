@@ -255,6 +255,9 @@ PVShadow (NSRect r, NSColor *behind)
 
 #define PVSidebarPad 8
 #define PVSidebarLabel 14
+/* What a drag of thumbnails carries besides the PDF of the pages: that
+   they come from a sidebar, so the one they came from moves them. */
+#define PVPagesPboardType @"PreviewPagesPboardType"
 
 @implementation PVSidebar
 
@@ -265,6 +268,7 @@ PVShadow (NSRect r, NSColor *behind)
       owner = o;
       selected = -1;
       anchor = -1;
+      dropIndex = -1;
       selection = [[NSMutableIndexSet alloc] init];
       tops = [[NSMutableArray alloc] init];
     }
@@ -276,6 +280,7 @@ PVShadow (NSRect r, NSColor *behind)
   [[NSNotificationCenter defaultCenter] removeObserver: self];
   RELEASE (tops);
   RELEASE (selection);
+  RELEASE (dragged);
   [super dealloc];
 }
 
@@ -342,6 +347,10 @@ PVShadow (NSRect r, NSColor *behind)
   NSScrollView *scroll = [self enclosingScrollView];
   NSSize visible = scroll != nil ? [scroll contentSize] : [self frame].size;
 
+  if ([owner sidebarEditsPages] && [[self registeredDraggedTypes] count] == 0)
+    [self registerForDraggedTypes:
+            [NSArray arrayWithObjects: PVPagesPboardType, NSPDFPboardType,
+                     NSFilenamesPboardType, nil]];
   [tops removeAllObjects];
   for (i = 0; i < n; i++)
     {
@@ -430,6 +439,15 @@ PVShadow (NSRect r, NSColor *behind)
                    font: font
                   color: on ? [PVStyle text] : [PVStyle dim]];
     }
+  if (dropIndex >= 0)
+    {
+      CGFloat y = dropIndex < (NSInteger) n
+        ? NSMinY ([self rowRect: dropIndex]) - 2
+        : (n > 0 ? NSMaxY ([self rowRect: n - 1]) + 2 : PVSidebarPad);
+
+      PVRound (NSMakeRect (PVSidebarPad, y - 1.5, b.size.width
+                           - 2 * PVSidebarPad, 3), 1.5, [PVStyle accent]);
+    }
 }
 
 - (NSInteger) selectedIndex
@@ -489,12 +507,14 @@ PVShadow (NSRect r, NSColor *behind)
 }
 
 /* Click chooses one page, Shift-click a run of them, Command-click adds
-   or takes away one, as in every list of the time. */
+   or takes away one, as in every list of the time. Pressing on chosen
+   pages and moving starts dragging them all. */
 - (void) mouseDown: (NSEvent *)event
 {
   NSPoint p = [self convertPoint: [event locationInWindow] fromView: nil];
   NSInteger row = [self rowAt: p];
   unsigned int mods = [event modifierFlags];
+  BOOL keepUntilUp = NO;
 
   if ([self acceptsFirstResponder])
     [[self window] makeFirstResponder: self];
@@ -519,6 +539,12 @@ PVShadow (NSRect r, NSColor *behind)
       [selection addIndex: row];
       anchor = row;
     }
+  else if ([selection containsIndex: row] && [selection count] > 1)
+    {
+      /* Several chosen: they may be about to be dragged together, so
+         choosing just this one waits for the button to come up. */
+      keepUntilUp = YES;
+    }
   else
     {
       [selection removeAllIndexes];
@@ -528,6 +554,185 @@ PVShadow (NSRect r, NSColor *behind)
   selected = row;
   [self setNeedsDisplay: YES];
   [owner sidebarChose: row];
+  if (![owner sidebarEditsPages])
+    return;
+  for (;;)
+    {
+      NSEvent *e = [[self window]
+                     nextEventMatchingMask: NSLeftMouseUpMask
+                                            | NSLeftMouseDraggedMask];
+      NSPoint q = [self convertPoint: [e locationInWindow] fromView: nil];
+
+      if ([e type] == NSLeftMouseUp)
+        {
+          if (keepUntilUp)
+            {
+              [selection removeAllIndexes];
+              [selection addIndex: row];
+              anchor = row;
+              [self setNeedsDisplay: YES];
+            }
+          return;
+        }
+      if (fabs (q.x - p.x) + fabs (q.y - p.y) > 4)
+        {
+          [self dragChosenFrom: row event: e];
+          return;
+        }
+    }
+}
+
+/* ---- dragging pages ---- */
+
+- (void) dragChosenFrom: (NSInteger)row event: (NSEvent *)event
+{
+  NSPasteboard *pb = [NSPasteboard pasteboardWithName: NSDragPboard];
+  NSRect t = [self thumbnailRect: row];
+  NSImage *thumb = [owner sidebarThumbnail: row];
+  NSImage *image = AUTORELEASE ([[NSImage alloc] initWithSize: t.size]);
+
+  ASSIGN (dragged, AUTORELEASE ([selection copy]));
+  [image lockFocus];
+  [[NSColor whiteColor] set];
+  NSRectFill (NSMakeRect (0, 0, t.size.width, t.size.height));
+  if (thumb != nil)
+    [thumb drawInRect: NSMakeRect (0, 0, t.size.width, t.size.height)
+             fromRect: NSZeroRect operation: NSCompositeSourceOver
+             fraction: 0.8];
+  [image unlockFocus];
+  /* The pages' own type says "from this sidebar"; the PDF, made only if
+     another window or program asks, is what they get. */
+  [pb declareTypes: [NSArray arrayWithObjects: PVPagesPboardType,
+                             NSPDFPboardType, nil]
+             owner: self];
+  [pb setString: [NSString stringWithFormat: @"%p", (void *) self]
+        forType: PVPagesPboardType];
+  [self dragImage: image
+               at: NSMakePoint (NSMinX (t), NSMaxY (t))
+           offset: NSZeroSize
+            event: event
+       pasteboard: pb
+           source: self
+        slideBack: YES];
+  DESTROY (dragged);
+}
+
+- (void) pasteboard: (NSPasteboard *)pb provideDataForType: (NSString *)type
+{
+  if ([type isEqual: NSPDFPboardType] && dragged != nil)
+    {
+      NSData *data = [owner sidebarPDFDataOfPages: dragged];
+
+      [pb setData: data != nil ? data : [NSData data] forType: type];
+    }
+}
+
+- (NSDragOperation) draggingSourceOperationMaskForLocal: (BOOL)isLocal
+{
+  return isLocal ? NSDragOperationMove | NSDragOperationCopy
+    : NSDragOperationCopy;
+}
+
+- (void) setDropIndex: (NSInteger)i
+{
+  if (i == dropIndex)
+    return;
+  dropIndex = i;
+  [self setNeedsDisplay: YES];
+}
+
+/* Before the row whose middle is below the point, else at the end. */
+- (NSInteger) insertionIndexAt: (NSPoint)p
+{
+  NSUInteger i;
+
+  for (i = 0; i < [tops count]; i++)
+    if (p.y < NSMidY ([self rowRect: i]))
+      return (NSInteger) i;
+  return (NSInteger) [tops count];
+}
+
+- (BOOL) fromHere: (id<NSDraggingInfo>)info
+{
+  return [info draggingSource] == self && dragged != nil;
+}
+
+- (NSDragOperation) dropOperation: (id<NSDraggingInfo>)info
+{
+  NSPasteboard *pb = [info draggingPasteboard];
+  NSArray *types = [NSArray arrayWithObjects: NSPDFPboardType,
+                            NSFilenamesPboardType, nil];
+
+  if (![owner sidebarEditsPages])
+    return NSDragOperationNone;
+  if ([self fromHere: info])
+    return NSDragOperationMove;
+  if ([pb availableTypeFromArray: types] != nil)
+    return NSDragOperationCopy;
+  return NSDragOperationNone;
+}
+
+- (NSDragOperation) draggingUpdated: (id<NSDraggingInfo>)info
+{
+  NSPoint p = [self convertPoint: [info draggingLocation] fromView: nil];
+  NSDragOperation op = [self dropOperation: info];
+  NSRect visible = [self visibleRect];
+
+  [self setDropIndex: op == NSDragOperationNone ? -1
+        : [self insertionIndexAt: p]];
+  /* Near the top or the bottom, the list scrolls to where the pages
+     are going. */
+  if (p.y < NSMinY (visible) + 24 || p.y > NSMaxY (visible) - 24)
+    {
+      NSRect r = NSMakeRect (p.x, p.y - 24, 1, 48);
+
+      [self scrollRectToVisible: r];
+    }
+  return op;
+}
+
+- (NSDragOperation) draggingEntered: (id<NSDraggingInfo>)info
+{
+  return [self draggingUpdated: info];
+}
+
+- (void) draggingExited: (id<NSDraggingInfo>)info
+{
+  [self setDropIndex: -1];
+}
+
+- (BOOL) prepareForDragOperation: (id<NSDraggingInfo>)info
+{
+  return [self dropOperation: info] != NSDragOperationNone;
+}
+
+- (BOOL) performDragOperation: (id<NSDraggingInfo>)info
+{
+  NSPoint p = [self convertPoint: [info draggingLocation] fromView: nil];
+  NSUInteger at = (NSUInteger) [self insertionIndexAt: p];
+  NSPasteboard *pb = [info draggingPasteboard];
+  NSString *type;
+
+  [self setDropIndex: -1];
+  if ([self fromHere: info])
+    {
+      [owner sidebarMovePages: dragged before: at];
+      return YES;
+    }
+  type = [pb availableTypeFromArray:
+               [NSArray arrayWithObjects: NSPDFPboardType,
+                        NSFilenamesPboardType, nil]];
+  if ([type isEqual: NSPDFPboardType])
+    return [owner sidebarInsertPDFData: [pb dataForType: type] before: at];
+  if ([type isEqual: NSFilenamesPboardType])
+    return [owner sidebarInsertFiles: [pb propertyListForType: type]
+                              before: at];
+  return NO;
+}
+
+- (void) concludeDragOperation: (id<NSDraggingInfo>)info
+{
+  [self setDropIndex: -1];
 }
 
 - (void) keyDown: (NSEvent *)event
