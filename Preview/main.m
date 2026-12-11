@@ -2,8 +2,7 @@
  * Copyright (C) 2026 Joseph Maloney <pkgdemonteam@gmail.com>
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * Preview.app: shows pictures and PDFs, as Preview on NeXTSTEP
- * (nextbsd/nextbsd#716).
+ * Preview.app: shows pictures and PDFs.
  */
 
 #import <AppKit/AppKit.h>

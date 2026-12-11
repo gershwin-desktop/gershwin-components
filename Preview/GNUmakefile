@@ -1,8 +1,7 @@
 # Copyright (C) 2026 Joseph Maloney <pkgdemonteam@gmail.com>
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# Preview.app: shows pictures and PDFs, as Preview on NeXTSTEP
-# (nextbsd/nextbsd#716). Installed in the SYSTEM domain, as
+# Preview.app: shows pictures and PDFs. Installed in the SYSTEM domain, as
 # /System/Applications/Preview.app.
 #
 # Pictures are read by GNUstep's NSBitmapImageRep (BMP by Preview itself).
@@ -40,7 +39,7 @@ PREVIEW_PDF_FILES = PVPDFObjects.m PVPDFParser.m PVPDFFile.m PVPDFWriter.m \
 
 # poppler-cpp's headers are included as <poppler/cpp/...>, so the include
 # directory is the one above them. FreeBSD and OpenBSD keep packages in
-# /usr/local; NextBSD's gnustep-support puts poppler-cpp in /usr.
+# /usr/local; Linux and NextBSD keep it in /usr.
 PREVIEW_UNAME_S := $(shell uname -s)
 ifeq ($(PREVIEW_UNAME_S),Linux)
   PREVIEW_PREFIX = /usr

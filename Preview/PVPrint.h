@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Joseph Maloney <pkgdemonteam@gmail.com>
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * File > Print… (nextbsd/nextbsd#729): a view that the print operation
+ * File > Print…: a view that the print operation
  * pages through, one sheet per PDF page or one for the picture, each
  * scaled to fit the printable area and centred. The print panel's page
  * range (From/To) picks PDF pages, since the view knows its page count.

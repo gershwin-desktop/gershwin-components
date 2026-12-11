@@ -1,7 +1,7 @@
 # Preview
 
-Pictures and PDFs on NextBSD and Gershwin, as NeXTSTEP's Preview: open a
-file from File Viewer, page through it, zoom, rotate or export it.
+Pictures and PDFs on the Gershwin desktop: open a file from File Viewer,
+page through it, zoom, rotate, edit a PDF's pages or export it.
 
 - **Pictures:** PNG, JPEG, TIFF, GIF and BMP, and whatever else GNUstep's
   `NSBitmapImageRep` reads. The other pictures in the folder go down a
@@ -28,7 +28,7 @@ file from File Viewer, page through it, zoom, rotate or export it.
 - It looks like the rest of the desktop: standard controls in the toolbar,
   the theme's colors and selection in the sidebar, and a neutral gray
   behind the pages.
-- A help book, `Resources/Preview.help`, which Help shows (nextbsd/apps-help).
+- A help book, `Resources/Preview.help`, which Help shows.
 
 Its `Info-gnustep.plist` registers png, jpg/jpeg/jpe, tif/tiff, gif, bmp and
 pdf (`NSTypes`), so File Viewer and the desktop open them in Preview, and so
@@ -38,8 +38,9 @@ Someone already logged in picks the types up after `make_services`.
 ## Building
 
 It needs GNUstep and poppler-cpp (`libpoppler-cpp.so.3`, headers in
-`/usr/include/poppler/cpp`), both in NextBSD-gnustep-support and the GNUstep
-SDK. `PVPoppler.cc` is the only C++; the rest is Objective-C.
+`/usr/include/poppler/cpp`, from the system's poppler-cpp development
+package). `PVPoppler.cc` is the only C++; the rest is Objective-C, built
+with ARC.
 
 ```sh
 . /System/Library/Makefiles/GNUstep.sh
@@ -47,18 +48,18 @@ gmake
 gmake install        # /System/Applications/Preview.app
 ```
 
-Installed by the NextBSD desktop as `/System/Applications/Preview.app`, built
-by [nextbsd-desktop](https://github.com/nextbsd/nextbsd-desktop). Work is
-tracked in [nextbsd/nextbsd](https://github.com/nextbsd/nextbsd).
+It installs as `/System/Applications/Preview.app`.
 
 ## In gershwin-components
 
 This directory is imported from
-[nextbsd/apps-preview](https://github.com/nextbsd/apps-preview) at commit
-5d3b735b2229f574f68a438c681134e6519fc999, as plain files. Changes made here:
-the GNUmakefile follows this repository's per-platform conventions (Linux,
-FreeBSD, NextBSD, OpenBSD), the bundle identifier is
-`io.github.gershwin-desktop.Preview`, and a few words were reworded. The
+[nextbsd/apps-preview](https://github.com/nextbsd/apps-preview) by Joseph
+Maloney at commit 5d3b735b2229f574f68a438c681134e6519fc999, as plain files.
+Changes made here: the GNUmakefile follows this repository's per-platform
+conventions (Linux, FreeBSD, NextBSD, OpenBSD), the bundle identifier is
+`io.github.gershwin-desktop.Preview`, the code is built with ARC, the
+window takes the system's look instead of its own dark and light ones, and
+names and words specific to the upstream system were replaced. The
 `.DISABLED` file keeps the top-level `gmake` from building it until it is
 ready; build it here with `gmake`.
 
@@ -72,7 +73,9 @@ Added here:
   File > Save Selected Pages As write a new PDF with Preview's own writer
   (`PVPDFWriter`), which reads the file's structure itself (`PVPDFFile`:
   xref tables and streams, object streams, incremental updates, damaged
-  files) and keeps the outline, links, forms and document info. Encrypted
+  files) and keeps the outline, links, forms and document info. It writes
+  only what the kept pages use, deflates uncompressed streams, and packs
+  objects into object streams from PDF 1.5 on. Encrypted
   PDFs open for reading, but their pages can't be edited, and Preview
   says why.
 - **Table of contents** (View > Table of Contents, ⌥⌘3) in the sidebar,

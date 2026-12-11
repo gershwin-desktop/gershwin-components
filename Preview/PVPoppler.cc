@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Joseph Maloney <pkgdemonteam@gmail.com>
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * PVPoppler over poppler-cpp (libpoppler-cpp, from NextBSD-gnustep-support).
+ * PVPoppler over poppler-cpp (libpoppler-cpp).
  */
 
 #include "PVPoppler.h"
