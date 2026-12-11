@@ -875,6 +875,8 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
       }
     [_noMatchHint setHidden: (_activeFilter == nil
                               || [[self topLevelItems] count] > 0)];
+    /* Stripes behind the message would read as blank rows */
+    [_outline setUsesAlternatingRowBackgroundColors: [_noMatchHint isHidden]];
 }
 
 /* Deep-copies `item` keeping only children whose title matches the active
