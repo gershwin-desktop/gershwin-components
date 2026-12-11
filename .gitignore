@@ -61,3 +61,5 @@ oldtests.log
 core
 core.[0-9]*
 !Menu/ToolkitModules/core/
+# gnustep-tests writes it on each run
+SoundLibrary/Tests/GNUmakefile
