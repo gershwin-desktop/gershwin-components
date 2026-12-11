@@ -954,12 +954,44 @@ static const double PVZooms[] = {
   return isPDF;
 }
 
+- (void) deleteChosenPages
+{
+  NSIndexSet *chosen = [self chosenPages];
+  NSUInteger next;
+
+  if ([chosen count] == 0 || ![self mayEditPages: [pdf pages]])
+    return;
+  if ([chosen count] >= [[pdf pages] count])
+    {
+      NSRunAlertPanel (@"Preview can't delete every page.",
+                       @"A PDF needs at least one page.", @"OK", nil, nil);
+      return;
+    }
+  /* The page after the deleted ones takes their place. */
+  next = [chosen firstIndex];
+  if (next >= [[pdf pages] count] - [chosen count])
+    next = [[pdf pages] count] - [chosen count] - 1;
+  [self changePages: [PVPageList pages: [pdf pages] removingIndexes: chosen]
+         actionName: [chosen count] == 1 ? @"Delete Page" : @"Delete Pages"
+          selecting: [NSIndexSet indexSetWithIndex: next]];
+}
+
 - (void) sidebarPerform: (SEL)action
 {
+  if (!isPDF)
+    return;
+  if (action == @selector(delete:))
+    [self deleteChosenPages];
 }
 
 - (BOOL) sidebarValidates: (SEL)action
 {
+  NSUInteger chosen = [[self chosenPages] count];
+
+  if (!isPDF)
+    return NO;
+  if (action == @selector(delete:))
+    return chosen > 0 && chosen < [[pdf pages] count];
   return NO;
 }
 

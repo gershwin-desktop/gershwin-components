@@ -126,6 +126,9 @@ PVSubmenu (NSMenu *menu, NSString *title)
   PVAddItem (edit, @"Cut", @selector(cut:), @"x", 0);
   PVAddItem (edit, @"Copy", @selector(copy:), @"c", 0);
   PVAddItem (edit, @"Paste", @selector(paste:), @"v", 0);
+  /* The Delete key itself deletes, in the sidebar; as a menu key it
+     would also reach the search field. */
+  PVAddItem (edit, @"Delete", @selector(delete:), @"", 0);
   PVAddItem (edit, @"Select All", @selector(selectAll:), @"a", 0);
   [edit addItem: [NSMenuItem separatorItem]];
   PVAddItem (edit, @"Find…", @selector(find:), @"f", 0);
