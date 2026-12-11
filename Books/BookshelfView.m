@@ -453,10 +453,10 @@ static void DrawShadeGradient(NSRect r, CGFloat startAlpha, CGFloat endAlpha, CG
                   fraction:1.0];
         }
     }
-  // Farther back than the boards, so less light reaches it
-  FillWithShade(dirty, 0.0, 0.22);
+  // Far back in the case, where little of the light from above reaches
+  FillWithShade(dirty, 0.0, 0.38);
   NSColor *clear = [NSColor colorWithCalibratedWhite:0.0 alpha:0.0];
-  NSColor *edge = [NSColor colorWithCalibratedWhite:0.0 alpha:0.35];
+  NSColor *edge = [NSColor colorWithCalibratedWhite:0.0 alpha:0.55];
   NSGradient *sides = [[NSGradient alloc] initWithColorsAndLocations:
       edge, 0.0, clear, 0.18, clear, 0.82, edge, 1.0, nil];
   [sides drawInRect:NSMakeRect(NSMinX(r), NSMinY(dirty), NSWidth(r), NSHeight(dirty)) angle:0.0];
@@ -475,10 +475,11 @@ static void DrawShadeGradient(NSRect r, CGFloat startAlpha, CGFloat endAlpha, CG
   NSRect front = NSMakeRect(0, NSMaxY(top), width, kBoardFront);
 
   // The corner between wall and board gets little light
-  DrawShadeGradient(NSMakeRect(0, y - 16.0, width, 16.0), 0.28, 0.0, -90.0);
-  // The board's shadow on the wall: dark close under it, soft farther down
-  DrawShadeGradient(NSMakeRect(0, NSMaxY(front), width, 7.0), 0.45, 0.0, 90.0);
-  DrawShadeGradient(NSMakeRect(0, NSMaxY(front), width, 34.0), 0.22, 0.0, 90.0);
+  DrawShadeGradient(NSMakeRect(0, y - 16.0, width, 16.0), 0.40, 0.0, -90.0);
+  // The board's shadow on the wall: deep close under it, reaching well down
+  // because the light comes steeply from above
+  DrawShadeGradient(NSMakeRect(0, NSMaxY(front), width, 7.0), 0.65, 0.0, 90.0);
+  DrawShadeGradient(NSMakeRect(0, NSMaxY(front), width, 70.0), 0.40, 0.0, 90.0);
 
   // The upper surface, foreshortened: many rows of grain in a few pixels
   DrawGrainStrip(top, offset, band, 28.0);
