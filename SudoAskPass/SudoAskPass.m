@@ -37,7 +37,6 @@ static const float kCompactHeight = kHeaderHeight + METRICS_SPACE_16 + kDetailsR
 static const float kExpandedHeight = kHeaderHeight + METRICS_SPACE_16 + kDetailsRowHeight
                                     + METRICS_SPACE_16 + kDetailsBoxHeight
                                     + METRICS_SPACE_16 + kFooterHeight;
-static const float kLabelWidth = 60.0;
 // The Eau theme draws the disclosure triangle at 40% of its button's frame
 // (Eau+Button.m _eau_drawDisclosureArrow), so the stock 13x13 GNUstep
 // disclosure button renders a ~5pt glyph - much smaller and fainter than the
@@ -370,10 +369,18 @@ static int savedStdoutFd = -1;
     // repositioned by hand.
     float nameY = kCompactHeight - METRICS_CONTENT_TOP_MARGIN - 40.0 - METRICS_SPACE_16
                 - METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    // The label column is as wide as its longer label: a fixed width clipped
+    // "Password:" to "Passwor" in the theme's 13 pt font. The extra 6 pt are
+    // the insets a text field cell draws its text within.
+    NSDictionary *labelAttrs = [NSDictionary dictionaryWithObject:METRICS_FONT_SYSTEM_REGULAR_13
+                                                           forKey:NSFontAttributeName];
+    float labelWidth = ceil(MAX([@"Name:" sizeWithAttributes:labelAttrs].width,
+                                [@"Password:" sizeWithAttributes:labelAttrs].width)) + 6.0;
     NSRect nameLabelRect = NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, nameY,
-                                       kLabelWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
+                                       labelWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
     nameLabelField = [[NSTextField alloc] initWithFrame:nameLabelRect];
     [nameLabelField setStringValue:@"Name:"];
+    [nameLabelField setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [nameLabelField setAlignment:NSRightTextAlignment];
     [nameLabelField setBezeled:NO];
     [nameLabelField setDrawsBackground:NO];
@@ -382,7 +389,7 @@ static int savedStdoutFd = -1;
     [nameLabelField setAutoresizingMask:NSViewMinYMargin];
     [contentView addSubview:nameLabelField];
 
-    float fieldLeft = METRICS_CONTENT_SIDE_MARGIN + kLabelWidth + METRICS_SPACE_8;
+    float fieldLeft = METRICS_CONTENT_SIDE_MARGIN + labelWidth + METRICS_SPACE_8;
     NSRect nameValueRect = NSMakeRect(fieldLeft, nameY,
                                        contentRight - fieldLeft, METRICS_TEXT_INPUT_FIELD_HEIGHT);
     nameValueField = [[NSTextField alloc] initWithFrame:nameValueRect];
@@ -396,9 +403,10 @@ static int savedStdoutFd = -1;
     // Password row, directly below Name - also pinned to the top.
     float passwordY = nameY - METRICS_SPACE_12 - METRICS_TEXT_INPUT_FIELD_HEIGHT;
     NSRect passwordLabelRect = NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, passwordY,
-                                           kLabelWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
+                                           labelWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
     passwordLabelField = [[NSTextField alloc] initWithFrame:passwordLabelRect];
     [passwordLabelField setStringValue:@"Password:"];
+    [passwordLabelField setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [passwordLabelField setAlignment:NSRightTextAlignment];
     [passwordLabelField setBezeled:NO];
     [passwordLabelField setDrawsBackground:NO];
