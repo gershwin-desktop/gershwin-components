@@ -140,7 +140,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     [NSApp setWindowsMenu:window];
 
     NSMenu *help = addSubmenu(main, @"Help");
-    addItem(help, @"PictureLibrary Help", @selector(showHelp:), @"?");
+    addItem(help, @"PictureLibrary Help", @selector(showLibraryHelp:), @"?");
 
     [NSApp setMainMenu:main];
 }
@@ -265,7 +265,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     [_preferences show];
 }
 
-- (void)showHelp:(id)sender
+// Not -showHelp:, which NSApplication answers itself, before its delegate
+- (void)showLibraryHelp:(id)sender
 {
     if (_help == nil) {
         _help = [[PLHelpWindow alloc] init];
