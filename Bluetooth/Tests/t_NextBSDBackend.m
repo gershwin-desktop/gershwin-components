@@ -113,6 +113,8 @@ int main(void)
         PASS([paired count] == 3, "three devices are paired now");
         PASS([[paired objectAtIndex:0] paired] && [[paired objectAtIndex:0] trusted],
              "listed as paired, with auto-connect");
+        PASS_EQUAL([[paired objectAtIndex:0] name], @"Device 11:11:11:11:11:11", "with the whole name");
+        PASS([[paired objectAtIndex:0] batteryPercent] == 75, "and the battery from \"device\"");
     }
     END_SET("pairing")
 

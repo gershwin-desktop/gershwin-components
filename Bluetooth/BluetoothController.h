@@ -34,8 +34,8 @@
     NSTextField *detailAddress;
     NSTextField *detailPaired;
     NSTextField *detailConnected;
-    NSTextField *detailTrustedLabel;
     NSTextField *detailTrusted;
+    NSTextField *detailBattery;
     NSButton *pairButton;
     NSButton *connectButton;
     NSButton *disconnectButton;

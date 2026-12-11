@@ -23,7 +23,8 @@
 /* "info <address>": its "Key: value" lines. */
 + (NSDictionary *)propertiesFromInfoOutput:(NSString *)text;
 
-/* Sets what "info" says (paired, connected, trusted, kind) on a device. */
+/* Sets what "info" says (paired, connected, trusted, kind, battery) on a
+   device. */
 + (void)applyInfoProperties:(NSDictionary *)properties toDevice:(BluetoothDevice *)device;
 
 @end

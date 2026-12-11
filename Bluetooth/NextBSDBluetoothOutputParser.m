@@ -224,6 +224,13 @@ static NSString *nameOrNil(NSString *name)
             [device setConnected:[value isEqualToString:@"connected"]];
         } else if ([key isEqualToString:@"profiles"]) {
             [device setProfiles:nameOrNil(value)];
+        } else if ([key isEqualToString:@"battery"]) {
+            /* "80% (hands-free)": a headset's own report or the LE
+               Battery Service, the percentage either way. */
+            NSInteger percent = [value integerValue];
+            if ([value hasSuffix:@")"] && percent >= 0 && percent <= 100) {
+                [device setBatteryPercent:percent];
+            }
         }
     }
 }

@@ -120,7 +120,17 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
     if (![result succeeded]) {
         return [NSArray array];
     }
-    return [NextBSDBluetoothOutputParser devicesFromListOutput:[result output]];
+    NSArray *devices = [NextBSDBluetoothOutputParser devicesFromListOutput:[result output]];
+    /* "list" cuts names to its column and leaves out the battery; "device"
+       has both, and is answered by bluetoothd from memory. */
+    for (BluetoothDevice *device in devices) {
+        BluetoothCommandResult *one = [self run:[NSArray arrayWithObjects:@"device", [device address], nil]
+                                        timeout:10.0];
+        if ([one succeeded]) {
+            [NextBSDBluetoothOutputParser applyDeviceOutput:[one outputString] toDevice:device];
+        }
+    }
+    return devices;
 }
 
 - (BOOL)setPowered:(BOOL)powered

@@ -198,6 +198,18 @@ static unsigned int scanHex(NSString *value)
     if (kind != nil) {
         [device setKind:kind];
     }
+    /* "0x64 (100)": the decimal is in parentheses; older BlueZ prints only
+       the hexadecimal. */
+    NSString *battery = [properties objectForKey:@"Battery Percentage"];
+    if ([battery length] > 0) {
+        NSRange open = [battery rangeOfString:@"("];
+        NSInteger percent = open.location != NSNotFound
+            ? [[battery substringFromIndex:NSMaxRange(open)] integerValue]
+            : (NSInteger)scanHex(battery);
+        if (percent >= 0 && percent <= 100) {
+            [device setBatteryPercent:percent];
+        }
+    }
 }
 
 @end

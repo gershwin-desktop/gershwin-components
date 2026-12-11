@@ -27,7 +27,7 @@
 /* "scan": the devices found, paired ones with paired set. */
 + (NSArray *)devicesFromScanOutput:(NSData *)output;
 
-/* "device <device>": updates name, kind, paired and connected. */
+/* "device <device>": updates name, kind, paired, connected and battery. */
 + (void)applyDeviceOutput:(NSString *)text toDevice:(BluetoothDevice *)device;
 
 /* The line "pair --no-prompt" prints when it exits with status 3:

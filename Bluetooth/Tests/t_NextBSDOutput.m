@@ -163,11 +163,13 @@ int main(void)
         PASS([d paired] && [d connected], "paired and connected");
         PASS_EQUAL([d kind], @"Headphones", "the class gives the kind");
         PASS_EQUAL([d profiles], @"A2DPSink,AVRCP,HFP", "profiles are read");
+        PASS([d batteryPercent] == 80, "the battery is read");
 
         [NextBSDBluetoothOutputParser applyDeviceOutput:
             @"B8:D5:0B:12:34:56\n  name:        -\n  paired:      no\n  state:       pairing\n"
                                               toDevice:d];
         PASS(![d paired] && ![d connected], "a device being paired is neither");
+        PASS([d batteryPercent] == 80, "a device that stops reporting keeps its last battery reading");
         PASS_EQUAL([d name], @"Beats Studio Pro Wireless Headphones", "\"-\" does not erase a name");
     }
     END_SET("device")

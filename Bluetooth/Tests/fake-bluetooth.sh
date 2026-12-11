@@ -88,6 +88,7 @@ device)
 		echo "  paired:      no"
 	fi
 	echo "  state:       disconnected"
+	echo "  battery:     75% (Battery Service)"
 	;;
 connect)
 	echo "bluetooth: could not connect to $2" >&2

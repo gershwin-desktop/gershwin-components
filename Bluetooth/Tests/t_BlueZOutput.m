@@ -97,6 +97,18 @@ int main(void)
         PASS([d paired] && [d connected] && ![d trusted], "paired, connected and trusted are read");
         PASS_EQUAL([d name], @"Beats Studio", "the name is read");
         PASS([d kind] != nil, "the class gives a kind");
+        PASS([d batteryPercent] == -1, "no battery line, no battery");
+
+        BluetoothDevice *mouse = [[[BluetoothDevice alloc] init] autorelease];
+        [BlueZOutputParser applyInfoProperties:[BlueZOutputParser propertiesFromInfoOutput:
+                                                @"\tBattery Percentage: 0x5a (90)\n"]
+                                      toDevice:mouse];
+        PASS([mouse batteryPercent] == 90, "the battery percentage is read from its decimal");
+        BluetoothDevice *older = [[[BluetoothDevice alloc] init] autorelease];
+        [BlueZOutputParser applyInfoProperties:[BlueZOutputParser propertiesFromInfoOutput:
+                                                @"\tBattery Percentage: 0x5a\n"]
+                                      toDevice:older];
+        PASS([older batteryPercent] == 90, "or from the hexadecimal alone");
 
         BluetoothDevice *bonded = [[[BluetoothDevice alloc] init] autorelease];
         [BlueZOutputParser applyInfoProperties:[NSDictionary dictionaryWithObjectsAndKeys:

@@ -79,8 +79,8 @@ static const NSTimeInterval BTScanSeconds = 12.0;
     [detailAddress release];
     [detailPaired release];
     [detailConnected release];
-    [detailTrustedLabel release];
     [detailTrusted release];
+    [detailBattery release];
     [pairButton release];
     [connectButton release];
     [disconnectButton release];
@@ -172,7 +172,8 @@ static const NSTimeInterval BTScanSeconds = 12.0;
     y -= 14;
 
     /* Device list */
-    CGFloat listW = 345;
+    /* Narrow enough to leave the details room for a whole address. */
+    CGFloat listW = 315;
     CGFloat listTop = y;
     CGFloat listBottom = 40;
     CGFloat listH = listTop - listBottom;
@@ -238,12 +239,13 @@ static const NSTimeInterval BTScanSeconds = 12.0;
 
     /* Detail fields */
     NSArray *keys = [NSArray arrayWithObjects:@"Type:", @"Address:", @"Paired:", @"Connected:",
-                     [[backend trustSettingName] stringByAppendingString:@":"], nil];
-    NSTextField **vals[] = {&detailType, &detailAddress, &detailPaired, &detailConnected, &detailTrusted};
+                     [[backend trustSettingName] stringByAppendingString:@":"], @"Battery:", nil];
+    NSTextField **vals[] = {&detailType, &detailAddress, &detailPaired, &detailConnected, &detailTrusted,
+                            &detailBattery};
     NSUInteger fieldCount = sizeof(vals) / sizeof(vals[0]);
 
     for (NSUInteger i = 0; i < fieldCount; i++) {
-        NSTextField *kl = [[NSTextField alloc] initWithFrame:NSMakeRect(detailX, dy, 80, 16)];
+        NSTextField *kl = [[NSTextField alloc] initWithFrame:NSMakeRect(detailX, dy, 70, 16)];
         [kl setBezeled:NO];
         [kl setEditable:NO];
         [kl setSelectable:NO];
@@ -255,7 +257,7 @@ static const NSTimeInterval BTScanSeconds = 12.0;
         [controlsView addSubview:kl];
         [kl release];
 
-        NSTextField *vl = [[NSTextField alloc] initWithFrame:NSMakeRect(detailX + 85, dy, detailW - 85, 16)];
+        NSTextField *vl = [[NSTextField alloc] initWithFrame:NSMakeRect(detailX + 75, dy, detailW - 75, 16)];
         [vl setBezeled:NO];
         [vl setEditable:NO];
         [vl setSelectable:NO];
@@ -461,11 +463,15 @@ static const NSTimeInterval BTScanSeconds = 12.0;
         [detailPaired setStringValue:@"-"];
         [detailConnected setStringValue:@"-"];
         [detailTrusted setStringValue:@"-"];
+        [detailBattery setStringValue:@"-"];
+        [detailAddress setToolTip:nil];
         return;
     }
     [deviceInfoLabel setStringValue:[dev displayName]];
     [detailType setStringValue:[dev kind] ?: @"-"];
     [detailAddress setStringValue:[dev address]];
+    /* An LE random address with its suffix can be wider than the field. */
+    [detailAddress setToolTip:[dev address]];
     [detailPaired setStringValue:[dev paired] ? @"yes" : @"no"];
     if ([dev paired]) {
         [detailConnected setStringValue:[dev connected] ? @"yes" : @"no"];
@@ -473,6 +479,11 @@ static const NSTimeInterval BTScanSeconds = 12.0;
     } else {
         [detailConnected setStringValue:@"-"];
         [detailTrusted setStringValue:@"-"];
+    }
+    if ([dev batteryPercent] >= 0) {
+        [detailBattery setStringValue:[NSString stringWithFormat:@"%ld%%", (long)[dev batteryPercent]]];
+    } else {
+        [detailBattery setStringValue:@"-"];
     }
 }
 
