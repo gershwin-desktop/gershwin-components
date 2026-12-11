@@ -29,6 +29,7 @@
 #import "LWLanguageNames.h"
 #import "LWCJKFontInstaller.h"
 #import "LWDisplayScale.h"
+#import "LWLoginDaemons.h"
 #include <X11/Xlib.h>
 #include <X11/Xauth.h>
 #include <signal.h>
@@ -703,6 +704,7 @@ int main(int argc, const char *argv[])
     NSDebugLLog(@"gwcomp", @"[DEBUG] Starting LoginWindow GUI application");
     
     registerDisplayScale(YES);
+    [[NSUserDefaults standardUserDefaults] registerDefaults:LWLoginWindowDefaults()];
     [NSApplication sharedApplication];
 
     // Detect keyboard layout and set the UI language BEFORE the first

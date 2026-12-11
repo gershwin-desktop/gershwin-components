@@ -163,6 +163,9 @@ to the SYSTEM domain unless noted.
   apps start (`t_SessionWM`, `SessionWM.c`; it starts a private `Xvfb`
   itself and fakes the window manager's check window):
   `gnustep-tests --sequential .` there, headless.
+- `LoginWindow/Tests/`: the automatic login rule, the CJK font, the
+  language names and which root servers are stopped after a login
+  (`t_LoginDaemons`): `gnustep-tests --sequential .`, headless.
 - `make_services/Tests/`: `t_SystemDefaults` (which application opens a
   type until the user picks one) and `t_DocumentIconChoice` (which file
   types get a drawn document icon, and that an application's own icon wins):

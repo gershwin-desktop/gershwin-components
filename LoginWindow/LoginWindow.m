@@ -7,6 +7,7 @@
 #import "LoginWindow.h"
 #import "LWLanguageNames.h"
 #import "LWAutoLogin.h"
+#import "LWLoginDaemons.h"
 #import "LWCJKFont.h"
 #import <pwd.h>
 #import <unistd.h>
@@ -2725,16 +2726,16 @@ static bool isDetachedDaemon(const char *comm)
     _cjkFontHelperPid = 0;
 }
 
-/* The login screen needed its own notification and pasteboard servers. They are
-   started on demand and stay behind owned by root, next to the user's own
-   pair, for the whole session. They are started again when the login screen
-   comes back after the logout. */
+/* The login screen needed its own pasteboard server. It is started on demand
+   and would stay behind owned by root, next to the user's own, for the whole
+   session; it is started again when the login screen comes back after the
+   logout. LWReleasesLoginDaemon says why the notification server stays. */
 - (void)releaseLoginDaemons
 {
     [self reapStrayChildren];
 
     scanProcessesOfUID(0, ^(pid_t pid, pid_t ppid, pid_t pgid, pid_t sid, const char *name, bool zombie) {
-        if (isDetachedDaemon(name) && strcmp(name, "dbus-daemon") != 0) {
+        if (LWReleasesLoginDaemon(name)) {
             NSDebugLog(@"Releasing login daemon %s (PID %d)", name, pid);
             kill(pid, SIGTERM);
         }

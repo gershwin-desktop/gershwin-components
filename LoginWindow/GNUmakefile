@@ -14,6 +14,7 @@ LoginWindow_OBJC_FILES = \
     KeyboardManager.m \
     LWLanguageNames.m \
     LWAutoLogin.m \
+    LWLoginDaemons.m \
     LWCJKFont.m \
     LWCJKFontInstaller.m \
     LWDisplayScale.m \
