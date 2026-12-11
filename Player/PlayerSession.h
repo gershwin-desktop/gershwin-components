@@ -51,6 +51,9 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
     BOOL _muted;
     id<PlayerSessionDelegate> _delegate;
     NSTimeInterval _fadeDuration;
+    NSTimeInterval _crossfadeDuration;  // negative: _fadeDuration
+    NSTimeInterval _outgoingFade;       // how long _outgoing fades out
+    BOOL _handingOver;                  // a track that ends opens the next
     PlayerMediaFactory _mediaFactory;
     NSMutableArray *_fadingMedia; // tracks fading out under the current one
     // Audible while the next item opens; it fades out once that one plays
@@ -78,6 +81,10 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
 /// cross-fade; 0 does all that at once.  A track starting at its
 /// beginning never fades in.
 @property (nonatomic, assign) NSTimeInterval fadeDuration;
+/// How long a track that comes to its end cross-fades into the next one;
+/// 0 plays them end to end.  Negative (the default) is -fadeDuration.
+/// Switching tracks by hand fades by -fadeDuration either way.
+@property (nonatomic, assign) NSTimeInterval crossfadeDuration;
 /// Makes the players for cross-fades: the next track plays in a new one
 /// while the old one fades out.  Without it tracks change at once.
 @property (nonatomic, copy) PlayerMediaFactory mediaFactory;

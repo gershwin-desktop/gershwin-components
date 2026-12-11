@@ -44,6 +44,7 @@ static BOOL isStream(NSString *item)
 
 @synthesize delegate = _delegate;
 @synthesize fadeDuration = _fadeDuration;
+@synthesize crossfadeDuration = _crossfadeDuration;
 @synthesize mediaFactory = _mediaFactory;
 @synthesize fadesInEveryItem = _fadesInEveryItem;
 @synthesize media = _media;
@@ -57,6 +58,7 @@ static BOOL isStream(NSString *item)
         _machine = [[PlayerPlaybackMachine alloc] init];
         _volume = 1.0f;
         _fadeDuration = kDefaultStreamFadeDuration;
+        _crossfadeDuration = -1;
         _fadingMedia = [[NSMutableArray alloc] init];
         _queuedEvents = [[NSMutableArray alloc] init];
     }
@@ -362,7 +364,7 @@ static NSString *const kStateStopped = @"stopped";
     }
     if (_outgoing && [transition state] != PlayerPlaybackOpening) {
         // The next item plays, failed, or was given up: the old one goes
-        [self fadeOutAndClose:_outgoing];
+        [self fadeOutAndClose:_outgoing duration:_outgoingFade];
         [_outgoing release];
         _outgoing = nil;
     }
@@ -476,35 +478,42 @@ static NSString *const kStateStopped = @"stopped";
 // until it does, then the two cross-fade.
 - (void)crossFadeOut
 {
-    if (_fadeDuration <= 0 || !_mediaFactory) {
+    NSTimeInterval duration = _handingOver ? [self trackCrossfade] : _fadeDuration;
+    if (duration <= 0 || !_mediaFactory) {
         return;
     }
     id<MediaPlayback> outgoing = _media;
     // Its end must not advance the playlist a second time
     [outgoing setDelegate:nil];
     // One that was still waiting for its successor is given up for this one
-    [self fadeOutAndClose:_outgoing];
+    [self fadeOutAndClose:_outgoing duration:_outgoingFade];
     [_outgoing release];
     _outgoing = [outgoing retain];
+    _outgoingFade = duration;
     _media = [_mediaFactory() retain];
     [_media setDelegate:self];
     [outgoing release];
 }
 
-- (void)fadeOutAndClose:(id<MediaPlayback>)media
+- (NSTimeInterval)trackCrossfade
+{
+    return _crossfadeDuration >= 0 ? _crossfadeDuration : _fadeDuration;
+}
+
+- (void)fadeOutAndClose:(id<MediaPlayback>)media duration:(NSTimeInterval)duration
 {
     if (!media) {
         return;
     }
     [media setDelegate:nil];
-    if (_fadeDuration <= 0) {
+    if (duration <= 0) {
         [media close];
         return;
     }
-    [media fadeToGain:0.0f duration:_fadeDuration];
+    [media fadeToGain:0.0f duration:duration];
     [_fadingMedia addObject:media];
     [self performSelector:@selector(closeFadedOut:) withObject:media
-               afterDelay:_fadeDuration inModes:PlayerRunLoopModes()];
+               afterDelay:duration inModes:PlayerRunLoopModes()];
 }
 
 - (void)closeFadedOut:(id<MediaPlayback>)media
@@ -537,11 +546,16 @@ static NSString *const kStateStopped = @"stopped";
 - (void)checkTrackEnd:(NSTimer *)timer
 {
     NSTimeInterval duration = [_media duration];
-    if (_fadeDuration <= 0 || !_mediaFactory || duration <= 0
-        || duration - [_media currentTime] > _fadeDuration) {
+    NSTimeInterval crossfade = [self trackCrossfade];
+    if (crossfade <= 0 || !_mediaFactory || duration <= 0
+        || duration - [_media currentTime] > crossfade) {
         return;
     }
+    // The next track opened now cross-fades by the length asked for
+    // tracks that end, not by that of a switch
+    _handingOver = YES;
     [self send:PlayerEventFromMedia(PlayerEventNearEnd, _mediaGeneration)];
+    _handingOver = NO;
 }
 
 #pragma mark - StreamPlayerDelegate

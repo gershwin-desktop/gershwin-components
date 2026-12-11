@@ -630,6 +630,49 @@ int main(void)
     PASS([made count] == count, "with fading off tracks change at once");
   END_SET("tracks cross-fade")
 
+  START_SET("tracks that end cross-fade by a length of their own")
+    NSMutableArray *made = [NSMutableArray array];
+    FakeMedia *first = [[FakeMedia new] autorelease];
+    PlayerSession *s = [[[PlayerSession alloc] initWithMedia: first] autorelease];
+    [s setMediaFactory: ^id<MediaPlayback>(void) {
+      FakeMedia *m = [[FakeMedia new] autorelease];
+      [made addObject: m];
+      return m;
+    }];
+    PASS([s crossfadeDuration] < 0, "by default tracks cross-fade as everything fades");
+    [s setFadeDuration: 1.0];
+    [s setCrossfadeDuration: 0];
+    [s openItems: @[@"/music/1.mp3", @"/music/2.mp3", @"/music/3.mp3",
+                    @"/music/4.mp3", @"/music/5.mp3", @"/music/6.mp3"]];
+    first->position = first->length - 0.5;
+    [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.5]];
+    PASS([made count] == 0, "without a cross-fade a track is not handed over before its end");
+    [first finishTrack];
+    PASS([made count] == 0 && [[s playlist] currentIndex] == 1 && first->opens == 2,
+         "the next one follows it end to end, in the same player");
+    [s next];
+    PASS([made count] == 1 && first->fadeTarget == 0.0f && first->fadeDuration == 1.0,
+         "switching by hand still fades by the fade length");
+    [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 1.2]];
+
+    [s setCrossfadeDuration: 3.0];
+    FakeMedia *second = [made lastObject];
+    second->position = second->length - 2.5;
+    [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.5]];
+    PASS([made count] == 2, "with a cross-fade the next track starts that long before the end");
+    PASS(second->fadeTarget == 0.0f && second->fadeDuration == 3.0, "and the ending one fades out as long");
+
+    [s setFadeDuration: 0];
+    FakeMedia *third = [made lastObject];
+    third->position = third->length - 2.5;
+    [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.5]];
+    PASS([made count] == 3 && third->fadeDuration == 3.0,
+         "the cross-fade does not depend on pause and stop fading");
+    FakeMedia *fourth = [made lastObject];
+    [s togglePlayPause];
+    PASS(fourth->paused && fourth->fadeDuration == 0, "while those happen at once");
+  END_SET("tracks that end cross-fade by a length of their own")
+
   START_SET("a slow next item does not leave a gap")
     NSMutableArray *made = [NSMutableArray array];
     FakeMedia *first = [[FakeMedia new] autorelease];
