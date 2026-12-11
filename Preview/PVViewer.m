@@ -976,12 +976,92 @@ static const double PVZooms[] = {
           selecting: [NSIndexSet indexSetWithIndex: next]];
 }
 
+/* The chosen pages go on the pasteboard as a PDF of their own, which is
+   what any window, of Preview or another program, can paste. */
+- (BOOL) copyChosenPages
+{
+  NSIndexSet *chosen = [self chosenPages];
+  NSArray *some = [PVPageList pages: [pdf pages] atIndexes: chosen];
+  NSPasteboard *pb = [NSPasteboard generalPasteboard];
+  NSError *error = nil;
+  NSData *data;
+
+  if ([some count] == 0 || ![self mayEditPages: some])
+    return NO;
+  data = [pdf PDFDataWithPages: some error: &error];
+  if (data == nil)
+    {
+      NSRunAlertPanel (@"The pages couldn't be copied.", @"%@", @"OK", nil,
+                       nil, [error localizedDescription]);
+      return NO;
+    }
+  [pb declareTypes: [NSArray arrayWithObject: NSPDFPboardType] owner: nil];
+  [pb setData: data forType: NSPDFPboardType];
+  return YES;
+}
+
+- (void) cutChosenPages
+{
+  NSIndexSet *chosen = [self chosenPages];
+  NSUInteger next;
+
+  if ([chosen count] >= [[pdf pages] count])
+    {
+      NSRunAlertPanel (@"Preview can't cut every page.",
+                       @"A PDF needs at least one page. Use Copy instead.",
+                       @"OK", nil, nil);
+      return;
+    }
+  if (![self mayEditPages: [pdf pages]] || ![self copyChosenPages])
+    return;
+  next = [chosen firstIndex];
+  if (next >= [[pdf pages] count] - [chosen count])
+    next = [[pdf pages] count] - [chosen count] - 1;
+  [self changePages: [PVPageList pages: [pdf pages] removingIndexes: chosen]
+         actionName: [chosen count] == 1 ? @"Cut Page" : @"Cut Pages"
+          selecting: [NSIndexSet indexSetWithIndex: next]];
+}
+
+/* Pasted pages go after the last chosen page, and are chosen. */
+- (void) pastePages
+{
+  NSPasteboard *pb = [NSPasteboard generalPasteboard];
+  NSData *data = [pb dataForType: NSPDFPboardType];
+  NSArray *pasted = [PVPDFDocument pagesOfPDFData: data];
+  NSIndexSet *chosen = [sidebar selectedIndexes];
+  NSUInteger at = [chosen count] > 0 ? [chosen lastIndex] + 1
+    : [[pdf pages] count];
+  NSIndexSet *added = nil;
+  NSArray *now;
+
+  if (![self mayEditPages: [pdf pages]])
+    return;
+  if ([pasted count] == 0)
+    {
+      NSRunAlertPanel (@"The pages couldn't be pasted.",
+                       @"What was copied isn't a PDF Preview can read.",
+                       @"OK", nil, nil);
+      return;
+    }
+  now = [PVPageList pages: [pdf pages] inserting: pasted atIndex: at
+               newIndexes: &added];
+  [self changePages: now
+         actionName: [pasted count] == 1 ? @"Paste Page" : @"Paste Pages"
+          selecting: added];
+}
+
 - (void) sidebarPerform: (SEL)action
 {
   if (!isPDF)
     return;
   if (action == @selector(delete:))
     [self deleteChosenPages];
+  else if (action == @selector(copy:))
+    (void) [self copyChosenPages];
+  else if (action == @selector(cut:))
+    [self cutChosenPages];
+  else if (action == @selector(paste:))
+    [self pastePages];
 }
 
 - (BOOL) sidebarValidates: (SEL)action
@@ -990,8 +1070,14 @@ static const double PVZooms[] = {
 
   if (!isPDF)
     return NO;
-  if (action == @selector(delete:))
+  if (action == @selector(delete:) || action == @selector(cut:))
     return chosen > 0 && chosen < [[pdf pages] count];
+  if (action == @selector(copy:))
+    return chosen > 0;
+  if (action == @selector(paste:))
+    return [[NSPasteboard generalPasteboard]
+             availableTypeFromArray:
+               [NSArray arrayWithObject: NSPDFPboardType]] != nil;
   return NO;
 }
 
