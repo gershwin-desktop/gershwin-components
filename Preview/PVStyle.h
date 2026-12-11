@@ -16,13 +16,20 @@
 #import <AppKit/AppKit.h>
 #import "AppearanceMetrics.h"
 
-/* Toolbar glyphs that the system has no image for. */
+/* Toolbar glyphs, all drawn here in one color so the toolbar is
+   monochrome: the system's own images (the blue info badge, the arrows)
+   come in colors and styles of their own. */
 typedef enum
 {
   PVIconSidebar,
   PVIconRotate,
   PVIconSlideshow,
-  PVIconExport
+  PVIconExport,
+  PVIconInfo,
+  PVIconZoomOut,
+  PVIconZoomIn,
+  PVIconPrevious,
+  PVIconNext
 } PVIcon;
 
 @interface PVStyle : NSObject
@@ -43,8 +50,6 @@ typedef enum
 
 /* 16 x 16, in the control text color. */
 + (NSImage *) icon: (PVIcon)icon;
-/* A system image by name, nil when the system has none. */
-+ (NSImage *) systemImage: (NSString *)name;
 
 /* Text in a flipped view, its top left at point. */
 + (void) drawText: (NSString *)s at: (NSPoint)point font: (NSFont *)font

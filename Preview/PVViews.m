@@ -52,21 +52,6 @@ enum { PVItemControlTag = 1, PVItemTextTag = 2 };
 /* What the toolbar keeps its delegate under. */
 static char PVToolbarDelegateKey;
 
-/* The system's image, small enough for a segment. */
-static NSImage *
-PVSegmentImage (NSString *name)
-{
-  NSImage *image = [[PVStyle systemImage: name] copy];
-  NSSize s = [image size];
-
-  if (image != nil && (s.width > 16 || s.height > 16))
-    {
-      [image setScalesWhenResized: YES];
-      [image setSize: NSMakeSize (16, 16)];
-    }
-  return image;
-}
-
 static NSSegmentedControl *
 PVSegments (NSArray *images, NSArray *tips, NSSegmentSwitchTracking mode,
             id target, SEL action)
@@ -313,8 +298,8 @@ PVTakeSegment (NSSegmentedControl *control)
 
 - (NSToolbarItem *) zoomItem
 {
-  NSSegmentedControl *c = PVSegments (@[PVSegmentImage (@"NSRemoveTemplate"),
-                                        PVSegmentImage (@"NSAddTemplate")],
+  NSSegmentedControl *c = PVSegments (@[[PVStyle icon: PVIconZoomOut],
+                                        [PVStyle icon: PVIconZoomIn]],
                                       @[@"Zoom Out", @"Zoom In"],
                                       NSSegmentSwitchTrackingMomentary,
                                       self, @selector(zoomClicked:));
@@ -353,8 +338,8 @@ PVTakeSegment (NSSegmentedControl *control)
 
 - (NSToolbarItem *) matchesItem
 {
-  NSSegmentedControl *c = PVSegments (@[PVSegmentImage (@"common_ArrowUp"),
-                                        PVSegmentImage (@"common_ArrowDown")],
+  NSSegmentedControl *c = PVSegments (@[[PVStyle icon: PVIconPrevious],
+                                        [PVStyle icon: PVIconNext]],
                                       @[@"Find Previous", @"Find Next"],
                                       NSSegmentSwitchTrackingMomentary,
                                       self, @selector(matchClicked:));
@@ -414,7 +399,7 @@ PVTakeSegment (NSSegmentedControl *control)
                         tool: PVToolRotate];
   if ([identifier isEqual: PVToolbarInfoItemIdentifier])
     return [self commandItem: identifier label: @"Info"
-                         tip: @"Get Info" image: PVSegmentImage (@"NSInfo")
+                         tip: @"Get Info" image: [PVStyle icon: PVIconInfo]
                         tool: PVToolInfo];
   if ([identifier isEqual: PVToolbarSlideshowItemIdentifier])
     return [self commandItem: identifier label: @"Slideshow"

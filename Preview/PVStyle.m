@@ -64,11 +64,6 @@ PVThemeColor (NSString *name, NSColor *fallback)
 
 /* ---- images ---- */
 
-+ (NSImage *) systemImage: (NSString *)name
-{
-  return [NSImage imageNamed: name];
-}
-
 /* The shapes, solid as classic toolbar glyphs are, on a 16 x 16 grid
    with y going up. */
 static NSBezierPath *
@@ -128,6 +123,33 @@ PVIconPath (PVIcon icon)
       [p lineToPoint: NSMakePoint (15, 8)];
       [p lineToPoint: NSMakePoint (15, 1)];
       [p lineToPoint: NSMakePoint (1, 1)];
+      [p closePath];
+      break;
+    case PVIconInfo:
+      /* A solid disc with the i cut out of it. */
+      [p setWindingRule: NSEvenOddWindingRule];
+      [p appendBezierPathWithOvalInRect: NSMakeRect (1, 1, 14, 14)];
+      [p appendBezierPathWithOvalInRect: NSMakeRect (6.75, 10, 2.5, 2.5)];
+      [p appendBezierPathWithRect: NSMakeRect (6.75, 3.5, 2.5, 5.5)];
+      break;
+    case PVIconZoomOut:
+      [p appendBezierPathWithRect: NSMakeRect (3, 7, 10, 2)];
+      break;
+    case PVIconZoomIn:
+      [p appendBezierPathWithRect: NSMakeRect (3, 7, 10, 2)];
+      [p appendBezierPathWithRect: NSMakeRect (7, 3, 2, 10)];
+      break;
+    case PVIconPrevious:
+      /* Up: the match before */
+      [p moveToPoint: NSMakePoint (8, 12)];
+      [p lineToPoint: NSMakePoint (13, 5)];
+      [p lineToPoint: NSMakePoint (3, 5)];
+      [p closePath];
+      break;
+    case PVIconNext:
+      [p moveToPoint: NSMakePoint (8, 4)];
+      [p lineToPoint: NSMakePoint (13, 11)];
+      [p lineToPoint: NSMakePoint (3, 11)];
       [p closePath];
       break;
     }
