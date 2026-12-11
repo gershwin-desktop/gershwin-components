@@ -14,25 +14,36 @@
 @class SLAlbum;
 
 /**
- * Where the library lives on disk and keeping it there: the library file
- * in the user's Library/SoundLibrary folder (or the folder the
- * SoundLibraryDirectory default names, for tests), saved a moment after
- * each change and at quit, the previous file kept as a backup, and the
- * pictures of the songs in an Artwork folder beside it.
+ * Where the library lives on disk and keeping it there, in the user's
+ * Library/SoundLibrary folder (or the folder the SoundLibraryDirectory
+ * default names, for tests): the library database, which each change is
+ * written to a moment later, in the background; the library file, the
+ * same library in the format other programs read, written from the
+ * database in the background every few minutes after a change and at
+ * quit, the previous file kept as a backup; and the pictures of the
+ * songs in an Artwork folder.  At the first launch with a library file
+ * and no database, the library file goes into the database once.
  */
 @interface SLLibraryStore : NSObject
 
 @property (nonatomic, readonly) SLLibrary *library;
 @property (nonatomic, readonly) NSString *directory;
+/// The library file, for other programs.
 @property (nonatomic, readonly) NSString *libraryPath;
+/// The library database, the store the program works from.
+@property (nonatomic, readonly) NSString *databasePath;
 /// Why the library file could not be read at launch, nil if it could.
 @property (nonatomic, readonly) NSString *loadProblem;
 
 + (NSString *)applicationVersion;
 
 - (instancetype)init;
-/// Writes the library now if it changed since the last save.
+/// Writes what changed into the database, waits for it, and writes the
+/// library file if it is behind (at quit).
 - (BOOL)saveNow:(NSError **)error;
+/// Songs changed without a library change notice (the identity of their
+/// files): they are written with the next changes, a moment later.
+- (void)setNeedsWrite;
 
 /// The picture of a song, else nil.
 - (NSImage *)artworkForTrack:(SLTrack *)track;

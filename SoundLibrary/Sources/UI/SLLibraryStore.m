@@ -8,6 +8,7 @@
 #import "SLCovers.h"
 #import "SLLibrary.h"
 #import "SLLibraryFormat.h"
+#import "SLLibraryDatabase.h"
 #import "SLSongList.h"
 #import "SLTrack.h"
 #import "SLGlyphs.h"
@@ -15,12 +16,27 @@
 static NSString *const kLibraryFileName = @"SoundLibrary Library.xml";
 static NSString *const kBackupFileName = @"SoundLibrary Library (Previous).xml";
 static NSString *const kUnreadableFileName = @"SoundLibrary Library (Unreadable).xml";
-static const NSTimeInterval kSaveDelay = 2.0;
+static NSString *const kDatabaseFileName = @"SoundLibrary Library.sqlite";
+static NSString *const kUnreadableDatabaseFileName = @"SoundLibrary Library (Unreadable).sqlite";
+// Changes a moment apart (a play, then the next song's) go in together
+static const NSTimeInterval kWriteDelay = 1.0;
+// After a failed write (a full disk): not every second
+static const NSTimeInterval kRetryDelay = 30.0;
+// The library file is for other programs; minutes behind is fine for
+// them and spares writing the whole file after every change
+static const NSTimeInterval kLibraryFileDelay = 180.0;
 
 @implementation SLLibraryStore
 {
-    NSUInteger _savedChangeCount;
-    NSTimer *_saveTimer;
+    SLLibraryDatabase *_database;
+    SLLibraryChangeTracker *_tracker;
+    // Writes the database and the library file, one job after another,
+    // so the main thread never waits for the disk
+    NSOperationQueue *_writer;
+    NSTimer *_writeTimer;
+    NSTimer *_libraryFileTimer;
+    BOOL _libraryFileNeeded;
+    NSError *_failedWrite;          // set on the writer, guarded by self
     NSMutableDictionary *_images;   // persistent ID -> NSImage, or NSNull
     NSImage *_placeholder;
     NSImage *_podcastPlaceholder;
@@ -45,7 +61,10 @@ static const NSTimeInterval kSaveDelay = 2.0;
         }
         _directory = [dir stringByExpandingTildeInPath];
         _libraryPath = [_directory stringByAppendingPathComponent:kLibraryFileName];
+        _databasePath = [_directory stringByAppendingPathComponent:kDatabaseFileName];
         _images = [NSMutableDictionary dictionary];
+        _writer = [[NSOperationQueue alloc] init];
+        [_writer setMaxConcurrentOperationCount:1];
         [[NSFileManager defaultManager] createDirectoryAtPath:[self artworkDirectory]
                                   withIntermediateDirectories:YES attributes:nil error:NULL];
         [self load];
@@ -59,19 +78,96 @@ static const NSTimeInterval kSaveDelay = 2.0;
 - (void)dealloc
 {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [_writer waitUntilAllOperationsAreFinished];
+    [_database close];
+}
+
+#pragma mark - Loading
+
+// Kept aside, never overwritten: the user may want it back
+- (void)setAsideFile:(NSString *)path as:(NSString *)name
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *aside = [_directory stringByAppendingPathComponent:name];
+    [fm removeItemAtPath:aside error:NULL];
+    [fm moveItemAtPath:path toPath:aside error:NULL];
+}
+
+- (void)setAsideDatabase
+{
+    [_database close];
+    _database = nil;
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *aside = [_directory stringByAppendingPathComponent:kUnreadableDatabaseFileName];
+    for (NSString *suffix in @[@"", @"-wal", @"-shm"]) {
+        [fm removeItemAtPath:[aside stringByAppendingString:suffix] error:NULL];
+        [fm moveItemAtPath:[_databasePath stringByAppendingString:suffix]
+                    toPath:[aside stringByAppendingString:suffix] error:NULL];
+    }
 }
 
 - (void)load
 {
     NSFileManager *fm = [NSFileManager defaultManager];
     NSError *error = nil;
+    NSString *databaseProblem = nil;
+    // The library file read as it is needs no writing until a change
+    BOOL fileInStep = NO;
+    _database = [SLLibraryDatabase databaseAtPath:_databasePath error:&error];
+    if (_database == nil && [fm fileExistsAtPath:_databasePath]) {
+        databaseProblem = [error localizedDescription];
+        [self setAsideDatabase];
+        _database = [SLLibraryDatabase databaseAtPath:_databasePath error:NULL];
+    }
+    if ([_database hasLibrary]) {
+        _library = [_database readLibrary:&error];
+        if (_library) {
+            _tracker = [[SLLibraryChangeTracker alloc] initWithStoredLibrary:_library database:_database];
+        } else {
+            databaseProblem = [error localizedDescription];
+            [self setAsideDatabase];
+            _database = [SLLibraryDatabase databaseAtPath:_databasePath error:NULL];
+        }
+    }
+    if (_library == nil) {
+        // The first launch with the database, or its loss: the library
+        // file goes into a new database once, and stays as it is
+        [self loadLibraryFile];
+        _tracker = [[SLLibraryChangeTracker alloc] init];
+        fileInStep = _loadProblem == nil && [fm fileExistsAtPath:_libraryPath];
+        if (databaseProblem) {
+            _loadProblem = [NSString stringWithFormat:
+                @"The library database could not be read (%@). It was kept as \"%@\"; the library file was opened instead.%@%@",
+                databaseProblem, kUnreadableDatabaseFileName,
+                _loadProblem ? @" " : @"", _loadProblem ?: @""];
+        }
+    }
+    if (_library.musicFolder == nil) {
+        _library.musicFolder = [[NSURL fileURLWithPath:[self defaultMusicFolder] isDirectory:YES]
+                                absoluteString];
+    }
+    if (_database == nil) {
+        NSLog(@"SoundLibrary: the library database cannot be opened; the library is kept in %@ only",
+              _libraryPath);
+        return;
+    }
+    // A library from the library file, or a new one, goes in now
+    [self writeChanges];
+    if (fileInStep) {
+        [_libraryFileTimer invalidate];
+        _libraryFileTimer = nil;
+        _libraryFileNeeded = NO;
+    }
+}
+
+- (void)loadLibraryFile
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSError *error = nil;
     if ([fm fileExistsAtPath:_libraryPath]) {
         _library = [SLLibraryFormat readLibraryAtPath:_libraryPath error:&error];
         if (_library == nil) {
-            // Kept aside, never overwritten: the user may want it back
-            NSString *aside = [_directory stringByAppendingPathComponent:kUnreadableFileName];
-            [fm removeItemAtPath:aside error:NULL];
-            [fm moveItemAtPath:_libraryPath toPath:aside error:NULL];
+            [self setAsideFile:_libraryPath as:kUnreadableFileName];
             NSString *backup = [_directory stringByAppendingPathComponent:kBackupFileName];
             _library = [SLLibraryFormat readLibraryAtPath:backup error:NULL];
             _loadProblem = [NSString stringWithFormat:
@@ -84,11 +180,6 @@ static const NSTimeInterval kSaveDelay = 2.0;
     if (_library == nil) {
         _library = [[SLLibrary alloc] init];
     }
-    if (_library.musicFolder == nil) {
-        _library.musicFolder = [[NSURL fileURLWithPath:[self defaultMusicFolder] isDirectory:YES]
-                                absoluteString];
-    }
-    _savedChangeCount = [_library changeCount];
 }
 
 - (NSString *)defaultMusicFolder
@@ -111,38 +202,155 @@ static const NSTimeInterval kSaveDelay = 2.0;
     [_library tracksDidChange:@[]];
 }
 
+#pragma mark - Saving
+
 - (void)libraryDidChange:(NSNotification *)n
 {
-    if (_saveTimer == nil) {
-        _saveTimer = [NSTimer scheduledTimerWithTimeInterval:kSaveDelay target:self
-                                                    selector:@selector(saveTimerFired:)
-                                                    userInfo:nil repeats:NO];
+    [self setNeedsWrite];
+}
+
+- (void)setNeedsWrite
+{
+    [self scheduleWriteAfter:kWriteDelay];
+}
+
+- (void)scheduleWriteAfter:(NSTimeInterval)delay
+{
+    if (_writeTimer == nil) {
+        _writeTimer = [NSTimer scheduledTimerWithTimeInterval:delay target:self
+                                                     selector:@selector(writeTimerFired:)
+                                                     userInfo:nil repeats:NO];
     }
 }
 
-- (void)saveTimerFired:(NSTimer *)timer
+- (void)writeTimerFired:(NSTimer *)timer
 {
-    _saveTimer = nil;
-    NSError *error = nil;
-    if (![self saveNow:&error]) {
-        NSLog(@"SoundLibrary: %@", [error localizedDescription]);
+    _writeTimer = nil;
+    [self writeChanges];
+}
+
+// Finding the changes is quick (the songs' revisions are compared, the
+// few playlists by value); writing them is the writer's job
+- (void)writeChanges
+{
+    [_writeTimer invalidate];
+    _writeTimer = nil;
+    if (_database == nil) {
+        NSError *error = nil;
+        if (![self writeLibraryFile:&error]) {
+            NSLog(@"SoundLibrary: %@", [error localizedDescription]);
+        }
+        return;
     }
+    SLLibraryChanges *changes = [_tracker takeChangesOfLibrary:_library];
+    if ([changes isEmpty]) {
+        return;
+    }
+    [self setNeedsLibraryFile];
+    SLLibraryDatabase *database = _database;
+    [_writer addOperationWithBlock:^{
+        NSError *error = nil;
+        if (![database writeChanges:changes error:&error]) {
+            NSLog(@"SoundLibrary: %@", [error localizedDescription]);
+            @synchronized (self) {
+                self->_failedWrite = error;
+            }
+            [self performSelectorOnMainThread:@selector(writeFailed) withObject:nil waitUntilDone:NO];
+        }
+    }];
+}
+
+- (NSError *)takeFailedWrite
+{
+    NSError *failed = nil;
+    @synchronized (self) {
+        failed = _failedWrite;
+        _failedWrite = nil;
+    }
+    return failed;
+}
+
+// What was taken but not written is written again with everything else
+- (void)writeFailed
+{
+    if ([self takeFailedWrite] == nil) {
+        return;
+    }
+    [_tracker forgetStoredState];
+    [self scheduleWriteAfter:kRetryDelay];
+}
+
+- (void)setNeedsLibraryFile
+{
+    _libraryFileNeeded = YES;
+    if (_libraryFileTimer == nil) {
+        _libraryFileTimer = [NSTimer scheduledTimerWithTimeInterval:kLibraryFileDelay target:self
+                                                           selector:@selector(libraryFileTimerFired:)
+                                                           userInfo:nil repeats:NO];
+    }
+}
+
+// The library file is made from the database, on the writer, after the
+// changes before it: the main thread goes on while it is written
+- (void)libraryFileTimerFired:(NSTimer *)timer
+{
+    _libraryFileTimer = nil;
+    if (!_libraryFileNeeded || _database == nil) {
+        return;
+    }
+    [self writeChanges];
+    _libraryFileNeeded = NO;
+    SLLibraryDatabase *database = _database;
+    NSString *path = _libraryPath;
+    NSString *backup = [_directory stringByAppendingPathComponent:kBackupFileName];
+    NSString *version = [SLLibraryStore applicationVersion];
+    [_writer addOperationWithBlock:^{
+        @autoreleasepool {
+            NSError *error = nil;
+            SLLibrary *stored = [database readLibrary:&error];
+            if (stored == nil || ![SLLibraryFormat writeLibrary:stored toPath:path backupPath:backup
+                                              applicationVersion:version error:&error]) {
+                NSLog(@"SoundLibrary: the library file was not written: %@", [error localizedDescription]);
+                [self performSelectorOnMainThread:@selector(setNeedsLibraryFile) withObject:nil
+                                    waitUntilDone:NO];
+            }
+        }
+    }];
+}
+
+- (BOOL)writeLibraryFile:(NSError **)error
+{
+    NSString *backup = [_directory stringByAppendingPathComponent:kBackupFileName];
+    return [SLLibraryFormat writeLibrary:_library toPath:_libraryPath backupPath:backup
+                      applicationVersion:[SLLibraryStore applicationVersion] error:error];
 }
 
 - (BOOL)saveNow:(NSError **)error
 {
-    [_saveTimer invalidate];
-    _saveTimer = nil;
-    if ([_library changeCount] == _savedChangeCount && [[NSFileManager defaultManager]
-                                                        fileExistsAtPath:_libraryPath]) {
-        return YES;
+    [_writeTimer invalidate];
+    _writeTimer = nil;
+    [_libraryFileTimer invalidate];
+    _libraryFileTimer = nil;
+    if (_database == nil) {
+        return [self writeLibraryFile:error];
     }
-    NSString *backup = [_directory stringByAppendingPathComponent:kBackupFileName];
-    if (![SLLibraryFormat writeLibrary:_library toPath:_libraryPath backupPath:backup
-                    applicationVersion:[SLLibraryStore applicationVersion] error:error]) {
-        return NO;
+    [self writeChanges];
+    [_writer waitUntilAllOperationsAreFinished];
+    if ([self takeFailedWrite]) {
+        // Once more, everything, while waiting for the answer
+        [_tracker forgetStoredState];
+        if (![_database writeChanges:[_tracker takeChangesOfLibrary:_library] error:error]) {
+            return NO;
+        }
     }
-    _savedChangeCount = [_library changeCount];
+    if (_libraryFileNeeded || ![[NSFileManager defaultManager] fileExistsAtPath:_libraryPath]) {
+        // The writer is idle and the library still: the file is made from
+        // the library itself, which is quicker than reading the database
+        if (![self writeLibraryFile:error]) {
+            return NO;
+        }
+        _libraryFileNeeded = NO;
+    }
     return YES;
 }
 

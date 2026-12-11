@@ -9,6 +9,7 @@
 #import "SLLibrary.h"
 #import "SLPlaylist.h"
 #import "SLTrack.h"
+#import "SLFileIdentity.h"
 #import "SLTagMapping.h"
 #import "SLOrganizer.h"
 #import "SLPlaylistFiles.h"
@@ -91,6 +92,8 @@ static const NSUInteger kBatchSize = 25;
     track.sampleRate = [info sampleRate];
     NSDictionary *attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:NULL];
     track.size = (long long)[attrs fileSize];
+    // Which file it is, to find it again if it moves
+    SLTrackTakeFileIdentity(track, [SLFileRecord recordOfFileAtPath:path]);
     NSDate *modified = [attrs fileModificationDate];
     if (modified) {
         track.dateModified = [NSDate dateWithTimeIntervalSinceReferenceDate:

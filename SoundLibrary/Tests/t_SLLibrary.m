@@ -281,6 +281,26 @@ int main(void)
     [[NSNotificationCenter defaultCenter] removeObserver: counter];
   END_SET("change notifications")
 
+  START_SET("revisions")
+    SLLibrary *lib = [[SLLibrary new] autorelease];
+    SLTrack *t = [lib addTrack: song(@"A", @"X")];
+    NSUInteger r = t.revision;
+    [lib noteTrackPlayed: t at: [NSDate date]];
+    PASS(t.revision > r, "a play changes the song's revision");
+    r = t.revision;
+    t.name = [NSString stringWithFormat: @"%@", @"A"];
+    t.rating = t.rating;
+    t.missing = YES;
+    t.storeRow = 42;
+    t.storedRevision = 7;
+    PASS(t.revision == r, "an equal value, the missing mark and the store's bookkeeping do not");
+    t.fileInode = 1234;
+    PASS(t.revision > r, "the file's identity does: the database keeps it");
+    SLTrack *c = [[t copy] autorelease];
+    PASS(c.fileInode == 1234 && c.storeRow == 0,
+         "a copy has the file's identity but no database row of its own");
+  END_SET("revisions")
+
   [arp release];
   return 0;
 }

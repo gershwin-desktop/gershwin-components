@@ -96,6 +96,26 @@
 /// property for; written back unchanged so no reader loses data.
 @property (nonatomic, strong) NSMutableDictionary *extraProperties;
 
+// Which file the location named when it was last seen, so a file moved
+// or renamed on disk can be found again.  0 while not known.  Kept in
+// the library database, not in the library file, whose format other
+// programs read.
+@property (nonatomic, assign) unsigned long long fileDevice;
+@property (nonatomic, assign) unsigned long long fileInode;
+/// Bytes on disk (the "Size" above is what the library file says).
+@property (nonatomic, assign) long long fileSize;
+/// Seconds since the reference date.
+@property (nonatomic, assign) NSTimeInterval fileModified;
+
+/// Bumped by every change of a kept value (not of missing), so the
+/// library database writes only the songs that changed.
+@property (nonatomic, readonly) NSUInteger revision;
+/// The song's row in the library database, 0 while it has none.  Not
+/// copied: a copy is another song to the database.
+@property (nonatomic, assign) long long storeRow;
+/// The revision last written to the database.
+@property (nonatomic, assign) NSUInteger storedRevision;
+
 /// The local path of a file location, nil for anything else.
 - (NSString *)path;
 - (void)setPath:(NSString *)path;

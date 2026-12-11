@@ -863,9 +863,9 @@ static NSArray *defaultColumns(void)
     }
     if (table == self.songTable && [cell respondsToSelector:@selector(setTextColor:)]) {
         id t = (NSUInteger)row < [self.songRows count] ? self.songRows[row] : nil;
-        NSString *path = t == [NSNull null] ? nil : [t path];
-        // A song whose file is gone reads as gray
-        BOOL missing = path && ![[NSFileManager defaultManager] fileExistsAtPath:path];
+        // A song whose file is gone reads as gray.  The mark the file
+        // check keeps, not a look at the disk for every row drawn
+        BOOL missing = t != nil && t != [NSNull null] && [(SLTrack *)t missing];
         [cell setTextColor:missing ? [NSColor grayColor] : [NSColor blackColor]];
     }
 }

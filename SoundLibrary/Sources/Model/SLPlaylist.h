@@ -35,6 +35,8 @@
 @property (nonatomic, copy) NSString *parentPersistentID;
 /// What the library file holds for the playlist beyond the known keys.
 @property (nonatomic, strong) NSMutableDictionary *extraProperties;
+/// The playlist's row in the library database, 0 while it has none.
+@property (nonatomic, assign) long long storeRow;
 
 - (BOOL)isSmart;
 
