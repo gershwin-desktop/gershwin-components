@@ -72,6 +72,70 @@ int main(void)
        "no output gives no rows");
   END_SET("xrandr --query")
 
+  START_SET("NextBSD bluetooth status")
+  NSString *status =
+    @"state:         active\n"
+    @"power:         on\n"
+    @"discoverable:  off\n"
+    @"auto-connect:  on\n"
+    @"paired:        3\n"
+    @"audio:         switch to a headset that connects on, be a speaker off\n"
+    @"  B8:D5:0B:12:34:56  playing to it via /dev/dsp.bt0\n"
+    @"firmware:      ugen0.3 8087:0a2b loaded\n"
+    @"connected:     MX Master 3 F4:73:35:12:34:56/random (HOGP), battery 64%\n"
+    @"connected:     Beats Studio B8:D5:0B:12:34:56 (A2DPSink,AVRCP,HFP)\n"
+    @"\n"
+    @"controller:    ubt0\n"
+    @"  transport:   USB 8087:0a2b\n"
+    @"  state:       on\n"
+    @"  address:     A4:34:D9:01:02:03\n"
+    @"  name:        thinkpad-t460s\n"
+    @"  powered:     on\n"
+    @"  discoverable: on (scanning)\n"
+    @"  features:    SSP LE EIR\n"
+    @"\n"
+    @"controller:    ubt1\n"
+    @"  state:       off\n";
+  NSArray *rows = [SPToolOutput bluetoothRowsFromNextBSDStatus:status exitStatus:0];
+  PASS_EQUAL(rows, ([NSArray arrayWithObjects:
+                     row(@"Bluetooth Service:", @"active"),
+                     row(@"Controller:", @"ubt0"),
+                     row(@"Transport:", @"USB 8087:0a2b"),
+                     row(@"Controller State:", @"on"),
+                     row(@"Adapter Address:", @"A4:34:D9:01:02:03"),
+                     row(@"Adapter Name:", @"thinkpad-t460s"),
+                     row(@"Powered:", @"Yes"),
+                     row(@"Discoverable:", @"Yes (scanning)"),
+                     row(@"Features:", @"SSP LE EIR"),
+                     row(@"Firmware:", @"ugen0.3 8087:0a2b loaded"),
+                     row(@"Paired Devices:", @"3"),
+                     row(@"Connected Devices:", @"2"),
+                     nil]),
+             "the service, the first controller, firmware and device counts; audio lines are skipped");
+
+  rows = [SPToolOutput bluetoothRowsFromNextBSDStatus:
+          @"state:         idle (no controller)\npower:         on\npaired:        0\ncontrollers:   none\n"
+                                           exitStatus:0];
+  PASS_EQUAL(rows, ([NSArray arrayWithObjects:
+                     row(@"Bluetooth Service:", @"idle (no controller)"),
+                     row(@"Controller:", @"None"),
+                     row(@"Paired Devices:", @"0"),
+                     row(@"Connected Devices:", @"0"),
+                     nil]),
+             "a running service without a controller");
+
+  rows = [SPToolOutput bluetoothRowsFromNextBSDStatus:
+          @"bluetooth: cannot reach org.nextbsd.bluetooth - is bluetoothd running?\n" exitStatus:1];
+  PASS_EQUAL(rows, ([NSArray arrayWithObject:row(@"Bluetooth Service:", @"Not running")]),
+             "an unreachable bluetoothd reads as the service not running");
+  rows = [SPToolOutput bluetoothRowsFromNextBSDStatus:@"bluetooth: RPC failed\n" exitStatus:1];
+  PASS_EQUAL(rows, ([NSArray arrayWithObject:row(@"Bluetooth Service:", @"Not running")]),
+             "so does a daemon that died during the call");
+  rows = [SPToolOutput bluetoothRowsFromNextBSDStatus:@"" exitStatus:127];
+  PASS_EQUAL(rows, ([NSArray arrayWithObject:row(@"Bluetooth:", @"Not available")]),
+             "a command that did not run");
+  END_SET("NextBSD bluetooth status")
+
   [pool release];
   return 0;
 }

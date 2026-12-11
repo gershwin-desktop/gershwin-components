@@ -11,6 +11,7 @@
 #include <string.h>
 #include <sys/utsname.h>
 #include <unistd.h>
+#include <sys/wait.h>
 
 #if defined(__linux__)
 #include <sys/sysinfo.h>
@@ -1512,6 +1513,24 @@ static void _walkDTDir(NSString *dirPath, NSString *relPath, NSMutableArray *pai
 	return [NSString stringWithUTF8String:line];
 }
 
+/* All of a command's output, and its exit status. */
++ (NSString *)_runCmdOutput:(NSString *)cmd status:(int *)status
+{
+	*status = -1;
+	FILE *fp = popen([cmd UTF8String], "r");
+	if (!fp) return @"";
+	NSMutableData *data = [NSMutableData data];
+	char buf[4096];
+	size_t n;
+	while ((n = fread(buf, 1, sizeof(buf), fp)) > 0) {
+		[data appendBytes:buf length:n];
+	}
+	int rc = pclose(fp);
+	*status = (rc != -1 && WIFEXITED(rc)) ? WEXITSTATUS(rc) : -1;
+	NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+	return text ?: @"";
+}
+
 + (NSArray *)energyInfo
 {
 	NSMutableArray *pairs = [NSMutableArray array];
@@ -1736,6 +1755,15 @@ static void _walkDTDir(NSString *dirPath, NSString *relPath, NSMutableArray *pai
 + (NSArray *)bluetoothInfo
 {
 	NSMutableArray *pairs = [NSMutableArray array];
+#if !defined(__linux__)
+	/* NextBSD has its own stack, with bluetooth(8) as its client; it can
+	 * report itself as FreeBSD, so the command decides, not the build. */
+	if ([[NSFileManager defaultManager] isExecutableFileAtPath:@"/usr/sbin/bluetooth"]) {
+		int status = 0;
+		NSString *out = [self _runCmdOutput:@"LC_ALL=C /usr/sbin/bluetooth status 2>&1" status:&status];
+		return [SPToolOutput bluetoothRowsFromNextBSDStatus:out exitStatus:status];
+	}
+#endif
 #if defined(__linux__)
 	NSString *show = [self _runCmd:@"/usr/bin/bluetoothctl -- show 2>/dev/null"];
 	if ([show length] > 0) {

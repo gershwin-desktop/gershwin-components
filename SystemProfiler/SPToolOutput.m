@@ -51,6 +51,98 @@ static NSString *SPReadableClass(NSString *deviceClass)
 
 @implementation SPToolOutput
 
++ (NSArray *)bluetoothRowsFromNextBSDStatus:(NSString *)text exitStatus:(int)status
+{
+    NSMutableArray *rows = [NSMutableArray array];
+    if (status != 0) {
+        /* bluetooth(8) prints this when the Mach service has no server,
+         * and "RPC failed" when the daemon died during the call. */
+        if ([text rangeOfString:@"is bluetoothd running"].location != NSNotFound
+            || [text rangeOfString:@"RPC failed"].location != NSNotFound) {
+            [rows addObject:@[@"Bluetooth Service:", @"Not running"]];
+        } else {
+            [rows addObject:@[@"Bluetooth:", @"Not available"]];
+        }
+        return rows;
+    }
+
+    NSCharacterSet *spaces = [NSCharacterSet whitespaceCharacterSet];
+    NSString *state = nil;
+    NSString *paired = nil;
+    NSUInteger connected = 0;
+    NSMutableArray *firmware = [NSMutableArray array];
+    NSMutableArray *controllerRows = nil;
+    BOOL inFirstController = NO;
+    BOOL noControllers = NO;
+    NSDictionary *labels = @{ @"name": @"Adapter Name:", @"address": @"Adapter Address:",
+                              @"transport": @"Transport:", @"state": @"Controller State:",
+                              @"powered": @"Powered:", @"discoverable": @"Discoverable:",
+                              @"features": @"Features:" };
+
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        NSRange colon = [line rangeOfString:@":"];
+        if (colon.location == NSNotFound || colon.location == 0) {
+            continue;
+        }
+        NSString *key = [[line substringToIndex:colon.location] stringByTrimmingCharactersInSet:spaces];
+        NSString *value = [[line substringFromIndex:NSMaxRange(colon)] stringByTrimmingCharactersInSet:spaces];
+        if (![line hasPrefix:@" "]) {
+            inFirstController = NO;
+            if ([key isEqualToString:@"state"]) {
+                state = value;
+            } else if ([key isEqualToString:@"paired"]) {
+                paired = value;
+            } else if ([key isEqualToString:@"connected"]) {
+                connected++;
+            } else if ([key isEqualToString:@"firmware"]) {
+                [firmware addObject:value];
+            } else if ([key isEqualToString:@"controllers"]) {
+                noControllers = [value isEqualToString:@"none"];
+            } else if ([key isEqualToString:@"controller"] && controllerRows == nil) {
+                controllerRows = [NSMutableArray array];
+                [controllerRows addObject:@[@"Controller:", value]];
+                inFirstController = YES;
+            }
+            continue;
+        }
+        if (!inFirstController) {
+            continue;
+        }
+        NSString *label = [labels objectForKey:key];
+        if (label == nil) {
+            continue;
+        }
+        BOOL flag = [key isEqualToString:@"powered"] || [key isEqualToString:@"discoverable"];
+        if (flag && [value hasPrefix:@"on"]) {
+            value = [@"Yes" stringByAppendingString:[value substringFromIndex:2]];
+        } else if (flag && [value hasPrefix:@"off"]) {
+            value = [@"No" stringByAppendingString:[value substringFromIndex:3]];
+        }
+        [controllerRows addObject:@[label, value]];
+    }
+
+    if (state == nil && controllerRows == nil) {
+        [rows addObject:@[@"Bluetooth:", @"Not available"]];
+        return rows;
+    }
+    if (state != nil) {
+        [rows addObject:@[@"Bluetooth Service:", state]];
+    }
+    if (controllerRows != nil) {
+        [rows addObjectsFromArray:controllerRows];
+    } else if (noControllers) {
+        [rows addObject:@[@"Controller:", @"None"]];
+    }
+    for (NSString *f in firmware) {
+        [rows addObject:@[@"Firmware:", f]];
+    }
+    if (paired != nil) {
+        [rows addObject:@[@"Paired Devices:", paired]];
+    }
+    [rows addObject:@[@"Connected Devices:", [NSString stringWithFormat:@"%lu", (unsigned long)connected]]];
+    return rows;
+}
+
 + (NSArray *)pciRowsFromLspciMachineOutput:(NSString *)text
 {
     NSMutableArray *rows = [NSMutableArray array];

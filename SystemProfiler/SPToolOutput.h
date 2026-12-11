@@ -20,4 +20,11 @@
  * size, as far as xrandr knows them. */
 + (NSArray *)displayRowsFromXrandrOutput:(NSString *)text;
 
+/* NextBSD's "bluetooth status", standard error included, and the
+ * command's exit status: the service, the first controller (name, address,
+ * transport, power, discoverable, features), firmware, and how many devices
+ * are paired and connected. A command that cannot reach bluetoothd says so
+ * and exits 1, which reads as the service not running. */
++ (NSArray *)bluetoothRowsFromNextBSDStatus:(NSString *)text exitStatus:(int)status;
+
 @end
