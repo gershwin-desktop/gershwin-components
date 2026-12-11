@@ -163,6 +163,10 @@ to the SYSTEM domain unless noted.
   apps start (`t_SessionWM`, `SessionWM.c`; it starts a private `Xvfb`
   itself and fakes the window manager's check window):
   `gnustep-tests --sequential .` there, headless.
+- `make_services/Tests/`: `t_SystemDefaults` (which application opens a
+  type until the user picks one) and `t_DocumentIconChoice` (which file
+  types get a drawn document icon, and that an application's own icon wins):
+  `gmake`, then run `./obj/t_*`, headless.
 - `Assistants/AssistantFramework/Tests/Unit/` (disk names, the last page,
   error pages, the account and language commands and the chosen keyboard
   layout, links the framework built in the tree; `gmake` in

@@ -32,6 +32,7 @@
 
 #import "AppImageReader.h"
 #import "SystemDefaults.h"
+#import "DocumentIconChoice.h"
 #import "GWDocumentIcon.h"
 #import "GWUtils.h"
 
@@ -58,20 +59,22 @@ static	NSMutableDictionary	*printMap;
 static	NSMutableDictionary	*spellMap;
 static	NSMutableDictionary	*applicationMap;
 static	NSMutableDictionary	*extensionsMap;
+/* Each drawn document icon's path, mapped to the type as its application
+   declared it, for MSPreferOwnDocumentIcons. */
+static	NSMutableDictionary	*drawnDocumentIcons;
 static	NSMutableDictionary	*schemesMap;
 
 static Class aClass;
 static Class dClass;
 static Class sClass;
 
-#ifdef HAVE_LIBSQUASHFS
-/* Generated document icons for AppImage file types are cached in
-   ~/Library/Services/DocumentIcons/ (next to the .GNUstepAppList that refers
-   to them by absolute path) so NSWorkspace can load them without a bundle. */
+/* Generated document icons are cached in ~/Library/Services/DocumentIcons/
+   (next to the .GNUstepAppList that refers to them by absolute path) so
+   NSWorkspace can load them without a bundle, which an AppImage is not. */
 static NSString		*iconCacheDir = nil;
 static BOOL		guiReady = NO;
 static BOOL		guiAttempted = NO;
-#else  /* !HAVE_LIBSQUASHFS */
+#ifndef HAVE_LIBSQUASHFS
 static BOOL		appImageWarningShown = NO;
 #endif  /* HAVE_LIBSQUASHFS */
 
@@ -144,6 +147,7 @@ main(int argc, char** argv, char **env_c)
   spellMap = [NSMutableDictionary dictionaryWithCapacity: 8];
   applicationMap = [NSMutableDictionary dictionaryWithCapacity: 64];
   extensionsMap = [NSMutableDictionary dictionaryWithCapacity: 64];
+  drawnDocumentIcons = [NSMutableDictionary dictionaryWithCapacity: 64];
   schemesMap = [NSMutableDictionary dictionaryWithCapacity: 64];
 
   usrRoot = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,
@@ -362,6 +366,7 @@ main(int argc, char** argv, char **env_c)
     {
       oldMap = nil;
     }
+  MSPreferOwnDocumentIcons(extensionsMap, drawnDocumentIcons);
   [applicationMap setObject: extensionsMap forKey: @"GSExtensionsMap"];
   [applicationMap setObject: schemesMap forKey: @"GSSchemesMap"];
   if ([applicationMap isEqual: oldMap] == NO)
@@ -631,6 +636,151 @@ static void addSchemesForApplication(NSDictionary *info, NSString *app)
     }
 }
 
+/* Initialize AppKit lazily, exactly when document icons must be rendered.
+   Only the image-drawing parts of AppKit are needed; make_services must keep
+   working (without icons) when run headless, e.g. during package builds. */
+static BOOL
+initializeAppKit(void)
+{
+  if (guiAttempted == NO)
+    {
+      guiAttempted = YES;
+      NS_DURING
+	{
+	  [[NSUserDefaults standardUserDefaults] setBool: YES
+	    forKey: @"NSApplicationSuppressPSN"];
+	  (void)[NSApplication sharedApplication];
+	  guiReady = YES;
+	}
+      NS_HANDLER
+	{
+	  guiReady = NO;
+	}
+      NS_ENDHANDLER
+    }
+  return guiReady;
+}
+
+/* The directory where generated document icons (and cached AppImage app
+   icons) are stored.  Returned autoreleased; nil if it cannot be created. */
+static NSString *
+documentIconCacheDirectory(void)
+{
+  if (iconCacheDir == nil)
+    {
+      NSString	*lib = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,
+	NSUserDomainMask, YES) lastObject];
+      NSError	*error = nil;
+
+      iconCacheDir = [[[lib stringByAppendingPathComponent: @"Services"]
+	stringByAppendingPathComponent: @"DocumentIcons"] retain];
+      if ([[NSFileManager defaultManager] createDirectoryAtPath: iconCacheDir
+	withIntermediateDirectories: YES attributes: nil error: &error] == NO)
+	{
+	  if (verbose > 0)
+	    {
+	      NSLog(@"couldn't create %@ error: %@", iconCacheDir, error);
+	    }
+	  DESTROY(iconCacheDir);
+	}
+    }
+  return iconCacheDir;
+}
+
+/* The document icon for files of one extension of an application, when the
+   type would otherwise not show a document (MSTypeNeedsDocumentIcon): the
+   page with the application's icon and the extension on it, as appwrap and
+   AppImages get.  Drawn once into the icon cache and again only when the
+   application's Info file or icon is newer.  nil leaves the type as it is
+   (a type with its own icon, a headless run). */
+static NSString *
+documentIconForExtension(NSString *ext, NSDictionary *type,
+  NSDictionary *info, NSString *app, NSString *appPath)
+{
+  NSFileManager	*mgr = [NSFileManager defaultManager];
+  NSString	*cacheDir;
+  NSString	*docPath;
+  NSString	*appIconFile;
+  NSString	*appIconPath = nil;
+  NSString	*infoPath;
+  NSMutableArray	*sources;
+  NSImage	*appIcon = nil;
+  NSData	*png;
+
+  if (appPath == nil || MSTypeNeedsDocumentIcon(type, info) == NO)
+    {
+      return nil;
+    }
+  cacheDir = documentIconCacheDirectory();
+  if (cacheDir == nil)
+    {
+      return nil;
+    }
+  docPath = [cacheDir stringByAppendingPathComponent:
+    [NSString stringWithFormat: @"%@-doc-%@.png",
+      [GWUtils sanitizeFileName: app], [GWUtils sanitizeFileName: ext]]];
+
+  appIconFile = MSIconFileOfApplication(info);
+  if (appIconFile != nil)
+    {
+      appIconPath = [[NSBundle bundleWithPath: appPath]
+	pathForImageResource: appIconFile];
+      if (appIconPath == nil)
+	{
+	  appIconPath = [appPath stringByAppendingPathComponent: appIconFile];
+	}
+      if ([mgr isReadableFileAtPath: appIconPath] == NO)
+	{
+	  appIconPath = nil;
+	}
+    }
+  infoPath = [[NSBundle bundleWithPath: appPath]
+    pathForResource: @"Info-gnustep" ofType: @"plist"];
+  sources = [NSMutableArray arrayWithCapacity: 2];
+  if (infoPath != nil)
+    {
+      id d = [[mgr attributesOfItemAtPath: infoPath error: NULL]
+	objectForKey: NSFileModificationDate];
+      [sources addObject: d != nil ? d : (id)[NSNull null]];
+    }
+  if (appIconPath != nil)
+    {
+      id d = [[mgr attributesOfItemAtPath: appIconPath error: NULL]
+	objectForKey: NSFileModificationDate];
+      [sources addObject: d != nil ? d : (id)[NSNull null]];
+    }
+  if (MSDocumentIconIsCurrent([[mgr attributesOfItemAtPath: docPath error: NULL]
+    objectForKey: NSFileModificationDate], sources))
+    {
+      return docPath;
+    }
+
+  if (initializeAppKit() == NO)
+    {
+      return nil;
+    }
+  if (appIconPath != nil)
+    {
+      appIcon = [[[NSImage alloc] initWithContentsOfFile: appIconPath]
+	autorelease];
+    }
+  png = [GWDocumentIcon createCombinedIconPNGWithAppIcon: appIcon
+    extensionText: MSDocumentIconLabel(ext) size: 256];
+  if (png == nil || [png writeToFile: docPath atomically: YES] == NO)
+    {
+      if (verbose > 0)
+	{
+	  NSLog(@"couldn't create document icon %@", docPath);
+	}
+      return nil;
+    }
+  if (verbose > 0)
+    {
+      NSLog(@"created document icon %@", docPath);
+    }
+  return docPath;
+}
+
 /*
  * Load information about the types of files that an application supports.
  * For each extension found, produce a dictionary, keyed by app name, that
@@ -638,7 +788,8 @@ static void addSchemesForApplication(NSDictionary *info, NSString *app)
  * NB. in order to make extensions case-insensiteve - we always convert
  * to lowercase.
  */
-static void addExtensionsForApplication(NSDictionary *info, NSString *app)
+static void addExtensionsForApplication(NSDictionary *info, NSString *app,
+  NSString *appPath)
 {
   unsigned int  i;
   id            o0;
@@ -716,7 +867,23 @@ static void addExtensionsForApplication(NSDictionary *info, NSString *app)
                 }
               if ([d objectForKey: app] == nil)
                 {
-                  [d setObject: t forKey: app];
+                  NSString	*icon;
+
+                  icon = documentIconForExtension(e, t, info, app, appPath);
+                  if (icon != nil)
+                    {
+                      NSMutableDictionary	*withIcon;
+
+                      /* NSWorkspace loads an absolute NSIcon directly. */
+                      withIcon = [[t mutableCopy] autorelease];
+                      [withIcon setObject: icon forKey: @"NSIcon"];
+                      [drawnDocumentIcons setObject: t forKey: icon];
+                      [d setObject: withIcon forKey: app];
+                    }
+                  else
+                    {
+                      [d setObject: t forKey: app];
+                    }
                 }
             }
         }
@@ -850,7 +1017,7 @@ scanDirectory(NSMutableDictionary *services, NSString *path)
 			}
 		    }
 
-		  addExtensionsForApplication(info, name);
+		  addExtensionsForApplication(info, name, newPath);
 		  addSchemesForApplication(info, name);
 		}
 	      else if (verbose > 0)
@@ -1022,57 +1189,6 @@ extensionForMimeTypeString(NSString *type)
       return nil;
     }
   return ext;
-}
-
-/* Initialize AppKit lazily, exactly when document icons must be rendered.
-   Only the image-drawing parts of AppKit are needed; make_services must keep
-   working (without icons) when run headless, e.g. during package builds. */
-static BOOL
-initializeAppKit(void)
-{
-  if (guiAttempted == NO)
-    {
-      guiAttempted = YES;
-      NS_DURING
-	{
-	  [[NSUserDefaults standardUserDefaults] setBool: YES
-	    forKey: @"NSApplicationSuppressPSN"];
-	  (void)[NSApplication sharedApplication];
-	  guiReady = YES;
-	}
-      NS_HANDLER
-	{
-	  guiReady = NO;
-	}
-      NS_ENDHANDLER
-    }
-  return guiReady;
-}
-
-/* The directory where generated document icons (and cached AppImage app
-   icons) are stored.  Returned autoreleased; nil if it cannot be created. */
-static NSString *
-documentIconCacheDirectory(void)
-{
-  if (iconCacheDir == nil)
-    {
-      NSString	*lib = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,
-	NSUserDomainMask, YES) lastObject];
-      NSError	*error = nil;
-
-      iconCacheDir = [[[lib stringByAppendingPathComponent: @"Services"]
-	stringByAppendingPathComponent: @"DocumentIcons"] retain];
-      if ([[NSFileManager defaultManager] createDirectoryAtPath: iconCacheDir
-	withIntermediateDirectories: YES attributes: nil error: &error] == NO)
-	{
-	  if (verbose > 0)
-	    {
-	      NSLog(@"couldn't create %@ error: %@", iconCacheDir, error);
-	    }
-	  DESTROY(iconCacheDir);
-	}
-    }
-  return iconCacheDir;
 }
 
 static BOOL
@@ -1693,7 +1809,7 @@ scanApplications(NSMutableDictionary *services, NSString *path)
 			}
 		    }
 
-		  addExtensionsForApplication(info, name);
+		  addExtensionsForApplication(info, name, newPath);
 		  addSchemesForApplication(info, name);
 		  if (verbose > 0)
 		    {
@@ -1764,6 +1880,17 @@ scanDynamic(NSMutableDictionary *services, NSString *path)
 	continue;
 
       infPath = [path stringByAppendingPathComponent: name];
+
+      /* Dynamic services are files; the folders here hold other things,
+	 such as the drawn document icons. */
+      {
+	BOOL	isDir;
+
+	if ([mgr fileExistsAtPath: infPath isDirectory: &isDir] && isDir)
+	  {
+	    continue;
+	  }
+      }
 
       info = [NSDictionary dictionaryWithContentsOfFile: infPath];
       if (info)

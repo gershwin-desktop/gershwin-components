@@ -80,6 +80,23 @@ regenerated when missing or older than the AppImage, and when `make_services`
 runs headless (no display server) the file types are still registered, just
 without icons.
 
+### Document icons for application file types
+
+Files of a type an application registers show a document, never the
+application icon itself or the unknown-file icon.  A type that names no icon
+of its own, or names the application's own icon (Preview's did), gets the same
+kind of drawn icon as an AppImage type: the page with the application's icon
+and the extension in capitals, written to `~/Library/Services/DocumentIcons/`
+as `<Application>.app-doc-<extension>.png`.  It is drawn again only when the
+application's `Info-gnustep.plist` or icon is newer.
+
+An icon an application brings itself (TextEdit's `text.tiff` for `txt`) is
+what its authors drew for those files, so it wins: for an extension some
+application gives its own icon, the drawn icons of the other applications are
+left out of the app list.  Which types get an icon is decided in
+`DocumentIconChoice.m` (Foundation only), tested by
+`Tests/t_DocumentIconChoice`.
+
 ### `--lookup=` command
 
 Shows which applications can open a given filename extension or mime type:

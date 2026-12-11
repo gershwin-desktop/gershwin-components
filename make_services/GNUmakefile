@@ -9,6 +9,7 @@ make_services_OBJC_FILES = \
 	make_services.m \
 	AppImageReader.m \
 	SystemDefaults.m \
+	DocumentIconChoice.m \
 	../appwrap/GWDocumentIcon.m \
 	../appwrap/GWUtils.m
 
@@ -22,9 +23,10 @@ CC ?= $(shell command -v clang19 2>/dev/null || command -v clang 2>/dev/null || 
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Wno-unused-parameter -O2
 # The system defaults are newer code, written for ARC.
 SystemDefaults.m_FILE_FLAGS += -fobjc-arc
+DocumentIconChoice.m_FILE_FLAGS += -fobjc-arc
 
 # make_services is a Foundation tool; AppKit (via -lgnustep-gui) is needed to
-# composite the document icons for AppImage file types.
+# composite the document icons for file types that bring none of their own.
 ADDITIONAL_LDFLAGS += -lgnustep-base -lgnustep-gui
 
 # libsquashfs (squashfs-tools-ng) provides the sqfs/ headers used to read
