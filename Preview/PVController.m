@@ -143,6 +143,10 @@ PVSubmenu (NSMenu *menu, NSString *title)
   view = PVSubmenu (menu, @"View");
   PVAddItem (view, @"Hide Sidebar", @selector(toggleSidebar:), @"s",
              cmd | NSAlternateKeyMask);
+  PVAddItem (view, @"Thumbnails", @selector(showThumbnails:), @"2",
+             cmd | NSAlternateKeyMask);
+  PVAddItem (view, @"Table of Contents", @selector(showTableOfContents:),
+             @"3", cmd | NSAlternateKeyMask);
   [view addItem: [NSMenuItem separatorItem]];
   PVAddItem (view, @"Zoom In", @selector(zoomIn:), @"+", 0);
   PVAddItem (view, @"Zoom Out", @selector(zoomOut:), @"-", 0);

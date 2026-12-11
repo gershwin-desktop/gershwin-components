@@ -11,14 +11,16 @@
 
 #import <AppKit/AppKit.h>
 #import "PVViews.h"
+#import "PVContents.h"
 
 @class PVPDFDocument;
+@class PVPDFFile;
 @class PVSlideshow;
 
 /* Posted when a viewer's window has closed. */
 extern NSString *const PVViewerClosedNotification;
 
-@interface PVViewer : NSObject <PVViewsOwner>
+@interface PVViewer : NSObject <PVViewsOwner, PVContentsOwner>
 {
   NSString *path;
   BOOL isPDF;
@@ -54,6 +56,10 @@ extern NSString *const PVViewerClosedNotification;
   NSMutableDictionary *pageThumbs;	/* page key -> NSImage */
   NSArray *savedPages;		/* the pages as the file has them */
   NSUndoManager *undo;		/* page edits */
+  PVContentsView *contents;	/* the outline, in the sidebar's place */
+  BOOL contentsShown;
+  PVPDFFile *outlineFile;	/* whose outline contents shows */
+  NSDictionary *outlinePages;	/* page object number -> index now */
 
   NSPanel *infoPanel;
   PVSlideshow *slideshow;

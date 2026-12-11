@@ -254,6 +254,36 @@ PVTestEncrypted (void)
   return classic (objects, @"/Root 1 0 R /Encrypt 4 0 R", 0, NULL);
 }
 
+NSData *
+PVTestOutline (void)
+{
+  NSArray *objects = @[
+    (@"<< /Type /Catalog /Pages 2 0 R /Outlines 6 0 R "
+     @"/Names << /Dests 13 0 R >> /Dests 14 0 R >>"),
+    (@"<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 "
+     @"/MediaBox [0 0 200 300] >>"),
+    @"<< /Type /Page /Parent 2 0 R >>",
+    @"<< /Type /Page /Parent 2 0 R >>",
+    @"<< /Type /Page /Parent 2 0 R >>",
+    @"<< /Type /Outlines /First 7 0 R /Last 11 0 R /Count 3 >>",
+    (@"<< /Title (Chapter\n  one) /Parent 6 0 R /Dest [3 0 R /Fit] "
+     @"/First 8 0 R /Last 9 0 R /Count -2 /Next 10 0 R >>"),
+    @"<< /Title (Section) /Parent 7 0 R /Dest (sec) /Next 9 0 R >>",
+    @"<< /Title (Old style) /Parent 7 0 R /A << /S /GoTo /D /old >> >>",
+    (@"<< /Title <FEFF004B00E4> /Parent 6 0 R /Dest [1 /Fit] "
+     @"/First 12 0 R /Last 12 0 R /Count 1 /Next 11 0 R >>"),
+    (@"<< /Title (Web) /Parent 6 0 R "
+     @"/A << /S /URI /URI (http://example.org/) >> /Next 7 0 R >>"),
+    (@"<< /Title (Missing) /Parent 10 0 R /Dest [99 0 R /Fit] "
+     @"/Next 12 0 R >>"),
+    @"<< /Kids [15 0 R] >>",
+    @"<< /old << /D [5 0 R /XYZ 0 0 0] >> >>",
+    @"<< /Limits [(a) (z)] /Names [(sec) [4 0 R /Fit]] /Kids [13 0 R] >>"
+  ];
+
+  return classic (objects, @"/Root 1 0 R", 0, NULL);
+}
+
 NSString *
 PVTestWrite (NSData *data, NSString *name)
 {

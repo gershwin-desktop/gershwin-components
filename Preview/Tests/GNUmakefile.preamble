@@ -6,13 +6,16 @@
 # The units under test are ARC, the tests are not (the ObjectTesting macros
 # send explicit retain/release), so ARC is switched on per source file.
 PDF_SOURCES = ../PVPDFObjects.m ../PVPDFParser.m ../PVPDFFile.m \
-    ../PVPDFWriter.m ../PVPageList.m Support/PVTestPDFs.m
+    ../PVPDFWriter.m ../PVPageList.m ../PVPDFOutline.m Support/PVTestPDFs.m
 ADDITIONAL_INCLUDE_DIRS += -I.. -ISupport
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Wno-unused-parameter
 $(foreach f,$(PDF_SOURCES),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
 
 t_PDFStructure_OBJC_FILES += $(PDF_SOURCES)
 t_PDFStructure_TOOL_LIBS += -lz
+
+t_PDFOutline_OBJC_FILES += $(PDF_SOURCES)
+t_PDFOutline_TOOL_LIBS += -lz
 
 t_PageOperations_OBJC_FILES += $(PDF_SOURCES)
 t_PageOperations_CC_FILES += ../PVPoppler.cc

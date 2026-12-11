@@ -9,6 +9,8 @@
 #import "PVImage.h"
 #import "PVPDFDocument.h"
 #import "PVPageList.h"
+#import "PVPDFFile.h"
+#import "PVPDFOutline.h"
 #import "PVSlideshow.h"
 #import "PVStyle.h"
 #import <GNUstepBase/GNUstep.h>
@@ -18,6 +20,8 @@ NSString *const PVViewerClosedNotification = @"PVViewerClosed";
 #define PVToolbarHeight 40
 #define PVStatusHeight 26
 #define PVSidebarWidth 156
+/* Titles need more room than thumbnails. */
+#define PVContentsWidth 224
 #define PVMargin 22
 #define PVSidebarKey @"PreviewShowsSidebar"
 
@@ -99,6 +103,9 @@ PVQuoted (NSString *s)
                                        owner: self];
   [sideScroll setDocumentView: sidebar];
   [content addSubview: sideScroll];
+  contents = [[PVContentsView alloc] initWithFrame:
+                                       NSMakeRect (0, 0, PVSidebarWidth, 100)
+                                             owner: self];
 
   scroll = [[NSScrollView alloc] initWithFrame:
                                    NSMakeRect (PVSidebarWidth,
@@ -402,6 +409,9 @@ PVAskPassword (NSString *name, BOOL wrong)
   RELEASE (toolbar);
   RELEASE (sideScroll);
   RELEASE (sidebar);
+  RELEASE (contents);
+  RELEASE (outlineFile);
+  RELEASE (outlinePages);
   RELEASE (scroll);
   RELEASE (imageCanvas);
   RELEASE (pdfCanvas);
@@ -446,7 +456,8 @@ PVAskPassword (NSString *name, BOOL wrong)
 - (void) layoutViews
 {
   NSRect b = [[window contentView] bounds];
-  CGFloat side = sidebarShown ? PVSidebarWidth : 0;
+  CGFloat side = !sidebarShown ? 0
+    : contentsShown ? PVContentsWidth : PVSidebarWidth;
   CGFloat mainHeight = b.size.height - PVToolbarHeight - PVStatusHeight;
 
   [toolbar setFrame: NSMakeRect (0, 0, b.size.width, PVToolbarHeight)];
@@ -457,7 +468,9 @@ PVAskPassword (NSString *name, BOOL wrong)
                                 b.size.width - side, mainHeight)];
   [status setFrame: NSMakeRect (side, b.size.height - PVStatusHeight,
                                 b.size.width - side, PVStatusHeight)];
-  if (sidebarShown)
+  if (sidebarShown && contentsShown)
+    [contents reload];
+  else if (sidebarShown)
     [sidebar reload];
   if (fit)
     [self applyZoom: zoom fit: YES];
@@ -476,6 +489,7 @@ PVAskPassword (NSString *name, BOOL wrong)
   [[window contentView] setNeedsDisplay: YES];
   [toolbar setNeedsDisplay: YES];
   [sidebar setNeedsDisplay: YES];
+  [contents setNeedsDisplay: YES];
   [status setNeedsDisplay: YES];
   [[scroll documentView] setNeedsDisplay: YES];
   if (infoPanel != nil && [infoPanel isVisible])
@@ -614,6 +628,105 @@ static const double PVZooms[] = {
                                           forKey: PVSidebarKey];
   [toolbar setSidebarOn: sidebarShown];
   [self layoutViews];
+}
+
+/* Thumbnails and the table of contents take turns in the sidebar;
+   asking for either shows the sidebar if it was hidden. */
+- (void) showContents: (BOOL)flag
+{
+  contentsShown = flag && isPDF;
+  if (contentsShown)
+    {
+      [self readOutline];
+      [sideScroll setDocumentView: contents];
+      [contents setCurrentPage: currentPage];
+    }
+  else
+    {
+      [sideScroll setDocumentView: sidebar];
+    }
+  if (!sidebarShown)
+    {
+      [self toggleSidebar: nil];
+    }
+  else
+    {
+      [self layoutViews];
+    }
+  [window makeFirstResponder: contentsShown ? (NSView *) contents
+                                            : (NSView *) sidebar];
+}
+
+- (void) showThumbnails: (id)sender
+{
+  [self showContents: NO];
+}
+
+- (void) showTableOfContents: (id)sender
+{
+  [self showContents: YES];
+}
+
+/* Where each page of the opened file is now, for the outline's entries:
+   pages move, turn, go and come back with every edit. */
+- (void) mapOutlinePages
+{
+  NSMutableDictionary *map = [NSMutableDictionary dictionary];
+  NSArray *now = [pdf pages];
+  NSUInteger i;
+
+  for (i = 0; i < [now count]; i++)
+    {
+      PVPage *page = [now objectAtIndex: i];
+      NSNumber *number;
+
+      if ([page file] != outlineFile)
+        continue;
+      number = [NSNumber numberWithUnsignedInteger:
+                           [[[[outlineFile pages] objectAtIndex: [page index]]
+                              ref] number]];
+      /* A page pasted twice: its first place. */
+      if ([map objectForKey: number] == nil)
+        [map setObject: [NSNumber numberWithUnsignedInteger: i]
+                forKey: number];
+    }
+  ASSIGN (outlinePages, map);
+}
+
+/* The outline is that of the file opened, read when first shown and
+   again after a save, which reopens the document from what it wrote. */
+- (void) readOutline
+{
+  PVPDFFile *f = [pdf primaryFile];
+
+  if (f != outlineFile)
+    {
+      ASSIGN (outlineFile, f);
+      [self mapOutlinePages];
+      [contents setItems: [PVPDFOutlineItem outlineOfFile: f]];
+      return;
+    }
+  [self mapOutlinePages];
+  [contents reload];
+}
+
+- (NSInteger) contentsPageOfItem: (PVPDFOutlineItem *)item
+{
+  NSNumber *i;
+
+  if ([item pageObject] == 0)
+    return -1;
+  i = [outlinePages objectForKey:
+                      [NSNumber numberWithUnsignedInteger: [item pageObject]]];
+  return i != nil ? [i integerValue] : -1;
+}
+
+- (void) contentsChose: (PVPDFOutlineItem *)item
+{
+  NSInteger page = [self contentsPageOfItem: item];
+
+  if (page >= 0)
+    [self goToPage: (int) page];
 }
 
 - (NSUInteger) sidebarCount
@@ -1267,6 +1380,8 @@ PVAskPage (int current, int count)
 
   [pdfCanvas clearSelection];
   [sidebar reload];
+  if (contentsShown)
+    [self readOutline];
   /* Matches name pages by position, which has changed. */
   if ([query length] > 0)
     {
@@ -1451,6 +1566,7 @@ PVAskPage (int current, int count)
                                   currentPage + 1, n]];
       [window setRepresentedFilename: path];
       [sidebar setSelectedIndex: currentPage];
+      [contents setCurrentPage: currentPage];
       return;
     }
   {
@@ -1917,6 +2033,15 @@ PVDateString (NSDate *d)
 
   if (a == @selector(toggleSidebar:))
     [item setTitle: sidebarShown ? @"Hide Sidebar" : @"Show Sidebar"];
+  if (a == @selector(showThumbnails:))
+    [item setState: sidebarShown && !contentsShown
+                      ? NSOnState : NSOffState];
+  if (a == @selector(showTableOfContents:))
+    {
+      [item setState: sidebarShown && contentsShown
+                        ? NSOnState : NSOffState];
+      return isPDF;
+    }
   if (a == @selector(saveDocument:))
     return isPDF ? [self pagesEdited] : turned != 0;
   if (a == @selector(saveDocumentAs:) || a == @selector(goToPageNumber:)

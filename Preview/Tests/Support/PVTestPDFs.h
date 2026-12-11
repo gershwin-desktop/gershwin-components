@@ -29,5 +29,11 @@ NSData *PVTestObjectStreamPages (void);
 /* One page and an /Encrypt dictionary in the trailer. */
 NSData *PVTestEncrypted (void);
 
+/* Three pages and an outline that uses every kind of destination
+   (an array, a string in the name tree, a name in the catalog's /Dests
+   through a GoTo action, a page number), a UTF-16 title, a web link,
+   a missing page, and /Next and /Kids that loop back. */
+NSData *PVTestOutline (void);
+
 /* Writes data to a new file in the temporary directory; its path. */
 NSString *PVTestWrite (NSData *data, NSString *name);
