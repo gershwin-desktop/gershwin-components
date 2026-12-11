@@ -1998,7 +1998,7 @@ PVDateString (NSDate *d)
                                      (long) [bitmap pixelsHigh]]));
       ROW (@"File size", [PVStyle sizeString: [a fileSize]]);
       ROW (@"Format", [PVImage formatName: path]);
-      ROW (@"Colour", [PVImage colourDescription: bitmap]);
+      ROW (@"Color", [PVImage colorDescription: bitmap]);
       ROW (@"Resolution", ([NSString stringWithFormat:
                                        @"%.0f pixels per inch", dpi]));
       if ([exif objectForKey: @"Taken"] != nil)

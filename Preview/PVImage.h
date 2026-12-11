@@ -68,8 +68,8 @@ typedef enum
    picture is the right way up (its pixels are turned already). */
 + (NSData *) JPEG: (NSData *)jpeg withExifOf: (NSString *)path;
 
-/* "Colour" in Info: "RGB", "RGB with transparency", "Grey", "CMYK". */
-+ (NSString *) colourDescription: (NSBitmapImageRep *)rep;
+/* "Color" in Info: "RGB", "RGB with transparency", "Gray", "CMYK". */
++ (NSString *) colorDescription: (NSBitmapImageRep *)rep;
 /* Pixels per inch, from the size the file gives. */
 + (double) resolution: (NSBitmapImageRep *)rep;
 @end

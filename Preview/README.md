@@ -19,7 +19,7 @@ file from File Viewer, page through it, zoom, rotate or export it.
   and its arrows (⌘G, ⇧⌘G) go between them, and the status bar counts them.
   Dragging across text selects it; ⌘C copies it, and the context menu has
   Copy and Search for "…".
-- **Info** (⌘I): a picture's dimensions, file size, format, colour and
+- **Info** (⌘I): a picture's dimensions, file size, format, color and
   resolution, and when and with what camera it was taken when the file has
   EXIF; a PDF's pages, page size, title, author and producer.
 - **Export** (⌘E): PNG, JPEG (with a quality slider), TIFF or PDF, full or

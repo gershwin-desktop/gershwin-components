@@ -252,14 +252,14 @@ PVOpaqueRGB (NSBitmapImageRep *rep)
   BOOL alphaFirst = ([src bitmapFormat] & NSAlphaFirstBitmapFormat) != 0;
   BOOL premultiplied = alpha
     && ([src bitmapFormat] & NSAlphaNonpremultipliedBitmapFormat) == 0;
-  int colours = alpha ? spp - 1 : spp;
+  int colors = alpha ? spp - 1 : spp;
   NSInteger srow = [src bytesPerRow];
   unsigned char *s = [src bitmapData], *d;
   int x, y, k;
 
-  if (colours == 3 && !alpha)
+  if (colors == 3 && !alpha)
     return src;
-  if (colours != 1 && colours != 3)
+  if (colors != 1 && colors != 3)
     return PVOpaqueRGB (PVConvert (rep));
   out = PVNewBitmap (w, h, 3, NO, NSCalibratedRGBColorSpace, 0);
   d = [out bitmapData];
@@ -273,11 +273,11 @@ PVOpaqueRGB (NSBitmapImageRep *rep)
 
         if (alpha)
           {
-            a = alphaFirst ? p[0] : p[colours];
+            a = alphaFirst ? p[0] : p[colors];
             col = alphaFirst ? p + 1 : p;
           }
         for (k = 0; k < 3; k++)
-          c[k] = col[colours == 1 ? 0 : k];
+          c[k] = col[colors == 1 ? 0 : k];
         for (k = 0; k < 3; k++)
           {
             unsigned v = premultiplied ? c[k] + (255 - a)
@@ -290,7 +290,7 @@ PVOpaqueRGB (NSBitmapImageRep *rep)
   return out;
 }
 
-+ (NSString *) colourDescription: (NSBitmapImageRep *)rep
++ (NSString *) colorDescription: (NSBitmapImageRep *)rep
 {
   NSString *space = [rep colorSpaceName], *s;
 
@@ -298,7 +298,7 @@ PVOpaqueRGB (NSBitmapImageRep *rep)
       || [space isEqual: NSDeviceWhiteColorSpace]
       || [space isEqual: NSDeviceBlackColorSpace]
       || [space isEqual: NSCalibratedBlackColorSpace])
-    s = @"Grey";
+    s = @"Gray";
   else if ([space isEqual: NSDeviceCMYKColorSpace])
     s = @"CMYK";
   else
@@ -329,7 +329,7 @@ PVReadBMP (NSData *data)
 {
   const unsigned char *b = [data bytes], *palette, *pixels;
   NSUInteger len = [data length];
-  unsigned offset, header, compression, colours;
+  unsigned offset, header, compression, colors;
   int w, h, bpp, row, x, y, spp;
   BOOL topDown = NO, alpha = NO;
   NSBitmapImageRep *out;
@@ -345,7 +345,7 @@ PVReadBMP (NSData *data)
   h = (int) PVLE (b + 22, 4);
   bpp = PVLE (b + 28, 2);
   compression = PVLE (b + 30, 4);
-  colours = PVLE (b + 46, 4);
+  colors = PVLE (b + 46, 4);
   if (h < 0)
     {
       h = -h;
@@ -360,9 +360,9 @@ PVReadBMP (NSData *data)
   if (offset + (NSUInteger) row * h > len)
     return nil;
   palette = b + 14 + header;
-  if (colours == 0 && bpp <= 8)
-    colours = 1u << bpp;
-  if (bpp <= 8 && palette + colours * 4 > b + len)
+  if (colors == 0 && bpp <= 8)
+    colors = 1u << bpp;
+  if (bpp <= 8 && palette + colors * 4 > b + len)
     return nil;
   pixels = b + offset;
   /* 32 bits: the fourth byte is alpha when any pixel has some. */
@@ -400,7 +400,7 @@ PVReadBMP (NSData *data)
             case 4: index = (s[x / 2] >> ((x % 2) ? 0 : 4)) & 15; break;
             default: index = (s[x / 8] >> (7 - x % 8)) & 1; break;
             }
-          if (index >= colours)
+          if (index >= colors)
             index = 0;
           q[0] = palette[index * 4 + 2];
           q[1] = palette[index * 4 + 1];

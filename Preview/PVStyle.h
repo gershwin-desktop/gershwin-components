@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Joseph Maloney <pkgdemonteam@gmail.com>
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * PVStyle: Preview's colours, fonts and glyphs, from the mockup
+ * PVStyle: Preview's colors, fonts and glyphs, from the mockup
  * (nextbsd/nextbsd#716). The theme draws the window and the standard
  * controls; Preview draws its toolbar, sidebar, status bar and the area
  * behind the picture, Dark or Light as NBAppearance says (the person's
