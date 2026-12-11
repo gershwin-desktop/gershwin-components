@@ -10,6 +10,8 @@
 #import "PVPageList.h"
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
+#include <stdlib.h>
 
 /* The catalog entries that belong to the document rather than to its
    page tree, and that a new file of its pages keeps. Not kept: the
@@ -198,12 +200,243 @@ PVSerialize (NSMutableData *out, id object)
     }
 }
 
+/* Streams a producer left uncompressed (content streams of simple
+   writers, fonts, pictures stored raw) are deflated, which PDF readers
+   have understood since PDF 1.2. XMP metadata stays readable, as the
+   standard recommends, for tools that look for it without reading PDF. */
+static PVPDFStream *
+PVCompressed (PVPDFStream *stream)
+{
+  NSDictionary *d = [stream dictionary];
+  NSData *raw = [stream rawData], *packed;
+  NSMutableDictionary *nd;
+
+  if (d[@"Filter"] != nil || [raw length] < 64
+      || [PVPDFNameValue (d[@"Type"]) isEqualToString: @"Metadata"])
+    {
+      return stream;
+    }
+  packed = PVPDFDeflate (raw);
+  if (packed == nil || [packed length] >= [raw length])
+    {
+      return stream;
+    }
+  nd = [d mutableCopy];
+  nd[@"Filter"] = [PVPDFName nameWithString: @"FlateDecode"];
+  [nd removeObjectForKey: @"DecodeParms"];
+  return [PVPDFStream streamWithDictionary: nd rawData: packed];
+}
+
+/* Every name in a content stream: what it can take from its resources.
+   Names in strings or inline pictures count too, which can only keep a
+   resource too many, never drop one that is used. */
+static void
+PVCollectNames (NSData *content, NSMutableSet *names)
+{
+  const unsigned char *b = [content bytes];
+  NSUInteger n = [content length], i = 0;
+
+  while (i < n)
+    {
+      NSMutableData *name;
+
+      if (b[i] != '/')
+        {
+          i++;
+          continue;
+        }
+      name = [NSMutableData data];
+      for (i++; i < n; i++)
+        {
+          unsigned char c = b[i];
+
+          if (c <= ' ' || c > '~' || PVPDFIsDelimiter (c))
+            {
+              break;
+            }
+          if (c == '#' && i + 2 < n && isxdigit (b[i + 1])
+              && isxdigit (b[i + 2]))
+            {
+              char hex[3] = { (char) b[i + 1], (char) b[i + 2], 0 };
+
+              c = (unsigned char) strtol (hex, NULL, 16);
+              i += 2;
+            }
+          [name appendBytes: &c length: 1];
+        }
+      [names addObject: [[NSString alloc] initWithData: name
+                                              encoding:
+                                                NSISOLatin1StringEncoding]];
+    }
+}
+
+/* The decoded content of a stream, or of each in an array; NO when one
+   can't be decoded (a filter only Poppler knows), and then nothing is
+   pruned. */
+static BOOL
+PVContentNames (PVPDFFile *file, id contents, NSMutableSet *names)
+{
+  contents = [file resolve: contents];
+  if (contents == nil)
+    {
+      return YES;
+    }
+  if ([contents isKindOfClass: [NSArray class]])
+    {
+      for (id part in contents)
+        {
+          if (!PVContentNames (file, part, names))
+            {
+              return NO;
+            }
+        }
+      return YES;
+    }
+  if ([contents isKindOfClass: [PVPDFStream class]])
+    {
+      NSData *d = [contents decodedData];
+
+      if (d == nil)
+        {
+          return NO;
+        }
+      PVCollectNames (d, names);
+      return YES;
+    }
+  return NO;
+}
+
+static NSString *const PVResourceKinds[] = {
+  @"Font", @"XObject", @"ExtGState", @"ColorSpace", @"Pattern", @"Shading",
+  @"Properties"
+};
+
+/* The page's resources with only what its content names: producers often
+   give every page one dictionary with the fonts and pictures of all
+   pages, and a few pages copied out of a long document should not carry
+   the rest along. A form drawn by the page that has no resources of its
+   own draws with the page's, so what it names counts as well. nil when
+   nothing can go, so pages that share a dictionary still share it. */
+static NSDictionary *
+PVPrunedResources (PVPDFFile *file, id resources, id contents)
+{
+  NSDictionary *res = [file resolve: resources];
+  NSMutableSet *names = [NSMutableSet set], *seen = [NSMutableSet set];
+  NSMutableDictionary *pruned;
+  NSDictionary *xobjects;
+  BOOL dropped = NO, grew = YES;
+  NSUInteger k, rounds = 0;
+
+  if (![res isKindOfClass: [NSDictionary class]]
+      || !PVContentNames (file, contents, names))
+    {
+      return nil;
+    }
+  xobjects = [file resolve: res[@"XObject"]];
+  while (grew && [xobjects isKindOfClass: [NSDictionary class]]
+         && rounds++ < 32)
+    {
+      grew = NO;
+      for (NSString *key in xobjects)
+        {
+          PVPDFStream *form;
+
+          if (![names containsObject: key] || [seen containsObject: key])
+            {
+              continue;
+            }
+          [seen addObject: key];
+          form = [file resolve: xobjects[key]];
+          if (![form isKindOfClass: [PVPDFStream class]]
+              || ![PVPDFNameValue ([form dictionary][@"Subtype"])
+                    isEqualToString: @"Form"]
+              || [form dictionary][@"Resources"] != nil)
+            {
+              continue;
+            }
+          if (!PVContentNames (file, form, names))
+            {
+              return nil;
+            }
+          grew = YES;
+        }
+    }
+  pruned = [res mutableCopy];
+  for (k = 0; k < sizeof (PVResourceKinds) / sizeof (PVResourceKinds[0]);
+       k++)
+    {
+      NSDictionary *kind = [file resolve: res[PVResourceKinds[k]]];
+      NSMutableDictionary *kept;
+
+      if (![kind isKindOfClass: [NSDictionary class]])
+        {
+          continue;
+        }
+      kept = [NSMutableDictionary dictionary];
+      for (NSString *key in kind)
+        {
+          if ([names containsObject: key])
+            {
+              kept[key] = kind[key];
+            }
+        }
+      if ([kept count] < [kind count])
+        {
+          dropped = YES;
+          pruned[PVResourceKinds[k]] = kept;
+        }
+    }
+  return dropped ? pruned : nil;
+}
+
+static NSString *
+PVDateString (void)
+{
+  NSDate *now = [NSDate date];
+  NSCalendarDate *c = [NSCalendarDate dateWithTimeIntervalSinceReferenceDate:
+                                        [now timeIntervalSinceReferenceDate]];
+
+  [c setTimeZone: [NSTimeZone timeZoneWithName: @"UTC"]];
+  return [c descriptionWithCalendarFormat: @"D:%Y%m%d%H%M%SZ"];
+}
+
+/* 16 bytes that differ from file to file: a hash of what was written
+   and of when. Nothing about the computer goes into the file. */
+static NSData *
+PVFreshID (NSData *written)
+{
+  const unsigned char *b = [written bytes];
+  NSUInteger n = [written length], i;
+  unsigned long long h1 = 0xcbf29ce484222325ULL, h2 = 0x84222325cbf29ce4ULL;
+  double now = [NSDate timeIntervalSinceReferenceDate];
+  unsigned char out[16];
+
+  for (i = 0; i < sizeof (now); i++)
+    {
+      h1 = (h1 ^ ((const unsigned char *) &now)[i]) * 0x100000001b3ULL;
+      h2 = (h2 ^ ((const unsigned char *) &now)[i]) * 0x100000001b3ULL;
+    }
+  for (i = 0; i < n; i++)
+    {
+      h1 = (h1 ^ b[i]) * 0x100000001b3ULL;
+      h2 = (h2 ^ b[n - 1 - i]) * 0x100000001b3ULL;
+    }
+  for (i = 0; i < 8; i++)
+    {
+      out[i] = (unsigned char) (h1 >> (8 * i));
+      out[8 + i] = (unsigned char) (h2 >> (8 * i));
+    }
+  return [NSData dataWithBytes: out length: sizeof (out)];
+}
+
 /* One file being written. */
 @interface PVWriteJob : NSObject
 {
 @public
   NSMutableData *out;
   NSMutableData *offsets;	/* unsigned long long, by new number */
+  NSMutableDictionary *objects;	/* new number -> object, until written */
+  PVPDFString *permanentID;	/* the document's, from the main file */
   NSUInteger next;
   NSMutableDictionary *maps;	/* file -> (old number -> new number) */
   NSMutableDictionary *firstPages;	/* file -> (old page -> new number) */
@@ -220,6 +453,7 @@ PVSerialize (NSMutableData *out, id object)
     {
       out = [NSMutableData data];
       offsets = [NSMutableData data];
+      objects = [NSMutableDictionary dictionary];
       maps = [NSMutableDictionary dictionary];
       firstPages = [NSMutableDictionary dictionary];
       queue = [NSMutableArray array];
@@ -310,27 +544,223 @@ PVKey (PVPDFFile *file)
     }
   if ([object isKindOfClass: [PVPDFStream class]])
     {
-      return [PVPDFStream streamWithDictionary:
-                            [self translate: [object dictionary] from: file]
-                                       rawData: [object rawData]];
+      NSMutableDictionary *d = [[object dictionary] mutableCopy];
+
+      /* Written again from the data itself: an indirect length would
+         only leave an object nothing needs. */
+      [d removeObjectForKey: @"Length"];
+      return PVCompressed ([PVPDFStream streamWithDictionary:
+                                          [self translate: d from: file]
+                                                     rawData: [object rawData]]);
     }
   return object;
 }
 
+/* Kept until the end, when it is known which objects can go together
+   into object streams. */
 - (void) write: (id)object number: (NSUInteger)number
+{
+  objects[@(number)] = object;
+}
+
+- (void) emit: (id)object number: (NSUInteger)number
 {
   unsigned long long offset = [out length];
   char head[48];
 
+  [self setOffset: offset of: number];
+  snprintf (head, sizeof (head), "%lu 0 obj\n", (unsigned long) number);
+  PVAppendC (out, head);
+  PVSerialize (out, object);
+  PVAppendC (out, "\nendobj\n");
+}
+
+- (void) setOffset: (unsigned long long)offset of: (NSUInteger)number
+{
   if ([offsets length] < (number + 1) * sizeof (offset))
     {
       [offsets setLength: (number + 1) * sizeof (offset)];
     }
   ((unsigned long long *) [offsets mutableBytes])[number] = offset;
-  snprintf (head, sizeof (head), "%lu 0 obj\n", (unsigned long) number);
-  PVAppendC (out, head);
-  PVSerialize (out, object);
-  PVAppendC (out, "\nendobj\n");
+}
+
+- (unsigned long long) offsetOf: (NSUInteger)number
+{
+  if ([offsets length] < (number + 1) * sizeof (unsigned long long))
+    {
+      return 0;
+    }
+  return ((const unsigned long long *) [offsets bytes])[number];
+}
+
+/* The first half of the ID names the document across versions; the
+   second this version, a hash of what was written. */
+- (NSArray *) fileID
+{
+  PVPDFString *fresh = [PVPDFString stringWithData: PVFreshID (out)];
+
+  return @[ permanentID != nil ? permanentID : fresh, fresh ];
+}
+
+- (void) finishClassicWithTrailer: (NSMutableDictionary *)trailer
+{
+  NSUInteger i, xref;
+  char line[64];
+
+  for (i = 1; i < next; i++)
+    {
+      if (objects[@(i)] != nil)
+        {
+          [self emit: objects[@(i)] number: i];
+        }
+    }
+  xref = [out length];
+  snprintf (line, sizeof (line), "xref\n0 %lu\n", (unsigned long) next);
+  PVAppendC (out, line);
+  PVAppendC (out, "0000000000 65535 f\r\n");
+  for (i = 1; i < next; i++)
+    {
+      if (objects[@(i)] != nil)
+        {
+          snprintf (line, sizeof (line), "%010llu 00000 n\r\n",
+                    [self offsetOf: i]);
+        }
+      else
+        {
+          snprintf (line, sizeof (line), "0000000000 00001 f\r\n");
+        }
+      PVAppendC (out, line);
+    }
+  trailer[@"Size"] = @(next);
+  trailer[@"ID"] = [self fileID];
+  PVAppendC (out, "trailer\n");
+  PVSerialize (out, trailer);
+  snprintf (line, sizeof (line), "\nstartxref\n%lu\n%%%%EOF\n",
+            (unsigned long) xref);
+  PVAppendC (out, line);
+}
+
+static void
+PVPutField (NSMutableData *row, unsigned long long v, int width)
+{
+  int i;
+
+  for (i = width - 1; i >= 0; i--)
+    {
+      unsigned char b = (unsigned char) (v >> (8 * i));
+
+      [row appendBytes: &b length: 1];
+    }
+}
+
+/* Objects that aren't streams go, a hundred or two at a time, into
+   compressed object streams, and the cross-reference is a compressed
+   stream too: dictionaries are most of a PDF's structure, and they
+   compress well. */
+- (void) finishCompactWithTrailer: (NSMutableDictionary *)trailer
+{
+  enum { PVPerObjectStream = 200 };
+  NSUInteger count = next, i, k, xrefNumber, size;
+  NSMutableArray *packed = [NSMutableArray array];
+  NSMutableData *rows = [NSMutableData data];
+  unsigned long long *inStream = calloc (count + 1, sizeof (*inStream));
+  unsigned short *indexIn = calloc (count + 1, sizeof (*indexIn));
+  unsigned long long biggest;
+  NSMutableDictionary *x;
+  int w2;
+  char line[64];
+
+  for (i = 1; i < count; i++)
+    {
+      id object = objects[@(i)];
+
+      if (object != nil && ![object isKindOfClass: [PVPDFStream class]])
+        {
+          [packed addObject: @(i)];
+        }
+      else if (object != nil)
+        {
+          [self emit: object number: i];
+        }
+    }
+  for (k = 0; k < [packed count]; k += PVPerObjectStream)
+    {
+      NSUInteger n = MIN ((NSUInteger) PVPerObjectStream, [packed count] - k);
+      NSUInteger streamNumber = next++, j;
+      NSMutableData *head = [NSMutableData data], *body = [NSMutableData data];
+      NSMutableData *all;
+      NSData *deflated;
+
+      for (j = 0; j < n; j++)
+        {
+          NSUInteger number = [packed[k + j] unsignedIntegerValue];
+
+          snprintf (line, sizeof (line), "%lu %lu ", (unsigned long) number,
+                    (unsigned long) [body length]);
+          PVAppendC (head, line);
+          PVSerialize (body, objects[@(number)]);
+          PVAppendC (body, "\n");
+          inStream[number] = streamNumber;
+          indexIn[number] = (unsigned short) j;
+        }
+      all = [head mutableCopy];
+      [all appendData: body];
+      deflated = PVPDFDeflate (all);
+      [self emit: [PVPDFStream streamWithDictionary:
+                                 @{ @"Type": [PVPDFName nameWithString:
+                                                          @"ObjStm"],
+                                    @"N": @(n),
+                                    @"First": @([head length]),
+                                    @"Filter": [PVPDFName nameWithString:
+                                                            @"FlateDecode"] }
+                                            rawData: deflated]
+           number: streamNumber];
+    }
+
+  xrefNumber = next++;
+  size = next;
+  [self setOffset: [out length] of: xrefNumber];
+  biggest = MAX ([out length], (unsigned long long) size);
+  for (w2 = 1; w2 < 8 && (biggest >> (8 * w2)) != 0; w2++)
+    {
+    }
+  for (i = 0; i < size; i++)
+    {
+      if (i == 0 || (i < count && objects[@(i)] == nil))
+        {
+          /* Free: the head of the free list, or a number not used. */
+          PVPutField (rows, 0, 1);
+          PVPutField (rows, 0, w2);
+          PVPutField (rows, i == 0 ? 65535 : 1, 2);
+        }
+      else if (i < count && inStream[i] != 0)
+        {
+          PVPutField (rows, 2, 1);
+          PVPutField (rows, inStream[i], w2);
+          PVPutField (rows, indexIn[i], 2);
+        }
+      else
+        {
+          PVPutField (rows, 1, 1);
+          PVPutField (rows, [self offsetOf: i], w2);
+          PVPutField (rows, 0, 2);
+        }
+    }
+  free (inStream);
+  free (indexIn);
+
+  x = [trailer mutableCopy];
+  x[@"Type"] = [PVPDFName nameWithString: @"XRef"];
+  x[@"Size"] = @(size);
+  x[@"W"] = @[ @1, @(w2), @2 ];
+  x[@"Filter"] = [PVPDFName nameWithString: @"FlateDecode"];
+  x[@"ID"] = [self fileID];
+  [self emit: [PVPDFStream streamWithDictionary: x
+                                        rawData: PVPDFDeflate (rows)]
+      number: xrefNumber];
+  snprintf (line, sizeof (line), "startxref\n%llu\n%%%%EOF\n",
+            [self offsetOf: xrefNumber]);
+  PVAppendC (out, line);
 }
 
 - (void) drain
@@ -349,46 +779,6 @@ PVKey (PVPDFFile *file)
 }
 
 @end
-
-static NSString *
-PVDateString (void)
-{
-  NSDate *now = [NSDate date];
-  NSCalendarDate *c = [NSCalendarDate dateWithTimeIntervalSinceReferenceDate:
-                                        [now timeIntervalSinceReferenceDate]];
-
-  [c setTimeZone: [NSTimeZone timeZoneWithName: @"UTC"]];
-  return [c descriptionWithCalendarFormat: @"D:%Y%m%d%H%M%SZ"];
-}
-
-/* 16 bytes that differ from file to file: a hash of what was written
-   and of when. Nothing about the computer goes into the file. */
-static NSData *
-PVFreshID (NSData *written)
-{
-  const unsigned char *b = [written bytes];
-  NSUInteger n = [written length], i;
-  unsigned long long h1 = 0xcbf29ce484222325ULL, h2 = 0x84222325cbf29ce4ULL;
-  double now = [NSDate timeIntervalSinceReferenceDate];
-  unsigned char out[16];
-
-  for (i = 0; i < sizeof (now); i++)
-    {
-      h1 = (h1 ^ ((const unsigned char *) &now)[i]) * 0x100000001b3ULL;
-      h2 = (h2 ^ ((const unsigned char *) &now)[i]) * 0x100000001b3ULL;
-    }
-  for (i = 0; i < n; i++)
-    {
-      h1 = (h1 ^ b[i]) * 0x100000001b3ULL;
-      h2 = (h2 ^ b[n - 1 - i]) * 0x100000001b3ULL;
-    }
-  for (i = 0; i < 8; i++)
-    {
-      out[i] = (unsigned char) (h1 >> (8 * i));
-      out[8 + i] = (unsigned char) (h2 >> (8 * i));
-    }
-  return [NSData dataWithBytes: out length: sizeof (out)];
-}
 
 @implementation PVPDFWriter
 
@@ -423,7 +813,7 @@ PVFreshID (NSData *written)
   NSMutableArray *pageNumbers = [NSMutableArray array];
   NSMutableArray *kids = [NSMutableArray array];
   NSString *version = @"1.4";
-  NSUInteger catalogNumber, infoNumber = 0, i, xref;
+  NSUInteger catalogNumber, infoNumber = 0, i;
   NSMutableDictionary *catalog, *trailer;
   BOOL primaryKept = NO;
   char line[64];
@@ -524,6 +914,16 @@ PVFreshID (NSData *written)
         {
           d[@"Resources"] = @{};
         }
+      else
+        {
+          NSDictionary *pruned = PVPrunedResources (file, d[@"Resources"],
+                                                    d[@"Contents"]);
+
+          if (pruned != nil)
+            {
+              d[@"Resources"] = pruned;
+            }
+        }
       if (d[@"MediaBox"] == nil)
         {
           /* Required; readers take US Letter when it is missing. */
@@ -593,42 +993,31 @@ PVFreshID (NSData *written)
 
   [job drain];
 
-  xref = [job->out length];
-  snprintf (line, sizeof (line), "xref\n0 %lu\n", (unsigned long) job->next);
-  PVAppendC (job->out, line);
-  PVAppendC (job->out, "0000000000 65535 f\r\n");
-  for (i = 1; i < job->next; i++)
-    {
-      unsigned long long offset = 0;
-
-      if ([job->offsets length] >= (i + 1) * sizeof (offset))
-        {
-          offset = ((const unsigned long long *) [job->offsets bytes])[i];
-        }
-      snprintf (line, sizeof (line), "%010llu 00000 n\r\n", offset);
-      PVAppendC (job->out, line);
-    }
-
   trailer = [NSMutableDictionary dictionary];
-  trailer[@"Size"] = @(job->next);
   trailer[@"Root"] = [PVPDFRef refWithNumber: catalogNumber generation: 0];
   trailer[@"Info"] = [PVPDFRef refWithNumber: infoNumber generation: 0];
   {
-    /* The first half of the ID names the document across versions; the
-       second this version. */
-    NSData *fresh = PVFreshID (job->out);
     NSArray *oldID = [primary resolve: [primary trailer][@"ID"]];
-    id permanent = [oldID isKindOfClass: [NSArray class]] && [oldID count] > 0
-      && [oldID[0] isKindOfClass: [PVPDFString class]]
-      ? oldID[0] : [PVPDFString stringWithData: fresh];
 
-    trailer[@"ID"] = @[ permanent, [PVPDFString stringWithData: fresh] ];
+    if ([oldID isKindOfClass: [NSArray class]] && [oldID count] > 0
+        && [oldID[0] isKindOfClass: [PVPDFString class]])
+      {
+        job->permanentID = oldID[0];
+      }
   }
-  PVAppendC (job->out, "trailer\n");
-  PVSerialize (job->out, trailer);
-  snprintf (line, sizeof (line), "\nstartxref\n%lu\n%%%%EOF\n",
-            (unsigned long) xref);
-  PVAppendC (job->out, line);
+
+  /* Object streams and a cross-reference stream came with PDF 1.5; an
+     older file keeps a classic table, so that readers of its version
+     still read it. */
+  if ([version compare: @"1.5" options: NSNumericSearch]
+      != NSOrderedAscending)
+    {
+      [job finishCompactWithTrailer: trailer];
+    }
+  else
+    {
+      [job finishClassicWithTrailer: trailer];
+    }
   return job->out;
 }
 

@@ -17,6 +17,11 @@ t_PDFStructure_TOOL_LIBS += -lz
 t_PDFOutline_OBJC_FILES += $(PDF_SOURCES)
 t_PDFOutline_TOOL_LIBS += -lz
 
+t_WrittenSize_OBJC_FILES += $(PDF_SOURCES)
+t_WrittenSize_CC_FILES += ../PVPoppler.cc
+t_WrittenSize_CCFLAGS += -std=c++17
+t_WrittenSize_TOOL_LIBS += -lpoppler-cpp -lz -lstdc++
+
 t_PageOperations_OBJC_FILES += $(PDF_SOURCES)
 t_PageOperations_CC_FILES += ../PVPoppler.cc
 t_PageOperations_CCFLAGS += -std=c++17

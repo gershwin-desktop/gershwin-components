@@ -35,5 +35,11 @@ NSData *PVTestEncrypted (void);
    a missing page, and /Next and /Kids that loop back. */
 NSData *PVTestOutline (void);
 
+/* Two pages that share one resource dictionary: fonts First, Second
+   and Third, a picture and a form. Page 1 uses First and the form, which
+   uses Third; page 2 uses Second and the picture. Uncompressed content
+   streams. PDF 1.4. */
+NSData *PVTestSharedResources (void);
+
 /* Writes data to a new file in the temporary directory; its path. */
 NSString *PVTestWrite (NSData *data, NSString *name);

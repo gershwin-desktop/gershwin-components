@@ -284,6 +284,39 @@ PVTestOutline (void)
   return classic (objects, @"/Root 1 0 R", 0, NULL);
 }
 
+NSData *
+PVTestSharedResources (void)
+{
+  /* Repeated lines make the content worth compressing. */
+  NSString *one = (@"BT /F1 12 Tf 72 700 Td (Hello) Tj ET\n"
+                   @"BT /F1 12 Tf 72 680 Td (Hello) Tj ET\n"
+                   @"BT /F1 12 Tf 72 660 Td (Hello) Tj ET\n"
+                   @"BT /F1 12 Tf 72 640 Td (Hello) Tj ET /Fm1 Do\n");
+  NSString *two = (@"BT /F2 12 Tf 72 700 Td (World) Tj ET\n"
+                   @"BT /F2 12 Tf 72 680 Td (World) Tj ET\n"
+                   @"BT /F2 12 Tf 72 660 Td (World) Tj ET\n"
+                   @"BT /F2 12 Tf 72 640 Td (World) Tj ET /Im1 Do\n");
+  NSArray *objects = @[
+    @"<< /Type /Catalog /Pages 2 0 R >>",
+    @"<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 200 300] >>",
+    @"<< /Type /Page /Parent 2 0 R /Resources 5 0 R /Contents 6 0 R >>",
+    @"<< /Type /Page /Parent 2 0 R /Resources 5 0 R /Contents 7 0 R >>",
+    (@"<< /ProcSet [/PDF /Text] /Font << /F1 8 0 R /F2 9 0 R /F3 10 0 R >> "
+     @"/XObject << /Im1 11 0 R /Fm1 12 0 R >> >>"),
+    stream (@"", one),
+    stream (@"", two),
+    @"<< /Type /Font /Subtype /Type1 /BaseFont /First >>",
+    @"<< /Type /Font /Subtype /Type1 /BaseFont /Second >>",
+    @"<< /Type /Font /Subtype /Type1 /BaseFont /Third >>",
+    stream (@"/Type /XObject /Subtype /Image /Width 1 /Height 1 "
+            @"/ColorSpace /DeviceGray /BitsPerComponent 8", @"x"),
+    stream (@"/Type /XObject /Subtype /Form /BBox [0 0 10 10]",
+            @"BT /F3 9 Tf (in the form) Tj ET")
+  ];
+
+  return classic (objects, @"/Root 1 0 R", 0, NULL);
+}
+
 NSString *
 PVTestWrite (NSData *data, NSString *name)
 {

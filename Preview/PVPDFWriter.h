@@ -11,7 +11,12 @@
  * settings) come from the main file. Foundation only.
  *
  * What refers to a page that isn't kept (a link, an outline entry)
- * becomes null, so the new file doesn't drag the dropped pages along.
+ * becomes null, and a page's resources keep only what its content uses,
+ * so the new file doesn't drag the dropped pages along.
+ *
+ * Uncompressed streams are deflated. A file of PDF 1.5 or later packs its
+ * other objects into object streams with a cross-reference stream; an
+ * older one keeps a classic cross-reference table.
  */
 
 #ifndef _PV_PDF_WRITER_H_
