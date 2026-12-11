@@ -1,0 +1,27 @@
+# Preview's PDF structure reader and writer and the page operations are
+# Foundation and zlib only, so these run headless:
+#     gnustep-tests --sequential .
+# t_PageOperations also opens every file it writes with Poppler, through
+# Preview's own PVPoppler.cc, to see that a real reader takes it.
+# The units under test are ARC, the tests are not (the ObjectTesting macros
+# send explicit retain/release), so ARC is switched on per source file.
+PDF_SOURCES = ../PVPDFObjects.m ../PVPDFParser.m ../PVPDFFile.m \
+    ../PVPDFWriter.m ../PVPageList.m Support/PVTestPDFs.m
+ADDITIONAL_INCLUDE_DIRS += -I.. -ISupport
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Wno-unused-parameter
+$(foreach f,$(PDF_SOURCES),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
+
+t_PDFStructure_OBJC_FILES += $(PDF_SOURCES)
+t_PDFStructure_TOOL_LIBS += -lz
+
+t_PageOperations_OBJC_FILES += $(PDF_SOURCES)
+t_PageOperations_CC_FILES += ../PVPoppler.cc
+t_PageOperations_CCFLAGS += -std=c++17
+t_PageOperations_TOOL_LIBS += -lpoppler-cpp -lz -lstdc++
+
+# poppler-cpp lives in /usr/local on FreeBSD and OpenBSD.
+PREVIEW_TESTS_UNAME_S := $(shell uname -s)
+ifneq ($(filter FreeBSD OpenBSD,$(PREVIEW_TESTS_UNAME_S)),)
+  ADDITIONAL_INCLUDE_DIRS += -I/usr/local/include
+  ADDITIONAL_LIB_DIRS += -L/usr/local/lib
+endif
