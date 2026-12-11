@@ -99,6 +99,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(file, @"Get Info", @selector(getInfo:), @"i");
     addItem(file, @"Subscribe to Podcast...", @selector(subscribeToPodcast:), nil);
     [file addItem:[NSMenuItem separatorItem]];
+    addItem(file, @"Print...", @selector(printSongList:), @"p");
+    [file addItem:[NSMenuItem separatorItem]];
     addItem(file, @"Close Window", @selector(performClose:), @"w");
 
     NSMenu *edit = addSubmenu(main, @"Edit");

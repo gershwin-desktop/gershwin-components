@@ -38,7 +38,8 @@ SL_MODEL = \
 	Sources/Model/SLTrash.m \
 	Sources/Model/SLOrganizer.m \
 	Sources/Model/SLPlaylistFiles.m \
-	Sources/Model/SLPodcastDownloads.m
+	Sources/Model/SLPodcastDownloads.m \
+	Sources/Model/SLPrintout.m
 
 SL_UI = \
 	Sources/Import/SLImporter.m \
@@ -66,6 +67,7 @@ SL_UI = \
 	Sources/UI/SLTagSync.m \
 	Sources/UI/SLSongTableView.m \
 	Sources/UI/SLStatusDisplay.m \
+	Sources/UI/SLPrintView.m \
 	Sources/UI/SLUndo.m \
 	Sources/main.m
 

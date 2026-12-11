@@ -64,6 +64,7 @@
 - (IBAction)editSmartPlaylist:(id)sender;
 - (IBAction)renamePlaylist:(id)sender;
 - (IBAction)exportPlaylist:(id)sender;
+- (IBAction)printSongList:(id)sender;
 - (IBAction)deletePlaylist:(id)sender;
 - (IBAction)getInfo:(id)sender;
 - (IBAction)delete:(id)sender;

@@ -19,6 +19,7 @@
 #import "SLInfoPanel.h"
 #import "SLTrash.h"
 #import "SLPlaylistFiles.h"
+#import "SLPrintView.h"
 #import "SLLibraryFormat.h"
 #import "SLSmartPlaylistEditor.h"
 #import "SLPodcastCenter.h"
@@ -1049,6 +1050,27 @@ static NSString *SLSafeExportName(NSString *name)
     }
 }
 
+- (IBAction)printSongList:(id)sender
+{
+    NSPrintInfo *info = [[NSPrintInfo sharedPrintInfo] copy];
+    // The view draws its own margins
+    [info setTopMargin:0];
+    [info setBottomMargin:0];
+    [info setLeftMargin:0];
+    [info setRightMargin:0];
+    [info setVerticallyCentered:NO];
+    [info setHorizontallyCentered:NO];
+
+    NSString *title = _selectedSource.title ?: @"Library";
+    SLPrintView *view = [[SLPrintView alloc] initWithTitle:title tracks:self.displayedTracks];
+    NSPrintOperation *op = [NSPrintOperation printOperationWithView:view printInfo:info];
+    // App-modal like the other panels here: the print sheet does not
+    // reliably come up attached to the window
+    [op setShowsPrintPanel:YES];
+    [op setShowsProgressPanel:YES];
+    [op runOperation];
+}
+
 - (IBAction)renamePlaylist:(id)sender
 {
     if ([self selectedPlaylist]) {
@@ -1259,6 +1281,9 @@ static NSString *SLSafeExportName(NSString *name)
     if (action == @selector(downloadEpisode:) || action == @selector(deleteEpisodeDownload:)
         || action == @selector(markEpisodePlayed:)) {
         return [self validateEpisodeItem:item];
+    }
+    if (action == @selector(printSongList:)) {
+        return songs && [self.displayedTracks count] > 0;
     }
     if (action == @selector(toggleMiniPlayer:)) {
         [item setState:[_miniWindow isVisible] ? NSOnState : NSOffState];
