@@ -1,0 +1,15 @@
+{
+	CFBundleIdentifier = "io.github.gershwin-desktop.AddressBook";
+	ApplicationName = "Address Book";
+	ApplicationDescription = "Keeps the people and companies you know: addresses, phone numbers and email addresses for every program.";
+	NSIcon = "AddressBook.png";
+	NSTypes = (
+		{
+			NSName = "vCard";
+			NSHumanReadableName = "vCard";
+			NSRole = Editor;
+			NSIcon = "AddressBook.png";
+			NSUnixExtensions = ( vcf, vcard );
+		}
+	);
+}

@@ -22,8 +22,24 @@ the menu of an email address or phone number) follow `ABActionDelegate`.
 name a card goes by, the order the list sorts in, reading and writing files
 of several vCards.
 
+Two views show the cards in other programs (`AddressBookUI.h`):
+`ABPersonView` shows one card and edits it, `ABPeoplePickerView` lists
+groups and people with a search field and columns of chosen properties, so
+a program can let the user pick a person or one of their addresses.
+`ABShowRecordsInAddressBook()` opens cards in the Address Book application.
+
 The framework is written from the published interface only; its code and
 headers are its own.
+
+## The Address Book application
+
+`App` builds Address Book: groups, names and the card side by side, a
+search field over all of them, Edit for the card shown. File > Import
+vCards and dropping `.vcf` files on the names add cards, File > Export
+vCard writes the chosen ones; dragging names onto a group adds them to it.
+Card > Make This My Card marks the user's own card (shown in bold).
+Preferences choose whether names show first or last name first
+(`ABNameOrdering` in the global defaults, which the framework reads).
 
 ## Where the cards are
 
@@ -47,8 +63,9 @@ lines, `itemN.X-ABLabel` labels, `tel:` and `xmpp:` URIs, pictures).
 
 ## Building and testing
 
-`gmake` builds the framework, `sudo gmake install` installs it to
-`/System/Library/Frameworks`. `gmake check` builds and runs the tests in
+`gmake` builds the framework and the application, `sudo gmake install`
+installs them to `/System/Library/Frameworks` and
+`/System/Applications`. `gmake check` builds and runs the tests in
 `Tests/Model` (lists of values, cards, groups, searches, vCards, saving and
 two address books on the same files); each keeps its cards in a folder of
 its own (`ADDRESSBOOK_DIR`), never in the user's address book.

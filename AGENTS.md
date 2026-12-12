@@ -75,6 +75,9 @@ to the SYSTEM domain unless noted.
   `Groups`; a save rewrites `.changed`, which other address books notice.
   `ABExtensions.h` holds what the desktop adds (display and sort names,
   multi-card vCard files, the directory, `ADDRESSBOOK_DIR` overrides it).
+  The framework also has the views `ABPersonView` and `ABPeoplePickerView`;
+  `AddressBook/App` is the Address Book application, which links the
+  framework built in the tree.
 - `Mail/` is the mail application, adopted from Mail2 (MIT) and written
   with manual retain/release (no ARC, keep it that way there). It builds a
   subset of libetpan from `Mail/ThirdParty/libetpan` (BSD, compiled with

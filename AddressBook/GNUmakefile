@@ -7,7 +7,7 @@
 # the framework built here.
 #
 
-PARTS = Framework
+PARTS = Framework App
 
 .PHONY: all install uninstall clean distclean check $(PARTS)
 
@@ -15,6 +15,9 @@ all: $(PARTS)
 
 $(PARTS):
 	$(MAKE) -C $@ all
+
+# The application links the framework built here
+App: Framework
 
 install:
 	@for d in $(PARTS); do $(MAKE) -C $$d install || exit 1; done
