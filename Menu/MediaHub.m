@@ -562,9 +562,11 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
  * real objects.  See GSMediaControl.h. */
 - (bycopy NSString *)playersPropertyList
 {
+    /* "()" is the empty array in the property list text format; "[]" is
+       not, and read back as nothing at all. */
     NSArray *described = [self players];
     if ([described count] == 0) {
-        return @"[]";
+        return @"()";
     }
     NSError *error = nil;
     NSData *data = [NSPropertyListSerialization
@@ -575,7 +577,7 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
     if (data == nil) {
         NSLog(@"MediaHub: could not write the player list for the wire: %@",
               error);
-        return @"[]";
+        return @"()";
     }
     return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
 }
