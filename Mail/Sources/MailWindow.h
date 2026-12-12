@@ -84,6 +84,13 @@
 - (void) openMessage: (id)sender;
 - (void) printMessage: (id)sender;
 - (void) saveMessageAs: (id)sender;
+/* for a message in a window of its own */
+- (NSArray *) sessions;
+- (MailSession *) sessionForMessage: (MailMessageInfo *)m;
+- (BOOL) canMoveMessage: (MailMessageInfo *)m toSpecial: (NSString *)special;
+- (BOOL) moveMessage: (MailMessageInfo *)m toSpecial: (NSString *)special action: (NSString *)name;
+- (void) printMessage: (MailMessageInfo *)m shown: (NSTextView *)shown window: (NSWindow *)owner;
+- (void) saveMessage: (MailMessageInfo *)m text: (NSString *)text;
 - (void) goToMailbox: (id)sender;	/* the sender's representedObject is the special name */		/* the sender's representedObject is the key */
 - (BOOL) usesClassicLayout;
 - (void) preferenceChanged: (NSString *)key;	/* a defaults key Preferences changed */

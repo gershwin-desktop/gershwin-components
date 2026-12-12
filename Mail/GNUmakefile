@@ -26,6 +26,7 @@ MAIL_SOURCES = \
 	MailDisplayText.m \
 	MailIMAP.m \
 	MailMessage.m \
+	MailMessageWindow.m \
 	MailOAuth.m \
 	MailOutbox.m \
 	MailPreferences.m \

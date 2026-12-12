@@ -20,6 +20,7 @@
 #import "MailSession.h"
 #import "MailStore.h"
 #import "MailWindow.h"
+#import "MailMessageWindow.h"
 #import "MailSort.h"
 #import "MailUtil.h"
 
@@ -326,11 +327,18 @@ static NSString *volatile heartbeatMode;
 /* the viewer's actions, from the menus */
 - (void) getMail: (id)s { [viewer getMail: s]; }
 - (void) compose: (id)s { [viewer compose: s]; }
-- (void) reply: (id)s { [viewer reply: s]; }
-- (void) replyAll: (id)s { [viewer replyAll: s]; }
-- (void) forward: (id)s { [viewer forward: s]; }
-- (void) archive: (id)s { [viewer archive: s]; }
-- (void) deleteMessages: (id)s { [viewer deleteMessages: s]; }
+/* what is done to one message goes to the message window in front, when there is one, else to the viewer's selection */
+- (id) messageTarget
+{
+	MailMessageWindow *w = [MailMessageWindow keyMessageWindow];
+	return w ? (id)w : (id)viewer;
+}
+
+- (void) reply: (id)s { [[self messageTarget] reply: s]; }
+- (void) replyAll: (id)s { [[self messageTarget] replyAll: s]; }
+- (void) forward: (id)s { [[self messageTarget] forward: s]; }
+- (void) archive: (id)s { [[self messageTarget] archive: s]; }
+- (void) deleteMessages: (id)s { [[self messageTarget] deleteMessages: s]; }
 - (void) toggleFlag: (id)s { [viewer toggleFlag: s]; }
 - (void) toggleRead: (id)s { [viewer toggleRead: s]; }
 - (void) getOlderMessages: (id)s { [viewer getOlderMessages: s]; }
@@ -352,10 +360,10 @@ static NSString *volatile heartbeatMode;
 - (void) sortBy: (id)s { [viewer sortBy: s]; }
 - (void) goToMailbox: (id)s { [viewer goToMailbox: s]; }
 - (void) openMessage: (id)s { [viewer openMessage: s]; }
-- (void) printMessage: (id)s { [viewer printMessage: s]; }
-- (void) saveMessageAs: (id)s { [viewer saveMessageAs: s]; }
+- (void) printMessage: (id)s { [[self messageTarget] printMessage: s]; }
+- (void) saveMessageAs: (id)s { [[self messageTarget] saveMessageAs: s]; }
 
-- (void) markJunk: (id)s { [viewer markJunk: s]; }
+- (void) markJunk: (id)s { [[self messageTarget] markJunk: s]; }
 - (void) markAllRead: (id)s { [viewer markAllRead: s]; }
 - (void) newMailbox: (id)s { [viewer newMailbox: s]; }
 - (void) renameMailbox: (id)s { [viewer renameMailbox: s]; }
@@ -364,6 +372,12 @@ static NSString *volatile heartbeatMode;
 - (BOOL) validateMenuItem: (NSMenuItem *)i
 {
 	SEL a = [i action];
+	MailMessageWindow *mw = [MailMessageWindow keyMessageWindow];
+
+	if (mw != nil && (a == @selector(reply:) || a == @selector(replyAll:) || a == @selector(forward:) ||
+	    a == @selector(archive:) || a == @selector(deleteMessages:) || a == @selector(markJunk:) ||
+	    a == @selector(printMessage:) || a == @selector(saveMessageAs:)))
+		return [mw validateAction: a];
 
 	if ((a == @selector(toggleMute:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:)) && viewer != nil)
 		return [viewer validateMenuItem: i];

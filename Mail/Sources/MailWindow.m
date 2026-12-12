@@ -1,5 +1,6 @@
 /* MailWindow: the three-pane viewer (see MailWindow.h). */
 #import "MailWindow.h"
+#import "MailMessageWindow.h"
 #import "MailSort.h"
 #include <objc/runtime.h>
 #include <string.h>
@@ -1109,28 +1110,55 @@ sort_indicator(BOOL ascending)
 	if (m == nil || parsed == nil || [[messageView message] rowid] != [m rowid]) {
 		return;	/* still downloading: the next try works */
 	}
-	NSRect f = NSOffsetRect([window frame], 30, -30);
-	f.size = NSMakeSize(MIN(760, NSWidth(f)), MIN(640, NSHeight(f)));
-	NSWindow *w = [[NSWindow alloc] initWithContentRect: f
-	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
-	    backing: NSBackingStoreBuffered defer: NO];
-	[w setTitle: [[m subject] length] ? [m subject] : @"(no subject)"];
-	[w setReleasedWhenClosed: YES];
-	[w setMinSize: NSMakeSize(360, 240)];
-	MailMessageView *mv = [[[MailMessageView alloc] initWithFrame: [[w contentView] bounds]] autorelease];
-	[mv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
-	[[w contentView] addSubview: mv];
-	[mv showMessage: m body: [parsed body] attachments: [parsed attachments] html: [parsed htmlSource]
-	    inlineParts: [parsed inlineParts]];
-	[mv setParsed: parsed];
-	[w makeKeyAndOrderFront: nil];
+	[MailMessageWindow openMessage: m parsed: parsed viewer: self near: [window frame]];
 }
 
-/* the shown message on paper: its header lines, then the text as the viewer styles it */
+- (NSArray *) sessions
+{
+	return sessions;
+}
+
+/* whether m's account has the mailbox it would go to (an account without a Junk mailbox cannot mark junk) */
+- (BOOL) canMoveMessage: (MailMessageInfo *)m toSpecial: (NSString *)special
+{
+	MailSession *s = [self sessionForMessage: m];
+	return s != nil && [m outboxId] == 0 && [self destination: special of: s] != nil;
+}
+
+/* one message from a window of its own to its account's Trash, Junk, Inbox or Archive, undoable as a move from the
+ * list; from the Trash, deleting is for good */
+- (BOOL) moveMessage: (MailMessageInfo *)m toSpecial: (NSString *)special action: (NSString *)name
+{
+	MailSession *s = [self sessionForMessage: m];
+	MailMailbox *dest = s ? [self destination: special of: s] : nil;
+	if (dest == nil) {
+		return NO;
+	}
+	NSArray *one = [NSArray arrayWithObject: m];
+	/* the viewer showing it moves on to the next one down, as after a delete in the list */
+	NSInteger shown = [[self selectedMessage] rowid] == [m rowid] ? [list selectedRow] : -1;
+	if ([m mbid] == [dest mbid]) {
+		[s moveMessages: one toSpecial: special];
+	} else {
+		[self move: one of: s to: dest action: name];
+	}
+	[self reloadMessages];
+	if (shown >= 0 && [list selectedRow] < 0 && [messages count] > 0) {
+		shown = MIN(shown, (NSInteger)[messages count] - 1);
+		[list selectRowIndexes: [NSIndexSet indexSetWithIndex: shown] byExtendingSelection: NO];
+		[list scrollRowToVisible: shown];
+	}
+	return YES;
+}
+
 - (void) printMessage: (id)sender
 {
-	MailMessageInfo *m = [messageView message];
-	NSTextView *shown = [messageView textView];
+	[self printMessage: [messageView message] shown: [messageView textView] window: window];
+}
+
+/* m on paper: its header lines, then the text as shown (styled by the viewer) */
+- (void) printMessage: (MailMessageInfo *)m shown: (NSTextView *)shown window: (NSWindow *)owner
+{
 	if (m == nil || shown == nil) {
 		return;
 	}
@@ -1170,13 +1198,20 @@ sort_indicator(BOOL ascending)
 	[info setHorizontalPagination: NSFitPagination];
 	[info setVerticallyCentered: NO];
 	NSPrintOperation *op = [NSPrintOperation printOperationWithView: tv printInfo: info];
-	[op runOperationModalForWindow: window delegate: nil didRunSelector: NULL contextInfo: NULL];
+	[op runOperationModalForWindow: owner delegate: nil didRunSelector: NULL contextInfo: NULL];
 }
 
 /* the selected message to a file: as it came (to open in another mail program) or as plain text */
 - (void) saveMessageAs: (id)sender
 {
 	MailMessageInfo *m = [self selectedMessage];
+	[self saveMessage: m text: [[messageView message] rowid] == [m rowid] ? [[[messageView textView] textStorage] string]
+	                                                                  : [parsed body]];
+}
+
+/* m to a file: as it came (to open in another mail program) or as the text shown */
+- (void) saveMessage: (MailMessageInfo *)m text: (NSString *)text
+{
 	NSString *path = m && ![m outboxId] ? [[MailStore sharedStore] pathForMessage: m] : nil;
 	NSData *raw = [m outboxId] ? [[MailOutbox shared] messageFor: [m outboxId]] : path ? MailReadMessageFile(path) : nil;
 	if (raw == nil) {
@@ -1205,7 +1240,6 @@ sort_indicator(BOOL ascending)
 	NSString *dest = [sp filename];
 	BOOL ok;
 	if ([format indexOfSelectedItem] == 1) {
-		NSString *text = [[messageView message] rowid] == [m rowid] ? [[[messageView textView] textStorage] string] : [parsed body];
 		if ([[dest pathExtension] isEqualToString: @"eml"]) {
 			dest = [[dest stringByDeletingPathExtension] stringByAppendingPathExtension: @"txt"];
 		}
