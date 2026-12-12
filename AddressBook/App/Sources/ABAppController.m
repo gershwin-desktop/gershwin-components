@@ -89,6 +89,9 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 	ABNamesTable *_nameTable;
 	ABPersonView *_personView;
 	NSButton *_addGroup, *_addPerson, *_edit;
+	NSSegmentedControl *_views; /* Card and Column, Card Only */
+	NSButton *_previous, *_next; /* Card Only: the cards one after another */
+	BOOL _cardOnly;
 	NSTextField *_count;
 	NSArray *_groupRows; /* NSNull: All, then the groups */
 	NSArray *_nameRows;
@@ -230,6 +233,8 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 	_addPerson = [self barButton: @"+" action: @selector(newCard:) tip: @"Add a card"];
 	_edit = [self barButton: @"Edit" action: @selector(toggleEditing:) tip: @"Edit the card"];
 	[_edit setButtonType: NSPushOnPushOffButton];
+	_previous = [self barButton: @"\u2039" action: @selector(previousCard:) tip: @"Show the previous card"];
+	_next = [self barButton: @"\u203a" action: @selector(nextCard:) tip: @"Show the next card"];
 	_count = [[NSTextField alloc] initWithFrame: NSZeroRect];
 	[_count setBezeled: NO];
 	[_count setDrawsBackground: NO];
@@ -239,6 +244,26 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 	[_count setFont: [NSFont systemFontOfSize: 11]];
 	[_count setTextColor: [NSColor disabledControlTextColor]];
 	[_columns addSubview: _count];
+
+	_views = [[NSSegmentedControl alloc] initWithFrame: NSZeroRect];
+	[_views setSegmentCount: 2];
+	[_views setLabel: @"Card and Column" forSegment: 0];
+	[_views setLabel: @"Card Only" forSegment: 1];
+	[[_views cell] setTrackingMode: NSSegmentSwitchTrackingSelectOne];
+	[_views setFont: [NSFont systemFontOfSize: 11]];
+	/* measured here: sizeToFit leaves the labels cut short */
+	CGFloat total = 0;
+	for (NSInteger i = 0; i < 2; i++) {
+		CGFloat w = ceil([[_views labelForSegment: i] sizeWithAttributes: @{ NSFontAttributeName: [_views font] }].width) + 20;
+		[_views setWidth: w forSegment: i];
+		total += w;
+	}
+	[_views setFrameSize: NSMakeSize(total + 6, 22)];
+	[_views setTarget: self];
+	[_views setAction: @selector(viewChosen:)];
+	[_columns addSubview: _views];
+	_cardOnly = [[NSUserDefaults standardUserDefaults] boolForKey: @"ABCardOnly"];
+	[_views setSelectedSegment: _cardOnly ? 1 : 0];
 	[self tile];
 }
 
@@ -247,23 +272,59 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 	NSRect b = [_columns bounds];
 	CGFloat m = 8;
 	[_search setFrame: NSMakeRect(NSMaxX(b) - 210 - m, 8, 210, 22)];
+	[_views setFrameOrigin: NSMakePoint(m, 8)];
 	CGFloat top = TOP_H, h = b.size.height - TOP_H - BAR_H - 2;
 	CGFloat x = m;
+	/* Card Only: the card alone, the lists hidden but still choosing what it shows */
+	for (NSView *v in @[_groupScroll, _addGroup, _nameScroll, _addPerson]) {
+		[v setHidden: _cardOnly];
+	}
 	[_groupScroll setFrame: NSMakeRect(x, top, GROUP_W, h)];
 	[_addGroup setFrame: NSMakeRect(x, top + h + 3, 28, 22)];
 	x += GROUP_W + GAP + 4;
 	[_nameScroll setFrame: NSMakeRect(x, top, NAME_W, h)];
 	[_addPerson setFrame: NSMakeRect(x, top + h + 3, 28, 22)];
 	x += NAME_W + GAP + 4;
+	if (_cardOnly) {
+		x = m;
+	}
 	CGFloat cw = NSMaxX(b) - m - x;
 	[_cardScroll setFrame: NSMakeRect(x, top, cw, h)];
 	[_edit setFrame: NSMakeRect(x, top + h + 3, 60, 22)];
 	[_count setFrame: NSMakeRect(x + 70, top + h + 6, cw - 140, 16)];
+	[_previous setFrame: NSMakeRect(NSMaxX(b) - m - 60, top + h + 3, 28, 22)];
+	[_next setFrame: NSMakeRect(NSMaxX(b) - m - 28, top + h + 3, 28, 22)];
+	[_previous setHidden: !_cardOnly];
+	[_next setHidden: !_cardOnly];
 	[_groupTable sizeLastColumnToFit];
 	[_nameTable sizeLastColumnToFit];
 	NSSize content = [_cardScroll contentSize];
 	[_personView setFrameSize: NSMakeSize(content.width, MAX([_personView frame].size.height, content.height))];
 	[_columns setNeedsDisplay: YES];
+}
+
+- (void)setCardOnly:(BOOL)cardOnly
+{
+	_cardOnly = cardOnly;
+	[_views setSelectedSegment: cardOnly ? 1 : 0];
+	[[NSUserDefaults standardUserDefaults] setBool: cardOnly forKey: @"ABCardOnly"];
+	[self tile];
+	[self showSelection];
+}
+
+- (void)viewChosen:(id)sender
+{
+	[self setCardOnly: [_views selectedSegment] == 1];
+}
+
+- (void)showCardAndColumn:(id)sender
+{
+	[self setCardOnly: NO];
+}
+
+- (void)showCardOnly:(id)sender
+{
+	[self setCardOnly: YES];
 }
 
 #pragma mark The menus
@@ -310,6 +371,10 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 	add_item(m, @"Edit Card", @selector(toggleEditing:), @"l", self);
 	add_item(m, @"Find", @selector(find:), @"f", self);
 
+	m = add_submenu(main, @"View");
+	[add_item(m, @"Card and Column", @selector(showCardAndColumn:), @"1", self) setTag: 0];
+	[add_item(m, @"Card Only", @selector(showCardOnly:), @"2", self) setTag: 1];
+
 	m = add_submenu(main, @"Card");
 	add_item(m, @"Previous Card", @selector(previousCard:), @"[", self);
 	add_item(m, @"Next Card", @selector(nextCard:), @"]", self);
@@ -338,6 +403,10 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 {
 	SEL a = [item action];
 	ABPerson *p = [self selectedPerson];
+	if (a == @selector(showCardAndColumn:) || a == @selector(showCardOnly:)) {
+		[item setState: [item tag] == (_cardOnly ? 1 : 0) ? NSOnState : NSOffState];
+		return YES;
+	}
 	if (a == @selector(toggleEditing:)) {
 		[item setTitle: [_personView editing] ? @"Done Editing" : @"Edit Card"];
 		return p != nil;
@@ -493,7 +562,15 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 		[self tile];
 	}
 	NSUInteger n = [_nameRows count];
-	[_count setStringValue: n == 1 ? @"1 card" : [NSString stringWithFormat: @"%lu cards", (unsigned long)n]];
+	NSUInteger at = p != nil ? [_nameRows indexOfObject: p] : NSNotFound;
+	[_previous setEnabled: at != NSNotFound && at > 0];
+	[_next setEnabled: at != NSNotFound && at + 1 < n];
+	if (_cardOnly && at != NSNotFound) {
+		/* no list to see where the card is in */
+		[_count setStringValue: [NSString stringWithFormat: @"Card %lu of %lu", (unsigned long)at + 1, (unsigned long)n]];
+	} else {
+		[_count setStringValue: n == 1 ? @"1 card" : [NSString stringWithFormat: @"%lu cards", (unsigned long)n]];
+	}
 	[_edit setEnabled: p != nil];
 	[_edit setState: [_personView editing] ? NSOnState : NSOffState];
 }

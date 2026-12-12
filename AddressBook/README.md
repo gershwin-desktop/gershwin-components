@@ -34,7 +34,9 @@ headers are its own.
 ## The Address Book application
 
 `App` builds Address Book: groups, names and the card side by side, a
-search field over all of them, Edit for the card shown. File > Import
+search field over all of them, Edit for the card shown. View > Card Only
+(or the buttons above) shows the card alone, with buttons to step through
+the cards. File > Import
 vCards and dropping `.vcf` files on the names add cards, File > Export
 vCard writes the chosen ones; dragging names onto a group adds them to it.
 Card > Make This My Card marks the user's own card (shown in bold).
