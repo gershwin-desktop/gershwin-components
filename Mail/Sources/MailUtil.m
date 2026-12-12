@@ -591,6 +591,17 @@ MailScopedSearch(NSString *text, NSString *field)
 	return [out componentsJoinedByString: @" "];
 }
 
+NSString *
+MailCountOf(NSUInteger n, NSString *noun)
+{
+	if (n == 1) {
+		return [NSString stringWithFormat: @"1 %@", noun];
+	}
+	/* mailbox, mailboxes */
+	return [NSString stringWithFormat: [noun hasSuffix: @"x"] || [noun hasSuffix: @"s"] ? @"%lu %@es" : @"%lu %@s",
+	    (unsigned long)n, noun];
+}
+
 NSDictionary *
 MailParseSearch(NSString *text)
 {

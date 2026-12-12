@@ -44,6 +44,8 @@ void MailSetSignatures(NSArray *signatures);
  * before:YYYY-MM-DD, after:YYYY-MM-DD ("quotes" for values with spaces). Keys: Words, From, To, Subject (arrays of
  * strings), Attachment, Unread, Read, Flagged (YES when given), Before, After (NSDate, the start of that day). */
 NSDictionary *MailParseSearch(NSString *text);
+/* "1 message", "3 messages": the count and the noun, plural (s, or es after x and s) for any number but one */
+NSString *MailCountOf(NSUInteger n, NSString *noun);
 /* the search narrowed to one field by the scope bar ("from", "to", "subject"; nil: the entire message): each free word,
  * or quoted phrase, as field:word; filters typed by hand stay */
 NSString *MailScopedSearch(NSString *text, NSString *field);

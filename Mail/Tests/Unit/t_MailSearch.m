@@ -31,6 +31,10 @@ main(void)
 	    "the search reads them as senders");
 	PASS([[q objectForKey: @"Words"] count] == 0, "with no free words left");
 
+	PASS_EQUAL(MailCountOf(1, @"message"), @"1 message", "one message");
+	PASS_EQUAL(MailCountOf(0, @"message"), @"0 messages", "no messages");
+	PASS_EQUAL(MailCountOf(3, @"mailbox"), @"3 mailboxes", "mailboxes");
+
 	/* smart mailboxes: the editor's conditions as a search, and back */
 #define COND(f, v) [NSDictionary dictionaryWithObjectsAndKeys: [NSNumber numberWithInt: (f)], @"Field", (v), @"Value", nil]
 	NSArray *conds = [NSArray arrayWithObjects: COND(MailSmartFrom, @"Carol Jones"), COND(MailSmartSubject, @"report"),

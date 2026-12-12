@@ -981,7 +981,7 @@ sort_indicator(BOOL ascending)
 	}
 	int unread = [[MailStore sharedStore] unreadInMailbox: [current mbid]];
 	[window setTitle: unread > 0 ? [NSString stringWithFormat: @"%@ (%d unread)", [current displayName], unread]
-	                             : [NSString stringWithFormat: @"%@ (%lu messages)", [current displayName], (unsigned long)[messages count]]];
+	                             : [NSString stringWithFormat: @"%@ (%@)", [current displayName], MailCountOf([messages count], @"message")]];
 }
 
 - (NSArray *) selectedMessages
@@ -2899,14 +2899,13 @@ mbox_name(NSString *file)
 				return;
 			}
 			if (firstError != nil) {
-				NSRunAlertPanel(@"Import Stopped", @"%lu messages were imported before this happened: %@", @"OK", nil, nil,
-				    (unsigned long)total, firstError);
+				NSRunAlertPanel(@"Import Stopped", @"Imported %@ before this happened: %@", @"OK", nil, nil,
+				    MailCountOf(total, @"message"), firstError);
 				[firstError release];
 				firstError = nil;
 			} else {
-				NSRunAlertPanel(@"Import Finished", @"%lu messages were imported into %lu %@ of %@.", @"OK", nil, nil,
-				    (unsigned long)total, (unsigned long)[batches count], [batches count] == 1 ? @"mailbox" : @"mailboxes",
-				    [[s account] email]);
+				NSRunAlertPanel(@"Import Finished", @"Imported %@ into %@ of %@.", @"OK", nil, nil,
+				    MailCountOf(total, @"message"), MailCountOf([batches count], @"mailbox"), [[s account] email]);
 			}
 		}];
 	}
@@ -2958,8 +2957,8 @@ mbox_name(NSString *file)
 	}
 	MailSession *s = [current isVirtual] ? nil : [self currentSession];
 	if (s != nil && [s hasOlderMessagesIn: current]) {
-		NSRunAlertPanel(@"Mailbox Exported", @"%lu messages were exported. Older messages on the server were not: "
-		    @"use Get Older Messages to bring them here first.", @"OK", nil, nil, (unsigned long)[raws count]);
+		NSRunAlertPanel(@"Mailbox Exported", @"Exported %@. Older messages on the server were not: "
+		    @"use Get Older Messages to bring them here first.", @"OK", nil, nil, MailCountOf([raws count], @"message"));
 	}
 }
 
