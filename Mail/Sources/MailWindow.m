@@ -1,6 +1,8 @@
 /* MailWindow: the three-pane viewer (see MailWindow.h). */
 #import "MailWindow.h"
 #import "MailSort.h"
+#include <objc/runtime.h>
+#include <string.h>
 #import "MailCompose.h"
 #import "MailUtil.h"
 #import "MailOutbox.h"
@@ -8,8 +10,7 @@
 #import "AppearanceMetrics.h"
 #include <dispatch/dispatch.h>
 
-#define BAR_H 38.0
-#define TOOL_SEGMENT_W 32.0
+#define TOOL_SEGMENT_W 30.0	/* as the toolbars of PictureLibrary and Preview */
 #define TOOL_GLYPH 16.0
 #define SIDEBAR_W 200.0
 #define LIST_W 340.0
@@ -51,18 +52,37 @@ tool_image(NSString *icon, BOOL enabled)
 	return i;
 }
 
-/* the toolbar: groups of segments, one action each, as the other applications of the desktop have it */
+/* the toolbar: one item each, with its label under it, as the mail readers of the time had them; a space
+ * between the groups */
 /* (selectors by name: a selector is not a constant this runtime can put in a static table) */
-static const struct { NSString *icon, *tip; NSString *action; int group; } tools[] = {
-	{ @"getmail", @"Get Mail", @"getMail:", 0 },
-	{ @"compose", @"New Message", @"compose:", 1 },
-	{ @"archive", @"Archive", @"archive:", 2 },
-	{ @"delete", @"Delete", @"deleteMessages:", 2 },
-	{ @"reply", @"Reply", @"reply:", 3 },
-	{ @"replyall", @"Reply All", @"replyAll:", 3 },
-	{ @"forward", @"Forward", @"forward:", 3 },
-	{ @"flag", @"Flag", @"toggleFlag:", 4 },
+static const struct { NSString *icon, *label, *tip; NSString *action; int group; } tools[] = {
+	{ @"getmail", @"Get Mail", @"Get new mail for all accounts", @"getMail:", 0 },
+	{ @"delete", @"Delete", @"Move the selected messages to the Trash", @"deleteMessages:", 1 },
+	{ @"junk", @"Junk", @"Mark the selected messages as junk mail", @"markJunk:", 1 },
+	{ @"archive", @"Archive", @"Move the selected messages to the Archive", @"archive:", 1 },
+	{ @"reply", @"Reply", @"Reply to the sender", @"reply:", 2 },
+	{ @"replyall", @"Reply All", @"Reply to the sender and all recipients", @"replyAll:", 2 },
+	{ @"forward", @"Forward", @"Forward the message", @"forward:", 2 },
+	{ @"compose", @"New Message", @"Write a new message", @"compose:", 2 },
+	{ @"flag", @"Flag", @"Flag or unflag the selected messages", @"toggleFlag:", 2 },
 };
+static NSString *const kSearchItem = @"MailSearch";
+
+/* a tool's action as the @selector constant validateAction: compares with: NSSelectorFromString gives a selector of
+ * the same name that does not compare equal to it on this runtime, so every button would always be enabled */
+static SEL
+tool_action(unsigned i)
+{
+	SEL all[] = { @selector(getMail:), @selector(deleteMessages:), @selector(markJunk:), @selector(archive:),
+	    @selector(reply:), @selector(replyAll:), @selector(forward:), @selector(compose:), @selector(toggleFlag:) };
+	unsigned k;
+	for (k = 0; k < sizeof(all) / sizeof(all[0]); k++) {
+		if (strcmp(sel_getName(all[k]), [tools[i].action UTF8String]) == 0) {
+			return all[k];
+		}
+	}
+	return NSSelectorFromString(tools[i].action);
+}
 #define TOOL_COUNT (sizeof(tools) / sizeof(tools[0]))
 
 - (MailTable *) makeTable: (id)cell rowHeight: (CGFloat)h sidebar: (BOOL)sb
@@ -126,48 +146,47 @@ scroller_for(NSTableView *t, NSRect r)
 	[window setDelegate: self];
 	[window setMinSize: NSMakeSize(760, 400)];
 	[window setFrameAutosaveName: @"MailViewer"];
-	NSView *cv = [window contentView];
-	NSRect b = [cv bounds];
 
-	/* toolbar: Get Mail, Compose | Archive, Delete | Reply, Reply All, Forward | Flag */
-	MailToolbarView *bar = [[[MailToolbarView alloc] initWithFrame: NSMakeRect(0, NSHeight(b) - BAR_H, NSWidth(b), BAR_H)] autorelease];
-	[bar setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
-	CGFloat x = METRICS_SPACE_8, cy = floor((BAR_H - METRICS_TEXT_INPUT_FIELD_HEIGHT) / 2);
-	unsigned i = 0;
-	while (i < TOOL_COUNT) {
-		unsigned first = i, n = 0;
-		while (i < TOOL_COUNT && tools[i].group == tools[first].group) {
-			i++;
-			n++;
-		}
+	/* the toolbar: Get Mail | Delete, Junk, Archive | Reply, Reply All, Forward | New Message | Flag, then Search */
+	unsigned i;
+	for (i = 0; i < TOOL_COUNT; i++) {
 		NSSegmentedControl *c = [[[NSSegmentedControl alloc] initWithFrame:
-		    NSMakeRect(x, cy, TOOL_SEGMENT_W * n, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
-		[c setSegmentCount: n];
-		unsigned k;
-		for (k = 0; k < n; k++) {
-			[c setImage: tool_image(tools[first + k].icon, YES) forSegment: k];
-			[c setWidth: TOOL_SEGMENT_W forSegment: k];
-			[[c cell] setToolTip: tools[first + k].tip forSegment: k];
-			[buttons setObject: c forKey: tools[first + k].icon];
-		}
+		    NSMakeRect(0, 0, TOOL_SEGMENT_W, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
+		[c setSegmentCount: 1];
+		[c setImage: tool_image(tools[i].icon, YES) forSegment: 0];
+		[c setWidth: TOOL_SEGMENT_W forSegment: 0];
+		[[c cell] setToolTip: tools[i].tip forSegment: 0];
 		[[c cell] setTrackingMode: NSSegmentSwitchTrackingMomentary];
 		[c setTarget: self];
 		[c setAction: @selector(toolClicked:)];
-		[c setTag: first];
-		[bar addSubview: c];
-		x += TOOL_SEGMENT_W * n + METRICS_SPACE_12;
+		[c setTag: i];
+		[buttons setObject: c forKey: tools[i].icon];
 	}
-	searchField = [[NSSearchField alloc] initWithFrame: NSMakeRect(NSWidth(b) - 200 - METRICS_SPACE_8, cy, 200,
-	    METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-	[searchField setAutoresizingMask: NSViewMinXMargin];
+	searchField = [[NSSearchField alloc] initWithFrame: NSMakeRect(0, 0, 180, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
 	[[searchField cell] setPlaceholderString: @"Search"];
 	[[searchField cell] setSendsSearchStringImmediately: NO];
 	[searchField setTarget: self];
 	[searchField setAction: @selector(search:)];
-	[bar addSubview: searchField];
-	[cv addSubview: bar];
+	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailViewerToolbar"] autorelease];
+	/* the items are the window's own controls, which a palette of copies could not show, so the set is fixed;
+	 * how it is shown is remembered */
+	[tb setAllowsUserCustomization: NO];
+	[tb setAutosavesConfiguration: YES];
+	if ([[NSUserDefaults standardUserDefaults] objectForKey: @"NSToolbar Config MailViewerToolbar"] == nil) {
+		[tb setDisplayMode: NSToolbarDisplayModeIconAndLabel];
+	}
+	[tb setDelegate: self];
+	[window setToolbar: tb];
+	/* the toolbar made the window taller: it stays on the screen */
+	if (NSWidth(screen) > 0 && !NSContainsRect(screen, [window frame])) {
+		NSRect wf = NSIntersectionRect([window frame], screen);
+		[window setFrame: wf display: NO];
+	}
+	/* the panes fill what the toolbar left of the window */
+	NSView *cv = [window contentView];
+	NSRect b = [cv bounds];
 
-	outerSplit = [[NSSplitView alloc] initWithFrame: NSMakeRect(0, 0, NSWidth(b), NSHeight(b) - BAR_H)];
+	outerSplit = [[NSSplitView alloc] initWithFrame: NSMakeRect(0, 0, NSWidth(b), NSHeight(b))];
 	[outerSplit setVertical: YES];
 	[outerSplit setDelegate: self];
 	[outerSplit setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
@@ -1242,17 +1261,25 @@ sort_indicator(BOOL ascending)
 {
 	unsigned i;
 	for (i = 0; i < TOOL_COUNT; i++) {
-		BOOL on = [self validateAction: NSSelectorFromString(tools[i].action)];
+		BOOL on = [self validateAction: tool_action(i)];
 		NSSegmentedControl *c = [buttons objectForKey: tools[i].icon];
-		NSInteger seg = (NSInteger)i - [c tag];
-		if ([c isEnabledForSegment: seg] != on) {
-			[c setEnabled: on forSegment: seg];
-			[c setImage: tool_image(tools[i].icon, on) forSegment: seg];
+		if ([c isEnabledForSegment: 0] != on) {
+			[c setEnabled: on forSegment: 0];
+			[c setImage: tool_image(tools[i].icon, on) forSegment: 0];
+		}
+	}
+	/* the labels under them dim with them */
+	NSEnumerator *e = [[[window toolbar] items] objectEnumerator];
+	NSToolbarItem *item;
+	while ((item = [e nextObject]) != nil) {
+		NSSegmentedControl *c = [buttons objectForKey: [item itemIdentifier]];
+		if (c != nil && [item isEnabled] != [c isEnabledForSegment: 0]) {
+			[item setEnabled: [c isEnabledForSegment: 0]];
 		}
 	}
 }
 
-/* a segment of the toolbar: its action (the tag of a group is the index of its first tool) */
+/* a toolbar item: its action (the tag is the index of its tool) */
 - (void) toolClicked: (NSSegmentedControl *)sender
 {
 	NSInteger seg = [sender selectedSegment];
@@ -1261,10 +1288,73 @@ sort_indicator(BOOL ascending)
 	}
 	/* the gui library leaves a momentary segment selected, as if it were a switch */
 	[sender setSelected: NO forSegment: seg];
-	NSUInteger i = (NSUInteger)([sender tag] + seg);
+	NSUInteger i = (NSUInteger)[sender tag];
 	if (i < TOOL_COUNT && [sender isEnabledForSegment: seg]) {
-		[self performSelector: NSSelectorFromString(tools[i].action) withObject: sender];
+		[self performSelector: tool_action((unsigned)i) withObject: sender];
 	}
+}
+
+/* ---- the toolbar's items ---- */
+
+- (NSToolbarItem *) toolbarItem: (NSString *)ident label: (NSString *)label tip: (NSString *)tip view: (NSView *)view
+{
+	NSToolbarItem *item = [[[NSToolbarItem alloc] initWithItemIdentifier: ident] autorelease];
+	NSSize size = [view frame].size;
+	/* as wide as the label under it, the control in the middle at its own size: the toolbar sizes a control to fit
+	 * each time it lays out (a button would stretch to its label), and drops it when that makes it taller than the
+	 * bar; a plain holder keeps the control as it is */
+	/* (in the font the toolbar draws its labels in, or the items come out wider than it reckons and run off its end) */
+	CGFloat labelW = ceil([label sizeWithAttributes: [NSDictionary dictionaryWithObject:
+	    [NSFont systemFontOfSize: [NSFont systemFontSize]] forKey: NSFontAttributeName]].width) + METRICS_SPACE_8;
+	if (labelW > size.width && [view isKindOfClass: [NSSegmentedControl class]]) {
+		size.width = labelW;
+	}
+	NSView *holder = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, size.width, size.height)] autorelease];
+	[view setFrameOrigin: NSMakePoint(floor((size.width - NSWidth([view frame])) / 2), 0)];
+	[view setAutoresizingMask: NSViewMinXMargin | NSViewMaxXMargin];
+	[holder addSubview: view];
+	[item setLabel: label];
+	[item setPaletteLabel: label];
+	[item setToolTip: tip];
+	[item setView: holder];
+	[item setMinSize: size];
+	[item setMaxSize: size];
+	return item;
+}
+
+- (NSToolbarItem *) toolbar: (NSToolbar *)t itemForItemIdentifier: (NSString *)ident willBeInsertedIntoToolbar: (BOOL)flag
+{
+	unsigned i;
+	if ([ident isEqualToString: kSearchItem]) {
+		return [self toolbarItem: ident label: @"Search" tip: @"Search the mailbox" view: searchField];
+	}
+	for (i = 0; i < TOOL_COUNT; i++) {
+		if ([ident isEqualToString: tools[i].icon]) {
+			return [self toolbarItem: ident label: tools[i].label tip: tools[i].tip view: [buttons objectForKey: ident]];
+		}
+	}
+	return nil;
+}
+
+- (NSArray *) toolbarDefaultItemIdentifiers: (NSToolbar *)t
+{
+	NSMutableArray *a = [NSMutableArray array];
+	unsigned i;
+	for (i = 0; i < TOOL_COUNT; i++) {
+		if (i > 0 && tools[i].group != tools[i - 1].group) {
+			[a addObject: NSToolbarSpaceItemIdentifier];
+		}
+		[a addObject: tools[i].icon];
+	}
+	/* the flexible space is the only item that changes width: the toolbar hands out spare width in one pass */
+	[a addObject: NSToolbarFlexibleSpaceItemIdentifier];
+	[a addObject: kSearchItem];
+	return a;
+}
+
+- (NSArray *) toolbarAllowedItemIdentifiers: (NSToolbar *)t
+{
+	return [self toolbarDefaultItemIdentifiers: t];
 }
 
 - (BOOL) validateMenuItem: (NSMenuItem *)item

@@ -5,7 +5,7 @@
 #import "MailSession.h"
 #import "MailViews.h"
 
-@interface MailWindow : NSObject <NSWindowDelegate, NSSplitViewDelegate>
+@interface MailWindow : NSObject <NSWindowDelegate, NSSplitViewDelegate, NSToolbarDelegate>
 {
 	NSWindow *window;
 	NSArray *sessions;
