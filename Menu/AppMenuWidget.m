@@ -110,6 +110,16 @@ static int handleX11Error(Display *display, XErrorEvent *event)
 
 /* ── AppMenuView (transparent NSMenuView subclass) ───────────────── */
 
+/* The submenu of a folder in the Menu Items folder: which folder it shows
+   and that folder's date when it was last read. */
+@interface MenuItemsFolderMenu : NSMenu
+@property (nonatomic, copy) NSString *folderPath;
+@property (nonatomic, strong) NSDate *readDate;
+@end
+
+@implementation MenuItemsFolderMenu
+@end
+
 @interface AppMenuView : NSMenuView
 @end
 
@@ -368,7 +378,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     if (currentWidget == self) currentWidget = nil;
     [self.coalesceTimer invalidate];
     [self.menuRetryTimer invalidate];
-    [self.menuItemsTimer invalidate];
 }
 
 #pragma mark - Public API (called from MenuController and importers)
@@ -1249,19 +1258,10 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     [[ActionSearchController sharedController] setAppMenuWidget:self];
 
     self.cachedSystemMenu = sysMenu;
+    /* Built once, when Menu starts: the folder is made then, if it can be,
+       so the user finds where to put things. */
+    MenuItemsFolderCreateIfPossible(MenuItemsFolderPath());
     [self showMenuItemsFolder];
-    if (self.menuItemsTimer == nil) {
-        /* The folder is looked at every few seconds, so what the user puts
-           there is in the menu the next time it opens.  Only the dates of
-           a few folders are read; the timer does not fire while a menu is
-           tracked, as tracking runs the loop in another mode. */
-        self.menuItemsTimer =
-            [NSTimer scheduledTimerWithTimeInterval:3.0
-                                             target:self
-                                           selector:@selector(menuItemsFolderTimer:)
-                                           userInfo:nil
-                                            repeats:YES];
-    }
     return sysMenu;
 }
 
@@ -1793,7 +1793,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
        shows on the next open, without ever mutating a tracked menu. */
     self.menuTracking = NO;
     [self populateSystemMenu];
-    [self menuItemsFolderTimer:nil];
+    [self refreshMenuItemsFolder];
     [self performSelector:@selector(closeOpenMenuTracking)
                withObject:nil
                afterDelay:0.0];
@@ -1801,6 +1801,10 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 - (void)menuNeedsUpdate:(NSMenu *)menu
 {
+    if ([menu isKindOfClass:[MenuItemsFolderMenu class]]) {
+        [self fillMenuItemsFolderMenu:(MenuItemsFolderMenu *)menu];
+        return;
+    }
     /* The System Preferences submenu is populated at build time; this guard
        catches a stale cache so the submenu stays current without re-scanning
        on every open. */
@@ -2328,19 +2332,26 @@ static NSImage *MenuSizedIcon(NSImage *icon)
 /* The tag of the items the Menu Items folder adds to the system menu, so a
    refresh finds and replaces them. */
 static const NSInteger MenuItemsFolderItemTag = 0x4d49;
-/* A folder in the Menu Items folder is a submenu, and so are its folders,
-   three levels deep; below that a folder is an item that opens it. */
-static const NSUInteger MenuItemsFolderDepth = 3;
 
-- (void)menuItemsFolderTimer:(NSTimer *)timer
+static NSDate *FolderDate(NSString *path)
 {
-    (void)timer;
+    return [[[NSFileManager defaultManager]
+             attributesOfItemAtPath:[path stringByResolvingSymlinksInPath]
+                              error:NULL] fileModificationDate];
+}
+
+/* Brings the folder's section of the system menu up to date when the
+   folder changed since it was read; called when a press on the menu bar is
+   about to open a menu, before the menu is tracked, and when a menu closed.
+   Only the folder's date is read unless it changed. */
+- (void)refreshMenuItemsFolder
+{
     if (self.menuTracking || self.cachedSystemMenu == nil) {
         return;
     }
-    NSDictionary *stamps = MenuItemsFolderStamps(MenuItemsFolderPath(),
-                                                 self.menuItemsEntries);
-    if ([stamps isEqual:self.menuItemsStamps]
+    NSDate *date = FolderDate(MenuItemsFolderPath());
+    if ((date == self.menuItemsStamps[@"date"]
+         || [date isEqual:self.menuItemsStamps[@"date"]])
         && self.menuItemsShownIn == self.cachedSystemMenu) {
         return;
     }
@@ -2349,7 +2360,8 @@ static const NSUInteger MenuItemsFolderDepth = 3;
 
 /* Put what the Menu Items folder holds into the system menu, in a section
    of its own above Force Quit, or take the section away when the folder
-   is empty.  Never while the menu is tracked. */
+   is empty.  Only the folder itself is read; the folders in it are read
+   when their submenus open.  Never while the menu is tracked. */
 - (void)showMenuItemsFolder
 {
     NSMenu *menu = self.cachedSystemMenu;
@@ -2357,14 +2369,9 @@ static const NSUInteger MenuItemsFolderDepth = 3;
         return;
     }
     NSString *folder = MenuItemsFolderPath();
-    NSFileManager *fm = [NSFileManager defaultManager];
-    if (![fm fileExistsAtPath:folder]) {
-        /* There from the start, so the user finds where to put things. */
-        [fm createDirectoryAtPath:folder withIntermediateDirectories:YES
-                       attributes:nil error:NULL];
-    }
-    NSArray *entries = MenuItemsFolderScan(folder, MenuItemsFolderDepth) ?: @[];
-    self.menuItemsStamps = MenuItemsFolderStamps(folder, entries);
+    NSDate *date = FolderDate(folder);
+    self.menuItemsStamps = date ? @{@"date": date} : @{};
+    NSArray *entries = MenuItemsFolderScan(folder, 0) ?: @[];
     if ([entries isEqual:self.menuItemsEntries]
         && self.menuItemsShownIn == menu) {
         return;
@@ -2385,14 +2392,13 @@ static const NSUInteger MenuItemsFolderDepth = 3;
     if (index < 0) {
         index = [menu numberOfItems];
     }
-    NSMutableArray *items = [NSMutableArray array];
-    [self addMenuItemsFolderEntries:entries toItems:items];
-    for (NSMenuItem *item in items) {
+    for (NSDictionary *entry in entries) {
+        NSMenuItem *item = [self menuItemsFolderItemForEntry:entry];
         [item setTag:MenuItemsFolderItemTag];
-        NSMenu *submenu = [item submenu];
         /* Inserted first and given its submenu after, as for the
            Applications items: auto-enabling judges an item correctly only
            once it belongs to a menu. */
+        NSMenu *submenu = [item submenu];
         [item setSubmenu:nil];
         [menu insertItem:item atIndex:index++];
         if (submenu != nil) {
@@ -2404,52 +2410,87 @@ static const NSUInteger MenuItemsFolderDepth = 3;
     [menu insertItem:separator atIndex:index];
 }
 
-- (void)addMenuItemsFolderEntries:(NSArray *)entries
-                          toItems:(NSMutableArray *)items
+/* An item for an entry of the folder; a folder's item gets a submenu that
+   is filled when it opens (menuNeedsUpdate:), so a folder is read only
+   when the user looks into it, and read again if it changed since. */
+- (NSMenuItem *)menuItemsFolderItemForEntry:(NSDictionary *)entry
 {
-    for (NSDictionary *entry in entries) {
-        NSString *path = entry[MenuItemsPathKey];
-        NSMenuItem *item = [[NSMenuItem alloc]
-                            initWithTitle:entry[MenuItemsTitleKey]
-                                   action:@selector(openMenuItemsFolderEntry:)
-                            keyEquivalent:@""];
-        [item setTarget:self];
-        [item setRepresentedObject:path];
-        NSImage *icon = [self.appIconCache objectForKey:path];
-        if (icon == nil) {
-            @autoreleasepool {
-                icon = MenuSizedIcon([[NSWorkspace sharedWorkspace]
-                                      iconForFile:path]);
-            }
-            if (icon != nil) {
-                if (self.appIconCache == nil) {
-                    self.appIconCache = [NSMutableDictionary dictionary];
-                }
-                [self.appIconCache setObject:icon forKey:path];
-            }
+    NSString *path = entry[MenuItemsPathKey];
+    NSMenuItem *item = [[NSMenuItem alloc]
+                        initWithTitle:entry[MenuItemsTitleKey]
+                               action:@selector(openMenuItemsFolderEntry:)
+                        keyEquivalent:@""];
+    [item setTarget:self];
+    [item setRepresentedObject:path];
+    NSImage *icon = [self.appIconCache objectForKey:path];
+    if (icon == nil) {
+        @autoreleasepool {
+            icon = MenuSizedIcon([[NSWorkspace sharedWorkspace]
+                                  iconForFile:path]);
         }
         if (icon != nil) {
-            [item setImage:icon];
-        }
-        NSArray *children = entry[MenuItemsChildrenKey];
-        /* An empty submenu would grey its item out; an empty folder is an
-           item that opens it instead. */
-        if ([children count] > 0) {
-            NSMenu *submenu = [[NSMenu alloc] initWithTitle:entry[MenuItemsTitleKey]];
-            NSMutableArray *childItems = [NSMutableArray array];
-            [self addMenuItemsFolderEntries:children toItems:childItems];
-            for (NSMenuItem *child in childItems) {
-                NSMenu *childSubmenu = [child submenu];
-                [child setSubmenu:nil];
-                [submenu addItem:child];
-                if (childSubmenu != nil) {
-                    [child setSubmenu:childSubmenu];
-                }
+            if (self.appIconCache == nil) {
+                self.appIconCache = [NSMutableDictionary dictionary];
             }
+            [self.appIconCache setObject:icon forKey:path];
+        }
+    }
+    if (icon != nil) {
+        [item setImage:icon];
+    }
+    if ([entry[MenuItemsFolderKey] boolValue]) {
+        MenuItemsFolderMenu *submenu =
+            [[MenuItemsFolderMenu alloc] initWithTitle:entry[MenuItemsTitleKey]];
+        submenu.folderPath = path;
+        /* Not empty until it is read: auto-enabling greys out the item of
+           an empty submenu, which then could not be opened at all. */
+        [self setMenuItemsFolderMenu:submenu
+                             entries:@[]
+                         placeholder:NSLocalizedString(@"Reading...", nil)];
+        [submenu setDelegate:self];
+        [item setSubmenu:submenu];
+    }
+    return item;
+}
+
+- (void)setMenuItemsFolderMenu:(NSMenu *)menu
+                       entries:(NSArray *)entries
+                   placeholder:(NSString *)placeholder
+{
+    while ([menu numberOfItems] > 0) {
+        [menu removeItemAtIndex:0];
+    }
+    for (NSDictionary *entry in entries) {
+        NSMenuItem *item = [self menuItemsFolderItemForEntry:entry];
+        NSMenu *submenu = [item submenu];
+        [item setSubmenu:nil];
+        [menu addItem:item];
+        if (submenu != nil) {
             [item setSubmenu:submenu];
         }
-        [items addObject:item];
     }
+    if ([entries count] == 0) {
+        NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:placeholder
+                                                      action:NULL
+                                               keyEquivalent:@""];
+        [none setEnabled:NO];
+        [menu addItem:none];
+    }
+}
+
+/* The submenu is about to be shown: read its folder, unless it was read
+   and has not changed since.  The toolkit asks before it sizes and shows
+   the submenu, so it is filled while nobody sees it. */
+- (void)fillMenuItemsFolderMenu:(MenuItemsFolderMenu *)menu
+{
+    NSDate *date = FolderDate(menu.folderPath);
+    if (menu.readDate != nil && [date isEqual:menu.readDate]) {
+        return;
+    }
+    menu.readDate = date ?: [NSDate distantPast];
+    [self setMenuItemsFolderMenu:menu
+                         entries:MenuItemsFolderScan(menu.folderPath, 0) ?: @[]
+                     placeholder:NSLocalizedString(@"No Items", nil)];
 }
 
 /* Open what an item of the Menu Items folder stands for, as a double

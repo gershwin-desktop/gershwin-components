@@ -74,8 +74,9 @@ Whatever is in `~/Library/Menu Items` is listed in the system menu, in a
 section above Force Quit: documents, applications, folders, or links to
 any of them (a link to a disk or a folder used every day, for example).
 Choosing an item opens it as a double click in the file manager would; a
-folder is a submenu of its contents, three levels deep. Menu creates the
-folder at start and notices changes within a few seconds.
+folder is a submenu of its contents. Each folder is read when its menu is
+about to open, so changes show the next time it opens. Menu creates the
+folder at start when `~/Library` exists and is writable.
 
 ## Technical Details
 

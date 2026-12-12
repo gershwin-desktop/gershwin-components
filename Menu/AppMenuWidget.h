@@ -70,11 +70,10 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 @property (nonatomic, assign) NSTimeInterval lastSystemMenuUpdateTime;
 
 /* What the Menu Items folder held when the system menu last showed it,
-   the folders' dates then, and the menu it is shown in. */
+   the folder's date then, and the menu it is shown in. */
 @property (nonatomic, strong) NSArray *menuItemsEntries;
 @property (nonatomic, strong) NSDictionary *menuItemsStamps;
 @property (nonatomic, weak) NSMenu *menuItemsShownIn;
-@property (nonatomic, strong) NSTimer *menuItemsTimer;
 
 /* Coalescing timer for window focus changes */
 @property (nonatomic, strong) NSTimer *coalesceTimer;
@@ -100,6 +99,9 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 // Tell the current app that the menu bar was pressed, as any outside click
 // would; repeats for one press are harmless.
 - (void)noteMenuBarPressed;
+/* Brings the Menu Items folder's part of the system menu up to date if the
+   folder changed; for a press on the bar, before the menu is tracked. */
+- (void)refreshMenuItemsFolder;
 - (void)clearMenuAndHideView;
 - (void)displayMenuForWindow:(unsigned long)windowId;
 - (void)setupMenuViewWithMenu:(NSMenu *)menu;

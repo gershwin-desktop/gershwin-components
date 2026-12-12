@@ -106,6 +106,11 @@
         return;
     }
     [self.pressListener noteMenuBarPressed];
+    /* A press may open the system menu: what the user put into the Menu
+       Items folder since is read now, before the menu is tracked. */
+    if (type == NSLeftMouseDown) {
+        [self.pressListener refreshMenuItemsFolder];
+    }
     /* A press on the screen's top row arrives just above the bar's
        views; it is moved into them, so the menus open at the edge. */
     NSPoint location = [event locationInWindow];

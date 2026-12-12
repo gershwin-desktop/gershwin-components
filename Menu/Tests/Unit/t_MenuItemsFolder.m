@@ -5,9 +5,9 @@
  */
 
 /* Reading the Menu Items folder: what is listed, in which order, under
-   which names, which entries become submenus, and the dates that say the
-   folder changed.  Works in a folder of its own under the temporary
-   directory, so the user's own folder is never touched. */
+   which names, which entries become submenus, and making the folder.
+   Works in a folder of its own under the temporary directory, so the
+   user's own folder is never touched. */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
@@ -69,6 +69,19 @@ int main(void)
                "an empty folder has no entries");
     PASS([MenuItemsFolderPath() hasSuffix: @"/Library/Menu Items"],
          "the folder is Menu Items in the home Library");
+    NSString *noLibrary = [Root stringByAppendingPathComponent: @"Home/Library/Menu Items"];
+    PASS(!MenuItemsFolderCreateIfPossible(noLibrary)
+         && ![fm fileExistsAtPath: [Root stringByAppendingPathComponent: @"Home/Library"]],
+         "without a Library folder nothing is created");
+    Make(@"Home/Library", YES);
+    PASS(MenuItemsFolderCreateIfPossible(noLibrary)
+         && [fm fileExistsAtPath: noLibrary],
+         "in an existing Library the folder is created");
+    PASS(MenuItemsFolderCreateIfPossible(noLibrary),
+         "and is there the next time");
+    Make(@"Home/File", NO);
+    PASS(!MenuItemsFolderCreateIfPossible([Root stringByAppendingPathComponent: @"Home/File/Menu Items"]),
+         "a file in the place of Library is no Library");
   END_SET("the folder")
 
   Make(@"Menu Items/notes.txt", NO);
@@ -121,8 +134,16 @@ int main(void)
                "a folder is a submenu of its contents");
     NSArray *old = Entry(projects, @"Old")[MenuItemsChildrenKey];
     PASS_EQUAL(Titles(old), @[@"Older"], "down to the deepest level asked for");
-    PASS(Entry(old, @"Older")[MenuItemsChildrenKey] == nil,
-         "below it a folder is a plain item that opens");
+    PASS(Entry(old, @"Older")[MenuItemsChildrenKey] == nil
+         && [Entry(old, @"Older")[MenuItemsFolderKey] boolValue],
+         "below it a folder is not read, but known as a folder");
+    NSArray *top = MenuItemsFolderScan(folder, 0);
+    PASS([Entry(top, @"Projects")[MenuItemsFolderKey] boolValue]
+         && Entry(top, @"Projects")[MenuItemsChildrenKey] == nil,
+         "read one level only, a folder is a submenu still to be read");
+    PASS(Entry(top, @"Calculator")[MenuItemsFolderKey] == nil
+         && Entry(top, @"notes.txt")[MenuItemsFolderKey] == nil,
+         "an application or a document is no folder");
   END_SET("depth")
 
   START_SET("many items")
@@ -136,25 +157,6 @@ int main(void)
     PASS_EQUAL([listed lastObject][MenuItemsTitleKey], @"f099",
                "the first ones in order");
   END_SET("many items")
-
-  START_SET("changes")
-    NSDictionary *before = MenuItemsFolderStamps(folder, entries);
-    PASS([before count] == 4,
-         "the folder and each folder shown as a submenu are watched");
-    PASS(before[[folder stringByAppendingPathComponent: @"Disk"]] != nil,
-         "a linked folder is watched through the link");
-    NSDate *past = [NSDate dateWithTimeIntervalSinceNow: -3600];
-    NSString *projects = [folder stringByAppendingPathComponent: @"Projects"];
-    [fm setAttributes: @{NSFileModificationDate: past}
-         ofItemAtPath: projects error: NULL];
-    before = MenuItemsFolderStamps(folder, entries);
-    Make(@"Menu Items/Projects/new.txt", NO);
-    PASS(![MenuItemsFolderStamps(folder, entries) isEqual: before],
-         "adding to a submenu's folder is a change");
-    before = MenuItemsFolderStamps(folder, entries);
-    PASS_EQUAL(MenuItemsFolderStamps(folder, entries), before,
-               "nothing changed reads the same");
-  END_SET("changes")
 
   [fm removeItemAtPath: Root error: NULL];
   [pool release];

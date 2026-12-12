@@ -9,6 +9,7 @@
 NSString *const MenuItemsTitleKey = @"title";
 NSString *const MenuItemsPathKey = @"path";
 NSString *const MenuItemsChildrenKey = @"children";
+NSString *const MenuItemsFolderKey = @"folder";
 
 /* A menu of hundreds of items is no shortcut any more, and a folder of
    thousands (a link to /usr/bin) must not stall the menu bar. */
@@ -18,6 +19,22 @@ NSString *MenuItemsFolderPath(void)
 {
     return [[NSHomeDirectory() stringByAppendingPathComponent:@"Library"]
             stringByAppendingPathComponent:@"Menu Items"];
+}
+
+BOOL MenuItemsFolderCreateIfPossible(NSString *folder)
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    BOOL isDirectory = NO;
+    if ([fm fileExistsAtPath:folder isDirectory:&isDirectory]) {
+        return isDirectory;
+    }
+    NSString *library = [folder stringByDeletingLastPathComponent];
+    if (![fm fileExistsAtPath:library isDirectory:&isDirectory]
+        || !isDirectory || ![fm isWritableFileAtPath:library]) {
+        return NO;
+    }
+    return [fm createDirectoryAtPath:folder withIntermediateDirectories:NO
+                          attributes:nil error:NULL];
 }
 
 /* Directories that open as one thing rather than show their contents. */
@@ -61,9 +78,12 @@ static NSArray *Scan(NSString *folder, NSUInteger depthLeft,
         NSMutableDictionary *entry = [NSMutableDictionary dictionary];
         entry[MenuItemsTitleKey] = TitleForName(name);
         entry[MenuItemsPathKey] = path;
-        if (isDirectory && !IsBundle(name) && depthLeft > 0) {
-            entry[MenuItemsChildrenKey] =
-                Scan(path, depthLeft - 1, fm) ?: @[];
+        if (isDirectory && !IsBundle(name)) {
+            entry[MenuItemsFolderKey] = @YES;
+            if (depthLeft > 0) {
+                entry[MenuItemsChildrenKey] =
+                    Scan(path, depthLeft - 1, fm) ?: @[];
+            }
         }
         [entries addObject:entry];
     }
@@ -91,34 +111,4 @@ static NSArray *Scan(NSString *folder, NSUInteger depthLeft,
 NSArray *MenuItemsFolderScan(NSString *folder, NSUInteger maxDepth)
 {
     return Scan(folder, maxDepth, [NSFileManager defaultManager]);
-}
-
-static void AddStamp(NSMutableDictionary *stamps, NSString *path,
-                     NSFileManager *fm)
-{
-    NSDate *date = [[fm attributesOfItemAtPath:
-                     [path stringByResolvingSymlinksInPath] error:NULL]
-                    fileModificationDate];
-    stamps[path] = date ?: [NSNull null];
-}
-
-static void AddStamps(NSMutableDictionary *stamps, NSArray *entries,
-                      NSFileManager *fm)
-{
-    for (NSDictionary *entry in entries) {
-        NSArray *children = entry[MenuItemsChildrenKey];
-        if (children != nil) {
-            AddStamp(stamps, entry[MenuItemsPathKey], fm);
-            AddStamps(stamps, children, fm);
-        }
-    }
-}
-
-NSDictionary *MenuItemsFolderStamps(NSString *folder, NSArray *entries)
-{
-    NSFileManager *fm = [NSFileManager defaultManager];
-    NSMutableDictionary *stamps = [NSMutableDictionary dictionary];
-    AddStamp(stamps, folder, fm);
-    AddStamps(stamps, entries, fm);
-    return stamps;
 }

@@ -16,18 +16,22 @@
 extern NSString *const MenuItemsTitleKey;     /* NSString, what the menu says */
 extern NSString *const MenuItemsPathKey;      /* NSString, what opens */
 extern NSString *const MenuItemsChildrenKey;  /* NSArray, folders only */
+extern NSString *const MenuItemsFolderKey;    /* @YES for a folder shown as
+                                                 a submenu, read or not */
 
 /* ~/Library/Menu Items */
 NSString *MenuItemsFolderPath(void);
 
+/* Creates the folder when it is missing and the Library folder it goes in
+   exists and is writable, so the user finds where to put things; never
+   creates Library itself.  YES when the folder is there afterwards. */
+BOOL MenuItemsFolderCreateIfPossible(NSString *folder);
+
 /* The entries of the folder, sorted the way the user reads them (case
    and digits as people count them), hidden files left out.  A folder,
-   followed through a link, gets its contents as children down to
-   maxDepth levels; deeper folders and application or other bundles are
-   plain entries.  A link that leads nowhere is left out.  Nil when the
-   folder does not exist. */
+   followed through a link, is marked MenuItemsFolderKey and gets its
+   contents as children down to maxDepth levels (0 reads only this
+   folder, for submenus read when they open); application and other
+   bundles are plain entries.  A link that leads nowhere is left out.
+   Nil when the folder does not exist. */
 NSArray *MenuItemsFolderScan(NSString *folder, NSUInteger maxDepth);
-
-/* The folders a change in which changes the scan: the folder itself and
-   every folder listed in it with children, by modification date. */
-NSDictionary *MenuItemsFolderStamps(NSString *folder, NSArray *entries);
