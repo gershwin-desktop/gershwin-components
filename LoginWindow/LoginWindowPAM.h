@@ -27,9 +27,16 @@
 - (id)init;
 - (void)dealloc;
 - (BOOL)authenticateUser:(NSString *)username password:(NSString *)password;
-- (BOOL)openSessionForUser:(NSString *)username;
+/* Starts the PAM transaction of an automatic login: no password is asked,
+ * the account is still checked. */
+- (BOOL)prepareAutoLoginForUser:(NSString *)username;
+/* Establishes the credentials and opens the PAM session. Called as root in
+ * the forked process that becomes the user's session, so that pam_systemd
+ * makes that process the leader of a new logind session, which ends with
+ * it. Called in LoginWindow itself, LoginWindow would be moved into the
+ * first user's session and every later login would be refused a session of
+ * its own as "already running in a session". */
 - (BOOL)openSession;
-- (BOOL)openSessionAsUser;
 - (void)closeSession;
 - (void)clearCredentials;
 - (char **)getEnvironmentList;

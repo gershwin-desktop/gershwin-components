@@ -1557,10 +1557,6 @@ static NSDictionary *parseStringsFile(NSString *path)
 
     NSLog(@"[LoginWindow] ═══════════════════════════════════════════");
 
-    // Get PAM environment
-    char **pam_envlist = [pamAuth getEnvironmentList];
-    NSDebugLLog(@"gwcomp", @"[DEBUG] PAM environment list obtained: %p", pam_envlist);
-    
     // Log current selected session
     NSDebugLLog(@"gwcomp", @"[DEBUG] Currently selected session executable: %@", selectedSessionExec);
     NSDebugLLog(@"gwcomp", @"[DEBUG] Available sessions: %@", availableSessions);
@@ -1676,7 +1672,17 @@ static NSDictionary *parseStringsFile(NSString *path)
             exit(1);
         }
         NSDebugLLog(@"gwcomp", @"[DEBUG] initgroups succeeded for user: %s", pwd->pw_name);
-        
+
+        // Open the PAM session here, still as root, in the process that
+        // becomes the session (see -[LoginWindowPAM openSession]); the
+        // environment the session modules set up comes with it.
+        if (![pamAuth openSession]) {
+            NSLog(@"[LoginWindow] could not open the PAM session: %@", [pamAuth getLastError]);
+            exit(1);
+        }
+        char **pam_envlist = [pamAuth getEnvironmentList];
+        NSDebugLLog(@"gwcomp", @"[DEBUG] PAM environment list obtained: %p", pam_envlist);
+
         // Set group ID
         NSDebugLLog(@"gwcomp", @"[DEBUG] Calling setgid for gid: %d", pwd->pw_gid);
         if (setgid(pwd->pw_gid) != 0) {
@@ -1991,10 +1997,10 @@ static NSDictionary *parseStringsFile(NSString *path)
     NSDebugLLog(@"gwcomp", @"[DEBUG] Auto-login user found - UID: %d, GID: %d, Home: %s, Shell: %s", 
           pwd->pw_uid, pwd->pw_gid, pwd->pw_dir, pwd->pw_shell);
     
-    // For auto-login, we still need to open a PAM session but skip authentication
-    // We'll use a simplified PAM session opening
-    if (![pamAuth openSessionForUser:username]) {
-        NSDebugLLog(@"gwcomp", @"[DEBUG] Failed to open PAM session for auto-login user");
+    // An automatic login skips authentication but the account is still
+    // checked; the session is opened in the session's own process.
+    if (![pamAuth prepareAutoLoginForUser:username]) {
+        NSDebugLLog(@"gwcomp", @"[DEBUG] PAM refused the auto-login user");
         NSString *errorMsg = [pamAuth getLastError];
         NSAlert *alert = [NSAlert alertWithMessageText:NSLocalizedString(@"Auto-Login PAM Error", @"Auto-login PAM title")
                                          defaultButton:NSLocalizedString(@"OK", @"OK button")
@@ -2008,11 +2014,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         return;
     }
     
-    NSDebugLLog(@"gwcomp", @"[DEBUG] PAM session opened successfully for auto-login");
-    
-    // Get PAM environment
-    char **pam_envlist = [pamAuth getEnvironmentList];
-    NSDebugLLog(@"gwcomp", @"[DEBUG] PAM environment list obtained: %p", pam_envlist);
+    NSDebugLLog(@"gwcomp", @"[DEBUG] PAM accepted the auto-login");
     
     // Log current selected session
     NSDebugLLog(@"gwcomp", @"[DEBUG] Currently selected session executable: %@", selectedSessionExec);
@@ -2129,7 +2131,17 @@ static NSDictionary *parseStringsFile(NSString *path)
             exit(1);
         }
         NSDebugLLog(@"gwcomp", @"[DEBUG] initgroups succeeded for user: %s", pwd->pw_name);
-        
+
+        // Open the PAM session here, still as root, in the process that
+        // becomes the session (see -[LoginWindowPAM openSession]); the
+        // environment the session modules set up comes with it.
+        if (![pamAuth openSession]) {
+            NSLog(@"[LoginWindow] could not open the PAM session: %@", [pamAuth getLastError]);
+            exit(1);
+        }
+        char **pam_envlist = [pamAuth getEnvironmentList];
+        NSDebugLLog(@"gwcomp", @"[DEBUG] PAM environment list obtained: %p", pam_envlist);
+
         // Set group ID
         NSDebugLLog(@"gwcomp", @"[DEBUG] Calling setgid for gid: %d", pwd->pw_gid);
         if (setgid(pwd->pw_gid) != 0) {
