@@ -697,6 +697,34 @@ is_quote_color(NSDictionary *a)
 	}
 }
 
++ (MailCompose *) frontmost
+{
+	NSEnumerator *e = [[NSApp orderedWindows] objectEnumerator];
+	NSWindow *w;
+	while ((w = [e nextObject]) != nil) {
+		if ([w isVisible] && [[w delegate] isKindOfClass: [MailCompose class]]) {
+			return (MailCompose *)[w delegate];
+		}
+	}
+	return nil;
+}
+
+- (void) addAddresses: (NSArray *)people toField: (NSInteger)which
+{
+	NSTextField *f = which == 2 ? bccField : which == 1 ? ccField : toField;
+	NSString *now = [[f stringValue] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]];
+	while ([now hasSuffix: @","]) {
+		now = [[now substringToIndex: [now length] - 1] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]];
+	}
+	NSString *more = [people componentsJoinedByString: @", "];
+	[f setStringValue: [now length] ? [NSString stringWithFormat: @"%@, %@", now, more] : more];
+	if (f == bccField) {
+		[self showBccIfUsed];
+	}
+	[self setDirty: YES];
+	[window makeKeyAndOrderFront: nil];
+}
+
 /* File > Print: the message as written so far, its addresses and subject over the text */
 - (void) printMessage: (id)sender
 {

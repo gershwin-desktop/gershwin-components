@@ -5,7 +5,8 @@
  * MailPreviousRecipients: Window > Previous Recipients. Everyone Mail sent
  * to, newest first, with the date last written to; a search narrows the
  * list, Remove From List takes people off it and out of completing an
- * address, and New Message (or a double-click) writes to the chosen people.
+ * address, and New Message (or a double-click) writes to the chosen people;
+ * To, Cc and Bcc add them to the message being written.
  */
 #import <AppKit/AppKit.h>
 
@@ -19,6 +20,7 @@
 	NSSearchField *search;
 	NSTextField *count;
 	NSButton *removeButton, *writeButton;
+	NSArray *addButtons;	/* To, Cc, Bcc: into the frontmost message being written */
 }
 - (void) setSessions: (NSArray *)s;
 - (void) show;

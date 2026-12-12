@@ -41,7 +41,8 @@ works with any IMAP and SMTP account.
 - **Writing**: rich text (fonts, colors, lists, links, alignment), quoted
   text in the colors of its depth as you write, spelling as you type (the
   system spell checker), addresses completed from your mail (Window > Previous
-  Recipients lists everyone you wrote to and takes people off the list),
+  Recipients lists everyone you wrote to, adds them to the To, Cc or Bcc of
+  the message being written and takes people off the list),
   attachments, Undo Send, Send Later, Remind Me If No Reply, Paste As
   Quotation, the files of the message replied to (Edit > Attachments > Include
   Original Attachments in Reply), Forward as Attachment, Redirect, Send Again

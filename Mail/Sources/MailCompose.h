@@ -52,6 +52,10 @@
 	NSData *redirectRaw;		/* Redirect: the message sent on as it came; only its recipients are written here */
 }
 + (MailCompose *) newMessageWithSessions: (NSArray *)sessions to: (NSString *)to;
+/* the message being written that is nearest the front, or nil */
++ (MailCompose *) frontmost;
+/* "Name <addr>" people added to To (0), Cc (1) or Bcc (2), after those there; the window comes to the front */
+- (void) addAddresses: (NSArray *)people toField: (NSInteger)which;
 /* from a mailto: URL, with its cc, bcc, subject and body */
 + (MailCompose *) newMessageWithSessions: (NSArray *)sessions mailto: (NSString *)url;
 /* the Services Mail > Send Selection and Mail > Send File: text in the body, files attached */

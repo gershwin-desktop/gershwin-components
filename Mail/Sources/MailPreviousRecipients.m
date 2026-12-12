@@ -122,6 +122,23 @@ recipients_column(NSString *ident, NSString *title, CGFloat width)
 	[writeButton setFrameOrigin: NSMakePoint(PANEL_W - SIDE - NSWidth([writeButton frame]), y)];
 	[writeButton setAutoresizingMask: NSViewMinXMargin | NSViewMinYMargin];
 	[cv addSubview: writeButton];
+	/* To, Cc and Bcc, as the address panel of the time had them, left of New Message */
+	NSMutableArray *adds = [NSMutableArray array];
+	NSArray *fields = [NSArray arrayWithObjects: @"Bcc", @"Cc", @"To", nil];
+	CGFloat x = NSMinX([writeButton frame]) - METRICS_BUTTON_HORIZ_INTERSPACE;
+	NSUInteger k;
+	for (k = 0; k < [fields count]; k++) {
+		NSButton *b = recipients_button([[fields objectAtIndex: k] stringByAppendingString: @":"], self, @selector(addToMessage:));
+		[b setFrame: NSMakeRect(x - 56, y, 56, METRICS_BUTTON_HEIGHT)];
+		[b setTag: (NSInteger)([fields count] - 1 - k)];	/* 0 To, 1 Cc, 2 Bcc */
+		[b setToolTip: [NSString stringWithFormat: @"Add the chosen people to %@ of the message being written",
+		    [fields objectAtIndex: k]]];
+		[b setAutoresizingMask: NSViewMinXMargin | NSViewMinYMargin];
+		[cv addSubview: b];
+		[adds insertObject: b atIndex: 0];
+		x -= 56 + 6;
+	}
+	addButtons = [adds retain];
 	return self;
 }
 
@@ -139,6 +156,7 @@ recipients_column(NSString *ident, NSString *title, CGFloat width)
 	[count release];
 	[removeButton release];
 	[writeButton release];
+	[addButtons release];
 	[super dealloc];
 }
 
@@ -185,6 +203,35 @@ recipients_column(NSString *ident, NSString *title, CGFloat width)
 	BOOL any = [[table selectedRowIndexes] count] > 0;
 	[removeButton setEnabled: any];
 	[writeButton setEnabled: any && [sessions count] > 0];
+	BOOL writing = [MailCompose frontmost] != nil;
+	NSEnumerator *e = [addButtons objectEnumerator];
+	NSButton *b;
+	while ((b = [e nextObject]) != nil) {
+		[b setEnabled: any && writing];
+	}
+}
+
+/* a message window may have opened or closed while the list was elsewhere */
+- (void) windowDidBecomeKey: (NSNotification *)n
+{
+	[self updateButtons];
+}
+
+- (void) addToMessage: (NSButton *)sender
+{
+	MailCompose *c = [MailCompose frontmost];
+	NSArray *people = [self selectedPeople];
+	if (c == nil || [people count] == 0) {
+		NSBeep();
+		return;
+	}
+	NSMutableArray *list = [NSMutableArray array];
+	NSEnumerator *e = [people objectEnumerator];
+	NSDictionary *p;
+	while ((p = [e nextObject]) != nil) {
+		[list addObject: MailFormatAddress([p objectForKey: @"Name"], [p objectForKey: @"Address"])];
+	}
+	[c addAddresses: list toField: [sender tag]];
 }
 
 - (void) show
