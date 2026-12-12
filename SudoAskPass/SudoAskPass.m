@@ -26,7 +26,9 @@
 // always match what -showPasswordDialog actually lays out, the same pattern
 // SWProgressWindowController uses for its own layout constants.
 static const float kWinWidth = METRICS_WIN_MIN_WIDTH - 100.0;   // 400: a password prompt is not a full dialog
-static const float kHeaderHeight = METRICS_CONTENT_TOP_MARGIN + 40.0 + METRICS_SPACE_16
+// The icon and headline start METRICS_ICON_TOP below the title bar, as in an
+// alert, and the rows start below the icon, the taller of the two.
+static const float kHeaderHeight = METRICS_ICON_TOP + METRICS_ICON_SIDE + METRICS_SPACE_16
                                   + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_12
                                   + METRICS_TEXT_INPUT_FIELD_HEIGHT;
 static const float kDetailsRowHeight = METRICS_BUTTON_HEIGHT;
@@ -325,7 +327,7 @@ static int savedStdoutFd = -1;
     // Headline: bold, names the requesting app so the user knows what is
     // asking for their password (sudo does not reliably pass this on).
     NSRect headlineRect = NSMakeRect(METRICS_TEXT_LEFT,
-                                      kCompactHeight - METRICS_CONTENT_TOP_MARGIN - 40.0,
+                                      kCompactHeight - METRICS_ICON_TOP - 40.0,
                                       contentRight - METRICS_TEXT_LEFT, 40.0);
     headlineField = [[NSTextField alloc] initWithFrame:headlineRect];
     [headlineField setStringValue:[NSString stringWithFormat:
@@ -348,12 +350,10 @@ static int savedStdoutFd = -1;
     // does it safely.
     [headlineField setAutoresizingMask:NSViewMinYMargin];
 
-    // Lock icon, top-left, same placement alerts use for their icon -
-    // centered against the headline's own (up to two-line) span rather than
-    // a fixed top offset, or it visibly sits below the text block's center
-    // (see the identical fix in SoftwareUpdate's SWMainWindowController).
+    // The icon, top-left where alerts put theirs, its top level with the
+    // headline's.
     NSRect iconRect = NSMakeRect(METRICS_ICON_LEFT,
-                                  NSMidY(headlineRect) - METRICS_ICON_SIDE / 2.0,
+                                  kCompactHeight - METRICS_ICON_TOP - METRICS_ICON_SIDE,
                                   METRICS_ICON_SIDE, METRICS_ICON_SIDE);
     iconView = [[NSImageView alloc] initWithFrame:iconRect];
     // the application's own key, as authentication dialogs show their app
@@ -368,7 +368,7 @@ static int savedStdoutFd = -1;
     // Name row: the account sudo will authenticate, read-only. Directly
     // below the headline and, like it, pinned to the top rather than
     // repositioned by hand.
-    float nameY = kCompactHeight - METRICS_CONTENT_TOP_MARGIN - 40.0 - METRICS_SPACE_16
+    float nameY = kCompactHeight - METRICS_ICON_TOP - METRICS_ICON_SIDE - METRICS_SPACE_16
                 - METRICS_TEXT_INPUT_FIELD_HEIGHT;
     // The label column is as wide as its longer label: a fixed width clipped
     // "Password:" to "Passwor" in the theme's 13 pt font. The extra 6 pt are
