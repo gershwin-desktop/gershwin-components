@@ -264,6 +264,16 @@
 	</dict>
 	<dict>
 		<key>Name</key>
+		<string>Ink</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Write and format rich text documents in a small word processor</string>
+		<key>MakefilePath</key>
+		<string>gui/Ink/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
 		<string>Thematic</string>
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/apps-thematic</string>
