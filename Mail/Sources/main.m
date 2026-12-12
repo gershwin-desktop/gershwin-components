@@ -789,7 +789,7 @@ add_separator(NSMenu *m)
 	add_item(m, @"Zoom", @selector(performZoom:), nil, nil);
 	add_separator(m);
 	add_item(m, @"Message Viewer", @selector(showViewer:), @"0", self);
-	add_item(m, @"Activity", @selector(showActivity:), nil, self);
+	add_item_mods(m, @"Activity", @selector(showActivity:), @"0", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_item(m, @"Connection Doctor", @selector(showConnectionDoctor:), nil, self);
 	add_item(m, @"Previous Recipients", @selector(showPreviousRecipients:), nil, self);
 	add_separator(m);
