@@ -532,6 +532,9 @@ static const int kFramesPerSecondChoiceCount = 5;
         return;
     }
 
+    // Out of the way at once: the delay is for setting up what is to be
+    // captured, which the Screenshot window would otherwise cover
+    [self hideWindows];
     [self showCountdown];
     countdownTimer = [[NSTimer timerWithTimeInterval:1.0
                                               target:self
@@ -562,7 +565,9 @@ static const int kFramesPerSecondChoiceCount = 5;
     [self hideWindowsAndCapture];
 }
 
-- (void)hideWindowsAndCapture
+// Hides the visible windows until the capture is done; a second call (the
+// countdown hid them already) adds none
+- (void)hideWindows
 {
     NSMutableArray *visible = [NSMutableArray array];
     if ([mainWindow isVisible])
@@ -570,7 +575,15 @@ static const int kFramesPerSecondChoiceCount = 5;
     if ([preferencesWindow isVisible])
         [visible addObject:preferencesWindow];
     [visible makeObjectsPerformSelector:@selector(orderOut:) withObject:nil];
-    windowsHiddenForCapture = [visible retain];
+    if (windowsHiddenForCapture == nil)
+        windowsHiddenForCapture = [visible retain];
+    else
+        [windowsHiddenForCapture addObjectsFromArray:visible];
+}
+
+- (void)hideWindowsAndCapture
+{
+    [self hideWindows];
 
     [self setStatus:NSLocalizedString(@"Taking screenshot...", @"")];
     [self performSelector:@selector(performCapture)

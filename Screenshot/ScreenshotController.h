@@ -41,7 +41,7 @@
     ScreenshotMode pendingMode;
     int remainingDelay;
     NSTimer *countdownTimer;
-    NSArray *windowsHiddenForCapture;
+    NSMutableArray *windowsHiddenForCapture;
 
     NSBitmapImageRep *capturedImage;
     NSData *capturedPNG;
