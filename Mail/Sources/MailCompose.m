@@ -1135,6 +1135,7 @@ rtfd_path(NSString *mid)
 		    [now substringToIndex: [now length] - common] attributes: at] autorelease]];
 	}
 	[ts endEditing];
+	[self colorQuotes];	/* a quote level given or taken changes the colour of the line */
 	[self setDirty: YES];
 }
 
