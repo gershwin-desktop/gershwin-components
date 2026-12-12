@@ -144,6 +144,17 @@ main(void)
 	PASS(MailPriorityInHeaders(@"References: <a@b>\r\n") == MailPriorityNormal, "none is normal");
 	END_SET("priority");
 
+	START_SET("format");
+	NSData *pt = [@"Content-Type: text/plain\r\n\r\nHello\r\n" dataUsingEncoding: NSUTF8StringEncoding];
+	PASS(![[MailParsedMessage parseData: pt preferPlainText: YES] isFormatted], "plain text is not formatted");
+	NSData *alt = [@"Content-Type: multipart/alternative; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nHi\r\n"
+	    @"--b\r\nContent-Type: text/html\r\n\r\n<b>Hi</b>\r\n--b--\r\n" dataUsingEncoding: NSUTF8StringEncoding];
+	PASS([[MailParsedMessage parseData: alt preferPlainText: YES] isFormatted],
+	    "plain beside HTML is formatted, though the plain text is shown");
+	NSData *ht = [@"Content-Type: text/html\r\n\r\n<p>Hi</p>\r\n" dataUsingEncoding: NSUTF8StringEncoding];
+	PASS([[MailParsedMessage parseData: ht preferPlainText: YES] isFormatted], "HTML alone is formatted");
+	END_SET("format");
+
 	START_SET("remove attachments");
 	NSData *pdf = [@"%PDF-1.4 not really a document" dataUsingEncoding: NSUTF8StringEncoding];
 	NSArray *files = [NSArray arrayWithObjects:

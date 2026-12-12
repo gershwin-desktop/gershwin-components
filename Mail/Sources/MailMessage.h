@@ -27,6 +27,7 @@
 	NSString *listUnsubscribe;
 	BOOL oneClick;
 	int priority;
+	BOOL formatted;	/* it has an HTML text, shown or not */
 	char *forcedCharset;	/* View > Text Encoding: read every text part in this, whatever it says */
 }
 /* nil if it cannot be parsed at all */
@@ -35,6 +36,7 @@
 + (MailParsedMessage *) parseData: (NSData *)raw preferPlainText: (BOOL)plain charset: (NSString *)charset;
 - (NSString *) body;		/* the text to show */
 - (BOOL) bodyWasHTML;
+- (BOOL) isFormatted;	/* written formatted: an HTML text, alone or beside a plain one */
 - (NSString *) htmlSource;	/* the HTML shown, as HTML (when the HTML part was chosen), else nil */
 - (NSDictionary *) inlineParts;
 /* List-Unsubscribe (RFC 2369): its https: address and its mailto:, either may be nil; one-click (RFC 8058,

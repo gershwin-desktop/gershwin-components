@@ -424,6 +424,9 @@ fit_pane(NSView *v)
 	form_label(v, @"Responding:", y, 18);
 	quoteOriginalBox = [self checkboxIn: v title: @"Quote the text of the original message" y: y
 	    on: default_on(@"MailQuoteOriginal") action: @selector(quoteOriginalChanged:)];
+	y -= 18 + METRICS_SPACE_8;
+	sameFormatBox = [self checkboxIn: v title: @"Use the same message format as the original message" y: y
+	    on: default_on(@"MailReplySameFormat") action: @selector(sameFormatChanged:)];
 	return v;
 }
 
@@ -861,6 +864,12 @@ fit_pane(NSView *v)
 {
 	[[NSUserDefaults standardUserDefaults] setBool: [quoteOriginalBox state] == NSOnState forKey: @"MailQuoteOriginal"];
 	[self changed: @"MailQuoteOriginal"];
+}
+
+- (void) sameFormatChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [sameFormatBox state] == NSOnState forKey: @"MailReplySameFormat"];
+	[self changed: @"MailReplySameFormat"];
 }
 
 - (void) spellingChanged: (id)sender

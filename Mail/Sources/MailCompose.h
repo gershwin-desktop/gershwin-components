@@ -84,6 +84,7 @@
 - (void) pasteAsQuotation: (id)sender;
 - (void) decreaseQuoteLevel: (id)sender;
 - (void) togglePlainText: (id)sender;
+- (void) setRich: (BOOL)rich;	/* plain or rich, for a window with no text of its own yet */
 - (void) saveDraft: (id)sender;
 - (void) toggleIncludeAttachments: (id)sender;
 - (void) toggleReplyToField: (id)sender;		/* also every minute while there are unsaved changes */

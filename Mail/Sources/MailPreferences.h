@@ -39,7 +39,7 @@ extern NSString *const MailPreferencesChanged;
 	NSPopUpButton *checkPopup, *soundPopup, *daysPopup, *layoutPopup, *formatPopup, *undoPopup;
 	NSPopUpButton *downloadsPopup;	/* the folder chosen, Downloads, Desktop, Other... */
 	NSButton *conversationsBox, *unreadBoldBox, *plainBox, *spellingBox, *notifyBox, *fixedBox, *quotesBox;
-	NSButton *bccMyselfBox, *quoteOriginalBox;
+	NSButton *bccMyselfBox, *quoteOriginalBox, *sameFormatBox;
 	NSPopUpButton *listSizePopup, *messageSizePopup;
 	NSMutableArray *signatures;	/* the Signatures pane's: mutable dictionaries of Name and Text */
 	NSTableView *signatureTable;

@@ -446,6 +446,10 @@ choose_alternative(struct mailmime *m, BOOL plain)
 	case MAILMIME_MULTIPLE: {
 		NSString *t = content_type(m->mm_content_type);
 		if ([t isEqualToString: @"multipart/alternative"]) {
+			/* formatted when one of the alternatives is HTML, whichever is shown */
+			if (choose_alternative(m, NO) != choose_alternative(m, YES)) {
+				formatted = YES;
+			}
 			[self walk: choose_alternative(m, plain) plain: plain];
 			return;
 		}
@@ -654,6 +658,7 @@ priority_of_importance(NSString *v)
 - (BOOL) unsubscribeOneClick { return oneClick && [self unsubscribeURL] != nil; }
 - (NSDictionary *) inlineParts { return inlineParts; }
 - (BOOL) bodyWasHTML { return html; }
+- (BOOL) isFormatted { return formatted || html; }
 - (NSArray *) attachments { return attachments; }
 - (NSString *) messageId { return messageId; }
 - (NSArray *) references { return references; }

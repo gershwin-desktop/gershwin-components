@@ -131,7 +131,7 @@ Accounts, Rules, Fonts & Colors (the sizes of the list's and the message's
 text, a fixed-width font, colored quotes), Viewing (the layout,
 conversations, unread messages in bold, plain text), Composing (rich or
 plain text, the Undo Send delay, spelling as you type, a Bcc to yourself,
-quoting the message replied to) and Signatures (named signatures; a
+quoting the message replied to, replying in its format) and Signatures (named signatures; a
 message starts with the one last chosen for its account).
 Every choice applies at once. Window > Activity shows what each account is doing, when it last
 checked and what went wrong.

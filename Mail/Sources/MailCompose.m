@@ -1062,6 +1062,15 @@ strip_list(NSString *l)
 }
 
 /* plain: formatting goes, pictures become attached files; rich: the formatting tools come back */
+/* plain or rich for a window that has no text of its own yet (a reply as it opens) */
+- (void) setRich: (BOOL)r
+{
+	rich = r;
+	[bodyView setRichText: r];
+	[bodyView setImportsGraphics: r];
+	[bodyView setFont: [NSFont systemFontOfSize: 13]];
+}
+
 - (void) togglePlainText: (id)sender
 {
 	NSTextStorage *ts = [bodyView textStorage];
@@ -1382,6 +1391,11 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	NSString *body = !quoting ? @"" : [NSString stringWithFormat: @"\n\nOn %@, %@ wrote:\n\n%@\n", MailLongDate([m date]),
 	    [m sender], quote([([selection length] ? selection : [p body]) stringByTrimmingCharactersInSet:
 	        [NSCharacterSet whitespaceAndNewlineCharacterSet]])];
+	/* Preferences > Composing: a reply in the format of the message it answers */
+	if (([ud objectForKey: @"MailReplySameFormat"] == nil || [ud boolForKey: @"MailReplySameFormat"]) &&
+	    c->rich != [p isFormatted]) {
+		[c setRich: [p isFormatted]];
+	}
 	[c setBodyWithSignatureBefore: body];
 	ASSIGN(c->originalAttachments, [p attachments]);
 	if ([ud boolForKey: @"MailIncludeAttachmentsInReply"] && [c->originalAttachments count] > 0) {
