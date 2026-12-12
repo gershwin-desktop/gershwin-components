@@ -119,6 +119,26 @@ MailClearDockBadge(void)
 - (NSUInteger) progressDone { return progressDone; }
 - (NSUInteger) progressTotal { return progressTotal; }
 - (NSString *) lastError { return lastError; }
+- (BOOL) wasStopped { return stopped; }
+
+- (void) stopWork
+{
+	if (busy == 0) {
+		return;
+	}
+	stopGeneration++;
+	stopped = YES;
+	ASSIGN(status, @"Stopping…");
+	DESTROY(progressWhat);
+	progressTotal = 0;
+	[self postStatus];
+}
+
+/* on the syncing queue: whether Stop came after the running work was queued */
+- (BOOL) q_stopped
+{
+	return dispatch_get_specific(&user_queue_key) == NULL && runGeneration != stopGeneration;
+}
 - (NSDate *) lastFinished { return lastFinished; }
 
 /* ---- main-thread notifications ---- */
@@ -147,6 +167,7 @@ MailClearDockBadge(void)
 	NSString *w = [what copy];
 	void (^b)(void) = ^{
 		busy++;
+		stopped = NO;
 		if (w != nil)
 			ASSIGN(status, w);
 		[w release];
@@ -175,7 +196,9 @@ MailClearDockBadge(void)
 			NSLog(@"mail: %@: %@", [account email], e);
 		} else if (busy == 0) {
 			DESTROY(lastError);
-			ASSIGN(lastFinished, [NSDate date]);
+			if (!stopped) {
+				ASSIGN(lastFinished, [NSDate date]);
+			}
 		}
 		if (busy == 0) {
 			DESTROY(status);
@@ -252,6 +275,9 @@ MailClearDockBadge(void)
 
 	if (![mb selectable])
 		return YES;
+	if ([self q_stopped]) {
+		return NO;
+	}
 	unsigned long long modseq = 0;
 	if (![imap select: [mb name] uidValidity: &validity uidNext: &next exists: &exists modseq: &modseq error: err])
 		return NO;
@@ -286,6 +312,11 @@ MailClearDockBadge(void)
 		NSString *what = [NSString stringWithFormat: @"Getting mail in %@", [mb displayName]];
 		NSUInteger i;
 		for (i = 0; i < [rev count]; i += 100) {
+			/* a first sync may end early: older messages are fetched on demand. Later ones must not, or the
+			 * messages between the last known and the newest one fetched would never be */
+			if (maxKnown == 0 && i > 0 && [self q_stopped]) {
+				break;
+			}
 			NSArray *batch = [rev subarrayWithRange: NSMakeRange(i, MIN(100, [rev count] - i))];
 			[self progress: what done: i of: [rev count]];
 			NSArray *infos = [imap fetchHeaders: batch mailbox: mbid error: err];
@@ -390,7 +421,7 @@ MailClearDockBadge(void)
 	NSEnumerator *pe = [[store messagesToPrefetchInMailbox: mbid limit: PREFETCH_COUNT maxSize: PREFETCH_MAX_SIZE] objectEnumerator];
 	MailMessageInfo *m;
 	int n = 0;
-	while ((m = [pe nextObject]) != nil) {
+	while ((m = [pe nextObject]) != nil && ![self q_stopped]) {
 		NSString *e2 = [self q_download: m];
 		if (e2 != nil && ![imap isConnected]) {
 			*err = e2;
@@ -470,11 +501,13 @@ MailClearDockBadge(void)
 - (void) run: (NSString *)what work: (BOOL (^)(NSString **err))work
 {
 	[self begin: what];
+	unsigned gen = stopGeneration;
 	dispatch_async(Q, ^{
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
 		NSString *err = nil;
+		runGeneration = gen;
 		BOOL ok = [imap connect: &err] && work(&err);
-		if (!ok && ![imap isConnected]) {
+		if (!ok && ![imap isConnected] && ![self q_stopped]) {
 			if (MailDebug())
 				NSLog(@"mail: %@ -- reconnecting and trying again", err);
 			err = nil;
@@ -590,6 +623,9 @@ MailClearDockBadge(void)
 		*err = nil;	/* refused: one STATUS each, as without it */
 	}
 	while ((mb = [e nextObject]) != nil) {
+		if ([self q_stopped]) {
+			return NO;
+		}
 		if (![mb selectable] || [[mb special] isEqualToString: @"inbox"] || mb->uidValidity == 0)
 			continue;
 		NSDictionary *st = all ? [all objectForKey: [mb name]] : [imap statusOf: [mb name] error: err];

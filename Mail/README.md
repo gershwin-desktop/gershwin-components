@@ -144,7 +144,9 @@ type, a Bcc to yourself, quoting the message replied to, replying in its
 format) and Signatures (named signatures, above or under the quoted text; a
 message starts with the one last chosen for its account). Every choice applies
 at once. Window > Activity shows what each account is doing, when it last
-checked and what went wrong.
+checked and what went wrong; the round button at the end of an account's bar
+stops its checking. Plain text goes out wrapped at 72 columns as format=flowed,
+which readers join again into paragraphs.
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 `MailLayout` (`classic` or `widescreen`), `MailSortKey` and

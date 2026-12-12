@@ -16,6 +16,9 @@
 #define SIDE METRICS_CONTENT_SIDE_MARGIN
 #define TOP METRICS_CONTENT_TOP_MARGIN
 #define BOTTOM METRICS_CONTENT_BOTTOM_MARGIN
+/* the stop button right of the bar, and the space before it */
+#define STOP_SIZE 14.0
+#define STOP_GAP 6.0
 
 /* where the n-th account's lines start, and the height the panel needs for n of them */
 static CGFloat
@@ -67,6 +70,28 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 	[[t cell] setLineBreakMode: NSLineBreakByTruncatingTail];
 	[v addSubview: t];
 	return t;
+}
+
+/* the small round stop button of a progress bar: a grey disc with a white cross, darker while pressed */
+static NSImage *
+stop_image(BOOL pressed)
+{
+	NSImage *img = [[[NSImage alloc] initWithSize: NSMakeSize(STOP_SIZE, STOP_SIZE)] autorelease];
+	[img lockFocus];
+	[[NSColor colorWithCalibratedWhite: pressed ? 0.35 : 0.55 alpha: 1] set];
+	[[NSBezierPath bezierPathWithOvalInRect: NSMakeRect(0.5, 0.5, STOP_SIZE - 1, STOP_SIZE - 1)] fill];
+	NSBezierPath *x = [NSBezierPath bezierPath];
+	CGFloat a = STOP_SIZE * 0.32, b = STOP_SIZE - a;
+	[x moveToPoint: NSMakePoint(a, a)];
+	[x lineToPoint: NSMakePoint(b, b)];
+	[x moveToPoint: NSMakePoint(a, b)];
+	[x lineToPoint: NSMakePoint(b, a)];
+	[x setLineWidth: 1.6];
+	[x setLineCapStyle: NSRoundLineCapStyle];
+	[[NSColor whiteColor] set];
+	[x stroke];
+	[img unlockFocus];
+	return img;
 }
 
 @implementation MailActivityWindow
@@ -136,13 +161,26 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 		CGFloat top = row_top(i);
 		NSTextField *name = activity_label(cv, NSMakeRect(SIDE, top, w - 2 * SIDE, 18), METRICS_FONT_SYSTEM_BOLD_13);
 		NSProgressIndicator *bar = [[[NSProgressIndicator alloc] initWithFrame:
-		    NSMakeRect(SIDE, top + 21, w - 2 * SIDE, 12)] autorelease];
+		    NSMakeRect(SIDE, top + 21, w - 2 * SIDE - STOP_SIZE - STOP_GAP, 12)] autorelease];
 		[bar setIndeterminate: YES];
 		[bar setStyle: NSProgressIndicatorBarStyle];
 		[bar setAutoresizingMask: NSViewWidthSizable];
 		[cv addSubview: bar];
+		NSButton *stop = [[[NSButton alloc] initWithFrame: NSMakeRect(w - SIDE - STOP_SIZE, top + 20, STOP_SIZE, STOP_SIZE)] autorelease];
+		[stop setButtonType: NSMomentaryChangeButton];
+		[stop setBordered: NO];
+		[stop setImagePosition: NSImageOnly];
+		[stop setImage: stop_image(NO)];
+		[stop setAlternateImage: stop_image(YES)];
+		[stop setToolTip: @"Stop"];
+		[stop setTag: i];
+		[stop setTarget: self];
+		[stop setAction: @selector(stop:)];
+		[stop setAutoresizingMask: NSViewMinXMargin];
+		[cv addSubview: stop];
 		NSTextField *detail = activity_label(cv, NSMakeRect(SIDE, top + 36, w - 2 * SIDE, 16), METRICS_FONT_SYSTEM_REGULAR_11);
-		[rows addObject: [NSDictionary dictionaryWithObjectsAndKeys: name, @"name", bar, @"bar", detail, @"detail", nil]];
+		[rows addObject: [NSDictionary dictionaryWithObjectsAndKeys: name, @"name", bar, @"bar", stop, @"stop",
+		    detail, @"detail", nil]];
 	}
 	[self refresh];
 }
@@ -159,6 +197,9 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 		[[r objectForKey: @"name"] setStringValue: [[s account] email] ? [[s account] email] : @""];
 		BOOL busy = [s isBusy];
 		[bar setHidden: !busy];
+		/* once pressed, the work is ending: nothing more to stop */
+		[[r objectForKey: @"stop"] setHidden: !busy];
+		[[r objectForKey: @"stop"] setEnabled: busy && ![s wasStopped]];
 		if (busy) {
 			[bar startAnimation: nil];
 		} else {
@@ -171,6 +212,8 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 		} else if ([s lastError]) {
 			text = [s lastError];
 			color = [NSColor colorWithCalibratedRed: 0.75 green: 0.10 blue: 0.10 alpha: 1];
+		} else if ([s wasStopped]) {
+			text = @"Stopped";
 		} else if ([s lastFinished]) {
 			text = [NSString stringWithFormat: @"Up to date, last checked %@", MailColumnDate([s lastFinished])];
 		} else {
@@ -187,6 +230,14 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 		[detail setTextColor: color];
 	}
 	[[panel contentView] setNeedsDisplay: YES];
+}
+
+- (void) stop: (id)sender
+{
+	NSInteger i = [sender tag];
+	if (i >= 0 && (NSUInteger)i < [sessions count]) {
+		[[sessions objectAtIndex: i] stopWork];
+	}
 }
 
 - (void) setSessions: (NSArray *)s

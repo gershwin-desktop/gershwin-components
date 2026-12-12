@@ -33,6 +33,9 @@ extern NSString *const MailStatusChanged;
 	NSThread *idleThread;
 	int idleWake[2];
 	volatile BOOL stopping;
+	volatile unsigned stopGeneration;	/* counts Stop: work queued before it finds it changed */
+	unsigned runGeneration;		/* the stopGeneration the work running on queue was queued in */
+	BOOL stopped;			/* Stop ended the last work; nothing queued since */
 	NSTimer *timer;
 	volatile BOOL idleLive;		/* the IDLE connection is watching the Inbox */
 	NSMutableSet *fetching;	/* rowids being downloaded */
@@ -50,6 +53,10 @@ extern NSString *const MailStatusChanged;
 - (NSUInteger) progressDone;
 - (NSUInteger) progressTotal;
 - (NSString *) lastError;
+/* Window > Activity's Stop: the checking and getting of mail queued so far ends at its next safe point (between
+ * mailboxes, between batches of a first sync's headers, between bodies); what the user asked for still goes. */
+- (void) stopWork;
+- (BOOL) wasStopped;	/* until new work is queued */
 - (NSDate *) lastFinished;	/* nil until the first check is done */
 
 - (void) refreshMailboxes;
