@@ -449,7 +449,7 @@ quote(NSString *body)
 
 - (NSArray *) toolbarDefaultItemIdentifiers: (NSToolbar *)t
 {
-	return [NSArray arrayWithObjects: @"send", NSToolbarSpaceItemIdentifier, @"attach", NSToolbarSpaceItemIdentifier,
+	return [NSArray arrayWithObjects: @"send", NSToolbarSpaceItemIdentifier, @"attach", @"address", NSToolbarSpaceItemIdentifier,
 	    @"fonts", @"colors", NSToolbarFlexibleSpaceItemIdentifier, @"draft", nil];
 }
 
@@ -465,6 +465,11 @@ quote(NSString *body)
 	}
 	if ([ident isEqualToString: @"attach"]) {
 		return MailToolbarItem(ident, @"Attach", @"Attach a file", attachButton);
+	}
+	if ([ident isEqualToString: @"address"]) {
+		/* the people written to before, to add to To, Cc or Bcc (the application delegate opens them) */
+		return MailToolbarItem(ident, @"Address", @"Show the people you wrote to before",
+		    MailToolButton(@"address", @"Show the people you wrote to before", nil, @selector(showPreviousRecipients:)));
 	}
 	if ([ident isEqualToString: @"fonts"]) {
 		return MailToolbarItem(ident, @"Fonts", @"Show the fonts",
