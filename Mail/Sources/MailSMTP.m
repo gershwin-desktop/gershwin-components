@@ -185,6 +185,11 @@ MailSendMessage(MailAccount *a, NSData *raw, NSArray *recipients, NSString **err
 	} else if (s->auth != MAILSMTP_AUTH_NOT_CHECKED && s->auth != MAILSMTP_AUTH_CHECKED && !authenticate(s, a, err))
 		goto out;
 
+	if (raw == nil) {	/* only checking that the server takes the account */
+		ok = YES;
+		mailsmtp_quit(s);
+		goto out;
+	}
 	clist *rcpts = esmtp_address_list_new();
 	NSEnumerator *en = [recipients objectEnumerator];
 	NSString *addr;
@@ -202,4 +207,10 @@ MailSendMessage(MailAccount *a, NSData *raw, NSArray *recipients, NSString **err
 out:
 	mailsmtp_free(s);
 	return ok;
+}
+
+BOOL
+MailCheckOutgoingServer(MailAccount *a, NSString **err)
+{
+	return MailSendMessage(a, nil, nil, err);
 }

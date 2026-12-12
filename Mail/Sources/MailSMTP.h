@@ -5,3 +5,5 @@
 
 /* recipients: the bare addresses of To, Cc and Bcc. NO with a reason in *err on failure. */
 BOOL MailSendMessage(MailAccount *account, NSData *raw, NSArray *recipients, NSString **err);
+/* connects and signs in to the outgoing server, sending nothing (Connection Doctor) */
+BOOL MailCheckOutgoingServer(MailAccount *account, NSString **err);
