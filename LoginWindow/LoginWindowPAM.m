@@ -5,6 +5,7 @@
  */
 
 #import "LoginWindowPAM.h"
+#import "LWLocalLogin.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -176,16 +177,8 @@ int loginwindow_pam_conv(int num_msg, const struct pam_message **msg,
         authenticationInProgress = NO;
         return NO;
     }
-    result = pam_set_item(pam_handle, PAM_TTY, ttyname(STDIN_FILENO));
-    NSDebugLLog(@"gwcomp", @"[PAM] pam_set_item PAM_TTY result: %d (%s)", result, pam_strerror(pam_handle, result));
-    
-    char hostname[256];
-    if (gethostname(hostname, sizeof(hostname)) == 0) {
-        pam_set_item(pam_handle, PAM_RHOST, hostname);
-        NSDebugLLog(@"gwcomp", @"[PAM] pam_set_item PAM_RHOST: %s", hostname);
-    } else {
-        NSDebugLLog(@"gwcomp", @"[PAM] gethostname failed");
-    }
+    result = LWPAMDescribeLocalLogin(pam_handle, ":0", LWActiveVirtualTerminal());
+    NSDebugLLog(@"gwcomp", @"[PAM] describing the login as local: %d (%s)", result, pam_strerror(pam_handle, result));
     if (passwordProvided || !accountIsPasswordless) {
         result = pam_authenticate(pam_handle, 0);
         NSDebugLLog(@"gwcomp", @"[PAM] pam_authenticate result: %d (%s)", result, pam_strerror(pam_handle, result));
@@ -365,16 +358,8 @@ int loginwindow_pam_conv(int num_msg, const struct pam_message **msg,
         return NO;
     }
     
-    result = pam_set_item(pam_handle, PAM_TTY, ttyname(STDIN_FILENO));
-    NSDebugLLog(@"gwcomp", @"[PAM] pam_set_item PAM_TTY result for auto-login: %d (%s)", result, pam_strerror(pam_handle, result));
-    
-    char hostname[256];
-    if (gethostname(hostname, sizeof(hostname)) == 0) {
-        pam_set_item(pam_handle, PAM_RHOST, hostname);
-        NSDebugLLog(@"gwcomp", @"[PAM] pam_set_item PAM_RHOST for auto-login: %s", hostname);
-    } else {
-        NSDebugLLog(@"gwcomp", @"[PAM] gethostname failed for auto-login");
-    }
+    result = LWPAMDescribeLocalLogin(pam_handle, ":0", LWActiveVirtualTerminal());
+    NSDebugLLog(@"gwcomp", @"[PAM] describing the auto-login as local: %d (%s)", result, pam_strerror(pam_handle, result));
     
     // For auto-login, skip authentication but still do account management
     NSDebugLLog(@"gwcomp", @"[PAM] Skipping authentication for auto-login, proceeding to account management");
