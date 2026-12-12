@@ -17,6 +17,8 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <libavutil/pixfmt.h>
+#include <libavcodec/avcodec.h>
 
 /* The decode thread's error counting, called here with a generation of
  * our choosing */
@@ -155,6 +157,38 @@
   width = w;
   height = h;
   bytes = [rgbaData length];
+}
+@end
+
+/* A decoder that fails after its tenth packet, as the graphics card can:
+ * playback goes on in software */
+@interface FailingDecoderPlayer : StreamPlayer
+{
+@public
+  int packets;
+  volatile BOOL switched;
+}
+@end
+
+@interface StreamPlayer (VideoDecoding)
+- (void)decodeVideoPacket:(AVPacket *)pkt;
+- (void)switchToSoftwareDecoder;
+@end
+
+@implementation FailingDecoderPlayer
+- (void)decodeVideoPacket:(AVPacket *)pkt
+{
+  if (++packets == 10)
+    {
+      /* What a refused packet or picture sets */
+      [self setValue: [NSNumber numberWithBool: YES] forKey: @"_needsSoftwareDecoder"];
+    }
+  [super decodeVideoPacket: pkt];
+}
+- (void)switchToSoftwareDecoder
+{
+  [super switchToSoftwareDecoder];
+  switched = YES;
 }
 @end
 
@@ -560,6 +594,64 @@ int main(void)
          "in a larger view, at the video's own (%dx%d)", rec->width, rec->height);
     [[NSFileManager defaultManager] removeItemAtPath: video error: NULL];
   END_SET("frames are delivered at the size they are shown at")
+
+  START_SET("the picture format asked of the decoder")
+    int softOnly[] = { AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12, AV_PIX_FMT_NONE };
+    int withCard[] = { AV_PIX_FMT_VAAPI, AV_PIX_FMT_YUV420P, AV_PIX_FMT_NONE };
+    int cardLast[] = { AV_PIX_FMT_YUV420P, AV_PIX_FMT_VAAPI, AV_PIX_FMT_NONE };
+    int otherCard[] = { AV_PIX_FMT_VDPAU, AV_PIX_FMT_NV12, AV_PIX_FMT_NONE };
+    int cardOnly[] = { AV_PIX_FMT_VAAPI, AV_PIX_FMT_NONE };
+    PASS(StreamPlayerPickPixelFormat(withCard, YES) == AV_PIX_FMT_VAAPI,
+         "VA-API when it is offered");
+    PASS(StreamPlayerPickPixelFormat(cardLast, YES) == AV_PIX_FMT_VAAPI,
+         "wherever it stands in the list");
+    PASS(StreamPlayerPickPixelFormat(withCard, NO) == AV_PIX_FMT_YUV420P,
+         "software when hardware decoding is off");
+    PASS(StreamPlayerPickPixelFormat(softOnly, YES) == AV_PIX_FMT_YUV420P,
+         "software when the card cannot decode the stream");
+    PASS(StreamPlayerPickPixelFormat(otherCard, YES) == AV_PIX_FMT_NV12,
+         "never another hardware format");
+    PASS(StreamPlayerPickPixelFormat(cardOnly, NO) == AV_PIX_FMT_NONE,
+         "nothing when only the card is offered and may not be used");
+  END_SET("the picture format asked of the decoder")
+
+  START_SET("video plays with and without hardware decoding")
+    NSString *video = TestMediaWriteY4M(@"sphw", 320, 240, 30, 30);
+    BOOL modes[2] = { YES, NO };
+    int i;
+    for (i = 0; i < 2; i++)
+      {
+        StreamPlayer *sp = [[[StreamPlayer alloc] init] autorelease];
+        FrameRecorder *rec = [[FrameRecorder new] autorelease];
+        [sp setUsesHardwareDecoding: modes[i]];
+        [sp setDelegate: rec];
+        PASS([sp openURL: video error: NULL], "the video opens (hardware %d)", modes[i]);
+        [sp play];
+        PASS(TestMediaWaitFor(5.0, ^{ return (BOOL)(rec->frames > 0); })
+             && rec->width == 320 && rec->height == 240,
+             "its frames arrive (hardware %d, %dx%d)", modes[i], rec->width, rec->height);
+        [sp close];
+        [sp setDelegate: nil];
+      }
+    [[NSFileManager defaultManager] removeItemAtPath: video error: NULL];
+  END_SET("video plays with and without hardware decoding")
+
+  START_SET("a decoder that fails goes on in software")
+    NSString *video = TestMediaWriteY4M(@"spfail", 160, 120, 60, 30);
+    FailingDecoderPlayer *sp = [[[FailingDecoderPlayer alloc] init] autorelease];
+    FrameRecorder *rec = [[FrameRecorder new] autorelease];
+    [sp setDelegate: rec];
+    [sp openURL: video error: NULL];
+    [sp play];
+    PASS(TestMediaWaitFor(5.0, ^{ return (BOOL)sp->switched; }),
+         "the failure brings in a software decoder");
+    int framesThen = rec->frames;
+    PASS(TestMediaWaitFor(5.0, ^{ return (BOOL)(rec->frames > framesThen + 5); }),
+         "and frames keep coming after it (%d, then %d)", framesThen, rec->frames);
+    [sp close];
+    [sp setDelegate: nil];
+    [[NSFileManager defaultManager] removeItemAtPath: video error: NULL];
+  END_SET("a decoder that fails goes on in software")
 
   [[NSFileManager defaultManager] removeItemAtPath: wav error: NULL];
   [[NSFileManager defaultManager] removeItemAtPath: shortWav error: NULL];

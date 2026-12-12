@@ -91,6 +91,12 @@ void StreamPlayerVideoOutputSize(int videoWidth, int videoHeight,
                                  int boxWidth, int boxHeight,
                                  int *outWidth, int *outHeight);
 
+/// The picture format a video decoder is asked for, out of the FFmpeg pixel
+/// formats it offers (a list ending in -1, AV_PIX_FMT_NONE): VA-API when
+/// hardware is YES and it is offered, otherwise the first format decoded in
+/// software.  -1 when none is left.
+int StreamPlayerPickPixelFormat(const int *formats, BOOL hardware);
+
 /**
  * Plays audio and video from files and network streams with FFmpeg, sound
  * through libao.  Playback runs on a thread of its own.
@@ -168,6 +174,13 @@ void StreamPlayerVideoOutputSize(int videoWidth, int videoHeight,
     float _volume;
     BOOL _muted;
     BOOL _usesAudioDevice;
+    BOOL _usesHardwareDecoding;
+    // Playback thread: the decoder is the graphics card's (VA-API); after
+    // it failed, video goes on in software from the next keyframe
+    BOOL _decodesInHardware;
+    BOOL _needsSoftwareDecoder;
+    BOOL _videoWaitsForKeyframe;
+    void *_transferFrame;  // AVFrame *, the picture copied from the card
     BOOL _hasVideo;
     int _videoWidth;
     int _videoHeight;
@@ -209,6 +222,10 @@ void StreamPlayerVideoOutputSize(int videoWidth, int videoHeight,
 /// NO plays silently, paced by the wall clock.  Takes effect at the next
 /// -openURL:error:.  Default YES.
 @property (nonatomic, assign) BOOL usesAudioDevice;
+/// Decode video on the graphics card through VA-API where it can, and in
+/// software where it cannot or fails.  Taken from the PlayerHardwareDecoding
+/// default (YES when unset); applies to streams opened afterwards.
+@property (nonatomic, assign) BOOL usesHardwareDecoding;
 /// The libao driver to play through ("alsa", "null"...); nil: libao's
 /// default.  Takes effect at the next stream.
 @property (nonatomic, copy) NSString *audioDriverName;
