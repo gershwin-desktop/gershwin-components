@@ -200,8 +200,10 @@ MailClearDockBadge(void)
 	if (raw == nil)
 		return err;
 	MailParsedMessage *p = [MailParsedMessage parseData: raw preferPlainText: YES];
+	/* the paperclip went by the message's outline (multipart/mixed) until now; its parts tell for sure, and a
+	 * mixed message of text alone, or one whose files Remove Attachments took out, has none */
 	if (![[MailStore sharedStore] storeMessageData: raw forMessage: m snippet: [p snippet]
-	    attachment: [[p attachments] count] > 0 || [m hasAttachment] body: [p body]])
+	    attachment: [[p attachments] count] > 0 body: [p body]])
 		return @"The message could not be saved (is the disk full?).";
 	return nil;
 }
