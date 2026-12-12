@@ -26,6 +26,7 @@ MAIL_SOURCES = \
 	MailActivityWindow.m \
 	MailConnectionDoctor.m \
 	MailPreviousRecipients.m \
+	MailSubscriptions.m \
 	MailCompose.m \
 	MailDisplayText.m \
 	MailIMAP.m \

@@ -357,6 +357,59 @@ uids_from_search(clist *res)
 	return r;
 }
 
+- (NSSet *) subscribedMailboxes: (NSString **)err
+{
+	clist *list = NULL;
+	clistiter *it;
+	NSMutableSet *r = [NSMutableSet set];
+	int rc;
+	if (![self connect: err]) {
+		return nil;
+	}
+	rc = mailimap_lsub(IMAP, "", "*", &list);
+	if (rc != MAILIMAP_NO_ERROR) {
+		*err = imap_error(IMAP, rc, @"Listing the subscribed mailboxes");
+		[self failed: rc];
+		return nil;
+	}
+	for (it = clist_begin(list); it != NULL; it = clist_next(it)) {
+		struct mailimap_mailbox_list *mb = clist_content(it);
+		NSString *name = mb->mb_name ? [NSString stringWithUTF8String: mb->mb_name] : nil;
+		if (name == nil) {
+			continue;
+		}
+		[r addObject: [name caseInsensitiveCompare: @"INBOX"] == NSOrderedSame ? @"INBOX" : name];
+	}
+	mailimap_list_result_free(list);
+	return r;
+}
+
+- (BOOL) setSubscribed: (BOOL)on mailbox: (NSString *)name error: (NSString **)err
+{
+	int rc;
+	if (![self connect: err]) {
+		return NO;
+	}
+	rc = on ? mailimap_subscribe(IMAP, [name UTF8String]) : mailimap_unsubscribe(IMAP, [name UTF8String]);
+	if (rc != MAILIMAP_NO_ERROR) {
+		*err = imap_error(IMAP, rc, on ? @"Subscribing to the mailbox" : @"Unsubscribing from the mailbox");
+		[self failed: rc];
+		return NO;
+	}
+	return YES;
+}
+
+/* the subscription follows a mailbox created, renamed or deleted here, as other mail programs expect; a server that
+ * refuses it (some have no subscriptions) does not undo the change */
+- (void) followSubscription: (BOOL)on mailbox: (NSString *)name
+{
+	if (on) {
+		(void)mailimap_subscribe(IMAP, [name UTF8String]);
+	} else {
+		(void)mailimap_unsubscribe(IMAP, [name UTF8String]);
+	}
+}
+
 - (BOOL) renameMailbox: (NSString *)from to: (NSString *)to error: (NSString **)err
 {
 	int rc;
@@ -372,6 +425,8 @@ uids_from_search(clist *res)
 		[self failed: rc];
 		return NO;
 	}
+	[self followSubscription: NO mailbox: from];
+	[self followSubscription: YES mailbox: to];
 	return YES;
 }
 
@@ -390,6 +445,7 @@ uids_from_search(clist *res)
 		[self failed: rc];
 		return NO;
 	}
+	[self followSubscription: NO mailbox: name];
 	return YES;
 }
 
@@ -404,6 +460,7 @@ uids_from_search(clist *res)
 		[self failed: rc];
 		return NO;
 	}
+	[self followSubscription: YES mailbox: name];
 	return YES;
 }
 

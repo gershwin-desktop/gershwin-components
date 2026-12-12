@@ -40,6 +40,8 @@ extern NSString *const MailStatusChanged;
 	volatile BOOL idleLive;		/* the IDLE connection is watching the Inbox */
 	NSMutableSet *fetching;	/* rowids being downloaded */
 	NSMutableSet *complete;	/* mbids with nothing older left on the server */
+	NSArray *serverMailboxes;	/* every mailbox the server lists, shown or not (main thread) */
+	NSSet *subscribedMailboxes;	/* names from LSUB; nil when the server has none to give (main thread) */
 }
 - (id) initWithAccount: (MailAccount *)a;
 - (MailAccount *) account;
@@ -60,6 +62,12 @@ extern NSString *const MailStatusChanged;
 - (NSDate *) lastFinished;	/* nil until the first check is done */
 
 - (void) refreshMailboxes;
+/* Mailbox > Subscriptions: every mailbox on the server ({Name, Delimiter, Selectable, ...}, as last listed) and the
+ * names subscribed to (nil when the server keeps none) */
+- (NSArray *) serverMailboxes;
+- (NSSet *) subscribedMailboxes;
+/* subscribes or unsubscribes on the server, then lists the mailboxes again */
+- (void) setSubscribed: (BOOL)on toMailbox: (NSString *)name;
 - (void) syncMailbox: (MailMailbox *)mb;
 - (void) rebuildMailbox: (MailMailbox *)mb;	/* reads it from the server again */
 - (void) checkAll;	/* the Inbox and the given mailbox (the one shown), from the toolbar's Get Mail */

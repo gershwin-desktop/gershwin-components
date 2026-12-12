@@ -145,7 +145,11 @@ format) and Signatures (named signatures, above or under the quoted text; a
 message starts with the one last chosen for its account). Every choice applies
 at once. Window > Activity shows what each account is doing, when it last
 checked and what went wrong; the round button at the end of an account's bar
-stops its checking. Plain text goes out wrapped at 72 columns as format=flowed,
+stops its checking. Mailbox > Subscriptions lists every mailbox on the server
+with a check box for those subscribed to; when the server keeps subscriptions,
+the sidebar shows only those (and the Inbox, Sent, Drafts, Junk, Trash and
+Archive) until "Show only subscribed mailboxes" is turned off. Mailboxes made,
+renamed or deleted in Mail are subscribed or unsubscribed with them. Plain text goes out wrapped at 72 columns as format=flowed,
 which readers join again into paragraphs.
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:

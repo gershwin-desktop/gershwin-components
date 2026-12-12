@@ -57,6 +57,18 @@ NSArray *MailApplyMailboxUses(NSArray *list, NSDictionary *uses);
 /* an account's choices, kept in the defaults (MailMailboxUses: account identifier -> special -> name) */
 NSDictionary *MailMailboxUses(NSString *account);
 void MailSetMailboxUse(NSString *account, NSString *special, NSString *name);
+/* Mailbox > Subscriptions: the mailboxes the sidebar shows when an account shows only those subscribed to. The
+ * Inbox, mailboxes with a use (Sent, Drafts...) and those subscribed stay, and the mailboxes above one subscribed to,
+ * so it keeps its place; list itself when subscribed is nil */
+NSArray *MailSubscribedMailboxes(NSArray *list, NSSet *subscribed);
+/* whether an account shows only the mailboxes subscribed to (MailSubscribedOnly: account identifier -> bool). Until
+ * the user says, it does when the server keeps subscriptions: any besides the Inbox */
+BOOL MailShowsSubscribedOnly(NSString *account, NSSet *subscribed);
+void MailSetShowsSubscribedOnly(NSString *account, BOOL on);
+/* a mailbox of the listing ({Name, Delimiter}) as a line of a list of them all: its last part, decoded, indented
+ * by its depth; and the order of such a list, each mailbox under its parent */
+NSString *MailMailboxEntryTitle(NSDictionary *entry);
+NSInteger MailCompareMailboxEntries(NSDictionary *a, NSDictionary *b, void *unused);
 /* the search narrowed to one field by the scope bar ("from", "to", "subject"; nil: the entire message): each free word,
  * or quoted phrase, as field:word; filters typed by hand stay */
 NSString *MailScopedSearch(NSString *text, NSString *field);

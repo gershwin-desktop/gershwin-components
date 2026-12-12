@@ -59,6 +59,7 @@
 - (id) initWithSessions: (NSArray *)s;
 - (void) setSessions: (NSArray *)s;
 - (NSWindow *) window;
+- (MailSession *) currentSession;	/* the account of the mailbox shown (in All Inboxes, of the selected message) */
 
 - (void) getMail: (id)sender;
 - (void) compose: (id)sender;

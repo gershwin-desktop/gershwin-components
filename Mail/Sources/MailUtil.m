@@ -686,6 +686,100 @@ MailSetMailboxUse(NSString *account, NSString *special, NSString *name)
 	[ud setObject: all forKey: @"MailMailboxUses"];
 }
 
+NSArray *
+MailSubscribedMailboxes(NSArray *list, NSSet *subscribed)
+{
+	if (subscribed == nil) {
+		return list;
+	}
+	/* the parents of a mailbox subscribed to, by its delimiter */
+	NSMutableSet *keep = [NSMutableSet setWithSet: subscribed];
+	NSEnumerator *e = [list objectEnumerator];
+	NSDictionary *d;
+	while ((d = [e nextObject]) != nil) {
+		NSString *name = [d objectForKey: @"Name"], *delim = [d objectForKey: @"Delimiter"];
+		if (![subscribed containsObject: name] || [delim length] == 0) {
+			continue;
+		}
+		NSRange r = [name rangeOfString: delim options: NSBackwardsSearch];
+		while (r.location != NSNotFound && r.location > 0) {
+			name = [name substringToIndex: r.location];
+			[keep addObject: name];
+			r = [name rangeOfString: delim options: NSBackwardsSearch];
+		}
+	}
+	NSMutableArray *out = [NSMutableArray array];
+	e = [list objectEnumerator];
+	while ((d = [e nextObject]) != nil) {
+		if ([d objectForKey: @"Special"] != nil || [keep containsObject: [d objectForKey: @"Name"]]) {
+			[out addObject: d];
+		}
+	}
+	return out;
+}
+
+NSString *
+MailMailboxEntryTitle(NSDictionary *entry)
+{
+	NSString *name = [entry objectForKey: @"Name"], *delim = [entry objectForKey: @"Delimiter"];
+	NSArray *parts = [delim length] ? [name componentsSeparatedByString: delim] : [NSArray arrayWithObject: name];
+	NSString *leaf = MailDecodeMailboxName([[parts lastObject] UTF8String]);
+	NSUInteger depth = [parts count] - 1;
+	if (depth == 0 || leaf == nil) {
+		return leaf ? leaf : name;
+	}
+	return [[@"" stringByPaddingToLength: 4 * depth withString: @" " startingAtIndex: 0] stringByAppendingString: leaf];
+}
+
+NSInteger
+MailCompareMailboxEntries(NSDictionary *a, NSDictionary *b, void *unused)
+{
+	/* part by part, so "A/B" comes right after "A" and before "A B" */
+	NSString *da = [a objectForKey: @"Delimiter"], *db = [b objectForKey: @"Delimiter"];
+	NSArray *pa = [da length] ? [[a objectForKey: @"Name"] componentsSeparatedByString: da]
+	                          : [NSArray arrayWithObject: [a objectForKey: @"Name"]];
+	NSArray *pb = [db length] ? [[b objectForKey: @"Name"] componentsSeparatedByString: db]
+	                          : [NSArray arrayWithObject: [b objectForKey: @"Name"]];
+	NSUInteger i;
+	for (i = 0; i < [pa count] && i < [pb count]; i++) {
+		NSComparisonResult r = [[pa objectAtIndex: i] caseInsensitiveCompare: [pb objectAtIndex: i]];
+		if (r != NSOrderedSame) {
+			return r;
+		}
+	}
+	return [pa count] < [pb count] ? NSOrderedAscending : [pa count] > [pb count] ? NSOrderedDescending : NSOrderedSame;
+}
+
+BOOL
+MailShowsSubscribedOnly(NSString *account, NSSet *subscribed)
+{
+	id chosen = account ? [[[NSUserDefaults standardUserDefaults] dictionaryForKey: @"MailSubscribedOnly"]
+	    objectForKey: account] : nil;
+	if (chosen != nil) {
+		return [chosen boolValue];
+	}
+	NSEnumerator *e = [subscribed objectEnumerator];
+	NSString *n;
+	while ((n = [e nextObject]) != nil) {
+		if (![n isEqualToString: @"INBOX"]) {
+			return YES;
+		}
+	}
+	return NO;
+}
+
+void
+MailSetShowsSubscribedOnly(NSString *account, BOOL on)
+{
+	if (account == nil) {
+		return;
+	}
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	NSMutableDictionary *all = [NSMutableDictionary dictionaryWithDictionary: [ud dictionaryForKey: @"MailSubscribedOnly"]];
+	[all setObject: [NSNumber numberWithBool: on] forKey: account];
+	[ud setObject: all forKey: @"MailSubscribedOnly"];
+}
+
 NSDictionary *
 MailParseSearch(NSString *text)
 {

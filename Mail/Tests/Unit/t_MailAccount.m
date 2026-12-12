@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: BSD-2-Clause
  */
+#include <unistd.h>
 
 /* t_MailAccount.m - setting up Gmail: which addresses are Gmail, the
  * servers filled in for them, the app password as Google shows it, and
@@ -78,6 +79,36 @@ main(void)
 	PASS_EQUAL([used valueForKey: @"Special"], ([NSArray arrayWithObjects: @"inbox", [NSNull null], @"sent", @"junk",
 	    [NSNull null], nil]), "the chosen mailboxes take the uses, the server's own lose them, the Inbox stays");
 	PASS_EQUAL([used valueForKey: @"Name"], [listed valueForKey: @"Name"], "every mailbox is still there, in order");
+
+	/* Mailbox > Subscriptions */
+	NSDictionary *(^box)(NSString *, NSString *) = ^NSDictionary *(NSString *n, NSString *sp) {
+		return [NSDictionary dictionaryWithObjectsAndKeys: n, @"Name", @"/", @"Delimiter", sp, @"Special", nil];
+	};
+	NSArray *server = [NSArray arrayWithObjects: box(@"INBOX", @"inbox"), box(@"Sent", @"sent"), box(@"Lists", nil),
+	    box(@"Lists/gnustep", nil), box(@"Lists/other", nil), box(@"Old", nil), box(@"Work", nil), nil];
+	NSSet *subs = [NSSet setWithObjects: @"INBOX", @"Lists/gnustep", @"Work", nil];
+	PASS(MailSubscribedMailboxes(server, nil) == server, "without subscriptions every mailbox is shown");
+	PASS_EQUAL([MailSubscribedMailboxes(server, subs) valueForKey: @"Name"], ([NSArray arrayWithObjects: @"INBOX", @"Sent",
+	    @"Lists", @"Lists/gnustep", @"Work", nil]), "the subscribed, their parents and the special mailboxes are shown");
+	NSString *acct = [NSString stringWithFormat: @"t-subscriptions-%d", (int)getpid()];
+	PASS(MailShowsSubscribedOnly(acct, subs), "subscriptions besides the Inbox: only those are shown at first");
+	PASS(!MailShowsSubscribedOnly(acct, [NSSet setWithObject: @"INBOX"]), "the Inbox alone: everything is shown");
+	PASS(!MailShowsSubscribedOnly(acct, nil), "and so without subscriptions");
+	MailSetShowsSubscribedOnly(acct, NO);
+	PASS(!MailShowsSubscribedOnly(acct, subs), "the user's choice wins");
+	MailSetShowsSubscribedOnly(acct, YES);
+	PASS(MailShowsSubscribedOnly(acct, nil), "either way");
+	NSMutableDictionary *only = [[[[NSUserDefaults standardUserDefaults] dictionaryForKey: @"MailSubscribedOnly"]
+	    mutableCopy] autorelease];
+	[only removeObjectForKey: acct];
+	[[NSUserDefaults standardUserDefaults] setObject: only forKey: @"MailSubscribedOnly"];
+	PASS_EQUAL(MailMailboxEntryTitle(box(@"Lists/gnustep", nil)), @"    gnustep", "a mailbox's line: its leaf, indented");
+	PASS_EQUAL(MailMailboxEntryTitle(box(@"Entw&APw-rfe", nil)), @"Entw\u00fcrfe", "its name decoded");
+	NSArray *shuffled = [NSArray arrayWithObjects: box(@"Lists B", nil), box(@"Lists/z", nil), box(@"lists", nil),
+	    box(@"Lists/a", nil), nil];
+	PASS_EQUAL([[shuffled sortedArrayUsingFunction: (NSInteger (*)(id, id, void *))MailCompareMailboxEntries context: NULL]
+	    valueForKey: @"Name"], ([NSArray arrayWithObjects: @"lists", @"Lists/a", @"Lists/z", @"Lists B", nil]),
+	    "each mailbox comes under its parent");
 
 	[pool release];
 	return 0;

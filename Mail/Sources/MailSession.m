@@ -106,6 +106,8 @@ MailClearDockBadge(void)
 	[lastFinished release];
 	[fetching release];
 	[complete release];
+	[serverMailboxes release];
+	[subscribedMailboxes release];
 	if (queue)
 		dispatch_release(Q);
 	if (userQueue)
@@ -120,6 +122,31 @@ MailClearDockBadge(void)
 - (NSUInteger) progressTotal { return progressTotal; }
 - (NSString *) lastError { return lastError; }
 - (BOOL) wasStopped { return stopped; }
+- (NSArray *) serverMailboxes { return serverMailboxes; }
+- (NSSet *) subscribedMailboxes { return subscribedMailboxes; }
+
+- (void) setSubscribed: (BOOL)on toMailbox: (NSString *)name
+{
+	if (name == nil) {
+		return;
+	}
+	/* shown so at once; the server's answer comes with the next listing */
+	NSMutableSet *now = [NSMutableSet setWithSet: subscribedMailboxes ? subscribedMailboxes : [NSSet set]];
+	if (on) {
+		[now addObject: name];
+	} else {
+		[now removeObject: name];
+	}
+	ASSIGN(subscribedMailboxes, now);
+	NSString *n = [[name copy] autorelease];
+	[self runForUser: on ? @"Subscribing…" : @"Unsubscribing…" work: ^BOOL (NSString **err) {
+		if (![imap setSubscribed: on mailbox: n error: err]) {
+			return NO;
+		}
+		MailRunOnMain(^{ [self refreshMailboxes]; });
+		return YES;
+	}];
+}
 
 - (void) stopWork
 {
@@ -235,6 +262,21 @@ MailClearDockBadge(void)
 	if (l == nil)
 		return NO;
 	l = MailApplyMailboxUses(l, MailMailboxUses([account identifier]));
+	/* a server without LSUB shows everything; a dropped connection is an error like any */
+	NSString *lsubErr = nil;
+	NSSet *subs = [imap subscribedMailboxes: &lsubErr];
+	if (subs == nil && ![imap isConnected]) {
+		*err = lsubErr;
+		return NO;
+	}
+	NSArray *all = l;
+	MailRunOnMain(^{
+		ASSIGN(serverMailboxes, all);
+		ASSIGN(subscribedMailboxes, subs);
+	});
+	if (MailShowsSubscribedOnly([account identifier], subs)) {
+		l = MailSubscribedMailboxes(l, subs);
+	}
 	[[MailStore sharedStore] setMailboxes: l forAccount: [account identifier]];
 	[self postMailboxesChanged];
 	return YES;

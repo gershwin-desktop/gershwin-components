@@ -25,6 +25,7 @@
 #import "MailActivityWindow.h"
 #import "MailConnectionDoctor.h"
 #import "MailPreviousRecipients.h"
+#import "MailSubscriptions.h"
 #import "MailSort.h"
 #import "MailUtil.h"
 
@@ -78,6 +79,7 @@ responder_name(id r)
 	MailActivityWindow *activity;
 	MailConnectionDoctor *doctor;
 	MailPreviousRecipients *recipients;
+	MailSubscriptions *subscriptions;
 }
 @end
 
@@ -197,6 +199,7 @@ static NSString *volatile heartbeatMode;
 	[activity setSessions: [NSArray arrayWithArray: sessions]];
 	[doctor setSessions: [NSArray arrayWithArray: sessions]];
 	[recipients setSessions: [NSArray arrayWithArray: sessions]];
+	[subscriptions setSessions: [NSArray arrayWithArray: sessions]];
 	MailUpdateDockBadge();
 }
 
@@ -365,6 +368,17 @@ static NSString *volatile heartbeatMode;
 	}
 	[recipients setSessions: [NSArray arrayWithArray: sessions]];
 	[recipients show];
+}
+
+/* Mailbox > Subscriptions, for the account being looked at */
+- (void) showSubscriptions: (id)sender
+{
+	if (subscriptions == nil) {
+		subscriptions = [[MailSubscriptions alloc] init];
+	}
+	[subscriptions setSessions: [NSArray arrayWithArray: sessions]];
+	NSUInteger i = [sessions indexOfObjectIdenticalTo: [viewer currentSession]];
+	[subscriptions showAccount: i == NSNotFound ? 0 : i];
 }
 
 - (void) showViewer: (id)sender
@@ -706,6 +720,7 @@ add_separator(NSMenu *m)
 	add_item(m, @"Edit Smart Mailbox…", @selector(editSmartMailbox:), nil, self);
 	add_item(m, @"Rename Mailbox…", @selector(renameMailbox:), nil, self);
 	add_item(m, @"Delete Mailbox…", @selector(deleteMailbox:), nil, self);
+	add_item(m, @"Subscriptions…", @selector(showSubscriptions:), nil, self);
 	add_separator(m);
 	add_item(m, @"Erase Deleted Items…", @selector(eraseDeletedItems:), nil, self);
 	add_item(m, @"Erase Junk Mail…", @selector(eraseJunkMail:), nil, self);
