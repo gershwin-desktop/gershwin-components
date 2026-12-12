@@ -85,11 +85,12 @@ Otherwise, or to use other clients, set client IDs you register yourself
 
 Mail > Preferences has six panes: General (how often every folder is
 checked, the sound new mail plays, whether new mail shows on the desktop,
-how far back a mailbox is first fetched), Accounts, Rules, Fonts & Colors (the sizes of the list's and the
-message's text, a fixed-width font, colored quotes), Viewing (the layout, conversations, plain text)
-and Composing (rich or plain text, the Undo Send delay, spelling as you
-type). Every choice applies at once. Window > Activity shows what each
-account is doing, when it last checked and what went wrong.
+how far back a mailbox is first fetched), Accounts, Rules, Fonts & Colors
+(the sizes of the list's and the message's text, a fixed-width font,
+colored quotes), Viewing (the layout, conversations, plain text) and
+Composing (rich or plain text, the Undo Send delay, spelling as you type).
+Every choice applies at once. Window > Activity shows what each account is
+doing, when it last checked and what went wrong.
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 `MailLayout` (`classic` or `widescreen`), `MailSortKey` and
