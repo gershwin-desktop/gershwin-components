@@ -205,8 +205,15 @@ static NSMutableSet *_servicesWithoutDescribeAction = nil;
         // is typically the _GTK_MENUBAR_OBJECT_PATH (org.gtk.Menus), NOT the
         // _GTK_APPLICATION_OBJECT_PATH (org.gtk.Actions) - using the wrong path causes the
         // same error even when the service is reachable.
+        // Where GTK exports the actions of the application and of the window
+        // itself (GtkApplicationWindow): both without their "app." or "win."
+        // prefix, which only names the group in the menu model.
+        NSString *applicationActionPath = nil;
+        NSString *windowActionPath = nil;
         unsigned long activeWindowId = [[WindowMonitor sharedMonitor] currentActiveWindow];
         if (activeWindowId != 0) {
+            windowActionPath = [MenuUtils getWindowProperty:activeWindowId
+                                                   atomName:@"_GTK_WINDOW_OBJECT_PATH"];
             NSString *freshBusName = [MenuUtils getWindowProperty:activeWindowId
                                                          atomName:@"_GTK_UNIQUE_BUS_NAME"];
             if (freshBusName && [freshBusName length] > 0) {
@@ -242,6 +249,7 @@ static NSMutableSet *_servicesWithoutDescribeAction = nil;
                               actionPath, appPath);
                     }
                     actionPath = appPath;
+                    applicationActionPath = appPath;
                 }
             }
         }
@@ -309,8 +317,18 @@ static NSMutableSet *_servicesWithoutDescribeAction = nil;
             actualActionPath = @"/org/gnome/gedit/window/1";
             NSDebugLLog(@"gwcomp", @"GTKActionHandler: Using gedit window path for other action: %@", actualActionPath);
         }
+    } else if ([actualActionName hasPrefix:@"app."] && [applicationActionPath length] > 0) {
+        // A GApplication action, as GTK exports it on the application path
+        actualActionName = [actualActionName substringFromIndex:4];
+        actualActionPath = applicationActionPath;
+        NSDebugLLog(@"gwcomp", @"GTKActionHandler: Application action %@ on %@", actualActionName, actualActionPath);
+    } else if ([actualActionName hasPrefix:@"win."] && [windowActionPath length] > 0) {
+        // An action of the window, exported on the window's own path
+        actualActionName = [actualActionName substringFromIndex:4];
+        actualActionPath = windowActionPath;
+        NSDebugLLog(@"gwcomp", @"GTKActionHandler: Window action %@ on %@", actualActionName, actualActionPath);
     }
-    
+
     // Prepare platform data (for focus/activation context)
     NSMutableDictionary *platformData = [NSMutableDictionary dictionary];
     [platformData setObject:@"" forKey:@"desktop-startup-id"]; // Empty string, not number
