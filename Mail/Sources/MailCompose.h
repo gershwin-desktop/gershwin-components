@@ -25,6 +25,10 @@
 	NSTextField *signatureLabel;
 	NSTextField *toField, *ccField, *bccField, *subjectField;
 	NSTextField *replyToField, *replyToLabel;	/* View > Reply-To Address Field: hidden unless chosen or used */
+	NSTextField *bccLabel;	/* View > Bcc Address Field: hidden unless chosen or used */
+	NSMutableArray *headerRows;	/* each a dictionary of Views and Y (where its field stands now) */
+	NSView *headerRule;
+	CGFloat ruleOffset;	/* how far the rule stands above where it was laid out */
 	NSPopUpButton *priorityPopup;	/* View > Priority Field: Low, Normal, High, at the end of the Subject row */
 	NSTextField *priorityLabel;
 	NSTextView *bodyView;
@@ -89,4 +93,5 @@
 - (void) toggleIncludeAttachments: (id)sender;
 - (void) toggleReplyToField: (id)sender;		/* also every minute while there are unsaved changes */
 - (void) togglePriorityField: (id)sender;
+- (void) toggleBccField: (id)sender;
 @end

@@ -45,12 +45,13 @@ field(NSView *parent, NSRect r)
 - (void) drawRect: (NSRect)r { [[NSColor colorWithCalibratedWhite: 0.70 alpha: 1] set]; NSRectFill([self bounds]); }
 @end
 
-static void
+static NSView *
 rule(NSView *parent, CGFloat y, CGFloat width)
 {
 	MailRuleView *v = [[[MailRuleView alloc] initWithFrame: NSMakeRect(0, y, width, 1)] autorelease];
 	[v setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
 	[parent addSubview: v];
+	return v;
 }
 
 static NSString *
@@ -280,22 +281,27 @@ quote(NSString *body)
 	attachments = [[NSMutableArray alloc] init];
 	lastLengths = [[NSMutableDictionary alloc] init];
 
-	/* the headers: a label and a field per row on the window's gray, the body under a hairline */
+	/* the headers: a label and a field per row on the window's gray, the body under a hairline. Laid out all
+	 * shown; -layoutHeaderRows closes the gaps of the rows hidden (Bcc, Reply-To) */
 	CGFloat y = H - METRICS_SPACE_12 - fh;
-	label(cv, @"To:", NSMakeRect(lx, y + 2, lw, 18));
+	headerRows = [[NSMutableArray alloc] init];
+	NSTextField *l = label(cv, @"To:", NSMakeRect(lx, y + 2, lw, 18));
 	toField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
+	[self addHeaderRow: [NSArray arrayWithObjects: toField, l, nil] y: y];
 	y -= step;
-	label(cv, @"Cc:", NSMakeRect(lx, y + 2, lw, 18));
+	l = label(cv, @"Cc:", NSMakeRect(lx, y + 2, lw, 18));
 	ccField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
+	[self addHeaderRow: [NSArray arrayWithObjects: ccField, l, nil] y: y];
 	y -= step;
-	label(cv, @"Bcc:", NSMakeRect(lx, y + 2, lw, 18));
+	bccLabel = [label(cv, @"Bcc:", NSMakeRect(lx, y + 2, lw, 18)) retain];
 	bccField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
+	[self addHeaderRow: [NSArray arrayWithObjects: bccField, bccLabel, nil] y: y];
 	y -= step;
-	/* laid out shown; -setReplyToShown: closes the gap while it is hidden */
 	replyToLabel = [label(cv, @"Reply-To:", NSMakeRect(lx, y + 2, lw, 18)) retain];
 	replyToField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
+	[self addHeaderRow: [NSArray arrayWithObjects: replyToField, replyToLabel, nil] y: y];
 	y -= step;
-	label(cv, @"Subject:", NSMakeRect(lx, y + 2, lw, 18));
+	l = label(cv, @"Subject:", NSMakeRect(lx, y + 2, lw, 18));
 	subjectField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
 	/* Priority: on the right of the same row while shown, Subject taking what is left */
 	const CGFloat prioW = 150, prioLabelW = 70;	/* as Signature under it, so the two line up */
@@ -313,8 +319,9 @@ quote(NSString *body)
 	[priorityPopup setAutoresizingMask: NSViewMinYMargin | NSViewMinXMargin];
 	[priorityPopup setRefusesFirstResponder: YES];
 	[cv addSubview: priorityPopup];
+	[self addHeaderRow: [NSArray arrayWithObjects: subjectField, l, priorityLabel, priorityPopup, nil] y: y];
 	y -= step;
-	label(cv, @"From:", NSMakeRect(lx, y + 2, lw, 18));
+	l = label(cv, @"From:", NSMakeRect(lx, y + 2, lw, 18));
 	/* Signature: on the right of the same row, From taking what is left */
 	const CGFloat sigW = 150, sigLabelW = 70;
 	fromPopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(fx, y + (fh - METRICS_BUTTON_HEIGHT) / 2,
@@ -348,8 +355,9 @@ quote(NSString *body)
 	[signaturePopup setRefusesFirstResponder: YES];
 	[cv addSubview: signaturePopup];
 	[self fillSignatures];
+	[self addHeaderRow: [NSArray arrayWithObjects: fromPopup, l, signatureLabel, signaturePopup, nil] y: y];
 	y -= METRICS_SPACE_12;
-	rule(cv, y, W);
+	headerRule = [rule(cv, y, W) retain];
 
 	/* the attached files, a strip between the headers and the body (hidden while there are none) */
 	attachBar = [[NSView alloc] initWithFrame: NSMakeRect(0, y, W, 0)];
@@ -383,24 +391,20 @@ quote(NSString *body)
 	[sv setDocumentView: bodyView];
 	[cv addSubview: sv];
 
-	/* Tab walks To, Cc, Bcc, Subject, the body and round again. The loop is set here, not worked out from the layout:
+	/* Tab walks the fields shown, the body and round again (-updateKeyOrder). The loop is set there, not worked out from the layout:
 	 * GNUstep's recalculated loop put the Send button after To, and Tab from that button crashed (QEMU, 2026-11-08). */
 	[sendButton setRefusesFirstResponder: YES];
 	[fromPopup setRefusesFirstResponder: YES];
 	[window setAutorecalculatesKeyViewLoop: NO];
-	[toField setNextKeyView: ccField];
-	[ccField setNextKeyView: bccField];
-	[bccField setNextKeyView: subjectField];
-	[subjectField setNextKeyView: bodyView];
-	[bodyView setNextKeyView: toField];
 	[window setInitialFirstResponder: toField];
-	[(MailKeyOrderWindow *)window setKeyOrder: [NSArray arrayWithObjects: toField, ccField, bccField, subjectField, bodyView, nil]];
 	[subjectField setDelegate: (id)self];
 	[toField setDelegate: (id)self];
 	[ccField setDelegate: (id)self];
 	[bccField setDelegate: (id)self];
 	[bodyView setDelegate: (id)self];
 	[replyToField setDelegate: (id)self];
+	[bccField setHidden: ![ud boolForKey: @"MailShowBcc"]];
+	[bccLabel setHidden: [bccField isHidden]];
 	[self setReplyToShown: [ud boolForKey: @"MailShowReplyTo"]];
 	[self setPriorityShown: [ud boolForKey: @"MailShowPriority"]];
 	autosave = [[NSTimer scheduledTimerWithTimeInterval: 60 target: self selector: @selector(autosaveFired:)
@@ -413,6 +417,7 @@ quote(NSString *body)
 	[window release]; [session release]; [sessions release]; [fromPopup release];
 	[signaturePopup release]; [signatureLabel release];
 	[toField release]; [ccField release]; [bccField release]; [subjectField release];
+	[bccLabel release]; [headerRows release]; [headerRule release];
 	[replyToField release]; [replyToLabel release]; [priorityPopup release]; [priorityLabel release];
 	[bodyView release]; [sendButton release]; [original release]; [forwarded release]; [originalAttachments release]; [inReplyTo release]; [references release];
 	[attachButton release]; [attachBar release]; [attachments release]; [redirectRaw release]; [bodyScroll release]; [draftId release];
@@ -677,44 +682,102 @@ quote(NSString *body)
 	}
 }
 
-/* the Reply-To row, and everything under it moved down to make room or up to close the gap */
-- (void) setReplyToShown: (BOOL)show
+/* a header row: its views, and how far they stand above where they were laid out (rows hidden over them) */
+- (void) addHeaderRow: (NSArray *)views y: (CGFloat)y
 {
-	if (show != ![replyToField isHidden]) {
-		[self moveRowsUnderReplyTo: show];
-	}
-	[bccField setNextKeyView: show ? replyToField : subjectField];
-	[replyToField setNextKeyView: subjectField];
-	[(MailKeyOrderWindow *)window setKeyOrder: show
-	    ? [NSArray arrayWithObjects: toField, ccField, bccField, replyToField, subjectField, bodyView, nil]
-	    : [NSArray arrayWithObjects: toField, ccField, bccField, subjectField, bodyView, nil]];
+	[headerRows addObject: [NSMutableDictionary dictionaryWithObjectsAndKeys: views, @"Views",
+	    [NSNumber numberWithDouble: 0], @"Offset", nil]];
 }
 
-- (void) moveRowsUnderReplyTo: (BOOL)show
+/* the rows shown one under the other, those hidden taking no room, and the attachments and body under them. Views move
+ * by how much their offset changed, so a window resized meanwhile keeps its sizes */
+- (void) layoutHeaderRows
 {
 	NSView *cv = [window contentView];
-	/* the Bcc and Reply-To rows never move: their distance is one row, and the rows under Bcc are what moves */
-	CGFloat step = NSMinY([bccField frame]) - NSMinY([replyToField frame]);
-	CGFloat dy = show ? -step : step;
-	CGFloat edge = NSMinY([bccField frame]) - 0.5;
-	NSEnumerator *e = [[[[cv subviews] copy] autorelease] objectEnumerator];
-	NSView *v;
-	while ((v = [e nextObject]) != nil) {
-		if (v == replyToField || v == replyToLabel || v == bodyScroll || v == attachBar) {
-			continue;
-		}
-		/* the header rows only, not what lies on the body, such as the resize grip */
-		if (NSMaxY([v frame]) <= edge && NSMinY([v frame]) >= NSMaxY([attachBar frame]) - 0.5) {
+	CGFloat step = NSMinY([toField frame]) - NSMinY([ccField frame]);	/* To and Cc are always shown */
+	CGFloat offset = 0;
+	NSEnumerator *e = [headerRows objectEnumerator];
+	NSMutableDictionary *row;
+	while ((row = [e nextObject]) != nil) {
+		NSArray *views = [row objectForKey: @"Views"];
+		NSView *first = [views objectAtIndex: 0];
+		CGFloat dy = offset - [[row objectForKey: @"Offset"] doubleValue];
+		NSEnumerator *ve = [views objectEnumerator];
+		NSView *v;
+		while ((v = [ve nextObject]) != nil) {
 			[v setFrameOrigin: NSMakePoint(NSMinX([v frame]), NSMinY([v frame]) + dy)];
 		}
+		[row setObject: [NSNumber numberWithDouble: offset] forKey: @"Offset"];
+		if ([first isHidden]) {
+			offset += step;
+		}
 	}
+	CGFloat dy = offset - ruleOffset;
+	ruleOffset = offset;
+	[headerRule setFrameOrigin: NSMakePoint(0, NSMinY([headerRule frame]) + dy)];
 	/* the attachments' strip keeps its height; the body takes what is left */
 	NSRect af = [attachBar frame];
 	af.origin.y += dy;
 	[attachBar setFrame: af];
+	[self layoutAttachments];
+	[cv setNeedsDisplay: YES];
+}
+
+/* the order Tab walks: the fields shown, then the body */
+- (void) updateKeyOrder
+{
+	NSMutableArray *order = [NSMutableArray array];
+	NSEnumerator *e = [[NSArray arrayWithObjects: toField, ccField, bccField, replyToField, subjectField, nil] objectEnumerator];
+	NSView *f;
+	while ((f = [e nextObject]) != nil) {
+		if (![f isHidden]) {
+			[(NSView *)[order lastObject] setNextKeyView: f];
+			[order addObject: f];
+		}
+	}
+	[(NSView *)[order lastObject] setNextKeyView: bodyView];
+	[order addObject: bodyView];
+	[bodyView setNextKeyView: toField];
+	[(MailKeyOrderWindow *)window setKeyOrder: order];
+}
+
+- (void) setReplyToShown: (BOOL)show
+{
 	[replyToField setHidden: !show];
 	[replyToLabel setHidden: !show];
-	[self layoutAttachments];
+	[self layoutHeaderRows];
+	[self updateKeyOrder];
+}
+
+- (void) setBccShown: (BOOL)show
+{
+	[bccField setHidden: !show];
+	[bccLabel setHidden: !show];
+	[self layoutHeaderRows];
+	[self updateKeyOrder];
+}
+
+/* a message that has a Bcc shows it (Automatically Bcc myself, a draft), whatever the window usually does */
+- (void) showBccIfUsed
+{
+	if ([[bccField stringValue] length] > 0 && [bccField isHidden]) {
+		[self setBccShown: YES];
+	}
+}
+
+/* View > Bcc Address Field: for this window, and the windows opened after it */
+- (void) toggleBccField: (id)sender
+{
+	BOOL show = [bccField isHidden];
+	[self setBccShown: show];
+	[[NSUserDefaults standardUserDefaults] setBool: show forKey: @"MailShowBcc"];
+	if (show) {
+		[window makeFirstResponder: bccField];
+	} else if ([[bccField stringValue] length] > 0) {
+		/* a hidden Bcc is not sent: what is not seen is not written */
+		[bccField setStringValue: @""];
+		[self setDirty: YES];
+	}
 }
 
 /* a message that has a Reply-To shows it, whatever the window usually does */
@@ -723,6 +786,7 @@ quote(NSString *body)
 	if ([[replyToField stringValue] length] > 0) {
 		[self setReplyToShown: YES];
 	}
+	[self showBccIfUsed];
 }
 
 /* View > Reply-To Address Field: for this window, and the windows opened after it */
@@ -1115,6 +1179,10 @@ strip_list(NSString *l)
 	SEL a = [item action];
 	if (a == @selector(togglePlainText:))
 		[item setTitle: rich ? @"Make Plain Text" : @"Make Rich Text"];
+	if (a == @selector(toggleBccField:)) {
+		[item setState: [bccField isHidden] ? NSOffState : NSOnState];
+		return YES;
+	}
 	if (a == @selector(toggleReplyToField:)) {
 		[item setState: [replyToField isHidden] ? NSOffState : NSOnState];
 		return redirectRaw == nil;
@@ -1296,6 +1364,7 @@ strip_list(NSString *l)
 	}
 	NSString *bcc = [bccField stringValue];
 	[bccField setStringValue: [bcc length] ? [NSString stringWithFormat: @"%@, %@", bcc, me] : me];
+	[self showBccIfUsed];
 }
 
 + (MailCompose *) newMessageWithSessions: (NSArray *)all text: (NSString *)text files: (NSArray *)paths
@@ -1325,7 +1394,10 @@ strip_list(NSString *l)
 	NSDictionary *d = MailParseMailto(url);
 	MailCompose *c = [self newMessageWithSessions: all to: [d objectForKey: @"To"]];
 	if ([d objectForKey: @"Cc"]) [c->ccField setStringValue: [d objectForKey: @"Cc"]];
-	if ([d objectForKey: @"Bcc"]) [c->bccField setStringValue: [d objectForKey: @"Bcc"]];
+	if ([d objectForKey: @"Bcc"]) {
+		[c->bccField setStringValue: [d objectForKey: @"Bcc"]];
+		[c showBccIfUsed];
+	}
 	if ([d objectForKey: @"Subject"]) {
 		[c->subjectField setStringValue: [d objectForKey: @"Subject"]];
 		[c->window setTitle: [c plainTitle]];
@@ -1642,6 +1714,7 @@ strip_resent(NSData *raw)
 		[c->toField setStringValue: [d objectForKey: @"To"] ? [d objectForKey: @"To"] : @""];
 		[c->ccField setStringValue: [d objectForKey: @"Cc"] ? [d objectForKey: @"Cc"] : @""];
 		[c->bccField setStringValue: [d objectForKey: @"Bcc"] ? [d objectForKey: @"Bcc"] : @""];
+		[c showBccIfUsed];
 		return c;
 	}
 	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: s] autorelease];

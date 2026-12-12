@@ -665,6 +665,7 @@ add_separator(NSMenu *m)
 	}
 	add_separator(m);
 	/* the compose window's: enabled while one is in front */
+	add_item(m, @"Bcc Address Field", @selector(toggleBccField:), nil, nil);
 	add_item(m, @"Reply-To Address Field", @selector(toggleReplyToField:), nil, nil);
 	add_item(m, @"Priority Field", @selector(togglePriorityField:), nil, nil);
 	add_separator(m);

@@ -45,7 +45,8 @@ works with any IMAP and SMTP account.
   Paste As Quotation, the files of the message replied to (Edit >
   Attachments > Include Original Attachments in Reply), Forward as
   Attachment, Redirect, Send Again for a sent
-  message, a Reply-To address (View > Reply-To Address Field), a priority
+  message, Bcc and Reply-To addresses (View > Bcc Address Field and Reply-To
+  Address Field; a field in use always shows), a priority
   (View > Priority Field; a message's own shows in its header), signatures
   to choose beside From (each account's own, and those of Preferences >
   Signatures), and an Outbox on disk, so mail written offline is sent when
@@ -149,7 +150,7 @@ columns View > Columns turned off; To, Mailbox and Size at first),
 desktop for new mail while Mail is not in front, on), `MailSyncDays` (30), `MailConversations`,
 `MailComposeRich`, `MailUndoSendDelay` (5 seconds; 0 sends at once),
 `MailPreferPlainText`, `MailCheckSpelling`, `MailBccMyself`,
-`MailQuoteOriginal` (on), `MailShowReplyTo`, `MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
+`MailQuoteOriginal` (on), `MailShowReplyTo`, `MailShowBcc`, `MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
 `MailDebug` (logs the IMAP and SMTP conversation, passwords left out; also
 `MAILAPP_DEBUG=1` in the environment). `MAILAPP_SUPPORT_DIR` puts the
 account settings, index and messages in another directory (for tests).
