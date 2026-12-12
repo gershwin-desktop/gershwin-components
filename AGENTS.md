@@ -65,6 +65,16 @@ to the SYSTEM domain unless noted.
   Foundation), installed to `/System/Library/Tools`, before the other
   components by the top-level install; never install it as `convert`. Keep
   the vendored files unchanged; `svgconvert/README.md` says how to update them.
+- `AddressBook/` is the address book every program shares:
+  `AddressBook/Framework` builds `AddressBook.framework` (ARC) with the
+  common address book interface (`ABAddressBook`, `ABPerson`, `ABGroup`,
+  `ABMultiValue`, `ABSearchElement`, the `kAB...` names), written clean-room
+  from the published interface: never copy headers, comments or files of
+  another implementation, only keep the names compatible. Cards are vCard
+  3.0 files in `~/Library/Address Book/People`, groups property lists in
+  `Groups`; a save rewrites `.changed`, which other address books notice.
+  `ABExtensions.h` holds what the desktop adds (display and sort names,
+  multi-card vCard files, the directory, `ADDRESSBOOK_DIR` overrides it).
 - `Mail/` is the mail application, adopted from Mail2 (MIT) and written
   with manual retain/release (no ARC, keep it that way there). It builds a
   subset of libetpan from `Mail/ThirdParty/libetpan` (BSD, compiled with
@@ -216,6 +226,11 @@ to the SYSTEM domain unless noted.
   messages, written without libdbus): `gmake`, then run each `./obj/t_*`,
   headless unless noted. It builds the vendored libetpan again through
   `Mail/libetpan.make`.
+- `AddressBook/Tests/Model/`: `t_ABModel` (lists of values, cards, groups,
+  searches, address layouts), `t_ABVCard` (vCards out and back, vCard 2.1,
+  3.0 and 4.0 of other programs) and `t_ABStore` (saving, reading, two
+  address books on the same files): `gmake check` in `AddressBook`, or
+  `gmake` there and run `./obj/t_*`; headless, each in a folder of its own.
 - `Console/Tests/Unit/`: `t_SyslogParse` (reading syslog lines) and
   `t_LogQuery` (a query from the New System Log Query panel, and kept in the
   defaults): `gmake`, then run `./obj/t_*`, headless.
