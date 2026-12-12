@@ -53,6 +53,8 @@ int main(void)
       NSImage *icon = [[NSImage alloc]
                         initWithContentsOfFile: @"../../obj/Icons/cpu.tiff"];
       NSSize iconSize = NSMakeSize(18, 18);
+      /* The extras register their icons by name; only those are tinted. */
+      [icon setName: @"t_TintedMenuItemCell.cpu"];
       [icon setSize: iconSize];
       NSArray *iconReps = [icon representations];
 
@@ -108,9 +110,26 @@ int main(void)
              "an icon set while highlighted is not overwritten");
       END_SET("highlighted menu bar items")
 
+      START_SET("application icons")
+        /* An application's own icon (an imported menu's, or one from the
+           workspace) has no name and is in full color: it stays as it is. */
+        NSImage *appIcon = [[NSImage alloc]
+                             initWithContentsOfFile: @"../../obj/Icons/ram.tiff"];
+        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: @"Documents"
+                                                      action: NULL
+                                               keyEquivalent: @""];
+        [appIcon setSize: iconSize];
+        [item setImage: appIcon];
+        UpdateHighlightedItemImage(item, YES);
+        PASS([item image] == appIcon, "a highlighted item keeps an unnamed icon");
+        UpdateHighlightedItemImage(item, NO);
+        PASS([item image] == appIcon, "and still has it when the highlight goes");
+      END_SET("application icons")
+
       START_SET("menu bar icons updated by an extra")
         NSImage *update = [[NSImage alloc]
                             initWithContentsOfFile: @"../../obj/Icons/ram.tiff"];
+        [update setName: @"t_TintedMenuItemCell.ram"];
         [update setSize: iconSize];
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: @"30%"
                                                       action: NULL

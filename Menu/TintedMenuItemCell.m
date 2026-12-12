@@ -135,8 +135,9 @@ static void UpdateHighlightedItemImage(NSMenuItem *item, BOOL highlighted)
 
   [self tinted_setHighlighted: flag];
 
-  /* Every image in Menu's menus is a monochrome extra icon, in the menu bar
-     and in the extras' own menus; imported application menus carry none. */
+  /* The monochrome extra icons, in the menu bar and in the extras' own
+     menus, follow the highlight; the icons imported application menus
+     carry are left as they are (see UpdateHighlightedItemImage). */
   if (flag != wasHighlighted)
     UpdateHighlightedItemImage([self menuItem], flag);
 }
