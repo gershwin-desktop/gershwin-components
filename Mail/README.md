@@ -119,13 +119,14 @@ Otherwise, or to use other clients, set client IDs you register yourself
 ## Preferences and defaults
 
 Mail > Preferences has seven panes: General (how often every folder is
-checked, the sound new mail plays, whether new mail shows on the desktop,
-how far back a mailbox is first fetched), Accounts, Rules, Fonts & Colors
-(the sizes of the list's and the message's text, a fixed-width font,
-colored quotes), Viewing (the layout, conversations, unread messages in bold, plain text) and
-Composing (rich or plain text, the Undo Send delay, spelling as you type,
-a Bcc to yourself, quoting the message replied to) and Signatures (named
-signatures; a message starts with the one last chosen for its account).
+checked, the sound new mail plays, what the dock icon counts, whether new
+mail shows on the desktop, how far back a mailbox is first fetched),
+Accounts, Rules, Fonts & Colors (the sizes of the list's and the message's
+text, a fixed-width font, colored quotes), Viewing (the layout,
+conversations, unread messages in bold, plain text), Composing (rich or
+plain text, the Undo Send delay, spelling as you type, a Bcc to yourself,
+quoting the message replied to) and Signatures (named signatures; a
+message starts with the one last chosen for its account).
 Every choice applies at once. Window > Activity shows what each account is doing, when it last
 checked and what went wrong.
 
