@@ -927,13 +927,46 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 
 - (NSUInteger)importFiles:(NSArray *)paths
 {
-	NSMutableArray *added = [NSMutableArray array];
+	NSMutableArray *found = [NSMutableArray array];
 	for (NSString *path in paths) {
-		NSData *data = [NSData dataWithContentsOfFile: path];
-		for (ABPerson *p in ABPeopleFromVCardData(data)) {
-			if ([self.book addRecord: p]) {
-				[added addObject: p];
+		[found addObjectsFromArray: ABPeopleFromVCardData([NSData dataWithContentsOfFile: path])];
+	}
+	/* cards the address book seems to have already: asked about, as importing the same file twice is easy */
+	NSArray *people = [self.book people];
+	NSMutableArray *copies = [NSMutableArray array];
+	for (ABPerson *p in found) {
+		if (ABPersonFindDuplicate(people, p) != nil) {
+			[copies addObject: p];
+		}
+	}
+	if ([copies count] > 0) {
+		NSAlert *a = [[NSAlert alloc] init];
+		NSUInteger n = [copies count];
+		[a setMessageText: n == 1 ? [NSString stringWithFormat: @"\u201c%@\u201d is already in your address book.",
+			ABPersonDisplayName(copies[0])] : [NSString stringWithFormat: @"%lu of these cards are already in your address book.",
+			(unsigned long)n]];
+		[a setInformativeText: @"A card with the same name or email address is there. Import the new cards only, or all of them?"];
+		[a addButtonWithTitle: @"Import New Cards"];
+		[a addButtonWithTitle: @"Cancel"];
+		[a addButtonWithTitle: @"Import All"];
+		NSInteger r = [a runModal];
+		if (r == NSAlertSecondButtonReturn) {
+			return 0;
+		}
+		if (r == NSAlertFirstButtonReturn) {
+			[found removeObjectsInArray: copies];
+			if ([found count] == 0) {
+				/* nothing new: show the cards already there */
+				ABPerson *first = ABPersonFindDuplicate(people, copies[0]);
+				[self selectPerson: first];
+				return 0;
 			}
+		}
+	}
+	NSMutableArray *added = [NSMutableArray array];
+	for (ABPerson *p in found) {
+		if ([self.book addRecord: p]) {
+			[added addObject: p];
 		}
 	}
 	if ([added count] == 0) {

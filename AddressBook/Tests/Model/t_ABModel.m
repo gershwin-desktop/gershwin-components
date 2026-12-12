@@ -89,6 +89,22 @@ int main(void)
 		[m addValue: @"nobody@example.com" withLabel: kABOtherLabel];
 		[anon setValue: m forProperty: kABEmailProperty];
 		PASS_EQUAL(ABPersonDisplayName(anon), @"nobody@example.com", "a card of no name goes by its email address");
+
+		ABPerson *jd = [[ABPerson alloc] init];
+		[jd setValue: @"jane" forProperty: kABFirstNameProperty];
+		[jd setValue: @"DOE" forProperty: kABLastNameProperty];
+		ABPerson *other = [[ABPerson alloc] init];
+		[other setValue: @"Max" forProperty: kABFirstNameProperty];
+		ABMutableMultiValue *om = [[ABMutableMultiValue alloc] init];
+		[om addValue: @"Nobody@Example.com" withLabel: kABWorkLabel];
+		[other setValue: om forProperty: kABEmailProperty];
+		ABPerson *blank = [[ABPerson alloc] init];
+		NSArray *known = [NSArray arrayWithObjects: q, anon, nil];
+		[q setValue: @0 forProperty: kABPersonFlags];
+		PASS(ABPersonFindDuplicate(known, jd) == q, "a card of the same name, whatever the case, is a duplicate");
+		PASS(ABPersonFindDuplicate(known, other) == anon, "so is one with the same email address");
+		PASS(ABPersonFindDuplicate(known, blank) == nil, "an empty card is nobody's duplicate");
+		PASS(ABPersonFindDuplicate([NSArray arrayWithObject: other], jd) == nil, "other names and addresses are not");
 		END_SET("names")
 
 		START_SET("groups")

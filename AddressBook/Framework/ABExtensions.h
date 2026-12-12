@@ -18,6 +18,10 @@ NSString *ABPersonDisplayName(ABPerson *person);
 /* The key the card list sorts by (last name first, or the company) */
 NSString *ABPersonSortName(ABPerson *person);
 
+/* The card of people that card is most likely a copy of: one with the same
+ * name (case ignored), or sharing an email address; nil if none */
+ABPerson *ABPersonFindDuplicate(NSArray *people, ABPerson *card);
+
 /* Every card of the vCards in data, none of them in an address book */
 NSArray *ABPeopleFromVCardData(NSData *data);
 

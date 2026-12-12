@@ -252,6 +252,47 @@ NSString *ABPersonSortName(ABPerson *person)
 	return [last length] > 0 ? [NSString stringWithFormat: @"%@ %@", last, first] : first;
 }
 
+/* first and last name folded, whatever order the card shows them in, or the company for a card of
+ * neither; nil for no name */
+static NSString *name_key(ABPerson *p)
+{
+	NSString *first = trimmed([p valueForProperty: kABFirstNameProperty] ?: @"");
+	NSString *last = trimmed([p valueForProperty: kABLastNameProperty] ?: @"");
+	if ([first length] > 0 || [last length] > 0) {
+		return ABFoldedString([NSString stringWithFormat: @"%@\n%@", first, last]);
+	}
+	NSString *company = trimmed([p valueForProperty: kABOrganizationProperty] ?: @"");
+	return [company length] > 0 ? ABFoldedString([@"\n\n" stringByAppendingString: company]) : nil;
+}
+
+static NSSet *email_keys(ABPerson *p)
+{
+	NSMutableSet *keys = [NSMutableSet set];
+	ABMultiValue *mails = [p valueForProperty: kABEmailProperty];
+	for (NSUInteger i = 0; i < [mails count]; i++) {
+		id a = [mails valueAtIndex: i];
+		if ([a isKindOfClass: [NSString class]] && [trimmed(a) length] > 0) {
+			[keys addObject: [trimmed(a) lowercaseString]];
+		}
+	}
+	return keys;
+}
+
+ABPerson *ABPersonFindDuplicate(NSArray *people, ABPerson *card)
+{
+	NSString *name = name_key(card);
+	NSSet *mails = email_keys(card);
+	for (ABPerson *p in people) {
+		if (p == card) {
+			continue;
+		}
+		if ((name != nil && [name isEqualToString: name_key(p)]) || [mails intersectsSet: email_keys(p)]) {
+			return p;
+		}
+	}
+	return nil;
+}
+
 NSArray *ABPeopleFromVCardData(NSData *data)
 {
 	NSMutableArray *people = [NSMutableArray array];
