@@ -461,9 +461,13 @@ static NSString *text_of_value(NSString *property, id value)
 	[b setButtonType: NSMomentaryChangeButton];
 	[b setAlignment: NSRightTextAlignment];
 	[b setFont: [NSFont boldSystemFontOfSize: 11]];
+	/* against the values, as a label of the column; an attributed title takes no alignment of the button */
+	NSMutableParagraphStyle *right = [[NSMutableParagraphStyle alloc] init];
+	[right setAlignment: NSRightTextAlignment];
 	NSAttributedString *t = [[NSAttributedString alloc] initWithString: title ?: @"" attributes: @{
 		NSFontAttributeName: [NSFont boldSystemFontOfSize: 11],
-		NSForegroundColorAttributeName: [NSColor disabledControlTextColor] }];
+		NSForegroundColorAttributeName: [NSColor disabledControlTextColor],
+		NSParagraphStyleAttributeName: right }];
 	[b setAttributedTitle: t];
 	[b setTarget: self];
 	[b setAction: @selector(showValueMenu:)];
