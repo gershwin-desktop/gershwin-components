@@ -28,19 +28,23 @@ main(void)
 	PASS_EQUAL([a imapHost], @"imap.gmail.com", "a Gmail address gets Gmail's IMAP server");
 	PASS_EQUAL([a smtpHost], @"smtp.gmail.com", "and Gmail's SMTP server");
 
-	PASS_EQUAL([MailAccount password: @"abcd efgh ijkl mnop" forEmail: @"jane@gmail.com"], @"abcdefghijklmnop",
+	PASS_EQUAL([MailAccount password: @"abcd efgh ijkl mnop" forEmail: @"jane@gmail.com" imapHost: nil], @"abcdefghijklmnop",
 	    "an app password copied with Google's spaces works");
-	PASS_EQUAL([MailAccount password: @" abcd efgh ijkl mnop\n" forEmail: @"jane@gmail.com"], @"abcdefghijklmnop",
+	PASS_EQUAL([MailAccount password: @" abcd efgh ijkl mnop\n" forEmail: @"jane@gmail.com" imapHost: nil], @"abcdefghijklmnop",
 	    "and with a line break picked up when copying");
-	PASS_EQUAL([MailAccount password: @"my pass word" forEmail: @"jane@example.org"], @"my pass word",
+	PASS_EQUAL([MailAccount password: @"my pass word" forEmail: @"jane@example.org" imapHost: nil], @"my pass word",
 	    "other accounts keep spaces in their passwords");
 
 	PASS([MailAccount gmailAdviceForError: @"[ALERT] Application-specific password required: https://support.google.com/accounts/answer/185833 (Failure)"] != nil,
 	    "Google asking for an app password gets advice");
 	PASS([MailAccount gmailAdviceForError: @"[AUTHENTICATIONFAILED] Invalid credentials (Failure)"] != nil,
 	    "a refused password gets advice");
-	PASS_EQUAL([MailAccount password: @"abcd\u00A0efgh\u200Bijkl mnop" forEmail: @"jane@gmail.com"], @"abcdefghijklmnop",
+	PASS_EQUAL([MailAccount password: @"abcd\u00A0efgh\u200Bijkl mnop" forEmail: @"jane@gmail.com" imapHost: nil], @"abcdefghijklmnop",
 	    "no-break and zero-width spaces copied from the browser go too");
+	PASS_EQUAL([MailAccount password: @"abcd efgh ijkl mnop" forEmail: @"jane@example.org" imapHost: @"imap.gmail.com"],
+	    @"abcdefghijklmnop", "a domain of one's own whose mail Google keeps gets the same treatment");
+	PASS([MailAccount isGoogleHosted: @"jane@example.org" imapHost: @" IMAP.Gmail.com "], "Google's server marks such a domain");
+	PASS(![MailAccount isGoogleHosted: @"jane@example.org" imapHost: @"imap.example.org"], "another server does not");
 	PASS([MailAccount gmailAppPasswordProblem: @"abcdefghijklmnop"] == nil, "16 letters can be an app password");
 	PASS([MailAccount gmailAppPasswordProblem: @"ABCDefghijklmnop"] == nil, "in either case");
 	PASS([[MailAccount gmailAppPasswordProblem: @"abcdefghijklmno"] rangeOfString: @"this one has 15"].location != NSNotFound,

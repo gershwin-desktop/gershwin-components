@@ -47,14 +47,21 @@ NSString *const MailAccountChanged = @"MailAccountChanged";
 	    ([domain isEqualToString: @"gmail.com"] || [domain isEqualToString: @"googlemail.com"]);
 }
 
++ (BOOL) isGoogleHosted: (NSString *)addr imapHost: (NSString *)host
+{
+	/* a domain of one's own can have its mail at Google; the server tells */
+	NSString *h = [[host stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]] lowercaseString];
+	return [self isGmail: addr] || [h hasSuffix: @"gmail.com"] || [h hasSuffix: @"googlemail.com"];
+}
+
 + (NSString *) gmailAppPasswordURL
 {
 	return @"https://myaccount.google.com/apppasswords";
 }
 
-+ (NSString *) password: (NSString *)password forEmail: (NSString *)addr
++ (NSString *) password: (NSString *)password forEmail: (NSString *)addr imapHost: (NSString *)host
 {
-	if (![self isGmail: addr] || password == nil) {
+	if (![self isGoogleHosted: addr imapHost: host] || password == nil) {
 		return password;
 	}
 	/* an app password is 16 letters; the spaces are only how Google shows it, and a copy from

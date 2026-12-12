@@ -214,6 +214,7 @@ centered(CGFloat w, CGFloat h)
 	[emailField setNextKeyView: passField];
 	[passField setNextKeyView: imapHost];
 	[imapHost setNextKeyView: imapPort];
+	[imapHost setDelegate: (id)self];
 	[imapPort setNextKeyView: imapUser];
 	[imapUser setNextKeyView: smtpHost];
 	[smtpHost setNextKeyView: smtpPort];
@@ -256,6 +257,11 @@ centered(CGFloat w, CGFloat h)
 /* the servers follow the address until the user changes them */
 - (void) controlTextDidChange: (NSNotification *)n
 {
+	/* Google's server for a domain of one's own: the app password advice and button */
+	if ([n object] == imapHost && !testing && [authPopup indexOfSelectedItem] == MailAuthPassword) {
+		[self updateAuth];
+		return;
+	}
 	if ([n object] != emailField)
 		return;
 	NSString *e = [emailField stringValue];
@@ -280,11 +286,17 @@ centered(CGFloat w, CGFloat h)
 	[self updateAuth];
 }
 
+/* Gmail or a domain of one's own at Google: an app password, 16 letters */
+- (BOOL) isGoogle
+{
+	return [MailAccount isGoogleHosted: [emailField stringValue] imapHost: [imapHost stringValue]];
+}
+
 /* OAuth: no password; what Sign In will do */
 - (void) updateAuth
 {
 	MailAuth a = (MailAuth)[authPopup indexOfSelectedItem];
-	BOOL gmail = [MailAccount isGmail: [emailField stringValue]];
+	BOOL gmail = [self isGoogle];
 	[passField setEnabled: a == MailAuthPassword];
 	[passField setEditable: a == MailAuthPassword];
 	[appPasswordButton setHidden: !(gmail && a == MailAuthPassword)];
@@ -317,7 +329,8 @@ centered(CGFloat w, CGFloat h)
 {
 	MailAccount *a = [MailAccount accountForEmail: [emailField stringValue]];
 	[a setFullName: [nameField stringValue]];
-	[a setPassword: [MailAccount password: [passField stringValue] forEmail: [emailField stringValue]]];
+	[a setPassword: [MailAccount password: [passField stringValue] forEmail: [emailField stringValue]
+	    imapHost: [imapHost stringValue]]];
 	[a setImapHost: [imapHost stringValue]];
 	[a setImapPort: [imapPort intValue]];
 	[a setImapUser: [imapUser stringValue]];
@@ -361,9 +374,9 @@ centered(CGFloat w, CGFloat h)
 		[self updateAuth];
 		return;
 	}
-	if (auth == MailAuthPassword && [MailAccount isGmail: [emailField stringValue]]) {
+	if (auth == MailAuthPassword && [self isGoogle]) {
 		NSString *problem = [MailAccount gmailAppPasswordProblem:
-		    [MailAccount password: [passField stringValue] forEmail: [emailField stringValue]]];
+		    [MailAccount password: [passField stringValue] forEmail: [emailField stringValue] imapHost: [imapHost stringValue]]];
 		if (problem != nil) {
 			[message setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
 			[message setStringValue: problem];
@@ -409,7 +422,7 @@ centered(CGFloat w, CGFloat h)
 				[self finish];
 			} else {
 				[message setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
-				NSString *advice = [a auth] == MailAuthPassword && [MailAccount isGmail: [a email]]
+				NSString *advice = [a auth] == MailAuthPassword && [MailAccount isGoogleHosted: [a email] imapHost: [a imapHost]]
 				    ? [MailAccount gmailAdviceForError: err] : nil;
 				[message setStringValue: advice ? advice : (err ? err : @"Cannot sign in.")];
 			}
