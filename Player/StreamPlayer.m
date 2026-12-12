@@ -474,6 +474,12 @@ static int interruptCallback(void *opaque)
         return;
     }
     AVCodecContext *ctx = avcodec_alloc_context3(codec);
+    if (ctx) {
+        // The decoder runs on one core unless told otherwise, and one core
+        // cannot keep up with 4K: let it use them all
+        ctx->thread_count = 0;
+        ctx->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
+    }
     if (!ctx || avcodec_parameters_to_context(ctx, par) < 0
         || avcodec_open2(ctx, codec, NULL) < 0) {
         NSLog(@"[StreamPlayer] cannot open video decoder");
