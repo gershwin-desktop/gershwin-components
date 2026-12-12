@@ -1,5 +1,6 @@
 /* MailWindow: the three-pane viewer (see MailWindow.h). */
 #import "MailWindow.h"
+#import "MailSort.h"
 #import "MailCompose.h"
 #import "MailUtil.h"
 #import "MailOutbox.h"
@@ -166,14 +167,15 @@ scroller_for(NSTableView *t, NSRect r)
 	[bar addSubview: searchField];
 	[cv addSubview: bar];
 
-	NSSplitView *split = [[[NSSplitView alloc] initWithFrame: NSMakeRect(0, 0, NSWidth(b), NSHeight(b) - BAR_H)] autorelease];
-	[split setVertical: YES];
-	[split setDelegate: self];
-	[split setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
-	CGFloat h = NSHeight([split bounds]);
+	outerSplit = [[NSSplitView alloc] initWithFrame: NSMakeRect(0, 0, NSWidth(b), NSHeight(b) - BAR_H)];
+	[outerSplit setVertical: YES];
+	[outerSplit setDelegate: self];
+	[outerSplit setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
+	CGFloat h = NSHeight([outerSplit bounds]);
 
 	/* pane 1: mailboxes and the status line */
 	MailSidebarPane *sp = [[[MailSidebarPane alloc] initWithFrame: NSMakeRect(0, 0, SIDEBAR_W, h)] autorelease];
+	sidebarPane = [sp retain];
 	sidebarCell = [[MailSidebarCell alloc] initTextCell: @""];
 	sidebar = [self makeTable: sidebarCell rowHeight: 26 sidebar: YES];
 	NSScrollView *ss = scroller_for(sidebar, NSMakeRect(0, STATUS_H, SIDEBAR_W, h - STATUS_H));
@@ -209,23 +211,29 @@ scroller_for(NSTableView *t, NSRect r)
 
 	/* pane 2: messages */
 	messageCell = [[MailMessageCell alloc] initTextCell: @""];
+	columnCell = [[MailColumnCell alloc] initTextCell: @""];
 	list = [self makeTable: messageCell rowHeight: 62 sidebar: NO];
-	[list setBackgroundColor: [NSColor whiteColor]];
 	[list setTarget: self];
 	[list setDoubleAction: @selector(listDoubleClicked:)];
+	[list setAutosaveName: @"MailMessageList"];
+	listHeader = [[NSTableHeaderView alloc] initWithFrame: NSMakeRect(0, 0, LIST_W, 18)];
 	childRows = [[NSMutableSet alloc] init];
 	stickyRows = [[NSMutableSet alloc] init];
-	NSScrollView *ls = scroller_for(list, NSMakeRect(0, 0, LIST_W, h));
+	listScroll = [scroller_for(list, NSMakeRect(0, 0, LIST_W, h)) retain];
 
 	/* pane 3: the message */
 	messageView = [[MailMessageView alloc] initWithFrame: NSMakeRect(0, 0, NSWidth(b) - SIDEBAR_W - LIST_W - 2, h)];
 
-	[split addSubview: sp];
-	[split addSubview: ls];
-	[split addSubview: messageView];
-	[split adjustSubviews];
-	[self layoutSplit: split keepFirst: YES];
-	[cv addSubview: split];
+	innerSplit = [[NSSplitView alloc] initWithFrame: NSMakeRect(0, 0, NSWidth(b) - SIDEBAR_W, h)];
+	[innerSplit setVertical: NO];
+	[innerSplit setDelegate: self];
+	[innerSplit setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
+
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	ASSIGN(sortKey, [d stringForKey: @"MailSortKey"] ? [d stringForKey: @"MailSortKey"] : MailSortDate);
+	sortAscending = [d boolForKey: @"MailSortAscending"];
+	[self arrangePanes: ![[d stringForKey: @"MailLayout"] isEqualToString: @"widescreen"]];
+	[cv addSubview: outerSplit];
 
 	NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
 	[nc addObserver: self selector: @selector(mailboxesChanged:) name: MailMailboxesChanged object: nil];
@@ -251,6 +259,8 @@ scroller_for(NSTableView *t, NSRect r)
 	[searchField release]; [searchText release]; [serverHits release]; [expanded release]; [childRows release];
 	[stickyRows release];
 	[undo release]; [undoBar release]; [undoLabel release]; [sidebarScroll release];
+	[outerSplit release]; [innerSplit release]; [sidebarPane release]; [listScroll release]; [columnCell release];
+	[listHeader release]; [sortKey release];
 	[super dealloc];
 }
 
@@ -262,21 +272,253 @@ scroller_for(NSTableView *t, NSRect r)
 	[self reloadSidebar];
 }
 
-/* ---- split view: fixed sidebar and list widths ---- */
+/* ---- the panes ---- */
 
+/* the list's columns: one drawn row in widescreen, the classic columns with their header otherwise */
+- (void) configureList
+{
+	NSEnumerator *e = [[[[list tableColumns] copy] autorelease] objectEnumerator];
+	NSTableColumn *c;
+	while ((c = [e nextObject]) != nil) {
+		[list removeTableColumn: c];
+	}
+	if (!classic) {
+		c = [[[NSTableColumn alloc] initWithIdentifier: @"main"] autorelease];
+		[c setDataCell: messageCell];
+		[c setEditable: NO];
+		[c setResizingMask: NSTableColumnAutoresizingMask];
+		[list addTableColumn: c];
+		[list setHeaderView: nil];
+		[list setRowHeight: 62];
+		[list setUsesAlternatingRowBackgroundColors: NO];
+		[list setBackgroundColor: [NSColor whiteColor]];
+		[list sizeLastColumnToFit];
+		return;
+	}
+	/* identifier, title, width, whether it takes the spare width */
+	static const struct { NSString *const *ident; NSString *title; CGFloat width; BOOL flexible; } cols[] = {
+		{ &MailSortStatus, @"", 20, NO },
+		{ &MailSortFlag, @"", 20, NO },
+		{ &MailSortAttachment, @"", 20, NO },
+		{ &MailSortFrom, @"From", 170, NO },
+		{ &MailSortSubject, @"Subject", 300, YES },
+		{ &MailSortDate, @"Date Received", 150, NO },
+	};
+	unsigned i;
+	for (i = 0; i < sizeof(cols) / sizeof(cols[0]); i++) {
+		c = [[[NSTableColumn alloc] initWithIdentifier: *cols[i].ident] autorelease];
+		[c setDataCell: columnCell];
+		[c setEditable: NO];
+		[[c headerCell] setStringValue: cols[i].title];
+		[c setWidth: cols[i].width];
+		if (cols[i].width <= 20) {
+			/* the marks: as narrow as their glyphs, not to be squeezed */
+			[c setMinWidth: 20];
+			[c setMaxWidth: 20];
+			[c setResizingMask: NSTableColumnNoResizing];
+		} else {
+			[c setMinWidth: 60];
+			[c setResizingMask: cols[i].flexible ? (NSTableColumnAutoresizingMask | NSTableColumnUserResizingMask)
+			    : NSTableColumnUserResizingMask];
+		}
+		[list addTableColumn: c];
+	}
+	[list setHeaderView: listHeader];
+	[list setRowHeight: MAIL_COLUMN_ROW_HEIGHT];
+	[list setUsesAlternatingRowBackgroundColors: YES];
+	[list setAutosaveTableColumns: YES];
+	[self updateColumnTitles];
+	[self updateSortIndicator];
+}
+
+/* in Sent and Drafts the From column shows the recipients */
+- (BOOL) listShowsRecipients
+{
+	NSString *sp = [current special];
+	return [sp isEqualToString: @"sent"] || [sp isEqualToString: @"drafts"] || [current mbid] == MailOutboxID;
+}
+
+- (void) updateColumnTitles
+{
+	NSTableColumn *c = [list tableColumnWithIdentifier: MailSortFrom];
+	[[c headerCell] setStringValue: [self listShowsRecipients] ? @"To" : @"From"];
+	[listHeader setNeedsDisplay: YES];
+}
+
+/* the sort direction in the sorted column's header: a small gray triangle, up for ascending (the gui library has no
+ * image of its own for it) */
+static NSImage *
+sort_indicator(BOOL ascending)
+{
+	static NSImage *images[2];
+	NSImage *i = images[ascending ? 1 : 0];
+	if (i == nil) {
+		NSBezierPath *p = [NSBezierPath bezierPath];
+		i = [[NSImage alloc] initWithSize: NSMakeSize(9, 8)];
+		[i lockFocus];
+		if (ascending) {
+			[p moveToPoint: NSMakePoint(0.5, 1.5)];
+			[p lineToPoint: NSMakePoint(8.5, 1.5)];
+			[p lineToPoint: NSMakePoint(4.5, 7)];
+		} else {
+			[p moveToPoint: NSMakePoint(0.5, 7)];
+			[p lineToPoint: NSMakePoint(8.5, 7)];
+			[p lineToPoint: NSMakePoint(4.5, 1.5)];
+		}
+		[p closePath];
+		[[NSColor colorWithCalibratedWhite: 0.30 alpha: 1] set];
+		[p fill];
+		[i unlockFocus];
+		images[ascending ? 1 : 0] = i;
+	}
+	return i;
+}
+
+- (void) updateSortIndicator
+{
+	NSEnumerator *e = [[list tableColumns] objectEnumerator];
+	NSTableColumn *c;
+	while ((c = [e nextObject]) != nil) {
+		BOOL on = [[c identifier] isEqual: sortKey];
+		[list setIndicatorImage: on ? sort_indicator(sortAscending) : nil inTableColumn: c];
+		if (on) {
+			[list setHighlightedTableColumn: c];
+		}
+	}
+	[listHeader setNeedsDisplay: YES];
+}
+
+/* puts the list and the message into the window as the layout has them, keeping the sidebar's width */
+- (void) arrangePanes: (BOOL)useClassic
+{
+	CGFloat sideW = [[outerSplit subviews] count] ? NSWidth([sidebarPane frame]) : SIDEBAR_W;
+	classic = useClassic;
+	[sidebarPane retain];
+	[listScroll retain];
+	[messageView retain];
+	[sidebarPane removeFromSuperview];
+	[listScroll removeFromSuperview];
+	[messageView removeFromSuperview];
+	[innerSplit removeFromSuperview];
+	[outerSplit addSubview: sidebarPane];
+	if (classic) {
+		[innerSplit addSubview: listScroll];
+		[innerSplit addSubview: messageView];
+		[outerSplit addSubview: innerSplit];
+	} else {
+		/* beside the message the list has its own width again, not the classic one across the window */
+		[listScroll setFrameSize: NSMakeSize(LIST_W, NSHeight([outerSplit bounds]))];
+		[outerSplit addSubview: listScroll];
+		[outerSplit addSubview: messageView];
+	}
+	[sidebarPane release];
+	[listScroll release];
+	[messageView release];
+	[sidebarPane setFrameSize: NSMakeSize(sideW, NSHeight([outerSplit bounds]))];
+	[self configureList];
+	[self layoutSplit: outerSplit keepFirst: NO];
+	if (classic) {
+		[self layoutSplit: innerSplit keepFirst: YES];
+	}
+	[outerSplit setNeedsDisplay: YES];
+	[list reloadData];
+}
+
+- (BOOL) usesClassicLayout { return classic; }
+- (NSString *) sortKey { return sortKey; }
+
+- (void) useClassicLayout: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setObject: @"classic" forKey: @"MailLayout"];
+	if (!classic) {
+		[self arrangePanes: YES];
+	}
+}
+
+- (void) useWidescreenLayout: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setObject: @"widescreen" forKey: @"MailLayout"];
+	if (classic) {
+		[self arrangePanes: NO];
+	}
+}
+
+/* View > Sort By, and a click on a column's header: the same key again turns the order around */
+- (void) sortByKey: (NSString *)key
+{
+	if ([key isEqualToString: sortKey]) {
+		sortAscending = !sortAscending;
+	} else {
+		ASSIGN(sortKey, key);
+		/* dates newest first, the marks marked first, names A to Z */
+		sortAscending = ![key isEqualToString: MailSortDate];
+	}
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	[d setObject: sortKey forKey: @"MailSortKey"];
+	[d setBool: sortAscending forKey: @"MailSortAscending"];
+	[self updateSortIndicator];
+	[self reloadMessages];
+}
+
+- (void) sortBy: (id)sender
+{
+	[self sortByKey: [sender representedObject]];
+}
+
+- (void) tableView: (NSTableView *)t didClickTableColumn: (NSTableColumn *)c
+{
+	if (t == list) {
+		[self sortByKey: [c identifier]];
+	}
+}
+
+- (NSArray *) sorted: (NSArray *)rows
+{
+	if ([sortKey isEqualToString: MailSortDate] && !sortAscending) {
+		return rows;	/* the index's own order */
+	}
+	return MailSortedMessages(rows, sortKey, sortAscending);
+}
+
+/* the sidebar keeps its width; widescreen's list too, and classic's list its height */
 - (void) layoutSplit: (NSSplitView *)sv keepFirst: (BOOL)keep
 {
 	NSArray *v = [sv subviews];
-	if ([v count] != 3)
-		return;
 	NSRect b = [sv bounds];
 	CGFloat d = [sv dividerThickness];
-	CGFloat w0 = NSWidth([[v objectAtIndex: 0] frame]), w1 = NSWidth([[v objectAtIndex: 1] frame]);
+	if (sv == innerSplit) {
+		if ([v count] != 2) {
+			return;
+		}
+		CGFloat h0 = NSHeight([[v objectAtIndex: 0] frame]);
+		if (keep) {
+			CGFloat saved = [[NSUserDefaults standardUserDefaults] floatForKey: @"MailListHeight"];
+			h0 = saved > 0 ? saved : floor(NSHeight(b) * 0.4);
+		}
+		h0 = MAX(80, MIN(h0, NSHeight(b) - d - 120));
+		CGFloat h1 = MAX(0, NSHeight(b) - h0 - d);
+		BOOL flip = [sv isFlipped];
+		[[v objectAtIndex: 0] setFrame: NSMakeRect(0, flip ? 0 : h1 + d, NSWidth(b), h0)];
+		[[v objectAtIndex: 1] setFrame: NSMakeRect(0, flip ? h0 + d : 0, NSWidth(b), h1)];
+		return;
+	}
+	CGFloat w0 = NSWidth([[v objectAtIndex: 0] frame]);
 	if (keep) {
 		w0 = SIDEBAR_W;
-		w1 = LIST_W;
 	}
 	w0 = MAX(140, MIN(w0, 320));
+	if ([v count] == 2) {
+		[[v objectAtIndex: 0] setFrame: NSMakeRect(0, 0, w0, NSHeight(b))];
+		[[v objectAtIndex: 1] setFrame: NSMakeRect(w0 + d, 0, MAX(0, NSWidth(b) - w0 - d), NSHeight(b))];
+		return;
+	}
+	if ([v count] != 3) {
+		return;
+	}
+	CGFloat w1 = NSWidth([[v objectAtIndex: 1] frame]);
+	if (keep || w1 < 1) {
+		w1 = LIST_W;
+	}
 	w1 = MAX(220, MIN(w1, NSWidth(b) - w0 - 2 * d - 240));
 	CGFloat w2 = MAX(0, NSWidth(b) - w0 - w1 - 2 * d);
 	[[v objectAtIndex: 0] setFrame: NSMakeRect(0, 0, w0, NSHeight(b))];
@@ -289,17 +531,30 @@ scroller_for(NSTableView *t, NSRect r)
 	[self layoutSplit: sv keepFirst: NO];
 }
 
+- (void) splitViewDidResizeSubviews: (NSNotification *)n
+{
+	/* the list's height, as the user dragged it, for the next window */
+	if ([n object] == innerSplit && [[innerSplit subviews] count] == 2) {
+		[[NSUserDefaults standardUserDefaults] setFloat: NSHeight([[[innerSplit subviews] objectAtIndex: 0] frame])
+		    forKey: @"MailListHeight"];
+	}
+}
+
 - (CGFloat) splitView: (NSSplitView *)sv constrainMinCoordinate: (CGFloat)p ofSubviewAt: (NSInteger)i
 {
+	if (sv == innerSplit) {
+		return 80;
+	}
 	return i == 0 ? 140 : NSMaxX([[[sv subviews] objectAtIndex: 0] frame]) + 220;
 }
 
 - (CGFloat) splitView: (NSSplitView *)sv constrainMaxCoordinate: (CGFloat)p ofSubviewAt: (NSInteger)i
 {
+	if (sv == innerSplit) {
+		return NSHeight([sv bounds]) - 120;
+	}
 	return i == 0 ? 320 : NSWidth([sv bounds]) - 240;
 }
-
-/* ---- data ---- */
 
 - (MailSession *) sessionForAccount: (NSString *)ident
 {
@@ -475,10 +730,10 @@ scroller_for(NSTableView *t, NSRect r)
 	if ([current mbid] == MailOutboxID)
 		return [self outboxRows];
 	if ([current mbid] == MailFollowUpID)
-		return [store messagesWithMessageIDs: [[MailLater shared] dueFollowUps]];
+		return [self sorted: [store messagesWithMessageIDs: [[MailLater shared] dueFollowUps]]];
 	if ([current mbid] <= MailSavedSearchBase) {	/* a saved search, narrowed by the search field */
 		NSString *q = searchText ? [NSString stringWithFormat: @"%@ %@", [current name], searchText] : [current name];
-		return [store searchMailbox: MailEverywhereID text: q alsoUids: nil limit: LIST_LIMIT];
+		return [self sorted: [store searchMailbox: MailEverywhereID text: q alsoUids: nil limit: LIST_LIMIT]];
 	}
 	if ([current mbid] == MailUnreadID && searchText == nil) {
 		/* what was read here stays until the mailbox is left */
@@ -496,17 +751,17 @@ scroller_for(NSTableView *t, NSRect r)
 				if (sm != nil && ([sm flags] & MailFlagDeleted) == 0)
 					[r addObject: sm];
 			}
-		[r sortUsingComparator: ^NSComparisonResult(id a, id b) { return [[b date] compare: [a date]]; }];
+		[r setArray: MailSortedMessages(r, sortKey, sortAscending)];
 		ue = [r objectEnumerator];
 		while ((um = [ue nextObject]) != nil)
 			[stickyRows addObject: [NSNumber numberWithLongLong: [um rowid]]];
 		return r;
 	}
 	if (searchText != nil)
-		return [store searchMailbox: [current mbid] text: searchText alsoUids: serverHits limit: LIST_LIMIT];
+		return [self sorted: [store searchMailbox: [current mbid] text: searchText alsoUids: serverHits limit: LIST_LIMIT]];
 	if (![self showsConversations])
-		return [store messagesInMailbox: [current mbid] limit: LIST_LIMIT];
-	NSArray *heads = [store conversationsInMailbox: [current mbid] limit: LIST_LIMIT];
+		return [self sorted: [store messagesInMailbox: [current mbid] limit: LIST_LIMIT]];
+	NSArray *heads = [self sorted: [store conversationsInMailbox: [current mbid] limit: LIST_LIMIT]];
 	if (expanded == nil)
 		return heads;
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity: [heads count] + 8];
@@ -602,6 +857,7 @@ scroller_for(NSTableView *t, NSRect r)
 		[searchField setStringValue: @""];
 	}
 	loadingOlder = NO;
+	[self updateColumnTitles];
 	[list deselectAll: nil];
 	DESTROY(messages);
 	[self reloadMessages];
@@ -698,8 +954,13 @@ scroller_for(NSTableView *t, NSRect r)
 	else if (t == list && r < (NSInteger)[messages count]) {
 		MailMessageInfo *m = [messages objectAtIndex: r];
 		BOOL child = [childRows containsObject: [NSNumber numberWithLongLong: [m rowid]]];
-		[(MailMessageCell *)cell setMessage: m selected: [t isRowSelected: r] child: child
-		    count: [self showsConversations] && !child ? [m threadCount] : 1];
+		int n = [self showsConversations] && !child ? [m threadCount] : 1;
+		if (classic) {
+			[(MailColumnCell *)cell setMessage: m column: [c identifier] selected: [t isRowSelected: r] child: child
+			    count: n recipients: [self listShowsRecipients]];
+		} else {
+			[(MailMessageCell *)cell setMessage: m selected: [t isRowSelected: r] child: child count: n];
+		}
 		/* the end of the list is in view: fetch what came before the first sync's 30 days */
 		if (r == (NSInteger)[messages count] - 1 && searchText == nil)
 			[self performSelector: @selector(loadOlderIfNeeded) withObject: nil afterDelay: 0];

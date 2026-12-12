@@ -32,6 +32,8 @@ NSString *MailEncodeHeader(NSString *s);
 NSString *MailListDate(NSDate *d);
 /* "Saturday 7 November 2026 at 9:41" for the message header */
 NSString *MailLongDate(NSDate *d);
+/* the Date Received column: "Today 9:41 PM", "Yesterday 9:41 PM", else the short date and the time */
+NSString *MailColumnDate(NSDate *d);
 /* "12 KB" */
 NSString *MailByteSize(unsigned long long n);
 

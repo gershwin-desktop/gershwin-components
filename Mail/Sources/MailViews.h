@@ -33,6 +33,24 @@
 - (void) setMessage: (MailMessageInfo *)m selected: (BOOL)s child: (BOOL)c count: (int)n;
 @end
 
+/* one column of a message row in the classic list (identifiers from MailSort.h): the unread dot or the replied
+ * arrow, the flag, the paperclip, the sender (the recipients in Sent and Drafts), the subject (a conversation's with
+ * its count), the date received */
+@interface MailColumnCell : NSCell
+{
+	MailMessageInfo *msg;
+	NSString *column;
+	BOOL selected, child, recipients;
+	int count;
+}
+- (void) setMessage: (MailMessageInfo *)m column: (NSString *)c selected: (BOOL)s child: (BOOL)ch count: (int)n
+        recipients: (BOOL)r;
+@end
+
+/* the row height and font of the classic list */
+#define MAIL_COLUMN_ROW_HEIGHT 19.0
+NSFont *MailColumnFont(void);
+
 @interface MailAttachmentButton : NSButton
 {
 	MailAttachment *attachment;

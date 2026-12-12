@@ -37,6 +37,7 @@ MAIL_SOURCES = \
 	MailSnooze.m \
 	MailSpell.m \
 	MailStore.m \
+	MailSort.m \
 	MailUtil.m \
 	MailViews.m \
 	MailWindow.m

@@ -35,6 +35,16 @@ main(void)
 	PASS([s hasSuffix: @"M"], "a message of today has its time: %s", [s UTF8String]);
 	PASS_EQUAL(MailListDate(nil), @"", "no date is empty");
 
+	/* the Date Received column: the day and always the time */
+	s = MailColumnDate(d);
+	PASS([s hasPrefix: @"12/4/25 "] && [s rangeOfString: @"11:28"].location != NSNotFound,
+	    "an older message has its date and time: %s", [s UTF8String]);
+	s = MailColumnDate([NSDate dateWithTimeIntervalSinceNow: -60]);
+	PASS([s hasPrefix: @"Today "] && [s hasSuffix: @"M"], "a message of today says Today and its time: %s", [s UTF8String]);
+	s = MailColumnDate([NSDate dateWithTimeIntervalSinceNow: -86400]);
+	PASS([s hasPrefix: @"Yesterday "], "a message of yesterday says Yesterday: %s", [s UTF8String]);
+	PASS_EQUAL(MailColumnDate(nil), @"", "no date is empty in the column too");
+
 	[pool release];
 	return 0;
 }

@@ -1,5 +1,6 @@
 /* MailViews: sidebar and message-list rows, the message pane (see MailViews.h). */
 #import "MailViews.h"
+#import "MailSort.h"
 #import "MailUtil.h"
 #import "MailDisplayText.h"
 #import "MailOAuth.h"
@@ -363,6 +364,111 @@ mailbox_icon(MailMailbox *m)
 		    dim, NSForegroundColorAttributeName, nil];
 		[MailFittedString(sn, na, right - left) drawAtPoint: NSMakePoint(left, flipped ? y + 35 : NSMaxY(f) - y - 50)];
 	}
+}
+
+@end
+
+/* ---- classic list columns ---- */
+
+NSFont *
+MailColumnFont(void)
+{
+	return [NSFont systemFontOfSize: 12];
+}
+
+@implementation MailColumnCell
+
+- (id) copyWithZone: (NSZone *)z
+{
+	MailColumnCell *c = [super copyWithZone: z];
+	c->msg = [msg retain];
+	c->column = [column retain];
+	return c;
+}
+
+- (void) dealloc { [msg release]; [column release]; [super dealloc]; }
+
+- (void) setMessage: (MailMessageInfo *)m column: (NSString *)c selected: (BOOL)s child: (BOOL)ch count: (int)n
+        recipients: (BOOL)r
+{
+	ASSIGN(msg, m);
+	ASSIGN(column, c);
+	selected = s;
+	child = ch;
+	count = n;
+	recipients = r;
+}
+
+/* a small glyph, centered in the column */
+static void
+draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
+{
+	NSRect r = NSMakeRect(floor(NSMidX(f) - side / 2), floor(NSMidY(f) - side / 2), side, side);
+	[MailIcon(icon) drawInRect: r fromRect: NSZeroRect operation: NSCompositeSourceOver fraction: fraction
+	    respectFlipped: YES hints: nil];
+}
+
+- (void) drawWithFrame: (NSRect)f inView: (NSView *)v
+{
+	NSColor *fg = selected ? [NSColor whiteColor] : [NSColor blackColor];
+	if (msg == nil) {
+		return;
+	}
+	if ([column isEqualToString: MailSortStatus]) {
+		if ([msg isUnread] || (count > 1 && [msg threadUnread] > 0)) {
+			/* the unread dot, as the lists of the time had it: a blue ball */
+			[(selected ? [NSColor whiteColor] : accent()) set];
+			[[NSBezierPath bezierPathWithOvalInRect: NSMakeRect(floor(NSMidX(f) - 4), floor(NSMidY(f) - 4), 8, 8)] fill];
+		} else if ([msg flags] & MailFlagAnswered) {
+			draw_mark(@"tb-reply-normal", f, 11, selected ? 0.9 : 0.55);
+		}
+		return;
+	}
+	if ([column isEqualToString: MailSortFlag]) {
+		if ([msg flags] & MailFlagFlagged) {
+			draw_mark(selected ? @"sb-flag-sel" : @"sb-flag", f, 12, 1);
+		}
+		return;
+	}
+	if ([column isEqualToString: MailSortAttachment]) {
+		if ([msg hasAttachment]) {
+			draw_mark(selected ? @"sb-attachment-sel" : @"sb-attachment", f, 12, 0.8);
+		}
+		return;
+	}
+
+	NSString *text;
+	NSColor *color = fg;
+	CGFloat inset = 4;
+	if ([column isEqualToString: MailSortFrom]) {
+		/* in Drafts and Sent the recipients matter */
+		text = recipients || [msg isDraft] ? ([[msg to] length] ? [msg to] : @"Draft") : [msg sender];
+		if (child) {
+			inset += 12;	/* a message of the opened conversation, under its newest */
+		}
+	} else if ([column isEqualToString: MailSortSubject]) {
+		text = [[msg subject] length] ? [msg subject] : @"(no subject)";
+	} else {
+		text = MailColumnDate([msg date]);
+	}
+	NSDictionary *a = [NSDictionary dictionaryWithObjectsAndKeys: MailColumnFont(), NSFontAttributeName,
+	    color, NSForegroundColorAttributeName, nil];
+	CGFloat right = NSMaxX(f) - 4;
+	if (count > 1 && [column isEqualToString: MailSortSubject]) {
+		/* a conversation: its message count in a gray pill at the end of the subject */
+		NSDictionary *ca = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 10], NSFontAttributeName,
+		    selected ? accent() : [NSColor whiteColor], NSForegroundColorAttributeName, nil];
+		NSAttributedString *cs = [[[NSAttributedString alloc] initWithString: [NSString stringWithFormat: @"%d", count]
+		    attributes: ca] autorelease];
+		NSSize csz = [cs size];
+		NSRect pill = NSMakeRect(right - csz.width - 10, floor(NSMidY(f) - 7), csz.width + 10, 14);
+		[(selected ? [NSColor whiteColor] : [NSColor colorWithCalibratedWhite: 0.62 alpha: 1]) set];
+		[[NSBezierPath bezierPathWithRoundedRect: pill xRadius: 7 yRadius: 7] fill];
+		[cs drawAtPoint: NSMakePoint(NSMinX(pill) + 5, NSMinY(pill) + (14 - csz.height) / 2)];
+		right = NSMinX(pill) - 6;
+	}
+	NSAttributedString *as = MailFittedString(text, a, right - NSMinX(f) - inset);
+	[as drawAtPoint: NSMakePoint(NSMinX(f) + inset, floor(NSMidY(f) - [as size].height / 2))];
 }
 
 @end

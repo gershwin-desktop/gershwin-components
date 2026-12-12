@@ -33,6 +33,15 @@
 	NSView *undoBar;		/* Undo Send */
 	NSTextField *undoLabel;
 	NSScrollView *sidebarScroll;
+	/* the panes: classic has the list above the message, widescreen beside it */
+	BOOL classic;
+	NSSplitView *outerSplit, *innerSplit;
+	NSView *sidebarPane;
+	NSScrollView *listScroll;
+	MailColumnCell *columnCell;
+	NSTableHeaderView *listHeader;
+	NSString *sortKey;		/* a MailSort key */
+	BOOL sortAscending;
 }
 - (id) initWithSessions: (NSArray *)s;
 - (void) setSessions: (NSArray *)s;
@@ -68,5 +77,10 @@
 - (void) renameMailbox: (id)sender;
 - (void) deleteMailbox: (id)sender;
 + (BOOL) organizesByConversation;
+- (void) useClassicLayout: (id)sender;
+- (void) useWidescreenLayout: (id)sender;
+- (void) sortBy: (id)sender;		/* the sender's representedObject is the key */
+- (BOOL) usesClassicLayout;
+- (NSString *) sortKey;
 - (BOOL) validateAction: (SEL)a;
 @end

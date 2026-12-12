@@ -1,8 +1,9 @@
 # Mail
 
-Mail reads and sends your mail. It shows your mailboxes, the messages of the
-selected mailbox and the selected message side by side, and works with any
-IMAP and SMTP account.
+Mail reads and sends your mail. It shows your mailboxes beside the messages
+of the selected mailbox, in sortable columns over the selected message (or,
+in the widescreen layout of the View menu, all three side by side), and
+works with any IMAP and SMTP account.
 
 ## What it does
 
@@ -83,7 +84,8 @@ Otherwise, or to use other clients, set client IDs you register yourself
 ## Defaults
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
-`MailSyncDays` (30), `MailConversations`, `MailComposeRich`,
+`MailLayout` (`classic` or `widescreen`), `MailSortKey` and
+`MailSortAscending` (the list's order), `MailSyncDays` (30), `MailConversations`, `MailComposeRich`,
 `MailUndoSendDelay` (5 seconds; 0 sends at once), `MailPreferPlainText`,
 `MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
 `MailDebug` (logs the IMAP and SMTP conversation, passwords left out; also

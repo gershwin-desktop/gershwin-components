@@ -234,6 +234,27 @@ MailListDate(NSDate *d)
 }
 
 NSString *
+MailColumnDate(NSDate *d)
+{
+	if (d == nil) {
+		return @"";
+	}
+	NSCalendar *cal = calendar();
+	unsigned units = NSYearCalendarUnit | NSMonthCalendarUnit | NSDayCalendarUnit;
+	NSDate *da = [cal dateFromComponents: [cal components: units fromDate: d]];
+	NSDate *db = [cal dateFromComponents: [cal components: units fromDate: [NSDate date]]];
+	NSInteger days = (NSInteger)floor(([db timeIntervalSinceReferenceDate] - [da timeIntervalSinceReferenceDate]) / 86400.0 + 0.5);
+	NSString *time = [formatter(NSDateFormatterNoStyle, NSDateFormatterShortStyle) stringFromDate: d];
+	if (days == 0) {
+		return [@"Today " stringByAppendingString: time];
+	}
+	if (days == 1) {
+		return [@"Yesterday " stringByAppendingString: time];
+	}
+	return [NSString stringWithFormat: @"%@ %@", [formatter(NSDateFormatterShortStyle, NSDateFormatterNoStyle) stringFromDate: d], time];
+}
+
+NSString *
 MailLongDate(NSDate *d)
 {
 	if (d == nil) {

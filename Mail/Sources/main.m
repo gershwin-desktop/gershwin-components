@@ -20,6 +20,7 @@
 #import "MailSession.h"
 #import "MailStore.h"
 #import "MailWindow.h"
+#import "MailSort.h"
 #import "MailUtil.h"
 
 /* Exceptions raised inside the event loop are reported through an NSAlert that this theme suppresses when the text
@@ -286,6 +287,9 @@ static NSString *volatile heartbeatMode;
 - (void) labelAs: (id)s { [viewer labelAs: s]; }
 - (void) stopReminding: (id)s { [viewer stopReminding: s]; }
 - (void) toggleBlock: (id)s { [viewer toggleBlock: s]; }
+- (void) useClassicLayout: (id)s { [viewer useClassicLayout: s]; }
+- (void) useWidescreenLayout: (id)s { [viewer useWidescreenLayout: s]; }
+- (void) sortBy: (id)s { [viewer sortBy: s]; }
 
 - (void) showRules: (id)sender
 {
@@ -308,6 +312,14 @@ static NSString *volatile heartbeatMode;
 	if (a == @selector(toggleConversations:)) {
 		[i setState: [MailWindow organizesByConversation] ? NSOnState : NSOffState];
 		return YES;
+	}
+	if (a == @selector(useClassicLayout:) || a == @selector(useWidescreenLayout:)) {
+		[i setState: ([viewer usesClassicLayout] == (a == @selector(useClassicLayout:))) ? NSOnState : NSOffState];
+		return viewer != nil;
+	}
+	if (a == @selector(sortBy:)) {
+		[i setState: [[i representedObject] isEqual: [viewer sortKey]] ? NSOnState : NSOffState];
+		return viewer != nil;
 	}
 	if (a == @selector(focusSearch:))
 		return viewer != nil;
@@ -372,6 +384,23 @@ static NSString *volatile heartbeatMode;
 	[main setSubmenu: m forItem: add_item(main, @"Format", NULL, nil, nil)]; [m release];
 
 	m = [[NSMenu alloc] initWithTitle: @"View"];
+	add_item(m, @"Classic Layout", @selector(useClassicLayout:), nil, self);
+	add_item(m, @"Widescreen Layout", @selector(useWidescreenLayout:), nil, self);
+	[m addItem: [NSMenuItem separatorItem]];
+	{
+		/* the list's columns, as a click on a header sorts */
+		static const struct { NSString *title; NSString *const *key; } sorts[] = {
+			{ @"Date Received", &MailSortDate }, { @"From", &MailSortFrom }, { @"Subject", &MailSortSubject },
+			{ @"Flags", &MailSortFlag }, { @"Attachments", &MailSortAttachment }, { @"Unread", &MailSortStatus },
+		};
+		NSMenu *sm = [[NSMenu alloc] initWithTitle: @"Sort By"];
+		unsigned k;
+		for (k = 0; k < sizeof(sorts) / sizeof(sorts[0]); k++) {
+			[add_item(sm, sorts[k].title, @selector(sortBy:), nil, self) setRepresentedObject: *sorts[k].key];
+		}
+		[m setSubmenu: sm forItem: add_item(m, @"Sort By", NULL, nil, nil)];
+		[sm release];
+	}
 	add_item(m, @"Organize by Conversation", @selector(toggleConversations:), nil, self);
 	[main setSubmenu: m forItem: add_item(main, @"View", NULL, nil, nil)]; [m release];
 
