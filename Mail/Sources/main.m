@@ -383,6 +383,7 @@ static NSString *volatile heartbeatMode;
 - (void) focusSearch: (id)s { [viewer focusSearch: s]; }
 - (void) toggleConversations: (id)s { [viewer toggleConversations: s]; }
 - (void) editDraft: (id)s { [viewer editDraft: s]; }
+- (void) sendAgain: (id)s { [viewer sendAgain: s]; }
 - (void) moveTo: (id)s { [viewer moveTo: s]; }
 - (void) applyRules: (id)s { [viewer applyRules: s]; }
 - (void) showSource: (id)s { [viewer showSource: s]; }
@@ -624,6 +625,7 @@ add_separator(NSMenu *m)
 	add_item(m, @"Forward as Attachment", @selector(forwardAsAttachment:), nil, self);
 	add_item(m, @"Redirect", @selector(redirect:), @"E", self);
 	add_item(m, @"Edit Draft", @selector(editDraft:), @"e", self);
+	add_item(m, @"Send Again", @selector(sendAgain:), nil, self);
 	add_item(m, @"Send Now", @selector(sendNow:), nil, self);
 	add_separator(m);
 	add_item(m, @"Mark as Read/Unread", @selector(toggleRead:), @"U", self);

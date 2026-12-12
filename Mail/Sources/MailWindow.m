@@ -1497,6 +1497,15 @@ sort_indicator(BOOL ascending)
 	}
 }
 
+- (void) sendAgain: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	if (m == nil || parsed == nil || [[messageView message] rowid] != [m rowid]) {
+		return;	/* still downloading: the next try works */
+	}
+	[MailCompose sendAgain: m parsed: parsed session: [self sessionForMessage: m] sessions: sessions];
+}
+
 - (void) editDraft: (id)sender
 {
 	MailMessageInfo *m = [self selectedMessage];
@@ -1699,6 +1708,8 @@ sort_indicator(BOOL ascending)
 		return current != nil && ![self showingAllInboxes] && !loadingOlder && [[self currentSession] hasOlderMessagesIn: current];
 	if (a == @selector(editDraft:))
 		return [[self selectedMessage] isDraft] && parsed != nil;
+	if (a == @selector(sendAgain:))
+		return [self selectedMessage] != nil && parsed != nil && [[current special] isEqualToString: @"sent"];
 	return YES;
 }
 

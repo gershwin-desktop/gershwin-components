@@ -57,6 +57,8 @@
 + (MailCompose *) forwardAsAttachments: (NSArray *)msgs raws: (NSArray *)raws session: (MailSession *)s sessions: (NSArray *)all;
 /* a draft from the Drafts mailbox, to go on with; saving replaces it there, sending removes it */
 + (MailCompose *) editDraft: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s sessions: (NSArray *)all;
+/* Message > Send Again: a sent message as a new one, to send as it is or changed */
++ (MailCompose *) sendAgain: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s sessions: (NSArray *)all;
 - (NSWindow *) window;
 - (void) attachFile: (id)sender;
 - (void) attachPaths: (NSArray *)paths;

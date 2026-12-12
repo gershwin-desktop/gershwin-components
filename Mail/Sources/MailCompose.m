@@ -973,6 +973,19 @@ strip_list(NSString *l)
 
 + (MailCompose *) editDraft: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s sessions: (NSArray *)all
 {
+	return [self composeFrom: m parsed: p session: s sessions: all asDraft: YES];
+}
+
++ (MailCompose *) sendAgain: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s sessions: (NSArray *)all
+{
+	return [self composeFrom: m parsed: p session: s sessions: all asDraft: NO];
+}
+
+/* a window with m's recipients, subject, text and attachments; as the draft it replaces when saved, or as a new
+ * message (Send Again), which leaves the one it came from as it is */
++ (MailCompose *) composeFrom: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s
+                     sessions: (NSArray *)all asDraft: (BOOL)draft
+{
 	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: s] autorelease];
 	[c->toField setStringValue: [m to] ? [m to] : @""];
 	[c->ccField setStringValue: [m cc] ? [m cc] : @""];
@@ -990,7 +1003,9 @@ strip_list(NSString *l)
 	[c->attachments addObjectsFromArray: [p attachments]];
 	ASSIGN(c->inReplyTo, [p inReplyTo]);
 	ASSIGN(c->references, [p references]);
-	ASSIGN(c->draftId, [p messageId] ? [p messageId] : [m messageId]);
+	if (draft) {
+		ASSIGN(c->draftId, [p messageId] ? [p messageId] : [m messageId]);
+	}
 	[c layoutAttachments];
 	[c setDirty: NO];
 	[c showFocusing: [[c->toField stringValue] length] ? (NSView *)c->bodyView : (NSView *)c->toField];

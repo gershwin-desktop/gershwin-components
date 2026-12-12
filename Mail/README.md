@@ -27,7 +27,8 @@ works with any IMAP and SMTP account.
 - **Writing**: rich text, spelling as you type (the system spell checker),
   addresses completed from your mail (Window > Previous Recipients lists
   everyone you wrote to and takes people off the list), attachments, Undo Send, Send Later,
-  Remind Me If No Reply, Paste As Quotation, Forward as Attachment, Redirect, and an
+  Remind Me If No Reply, Paste As Quotation, Forward as Attachment, Redirect, Send
+  Again for a sent message, and an
   Outbox on disk, so mail written offline is sent when it can be. Drafts are
   saved on the server.
 - **Organizing**: Archive, Delete, Flag, Junk, Move, Snooze, Undo, rules for

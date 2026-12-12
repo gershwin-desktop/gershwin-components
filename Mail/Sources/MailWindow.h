@@ -103,6 +103,7 @@
 - (void) printMessage: (id)sender;
 - (void) saveMessageAs: (id)sender;
 - (void) saveAttachments: (id)sender;
+- (void) sendAgain: (id)sender;
 /* for a message in a window of its own */
 - (NSArray *) sessions;
 - (MailSession *) sessionForMessage: (MailMessageInfo *)m;
