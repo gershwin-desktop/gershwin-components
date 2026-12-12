@@ -460,11 +460,14 @@ static NSString *volatile heartbeatMode;
 
 	if (mw != nil && (a == @selector(reply:) || a == @selector(replyAll:) || a == @selector(forward:) ||
 	    a == @selector(forwardAsAttachment:) || a == @selector(redirect:) || a == @selector(archive:) || a == @selector(deleteMessages:) || a == @selector(markJunk:) ||
-	    a == @selector(printMessage:) || a == @selector(saveMessageAs:) || a == @selector(saveAttachments:)))
+	    a == @selector(printMessage:) || a == @selector(saveMessageAs:) || a == @selector(saveAttachments:))) {
+		if (a == @selector(markJunk:))
+			[i setTitle: [[mw mailboxSpecial] isEqualToString: @"junk"] ? @"Not Junk" : @"Mark as Junk"];
 		return [mw validateAction: a];
+	}
 
 	if ((a == @selector(toggleMute:) || a == @selector(setMessageColor:) || a == @selector(removeAttachments:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:) ||
-	    a == @selector(moveAgain:)) && viewer != nil)
+	    a == @selector(moveAgain:) || a == @selector(markJunk:)) && viewer != nil)
 		return [viewer validateMenuItem: i];
 	if (a == @selector(toggleConversations:)) {
 		[i setState: [MailWindow organizesByConversation] ? NSOnState : NSOffState];

@@ -28,6 +28,7 @@
 + (MailMessageWindow *) keyMessageWindow;
 
 - (BOOL) validateAction: (SEL)a;
+- (NSString *) mailboxSpecial;	/* the special use of the mailbox the message is in ("junk", ...), or nil */
 - (void) reply: (id)sender;
 - (void) replyAll: (id)sender;
 - (void) forward: (id)sender;

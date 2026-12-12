@@ -1929,6 +1929,16 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		if (c != nil && [item isEnabled] != [c isEnabledForSegment: 0]) {
 			[item setEnabled: [c isEnabledForSegment: 0]];
 		}
+		/* in Junk the button takes mail out of it */
+		if ([[item itemIdentifier] isEqualToString: @"junk"]) {
+			BOOL inJunk = [[current special] isEqualToString: @"junk"];
+			NSString *label = inJunk ? @"Not Junk" : @"Junk";
+			if (![[item label] isEqualToString: label]) {
+				[item setLabel: label];
+				[item setToolTip: inJunk ? @"Move the selected messages back to the Inbox"
+				                         : @"Mark the selected messages as junk mail"];
+			}
+		}
 	}
 }
 
@@ -2015,6 +2025,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		[item setTitle: [[self sessionOfSelection] isGmail] ? @"Label As…" : @"Copy To…"];
 	if ([item action] == @selector(snooze:))
 		[item setTitle: [self inSnoozed] ? @"Unsnooze" : @"Snooze…"];
+	if ([item action] == @selector(markJunk:))
+		[item setTitle: [[current special] isEqualToString: @"junk"] ? @"Not Junk" : @"Mark as Junk"];
 	if ([item action] == @selector(setMessageColor:))
 		[item setState: m && [[MailStore sharedStore] colorOfMessage: m] == [item tag] ? NSOnState : NSOffState];
 	if ([item action] == @selector(toggleMute:))
