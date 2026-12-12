@@ -1762,6 +1762,11 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 					[messageView showMessage: m body: [p body] attachments: [p attachments] html: [p htmlSource]
 					    inlineParts: [p inlineParts]];
 					[messageView setParsed: p];
+					if ([searchText length] > 0) {
+						/* what was searched for in the whole message, found in the text (none when the scope
+						 * bar narrows the search to the sender, recipients or subject) */
+						[messageView highlightWords: [MailParseSearch([self effectiveSearch]) objectForKey: @"Words"]];
+					}
 					if ([p priority] != [m priority]) {
 						/* fetched before the index kept priorities: its row learns it now */
 						[[MailStore sharedStore] setPriority: [p priority] forMessage: m];

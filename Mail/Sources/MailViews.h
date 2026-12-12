@@ -95,6 +95,7 @@ NSFont *MailMessageFont(void);
 - (void) showConversation: (NSArray *)msgs parsed: (NSArray *)parsed;
 /* the parsed message shown: an Unsubscribe button when it has List-Unsubscribe */
 - (void) setParsed: (MailParsedMessage *)p;
+- (void) highlightWords: (NSArray *)words;	/* a search's words, marked yellow in the text, the first scrolled to */
 - (void) setLabels: (NSArray *)labels;	/* Gmail's, under To and Cc */
 - (NSTextView *) textView;
 /* Space in the list: the message a page further down (up), NO when it was already at its end (top) */

@@ -1630,6 +1630,38 @@ style_html(NSMutableAttributedString *as, NSString *html)
 	[as endEditing];
 }
 
+- (void) highlightWords: (NSArray *)words
+{
+	NSTextStorage *ts = [text textStorage];
+	NSString *s = [ts string];
+	NSColor *marker = [NSColor colorWithCalibratedRed: 1.0 green: 0.93 blue: 0.35 alpha: 1];
+	NSRange first = NSMakeRange(NSNotFound, 0);
+	NSEnumerator *e = [words objectEnumerator];
+	NSString *w;
+	[ts beginEditing];
+	while ((w = [e nextObject]) != nil) {
+		if ([w length] < 2) {
+			continue;	/* one letter would mark half the text */
+		}
+		NSRange at = NSMakeRange(0, [s length]);
+		while (at.length > 0) {
+			NSRange f = [s rangeOfString: w options: NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch range: at];
+			if (f.location == NSNotFound) {
+				break;
+			}
+			[ts addAttribute: NSBackgroundColorAttributeName value: marker range: f];
+			if (first.location == NSNotFound || f.location < first.location) {
+				first = f;
+			}
+			at = NSMakeRange(NSMaxRange(f), [s length] - NSMaxRange(f));
+		}
+	}
+	[ts endEditing];
+	if (first.location != NSNotFound) {
+		[text scrollRangeToVisible: first];
+	}
+}
+
 /* ---- Unsubscribe ---- */
 
 - (void) setLabels: (NSArray *)l
