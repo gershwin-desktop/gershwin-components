@@ -25,6 +25,7 @@
 #import "MailActivityWindow.h"
 #import "MailConnectionDoctor.h"
 #import "MailPreviousRecipients.h"
+#import "MailAddressPanel.h"
 #import "MailContacts.h"
 #import <AddressBook/AddressBook.h>
 #import "MailSubscriptions.h"
@@ -81,6 +82,7 @@ responder_name(id r)
 	MailActivityWindow *activity;
 	MailConnectionDoctor *doctor;
 	MailPreviousRecipients *recipients;
+	MailAddressPanel *addressPanel;
 	MailSubscriptions *subscriptions;
 }
 @end
@@ -370,6 +372,16 @@ static NSString *volatile heartbeatMode;
 	}
 	[recipients setSessions: [NSArray arrayWithArray: sessions]];
 	[recipients show];
+}
+
+/* Window > Address Panel: the desktop's address book, to write to its people */
+- (void) showAddressPanel: (id)sender
+{
+	if (addressPanel == nil) {
+		addressPanel = [[MailAddressPanel alloc] init];
+	}
+	[addressPanel setSessions: [NSArray arrayWithArray: sessions]];
+	[addressPanel show];
 }
 
 /* Message > Add Sender to Address Book: a card for the chosen message's sender, unless there is one */
@@ -862,6 +874,7 @@ add_separator(NSMenu *m)
 	add_item(m, @"Message Viewer", @selector(showViewer:), @"0", self);
 	add_item_mods(m, @"Activity", @selector(showActivity:), @"0", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_item(m, @"Connection Doctor", @selector(showConnectionDoctor:), nil, self);
+	add_item(m, @"Address Panel", @selector(showAddressPanel:), nil, self);
 	add_item(m, @"Previous Recipients", @selector(showPreviousRecipients:), nil, self);
 	add_separator(m);
 	add_item(m, @"Bring All to Front", @selector(arrangeInFront:), nil, NSApp);

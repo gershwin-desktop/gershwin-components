@@ -271,10 +271,10 @@ quote(NSString *body)
 	MailSetToolShortcut(sendButton, 0, @"send:", nil);
 	/* Attach and Address, then Fonts and Colors: touching segments; the tag is the tool of the first one */
 	attachButton = [MailToolGroup([NSArray arrayWithObjects: @"attach", @"address", nil],
-	    [NSArray arrayWithObjects: @"Attach a file", @"Show the people you wrote to before", nil], self, @selector(composeTool:)) retain];
+	    [NSArray arrayWithObjects: @"Attach a file", @"Show the address book, to add people to the message", nil], self, @selector(composeTool:)) retain];
 	[attachButton setTag: 0];
 	MailSetToolShortcut(attachButton, 0, @"attachFile:", nil);
-	MailSetToolShortcut(attachButton, 1, @"showPreviousRecipients:", nil);
+	MailSetToolShortcut(attachButton, 1, @"showAddressPanel:", nil);
 	[attachButton setRefusesFirstResponder: YES];
 	/* (a new name: the toolbar of one item per tool, with labels, is not brought back from the defaults) */
 	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailComposeTools"] autorelease];
@@ -473,8 +473,8 @@ quote(NSString *body)
 		[self attachFile: sender];
 		break;
 	case 1:
-		/* the people written to before, to add to To, Cc or Bcc (the application delegate opens them) */
-		[NSApp sendAction: @selector(showPreviousRecipients:) to: nil from: sender];
+		/* the address book, to add people to To, Cc or Bcc (the application delegate opens it) */
+		[NSApp sendAction: @selector(showAddressPanel:) to: nil from: sender];
 		break;
 	case 2:
 		[[NSFontManager sharedFontManager] orderFrontFontPanel: sender];

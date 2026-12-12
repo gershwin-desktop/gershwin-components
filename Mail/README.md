@@ -48,7 +48,9 @@ works with any IMAP and SMTP account.
   text in the colors of its depth as you write, spelling as you type (the
   system spell checker), addresses completed from the desktop's address
   book and from your mail (Message > Add Sender to Address Book makes a card
-  of the sender; Window > Previous
+  of the sender; Window > Address Panel, also the Address button of a
+  message being written, shows its groups and people to add to To, Cc or
+  Bcc or to write to; Window > Previous
   Recipients lists everyone you wrote to, adds them to the To, Cc or Bcc of
   the message being written and takes people off the list),
   attachments, Undo Send, Send Later, Remind Me If No Reply, Paste As
