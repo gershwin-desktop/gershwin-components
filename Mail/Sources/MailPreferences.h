@@ -41,6 +41,8 @@ extern NSString *const MailPreferencesChanged;
 }
 - (id) initWithOwner: (id)o;
 - (void) showPane: (NSString *)identifier;
+/* Mail > Preferences: the pane last shown, General the first time */
+- (void) showLastPane;
 @end
 
 /* the seconds between checks of every folder (MailCheckInterval, 120) */

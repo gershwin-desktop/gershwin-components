@@ -235,7 +235,7 @@ static NSString *volatile heartbeatMode;
 
 - (void) showPreferences: (id)sender
 {
-	[[self preferences] showPane: MailPrefsGeneral];
+	[[self preferences] showLastPane];
 }
 
 - (void) showAccounts: (id)sender

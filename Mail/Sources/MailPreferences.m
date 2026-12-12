@@ -447,6 +447,12 @@ fit_pane(NSView *v)
 }
 
 /* the window keeps its top edge where it is while it takes the pane's height */
+- (void) showLastPane
+{
+	NSString *ident = [[NSUserDefaults standardUserDefaults] stringForKey: @"MailPreferencesPane"];
+	[self showPane: [[self paneIdentifiers] containsObject: ident] ? ident : MailPrefsGeneral];
+}
+
 - (void) showPane: (NSString *)ident
 {
 	NSView *v = [self paneFor: ident];
@@ -480,6 +486,7 @@ fit_pane(NSView *v)
 		ASSIGN(shown, ident);
 	}
 	[self refreshControls];
+	[[NSUserDefaults standardUserDefaults] setObject: ident forKey: @"MailPreferencesPane"];
 	[[window toolbar] setSelectedItemIdentifier: ident];
 	[window setTitle: ident];
 	[NSApp activateIgnoringOtherApps: YES];
