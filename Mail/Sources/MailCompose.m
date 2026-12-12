@@ -289,6 +289,22 @@ quote(NSString *body)
 	y -= step;
 	label(cv, @"Subject:", NSMakeRect(lx, y + 2, lw, 18));
 	subjectField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
+	/* Priority: on the right of the same row while shown, Subject taking what is left */
+	const CGFloat prioW = 150, prioLabelW = 70;	/* as Signature under it, so the two line up */
+	priorityLabel = [label(cv, @"Priority:", NSMakeRect(W - rm - prioW - METRICS_SPACE_8 - prioLabelW, y + 2, prioLabelW, 18)) retain];
+	[priorityLabel setAutoresizingMask: NSViewMinYMargin | NSViewMinXMargin];
+	priorityPopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(W - rm - prioW, y + (fh - METRICS_BUTTON_HEIGHT) / 2,
+	    prioW, METRICS_BUTTON_HEIGHT) pullsDown: NO];
+	[priorityPopup addItemsWithTitles: [NSArray arrayWithObjects: @"Low", @"Normal", @"High", nil]];
+	[[priorityPopup itemAtIndex: 0] setTag: MailPriorityLow];
+	[[priorityPopup itemAtIndex: 1] setTag: MailPriorityNormal];
+	[[priorityPopup itemAtIndex: 2] setTag: MailPriorityHigh];
+	[priorityPopup selectItemAtIndex: 1];
+	[priorityPopup setTarget: self];
+	[priorityPopup setAction: @selector(priorityChanged:)];
+	[priorityPopup setAutoresizingMask: NSViewMinYMargin | NSViewMinXMargin];
+	[priorityPopup setRefusesFirstResponder: YES];
+	[cv addSubview: priorityPopup];
 	y -= step;
 	label(cv, @"From:", NSMakeRect(lx, y + 2, lw, 18));
 	/* Signature: on the right of the same row, From taking what is left */
@@ -378,6 +394,7 @@ quote(NSString *body)
 	[bodyView setDelegate: (id)self];
 	[replyToField setDelegate: (id)self];
 	[self setReplyToShown: [ud boolForKey: @"MailShowReplyTo"]];
+	[self setPriorityShown: [ud boolForKey: @"MailShowPriority"]];
 	autosave = [[NSTimer scheduledTimerWithTimeInterval: 60 target: self selector: @selector(autosaveFired:)
 	    userInfo: nil repeats: YES] retain];
 	return self;
@@ -388,7 +405,7 @@ quote(NSString *body)
 	[window release]; [session release]; [sessions release]; [fromPopup release];
 	[signaturePopup release]; [signatureLabel release];
 	[toField release]; [ccField release]; [bccField release]; [subjectField release];
-	[replyToField release]; [replyToLabel release];
+	[replyToField release]; [replyToLabel release]; [priorityPopup release]; [priorityLabel release];
 	[bodyView release]; [sendButton release]; [original release]; [forwarded release]; [originalAttachments release]; [inReplyTo release]; [references release];
 	[attachButton release]; [attachBar release]; [attachments release]; [redirectRaw release]; [bodyScroll release]; [draftId release];
 	[insertedSig release]; [afterSig release]; [lastLengths release];
@@ -608,6 +625,50 @@ quote(NSString *body)
 }
 
 /* one button per file ("name, 12 KB ×": a click takes it off), wrapped onto as many lines as they need */
+/* the Priority popup, and the Subject field as wide as the row while it is hidden */
+- (void) setPriorityShown: (BOOL)show
+{
+	NSRect sf = [subjectField frame];
+	sf.size.width = (show ? NSMinX([priorityLabel frame]) - METRICS_SPACE_8 : NSMaxX([priorityPopup frame])) - NSMinX(sf);
+	[subjectField setFrame: sf];
+	[priorityPopup setHidden: !show];
+	[priorityLabel setHidden: !show];
+	[[window contentView] setNeedsDisplay: YES];
+}
+
+- (int) priority
+{
+	return [priorityPopup isHidden] ? MailPriorityNormal : (int)[[priorityPopup selectedItem] tag];
+}
+
+- (void) setPriority: (int)p
+{
+	NSInteger i = [priorityPopup indexOfItemWithTag: p];
+	[priorityPopup selectItemAtIndex: i >= 0 ? i : 1];
+	if (p != MailPriorityNormal) {
+		/* a message with a priority shows it, whatever the window usually does */
+		[self setPriorityShown: YES];
+	}
+}
+
+- (void) priorityChanged: (id)sender
+{
+	[self setDirty: YES];
+}
+
+/* View > Priority Field: for this window, and the windows opened after it */
+- (void) togglePriorityField: (id)sender
+{
+	BOOL show = [priorityPopup isHidden];
+	[self setPriorityShown: show];
+	[[NSUserDefaults standardUserDefaults] setBool: show forKey: @"MailShowPriority"];
+	if (!show && [priorityPopup indexOfSelectedItem] != 1) {
+		/* a hidden priority is not sent: what is not seen is not written */
+		[priorityPopup selectItemAtIndex: 1];
+		[self setDirty: YES];
+	}
+}
+
 /* the Reply-To row, and everything under it moved down to make room or up to close the gap */
 - (void) setReplyToShown: (BOOL)show
 {
@@ -821,8 +882,8 @@ quote(NSString *body)
 /* the body as it goes out: plain text, or plain text and HTML with its pictures when there is formatting */
 - (NSData *) buildFrom: (NSString *)from to: (NSArray *)to cc: (NSArray *)cc bcc: (NSArray *)bcc messageId: (NSString *)mid
 {
-	return MailMessageWithReplyTo([self buildBodyFrom: from to: to cc: cc bcc: bcc messageId: mid],
-	    MailSplitAddresses([replyToField stringValue]));
+	return MailMessageWithPriority(MailMessageWithReplyTo([self buildBodyFrom: from to: to cc: cc bcc: bcc messageId: mid],
+	    MailSplitAddresses([replyToField stringValue])), [self priority]);
 }
 
 - (NSData *) buildBodyFrom: (NSString *)from to: (NSArray *)to cc: (NSArray *)cc bcc: (NSArray *)bcc messageId: (NSString *)mid
@@ -1041,6 +1102,10 @@ strip_list(NSString *l)
 		[item setState: [replyToField isHidden] ? NSOffState : NSOnState];
 		return redirectRaw == nil;
 	}
+	if (a == @selector(togglePriorityField:)) {
+		[item setState: [priorityPopup isHidden] ? NSOffState : NSOnState];
+		return redirectRaw == nil;
+	}
 	if (a == @selector(pasteAsQuotation:))
 		return [[[NSPasteboard generalPasteboard] types] containsObject: NSStringPboardType];
 	if (a == @selector(toggleIncludeAttachments:)) {
@@ -1166,6 +1231,7 @@ strip_list(NSString *l)
 	[c->bccField setStringValue: [p bcc] ? [p bcc] : @""];
 	[c->replyToField setStringValue: [p replyTo] ? [p replyTo] : @""];
 	[c showReplyToIfUsed];
+	[c setPriority: [p priority]];
 	[c->subjectField setStringValue: [m subject] ? [m subject] : @""];
 	[c->window setTitle: [c plainTitle]];
 	/* the draft's formatting, when this machine kept it */
@@ -1563,6 +1629,7 @@ strip_resent(NSData *raw)
 	[c->bccField setStringValue: [d objectForKey: @"Bcc"] ? [d objectForKey: @"Bcc"] : @""];
 	[c->replyToField setStringValue: [d objectForKey: @"ReplyToAddress"] ? [d objectForKey: @"ReplyToAddress"] : @""];
 	[c showReplyToIfUsed];
+	[c setPriority: [p priority]];
 	[c->subjectField setStringValue: [d objectForKey: @"Subject"] ? [d objectForKey: @"Subject"] : @""];
 	[c->window setTitle: [c plainTitle]];
 	NSInteger i;

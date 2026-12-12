@@ -25,6 +25,8 @@
 	NSTextField *signatureLabel;
 	NSTextField *toField, *ccField, *bccField, *subjectField;
 	NSTextField *replyToField, *replyToLabel;	/* View > Reply-To Address Field: hidden unless chosen or used */
+	NSPopUpButton *priorityPopup;	/* View > Priority Field: Low, Normal, High, at the end of the Subject row */
+	NSTextField *priorityLabel;
 	NSTextView *bodyView;
 	NSScrollView *bodyScroll;
 	NSControl *sendButton, *attachButton;	/* the toolbar's */
@@ -85,4 +87,5 @@
 - (void) saveDraft: (id)sender;
 - (void) toggleIncludeAttachments: (id)sender;
 - (void) toggleReplyToField: (id)sender;		/* also every minute while there are unsaved changes */
+- (void) togglePriorityField: (id)sender;
 @end

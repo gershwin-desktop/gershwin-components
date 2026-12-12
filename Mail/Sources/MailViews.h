@@ -81,6 +81,7 @@ NSFont *MailMessageFont(void);
 	NSView *junkBar;		/* under the header, for a message in Junk: Not Junk */
 	MailParsedMessage *shown;	/* for Unsubscribe and Show Raw Source */
 	NSArray *labelsShown;		/* Gmail's */
+	int priorityShown;		/* the message's X-Priority or Importance, a line in the header when not normal */
 }
 - (void) showNothing: (NSString *)why;
 - (NSString *) selectedText;	/* what is chosen in the message's text, nil when nothing is */		/* "No Message Selected", "3 messages selected" */

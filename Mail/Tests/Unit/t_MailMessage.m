@@ -117,6 +117,29 @@ main(void)
 	    "an address that cannot be read is refused");
 	END_SET("reply-to");
 
+	START_SET("priority");
+	NSData *plain = MailBuildMessage(@"ann@example.org", [NSArray arrayWithObject: @"bob@example.org"], nil, @"Hi", @"Hello",
+	    nil, nil);
+	PASS([[MailParsedMessage parseData: plain preferPlainText: YES] priority] == MailPriorityNormal,
+	    "a message that says nothing is normal");
+	NSData *high = MailMessageWithPriority(plain, MailPriorityHigh);
+	NSString *ht = [[[NSString alloc] initWithData: high encoding: NSUTF8StringEncoding] autorelease];
+	PASS([ht hasPrefix: @"X-Priority: 2 (High)\r\nImportance: High\r\n"], "high priority is written both ways");
+	PASS([[MailParsedMessage parseData: high preferPlainText: YES] priority] == MailPriorityHigh, "and read back");
+	NSData *low = MailMessageWithPriority(plain, MailPriorityLow);
+	PASS([[MailParsedMessage parseData: low preferPlainText: YES] priority] == MailPriorityLow, "low priority is read back");
+	PASS(MailMessageWithPriority(plain, MailPriorityNormal) == plain, "normal leaves the message as it is");
+	NSData *x1 = [@"X-Priority: 1 (Highest)\r\nSubject: Hi\r\n\r\nHello\r\n" dataUsingEncoding: NSUTF8StringEncoding];
+	PASS([[MailParsedMessage parseData: x1 preferPlainText: YES] priority] == MailPriorityHigh, "X-Priority 1 is high");
+	NSData *x5 = [@"X-Priority: 5\r\nSubject: Hi\r\n\r\nHello\r\n" dataUsingEncoding: NSUTF8StringEncoding];
+	PASS([[MailParsedMessage parseData: x5 preferPlainText: YES] priority] == MailPriorityLow, "X-Priority 5 is low");
+	NSData *imp = [@"Importance: low\r\nSubject: Hi\r\n\r\nHello\r\n" dataUsingEncoding: NSUTF8StringEncoding];
+	PASS([[MailParsedMessage parseData: imp preferPlainText: YES] priority] == MailPriorityLow, "Importance alone is read");
+	NSData *both = [@"X-Priority: 3\r\nImportance: high\r\nSubject: Hi\r\n\r\nHello\r\n" dataUsingEncoding: NSUTF8StringEncoding];
+	PASS([[MailParsedMessage parseData: both preferPlainText: YES] priority] == MailPriorityHigh,
+	    "Importance counts when X-Priority says normal");
+	END_SET("priority");
+
 	START_SET("remove attachments");
 	NSData *pdf = [@"%PDF-1.4 not really a document" dataUsingEncoding: NSUTF8StringEncoding];
 	NSArray *files = [NSArray arrayWithObjects:

@@ -43,7 +43,8 @@ works with any IMAP and SMTP account.
   Paste As Quotation, the files of the message replied to (Edit >
   Attachments > Include Original Attachments in Reply), Forward as
   Attachment, Redirect, Send Again for a sent
-  message, a Reply-To address (View > Reply-To Address Field), signatures
+  message, a Reply-To address (View > Reply-To Address Field), a priority
+  (View > Priority Field; a message's own shows in its header), signatures
   to choose beside From (each account's own, and those of Preferences >
   Signatures), and an Outbox on disk, so mail written offline is sent when
   it can be. Drafts are saved on the server.

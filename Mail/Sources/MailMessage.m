@@ -492,6 +492,39 @@ format_imf_list(struct mailimf_address_list *l)
 	return [self parseData: raw preferPlainText: plain charset: nil];
 }
 
+/* "1 (Highest)", "2", "5 (Lowest)": the number is what counts, 3 and anything else normal */
+static int
+priority_of_x_priority(NSString *v)
+{
+	NSString *t = [v stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	if ([t length] == 0) {
+		return MailPriorityNormal;
+	}
+	switch ([t characterAtIndex: 0]) {
+	case '1':
+	case '2':
+		return MailPriorityHigh;
+	case '4':
+	case '5':
+		return MailPriorityLow;
+	default:
+		return MailPriorityNormal;
+	}
+}
+
+static int
+priority_of_importance(NSString *v)
+{
+	NSString *t = [[v stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]] lowercaseString];
+	if ([t isEqualToString: @"high"]) {
+		return MailPriorityHigh;
+	}
+	if ([t isEqualToString: @"low"]) {
+		return MailPriorityLow;
+	}
+	return MailPriorityNormal;
+}
+
 + (MailParsedMessage *) parseData: (NSData *)raw preferPlainText: (BOOL)plain charset: (NSString *)charset
 {
 	struct mailmime *mime = NULL;
@@ -530,6 +563,11 @@ format_imf_list(struct mailimf_address_list *l)
 					ASSIGN(p->listUnsubscribe, v);
 				else if (strcasecmp(n, "List-Unsubscribe-Post") == 0)
 					p->oneClick = [[v lowercaseString] rangeOfString: @"list-unsubscribe=one-click"].location != NSNotFound;
+				else if (strcasecmp(n, "X-Priority") == 0)
+					p->priority = priority_of_x_priority(v);
+				else if (strcasecmp(n, "Importance") == 0 && p->priority == MailPriorityNormal)
+					/* X-Priority, when there is one, says it more exactly: Importance only where it is missing */
+					p->priority = priority_of_importance(v);
 			}
 			else if (f->fld_type == MAILIMF_FIELD_BCC && f->fld_data.fld_bcc)
 				ASSIGN(p->bcc, format_imf_list(f->fld_data.fld_bcc->bcc_addr_list));
@@ -591,6 +629,7 @@ format_imf_list(struct mailimf_address_list *l)
 - (NSString *) inReplyTo { return inReplyTo; }
 - (NSString *) bcc { return bcc; }
 - (NSString *) replyTo { return replyTo; }
+- (int) priority { return priority; }
 
 - (NSString *) snippet
 {
@@ -833,6 +872,19 @@ MailMessageWithReplyTo(NSData *raw, NSArray *replyTo)
 	}
 	mmap_string_free(s);
 	mailimf_fields_free(fields);
+	return out;
+}
+
+NSData *
+MailMessageWithPriority(NSData *raw, int priority)
+{
+	if (raw == nil || priority == MailPriorityNormal) {
+		return raw;
+	}
+	/* both spellings, as the readers of the time each looked for one of them */
+	const char *h = priority > 0 ? "X-Priority: 2 (High)\r\nImportance: High\r\n" : "X-Priority: 4 (Low)\r\nImportance: Low\r\n";
+	NSMutableData *out = [NSMutableData dataWithBytes: h length: strlen(h)];
+	[out appendData: raw];
 	return out;
 }
 

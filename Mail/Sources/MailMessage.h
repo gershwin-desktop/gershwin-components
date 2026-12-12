@@ -26,6 +26,7 @@
 	NSMutableDictionary *inlineParts;
 	NSString *listUnsubscribe;
 	BOOL oneClick;
+	int priority;
 	char *forcedCharset;	/* View > Text Encoding: read every text part in this, whatever it says */
 }
 /* nil if it cannot be parsed at all */
@@ -48,7 +49,15 @@
 - (NSString *) inReplyTo;	/* "<id@host>" or nil */
 - (NSString *) bcc;		/* a draft's Bcc header, "Name <addr>, ..." or nil */
 - (NSString *) replyTo;		/* the Reply-To header as written, "Name <addr>, ..." or nil */
+- (int) priority;		/* MailPriorityHigh, MailPriorityLow or MailPriorityNormal, from X-Priority or Importance */
 @end
+
+/* a message's priority, as X-Priority (1 and 2 high, 4 and 5 low) or Importance (high, low) gives it */
+enum {
+	MailPriorityLow = -1,
+	MailPriorityNormal = 0,
+	MailPriorityHigh = 1
+};
 
 /* An RFC 5322 message: text/plain UTF-8, quoted-printable. `to`, `cc` are arrays of "Name <addr>" or "addr" strings
  * (Bcc recipients are not written into the message: MailSMTP gives them to the server only). `inReplyTo` and
@@ -66,6 +75,8 @@ NSData *MailBuildMessageRich(NSString *from, NSArray *to, NSArray *cc, NSArray *
 /* raw with a Reply-To header ("Name <addr>" or "addr" each) in front of its own; raw itself when replyTo is empty,
  * nil if an address cannot be read */
 NSData *MailMessageWithReplyTo(NSData *raw, NSArray *replyTo);
+/* raw with X-Priority and Importance in front of its own headers for a high or low priority; raw itself for normal */
+NSData *MailMessageWithPriority(NSData *raw, int priority);
 /* Message > Remove Attachments: raw with each attached file (and forwarded message) replaced by a short text part
  * that names it, everything else byte for byte as it was; *names: the files taken out. nil when there is nothing
  * to take out (a message that is one file and nothing else keeps it: there would be no message left). */
