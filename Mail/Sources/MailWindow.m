@@ -2038,6 +2038,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	    [key isEqualToString: @"MailMessageFontSize"] || [key isEqualToString: @"MailFixedWidthText"] ||
 	    [key isEqualToString: @"MailColorQuotes"]) {
 		[self showSelection];
+	} else if ([key isEqualToString: @"MailUnreadBold"]) {
+		[list reloadData];
 	} else if ([key isEqualToString: @"MailListFontSize"]) {
 		if (classic) {
 			[list setRowHeight: MailColumnRowHeight()];

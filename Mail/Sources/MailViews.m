@@ -607,7 +607,13 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 	} else {
 		text = MailColumnDate([msg date]);
 	}
-	NSDictionary *a = [NSDictionary dictionaryWithObjectsAndKeys: MailColumnFont(), NSFontAttributeName,
+	/* Preferences > Viewing: unread messages (and conversations with any) in bold */
+	NSFont *font = MailColumnFont();
+	if (([msg isUnread] || (count > 1 && [msg threadUnread] > 0)) &&
+	    [[NSUserDefaults standardUserDefaults] boolForKey: @"MailUnreadBold"]) {
+		font = [NSFont boldSystemFontOfSize: [font pointSize]];
+	}
+	NSDictionary *a = [NSDictionary dictionaryWithObjectsAndKeys: font, NSFontAttributeName,
 	    color, NSForegroundColorAttributeName, nil];
 	CGFloat right = NSMaxX(f) - 4;
 	if (count > 1 && [column isEqualToString: MailSortSubject]) {

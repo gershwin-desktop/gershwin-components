@@ -357,6 +357,9 @@ fit_pane(NSView *v)
 	form_label(v, @"Message list:", y, 18);
 	conversationsBox = [self checkboxIn: v title: @"Organize by conversation" y: y
 	    on: default_on(@"MailConversations") action: @selector(conversationsChanged:)];
+	y -= 18 + METRICS_SPACE_8;
+	unreadBoldBox = [self checkboxIn: v title: @"Show unread messages in bold" y: y
+	    on: [[NSUserDefaults standardUserDefaults] boolForKey: @"MailUnreadBold"] action: @selector(unreadBoldChanged:)];
 	y -= 18 + METRICS_SPACE_16;
 	form_label(v, @"Messages:", y, 18);
 	plainBox = [self checkboxIn: v title: @"Prefer plain text to formatted text" y: y
@@ -669,6 +672,7 @@ fit_pane(NSView *v)
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	[layoutPopup selectItemAtIndex: [[d stringForKey: @"MailLayout"] isEqualToString: @"widescreen"] ? 1 : 0];
 	[conversationsBox setState: default_on(@"MailConversations") ? NSOnState : NSOffState];
+	[unreadBoldBox setState: [d boolForKey: @"MailUnreadBold"] ? NSOnState : NSOffState];
 	[plainBox setState: default_on(@"MailPreferPlainText") ? NSOnState : NSOffState];
 }
 
@@ -774,6 +778,12 @@ fit_pane(NSView *v)
 {
 	[[NSUserDefaults standardUserDefaults] setBool: [conversationsBox state] == NSOnState forKey: @"MailConversations"];
 	[self changed: @"MailConversations"];
+}
+
+- (void) unreadBoldChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [unreadBoldBox state] == NSOnState forKey: @"MailUnreadBold"];
+	[self changed: @"MailUnreadBold"];
 }
 
 - (void) plainChanged: (id)sender
