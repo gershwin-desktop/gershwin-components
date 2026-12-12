@@ -1064,13 +1064,56 @@ imap_day(NSDate *d)
 	return labels;
 }
 
+/* the Date header of a raw message as APPEND's date, or NULL (the server then takes the time of the APPEND) */
+static struct mailimap_date_time *
+header_date(NSData *raw)
+{
+	const char *b = [raw bytes], *end = b + [raw length], *p = b;
+	while (p < end) {
+		const char *nl = memchr(p, '\n', (size_t)(end - p));
+		const char *le = nl ? nl : end;
+		if (le == p || (le == p + 1 && *p == '\r')) {	/* the header ends */
+			return NULL;
+		}
+		if (le - p > 5 && strncasecmp(p, "Date:", 5) == 0) {
+			/* the value, with its folded lines */
+			const char *ve = le;
+			while (ve + 1 < end && (ve[1] == ' ' || ve[1] == '\t')) {
+				const char *n2 = memchr(ve + 1, '\n', (size_t)(end - ve - 1));
+				ve = n2 ? n2 : end;
+			}
+			struct mailimf_date_time *dt = NULL;
+			size_t idx = 0;
+			if (mailimf_date_time_parse(p + 5, (size_t)(ve - p - 5), &idx, &dt) != MAILIMF_NO_ERROR) {
+				return NULL;
+			}
+			struct mailimap_date_time *r = mailimap_date_time_new(dt->dt_day, dt->dt_month, dt->dt_year, dt->dt_hour,
+			    dt->dt_min, dt->dt_sec, dt->dt_zone);
+			mailimf_date_time_free(dt);
+			return r;
+		}
+		p = nl ? nl + 1 : end;
+	}
+	return NULL;
+}
+
 - (BOOL) appendMessage: (NSData *)raw to: (NSString *)mailbox flags: (int)flags error: (NSString **)err
+{
+	return [self appendMessage: raw to: mailbox flags: flags keepingDate: NO error: err];
+}
+
+- (BOOL) appendMessage: (NSData *)raw to: (NSString *)mailbox flags: (int)flags keepingDate: (BOOL)keep error: (NSString **)err
 {
 	if (![self connect: err])
 		return NO;
 	struct mailimap_flag_list *fl = flag_list(flags);
-	int rc = mailimap_append(IMAP, [mailbox UTF8String], fl, NULL, [raw bytes], [raw length]);
+	/* mailimap_append frees neither the flags nor the date */
+	struct mailimap_date_time *when = keep ? header_date(raw) : NULL;
+	int rc = mailimap_append(IMAP, [mailbox UTF8String], fl, when, [raw bytes], [raw length]);
 	mailimap_flag_list_free(fl);
+	if (when != NULL) {
+		mailimap_date_time_free(when);
+	}
 	if (rc != MAILIMAP_NO_ERROR) {
 		*err = imap_error(IMAP, rc, [NSString stringWithFormat: @"Saving to %@", MailDecodeMailboxName([mailbox UTF8String])]);
 		[self failed: rc];

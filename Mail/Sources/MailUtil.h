@@ -45,6 +45,11 @@ NSDictionary *MailParseSearch(NSString *text);
  * or quoted phrase, as field:word; filters typed by hand stay */
 NSString *MailScopedSearch(NSString *text, NSString *field);
 
+/* the messages of an mbox file (each a "From " line after an empty line, or at the start), as NSData with CRLF line
+ * ends and the "From " line dropped; ">From " lines lose one '>' (mboxrd). A file that does not start with "From " is
+ * one message (an .eml). */
+NSArray *MailMboxMessages(NSData *mbox);
+
 /* A mailto: URL (RFC 6068) as {To, Cc, Bcc, Subject, Body}: the address part and its ?query, decoded. */
 NSDictionary *MailParseMailto(NSString *url);
 

@@ -7,7 +7,7 @@
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_MailMessage t_MailDates t_MailAccount t_MailSort t_MailNotify t_MailSearch
+TEST_TOOL_NAME = t_MailMessage t_MailDates t_MailAccount t_MailSort t_MailNotify t_MailSearch t_MailMbox
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../../Sources
 
@@ -34,6 +34,10 @@ t_MailSort_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
 t_MailSearch_OBJC_FILES = t_MailSearch.m ../../Sources/MailUtil.m
 t_MailSearch_C_FILES = $(LIBETPAN_FILES)
 t_MailSearch_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
+
+t_MailMbox_OBJC_FILES = t_MailMbox.m ../../Sources/MailUtil.m
+t_MailMbox_C_FILES = $(LIBETPAN_FILES)
+t_MailMbox_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
 
 t_MailNotify_OBJC_FILES = t_MailNotify.m
 t_MailNotify_C_FILES = ../../Sources/MailNotify.c

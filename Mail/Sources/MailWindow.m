@@ -1634,6 +1634,8 @@ sort_indicator(BOOL ascending)
 		return [self currentIsOwnFolder] || [current mbid] <= MailSavedSearchBase;
 	if (a == @selector(renameMailbox:))
 		return [self currentIsOwnFolder];
+	if (a == @selector(importMailboxes:))
+		return [sessions count] > 0;
 	if (a == @selector(newMailbox:))
 		return [sessions count] > 0;
 	if (a == @selector(getOlderMessages:))
@@ -2388,6 +2390,112 @@ sort_indicator(BOOL ascending)
 	    @"", @"Create");
 	if (name != nil)
 		[s createMailboxNamed: name];
+}
+
+/* the mbox files to import from what was chosen: a file as it is; a folder by its "mbox" file (the form mail
+ * programs export a mailbox in), else each file in it */
+static NSArray *
+mbox_files(NSArray *chosen)
+{
+	NSFileManager *fm = [NSFileManager defaultManager];
+	NSMutableArray *files = [NSMutableArray array];
+	NSEnumerator *e = [chosen objectEnumerator];
+	NSString *path;
+	while ((path = [e nextObject]) != nil) {
+		BOOL dir = NO;
+		if (![fm fileExistsAtPath: path isDirectory: &dir]) {
+			continue;
+		}
+		if (!dir) {
+			[files addObject: path];
+			continue;
+		}
+		NSString *inner = [path stringByAppendingPathComponent: @"mbox"];
+		if ([fm fileExistsAtPath: inner isDirectory: &dir] && !dir) {
+			[files addObject: inner];
+			continue;
+		}
+		NSEnumerator *ie = [[[fm directoryContentsAtPath: path] sortedArrayUsingSelector: @selector(compare:)] objectEnumerator];
+		NSString *name;
+		while ((name = [ie nextObject]) != nil) {
+			NSString *f = [path stringByAppendingPathComponent: name];
+			if (![name hasPrefix: @"."] && [fm fileExistsAtPath: f isDirectory: &dir] && !dir) {
+				[files addObject: f];
+			}
+		}
+	}
+	return files;
+}
+
+/* a mailbox's name from its file: "Work.mbox" and "Work.mbox/mbox" are Work */
+static NSString *
+mbox_name(NSString *file)
+{
+	if ([[file lastPathComponent] isEqualToString: @"mbox"]) {
+		file = [file stringByDeletingLastPathComponent];
+	}
+	return [[file lastPathComponent] stringByDeletingPathExtension];
+}
+
+/* mbox files (and saved .eml messages) as mailboxes of the shown account, each named after its file */
+- (void) importMailboxes: (id)sender
+{
+	MailSession *s = [self showingAllInboxes] || current == nil || [current isVirtual]
+	    ? ([sessions count] ? [sessions objectAtIndex: 0] : nil) : [self currentSession];
+	if (s == nil) {
+		return;
+	}
+	NSOpenPanel *op = [NSOpenPanel openPanel];
+	[op setTitle: @"Import Mailboxes"];
+	[op setCanChooseFiles: YES];
+	[op setCanChooseDirectories: YES];
+	[op setAllowsMultipleSelection: YES];
+	if ([op runModalForTypes: nil] != NSOKButton) {
+		return;
+	}
+	NSArray *files = mbox_files([op filenames]);
+	NSMutableArray *names = [NSMutableArray array], *batches = [NSMutableArray array];
+	NSEnumerator *e = [files objectEnumerator];
+	NSString *f;
+	while ((f = [e nextObject]) != nil) {
+		NSData *data = [NSData dataWithContentsOfFile: f];
+		NSArray *msgs = data ? MailMboxMessages(data) : nil;
+		if ([msgs count]) {
+			[names addObject: mbox_name(f)];
+			[batches addObject: msgs];
+		}
+	}
+	if ([batches count] == 0) {
+		NSRunAlertPanel(@"Nothing to Import", @"The chosen files hold no messages. Choose mbox files, or folders "
+		    @"of them.", @"OK", nil, nil);
+		return;
+	}
+	/* one summary when every mailbox is in */
+	__block NSUInteger left = [batches count], total = 0;
+	__block NSString *firstError = nil;
+	NSUInteger i;
+	for (i = 0; i < [batches count]; i++) {
+		[s importMessages: [batches objectAtIndex: i] intoMailboxNamed: [names objectAtIndex: i]
+		    completion: ^(NSUInteger imported, NSString *err) {
+			total += imported;
+			if (err != nil && firstError == nil) {
+				firstError = [err retain];
+			}
+			if (--left > 0) {
+				return;
+			}
+			if (firstError != nil) {
+				NSRunAlertPanel(@"Import Stopped", @"%lu messages were imported before this happened: %@", @"OK", nil, nil,
+				    (unsigned long)total, firstError);
+				[firstError release];
+				firstError = nil;
+			} else {
+				NSRunAlertPanel(@"Import Finished", @"%lu messages were imported into %lu %@ of %@.", @"OK", nil, nil,
+				    (unsigned long)total, (unsigned long)[batches count], [batches count] == 1 ? @"mailbox" : @"mailboxes",
+				    [[s account] email]);
+			}
+		}];
+	}
 }
 
 /* the search in the field (with a saved search's own, if one is shown) as a smart mailbox */

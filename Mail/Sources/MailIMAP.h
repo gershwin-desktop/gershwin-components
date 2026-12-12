@@ -64,6 +64,8 @@
 /* Gmail's labels of a message (X-GM-LABELS), decoded; nil when the server has none */
 - (NSArray *) gmailLabelsOf: (unsigned)uid error: (NSString **)err;
 - (BOOL) appendMessage: (NSData *)raw to: (NSString *)mailbox flags: (int)flags error: (NSString **)err;
+/* the same, the message keeping the date of its Date header as its arrival date (imported mail) */
+- (BOOL) appendMessage: (NSData *)raw to: (NSString *)mailbox flags: (int)flags keepingDate: (BOOL)keep error: (NSString **)err;
 
 /* IDLE on the selected mailbox until the server reports a change, wakeFd becomes readable, or timeout seconds pass.
  * Returns 1 when the server sent something (a change to sync), 0 on a wakeup or the timeout, -1 on a connection

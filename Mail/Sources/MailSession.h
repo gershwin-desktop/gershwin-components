@@ -91,6 +91,10 @@ extern NSString *const MailStatusChanged;
 /* APPENDs a draft (\Draft \Seen) to Drafts (made if missing), then removes the copy with Message-ID oldId */
 - (void) saveDraft: (NSData *)raw replacing: (NSString *)oldId completion: (void (^)(NSString *err))done;
 - (void) deleteDraft: (NSString *)messageId;
+/* File > Import Mailboxes: raws (NSData) into a new mailbox of that name (or the one there already), read; the
+ * completion (main thread) gets how many went in and what stopped the rest */
+- (void) importMessages: (NSArray *)raws intoMailboxNamed: (NSString *)display
+    completion: (void (^)(NSUInteger imported, NSString *err))done;
 @end
 
 /* Shows the unread count of every Inbox as a badge on Mail's icon in the dock. */

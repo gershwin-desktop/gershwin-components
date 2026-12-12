@@ -401,6 +401,7 @@ static NSString *volatile heartbeatMode;
 - (void) eraseDeletedItems: (id)s { [viewer eraseDeletedItems: s]; }
 - (void) eraseJunkMail: (id)s { [viewer eraseJunkMail: s]; }
 - (void) newMailbox: (id)s { [viewer newMailbox: s]; }
+- (void) importMailboxes: (id)s { [viewer importMailboxes: s]; }
 - (void) renameMailbox: (id)s { [viewer renameMailbox: s]; }
 - (void) deleteMailbox: (id)s { [viewer deleteMailbox: s]; }
 
@@ -504,6 +505,8 @@ add_separator(NSMenu *m)
 	add_item(m, @"Attach File…", @selector(attachFile:), @"A", nil);
 	add_item(m, @"Send Later…", @selector(sendLater:), nil, nil);
 	add_item(m, @"Remind Me If No Reply…", @selector(remindIfNoReply:), nil, nil);
+	add_separator(m);
+	add_item(m, @"Import Mailboxes…", @selector(importMailboxes:), nil, self);
 	add_separator(m);
 	add_item(m, @"Print…", @selector(printMessage:), @"p", self);
 

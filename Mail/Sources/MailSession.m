@@ -1239,6 +1239,49 @@ MailClearDockBadge(void)
 	});
 }
 
+- (void) importMessages: (NSArray *)raws intoMailboxNamed: (NSString *)display
+    completion: (void (^)(NSUInteger imported, NSString *err))done
+{
+	void (^cb)(NSUInteger, NSString *) = [done copy];
+	NSArray *msgs = [raws copy];
+	NSString *n = [display copy];
+	/* where it got to: a retry after a lost connection goes on from there, appending nothing twice */
+	__block NSUInteger next = 0;
+	__block NSString *failure = nil;
+	__block NSString *full = nil;
+	[self run: [NSString stringWithFormat: @"Importing %lu messages…", (unsigned long)[msgs count]] work: ^BOOL (NSString **err) {
+		if (full == nil) {
+			char d;
+			full = [[[self q_newMailboxPrefix: &d] stringByAppendingString: MailEncodeMailboxName(n)] retain];
+			/* it may be there from an earlier import: the messages then go in with the others */
+			NSString *ignored = nil;
+			[imap createMailbox: full error: &ignored];
+		}
+		for (; next < [msgs count]; next++) {
+			if (![imap appendMessage: [msgs objectAtIndex: next] to: full flags: MailFlagSeen keepingDate: YES error: err]) {
+				[failure release];
+				failure = [*err retain];
+				return NO;
+			}
+		}
+		[failure release];
+		failure = nil;
+		return [self q_refreshMailboxes: err];
+	}];
+	dispatch_async(Q, ^{
+		NSString *f = failure;
+		NSUInteger count = next;
+		MailRunOnMain(^{
+			if (cb) cb(count, f);
+			[cb release];
+			[f release];
+			[full release];
+			[msgs release];
+			[n release];
+		});
+	});
+}
+
 - (void) deleteDraft: (NSString *)mid
 {
 	if (mid == nil)

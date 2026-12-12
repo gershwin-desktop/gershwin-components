@@ -83,6 +83,7 @@
 - (void) undoSend: (id)sender;
 - (void) outboxChanged: (NSNotification *)n;
 - (void) newMailbox: (id)sender;
+- (void) importMailboxes: (id)sender;
 - (void) renameMailbox: (id)sender;
 - (void) deleteMailbox: (id)sender;
 + (BOOL) organizesByConversation;

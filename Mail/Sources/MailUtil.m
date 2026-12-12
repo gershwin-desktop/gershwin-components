@@ -604,3 +604,69 @@ MailReadMessageFile(NSString *path)
 	now = renamed_message_file(path);
 	return now != nil ? read_file(now) : nil;
 }
+
+/* one line ([b, e), without its line end) into out with CRLF; mboxrd's quoting of "From " lines undone */
+static void
+mbox_append_line(NSMutableData *out, const char *b, const char *e)
+{
+	const char *p = b;
+	while (p < e && *p == '>') {
+		p++;
+	}
+	if (p > b && e - p >= 5 && memcmp(p, "From ", 5) == 0) {
+		b++;
+	}
+	[out appendBytes: b length: (NSUInteger)(e - b)];
+	[out appendBytes: "\r\n" length: 2];
+}
+
+/* the message being collected, without the empty line that ends it in the file */
+static void
+mbox_finish(NSMutableArray *msgs, NSMutableData *cur)
+{
+	if (cur == nil) {
+		return;
+	}
+	NSUInteger n = [cur length];
+	const char *b = [cur bytes];
+	while (n >= 4 && memcmp(b + n - 4, "\r\n\r\n", 4) == 0) {
+		n -= 2;
+	}
+	if (n == 2 && memcmp(b, "\r\n", 2) == 0) {	/* only the empty line: no message */
+		n = 0;
+	}
+	if (n > 0) {
+		[msgs addObject: [NSData dataWithBytes: b length: n]];
+	}
+}
+
+NSArray *
+MailMboxMessages(NSData *mbox)
+{
+	NSMutableArray *msgs = [NSMutableArray array];
+	const char *b = [mbox bytes], *end = b + [mbox length], *p = b;
+	BOOL isMbox = [mbox length] >= 5 && memcmp(b, "From ", 5) == 0;
+	NSMutableData *cur = isMbox ? nil : [NSMutableData data];
+	BOOL prevEmpty = YES;
+	while (p < end) {
+		const char *nl = memchr(p, '\n', (size_t)(end - p));
+		const char *le = nl ? nl : end;
+		const char *ce = le > p && le[-1] == '\r' ? le - 1 : le;
+		if (isMbox && prevEmpty && ce - p >= 5 && memcmp(p, "From ", 5) == 0) {
+			mbox_finish(msgs, cur);
+			cur = [NSMutableData data];
+		} else if (cur != nil) {
+			if (isMbox) {
+				mbox_append_line(cur, p, ce);
+			} else {
+				[cur appendBytes: p length: (NSUInteger)(ce - p)];
+				[cur appendBytes: "\r\n" length: 2];
+			}
+		}
+		prevEmpty = ce == p;
+		p = nl ? nl + 1 : end;
+	}
+	mbox_finish(msgs, cur);
+	return msgs;
+}
+
