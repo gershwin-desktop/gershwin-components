@@ -490,7 +490,8 @@ scroller_for(NSTableView *t, NSRect r)
 			[c setMaxWidth: 20];
 			[c setResizingMask: NSTableColumnNoResizing];
 		} else {
-			[c setMinWidth: 60];
+			/* a date and time ("12/10/26 10:28 PM") stays whole when the scroller comes and takes its width */
+			[c setMinWidth: *cols[i].ident == MailSortDate ? 132 : 60];
 			[c setResizingMask: cols[i].flexible ? (NSTableColumnAutoresizingMask | NSTableColumnUserResizingMask)
 			    : NSTableColumnUserResizingMask];
 		}
