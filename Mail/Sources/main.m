@@ -554,6 +554,8 @@ add_separator(NSMenu *m)
 	add_separator(m);
 	add_item(m, @"Import Mailboxes…", @selector(importMailboxes:), nil, self);
 	add_separator(m);
+	/* NSApplication's own: the paper and margins Print uses */
+	add_item(m, @"Page Setup…", @selector(runPageLayout:), @"P", nil);
 	add_item(m, @"Print…", @selector(printMessage:), @"p", self);
 
 	m = add_submenu(main, @"Edit");
