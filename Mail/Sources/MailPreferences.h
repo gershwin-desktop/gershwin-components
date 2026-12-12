@@ -36,6 +36,7 @@ extern NSString *const MailPreferencesChanged;
 	NSString *shown;
 	NSPopUpButton *checkPopup, *soundPopup, *daysPopup, *layoutPopup, *formatPopup, *undoPopup;
 	NSButton *conversationsBox, *plainBox, *spellingBox, *notifyBox, *fixedBox, *quotesBox;
+	NSButton *bccMyselfBox, *quoteOriginalBox;
 	NSPopUpButton *listSizePopup, *messageSizePopup;
 }
 - (id) initWithOwner: (id)o;

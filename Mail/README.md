@@ -29,8 +29,9 @@ works with any IMAP and SMTP account.
   (Window > Previous Recipients lists everyone you wrote to and takes people
   off the list), attachments, Undo Send, Send Later, Remind Me If No Reply,
   Paste As Quotation, Forward as Attachment, Redirect, Send Again for a sent
-  message, a Reply-To address (View > Reply-To Address Field), and an Outbox on disk, so mail written offline is sent when it can
-  be. Drafts are saved on the server.
+  message, a Reply-To address (View > Reply-To Address Field), and an Outbox
+  on disk, so mail written offline is sent when it can be. Drafts are saved
+  on the server.
 - **Organizing**: Archive, Delete, Flag, Junk, Move, Snooze, Undo, rules for
   new mail (also as a Sieve script on the server), folders and Gmail labels,
   Erase Deleted Items and Erase Junk Mail, Mailbox > Rebuild to read a mailbox
@@ -104,9 +105,10 @@ checked, the sound new mail plays, whether new mail shows on the desktop,
 how far back a mailbox is first fetched), Accounts, Rules, Fonts & Colors
 (the sizes of the list's and the message's text, a fixed-width font,
 colored quotes), Viewing (the layout, conversations, plain text) and
-Composing (rich or plain text, the Undo Send delay, spelling as you type).
-Every choice applies at once. Window > Activity shows what each account is
-doing, when it last checked and what went wrong.
+Composing (rich or plain text, the Undo Send delay, spelling as you type,
+a Bcc to yourself, quoting the message replied to). Every choice applies at
+once. Window > Activity shows what each account is doing, when it last
+checked and what went wrong.
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 `MailLayout` (`classic` or `widescreen`), `MailSortKey` and
@@ -119,7 +121,8 @@ columns View > Columns turned off; To, Mailbox and Size at first),
 `Glass`; empty for none), `MailNotifyNewMail` (a notification on the
 desktop for new mail while Mail is not in front, on), `MailSyncDays` (30), `MailConversations`,
 `MailComposeRich`, `MailUndoSendDelay` (5 seconds; 0 sends at once),
-`MailPreferPlainText`, `MailCheckSpelling`, `MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
+`MailPreferPlainText`, `MailCheckSpelling`, `MailBccMyself`,
+`MailQuoteOriginal` (on), `MailShowReplyTo`, `MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
 `MailDebug` (logs the IMAP and SMTP conversation, passwords left out; also
 `MAILAPP_DEBUG=1` in the environment). `MAILAPP_SUPPORT_DIR` puts the
 account settings, index and messages in another directory (for tests).

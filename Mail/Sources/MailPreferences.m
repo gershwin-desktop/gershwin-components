@@ -398,6 +398,14 @@ fit_pane(NSView *v)
 	form_label(v, @"Spelling:", y, 18);
 	spellingBox = [self checkboxIn: v title: @"Check spelling as you type" y: y on: default_on(@"MailCheckSpelling")
 	    action: @selector(spellingChanged:)];
+	y -= 18 + METRICS_SPACE_16;
+	form_label(v, @"Addressing:", y, 18);
+	bccMyselfBox = [self checkboxIn: v title: @"Automatically Bcc myself" y: y on: [d boolForKey: @"MailBccMyself"]
+	    action: @selector(bccMyselfChanged:)];
+	y -= 18 + METRICS_SPACE_16;
+	form_label(v, @"Responding:", y, 18);
+	quoteOriginalBox = [self checkboxIn: v title: @"Quote the text of the original message" y: y
+	    on: default_on(@"MailQuoteOriginal") action: @selector(quoteOriginalChanged:)];
 	return v;
 }
 
@@ -573,6 +581,18 @@ fit_pane(NSView *v)
 - (void) undoChanged: (id)sender
 {
 	[[NSUserDefaults standardUserDefaults] setInteger: [[undoPopup selectedItem] tag] forKey: @"MailUndoSendDelay"];
+}
+
+- (void) bccMyselfChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [bccMyselfBox state] == NSOnState forKey: @"MailBccMyself"];
+	[self changed: @"MailBccMyself"];
+}
+
+- (void) quoteOriginalChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [quoteOriginalBox state] == NSOnState forKey: @"MailQuoteOriginal"];
+	[self changed: @"MailQuoteOriginal"];
 }
 
 - (void) spellingChanged: (id)sender

@@ -1113,8 +1113,24 @@ strip_list(NSString *l)
 	ASSIGN(c->insertedSig, signature_block([c fromSession]));
 	[c->bodyView setString: c->insertedSig];
 	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
+	[c bccMyselfIfChosen];
 	[c showFocusing: to ? (NSView *)c->subjectField : (NSView *)c->toField];
 	return c;
+}
+
+/* Preferences > Composing > Automatically Bcc myself: a copy of each new message, reply and forward to the
+ * address it is sent from */
+- (void) bccMyselfIfChosen
+{
+	if (![[NSUserDefaults standardUserDefaults] boolForKey: @"MailBccMyself"]) {
+		return;
+	}
+	NSString *me = MailAddressPart([self fromLine]);
+	if ([me length] == 0) {
+		return;
+	}
+	NSString *bcc = [bccField stringValue];
+	[bccField setStringValue: [bcc length] ? [NSString stringWithFormat: @"%@, %@", bcc, me] : me];
 }
 
 + (MailCompose *) newMessageWithSessions: (NSArray *)all text: (NSString *)text files: (NSArray *)paths
@@ -1211,11 +1227,16 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	[c->window setTitle: [c->subjectField stringValue]];
 	[c setOriginal: m parsed: p];
 	[c chooseFromFor: m];
-	NSString *body = [NSString stringWithFormat: @"\n\nOn %@, %@ wrote:\n\n%@\n", MailLongDate([m date]), [m sender],
-	    quote([([selection length] ? selection : [p body]) stringByTrimmingCharactersInSet:
+	/* text chosen in the message is quoted whatever the preference: choosing it asked for it */
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	BOOL quoting = [selection length] > 0 || [ud objectForKey: @"MailQuoteOriginal"] == nil ||
+	    [ud boolForKey: @"MailQuoteOriginal"];
+	NSString *body = !quoting ? @"" : [NSString stringWithFormat: @"\n\nOn %@, %@ wrote:\n\n%@\n", MailLongDate([m date]),
+	    [m sender], quote([([selection length] ? selection : [p body]) stringByTrimmingCharactersInSet:
 	        [NSCharacterSet whitespaceAndNewlineCharacterSet]])];
 	ASSIGN(c->insertedSig, signature_block(s));
 	[c->bodyView setString: [c->insertedSig stringByAppendingString: body]];
+	[c bccMyselfIfChosen];
 	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
 	[c showFocusing: c->bodyView];
 	return c;
@@ -1238,6 +1259,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	[c->bodyView setString: body];
 	[c->attachments addObjectsFromArray: [p attachments]];	/* forwarded with the message */
 	[c layoutAttachments];
+	[c bccMyselfIfChosen];
 	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
 	[c showFocusing: c->toField];
 	return c;
@@ -1259,6 +1281,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 		    type: @"message/rfc822" data: [raws objectAtIndex: i]] autorelease]];
 	}
 	[c layoutAttachments];
+	[c bccMyselfIfChosen];
 	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
 	[c showFocusing: c->toField];
 	return c;
