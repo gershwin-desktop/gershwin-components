@@ -29,6 +29,10 @@
 #define DO_STATE_UPDATE_MIN_NS   50000000LL   /*  50 ms */
 static struct timespec _lastMenuUpdateAccepted;
 static struct timespec _lastStateUpdateAccepted;
+/* A state push dropped by the gate is the newest one the client sent, and a
+   client that pushes only on change will not send it again, so the last
+   dropped push is applied once the gate opens. */
+static unsigned long _stateUpdateGeneration;
 /* App-level menu pushes use their own throttle gates so a windowless app's
    menu updates never collide with (and get dropped by) the window-level ones. */
 static struct timespec _lastApplicationMenuUpdateAccepted;
@@ -1995,7 +1999,25 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
        the user within one 50 ms window, which is indistinguishable from instant.
        The on-demand pull path (menuWillOpen: → refreshMenuStateForWindow:) ensures
        states are always fresh by the time the user actually opens a submenu. */
-    if (_shouldThrottleDO(&_lastStateUpdateAccepted, DO_STATE_UPDATE_MIN_NS)) return;
+    unsigned long generation = ++_stateUpdateGeneration;
+    if (_shouldThrottleDO(&_lastStateUpdateAccepted, DO_STATE_UPDATE_MIN_NS)) {
+        if ([windowId isKindOfClass:[NSNumber class]] &&
+            [menuData isKindOfClass:[NSDictionary class]] &&
+            ![(id)menuData isProxy]) {
+            NSNumber *laterId = [windowId copy];
+            NSDictionary *laterData = menuData;
+            NSString *laterClient = [clientName copy];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, DO_STATE_UPDATE_MIN_NS + 10000000LL),
+                           dispatch_get_main_queue(), ^{
+                if (generation == _stateUpdateGeneration) {
+                    [self updateMenuEnabledStatesForWindow:laterId
+                                                  menuData:laterData
+                                                clientName:laterClient];
+                }
+            });
+        }
+        return;
+    }
 
     NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: updateMenuEnabledStatesForWindow accepted - windowId=%@", windowId);
 
