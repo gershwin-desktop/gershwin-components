@@ -458,6 +458,18 @@ static NSString *volatile heartbeatMode;
 		[i setState: [[NSUserDefaults standardUserDefaults] boolForKey: @"MailIncludeAttachmentsInReply"] ? NSOnState : NSOffState];
 		return YES;
 	}
+	/* in a message being written these would act on the message chosen in the viewer behind it */
+	if ([[[NSApp keyWindow] delegate] isKindOfClass: [MailCompose class]] && (a == @selector(reply:) ||
+	    a == @selector(replyAll:) || a == @selector(forward:) || a == @selector(forwardAsAttachment:) ||
+	    a == @selector(redirect:) || a == @selector(archive:) || a == @selector(deleteMessages:) ||
+	    a == @selector(markJunk:) || a == @selector(openMessage:) || a == @selector(saveMessageAs:) ||
+	    a == @selector(saveAttachments:) || a == @selector(toggleRead:) || a == @selector(toggleFlag:) ||
+	    a == @selector(setMessageColor:) || a == @selector(moveTo:) || a == @selector(moveAgain:) ||
+	    a == @selector(labelAs:) || a == @selector(applyRules:) || a == @selector(removeAttachments:) ||
+	    a == @selector(snooze:) || a == @selector(stopReminding:) || a == @selector(toggleMute:) ||
+	    a == @selector(toggleBlock:))) {
+		return NO;
+	}
 	MailMessageWindow *mw = [MailMessageWindow keyMessageWindow];
 
 	if (mw != nil && (a == @selector(reply:) || a == @selector(replyAll:) || a == @selector(forward:) ||
