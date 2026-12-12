@@ -45,6 +45,16 @@ main(void)
 	PASS(![back endsRun], "a color leaves the rules after it to run");
 	PASS([back matches: message(@"Newsletter", @"<a@example.org>") account: @"x"], "the rule finds its mail");
 
+	MailRule *c = [[[MailRule alloc] init] autorelease];
+	c->text = [@"invoice" retain];
+	c->field = MailRuleSubject;
+	c->action = MailRuleCopy;
+	c->mailbox = [@"Receipts" retain];
+	MailRule *cb = [MailRule ruleWithPlist: [c plist]];
+	PASS(cb->action == MailRuleCopy && [cb->mailbox isEqualToString: @"Receipts"], "a copy keeps its mailbox when saved");
+	PASS_EQUAL([cb summary], @"Subject contains “invoice” → Copy to Receipts", "the list says where the copy goes");
+	PASS(![cb endsRun], "a copy leaves the message where it is, for the rules after it");
+
 	MailStore *store = [MailStore sharedStore];
 	MailMessageInfo *m = message(@"Newsletter", @"<a@example.org>");
 	PASS([store colorOfMessage: m] == 0, "a message has no color at first");

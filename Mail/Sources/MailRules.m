@@ -99,6 +99,7 @@ has(NSString *hay, NSString *needle)
 	NSString *what;
 	switch (action) {
 	case MailRuleMove: what = [NSString stringWithFormat: @"Move to %@", mailbox ? MailDecodeMailboxName([mailbox UTF8String]) : @"?"]; break;
+	case MailRuleCopy: what = [NSString stringWithFormat: @"Copy to %@", mailbox ? MailDecodeMailboxName([mailbox UTF8String]) : @"?"]; break;
 	case MailRuleMarkRead: what = @"Mark as Read"; break;
 	case MailRuleFlag: what = @"Flag"; break;
 	case MailRuleColor:

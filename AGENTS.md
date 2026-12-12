@@ -201,8 +201,8 @@ to the SYSTEM domain unless noted.
   and Export Mailbox), `t_MailAddresses` (address lists, and the people of
   Previous Recipients), `t_MailRichText` (the HTML part of rich text and
   its alignment; set `DISPLAY` to a private Xvfb, fonts are looked up),
-  `t_MailRules` (a rule that colors new mail, and the colors kept by
-  Message-ID) and `t_MailNotify` (the new mail notification's D-Bus
+  `t_MailRules` (a rule that colors new mail, one that copies it, and the
+  colors kept by Message-ID) and `t_MailNotify` (the new mail notification's D-Bus
   messages, written without libdbus): `gmake`, then run each `./obj/t_*`,
   headless unless noted. It builds the vendored libetpan again through
   `Mail/libetpan.make`.

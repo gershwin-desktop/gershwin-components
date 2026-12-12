@@ -1,12 +1,13 @@
 /* MailRules: rules for new mail, kept in ~/Library/Mail/Rules.plist. A rule applies to messages arriving in
  * an Inbox (not to the first sync's backlog): when its field contains its text (case and accents
- * ignored), it moves the message to a mailbox, marks it read, flags it, moves it to the Trash, or gives it a color. Rules run in their
+ * ignored), it moves the message to a mailbox, copies it to one, marks it read, flags it, moves it to the Trash, or gives it a color. Rules run in their
  * order; a move ends the run for that message. Message > Apply Rules runs them on the selection by hand. */
 #import <Foundation/Foundation.h>
 #import "MailStore.h"
 
 typedef enum { MailRuleFrom = 0, MailRuleTo = 1, MailRuleSubject = 2, MailRuleAny = 3 } MailRuleField;
-typedef enum { MailRuleMove = 0, MailRuleMarkRead = 1, MailRuleFlag = 2, MailRuleTrash = 3, MailRuleColor = 4 } MailRuleAction;
+typedef enum { MailRuleMove = 0, MailRuleMarkRead = 1, MailRuleFlag = 2, MailRuleTrash = 3, MailRuleColor = 4,
+	MailRuleCopy = 5 } MailRuleAction;
 
 @interface MailRule : NSObject
 {

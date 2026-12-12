@@ -803,6 +803,7 @@ MailClearDockBadge(void)
 	MailStore *store = [MailStore sharedStore];
 	NSMutableArray *seen = [NSMutableArray array], *flagged = [NSMutableArray array];
 	NSMutableDictionary *moves = [NSMutableDictionary dictionary];	/* destination IMAP name -> uids */
+	NSMutableDictionary *copies = [NSMutableDictionary dictionary];	/* the same, for copies, made before any move */
 	NSEnumerator *e = [infos objectEnumerator];
 	MailMessageInfo *m;
 	NSString *trashName = [[self mailboxWithSpecial: @"trash"] name];
@@ -830,7 +831,15 @@ MailClearDockBadge(void)
 				[flagged addObject: u];
 			else if (r->action == MailRuleColor)
 				[store setColor: r->color forMessage: m];
-			else if (r->action == MailRuleTrash)
+			else if (r->action == MailRuleCopy) {
+				if (r->mailbox != nil && ![r->mailbox isEqualToString: [mb name]]) {
+					NSMutableArray *a = [copies objectForKey: r->mailbox];
+					if (a == nil)
+						[copies setObject: (a = [NSMutableArray array]) forKey: r->mailbox];
+					if (![a containsObject: u])
+						[a addObject: u];
+				}
+			} else if (r->action == MailRuleTrash)
 				dest = [[self mailboxWithSpecial: @"trash"] name];
 			else
 				dest = r->mailbox;
@@ -862,8 +871,17 @@ MailClearDockBadge(void)
 		while ((u = [e nextObject]) != nil)
 			[store setFlags: [[flags objectForKey: u] intValue] | MailFlagFlagged forUid: [u unsignedIntValue] inMailbox: [mb mbid]];
 	}
-	NSEnumerator *de = [moves keyEnumerator];
+	NSEnumerator *de = [copies keyEnumerator];
 	NSString *dest;
+	while ((dest = [de nextObject]) != nil) {
+		if (![imap copyUids: [copies objectForKey: dest] to: dest error: err]) {
+			if (![imap isConnected])
+				return NO;
+			NSLog(@"mail: a rule could not copy to %@: %@", dest, *err);
+			*err = nil;
+		}
+	}
+	de = [moves keyEnumerator];
 	while ((dest = [de nextObject]) != nil) {
 		NSArray *uids = [moves objectForKey: dest];
 		if (![imap moveUids: uids to: dest error: err]) {
@@ -875,9 +893,9 @@ MailClearDockBadge(void)
 		}
 		[store removeUids: uids inMailbox: [mb mbid]];
 	}
-	if (MailDebug() && ([seen count] || [flagged count] || [moves count]))
-		NSLog(@"Mail: rules: %lu read, %lu flagged, moved to %@", (unsigned long)[seen count], (unsigned long)[flagged count],
-		    [moves allKeys]);
+	if (MailDebug() && ([seen count] || [flagged count] || [copies count] || [moves count]))
+		NSLog(@"Mail: rules: %lu read, %lu flagged, copied to %@, moved to %@", (unsigned long)[seen count],
+		    (unsigned long)[flagged count], [copies allKeys], [moves allKeys]);
 	return YES;
 }
 

@@ -53,7 +53,7 @@ works with any IMAP and SMTP account.
 - **Organizing**: Archive, Delete, Flag, Junk, Move (and Move Again), Snooze,
   Undo, Remove Attachments (the files deleted from the server, a note left
   in their place), colors for messages (Message > Color, kept on this
-  computer), rules for new mail that move, mark, flag or color it (also as a
+  computer), rules for new mail that move, copy, mark, flag or color it (also as a
   Sieve script on the server, without the colors), folders and Gmail labels,
   Erase Deleted Items and Erase Junk Mail, Mailbox > Rebuild to read a
   mailbox from the server again, mbox files to import (File > Import

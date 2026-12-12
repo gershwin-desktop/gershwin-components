@@ -23,9 +23,19 @@ sieve_string(NSString *s)
 NSString *
 MailSieveScript(NSArray *rules, NSString *account, NSArray *blocked, NSString *trashName)
 {
-	NSMutableString *s = [NSMutableString stringWithString:
+	/* copy only when a rule copies: a server without the extension refuses a script that asks for it */
+	BOOL copies = NO;
+	NSEnumerator *ce = [rules objectEnumerator];
+	MailRule *cr;
+	while ((cr = [ce nextObject]) != nil) {
+		if (cr->enabled && cr->action == MailRuleCopy && cr->mailbox != nil &&
+		    (cr->account == nil || [cr->account isEqualToString: account])) {
+			copies = YES;
+		}
+	}
+	NSMutableString *s = [NSMutableString stringWithFormat:
 	    @"# Mail's rules, put here by Mail (Mail > Rules > Put on Server). Changing them in Mail replaces this script.\n"
-	    "require [\"fileinto\", \"imap4flags\"];\n\n"];
+	    "require [\"fileinto\", \"imap4flags\"%@];\n\n", copies ? @", \"copy\"" : @""];
 	NSString *trash = trashName ? MailDecodeMailboxName([trashName UTF8String]) : @"Trash";
 	if ([blocked count]) {
 		NSMutableArray *q = [NSMutableArray array];
@@ -57,6 +67,12 @@ MailSieveScript(NSArray *rules, NSString *account, NSArray *blocked, NSString *t
 			if (r->mailbox == nil)
 				continue;
 			act = [NSString stringWithFormat: @"fileinto %@;\n  stop;", sieve_string(MailDecodeMailboxName([r->mailbox UTF8String]))];
+			break;
+		case MailRuleCopy:
+			if (r->mailbox == nil)
+				continue;
+			/* RFC 3894: a copy there, and the message still where it was going */
+			act = [NSString stringWithFormat: @"fileinto :copy %@;", sieve_string(MailDecodeMailboxName([r->mailbox UTF8String]))];
 			break;
 		case MailRuleMarkRead: act = @"addflag \"\\\\Seen\";"; break;
 		case MailRuleFlag: act = @"addflag \"\\\\Flagged\";"; break;

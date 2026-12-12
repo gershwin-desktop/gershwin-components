@@ -94,6 +94,7 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	[actionPop addItemWithTitle: @"Flag"];
 	[actionPop addItemWithTitle: @"Move to Trash"];
 	[actionPop addItemWithTitle: @"Set the Color"];
+	[actionPop addItemWithTitle: @"Copy to mailbox"];
 	y -= step;
 	mailboxPop = [popup(cv, NSMakeRect(cx, y + popY, cw, popH), nil, NULL) retain];
 	/* in the same place: the color, for a rule that sets one */
@@ -128,7 +129,7 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	[mailboxPop removeAllItems];
 	NSInteger i = [accountPop indexOfSelectedItem];
 	if (i <= 0) {
-		[mailboxPop addItemWithTitle: @"(choose one account to move mail)"];
+		[mailboxPop addItemWithTitle: @"(choose one account to move or copy mail)"];
 		[mailboxPop setEnabled: NO];
 		return;
 	}
@@ -146,10 +147,17 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	[self actionChanged: nil];
 }
 
+/* Move and Copy: a mailbox of the chosen account */
+- (BOOL) actionTakesMailbox
+{
+	NSInteger a = [actionPop indexOfSelectedItem];
+	return a == MailRuleMove || a == MailRuleCopy;
+}
+
 - (void) actionChanged: (id)sender
 {
 	BOOL colors = [actionPop indexOfSelectedItem] == MailRuleColor;
-	[mailboxPop setEnabled: [actionPop indexOfSelectedItem] == MailRuleMove && [accountPop indexOfSelectedItem] > 0];
+	[mailboxPop setEnabled: [self actionTakesMailbox] && [accountPop indexOfSelectedItem] > 0];
 	[mailboxPop setHidden: colors];
 	[colorPop setHidden: !colors];
 }
@@ -160,9 +168,10 @@ popup(NSView *v, NSRect r, id target, SEL action)
 		[note setStringValue: @"Enter the text to look for."];
 		return;
 	}
-	if ([actionPop indexOfSelectedItem] == MailRuleMove && ([accountPop indexOfSelectedItem] <= 0 ||
+	if ([self actionTakesMailbox] && ([accountPop indexOfSelectedItem] <= 0 ||
 	    [[mailboxPop selectedItem] representedObject] == nil)) {
-		[note setStringValue: @"Moving needs one account and one of its mailboxes."];
+		[note setStringValue: [actionPop indexOfSelectedItem] == MailRuleCopy
+		    ? @"Copying needs one account and one of its mailboxes." : @"Moving needs one account and one of its mailboxes."];
 		return;
 	}
 	[NSApp stopModalWithCode: NSOKButton];
@@ -197,7 +206,7 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	r->action = (MailRuleAction)[actionPop indexOfSelectedItem];
 	ASSIGN(r->text, [[textField stringValue] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]]);
 	r->color = r->action == MailRuleColor ? (int)[colorPop indexOfSelectedItem] + 1 : 0;
-	ASSIGN(r->mailbox, r->action == MailRuleMove ? [[mailboxPop selectedItem] representedObject] : nil);
+	ASSIGN(r->mailbox, [self actionTakesMailbox] ? [[mailboxPop selectedItem] representedObject] : nil);
 	return YES;
 }
 
