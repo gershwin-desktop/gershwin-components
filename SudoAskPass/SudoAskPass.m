@@ -356,7 +356,9 @@ static int savedStdoutFd = -1;
                                   NSMidY(headlineRect) - METRICS_ICON_SIDE / 2.0,
                                   METRICS_ICON_SIDE, METRICS_ICON_SIDE);
     iconView = [[NSImageView alloc] initWithFrame:iconRect];
-    [iconView setImage:[NSImage imageNamed:@"Lock"]];
+    // the application's own key, as authentication dialogs show their app
+    [iconView setImage:[NSImage imageNamed:@"SudoAskPass"]];
+    [iconView setImageScaling:NSImageScaleProportionallyUpOrDown];
     [iconView setImageFrameStyle:NSImageFrameNone];
     [iconView setAutoresizingMask:NSViewMinYMargin];
     [contentView addSubview:iconView];

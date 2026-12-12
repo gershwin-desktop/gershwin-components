@@ -5,9 +5,7 @@ APP_NAME = SudoAskPass
 SudoAskPass_OBJC_FILES = SudoAskPass.m GWSudoPolicy.m
 SudoAskPass_APPLICATION_ICON = SudoAskPass.png
 SudoAskPass_RESOURCE_FILES = \
-	Resources/SudoAskPass.png \
-	Resources/Lock.png \
-	Resources/Lock@2x.png
+	Resources/SudoAskPass.png
 
 # PAM validates passwords on systems that authenticate against the OS account
 # database rather than Gershwin Directory Services. libpam is in base on
