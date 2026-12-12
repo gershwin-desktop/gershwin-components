@@ -23,6 +23,7 @@
 #import "MailMessageWindow.h"
 #import "MailActivityWindow.h"
 #import "MailConnectionDoctor.h"
+#import "MailPreviousRecipients.h"
 #import "MailSort.h"
 #import "MailUtil.h"
 
@@ -75,6 +76,7 @@ responder_name(id r)
 	MailPreferences *preferences;
 	MailActivityWindow *activity;
 	MailConnectionDoctor *doctor;
+	MailPreviousRecipients *recipients;
 }
 @end
 
@@ -180,6 +182,7 @@ static NSString *volatile heartbeatMode;
 	[accountsWindow reload];
 	[activity setSessions: [NSArray arrayWithArray: sessions]];
 	[doctor setSessions: [NSArray arrayWithArray: sessions]];
+	[recipients setSessions: [NSArray arrayWithArray: sessions]];
 	MailUpdateDockBadge();
 }
 
@@ -328,6 +331,15 @@ static NSString *volatile heartbeatMode;
 	}
 	[doctor setSessions: [NSArray arrayWithArray: sessions]];
 	[doctor show];
+}
+
+- (void) showPreviousRecipients: (id)sender
+{
+	if (recipients == nil) {
+		recipients = [[MailPreviousRecipients alloc] init];
+	}
+	[recipients setSessions: [NSArray arrayWithArray: sessions]];
+	[recipients show];
 }
 
 - (void) showViewer: (id)sender
@@ -660,6 +672,7 @@ add_separator(NSMenu *m)
 	add_item(m, @"Message Viewer", @selector(showViewer:), @"0", self);
 	add_item(m, @"Activity", @selector(showActivity:), nil, self);
 	add_item(m, @"Connection Doctor", @selector(showConnectionDoctor:), nil, self);
+	add_item(m, @"Previous Recipients", @selector(showPreviousRecipients:), nil, self);
 	add_separator(m);
 	add_item(m, @"Bring All to Front", @selector(arrangeInFront:), nil, NSApp);
 	[NSApp setWindowsMenu: m];

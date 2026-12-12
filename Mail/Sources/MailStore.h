@@ -163,6 +163,10 @@ enum {
 /* people seen ("Name <addr>" or "addr"), whose address or name starts with prefix (or a word of the name does),
  * those written most first: for completing To, Cc and Bcc */
 - (NSArray *) addressesMatching: (NSString *)prefix limit: (int)limit;
+/* Window > Previous Recipients: the people written to, as MailRecipientsWrittenTo gives them */
+- (NSArray *) previousRecipients;
+/* takes them off that list and out of completing addresses */
+- (void) forgetRecipients: (NSArray *)addresses;
 
 /* ---- files ---- */
 /* writes the raw message into the mailbox's Maildir (tmp, then renamed into cur) and records it with its snippet */

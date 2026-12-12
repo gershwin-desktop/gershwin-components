@@ -67,6 +67,11 @@ NSString *MailAddressPart(NSString *s);
 /* Splits "a@b, \"Last, First\" <c@d>" into address strings, honouring quotes and angle brackets. */
 NSArray *MailSplitAddresses(NSString *s);
 
+/* Window > Previous Recipients: the people in rows ({address list, NSDate} pairs, the To and Cc of sent messages),
+ * one {Name, Address, Date} each, whatever the address's case, with the name and date of the newest message;
+ * newest first; addresses in forgotten (lowercase) left out. */
+NSArray *MailRecipientsWrittenTo(NSArray *rows, NSSet *forgotten);
+
 /* The message ids ("<a@b>") in a header value, in order, joined by single spaces; nil if there are none. */
 NSString *MailMessageIDsIn(NSString *s);
 /* A subject without its Re:/Fwd:/AW:/[list] prefixes, lowercased: what replies in a conversation share. */

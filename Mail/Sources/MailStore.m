@@ -273,6 +273,10 @@ special_rank(NSString *s)
 		    "CREATE TABLE IF NOT EXISTS blocked (address TEXT PRIMARY KEY);"];
 	if ([self userVersion] < 3)
 		[self exec: "PRAGMA user_version = 3;"];
+	/* version 4: the addresses taken off Previous Recipients, which completing an address leaves out */
+	if ([self userVersion] < 4)
+		[self exec: "CREATE TABLE IF NOT EXISTS forgotten (address TEXT PRIMARY KEY);"
+		    "PRAGMA user_version = 4;"];
 	muted = [[NSMutableSet alloc] init];
 	blocked = [[NSMutableSet alloc] init];
 	sqlite3_stmt *ms = [self prepare: "SELECT thread FROM muted"];
@@ -1057,6 +1061,57 @@ like_pattern(NSString *t)
 
 /* ---- addresses ---- */
 
+/* the addresses taken off Previous Recipients, lowercase; called with the lock held */
+- (NSSet *) forgottenAddresses
+{
+	NSMutableSet *r = [NSMutableSet set];
+	sqlite3_stmt *st = [self prepare: "SELECT address FROM forgotten"];
+	while (st && sqlite3_step(st) == SQLITE_ROW) {
+		NSString *a = col_string(st, 0);
+		if (a != nil) {
+			[r addObject: a];
+		}
+	}
+	sqlite3_finalize(st);
+	return r;
+}
+
+- (NSArray *) previousRecipients
+{
+	NSMutableArray *rows = [NSMutableArray array];
+	[lock lock];
+	sqlite3_stmt *st = [self prepare: "SELECT to_list, cc_list, date FROM messages JOIN mailboxes"
+	    " ON messages.mailbox = mailboxes.id WHERE mailboxes.special = 'sent'"];
+	while (st && sqlite3_step(st) == SQLITE_ROW) {
+		NSString *to = col_string(st, 0), *cc = col_string(st, 1);
+		NSString *list = [cc length] ? [NSString stringWithFormat: @"%@, %@", to ? to : @"", cc] : to;
+		if ([list length]) {
+			[rows addObject: [NSArray arrayWithObjects: list,
+			    [NSDate dateWithTimeIntervalSince1970: sqlite3_column_double(st, 2)], nil]];
+		}
+	}
+	sqlite3_finalize(st);
+	NSSet *forgotten = [self forgottenAddresses];
+	[lock unlock];
+	return MailRecipientsWrittenTo(rows, forgotten);
+}
+
+- (void) forgetRecipients: (NSArray *)addresses
+{
+	[lock lock];
+	[self exec: "BEGIN"];
+	NSEnumerator *e = [addresses objectEnumerator];
+	NSString *a;
+	while ((a = [e nextObject]) != nil) {
+		sqlite3_stmt *st = [self prepare: "INSERT OR IGNORE INTO forgotten(address) VALUES(?)"];
+		bind_string(st, 1, [[a stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]] lowercaseString]);
+		sqlite3_step(st);
+		sqlite3_finalize(st);
+	}
+	[self exec: "COMMIT"];
+	[lock unlock];
+}
+
 - (NSArray *) addressesMatching: (NSString *)prefix limit: (int)limit
 {
 	NSMutableArray *r = [NSMutableArray array];
@@ -1070,6 +1125,7 @@ like_pattern(NSString *t)
 	/* senders, most frequent first: a name or an address starting with the text (or a word of the name) */
 	sqlite3_stmt *st = [self prepare: "SELECT from_name, from_addr, COUNT(*) AS n FROM messages WHERE from_addr IS NOT NULL AND"
 	    " (lower(from_addr) LIKE ?1 ESCAPE '\\' OR lower(from_name) LIKE ?1 ESCAPE '\\' OR lower(from_name) LIKE ?2 ESCAPE '\\')"
+	    " AND lower(from_addr) NOT IN (SELECT address FROM forgotten)"
 	    " GROUP BY lower(from_addr) ORDER BY n DESC, MAX(date) DESC LIMIT ?3"];
 	bind_string(st, 1, [like stringByAppendingString: @"%"]);
 	bind_string(st, 2, [NSString stringWithFormat: @"%% %@%%", like]);
@@ -1084,6 +1140,7 @@ like_pattern(NSString *t)
 	sqlite3_finalize(st);
 	/* and people written to (the To lines of Sent) */
 	if ((int)[r count] < limit) {
+		[seen unionSet: [self forgottenAddresses]];
 		st = [self prepare: "SELECT to_list FROM messages JOIN mailboxes ON messages.mailbox = mailboxes.id"
 		    " WHERE mailboxes.special = 'sent' AND lower(to_list) LIKE ?1 ORDER BY date DESC LIMIT 200"];
 		bind_string(st, 1, [NSString stringWithFormat: @"%%%@%%", p]);

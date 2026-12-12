@@ -195,7 +195,8 @@ to the SYSTEM domain unless noted.
   `t_MailAccount` (Gmail setup: servers, app passwords, refused logins),
   `t_MailSort` (the orders of the list's columns), `t_MailSearch` (a search
   narrowed by the scope bar), `t_MailMbox` (the mbox files of Import Mailboxes
-  and Export Mailbox) and `t_MailNotify` (the
+  and Export Mailbox), `t_MailAddresses` (address lists, and the people of
+  Previous Recipients) and `t_MailNotify` (the
   new mail notification's D-Bus messages, written without libdbus):
   `gmake`, then
   run each `./obj/t_*`, headless. It builds the vendored libetpan again

@@ -335,6 +335,43 @@ MailDisplayNames(NSString *list)
 	return [r componentsJoinedByString: @", "];
 }
 
+static NSComparisonResult
+newest_first(id a, id b, void *ctx)
+{
+	(void)ctx;
+	return [[b objectForKey: @"Date"] compare: [a objectForKey: @"Date"]];
+}
+
+NSArray *
+MailRecipientsWrittenTo(NSArray *rows, NSSet *forgotten)
+{
+	NSMutableDictionary *byAddress = [NSMutableDictionary dictionary];
+	NSEnumerator *e = [rows objectEnumerator];
+	NSArray *r;
+	while ((r = [e nextObject]) != nil) {
+		if ([r count] < 2) {
+			continue;
+		}
+		NSDate *date = [r objectAtIndex: 1];
+		NSEnumerator *ae = [MailSplitAddresses([r objectAtIndex: 0]) objectEnumerator];
+		NSString *a;
+		while ((a = [ae nextObject]) != nil) {
+			NSString *addr = MailAddressPart(a);
+			NSString *key = [addr lowercaseString];
+			if ([addr rangeOfString: @"@"].location == NSNotFound || [forgotten containsObject: key]) {
+				continue;
+			}
+			NSDictionary *had = [byAddress objectForKey: key];
+			if (had != nil && [[had objectForKey: @"Date"] compare: date] != NSOrderedAscending) {
+				continue;
+			}
+			[byAddress setObject: [NSDictionary dictionaryWithObjectsAndKeys: name_part(a), @"Name", addr, @"Address",
+			    date, @"Date", nil] forKey: key];
+		}
+	}
+	return [[byAddress allValues] sortedArrayUsingFunction: newest_first context: NULL];
+}
+
 NSArray *
 MailSplitAddresses(NSString *s)
 {

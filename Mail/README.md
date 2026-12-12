@@ -14,17 +14,19 @@ works with any IMAP and SMTP account.
   Gmail and OAuth below). Several accounts get an All Inboxes mailbox.
 - **Reading**: mailboxes with unread counts, conversations (one row each, all
   their messages in the message pane), quote levels in color, attachments to
-  preview, save or drag out, smart mailboxes (Unread, Flagged, Follow Up, the
+  preview, save (one by one or all with File > Save Attachments) or drag out, smart mailboxes (Unread, Flagged, Follow Up, the
   Outbox, saved searches), search with `from:`, `to:`, `subject:`,
   `has:attachment`, `is:unread`, `before:` and `after:` (a scope bar narrows
   it to all mailboxes or one, and to the sender, recipients or subject),
-  columns to choose in View > Columns, all headers or the raw source,
+  the classic or widescreen layout, the mailbox list to hide (View > Hide
+  Mailboxes), columns to choose in View > Columns, all headers or the raw source,
   Unsubscribe, Mute Conversation and Block Sender. A message opened in its
   own window has its own toolbar.
 - **HTML mail** is shown as text for now; an HTML view will follow once the
   desktop has a web view.
 - **Writing**: rich text, spelling as you type (the system spell checker),
-  addresses completed from your mail, attachments, Undo Send, Send Later,
+  addresses completed from your mail (Window > Previous Recipients lists
+  everyone you wrote to and takes people off the list), attachments, Undo Send, Send Later,
   Remind Me If No Reply, Paste As Quotation, Forward as Attachment, Redirect, and an
   Outbox on disk, so mail written offline is sent when it can be. Drafts are
   saved on the server.
