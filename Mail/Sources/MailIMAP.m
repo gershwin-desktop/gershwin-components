@@ -38,6 +38,14 @@ imap_error(mailimap *s, int r, NSString *what)
 	}
 }
 
+/* SEARCH DELETED (libetpan has no helper for it) */
+static struct mailimap_search_key *
+search_key_deleted(void)
+{
+	return mailimap_search_key_new(MAILIMAP_SEARCH_KEY_DELETED, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+	    NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL);
+}
+
 static void
 logger(mailimap *s, int type, const char *str, size_t size, void *ctx)
 {
@@ -1006,15 +1014,45 @@ imap_day(NSDate *d)
 	int rc;
 	if (![self setFlags: MailFlagDeleted add: YES uids: uids error: err])
 		return NO;
+	if (![self hasCapability: @"UIDPLUS"])
+		return [self expungeOnlyUids: uids error: err];
 	set = uid_set(uids);
-	/* UID EXPUNGE removes only these; plain EXPUNGE would take every \Deleted message in the mailbox */
-	rc = [self hasCapability: @"UIDPLUS"] ? mailimap_uid_expunge(IMAP, set) : mailimap_expunge(IMAP);
+	/* UID EXPUNGE removes only these */
+	rc = mailimap_uid_expunge(IMAP, set);
 	mailimap_set_free(set);
 	if (rc != MAILIMAP_NO_ERROR) {
 		*err = imap_error(IMAP, rc, @"Expunging");
 		[self failed: rc];
 		return NO;
 	}
+	return YES;
+}
+
+/* A server without UIDPLUS has only plain EXPUNGE, which takes every \Deleted message of the mailbox.
+ * Messages another program marked deleted are unmarked for that moment and marked again after, so
+ * removing one message never removes others the user did not choose. */
+- (BOOL) expungeOnlyUids: (NSArray *)uids error: (NSString **)err
+{
+	NSArray *marked = [self search: search_key_deleted() what: @"Searching" error: err];
+	NSMutableArray *others = [NSMutableArray array];
+	NSEnumerator *e = [marked objectEnumerator];
+	NSNumber *u;
+	int rc;
+	if (marked == nil)
+		return NO;
+	while ((u = [e nextObject]) != nil)
+		if (![uids containsObject: u])
+			[others addObject: u];
+	if ([others count] > 0 && ![self setFlags: MailFlagDeleted add: NO uids: others error: err])
+		return NO;
+	rc = mailimap_expunge(IMAP);
+	if (rc != MAILIMAP_NO_ERROR) {
+		*err = imap_error(IMAP, rc, @"Expunging");
+		[self failed: rc];
+		return NO;
+	}
+	if ([others count] > 0 && ![self setFlags: MailFlagDeleted add: YES uids: others error: err])
+		return NO;
 	return YES;
 }
 
