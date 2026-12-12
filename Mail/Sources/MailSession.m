@@ -17,6 +17,10 @@ NSString *const MailMessagesChanged = @"MailMessagesChanged";
 NSString *const MailStatusChanged = @"MailStatusChanged";
 
 #define Q ((dispatch_queue_t)queue)
+#define UQ ((dispatch_queue_t)userQueue)
+/* the connection of the queue the code runs on (MailSession.h): code shared by both queues says imap */
+#define imap ([self q_connection])
+static char user_queue_key;
 #define SYNC_DAYS_DEFAULT 30
 #define FIRST_SYNC_MAX 500	/* at most this many messages on a mailbox's first sync */
 #define PREFETCH_COUNT 25	/* bodies downloaded after a sync, newest first, for snippets and quick reading */
@@ -78,7 +82,11 @@ MailClearDockBadge(void)
 	account = [a retain];
 	NSString *qn = [NSString stringWithFormat: @"mail.%@", [a identifier]];
 	queue = dispatch_queue_create([qn UTF8String], NULL);
-	imap = [[MailIMAP alloc] initWithAccount: a];
+	syncImap = [[MailIMAP alloc] initWithAccount: a];
+	NSString *uqn = [NSString stringWithFormat: @"mail.%@.user", [a identifier]];
+	userQueue = dispatch_queue_create([uqn UTF8String], NULL);
+	dispatch_queue_set_specific(UQ, &user_queue_key, &user_queue_key, NULL);
+	userImap = [[MailIMAP alloc] initWithAccount: a];
 	fetching = [[NSMutableSet alloc] init];
 	complete = [[NSMutableSet alloc] init];
 	idleWake[0] = idleWake[1] = -1;
@@ -89,7 +97,9 @@ MailClearDockBadge(void)
 {
 	[self stop];
 	[account release];
-	[imap release];
+	[syncImap release];
+	[userImap release];
+	[userFlagChanges release];
 	[status release];
 	[lastError release];
 	[lastFinished release];
@@ -97,6 +107,8 @@ MailClearDockBadge(void)
 	[complete release];
 	if (queue)
 		dispatch_release(Q);
+	if (userQueue)
+		dispatch_release(UQ);
 	[super dealloc];
 }
 
@@ -296,7 +308,8 @@ MailClearDockBadge(void)
 			NSNumber *u;
 			BOOL changed = NO;
 			while ((u = [ce nextObject]) != nil)
-				if ([local objectForKey: u] && ![[local objectForKey: u] isEqual: [changedFlags objectForKey: u]]) {
+				if ([local objectForKey: u] && ![[local objectForKey: u] isEqual: [changedFlags objectForKey: u]] &&
+				    ![self userChangedFlagsOf: [u unsignedIntValue] inMailbox: mbid]) {
 					[store setFlags: [[changedFlags objectForKey: u] intValue] forUid: [u unsignedIntValue] inMailbox: mbid];
 					changed = YES;
 				}
@@ -333,7 +346,7 @@ MailClearDockBadge(void)
 			if (sf == nil) {
 				if ([u unsignedIntValue] <= maxKnown)
 					[gone addObject: u];
-			} else if (![sf isEqual: [local objectForKey: u]]) {
+			} else if (![sf isEqual: [local objectForKey: u]] && ![self userChangedFlagsOf: [u unsignedIntValue] inMailbox: mbid]) {
 				[store setFlags: [sf intValue] forUid: [u unsignedIntValue] inMailbox: mbid];
 				changed = YES;
 			}
@@ -364,6 +377,68 @@ MailClearDockBadge(void)
 	if (n % 5)
 		[self postMessagesChanged: mbid];
 	return YES;
+}
+
+/* Flags the user changed lately: a sync that read the server's flags before the change got there would show the old
+ * ones again, so for two minutes the user's stand (the user's queue sends them within that, or reports an error) */
+#define USER_FLAGS_KEEP 120.0
+- (void) noteUserChangedFlagsOf: (unsigned)uid inMailbox: (long long)mbid
+{
+	@synchronized (self) {
+		if (userFlagChanges == nil)
+			userFlagChanges = [[NSMutableDictionary alloc] init];
+		NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
+		/* the old ones go as new ones come */
+		NSEnumerator *e = [[userFlagChanges allKeys] objectEnumerator];
+		NSString *k;
+		while ((k = [e nextObject]) != nil)
+			if (now - [[userFlagChanges objectForKey: k] doubleValue] > USER_FLAGS_KEEP)
+				[userFlagChanges removeObjectForKey: k];
+		[userFlagChanges setObject: [NSNumber numberWithDouble: now] forKey: [NSString stringWithFormat: @"%lld:%u", mbid, uid]];
+	}
+}
+
+- (BOOL) userChangedFlagsOf: (unsigned)uid inMailbox: (long long)mbid
+{
+	@synchronized (self) {
+		NSNumber *t = [userFlagChanges objectForKey: [NSString stringWithFormat: @"%lld:%u", mbid, uid]];
+		return t != nil && [NSDate timeIntervalSinceReferenceDate] - [t doubleValue] < USER_FLAGS_KEEP;
+	}
+}
+
+/* the connection for the queue this runs on: the user's on its queue, else the syncing one */
+- (MailIMAP *) q_connection
+{
+	return dispatch_get_specific(&user_queue_key) != NULL ? userImap : syncImap;
+}
+
+/* runs what the user asked for on the user's queue and connection, retrying once on a dropped connection */
+- (void) runForUser: (NSString *)what work: (BOOL (^)(NSString **err))work
+{
+	[self begin: what];
+	dispatch_async(UQ, ^{
+		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+		NSString *err = nil;
+		BOOL ok = [imap connect: &err] && work(&err);
+		if (!ok && ![imap isConnected]) {
+			if (MailDebug())
+				NSLog(@"mail: %@ -- reconnecting and trying again", err);
+			err = nil;
+			ok = [imap connect: &err] && work(&err);
+		}
+		[self end: ok ? nil : err];
+		[pool release];
+	});
+}
+
+/* a mailbox that changed by what the user did is synced on the syncing queue, after the change */
+- (void) syncLater: (long long)mbid
+{
+	MailRunOnMain(^{
+		MailMailbox *d = [[MailStore sharedStore] mailboxWithID: mbid];
+		if (d != nil)
+			[self syncMailbox: d];
+	});
 }
 
 /* runs a block on the queue, retrying once on a dropped connection (servers close idle connections) */
@@ -634,7 +709,7 @@ MailClearDockBadge(void)
 	[m retain];
 	[fetching addObject: key];
 	[self begin: @"Downloading message…"];
-	dispatch_async(Q, ^{
+	dispatch_async(UQ, ^{
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
 		NSString *err = nil;
 		MailMailbox *mb = [[MailStore sharedStore] mailboxWithID: [m mbid]];
@@ -645,7 +720,7 @@ MailClearDockBadge(void)
 				err = @"The mailbox is gone.";
 				break;
 			}
-			if ([imap connect: &err] && [imap select: [mb name] uidValidity: NULL uidNext: NULL exists: NULL error: &err])
+			if ([imap connect: &err] && [imap open: [mb name] error: &err])
 				err = [self q_download: m];
 			if (err == nil || [imap isConnected])
 				break;
@@ -675,6 +750,7 @@ MailClearDockBadge(void)
 			continue;
 		m->flags = nf;
 		[store setFlags: nf forMessage: [m rowid]];
+		[self noteUserChangedFlagsOf: [m uid] inMailbox: [m mbid]];
 		NSNumber *k = [NSNumber numberWithLongLong: [m mbid]];
 		NSMutableArray *a = [byMailbox objectForKey: k];
 		if (a == nil)
@@ -688,9 +764,9 @@ MailClearDockBadge(void)
 		NSArray *uids = [byMailbox objectForKey: k];
 		[[NSNotificationCenter defaultCenter] postNotificationName: MailMessagesChanged object: self
 		    userInfo: [NSDictionary dictionaryWithObject: k forKey: @"Mailbox"]];
-		[self run: nil work: ^BOOL (NSString **err) {
+		[self runForUser: nil work: ^BOOL (NSString **err) {
 			MailMailbox *mb = [[MailStore sharedStore] mailboxWithID: mbid];
-			return mb == nil || ([imap select: [mb name] uidValidity: NULL uidNext: NULL exists: NULL error: err] &&
+			return mb == nil || ([imap open: [mb name] error: err] &&
 			    [imap setFlags: flag add: on uids: uids error: err]);
 		}];
 	}
@@ -769,9 +845,9 @@ MailClearDockBadge(void)
 		NSArray *uids = [byMailbox objectForKey: k];
 		[[NSNotificationCenter defaultCenter] postNotificationName: MailMessagesChanged object: self
 		    userInfo: [NSDictionary dictionaryWithObject: k forKey: @"Mailbox"]];
-		[self run: what work: ^BOOL (NSString **err) {
+		[self runForUser: what work: ^BOOL (NSString **err) {
 			MailMailbox *mb = [[MailStore sharedStore] mailboxWithID: mbid];
-			if (mb == nil || ![imap select: [mb name] uidValidity: NULL uidNext: NULL exists: NULL error: err])
+			if (mb == nil || ![imap open: [mb name] error: err])
 				return mb == nil;
 			if (destName == nil || mbid == destId) {
 				/* no Trash (or deleting in the Trash): delete for good */
@@ -784,9 +860,9 @@ MailClearDockBadge(void)
 			}
 			if (![imap moveUids: uids to: destName error: err])
 				return NO;
-			/* the destination gets the messages on its next sync */
-			MailMailbox *d = [[MailStore sharedStore] mailboxWithID: destId];
-			return d == nil || [self q_sync: d error: err];
+			/* the destination shows them once it is synced */
+			[self syncLater: destId];
+			return YES;
 		}];
 	}
 	[destName autorelease];
@@ -918,7 +994,7 @@ MailClearDockBadge(void)
 		long long mbid = [k longLongValue];
 		[self run: @"Applying rules…" work: ^BOOL (NSString **err) {
 			MailMailbox *mb = [[MailStore sharedStore] mailboxWithID: mbid];
-			BOOL ok = mb == nil || ([imap select: [mb name] uidValidity: NULL uidNext: NULL exists: NULL error: err] &&
+			BOOL ok = mb == nil || ([imap open: [mb name] error: err] &&
 			    [self q_applyRules: mine inMailbox: mb error: err]);
 			[self postMessagesChanged: mbid];
 			return ok;
@@ -935,7 +1011,7 @@ MailClearDockBadge(void)
 	NSArray *mids = [ids copy];
 	NSString *dn = [[dest name] copy], *sn = [[src name] copy];
 	long long did = [dest mbid], sid = [src mbid];
-	[self run: @"Undoing…" work: ^BOOL (NSString **err) {
+	[self runForUser: @"Undoing…" work: ^BOOL (NSString **err) {
 		if (![imap select: dn uidValidity: NULL uidNext: NULL exists: NULL error: err])
 			return NO;
 		NSMutableArray *uids = [NSMutableArray array];
@@ -951,8 +1027,8 @@ MailClearDockBadge(void)
 			return NO;
 		[[MailStore sharedStore] removeUids: uids inMailbox: did];
 		[self postMessagesChanged: did];
-		MailMailbox *s2 = [[MailStore sharedStore] mailboxWithID: sid];
-		return s2 == nil || [self q_sync: s2 error: err];
+		[self syncLater: sid];
+		return YES;
 	}];
 	[mids autorelease];
 	[dn autorelease];
@@ -986,13 +1062,13 @@ MailClearDockBadge(void)
 	while ((k = [ke nextObject]) != nil) {
 		long long mbid = [k longLongValue];
 		NSArray *uids = [byMailbox objectForKey: k];
-		[self run: [self isGmail] ? @"Labelling…" : @"Copying…" work: ^BOOL (NSString **err) {
+		[self runForUser: [self isGmail] ? @"Labelling…" : @"Copying…" work: ^BOOL (NSString **err) {
 			MailMailbox *mb = [[MailStore sharedStore] mailboxWithID: mbid];
-			if (mb == nil || ![imap select: [mb name] uidValidity: NULL uidNext: NULL exists: NULL error: err] ||
+			if (mb == nil || ![imap open: [mb name] error: err] ||
 			    ![imap copyUids: uids to: dn error: err])
 				return mb == nil;
-			MailMailbox *d = [[MailStore sharedStore] mailboxWithID: did];
-			return d == nil || [self q_sync: d error: err];
+			[self syncLater: did];
+			return YES;
 		}];
 	}
 	[dn autorelease];
@@ -1007,12 +1083,12 @@ MailClearDockBadge(void)
 	void (^cb)(NSArray *) = [done copy];
 	long long mbid = [m mbid];
 	unsigned uid = [m uid];
-	dispatch_async(Q, ^{
+	dispatch_async(UQ, ^{
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
 		NSString *err = nil;
 		MailMailbox *mb = [[MailStore sharedStore] mailboxWithID: mbid];
 		NSArray *labels = nil;
-		if (mb && [imap connect: &err] && [imap select: [mb name] uidValidity: NULL uidNext: NULL exists: NULL error: &err])
+		if (mb && [imap connect: &err] && [imap open: [mb name] error: &err])
 			labels = [imap gmailLabelsOf: uid error: &err];
 		[labels retain];
 		MailRunOnMain(^{ cb(labels); [cb release]; [labels release]; });
@@ -1213,7 +1289,7 @@ MailClearDockBadge(void)
 	void (^cb)(NSArray *, NSString *) = [done copy];
 	long long mbid = [mb mbid];
 	NSString *name = [[mb name] copy], *q = [text copy];
-	dispatch_async(Q, ^{
+	dispatch_async(UQ, ^{
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
 		NSString *err = nil;
 		NSArray *uids = nil;

@@ -1,6 +1,7 @@
-/* MailSession: everything an account does on the network. Commands run in order on the account's serial dispatch
- * queue over one IMAP connection; new mail is watched on a second connection that IDLEs on the Inbox in a thread of
- * its own. Results reach the main thread as notifications (object: the session):
+/* MailSession: everything an account does on the network. Syncing and checking for mail run in order on the
+ * account's serial dispatch queue over one IMAP connection; what the user asks for (the message to show, flags,
+ * moving, deleting, copying) runs on a second queue over a connection of its own, so it never waits behind a long
+ * sync; new mail is watched on a third connection that IDLEs on the Inbox in a thread of its own. Results reach the main thread as notifications (object: the session):
  *
  *   MailMailboxesChanged   the mailbox list was refreshed
  *   MailMessagesChanged    userInfo {Mailbox: NSNumber mbid}: rows were added, changed or removed
@@ -19,8 +20,11 @@ extern NSString *const MailStatusChanged;
 @interface MailSession : NSObject
 {
 	MailAccount *account;
-	void *queue;		/* dispatch_queue_t */
-	id imap;		/* MailIMAP, used only on queue */
+	void *queue;		/* dispatch_queue_t: syncing and checking */
+	id syncImap;		/* MailIMAP, used only on queue */
+	void *userQueue;	/* dispatch_queue_t: what the user asked for */
+	id userImap;		/* MailIMAP, used only on userQueue */
+	NSMutableDictionary *userFlagChanges;	/* "mbid:uid": when the user last changed its flags */
 	NSString *status, *lastError;
 	NSDate *lastFinished;	/* when the queued work last all came to an end without an error */
 	int busy;

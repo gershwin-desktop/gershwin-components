@@ -127,20 +127,33 @@ static NSString *volatile heartbeatMode;
 }
 - (void) watch: (id)unused
 {
+	/* every stall of the window longer than 150 ms, with its length once it is over (a hang never ends: it is
+	 * reported each 5 s while it lasts) */
+	double stallStart = 0, lastHangReport = 0;
 	for (;;) {
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
-		double age;
-		[NSThread sleepForTimeInterval: 5];
-		age = [NSDate timeIntervalSinceReferenceDate] - heartbeat;
-		if (heartbeat > 0 && age > 4)
-			NSLog(@"Mail watchdog: main run loop silent for %.0f s, last in %@", age, heartbeatMode);
+		double now, age;
+		[NSThread sleepForTimeInterval: 0.02];
+		now = [NSDate timeIntervalSinceReferenceDate];
+		age = now - heartbeat;
+		if (heartbeat > 0 && age > 0.15 && stallStart == 0) {
+			stallStart = heartbeat;
+		} else if (stallStart != 0 && age <= 0.15) {
+			NSLog(@"Mail watchdog: the window did not answer for %.0f ms (in %@)", (heartbeat - stallStart) * 1000.0 - 50.0,
+			    heartbeatMode);
+			stallStart = 0;
+		}
+		if (stallStart != 0 && now - stallStart > 5 && now - lastHangReport > 5) {
+			NSLog(@"Mail watchdog: main run loop silent for %.0f s, last in %@", now - stallStart, heartbeatMode);
+			lastHangReport = now;
+		}
 		[pool release];
 	}
 }
 + (void) start
 {
 	MailWatchdog *w = [[MailWatchdog alloc] init];
-	NSTimer *t = [NSTimer timerWithTimeInterval: 1 target: w selector: @selector(beat:) userInfo: nil repeats: YES];
+	NSTimer *t = [NSTimer timerWithTimeInterval: 0.05 target: w selector: @selector(beat:) userInfo: nil repeats: YES];
 	NSRunLoop *rl = [NSRunLoop currentRunLoop];
 	[rl addTimer: t forMode: NSDefaultRunLoopMode];
 	[rl addTimer: t forMode: NSEventTrackingRunLoopMode];

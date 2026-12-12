@@ -24,6 +24,7 @@
 /* every mailbox: dictionaries {Name, Delimiter, Special, Selectable} as MailStore -setMailboxes:forAccount: takes */
 - (NSArray *) listMailboxes: (NSString **)err;
 - (BOOL) select: (NSString *)mailbox uidValidity: (unsigned *)v uidNext: (unsigned *)n exists: (unsigned *)exists error: (NSString **)err;
+- (BOOL) open: (NSString *)mailbox error: (NSString **)err;
 /* SELECT with CONDSTORE when the server has it: *modseq gets the mailbox's HIGHESTMODSEQ (0 without CONDSTORE) */
 - (BOOL) select: (NSString *)mailbox uidValidity: (unsigned *)v uidNext: (unsigned *)n exists: (unsigned *)exists
           modseq: (unsigned long long *)modseq error: (NSString **)err;

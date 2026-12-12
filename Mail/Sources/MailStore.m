@@ -183,6 +183,26 @@ special_rank(NSString *s)
 	return 6;
 }
 
+/* MAILAPP_DEBUG: says when the window waited for the index while mail work held it */
+@interface MailTimedLock : NSRecursiveLock
+@end
+
+@implementation MailTimedLock
+- (void) lock
+{
+	if (![NSThread isMainThread] || [self tryLock]) {
+		if (![NSThread isMainThread])
+			[super lock];
+		return;
+	}
+	NSTimeInterval t = [NSDate timeIntervalSinceReferenceDate];
+	[super lock];
+	t = [NSDate timeIntervalSinceReferenceDate] - t;
+	if (t > 0.05)
+		NSLog(@"mail: the window waited %.0f ms for the mail index", t * 1000.0);
+}
+@end
+
 @implementation MailStore
 
 + (MailStore *) sharedStore
@@ -219,7 +239,7 @@ special_rank(NSString *s)
 	sqlite3 *h = NULL;
 	if ((self = [super init]) == nil)
 		return nil;
-	lock = [[NSRecursiveLock alloc] init];
+	lock = MailDebug() ? [[MailTimedLock alloc] init] : [[NSRecursiveLock alloc] init];
 	NSString *p = [MailSupportDirectory() stringByAppendingPathComponent: @"Index.sqlite"];
 	if (sqlite3_open_v2([p fileSystemRepresentation], &h, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, NULL) != SQLITE_OK) {
 		NSLog(@"mail: cannot open %@: %s", p, h ? sqlite3_errmsg(h) : "?");

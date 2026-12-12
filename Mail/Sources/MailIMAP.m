@@ -407,6 +407,14 @@ uids_from_search(clist *res)
 	return YES;
 }
 
+/* Work by UID in a mailbox: one already selected stays so, which saves a round trip for every message shown */
+- (BOOL) open: (NSString *)mailbox error: (NSString **)err
+{
+	if (imap != NULL && [selected isEqualToString: mailbox])
+		return YES;
+	return [self select: mailbox uidValidity: NULL uidNext: NULL exists: NULL error: err];
+}
+
 - (BOOL) select: (NSString *)mailbox uidValidity: (unsigned *)v uidNext: (unsigned *)n exists: (unsigned *)exists error: (NSString **)err
 {
 	int rc;
