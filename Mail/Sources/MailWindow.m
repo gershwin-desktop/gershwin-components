@@ -410,7 +410,7 @@ scroller_for(NSTableView *t, NSRect r)
 	[[NSNotificationCenter defaultCenter] removeObserver: self];
 	[window release]; [sessions release]; [sidebarItems release]; [sidebar release]; [list release];
 	[sidebarCell release]; [messageCell release]; [messageView release]; [statusField release]; [buttons release];
-	[current release]; [messages release]; [parsed release];
+	[current release]; [messages release]; [parsed release]; [textEncoding release];
 	[searchField release]; [searchText release]; [serverHits release]; [expanded release]; [childRows release];
 	[stickyRows release];
 	[undo release]; [undoBar release]; [undoLabel release]; [sidebarScroll release];
@@ -1674,6 +1674,9 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 
 - (void) display: (MailMessageInfo *)m path: (NSString *)path generation: (unsigned)gen
 {
+	/* the encoding chosen holds for the message it was chosen for */
+	NSString *charset = [m rowid] == encodingRowid ? [[textEncoding copy] autorelease] : nil;
+	[charset retain];
 	[m retain];
 	[path retain];
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -1682,7 +1685,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
 		/* no HTML engine yet: the plain part when there is one (MailPreferPlainText, default YES), else the HTML as text */
 		BOOL plain = (![ud objectForKey: @"MailPreferPlainText"] || [ud boolForKey: @"MailPreferPlainText"]);
-		MailParsedMessage *p = [[MailParsedMessage parseData: raw preferPlainText: plain] retain];
+		MailParsedMessage *p = [[MailParsedMessage parseData: raw preferPlainText: plain charset: charset] retain];
 		MailRunOnMain(^{
 			if (MailDebug())
 				NSLog(@"Mail: parsed uid %u: %lu characters, %s", [m uid], (unsigned long)[[p body] length], gen == showGeneration ? "shown" : "stale");
@@ -1705,6 +1708,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 			[p release];
 			[m release];
 			[path release];
+			[charset release];
 		});
 		[pool release];
 	});
@@ -1913,9 +1917,28 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	return [self toolbarDefaultItemIdentifiers: t];
 }
 
+/* View > Text Encoding: the selected message read again in another character set, for mail that names the
+ * wrong one; Automatic (an empty name) goes back to what it says */
+- (void) setTextEncoding: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	if (m == nil) {
+		return;
+	}
+	NSString *cs = [sender representedObject];
+	ASSIGN(textEncoding, [cs length] ? cs : nil);
+	encodingRowid = [m rowid];
+	[self showSelection];
+}
+
 - (BOOL) validateMenuItem: (NSMenuItem *)item
 {
 	MailMessageInfo *m = [self selectedMessage];
+	if ([item action] == @selector(setTextEncoding:)) {
+		NSString *chosen = m != nil && [m rowid] == encodingRowid && textEncoding ? textEncoding : @"";
+		[item setState: [chosen isEqualToString: [item representedObject]] ? NSOnState : NSOffState];
+		return m != nil && [m outboxId] == nil && [[self selectedMessages] count] == 1;
+	}
 	if ([item action] == @selector(labelAs:))
 		[item setTitle: [[self sessionOfSelection] isGmail] ? @"Label As…" : @"Copy To…"];
 	if ([item action] == @selector(snooze:))

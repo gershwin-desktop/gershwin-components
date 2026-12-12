@@ -230,6 +230,7 @@ content_type(struct mailmime_content *ct)
 - (void) dealloc
 {
 	[body release]; [attachments release]; [messageId release]; [references release]; [inReplyTo release]; [bcc release]; [replyTo release];
+	free(forcedCharset);
 	[htmlSource release]; [inlineParts release]; [listUnsubscribe release];
 	[super dealloc];
 }
@@ -308,7 +309,7 @@ choose_alternative(struct mailmime *m, BOOL plain)
 		    sf.fld_disposition->dsp_type->dsp_type == MAILMIME_DISPOSITION_TYPE_ATTACHMENT;
 		BOOL isText = [t isEqualToString: @"text/plain"] || [t isEqualToString: @"text/html"];
 		if (isText && !attached && fname == NULL) {
-			[self addText: text_of(decode_part(m), sf.fld_content_charset) html: [t isEqualToString: @"text/html"]];
+			[self addText: text_of(decode_part(m), forcedCharset ? forcedCharset : sf.fld_content_charset) html: [t isEqualToString: @"text/html"]];
 			return;
 		}
 		/* inline images of an HTML body (Content-ID, no name): not files, but kept for the web view's cid: URLs */
@@ -366,12 +367,20 @@ format_imf_list(struct mailimf_address_list *l)
 
 + (MailParsedMessage *) parseData: (NSData *)raw preferPlainText: (BOOL)plain
 {
+	return [self parseData: raw preferPlainText: plain charset: nil];
+}
+
++ (MailParsedMessage *) parseData: (NSData *)raw preferPlainText: (BOOL)plain charset: (NSString *)charset
+{
 	struct mailmime *mime = NULL;
 	size_t idx = 0;
 	if (raw == nil || mailmime_parse([raw bytes], [raw length], &idx, &mime) != MAILIMF_NO_ERROR || mime == NULL)
 		return nil;
 	MailParsedMessage *p = [[[MailParsedMessage alloc] init] autorelease];
 	p->attachments = [[NSMutableArray alloc] init];
+	if ([charset length] > 0) {
+		p->forcedCharset = strdup([charset UTF8String]);
+	}
 	[p walk: mime plain: plain];
 	if (p->body == nil)
 		p->body = [@"" retain];

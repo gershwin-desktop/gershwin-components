@@ -19,6 +19,8 @@
 	MailMailbox *current;
 	NSArray *messages;
 	MailParsedMessage *parsed;	/* the shown message's body */
+	NSString *textEncoding;		/* View > Text Encoding for the message encodingRowid; nil: as it says */
+	long long encodingRowid;
 	BOOL syncingSelection;
 	unsigned showGeneration;
 	SEL pendingAction;	/* chosen from a right click menu before the message was read; done once it is */

@@ -26,9 +26,12 @@
 	NSMutableDictionary *inlineParts;
 	NSString *listUnsubscribe;
 	BOOL oneClick;
+	char *forcedCharset;	/* View > Text Encoding: read every text part in this, whatever it says */
 }
 /* nil if it cannot be parsed at all */
 + (MailParsedMessage *) parseData: (NSData *)raw preferPlainText: (BOOL)plain;
+/* the same, the text read in charset ("iso-8859-1", "koi8-r"...) instead of what the message says; nil: what it says */
++ (MailParsedMessage *) parseData: (NSData *)raw preferPlainText: (BOOL)plain charset: (NSString *)charset;
 - (NSString *) body;		/* the text to show */
 - (BOOL) bodyWasHTML;
 - (NSString *) htmlSource;	/* the HTML shown, as HTML (when the HTML part was chosen), else nil */

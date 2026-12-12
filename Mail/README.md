@@ -14,14 +14,16 @@ works with any IMAP and SMTP account.
   Gmail and OAuth below). Several accounts get an All Inboxes mailbox.
 - **Reading**: mailboxes with unread counts, conversations (one row each, all
   their messages in the message pane), quote levels in color, attachments to
-  preview, save (one by one or all with File > Save Attachments) or drag out, smart mailboxes (Unread, Flagged, Follow Up, the
-  Outbox, saved searches), search with `from:`, `to:`, `subject:`,
-  `has:attachment`, `is:unread`, `before:` and `after:` (a scope bar narrows
-  it to all mailboxes or one, and to the sender, recipients or subject),
-  the classic or widescreen layout, the mailbox list to hide (View > Hide
-  Mailboxes), columns to choose in View > Columns, all headers or the raw source,
-  Unsubscribe, Mute Conversation and Block Sender. A message opened in its
-  own window has its own toolbar.
+  preview, save (one by one or all with File > Save Attachments) or drag out,
+  smart mailboxes (Unread, Flagged, Follow Up, the Outbox, saved searches),
+  search with `from:`, `to:`, `subject:`, `has:attachment`, `is:unread`,
+  `before:` and `after:` (a scope bar narrows it to all mailboxes or one, and
+  to the sender, recipients or subject), the classic or widescreen layout,
+  the mailbox list to hide (View > Hide Mailboxes), columns to choose in
+  View > Columns, all headers or the raw source, another text encoding for
+  mail that names the wrong one (View > Text Encoding), Unsubscribe, Mute
+  Conversation and Block Sender. A message opened in its own window has its
+  own toolbar.
 - **HTML mail** is shown as text for now; an HTML view will follow once the
   desktop has a web view.
 - **Writing**: rich text (fonts, colors, lists, links, alignment), spelling

@@ -117,6 +117,26 @@ main(void)
 	    "an address that cannot be read is refused");
 	END_SET("reply-to");
 
+	START_SET("text encoding");
+	/* KOI8-R bytes of a Russian greeting, the message saying Latin 1 */
+	const char koi[] = "Content-Type: text/plain; charset=iso-8859-1\r\n\r\n\xf0\xd2\xc9\xd7\xc5\xd4\r\n";
+	NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+	NSData *mislabeled = [NSData dataWithBytes: koi length: strlen(koi)];
+	NSString *greeting = [NSString stringWithUTF8String: "\xd0\x9f\xd1\x80\xd0\xb8\xd0\xb2\xd0\xb5\xd1\x82"];
+	PASS(![[[[MailParsedMessage parseData: mislabeled preferPlainText: YES] body] stringByTrimmingCharactersInSet: ws]
+	    isEqualToString: greeting],
+	    "read as it says, the text is wrong");
+	PASS_EQUAL([[[MailParsedMessage parseData: mislabeled preferPlainText: YES charset: @"koi8-r"] body]
+	    stringByTrimmingCharactersInSet: ws], greeting,
+	    "read in the encoding chosen, it is right");
+	const char utf[] = "Content-Type: text/plain; charset=iso-8859-1\r\n\r\ncaf\xc3\xa9\r\n";
+	NSData *utf8 = [NSData dataWithBytes: utf length: strlen(utf)];
+	PASS_EQUAL([[[MailParsedMessage parseData: utf8 preferPlainText: YES charset: @"utf-8"] body] stringByTrimmingCharactersInSet: ws],
+	    [NSString stringWithUTF8String: "caf\xc3\xa9"], "UTF-8 chosen for a message that says Latin 1");
+	PASS_EQUAL([[MailParsedMessage parseData: utf8 preferPlainText: YES charset: nil] body],
+	    [[MailParsedMessage parseData: utf8 preferPlainText: YES] body], "no encoding chosen reads it as it says");
+	END_SET("text encoding");
+
 	[pool release];
 	return 0;
 }

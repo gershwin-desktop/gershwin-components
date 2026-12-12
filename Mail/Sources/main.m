@@ -586,6 +586,29 @@ add_separator(NSMenu *m)
 	add_separator(m);
 	add_item(m, @"All Headers", @selector(toggleAllHeaders:), @"H", self);
 	add_item_mods(m, @"Raw Source", @selector(showSource:), @"u", NSCommandKeyMask | NSAlternateKeyMask, self);
+	/* the viewer's (no target): the charset names go to the converter as they are */
+	sub = add_submenu(m, @"Text Encoding");
+	{
+		static NSString *const encodings[][2] = {
+			{ @"Automatic", @"" }, { nil, nil },
+			{ @"Unicode (UTF-8)", @"utf-8" }, { nil, nil },
+			{ @"Western (ISO Latin 1)", @"iso-8859-1" }, { @"Western (Windows Latin 1)", @"windows-1252" },
+			{ @"Western (ISO Latin 9)", @"iso-8859-15" }, { @"Central European (ISO Latin 2)", @"iso-8859-2" },
+			{ @"Central European (Windows Latin 2)", @"windows-1250" }, { @"Cyrillic (ISO 8859-5)", @"iso-8859-5" },
+			{ @"Cyrillic (KOI8-R)", @"koi8-r" }, { @"Cyrillic (Windows)", @"windows-1251" },
+			{ @"Greek (ISO 8859-7)", @"iso-8859-7" }, { @"Turkish (ISO Latin 5)", @"iso-8859-9" }, { nil, nil },
+			{ @"Japanese (ISO 2022-JP)", @"iso-2022-jp" }, { @"Japanese (Shift JIS)", @"shift_jis" },
+			{ @"Japanese (EUC)", @"euc-jp" }, { @"Simplified Chinese (GB 18030)", @"gb18030" },
+			{ @"Traditional Chinese (Big 5)", @"big5" }, { @"Korean (EUC)", @"euc-kr" },
+		};
+		for (k = 0; k < sizeof(encodings) / sizeof(encodings[0]); k++) {
+			if (encodings[k][0] == nil) {
+				add_separator(sub);
+				continue;
+			}
+			[add_item(sub, encodings[k][0], @selector(setTextEncoding:), nil, nil) setRepresentedObject: encodings[k][1]];
+		}
+	}
 	add_separator(m);
 	/* the compose window's: enabled while one is in front */
 	add_item(m, @"Reply-To Address Field", @selector(toggleReplyToField:), nil, nil);
