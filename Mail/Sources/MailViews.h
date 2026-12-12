@@ -90,6 +90,9 @@ NSFont *MailMessageFont(void);
 - (void) setParsed: (MailParsedMessage *)p;
 - (void) setLabels: (NSArray *)labels;	/* Gmail's, under To and Cc */
 - (NSTextView *) textView;
+/* File > Save Attachments: every attachment of the message shown, into a folder chosen */
+- (BOOL) hasAttachments;
+- (void) saveAllAttachments: (id)sender;
 @end
 
 /* Windows whose Tab / Shift-Tab order is a given list of views (then round again), whatever GNUstep's key-view loop

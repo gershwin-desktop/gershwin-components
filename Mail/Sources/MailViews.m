@@ -757,6 +757,7 @@ save_all_attachments(NSArray *atts)
 {
 	NSOpenPanel *op = [NSOpenPanel openPanel];
 	[op setTitle: @"Save Attachments"];
+	[op setPrompt: @"Save"];
 	[op setCanChooseFiles: NO];
 	[op setCanChooseDirectories: YES];
 	[op setAllowsMultipleSelection: NO];
@@ -1005,6 +1006,11 @@ preview_attachment(MailAttachment *a)
 	[empty setStringValue: why ? why : @""];
 	[empty setHidden: NO];
 	[self setNeedsDisplay: YES];
+}
+
+- (BOOL) hasAttachments
+{
+	return msg != nil && [attachments count] > 0;
 }
 
 - (void) saveAllAttachments: (id)sender

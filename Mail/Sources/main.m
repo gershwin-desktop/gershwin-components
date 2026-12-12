@@ -396,6 +396,7 @@ static NSString *volatile heartbeatMode;
 - (void) openMessage: (id)s { [viewer openMessage: s]; }
 - (void) printMessage: (id)s { [[self messageTarget] printMessage: s]; }
 - (void) saveMessageAs: (id)s { [[self messageTarget] saveMessageAs: s]; }
+- (void) saveAttachments: (id)s { [[self messageTarget] saveAttachments: s]; }
 
 - (void) markJunk: (id)s { [[self messageTarget] markJunk: s]; }
 - (void) markAllRead: (id)s { [viewer markAllRead: s]; }
@@ -414,7 +415,7 @@ static NSString *volatile heartbeatMode;
 
 	if (mw != nil && (a == @selector(reply:) || a == @selector(replyAll:) || a == @selector(forward:) ||
 	    a == @selector(forwardAsAttachment:) || a == @selector(redirect:) || a == @selector(archive:) || a == @selector(deleteMessages:) || a == @selector(markJunk:) ||
-	    a == @selector(printMessage:) || a == @selector(saveMessageAs:)))
+	    a == @selector(printMessage:) || a == @selector(saveMessageAs:) || a == @selector(saveAttachments:)))
 		return [mw validateAction: a];
 
 	if ((a == @selector(toggleMute:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:)) && viewer != nil)
@@ -503,6 +504,7 @@ add_separator(NSMenu *m)
 	add_separator(m);
 	add_item(m, @"Save", @selector(saveDraft:), @"s", nil);
 	add_item(m, @"Save As…", @selector(saveMessageAs:), @"S", self);
+	add_item(m, @"Save Attachments…", @selector(saveAttachments:), nil, self);
 	add_separator(m);
 	add_item(m, @"Attach File…", @selector(attachFile:), @"A", nil);
 	add_item(m, @"Send Later…", @selector(sendLater:), nil, nil);

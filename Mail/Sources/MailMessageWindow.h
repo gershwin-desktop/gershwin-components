@@ -38,4 +38,5 @@
 - (void) archive: (id)sender;
 - (void) printMessage: (id)sender;
 - (void) saveMessageAs: (id)sender;
+- (void) saveAttachments: (id)sender;
 @end

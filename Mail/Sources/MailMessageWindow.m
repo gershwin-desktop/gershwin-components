@@ -168,6 +168,9 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 	    a == @selector(printMessage:) || a == @selector(saveMessageAs:)) {
 		return YES;
 	}
+	if (a == @selector(saveAttachments:)) {
+		return [messageView hasAttachments];
+	}
 	if (a == @selector(deleteMessages:)) {
 		return [viewer canMoveMessage: message toSpecial: @"trash"];
 	}
@@ -247,6 +250,11 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 - (void) printMessage: (id)sender
 {
 	[viewer printMessage: message shown: [messageView textView] window: window];
+}
+
+- (void) saveAttachments: (id)sender
+{
+	[messageView saveAllAttachments: sender];
 }
 
 - (void) saveMessageAs: (id)sender

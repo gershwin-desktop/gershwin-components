@@ -1397,6 +1397,11 @@ sort_indicator(BOOL ascending)
 }
 
 /* the selected message to a file: as it came (to open in another mail program) or as plain text */
+- (void) saveAttachments: (id)sender
+{
+	[messageView saveAllAttachments: sender];
+}
+
 - (void) saveMessageAs: (id)sender
 {
 	MailMessageInfo *m = [self selectedMessage];
@@ -1612,6 +1617,8 @@ sort_indicator(BOOL ascending)
 		return [self selectedMessage] != nil && parsed != nil;
 	if (a == @selector(printMessage:))
 		return [messageView message] != nil;
+	if (a == @selector(saveAttachments:))
+		return [messageView hasAttachments];
 	if (a == @selector(toggleMute:))
 		return [[self selectedMessage] thread] != nil;
 	if (a == @selector(labelAs:))
