@@ -516,6 +516,14 @@ quote(NSString *body)
 	[signatureLabel setHidden: hide];
 }
 
+/* MailSignatureAboveQuote: a reply's signature above the quoted text (the default), or under it */
+static BOOL
+MailSignatureAboveQuote(void)
+{
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	return [ud objectForKey: @"MailSignatureAboveQuote"] == nil || [ud boolForKey: @"MailSignatureAboveQuote"];
+}
+
 /* "\n\n-- \nsignature" for the signature chosen, or "" */
 - (NSString *) signatureBlock
 {
@@ -535,20 +543,23 @@ quote(NSString *body)
 	    [NSCharacterSet whitespaceAndNewlineCharacterSet]] length] == 0)
 		[bodyView setString: now];
 	else if ([now length] && [insertedSig length] == 0) {
-		/* none was there: it goes above the quote, else at the end */
-		NSRange q = [afterSig length] ? [body rangeOfString: afterSig options: NSBackwardsSearch] : NSMakeRange(NSNotFound, 0);
+		/* none was there: it goes above the quote (unless chosen under it), else at the end */
+		NSRange q = [afterSig length] && MailSignatureAboveQuote() ? [body rangeOfString: afterSig options: NSBackwardsSearch]
+		    : NSMakeRange(NSNotFound, 0);
 		[bodyView replaceCharactersInRange: NSMakeRange(q.location != NSNotFound ? q.location : [body length], 0)
 		    withString: now];
 	}
 	ASSIGN(insertedSig, now);
 }
 
-/* the body: the signature chosen, then rest (the quote of a reply, or nothing) */
+/* the body: the signature chosen, then rest (the quote of a reply, or nothing); or rest, then the signature, when
+ * Preferences > Signatures says not to place it above the quoted text */
 - (void) setBodyWithSignatureBefore: (NSString *)rest
 {
 	ASSIGN(insertedSig, [self signatureBlock]);
 	ASSIGN(afterSig, rest);
-	[bodyView setString: [insertedSig stringByAppendingString: rest]];
+	[bodyView setString: MailSignatureAboveQuote() || [rest length] == 0 ? [insertedSig stringByAppendingString: rest]
+	    : [rest stringByAppendingString: [insertedSig length] ? [insertedSig substringFromIndex: 1] : @""]];
 }
 
 /* another From: its account's signatures */

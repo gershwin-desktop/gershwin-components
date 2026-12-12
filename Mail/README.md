@@ -49,7 +49,7 @@ works with any IMAP and SMTP account.
   Address Field; a field in use always shows), a priority
   (View > Priority Field; a message's own shows in its header), signatures
   to choose beside From (each account's own, and those of Preferences >
-  Signatures), and an Outbox on disk, so mail written offline is sent when
+  Signatures, above or under the quoted text), and an Outbox on disk, so mail written offline is sent when
   it can be. Drafts are saved on the server.
 - **Organizing**: Archive, Delete, Flag, Junk, Move (and Move Again), Snooze,
   Undo, Remove Attachments (the files deleted from the server, a note left
@@ -150,7 +150,7 @@ columns View > Columns turned off; To, Mailbox and Size at first),
 desktop for new mail while Mail is not in front, on), `MailSyncDays` (30), `MailConversations`,
 `MailComposeRich`, `MailUndoSendDelay` (5 seconds; 0 sends at once),
 `MailPreferPlainText`, `MailCheckSpelling`, `MailBccMyself`,
-`MailQuoteOriginal` (on), `MailShowReplyTo`, `MailShowBcc`, `MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
+`MailQuoteOriginal` (on), `MailShowReplyTo`, `MailShowBcc`, `MailSignatureAboveQuote` (on), `MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
 `MailDebug` (logs the IMAP and SMTP conversation, passwords left out; also
 `MAILAPP_DEBUG=1` in the environment). `MAILAPP_SUPPORT_DIR` puts the
 account settings, index and messages in another directory (for tests).

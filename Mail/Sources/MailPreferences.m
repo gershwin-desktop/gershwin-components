@@ -486,6 +486,18 @@ fit_pane(NSView *v)
 	[removeSignatureButton setFrameOrigin: NSMakePoint(side + NSWidth([add frame]) + METRICS_BUTTON_HORIZ_INTERSPACE, by)];
 	[v addSubview: add];
 	[v addSubview: removeSignatureButton];
+	/* where a reply's signature goes, at the right edge, under the text it is about */
+	NSButton *above = [[[NSButton alloc] initWithFrame: NSMakeRect(tx, by + (METRICS_BUTTON_HEIGHT - 18) / 2,
+	    PREFS_W - side - tx, 18)] autorelease];
+	[above setButtonType: NSSwitchButton];
+	[above setTitle: @"Place signature above quoted text"];
+	[above setFont: METRICS_FONT_SYSTEM_REGULAR_13];
+	[above setState: default_on(@"MailSignatureAboveQuote") ? NSOnState : NSOffState];
+	[above setTarget: self];
+	[above setAction: @selector(signatureAboveChanged:)];
+	[above sizeToFit];
+	[above setFrameOrigin: NSMakePoint(PREFS_W - side - NSWidth([above frame]), by + (METRICS_BUTTON_HEIGHT - NSHeight([above frame])) / 2)];
+	[v addSubview: above];
 	[signatureTable reloadData];
 	if ([signatures count]) {
 		[signatureTable selectRowIndexes: [NSIndexSet indexSetWithIndex: 0] byExtendingSelection: NO];
@@ -864,6 +876,12 @@ fit_pane(NSView *v)
 {
 	[[NSUserDefaults standardUserDefaults] setBool: [quoteOriginalBox state] == NSOnState forKey: @"MailQuoteOriginal"];
 	[self changed: @"MailQuoteOriginal"];
+}
+
+- (void) signatureAboveChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [sender state] == NSOnState forKey: @"MailSignatureAboveQuote"];
+	[self changed: @"MailSignatureAboveQuote"];
 }
 
 - (void) sameFormatChanged: (id)sender
