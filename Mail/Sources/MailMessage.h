@@ -78,3 +78,6 @@ NSString *MailNewMessageID(NSString *fromAddress);	/* "<unique.mail@the sender's
 
 /* whether HTML refers to anything on the web (images, styles): what Load Remote Content would fetch */
 BOOL MailHTMLHasRemoteContent(NSString *html);
+/* the styles of HTML shown as text: its text (as the body shows it) and the runs in it, each a dictionary of Kind
+ * (bold, italic, heading with Value its level "1" to "6", link with Value the address, quote) and Range (NSValue) */
+NSArray *MailHTMLStyleRuns(NSString *html, NSString **text);

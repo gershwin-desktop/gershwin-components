@@ -1400,6 +1400,69 @@ MailStyleBody(NSMutableAttributedString *as)
 	[as endEditing];
 }
 
+/* HTML shown as text keeps its emphasis: bold and italic, headings larger and bold, links on their words, quotes
+ * indented; on the text where it stands in the body (not at all if it is not there as such) */
+static void
+style_html(NSMutableAttributedString *as, NSString *html)
+{
+	NSString *t = nil;
+	NSArray *runs = MailHTMLStyleRuns(html, &t);
+	if ([runs count] == 0 || [t length] == 0) {
+		return;
+	}
+	NSRange at = [[as string] rangeOfString: t];
+	if (at.location == NSNotFound) {
+		return;
+	}
+	NSFontManager *fm = [NSFontManager sharedFontManager];
+	NSColor *blue = [NSColor colorWithCalibratedRed: 0.16 green: 0.42 blue: 0.80 alpha: 1];
+	NSMutableParagraphStyle *indent = [[[NSParagraphStyle defaultParagraphStyle] mutableCopy] autorelease];
+	[indent setFirstLineHeadIndent: 16];
+	[indent setHeadIndent: 16];
+	[as beginEditing];
+	NSEnumerator *e = [runs objectEnumerator];
+	NSDictionary *run;
+	while ((run = [e nextObject]) != nil) {
+		NSRange r = [[run objectForKey: @"Range"] rangeValue];
+		NSString *kind = [run objectForKey: @"Kind"];
+		r.location += at.location;
+		if (NSMaxRange(r) > [as length]) {
+			continue;
+		}
+		if ([kind isEqualToString: @"link"]) {
+			[as addAttribute: NSLinkAttributeName value: [run objectForKey: @"Value"] range: r];
+			[as addAttribute: NSForegroundColorAttributeName value: blue range: r];
+			[as addAttribute: NSUnderlineStyleAttributeName value: [NSNumber numberWithInt: NSUnderlineStyleSingle] range: r];
+			continue;
+		}
+		if ([kind isEqualToString: @"quote"]) {
+			[as addAttribute: NSParagraphStyleAttributeName value: indent range: r];
+			[as addAttribute: NSForegroundColorAttributeName value: blue range: r];
+			continue;
+		}
+		/* the fonts of the run (a fallback font for other scripts among them), each made bold, italic or larger */
+		int level = [kind isEqualToString: @"heading"] ? [[run objectForKey: @"Value"] intValue] : 0;
+		CGFloat scale = level == 1 ? 1.5 : level == 2 ? 1.3 : level == 3 ? 1.15 : 1.0;
+		NSUInteger i = r.location;
+		while (i < NSMaxRange(r)) {
+			NSRange fr;
+			NSFont *f = [as attribute: NSFontAttributeName atIndex: i longestEffectiveRange: &fr inRange: r];
+			if (f != nil) {
+				NSFont *g = [kind isEqualToString: @"italic"] ? [fm convertFont: f toHaveTrait: NSItalicFontMask]
+				    : [fm convertFont: f toHaveTrait: NSBoldFontMask];
+				if (scale > 1) {
+					g = [fm convertFont: g toSize: floor([g pointSize] * scale)];
+				}
+				if (g != nil) {
+					[as addAttribute: NSFontAttributeName value: g range: fr];
+				}
+			}
+			i = NSMaxRange(fr) > i ? NSMaxRange(fr) : i + 1;
+		}
+	}
+	[as endEditing];
+}
+
 /* ---- Unsubscribe ---- */
 
 - (void) setLabels: (NSArray *)l
@@ -1498,7 +1561,7 @@ MailStyleBody(NSMutableAttributedString *as)
 - (void) showMessage: (MailMessageInfo *)m body: (NSString *)body attachments: (NSArray *)att
                 html: (NSString *)html inlineParts: (NSDictionary *)parts
 {
-	/* no HTML engine yet: the body is the HTML as text when the message has no plain part */
+	/* no HTML engine yet: the body is the HTML as text (with its emphasis) when the message has no plain part */
 	ASSIGN(msg, m);
 	ASSIGN(attachments, att);
 	[(MailHeaderView *)header setMessage: m];
@@ -1507,6 +1570,9 @@ MailStyleBody(NSMutableAttributedString *as)
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];
 	NSMutableAttributedString *as = [[MailDisplayString(body ? body : @"", attrs) mutableCopy] autorelease];
 	MailStyleBody(as);
+	if ([html length] > 0) {
+		style_html(as, html);
+	}
 	/* attached pictures under the text (at most the pane's width) */
 	NSEnumerator *ie = [att objectEnumerator];
 	MailAttachment *ia;

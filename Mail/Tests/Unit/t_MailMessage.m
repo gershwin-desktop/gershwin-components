@@ -165,6 +165,31 @@ main(void)
 	    [[MailParsedMessage parseData: utf8 preferPlainText: YES] body], "no encoding chosen reads it as it says");
 	END_SET("text encoding");
 
+	START_SET("HTML emphasis");
+	NSString *page = @"<html><body><h1>Weekly</h1>\n<p>The <b>new release</b> is out, with <i>faster builds</i> and a\n"
+	    @"<a href=\"https://example.com/r\">new mail app</a>.</p>\n<blockquote>Be simple.</blockquote>\n"
+	    @"<p><a href=\"javascript:x()\">Script</a> <a href=\"#top\">Top</a></p></body></html>";
+	NSString *shown = nil;
+	NSArray *runs = MailHTMLStyleRuns(page, &shown);
+	NSString *htmlMail = [NSString stringWithFormat: @"Content-Type: text/html; charset=utf-8\r\n\r\n%@\r\n", page];
+	PASS_EQUAL(shown, [[MailParsedMessage parseData: [htmlMail dataUsingEncoding: NSUTF8StringEncoding] preferPlainText: YES] body],
+	    "the runs are on the text the body shows");
+	NSMutableDictionary *found = [NSMutableDictionary dictionary];
+	NSEnumerator *re = [runs objectEnumerator];
+	NSDictionary *run;
+	while ((run = [re nextObject]) != nil) {
+		NSString *what = [shown substringWithRange: [[run objectForKey: @"Range"] rangeValue]];
+		[found setObject: what forKey: [NSString stringWithFormat: @"%@ %@", [run objectForKey: @"Kind"],
+		    [run objectForKey: @"Value"] ? [run objectForKey: @"Value"] : @""]];
+	}
+	PASS_EQUAL([found objectForKey: @"heading 1"], @"Weekly", "a heading with its level");
+	PASS_EQUAL([found objectForKey: @"bold "], @"new release", "bold words");
+	PASS_EQUAL([found objectForKey: @"italic "], @"faster builds", "italic words");
+	PASS_EQUAL([found objectForKey: @"link https://example.com/r"], @"new mail app", "a link on its words");
+	PASS_EQUAL([found objectForKey: @"quote "], @"Be simple.", "a quotation");
+	PASS([runs count] == 5, "no links for scripts or places in the page");
+	END_SET("HTML emphasis");
+
 	START_SET("file names");
 	PASS_EQUAL(MailFileNameForSubject(@"Re: Q3/Q4 report"), @"Re- Q3-Q4 report", "no slashes or colons in the name");
 	PASS_EQUAL(MailFileNameForSubject(@"..hidden"), @"hidden", "never a hidden file");

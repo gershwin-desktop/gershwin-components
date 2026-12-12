@@ -44,8 +44,24 @@ is_block(const char *n)
 	return NO;
 }
 
+/* a style run of the text (MailHTMLStyleRuns): S and E its start and end in the text as written so far */
 static void
-newline(NSMutableString *out, int want)
+clamp_runs(NSMutableArray *runs, NSUInteger len)
+{
+	NSEnumerator *e = [runs objectEnumerator];
+	NSMutableDictionary *r;
+	while ((r = [e nextObject]) != nil) {
+		if ([[r objectForKey: @"S"] unsignedIntegerValue] > len) {
+			[r setObject: [NSNumber numberWithUnsignedInteger: len] forKey: @"S"];
+		}
+		if ([r objectForKey: @"E"] && [[r objectForKey: @"E"] unsignedIntegerValue] > len) {
+			[r setObject: [NSNumber numberWithUnsignedInteger: len] forKey: @"E"];
+		}
+	}
+}
+
+static void
+newline(NSMutableString *out, int want, NSMutableArray *runs)
 {
 	/* at most `want` line breaks in a row at the end of out */
 	NSUInteger len = [out length];
@@ -55,14 +71,49 @@ newline(NSMutableString *out, int want)
 	/* trailing spaces before a break are noise */
 	while ([out length] > 0 && [out characterAtIndex: [out length] - 1] == ' ' && have == 0)
 		[out deleteCharactersInRange: NSMakeRange([out length] - 1, 1)];
+	clamp_runs(runs, [out length]);
 	if (len == 0)
 		return;
 	for (; have < want; have++)
 		[out appendString: @"\n"];
 }
 
+/* the kind of style run an element starts (bold, italic, heading with its level, link with its address, quote), or nil */
+static NSString *
+style_of(xmlNode *n, NSString **value)
+{
+	const char *name = (const char *)n->name;
+	*value = nil;
+	if (strcasecmp(name, "b") == 0 || strcasecmp(name, "strong") == 0 || strcasecmp(name, "th") == 0) {
+		return @"bold";
+	}
+	if (strcasecmp(name, "i") == 0 || strcasecmp(name, "em") == 0) {
+		return @"italic";
+	}
+	if ((name[0] == 'h' || name[0] == 'H') && name[1] >= '1' && name[1] <= '6' && name[2] == 0) {
+		*value = [NSString stringWithFormat: @"%c", name[1]];
+		return @"heading";
+	}
+	if (strcasecmp(name, "blockquote") == 0) {
+		return @"quote";
+	}
+	if (strcasecmp(name, "a") == 0) {
+		xmlChar *href = xmlGetProp(n, (const xmlChar *)"href");
+		NSString *u = href ? [NSString stringWithUTF8String: (const char *)href] : nil;
+		xmlFree(href);
+		u = [u stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+		NSString *lower = [u lowercaseString];
+		/* the web and mail addresses only: no scripts, no anchors in the page */
+		if ([lower hasPrefix: @"http://"] || [lower hasPrefix: @"https://"] || [lower hasPrefix: @"mailto:"]) {
+			*value = u;
+			return @"link";
+		}
+	}
+	return nil;
+}
+
 static void
-html_walk(xmlNode *n, NSMutableString *out, BOOL pre)
+html_walk(xmlNode *n, NSMutableString *out, BOOL pre, NSMutableArray *runs)
 {
 	for (; n != NULL; n = n->next) {
 		if (n->type == XML_TEXT_NODE || n->type == XML_CDATA_SECTION_NODE) {
@@ -104,7 +155,7 @@ html_walk(xmlNode *n, NSMutableString *out, BOOL pre)
 			continue;
 		}
 		if (strcasecmp(name, "hr") == 0) {
-			newline(out, 1);
+			newline(out, 1, runs);
 			[out appendString: @"――――――――――――――――\n"];
 			continue;
 		}
@@ -122,22 +173,33 @@ html_walk(xmlNode *n, NSMutableString *out, BOOL pre)
 		BOOL para = strcasecmp(name, "p") == 0 || (name[0] == 'h' && name[1] >= '1' && name[1] <= '6' && name[2] == 0) ||
 		    strcasecmp(name, "blockquote") == 0;
 		if (block)
-			newline(out, para ? 2 : 1);
+			newline(out, para ? 2 : 1, runs);
 		if (strcasecmp(name, "li") == 0) {
-			newline(out, 1);
+			newline(out, 1, runs);
 			[out appendString: @"• "];
 		}
 		if ((strcasecmp(name, "td") == 0 || strcasecmp(name, "th") == 0) && [out length] > 0 &&
 		    [out characterAtIndex: [out length] - 1] != '\n')
 			[out appendString: @"  "];
-		html_walk(n->children, out, pre || strcasecmp(name, "pre") == 0);
+		NSString *value = nil, *kind = runs ? style_of(n, &value) : nil;
+		NSMutableDictionary *run = nil;
+		if (kind != nil) {
+			run = [NSMutableDictionary dictionaryWithObjectsAndKeys: kind, @"Kind",
+			    [NSNumber numberWithUnsignedInteger: [out length]], @"S", value, @"Value", nil];
+			[runs addObject: run];
+		}
+		html_walk(n->children, out, pre || strcasecmp(name, "pre") == 0, runs);
+		[run setObject: [NSNumber numberWithUnsignedInteger: [out length]] forKey: @"E"];
 		if (block || strcasecmp(name, "li") == 0)
-			newline(out, para ? 2 : 1);
+			newline(out, para ? 2 : 1, runs);
 	}
 }
 
+/* The HTML as text, and with runs the style runs in it (each Kind, Value and Range in the text returned). The clean-up
+ * (no spaces at line starts or ends, at most one blank line in a row) keeps a map of where each character went, so the
+ * runs move with the text. */
 static NSString *
-html_to_text(NSString *html)
+html_to_text_runs(NSString *html, NSMutableArray *runs)
 {
 	NSData *d = [html dataUsingEncoding: NSUTF8StringEncoding];
 	htmlDocPtr doc = htmlReadMemory([d bytes], (int)[d length], NULL, "UTF-8",
@@ -145,24 +207,84 @@ html_to_text(NSString *html)
 	NSMutableString *out = [NSMutableString string];
 	if (doc == NULL)
 		return html;
-	html_walk(xmlDocGetRootElement(doc), out, NO);
+	NSMutableArray *raw = runs ? [NSMutableArray array] : nil;
+	html_walk(xmlDocGetRootElement(doc), out, NO, raw);
 	xmlFreeDoc(doc);
-	/* no spaces at line starts, at most one blank line in a row */
-	NSArray *lines = [out componentsSeparatedByString: @"\n"];
-	NSMutableArray *clean = [NSMutableArray array];
-	NSEnumerator *e = [lines objectEnumerator];
-	NSString *l;
+	NSUInteger n = [out length], i;
+	NSUInteger *map = malloc((n + 1) * sizeof(NSUInteger));
+	if (map == NULL)
+		return out;
+	NSMutableString *clean = [NSMutableString string];
+	NSCharacterSet *ws = [NSCharacterSet whitespaceCharacterSet];
+	NSUInteger start = 0;
 	int blanks = 0;
-	while ((l = [e nextObject]) != nil) {
-		l = [l stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]];
-		if ([l length] == 0) {
-			if (++blanks > 1 || [clean count] == 0)
-				continue;
-		} else
+	BOOL any = NO;
+	while (start <= n) {
+		NSUInteger end = start;
+		while (end < n && [out characterAtIndex: end] != '\n')
+			end++;
+		NSUInteger ts = start, te = end;
+		while (ts < te && [ws characterIsMember: [out characterAtIndex: ts]])
+			ts++;
+		while (te > ts && [ws characterIsMember: [out characterAtIndex: te - 1]])
+			te--;
+		BOOL keep = YES;
+		if (te == ts) {
+			if (++blanks > 1 || !any)
+				keep = NO;
+		} else {
 			blanks = 0;
-		[clean addObject: l];
+		}
+		if (keep && any) {
+			[clean appendString: @"\n"];
+		}
+		for (i = start; i < ts; i++)
+			map[i] = [clean length];
+		if (keep) {
+			for (i = ts; i < te; i++)
+				map[i] = [clean length] + (i - ts);
+			[clean appendString: [out substringWithRange: NSMakeRange(ts, te - ts)]];
+			any = YES;
+		}
+		for (i = te; i <= end && i <= n; i++)
+			map[i] = [clean length];
+		start = end + 1;
 	}
-	return [[clean componentsJoinedByString: @"\n"] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	/* no blank lines at the end */
+	while ([clean length] > 0 && [clean characterAtIndex: [clean length] - 1] == '\n')
+		[clean deleteCharactersInRange: NSMakeRange([clean length] - 1, 1)];
+	NSEnumerator *e = [raw objectEnumerator];
+	NSDictionary *r;
+	while ((r = [e nextObject]) != nil) {
+		NSUInteger s0 = MIN([[r objectForKey: @"S"] unsignedIntegerValue], n);
+		NSUInteger e0 = MIN([[r objectForKey: @"E"] unsignedIntegerValue], n);
+		NSUInteger s1 = MIN(map[s0], [clean length]), e1 = MIN(map[e0], [clean length]);
+		if (e1 > s1) {
+			NSMutableDictionary *o = [NSMutableDictionary dictionaryWithObjectsAndKeys: [r objectForKey: @"Kind"], @"Kind",
+			    [NSValue valueWithRange: NSMakeRange(s1, e1 - s1)], @"Range", nil];
+			if ([r objectForKey: @"Value"])
+				[o setObject: [r objectForKey: @"Value"] forKey: @"Value"];
+			[runs addObject: o];
+		}
+	}
+	free(map);
+	return clean;
+}
+
+static NSString *
+html_to_text(NSString *html)
+{
+	return html_to_text_runs(html, nil);
+}
+
+NSArray *
+MailHTMLStyleRuns(NSString *html, NSString **text)
+{
+	NSMutableArray *runs = [NSMutableArray array];
+	NSString *t = html_to_text_runs(html ? html : @"", runs);
+	if (text != NULL)
+		*text = t;
+	return runs;
 }
 
 /* ---- parsing ---- */

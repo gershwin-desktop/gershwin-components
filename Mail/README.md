@@ -31,7 +31,8 @@ works with any IMAP and SMTP account.
   or forwarded (the `$Forwarded` keyword, which other mail programs read
   too). A message opened in its own
   window has its own toolbar.
-- **HTML mail** is shown as text for now; an HTML view will follow once the
+- **HTML mail** is shown as text for now, keeping its headings, bold and
+  italic words, links and quotations; an HTML view will follow once the
   desktop has a web view.
 - **Writing**: rich text (fonts, colors, lists, links, alignment), spelling
   as you type (the system spell checker), addresses completed from your mail
