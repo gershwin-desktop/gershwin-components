@@ -33,6 +33,13 @@ BOOL MenuQuitMenuHasQuit(NSMenu *menu);
    needs: they get no added Quit. */
 BOOL MenuQuitSkipsApplication(NSString *instanceName, NSString *className);
 
+/* Whether Menu adds a Quit for the program of a window record (keys
+   "instance", "class" and "gnustep", the window carries _GNUSTEP_WM_ATTR):
+   not for terminals and Emacs, not for a window without a class, and not
+   for GNUstep programs, whose menus are their own: one without Quit, such
+   as the Workspace, has none on purpose. */
+BOOL MenuQuitAddsQuitForRecord(NSDictionary *record);
+
 /* The program's name for the menu title, from its window class:
    "Google-chrome" is "Google Chrome". */
 NSString *MenuQuitApplicationName(NSString *className);

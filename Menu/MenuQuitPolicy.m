@@ -131,6 +131,18 @@ BOOL MenuQuitSkipsApplication(NSString *instanceName, NSString *className)
     return NO;
 }
 
+BOOL MenuQuitAddsQuitForRecord(NSDictionary *record)
+{
+    if (record == nil || [[record objectForKey:@"gnustep"] boolValue]) {
+        return NO;
+    }
+    if (MenuQuitSkipsApplication([record objectForKey:@"instance"],
+                                 [record objectForKey:@"class"])) {
+        return NO;
+    }
+    return [MenuQuitApplicationName([record objectForKey:@"class"]) length] > 0;
+}
+
 NSString *MenuQuitApplicationName(NSString *className)
 {
     if ([className length] == 0) {

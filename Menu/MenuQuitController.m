@@ -190,9 +190,7 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     XSync(display, False);
     XSetErrorHandler(previous);
     XCloseDisplay(display);
-    if (front == nil
-        || MenuQuitSkipsApplication([front objectForKey:@"instance"], [front objectForKey:@"class"])
-        || [MenuQuitApplicationName([front objectForKey:@"class"]) length] == 0) {
+    if (!MenuQuitAddsQuitForRecord(front)) {
         return nil;
     }
     return front;
@@ -228,7 +226,7 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     NSDictionary *front = [self quittableRecordForWindow:windowId];
     NSDebugLLog(@"gwcomp", @"MenuQuitController: window 0x%lx awaits its menus: %@",
                 windowId, front);
-    if (front == nil || [[front objectForKey:@"gnustep"] boolValue]) {
+    if (front == nil) {
         return;
     }
     NSString *name = MenuQuitApplicationName([front objectForKey:@"class"]);

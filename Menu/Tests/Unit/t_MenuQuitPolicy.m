@@ -136,6 +136,15 @@ int main(void)
   PASS_EQUAL(MenuQuitApplicationName(@"Google-chrome"), @"Google Chrome", "Google Chrome's name");
   PASS_EQUAL(MenuQuitApplicationName(@"Chromium"), @"Chromium", "Chromium's name");
   PASS(MenuQuitApplicationName(@"") == nil, "no class, no name");
+  PASS((MenuQuitAddsQuitForRecord(@{@"instance": @"chromium", @"class": @"Chromium"})),
+       "Chromium's window gets a Quit");
+  PASS(!(MenuQuitAddsQuitForRecord(@{@"instance": @"Workspace", @"class": @"GNUstep",
+                                    @"gnustep": @YES})),
+       "a GNUstep program, the Workspace among them, keeps its own menus");
+  PASS(!(MenuQuitAddsQuitForRecord(@{@"instance": @"xterm", @"class": @"XTerm"})),
+       "a terminal keeps Alt-Q");
+  PASS(!(MenuQuitAddsQuitForRecord(@{})), "a window without a class gets none");
+  PASS(!MenuQuitAddsQuitForRecord(nil), "nor does no window");
   END_SET("programs");
 
   START_SET("windows");
