@@ -34,6 +34,7 @@
 	NSArray *forwarded;		/* the messages forwarded, marked so once sent */
 	NSString *inReplyTo;
 	NSArray *references;
+	NSArray *originalAttachments;	/* a reply's: the files of the message replied to, to include or leave out */
 	NSString *draftId;		/* Message-ID of the copy in Drafts, nil before the first save */
 	NSTimer *autosave;
 	NSString *insertedSig;		/* the signature block put in the body, to swap when From changes */
@@ -82,5 +83,6 @@
 - (void) decreaseQuoteLevel: (id)sender;
 - (void) togglePlainText: (id)sender;
 - (void) saveDraft: (id)sender;
+- (void) toggleIncludeAttachments: (id)sender;
 - (void) toggleReplyToField: (id)sender;		/* also every minute while there are unsaved changes */
 @end

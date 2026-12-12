@@ -441,9 +441,19 @@ static NSString *volatile heartbeatMode;
 - (void) renameMailbox: (id)s { [viewer renameMailbox: s]; }
 - (void) deleteMailbox: (id)s { [viewer deleteMailbox: s]; }
 
+- (void) toggleIncludeAttachments: (id)sender
+{
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	[ud setBool: ![ud boolForKey: @"MailIncludeAttachmentsInReply"] forKey: @"MailIncludeAttachmentsInReply"];
+}
+
 - (BOOL) validateMenuItem: (NSMenuItem *)i
 {
 	SEL a = [i action];
+	if (a == @selector(toggleIncludeAttachments:)) {
+		[i setState: [[NSUserDefaults standardUserDefaults] boolForKey: @"MailIncludeAttachmentsInReply"] ? NSOnState : NSOffState];
+		return YES;
+	}
 	MailMessageWindow *mw = [MailMessageWindow keyMessageWindow];
 
 	if (mw != nil && (a == @selector(reply:) || a == @selector(replyAll:) || a == @selector(forward:) ||
@@ -572,6 +582,9 @@ add_separator(NSMenu *m)
 	    NSCommandKeyMask | NSAlternateKeyMask | NSShiftKeyMask, nil);
 	add_item(m, @"Select All", @selector(selectAll:), @"a", nil);
 	add_separator(m);
+	/* the reply window's, or the application's when none is in front: the choice for the next reply */
+	sub = add_submenu(m, @"Attachments");
+	add_item(sub, @"Include Original Attachments in Reply", @selector(toggleIncludeAttachments:), nil, nil);
 	sub = add_submenu(m, @"Find");
 	add_item_mods(sub, @"Mailbox Search", @selector(focusSearch:), @"f", NSCommandKeyMask | NSAlternateKeyMask, self);
 	/* in the message's text: the find panel's tags (1 the panel, 2 next, 3 previous, 7 the selection) */

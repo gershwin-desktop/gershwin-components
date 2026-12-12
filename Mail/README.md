@@ -35,7 +35,9 @@ works with any IMAP and SMTP account.
   as you type (the system spell checker), addresses completed from your mail
   (Window > Previous Recipients lists everyone you wrote to and takes people
   off the list), attachments, Undo Send, Send Later, Remind Me If No Reply,
-  Paste As Quotation, Forward as Attachment, Redirect, Send Again for a sent
+  Paste As Quotation, the files of the message replied to (Edit >
+  Attachments > Include Original Attachments in Reply), Forward as
+  Attachment, Redirect, Send Again for a sent
   message, a Reply-To address (View > Reply-To Address Field), signatures
   to choose beside From (each account's own, and those of Preferences >
   Signatures), and an Outbox on disk, so mail written offline is sent when

@@ -389,7 +389,7 @@ quote(NSString *body)
 	[signaturePopup release]; [signatureLabel release];
 	[toField release]; [ccField release]; [bccField release]; [subjectField release];
 	[replyToField release]; [replyToLabel release];
-	[bodyView release]; [sendButton release]; [original release]; [forwarded release]; [inReplyTo release]; [references release];
+	[bodyView release]; [sendButton release]; [original release]; [forwarded release]; [originalAttachments release]; [inReplyTo release]; [references release];
 	[attachButton release]; [attachBar release]; [attachments release]; [redirectRaw release]; [bodyScroll release]; [draftId release];
 	[insertedSig release]; [afterSig release]; [lastLengths release];
 	[autosave release];
@@ -1043,6 +1043,10 @@ strip_list(NSString *l)
 	}
 	if (a == @selector(pasteAsQuotation:))
 		return [[[NSPasteboard generalPasteboard] types] containsObject: NSStringPboardType];
+	if (a == @selector(toggleIncludeAttachments:)) {
+		[item setState: [[NSUserDefaults standardUserDefaults] boolForKey: @"MailIncludeAttachmentsInReply"] ? NSOnState : NSOffState];
+		return YES;
+	}
 	if (redirectRaw != nil && (a == @selector(saveDraft:) || a == @selector(attachFile:) || a == @selector(pasteAsQuotation:) ||
 	    a == @selector(togglePlainText:) || a == @selector(addLink:)))
 		return NO;
@@ -1313,10 +1317,37 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	    [m sender], quote([([selection length] ? selection : [p body]) stringByTrimmingCharactersInSet:
 	        [NSCharacterSet whitespaceAndNewlineCharacterSet]])];
 	[c setBodyWithSignatureBefore: body];
+	ASSIGN(c->originalAttachments, [p attachments]);
+	if ([ud boolForKey: @"MailIncludeAttachmentsInReply"] && [c->originalAttachments count] > 0) {
+		[c->attachments addObjectsFromArray: c->originalAttachments];
+		[c layoutAttachments];
+	}
 	[c bccMyselfIfChosen];
 	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
 	[c showFocusing: c->bodyView];
 	return c;
+}
+
+/* Edit > Attachments > Include Original Attachments in Reply: the choice for later replies, and this one's files */
+- (void) toggleIncludeAttachments: (id)sender
+{
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	BOOL on = ![ud boolForKey: @"MailIncludeAttachmentsInReply"];
+	[ud setBool: on forKey: @"MailIncludeAttachmentsInReply"];
+	if ([originalAttachments count] == 0 || redirectRaw != nil) {
+		return;
+	}
+	NSEnumerator *e = [originalAttachments objectEnumerator];
+	id a;
+	while ((a = [e nextObject]) != nil) {
+		if (on && [attachments indexOfObjectIdenticalTo: a] == NSNotFound) {
+			[attachments addObject: a];
+		} else if (!on) {
+			[attachments removeObjectIdenticalTo: a];
+		}
+	}
+	[self layoutAttachments];
+	[self setDirty: YES];
 }
 
 + (MailCompose *) forward: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s sessions: (NSArray *)all
