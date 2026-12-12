@@ -1545,8 +1545,9 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     // X11 registration above stays as a secondary path.
     [self startPowerKeyMonitor];
 
-    // Animate menu sliding in using NSTimer instead of dispatch_async for better GNUstep/FreeBSD compatibility
-    // FIXME: GCD dispatch_async may not execute reliably with GNUstep run loop on some platforms
+    // The slide-in starts from a run loop timer, not a block on the main
+    // dispatch queue: this runs before the run loop does, and on FreeBSD such
+    // early main-queue blocks were seen not to run, which left the bar hidden.
     [NSTimer scheduledTimerWithTimeInterval:0.001  // Start almost immediately
                                      target:self
                                    selector:@selector(animateMenuSlideIn)
