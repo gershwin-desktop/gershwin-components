@@ -58,6 +58,10 @@ int main(void)
 		PASS([text rangeOfString: @"TEL;TYPE=WORK,FAX"].location != NSNotFound, "a work fax");
 		PASS([text rangeOfString: @"X-ABLabel:club"].location != NSNotFound, "a label of its own goes in an item");
 		PASS([text rangeOfString: @"BDAY:1980-04-02"].location != NSNotFound, "the birthday");
+		PASS([text rangeOfString: @"X-AB-PROPERTY;X-NAME=FavoriteColor;VALUE=text:green"].location != NSNotFound,
+			"a text of a program's own is written as text");
+		PASS([text rangeOfString: @"X-AB-PROPERTY;X-NAME=CreationDate;VALUE=date-time:"].location != NSNotFound,
+			"a date as a date");
 
 		ABPerson *back = [[ABPerson alloc] initWithVCardRepresentation: card];
 		PASS(back != nil, "the vCard reads back");
@@ -82,6 +86,8 @@ int main(void)
 		PASS_EQUAL(bi[kABInstantMessageUsernameKey], @"jane@example.net", "and name");
 		PASS_EQUAL([back valueForProperty: kABBirthdayProperty], bday, "the birthday");
 		PASS_EQUAL([back valueForProperty: @"FavoriteColor"], @"green", "a property of a program's own");
+		PASS_EQUAL([back valueForProperty: kABCreationDateProperty], [p valueForProperty: kABCreationDateProperty],
+			"the date the card was made");
 		PASS_EQUAL([back imageData], [p imageData], "the picture");
 		END_SET("a card and back")
 

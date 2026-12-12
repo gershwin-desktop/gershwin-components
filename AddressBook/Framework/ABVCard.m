@@ -6,8 +6,9 @@
  *
  * The address book keeps each card as a vCard file, so everything a card
  * holds must survive the trip: values of no vCard field go into
- * X-AB-PROPERTY lines (the value as a base64 property list), and each value
- * of a list keeps its identifier in an X-AB-ID parameter, because groups
+ * X-AB-PROPERTY lines (text, dates and numbers as text, other values as a
+ * base64 property list), and each value of a list keeps its identifier in
+ * an X-AB-ID parameter, because groups
  * refer to values (which email address a group mails to) by identifier.
  * Other programs ignore both.
  */
@@ -726,10 +727,26 @@ static NSDictionary *card_from_lines(NSArray *lines)
 			company = [[text uppercaseString] isEqualToString: @"COMPANY"];
 		} else if ([n isEqualToString: @"X-AB-PROPERTY"]) {
 			NSString *name = [l param: @"X-NAME"];
-			NSData *data = [[NSData alloc] initWithBase64EncodedString: text options: NSDataBase64DecodingIgnoreUnknownCharacters];
-			id plist = data != nil ? [NSPropertyListSerialization propertyListWithData: data options: 0 format: NULL error: NULL] : nil;
-			if (name != nil && plist != nil) {
-				values[name] = plist_to_value(plist);
+			NSString *type = [[l param: @"VALUE"] lowercaseString];
+			id value = nil;
+			if ([type isEqualToString: @"text"]) {
+				value = unescape(text);
+			} else if ([type isEqualToString: @"date-time"] || [type isEqualToString: @"date"]) {
+				value = date_from_string(text, NULL);
+			} else if ([type isEqualToString: @"integer"]) {
+				value = [NSNumber numberWithLongLong: [text longLongValue]];
+			} else if ([type isEqualToString: @"float"]) {
+				value = [NSNumber numberWithDouble: [text doubleValue]];
+			} else {
+				/* a property list in base64 */
+				NSData *data = [[NSData alloc] initWithBase64EncodedString: text
+					options: NSDataBase64DecodingIgnoreUnknownCharacters];
+				id plist = data != nil ? [NSPropertyListSerialization propertyListWithData: data options: 0 format: NULL
+					error: NULL] : nil;
+				value = plist != nil ? plist_to_value(plist) : nil;
+			}
+			if (name != nil && value != nil) {
+				values[name] = value;
 			}
 		}
 	}
@@ -1124,14 +1141,30 @@ static NSString *image_type(NSData *d)
 		if ([written containsObject: p] || [p isEqualToString: kABUIDProperty]) {
 			continue;
 		}
-		/* a type the second list missed above, or a property of its own */
+		/* a type the second list missed above, or a property of its own: text, dates and numbers
+		 * readable, anything else as a property list */
+		id v = values[p];
+		NSString *typed = nil;
+		if ([v isKindOfClass: [NSString class]]) {
+			typed = [NSString stringWithFormat: @"VALUE=text:%@", escape(v)];
+		} else if ([v isKindOfClass: [NSDate class]]) {
+			typed = [NSString stringWithFormat: @"VALUE=date-time:%@", date_string(v, YES)];
+		} else if ([v isKindOfClass: [NSNumber class]]) {
+			double n = [v doubleValue];
+			typed = n == floor(n) && fabs(n) < 1e15 ? [NSString stringWithFormat: @"VALUE=integer:%lld", (long long)n]
+				: [NSString stringWithFormat: @"VALUE=float:%.17g", n];
+		}
+		if (typed != nil) {
+			append_line(out, [NSString stringWithFormat: @"X-AB-PROPERTY;X-NAME=%@;%@", param_value(p), typed]);
+			continue;
+		}
 		NSError *err = nil;
-		NSData *d = [NSPropertyListSerialization dataWithPropertyList: value_to_plist(values[p])
+		NSData *d = [NSPropertyListSerialization dataWithPropertyList: value_to_plist(v)
 			format: NSPropertyListXMLFormat_v1_0 options: 0 error: &err];
 		if (d == nil) {
 			continue;
 		}
-		append_line(out, [NSString stringWithFormat: @"X-AB-PROPERTY;X-NAME=%@:%@", param_value(p),
+		append_line(out, [NSString stringWithFormat: @"X-AB-PROPERTY;X-NAME=%@;ENCODING=b:%@", param_value(p),
 			[d base64EncodedStringWithOptions: 0]]);
 	}
 	append_line(out, @"END:VCARD");
