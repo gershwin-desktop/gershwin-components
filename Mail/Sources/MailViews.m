@@ -638,7 +638,7 @@ header_label_width(void)
 {
 	static CGFloat w;
 	if (w == 0) {
-		NSArray *names = [NSArray arrayWithObjects: @"From:", @"Subject:", @"Date:", @"To:", @"Cc:", @"Labels:", @"Attachments:", nil];
+		NSArray *names = [NSArray arrayWithObjects: @"From:", @"Subject:", @"Date:", @"To:", @"Cc:", @"Reply-To:", @"Labels:", @"Attachments:", nil];
 		NSEnumerator *e = [names objectEnumerator];
 		NSString *n;
 		while ((n = [e nextObject]) != nil) {
@@ -670,6 +670,12 @@ header_label_width(void)
 	}
 	if ([[m cc] length]) {
 		[lines addObject: [NSArray arrayWithObjects: @"Cc:", [m cc], @"", nil]];
+	}
+	/* where answers go, when that is not the sender (servers give the sender when the message names nobody) */
+	NSArray *rt = MailSplitAddresses([m replyTo] ? [m replyTo] : @"");
+	if ([rt count] > 1 || ([rt count] == 1 &&
+	    ![[MailAddressPart([rt objectAtIndex: 0]) lowercaseString] isEqualToString: [[m fromAddr] lowercaseString]])) {
+		[lines addObject: [NSArray arrayWithObjects: @"Reply-To:", [m replyTo], @"", nil]];
 	}
 	if ([l count]) {	/* Gmail's labels */
 		[lines addObject: [NSArray arrayWithObjects: @"Labels:", [l componentsJoinedByString: @", "], @"", nil]];
