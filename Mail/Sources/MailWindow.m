@@ -350,7 +350,7 @@ scroller_for(NSTableView *t, NSRect r)
 		[list addTableColumn: c];
 	}
 	[list setHeaderView: listHeader];
-	[list setRowHeight: MAIL_COLUMN_ROW_HEIGHT];
+	[list setRowHeight: MailColumnRowHeight()];
 	[list setUsesAlternatingRowBackgroundColors: YES];
 	[list setAutosaveTableColumns: YES];
 	[self updateColumnTitles];
@@ -1589,8 +1589,15 @@ sort_indicator(BOOL ascending)
 	} else if ([key isEqualToString: @"MailConversations"]) {
 		DESTROY(expanded);
 		[self reloadMessages];
-	} else if ([key isEqualToString: @"MailPreferPlainText"] || [key isEqualToString: @"MailShowAllHeaders"]) {
+	} else if ([key isEqualToString: @"MailPreferPlainText"] || [key isEqualToString: @"MailShowAllHeaders"] ||
+	    [key isEqualToString: @"MailMessageFontSize"] || [key isEqualToString: @"MailFixedWidthText"] ||
+	    [key isEqualToString: @"MailColorQuotes"]) {
 		[self showSelection];
+	} else if ([key isEqualToString: @"MailListFontSize"]) {
+		if (classic) {
+			[list setRowHeight: MailColumnRowHeight()];
+		}
+		[list reloadData];
 	}
 }
 

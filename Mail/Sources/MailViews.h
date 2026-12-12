@@ -48,8 +48,11 @@
 @end
 
 /* the row height and font of the classic list */
-#define MAIL_COLUMN_ROW_HEIGHT 19.0
+/* Preferences > Fonts & Colors: the list's text (MailListFontSize, 12) and its row height, the message's text
+ * (MailMessageFontSize, 13; MailFixedWidthText for a fixed-width face) */
 NSFont *MailColumnFont(void);
+CGFloat MailColumnRowHeight(void);
+NSFont *MailMessageFont(void);
 
 @interface MailAttachmentButton : NSButton
 {

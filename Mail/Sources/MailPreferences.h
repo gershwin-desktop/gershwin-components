@@ -14,6 +14,7 @@
 extern NSString *const MailPrefsGeneral;
 extern NSString *const MailPrefsAccounts;
 extern NSString *const MailPrefsRules;
+extern NSString *const MailPrefsFonts;
 extern NSString *const MailPrefsViewing;
 extern NSString *const MailPrefsComposing;
 
@@ -34,7 +35,8 @@ extern NSString *const MailPreferencesChanged;
 	NSMutableDictionary *panes;	/* identifier -> view */
 	NSString *shown;
 	NSPopUpButton *checkPopup, *soundPopup, *daysPopup, *layoutPopup, *formatPopup, *undoPopup;
-	NSButton *conversationsBox, *plainBox, *spellingBox, *notifyBox;
+	NSButton *conversationsBox, *plainBox, *spellingBox, *notifyBox, *fixedBox, *quotesBox;
+	NSPopUpButton *listSizePopup, *messageSizePopup;
 }
 - (id) initWithOwner: (id)o;
 - (void) showPane: (NSString *)identifier;

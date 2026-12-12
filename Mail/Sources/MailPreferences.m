@@ -14,6 +14,7 @@ NSString *const MailPrefsAccounts = @"Accounts";
 NSString *const MailPrefsRules = @"Rules";
 NSString *const MailPrefsViewing = @"Viewing";
 NSString *const MailPrefsComposing = @"Composing";
+NSString *const MailPrefsFonts = @"Fonts & Colors";
 NSString *const MailPreferencesChanged = @"MailPreferencesChanged";
 
 #define PREFS_W 560.0		/* every pane is as wide, so only the height changes between them */
@@ -23,6 +24,8 @@ NSString *const MailPreferencesChanged = @"MailPreferencesChanged";
 static const int check_minutes[] = { 1, 2, 5, 15, 30, 60 };
 static const int sync_days[] = { 7, 30, 90, 365 };
 static const int undo_seconds[] = { 0, 5, 10, 20, 30 };
+static const int list_sizes[] = { 11, 12, 13, 14 };
+static const int message_sizes[] = { 11, 12, 13, 14, 16, 18 };
 
 NSTimeInterval
 MailCheckInterval(void)
@@ -209,8 +212,8 @@ form_note(NSView *v, NSString *text, CGFloat y)
 
 - (NSArray *) paneIdentifiers
 {
-	return [NSArray arrayWithObjects: MailPrefsGeneral, MailPrefsAccounts, MailPrefsRules, MailPrefsViewing,
-	    MailPrefsComposing, nil];
+	return [NSArray arrayWithObjects: MailPrefsGeneral, MailPrefsAccounts, MailPrefsRules, MailPrefsFonts,
+	    MailPrefsViewing, MailPrefsComposing, nil];
 }
 
 - (NSArray *) toolbarAllowedItemIdentifiers: (NSToolbar *)t { return [self paneIdentifiers]; }
@@ -221,7 +224,9 @@ form_note(NSView *v, NSString *text, CGFloat y)
 {
 	NSToolbarItem *it = [[[NSToolbarItem alloc] initWithItemIdentifier: ident] autorelease];
 	[it setLabel: ident];
-	[it setImage: MailIcon([@"pref-" stringByAppendingString: [ident lowercaseString]])];
+	/* "Fonts & Colors" by its first word */
+	NSString *first = [[[ident componentsSeparatedByString: @" "] objectAtIndex: 0] lowercaseString];
+	[it setImage: MailIcon([@"pref-" stringByAppendingString: first])];
 	[it setTarget: self];
 	[it setAction: @selector(paneClicked:)];
 	return it;
@@ -328,6 +333,32 @@ form_note(NSView *v, NSString *text, CGFloat y)
 	return v;
 }
 
+- (NSView *) fontsPane
+{
+	const CGFloat H = 164;
+	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
+	NSArray *sizes = [NSArray arrayWithObjects: @"11 points", @"12 points", @"13 points", @"14 points", nil];
+	int listSize = [d integerForKey: @"MailListFontSize"] ? (int)[d integerForKey: @"MailListFontSize"] : 12;
+	listSizePopup = [self popupIn: v label: @"Message list text:" y: y titles: sizes tags: list_sizes
+	    selecting: listSize action: @selector(listSizeChanged:)];
+	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+	NSArray *msizes = [NSArray arrayWithObjects: @"11 points", @"12 points", @"13 points", @"14 points", @"16 points",
+	    @"18 points", nil];
+	int messageSize = [d integerForKey: @"MailMessageFontSize"] ? (int)[d integerForKey: @"MailMessageFontSize"] : 13;
+	messageSizePopup = [self popupIn: v label: @"Message text:" y: y titles: msizes tags: message_sizes
+	    selecting: messageSize action: @selector(messageSizeChanged:)];
+	y -= 18 + METRICS_SPACE_16;
+	fixedBox = [self checkboxIn: v title: @"Use a fixed-width font for message text" y: y
+	    on: [d boolForKey: @"MailFixedWidthText"] action: @selector(fixedChanged:)];
+	y -= 18 + METRICS_SPACE_12;
+	form_label(v, @"Quoted text:", y, 18);
+	quotesBox = [self checkboxIn: v title: @"Color quoted text by level" y: y on: default_on(@"MailColorQuotes")
+	    action: @selector(quotesChanged:)];
+	return v;
+}
+
 - (NSView *) composingPane
 {
 	const CGFloat H = 128;
@@ -359,6 +390,8 @@ form_note(NSView *v, NSString *text, CGFloat y)
 		v = [self generalPane];
 	} else if ([ident isEqualToString: MailPrefsViewing]) {
 		v = [self viewingPane];
+	} else if ([ident isEqualToString: MailPrefsFonts]) {
+		v = [self fontsPane];
 	} else if ([ident isEqualToString: MailPrefsComposing]) {
 		v = [self composingPane];
 	} else if ([ident isEqualToString: MailPrefsAccounts]) {
@@ -461,6 +494,30 @@ form_note(NSView *v, NSString *text, CGFloat y)
 - (void) notifyChanged: (id)sender
 {
 	[[NSUserDefaults standardUserDefaults] setBool: [notifyBox state] == NSOnState forKey: @"MailNotifyNewMail"];
+}
+
+- (void) listSizeChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setInteger: [[listSizePopup selectedItem] tag] forKey: @"MailListFontSize"];
+	[self changed: @"MailListFontSize"];
+}
+
+- (void) messageSizeChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setInteger: [[messageSizePopup selectedItem] tag] forKey: @"MailMessageFontSize"];
+	[self changed: @"MailMessageFontSize"];
+}
+
+- (void) fixedChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [fixedBox state] == NSOnState forKey: @"MailFixedWidthText"];
+	[self changed: @"MailFixedWidthText"];
+}
+
+- (void) quotesChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [quotesBox state] == NSOnState forKey: @"MailColorQuotes"];
+	[self changed: @"MailColorQuotes"];
 }
 
 - (void) daysChanged: (id)sender

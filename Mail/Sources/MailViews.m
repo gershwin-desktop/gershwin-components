@@ -437,10 +437,35 @@ mailbox_icon(MailMailbox *m)
 
 /* ---- classic list columns ---- */
 
+static CGFloat
+font_size_default(NSString *key, CGFloat fallback, CGFloat lo, CGFloat hi)
+{
+	CGFloat v = [[NSUserDefaults standardUserDefaults] floatForKey: key];
+	return v >= lo && v <= hi ? v : fallback;
+}
+
 NSFont *
 MailColumnFont(void)
 {
-	return [NSFont systemFontOfSize: 12];
+	return [NSFont systemFontOfSize: font_size_default(@"MailListFontSize", 12, 9, 18)];
+}
+
+/* the text with room above and below, as the 19 points the 12-point text had */
+CGFloat
+MailColumnRowHeight(void)
+{
+	return ceil(font_size_default(@"MailListFontSize", 12, 9, 18) + 7);
+}
+
+NSFont *
+MailMessageFont(void)
+{
+	CGFloat size = font_size_default(@"MailMessageFontSize", 13, 9, 24);
+	NSFont *f = nil;
+	if ([[NSUserDefaults standardUserDefaults] boolForKey: @"MailFixedWidthText"]) {
+		f = [NSFont userFixedPitchFontOfSize: size];
+	}
+	return f ? f : [NSFont systemFontOfSize: size];
 }
 
 @implementation MailColumnCell
@@ -1126,7 +1151,7 @@ own_words(NSString *body)
 	MailMessageInfo *newest = [msgs lastObject];
 	NSMutableArray *allAtt = [NSMutableArray array];
 	NSMutableAttributedString *as = [[[NSMutableAttributedString alloc] init] autorelease];
-	NSDictionary *body = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont systemFontOfSize: 13], NSFontAttributeName,
+	NSDictionary *body = [NSDictionary dictionaryWithObjectsAndKeys: MailMessageFont(), NSFontAttributeName,
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];
 	NSDictionary *who = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 13], NSFontAttributeName,
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];
@@ -1176,6 +1201,8 @@ MailStyleBody(NSMutableAttributedString *as)
 	NSString *t = [as string];
 	NSUInteger n = [t length], start = 0;
 	BOOL inSig = NO;
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	BOOL colorQuotes = [ud objectForKey: @"MailColorQuotes"] == nil || [ud boolForKey: @"MailColorQuotes"];
 	[as beginEditing];
 	while (start < n) {
 		NSRange line = [t lineRangeForRange: NSMakeRange(start, 0)];
@@ -1189,7 +1216,7 @@ MailStyleBody(NSMutableAttributedString *as)
 			if (c == '>') d++;
 			else if (c != ' ') break;
 		}
-		if (d > 0)
+		if (d > 0 && colorQuotes)
 			[as addAttribute: NSForegroundColorAttributeName value: depth[(d - 1) % 3] range: line];
 		else if (inSig)
 			[as addAttribute: NSForegroundColorAttributeName value: [NSColor colorWithCalibratedWhite: 0.45 alpha: 1] range: line];
@@ -1336,7 +1363,7 @@ MailStyleBody(NSMutableAttributedString *as)
 	ASSIGN(attachments, att);
 	[(MailHeaderView *)header setMessage: m];
 	[self layoutAttachments];
-	NSDictionary *attrs = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont systemFontOfSize: 13], NSFontAttributeName,
+	NSDictionary *attrs = [NSDictionary dictionaryWithObjectsAndKeys: MailMessageFont(), NSFontAttributeName,
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];
 	NSMutableAttributedString *as = [[MailDisplayString(body ? body : @"", attrs) mutableCopy] autorelease];
 	MailStyleBody(as);
