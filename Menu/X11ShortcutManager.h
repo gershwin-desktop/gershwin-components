@@ -73,6 +73,21 @@
                             identifier:(NSString *)identifier;
 
 /**
+ * Like registerAppShortcutForMenuItem:, for an item Menu adds to the
+ * frontmost application's menus.  Reading the application's menus again
+ * keeps the grab; unregisterAddedMenuShortcuts releases it.
+ */
+- (BOOL)registerAddedMenuShortcutForMenuItem:(NSMenuItem *)menuItem
+                                      target:(id)target
+                                      action:(SEL)action
+                                  identifier:(NSString *)identifier;
+
+/**
+ * Release the grabs of registerAddedMenuShortcutForMenuItem:.
+ */
+- (void)unregisterAddedMenuShortcuts;
+
+/**
  * Unregister all global shortcuts
  */
 - (void)unregisterAllShortcuts;

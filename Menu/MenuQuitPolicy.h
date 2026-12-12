@@ -1,0 +1,48 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <AppKit/AppKit.h>
+
+/* The rules for the Quit item Menu adds for an application whose own menus
+ * have none (Chromium's, for one): an application menu named after the
+ * program, ending in "Quit <Name>" with Command-Q, which closes the
+ * program's windows the way their close buttons do.  Pure, so they are
+ * tested without X or any of those programs; MenuQuitController does the X
+ * part. */
+
+/* The representedObject of the application menu item Menu adds, so a
+   rebuild finds and replaces it and comparisons of menus leave it out. */
+extern NSString *const MenuQuitAddedMenuMarker;
+
+/* Whether a menu item's label says Quit or Exit (in some languages),
+   ignoring mnemonics and a trailing ellipsis; "Exit Full Screen" does not. */
+BOOL MenuQuitLabelMeansQuit(NSString *label);
+
+/* Whether the item quits: its label, a GTK quit action, or Command-Q or
+   Control-Q without Shift. */
+BOOL MenuQuitItemIsQuit(NSMenuItem *item);
+
+/* Whether any item of the menu or its submenus quits, leaving out the
+   system menu and the menu Menu added itself. */
+BOOL MenuQuitMenuHasQuit(NSMenu *menu);
+
+/* Terminals and Emacs, where Command-Q (Alt-Q) is a key the program
+   needs: they get no added Quit. */
+BOOL MenuQuitSkipsApplication(NSString *instanceName, NSString *className);
+
+/* The program's name for the menu title, from its window class:
+   "Google-chrome" is "Google Chrome". */
+NSString *MenuQuitApplicationName(NSString *className);
+
+/* Which windows Quit closes.  Each record has "window" (NSNumber), "pid"
+   (NSNumber, 0 when unknown), "machine" (WM_CLIENT_MACHINE or absent),
+   "class", "transient" (a dialog of another window) and "deletable" (the
+   window takes WM_DELETE_WINDOW).  front is the record of the window in
+   front.  The windows of the same process on the same machine, or of the
+   same class when the process is unknown; not dialogs, which close with
+   their window and could otherwise cancel a question the program asks,
+   and not windows that cannot be asked to close. */
+NSArray *MenuQuitWindowsToClose(NSArray *records, NSDictionary *front);

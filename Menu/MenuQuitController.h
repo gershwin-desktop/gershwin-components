@@ -1,0 +1,29 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <AppKit/AppKit.h>
+
+/* The Quit Menu adds for a program whose menus have none (MenuQuitPolicy
+ * has the rules): it reads the program's windows from the display and asks
+ * each to close, as its close button would, so the program can still ask
+ * about unsaved work.  It never kills a program; Force Quit is there for
+ * one that does not end. */
+@interface MenuQuitController : NSObject
+
++ (instancetype)sharedController;
+
+/* The application menu to put after the system menu for the window's
+   program, or nil when its menus have a Quit already, when it is a
+   terminal or Emacs, or when the window cannot be read. */
+- (NSMenuItem *)applicationMenuItemForWindow:(unsigned long)windowId menu:(NSMenu *)menu;
+
+/* The bar shows no added menu any more: releases its key. */
+- (void)forgetApplicationMenu;
+
+/* Asks the windows of the program in front to close. */
+- (void)quitFrontApplication:(id)sender;
+
+@end

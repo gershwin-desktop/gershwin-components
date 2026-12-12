@@ -41,6 +41,8 @@ Menu_OBJC_FILES = \
 	DBusMenuActionHandler.m \
 	GTKActionHandler.m \
 	GTKActionTarget.m \
+	MenuQuitController.m \
+	MenuQuitPolicy.m \
 	DBusSubmenuManager.m \
 	GTKSubmenuManager.m \
 	DBusConnection.m \

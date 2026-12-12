@@ -324,6 +324,15 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     return [menuItemKey hasPrefix:@"direct_"] || [menuItemKey hasPrefix:kXF86GrabPrefix];
 }
 
+/* Menu's own additions to an application's menus (the Quit of a program
+ * that has none) outlive a new reading of the program's D-Bus menu, which
+ * releases the program's own grabs; Menu releases them itself when the
+ * bar stops showing the addition. */
+- (BOOL)isAddedMenuGrab:(NSString *)menuItemKey
+{
+    return [menuItemKey hasPrefix:@"added_"];
+}
+
 - (void)unregisterNonDirectShortcuts
 {
     if ([_grabbedKeys count] == 0) {
@@ -331,13 +340,31 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     }
 
     NSLog(@"X11ShortcutManager: Unregistering non-direct (DBus) shortcuts, preserving direct shortcuts");
+    [self unregisterGrabsWhere:^BOOL(NSString *menuItemKey) {
+        return ![self isPersistentGrab:menuItemKey] && ![self isAddedMenuGrab:menuItemKey];
+    }];
+    NSLog(@"X11ShortcutManager: After unregisterNonDirectShortcuts - _grabbedKeys count: %lu", (unsigned long)[_grabbedKeys count]);
+}
+
+- (void)unregisterAddedMenuShortcuts
+{
+    [self unregisterGrabsWhere:^BOOL(NSString *menuItemKey) {
+        return [self isAddedMenuGrab:menuItemKey];
+    }];
+}
+
+- (void)unregisterGrabsWhere:(BOOL (^)(NSString *menuItemKey))shouldRemove
+{
+    if ([_grabbedKeys count] == 0) {
+        return;
+    }
 
     if (!_display) {
         // If no display, just remove entries from memory
         NSMutableArray *toRemove = [NSMutableArray array];
         for (NSString *key in _grabbedKeys) {
             NSString *menuItemKey = [_grabbedKeys objectForKey:key];
-            if (![self isPersistentGrab:menuItemKey]) {
+            if (shouldRemove(menuItemKey)) {
                 [toRemove addObject:key];
             }
         }
@@ -353,7 +380,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
 
     for (NSString *key in [_grabbedKeys allKeys]) {
         NSString *menuItemKey = [_grabbedKeys objectForKey:key];
-        if ([self isPersistentGrab:menuItemKey]) {
+        if (!shouldRemove(menuItemKey)) {
             continue;
         }
 
@@ -431,8 +458,6 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
         }
         _eventMonitorThread = nil;
     }
-
-    NSLog(@"X11ShortcutManager: After unregisterNonDirectShortcuts - _grabbedKeys count: %lu", (unsigned long)[_grabbedKeys count]);
 }
 
 - (BOOL)shouldSwapCtrlAlt
@@ -1527,6 +1552,25 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
                            action:(SEL)action
                        identifier:(NSString *)identifier
 {
+    return [self registerShortcutForMenuItem:menuItem target:target action:action
+                                  identifier:identifier kind:@"app"];
+}
+
+- (BOOL)registerAddedMenuShortcutForMenuItem:(NSMenuItem *)menuItem
+                                      target:(id)target
+                                      action:(SEL)action
+                                  identifier:(NSString *)identifier
+{
+    return [self registerShortcutForMenuItem:menuItem target:target action:action
+                                  identifier:identifier kind:@"added"];
+}
+
+- (BOOL)registerShortcutForMenuItem:(NSMenuItem *)menuItem
+                             target:(id)target
+                             action:(SEL)action
+                         identifier:(NSString *)identifier
+                               kind:(NSString *)kind
+{
     if (!_display) {
         NSLog(@"X11ShortcutManager: Cannot register app shortcut - no X11 display");
         return NO;
@@ -1544,7 +1588,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     NSString *windowIdString = @"0";
     /* Not a "direct_" key: these grabs belong to one application and are
        dropped on an app switch, then made again for the next one. */
-    NSString *menuItemKey = [NSString stringWithFormat:@"app_%@_%@", identifier ?: @"", [menuItem keyEquivalent] ?: @"none"];
+    NSString *menuItemKey = [NSString stringWithFormat:@"%@_%@_%@", kind, identifier ?: @"", [menuItem keyEquivalent] ?: @"none"];
 
     [_menuItemToServiceMap setObject:windowIdString forKey:menuItemKey]; // Store window ID
     [_menuItemToObjectPathMap setObject:NSStringFromSelector(action) forKey:menuItemKey]; // Store action selector

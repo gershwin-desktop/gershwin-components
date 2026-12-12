@@ -8,6 +8,8 @@
  */
 
 #import "AppMenuWidget.h"
+#import "MenuQuitController.h"
+#import "MenuQuitPolicy.h"
 #import "MenuContentsMatch.h"
 #import "MenuProtocolManager.h"
 #import "WindowSwitchContext.h"
@@ -1271,7 +1273,11 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         NSMutableIndexSet *commandIndexes = [NSMutableIndexSet indexSet];
         NSArray *menuItems = [menu itemArray];
         for (NSUInteger i = 0; i < [menuItems count]; i++) {
-            if ([[[menuItems objectAtIndex:i] title] isEqualToString:@"⌘"]) {
+            NSMenuItem *existing = [menuItems objectAtIndex:i];
+            /* The ⌘ item and the application menu with Quit are Menu's own
+               and are put in again below. */
+            if ([[existing title] isEqualToString:@"⌘"]
+                || [[existing representedObject] isEqual:MenuQuitAddedMenuMarker]) {
                 [commandIndexes addIndex:i];
             }
         }
@@ -1318,6 +1324,15 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         NSMenuItem *sysItem = [[NSMenuItem alloc] initWithTitle:@"⌘" action:nil keyEquivalent:@""];
         [sysItem setSubmenu:sysMenu];
         [menu insertItem:sysItem atIndex:0];
+
+        /* A program whose menus have no Quit (Chromium's) gets an
+           application menu named after it with one; terminals and Emacs
+           keep Command-Q (Alt-Q) for themselves. */
+        NSMenuItem *quitMenuItem = [[MenuQuitController sharedController]
+            applicationMenuItemForWindow:self.currentWindowId menu:menu];
+        if (quitMenuItem != nil) {
+            [menu insertItem:quitMenuItem atIndex:1];
+        }
 
         /* Create a fresh menu view for this switch (see the teardown comment
            above for why reuse is unsafe with GNUstep's NSMenuView). */
@@ -1506,10 +1521,12 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     NSMutableArray *filteredA = [NSMutableArray arrayWithCapacity:[itemsA count]];
     NSMutableArray *filteredB = [NSMutableArray arrayWithCapacity:[itemsB count]];
     for (NSMenuItem *it in itemsA) {
-        if (![[it title] isEqualToString:@"⌘"]) [filteredA addObject:it];
+        if (![[it title] isEqualToString:@"⌘"]
+            && ![[it representedObject] isEqual:MenuQuitAddedMenuMarker]) [filteredA addObject:it];
     }
     for (NSMenuItem *it in itemsB) {
-        if (![[it title] isEqualToString:@"⌘"]) [filteredB addObject:it];
+        if (![[it title] isEqualToString:@"⌘"]
+            && ![[it representedObject] isEqual:MenuQuitAddedMenuMarker]) [filteredB addObject:it];
     }
 
     if ([filteredA count] != [filteredB count]) return NO;
@@ -1540,6 +1557,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     // a process that doesn't trigger the loadMenu:forWindow: cleanup path (e.g. when the
     // new window has no registered menu, or when the retry budget is exhausted).
     [[X11ShortcutManager sharedManager] unregisterNonDirectShortcuts];
+    [[MenuQuitController sharedController] forgetApplicationMenu];
 
     [self cancelMenuRetry];
 
