@@ -97,6 +97,9 @@ style_of(xmlNode *n, NSString **value)
 	if (strcasecmp(name, "blockquote") == 0) {
 		return @"quote";
 	}
+	if (strcasecmp(name, "table") == 0) {
+		return @"table";	/* its cells in columns, a tab between them */
+	}
 	if (strcasecmp(name, "a") == 0) {
 		xmlChar *href = xmlGetProp(n, (const xmlChar *)"href");
 		NSString *u = href ? [NSString stringWithUTF8String: (const char *)href] : nil;
@@ -179,8 +182,13 @@ html_walk(xmlNode *n, NSMutableString *out, BOOL pre, NSMutableArray *runs)
 			[out appendString: @"• "];
 		}
 		if ((strcasecmp(name, "td") == 0 || strcasecmp(name, "th") == 0) && [out length] > 0 &&
-		    [out characterAtIndex: [out length] - 1] != '\n')
-			[out appendString: @"  "];
+		    [out characterAtIndex: [out length] - 1] != '\n') {
+			/* a tab, which the viewer sets where the column starts; a space the cell's text may end with goes */
+			while ([out hasSuffix: @" "]) {
+				[out deleteCharactersInRange: NSMakeRange([out length] - 1, 1)];
+			}
+			[out appendString: @"\t"];
+		}
 		NSString *value = nil, *kind = runs ? style_of(n, &value) : nil;
 		NSMutableDictionary *run = nil;
 		if (kind != nil) {

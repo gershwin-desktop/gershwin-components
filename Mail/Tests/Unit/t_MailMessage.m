@@ -215,6 +215,14 @@ main(void)
 	PASS_EQUAL([found objectForKey: @"link https://example.com/r"], @"new mail app", "a link on its words");
 	PASS_EQUAL([found objectForKey: @"quote "], @"Be simple.", "a quotation");
 	PASS([runs count] == 5, "no links for scripts or places in the page");
+	NSString *cells = nil;
+	NSArray *truns = MailHTMLStyleRuns(@"<p>Order</p><table><tr><td>Keyboard </td><td>1</td><td>$89.00</td></tr>"
+	    @"<tr><td>Lamp</td><td></td><td>$34.50</td></tr></table>", &cells);
+	PASS_EQUAL(cells, @"Order\n\nKeyboard\t1\t$89.00\nLamp\t\t$34.50", "a table's cells with a tab between them, a row a line");
+	PASS([truns count] == 1 && [[[truns objectAtIndex: 0] objectForKey: @"Kind"] isEqualToString: @"table"] &&
+	    [cells substringWithRange: [[[truns objectAtIndex: 0] objectForKey: @"Range"] rangeValue]] != nil &&
+	    [[cells substringWithRange: [[[truns objectAtIndex: 0] objectForKey: @"Range"] rangeValue]] hasPrefix: @"Keyboard"],
+	    "and a run for the table, which the viewer lines up in columns");
 	END_SET("HTML emphasis");
 
 	START_SET("file names");

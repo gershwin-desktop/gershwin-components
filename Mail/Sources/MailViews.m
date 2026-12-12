@@ -1489,6 +1489,73 @@ MailStyleBody(NSMutableAttributedString *as)
 	[as endEditing];
 }
 
+/* A table's rows, a tab between their cells: each column starts where the widest cell before it ends, so the
+ * columns line up. A cell wider than MAX_COLUMN leaves its row's later cells at the next stop. Nested tables come
+ * later in the runs, and their rows take their own stops. */
+#define MAX_COLUMN 260.0
+#define COLUMN_GAP 18.0
+static void
+align_table(NSMutableAttributedString *as, NSRange r)
+{
+	NSString *s = [as string];
+	NSMutableArray *widths = [NSMutableArray array];
+	NSMutableArray *rows = [NSMutableArray array];
+	NSUInteger i = r.location;
+	while (i < NSMaxRange(r)) {
+		NSRange line = [s lineRangeForRange: NSMakeRange(i, 0)];
+		NSRange body = NSIntersectionRange(line, r);
+		i = NSMaxRange(line) > i ? NSMaxRange(line) : i + 1;
+		if ([s rangeOfString: @"\t" options: 0 range: body].location == NSNotFound) {
+			continue;
+		}
+		[rows addObject: [NSValue valueWithRange: line]];
+		/* the cells but the last: the last ends the row, its width sets no stop */
+		NSUInteger c = body.location, col = 0;
+		while (c < NSMaxRange(body)) {
+			NSRange tab = [s rangeOfString: @"\t" options: 0 range: NSMakeRange(c, NSMaxRange(body) - c)];
+			if (tab.location == NSNotFound) {
+				break;
+			}
+			CGFloat w = MIN(MAX_COLUMN, ceil([[as attributedSubstringFromRange: NSMakeRange(c, tab.location - c)] size].width));
+			if (col < [widths count]) {
+				w = MAX(w, [[widths objectAtIndex: col] doubleValue]);
+				[widths replaceObjectAtIndex: col withObject: [NSNumber numberWithDouble: w]];
+			} else {
+				[widths addObject: [NSNumber numberWithDouble: w]];
+			}
+			col++;
+			c = NSMaxRange(tab);
+		}
+	}
+	if ([rows count] == 0) {
+		return;
+	}
+	NSMutableArray *stops = [NSMutableArray array];
+	CGFloat x = 0;
+	NSEnumerator *we = [widths objectEnumerator];
+	NSNumber *w;
+	while ((w = [we nextObject]) != nil) {
+		x += [w doubleValue] + COLUMN_GAP;
+		[stops addObject: [[[NSTextTab alloc] initWithType: NSLeftTabStopType location: x] autorelease]];
+	}
+	NSEnumerator *re = [rows objectEnumerator];
+	NSValue *v;
+	while ((v = [re nextObject]) != nil) {
+		NSRange line = [v rangeValue];
+		NSParagraphStyle *old = [as attribute: NSParagraphStyleAttributeName atIndex: line.location effectiveRange: NULL];
+		NSMutableParagraphStyle *ps = [[(old ? old : [NSParagraphStyle defaultParagraphStyle]) mutableCopy] autorelease];
+		CGFloat lead = [ps headIndent];
+		NSMutableArray *moved = [NSMutableArray array];
+		NSEnumerator *se = [stops objectEnumerator];
+		NSTextTab *t;
+		while ((t = [se nextObject]) != nil) {
+			[moved addObject: [[[NSTextTab alloc] initWithType: NSLeftTabStopType location: [t location] + lead] autorelease]];
+		}
+		[ps setTabStops: moved];
+		[as addAttribute: NSParagraphStyleAttributeName value: ps range: line];
+	}
+}
+
 /* HTML shown as text keeps its emphasis: bold and italic, headings larger and bold, links on their words, quotes
  * indented; on the text where it stands in the body (not at all if it is not there as such) */
 static void
@@ -1529,6 +1596,9 @@ style_html(NSMutableAttributedString *as, NSString *html)
 			[as addAttribute: NSForegroundColorAttributeName value: blue range: r];
 			continue;
 		}
+		if ([kind isEqualToString: @"table"]) {
+			continue;	/* after the fonts, which its columns are measured in */
+		}
 		/* the fonts of the run (a fallback font for other scripts among them), each made bold, italic or larger */
 		int level = [kind isEqualToString: @"heading"] ? [[run objectForKey: @"Value"] intValue] : 0;
 		CGFloat scale = level == 1 ? 1.5 : level == 2 ? 1.3 : level == 3 ? 1.15 : 1.0;
@@ -1547,6 +1617,14 @@ style_html(NSMutableAttributedString *as, NSString *html)
 				}
 			}
 			i = NSMaxRange(fr) > i ? NSMaxRange(fr) : i + 1;
+		}
+	}
+	e = [runs objectEnumerator];
+	while ((run = [e nextObject]) != nil) {
+		NSRange r = [[run objectForKey: @"Range"] rangeValue];
+		r.location += at.location;
+		if ([[run objectForKey: @"Kind"] isEqualToString: @"table"] && NSMaxRange(r) <= [as length]) {
+			align_table(as, r);
 		}
 	}
 	[as endEditing];

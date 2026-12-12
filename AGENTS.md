@@ -189,7 +189,7 @@ to the SYSTEM domain unless noted.
   `t_TextBlockBackground`, `gnustep-tests --sequential .` with `DISPLAY` set
   to a private Xvfb (the converter picks fonts).
 - `Mail/Tests/Unit/`: `t_MailMessage` (reading messages: plain,
-  quoted-printable, other character sets, alternatives, HTML as text and its emphasis, a
+  quoted-printable, other character sets, alternatives, HTML as text and its emphasis and tables, a
   message file renamed under its reader, the Resent- block of Redirect, file
   names for messages, the Reply-To header, the priority (X-Priority and
   Importance), a text encoding chosen in View >
