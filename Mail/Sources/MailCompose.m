@@ -154,6 +154,17 @@ quote(NSString *body)
 	[self checkSpelling];
 }
 
+/* Format > Alignment is for rich text: plain text goes out as it is typed */
+- (BOOL) validateMenuItem: (NSMenuItem *)item
+{
+	SEL a = [item action];
+	if (a == @selector(alignLeft:) || a == @selector(alignCenter:) || a == @selector(alignJustified:) ||
+	    a == @selector(alignRight:)) {
+		return [self isRichText] && [self isEditable];
+	}
+	return [super validateMenuItem: item];
+}
+
 /* a right-click on an underlined word: its suggestions and Learn Spelling, then the usual items */
 - (NSMenu *) menuForEvent: (NSEvent *)ev
 {

@@ -24,7 +24,7 @@ works with any IMAP and SMTP account.
   own window has its own toolbar.
 - **HTML mail** is shown as text for now; an HTML view will follow once the
   desktop has a web view.
-- **Writing**: rich text, spelling as you type (the system spell checker),
+- **Writing**: rich text (fonts, colors, lists, links, alignment), spelling as you type (the system spell checker),
   addresses completed from your mail (Window > Previous Recipients lists
   everyone you wrote to and takes people off the list), attachments, Undo Send, Send Later,
   Remind Me If No Reply, Paste As Quotation, Forward as Attachment, Redirect, Send

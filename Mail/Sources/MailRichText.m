@@ -141,6 +141,22 @@ list_kind(NSString *l, NSUInteger *skip)
 	return 0;
 }
 
+/* Format > Alignment of the paragraph at i, as CSS; nil for the usual left */
+static NSString *
+align_css(NSAttributedString *as, NSUInteger i)
+{
+	if (i >= [as length]) {
+		return nil;
+	}
+	NSParagraphStyle *ps = [as attribute: NSParagraphStyleAttributeName atIndex: i effectiveRange: NULL];
+	switch (ps ? [ps alignment] : NSNaturalTextAlignment) {
+	case NSCenterTextAlignment: return @"center";
+	case NSRightTextAlignment: return @"right";
+	case NSJustifiedTextAlignment: return @"justify";
+	default: return nil;
+	}
+}
+
 NSString *
 MailHTMLFromRichText(NSAttributedString *as, NSMutableArray *images, NSString **plain)
 {
@@ -178,10 +194,12 @@ MailHTMLFromRichText(NSAttributedString *as, NSMutableArray *images, NSString **
 		NSRange body = NSMakeRange(line.location + qskip + lskip, contentEnd - line.location - qskip - lskip);
 		NSMutableString *content = [NSMutableString string];
 		emit_runs(as, body, base, content, imgs, &imgCount);
+		NSString *align = align_css(as, line.location);
+		NSString *attrs = align ? [NSString stringWithFormat: @" style=\"text-align:%@\"", align] : @"";
 		if (list)
-			[out appendFormat: @"<li>%@</li>\n", content];
+			[out appendFormat: @"<li%@>%@</li>\n", attrs, content];
 		else
-			[out appendFormat: @"<div>%@</div>\n", [content length] ? content : @"<br>"];
+			[out appendFormat: @"<div%@>%@</div>\n", attrs, [content length] ? content : @"<br>"];
 		start = NSMaxRange(line);
 	}
 	if (list)
@@ -207,7 +225,8 @@ MailRichTextHasFormatting(NSAttributedString *as, NSFont *bodyFont)
 		if ([at objectForKey: NSAttachmentAttributeName] || [at objectForKey: NSLinkAttributeName] ||
 		    [[at objectForKey: NSUnderlineStyleAttributeName] intValue] != 0 ||
 		    (f && (([fm traitsOfFont: f] & (NSBoldFontMask | NSItalicFontMask)) || fabs([f pointSize] - [bodyFont pointSize]) >= 0.5)) ||
-		    ([at objectForKey: NSForegroundColorAttributeName] && css_color([at objectForKey: NSForegroundColorAttributeName])))
+		    ([at objectForKey: NSForegroundColorAttributeName] && css_color([at objectForKey: NSForegroundColorAttributeName])) ||
+		    align_css(as, i) != nil)
 			return YES;
 		i = NSMaxRange(run);
 	}

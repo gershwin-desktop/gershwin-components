@@ -658,6 +658,13 @@ add_separator(NSMenu *m)
 	it = add_item(m, @"Smaller", @selector(modifyFont:), @"-", fm);
 	[it setTag: NSSizeDownFontAction];
 	add_separator(m);
+	{
+		NSMenu *al = add_submenu(m, @"Alignment");
+		add_item(al, @"Align Left", @selector(alignLeft:), @"{", nil);
+		add_item(al, @"Center", @selector(alignCenter:), @"|", nil);
+		add_item(al, @"Justify", @selector(alignJustified:), nil, nil);
+		add_item(al, @"Align Right", @selector(alignRight:), @"}", nil);
+	}
 	add_item(m, @"Add Link…", @selector(addLink:), @"k", nil);
 	add_item(m, @"Bulleted List", @selector(toggleBulletList:), @"7", nil);
 	add_item(m, @"Numbered List", @selector(toggleNumberedList:), @"8", nil);
