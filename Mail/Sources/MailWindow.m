@@ -1099,13 +1099,15 @@ sort_indicator(BOOL ascending)
 	while ((m = [e nextObject]) != nil)
 		[keep addObject: [NSNumber numberWithLongLong: [m rowid]]];
 	ASSIGN(messages, [self rowsForCurrent]);
+	/* reloading a shorter list drops the selection for a moment: that is no choice of the user's, and must not
+	 * clear the message shown when it is still in the list */
+	syncingSelection = YES;
 	[list reloadData];
 	NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
 	NSUInteger i;
 	for (i = 0; i < [messages count]; i++)
 		if ([keep containsObject: [NSNumber numberWithLongLong: [[messages objectAtIndex: i] rowid]]])
 			[rows addIndex: i];
-	syncingSelection = YES;
 	[list selectRowIndexes: rows byExtendingSelection: NO];
 	syncingSelection = NO;
 	/* the shown message vanished (moved, deleted on another device) */
