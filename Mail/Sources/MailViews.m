@@ -969,7 +969,11 @@ preview_attachment(MailAttachment *a)
 	[text setSelectable: YES];
 	[text setRichText: NO];
 	[text setTextContainerInset: NSMakeSize(14, 12)];
-	[text setMinSize: NSMakeSize(0, cs.height)];
+	/* as tall as its text, no taller: a minimum of the first height outlived the pane growing smaller and left a
+	 * page of nothing to scroll to; the clip view paints the rest of the pane the text's white */
+	[text setMinSize: NSMakeSize(0, 0)];
+	[scroll setDrawsBackground: YES];
+	[scroll setBackgroundColor: [text backgroundColor]];
 	[text setMaxSize: NSMakeSize(1e7, 1e7)];
 	[text setVerticallyResizable: YES];
 	[text setHorizontallyResizable: NO];
