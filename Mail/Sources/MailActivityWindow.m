@@ -9,8 +9,26 @@
 #import "AppearanceMetrics.h"
 
 #define ACTIVITY_W 380.0
-#define ROW_H 68.0
-#define SIDE 16.0
+/* an account's lines: its name, the bar, what it does */
+#define ROW_H 52.0
+/* the space between two accounts, a hairline in its middle */
+#define ROW_GAP (2 * METRICS_BUTTON_VERT_INTERSPACE)
+#define SIDE METRICS_CONTENT_SIDE_MARGIN
+#define TOP METRICS_CONTENT_TOP_MARGIN
+#define BOTTOM METRICS_CONTENT_BOTTOM_MARGIN
+
+/* where the n-th account's lines start, and the height the panel needs for n of them */
+static CGFloat
+row_top(NSUInteger i)
+{
+	return TOP + i * (ROW_H + ROW_GAP);
+}
+
+static CGFloat
+rows_height(NSUInteger n)
+{
+	return TOP + n * ROW_H + (n > 0 ? n - 1 : 0) * ROW_GAP + BOTTOM;
+}
 
 /* the rows from the top down */
 @interface MailActivityView : NSView
@@ -29,8 +47,8 @@
 	NSRectFill(r);
 	[[NSColor colorWithCalibratedWhite: 0.85 alpha: 1] set];
 	CGFloat y;
-	for (y = ROW_H; y < NSHeight([self bounds]) - 1; y += ROW_H) {
-		NSRectFill(NSMakeRect(SIDE, y - 1, NSWidth([self bounds]) - 2 * SIDE, 1));
+	for (y = TOP + ROW_H + ROW_GAP / 2; y < NSHeight([self bounds]) - BOTTOM; y += ROW_H + ROW_GAP) {
+		NSRectFill(NSMakeRect(SIDE, floor(y), NSWidth([self bounds]) - 2 * SIDE, 1));
 	}
 }
 @end
@@ -59,7 +77,7 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 		return nil;
 	}
 	rows = [[NSMutableArray alloc] init];
-	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, ACTIVITY_W, ROW_H)
+	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, ACTIVITY_W, rows_height(1))
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask
 	    backing: NSBackingStoreBuffered defer: YES];
 	[panel setTitle: @"Activity"];
@@ -67,7 +85,7 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 	[panel setHidesOnDeactivate: NO];
 	[panel setFloatingPanel: NO];
 	[panel setDelegate: self];
-	[panel setContentView: [[[MailActivityView alloc] initWithFrame: NSMakeRect(0, 0, ACTIVITY_W, ROW_H)] autorelease]];
+	[panel setContentView: [[[MailActivityView alloc] initWithFrame: NSMakeRect(0, 0, ACTIVITY_W, rows_height(1))] autorelease]];
 	[[NSNotificationCenter defaultCenter] addObserver: self selector: @selector(statusChanged:)
 	    name: MailStatusChanged object: nil];
 	return self;
@@ -97,7 +115,7 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 	NSUInteger n = MAX((NSUInteger)1, [sessions count]);
 	NSRect f = [panel frame];
 	NSRect content = [panel contentRectForFrameRect: f];
-	CGFloat w = NSWidth(content), h = n * ROW_H;
+	CGFloat w = NSWidth(content), h = rows_height(n);
 	/* the top stays where it was; the height is the rows' */
 	content.origin.y = NSMaxY(content) - h;
 	content.size.height = h;
@@ -106,7 +124,7 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 	[panel setMaxSize: [panel frameRectForContentRect: NSMakeRect(0, 0, 2000, h)].size];
 
 	if ([sessions count] == 0) {
-		NSTextField *t = activity_label(cv, NSMakeRect(SIDE, (ROW_H - 18) / 2, w - 2 * SIDE, 18),
+		NSTextField *t = activity_label(cv, NSMakeRect(SIDE, TOP + (ROW_H - 18) / 2, w - 2 * SIDE, 18),
 		    METRICS_FONT_SYSTEM_REGULAR_13);
 		[t setStringValue: @"No accounts"];
 		[t setAlignment: NSCenterTextAlignment];
@@ -115,15 +133,15 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 	}
 	NSUInteger i;
 	for (i = 0; i < [sessions count]; i++) {
-		CGFloat top = i * ROW_H;
-		NSTextField *name = activity_label(cv, NSMakeRect(SIDE, top + 10, w - 2 * SIDE, 18), METRICS_FONT_SYSTEM_BOLD_13);
+		CGFloat top = row_top(i);
+		NSTextField *name = activity_label(cv, NSMakeRect(SIDE, top, w - 2 * SIDE, 18), METRICS_FONT_SYSTEM_BOLD_13);
 		NSProgressIndicator *bar = [[[NSProgressIndicator alloc] initWithFrame:
-		    NSMakeRect(SIDE, top + 31, w - 2 * SIDE, 12)] autorelease];
+		    NSMakeRect(SIDE, top + 21, w - 2 * SIDE, 12)] autorelease];
 		[bar setIndeterminate: YES];
 		[bar setStyle: NSProgressIndicatorBarStyle];
 		[bar setAutoresizingMask: NSViewWidthSizable];
 		[cv addSubview: bar];
-		NSTextField *detail = activity_label(cv, NSMakeRect(SIDE, top + 46, w - 2 * SIDE, 16), METRICS_FONT_SYSTEM_REGULAR_11);
+		NSTextField *detail = activity_label(cv, NSMakeRect(SIDE, top + 36, w - 2 * SIDE, 16), METRICS_FONT_SYSTEM_REGULAR_11);
 		[rows addObject: [NSDictionary dictionaryWithObjectsAndKeys: name, @"name", bar, @"bar", detail, @"detail", nil]];
 	}
 	[self refresh];
@@ -161,8 +179,8 @@ activity_label(NSView *v, NSRect f, NSFont *font)
 		/* while the bar is hidden, the name and the line under it sit in the middle of the row */
 		NSTextField *name = [r objectForKey: @"name"];
 		NSRect nf = [name frame], df = [detail frame];
-		nf.origin.y = i * ROW_H + (busy ? 10 : 15);
-		df.origin.y = i * ROW_H + (busy ? 46 : 36);
+		nf.origin.y = row_top(i) + (busy ? 0 : 7);
+		df.origin.y = row_top(i) + (busy ? 36 : 29);
 		[name setFrame: nf];
 		[detail setFrame: df];
 		[detail setStringValue: text];
