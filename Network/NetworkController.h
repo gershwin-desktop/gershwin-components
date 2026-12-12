@@ -99,7 +99,6 @@
     
     // Refresh timer
     NSTimer *refreshTimer;
-    BOOL isEditing;
     
     // Captive portal detection
     NSString *previousWLANSSID;
@@ -138,7 +137,6 @@
 // Actions
 - (IBAction)enableInterface:(id)sender;
 - (IBAction)disableInterface:(id)sender;
-- (IBAction)configureIPv4Changed:(id)sender;
 - (IBAction)renewDHCPLease:(id)sender;
 - (void)doEnableInterfaceAfterDelay:(NSTimer *)timer;
 

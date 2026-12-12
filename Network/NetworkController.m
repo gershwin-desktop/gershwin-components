@@ -235,7 +235,6 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         wlanNetworks = [[NSMutableArray alloc] init];
         selectedInterface = nil;
         selectedWLANNetwork = nil;
-        isEditing = NO;
         
         // Initialize the backend based on OS
         // NOTE: uname() is unreliable on FreeBSD with linux_enable="YES"
@@ -726,8 +725,9 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [configureIPv4Popup addItemWithTitle:@"Using DHCP"];
     [configureIPv4Popup addItemWithTitle:@"Manually"];
     [configureIPv4Popup addItemWithTitle:@"Off"];
-    [configureIPv4Popup setTarget:self];
-    [configureIPv4Popup setAction:@selector(configureIPv4Changed:)];
+    // Shown as the system has it: the pane cannot yet write addressing to
+    // the network service, so it offers no change it would not keep
+    [configureIPv4Popup setEnabled:NO];
     [configureIPv4Popup setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:configureIPv4Popup];
     
@@ -748,6 +748,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     ipAddressField = [[NSTextField alloc] initWithFrame:
                       NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
     [ipAddressField setEditable:NO];
+    [ipAddressField setSelectable:YES];
     [ipAddressField setPlaceholderString:@""];
     [ipAddressField setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:ipAddressField];
@@ -769,6 +770,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     subnetMaskField = [[NSTextField alloc] initWithFrame:
                        NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
     [subnetMaskField setEditable:NO];
+    [subnetMaskField setSelectable:YES];
     [subnetMaskField setPlaceholderString:@""];
     [subnetMaskField setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:subnetMaskField];
@@ -790,6 +792,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     routerField = [[NSTextField alloc] initWithFrame:
                    NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
     [routerField setEditable:NO];
+    [routerField setSelectable:YES];
     [routerField setPlaceholderString:@""];
     [routerField setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:routerField];
@@ -814,14 +817,14 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [configureIPv6Popup addItemWithTitle:@"Manually"];
     [configureIPv6Popup addItemWithTitle:@"Link-local only"];
     [configureIPv6Popup addItemWithTitle:@"Off"];
-    [configureIPv6Popup setTarget:self];
-    [configureIPv6Popup setAction:@selector(configureIPv6Changed:)];
+    // Shown as the system has it, as IPv4 above
+    [configureIPv6Popup setEnabled:NO];
     [configureIPv6Popup setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:configureIPv6Popup];
     
     y -= kFieldHeight + kSpace8;
     
-    // IPv6 Address (display only for now)
+    // IPv6 Address
     NSTextField *ipv6Label = [[NSTextField alloc] initWithFrame:
                               NSMakeRect(labelX, y, kLabelWidth, kFieldHeight)];
     [ipv6Label setStringValue:@"IPv6 Address:"];
@@ -836,6 +839,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     ipv6AddressField = [[NSTextField alloc] initWithFrame:
                         NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
     [ipv6AddressField setEditable:NO];
+    [ipv6AddressField setSelectable:YES];
     [ipv6AddressField setPlaceholderString:@""];
     [ipv6AddressField setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:ipv6AddressField];
@@ -1798,34 +1802,6 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [menu release];
 }
 */
-
-- (IBAction)configureIPv4Changed:(id)sender
-{
-    NSInteger index = [configureIPv4Popup indexOfSelectedItem];
-    BOOL manual = (index == 1);
-    
-    [ipAddressField setEditable:manual];
-    [subnetMaskField setEditable:manual];
-    [routerField setEditable:manual];
-    
-    isEditing = YES;
-}
-
-- (IBAction)configureIPv6Changed:(id)sender
-{
-    NSInteger index = [configureIPv6Popup indexOfSelectedItem];
-    BOOL manual = (index == 1);  // "Manually" option
-    
-    [ipv6AddressField setEditable:manual];
-    
-    isEditing = YES;
-    
-    // TODO: When applying, use the selected IPv6 mode:
-    // 0 = Automatically (SLAAC/DHCPv6)
-    // 1 = Manually
-    // 2 = Link-local only
-    // 3 = Off (disable IPv6)
-}
 
 - (IBAction)renewDHCPLease:(id)sender
 {

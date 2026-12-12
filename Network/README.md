@@ -110,7 +110,7 @@ The preference pane provides:
 
 1. **Service List**: Shows all network interfaces (Ethernet, WLAN, etc.)
 2. **Status Display**: Shows current connection status and IP information
-3. **TCP/IP Tab**: Configure IP address, subnet mask, router (DHCP or manual)
+3. **TCP/IP Tab**: Shows how the IPv4 and IPv6 addresses are configured, the addresses, subnet mask and router (set in the network service; the pane does not change them yet)
 4. **DNS Tab**: Configure DNS servers and search domains
 5. **WLAN Tab**: Scan for networks, connect with password, enable/disable WLAN
 
