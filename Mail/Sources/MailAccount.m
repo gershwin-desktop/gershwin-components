@@ -54,12 +54,31 @@ NSString *const MailAccountChanged = @"MailAccountChanged";
 
 + (NSString *) password: (NSString *)password forEmail: (NSString *)addr
 {
-	if (![self isGmail: addr]) {
+	if (![self isGmail: addr] || password == nil) {
 		return password;
 	}
-	/* an app password is 16 letters; the spaces are only how Google shows it */
-	return [[password componentsSeparatedByCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]]
-	    componentsJoinedByString: @""];
+	/* an app password is 16 letters; the spaces are only how Google shows it, and a copy from
+	   the browser can bring no-break and zero-width spaces along */
+	NSMutableCharacterSet *blanks = [[[NSCharacterSet whitespaceAndNewlineCharacterSet] mutableCopy] autorelease];
+	[blanks addCharactersInString: @"\u00A0\u200B\u200C\u200D\u2060\uFEFF"];
+	return [[password componentsSeparatedByCharactersInSet: blanks] componentsJoinedByString: @""];
+}
+
++ (NSString *) gmailAppPasswordProblem: (NSString *)password
+{
+	NSUInteger i, n = [password length];
+	for (i = 0; i < n; i++) {
+		unichar c = [password characterAtIndex: i];
+		if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) {
+			return @"A Gmail app password has only letters. Copy the 16 letters Google shows, or type them; "
+			    "the spaces between them do not matter.";
+		}
+	}
+	if (n != 16) {
+		return [NSString stringWithFormat: @"A Gmail app password has 16 letters, this one has %lu. "
+		    "Copy the letters Google shows, or type them again; the spaces between them do not matter.", (unsigned long)n];
+	}
+	return nil;
 }
 
 + (NSString *) gmailAdviceForError: (NSString *)error
@@ -69,13 +88,24 @@ NSString *const MailAccountChanged = @"MailAccountChanged";
 	if (e == nil) {
 		return nil;
 	}
+	/* Google's own words follow the advice, so its reason is never hidden */
+	NSString *reply = error;
+	if ([reply hasPrefix: @"Login failed: "]) {
+		reply = [reply substringFromIndex: [@"Login failed: " length]];
+	}
+	reply = [reply stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	if ([e rangeOfString: @"web browser"].location != NSNotFound ||
+	    [e rangeOfString: @"webalert"].location != NSNotFound) {
+		return [NSString stringWithFormat: @"Google wants this sign-in confirmed: sign in to Gmail in the browser, "
+		    "then choose Sign In again. Google answered: %@", reply];
+	}
 	if ([e rangeOfString: @"application-specific password"].location != NSNotFound ||
 	    [e rangeOfString: @"authenticationfailed"].location != NSNotFound ||
 	    [e rangeOfString: @"invalid credentials"].location != NSNotFound ||
-	    [e rangeOfString: @"refused the user name or password"].location != NSNotFound ||
-	    [e rangeOfString: @"login failed"].location != NSNotFound) {
-		return @"Google did not accept the password. Gmail needs an app password, not your Google password: "
-		    "turn on 2-Step Verification, choose Create App Password, and enter the 16 letters it shows.";
+	    [e rangeOfString: @"refused the user name or password"].location != NSNotFound) {
+		return [NSString stringWithFormat: @"Google did not accept the password. Use an app password of this "
+		    "Google account (with 2-Step Verification on); changing the Google password revokes the old ones. "
+		    "Google answered: %@", reply];
 	}
 	return nil;
 }

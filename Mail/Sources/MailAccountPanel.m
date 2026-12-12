@@ -361,6 +361,15 @@ centered(CGFloat w, CGFloat h)
 		[self updateAuth];
 		return;
 	}
+	if (auth == MailAuthPassword && [MailAccount isGmail: [emailField stringValue]]) {
+		NSString *problem = [MailAccount gmailAppPasswordProblem:
+		    [MailAccount password: [passField stringValue] forEmail: [emailField stringValue]]];
+		if (problem != nil) {
+			[message setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
+			[message setStringValue: problem];
+			return;
+		}
+	}
 	MailAccount *a = [[self accountFromFields] retain];
 	BOOL needSignIn = [a usesOAuth] && [[a refreshToken] length] == 0;
 	[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];

@@ -39,6 +39,24 @@ main(void)
 	    "Google asking for an app password gets advice");
 	PASS([MailAccount gmailAdviceForError: @"[AUTHENTICATIONFAILED] Invalid credentials (Failure)"] != nil,
 	    "a refused password gets advice");
+	PASS_EQUAL([MailAccount password: @"abcd\u00A0efgh\u200Bijkl mnop" forEmail: @"jane@gmail.com"], @"abcdefghijklmnop",
+	    "no-break and zero-width spaces copied from the browser go too");
+	PASS([MailAccount gmailAppPasswordProblem: @"abcdefghijklmnop"] == nil, "16 letters can be an app password");
+	PASS([MailAccount gmailAppPasswordProblem: @"ABCDefghijklmnop"] == nil, "in either case");
+	PASS([[MailAccount gmailAppPasswordProblem: @"abcdefghijklmno"] rangeOfString: @"this one has 15"].location != NSNotFound,
+	    "15 letters are refused, saying how many there are");
+	PASS([MailAccount gmailAppPasswordProblem: @"abcdefghijklmnopq"] != nil, "17 letters are refused");
+	PASS([MailAccount gmailAppPasswordProblem: @"MyGoogle-Pass123"] != nil,
+	    "a Google password with digits or signs is refused before Google sees it");
+	PASS([MailAccount gmailAppPasswordProblem: @""] != nil, "an empty one is refused");
+	PASS([[MailAccount gmailAdviceForError: @"Login failed: [AUTHENTICATIONFAILED] Invalid credentials (Failure)"]
+	    rangeOfString: @"Google answered: [AUTHENTICATIONFAILED] Invalid credentials (Failure)"].location != NSNotFound,
+	    "the advice keeps Google's own answer");
+	PASS([[MailAccount gmailAdviceForError: @"Login failed: [ALERT] Please log in via your web browser: https://support.google.com/mail/accounts/answer/78754 (Failure)"]
+	    rangeOfString: @"in the browser"].location != NSNotFound,
+	    "Google asking for a sign-in in the browser says so");
+	PASS([MailAccount gmailAdviceForError: @"Login failed: [ALERT] Too many simultaneous connections. (Failure)"] == nil,
+	    "another refusal is shown as Google words it");
 	PASS([MailAccount gmailAdviceForError: @"Cannot connect to imap.gmail.com:993: Network is unreachable"] == nil,
 	    "a network error is shown as it is");
 	PASS([MailAccount gmailAdviceForError: nil] == nil, "no error, no advice");

@@ -32,6 +32,8 @@ typedef enum { MailAuthPassword = 0, MailAuthGoogle = 1, MailAuthMicrosoft = 2 }
 /* the password as the server wants it: Google shows an app password in groups of four ("abcd efgh ijkl mnop") */
 + (NSString *) password: (NSString *)password forEmail: (NSString *)email;
 /* what to tell a Gmail user whose sign-in the server refused with ERROR, or nil when it is not that */
+/* why a Gmail app password cannot be right (not 16 letters once blanks are gone), or nil */
++ (NSString *) gmailAppPasswordProblem: (NSString *)password;
 + (NSString *) gmailAdviceForError: (NSString *)error;
 + (NSArray *) loadAccounts;
 + (BOOL) saveAccounts: (NSArray *)accounts;
