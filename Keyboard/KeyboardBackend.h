@@ -31,6 +31,34 @@
 + (BOOL)needsISOKeySwapForKeyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard;
 + (BOOL)applyISOKeySwap;
 
+/* Keyboards with Command and Option keys put Command where PC keyboards
+ * have Alt and the other way round; the XKB option that swaps the two
+ * keys makes the key next to the space bar the Command key, as printed. */
+extern NSString *const KeyboardBackendCommandKeyboardOption;
+
+/* Whether the input devices the Linux kernel lists (the text of
+ * /proc/bus/input/devices) include a keyboard with Command keys: one whose
+ * maker has USB vendor id 05ac, or Bluetooth vendor id 004c. */
++ (BOOL)inputDevicesListCommandKeyboard:(NSString *)devices;
+
+/* The same for the plug and play strings of FreeBSD's keyboard drivers
+ * (dev.ukbd.N.%pnpinfo, dev.hkbd.N.%pnpinfo). */
++ (BOOL)keyboardPnpInfoListsCommandKeyboard:(NSArray *)pnpInfos;
+
+/* Whether such a keyboard is attached now.  NO where the system does not
+ * say (OpenBSD). */
++ (BOOL)commandKeyboardAttached;
+
+/* Whether login sets the Command key up for an attached keyboard with
+ * Command keys: only when the user never decided in the Keyboard pane, so
+ * the pane's checkbox always wins. */
++ (BOOL)shouldSetUpCommandKeyboardWithSaved:(NSDictionary *)saved
+                                   attached:(BOOL)attached;
+
+/* Adds the Command key option to what the X server runs, leaving layout,
+ * variant and the other options alone. */
++ (BOOL)applyCommandKeyboardOption;
+
 /* The layouts XKB knows, read from rules/base.lst: layout code -> human
  * description.  *variantsByLayout (optional) receives layout code -> array of
  * {code, description} dictionaries.  Empty when no base.lst is installed. */

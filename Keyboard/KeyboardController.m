@@ -955,7 +955,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 
     NSString *options = @"";
     if ([commandKeyboardCheckbox state] == NSOnState) {
-        options = @"altwin:swap_alt_win";
+        options = KeyboardBackendCommandKeyboardOption;
     }
 
     NSString *keyboardType = [[keyboardTypePopup titleOfSelectedItem] copy];
@@ -1101,7 +1101,11 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
                 commandKeyboard = [savedCommandKeyboard boolValue];
             } else if (modelIndicatesCommandKeyboard) {
                 commandKeyboard = YES;
-            } else if ([options isEqualToString:@"altwin:swap_alt_win"]) {
+            } else if ([[options componentsSeparatedByString:@","]
+                        containsObject:KeyboardBackendCommandKeyboardOption]) {
+                commandKeyboard = YES;
+            } else if ([KeyboardBackend commandKeyboardAttached]) {
+                /* Not decided yet: the keyboard attached says it. */
                 commandKeyboard = YES;
             }
 

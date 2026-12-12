@@ -19,6 +19,7 @@
 #import <Foundation/Foundation.h>
 #import "SASettingsRegistry.h"
 #import "SASettingsApplier.h"
+#import "KeyboardBackend.h"
 #include <stdio.h>
 
 static void Print(NSString *line)
@@ -65,6 +66,12 @@ int main(int argc, const char *argv[])
                                     s.domain, [s.keys componentsJoinedByString:@"+"]]);
                 }
             }
+            if ([KeyboardBackend shouldSetUpCommandKeyboardWithSaved:
+                     [domains objectForKey:@"KeyboardPreferences"]
+                                                            attached:
+                     [KeyboardBackend commandKeyboardAttached]]) {
+                Print(@"would set up the Command key of the keyboard with Command keys");
+            }
             return 0;
         }
 
@@ -80,6 +87,19 @@ int main(int argc, const char *argv[])
                 Print([NSString stringWithFormat:@"%@: %@", [e name], [e reason]]);
             }
             Print([NSString stringWithFormat:@"%@: %@", [p reportLine], ok ? @"ok" : @"FAILED"]);
+            if (!ok) {
+                failures++;
+            }
+        }
+        /* A keyboard with Command keys gets its Command key as printed
+           until the user decides otherwise in the Keyboard pane. */
+        if ([KeyboardBackend shouldSetUpCommandKeyboardWithSaved:
+                 [domains objectForKey:@"KeyboardPreferences"]
+                                                        attached:
+                 [KeyboardBackend commandKeyboardAttached]]) {
+            BOOL ok = [KeyboardBackend applyCommandKeyboardOption];
+            Print([NSString stringWithFormat:@"keyboard with Command keys attached, Command key set up: %@",
+                            ok ? @"ok" : @"FAILED"]);
             if (!ok) {
                 failures++;
             }

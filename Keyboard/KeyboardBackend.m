@@ -6,11 +6,17 @@
 
 #import "KeyboardBackend.h"
 
+#if defined(__FreeBSD__)
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#endif
+
 static NSString *const kSetxkbmapLocal = @"/usr/local/bin/setxkbmap";
 static NSString *const kSetxkbmapSystem = @"/usr/bin/setxkbmap";
 static NSString *const kKeyboardDomain = @"KeyboardPreferences";
 NSString *const KeyboardBackendPreferencesDidChangeNotification = @"io.github.gershwin-desktop.KeyboardPreferencesDidChange";
 NSString *const KeyboardBackendCommandKeyboardKey = @"isApple";
+NSString *const KeyboardBackendCommandKeyboardOption = @"altwin:swap_alt_win";
 static NSString *const kMenuLayoutsKey = @"menuLayouts";
 
 /* Menu's defaults domain (its bundle identifier) and the notification on
@@ -158,6 +164,121 @@ static NSArray *InstalledExtraIdentifiers(void)
     [xmodmapTask launch];
     [xmodmapTask waitUntilExit];
     return [xmodmapTask terminationStatus] == 0;
+}
+
+#pragma mark - Keyboards with Command keys
+
+/* The vendor ids of the maker of keyboards with Command keys: on USB (and
+   the internal keyboards of its laptops) and on Bluetooth. */
+static BOOL IsCommandKeyboardVendor(NSString *hexId)
+{
+    unsigned long value = strtoul([hexId UTF8String], NULL, 16);
+    return value == 0x05ac || value == 0x004c;
+}
+
+static NSString *ValueAfter(NSString *line, NSString *label)
+{
+    NSRange range = [line rangeOfString:label];
+    if (range.location == NSNotFound) {
+        return nil;
+    }
+    NSString *rest = [line substringFromIndex:NSMaxRange(range)];
+    NSRange end = [rest rangeOfCharacterFromSet:
+                   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    return end.location == NSNotFound ? rest : [rest substringToIndex:end.location];
+}
+
++ (BOOL)inputDevicesListCommandKeyboard:(NSString *)devices
+{
+    /* Each device is a block of lines separated by an empty line; the I:
+       line has the vendor, the H: line the handlers, and only keyboards
+       have the kbd handler (the same receiver's mouse and the keyboard's
+       media keys may come from the vendor too). */
+    for (NSString *block in [devices componentsSeparatedByString:@"\n\n"]) {
+        BOOL vendor = NO;
+        BOOL keyboard = NO;
+        for (NSString *line in [block componentsSeparatedByString:@"\n"]) {
+            if ([line hasPrefix:@"I:"]) {
+                NSString *hexId = ValueAfter(line, @"Vendor=");
+                vendor = hexId != nil && IsCommandKeyboardVendor(hexId);
+            } else if ([line hasPrefix:@"H:"]) {
+                /* "H: Handlers=sysrq kbd event3 leds" */
+                NSString *handlers = [[line substringFromIndex:2]
+                    stringByReplacingOccurrencesOfString:@"Handlers="
+                                              withString:@" "];
+                keyboard = [[handlers componentsSeparatedByCharactersInSet:
+                             [NSCharacterSet whitespaceCharacterSet]]
+                            containsObject:@"kbd"];
+            }
+        }
+        if (vendor && keyboard) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
++ (BOOL)keyboardPnpInfoListsCommandKeyboard:(NSArray *)pnpInfos
+{
+    for (NSString *info in pnpInfos) {
+        NSString *hexId = ValueAfter(info, @"vendor=");
+        if (hexId != nil && IsCommandKeyboardVendor(hexId)) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
++ (BOOL)commandKeyboardAttached
+{
+#if defined(__linux__)
+    NSString *devices = [NSString stringWithContentsOfFile:@"/proc/bus/input/devices"
+                                                  encoding:NSUTF8StringEncoding
+                                                     error:NULL];
+    return devices != nil && [self inputDevicesListCommandKeyboard:devices];
+#elif defined(__FreeBSD__)
+    NSMutableArray *infos = [NSMutableArray array];
+    for (NSString *driver in @[@"ukbd", @"hkbd"]) {
+        /* Units are numbered from 0, but one can be gone (unplugged), so a
+           few gaps are looked past. */
+        for (int unit = 0; unit < 16; unit++) {
+            char name[64];
+            char value[512];
+            size_t length = sizeof(value) - 1;
+            snprintf(name, sizeof(name), "dev.%s.%d.%%pnpinfo",
+                     [driver UTF8String], unit);
+            if (sysctlbyname(name, value, &length, NULL, 0) != 0) {
+                continue;
+            }
+            value[length] = '\0';
+            [infos addObject:[NSString stringWithUTF8String:value] ?: @""];
+        }
+    }
+    return [self keyboardPnpInfoListsCommandKeyboard:infos];
+#else
+    return NO;
+#endif
+}
+
++ (BOOL)shouldSetUpCommandKeyboardWithSaved:(NSDictionary *)saved
+                                   attached:(BOOL)attached
+{
+    return attached && [saved objectForKey:KeyboardBackendCommandKeyboardKey] == nil;
+}
+
++ (BOOL)applyCommandKeyboardOption
+{
+    NSString *setxkbmap = [self findSetxkbmap];
+    if (setxkbmap == nil) {
+        return NO;
+    }
+    /* -option without -option "" adds to the options loaded already. */
+    NSTask *task = [[NSTask alloc] init];
+    [task setLaunchPath:setxkbmap];
+    [task setArguments:@[@"-option", KeyboardBackendCommandKeyboardOption]];
+    [task launch];
+    [task waitUntilExit];
+    return [task terminationStatus] == 0;
 }
 
 + (NSDictionary *)availableLayouts:(NSDictionary **)variantsByLayout

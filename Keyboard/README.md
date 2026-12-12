@@ -7,6 +7,7 @@ This preference pane lets you select an XKB layout and optional variant using tw
 - Select from all available XKB layouts and variants
 - Switch between ANSI and ISO physical keyboard types
 - Optionally swap the Command key (for keyboards with Command and Option keys)
+- Keyboards with Command and Option keys are recognized (USB, Bluetooth and the internal keyboards of such laptops, on Linux and FreeBSD): until the checkbox is set either way, every login makes the key next to the space bar the Command key, as printed, and the pane shows the checkbox ticked
 - Instant preview with a test text field
 - Settings persist across user sessions
 
