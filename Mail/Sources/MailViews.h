@@ -174,4 +174,7 @@ NSImage *MailToolImage(NSString *icon, BOOL enabled);
 NSSegmentedControl *MailToolButton(NSString *icon, NSString *tip, id target, SEL action);
 /* tools that belong together: the touching segments of one control, a segment each */
 NSSegmentedControl *MailToolGroup(NSArray *icons, NSArray *tips, id target, SEL action);
+/* a segment's tooltip adds the shortcut of the menu item with this action name ("reply:"), else this key */
+NSString *MailMenuShortcut(NSString *action);	/* "\u2318\u2325F" for "focusSearch:", or nil */
+void MailSetToolShortcut(NSSegmentedControl *c, NSInteger seg, NSString *action, NSString *key);
 NSToolbarItem *MailToolbarItem(NSString *ident, NSString *label, NSString *tip, NSView *control);

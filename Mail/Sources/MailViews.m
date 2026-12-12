@@ -122,11 +122,136 @@ MailToolButton(NSString *icon, NSString *tip, id target, SEL action)
 	return MailToolGroup([NSArray arrayWithObject: icon], [NSArray arrayWithObject: tip], target, action);
 }
 
+/* The menu's shortcut for an action, as the menu bar writes it (modifiers, then the key), or nil */
+static NSString *
+shortcut_in_menu(NSMenu *m, NSString *action)
+{
+	NSEnumerator *e = [[m itemArray] objectEnumerator];
+	NSMenuItem *it;
+	while ((it = [e nextObject]) != nil) {
+		if ([it hasSubmenu]) {
+			NSString *s = shortcut_in_menu([it submenu], action);
+			if (s != nil)
+				return s;
+			continue;
+		}
+		NSString *key = [it keyEquivalent];
+		if ([it action] == NULL || [key length] == 0 || ![NSStringFromSelector([it action]) isEqualToString: action])
+			continue;
+		NSUInteger mods = [it keyEquivalentModifierMask];
+		NSMutableString *t = [NSMutableString string];
+		/* the order the menu bar draws them in */
+		if (mods & NSCommandKeyMask)
+			[t appendString: @"\u2318"];
+		if (mods & NSShiftKeyMask)
+			[t appendString: @"\u21E7"];
+		if (mods & NSAlternateKeyMask)
+			[t appendString: @"\u2325"];
+		if (mods & NSControlKeyMask)
+			[t appendString: @"\u2303"];
+		[t appendString: [key uppercaseString]];
+		return t;
+	}
+	return nil;
+}
+
+/* The segments of a tool group, each with a tooltip of its own: the gui library keeps a segment's tooltip but
+ * never shows it, so each segment gets a tooltip rect. The text adds the shortcut of the menu item doing the
+ * same, looked up as it is shown, so it always says what the menu says. */
+@interface MailToolSegments : NSSegmentedControl
+{
+	NSMutableArray *actions;	/* per segment: the action of its menu item, or "" */
+	NSMutableArray *keys;		/* per segment: a shortcut not in the menu (Delete), or "" */
+}
+@end
+
+@implementation MailToolSegments
+- (void) dealloc
+{
+	[actions release];
+	[keys release];
+	[super dealloc];
+}
+
+- (void) setAction: (NSString *)a key: (NSString *)k forSegment: (NSInteger)seg
+{
+	if (actions == nil) {
+		NSInteger i;
+		actions = [[NSMutableArray alloc] init];
+		keys = [[NSMutableArray alloc] init];
+		for (i = 0; i < [self segmentCount]; i++) {
+			[actions addObject: @""];
+			[keys addObject: @""];
+		}
+	}
+	if (seg < 0 || seg >= (NSInteger)[actions count])
+		return;
+	if (a != nil)
+		[actions replaceObjectAtIndex: seg withObject: a];
+	if (k != nil)
+		[keys replaceObjectAtIndex: seg withObject: k];
+}
+
+- (void) updateTips
+{
+	NSInteger i, n = [self segmentCount];
+	CGFloat x = 0;
+	[self removeAllToolTips];
+	for (i = 0; i < n; i++) {
+		CGFloat w = [self widthForSegment: i];
+		[self addToolTipRect: NSMakeRect(x, 0, w, NSHeight([self bounds])) owner: self userData: (void *)(intptr_t)i];
+		x += w;
+	}
+}
+
+- (void) setFrameSize: (NSSize)size
+{
+	[super setFrameSize: size];
+	[self updateTips];
+}
+
+- (void) viewDidMoveToWindow
+{
+	[super viewDidMoveToWindow];
+	[self updateTips];
+}
+
+- (NSString *) view: (NSView *)v stringForToolTip: (NSToolTipTag)tag point: (NSPoint)p userData: (void *)data
+{
+	NSInteger seg = (NSInteger)(intptr_t)data;
+	NSString *tip = [[self cell] toolTipForSegment: seg];
+	NSString *key = nil;
+	if (seg >= 0 && seg < (NSInteger)[actions count]) {
+		NSString *a = [actions objectAtIndex: seg];
+		if ([a length])
+			key = shortcut_in_menu([NSApp mainMenu], a);
+		if (key == nil && [[keys objectAtIndex: seg] length])
+			key = [keys objectAtIndex: seg];
+	}
+	if (key == nil)
+		return tip;
+	return [NSString stringWithFormat: @"%@ (%@)", tip ? tip : @"", key];
+}
+@end
+
+NSString *
+MailMenuShortcut(NSString *action)
+{
+	return shortcut_in_menu([NSApp mainMenu], action);
+}
+
+void
+MailSetToolShortcut(NSSegmentedControl *c, NSInteger seg, NSString *action, NSString *key)
+{
+	if ([c isKindOfClass: [MailToolSegments class]])
+		[(MailToolSegments *)c setAction: action key: key forSegment: seg];
+}
+
 NSSegmentedControl *
 MailToolGroup(NSArray *icons, NSArray *tips, id target, SEL action)
 {
 	NSUInteger i, n = [icons count];
-	NSSegmentedControl *c = [[[NSSegmentedControl alloc] initWithFrame:
+	NSSegmentedControl *c = [[[MailToolSegments alloc] initWithFrame:
 	    NSMakeRect(0, 0, TOOL_SEGMENT_W * n, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
 	[c setSegmentCount: n];
 	for (i = 0; i < n; i++) {

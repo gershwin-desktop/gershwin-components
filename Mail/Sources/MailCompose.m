@@ -265,11 +265,14 @@ quote(NSString *body)
 
 	/* the toolbar, as the viewer's: Send on the left, where the eye starts, then Attach | Fonts, Colors |
 	 * Save As Draft. Set before the fields are laid out, which take what it leaves of the window. */
-	sendButton = [MailToolButton(@"send", @"Send this message (Shift-Command-D)", self, @selector(send:)) retain];
+	sendButton = [MailToolButton(@"send", @"Send this message", self, @selector(send:)) retain];
+	MailSetToolShortcut(sendButton, 0, @"send:", nil);
 	/* Attach and Address, then Fonts and Colors: touching segments; the tag is the tool of the first one */
 	attachButton = [MailToolGroup([NSArray arrayWithObjects: @"attach", @"address", nil],
 	    [NSArray arrayWithObjects: @"Attach a file", @"Show the people you wrote to before", nil], self, @selector(composeTool:)) retain];
 	[attachButton setTag: 0];
+	MailSetToolShortcut(attachButton, 0, @"attachFile:", nil);
+	MailSetToolShortcut(attachButton, 1, @"showPreviousRecipients:", nil);
 	[attachButton setRefusesFirstResponder: YES];
 	/* (a new name: the toolbar of one item per tool, with labels, is not brought back from the defaults) */
 	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailComposeTools"] autorelease];
@@ -495,7 +498,7 @@ quote(NSString *body)
 - (NSToolbarItem *) toolbar: (NSToolbar *)t itemForItemIdentifier: (NSString *)ident willBeInsertedIntoToolbar: (BOOL)f
 {
 	if ([ident isEqualToString: @"send"]) {
-		return MailToolbarItem(ident, @"Send", @"Send this message (Shift-Command-D)", sendButton);
+		return MailToolbarItem(ident, @"Send", nil, sendButton);
 	}
 	if ([ident isEqualToString: @"attach"]) {
 		return MailToolbarItem(ident, @"Attach, Address", nil, attachButton);
@@ -504,11 +507,14 @@ quote(NSString *body)
 		NSSegmentedControl *c = MailToolGroup([NSArray arrayWithObjects: @"fonts", @"colors", nil],
 		    [NSArray arrayWithObjects: @"Show the fonts", @"Show the colors", nil], self, @selector(composeTool:));
 		[c setTag: 2];
+		MailSetToolShortcut(c, 0, @"orderFrontFontPanel:", nil);
+		MailSetToolShortcut(c, 1, @"orderFrontColorPanel:", nil);
 		return MailToolbarItem(ident, @"Fonts, Colors", nil, c);
 	}
 	if ([ident isEqualToString: @"draft"]) {
-		return MailToolbarItem(ident, @"Save As Draft", @"Save this message in Drafts",
-		    MailToolButton(@"draft", @"Save this message in Drafts", self, @selector(saveDraft:)));
+		NSSegmentedControl *c = MailToolButton(@"draft", @"Save this message in Drafts", self, @selector(saveDraft:));
+		MailSetToolShortcut(c, 0, @"saveDraft:", nil);
+		return MailToolbarItem(ident, @"Save As Draft", nil, c);
 	}
 	return nil;
 }

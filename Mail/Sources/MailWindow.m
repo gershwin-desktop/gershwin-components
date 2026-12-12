@@ -309,6 +309,8 @@ scroller_for(NSTableView *t, NSRect r)
 		[c setTag: i];
 		for (k = i; k < TOOL_COUNT && tools[k].group == tools[i].group; k++) {
 			[buttons setObject: c forKey: tools[k].icon];
+			/* Delete has no menu shortcut: the list takes the Delete key itself */
+			MailSetToolShortcut(c, k - i, tools[k].action, [tools[k].action isEqualToString: @"deleteMessages:"] ? @"\u232B" : nil);
 		}
 	}
 	searchField = [[NSSearchField alloc] initWithFrame: NSMakeRect(0, 0, METRICS_TOOLBAR_SEARCH_WIDTH,
@@ -2105,7 +2107,9 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 {
 	unsigned i;
 	if ([ident isEqualToString: kSearchItem]) {
-		return MailToolbarItem(ident, @"Search", @"Search the mailbox", searchField);
+		NSString *key = MailMenuShortcut(@"focusSearch:");
+		return MailToolbarItem(ident, @"Search", key ? [NSString stringWithFormat: @"Search the mailbox (%@)", key] :
+		    @"Search the mailbox", searchField);
 	}
 	for (i = 0; i < TOOL_COUNT; i++) {
 		if (starts_group(i) && [ident isEqualToString: tools[i].icon]) {

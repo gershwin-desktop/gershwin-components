@@ -104,6 +104,9 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 		[c setTag: i];
 		for (k = i; k < ITEM_COUNT && items[k].icon != nil; k++) {
 			[buttons setObject: c forKey: items[k].icon];
+			if (item_action(k) != NULL) {
+				MailSetToolShortcut(c, k - i, NSStringFromSelector(item_action(k)), nil);
+			}
 		}
 	}
 	/* (a new name: the toolbar of one item per tool, with labels, is not brought back from the defaults) */
