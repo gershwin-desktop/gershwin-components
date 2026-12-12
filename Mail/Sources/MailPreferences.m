@@ -276,10 +276,31 @@ form_note(NSView *v, NSString *text, CGFloat y)
 	return b;
 }
 
-/* the rows are placed from the top; a pane's height is what they need */
+/* the rows are placed from the top of a pane taller than they need; this takes the pane down to the content
+ * bottom margin under its lowest row, so every pane has the same margins whatever its rows */
+static NSView *
+fit_pane(NSView *v)
+{
+	CGFloat low = NSHeight([v frame]);
+	NSEnumerator *e = [[v subviews] objectEnumerator];
+	NSView *sub;
+	while ((sub = [e nextObject]) != nil) {
+		low = MIN(low, NSMinY([sub frame]));
+	}
+	CGFloat shift = low - METRICS_CONTENT_BOTTOM_MARGIN;
+	e = [[v subviews] objectEnumerator];
+	while ((sub = [e nextObject]) != nil) {
+		NSRect f = [sub frame];
+		f.origin.y -= shift;
+		[sub setFrame: f];
+	}
+	[v setFrameSize: NSMakeSize(NSWidth([v frame]), NSHeight([v frame]) - shift)];
+	return v;
+}
+
 - (NSView *) generalPane
 {
-	const CGFloat H = 200;
+	const CGFloat H = 400;
 	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
@@ -315,7 +336,7 @@ form_note(NSView *v, NSString *text, CGFloat y)
 
 - (NSView *) viewingPane
 {
-	const CGFloat H = 128;
+	const CGFloat H = 400;
 	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
 	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
 	BOOL classic = ![[[NSUserDefaults standardUserDefaults] stringForKey: @"MailLayout"] isEqualToString: @"widescreen"];
@@ -335,7 +356,7 @@ form_note(NSView *v, NSString *text, CGFloat y)
 
 - (NSView *) fontsPane
 {
-	const CGFloat H = 164;
+	const CGFloat H = 400;
 	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
@@ -361,7 +382,7 @@ form_note(NSView *v, NSString *text, CGFloat y)
 
 - (NSView *) composingPane
 {
-	const CGFloat H = 128;
+	const CGFloat H = 400;
 	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
@@ -387,13 +408,13 @@ form_note(NSView *v, NSString *text, CGFloat y)
 		return v;
 	}
 	if ([ident isEqualToString: MailPrefsGeneral]) {
-		v = [self generalPane];
+		v = fit_pane([self generalPane]);
 	} else if ([ident isEqualToString: MailPrefsViewing]) {
-		v = [self viewingPane];
+		v = fit_pane([self viewingPane]);
 	} else if ([ident isEqualToString: MailPrefsFonts]) {
-		v = [self fontsPane];
+		v = fit_pane([self fontsPane]);
 	} else if ([ident isEqualToString: MailPrefsComposing]) {
-		v = [self composingPane];
+		v = fit_pane([self composingPane]);
 	} else if ([ident isEqualToString: MailPrefsAccounts]) {
 		v = [owner accountsPaneView];
 	} else if ([ident isEqualToString: MailPrefsRules]) {
