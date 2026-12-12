@@ -896,6 +896,10 @@ sort_indicator(BOOL ascending)
 	[sidebarItems removeAllObjects];
 	if ([sessions count] > 1)
 		[sidebarItems addObject: [MailMailbox allInboxes]];
+	/* the Outbox, while something waits to go: a mailbox of mail, so above the smart mailboxes */
+	NSUInteger waiting = [[[MailOutbox shared] items] count];
+	if (waiting > 0 || [current mbid] == MailOutboxID)
+		[sidebarItems addObject: [MailMailbox outbox: (int)waiting]];
 	/* Unread, while there is something unread (or it is shown) */
 	if ([sessions count] > 0 && ([[MailStore sharedStore] unreadCount] > 0 || [current mbid] == MailUnreadID))
 		[sidebarItems addObject: [MailMailbox unreadSmart]];
@@ -903,10 +907,6 @@ sort_indicator(BOOL ascending)
 	NSUInteger due = [[[MailLater shared] dueFollowUps] count];
 	if (due > 0 || [current mbid] == MailFollowUpID)
 		[sidebarItems addObject: [MailMailbox followUp: (int)due]];
-	/* the Outbox, while something waits to go */
-	NSUInteger waiting = [[[MailOutbox shared] items] count];
-	if (waiting > 0 || [current mbid] == MailOutboxID)
-		[sidebarItems addObject: [MailMailbox outbox: (int)waiting]];
 	/* Flagged, while there is something flagged (or it is the mailbox shown) */
 	MailMailbox *fl = [MailMailbox flagged];
 	if ([sessions count] > 0 && ([fl unread] > 0 || [current mbid] == MailFlaggedID))
