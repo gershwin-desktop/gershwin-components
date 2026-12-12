@@ -66,7 +66,6 @@ Menu_OBJC_FILES = \
 	GSMenuExtraInstance.m \
 	MenuExtrasPrefPanel.m \
 	WindowMonitor.m \
-	AppMenuImporter.m \
 	WindowSwitchContext.m \
 	BacklightBackend.m \
 	SysfsBacklightBackend.m \
@@ -122,7 +121,6 @@ Menu_HEADER_FILES = \
 	MenuExtrasPrefPanel.h \
 	MenuExtraManager.h \
 	WindowMonitor.h \
-	AppMenuImporter.h \
 	WindowSwitchContext.h \
 	BacklightBackend.h \
 	SysfsBacklightBackend.h \

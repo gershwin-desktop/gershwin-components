@@ -75,7 +75,10 @@ dispatch_resume(_x11EventSource);
 - 100ms delay to avoid GTK race conditions during app startup
 - Automatic cancellation when window changes before import completes
 
-**Implementation:** See `AppMenuImporter.m`
+**Status:** this design was written as `AppMenuImporter`, which was never
+connected to the menu bar and has been removed. GTK and DBus menus are
+imported by `GTKMenuImporter` and `DBusMenuImporter`. The sketch below is kept
+as the design.
 
 ```objc
 - (void)activeWindowChanged:(unsigned long)windowId
@@ -548,7 +551,7 @@ self.dbusPollingTimer = [NSTimer scheduledTimerWithTimeInterval:0.05  // Poll ev
     YES   │              │ NO
           v              v
     ┌──────────┐   ┌─────────────────┐
-    │ GNUstep  │   │ AppMenuImporter │
+    │ GNUstep  │   │ Menu importers  │
     │ IPC      │   │ (async GCD)     │
     └──────────┘   └─────┬───────────┘
                          │

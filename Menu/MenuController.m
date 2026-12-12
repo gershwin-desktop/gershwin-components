@@ -23,7 +23,6 @@
 #import "PrimaryMonitor.h"
 #import "MenuWindowWatchdog.h"
 #import "WindowMonitor.h"
-#import "AppMenuImporter.h"
 #import "MenuProfiler.h"
 #import "SystemActions.h"
 #import "ForceQuitPanel.h"
