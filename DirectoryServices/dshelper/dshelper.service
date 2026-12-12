@@ -10,7 +10,10 @@ ConditionPathExists=/Local/Library/DirectoryServices/Domain.plist
 Type=forking
 ExecStart=/bin/sh -c '. /System/Library/Makefiles/GNUstep.sh && /System/Library/Tools/dshelper'
 PIDFile=/var/run/dshelper.pid
-Restart=on-failure
+# A dshelper ended by kill (SIGTERM) counts as a clean exit, which
+# on-failure leaves down; systemctl stop (dscli demote) still stops it.
+Restart=always
+RestartSec=2
 
 [Install]
 WantedBy=multi-user.target
