@@ -6,6 +6,12 @@
 #import "ABPrivate.h"
 #import <AddressBook/ABSearchElement.h>
 
+NSString *ABFoldedString(NSString *s)
+{
+	/* folded up front: GNUstep base finds nothing when case and diacritic insensitive search are combined */
+	return [s stringByFoldingWithOptions: NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch locale: nil];
+}
+
 @implementation ABSearchElement
 
 - (id)initWithRecordClass:(Class)c property:(NSString *)property label:(NSString *)label key:(NSString *)key
@@ -119,22 +125,16 @@ static BOOL compare_one(id v, id target, ABSearchComparison c)
 		return ([v integerValue] & bits) == bits;
 	}
 	if ([v isKindOfClass: [NSString class]] && [target isKindOfClass: [NSString class]]) {
-		NSStringCompareOptions insensitive = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
+		NSString *fv = ABFoldedString(v), *ft = ABFoldedString(target);
 		switch (c) {
 		case kABEqual: return [v isEqualToString: target];
-		case kABEqualCaseInsensitive: return [v compare: target options: insensitive] == NSOrderedSame;
+		case kABEqualCaseInsensitive: return [fv isEqualToString: ft];
 		case kABContainsSubString: return [target length] == 0 || [v rangeOfString: target].location != NSNotFound;
-		case kABContainsSubStringCaseInsensitive:
-			return [target length] == 0 || [v rangeOfString: target options: insensitive].location != NSNotFound;
-		/* compared as substrings: anchored searches with these options are unreliable */
+		case kABContainsSubStringCaseInsensitive: return [ft length] == 0 || [fv rangeOfString: ft].location != NSNotFound;
 		case kABPrefixMatch: return [v hasPrefix: target];
-		case kABPrefixMatchCaseInsensitive:
-			return [v length] >= [target length]
-				&& [[v substringToIndex: [target length]] compare: target options: insensitive] == NSOrderedSame;
+		case kABPrefixMatchCaseInsensitive: return [fv hasPrefix: ft];
 		case kABSuffixMatch: return [v hasSuffix: target];
-		case kABSuffixMatchCaseInsensitive:
-			return [v length] >= [target length]
-				&& [[v substringFromIndex: [v length] - [target length]] compare: target options: insensitive] == NSOrderedSame;
+		case kABSuffixMatchCaseInsensitive: return [fv hasSuffix: ft];
 		default: break;
 		}
 	}

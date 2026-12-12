@@ -14,6 +14,8 @@
 
 ABPropertyType ABTypeOfValue(id value);
 NSString *ABNewIdentifier(void);
+/* lower case without accents, for searches that ignore both */
+NSString *ABFoldedString(NSString *s);
 /* Whether value may be stored in a property of type */
 BOOL ABValueFitsType(id value, ABPropertyType type);
 NSDate *ABNow(void);

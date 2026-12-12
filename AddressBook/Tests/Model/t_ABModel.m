@@ -163,6 +163,13 @@ int main(void)
 		e = [ABPerson searchElementForProperty: kABBirthdayProperty label: nil key: nil value: @(7 * 86400)
 			comparison: kABWithinIntervalFromTodayYearless];
 		PASS([e matchesRecord: s], "a birthday next week is found whatever the year");
+		[s setValue: @"Met at Caf\u00e9 M\u00fcller" forProperty: kABNoteProperty];
+		e = [ABPerson searchElementForProperty: kABNoteProperty label: nil key: nil value: @"cafe MULL"
+			comparison: kABContainsSubStringCaseInsensitive];
+		PASS([e matchesRecord: s], "a search that ignores case also ignores accents");
+		e = [ABPerson searchElementForProperty: kABNoteProperty label: nil key: nil value: @"MULLER"
+			comparison: kABSuffixMatchCaseInsensitive];
+		PASS([e matchesRecord: s], "so does a suffix search");
 		END_SET("searching")
 
 		START_SET("addresses")

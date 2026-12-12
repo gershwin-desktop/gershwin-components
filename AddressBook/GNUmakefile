@@ -28,4 +28,4 @@ clean distclean:
 # The tests without a window, against the framework built here
 check: Framework
 	$(MAKE) -C Tests/Model
-	@cd Tests/Model && for t in obj/t_*; do [ -x "$$t" ] && ./$$t; done
+	@cd Tests/Model && for t in t_*.m; do ./obj/$${t%.m} || exit 1; done
