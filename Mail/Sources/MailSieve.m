@@ -20,6 +20,43 @@ sieve_string(NSString *s)
 	return [NSString stringWithFormat: @"\"%@\"", e];
 }
 
+/* a text for :matches: its own wildcards taken literally (RFC 5228 2.7.1) */
+static NSString *
+sieve_literal(NSString *t)
+{
+	return [[[t stringByReplacingOccurrencesOfString: @"\\" withString: @"\\\\"]
+	    stringByReplacingOccurrencesOfString: @"*" withString: @"\\*"]
+	    stringByReplacingOccurrencesOfString: @"?" withString: @"\\?"];
+}
+
+/* one condition as a Sieve test. The address fields are tried as headers ("Ann <ann@...>") and, where the text must
+ * begin, end or be the whole, as addresses too, as Mail tries the name and the address of each */
+static NSString *
+sieve_test(NSDictionary *c)
+{
+	MailRuleField f = [[c objectForKey: @"Field"] intValue];
+	MailRuleOperator op = [[c objectForKey: @"Operator"] intValue];
+	NSString *t = [c objectForKey: @"Text"], *headers, *match, *value;
+	switch (f) {
+	case MailRuleFrom: headers = @"\"from\""; break;
+	case MailRuleTo: headers = @"[\"to\", \"cc\"]"; break;
+	case MailRuleSubject: headers = @"\"subject\""; break;
+	default: headers = @"[\"from\", \"to\", \"cc\", \"subject\"]"; break;
+	}
+	switch (op) {
+	case MailRuleBeginsWith: match = @":matches"; value = sieve_string([sieve_literal(t) stringByAppendingString: @"*"]); break;
+	case MailRuleEndsWith: match = @":matches"; value = sieve_string([@"*" stringByAppendingString: sieve_literal(t)]); break;
+	case MailRuleIsEqual: match = @":is"; value = sieve_string(t); break;
+	default: match = @":contains"; value = sieve_string(t); break;
+	}
+	NSString *test = [NSString stringWithFormat: @"header %@ %@ %@", match, headers, value];
+	if (op != MailRuleContains && op != MailRuleNotContains && f != MailRuleSubject) {
+		NSString *addrs = f == MailRuleFrom ? @"\"from\"" : f == MailRuleTo ? @"[\"to\", \"cc\"]" : @"[\"from\", \"to\", \"cc\"]";
+		test = [NSString stringWithFormat: @"anyof(%@, address %@ %@ %@)", test, match, addrs, value];
+	}
+	return op == MailRuleNotContains ? [@"not " stringByAppendingString: test] : test;
+}
+
 NSString *
 MailSieveScript(NSArray *rules, NSString *account, NSArray *blocked, NSString *trashName)
 {
@@ -49,18 +86,19 @@ MailSieveScript(NSArray *rules, NSString *account, NSArray *blocked, NSString *t
 	NSEnumerator *e = [rules objectEnumerator];
 	MailRule *r;
 	while ((r = [e nextObject]) != nil) {
-		if (!r->enabled || [r->text length] == 0 || (r->account != nil && ![r->account isEqualToString: account]))
+		if (!r->enabled || ![r hasConditions] || (r->account != nil && ![r->account isEqualToString: account]))
 			continue;
-		/* a color is kept on this computer only: the server has nothing to set */
-		if (r->action == MailRuleColor)
+		/* a color and a sound are this computer's: the server has nothing to set or play */
+		if (r->action == MailRuleColor || r->action == MailRuleSound)
 			continue;
-		NSString *t = sieve_string(r->text), *cond;
-		switch (r->field) {
-		case MailRuleFrom: cond = [NSString stringWithFormat: @"header :contains \"from\" %@", t]; break;
-		case MailRuleTo: cond = [NSString stringWithFormat: @"header :contains [\"to\", \"cc\"] %@", t]; break;
-		case MailRuleSubject: cond = [NSString stringWithFormat: @"header :contains \"subject\" %@", t]; break;
-		default: cond = [NSString stringWithFormat: @"header :contains [\"from\", \"to\", \"cc\", \"subject\"] %@", t]; break;
+		NSMutableArray *tests = [NSMutableArray array];
+		NSEnumerator *te = [r->conditions objectEnumerator];
+		NSDictionary *tc;
+		while ((tc = [te nextObject]) != nil) {
+			[tests addObject: sieve_test(tc)];
 		}
+		NSString *cond = [tests count] == 1 ? [tests objectAtIndex: 0]
+		    : [NSString stringWithFormat: @"%@(%@)", r->matchAll ? @"allof" : @"anyof", [tests componentsJoinedByString: @", "]];
 		NSString *act;
 		switch (r->action) {
 		case MailRuleMove:

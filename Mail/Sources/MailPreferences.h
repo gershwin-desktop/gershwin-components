@@ -59,5 +59,8 @@ extern NSString *const MailPreferencesChanged;
 NSTimeInterval MailCheckInterval(void);
 /* plays the sound chosen for new mail, if any (MailNewMailSound) */
 void MailPlayNewMailSound(void);
+/* the sounds in the Library/Sounds folders by name, sorted; one played by its name (nothing if it is not there) */
+NSArray *MailSoundNames(void);
+void MailPlaySoundNamed(NSString *name);
 /* a notification on the desktop for new messages (MailNotifyNewMail, on), while Mail is not in front */
 void MailNotifyNewMail(NSArray *msgs);

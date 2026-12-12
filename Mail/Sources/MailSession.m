@@ -983,6 +983,7 @@ MailClearDockBadge(void)
 	NSMutableArray *seen = [NSMutableArray array], *flagged = [NSMutableArray array];
 	NSMutableDictionary *moves = [NSMutableDictionary dictionary];	/* destination IMAP name -> uids */
 	NSMutableDictionary *copies = [NSMutableDictionary dictionary];	/* the same, for copies, made before any move */
+	NSMutableSet *sounds = [NSMutableSet set];	/* each sound once, however many messages call for it */
 	NSEnumerator *e = [infos objectEnumerator];
 	MailMessageInfo *m;
 	NSString *trashName = [[self mailboxWithSpecial: @"trash"] name];
@@ -1010,6 +1011,11 @@ MailClearDockBadge(void)
 				[flagged addObject: u];
 			else if (r->action == MailRuleColor)
 				[store setColor: r->color forMessage: m];
+			else if (r->action == MailRuleSound) {
+				if (r->sound != nil) {
+					[sounds addObject: r->sound];
+				}
+			}
 			else if (r->action == MailRuleCopy) {
 				if (r->mailbox != nil && ![r->mailbox isEqualToString: [mb name]]) {
 					NSMutableArray *a = [copies objectForKey: r->mailbox];
@@ -1031,6 +1037,16 @@ MailClearDockBadge(void)
 			if ([r endsRun])
 				break;
 		}
+	}
+	if ([sounds count]) {
+		NSArray *play = [sounds allObjects];
+		MailRunOnMain(^{
+			NSEnumerator *se = [play objectEnumerator];
+			NSString *snd;
+			while ((snd = [se nextObject]) != nil) {
+				MailPlaySoundNamed(snd);
+			}
+		});
 	}
 	if ([seen count]) {
 		if (![imap setFlags: MailFlagSeen add: YES uids: seen error: err])

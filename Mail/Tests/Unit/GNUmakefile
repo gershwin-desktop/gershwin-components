@@ -52,8 +52,9 @@ t_MailRichText_OBJC_FILES = t_MailRichText.m ../../Sources/MailRichText.m ../../
 t_MailRichText_C_FILES = $(LIBETPAN_FILES)
 t_MailRichText_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
 
-t_MailRules_OBJC_FILES = t_MailRules.m ../../Sources/MailRules.m ../../Sources/MailStore.m ../../Sources/MailUtil.m
-t_MailRules_C_FILES = $(LIBETPAN_FILES)
+t_MailRules_OBJC_FILES = t_MailRules.m ../../Sources/MailRules.m ../../Sources/MailStore.m ../../Sources/MailUtil.m \
+	../../Sources/MailSieve.m ../../Sources/MailOAuth.m ../../Sources/MailAccount.m
+t_MailRules_C_FILES = ../../Sources/MailTLS.c $(LIBETPAN_FILES)
 t_MailRules_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
 
 t_MailNotify_OBJC_FILES = t_MailNotify.m

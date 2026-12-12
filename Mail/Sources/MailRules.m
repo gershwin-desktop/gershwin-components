@@ -20,7 +20,7 @@ rules_path(void)
 
 - (void) dealloc
 {
-	[name release]; [account release]; [text release]; [mailbox release];
+	[name release]; [account release]; [conditions release]; [mailbox release]; [sound release];
 	[super dealloc];
 }
 
@@ -29,22 +29,39 @@ rules_path(void)
 	MailRule *r = [[[MailRule alloc] init] autorelease];
 	r->name = [[d objectForKey: @"Name"] copy];
 	r->account = [[d objectForKey: @"Account"] length] ? [[d objectForKey: @"Account"] copy] : nil;
-	r->text = [[d objectForKey: @"Contains"] copy];
 	r->mailbox = [[d objectForKey: @"Mailbox"] length] ? [[d objectForKey: @"Mailbox"] copy] : nil;
-	r->field = [[d objectForKey: @"Field"] intValue];
+	/* a rule of one condition, as they all were, has its field and text at the top */
+	NSMutableArray *conds = [NSMutableArray array];
+	NSEnumerator *ce = [[d objectForKey: @"Conditions"] objectEnumerator];
+	NSDictionary *c;
+	while ((c = [ce nextObject]) != nil) {
+		if ([c isKindOfClass: [NSDictionary class]]) {
+			[conds addObject: MailRuleCondition([[c objectForKey: @"Field"] intValue], [[c objectForKey: @"Operator"] intValue],
+			    [c objectForKey: @"Text"])];
+		}
+	}
+	if ([conds count] == 0) {
+		[conds addObject: MailRuleCondition([[d objectForKey: @"Field"] intValue], MailRuleContains, [d objectForKey: @"Contains"])];
+	}
+	r->conditions = [conds copy];
+	r->matchAll = [[d objectForKey: @"MatchAll"] boolValue];
 	r->action = [[d objectForKey: @"Action"] intValue];
 	r->color = [[d objectForKey: @"Color"] intValue];
+	r->sound = [[d objectForKey: @"Sound"] length] ? [[d objectForKey: @"Sound"] copy] : nil;
 	r->enabled = [d objectForKey: @"Enabled"] == nil || [[d objectForKey: @"Enabled"] boolValue];
 	return r;
 }
 
 - (NSDictionary *) plist
 {
+	/* the first condition at the top as well, as a rule was kept before there could be several */
+	NSDictionary *first = [conditions count] ? [conditions objectAtIndex: 0] : MailRuleCondition(MailRuleFrom, MailRuleContains, @"");
 	return [NSDictionary dictionaryWithObjectsAndKeys:
-	    name ? name : @"", @"Name", account ? account : @"", @"Account", text ? text : @"", @"Contains",
-	    mailbox ? mailbox : @"", @"Mailbox", [NSNumber numberWithInt: field], @"Field",
+	    name ? name : @"", @"Name", account ? account : @"", @"Account", [first objectForKey: @"Text"], @"Contains",
+	    mailbox ? mailbox : @"", @"Mailbox", [first objectForKey: @"Field"], @"Field",
+	    conditions ? conditions : [NSArray array], @"Conditions", [NSNumber numberWithBool: matchAll], @"MatchAll",
 	    [NSNumber numberWithInt: action], @"Action", [NSNumber numberWithInt: color], @"Color",
-	    [NSNumber numberWithBool: enabled], @"Enabled", nil];
+	    sound ? sound : @"", @"Sound", [NSNumber numberWithBool: enabled], @"Enabled", nil];
 }
 
 + (NSArray *) loadRules
@@ -74,18 +91,109 @@ has(NSString *hay, NSString *needle)
 	return hay != nil && [hay rangeOfString: needle options: NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location != NSNotFound;
 }
 
+/* one value against a condition's text; a name and address are each tried, so "begins with ann" finds Ann and
+ * ann@... alike */
+static BOOL
+meets(NSString *value, MailRuleOperator op, NSString *t)
+{
+	NSString *v = [(value ? value : @"") stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]];
+	NSStringCompareOptions o = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
+	switch (op) {
+	case MailRuleNotContains: return !has(v, t);
+	/* the start or end compared as a whole: anchored searches do not take these options everywhere */
+	case MailRuleBeginsWith:
+		return [v length] >= [t length] && [[v substringToIndex: [t length]] compare: t options: o] == NSOrderedSame;
+	case MailRuleEndsWith:
+		return [v length] >= [t length] && [[v substringFromIndex: [v length] - [t length]] compare: t options: o] == NSOrderedSame;
+	case MailRuleIsEqual: return [v compare: t options: o] == NSOrderedSame;
+	default: return has(v, t);
+	}
+}
+
+/* the values a field stands for: each address of To and Cc on its own, for begins/ends/is */
+static NSArray *
+values_of(MailMessageInfo *m, MailRuleField field)
+{
+	NSMutableArray *v = [NSMutableArray array];
+	if (field == MailRuleFrom || field == MailRuleAny) {
+		[v addObject: [m fromName] ? [m fromName] : @""];
+		[v addObject: [m fromAddr] ? [m fromAddr] : @""];
+	}
+	if (field == MailRuleTo || field == MailRuleAny) {
+		NSMutableArray *list = [NSMutableArray arrayWithArray: MailSplitAddresses([m to])];
+		[list addObjectsFromArray: MailSplitAddresses([m cc])];
+		NSEnumerator *e = [list objectEnumerator];
+		NSString *a;
+		while ((a = [e nextObject]) != nil) {
+			[v addObject: a];
+			[v addObject: MailAddressPart(a)];
+		}
+		if ([list count] == 0) {
+			[v addObject: @""];
+		}
+	}
+	if (field == MailRuleSubject || field == MailRuleAny) {
+		[v addObject: [m subject] ? [m subject] : @""];
+	}
+	return v;
+}
+
+/* a condition is met when one of the field's values meets it; "does not contain" when none contains the text */
+static BOOL
+condition_met(NSDictionary *c, MailMessageInfo *m)
+{
+	MailRuleOperator op = [[c objectForKey: @"Operator"] intValue];
+	NSString *t = [c objectForKey: @"Text"];
+	NSEnumerator *e = [values_of(m, [[c objectForKey: @"Field"] intValue]) objectEnumerator];
+	NSString *v;
+	if (op == MailRuleNotContains) {
+		while ((v = [e nextObject]) != nil) {
+			if (has(v, t)) {
+				return NO;
+			}
+		}
+		return YES;
+	}
+	while ((v = [e nextObject]) != nil) {
+		if (meets(v, op, t)) {
+			return YES;
+		}
+	}
+	return NO;
+}
+
+- (BOOL) hasConditions
+{
+	NSEnumerator *e = [conditions objectEnumerator];
+	NSDictionary *c;
+	if ([conditions count] == 0) {
+		return NO;
+	}
+	while ((c = [e nextObject]) != nil) {
+		if ([[c objectForKey: @"Text"] length] == 0) {
+			return NO;
+		}
+	}
+	return YES;
+}
+
 - (BOOL) matches: (MailMessageInfo *)m account: (NSString *)ident
 {
-	if (!enabled || [text length] == 0 || (account != nil && ![account isEqualToString: ident]))
+	if (!enabled || ![self hasConditions] || (account != nil && ![account isEqualToString: ident])) {
 		return NO;
-	NSString *from = [NSString stringWithFormat: @"%@ %@", [m fromName] ? [m fromName] : @"", [m fromAddr] ? [m fromAddr] : @""];
-	NSString *to = [NSString stringWithFormat: @"%@ %@", [m to] ? [m to] : @"", [m cc] ? [m cc] : @""];
-	switch (field) {
-	case MailRuleFrom: return has(from, text);
-	case MailRuleTo: return has(to, text);
-	case MailRuleSubject: return has([m subject], text);
-	default: return has(from, text) || has(to, text) || has([m subject], text);
 	}
+	NSEnumerator *e = [conditions objectEnumerator];
+	NSDictionary *c;
+	while ((c = [e nextObject]) != nil) {
+		BOOL met = condition_met(c, m);
+		if (met && !matchAll) {
+			return YES;
+		}
+		if (!met && matchAll) {
+			return NO;
+		}
+	}
+	return matchAll;
 }
 
 - (BOOL) endsRun
@@ -95,7 +203,6 @@ has(NSString *hay, NSString *needle)
 
 - (NSString *) summary
 {
-	static NSString *fields[] = { @"From", @"To or Cc", @"Subject", @"From, To or Subject" };
 	NSString *what;
 	switch (action) {
 	case MailRuleMove: what = [NSString stringWithFormat: @"Move to %@", mailbox ? MailDecodeMailboxName([mailbox UTF8String]) : @"?"]; break;
@@ -106,12 +213,41 @@ has(NSString *hay, NSString *needle)
 		what = [NSString stringWithFormat: @"Color %@", color >= 1 && color <= (int)[MailMessageColorNames() count]
 		    ? [MailMessageColorNames() objectAtIndex: color - 1] : @"?"];
 		break;
+	case MailRuleSound: what = [NSString stringWithFormat: @"Play %@", sound ? sound : @"?"]; break;
 	default: what = @"Move to Trash"; break;
 	}
-	return [NSString stringWithFormat: @"%@ contains “%@” → %@", fields[field <= 3 ? field : 3], text ? text : @"", what];
+	NSArray *fields = MailRuleFieldNames(), *ops = MailRuleOperatorNames();
+	NSMutableArray *parts = [NSMutableArray array];
+	NSEnumerator *e = [conditions objectEnumerator];
+	NSDictionary *c;
+	while ((c = [e nextObject]) != nil) {
+		NSUInteger f = [[c objectForKey: @"Field"] unsignedIntValue], o = [[c objectForKey: @"Operator"] unsignedIntValue];
+		[parts addObject: [NSString stringWithFormat: @"%@ %@ “%@”", [fields objectAtIndex: f < [fields count] ? f : 3],
+		    [[ops objectAtIndex: o < [ops count] ? o : 0] lowercaseString], [c objectForKey: @"Text"]]];
+	}
+	return [NSString stringWithFormat: @"%@ → %@", [parts componentsJoinedByString: matchAll ? @" and " : @" or "], what];
 }
 
 @end
+
+NSDictionary *
+MailRuleCondition(MailRuleField field, MailRuleOperator op, NSString *text)
+{
+	return [NSDictionary dictionaryWithObjectsAndKeys: [NSNumber numberWithInt: field], @"Field",
+	    [NSNumber numberWithInt: op], @"Operator", text ? text : @"", @"Text", nil];
+}
+
+NSArray *
+MailRuleFieldNames(void)
+{
+	return [NSArray arrayWithObjects: @"From", @"To or Cc", @"Subject", @"From, To or Subject", nil];
+}
+
+NSArray *
+MailRuleOperatorNames(void)
+{
+	return [NSArray arrayWithObjects: @"Contains", @"Does Not Contain", @"Begins With", @"Ends With", @"Is Equal To", nil];
+}
 
 NSArray *
 MailMessageColorNames(void)

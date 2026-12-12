@@ -5,17 +5,41 @@
 #import "MailUtil.h"
 #import "MailSieve.h"
 #import "MailViews.h"
+#import "MailPreferences.h"
 #import "AppearanceMetrics.h"
 #include <dispatch/dispatch.h>
 
 /* ---- the editor of one rule (modal) ---- */
 
+/* the editor's widths: labels on the left, the controls in a column right of them; a condition's line has its
+ * field, its operator, its text, and - and + to take it away or add one under it */
+#define ED_W 720.0
+#define ED_LABEL_W 90.0
+#define ED_FIELD_W 150.0
+#define ED_OP_W 145.0
+#define ED_PM_W 22.0
+#define ED_MAX_CONDITIONS 8
+
+/* laid out from the top, so lines can come and go under the ones above */
+@interface MailRuleEditorView : NSView
+@end
+
+@implementation MailRuleEditorView
+- (BOOL) isFlipped
+{
+	return YES;
+}
+@end
+
 @interface MailRuleEditor : NSObject
 {
 @public
 	NSPanel *panel;
-	NSPopUpButton *accountPop, *fieldPop, *actionPop, *mailboxPop, *colorPop;
-	NSTextField *textField, *note;
+	NSView *cv;
+	NSPopUpButton *accountPop, *matchPop, *actionPop, *mailboxPop, *colorPop, *soundPop;
+	NSTextField *forLabel, *ifLabel, *thenLabel, *note;
+	NSButton *okButton, *cancelButton;
+	NSMutableArray *conditionRows;	/* {Field, Operator, Text, Minus, Plus}: the views of each condition */
 	NSArray *accounts;
 }
 @end
@@ -47,79 +71,197 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	return p;
 }
 
+static NSButton *
+small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
+{
+	NSButton *b = [[[NSButton alloc] initWithFrame: NSMakeRect(0, 0, ED_PM_W, METRICS_BUTTON_HEIGHT)] autorelease];
+	[b setTitle: title];
+	[b setBezelStyle: NSRoundedBezelStyle];
+	[b setTarget: target];
+	[b setAction: action];
+	[b setToolTip: tip];
+	[v addSubview: b];
+	return b;
+}
+
 - (id) initWithAccounts: (NSArray *)a
 {
 	if ((self = [super init]) == nil)
 		return nil;
 	accounts = [a retain];
-	/* rows of a label and its control on the desktop's metrics: 22 px rows 8 px apart, pop-ups 20 px high in them */
-	const CGFloat side = METRICS_CONTENT_SIDE_MARGIN, lw = 90, cx = side + lw + METRICS_SPACE_8, cw = 320;
-	const CGFloat W = cx + cw + side, rowH = METRICS_TEXT_INPUT_FIELD_HEIGHT, step = rowH + METRICS_SPACE_8;
-	const CGFloat popY = (rowH - METRICS_BUTTON_HEIGHT) / 2, popH = METRICS_BUTTON_HEIGHT;
-	const CGFloat H = METRICS_CONTENT_TOP_MARGIN + 5 * step + METRICS_SPACE_12 + 18 + METRICS_SPACE_12 + METRICS_BUTTON_HEIGHT +
-	    METRICS_CONTENT_BOTTOM_MARGIN;
+	conditionRows = [[NSMutableArray alloc] init];
 	NSRect v = [[NSScreen mainScreen] visibleFrame];
-	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(floor(NSMidX(v) - W / 2), floor(NSMidY(v) - H / 2), W, H)
+	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(floor(NSMidX(v) - ED_W / 2), floor(NSMidY(v)), ED_W, 300)
 	    styleMask: NSTitledWindowMask backing: NSBackingStoreBuffered defer: NO];
 	[panel setTitle: @"Rule"];
 	[panel setHidesOnDeactivate: NO];
-	NSView *cv = [panel contentView];
-	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - rowH;
-	label(cv, @"For mail to:", NSMakeRect(side, y + 2, lw, 18));
-	accountPop = [popup(cv, NSMakeRect(cx, y + popY, cw, popH), self, @selector(accountChanged:)) retain];
+	cv = [[MailRuleEditorView alloc] initWithFrame: NSMakeRect(0, 0, ED_W, 300)];
+	[panel setContentView: cv];
+	forLabel = [label(cv, @"For mail to:", NSZeroRect) retain];
+	accountPop = [popup(cv, NSZeroRect, self, @selector(accountChanged:)) retain];
 	[accountPop addItemWithTitle: @"Every account"];
 	NSEnumerator *e = [accounts objectEnumerator];
 	MailAccount *acc;
 	while ((acc = [e nextObject]) != nil) {
 		[accountPop addItemWithTitle: [acc email]];
 	}
-	y -= step;
-	label(cv, @"If:", NSMakeRect(side, y + 2, lw, 18));
-	fieldPop = [popup(cv, NSMakeRect(cx, y + popY, 150, popH), nil, NULL) retain];
-	[fieldPop addItemWithTitle: @"From"];
-	[fieldPop addItemWithTitle: @"To or Cc"];
-	[fieldPop addItemWithTitle: @"Subject"];
-	[fieldPop addItemWithTitle: @"Any of these"];
-	NSTextField *contains = label(cv, @"contains", NSMakeRect(cx + 150 + METRICS_SPACE_8, y + 2, 80, 18));
-	[contains setAlignment: NSLeftTextAlignment];
-	y -= step;
-	textField = [[NSTextField alloc] initWithFrame: NSMakeRect(cx, y, cw, rowH)];
-	[textField setFont: METRICS_FONT_SYSTEM_REGULAR_13];
-	[cv addSubview: textField];
-	y -= step;
-	label(cv, @"Then:", NSMakeRect(side, y + 2, lw, 18));
-	actionPop = [popup(cv, NSMakeRect(cx, y + popY, cw, popH), self, @selector(actionChanged:)) retain];
+	ifLabel = [label(cv, @"If:", NSZeroRect) retain];
+	matchPop = [popup(cv, NSZeroRect, nil, NULL) retain];
+	[matchPop addItemWithTitle: @"any of these conditions is met"];
+	[matchPop addItemWithTitle: @"all of these conditions are met"];
+	thenLabel = [label(cv, @"Then:", NSZeroRect) retain];
+	actionPop = [popup(cv, NSZeroRect, self, @selector(actionChanged:)) retain];
 	[actionPop addItemWithTitle: @"Move to mailbox"];
 	[actionPop addItemWithTitle: @"Mark as Read"];
 	[actionPop addItemWithTitle: @"Flag"];
 	[actionPop addItemWithTitle: @"Move to Trash"];
 	[actionPop addItemWithTitle: @"Set the Color"];
 	[actionPop addItemWithTitle: @"Copy to mailbox"];
-	y -= step;
-	mailboxPop = [popup(cv, NSMakeRect(cx, y + popY, cw, popH), nil, NULL) retain];
-	/* in the same place: the color, for a rule that sets one */
-	colorPop = [popup(cv, NSMakeRect(cx, y + popY, cw, popH), nil, NULL) retain];
+	[actionPop addItemWithTitle: @"Play a Sound"];
+	/* in one place, by the action: the mailbox, the color or the sound */
+	mailboxPop = [popup(cv, NSZeroRect, nil, NULL) retain];
+	colorPop = [popup(cv, NSZeroRect, nil, NULL) retain];
 	[colorPop addItemsWithTitles: MailMessageColorNames()];
-	CGFloat by = METRICS_CONTENT_BOTTOM_MARGIN;
-	note = [label(cv, @"", NSMakeRect(side, by + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12, W - 2 * side, 18)) retain];
+	soundPop = [popup(cv, NSZeroRect, self, @selector(soundChosen:)) retain];
+	NSArray *sounds = MailSoundNames();
+	if ([sounds count]) {
+		[soundPop addItemsWithTitles: sounds];
+	} else {
+		[soundPop addItemWithTitle: @"(no sounds installed)"];
+		[soundPop setEnabled: NO];
+	}
+	note = [label(cv, @"", NSZeroRect) retain];
 	[note setAlignment: NSLeftTextAlignment];
 	[note setFont: METRICS_FONT_SYSTEM_REGULAR_11];
 	[note setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
-	NSButton *ok = MailPushButton(@"OK", self, @selector(ok:));
-	[ok setKeyEquivalent: @"\r"];
-	NSButton *cancel = MailPushButton(@"Cancel", self, @selector(cancel:));
-	[cancel setKeyEquivalent: @"\e"];
-	MailPlaceButtons([NSArray arrayWithObjects: ok, cancel, nil], W - side, by);
-	[cv addSubview: ok];
-	[cv addSubview: cancel];
+	okButton = [MailPushButton(@"OK", self, @selector(ok:)) retain];
+	[okButton setKeyEquivalent: @"\r"];
+	cancelButton = [MailPushButton(@"Cancel", self, @selector(cancel:)) retain];
+	[cancelButton setKeyEquivalent: @"\e"];
+	[cv addSubview: okButton];
+	[cv addSubview: cancelButton];
 	return self;
 }
 
 - (void) dealloc
 {
-	[panel release]; [accountPop release]; [fieldPop release]; [actionPop release]; [mailboxPop release]; [colorPop release];
-	[textField release]; [note release]; [accounts release];
+	[panel release]; [cv release]; [accountPop release]; [matchPop release]; [actionPop release]; [mailboxPop release];
+	[colorPop release]; [soundPop release]; [forLabel release]; [ifLabel release]; [thenLabel release]; [note release];
+	[okButton release]; [cancelButton release]; [conditionRows release]; [accounts release];
 	[super dealloc];
+}
+
+/* every line from the top on the desktop's metrics (22 px lines 8 px apart, pop-ups 20 px high in them); the panel
+ * grows and shrinks with the conditions, its top staying where it is */
+- (void) layout
+{
+	const CGFloat side = METRICS_CONTENT_SIDE_MARGIN, cx = side + ED_LABEL_W + METRICS_SPACE_8, cw = ED_W - side - cx;
+	const CGFloat rowH = METRICS_TEXT_INPUT_FIELD_HEIGHT, step = rowH + METRICS_SPACE_8;
+	const CGFloat popY = (rowH - METRICS_BUTTON_HEIGHT) / 2, popH = METRICS_BUTTON_HEIGHT;
+	CGFloat y = METRICS_CONTENT_TOP_MARGIN;
+	[forLabel setFrame: NSMakeRect(side, y + 2, ED_LABEL_W, 18)];
+	[accountPop setFrame: NSMakeRect(cx, y + popY, cw, popH)];
+	y += step;
+	[ifLabel setFrame: NSMakeRect(side, y + 2, ED_LABEL_W, 18)];
+	[matchPop setFrame: NSMakeRect(cx, y + popY, cw, popH)];
+	/* with one condition there is nothing to choose between */
+	[matchPop setEnabled: [conditionRows count] > 1];
+	y += step;
+	NSUInteger i;
+	for (i = 0; i < [conditionRows count]; i++) {
+		NSDictionary *r = [conditionRows objectAtIndex: i];
+		CGFloat x = cx;
+		[[r objectForKey: @"Field"] setFrame: NSMakeRect(x, y + popY, ED_FIELD_W, popH)];
+		x += ED_FIELD_W + METRICS_SPACE_8;
+		[[r objectForKey: @"Operator"] setFrame: NSMakeRect(x, y + popY, ED_OP_W, popH)];
+		x += ED_OP_W + METRICS_SPACE_8;
+		CGFloat tw = ED_W - side - 2 * ED_PM_W - 2 * 4 - x;
+		[[r objectForKey: @"Text"] setFrame: NSMakeRect(x, y, tw, rowH)];
+		x += tw + 4;
+		[[r objectForKey: @"Minus"] setFrame: NSMakeRect(x, y + popY, ED_PM_W, popH)];
+		[[r objectForKey: @"Minus"] setEnabled: [conditionRows count] > 1];
+		[[r objectForKey: @"Minus"] setTag: i];
+		x += ED_PM_W + 4;
+		[[r objectForKey: @"Plus"] setFrame: NSMakeRect(x, y + popY, ED_PM_W, popH)];
+		[[r objectForKey: @"Plus"] setEnabled: [conditionRows count] < ED_MAX_CONDITIONS];
+		[[r objectForKey: @"Plus"] setTag: i];
+		y += step;
+	}
+	y += METRICS_SPACE_8;
+	[thenLabel setFrame: NSMakeRect(side, y + 2, ED_LABEL_W, 18)];
+	[actionPop setFrame: NSMakeRect(cx, y + popY, cw, popH)];
+	y += step;
+	[mailboxPop setFrame: NSMakeRect(cx, y + popY, cw, popH)];
+	[colorPop setFrame: NSMakeRect(cx, y + popY, cw, popH)];
+	[soundPop setFrame: NSMakeRect(cx, y + popY, cw, popH)];
+	y += rowH + METRICS_SPACE_12;
+	[note setFrame: NSMakeRect(side, y, ED_W - 2 * side, 18)];
+	y += 18 + METRICS_SPACE_12;
+	CGFloat H = y + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
+	NSRect f = [panel frame];
+	NSRect content = [panel contentRectForFrameRect: f];
+	content.origin.y = NSMaxY(content) - H;
+	content.size.height = H;
+	[panel setFrame: [panel frameRectForContentRect: content] display: YES];
+	[cv setFrame: NSMakeRect(0, 0, ED_W, H)];
+	MailPlaceButtons([NSArray arrayWithObjects: okButton, cancelButton, nil], ED_W - side, y);
+	[cv setNeedsDisplay: YES];
+}
+
+/* a condition's line under the one at index (at the end for NSNotFound) */
+- (void) addCondition: (NSDictionary *)c after: (NSUInteger)index
+{
+	NSPopUpButton *field = popup(cv, NSZeroRect, nil, NULL);
+	[field addItemsWithTitles: MailRuleFieldNames()];
+	[field selectItemAtIndex: c ? [[c objectForKey: @"Field"] intValue] : MailRuleFrom];
+	NSPopUpButton *op = popup(cv, NSZeroRect, nil, NULL);
+	[op addItemsWithTitles: MailRuleOperatorNames()];
+	[op selectItemAtIndex: c ? [[c objectForKey: @"Operator"] intValue] : MailRuleContains];
+	NSTextField *text = [[[NSTextField alloc] initWithFrame: NSZeroRect] autorelease];
+	[text setFont: METRICS_FONT_SYSTEM_REGULAR_13];
+	[text setStringValue: c ? [c objectForKey: @"Text"] : @""];
+	[cv addSubview: text];
+	NSButton *minus = small_button(cv, @"-", self, @selector(removeCondition:), @"Remove this condition");
+	NSButton *plus = small_button(cv, @"+", self, @selector(addConditionBelow:), @"Add a condition");
+	NSDictionary *row = [NSDictionary dictionaryWithObjectsAndKeys: field, @"Field", op, @"Operator", text, @"Text",
+	    minus, @"Minus", plus, @"Plus", nil];
+	if (index == NSNotFound || index >= [conditionRows count]) {
+		[conditionRows addObject: row];
+	} else {
+		[conditionRows insertObject: row atIndex: index + 1];
+	}
+	/* Tab goes through the texts in order */
+	NSUInteger k;
+	for (k = 0; k + 1 < [conditionRows count]; k++) {
+		[[[conditionRows objectAtIndex: k] objectForKey: @"Text"] setNextKeyView:
+		    [[conditionRows objectAtIndex: k + 1] objectForKey: @"Text"]];
+	}
+}
+
+- (void) addConditionBelow: (id)sender
+{
+	if ([conditionRows count] >= ED_MAX_CONDITIONS) {
+		return;
+	}
+	[self addCondition: nil after: (NSUInteger)[sender tag]];
+	[self layout];
+	[panel makeFirstResponder: [[conditionRows objectAtIndex: [sender tag] + 1] objectForKey: @"Text"]];
+}
+
+- (void) removeCondition: (id)sender
+{
+	NSInteger i = [sender tag];
+	if ([conditionRows count] <= 1 || i < 0 || (NSUInteger)i >= [conditionRows count]) {
+		return;
+	}
+	NSDictionary *r = [conditionRows objectAtIndex: i];
+	NSEnumerator *e = [r objectEnumerator];
+	NSView *view;
+	while ((view = [e nextObject]) != nil) {
+		[view removeFromSuperview];
+	}
+	[conditionRows removeObjectAtIndex: i];
+	[self layout];
 }
 
 /* the mailboxes of the chosen account (a move needs one) */
@@ -156,22 +298,39 @@ popup(NSView *v, NSRect r, id target, SEL action)
 
 - (void) actionChanged: (id)sender
 {
-	BOOL colors = [actionPop indexOfSelectedItem] == MailRuleColor;
+	NSInteger a = [actionPop indexOfSelectedItem];
 	[mailboxPop setEnabled: [self actionTakesMailbox] && [accountPop indexOfSelectedItem] > 0];
-	[mailboxPop setHidden: colors];
-	[colorPop setHidden: !colors];
+	[mailboxPop setHidden: a == MailRuleColor || a == MailRuleSound];
+	[colorPop setHidden: a != MailRuleColor];
+	[soundPop setHidden: a != MailRuleSound];
+}
+
+/* a sound is heard as it is chosen, as the sound pop-ups of the time did */
+- (void) soundChosen: (id)sender
+{
+	MailPlaySoundNamed([soundPop titleOfSelectedItem]);
 }
 
 - (void) ok: (id)s
 {
-	if ([[[textField stringValue] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]] length] == 0) {
-		[note setStringValue: @"Enter the text to look for."];
-		return;
+	NSEnumerator *e = [conditionRows objectEnumerator];
+	NSDictionary *r;
+	while ((r = [e nextObject]) != nil) {
+		if ([[[[r objectForKey: @"Text"] stringValue] stringByTrimmingCharactersInSet:
+		    [NSCharacterSet whitespaceCharacterSet]] length] == 0) {
+			[note setStringValue: @"Enter the text each condition looks for."];
+			[panel makeFirstResponder: [r objectForKey: @"Text"]];
+			return;
+		}
 	}
 	if ([self actionTakesMailbox] && ([accountPop indexOfSelectedItem] <= 0 ||
 	    [[mailboxPop selectedItem] representedObject] == nil)) {
 		[note setStringValue: [actionPop indexOfSelectedItem] == MailRuleCopy
 		    ? @"Copying needs one account and one of its mailboxes." : @"Moving needs one account and one of its mailboxes."];
+		return;
+	}
+	if ([actionPop indexOfSelectedItem] == MailRuleSound && ![soundPop isEnabled]) {
+		[note setStringValue: @"There are no sounds to play."];
 		return;
 	}
 	[NSApp stopModalWithCode: NSOKButton];
@@ -187,14 +346,26 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	NSInteger mi = r->mailbox ? [mailboxPop indexOfItemWithRepresentedObject: r->mailbox] : -1;
 	if (mi >= 0)
 		[mailboxPop selectItemAtIndex: mi];
-	[fieldPop selectItemAtIndex: r->field];
+	NSEnumerator *ce = [r->conditions objectEnumerator];
+	NSDictionary *c;
+	while ((c = [ce nextObject]) != nil) {
+		[self addCondition: c after: NSNotFound];
+	}
+	if ([conditionRows count] == 0) {
+		[self addCondition: nil after: NSNotFound];
+	}
+	[matchPop selectItemAtIndex: r->matchAll ? 1 : 0];
 	[actionPop selectItemAtIndex: r->action];
 	[colorPop selectItemAtIndex: r->color >= 1 && r->color <= [colorPop numberOfItems] ? r->color - 1 : 0];
-	[textField setStringValue: r->text ? r->text : @""];
+	if (r->sound != nil && [soundPop itemWithTitle: r->sound] != nil) {
+		[soundPop selectItemWithTitle: r->sound];
+	}
 	[self actionChanged: nil];
+	[self layout];
+	[panel center];
 	[NSApp activateIgnoringOtherApps: YES];
 	[panel makeKeyAndOrderFront: nil];
-	[panel makeFirstResponder: textField];
+	[panel makeFirstResponder: [[conditionRows objectAtIndex: 0] objectForKey: @"Text"]];
 	[panel display];
 	NSInteger rc = [NSApp runModalForWindow: panel];
 	[panel orderOut: nil];
@@ -202,10 +373,19 @@ popup(NSView *v, NSRect r, id target, SEL action)
 		return NO;
 	NSInteger ac = [accountPop indexOfSelectedItem];
 	ASSIGN(r->account, ac > 0 ? [[accounts objectAtIndex: ac - 1] identifier] : nil);
-	r->field = (MailRuleField)[fieldPop indexOfSelectedItem];
+	NSMutableArray *conds = [NSMutableArray array];
+	NSEnumerator *re = [conditionRows objectEnumerator];
+	NSDictionary *row;
+	while ((row = [re nextObject]) != nil) {
+		[conds addObject: MailRuleCondition((MailRuleField)[[row objectForKey: @"Field"] indexOfSelectedItem],
+		    (MailRuleOperator)[[row objectForKey: @"Operator"] indexOfSelectedItem],
+		    [[[row objectForKey: @"Text"] stringValue] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]])];
+	}
+	ASSIGN(r->conditions, conds);
+	r->matchAll = [matchPop indexOfSelectedItem] == 1;
 	r->action = (MailRuleAction)[actionPop indexOfSelectedItem];
-	ASSIGN(r->text, [[textField stringValue] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]]);
 	r->color = r->action == MailRuleColor ? (int)[colorPop indexOfSelectedItem] + 1 : 0;
+	ASSIGN(r->sound, r->action == MailRuleSound ? [soundPop titleOfSelectedItem] : nil);
 	ASSIGN(r->mailbox, [self actionTakesMailbox] ? [[mailboxPop selectedItem] representedObject] : nil);
 	return YES;
 }

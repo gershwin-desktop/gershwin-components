@@ -78,6 +78,20 @@ play_sound_named(NSString *name)
 	[snd play];
 }
 
+NSArray *
+MailSoundNames(void)
+{
+	return [[sound_files() allKeys] sortedArrayUsingSelector: @selector(caseInsensitiveCompare:)];
+}
+
+void
+MailPlaySoundNamed(NSString *name)
+{
+	if ([name length] > 0) {
+		play_sound_named(name);
+	}
+}
+
 void
 MailPlayNewMailSound(void)
 {
