@@ -78,6 +78,7 @@ NSFont *MailMessageFont(void);
 	NSArray *attachments;
 	NSButton *unsubButton;
 	NSButton *saveAllButton;	/* on the header's Attachments line */
+	NSView *junkBar;		/* under the header, for a message in Junk: Not Junk */
 	MailParsedMessage *shown;	/* for Unsubscribe and Show Raw Source */
 	NSArray *labelsShown;		/* Gmail's */
 }

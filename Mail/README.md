@@ -24,7 +24,8 @@ works with any IMAP and SMTP account.
   the mailbox list to hide (View > Hide Mailboxes), columns to choose in
   View > Columns, all headers or the raw source, another text encoding for
   mail that names the wrong one (View > Text Encoding), Unsubscribe, Mute
-  Conversation and Block Sender. Space reads on, a page at a time and then
+  Conversation and Block Sender. A message in Junk says so in a bar over
+  its text, with Not Junk to move it back to the Inbox. Space reads on, a page at a time and then
   the next message (Shift-Space goes back). Format > Bigger and Smaller
   size the text of messages. A right click on an address in a message's
   header writes to it or copies it. The list marks messages you replied to

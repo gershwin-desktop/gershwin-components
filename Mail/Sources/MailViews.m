@@ -1054,9 +1054,65 @@ preview_attachment(MailAttachment *a)
 }
 @end
 
+/* the bar over a message in Junk, in the tan the junk marks of the time had, with a line under it */
+@interface MailJunkBar : NSView
+@end
+
+@implementation MailJunkBar
+- (BOOL) isFlipped { return YES; }
+- (void) drawRect: (NSRect)r
+{
+	[[NSColor colorWithCalibratedRed: 0.98 green: 0.94 blue: 0.82 alpha: 1] set];
+	NSRectFill(r);
+	[[NSColor colorWithCalibratedRed: 0.82 green: 0.74 blue: 0.56 alpha: 1] set];
+	NSRectFill(NSMakeRect(NSMinX(r), NSHeight([self bounds]) - 1, NSWidth(r), 1));
+}
+@end
+
 @implementation MailMessageView
 
 - (BOOL) isFlipped { return YES; }
+
+- (void) notJunk: (id)sender
+{
+	[NSApp sendAction: @selector(markJunk:) to: nil from: self];
+}
+
+/* made the first time a message in Junk is shown */
+- (NSView *) junkBar
+{
+	if (junkBar == nil) {
+		junkBar = [[MailJunkBar alloc] initWithFrame: NSMakeRect(0, 0, NSWidth([self bounds]), 30)];
+		[junkBar setAutoresizingMask: NSViewWidthSizable];
+		NSTextField *l = [[[NSTextField alloc] initWithFrame: NSMakeRect(16, 6, 400, 18)] autorelease];
+		[l setStringValue: @"This message is in Junk Mail."];
+		[l setEditable: NO];
+		[l setSelectable: NO];
+		[l setBezeled: NO];
+		[l setDrawsBackground: NO];
+		[l setFont: [NSFont boldSystemFontOfSize: 12]];
+		[l setTextColor: [NSColor colorWithCalibratedRed: 0.45 green: 0.32 blue: 0.10 alpha: 1]];
+		[junkBar addSubview: l];
+		NSButton *b = [[[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 80, METRICS_BUTTON_SMALL_HEIGHT)] autorelease];
+		[b setTitle: @"Not Junk"];
+		[b setBezelStyle: NSRoundedBezelStyle];
+		[[b cell] setControlSize: NSSmallControlSize];
+		[b setFont: METRICS_FONT_SYSTEM_REGULAR_11];
+		[b setTarget: self];
+		[b setAction: @selector(notJunk:)];
+		[b setToolTip: @"Move the message back to the Inbox"];
+		[b sizeToFit];
+		NSRect bf = [b frame];
+		bf.size.width += 12;
+		bf.size.height = METRICS_BUTTON_SMALL_HEIGHT;
+		bf.origin = NSMakePoint(NSWidth([junkBar bounds]) - bf.size.width - 16, floor((30 - bf.size.height) / 2));
+		[b setFrame: bf];
+		[b setAutoresizingMask: NSViewMinXMargin];
+		[junkBar addSubview: b];
+		[self addSubview: junkBar];
+	}
+	return junkBar;
+}
 
 - (id) initWithFrame: (NSRect)fr
 {
@@ -1110,7 +1166,7 @@ preview_attachment(MailAttachment *a)
 	[header release]; [attachBar release]; [scroll release]; [text release]; [empty release];
 	[labelsShown release];
 	[msg release]; [attachments release];
-	[unsubButton release]; [saveAllButton release]; [shown release];
+	[unsubButton release]; [saveAllButton release]; [junkBar release]; [shown release];
 	[super dealloc];
 }
 
@@ -1142,6 +1198,7 @@ preview_attachment(MailAttachment *a)
 	[scroll setHidden: YES];
 	[unsubButton setHidden: YES];
 	[saveAllButton setHidden: YES];
+	[junkBar setHidden: YES];
 	DESTROY(shown);
 	[empty setStringValue: why ? why : @""];
 	[empty setHidden: NO];
@@ -1231,8 +1288,14 @@ preview_attachment(MailAttachment *a)
 		    floor((HEADER_LINE - METRICS_BUTTON_SMALL_HEIGHT) / 2) - 1)];
 	}
 	[saveAllButton setHidden: summary == nil];
-	[attachBar setFrame: NSMakeRect(0, hh, NSWidth(b), h)];
-	[scroll setFrame: NSMakeRect(0, hh + h, NSWidth(b), NSHeight(b) - hh - h)];
+	BOOL junk = msg != nil && [[[[MailStore sharedStore] mailboxWithID: [msg mbid]] special] isEqualToString: @"junk"];
+	CGFloat jh = junk ? 30 : 0;
+	if (junk) {
+		[[self junkBar] setFrame: NSMakeRect(0, hh, NSWidth(b), jh)];
+	}
+	[junkBar setHidden: !junk];
+	[attachBar setFrame: NSMakeRect(0, hh + jh, NSWidth(b), h)];
+	[scroll setFrame: NSMakeRect(0, hh + jh + h, NSWidth(b), NSHeight(b) - hh - jh - h)];
 }
 
 /* View > All Headers: the message's header lines as they came, before its text */
