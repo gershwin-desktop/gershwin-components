@@ -83,8 +83,10 @@ to the SYSTEM domain unless noted.
   subset of libetpan from `Mail/ThirdParty/libetpan` (BSD, compiled with
   `-w`, keep those files unchanged) and does TLS itself on OpenSSL
   (`Sources/MailTLS.c`); it links only libraries every supported system
-  already has (OpenSSL/LibreSSL, SQLite, libxml2, zlib, libdispatch). HTML
-  mail is shown as text until the desktop has a web view.
+  already has (OpenSSL/LibreSSL, SQLite, libxml2, zlib, libdispatch), and
+  `AddressBook.framework` (the one built in the tree when there is one,
+  see `Mail/system.make`; the top-level makefile builds AddressBook first).
+  HTML mail is shown as text until the desktop has a web view.
 - `UIBridge/` is a DO-based UI-driving server (separate from the DriveUI
   uitest tooling, which moved to gershwin-developer). Do not conflate them.
 
@@ -225,7 +227,9 @@ to the SYSTEM domain unless noted.
   `t_MailRules` (a rule that colors new mail, one that copies it, rules of
   several conditions with each operator, the sound action, Make Rule from
   Sender, the Sieve script,
-  and the colors kept by Message-ID) and `t_MailNotify` (the new mail notification's D-Bus
+  and the colors kept by Message-ID), `t_MailContacts` (addresses completed
+  from the address book, Add Sender to Address Book, the addresses of the
+  Address Panel; links the AddressBook framework built in the tree) and `t_MailNotify` (the new mail notification's D-Bus
   messages, written without libdbus): `gmake`, then run each `./obj/t_*`,
   headless unless noted. It builds the vendored libetpan again through
   `Mail/libetpan.make`.

@@ -1,5 +1,7 @@
 /* MailCompose: the compose window (see MailCompose.h). */
 #import "MailCompose.h"
+#import "MailContacts.h"
+#import <AddressBook/AddressBook.h>
 #import "MailViews.h"
 #import "MailUtil.h"
 #import "MailRichText.h"
@@ -642,13 +644,25 @@ MailSignatureAboveQuote(void)
 	NSString *frag = [text substringFromIndex: start];
 	if ([frag length] < 2 || [frag rangeOfString: @"<"].location != NSNotFound)
 		return;
-	NSEnumerator *e = [[[MailStore sharedStore] addressesMatching: frag limit: 8] objectEnumerator];
+	/* the address book's cards first, then the people of the mail */
+	NSMutableArray *candidates = [NSMutableArray arrayWithArray:
+	    MailContactCompletions([ABAddressBook sharedAddressBook], frag, 8)];
+	[candidates addObjectsFromArray: [[MailStore sharedStore] addressesMatching: frag limit: 8]];
+	NSString *low = [frag lowercaseString];
+	NSEnumerator *e = [candidates objectEnumerator];
 	NSString *m;
 	while ((m = [e nextObject]) != nil) {
-		if ([[m lowercaseString] hasPrefix: [frag lowercaseString]] && [m length] > [frag length]) {
+		NSString *lm = [m lowercaseString];
+		if ([lm hasPrefix: low] && [m length] > [frag length]) {
 			/* the typed part keeps its case; the rest is the completion, selected */
 			[ed replaceCharactersInRange: NSMakeRange(len, 0) withString: [m substringFromIndex: [frag length]]];
 			[ed setSelectedRange: NSMakeRange(len, [m length] - [frag length])];
+			return;
+		}
+		if ([lm hasPrefix: @"\""] && [[lm substringFromIndex: 1] hasPrefix: low]) {
+			/* a quoted name ("Smith, Jo" <...>): the quote goes in front of what was typed */
+			[ed replaceCharactersInRange: NSMakeRange(start, len - start) withString: m];
+			[ed setSelectedRange: NSMakeRange(start + 1 + [frag length], [m length] - 1 - [frag length])];
 			return;
 		}
 	}

@@ -5,6 +5,9 @@
 # The system libraries Mail links and where each system keeps them, for the
 # application and its tests.
 
+# where this file is, for the address book of this tree
+MAIL_TOP := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+
 # libxml2 keeps its headers in a directory of their own
 MAIL_XML_CFLAGS := $(shell pkg-config --cflags libxml-2.0 2>/dev/null)
 ifeq ($(MAIL_XML_CFLAGS),)
@@ -52,3 +55,16 @@ MAIL_SYSTEM_LIBS += -liconv
 endif
 endif
 
+
+# The desktop's address book (AddressBook.framework): the one built in this
+# tree when there is one (the top-level makefile builds it before Mail), else
+# the installed one. The tests also find the built one when they run.
+MAIL_AB_DIR := $(abspath $(MAIL_TOP)/../AddressBook/Framework)
+ifneq ($(wildcard $(MAIL_AB_DIR)/derived_src/AddressBook),)
+ADDITIONAL_INCLUDE_DIRS += -I$(MAIL_AB_DIR)/derived_src
+MAIL_AB_LIBS = -L$(MAIL_AB_DIR)/AddressBook.framework -lAddressBook
+MAIL_AB_TEST_LIBS = $(MAIL_AB_LIBS) -Wl,-rpath,$(MAIL_AB_DIR)/AddressBook.framework/Versions/Current
+else
+MAIL_AB_LIBS = -lAddressBook
+MAIL_AB_TEST_LIBS = $(MAIL_AB_LIBS)
+endif

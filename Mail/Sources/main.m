@@ -25,6 +25,8 @@
 #import "MailActivityWindow.h"
 #import "MailConnectionDoctor.h"
 #import "MailPreviousRecipients.h"
+#import "MailContacts.h"
+#import <AddressBook/AddressBook.h>
 #import "MailSubscriptions.h"
 #import "MailSort.h"
 #import "MailUtil.h"
@@ -370,6 +372,15 @@ static NSString *volatile heartbeatMode;
 	[recipients show];
 }
 
+/* Message > Add Sender to Address Book: a card for the chosen message's sender, unless there is one */
+- (void) addSenderToAddressBook: (id)sender
+{
+	MailMessageInfo *m = [viewer selectedMessage];
+	if (m == nil || MailContactAdd([ABAddressBook sharedAddressBook], [m fromName], [m fromAddr], NULL) == nil) {
+		NSBeep();
+	}
+}
+
 /* Mailbox > Subscriptions, for the account being looked at */
 - (void) showSubscriptions: (id)sender
 {
@@ -508,8 +519,12 @@ static NSString *volatile heartbeatMode;
 	    a == @selector(setMessageColor:) || a == @selector(moveTo:) || a == @selector(moveAgain:) ||
 	    a == @selector(labelAs:) || a == @selector(applyRules:) || a == @selector(removeAttachments:) ||
 	    a == @selector(snooze:) || a == @selector(stopReminding:) || a == @selector(toggleMute:) ||
-	    a == @selector(toggleBlock:) || a == @selector(makeRuleFromSender:))) {
+	    a == @selector(toggleBlock:) || a == @selector(makeRuleFromSender:) ||
+	    a == @selector(addSenderToAddressBook:))) {
 		return NO;
+	}
+	if (a == @selector(addSenderToAddressBook:)) {
+		return [[[viewer selectedMessage] fromAddr] length] > 0;
 	}
 	MailMessageWindow *mw = [MailMessageWindow keyMessageWindow];
 
@@ -800,6 +815,7 @@ add_separator(NSMenu *m)
 	add_item_mods(m, @"Move Again", @selector(moveAgain:), @"t", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_item(m, @"Copy To…", @selector(labelAs:), nil, self);
 	add_item_mods(m, @"Apply Rules", @selector(applyRules:), @"l", NSCommandKeyMask | NSAlternateKeyMask, self);
+	add_item(m, @"Add Sender to Address Book", @selector(addSenderToAddressBook:), @"y", self);
 	add_item(m, @"Make Rule from Sender…", @selector(makeRuleFromSender:), nil, self);
 	add_item(m, @"Remove Attachments", @selector(removeAttachments:), nil, self);
 	add_separator(m);

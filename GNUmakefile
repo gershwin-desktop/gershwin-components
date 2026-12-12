@@ -53,6 +53,14 @@ $(NON_CONSUMERS):
 	$(MAKE) -C $@;
 	@echo "Leaving $@"
 
+# Mail links the address book framework built in this tree, so under -j it
+# waits for it (install goes in ASCII order, AddressBook first, anyway)
+ifneq ($(filter AddressBook,$(NON_CONSUMERS)),)
+ifneq ($(filter Mail,$(NON_CONSUMERS)),)
+Mail: AddressBook
+endif
+endif
+
 # Clean every subdir (non-fatal)
 clean:
 	@for d in $(SUBDIRS); do \

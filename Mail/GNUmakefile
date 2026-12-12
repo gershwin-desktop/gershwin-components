@@ -25,6 +25,7 @@ MAIL_SOURCES = \
 	MailAccountPanel.m \
 	MailActivityWindow.m \
 	MailConnectionDoctor.m \
+	MailContacts.m \
 	MailPreviousRecipients.m \
 	MailSubscriptions.m \
 	MailCompose.m \
@@ -64,6 +65,6 @@ Mail_RESOURCE_FILES = \
 ADDITIONAL_INCLUDE_DIRS += -ISources
 
 include system.make
-ADDITIONAL_GUI_LIBS += $(MAIL_SYSTEM_LIBS)
+ADDITIONAL_GUI_LIBS += $(MAIL_AB_LIBS) $(MAIL_SYSTEM_LIBS)
 
 include $(GNUSTEP_MAKEFILES)/application.make
