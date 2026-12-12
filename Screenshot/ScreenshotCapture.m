@@ -83,6 +83,17 @@ static NSString * const kIncludeWindowShadowKey = @"ScreenshotIncludeWindowShado
         WindowSelection selection;
         *status = x11_select_window(snapshot, includeFrame, &selection);
         if (*status == CaptureStatusOK) {
+            // The picked window is made active first, so it shows the title
+            // bar of an active window, and the screen is read again for it.
+            // A window that already was (or cannot be) keeps the snapshot.
+            x11_snapshot_hide(snapshot);
+            if (x11_activate_window(&selection)) {
+                CaptureSnapshot *fresh = NULL;
+                if (x11_snapshot_take(&fresh) == CaptureStatusOK) {
+                    x11_snapshot_free(snapshot);
+                    snapshot = fresh;
+                }
+            }
             // Match the corners the window manager draws for the current theme
             id theme = [GSTheme theme];
             float topRadius = 0, bottomRadius = 0;

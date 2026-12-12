@@ -32,6 +32,7 @@ typedef enum {
 typedef struct {
     CaptureRect rect;
     unsigned long shape_window;
+    unsigned long client_window;   /* the application's own window */
     int decorated;
     CaptureRect title_rect;
 } WindowSelection;
@@ -47,6 +48,8 @@ typedef struct CaptureSnapshot CaptureSnapshot;
 
 CaptureStatus x11_snapshot_take(CaptureSnapshot **snapshot);
 void x11_snapshot_free(CaptureSnapshot *snapshot);
+/* Takes the snapshot off the screen and keeps it for captures */
+void x11_snapshot_hide(CaptureSnapshot *snapshot);
 
 /* Interactive selection on the snapshot shown full screen.  Both block
  * until the user clicks/drags (left button) or cancels (Escape or right
@@ -56,6 +59,14 @@ void x11_snapshot_free(CaptureSnapshot *snapshot);
 CaptureStatus x11_select_window(CaptureSnapshot *snapshot, int include_frame,
                                 WindowSelection *selection);
 CaptureStatus x11_select_area(CaptureSnapshot *snapshot, CaptureRect *rect);
+
+/* Asks the window manager to make the picked window the active one, so it
+ * is captured with the decorations of an active window, and waits until it
+ * is (at most about a second). Returns 1 when the window became active and
+ * the screen should be read again, 0 when it already was or the window
+ * manager did not answer. Hide the selection's snapshot first: its overlay
+ * would hide the change. */
+int x11_activate_window(const WindowSelection *selection);
 
 /* Captures return a malloc'd buffer of *width x *height non-premultiplied
  * RGBA pixels, or NULL.  Free with free(). */

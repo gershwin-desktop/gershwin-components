@@ -265,6 +265,15 @@ CaptureStatus x11_snapshot_take(CaptureSnapshot **snapshot)
     return CaptureStatusOK;
 }
 
+void x11_snapshot_hide(CaptureSnapshot *snapshot)
+{
+    if (snapshot && snapshot->overlay != None) {
+        XDestroyWindow(disp, snapshot->overlay);
+        snapshot->overlay = None;
+        XSync(disp, False);
+    }
+}
+
 void x11_snapshot_free(CaptureSnapshot *snapshot)
 {
     if (!snapshot)
@@ -477,6 +486,7 @@ CaptureStatus x11_select_window(CaptureSnapshot *snapshot, int include_frame,
         return CaptureStatusReadFailed;
 
     selection->shape_window = target;
+    selection->client_window = client;
     selection->decorated = (target != client);
     selection->title_rect = (CaptureRect){ 0, 0, 0, 0 };
     if (selection->decorated) {
@@ -489,6 +499,74 @@ CaptureStatus x11_select_window(CaptureSnapshot *snapshot, int include_frame,
         }
     }
     return CaptureStatusOK;
+}
+
+/* The window _NET_ACTIVE_WINDOW names, or None */
+static Window active_window(void)
+{
+    Atom net_active = XInternAtom(disp, "_NET_ACTIVE_WINDOW", False);
+    Atom type;
+    int format;
+    unsigned long count, after;
+    unsigned char *data = NULL;
+    Window active = None;
+    trap_errors();
+    if (XGetWindowProperty(disp, root, net_active, 0, 1, False, XA_WINDOW,
+                           &type, &format, &count, &after, &data) == Success
+        && data && type == XA_WINDOW && format == 32 && count == 1)
+        active = (Window)*(unsigned long *)data;
+    if (data)
+        XFree(data);
+    untrap_errors();
+    return active;
+}
+
+int x11_activate_window(const WindowSelection *selection)
+{
+    /* the frame redraws its title bar after it becomes active */
+    const useconds_t repaint_wait = 150000;
+    const int tries = 50, try_wait = 20000;
+    Window client = (Window)selection->client_window;
+    if (!x11_init() || client == None || client == root)
+        return 0;
+    Window active = active_window();
+    if (active == client || active == (Window)selection->shape_window)
+        return 0;
+    /* a menu or tooltip has no window manager to activate it */
+    XWindowAttributes attributes;
+    trap_errors();
+    int known = XGetWindowAttributes(disp, client, &attributes);
+    if (untrap_errors() || !known || attributes.override_redirect)
+        return 0;
+
+    /* As a pager asks (source 2): window managers honor that at once,
+     * where an application's own request may only make the window urgent. */
+    XEvent event;
+    memset(&event, 0, sizeof(event));
+    event.xclient.type = ClientMessage;
+    event.xclient.window = client;
+    event.xclient.message_type = XInternAtom(disp, "_NET_ACTIVE_WINDOW", False);
+    event.xclient.format = 32;
+    event.xclient.data.l[0] = 2;
+    event.xclient.data.l[1] = CurrentTime;
+    event.xclient.data.l[2] = None;
+    trap_errors();
+    XSendEvent(disp, root, False,
+               SubstructureRedirectMask | SubstructureNotifyMask, &event);
+    XSync(disp, False);
+    if (untrap_errors())
+        return 0;
+
+    for (int i = 0; i < tries; i++) {
+        usleep(try_wait);
+        Window now = active_window();
+        if (now == client || now == (Window)selection->shape_window) {
+            usleep(repaint_wait);
+            XSync(disp, False);
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* Erases the previous marquee by letting the server repaint those edges
