@@ -229,7 +229,7 @@ content_type(struct mailmime_content *ct)
 
 - (void) dealloc
 {
-	[body release]; [attachments release]; [messageId release]; [references release]; [inReplyTo release]; [bcc release];
+	[body release]; [attachments release]; [messageId release]; [references release]; [inReplyTo release]; [bcc release]; [replyTo release];
 	[htmlSource release]; [inlineParts release]; [listUnsubscribe release];
 	[super dealloc];
 }
@@ -402,6 +402,8 @@ format_imf_list(struct mailimf_address_list *l)
 			}
 			else if (f->fld_type == MAILIMF_FIELD_BCC && f->fld_data.fld_bcc)
 				ASSIGN(p->bcc, format_imf_list(f->fld_data.fld_bcc->bcc_addr_list));
+			else if (f->fld_type == MAILIMF_FIELD_REPLY_TO && f->fld_data.fld_reply_to)
+				ASSIGN(p->replyTo, format_imf_list(f->fld_data.fld_reply_to->rt_addr_list));
 		}
 	}
 	mailmime_free(mime);
@@ -457,6 +459,7 @@ format_imf_list(struct mailimf_address_list *l)
 - (NSArray *) references { return references; }
 - (NSString *) inReplyTo { return inReplyTo; }
 - (NSString *) bcc { return bcc; }
+- (NSString *) replyTo { return replyTo; }
 
 - (NSString *) snippet
 {
@@ -663,6 +666,37 @@ MailResentMessage(NSData *raw, NSString *from, NSArray *to, NSArray *cc, NSStrin
 	MMAPString *s = mmap_string_new("");
 	int col = 0;
 	if (!bad && mailimf_fields_write_mem(s, &col, fields) == MAILIMF_NO_ERROR) {
+		out = [NSMutableData dataWithBytes: s->str length: s->len];
+		[out appendData: raw];
+	}
+	mmap_string_free(s);
+	mailimf_fields_free(fields);
+	return out;
+}
+
+NSData *
+MailMessageWithReplyTo(NSData *raw, NSArray *replyTo)
+{
+	BOOL bad = NO;
+	if (raw == nil || [replyTo count] == 0) {
+		return raw;
+	}
+	struct mailimf_address_list *list = make_address_list(replyTo, &bad);
+	if (list == NULL || bad) {
+		if (list != NULL) {
+			mailimf_address_list_free(list);
+		}
+		return nil;
+	}
+	struct mailimf_fields *fields = mailimf_fields_new_empty();
+	struct mailimf_field *f = calloc(1, sizeof(*f));
+	f->fld_type = MAILIMF_FIELD_REPLY_TO;
+	f->fld_data.fld_reply_to = mailimf_reply_to_new(list);
+	mailimf_fields_add(fields, f);
+	NSMutableData *out = nil;
+	MMAPString *s = mmap_string_new("");
+	int col = 0;
+	if (mailimf_fields_write_mem(s, &col, fields) == MAILIMF_NO_ERROR) {
 		out = [NSMutableData dataWithBytes: s->str length: s->len];
 		[out appendData: raw];
 	}

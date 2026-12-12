@@ -587,6 +587,9 @@ add_separator(NSMenu *m)
 	add_item(m, @"All Headers", @selector(toggleAllHeaders:), @"H", self);
 	add_item_mods(m, @"Raw Source", @selector(showSource:), @"u", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_separator(m);
+	/* the compose window's: enabled while one is in front */
+	add_item(m, @"Reply-To Address Field", @selector(toggleReplyToField:), nil, nil);
+	add_separator(m);
 	add_item(m, @"Hide Toolbar", @selector(toggleToolbarShown:), nil, nil);
 
 	m = add_submenu(main, @"Mailbox");

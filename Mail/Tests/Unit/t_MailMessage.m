@@ -102,6 +102,21 @@ main(void)
 	    "nor with a recipient that cannot be read");
 	END_SET("redirect");
 
+	START_SET("reply-to");
+	NSData *plain = MailBuildMessage(@"Alice Example <alice@example.org>", [NSArray arrayWithObject: @"bob@example.org"], nil,
+	    @"Party", @"Come along", nil, nil);
+	NSData *withReply = MailMessageWithReplyTo(plain, [NSArray arrayWithObject: @"Help Desk <help@example.org>"]);
+	NSString *rt = [[[NSString alloc] initWithData: withReply encoding: NSUTF8StringEncoding] autorelease];
+	PASS([rt hasPrefix: @"Reply-To: Help Desk <help@example.org>\r\n"], "the Reply-To header is written");
+	MailParsedMessage *rp = [MailParsedMessage parseData: withReply preferPlainText: YES];
+	PASS_EQUAL([rp replyTo], @"Help Desk <help@example.org>", "and read back, as a draft keeps it");
+	PASS_EQUAL([rp body], @"Come along", "the text is untouched");
+	PASS([[MailParsedMessage parseData: plain preferPlainText: YES] replyTo] == nil, "no Reply-To when none was written");
+	PASS(MailMessageWithReplyTo(plain, [NSArray array]) == plain, "an empty Reply-To leaves the message as it is");
+	PASS(MailMessageWithReplyTo(plain, [NSArray arrayWithObject: @"not an address"]) == nil,
+	    "an address that cannot be read is refused");
+	END_SET("reply-to");
+
 	[pool release];
 	return 0;
 }

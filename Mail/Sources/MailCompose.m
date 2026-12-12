@@ -283,6 +283,10 @@ quote(NSString *body)
 	label(cv, @"Bcc:", NSMakeRect(lx, y + 2, lw, 18));
 	bccField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
 	y -= step;
+	/* laid out shown; -setReplyToShown: closes the gap while it is hidden */
+	replyToLabel = [label(cv, @"Reply-To:", NSMakeRect(lx, y + 2, lw, 18)) retain];
+	replyToField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
+	y -= step;
 	label(cv, @"Subject:", NSMakeRect(lx, y + 2, lw, 18));
 	subjectField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
 	y -= step;
@@ -360,6 +364,8 @@ quote(NSString *body)
 	[ccField setDelegate: (id)self];
 	[bccField setDelegate: (id)self];
 	[bodyView setDelegate: (id)self];
+	[replyToField setDelegate: (id)self];
+	[self setReplyToShown: [ud boolForKey: @"MailShowReplyTo"]];
 	autosave = [[NSTimer scheduledTimerWithTimeInterval: 60 target: self selector: @selector(autosaveFired:)
 	    userInfo: nil repeats: YES] retain];
 	return self;
@@ -369,6 +375,7 @@ quote(NSString *body)
 {
 	[window release]; [session release]; [sessions release]; [fromPopup release];
 	[toField release]; [ccField release]; [bccField release]; [subjectField release];
+	[replyToField release]; [replyToLabel release];
 	[bodyView release]; [sendButton release]; [original release]; [inReplyTo release]; [references release];
 	[attachButton release]; [attachBar release]; [attachments release]; [redirectRaw release]; [bodyScroll release]; [draftId release];
 	[insertedSig release]; [lastLengths release];
@@ -493,7 +500,7 @@ signature_block(MailSession *s)
 	id o = [n object];
 	if (o == subjectField)
 		[window setTitle: [self plainTitle]];
-	else if (o == toField || o == ccField || o == bccField) {
+	else if (o == toField || o == ccField || o == bccField || o == replyToField) {
 		NSText *ed = [[n userInfo] objectForKey: @"NSFieldEditor"];
 		if (ed == nil)
 			ed = [window fieldEditor: NO forObject: o];
@@ -522,6 +529,69 @@ signature_block(MailSession *s)
 }
 
 /* one button per file ("name, 12 KB ×": a click takes it off), wrapped onto as many lines as they need */
+/* the Reply-To row, and everything under it moved down to make room or up to close the gap */
+- (void) setReplyToShown: (BOOL)show
+{
+	if (show != ![replyToField isHidden]) {
+		[self moveRowsUnderReplyTo: show];
+	}
+	[bccField setNextKeyView: show ? replyToField : subjectField];
+	[replyToField setNextKeyView: subjectField];
+	[(MailKeyOrderWindow *)window setKeyOrder: show
+	    ? [NSArray arrayWithObjects: toField, ccField, bccField, replyToField, subjectField, bodyView, nil]
+	    : [NSArray arrayWithObjects: toField, ccField, bccField, subjectField, bodyView, nil]];
+}
+
+- (void) moveRowsUnderReplyTo: (BOOL)show
+{
+	NSView *cv = [window contentView];
+	/* the Bcc and Reply-To rows never move: their distance is one row, and the rows under Bcc are what moves */
+	CGFloat step = NSMinY([bccField frame]) - NSMinY([replyToField frame]);
+	CGFloat dy = show ? -step : step;
+	CGFloat edge = NSMinY([bccField frame]) - 0.5;
+	NSEnumerator *e = [[[[cv subviews] copy] autorelease] objectEnumerator];
+	NSView *v;
+	while ((v = [e nextObject]) != nil) {
+		if (v == replyToField || v == replyToLabel || v == bodyScroll || v == attachBar) {
+			continue;
+		}
+		/* the header rows only, not what lies on the body, such as the resize grip */
+		if (NSMaxY([v frame]) <= edge && NSMinY([v frame]) >= NSMaxY([attachBar frame]) - 0.5) {
+			[v setFrameOrigin: NSMakePoint(NSMinX([v frame]), NSMinY([v frame]) + dy)];
+		}
+	}
+	/* the attachments' strip keeps its height; the body takes what is left */
+	NSRect af = [attachBar frame];
+	af.origin.y += dy;
+	[attachBar setFrame: af];
+	[replyToField setHidden: !show];
+	[replyToLabel setHidden: !show];
+	[self layoutAttachments];
+}
+
+/* a message that has a Reply-To shows it, whatever the window usually does */
+- (void) showReplyToIfUsed
+{
+	if ([[replyToField stringValue] length] > 0) {
+		[self setReplyToShown: YES];
+	}
+}
+
+/* View > Reply-To Address Field: for this window, and the windows opened after it */
+- (void) toggleReplyToField: (id)sender
+{
+	BOOL show = [replyToField isHidden];
+	[self setReplyToShown: show];
+	[[NSUserDefaults standardUserDefaults] setBool: show forKey: @"MailShowReplyTo"];
+	if (show) {
+		[window makeFirstResponder: replyToField];
+	} else if ([[replyToField stringValue] length] > 0) {
+		/* a hidden Reply-To is not sent: what is not seen is not written */
+		[replyToField setStringValue: @""];
+		[self setDirty: YES];
+	}
+}
+
 - (void) layoutAttachments
 {
 	NSView *cv = [window contentView];
@@ -671,6 +741,12 @@ signature_block(MailSession *s)
 
 /* the body as it goes out: plain text, or plain text and HTML with its pictures when there is formatting */
 - (NSData *) buildFrom: (NSString *)from to: (NSArray *)to cc: (NSArray *)cc bcc: (NSArray *)bcc messageId: (NSString *)mid
+{
+	return MailMessageWithReplyTo([self buildBodyFrom: from to: to cc: cc bcc: bcc messageId: mid],
+	    MailSplitAddresses([replyToField stringValue]));
+}
+
+- (NSData *) buildBodyFrom: (NSString *)from to: (NSArray *)to cc: (NSArray *)cc bcc: (NSArray *)bcc messageId: (NSString *)mid
 {
 	NSTextStorage *ts = [bodyView textStorage];
 	if (rich && MailRichTextHasFormatting(ts, [NSFont systemFontOfSize: 13])) {
@@ -882,6 +958,10 @@ strip_list(NSString *l)
 	SEL a = [item action];
 	if (a == @selector(togglePlainText:))
 		[item setTitle: rich ? @"Make Plain Text" : @"Make Rich Text"];
+	if (a == @selector(toggleReplyToField:)) {
+		[item setState: [replyToField isHidden] ? NSOffState : NSOnState];
+		return redirectRaw == nil;
+	}
 	if (a == @selector(pasteAsQuotation:))
 		return [[[NSPasteboard generalPasteboard] types] containsObject: NSStringPboardType];
 	if (redirectRaw != nil && (a == @selector(saveDraft:) || a == @selector(attachFile:) || a == @selector(pasteAsQuotation:) ||
@@ -1001,6 +1081,8 @@ strip_list(NSString *l)
 	[c->toField setStringValue: [m to] ? [m to] : @""];
 	[c->ccField setStringValue: [m cc] ? [m cc] : @""];
 	[c->bccField setStringValue: [p bcc] ? [p bcc] : @""];
+	[c->replyToField setStringValue: [p replyTo] ? [p replyTo] : @""];
+	[c showReplyToIfUsed];
 	[c->subjectField setStringValue: [m subject] ? [m subject] : @""];
 	[c->window setTitle: [c plainTitle]];
 	/* the draft's formatting, when this machine kept it */
@@ -1187,6 +1269,8 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 {
 	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: s] autorelease];
 	c->redirectRaw = [raw retain];
+	/* a redirected message keeps its own Reply-To */
+	[c setReplyToShown: NO];
 	[c->subjectField setStringValue: [m subject] ? [m subject] : @""];
 	[c->subjectField setEditable: NO];
 	[c->window setTitle: [NSString stringWithFormat: @"Redirect: %@", [c->subjectField stringValue]]];
@@ -1234,7 +1318,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	NSData *raw = redirectRaw != nil ? MailResentMessage(redirectRaw, [self fromLine], to, cc, mid)
 	    : [self buildFrom: [self fromLine] to: to cc: cc bcc: nil messageId: mid];
 	if (raw == nil) {
-		NSRunAlertPanel(@"Cannot Send", @"One of the addresses could not be read. Check To, Cc and Bcc.", @"OK", nil, nil);
+		NSRunAlertPanel(@"Cannot Send", @"One of the addresses could not be read. Check To, Cc, Bcc and Reply-To.", @"OK", nil, nil);
 		return;
 	}
 	NSMutableArray *rcpts = [NSMutableArray array];
@@ -1245,7 +1329,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	NSMutableDictionary *d = [NSMutableDictionary dictionaryWithObjectsAndKeys:
 	    [[s account] identifier], @"Account", rcpts, @"Recipients", when, @"SendAt", mid, @"MessageId",
 	    [subjectField stringValue], @"Subject", [toField stringValue], @"To", [ccField stringValue], @"Cc",
-	    [bccField stringValue], @"Bcc", [self fromLine], @"From", nil];
+	    [bccField stringValue], @"Bcc", [self fromLine], @"From", [replyToField stringValue], @"ReplyToAddress", nil];
 	if (undoable)
 		[d setObject: [NSNumber numberWithBool: YES] forKey: @"Undoable"];
 	if (followUpDays > 0)
@@ -1337,6 +1421,8 @@ strip_resent(NSData *raw)
 	[c->toField setStringValue: [d objectForKey: @"To"] ? [d objectForKey: @"To"] : @""];
 	[c->ccField setStringValue: [d objectForKey: @"Cc"] ? [d objectForKey: @"Cc"] : @""];
 	[c->bccField setStringValue: [d objectForKey: @"Bcc"] ? [d objectForKey: @"Bcc"] : @""];
+	[c->replyToField setStringValue: [d objectForKey: @"ReplyToAddress"] ? [d objectForKey: @"ReplyToAddress"] : @""];
+	[c showReplyToIfUsed];
 	[c->subjectField setStringValue: [d objectForKey: @"Subject"] ? [d objectForKey: @"Subject"] : @""];
 	[c->window setTitle: [c plainTitle]];
 	NSInteger i;

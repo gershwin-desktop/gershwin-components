@@ -22,6 +22,7 @@
 	NSArray *sessions;
 	NSPopUpButton *fromPopup;
 	NSTextField *toField, *ccField, *bccField, *subjectField;
+	NSTextField *replyToField, *replyToLabel;	/* View > Reply-To Address Field: hidden unless chosen or used */
 	NSTextView *bodyView;
 	NSScrollView *bodyScroll;
 	NSControl *sendButton, *attachButton;	/* the toolbar's */
@@ -76,5 +77,6 @@
 - (void) pasteAsQuotation: (id)sender;
 - (void) decreaseQuoteLevel: (id)sender;
 - (void) togglePlainText: (id)sender;
-- (void) saveDraft: (id)sender;		/* also every minute while there are unsaved changes */
+- (void) saveDraft: (id)sender;
+- (void) toggleReplyToField: (id)sender;		/* also every minute while there are unsaved changes */
 @end
