@@ -6,11 +6,13 @@
 
 /* t_MailAccount.m - setting up Gmail: which addresses are Gmail, the
  * servers filled in for them, the app password as Google shows it, and
- * what the panel says when Google refuses a password.  Headless. */
+ * what the panel says when Google refuses a password, and the mailboxes
+ * chosen in Mailbox > Use This Mailbox For.  Headless. */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #import "MailAccount.h"
+#import "MailUtil.h"
 
 int
 main(void)
@@ -43,6 +45,17 @@ main(void)
 
 	PASS([[MailAccount gmailAppPasswordURL] hasPrefix: @"https://myaccount.google.com/"],
 	    "Create App Password opens the Google account's page");
+
+	/* Use This Mailbox For: the user's choice over the server's mark */
+#define BOX(n, s) [NSDictionary dictionaryWithObjectsAndKeys: (n), @"Name", @"/", @"Delimiter", (s), @"Special", nil]
+	NSArray *listed = [NSArray arrayWithObjects: BOX(@"INBOX", @"inbox"), BOX(@"Sent", @"sent"),
+	    BOX(@"Sent Messages", nil), BOX(@"Spam", nil), BOX(@"Junk", @"junk"), nil];
+	PASS(MailApplyMailboxUses(listed, nil) == listed, "no choices: the list as the server gave it");
+	NSArray *used = MailApplyMailboxUses(listed, [NSDictionary dictionaryWithObjectsAndKeys: @"Sent Messages", @"sent",
+	    @"Spam", @"junk", @"INBOX", @"trash", nil]);
+	PASS_EQUAL([used valueForKey: @"Special"], ([NSArray arrayWithObjects: @"inbox", [NSNull null], @"sent", @"junk",
+	    [NSNull null], nil]), "the chosen mailboxes take the uses, the server's own lose them, the Inbox stays");
+	PASS_EQUAL([used valueForKey: @"Name"], [listed valueForKey: @"Name"], "every mailbox is still there, in order");
 
 	[pool release];
 	return 0;

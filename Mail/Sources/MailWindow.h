@@ -84,6 +84,9 @@
 - (void) showSource: (id)sender;
 - (void) sendNow: (id)sender;
 - (void) saveSearch: (id)sender;
+/* Mailbox > Use This Mailbox For: the shown mailbox as the account's Drafts, Sent, Junk, Trash or Archive (the
+ * sender's representedObject) */
+- (void) useMailboxFor: (id)sender;
 - (void) newSmartMailbox: (id)sender;	/* Mailbox > New Smart Mailbox: the editor of MailSmartMailboxPanel.h */
 - (void) editSmartMailbox: (id)sender;	/* the shown smart mailbox, in the same editor */
 - (void) showSavedSearch: (NSInteger)index;	/* selects the smart mailbox at this index of MailSavedSearches */

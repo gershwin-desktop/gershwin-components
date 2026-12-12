@@ -46,6 +46,14 @@ void MailSetSignatures(NSArray *signatures);
 NSDictionary *MailParseSearch(NSString *text);
 /* "1 message", "3 messages": the count and the noun, plural (s, or es after x and s) for any number but one */
 NSString *MailCountOf(NSUInteger n, NSString *noun);
+
+/* Mailbox > Use This Mailbox For: the mailboxes an account lists (dictionaries with Name and Special, as
+ * MailIMAP's -listMailboxes gives them), with the user's choices (special use, e.g. "sent", -> mailbox name) put over
+ * the server's: the mailbox chosen takes that use, any other with it loses it. The Inbox stays the Inbox. */
+NSArray *MailApplyMailboxUses(NSArray *list, NSDictionary *uses);
+/* an account's choices, kept in the defaults (MailMailboxUses: account identifier -> special -> name) */
+NSDictionary *MailMailboxUses(NSString *account);
+void MailSetMailboxUse(NSString *account, NSString *special, NSString *name);
 /* the search narrowed to one field by the scope bar ("from", "to", "subject"; nil: the entire message): each free word,
  * or quoted phrase, as field:word; filters typed by hand stay */
 NSString *MailScopedSearch(NSString *text, NSString *field);

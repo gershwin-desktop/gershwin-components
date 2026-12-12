@@ -403,6 +403,7 @@ static NSString *volatile heartbeatMode;
 - (void) sendNow: (id)s { [viewer sendNow: s]; }
 - (void) saveSearch: (id)s { [viewer saveSearch: s]; }
 - (void) newSmartMailbox: (id)s { [viewer newSmartMailbox: s]; }
+- (void) useMailboxFor: (id)s { [viewer useMailboxFor: s]; }
 - (void) editSmartMailbox: (id)s { [viewer editSmartMailbox: s]; }
 - (void) toggleMute: (id)s { [viewer toggleMute: s]; }
 - (void) setMessageColor: (id)s { [viewer setMessageColor: s]; }
@@ -467,7 +468,7 @@ static NSString *volatile heartbeatMode;
 	}
 
 	if ((a == @selector(toggleMute:) || a == @selector(setMessageColor:) || a == @selector(removeAttachments:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:) ||
-	    a == @selector(moveAgain:) || a == @selector(markJunk:)) && viewer != nil)
+	    a == @selector(moveAgain:) || a == @selector(markJunk:) || a == @selector(useMailboxFor:)) && viewer != nil)
 		return [viewer validateMenuItem: i];
 	if (a == @selector(toggleConversations:)) {
 		[i setState: [MailWindow organizesByConversation] ? NSOnState : NSOffState];
@@ -681,6 +682,15 @@ add_separator(NSMenu *m)
 	add_separator(m);
 	add_item(m, @"Export Mailbox…", @selector(exportMailbox:), nil, self);
 	add_item(m, @"Rebuild", @selector(rebuildMailbox:), nil, self);
+	add_separator(m);
+	sub = add_submenu(m, @"Use This Mailbox For");
+	{
+		static NSString *const uses[][2] = { { @"Drafts", @"drafts" }, { @"Sent", @"sent" }, { @"Junk", @"junk" },
+		    { @"Trash", @"trash" }, { @"Archive", @"archive" } };
+		for (k = 0; k < sizeof(uses) / sizeof(uses[0]); k++) {
+			[add_item(sub, uses[k][0], @selector(useMailboxFor:), nil, self) setRepresentedObject: uses[k][1]];
+		}
+	}
 	add_separator(m);
 	add_item(m, @"Save Search as Smart Mailbox…", @selector(saveSearch:), nil, self);
 	add_separator(m);

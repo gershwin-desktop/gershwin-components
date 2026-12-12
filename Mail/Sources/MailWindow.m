@@ -2025,6 +2025,10 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		[item setTitle: [[self sessionOfSelection] isGmail] ? @"Label As…" : @"Copy To…"];
 	if ([item action] == @selector(snooze:))
 		[item setTitle: [self inSnoozed] ? @"Unsnooze" : @"Snooze…"];
+	if ([item action] == @selector(useMailboxFor:)) {
+		[item setState: [[current special] isEqualToString: [item representedObject]] ? NSOnState : NSOffState];
+		return [self currentCanTakeUse];
+	}
 	if ([item action] == @selector(markJunk:))
 		[item setTitle: [[current special] isEqualToString: @"junk"] ? @"Not Junk" : @"Mark as Junk"];
 	if ([item action] == @selector(setMessageColor:))
@@ -2990,6 +2994,23 @@ mbox_name(NSString *file)
 	[saved addObject: [NSDictionary dictionaryWithObjectsAndKeys: name, @"Name", q, @"Query", nil]];
 	[[NSUserDefaults standardUserDefaults] setObject: saved forKey: @"MailSavedSearches"];
 	[self reloadSidebar];
+}
+
+/* a mailbox of an account, not its Inbox: the ones a use can be chosen for */
+- (BOOL) currentCanTakeUse
+{
+	return current != nil && ![current isVirtual] && [current mbid] > 0 && [current account] != nil &&
+	    ![[current special] isEqualToString: @"inbox"] && [current selectable];
+}
+
+- (void) useMailboxFor: (id)sender
+{
+	NSString *use = [sender representedObject];
+	if (![self currentCanTakeUse] || use == nil || [[current special] isEqualToString: use]) {
+		return;
+	}
+	MailSetMailboxUse([current account], use, [current name]);
+	[[self currentSession] refreshMailboxes];
 }
 
 - (void) newSmartMailbox: (id)sender

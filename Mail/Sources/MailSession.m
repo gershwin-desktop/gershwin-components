@@ -179,6 +179,7 @@ MailClearDockBadge(void)
 	NSArray *l = [imap listMailboxes: err];
 	if (l == nil)
 		return NO;
+	l = MailApplyMailboxUses(l, MailMailboxUses([account identifier]));
 	[[MailStore sharedStore] setMailboxes: l forAccount: [account identifier]];
 	[self postMailboxesChanged];
 	return YES;

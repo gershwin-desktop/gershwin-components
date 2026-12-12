@@ -17,7 +17,8 @@ works with any IMAP and SMTP account.
   preview, save (one by one or all with File > Save Attachments) or drag out,
   smart mailboxes (Unread, Flagged, Follow Up, the Outbox, saved searches, and
   your own: Mailbox > New Smart Mailbox takes a name and the conditions the
-  messages meet),
+  messages meet), any mailbox as an account's Drafts, Sent, Junk,
+  Trash or Archive (Mailbox > Use This Mailbox For),
   search with `from:`, `to:`, `subject:`, `has:attachment`, `is:unread`,
   `before:` and `after:` (a scope bar narrows it to all mailboxes or one, and
   to the sender, recipients or subject), the classic or widescreen layout,

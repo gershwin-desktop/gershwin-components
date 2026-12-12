@@ -602,6 +602,74 @@ MailCountOf(NSUInteger n, NSString *noun)
 	    (unsigned long)n, noun];
 }
 
+NSArray *
+MailApplyMailboxUses(NSArray *list, NSDictionary *uses)
+{
+	if ([uses count] == 0) {
+		return list;
+	}
+	NSMutableArray *out = [NSMutableArray array];
+	NSEnumerator *e = [list objectEnumerator];
+	NSDictionary *d;
+	while ((d = [e nextObject]) != nil) {
+		NSString *name = [d objectForKey: @"Name"], *special = [d objectForKey: @"Special"];
+		if ([special isEqualToString: @"inbox"]) {
+			[out addObject: d];
+			continue;
+		}
+		NSString *chosen = nil;
+		NSEnumerator *ke = [uses keyEnumerator];
+		NSString *use;
+		while ((use = [ke nextObject]) != nil) {
+			if ([[uses objectForKey: use] isEqualToString: name]) {
+				chosen = use;
+			}
+		}
+		NSString *now = chosen ? chosen : ([uses objectForKey: special] != nil ? nil : special);
+		if (now == special || [now isEqualToString: special]) {
+			[out addObject: d];
+			continue;
+		}
+		NSMutableDictionary *m = [[d mutableCopy] autorelease];
+		if (now != nil) {
+			[m setObject: now forKey: @"Special"];
+		} else {
+			[m removeObjectForKey: @"Special"];
+		}
+		[out addObject: m];
+	}
+	return out;
+}
+
+NSDictionary *
+MailMailboxUses(NSString *account)
+{
+	NSDictionary *all = [[NSUserDefaults standardUserDefaults] dictionaryForKey: @"MailMailboxUses"];
+	return account ? [all objectForKey: account] : nil;
+}
+
+void
+MailSetMailboxUse(NSString *account, NSString *special, NSString *name)
+{
+	if (account == nil || special == nil || name == nil) {
+		return;
+	}
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	NSMutableDictionary *all = [NSMutableDictionary dictionaryWithDictionary: [ud dictionaryForKey: @"MailMailboxUses"]];
+	NSMutableDictionary *mine = [NSMutableDictionary dictionaryWithDictionary: [all objectForKey: account]];
+	/* one use per mailbox: whatever this one was chosen for before, it is not any more */
+	NSEnumerator *e = [[mine allKeys] objectEnumerator];
+	NSString *k;
+	while ((k = [e nextObject]) != nil) {
+		if ([[mine objectForKey: k] isEqualToString: name]) {
+			[mine removeObjectForKey: k];
+		}
+	}
+	[mine setObject: name forKey: special];
+	[all setObject: mine forKey: account];
+	[ud setObject: all forKey: @"MailMailboxUses"];
+}
+
 NSDictionary *
 MailParseSearch(NSString *text)
 {
