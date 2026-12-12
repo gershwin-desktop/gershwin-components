@@ -874,6 +874,14 @@ static NSString *const GSMenuExtrasChangedNotification =
        so a title update by identifier (the periodic tick) keeps working
        whichever slot an extra currently occupies. */
     if (_extrasOverflowItem) {
+        /* Its items are taken out first: an item still in the old submenu
+           belongs to it, and NSMenu refuses to add it anywhere else, so an
+           extra folded away when the bar got narrower stayed away when it
+           got wide again. */
+        NSMenu *overflowMenu = [_extrasOverflowItem submenu];
+        while ([overflowMenu numberOfItems] > 0) {
+            [overflowMenu removeItemAtIndex:0];
+        }
         [_extrasOverflowItem setSubmenu:nil];
         _extrasOverflowItem = nil;
     }
