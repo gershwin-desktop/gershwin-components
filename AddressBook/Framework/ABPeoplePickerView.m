@@ -148,6 +148,12 @@ void ABShowRecordsInAddressBook(NSArray *uniqueIds, BOOL edit)
 	[_groupScroll setFrame: NSMakeRect(0, top, groupW, h)];
 	CGFloat px = _allowsGroupSelection ? groupW + MARGIN : 0;
 	[_peopleScroll setFrame: NSMakeRect(px, top, b.size.width - px, h)];
+	NSArray *columns = [_peopleTable tableColumns];
+	if ([columns count] > 1) {
+		/* the names a good part of the width, the property columns the rest */
+		CGFloat w = [_peopleScroll contentSize].width;
+		[columns[0] setWidth: floor(MAX(120, w * 0.42))];
+	}
 	[_groupTable sizeLastColumnToFit];
 	[_peopleTable sizeLastColumnToFit];
 }
@@ -379,7 +385,7 @@ static BOOL string_contains(id value, NSString *text)
 	if (_displayedProperty == nil) {
 		_displayedProperty = property;
 	}
-	[_peopleTable sizeLastColumnToFit];
+	[self tile];
 	[_peopleTable reloadData];
 }
 
