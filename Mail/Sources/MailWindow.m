@@ -559,7 +559,7 @@ scroller_for(NSTableView *t, NSRect r)
 	}
 }
 
-/* in Sent and Drafts the From column shows the recipients */
+/* in Sent and Drafts the From column shows the recipients, and the date is when the mail left (or was last saved) */
 - (BOOL) listShowsRecipients
 {
 	NSString *sp = [current special];
@@ -570,6 +570,8 @@ scroller_for(NSTableView *t, NSRect r)
 {
 	NSTableColumn *c = [list tableColumnWithIdentifier: MailSortFrom];
 	[[c headerCell] setStringValue: [self listShowsRecipients] ? @"To" : @"From"];
+	c = [list tableColumnWithIdentifier: MailSortDate];
+	[[c headerCell] setStringValue: [self listShowsRecipients] ? @"Date Sent" : @"Date Received"];
 	[listHeader setNeedsDisplay: YES];
 }
 
