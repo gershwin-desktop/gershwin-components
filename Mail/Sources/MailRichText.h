@@ -10,5 +10,8 @@
 NSString *MailHTMLFromRichText(NSAttributedString *as, NSMutableArray *images, NSString **plain);
 /* whether the text has anything plain text would lose (formatting, links, pictures) */
 BOOL MailRichTextHasFormatting(NSAttributedString *as, NSFont *bodyFont);
+/* marks the colour a quoted line gets while it is written, so that it is not taken for a colour of one's own: the
+ * blockquote around the line says it is a quotation */
+extern NSString *const MailQuoteColorAttributeName;
 /* "&", "<", ">", '"' as entities */
 NSString *MailEscapeHTML(NSString *s);

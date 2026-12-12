@@ -2,6 +2,8 @@
 #import "MailRichText.h"
 #import "MailMessage.h"
 
+NSString *const MailQuoteColorAttributeName = @"MailQuoteColor";
+
 NSString *
 MailEscapeHTML(NSString *s)
 {
@@ -86,7 +88,9 @@ emit_runs(NSAttributedString *as, NSRange r, NSFont *base, NSMutableString *out,
 		NSMutableArray *style = [NSMutableArray array];
 		if (f != nil && fabs([f pointSize] - [base pointSize]) >= 0.5)
 			[style addObject: [NSString stringWithFormat: @"font-size:%.0fpx", [f pointSize] * 96.0 / 72.0]];
-		NSString *col = [at objectForKey: NSForegroundColorAttributeName] ? css_color([at objectForKey: NSForegroundColorAttributeName]) : nil;
+		/* not the colour of a quotation: the blockquote around it says that */
+		NSString *col = [at objectForKey: NSForegroundColorAttributeName] && ![at objectForKey: MailQuoteColorAttributeName]
+		    ? css_color([at objectForKey: NSForegroundColorAttributeName]) : nil;
 		if (col)
 			[style addObject: [NSString stringWithFormat: @"color:%@", col]];
 		id link = [at objectForKey: NSLinkAttributeName];
@@ -225,7 +229,8 @@ MailRichTextHasFormatting(NSAttributedString *as, NSFont *bodyFont)
 		if ([at objectForKey: NSAttachmentAttributeName] || [at objectForKey: NSLinkAttributeName] ||
 		    [[at objectForKey: NSUnderlineStyleAttributeName] intValue] != 0 ||
 		    (f && (([fm traitsOfFont: f] & (NSBoldFontMask | NSItalicFontMask)) || fabs([f pointSize] - [bodyFont pointSize]) >= 0.5)) ||
-		    ([at objectForKey: NSForegroundColorAttributeName] && css_color([at objectForKey: NSForegroundColorAttributeName])) ||
+		    ([at objectForKey: NSForegroundColorAttributeName] && ![at objectForKey: MailQuoteColorAttributeName] &&
+		     css_color([at objectForKey: NSForegroundColorAttributeName])) ||
 		    align_css(as, i) != nil)
 			return YES;
 		i = NSMaxRange(run);

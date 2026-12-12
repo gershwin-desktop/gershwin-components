@@ -560,6 +560,7 @@ MailSignatureAboveQuote(void)
 	ASSIGN(afterSig, rest);
 	[bodyView setString: MailSignatureAboveQuote() || [rest length] == 0 ? [insertedSig stringByAppendingString: rest]
 	    : [rest stringByAppendingString: [insertedSig length] ? [insertedSig substringFromIndex: 1] : @""]];
+	[self colorQuotes];
 }
 
 /* another From: its account's signatures */
@@ -633,7 +634,67 @@ MailSignatureAboveQuote(void)
 - (void) textDidChange: (NSNotification *)n
 {
 	[(MailBodyView *)bodyView checkSpellingSoon];
+	[self colorQuotes];
 	[self setDirty: YES];
+}
+
+/* whether attributes carry the colour given to a quotation: marked so, or (the text system carries the colour on to
+ * typed text without the mark) one of the quotation colours itself */
+static BOOL
+is_quote_color(NSDictionary *a)
+{
+	if ([a objectForKey: MailQuoteColorAttributeName] != nil) {
+		return YES;
+	}
+	NSColor *c = [a objectForKey: NSForegroundColorAttributeName];
+	return c != nil && ([c isEqual: MailQuoteColor(1)] || [c isEqual: MailQuoteColor(2)] || [c isEqual: MailQuoteColor(3)]);
+}
+
+/* quoted lines ("> ") in the colours of their depth while one writes, as the message will show them; the colour
+ * leaves a line that is no longer quoted. Marked, so that the rich text's HTML does not keep it as a colour of its own */
+- (void) colorQuotes
+{
+	NSTextStorage *ts = [bodyView textStorage];
+	NSString *t = [ts string];
+	NSUInteger n = [t length], start = 0;
+	[ts beginEditing];
+	while (start < n) {
+		NSRange line = [t lineRangeForRange: NSMakeRange(start, 0)];
+		NSUInteger d = 0, i;
+		for (i = line.location; i < NSMaxRange(line); i++) {
+			unichar c = [t characterAtIndex: i];
+			if (c == '>') {
+				d++;
+			} else if (c != ' ') {
+				break;
+			}
+		}
+		if (d > 0) {
+			[ts addAttribute: NSForegroundColorAttributeName value: MailQuoteColor(d) range: line];
+			[ts addAttribute: MailQuoteColorAttributeName value: [NSNumber numberWithBool: YES] range: line];
+		} else {
+			NSUInteger at = line.location;
+			while (at < NSMaxRange(line)) {
+				NSRange run;
+				NSDictionary *a = [ts attributesAtIndex: at longestEffectiveRange: &run inRange: line];
+				if (is_quote_color(a)) {
+					[ts removeAttribute: NSForegroundColorAttributeName range: run];
+					[ts removeAttribute: MailQuoteColorAttributeName range: run];
+				}
+				at = NSMaxRange(run);
+			}
+		}
+		start = NSMaxRange(line);
+	}
+	[ts endEditing];
+	/* what is typed next takes the colour of its line, not that of the quotation it was typed after */
+	NSDictionary *typing = [bodyView typingAttributes];
+	if (is_quote_color(typing)) {
+		NSMutableDictionary *plain = [[typing mutableCopy] autorelease];
+		[plain removeObjectForKey: NSForegroundColorAttributeName];
+		[plain removeObjectForKey: MailQuoteColorAttributeName];
+		[bodyView setTypingAttributes: plain];
+	}
 }
 
 /* ---- attachments ---- */

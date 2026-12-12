@@ -200,7 +200,7 @@ to the SYSTEM domain unless noted.
   `t_MailSort` (the orders of the list's columns), `t_MailSearch` (a search
   narrowed by the scope bar, a smart mailbox's conditions), `t_MailMbox` (the mbox files of Import Mailboxes
   and Export Mailbox), `t_MailAddresses` (address lists, and the people of
-  Previous Recipients), `t_MailRichText` (the HTML part of rich text and
+  Previous Recipients), `t_MailRichText` (the HTML part of rich text, its quotations and
   its alignment; set `DISPLAY` to a private Xvfb, fonts are looked up),
   `t_MailRules` (a rule that colors new mail, one that copies it, and the
   colors kept by Message-ID) and `t_MailNotify` (the new mail notification's D-Bus

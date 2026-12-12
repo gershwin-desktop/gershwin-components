@@ -51,6 +51,18 @@ main(void)
 	    "left aligned text alone is plain text");
 	PASS(!MailRichTextHasFormatting(aligned(@"Hello", NSNaturalTextAlignment), body), "and so is the usual alignment");
 
+	/* a quotation coloured while it is written: the colour is the blockquote's, not one of the writer's */
+	NSMutableAttributedString *q = [[[NSMutableAttributedString alloc] initWithString: @"> Quoted line\nMine\n"
+	    attributes: [NSDictionary dictionaryWithObject: body forKey: NSFontAttributeName]] autorelease];
+	[q addAttributes: [NSDictionary dictionaryWithObjectsAndKeys: [NSColor blueColor], NSForegroundColorAttributeName,
+	    [NSNumber numberWithBool: YES], MailQuoteColorAttributeName, nil] range: NSMakeRange(0, 14)];
+	PASS(!MailRichTextHasFormatting(q, body), "a coloured quotation alone sends plain text");
+	[q addAttribute: NSFontAttributeName value: [[NSFontManager sharedFontManager] convertFont: body toHaveTrait: NSBoldFontMask]
+	    range: NSMakeRange(14, 4)];
+	NSString *qh = MailHTMLFromRichText(q, nil, NULL);
+	PASS([qh rangeOfString: @"<blockquote"].location != NSNotFound && [qh rangeOfString: @"color:"].location == NSNotFound,
+	    "in HTML it is a blockquote without a colour of its own");
+
 	[pool release];
 	return 0;
 }

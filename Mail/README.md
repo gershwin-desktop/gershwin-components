@@ -38,19 +38,20 @@ works with any IMAP and SMTP account.
 - **HTML mail** is shown as text for now, keeping its headings, bold and
   italic words, links, quotations, numbered lists and the columns of its
   tables; an HTML view will follow once the desktop has a web view.
-- **Writing**: rich text (fonts, colors, lists, links, alignment), spelling
-  as you type (the system spell checker), addresses completed from your mail
-  (Window > Previous Recipients lists everyone you wrote to and takes people
-  off the list), attachments, Undo Send, Send Later, Remind Me If No Reply,
-  Paste As Quotation, the files of the message replied to (Edit >
-  Attachments > Include Original Attachments in Reply), Forward as
-  Attachment, Redirect, Send Again for a sent message, Bcc and Reply-To addresses (View > Bcc
-  Address Field and Reply-To Address Field; a field in use always shows, and
-  Sent keeps the Bcc of what you sent), a priority (View > Priority Field; a
-  message's own shows in its header), signatures to choose beside From (each
-  account's own, and those of Preferences > Signatures, above or under the
-  quoted text), and an Outbox on disk, so mail written offline is sent when it
-  can be. Drafts are saved on the server.
+- **Writing**: rich text (fonts, colors, lists, links, alignment), quoted
+  text in the colors of its depth as you write, spelling as you type (the
+  system spell checker), addresses completed from your mail (Window > Previous
+  Recipients lists everyone you wrote to and takes people off the list),
+  attachments, Undo Send, Send Later, Remind Me If No Reply, Paste As
+  Quotation, the files of the message replied to (Edit > Attachments > Include
+  Original Attachments in Reply), Forward as Attachment, Redirect, Send Again
+  for a sent message, Bcc and Reply-To addresses (View > Bcc Address Field and
+  Reply-To Address Field; a field in use always shows, and Sent keeps the Bcc
+  of what you sent), a priority (View > Priority Field; a message's own shows
+  in its header), signatures to choose beside From (each account's own, and
+  those of Preferences > Signatures, above or under the quoted text), and an
+  Outbox on disk, so mail written offline is sent when it can be. Drafts are
+  saved on the server.
 - **Organizing**: Archive, Delete, Flag, Junk, Move (and Move Again), Snooze,
   Undo, Remove Attachments (the files deleted from the server, a note left
   in their place), colors for messages (Message > Color, kept on this

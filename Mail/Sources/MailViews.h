@@ -138,6 +138,8 @@ void MailOpenAttachment(MailAttachment *a);	/* a copy opened by the desktop's ap
 
 /* quote levels coloured, the signature dimmed, links (NSLinkAttributeName) in a plain-text body */
 void MailStyleBody(NSMutableAttributedString *as);
+/* the colour of a quotation depth d (1 for "> "), as bars of the time had it: blue, then green, then brown */
+NSColor *MailQuoteColor(NSUInteger d);
 
 /* tail-truncated attributed string with the font fallback of MailDisplayText */
 NSAttributedString *MailFittedString(NSString *s, NSDictionary *attrs, CGFloat width);

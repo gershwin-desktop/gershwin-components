@@ -1426,8 +1426,8 @@ own_words(NSString *body)
 
 /* Quoted lines in the colours of their depth (as bars), the signature after "-- " dimmed, and web and
  * mail addresses as links (MailMessageView opens them). */
-void
-MailStyleBody(NSMutableAttributedString *as)
+NSColor *
+MailQuoteColor(NSUInteger d)
 {
 	static NSColor *depth[3];
 	if (depth[0] == nil) {
@@ -1435,6 +1435,12 @@ MailStyleBody(NSMutableAttributedString *as)
 		depth[1] = [[NSColor colorWithCalibratedRed: 0.20 green: 0.55 blue: 0.30 alpha: 1] retain];
 		depth[2] = [[NSColor colorWithCalibratedRed: 0.70 green: 0.40 blue: 0.10 alpha: 1] retain];
 	}
+	return depth[(d > 0 ? d - 1 : 0) % 3];
+}
+
+void
+MailStyleBody(NSMutableAttributedString *as)
+{
 	NSString *t = [as string];
 	NSUInteger n = [t length], start = 0;
 	BOOL inSig = NO;
@@ -1454,7 +1460,7 @@ MailStyleBody(NSMutableAttributedString *as)
 			else if (c != ' ') break;
 		}
 		if (d > 0 && colorQuotes)
-			[as addAttribute: NSForegroundColorAttributeName value: depth[(d - 1) % 3] range: line];
+			[as addAttribute: NSForegroundColorAttributeName value: MailQuoteColor(d) range: line];
 		else if (inSig)
 			[as addAttribute: NSForegroundColorAttributeName value: [NSColor colorWithCalibratedWhite: 0.45 alpha: 1] range: line];
 		start = NSMaxRange(line);
@@ -1487,7 +1493,7 @@ MailStyleBody(NSMutableAttributedString *as)
 				if ([as attribute: NSLinkAttributeName atIndex: f.location effectiveRange: NULL] == nil) {
 					NSRange lr = NSMakeRange(f.location, e - f.location);
 					[as addAttribute: NSLinkAttributeName value: u range: lr];
-					[as addAttribute: NSForegroundColorAttributeName value: depth[0] range: lr];
+					[as addAttribute: NSForegroundColorAttributeName value: MailQuoteColor(1) range: lr];
 					[as addAttribute: NSUnderlineStyleAttributeName value: [NSNumber numberWithInt: NSUnderlineStyleSingle] range: lr];
 				}
 			}
