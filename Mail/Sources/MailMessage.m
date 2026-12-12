@@ -714,6 +714,105 @@ MailMessageWithReplyTo(NSData *raw, NSArray *replyTo)
 	return out;
 }
 
+/* the parts of m that Remove Attachments takes out, in the order they come: the files the reader lists, not the
+ * text, nor the images an HTML body shows */
+static void
+attached_parts(struct mailmime *m, NSMutableArray *parts)
+{
+	clistiter *it;
+	if (m == NULL) {
+		return;
+	}
+	switch (m->mm_type) {
+	case MAILMIME_MESSAGE:
+		if (m->mm_parent == NULL) {
+			attached_parts(m->mm_data.mm_message.mm_msg_mime, parts);
+		} else {
+			[parts addObject: [NSValue valueWithPointer: m]];
+		}
+		return;
+	case MAILMIME_MULTIPLE:
+		for (it = clist_begin(m->mm_data.mm_multipart.mm_mp_list); it != NULL; it = clist_next(it)) {
+			attached_parts(clist_content(it), parts);
+		}
+		return;
+	case MAILMIME_SINGLE: {
+		struct mailmime_single_fields sf;
+		NSString *t = content_type(m->mm_content_type);
+		mailmime_single_fields_init(&sf, m->mm_mime_fields, m->mm_content_type);
+		const char *fname = sf.fld_disposition_filename ? sf.fld_disposition_filename : sf.fld_content_name;
+		BOOL attached = sf.fld_disposition && sf.fld_disposition->dsp_type &&
+		    sf.fld_disposition->dsp_type->dsp_type == MAILMIME_DISPOSITION_TYPE_ATTACHMENT;
+		BOOL isText = [t isEqualToString: @"text/plain"] || [t isEqualToString: @"text/html"];
+		if ((isText && !attached && fname == NULL) || (!attached && sf.fld_id != NULL && [t hasPrefix: @"image/"])) {
+			return;
+		}
+		/* a file that is the whole message stays: there is no part to put in its place */
+		if (m->mm_parent != NULL && m->mm_parent->mm_type == MAILMIME_MULTIPLE) {
+			[parts addObject: [NSValue valueWithPointer: m]];
+		}
+		return;
+	}
+	}
+}
+
+/* the name Remove Attachments gives a part taken out */
+static NSString *
+attached_name(struct mailmime *m)
+{
+	if (m->mm_type == MAILMIME_MESSAGE) {
+		return @"message.eml";
+	}
+	struct mailmime_single_fields sf;
+	mailmime_single_fields_init(&sf, m->mm_mime_fields, m->mm_content_type);
+	const char *fname = sf.fld_disposition_filename ? sf.fld_disposition_filename : sf.fld_content_name;
+	NSString *name = fname ? [MailDecodeHeader(fname) lastPathComponent] : nil;
+	return [name length] ? name : @"Attachment";
+}
+
+NSData *
+MailMessageWithoutAttachments(NSData *raw, NSArray **names)
+{
+	size_t idx = 0;
+	struct mailmime *mime = NULL;
+	NSMutableArray *parts = [NSMutableArray array], *taken = [NSMutableArray array];
+	if (names != NULL) {
+		*names = nil;
+	}
+	if (raw == nil || mailmime_parse([raw bytes], [raw length], &idx, &mime) != MAILIMF_NO_ERROR || mime == NULL) {
+		return nil;
+	}
+	attached_parts(mime, parts);
+	NSMutableData *out = nil;
+	if ([parts count] > 0) {
+		const char *base = [raw bytes];
+		size_t at = 0;
+		NSEnumerator *e = [parts objectEnumerator];
+		NSValue *v;
+		out = [NSMutableData data];
+		while ((v = [e nextObject]) != nil) {
+			struct mailmime *p = [v pointerValue];
+			size_t start = (size_t)(p->mm_mime_start - base), end = start + p->mm_length;
+			NSString *name = attached_name(p);
+			[taken addObject: name];
+			[out appendBytes: base + at length: start - at];
+			/* the part's headers and body give way to a note in their place, between the same boundaries */
+			NSString *note = [NSString stringWithFormat: @"Content-Type: text/plain; charset=utf-8\r\n"
+			    "Content-Transfer-Encoding: 8bit\r\n\r\nThe attachment \"%@\" (%@) was removed from this message.",
+			    [name stringByReplacingOccurrencesOfString: @"\"" withString: @"'"],
+			    MailByteSize(p->mm_type == MAILMIME_MESSAGE ? p->mm_length : [decode_part(p) length])];
+			[out appendData: [note dataUsingEncoding: NSUTF8StringEncoding]];
+			at = end;
+		}
+		[out appendBytes: base + at length: [raw length] - at];
+	}
+	mailmime_free(mime);
+	if (names != NULL && out != nil) {
+		*names = taken;
+	}
+	return out;
+}
+
 NSData *
 MailBuildMessageEx(NSString *from, NSArray *to, NSArray *cc, NSArray *bccHeader, NSString *subject, NSString *body,
     NSString *inReplyTo, NSArray *references, NSArray *attachments, NSString *messageId)

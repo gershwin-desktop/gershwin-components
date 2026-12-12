@@ -92,6 +92,9 @@ extern NSString *const MailStatusChanged;
 /* APPENDs a draft (\Draft \Seen) to Drafts (made if missing), then removes the copy with Message-ID oldId */
 - (void) saveDraft: (NSData *)raw replacing: (NSString *)oldId completion: (void (^)(NSString *err))done;
 - (void) deleteDraft: (NSString *)messageId;
+/* Remove Attachments: each of msgs (all of one mailbox) replaced on the server by the message in raws at the same
+ * place, with its flags and date: the new copy is added first, then the old one expunged */
+- (void) replaceMessages: (NSArray *)msgs withData: (NSArray *)raws completion: (void (^)(NSString *err))done;
 /* File > Import Mailboxes: raws (NSData) into a new mailbox of that name (or the one there already), read; the
  * completion (main thread) gets how many went in and what stopped the rest */
 - (void) importMessages: (NSArray *)raws intoMailboxNamed: (NSString *)display

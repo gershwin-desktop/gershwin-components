@@ -191,9 +191,10 @@ to the SYSTEM domain unless noted.
 - `Mail/Tests/Unit/`: `t_MailMessage` (reading messages: plain,
   quoted-printable, other character sets, alternatives, HTML as text, a
   message file renamed under its reader, the Resent- block of Redirect, file
-  names for messages, the Reply-To header and a text encoding chosen in View >
-  Text Encoding), `t_MailDates` (list and header dates in the user's locale; run with `LANG=en_US.UTF-8`) and
-  `t_MailAccount` (Gmail setup: servers, app passwords, refused logins),
+  names for messages, the Reply-To header, a text encoding chosen in View >
+  Text Encoding and the attachments taken out by Remove Attachments),
+  `t_MailDates` (list and header dates in the user's locale; run with
+  `LANG=en_US.UTF-8`) and `t_MailAccount` (Gmail setup: servers, app passwords, refused logins),
   `t_MailSort` (the orders of the list's columns), `t_MailSearch` (a search
   narrowed by the scope bar), `t_MailMbox` (the mbox files of Import Mailboxes
   and Export Mailbox), `t_MailAddresses` (address lists, and the people of

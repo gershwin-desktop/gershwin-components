@@ -1459,6 +1459,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		context_item(m, @"Move To…", @selector(moveTo:), self);
 		context_item(m, @"Copy To…", @selector(labelAs:), self);
 		context_item(m, @"Apply Rules", @selector(applyRules:), self);
+		context_item(m, nil, NULL, nil);
+		context_item(m, @"Remove Attachments", @selector(removeAttachments:), self);
 	} else if (t == sidebar) {
 		context_item(m, @"Mark All Messages as Read", @selector(markAllRead:), self);
 		context_item(m, nil, NULL, nil);
@@ -1849,6 +1851,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		return [messageView hasAttachments];
 	if (a == @selector(toggleMute:))
 		return [[self selectedMessage] thread] != nil;
+	if (a == @selector(removeAttachments:))
+		return [[self attachmentsToRemove] count] > 0;
 	if (a == @selector(setMessageColor:))
 		return [[self selectedMessages] count] > 0 && [[self selectedMessage] outboxId] == nil;
 	if (a == @selector(labelAs:))
@@ -2561,6 +2565,68 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		[self reloadSidebar];
 	if ([current mbid] == MailFollowUpID)
 		[self reloadMessages];
+}
+
+/* ---- removing attachments ---- */
+
+/* the chosen messages with files whose copy is here, from the index (not the Outbox) */
+- (NSArray *) attachmentsToRemove
+{
+	NSMutableArray *r = [NSMutableArray array];
+	NSEnumerator *e = [[self selectedMessages] objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil) {
+		if ([m hasAttachment] && [m outboxId] == nil && [m file] != nil) {
+			[r addObject: m];
+		}
+	}
+	return r;
+}
+
+/* the files of the chosen messages deleted from the server, to save space; a note in each message names them */
+- (void) removeAttachments: (id)sender
+{
+	NSArray *msgs = [self attachmentsToRemove];
+	NSMutableDictionary *groups = [NSMutableDictionary dictionary];	/* mailbox -> [messages, raws] */
+	NSEnumerator *e = [msgs objectEnumerator];
+	MailMessageInfo *m;
+	NSUInteger count = 0;
+	while ((m = [e nextObject]) != nil) {
+		NSData *raw = MailMessageWithoutAttachments([self rawMessage: m], NULL);
+		if (raw == nil) {
+			continue;
+		}
+		NSNumber *key = [NSNumber numberWithLongLong: [m mbid]];
+		NSArray *g = [groups objectForKey: key];
+		if (g == nil) {
+			g = [NSArray arrayWithObjects: [NSMutableArray array], [NSMutableArray array], nil];
+			[groups setObject: g forKey: key];
+		}
+		[[g objectAtIndex: 0] addObject: m];
+		[[g objectAtIndex: 1] addObject: raw];
+		count++;
+	}
+	if (count == 0) {
+		NSRunAlertPanel(@"Remove Attachments", @"The attachments of these messages cannot be taken out: each is the "
+		    "whole message.", @"OK", nil, nil);
+		return;
+	}
+	NSString *what = count == 1 ? @"this message" : [NSString stringWithFormat: @"%lu messages", (unsigned long)count];
+	if (NSRunAlertPanel([NSString stringWithFormat: @"Remove the attachments of %@?", what],
+	    @"The files are deleted from the server and cannot be brought back. A note in each message names them.",
+	    @"Remove", @"Cancel", nil) != NSAlertDefaultReturn) {
+		return;
+	}
+	NSEnumerator *ge = [groups objectEnumerator];
+	NSArray *g;
+	while ((g = [ge nextObject]) != nil) {
+		MailSession *s = [self sessionForMessage: [[g objectAtIndex: 0] lastObject]];
+		[s replaceMessages: [g objectAtIndex: 0] withData: [g objectAtIndex: 1] completion: ^(NSString *err) {
+			if (err != nil) {
+				NSRunAlertPanel(@"Remove Attachments", @"The attachments could not be removed: %@", @"OK", nil, nil, err);
+			}
+		}];
+	}
 }
 
 /* ---- colors ---- */

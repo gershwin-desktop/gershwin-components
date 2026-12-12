@@ -1348,6 +1348,53 @@ MailClearDockBadge(void)
 	[m autorelease];
 }
 
+- (void) replaceMessages: (NSArray *)msgs withData: (NSArray *)raws completion: (void (^)(NSString *err))done
+{
+	void (^cb)(NSString *) = [done copy];
+	NSArray *ms = [msgs copy], *rs = [raws copy];
+	/* where it got to: a retry after a lost connection adds no copy twice */
+	__block NSUInteger next = 0;
+	__block NSString *failure = nil;
+	long long mbid = [[ms lastObject] mbid];
+	[self run: @"Removing attachments…" work: ^BOOL (NSString **err) {
+		MailStore *store = [MailStore sharedStore];
+		MailMailbox *mb = [store mailboxWithID: mbid];
+		[failure release];
+		failure = nil;
+		if (mb == nil) {
+			return YES;
+		}
+		for (; next < [ms count]; next++) {
+			MailMessageInfo *m = [ms objectAtIndex: next];
+			if (![imap appendMessage: [rs objectAtIndex: next] to: [mb name] flags: [m flags] & ~MailFlagDeleted
+			    keepingDate: YES error: err]) {
+				failure = [*err retain];
+				return NO;
+			}
+		}
+		/* every new copy is there: the old ones can go */
+		NSArray *uids = [ms valueForKey: @"uid"];
+		if (![imap select: [mb name] uidValidity: NULL uidNext: NULL exists: NULL error: err] ||
+		    ![imap expungeUids: uids error: err]) {
+			failure = [*err retain];
+			return NO;
+		}
+		[store removeUids: uids inMailbox: mbid];
+		[self postMessagesChanged: mbid];
+		return [self q_sync: mb error: err];
+	}];
+	dispatch_async(Q, ^{
+		NSString *f = failure;
+		MailRunOnMain(^{
+			if (cb) cb(f);
+			[cb release];
+			[f release];
+			[ms release];
+			[rs release];
+		});
+	});
+}
+
 - (void) sendMessage: (NSData *)raw recipients: (NSArray *)rcpts replyingTo: (MailMessageInfo *)orig
           completion: (void (^)(NSString *err))done
 {

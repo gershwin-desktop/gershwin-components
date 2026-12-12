@@ -85,6 +85,7 @@
 - (void) sendNow: (id)sender;
 - (void) saveSearch: (id)sender;
 - (void) toggleMute: (id)sender;
+- (void) removeAttachments: (id)sender;
 - (void) setMessageColor: (id)sender;	/* the item's tag: a color of MailMessageColorNames, 0 for none */
 - (void) toggleBlock: (id)sender;
 - (void) snooze: (id)sender;

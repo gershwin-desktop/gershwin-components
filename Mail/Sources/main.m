@@ -393,6 +393,7 @@ static NSString *volatile heartbeatMode;
 - (void) saveSearch: (id)s { [viewer saveSearch: s]; }
 - (void) toggleMute: (id)s { [viewer toggleMute: s]; }
 - (void) setMessageColor: (id)s { [viewer setMessageColor: s]; }
+- (void) removeAttachments: (id)s { [viewer removeAttachments: s]; }
 - (void) snooze: (id)s { [viewer snooze: s]; }
 - (void) labelAs: (id)s { [viewer labelAs: s]; }
 - (void) stopReminding: (id)s { [viewer stopReminding: s]; }
@@ -436,7 +437,7 @@ static NSString *volatile heartbeatMode;
 	    a == @selector(printMessage:) || a == @selector(saveMessageAs:) || a == @selector(saveAttachments:)))
 		return [mw validateAction: a];
 
-	if ((a == @selector(toggleMute:) || a == @selector(setMessageColor:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:) ||
+	if ((a == @selector(toggleMute:) || a == @selector(setMessageColor:) || a == @selector(removeAttachments:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:) ||
 	    a == @selector(moveAgain:)) && viewer != nil)
 		return [viewer validateMenuItem: i];
 	if (a == @selector(toggleConversations:)) {
@@ -687,6 +688,7 @@ add_separator(NSMenu *m)
 	add_item_mods(m, @"Move Again", @selector(moveAgain:), @"t", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_item(m, @"Copy To…", @selector(labelAs:), nil, self);
 	add_item_mods(m, @"Apply Rules", @selector(applyRules:), @"l", NSCommandKeyMask | NSAlternateKeyMask, self);
+	add_item(m, @"Remove Attachments", @selector(removeAttachments:), nil, self);
 	add_separator(m);
 	add_item(m, @"Snooze…", @selector(snooze:), nil, self);
 	add_item(m, @"Stop Reminding", @selector(stopReminding:), nil, self);

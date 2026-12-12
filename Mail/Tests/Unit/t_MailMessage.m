@@ -117,6 +117,34 @@ main(void)
 	    "an address that cannot be read is refused");
 	END_SET("reply-to");
 
+	START_SET("remove attachments");
+	NSData *pdf = [@"%PDF-1.4 not really a document" dataUsingEncoding: NSUTF8StringEncoding];
+	NSArray *files = [NSArray arrayWithObjects:
+	    [[[MailAttachment alloc] initWithName: @"notes.pdf" type: @"application/pdf" data: pdf] autorelease],
+	    [[[MailAttachment alloc] initWithName: @"list.txt" type: @"text/plain"
+	        data: [@"eggs" dataUsingEncoding: NSUTF8StringEncoding]] autorelease], nil];
+	NSData *with = MailBuildMessageEx(@"ann@example.org", [NSArray arrayWithObject: @"bob@example.org"], nil, nil,
+	    @"Papers", @"Here they are", nil, nil, files, @"<papers@example.org>");
+	PASS([[[MailParsedMessage parseData: with preferPlainText: YES] attachments] count] == 2, "the message has two files");
+	NSArray *gone = nil;
+	NSData *without = MailMessageWithoutAttachments(with, &gone);
+	MailParsedMessage *wp = [MailParsedMessage parseData: without preferPlainText: YES];
+	PASS_EQUAL(gone, ([NSArray arrayWithObjects: @"notes.pdf", @"list.txt", nil]), "both files are named as taken out");
+	PASS([[wp attachments] count] == 0, "none is left");
+	PASS([[wp body] hasPrefix: @"Here they are"], "the text stays");
+	PASS([[wp body] rangeOfString: @"The attachment \"notes.pdf\" (30 bytes) was removed from this message."].location
+	    != NSNotFound, "a note says which file was there");
+	NSString *wtext = [[[NSString alloc] initWithData: without encoding: NSUTF8StringEncoding] autorelease];
+	PASS([wtext rangeOfString: @"Subject: Papers\r\n"].location != NSNotFound, "the headers stay");
+	PASS_EQUAL([wp messageId], @"<papers@example.org>", "and so does the Message-ID, which its color goes by");
+	PASS([without length] < [with length], "the message is smaller");
+	NSData *text = MailBuildMessage(@"ann@example.org", [NSArray arrayWithObject: @"bob@example.org"], nil, @"Hi", @"Hello", nil, nil);
+	PASS(MailMessageWithoutAttachments(text, &gone) == nil && gone == nil, "a message without files is left alone");
+	const char lone[] = "Content-Type: application/pdf; name=a.pdf\r\nContent-Disposition: attachment; filename=a.pdf\r\n\r\nxx\r\n";
+	PASS(MailMessageWithoutAttachments([NSData dataWithBytes: lone length: strlen(lone)], NULL) == nil,
+	    "a message that is only a file keeps it");
+	END_SET("remove attachments");
+
 	START_SET("text encoding");
 	/* KOI8-R bytes of a Russian greeting, the message saying Latin 1 */
 	const char koi[] = "Content-Type: text/plain; charset=iso-8859-1\r\n\r\n\xf0\xd2\xc9\xd7\xc5\xd4\r\n";
