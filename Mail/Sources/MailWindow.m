@@ -41,6 +41,97 @@
 }
 @end
 
+/* the list's pane: while searching, a scope bar over the list says where and in what to look */
+#define SCOPE_H 26
+@interface MailListPane : NSView
+{
+	NSView *bar, *content;
+}
+- (id) initWithFrame: (NSRect)f bar: (NSView *)b content: (NSView *)c;
+- (void) setShowsBar: (BOOL)shows;
+@end
+@implementation MailListPane
+- (id) initWithFrame: (NSRect)f bar: (NSView *)b content: (NSView *)c
+{
+	if ((self = [super initWithFrame: f]) != nil) {
+		bar = b;
+		content = c;
+		[self addSubview: content];
+		[self addSubview: bar];
+		[bar setHidden: YES];
+		/* the override below lays the bar and the list out, not their masks */
+		[self setAutoresizesSubviews: YES];
+		[self resizeSubviewsWithOldSize: f.size];
+	}
+	return self;
+}
+- (void) resizeSubviewsWithOldSize: (NSSize)old
+{
+	NSRect b = [self bounds];
+	CGFloat top = [bar isHidden] ? 0 : SCOPE_H;
+	[bar setFrame: NSMakeRect(0, NSHeight(b) - SCOPE_H, NSWidth(b), SCOPE_H)];
+	[content setFrame: NSMakeRect(0, 0, NSWidth(b), NSHeight(b) - top)];
+}
+- (void) setShowsBar: (BOOL)shows
+{
+	if ([bar isHidden] == !shows) {
+		return;
+	}
+	[bar setHidden: !shows];
+	[self resizeSubviewsWithOldSize: [self bounds].size];
+	[self setNeedsDisplay: YES];
+}
+@end
+
+/* the scope bar: a light gradient over a hairline, as the bars across the top of a search's results were */
+@interface MailScopeBar : NSView
+@end
+@implementation MailScopeBar
+- (void) drawRect: (NSRect)r
+{
+	NSRect b = [self bounds];
+	NSGradient *g = [[[NSGradient alloc] initWithStartingColor: [NSColor colorWithCalibratedWhite: 0.93 alpha: 1]
+	    endingColor: [NSColor colorWithCalibratedWhite: 0.84 alpha: 1]] autorelease];
+	[g drawInRect: b angle: 270];
+	[[NSColor colorWithCalibratedWhite: 0.62 alpha: 1] set];
+	NSRectFill(NSMakeRect(0, 0, NSWidth(b), 1));
+}
+- (BOOL) isFlipped { return NO; }
+@end
+
+/* the field each segment of the scope bar's second control narrows to (nil: the entire message) */
+static NSString *
+scope_field(NSInteger segment)
+{
+	switch (segment) {
+	case 1: return @"from";
+	case 2: return @"to";
+	case 3: return @"subject";
+	default: return nil;
+	}
+}
+
+static NSSegmentedControl *
+scope_control(NSArray *labels, id target, SEL action)
+{
+	NSSegmentedControl *c = [[[NSSegmentedControl alloc] initWithFrame: NSZeroRect] autorelease];
+	NSUInteger i;
+	[[c cell] setControlSize: NSSmallControlSize];
+	[c setFont: [NSFont systemFontOfSize: [NSFont smallSystemFontSize]]];
+	[c setSegmentCount: [labels count]];
+	for (i = 0; i < [labels count]; i++) {
+		NSString *l = [labels objectAtIndex: i];
+		[c setLabel: l forSegment: i];
+		[c setWidth: [l sizeWithAttributes: [NSDictionary dictionaryWithObject: [c font] forKey: NSFontAttributeName]].width + 18
+		    forSegment: i];
+	}
+	[c setSelectedSegment: 0];
+	[c setTarget: target];
+	[c setAction: action];
+	[c sizeToFit];
+	return c;
+}
+
 /* a glyph button of the bar under the mailboxes; its menu comes up under it on a press */
 static NSButton *
 bar_button(NSString *icon, NSString *tip, CGFloat x, id target, SEL action)
@@ -240,6 +331,13 @@ scroller_for(NSTableView *t, NSRect r)
 	childRows = [[NSMutableSet alloc] init];
 	stickyRows = [[NSMutableSet alloc] init];
 	listScroll = [scroller_for(list, NSMakeRect(0, 0, LIST_W, h)) retain];
+	scopeBar = [[MailScopeBar alloc] initWithFrame: NSMakeRect(0, 0, LIST_W, SCOPE_H)];
+	scopeWhere = [scope_control([NSArray arrayWithObjects: @"All Mailboxes", @"Inbox", nil], self, @selector(changeScope:)) retain];
+	scopeField = [scope_control([NSArray arrayWithObjects: @"Entire Message", @"From", @"To", @"Subject", nil], self,
+	    @selector(changeScope:)) retain];
+	[scopeBar addSubview: scopeWhere];
+	[scopeBar addSubview: scopeField];
+	listPane = [[MailListPane alloc] initWithFrame: NSMakeRect(0, 0, LIST_W, h) bar: scopeBar content: listScroll];
 
 	/* pane 3: the message */
 	messageView = [[MailMessageView alloc] initWithFrame: NSMakeRect(0, 0, NSWidth(b) - SIDEBAR_W - LIST_W - 2, h)];
@@ -280,6 +378,7 @@ scroller_for(NSTableView *t, NSRect r)
 	[stickyRows release];
 	[undo release]; [undoBar release]; [undoLabel release]; [sidebarScroll release];
 	[outerSplit release]; [innerSplit release]; [sidebarPane release]; [listScroll release]; [columnCell release];
+	[listPane release]; [scopeBar release]; [scopeWhere release]; [scopeField release];
 	[listHeader release]; [sortKey release];
 	[super dealloc];
 }
@@ -458,25 +557,25 @@ sort_indicator(BOOL ascending)
 	CGFloat sideW = [[outerSplit subviews] count] ? NSWidth([sidebarPane frame]) : SIDEBAR_W;
 	classic = useClassic;
 	[sidebarPane retain];
-	[listScroll retain];
+	[listPane retain];
 	[messageView retain];
 	[sidebarPane removeFromSuperview];
-	[listScroll removeFromSuperview];
+	[listPane removeFromSuperview];
 	[messageView removeFromSuperview];
 	[innerSplit removeFromSuperview];
 	[outerSplit addSubview: sidebarPane];
 	if (classic) {
-		[innerSplit addSubview: listScroll];
+		[innerSplit addSubview: listPane];
 		[innerSplit addSubview: messageView];
 		[outerSplit addSubview: innerSplit];
 	} else {
 		/* beside the message the list has its own width again, not the classic one across the window */
-		[listScroll setFrameSize: NSMakeSize(LIST_W, NSHeight([outerSplit bounds]))];
-		[outerSplit addSubview: listScroll];
+		[listPane setFrameSize: NSMakeSize(LIST_W, NSHeight([outerSplit bounds]))];
+		[outerSplit addSubview: listPane];
 		[outerSplit addSubview: messageView];
 	}
 	[sidebarPane release];
-	[listScroll release];
+	[listPane release];
 	[messageView release];
 	[sidebarPane setFrameSize: NSMakeSize(sideW, NSHeight([outerSplit bounds]))];
 	[self configureList];
@@ -770,7 +869,8 @@ sort_indicator(BOOL ascending)
 		return;
 	}
 	if (searchText != nil) {
-		[window setTitle: [NSString stringWithFormat: @"%@ - %lu found for “%@”", [current displayName],
+		NSString *where = searchEverywhere && [current mbid] > MailSavedSearchBase ? @"All Mailboxes" : [current displayName];
+		[window setTitle: [NSString stringWithFormat: @"%@ - %lu found for “%@”", where,
 		    (unsigned long)[messages count], searchText]];
 		return;
 	}
@@ -822,7 +922,7 @@ sort_indicator(BOOL ascending)
 	if ([current mbid] == MailFollowUpID)
 		return [self sorted: [store messagesWithMessageIDs: [[MailLater shared] dueFollowUps]]];
 	if ([current mbid] <= MailSavedSearchBase) {	/* a saved search, narrowed by the search field */
-		NSString *q = searchText ? [NSString stringWithFormat: @"%@ %@", [current name], searchText] : [current name];
+		NSString *q = searchText ? [NSString stringWithFormat: @"%@ %@", [current name], [self effectiveSearch]] : [current name];
 		return [self sorted: [store searchMailbox: MailEverywhereID text: q alsoUids: nil limit: LIST_LIMIT]];
 	}
 	if ([current mbid] == MailUnreadID && searchText == nil) {
@@ -847,8 +947,12 @@ sort_indicator(BOOL ascending)
 			[stickyRows addObject: [NSNumber numberWithLongLong: [um rowid]]];
 		return r;
 	}
-	if (searchText != nil)
-		return [self sorted: [store searchMailbox: [current mbid] text: searchText alsoUids: serverHits limit: LIST_LIMIT]];
+	if (searchText != nil) {
+		if (searchEverywhere) {
+			return [self sorted: [store searchMailbox: MailEverywhereID text: [self effectiveSearch] alsoUids: nil limit: LIST_LIMIT]];
+		}
+		return [self sorted: [store searchMailbox: [current mbid] text: [self effectiveSearch] alsoUids: serverHits limit: LIST_LIMIT]];
+	}
 	if (![self showsConversations])
 		return [self sorted: [store messagesInMailbox: [current mbid] limit: LIST_LIMIT]];
 	NSArray *heads = [self sorted: [store conversationsInMailbox: [current mbid] limit: LIST_LIMIT]];
@@ -946,6 +1050,8 @@ sort_indicator(BOOL ascending)
 		DESTROY(serverHits);
 		[searchField setStringValue: @""];
 	}
+	searchEverywhere = NO;
+	[self updateScopeBar];
 	loadingOlder = NO;
 	[self updateColumnTitles];
 	[list deselectAll: nil];
@@ -1096,6 +1202,7 @@ sort_indicator(BOOL ascending)
 	if ([q length] == 0 || current == nil) {
 		DESTROY(searchText);
 		DESTROY(serverHits);
+		[self updateScopeBar];
 		[self reloadMessages];
 		[self statusChanged: nil];
 		return;
@@ -1103,19 +1210,63 @@ sort_indicator(BOOL ascending)
 	if (![q isEqualToString: searchText])
 		DESTROY(serverHits);
 	ASSIGN(searchText, q);
+	[self updateScopeBar];
 	DESTROY(expanded);
 	[self reloadMessages];
 	[list scrollRowToVisible: 0];
 	[self performSelector: @selector(searchServer) withObject: nil afterDelay: 0.8];
 }
 
+/* the search as the scope bar narrows it */
+- (NSString *) effectiveSearch
+{
+	return MailScopedSearch(searchText, scope_field([scopeField selectedSegment]));
+}
+
+/* shows the scope bar while searching, its first control naming the mailbox searched */
+- (void) updateScopeBar
+{
+	BOOL shows = searchText != nil && current != nil && [current mbid] != MailOutboxID && [current mbid] != MailFollowUpID;
+	if (shows) {
+		/* a smart mailbox already looks everywhere */
+		BOOL saved = [current mbid] <= MailSavedSearchBase;
+		[scopeWhere setLabel: [current displayName] forSegment: 1];
+		[scopeWhere setWidth: [[current displayName] sizeWithAttributes: [NSDictionary dictionaryWithObject: [scopeWhere font]
+		    forKey: NSFontAttributeName]].width + 18 forSegment: 1];
+		[scopeWhere sizeToFit];
+		[scopeWhere setSelectedSegment: (searchEverywhere || saved) ? 0 : 1];
+		[scopeWhere setEnabled: !saved];
+		NSSize ws = [scopeWhere frame].size, fs = [scopeField frame].size;
+		CGFloat y = floor((SCOPE_H - ws.height) / 2) + 1;
+		[scopeWhere setFrameOrigin: NSMakePoint(8, y)];
+		[scopeField setFrameOrigin: NSMakePoint(8 + ws.width + 12, floor((SCOPE_H - fs.height) / 2) + 1)];
+		[scopeBar setNeedsDisplay: YES];
+	}
+	[(MailListPane *)listPane setShowsBar: shows];
+}
+
+- (void) changeScope: (id)sender
+{
+	if (sender == scopeWhere) {
+		searchEverywhere = [scopeWhere selectedSegment] == 0;
+	}
+	searchGeneration++;
+	DESTROY(serverHits);
+	DESTROY(expanded);
+	[self reloadMessages];
+	[list scrollRowToVisible: 0];
+	[NSObject cancelPreviousPerformRequestsWithTarget: self selector: @selector(searchServer) object: nil];
+	[self searchServer];
+}
+
 /* the server's matches, which also finds mail older than what was synced */
 - (void) searchServer
 {
-	if (searchText == nil || current == nil || [self showingAllInboxes])	/* All Inboxes: what is here */
+	/* All Inboxes and a search of every mailbox: what is here */
+	if (searchText == nil || current == nil || [self showingAllInboxes] || searchEverywhere || [current isVirtual])
 		return;
 	unsigned gen = searchGeneration;
-	NSString *q = [[searchText copy] autorelease];
+	NSString *q = [self effectiveSearch];
 	[statusField setStringValue: @"Searching the server…"];
 	[[self currentSession] searchServer: q inMailbox: current completion: ^(NSArray *uids, NSString *err) {
 		if (gen != searchGeneration)
@@ -2206,7 +2357,8 @@ sort_indicator(BOOL ascending)
 {
 	if (searchText == nil)
 		return;
-	NSString *q = [current mbid] <= MailSavedSearchBase ? [NSString stringWithFormat: @"%@ %@", [current name], searchText] : searchText;
+	NSString *q = [current mbid] <= MailSavedSearchBase ? [NSString stringWithFormat: @"%@ %@", [current name], [self effectiveSearch]]
+	    : [self effectiveSearch];
 	NSString *name = MailAskString(@"Save Search", @"Name of the smart mailbox:", searchText, @"Save");
 	if (name == nil)
 		return;

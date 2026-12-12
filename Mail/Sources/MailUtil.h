@@ -41,6 +41,9 @@ NSString *MailByteSize(unsigned long long n);
  * before:YYYY-MM-DD, after:YYYY-MM-DD ("quotes" for values with spaces). Keys: Words, From, To, Subject (arrays of
  * strings), Attachment, Unread, Read, Flagged (YES when given), Before, After (NSDate, the start of that day). */
 NSDictionary *MailParseSearch(NSString *text);
+/* the search narrowed to one field by the scope bar ("from", "to", "subject"; nil: the entire message): each free word,
+ * or quoted phrase, as field:word; filters typed by hand stay */
+NSString *MailScopedSearch(NSString *text, NSString *field);
 
 /* A mailto: URL (RFC 6068) as {To, Cc, Bcc, Subject, Body}: the address part and its ?query, decoded. */
 NSDictionary *MailParseMailto(NSString *url);

@@ -38,6 +38,10 @@
 	NSSplitView *outerSplit, *innerSplit;
 	NSView *sidebarPane;
 	NSScrollView *listScroll;
+	NSView *listPane;		/* the scope bar over the list while searching */
+	NSView *scopeBar;
+	NSSegmentedControl *scopeWhere, *scopeField;
+	BOOL searchEverywhere;
 	MailColumnCell *columnCell;
 	NSTableHeaderView *listHeader;
 	NSString *sortKey;		/* a MailSort key */

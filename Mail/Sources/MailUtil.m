@@ -454,6 +454,38 @@ MailParseMailto(NSString *url)
 	return r;
 }
 
+NSString *
+MailScopedSearch(NSString *text, NSString *field)
+{
+	NSString *t = [text stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]];
+	if ([field length] == 0) {
+		return t;
+	}
+	NSMutableArray *out = [NSMutableArray array];
+	NSUInteger i = 0, n = [t length];
+	while (i < n) {
+		while (i < n && [t characterAtIndex: i] == ' ') {
+			i++;
+		}
+		if (i >= n) {
+			break;
+		}
+		/* a token as MailParseSearch reads it: up to a space outside quotes */
+		NSUInteger start = i;
+		BOOL quoted = NO;
+		while (i < n && (quoted || [t characterAtIndex: i] != ' ')) {
+			if ([t characterAtIndex: i++] == '"') {
+				quoted = !quoted;
+			}
+		}
+		NSString *tok = [t substringWithRange: NSMakeRange(start, i - start)];
+		NSRange colon = [tok rangeOfString: @":"];
+		BOOL filter = colon.location != NSNotFound && ![tok hasPrefix: @"\""];
+		[out addObject: filter ? tok : [NSString stringWithFormat: @"%@:%@", field, tok]];
+	}
+	return [out componentsJoinedByString: @" "];
+}
+
 NSDictionary *
 MailParseSearch(NSString *text)
 {

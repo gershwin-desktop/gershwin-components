@@ -193,7 +193,8 @@ to the SYSTEM domain unless noted.
   message file renamed under its reader), `t_MailDates` (list and header
   dates in the user's locale; run with `LANG=en_US.UTF-8`) and
   `t_MailAccount` (Gmail setup: servers, app passwords, refused logins),
-  `t_MailSort` (the orders of the list's columns) and `t_MailNotify` (the
+  `t_MailSort` (the orders of the list's columns), `t_MailSearch` (a search
+  narrowed by the scope bar) and `t_MailNotify` (the
   new mail notification's D-Bus messages, written without libdbus):
   `gmake`, then
   run each `./obj/t_*`, headless. It builds the vendored libetpan again
