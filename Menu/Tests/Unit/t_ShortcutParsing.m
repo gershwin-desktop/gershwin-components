@@ -74,6 +74,20 @@ int main(void)
   PASS_EQUAL(KeyFor(@"<Shift>F10"), @"F10", "Shift plus function key keeps the key");
   PASS(ModsFor(@"<Shift>F10") == NSShiftKeyMask, "Shift plus function key keeps Shift");
 
+  /* D-Bus menus (Chromium and other com.canonical.dbusmenu programs) send
+     the shortcut as lists of key names, one list per key combination. */
+  NSString *combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @"t" ] ]];
+  PASS_EQUAL(KeyFor(combo), @"t", "a D-Bus menu's Control+T keeps the letter");
+  PASS(ModsFor(combo) == NSControlKeyMask, "a D-Bus menu's Control+T keeps Control");
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @"Shift", @"n" ] ]];
+  PASS_EQUAL(KeyFor(combo), @"n", "a D-Bus menu's Control+Shift+N keeps the letter");
+  PASS(ModsFor(combo) == (NSControlKeyMask | NSShiftKeyMask),
+       "a D-Bus menu's Control+Shift+N keeps both modifiers");
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @"w" ], @[ @"Control", @"F4" ] ]];
+  PASS_EQUAL(KeyFor(combo), @"w", "of two combinations the first is shown");
+  PASS([DBusMenuShortcutParser parseShortcutArray: @[]] == nil,
+       "an empty D-Bus shortcut is none");
+
   END_SET("gtk accelerator key names");
 
   START_SET("localized gtk accelerator labels");
