@@ -55,6 +55,86 @@ NSString * const ABPersonViewDidChangePersonNotification = @"ABPersonViewDidChan
 @implementation ABPVImageView
 @end
 
+/* Large Type: a phone number across the screen, to read from across the room; any key or click
+ * takes it away */
+@interface ABLargeTypeView : NSView
+@property (nonatomic, copy) NSString *text;
+@property (nonatomic, strong) NSFont *font;
+@end
+
+@implementation ABLargeTypeView
+- (void)drawRect:(NSRect)rect
+{
+	[[NSColor clearColor] set];
+	NSRectFill(rect);
+	[[NSColor colorWithCalibratedWhite: 0.1 alpha: 0.85] set];
+	[[NSBezierPath bezierPathWithRoundedRect: [self bounds] xRadius: 24 yRadius: 24] fill];
+	NSDictionary *attrs = @{ NSFontAttributeName: self.font, NSForegroundColorAttributeName: [NSColor whiteColor] };
+	NSSize size = [self.text sizeWithAttributes: attrs];
+	NSRect b = [self bounds];
+	[self.text drawAtPoint: NSMakePoint(NSMidX(b) - size.width / 2, NSMidY(b) - size.height / 2) withAttributes: attrs];
+}
+
+- (void)mouseDown:(NSEvent *)event
+{
+	[[self window] orderOut: nil];
+}
+@end
+
+@interface ABLargeTypeWindow : NSWindow
+@end
+
+@implementation ABLargeTypeWindow
+- (BOOL)canBecomeKeyWindow
+{
+	return YES;
+}
+
+- (void)keyDown:(NSEvent *)event
+{
+	[self orderOut: nil];
+}
+
+- (void)resignKeyWindow
+{
+	[super resignKeyWindow];
+	[self orderOut: nil];
+}
+@end
+
+static void show_large_type(NSString *text)
+{
+	static ABLargeTypeWindow *window;
+	NSRect screen = [[NSScreen mainScreen] frame];
+	/* as large as fits nine tenths of the screen's width */
+	CGFloat size = 200;
+	NSFont *font = [NSFont boldSystemFontOfSize: size];
+	CGFloat w = [text sizeWithAttributes: @{ NSFontAttributeName: font }].width;
+	if (w > screen.size.width * 0.85) {
+		size = floor(size * screen.size.width * 0.85 / w);
+		font = [NSFont boldSystemFontOfSize: size];
+	}
+	NSSize textSize = [text sizeWithAttributes: @{ NSFontAttributeName: font }];
+	NSRect frame = NSMakeRect(0, 0, textSize.width + 80, textSize.height + 60);
+	frame.origin = NSMakePoint(NSMidX(screen) - frame.size.width / 2, NSMidY(screen) - frame.size.height / 2);
+	if (window == nil) {
+		window = [[ABLargeTypeWindow alloc] initWithContentRect: frame styleMask: NSBorderlessWindowMask
+			backing: NSBackingStoreBuffered defer: NO];
+		[window setOpaque: NO];
+		[window setBackgroundColor: [NSColor clearColor]];
+		[window setLevel: NSStatusWindowLevel];
+		[window setReleasedWhenClosed: NO];
+		[window setContentView: [[ABLargeTypeView alloc] initWithFrame: NSMakeRect(0, 0, frame.size.width,
+			frame.size.height)]];
+	}
+	[window setFrame: frame display: NO];
+	ABLargeTypeView *v = (ABLargeTypeView *)[window contentView];
+	v.text = text;
+	v.font = font;
+	[v setNeedsDisplay: YES];
+	[window makeKeyAndOrderFront: nil];
+}
+
 static NSArray *action_plugins(void)
 {
 	static NSMutableArray *plugins;
@@ -902,6 +982,11 @@ static NSDate *date_from_text(NSString *text)
 		[i setRepresentedObject: value];
 		[i setTarget: self];
 	}
+	if ([property isEqualToString: kABPhoneProperty]) {
+		NSMenuItem *i = (NSMenuItem *)[menu addItemWithTitle: @"Large Type" action: @selector(largeType:) keyEquivalent: @""];
+		[i setRepresentedObject: value];
+		[i setTarget: self];
+	}
 	if ([property isEqualToString: kABURLsProperty] || [property isEqualToString: kABSocialProfileProperty]) {
 		NSString *url = [value isKindOfClass: [NSDictionary class]] ? value[kABSocialProfileURLKey] : value;
 		NSMenuItem *i = (NSMenuItem *)[menu addItemWithTitle: @"Open URL" action: @selector(openURL:) keyEquivalent: @""];
@@ -932,6 +1017,13 @@ static NSDate *date_from_text(NSString *text)
 	[copy setTarget: self];
 	[menu setAutoenablesItems: NO];
 	[NSMenu popUpContextMenu: menu withEvent: [NSApp currentEvent] forView: sender];
+}
+
+- (void)largeType:(NSMenuItem *)item
+{
+	if ([[item representedObject] isKindOfClass: [NSString class]]) {
+		show_large_type([item representedObject]);
+	}
 }
 
 - (void)sendEmail:(NSMenuItem *)item
