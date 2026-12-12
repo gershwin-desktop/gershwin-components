@@ -36,6 +36,9 @@ NSString *MailLongDate(NSDate *d);
 NSString *MailColumnDate(NSDate *d);
 /* "12 KB" */
 NSString *MailByteSize(unsigned long long n);
+/* the signatures of Preferences > Signatures, in their order: each a dictionary of Name and Text */
+NSArray *MailSignatures(void);
+void MailSetSignatures(NSArray *signatures);
 
 /* A search as typed: free words and from:, to:, subject:, has:attachment, is:unread, is:read, is:flagged,
  * before:YYYY-MM-DD, after:YYYY-MM-DD ("quotes" for values with spaces). Keys: Words, From, To, Subject (arrays of

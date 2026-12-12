@@ -33,9 +33,10 @@ works with any IMAP and SMTP account.
   (Window > Previous Recipients lists everyone you wrote to and takes people
   off the list), attachments, Undo Send, Send Later, Remind Me If No Reply,
   Paste As Quotation, Forward as Attachment, Redirect, Send Again for a sent
-  message, a Reply-To address (View > Reply-To Address Field), and an Outbox
-  on disk, so mail written offline is sent when it can be. Drafts are saved
-  on the server.
+  message, a Reply-To address (View > Reply-To Address Field), signatures
+  to choose beside From (each account's own, and those of Preferences >
+  Signatures), and an Outbox on disk, so mail written offline is sent when
+  it can be. Drafts are saved on the server.
 - **Organizing**: Archive, Delete, Flag, Junk, Move (and Move Again), Snooze,
   Undo, Remove Attachments (the files deleted from the server, a note left
   in their place), colors for messages (Message > Color, kept on this
@@ -109,14 +110,15 @@ Otherwise, or to use other clients, set client IDs you register yourself
 
 ## Preferences and defaults
 
-Mail > Preferences has six panes: General (how often every folder is
+Mail > Preferences has seven panes: General (how often every folder is
 checked, the sound new mail plays, whether new mail shows on the desktop,
 how far back a mailbox is first fetched), Accounts, Rules, Fonts & Colors
 (the sizes of the list's and the message's text, a fixed-width font,
 colored quotes), Viewing (the layout, conversations, plain text) and
 Composing (rich or plain text, the Undo Send delay, spelling as you type,
-a Bcc to yourself, quoting the message replied to). Every choice applies at
-once. Window > Activity shows what each account is doing, when it last
+a Bcc to yourself, quoting the message replied to) and Signatures (named
+signatures; a message starts with the one last chosen for its account).
+Every choice applies at once. Window > Activity shows what each account is doing, when it last
 checked and what went wrong.
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:

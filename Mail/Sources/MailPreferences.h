@@ -5,7 +5,8 @@
  * MailPreferences: Mail > Preferences, one window whose toolbar picks a pane:
  * General (how often mail is checked, the new mail sound, how far back a
  * mailbox is first fetched), Accounts and Rules (the lists that were windows
- * of their own), Viewing and Composing.  Every choice takes effect at once and
+ * of their own), Viewing, Composing and Signatures (named signatures to choose
+ * from in a message, next to From).  Every choice takes effect at once and
  * is kept in the application's defaults.
  */
 #import <AppKit/AppKit.h>
@@ -17,6 +18,7 @@ extern NSString *const MailPrefsRules;
 extern NSString *const MailPrefsFonts;
 extern NSString *const MailPrefsViewing;
 extern NSString *const MailPrefsComposing;
+extern NSString *const MailPrefsSignatures;
 
 /* posted when a choice the open windows show changes; the userInfo's "Key" is the defaults key */
 extern NSString *const MailPreferencesChanged;
@@ -38,6 +40,11 @@ extern NSString *const MailPreferencesChanged;
 	NSButton *conversationsBox, *plainBox, *spellingBox, *notifyBox, *fixedBox, *quotesBox;
 	NSButton *bccMyselfBox, *quoteOriginalBox;
 	NSPopUpButton *listSizePopup, *messageSizePopup;
+	NSMutableArray *signatures;	/* the Signatures pane's: mutable dictionaries of Name and Text */
+	NSTableView *signatureTable;
+	NSTextView *signatureText;
+	NSButton *removeSignatureButton;
+	BOOL renamingSignature;		/* a name was just typed: the row stays chosen */
 }
 - (id) initWithOwner: (id)o;
 - (void) showPane: (NSString *)identifier;

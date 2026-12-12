@@ -265,6 +265,26 @@ MailLongDate(NSDate *d)
 	    [formatter(NSDateFormatterNoStyle, NSDateFormatterShortStyle) stringFromDate: d]];
 }
 
+NSArray *
+MailSignatures(void)
+{
+	NSMutableArray *r = [NSMutableArray array];
+	NSEnumerator *e = [[[NSUserDefaults standardUserDefaults] arrayForKey: @"MailSignatures"] objectEnumerator];
+	NSDictionary *d;
+	while ((d = [e nextObject]) != nil) {
+		if ([d isKindOfClass: [NSDictionary class]] && [[d objectForKey: @"Name"] isKindOfClass: [NSString class]]) {
+			[r addObject: d];
+		}
+	}
+	return r;
+}
+
+void
+MailSetSignatures(NSArray *signatures)
+{
+	[[NSUserDefaults standardUserDefaults] setObject: signatures forKey: @"MailSignatures"];
+}
+
 NSString *
 MailByteSize(unsigned long long n)
 {

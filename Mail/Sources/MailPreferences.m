@@ -5,6 +5,7 @@
 #import "MailPreferences.h"
 #import "MailViews.h"
 #import "MailStore.h"
+#import "MailUtil.h"
 #import "AppearanceMetrics.h"
 #include "MailNotify.h"
 #include <dispatch/dispatch.h>
@@ -15,6 +16,7 @@ NSString *const MailPrefsRules = @"Rules";
 NSString *const MailPrefsViewing = @"Viewing";
 NSString *const MailPrefsComposing = @"Composing";
 NSString *const MailPrefsFonts = @"Fonts & Colors";
+NSString *const MailPrefsSignatures = @"Signatures";
 NSString *const MailPreferencesChanged = @"MailPreferencesChanged";
 
 #define PREFS_W 560.0		/* every pane is as wide, so only the height changes between them */
@@ -205,6 +207,7 @@ form_note(NSView *v, NSString *text, CGFloat y)
 - (void) dealloc
 {
 	[window release]; [panes release]; [shown release];
+	[signatures release]; [signatureTable release]; [signatureText release]; [removeSignatureButton release];
 	[super dealloc];
 }
 
@@ -213,7 +216,7 @@ form_note(NSView *v, NSString *text, CGFloat y)
 - (NSArray *) paneIdentifiers
 {
 	return [NSArray arrayWithObjects: MailPrefsGeneral, MailPrefsAccounts, MailPrefsRules, MailPrefsFonts,
-	    MailPrefsViewing, MailPrefsComposing, nil];
+	    MailPrefsViewing, MailPrefsComposing, MailPrefsSignatures, nil];
 }
 
 - (NSArray *) toolbarAllowedItemIdentifiers: (NSToolbar *)t { return [self paneIdentifiers]; }
@@ -409,6 +412,163 @@ fit_pane(NSView *v)
 	return v;
 }
 
+/* the named signatures on the left, the chosen one's text on the right, Add and Remove under the list */
+- (NSView *) signaturesPane
+{
+	const CGFloat H = 320, side = METRICS_CONTENT_SIDE_MARGIN, listW = 170;
+	const CGFloat by = METRICS_CONTENT_BOTTOM_MARGIN, listY = by + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+	const CGFloat hintY = H - METRICS_CONTENT_TOP_MARGIN - 18;
+	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
+	signatures = [[NSMutableArray alloc] init];
+	NSEnumerator *e = [MailSignatures() objectEnumerator];
+	NSDictionary *d;
+	while ((d = [e nextObject]) != nil) {
+		[signatures addObject: [[d mutableCopy] autorelease]];
+	}
+	NSTextField *hint = [[[NSTextField alloc] initWithFrame: NSMakeRect(side, hintY, PREFS_W - 2 * side, 18)] autorelease];
+	[hint setStringValue: @"Choose a signature in a message, beside From. An account's own signature comes first."];
+	[hint setEditable: NO];
+	[hint setSelectable: NO];
+	[hint setBezeled: NO];
+	[hint setDrawsBackground: NO];
+	[hint setFont: METRICS_FONT_SYSTEM_REGULAR_11];
+	[hint setTextColor: [NSColor colorWithCalibratedWhite: 0.45 alpha: 1]];
+	[v addSubview: hint];
+	CGFloat listH = hintY - METRICS_SPACE_8 - listY;
+	NSScrollView *ls = [[[NSScrollView alloc] initWithFrame: NSMakeRect(side, listY, listW, listH)] autorelease];
+	[ls setHasVerticalScroller: YES];
+	[ls setBorderType: NSBezelBorder];
+	signatureTable = [[NSTableView alloc] initWithFrame: NSMakeRect(0, 0, [ls contentSize].width, [ls contentSize].height)];
+	NSTableColumn *name = [[[NSTableColumn alloc] initWithIdentifier: @"Name"] autorelease];
+	[[name headerCell] setStringValue: @"Name"];
+	[name setWidth: [ls contentSize].width - 4];
+	[name setEditable: YES];
+	[signatureTable addTableColumn: name];
+	[signatureTable setRowHeight: 22];
+	[signatureTable setDataSource: (id)self];
+	[signatureTable setDelegate: (id)self];
+	[ls setDocumentView: signatureTable];
+	[v addSubview: ls];
+	CGFloat tx = side + listW + METRICS_SPACE_12;
+	NSScrollView *ts = [[[NSScrollView alloc] initWithFrame: NSMakeRect(tx, listY, PREFS_W - side - tx, listH)] autorelease];
+	[ts setHasVerticalScroller: YES];
+	[ts setBorderType: NSBezelBorder];
+	signatureText = [[NSTextView alloc] initWithFrame: NSMakeRect(0, 0, [ts contentSize].width, [ts contentSize].height)];
+	[signatureText setRichText: NO];
+	[signatureText setFont: METRICS_FONT_SYSTEM_REGULAR_13];
+	[signatureText setTextContainerInset: NSMakeSize(4, 4)];
+	[signatureText setVerticallyResizable: YES];
+	[signatureText setAutoresizingMask: NSViewWidthSizable];
+	[signatureText setDelegate: (id)self];
+	[ts setDocumentView: signatureText];
+	[v addSubview: ts];
+	NSButton *add = MailPushButton(@"Add", self, @selector(addSignature:));
+	removeSignatureButton = [MailPushButton(@"Remove", self, @selector(removeSignature:)) retain];
+	[add setFrameOrigin: NSMakePoint(side, by)];
+	[removeSignatureButton setFrameOrigin: NSMakePoint(side + NSWidth([add frame]) + METRICS_BUTTON_HORIZ_INTERSPACE, by)];
+	[v addSubview: add];
+	[v addSubview: removeSignatureButton];
+	[signatureTable reloadData];
+	if ([signatures count]) {
+		[signatureTable selectRowIndexes: [NSIndexSet indexSetWithIndex: 0] byExtendingSelection: NO];
+	}
+	[self tableViewSelectionDidChange: nil];
+	return v;
+}
+
+- (void) saveSignatures
+{
+	MailSetSignatures(signatures);
+	[self changed: @"MailSignatures"];
+}
+
+- (NSInteger) numberOfRowsInTableView: (NSTableView *)t
+{
+	return (NSInteger)[signatures count];
+}
+
+- (id) tableView: (NSTableView *)t objectValueForTableColumn: (NSTableColumn *)c row: (NSInteger)r
+{
+	return r >= 0 && r < (NSInteger)[signatures count] ? [[signatures objectAtIndex: r] objectForKey: @"Name"] : nil;
+}
+
+/* a new name, typed in the list; an empty one keeps the old */
+- (void) tableView: (NSTableView *)t setObjectValue: (id)v forTableColumn: (NSTableColumn *)c row: (NSInteger)r
+{
+	NSString *n = [[v description] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	if (r < 0 || r >= (NSInteger)[signatures count] || [n length] == 0) {
+		return;
+	}
+	[[signatures objectAtIndex: r] setObject: n forKey: @"Name"];
+	[self saveSignatures];
+	/* Return then goes on to the next row (the first, after the last); the text beside would follow it */
+	renamingSignature = YES;
+	[self performSelector: @selector(renamedSignature) withObject: nil afterDelay: 0];
+}
+
+- (void) renamedSignature
+{
+	renamingSignature = NO;
+}
+
+- (BOOL) tableView: (NSTableView *)t shouldSelectRow: (NSInteger)r
+{
+	return !renamingSignature;
+}
+
+- (void) tableViewSelectionDidChange: (NSNotification *)n
+{
+	NSInteger r = [signatureTable selectedRow];
+	BOOL any = r >= 0 && r < (NSInteger)[signatures count];
+	NSString *text = any ? [[signatures objectAtIndex: r] objectForKey: @"Text"] : nil;
+	[signatureText setString: text ? text : @""];
+	[signatureText setEditable: any];
+	[signatureText setBackgroundColor: any ? [NSColor whiteColor] : [NSColor colorWithCalibratedWhite: 0.95 alpha: 1]];
+	[removeSignatureButton setEnabled: any];
+}
+
+/* the chosen signature keeps what is typed */
+- (void) textDidChange: (NSNotification *)n
+{
+	NSInteger r = [signatureTable selectedRow];
+	if ([n object] != signatureText || r < 0 || r >= (NSInteger)[signatures count]) {
+		return;
+	}
+	[[signatures objectAtIndex: r] setObject: [[[signatureText string] copy] autorelease] forKey: @"Text"];
+	[self saveSignatures];
+}
+
+/* a new signature, its name ready to be typed over */
+- (void) addSignature: (id)sender
+{
+	NSString *name = [NSString stringWithFormat: @"Signature %lu", (unsigned long)[signatures count] + 1];
+	[signatures addObject: [NSMutableDictionary dictionaryWithObjectsAndKeys: name, @"Name", @"", @"Text", nil]];
+	[self saveSignatures];
+	[signatureTable reloadData];
+	NSInteger r = (NSInteger)[signatures count] - 1;
+	[signatureTable selectRowIndexes: [NSIndexSet indexSetWithIndex: (NSUInteger)r] byExtendingSelection: NO];
+	/* choosing a row in code tells the delegate nothing */
+	[self tableViewSelectionDidChange: nil];
+	[signatureTable editColumn: 0 row: r withEvent: nil select: YES];
+	[[signatureTable currentEditor] selectAll: nil];
+}
+
+- (void) removeSignature: (id)sender
+{
+	NSInteger r = [signatureTable selectedRow];
+	if (r < 0 || r >= (NSInteger)[signatures count]) {
+		return;
+	}
+	[signatures removeObjectAtIndex: (NSUInteger)r];
+	[self saveSignatures];
+	[signatureTable reloadData];
+	if ([signatures count]) {
+		r = MIN(r, (NSInteger)[signatures count] - 1);
+		[signatureTable selectRowIndexes: [NSIndexSet indexSetWithIndex: (NSUInteger)r] byExtendingSelection: NO];
+	}
+	[self tableViewSelectionDidChange: nil];
+}
+
 - (NSView *) paneFor: (NSString *)ident
 {
 	NSView *v = [panes objectForKey: ident];
@@ -423,6 +583,8 @@ fit_pane(NSView *v)
 		v = fit_pane([self fontsPane]);
 	} else if ([ident isEqualToString: MailPrefsComposing]) {
 		v = fit_pane([self composingPane]);
+	} else if ([ident isEqualToString: MailPrefsSignatures]) {
+		v = [self signaturesPane];
 	} else if ([ident isEqualToString: MailPrefsAccounts]) {
 		v = [owner accountsPaneView];
 	} else if ([ident isEqualToString: MailPrefsRules]) {

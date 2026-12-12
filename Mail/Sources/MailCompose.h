@@ -21,6 +21,8 @@
 	MailSession *session;
 	NSArray *sessions;
 	NSPopUpButton *fromPopup;
+	NSPopUpButton *signaturePopup;	/* None, the account's signature, those of Preferences > Signatures */
+	NSTextField *signatureLabel;
 	NSTextField *toField, *ccField, *bccField, *subjectField;
 	NSTextField *replyToField, *replyToLabel;	/* View > Reply-To Address Field: hidden unless chosen or used */
 	NSTextView *bodyView;
@@ -34,6 +36,7 @@
 	NSString *draftId;		/* Message-ID of the copy in Drafts, nil before the first save */
 	NSTimer *autosave;
 	NSString *insertedSig;		/* the signature block put in the body, to swap when From changes */
+	NSString *afterSig;		/* what followed it (the quote of a reply), for one chosen later */
 	NSMutableDictionary *lastLengths;	/* per address field: its length at the last change */
 	BOOL sending, saving, dirty, closeAfterSave, sent;
 	BOOL rich;			/* the body is rich text (sent as HTML when it has formatting) */

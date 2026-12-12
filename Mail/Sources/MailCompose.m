@@ -291,8 +291,10 @@ quote(NSString *body)
 	subjectField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
 	y -= step;
 	label(cv, @"From:", NSMakeRect(lx, y + 2, lw, 18));
+	/* Signature: on the right of the same row, From taking what is left */
+	const CGFloat sigW = 150, sigLabelW = 70;
 	fromPopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(fx, y + (fh - METRICS_BUTTON_HEIGHT) / 2,
-	    MIN(360, W - fx - rm), METRICS_BUTTON_HEIGHT) pullsDown: NO];
+	    W - fx - rm - sigW - sigLabelW - METRICS_SPACE_8 * 2, METRICS_BUTTON_HEIGHT) pullsDown: NO];
 	NSEnumerator *e = [sessions objectEnumerator];
 	MailSession *ss;
 	/* every account's addresses, its aliases after it; the account's own address chosen */
@@ -310,8 +312,18 @@ quote(NSString *body)
 	}
 	[fromPopup setTarget: self];
 	[fromPopup setAction: @selector(fromChanged:)];
-	[fromPopup setAutoresizingMask: NSViewMinYMargin];
+	[fromPopup setAutoresizingMask: NSViewMinYMargin | NSViewWidthSizable];
 	[cv addSubview: fromPopup];
+	signatureLabel = [label(cv, @"Signature:", NSMakeRect(W - rm - sigW - METRICS_SPACE_8 - sigLabelW, y + 2, sigLabelW, 18)) retain];
+	[signatureLabel setAutoresizingMask: NSViewMinYMargin | NSViewMinXMargin];
+	signaturePopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(W - rm - sigW, y + (fh - METRICS_BUTTON_HEIGHT) / 2,
+	    sigW, METRICS_BUTTON_HEIGHT) pullsDown: NO];
+	[signaturePopup setTarget: self];
+	[signaturePopup setAction: @selector(signatureChanged:)];
+	[signaturePopup setAutoresizingMask: NSViewMinYMargin | NSViewMinXMargin];
+	[signaturePopup setRefusesFirstResponder: YES];
+	[cv addSubview: signaturePopup];
+	[self fillSignatures];
 	y -= METRICS_SPACE_12;
 	rule(cv, y, W);
 
@@ -374,11 +386,12 @@ quote(NSString *body)
 - (void) dealloc
 {
 	[window release]; [session release]; [sessions release]; [fromPopup release];
+	[signaturePopup release]; [signatureLabel release];
 	[toField release]; [ccField release]; [bccField release]; [subjectField release];
 	[replyToField release]; [replyToLabel release];
 	[bodyView release]; [sendButton release]; [original release]; [inReplyTo release]; [references release];
 	[attachButton release]; [attachBar release]; [attachments release]; [redirectRaw release]; [bodyScroll release]; [draftId release];
-	[insertedSig release]; [lastLengths release];
+	[insertedSig release]; [afterSig release]; [lastLengths release];
 	[autosave release];
 	[super dealloc];
 }
@@ -440,18 +453,50 @@ quote(NSString *body)
 
 /* ---- signatures ---- */
 
-/* "\n\n-- \nsignature" for the account, or "" */
-static NSString *
-signature_block(MailSession *s)
+/* the signatures From's account offers: None, its own (Accounts), then those of Preferences > Signatures; the one
+ * last chosen for the account is chosen again, else its own. Hidden while there is nothing but None. */
+- (void) fillSignatures
 {
-	NSString *sig = [[s account] signature];
+	MailAccount *a = [[self fromSession] account];
+	NSString *own = [a signature];
+	NSString *keep = [[[NSUserDefaults standardUserDefaults] dictionaryForKey: @"MailSignatureChoice"] objectForKey: [a identifier]];
+	[signaturePopup removeAllItems];
+	[signaturePopup addItemWithTitle: @"None"];
+	[[signaturePopup lastItem] setRepresentedObject: @""];
+	if ([own length]) {
+		[signaturePopup addItemWithTitle: @"Account Signature"];
+		[[signaturePopup lastItem] setRepresentedObject: own];
+		[signaturePopup selectItem: [signaturePopup lastItem]];
+	}
+	NSEnumerator *e = [MailSignatures() objectEnumerator];
+	NSDictionary *d;
+	while ((d = [e nextObject]) != nil) {
+		/* two of one name: the menu would merge them */
+		if ([signaturePopup indexOfItemWithTitle: [d objectForKey: @"Name"]] >= 0) {
+			continue;
+		}
+		[signaturePopup addItemWithTitle: [d objectForKey: @"Name"]];
+		[[signaturePopup lastItem] setRepresentedObject: [d objectForKey: @"Text"] ? [d objectForKey: @"Text"] : @""];
+	}
+	if (keep != nil && [signaturePopup indexOfItemWithTitle: keep] >= 0) {
+		[signaturePopup selectItemWithTitle: keep];
+	}
+	BOOL hide = [signaturePopup numberOfItems] < 2;
+	[signaturePopup setHidden: hide];
+	[signatureLabel setHidden: hide];
+}
+
+/* "\n\n-- \nsignature" for the signature chosen, or "" */
+- (NSString *) signatureBlock
+{
+	NSString *sig = [[signaturePopup selectedItem] representedObject];
 	return [sig length] ? [NSString stringWithFormat: @"\n\n-- \n%@", sig] : @"";
 }
 
-/* another From: its signature replaces the one in the body */
-- (void) fromChanged: (id)sender
+/* the signature chosen replaces the one in the body */
+- (void) swapSignature
 {
-	NSString *now = signature_block([self fromSession]);
+	NSString *now = [self signatureBlock];
 	NSString *body = [bodyView string];
 	NSRange r = [insertedSig length] ? [body rangeOfString: insertedSig] : NSMakeRange(NSNotFound, 0);
 	if (r.location != NSNotFound)
@@ -459,7 +504,41 @@ signature_block(MailSession *s)
 	else if ([now length] && [insertedSig length] == 0 && [[body stringByTrimmingCharactersInSet:
 	    [NSCharacterSet whitespaceAndNewlineCharacterSet]] length] == 0)
 		[bodyView setString: now];
+	else if ([now length] && [insertedSig length] == 0) {
+		/* none was there: it goes above the quote, else at the end */
+		NSRange q = [afterSig length] ? [body rangeOfString: afterSig options: NSBackwardsSearch] : NSMakeRange(NSNotFound, 0);
+		[bodyView replaceCharactersInRange: NSMakeRange(q.location != NSNotFound ? q.location : [body length], 0)
+		    withString: now];
+	}
 	ASSIGN(insertedSig, now);
+}
+
+/* the body: the signature chosen, then rest (the quote of a reply, or nothing) */
+- (void) setBodyWithSignatureBefore: (NSString *)rest
+{
+	ASSIGN(insertedSig, [self signatureBlock]);
+	ASSIGN(afterSig, rest);
+	[bodyView setString: [insertedSig stringByAppendingString: rest]];
+}
+
+/* another From: its account's signatures */
+- (void) fromChanged: (id)sender
+{
+	[self fillSignatures];
+	[self swapSignature];
+}
+
+/* kept for the account: its next message starts with it */
+- (void) signatureChanged: (id)sender
+{
+	NSString *ident = [[[self fromSession] account] identifier];
+	NSMutableDictionary *choice = [NSMutableDictionary dictionaryWithDictionary:
+	    [[NSUserDefaults standardUserDefaults] dictionaryForKey: @"MailSignatureChoice"]];
+	if (ident != nil) {
+		[choice setObject: [signaturePopup titleOfSelectedItem] forKey: ident];
+		[[NSUserDefaults standardUserDefaults] setObject: choice forKey: @"MailSignatureChoice"];
+	}
+	[self swapSignature];
 }
 
 /* ---- address completion ---- */
@@ -1110,8 +1189,7 @@ strip_list(NSString *l)
 	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: nil] autorelease];
 	if (to)
 		[c->toField setStringValue: to];
-	ASSIGN(c->insertedSig, signature_block([c fromSession]));
-	[c->bodyView setString: c->insertedSig];
+	[c setBodyWithSignatureBefore: @""];
 	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
 	[c bccMyselfIfChosen];
 	[c showFocusing: to ? (NSView *)c->subjectField : (NSView *)c->toField];
@@ -1234,8 +1312,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	NSString *body = !quoting ? @"" : [NSString stringWithFormat: @"\n\nOn %@, %@ wrote:\n\n%@\n", MailLongDate([m date]),
 	    [m sender], quote([([selection length] ? selection : [p body]) stringByTrimmingCharactersInSet:
 	        [NSCharacterSet whitespaceAndNewlineCharacterSet]])];
-	ASSIGN(c->insertedSig, signature_block(s));
-	[c->bodyView setString: [c->insertedSig stringByAppendingString: body]];
+	[c setBodyWithSignatureBefore: body];
 	[c bccMyselfIfChosen];
 	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
 	[c showFocusing: c->bodyView];
@@ -1248,15 +1325,14 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	[c->subjectField setStringValue: strip_prefix([m subject], @"Fwd:")];
 	[c->window setTitle: [c->subjectField stringValue]];
 	NSString *from = [[m fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [m fromName], [m fromAddr]] : [m fromAddr];
-	ASSIGN(c->insertedSig, signature_block(s));
-	NSMutableString *body = [NSMutableString stringWithFormat: @"%@\n\nBegin forwarded message:\n\n", c->insertedSig];
+	NSMutableString *body = [NSMutableString stringWithString: @"\n\nBegin forwarded message:\n\n"];
 	[body appendFormat: @"From: %@\n", from ? from : @""];
 	[body appendFormat: @"Subject: %@\n", [m subject] ? [m subject] : @""];
 	[body appendFormat: @"Date: %@\n", MailLongDate([m date])];
 	if ([[m to] length]) [body appendFormat: @"To: %@\n", [m to]];
 	if ([[m cc] length]) [body appendFormat: @"Cc: %@\n", [m cc]];
 	[body appendFormat: @"\n%@\n", [p body] ? [p body] : @""];
-	[c->bodyView setString: body];
+	[c setBodyWithSignatureBefore: body];
 	[c->attachments addObjectsFromArray: [p attachments]];	/* forwarded with the message */
 	[c layoutAttachments];
 	[c bccMyselfIfChosen];
@@ -1271,8 +1347,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	MailMessageInfo *first = [msgs count] ? [msgs objectAtIndex: 0] : nil;
 	[c->subjectField setStringValue: strip_prefix([first subject], @"Fwd:")];
 	[c->window setTitle: [c->subjectField stringValue]];
-	ASSIGN(c->insertedSig, signature_block(s));
-	[c->bodyView setString: c->insertedSig];
+	[c setBodyWithSignatureBefore: @""];
 	NSUInteger i;
 	for (i = 0; i < [msgs count] && i < [raws count]; i++) {
 		NSString *subject = [[msgs objectAtIndex: i] subject];
