@@ -1606,6 +1606,8 @@ sort_indicator(BOOL ascending)
 		return [self selectedMessage] != nil;
 	if (a == @selector(forwardAsAttachment:))
 		return [[self selectedMessages] count] > 0;
+	if (a == @selector(redirect:))
+		return [self selectedMessage] != nil && ![[self selectedMessage] outboxId];
 	if (a == @selector(openMessage:))
 		return [self selectedMessage] != nil && parsed != nil;
 	if (a == @selector(printMessage:))
@@ -1848,6 +1850,25 @@ sort_indicator(BOOL ascending)
 		return;
 	}
 	[MailCompose forwardAsAttachments: have raws: raws session: [self sessionForMessage: [have objectAtIndex: 0]] sessions: sessions];
+}
+
+- (void) redirect: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	[self redirectMessage: m parsed: [[messageView message] rowid] == [m rowid] ? parsed : nil];
+}
+
+- (void) redirectMessage: (MailMessageInfo *)m parsed: (MailParsedMessage *)p
+{
+	NSData *raw = [self rawMessage: m];
+	if (raw == nil) {
+		NSBeep();
+		return;
+	}
+	if (p == nil) {
+		p = [MailParsedMessage parseData: raw preferPlainText: YES];
+	}
+	[MailCompose redirect: m raw: raw parsed: p session: [self sessionForMessage: m] sessions: sessions];
 }
 
 /* after removing rows: select the next message down */

@@ -83,6 +83,25 @@ main(void)
 	[fm removeItemAtPath: dir error: NULL];
 	END_SET("renamed file");
 
+	START_SET("redirect");
+	NSData *orig = [@"From: Ivy <ivy@example.org>\r\nSubject: Tickets\r\n\r\nHello\r\n" dataUsingEncoding: NSUTF8StringEncoding];
+	NSData *resent = MailResentMessage(orig, @"Alice Example <alice@example.org>",
+	    [NSArray arrayWithObject: @"Bob <bob@example.org>"], nil, @"<r1@example.org>");
+	NSString *text = [[[NSString alloc] initWithData: resent encoding: NSUTF8StringEncoding] autorelease];
+	PASS([text hasPrefix: @"Resent-Date: "], "the resent block comes first, with its date");
+	PASS([text rangeOfString: @"\r\nResent-From: Alice Example <alice@example.org>\r\n"].location != NSNotFound,
+	    "who redirected it");
+	PASS([text rangeOfString: @"\r\nResent-To: Bob <bob@example.org>\r\n"].location != NSNotFound, "to whom");
+	PASS([text rangeOfString: @"Resent-Cc"].location == NSNotFound, "no Cc when there is none");
+	PASS([text rangeOfString: @"\r\nResent-Message-ID: <r1@example.org>\r\n"].location != NSNotFound, "its own id");
+	PASS([text hasSuffix: @"\r\nFrom: Ivy <ivy@example.org>\r\nSubject: Tickets\r\n\r\nHello\r\n"],
+	    "the message after it as it came");
+	PASS(MailResentMessage(orig, @"Alice", [NSArray arrayWithObject: @"bob@example.org"], nil, nil) == nil,
+	    "no message without a sender address");
+	PASS(MailResentMessage(orig, @"alice@example.org", [NSArray arrayWithObject: @"not an address"], nil, nil) == nil,
+	    "nor with a recipient that cannot be read");
+	END_SET("redirect");
+
 	[pool release];
 	return 0;
 }

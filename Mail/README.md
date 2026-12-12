@@ -25,7 +25,7 @@ works with any IMAP and SMTP account.
   desktop has a web view.
 - **Writing**: rich text, spelling as you type (the system spell checker),
   addresses completed from your mail, attachments, Undo Send, Send Later,
-  Remind Me If No Reply, Paste As Quotation, Forward as Attachment, and an
+  Remind Me If No Reply, Paste As Quotation, Forward as Attachment, Redirect, and an
   Outbox on disk, so mail written offline is sent when it can be. Drafts are
   saved on the server.
 - **Organizing**: Archive, Delete, Flag, Junk, Move, Snooze, Undo, rules for

@@ -32,6 +32,7 @@
 - (void) replyAll: (id)sender;
 - (void) forward: (id)sender;
 - (void) forwardAsAttachment: (id)sender;
+- (void) redirect: (id)sender;
 - (void) deleteMessages: (id)sender;
 - (void) markJunk: (id)sender;
 - (void) archive: (id)sender;

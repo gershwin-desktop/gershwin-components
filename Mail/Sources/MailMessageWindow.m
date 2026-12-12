@@ -164,7 +164,7 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 
 - (BOOL) validateAction: (SEL)a
 {
-	if (a == @selector(reply:) || a == @selector(replyAll:) || a == @selector(forward:) || a == @selector(forwardAsAttachment:) ||
+	if (a == @selector(reply:) || a == @selector(replyAll:) || a == @selector(forward:) || a == @selector(forwardAsAttachment:) || a == @selector(redirect:) ||
 	    a == @selector(printMessage:) || a == @selector(saveMessageAs:)) {
 		return YES;
 	}
@@ -207,6 +207,11 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 - (void) forwardAsAttachment: (id)sender
 {
 	[viewer forwardMessagesAsAttachment: [NSArray arrayWithObject: message]];
+}
+
+- (void) redirect: (id)sender
+{
+	[viewer redirectMessage: message parsed: parsed];
 }
 
 /* the message has gone from its mailbox: nothing is left to show */

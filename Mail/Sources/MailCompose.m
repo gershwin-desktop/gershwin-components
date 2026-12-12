@@ -8,6 +8,7 @@
 #import "AppearanceMetrics.h"
 #include <ctype.h>
 #include <math.h>
+#include <strings.h>
 
 static NSMutableSet *open_windows;	/* each compose window keeps itself alive until closed */
 
@@ -358,7 +359,7 @@ quote(NSString *body)
 	[window release]; [session release]; [sessions release]; [fromPopup release];
 	[toField release]; [ccField release]; [bccField release]; [subjectField release];
 	[bodyView release]; [sendButton release]; [original release]; [inReplyTo release]; [references release];
-	[attachButton release]; [attachBar release]; [attachments release]; [bodyScroll release]; [draftId release];
+	[attachButton release]; [attachBar release]; [attachments release]; [redirectRaw release]; [bodyScroll release]; [draftId release];
 	[insertedSig release]; [lastLengths release];
 	[autosave release];
 	[super dealloc];
@@ -872,6 +873,9 @@ strip_list(NSString *l)
 		[item setTitle: rich ? @"Make Plain Text" : @"Make Rich Text"];
 	if (a == @selector(pasteAsQuotation:))
 		return [[[NSPasteboard generalPasteboard] types] containsObject: NSStringPboardType];
+	if (redirectRaw != nil && (a == @selector(saveDraft:) || a == @selector(attachFile:) || a == @selector(pasteAsQuotation:) ||
+	    a == @selector(togglePlainText:) || a == @selector(addLink:)))
+		return NO;
 	if (a == @selector(addLink:) || a == @selector(toggleBulletList:) || a == @selector(toggleNumberedList:))
 		return rich || a != @selector(addLink:);
 	return YES;
@@ -909,7 +913,7 @@ strip_list(NSString *l)
 
 - (void) saveDraftQuietly: (BOOL)quiet
 {
-	if (saving || sending)
+	if (saving || sending || redirectRaw != nil)
 		return;
 	MailSession *s = [self fromSession];
 	NSString *mid = MailNewMessageID([[s account] email]);
@@ -1130,6 +1134,36 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	return c;
 }
 
++ (MailCompose *) redirect: (MailMessageInfo *)m raw: (NSData *)raw parsed: (MailParsedMessage *)p session: (MailSession *)s
+    sessions: (NSArray *)all
+{
+	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: s] autorelease];
+	c->redirectRaw = [raw retain];
+	[c->subjectField setStringValue: [m subject] ? [m subject] : @""];
+	[c->subjectField setEditable: NO];
+	[c->window setTitle: [NSString stringWithFormat: @"Redirect: %@", [c->subjectField stringValue]]];
+	/* what goes, as it goes: shown, not edited */
+	[c->bodyView setString: [p body] ? [p body] : @""];
+	[c->bodyView setEditable: NO];
+	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
+	[c showFocusing: c->toField];
+	/* nothing of it to attach, format or keep as a draft (the toolbar has its items once the window is shown) */
+	[c->attachButton setEnabled: NO];
+	NSEnumerator *e = [[[c->window toolbar] items] objectEnumerator];
+	NSToolbarItem *item;
+	while ((item = [e nextObject]) != nil) {
+		NSString *ident = [item itemIdentifier];
+		if ([ident isEqualToString: @"draft"] || [ident isEqualToString: @"fonts"] || [ident isEqualToString: @"colors"]) {
+			/* the button sits in a holder view (MailToolbarItem) */
+			NSControl *button = [[[item view] subviews] lastObject];
+			if ([button respondsToSelector: @selector(setEnabled:)]) {
+				[button setEnabled: NO];
+			}
+		}
+	}
+	return c;
+}
+
 /* Send and Send Later: the message goes to the Outbox (MailOutbox.h), which sends it when it is due -- after the Undo
  * Send moment (MailUndoSendDelay seconds, 5) or at the time chosen -- and keeps trying while the network is away */
 - (void) queueAt: (NSDate *)when undoable: (BOOL)undoable
@@ -1144,12 +1178,13 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 		[window makeFirstResponder: toField];
 		return;
 	}
-	if ([[subjectField stringValue] length] == 0 &&
+	if (redirectRaw == nil && [[subjectField stringValue] length] == 0 &&
 	    NSRunAlertPanel(@"No Subject", @"Send this message without a subject?", @"Send", @"Cancel", nil) != NSAlertDefaultReturn)
 		return;
 	MailSession *s = [self fromSession];
 	NSString *mid = MailNewMessageID([[s account] email]);
-	NSData *raw = [self buildFrom: [self fromLine] to: to cc: cc bcc: nil messageId: mid];
+	NSData *raw = redirectRaw != nil ? MailResentMessage(redirectRaw, [self fromLine], to, cc, mid)
+	    : [self buildFrom: [self fromLine] to: to cc: cc bcc: nil messageId: mid];
 	if (raw == nil) {
 		NSRunAlertPanel(@"Cannot Send", @"One of the addresses could not be read. Check To, Cc and Bcc.", @"OK", nil, nil);
 		return;
@@ -1171,8 +1206,12 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 		[d setObject: draftId forKey: @"Draft"];
 	if (original)
 		[d setObject: [NSNumber numberWithLongLong: [original rowid]] forKey: @"ReplyTo"];
-	/* its formatting, for Undo or an edit from the Outbox */
-	[self keepRichDraft: mid replacing: nil];
+	if (redirectRaw != nil) {
+		[d setObject: [NSNumber numberWithBool: YES] forKey: @"Redirect"];
+	} else {
+		/* its formatting, for Undo or an edit from the Outbox */
+		[self keepRichDraft: mid replacing: nil];
+	}
 	if ([[MailOutbox shared] add: raw details: d] == nil) {
 		NSRunAlertPanel(@"Cannot Send", @"The message could not be put in the Outbox (is the disk full?).", @"OK", nil, nil);
 		return;
@@ -1207,6 +1246,25 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 }
 
 /* a message the Outbox gave back (Undo Send, or Edit in the Outbox): in a compose window again */
+/* a redirected message without the Resent- block put on top of it, as it was before */
+static NSData *
+strip_resent(NSData *raw)
+{
+	const char *b = [raw bytes], *end = b + [raw length], *p = b;
+	BOOL inResent = NO;
+	while (p < end) {
+		const char *nl = memchr(p, '\n', (size_t)(end - p));
+		const char *next = nl ? nl + 1 : end;
+		BOOL folded = *p == ' ' || *p == '\t';
+		if (folded ? !inResent : !(end - p > 7 && strncasecmp(p, "Resent-", 7) == 0)) {
+			break;
+		}
+		inResent = YES;
+		p = next;
+	}
+	return [raw subdataWithRange: NSMakeRange((NSUInteger)(p - b), (NSUInteger)(end - p))];
+}
+
 + (MailCompose *) reopenOutgoing: (NSDictionary *)d sessions: (NSArray *)all
 {
 	MailSession *s = nil;
@@ -1215,6 +1273,17 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	while ((x = [e nextObject]) != nil)
 		if ([[[x account] identifier] isEqualToString: [d objectForKey: @"Account"]])
 			s = x;
+	if ([[d objectForKey: @"Redirect"] boolValue]) {
+		NSData *orig = strip_resent([d objectForKey: @"Message"]);
+		MailParsedMessage *op = [MailParsedMessage parseData: orig preferPlainText: YES];
+		MailCompose *c = [MailCompose redirect: nil raw: orig parsed: op session: s sessions: all];
+		[c->subjectField setStringValue: [d objectForKey: @"Subject"] ? [d objectForKey: @"Subject"] : @""];
+		[c->window setTitle: [NSString stringWithFormat: @"Redirect: %@", [c->subjectField stringValue]]];
+		[c->toField setStringValue: [d objectForKey: @"To"] ? [d objectForKey: @"To"] : @""];
+		[c->ccField setStringValue: [d objectForKey: @"Cc"] ? [d objectForKey: @"Cc"] : @""];
+		[c->bccField setStringValue: [d objectForKey: @"Bcc"] ? [d objectForKey: @"Bcc"] : @""];
+		return c;
+	}
 	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: s] autorelease];
 	MailParsedMessage *p = [MailParsedMessage parseData: [d objectForKey: @"Message"] preferPlainText: YES];
 	[c->toField setStringValue: [d objectForKey: @"To"] ? [d objectForKey: @"To"] : @""];
@@ -1254,7 +1323,8 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 		return YES;
 	if (sending || saving)
 		return NO;
-	if (!dirty || ![self hasContent])
+	/* a redirect is the message itself: nothing of it to keep as a draft */
+	if (!dirty || ![self hasContent] || redirectRaw != nil)
 		return YES;
 	NSInteger r = NSRunAlertPanel(@"Save This Message as a Draft?", @"You can finish it later from the Drafts mailbox.",
 	    @"Save", @"Don't Save", @"Cancel");

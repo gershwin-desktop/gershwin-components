@@ -59,6 +59,9 @@ NSData *MailBuildMessageEx(NSString *from, NSArray *to, NSArray *cc, NSArray *bc
  * (MailAttachment with -contentId, shown by cid:) in multipart/related; files in multipart/mixed around it. */
 NSData *MailBuildMessageRich(NSString *from, NSArray *to, NSArray *cc, NSArray *bccHeader, NSString *subject, NSString *body,
     NSString *html, NSArray *inlineImages, NSString *inReplyTo, NSArray *references, NSArray *attachments, NSString *messageId);
+/* Redirect: raw as it came, with a Resent-Date, Resent-From, Resent-To, Resent-Cc and Resent-Message-ID block on
+ * top (RFC 5322 3.6.6), the rest unchanged. nil if an address cannot be read. */
+NSData *MailResentMessage(NSData *raw, NSString *from, NSArray *to, NSArray *cc, NSString *messageId);
 NSString *MailMimeTypeForFilename(NSString *name);
 NSString *MailNewMessageID(NSString *fromAddress);	/* "<unique.mail@the sender's domain>" */
 

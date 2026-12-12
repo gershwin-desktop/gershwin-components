@@ -614,6 +614,63 @@ text_part(NSString *mime, NSString *text)
 	return part;
 }
 
+/* one field of the resent block: mailimf_field_free frees what the union holds for its type */
+static void
+add_resent(struct mailimf_fields *fields, int type, void *data)
+{
+	struct mailimf_field *f = calloc(1, sizeof(*f));
+	f->fld_type = type;
+	switch (type) {
+	case MAILIMF_FIELD_RESENT_DATE: f->fld_data.fld_resent_date = data; break;
+	case MAILIMF_FIELD_RESENT_FROM: f->fld_data.fld_resent_from = data; break;
+	case MAILIMF_FIELD_RESENT_TO: f->fld_data.fld_resent_to = data; break;
+	case MAILIMF_FIELD_RESENT_CC: f->fld_data.fld_resent_cc = data; break;
+	default: f->fld_data.fld_resent_msg_id = data; break;
+	}
+	mailimf_fields_add(fields, f);
+}
+
+NSData *
+MailResentMessage(NSData *raw, NSString *from, NSArray *to, NSArray *cc, NSString *messageId)
+{
+	BOOL bad = NO;
+	struct mailimf_mailbox *fromMb = make_mailbox(from);
+	if (raw == nil || fromMb == NULL) {
+		if (fromMb != NULL) {
+			mailimf_mailbox_free(fromMb);
+		}
+		return nil;
+	}
+	struct mailimf_mailbox_list *fromList = mailimf_mailbox_list_new_empty();
+	mailimf_mailbox_list_add(fromList, fromMb);
+	struct mailimf_address_list *toList = make_address_list(to, &bad);
+	struct mailimf_address_list *ccList = make_address_list(cc, &bad);
+	char *mid = bare_msgid(messageId ? messageId : MailNewMessageID(from));
+
+	struct mailimf_fields *fields = mailimf_fields_new_empty();
+	add_resent(fields, MAILIMF_FIELD_RESENT_DATE, mailimf_orig_date_new(mailimf_get_current_date()));
+	add_resent(fields, MAILIMF_FIELD_RESENT_FROM, mailimf_from_new(fromList));
+	if (toList != NULL) {
+		add_resent(fields, MAILIMF_FIELD_RESENT_TO, mailimf_to_new(toList));
+	}
+	if (ccList != NULL) {
+		add_resent(fields, MAILIMF_FIELD_RESENT_CC, mailimf_cc_new(ccList));
+	}
+	if (mid != NULL) {
+		add_resent(fields, MAILIMF_FIELD_RESENT_MSG_ID, mailimf_message_id_new(mid));
+	}
+	NSMutableData *out = nil;
+	MMAPString *s = mmap_string_new("");
+	int col = 0;
+	if (!bad && mailimf_fields_write_mem(s, &col, fields) == MAILIMF_NO_ERROR) {
+		out = [NSMutableData dataWithBytes: s->str length: s->len];
+		[out appendData: raw];
+	}
+	mmap_string_free(s);
+	mailimf_fields_free(fields);
+	return out;
+}
+
 NSData *
 MailBuildMessageEx(NSString *from, NSArray *to, NSArray *cc, NSArray *bccHeader, NSString *subject, NSString *body,
     NSString *inReplyTo, NSArray *references, NSArray *attachments, NSString *messageId)

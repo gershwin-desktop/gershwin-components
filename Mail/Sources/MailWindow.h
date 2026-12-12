@@ -60,6 +60,9 @@
 /* m as it came from the server (or as it waits in the Outbox) */
 - (NSData *) rawMessage: (MailMessageInfo *)m;
 - (void) forwardMessagesAsAttachment: (NSArray *)msgs;
+- (void) redirect: (id)sender;
+/* m sent on as it came (parsed: its body, shown in the window; nil reads it) */
+- (void) redirectMessage: (MailMessageInfo *)m parsed: (MailParsedMessage *)p;
 - (void) archive: (id)sender;
 - (void) deleteMessages: (id)sender;
 - (void) toggleFlag: (id)sender;

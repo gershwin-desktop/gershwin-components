@@ -37,6 +37,7 @@
 	BOOL sending, saving, dirty, closeAfterSave, sent;
 	BOOL rich;			/* the body is rich text (sent as HTML when it has formatting) */
 	int followUpDays;		/* "Remind me if no reply" after these days; 0 for none */
+	NSData *redirectRaw;		/* Redirect: the message sent on as it came; only its recipients are written here */
 }
 + (MailCompose *) newMessageWithSessions: (NSArray *)sessions to: (NSString *)to;
 /* from a mailto: URL, with its cc, bcc, subject and body */
@@ -48,6 +49,10 @@
 + (MailCompose *) replyTo: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s
                   sessions: (NSArray *)all replyAll: (BOOL)replyAll quoting: (NSString *)selection;
 + (MailCompose *) forward: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s sessions: (NSArray *)all;
+/* Redirect: raw goes to the recipients entered as it is, its sender and text unchanged, with Resent- headers that
+ * say who sent it on */
++ (MailCompose *) redirect: (MailMessageInfo *)m raw: (NSData *)raw parsed: (MailParsedMessage *)p session: (MailSession *)s
+    sessions: (NSArray *)all;
 /* msgs, each attached as it came (raws: their NSData, in the same order), to a new message */
 + (MailCompose *) forwardAsAttachments: (NSArray *)msgs raws: (NSArray *)raws session: (MailSession *)s sessions: (NSArray *)all;
 /* a draft from the Drafts mailbox, to go on with; saving replaces it there, sending removes it */

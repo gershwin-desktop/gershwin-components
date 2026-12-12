@@ -93,9 +93,19 @@ authenticate(mailsmtp *s, MailAccount *a, NSString **err)
 	return NO;
 }
 
-/* the address of the message's From header: the envelope sender (an alias sends as itself) */
+/* the address of the message's Resent-From header (a redirected message: whoever sent it on is the sender), else of
+ * its From header: the envelope sender (an alias sends as itself) */
+static NSString *header_address(NSData *raw, NSString *name);
+
 static NSString *
 header_from(NSData *raw)
+{
+	NSString *resent = header_address(raw, @"resent-from:");
+	return resent ? resent : header_address(raw, @"from:");
+}
+
+static NSString *
+header_address(NSData *raw, NSString *name)
 {
 	const char *p = [raw bytes];
 	size_t n = [raw length];
@@ -109,8 +119,8 @@ header_from(NSData *raw)
 			from = [from stringByAppendingString: l];
 		else if (from != nil)
 			break;
-		else if ([[l lowercaseString] hasPrefix: @"from:"])
-			from = [l substringFromIndex: 5];
+		else if ([[l lowercaseString] hasPrefix: name])
+			from = [l substringFromIndex: [name length]];
 	}
 	NSString *addr = from ? MailAddressPart([from stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]]) : nil;
 	return [addr rangeOfString: @"@"].location != NSNotFound ? addr : nil;
