@@ -1611,9 +1611,6 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	if (m == nil || shown == nil) {
 		return;
 	}
-	NSMutableAttributedString *doc = [[[NSMutableAttributedString alloc] init] autorelease];
-	NSDictionary *label = [NSDictionary dictionaryWithObject: [NSFont boldSystemFontOfSize: 10] forKey: NSFontAttributeName];
-	NSDictionary *value = [NSDictionary dictionaryWithObject: [NSFont systemFontOfSize: 10] forKey: NSFontAttributeName];
 	NSString *from = [[m fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [m fromName], [m fromAddr]]
 	    : ([m fromAddr] ? [m fromAddr] : @"");
 	NSArray *rows = [NSArray arrayWithObjects:
@@ -1622,32 +1619,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	    [NSArray arrayWithObjects: @"Date:", MailLongDate([m date]), nil],
 	    [NSArray arrayWithObjects: @"To:", [m to] ? [m to] : @"", nil],
 	    [NSArray arrayWithObjects: @"Cc:", [m cc] ? [m cc] : @"", nil], nil];
-	NSEnumerator *e = [rows objectEnumerator];
-	NSArray *r;
-	while ((r = [e nextObject]) != nil) {
-		if (![[r objectAtIndex: 1] length]) {
-			continue;
-		}
-		[doc appendAttributedString: [[[NSAttributedString alloc] initWithString: [NSString stringWithFormat: @"%@ ",
-		    [r objectAtIndex: 0]] attributes: label] autorelease]];
-		[doc appendAttributedString: [[[NSAttributedString alloc] initWithString: [NSString stringWithFormat: @"%@\n",
-		    [r objectAtIndex: 1]] attributes: value] autorelease]];
-	}
-	[doc appendAttributedString: [[[NSAttributedString alloc] initWithString: @"\n" attributes: value] autorelease]];
-	[doc appendAttributedString: [shown textStorage]];
-
-	NSPrintInfo *info = [NSPrintInfo sharedPrintInfo];
-	NSSize paper = [info paperSize];
-	CGFloat w = paper.width - [info leftMargin] - [info rightMargin];
-	NSTextView *tv = [[[NSTextView alloc] initWithFrame: NSMakeRect(0, 0, w > 100 ? w : 468, 100)] autorelease];
-	[tv setEditable: NO];
-	[tv setVerticallyResizable: YES];
-	[[tv textStorage] setAttributedString: doc];
-	[tv sizeToFit];
-	[info setHorizontalPagination: NSFitPagination];
-	[info setVerticallyCentered: NO];
-	NSPrintOperation *op = [NSPrintOperation printOperationWithView: tv printInfo: info];
-	[op runOperationModalForWindow: owner delegate: nil didRunSelector: NULL contextInfo: NULL];
+	MailPrintMessage(rows, [shown textStorage], owner);
 }
 
 /* the selected message to a file: as it came (to open in another mail program) or as plain text */

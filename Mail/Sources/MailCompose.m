@@ -697,6 +697,18 @@ is_quote_color(NSDictionary *a)
 	}
 }
 
+/* File > Print: the message as written so far, its addresses and subject over the text */
+- (void) printMessage: (id)sender
+{
+	NSArray *rows = [NSArray arrayWithObjects:
+	    [NSArray arrayWithObjects: @"From:", [self fromLine] ? [self fromLine] : @"", nil],
+	    [NSArray arrayWithObjects: @"To:", [toField stringValue], nil],
+	    [NSArray arrayWithObjects: @"Cc:", [ccField stringValue], nil],
+	    [NSArray arrayWithObjects: @"Bcc:", [bccField isHidden] ? @"" : [bccField stringValue], nil],
+	    [NSArray arrayWithObjects: @"Subject:", [subjectField stringValue], nil], nil];
+	MailPrintMessage(rows, [bodyView textStorage], window);
+}
+
 /* ---- attachments ---- */
 
 - (void) removeAttachment: (NSButton *)b

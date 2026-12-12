@@ -1422,6 +1422,41 @@ own_words(NSString *body)
 	[text scrollRangeToVisible: NSMakeRange([as length], 0)];	/* the newest, at the end */
 }
 
+/* a message on paper: its header lines (rows of label and value; empty values left out), then its text */
+void
+MailPrintMessage(NSArray *rows, NSAttributedString *text, NSWindow *owner)
+{
+	NSMutableAttributedString *doc = [[[NSMutableAttributedString alloc] init] autorelease];
+	NSDictionary *label = [NSDictionary dictionaryWithObject: [NSFont boldSystemFontOfSize: 10] forKey: NSFontAttributeName];
+	NSDictionary *value = [NSDictionary dictionaryWithObject: [NSFont systemFontOfSize: 10] forKey: NSFontAttributeName];
+	NSEnumerator *e = [rows objectEnumerator];
+	NSArray *r;
+	while ((r = [e nextObject]) != nil) {
+		if (![[r objectAtIndex: 1] length]) {
+			continue;
+		}
+		[doc appendAttributedString: [[[NSAttributedString alloc] initWithString: [NSString stringWithFormat: @"%@ ",
+		    [r objectAtIndex: 0]] attributes: label] autorelease]];
+		[doc appendAttributedString: [[[NSAttributedString alloc] initWithString: [NSString stringWithFormat: @"%@\n",
+		    [r objectAtIndex: 1]] attributes: value] autorelease]];
+	}
+	[doc appendAttributedString: [[[NSAttributedString alloc] initWithString: @"\n" attributes: value] autorelease]];
+	[doc appendAttributedString: text];
+
+	NSPrintInfo *info = [NSPrintInfo sharedPrintInfo];
+	NSSize paper = [info paperSize];
+	CGFloat w = paper.width - [info leftMargin] - [info rightMargin];
+	NSTextView *tv = [[[NSTextView alloc] initWithFrame: NSMakeRect(0, 0, w > 100 ? w : 468, 100)] autorelease];
+	[tv setEditable: NO];
+	[tv setVerticallyResizable: YES];
+	[[tv textStorage] setAttributedString: doc];
+	[tv sizeToFit];
+	[info setHorizontalPagination: NSFitPagination];
+	[info setVerticallyCentered: NO];
+	NSPrintOperation *op = [NSPrintOperation printOperationWithView: tv printInfo: info];
+	[op runOperationModalForWindow: owner delegate: nil didRunSelector: NULL contextInfo: NULL];
+}
+
 /* ---- plain text: quotes, signature, links ---- */
 
 /* Quoted lines in the colours of their depth (as bars), the signature after "-- " dimmed, and web and

@@ -573,7 +573,7 @@ add_separator(NSMenu *m)
 	add_separator(m);
 	/* NSApplication's own: the paper and margins Print uses */
 	add_item(m, @"Page Setup…", @selector(runPageLayout:), @"P", nil);
-	add_item(m, @"Print…", @selector(printMessage:), @"p", self);
+	add_item(m, @"Print…", @selector(printMessage:), @"p", nil);	/* a message being written prints itself */
 
 	m = add_submenu(main, @"Edit");
 	add_item(m, @"Undo", @selector(undo:), @"z", nil);

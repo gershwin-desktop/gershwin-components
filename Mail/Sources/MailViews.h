@@ -140,6 +140,8 @@ void MailOpenAttachment(MailAttachment *a);	/* a copy opened by the desktop's ap
 void MailStyleBody(NSMutableAttributedString *as);
 /* the colour of a quotation depth d (1 for "> "), as bars of the time had it: blue, then green, then brown */
 NSColor *MailQuoteColor(NSUInteger d);
+/* a message on paper: its header lines (rows of label and value; empty values left out), then its text */
+void MailPrintMessage(NSArray *rows, NSAttributedString *text, NSWindow *owner);
 
 /* tail-truncated attributed string with the font fallback of MailDisplayText */
 NSAttributedString *MailFittedString(NSString *s, NSDictionary *attrs, CGFloat width);
