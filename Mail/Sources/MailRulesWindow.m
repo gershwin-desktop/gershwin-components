@@ -552,6 +552,19 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	}
 }
 
+- (void) addRuleLike: (MailRule *)r
+{
+	if (r == nil) {
+		return;
+	}
+	[self reload];
+	MailRuleEditor *ed = [[[MailRuleEditor alloc] initWithAccounts: accounts] autorelease];
+	if ([ed runFor: r]) {
+		[rules addObject: r];
+		[self save];
+	}
+}
+
 - (void) edit: (id)sender
 {
 	NSInteger i = [table selectedRow];

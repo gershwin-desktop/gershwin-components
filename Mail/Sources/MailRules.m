@@ -52,6 +52,18 @@ rules_path(void)
 	return r;
 }
 
++ (MailRule *) ruleFromSenderOf: (MailMessageInfo *)m account: (NSString *)ident
+{
+	if ([[m fromAddr] length] == 0) {
+		return nil;
+	}
+	MailRule *r = [[[MailRule alloc] init] autorelease];
+	r->account = [ident copy];
+	r->conditions = [[NSArray arrayWithObject: MailRuleCondition(MailRuleFrom, MailRuleIsEqual, [m fromAddr])] retain];
+	r->action = MailRuleMove;
+	return r;
+}
+
 - (NSDictionary *) plist
 {
 	/* the first condition at the top as well, as a rule was kept before there could be several */

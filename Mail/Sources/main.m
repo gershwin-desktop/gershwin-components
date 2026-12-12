@@ -426,6 +426,20 @@ static NSString *volatile heartbeatMode;
 - (void) moveTo: (id)s { [viewer moveTo: s]; }
 - (void) moveAgain: (id)s { [viewer moveAgain: s]; }
 - (void) applyRules: (id)s { [viewer applyRules: s]; }
+
+/* Message > Make Rule from Sender: the Rules pane, and the editor for a rule on the chosen message's sender */
+- (void) makeRuleFromSender: (id)sender
+{
+	MailMessageInfo *m = [viewer selectedMessage];
+	MailRule *r = m ? [MailRule ruleFromSenderOf: m account: [[[viewer sessionForMessage: m] account] identifier]] : nil;
+	if (r == nil) {
+		NSBeep();
+		return;
+	}
+	[self showRules: sender];
+	[rulesWindow setAccounts: accounts];
+	[rulesWindow addRuleLike: r];
+}
 - (void) showSource: (id)s { [viewer showSource: s]; }
 - (void) sendNow: (id)s { [viewer sendNow: s]; }
 - (void) saveSearch: (id)s { [viewer saveSearch: s]; }
@@ -494,7 +508,7 @@ static NSString *volatile heartbeatMode;
 	    a == @selector(setMessageColor:) || a == @selector(moveTo:) || a == @selector(moveAgain:) ||
 	    a == @selector(labelAs:) || a == @selector(applyRules:) || a == @selector(removeAttachments:) ||
 	    a == @selector(snooze:) || a == @selector(stopReminding:) || a == @selector(toggleMute:) ||
-	    a == @selector(toggleBlock:))) {
+	    a == @selector(toggleBlock:) || a == @selector(makeRuleFromSender:))) {
 		return NO;
 	}
 	MailMessageWindow *mw = [MailMessageWindow keyMessageWindow];
@@ -508,7 +522,7 @@ static NSString *volatile heartbeatMode;
 	}
 
 	if ((a == @selector(toggleRead:) || a == @selector(toggleFlag:) || a == @selector(toggleMute:) || a == @selector(setMessageColor:) || a == @selector(removeAttachments:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:) ||
-	    a == @selector(moveAgain:) || a == @selector(markJunk:) || a == @selector(useMailboxFor:)) && viewer != nil)
+	    a == @selector(makeRuleFromSender:) || a == @selector(moveAgain:) || a == @selector(markJunk:) || a == @selector(useMailboxFor:)) && viewer != nil)
 		return [viewer validateMenuItem: i];
 	if (a == @selector(toggleConversations:)) {
 		[i setState: [MailWindow organizesByConversation] ? NSOnState : NSOffState];
@@ -786,6 +800,7 @@ add_separator(NSMenu *m)
 	add_item_mods(m, @"Move Again", @selector(moveAgain:), @"t", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_item(m, @"Copy To…", @selector(labelAs:), nil, self);
 	add_item_mods(m, @"Apply Rules", @selector(applyRules:), @"l", NSCommandKeyMask | NSAlternateKeyMask, self);
+	add_item(m, @"Make Rule from Sender…", @selector(makeRuleFromSender:), nil, self);
 	add_item(m, @"Remove Attachments", @selector(removeAttachments:), nil, self);
 	add_separator(m);
 	add_item(m, @"Snooze…", @selector(snooze:), nil, self);

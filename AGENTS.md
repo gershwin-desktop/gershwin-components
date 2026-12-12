@@ -210,7 +210,8 @@ to the SYSTEM domain unless noted.
   Previous Recipients), `t_MailRichText` (the HTML part of rich text, its quotations and
   its alignment; set `DISPLAY` to a private Xvfb, fonts are looked up),
   `t_MailRules` (a rule that colors new mail, one that copies it, rules of
-  several conditions with each operator, the sound action, the Sieve script,
+  several conditions with each operator, the sound action, Make Rule from
+  Sender, the Sieve script,
   and the colors kept by Message-ID) and `t_MailNotify` (the new mail notification's D-Bus
   messages, written without libdbus): `gmake`, then run each `./obj/t_*`,
   headless unless noted. It builds the vendored libetpan again through

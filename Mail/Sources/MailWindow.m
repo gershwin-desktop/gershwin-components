@@ -2028,6 +2028,9 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		return [current mbid] == MailFollowUpID && [[self selectedMessages] count] > 0;
 	if (a == @selector(toggleBlock:))
 		return [[self selectedMessage] fromAddr] != nil;
+	/* a sent message waiting in the Outbox has no account's rules to go by */
+	if (a == @selector(makeRuleFromSender:))
+		return [[self selectedMessage] fromAddr] != nil && [[self selectedMessage] outboxId] == nil;
 	if (a == @selector(moveTo:) || a == @selector(markJunk:) || a == @selector(applyRules:))
 		return [[self selectedMessages] count] > 0;
 	if (a == @selector(saveSearch:))

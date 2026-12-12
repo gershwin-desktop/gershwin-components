@@ -103,6 +103,13 @@ main(void)
 	PASS(sb->action == MailRuleSound && [sb->sound isEqualToString: @"Ping"] && ![sb endsRun], "a sound is kept and lets rules go on");
 	PASS_EQUAL([sb summary], @"From contains “ann” → Play Ping", "the list names the sound");
 
+	MailRule *made = [MailRule ruleFromSenderOf: msg account: @"acct1"];
+	PASS(made != nil && [made->account isEqualToString: @"acct1"] && made->action == MailRuleMove,
+	    "Make Rule from Sender: a move, for the message's account");
+	PASS([made matches: msg account: @"acct1"] && ![made matches: message(@"Ann Other", @"<d@example.org>") account: @"acct1"],
+	    "for mail from that address only");
+	PASS([MailRule ruleFromSenderOf: message(nil, nil) account: @"x"] != nil, "a sender without a name will do");
+
 	/* the same rules on the server */
 	NSString *script = MailSieveScript([NSArray arrayWithObjects: m3, snd, nil], @"x", nil, @"Trash");
 	PASS([script rangeOfString: @"if allof(anyof(header :matches \"from\" \"ann*\", address :matches \"from\" \"ann*\"), "

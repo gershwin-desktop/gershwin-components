@@ -65,7 +65,8 @@ works with any IMAP and SMTP account.
   computer), rules for new mail that move, copy, mark, flag, color it or play a sound
   when any or all of their conditions are met (a field that contains, does not
   contain, begins with, ends with or is a text; also as a Sieve script on the
-  server, without the colors and sounds), folders and Gmail labels,
+  server, without the colors and sounds; Message > Make Rule from Sender starts
+  one for the chosen message's sender), folders and Gmail labels,
   Erase Deleted Items and Erase Junk Mail, Mailbox > Rebuild to read a
   mailbox from the server again, mbox files to import (File > Import
   Mailboxes) and export (Mailbox > Export Mailbox), and messages dragged onto

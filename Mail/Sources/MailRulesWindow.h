@@ -17,4 +17,6 @@
 - (void) show;
 - (NSView *) paneView;	/* the list and its buttons, for the Rules pane of Preferences */
 - (void) reload;	/* the rules as saved */
+/* the editor for a new rule that starts as r (Make Rule from Sender); added to the rules when confirmed */
+- (void) addRuleLike: (MailRule *)r;
 @end

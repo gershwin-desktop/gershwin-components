@@ -33,6 +33,9 @@ NSArray *MailRuleOperatorNames(void);
 + (BOOL) saveRules: (NSArray *)rules;
 - (NSDictionary *) plist;
 + (MailRule *) ruleWithPlist: (NSDictionary *)d;
+/* Message > Make Rule from Sender: mail from this message's sender, for its account, moved (to a mailbox the
+ * editor asks for) */
++ (MailRule *) ruleFromSenderOf: (MailMessageInfo *)m account: (NSString *)ident;
 /* the rule's condition, for a message of the given account */
 - (BOOL) matches: (MailMessageInfo *)m account: (NSString *)ident;
 - (BOOL) endsRun;	/* a move: nothing after it applies */
