@@ -56,6 +56,7 @@
 - (void) deleteMessages: (id)sender;
 - (void) toggleFlag: (id)sender;
 - (void) toggleRead: (id)sender;
+- (void) markAllRead: (id)sender;
 - (void) getOlderMessages: (id)sender;
 - (void) focusSearch: (id)sender;
 - (void) toggleConversations: (id)sender;

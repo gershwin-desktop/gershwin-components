@@ -14,7 +14,7 @@
 #define TOOL_GLYPH 16.0
 #define SIDEBAR_W 200.0
 #define LIST_W 340.0
-#define STATUS_H 22.0
+#define STATUS_H 24.0	/* the bar under the mailboxes: +, the action menu, what is going on */
 #define LIST_LIMIT 3000
 
 
@@ -26,8 +26,36 @@
 {
 	[MailSourceListColor() set];
 	NSRectFill(r);
+	/* the bar along the bottom: a light gradient under a hairline, as the bars at the foot of source lists were */
+	NSRect bar = NSMakeRect(0, 0, NSWidth([self bounds]), STATUS_H);
+	if (NSIntersectsRect(r, bar)) {
+		NSGradient *g = [[[NSGradient alloc] initWithStartingColor: [NSColor colorWithCalibratedWhite: 0.97 alpha: 1]
+		    endingColor: [NSColor colorWithCalibratedWhite: 0.88 alpha: 1]] autorelease];
+		[g drawInRect: bar angle: 270];
+		[[NSColor colorWithCalibratedWhite: 0.68 alpha: 1] set];
+		NSRectFill(NSMakeRect(0, STATUS_H - 1, NSWidth(bar), 1));
+		/* a divider after each of the two buttons */
+		[[NSColor colorWithCalibratedWhite: 0.74 alpha: 1] set];
+		NSRectFill(NSMakeRect(32, 3, 1, STATUS_H - 7));
+		NSRectFill(NSMakeRect(60, 3, 1, STATUS_H - 7));
+	}
 }
 @end
+
+/* a glyph button of the bar under the mailboxes; its menu comes up under it on a press */
+static NSButton *
+bar_button(NSString *icon, NSString *tip, CGFloat x, id target, SEL action)
+{
+	NSButton *b = [[[NSButton alloc] initWithFrame: NSMakeRect(x, 0, 28, STATUS_H - 1)] autorelease];
+	[b setBordered: NO];
+	[b setImage: MailIcon(icon)];
+	[b setImagePosition: NSImageOnly];
+	[b setToolTip: tip];
+	[b setTarget: target];
+	[b setAction: action];
+	[b setAutoresizingMask: NSViewMaxXMargin | NSViewMaxYMargin];
+	return b;
+}
 
 @implementation MailWindow
 
@@ -217,7 +245,9 @@ scroller_for(NSTableView *t, NSRect r)
 	[undoBar setHidden: YES];
 	[ss setDrawsBackground: NO];
 	[sp addSubview: ss];
-	statusField = [[NSTextField alloc] initWithFrame: NSMakeRect(10, 2, SIDEBAR_W - 16, STATUS_H - 4)];
+	[sp addSubview: bar_button(@"sb-add", @"Add a mailbox or an account", 3, self, @selector(showAddMenu:))];
+	[sp addSubview: bar_button(@"sb-action", @"Actions for the selected mailbox", 33, self, @selector(showActionMenu:))];
+	statusField = [[NSTextField alloc] initWithFrame: NSMakeRect(66, 4, SIDEBAR_W - 72, STATUS_H - 8)];
 	[statusField setEditable: NO];
 	[statusField setSelectable: NO];
 	[statusField setBezeled: NO];
@@ -1394,6 +1424,8 @@ sort_indicator(BOOL ascending)
 		return [[self selectedMessages] count] > 0;
 	if (a == @selector(saveSearch:))
 		return searchText != nil;
+	if (a == @selector(markAllRead:))
+		return current != nil && [[MailStore sharedStore] unreadInMailbox: [current mbid]] > 0;
 	if (a == @selector(deleteMailbox:))
 		return [self currentIsOwnFolder] || [current mbid] <= MailSavedSearchBase;
 	if (a == @selector(renameMailbox:))
@@ -2245,6 +2277,69 @@ sort_indicator(BOOL ascending)
 		return;
 	BOOL on = ([[sel objectAtIndex: 0] flags] & MailFlagFlagged) == 0;
 	[self eachSession: sel do: ^(MailSession *s, NSArray *mine) { [s setFlag: MailFlagFlagged on: on forMessages: mine]; }];
+	[list setNeedsDisplay: YES];
+}
+
+/* ---- the bar under the mailboxes ---- */
+
+static NSMenuItem *
+bar_item(NSMenu *m, NSString *title, SEL action, id target)
+{
+	NSMenuItem *i = (NSMenuItem *)[m addItemWithTitle: title action: action keyEquivalent: @""];
+	[i setTarget: target];
+	return i;
+}
+
+- (void) popUpMenu: (NSMenu *)m under: (NSView *)b
+{
+	[m update];
+	NSEvent *e = [NSApp currentEvent];
+	NSPoint at = [b convertPoint: NSMakePoint(0, 0) toView: nil];
+	NSEvent *down = [NSEvent mouseEventWithType: NSLeftMouseDown location: at modifierFlags: 0 timestamp: [e timestamp]
+	    windowNumber: [window windowNumber] context: nil eventNumber: 0 clickCount: 1 pressure: 1];
+	[NSMenu popUpContextMenu: m withEvent: down forView: b];
+}
+
+- (void) showAddMenu: (id)sender
+{
+	NSMenu *m = [[[NSMenu alloc] initWithTitle: @"Add"] autorelease];
+	bar_item(m, @"New Mailbox…", @selector(newMailbox:), self);
+	bar_item(m, @"New Smart Mailbox from Search…", @selector(saveSearch:), self);
+	[m addItem: [NSMenuItem separatorItem]];
+	bar_item(m, @"Add Account…", @selector(addAccount:), [NSApp delegate]);
+	[self popUpMenu: m under: sender];
+}
+
+- (void) showActionMenu: (id)sender
+{
+	NSMenu *m = [[[NSMenu alloc] initWithTitle: @"Actions"] autorelease];
+	bar_item(m, @"Get New Mail", @selector(getMail:), self);
+	bar_item(m, @"Mark All Messages as Read", @selector(markAllRead:), self);
+	[m addItem: [NSMenuItem separatorItem]];
+	bar_item(m, @"Rename Mailbox…", @selector(renameMailbox:), self);
+	bar_item(m, @"Delete Mailbox…", @selector(deleteMailbox:), self);
+	[m addItem: [NSMenuItem separatorItem]];
+	bar_item(m, @"Accounts…", @selector(showAccounts:), [NSApp delegate]);
+	[self popUpMenu: m under: sender];
+}
+
+/* every unread message of the mailbox shown, read */
+- (void) markAllRead: (id)sender
+{
+	NSArray *all = [current isVirtual] ? [self rowsForCurrent]
+	                                   : [[MailStore sharedStore] messagesInMailbox: [current mbid] limit: 100000];
+	NSMutableArray *unread = [NSMutableArray array];
+	NSEnumerator *e = [all objectEnumerator];
+	id m;
+	while ((m = [e nextObject]) != nil) {
+		if ([m isKindOfClass: [MailMessageInfo class]] && [m isUnread] && ![m outboxId]) {
+			[unread addObject: m];
+		}
+	}
+	if ([unread count] == 0) {
+		return;
+	}
+	[self eachSession: unread do: ^(MailSession *s, NSArray *mine) { [s setFlag: MailFlagSeen on: YES forMessages: mine]; }];
 	[list setNeedsDisplay: YES];
 }
 

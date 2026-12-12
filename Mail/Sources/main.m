@@ -356,6 +356,7 @@ static NSString *volatile heartbeatMode;
 - (void) saveMessageAs: (id)s { [viewer saveMessageAs: s]; }
 
 - (void) markJunk: (id)s { [viewer markJunk: s]; }
+- (void) markAllRead: (id)s { [viewer markAllRead: s]; }
 - (void) newMailbox: (id)s { [viewer newMailbox: s]; }
 - (void) renameMailbox: (id)s { [viewer renameMailbox: s]; }
 - (void) deleteMailbox: (id)s { [viewer deleteMailbox: s]; }
@@ -494,6 +495,7 @@ add_separator(NSMenu *m)
 	m = add_submenu(main, @"Mailbox");
 	add_item(m, @"Get All New Mail", @selector(getMail:), @"N", self);
 	add_item(m, @"Get Older Messages", @selector(getOlderMessages:), nil, self);
+	add_item(m, @"Mark All Messages as Read", @selector(markAllRead:), nil, self);
 	add_separator(m);
 	add_item(m, @"New Mailbox…", @selector(newMailbox:), nil, self);
 	add_item(m, @"Rename Mailbox…", @selector(renameMailbox:), nil, self);
