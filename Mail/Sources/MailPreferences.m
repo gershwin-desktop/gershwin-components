@@ -4,7 +4,10 @@
  */
 #import "MailPreferences.h"
 #import "MailViews.h"
+#import "MailStore.h"
 #import "AppearanceMetrics.h"
+#include "MailNotify.h"
+#include <dispatch/dispatch.h>
 
 NSString *const MailPrefsGeneral = @"General";
 NSString *const MailPrefsAccounts = @"Accounts";
@@ -76,6 +79,67 @@ MailPlayNewMailSound(void)
 	if ([name length] > 0) {
 		play_sound_named(name);
 	}
+}
+
+static BOOL
+default_on(NSString *key)
+{
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	return [d objectForKey: key] == nil || [d boolForKey: key];
+}
+
+/* "Bob Miller, Carol Jones and 2 others": who sent the new messages, each once */
+static NSString *
+senders_line(NSArray *msgs)
+{
+	NSMutableArray *names = [NSMutableArray array];
+	NSEnumerator *e = [msgs objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil) {
+		NSString *n = [m sender];
+		if ([n length] && ![names containsObject: n]) {
+			[names addObject: n];
+		}
+	}
+	if ([names count] <= 2) {
+		return [names componentsJoinedByString: @" and "];
+	}
+	NSUInteger more = [names count] - 2;
+	return [NSString stringWithFormat: @"%@, %@ and %lu %@", [names objectAtIndex: 0], [names objectAtIndex: 1],
+	    (unsigned long)more, more == 1 ? @"other" : @"others"];
+}
+
+void
+MailNotifyNewMail(NSArray *msgs)
+{
+	/* while Mail is in front the list shows it already; the sound still says it came */
+	if ([msgs count] == 0 || !default_on(@"MailNotifyNewMail") || [NSApp isActive]) {
+		return;
+	}
+	MailMessageInfo *first = [msgs objectAtIndex: 0];
+	NSString *summary, *body;
+	if ([msgs count] == 1) {
+		summary = [[first sender] length] ? [first sender] : @"New Message";
+		body = [[first subject] length] ? [first subject] : @"(no subject)";
+	} else {
+		summary = [NSString stringWithFormat: @"%lu New Messages", (unsigned long)[msgs count]];
+		body = [NSString stringWithFormat: @"From %@", senders_line(msgs)];
+	}
+	NSString *icon = [[NSBundle mainBundle] pathForResource: @"Mail" ofType: @"png"];
+	char *s = strdup([summary UTF8String]), *b = strdup([body UTF8String]), *i = strdup(icon ? [icon UTF8String] : "");
+	if (s == NULL || b == NULL || i == NULL) {
+		free(s);
+		free(b);
+		free(i);
+		return;
+	}
+	/* the bus is asked on a queue of its own: a slow or missing notification server never holds up the window */
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		mail_notify_send("Mail", i, s, b);
+		free(s);
+		free(b);
+		free(i);
+	});
 }
 
 static NSTextField *
@@ -207,17 +271,10 @@ form_note(NSView *v, NSString *text, CGFloat y)
 	return b;
 }
 
-static BOOL
-default_on(NSString *key)
-{
-	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
-	return [d objectForKey: key] == nil || [d boolForKey: key];
-}
-
 /* the rows are placed from the top; a pane's height is what they need */
 - (NSView *) generalPane
 {
-	const CGFloat H = 166;
+	const CGFloat H = 200;
 	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
@@ -234,6 +291,11 @@ default_on(NSString *key)
 	    action: @selector(soundChanged:)];
 	NSString *name = new_mail_sound_name();
 	[soundPopup selectItemWithTitle: [name length] && [sounds containsObject: name] ? name : @"None"];
+	y -= 18 + METRICS_SPACE_16;
+
+	form_label(v, @"Notifications:", y, 18);
+	notifyBox = [self checkboxIn: v title: @"Show new mail on the desktop" y: y on: default_on(@"MailNotifyNewMail")
+	    action: @selector(notifyChanged:)];
 	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
 
 	NSInteger days = [d integerForKey: @"MailSyncDays"];
@@ -394,6 +456,11 @@ default_on(NSString *key)
 	if ([name length] > 0) {
 		play_sound_named(name);
 	}
+}
+
+- (void) notifyChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [notifyBox state] == NSOnState forKey: @"MailNotifyNewMail"];
 }
 
 - (void) daysChanged: (id)sender

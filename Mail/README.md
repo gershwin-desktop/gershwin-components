@@ -95,7 +95,8 @@ Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 columns View > Columns turned off; To, Mailbox and Size at first),
 `MailCheckInterval` (seconds,
 120), `MailNewMailSound` (a sound's name from a `Library/Sounds` folder,
-`Glass`; empty for none), `MailSyncDays` (30), `MailConversations`,
+`Glass`; empty for none), `MailNotifyNewMail` (a notification on the
+desktop for new mail while Mail is not in front, on), `MailSyncDays` (30), `MailConversations`,
 `MailComposeRich`, `MailUndoSendDelay` (5 seconds; 0 sends at once),
 `MailPreferPlainText`, `MailCheckSpelling`, `MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
 `MailDebug` (logs the IMAP and SMTP conversation, passwords left out; also

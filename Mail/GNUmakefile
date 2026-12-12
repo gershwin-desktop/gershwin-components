@@ -49,7 +49,7 @@ Mail_OBJC_FILES = $(addprefix Sources/,$(MAIL_SOURCES))
 LIBETPAN_DIR = ThirdParty/libetpan
 include libetpan.make
 
-Mail_C_FILES = Sources/MailTLS.c $(LIBETPAN_FILES)
+Mail_C_FILES = Sources/MailNotify.c Sources/MailTLS.c $(LIBETPAN_FILES)
 
 Mail_RESOURCE_FILES = \
 	$(wildcard Resources/Icons/*.tiff) \

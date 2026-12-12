@@ -238,7 +238,7 @@ MailClearDockBadge(void)
 		uids = next > maxKnown + 1 || next == 0 ? [imap uidsAbove: maxKnown error: err] : [NSArray array];
 	if (uids == nil)
 		return NO;
-	BOOL newUnread = NO;
+	NSMutableArray *arrived = [NSMutableArray array];	/* new unread mail in an Inbox */
 	if ([uids count] > 0) {
 		/* newest first, so the top of the list fills in first */
 		NSArray *rev = [[uids reverseObjectEnumerator] allObjects];
@@ -255,15 +255,24 @@ MailClearDockBadge(void)
 					return NO;
 				NSEnumerator *ie = [infos objectEnumerator];
 				MailMessageInfo *info;
-				while (!newUnread && (info = [ie nextObject]) != nil)
-					newUnread = [info isUnread];
+				while ((info = [ie nextObject]) != nil) {
+					/* a muted conversation or a blocked sender is not announced */
+					if ([info isUnread] && ![store isThreadMuted: [info thread]] &&
+					    ![store isAddressBlocked: [info fromAddr]]) {
+						[arrived addObject: info];
+					}
+				}
 			}
 			[self postMessagesChanged: mbid];
 		}
 	}
 	/* new unread mail in an Inbox is heard (Preferences > General); the first sync's backlog is not new */
-	if (newUnread)
-		MailRunOnMain(^{ MailPlayNewMailSound(); });
+	if ([arrived count]) {
+		MailRunOnMain(^{
+			MailPlayNewMailSound();
+			MailNotifyNewMail(arrived);
+		});
+	}
 
 	/* flags of what we already had, and what has gone */
 	unsigned minKnown = [store minUidInMailbox: mbid];

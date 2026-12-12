@@ -34,7 +34,7 @@ extern NSString *const MailPreferencesChanged;
 	NSMutableDictionary *panes;	/* identifier -> view */
 	NSString *shown;
 	NSPopUpButton *checkPopup, *soundPopup, *daysPopup, *layoutPopup, *formatPopup, *undoPopup;
-	NSButton *conversationsBox, *plainBox, *spellingBox;
+	NSButton *conversationsBox, *plainBox, *spellingBox, *notifyBox;
 }
 - (id) initWithOwner: (id)o;
 - (void) showPane: (NSString *)identifier;
@@ -44,3 +44,5 @@ extern NSString *const MailPreferencesChanged;
 NSTimeInterval MailCheckInterval(void);
 /* plays the sound chosen for new mail, if any (MailNewMailSound) */
 void MailPlayNewMailSound(void);
+/* a notification on the desktop for new messages (MailNotifyNewMail, on), while Mail is not in front */
+void MailNotifyNewMail(NSArray *msgs);
