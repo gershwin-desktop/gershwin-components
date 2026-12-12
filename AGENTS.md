@@ -213,6 +213,9 @@ to the SYSTEM domain unless noted.
   messages, written without libdbus): `gmake`, then run each `./obj/t_*`,
   headless unless noted. It builds the vendored libetpan again through
   `Mail/libetpan.make`.
+- `Console/Tests/Unit/`: `t_SyslogParse` (reading syslog lines) and
+  `t_LogQuery` (a query from the New System Log Query panel, and kept in the
+  defaults): `gmake`, then run `./obj/t_*`, headless.
 - `CrashReporter/Tests/`: `t_ReportText` (crash details text),
   `gnustep-tests --sequential .`, headless.
 - `GlobalShortcuts/Tests/` (`t_GSKeyComboFormatting`, and

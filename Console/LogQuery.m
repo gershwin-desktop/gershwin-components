@@ -25,6 +25,83 @@
     return self;
 }
 
++ (LogQuery *)queryNamed:(NSString *)name
+          processContains:(NSString *)process
+          messageContains:(NSString *)message
+             worstPriority:(NSInteger)priority
+{
+    LogQuery *q = [[[LogQuery alloc] initWithName:name] autorelease];
+    NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    process = [process stringByTrimmingCharactersInSet:ws];
+    message = [message stringByTrimmingCharactersInSet:ws];
+    // typed text is looked for as it is, not read as a pattern
+    if ([process length] > 0) {
+        [q setProcessPattern:[NSRegularExpression escapedPatternForString:process]];
+    }
+    if ([message length] > 0) {
+        [q setMessagePattern:[NSRegularExpression escapedPatternForString:message]];
+    }
+    if (priority >= LogPriorityEmergency && priority <= LogPriorityDebug) {
+        NSMutableArray *levels = [NSMutableArray array];
+        NSInteger p;
+        for (p = LogPriorityEmergency; p <= priority; p++) {
+            [levels addObject:[NSNumber numberWithInteger:p]];
+        }
+        [q setPriorityLevels:levels];
+    }
+    return q;
+}
+
+- (NSDictionary *)propertyList
+{
+    NSMutableDictionary *d = [NSMutableDictionary dictionary];
+    [d setObject:(_name ? _name : @"") forKey:@"Name"];
+    if ([_processPattern length]) {
+        [d setObject:_processPattern forKey:@"Process"];
+    }
+    if ([_messagePattern length]) {
+        [d setObject:_messagePattern forKey:@"Message"];
+    }
+    if ([_priorityLevels count]) {
+        [d setObject:_priorityLevels forKey:@"Priorities"];
+    }
+    return d;
+}
+
+- (id)initWithPropertyList:(NSDictionary *)plist
+{
+    NSString *name = [plist isKindOfClass:[NSDictionary class]] ? [plist objectForKey:@"Name"] : nil;
+    if (![name isKindOfClass:[NSString class]] || [name length] == 0) {
+        [self release];
+        return nil;
+    }
+    self = [self initWithName:name];
+    if (self) {
+        id process = [plist objectForKey:@"Process"];
+        id message = [plist objectForKey:@"Message"];
+        id levels = [plist objectForKey:@"Priorities"];
+        if ([process isKindOfClass:[NSString class]]) {
+            [self setProcessPattern:process];
+        }
+        if ([message isKindOfClass:[NSString class]]) {
+            [self setMessagePattern:message];
+        }
+        if ([levels isKindOfClass:[NSArray class]]) {
+            NSMutableArray *ok = [NSMutableArray array];
+            for (id level in levels) {
+                if ([level respondsToSelector:@selector(intValue)]) {
+                    [ok addObject:[NSNumber numberWithInt:[level intValue]]];
+                }
+            }
+            [self setPriorityLevels:ok];
+        }
+    }
+    return self;
+}
+
+- (void)setUserDefined:(BOOL)flag { _userDefined = flag; }
+- (BOOL)isUserDefined { return _userDefined; }
+
 - (void)dealloc
 {
     [_name release];
@@ -47,6 +124,7 @@
     [copy setPriorityLevels:_priorityLevels];
     [copy setMessagePattern:_messagePattern];
     [copy setAlertOnMatch:_alertOnMatch];
+    [copy setUserDefined:_userDefined];
     return copy;
 }
 

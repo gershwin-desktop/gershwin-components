@@ -64,6 +64,9 @@
 - (IBAction)toggleLogList:(id)sender;
 - (IBAction)clearLogs:(id)sender;
 - (IBAction)newQuery:(id)sender;
+- (IBAction)deleteQuery:(id)sender;
+- (void)saveUserQueries;
+- (void)loadUserQueries;
 - (IBAction)search:(id)sender;
 - (IBAction)copy:(id)sender;
 - (IBAction)saveLogToFile:(id)sender;

@@ -19,6 +19,7 @@ static ConsoleController *sharedInstance = nil;
 
 // Marks the New System Log Query name field for the text delegate
 static const NSInteger kQueryNameFieldTag = 4201;
+static NSString *const kUserQueriesKey = @"UserLogQueries";
 
 // The theme draws the disclosure triangle in a box as tall as the arrow
 // image plus 5px, pinned to the top of the row, which leaves it above the
@@ -247,6 +248,8 @@ static const NSInteger kQueryNameFieldTag = 4201;
     NSMenu *fileMenu = [self addSubmenuWithTitle:@"File" toMenu:mainMenu];
     [self addItemWithTitle:@"New System Log Query..." action:@selector(newQuery:)
              keyEquivalent:@"n" toMenu:fileMenu];
+    [self addItemWithTitle:@"Delete Log Query" action:@selector(deleteQuery:)
+             keyEquivalent:@"" toMenu:fileMenu];
     [fileMenu addItem:[NSMenuItem separatorItem]];
     [self addItemWithTitle:@"Save a Copy As..." action:@selector(saveLogToFile:)
              keyEquivalent:@"s" toMenu:fileMenu];
@@ -282,6 +285,9 @@ static const NSInteger kQueryNameFieldTag = 4201;
         [item setTitle:_showingLogList ? @"Hide Log List" : @"Show Log List"];
     } else if ([item action] == @selector(copy:)) {
         return [_logTableView selectedRow] >= 0;
+    } else if ([item action] == @selector(deleteQuery:)) {
+        // only the user's own queries, not the built-in ones
+        return [_currentQuery isUserDefined];
     }
     return YES;
 }
@@ -696,6 +702,9 @@ static const NSInteger kQueryNameFieldTag = 4201;
     [self addQuery:systemQuery];
     [systemQuery release];
     
+    // then the user's own, from the last launch
+    [self loadUserQueries];
+
     // Set default query
     [self setCurrentQuery:allQuery];
 }
@@ -771,10 +780,11 @@ static const NSInteger kQueryNameFieldTag = 4201;
 
 - (void)removeQuery:(LogQuery *)query
 {
-    [_queries removeObject:query];
     if (_currentQuery == query) {
+        [_currentQuery release];
         _currentQuery = nil;
     }
+    [_queries removeObject:query];
     [self updateLogList];
 }
 
@@ -1239,47 +1249,90 @@ static const NSInteger kQueryNameFieldTag = 4201;
     return NO;
 }
 
+// A label of the New System Log Query panel, right aligned before its field
+- (void)addQueryLabel:(NSString *)title frame:(NSRect)frame to:(NSView *)view
+{
+    NSTextField *label = [[NSTextField alloc] initWithFrame:frame];
+    [label setStringValue:title];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [label setAlignment:NSRightTextAlignment];
+    [label setBezeled:NO];
+    [label setDrawsBackground:NO];
+    [label setEditable:NO];
+    // Not selectable, so the panel's first responder is a field
+    [label setSelectable:NO];
+    [view addSubview:label];
+    [label release];
+}
+
+- (NSTextField *)addQueryField:(NSRect)frame to:(NSView *)view
+{
+    NSTextField *field = [[NSTextField alloc] initWithFrame:frame];
+    [field setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    // The field editor takes Escape for itself; the delegate turns it back
+    // into Cancel
+    [field setTag:kQueryNameFieldTag];
+    [field setDelegate:self];
+    [view addSubview:field];
+    return [field autorelease];
+}
+
 - (IBAction)newQuery:(id)sender
 {
-    // Laid out per the house metrics: window margins, the prompt 8px above
-    // its field, a group gap before the buttons, Create at the lower right
-    CGFloat fieldWidth = 300;
+    // Laid out per the house metrics: window margins, a column of right
+    // aligned labels before the fields, 8px between the rows, a group gap
+    // before the buttons, Create at the lower right
+    CGFloat labelWidth = 120;
+    CGFloat fieldWidth = 260;
     CGFloat labelHeight = 17;
-    CGFloat width = METRICS_CONTENT_SIDE_MARGIN * 2 + fieldWidth;
+    CGFloat rowStep = METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_8;
+    CGFloat fieldX = METRICS_CONTENT_SIDE_MARGIN + labelWidth + METRICS_SPACE_8;
+    CGFloat width = fieldX + fieldWidth + METRICS_CONTENT_SIDE_MARGIN;
     CGFloat height = METRICS_CONTENT_BOTTOM_MARGIN + METRICS_BUTTON_HEIGHT + METRICS_SPACE_16
-        + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_8 + labelHeight
-        + METRICS_CONTENT_TOP_MARGIN;
+        + 4 * rowStep - METRICS_SPACE_8 + METRICS_CONTENT_TOP_MARGIN;
     NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
                                                 styleMask:NSTitledWindowMask
                                                   backing:NSBackingStoreBuffered
                                                     defer:NO];
     [panel setTitle:@"New System Log Query"];
+    NSView *cv = [panel contentView];
 
     CGFloat buttonY = METRICS_CONTENT_BOTTOM_MARGIN;
-    CGFloat fieldY = buttonY + METRICS_BUTTON_HEIGHT + METRICS_SPACE_16;
-    CGFloat labelY = fieldY + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_8;
+    CGFloat rowY = height - METRICS_CONTENT_TOP_MARGIN - METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    CGFloat labelDY = floor((METRICS_TEXT_INPUT_FIELD_HEIGHT - labelHeight) / 2);
+    NSRect labelFrame = NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, rowY + labelDY, labelWidth, labelHeight);
+    NSRect fieldFrame = NSMakeRect(fieldX, rowY, fieldWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
 
-    NSTextField *label = [[NSTextField alloc] initWithFrame:
-        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, labelY, fieldWidth, labelHeight)];
-    [label setStringValue:@"Name of the new query:"];
-    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
-    [label setBezeled:NO];
-    [label setDrawsBackground:NO];
-    [label setEditable:NO];
-    // Not selectable, so the panel's first responder is the field
-    [label setSelectable:NO];
-    [[panel contentView] addSubview:label];
-    [label release];
-
-    NSTextField *input = [[NSTextField alloc] initWithFrame:
-        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, fieldY, fieldWidth,
-                   METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-    [[panel contentView] addSubview:input];
-    [panel setInitialFirstResponder:input];
-    // The field editor takes Escape for itself; the delegate turns it back
-    // into Cancel
-    [input setTag:kQueryNameFieldTag];
-    [input setDelegate:self];
+    [self addQueryLabel:@"Query name:" frame:labelFrame to:cv];
+    NSTextField *nameField = [self addQueryField:fieldFrame to:cv];
+    labelFrame.origin.y -= rowStep;
+    fieldFrame.origin.y -= rowStep;
+    [self addQueryLabel:@"Process contains:" frame:labelFrame to:cv];
+    NSTextField *processField = [self addQueryField:fieldFrame to:cv];
+    labelFrame.origin.y -= rowStep;
+    fieldFrame.origin.y -= rowStep;
+    [self addQueryLabel:@"Message contains:" frame:labelFrame to:cv];
+    NSTextField *messageField = [self addQueryField:fieldFrame to:cv];
+    labelFrame.origin.y -= rowStep;
+    fieldFrame.origin.y -= rowStep;
+    [self addQueryLabel:@"Show:" frame:labelFrame to:cv];
+    NSPopUpButton *levelPopup = [[[NSPopUpButton alloc] initWithFrame:
+        NSMakeRect(fieldX, fieldFrame.origin.y, 200, METRICS_TEXT_INPUT_FIELD_HEIGHT) pullsDown:NO] autorelease];
+    [levelPopup setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    // the tag is the mildest priority shown, -1 for all of them
+    NSString *levelTitles[] = { @"All Messages", @"Errors and Worse", @"Warnings and Worse", @"Notices and Worse" };
+    NSInteger levelTags[] = { -1, LogPriorityError, LogPriorityWarning, LogPriorityNotice };
+    NSUInteger i;
+    for (i = 0; i < 4; i++) {
+        [levelPopup addItemWithTitle:levelTitles[i]];
+        [[levelPopup lastItem] setTag:levelTags[i]];
+    }
+    [cv addSubview:levelPopup];
+    [panel setInitialFirstResponder:nameField];
+    [nameField setNextKeyView:processField];
+    [processField setNextKeyView:messageField];
+    [messageField setNextKeyView:levelPopup];
+    [levelPopup setNextKeyView:nameField];
 
     CGFloat createX = width - METRICS_CONTENT_SIDE_MARGIN - METRICS_BUTTON_MIN_WIDTH;
     NSButton *createBtn = [[NSButton alloc] initWithFrame:
@@ -1288,7 +1341,7 @@ static const NSInteger kQueryNameFieldTag = 4201;
     [createBtn setTarget:NSApp];
     [createBtn setAction:@selector(stopModal)];
     [createBtn setKeyEquivalent:@"\r"];
-    [[panel contentView] addSubview:createBtn];
+    [cv addSubview:createBtn];
     [createBtn release];
 
     NSButton *cancelBtn = [[NSButton alloc] initWithFrame:
@@ -1298,28 +1351,75 @@ static const NSInteger kQueryNameFieldTag = 4201;
     [cancelBtn setTarget:NSApp];
     [cancelBtn setAction:@selector(abortModal)];
     [cancelBtn setKeyEquivalent:@"\033"];
-    [[panel contentView] addSubview:cancelBtn];
+    [cv addSubview:cancelBtn];
     [cancelBtn release];
 
     [panel center];
     [panel makeKeyAndOrderFront:nil];
-    
+
     NSInteger result = [NSApp runModalForWindow:panel];
     [panel orderOut:nil];
-    
+
     if (result == NSRunStoppedResponse) {
-        NSString *queryName = [input stringValue];
+        NSString *queryName = [[nameField stringValue] stringByTrimmingCharactersInSet:
+            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
         if ([queryName length] > 0) {
-            LogQuery *query = [[LogQuery alloc] initWithName:queryName];
+            LogQuery *query = [LogQuery queryNamed:queryName
+                                   processContains:[processField stringValue]
+                                   messageContains:[messageField stringValue]
+                                      worstPriority:[[levelPopup selectedItem] tag]];
+            [query setUserDefined:YES];
             [self addQuery:query];
-            [query release];
-            
-            // TODO: Show query editor panel
+            [self saveUserQueries];
+            // the new query is shown at once
+            [self setCurrentQuery:query];
         }
     }
-    
-    [input release];
+
     [panel release];
+}
+
+// The user's own queries, kept in the defaults so they come back
+- (void)saveUserQueries
+{
+    NSMutableArray *list = [NSMutableArray array];
+    for (LogQuery *q in _queries) {
+        if ([q isUserDefined]) {
+            [list addObject:[q propertyList]];
+        }
+    }
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults setObject:list forKey:kUserQueriesKey];
+    // written at once: a query made or deleted is kept even if Console is
+    // ended before the defaults would next be written
+    [defaults synchronize];
+}
+
+- (void)loadUserQueries
+{
+    NSArray *list = [[NSUserDefaults standardUserDefaults] arrayForKey:kUserQueriesKey];
+    for (id plist in list) {
+        LogQuery *q = [[LogQuery alloc] initWithPropertyList:plist];
+        if (q) {
+            [q setUserDefined:YES];
+            [self addQuery:q];
+            [q release];
+        }
+    }
+}
+
+- (IBAction)deleteQuery:(id)sender
+{
+    LogQuery *q = _currentQuery;
+    if (![q isUserDefined]) {
+        return;
+    }
+    [[q retain] autorelease];
+    [self removeQuery:q];
+    [self saveUserQueries];
+    if ([_queries count] > 0) {
+        [self setCurrentQuery:[_queries objectAtIndex:0]];
+    }
 }
 
 - (IBAction)search:(id)sender
