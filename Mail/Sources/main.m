@@ -383,6 +383,7 @@ static NSString *volatile heartbeatMode;
 - (void) toggleBlock: (id)s { [viewer toggleBlock: s]; }
 - (void) useClassicLayout: (id)s { [viewer useClassicLayout: s]; }
 - (void) useWidescreenLayout: (id)s { [viewer useWidescreenLayout: s]; }
+- (void) toggleMailboxes: (id)s { [viewer toggleMailboxes: s]; }
 - (void) sortBy: (id)s { [viewer sortBy: s]; }
 - (void) toggleColumn: (id)s { [viewer toggleColumn: s]; }
 
@@ -426,6 +427,10 @@ static NSString *volatile heartbeatMode;
 	}
 	if (a == @selector(useClassicLayout:) || a == @selector(useWidescreenLayout:)) {
 		[i setState: ([viewer usesClassicLayout] == (a == @selector(useClassicLayout:))) ? NSOnState : NSOffState];
+		return viewer != nil;
+	}
+	if (a == @selector(toggleMailboxes:)) {
+		[i setTitle: [viewer mailboxesHidden] ? @"Show Mailboxes" : @"Hide Mailboxes"];
 		return viewer != nil;
 	}
 	if (a == @selector(toggleAllHeaders:)) {
@@ -539,6 +544,7 @@ add_separator(NSMenu *m)
 	m = add_submenu(main, @"View");
 	add_item(m, @"Classic Layout", @selector(useClassicLayout:), nil, self);
 	add_item(m, @"Widescreen Layout", @selector(useWidescreenLayout:), nil, self);
+	add_item(m, @"Hide Mailboxes", @selector(toggleMailboxes:), nil, self);
 	add_separator(m);
 	{
 		/* the list's columns, as a click on a header sorts */

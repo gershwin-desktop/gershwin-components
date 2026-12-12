@@ -350,6 +350,7 @@ scroller_for(NSTableView *t, NSRect r)
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	ASSIGN(sortKey, [d stringForKey: @"MailSortKey"] ? [d stringForKey: @"MailSortKey"] : MailSortDate);
 	sortAscending = [d boolForKey: @"MailSortAscending"];
+	mailboxesHidden = [d boolForKey: @"MailHideMailboxes"];
 	[self arrangePanes: ![[d stringForKey: @"MailLayout"] isEqualToString: @"widescreen"]];
 	[cv addSubview: outerSplit];
 
@@ -569,7 +570,9 @@ sort_indicator(BOOL ascending)
 	[listPane removeFromSuperview];
 	[messageView removeFromSuperview];
 	[innerSplit removeFromSuperview];
-	[outerSplit addSubview: sidebarPane];
+	if (!mailboxesHidden) {
+		[outerSplit addSubview: sidebarPane];
+	}
 	if (classic) {
 		[innerSplit addSubview: listPane];
 		[innerSplit addSubview: messageView];
@@ -594,6 +597,19 @@ sort_indicator(BOOL ascending)
 }
 
 - (BOOL) usesClassicLayout { return classic; }
+- (BOOL) mailboxesHidden { return mailboxesHidden; }
+
+/* the mailbox list out of the way, for more room for the messages; the keys of Go To still choose a mailbox */
+- (void) toggleMailboxes: (id)sender
+{
+	mailboxesHidden = !mailboxesHidden;
+	[[NSUserDefaults standardUserDefaults] setBool: mailboxesHidden forKey: @"MailHideMailboxes"];
+	if (mailboxesHidden && [[window firstResponder] isKindOfClass: [NSView class]] &&
+	    [(NSView *)[window firstResponder] isDescendantOf: sidebarPane]) {
+		[window makeFirstResponder: list];
+	}
+	[self arrangePanes: classic];
+}
 - (NSString *) sortKey { return sortKey; }
 
 - (void) useClassicLayout: (id)sender
@@ -671,6 +687,24 @@ sort_indicator(BOOL ascending)
 		[[v objectAtIndex: 1] setFrame: NSMakeRect(0, flip ? h0 + d : 0, NSWidth(b), h1)];
 		return;
 	}
+	if (mailboxesHidden) {
+		/* the classic panes fill the window; widescreen's list keeps its width */
+		if ([v count] == 1) {
+			[[v objectAtIndex: 0] setFrame: b];
+			return;
+		}
+		if ([v count] != 2) {
+			return;
+		}
+		CGFloat wl = NSWidth([[v objectAtIndex: 0] frame]);
+		if (keep || wl < 1) {
+			wl = LIST_W;
+		}
+		wl = MAX(220, MIN(wl, NSWidth(b) - d - 240));
+		[[v objectAtIndex: 0] setFrame: NSMakeRect(0, 0, wl, NSHeight(b))];
+		[[v objectAtIndex: 1] setFrame: NSMakeRect(wl + d, 0, MAX(0, NSWidth(b) - wl - d), NSHeight(b))];
+		return;
+	}
 	CGFloat w0 = NSWidth([[v objectAtIndex: 0] frame]);
 	if (keep) {
 		w0 = SIDEBAR_W;
@@ -714,6 +748,9 @@ sort_indicator(BOOL ascending)
 	if (sv == innerSplit) {
 		return 80;
 	}
+	if (mailboxesHidden) {
+		return 220;
+	}
 	return i == 0 ? 140 : NSMaxX([[[sv subviews] objectAtIndex: 0] frame]) + 220;
 }
 
@@ -721,6 +758,9 @@ sort_indicator(BOOL ascending)
 {
 	if (sv == innerSplit) {
 		return NSHeight([sv bounds]) - 120;
+	}
+	if (mailboxesHidden) {
+		return NSWidth([sv bounds]) - 240;
 	}
 	return i == 0 ? 320 : NSWidth([sv bounds]) - 240;
 }

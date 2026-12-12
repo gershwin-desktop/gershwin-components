@@ -35,6 +35,7 @@
 	NSScrollView *sidebarScroll;
 	/* the panes: classic has the list above the message, widescreen beside it */
 	BOOL classic;
+	BOOL mailboxesHidden;	/* View > Hide Mailboxes */
 	NSSplitView *outerSplit, *innerSplit;
 	NSView *sidebarPane;
 	NSScrollView *listScroll;
@@ -95,6 +96,8 @@
 - (void) toggleColumn: (id)sender;	/* the sender's representedObject is the column's MailSort key */
 - (void) useClassicLayout: (id)sender;
 - (void) useWidescreenLayout: (id)sender;
+- (void) toggleMailboxes: (id)sender;
+- (BOOL) mailboxesHidden;
 - (void) sortBy: (id)sender;
 - (void) openMessage: (id)sender;
 - (void) printMessage: (id)sender;
