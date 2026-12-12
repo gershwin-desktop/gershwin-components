@@ -23,3 +23,11 @@ NSArray *ABPeopleFromVCardData(NSData *data);
 
 /* The cards as one vCard file */
 NSData *ABVCardDataFromPeople(NSArray *people);
+
+/* An ABPersonView changed its card while editing (object: the view) */
+extern NSString * const ABPersonViewDidChangePersonNotification;
+
+/* Asks the Address Book application to show (and maybe edit) records: the
+ * application reads this when it starts and listens for it while it runs */
+extern NSString * const ABShowRecordsNotification;
+void ABShowRecordsInAddressBook(NSArray *uniqueIds, BOOL edit);

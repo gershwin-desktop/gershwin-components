@@ -21,7 +21,9 @@ AddressBook_OBJC_FILES = \
 	ABGroup.m \
 	ABSearchElement.m \
 	ABVCard.m \
-	ABAddressBook.m
+	ABAddressBook.m \
+	ABPersonView.m \
+	ABPeoplePickerView.m
 
 AddressBook_HEADER_FILES = \
 	AddressBook.h \
@@ -35,7 +37,10 @@ AddressBook_HEADER_FILES = \
 	ABAddressBook.h \
 	ABImageLoading.h \
 	ABActions.h \
-	ABExtensions.h
+	ABExtensions.h \
+	AddressBookUI.h \
+	ABPersonView.h \
+	ABPeoplePickerView.h
 
 AddressBook_HEADER_FILES_INSTALL_DIR = AddressBook
 
