@@ -90,6 +90,8 @@ NSFont *MailMessageFont(void);
 - (void) setParsed: (MailParsedMessage *)p;
 - (void) setLabels: (NSArray *)labels;	/* Gmail's, under To and Cc */
 - (NSTextView *) textView;
+/* Space in the list: the message a page further down (up), NO when it was already at its end (top) */
+- (BOOL) scrollPage: (BOOL)down;
 /* File > Save Attachments: every attachment of the message shown, into a folder chosen */
 - (BOOL) hasAttachments;
 - (void) saveAllAttachments: (id)sender;

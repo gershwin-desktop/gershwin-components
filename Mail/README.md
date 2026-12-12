@@ -22,8 +22,9 @@ works with any IMAP and SMTP account.
   the mailbox list to hide (View > Hide Mailboxes), columns to choose in
   View > Columns, all headers or the raw source, another text encoding for
   mail that names the wrong one (View > Text Encoding), Unsubscribe, Mute
-  Conversation and Block Sender. A message opened in its own window has its
-  own toolbar.
+  Conversation and Block Sender. Space reads on, a page at a time and then
+  the next message (Shift-Space goes back). A message opened in its own
+  window has its own toolbar.
 - **HTML mail** is shown as text for now; an HTML view will follow once the
   desktop has a web view.
 - **Writing**: rich text (fonts, colors, lists, links, alignment), spelling

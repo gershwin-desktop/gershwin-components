@@ -1453,6 +1453,32 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	return m;
 }
 
+/* Space reads on: the message a page further, then the next message; Shift-Space goes back the same way */
+- (void) tableSpaceKey: (NSTableView *)t
+{
+	[self readOn: YES in: t];
+}
+
+- (void) tableShiftSpaceKey: (NSTableView *)t
+{
+	[self readOn: NO in: t];
+}
+
+- (void) readOn: (BOOL)forward in: (NSTableView *)t
+{
+	if (t != list || [[list selectedRowIndexes] count] != 1) {
+		return;
+	}
+	if ([messageView scrollPage: forward]) {
+		return;
+	}
+	NSInteger r = [list selectedRow] + (forward ? 1 : -1);
+	if (r >= 0 && r < [list numberOfRows]) {
+		[list selectRowIndexes: [NSIndexSet indexSetWithIndex: (NSUInteger)r] byExtendingSelection: NO];
+		[list scrollRowToVisible: r];
+	}
+}
+
 - (void) tableReturnKey: (NSTableView *)t
 {
 	if (t == list)

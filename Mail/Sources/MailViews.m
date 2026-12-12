@@ -238,6 +238,11 @@ gray(void)
 		[d performSelector: @selector(tableDeleteKey:) withObject: self];
 		return;
 	}
+	if (c == ' ' && [d respondsToSelector: @selector(tableSpaceKey:)] && [d respondsToSelector: @selector(tableShiftSpaceKey:)]) {
+		[d performSelector: ([ev modifierFlags] & NSShiftKeyMask) ? @selector(tableShiftSpaceKey:) : @selector(tableSpaceKey:)
+		    withObject: self];
+		return;
+	}
 	if ((c == '\r' || c == NSEnterCharacter) && [d respondsToSelector: @selector(tableReturnKey:)]) {
 		[d performSelector: @selector(tableReturnKey:) withObject: self];
 		return;
@@ -1437,6 +1442,37 @@ MailStyleBody(NSMutableAttributedString *as)
 	[self setNeedsDisplay: YES];
 }
 
+
+- (BOOL) scrollPage: (BOOL)down
+{
+	NSClipView *clip = [scroll contentView];
+	NSRect vis = [clip documentVisibleRect];
+	CGFloat docH = NSHeight([[scroll documentView] frame]);
+	/* the text view can be taller than its text (a longer message was shown in it before): the text is what counts */
+	if ([scroll documentView] == text) {
+		NSLayoutManager *lm = [text layoutManager];
+		[lm ensureLayoutForTextContainer: [text textContainer]];
+		CGFloat used = NSMaxY([lm usedRectForTextContainer: [text textContainer]]) + [text textContainerOrigin].y +
+		    [text textContainerInset].height;
+		docH = MIN(docH, MAX(used, NSHeight(vis)));
+	}
+	/* a line of the old page stays in sight, to read on from */
+	CGFloat page = MAX(NSHeight(vis) - 24, 20), y;
+	if (down) {
+		if (NSMaxY(vis) >= docH - 1) {
+			return NO;
+		}
+		y = MIN(NSMinY(vis) + page, docH - NSHeight(vis));
+	} else {
+		if (NSMinY(vis) <= 0) {
+			return NO;
+		}
+		y = MAX(NSMinY(vis) - page, 0);
+	}
+	[clip scrollToPoint: [clip constrainScrollPoint: NSMakePoint(NSMinX(vis), y)]];
+	[scroll reflectScrolledClipView: clip];
+	return YES;
+}
 @end
 
 /* ---- windows with a fixed Tab order ---- */
