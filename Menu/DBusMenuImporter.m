@@ -307,6 +307,25 @@
     
     // Get the menu layout from DBus
     NSMenu *menu = [self loadMenuFromDBusForWindow:windowId serviceName:serviceName objectPath:objectPath];
+    if (!menu) {
+        /* X gives a relaunched program the window ID of the instance that
+           just quit.  The new instance can register that window while Menu
+           still waits on the dead one: then the failure belongs to the old
+           registration, and the new one must be asked, not thrown away. */
+        NSString *newService = nil;
+        NSString *newPath = nil;
+        @synchronized(_windowRegistryLock) {
+            newService = [[self.registeredWindows objectForKey:windowKey] copy];
+            newPath = [[self.windowMenuPaths objectForKey:windowKey] copy];
+        }
+        if (newService && newPath && ![newService isEqualToString:serviceName]) {
+            NSDebugLog(@"DBusMenuImporter: Window %lu was registered again by %@ while %@ failed",
+                       windowId, newService, serviceName);
+            serviceName = newService;
+            objectPath = newPath;
+            menu = [self loadMenuFromDBusForWindow:windowId serviceName:serviceName objectPath:objectPath];
+        }
+    }
     if (menu) {
         NSDebugLog(@"DBusMenuImporter: Successfully loaded menu with %lu items", 
               (unsigned long)[[menu itemArray] count]);
