@@ -6,6 +6,7 @@
 
 
 #import "X11ShortcutManager.h"
+#import "AppMenuWidget.h"
 #import "DBusMenuShortcutParser.h"
 #import "DBusConnection.h"
 #import "WindowMonitor.h"
@@ -49,6 +50,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     Display *_display;
     NSMutableDictionary *_grabbedKeys;          // maps "keycode_modifier" -> menuItem key
     NSMutableDictionary *_menuItemKeyToTag;     // maps menuItem key -> tag
+    NSMapTable *_menuItemKeyToItem;             // maps menuItem key -> the item (weak), for the title blink
     NSMutableArray *_registeredShortcuts;       // array of shortcut strings
     NSMutableDictionary *_shortcutToMenuItemMap; // maps keycodeModifierKey -> menuItemKey
     
@@ -90,6 +92,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     if (self) {
         _grabbedKeys = [[NSMutableDictionary alloc] init];
         _menuItemKeyToTag = [[NSMutableDictionary alloc] init];
+        _menuItemKeyToItem = [NSMapTable strongToWeakObjectsMapTable];
         _registeredShortcuts = [[NSMutableArray alloc] init];
         _shortcutToMenuItemMap = [[NSMutableDictionary alloc] init];
         _menuItemToServiceMap = [[NSMutableDictionary alloc] init];
@@ -150,6 +153,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     
     // Store the menu item tag and DBus connection info
     [_menuItemKeyToTag setObject:[NSNumber numberWithLong:[menuItem tag]] forKey:menuItemKey];
+    [_menuItemKeyToItem setObject:menuItem forKey:menuItemKey];
     [_menuItemToServiceMap setObject:serviceName forKey:menuItemKey];
     [_menuItemToObjectPathMap setObject:objectPath forKey:menuItemKey];
     [_menuItemToConnectionMap setObject:dbusConnection forKey:menuItemKey];
@@ -305,6 +309,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     [_shortcutToMenuItemMap removeAllObjects];
     [_grabbedKeys removeAllObjects];
     [_menuItemKeyToTag removeAllObjects];
+    [_menuItemKeyToItem removeAllObjects];
     [_menuItemToServiceMap removeAllObjects];
     [_menuItemToObjectPathMap removeAllObjects];
     [_menuItemToConnectionMap removeAllObjects];
@@ -400,6 +405,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
         // remove mapping from other maps
         // Find and remove matching entries in _menuItemKeyToTag and service/object maps
         [_menuItemKeyToTag removeObjectForKey:mikey];
+        [_menuItemKeyToItem removeObjectForKey:mikey];
         [_menuItemToServiceMap removeObjectForKey:mikey];
         [_menuItemToObjectPathMap removeObjectForKey:mikey];
         [_menuItemToConnectionMap removeObjectForKey:mikey];
@@ -1197,6 +1203,13 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
 
 - (void)triggerMenuActionForKey:(NSString *)menuItemKey
 {
+    /* The menu bar highlights the title of the menu the item is in. */
+    NSMenuItem *chosen = [_menuItemKeyToItem objectForKey:menuItemKey];
+    if (chosen != nil) {
+        [[NSNotificationCenter defaultCenter] postNotificationName:MenuShortcutDidChooseItemNotification
+                                                            object:chosen];
+    }
+
     // Find the menu item using the stored mappings
     NSString *serviceName = [_menuItemToServiceMap objectForKey:menuItemKey];
     NSString *objectPath = [_menuItemToObjectPathMap objectForKey:menuItemKey];

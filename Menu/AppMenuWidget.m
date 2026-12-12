@@ -20,6 +20,7 @@
 #import "SystemActions.h"
 #import "ForceQuitPanel.h"
 #import "MenuProfiler.h"
+#import "MenuRunLoopModes.h"
 #import <X11/Xlib.h>
 #import <X11/Xutil.h>
 #import <X11/Xatom.h>
@@ -69,6 +70,7 @@ static AppMenuWidget *currentWidget = nil;
 static NSMutableSet *invalidWindows = nil;
 
 NSString * const AppMenuWidgetDidRebuildMenuNotification = @"AppMenuWidgetDidRebuildMenuNotification";
+NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChooseItemNotification";
 
 static int handleX11Error(Display *display, XErrorEvent *event)
 {
@@ -223,12 +225,74 @@ static int handleX11Error(Display *display, XErrorEvent *event)
         self.windowsWithoutMenus = [NSMutableDictionary dictionary];
 
         [AppMenuWidget setCurrentWidget:self];
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(shortcutDidChooseItem:)
+                                                     name:MenuShortcutDidChooseItemNotification
+                                                   object:nil];
 
         /* Defer initial system-only menu until the run loop is live. */
         [self performSelectorOnMainThread: @selector(setupInitialMenu)
                                withObject: nil waitUntilDone: NO];
     }
     return self;
+}
+
+/* The title of the top-level menu an item sits in, or nil for an item of
+   the bar itself or one no longer in a menu. */
+static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
+{
+    NSMenu *menu = [item menu];
+    NSMenu *parent = [menu supermenu];
+    if (menu == nil || parent == nil) {
+        return nil;
+    }
+    while ([parent supermenu] != nil) {
+        menu = parent;
+        parent = [parent supermenu];
+    }
+    NSInteger index = [parent indexOfItemWithSubmenu:menu];
+    return index >= 0 ? [[parent itemAtIndex:index] title] : nil;
+}
+
+- (void)shortcutDidChooseItem:(NSNotification *)note
+{
+    NSMenuItem *item = [note object];
+    if (![item isKindOfClass:[NSMenuItem class]]) {
+        return;
+    }
+    [self blinkTitle:MenuTopLevelTitleForItem(item) forPID:self.currentWindowPID];
+}
+
+- (void)blinkTitle:(NSString *)title forPID:(pid_t)pid
+{
+    NSMenuView *view = self.menuView;
+    if ([title length] == 0 || pid == 0 || pid != self.currentWindowPID || view == nil) {
+        return;
+    }
+    /* An open menu or a title already highlighted is the user's: leave it. */
+    if ([self menuIsOpen] || [view highlightedItemIndex] >= 0) {
+        return;
+    }
+    NSInteger index = [[view menu] indexOfItemWithTitle:title];
+    if (index < 0) {
+        return;
+    }
+    [view setHighlightedItemIndex:index];
+    [[view window] display];
+    [self performSelector:@selector(endTitleBlink:)
+               withObject:[NSNumber numberWithInteger:index]
+               afterDelay:0.15
+                  inModes:MenuRunLoopModes()];
+}
+
+- (void)endTitleBlink:(NSNumber *)index
+{
+    NSMenuView *view = self.menuView;
+    /* The user may have opened that menu meanwhile: then it stays highlighted. */
+    if (view != nil && ![self menuIsOpen] && [view highlightedItemIndex] == [index integerValue]) {
+        [view setHighlightedItemIndex:-1];
+        [[view window] display];
+    }
 }
 
 - (void)setupInitialMenu

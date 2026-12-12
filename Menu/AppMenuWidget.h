@@ -21,6 +21,9 @@
    only menu) - the moment the set of title widths the menu bar's layout
    depends on may have changed.  object is the AppMenuWidget itself. */
 extern NSString * const AppMenuWidgetDidRebuildMenuNotification;
+/* Posted by X11ShortcutManager when a shortcut it serves chose a menu item;
+   the object is that NSMenuItem. */
+extern NSString * const MenuShortcutDidChooseItemNotification;
 
 @interface AppMenuWidget : NSView <NSMenuDelegate>
 
@@ -98,6 +101,9 @@ extern NSString * const AppMenuWidgetDidRebuildMenuNotification;
    something visible changed.  Waits while a menu of the bar is open. */
 - (void)reloadMenuAfterAppChangeForWindow:(unsigned long)windowId;
 - (void)loadApplicationMenu:(NSMenu *)menu forPID:(pid_t)pid;
+/* Highlights the title for a moment when a shortcut chose an item of its
+   menu; only while the menu of that process is shown and no menu is open. */
+- (void)blinkTitle:(NSString *)title forPID:(pid_t)pid;
 - (void)checkAndDisplayMenuForNewlyRegisteredWindow:(unsigned long)windowId;
 - (BOOL)isPlaceholderMenu:(NSMenu *)menu;
 - (void)closeActiveWindow:(NSMenuItem *)sender;

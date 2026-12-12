@@ -29,6 +29,12 @@
 - (oneway void)unregisterApplication:(bycopy NSString *)clientName;
 - (oneway void)updateApplicationMenuEnabledStates:(bycopy NSDictionary *)menuData
                                         clientName:(bycopy NSString *)clientName;
+
+/* A key equivalent chose an item: the menu bar highlights the title of the
+   top-level menu holding it for a moment, as when the menu is used with the
+   mouse.  Only while that client's menu is shown and no menu is open. */
+- (oneway void)blinkMenuTitle:(bycopy NSString *)title
+                   clientName:(bycopy NSString *)clientName;
 @end
 
 @protocol GSGNUstepMenuClient

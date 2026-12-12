@@ -1416,6 +1416,23 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     }
 }
 
+- (oneway void)blinkMenuTitle:(bycopy NSString *)title
+                   clientName:(bycopy NSString *)clientName
+{
+    @try {
+        if (!title || !clientName) return;
+        NSString *safeTitle = [NSString stringWithString:(NSString *)title];
+        NSString *safeClientName = [NSString stringWithString:(NSString *)clientName];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self.appMenuWidget blinkTitle:safeTitle
+                                    forPID:[self _pidFromClientName:safeClientName]];
+        });
+    }
+    @catch (NSException *exception) {
+        NSLog(@"GNUStepMenuImporter: Exception in blinkMenuTitle: %@", exception);
+    }
+}
+
 /* Ask a client to re-push its application-level menu (startup recovery when
    Menu.app started after a windowless app).  Uses only cached connections so
    the main thread never blocks on a DO name lookup. */
