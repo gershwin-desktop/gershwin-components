@@ -823,6 +823,8 @@ MailClearDockBadge(void)
 				[seen addObject: u];
 			else if (r->action == MailRuleFlag)
 				[flagged addObject: u];
+			else if (r->action == MailRuleColor)
+				[store setColor: r->color forMessage: m];
 			else if (r->action == MailRuleTrash)
 				dest = [[self mailboxWithSpecial: @"trash"] name];
 			else

@@ -198,12 +198,12 @@ to the SYSTEM domain unless noted.
   narrowed by the scope bar), `t_MailMbox` (the mbox files of Import Mailboxes
   and Export Mailbox), `t_MailAddresses` (address lists, and the people of
   Previous Recipients), `t_MailRichText` (the HTML part of rich text and
-  its alignment; set `DISPLAY` to a private Xvfb, fonts are looked up) and
-  `t_MailNotify` (the
-  new mail notification's D-Bus messages, written without libdbus):
-  `gmake`, then
-  run each `./obj/t_*`, headless unless noted. It builds the vendored libetpan again
-  through `Mail/libetpan.make`.
+  its alignment; set `DISPLAY` to a private Xvfb, fonts are looked up),
+  `t_MailRules` (a rule that colors new mail, and the colors kept by
+  Message-ID) and `t_MailNotify` (the new mail notification's D-Bus
+  messages, written without libdbus): `gmake`, then run each `./obj/t_*`,
+  headless unless noted. It builds the vendored libetpan again through
+  `Mail/libetpan.make`.
 - `CrashReporter/Tests/`: `t_ReportText` (crash details text),
   `gnustep-tests --sequential .`, headless.
 - `GlobalShortcuts/Tests/` (`t_GSKeyComboFormatting`, and

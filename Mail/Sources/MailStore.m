@@ -277,6 +277,10 @@ special_rank(NSString *s)
 	if ([self userVersion] < 4)
 		[self exec: "CREATE TABLE IF NOT EXISTS forgotten (address TEXT PRIMARY KEY);"
 		    "PRAGMA user_version = 4;"];
+	/* version 5: the colors given to messages by hand or by a rule */
+	if ([self userVersion] < 5)
+		[self exec: "CREATE TABLE IF NOT EXISTS colors (message_id TEXT PRIMARY KEY, color INTEGER NOT NULL);"
+		    "PRAGMA user_version = 5;"];
 	muted = [[NSMutableSet alloc] init];
 	blocked = [[NSMutableSet alloc] init];
 	sqlite3_stmt *ms = [self prepare: "SELECT thread FROM muted"];
@@ -286,6 +290,11 @@ special_rank(NSString *s)
 	ms = [self prepare: "SELECT address FROM blocked"];
 	while (ms && sqlite3_step(ms) == SQLITE_ROW)
 		[blocked addObject: col_string(ms, 0)];
+	sqlite3_finalize(ms);
+	colors = [[NSMutableDictionary alloc] init];
+	ms = [self prepare: "SELECT message_id, color FROM colors"];
+	while (ms && sqlite3_step(ms) == SQLITE_ROW)
+		[colors setObject: [NSNumber numberWithInt: sqlite3_column_int(ms, 1)] forKey: col_string(ms, 0)];
 	sqlite3_finalize(ms);
 	return self;
 }
@@ -1041,6 +1050,37 @@ like_pattern(NSString *t)
 	sqlite3_finalize(st);
 	if (on) [blocked addObject: a]; else [blocked removeObject: a];
 	[lock unlock];
+}
+
+- (void) setColor: (int)color forMessage: (MailMessageInfo *)m
+{
+	NSString *mid = [m messageId];
+	if ([mid length] == 0)
+		return;
+	[lock lock];
+	sqlite3_stmt *st = [self prepare: color > 0 ? "INSERT OR REPLACE INTO colors(message_id, color) VALUES(?, ?)"
+	    : "DELETE FROM colors WHERE message_id = ?"];
+	bind_string(st, 1, mid);
+	if (color > 0)
+		sqlite3_bind_int(st, 2, color);
+	sqlite3_step(st);
+	sqlite3_finalize(st);
+	if (color > 0)
+		[colors setObject: [NSNumber numberWithInt: color] forKey: mid];
+	else
+		[colors removeObjectForKey: mid];
+	[lock unlock];
+}
+
+- (int) colorOfMessage: (MailMessageInfo *)m
+{
+	NSString *mid = [m messageId];
+	if ([mid length] == 0)
+		return 0;
+	[lock lock];
+	int c = [[colors objectForKey: mid] intValue];
+	[lock unlock];
+	return c;
 }
 
 - (NSArray *) blockedAddresses

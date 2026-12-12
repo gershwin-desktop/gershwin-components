@@ -33,6 +33,7 @@ rules_path(void)
 	r->mailbox = [[d objectForKey: @"Mailbox"] length] ? [[d objectForKey: @"Mailbox"] copy] : nil;
 	r->field = [[d objectForKey: @"Field"] intValue];
 	r->action = [[d objectForKey: @"Action"] intValue];
+	r->color = [[d objectForKey: @"Color"] intValue];
 	r->enabled = [d objectForKey: @"Enabled"] == nil || [[d objectForKey: @"Enabled"] boolValue];
 	return r;
 }
@@ -42,7 +43,8 @@ rules_path(void)
 	return [NSDictionary dictionaryWithObjectsAndKeys:
 	    name ? name : @"", @"Name", account ? account : @"", @"Account", text ? text : @"", @"Contains",
 	    mailbox ? mailbox : @"", @"Mailbox", [NSNumber numberWithInt: field], @"Field",
-	    [NSNumber numberWithInt: action], @"Action", [NSNumber numberWithBool: enabled], @"Enabled", nil];
+	    [NSNumber numberWithInt: action], @"Action", [NSNumber numberWithInt: color], @"Color",
+	    [NSNumber numberWithBool: enabled], @"Enabled", nil];
 }
 
 + (NSArray *) loadRules
@@ -99,12 +101,22 @@ has(NSString *hay, NSString *needle)
 	case MailRuleMove: what = [NSString stringWithFormat: @"Move to %@", mailbox ? MailDecodeMailboxName([mailbox UTF8String]) : @"?"]; break;
 	case MailRuleMarkRead: what = @"Mark as Read"; break;
 	case MailRuleFlag: what = @"Flag"; break;
+	case MailRuleColor:
+		what = [NSString stringWithFormat: @"Color %@", color >= 1 && color <= (int)[MailMessageColorNames() count]
+		    ? [MailMessageColorNames() objectAtIndex: color - 1] : @"?"];
+		break;
 	default: what = @"Move to Trash"; break;
 	}
 	return [NSString stringWithFormat: @"%@ contains “%@” → %@", fields[field <= 3 ? field : 3], text ? text : @"", what];
 }
 
 @end
+
+NSArray *
+MailMessageColorNames(void)
+{
+	return [NSArray arrayWithObjects: @"Red", @"Orange", @"Yellow", @"Green", @"Blue", @"Purple", @"Gray", nil];
+}
 
 NSArray *
 MailRulesForAccount(NSString *ident)

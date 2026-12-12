@@ -1,6 +1,7 @@
 /* MailWindow: the three-pane viewer (see MailWindow.h). */
 #import "MailWindow.h"
 #import "MailMessageWindow.h"
+#import "MailRules.h"
 #import "MailSort.h"
 #include <objc/runtime.h>
 #include <string.h>
@@ -1258,6 +1259,13 @@ sort_indicator(BOOL ascending)
 	}
 }
 
+- (NSColor *) tableView: (NSTableView *)t colorOfRow: (NSInteger)r
+{
+	if (t != list || r < 0 || r >= (NSInteger)[messages count])
+		return nil;
+	return MailMessageColor([[MailStore sharedStore] colorOfMessage: [messages objectAtIndex: r]]);
+}
+
 - (void) loadOlderIfNeeded
 {
 	MailSession *s = [self currentSession];
@@ -1435,6 +1443,16 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		context_item(m, @"Mark as Read/Unread", @selector(toggleRead:), self);
 		context_item(m, @"Flag/Unflag", @selector(toggleFlag:), self);
 		context_item(m, @"Mark as Junk", @selector(markJunk:), self);
+		{
+			NSMenu *cm = [[[NSMenu alloc] initWithTitle: @"Color"] autorelease];
+			NSArray *names = MailMessageColorNames();
+			NSUInteger c;
+			[context_item(cm, @"None", @selector(setMessageColor:), self) setTag: 0];
+			context_item(cm, nil, NULL, nil);
+			for (c = 0; c < [names count]; c++)
+				[context_item(cm, [names objectAtIndex: c], @selector(setMessageColor:), self) setTag: (NSInteger)c + 1];
+			[m setSubmenu: cm forItem: context_item(m, @"Color", NULL, nil)];
+		}
 		context_item(m, nil, NULL, nil);
 		context_item(m, @"Archive", @selector(archive:), self);
 		context_item(m, @"Move to Trash", @selector(deleteMessages:), self);
@@ -1831,6 +1849,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		return [messageView hasAttachments];
 	if (a == @selector(toggleMute:))
 		return [[self selectedMessage] thread] != nil;
+	if (a == @selector(setMessageColor:))
+		return [[self selectedMessages] count] > 0 && [[self selectedMessage] outboxId] == nil;
 	if (a == @selector(labelAs:))
 		return [[self selectedMessages] count] > 0 && [self sessionOfSelection] != nil;
 	if (a == @selector(snooze:))
@@ -1978,6 +1998,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		[item setTitle: [[self sessionOfSelection] isGmail] ? @"Label As…" : @"Copy To…"];
 	if ([item action] == @selector(snooze:))
 		[item setTitle: [self inSnoozed] ? @"Unsnooze" : @"Snooze…"];
+	if ([item action] == @selector(setMessageColor:))
+		[item setState: m && [[MailStore sharedStore] colorOfMessage: m] == [item tag] ? NSOnState : NSOffState];
 	if ([item action] == @selector(toggleMute:))
 		[item setTitle: m && [[MailStore sharedStore] isThreadMuted: [m thread]] ? @"Unmute Conversation" : @"Mute Conversation"];
 	if ([item action] == @selector(toggleBlock:))
@@ -2539,6 +2561,17 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		[self reloadSidebar];
 	if ([current mbid] == MailFollowUpID)
 		[self reloadMessages];
+}
+
+/* ---- colors ---- */
+
+- (void) setMessageColor: (id)sender
+{
+	NSEnumerator *e = [[self selectedMessages] objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil)
+		[[MailStore sharedStore] setColor: (int)[sender tag] forMessage: m];
+	[list setNeedsDisplay: YES];
 }
 
 /* ---- mute, block ---- */

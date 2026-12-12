@@ -14,7 +14,7 @@
 {
 @public
 	NSPanel *panel;
-	NSPopUpButton *accountPop, *fieldPop, *actionPop, *mailboxPop;
+	NSPopUpButton *accountPop, *fieldPop, *actionPop, *mailboxPop, *colorPop;
 	NSTextField *textField, *note;
 	NSArray *accounts;
 }
@@ -93,8 +93,12 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	[actionPop addItemWithTitle: @"Mark as Read"];
 	[actionPop addItemWithTitle: @"Flag"];
 	[actionPop addItemWithTitle: @"Move to Trash"];
+	[actionPop addItemWithTitle: @"Set the Color"];
 	y -= step;
 	mailboxPop = [popup(cv, NSMakeRect(cx, y + popY, cw, popH), nil, NULL) retain];
+	/* in the same place: the color, for a rule that sets one */
+	colorPop = [popup(cv, NSMakeRect(cx, y + popY, cw, popH), nil, NULL) retain];
+	[colorPop addItemsWithTitles: MailMessageColorNames()];
 	CGFloat by = METRICS_CONTENT_BOTTOM_MARGIN;
 	note = [label(cv, @"", NSMakeRect(side, by + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12, W - 2 * side, 18)) retain];
 	[note setAlignment: NSLeftTextAlignment];
@@ -112,7 +116,7 @@ popup(NSView *v, NSRect r, id target, SEL action)
 
 - (void) dealloc
 {
-	[panel release]; [accountPop release]; [fieldPop release]; [actionPop release]; [mailboxPop release];
+	[panel release]; [accountPop release]; [fieldPop release]; [actionPop release]; [mailboxPop release]; [colorPop release];
 	[textField release]; [note release]; [accounts release];
 	[super dealloc];
 }
@@ -144,7 +148,10 @@ popup(NSView *v, NSRect r, id target, SEL action)
 
 - (void) actionChanged: (id)sender
 {
+	BOOL colors = [actionPop indexOfSelectedItem] == MailRuleColor;
 	[mailboxPop setEnabled: [actionPop indexOfSelectedItem] == MailRuleMove && [accountPop indexOfSelectedItem] > 0];
+	[mailboxPop setHidden: colors];
+	[colorPop setHidden: !colors];
 }
 
 - (void) ok: (id)s
@@ -173,6 +180,7 @@ popup(NSView *v, NSRect r, id target, SEL action)
 		[mailboxPop selectItemAtIndex: mi];
 	[fieldPop selectItemAtIndex: r->field];
 	[actionPop selectItemAtIndex: r->action];
+	[colorPop selectItemAtIndex: r->color >= 1 && r->color <= [colorPop numberOfItems] ? r->color - 1 : 0];
 	[textField setStringValue: r->text ? r->text : @""];
 	[self actionChanged: nil];
 	[NSApp activateIgnoringOtherApps: YES];
@@ -188,6 +196,7 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	r->field = (MailRuleField)[fieldPop indexOfSelectedItem];
 	r->action = (MailRuleAction)[actionPop indexOfSelectedItem];
 	ASSIGN(r->text, [[textField stringValue] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]]);
+	r->color = r->action == MailRuleColor ? (int)[colorPop indexOfSelectedItem] + 1 : 0;
 	ASSIGN(r->mailbox, r->action == MailRuleMove ? [[mailboxPop selectedItem] representedObject] : nil);
 	return YES;
 }

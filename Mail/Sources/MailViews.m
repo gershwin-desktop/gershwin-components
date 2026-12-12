@@ -157,6 +157,20 @@ MailSourceListColor(void)
 	return [NSColor colorWithCalibratedRed: 0.87 green: 0.89 blue: 0.92 alpha: 1];
 }
 
+NSColor *
+MailMessageColor(int c)
+{
+	/* light enough that black text stays easy to read on all of them */
+	static const CGFloat rgb[][3] = {
+		{ 1.00, 0.78, 0.78 }, { 1.00, 0.86, 0.70 }, { 1.00, 0.96, 0.66 }, { 0.80, 0.94, 0.76 },
+		{ 0.76, 0.87, 1.00 }, { 0.89, 0.80, 0.98 }, { 0.86, 0.86, 0.86 },
+	};
+	if (c < 1 || c > (int)(sizeof rgb / sizeof rgb[0])) {
+		return nil;
+	}
+	return [NSColor colorWithCalibratedRed: rgb[c - 1][0] green: rgb[c - 1][1] blue: rgb[c - 1][2] alpha: 1];
+}
+
 static NSColor *
 gray(void)
 {
@@ -205,6 +219,19 @@ gray(void)
 	NSColor *line = blue ? [NSColor colorWithCalibratedRed: 0.27 green: 0.50 blue: 0.82 alpha: 1]
 	    : [NSColor colorWithCalibratedWhite: 0.60 alpha: 1];
 	NSGradient *g = [[[NSGradient alloc] initWithStartingColor: top endingColor: bottom] autorelease];
+	/* the rows given a color: the tint goes under the cells, which draw no background of their own */
+	id d = [self delegate];
+	if ([d respondsToSelector: @selector(tableView:colorOfRow:)]) {
+		NSRange shown = [self rowsInRect: clip];
+		NSInteger r;
+		for (r = (NSInteger)shown.location; r < (NSInteger)NSMaxRange(shown); r++) {
+			NSColor *c = [rows containsIndex: (NSUInteger)r] ? nil : [d tableView: self colorOfRow: r];
+			if (c != nil) {
+				[c set];
+				NSRectFill(NSIntersectionRect([self rectOfRow: r], clip));
+			}
+		}
+	}
 	for (i = [rows firstIndex]; i != NSNotFound; i = [rows indexGreaterThanIndex: i]) {
 		NSRect r = [self rectOfRow: (NSInteger)i];
 		if (!NSIntersectsRect(r, clip)) {

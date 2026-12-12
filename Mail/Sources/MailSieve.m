@@ -41,6 +41,9 @@ MailSieveScript(NSArray *rules, NSString *account, NSArray *blocked, NSString *t
 	while ((r = [e nextObject]) != nil) {
 		if (!r->enabled || [r->text length] == 0 || (r->account != nil && ![r->account isEqualToString: account]))
 			continue;
+		/* a color is kept on this computer only: the server has nothing to set */
+		if (r->action == MailRuleColor)
+			continue;
 		NSString *t = sieve_string(r->text), *cond;
 		switch (r->field) {
 		case MailRuleFrom: cond = [NSString stringWithFormat: @"header :contains \"from\" %@", t]; break;

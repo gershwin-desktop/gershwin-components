@@ -104,6 +104,7 @@ enum {
 	void *db;	/* sqlite3 * */
 	NSRecursiveLock *lock;
 	NSMutableSet *muted, *blocked;	/* thread keys; lowercased addresses */
+	NSMutableDictionary *colors;	/* Message-ID -> color number (MailRules.h) */
 }
 + (MailStore *) sharedStore;
 
@@ -158,6 +159,11 @@ enum {
 - (void) setAddress: (NSString *)addr blocked: (BOOL)on;
 - (BOOL) isAddressBlocked: (NSString *)addr;
 - (NSArray *) blockedAddresses;
+
+/* ---- colors: a message's color (a number of MailMessageColorNames, 0 for none), by its Message-ID so that it
+ * follows the message from mailbox to mailbox; kept on this computer only, as the server has no place for it ---- */
+- (void) setColor: (int)color forMessage: (MailMessageInfo *)m;
+- (int) colorOfMessage: (MailMessageInfo *)m;		/* from memory: quick enough for drawing rows */
 
 /* ---- addresses ---- */
 /* people seen ("Name <addr>" or "addr"), whose address or name starts with prefix (or a word of the name does),

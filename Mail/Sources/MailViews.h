@@ -12,6 +12,11 @@
 - (void) setSidebarStyle: (BOOL)s;
 @end
 
+/* what a MailTable asks its delegate, when the delegate answers it: the tint behind a row that is not selected */
+@interface NSObject (MailTableDelegate)
+- (NSColor *) tableView: (NSTableView *)t colorOfRow: (NSInteger)r;
+@end
+
 /* sidebar row: an account heading (NSString) or a mailbox (MailMailbox) */
 @interface MailSidebarCell : NSCell
 {
@@ -144,6 +149,9 @@ void MailPlaceButtons(NSArray *buttons, CGFloat right, CGFloat y);
 
 /* the sidebar's tint, as the other source lists of the desktop have it */
 NSColor *MailSourceListColor(void);
+
+/* the light tint behind a message given color c (MailMessageColorNames), nil for none */
+NSColor *MailMessageColor(int c);
 
 NSImage *MailIcon(NSString *name);
 /* The toolbars' parts, alike in the viewer and the compose window: a glyph (tb-<icon>-normal or -disabled), a

@@ -19,6 +19,7 @@
 #import "MailCompose.h"
 #import "MailSession.h"
 #import "MailStore.h"
+#import "MailRules.h"
 #import "MailWindow.h"
 #import "MailMessageWindow.h"
 #import "MailActivityWindow.h"
@@ -391,6 +392,7 @@ static NSString *volatile heartbeatMode;
 - (void) sendNow: (id)s { [viewer sendNow: s]; }
 - (void) saveSearch: (id)s { [viewer saveSearch: s]; }
 - (void) toggleMute: (id)s { [viewer toggleMute: s]; }
+- (void) setMessageColor: (id)s { [viewer setMessageColor: s]; }
 - (void) snooze: (id)s { [viewer snooze: s]; }
 - (void) labelAs: (id)s { [viewer labelAs: s]; }
 - (void) stopReminding: (id)s { [viewer stopReminding: s]; }
@@ -434,7 +436,7 @@ static NSString *volatile heartbeatMode;
 	    a == @selector(printMessage:) || a == @selector(saveMessageAs:) || a == @selector(saveAttachments:)))
 		return [mw validateAction: a];
 
-	if ((a == @selector(toggleMute:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:) ||
+	if ((a == @selector(toggleMute:) || a == @selector(setMessageColor:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:) ||
 	    a == @selector(moveAgain:)) && viewer != nil)
 		return [viewer validateMenuItem: i];
 	if (a == @selector(toggleConversations:)) {
@@ -665,6 +667,19 @@ add_separator(NSMenu *m)
 	add_item(m, @"Mark as Read/Unread", @selector(toggleRead:), @"U", self);
 	add_item(m, @"Flag/Unflag", @selector(toggleFlag:), @"L", self);
 	add_item(m, @"Mark as Junk", @selector(markJunk:), @"J", self);
+	{
+		/* a tint in the list, kept on this computer; rules can set it too */
+		NSMenu *cm = add_submenu(m, @"Color");
+		NSArray *names = MailMessageColorNames();
+		NSUInteger c;
+		it = add_item(cm, @"None", @selector(setMessageColor:), nil, self);
+		[it setTag: 0];
+		add_separator(cm);
+		for (c = 0; c < [names count]; c++) {
+			it = add_item(cm, [names objectAtIndex: c], @selector(setMessageColor:), nil, self);
+			[it setTag: (NSInteger)c + 1];
+		}
+	}
 	add_separator(m);
 	add_item_mods(m, @"Archive", @selector(archive:), @"a", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_item(m, @"Move to Trash", @selector(deleteMessages:), nil, self);

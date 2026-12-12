@@ -36,12 +36,13 @@ works with any IMAP and SMTP account.
   on disk, so mail written offline is sent when it can be. Drafts are saved
   on the server.
 - **Organizing**: Archive, Delete, Flag, Junk, Move (and Move Again), Snooze,
-  Undo, rules for new mail (also as a Sieve script on the server), folders
-  and Gmail labels, Erase Deleted Items and Erase Junk Mail, Mailbox >
-  Rebuild to read a mailbox from the server again, mbox files to import (File
-  > Import Mailboxes) and export (Mailbox > Export Mailbox), and messages
-  dragged onto a mailbox, or out of Mail as .eml files (onto the desktop, or
-  into a message as attachments).
+  Undo, colors for messages (Message > Color, kept on this computer), rules
+  for new mail that move, mark, flag or color it (also as a Sieve script on
+  the server, without the colors), folders and Gmail labels, Erase Deleted
+  Items and Erase Junk Mail, Mailbox > Rebuild to read a mailbox from the
+  server again, mbox files to import (File > Import Mailboxes) and export
+  (Mailbox > Export Mailbox), and messages dragged onto a mailbox, or out of
+  Mail as .eml files (onto the desktop, or into a message as attachments).
 - **Staying in sync**: new mail is pushed to the Inbox (IMAP IDLE), the other
   folders are checked every 2 minutes; with CONDSTORE only changes are fetched.
 - **On the desktop**: the unread count of the Inboxes is a badge on Mail's
