@@ -2,6 +2,13 @@
 	CFBundleIdentifier = "io.github.gershwin-desktop.AddressBook";
 	ApplicationName = "Address Book";
 	ApplicationDescription = "Keeps the people and companies you know: addresses, phone numbers and email addresses for every program.";
+	ApplicationRelease = "0.1";
+	CFBundleVersion = "0.1";
+	CFBundleShortVersionString = "0.1";
+	Authors = ( "Simon Peter" );
+	URL = "https://github.com/gershwin-desktop/gershwin-components";
+	NSHumanReadableCopyright = "Copyright (c) 2026 Simon Peter";
+	CopyrightDescription = "Released under the BSD 2-Clause License";
 	NSIcon = "AddressBook.png";
 	NSTypes = (
 		{
