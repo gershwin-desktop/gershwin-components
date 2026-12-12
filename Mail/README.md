@@ -16,20 +16,30 @@ works with any IMAP and SMTP account.
   their messages in the message pane), quote levels in color, attachments to
   preview, save or drag out, smart mailboxes (Unread, Flagged, Follow Up, the
   Outbox, saved searches), search with `from:`, `to:`, `subject:`,
-  `has:attachment`, `is:unread`, `before:` and `after:`, Unsubscribe, Mute
-  Conversation and Block Sender.
+  `has:attachment`, `is:unread`, `before:` and `after:` (a scope bar narrows
+  it to all mailboxes or one, and to the sender, recipients or subject),
+  columns to choose in View > Columns, all headers or the raw source,
+  Unsubscribe, Mute Conversation and Block Sender. A message opened in its
+  own window has its own toolbar.
 - **HTML mail** is shown as text for now; an HTML view will follow once the
   desktop has a web view.
 - **Writing**: rich text, spelling as you type (the system spell checker),
   addresses completed from your mail, attachments, Undo Send, Send Later,
-  Remind Me If No Reply, and an Outbox on disk, so mail written offline is
-  sent when it can be. Drafts are saved on the server.
+  Remind Me If No Reply, Paste As Quotation, Forward as Attachment, and an
+  Outbox on disk, so mail written offline is sent when it can be. Drafts are
+  saved on the server.
 - **Organizing**: Archive, Delete, Flag, Junk, Move, Snooze, Undo, rules for
-  new mail (also as a Sieve script on the server), folders and Gmail labels.
+  new mail (also as a Sieve script on the server), folders and Gmail labels,
+  Erase Deleted Items and Erase Junk Mail, and mbox files to import (File >
+  Import Mailboxes) and export (Mailbox > Export Mailbox).
 - **Staying in sync**: new mail is pushed to the Inbox (IMAP IDLE), the other
   folders are checked every 2 minutes; with CONDSTORE only changes are fetched.
 - **On the desktop**: the unread count of the Inboxes is a badge on Mail's
-  icon in the dock, and `mailto:` links open a new message.
+  icon in the dock, new mail shows as a notification while Mail is in the
+  background, and `mailto:` links open a new message.
+- **When something is wrong**: Window > Activity shows what each account is
+  doing, and Window > Connection Doctor checks that every account's servers
+  can be reached and take its sign-in.
 
 Passwords and OAuth tokens are kept in `~/Library/Mail/Accounts.plist`
 (mode 600). The index is `~/Library/Mail/Index.sqlite`, the messages are
