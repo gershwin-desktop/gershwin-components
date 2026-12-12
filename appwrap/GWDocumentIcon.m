@@ -177,15 +177,22 @@
       [extensionText drawAtPoint:textPoint withAttributes:attrs];
     }
 
+  /* Unlock before -TIFFRepresentation: it locks and unlocks focus on the
+     canvas itself, which clears the image's locked view, so a later
+     -unlockFocus did nothing and left the cache window's context current.
+     Once the pool freed that window, the next -lockFocus crashed on it. */
+  [canvas unlockFocus];
+
   NSData *pngData = nil;
   NSData *tiffData = [canvas TIFFRepresentation];
   if (tiffData)
     {
       NSBitmapImageRep *rep = [NSBitmapImageRep imageRepWithData:tiffData];
       if (rep)
-        pngData = [rep representationUsingType:NSPNGFileType properties:nil];
+        {
+          pngData = [rep representationUsingType:NSPNGFileType properties:nil];
+        }
     }
-  [canvas unlockFocus];
   [canvas release];
 
   return pngData;
