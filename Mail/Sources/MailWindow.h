@@ -21,6 +21,7 @@
 	MailParsedMessage *parsed;	/* the shown message's body */
 	BOOL syncingSelection;
 	unsigned showGeneration;
+	SEL pendingAction;	/* chosen from a right click menu before the message was read; done once it is */
 	NSSearchField *searchField;
 	NSString *searchText;		/* nil: no search */
 	NSArray *serverHits;		/* UIDs the server's search found */

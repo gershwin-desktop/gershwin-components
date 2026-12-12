@@ -245,6 +245,27 @@ gray(void)
 	[super keyDown: ev];
 }
 
+/* a right click acts on the row under it: that row is chosen first, unless it is one of those chosen already,
+ * then the delegate's menu for this table comes up */
+- (NSMenu *) menuForEvent: (NSEvent *)ev
+{
+	id d = [self delegate];
+	if (![d respondsToSelector: @selector(contextMenuForTable:)]) {
+		return [super menuForEvent: ev];
+	}
+	NSInteger row = [self rowAtPoint: [self convertPoint: [ev locationInWindow] fromView: nil]];
+	if (row < 0) {
+		return nil;
+	}
+	if (![self isRowSelected: row]) {
+		if ([d respondsToSelector: @selector(tableView:shouldSelectRow:)] && ![d tableView: self shouldSelectRow: row]) {
+			return nil;
+		}
+		[self selectRowIndexes: [NSIndexSet indexSetWithIndex: row] byExtendingSelection: NO];
+	}
+	return [d performSelector: @selector(contextMenuForTable:) withObject: self];
+}
+
 @end
 
 /* ---- sidebar rows ---- */

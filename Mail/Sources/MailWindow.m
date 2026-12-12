@@ -1334,6 +1334,79 @@ sort_indicator(BOOL ascending)
 		[self openMessage: sender];
 }
 
+/* the right click menus of the message list and the mailbox list: what the menus offer for the chosen rows */
+static NSMenuItem *
+context_item(NSMenu *m, NSString *title, SEL action, id target)
+{
+	if (title == nil) {
+		[m addItem: [NSMenuItem separatorItem]];
+		return nil;
+	}
+	NSMenuItem *i = (NSMenuItem *)[m addItemWithTitle: title action: action keyEquivalent: @""];
+	[i setTarget: target];
+	return i;
+}
+
+/* an action of the right click menu: now when the message is read, else as soon as it is */
+- (void) contextAction: (id)sender
+{
+	SEL a = NSSelectorFromString([sender representedObject]);
+	if (a == NULL) {
+		return;
+	}
+	if (parsed != nil) {
+		[self performSelector: a withObject: sender];
+	} else {
+		pendingAction = a;
+	}
+}
+
+- (void) performPendingAction
+{
+	SEL a = pendingAction;
+	pendingAction = NULL;
+	if (a != NULL && parsed != nil) {
+		[self performSelector: a withObject: nil];
+	}
+}
+
+- (NSMenu *) contextMenuForTable: (NSTableView *)t
+{
+	NSMenu *m = [[[NSMenu alloc] initWithTitle: @""] autorelease];
+	if (t == list) {
+		/* these need the message read, which the click that chose its row has only started */
+		[context_item(m, @"Open Message", @selector(contextAction:), self) setRepresentedObject: @"openMessage:"];
+		context_item(m, nil, NULL, nil);
+		[context_item(m, @"Reply", @selector(contextAction:), self) setRepresentedObject: @"reply:"];
+		[context_item(m, @"Reply All", @selector(contextAction:), self) setRepresentedObject: @"replyAll:"];
+		[context_item(m, @"Forward", @selector(contextAction:), self) setRepresentedObject: @"forward:"];
+		context_item(m, @"Forward as Attachment", @selector(forwardAsAttachment:), self);
+		context_item(m, @"Redirect", @selector(redirect:), self);
+		context_item(m, nil, NULL, nil);
+		context_item(m, @"Mark as Read/Unread", @selector(toggleRead:), self);
+		context_item(m, @"Flag/Unflag", @selector(toggleFlag:), self);
+		context_item(m, @"Mark as Junk", @selector(markJunk:), self);
+		context_item(m, nil, NULL, nil);
+		context_item(m, @"Archive", @selector(archive:), self);
+		context_item(m, @"Move to Trash", @selector(deleteMessages:), self);
+		context_item(m, @"Move To…", @selector(moveTo:), self);
+		context_item(m, @"Copy To…", @selector(labelAs:), self);
+		context_item(m, @"Apply Rules", @selector(applyRules:), self);
+	} else if (t == sidebar) {
+		context_item(m, @"Mark All Messages as Read", @selector(markAllRead:), self);
+		context_item(m, nil, NULL, nil);
+		context_item(m, @"New Mailbox…", @selector(newMailbox:), self);
+		context_item(m, @"Rename Mailbox…", @selector(renameMailbox:), self);
+		context_item(m, @"Delete Mailbox…", @selector(deleteMailbox:), self);
+		context_item(m, nil, NULL, nil);
+		context_item(m, @"Export Mailbox…", @selector(exportMailbox:), self);
+		context_item(m, @"Erase Deleted Items…", @selector(eraseDeletedItems:), self);
+	} else {
+		return nil;
+	}
+	return m;
+}
+
 - (void) tableReturnKey: (NSTableView *)t
 {
 	if (t == list)
@@ -1581,6 +1654,7 @@ sort_indicator(BOOL ascending)
 				else
 					[messageView showMessage: m body: @"This message could not be read." attachments: nil];
 				[self updateButtons];
+				[self performPendingAction];
 			}
 			[p release];
 			[m release];
@@ -1595,6 +1669,7 @@ sort_indicator(BOOL ascending)
 	NSArray *sel = [self selectedMessages];
 	showGeneration++;
 	DESTROY(parsed);
+	pendingAction = NULL;	/* it was for the message chosen before */
 	if ([sel count] != 1) {
 		[messageView showNothing: [sel count] > 1 ? [NSString stringWithFormat: @"%lu messages selected", (unsigned long)[sel count]]
 		                                          : @"No Message Selected"];
@@ -1708,6 +1783,8 @@ sort_indicator(BOOL ascending)
 		return current != nil && ![self showingAllInboxes] && !loadingOlder && [[self currentSession] hasOlderMessagesIn: current];
 	if (a == @selector(editDraft:))
 		return [[self selectedMessage] isDraft] && parsed != nil;
+	if (a == @selector(contextAction:))
+		return [[self selectedMessages] count] == 1;
 	if (a == @selector(sendAgain:))
 		return [self selectedMessage] != nil && parsed != nil && [[current special] isEqualToString: @"sent"];
 	return YES;
@@ -2000,6 +2077,7 @@ sort_indicator(BOOL ascending)
 				if ([last isKindOfClass: [MailParsedMessage class]])
 					ASSIGN(parsed, last);	/* Reply answers the newest */
 				[self updateButtons];
+				[self performPendingAction];
 				NSMutableArray *unread = [NSMutableArray array];
 				NSEnumerator *ue = [msgs objectEnumerator];
 				MailMessageInfo *um;
