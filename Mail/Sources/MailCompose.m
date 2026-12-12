@@ -804,6 +804,26 @@ strip_list(NSString *l)
 	}];
 }
 
+/* the text on the pasteboard, quoted a level deeper, where the caret is */
+- (void) pasteAsQuotation: (id)sender
+{
+	NSString *text = [[NSPasteboard generalPasteboard] stringForType: NSStringPboardType];
+	if ([text length] == 0) {
+		NSBeep();
+		return;
+	}
+	text = [text stringByReplacingOccurrencesOfString: @"\r\n" withString: @"\n"];
+	while ([text hasSuffix: @"\n"]) {
+		text = [text substringToIndex: [text length] - 1];
+	}
+	[window makeFirstResponder: bodyView];
+	/* a quotation starts on a line of its own */
+	NSRange sel = [bodyView selectedRange];
+	NSString *body = [bodyView string];
+	BOOL lineStart = sel.location == 0 || [body characterAtIndex: sel.location - 1] == '\n';
+	[bodyView insertText: [NSString stringWithFormat: @"%@%@\n", lineStart ? @"" : @"\n", quote(text)]];
+}
+
 - (void) decreaseQuoteLevel: (id)sender
 {
 	[self prefixParagraphs: ^NSString *(NSString *l, NSUInteger i, NSUInteger n) {
@@ -850,6 +870,8 @@ strip_list(NSString *l)
 	SEL a = [item action];
 	if (a == @selector(togglePlainText:))
 		[item setTitle: rich ? @"Make Plain Text" : @"Make Rich Text"];
+	if (a == @selector(pasteAsQuotation:))
+		return [[[NSPasteboard generalPasteboard] types] containsObject: NSStringPboardType];
 	if (a == @selector(addLink:) || a == @selector(toggleBulletList:) || a == @selector(toggleNumberedList:))
 		return rich || a != @selector(addLink:);
 	return YES;

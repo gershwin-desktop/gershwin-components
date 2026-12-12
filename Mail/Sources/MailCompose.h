@@ -64,6 +64,7 @@
 - (void) toggleBulletList: (id)sender;
 - (void) toggleNumberedList: (id)sender;
 - (void) increaseQuoteLevel: (id)sender;
+- (void) pasteAsQuotation: (id)sender;
 - (void) decreaseQuoteLevel: (id)sender;
 - (void) togglePlainText: (id)sender;
 - (void) saveDraft: (id)sender;		/* also every minute while there are unsaved changes */

@@ -514,6 +514,7 @@ add_separator(NSMenu *m)
 	add_item(m, @"Cut", @selector(cut:), @"x", nil);
 	add_item(m, @"Copy", @selector(copy:), @"c", nil);
 	add_item(m, @"Paste", @selector(paste:), @"v", nil);
+	add_item_mods(m, @"Paste As Quotation", @selector(pasteAsQuotation:), @"V", NSCommandKeyMask | NSAlternateKeyMask, nil);
 	add_item(m, @"Select All", @selector(selectAll:), @"a", nil);
 	add_separator(m);
 	sub = add_submenu(m, @"Find");
