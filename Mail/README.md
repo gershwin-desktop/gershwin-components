@@ -57,8 +57,8 @@ works with any IMAP and SMTP account.
   message as attachments).
 - **Staying in sync**: new mail is pushed to the Inbox (IMAP IDLE), the other
   folders are checked every 2 minutes; with CONDSTORE only changes are fetched.
-- **On the desktop**: the unread count of the Inboxes is a badge on Mail's
-  icon in the dock, new mail shows as a notification while Mail is in the
+- **On the desktop**: the unread count of the Inboxes (or of all mailboxes,
+  Preferences > General) is a badge on Mail's icon in the dock, new mail shows as a notification while Mail is in the
   background, `mailto:` links open a new message, and Services > Mail >
   Send Selection or Send File starts one from text or files in any
   application.

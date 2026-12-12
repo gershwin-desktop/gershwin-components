@@ -58,7 +58,9 @@ set_dock_badge(int n)
 void
 MailUpdateDockBadge(void)
 {
-	set_dock_badge([[MailStore sharedStore] unreadInInboxes]);
+	/* Preferences > General > Dock unread count: the Inboxes, or every mailbox but Trash, Junk, Sent and Drafts */
+	BOOL all = [[[NSUserDefaults standardUserDefaults] stringForKey: @"MailDockCount"] isEqualToString: @"all"];
+	set_dock_badge(all ? [[MailStore sharedStore] unreadCount] : [[MailStore sharedStore] unreadInInboxes]);
 }
 
 void

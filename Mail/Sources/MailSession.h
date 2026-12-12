@@ -102,6 +102,7 @@ extern NSString *const MailStatusChanged;
     completion: (void (^)(NSUInteger imported, NSString *err))done;
 @end
 
-/* Shows the unread count of every Inbox as a badge on Mail's icon in the dock. */
+/* Shows the unread count of every Inbox (or of every mailbox, Preferences > General) as a badge on Mail's icon in the
+ * dock. */
 void MailUpdateDockBadge(void);
 void MailClearDockBadge(void);

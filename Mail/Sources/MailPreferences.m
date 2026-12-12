@@ -6,6 +6,7 @@
 #import "MailViews.h"
 #import "MailStore.h"
 #import "MailUtil.h"
+#import "MailSession.h"
 #import "AppearanceMetrics.h"
 #include "MailNotify.h"
 #include <dispatch/dispatch.h>
@@ -320,6 +321,12 @@ fit_pane(NSView *v)
 	    action: @selector(soundChanged:)];
 	NSString *name = new_mail_sound_name();
 	[soundPopup selectItemWithTitle: [name length] && [sounds containsObject: name] ? name : @"None"];
+	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+
+	NSPopUpButton *dock = [self popupIn: v label: @"Dock unread count:" y: y
+	    titles: [NSArray arrayWithObjects: @"Inbox Only", @"All Mailboxes", nil] tags: NULL selecting: -1
+	    action: @selector(dockCountChanged:)];
+	[dock selectItemAtIndex: [[d stringForKey: @"MailDockCount"] isEqualToString: @"all"] ? 1 : 0];
 	y -= 18 + METRICS_SPACE_16;
 
 	form_label(v, @"Notifications:", y, 18);
@@ -677,6 +684,12 @@ fit_pane(NSView *v)
 {
 	[[NSUserDefaults standardUserDefaults] setDouble: 60.0 * [[checkPopup selectedItem] tag] forKey: @"MailCheckInterval"];
 	[self changed: @"MailCheckInterval"];
+}
+
+- (void) dockCountChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setObject: [sender indexOfSelectedItem] == 1 ? @"all" : @"inbox" forKey: @"MailDockCount"];
+	MailUpdateDockBadge();
 }
 
 - (void) soundChanged: (id)sender
