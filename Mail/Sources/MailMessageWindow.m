@@ -190,13 +190,13 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 - (void) reply: (id)sender
 {
 	[MailCompose replyTo: message parsed: parsed session: [viewer sessionForMessage: message]
-	    sessions: [viewer sessions] replyAll: NO];
+	    sessions: [viewer sessions] replyAll: NO quoting: [messageView selectedText]];
 }
 
 - (void) replyAll: (id)sender
 {
 	[MailCompose replyTo: message parsed: parsed session: [viewer sessionForMessage: message]
-	    sessions: [viewer sessions] replyAll: YES];
+	    sessions: [viewer sessions] replyAll: YES quoting: [messageView selectedText]];
 }
 
 - (void) forward: (id)sender

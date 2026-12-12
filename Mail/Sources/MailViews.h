@@ -73,7 +73,8 @@ NSFont *MailColumnFont(void);
 	MailParsedMessage *shown;	/* for Unsubscribe and Show Raw Source */
 	NSArray *labelsShown;		/* Gmail's */
 }
-- (void) showNothing: (NSString *)why;		/* "No Message Selected", "3 messages selected" */
+- (void) showNothing: (NSString *)why;
+- (NSString *) selectedText;	/* what is chosen in the message's text, nil when nothing is */		/* "No Message Selected", "3 messages selected" */
 - (void) showMessage: (MailMessageInfo *)m body: (NSString *)body attachments: (NSArray *)att;
 /* html and parts are for an HTML view to come; for now the body is always shown as text */
 - (void) showMessage: (MailMessageInfo *)m body: (NSString *)body attachments: (NSArray *)att

@@ -1030,6 +1030,12 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 + (MailCompose *) replyTo: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s
                   sessions: (NSArray *)all replyAll: (BOOL)replyAll
 {
+	return [self replyTo: m parsed: p session: s sessions: all replyAll: replyAll quoting: nil];
+}
+
++ (MailCompose *) replyTo: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s
+                  sessions: (NSArray *)all replyAll: (BOOL)replyAll quoting: (NSString *)selection
+{
 	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: s] autorelease];
 	NSString *mine = [[s account] email];
 	NSMutableSet *seen = [NSMutableSet set];
@@ -1050,7 +1056,8 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	[c setOriginal: m parsed: p];
 	[c chooseFromFor: m];
 	NSString *body = [NSString stringWithFormat: @"\n\nOn %@, %@ wrote:\n\n%@\n", MailLongDate([m date]), [m sender],
-	    quote([[p body] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]])];
+	    quote([([selection length] ? selection : [p body]) stringByTrimmingCharactersInSet:
+	        [NSCharacterSet whitespaceAndNewlineCharacterSet]])];
 	ASSIGN(c->insertedSig, signature_block(s));
 	[c->bodyView setString: [c->insertedSig stringByAppendingString: body]];
 	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];

@@ -44,6 +44,9 @@
 /* all: Reply All */
 + (MailCompose *) replyTo: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s
                   sessions: (NSArray *)all replyAll: (BOOL)replyAll;
+/* the same, quoting only the text chosen in the message (nil: all of it), as a reply to one point */
++ (MailCompose *) replyTo: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s
+                  sessions: (NSArray *)all replyAll: (BOOL)replyAll quoting: (NSString *)selection;
 + (MailCompose *) forward: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s sessions: (NSArray *)all;
 /* a draft from the Drafts mailbox, to go on with; saving replaces it there, sending removes it */
 + (MailCompose *) editDraft: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s sessions: (NSArray *)all;

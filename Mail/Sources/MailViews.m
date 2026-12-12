@@ -956,6 +956,16 @@ preview_attachment(MailAttachment *a)
 - (MailMessageInfo *) message { return msg; }
 - (NSTextView *) textView { return text; }
 
+- (NSString *) selectedText
+{
+	NSRange r = [text selectedRange];
+	if (msg == nil || [scroll isHidden] || r.length == 0 || NSMaxRange(r) > [[text string] length]) {
+		return nil;
+	}
+	NSString *t = [[text string] substringWithRange: r];
+	return [[t stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]] length] ? t : nil;
+}
+
 - (void) showNothing: (NSString *)why
 {
 	DESTROY(msg);

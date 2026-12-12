@@ -1631,14 +1631,16 @@ sort_indicator(BOOL ascending)
 {
 	MailMessageInfo *m = [self selectedMessage];
 	if (m != nil && parsed != nil)
-		[MailCompose replyTo: m parsed: parsed session: [self sessionForMessage: m] sessions: sessions replyAll: NO];
+		[MailCompose replyTo: m parsed: parsed session: [self sessionForMessage: m] sessions: sessions replyAll: NO
+		    quoting: [messageView selectedText]];
 }
 
 - (void) replyAll: (id)sender
 {
 	MailMessageInfo *m = [self selectedMessage];
 	if (m != nil && parsed != nil)
-		[MailCompose replyTo: m parsed: parsed session: [self sessionForMessage: m] sessions: sessions replyAll: YES];
+		[MailCompose replyTo: m parsed: parsed session: [self sessionForMessage: m] sessions: sessions replyAll: YES
+		    quoting: [messageView selectedText]];
 }
 
 - (void) forward: (id)sender
