@@ -1446,6 +1446,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		context_item(m, nil, NULL, nil);
 		context_item(m, @"Export Mailbox…", @selector(exportMailbox:), self);
 		context_item(m, @"Erase Deleted Items…", @selector(eraseDeletedItems:), self);
+		context_item(m, @"Rebuild", @selector(rebuildMailbox:), self);
 	} else {
 		return nil;
 	}
@@ -1822,6 +1823,9 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		return [sessions count] > 0;
 	if (a == @selector(exportMailbox:))
 		return current != nil && [messages count] > 0;
+	if (a == @selector(rebuildMailbox:))
+		return current != nil && ![current isVirtual] && [current mbid] >= 0 && [current selectable] &&
+		    [self currentSession] != nil;
 	if (a == @selector(newMailbox:))
 		return [sessions count] > 0;
 	if (a == @selector(getOlderMessages:))
@@ -2710,6 +2714,14 @@ mbox_name(NSString *file)
 
 /* the shown mailbox as an mbox file, as far as its messages are on this computer: a real mailbox all of them,
  * a smart or combined one what it lists */
+- (void) rebuildMailbox: (id)sender
+{
+	if (current == nil || [current isVirtual] || [current mbid] < 0) {
+		return;
+	}
+	[[self currentSession] rebuildMailbox: current];
+}
+
 - (void) exportMailbox: (id)sender
 {
 	if (current == nil) {

@@ -33,7 +33,8 @@ works with any IMAP and SMTP account.
   saved on the server.
 - **Organizing**: Archive, Delete, Flag, Junk, Move, Snooze, Undo, rules for
   new mail (also as a Sieve script on the server), folders and Gmail labels,
-  Erase Deleted Items and Erase Junk Mail, and mbox files to import (File >
+  Erase Deleted Items and Erase Junk Mail, Mailbox > Rebuild to read a mailbox
+  from the server again, and mbox files to import (File >
   Import Mailboxes) and export (Mailbox > Export Mailbox).
 - **Staying in sync**: new mail is pushed to the Inbox (IMAP IDLE), the other
   folders are checked every 2 minutes; with CONDSTORE only changes are fetched.

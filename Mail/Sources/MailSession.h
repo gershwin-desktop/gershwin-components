@@ -44,6 +44,7 @@ extern NSString *const MailStatusChanged;
 
 - (void) refreshMailboxes;
 - (void) syncMailbox: (MailMailbox *)mb;
+- (void) rebuildMailbox: (MailMailbox *)mb;	/* reads it from the server again */
 - (void) checkAll;	/* the Inbox and the given mailbox (the one shown), from the toolbar's Get Mail */
 - (void) checkInboxAnd: (MailMailbox *)mb;
 /* every other folder by STATUS, syncing the ones that changed (every 2 minutes, and Get Mail) */

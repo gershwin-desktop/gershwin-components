@@ -403,6 +403,58 @@ MailClearDockBadge(void)
 	[mb release];
 }
 
+/* Mailbox > Rebuild: what this computer has of the mailbox goes, and it is read from the server again, as a
+ * mailbox seen for the first time is; queued behind the work already waiting, so nothing half done is lost */
+- (void) rebuildMailbox: (MailMailbox *)mb
+{
+	if (mb == nil || [mb isVirtual]) {
+		return;
+	}
+	long long mbid = [mb mbid];
+	[self run: [NSString stringWithFormat: @"Rebuilding %@…", [mb displayName]] work: ^BOOL (NSString **err) {
+		MailStore *store = [MailStore sharedStore];
+		MailMailbox *cur = [store mailboxWithID: mbid];
+		if (cur == nil) {
+			return YES;
+		}
+		/* the older messages read before (Get Older Messages) are read again too, not only the recent ones */
+		unsigned lowest = [store minUidInMailbox: mbid];
+		[store clearMailbox: mbid];
+		[store setExists: 0 modseq: 0 forMailbox: mbid];
+		[self postMessagesChanged: mbid];
+		if (![self q_sync: [store mailboxWithID: mbid] error: err]) {
+			return NO;
+		}
+		unsigned now = [store minUidInMailbox: mbid];
+		if (lowest == 0 || (now != 0 && now <= lowest)) {
+			return YES;
+		}
+		NSArray *below = now ? [imap uidsBelow: now error: err] : [imap uidsAbove: 0 error: err];
+		if (below == nil) {
+			return NO;
+		}
+		NSMutableArray *older = [NSMutableArray array];
+		NSEnumerator *e = [below reverseObjectEnumerator];	/* newest first, as the list fills */
+		NSNumber *u;
+		while ((u = [e nextObject]) != nil) {
+			if ([u unsignedIntValue] >= lowest) {
+				[older addObject: u];
+			}
+		}
+		NSUInteger i;
+		for (i = 0; i < [older count]; i += 100) {
+			NSArray *infos = [imap fetchHeaders: [older subarrayWithRange: NSMakeRange(i, MIN(100, [older count] - i))]
+			    mailbox: mbid error: err];
+			if (infos == nil) {
+				return NO;
+			}
+			[store addMessages: infos];
+			[self postMessagesChanged: mbid];
+		}
+		return YES;
+	}];
+}
+
 - (void) checkInboxAnd: (MailMailbox *)mb
 {
 	MailMailbox *inbox = [self mailboxWithSpecial: @"inbox"];
