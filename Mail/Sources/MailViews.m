@@ -514,6 +514,15 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 		}
 	} else if ([column isEqualToString: MailSortSubject]) {
 		text = [[msg subject] length] ? [msg subject] : @"(no subject)";
+	} else if ([column isEqualToString: MailSortTo]) {
+		text = [msg to] ? [msg to] : @"";
+	} else if ([column isEqualToString: MailSortMailbox]) {
+		text = [[[MailStore sharedStore] mailboxWithID: [msg mbid]] displayName];
+		if (text == nil) {
+			text = [msg outboxId] ? @"Outbox" : @"";
+		}
+	} else if ([column isEqualToString: MailSortSize]) {
+		text = [msg size] ? MailByteSize([msg size]) : @"";
 	} else {
 		text = MailColumnDate([msg date]);
 	}
@@ -534,7 +543,11 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 		right = NSMinX(pill) - 6;
 	}
 	NSAttributedString *as = MailFittedString(text, a, right - NSMinX(f) - inset);
-	[as drawAtPoint: NSMakePoint(NSMinX(f) + inset, floor(NSMidY(f) - [as size].height / 2))];
+	CGFloat x = NSMinX(f) + inset;
+	if ([column isEqualToString: MailSortSize]) {
+		x = MAX(x, right - [as size].width);	/* numbers line up on the right */
+	}
+	[as drawAtPoint: NSMakePoint(x, floor(NSMidY(f) - [as size].height / 2))];
 }
 
 @end

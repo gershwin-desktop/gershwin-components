@@ -91,7 +91,9 @@ type). Every choice applies at once.
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 `MailLayout` (`classic` or `widescreen`), `MailSortKey` and
-`MailSortAscending` (the list's order), `MailCheckInterval` (seconds,
+`MailSortAscending` (the list's order), `MailHiddenColumns` (the
+columns View > Columns turned off; To, Mailbox and Size at first),
+`MailCheckInterval` (seconds,
 120), `MailNewMailSound` (a sound's name from a `Library/Sounds` folder,
 `Glass`; empty for none), `MailSyncDays` (30), `MailConversations`,
 `MailComposeRich`, `MailUndoSendDelay` (5 seconds; 0 sends at once),

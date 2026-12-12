@@ -13,6 +13,9 @@ NSString *const MailSortAttachment = @"attachment";
 NSString *const MailSortFrom = @"from";
 NSString *const MailSortSubject = @"subject";
 NSString *const MailSortDate = @"date";
+NSString *const MailSortTo = @"to";
+NSString *const MailSortMailbox = @"mailbox";
+NSString *const MailSortSize = @"size";
 
 NSString *
 MailSubjectForSorting(NSString *subject)
@@ -71,6 +74,14 @@ MailSortedMessages(NSArray *msgs, NSString *key, BOOL ascending)
 			r = [[a sender] caseInsensitiveCompare: [b sender]];
 		} else if ([key isEqualToString: MailSortSubject]) {
 			r = [MailSubjectForSorting([a subject]) compare: MailSubjectForSorting([b subject])];
+		} else if ([key isEqualToString: MailSortTo]) {
+			r = [([a to] ? [a to] : @"") caseInsensitiveCompare: ([b to] ? [b to] : @"")];
+		} else if ([key isEqualToString: MailSortMailbox]) {
+			NSString *x = [[[MailStore sharedStore] mailboxWithID: [a mbid]] displayName];
+			NSString *y = [[[MailStore sharedStore] mailboxWithID: [b mbid]] displayName];
+			r = [(x ? x : @"") caseInsensitiveCompare: (y ? y : @"")];
+		} else if ([key isEqualToString: MailSortSize]) {
+			r = [a size] < [b size] ? NSOrderedAscending : [a size] > [b size] ? NSOrderedDescending : NSOrderedSame;
 		} else {
 			r = [[a date] compare: [b date]];
 		}

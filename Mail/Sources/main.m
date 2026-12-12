@@ -358,6 +358,7 @@ static NSString *volatile heartbeatMode;
 - (void) useClassicLayout: (id)s { [viewer useClassicLayout: s]; }
 - (void) useWidescreenLayout: (id)s { [viewer useWidescreenLayout: s]; }
 - (void) sortBy: (id)s { [viewer sortBy: s]; }
+- (void) toggleColumn: (id)s { [viewer toggleColumn: s]; }
 - (void) goToMailbox: (id)s { [viewer goToMailbox: s]; }
 - (void) openMessage: (id)s { [viewer openMessage: s]; }
 - (void) printMessage: (id)s { [[self messageTarget] printMessage: s]; }
@@ -388,6 +389,10 @@ static NSString *volatile heartbeatMode;
 	if (a == @selector(useClassicLayout:) || a == @selector(useWidescreenLayout:)) {
 		[i setState: ([viewer usesClassicLayout] == (a == @selector(useClassicLayout:))) ? NSOnState : NSOffState];
 		return viewer != nil;
+	}
+	if (a == @selector(toggleColumn:)) {
+		[i setState: [MailWindow showsColumn: [i representedObject]] ? NSOnState : NSOffState];
+		return viewer != nil && [viewer usesClassicLayout];
 	}
 	if (a == @selector(sortBy:)) {
 		[i setState: [[i representedObject] isEqual: [viewer sortKey]] ? NSOnState : NSOffState];
@@ -492,9 +497,20 @@ add_separator(NSMenu *m)
 	{
 		/* the list's columns, as a click on a header sorts */
 		static const struct { NSString *title; NSString *const *key; } sorts[] = {
-			{ @"Date Received", &MailSortDate }, { @"From", &MailSortFrom }, { @"Subject", &MailSortSubject },
+			{ @"Date Received", &MailSortDate }, { @"From", &MailSortFrom }, { @"To", &MailSortTo },
+			{ @"Subject", &MailSortSubject }, { @"Mailbox", &MailSortMailbox }, { @"Size", &MailSortSize },
 			{ @"Flags", &MailSortFlag }, { @"Attachments", &MailSortAttachment }, { @"Unread", &MailSortStatus },
 		};
+		/* the classic layout's columns, in their order; the subject is always there */
+		static const struct { NSString *title; NSString *const *key; } columns[] = {
+			{ @"Unread", &MailSortStatus }, { @"Flags", &MailSortFlag }, { @"Attachments", &MailSortAttachment },
+			{ @"From", &MailSortFrom }, { @"To", &MailSortTo }, { @"Mailbox", &MailSortMailbox },
+			{ @"Date Received", &MailSortDate }, { @"Size", &MailSortSize },
+		};
+		sub = add_submenu(m, @"Columns");
+		for (k = 0; k < sizeof(columns) / sizeof(columns[0]); k++) {
+			[add_item(sub, columns[k].title, @selector(toggleColumn:), nil, self) setRepresentedObject: *columns[k].key];
+		}
 		sub = add_submenu(m, @"Sort By");
 		for (k = 0; k < sizeof(sorts) / sizeof(sorts[0]); k++) {
 			[add_item(sub, sorts[k].title, @selector(sortBy:), nil, self) setRepresentedObject: *sorts[k].key];

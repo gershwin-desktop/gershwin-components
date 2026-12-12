@@ -321,11 +321,17 @@ scroller_for(NSTableView *t, NSRect r)
 		{ &MailSortFlag, @"", 20, NO },
 		{ &MailSortAttachment, @"", 20, NO },
 		{ &MailSortFrom, @"From", 170, NO },
+		{ &MailSortTo, @"To", 170, NO },
 		{ &MailSortSubject, @"Subject", 300, YES },
+		{ &MailSortMailbox, @"Mailbox", 110, NO },
 		{ &MailSortDate, @"Date Received", 150, NO },
+		{ &MailSortSize, @"Size", 80, NO },
 	};
 	unsigned i;
 	for (i = 0; i < sizeof(cols) / sizeof(cols[0]); i++) {
+		if (![MailWindow showsColumn: *cols[i].ident]) {
+			continue;
+		}
 		c = [[[NSTableColumn alloc] initWithIdentifier: *cols[i].ident] autorelease];
 		[c setDataCell: columnCell];
 		[c setEditable: NO];
@@ -349,6 +355,44 @@ scroller_for(NSTableView *t, NSRect r)
 	[list setAutosaveTableColumns: YES];
 	[self updateColumnTitles];
 	[self updateSortIndicator];
+}
+
+/* View > Columns: the list's columns besides the subject, which is always there; To, Mailbox and Size start hidden */
++ (BOOL) showsColumn: (NSString *)ident
+{
+	NSArray *hidden = [[NSUserDefaults standardUserDefaults] arrayForKey: @"MailHiddenColumns"];
+	if (hidden == nil) {
+		hidden = [NSArray arrayWithObjects: MailSortTo, MailSortMailbox, MailSortSize, nil];
+	}
+	return [ident isEqualToString: MailSortSubject] || ![hidden containsObject: ident];
+}
+
+- (void) toggleColumn: (id)sender
+{
+	NSString *ident = [sender representedObject];
+	NSMutableArray *hidden = [NSMutableArray array];
+	NSArray *all = [NSArray arrayWithObjects: MailSortStatus, MailSortFlag, MailSortAttachment, MailSortFrom, MailSortTo,
+	    MailSortMailbox, MailSortDate, MailSortSize, nil];
+	NSEnumerator *e = [all objectEnumerator];
+	NSString *k;
+	while ((k = [e nextObject]) != nil) {
+		BOOL shown = [MailWindow showsColumn: k];
+		if ([k isEqualToString: ident]) {
+			shown = !shown;
+		}
+		if (!shown) {
+			[hidden addObject: k];
+		}
+	}
+	[[NSUserDefaults standardUserDefaults] setObject: hidden forKey: @"MailHiddenColumns"];
+	/* the list sorted by a column that went keeps that order, as the header no longer shows it, by date */
+	if (![MailWindow showsColumn: sortKey] && ![sortKey isEqualToString: MailSortDate]) {
+		[self sortByKey: MailSortDate];
+	}
+	if (classic) {
+		[self configureList];
+		[list reloadData];
+	}
 }
 
 /* in Sent and Drafts the From column shows the recipients */
@@ -470,8 +514,8 @@ sort_indicator(BOOL ascending)
 		sortAscending = !sortAscending;
 	} else {
 		ASSIGN(sortKey, key);
-		/* dates newest first, the marks marked first, names A to Z */
-		sortAscending = ![key isEqualToString: MailSortDate];
+		/* dates newest first, sizes largest first, the marks marked first, names A to Z */
+		sortAscending = ![key isEqualToString: MailSortDate] && ![key isEqualToString: MailSortSize];
 	}
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	[d setObject: sortKey forKey: @"MailSortKey"];

@@ -78,6 +78,8 @@
 - (void) renameMailbox: (id)sender;
 - (void) deleteMailbox: (id)sender;
 + (BOOL) organizesByConversation;
++ (BOOL) showsColumn: (NSString *)ident;	/* a MailSort key */
+- (void) toggleColumn: (id)sender;	/* the sender's representedObject is the column's MailSort key */
 - (void) useClassicLayout: (id)sender;
 - (void) useWidescreenLayout: (id)sender;
 - (void) sortBy: (id)sender;

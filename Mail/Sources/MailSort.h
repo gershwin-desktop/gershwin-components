@@ -15,6 +15,10 @@ extern NSString *const MailSortAttachment;	/* with attachments first */
 extern NSString *const MailSortFrom;
 extern NSString *const MailSortSubject;
 extern NSString *const MailSortDate;
+/* the columns View > Columns can add */
+extern NSString *const MailSortTo;
+extern NSString *const MailSortMailbox;	/* by the mailbox's name */
+extern NSString *const MailSortSize;
 
 /* the subject as it sorts: without the Re: and Fwd: in front, any case */
 NSString *MailSubjectForSorting(NSString *subject);

@@ -55,6 +55,20 @@ main(void)
 	PASS_EQUAL(senders(MailSortedMessages(all, MailSortAttachment, YES)), @"alice,carol,Bob,dave", "attachments on top");
 	PASS_EQUAL(senders(MailSortedMessages(all, nil, NO)), @"carol,Bob,alice,dave", "no key sorts by date");
 
+	/* the columns View > Columns adds */
+	((MailMessageInfo *)[all objectAtIndex: 0])->to = [@"zed <z@example.org>" retain];
+	((MailMessageInfo *)[all objectAtIndex: 1])->to = [@"Mia <m@example.org>" retain];
+	((MailMessageInfo *)[all objectAtIndex: 3])->to = [@"anna <a@example.org>, Mia <m@example.org>" retain];
+	((MailMessageInfo *)[all objectAtIndex: 0])->size = 2048;
+	((MailMessageInfo *)[all objectAtIndex: 1])->size = 900000;
+	((MailMessageInfo *)[all objectAtIndex: 2])->size = 512;
+	((MailMessageInfo *)[all objectAtIndex: 3])->size = 2048;
+	PASS_EQUAL(senders(MailSortedMessages(all, MailSortTo, YES)), @"Bob,dave,alice,carol",
+	    "recipients in any case, none first");
+	PASS_EQUAL(senders(MailSortedMessages(all, MailSortSize, NO)), @"alice,carol,dave,Bob",
+	    "largest first, equal ones newest first");
+	PASS_EQUAL(senders(MailSortedMessages(all, MailSortSize, YES)), @"Bob,carol,dave,alice", "smallest first");
+
 	[pool release];
 	return 0;
 }
