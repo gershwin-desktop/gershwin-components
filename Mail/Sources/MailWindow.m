@@ -2055,6 +2055,11 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 {
 	if (MailDebug())
 		NSLog(@"Mail: compose");
+	[self newMessageTo: nil];
+}
+
+- (void) newMessageTo: (NSString *)address
+{
 	if ([sessions count] == 0)
 		return;
 	NSMutableArray *ordered = [NSMutableArray arrayWithArray: sessions];
@@ -2063,7 +2068,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		[ordered removeObject: s];
 		[ordered insertObject: s atIndex: 0];
 	}
-	[MailCompose newMessageWithSessions: ordered to: nil];
+	[MailCompose newMessageWithSessions: ordered to: address];
 }
 
 - (void) reply: (id)sender

@@ -86,6 +86,7 @@
 - (void) saveSearch: (id)sender;
 - (void) toggleMute: (id)sender;
 - (void) removeAttachments: (id)sender;
+- (void) newMessageTo: (NSString *)address;	/* from the account being looked at */
 - (void) setMessageColor: (id)sender;	/* the item's tag: a color of MailMessageColorNames, 0 for none */
 - (void) toggleBlock: (id)sender;
 - (void) snooze: (id)sender;

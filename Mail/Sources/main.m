@@ -394,6 +394,8 @@ static NSString *volatile heartbeatMode;
 - (void) toggleMute: (id)s { [viewer toggleMute: s]; }
 - (void) setMessageColor: (id)s { [viewer setMessageColor: s]; }
 - (void) removeAttachments: (id)s { [viewer removeAttachments: s]; }
+/* the address menu of a message's header */
+- (void) newMessageToAddress: (id)s { [viewer newMessageTo: [s representedObject]]; }
 - (void) snooze: (id)s { [viewer snooze: s]; }
 - (void) labelAs: (id)s { [viewer labelAs: s]; }
 - (void) stopReminding: (id)s { [viewer stopReminding: s]; }

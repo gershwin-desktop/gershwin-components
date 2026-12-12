@@ -644,6 +644,7 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 - (void) setAttachmentSummary: (NSString *)s;
 + (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary;
 + (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary;
+- (NSString *) addressAt: (NSPoint)p;
 @end
 
 /* The header as the mail readers of the time showed it: one line each for From, Subject, Date, To and Cc, the
@@ -716,6 +717,58 @@ header_label_width(void)
 + (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary
 {
 	return HEADER_TOP + HEADER_LINE * [[self linesFor: m labels: l attachments: summary] count] + HEADER_BOTTOM;
+}
+
+/* the address under p ("Name <addr>"), in a From, To, Cc or Reply-To line, else nil: measured as drawRect draws */
+- (NSString *) addressAt: (NSPoint)p
+{
+	CGFloat x = 16 + header_label_width() + 6;
+	NSInteger row = (NSInteger)floor((p.y - HEADER_TOP) / HEADER_LINE);
+	NSArray *lines = [MailHeaderView linesFor: msg labels: labels attachments: attachmentSummary];
+	if (msg == nil || p.y < HEADER_TOP || row < 0 || row >= (NSInteger)[lines count] || p.x < x) {
+		return nil;
+	}
+	NSArray *line = [lines objectAtIndex: row];
+	NSArray *names = [NSArray arrayWithObjects: @"From:", @"To:", @"Cc:", @"Reply-To:", nil];
+	if (![names containsObject: [line objectAtIndex: 0]]) {
+		return nil;
+	}
+	NSDictionary *va = [NSDictionary dictionaryWithObject: [NSFont systemFontOfSize: 12] forKey: NSFontAttributeName];
+	NSEnumerator *e = [MailSplitAddresses([line objectAtIndex: 1]) objectEnumerator];
+	NSString *a;
+	while ((a = [e nextObject]) != nil) {
+		x += [a sizeWithAttributes: va].width;
+		if (p.x <= x) {
+			return a;
+		}
+		x += [@", " sizeWithAttributes: va].width;
+	}
+	return nil;
+}
+
+/* a right click on an address: write to it, or copy it */
+- (NSMenu *) menuForEvent: (NSEvent *)ev
+{
+	NSString *a = [self addressAt: [self convertPoint: [ev locationInWindow] fromView: nil]];
+	if (a == nil) {
+		return nil;
+	}
+	NSMenu *m = [[[NSMenu alloc] initWithTitle: @""] autorelease];
+	[[m addItemWithTitle: a action: NULL keyEquivalent: @""] setEnabled: NO];
+	[m addItem: [NSMenuItem separatorItem]];
+	/* the application writes it, with the account being looked at */
+	[[m addItemWithTitle: @"New Message" action: @selector(newMessageToAddress:) keyEquivalent: @""] setRepresentedObject: a];
+	NSMenuItem *copy = (NSMenuItem *)[m addItemWithTitle: @"Copy Address" action: @selector(copyAddress:) keyEquivalent: @""];
+	[copy setTarget: self];
+	[copy setRepresentedObject: a];
+	return m;
+}
+
+- (void) copyAddress: (id)sender
+{
+	NSPasteboard *pb = [NSPasteboard generalPasteboard];
+	[pb declareTypes: [NSArray arrayWithObject: NSStringPboardType] owner: nil];
+	[pb setString: [sender representedObject] forType: NSStringPboardType];
 }
 
 - (void) drawRect: (NSRect)r
