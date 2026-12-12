@@ -98,4 +98,6 @@
 - (void) preferenceChanged: (NSString *)key;	/* a defaults key Preferences changed */
 - (NSString *) sortKey;
 - (BOOL) validateAction: (SEL)a;
+- (void) eraseDeletedItems: (id)sender;
+- (void) eraseJunkMail: (id)sender;
 @end

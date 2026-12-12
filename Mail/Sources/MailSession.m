@@ -654,6 +654,28 @@ MailClearDockBadge(void)
 		[self moveMessages: msgs toMailbox: dest special: nil];
 }
 
+- (BOOL) eraseMailboxWithSpecial: (NSString *)special
+{
+	MailMailbox *mb = [self mailboxWithSpecial: special];
+	if (mb == nil) {
+		return NO;
+	}
+	long long mbid = [mb mbid];
+	[[MailStore sharedStore] clearMailbox: mbid];
+	[[NSNotificationCenter defaultCenter] postNotificationName: MailMessagesChanged object: self
+	    userInfo: [NSDictionary dictionaryWithObject: [NSNumber numberWithLongLong: mbid] forKey: @"Mailbox"]];
+	[self run: @"Erasing…" work: ^BOOL (NSString **err) {
+		MailMailbox *m = [[MailStore sharedStore] mailboxWithID: mbid];
+		unsigned exists = 0;
+		if (m == nil || ![imap select: [m name] uidValidity: NULL uidNext: NULL exists: &exists error: err]) {
+			return m == nil;
+		}
+		return exists == 0 || [imap eraseSelectedMailbox: err];	/* (1:* of an empty mailbox is an error) */
+	}];
+	MailUpdateDockBadge();
+	return YES;
+}
+
 /* special says what a missing destination means: "trash" deletes for good, "archive" and "junk" are errors */
 - (void) moveMessages: (NSArray *)msgs toMailbox: (MailMailbox *)dest special: (NSString *)special
 {

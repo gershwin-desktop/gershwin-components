@@ -994,6 +994,25 @@ imap_day(NSDate *d)
 	return YES;
 }
 
+- (BOOL) eraseSelectedMailbox: (NSString **)err
+{
+	/* 1:* by sequence number: the messages older than the index holds go too */
+	struct mailimap_set *set = mailimap_set_new_interval(1, 0);
+	struct mailimap_store_att_flags *sa = mailimap_store_att_flags_new_add_flags_silent(flag_list(MailFlagDeleted));
+	int rc = mailimap_store(IMAP, set, sa);
+	mailimap_store_att_flags_free(sa);
+	mailimap_set_free(set);
+	if (rc == MAILIMAP_NO_ERROR) {
+		rc = mailimap_expunge(IMAP);
+	}
+	if (rc != MAILIMAP_NO_ERROR) {
+		*err = imap_error(IMAP, rc, @"Erasing");
+		[self failed: rc];
+		return NO;
+	}
+	return YES;
+}
+
 - (BOOL) copyUids: (NSArray *)uids to: (NSString *)mailbox error: (NSString **)err
 {
 	struct mailimap_set *set = uid_set(uids);

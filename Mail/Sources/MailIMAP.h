@@ -57,6 +57,8 @@
 - (BOOL) moveUids: (NSArray *)uids to: (NSString *)mailbox error: (NSString **)err;
 /* deletes for good: \Deleted, then UID EXPUNGE (plain EXPUNGE without UIDPLUS) */
 - (BOOL) expungeUids: (NSArray *)uids error: (NSString **)err;
+/* every message of the selected mailbox for good (Mailbox > Erase Deleted Items): \Deleted on all, then EXPUNGE */
+- (BOOL) eraseSelectedMailbox: (NSString **)err;
 /* UID COPY (Gmail: adds the label that mailbox is) */
 - (BOOL) copyUids: (NSArray *)uids to: (NSString *)mailbox error: (NSString **)err;
 /* Gmail's labels of a message (X-GM-LABELS), decoded; nil when the server has none */

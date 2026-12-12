@@ -55,6 +55,8 @@ extern NSString *const MailStatusChanged;
 /* special: "trash" or "archive" (falls back to Gmail's All Mail for archive); deleting in the Trash itself
  * removes for good */
 - (void) moveMessages: (NSArray *)msgs toSpecial: (NSString *)special;
+/* every message in the account's Trash or Junk mailbox, for good; NO when the account has none */
+- (BOOL) eraseMailboxWithSpecial: (NSString *)special;
 /* to one of this account's mailboxes (Move To, a drop on the sidebar) */
 - (void) moveMessages: (NSArray *)msgs toMailbox: (MailMailbox *)dest;
 /* a copy in another mailbox (on Gmail: the label that mailbox is, added; the message stays where it is) */

@@ -1472,6 +1472,10 @@ sort_indicator(BOOL ascending)
 		return [[self selectedMessages] count] > 0;
 	if (a == @selector(saveSearch:))
 		return searchText != nil;
+	if (a == @selector(eraseDeletedItems:))
+		return [self anyAccountHas: @"trash"];
+	if (a == @selector(eraseJunkMail:))
+		return [self anyAccountHas: @"junk"];
 	if (a == @selector(markAllRead:))
 		return current != nil && [[MailStore sharedStore] unreadInMailbox: [current mbid]] > 0;
 	if (a == @selector(deleteMailbox:))
@@ -2132,6 +2136,48 @@ sort_indicator(BOOL ascending)
 			    action: inJunk ? @"Not Junk" : @"Mark as Junk"];
 		}];
 	}];
+}
+
+/* ---- erasing Trash and Junk ---- */
+
+- (BOOL) anyAccountHas: (NSString *)special
+{
+	NSEnumerator *e = [sessions objectEnumerator];
+	MailSession *s;
+	while ((s = [e nextObject]) != nil) {
+		if ([s mailboxWithSpecial: special] != nil) {
+			return YES;
+		}
+	}
+	return NO;
+}
+
+/* the Trash (or Junk) of every account emptied, on the server too, after asking */
+- (void) erase: (NSString *)special title: (NSString *)title text: (NSString *)text
+{
+	if (NSRunAlertPanel(title, @"%@", @"Erase", @"Cancel", nil, text) != NSAlertDefaultReturn) {
+		return;
+	}
+	NSEnumerator *e = [sessions objectEnumerator];
+	MailSession *s;
+	while ((s = [e nextObject]) != nil) {
+		[s eraseMailboxWithSpecial: special];
+	}
+	DESTROY(expanded);
+	[self reloadMessages];
+	[self reloadSidebar];
+}
+
+- (void) eraseDeletedItems: (id)sender
+{
+	[self erase: @"trash" title: @"Erase Deleted Items?"
+	    text: @"The messages in the Trash of every account are erased for good. This cannot be undone."];
+}
+
+- (void) eraseJunkMail: (id)sender
+{
+	[self erase: @"junk" title: @"Erase Junk Mail?"
+	    text: @"The messages in the Junk mailbox of every account are erased for good. This cannot be undone."];
 }
 
 - (void) newMailbox: (id)sender
