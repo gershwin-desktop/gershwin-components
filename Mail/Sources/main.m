@@ -371,6 +371,13 @@ static NSString *volatile heartbeatMode;
 - (void) useWidescreenLayout: (id)s { [viewer useWidescreenLayout: s]; }
 - (void) sortBy: (id)s { [viewer sortBy: s]; }
 - (void) toggleColumn: (id)s { [viewer toggleColumn: s]; }
+
+- (void) toggleAllHeaders: (id)s
+{
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	[d setBool: ![d boolForKey: @"MailShowAllHeaders"] forKey: @"MailShowAllHeaders"];
+	[viewer preferenceChanged: @"MailShowAllHeaders"];
+}
 - (void) goToMailbox: (id)s { [viewer goToMailbox: s]; }
 - (void) openMessage: (id)s { [viewer openMessage: s]; }
 - (void) printMessage: (id)s { [[self messageTarget] printMessage: s]; }
@@ -402,6 +409,10 @@ static NSString *volatile heartbeatMode;
 	}
 	if (a == @selector(useClassicLayout:) || a == @selector(useWidescreenLayout:)) {
 		[i setState: ([viewer usesClassicLayout] == (a == @selector(useClassicLayout:))) ? NSOnState : NSOffState];
+		return viewer != nil;
+	}
+	if (a == @selector(toggleAllHeaders:)) {
+		[i setState: [[NSUserDefaults standardUserDefaults] boolForKey: @"MailShowAllHeaders"] ? NSOnState : NSOffState];
 		return viewer != nil;
 	}
 	if (a == @selector(toggleColumn:)) {
@@ -532,6 +543,7 @@ add_separator(NSMenu *m)
 	}
 	add_item(m, @"Organize by Conversation", @selector(toggleConversations:), nil, self);
 	add_separator(m);
+	add_item(m, @"All Headers", @selector(toggleAllHeaders:), @"H", self);
 	add_item_mods(m, @"Raw Source", @selector(showSource:), @"u", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_separator(m);
 	add_item(m, @"Hide Toolbar", @selector(toggleToolbarShown:), nil, nil);

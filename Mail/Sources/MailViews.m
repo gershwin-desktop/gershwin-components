@@ -1,6 +1,7 @@
 /* MailViews: sidebar and message-list rows, the message pane (see MailViews.h). */
 #import "MailViews.h"
 #import "MailSort.h"
+#import "MailStore.h"
 #import "MailUtil.h"
 #import "MailDisplayText.h"
 #import "MailOAuth.h"
@@ -1063,6 +1064,31 @@ preview_attachment(MailAttachment *a)
 	[scroll setFrame: NSMakeRect(0, hh + h, NSWidth(b), NSHeight(b) - hh - h)];
 }
 
+/* View > All Headers: the message's header lines as they came, before its text */
+static NSString *
+raw_header_text(MailMessageInfo *m)
+{
+	NSString *path = m && ![m outboxId] ? [[MailStore sharedStore] pathForMessage: m] : nil;
+	NSData *raw = path ? MailReadMessageFile(path) : nil;
+	if (raw == nil) {
+		return nil;
+	}
+	const char *b = [raw bytes];
+	NSUInteger n = [raw length], i, end = n;
+	for (i = 0; i + 1 < n; i++) {
+		if (b[i] == '\n' && (b[i + 1] == '\n' || (b[i + 1] == '\r' && i + 2 < n && b[i + 2] == '\n'))) {
+			end = i;
+			break;
+		}
+	}
+	NSData *head = [raw subdataWithRange: NSMakeRange(0, end)];
+	NSString *t = [[[NSString alloc] initWithData: head encoding: NSUTF8StringEncoding] autorelease];
+	if (t == nil) {	/* raw 8-bit headers: shown byte for byte */
+		t = [[[NSString alloc] initWithData: head encoding: NSISOLatin1StringEncoding] autorelease];
+	}
+	return [t stringByReplacingOccurrencesOfString: @"\r\n" withString: @"\n"];
+}
+
 - (void) showMessage: (MailMessageInfo *)m body: (NSString *)body attachments: (NSArray *)att
 {
 	[self showMessage: m body: body attachments: att html: nil inlineParts: nil];
@@ -1338,6 +1364,14 @@ MailStyleBody(NSMutableAttributedString *as)
 		[as appendAttributedString: [[[NSAttributedString alloc] initWithString: @"\n\n" attributes: attrs] autorelease]];
 		[as appendAttributedString: [NSAttributedString attributedStringWithAttachment: ta]];
 		shownImages++;
+	}
+	NSString *headers = [[NSUserDefaults standardUserDefaults] boolForKey: @"MailShowAllHeaders"] ? raw_header_text(m) : nil;
+	if ([headers length]) {
+		NSFont *fixed = [NSFont userFixedPitchFontOfSize: 11];
+		NSDictionary *ha = [NSDictionary dictionaryWithObjectsAndKeys: fixed ? fixed : [NSFont systemFontOfSize: 11],
+		    NSFontAttributeName, gray(), NSForegroundColorAttributeName, nil];
+		[as insertAttributedString: [[[NSAttributedString alloc] initWithString:
+		    [headers stringByAppendingString: @"\n\n"] attributes: ha] autorelease] atIndex: 0];
 	}
 	[[text textStorage] setAttributedString: as];
 	[text setDelegate: (id)self];

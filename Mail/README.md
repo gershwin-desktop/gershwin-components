@@ -92,7 +92,8 @@ account is doing, when it last checked and what went wrong.
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 `MailLayout` (`classic` or `widescreen`), `MailSortKey` and
-`MailSortAscending` (the list's order), `MailHiddenColumns` (the
+`MailSortAscending` (the list's order), `MailShowAllHeaders` (View > All
+Headers), `MailHiddenColumns` (the
 columns View > Columns turned off; To, Mailbox and Size at first),
 `MailCheckInterval` (seconds,
 120), `MailNewMailSound` (a sound's name from a `Library/Sounds` folder,

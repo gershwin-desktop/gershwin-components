@@ -1589,7 +1589,7 @@ sort_indicator(BOOL ascending)
 	} else if ([key isEqualToString: @"MailConversations"]) {
 		DESTROY(expanded);
 		[self reloadMessages];
-	} else if ([key isEqualToString: @"MailPreferPlainText"]) {
+	} else if ([key isEqualToString: @"MailPreferPlainText"] || [key isEqualToString: @"MailShowAllHeaders"]) {
 		[self showSelection];
 	}
 }
