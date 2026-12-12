@@ -1,0 +1,17 @@
+#
+# Settings for BackupAssistant's unit tests.  gnustep-tests regenerates
+# GNUmakefile on every run, so everything a tool needs beyond its own t_*.m
+# lives here.  Run them with "gnustep-tests --sequential ." (headless, no
+# ZFS needed).
+#
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+ADDITIONAL_INCLUDE_DIRS += -I../..
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
+
+t_SelectiveRestore_OBJC_FILES += ../../BAZFSUtility.m
+t_SelectiveRestore_TOOL_LIBS += -ldispatch
+
+# The assistant's sources are written for ARC; Testing.h is not, so only
+# they are compiled with it.
+../../BAZFSUtility.m_FILE_FLAGS += -fobjc-arc

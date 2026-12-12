@@ -185,6 +185,9 @@ to the SYSTEM domain unless noted.
   `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases
   answer, refused and broken answers, headless):
   `gnustep-tests --sequential .`, no network.
+- `Assistants/BackupAssistant/Tests/Unit/`: `t_SelectiveRestore` (copying the
+  chosen items from a backup into a home folder, no ZFS needed):
+  `gnustep-tests --sequential .`, headless.
 - `MarkdownTextConverter/Tests/`: `t_ParagraphSpacing` and
   `t_TextBlockBackground`, `gnustep-tests --sequential .` with `DISPLAY` set
   to a private Xvfb (the converter picks fonts).

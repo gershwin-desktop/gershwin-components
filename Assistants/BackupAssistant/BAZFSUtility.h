@@ -76,13 +76,14 @@ NS_ASSUME_NONNULL_BEGIN
                             fromSnapshot:(NSString *)sourceSnapshot 
                                toDataset:(NSString *)destinationDataset 
                             withProgress:(nullable void(^)(CGFloat progress, NSString *currentTask))progressBlock;
-+ (BOOL)performFullZFSRestore:(NSString *)sourceSnapshot 
-                    toDataset:(NSString *)destinationDataset 
-                 withProgress:(nullable void(^)(CGFloat progress, NSString *currentTask))progressBlock;
-+ (BOOL)performSelectiveZFSRestore:(NSString *)sourceSnapshot 
-                         toDataset:(NSString *)destinationDataset 
-                         withItems:(NSArray *)itemsToRestore 
++ (BOOL)performSelectiveZFSRestore:(NSString *)sourceSnapshot
+                          fromPath:(NSString *)sourcePath
+                            toPath:(NSString *)destinationPath
+                         withItems:(NSArray *)itemsToRestore
                       withProgress:(nullable void(^)(CGFloat progress, NSString *currentTask))progressBlock;
+
++ (BOOL)isSafeRestoreItem:(NSString *)item;
++ (NSString *)snapshotDirectoryForSnapshot:(NSString *)snapshot mountedAt:(NSString *)mountPath;
 
 // Progress monitoring for ZFS operations
 + (BOOL)monitorZFSProgress:(NSTask *)sendTask 

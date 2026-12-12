@@ -14,6 +14,7 @@
 #import <unistd.h>
 #import <fcntl.h>
 #import <signal.h>
+#import <sys/stat.h>
 
 @implementation BAZFSUtility
 
@@ -1229,15 +1230,19 @@
     BOOL success;
     if (itemsToRestore && [itemsToRestore count] > 0) {
         // Selective restore - need to mount source snapshot and copy specific items
-        success = [self performSelectiveZFSRestore:sourceSnapshot 
-                                     toDataset:destDataset 
-                                     withItems:itemsToRestore 
-                                  withProgress:progressBlock];
+        success = [self performSelectiveZFSRestore:sourceSnapshot
+                                          fromPath:sourcePath
+                                            toPath:destinationPath
+                                         withItems:itemsToRestore
+                                      withProgress:progressBlock];
     } else {
-        // Full restore - use ZFS rollback or send/receive
-        success = [self performFullZFSRestore:sourceSnapshot 
-                                   toDataset:destDataset 
-                                withProgress:progressBlock];
+        /* rolling the backup back would destroy its newer snapshots and restore nothing
+           into the home folder, so nothing chosen means nothing to do */
+        NSDebugLLog(@"gwcomp", @"ERROR: No items were chosen for the restore");
+        if (progressBlock) {
+            progressBlock(0.0, NSLocalizedString(@"Choose the items to restore", @"Restore error"));
+        }
+        return NO;
     }
     
     if (progressBlock) {
@@ -1975,76 +1980,168 @@
     }
 }
 
-+ (BOOL)performFullZFSRestore:(NSString *)sourceSnapshot 
-                    toDataset:(NSString *)destinationDataset 
-                 withProgress:(nullable void(^)(CGFloat progress, NSString *currentTask))progressBlock
++ (NSString *)snapshotDirectoryForSnapshot:(NSString *)snapshot mountedAt:(NSString *)mountPath
 {
-    NSDebugLLog(@"gwcomp", @"BAZFSUtility: Performing full ZFS restore");
-    NSDebugLLog(@"gwcomp", @"BAZFSUtility: Source snapshot: %@", sourceSnapshot);
-    NSDebugLLog(@"gwcomp", @"BAZFSUtility: Destination dataset: %@", destinationDataset);
-    
-    if (progressBlock) {
-        progressBlock(0.10, NSLocalizedString(@"Rolling back to snapshot...", @"Restore progress"));
+    /* a snapshot's files are read where ZFS shows them, mountpoint/.zfs/snapshot/<name>,
+       also when snapdir is hidden; without it the mounted dataset holds the latest backup */
+    NSRange at = [snapshot rangeOfString:@"@"];
+    if (at.location != NSNotFound) {
+        NSString *dir = [[mountPath stringByAppendingPathComponent:@".zfs/snapshot"]
+                         stringByAppendingPathComponent:[snapshot substringFromIndex:NSMaxRange(at)]];
+        BOOL isDir = NO;
+        if ([[NSFileManager defaultManager] fileExistsAtPath:dir isDirectory:&isDir] && isDir) {
+            return dir;
+        }
     }
-    
-    // Use ZFS rollback for full restore
-    BOOL success = [self rollbackToSnapshot:sourceSnapshot];
-    
-    if (progressBlock) {
-        progressBlock(0.90, success ? 
-            NSLocalizedString(@"Full restore completed", @"Restore progress") :
-            NSLocalizedString(@"Full restore completed with issues", @"Restore progress"));
-    }
-    
-    return success;
+    return mountPath;
 }
 
-+ (BOOL)performSelectiveZFSRestore:(NSString *)sourceSnapshot 
-                         toDataset:(NSString *)destinationDataset 
-                         withItems:(NSArray *)itemsToRestore 
-                      withProgress:(nullable void(^)(CGFloat progress, NSString *currentTask))progressBlock
++ (BOOL)itemExistsAtPath:(NSString *)path
 {
-    NSDebugLLog(@"gwcomp", @"BAZFSUtility: Performing selective ZFS restore for %lu items", (unsigned long)[itemsToRestore count]);
-    
-    if (progressBlock) {
-        progressBlock(0.5, NSLocalizedString(@"Mounting source snapshot for selective restore...", @"Restore progress"));
-    }
-    
-    // For selective restore, we need to mount the source snapshot temporarily
-    // and then use ZFS native operations to copy specific items
-    NSString *tempMountPoint = @"/tmp/zfs_restore_mount";
-    
-    // Mount the source snapshot
-    if (![self mountDataset:sourceSnapshot atPath:tempMountPoint]) {
-        NSDebugLLog(@"gwcomp", @"ERROR: Failed to mount source snapshot for selective restore");
+    /* lstat, so a symbolic link counts even when what it points to is gone */
+    struct stat st;
+    return lstat([path fileSystemRepresentation], &st) == 0;
+}
+
++ (BOOL)isSafeRestoreItem:(NSString *)item
+{
+    /* an item names something inside the home folder, never a way out of it */
+    if ([item length] == 0 || [item isAbsolutePath]) {
         return NO;
     }
-    
+    for (NSString *component in [item pathComponents]) {
+        if ([component isEqualToString:@".."] || [component isEqualToString:@"."]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
++ (BOOL)copyItemPreservingAttributes:(NSString *)source toPath:(NSString *)destination
+{
+    /* cp keeps owners, modes, times and symbolic links as they were backed up */
+    NSTask *task = [[NSTask alloc] init];
+    [task setLaunchPath:@"/bin/cp"];
+    [task setArguments:@[@"-RPp", source, destination]];
+    @try {
+        [task launch];
+        [task waitUntilExit];
+    } @catch (NSException *exception) {
+        NSDebugLLog(@"gwcomp", @"ERROR: Could not run cp: %@", [exception reason]);
+        return NO;
+    }
+    return [task terminationStatus] == 0;
+}
+
++ (BOOL)createParentOf:(NSString *)path ownedLike:(NSString *)homePath
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *parent = [path stringByDeletingLastPathComponent];
+    BOOL isDir = NO;
+    if ([fm fileExistsAtPath:parent isDirectory:&isDir]) {
+        return isDir;
+    }
+    if (![self createParentOf:parent ownedLike:homePath]) {
+        return NO;
+    }
+    if (![fm createDirectoryAtPath:parent withIntermediateDirectories:NO attributes:nil error:NULL]) {
+        return NO;
+    }
+    /* the restore runs as root; a folder it adds belongs to the home folder's owner */
+    NSDictionary *home = [fm attributesOfItemAtPath:homePath error:NULL];
+    NSNumber *uid = [home objectForKey:NSFileOwnerAccountID];
+    NSNumber *gid = [home objectForKey:NSFileGroupOwnerAccountID];
+    if (uid != nil && gid != nil) {
+        [fm setAttributes:@{NSFileOwnerAccountID: uid, NSFileGroupOwnerAccountID: gid}
+             ofItemAtPath:parent error:NULL];
+    }
+    return YES;
+}
+
++ (BOOL)restoreItem:(NSString *)source toPath:(NSString *)destination ownedLike:(NSString *)homePath
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *suffix = [NSString stringWithFormat:@".restoring-%d", (int)getpid()];
+    NSString *incoming = [destination stringByAppendingString:suffix];
+    NSString *previous = [destination stringByAppendingFormat:@".before-restore-%d", (int)getpid()];
+
+    if (![self createParentOf:destination ownedLike:homePath]) {
+        NSDebugLLog(@"gwcomp", @"ERROR: Cannot create the folder for %@", destination);
+        return NO;
+    }
+    /* the copy is made beside the item first, so a failed copy leaves the item as it was */
+    [fm removeItemAtPath:incoming error:NULL];
+    if (![self copyItemPreservingAttributes:source toPath:incoming]) {
+        NSDebugLLog(@"gwcomp", @"ERROR: Copying %@ failed", source);
+        [fm removeItemAtPath:incoming error:NULL];
+        return NO;
+    }
+    BOOL hadItem = [self itemExistsAtPath:destination];
+    if (hadItem && rename([destination fileSystemRepresentation], [previous fileSystemRepresentation]) != 0) {
+        NSDebugLLog(@"gwcomp", @"ERROR: Cannot move %@ aside", destination);
+        [fm removeItemAtPath:incoming error:NULL];
+        return NO;
+    }
+    if (rename([incoming fileSystemRepresentation], [destination fileSystemRepresentation]) != 0) {
+        NSDebugLLog(@"gwcomp", @"ERROR: Cannot put the restored %@ in place", destination);
+        if (hadItem) {
+            rename([previous fileSystemRepresentation], [destination fileSystemRepresentation]);
+        }
+        [fm removeItemAtPath:incoming error:NULL];
+        return NO;
+    }
+    if (hadItem) {
+        [fm removeItemAtPath:previous error:NULL];
+    }
+    return YES;
+}
+
++ (BOOL)performSelectiveZFSRestore:(NSString *)sourceSnapshot
+                          fromPath:(NSString *)sourcePath
+                            toPath:(NSString *)destinationPath
+                         withItems:(NSArray *)itemsToRestore
+                      withProgress:(nullable void(^)(CGFloat progress, NSString *currentTask))progressBlock
+{
+    NSDebugLLog(@"gwcomp", @"BAZFSUtility: Performing selective restore of %lu items from %@",
+                (unsigned long)[itemsToRestore count], sourceSnapshot);
+
+    NSString *root = [self snapshotDirectoryForSnapshot:sourceSnapshot mountedAt:sourcePath];
     BOOL success = YES;
-    CGFloat itemProgress = 0.6;
-    CGFloat progressIncrement = 0.3 / (CGFloat)[itemsToRestore count];
-    
-    // Note: For true ZFS-native selective restore, we would need more sophisticated
-    // ZFS operations. For now, this is a placeholder that maintains the ZFS requirement.
+    NSUInteger restored = 0;
+    CGFloat itemProgress = 0.2;
+    CGFloat progressIncrement = 0.7 / (CGFloat)MAX([itemsToRestore count], (NSUInteger)1);
+
     for (NSString *item in itemsToRestore) {
         if (progressBlock) {
             progressBlock(itemProgress, [NSString stringWithFormat:
-                NSLocalizedString(@"Restoring %@ using ZFS operations...", @"Restore progress"), item]);
+                NSLocalizedString(@"Restoring %@...", @"Restore progress"), item]);
         }
-        
-        // TODO: Implement true ZFS-native selective file operations
-        // This would involve creating partial snapshots or using ZFS clone operations
-        
         itemProgress += progressIncrement;
+        if (![self isSafeRestoreItem:item]) {
+            NSDebugLLog(@"gwcomp", @"ERROR: Refusing to restore '%@'", item);
+            success = NO;
+            continue;
+        }
+        NSString *source = [root stringByAppendingPathComponent:item];
+        /* an item the backup does not have (no .zshrc, say) is nothing to restore */
+        if (![self itemExistsAtPath:source]) {
+            NSDebugLLog(@"gwcomp", @"BAZFSUtility: The backup has no %@", item);
+            continue;
+        }
+        if ([self restoreItem:source
+                       toPath:[destinationPath stringByAppendingPathComponent:item]
+                    ownedLike:destinationPath]) {
+            restored++;
+        } else {
+            success = NO;
+        }
     }
-    
-    // Unmount the temporary mount
-    [self unmountDataset:sourceSnapshot];
-    
+
     if (progressBlock) {
-        progressBlock(0.9, NSLocalizedString(@"Selective restore completed", @"Restore progress"));
+        progressBlock(0.9, success
+            ? [NSString stringWithFormat:NSLocalizedString(@"Restored %lu items", @"Restore progress"), (unsigned long)restored]
+            : NSLocalizedString(@"Some items could not be restored", @"Restore progress"));
     }
-    
     return success;
 }
 
