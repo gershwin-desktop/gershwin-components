@@ -26,6 +26,8 @@ extern NSString *const MailStatusChanged;
 	id userImap;		/* MailIMAP, used only on userQueue */
 	NSMutableDictionary *userFlagChanges;	/* "mbid:uid": when the user last changed its flags */
 	NSString *status, *lastError;
+	NSString *progressWhat;		/* what is counted ("Getting mail in Inbox"), nil when nothing is */
+	NSUInteger progressDone, progressTotal;
 	NSDate *lastFinished;	/* when the queued work last all came to an end without an error */
 	int busy;
 	NSThread *idleThread;
@@ -43,6 +45,10 @@ extern NSString *const MailStatusChanged;
 - (void) stop;
 - (NSString *) status;
 - (BOOL) isBusy;		/* queued network work not finished yet */
+/* a piece of work whose size is known (the messages of a sync): what it is, and how far it got; nil when none */
+- (NSString *) progressWhat;
+- (NSUInteger) progressDone;
+- (NSUInteger) progressTotal;
 - (NSString *) lastError;
 - (NSDate *) lastFinished;	/* nil until the first check is done */
 

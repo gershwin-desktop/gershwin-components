@@ -36,6 +36,10 @@
 	NSUndoManager *undo;		/* moves (Archive, Delete, Junk, Move To, drops) */
 	NSView *undoBar;		/* Undo Send */
 	NSTextField *undoLabel;
+	NSView *activityBar;		/* what is going on, with a progress bar, over the status line */
+	NSTextField *activityLabel, *activityCount;
+	NSProgressIndicator *activityProgress;
+	NSDate *busySince;		/* when the accounts last started work; nil while idle */
 	NSScrollView *sidebarScroll;
 	/* the panes: classic has the list above the message, widescreen beside it */
 	BOOL classic;

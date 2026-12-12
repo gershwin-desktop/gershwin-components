@@ -16,6 +16,9 @@
 #define SIDEBAR_W 200.0
 #define LIST_W 340.0
 #define STATUS_H 24.0	/* the bar under the mailboxes: +, the action menu, what is going on */
+#define ACTIVITY_H 38.0	/* over it while mail is fetched: what, how many, a progress bar */
+#define UNDO_H 32.0
+#define ACTIVITY_DELAY 1.0	/* work shorter than this shows no bar, so a quick check does not flicker */
 #define LIST_LIMIT 3000
 
 
@@ -377,6 +380,34 @@ scroller_for(NSTableView *t, NSRect r)
 	[statusField setAutoresizingMask: NSViewWidthSizable | NSViewMaxYMargin];
 	[sp addSubview: statusField];
 	[sp addSubview: undoBar];
+	/* the activity strip: one line saying what, a count at its right, the bar under them */
+	activityBar = [[NSView alloc] initWithFrame: NSMakeRect(0, STATUS_H, SIDEBAR_W, ACTIVITY_H)];
+	[activityBar setAutoresizingMask: NSViewWidthSizable | NSViewMaxYMargin];
+	activityCount = [[NSTextField alloc] initWithFrame: NSMakeRect(SIDEBAR_W - 10 - 80, 20, 80, 14)];
+	activityLabel = [[NSTextField alloc] initWithFrame: NSMakeRect(10, 20, SIDEBAR_W - 20, 14)];
+	NSTextField *tf[2] = { activityLabel, activityCount };
+	for (i = 0; i < 2; i++) {
+		[tf[i] setEditable: NO];
+		[tf[i] setSelectable: NO];
+		[tf[i] setBezeled: NO];
+		[tf[i] setDrawsBackground: NO];
+		[tf[i] setFont: [NSFont systemFontOfSize: 10]];
+		[tf[i] setTextColor: [NSColor colorWithCalibratedWhite: 0.30 alpha: 1]];
+		[[tf[i] cell] setLineBreakMode: NSLineBreakByTruncatingTail];
+		[activityBar addSubview: tf[i]];
+	}
+	[activityLabel setAutoresizingMask: NSViewWidthSizable];
+	[activityCount setAlignment: NSRightTextAlignment];
+	[activityCount setAutoresizingMask: NSViewMinXMargin];
+	activityProgress = [[NSProgressIndicator alloc] initWithFrame: NSMakeRect(10, 6, SIDEBAR_W - 20, 12)];
+	[activityProgress setStyle: NSProgressIndicatorBarStyle];
+	[activityProgress setControlSize: NSSmallControlSize];
+	[activityProgress setMinValue: 0];
+	[activityProgress setMaxValue: 1];
+	[activityProgress setAutoresizingMask: NSViewWidthSizable];
+	[activityBar addSubview: activityProgress];
+	[activityBar setHidden: YES];
+	[sp addSubview: activityBar];
 
 	/* pane 2: messages */
 	messageCell = [[MailMessageCell alloc] initTextCell: @""];
@@ -436,6 +467,8 @@ scroller_for(NSTableView *t, NSRect r)
 	[searchField release]; [searchText release]; [serverHits release]; [expanded release]; [childRows release];
 	[stickyRows release];
 	[undo release]; [undoBar release]; [undoLabel release]; [sidebarScroll release];
+	[activityBar release]; [activityLabel release]; [activityCount release]; [activityProgress release]; [busySince release];
+	[NSObject cancelPreviousPerformRequestsWithTarget: self selector: @selector(statusChanged:) object: nil];
 	[outerSplit release]; [innerSplit release]; [sidebarPane release]; [listScroll release]; [columnCell release];
 	[listPane release]; [scopeBar release]; [scopeWhere release]; [scopeField release];
 	[listHeader release]; [sortKey release];
@@ -1112,6 +1145,7 @@ sort_indicator(BOOL ascending)
 /* reloads the list from the index, keeping the selection by row id */
 - (void) reloadMessages
 {
+	NSTimeInterval started = [NSDate timeIntervalSinceReferenceDate];
 	NSMutableSet *keep = [NSMutableSet set];
 	NSEnumerator *e = [[self selectedMessages] objectEnumerator];
 	MailMessageInfo *m;
@@ -1134,6 +1168,9 @@ sort_indicator(BOOL ascending)
 		[self showSelection];
 	[self updateTitle];
 	[self updateButtons];
+	if (MailDebug())
+		NSLog(@"mail: the list of %@ read again in %.0f ms (%lu rows)", [current displayName],
+		    ([NSDate timeIntervalSinceReferenceDate] - started) * 1000.0, (unsigned long)[messages count]);
 }
 
 /* opens the conversation of the selected row, and closes the one open when the selection leaves it */
@@ -1240,6 +1277,91 @@ sort_indicator(BOOL ascending)
 	}
 }
 
+/* the bars over the status line, Undo Send lowest, and the mailboxes over them */
+- (void) layoutSidebarBars
+{
+	CGFloat bottom = STATUS_H;
+	if (![undoBar isHidden]) {
+		[undoBar setFrameOrigin: NSMakePoint(0, bottom)];
+		bottom += UNDO_H;
+	}
+	if (![activityBar isHidden]) {
+		[activityBar setFrameOrigin: NSMakePoint(0, bottom)];
+		bottom += ACTIVITY_H;
+	}
+	NSRect f = [sidebarScroll frame], sb = [[sidebarScroll superview] bounds];
+	f.origin.y = bottom;
+	f.size.height = NSHeight(sb) - bottom;
+	[sidebarScroll setFrame: f];
+	[[sidebarScroll superview] setNeedsDisplay: YES];
+}
+
+static NSString *count_text(NSUInteger n)
+{
+	static NSNumberFormatter *f;
+	if (f == nil) {
+		f = [[NSNumberFormatter alloc] init];
+		[f setNumberStyle: NSNumberFormatterDecimalStyle];
+	}
+	return [f stringFromNumber: [NSNumber numberWithUnsignedInteger: n]];
+}
+
+/* The activity strip: a filling bar while messages are counted in, a moving one for other work that takes a
+ * while; nothing for work done within ACTIVITY_DELAY. Returns YES when it shows, the status line then says less. */
+- (BOOL) updateActivity
+{
+	NSEnumerator *e = [sessions objectEnumerator];
+	MailSession *s, *counted = nil;
+	NSString *st = nil;
+	BOOL busy = NO;
+	while ((s = [e nextObject]) != nil) {
+		if ([s isBusy])
+			busy = YES;
+		if ([s status] && st == nil)
+			st = [s status];
+		if ([s progressTotal] > 0 && counted == nil)
+			counted = s;
+	}
+	if (!busy) {
+		DESTROY(busySince);
+		[NSObject cancelPreviousPerformRequestsWithTarget: self selector: @selector(statusChanged:) object: nil];
+	} else if (busySince == nil) {
+		busySince = [[NSDate alloc] init];
+		/* looked at again once the work has gone on long enough to be shown */
+		[self performSelector: @selector(statusChanged:) withObject: nil afterDelay: ACTIVITY_DELAY + 0.05];
+	}
+	BOOL show = counted != nil || (busy && -[busySince timeIntervalSinceNow] >= ACTIVITY_DELAY);
+	if (show && counted != nil) {
+		NSUInteger done = [counted progressDone], total = [counted progressTotal];
+		NSString *n = [NSString stringWithFormat: @"%@ of %@", count_text(MIN(done, total)), count_text(total)];
+		[activityLabel setStringValue: [counted progressWhat]];
+		[activityCount setStringValue: n];
+		[activityProgress stopAnimation: nil];
+		[activityProgress setIndeterminate: NO];
+		[activityProgress setDoubleValue: (double)done / total];
+	} else if (show) {
+		[activityLabel setStringValue: st ? st : @"Working…"];
+		[activityCount setStringValue: @""];
+		[activityProgress setIndeterminate: YES];
+		[activityProgress startAnimation: nil];
+	} else {
+		[activityProgress stopAnimation: nil];
+	}
+	/* the count as wide as it needs, the label the rest */
+	CGFloat bw = NSWidth([activityBar bounds]), cw = 0;
+	if ([[activityCount stringValue] length])
+		cw = ceil([[activityCount attributedStringValue] size].width) + 6;
+	[activityCount setFrame: NSMakeRect(bw - 10 - cw, 20, cw, 14)];
+	NSRect lf = [activityLabel frame];
+	lf.size.width = bw - 20 - (cw > 0 ? cw + 4 : 0);
+	[activityLabel setFrame: lf];
+	if ([activityBar isHidden] == show) {
+		[activityBar setHidden: !show];
+		[self layoutSidebarBars];
+	}
+	return show;
+}
+
 - (void) statusChanged: (NSNotification *)n
 {
 	NSEnumerator *e = [sessions objectEnumerator];
@@ -1251,6 +1373,9 @@ sort_indicator(BOOL ascending)
 		if ([s lastError] && err == nil)
 			err = [s lastError];
 	}
+	/* what the strip says is not said twice */
+	if ([self updateActivity])
+		st = nil;
 	if (st != nil) {
 		[statusField setTextColor: [NSColor colorWithCalibratedWhite: 0.40 alpha: 1]];
 		[statusField setStringValue: st];
@@ -2341,11 +2466,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	BOOL show = undoable != nil;
 	if ([undoBar isHidden] == show) {
 		[undoBar setHidden: !show];
-		NSRect f = [sidebarScroll frame], sb = [[sidebarScroll superview] bounds];
-		CGFloat bottom = STATUS_H + (show ? 32 : 0);
-		f.origin.y = bottom;
-		f.size.height = NSHeight(sb) - bottom;
-		[sidebarScroll setFrame: f];
+		[self layoutSidebarBars];
 	}
 	[self reloadSidebar];
 	if ([current mbid] == MailOutboxID)

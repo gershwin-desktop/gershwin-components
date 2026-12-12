@@ -101,6 +101,7 @@ MailClearDockBadge(void)
 	[userImap release];
 	[userFlagChanges release];
 	[status release];
+	[progressWhat release];
 	[lastError release];
 	[lastFinished release];
 	[fetching release];
@@ -114,6 +115,9 @@ MailClearDockBadge(void)
 
 - (MailAccount *) account { return account; }
 - (NSString *) status { return status; }
+- (NSString *) progressWhat { return progressWhat; }
+- (NSUInteger) progressDone { return progressDone; }
+- (NSUInteger) progressTotal { return progressTotal; }
 - (NSString *) lastError { return lastError; }
 - (NSDate *) lastFinished { return lastFinished; }
 
@@ -122,6 +126,19 @@ MailClearDockBadge(void)
 - (void) postStatus
 {
 	[[NSNotificationCenter defaultCenter] postNotificationName: MailStatusChanged object: self];
+}
+
+/* how far a counted piece of work got, from its queue; a nil what ends the count */
+- (void) progress: (NSString *)what done: (NSUInteger)done of: (NSUInteger)total
+{
+	NSString *w = [what copy];
+	MailRunOnMain(^{
+		ASSIGN(progressWhat, w);
+		[w release];
+		progressDone = done;
+		progressTotal = progressWhat != nil ? total : 0;
+		[self postStatus];
+	});
 }
 
 /* begin/end bracket a piece of queued work; the status shows while any is running */
@@ -160,8 +177,11 @@ MailClearDockBadge(void)
 			DESTROY(lastError);
 			ASSIGN(lastFinished, [NSDate date]);
 		}
-		if (busy == 0)
+		if (busy == 0) {
 			DESTROY(status);
+			DESTROY(progressWhat);
+			progressTotal = 0;
+		}
 		[e release];
 		[self postStatus];
 	});
@@ -263,12 +283,16 @@ MailClearDockBadge(void)
 	if ([uids count] > 0) {
 		/* newest first, so the top of the list fills in first */
 		NSArray *rev = [[uids reverseObjectEnumerator] allObjects];
+		NSString *what = [NSString stringWithFormat: @"Getting mail in %@", [mb displayName]];
 		NSUInteger i;
 		for (i = 0; i < [rev count]; i += 100) {
 			NSArray *batch = [rev subarrayWithRange: NSMakeRange(i, MIN(100, [rev count] - i))];
+			[self progress: what done: i of: [rev count]];
 			NSArray *infos = [imap fetchHeaders: batch mailbox: mbid error: err];
-			if (infos == nil)
+			if (infos == nil) {
+				[self progress: nil done: 0 of: 0];
 				return NO;
+			}
 			[store addMessages: infos];
 			/* new mail in an Inbox meets the rules (not the first sync's backlog) */
 			if (maxKnown > 0 && [[mb special] isEqualToString: @"inbox"]) {
@@ -286,6 +310,7 @@ MailClearDockBadge(void)
 			}
 			[self postMessagesChanged: mbid];
 		}
+		[self progress: nil done: 0 of: 0];
 	}
 	/* new unread mail in an Inbox is heard (Preferences > General); the first sync's backlog is not new */
 	if ([arrived count]) {
