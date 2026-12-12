@@ -10,6 +10,7 @@
 #import "AppMenuWidget.h"
 #import "MenuQuitController.h"
 #import "MenuQuitPolicy.h"
+#import "MenuItemsFolder.h"
 #import "MenuContentsMatch.h"
 #import "MenuProtocolManager.h"
 #import "WindowSwitchContext.h"
@@ -353,6 +354,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     if (currentWidget == self) currentWidget = nil;
     [self.coalesceTimer invalidate];
     [self.menuRetryTimer invalidate];
+    [self.menuItemsTimer invalidate];
 }
 
 #pragma mark - Public API (called from MenuController and importers)
@@ -1233,6 +1235,19 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     [[ActionSearchController sharedController] setAppMenuWidget:self];
 
     self.cachedSystemMenu = sysMenu;
+    [self showMenuItemsFolder];
+    if (self.menuItemsTimer == nil) {
+        /* The folder is looked at every few seconds, so what the user puts
+           there is in the menu the next time it opens.  Only the dates of
+           a few folders are read; the timer does not fire while a menu is
+           tracked, as tracking runs the loop in another mode. */
+        self.menuItemsTimer =
+            [NSTimer scheduledTimerWithTimeInterval:3.0
+                                             target:self
+                                           selector:@selector(menuItemsFolderTimer:)
+                                           userInfo:nil
+                                            repeats:YES];
+    }
     return sysMenu;
 }
 
@@ -1764,6 +1779,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
        shows on the next open, without ever mutating a tracked menu. */
     self.menuTracking = NO;
     [self populateSystemMenu];
+    [self menuItemsFolderTimer:nil];
     [self performSelector:@selector(closeOpenMenuTracking)
                withObject:nil
                afterDelay:0.0];
@@ -2291,6 +2307,168 @@ static NSImage *MenuSizedIcon(NSImage *icon)
             [menu addItem:item];
         }
     }
+}
+
+#pragma mark - Menu Items folder
+
+/* The tag of the items the Menu Items folder adds to the system menu, so a
+   refresh finds and replaces them. */
+static const NSInteger MenuItemsFolderItemTag = 0x4d49;
+/* A folder in the Menu Items folder is a submenu, and so are its folders,
+   three levels deep; below that a folder is an item that opens it. */
+static const NSUInteger MenuItemsFolderDepth = 3;
+
+- (void)menuItemsFolderTimer:(NSTimer *)timer
+{
+    (void)timer;
+    if (self.menuTracking || self.cachedSystemMenu == nil) {
+        return;
+    }
+    NSDictionary *stamps = MenuItemsFolderStamps(MenuItemsFolderPath(),
+                                                 self.menuItemsEntries);
+    if ([stamps isEqual:self.menuItemsStamps]
+        && self.menuItemsShownIn == self.cachedSystemMenu) {
+        return;
+    }
+    [self showMenuItemsFolder];
+}
+
+/* Put what the Menu Items folder holds into the system menu, in a section
+   of its own above Force Quit, or take the section away when the folder
+   is empty.  Never while the menu is tracked. */
+- (void)showMenuItemsFolder
+{
+    NSMenu *menu = self.cachedSystemMenu;
+    if (menu == nil || self.menuTracking) {
+        return;
+    }
+    NSString *folder = MenuItemsFolderPath();
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if (![fm fileExistsAtPath:folder]) {
+        /* There from the start, so the user finds where to put things. */
+        [fm createDirectoryAtPath:folder withIntermediateDirectories:YES
+                       attributes:nil error:NULL];
+    }
+    NSArray *entries = MenuItemsFolderScan(folder, MenuItemsFolderDepth) ?: @[];
+    self.menuItemsStamps = MenuItemsFolderStamps(folder, entries);
+    if ([entries isEqual:self.menuItemsEntries]
+        && self.menuItemsShownIn == menu) {
+        return;
+    }
+    self.menuItemsEntries = entries;
+    self.menuItemsShownIn = menu;
+
+    for (NSInteger i = [menu numberOfItems] - 1; i >= 0; i--) {
+        if ([[menu itemAtIndex:i] tag] == MenuItemsFolderItemTag) {
+            [menu removeItemAtIndex:i];
+        }
+    }
+    if ([entries count] == 0) {
+        return;
+    }
+    NSInteger index = [menu indexOfItemWithTitle:
+                       NSLocalizedString(@"Force Quit...", nil)];
+    if (index < 0) {
+        index = [menu numberOfItems];
+    }
+    NSMutableArray *items = [NSMutableArray array];
+    [self addMenuItemsFolderEntries:entries toItems:items];
+    for (NSMenuItem *item in items) {
+        [item setTag:MenuItemsFolderItemTag];
+        NSMenu *submenu = [item submenu];
+        /* Inserted first and given its submenu after, as for the
+           Applications items: auto-enabling judges an item correctly only
+           once it belongs to a menu. */
+        [item setSubmenu:nil];
+        [menu insertItem:item atIndex:index++];
+        if (submenu != nil) {
+            [item setSubmenu:submenu];
+        }
+    }
+    NSMenuItem *separator = (NSMenuItem *)[NSMenuItem separatorItem];
+    [separator setTag:MenuItemsFolderItemTag];
+    [menu insertItem:separator atIndex:index];
+}
+
+- (void)addMenuItemsFolderEntries:(NSArray *)entries
+                          toItems:(NSMutableArray *)items
+{
+    for (NSDictionary *entry in entries) {
+        NSString *path = entry[MenuItemsPathKey];
+        NSMenuItem *item = [[NSMenuItem alloc]
+                            initWithTitle:entry[MenuItemsTitleKey]
+                                   action:@selector(openMenuItemsFolderEntry:)
+                            keyEquivalent:@""];
+        [item setTarget:self];
+        [item setRepresentedObject:path];
+        NSImage *icon = [self.appIconCache objectForKey:path];
+        if (icon == nil) {
+            @autoreleasepool {
+                icon = MenuSizedIcon([[NSWorkspace sharedWorkspace]
+                                      iconForFile:path]);
+            }
+            if (icon != nil) {
+                if (self.appIconCache == nil) {
+                    self.appIconCache = [NSMutableDictionary dictionary];
+                }
+                [self.appIconCache setObject:icon forKey:path];
+            }
+        }
+        if (icon != nil) {
+            [item setImage:icon];
+        }
+        NSArray *children = entry[MenuItemsChildrenKey];
+        /* An empty submenu would grey its item out; an empty folder is an
+           item that opens it instead. */
+        if ([children count] > 0) {
+            NSMenu *submenu = [[NSMenu alloc] initWithTitle:entry[MenuItemsTitleKey]];
+            NSMutableArray *childItems = [NSMutableArray array];
+            [self addMenuItemsFolderEntries:children toItems:childItems];
+            for (NSMenuItem *child in childItems) {
+                NSMenu *childSubmenu = [child submenu];
+                [child setSubmenu:nil];
+                [submenu addItem:child];
+                if (childSubmenu != nil) {
+                    [child setSubmenu:childSubmenu];
+                }
+            }
+            [item setSubmenu:submenu];
+        }
+        [items addObject:item];
+    }
+}
+
+/* Open what an item of the Menu Items folder stands for, as a double
+   click in the file manager would: a folder in the file manager, an
+   application by launching it, a document in its application. */
+- (void)openMenuItemsFolderEntry:(NSMenuItem *)sender
+{
+    NSString *path = [sender representedObject];
+    if (path == nil) {
+        return;
+    }
+    if ([[path pathExtension] isEqualToString:@"app"]) {
+        [self openApplicationBundle:sender];
+        return;
+    }
+    BOOL isDirectory = NO;
+    if ([[NSFileManager defaultManager] fileExistsAtPath:path
+                                             isDirectory:&isDirectory]
+        && isDirectory
+        && ![[NSWorkspace sharedWorkspace] isFilePackageAtPath:path]) {
+        [self openFolderInWorkspace:sender];
+        return;
+    }
+    NSMenu *parentMenu = [sender menu];
+    if ([parentMenu respondsToSelector:@selector(cancelTracking)]) {
+        [parentMenu performSelector:@selector(cancelTracking)];
+    }
+    NSLog(@"AppMenuWidget: Opening %@ from the Menu Items folder", path);
+    [NSThread detachNewThreadWithBlock:^{
+        if (![[NSWorkspace sharedWorkspace] openFile:path]) {
+            NSLog(@"AppMenuWidget: No application opens %@", path);
+        }
+    }];
 }
 
 - (void)menuDidClose:(NSMenu *)menu

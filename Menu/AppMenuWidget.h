@@ -69,6 +69,13 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 @property (nonatomic, strong) NSMutableDictionary *appIconCache;
 @property (nonatomic, assign) NSTimeInterval lastSystemMenuUpdateTime;
 
+/* What the Menu Items folder held when the system menu last showed it,
+   the folders' dates then, and the menu it is shown in. */
+@property (nonatomic, strong) NSArray *menuItemsEntries;
+@property (nonatomic, strong) NSDictionary *menuItemsStamps;
+@property (nonatomic, weak) NSMenu *menuItemsShownIn;
+@property (nonatomic, strong) NSTimer *menuItemsTimer;
+
 /* Coalescing timer for window focus changes */
 @property (nonatomic, strong) NSTimer *coalesceTimer;
 @property (nonatomic, assign) unsigned long pendingCoalesceWindowId;

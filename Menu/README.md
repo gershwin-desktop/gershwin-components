@@ -68,6 +68,15 @@ Applications can export their menus to the global menu bar by implementing the D
 2. Export menus using the `com.canonical.dbusmenu` interface
 3. Set window properties to associate menus with windows
 
+### Your Own Items in the System Menu
+
+Whatever is in `~/Library/Menu Items` is listed in the system menu, in a
+section above Force Quit: documents, applications, folders, or links to
+any of them (a link to a disk or a folder used every day, for example).
+Choosing an item opens it as a double click in the file manager would; a
+folder is a submenu of its contents, three levels deep. Menu creates the
+folder at start and notices changes within a few seconds.
+
 ## Technical Details
 
 ### Architecture
