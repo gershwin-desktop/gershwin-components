@@ -357,6 +357,23 @@ text_of(NSData *bytes, const char *charset)
 	return [s stringByReplacingOccurrencesOfString: @"\r\n" withString: @"\n"];
 }
 
+/* a parameter of a Content-Type ("format", "delsp"), NULL when it has none */
+static const char *
+content_param(struct mailmime_content *ct, const char *name)
+{
+	clistiter *it;
+	if (ct == NULL || ct->ct_parameters == NULL) {
+		return NULL;
+	}
+	for (it = clist_begin(ct->ct_parameters); it != NULL; it = clist_next(it)) {
+		struct mailmime_parameter *p = clist_content(it);
+		if (p->pa_name != NULL && strcasecmp(p->pa_name, name) == 0) {
+			return p->pa_value;
+		}
+	}
+	return NULL;
+}
+
 static NSString *
 content_type(struct mailmime_content *ct)
 {
@@ -466,7 +483,13 @@ choose_alternative(struct mailmime *m, BOOL plain)
 		    sf.fld_disposition->dsp_type->dsp_type == MAILMIME_DISPOSITION_TYPE_ATTACHMENT;
 		BOOL isText = [t isEqualToString: @"text/plain"] || [t isEqualToString: @"text/html"];
 		if (isText && !attached && fname == NULL) {
-			[self addText: text_of(decode_part(m), forcedCharset ? forcedCharset : sf.fld_content_charset) html: [t isEqualToString: @"text/html"]];
+			NSString *text = text_of(decode_part(m), forcedCharset ? forcedCharset : sf.fld_content_charset);
+			const char *format = content_param(m->mm_content_type, "format");
+			if ([t isEqualToString: @"text/plain"] && format != NULL && strcasecmp(format, "flowed") == 0) {
+				const char *delsp = content_param(m->mm_content_type, "delsp");
+				text = MailUnflowedText(text, delsp != NULL && strcasecmp(delsp, "yes") == 0);
+			}
+			[self addText: text html: [t isEqualToString: @"text/html"]];
 			return;
 		}
 		/* inline images of an HTML body (Content-ID, no name): not files, but kept for the web view's cid: URLs */
@@ -809,17 +832,177 @@ inline_part(MailAttachment *a)
 	return part;
 }
 
+/* the quote depth of a flowed line: the '>' it starts with, no space between them (RFC 3676 4.5) */
+static NSUInteger
+flowed_depth(NSString *l)
+{
+	NSUInteger n = 0, len = [l length];
+	while (n < len && [l characterAtIndex: n] == '>') {
+		n++;
+	}
+	return n;
+}
+
+NSString *
+MailFlowedText(NSString *text)
+{
+	NSArray *lines = [[(text ? text : @"") stringByReplacingOccurrencesOfString: @"\r\n" withString: @"\n"]
+	    componentsSeparatedByString: @"\n"];
+	NSMutableArray *out = [NSMutableArray arrayWithCapacity: [lines count]];
+	NSCharacterSet *space = [NSCharacterSet characterSetWithCharactersInString: @" "];
+	NSEnumerator *e = [lines objectEnumerator];
+	NSString *l;
+	while ((l = [e nextObject]) != nil) {
+		/* the signature separator keeps its space: it is the one line that ends in one without flowing */
+		if ([l isEqualToString: @"-- "]) {
+			[out addObject: l];
+			continue;
+		}
+		NSUInteger depth = flowed_depth(l);
+		NSString *prefix = [l substringToIndex: depth];
+		NSString *rest = [l substringFromIndex: depth];
+		/* a typed line's trailing spaces would read as "this line goes on": a hard break stays hard */
+		NSUInteger end = [rest length];
+		while (end > 0 && [rest characterAtIndex: end - 1] == ' ') {
+			end--;
+		}
+		rest = [rest substringToIndex: end];
+		/* a quote's first space belongs to its marker, as "> " was typed */
+		if (depth > 0 && [rest hasPrefix: @" "]) {
+			rest = [rest substringFromIndex: 1];
+		}
+		NSUInteger width = depth + 1;	/* the marker and its space, or a stuffing space */
+		NSUInteger limit = width < 60 ? 72 - width : 12;
+		do {
+			NSString *piece = rest;
+			if ([rest length] > limit) {
+				/* the last space within the line ends it (and stays, the soft break); a word longer than a
+				 * line goes up to its first space whole */
+				NSRange r = [rest rangeOfCharacterFromSet: space options: NSBackwardsSearch
+				    range: NSMakeRange(0, limit + 1)];
+				if (r.location == NSNotFound || r.location == 0) {
+					r = [rest rangeOfCharacterFromSet: space options: 0
+					    range: NSMakeRange(limit, [rest length] - limit)];
+				}
+				if (r.location != NSNotFound && r.location > 0 && r.location + 1 < [rest length]) {
+					piece = [rest substringToIndex: r.location + 1];
+				}
+			}
+			rest = [rest substringFromIndex: [piece length]];
+			/* space-stuffing: a line that starts with a space, '>' or "From " would read as something else; a
+			 * quote's space after its marker is that space already */
+			NSString *line;
+			if (depth > 0) {
+				line = [piece length] ? [NSString stringWithFormat: @"%@ %@", prefix, piece] : prefix;
+			} else if ([piece hasPrefix: @" "] || [piece hasPrefix: @"From "] || [piece hasPrefix: @">"]) {
+				line = [@" " stringByAppendingString: piece];
+			} else {
+				line = piece;
+			}
+			[out addObject: line];
+		} while ([rest length] > 0);
+	}
+	return [out componentsJoinedByString: @"\n"];
+}
+
+NSString *
+MailUnflowedText(NSString *text, BOOL delsp)
+{
+	NSArray *lines = [[(text ? text : @"") stringByReplacingOccurrencesOfString: @"\r\n" withString: @"\n"]
+	    componentsSeparatedByString: @"\n"];
+	NSMutableArray *out = [NSMutableArray arrayWithCapacity: [lines count]];
+	NSMutableString *para = nil;
+	NSUInteger paraDepth = 0;
+	NSEnumerator *e = [lines objectEnumerator];
+	NSString *l;
+	while ((l = [e nextObject]) != nil) {
+		NSUInteger depth = flowed_depth(l);
+		NSString *rest = [l substringFromIndex: depth];
+		if ([rest hasPrefix: @" "]) {
+			rest = [rest substringFromIndex: 1];	/* the stuffing space (or the one after the marker) */
+		}
+		/* a paragraph flows on only at its own depth: a change of depth ends it as if hard */
+		if (para != nil && depth != paraDepth) {
+			[out addObject: para];
+			para = nil;
+		}
+		BOOL soft = [rest hasSuffix: @" "] && ![rest isEqualToString: @"-- "];
+		if (soft && delsp) {
+			rest = [rest substringToIndex: [rest length] - 1];
+		}
+		if (para == nil) {
+			para = [NSMutableString string];
+			paraDepth = depth;
+			if (depth > 0) {
+				[para appendString: [[@"" stringByPaddingToLength: depth withString: @">" startingAtIndex: 0]
+				    stringByAppendingString: @" "]];
+			}
+		}
+		[para appendString: rest];
+		if (!soft) {
+			/* "> " with nothing after it is just the marker */
+			if (depth > 0 && [rest length] == 0) {
+				[para setString: [para stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]]];
+			}
+			[out addObject: para];
+			para = nil;
+		}
+	}
+	if (para != nil) {
+		[out addObject: para];
+	}
+	return [out componentsJoinedByString: @"\n"];
+}
+
+NSData *
+MailQuotedPrintable(NSString *text)
+{
+	NSData *utf8 = [[(text ? text : @"") stringByReplacingOccurrencesOfString: @"\r\n" withString: @"\n"]
+	    dataUsingEncoding: NSUTF8StringEncoding];
+	const unsigned char *b = [utf8 bytes];
+	NSUInteger n = [utf8 length], i;
+	NSMutableData *out = [NSMutableData dataWithCapacity: n + n / 8];
+	int col = 0;
+	for (i = 0; i < n; i++) {
+		unsigned char c = b[i];
+		char tok[4];
+		int len;
+		if (c == '\n') {
+			[out appendBytes: "\r\n" length: 2];
+			col = 0;
+			continue;
+		}
+		BOOL atEnd = i + 1 == n || b[i + 1] == '\n';
+		/* a space or tab is kept as it is except before a line break, where it would be taken for padding */
+		if ((c >= 33 && c <= 126 && c != '=') || ((c == ' ' || c == '\t') && !atEnd)) {
+			tok[0] = c;
+			len = 1;
+		} else {
+			snprintf(tok, sizeof(tok), "=%02X", c);
+			len = 3;
+		}
+		/* lines of at most 76 characters: a soft break ("=") before the token that would pass them */
+		if (col + len > (atEnd ? 76 : 75)) {
+			[out appendBytes: "=\r\n" length: 3];
+			col = 0;
+		}
+		[out appendBytes: tok length: len];
+		col += len;
+	}
+	return out;
+}
+
 static struct mailmime *
 text_part(NSString *mime, NSString *text)
 {
-	NSString *crlf = [[(text ? text : @"") stringByReplacingOccurrencesOfString: @"\r\n" withString: @"\n"]
-	    stringByReplacingOccurrencesOfString: @"\n" withString: @"\r\n"];
-	NSData *bytes = [crlf dataUsingEncoding: NSUTF8StringEncoding];
+	/* encoded here rather than by libetpan, whose encoder writes a space before a line break twice */
+	NSData *bytes = MailQuotedPrintable(text);
 	struct mailmime_content *ct = mailmime_content_new_with_str([mime UTF8String]);
 	clist_append(ct->ct_parameters, mailmime_param_new_with_data(strdup("charset"), strdup("utf-8")));
 	struct mailmime *part = mailmime_new_empty(ct, mailmime_fields_new_encoding(MAILMIME_MECHANISM_QUOTED_PRINTABLE));
 	/* the bytes must outlive the write: kept by the autorelease pool of the caller */
-	mailmime_set_body_text(part, (char *)[bytes bytes], [bytes length]);
+	part->mm_data.mm_single = mailmime_data_new(MAILMIME_DATA_TEXT, MAILMIME_MECHANISM_QUOTED_PRINTABLE, 1,
+	    (char *)[bytes bytes], [bytes length], NULL);
 	return part;
 }
 
@@ -1126,7 +1309,9 @@ MailBuildMessageRich(NSString *from, NSArray *to, NSArray *cc, NSArray *bccHeade
 	mailimf_fields_add(fields, mailimf_field_new_custom(strdup("User-Agent"), strdup("Mail/0.2 (GNUstep)")));
 
 	/* the body: the plain text, or plain text and HTML (with its pictures); files around it */
-	struct mailmime *part = text_part(@"text/plain", body);
+	/* plain text goes as format=flowed: lines of at most 78 characters that a reader joins again (RFC 3676) */
+	struct mailmime *part = text_part(@"text/plain", MailFlowedText(body));
+	clist_append(part->mm_content_type->ct_parameters, mailmime_param_new_with_data(strdup("format"), strdup("flowed")));
 	if ([html length]) {
 		struct mailmime *alt = mailmime_multiple_new("multipart/alternative");
 		struct mailmime *hp = text_part(@"text/html", html);

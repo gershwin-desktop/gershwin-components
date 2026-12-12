@@ -91,6 +91,14 @@ NSData *MailMessageWithoutAttachments(NSData *raw, NSArray **names);
 /* Redirect: raw as it came, with a Resent-Date, Resent-From, Resent-To, Resent-Cc and Resent-Message-ID block on
  * top (RFC 5322 3.6.6), the rest unchanged. nil if an address cannot be read. */
 NSData *MailResentMessage(NSData *raw, NSString *from, NSArray *to, NSArray *cc, NSString *messageId);
+/* plain text as format=flowed (RFC 3676): each line wrapped at 72 characters, a soft break ending in a space,
+ * space-stuffed, quotes ("> ") kept on every piece; the typed lines stay hard breaks */
+NSString *MailFlowedText(NSString *text);
+/* flowed text as it was written: soft breaks joined at the same quote depth, the stuffing taken out; delsp for
+ * DelSp=yes, where the space of a soft break is not part of the text */
+NSString *MailUnflowedText(NSString *text, BOOL delsp);
+/* text as UTF-8 quoted-printable with CRLF lines of at most 76 characters (RFC 2045 6.7) */
+NSData *MailQuotedPrintable(NSString *text);
 NSString *MailMimeTypeForFilename(NSString *name);
 NSString *MailNewMessageID(NSString *fromAddress);	/* "<unique.mail@the sender's domain>" */
 

@@ -200,7 +200,8 @@ to the SYSTEM domain unless noted.
   block of Redirect, file names for messages, the Reply-To header, the Bcc
   kept for Sent and taken out of what is sent, the priority (X-Priority and
   Importance), whether a message is formatted, a text encoding chosen in
-  View > Text Encoding and the attachments taken out by Remove Attachments),
+  View > Text Encoding and the attachments taken out by Remove Attachments, plain text wrapped and read
+  as format=flowed and its quoted-printable),
   `t_MailDates` (list and header dates in the user's locale; run with
   `LANG=en_US.UTF-8`), `t_MailAutoconfig` (finding the servers of a domain: configuration files, MX and SRV answers, no network) and `t_MailAccount` (Gmail setup: servers, app passwords, refused logins, the mailboxes of Use This Mailbox For),
   `t_MailSort` (the orders of the list's columns), `t_MailSearch` (a search

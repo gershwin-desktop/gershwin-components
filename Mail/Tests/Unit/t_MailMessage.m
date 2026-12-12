@@ -271,6 +271,66 @@ main(void)
 	PASS(MailMessageWithoutBcc(none) == none, "a message without Bcc is left as it is");
 	END_SET("bcc");
 
+	START_SET("format=flowed");
+	NSString *para = @"This paragraph is long enough that it has to be wrapped into several lines when the message goes out, as nobody types line breaks.";
+	NSString *fl = MailFlowedText(para);
+	NSArray *fls = [fl componentsSeparatedByString: @"\n"];
+	BOOL short72 = YES, softAll = YES;
+	NSUInteger i;
+	for (i = 0; i < [fls count]; i++) {
+		NSString *x = [fls objectAtIndex: i];
+		if ([x length] > 72) {
+			short72 = NO;
+		}
+		if (i + 1 < [fls count] && ![x hasSuffix: @" "]) {
+			softAll = NO;
+		}
+	}
+	PASS([fls count] > 1 && short72, "a long paragraph is wrapped at 72 characters");
+	PASS(softAll && ![[fls lastObject] hasSuffix: @" "], "every break in it is soft, its end is hard");
+	PASS([MailUnflowedText(fl, NO) isEqualToString: para], "and it reads as the paragraph again");
+	PASS([MailFlowedText(@"one   \ntwo") isEqualToString: @"one\ntwo"], "a typed line break stays hard");
+	PASS([MailFlowedText(@"From here\n leading") isEqualToString: @" From here\n  leading"],
+	    "lines starting with From or a space are space-stuffed");
+	PASS([MailUnflowedText(@" From here\n  leading", NO) isEqualToString: @"From here\n leading"], "and unstuffed when read");
+	PASS([MailFlowedText(@"-- \nJane") isEqualToString: @"-- \nJane"], "the signature separator keeps its space");
+	PASS([MailUnflowedText(@"-- \nJane", NO) isEqualToString: @"-- \nJane"], "and does not flow into the signature");
+	NSString *q = [@"> " stringByAppendingString: para];
+	NSArray *qs = [MailFlowedText(q) componentsSeparatedByString: @"\n"];
+	BOOL allQuoted = YES;
+	for (i = 0; i < [qs count]; i++) {
+		if (![[qs objectAtIndex: i] hasPrefix: @"> "] || [[qs objectAtIndex: i] length] > 72) {
+			allQuoted = NO;
+		}
+	}
+	PASS([qs count] > 1 && allQuoted, "a long quoted line is wrapped with the quote on every piece");
+	PASS([MailUnflowedText(MailFlowedText(q), NO) isEqualToString: q], "and reads as one quoted line");
+	PASS([MailUnflowedText(MailFlowedText(@">> deep\n> less\n>\nmine"), NO) isEqualToString: @">> deep\n> less\n>\nmine"],
+	    "quote depths and an empty quote line survive");
+	PASS([MailUnflowedText(@"> one \nnot quoted", NO) isEqualToString: @"> one \nnot quoted"],
+	    "a change of quote depth ends a paragraph");
+	PASS([MailUnflowedText(@"Gr\u00fc \n\u00dfe", YES) isEqualToString: @"Gr\u00fc\u00dfe"], "DelSp=yes drops the space of a soft break");
+	NSString *word = [@"" stringByPaddingToLength: 100 withString: @"x" startingAtIndex: 0];
+	PASS([MailFlowedText(word) isEqualToString: word], "a word longer than a line is left whole");
+	NSData *m = MailBuildMessage(@"jane@example.net", [NSArray arrayWithObject: @"bob@example.org"], nil, @"Flow", para, nil, nil);
+	NSString *ms = [[[NSString alloc] initWithData: m encoding: NSUTF8StringEncoding] autorelease];
+	PASS([ms rangeOfString: @"format=\"flowed\"" options: NSCaseInsensitiveSearch].location != NSNotFound,
+	    "outgoing plain text says it is flowed");
+	PASS([[[MailParsedMessage parseData: m preferPlainText: YES] body] hasPrefix: para], "and reads back unwrapped");
+	NSString *qp = [[[NSString alloc] initWithData: MailQuotedPrintable(@"a \nb=c \u00e9\t\n") encoding: NSASCIIStringEncoding] autorelease];
+	PASS([qp isEqualToString: @"a=20\r\nb=3Dc =C3=A9=09\r\n"], "quoted-printable marks a space before a break once");
+	NSString *longLine = [@"" stringByPaddingToLength: 200 withString: @"y" startingAtIndex: 0];
+	NSArray *qpl = [[[[NSString alloc] initWithData: MailQuotedPrintable(longLine) encoding: NSASCIIStringEncoding] autorelease]
+	    componentsSeparatedByString: @"\r\n"];
+	BOOL qpShort = YES;
+	for (i = 0; i < [qpl count]; i++) {
+		if ([[qpl objectAtIndex: i] length] > 76) {
+			qpShort = NO;
+		}
+	}
+	PASS([qpl count] == 3 && qpShort, "and keeps its lines to 76 characters");
+	END_SET("format=flowed");
+
 	[pool release];
 	return 0;
 }
