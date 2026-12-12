@@ -97,6 +97,7 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 	NSArray *_nameRows;
 	BOOL _reloading;
 	NSPanel *_preferences;
+	NSButton *_before, *_after; /* the name order in Preferences */
 }
 
 - (ABAddressBook *)book
@@ -1153,56 +1154,80 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 
 #pragma mark Preferences
 
+static NSTextField *pref_label(NSString *text, NSRect frame)
+{
+	NSTextField *label = [[NSTextField alloc] initWithFrame: frame];
+	[label setStringValue: text];
+	[label setBezeled: NO];
+	[label setBordered: NO];
+	[label setDrawsBackground: NO];
+	[label setEditable: NO];
+	/* not selectable: the panel would open with the label's text selected */
+	[label setSelectable: NO];
+	[label setAlignment: NSRightTextAlignment];
+	return label;
+}
+
 - (void)showPreferences:(id)sender
 {
 	if (_preferences == nil) {
-		_preferences = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, 340, 110)
+		_preferences = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, 360, 140)
 			styleMask: NSTitledWindowMask | NSClosableWindowMask backing: NSBackingStoreBuffered defer: NO];
 		[_preferences setTitle: @"Preferences"];
 		NSView *v = [_preferences contentView];
-		NSTextField *label = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 66, 120, 18)];
-		[label setStringValue: @"Show first name:"];
-		[label setBezeled: NO];
-		[label setDrawsBackground: NO];
-		[label setEditable: NO];
-		[label setAlignment: NSRightTextAlignment];
-		[v addSubview: label];
-		NSButton *before = [[NSButton alloc] initWithFrame: NSMakeRect(148, 64, 180, 20)];
-		[before setButtonType: NSRadioButton];
-		[before setTitle: @"Before last name"];
-		[before setTag: kABFirstNameFirst];
-		NSButton *after = [[NSButton alloc] initWithFrame: NSMakeRect(148, 40, 180, 20)];
-		[after setButtonType: NSRadioButton];
-		[after setTitle: @"Following last name"];
-		[after setTag: kABLastNameFirst];
-		for (NSButton *b in @[before, after]) {
+		[v addSubview: pref_label(@"Show first name:", NSMakeRect(10, 98, 130, 18))];
+		_before = [[NSButton alloc] initWithFrame: NSMakeRect(148, 96, 190, 20)];
+		[_before setButtonType: NSRadioButton];
+		[_before setTitle: @"Before last name"];
+		[_before setTag: kABFirstNameFirst];
+		_after = [[NSButton alloc] initWithFrame: NSMakeRect(148, 72, 190, 20)];
+		[_after setButtonType: NSRadioButton];
+		[_after setTitle: @"Following last name"];
+		[_after setTag: kABLastNameFirst];
+		for (NSButton *b in @[_before, _after]) {
 			[b setTarget: self];
 			[b setAction: @selector(nameOrderChanged:)];
 			[v addSubview: b];
 		}
 		BOOL lastFirst = [self.book defaultNameOrdering] == kABLastNameFirst;
-		[before setState: lastFirst ? NSOffState : NSOnState];
-		[after setState: lastFirst ? NSOnState : NSOffState];
+		[_before setState: lastFirst ? NSOffState : NSOnState];
+		[_after setState: lastFirst ? NSOnState : NSOffState];
+
+		[v addSubview: pref_label(@"Sort by:", NSMakeRect(10, 32, 130, 18))];
+		NSPopUpButton *sort = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(146, 27, 150, 26) pullsDown: NO];
+		[sort addItemsWithTitles: @[@"Last Name", @"First Name"]];
+		[sort selectItemAtIndex: [[NSUserDefaults standardUserDefaults] boolForKey: @"ABSortByFirstName"] ? 1 : 0];
+		[sort setTarget: self];
+		[sort setAction: @selector(sortOrderChanged:)];
+		[v addSubview: sort];
 		[_preferences center];
 	}
 	[_preferences makeKeyAndOrderFront: self];
 }
 
-- (void)nameOrderChanged:(NSButton *)sender
+/* in the global domain: every program shows and sorts names alike */
+- (void)setGlobalDefault:(id)value forKey:(NSString *)key
 {
-	for (NSView *v in [[_preferences contentView] subviews]) {
-		if ([v isKindOfClass: [NSButton class]]) {
-			[(NSButton *)v setState: v == sender ? NSOnState : NSOffState];
-		}
-	}
-	/* in the global domain: every program shows names in the same order */
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	NSMutableDictionary *global = [[d persistentDomainForName: NSGlobalDomain] mutableCopy] ?: [NSMutableDictionary dictionary];
-	global[@"ABNameOrdering"] = @([sender tag]);
+	global[key] = value;
 	[d setPersistentDomain: global forName: NSGlobalDomain];
 	[d synchronize];
+}
+
+- (void)nameOrderChanged:(NSButton *)sender
+{
+	[_before setState: sender == _before ? NSOnState : NSOffState];
+	[_after setState: sender == _after ? NSOnState : NSOffState];
+	[self setGlobalDefault: @([sender tag]) forKey: @"ABNameOrdering"];
 	[_nameTable reloadData];
 	[_personView setPerson: [_personView person]];
+}
+
+- (void)sortOrderChanged:(NSPopUpButton *)sender
+{
+	[self setGlobalDefault: @([sender indexOfSelectedItem] == 1) forKey: @"ABSortByFirstName"];
+	[self reloadNames];
 }
 
 @end
