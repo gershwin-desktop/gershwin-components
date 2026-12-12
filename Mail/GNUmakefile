@@ -22,6 +22,7 @@ MAIL_SOURCES = \
 	main.m \
 	MailAccount.m \
 	MailAccountPanel.m \
+	MailActivityWindow.m \
 	MailCompose.m \
 	MailDisplayText.m \
 	MailIMAP.m \

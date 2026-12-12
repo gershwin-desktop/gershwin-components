@@ -22,6 +22,7 @@ extern NSString *const MailStatusChanged;
 	void *queue;		/* dispatch_queue_t */
 	id imap;		/* MailIMAP, used only on queue */
 	NSString *status, *lastError;
+	NSDate *lastFinished;	/* when the queued work last all came to an end without an error */
 	int busy;
 	NSThread *idleThread;
 	int idleWake[2];
@@ -39,6 +40,7 @@ extern NSString *const MailStatusChanged;
 - (NSString *) status;
 - (BOOL) isBusy;		/* queued network work not finished yet */
 - (NSString *) lastError;
+- (NSDate *) lastFinished;	/* nil until the first check is done */
 
 - (void) refreshMailboxes;
 - (void) syncMailbox: (MailMailbox *)mb;

@@ -90,6 +90,7 @@ MailClearDockBadge(void)
 	[imap release];
 	[status release];
 	[lastError release];
+	[lastFinished release];
 	[fetching release];
 	[complete release];
 	if (queue)
@@ -100,6 +101,7 @@ MailClearDockBadge(void)
 - (MailAccount *) account { return account; }
 - (NSString *) status { return status; }
 - (NSString *) lastError { return lastError; }
+- (NSDate *) lastFinished { return lastFinished; }
 
 /* ---- main-thread notifications ---- */
 
@@ -140,8 +142,10 @@ MailClearDockBadge(void)
 		if (e != nil) {
 			ASSIGN(lastError, e);
 			NSLog(@"mail: %@: %@", [account email], e);
-		} else if (busy == 0)
+		} else if (busy == 0) {
 			DESTROY(lastError);
+			ASSIGN(lastFinished, [NSDate date]);
+		}
 		if (busy == 0)
 			DESTROY(status);
 		[e release];

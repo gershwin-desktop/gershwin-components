@@ -84,10 +84,11 @@ Otherwise, or to use other clients, set client IDs you register yourself
 ## Preferences and defaults
 
 Mail > Preferences has five panes: General (how often every folder is
-checked, the sound new mail plays, how far back a mailbox is first
-fetched), Accounts, Rules, Viewing (the layout, conversations, plain text)
+checked, the sound new mail plays, whether new mail shows on the desktop,
+how far back a mailbox is first fetched), Accounts, Rules, Viewing (the layout, conversations, plain text)
 and Composing (rich or plain text, the Undo Send delay, spelling as you
-type). Every choice applies at once.
+type). Every choice applies at once. Window > Activity shows what each
+account is doing, when it last checked and what went wrong.
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 `MailLayout` (`classic` or `widescreen`), `MailSortKey` and

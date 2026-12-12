@@ -21,6 +21,7 @@
 #import "MailStore.h"
 #import "MailWindow.h"
 #import "MailMessageWindow.h"
+#import "MailActivityWindow.h"
 #import "MailSort.h"
 #import "MailUtil.h"
 
@@ -71,6 +72,7 @@ responder_name(id r)
 	MailAccountsWindow *accountsWindow;
 	MailRulesWindow *rulesWindow;
 	MailPreferences *preferences;
+	MailActivityWindow *activity;
 }
 @end
 
@@ -174,6 +176,7 @@ static NSString *volatile heartbeatMode;
 	else
 		[viewer setSessions: [NSArray arrayWithArray: sessions]];
 	[accountsWindow reload];
+	[activity setSessions: [NSArray arrayWithArray: sessions]];
 	MailUpdateDockBadge();
 }
 
@@ -304,6 +307,15 @@ static NSString *volatile heartbeatMode;
 	[a release];
 	[self saveAccounts];
 	[viewer setSessions: [NSArray arrayWithArray: sessions]];
+}
+
+- (void) showActivity: (id)sender
+{
+	if (activity == nil) {
+		activity = [[MailActivityWindow alloc] init];
+	}
+	[activity setSessions: [NSArray arrayWithArray: sessions]];
+	[activity show];
 }
 
 - (void) showViewer: (id)sender
@@ -598,6 +610,7 @@ add_separator(NSMenu *m)
 	add_item(m, @"Zoom", @selector(performZoom:), nil, nil);
 	add_separator(m);
 	add_item(m, @"Message Viewer", @selector(showViewer:), @"0", self);
+	add_item(m, @"Activity", @selector(showActivity:), nil, self);
 	add_separator(m);
 	add_item(m, @"Bring All to Front", @selector(arrangeInFront:), nil, NSApp);
 	[NSApp setWindowsMenu: m];
