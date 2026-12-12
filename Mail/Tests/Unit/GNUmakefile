@@ -7,7 +7,7 @@
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_MailMessage t_MailDates t_MailAccount t_MailSort t_MailNotify t_MailSearch t_MailMbox t_MailAddresses t_MailRichText t_MailRules
+TEST_TOOL_NAME = t_MailMessage t_MailDates t_MailAccount t_MailAutoconfig t_MailSort t_MailNotify t_MailSearch t_MailMbox t_MailAddresses t_MailRichText t_MailRules
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../../Sources
 
@@ -26,6 +26,11 @@ t_MailDates_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
 t_MailAccount_OBJC_FILES = t_MailAccount.m ../../Sources/MailAccount.m ../../Sources/MailUtil.m
 t_MailAccount_C_FILES = $(LIBETPAN_FILES)
 t_MailAccount_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
+
+t_MailAutoconfig_OBJC_FILES = t_MailAutoconfig.m ../../Sources/MailAutoconfig.m ../../Sources/MailAccount.m \
+	../../Sources/MailOAuth.m ../../Sources/MailUtil.m
+t_MailAutoconfig_C_FILES = ../../Sources/MailDNS.c ../../Sources/MailTLS.c $(LIBETPAN_FILES)
+t_MailAutoconfig_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
 
 t_MailSort_OBJC_FILES = t_MailSort.m ../../Sources/MailSort.m ../../Sources/MailStore.m ../../Sources/MailUtil.m
 t_MailSort_C_FILES = $(LIBETPAN_FILES)

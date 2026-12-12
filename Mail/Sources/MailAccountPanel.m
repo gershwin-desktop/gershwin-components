@@ -4,6 +4,7 @@
 #import "MailUtil.h"
 #import "MailViews.h"
 #import "MailOAuth.h"
+#import "MailAutoconfig.h"
 #import "AppearanceMetrics.h"
 #include <fcntl.h>
 #include <unistd.h>
@@ -231,6 +232,7 @@ centered(CGFloat w, CGFloat h)
 	[imapHost release]; [imapPort release]; [imapUser release]; [imapSec release];
 	[smtpHost release]; [smtpPort release]; [smtpUser release]; [smtpSec release];
 	[message release]; [okButton release]; [cancelButton release]; [appPasswordButton release]; [autoDomain release]; [result release];
+	[lookingUpDomain release]; [lookedUpDomain release];
 	[authPopup release]; [existing release]; [completion release]; [sigView release]; [aliasField release];
 	if (cancelPipe[0] >= 0) { close(cancelPipe[0]); close(cancelPipe[1]); }
 	[super dealloc];
@@ -284,6 +286,74 @@ centered(CGFloat w, CGFloat h)
 		[authPopup selectItemAtIndex: want];
 	}
 	[self updateAuth];
+	/* a domain Mail does not know: its servers are looked up once the typing stops */
+	[NSObject cancelPreviousPerformRequestsWithTarget: self selector: @selector(lookUpServers) object: nil];
+	if ([MailAutoconfig isGuessedAccount: [MailAccount accountForEmail: e]])
+		[self performSelector: @selector(lookUpServers) withObject: nil afterDelay: 0.8];
+}
+
+/* the servers still show Mail's guess for the address (imap.<domain>), so a lookup may replace them */
+- (BOOL) showsGuessedServers
+{
+	MailAccount *guess = [MailAccount accountForEmail: [emailField stringValue]];
+	return [MailAutoconfig isGuessedAccount: guess] && [[imapHost stringValue] isEqualToString: [guess imapHost]];
+}
+
+- (void) lookUpServers
+{
+	NSString *e = [[[emailField stringValue] copy] autorelease];
+	NSString *domain = [MailAutoconfig domainOfEmail: e];
+	if (domain == nil || [domain isEqualToString: lookingUpDomain] || [domain isEqualToString: lookedUpDomain] ||
+	    ![self showsGuessedServers])
+		return;
+	ASSIGN(lookingUpDomain, domain);
+	[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
+	[message setStringValue: [NSString stringWithFormat: @"Looking up the mail servers of %@…", domain]];
+	[self retain];
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+		NSString *source = nil;
+		MailAccount *found = [[MailAutoconfig discoverAccountForEmail: e source: &source] retain];
+		[source retain];
+		MailRunOnMain(^{
+			[self foundServers: found source: source forEmail: e];
+			[found release];
+			[source release];
+			[self release];
+		});
+		[pool release];
+	});
+}
+
+- (void) foundServers: (MailAccount *)found source: (NSString *)source forEmail: (NSString *)e
+{
+	NSString *domain = [MailAutoconfig domainOfEmail: e];
+	BOOL current = [[emailField stringValue] isEqualToString: e] && [self showsGuessedServers];
+	BOOL signIn = signInAfterLookup;
+	DESTROY(lookingUpDomain);
+	ASSIGN(lookedUpDomain, domain);
+	signInAfterLookup = NO;
+	if (current && found != nil) {
+		[self fillFrom: found];
+		if (!authChosen) {
+			MailAuth want = [found auth];
+			/* Google's page when this system can open it, else an app password */
+			if ([MailAccount isGoogleHosted: e imapHost: [found imapHost]])
+				want = [MailOAuth missingClientMessage: MailAuthGoogle] == nil ? MailAuthGoogle : MailAuthPassword;
+			[authPopup selectItemAtIndex: want];
+		}
+	}
+	if (signIn) {
+		[self setBusy: NO];
+		[self signIn: nil];
+		return;
+	}
+	[self updateAuth];
+	if (current && [[message stringValue] length] == 0) {
+		[message setStringValue: found != nil
+		    ? [NSString stringWithFormat: @"Found the mail servers of %@ (from %@).", domain, source]
+		    : [NSString stringWithFormat: @"Mail could not find the servers of %@. Enter the ones your mail provider names.", domain]];
+	}
 }
 
 /* Gmail or a domain of one's own at Google: an app password, 16 letters */
@@ -365,6 +435,17 @@ centered(CGFloat w, CGFloat h)
 		[message setStringValue: @"Enter your email address."];
 		return;
 	}
+	/* servers still guessed: look them up first, then sign in */
+	NSString *domain = [MailAutoconfig domainOfEmail: [emailField stringValue]];
+	if ([self showsGuessedServers] && ![domain isEqualToString: lookedUpDomain]) {
+		signInAfterLookup = YES;
+		[self setBusy: YES];
+		[NSObject cancelPreviousPerformRequestsWithTarget: self selector: @selector(lookUpServers) object: nil];
+		[self lookUpServers];
+		[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
+		[message setStringValue: [NSString stringWithFormat: @"Looking up the mail servers of %@…", domain]];
+		return;
+	}
 	MailAuth auth = (MailAuth)[authPopup indexOfSelectedItem];
 	if (auth == MailAuthPassword && [[passField stringValue] length] == 0) {
 		[message setStringValue: @"Enter your password."];
@@ -442,6 +523,12 @@ centered(CGFloat w, CGFloat h)
 
 - (void) cancel: (id)sender
 {
+	if (signInAfterLookup) {	/* the lookup goes on, but nothing signs in after it */
+		signInAfterLookup = NO;
+		[self setBusy: NO];
+		[message setStringValue: @""];
+		return;
+	}
 	if (testing) {	/* stops a sign-in waiting for the browser or the code */
 		if (cancelPipe[1] >= 0)
 			(void)write(cancelPipe[1], "c", 1);

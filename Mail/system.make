@@ -39,6 +39,11 @@ MAIL_SYSTEM_LIBS = -lsqlite3 -lxml2 -lssl -lcrypto -lz -ldispatch -lpthread
 # OpenBSD. Where that package (GNU libiconv) is installed in /usr/local, its
 # header comes first on the BSDs and renames the calls to libiconv_*, which
 # only its library has.
+# res_query: libresolv on Linux (glibc before 2.34 has it only there), the C
+# library on the BSDs.
+ifeq ($(MAIL_UNAME_S),Linux)
+MAIL_SYSTEM_LIBS += -lresolv
+endif
 ifeq ($(MAIL_UNAME_S),OpenBSD)
 MAIL_SYSTEM_LIBS += -liconv
 else ifneq ($(filter FreeBSD NextBSD,$(MAIL_UNAME_S)),)

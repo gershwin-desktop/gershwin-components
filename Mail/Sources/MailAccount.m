@@ -117,6 +117,16 @@ NSString *const MailAccountChanged = @"MailAccountChanged";
 	return nil;
 }
 
++ (BOOL) knowsServersForEmail: (NSString *)addr
+{
+	NSString *domain = [[[addr componentsSeparatedByString: @"@"] lastObject] lowercaseString];
+	return [addr rangeOfString: @"@"].location != NSNotFound &&
+	    ([self isGmail: addr] || [domain isEqualToString: @"icloud.com"] || [domain isEqualToString: @"me.com"] ||
+	     [domain isEqualToString: @"fastmail.com"] || [domain isEqualToString: @"fastmail.fm"] ||
+	     [self oauthProviderForEmail: addr] == MailAuthMicrosoft ||
+	     [domain hasPrefix: @"yahoo."] || [domain isEqualToString: @"ymail.com"]);
+}
+
 + (MailAccount *) accountForEmail: (NSString *)addr
 {
 	MailAccount *a = [[[MailAccount alloc] init] autorelease];

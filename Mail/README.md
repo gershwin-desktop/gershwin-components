@@ -8,8 +8,14 @@ works with any IMAP and SMTP account.
 ## What it does
 
 - **Accounts**: any IMAP account. The servers are filled in from the address
-  (Gmail, iCloud, Fastmail, Yahoo, Outlook.com, otherwise `imap.` and `smtp.`
-  on its domain) and Sign In checks them before saving. Sign in with a
+  (Gmail, iCloud, Fastmail, Yahoo, Outlook.com). For any other domain Mail
+  looks them up: the domain's own configuration file (`autoconfig.<domain>`
+  and `.well-known`, HTTPS only), the Thunderbird provider database, the
+  domain's service records (RFC 6186), and who receives its mail (MX, so a
+  domain of one's own at Google, Microsoft 365, Fastmail or iCloud gets
+  their servers). Only the domain is sent, never the address; `imap.` and
+  `smtp.` on the domain are left when nothing is found. Sign In checks the
+  servers before saving. Sign in with a
   password (or app password), or with OAuth for Google and Microsoft (see
   Gmail and OAuth below). Several accounts get an All Inboxes mailbox.
 - **Reading**: mailboxes with unread counts, conversations (one row each, all

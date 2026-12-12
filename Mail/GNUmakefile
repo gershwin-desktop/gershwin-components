@@ -21,6 +21,7 @@ Mail_APPLICATION_ICON = Mail.png
 MAIL_SOURCES = \
 	main.m \
 	MailAccount.m \
+	MailAutoconfig.m \
 	MailAccountPanel.m \
 	MailActivityWindow.m \
 	MailConnectionDoctor.m \
@@ -53,7 +54,7 @@ Mail_OBJC_FILES = $(addprefix Sources/,$(MAIL_SOURCES))
 LIBETPAN_DIR = ThirdParty/libetpan
 include libetpan.make
 
-Mail_C_FILES = Sources/MailNotify.c Sources/MailTLS.c $(LIBETPAN_FILES)
+Mail_C_FILES = Sources/MailNotify.c Sources/MailTLS.c Sources/MailDNS.c $(LIBETPAN_FILES)
 
 Mail_RESOURCE_FILES = \
 	$(wildcard Resources/Icons/*.tiff) \

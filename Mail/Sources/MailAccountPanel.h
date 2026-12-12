@@ -23,6 +23,9 @@
 	NSButton *okButton, *cancelButton;
 	NSButton *appPasswordButton;	/* Gmail with a password: where Google makes an app password */
 	NSString *autoDomain;
+	NSString *lookingUpDomain;	/* its servers are being looked up */
+	NSString *lookedUpDomain;	/* its servers were looked up (found or not) */
+	BOOL signInAfterLookup;		/* Sign In waits for the lookup */
 	BOOL testing;
 	MailAccount *result;
 }

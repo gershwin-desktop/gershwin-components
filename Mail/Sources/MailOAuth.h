@@ -38,3 +38,5 @@
  * JSON; an answer that is not JSON gives an empty dictionary, with *status). nil with *err when there is no answer.
  * Used by MailOAuth and the one-click unsubscribe. */
 NSDictionary *MailPostForm(NSString *url, NSDictionary *form, int *status, NSString **err);
+/* GET over HTTPS only, following redirects; the content (nil and *err when there was no answer) */
+NSData *MailHTTPSGet(NSString *url, int timeout, int *status, NSString **err);

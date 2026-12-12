@@ -116,8 +116,10 @@ dechunk(NSData *d)
 	return out;
 }
 
-NSDictionary *
-MailPostForm(NSString *url, NSDictionary *form, int *status, NSString **err)
+/* one HTTP(S) request; the content of the answer (nil and *err when there was none), its status and headers */
+static NSData *
+http_request(NSString *method, NSString *url, NSData *body, NSString *extraHeaders, int timeout, int *status,
+    NSString **headersOut, NSString **err)
 {
 	NSURL *u = [NSURL URLWithString: url];
 	BOOL tls = [[[u scheme] lowercaseString] isEqualToString: @"https"];
@@ -131,19 +133,19 @@ MailPostForm(NSString *url, NSDictionary *form, int *status, NSString **err)
 		*err = [NSString stringWithFormat: @"Not a web address: %@", url];
 		return nil;
 	}
-	mailstream *s = mail_tls_connect([[u host] UTF8String], port, tls, HTTP_TIMEOUT, e, sizeof(e));
+	mailstream *s = mail_tls_connect([[u host] UTF8String], port, tls, timeout, e, sizeof(e));
 	if (s == NULL) {
 		*err = [NSString stringWithUTF8String: e];
 		return nil;
 	}
-	mailstream_low_set_timeout(mailstream_get_low(s), HTTP_TIMEOUT);
-	NSData *body = [form_encode(form) dataUsingEncoding: NSUTF8StringEncoding];
-	NSString *head = [NSString stringWithFormat: @"POST %@ HTTP/1.1\r\nHost: %@\r\nUser-Agent: Mail/0.3\r\n"
-	    "Accept: application/json\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: %lu\r\n"
-	    "Connection: close\r\n\r\n", path, [u host], (unsigned long)[body length]];
+	mailstream_low_set_timeout(mailstream_get_low(s), timeout);
+	NSString *head = [NSString stringWithFormat: @"%@ %@ HTTP/1.1\r\nHost: %@\r\nUser-Agent: Mail/0.3\r\n%@"
+	    "Content-Length: %lu\r\nConnection: close\r\n\r\n", method, path, [u host], extraHeaders ? extraHeaders : @"",
+	    (unsigned long)[body length]];
 	NSMutableData *req = [NSMutableData dataWithData: [head dataUsingEncoding: NSUTF8StringEncoding]];
-	[req appendData: body];
-	/* the form carries secrets: never in the debug log (the stream has no logger; nothing else prints it) */
+	if (body != nil)
+		[req appendData: body];
+	/* a form carries secrets: never in the debug log (the stream has no logger; nothing else prints it) */
 	if (mailstream_write(s, [req bytes], [req length]) < 0 || mailstream_flush(s) < 0) {
 		mailstream_close(s);
 		*err = [NSString stringWithFormat: @"%@ did not take the request.", [u host]];
@@ -165,9 +167,52 @@ MailPostForm(NSString *url, NSDictionary *form, int *status, NSString **err)
 	NSData *content = [resp subdataWithRange: NSMakeRange(sep + 4 - r, [resp length] - (sep + 4 - r))];
 	if ([[headers lowercaseString] rangeOfString: @"transfer-encoding: chunked"].location != NSNotFound)
 		content = dechunk(content);
+	if (headersOut != NULL)
+		*headersOut = headers;
+	return content;
+}
+
+NSDictionary *
+MailPostForm(NSString *url, NSDictionary *form, int *status, NSString **err)
+{
+	NSData *body = [form_encode(form) dataUsingEncoding: NSUTF8StringEncoding];
+	NSData *content = http_request(@"POST", url, body,
+	    @"Accept: application/json\r\nContent-Type: application/x-www-form-urlencoded\r\n", HTTP_TIMEOUT, status, NULL, err);
+	if (content == nil)
+		return nil;
 	id json = [content length] ? [NSJSONSerialization JSONObjectWithData: content options: 0 error: NULL] : nil;
 	/* an answer that is not JSON (an unsubscribe page) still has its status */
 	return [json isKindOfClass: [NSDictionary class]] ? json : [NSDictionary dictionary];
+}
+
+NSData *
+MailHTTPSGet(NSString *url, int timeout, int *status, NSString **err)
+{
+	int hops;
+	for (hops = 0; hops < 4; hops++) {
+		NSString *headers = nil;
+		NSData *content;
+		if (![[[url substringToIndex: MIN([url length], (NSUInteger)8)] lowercaseString] isEqualToString: @"https://"]) {
+			/* what tells a client its servers is never taken over plain HTTP */
+			*err = [NSString stringWithFormat: @"Not a secure web address: %@", url];
+			return nil;
+		}
+		content = http_request(@"GET", url, nil, @"Accept: */*\r\n", timeout, status, &headers, err);
+		if (content == nil || *status < 300 || *status >= 400)
+			return content;
+		/* a redirect: its Location, once more */
+		NSString *location = nil;
+		NSEnumerator *e = [[headers componentsSeparatedByString: @"\r\n"] objectEnumerator];
+		NSString *line;
+		while ((line = [e nextObject]) != nil)
+			if ([[line lowercaseString] hasPrefix: @"location:"])
+				location = [[line substringFromIndex: 9] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]];
+		if (location == nil)
+			return content;
+		url = [[NSURL URLWithString: location relativeToURL: [NSURL URLWithString: url]] absoluteString];
+	}
+	*err = @"Too many redirects.";
+	return nil;
 }
 
 /* ---- PKCE and state ---- */

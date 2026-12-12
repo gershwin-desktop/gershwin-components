@@ -22,6 +22,8 @@ typedef enum { MailAuthPassword = 0, MailAuthGoogle = 1, MailAuthMicrosoft = 2 }
 + (MailAuth) oauthProviderForEmail: (NSString *)email;
 /* settings guessed from the address: Gmail, iCloud, Fastmail, Yahoo, else imap./smtp. on the domain */
 + (MailAccount *) accountForEmail: (NSString *)email;
+/* the address is at a provider whose servers Mail knows (accountForEmail: needs no guess) */
++ (BOOL) knowsServersForEmail: (NSString *)email;
 
 /* Gmail (gmail.com, googlemail.com). Google takes an account's own password for mail from no application: signing
  * in is with Google's page (OAuth, with a client ID, see MailOAuth.h), or with an app password, which Google offers
