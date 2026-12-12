@@ -137,6 +137,15 @@ main(void)
 	    [[MailParsedMessage parseData: utf8 preferPlainText: YES] body], "no encoding chosen reads it as it says");
 	END_SET("text encoding");
 
+	START_SET("file names");
+	PASS_EQUAL(MailFileNameForSubject(@"Re: Q3/Q4 report"), @"Re- Q3-Q4 report", "no slashes or colons in the name");
+	PASS_EQUAL(MailFileNameForSubject(@"..hidden"), @"hidden", "never a hidden file");
+	PASS_EQUAL(MailFileNameForSubject(@"  \t "), @"Message", "an empty subject is a message");
+	PASS_EQUAL(MailFileNameForSubject(nil), @"Message", "and so is none");
+	PASS([MailFileNameForSubject([@"" stringByPaddingToLength: 300 withString: @"a" startingAtIndex: 0]) length] == 100,
+	    "a long subject is cut short");
+	END_SET("file names");
+
 	[pool release];
 	return 0;
 }

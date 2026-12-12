@@ -62,6 +62,9 @@ NSDictionary *MailParseMailto(NSString *url);
 NSString *MailFormatAddress(NSString *name, NSString *addr);
 /* The people of an address list as a list shows them: each one's name, else the address, joined by ", ". */
 NSString *MailDisplayNames(NSString *list);
+/* a file name for a message: its subject without "/", control characters or a leading dot, at most 100 characters;
+ * "Message" when nothing is left */
+NSString *MailFileNameForSubject(NSString *subject);
 /* The address in "Name <addr>" or bare "addr". */
 NSString *MailAddressPart(NSString *s);
 /* Splits "a@b, \"Last, First\" <c@d>" into address strings, honouring quotes and angle brackets. */

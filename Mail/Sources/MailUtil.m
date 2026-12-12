@@ -800,3 +800,28 @@ MailMboxData(NSArray *raws, NSArray *senders, NSArray *dates)
 	return out;
 }
 
+
+NSString *
+MailFileNameForSubject(NSString *subject)
+{
+	NSMutableString *n = [NSMutableString string];
+	NSUInteger i;
+	for (i = 0; i < [subject length]; i++) {
+		unichar c = [subject characterAtIndex: i];
+		if (c == '/' || c == ':') {
+			[n appendString: @"-"];
+		} else if (c < 0x20 || c == 0x7f) {
+			[n appendString: @" "];
+		} else {
+			[n appendFormat: @"%C", c];
+		}
+	}
+	NSString *t = [n stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]];
+	while ([t hasPrefix: @"."]) {
+		t = [t substringFromIndex: 1];
+	}
+	if ([t length] > 100) {
+		t = [[t substringToIndex: [t rangeOfComposedCharacterSequenceAtIndex: 99].location] stringByAppendingString: @"…"];
+	}
+	return [t length] ? t : @"Message";
+}

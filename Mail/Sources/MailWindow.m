@@ -239,6 +239,9 @@ tool_action(unsigned i)
 	[t setDelegate: (id)self];
 	if (sb)
 		[t registerForDraggedTypes: [NSArray arrayWithObject: @"MailMessageRows"]];
+	else
+		/* messages dragged out of Mail are copies: the files of the drag */
+		[t setDraggingSourceOperationMask: NSDragOperationCopy forLocal: NO];
 	return t;
 }
 
@@ -1623,7 +1626,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	[acc addSubview: fl];
 	[acc addSubview: format];
 	[sp setAccessoryView: acc];
-	NSString *name = [[[m subject] length] ? [m subject] : @"Message" stringByReplacingOccurrencesOfString: @"/" withString: @"-"];
+	NSString *name = MailFileNameForSubject([m subject]);
 	if ([sp runModalForDirectory: nil file: [name stringByAppendingPathExtension: @"eml"]] != NSOKButton) {
 		return;
 	}
@@ -2895,8 +2898,48 @@ mbox_name(NSString *file)
 		while ((m = [e nextObject]) != nil)
 			[ids addObject: [NSNumber numberWithLongLong: [m rowid]]];
 	}
-	[pb declareTypes: [NSArray arrayWithObject: MAILAPP_MESSAGES_TYPE] owner: nil];
+	/* and as .eml files, for the desktop, a folder or a message being written */
+	NSArray *files = [self dragFilesForRows: ids];
+	[pb declareTypes: [files count] ? [NSArray arrayWithObjects: MAILAPP_MESSAGES_TYPE, NSFilenamesPboardType, nil]
+	                                : [NSArray arrayWithObject: MAILAPP_MESSAGES_TYPE] owner: nil];
+	if ([files count]) {
+		[pb setPropertyList: files forType: NSFilenamesPboardType];
+	}
 	return [pb setPropertyList: ids forType: MAILAPP_MESSAGES_TYPE];
+}
+
+/* the downloaded messages of the drag, each copied as it came to "<subject>.eml" in a folder of its own; the files of
+ * the drag before go first */
+- (NSArray *) dragFilesForRows: (NSArray *)ids
+{
+	NSFileManager *fm = [NSFileManager defaultManager];
+	NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:
+	    [NSString stringWithFormat: @"Mail-Drag-%d", [[NSProcessInfo processInfo] processIdentifier]]];
+	[fm removeItemAtPath: dir error: NULL];
+	if (![fm createDirectoryAtPath: dir withIntermediateDirectories: YES attributes: nil error: NULL]) {
+		return nil;
+	}
+	NSMutableArray *paths = [NSMutableArray array];
+	NSEnumerator *e = [ids objectEnumerator];
+	NSNumber *n;
+	while ((n = [e nextObject]) != nil) {
+		MailMessageInfo *m = [[MailStore sharedStore] messageWithRowID: [n longLongValue]];
+		NSData *raw = [self rawMessage: m];
+		if (raw == nil) {
+			continue;
+		}
+		NSString *name = MailFileNameForSubject([m subject]);
+		NSString *path = [dir stringByAppendingPathComponent: [name stringByAppendingPathExtension: @"eml"]];
+		int k;
+		for (k = 2; [fm fileExistsAtPath: path]; k++) {
+			path = [dir stringByAppendingPathComponent:
+			    [[NSString stringWithFormat: @"%@ %d", name, k] stringByAppendingPathExtension: @"eml"]];
+		}
+		if ([raw writeToFile: path atomically: NO]) {
+			[paths addObject: path];
+		}
+	}
+	return paths;
 }
 
 /* the older form of the same, which some versions of gnustep-gui call */
