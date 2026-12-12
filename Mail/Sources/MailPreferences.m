@@ -1,0 +1,439 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+#import "MailPreferences.h"
+#import "MailViews.h"
+#import "AppearanceMetrics.h"
+
+NSString *const MailPrefsGeneral = @"General";
+NSString *const MailPrefsAccounts = @"Accounts";
+NSString *const MailPrefsRules = @"Rules";
+NSString *const MailPrefsViewing = @"Viewing";
+NSString *const MailPrefsComposing = @"Composing";
+NSString *const MailPreferencesChanged = @"MailPreferencesChanged";
+
+#define PREFS_W 560.0		/* every pane is as wide, so only the height changes between them */
+#define LABEL_RIGHT 200.0	/* the labels end here, right aligned; their controls start a gap later */
+#define POPUP_W 220.0
+
+static const int check_minutes[] = { 1, 2, 5, 15, 30, 60 };
+static const int sync_days[] = { 7, 30, 90, 365 };
+static const int undo_seconds[] = { 0, 5, 10, 20, 30 };
+
+NSTimeInterval
+MailCheckInterval(void)
+{
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	NSTimeInterval t = [d objectForKey: @"MailCheckInterval"] ? [d doubleForKey: @"MailCheckInterval"] : 120.0;
+	return MAX(60.0, t);
+}
+
+/* name -> file of every sound in the Library/Sounds folders, the user's first */
+static NSDictionary *
+sound_files(void)
+{
+	NSMutableDictionary *found = [NSMutableDictionary dictionary];
+	NSArray *exts = [NSArray arrayWithObjects: @"wav", @"aiff", @"aif", @"au", @"snd", @"ogg", @"flac", nil];
+	NSEnumerator *de = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSAllDomainsMask, YES) objectEnumerator];
+	NSString *lib;
+	while ((lib = [de nextObject]) != nil) {
+		NSString *dir = [lib stringByAppendingPathComponent: @"Sounds"];
+		NSEnumerator *fe = [[[NSFileManager defaultManager] directoryContentsAtPath: dir] objectEnumerator];
+		NSString *f;
+		while ((f = [fe nextObject]) != nil) {
+			NSString *name = [f stringByDeletingPathExtension];
+			if ([exts containsObject: [[f pathExtension] lowercaseString]] && [found objectForKey: name] == nil) {
+				[found setObject: [dir stringByAppendingPathComponent: f] forKey: name];
+			}
+		}
+	}
+	return found;
+}
+
+static NSString *
+new_mail_sound_name(void)
+{
+	NSString *s = [[NSUserDefaults standardUserDefaults] stringForKey: @"MailNewMailSound"];
+	return s != nil ? s : @"Glass";
+}
+
+static void
+play_sound_named(NSString *name)
+{
+	NSString *path = [sound_files() objectForKey: name];
+	if (path == nil) {
+		return;
+	}
+	NSSound *snd = [[[NSSound alloc] initWithContentsOfFile: path byReference: YES] autorelease];
+	[snd play];
+}
+
+void
+MailPlayNewMailSound(void)
+{
+	NSString *name = new_mail_sound_name();
+	if ([name length] > 0) {
+		play_sound_named(name);
+	}
+}
+
+static NSTextField *
+form_label(NSView *v, NSString *text, CGFloat y, CGFloat controlHeight)
+{
+	NSTextField *l = [[[NSTextField alloc] initWithFrame: NSZeroRect] autorelease];
+	[l setStringValue: text];
+	[l setFont: METRICS_FONT_SYSTEM_REGULAR_13];
+	[l setEditable: NO];
+	[l setSelectable: NO];
+	[l setBezeled: NO];
+	[l setDrawsBackground: NO];
+	[l setAlignment: NSRightTextAlignment];
+	[l sizeToFit];
+	CGFloat h = NSHeight([l frame]);
+	[l setFrame: NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y + floor((controlHeight - h) / 2),
+	    LABEL_RIGHT - METRICS_CONTENT_SIDE_MARGIN, h)];
+	[v addSubview: l];
+	return l;
+}
+
+static NSTextField *
+form_note(NSView *v, NSString *text, CGFloat y)
+{
+	NSTextField *l = [[[NSTextField alloc] initWithFrame: NSMakeRect(LABEL_RIGHT + METRICS_SPACE_8, y,
+	    PREFS_W - LABEL_RIGHT - METRICS_SPACE_8 - METRICS_CONTENT_SIDE_MARGIN, 30)] autorelease];
+	[l setStringValue: text];
+	[l setFont: METRICS_FONT_SYSTEM_REGULAR_11];
+	[l setTextColor: [NSColor colorWithCalibratedWhite: 0.45 alpha: 1]];
+	[l setEditable: NO];
+	[l setSelectable: NO];
+	[l setBezeled: NO];
+	[l setDrawsBackground: NO];
+	[[l cell] setWraps: YES];
+	[v addSubview: l];
+	return l;
+}
+
+@implementation MailPreferences
+
+- (id) initWithOwner: (id)o
+{
+	if ((self = [super init]) == nil) {
+		return nil;
+	}
+	owner = o;
+	panes = [[NSMutableDictionary alloc] init];
+	window = [[NSWindow alloc] initWithContentRect: NSMakeRect(0, 0, PREFS_W, 180)
+	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask
+	    backing: NSBackingStoreBuffered defer: NO];
+	[window setReleasedWhenClosed: NO];
+	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailPreferencesToolbar"] autorelease];
+	[tb setDelegate: (id)self];
+	[tb setAllowsUserCustomization: NO];
+	[tb setDisplayMode: NSToolbarDisplayModeIconAndLabel];
+	[window setToolbar: tb];
+	return self;
+}
+
+- (void) dealloc
+{
+	[window release]; [panes release]; [shown release];
+	[super dealloc];
+}
+
+/* ---- the toolbar ---- */
+
+- (NSArray *) paneIdentifiers
+{
+	return [NSArray arrayWithObjects: MailPrefsGeneral, MailPrefsAccounts, MailPrefsRules, MailPrefsViewing,
+	    MailPrefsComposing, nil];
+}
+
+- (NSArray *) toolbarAllowedItemIdentifiers: (NSToolbar *)t { return [self paneIdentifiers]; }
+- (NSArray *) toolbarDefaultItemIdentifiers: (NSToolbar *)t { return [self paneIdentifiers]; }
+- (NSArray *) toolbarSelectableItemIdentifiers: (NSToolbar *)t { return [self paneIdentifiers]; }
+
+- (NSToolbarItem *) toolbar: (NSToolbar *)t itemForItemIdentifier: (NSString *)ident willBeInsertedIntoToolbar: (BOOL)f
+{
+	NSToolbarItem *it = [[[NSToolbarItem alloc] initWithItemIdentifier: ident] autorelease];
+	[it setLabel: ident];
+	[it setImage: MailIcon([@"pref-" stringByAppendingString: [ident lowercaseString]])];
+	[it setTarget: self];
+	[it setAction: @selector(paneClicked:)];
+	return it;
+}
+
+- (void) paneClicked: (NSToolbarItem *)sender
+{
+	[self showPane: [sender itemIdentifier]];
+}
+
+/* ---- the panes ---- */
+
+/* a popup of titles; the one whose value (tag) matches is chosen */
+- (NSPopUpButton *) popupIn: (NSView *)v label: (NSString *)label y: (CGFloat)y titles: (NSArray *)titles
+    tags: (const int *)tags selecting: (int)value action: (SEL)action
+{
+	form_label(v, label, y, METRICS_BUTTON_HEIGHT);
+	NSPopUpButton *p = [[[NSPopUpButton alloc] initWithFrame: NSMakeRect(LABEL_RIGHT + METRICS_SPACE_8, y, POPUP_W,
+	    METRICS_BUTTON_HEIGHT) pullsDown: NO] autorelease];
+	[p setFont: METRICS_FONT_SYSTEM_REGULAR_13];
+	NSUInteger i;
+	for (i = 0; i < [titles count]; i++) {
+		[p addItemWithTitle: [titles objectAtIndex: i]];
+		[[p lastItem] setTag: tags ? tags[i] : (int)i];
+	}
+	[p selectItemWithTag: value];
+	if ([p indexOfSelectedItem] < 0) {
+		[p selectItemAtIndex: 0];
+	}
+	[p setTarget: self];
+	[p setAction: action];
+	[v addSubview: p];
+	return p;
+}
+
+- (NSButton *) checkboxIn: (NSView *)v title: (NSString *)title y: (CGFloat)y on: (BOOL)on action: (SEL)action
+{
+	NSButton *b = [[[NSButton alloc] initWithFrame: NSMakeRect(LABEL_RIGHT + METRICS_SPACE_8, y,
+	    PREFS_W - LABEL_RIGHT - METRICS_SPACE_8 - METRICS_CONTENT_SIDE_MARGIN, 18)] autorelease];
+	[b setButtonType: NSSwitchButton];
+	[b setTitle: title];
+	[b setFont: METRICS_FONT_SYSTEM_REGULAR_13];
+	[b setState: on ? NSOnState : NSOffState];
+	[b setTarget: self];
+	[b setAction: action];
+	[v addSubview: b];
+	return b;
+}
+
+static BOOL
+default_on(NSString *key)
+{
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	return [d objectForKey: key] == nil || [d boolForKey: key];
+}
+
+/* the rows are placed from the top; a pane's height is what they need */
+- (NSView *) generalPane
+{
+	const CGFloat H = 166;
+	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
+
+	NSArray *checks = [NSArray arrayWithObjects: @"Every minute", @"Every 2 minutes", @"Every 5 minutes",
+	    @"Every 15 minutes", @"Every 30 minutes", @"Every hour", nil];
+	checkPopup = [self popupIn: v label: @"Check for new mail:" y: y titles: checks tags: check_minutes
+	    selecting: (int)(MailCheckInterval() / 60) action: @selector(checkChanged:)];
+	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+
+	NSMutableArray *sounds = [NSMutableArray arrayWithObject: @"None"];
+	[sounds addObjectsFromArray: [[sound_files() allKeys] sortedArrayUsingSelector: @selector(caseInsensitiveCompare:)]];
+	soundPopup = [self popupIn: v label: @"New mail sound:" y: y titles: sounds tags: NULL selecting: -1
+	    action: @selector(soundChanged:)];
+	NSString *name = new_mail_sound_name();
+	[soundPopup selectItemWithTitle: [name length] && [sounds containsObject: name] ? name : @"None"];
+	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+
+	NSInteger days = [d integerForKey: @"MailSyncDays"];
+	NSArray *spans = [NSArray arrayWithObjects: @"The last week", @"The last 30 days", @"The last 3 months",
+	    @"The last year", nil];
+	daysPopup = [self popupIn: v label: @"Download messages from:" y: y titles: spans tags: sync_days
+	    selecting: (int)(days > 0 ? days : 30) action: @selector(daysChanged:)];
+	y -= 30 + METRICS_SPACE_8;
+	form_note(v, @"When a mailbox is opened for the first time. Older messages come with Get Older Messages.", y);
+	return v;
+}
+
+- (NSView *) viewingPane
+{
+	const CGFloat H = 128;
+	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
+	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
+	BOOL classic = ![[[NSUserDefaults standardUserDefaults] stringForKey: @"MailLayout"] isEqualToString: @"widescreen"];
+	NSArray *layouts = [NSArray arrayWithObjects: @"List above message", @"List beside message", nil];
+	layoutPopup = [self popupIn: v label: @"Layout:" y: y titles: layouts tags: NULL selecting: classic ? 0 : 1
+	    action: @selector(layoutChanged:)];
+	y -= 18 + METRICS_SPACE_16;
+	form_label(v, @"Message list:", y, 18);
+	conversationsBox = [self checkboxIn: v title: @"Organize by conversation" y: y
+	    on: default_on(@"MailConversations") action: @selector(conversationsChanged:)];
+	y -= 18 + METRICS_SPACE_16;
+	form_label(v, @"Messages:", y, 18);
+	plainBox = [self checkboxIn: v title: @"Prefer plain text to formatted text" y: y
+	    on: default_on(@"MailPreferPlainText") action: @selector(plainChanged:)];
+	return v;
+}
+
+- (NSView *) composingPane
+{
+	const CGFloat H = 128;
+	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
+	NSArray *formats = [NSArray arrayWithObjects: @"Rich Text", @"Plain Text", nil];
+	formatPopup = [self popupIn: v label: @"Message format:" y: y titles: formats tags: NULL
+	    selecting: default_on(@"MailComposeRich") ? 0 : 1 action: @selector(formatChanged:)];
+	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+	NSArray *undos = [NSArray arrayWithObjects: @"Off", @"5 seconds", @"10 seconds", @"20 seconds", @"30 seconds", nil];
+	int undo = [d objectForKey: @"MailUndoSendDelay"] ? (int)[d integerForKey: @"MailUndoSendDelay"] : 5;
+	undoPopup = [self popupIn: v label: @"Undo Send delay:" y: y titles: undos tags: undo_seconds selecting: undo
+	    action: @selector(undoChanged:)];
+	y -= 18 + METRICS_SPACE_16;
+	form_label(v, @"Spelling:", y, 18);
+	spellingBox = [self checkboxIn: v title: @"Check spelling as you type" y: y on: default_on(@"MailCheckSpelling")
+	    action: @selector(spellingChanged:)];
+	return v;
+}
+
+- (NSView *) paneFor: (NSString *)ident
+{
+	NSView *v = [panes objectForKey: ident];
+	if (v != nil) {
+		return v;
+	}
+	if ([ident isEqualToString: MailPrefsGeneral]) {
+		v = [self generalPane];
+	} else if ([ident isEqualToString: MailPrefsViewing]) {
+		v = [self viewingPane];
+	} else if ([ident isEqualToString: MailPrefsComposing]) {
+		v = [self composingPane];
+	} else if ([ident isEqualToString: MailPrefsAccounts]) {
+		v = [owner accountsPaneView];
+	} else if ([ident isEqualToString: MailPrefsRules]) {
+		v = [owner rulesPaneView];
+	}
+	if (v != nil) {
+		[panes setObject: v forKey: ident];
+	}
+	return v;
+}
+
+/* The window's frame for content of this height, keeping its top edge.  The
+ * difference in height is what changes: the toolbar's height is in the frame
+ * but not in the content. */
+- (NSRect) frameForContentHeight: (CGFloat)h
+{
+	NSRect f = [window frame];
+	CGFloat delta = h - NSHeight([[window contentView] frame]);
+	f.origin.y -= delta;
+	f.size.height += delta;
+	return f;
+}
+
+/* the window keeps its top edge where it is while it takes the pane's height */
+- (void) showPane: (NSString *)ident
+{
+	NSView *v = [self paneFor: ident];
+	if (v == nil) {
+		return;
+	}
+	if ([owner respondsToSelector: @selector(preparePane:)]) {
+		[owner preparePane: ident];
+	}
+	BOOL first = ![window isVisible];
+	if (first) {
+		/* the name is given only now: given earlier it would have saved the unplaced frame */
+		if (![window setFrameUsingName: @"MailPreferences"]) {
+			[window center];
+		}
+		[window setFrameAutosaveName: @"MailPreferences"];
+	}
+	if (![ident isEqualToString: shown] || first) {
+		CGFloat h = NSHeight([v frame]);
+		/* the old pane goes first, so it is not squeezed while the window shrinks */
+		NSEnumerator *e = [[[[[window contentView] subviews] copy] autorelease] objectEnumerator];
+		NSView *old;
+		while ((old = [e nextObject]) != nil) {
+			[old removeFromSuperview];
+		}
+		[window setFrame: [self frameForContentHeight: h] display: YES animate: !first];
+		NSView *cv = [window contentView];
+		[v setFrame: NSMakeRect(0, 0, NSWidth([cv frame]), NSHeight([cv frame]))];
+		[v setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
+		[cv addSubview: v];
+		ASSIGN(shown, ident);
+	}
+	[self refreshControls];
+	[[window toolbar] setSelectedItemIdentifier: ident];
+	[window setTitle: ident];
+	[NSApp activateIgnoringOtherApps: YES];
+	[window makeKeyAndOrderFront: nil];
+}
+
+/* The View menu changes the layout and the conversations too: the controls
+ * show what the defaults say whenever the window comes up. */
+- (void) refreshControls
+{
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	[layoutPopup selectItemAtIndex: [[d stringForKey: @"MailLayout"] isEqualToString: @"widescreen"] ? 1 : 0];
+	[conversationsBox setState: default_on(@"MailConversations") ? NSOnState : NSOffState];
+	[plainBox setState: default_on(@"MailPreferPlainText") ? NSOnState : NSOffState];
+}
+
+/* ---- the choices ---- */
+
+- (void) changed: (NSString *)key
+{
+	[[NSNotificationCenter defaultCenter] postNotificationName: MailPreferencesChanged object: self
+	    userInfo: [NSDictionary dictionaryWithObject: key forKey: @"Key"]];
+}
+
+- (void) checkChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setDouble: 60.0 * [[checkPopup selectedItem] tag] forKey: @"MailCheckInterval"];
+	[self changed: @"MailCheckInterval"];
+}
+
+- (void) soundChanged: (id)sender
+{
+	NSString *name = [soundPopup indexOfSelectedItem] > 0 ? [soundPopup titleOfSelectedItem] : @"";
+	[[NSUserDefaults standardUserDefaults] setObject: name forKey: @"MailNewMailSound"];
+	/* the sound is heard as it is chosen */
+	if ([name length] > 0) {
+		play_sound_named(name);
+	}
+}
+
+- (void) daysChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setInteger: [[daysPopup selectedItem] tag] forKey: @"MailSyncDays"];
+}
+
+- (void) layoutChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setObject: [layoutPopup indexOfSelectedItem] == 0 ? @"classic" : @"widescreen"
+	    forKey: @"MailLayout"];
+	[self changed: @"MailLayout"];
+}
+
+- (void) conversationsChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [conversationsBox state] == NSOnState forKey: @"MailConversations"];
+	[self changed: @"MailConversations"];
+}
+
+- (void) plainChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [plainBox state] == NSOnState forKey: @"MailPreferPlainText"];
+	[self changed: @"MailPreferPlainText"];
+}
+
+- (void) formatChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [formatPopup indexOfSelectedItem] == 0 forKey: @"MailComposeRich"];
+}
+
+- (void) undoChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setInteger: [[undoPopup selectedItem] tag] forKey: @"MailUndoSendDelay"];
+}
+
+- (void) spellingChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [spellingBox state] == NSOnState forKey: @"MailCheckSpelling"];
+	[self changed: @"MailCheckSpelling"];
+}
+
+@end

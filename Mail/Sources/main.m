@@ -3,9 +3,8 @@
  *
  *   Mail [mailto:address]
  *
- * Defaults (all optional): MailSyncDays (days of mail fetched when a mailbox is first opened, 30),
- * MailPreferPlainText (NO shows the HTML part, as text, when a message has both), MailDebug (YES logs the
- * IMAP and SMTP conversation, passwords left out; also MAILAPP_DEBUG=1).
+ * Defaults: most are set in Mail > Preferences (MailPreferences.h). MailDebug (YES logs the IMAP and SMTP
+ * conversation, passwords left out; also MAILAPP_DEBUG=1) is not.
  */
 #import <AppKit/AppKit.h>
 #include <signal.h>
@@ -14,6 +13,7 @@
 #import "MailAccount.h"
 #import "MailAccountPanel.h"
 #import "MailRulesWindow.h"
+#import "MailPreferences.h"
 #import "MailOutbox.h"
 #import "MailSnooze.h"
 #import "MailCompose.h"
@@ -69,6 +69,7 @@ responder_name(id r)
 	MailWindow *viewer;
 	MailAccountsWindow *accountsWindow;
 	MailRulesWindow *rulesWindow;
+	MailPreferences *preferences;
 }
 @end
 
@@ -212,11 +213,64 @@ static NSString *volatile heartbeatMode;
 	[self startSessions];
 }
 
+- (MailPreferences *) preferences
+{
+	if (preferences == nil) {
+		preferences = [[MailPreferences alloc] initWithOwner: self];
+		[[NSNotificationCenter defaultCenter] addObserver: self selector: @selector(preferencesChanged:)
+		    name: MailPreferencesChanged object: preferences];
+	}
+	return preferences;
+}
+
+- (void) showPreferences: (id)sender
+{
+	[[self preferences] showPane: MailPrefsGeneral];
+}
+
 - (void) showAccounts: (id)sender
+{
+	[[self preferences] showPane: MailPrefsAccounts];
+}
+
+- (void) showRules: (id)sender
+{
+	[[self preferences] showPane: MailPrefsRules];
+}
+
+- (NSView *) accountsPaneView
 {
 	if (accountsWindow == nil)
 		accountsWindow = [[MailAccountsWindow alloc] initWithOwner: self];
-	[accountsWindow show];
+	return [accountsWindow paneView];
+}
+
+- (NSView *) rulesPaneView
+{
+	if (rulesWindow == nil)
+		rulesWindow = [[MailRulesWindow alloc] initWithAccounts: accounts];
+	return [rulesWindow paneView];
+}
+
+- (void) preparePane: (NSString *)pane
+{
+	if ([pane isEqualToString: MailPrefsAccounts]) {
+		[accountsWindow reload];
+	} else if ([pane isEqualToString: MailPrefsRules]) {
+		[rulesWindow setAccounts: accounts];
+		[rulesWindow reload];
+	}
+}
+
+/* a choice in Preferences that the open windows or the sessions show at once */
+- (void) preferencesChanged: (NSNotification *)n
+{
+	NSString *key = [[n userInfo] objectForKey: @"Key"];
+	if ([key isEqualToString: @"MailCheckInterval"]) {
+		[sessions makeObjectsPerformSelector: @selector(restartCheckTimer)];
+	} else {
+		[viewer preferenceChanged: key];
+	}
 }
 
 - (void) editAccountAtIndex: (NSUInteger)i
@@ -301,19 +355,6 @@ static NSString *volatile heartbeatMode;
 - (void) printMessage: (id)s { [viewer printMessage: s]; }
 - (void) saveMessageAs: (id)s { [viewer saveMessageAs: s]; }
 
-/* until Mail has a preferences window of its own: the accounts */
-- (void) showPreferences: (id)sender
-{
-	[self showAccounts: sender];
-}
-
-- (void) showRules: (id)sender
-{
-	if (rulesWindow == nil)
-		rulesWindow = [[MailRulesWindow alloc] initWithAccounts: accounts];
-	[rulesWindow setAccounts: accounts];
-	[rulesWindow show];
-}
 - (void) markJunk: (id)s { [viewer markJunk: s]; }
 - (void) newMailbox: (id)s { [viewer newMailbox: s]; }
 - (void) renameMailbox: (id)s { [viewer renameMailbox: s]; }

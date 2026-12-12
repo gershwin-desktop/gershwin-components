@@ -28,6 +28,7 @@ MAIL_SOURCES = \
 	MailMessage.m \
 	MailOAuth.m \
 	MailOutbox.m \
+	MailPreferences.m \
 	MailRichText.m \
 	MailRules.m \
 	MailRulesWindow.m \

@@ -33,6 +33,7 @@ extern NSString *const MailStatusChanged;
 }
 - (id) initWithAccount: (MailAccount *)a;
 - (MailAccount *) account;
+- (void) restartCheckTimer;	/* after Preferences changed how often mail is checked */
 - (void) start;		/* lists mailboxes, syncs the Inbox, starts IDLE and the 5-minute check */
 - (void) stop;
 - (NSString *) status;

@@ -1,0 +1,46 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * MailPreferences: Mail > Preferences, one window whose toolbar picks a pane:
+ * General (how often mail is checked, the new mail sound, how far back a
+ * mailbox is first fetched), Accounts and Rules (the lists that were windows
+ * of their own), Viewing and Composing.  Every choice takes effect at once and
+ * is kept in the application's defaults.
+ */
+#import <AppKit/AppKit.h>
+
+/* the panes, as the toolbar names them */
+extern NSString *const MailPrefsGeneral;
+extern NSString *const MailPrefsAccounts;
+extern NSString *const MailPrefsRules;
+extern NSString *const MailPrefsViewing;
+extern NSString *const MailPrefsComposing;
+
+/* posted when a choice the open windows show changes; the userInfo's "Key" is the defaults key */
+extern NSString *const MailPreferencesChanged;
+
+/* what the window asks of the application */
+@protocol MailPreferencesOwner
+- (NSView *) accountsPaneView;		/* the list of accounts with Add, Edit and Remove */
+- (NSView *) rulesPaneView;		/* the list of rules */
+- (void) preparePane: (NSString *)pane;	/* fills a list before it is shown */
+@end
+
+@interface MailPreferences : NSObject
+{
+	NSWindow *window;
+	id owner;
+	NSMutableDictionary *panes;	/* identifier -> view */
+	NSString *shown;
+	NSPopUpButton *checkPopup, *soundPopup, *daysPopup, *layoutPopup, *formatPopup, *undoPopup;
+	NSButton *conversationsBox, *plainBox, *spellingBox;
+}
+- (id) initWithOwner: (id)o;
+- (void) showPane: (NSString *)identifier;
+@end
+
+/* the seconds between checks of every folder (MailCheckInterval, 120) */
+NSTimeInterval MailCheckInterval(void);
+/* plays the sound chosen for new mail, if any (MailNewMailSound) */
+void MailPlayNewMailSound(void);

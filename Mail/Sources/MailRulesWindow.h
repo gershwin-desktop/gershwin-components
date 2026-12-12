@@ -10,8 +10,11 @@
 	NSButton *editButton, *removeButton;
 	NSMutableArray *rules;
 	NSArray *accounts;		/* MailAccount, for the editor's popups */
+	NSView *paneView;
 }
 - (id) initWithAccounts: (NSArray *)accounts;
 - (void) setAccounts: (NSArray *)accounts;
 - (void) show;
+- (NSView *) paneView;	/* the list and its buttons, for the Rules pane of Preferences */
+- (void) reload;	/* the rules as saved */
 @end

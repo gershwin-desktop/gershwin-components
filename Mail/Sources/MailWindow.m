@@ -1521,6 +1521,21 @@ sort_indicator(BOOL ascending)
 	return [self validateAction: [item action]];
 }
 
+- (void) preferenceChanged: (NSString *)key
+{
+	if ([key isEqualToString: @"MailLayout"]) {
+		BOOL want = ![[[NSUserDefaults standardUserDefaults] stringForKey: @"MailLayout"] isEqualToString: @"widescreen"];
+		if (want != classic) {
+			[self arrangePanes: want];
+		}
+	} else if ([key isEqualToString: @"MailConversations"]) {
+		DESTROY(expanded);
+		[self reloadMessages];
+	} else if ([key isEqualToString: @"MailPreferPlainText"]) {
+		[self showSelection];
+	}
+}
+
 - (void) toggleConversations: (id)sender
 {
 	[[NSUserDefaults standardUserDefaults] setBool: ![MailWindow organizesByConversation] forKey: @"MailConversations"];

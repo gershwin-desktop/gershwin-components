@@ -85,6 +85,7 @@
 - (void) saveMessageAs: (id)sender;
 - (void) goToMailbox: (id)sender;	/* the sender's representedObject is the special name */		/* the sender's representedObject is the key */
 - (BOOL) usesClassicLayout;
+- (void) preferenceChanged: (NSString *)key;	/* a defaults key Preferences changed */
 - (NSString *) sortKey;
 - (BOOL) validateAction: (SEL)a;
 @end

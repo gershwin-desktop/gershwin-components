@@ -1,5 +1,6 @@
 /* MailSession: one account's network work (see MailSession.h). */
 #import "MailSession.h"
+#import "MailPreferences.h"
 #import "MailIMAP.h"
 #import "MailSMTP.h"
 #import "MailMessage.h"
@@ -20,7 +21,6 @@ NSString *const MailStatusChanged = @"MailStatusChanged";
 #define FIRST_SYNC_MAX 500	/* at most this many messages on a mailbox's first sync */
 #define PREFETCH_COUNT 25	/* bodies downloaded after a sync, newest first, for snippets and quick reading */
 #define PREFETCH_MAX_SIZE (512 * 1024)
-#define CHECK_INTERVAL 120.0	/* the Inbox again, and every other folder by STATUS */
 #define IDLE_TIMEOUT (25 * 60)
 
 /* The dock's service for an application's own icon (Workspace's Dock, by
@@ -238,6 +238,7 @@ MailClearDockBadge(void)
 		uids = next > maxKnown + 1 || next == 0 ? [imap uidsAbove: maxKnown error: err] : [NSArray array];
 	if (uids == nil)
 		return NO;
+	BOOL newUnread = NO;
 	if ([uids count] > 0) {
 		/* newest first, so the top of the list fills in first */
 		NSArray *rev = [[uids reverseObjectEnumerator] allObjects];
@@ -249,11 +250,20 @@ MailClearDockBadge(void)
 				return NO;
 			[store addMessages: infos];
 			/* new mail in an Inbox meets the rules (not the first sync's backlog) */
-			if (maxKnown > 0 && [[mb special] isEqualToString: @"inbox"] && ![self q_applyRules: infos inMailbox: mb error: err])
-				return NO;
+			if (maxKnown > 0 && [[mb special] isEqualToString: @"inbox"]) {
+				if (![self q_applyRules: infos inMailbox: mb error: err])
+					return NO;
+				NSEnumerator *ie = [infos objectEnumerator];
+				MailMessageInfo *info;
+				while (!newUnread && (info = [ie nextObject]) != nil)
+					newUnread = [info isUnread];
+			}
 			[self postMessagesChanged: mbid];
 		}
 	}
+	/* new unread mail in an Inbox is heard (Preferences > General); the first sync's backlog is not new */
+	if (newUnread)
+		MailRunOnMain(^{ MailPlayNewMailSound(); });
 
 	/* flags of what we already had, and what has gone */
 	unsigned minKnown = [store minUidInMailbox: mbid];
@@ -447,6 +457,20 @@ MailClearDockBadge(void)
 	[self watchFolders];
 }
 
+/* The Inbox again, and every other folder by STATUS, as often as Preferences says (MailCheckInterval).  On a grid
+ * shared by every account (multiples of the interval), so their checks share one wakeup. */
+- (void) restartCheckTimer
+{
+	NSTimeInterval every = MailCheckInterval();
+	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
+	NSDate *first = [NSDate dateWithTimeIntervalSinceReferenceDate: (floor(now / every) + 1) * every];
+	[timer invalidate];
+	[timer release];
+	timer = [[NSTimer alloc] initWithFireDate: first interval: every target: self selector: @selector(timerFired:)
+	    userInfo: nil repeats: YES];
+	[[NSRunLoop currentRunLoop] addTimer: timer forMode: NSDefaultRunLoopMode];
+}
+
 - (void) start
 {
 	[self run: @"Checking mail…" work: ^BOOL (NSString **err) {
@@ -456,12 +480,7 @@ MailClearDockBadge(void)
 		return inbox == nil || [self q_sync: inbox error: err];
 	}];
 	if (timer == nil) {
-		/* on a grid shared by every account (multiples of 2 minutes), so their checks share one wakeup */
-		NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-		NSDate *first = [NSDate dateWithTimeIntervalSinceReferenceDate: (floor(now / CHECK_INTERVAL) + 1) * CHECK_INTERVAL];
-		timer = [[NSTimer alloc] initWithFireDate: first interval: CHECK_INTERVAL target: self selector: @selector(timerFired:)
-		    userInfo: nil repeats: YES];
-		[[NSRunLoop currentRunLoop] addTimer: timer forMode: NSDefaultRunLoopMode];
+		[self restartCheckTimer];
 	}
 	if (idleThread == nil && pipe(idleWake) == 0) {
 		fcntl(idleWake[0], F_SETFL, O_NONBLOCK);

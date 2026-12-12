@@ -102,6 +102,13 @@ quote(NSString *body)
 		return;
 	[lm removeTemporaryAttribute: NSUnderlineStyleAttributeName forCharacterRange: NSMakeRange(0, n)];
 	[lm removeTemporaryAttribute: NSUnderlineColorAttributeName forCharacterRange: NSMakeRange(0, n)];
+	/* Preferences > Composing can turn the underlining off (MailCheckSpelling) */
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	if ([ud objectForKey: @"MailCheckSpelling"] != nil && ![ud boolForKey: @"MailCheckSpelling"]) {
+		ASSIGN(misspelled, [NSArray array]);
+		[self setNeedsDisplay: YES];
+		return;
+	}
 	NSArray *bad = [sp misspellingsIn: [self string]];
 	NSRange sel = [self selectedRange];
 	NSEnumerator *e = [bad objectEnumerator];

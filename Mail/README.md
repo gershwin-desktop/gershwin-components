@@ -81,13 +81,21 @@ Otherwise, or to use other clients, set client IDs you register yourself
   `SMTP.Send` and `offline_access`. Then
   `defaults write io.github.gershwin-desktop.Mail MailMicrosoftClientID <id>`.
 
-## Defaults
+## Preferences and defaults
+
+Mail > Preferences has five panes: General (how often every folder is
+checked, the sound new mail plays, how far back a mailbox is first
+fetched), Accounts, Rules, Viewing (the layout, conversations, plain text)
+and Composing (rich or plain text, the Undo Send delay, spelling as you
+type). Every choice applies at once.
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 `MailLayout` (`classic` or `widescreen`), `MailSortKey` and
-`MailSortAscending` (the list's order), `MailSyncDays` (30), `MailConversations`, `MailComposeRich`,
-`MailUndoSendDelay` (5 seconds; 0 sends at once), `MailPreferPlainText`,
-`MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
+`MailSortAscending` (the list's order), `MailCheckInterval` (seconds,
+120), `MailNewMailSound` (a sound's name from a `Library/Sounds` folder,
+`Glass`; empty for none), `MailSyncDays` (30), `MailConversations`,
+`MailComposeRich`, `MailUndoSendDelay` (5 seconds; 0 sends at once),
+`MailPreferPlainText`, `MailCheckSpelling`, `MailGoogleClientID`, `MailGoogleClientSecret`, `MailMicrosoftClientID`,
 `MailDebug` (logs the IMAP and SMTP conversation, passwords left out; also
 `MAILAPP_DEBUG=1` in the environment). `MAILAPP_SUPPORT_DIR` puts the
 account settings, index and messages in another directory (for tests).

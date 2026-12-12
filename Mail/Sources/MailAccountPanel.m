@@ -485,18 +485,6 @@ static MailAccountPanel *open_panel;	/* one at a time; it keeps itself alive whi
 
 @implementation MailAccountsWindow
 
-static NSButton *
-small_button(NSView *v, NSString *title, NSRect r, id target, SEL action)
-{
-	NSButton *b = [[[NSButton alloc] initWithFrame: r] autorelease];
-	[b setTitle: title];
-	[b setBezelStyle: NSRoundedBezelStyle];
-	[b setTarget: target];
-	[b setAction: action];
-	[v addSubview: b];
-	return b;
-}
-
 - (id) initWithOwner: (id)o
 {
 	if ((self = [super init]) == nil)
@@ -508,19 +496,24 @@ small_button(NSView *v, NSString *title, NSRect r, id target, SEL action)
 	[panel setTitle: @"Accounts"];
 	[panel setReleasedWhenClosed: NO];
 	[panel setMinSize: NSMakeSize(360, 200)];
+	/* the accounts above, Add, Edit and Remove under them, as the rules list has them */
+	const CGFloat W = 560, H = 300, side = METRICS_CONTENT_SIDE_MARGIN, by = METRICS_CONTENT_BOTTOM_MARGIN;
+	const CGFloat listY = by + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+	[panel setContentSize: NSMakeSize(W, H)];
 	NSView *v = [panel contentView];
-	NSScrollView *sv = [[[NSScrollView alloc] initWithFrame: NSMakeRect(16, 56, 428, 228)] autorelease];
+	NSScrollView *sv = [[[NSScrollView alloc] initWithFrame: NSMakeRect(side, listY, W - 2 * side,
+	    H - METRICS_CONTENT_TOP_MARGIN - listY)] autorelease];
 	[sv setHasVerticalScroller: YES];
 	[sv setBorderType: NSBezelBorder];
 	[sv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
-	table = [[NSTableView alloc] initWithFrame: NSMakeRect(0, 0, 410, 228)];
+	table = [[NSTableView alloc] initWithFrame: NSMakeRect(0, 0, [sv contentSize].width, [sv contentSize].height)];
 	NSTableColumn *c1 = [[[NSTableColumn alloc] initWithIdentifier: @"email"] autorelease];
 	[[c1 headerCell] setStringValue: @"Account"];
-	[c1 setWidth: 270];
+	[c1 setWidth: [sv contentSize].width - 160];
 	[c1 setEditable: NO];
 	NSTableColumn *c2 = [[[NSTableColumn alloc] initWithIdentifier: @"auth"] autorelease];
 	[[c2 headerCell] setStringValue: @"Signs in with"];
-	[c2 setWidth: 130];
+	[c2 setWidth: 150];
 	[c2 setEditable: NO];
 	[table addTableColumn: c1];
 	[table addTableColumn: c2];
@@ -531,16 +524,26 @@ small_button(NSView *v, NSString *title, NSRect r, id target, SEL action)
 	[table setDoubleAction: @selector(edit:)];
 	[sv setDocumentView: table];
 	[v addSubview: sv];
-	small_button(v, @"Add…", NSMakeRect(16, 14, 90, 28), self, @selector(add:));
-	editButton = [small_button(v, @"Edit…", NSMakeRect(112, 14, 90, 28), self, @selector(edit:)) retain];
-	removeButton = [small_button(v, @"Remove…", NSMakeRect(208, 14, 100, 28), self, @selector(remove:)) retain];
+	NSButton *add = MailPushButton(@"Add…", self, @selector(add:));
+	NSButton *edit = MailPushButton(@"Edit…", self, @selector(edit:));
+	NSButton *remove = MailPushButton(@"Remove…", self, @selector(remove:));
+	NSButton *btns[3] = { add, edit, remove };
+	CGFloat x = side;
+	unsigned i;
+	for (i = 0; i < 3; i++) {
+		[btns[i] setFrameOrigin: NSMakePoint(x, by)];
+		[v addSubview: btns[i]];
+		x += NSWidth([btns[i] frame]) + METRICS_BUTTON_HORIZ_INTERSPACE;
+	}
+	editButton = [edit retain];
+	removeButton = [remove retain];
 	[self reload];
 	return self;
 }
 
 - (void) dealloc
 {
-	[panel release]; [table release]; [editButton release]; [removeButton release];
+	[panel release]; [table release]; [editButton release]; [removeButton release]; [paneView release];
 	[super dealloc];
 }
 
@@ -550,6 +553,16 @@ small_button(NSView *v, NSString *title, NSRect r, id target, SEL action)
 	[NSApp activateIgnoringOtherApps: YES];
 	[panel makeKeyAndOrderFront: nil];
 	redisplay_soon(panel);
+}
+
+/* The list moves into Preferences: the panel gives up its content, once. */
+- (NSView *) paneView
+{
+	if (paneView == nil) {
+		paneView = [[panel contentView] retain];
+		[panel setContentView: [[[NSView alloc] initWithFrame: [paneView frame]] autorelease]];
+	}
+	return paneView;
 }
 
 - (void) reload

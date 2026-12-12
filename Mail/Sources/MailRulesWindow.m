@@ -275,7 +275,7 @@ popup(NSView *v, NSRect r, id target, SEL action)
 
 - (void) dealloc
 {
-	[panel release]; [table release]; [editButton release]; [removeButton release]; [rules release]; [accounts release];
+	[panel release]; [table release]; [editButton release]; [removeButton release]; [rules release]; [accounts release]; [paneView release];
 	[super dealloc];
 }
 
@@ -289,11 +289,25 @@ popup(NSView *v, NSRect r, id target, SEL action)
 	[self tableViewSelectionDidChange: nil];
 }
 
-- (void) show
+- (NSView *) paneView
+{
+	if (paneView == nil) {
+		paneView = [[panel contentView] retain];
+		[panel setContentView: [[[NSView alloc] initWithFrame: [paneView frame]] autorelease]];
+	}
+	return paneView;
+}
+
+- (void) reload
 {
 	[rules setArray: [MailRule loadRules]];
 	[table reloadData];
 	[self tableViewSelectionDidChange: nil];
+}
+
+- (void) show
+{
+	[self reload];
 	[NSApp activateIgnoringOtherApps: YES];
 	[panel makeKeyAndOrderFront: nil];
 	[panel display];

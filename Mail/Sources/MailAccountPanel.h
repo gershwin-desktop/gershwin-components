@@ -45,8 +45,10 @@
 	NSTableView *table;
 	NSButton *editButton, *removeButton;
 	id owner;
+	NSView *paneView;
 }
 - (id) initWithOwner: (id)o;
 - (void) show;
 - (void) reload;
+- (NSView *) paneView;	/* the list and its buttons, for the Accounts pane of Preferences */
 @end
