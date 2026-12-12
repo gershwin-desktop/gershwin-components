@@ -1477,8 +1477,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		context_item(m, @"Forward as Attachment", @selector(forwardAsAttachment:), self);
 		context_item(m, @"Redirect", @selector(redirect:), self);
 		context_item(m, nil, NULL, nil);
-		context_item(m, @"Mark as Read/Unread", @selector(toggleRead:), self);
-		context_item(m, @"Flag/Unflag", @selector(toggleFlag:), self);
+		context_item(m, @"Mark as Read", @selector(toggleRead:), self);
+		context_item(m, @"Flag", @selector(toggleFlag:), self);
 		context_item(m, @"Mark as Junk", @selector(markJunk:), self);
 		{
 			NSMenu *cm = [[[NSMenu alloc] initWithTitle: @"Color"] autorelease];
@@ -2066,6 +2066,16 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	if ([item action] == @selector(useMailboxFor:)) {
 		[item setState: [[current special] isEqualToString: [item representedObject]] ? NSOnState : NSOffState];
 		return [self currentCanTakeUse];
+	}
+	/* what the item will do, worked out as the toggles do: from the first message acted on */
+	if ([item action] == @selector(toggleRead:) || [item action] == @selector(toggleFlag:)) {
+		NSArray *acted = [self actionMessages];
+		MailMessageInfo *first = [acted count] ? [acted objectAtIndex: 0] : nil;
+		if ([item action] == @selector(toggleRead:)) {
+			[item setTitle: first && ![first isUnread] ? @"Mark as Unread" : @"Mark as Read"];
+		} else {
+			[item setTitle: first && ([first flags] & MailFlagFlagged) ? @"Unflag" : @"Flag"];
+		}
 	}
 	if ([item action] == @selector(markJunk:))
 		[item setTitle: [[current special] isEqualToString: @"junk"] ? @"Not Junk" : @"Mark as Junk"];

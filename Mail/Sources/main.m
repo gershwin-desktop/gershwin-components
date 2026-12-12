@@ -468,7 +468,7 @@ static NSString *volatile heartbeatMode;
 		return [mw validateAction: a];
 	}
 
-	if ((a == @selector(toggleMute:) || a == @selector(setMessageColor:) || a == @selector(removeAttachments:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:) ||
+	if ((a == @selector(toggleRead:) || a == @selector(toggleFlag:) || a == @selector(toggleMute:) || a == @selector(setMessageColor:) || a == @selector(removeAttachments:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:) ||
 	    a == @selector(moveAgain:) || a == @selector(markJunk:) || a == @selector(useMailboxFor:)) && viewer != nil)
 		return [viewer validateMenuItem: i];
 	if (a == @selector(toggleConversations:)) {
@@ -723,8 +723,8 @@ add_separator(NSMenu *m)
 	add_item(m, @"Send Again", @selector(sendAgain:), nil, self);
 	add_item(m, @"Send Now", @selector(sendNow:), nil, self);
 	add_separator(m);
-	add_item(m, @"Mark as Read/Unread", @selector(toggleRead:), @"U", self);
-	add_item(m, @"Flag/Unflag", @selector(toggleFlag:), @"L", self);
+	add_item(m, @"Mark as Read", @selector(toggleRead:), @"U", self);
+	add_item(m, @"Flag", @selector(toggleFlag:), @"L", self);
 	add_item(m, @"Mark as Junk", @selector(markJunk:), @"J", self);
 	{
 		/* a tint in the list, kept on this computer; rules can set it too */
