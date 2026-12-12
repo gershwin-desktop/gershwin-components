@@ -107,6 +107,8 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 {
 	[self buildMenus];
 	[self buildWindow];
+	/* loaded now: a file opened at launch arrives before the launch has finished */
+	[self reloadGroups];
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)note
@@ -120,7 +122,6 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 			name: ABShowRecordsNotification object: nil];
 	} @catch (NSException *e) {
 	}
-	[self reloadGroups];
 	[_window makeKeyAndOrderFront: self];
 	[self showPendingRecords];
 	if ([_nameRows count] > 0 && [_nameTable selectedRow] < 0) {
@@ -141,6 +142,8 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 
 - (BOOL)application:(NSApplication *)app openFile:(NSString *)path
 {
+	/* the cards come into this window, so it shows before any question about them */
+	[_window makeKeyAndOrderFront: self];
 	return [self importFiles: @[path]] > 0;
 }
 
