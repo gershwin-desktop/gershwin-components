@@ -147,6 +147,42 @@ bar_button(NSString *icon, NSString *tip, CGFloat x, id target, SEL action)
 	return b;
 }
 
+/* a header that shows a glyph instead of a title, drawn after the theme drew the header itself */
+@interface MailGlyphHeaderCell : NSTableHeaderCell
+{
+	NSImage *glyph;
+}
+- (void) setGlyph: (NSImage *)g;
+@end
+
+@implementation MailGlyphHeaderCell
+- (void) dealloc
+{
+	[glyph release];
+	[super dealloc];
+}
+
+- (id) copyWithZone: (NSZone *)z
+{
+	MailGlyphHeaderCell *c = [super copyWithZone: z];
+	c->glyph = [glyph retain];
+	return c;
+}
+
+- (void) setGlyph: (NSImage *)g
+{
+	ASSIGN(glyph, g);
+}
+
+- (void) drawWithFrame: (NSRect)f inView: (NSView *)v
+{
+	[super drawWithFrame: f inView: v];
+	CGFloat side = 11;
+	NSRect r = NSMakeRect(floor(NSMidX(f) - side / 2), floor(NSMidY(f) - side / 2), side, side);
+	[glyph drawInRect: r fromRect: NSZeroRect operation: NSCompositeSourceOver fraction: 0.6 respectFlipped: YES hints: nil];
+}
+@end
+
 @implementation MailWindow
 
 
@@ -438,7 +474,15 @@ scroller_for(NSTableView *t, NSRect r)
 		[[c headerCell] setStringValue: cols[i].title];
 		[c setWidth: cols[i].width];
 		if (cols[i].width <= 20) {
-			/* the marks: as narrow as their glyphs, not to be squeezed */
+			/* the marks: as narrow as their glyphs, not to be squeezed; the flag's and the attachment's
+			 * columns say which they are with the same glyph, small and gray, in the header */
+			NSString *glyph = *cols[i].ident == MailSortFlag ? @"tb-flag-normal"
+			    : *cols[i].ident == MailSortAttachment ? @"sb-attachment" : nil;
+			if (glyph != nil) {
+				MailGlyphHeaderCell *hc = [[[MailGlyphHeaderCell alloc] initTextCell: @""] autorelease];
+				[hc setGlyph: MailIcon(glyph)];
+				[c setHeaderCell: hc];
+			}
 			[c setMinWidth: 20];
 			[c setMaxWidth: 20];
 			[c setResizingMask: NSTableColumnNoResizing];
@@ -550,7 +594,8 @@ sort_indicator(BOOL ascending)
 	NSTableColumn *c;
 	while ((c = [e nextObject]) != nil) {
 		BOOL on = [[c identifier] isEqual: sortKey];
-		[list setIndicatorImage: on ? sort_indicator(sortAscending) : nil inTableColumn: c];
+		/* the narrow mark columns have no room for the arrow beside their glyph: their highlight says it */
+		[list setIndicatorImage: on && [c width] > 20 ? sort_indicator(sortAscending) : nil inTableColumn: c];
 		if (on) {
 			[list setHighlightedTableColumn: c];
 		}
