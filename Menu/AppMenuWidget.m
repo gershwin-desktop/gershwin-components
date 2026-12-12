@@ -641,6 +641,8 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
                 NSDebugLLog(@"gwcomp", @"AppMenuWidget: CLEARING on window change 0x%lx -> 0x%lx",
                       self.currentWindowId, windowId);
                 [self clearToSystemOnly];
+                /* Command-Q must not wait for the menus. */
+                [[MenuQuitController sharedController] armForWindowAwaitingMenu:windowId];
             } else {
                 NSDebugLLog(@"gwcomp", @"AppMenuWidget: KEEPING menu - transient/same-app window 0x%lx (pid=%d unidentifiable=%d)",
                       windowId, (int)ctx.pid, (int)unidentifiable);
@@ -832,10 +834,12 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
             return;
         }
         
-        /* Stay on system-only menu. */
+        /* Stay on system-only menu.  A program without menus gets no
+           Quit: release the key taken while its menus were awaited. */
         if (![self isShowingSystemOnlyMenu]) {
             [self clearToSystemOnly];
         }
+        [[MenuQuitController sharedController] forgetApplicationMenu];
         [self cancelMenuRetry];
         return;
     }

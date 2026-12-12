@@ -20,6 +20,12 @@
    terminal or Emacs, or when the window cannot be read. */
 - (NSMenuItem *)applicationMenuItemForWindow:(unsigned long)windowId menu:(NSMenu *)menu;
 
+/* Menu waits for the menus of a window that just came to the front (a
+   program's D-Bus menus come a second or two after its window): until then
+   Command-Q asks the window's program to quit, as the menu added once its
+   menus are read would.  Not for GNUstep programs, terminals and Emacs. */
+- (void)armForWindowAwaitingMenu:(unsigned long)windowId;
+
 /* The bar shows no added menu any more: releases its key. */
 - (void)forgetApplicationMenu;
 

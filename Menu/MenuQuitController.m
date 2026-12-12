@@ -93,6 +93,21 @@ static NSDictionary *WindowRecord(Display *display, Window window)
         XFree(protocols);
     }
     [record setObject:@(deletable) forKey:@"deletable"];
+
+    /* GNUstep programs hand Menu their menus before they show a window. */
+    Atom gnustepAtom = XInternAtom(display, "_GNUSTEP_WM_ATTR", True);
+    BOOL gnustep = NO;
+    if (gnustepAtom != None) {
+        data = NULL;
+        if (XGetWindowProperty(display, window, gnustepAtom, 0, 0, False, AnyPropertyType, &type,
+                               &format, &count, &after, &data) == Success) {
+            gnustep = (type != None);
+            if (data != NULL) {
+                XFree(data);
+            }
+        }
+    }
+    [record setObject:@(gnustep) forKey:@"gnustep"];
     return record;
 }
 
@@ -160,10 +175,10 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     [[X11ShortcutManager sharedManager] unregisterAddedMenuShortcuts];
 }
 
-- (NSMenuItem *)applicationMenuItemForWindow:(unsigned long)windowId menu:(NSMenu *)menu
+/* The window's record when its program may get Quit from Menu, else nil. */
+- (NSDictionary *)quittableRecordForWindow:(unsigned long)windowId
 {
-    [self forgetApplicationMenu];
-    if (windowId == 0 || menu == nil || MenuQuitMenuHasQuit(menu)) {
+    if (windowId == 0) {
         return nil;
     }
     Display *display = XOpenDisplay(NULL);
@@ -176,36 +191,71 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     XSetErrorHandler(previous);
     XCloseDisplay(display);
     if (front == nil
-        || MenuQuitSkipsApplication([front objectForKey:@"instance"], [front objectForKey:@"class"])) {
+        || MenuQuitSkipsApplication([front objectForKey:@"instance"], [front objectForKey:@"class"])
+        || [MenuQuitApplicationName([front objectForKey:@"class"]) length] == 0) {
         return nil;
     }
-    NSString *name = MenuQuitApplicationName([front objectForKey:@"class"]);
-    if ([name length] == 0) {
-        return nil;
-    }
-    self.windowId = windowId;
-    self.armedFront = front;
+    return front;
+}
 
-    NSMenu *applicationMenu = [[NSMenu alloc] initWithTitle:name];
+- (NSMenuItem *)quitItemForName:(NSString *)name
+{
     NSMenuItem *quit = [[NSMenuItem alloc]
         initWithTitle:[NSString stringWithFormat:@"Quit %@", name]
                action:@selector(quitFrontApplication:)
         keyEquivalent:@"q"];
     [quit setKeyEquivalentModifierMask:NSCommandKeyMask];
     [quit setTarget:self];
+    return quit;
+}
+
+- (void)armQuitItem:(NSMenuItem *)quit forWindow:(unsigned long)windowId record:(NSDictionary *)front
+{
+    self.windowId = windowId;
+    self.armedFront = front;
+    /* Command-Q (Alt-Q on a PC keyboard) belongs to this program while the
+       bar is for it: a new reading of the program's own menus keeps the
+       grab, the next menu the bar shows releases it. */
+    [[X11ShortcutManager sharedManager] registerAddedMenuShortcutForMenuItem:quit
+                                                                      target:self
+                                                                      action:@selector(quitFrontApplication:)
+                                                                  identifier:@"quit"];
+}
+
+- (void)armForWindowAwaitingMenu:(unsigned long)windowId
+{
+    [self forgetApplicationMenu];
+    NSDictionary *front = [self quittableRecordForWindow:windowId];
+    NSDebugLLog(@"gwcomp", @"MenuQuitController: window 0x%lx awaits its menus: %@",
+                windowId, front);
+    if (front == nil || [[front objectForKey:@"gnustep"] boolValue]) {
+        return;
+    }
+    NSString *name = MenuQuitApplicationName([front objectForKey:@"class"]);
+    [self armQuitItem:[self quitItemForName:name] forWindow:windowId record:front];
+}
+
+- (NSMenuItem *)applicationMenuItemForWindow:(unsigned long)windowId menu:(NSMenu *)menu
+{
+    [self forgetApplicationMenu];
+    if (menu == nil || MenuQuitMenuHasQuit(menu)) {
+        return nil;
+    }
+    NSDictionary *front = [self quittableRecordForWindow:windowId];
+    if (front == nil) {
+        return nil;
+    }
+    NSString *name = MenuQuitApplicationName([front objectForKey:@"class"]);
+
+    NSMenu *applicationMenu = [[NSMenu alloc] initWithTitle:name];
+    NSMenuItem *quit = [self quitItemForName:name];
     [applicationMenu addItem:quit];
 
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:name action:nil keyEquivalent:@""];
     [item setRepresentedObject:MenuQuitAddedMenuMarker];
     [item setSubmenu:applicationMenu];
 
-    /* Command-Q (Alt-Q on a PC keyboard) belongs to this program while the
-       bar shows the menu: a new reading of the program's own menus keeps
-       the grab, the next menu the bar shows releases it. */
-    [[X11ShortcutManager sharedManager] registerAddedMenuShortcutForMenuItem:quit
-                                                                target:self
-                                                                action:@selector(quitFrontApplication:)
-                                                            identifier:@"quit"];
+    [self armQuitItem:quit forWindow:windowId record:front];
     return item;
 }
 
