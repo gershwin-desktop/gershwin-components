@@ -69,6 +69,7 @@ NSFont *MailColumnFont(void);
 	MailMessageInfo *msg;
 	NSArray *attachments;
 	NSButton *unsubButton;
+	NSButton *saveAllButton;	/* on the header's Attachments line */
 	MailParsedMessage *shown;	/* for Unsubscribe and Show Raw Source */
 	NSArray *labelsShown;		/* Gmail's */
 }

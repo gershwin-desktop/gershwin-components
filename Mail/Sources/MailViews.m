@@ -558,11 +558,13 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 {
 	MailMessageInfo *msg;
 	NSArray *labels;
+	NSString *attachmentSummary;
 }
 - (void) setMessage: (MailMessageInfo *)m;
 - (void) setLabels: (NSArray *)l;
-+ (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l;
-+ (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l;
+- (void) setAttachmentSummary: (NSString *)s;
++ (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary;
++ (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary;
 @end
 
 /* The header as the mail readers of the time showed it: one line each for From, Subject, Date, To and Cc, the
@@ -584,7 +586,7 @@ header_label_width(void)
 {
 	static CGFloat w;
 	if (w == 0) {
-		NSArray *names = [NSArray arrayWithObjects: @"From:", @"Subject:", @"Date:", @"To:", @"Cc:", @"Labels:", nil];
+		NSArray *names = [NSArray arrayWithObjects: @"From:", @"Subject:", @"Date:", @"To:", @"Cc:", @"Labels:", @"Attachments:", nil];
 		NSEnumerator *e = [names objectEnumerator];
 		NSString *n;
 		while ((n = [e nextObject]) != nil) {
@@ -597,12 +599,13 @@ header_label_width(void)
 @implementation MailHeaderView
 
 - (BOOL) isFlipped { return YES; }
-- (void) dealloc { [msg release]; [labels release]; [super dealloc]; }
+- (void) dealloc { [msg release]; [labels release]; [attachmentSummary release]; [super dealloc]; }
 - (void) setMessage: (MailMessageInfo *)m { ASSIGN(msg, m); DESTROY(labels); [self setNeedsDisplay: YES]; }
 - (void) setLabels: (NSArray *)l { ASSIGN(labels, [l count] ? l : nil); [self setNeedsDisplay: YES]; }
+- (void) setAttachmentSummary: (NSString *)s { ASSIGN(attachmentSummary, s); [self setNeedsDisplay: YES]; }
 
 /* the lines shown for a message: name, value, bold */
-+ (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l
++ (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary
 {
 	NSMutableArray *lines = [NSMutableArray array];
 	NSString *from = [[m fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [m fromName], [m fromAddr]]
@@ -619,12 +622,15 @@ header_label_width(void)
 	if ([l count]) {	/* Gmail's labels */
 		[lines addObject: [NSArray arrayWithObjects: @"Labels:", [l componentsJoinedByString: @", "], @"", nil]];
 	}
+	if ([summary length]) {	/* last, with Save All beside it */
+		[lines addObject: [NSArray arrayWithObjects: @"Attachments:", summary, @"", nil]];
+	}
 	return lines;
 }
 
-+ (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l
++ (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary
 {
-	return HEADER_TOP + HEADER_LINE * [[self linesFor: m labels: l] count] + HEADER_BOTTOM;
+	return HEADER_TOP + HEADER_LINE * [[self linesFor: m labels: l attachments: summary] count] + HEADER_BOTTOM;
 }
 
 - (void) drawRect: (NSRect)r
@@ -643,7 +649,7 @@ header_label_width(void)
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];
 	NSDictionary *ba = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 12], NSFontAttributeName,
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];
-	NSEnumerator *e = [[MailHeaderView linesFor: msg labels: labels] objectEnumerator];
+	NSEnumerator *e = [[MailHeaderView linesFor: msg labels: labels attachments: attachmentSummary] objectEnumerator];
 	NSArray *line;
 	while ((line = [e nextObject]) != nil) {
 		NSString *name = [line objectAtIndex: 0];
@@ -685,6 +691,83 @@ MailOpenAttachment(MailAttachment *a)
 	NSString *path = [dir stringByAppendingPathComponent: [[a filename] length] ? [a filename] : @"Attachment"];
 	if (![[a data] writeToFile: path atomically: YES] || ![[NSWorkspace sharedWorkspace] openFile: path])
 		NSRunAlertPanel(@"Cannot Open", @"No application here opens %@. Save it instead.", @"OK", nil, nil, [a filename]);
+}
+
+/* "2 Attachments, 183 KB" */
+static NSString *
+attachment_summary(NSArray *atts)
+{
+	if ([atts count] == 0) {
+		return nil;
+	}
+	unsigned long long total = 0;
+	NSEnumerator *e = [atts objectEnumerator];
+	MailAttachment *a;
+	while ((a = [e nextObject]) != nil) {
+		total += [[a data] length];
+	}
+	return [NSString stringWithFormat: @"%lu %@, %@", (unsigned long)[atts count],
+	    [atts count] == 1 ? @"Attachment" : @"Attachments", MailByteSize(total)];
+}
+
+/* a name not yet taken in dir: "report.pdf", then "report 2.pdf", ... */
+static NSString *
+free_path(NSString *dir, NSString *name)
+{
+	NSFileManager *fm = [NSFileManager defaultManager];
+	NSString *path = [dir stringByAppendingPathComponent: name];
+	NSString *base = [name stringByDeletingPathExtension], *ext = [name pathExtension];
+	int n = 2;
+	while ([fm fileExistsAtPath: path] && n < 1000) {
+		NSString *next = [NSString stringWithFormat: @"%@ %d", base, n++];
+		path = [dir stringByAppendingPathComponent: [ext length] ? [next stringByAppendingPathExtension: ext] : next];
+	}
+	return path;
+}
+
+/* every attachment into one folder the user picks, none written over */
+static void
+save_all_attachments(NSArray *atts)
+{
+	NSOpenPanel *op = [NSOpenPanel openPanel];
+	[op setTitle: @"Save Attachments"];
+	[op setCanChooseFiles: NO];
+	[op setCanChooseDirectories: YES];
+	[op setAllowsMultipleSelection: NO];
+	NSString *dir = [NSHomeDirectory() stringByAppendingPathComponent: @"Downloads"];
+	if (![[NSFileManager defaultManager] fileExistsAtPath: dir]) {
+		dir = NSHomeDirectory();
+	}
+	/* (with no folder selected in it, the panel's button takes the folder it shows) */
+	if ([op runModalForDirectory: dir file: nil types: nil] != NSOKButton || [[op filenames] count] == 0) {
+		return;
+	}
+	dir = [[op filenames] objectAtIndex: 0];
+	NSEnumerator *e = [atts objectEnumerator];
+	MailAttachment *a;
+	while ((a = [e nextObject]) != nil) {
+		NSString *name = [[[a filename] length] ? [a filename] : @"Attachment" lastPathComponent];
+		NSString *path = free_path(dir, name);
+		if (![[a data] writeToFile: path atomically: YES]) {
+			NSRunAlertPanel(@"Cannot Save", @"%@ could not be written.", @"OK", nil, nil, path);
+			return;
+		}
+	}
+}
+
+/* the desktop's icon for the file's kind, small, else the paper clip */
+static NSImage *
+attachment_icon(MailAttachment *a)
+{
+	NSString *ext = [[[a filename] pathExtension] lowercaseString];
+	NSImage *i = [ext length] ? [[NSWorkspace sharedWorkspace] iconForFileType: ext] : nil;
+	if (i == nil) {
+		return MailIcon(@"sb-attachment");
+	}
+	i = [[i copy] autorelease];
+	[i setScalesWhenResized: YES];
+	[i setSize: NSMakeSize(16, 16)];
+	return i;
 }
 
 static BOOL
@@ -860,7 +943,7 @@ preview_attachment(MailAttachment *a)
 	[header release]; [attachBar release]; [scroll release]; [text release]; [empty release];
 	[labelsShown release];
 	[msg release]; [attachments release];
-	[unsubButton release]; [shown release];
+	[unsubButton release]; [saveAllButton release]; [shown release];
 	[super dealloc];
 }
 
@@ -881,10 +964,16 @@ preview_attachment(MailAttachment *a)
 	[attachBar setHidden: YES];
 	[scroll setHidden: YES];
 	[unsubButton setHidden: YES];
+	[saveAllButton setHidden: YES];
 	DESTROY(shown);
 	[empty setStringValue: why ? why : @""];
 	[empty setHidden: NO];
 	[self setNeedsDisplay: YES];
+}
+
+- (void) saveAllAttachments: (id)sender
+{
+	save_all_attachments(attachments);
 }
 
 /* a click on an attachment: a preview of what can be shown here, else Save or Open */
@@ -915,7 +1004,7 @@ preview_attachment(MailAttachment *a)
 		MailAttachmentButton *b = [[[MailAttachmentButton alloc] initWithFrame: NSMakeRect(x, 4, 10, 26)] autorelease];
 		[b setAttachment: a];
 		[b setTitle: title];
-		[b setImage: MailIcon(@"sb-attachment")];
+		[b setImage: attachment_icon(a)];
 		[b setImagePosition: NSImageLeft];
 		[b setBezelStyle: NSRoundedBezelStyle];
 		[b setFont: [NSFont systemFontOfSize: 11]];
@@ -931,9 +1020,35 @@ preview_attachment(MailAttachment *a)
 		[attachBar addSubview: b];
 		x += bf.size.width + 6;
 	}
-	CGFloat hh = [MailHeaderView heightFor: msg labels: labelsShown];
+	NSString *summary = attachment_summary(attachments);
+	[(MailHeaderView *)header setAttachmentSummary: summary];
+	CGFloat hh = [MailHeaderView heightFor: msg labels: labelsShown attachments: summary];
 	NSRect b = [self bounds];
 	[header setFrame: NSMakeRect(0, 0, NSWidth(b), hh)];
+	if (summary != nil && saveAllButton == nil) {
+		saveAllButton = [[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 80, METRICS_BUTTON_SMALL_HEIGHT)];
+		[saveAllButton setTitle: @"Save All…"];
+		[saveAllButton setBezelStyle: NSRoundedBezelStyle];
+		[[saveAllButton cell] setControlSize: NSSmallControlSize];
+		[saveAllButton setFont: METRICS_FONT_SYSTEM_REGULAR_11];
+		[saveAllButton setTarget: self];
+		[saveAllButton setAction: @selector(saveAllAttachments:)];
+		[saveAllButton setToolTip: @"Save every attachment into a folder"];
+		[saveAllButton sizeToFit];
+		NSRect sf = [saveAllButton frame];
+		sf.size.height = METRICS_BUTTON_SMALL_HEIGHT;
+		sf.size.width += 12;
+		[saveAllButton setFrame: sf];
+		[self addSubview: saveAllButton];
+	}
+	if (summary != nil) {
+		/* right after the summary, on the header's last line */
+		NSDictionary *va = [NSDictionary dictionaryWithObject: [NSFont systemFontOfSize: 12] forKey: NSFontAttributeName];
+		CGFloat x = 16 + header_label_width() + 6 + ceil([summary sizeWithAttributes: va].width) + 10;
+		[saveAllButton setFrameOrigin: NSMakePoint(x, hh - HEADER_BOTTOM - HEADER_LINE +
+		    floor((HEADER_LINE - METRICS_BUTTON_SMALL_HEIGHT) / 2) - 1)];
+	}
+	[saveAllButton setHidden: summary == nil];
 	[attachBar setFrame: NSMakeRect(0, hh, NSWidth(b), h)];
 	[scroll setFrame: NSMakeRect(0, hh + h, NSWidth(b), NSHeight(b) - hh - h)];
 }
