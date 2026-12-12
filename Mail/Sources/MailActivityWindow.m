@@ -8,77 +8,104 @@
 #import "MailUtil.h"
 #import "AppearanceMetrics.h"
 
-#define ACTIVITY_W 380.0
-/* an account's lines: its name, the bar, what it does */
-#define ROW_H 52.0
-/* the space between two accounts, a hairline in its middle */
-#define ROW_GAP (2 * METRICS_BUTTON_VERT_INTERSPACE)
+/* the measures of the desktop's progress window, so the two look alike: a fixed width, rows of an icon, a title,
+ * a bar and a status line, at most four rows before the list scrolls */
+#define ACTIVITY_W 460.0
 #define SIDE METRICS_CONTENT_SIDE_MARGIN
-#define TOP METRICS_CONTENT_TOP_MARGIN
-#define BOTTOM METRICS_CONTENT_BOTTOM_MARGIN
-/* the stop button right of the bar, and the space before it */
+#define ICON 32.0
+#define ICON_GAP 12.0
+#define PAD 12.0
+#define LINE_GAP 4.0
 #define STOP_SIZE 14.0
-#define STOP_GAP 6.0
+#define STOP_GAP 8.0
+#define MAX_VISIBLE_ROWS 4
 
-/* where the n-th account's lines start, and the height the panel needs for n of them */
-static CGFloat
-row_top(NSUInteger i)
+static NSFont *
+row_font(void)
 {
-	return TOP + i * (ROW_H + ROW_GAP);
+	return METRICS_FONT_SYSTEM_REGULAR_11;
+}
+
+/* a line of text: the font's line and a pixel above and below */
+static CGFloat
+text_height(void)
+{
+	return ceil([row_font() defaultLineHeightForFont]) + 2;
 }
 
 static CGFloat
-rows_height(NSUInteger n)
+bar_height(void)
 {
-	return TOP + n * ROW_H + (n > 0 ? n - 1 : 0) * ROW_GAP + BOTTOM;
+	return NSProgressIndicatorPreferredThickness;
 }
 
-/* the rows from the top down */
-@interface MailActivityView : NSView
+static CGFloat
+row_height(void)
+{
+	return PAD + text_height() + LINE_GAP + bar_height() + LINE_GAP + text_height() + PAD;
+}
+
+static NSString *
+count_text(NSUInteger n)
+{
+	static NSNumberFormatter *f;
+	if (f == nil) {
+		f = [[NSNumberFormatter alloc] init];
+		[f setNumberStyle: NSNumberFormatterDecimalStyle];
+	}
+	return [f stringFromNumber: [NSNumber numberWithUnsignedInteger: n]];
+}
+
+/* the rows from the top down, on the list's background, a hairline above every row but the first */
+@interface MailActivityList : NSView
 @end
 
-@implementation MailActivityView
+@implementation MailActivityList
 - (BOOL) isFlipped
 {
 	return YES;
 }
 
-/* a hairline between the accounts, as the lists of the time had */
 - (void) drawRect: (NSRect)r
 {
-	[[NSColor whiteColor] set];
+	[[NSColor controlBackgroundColor] set];
 	NSRectFill(r);
-	[[NSColor colorWithCalibratedWhite: 0.85 alpha: 1] set];
+	[[NSColor gridColor] set];
 	CGFloat y;
-	for (y = TOP + ROW_H + ROW_GAP / 2; y < NSHeight([self bounds]) - BOTTOM; y += ROW_H + ROW_GAP) {
-		NSRectFill(NSMakeRect(SIDE, floor(y), NSWidth([self bounds]) - 2 * SIDE, 1));
+	for (y = row_height(); y < NSHeight([self bounds]); y += row_height()) {
+		NSRectFill(NSMakeRect(0, y, NSWidth([self bounds]), 1));
 	}
 }
 @end
 
 static NSTextField *
-activity_label(NSView *v, NSRect f, NSFont *font)
+row_label(NSView *v, NSColor *color)
 {
-	NSTextField *t = [[[NSTextField alloc] initWithFrame: f] autorelease];
-	[t setFont: font];
+	NSTextField *t = [[[NSTextField alloc] initWithFrame: NSZeroRect] autorelease];
+	[t setFont: row_font()];
+	[t setTextColor: color];
 	[t setEditable: NO];
 	[t setSelectable: NO];
 	[t setBezeled: NO];
 	[t setBordered: NO];
 	[t setDrawsBackground: NO];
 	[t setAutoresizingMask: NSViewWidthSizable];
-	[[t cell] setLineBreakMode: NSLineBreakByTruncatingTail];
+	[[t cell] setLineBreakMode: NSLineBreakByTruncatingMiddle];
 	[v addSubview: t];
 	return t;
 }
 
-/* the small round stop button of a progress bar: a grey disc with a white cross, darker while pressed */
+/* the theme's stop image; drawn when a theme has none: a grey disc with a white cross */
 static NSImage *
-stop_image(BOOL pressed)
+stop_image(void)
 {
-	NSImage *img = [[[NSImage alloc] initWithSize: NSMakeSize(STOP_SIZE, STOP_SIZE)] autorelease];
+	NSImage *img = [NSImage imageNamed: @"GSStop"];
+	if (img != nil) {
+		return img;
+	}
+	img = [[[NSImage alloc] initWithSize: NSMakeSize(STOP_SIZE, STOP_SIZE)] autorelease];
 	[img lockFocus];
-	[[NSColor colorWithCalibratedWhite: pressed ? 0.35 : 0.55 alpha: 1] set];
+	[[NSColor colorWithCalibratedWhite: 0.55 alpha: 1] set];
 	[[NSBezierPath bezierPathWithOvalInRect: NSMakeRect(0.5, 0.5, STOP_SIZE - 1, STOP_SIZE - 1)] fill];
 	NSBezierPath *x = [NSBezierPath bezierPath];
 	CGFloat a = STOP_SIZE * 0.32, b = STOP_SIZE - a;
@@ -102,15 +129,24 @@ stop_image(BOOL pressed)
 		return nil;
 	}
 	rows = [[NSMutableArray alloc] init];
-	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, ACTIVITY_W, rows_height(1))
-	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask
+	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, ACTIVITY_W, row_height())
+	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask
 	    backing: NSBackingStoreBuffered defer: YES];
 	[panel setTitle: @"Activity"];
 	[panel setReleasedWhenClosed: NO];
 	[panel setHidesOnDeactivate: NO];
 	[panel setFloatingPanel: NO];
+	[panel setBecomesKeyOnlyIfNeeded: YES];
 	[panel setDelegate: self];
-	[panel setContentView: [[[MailActivityView alloc] initWithFrame: NSMakeRect(0, 0, ACTIVITY_W, rows_height(1))] autorelease]];
+	scroll = [[NSScrollView alloc] initWithFrame: NSMakeRect(0, 0, ACTIVITY_W, row_height())];
+	[scroll setBorderType: NSNoBorder];
+	[scroll setHasVerticalScroller: YES];
+	[scroll setAutohidesScrollers: YES];
+	[scroll setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
+	list = [[MailActivityList alloc] initWithFrame: NSMakeRect(0, 0, ACTIVITY_W, row_height())];
+	[list setAutoresizingMask: NSViewWidthSizable];
+	[scroll setDocumentView: list];
+	[panel setContentView: scroll];
 	[[NSNotificationCenter defaultCenter] addObserver: self selector: @selector(statusChanged:)
 	    name: MailStatusChanged object: nil];
 	return self;
@@ -121,115 +157,144 @@ stop_image(BOOL pressed)
 	[[NSNotificationCenter defaultCenter] removeObserver: self];
 	[panel setDelegate: nil];
 	[panel release];
+	[scroll release];
+	[list release];
 	[sessions release];
 	[rows release];
 	[super dealloc];
 }
 
-/* a row of views per account: its address, the bar, the line under it */
+/* the panel as high as its rows, up to four; its top stays where it was */
+- (void) fitPanel
+{
+	NSUInteger n = MAX((NSUInteger)1, [sessions count]);
+	CGFloat h = MIN(n, (NSUInteger)MAX_VISIBLE_ROWS) * row_height();
+	NSRect content = [panel contentRectForFrameRect: [panel frame]];
+	content.origin.y = NSMaxY(content) - h;
+	content.size.height = h;
+	content.size.width = ACTIVITY_W;
+	[panel setFrame: [panel frameRectForContentRect: content] display: NO];
+	[list setFrame: NSMakeRect(0, 0, [scroll contentSize].width, n * row_height())];
+}
+
+/* a row of views per account: the icon, the title, the bar and its stop button, the status */
 - (void) buildRows
 {
-	NSView *cv = [panel contentView];
-	NSEnumerator *e = [[[[cv subviews] copy] autorelease] objectEnumerator];
+	NSEnumerator *e = [[[[list subviews] copy] autorelease] objectEnumerator];
 	NSView *sub;
 	while ((sub = [e nextObject]) != nil) {
 		[sub removeFromSuperview];
 	}
 	[rows removeAllObjects];
-
-	NSUInteger n = MAX((NSUInteger)1, [sessions count]);
-	NSRect f = [panel frame];
-	NSRect content = [panel contentRectForFrameRect: f];
-	CGFloat w = NSWidth(content), h = rows_height(n);
-	/* the top stays where it was; the height is the rows' */
-	content.origin.y = NSMaxY(content) - h;
-	content.size.height = h;
-	[panel setFrame: [panel frameRectForContentRect: content] display: NO];
-	[panel setMinSize: [panel frameRectForContentRect: NSMakeRect(0, 0, 260, h)].size];
-	[panel setMaxSize: [panel frameRectForContentRect: NSMakeRect(0, 0, 2000, h)].size];
-
+	[self fitPanel];
+	CGFloat w = NSWidth([list frame]);
 	if ([sessions count] == 0) {
-		NSTextField *t = activity_label(cv, NSMakeRect(SIDE, TOP + (ROW_H - 18) / 2, w - 2 * SIDE, 18),
-		    METRICS_FONT_SYSTEM_REGULAR_13);
-		[t setStringValue: @"No accounts"];
+		NSTextField *t = row_label(list, [NSColor disabledControlTextColor]);
+		[t setFrame: NSMakeRect(SIDE, (row_height() - text_height()) / 2, w - 2 * SIDE, text_height())];
 		[t setAlignment: NSCenterTextAlignment];
-		[t setTextColor: [NSColor grayColor]];
+		[t setStringValue: @"No accounts"];
 		return;
 	}
+	CGFloat x = SIDE + ICON + ICON_GAP, tw = w - x - SIDE;
 	NSUInteger i;
 	for (i = 0; i < [sessions count]; i++) {
-		CGFloat top = row_top(i);
-		NSTextField *name = activity_label(cv, NSMakeRect(SIDE, top, w - 2 * SIDE, 18), METRICS_FONT_SYSTEM_BOLD_13);
+		CGFloat top = i * row_height();
+		NSImageView *icon = [[[NSImageView alloc] initWithFrame:
+		    NSMakeRect(SIDE, top + (row_height() - ICON) / 2, ICON, ICON)] autorelease];
+		[icon setImage: [NSApp applicationIconImage]];
+		[icon setImageScaling: NSImageScaleProportionallyUpOrDown];
+		[icon setEditable: NO];
+		[list addSubview: icon];
+		NSTextField *title = row_label(list, [NSColor controlTextColor]);
 		NSProgressIndicator *bar = [[[NSProgressIndicator alloc] initWithFrame:
-		    NSMakeRect(SIDE, top + 21, w - 2 * SIDE - STOP_SIZE - STOP_GAP, 12)] autorelease];
-		[bar setIndeterminate: YES];
+		    NSMakeRect(x, top + PAD + text_height() + LINE_GAP, tw - STOP_SIZE - STOP_GAP, bar_height())] autorelease];
 		[bar setStyle: NSProgressIndicatorBarStyle];
+		[bar setIndeterminate: YES];
+		[bar setMinValue: 0];
 		[bar setAutoresizingMask: NSViewWidthSizable];
-		[cv addSubview: bar];
-		NSButton *stop = [[[NSButton alloc] initWithFrame: NSMakeRect(w - SIDE - STOP_SIZE, top + 20, STOP_SIZE, STOP_SIZE)] autorelease];
+		[list addSubview: bar];
+		NSButton *stop = [[[NSButton alloc] initWithFrame: NSMakeRect(NSMaxX([bar frame]) + STOP_GAP,
+		    NSMidY([bar frame]) - STOP_SIZE / 2, STOP_SIZE, STOP_SIZE)] autorelease];
 		[stop setButtonType: NSMomentaryChangeButton];
 		[stop setBordered: NO];
 		[stop setImagePosition: NSImageOnly];
-		[stop setImage: stop_image(NO)];
-		[stop setAlternateImage: stop_image(YES)];
+		[stop setImage: stop_image()];
 		[stop setToolTip: @"Stop"];
 		[stop setTag: i];
 		[stop setTarget: self];
 		[stop setAction: @selector(stop:)];
 		[stop setAutoresizingMask: NSViewMinXMargin];
-		[cv addSubview: stop];
-		NSTextField *detail = activity_label(cv, NSMakeRect(SIDE, top + 36, w - 2 * SIDE, 16), METRICS_FONT_SYSTEM_REGULAR_11);
-		[rows addObject: [NSDictionary dictionaryWithObjectsAndKeys: name, @"name", bar, @"bar", stop, @"stop",
-		    detail, @"detail", nil]];
+		[list addSubview: stop];
+		NSTextField *status = row_label(list, [NSColor disabledControlTextColor]);
+		[rows addObject: [NSDictionary dictionaryWithObjectsAndKeys: title, @"title", bar, @"bar", stop, @"stop",
+		    status, @"status", nil]];
 	}
 	[self refresh];
 }
 
-/* what each account is doing; the bar moves only while it works */
+/* what each account is doing. While it works: what happens above the bar, the account and how far it got under
+ * it. Otherwise the account above and its state under, the two lines in the middle of the row. */
 - (void) refresh
 {
+	CGFloat x = SIDE + ICON + ICON_GAP, tw = NSWidth([list frame]) - x - SIDE;
 	NSUInteger i;
 	for (i = 0; i < [rows count] && i < [sessions count]; i++) {
 		MailSession *s = [sessions objectAtIndex: i];
 		NSDictionary *r = [rows objectAtIndex: i];
 		NSProgressIndicator *bar = [r objectForKey: @"bar"];
-		NSTextField *detail = [r objectForKey: @"detail"];
-		[[r objectForKey: @"name"] setStringValue: [[s account] email] ? [[s account] email] : @""];
+		NSButton *stop = [r objectForKey: @"stop"];
+		NSTextField *title = [r objectForKey: @"title"], *status = [r objectForKey: @"status"];
+		NSString *email = [[s account] email] ? [[s account] email] : @"";
 		BOOL busy = [s isBusy];
+		NSUInteger total = [s progressTotal];
+		BOOL counted = busy && [s progressWhat] != nil && total > 0;
 		[bar setHidden: !busy];
+		[stop setHidden: !busy];
 		/* once pressed, the work is ending: nothing more to stop */
-		[[r objectForKey: @"stop"] setHidden: !busy];
-		[[r objectForKey: @"stop"] setEnabled: busy && ![s wasStopped]];
-		if (busy) {
+		[stop setEnabled: busy && ![s wasStopped]];
+		if (counted) {
+			[bar stopAnimation: nil];
+			[bar setIndeterminate: NO];
+			[bar setMaxValue: total];
+			[bar setDoubleValue: MIN([s progressDone], total)];
+		} else if (busy) {
+			[bar setIndeterminate: YES];
 			[bar startAnimation: nil];
 		} else {
 			[bar stopAnimation: nil];
 		}
-		NSString *text;
-		NSColor *color = [NSColor colorWithCalibratedWhite: 0.40 alpha: 1];
-		if (busy) {
-			text = [s status] ? [s status] : @"Working…";
-		} else if ([s lastError]) {
-			text = [s lastError];
-			color = [NSColor colorWithCalibratedRed: 0.75 green: 0.10 blue: 0.10 alpha: 1];
-		} else if ([s wasStopped]) {
-			text = @"Stopped";
-		} else if ([s lastFinished]) {
-			text = [NSString stringWithFormat: @"Up to date, last checked %@", MailColumnDate([s lastFinished])];
+		NSString *head, *line;
+		NSColor *lineColor = [NSColor disabledControlTextColor];
+		if (counted) {
+			head = [s progressWhat];
+			line = [NSString stringWithFormat: @"%@ - %@ of %@ messages", email,
+			    count_text(MIN([s progressDone], total)), count_text(total)];
+		} else if (busy) {
+			head = [s status] ? [s status] : @"Working…";
+			line = email;
 		} else {
-			text = @"Waiting to check for mail";
+			head = email;
+			if ([s lastError]) {
+				line = [s lastError];
+				lineColor = [NSColor colorWithCalibratedRed: 0.75 green: 0.10 blue: 0.10 alpha: 1];
+			} else if ([s wasStopped]) {
+				line = @"Stopped";
+			} else if ([s lastFinished]) {
+				line = [NSString stringWithFormat: @"Up to date, last checked %@", MailColumnDate([s lastFinished])];
+			} else {
+				line = @"Waiting to check for mail";
+			}
 		}
-		/* while the bar is hidden, the name and the line under it sit in the middle of the row */
-		NSTextField *name = [r objectForKey: @"name"];
-		NSRect nf = [name frame], df = [detail frame];
-		nf.origin.y = row_top(i) + (busy ? 0 : 7);
-		df.origin.y = row_top(i) + (busy ? 36 : 29);
-		[name setFrame: nf];
-		[detail setFrame: df];
-		[detail setStringValue: text];
-		[detail setTextColor: color];
+		[title setStringValue: head];
+		[status setStringValue: line];
+		[status setTextColor: lineColor];
+		/* without the bar, the two lines sit in the middle of the row */
+		CGFloat top = i * row_height() + PAD + (busy ? 0 : (bar_height() + LINE_GAP) / 2);
+		[title setFrame: NSMakeRect(x, top, tw, text_height())];
+		[status setFrame: NSMakeRect(x, top + text_height() + LINE_GAP + (busy ? bar_height() + LINE_GAP : 0),
+		    tw, text_height())];
 	}
-	[[panel contentView] setNeedsDisplay: YES];
+	[list setNeedsDisplay: YES];
 }
 
 - (void) stop: (id)sender
