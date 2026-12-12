@@ -415,7 +415,7 @@ mailbox_icon(MailMailbox *m)
 	NSDictionary *sa = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 13], NSFontAttributeName,
 	    fg, NSForegroundColorAttributeName, nil];
 	/* in Drafts and Sent the recipients matter */
-	NSString *who = [msg isDraft] ? ([[msg to] length] ? [msg to] : @"Draft") : [msg sender];
+	NSString *who = [msg isDraft] ? ([[msg to] length] ? MailDisplayNames([msg to]) : @"Draft") : [msg sender];
 	[MailFittedString(who, sa, senderRight - left) drawAtPoint: NSMakePoint(left, line1)];
 
 	/* line 2: subject */
@@ -534,7 +534,7 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 	CGFloat inset = 4;
 	if ([column isEqualToString: MailSortFrom]) {
 		/* in Drafts and Sent the recipients matter */
-		text = recipients || [msg isDraft] ? ([[msg to] length] ? [msg to] : @"Draft") : [msg sender];
+		text = recipients || [msg isDraft] ? ([[msg to] length] ? MailDisplayNames([msg to]) : @"Draft") : [msg sender];
 		if (child) {
 			inset += 12;	/* a message of the opened conversation, under its newest */
 		}

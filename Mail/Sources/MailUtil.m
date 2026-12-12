@@ -288,6 +288,53 @@ MailAddressPart(NSString *s)
 	return [s stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
+NSString *
+MailFormatAddress(NSString *name, NSString *addr)
+{
+	name = [name stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	if ([name length] == 0) {
+		return addr;
+	}
+	if ([name rangeOfCharacterFromSet: [NSCharacterSet characterSetWithCharactersInString: @",;:\"<>()[]@\\"]].location
+	    != NSNotFound) {
+		name = [name stringByReplacingOccurrencesOfString: @"\\" withString: @"\\\\"];
+		name = [NSString stringWithFormat: @"\"%@\"", [name stringByReplacingOccurrencesOfString: @"\"" withString: @"\\\""]];
+	}
+	return [NSString stringWithFormat: @"%@ <%@>", name, addr];
+}
+
+/* the name in "Name <addr>", without its quotes; "" for a bare address */
+static NSString *
+name_part(NSString *s)
+{
+	NSRange lt = [s rangeOfString: @"<" options: NSBackwardsSearch];
+	if (lt.location == NSNotFound) {
+		return @"";
+	}
+	NSString *n = [[s substringToIndex: lt.location] stringByTrimmingCharactersInSet:
+	    [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	if ([n length] >= 2 && [n hasPrefix: @"\""] && [n hasSuffix: @"\""]) {
+		n = [n substringWithRange: NSMakeRange(1, [n length] - 2)];
+		/* what MailFormatAddress escaped */
+		n = [[n stringByReplacingOccurrencesOfString: @"\\\"" withString: @"\""]
+		    stringByReplacingOccurrencesOfString: @"\\\\" withString: @"\\"];
+	}
+	return n;
+}
+
+NSString *
+MailDisplayNames(NSString *list)
+{
+	NSMutableArray *r = [NSMutableArray array];
+	NSEnumerator *e = [MailSplitAddresses(list) objectEnumerator];
+	NSString *a;
+	while ((a = [e nextObject]) != nil) {
+		NSString *n = name_part(a);
+		[r addObject: [n length] ? n : MailAddressPart(a)];
+	}
+	return [r componentsJoinedByString: @", "];
+}
+
 NSArray *
 MailSplitAddresses(NSString *s)
 {

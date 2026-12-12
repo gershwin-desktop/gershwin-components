@@ -77,10 +77,8 @@ format_address(struct mailimap_address *a)
 		return nil;	/* group syntax markers */
 	addr = a->ad_host_name ? [NSString stringWithFormat: @"%s@%s", a->ad_mailbox_name, a->ad_host_name]
 	                       : [NSString stringWithUTF8String: a->ad_mailbox_name];
-	NSString *name = MailDecodeHeader(a->ad_personal_name);
-	if ([name length] == 0)
-		return addr;
-	return [NSString stringWithFormat: @"%@ <%@>", name, addr];
+	/* quoted where needed: these lists are split at their commas again (Reply All, Previous Recipients) */
+	return MailFormatAddress(MailDecodeHeader(a->ad_personal_name), addr);
 }
 
 static NSString *

@@ -57,6 +57,11 @@ NSData *MailMboxData(NSArray *raws, NSArray *senders, NSArray *dates);
 /* A mailto: URL (RFC 6068) as {To, Cc, Bcc, Subject, Body}: the address part and its ?query, decoded. */
 NSDictionary *MailParseMailto(NSString *url);
 
+/* "Name <addr>", the name quoted when it holds a comma or another character that would split or end it, or the
+ * bare address without a name. */
+NSString *MailFormatAddress(NSString *name, NSString *addr);
+/* The people of an address list as a list shows them: each one's name, else the address, joined by ", ". */
+NSString *MailDisplayNames(NSString *list);
 /* The address in "Name <addr>" or bare "addr". */
 NSString *MailAddressPart(NSString *s);
 /* Splits "a@b, \"Last, First\" <c@d>" into address strings, honouring quotes and angle brackets. */

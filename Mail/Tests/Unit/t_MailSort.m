@@ -65,6 +65,9 @@ main(void)
 	((MailMessageInfo *)[all objectAtIndex: 3])->size = 2048;
 	PASS_EQUAL(senders(MailSortedMessages(all, MailSortTo, YES)), @"Bob,dave,alice,carol",
 	    "recipients in any case, none first");
+	((MailMessageInfo *)[all objectAtIndex: 1])->to = [@"\"Mia, Ms\" <m@example.org>" retain];
+	PASS_EQUAL(senders(MailSortedMessages(all, MailSortTo, YES)), @"Bob,dave,alice,carol",
+	    "by the names shown, not a name's quotes");
 	PASS_EQUAL(senders(MailSortedMessages(all, MailSortSize, NO)), @"alice,carol,dave,Bob",
 	    "largest first, equal ones newest first");
 	PASS_EQUAL(senders(MailSortedMessages(all, MailSortSize, YES)), @"Bob,carol,dave,alice", "smallest first");

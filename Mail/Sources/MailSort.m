@@ -6,6 +6,7 @@
 
 /* MailSort: the orders of the message list's columns (see MailSort.h). */
 #import "MailSort.h"
+#import "MailUtil.h"
 
 NSString *const MailSortStatus = @"status";
 NSString *const MailSortFlag = @"flag";
@@ -75,7 +76,8 @@ MailSortedMessages(NSArray *msgs, NSString *key, BOOL ascending)
 		} else if ([key isEqualToString: MailSortSubject]) {
 			r = [MailSubjectForSorting([a subject]) compare: MailSubjectForSorting([b subject])];
 		} else if ([key isEqualToString: MailSortTo]) {
-			r = [([a to] ? [a to] : @"") caseInsensitiveCompare: ([b to] ? [b to] : @"")];
+			/* by what the column shows: the names, not a name's quotes */
+			r = [MailDisplayNames([a to]) caseInsensitiveCompare: MailDisplayNames([b to])];
 		} else if ([key isEqualToString: MailSortMailbox]) {
 			NSString *x = [[[MailStore sharedStore] mailboxWithID: [a mbid]] displayName];
 			NSString *y = [[[MailStore sharedStore] mailboxWithID: [b mbid]] displayName];
