@@ -2074,7 +2074,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		[self reloadMessages];
 	} else if ([key isEqualToString: @"MailPreferPlainText"] || [key isEqualToString: @"MailShowAllHeaders"] ||
 	    [key isEqualToString: @"MailMessageFontSize"] || [key isEqualToString: @"MailFixedWidthText"] ||
-	    [key isEqualToString: @"MailColorQuotes"]) {
+	    [key isEqualToString: @"MailColorQuotes"] || [key isEqualToString: @"MailSmartAddresses"]) {
 		[self showSelection];
 	} else if ([key isEqualToString: @"MailUnreadBold"]) {
 		[list reloadData];

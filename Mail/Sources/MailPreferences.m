@@ -369,6 +369,9 @@ fit_pane(NSView *v)
 	form_label(v, @"Messages:", y, 18);
 	plainBox = [self checkboxIn: v title: @"Prefer plain text to formatted text" y: y
 	    on: default_on(@"MailPreferPlainText") action: @selector(plainChanged:)];
+	y -= 18 + METRICS_SPACE_8;
+	[self checkboxIn: v title: @"Use Smart Addresses (names only in the header)" y: y
+	    on: default_on(@"MailSmartAddresses") action: @selector(smartAddressesChanged:)];
 	return v;
 }
 
@@ -848,6 +851,12 @@ fit_pane(NSView *v)
 {
 	[[NSUserDefaults standardUserDefaults] setBool: [unreadBoldBox state] == NSOnState forKey: @"MailUnreadBold"];
 	[self changed: @"MailUnreadBold"];
+}
+
+- (void) smartAddressesChanged: (id)sender
+{
+	[[NSUserDefaults standardUserDefaults] setBool: [sender state] == NSOnState forKey: @"MailSmartAddresses"];
+	[self changed: @"MailSmartAddresses"];
 }
 
 - (void) plainChanged: (id)sender

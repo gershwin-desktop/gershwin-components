@@ -712,14 +712,47 @@ header_label_width(void)
 - (void) setLabels: (NSArray *)l { ASSIGN(labels, [l count] ? l : nil); [self setNeedsDisplay: YES]; }
 - (void) setAttachmentSummary: (NSString *)s { ASSIGN(attachmentSummary, s); [self setNeedsDisplay: YES]; }
 
-/* the lines shown for a message: name, value, bold */
+/* Preferences > Viewing > Use Smart Addresses: the header names people (their address when they give no name), the
+ * addresses one click away in the line's menu */
+static BOOL
+smart_addresses(void)
+{
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	return [ud objectForKey: @"MailSmartAddresses"] == nil || [ud boolForKey: @"MailSmartAddresses"];
+}
+
+/* how one address of a header line is shown */
+static NSString *
+shown_address(NSString *a)
+{
+	if (!smart_addresses()) {
+		return a;
+	}
+	NSString *names = MailDisplayNames(a);
+	return [names length] ? names : a;
+}
+
+/* a header line of addresses: its label, the people as shown, no emphasis, and the addresses themselves */
+static NSArray *
+address_line(NSString *label, NSString *list)
+{
+	NSMutableArray *shown = [NSMutableArray array];
+	NSEnumerator *e = [MailSplitAddresses(list) objectEnumerator];
+	NSString *a;
+	while ((a = [e nextObject]) != nil) {
+		[shown addObject: shown_address(a)];
+	}
+	return [NSArray arrayWithObjects: label, [shown count] ? [shown componentsJoinedByString: @", "] : list, @"", list, nil];
+}
+
+/* the lines shown for a message: name, value, bold (and, for addresses, the list they show) */
 + (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary priority: (int)p
                    bcc: (NSString *)b
 {
 	NSMutableArray *lines = [NSMutableArray array];
 	NSString *from = [[m fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [m fromName], [m fromAddr]]
 	                                       : ([m fromAddr] ? [m fromAddr] : @"");
-	[lines addObject: [NSArray arrayWithObjects: @"From:", from, @"", nil]];
+	[lines addObject: address_line(@"From:", from)];
 	[lines addObject: [NSArray arrayWithObjects: @"Subject:", [[m subject] length] ? [m subject] : @"(no subject)", @"bold", nil]];
 	[lines addObject: [NSArray arrayWithObjects: @"Date:", MailLongDate([m date]), @"", nil]];
 	/* only when the sender gave one: most mail says nothing, and normal is not worth a line */
@@ -727,19 +760,19 @@ header_label_width(void)
 		[lines addObject: [NSArray arrayWithObjects: @"Priority:", p > 0 ? @"High" : @"Low", p > 0 ? @"bold" : @"", nil]];
 	}
 	if ([[m to] length]) {
-		[lines addObject: [NSArray arrayWithObjects: @"To:", [m to], @"", nil]];
+		[lines addObject: address_line(@"To:", [m to])];
 	}
 	if ([[m cc] length]) {
-		[lines addObject: [NSArray arrayWithObjects: @"Cc:", [m cc], @"", nil]];
+		[lines addObject: address_line(@"Cc:", [m cc])];
 	}
 	if ([b length]) {
-		[lines addObject: [NSArray arrayWithObjects: @"Bcc:", b, @"", nil]];
+		[lines addObject: address_line(@"Bcc:", b)];
 	}
 	/* where answers go, when that is not the sender (servers give the sender when the message names nobody) */
 	NSArray *rt = MailSplitAddresses([m replyTo] ? [m replyTo] : @"");
 	if ([rt count] > 1 || ([rt count] == 1 &&
 	    ![[MailAddressPart([rt objectAtIndex: 0]) lowercaseString] isEqualToString: [[m fromAddr] lowercaseString]])) {
-		[lines addObject: [NSArray arrayWithObjects: @"Reply-To:", [m replyTo], @"", nil]];
+		[lines addObject: address_line(@"Reply-To:", [m replyTo])];
 	}
 	if ([l count]) {	/* Gmail's labels */
 		[lines addObject: [NSArray arrayWithObjects: @"Labels:", [l componentsJoinedByString: @", "], @"", nil]];
@@ -771,10 +804,10 @@ header_label_width(void)
 		return nil;
 	}
 	NSDictionary *va = [NSDictionary dictionaryWithObject: [NSFont systemFontOfSize: 12] forKey: NSFontAttributeName];
-	NSEnumerator *e = [MailSplitAddresses([line objectAtIndex: 1]) objectEnumerator];
+	NSEnumerator *e = [MailSplitAddresses([line count] > 3 ? [line objectAtIndex: 3] : [line objectAtIndex: 1]) objectEnumerator];
 	NSString *a;
 	while ((a = [e nextObject]) != nil) {
-		x += [a sizeWithAttributes: va].width;
+		x += [shown_address(a) sizeWithAttributes: va].width;
 		if (p.x <= x) {
 			return a;
 		}

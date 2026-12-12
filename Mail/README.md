@@ -127,22 +127,22 @@ Otherwise, or to use other clients, set client IDs you register yourself
 
 Mail > Preferences has seven panes: General (how often every folder is
 checked, the sound new mail plays, what the dock icon counts, the folder
-attachments are saved to first, whether new mail shows on the desktop, how
-far back a mailbox is first fetched),
-Accounts, Rules, Fonts & Colors (the sizes of the list's and the message's
-text, a fixed-width font, colored quotes), Viewing (the layout,
-conversations, unread messages in bold, plain text), Composing (rich or
-plain text, the Undo Send delay, spelling as you type, a Bcc to yourself,
-quoting the message replied to, replying in its format) and Signatures (named signatures; a
-message starts with the one last chosen for its account).
-Every choice applies at once. Window > Activity shows what each account is doing, when it last
-checked and what went wrong.
+attachments are saved to first, whether new mail shows on the desktop, how far
+back a mailbox is first fetched), Accounts, Rules, Fonts & Colors (the sizes
+of the list's and the message's text, a fixed-width font, colored quotes),
+Viewing (the layout, conversations, unread messages in bold, plain text, Smart
+Addresses: names only in a message's header), Composing (rich or plain text,
+the Undo Send delay, spelling as you type, a Bcc to yourself, quoting the
+message replied to, replying in its format) and Signatures (named signatures,
+above or under the quoted text; a message starts with the one last chosen for
+its account). Every choice applies at once. Window > Activity shows what each
+account is doing, when it last checked and what went wrong.
 
 Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 `MailLayout` (`classic` or `widescreen`), `MailSortKey` and
 `MailSortAscending` (the list's order), `MailShowAllHeaders` (View > All
 Headers), `MailListFontSize` (12), `MailMessageFontSize` (13),
-`MailFixedWidthText`, `MailColorQuotes` (on), `MailHiddenColumns` (the
+`MailFixedWidthText`, `MailColorQuotes` (on), `MailSmartAddresses` (on), `MailHiddenColumns` (the
 columns View > Columns turned off; To, Mailbox and Size at first),
 `MailShowPriorityColumn` (off),
 `MailCheckInterval` (seconds,
