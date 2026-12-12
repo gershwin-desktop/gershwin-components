@@ -21,7 +21,8 @@ works with any IMAP and SMTP account.
   Trash or Archive (Mailbox > Use This Mailbox For),
   search with `from:`, `to:`, `subject:`, `has:attachment`, `is:unread`,
   `before:` and `after:` (a scope bar narrows it to all mailboxes or one, and
-  to the sender, recipients or subject), the classic or widescreen layout,
+  to the sender, recipients or subject; the words found are marked in the
+  message), the classic or widescreen layout,
   the mailbox list to hide (View > Hide Mailboxes), columns to choose in
   View > Columns (Priority among them: an exclamation mark for high, an
   arrow for low), all headers or the raw source, another text encoding for
