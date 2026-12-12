@@ -223,6 +223,9 @@ main(void)
 	    [cells substringWithRange: [[[truns objectAtIndex: 0] objectForKey: @"Range"] rangeValue]] != nil &&
 	    [[cells substringWithRange: [[[truns objectAtIndex: 0] objectForKey: @"Range"] rangeValue]] hasPrefix: @"Keyboard"],
 	    "and a run for the table, which the viewer lines up in columns");
+	NSString *lists = nil;
+	MailHTMLStyleRuns(@"<ol><li>Open</li><li>Read</li></ol><ol start=\"7\"><li>Seven</li></ol><ul><li>Dot</li></ul>", &lists);
+	PASS_EQUAL(lists, @"1. Open\n2. Read\n7. Seven\n\u2022 Dot", "ordered lists are numbered from their start, others get bullets");
 	END_SET("HTML emphasis");
 
 	START_SET("file names");

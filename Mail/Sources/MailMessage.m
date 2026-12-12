@@ -115,6 +115,29 @@ style_of(xmlNode *n, NSString **value)
 	return nil;
 }
 
+/* a list item's mark: its number in an ordered list (from the list's start), else a bullet */
+static NSString *
+list_marker(xmlNode *li)
+{
+	xmlNode *list = li->parent;
+	if (list == NULL || list->name == NULL || strcasecmp((const char *)list->name, "ol") != 0) {
+		return @"\u2022 ";
+	}
+	long number = 1;
+	xmlChar *start = xmlGetProp(list, (const xmlChar *)"start");
+	if (start != NULL) {
+		number = strtol((const char *)start, NULL, 10);
+		xmlFree(start);
+	}
+	xmlNode *s;
+	for (s = list->children; s != NULL && s != li; s = s->next) {
+		if (s->type == XML_ELEMENT_NODE && strcasecmp((const char *)s->name, "li") == 0) {
+			number++;
+		}
+	}
+	return [NSString stringWithFormat: @"%ld. ", number];
+}
+
 static void
 html_walk(xmlNode *n, NSMutableString *out, BOOL pre, NSMutableArray *runs)
 {
@@ -179,7 +202,7 @@ html_walk(xmlNode *n, NSMutableString *out, BOOL pre, NSMutableArray *runs)
 			newline(out, para ? 2 : 1, runs);
 		if (strcasecmp(name, "li") == 0) {
 			newline(out, 1, runs);
-			[out appendString: @"• "];
+			[out appendString: list_marker(n)];
 		}
 		if ((strcasecmp(name, "td") == 0 || strcasecmp(name, "th") == 0) && [out length] > 0 &&
 		    [out characterAtIndex: [out length] - 1] != '\n') {

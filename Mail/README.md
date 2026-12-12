@@ -35,8 +35,8 @@ works with any IMAP and SMTP account.
   too). A message opened in its own
   window has its own toolbar.
 - **HTML mail** is shown as text for now, keeping its headings, bold and
-  italic words, links, quotations and the columns of its tables; an HTML view will follow once the
-  desktop has a web view.
+  italic words, links, quotations, numbered lists and the columns of its
+  tables; an HTML view will follow once the desktop has a web view.
 - **Writing**: rich text (fonts, colors, lists, links, alignment), spelling
   as you type (the system spell checker), addresses completed from your mail
   (Window > Previous Recipients lists everyone you wrote to and takes people
