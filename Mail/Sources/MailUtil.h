@@ -49,6 +49,10 @@ NSString *MailScopedSearch(NSString *text, NSString *field);
  * ends and the "From " line dropped; ">From " lines lose one '>' (mboxrd). A file that does not start with "From " is
  * one message (an .eml). */
 NSArray *MailMboxMessages(NSData *mbox);
+/* raws (NSData messages) as an mbox file: each after a "From sender date" line (senders: bare addresses, dates:
+ * NSDate, both in raws' order; missing ones as MAILER-DAEMON and now), LF line ends, "From " lines quoted with '>'
+ * (mboxrd), an empty line after each */
+NSData *MailMboxData(NSArray *raws, NSArray *senders, NSArray *dates);
 
 /* A mailto: URL (RFC 6068) as {To, Cc, Bcc, Subject, Body}: the address part and its ?query, decoded. */
 NSDictionary *MailParseMailto(NSString *url);

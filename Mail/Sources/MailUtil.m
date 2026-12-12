@@ -6,6 +6,7 @@
 #include <libetpan/mailmime_decode.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 @interface MailBlockBox : NSObject
 {
@@ -668,5 +669,50 @@ MailMboxMessages(NSData *mbox)
 	}
 	mbox_finish(msgs, cur);
 	return msgs;
+}
+
+NSData *
+MailMboxData(NSArray *raws, NSArray *senders, NSArray *dates)
+{
+	NSMutableData *out = [NSMutableData data];
+	NSUInteger i;
+	for (i = 0; i < [raws count]; i++) {
+		NSString *sender = i < [senders count] ? [senders objectAtIndex: i] : nil;
+		NSDate *date = i < [dates count] ? [dates objectAtIndex: i] : nil;
+		if (![sender isKindOfClass: [NSString class]] || [sender length] == 0 ||
+		    [sender rangeOfCharacterFromSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]].location != NSNotFound) {
+			sender = @"MAILER-DAEMON";
+		}
+		if (![date isKindOfClass: [NSDate class]]) {
+			date = [NSDate date];
+		}
+		/* asctime's form, in UTC: "Sat Dec 12 01:02:03 2026" */
+		char when[32];
+		time_t t = (time_t)[date timeIntervalSince1970];
+		struct tm tm;
+		gmtime_r(&t, &tm);
+		strftime(when, sizeof(when), "%a %b %e %H:%M:%S %Y", &tm);
+		[out appendData: [[NSString stringWithFormat: @"From %@ %s\n", sender, when] dataUsingEncoding: NSUTF8StringEncoding]];
+
+		NSData *raw = [raws objectAtIndex: i];
+		const char *b = [raw bytes], *end = b + [raw length], *p = b;
+		while (p < end) {
+			const char *nl = memchr(p, '\n', (size_t)(end - p));
+			const char *le = nl ? nl : end;
+			const char *ce = le > p && le[-1] == '\r' ? le - 1 : le;
+			const char *q = p;
+			while (q < ce && *q == '>') {
+				q++;
+			}
+			if (ce - q >= 5 && memcmp(q, "From ", 5) == 0) {
+				[out appendBytes: ">" length: 1];
+			}
+			[out appendBytes: p length: (NSUInteger)(ce - p)];
+			[out appendBytes: "\n" length: 1];
+			p = nl ? nl + 1 : end;
+		}
+		[out appendBytes: "\n" length: 1];
+	}
+	return out;
 }
 

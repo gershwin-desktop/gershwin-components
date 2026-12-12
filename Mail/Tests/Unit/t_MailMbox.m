@@ -50,6 +50,18 @@ main(void)
 	PASS([MailMboxMessages(d("")) count] == 0, "an empty file has none");
 	PASS([MailMboxMessages(d("From a@b x\n\n")) count] == 0, "nor an mbox of empty messages");
 
+	NSArray *raws = [NSArray arrayWithObjects: d("Subject: a\r\n\r\nFrom here\r\n>From there\r\n"),
+	    d("Subject: b\n\nBody\n"), nil];
+	NSData *box = MailMboxData(raws, [NSArray arrayWithObjects: @"a@b", @"has space@x", nil],
+	    [NSArray arrayWithObject: [NSDate dateWithTimeIntervalSince1970: 0]]);
+	NSString *text = str(box);
+	PASS([text hasPrefix: @"From a@b Thu Jan  1 00:00:00 1970\nSubject: a\n\n>From here\n>>From there\n\nFrom MAILER-DAEMON "],
+	    "a From line before each, quoted From lines, LF, an empty line after each; no sender with spaces");
+	m = MailMboxMessages(box);
+	PASS([m count] == 2, "it reads back as two messages");
+	PASS_EQUAL(str([m objectAtIndex: 0]), @"Subject: a\r\n\r\nFrom here\r\n>From there\r\n", "the first as it was");
+	PASS_EQUAL(str([m objectAtIndex: 1]), @"Subject: b\r\n\r\nBody\r\n", "the second, in CRLF");
+
 	[pool release];
 	return 0;
 }

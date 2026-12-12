@@ -400,6 +400,7 @@ static NSString *volatile heartbeatMode;
 - (void) markAllRead: (id)s { [viewer markAllRead: s]; }
 - (void) eraseDeletedItems: (id)s { [viewer eraseDeletedItems: s]; }
 - (void) eraseJunkMail: (id)s { [viewer eraseJunkMail: s]; }
+- (void) exportMailbox: (id)s { [viewer exportMailbox: s]; }
 - (void) newMailbox: (id)s { [viewer newMailbox: s]; }
 - (void) importMailboxes: (id)s { [viewer importMailboxes: s]; }
 - (void) renameMailbox: (id)s { [viewer renameMailbox: s]; }
@@ -576,6 +577,8 @@ add_separator(NSMenu *m)
 	add_separator(m);
 	add_item(m, @"Erase Deleted Items…", @selector(eraseDeletedItems:), nil, self);
 	add_item(m, @"Erase Junk Mail…", @selector(eraseJunkMail:), nil, self);
+	add_separator(m);
+	add_item(m, @"Export Mailbox…", @selector(exportMailbox:), nil, self);
 	add_separator(m);
 	add_item(m, @"Save Search as Smart Mailbox…", @selector(saveSearch:), nil, self);
 	add_separator(m);

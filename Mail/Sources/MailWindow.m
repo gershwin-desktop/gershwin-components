@@ -1636,6 +1636,8 @@ sort_indicator(BOOL ascending)
 		return [self currentIsOwnFolder];
 	if (a == @selector(importMailboxes:))
 		return [sessions count] > 0;
+	if (a == @selector(exportMailbox:))
+		return current != nil && [messages count] > 0;
 	if (a == @selector(newMailbox:))
 		return [sessions count] > 0;
 	if (a == @selector(getOlderMessages:))
@@ -2495,6 +2497,49 @@ mbox_name(NSString *file)
 				    [[s account] email]);
 			}
 		}];
+	}
+}
+
+/* the shown mailbox as an mbox file, as far as its messages are on this computer: a real mailbox all of them,
+ * a smart or combined one what it lists */
+- (void) exportMailbox: (id)sender
+{
+	if (current == nil) {
+		return;
+	}
+	NSArray *msgs = [current isVirtual] || [current mbid] < 0 ? messages
+	    : [[MailStore sharedStore] messagesInMailbox: [current mbid] limit: 1000000];
+	NSMutableArray *raws = [NSMutableArray array], *senders = [NSMutableArray array], *dates = [NSMutableArray array];
+	NSEnumerator *e = [[[msgs reverseObjectEnumerator] allObjects] objectEnumerator];	/* oldest first, as mbox files are */
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil) {
+		NSData *raw = [self rawMessage: m];
+		if (raw == nil) {
+			continue;
+		}
+		[raws addObject: raw];
+		[senders addObject: [m fromAddr] ? [m fromAddr] : @""];
+		[dates addObject: [m date] ? [m date] : [NSDate date]];
+	}
+	if ([raws count] == 0) {
+		NSRunAlertPanel(@"Nothing to Export", @"There are no messages in “%@” on this computer.", @"OK", nil, nil,
+		    [current displayName]);
+		return;
+	}
+	NSSavePanel *sp = [NSSavePanel savePanel];
+	[sp setTitle: @"Export Mailbox"];
+	NSString *name = [[current displayName] stringByReplacingOccurrencesOfString: @"/" withString: @"-"];
+	if ([sp runModalForDirectory: nil file: [name stringByAppendingPathExtension: @"mbox"]] != NSOKButton) {
+		return;
+	}
+	if (![MailMboxData(raws, senders, dates) writeToFile: [sp filename] atomically: YES]) {
+		NSRunAlertPanel(@"Export Failed", @"“%@” could not be written.", @"OK", nil, nil, [sp filename]);
+		return;
+	}
+	MailSession *s = [current isVirtual] ? nil : [self currentSession];
+	if (s != nil && [s hasOlderMessagesIn: current]) {
+		NSRunAlertPanel(@"Mailbox Exported", @"%lu messages were exported. Older messages on the server were not: "
+		    @"use Get Older Messages to bring them here first.", @"OK", nil, nil, (unsigned long)[raws count]);
 	}
 }
 
