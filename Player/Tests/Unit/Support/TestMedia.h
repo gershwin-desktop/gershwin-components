@@ -15,6 +15,12 @@ NSString *TestMediaWriteSilentWAV(NSString *tag, NSTimeInterval seconds);
 NSString *TestMediaWriteTaggedWAV(NSString *tag, NSTimeInterval seconds,
                                   NSDictionary *info);
 
+/* Writes a YUV4MPEG video of the given size, frame count and rate (gray
+ * frames, no sound) to a unique temporary path and returns that path:
+ * FFmpeg reads it without an encoder.  The caller removes it. */
+NSString *TestMediaWriteY4M(NSString *tag, int width, int height,
+                            int frames, int rate);
+
 /* An http:// address on the loopback interface that takes the connection
  * and never answers, as a station that is slow to respond: unlike a
  * distant address, it neither fails early on a machine without a route

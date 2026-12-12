@@ -77,7 +77,19 @@
 - (float)fadeGain;
 - (void)setFadeGain:(float)gain;
 - (void)fadeToGain:(float)gain duration:(NSTimeInterval)duration;
+@optional
+/// The size in pixels the picture is shown at: frames are delivered no
+/// larger than fits into it (keeping their shape), so that a 4K stream in
+/// a window does not cost a 4K picture per frame.  Zero: the video's own.
+- (void)setVideoOutputSize:(NSSize)size;
 @end
+
+/// The size a frame of videoWidth x videoHeight is delivered at to fit
+/// into boxWidth x boxHeight: its shape kept, never larger than the video.
+/// A box of zero (or one the video fits into) gives the video's own size.
+void StreamPlayerVideoOutputSize(int videoWidth, int videoHeight,
+                                 int boxWidth, int boxHeight,
+                                 int *outWidth, int *outHeight);
 
 /**
  * Plays audio and video from files and network streams with FFmpeg, sound
@@ -104,7 +116,13 @@
     int _videoStreamIndex;
     void *_videoCodecCtx;  // AVCodecContext *
     void *_videoFrame;     // AVFrame *
-    void *_swsCtx;         // SwsContext *
+    void *_swsCtx;         // SwsContext *, made for the size delivered
+    // Set from the main thread, read by the playback thread
+    atomic_int _videoBoxWidth;
+    atomic_int _videoBoxHeight;
+    // Playback thread: the size frames are delivered at
+    int _outWidth;
+    int _outHeight;
     uint8_t *_rgbBuffer;
     int _rgbBufferSize;
     int _rgbLinesize;

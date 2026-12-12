@@ -136,6 +136,48 @@
 }
 @end
 
+/* The size of the frames delivered */
+@interface FrameRecorder : NSObject <StreamPlayerDelegate>
+{
+@public
+  volatile int frames;
+  int width;
+  int height;
+  NSUInteger bytes;
+}
+@end
+
+@implementation FrameRecorder
+- (void)streamPlayer:(StreamPlayer *)player didDecodeVideoFrameData:(NSData *)rgbaData
+              width:(int)w height:(int)h
+{
+  frames++;
+  width = w;
+  height = h;
+  bytes = [rgbaData length];
+}
+@end
+
+/* Plays the video until a frame came, and returns the recorder */
+static FrameRecorder *firstFrameOf(NSString *path, NSSize box)
+{
+  StreamPlayer *sp = [[[StreamPlayer alloc] init] autorelease];
+  FrameRecorder *rec = [[FrameRecorder new] autorelease];
+  [sp setDelegate: rec];
+  if (box.width > 0)
+    {
+      [sp setVideoOutputSize: box];
+    }
+  if ([sp openURL: path error: NULL])
+    {
+      [sp play];
+      TestMediaWaitFor(5.0, ^{ return (BOOL)(rec->frames > 0); });
+    }
+  [sp close];
+  [sp setDelegate: nil];
+  return rec;
+}
+
 /* One HTTP client served from a thread of its own: the first part of the
  * body at once, the rest after a stall, as a network stream that runs dry */
 typedef struct {
@@ -480,6 +522,44 @@ int main(void)
          "once removed it is no longer called (%d)", sp->lastSample);
     [sp close];
   END_SET("an audio processor")
+
+  START_SET("the size frames are delivered at")
+    int w, h;
+    StreamPlayerVideoOutputSize(3840, 2160, 0, 0, &w, &h);
+    PASS(w == 3840 && h == 2160, "without a size, the video's own (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(3840, 2160, 1280, 720, &w, &h);
+    PASS(w == 1280 && h == 720, "4K into 720p fits exactly (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(3840, 2160, 1000, 1000, &w, &h);
+    PASS(w == 1000 && h == 563, "a box of another shape keeps the video's (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(3840, 2160, 3000, 400, &w, &h);
+    PASS(w == 711 && h == 400, "a wide box is fitted by its height (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(640, 360, 1920, 1080, &w, &h);
+    PASS(w == 640 && h == 360, "a small video is not made larger (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(640, 360, 1920, 200, &w, &h);
+    PASS(w == 356 && h == 200, "but is made smaller where the box is (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(4000, 2, 100, 100, &w, &h);
+    PASS(w == 100 && h == 1, "a frame never shrinks to nothing (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(0, 0, 100, 100, &w, &h);
+    PASS(w == 0 && h == 0, "no video, no frame (%dx%d)", w, h);
+  END_SET("the size frames are delivered at")
+
+  START_SET("frames are delivered at the size they are shown at")
+    NSString *video = TestMediaWriteY4M(@"spvideo", 640, 360, 30, 30);
+    FrameRecorder *rec;
+    PASS(video != nil, "a video is written");
+    rec = firstFrameOf(video, NSZeroSize);
+    PASS(rec->frames > 0 && rec->width == 640 && rec->height == 360
+         && rec->bytes == (NSUInteger)640 * 360 * 4,
+         "without a size, at the video's own (%dx%d)", rec->width, rec->height);
+    rec = firstFrameOf(video, NSMakeSize(320, 320));
+    PASS(rec->frames > 0 && rec->width == 320 && rec->height == 180
+         && rec->bytes == (NSUInteger)320 * 180 * 4,
+         "in a smaller view, scaled down to fit it (%dx%d)", rec->width, rec->height);
+    rec = firstFrameOf(video, NSMakeSize(1920, 1080));
+    PASS(rec->frames > 0 && rec->width == 640 && rec->height == 360,
+         "in a larger view, at the video's own (%dx%d)", rec->width, rec->height);
+    [[NSFileManager defaultManager] removeItemAtPath: video error: NULL];
+  END_SET("frames are delivered at the size they are shown at")
 
   [[NSFileManager defaultManager] removeItemAtPath: wav error: NULL];
   [[NSFileManager defaultManager] removeItemAtPath: shortWav error: NULL];

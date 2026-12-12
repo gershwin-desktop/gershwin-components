@@ -293,6 +293,13 @@ static NSString *const kStateStopped = @"stopped";
     return [self hasOpenMedia] && [_media hasVideo];
 }
 
+- (void)setVideoOutputSize:(NSSize)size
+{
+    if ([_media respondsToSelector:@selector(setVideoOutputSize:)]) {
+        [_media setVideoOutputSize:size];
+    }
+}
+
 - (BOOL)canPlay
 {
     return [[self playlist] count] > 0;

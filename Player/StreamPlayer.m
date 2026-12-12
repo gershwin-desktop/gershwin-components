@@ -13,6 +13,7 @@
 #include <libswresample/swresample.h>
 #include <libavutil/opt.h>
 #include <libavutil/imgutils.h>
+#include <math.h>
 #include <libswscale/swscale.h>
 
 // How far decoding may run ahead of the wall clock.  Keeps the position
@@ -63,6 +64,21 @@ static NSError *streamError(NSInteger code, NSString *description)
 @interface StreamPlayer ()
 - (void)postToMain:(SEL)selector object:(id)object generation:(NSUInteger)generation;
 @end
+
+void StreamPlayerVideoOutputSize(int videoWidth, int videoHeight,
+                                 int boxWidth, int boxHeight,
+                                 int *outWidth, int *outHeight)
+{
+    *outWidth = MAX(0, videoWidth);
+    *outHeight = MAX(0, videoHeight);
+    if (videoWidth <= 0 || videoHeight <= 0 || boxWidth <= 0 || boxHeight <= 0
+        || (boxWidth >= videoWidth && boxHeight >= videoHeight)) {
+        return;
+    }
+    double scale = MIN((double)boxWidth / videoWidth, (double)boxHeight / videoHeight);
+    *outWidth = MAX(1, (int)lround(videoWidth * scale));
+    *outHeight = MAX(1, (int)lround(videoHeight * scale));
+}
 
 @implementation StreamPlayer
 
@@ -486,25 +502,13 @@ static int interruptCallback(void *opaque)
         avcodec_free_context(&ctx);
         return;
     }
-    // GNUstep draws 32-bit RGBA more reliably than 24-bit RGB
-    struct SwsContext *sws = sws_getContext(par->width, par->height, ctx->pix_fmt,
-                                            par->width, par->height, AV_PIX_FMT_RGBA,
-                                            SWS_BILINEAR, NULL, NULL, NULL);
-    if (!sws) {
-        NSLog(@"[StreamPlayer] cannot set up the video scaler");
-        avcodec_free_context(&ctx);
-        return;
-    }
-
     _videoStreamIndex = index;
     _videoCodecCtx = ctx;
-    _swsCtx = sws;
     _videoWidth = par->width;
     _videoHeight = par->height;
     _videoTimeBase = av_q2d(stream->time_base);
-    _rgbLinesize = _videoWidth * 4;
-    _rgbBufferSize = av_image_get_buffer_size(AV_PIX_FMT_RGBA, _videoWidth, _videoHeight, 1);
-    _rgbBuffer = av_malloc(_rgbBufferSize);
+    // The scaler and the picture buffer are made for the first frame, at
+    // the size it is shown at
     _videoFrame = av_frame_alloc();
     _hasVideo = YES;
 }
@@ -698,6 +702,8 @@ static int interruptCallback(void *opaque)
 
     _rgbBufferSize = 0;
     _rgbLinesize = 0;
+    _outWidth = 0;
+    _outHeight = 0;
     _audioStreamIndex = -1;
     _videoStreamIndex = -1;
     _hasVideo = NO;
@@ -1089,17 +1095,65 @@ static int interruptCallback(void *opaque)
         || ![_delegate respondsToSelector:@selector(streamPlayer:didDecodeVideoFrameData:width:height:)]) {
         return;
     }
+    if (![self prepareScalerForFrame:frame]) {
+        return;
+    }
     uint8_t *dstData[1] = { _rgbBuffer };
     int dstLinesize[1] = { _rgbLinesize };
     sws_scale((struct SwsContext *)_swsCtx,
               (const uint8_t *const *)frame->data, frame->linesize,
-              0, _videoHeight, dstData, dstLinesize);
+              0, frame->height, dstData, dstLinesize);
 
     NSData *data = [NSData dataWithBytes:_rgbBuffer length:_rgbBufferSize];
-    NSArray *payload = @[data, @(_videoWidth), @(_videoHeight)];
+    NSArray *payload = @[data, @(_outWidth), @(_outHeight)];
     _framePending = YES;
     [self postToMain:@selector(mainDidDecodeVideoFrame:) object:payload
           generation:_threadGeneration];
+}
+
+// Converts straight to the size the picture is shown at: scaling a 4K
+// frame down here, on the playback thread, is far cheaper than handing a
+// 4K picture to the main thread to copy and scale there for every frame.
+- (BOOL)prepareScalerForFrame:(AVFrame *)frame
+{
+    int outWidth = 0;
+    int outHeight = 0;
+    StreamPlayerVideoOutputSize(frame->width, frame->height,
+                                atomic_load(&_videoBoxWidth),
+                                atomic_load(&_videoBoxHeight),
+                                &outWidth, &outHeight);
+    if (outWidth <= 0 || outHeight <= 0) {
+        return NO;
+    }
+    // GNUstep draws 32-bit RGBA more reliably than 24-bit RGB
+    struct SwsContext *sws = sws_getCachedContext((struct SwsContext *)_swsCtx,
+        frame->width, frame->height, (enum AVPixelFormat)frame->format,
+        outWidth, outHeight, AV_PIX_FMT_RGBA, SWS_BILINEAR, NULL, NULL, NULL);
+    if (!sws) {
+        NSLog(@"[StreamPlayer] cannot set up the video scaler");
+        return NO;
+    }
+    _swsCtx = sws;
+    if (outWidth != _outWidth || outHeight != _outHeight || !_rgbBuffer) {
+        int size = av_image_get_buffer_size(AV_PIX_FMT_RGBA, outWidth, outHeight, 1);
+        uint8_t *buffer = size > 0 ? av_malloc(size) : NULL;
+        if (!buffer) {
+            return NO;
+        }
+        av_free(_rgbBuffer);
+        _rgbBuffer = buffer;
+        _rgbBufferSize = size;
+        _rgbLinesize = outWidth * 4;
+        _outWidth = outWidth;
+        _outHeight = outHeight;
+    }
+    return YES;
+}
+
+- (void)setVideoOutputSize:(NSSize)size
+{
+    atomic_store(&_videoBoxWidth, (int)MAX(0.0, floor(size.width)));
+    atomic_store(&_videoBoxHeight, (int)MAX(0.0, floor(size.height)));
 }
 
 - (void)drainDecoders
