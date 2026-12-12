@@ -49,6 +49,7 @@ static int get_primary_ip(char *buf, size_t buflen)
 @interface GSServiceDiscoveryManager (Private)
 - (NSString *)getHostname;
 - (NSData *)txtRecordDataFromDictionary:(NSDictionary *)dict;
+- (NSDictionary *)txtDictionaryOfService:(NSNetService *)service;
 @end
 
 /* The publishers outlive this process.  A descriptor they inherit - the
@@ -195,7 +196,8 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
         if ([service isKindOfClass:[NSNetService class]]) {
             NSNetService *netService = (NSNetService *)service;
             NSInteger port = [netService port];
-            NSDictionary *txtDict = nil; // TODO: Extract from current service if needed
+            // the TXT record goes with the service under its new name
+            NSDictionary *txtDict = [self txtDictionaryOfService:netService];
 
             // Stop and re-announce with new name
             [self unannounceService:serviceType];
@@ -273,6 +275,18 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
     }
 
     return @"localhost";
+}
+
+// The TXT record a service was announced with, as the dictionary
+// announceService:port:txtRecord: takes, or nil when it has none.
+- (NSDictionary *)txtDictionaryOfService:(NSNetService *)service
+{
+    NSData *data = [service TXTRecordData];
+    if ([data length] == 0) {
+        return nil;
+    }
+    NSDictionary *dict = [NSNetService dictionaryFromTXTRecordData:data];
+    return [dict count] ? dict : nil;
 }
 
 - (NSData *)txtRecordDataFromDictionary:(NSDictionary *)dict
@@ -573,6 +587,11 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
             NSNetService *netService = (NSNetService *)service;
             [serviceInfo setObject:[NSNumber numberWithInt:[netService port]] forKey:@"port"];
             [serviceInfo setObject:[self serviceTypeString:[serviceKey intValue]] forKey:@"type"];
+            // so a restored service is announced as it was
+            NSData *txt = [netService TXTRecordData];
+            if ([txt length]) {
+                [serviceInfo setObject:txt forKey:@"txt"];
+            }
         }
 
         // Also persist the PID of the standalone background publisher so stale
@@ -634,8 +653,13 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
             NSDebugLog(@"GSServiceDiscoveryManager: Restoring service type %d on port %ld",
                   serviceType, (long)port);
 
-            // Re-announce the service
-            [self announceService:serviceType port:port txtRecord:nil];
+            // Re-announce the service, with the TXT record it had
+            NSData *txt = [serviceInfo objectForKey:@"txt"];
+            NSDictionary *txtDict = nil;
+            if ([txt isKindOfClass:[NSData class]] && [txt length]) {
+                txtDict = [NSNetService dictionaryFromTXTRecordData:txt];
+            }
+            [self announceService:serviceType port:port txtRecord:[txtDict count] ? txtDict : nil];
         }
     }
 
