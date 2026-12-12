@@ -385,6 +385,7 @@ static NSString *volatile heartbeatMode;
 - (void) editDraft: (id)s { [viewer editDraft: s]; }
 - (void) sendAgain: (id)s { [viewer sendAgain: s]; }
 - (void) moveTo: (id)s { [viewer moveTo: s]; }
+- (void) moveAgain: (id)s { [viewer moveAgain: s]; }
 - (void) applyRules: (id)s { [viewer applyRules: s]; }
 - (void) showSource: (id)s { [viewer showSource: s]; }
 - (void) sendNow: (id)s { [viewer sendNow: s]; }
@@ -433,7 +434,8 @@ static NSString *volatile heartbeatMode;
 	    a == @selector(printMessage:) || a == @selector(saveMessageAs:) || a == @selector(saveAttachments:)))
 		return [mw validateAction: a];
 
-	if ((a == @selector(toggleMute:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:)) && viewer != nil)
+	if ((a == @selector(toggleMute:) || a == @selector(toggleBlock:) || a == @selector(snooze:) || a == @selector(labelAs:) ||
+	    a == @selector(moveAgain:)) && viewer != nil)
 		return [viewer validateMenuItem: i];
 	if (a == @selector(toggleConversations:)) {
 		[i setState: [MailWindow organizesByConversation] ? NSOnState : NSOffState];
@@ -667,6 +669,7 @@ add_separator(NSMenu *m)
 	add_item_mods(m, @"Archive", @selector(archive:), @"a", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_item(m, @"Move to Trash", @selector(deleteMessages:), nil, self);
 	add_item(m, @"Move To…", @selector(moveTo:), @"M", self);
+	add_item_mods(m, @"Move Again", @selector(moveAgain:), @"t", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_item(m, @"Copy To…", @selector(labelAs:), nil, self);
 	add_item_mods(m, @"Apply Rules", @selector(applyRules:), @"l", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_separator(m);

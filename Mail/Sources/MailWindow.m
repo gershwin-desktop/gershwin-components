@@ -1964,6 +1964,11 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 - (BOOL) validateMenuItem: (NSMenuItem *)item
 {
 	MailMessageInfo *m = [self selectedMessage];
+	if ([item action] == @selector(moveAgain:)) {
+		MailMailbox *dest = [self moveAgainDestination];
+		[item setTitle: dest ? [NSString stringWithFormat: @"Move Again to %@", [dest displayName]] : @"Move Again"];
+		return dest != nil && [[self selectedMessages] count] > 0;
+	}
 	if ([item action] == @selector(setTextEncoding:)) {
 		NSString *chosen = m != nil && [m rowid] == encodingRowid && textEncoding ? textEncoding : @"";
 		[item setState: [chosen isEqualToString: [item representedObject]] ? NSOnState : NSOffState];
@@ -2291,6 +2296,9 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 /* moves the account's messages to dest and remembers how to bring them back (by Message-ID, per source mailbox) */
 - (void) move: (NSArray *)mine of: (MailSession *)s to: (MailMailbox *)dest action: (NSString *)name
 {
+	if ([name isEqualToString: @"Move"]) {
+		lastMoveMbid = [dest mbid];
+	}
 	NSMutableDictionary *bySource = [NSMutableDictionary dictionary];
 	NSEnumerator *e = [mine objectEnumerator];
 	MailMessageInfo *m;
@@ -2419,6 +2427,28 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	    : @"Move the %lu messages to:", n], boxes, @"Move");
 	if (dest != nil)
 		[self removeSelectedThen: ^(NSArray *msgs) { [self move: msgs of: s to: dest action: @"Move"]; }];
+}
+
+/* Message > Move Again: the mailbox of the last Move To or drag, for the messages chosen now in the same account */
+- (MailMailbox *) moveAgainDestination
+{
+	MailMailbox *dest = lastMoveMbid ? [[MailStore sharedStore] mailboxWithID: lastMoveMbid] : nil;
+	MailSession *s = [self sessionOfSelection];
+	if (dest == nil || s == nil || ![[dest account] isEqualToString: [[s account] identifier]] ||
+	    [dest mbid] == [current mbid]) {
+		return nil;
+	}
+	return dest;
+}
+
+- (void) moveAgain: (id)sender
+{
+	MailMailbox *dest = [self moveAgainDestination];
+	MailSession *s = [self sessionOfSelection];
+	if (dest == nil || [[self selectedMessages] count] == 0) {
+		return;
+	}
+	[self removeSelectedThen: ^(NSArray *msgs) { [self move: msgs of: s to: dest action: @"Move"]; }];
 }
 
 /* the message as it came, in a window of its own */

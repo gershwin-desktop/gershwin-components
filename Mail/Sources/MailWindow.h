@@ -21,6 +21,7 @@
 	MailParsedMessage *parsed;	/* the shown message's body */
 	NSString *textEncoding;		/* View > Text Encoding for the message encodingRowid; nil: as it says */
 	long long encodingRowid;
+	long long lastMoveMbid;		/* where Move To or a drag last moved messages: Message > Move Again */
 	BOOL syncingSelection;
 	unsigned showGeneration;
 	SEL pendingAction;	/* chosen from a right click menu before the message was read; done once it is */
@@ -77,6 +78,7 @@
 - (void) toggleConversations: (id)sender;
 - (void) editDraft: (id)sender;
 - (void) moveTo: (id)sender;
+- (void) moveAgain: (id)sender;
 - (void) markJunk: (id)sender;
 - (void) applyRules: (id)sender;
 - (void) showSource: (id)sender;
