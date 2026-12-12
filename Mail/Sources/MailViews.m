@@ -465,6 +465,15 @@ mailbox_icon(MailMailbox *m)
 		    operation: NSCompositeSourceOver fraction: 0.8 respectFlipped: YES hints: nil];
 		senderRight -= 18;
 	}
+	if ([msg priority] != 0) {	/* the marks of the Priority column: high an exclamation mark, low an arrow */
+		NSDictionary *pa = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 12], NSFontAttributeName,
+		    selected ? [NSColor whiteColor] : [NSColor colorWithCalibratedWhite: [msg priority] > 0 ? 0.2 : 0.5 alpha: 1],
+		    NSForegroundColorAttributeName, nil];
+		NSString *mark = [msg priority] > 0 ? @"!" : @"\u2193";
+		NSSize ms = [mark sizeWithAttributes: pa];
+		[mark drawAtPoint: NSMakePoint(senderRight - ms.width - 1, line1) withAttributes: pa];
+		senderRight -= ms.width + 8;
+	}
 	NSDictionary *sa = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 13], NSFontAttributeName,
 	    fg, NSForegroundColorAttributeName, nil];
 	/* in Drafts and Sent the recipients matter */
