@@ -131,7 +131,8 @@ attachments are saved to first, whether new mail shows on the desktop, how far
 back a mailbox is first fetched), Accounts, Rules, Fonts & Colors (the sizes
 of the list's and the message's text, a fixed-width font, colored quotes),
 Viewing (the layout, conversations, unread messages in bold, plain text, Smart
-Addresses: names only in a message's header), Composing (rich or plain text,
+Addresses: names only in a message's header, the address when you point at
+one), Composing (rich or plain text,
 the Undo Send delay, spelling as you type, a Bcc to yourself, quoting the
 message replied to, replying in its format) and Signatures (named signatures,
 above or under the quoted text; a message starts with the one last chosen for

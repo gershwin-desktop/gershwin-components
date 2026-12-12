@@ -660,6 +660,7 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 	NSString *attachmentSummary;
 	int priority;
 	NSString *bcc;	/* a message one sent keeps its Bcc in the Sent copy (and a draft in Drafts) */
+	BOOL tipsDirty;	/* the address tooltips are laid out again at the next drawing */
 }
 - (void) setMessage: (MailMessageInfo *)m;
 - (void) setLabels: (NSArray *)l;
@@ -706,11 +707,50 @@ header_label_width(void)
 
 - (BOOL) isFlipped { return YES; }
 - (void) dealloc { [msg release]; [labels release]; [attachmentSummary release]; [bcc release]; [super dealloc]; }
+- (void) setNeedsDisplay: (BOOL)flag { if (flag) { tipsDirty = YES; } [super setNeedsDisplay: flag]; }
+- (void) setFrameSize: (NSSize)s { tipsDirty = YES; [super setFrameSize: s]; }
 - (void) setMessage: (MailMessageInfo *)m { ASSIGN(msg, m); DESTROY(labels); DESTROY(bcc); priority = 0; [self setNeedsDisplay: YES]; }
 - (void) setPriority: (int)p { priority = p; [self setNeedsDisplay: YES]; }
 - (void) setBcc: (NSString *)b { ASSIGN(bcc, [b length] ? b : nil); [self setNeedsDisplay: YES]; }
 - (void) setLabels: (NSArray *)l { ASSIGN(labels, [l count] ? l : nil); [self setNeedsDisplay: YES]; }
 - (void) setAttachmentSummary: (NSString *)s { ASSIGN(attachmentSummary, s); [self setNeedsDisplay: YES]; }
+
+/* with Smart Addresses, pointing at a name shows the address it stands for: a tooltip over each name, measured as
+ * -drawRect: draws them */
+- (void) layOutAddressTips
+{
+	tipsDirty = NO;
+	[self removeAllToolTips];
+	if (msg == nil || !smart_addresses()) {
+		return;
+	}
+	NSDictionary *va = [NSDictionary dictionaryWithObject: [NSFont systemFontOfSize: 12] forKey: NSFontAttributeName];
+	CGFloat left = 16 + header_label_width() + 6, comma = [@", " sizeWithAttributes: va].width;
+	NSArray *lines = [MailHeaderView linesFor: msg labels: labels attachments: attachmentSummary priority: priority bcc: bcc];
+	NSUInteger row;
+	for (row = 0; row < [lines count]; row++) {
+		NSArray *line = [lines objectAtIndex: row];
+		if ([line count] < 4) {
+			continue;
+		}
+		CGFloat x = left;
+		NSEnumerator *e = [MailSplitAddresses([line objectAtIndex: 3]) objectEnumerator];
+		NSString *a;
+		while ((a = [e nextObject]) != nil) {
+			CGFloat w = [shown_address(a) sizeWithAttributes: va].width;
+			if (![shown_address(a) isEqualToString: a]) {
+				[self addToolTipRect: NSMakeRect(x, HEADER_TOP + row * HEADER_LINE, w, HEADER_LINE) owner: self userData: NULL];
+			}
+			x += w + comma;
+		}
+	}
+}
+
+- (NSString *) view: (NSView *)v stringForToolTip: (NSToolTipTag)tag point: (NSPoint)p userData: (void *)data
+{
+	NSString *a = [self addressAt: p];
+	return a ? MailAddressPart(a) : nil;
+}
 
 /* Preferences > Viewing > Use Smart Addresses: the header names people (their address when they give no name), the
  * addresses one click away in the line's menu */
@@ -851,6 +891,9 @@ address_line(NSString *label, NSString *list)
 	NSRectFill(r);
 	[[NSColor colorWithCalibratedWhite: 0.80 alpha: 1] set];
 	NSRectFill(NSMakeRect(0, NSMaxY(b) - 1, NSWidth(b), 1));
+	if (tipsDirty) {
+		[self layOutAddressTips];
+	}
 	if (msg == nil)
 		return;
 
