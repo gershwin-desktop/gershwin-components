@@ -82,6 +82,7 @@ NSFont *MailMessageFont(void);
 	MailParsedMessage *shown;	/* for Unsubscribe and Show Raw Source */
 	NSArray *labelsShown;		/* Gmail's */
 	int priorityShown;		/* the message's X-Priority or Importance, a line in the header when not normal */
+	NSString *bccShown;		/* the Bcc of a message one sent, a line in the header */
 }
 - (void) showNothing: (NSString *)why;
 - (NSString *) selectedText;	/* what is chosen in the message's text, nil when nothing is */		/* "No Message Selected", "3 messages selected" */

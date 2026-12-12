@@ -1430,7 +1430,8 @@ MailClearDockBadge(void)
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
 		NSString *err = nil;
-		BOOL ok = MailSendMessage(account, raw, rcpts, &err);
+		/* the recipients get it without the Bcc; the Sent copy keeps it, so one sees whom one copied */
+		BOOL ok = MailSendMessage(account, MailMessageWithoutBcc(raw), rcpts, &err);
 		[err retain];
 		[self end: nil];
 		MailRunOnMain(^{

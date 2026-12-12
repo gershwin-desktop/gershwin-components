@@ -946,6 +946,44 @@ MailMessageWithPriority(NSData *raw, int priority)
 	return out;
 }
 
+NSData *
+MailMessageWithoutBcc(NSData *raw)
+{
+	if (raw == nil) {
+		return nil;
+	}
+	const char *b = [raw bytes];
+	NSUInteger n = [raw length], i = 0;
+	NSMutableData *out = nil;
+	BOOL skipping = NO;
+	/* the header block only: line by line up to the first empty line, a folded line belonging to the field above */
+	while (i < n) {
+		NSUInteger end = i;
+		while (end < n && b[end] != '\n') {
+			end++;
+		}
+		NSUInteger next = end < n ? end + 1 : n;
+		BOOL empty = end == i || (end == i + 1 && b[i] == '\r');
+		if (empty) {
+			if (out != nil) {
+				[out appendBytes: b + i length: n - i];
+			}
+			break;
+		}
+		BOOL folded = b[i] == ' ' || b[i] == '\t';
+		if (!folded) {
+			skipping = next - i > 4 && strncasecmp(b + i, "bcc:", 4) == 0;
+		}
+		if (skipping && out == nil) {
+			out = [NSMutableData dataWithBytes: b length: i];
+		} else if (!skipping && out != nil) {
+			[out appendBytes: b + i length: next - i];
+		}
+		i = next;
+	}
+	return out != nil ? out : raw;
+}
+
 /* the parts of m that Remove Attachments takes out, in the order they come: the files the reader lists, not the
  * text, nor the images an HTML body shows */
 static void

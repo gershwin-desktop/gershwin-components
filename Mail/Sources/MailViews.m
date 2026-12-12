@@ -659,13 +659,17 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 	NSArray *labels;
 	NSString *attachmentSummary;
 	int priority;
+	NSString *bcc;	/* a message one sent keeps its Bcc in the Sent copy (and a draft in Drafts) */
 }
 - (void) setMessage: (MailMessageInfo *)m;
 - (void) setLabels: (NSArray *)l;
 - (void) setAttachmentSummary: (NSString *)s;
 - (void) setPriority: (int)p;
-+ (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary priority: (int)p;
-+ (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary priority: (int)p;
+- (void) setBcc: (NSString *)b;
++ (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary priority: (int)p
+                   bcc: (NSString *)b;
++ (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary priority: (int)p
+                   bcc: (NSString *)b;
 - (NSString *) addressAt: (NSPoint)p;
 @end
 
@@ -688,7 +692,7 @@ header_label_width(void)
 {
 	static CGFloat w;
 	if (w == 0) {
-		NSArray *names = [NSArray arrayWithObjects: @"From:", @"Subject:", @"Date:", @"To:", @"Cc:", @"Reply-To:", @"Priority:", @"Labels:", @"Attachments:", nil];
+		NSArray *names = [NSArray arrayWithObjects: @"From:", @"Subject:", @"Date:", @"To:", @"Cc:", @"Bcc:", @"Reply-To:", @"Priority:", @"Labels:", @"Attachments:", nil];
 		NSEnumerator *e = [names objectEnumerator];
 		NSString *n;
 		while ((n = [e nextObject]) != nil) {
@@ -701,14 +705,16 @@ header_label_width(void)
 @implementation MailHeaderView
 
 - (BOOL) isFlipped { return YES; }
-- (void) dealloc { [msg release]; [labels release]; [attachmentSummary release]; [super dealloc]; }
-- (void) setMessage: (MailMessageInfo *)m { ASSIGN(msg, m); DESTROY(labels); priority = 0; [self setNeedsDisplay: YES]; }
+- (void) dealloc { [msg release]; [labels release]; [attachmentSummary release]; [bcc release]; [super dealloc]; }
+- (void) setMessage: (MailMessageInfo *)m { ASSIGN(msg, m); DESTROY(labels); DESTROY(bcc); priority = 0; [self setNeedsDisplay: YES]; }
 - (void) setPriority: (int)p { priority = p; [self setNeedsDisplay: YES]; }
+- (void) setBcc: (NSString *)b { ASSIGN(bcc, [b length] ? b : nil); [self setNeedsDisplay: YES]; }
 - (void) setLabels: (NSArray *)l { ASSIGN(labels, [l count] ? l : nil); [self setNeedsDisplay: YES]; }
 - (void) setAttachmentSummary: (NSString *)s { ASSIGN(attachmentSummary, s); [self setNeedsDisplay: YES]; }
 
 /* the lines shown for a message: name, value, bold */
 + (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary priority: (int)p
+                   bcc: (NSString *)b
 {
 	NSMutableArray *lines = [NSMutableArray array];
 	NSString *from = [[m fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [m fromName], [m fromAddr]]
@@ -726,6 +732,9 @@ header_label_width(void)
 	if ([[m cc] length]) {
 		[lines addObject: [NSArray arrayWithObjects: @"Cc:", [m cc], @"", nil]];
 	}
+	if ([b length]) {
+		[lines addObject: [NSArray arrayWithObjects: @"Bcc:", b, @"", nil]];
+	}
 	/* where answers go, when that is not the sender (servers give the sender when the message names nobody) */
 	NSArray *rt = MailSplitAddresses([m replyTo] ? [m replyTo] : @"");
 	if ([rt count] > 1 || ([rt count] == 1 &&
@@ -742,21 +751,22 @@ header_label_width(void)
 }
 
 + (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l attachments: (NSString *)summary priority: (int)p
+                   bcc: (NSString *)b
 {
-	return HEADER_TOP + HEADER_LINE * [[self linesFor: m labels: l attachments: summary priority: p] count] + HEADER_BOTTOM;
+	return HEADER_TOP + HEADER_LINE * [[self linesFor: m labels: l attachments: summary priority: p bcc: b] count] + HEADER_BOTTOM;
 }
 
-/* the address under p ("Name <addr>"), in a From, To, Cc or Reply-To line, else nil: measured as drawRect draws */
+/* the address under p ("Name <addr>"), in a From, To, Cc, Bcc or Reply-To line, else nil: measured as drawRect draws */
 - (NSString *) addressAt: (NSPoint)p
 {
 	CGFloat x = 16 + header_label_width() + 6;
 	NSInteger row = (NSInteger)floor((p.y - HEADER_TOP) / HEADER_LINE);
-	NSArray *lines = [MailHeaderView linesFor: msg labels: labels attachments: attachmentSummary priority: priority];
+	NSArray *lines = [MailHeaderView linesFor: msg labels: labels attachments: attachmentSummary priority: priority bcc: bcc];
 	if (msg == nil || p.y < HEADER_TOP || row < 0 || row >= (NSInteger)[lines count] || p.x < x) {
 		return nil;
 	}
 	NSArray *line = [lines objectAtIndex: row];
-	NSArray *names = [NSArray arrayWithObjects: @"From:", @"To:", @"Cc:", @"Reply-To:", nil];
+	NSArray *names = [NSArray arrayWithObjects: @"From:", @"To:", @"Cc:", @"Bcc:", @"Reply-To:", nil];
 	if (![names containsObject: [line objectAtIndex: 0]]) {
 		return nil;
 	}
@@ -817,7 +827,7 @@ header_label_width(void)
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];
 	NSDictionary *ba = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 12], NSFontAttributeName,
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];
-	NSEnumerator *e = [[MailHeaderView linesFor: msg labels: labels attachments: attachmentSummary priority: priority] objectEnumerator];
+	NSEnumerator *e = [[MailHeaderView linesFor: msg labels: labels attachments: attachmentSummary priority: priority bcc: bcc] objectEnumerator];
 	NSArray *line;
 	while ((line = [e nextObject]) != nil) {
 		NSString *name = [line objectAtIndex: 0];
@@ -1180,6 +1190,7 @@ preview_attachment(MailAttachment *a)
 {
 	[header release]; [attachBar release]; [scroll release]; [text release]; [empty release];
 	[labelsShown release];
+	[bccShown release];
 	[msg release]; [attachments release];
 	[unsubButton release]; [saveAllButton release]; [junkBar release]; [shown release];
 	[super dealloc];
@@ -1277,7 +1288,8 @@ preview_attachment(MailAttachment *a)
 	NSString *summary = attachment_summary(attachments);
 	[(MailHeaderView *)header setAttachmentSummary: summary];
 	[(MailHeaderView *)header setPriority: priorityShown];
-	CGFloat hh = [MailHeaderView heightFor: msg labels: labelsShown attachments: summary priority: priorityShown];
+	[(MailHeaderView *)header setBcc: bccShown];
+	CGFloat hh = [MailHeaderView heightFor: msg labels: labelsShown attachments: summary priority: priorityShown bcc: bccShown];
 	NSRect b = [self bounds];
 	[header setFrame: NSMakeRect(0, 0, NSWidth(b), hh)];
 	if (summary != nil && saveAllButton == nil) {
@@ -1670,8 +1682,10 @@ style_html(NSMutableAttributedString *as, NSString *html)
 - (void) setParsed: (MailParsedMessage *)p
 {
 	ASSIGN(shown, p);
-	if ([p priority] != priorityShown) {
+	NSString *b = [[p bcc] length] ? [p bcc] : nil;
+	if ([p priority] != priorityShown || (b != bccShown && ![b isEqualToString: bccShown])) {
 		priorityShown = [p priority];
+		ASSIGN(bccShown, b);
 		[self layoutAttachments];
 	}
 	BOOL can = [p unsubscribeURL] != nil || [p unsubscribeMailto] != nil;
@@ -1764,7 +1778,8 @@ style_html(NSMutableAttributedString *as, NSString *html)
 	ASSIGN(msg, m);
 	ASSIGN(attachments, att);
 	[(MailHeaderView *)header setMessage: m];
-	priorityShown = 0;	/* -setParsed: gives it, when there is a message to read it from */
+	priorityShown = 0;	/* -setParsed: gives it and the Bcc, when there is a message to read them from */
+	DESTROY(bccShown);
 	[self layoutAttachments];
 	NSDictionary *attrs = [NSDictionary dictionaryWithObjectsAndKeys: MailMessageFont(), NSFontAttributeName,
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];

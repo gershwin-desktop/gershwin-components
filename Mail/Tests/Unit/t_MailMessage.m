@@ -248,6 +248,29 @@ main(void)
 	    "a long subject is cut short");
 	END_SET("file names");
 
+	START_SET("bcc");
+	NSData *full = MailBuildMessageEx(@"Alice <alice@example.org>", [NSArray arrayWithObject: @"bob@example.org"], nil,
+	    [NSArray arrayWithObjects: @"Carol <carol@example.net>", @"dana@example.org", nil], @"Hi", @"Bcc: not a header\n",
+	    nil, nil, nil, nil);
+	PASS([[[MailParsedMessage parseData: full preferPlainText: YES] bcc] rangeOfString: @"carol@example.net"].location
+	    != NSNotFound, "the message kept for Sent has its Bcc");
+	NSData *sent = MailMessageWithoutBcc(full);
+	NSString *st = [[[NSString alloc] initWithData: sent encoding: NSUTF8StringEncoding] autorelease];
+	NSRange blank = [st rangeOfString: @"\r\n\r\n"];
+	PASS(blank.location != NSNotFound && [[st substringToIndex: blank.location] rangeOfString: @"Bcc:"
+	    options: NSCaseInsensitiveSearch].location == NSNotFound, "the recipients get no Bcc header");
+	PASS([[MailParsedMessage parseData: sent preferPlainText: YES] bcc] == nil, "and none is read from it");
+	PASS([st rangeOfString: @"Bcc: not a header"].location != NSNotFound, "the body is left as it is");
+	PASS([st rangeOfString: @"Subject: Hi\r\n"].location != NSNotFound && [st rangeOfString: @"To: bob@example.org"].location
+	    != NSNotFound, "the other headers stay");
+	NSData *folded = [@"From: a@b\r\nBCC: one@example.org,\r\n two@example.org\r\nSubject: S\r\n\r\nBody\r\n"
+	    dataUsingEncoding: NSUTF8StringEncoding];
+	PASS([[[[NSString alloc] initWithData: MailMessageWithoutBcc(folded) encoding: NSUTF8StringEncoding] autorelease]
+	    isEqualToString: @"From: a@b\r\nSubject: S\r\n\r\nBody\r\n"], "a folded Bcc goes whole, in any case");
+	NSData *none = [@"From: a@b\r\n\r\nBcc: x@y\r\n" dataUsingEncoding: NSUTF8StringEncoding];
+	PASS(MailMessageWithoutBcc(none) == none, "a message without Bcc is left as it is");
+	END_SET("bcc");
+
 	[pool release];
 	return 0;
 }

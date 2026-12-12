@@ -81,6 +81,9 @@ NSData *MailMessageWithReplyTo(NSData *raw, NSArray *replyTo);
 int MailPriorityInHeaders(NSString *headers);
 /* raw with X-Priority and Importance in front of its own headers for a high or low priority; raw itself for normal */
 NSData *MailMessageWithPriority(NSData *raw, int priority);
+/* raw without its Bcc header (the message as the recipients get it; the Sent copy keeps the Bcc). raw itself when
+ * it has none */
+NSData *MailMessageWithoutBcc(NSData *raw);
 /* Message > Remove Attachments: raw with each attached file (and forwarded message) replaced by a short text part
  * that names it, everything else byte for byte as it was; *names: the files taken out. nil when there is nothing
  * to take out (a message that is one file and nothing else keeps it: there would be no message left). */

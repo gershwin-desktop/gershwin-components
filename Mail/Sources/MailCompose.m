@@ -1619,7 +1619,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	MailSession *s = [self fromSession];
 	NSString *mid = MailNewMessageID([[s account] email]);
 	NSData *raw = redirectRaw != nil ? MailResentMessage(redirectRaw, [self fromLine], to, cc, mid)
-	    : [self buildFrom: [self fromLine] to: to cc: cc bcc: nil messageId: mid];
+	    : [self buildFrom: [self fromLine] to: to cc: cc bcc: bcc messageId: mid];
 	if (raw == nil) {
 		NSRunAlertPanel(@"Cannot Send", @"One of the addresses could not be read. Check To, Cc, Bcc and Reply-To.", @"OK", nil, nil);
 		return;
