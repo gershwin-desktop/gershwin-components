@@ -82,6 +82,40 @@ MailToolImage(NSString *icon, BOOL enabled)
 	return i;
 }
 
+@implementation MailLinkButton
+- (id) initWithFrame: (NSRect)r
+{
+	if ((self = [super initWithFrame: r]) != nil) {
+		[self setBordered: NO];
+		[self setButtonType: NSMomentaryChangeButton];
+		[self setAlignment: NSLeftTextAlignment];
+		[self setRefusesFirstResponder: YES];
+	}
+	return self;
+}
+
+- (void) setLink: (NSString *)url
+{
+	NSDictionary *a = [NSDictionary dictionaryWithObjectsAndKeys:
+	    METRICS_FONT_SYSTEM_REGULAR_11, NSFontAttributeName,
+	    [NSColor colorWithCalibratedRed: 0.0 green: 0.33 blue: 0.8 alpha: 1], NSForegroundColorAttributeName,
+	    [NSNumber numberWithInt: NSUnderlineStyleSingle], NSUnderlineStyleAttributeName, nil];
+	NSAttributedString *t = [[[NSAttributedString alloc] initWithString: url attributes: a] autorelease];
+	[self setAttributedTitle: t];
+	[self setAttributedAlternateTitle: t];
+	/* as wide as the address, so only the address is the link */
+	NSRect f = [self frame];
+	f.size.width = MIN(NSWidth(f), ceil([t size].width) + 4);
+	[self setFrame: f];
+	[[self window] invalidateCursorRectsForView: self];
+}
+
+- (void) resetCursorRects
+{
+	[self addCursorRect: [self bounds] cursor: [NSCursor pointingHandCursor]];
+}
+@end
+
 NSSegmentedControl *
 MailToolButton(NSString *icon, NSString *tip, id target, SEL action)
 {

@@ -97,7 +97,8 @@ centered(CGFloat w, CGFloat h)
 	/* laid out from the top on the desktop's metrics: a row is a 22 px field and 8 px of space, labels right-aligned
 	 * against the fields, the buttons at the bottom right */
 	const CGFloat lw = 120, fw = 320, row = METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_8;
-	const CGFloat W = METRICS_CONTENT_SIDE_MARGIN * 2 + lw + METRICS_SPACE_8 + fw, H = 586;
+	/* (586 for the fields, the message and the buttons, and a line for the link to Google's app passwords) */
+	const CGFloat linkH = 16, W = METRICS_CONTENT_SIDE_MARGIN * 2 + lw + METRICS_SPACE_8 + fw, H = 586 + linkH + METRICS_SPACE_8;
 	const CGFloat lx = METRICS_CONTENT_SIDE_MARGIN, fx = lx + lw + METRICS_SPACE_8, hostW = 200, portW = 56;
 	const CGFloat popH = METRICS_BUTTON_HEIGHT, popY = (METRICS_TEXT_INPUT_FIELD_HEIGHT - METRICS_BUTTON_HEIGHT) / 2;
 	panel = [[MailKeyOrderPanel alloc] initWithContentRect: centered(W, H)
@@ -176,6 +177,15 @@ centered(CGFloat w, CGFloat h)
 	/* what the sign-in is doing, or why it failed, between the fields and the buttons */
 	CGFloat by = METRICS_CONTENT_BOTTOM_MARGIN;
 	CGFloat my = by + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+	/* Gmail with a password: Google's page for app passwords, as a link under the message */
+	appPasswordButton = [[MailLinkButton alloc] initWithFrame: NSMakeRect(lx, my, W - 2 * lx, linkH)];
+	[(MailLinkButton *)appPasswordButton setLink: [MailAccount gmailAppPasswordURL]];
+	[appPasswordButton setTarget: self];
+	[appPasswordButton setAction: @selector(openAppPasswords:)];
+	[appPasswordButton setToolTip: @"Opens Google's page for app passwords in the browser"];
+	[appPasswordButton setHidden: YES];
+	[v addSubview: appPasswordButton];
+	my += linkH + METRICS_SPACE_8;
 	message = [make_label(v, @"", NSMakeRect(lx, my, W - 2 * lx, y - METRICS_SPACE_12 - my), NO) retain];
 	[message setAlignment: NSLeftTextAlignment];
 	[message setFont: METRICS_FONT_SYSTEM_REGULAR_11];
@@ -197,12 +207,6 @@ centered(CGFloat w, CGFloat h)
 	[cancelButton setTarget: self];
 	[cancelButton setAction: @selector(cancel:)];
 	[v addSubview: cancelButton];
-	appPasswordButton = [MailPushButton(@"Create App Password…", self, @selector(openAppPasswords:)) retain];
-	[appPasswordButton setFrameOrigin: NSMakePoint(lx, by)];
-	[appPasswordButton setRefusesFirstResponder: YES];
-	[appPasswordButton setToolTip: @"Opens Google's page for app passwords in the browser"];
-	[appPasswordButton setHidden: YES];
-	[v addSubview: appPasswordButton];
 
 	/* an explicit loop of the text fields (see MailCompose.m: GNUstep's recalculated one included buttons) */
 	[okButton setRefusesFirstResponder: YES];
@@ -373,7 +377,7 @@ centered(CGFloat w, CGFloat h)
 	if (a == MailAuthPassword) {
 		[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
 		[message setStringValue: gmail ? @"Gmail needs an app password: turn on 2-Step Verification for your Google account, "
-		    "choose Create App Password, and enter the 16 letters Google shows as the password." : @""];
+		    "create an app password on Google's page below, and enter the 16 letters Google shows as the password." : @""];
 		return;
 	}
 	NSString *missing = [MailOAuth missingClientMessage: a];

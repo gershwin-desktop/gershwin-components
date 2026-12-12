@@ -166,6 +166,11 @@ NSImage *MailIcon(NSString *name);
  * one-segment button showing it at the size of the desktop's toolbar segments, and the item holding a control as
  * wide as its label under it. */
 NSImage *MailToolImage(NSString *icon, BOOL enabled);
+/* a web address shown as a link (blue, underlined, the pointing hand over it); its action opens it */
+@interface MailLinkButton : NSButton
+- (void) setLink: (NSString *)url;
+@end
+
 NSSegmentedControl *MailToolButton(NSString *icon, NSString *tip, id target, SEL action);
 /* tools that belong together: the touching segments of one control, a segment each */
 NSSegmentedControl *MailToolGroup(NSArray *icons, NSArray *tips, id target, SEL action);
