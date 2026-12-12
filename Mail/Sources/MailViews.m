@@ -840,10 +840,7 @@ MailSaveAttachment(MailAttachment *a)
 {
 	NSSavePanel *sp = [NSSavePanel savePanel];
 	[sp setTitle: @"Save Attachment"];
-	NSString *dir = [NSHomeDirectory() stringByAppendingPathComponent: @"Downloads"];
-	if (![[NSFileManager defaultManager] fileExistsAtPath: dir])
-		dir = NSHomeDirectory();
-	if ([sp runModalForDirectory: dir file: [a filename]] == NSOKButton) {
+	if ([sp runModalForDirectory: MailDownloadsFolder() file: [a filename]] == NSOKButton) {
 		if (![[a data] writeToFile: [sp filename] atomically: YES])
 			NSRunAlertPanel(@"Cannot Save", @"%@ could not be written.", @"OK", nil, nil, [sp filename]);
 	}
@@ -903,15 +900,11 @@ save_all_attachments(NSArray *atts)
 	[op setCanChooseFiles: NO];
 	[op setCanChooseDirectories: YES];
 	[op setAllowsMultipleSelection: NO];
-	NSString *dir = [NSHomeDirectory() stringByAppendingPathComponent: @"Downloads"];
-	if (![[NSFileManager defaultManager] fileExistsAtPath: dir]) {
-		dir = NSHomeDirectory();
-	}
 	/* (with no folder selected in it, the panel's button takes the folder it shows) */
-	if ([op runModalForDirectory: dir file: nil types: nil] != NSOKButton || [[op filenames] count] == 0) {
+	if ([op runModalForDirectory: MailDownloadsFolder() file: nil types: nil] != NSOKButton || [[op filenames] count] == 0) {
 		return;
 	}
-	dir = [[op filenames] objectAtIndex: 0];
+	NSString *dir = [[op filenames] objectAtIndex: 0];
 	NSEnumerator *e = [atts objectEnumerator];
 	MailAttachment *a;
 	while ((a = [e nextObject]) != nil) {

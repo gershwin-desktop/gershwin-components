@@ -327,6 +327,11 @@ fit_pane(NSView *v)
 	    titles: [NSArray arrayWithObjects: @"Inbox Only", @"All Mailboxes", nil] tags: NULL selecting: -1
 	    action: @selector(dockCountChanged:)];
 	[dock selectItemAtIndex: [[d stringForKey: @"MailDockCount"] isEqualToString: @"all"] ? 1 : 0];
+	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
+
+	downloadsPopup = [self popupIn: v label: @"Downloads folder:" y: y titles: [NSArray array] tags: NULL selecting: -1
+	    action: @selector(downloadsChanged:)];
+	[self fillDownloads];
 	y -= 18 + METRICS_SPACE_16;
 
 	form_label(v, @"Notifications:", y, 18);
@@ -688,6 +693,50 @@ fit_pane(NSView *v)
 {
 	[[NSUserDefaults standardUserDefaults] setDouble: 60.0 * [[checkPopup selectedItem] tag] forKey: @"MailCheckInterval"];
 	[self changed: @"MailCheckInterval"];
+}
+
+/* the folder in use first, then Downloads and Desktop when they are not it, then Other... */
+- (void) fillDownloads
+{
+	NSString *home = NSHomeDirectory(), *current = MailDownloadsFolder();
+	NSArray *places = [NSArray arrayWithObjects: current, [home stringByAppendingPathComponent: @"Downloads"],
+	    [home stringByAppendingPathComponent: @"Desktop"], nil];
+	NSMutableArray *seen = [NSMutableArray array];
+	NSEnumerator *e = [places objectEnumerator];
+	NSString *p;
+	[downloadsPopup removeAllItems];
+	while ((p = [e nextObject]) != nil) {
+		BOOL dir = NO;
+		if ([seen containsObject: p] || ![[NSFileManager defaultManager] fileExistsAtPath: p isDirectory: &dir] || !dir) {
+			continue;
+		}
+		[seen addObject: p];
+		[downloadsPopup addItemWithTitle: [[NSFileManager defaultManager] displayNameAtPath: p]];
+		[[downloadsPopup lastItem] setRepresentedObject: p];
+	}
+	[[downloadsPopup menu] addItem: [NSMenuItem separatorItem]];
+	[downloadsPopup addItemWithTitle: @"Other\u2026"];
+	[downloadsPopup selectItemAtIndex: 0];
+}
+
+- (void) downloadsChanged: (id)sender
+{
+	NSString *p = [[downloadsPopup selectedItem] representedObject];
+	if (p == nil) {
+		NSOpenPanel *op = [NSOpenPanel openPanel];
+		[op setTitle: @"Downloads Folder"];
+		[op setPrompt: @"Select"];
+		[op setCanChooseFiles: NO];
+		[op setCanChooseDirectories: YES];
+		[op setAllowsMultipleSelection: NO];
+		if ([op runModalForDirectory: MailDownloadsFolder() file: nil types: nil] == NSOKButton && [[op filenames] count] > 0) {
+			p = [[op filenames] objectAtIndex: 0];
+		}
+	}
+	if (p != nil) {
+		[[NSUserDefaults standardUserDefaults] setObject: p forKey: @"MailDownloadsFolder"];
+	}
+	[self fillDownloads];
 }
 
 - (void) dockCountChanged: (id)sender

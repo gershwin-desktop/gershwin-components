@@ -124,8 +124,9 @@ Otherwise, or to use other clients, set client IDs you register yourself
 ## Preferences and defaults
 
 Mail > Preferences has seven panes: General (how often every folder is
-checked, the sound new mail plays, what the dock icon counts, whether new
-mail shows on the desktop, how far back a mailbox is first fetched),
+checked, the sound new mail plays, what the dock icon counts, the folder
+attachments are saved to first, whether new mail shows on the desktop, how
+far back a mailbox is first fetched),
 Accounts, Rules, Fonts & Colors (the sizes of the list's and the message's
 text, a fixed-width font, colored quotes), Viewing (the layout,
 conversations, unread messages in bold, plain text), Composing (rich or

@@ -592,6 +592,22 @@ MailScopedSearch(NSString *text, NSString *field)
 }
 
 NSString *
+MailDownloadsFolder(void)
+{
+	NSFileManager *fm = [NSFileManager defaultManager];
+	NSString *chosen = [[NSUserDefaults standardUserDefaults] stringForKey: @"MailDownloadsFolder"];
+	BOOL dir = NO;
+	if ([chosen length] > 0 && [fm fileExistsAtPath: chosen isDirectory: &dir] && dir) {
+		return chosen;
+	}
+	NSString *downloads = [NSHomeDirectory() stringByAppendingPathComponent: @"Downloads"];
+	if ([fm fileExistsAtPath: downloads isDirectory: &dir] && dir) {
+		return downloads;
+	}
+	return NSHomeDirectory();
+}
+
+NSString *
 MailCountOf(NSUInteger n, NSString *noun)
 {
 	if (n == 1) {

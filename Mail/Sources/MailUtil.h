@@ -46,6 +46,9 @@ void MailSetSignatures(NSArray *signatures);
 NSDictionary *MailParseSearch(NSString *text);
 /* "1 message", "3 messages": the count and the noun, plural (s, or es after x and s) for any number but one */
 NSString *MailCountOf(NSUInteger n, NSString *noun);
+/* where attachments are saved first (Preferences > General > Downloads folder, MailDownloadsFolder): the folder
+ * chosen while it is there, else Downloads in the home folder, else the home folder */
+NSString *MailDownloadsFolder(void);
 
 /* Mailbox > Use This Mailbox For: the mailboxes an account lists (dictionaries with Name and Special, as
  * MailIMAP's -listMailboxes gives them), with the user's choices (special use, e.g. "sent", -> mailbox name) put over

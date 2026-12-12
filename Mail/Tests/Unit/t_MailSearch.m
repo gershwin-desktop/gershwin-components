@@ -55,6 +55,17 @@ main(void)
 	PASS(MailSmartFieldTakesValue(MailSmartBefore) && !MailSmartFieldTakesValue(MailSmartRead),
 	    "dates take a value, marks do not");
 
+	/* the Downloads folder of Preferences > General */
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	NSString *tmp = NSTemporaryDirectory();
+	[ud setObject: tmp forKey: @"MailDownloadsFolder"];
+	PASS_EQUAL(MailDownloadsFolder(), tmp, "the folder chosen is where attachments go");
+	[ud setObject: @"/no/such/folder" forKey: @"MailDownloadsFolder"];
+	NSString *fallback = MailDownloadsFolder();
+	PASS([fallback isEqualToString: [NSHomeDirectory() stringByAppendingPathComponent: @"Downloads"]] ||
+	    [fallback isEqualToString: NSHomeDirectory()], "a folder that went leaves Downloads, or the home folder");
+	[ud removeObjectForKey: @"MailDownloadsFolder"];
+
 	[pool release];
 	return 0;
 }
