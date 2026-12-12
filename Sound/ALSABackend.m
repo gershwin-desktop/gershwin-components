@@ -7,6 +7,7 @@
  */
 
 #import "ALSABackend.h"
+#import "SoundBalance.h"
 #import "WavScale.h"
 #import "JackSupport.h"
 #import "SoundJackSettingsModel.h"
@@ -46,6 +47,7 @@ static NSString *const kMicControl = @"Mic";
         currentAlert = nil;
         alertDevice = nil;
         cachedAlertVolume = 1.0;
+        outputBalanceValue = 0.5;
         playUIEffects = YES;
         playVolumeChangeFeedback = YES;
         isMonitoringInputLevel = NO;
@@ -1108,6 +1110,13 @@ static NSString *const kMicControl = @"Mic";
 
     int percent = (int)(volume * 100);
     NSString *value = [NSString stringWithFormat:@"%d%%", percent];
+    // Off the middle, each channel is set on its own: one value for both
+    // would center the balance at every volume change.
+    if (outputBalanceValue < 0.495 || outputBalanceValue > 0.505) {
+        int left, right;
+        SoundLevelsForBalance(percent, outputBalanceValue, &left, &right);
+        value = [NSString stringWithFormat:@"%d%%,%d%%", left, right];
+    }
     NSDebugLLog(@"gwcomp", @"ALSABackend:   setting to %@, card %d", value, currentOutputCard);
 
     NSString *controlName = [self preferredMixerControlNameForDevice:defaultOutput isOutput:YES];
@@ -1232,19 +1241,78 @@ static NSString *const kMicControl = @"Mic";
     return success;
 }
 
+// What "amixer sget" says of the output's control (the preferred one, else
+// the first of the usual ones that answers), and that control's name.
+- (NSString *)outputControlState:(NSString **)controlName
+{
+    NSString *name = [self preferredMixerControlNameForDevice:defaultOutput isOutput:YES];
+    if (!name) {
+        name = kMasterControl;
+    }
+    NSString *card = [NSString stringWithFormat:@"%d", currentOutputCard];
+    NSString *output = [self runCommand:amixerPath withArguments:@[@"-c", card, @"sget", name]];
+    if (!output) {
+        NSArray *fallbackControls = @[kMasterControl, kPCMControl, kSpeakerControl, kHeadphoneControl];
+        for (NSString *candidate in fallbackControls) {
+            if ([candidate isEqualToString:name]) continue;
+            output = [self runCommand:amixerPath withArguments:@[@"-c", card, @"sget", candidate]];
+            if (output) {
+                name = candidate;
+                break;
+            }
+        }
+    }
+    if (controlName) {
+        *controlName = name;
+    }
+    return output;
+}
+
+// ALSA has no balance control of its own: the balance is how the left and
+// right levels of a stereo control differ. A mono control is always centered.
 - (float)outputBalance
 {
-    // ALSA doesn't have a standard balance control
-    // Would need to compare left/right channel volumes
-    return 0.5; // Center
+    if (!defaultOutput || (defaultOutput.volumeControl && defaultOutput.volumeControl.isReadOnly)) {
+        return outputBalanceValue;
+    }
+    NSString *output = [self outputControlState:NULL];
+    int left, right;
+    if (output && SoundParseChannelPercents([output UTF8String], &left, &right) == 2) {
+        outputBalanceValue = SoundBalanceOfLevels(left, right);
+    } else if (output) {
+        outputBalanceValue = 0.5;
+    }
+    return outputBalanceValue;
 }
 
 - (BOOL)setOutputBalance:(float)balance
 {
     NSDebugLLog(@"gwcomp", @"ALSABackend: setOutputBalance: %.2f", balance);
-    // TODO: Implement by adjusting left/right channel volumes
-    NSDebugLLog(@"gwcomp", @"ALSABackend: setOutputBalance: SUCCESS (not yet implemented)");
-    return YES;
+    if (balance < 0.0) balance = 0.0;
+    if (balance > 1.0) balance = 1.0;
+
+    if (defaultOutput.volumeControl && defaultOutput.volumeControl.isReadOnly) {
+        outputBalanceValue = balance;
+        return YES;
+    }
+
+    NSString *controlName = nil;
+    NSString *output = [self outputControlState:&controlName];
+    int left, right;
+    if (!output || SoundParseChannelPercents([output UTF8String], &left, &right) != 2) {
+        // nothing to balance on a mono control
+        NSDebugLLog(@"gwcomp", @"ALSABackend: setOutputBalance: no stereo control");
+        return NO;
+    }
+    // the louder channel is the volume, which the balance keeps
+    SoundLevelsForBalance(left > right ? left : right, balance, &left, &right);
+    NSString *value = [NSString stringWithFormat:@"%d%%,%d%%", left, right];
+    BOOL success = [self setMixerControl:controlName value:value card:currentOutputCard];
+    if (success) {
+        outputBalanceValue = balance;
+    }
+    NSDebugLLog(@"gwcomp", @"ALSABackend: setOutputBalance: %@ (%@)", success ? @"SUCCESS" : @"FAILED", value);
+    return success;
 }
 
 #pragma mark - Input Volume Control

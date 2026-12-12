@@ -14,6 +14,7 @@
  */
 
 #import "OSSBackend.h"
+#import "SoundBalance.h"
 #import "WavScale.h"
 #import <AppKit/AppKit.h>
 #import <dispatch/dispatch.h>
@@ -33,6 +34,7 @@
     self = [super init];
     if (self) {
         cachedOutputDevices = [[NSMutableArray alloc] init];
+        outputBalanceValue = 0.5;
         cachedInputDevices = [[NSMutableArray alloc] init];
         cachedAlertSounds = [[NSMutableArray alloc] init];
         defaultOutput = nil;
@@ -852,10 +854,19 @@
 
     int percent = (int)(volume * 100);
 
-    // Try to set PCM first, then master
-    BOOL success = [self setMixerChannel:SOUND_MIXER_PCM value:percent];
-    if (!success) {
-        success = [self setMixerChannel:SOUND_MIXER_VOLUME value:percent];
+    // Try to set PCM first, then master; off the middle each channel gets
+    // its own level, so a volume change keeps the balance
+    BOOL success;
+    if (outputBalanceValue < 0.495 || outputBalanceValue > 0.505) {
+        success = [self setMixerChannelLevels:SOUND_MIXER_PCM volume:percent balance:outputBalanceValue];
+        if (!success) {
+            success = [self setMixerChannelLevels:SOUND_MIXER_VOLUME volume:percent balance:outputBalanceValue];
+        }
+    } else {
+        success = [self setMixerChannel:SOUND_MIXER_PCM value:percent];
+        if (!success) {
+            success = [self setMixerChannel:SOUND_MIXER_VOLUME value:percent];
+        }
     }
 
     if (success) {
@@ -921,9 +932,10 @@
         // Restore saved volume
         int restoreVol = cachedOutputVolume > 0 ? cachedOutputVolume : 75;
 
-        BOOL success = [self setMixerChannel:SOUND_MIXER_PCM value:restoreVol];
+        // back with the balance it had
+        BOOL success = [self setMixerChannelLevels:SOUND_MIXER_PCM volume:restoreVol balance:outputBalanceValue];
         if (!success) {
-            success = [self setMixerChannel:SOUND_MIXER_VOLUME value:restoreVol];
+            success = [self setMixerChannelLevels:SOUND_MIXER_VOLUME volume:restoreVol balance:outputBalanceValue];
         }
 
         if (success) {
@@ -937,12 +949,48 @@
     }
 }
 
+// The raw left and right levels of the output channel (PCM, else the main
+// volume), or NO when the mixer gives neither.
+- (BOOL)readOutputLevelsLeft:(int *)left right:(int *)right channel:(int *)channel
+{
+    if (mixerFd < 0 && ![self openMixer]) {
+        return NO;
+    }
+    int vol = 0;
+    int ch = SOUND_MIXER_PCM;
+    if (ioctl(mixerFd, MIXER_READ(ch), &vol) < 0) {
+        ch = SOUND_MIXER_VOLUME;
+        if (ioctl(mixerFd, MIXER_READ(ch), &vol) < 0) {
+            return NO;
+        }
+    }
+    *left = vol & 0xFF;
+    *right = (vol >> 8) & 0xFF;
+    if (channel) {
+        *channel = ch;
+    }
+    return YES;
+}
+
+- (BOOL)setMixerChannelLevels:(int)channel volume:(int)volume balance:(float)balance
+{
+    if (mixerFd < 0 && ![self openMixer]) {
+        return NO;
+    }
+    int left, right;
+    SoundLevelsForBalance(volume, balance, &left, &right);
+    int vol = left | (right << 8);
+    return ioctl(mixerFd, MIXER_WRITE(channel), &vol) >= 0;
+}
+
 - (float)outputBalance
 {
-    // OSS uses left/right in a single ioctl call
-    // We'd need to read raw left/right values to compute balance
-    // For now, return center
-    return 0.5;
+    int left, right;
+    // while muted both channels are at 0, which says nothing of the balance
+    if (!isOutputMutedFlag && [self readOutputLevelsLeft:&left right:&right channel:NULL] && (left > 0 || right > 0)) {
+        outputBalanceValue = SoundBalanceOfLevels(left, right);
+    }
+    return outputBalanceValue;
 }
 
 - (BOOL)setOutputBalance:(float)balance
@@ -952,45 +1000,19 @@
     if (balance < 0.0) balance = 0.0;
     if (balance > 1.0) balance = 1.0;
 
-    if (mixerFd < 0) {
-        if (![self openMixer]) {
-            return NO;
-        }
+    int left, right, channel;
+    if (![self readOutputLevelsLeft:&left right:&right channel:&channel]) {
+        return NO;
     }
-
-    // Get current volume
-    int vol = 0;
-    if (ioctl(mixerFd, MIXER_READ(SOUND_MIXER_PCM), &vol) < 0) {
-        if (ioctl(mixerFd, MIXER_READ(SOUND_MIXER_VOLUME), &vol) < 0) {
-            return NO;
-        }
+    // the louder channel is the volume, which the balance keeps (an average
+    // would turn the sound down a little at every move of the slider)
+    BOOL success = YES;
+    if (!isOutputMutedFlag) {
+        success = [self setMixerChannelLevels:channel volume:(left > right ? left : right) balance:balance];
     }
-
-    int left = vol & 0xFF;
-    int right = (vol >> 8) & 0xFF;
-    int avg = (left + right) / 2;
-
-    // Calculate new left/right based on balance
-    // balance 0.0 = full left, 0.5 = center, 1.0 = full right
-    int newLeft, newRight;
-    if (balance < 0.5) {
-        newLeft = avg;
-        newRight = (int)(avg * (balance * 2));
-    } else if (balance > 0.5) {
-        newLeft = (int)(avg * ((1.0 - balance) * 2));
-        newRight = avg;
-    } else {
-        newLeft = avg;
-        newRight = avg;
+    if (success) {
+        outputBalanceValue = balance;
     }
-
-    int newVol = newLeft | (newRight << 8);
-
-    BOOL success = (ioctl(mixerFd, MIXER_WRITE(SOUND_MIXER_PCM), &newVol) >= 0);
-    if (!success) {
-        success = (ioctl(mixerFd, MIXER_WRITE(SOUND_MIXER_VOLUME), &newVol) >= 0);
-    }
-
     return success;
 }
 

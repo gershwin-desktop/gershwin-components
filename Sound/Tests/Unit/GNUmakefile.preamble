@@ -1,0 +1,2 @@
+# The balance helpers are plain C, compiled into each test from the pane's sources.
+ADDITIONAL_CPPFLAGS += -I../..

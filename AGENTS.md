@@ -185,6 +185,9 @@ to the SYSTEM domain unless noted.
   `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases
   answer, refused and broken answers, headless):
   `gnustep-tests --sequential .`, no network.
+- `Sound/Tests/Unit/`: `t_SoundBalance` (the balance as left and right
+  levels, and the channel levels in what `amixer sget` prints):
+  `gnustep-tests --sequential .`, headless, no sound hardware.
 - `Assistants/BackupAssistant/Tests/Unit/`: `t_SelectiveRestore` (copying the
   chosen items from a backup into a home folder, no ZFS needed):
   `gnustep-tests --sequential .`, headless.

@@ -43,6 +43,9 @@
     NSString *arecordPath;
     NSString *alsactlPath;
     
+    // The output's balance, kept so a volume change does not center it
+    float outputBalanceValue;
+
     // Current card for operations
     int currentOutputCard;
     int currentInputCard;

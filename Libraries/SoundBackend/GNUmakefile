@@ -14,6 +14,7 @@ libSoundBackend_OBJC_FILES = \
 	../../Sound/SoundJackSettingsModel.m \
 	../../Sound/SoundJackAlertPolicy.m \
 	../../Sound/SoundBackendFactory.m
+libSoundBackend_C_FILES = ../../Sound/SoundBalance.c
 ifneq ($(UNAME_S),OpenBSD)
 libSoundBackend_OBJC_FILES += ../../Sound/OSSBackend.m
 endif
@@ -27,6 +28,7 @@ libSoundBackend_HEADER_FILES_DIR = ../../Sound
 libSoundBackend_HEADER_FILES = \
 	SoundBackend.h \
 	WavScale.h \
+	SoundBalance.h \
 	ALSABackend.h \
 	JackSupport.h \
 	JackSupervisor.h \

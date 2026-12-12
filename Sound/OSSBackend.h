@@ -43,6 +43,7 @@
 
     // Cached volume for mute/unmute
     int cachedOutputVolume;
+    float outputBalanceValue;	// kept so a volume change does not center it
     int cachedInputVolume;
     BOOL isOutputMutedFlag;
     BOOL isInputMutedFlag;

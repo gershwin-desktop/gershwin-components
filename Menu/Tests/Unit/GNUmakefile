@@ -243,6 +243,7 @@ t_ALSABackendJack_OBJC_FILES = t_ALSABackendJack.m \
 	../../../Sound/ALSABackend.m ../../../Sound/SoundModels.m ../../../Sound/WavScale.m \
 	../../../Sound/JackSupport.m ../../../Sound/SoundJackSettingsModel.m \
 	../../../Sound/SoundJackAlertPolicy.m
+t_ALSABackendJack_C_FILES = ../../../Sound/SoundBalance.c
 t_ALSABackendJack_OBJCFLAGS += -I../../..
 t_ALSABackendJack_TOOL_LIBS += -lgnustep-gui -ldispatch $(JACKSUPPORT_LIBS)
 
