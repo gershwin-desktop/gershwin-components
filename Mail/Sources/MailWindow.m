@@ -188,8 +188,8 @@ bar_button(NSString *icon, NSString *tip, CGFloat x, id target, SEL action)
 @implementation MailWindow
 
 
-/* the toolbar: one item each, with its label under it, as the mail readers of the time had them; a space
- * between the groups */
+/* the toolbar: icons only, the tools of a group the touching segments of one control, as the toolbars of the
+ * desktop's other viewers */
 /* (selectors by name: a selector is not a constant this runtime can put in a static table) */
 static const struct { NSString *icon, *label, *tip; NSString *action; int group; } tools[] = {
 	{ @"getmail", @"Get Mail", @"Get new mail for all accounts", @"getMail:", 0 },
@@ -199,8 +199,8 @@ static const struct { NSString *icon, *label, *tip; NSString *action; int group;
 	{ @"reply", @"Reply", @"Reply to the sender", @"reply:", 2 },
 	{ @"replyall", @"Reply All", @"Reply to the sender and all recipients", @"replyAll:", 2 },
 	{ @"forward", @"Forward", @"Forward the message", @"forward:", 2 },
-	{ @"compose", @"New Message", @"Write a new message", @"compose:", 2 },
-	{ @"flag", @"Flag", @"Flag or unflag the selected messages", @"toggleFlag:", 2 },
+	{ @"compose", @"New Message", @"Write a new message", @"compose:", 3 },
+	{ @"flag", @"Flag", @"Flag or unflag the selected messages", @"toggleFlag:", 4 },
 };
 static NSString *const kSearchItem = @"MailSearch";
 
@@ -220,6 +220,13 @@ tool_action(unsigned i)
 	return NSSelectorFromString(tools[i].action);
 }
 #define TOOL_COUNT (sizeof(tools) / sizeof(tools[0]))
+
+/* the first tool of a group names the group's toolbar item */
+static BOOL
+starts_group(unsigned i)
+{
+	return i == 0 || tools[i].group != tools[i - 1].group;
+}
 
 - (MailTable *) makeTable: (id)cell rowHeight: (CGFloat)h sidebar: (BOOL)sb
 {
@@ -287,24 +294,34 @@ scroller_for(NSTableView *t, NSRect r)
 	[window setFrameAutosaveName: @"MailViewer"];
 
 	/* the toolbar: Get Mail | Delete, Junk, Archive | Reply, Reply All, Forward | New Message | Flag, then Search */
-	unsigned i;
-	for (i = 0; i < TOOL_COUNT; i++) {
-		NSSegmentedControl *c = MailToolButton(tools[i].icon, tools[i].tip, self, @selector(toolClicked:));
+	unsigned i, k;
+	for (i = 0; i < TOOL_COUNT; i = k) {
+		NSMutableArray *icons = [NSMutableArray array], *tips = [NSMutableArray array];
+		for (k = i; k < TOOL_COUNT && tools[k].group == tools[i].group; k++) {
+			[icons addObject: tools[k].icon];
+			[tips addObject: tools[k].tip];
+		}
+		/* the tag is the index of the group's first tool; a segment adds its own index */
+		NSSegmentedControl *c = MailToolGroup(icons, tips, self, @selector(toolClicked:));
 		[c setTag: i];
-		[buttons setObject: c forKey: tools[i].icon];
+		for (k = i; k < TOOL_COUNT && tools[k].group == tools[i].group; k++) {
+			[buttons setObject: c forKey: tools[k].icon];
+		}
 	}
-	searchField = [[NSSearchField alloc] initWithFrame: NSMakeRect(0, 0, 180, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+	searchField = [[NSSearchField alloc] initWithFrame: NSMakeRect(0, 0, METRICS_TOOLBAR_SEARCH_WIDTH,
+	    METRICS_TEXT_INPUT_FIELD_HEIGHT)];
 	[[searchField cell] setPlaceholderString: @"Search"];
 	[[searchField cell] setSendsSearchStringImmediately: NO];
 	[searchField setTarget: self];
 	[searchField setAction: @selector(search:)];
-	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailViewerToolbar"] autorelease];
+	/* (a new name: the toolbar of one item per tool, with labels, is not brought back from the defaults) */
+	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailViewerTools"] autorelease];
 	/* the items are the window's own controls, which a palette of copies could not show, so the set is fixed;
 	 * how it is shown is remembered */
 	[tb setAllowsUserCustomization: NO];
 	[tb setAutosavesConfiguration: YES];
-	if ([[NSUserDefaults standardUserDefaults] objectForKey: @"NSToolbar Config MailViewerToolbar"] == nil) {
-		[tb setDisplayMode: NSToolbarDisplayModeIconAndLabel];
+	if ([[NSUserDefaults standardUserDefaults] objectForKey: @"NSToolbar Config MailViewerTools"] == nil) {
+		[tb setDisplayMode: NSToolbarDisplayModeIconOnly];
 	}
 	[tb setDelegate: self];
 	[window setToolbar: tb];
@@ -1928,28 +1945,16 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	for (i = 0; i < TOOL_COUNT; i++) {
 		BOOL on = [self validateAction: tool_action(i)];
 		NSSegmentedControl *c = [buttons objectForKey: tools[i].icon];
-		if ([c isEnabledForSegment: 0] != on) {
-			[c setEnabled: on forSegment: 0];
-			[c setImage: MailToolImage(tools[i].icon, on) forSegment: 0];
-		}
-	}
-	/* the labels under them dim with them */
-	NSEnumerator *e = [[[window toolbar] items] objectEnumerator];
-	NSToolbarItem *item;
-	while ((item = [e nextObject]) != nil) {
-		NSSegmentedControl *c = [buttons objectForKey: [item itemIdentifier]];
-		if (c != nil && [item isEnabled] != [c isEnabledForSegment: 0]) {
-			[item setEnabled: [c isEnabledForSegment: 0]];
+		NSInteger seg = (NSInteger)i - [c tag];
+		if ([c isEnabledForSegment: seg] != on) {
+			[c setEnabled: on forSegment: seg];
+			[c setImage: MailToolImage(tools[i].icon, on) forSegment: seg];
 		}
 		/* in Junk the button takes mail out of it */
-		if ([[item itemIdentifier] isEqualToString: @"junk"]) {
+		if ([tools[i].icon isEqualToString: @"junk"]) {
 			BOOL inJunk = [[current special] isEqualToString: @"junk"];
-			NSString *label = inJunk ? @"Not Junk" : @"Junk";
-			if (![[item label] isEqualToString: label]) {
-				[item setLabel: label];
-				[item setToolTip: inJunk ? @"Move the selected messages back to the Inbox"
-				                         : @"Mark the selected messages as junk mail"];
-			}
+			[[c cell] setToolTip: inJunk ? @"Move the selected messages back to the Inbox (Not Junk)"
+			                             : tools[i].tip forSegment: seg];
 		}
 	}
 }
@@ -1963,7 +1968,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	}
 	/* the gui library leaves a momentary segment selected, as if it were a switch */
 	[sender setSelected: NO forSegment: seg];
-	NSUInteger i = (NSUInteger)[sender tag];
+	NSUInteger i = (NSUInteger)([sender tag] + seg);
 	if (i < TOOL_COUNT && [sender isEnabledForSegment: seg]) {
 		[self performSelector: tool_action((unsigned)i) withObject: sender];
 	}
@@ -1978,8 +1983,13 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		return MailToolbarItem(ident, @"Search", @"Search the mailbox", searchField);
 	}
 	for (i = 0; i < TOOL_COUNT; i++) {
-		if ([ident isEqualToString: tools[i].icon]) {
-			return MailToolbarItem(ident, tools[i].label, tools[i].tip, [buttons objectForKey: ident]);
+		if (starts_group(i) && [ident isEqualToString: tools[i].icon]) {
+			NSMutableArray *labels = [NSMutableArray array];
+			unsigned k;
+			for (k = i; k < TOOL_COUNT && tools[k].group == tools[i].group; k++) {
+				[labels addObject: tools[k].label];
+			}
+			return MailToolbarItem(ident, [labels componentsJoinedByString: @", "], nil, [buttons objectForKey: ident]);
 		}
 	}
 	return nil;
@@ -1990,10 +2000,9 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	NSMutableArray *a = [NSMutableArray array];
 	unsigned i;
 	for (i = 0; i < TOOL_COUNT; i++) {
-		if (i > 0 && tools[i].group != tools[i - 1].group) {
-			[a addObject: NSToolbarSpaceItemIdentifier];
+		if (starts_group(i)) {
+			[a addObject: tools[i].icon];
 		}
-		[a addObject: tools[i].icon];
 	}
 	/* the flexible space is the only item that changes width: the toolbar hands out spare width in one pass */
 	[a addObject: NSToolbarFlexibleSpaceItemIdentifier];

@@ -167,4 +167,6 @@ NSImage *MailIcon(NSString *name);
  * wide as its label under it. */
 NSImage *MailToolImage(NSString *icon, BOOL enabled);
 NSSegmentedControl *MailToolButton(NSString *icon, NSString *tip, id target, SEL action);
+/* tools that belong together: the touching segments of one control, a segment each */
+NSSegmentedControl *MailToolGroup(NSArray *icons, NSArray *tips, id target, SEL action);
 NSToolbarItem *MailToolbarItem(NSString *ident, NSString *label, NSString *tip, NSView *control);

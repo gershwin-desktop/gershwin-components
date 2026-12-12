@@ -266,13 +266,17 @@ quote(NSString *body)
 	/* the toolbar, as the viewer's: Send on the left, where the eye starts, then Attach | Fonts, Colors |
 	 * Save As Draft. Set before the fields are laid out, which take what it leaves of the window. */
 	sendButton = [MailToolButton(@"send", @"Send this message (Shift-Command-D)", self, @selector(send:)) retain];
-	attachButton = [MailToolButton(@"attach", @"Attach a file", self, @selector(attachFile:)) retain];
+	/* Attach and Address, then Fonts and Colors: touching segments; the tag is the tool of the first one */
+	attachButton = [MailToolGroup([NSArray arrayWithObjects: @"attach", @"address", nil],
+	    [NSArray arrayWithObjects: @"Attach a file", @"Show the people you wrote to before", nil], self, @selector(composeTool:)) retain];
+	[attachButton setTag: 0];
 	[attachButton setRefusesFirstResponder: YES];
-	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailComposeToolbar"] autorelease];
+	/* (a new name: the toolbar of one item per tool, with labels, is not brought back from the defaults) */
+	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailComposeTools"] autorelease];
 	[tb setAllowsUserCustomization: NO];
 	[tb setAutosavesConfiguration: YES];
-	if ([[NSUserDefaults standardUserDefaults] objectForKey: @"NSToolbar Config MailComposeToolbar"] == nil) {
-		[tb setDisplayMode: NSToolbarDisplayModeIconAndLabel];
+	if ([[NSUserDefaults standardUserDefaults] objectForKey: @"NSToolbar Config MailComposeTools"] == nil) {
+		[tb setDisplayMode: NSToolbarDisplayModeIconOnly];
 	}
 	[tb setDelegate: (id)self];
 	[window setToolbar: tb];
@@ -447,10 +451,40 @@ quote(NSString *body)
 
 /* ---- the toolbar ---- */
 
+/* a segment of Attach, Address or Fonts, Colors (the control's tag is its first tool) */
+- (void) composeTool: (NSSegmentedControl *)sender
+{
+	NSInteger seg = [sender selectedSegment];
+	if (seg < 0) {
+		return;
+	}
+	/* the gui library leaves a momentary segment selected, as if it were a switch */
+	[sender setSelected: NO forSegment: seg];
+	if (![sender isEnabledForSegment: seg]) {
+		return;
+	}
+	switch ([sender tag] + seg) {
+	case 0:
+		[self attachFile: sender];
+		break;
+	case 1:
+		/* the people written to before, to add to To, Cc or Bcc (the application delegate opens them) */
+		[NSApp sendAction: @selector(showPreviousRecipients:) to: nil from: sender];
+		break;
+	case 2:
+		[[NSFontManager sharedFontManager] orderFrontFontPanel: sender];
+		break;
+	case 3:
+		[NSApp orderFrontColorPanel: sender];
+		break;
+	default:
+		break;
+	}
+}
+
 - (NSArray *) toolbarDefaultItemIdentifiers: (NSToolbar *)t
 {
-	return [NSArray arrayWithObjects: @"send", NSToolbarSpaceItemIdentifier, @"attach", @"address", NSToolbarSpaceItemIdentifier,
-	    @"fonts", @"colors", NSToolbarFlexibleSpaceItemIdentifier, @"draft", nil];
+	return [NSArray arrayWithObjects: @"send", @"attach", @"fonts", NSToolbarFlexibleSpaceItemIdentifier, @"draft", nil];
 }
 
 - (NSArray *) toolbarAllowedItemIdentifiers: (NSToolbar *)t
@@ -464,20 +498,13 @@ quote(NSString *body)
 		return MailToolbarItem(ident, @"Send", @"Send this message (Shift-Command-D)", sendButton);
 	}
 	if ([ident isEqualToString: @"attach"]) {
-		return MailToolbarItem(ident, @"Attach", @"Attach a file", attachButton);
-	}
-	if ([ident isEqualToString: @"address"]) {
-		/* the people written to before, to add to To, Cc or Bcc (the application delegate opens them) */
-		return MailToolbarItem(ident, @"Address", @"Show the people you wrote to before",
-		    MailToolButton(@"address", @"Show the people you wrote to before", nil, @selector(showPreviousRecipients:)));
+		return MailToolbarItem(ident, @"Attach, Address", nil, attachButton);
 	}
 	if ([ident isEqualToString: @"fonts"]) {
-		return MailToolbarItem(ident, @"Fonts", @"Show the fonts",
-		    MailToolButton(@"fonts", @"Show the fonts", [NSFontManager sharedFontManager], @selector(orderFrontFontPanel:)));
-	}
-	if ([ident isEqualToString: @"colors"]) {
-		return MailToolbarItem(ident, @"Colors", @"Show the colors",
-		    MailToolButton(@"colors", @"Show the colors", NSApp, @selector(orderFrontColorPanel:)));
+		NSSegmentedControl *c = MailToolGroup([NSArray arrayWithObjects: @"fonts", @"colors", nil],
+		    [NSArray arrayWithObjects: @"Show the fonts", @"Show the colors", nil], self, @selector(composeTool:));
+		[c setTag: 2];
+		return MailToolbarItem(ident, @"Fonts, Colors", nil, c);
 	}
 	if ([ident isEqualToString: @"draft"]) {
 		return MailToolbarItem(ident, @"Save As Draft", @"Save this message in Drafts",
@@ -1690,12 +1717,12 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
 	[c showFocusing: c->toField];
 	/* nothing of it to attach, format or keep as a draft (the toolbar has its items once the window is shown) */
-	[c->attachButton setEnabled: NO];
+	[c->attachButton setEnabled: NO forSegment: 0];
 	NSEnumerator *e = [[[c->window toolbar] items] objectEnumerator];
 	NSToolbarItem *item;
 	while ((item = [e nextObject]) != nil) {
 		NSString *ident = [item itemIdentifier];
-		if ([ident isEqualToString: @"draft"] || [ident isEqualToString: @"fonts"] || [ident isEqualToString: @"colors"]) {
+		if ([ident isEqualToString: @"draft"] || [ident isEqualToString: @"fonts"]) {
 			/* the button sits in a holder view (MailToolbarItem) */
 			NSControl *button = [[[item view] subviews] lastObject];
 			if ([button respondsToSelector: @selector(setEnabled:)]) {

@@ -33,7 +33,8 @@
 	NSTextField *priorityLabel;
 	NSTextView *bodyView;
 	NSScrollView *bodyScroll;
-	NSControl *sendButton, *attachButton;	/* the toolbar's */
+	NSControl *sendButton;	/* the toolbar's */
+	NSSegmentedControl *attachButton;	/* Attach and Address */
 	NSView *attachBar;
 	NSMutableArray *attachments;	/* MailAttachment */
 	MailMessageInfo *original;	/* the message replied to */

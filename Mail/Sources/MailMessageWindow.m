@@ -88,19 +88,30 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 	[window setMinSize: NSMakeSize(360, 240)];
 	[window setDelegate: self];
 
-	unsigned i;
-	for (i = 0; i < ITEM_COUNT; i++) {
-		if (items[i].icon != nil) {
-			NSSegmentedControl *c = MailToolButton(items[i].icon, items[i].tip, self, item_action(i));
-			[c setRefusesFirstResponder: YES];
-			[buttons setObject: c forKey: items[i].icon];
+	/* each group (between the gaps of the table) the touching segments of one control; its tag is its first item */
+	unsigned i, k;
+	for (i = 0; i < ITEM_COUNT; i = k + 1) {
+		NSMutableArray *icons = [NSMutableArray array], *tips = [NSMutableArray array];
+		for (k = i; k < ITEM_COUNT && items[k].icon != nil; k++) {
+			[icons addObject: items[k].icon];
+			[tips addObject: items[k].tip];
+		}
+		if ([icons count] == 0) {
+			continue;
+		}
+		NSSegmentedControl *c = MailToolGroup(icons, tips, self, @selector(itemClicked:));
+		[c setRefusesFirstResponder: YES];
+		[c setTag: i];
+		for (k = i; k < ITEM_COUNT && items[k].icon != nil; k++) {
+			[buttons setObject: c forKey: items[k].icon];
 		}
 	}
-	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailMessageToolbar"] autorelease];
+	/* (a new name: the toolbar of one item per tool, with labels, is not brought back from the defaults) */
+	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailMessageTools"] autorelease];
 	[tb setAllowsUserCustomization: NO];
 	[tb setAutosavesConfiguration: YES];
-	if ([[NSUserDefaults standardUserDefaults] objectForKey: @"NSToolbar Config MailMessageToolbar"] == nil) {
-		[tb setDisplayMode: NSToolbarDisplayModeIconAndLabel];
+	if ([[NSUserDefaults standardUserDefaults] objectForKey: @"NSToolbar Config MailMessageTools"] == nil) {
+		[tb setDisplayMode: NSToolbarDisplayModeIconOnly];
 	}
 	[tb setDelegate: self];
 	[window setToolbar: tb];
@@ -141,9 +152,10 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 		if (items[i].icon != nil) {
 			BOOL on = [self validateAction: item_action(i)];
 			NSSegmentedControl *c = [buttons objectForKey: items[i].icon];
-			if ([c isEnabled] != on) {
-				[c setEnabled: on];
-				[c setImage: MailToolImage(items[i].icon, on) forSegment: 0];
+			NSInteger seg = (NSInteger)i - [c tag];
+			if ([c isEnabledForSegment: seg] != on) {
+				[c setEnabled: on forSegment: seg];
+				[c setImage: MailToolImage(items[i].icon, on) forSegment: seg];
 			}
 		}
 	}
@@ -264,12 +276,33 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 
 /* ---- the toolbar ---- */
 
+/* a segment of a group: the item it stands for (the control's tag is the group's first item) */
+- (void) itemClicked: (NSSegmentedControl *)sender
+{
+	NSInteger seg = [sender selectedSegment];
+	if (seg < 0) {
+		return;
+	}
+	/* the gui library leaves a momentary segment selected, as if it were a switch */
+	[sender setSelected: NO forSegment: seg];
+	unsigned i = (unsigned)([sender tag] + seg);
+	SEL a = i < ITEM_COUNT ? item_action(i) : NULL;
+	if (a != NULL && [sender isEnabledForSegment: seg]) {
+		[self performSelector: a withObject: sender];
+	}
+}
+
 - (NSToolbarItem *) toolbar: (NSToolbar *)t itemForItemIdentifier: (NSString *)ident willBeInsertedIntoToolbar: (BOOL)f
 {
 	unsigned i;
 	for (i = 0; i < ITEM_COUNT; i++) {
-		if (items[i].icon != nil && [ident isEqualToString: items[i].icon]) {
-			return MailToolbarItem(ident, items[i].label, items[i].tip, [buttons objectForKey: ident]);
+		if (items[i].icon != nil && (i == 0 || items[i - 1].icon == nil) && [ident isEqualToString: items[i].icon]) {
+			NSMutableArray *labels = [NSMutableArray array];
+			unsigned k;
+			for (k = i; k < ITEM_COUNT && items[k].icon != nil; k++) {
+				[labels addObject: items[k].label];
+			}
+			return MailToolbarItem(ident, [labels componentsJoinedByString: @", "], nil, [buttons objectForKey: ident]);
 		}
 	}
 	return nil;
@@ -280,12 +313,10 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 	NSMutableArray *a = [NSMutableArray array];
 	unsigned i;
 	for (i = 0; i < ITEM_COUNT; i++) {
-		if (items[i].icon != nil) {
+		if (items[i].icon != nil && (i == 0 || items[i - 1].icon == nil)) {
 			[a addObject: items[i].icon];
-		} else if (i == ITEM_COUNT - 2) {
+		} else if (items[i].icon == nil && i == ITEM_COUNT - 2) {
 			[a addObject: NSToolbarFlexibleSpaceItemIdentifier];	/* Print at the far end */
-		} else {
-			[a addObject: NSToolbarSpaceItemIdentifier];
 		}
 	}
 	return a;
