@@ -31,6 +31,7 @@
 	NSView *attachBar;
 	NSMutableArray *attachments;	/* MailAttachment */
 	MailMessageInfo *original;	/* the message replied to */
+	NSArray *forwarded;		/* the messages forwarded, marked so once sent */
 	NSString *inReplyTo;
 	NSArray *references;
 	NSString *draftId;		/* Message-ID of the copy in Drafts, nil before the first save */

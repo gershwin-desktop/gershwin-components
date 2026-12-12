@@ -113,6 +113,11 @@ flags_from_fetch(struct mailimap_msg_att_dynamic *dyn)
 		case MAILIMAP_FLAG_FLAGGED: f |= MailFlagFlagged; break;
 		case MAILIMAP_FLAG_DELETED: f |= MailFlagDeleted; break;
 		case MAILIMAP_FLAG_DRAFT: f |= MailFlagDraft; break;
+		case MAILIMAP_FLAG_KEYWORD:
+			if (ff->fl_flag->fl_data.fl_keyword != NULL && strcasecmp(ff->fl_flag->fl_data.fl_keyword, "$Forwarded") == 0) {
+				f |= MailFlagForwarded;
+			}
+			break;
 		}
 	}
 	return f;
@@ -127,6 +132,7 @@ flag_list(int flags)
 	if (flags & MailFlagFlagged) mailimap_flag_list_add(l, mailimap_flag_new_flagged());
 	if (flags & MailFlagDeleted) mailimap_flag_list_add(l, mailimap_flag_new_deleted());
 	if (flags & MailFlagDraft) mailimap_flag_list_add(l, mailimap_flag_new_draft());
+	if (flags & MailFlagForwarded) mailimap_flag_list_add(l, mailimap_flag_new_flag_keyword(strdup("$Forwarded")));
 	return l;
 }
 

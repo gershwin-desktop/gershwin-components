@@ -78,9 +78,10 @@ extern NSString *const MailStatusChanged;
 - (void) deleteMailbox: (MailMailbox *)mb;
 /* the rules (MailRules.h) on these messages now: Message > Apply Rules */
 - (void) applyRulesTo: (NSArray *)msgs;
-/* sends, then saves a copy in Sent (not on Gmail, whose server does that); completion on the main thread */
+/* sends, then saves a copy in Sent (not on Gmail, whose server does that) and marks the original answered or the
+ * forwarded messages forwarded; completion on the main thread */
 - (void) sendMessage: (NSData *)raw recipients: (NSArray *)rcpts replyingTo: (MailMessageInfo *)orig
-          completion: (void (^)(NSString *err))done;
+          forwarding: (NSArray *)forwarded completion: (void (^)(NSString *err))done;
 - (MailMailbox *) mailboxWithSpecial: (NSString *)special;
 
 /* the first sync takes the last 30 days (at most 500); this takes the `count` messages before the oldest one here.

@@ -389,7 +389,7 @@ quote(NSString *body)
 	[signaturePopup release]; [signatureLabel release];
 	[toField release]; [ccField release]; [bccField release]; [subjectField release];
 	[replyToField release]; [replyToLabel release];
-	[bodyView release]; [sendButton release]; [original release]; [inReplyTo release]; [references release];
+	[bodyView release]; [sendButton release]; [original release]; [forwarded release]; [inReplyTo release]; [references release];
 	[attachButton release]; [attachBar release]; [attachments release]; [redirectRaw release]; [bodyScroll release]; [draftId release];
 	[insertedSig release]; [afterSig release]; [lastLengths release];
 	[autosave release];
@@ -1334,6 +1334,8 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	[body appendFormat: @"\n%@\n", [p body] ? [p body] : @""];
 	[c setBodyWithSignatureBefore: body];
 	[c->attachments addObjectsFromArray: [p attachments]];	/* forwarded with the message */
+	if (m != nil)
+		ASSIGN(c->forwarded, [NSArray arrayWithObject: m]);
 	[c layoutAttachments];
 	[c bccMyselfIfChosen];
 	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
@@ -1345,6 +1347,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 {
 	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: s] autorelease];
 	MailMessageInfo *first = [msgs count] ? [msgs objectAtIndex: 0] : nil;
+	ASSIGN(c->forwarded, msgs);
 	[c->subjectField setStringValue: strip_prefix([first subject], @"Fwd:")];
 	[c->window setTitle: [c->subjectField stringValue]];
 	[c setBodyWithSignatureBefore: @""];
@@ -1436,6 +1439,14 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 		[d setObject: draftId forKey: @"Draft"];
 	if (original)
 		[d setObject: [NSNumber numberWithLongLong: [original rowid]] forKey: @"ReplyTo"];
+	if ([forwarded count] > 0) {
+		NSMutableArray *rows = [NSMutableArray array];
+		NSEnumerator *fe = [forwarded objectEnumerator];
+		MailMessageInfo *fm;
+		while ((fm = [fe nextObject]) != nil)
+			[rows addObject: [NSNumber numberWithLongLong: [fm rowid]]];
+		[d setObject: rows forKey: @"Forwarded"];
+	}
 	if (redirectRaw != nil) {
 		[d setObject: [NSNumber numberWithBool: YES] forKey: @"Redirect"];
 	} else {
@@ -1542,6 +1553,17 @@ strip_resent(NSData *raw)
 	ASSIGN(c->draftId, [d objectForKey: @"Draft"]);
 	if ([d objectForKey: @"ReplyTo"])
 		ASSIGN(c->original, [[MailStore sharedStore] messageWithRowID: [[d objectForKey: @"ReplyTo"] longLongValue]]);
+	if ([d objectForKey: @"Forwarded"]) {
+		NSMutableArray *fwd = [NSMutableArray array];
+		NSEnumerator *fe = [[d objectForKey: @"Forwarded"] objectEnumerator];
+		NSNumber *row;
+		while ((row = [fe nextObject]) != nil) {
+			MailMessageInfo *fm = [[MailStore sharedStore] messageWithRowID: [row longLongValue]];
+			if (fm != nil)
+				[fwd addObject: fm];
+		}
+		ASSIGN(c->forwarded, fwd);
+	}
 	c->followUpDays = [[d objectForKey: @"FollowUpDays"] intValue];
 	[c layoutAttachments];
 	[c setDirty: YES];

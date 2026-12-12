@@ -25,7 +25,9 @@ works with any IMAP and SMTP account.
   Conversation and Block Sender. Space reads on, a page at a time and then
   the next message (Shift-Space goes back). Format > Bigger and Smaller
   size the text of messages. A right click on an address in a message's
-  header writes to it or copies it. A message opened in its own
+  header writes to it or copies it. The list marks messages you replied to
+  or forwarded (the `$Forwarded` keyword, which other mail programs read
+  too). A message opened in its own
   window has its own toolbar.
 - **HTML mail** is shown as text for now; an HTML view will follow once the
   desktop has a web view.

@@ -222,9 +222,17 @@ backoff(int attempts)
 		NSArray *rcpts = [d objectForKey: @"Recipients"];
 		MailMessageInfo *orig = [d objectForKey: @"ReplyTo"] ?
 		    [[MailStore sharedStore] messageWithRowID: [[d objectForKey: @"ReplyTo"] longLongValue]] : nil;
+		NSMutableArray *fwd = [NSMutableArray array];
+		NSEnumerator *fe = [[d objectForKey: @"Forwarded"] objectEnumerator];
+		NSNumber *row;
+		while ((row = [fe nextObject]) != nil) {
+			MailMessageInfo *fm = [[MailStore sharedStore] messageWithRowID: [row longLongValue]];
+			if (fm != nil)
+				[fwd addObject: fm];
+		}
 		NSString *draft = [[d objectForKey: @"Draft"] copy];
 		NSDictionary *meta = [d copy];
-		[s sendMessage: raw recipients: rcpts replyingTo: orig completion: ^(NSString *err) {
+		[s sendMessage: raw recipients: rcpts replyingTo: orig forwarding: fwd completion: ^(NSString *err) {
 			[sending removeObject: ident];
 			NSMutableDictionary *cur = [self find: ident];
 			if (err == nil) {

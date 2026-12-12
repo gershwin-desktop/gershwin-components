@@ -12,6 +12,7 @@ enum {
 	MailFlagFlagged = 4,
 	MailFlagDeleted = 8,
 	MailFlagDraft = 16,
+	MailFlagForwarded = 32,	/* the $Forwarded keyword */
 };
 
 /* the mailbox id that stands for every account's Inbox in the message queries (the viewer's All Inboxes) */

@@ -566,6 +566,8 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 			[[NSBezierPath bezierPathWithOvalInRect: NSMakeRect(floor(NSMidX(f) - 4), floor(NSMidY(f) - 4), 8, 8)] fill];
 		} else if ([msg flags] & MailFlagAnswered) {
 			draw_mark(@"tb-reply-normal", f, 11, selected ? 0.9 : 0.55);
+		} else if ([msg flags] & MailFlagForwarded) {
+			draw_mark(@"tb-forward-normal", f, 11, selected ? 0.9 : 0.55);
 		}
 		return;
 	}

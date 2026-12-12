@@ -1398,12 +1398,13 @@ MailClearDockBadge(void)
 }
 
 - (void) sendMessage: (NSData *)raw recipients: (NSArray *)rcpts replyingTo: (MailMessageInfo *)orig
-          completion: (void (^)(NSString *err))done
+          forwarding: (NSArray *)forwarded completion: (void (^)(NSString *err))done
 {
 	void (^cb)(NSString *) = [done copy];
 	[raw retain];
 	[rcpts retain];
 	[orig retain];
+	[forwarded retain];
 	[self begin: @"Sending…"];
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
@@ -1428,10 +1429,13 @@ MailClearDockBadge(void)
 			}
 			if (orig != nil)
 				MailRunOnMain(^{ [self setFlag: MailFlagAnswered on: YES forMessages: [NSArray arrayWithObject: orig]]; });
+			if ([forwarded count] > 0)
+				MailRunOnMain(^{ [self setFlag: MailFlagForwarded on: YES forMessages: forwarded]; });
 		}
 		[raw release];
 		[rcpts release];
 		[orig release];
+		[forwarded release];
 		[pool release];
 	});
 }
