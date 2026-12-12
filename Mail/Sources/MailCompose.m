@@ -78,6 +78,25 @@ quote(NSString *body)
 @implementation MailBodyView
 - (void) setFileTarget: (id)t { fileTarget = t; }
 
+/* Format > Bold, Italic, Bigger and Smaller come here (the menu sends them along the responder chain), so that
+ * plain text can refuse them: the font manager, their usual target, enables them for any text */
+- (void) addFontTrait: (id)sender { [[NSFontManager sharedFontManager] addFontTrait: sender]; }
+- (void) modifyFont: (id)sender { [[NSFontManager sharedFontManager] modifyFont: sender]; }
+
+- (BOOL) validateMenuItem: (NSMenuItem *)item
+{
+	SEL a = [item action];
+	if (![self isRichText] && (a == @selector(addFontTrait:) || a == @selector(modifyFont:) || a == @selector(underline:) ||
+	    a == @selector(alignLeft:) || a == @selector(alignCenter:) || a == @selector(alignJustified:) ||
+	    a == @selector(alignRight:))) {
+		return NO;	/* plain text has no formatting to change: it goes out as it is typed */
+	}
+	if (a == @selector(addFontTrait:) || a == @selector(modifyFont:)) {
+		return [self isEditable];
+	}
+	return [super validateMenuItem: item];
+}
+
 - (void) dealloc
 {
 	[NSObject cancelPreviousPerformRequestsWithTarget: self];
@@ -152,17 +171,6 @@ quote(NSString *body)
 {
 	[[MailSpell shared] learn: [it representedObject]];
 	[self checkSpelling];
-}
-
-/* Format > Alignment is for rich text: plain text goes out as it is typed */
-- (BOOL) validateMenuItem: (NSMenuItem *)item
-{
-	SEL a = [item action];
-	if (a == @selector(alignLeft:) || a == @selector(alignCenter:) || a == @selector(alignJustified:) ||
-	    a == @selector(alignRight:)) {
-		return [self isRichText] && [self isEditable];
-	}
-	return [super validateMenuItem: item];
 }
 
 /* a right-click on an underlined word: its suggestions and Learn Spelling, then the usual items */

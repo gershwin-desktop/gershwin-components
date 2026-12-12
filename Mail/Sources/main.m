@@ -757,14 +757,14 @@ add_separator(NSMenu *m)
 	add_item(m, @"Show Fonts", @selector(orderFrontFontPanel:), @"t", fm);
 	add_item(m, @"Show Colors", @selector(orderFrontColorPanel:), @"C", NSApp);
 	add_separator(m);
-	it = add_item(m, @"Bold", @selector(addFontTrait:), @"b", fm);
+	it = add_item(m, @"Bold", @selector(addFontTrait:), @"b", nil);
 	[it setTag: NSBoldFontMask];
-	it = add_item(m, @"Italic", @selector(addFontTrait:), @"i", fm);
+	it = add_item(m, @"Italic", @selector(addFontTrait:), @"i", nil);
 	[it setTag: NSItalicFontMask];
 	add_item(m, @"Underline", @selector(underline:), @"u", nil);
-	it = add_item(m, @"Bigger", @selector(modifyFont:), @"+", fm);
+	it = add_item(m, @"Bigger", @selector(modifyFont:), @"+", nil);
 	[it setTag: NSSizeUpFontAction];
-	it = add_item(m, @"Smaller", @selector(modifyFont:), @"-", fm);
+	it = add_item(m, @"Smaller", @selector(modifyFont:), @"-", nil);
 	[it setTag: NSSizeDownFontAction];
 	add_separator(m);
 	{
