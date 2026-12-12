@@ -10,8 +10,6 @@
 #import "AppearanceMetrics.h"
 #include <dispatch/dispatch.h>
 
-#define TOOL_SEGMENT_W 30.0	/* as the toolbars of PictureLibrary and Preview */
-#define TOOL_GLYPH 16.0
 #define SIDEBAR_W 200.0
 #define LIST_W 340.0
 #define STATUS_H 24.0	/* the bar under the mailboxes: +, the action menu, what is going on */
@@ -59,26 +57,6 @@ bar_button(NSString *icon, NSString *tip, CGFloat x, id target, SEL action)
 
 @implementation MailWindow
 
-/* a toolbar glyph at the size of the desktop's toolbar segments, dimmed while its action cannot be done */
-static NSImage *
-tool_image(NSString *icon, BOOL enabled)
-{
-	static NSMutableDictionary *cache;
-	NSString *key = [NSString stringWithFormat: @"tb-%@-%@", icon, enabled ? @"normal" : @"disabled"];
-	NSImage *i;
-	if (cache == nil) {
-		cache = [[NSMutableDictionary alloc] init];
-	}
-	if ((i = [cache objectForKey: key]) == nil) {
-		i = [[MailIcon(key) copy] autorelease];
-		[i setScalesWhenResized: YES];
-		[i setSize: NSMakeSize(TOOL_GLYPH, TOOL_GLYPH)];
-		if (i != nil) {
-			[cache setObject: i forKey: key];
-		}
-	}
-	return i;
-}
 
 /* the toolbar: one item each, with its label under it, as the mail readers of the time had them; a space
  * between the groups */
@@ -178,15 +156,7 @@ scroller_for(NSTableView *t, NSRect r)
 	/* the toolbar: Get Mail | Delete, Junk, Archive | Reply, Reply All, Forward | New Message | Flag, then Search */
 	unsigned i;
 	for (i = 0; i < TOOL_COUNT; i++) {
-		NSSegmentedControl *c = [[[NSSegmentedControl alloc] initWithFrame:
-		    NSMakeRect(0, 0, TOOL_SEGMENT_W, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
-		[c setSegmentCount: 1];
-		[c setImage: tool_image(tools[i].icon, YES) forSegment: 0];
-		[c setWidth: TOOL_SEGMENT_W forSegment: 0];
-		[[c cell] setToolTip: tools[i].tip forSegment: 0];
-		[[c cell] setTrackingMode: NSSegmentSwitchTrackingMomentary];
-		[c setTarget: self];
-		[c setAction: @selector(toolClicked:)];
+		NSSegmentedControl *c = MailToolButton(tools[i].icon, tools[i].tip, self, @selector(toolClicked:));
 		[c setTag: i];
 		[buttons setObject: c forKey: tools[i].icon];
 	}
@@ -1447,7 +1417,7 @@ sort_indicator(BOOL ascending)
 		NSSegmentedControl *c = [buttons objectForKey: tools[i].icon];
 		if ([c isEnabledForSegment: 0] != on) {
 			[c setEnabled: on forSegment: 0];
-			[c setImage: tool_image(tools[i].icon, on) forSegment: 0];
+			[c setImage: MailToolImage(tools[i].icon, on) forSegment: 0];
 		}
 	}
 	/* the labels under them dim with them */
@@ -1478,41 +1448,15 @@ sort_indicator(BOOL ascending)
 
 /* ---- the toolbar's items ---- */
 
-- (NSToolbarItem *) toolbarItem: (NSString *)ident label: (NSString *)label tip: (NSString *)tip view: (NSView *)view
-{
-	NSToolbarItem *item = [[[NSToolbarItem alloc] initWithItemIdentifier: ident] autorelease];
-	NSSize size = [view frame].size;
-	/* as wide as the label under it, the control in the middle at its own size: the toolbar sizes a control to fit
-	 * each time it lays out (a button would stretch to its label), and drops it when that makes it taller than the
-	 * bar; a plain holder keeps the control as it is */
-	/* (in the font the toolbar draws its labels in, or the items come out wider than it reckons and run off its end) */
-	CGFloat labelW = ceil([label sizeWithAttributes: [NSDictionary dictionaryWithObject:
-	    [NSFont systemFontOfSize: [NSFont systemFontSize]] forKey: NSFontAttributeName]].width) + METRICS_SPACE_8;
-	if (labelW > size.width && [view isKindOfClass: [NSSegmentedControl class]]) {
-		size.width = labelW;
-	}
-	NSView *holder = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, size.width, size.height)] autorelease];
-	[view setFrameOrigin: NSMakePoint(floor((size.width - NSWidth([view frame])) / 2), 0)];
-	[view setAutoresizingMask: NSViewMinXMargin | NSViewMaxXMargin];
-	[holder addSubview: view];
-	[item setLabel: label];
-	[item setPaletteLabel: label];
-	[item setToolTip: tip];
-	[item setView: holder];
-	[item setMinSize: size];
-	[item setMaxSize: size];
-	return item;
-}
-
 - (NSToolbarItem *) toolbar: (NSToolbar *)t itemForItemIdentifier: (NSString *)ident willBeInsertedIntoToolbar: (BOOL)flag
 {
 	unsigned i;
 	if ([ident isEqualToString: kSearchItem]) {
-		return [self toolbarItem: ident label: @"Search" tip: @"Search the mailbox" view: searchField];
+		return MailToolbarItem(ident, @"Search", @"Search the mailbox", searchField);
 	}
 	for (i = 0; i < TOOL_COUNT; i++) {
 		if ([ident isEqualToString: tools[i].icon]) {
-			return [self toolbarItem: ident label: tools[i].label tip: tools[i].tip view: [buttons objectForKey: ident]];
+			return MailToolbarItem(ident, tools[i].label, tools[i].tip, [buttons objectForKey: ident]);
 		}
 	}
 	return nil;

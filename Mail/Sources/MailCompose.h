@@ -24,7 +24,7 @@
 	NSTextField *toField, *ccField, *bccField, *subjectField;
 	NSTextView *bodyView;
 	NSScrollView *bodyScroll;
-	NSButton *sendButton, *attachButton;
+	NSControl *sendButton, *attachButton;	/* the toolbar's */
 	NSView *attachBar;
 	NSMutableArray *attachments;	/* MailAttachment */
 	MailMessageInfo *original;	/* the message replied to */

@@ -239,40 +239,29 @@ quote(NSString *body)
 	[window setMinSize: NSMakeSize(420, 300)];
 	NSView *cv = [window contentView];
 	CGFloat W = NSWidth([cv bounds]), H = NSHeight([cv bounds]);
-	const CGFloat barH = 38, fh = METRICS_TEXT_INPUT_FIELD_HEIGHT, step = fh + METRICS_SPACE_8;
+	const CGFloat fh = METRICS_TEXT_INPUT_FIELD_HEIGHT, step = fh + METRICS_SPACE_8;
 	const CGFloat lx = METRICS_SPACE_12, lw = 64, fx = lx + lw + METRICS_SPACE_8, rm = METRICS_SPACE_12;
 
-	/* the toolbar, as the viewer's: Send on the left, where the eye starts, then Attach */
-	MailToolbarView *bar = [[[MailToolbarView alloc] initWithFrame: NSMakeRect(0, H - barH, W, barH)] autorelease];
-	[bar setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
-	[cv addSubview: bar];
-	CGFloat by = floor((barH - fh) / 2);
-	sendButton = [[NSButton alloc] initWithFrame: NSMakeRect(METRICS_SPACE_8, by, 84, fh)];
-	[sendButton setTitle: @"Send"];
-	[sendButton setImage: MailIcon(@"sb-sent")];
-	[sendButton setImagePosition: NSImageLeft];
-	[sendButton setBezelStyle: NSRoundedBezelStyle];
-	[sendButton setFont: METRICS_FONT_SYSTEM_REGULAR_13];
-	[sendButton setTarget: self];
-	[sendButton setAction: @selector(send:)];
-	[sendButton setKeyEquivalent: @"D"];	/* Shift-Cmd-D, the usual Send */
-	[sendButton setKeyEquivalentModifierMask: NSCommandKeyMask | NSShiftKeyMask];
-	[bar addSubview: sendButton];
-	attachButton = [[NSButton alloc] initWithFrame: NSMakeRect(NSMaxX([sendButton frame]) + METRICS_SPACE_12, by, 96, fh)];
-	[attachButton setTitle: @"Attach…"];
-	[attachButton setImage: MailIcon(@"sb-attachment")];
-	[attachButton setImagePosition: NSImageLeft];
-	[attachButton setBezelStyle: NSRoundedBezelStyle];
-	[attachButton setFont: METRICS_FONT_SYSTEM_REGULAR_13];
-	[attachButton setTarget: self];
-	[attachButton setAction: @selector(attachFile:)];
+	/* the toolbar, as the viewer's: Send on the left, where the eye starts, then Attach | Fonts, Colors |
+	 * Save As Draft. Set before the fields are laid out, which take what it leaves of the window. */
+	sendButton = [MailToolButton(@"send", @"Send this message (Shift-Command-D)", self, @selector(send:)) retain];
+	attachButton = [MailToolButton(@"attach", @"Attach a file", self, @selector(attachFile:)) retain];
 	[attachButton setRefusesFirstResponder: YES];
-	[bar addSubview: attachButton];
+	NSToolbar *tb = [[[NSToolbar alloc] initWithIdentifier: @"MailComposeToolbar"] autorelease];
+	[tb setAllowsUserCustomization: NO];
+	[tb setAutosavesConfiguration: YES];
+	if ([[NSUserDefaults standardUserDefaults] objectForKey: @"NSToolbar Config MailComposeToolbar"] == nil) {
+		[tb setDisplayMode: NSToolbarDisplayModeIconAndLabel];
+	}
+	[tb setDelegate: (id)self];
+	[window setToolbar: tb];
+	W = NSWidth([cv bounds]);
+	H = NSHeight([cv bounds]);
 	attachments = [[NSMutableArray alloc] init];
 	lastLengths = [[NSMutableDictionary alloc] init];
 
 	/* the headers: a label and a field per row on the window's gray, the body under a hairline */
-	CGFloat y = H - barH - METRICS_SPACE_12 - fh;
+	CGFloat y = H - METRICS_SPACE_12 - fh;
 	label(cv, @"To:", NSMakeRect(lx, y + 2, lw, 18));
 	toField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
 	y -= step;
@@ -392,6 +381,42 @@ quote(NSString *body)
 {
 	dirty = d;
 	[window setDocumentEdited: d];
+}
+
+/* ---- the toolbar ---- */
+
+- (NSArray *) toolbarDefaultItemIdentifiers: (NSToolbar *)t
+{
+	return [NSArray arrayWithObjects: @"send", NSToolbarSpaceItemIdentifier, @"attach", NSToolbarSpaceItemIdentifier,
+	    @"fonts", @"colors", NSToolbarFlexibleSpaceItemIdentifier, @"draft", nil];
+}
+
+- (NSArray *) toolbarAllowedItemIdentifiers: (NSToolbar *)t
+{
+	return [self toolbarDefaultItemIdentifiers: t];
+}
+
+- (NSToolbarItem *) toolbar: (NSToolbar *)t itemForItemIdentifier: (NSString *)ident willBeInsertedIntoToolbar: (BOOL)f
+{
+	if ([ident isEqualToString: @"send"]) {
+		return MailToolbarItem(ident, @"Send", @"Send this message (Shift-Command-D)", sendButton);
+	}
+	if ([ident isEqualToString: @"attach"]) {
+		return MailToolbarItem(ident, @"Attach", @"Attach a file", attachButton);
+	}
+	if ([ident isEqualToString: @"fonts"]) {
+		return MailToolbarItem(ident, @"Fonts", @"Show the fonts",
+		    MailToolButton(@"fonts", @"Show the fonts", [NSFontManager sharedFontManager], @selector(orderFrontFontPanel:)));
+	}
+	if ([ident isEqualToString: @"colors"]) {
+		return MailToolbarItem(ident, @"Colors", @"Show the colors",
+		    MailToolButton(@"colors", @"Show the colors", NSApp, @selector(orderFrontColorPanel:)));
+	}
+	if ([ident isEqualToString: @"draft"]) {
+		return MailToolbarItem(ident, @"Save As Draft", @"Save this message in Drafts",
+		    MailToolButton(@"draft", @"Save this message in Drafts", self, @selector(saveDraft:)));
+	}
+	return nil;
 }
 
 /* ---- signatures ---- */

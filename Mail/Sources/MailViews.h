@@ -136,3 +136,9 @@ void MailPlaceButtons(NSArray *buttons, CGFloat right, CGFloat y);
 NSColor *MailSourceListColor(void);
 
 NSImage *MailIcon(NSString *name);
+/* The toolbars' parts, alike in the viewer and the compose window: a glyph (tb-<icon>-normal or -disabled), a
+ * one-segment button showing it at the size of the desktop's toolbar segments, and the item holding a control as
+ * wide as its label under it. */
+NSImage *MailToolImage(NSString *icon, BOOL enabled);
+NSSegmentedControl *MailToolButton(NSString *icon, NSString *tip, id target, SEL action);
+NSToolbarItem *MailToolbarItem(NSString *ident, NSString *label, NSString *tip, NSView *control);

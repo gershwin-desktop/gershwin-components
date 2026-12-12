@@ -57,6 +57,72 @@ accent(void)
 	return [NSColor colorWithCalibratedRed: 0.18 green: 0.50 blue: 0.85 alpha: 1];
 }
 
+#define TOOL_SEGMENT_W 30.0	/* as the toolbars of PictureLibrary and Preview */
+#define TOOL_GLYPH 16.0
+
+/* a toolbar glyph at the size of the desktop's toolbar segments, dimmed while its action cannot be done */
+NSImage *
+MailToolImage(NSString *icon, BOOL enabled)
+{
+	static NSMutableDictionary *cache;
+	NSString *key = [NSString stringWithFormat: @"tb-%@-%@", icon, enabled ? @"normal" : @"disabled"];
+	NSImage *i;
+	if (cache == nil) {
+		cache = [[NSMutableDictionary alloc] init];
+	}
+	if ((i = [cache objectForKey: key]) == nil) {
+		i = [[MailIcon(key) copy] autorelease];
+		[i setScalesWhenResized: YES];
+		[i setSize: NSMakeSize(TOOL_GLYPH, TOOL_GLYPH)];
+		if (i != nil) {
+			[cache setObject: i forKey: key];
+		}
+	}
+	return i;
+}
+
+NSSegmentedControl *
+MailToolButton(NSString *icon, NSString *tip, id target, SEL action)
+{
+	NSSegmentedControl *c = [[[NSSegmentedControl alloc] initWithFrame:
+	    NSMakeRect(0, 0, TOOL_SEGMENT_W, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
+	[c setSegmentCount: 1];
+	[c setImage: MailToolImage(icon, YES) forSegment: 0];
+	[c setWidth: TOOL_SEGMENT_W forSegment: 0];
+	[[c cell] setToolTip: tip forSegment: 0];
+	[[c cell] setTrackingMode: NSSegmentSwitchTrackingMomentary];
+	[c setTarget: target];
+	[c setAction: action];
+	return c;
+}
+
+NSToolbarItem *
+MailToolbarItem(NSString *ident, NSString *label, NSString *tip, NSView *view)
+{
+	NSToolbarItem *item = [[[NSToolbarItem alloc] initWithItemIdentifier: ident] autorelease];
+	NSSize size = [view frame].size;
+	/* as wide as the label under it, the control in the middle at its own size: the toolbar sizes a control to fit
+	 * each time it lays out (a button would stretch to its label), and drops it when that makes it taller than the
+	 * bar; a plain holder keeps the control as it is */
+	/* (in the font the toolbar draws its labels in, or the items come out wider than it reckons and run off its end) */
+	CGFloat labelW = ceil([label sizeWithAttributes: [NSDictionary dictionaryWithObject:
+	    [NSFont systemFontOfSize: [NSFont systemFontSize]] forKey: NSFontAttributeName]].width) + METRICS_SPACE_8;
+	if (labelW > size.width && [view isKindOfClass: [NSSegmentedControl class]]) {
+		size.width = labelW;
+	}
+	NSView *holder = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, size.width, size.height)] autorelease];
+	[view setFrameOrigin: NSMakePoint(floor((size.width - NSWidth([view frame])) / 2), 0)];
+	[view setAutoresizingMask: NSViewMinXMargin | NSViewMaxXMargin];
+	[holder addSubview: view];
+	[item setLabel: label];
+	[item setPaletteLabel: label];
+	[item setToolTip: tip];
+	[item setView: holder];
+	[item setMinSize: size];
+	[item setMaxSize: size];
+	return item;
+}
+
 NSButton *
 MailPushButton(NSString *title, id target, SEL action)
 {

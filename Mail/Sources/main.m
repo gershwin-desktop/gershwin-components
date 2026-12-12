@@ -515,6 +515,9 @@ add_separator(NSMenu *m)
 	}
 
 	m = add_submenu(main, @"Message");
+	/* the compose window answers Send (its delegate is on the responder chain); elsewhere it is dimmed */
+	add_item(m, @"Send", @selector(send:), @"D", nil);
+	add_separator(m);
 	add_item(m, @"Reply", @selector(reply:), @"r", self);
 	add_item(m, @"Reply All", @selector(replyAll:), @"R", self);
 	add_item(m, @"Forward", @selector(forward:), @"F", self);
