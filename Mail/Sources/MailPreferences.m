@@ -700,6 +700,33 @@ fit_pane(NSView *v)
 	[self changed: @"MailListFontSize"];
 }
 
+- (void) stepMessageTextSize: (int)up
+{
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	int now = [d objectForKey: @"MailMessageFontSize"] ? (int)[d integerForKey: @"MailMessageFontSize"] : 13;
+	int n = (int)(sizeof message_sizes / sizeof message_sizes[0]), i, next = now;
+	if (up > 0) {
+		for (i = 0; i < n && next == now; i++) {
+			if (message_sizes[i] > now) {
+				next = message_sizes[i];
+			}
+		}
+	} else {
+		for (i = n - 1; i >= 0 && next == now; i--) {
+			if (message_sizes[i] < now) {
+				next = message_sizes[i];
+			}
+		}
+	}
+	if (next == now) {
+		NSBeep();
+		return;
+	}
+	[d setInteger: next forKey: @"MailMessageFontSize"];
+	[messageSizePopup selectItemWithTag: next];
+	[self changed: @"MailMessageFontSize"];
+}
+
 - (void) messageSizeChanged: (id)sender
 {
 	[[NSUserDefaults standardUserDefaults] setInteger: [[messageSizePopup selectedItem] tag] forKey: @"MailMessageFontSize"];

@@ -997,6 +997,22 @@ preview_attachment(MailAttachment *a)
 }
 
 
+/* The text of a message: Format > Bigger and Smaller (the font manager's changeFont:) size the text of every
+ * message, which the text view itself would refuse, not being editable; the application does it. */
+@interface MailReadingView : NSTextView
+@end
+
+@implementation MailReadingView
+- (void) changeFont: (id)sender
+{
+	if ([self isEditable]) {
+		[super changeFont: sender];
+		return;
+	}
+	[NSApp sendAction: _cmd to: [NSApp delegate] from: sender];
+}
+@end
+
 /* An attachment's button: a click previews it (or offers Save and Open), a drag hands the file to wherever it is dropped (the file manager, the desktop) as
  * a copy written under Mail's tmp folder. */
 @implementation MailAttachmentButton
@@ -1050,7 +1066,7 @@ preview_attachment(MailAttachment *a)
 	[scroll setBorderType: NSNoBorder];
 	[scroll setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
 	NSSize cs = [scroll contentSize];
-	text = [[NSTextView alloc] initWithFrame: NSMakeRect(0, 0, cs.width, cs.height)];
+	text = [[MailReadingView alloc] initWithFrame: NSMakeRect(0, 0, cs.width, cs.height)];
 	[text setEditable: NO];
 	[text setSelectable: YES];
 	[text setRichText: NO];

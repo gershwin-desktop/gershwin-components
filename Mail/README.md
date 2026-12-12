@@ -23,8 +23,9 @@ works with any IMAP and SMTP account.
   View > Columns, all headers or the raw source, another text encoding for
   mail that names the wrong one (View > Text Encoding), Unsubscribe, Mute
   Conversation and Block Sender. Space reads on, a page at a time and then
-  the next message (Shift-Space goes back). A right click on an address in
-  a message's header writes to it or copies it. A message opened in its own
+  the next message (Shift-Space goes back). Format > Bigger and Smaller
+  size the text of messages. A right click on an address in a message's
+  header writes to it or copies it. A message opened in its own
   window has its own toolbar.
 - **HTML mail** is shown as text for now; an HTML view will follow once the
   desktop has a web view.

@@ -50,6 +50,8 @@ extern NSString *const MailPreferencesChanged;
 - (void) showPane: (NSString *)identifier;
 /* Mail > Preferences: the pane last shown, General the first time */
 - (void) showLastPane;
+/* Format > Bigger (up > 0) or Smaller in a message: the next size of Fonts & Colors' Message text */
+- (void) stepMessageTextSize: (int)up;
 @end
 
 /* the seconds between checks of every folder (MailCheckInterval, 120) */

@@ -234,6 +234,17 @@ static NSString *volatile heartbeatMode;
 	return preferences;
 }
 
+/* Format > Bigger or Smaller where no text takes it (the list, a message): the text of messages. The font manager
+ * says which by the font it makes of one. */
+- (void) changeFont: (id)sender
+{
+	CGFloat now = [MailMessageFont() pointSize];
+	CGFloat want = [[sender convertFont: MailMessageFont()] pointSize];
+	if (want != now) {
+		[[self preferences] stepMessageTextSize: want > now ? 1 : -1];
+	}
+}
+
 - (void) showPreferences: (id)sender
 {
 	[[self preferences] showLastPane];
