@@ -97,10 +97,17 @@ rules_path(void)
 	return [a writeToFile: rules_path() atomically: YES];
 }
 
+/* folded up front: GNUstep base finds nothing when case and diacritic insensitive search are combined */
+static NSString *
+folded(NSString *s)
+{
+	return [s stringByFoldingWithOptions: NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch locale: nil];
+}
+
 static BOOL
 has(NSString *hay, NSString *needle)
 {
-	return hay != nil && [hay rangeOfString: needle options: NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location != NSNotFound;
+	return hay != nil && [folded(hay) rangeOfString: folded(needle)].location != NSNotFound;
 }
 
 /* one value against a condition's text; a name and address are each tried, so "begins with ann" finds Ann and
@@ -109,15 +116,11 @@ static BOOL
 meets(NSString *value, MailRuleOperator op, NSString *t)
 {
 	NSString *v = [(value ? value : @"") stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]];
-	NSStringCompareOptions o = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
 	switch (op) {
 	case MailRuleNotContains: return !has(v, t);
-	/* the start or end compared as a whole: anchored searches do not take these options everywhere */
-	case MailRuleBeginsWith:
-		return [v length] >= [t length] && [[v substringToIndex: [t length]] compare: t options: o] == NSOrderedSame;
-	case MailRuleEndsWith:
-		return [v length] >= [t length] && [[v substringFromIndex: [v length] - [t length]] compare: t options: o] == NSOrderedSame;
-	case MailRuleIsEqual: return [v compare: t options: o] == NSOrderedSame;
+	case MailRuleBeginsWith: return [folded(v) hasPrefix: folded(t)];
+	case MailRuleEndsWith: return [folded(v) hasSuffix: folded(t)];
+	case MailRuleIsEqual: return [folded(v) isEqualToString: folded(t)];
 	default: return has(v, t);
 	}
 }

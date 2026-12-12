@@ -1931,6 +1931,12 @@ style_html(NSMutableAttributedString *as, NSString *html)
 	NSString *s = [ts string];
 	NSColor *marker = [NSColor colorWithCalibratedRed: 1.0 green: 0.93 blue: 0.35 alpha: 1];
 	NSRange first = NSMakeRange(NSNotFound, 0);
+	/* searched folded, since GNUstep base finds nothing when case and diacritic insensitive search are
+	 * combined; the ranges hold for the text only while folding keeps its length */
+	NSStringCompareOptions o = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
+	NSString *f0 = [s stringByFoldingWithOptions: o locale: nil];
+	BOOL fold = [f0 length] == [s length];
+	NSString *hay = fold ? f0 : s;
 	NSEnumerator *e = [words objectEnumerator];
 	NSString *w;
 	[ts beginEditing];
@@ -1940,7 +1946,8 @@ style_html(NSMutableAttributedString *as, NSString *html)
 		}
 		NSRange at = NSMakeRange(0, [s length]);
 		while (at.length > 0) {
-			NSRange f = [s rangeOfString: w options: NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch range: at];
+			NSRange f = fold ? [hay rangeOfString: [w stringByFoldingWithOptions: o locale: nil] options: 0 range: at]
+				: [hay rangeOfString: w options: NSCaseInsensitiveSearch range: at];
 			if (f.location == NSNotFound) {
 				break;
 			}

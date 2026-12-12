@@ -45,6 +45,10 @@ main(void)
 	PASS_EQUAL([back summary], @"From contains “Newsletter” → Color Purple", "the list names the color");
 	PASS(![back endsRun], "a color leaves the rules after it to run");
 	PASS([back matches: message(@"Newsletter", @"<a@example.org>") account: @"x"], "the rule finds its mail");
+	MailRule *anyCase = [[[MailRule alloc] init] autorelease];
+	anyCase->conditions = [[NSArray arrayWithObject: MailRuleCondition(MailRuleFrom, MailRuleContains, @"zoe")] retain];
+	PASS([anyCase matches: message(@"Weekly from Zo\u00EB", @"<z@example.org>") account: @"x"],
+	    "contains ignores case and accents");
 
 	MailRule *c = [[[MailRule alloc] init] autorelease];
 	c->conditions = [[NSArray arrayWithObject: MailRuleCondition(MailRuleSubject, MailRuleContains, @"invoice")] retain];
