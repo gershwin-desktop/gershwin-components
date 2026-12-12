@@ -40,6 +40,7 @@ Menu_OBJC_FILES = \
 	GNUStepMenuActionHandler.m \
 	DBusMenuActionHandler.m \
 	GTKActionHandler.m \
+	GTKActionTarget.m \
 	DBusSubmenuManager.m \
 	GTKSubmenuManager.m \
 	DBusConnection.m \

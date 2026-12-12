@@ -6,6 +6,7 @@
 
 
 #import "GTKActionHandler.h"
+#import "GTKActionTarget.h"
 #import "DBusConnection.h"
 #import "X11ShortcutManager.h"
 #import "DBusMenuShortcutParser.h"
@@ -198,70 +199,41 @@ static NSMutableSet *_servicesWithoutDescribeAction = nil;
     NSDebugLLog(@"gwcomp", @"GTKActionHandler: Triggering GTK action '%@' for menu item '%@' (service=%@, path=%@)", 
           actionName, [menuItem title], serviceName, actionPath);
     
-        // Refresh the bus name and action path from the current window's X11 properties.
-        // The stored service name is a D-Bus unique name (":1.xx") captured at menu-import
-        // time.  If the app has since reconnected to D-Bus it will have a new unique name;
-        // calling the old one returns "ServiceUnknown".  Additionally, the stored actionPath
-        // is typically the _GTK_MENUBAR_OBJECT_PATH (org.gtk.Menus), NOT the
-        // _GTK_APPLICATION_OBJECT_PATH (org.gtk.Actions) - using the wrong path causes the
-        // same error even when the service is reachable.
-        // Where GTK exports the actions of the application and of the window
-        // itself (GtkApplicationWindow): both without their "app." or "win."
-        // prefix, which only names the group in the menu model.
-        NSString *applicationActionPath = nil;
-        NSString *windowActionPath = nil;
-        unsigned long activeWindowId = [[WindowMonitor sharedMonitor] currentActiveWindow];
-        if (activeWindowId != 0) {
-            windowActionPath = [MenuUtils getWindowProperty:activeWindowId
-                                                   atomName:@"_GTK_WINDOW_OBJECT_PATH"];
-            NSString *freshBusName = [MenuUtils getWindowProperty:activeWindowId
-                                                         atomName:@"_GTK_UNIQUE_BUS_NAME"];
-            if (freshBusName && [freshBusName length] > 0) {
-                if (![freshBusName isEqualToString:serviceName]) {
-                    NSDebugLLog(@"gwcomp", @"GTKActionHandler: Bus name refreshed from %@ to %@", serviceName, freshBusName);
-                }
-                serviceName = freshBusName;
+    // Refresh the bus name from the current window's X11 properties.  The
+    // stored service name is a D-Bus unique name (":1.xx") captured at
+    // menu-import time; an app that has since reconnected to D-Bus has a new
+    // one, and calling the old one returns "ServiceUnknown".  The stored
+    // actionPath is the menu path, which is not where GTK exports most
+    // actions: GTKActionTargetResolve picks the path from the window's.
+    NSString *menuPath = actionPath;
+    NSString *applicationActionPath = nil;
+    NSString *windowActionPath = nil;
+    unsigned long activeWindowId = [[WindowMonitor sharedMonitor] currentActiveWindow];
+    if (activeWindowId != 0) {
+        NSString *freshBusName = [MenuUtils getWindowProperty:activeWindowId
+                                                     atomName:@"_GTK_UNIQUE_BUS_NAME"];
+        if ([freshBusName length] > 0) {
+            if (![freshBusName isEqualToString:serviceName]) {
+                NSDebugLLog(@"gwcomp", @"GTKActionHandler: Bus name refreshed from %@ to %@", serviceName, freshBusName);
             }
-            // For Unity-style actions (prefixed with "unity."), the actions are
-            // exported on the menu bar object path (_GTK_MENUBAR_OBJECT_PATH),
-            // which also hosts an org.gtk.Actions interface with Unity-style
-            // action names (e.g. "-Quit").  Using _GTK_APPLICATION_OBJECT_PATH
-            // would fail because those action names only exist on the menu path's
-            // org.gtk.Actions interface.
-            if ([actionName hasPrefix:@"unity."]) {
-                NSString *menuPath = [MenuUtils getWindowProperty:activeWindowId
-                                                       atomName:@"_GTK_MENUBAR_OBJECT_PATH"];
-                if (menuPath && [menuPath length] > 0) {
-                    if (![menuPath isEqualToString:actionPath]) {
-                        NSDebugLLog(@"gwcomp", @"GTKActionHandler: Action path refreshed from %@ to %@ (_GTK_MENUBAR_OBJECT_PATH for unity action)",
-                              actionPath, menuPath);
-                    }
-                    actionPath = menuPath;
-                }
-            } else {
-                // Prefer the application object path (org.gtk.Actions) over the menubar
-                // object path (org.gtk.Menus) - they implement different D-Bus interfaces.
-                NSString *appPath = [MenuUtils getWindowProperty:activeWindowId
-                                                       atomName:@"_GTK_APPLICATION_OBJECT_PATH"];
-                if (appPath && [appPath length] > 0) {
-                    if (![appPath isEqualToString:actionPath]) {
-                        NSDebugLLog(@"gwcomp", @"GTKActionHandler: Action path refreshed from %@ to %@ (_GTK_APPLICATION_OBJECT_PATH)",
-                              actionPath, appPath);
-                    }
-                    actionPath = appPath;
-                    applicationActionPath = appPath;
-                }
-            }
+            serviceName = freshBusName;
         }
-
-    // Strip "unity." prefix from action name for actual D-Bus call
-    // The menu contains "unity.-Quit" but the actual action is "-Quit"
-    NSString *actualActionName = actionName;
-    if ([actionName hasPrefix:@"unity."]) {
-        actualActionName = [actionName substringFromIndex:6]; // Remove "unity." prefix
-        NSDebugLLog(@"gwcomp", @"GTKActionHandler: Stripped unity prefix: '%@' -> '%@'", actionName, actualActionName);
+        NSString *freshMenuPath = [MenuUtils getWindowProperty:activeWindowId
+                                                      atomName:@"_GTK_MENUBAR_OBJECT_PATH"];
+        if ([freshMenuPath length] > 0) {
+            menuPath = freshMenuPath;
+        }
+        applicationActionPath = [MenuUtils getWindowProperty:activeWindowId
+                                                    atomName:@"_GTK_APPLICATION_OBJECT_PATH"];
+        windowActionPath = [MenuUtils getWindowProperty:activeWindowId
+                                               atomName:@"_GTK_WINDOW_OBJECT_PATH"];
     }
-    
+
+    NSString *actualActionName = nil;
+    NSString *actualActionPath = nil;
+    GTKActionTargetResolve(actionName, menuPath, applicationActionPath, windowActionPath,
+                           &actualActionName, &actualActionPath);
+
     // Check if this is Unity protocol (protocol 0) vs GTK protocol (protocol 1)
     // Even if the action name has "unity." prefix, modern applications like leafpad
     // still use GTK Actions interface, NOT the Unity Event interface
@@ -291,43 +263,7 @@ static NSMutableSet *_servicesWithoutDescribeAction = nil;
         }
         return;
     }
-    
-    // GTK protocol handling (this includes leafpad which has "unity." action names but uses GTK Actions interface)
-    
-    // Determine the correct action path based on the service
-    NSString *actualActionPath = actionPath;
-    
-    // Check if this is a gedit-style service (different path structure)
-    if ([serviceName hasPrefix:@":1."] && [actionPath containsString:@"/org/gnome/gedit/menus/menubar"]) {
-        // For gedit, actions are handled on different paths depending on action scope
-        if ([actualActionName hasPrefix:@"app."]) {
-            // App-scoped actions (like app.quit, app.about) go to the application path
-            actualActionPath = @"/org/gnome/gedit";
-            // Strip the "app." prefix since gedit registers actions without prefixes
-            actualActionName = [actualActionName substringFromIndex:4]; // Remove "app." prefix
-            NSDebugLLog(@"gwcomp", @"GTKActionHandler: Using gedit application path for app action: %@ (stripped to: %@)", actualActionPath, actualActionName);
-        } else if ([actualActionName hasPrefix:@"win."]) {
-            // Window-scoped actions go to the window path
-            actualActionPath = @"/org/gnome/gedit/window/1";
-            // Strip the "win." prefix since gedit registers actions without prefixes
-            actualActionName = [actualActionName substringFromIndex:4]; // Remove "win." prefix
-            NSDebugLLog(@"gwcomp", @"GTKActionHandler: Using gedit window path for win action: %@ (stripped to: %@)", actualActionPath, actualActionName);
-        } else {
-            // Other actions, try the window path first
-            actualActionPath = @"/org/gnome/gedit/window/1";
-            NSDebugLLog(@"gwcomp", @"GTKActionHandler: Using gedit window path for other action: %@", actualActionPath);
-        }
-    } else if ([actualActionName hasPrefix:@"app."] && [applicationActionPath length] > 0) {
-        // A GApplication action, as GTK exports it on the application path
-        actualActionName = [actualActionName substringFromIndex:4];
-        actualActionPath = applicationActionPath;
-        NSDebugLLog(@"gwcomp", @"GTKActionHandler: Application action %@ on %@", actualActionName, actualActionPath);
-    } else if ([actualActionName hasPrefix:@"win."] && [windowActionPath length] > 0) {
-        // An action of the window, exported on the window's own path
-        actualActionName = [actualActionName substringFromIndex:4];
-        actualActionPath = windowActionPath;
-        NSDebugLLog(@"gwcomp", @"GTKActionHandler: Window action %@ on %@", actualActionName, actualActionPath);
-    }
+    NSDebugLLog(@"gwcomp", @"GTKActionHandler: Action %@ is %@ on %@", actionName, actualActionName, actualActionPath);
 
     // Prepare platform data (for focus/activation context)
     NSMutableDictionary *platformData = [NSMutableDictionary dictionary];

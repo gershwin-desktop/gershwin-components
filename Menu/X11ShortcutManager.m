@@ -6,6 +6,7 @@
 
 
 #import "X11ShortcutManager.h"
+#import "GTKActionTarget.h"
 #import "AppMenuWidget.h"
 #import "DBusMenuShortcutParser.h"
 #import "DBusConnection.h"
@@ -1286,53 +1287,33 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
         return NO;
     }
     
-    NSString *actualActionName = actionName;
-    NSString *actualObjectPath = objectPath;
-    
-    // Determine the correct action path and name based on the action scope
-    if ([actionName hasPrefix:@"app."]) {
-        // App-scoped actions (like app.quit, app.about) go to the application path
-        if ([objectPath containsString:@"/org/gnome/gedit/menus/"]) {
-            actualObjectPath = @"/org/gnome/gedit";
-        } else if ([objectPath containsString:@"/com/canonical/menu/"]) {
-            // For other GTK apps, try to find the app path
-            // For now, use the original path
+    /* The same target a click on the item reaches (GTKActionHandler): the
+       stored path is the menu's, where GTK exports no actions of its own. */
+    NSString *menuPath = objectPath;
+    NSString *applicationPath = nil;
+    NSString *windowPath = nil;
+    unsigned long activeWindowId = [[WindowMonitor sharedMonitor] currentActiveWindow];
+    if (activeWindowId != 0) {
+        NSString *freshBusName = [MenuUtils getWindowProperty:activeWindowId
+                                                     atomName:@"_GTK_UNIQUE_BUS_NAME"];
+        if ([freshBusName length] > 0) {
+            serviceName = freshBusName;
         }
-        // Strip the "app." prefix since apps register actions without prefixes
-        actualActionName = [actionName substringFromIndex:4];
-        NSLog(@"X11ShortcutManager: Using app action: %@ -> %@ on path: %@", 
-              actionName, actualActionName, actualObjectPath);
-    } else if ([actionName hasPrefix:@"win."]) {
-        // Window-scoped actions go to the window path
-        if ([objectPath containsString:@"/org/gnome/gedit/menus/"]) {
-            actualObjectPath = @"/org/gnome/gedit/window/1";
-        } else if ([objectPath containsString:@"/com/canonical/menu/"]) {
-            // For other GTK apps, try to find the window path
-            // For leafpad and similar, the path might be different
-            actualObjectPath = @"/org/appmenu/gtk/window/0";
+        NSString *freshMenuPath = [MenuUtils getWindowProperty:activeWindowId
+                                                      atomName:@"_GTK_MENUBAR_OBJECT_PATH"];
+        if ([freshMenuPath length] > 0) {
+            menuPath = freshMenuPath;
         }
-        // Strip the "win." prefix since apps register actions without prefixes
-        actualActionName = [actionName substringFromIndex:4];
-        NSLog(@"X11ShortcutManager: Using window action: %@ -> %@ on path: %@", 
-              actionName, actualActionName, actualObjectPath);
-    } else if ([actionName hasPrefix:@"unity."]) {
-        // Legacy unity actions - strip the prefix and activate on the
-        // menu bar object path (_GTK_MENUBAR_OBJECT_PATH), which hosts
-        // an org.gtk.Actions interface with Unity-style action names.
-        actualActionName = [actionName substringFromIndex:6];
-        // Try to get the actual menu bar path from the active window
-        unsigned long activeWindowId = [[WindowMonitor sharedMonitor] currentActiveWindow];
-        if (activeWindowId != 0) {
-            NSString *menuPath = [MenuUtils getWindowProperty:activeWindowId
-                                                   atomName:@"_GTK_MENUBAR_OBJECT_PATH"];
-            if (menuPath && [menuPath length] > 0) {
-                actualObjectPath = menuPath;
-            }
-        }
-        NSLog(@"X11ShortcutManager: Using unity action: %@ -> %@ on path: %@",
-              actionName, actualActionName, actualObjectPath);
+        applicationPath = [MenuUtils getWindowProperty:activeWindowId
+                                              atomName:@"_GTK_APPLICATION_OBJECT_PATH"];
+        windowPath = [MenuUtils getWindowProperty:activeWindowId
+                                         atomName:@"_GTK_WINDOW_OBJECT_PATH"];
     }
-    
+    NSString *actualActionName = nil;
+    NSString *actualObjectPath = nil;
+    GTKActionTargetResolve(actionName, menuPath, applicationPath, windowPath,
+                           &actualActionName, &actualObjectPath);
+
     // Prepare platform data for focus/activation context
     NSMutableDictionary *platformData = [NSMutableDictionary dictionary];
     [platformData setObject:@"" forKey:@"desktop-startup-id"];
