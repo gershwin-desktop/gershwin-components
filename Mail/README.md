@@ -23,7 +23,8 @@ works with any IMAP and SMTP account.
   `before:` and `after:` (a scope bar narrows it to all mailboxes or one, and
   to the sender, recipients or subject), the classic or widescreen layout,
   the mailbox list to hide (View > Hide Mailboxes), columns to choose in
-  View > Columns, all headers or the raw source, another text encoding for
+  View > Columns (Priority among them: an exclamation mark for high, an
+  arrow for low), all headers or the raw source, another text encoding for
   mail that names the wrong one (View > Text Encoding), Unsubscribe, Mute
   Conversation and Block Sender. A message in Junk says so in a bar over
   its text, with Not Junk to move it back to the Inbox. Space reads on, a page at a time and then
@@ -139,6 +140,7 @@ Mail's defaults are in the domain `io.github.gershwin-desktop.Mail`:
 Headers), `MailListFontSize` (12), `MailMessageFontSize` (13),
 `MailFixedWidthText`, `MailColorQuotes` (on), `MailHiddenColumns` (the
 columns View > Columns turned off; To, Mailbox and Size at first),
+`MailShowPriorityColumn` (off),
 `MailCheckInterval` (seconds,
 120), `MailNewMailSound` (a sound's name from a `Library/Sounds` folder,
 `Glass`; empty for none), `MailNotifyNewMail` (a notification on the

@@ -19,6 +19,7 @@ extern NSString *const MailSortDate;
 extern NSString *const MailSortTo;
 extern NSString *const MailSortMailbox;	/* by the mailbox's name */
 extern NSString *const MailSortSize;
+extern NSString *const MailSortPriority;	/* high first, low last */
 
 /* the subject as it sorts: without the Re: and Fwd: in front, any case */
 NSString *MailSubjectForSorting(NSString *subject);

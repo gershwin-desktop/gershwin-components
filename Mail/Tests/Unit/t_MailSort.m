@@ -10,6 +10,7 @@
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #import "MailSort.h"
+#import "MailMessage.h"
 
 static MailMessageInfo *
 message(NSString *from, NSString *subject, int flags, BOOL attachment, NSTimeInterval age)
@@ -56,6 +57,12 @@ main(void)
 	PASS_EQUAL(senders(MailSortedMessages(all, nil, NO)), @"carol,Bob,alice,dave", "no key sorts by date");
 
 	/* the columns View > Columns adds */
+	((MailMessageInfo *)[all objectAtIndex: 1])->priority = MailPriorityLow;
+	((MailMessageInfo *)[all objectAtIndex: 3])->priority = MailPriorityHigh;
+	PASS_EQUAL(senders(MailSortedMessages(all, MailSortPriority, YES)), @"dave,carol,Bob,alice",
+	    "high priority on top, low at the bottom, the rest newest first");
+	((MailMessageInfo *)[all objectAtIndex: 1])->priority = 0;
+	((MailMessageInfo *)[all objectAtIndex: 3])->priority = 0;
 	((MailMessageInfo *)[all objectAtIndex: 0])->to = [@"zed <z@example.org>" retain];
 	((MailMessageInfo *)[all objectAtIndex: 1])->to = [@"Mia <m@example.org>" retain];
 	((MailMessageInfo *)[all objectAtIndex: 3])->to = [@"anna <a@example.org>, Mia <m@example.org>" retain];

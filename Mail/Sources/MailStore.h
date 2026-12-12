@@ -71,6 +71,7 @@ enum {
 	NSString *thread, *outboxId;
 	unsigned long long size;
 	BOOL attachment;
+	int priority;	/* MailPriorityHigh, MailPriorityLow or 0, from X-Priority or Importance */
 	int threadCount, threadUnread;
 }
 - (long long) rowid;
@@ -92,6 +93,7 @@ enum {
 - (NSString *) file;		/* the Maildir file's name, nil until downloaded */
 - (unsigned long long) size;
 - (BOOL) hasAttachment;
+- (int) priority;
 - (NSString *) references;	/* "<id> <id> ..." */
 - (NSString *) thread;		/* the conversation key */
 - (int) threadCount;		/* in a conversation list: the messages in it here (1 otherwise) */
@@ -139,6 +141,8 @@ enum {
 /* inserts new rows and refreshes the flags and envelope of known ones (their file and snippet are kept) */
 - (void) addMessages: (NSArray *)infos;
 - (void) setFlags: (int)flags forMessage: (long long)rowid;
+/* the priority read from the message itself, for those fetched before the index kept it */
+- (void) setPriority: (int)priority forMessage: (MailMessageInfo *)m;
 - (void) setFlags: (int)flags forUid: (unsigned)uid inMailbox: (long long)mbid;
 - (void) removeUids: (NSArray *)uids inMailbox: (long long)mbid;
 - (void) removeMessage: (long long)rowid;

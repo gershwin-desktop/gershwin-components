@@ -138,6 +138,10 @@ main(void)
 	NSData *both = [@"X-Priority: 3\r\nImportance: high\r\nSubject: Hi\r\n\r\nHello\r\n" dataUsingEncoding: NSUTF8StringEncoding];
 	PASS([[MailParsedMessage parseData: both preferPlainText: YES] priority] == MailPriorityHigh,
 	    "Importance counts when X-Priority says normal");
+	PASS(MailPriorityInHeaders(@"References: <a@b>\r\nX-Priority: 1 (Highest)\r\n\r\n") == MailPriorityHigh,
+	    "the list's priority is read from the fetched header lines");
+	PASS(MailPriorityInHeaders(@"IMPORTANCE: Low\r\n") == MailPriorityLow, "in any case");
+	PASS(MailPriorityInHeaders(@"References: <a@b>\r\n") == MailPriorityNormal, "none is normal");
 	END_SET("priority");
 
 	START_SET("remove attachments");

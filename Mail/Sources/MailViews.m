@@ -577,6 +577,18 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 		}
 		return;
 	}
+	if ([column isEqualToString: MailSortPriority]) {
+		/* high: an exclamation mark, as the header's; low: an arrow pointing down; normal: nothing */
+		if ([msg priority] != 0) {
+			NSDictionary *pa = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 12], NSFontAttributeName,
+			    selected ? [NSColor whiteColor] : [NSColor colorWithCalibratedWhite: [msg priority] > 0 ? 0.2 : 0.5 alpha: 1],
+			    NSForegroundColorAttributeName, nil];
+			NSString *mark = [msg priority] > 0 ? @"!" : @"\u2193";
+			NSSize ms = [mark sizeWithAttributes: pa];
+			[mark drawAtPoint: NSMakePoint(floor(NSMidX(f) - ms.width / 2), floor(NSMidY(f) - ms.height / 2)) withAttributes: pa];
+		}
+		return;
+	}
 	if ([column isEqualToString: MailSortAttachment]) {
 		if ([msg hasAttachment]) {
 			draw_mark(selected ? @"sb-attachment-sel" : @"sb-attachment", f, 12, 0.8);

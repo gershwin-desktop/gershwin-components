@@ -875,6 +875,28 @@ MailMessageWithReplyTo(NSData *raw, NSArray *replyTo)
 	return out;
 }
 
+int
+MailPriorityInHeaders(NSString *headers)
+{
+	int xp = MailPriorityNormal, imp = MailPriorityNormal;
+	NSEnumerator *e = [[headers componentsSeparatedByString: @"\n"] objectEnumerator];
+	NSString *line;
+	while ((line = [e nextObject]) != nil) {
+		NSRange colon = [line rangeOfString: @":"];
+		if (colon.location == NSNotFound) {
+			continue;
+		}
+		NSString *name = [[line substringToIndex: colon.location] lowercaseString];
+		NSString *value = [line substringFromIndex: NSMaxRange(colon)];
+		if ([name isEqualToString: @"x-priority"]) {
+			xp = priority_of_x_priority(value);
+		} else if ([name isEqualToString: @"importance"]) {
+			imp = priority_of_importance(value);
+		}
+	}
+	return xp != MailPriorityNormal ? xp : imp;
+}
+
 NSData *
 MailMessageWithPriority(NSData *raw, int priority)
 {

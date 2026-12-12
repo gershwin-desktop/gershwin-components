@@ -613,11 +613,13 @@ add_separator(NSMenu *m)
 		static const struct { NSString *title; NSString *const *key; } sorts[] = {
 			{ @"Date Received", &MailSortDate }, { @"From", &MailSortFrom }, { @"To", &MailSortTo },
 			{ @"Subject", &MailSortSubject }, { @"Mailbox", &MailSortMailbox }, { @"Size", &MailSortSize },
-			{ @"Flags", &MailSortFlag }, { @"Attachments", &MailSortAttachment }, { @"Unread", &MailSortStatus },
+			{ @"Flags", &MailSortFlag }, { @"Priority", &MailSortPriority }, { @"Attachments", &MailSortAttachment },
+			{ @"Unread", &MailSortStatus },
 		};
 		/* the classic layout's columns, in their order; the subject is always there */
 		static const struct { NSString *title; NSString *const *key; } columns[] = {
-			{ @"Unread", &MailSortStatus }, { @"Flags", &MailSortFlag }, { @"Attachments", &MailSortAttachment },
+			{ @"Unread", &MailSortStatus }, { @"Flags", &MailSortFlag }, { @"Priority", &MailSortPriority },
+			{ @"Attachments", &MailSortAttachment },
 			{ @"From", &MailSortFrom }, { @"To", &MailSortTo }, { @"Mailbox", &MailSortMailbox },
 			{ @"Date Received", &MailSortDate }, { @"Size", &MailSortSize },
 		};

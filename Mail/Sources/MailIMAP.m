@@ -3,6 +3,7 @@
 #import "MailStore.h"
 #import "MailUtil.h"
 #import "MailOAuth.h"
+#import "MailMessage.h"
 #include "MailTLS.h"
 #include <libetpan/libetpan-config.h>
 #include <libetpan/mailimap.h>
@@ -772,9 +773,11 @@ imap_day(NSDate *d)
 		mailimap_fetch_type_new_fetch_att_list_add(ft, mailimap_fetch_att_new_rfc822_size());
 		mailimap_fetch_type_new_fetch_att_list_add(ft, mailimap_fetch_att_new_envelope());
 		mailimap_fetch_type_new_fetch_att_list_add(ft, mailimap_fetch_att_new_bodystructure());
-		/* References, for threading: not in the envelope */
+		/* References, for threading, and the priority, for its column: not in the envelope */
 		clist *hdrs = clist_new();
 		clist_append(hdrs, strdup("References"));
+		clist_append(hdrs, strdup("X-Priority"));
+		clist_append(hdrs, strdup("Importance"));
 		mailimap_fetch_type_new_fetch_att_list_add(ft, mailimap_fetch_att_new_body_peek_section(
 		    mailimap_section_new_header_fields(mailimap_header_list_new(hdrs))));
 		struct mailimap_set *set = uid_set(batch);
@@ -820,9 +823,26 @@ imap_day(NSDate *d)
 					break;
 				case MAILIMAP_MSG_ATT_BODY_SECTION: {
 					struct mailimap_msg_att_body_section *bs = st->att_data.att_body_section;
-					if (bs && bs->sec_body_part)
-						m->references = [MailMessageIDsIn([[[NSString alloc] initWithBytes: bs->sec_body_part
-						    length: bs->sec_length encoding: NSISOLatin1StringEncoding] autorelease]) retain];
+					if (bs && bs->sec_body_part) {
+						NSString *h = [[[NSString alloc] initWithBytes: bs->sec_body_part length: bs->sec_length
+						    encoding: NSISOLatin1StringEncoding] autorelease];
+						/* only the References lines: the others' values are no message ids */
+						NSMutableArray *refLines = [NSMutableArray array];
+						NSEnumerator *le = [[h componentsSeparatedByString: @"\n"] objectEnumerator];
+						NSString *l;
+						BOOL inRefs = NO;
+						while ((l = [le nextObject]) != nil) {
+							BOOL folded = [l hasPrefix: @" "] || [l hasPrefix: @"\t"];
+							if (!folded) {
+								inRefs = [[l lowercaseString] hasPrefix: @"references:"];
+							}
+							if (inRefs) {
+								[refLines addObject: l];
+							}
+						}
+						m->references = [MailMessageIDsIn([refLines componentsJoinedByString: @"\n"]) retain];
+						m->priority = MailPriorityInHeaders(h);
+					}
 					break;
 				}
 				case MAILIMAP_MSG_ATT_BODYSTRUCTURE: {

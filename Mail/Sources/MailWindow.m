@@ -460,6 +460,7 @@ scroller_for(NSTableView *t, NSRect r)
 	static const struct { NSString *const *ident; NSString *title; CGFloat width; BOOL flexible; } cols[] = {
 		{ &MailSortStatus, @"", 20, NO },
 		{ &MailSortFlag, @"", 20, NO },
+		{ &MailSortPriority, @"!", 20, NO },
 		{ &MailSortAttachment, @"", 20, NO },
 		{ &MailSortFrom, @"From", 170, NO },
 		{ &MailSortTo, @"To", 170, NO },
@@ -516,6 +517,10 @@ scroller_for(NSTableView *t, NSRect r)
 /* View > Columns: the list's columns besides the subject, which is always there; To, Mailbox and Size start hidden */
 + (BOOL) showsColumn: (NSString *)ident
 {
+	if ([ident isEqualToString: MailSortPriority]) {
+		/* came after MailHiddenColumns, whose lists say nothing of it: hidden unless chosen */
+		return [[NSUserDefaults standardUserDefaults] boolForKey: @"MailShowPriorityColumn"];
+	}
 	NSArray *hidden = [[NSUserDefaults standardUserDefaults] arrayForKey: @"MailHiddenColumns"];
 	if (hidden == nil) {
 		hidden = [NSArray arrayWithObjects: MailSortTo, MailSortMailbox, MailSortSize, nil];
@@ -527,6 +532,9 @@ scroller_for(NSTableView *t, NSRect r)
 {
 	NSString *ident = [sender representedObject];
 	NSMutableArray *hidden = [NSMutableArray array];
+	if ([ident isEqualToString: MailSortPriority]) {
+		[[NSUserDefaults standardUserDefaults] setBool: ![MailWindow showsColumn: ident] forKey: @"MailShowPriorityColumn"];
+	}
 	NSArray *all = [NSArray arrayWithObjects: MailSortStatus, MailSortFlag, MailSortAttachment, MailSortFrom, MailSortTo,
 	    MailSortMailbox, MailSortDate, MailSortSize, nil];
 	NSEnumerator *e = [all objectEnumerator];
@@ -1754,6 +1762,11 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 					[messageView showMessage: m body: [p body] attachments: [p attachments] html: [p htmlSource]
 					    inlineParts: [p inlineParts]];
 					[messageView setParsed: p];
+					if ([p priority] != [m priority]) {
+						/* fetched before the index kept priorities: its row learns it now */
+						[[MailStore sharedStore] setPriority: [p priority] forMessage: m];
+						[list setNeedsDisplay: YES];
+					}
 					[[self sessionForMessage: m] labelsOf: m completion: ^(NSArray *labels) {
 						if (gen == showGeneration && labels)
 							[messageView setLabels: labels];

@@ -120,6 +120,7 @@
 - (NSString *) file { return file; }
 - (unsigned long long) size { return size; }
 - (BOOL) hasAttachment { return attachment; }
+- (int) priority { return priority; }
 - (NSString *) references { return references; }
 - (NSString *) thread { return thread; }
 - (int) threadCount { return threadCount > 0 ? threadCount : 1; }
@@ -281,6 +282,13 @@ special_rank(NSString *s)
 	if ([self userVersion] < 5)
 		[self exec: "CREATE TABLE IF NOT EXISTS colors (message_id TEXT PRIMARY KEY, color INTEGER NOT NULL);"
 		    "PRAGMA user_version = 5;"];
+	/* version 6: the priority the sender gave (X-Priority, Importance), for the list's Priority column; messages
+	 * fetched before have none until the mailbox is rebuilt */
+	if ([self userVersion] < 6) {
+		if (![self hasColumn: "priority"])
+			[self exec: "ALTER TABLE messages ADD COLUMN priority INTEGER DEFAULT 0"];
+		[self exec: "PRAGMA user_version = 6;"];
+	}
 	muted = [[NSMutableSet alloc] init];
 	blocked = [[NSMutableSet alloc] init];
 	sqlite3_stmt *ms = [self prepare: "SELECT thread FROM muted"];
@@ -511,7 +519,7 @@ special_rank(NSString *s)
 	" OR (?1 = -5 AND mailbox NOT IN (SELECT id FROM mailboxes WHERE special IN ('trash', 'junk'))))"
 
 #define MESSAGE_COLUMNS "id, mailbox, uid, flags, date, from_name, from_addr, to_list, cc_list, reply_to, subject," \
-	" message_id, in_reply_to, refs, size, attach, snippet, file, thread"
+	" message_id, in_reply_to, refs, size, attach, snippet, file, thread, priority"
 
 - (MailMessageInfo *) messageFromRow: (sqlite3_stmt *)st
 {
@@ -535,6 +543,7 @@ special_rank(NSString *s)
 	m->snippet = [col_string(st, 16) retain];
 	m->file = [col_string(st, 17) retain];
 	m->thread = [col_string(st, 18) retain];
+	m->priority = sqlite3_column_int(st, 19);
 	return m;
 }
 
@@ -611,7 +620,7 @@ special_rank(NSString *s)
 	[self exec: "BEGIN"];
 	sqlite3_stmt *st = [self prepare:
 	    "INSERT INTO messages(mailbox, uid, flags, date, from_name, from_addr, to_list, cc_list, reply_to, subject,"
-	    " message_id, in_reply_to, refs, size, attach) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+	    " message_id, in_reply_to, refs, size, attach, priority) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 	    " ON CONFLICT(mailbox, uid) DO UPDATE SET flags = excluded.flags"];
 	while ((m = [e nextObject]) != nil) {
 		sqlite3_reset(st);
@@ -630,6 +639,7 @@ special_rank(NSString *s)
 		bind_string(st, 13, m->references);
 		sqlite3_bind_int64(st, 14, m->size);
 		sqlite3_bind_int(st, 15, m->attachment);
+		sqlite3_bind_int(st, 16, m->priority);
 		if (sqlite3_step(st) != SQLITE_DONE)
 			NSLog(@"mail: sqlite: %s", sqlite3_errmsg(DB));
 		else if (sqlite3_changes(DB) == 1)
@@ -695,8 +705,8 @@ special_rank(NSString *s)
 	while (st && sqlite3_step(st) == SQLITE_ROW) {
 		MailMessageInfo *m = [self messageFromRow: st];
 		if (counted) {
-			m->threadCount = sqlite3_column_int(st, 19);
-			m->threadUnread = sqlite3_column_int(st, 20);
+			m->threadCount = sqlite3_column_int(st, 20);
+			m->threadUnread = sqlite3_column_int(st, 21);
 		}
 		[r addObject: m];
 	}
@@ -846,6 +856,21 @@ like_pattern(NSString *t)
 	           [[cur stringByAppendingPathComponent: nf] fileSystemRepresentation]) != 0)
 		return file;
 	return nf;
+}
+
+- (void) setPriority: (int)priority forMessage: (MailMessageInfo *)m
+{
+	if (m == nil || [m rowid] == 0 || m->priority == priority) {
+		return;
+	}
+	[lock lock];
+	sqlite3_stmt *st = [self prepare: "UPDATE messages SET priority = ? WHERE id = ?"];
+	sqlite3_bind_int(st, 1, priority);
+	sqlite3_bind_int64(st, 2, [m rowid]);
+	sqlite3_step(st);
+	sqlite3_finalize(st);
+	m->priority = priority;
+	[lock unlock];
 }
 
 - (void) setFlags: (int)flags forMessage: (long long)rowid

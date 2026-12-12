@@ -75,6 +75,8 @@ NSData *MailBuildMessageRich(NSString *from, NSArray *to, NSArray *cc, NSArray *
 /* raw with a Reply-To header ("Name <addr>" or "addr" each) in front of its own; raw itself when replyTo is empty,
  * nil if an address cannot be read */
 NSData *MailMessageWithReplyTo(NSData *raw, NSArray *replyTo);
+/* the priority in a block of header lines ("X-Priority: 1\r\nImportance: high\r\n"), as -priority reads it */
+int MailPriorityInHeaders(NSString *headers);
 /* raw with X-Priority and Importance in front of its own headers for a high or low priority; raw itself for normal */
 NSData *MailMessageWithPriority(NSData *raw, int priority);
 /* Message > Remove Attachments: raw with each attached file (and forwarded message) replaced by a short text part

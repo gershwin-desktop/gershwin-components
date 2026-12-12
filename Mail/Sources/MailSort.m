@@ -17,6 +17,7 @@ NSString *const MailSortDate = @"date";
 NSString *const MailSortTo = @"to";
 NSString *const MailSortMailbox = @"mailbox";
 NSString *const MailSortSize = @"size";
+NSString *const MailSortPriority = @"priority";
 
 NSString *
 MailSubjectForSorting(NSString *subject)
@@ -82,6 +83,9 @@ MailSortedMessages(NSArray *msgs, NSString *key, BOOL ascending)
 			NSString *x = [[[MailStore sharedStore] mailboxWithID: [a mbid]] displayName];
 			NSString *y = [[[MailStore sharedStore] mailboxWithID: [b mbid]] displayName];
 			r = [(x ? x : @"") caseInsensitiveCompare: (y ? y : @"")];
+		} else if ([key isEqualToString: MailSortPriority]) {
+			/* as the marks: the rows that have one on top, high above low */
+			r = [a priority] > [b priority] ? NSOrderedAscending : [a priority] < [b priority] ? NSOrderedDescending : NSOrderedSame;
 		} else if ([key isEqualToString: MailSortSize]) {
 			r = [a size] < [b size] ? NSOrderedAscending : [a size] > [b size] ? NSOrderedDescending : NSOrderedSame;
 		} else {
