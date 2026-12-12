@@ -322,14 +322,29 @@ static NSString *text_of_value(NSString *property, id value)
 	NSData *data = [_person imageData];
 	NSImage *image = data != nil ? [[NSImage alloc] initWithData: data] : nil;
 	if (image == nil) {
-		/* a silhouette drawn here, since the framework ships no pictures */
+		/* a silhouette drawn here, since the framework ships no pictures: a building for a company */
+		BOOL company = ([[_person valueForProperty: kABPersonFlags] integerValue] & kABShowAsMask) == kABShowAsCompany;
 		image = [[NSImage alloc] initWithSize: NSMakeSize(IMAGE, IMAGE)];
 		[image lockFocus];
 		[[NSColor colorWithCalibratedWhite: 0.88 alpha: 1] set];
 		NSRectFill(NSMakeRect(0, 0, IMAGE, IMAGE));
 		[[NSColor colorWithCalibratedWhite: 0.7 alpha: 1] set];
-		[[NSBezierPath bezierPathWithOvalInRect: NSMakeRect(IMAGE * 0.32, IMAGE * 0.45, IMAGE * 0.36, IMAGE * 0.36)] fill];
-		[[NSBezierPath bezierPathWithOvalInRect: NSMakeRect(IMAGE * 0.15, -IMAGE * 0.25, IMAGE * 0.7, IMAGE * 0.65)] fill];
+		if (company) {
+			NSRect body = NSMakeRect(IMAGE * 0.25, 0, IMAGE * 0.5, IMAGE * 0.8);
+			NSRectFill(body);
+			NSRectFill(NSMakeRect(IMAGE * 0.1, 0, IMAGE * 0.8, IMAGE * 0.4));
+			[[NSColor colorWithCalibratedWhite: 0.88 alpha: 1] set];
+			for (int row = 0; row < 4; row++) {
+				for (int col = 0; col < 3; col++) {
+					NSRectFill(NSMakeRect(NSMinX(body) + IMAGE * (0.06 + col * 0.15), IMAGE * (0.44 + row * 0.09),
+						IMAGE * 0.07, IMAGE * 0.05));
+				}
+			}
+			NSRectFill(NSMakeRect(IMAGE * 0.44, 0, IMAGE * 0.12, IMAGE * 0.16));
+		} else {
+			[[NSBezierPath bezierPathWithOvalInRect: NSMakeRect(IMAGE * 0.32, IMAGE * 0.45, IMAGE * 0.36, IMAGE * 0.36)] fill];
+			[[NSBezierPath bezierPathWithOvalInRect: NSMakeRect(IMAGE * 0.15, -IMAGE * 0.25, IMAGE * 0.7, IMAGE * 0.65)] fill];
+		}
 		[[NSColor colorWithCalibratedWhite: 0.6 alpha: 1] set];
 		NSFrameRect(NSMakeRect(0, 0, IMAGE, IMAGE));
 		[image unlockFocus];
