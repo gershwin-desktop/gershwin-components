@@ -24,13 +24,13 @@ works with any IMAP and SMTP account.
   own window has its own toolbar.
 - **HTML mail** is shown as text for now; an HTML view will follow once the
   desktop has a web view.
-- **Writing**: rich text (fonts, colors, lists, links, alignment), spelling as you type (the system spell checker),
-  addresses completed from your mail (Window > Previous Recipients lists
-  everyone you wrote to and takes people off the list), attachments, Undo Send, Send Later,
-  Remind Me If No Reply, Paste As Quotation, Forward as Attachment, Redirect, Send
-  Again for a sent message, and an
-  Outbox on disk, so mail written offline is sent when it can be. Drafts are
-  saved on the server.
+- **Writing**: rich text (fonts, colors, lists, links, alignment), spelling
+  as you type (the system spell checker), addresses completed from your mail
+  (Window > Previous Recipients lists everyone you wrote to and takes people
+  off the list), attachments, Undo Send, Send Later, Remind Me If No Reply,
+  Paste As Quotation, Forward as Attachment, Redirect, Send Again for a sent
+  message, and an Outbox on disk, so mail written offline is sent when it can
+  be. Drafts are saved on the server.
 - **Organizing**: Archive, Delete, Flag, Junk, Move, Snooze, Undo, rules for
   new mail (also as a Sieve script on the server), folders and Gmail labels,
   Erase Deleted Items and Erase Junk Mail, Mailbox > Rebuild to read a mailbox
@@ -40,7 +40,9 @@ works with any IMAP and SMTP account.
   folders are checked every 2 minutes; with CONDSTORE only changes are fetched.
 - **On the desktop**: the unread count of the Inboxes is a badge on Mail's
   icon in the dock, new mail shows as a notification while Mail is in the
-  background, and `mailto:` links open a new message.
+  background, `mailto:` links open a new message, and Services > Mail >
+  Send Selection or Send File starts one from text or files in any
+  application.
 - **When something is wrong**: Window > Activity shows what each account is
   doing, and Window > Connection Doctor checks that every account's servers
   can be reached and take its sign-in.

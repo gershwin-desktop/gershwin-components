@@ -12,6 +12,20 @@
 			NSUnixExtensions = ( eml );
 		}
 	);
+	NSServices = (
+		{
+			NSMenuItem = { default = "Mail/Send Selection"; };
+			NSMessage = mailSelection;
+			NSPortName = Mail;
+			NSSendTypes = ( NSStringPboardType );
+		},
+		{
+			NSMenuItem = { default = "Mail/Send File"; };
+			NSMessage = mailFiles;
+			NSPortName = Mail;
+			NSSendTypes = ( NSFilenamesPboardType );
+		}
+	);
 	CFBundleURLTypes = (
 		{
 			CFBundleURLName = "Email Address";

@@ -1035,6 +1035,28 @@ strip_list(NSString *l)
 	return c;
 }
 
++ (MailCompose *) newMessageWithSessions: (NSArray *)all text: (NSString *)text files: (NSArray *)paths
+{
+	MailCompose *c = [self newMessageWithSessions: all to: nil];
+	if ([text length]) {
+		/* above the signature, the caret after it, ready for a word of one's own */
+		NSString *t = [text hasSuffix: @"\n"] ? text : [text stringByAppendingString: @"\n"];
+		[c->bodyView setString: [t stringByAppendingString: [c->bodyView string]]];
+		[c->bodyView setSelectedRange: NSMakeRange([t length], 0)];
+	}
+	if ([paths count]) {
+		[c attachPaths: paths];
+		if ([[c->subjectField stringValue] length] == 0) {
+			/* what is sent, as the subject to begin with */
+			NSArray *names = [paths valueForKey: @"lastPathComponent"];
+			[c->subjectField setStringValue: [names componentsJoinedByString: @", "]];
+			[c->window setTitle: [c plainTitle]];
+		}
+	}
+	[c setDirty: [text length] > 0 || [paths count] > 0];
+	return c;
+}
+
 + (MailCompose *) newMessageWithSessions: (NSArray *)all mailto: (NSString *)url
 {
 	NSDictionary *d = MailParseMailto(url);

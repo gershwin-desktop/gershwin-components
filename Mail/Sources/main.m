@@ -693,6 +693,10 @@ add_separator(NSMenu *m)
 
 - (void) applicationDidFinishLaunching: (NSNotification *)n
 {
+	/* Services > Mail > Send Selection and Send File, from any application.
+	   Not earlier: the application registers itself as the provider
+	   right after it announces that it will finish launching. */
+	[NSApp setServicesProvider: self];
 	[self buildMenus];
 	if (MailDebug()) {
 		[MailWatchdog start];
@@ -731,6 +735,46 @@ add_separator(NSMenu *m)
 	NSString *to = mailto_argument();
 	if (to != nil && [sessions count] > 0)
 		[MailCompose newMessageWithSessions: sessions mailto: to];
+}
+
+/* a service's message, once there is an account to send it from */
+- (BOOL) composeFromService: (NSString *)text files: (NSArray *)files error: (NSString **)err
+{
+	if ([sessions count] == 0) {
+		if (err != NULL) {
+			*err = @"Mail has no account to send from yet.";
+		}
+		[NSApp activateIgnoringOtherApps: YES];
+		[self addAccount: nil];
+		return NO;
+	}
+	[NSApp activateIgnoringOtherApps: YES];
+	[MailCompose newMessageWithSessions: sessions text: text files: files];
+	return YES;
+}
+
+- (void) mailSelection: (NSPasteboard *)pb userData: (NSString *)data error: (NSString **)err
+{
+	NSString *text = [pb stringForType: NSStringPboardType];
+	if ([text length] == 0) {
+		if (err != NULL) {
+			*err = @"There is no text to send.";
+		}
+		return;
+	}
+	[self composeFromService: text files: nil error: err];
+}
+
+- (void) mailFiles: (NSPasteboard *)pb userData: (NSString *)data error: (NSString **)err
+{
+	NSArray *files = [pb propertyListForType: NSFilenamesPboardType];
+	if (![files isKindOfClass: [NSArray class]] || [files count] == 0) {
+		if (err != NULL) {
+			*err = @"There is no file to send.";
+		}
+		return;
+	}
+	[self composeFromService: nil files: files error: err];
 }
 
 /* mailto: from the file manager or the browser (NSWorkspace openURL / openFile) */

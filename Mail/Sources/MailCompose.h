@@ -42,6 +42,8 @@
 + (MailCompose *) newMessageWithSessions: (NSArray *)sessions to: (NSString *)to;
 /* from a mailto: URL, with its cc, bcc, subject and body */
 + (MailCompose *) newMessageWithSessions: (NSArray *)sessions mailto: (NSString *)url;
+/* the Services Mail > Send Selection and Mail > Send File: text in the body, files attached */
++ (MailCompose *) newMessageWithSessions: (NSArray *)sessions text: (NSString *)text files: (NSArray *)paths;
 /* all: Reply All */
 + (MailCompose *) replyTo: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s
                   sessions: (NSArray *)all replyAll: (BOOL)replyAll;
