@@ -661,6 +661,7 @@ sort_indicator(BOOL ascending)
 	[self arrangePanes: classic];
 }
 - (NSString *) sortKey { return sortKey; }
+- (BOOL) sortAscending { return sortAscending; }
 
 - (void) useClassicLayout: (id)sender
 {
@@ -698,6 +699,13 @@ sort_indicator(BOOL ascending)
 - (void) sortBy: (id)sender
 {
 	[self sortByKey: [sender representedObject]];
+}
+
+- (void) sortOrder: (id)sender
+{
+	if (([sender tag] == 1) != sortAscending) {
+		[self sortByKey: sortKey];
+	}
 }
 
 - (void) tableView: (NSTableView *)t didClickTableColumn: (NSTableColumn *)c

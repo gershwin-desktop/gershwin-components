@@ -107,6 +107,8 @@
 - (void) toggleMailboxes: (id)sender;
 - (BOOL) mailboxesHidden;
 - (void) sortBy: (id)sender;
+/* View > Sort By > Ascending and Descending: the sender's tag is 1 for ascending */
+- (void) sortOrder: (id)sender;
 - (void) openMessage: (id)sender;
 - (void) printMessage: (id)sender;
 - (void) saveMessageAs: (id)sender;
@@ -124,6 +126,7 @@
 - (BOOL) usesClassicLayout;
 - (void) preferenceChanged: (NSString *)key;	/* a defaults key Preferences changed */
 - (NSString *) sortKey;
+- (BOOL) sortAscending;
 - (BOOL) validateAction: (SEL)a;
 - (void) eraseDeletedItems: (id)sender;
 - (void) eraseJunkMail: (id)sender;

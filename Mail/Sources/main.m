@@ -415,6 +415,7 @@ static NSString *volatile heartbeatMode;
 - (void) useWidescreenLayout: (id)s { [viewer useWidescreenLayout: s]; }
 - (void) toggleMailboxes: (id)s { [viewer toggleMailboxes: s]; }
 - (void) sortBy: (id)s { [viewer sortBy: s]; }
+- (void) sortOrder: (id)s { [viewer sortOrder: s]; }
 - (void) toggleColumn: (id)s { [viewer toggleColumn: s]; }
 
 - (void) toggleAllHeaders: (id)s
@@ -472,6 +473,10 @@ static NSString *volatile heartbeatMode;
 	if (a == @selector(toggleColumn:)) {
 		[i setState: [MailWindow showsColumn: [i representedObject]] ? NSOnState : NSOffState];
 		return viewer != nil && [viewer usesClassicLayout];
+	}
+	if (a == @selector(sortOrder:)) {
+		[i setState: viewer != nil && ([i tag] == 1) == [viewer sortAscending] ? NSOnState : NSOffState];
+		return viewer != nil;
 	}
 	if (a == @selector(sortBy:)) {
 		[i setState: [[i representedObject] isEqual: [viewer sortKey]] ? NSOnState : NSOffState];
@@ -603,6 +608,9 @@ add_separator(NSMenu *m)
 		for (k = 0; k < sizeof(sorts) / sizeof(sorts[0]); k++) {
 			[add_item(sub, sorts[k].title, @selector(sortBy:), nil, self) setRepresentedObject: *sorts[k].key];
 		}
+		add_separator(sub);
+		[add_item(sub, @"Ascending", @selector(sortOrder:), nil, self) setTag: 1];
+		[add_item(sub, @"Descending", @selector(sortOrder:), nil, self) setTag: 0];
 	}
 	add_item(m, @"Organize by Conversation", @selector(toggleConversations:), nil, self);
 	add_separator(m);
