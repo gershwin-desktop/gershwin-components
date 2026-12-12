@@ -2,6 +2,7 @@
 #import "MailWindow.h"
 #import "MailMessageWindow.h"
 #import "MailRules.h"
+#import "MailSmartMailboxPanel.h"
 #import "MailSort.h"
 #include <objc/runtime.h>
 #include <string.h>
@@ -1875,6 +1876,10 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		return [[self selectedMessages] count] > 0;
 	if (a == @selector(saveSearch:))
 		return searchText != nil;
+	if (a == @selector(newSmartMailbox:))
+		return YES;
+	if (a == @selector(editSmartMailbox:))
+		return current != nil && [current mbid] <= MailSavedSearchBase;
 	if (a == @selector(eraseDeletedItems:))
 		return [self anyAccountHas: @"trash"];
 	if (a == @selector(eraseJunkMail:))
@@ -2974,6 +2979,53 @@ mbox_name(NSString *file)
 	[self reloadSidebar];
 }
 
+- (void) newSmartMailbox: (id)sender
+{
+	NSString *name = nil, *query = nil;
+	if (!MailEditSmartMailbox(@"New Smart Mailbox", &name, &query)) {
+		return;
+	}
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	NSMutableArray *saved = [NSMutableArray arrayWithArray: [ud arrayForKey: @"MailSavedSearches"]];
+	[saved addObject: [NSDictionary dictionaryWithObjectsAndKeys: name, @"Name", query, @"Query", nil]];
+	[ud setObject: saved forKey: @"MailSavedSearches"];
+	[self reloadSidebar];
+	[self showSavedSearch: (NSInteger)[saved count] - 1];
+}
+
+- (void) editSmartMailbox: (id)sender
+{
+	NSInteger i = (NSInteger)(MailSavedSearchBase - [current mbid]);
+	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+	NSMutableArray *saved = [NSMutableArray arrayWithArray: [ud arrayForKey: @"MailSavedSearches"]];
+	if ([current mbid] > MailSavedSearchBase || i < 0 || i >= (NSInteger)[saved count]) {
+		return;
+	}
+	NSString *name = [[saved objectAtIndex: i] objectForKey: @"Name"], *query = [[saved objectAtIndex: i] objectForKey: @"Query"];
+	if (!MailEditSmartMailbox(@"Edit Smart Mailbox", &name, &query)) {
+		return;
+	}
+	[saved replaceObjectAtIndex: i withObject: [NSDictionary dictionaryWithObjectsAndKeys: name, @"Name", query, @"Query", nil]];
+	[ud setObject: saved forKey: @"MailSavedSearches"];
+	DESTROY(current);
+	[self reloadSidebar];
+	[self showSavedSearch: i];
+}
+
+/* the sidebar's row of the smart mailbox at this index of MailSavedSearches, selected and shown */
+- (void) showSavedSearch: (NSInteger)i
+{
+	NSUInteger k;
+	for (k = 0; k < [sidebarItems count]; k++) {
+		id item = [sidebarItems objectAtIndex: k];
+		if ([item isKindOfClass: [MailMailbox class]] && [item mbid] == MailSavedSearchBase - i) {
+			[sidebar selectRowIndexes: [NSIndexSet indexSetWithIndex: k] byExtendingSelection: NO];
+			[self selectMailbox: item];
+			return;
+		}
+	}
+}
+
 - (void) deleteSavedSearch
 {
 	NSInteger i = (NSInteger)(MailSavedSearchBase - [current mbid]);
@@ -3179,6 +3231,7 @@ bar_item(NSMenu *m, NSString *title, SEL action, id target)
 {
 	NSMenu *m = [[[NSMenu alloc] initWithTitle: @"Add"] autorelease];
 	bar_item(m, @"New Mailbox…", @selector(newMailbox:), self);
+	bar_item(m, @"New Smart Mailbox…", @selector(newSmartMailbox:), self);
 	bar_item(m, @"New Smart Mailbox from Search…", @selector(saveSearch:), self);
 	[m addItem: [NSMenuItem separatorItem]];
 	bar_item(m, @"Add Account…", @selector(addAccount:), [NSApp delegate]);
@@ -3192,6 +3245,7 @@ bar_item(NSMenu *m, NSString *title, SEL action, id target)
 	bar_item(m, @"Mark All Messages as Read", @selector(markAllRead:), self);
 	[m addItem: [NSMenuItem separatorItem]];
 	bar_item(m, @"Rename Mailbox…", @selector(renameMailbox:), self);
+	bar_item(m, @"Edit Smart Mailbox…", @selector(editSmartMailbox:), self);
 	bar_item(m, @"Delete Mailbox…", @selector(deleteMailbox:), self);
 	[m addItem: [NSMenuItem separatorItem]];
 	bar_item(m, @"Accounts…", @selector(showAccounts:), [NSApp delegate]);

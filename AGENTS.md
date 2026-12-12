@@ -196,7 +196,7 @@ to the SYSTEM domain unless noted.
   `t_MailDates` (list and header dates in the user's locale; run with
   `LANG=en_US.UTF-8`) and `t_MailAccount` (Gmail setup: servers, app passwords, refused logins),
   `t_MailSort` (the orders of the list's columns), `t_MailSearch` (a search
-  narrowed by the scope bar), `t_MailMbox` (the mbox files of Import Mailboxes
+  narrowed by the scope bar, a smart mailbox's conditions), `t_MailMbox` (the mbox files of Import Mailboxes
   and Export Mailbox), `t_MailAddresses` (address lists, and the people of
   Previous Recipients), `t_MailRichText` (the HTML part of rich text and
   its alignment; set `DISPLAY` to a private Xvfb, fonts are looked up),

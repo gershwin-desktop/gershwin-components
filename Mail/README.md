@@ -15,7 +15,9 @@ works with any IMAP and SMTP account.
 - **Reading**: mailboxes with unread counts, conversations (one row each, all
   their messages in the message pane), quote levels in color, attachments to
   preview, save (one by one or all with File > Save Attachments) or drag out,
-  smart mailboxes (Unread, Flagged, Follow Up, the Outbox, saved searches),
+  smart mailboxes (Unread, Flagged, Follow Up, the Outbox, saved searches, and
+  your own: Mailbox > New Smart Mailbox takes a name and the conditions the
+  messages meet),
   search with `from:`, `to:`, `subject:`, `has:attachment`, `is:unread`,
   `before:` and `after:` (a scope bar narrows it to all mailboxes or one, and
   to the sender, recipients or subject), the classic or widescreen layout,

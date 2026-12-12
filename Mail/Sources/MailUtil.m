@@ -645,6 +645,83 @@ MailParseSearch(NSString *text)
 	return q;
 }
 
+BOOL
+MailSmartFieldTakesValue(MailSmartField field)
+{
+	return field <= MailSmartText || field == MailSmartBefore || field == MailSmartAfter;
+}
+
+/* a value as one token of the search: quoted when it has spaces (a quote itself the parser cannot keep) */
+static NSString *
+search_token(NSString *key, NSString *value)
+{
+	NSString *v = [[value stringByReplacingOccurrencesOfString: @"\"" withString: @""]
+	    stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]];
+	if ([v rangeOfString: @" "].location != NSNotFound) {
+		v = [NSString stringWithFormat: @"\"%@\"", v];
+	}
+	return key ? [NSString stringWithFormat: @"%@:%@", key, v] : v;
+}
+
+NSString *
+MailSmartQuery(NSArray *conditions)
+{
+	static NSString *const keys[] = { @"from", @"to", @"subject", nil, @"is:unread", @"is:read", @"is:flagged",
+	    @"has:attachment", @"before", @"after" };
+	NSMutableArray *out = [NSMutableArray array];
+	NSEnumerator *e = [conditions objectEnumerator];
+	NSDictionary *c;
+	while ((c = [e nextObject]) != nil) {
+		int f = [[c objectForKey: @"Field"] intValue];
+		NSString *v = [c objectForKey: @"Value"];
+		if (f < MailSmartFrom || f > MailSmartAfter) {
+			continue;
+		}
+		if (!MailSmartFieldTakesValue(f)) {
+			[out addObject: keys[f]];
+		} else if ([[v stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]] length] > 0) {
+			[out addObject: search_token(keys[f], v)];
+		}
+	}
+	return [out componentsJoinedByString: @" "];
+}
+
+static void
+add_condition(NSMutableArray *out, MailSmartField f, NSString *value)
+{
+	[out addObject: [NSDictionary dictionaryWithObjectsAndKeys: [NSNumber numberWithInt: f], @"Field",
+	    value ? value : @"", @"Value", nil]];
+}
+
+NSArray *
+MailSmartConditions(NSString *query)
+{
+	NSDictionary *q = MailParseSearch(query ? query : @"");
+	NSMutableArray *out = [NSMutableArray array];
+	static NSString *const lists[] = { @"From", @"To", @"Subject", @"Words" };
+	static NSString *const marks[] = { @"Unread", @"Read", @"Flagged", @"Attachment" };
+	int i;
+	for (i = 0; i < 4; i++) {
+		NSEnumerator *e = [[q objectForKey: lists[i]] objectEnumerator];
+		NSString *v;
+		while ((v = [e nextObject]) != nil) {
+			add_condition(out, MailSmartFrom + i, v);
+		}
+	}
+	for (i = 0; i < 4; i++) {
+		if ([q objectForKey: marks[i]]) {
+			add_condition(out, MailSmartUnread + i, nil);
+		}
+	}
+	if ([q objectForKey: @"Before"]) {
+		add_condition(out, MailSmartBefore, [[q objectForKey: @"Before"] descriptionWithCalendarFormat: @"%Y-%m-%d"]);
+	}
+	if ([q objectForKey: @"After"]) {
+		add_condition(out, MailSmartAfter, [[q objectForKey: @"After"] descriptionWithCalendarFormat: @"%Y-%m-%d"]);
+	}
+	return out;
+}
+
 #define MAP_FROM (256 * 1024)	/* below it a read is cheaper than setting up a mapping */
 
 /* A Maildir file's name ends in its flags (":2,FS"), so marking a message read renames it; a reader that took the

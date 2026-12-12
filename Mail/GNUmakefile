@@ -36,6 +36,7 @@ MAIL_SOURCES = \
 	MailRichText.m \
 	MailRules.m \
 	MailRulesWindow.m \
+	MailSmartMailboxPanel.m \
 	MailSMTP.m \
 	MailSession.m \
 	MailSieve.m \

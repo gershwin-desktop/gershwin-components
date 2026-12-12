@@ -48,6 +48,18 @@ NSDictionary *MailParseSearch(NSString *text);
  * or quoted phrase, as field:word; filters typed by hand stay */
 NSString *MailScopedSearch(NSString *text, NSString *field);
 
+/* The conditions of a smart mailbox (Mailbox > New Smart Mailbox), all of which a message meets: each a dictionary of
+ * Field (NSNumber, a MailSmartField) and Value (NSString: the text, or YYYY-MM-DD for the dates, empty for the rest).
+ * A smart mailbox keeps them as the search they make, so one saved from the search field opens in the editor too. */
+typedef enum {
+	MailSmartFrom, MailSmartTo, MailSmartSubject, MailSmartText,
+	MailSmartUnread, MailSmartRead, MailSmartFlagged, MailSmartAttachment,
+	MailSmartBefore, MailSmartAfter
+} MailSmartField;
+BOOL MailSmartFieldTakesValue(MailSmartField field);
+NSString *MailSmartQuery(NSArray *conditions);
+NSArray *MailSmartConditions(NSString *query);
+
 /* the messages of an mbox file (each a "From " line after an empty line, or at the start), as NSData with CRLF line
  * ends and the "From " line dropped; ">From " lines lose one '>' (mboxrd). A file that does not start with "From " is
  * one message (an .eml). */

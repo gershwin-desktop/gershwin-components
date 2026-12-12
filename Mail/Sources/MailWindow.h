@@ -84,6 +84,9 @@
 - (void) showSource: (id)sender;
 - (void) sendNow: (id)sender;
 - (void) saveSearch: (id)sender;
+- (void) newSmartMailbox: (id)sender;	/* Mailbox > New Smart Mailbox: the editor of MailSmartMailboxPanel.h */
+- (void) editSmartMailbox: (id)sender;	/* the shown smart mailbox, in the same editor */
+- (void) showSavedSearch: (NSInteger)index;	/* selects the smart mailbox at this index of MailSavedSearches */
 - (void) toggleMute: (id)sender;
 - (void) removeAttachments: (id)sender;
 - (void) newMessageTo: (NSString *)address;	/* from the account being looked at */

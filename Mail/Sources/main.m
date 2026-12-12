@@ -402,6 +402,8 @@ static NSString *volatile heartbeatMode;
 - (void) showSource: (id)s { [viewer showSource: s]; }
 - (void) sendNow: (id)s { [viewer sendNow: s]; }
 - (void) saveSearch: (id)s { [viewer saveSearch: s]; }
+- (void) newSmartMailbox: (id)s { [viewer newSmartMailbox: s]; }
+- (void) editSmartMailbox: (id)s { [viewer editSmartMailbox: s]; }
 - (void) toggleMute: (id)s { [viewer toggleMute: s]; }
 - (void) setMessageColor: (id)s { [viewer setMessageColor: s]; }
 - (void) removeAttachments: (id)s { [viewer removeAttachments: s]; }
@@ -666,6 +668,8 @@ add_separator(NSMenu *m)
 	add_item(m, @"Mark All Messages as Read", @selector(markAllRead:), nil, self);
 	add_separator(m);
 	add_item(m, @"New Mailbox…", @selector(newMailbox:), nil, self);
+	add_item(m, @"New Smart Mailbox…", @selector(newSmartMailbox:), nil, self);
+	add_item(m, @"Edit Smart Mailbox…", @selector(editSmartMailbox:), nil, self);
 	add_item(m, @"Rename Mailbox…", @selector(renameMailbox:), nil, self);
 	add_item(m, @"Delete Mailbox…", @selector(deleteMailbox:), nil, self);
 	add_separator(m);
