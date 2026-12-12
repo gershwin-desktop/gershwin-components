@@ -274,6 +274,76 @@
 	</dict>
 	<dict>
 		<key>Name</key>
+		<string>Calculator</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Add, subtract, multiply, divide and take square roots on a basic calculator</string>
+		<key>MakefilePath</key>
+		<string>gui/Calculator/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Currency Converter</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Convert an amount of money at an exchange rate you enter</string>
+		<key>MakefilePath</key>
+		<string>gui/CurrencyConverter/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Finger</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Look up people and hosts with finger and whois, ping a host and trace the route to it</string>
+		<key>MakefilePath</key>
+		<string>gui/Finger/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>GFractal</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Draw the Mandelbrot set and other fractals, each in a window of its own</string>
+		<key>MakefilePath</key>
+		<string>gui/GFractal/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>MyGL</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Show a lit 3D model from several viewpoints at once</string>
+		<key>MakefilePath</key>
+		<string>gui/MyGL/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>PowerPaint</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Paint pictures with a brush, lines, shapes, an eraser and a paint bucket</string>
+		<key>MakefilePath</key>
+		<string>gui/PowerPaint/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Toolbar Example</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Try out window toolbars: their display and size modes, pop-up menus and sliders</string>
+		<key>MakefilePath</key>
+		<string>gui/ToolbarExample/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
 		<string>Thematic</string>
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/apps-thematic</string>
