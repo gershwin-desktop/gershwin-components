@@ -106,6 +106,30 @@ int main(void)
          "on a 100%% primary the bar is 22 px high and lays out 1920 points");
   }
 
+  /* A press on the screen's top row of pixels, where a pointer thrown at
+     the menu bar stops. */
+  {
+    NSPoint p = MenuBarPointOffTopEdge(NSMakePoint(32, 29), 29);
+    PASS(p.x == 32 && p.y < 29 && p.y > 28,
+         "the top row (y = the bar's height) is moved into the bar");
+    p = MenuBarPointOffTopEdge(NSMakePoint(32, 29.5), 29);
+    PASS(p.y < 29, "so is a fractional point of that row");
+    p = MenuBarPointOffTopEdge(NSMakePoint(32, 14), 29);
+    PASS(p.y == 14, "a point inside the bar stays");
+    p = MenuBarPointOffTopEdge(NSMakePoint(32, 31), 29);
+    PASS(p.y == 31, "a point further up is no press on the bar");
+    p = MenuBarPointOffTopEdge(NSMakePoint(32, -3), 29);
+    PASS(p.y == -3, "nor one below it");
+
+    p = MenuBarPointOffRightEdge(NSMakePoint(1279, 14), 1270, 1280);
+    PASS(p.x < 1270 && p.x > 1269 && p.y == 14,
+         "the screen's last column goes to the last extra");
+    p = MenuBarPointOffRightEdge(NSMakePoint(1265, 14), 1270, 1280);
+    PASS(p.x == 1265, "a point on the extras stays");
+    p = MenuBarPointOffRightEdge(NSMakePoint(1300, 14), 1270, 1280);
+    PASS(p.x == 1300, "a point past the screen's edge is not moved");
+  }
+
   [arp release];
   return 0;
 }

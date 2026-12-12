@@ -11,6 +11,7 @@
 #import "MenuQuitController.h"
 #import "MenuQuitPolicy.h"
 #import "MenuItemsFolder.h"
+#import "MenuBarGeometry.h"
 #import "MenuContentsMatch.h"
 #import "MenuProtocolManager.h"
 #import "WindowSwitchContext.h"
@@ -113,6 +114,19 @@ static int handleX11Error(Display *display, XErrorEvent *event)
 @end
 
 @implementation AppMenuView
+
+/* Menu tracking looks the pointer up here, and the screen's top row of
+   pixels lies just above the view (MenuBarPointOffTopEdge says why it
+   counts as the bar). */
+- (NSInteger)indexOfItemAtPoint:(NSPoint)point
+{
+    return [super indexOfItemAtPoint:MenuBarPointOffTopEdge(point, NSMaxY([self bounds]))];
+}
+
+- (NSView *)hitTest:(NSPoint)point
+{
+    return [super hitTest:MenuBarPointOffTopEdge(point, NSMaxY([self frame]))];
+}
 
 - (void)dealloc
 {

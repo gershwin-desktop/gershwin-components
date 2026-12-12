@@ -7,6 +7,7 @@
 #import "GSExtrasMenuView.h"
 #import <GNUstepGUI/GSTheme.h>
 #import <math.h>
+#import "MenuBarGeometry.h"
 
 /* A damped spring, the kind a thing on a rail settles with: it overshoots
  * its place by a few pixels once and comes to rest.  The ratio is under
@@ -40,6 +41,37 @@ static CGFloat GSSlideRemaining(NSTimeInterval t)
 @end
 
 @implementation GSExtrasMenuView
+
+/* Menu tracking looks the pointer up here, and the screen's top row of
+   pixels lies just above the view (MenuBarPointOffTopEdge says why it
+   counts as the bar). */
+- (NSInteger)indexOfItemAtPoint:(NSPoint)point
+{
+    point = MenuBarPointOffTopEdge(point, NSMaxY([self bounds]));
+    /* The extras end a margin short of the screen's right edge; the last
+       one takes that margin, so a press in the top right corner opens it. */
+    point = MenuBarPointOffRightEdge(point, NSMaxX([self bounds]),
+                                     NSMaxX([self bounds]) + [self marginToRightEdge]);
+    return [super indexOfItemAtPoint:point];
+}
+
+- (NSView *)hitTest:(NSPoint)point
+{
+    point = MenuBarPointOffTopEdge(point, NSMaxY([self frame]));
+    point = MenuBarPointOffRightEdge(point, NSMaxX([self frame]),
+                                     NSMaxX([self frame]) + [self marginToRightEdge]);
+    return [super hitTest:point];
+}
+
+/* From the right end of the extras to the right end of the bar. */
+- (CGFloat)marginToRightEdge
+{
+    NSView *superview = [self superview];
+    if (superview == nil) {
+        return 0;
+    }
+    return MAX(0, NSMaxX([superview bounds]) - NSMaxX([self frame]));
+}
 
 - (id)initWithFrame:(NSRect)frame
 {

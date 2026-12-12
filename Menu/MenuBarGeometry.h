@@ -54,4 +54,16 @@ long MenuBarMonitorDPI(Display *dpy, NSRect xRect);
  * too high once the backend reported the truncated position back. */
 CGFloat MenuBarSlideInTop(CGFloat finalTop, CGFloat barHeight, CGFloat progress);
 
+/* The toolkit puts the screen's top row of pixels at y = top, the top edge
+ * of the bar window or view, which every hit test leaves out; but that row
+ * is where a pointer thrown at the menu bar stops, so a press there must
+ * open the menu under it.  A point of that row (top <= y < top + 1) comes
+ * back half a pixel inside; any other point as it is. */
+NSPoint MenuBarPointOffTopEdge(NSPoint point, CGFloat top);
+
+/* The same for the screen's right edge: the menu extras end a margin short
+ * of it, and a press between their right end and the edge (right <= x <
+ * edge) comes back half a pixel inside, on the last extra. */
+NSPoint MenuBarPointOffRightEdge(NSPoint point, CGFloat right, CGFloat edge);
+
 #endif

@@ -106,6 +106,21 @@
         return;
     }
     [self.pressListener noteMenuBarPressed];
+    /* A press on the screen's top row arrives just above the bar's
+       views; it is moved into them, so the menus open at the edge. */
+    NSPoint location = [event locationInWindow];
+    NSPoint inside = MenuBarPointOffTopEdge(location, NSHeight([self frame]));
+    if (!NSEqualPoints(inside, location)) {
+        event = [NSEvent mouseEventWithType:type
+                                   location:inside
+                              modifierFlags:[event modifierFlags]
+                                  timestamp:[event timestamp]
+                               windowNumber:[event windowNumber]
+                                    context:[event context]
+                                eventNumber:[event eventNumber]
+                                 clickCount:[event clickCount]
+                                   pressure:[event pressure]];
+    }
 
     MenuTrackingKeyboard *keyboard = [MenuTrackingKeyboard sharedKeyboard];
     [keyboard beginTracking];

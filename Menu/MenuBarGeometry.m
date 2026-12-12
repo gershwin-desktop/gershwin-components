@@ -147,3 +147,21 @@ BOOL MenuBarMonitorsHaveMixedScales(Display *dpy, CGFloat globalScale)
   XRRFreeScreenResources(res);
   return mixed;
 }
+
+NSPoint MenuBarPointOffTopEdge(NSPoint point, CGFloat top)
+{
+  if (point.y >= top && point.y < top + 1)
+    {
+      point.y = top - 0.5;
+    }
+  return point;
+}
+
+NSPoint MenuBarPointOffRightEdge(NSPoint point, CGFloat right, CGFloat edge)
+{
+  if (point.x >= right && point.x < edge)
+    {
+      point.x = right - 0.5;
+    }
+  return point;
+}
