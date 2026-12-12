@@ -482,75 +482,100 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 }
 - (void) setMessage: (MailMessageInfo *)m;
 - (void) setLabels: (NSArray *)l;
++ (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l;
++ (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l;
 @end
 
-static NSString *
-initials(NSString *name)
+/* The header as the mail readers of the time showed it: one line each for From, Subject, Date, To and Cc, the
+ * names gray, bold and right aligned against the values, the subject in bold. */
+#define HEADER_TOP 10.0
+#define HEADER_LINE 18.0
+#define HEADER_BOTTOM 10.0
+
+static NSDictionary *
+header_label_attrs(void)
 {
-	NSMutableString *r = [NSMutableString string];
-	NSEnumerator *e = [[name componentsSeparatedByCharactersInSet: [NSCharacterSet whitespaceCharacterSet]] objectEnumerator];
-	NSString *w;
-	while ((w = [e nextObject]) != nil && [r length] < 2)
-		if ([w length] && [[NSCharacterSet letterCharacterSet] characterIsMember: [w characterAtIndex: 0]])
-			[r appendString: [[w substringToIndex: 1] uppercaseString]];
-	return [r length] ? r : @"?";
+	return [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 12], NSFontAttributeName,
+	    gray(), NSForegroundColorAttributeName, nil];
+}
+
+/* the label column's width: the widest name, so the values line up whichever lines are shown */
+static CGFloat
+header_label_width(void)
+{
+	static CGFloat w;
+	if (w == 0) {
+		NSArray *names = [NSArray arrayWithObjects: @"From:", @"Subject:", @"Date:", @"To:", @"Cc:", @"Labels:", nil];
+		NSEnumerator *e = [names objectEnumerator];
+		NSString *n;
+		while ((n = [e nextObject]) != nil) {
+			w = MAX(w, ceil([n sizeWithAttributes: header_label_attrs()].width));
+		}
+	}
+	return w;
 }
 
 @implementation MailHeaderView
 
 - (BOOL) isFlipped { return YES; }
-- (void) dealloc { [msg release]; [super dealloc]; }
+- (void) dealloc { [msg release]; [labels release]; [super dealloc]; }
 - (void) setMessage: (MailMessageInfo *)m { ASSIGN(msg, m); DESTROY(labels); [self setNeedsDisplay: YES]; }
 - (void) setLabels: (NSArray *)l { ASSIGN(labels, [l count] ? l : nil); [self setNeedsDisplay: YES]; }
+
+/* the lines shown for a message: name, value, bold */
++ (NSArray *) linesFor: (MailMessageInfo *)m labels: (NSArray *)l
+{
+	NSMutableArray *lines = [NSMutableArray array];
+	NSString *from = [[m fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [m fromName], [m fromAddr]]
+	                                       : ([m fromAddr] ? [m fromAddr] : @"");
+	[lines addObject: [NSArray arrayWithObjects: @"From:", from, @"", nil]];
+	[lines addObject: [NSArray arrayWithObjects: @"Subject:", [[m subject] length] ? [m subject] : @"(no subject)", @"bold", nil]];
+	[lines addObject: [NSArray arrayWithObjects: @"Date:", MailLongDate([m date]), @"", nil]];
+	if ([[m to] length]) {
+		[lines addObject: [NSArray arrayWithObjects: @"To:", [m to], @"", nil]];
+	}
+	if ([[m cc] length]) {
+		[lines addObject: [NSArray arrayWithObjects: @"Cc:", [m cc], @"", nil]];
+	}
+	if ([l count]) {	/* Gmail's labels */
+		[lines addObject: [NSArray arrayWithObjects: @"Labels:", [l componentsJoinedByString: @", "], @"", nil]];
+	}
+	return lines;
+}
+
++ (CGFloat) heightFor: (MailMessageInfo *)m labels: (NSArray *)l
+{
+	return HEADER_TOP + HEADER_LINE * [[self linesFor: m labels: l] count] + HEADER_BOTTOM;
+}
 
 - (void) drawRect: (NSRect)r
 {
 	NSRect b = [self bounds];
 	[[NSColor whiteColor] set];
 	NSRectFill(r);
-	[[NSColor colorWithCalibratedWhite: 0.86 alpha: 1] set];
-	NSRectFill(NSMakeRect(16, NSMaxY(b) - 1, NSWidth(b) - 32, 1));
+	[[NSColor colorWithCalibratedWhite: 0.80 alpha: 1] set];
+	NSRectFill(NSMakeRect(0, NSMaxY(b) - 1, NSWidth(b), 1));
 	if (msg == nil)
 		return;
 
-	/* the sender's initials in a circle */
-	NSRect av = NSMakeRect(16, 14, 40, 40);
-	[[NSColor colorWithCalibratedRed: 0.62 green: 0.66 blue: 0.72 alpha: 1] set];
-	[[NSBezierPath bezierPathWithOvalInRect: av] fill];
-	NSDictionary *ia = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 15], NSFontAttributeName,
-	    [NSColor whiteColor], NSForegroundColorAttributeName, nil];
-	NSAttributedString *in = [[[NSAttributedString alloc] initWithString: initials([msg sender]) attributes: ia] autorelease];
-	[in drawAtPoint: NSMakePoint(NSMidX(av) - [in size].width / 2, NSMidY(av) - [in size].height / 2)];
-
-	CGFloat x = 68, right = NSWidth(b) - 16, y = 12;
-	NSDictionary *da = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont systemFontOfSize: 11], NSFontAttributeName,
-	    gray(), NSForegroundColorAttributeName, nil];
-	NSAttributedString *ds = [[[NSAttributedString alloc] initWithString: MailLongDate([msg date]) attributes: da] autorelease];
-	[ds drawAtPoint: NSMakePoint(right - [ds size].width, y + 2)];
-
-	NSString *from = [[msg fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [msg fromName], [msg fromAddr]]
-	                                         : ([msg fromAddr] ? [msg fromAddr] : @"");
-	NSDictionary *fa = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 14], NSFontAttributeName,
+	CGFloat labelRight = 16 + header_label_width(), x = labelRight + 6, right = NSWidth(b) - 16, y = HEADER_TOP;
+	NSDictionary *la = header_label_attrs();
+	NSDictionary *va = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont systemFontOfSize: 12], NSFontAttributeName,
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];
-	[MailFittedString(from, fa, right - x - [ds size].width - 12) drawAtPoint: NSMakePoint(x, y)];
-	y += 20;
-	NSDictionary *sa = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont systemFontOfSize: 13], NSFontAttributeName,
+	NSDictionary *ba = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 12], NSFontAttributeName,
 	    [NSColor blackColor], NSForegroundColorAttributeName, nil];
-	[MailFittedString([[msg subject] length] ? [msg subject] : @"(no subject)", sa, right - x) drawAtPoint: NSMakePoint(x, y)];
-	y += 19;
-	NSDictionary *la = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont systemFontOfSize: 11], NSFontAttributeName,
-	    gray(), NSForegroundColorAttributeName, nil];
-	if ([[msg to] length]) {
-		[MailFittedString([@"To: " stringByAppendingString: [msg to]], la, right - x) drawAtPoint: NSMakePoint(x, y)];
-		y += 16;
+	NSEnumerator *e = [[MailHeaderView linesFor: msg labels: labels] objectEnumerator];
+	NSArray *line;
+	while ((line = [e nextObject]) != nil) {
+		NSString *name = [line objectAtIndex: 0];
+		NSSize ns = [name sizeWithAttributes: la];
+		[name drawAtPoint: NSMakePoint(labelRight - ns.width, y) withAttributes: la];
+		NSDictionary *attrs = [[line objectAtIndex: 2] length] ? ba : va;
+		/* the subject's line leaves room for the Unsubscribe button beside it */
+		CGFloat width = right - x - ([name isEqualToString: @"Subject:"] ? 110 : 0);
+		[MailFittedString([line objectAtIndex: 1], attrs, MAX(40, width)) drawAtPoint: NSMakePoint(x, y)];
+		y += HEADER_LINE;
 	}
-	if ([[msg cc] length]) {
-		[MailFittedString([@"Cc: " stringByAppendingString: [msg cc]], la, right - x) drawAtPoint: NSMakePoint(x, y)];
-		y += 16;
-	}
-	if (labels)	/* Gmail's labels */
-		[MailFittedString([@"Labels: " stringByAppendingString: [labels componentsJoinedByString: @", "]], la, right - x)
-		    drawAtPoint: NSMakePoint(x, y)];
 }
 
 @end
@@ -827,7 +852,7 @@ preview_attachment(MailAttachment *a)
 		[attachBar addSubview: b];
 		x += bf.size.width + 6;
 	}
-	CGFloat hh = 70 + ([[msg to] length] ? 16 : 0) + ([[msg cc] length] ? 16 : 0) + ([labelsShown count] ? 16 : 0) + 10;
+	CGFloat hh = [MailHeaderView heightFor: msg labels: labelsShown];
 	NSRect b = [self bounds];
 	[header setFrame: NSMakeRect(0, 0, NSWidth(b), hh)];
 	[attachBar setFrame: NSMakeRect(0, hh, NSWidth(b), h)];
@@ -1004,7 +1029,9 @@ MailStyleBody(NSMutableAttributedString *as)
 		[unsubButton setToolTip: @"Ask the sender to stop sending this list (List-Unsubscribe)"];
 		[self addSubview: unsubButton];
 	}
-	[unsubButton setFrameOrigin: NSMakePoint(NSWidth([self bounds]) - 116, 32)];
+	/* beside the subject, the header's second line */
+	[unsubButton setFrameOrigin: NSMakePoint(NSWidth([self bounds]) - 116,
+	    HEADER_TOP + HEADER_LINE + floor((HEADER_LINE - METRICS_BUTTON_SMALL_HEIGHT) / 2) - 1)];
 	[unsubButton setHidden: !can];
 }
 
