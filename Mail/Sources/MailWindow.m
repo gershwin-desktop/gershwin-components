@@ -448,6 +448,12 @@ scroller_for(NSTableView *t, NSRect r)
 		}
 		[list addTableColumn: c];
 	}
+	/* back from widescreen the header is in no window until the scroll view takes it again, and the table, laying
+	 * itself out as the header is set, then asks the header for its columns' places, which raised: in the scroll
+	 * view meanwhile, it is in the window */
+	if ([listHeader window] == nil) {
+		[[list enclosingScrollView] addSubview: listHeader];
+	}
 	[list setHeaderView: listHeader];
 	[list setRowHeight: MailColumnRowHeight()];
 	[list setUsesAlternatingRowBackgroundColors: YES];
