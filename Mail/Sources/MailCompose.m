@@ -1087,6 +1087,27 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	return c;
 }
 
++ (MailCompose *) forwardAsAttachments: (NSArray *)msgs raws: (NSArray *)raws session: (MailSession *)s sessions: (NSArray *)all
+{
+	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: s] autorelease];
+	MailMessageInfo *first = [msgs count] ? [msgs objectAtIndex: 0] : nil;
+	[c->subjectField setStringValue: strip_prefix([first subject], @"Fwd:")];
+	[c->window setTitle: [c->subjectField stringValue]];
+	ASSIGN(c->insertedSig, signature_block(s));
+	[c->bodyView setString: c->insertedSig];
+	NSUInteger i;
+	for (i = 0; i < [msgs count] && i < [raws count]; i++) {
+		NSString *subject = [[msgs objectAtIndex: i] subject];
+		NSString *name = [[subject length] ? subject : @"Message" stringByReplacingOccurrencesOfString: @"/" withString: @"-"];
+		[c->attachments addObject: [[[MailAttachment alloc] initWithName: [name stringByAppendingPathExtension: @"eml"]
+		    type: @"message/rfc822" data: [raws objectAtIndex: i]] autorelease]];
+	}
+	[c layoutAttachments];
+	[c->bodyView setSelectedRange: NSMakeRange(0, 0)];
+	[c showFocusing: c->toField];
+	return c;
+}
+
 /* Send and Send Later: the message goes to the Outbox (MailOutbox.h), which sends it when it is due -- after the Undo
  * Send moment (MailUndoSendDelay seconds, 5) or at the time chosen -- and keeps trying while the network is away */
 - (void) queueAt: (NSDate *)when undoable: (BOOL)undoable

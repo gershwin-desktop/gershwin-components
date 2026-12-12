@@ -1407,8 +1407,7 @@ sort_indicator(BOOL ascending)
 /* m to a file: as it came (to open in another mail program) or as the text shown */
 - (void) saveMessage: (MailMessageInfo *)m text: (NSString *)text
 {
-	NSString *path = m && ![m outboxId] ? [[MailStore sharedStore] pathForMessage: m] : nil;
-	NSData *raw = [m outboxId] ? [[MailOutbox shared] messageFor: [m outboxId]] : path ? MailReadMessageFile(path) : nil;
+	NSData *raw = [self rawMessage: m];
 	if (raw == nil) {
 		return;
 	}
@@ -1605,6 +1604,8 @@ sort_indicator(BOOL ascending)
 		return [[self selectedMessages] count] > 0;
 	if (a == @selector(showSource:) || a == @selector(saveMessageAs:))
 		return [self selectedMessage] != nil;
+	if (a == @selector(forwardAsAttachment:))
+		return [[self selectedMessages] count] > 0;
 	if (a == @selector(openMessage:))
 		return [self selectedMessage] != nil && parsed != nil;
 	if (a == @selector(printMessage:))
@@ -1806,6 +1807,43 @@ sort_indicator(BOOL ascending)
 	MailMessageInfo *m = [self selectedMessage];
 	if (m != nil && parsed != nil)
 		[MailCompose forward: m parsed: parsed session: [self sessionForMessage: m] sessions: sessions];
+}
+
+- (NSData *) rawMessage: (MailMessageInfo *)m
+{
+	if (m == nil) {
+		return nil;
+	}
+	if ([m outboxId]) {
+		return [[MailOutbox shared] messageFor: [m outboxId]];
+	}
+	NSString *path = [[MailStore sharedStore] pathForMessage: m];
+	return path ? MailReadMessageFile(path) : nil;
+}
+
+- (void) forwardAsAttachment: (id)sender
+{
+	[self forwardMessagesAsAttachment: [self selectedMessages]];
+}
+
+/* each of msgs whose file is here, attached to one new message */
+- (void) forwardMessagesAsAttachment: (NSArray *)msgs
+{
+	NSMutableArray *have = [NSMutableArray array], *raws = [NSMutableArray array];
+	NSEnumerator *e = [msgs objectEnumerator];
+	MailMessageInfo *m;
+	while ((m = [e nextObject]) != nil) {
+		NSData *raw = [self rawMessage: m];
+		if (raw != nil) {
+			[have addObject: m];
+			[raws addObject: raw];
+		}
+	}
+	if ([have count] == 0) {
+		NSBeep();
+		return;
+	}
+	[MailCompose forwardAsAttachments: have raws: raws session: [self sessionForMessage: [have objectAtIndex: 0]] sessions: sessions];
 }
 
 /* after removing rows: select the next message down */

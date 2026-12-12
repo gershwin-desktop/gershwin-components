@@ -56,6 +56,10 @@
 - (void) reply: (id)sender;
 - (void) replyAll: (id)sender;
 - (void) forward: (id)sender;
+- (void) forwardAsAttachment: (id)sender;
+/* m as it came from the server (or as it waits in the Outbox) */
+- (NSData *) rawMessage: (MailMessageInfo *)m;
+- (void) forwardMessagesAsAttachment: (NSArray *)msgs;
 - (void) archive: (id)sender;
 - (void) deleteMessages: (id)sender;
 - (void) toggleFlag: (id)sender;

@@ -349,6 +349,7 @@ static NSString *volatile heartbeatMode;
 - (void) reply: (id)s { [[self messageTarget] reply: s]; }
 - (void) replyAll: (id)s { [[self messageTarget] replyAll: s]; }
 - (void) forward: (id)s { [[self messageTarget] forward: s]; }
+- (void) forwardAsAttachment: (id)s { [[self messageTarget] forwardAsAttachment: s]; }
 - (void) archive: (id)s { [[self messageTarget] archive: s]; }
 - (void) deleteMessages: (id)s { [[self messageTarget] deleteMessages: s]; }
 - (void) toggleFlag: (id)s { [viewer toggleFlag: s]; }
@@ -397,7 +398,7 @@ static NSString *volatile heartbeatMode;
 	MailMessageWindow *mw = [MailMessageWindow keyMessageWindow];
 
 	if (mw != nil && (a == @selector(reply:) || a == @selector(replyAll:) || a == @selector(forward:) ||
-	    a == @selector(archive:) || a == @selector(deleteMessages:) || a == @selector(markJunk:) ||
+	    a == @selector(forwardAsAttachment:) || a == @selector(archive:) || a == @selector(deleteMessages:) || a == @selector(markJunk:) ||
 	    a == @selector(printMessage:) || a == @selector(saveMessageAs:)))
 		return [mw validateAction: a];
 
@@ -580,6 +581,7 @@ add_separator(NSMenu *m)
 	add_item(m, @"Reply", @selector(reply:), @"r", self);
 	add_item(m, @"Reply All", @selector(replyAll:), @"R", self);
 	add_item(m, @"Forward", @selector(forward:), @"F", self);
+	add_item(m, @"Forward as Attachment", @selector(forwardAsAttachment:), nil, self);
 	add_item(m, @"Edit Draft", @selector(editDraft:), @"e", self);
 	add_item(m, @"Send Now", @selector(sendNow:), nil, self);
 	add_separator(m);
