@@ -540,7 +540,11 @@ add_separator(NSMenu *m)
 	add_item(m, @"Cut", @selector(cut:), @"x", nil);
 	add_item(m, @"Copy", @selector(copy:), @"c", nil);
 	add_item(m, @"Paste", @selector(paste:), @"v", nil);
-	add_item_mods(m, @"Paste As Quotation", @selector(pasteAsQuotation:), @"V", NSCommandKeyMask | NSAlternateKeyMask, nil);
+	/* letters match by their case (Shift itself is not compared): v and V keep the two apart */
+	add_item_mods(m, @"Paste As Quotation", @selector(pasteAsQuotation:), @"v", NSCommandKeyMask | NSAlternateKeyMask, nil);
+	/* the text alone, in the style where it goes: what a rich text body needs from a web page or another document */
+	add_item_mods(m, @"Paste and Match Style", @selector(pasteAsPlainText:), @"V",
+	    NSCommandKeyMask | NSAlternateKeyMask | NSShiftKeyMask, nil);
 	add_item(m, @"Select All", @selector(selectAll:), @"a", nil);
 	add_separator(m);
 	sub = add_submenu(m, @"Find");
