@@ -509,7 +509,7 @@ signature_block(MailSession *s)
 	}
 }
 
-/* one button per file ("name, 12 KB ✕": a click takes it off), wrapped onto as many lines as they need */
+/* one button per file ("name, 12 KB ×": a click takes it off), wrapped onto as many lines as they need */
 - (void) layoutAttachments
 {
 	NSView *cv = [window contentView];
@@ -525,7 +525,7 @@ signature_block(MailSession *s)
 	for (i = 0; i < [attachments count]; i++) {
 		MailAttachment *a = [attachments objectAtIndex: i];
 		NSButton *b = [[[NSButton alloc] initWithFrame: NSZeroRect] autorelease];
-		[b setTitle: [NSString stringWithFormat: @"%@, %@  ✕", [a filename], MailByteSize([[a data] length])]];
+		[b setTitle: [NSString stringWithFormat: @"%@, %@  ×", [a filename], MailByteSize([[a data] length])]];
 		[b setImage: MailIcon(@"sb-attachment")];
 		[b setImagePosition: NSImageLeft];
 		[b setBezelStyle: NSRoundedBezelStyle];
