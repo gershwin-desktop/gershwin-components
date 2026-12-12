@@ -42,6 +42,9 @@
 // unregistering.  Must stay bounded thanks to reconcileMenusWithLiveWindows.
 + (NSUInteger)cachedMenuCount;
 
+/* Gives an item the icon and state images its application sent. */
++ (void)applyImagesFromItemData:(NSDictionary *)itemData toItem:(NSMenuItem *)menuItem;
+
 /* Application-level (windowless-app) menu support.  These back the menu bar
    for the frontmost app when no window owns a window-level menu. */
 - (BOOL)hasApplicationMenuForPID:(pid_t)pid;

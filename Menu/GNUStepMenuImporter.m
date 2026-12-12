@@ -195,6 +195,32 @@ static NSMutableSet *_authoritativeWindows(void)
 
 @implementation GNUStepMenuImporter
 
+/* An application sends an item's icon, and any state image of its own, as
+   PNG data; the standard check and dash are left to the theme. */
++ (void)applyImagesFromItemData:(NSDictionary *)itemData toItem:(NSMenuItem *)menuItem
+{
+    NSArray *keys = @[@"image", @"onStateImage", @"mixedStateImage", @"offStateImage"];
+    for (NSString *key in keys) {
+        id data = [itemData objectForKey:key];
+        if (![data isKindOfClass:[NSData class]]) {
+            continue;
+        }
+        NSImage *image = [[NSImage alloc] initWithData:data];
+        if (image == nil) {
+            continue;
+        }
+        if ([key isEqualToString:@"image"]) {
+            [menuItem setImage:image];
+        } else if ([key isEqualToString:@"onStateImage"]) {
+            [menuItem setOnStateImage:image];
+        } else if ([key isEqualToString:@"mixedStateImage"]) {
+            [menuItem setMixedStateImage:image];
+        } else {
+            [menuItem setOffStateImage:image];
+        }
+    }
+}
+
 static GNUStepMenuImporter *sSharedImporter = nil;
 
 /* Menu item actions (GNUStepMenuActionHandler) resolve the client by name.
@@ -2195,6 +2221,7 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
         if ([modifierMask isKindOfClass:[NSNumber class]]) {
             [menuItem setKeyEquivalentModifierMask:[modifierMask unsignedIntegerValue]];
         }
+        [GNUStepMenuImporter applyImagesFromItemData:itemData toItem:menuItem];
 
         id submenuData = [itemData objectForKey:@"submenu"];
         NSArray *itemPath = [path arrayByAddingObject:@(i)];
