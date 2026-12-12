@@ -785,6 +785,9 @@ header_label_width(void)
 	[m addItem: [NSMenuItem separatorItem]];
 	/* the application writes it, with the account being looked at */
 	[[m addItemWithTitle: @"New Message" action: @selector(newMessageToAddress:) keyEquivalent: @""] setRepresentedObject: a];
+	/* the mail from and to this person, in every mailbox */
+	[[m addItemWithTitle: [NSString stringWithFormat: @"Search for \u201c%@\u201d", MailAddressPart(a)]
+	    action: @selector(searchForAddress:) keyEquivalent: @""] setRepresentedObject: a];
 	NSMenuItem *copy = (NSMenuItem *)[m addItemWithTitle: @"Copy Address" action: @selector(copyAddress:) keyEquivalent: @""];
 	[copy setTarget: self];
 	[copy setRepresentedObject: a];

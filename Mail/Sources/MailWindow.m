@@ -1365,6 +1365,24 @@ sort_indicator(BOOL ascending)
 	[(MailListPane *)listPane setShowsBar: shows];
 }
 
+/* the address menu's Search for: every mailbox, whole messages, the address alone */
+- (void) searchForAddress: (id)sender
+{
+	NSString *addr = MailAddressPart([sender representedObject]);
+	if ([addr length] == 0) {
+		return;
+	}
+	[window makeKeyAndOrderFront: nil];
+	/* in the field, selected, as if typed there: what was being typed in it goes */
+	[searchField abortEditing];
+	[searchField setStringValue: addr];
+	[window makeFirstResponder: searchField];
+	[scopeWhere setSelectedSegment: 0];
+	[scopeField setSelectedSegment: 0];
+	searchEverywhere = YES;
+	[self search: searchField];
+}
+
 - (void) changeScope: (id)sender
 {
 	if (sender == scopeWhere) {

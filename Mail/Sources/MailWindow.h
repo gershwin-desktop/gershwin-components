@@ -93,6 +93,7 @@
 - (void) toggleMute: (id)sender;
 - (void) removeAttachments: (id)sender;
 - (void) newMessageTo: (NSString *)address;	/* from the account being looked at */
+- (void) searchForAddress: (id)sender;	/* the address menu of a header: every mailbox, by its representedObject */
 - (void) setMessageColor: (id)sender;	/* the item's tag: a color of MailMessageColorNames, 0 for none */
 - (void) toggleBlock: (id)sender;
 - (void) snooze: (id)sender;

@@ -410,6 +410,7 @@ static NSString *volatile heartbeatMode;
 - (void) removeAttachments: (id)s { [viewer removeAttachments: s]; }
 /* the address menu of a message's header */
 - (void) newMessageToAddress: (id)s { [viewer newMessageTo: [s representedObject]]; }
+- (void) searchForAddress: (id)s { [viewer searchForAddress: s]; }
 - (void) snooze: (id)s { [viewer snooze: s]; }
 - (void) labelAs: (id)s { [viewer labelAs: s]; }
 - (void) stopReminding: (id)s { [viewer stopReminding: s]; }
