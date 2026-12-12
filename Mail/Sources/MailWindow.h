@@ -79,7 +79,11 @@
 + (BOOL) organizesByConversation;
 - (void) useClassicLayout: (id)sender;
 - (void) useWidescreenLayout: (id)sender;
-- (void) sortBy: (id)sender;		/* the sender's representedObject is the key */
+- (void) sortBy: (id)sender;
+- (void) openMessage: (id)sender;
+- (void) printMessage: (id)sender;
+- (void) saveMessageAs: (id)sender;
+- (void) goToMailbox: (id)sender;	/* the sender's representedObject is the special name */		/* the sender's representedObject is the key */
 - (BOOL) usesClassicLayout;
 - (NSString *) sortKey;
 - (BOOL) validateAction: (SEL)a;

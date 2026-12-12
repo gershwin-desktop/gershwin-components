@@ -77,6 +77,12 @@ add_item(NSMenu *m, NSString *title, SEL action, NSString *key, id target)
 {
 	NSMenuItem *i = (NSMenuItem *)[m addItemWithTitle: title action: action keyEquivalent: key ? key : @""];
 	[i setTarget: target];
+	/* An uppercase letter is typed with Shift.  The menu matches it by the
+	 * letter alone, but draws the Shift symbol only from the mask, so the
+	 * mask says it too, or Reply All would read like Reply. */
+	if ([key length] == 1 && [key characterAtIndex: 0] >= 'A' && [key characterAtIndex: 0] <= 'Z') {
+		[i setKeyEquivalentModifierMask: NSCommandKeyMask | NSShiftKeyMask];
+	}
 	return i;
 }
 
@@ -290,6 +296,16 @@ static NSString *volatile heartbeatMode;
 - (void) useClassicLayout: (id)s { [viewer useClassicLayout: s]; }
 - (void) useWidescreenLayout: (id)s { [viewer useWidescreenLayout: s]; }
 - (void) sortBy: (id)s { [viewer sortBy: s]; }
+- (void) goToMailbox: (id)s { [viewer goToMailbox: s]; }
+- (void) openMessage: (id)s { [viewer openMessage: s]; }
+- (void) printMessage: (id)s { [viewer printMessage: s]; }
+- (void) saveMessageAs: (id)s { [viewer saveMessageAs: s]; }
+
+/* until Mail has a preferences window of its own: the accounts */
+- (void) showPreferences: (id)sender
+{
+	[self showAccounts: sender];
+}
 
 - (void) showRules: (id)sender
 {
@@ -328,122 +344,189 @@ static NSString *volatile heartbeatMode;
 	return YES;
 }
 
+/* a menu item with Command and other modifiers */
+static NSMenuItem *
+add_item_mods(NSMenu *m, NSString *title, SEL action, NSString *key, unsigned int mods, id target)
+{
+	NSMenuItem *i = add_item(m, title, action, key, target);
+	[i setKeyEquivalentModifierMask: mods];
+	return i;
+}
+
+static NSMenu *
+add_submenu(NSMenu *parent, NSString *title)
+{
+	NSMenu *m = [[[NSMenu alloc] initWithTitle: title] autorelease];
+	[parent setSubmenu: m forItem: add_item(parent, title, NULL, nil, nil)];
+	return m;
+}
+
+static void
+add_separator(NSMenu *m)
+{
+	[m addItem: [NSMenuItem separatorItem]];
+}
+
+/* the menus of a mail reader of the time, in its order; the items of the compose window in front go to the first
+ * responder (no target) */
 - (void) buildMenus
 {
-	NSMenu *main = [[NSMenu alloc] initWithTitle: @"Mail"], *m;
+	NSMenu *main = [[[NSMenu alloc] initWithTitle: @"Mail"] autorelease], *m, *sub;
+	NSFontManager *fm = [NSFontManager sharedFontManager];
 	NSMenuItem *it;
+	unsigned k;
 
-	m = [[NSMenu alloc] initWithTitle: @"Mail"];
+	m = add_submenu(main, @"Mail");
 	add_item(m, @"About Mail", @selector(showAbout:), nil, self);
-	add_item(m, @"Accounts…", @selector(showAccounts:), @",", self);
+	add_separator(m);
+	add_item(m, @"Preferences…", @selector(showPreferences:), @",", self);
+	add_separator(m);
+	add_item(m, @"Accounts…", @selector(showAccounts:), nil, self);
 	add_item(m, @"Add Account…", @selector(addAccount:), nil, self);
 	add_item(m, @"Rules…", @selector(showRules:), nil, self);
+	add_separator(m);
+	sub = add_submenu(m, @"Services");
+	[NSApp setServicesMenu: sub];
+	add_separator(m);
 	add_item(m, @"Hide Mail", @selector(hide:), @"h", NSApp);
+	add_item_mods(m, @"Hide Others", @selector(hideOtherApplications:), @"h", NSCommandKeyMask | NSAlternateKeyMask, NSApp);
+	add_item(m, @"Show All", @selector(unhideAllApplications:), nil, NSApp);
+	add_separator(m);
 	add_item(m, @"Quit Mail", @selector(terminate:), @"q", NSApp);
-	[main setSubmenu: m forItem: add_item(main, @"Mail", NULL, nil, nil)]; [m release];
 
-	m = [[NSMenu alloc] initWithTitle: @"File"];
+	m = add_submenu(main, @"File");
 	add_item(m, @"New Message", @selector(compose:), @"n", self);
-	add_item(m, @"Viewer Window", @selector(showViewer:), @"0", self);
-	add_item(m, @"Attach File…", @selector(attachFile:), nil, nil);		/* to the compose window in front */
-	add_item(m, @"Save as Draft", @selector(saveDraft:), @"s", nil);
+	add_item(m, @"Open Message", @selector(openMessage:), @"o", self);
+	add_item(m, @"Close Window", @selector(performClose:), @"w", nil);
+	add_separator(m);
+	add_item(m, @"Save", @selector(saveDraft:), @"s", nil);
+	add_item(m, @"Save As…", @selector(saveMessageAs:), @"S", self);
+	add_separator(m);
+	add_item(m, @"Attach File…", @selector(attachFile:), @"A", nil);
 	add_item(m, @"Send Later…", @selector(sendLater:), nil, nil);
 	add_item(m, @"Remind Me If No Reply…", @selector(remindIfNoReply:), nil, nil);
-	add_item(m, @"Close Window", @selector(performClose:), @"w", nil);
-	[main setSubmenu: m forItem: add_item(main, @"File", NULL, nil, nil)]; [m release];
+	add_separator(m);
+	add_item(m, @"Print…", @selector(printMessage:), @"p", self);
 
-	m = [[NSMenu alloc] initWithTitle: @"Edit"];
+	m = add_submenu(main, @"Edit");
 	add_item(m, @"Undo", @selector(undo:), @"z", nil);
 	add_item(m, @"Redo", @selector(redo:), @"Z", nil);
+	add_separator(m);
 	add_item(m, @"Cut", @selector(cut:), @"x", nil);
 	add_item(m, @"Copy", @selector(copy:), @"c", nil);
 	add_item(m, @"Paste", @selector(paste:), @"v", nil);
 	add_item(m, @"Select All", @selector(selectAll:), @"a", nil);
-	add_item(m, @"Find…", @selector(focusSearch:), @"f", self);
-	[main setSubmenu: m forItem: add_item(main, @"Edit", NULL, nil, nil)]; [m release];
+	add_separator(m);
+	sub = add_submenu(m, @"Find");
+	add_item_mods(sub, @"Mailbox Search", @selector(focusSearch:), @"f", NSCommandKeyMask | NSAlternateKeyMask, self);
+	/* in the message's text: the find panel's tags (1 the panel, 2 next, 3 previous, 7 the selection) */
+	[add_item(sub, @"Find…", @selector(performFindPanelAction:), @"f", nil) setTag: 1];
+	[add_item(sub, @"Find Next", @selector(performFindPanelAction:), @"g", nil) setTag: 2];
+	[add_item(sub, @"Find Previous", @selector(performFindPanelAction:), @"G", nil) setTag: 3];
+	[add_item(sub, @"Use Selection for Find", @selector(performFindPanelAction:), nil, nil) setTag: 7];
+	sub = add_submenu(m, @"Spelling");
+	add_item(sub, @"Spelling…", @selector(showGuessPanel:), @":", nil);
+	add_item(sub, @"Check Spelling", @selector(checkSpelling:), @";", nil);
+	add_item(sub, @"Check Spelling as You Type", @selector(toggleContinuousSpellChecking:), nil, nil);
 
-	/* Format: for the compose window in front (its text view and the font manager) */
-	m = [[NSMenu alloc] initWithTitle: @"Format"];
-	it = add_item(m, @"Bold", @selector(addFontTrait:), @"b", [NSFontManager sharedFontManager]);
-	[it setTag: NSBoldFontMask];
-	it = add_item(m, @"Italic", @selector(addFontTrait:), @"i", [NSFontManager sharedFontManager]);
-	[it setTag: NSItalicFontMask];
-	add_item(m, @"Underline", @selector(underline:), @"u", nil);
-	it = add_item(m, @"Bigger", @selector(modifyFont:), @"+", [NSFontManager sharedFontManager]);
-	[it setTag: NSSizeUpFontAction];
-	it = add_item(m, @"Smaller", @selector(modifyFont:), @"-", [NSFontManager sharedFontManager]);
-	[it setTag: NSSizeDownFontAction];
-	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Add Link…", @selector(addLink:), @"k", nil);
-	add_item(m, @"Bulleted List", @selector(toggleBulletList:), @"7", nil);
-	add_item(m, @"Numbered List", @selector(toggleNumberedList:), @"8", nil);
-	add_item(m, @"Increase Quote Level", @selector(increaseQuoteLevel:), @"'", nil);
-	add_item(m, @"Decrease Quote Level", @selector(decreaseQuoteLevel:), @"\"", nil);
-	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Make Plain Text", @selector(togglePlainText:), @"T", nil);
-	[main setSubmenu: m forItem: add_item(main, @"Format", NULL, nil, nil)]; [m release];
-
-	m = [[NSMenu alloc] initWithTitle: @"View"];
+	m = add_submenu(main, @"View");
 	add_item(m, @"Classic Layout", @selector(useClassicLayout:), nil, self);
 	add_item(m, @"Widescreen Layout", @selector(useWidescreenLayout:), nil, self);
-	[m addItem: [NSMenuItem separatorItem]];
+	add_separator(m);
 	{
 		/* the list's columns, as a click on a header sorts */
 		static const struct { NSString *title; NSString *const *key; } sorts[] = {
 			{ @"Date Received", &MailSortDate }, { @"From", &MailSortFrom }, { @"Subject", &MailSortSubject },
 			{ @"Flags", &MailSortFlag }, { @"Attachments", &MailSortAttachment }, { @"Unread", &MailSortStatus },
 		};
-		NSMenu *sm = [[NSMenu alloc] initWithTitle: @"Sort By"];
-		unsigned k;
+		sub = add_submenu(m, @"Sort By");
 		for (k = 0; k < sizeof(sorts) / sizeof(sorts[0]); k++) {
-			[add_item(sm, sorts[k].title, @selector(sortBy:), nil, self) setRepresentedObject: *sorts[k].key];
+			[add_item(sub, sorts[k].title, @selector(sortBy:), nil, self) setRepresentedObject: *sorts[k].key];
 		}
-		[m setSubmenu: sm forItem: add_item(m, @"Sort By", NULL, nil, nil)];
-		[sm release];
 	}
 	add_item(m, @"Organize by Conversation", @selector(toggleConversations:), nil, self);
-	[main setSubmenu: m forItem: add_item(main, @"View", NULL, nil, nil)]; [m release];
+	add_separator(m);
+	add_item_mods(m, @"Raw Source", @selector(showSource:), @"u", NSCommandKeyMask | NSAlternateKeyMask, self);
+	add_separator(m);
+	add_item(m, @"Hide Toolbar", @selector(toggleToolbarShown:), nil, nil);
 
-	m = [[NSMenu alloc] initWithTitle: @"Mailbox"];
-	it = add_item(m, @"Get All New Mail", @selector(getMail:), @"N", self);
+	m = add_submenu(main, @"Mailbox");
+	add_item(m, @"Get All New Mail", @selector(getMail:), @"N", self);
 	add_item(m, @"Get Older Messages", @selector(getOlderMessages:), nil, self);
-	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Save Search as Smart Mailbox…", @selector(saveSearch:), nil, self);
+	add_separator(m);
 	add_item(m, @"New Mailbox…", @selector(newMailbox:), nil, self);
 	add_item(m, @"Rename Mailbox…", @selector(renameMailbox:), nil, self);
 	add_item(m, @"Delete Mailbox…", @selector(deleteMailbox:), nil, self);
-	[main setSubmenu: m forItem: add_item(main, @"Mailbox", NULL, nil, nil)]; [m release];
+	add_separator(m);
+	add_item(m, @"Save Search as Smart Mailbox…", @selector(saveSearch:), nil, self);
+	add_separator(m);
+	{
+		static const struct { NSString *title, *special, *key; } go[] = {
+			{ @"Inbox", @"inbox", @"1" }, { @"Drafts", @"drafts", @"2" }, { @"Sent", @"sent", @"3" },
+			{ @"Junk", @"junk", @"4" }, { @"Trash", @"trash", @"5" },
+		};
+		sub = add_submenu(m, @"Go To");
+		for (k = 0; k < sizeof(go) / sizeof(go[0]); k++) {
+			[add_item(sub, go[k].title, @selector(goToMailbox:), go[k].key, self) setRepresentedObject: go[k].special];
+		}
+	}
 
-	m = [[NSMenu alloc] initWithTitle: @"Message"];
-	add_item(m, @"Edit Draft", @selector(editDraft:), @"e", self);
+	m = add_submenu(main, @"Message");
 	add_item(m, @"Reply", @selector(reply:), @"r", self);
 	add_item(m, @"Reply All", @selector(replyAll:), @"R", self);
 	add_item(m, @"Forward", @selector(forward:), @"F", self);
-	add_item(m, @"Archive", @selector(archive:), @"A", self);
+	add_item(m, @"Edit Draft", @selector(editDraft:), @"e", self);
+	add_item(m, @"Send Now", @selector(sendNow:), nil, self);
+	add_separator(m);
+	add_item(m, @"Mark as Read/Unread", @selector(toggleRead:), @"U", self);
+	add_item(m, @"Flag/Unflag", @selector(toggleFlag:), @"L", self);
+	add_item(m, @"Mark as Junk", @selector(markJunk:), @"J", self);
+	add_separator(m);
+	add_item_mods(m, @"Archive", @selector(archive:), @"a", NSCommandKeyMask | NSAlternateKeyMask, self);
 	add_item(m, @"Move to Trash", @selector(deleteMessages:), nil, self);
 	add_item(m, @"Move To…", @selector(moveTo:), @"M", self);
 	add_item(m, @"Copy To…", @selector(labelAs:), nil, self);
-	add_item(m, @"Mark as Junk", @selector(markJunk:), @"J", self);
-	add_item(m, @"Apply Rules", @selector(applyRules:), nil, self);
+	add_item_mods(m, @"Apply Rules", @selector(applyRules:), @"l", NSCommandKeyMask | NSAlternateKeyMask, self);
+	add_separator(m);
 	add_item(m, @"Snooze…", @selector(snooze:), nil, self);
 	add_item(m, @"Stop Reminding", @selector(stopReminding:), nil, self);
 	add_item(m, @"Mute Conversation", @selector(toggleMute:), nil, self);
 	add_item(m, @"Block Sender", @selector(toggleBlock:), nil, self);
-	add_item(m, @"Show Raw Source", @selector(showSource:), nil, self);
-	add_item(m, @"Send Now", @selector(sendNow:), nil, self);
-	add_item(m, @"Mark as Read/Unread", @selector(toggleRead:), @"U", self);
-	add_item(m, @"Flag/Unflag", @selector(toggleFlag:), @"L", self);
-	[main setSubmenu: m forItem: add_item(main, @"Message", NULL, nil, nil)]; [m release];
 
-	m = [[NSMenu alloc] initWithTitle: @"Windows"];
+	/* Format: for the compose window in front (its text view and the font manager) */
+	m = add_submenu(main, @"Format");
+	add_item(m, @"Show Fonts", @selector(orderFrontFontPanel:), @"t", fm);
+	add_item(m, @"Show Colors", @selector(orderFrontColorPanel:), @"C", NSApp);
+	add_separator(m);
+	it = add_item(m, @"Bold", @selector(addFontTrait:), @"b", fm);
+	[it setTag: NSBoldFontMask];
+	it = add_item(m, @"Italic", @selector(addFontTrait:), @"i", fm);
+	[it setTag: NSItalicFontMask];
+	add_item(m, @"Underline", @selector(underline:), @"u", nil);
+	it = add_item(m, @"Bigger", @selector(modifyFont:), @"+", fm);
+	[it setTag: NSSizeUpFontAction];
+	it = add_item(m, @"Smaller", @selector(modifyFont:), @"-", fm);
+	[it setTag: NSSizeDownFontAction];
+	add_separator(m);
+	add_item(m, @"Add Link…", @selector(addLink:), @"k", nil);
+	add_item(m, @"Bulleted List", @selector(toggleBulletList:), @"7", nil);
+	add_item(m, @"Numbered List", @selector(toggleNumberedList:), @"8", nil);
+	add_separator(m);
+	add_item(m, @"Increase Quote Level", @selector(increaseQuoteLevel:), @"'", nil);
+	add_item(m, @"Decrease Quote Level", @selector(decreaseQuoteLevel:), @"\"", nil);
+	add_separator(m);
+	add_item(m, @"Make Plain Text", @selector(togglePlainText:), @"T", nil);
+
+	m = add_submenu(main, @"Window");
 	add_item(m, @"Minimize", @selector(performMiniaturize:), @"m", nil);
-	[main setSubmenu: m forItem: add_item(main, @"Windows", NULL, nil, nil)];
+	add_item(m, @"Zoom", @selector(performZoom:), nil, nil);
+	add_separator(m);
+	add_item(m, @"Message Viewer", @selector(showViewer:), @"0", self);
+	add_separator(m);
+	add_item(m, @"Bring All to Front", @selector(arrangeInFront:), nil, NSApp);
 	[NSApp setWindowsMenu: m];
-	[m release];
 
 	[NSApp setMainMenu: main];
-	[main release];
-	(void)it;
 }
 
 - (void) applicationDidFinishLaunching: (NSNotification *)n

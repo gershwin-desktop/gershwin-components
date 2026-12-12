@@ -692,6 +692,32 @@ sort_indicator(BOOL ascending)
 	[self updateTitle];
 }
 
+/* Mailbox > Go To: the mailbox of that kind of the account shown, else of the first account; Inbox with more than
+ * one account is All Inboxes */
+- (void) goToMailbox: (id)sender
+{
+	NSString *want = [sender representedObject];
+	NSString *account = [current isVirtual] ? nil : [current account];
+	NSInteger found = -1;
+	NSUInteger i;
+	if ([want isEqualToString: @"inbox"] && [sessions count] > 1) {
+		want = @"allinboxes";
+	}
+	for (i = 0; i < [sidebarItems count]; i++) {
+		id it = [sidebarItems objectAtIndex: i];
+		if (![it isKindOfClass: [MailMailbox class]] || ![[it special] isEqualToString: want]) {
+			continue;
+		}
+		if (found < 0 || (account != nil && [[it account] isEqualToString: account])) {
+			found = (NSInteger)i;
+		}
+	}
+	if (found >= 0) {
+		[sidebar selectRowIndexes: [NSIndexSet indexSetWithIndex: (NSUInteger)found] byExtendingSelection: NO];
+		[sidebar scrollRowToVisible: found];
+	}
+}
+
 - (void) updateTitle
 {
 	if (current == nil) {
@@ -1063,13 +1089,133 @@ sort_indicator(BOOL ascending)
 - (void) listDoubleClicked: (id)sender
 {
 	if ([list clickedRow] >= 0)
-		[self editDraft: sender];
+		[self openMessage: sender];
 }
 
 - (void) tableReturnKey: (NSTableView *)t
 {
 	if (t == list)
-		[self editDraft: t];
+		[self openMessage: t];
+}
+
+/* a draft opens to be written on, any other message in a window of its own */
+- (void) openMessage: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	if ([m outboxId] || [m isDraft] || [[current special] isEqualToString: @"drafts"]) {
+		[self editDraft: sender];
+		return;
+	}
+	if (m == nil || parsed == nil || [[messageView message] rowid] != [m rowid]) {
+		return;	/* still downloading: the next try works */
+	}
+	NSRect f = NSOffsetRect([window frame], 30, -30);
+	f.size = NSMakeSize(MIN(760, NSWidth(f)), MIN(640, NSHeight(f)));
+	NSWindow *w = [[NSWindow alloc] initWithContentRect: f
+	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
+	    backing: NSBackingStoreBuffered defer: NO];
+	[w setTitle: [[m subject] length] ? [m subject] : @"(no subject)"];
+	[w setReleasedWhenClosed: YES];
+	[w setMinSize: NSMakeSize(360, 240)];
+	MailMessageView *mv = [[[MailMessageView alloc] initWithFrame: [[w contentView] bounds]] autorelease];
+	[mv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
+	[[w contentView] addSubview: mv];
+	[mv showMessage: m body: [parsed body] attachments: [parsed attachments] html: [parsed htmlSource]
+	    inlineParts: [parsed inlineParts]];
+	[mv setParsed: parsed];
+	[w makeKeyAndOrderFront: nil];
+}
+
+/* the shown message on paper: its header lines, then the text as the viewer styles it */
+- (void) printMessage: (id)sender
+{
+	MailMessageInfo *m = [messageView message];
+	NSTextView *shown = [messageView textView];
+	if (m == nil || shown == nil) {
+		return;
+	}
+	NSMutableAttributedString *doc = [[[NSMutableAttributedString alloc] init] autorelease];
+	NSDictionary *label = [NSDictionary dictionaryWithObject: [NSFont boldSystemFontOfSize: 10] forKey: NSFontAttributeName];
+	NSDictionary *value = [NSDictionary dictionaryWithObject: [NSFont systemFontOfSize: 10] forKey: NSFontAttributeName];
+	NSString *from = [[m fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [m fromName], [m fromAddr]]
+	    : ([m fromAddr] ? [m fromAddr] : @"");
+	NSArray *rows = [NSArray arrayWithObjects:
+	    [NSArray arrayWithObjects: @"From:", from, nil],
+	    [NSArray arrayWithObjects: @"Subject:", [m subject] ? [m subject] : @"", nil],
+	    [NSArray arrayWithObjects: @"Date:", MailLongDate([m date]), nil],
+	    [NSArray arrayWithObjects: @"To:", [m to] ? [m to] : @"", nil],
+	    [NSArray arrayWithObjects: @"Cc:", [m cc] ? [m cc] : @"", nil], nil];
+	NSEnumerator *e = [rows objectEnumerator];
+	NSArray *r;
+	while ((r = [e nextObject]) != nil) {
+		if (![[r objectAtIndex: 1] length]) {
+			continue;
+		}
+		[doc appendAttributedString: [[[NSAttributedString alloc] initWithString: [NSString stringWithFormat: @"%@ ",
+		    [r objectAtIndex: 0]] attributes: label] autorelease]];
+		[doc appendAttributedString: [[[NSAttributedString alloc] initWithString: [NSString stringWithFormat: @"%@\n",
+		    [r objectAtIndex: 1]] attributes: value] autorelease]];
+	}
+	[doc appendAttributedString: [[[NSAttributedString alloc] initWithString: @"\n" attributes: value] autorelease]];
+	[doc appendAttributedString: [shown textStorage]];
+
+	NSPrintInfo *info = [NSPrintInfo sharedPrintInfo];
+	NSSize paper = [info paperSize];
+	CGFloat w = paper.width - [info leftMargin] - [info rightMargin];
+	NSTextView *tv = [[[NSTextView alloc] initWithFrame: NSMakeRect(0, 0, w > 100 ? w : 468, 100)] autorelease];
+	[tv setEditable: NO];
+	[tv setVerticallyResizable: YES];
+	[[tv textStorage] setAttributedString: doc];
+	[tv sizeToFit];
+	[info setHorizontalPagination: NSFitPagination];
+	[info setVerticallyCentered: NO];
+	NSPrintOperation *op = [NSPrintOperation printOperationWithView: tv printInfo: info];
+	[op runOperationModalForWindow: window delegate: nil didRunSelector: NULL contextInfo: NULL];
+}
+
+/* the selected message to a file: as it came (to open in another mail program) or as plain text */
+- (void) saveMessageAs: (id)sender
+{
+	MailMessageInfo *m = [self selectedMessage];
+	NSString *path = m && ![m outboxId] ? [[MailStore sharedStore] pathForMessage: m] : nil;
+	NSData *raw = [m outboxId] ? [[MailOutbox shared] messageFor: [m outboxId]] : path ? MailReadMessageFile(path) : nil;
+	if (raw == nil) {
+		return;
+	}
+	NSSavePanel *sp = [NSSavePanel savePanel];
+	NSPopUpButton *format = [[[NSPopUpButton alloc] initWithFrame: NSMakeRect(70, 8, 200, METRICS_BUTTON_HEIGHT)
+	    pullsDown: NO] autorelease];
+	[format addItemWithTitle: @"Raw Message Source"];
+	[format addItemWithTitle: @"Plain Text"];
+	NSTextField *fl = [[[NSTextField alloc] initWithFrame: NSMakeRect(8, 10, 58, 17)] autorelease];
+	[fl setStringValue: @"Format:"];
+	[fl setAlignment: NSRightTextAlignment];
+	[fl setBezeled: NO];
+	[fl setDrawsBackground: NO];
+	[fl setEditable: NO];
+	[fl setSelectable: NO];
+	NSView *acc = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, 280, 36)] autorelease];
+	[acc addSubview: fl];
+	[acc addSubview: format];
+	[sp setAccessoryView: acc];
+	NSString *name = [[[m subject] length] ? [m subject] : @"Message" stringByReplacingOccurrencesOfString: @"/" withString: @"-"];
+	if ([sp runModalForDirectory: nil file: [name stringByAppendingPathExtension: @"eml"]] != NSOKButton) {
+		return;
+	}
+	NSString *dest = [sp filename];
+	BOOL ok;
+	if ([format indexOfSelectedItem] == 1) {
+		NSString *text = [[messageView message] rowid] == [m rowid] ? [[[messageView textView] textStorage] string] : [parsed body];
+		if ([[dest pathExtension] isEqualToString: @"eml"]) {
+			dest = [[dest stringByDeletingPathExtension] stringByAppendingPathExtension: @"txt"];
+		}
+		ok = [(text ? text : @"") writeToFile: dest atomically: YES encoding: NSUTF8StringEncoding error: NULL];
+	} else {
+		ok = [raw writeToFile: dest atomically: YES];
+	}
+	if (!ok) {
+		NSRunAlertPanel(@"Cannot Save the Message", @"The message could not be written to %@.", @"OK", nil, nil, dest);
+	}
 }
 
 - (void) editDraft: (id)sender
@@ -1228,8 +1374,12 @@ sort_indicator(BOOL ascending)
 		    ![[current special] isEqualToString: @"all"];
 	if (a == @selector(deleteMessages:) || a == @selector(toggleFlag:) || a == @selector(toggleRead:))
 		return [[self selectedMessages] count] > 0;
-	if (a == @selector(showSource:))
+	if (a == @selector(showSource:) || a == @selector(saveMessageAs:))
 		return [self selectedMessage] != nil;
+	if (a == @selector(openMessage:))
+		return [self selectedMessage] != nil && parsed != nil;
+	if (a == @selector(printMessage:))
+		return [messageView message] != nil;
 	if (a == @selector(toggleMute:))
 		return [[self selectedMessage] thread] != nil;
 	if (a == @selector(labelAs:))
