@@ -80,6 +80,9 @@ int main(void)
 		[q setValue: @"Example Inc." forProperty: kABOrganizationProperty];
 		PASS_EQUAL(ABPersonDisplayName(q), @"Jane Doe", "a person goes by first and last name");
 		PASS_EQUAL(ABPersonSortName(q), @"Doe Jane", "and sorts by last name");
+		[[NSUserDefaults standardUserDefaults] setBool: YES forKey: @"ABSortByFirstName"];
+		PASS_EQUAL(ABPersonSortName(q), @"Jane Doe", "or by first name, when the user chose so");
+		[[NSUserDefaults standardUserDefaults] removeObjectForKey: @"ABSortByFirstName"];
 		[q setValue: @(kABShowAsCompany) forProperty: kABPersonFlags];
 		PASS_EQUAL(ABPersonDisplayName(q), @"Example Inc.", "a company card goes by the company");
 		[q setValue: @(kABLastNameFirst) forProperty: kABPersonFlags];

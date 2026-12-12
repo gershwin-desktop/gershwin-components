@@ -15,7 +15,8 @@ NSString *ABAddressBookDirectory(void);
 /* The name a card goes by: company or person, in the chosen name order */
 NSString *ABPersonDisplayName(ABPerson *person);
 
-/* The key the card list sorts by (last name first, or the company) */
+/* The key the card list sorts by: last name first (first name first when the
+ * ABSortByFirstName default is set), or the company */
 NSString *ABPersonSortName(ABPerson *person);
 
 /* The card of people that card is most likely a copy of: one with the same

@@ -249,7 +249,14 @@ NSString *ABPersonSortName(ABPerson *person)
 	if (shows_as_company(person) || ([first length] == 0 && [last length] == 0)) {
 		return ABPersonDisplayName(person);
 	}
-	return [last length] > 0 ? [NSString stringWithFormat: @"%@ %@", last, first] : first;
+	if ([last length] == 0) {
+		return first;
+	}
+	/* the user's choice, in the global domain, so every program's lists agree */
+	if ([first length] > 0 && [[NSUserDefaults standardUserDefaults] boolForKey: @"ABSortByFirstName"]) {
+		return [NSString stringWithFormat: @"%@ %@", first, last];
+	}
+	return [NSString stringWithFormat: @"%@ %@", last, first];
 }
 
 /* first and last name folded, whatever order the card shows them in, or the company for a card of
