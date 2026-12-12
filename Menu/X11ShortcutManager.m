@@ -1081,25 +1081,30 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
                everything autoreleased for every key event for as long. */
             @autoreleasepool {
                 @try {
-                    // Use select() on the X11 fd to block until events arrive
-                    // This avoids busy-polling with usleep and saves CPU
-                    fd_set readfds;
-                    FD_ZERO(&readfds);
-                    FD_SET(x11Fd, &readfds);
-                    struct timeval timeout;
-                    timeout.tv_sec = 1;
-                    timeout.tv_usec = 0;
-                
-                    int selectResult = select(x11Fd + 1, &readfds, NULL, NULL, &timeout);
-                    if (selectResult < 0) {
-                        if (errno == EINTR) continue;
-                        NSLog(@"X11ShortcutManager: select() error: %s", strerror(errno));
-                        usleep(100000);
-                        continue;
+                    /* Wait on the socket only while Xlib has no event queued.
+                       The main thread grabs and syncs on this same connection
+                       (XInitThreads makes that safe), and its XSync reads
+                       whatever the server sent meanwhile, a key press
+                       included, into Xlib's queue: the socket then has
+                       nothing new, select() would not wake for that key, and
+                       the shortcut did nothing. */
+                    if (XEventsQueued(_display, QueuedAlready) == 0) {
+                        fd_set readfds;
+                        FD_ZERO(&readfds);
+                        FD_SET(x11Fd, &readfds);
+                        struct timeval timeout;
+                        timeout.tv_sec = 1;
+                        timeout.tv_usec = 0;
+
+                        int selectResult = select(x11Fd + 1, &readfds, NULL, NULL, &timeout);
+                        if (selectResult < 0) {
+                            if (errno == EINTR) continue;
+                            NSLog(@"X11ShortcutManager: select() error: %s", strerror(errno));
+                            usleep(100000);
+                            continue;
+                        }
                     }
-                
-                    // selectResult == 0 means timeout with no events, loop back
-                    if (selectResult == 0 || _shouldStopEventMonitoring) {
+                    if (_shouldStopEventMonitoring) {
                         continue;
                     }
                 
