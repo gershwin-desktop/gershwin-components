@@ -74,8 +74,10 @@ static NSString *const kAGHelpURLString =
   NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:@""];
 
   NSMenu *appMenu = [self submenuTitled:NSLocalizedString(@"AppGarden", @"") inMenu:mainMenu];
-  [self addItemTitled:NSLocalizedString(@"About AppGarden", @"")
-               action:@selector(orderFrontStandardAboutPanel:) key:@"" modifiers:0 toMenu:appMenu];
+  NSMenuItem *about = [self addItemTitled:NSLocalizedString(@"About AppGarden", @"")
+                                   action:@selector(showAboutPanel:) key:@"" modifiers:0
+                                   toMenu:appMenu];
+  [about setTarget:self];
   [appMenu addItem:[NSMenuItem separatorItem]];
   [self addItemTitled:NSLocalizedString(@"Hide AppGarden", @"")
                action:@selector(hide:) key:@"h" modifiers:NSCommandKeyMask toMenu:appMenu];
@@ -137,6 +139,19 @@ static NSString *const kAGHelpURLString =
   [help setTarget:self];
 
   [NSApp setMainMenu:mainMenu];
+}
+
+/* The standard panel reads its texts from Info-gnustep.plist, which has one
+ * copy for every language, so the two sentences it shows are handed over
+ * localized here. */
+- (void)showAboutPanel:(id)sender
+{
+  (void)sender;
+  NSDictionary *options = @{
+    @"ApplicationDescription" : NSLocalizedString(@"Discover and download applications", @""),
+    @"CopyrightDescription" : NSLocalizedString(@"Released under the BSD 2-Clause License", @"")
+  };
+  [NSApp orderFrontStandardAboutPanelWithOptions:options];
 }
 
 - (void)openHelp:(id)sender

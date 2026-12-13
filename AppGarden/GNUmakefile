@@ -46,9 +46,9 @@ AppGarden_OBJC_FILES = \
   Views/AGSourceListCell.m \
   Views/AGTextFitting.m
 
-# Both the icon and English.lproj/ live in Resources/, so the resource search
+# Both the icon and the .lproj folders live in Resources/, so the resource search
 # root has to be Resources/: gnustep-make reads <root>/<lang>.lproj/<file> for
-# LOCALIZED_RESOURCE_FILES, which would miss Resources/English.lproj otherwise.
+# LOCALIZED_RESOURCE_FILES, which would miss Resources/<lang>.lproj otherwise.
 # The two files still land in AppGarden.app/Resources/ as before.
 AppGarden_RESOURCE_FILES = \
   AppGarden.png \
@@ -68,7 +68,7 @@ AppGarden_RESOURCE_FILES = \
   Icons/viewer.tiff Icons/wordprocessor.tiff
 AppGarden_RESOURCE_FILES_DIR = Resources
 AppGarden_LOCALIZED_RESOURCE_FILES = Localizable.strings
-AppGarden_LANGUAGES = English
+AppGarden_LANGUAGES = English German
 
 # Models/, Services/, Controllers/ and Views/ import their neighbours
 # unqualified (e.g. "AGCatalog.h").
