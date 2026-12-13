@@ -63,6 +63,11 @@ ifneq ($(HAVE_LIBARCHIVE),)
 HAVE_LIBARCHIVE_FLAG := -DHAVE_LIBARCHIVE
 LIBS_FOR_APPROVED_LIBRARIES += -larchive
 endif
+# Only NextBSD ships DiskArbitration; there disk events come from
+# diskarbitrationd through Workspace's gw-diskarb tool instead of devd.
+ifneq ($(wildcard /usr/include/DiskArbitration/DiskArbitration.h),)
+HAVE_DISKARBITRATION_FLAG := -DDU_HAVE_DISKARBITRATION
+endif
 
 # The Sources/Backend/Libraries wrappers below compile unconditionally;
 # their HAVE_LIB* guards decide between real code and unavailable stubs.
@@ -181,7 +186,7 @@ DiskUtility_LDFLAGS = -lgnustep-base -lgnustep-gui -Wl,-rpath,/System/Library/Li
 
 # Applied here (after the LDFLAGS definition above) so a plain assignment
 # cannot wipe the conditional additions; guards live in the wrapper sources.
-ADDITIONAL_OBJCFLAGS += $(HAVE_LIBBLKID_FLAG) $(HAVE_LIBMOUNT_FLAG) $(HAVE_LIBEXT2FS_FLAG) $(HAVE_LIBFDISK_FLAG) $(HAVE_LIBARCHIVE_FLAG)
+ADDITIONAL_OBJCFLAGS += $(HAVE_LIBBLKID_FLAG) $(HAVE_LIBMOUNT_FLAG) $(HAVE_LIBEXT2FS_FLAG) $(HAVE_LIBFDISK_FLAG) $(HAVE_LIBARCHIVE_FLAG) $(HAVE_DISKARBITRATION_FLAG)
 DiskUtility_LDFLAGS += $(LIBS_FOR_APPROVED_LIBRARIES)
 
 include $(GNUSTEP_MAKEFILES)/application.make

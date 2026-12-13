@@ -9,7 +9,7 @@
 // Wakes the device monitor the moment a disk is attached, removed or its
 // media changes, so the list does not wait for the next poll. Only channels
 // an unprivileged process may read are used: kernel uevents on Linux, the
-// devd socket on FreeBSD.
+// devd socket on FreeBSD, diskarbitrationd (through gw-diskarb) on NextBSD.
 @interface DUDeviceEventSource : NSObject
 
 // nil when this platform offers no such channel; the monitor then polls.
