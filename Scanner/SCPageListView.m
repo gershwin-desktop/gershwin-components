@@ -197,8 +197,8 @@ static const CGFloat SCLabelHeight = 15;
         }
       [[NSColor grayColor] set];
       NSFrameRect(box);
-      [self drawLabel: (i == 0) ? @"Scanner Bed"
-                       : [NSString stringWithFormat: @"Page %lu", (unsigned long)i]
+      [self drawLabel: (i == 0) ? NSLocalizedString(@"Scanner Bed", nil)
+                       : [NSString stringWithFormat: NSLocalizedString(@"Page %lu", nil), (unsigned long)i]
                inRect: NSMakeRect(NSMinX(cell), NSMaxY(box) + 4, NSWidth(cell),
                                   SCLabelHeight)
                  font: [NSFont systemFontOfSize: 11]];

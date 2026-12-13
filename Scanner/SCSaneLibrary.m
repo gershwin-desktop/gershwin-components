@@ -50,7 +50,7 @@ SCSaneLoad(NSError **error)
         { \
           *error = [NSError errorWithDomain: SCScannerErrorDomain code: 101 \
                                    userInfo: @{NSLocalizedDescriptionKey: \
-            [NSString stringWithFormat: @"The installed SANE library lacks %s.", \
+            [NSString stringWithFormat: NSLocalizedString(@"The installed SANE library lacks %s.", nil), \
                       symbol]}]; \
         } \
       dlclose(lib); \

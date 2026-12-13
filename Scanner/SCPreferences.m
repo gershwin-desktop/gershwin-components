@@ -75,7 +75,7 @@ NSString * const SCLastDeviceKey = @"LastDevice";
   self = [super initWithWindow: window];
   if (self)
     {
-      [window setTitle: @"Scanner Preferences"];
+      [window setTitle: NSLocalizedString(@"Scanner Preferences", nil)];
       [self buildContent];
       [self load];
       [window center];
@@ -111,7 +111,7 @@ NSString * const SCLastDeviceKey = @"LastDevice";
   [form setLabelWidth: 150];
   _directory = [self fieldWithAction: @selector(changed:)];
   [_directory setAutoresizingMask: NSViewWidthSizable];
-  [choose setTitle: @"Choose..."];
+  [choose setTitle: NSLocalizedString(@"Choose...", nil)];
   [choose setBezelStyle: NSRoundedBezelStyle];
   [choose setTarget: self];
   [choose setAction: @selector(chooseDirectory:)];
@@ -127,7 +127,7 @@ NSString * const SCLastDeviceKey = @"LastDevice";
   _pattern = [self fieldWithAction: @selector(changed:)];
 
   hint = [[NSTextField alloc] initWithFrame: NSMakeRect(0, 0, 100, 18)];
-  [hint setStringValue: @"#### becomes the number of the scan."];
+  [hint setStringValue: NSLocalizedString(@"#### becomes the number of the scan.", nil)];
   [hint setEditable: NO];
   [hint setSelectable: NO];
   [hint setBezeled: NO];
@@ -147,7 +147,7 @@ NSString * const SCLastDeviceKey = @"LastDevice";
   for (NSNumber *dpi in @[@50, @75, @100, @150, @200])
     {
       [_previewResolution addItemWithTitle:
-        [NSString stringWithFormat: @"%@ dpi", dpi]];
+        [NSString stringWithFormat: NSLocalizedString(@"%@ dpi", nil), dpi]];
       [[_previewResolution lastItem] setRepresentedObject: dpi];
     }
   [_previewResolution setTarget: self];
@@ -156,19 +156,19 @@ NSString * const SCLastDeviceKey = @"LastDevice";
 
   _panelScanning = [[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 100, 20)];
   [_panelScanning setButtonType: NSSwitchButton];
-  [_panelScanning setTitle: @"Scan from the printer's panel"];
-  [_panelScanning setToolTip: @"While Scanner is open, network scanners list this "
+  [_panelScanning setTitle: NSLocalizedString(@"Scan from the printer's panel", nil)];
+  [_panelScanning setToolTip: NSLocalizedString(@"While Scanner is open, network scanners list this "
                   @"computer on their panel, so scanning can be started there. "
-                  @"Takes effect when a scanner is opened next."];
+                  @"Takes effect when a scanner is opened next.", nil)];
   [_panelScanning setTarget: self];
   [_panelScanning setAction: @selector(changed:)];
 
   [form setRows: @[
-    [SCFormRow rowWithLabel: @"Save in:" control: folderRow],
-    [SCFormRow rowWithLabel: @"File name:" control: _pattern],
+    [SCFormRow rowWithLabel: NSLocalizedString(@"Save in:", nil) control: folderRow],
+    [SCFormRow rowWithLabel: NSLocalizedString(@"File name:", nil) control: _pattern],
     [SCFormRow rowWithLabel: @"" control: hint],
-    [SCFormRow rowWithLabel: @"JPEG quality:" control: _quality],
-    [SCFormRow rowWithLabel: @"Preview resolution:" control: _previewResolution],
+    [SCFormRow rowWithLabel: NSLocalizedString(@"JPEG quality:", nil) control: _quality],
+    [SCFormRow rowWithLabel: NSLocalizedString(@"Preview resolution:", nil) control: _previewResolution],
     [SCFormRow rowWithLabel: @"" control: _panelScanning],
   ]];
 

@@ -50,8 +50,8 @@ SCReadableTitle(NSString *value)
                                    withTemplate: @""]
            stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]];
   return [rest length] > 0
-    ? [NSString stringWithFormat: @"Document Feeder (%@)", rest]
-    : @"Document Feeder";
+    ? [NSString stringWithFormat: NSLocalizedString(@"Document Feeder (%@)", nil), rest]
+    : NSLocalizedString(@"Document Feeder", nil);
 }
 
 static NSString *
@@ -366,7 +366,7 @@ SCSmallLabel(NSString *text, NSRect frame)
 - (BOOL) buildGamma: (SCOption *)option
 {
   SCGammaView *gamma;
-  NSArray *titles = @[@"Brightness", @"Contrast", @"Gamma"];
+  NSArray *titles = @[NSLocalizedString(@"Brightness", nil), NSLocalizedString(@"Contrast", nil), NSLocalizedString(@"Gamma", nil)];
   NSArray *settings = [_gammaSettings objectForKey: _name];
   NSMutableArray *sliders = [NSMutableArray array];
   NSMutableArray *labels = [NSMutableArray array];

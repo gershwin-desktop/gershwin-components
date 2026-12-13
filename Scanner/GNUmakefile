@@ -98,4 +98,7 @@ ADDITIONAL_OBJCFLAGS += -I/System/Library/Headers -Wno-nullability-completeness
 ADDITIONAL_LDFLAGS += -L/System/Library/Frameworks/PackageManager.framework/Versions/1 -lPackageManager
 ADDITIONAL_LDFLAGS += -Wl,-rpath,/System/Library/Frameworks/PackageManager.framework/Versions/1
 
+Scanner_LANGUAGES = English Japanese
+Scanner_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make

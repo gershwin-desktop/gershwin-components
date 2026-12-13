@@ -35,7 +35,7 @@ SCPDFError(NSString *path, NSString *reason)
   return [NSError errorWithDomain: SCScannerErrorDomain code: 5
                          userInfo: @{NSLocalizedDescriptionKey:
                                        [NSString stringWithFormat:
-                                         @"Could not save \"%@\": %@",
+                                         NSLocalizedString(@"Could not save \"%@\": %@", nil),
                                          [path lastPathComponent], reason]}];
 }
 
@@ -261,7 +261,7 @@ SCAddTextFont(SCPDFBuilder *pdf, NSData *fontFile)
     {
       if (error)
         {
-          *error = SCPDFError(path, @"there are no pages.");
+          *error = SCPDFError(path, NSLocalizedString(@"there are no pages.", nil));
         }
       return NO;
     }
@@ -278,7 +278,7 @@ SCAddTextFont(SCPDFBuilder *pdf, NSData *fontFile)
           if (error)
             {
               *error = SCPDFError(path, [NSString stringWithFormat:
-                @"the font for the text layer (%@) is missing.", textFont]);
+                NSLocalizedString(@"the font for the text layer (%@) is missing.", nil), textFont]);
             }
           return NO;
         }
@@ -327,7 +327,7 @@ SCAddTextFont(SCPDFBuilder *pdf, NSData *fontFile)
         {
           if (error)
             {
-              *error = SCPDFError(path, @"the image could not be compressed.");
+              *error = SCPDFError(path, NSLocalizedString(@"the image could not be compressed.", nil));
             }
           return NO;
         }

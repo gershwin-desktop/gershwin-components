@@ -116,12 +116,12 @@ SCCanReadWrite(NSString *path)
   if (listedInGroupDatabase)
     {
       return [NSString stringWithFormat:
-        @"You were added to the group \"%@\", but this session started before "
-        @"that. Log out and log in again.", group];
+        NSLocalizedString(@"You were added to the group \"%@\", but this session started before "
+        @"that. Log out and log in again.", nil), group];
     }
   return [NSString stringWithFormat:
-    @"Your account \"%@\" is not in the group \"%@\". An administrator can "
-    @"add it with \"sudo usermod -aG %@ %@\"; then log out and log in again.",
+    NSLocalizedString(@"Your account \"%@\" is not in the group \"%@\". An administrator can "
+    @"add it with \"sudo usermod -aG %@ %@\"; then log out and log in again.", nil),
     user, group, group, user];
 }
 
@@ -155,12 +155,12 @@ SCCanReadWrite(NSString *path)
     {
       /* In the group, yet no access: the udev rule did not grant it */
       advice = [NSString stringWithFormat:
-        @"%@ is not accessible to the group \"%@\" either; check that the "
-        @"udev rules of sane-backends are installed, then reconnect the scanner.",
+        NSLocalizedString(@"%@ is not accessible to the group \"%@\" either; check that the "
+        @"udev rules of sane-backends are installed, then reconnect the scanner.", nil),
         [blocked objectAtIndex: 0], SCLinuxScannerGroup];
     }
   return [NSString stringWithFormat:
-    @"A USB scanner is connected, but you cannot use it. %@", advice];
+    NSLocalizedString(@"A USB scanner is connected, but you cannot use it. %@", nil), advice];
 #else
   return nil;
 #endif
@@ -225,17 +225,17 @@ SCCanReadWrite(NSString *path)
             if (advice != nil)
               {
                 return [NSString stringWithFormat:
-                  @"USB scanners need access to %@ and the other USB device "
-                  @"nodes. %@", node, advice];
+                  NSLocalizedString(@"USB scanners need access to %@ and the other USB device "
+                  @"nodes. %@", nil), node, advice];
               }
             continue;
           }
         return [NSString stringWithFormat:
-          @"USB scanners need read and write access to %@ and the other USB "
+          NSLocalizedString(@"USB scanners need read and write access to %@ and the other USB "
           @"device nodes, but only their owner may use them (mode %03o, group "
           @"\"%@\"). An administrator has to allow a group access, with devfs "
           @"rules on FreeBSD or the permissions of /dev/ugen* on OpenBSD, and "
-          @"add your account to it.",
+          @"add your account to it.", nil),
           node, (unsigned)(st.st_mode & 0777), group];
       }
     return nil;
