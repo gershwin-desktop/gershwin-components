@@ -16,4 +16,5 @@
 @property (nonatomic, strong) NSButton *setActiveButton;
 @property (nonatomic, strong) NSButton *mountButton;
 @property (nonatomic, strong) NSButton *unmountButton;
+@property (nonatomic, strong) NSButton *startOnceButton;
 @end

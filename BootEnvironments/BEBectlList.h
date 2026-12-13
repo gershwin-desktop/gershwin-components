@@ -16,9 +16,12 @@ extern NSString *const BEMountPointKey;  /* empty when not mounted */
 extern NSString *const BESizeKey;
 extern NSString *const BECreatedKey;
 extern NSString *const BERunningKey;     /* NSNumber: the system runs from it */
-extern NSString *const BENextKey;        /* NSNumber: the next startup uses it */
+extern NSString *const BENextKey;        /* NSNumber: startups use it (bectl activate) */
+extern NSString *const BEOnceKey;        /* NSNumber: only the next startup uses it (activate -t) */
 
-/* The rows of "bectl list -H": name, active flags (N now, R on restart),
-   mount point ("-" when none), space used and creation date, separated by
-   tabs.  Lines that do not have all five fields are skipped. */
+/* The rows of "bectl list -H": name, active flags (N now, R on restart,
+   T on the next restart only), mount point ("-" when none), space used and
+   creation date, separated by tabs.  Lines that do not have all five fields
+   are skipped. */
 NSArray *BEParseBectlList(NSString *output);
+

@@ -22,6 +22,7 @@ static const CGFloat kSquareButtonWidth = 28.0;
 @synthesize setActiveButton = _setActiveButton;
 @synthesize mountButton = _mountButton;
 @synthesize unmountButton = _unmountButton;
+@synthesize startOnceButton = _startOnceButton;
 
 - (NSButton *)newButtonWithTitle:(NSString *)title square:(BOOL)square
 {
@@ -65,6 +66,7 @@ static const CGFloat kSquareButtonWidth = 28.0;
         _editButton = [self newButtonWithTitle:@"Rename..." square:NO];
         _mountButton = [self newButtonWithTitle:@"Mount" square:NO];
         _unmountButton = [self newButtonWithTitle:@"Unmount" square:NO];
+        _startOnceButton = [self newButtonWithTitle:@"Start Once" square:NO];
         _setActiveButton = [self newButtonWithTitle:@"Set Active" square:NO];
 
         [self setupTableView];
@@ -84,6 +86,7 @@ static const CGFloat kSquareButtonWidth = 28.0;
     [_setActiveButton release];
     [_mountButton release];
     [_unmountButton release];
+    [_startOnceButton release];
     [super dealloc];
 }
 
@@ -124,7 +127,7 @@ static const CGFloat kSquareButtonWidth = 28.0;
     [_deleteButton setFrameOrigin:NSMakePoint(side + kSquareButtonWidth - 1, squareY)];
 
     CGFloat x = right;
-    NSArray *actions = @[ _setActiveButton, _unmountButton, _mountButton, _editButton ];
+    NSArray *actions = @[ _setActiveButton, _startOnceButton, _unmountButton, _mountButton, _editButton ];
     for (NSButton *button in actions) {
         x -= NSWidth([button frame]);
         [button setFrameOrigin:NSMakePoint(x, buttonY)];

@@ -53,6 +53,8 @@
     [mv.mountButton setAction:@selector(mountBootEnvironment:)];
     [mv.unmountButton setTarget:self];
     [mv.unmountButton setAction:@selector(unmountBootEnvironment:)];
+    [mv.startOnceButton setTarget:self];
+    [mv.startOnceButton setAction:@selector(startBootEnvironmentOnce:)];
     [self updateSelectionButtons];
 
     return mv;
@@ -125,7 +127,7 @@
     } else if ([bootEnvironments count] == 0) {
         [mv.statusLabel setStringValue:@"There are no boot environments. Click + to make one from the running system."];
     } else {
-        [mv.statusLabel setStringValue:@"The computer starts up from the boot environment that is active on restart."];
+        [mv.statusLabel setStringValue:@"The computer starts up from the boot environment that starts next."];
     }
     [mv.createButton setEnabled:(error == nil)];
     [self updateSelectionButtons];
@@ -197,6 +199,16 @@
     if (environment != nil) {
         [self change:@[@"activate", [environment objectForKey:BENameKey]]
         failureTitle:@"The Boot Environment Was Not Activated"];
+    }
+}
+
+/* bectl clears this after the next startup, which then goes back to the
+   boot environment that is active. */
+- (void)startBootEnvironmentOnce:(id)sender {
+    NSDictionary *environment = [self selectedEnvironment];
+    if (environment != nil) {
+        [self change:@[@"activate", @"-t", [environment objectForKey:BENameKey]]
+        failureTitle:@"The Boot Environment Was Not Set to Start Once"];
     }
 }
 
@@ -307,19 +319,21 @@
 }
 
 /* Each action is offered only where bectl can carry it out: the running
-   system cannot be deleted or unmounted, and what starts next already is
-   active. */
+   system cannot be deleted or unmounted, what starts next already is
+   active, and what starts once next already does. */
 - (void)updateSelectionButtons {
     MainView *mv = (MainView *)mainView;
     NSDictionary *environment = [self selectedEnvironment];
     BOOL running = [[environment objectForKey:BERunningKey] boolValue];
     BOOL next = [[environment objectForKey:BENextKey] boolValue];
+    BOOL once = [[environment objectForKey:BEOnceKey] boolValue];
     BOOL mounted = [[environment objectForKey:BEMountPointKey] length] > 0;
     [mv.editButton setEnabled:environment != nil];
-    [mv.deleteButton setEnabled:environment != nil && !running && !next];
+    [mv.deleteButton setEnabled:environment != nil && !running && !next && !once];
     [mv.mountButton setEnabled:environment != nil && !mounted];
     [mv.unmountButton setEnabled:environment != nil && mounted && !running];
     [mv.setActiveButton setEnabled:environment != nil && !next];
+    [mv.startOnceButton setEnabled:environment != nil && !next && !once];
 }
 
 - (void)reloadTable {
