@@ -16,7 +16,7 @@ static const NSUInteger kAlbumLimit = 26;
 
 NSArray *SLPrintoutColumnTitles(void)
 {
-    return @[@"", @"Name", @"Time", @"Artist", @"Album"];
+    return @[@"", NSLocalizedString(@"Name", nil), NSLocalizedString(@"Time", nil), NSLocalizedString(@"Artist", nil), NSLocalizedString(@"Album", nil)];
 }
 
 NSString *SLPrintoutFit(NSString *text, NSUInteger limit)

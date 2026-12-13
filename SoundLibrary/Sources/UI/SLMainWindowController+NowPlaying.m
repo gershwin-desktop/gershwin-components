@@ -67,11 +67,11 @@ static NSTextField *nowPlayingLabel(NSFont *font, NSColor *color)
     NSTextField *time = nowPlayingLabel(METRICS_FONT_SYSTEM_REGULAR_11,
                                         [NSColor colorWithCalibratedWhite:0.6 alpha:1]);
     NSButton *previous = [self transportButton:@"previous" diameter:kNowSkipDiameter
-                                        action:@selector(previousTrack:) toolTip:@"Previous song"];
+                                        action:@selector(previousTrack:) toolTip:NSLocalizedString(@"Previous song", nil)];
     NSButton *play = [self transportButton:@"play" diameter:kNowPlayDiameter action:@selector(playPause:)
-                                   toolTip:@"Play"];
+                                   toolTip:NSLocalizedString(@"Play", nil)];
     NSButton *next = [self transportButton:@"next" diameter:kNowSkipDiameter action:@selector(nextTrack:)
-                                   toolTip:@"Next song"];
+                                   toolTip:NSLocalizedString(@"Next song", nil)];
 
     // From the bottom: the buttons, the three lines of text, the artwork
     // with as much space around it at the top as at the sides
@@ -88,7 +88,7 @@ static NSTextField *nowPlayingLabel(NSFont *font, NSColor *color)
                                               styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                         | NSMiniaturizableWindowMask
                                                 backing:NSBackingStoreBuffered defer:NO];
-    [w setTitle:@"Now Playing"];
+    [w setTitle:NSLocalizedString(@"Now Playing", nil)];
     [w setReleasedWhenClosed:NO];
     [w center];
     [w setFrameAutosaveName:@"SoundLibraryNowPlaying"];

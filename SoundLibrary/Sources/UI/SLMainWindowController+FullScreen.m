@@ -145,13 +145,13 @@ static void AskForFullScreen(NSWindow *window, BOOL on)
     self.fullScreenCaption = caption;
 
     self.fullScreenPrevious = [self transportButton:@"previous" diameter:kStageSkipDiameter
-                                             action:@selector(previousTrack:) toolTip:@"Previous song"];
+                                             action:@selector(previousTrack:) toolTip:NSLocalizedString(@"Previous song", nil)];
     self.fullScreenPlay = [self transportButton:@"play" diameter:kStagePlayDiameter
-                                         action:@selector(playPause:) toolTip:@"Play"];
+                                         action:@selector(playPause:) toolTip:NSLocalizedString(@"Play", nil)];
     self.fullScreenNext = [self transportButton:@"next" diameter:kStageSkipDiameter
-                                         action:@selector(nextTrack:) toolTip:@"Next song"];
+                                         action:@selector(nextTrack:) toolTip:NSLocalizedString(@"Next song", nil)];
     self.fullScreenExit = [self transportButton:@"exitFullScreen" diameter:kStageSkipDiameter
-                                         action:@selector(toggleFullScreen:) toolTip:@"Leave full screen"];
+                                         action:@selector(toggleFullScreen:) toolTip:NSLocalizedString(@"Leave full screen", nil)];
     self.fullScreenDisplay = [[SLStatusDisplay alloc] initWithFrame:NSMakeRect(0, 0, kStageDisplayWidth,
                                                                                kStageDisplayHeight)];
     [self.fullScreenDisplay setDelegate:self];

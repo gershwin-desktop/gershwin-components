@@ -34,12 +34,12 @@
 
 - (void)buildSourceList
 {
-    SLSourceItem *library = [self groupWithTitle:@"LIBRARY"];
-    [library.children addObject:[self itemWithKind:SLSourceMusic title:@"Music"]];
-    [library.children addObject:[self itemWithKind:SLSourcePodcasts title:@"Podcasts"]];
-    [library.children addObject:[self itemWithKind:SLSourceRadio title:@"Radio"]];
-    [library.children addObject:[self itemWithKind:SLSourceComingUp title:@"Coming Up"]];
-    SLSourceItem *playlists = [self groupWithTitle:@"PLAYLISTS"];
+    SLSourceItem *library = [self groupWithTitle:NSLocalizedString(@"LIBRARY", nil)];
+    [library.children addObject:[self itemWithKind:SLSourceMusic title:NSLocalizedString(@"Music", nil)]];
+    [library.children addObject:[self itemWithKind:SLSourcePodcasts title:NSLocalizedString(@"Podcasts", nil)]];
+    [library.children addObject:[self itemWithKind:SLSourceRadio title:NSLocalizedString(@"Radio", nil)]];
+    [library.children addObject:[self itemWithKind:SLSourceComingUp title:NSLocalizedString(@"Coming Up", nil)]];
+    SLSourceItem *playlists = [self groupWithTitle:NSLocalizedString(@"PLAYLISTS", nil)];
     self.sourceGroups = [NSMutableArray arrayWithObjects:library, playlists, nil];
     NSArray *open = [[NSUserDefaults standardUserDefaults] arrayForKey:@"SoundLibraryOpenFolders"];
     self.openFolders = [NSMutableSet setWithArray:open ?: @[]];
@@ -248,7 +248,7 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
     NSString *name = [[value description] stringByTrimmingCharactersInSet:
                       [NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (source.playlist && [name length] > 0 && ![name isEqual:source.playlist.name]) {
-        SLUndoRegisterPlaylistChange([self library], source.playlist, @"Rename Playlist");
+        SLUndoRegisterPlaylistChange([self library], source.playlist, NSLocalizedString(@"Rename Playlist", nil));
         [[self library] renamePlaylist:source.playlist to:name];
     }
 }
@@ -462,9 +462,9 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
     if (target == nil || target.group) {
         SLLibrary *lib = [self library];
         playlist = [lib addPlaylistNamed:[lib uniquePlaylistName:@"untitled playlist"] smartRules:nil];
-        SLUndoRegisterPlaylistCreation(lib, playlist, @"New Playlist");
+        SLUndoRegisterPlaylistCreation(lib, playlist, NSLocalizedString(@"New Playlist", nil));
     } else if ([tracks count] > 0) {
-        SLUndoRegisterPlaylistChange([self library], playlist, @"Add to Playlist");
+        SLUndoRegisterPlaylistChange([self library], playlist, NSLocalizedString(@"Add to Playlist", nil));
     }
     if ([tracks count] > 0) {
         if (playlist) {
@@ -483,11 +483,11 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
 
 - (NSMenu *)sourceListMenu
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Playlist"];
-    NSArray *items = @[@[@"Play", @"playSelectedPlaylist:"], @[@"Rename", @"renamePlaylist:"],
-                       @[@"Delete", @"deletePlaylist:"], @[@"Edit Smart Playlist...", @"editSmartPlaylist:"],
-                       @[@"-", @""], @[@"New Playlist", @"newPlaylist:"],
-                       @[@"New Smart Playlist...", @"newSmartPlaylist:"], @[@"New Folder", @"newPlaylistFolder:"]];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Playlist", nil)];
+    NSArray *items = @[@[NSLocalizedString(@"Play", nil), @"playSelectedPlaylist:"], @[NSLocalizedString(@"Rename", nil), @"renamePlaylist:"],
+                       @[NSLocalizedString(@"Delete", nil), @"deletePlaylist:"], @[NSLocalizedString(@"Edit Smart Playlist...", nil), @"editSmartPlaylist:"],
+                       @[@"-", @""], @[NSLocalizedString(@"New Playlist", nil), @"newPlaylist:"],
+                       @[NSLocalizedString(@"New Smart Playlist...", nil), @"newSmartPlaylist:"], @[NSLocalizedString(@"New Folder", nil), @"newPlaylistFolder:"]];
     for (NSArray *spec in items) {
         if ([spec[0] isEqual:@"-"]) {
             [menu addItem:[NSMenuItem separatorItem]];

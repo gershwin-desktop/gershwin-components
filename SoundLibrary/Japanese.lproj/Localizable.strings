@@ -1,0 +1,1299 @@
+/* ./Sources/UI/SLComingUpWindow.m:44, ./Sources/UI/SLMainWindowController+Sources.m:41, ./Sources/UI/SLAppDelegate.m:196 */
+"Coming Up" = "\U6B21\U306F\U3053\U3061\U3089";
+
+/* ./Sources/UI/SLComingUpWindow.m:67, ./Sources/UI/SLInfoPanel.m:134, ./Sources/UI/SLInfoPanel.m:175, ./Sources/UI/SLSmartPlaylistEditor.m:47, ./Sources/UI/SLMainWindowController+Songs.m:43, ./Sources/Model/SLPrintout.m:19 */
+"Name" = "\U540D\U524D";
+
+/* ./Sources/UI/SLComingUpWindow.m:68, ./Sources/UI/SLInfoPanel.m:177, ./Sources/UI/SLSmartPlaylistEditor.m:48, ./Sources/UI/SLMainWindowController+Songs.m:45, ./Sources/UI/SLMainWindowController+Songs.m:109, ./Sources/Model/SLPrintout.m:19 */
+"Artist" = "\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8";
+
+/* ./Sources/UI/SLComingUpWindow.m:68, ./Sources/UI/SLSmartPlaylistEditor.m:60, ./Sources/UI/SLMainWindowController+Songs.m:44, ./Sources/UI/SLMainWindowController+Streams.m:65, ./Sources/Model/SLPrintout.m:19 */
+"Time" = "\U6642\U9593";
+
+/* ./Sources/UI/SLComingUpWindow.m:91 */
+"Nothing is coming up.\nChoose Play Next or Add to Coming Up\nfor songs to play after this one." = "\U6B21\U306B\U518D\U751F\U3059\U308B\U66F2\U306F\U3042\U308A\U307E\U305B\U3093\U3002\n\U201C\U6B21\U306B\U518D\U751F\U201D\U307E\U305F\U306F\U201C\U6B21\U306F\U3053\U3061\U3089\U306B\U8FFD\U52A0\U201D\U3092\U9078\U3076\U3068\U3001\n\U3053\U306E\U66F2\U306E\U3042\U3068\U306B\U518D\U751F\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLComingUpWindow.m:121 */
+"Now playing: %@" = "\U518D\U751F\U4E2D: %@";
+
+/* ./Sources/UI/SLComingUpWindow.m:122 */
+"Nothing is playing" = "\U518D\U751F\U3057\U3066\U3044\U307E\U305B\U3093";
+
+/* ./Sources/UI/SLMainWindowController+Toolbar.m:123, ./Sources/UI/SLAppDelegate.m:159 */
+"Controls" = "\U30B3\U30F3\U30C8\U30ED\U30FC\U30EB";
+
+/* ./Sources/UI/SLMainWindowController+Toolbar.m:126, ./Sources/UI/SLMainWindowController.m:391, ./Sources/UI/SLMainWindowController+MiniPlayer.m:62 */
+"Volume" = "\U97F3\U91CF";
+
+/* ./Sources/UI/SLMainWindowController+Toolbar.m:129, ./Sources/UI/SLAppDelegate.m:135 */
+"View" = "\U8868\U793A";
+
+/* ./Sources/UI/SLMainWindowController+Toolbar.m:132, ./Sources/UI/SLMainWindowController+NowPlaying.m:91, ./Sources/UI/SLAppDelegate.m:195 */
+"Now Playing" = "\U518D\U751F\U4E2D";
+
+/* ./Sources/UI/SLMainWindowController+Toolbar.m:141, ./Sources/UI/SLMainWindowController.m:403, ./Sources/UI/SLMainWindowController.m:1090, ./Sources/Model/SLViewState.m:198, ./Sources/Model/SLViewState.m:201 */
+"Search" = "\U691C\U7D22";
+
+/* ./Sources/UI/SLMainWindowController+FullScreen.m:148, ./Sources/UI/SLMainWindowController+NowPlaying.m:70, ./Sources/UI/SLMainWindowController.m:377, ./Sources/UI/SLMainWindowController+MiniPlayer.m:50 */
+"Previous song" = "\U524D\U306E\U66F2";
+
+/* ./Sources/UI/SLMainWindowController+FullScreen.m:150, ./Sources/UI/SLMainWindowController+Songs.m:695, ./Sources/UI/SLMainWindowController+Sources.m:487, ./Sources/UI/SLMainWindowController+NowPlaying.m:72, ./Sources/UI/SLAppDelegate.m:160, ./Sources/UI/SLMainWindowController.m:379, ./Sources/UI/SLMainWindowController.m:1585, ./Sources/UI/SLMainWindowController+MiniPlayer.m:52, ./Sources/Model/SLViewState.m:78 */
+"Play" = "\U518D\U751F";
+
+/* ./Sources/UI/SLMainWindowController+FullScreen.m:152, ./Sources/UI/SLMainWindowController+NowPlaying.m:74, ./Sources/UI/SLMainWindowController.m:381, ./Sources/UI/SLMainWindowController+MiniPlayer.m:54 */
+"Next song" = "\U6B21\U306E\U66F2";
+
+/* ./Sources/UI/SLMainWindowController+FullScreen.m:154 */
+"Leave full screen" = "\U30D5\U30EB\U30B9\U30AF\U30EA\U30FC\U30F3\U3092\U89E3\U9664";
+
+/* ./Sources/UI/SLInfoPanel.m:142 */
+"of" = "\UFF0F";
+
+/* ./Sources/UI/SLInfoPanel.m:178, ./Sources/UI/SLSmartPlaylistEditor.m:55, ./Sources/UI/SLMainWindowController+Songs.m:52 */
+"Year" = "\U5E74";
+
+/* ./Sources/UI/SLInfoPanel.m:182, ./Sources/UI/SLSmartPlaylistEditor.m:49, ./Sources/UI/SLMainWindowController+Songs.m:50 */
+"Album Artist" = "\U30A2\U30EB\U30D0\U30E0\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8";
+
+/* ./Sources/UI/SLInfoPanel.m:183, ./Sources/UI/SLSmartPlaylistEditor.m:58 */
+"Track Number" = "\U30C8\U30E9\U30C3\U30AF\U756A\U53F7";
+
+/* ./Sources/UI/SLInfoPanel.m:185, ./Sources/UI/SLSmartPlaylistEditor.m:50, ./Sources/UI/SLMainWindowController+Songs.m:46, ./Sources/UI/SLMainWindowController+Songs.m:109, ./Sources/UI/SLMainWindowController+Songs.m:270, ./Sources/Model/SLPrintout.m:19 */
+"Album" = "\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/SLInfoPanel.m:186 */
+"Disc Number" = "\U30C7\U30A3\U30B9\U30AF\U756A\U53F7";
+
+/* ./Sources/UI/SLInfoPanel.m:188, ./Sources/UI/SLMainWindowController+Songs.m:62 */
+"Grouping" = "\U30B0\U30EB\U30FC\U30D7";
+
+/* ./Sources/UI/SLInfoPanel.m:189 */
+"Part of a compilation" = "\U30B3\U30F3\U30D4\U30EC\U30FC\U30B7\U30E7\U30F3\U306E\U4E00\U90E8";
+
+/* ./Sources/UI/SLInfoPanel.m:194, ./Sources/UI/SLSmartPlaylistEditor.m:52, ./Sources/UI/SLMainWindowController+Songs.m:51, ./Sources/UI/SLMainWindowController+Songs.m:109 */
+"Composer" = "\U4F5C\U66F2\U8005";
+
+/* ./Sources/UI/SLInfoPanel.m:196, ./Sources/UI/SLSmartPlaylistEditor.m:51, ./Sources/UI/SLMainWindowController+Songs.m:47, ./Sources/UI/SLMainWindowController+Songs.m:109 */
+"Genre" = "\U30B8\U30E3\U30F3\U30EB";
+
+/* ./Sources/UI/SLInfoPanel.m:198, ./Sources/UI/SLSmartPlaylistEditor.m:56, ./Sources/UI/SLMainWindowController+Songs.m:48, ./Sources/UI/SLMainWindowController+Songs.m:701, ./Sources/UI/SLMainWindowController+Songs.m:702, ./Sources/UI/SLAppDelegate.m:178, ./Sources/UI/SLMainWindowController.m:1443, ./Sources/UI/SLMainWindowController.m:1467 */
+"Rating" = "\U8A55\U4FA1";
+
+/* ./Sources/UI/SLInfoPanel.m:200, ./Sources/UI/SLInfoPanel.m:227, ./Sources/UI/SLInfoPanel.m:298, ./Sources/UI/SLInfoPanel.m:511, ./Sources/UI/SLInfoPanel.m:526, ./Sources/UI/SLMainWindowController+Songs.m:705, ./Sources/UI/SLAppDelegate.m:179 */
+"None" = "\U306A\U3057";
+
+/* ./Sources/UI/SLInfoPanel.m:204, ./Sources/UI/SLSmartPlaylistEditor.m:53, ./Sources/UI/SLMainWindowController+Songs.m:61 */
+"Comments" = "\U30B3\U30E1\U30F3\U30C8";
+
+/* ./Sources/UI/SLInfoPanel.m:225 */
+"Volume Adjustment:" = "\U97F3\U91CF\U8ABF\U6574:";
+
+/* ./Sources/UI/SLInfoPanel.m:237 */
+"Equalizer Preset:" = "\U30A4\U30B3\U30E9\U30A4\U30B6\U306E\U30D7\U30EA\U30BB\U30C3\U30C8:";
+
+/* ./Sources/UI/SLInfoPanel.m:239 */
+"Start Time:" = "\U958B\U59CB\U6642\U9593:";
+
+/* ./Sources/UI/SLInfoPanel.m:239 */
+"Stop Time:" = "\U505C\U6B62\U6642\U9593:";
+
+/* ./Sources/UI/SLInfoPanel.m:249 */
+"Remember playback position" = "\U518D\U751F\U4F4D\U7F6E\U3092\U8A18\U61B6";
+
+/* ./Sources/UI/SLInfoPanel.m:251 */
+"Skip when playing through a list" = "\U30EA\U30B9\U30C8\U3092\U901A\U3057\U3066\U518D\U751F\U3059\U308B\U3068\U304D\U306F\U30B9\U30AD\U30C3\U30D7";
+
+/* ./Sources/UI/SLInfoPanel.m:259 */
+"Sort Name" = "\U540D\U524D\U306E\U8AAD\U307F";
+
+/* ./Sources/UI/SLInfoPanel.m:259 */
+"Sort Artist" = "\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8\U306E\U8AAD\U307F";
+
+/* ./Sources/UI/SLInfoPanel.m:260 */
+"Sort Album Artist" = "\U30A2\U30EB\U30D0\U30E0\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8\U306E\U8AAD\U307F";
+
+/* ./Sources/UI/SLInfoPanel.m:260 */
+"Sort Album" = "\U30A2\U30EB\U30D0\U30E0\U306E\U8AAD\U307F";
+
+/* ./Sources/UI/SLInfoPanel.m:261 */
+"Sort Composer" = "\U4F5C\U66F2\U8005\U306E\U8AAD\U307F";
+
+/* ./Sources/UI/SLInfoPanel.m:266 */
+"A song is sorted by these instead of the names shown, when they are filled in." = "\U5165\U529B\U3055\U308C\U3066\U3044\U308B\U5834\U5408\U3001\U66F2\U306F\U8868\U793A\U540D\U306E\U4EE3\U308F\U308A\U306B\U3053\U308C\U3089\U3067\U4E26\U3079\U66FF\U3048\U3089\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLInfoPanel.m:304 */
+"Drag a picture here, or add one from a file." = "\U3053\U3053\U306B\U30D4\U30AF\U30C1\U30E3\U3092\U30C9\U30E9\U30C3\U30B0\U3059\U308B\U304B\U3001\U30D5\U30A1\U30A4\U30EB\U304B\U3089\U8FFD\U52A0\U3057\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLInfoPanel.m:319 */
+"Add..." = "\U8FFD\U52A0...";
+
+/* ./Sources/UI/SLInfoPanel.m:320, ./Sources/UI/SLMainWindowController.m:1527 */
+"Remove" = "\U524A\U9664";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Summary" = "\U6982\U8981";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Info" = "\U60C5\U5831";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Options" = "\U30AA\U30D7\U30B7\U30E7\U30F3";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Sorting" = "\U4E26\U3079\U66FF\U3048";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Lyrics" = "\U6B4C\U8A5E";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Artwork" = "\U30A2\U30FC\U30C8\U30EF\U30FC\U30AF";
+
+/* ./Sources/UI/SLInfoPanel.m:358, ./Sources/UI/SLSmartPlaylistEditor.m:209, ./Sources/UI/SLMainWindowController+Songs.m:643, ./Sources/UI/SLAppDelegate.m:450, ./Sources/UI/SLPrompt.m:22, ./Sources/UI/SLMainWindowController.m:1374, ./Sources/UI/SLMainWindowController.m:1523, ./Sources/UI/SLMainWindowController.m:1528 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./Sources/UI/SLInfoPanel.m:387 */
+"Kind: %@" = "\U7A2E\U985E: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:387 */
+"Audio file" = "\U30AA\U30FC\U30C7\U30A3\U30AA\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/UI/SLInfoPanel.m:388 */
+"Size: %@" = "\U30B5\U30A4\U30BA: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:389 */
+"Time: %@" = "\U6642\U9593: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:391 */
+"Bit Rate: %ld kbps" = "\U30D3\U30C3\U30C8\U30EC\U30FC\U30C8: %ld kbps";
+
+/* ./Sources/UI/SLInfoPanel.m:394 */
+"Sample Rate: %@ Hz" = "\U30B5\U30F3\U30D7\U30EB\U30EC\U30FC\U30C8: %@ Hz";
+
+/* ./Sources/UI/SLInfoPanel.m:397 */
+"Date Modified: %@" = "\U5909\U66F4\U65E5: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:400 */
+"Date Added: %@" = "\U8FFD\U52A0\U65E5: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:402 */
+"Plays: %ld" = "\U518D\U751F\U56DE\U6570: %ld";
+
+/* ./Sources/UI/SLInfoPanel.m:403 */
+"Last Played: %@" = "\U524D\U56DE\U306E\U518D\U751F\U65E5: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:404 */
+"Never" = "\U306A\U3057";
+
+/* ./Sources/UI/SLInfoPanel.m:408 */
+"Where: %@%@" = "\U5834\U6240: %@%@";
+
+/* ./Sources/UI/SLInfoPanel.m:409 */
+"  (the file cannot be found)" = "  \UFF08\U30D5\U30A1\U30A4\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\UFF09";
+
+/* ./Sources/UI/SLInfoPanel.m:429 */
+"%@ selected" = "%@\U3092\U9078\U629E";
+
+/* ./Sources/UI/SLInfoPanel.m:430 */
+"Total time: %@\nTotal size: %@\n\nChanges on the Info tab apply to every song chosen; fields left empty where the songs differ stay as they are." = "\U5408\U8A08\U6642\U9593: %@\n\U5408\U8A08\U30B5\U30A4\U30BA: %@\n\n\U201C\U60C5\U5831\U201D\U30BF\U30D6\U3067\U306E\U5909\U66F4\U306F\U9078\U629E\U3057\U305F\U3059\U3079\U3066\U306E\U66F2\U306B\U9069\U7528\U3055\U308C\U307E\U3059\U3002\U66F2\U306B\U3088\U3063\U3066\U5024\U304C\U7570\U306A\U308B\U7A7A\U6B04\U306E\U9805\U76EE\U306F\U305D\U306E\U307E\U307E\U3067\U3059\U3002";
+
+/* ./Sources/UI/SLInfoPanel.m:449, ./Sources/UI/SLInfoPanel.m:463, ./Sources/UI/SLInfoPanel.m:476, ./Sources/UI/SLInfoPanel.m:497, ./Sources/UI/SLInfoPanel.m:498, ./Sources/UI/SLInfoPanel.m:503, ./Sources/UI/SLInfoPanel.m:504, ./Sources/UI/SLInfoPanel.m:523 */
+"Mixed" = "\U6DF7\U5728";
+
+/* ./Sources/UI/SLInfoPanel.m:557 */
+"%@ - Info" = "%@ - \U60C5\U5831";
+
+/* ./Sources/UI/SLInfoPanel.m:658, ./Sources/UI/SLMainWindowController+Songs.m:700, ./Sources/UI/SLAppDelegate.m:108 */
+"Get Info" = "\U60C5\U5831\U3092\U898B\U308B";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:54, ./Sources/UI/SLMainWindowController+Songs.m:60 */
+"Kind" = "\U7A2E\U985E";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:57 */
+"Play Count" = "\U518D\U751F\U56DE\U6570";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:59, ./Sources/UI/SLMainWindowController+Songs.m:57 */
+"Bit Rate" = "\U30D3\U30C3\U30C8\U30EC\U30FC\U30C8";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:61, ./Sources/UI/SLMainWindowController+Songs.m:55 */
+"Last Played" = "\U524D\U56DE\U306E\U518D\U751F\U65E5";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:62, ./Sources/UI/SLMainWindowController+Songs.m:56 */
+"Date Added" = "\U8FFD\U52A0\U65E5";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:63 */
+"contains" = "\U304C\U6B21\U3092\U542B\U3080";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:64 */
+"does not contain" = "\U304C\U6B21\U3092\U542B\U307E\U306A\U3044";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:65 */
+"is" = "\U304C\U6B21\U3068\U4E00\U81F4";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:66 */
+"is not" = "\U304C\U6B21\U3068\U4E00\U81F4\U3057\U306A\U3044";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:67 */
+"starts with" = "\U304C\U6B21\U3067\U59CB\U307E\U308B";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:68 */
+"ends with" = "\U304C\U6B21\U3067\U7D42\U308F\U308B";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:69 */
+"is greater than" = "\U304C\U6B21\U3088\U308A\U5927\U304D\U3044";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:70 */
+"is less than" = "\U304C\U6B21\U3088\U308A\U5C0F\U3055\U3044";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:71 */
+"is in the range" = "\U304C\U6B21\U306E\U7BC4\U56F2\U5185";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:72 */
+"is in the last days" = "\U304C\U6B21\U306E\U65E5\U6570\U4EE5\U5185";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:73 */
+"is not in the last days" = "\U304C\U6B21\U306E\U65E5\U6570\U4EE5\U5185\U3067\U306A\U3044";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:74 */
+"is before" = "\U304C\U6B21\U3088\U308A\U524D";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:75 */
+"is after" = "\U304C\U6B21\U3088\U308A\U5F8C";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:76 */
+"songs" = "\U66F2";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:77 */
+"minutes" = "\U5206";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:78 */
+"hours" = "\U6642\U9593";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:79 */
+"MB" = "MB";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:80 */
+"GB" = "GB";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:81 */
+"random" = "\U30E9\U30F3\U30C0\U30E0";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:82 */
+"name" = "\U540D\U524D";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:83 */
+"album" = "\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:84 */
+"artist" = "\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:85 */
+"highest rating" = "\U8A55\U4FA1\U306E\U9AD8\U3044\U9806";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:86 */
+"lowest rating" = "\U8A55\U4FA1\U306E\U4F4E\U3044\U9806";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:87 */
+"most often played" = "\U518D\U751F\U56DE\U6570\U306E\U591A\U3044\U9806";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:88 */
+"least often played" = "\U518D\U751F\U56DE\U6570\U306E\U5C11\U306A\U3044\U9806";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:89 */
+"most recently played" = "\U6700\U8FD1\U518D\U751F\U3057\U305F\U9806";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:90 */
+"least recently played" = "\U6700\U8FD1\U518D\U751F\U3057\U3066\U3044\U306A\U3044\U9806";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:91 */
+"most recently added" = "\U6700\U8FD1\U8FFD\U52A0\U3057\U305F\U9806";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:92 */
+"least recently added" = "\U8FFD\U52A0\U306E\U53E4\U3044\U9806";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:184 */
+"Smart Playlist" = "\U30B9\U30DE\U30FC\U30C8\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:187 */
+"Match" = "\U6B21\U306E\U6761\U4EF6\U306E";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:189 */
+"all" = "\U3059\U3079\U3066";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:189 */
+"any" = "\U3044\U305A\U308C\U304B";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:190 */
+"of the following rules:" = "\U306B\U4E00\U81F4:";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:199 */
+"Limit to" = "\U5236\U9650:";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:203 */
+"selected by" = "\U9078\U629E\U65B9\U6CD5:";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:206 */
+"Live updating" = "\U30E9\U30A4\U30D6\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:207 */
+"Name:" = "\U540D\U524D:";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:229 */
+"to" = "\U301C";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:233 */
+"Remove this rule" = "\U3053\U306E\U6761\U4EF6\U3092\U524A\U9664";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:234 */
+"Add a rule" = "\U6761\U4EF6\U3092\U8FFD\U52A0";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:279 */
+"days" = "\U65E5";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:283 */
+"stars, 0 to 5" = "\U661F0\U301C5\U500B";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:285 */
+"seconds" = "\U79D2";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:450, ./Sources/UI/SLMainWindowController.m:1244 */
+"New Smart Playlist" = "\U65B0\U898F\U30B9\U30DE\U30FC\U30C8\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:450 */
+"Edit Smart Playlist" = "\U30B9\U30DE\U30FC\U30C8\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U7DE8\U96C6";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:474, ./Sources/UI/SLMainWindowController.m:1237 */
+"untitled smart playlist" = "\U540D\U79F0\U672A\U8A2D\U5B9A\U30B9\U30DE\U30FC\U30C8\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:49 */
+"Plays" = "\U518D\U751F\U56DE\U6570";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:53 */
+"Track #" = "\U30C8\U30E9\U30C3\U30AF\U756A\U53F7";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:54 */
+"Disc #" = "\U30C7\U30A3\U30B9\U30AF\U756A\U53F7";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:58 */
+"Sample Rate" = "\U30B5\U30F3\U30D7\U30EB\U30EC\U30FC\U30C8";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:59 */
+"Size" = "\U30B5\U30A4\U30BA";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:63 */
+"BPM" = "BPM";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:64 */
+"Skips" = "\U30B9\U30AD\U30C3\U30D7\U56DE\U6570";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:65 */
+"Last Skipped" = "\U524D\U56DE\U306E\U30B9\U30AD\U30C3\U30D7\U65E5";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:311 */
+"Columns" = "\U8868\U793A\U3059\U308B\U5217";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:637 */
+"The song \"%@\" could not be found." = "\U66F2\U201C%@\U201D\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:642 */
+"Locate..." = "\U5834\U6240\U3092\U6307\U5B9A\U2026";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:657 */
+"Locate \"%@\"" = "\U201C%@\U201D\U306E\U5834\U6240\U3092\U6307\U5B9A";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:664 */
+"That file is another song's" = "\U305D\U306E\U30D5\U30A1\U30A4\U30EB\U306F\U5225\U306E\U66F2\U306E\U3082\U306E\U3067\U3059";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:664 */
+"%@ is in the library already." = "%@\U306F\U3059\U3067\U306B\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:675 */
+"Other missing songs were found" = "\U307B\U304B\U306E\U898B\U3064\U304B\U3089\U306A\U304B\U3063\U305F\U66F2\U3082\U898B\U3064\U304B\U308A\U307E\U3057\U305F";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:676 */
+"%lu more songs were found in %@." = "%2$@\U3067\U3055\U3089\U306B%1$lu\U66F2\U898B\U3064\U304B\U308A\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:694 */
+"Song" = "\U66F2";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:696, ./Sources/UI/SLAppDelegate.m:166 */
+"Play Next" = "\U6B21\U306B\U518D\U751F";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:697, ./Sources/UI/SLAppDelegate.m:167 */
+"Add to Coming Up" = "\U6B21\U306F\U3053\U3061\U3089\U306B\U8FFD\U52A0";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:713, ./Sources/UI/SLAppDelegate.m:93 */
+"New Playlist from Selection" = "\U9078\U629E\U9805\U76EE\U304B\U3089\U65B0\U898F\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:715, ./Sources/UI/SLMainWindowController+Sources.m:488, ./Sources/UI/SLAppDelegate.m:123, ./Sources/UI/SLMainWindowController.m:1373 */
+"Delete" = "\U524A\U9664";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:774 */
+"%ld of %ld" = "%ld\UFF0F%ld";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:793 */
+"%ld kbps" = "%ld kbps";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:796 */
+"%.1f kHz" = "%.1f kHz";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:842 */
+"All (%lu Genres)" = "\U3059\U3079\U3066\UFF08%lu \U30B8\U30E3\U30F3\U30EB\UFF09";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:842 */
+"All (%lu Artists)" = "\U3059\U3079\U3066\UFF08%lu \U30A2\U30FC\U30C6\U30A3\U30B9\U30C8\UFF09";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:843 */
+"All (%lu Albums)" = "\U3059\U3079\U3066\UFF08%lu \U30A2\U30EB\U30D0\U30E0\UFF09";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:843 */
+"All (%lu Composers)" = "\U3059\U3079\U3066\UFF08%lu \U4F5C\U66F2\U8005\UFF09";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:844 */
+"All (%lu Genre)" = "\U3059\U3079\U3066\UFF08%lu \U30B8\U30E3\U30F3\U30EB\UFF09";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:844 */
+"All (%lu Artist)" = "\U3059\U3079\U3066\UFF08%lu \U30A2\U30FC\U30C6\U30A3\U30B9\U30C8\UFF09";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:845 */
+"All (%lu Album)" = "\U3059\U3079\U3066\UFF08%lu \U30A2\U30EB\U30D0\U30E0\UFF09";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:845 */
+"All (%lu Composer)" = "\U3059\U3079\U3066\UFF08%lu \U4F5C\U66F2\U8005\UFF09";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:920, ./Sources/Model/SLCovers.m:138 */
+"Unknown Album" = "\U4E0D\U660E\U306A\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:921, ./Sources/Model/SLCovers.m:139 */
+"Unknown Artist" = "\U4E0D\U660E\U306A\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:1091 */
+"Move Songs" = "\U66F2\U3092\U79FB\U52D5";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:1101, ./Sources/UI/SLMainWindowController+Sources.m:467 */
+"Add to Playlist" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U306B\U8FFD\U52A0";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:37 */
+"LIBRARY" = "\U30E9\U30A4\U30D6\U30E9\U30EA";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:38 */
+"Music" = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:39 */
+"Podcasts" = "Podcast";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:40 */
+"Radio" = "\U30E9\U30B8\U30AA";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:42 */
+"PLAYLISTS" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:251, ./Sources/UI/SLAppDelegate.m:99 */
+"Rename Playlist" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U540D\U3092\U5909\U66F4";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:465, ./Sources/UI/SLMainWindowController+Sources.m:489, ./Sources/UI/SLAppDelegate.m:92, ./Sources/UI/SLMainWindowController.m:1188 */
+"New Playlist" = "\U65B0\U898F\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:486 */
+"Playlist" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:487 */
+"Rename" = "\U540D\U524D\U3092\U5909\U66F4";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:488, ./Sources/UI/SLAppDelegate.m:98 */
+"Edit Smart Playlist..." = "\U30B9\U30DE\U30FC\U30C8\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U7DE8\U96C6\U2026";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:490, ./Sources/UI/SLAppDelegate.m:95 */
+"New Smart Playlist..." = "\U65B0\U898F\U30B9\U30DE\U30FC\U30C8\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U2026";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:490, ./Sources/UI/SLAppDelegate.m:97, ./Sources/UI/SLMainWindowController.m:1209 */
+"New Folder" = "\U65B0\U898F\U30D5\U30A9\U30EB\U30C0";
+
+/* ./Sources/UI/SLEqualizerWindow.m:80, ./Sources/UI/SLAppDelegate.m:197 */
+"Equalizer" = "\U30A4\U30B3\U30E9\U30A4\U30B6";
+
+/* ./Sources/UI/SLEqualizerWindow.m:88 */
+"On" = "\U30AA\U30F3";
+
+/* ./Sources/UI/SLEqualizerWindow.m:99 */
+"-12 dB" = "-12 dB";
+
+/* ./Sources/UI/SLEqualizerWindow.m:99 */
+"0 dB" = "0 dB";
+
+/* ./Sources/UI/SLEqualizerWindow.m:99 */
+"+12 dB" = "+12 dB";
+
+/* ./Sources/UI/SLEqualizerWindow.m:111 */
+"Preamp" = "\U30D7\U30EA\U30A2\U30F3\U30D7";
+
+/* ./Sources/UI/SLEqualizerWindow.m:172 */
+"Make Preset..." = "\U30D7\U30EA\U30BB\U30C3\U30C8\U3092\U4F5C\U6210\U2026";
+
+/* ./Sources/UI/SLEqualizerWindow.m:176 */
+"Delete \"%@\"" = "\U201C%@\U201D\U3092\U524A\U9664";
+
+/* ./Sources/UI/SLEqualizerWindow.m:244 */
+"Make Preset" = "\U30D7\U30EA\U30BB\U30C3\U30C8\U3092\U4F5C\U6210";
+
+/* ./Sources/UI/SLEqualizerWindow.m:244 */
+"Name of the new preset:" = "\U65B0\U3057\U3044\U30D7\U30EA\U30BB\U30C3\U30C8\U306E\U540D\U524D:";
+
+/* ./Sources/UI/SLEqualizerWindow.m:245 */
+"My Preset" = "\U30DE\U30A4\U30D7\U30EA\U30BB\U30C3\U30C8";
+
+/* ./Sources/UI/SLAppDelegate.m:84 */
+"About SoundLibrary" = "SoundLibrary\U306B\U3064\U3044\U3066";
+
+/* ./Sources/UI/SLAppDelegate.m:86 */
+"Preferences..." = "\U74B0\U5883\U8A2D\U5B9A\U2026";
+
+/* ./Sources/UI/SLAppDelegate.m:88 */
+"Hide SoundLibrary" = "SoundLibrary\U3092\U96A0\U3059";
+
+/* ./Sources/UI/SLAppDelegate.m:89 */
+"Quit SoundLibrary" = "SoundLibrary\U3092\U7D42\U4E86";
+
+/* ./Sources/UI/SLAppDelegate.m:91 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/UI/SLAppDelegate.m:100, ./Sources/UI/SLUndo.m:211, ./Sources/UI/SLMainWindowController.m:1387 */
+"Delete Playlist" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U524A\U9664";
+
+/* ./Sources/UI/SLAppDelegate.m:102 */
+"Add to Library..." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U8FFD\U52A0\U2026";
+
+/* ./Sources/UI/SLAppDelegate.m:103 */
+"Import Library..." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U8AAD\U307F\U8FBC\U3080\U2026";
+
+/* ./Sources/UI/SLAppDelegate.m:104 */
+"Export Library..." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U66F8\U304D\U51FA\U3059\U2026";
+
+/* ./Sources/UI/SLAppDelegate.m:105 */
+"Export Playlist..." = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U66F8\U304D\U51FA\U3059\U2026";
+
+/* ./Sources/UI/SLAppDelegate.m:106 */
+"Organize Library..." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U6574\U7406\U2026";
+
+/* ./Sources/UI/SLAppDelegate.m:109 */
+"Subscribe to Podcast..." = "Podcast\U3092\U767B\U9332\U2026";
+
+/* ./Sources/UI/SLAppDelegate.m:111 */
+"Print..." = "\U30D7\U30EA\U30F3\U30C8\U2026";
+
+/* ./Sources/UI/SLAppDelegate.m:113 */
+"Close Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6\U3092\U9589\U3058\U308B";
+
+/* ./Sources/UI/SLAppDelegate.m:115 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./Sources/UI/SLAppDelegate.m:116 */
+"Undo" = "\U53D6\U308A\U6D88\U3059";
+
+/* ./Sources/UI/SLAppDelegate.m:117 */
+"Redo" = "\U3084\U308A\U76F4\U3059";
+
+/* ./Sources/UI/SLAppDelegate.m:120 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./Sources/UI/SLAppDelegate.m:121 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./Sources/UI/SLAppDelegate.m:122 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./Sources/UI/SLAppDelegate.m:125 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./Sources/UI/SLAppDelegate.m:127 */
+"Find" = "\U691C\U7D22";
+
+/* ./Sources/UI/SLAppDelegate.m:128 */
+"Search In" = "\U691C\U7D22\U5BFE\U8C61";
+
+/* ./Sources/UI/SLAppDelegate.m:129, ./Sources/UI/SLAppDelegate.m:175, ./Sources/UI/SLMainWindowController.m:1091 */
+"All" = "\U3059\U3079\U3066";
+
+/* ./Sources/UI/SLAppDelegate.m:129, ./Sources/UI/SLMainWindowController.m:1091 */
+"Artists" = "\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8";
+
+/* ./Sources/UI/SLAppDelegate.m:129, ./Sources/UI/SLMainWindowController.m:1091, ./Sources/UI/SLPreferencesWindow.m:73 */
+"Albums" = "\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/SLAppDelegate.m:129, ./Sources/UI/SLMainWindowController.m:1091 */
+"Composers" = "\U4F5C\U66F2\U8005";
+
+/* ./Sources/UI/SLAppDelegate.m:129, ./Sources/UI/SLMainWindowController.m:1091, ./Sources/UI/SLPreferencesWindow.m:73 */
+"Songs" = "\U66F2";
+
+/* ./Sources/UI/SLAppDelegate.m:136 */
+"as List" = "\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLAppDelegate.m:138 */
+"as Album" = "\U30A2\U30EB\U30D0\U30E0\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLAppDelegate.m:140 */
+"as Grid" = "\U30B0\U30EA\U30C3\U30C9";
+
+/* ./Sources/UI/SLAppDelegate.m:142 */
+"as Album Flow" = "Album Flow";
+
+/* ./Sources/UI/SLAppDelegate.m:145, ./Sources/UI/SLMainWindowController.m:1640 */
+"Show Column Browser" = "\U30AB\U30E9\U30E0\U30D6\U30E9\U30A6\U30B6\U3092\U8868\U793A";
+
+/* ./Sources/UI/SLAppDelegate.m:146 */
+"Show Composer in Browser" = "\U30D6\U30E9\U30A6\U30B6\U306B\U4F5C\U66F2\U8005\U3092\U8868\U793A";
+
+/* ./Sources/UI/SLAppDelegate.m:148, ./Sources/UI/SLMainWindowController.m:1648 */
+"Show Duplicates" = "\U91CD\U8907\U9805\U76EE\U3092\U8868\U793A";
+
+/* ./Sources/UI/SLAppDelegate.m:149, ./Sources/UI/SLMainWindowController.m:1656 */
+"Show Artwork" = "\U30A2\U30FC\U30C8\U30EF\U30FC\U30AF\U3092\U8868\U793A";
+
+/* ./Sources/UI/SLAppDelegate.m:152, ./Sources/UI/SLMainWindowController.m:1574 */
+"Enter Full Screen" = "\U30D5\U30EB\U30B9\U30AF\U30EA\U30FC\U30F3\U306B\U3059\U308B";
+
+/* ./Sources/UI/SLAppDelegate.m:156 */
+"Hide Toolbar" = "\U30C4\U30FC\U30EB\U30D0\U30FC\U3092\U96A0\U3059";
+
+/* ./Sources/UI/SLAppDelegate.m:161 */
+"Stop" = "\U505C\U6B62";
+
+/* ./Sources/UI/SLAppDelegate.m:162 */
+"Next Song" = "\U6B21\U306E\U66F2";
+
+/* ./Sources/UI/SLAppDelegate.m:163 */
+"Previous Song" = "\U524D\U306E\U66F2";
+
+/* ./Sources/UI/SLAppDelegate.m:164 */
+"Go to Current Song" = "\U518D\U751F\U4E2D\U306E\U66F2\U3078\U79FB\U52D5";
+
+/* ./Sources/UI/SLAppDelegate.m:169 */
+"Increase Volume" = "\U97F3\U91CF\U3092\U4E0A\U3052\U308B";
+
+/* ./Sources/UI/SLAppDelegate.m:170 */
+"Decrease Volume" = "\U97F3\U91CF\U3092\U4E0B\U3052\U308B";
+
+/* ./Sources/UI/SLAppDelegate.m:172, ./Sources/UI/SLMainWindowController.m:433 */
+"Shuffle" = "\U30B7\U30E3\U30C3\U30D5\U30EB";
+
+/* ./Sources/UI/SLAppDelegate.m:173, ./Sources/UI/SLMainWindowController.m:436 */
+"Repeat" = "\U7E70\U308A\U8FD4\U3057";
+
+/* ./Sources/UI/SLAppDelegate.m:174 */
+"Off" = "\U30AA\U30D5";
+
+/* ./Sources/UI/SLAppDelegate.m:176 */
+"One" = "1\U66F2";
+
+/* ./Sources/UI/SLAppDelegate.m:177 */
+"Level Loudness" = "\U97F3\U91CF\U3092\U81EA\U52D5\U8ABF\U6574";
+
+/* ./Sources/UI/SLAppDelegate.m:179 */
+"1 Star" = "\U26051\U3064";
+
+/* ./Sources/UI/SLAppDelegate.m:179 */
+"2 Stars" = "\U26052\U3064";
+
+/* ./Sources/UI/SLAppDelegate.m:179 */
+"3 Stars" = "\U26053\U3064";
+
+/* ./Sources/UI/SLAppDelegate.m:179 */
+"4 Stars" = "\U26054\U3064";
+
+/* ./Sources/UI/SLAppDelegate.m:179 */
+"5 Stars" = "\U26055\U3064";
+
+/* ./Sources/UI/SLAppDelegate.m:185, ./Sources/UI/SLPreferencesWindow.m:203 */
+"Advanced" = "\U8A73\U7D30";
+
+/* ./Sources/UI/SLAppDelegate.m:186 */
+"Convert Selection" = "\U9078\U629E\U9805\U76EE\U3092\U5909\U63DB";
+
+/* ./Sources/UI/SLAppDelegate.m:188 */
+"Update Podcasts" = "Podcast\U3092\U66F4\U65B0";
+
+/* ./Sources/UI/SLAppDelegate.m:190 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./Sources/UI/SLAppDelegate.m:191 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./Sources/UI/SLAppDelegate.m:193 */
+"Mini Player" = "\U30DF\U30CB\U30D7\U30EC\U30FC\U30E4\U30FC";
+
+/* ./Sources/UI/SLAppDelegate.m:231 */
+"The library could not be read" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/UI/SLAppDelegate.m:233 */
+"%@\n\nSoundLibrary started with the backup copy." = "%@\n\nSoundLibrary\U306F\U30D0\U30C3\U30AF\U30A2\U30C3\U30D7\U30B3\U30D4\U30FC\U3067\U8D77\U52D5\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:234 */
+"%@\n\nSoundLibrary started with an empty library." = "%@\n\nSoundLibrary\U306F\U7A7A\U306E\U30E9\U30A4\U30D6\U30E9\U30EA\U3067\U8D77\U52D5\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:235 */
+"OK" = "OK";
+
+/* ./Sources/UI/SLAppDelegate.m:449 */
+"The library could not be saved" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U4FDD\U5B58\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/UI/SLAppDelegate.m:450 */
+"Quit Anyway" = "\U7D42\U4E86";
+
+/* ./Sources/UI/SLAppDelegate.m:451, ./Sources/UI/SLAppDelegate.m:833 */
+"Writing the file failed." = "\U30D5\U30A1\U30A4\U30EB\U306E\U66F8\U304D\U8FBC\U307F\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:568 */
+"The song information could not be written into 1 file." = "\U66F2\U306E\U60C5\U5831\U30921\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:569 */
+"The song information could not be written into %lu files." = "\U66F2\U306E\U60C5\U5831\U3092%lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:595 */
+"Songs are put into %@, in folders by artist and album." = "\U66F2\U306F%@\U306E\U4E2D\U306B\U3001\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8\U3068\U30A2\U30EB\U30D0\U30E0\U3054\U3068\U306E\U30D5\U30A9\U30EB\U30C0\U306B\U5206\U3051\U3066\U7F6E\U304B\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:596 */
+"Organize Library" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U6574\U7406";
+
+/* ./Sources/UI/SLAppDelegate.m:597 */
+"Copy songs kept elsewhere into the music folder" = "\U307B\U304B\U306E\U5834\U6240\U306B\U3042\U308B\U66F2\U3092\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30D5\U30A9\U30EB\U30C0\U306B\U30B3\U30D4\U30FC";
+
+/* ./Sources/UI/SLAppDelegate.m:598 */
+"Reorganize the files in the music folder" = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30D5\U30A9\U30EB\U30C0\U5185\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U6574\U7406\U3057\U76F4\U3059";
+
+/* ./Sources/UI/SLAppDelegate.m:607, ./Sources/UI/SLAppDelegate.m:621 */
+"The library is organized" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306F\U6574\U7406\U3055\U308C\U3066\U3044\U307E\U3059";
+
+/* ./Sources/UI/SLAppDelegate.m:607 */
+"No file needs to move." = "\U79FB\U52D5\U3059\U308B\U5FC5\U8981\U306E\U3042\U308B\U30D5\U30A1\U30A4\U30EB\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:613 */
+"Organizing %lu files..." = "%lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U6574\U7406\U4E2D\U2026";
+
+/* ./Sources/UI/SLAppDelegate.m:622 */
+"%lu files were put in place; %lu could not be." = "%lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U6574\U7406\U3057\U307E\U3057\U305F\U3002%lu\U500B\U306F\U6574\U7406\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:622 */
+"%lu files were put in place." = "%lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U6574\U7406\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:656 */
+"Nothing to convert" = "\U5909\U63DB\U3059\U308B\U3082\U306E\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/UI/SLAppDelegate.m:657 */
+"The selected songs are %@ files already, or their files are not here." = "\U9078\U629E\U3057\U305F\U66F2\U306F\U3059\U3067\U306B%@\U30D5\U30A1\U30A4\U30EB\U3067\U3042\U308B\U304B\U3001\U30D5\U30A1\U30A4\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:669 */
+"Converting %lu of %lu to %@..." = "%3$@\U306B\U5909\U63DB\U4E2D\UFF08%2$lu\U66F2\U4E2D%1$lu\U66F2\U76EE\UFF09\U2026";
+
+/* ./Sources/UI/SLAppDelegate.m:690 */
+"Some songs were not converted" = "\U5909\U63DB\U3067\U304D\U306A\U304B\U3063\U305F\U66F2\U304C\U3042\U308A\U307E\U3059";
+
+/* ./Sources/UI/SLAppDelegate.m:691 */
+"%lu of %lu songs could not be converted to %@: %@" = "%2$lu\U66F2\U4E2D%1$lu\U66F2\U3092%3$@\U306B\U5909\U63DB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %4$@";
+
+/* ./Sources/UI/SLAppDelegate.m:693 */
+"the new file could not be read." = "\U65B0\U3057\U3044\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:775 */
+"Add to Library" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U8FFD\U52A0";
+
+/* ./Sources/UI/SLAppDelegate.m:789 */
+"Import Library" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U8AAD\U307F\U8FBC\U3080";
+
+/* ./Sources/UI/SLAppDelegate.m:799 */
+"The library could not be imported" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/UI/SLAppDelegate.m:800 */
+"The file is not a library." = "\U3053\U306E\U30D5\U30A1\U30A4\U30EB\U306F\U30E9\U30A4\U30D6\U30E9\U30EA\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:804 */
+"%lu songs added, %lu already in the library, %lu playlists added." = "%lu\U66F2\U3092\U8FFD\U52A0\U3057\U307E\U3057\U305F\UFF08%lu\U66F2\U306F\U3059\U3067\U306B\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U3042\U308A\U307E\U3059\UFF09\U3002\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092%lu\U500B\U8FFD\U52A0\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLAppDelegate.m:809 */
+"\n\nThe files of %lu songs cannot be found; they are marked in the list until they are back:" = "\n\n%lu\U66F2\U306E\U30D5\U30A1\U30A4\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002\U30D5\U30A1\U30A4\U30EB\U304C\U623B\U308B\U307E\U3067\U3001\U30EA\U30B9\U30C8\U306B\U5370\U304C\U4ED8\U304D\U307E\U3059:";
+
+/* ./Sources/UI/SLAppDelegate.m:815, ./Sources/UI/SLAppDelegate.m:949 */
+"\n(and %lu more)" = "\n\UFF08\U307B\U304B%lu\U4EF6\UFF09";
+
+/* ./Sources/UI/SLAppDelegate.m:818 */
+"Library imported" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U8AAD\U307F\U8FBC\U307F\U307E\U3057\U305F";
+
+/* ./Sources/UI/SLAppDelegate.m:824 */
+"Export Library" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U66F8\U304D\U51FA\U3059";
+
+/* ./Sources/UI/SLAppDelegate.m:832 */
+"The library could not be exported" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U66F8\U304D\U51FA\U305B\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/UI/SLAppDelegate.m:862 */
+"Convert Selection to %@" = "\U9078\U629E\U9805\U76EE\U3092%@\U306B\U5909\U63DB";
+
+/* ./Sources/UI/SLAppDelegate.m:943 */
+"%lu files could not be read as music:" = "%lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U3068\U3057\U3066\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F:";
+
+/* ./Sources/UI/SLAppDelegate.m:951 */
+"Some files were not added" = "\U8FFD\U52A0\U3067\U304D\U306A\U304B\U3063\U305F\U30D5\U30A1\U30A4\U30EB\U304C\U3042\U308A\U307E\U3059";
+
+/* ./Sources/UI/SLUndo.m:223 */
+"Move Playlist" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U79FB\U52D5";
+
+/* ./Sources/UI/SLMainWindowController.m:410 */
+"As a list" = "\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController.m:410 */
+"As a list by album" = "\U30A2\U30EB\U30D0\U30E0\U3054\U3068\U306E\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController.m:410 */
+"As album covers" = "\U30A2\U30EB\U30D0\U30E0\U30AB\U30D0\U30FC";
+
+/* ./Sources/UI/SLMainWindowController.m:410 */
+"In Album Flow" = "Album Flow";
+
+/* ./Sources/UI/SLMainWindowController.m:431 */
+"New playlist" = "\U65B0\U898F\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController.m:439 */
+"Show or hide the artwork" = "\U30A2\U30FC\U30C8\U30EF\U30FC\U30AF\U3092\U8868\U793A\U307E\U305F\U306F\U975E\U8868\U793A";
+
+/* ./Sources/UI/SLMainWindowController.m:454 */
+"Show or hide the column browser" = "\U30AB\U30E9\U30E0\U30D6\U30E9\U30A6\U30B6\U3092\U8868\U793A\U307E\U305F\U306F\U975E\U8868\U793A";
+
+/* ./Sources/UI/SLMainWindowController.m:460 */
+"Show the covers on the full screen" = "\U30AB\U30D0\U30FC\U3092\U30D5\U30EB\U30B9\U30AF\U30EA\U30FC\U30F3\U3067\U8868\U793A";
+
+/* ./Sources/UI/SLMainWindowController.m:469, ./Sources/UI/SLMainWindowController+Streams.m:479 */
+"Subscribe" = "\U767B\U9332";
+
+/* ./Sources/UI/SLMainWindowController.m:472, ./Sources/UI/SLMainWindowController.m:1648 */
+"Show All Songs" = "\U3059\U3079\U3066\U306E\U66F2\U3092\U8868\U793A";
+
+/* ./Sources/UI/SLMainWindowController.m:793, ./Sources/UI/SLMainWindowController+Streams.m:58, ./Sources/Model/SLCovers.m:157 */
+"Podcast" = "Podcast";
+
+/* ./Sources/UI/SLMainWindowController.m:841 */
+"Adding songs: %lu of %lu" = "\U66F2\U3092\U8FFD\U52A0\U4E2D: %2$lu\U66F2\U4E2D%1$lu\U66F2\U76EE";
+
+/* ./Sources/UI/SLMainWindowController.m:1286 */
+"Export Playlist" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U66F8\U304D\U51FA\U3059";
+
+/* ./Sources/UI/SLMainWindowController.m:1289 */
+"Format:" = "\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8:";
+
+/* ./Sources/UI/SLMainWindowController.m:1290 */
+"M3U playlist" = "M3U \U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController.m:1290 */
+"PLS playlist" = "PLS \U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/UI/SLMainWindowController.m:1290 */
+"Library file (XML)" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U30D5\U30A1\U30A4\U30EB\UFF08XML\UFF09";
+
+/* ./Sources/UI/SLMainWindowController.m:1316 */
+"The playlist could not be exported" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U66F8\U304D\U51FA\U305B\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/UI/SLMainWindowController.m:1316 */
+"%@ cannot be written." = "%@\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/SLMainWindowController.m:1332 */
+"Library" = "\U30E9\U30A4\U30D6\U30E9\U30EA";
+
+/* ./Sources/UI/SLMainWindowController.m:1360 */
+"Delete the folder \"%@\" and the playlist in it?" = "\U30D5\U30A9\U30EB\U30C0\U201C%@\U201D\U3068\U305D\U306E\U4E2D\U306E\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/UI/SLMainWindowController.m:1363 */
+"Delete the folder \"%@\" and the %lu playlists in it?" = "\U30D5\U30A9\U30EB\U30C0\U201C%@\U201D\U3068\U305D\U306E\U4E2D\U306E%lu\U500B\U306E\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/UI/SLMainWindowController.m:1366 */
+"Delete the folder \"%@\"?" = "\U30D5\U30A9\U30EB\U30C0\U201C%@\U201D\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/UI/SLMainWindowController.m:1370 */
+"Delete the playlist \"%@\"?" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U201C%@\U201D\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/UI/SLMainWindowController.m:1372 */
+"The songs stay in the library. Hold down Option while deleting to skip this question." = "\U66F2\U306F\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U6B8B\U308A\U307E\U3059\U3002Option\U30AD\U30FC\U3092\U62BC\U3057\U306A\U304C\U3089\U524A\U9664\U3059\U308B\U3068\U3001\U3053\U306E\U78BA\U8A8D\U306F\U8868\U793A\U3055\U308C\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/SLMainWindowController.m:1387 */
+"Delete Folder" = "\U30D5\U30A9\U30EB\U30C0\U3092\U524A\U9664";
+
+/* ./Sources/UI/SLMainWindowController.m:1503 */
+"Remove from Playlist" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U304B\U3089\U524A\U9664";
+
+/* ./Sources/UI/SLMainWindowController.m:1511 */
+"Remove \"%@\" from the library?" = "\U201C%@\U201D\U3092\U30E9\U30A4\U30D6\U30E9\U30EA\U304B\U3089\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/UI/SLMainWindowController.m:1512 */
+"Remove %lu songs from the library?" = "%lu\U66F2\U3092\U30E9\U30A4\U30D6\U30E9\U30EA\U304B\U3089\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/UI/SLMainWindowController.m:1521 */
+"They are also removed from every playlist. The files can stay where they are or go to the Trash. Edit > Undo brings everything back." = "\U3059\U3079\U3066\U306E\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U304B\U3089\U3082\U524A\U9664\U3055\U308C\U307E\U3059\U3002\U30D5\U30A1\U30A4\U30EB\U306F\U305D\U306E\U307E\U307E\U6B8B\U3059\U3053\U3068\U3082\U3001\U30B4\U30DF\U7BB1\U306B\U5165\U308C\U308B\U3053\U3068\U3082\U3067\U304D\U307E\U3059\U3002\U201C\U7DE8\U96C6\U201D>\U201C\U53D6\U308A\U6D88\U3059\U201D\U3067\U3059\U3079\U3066\U5143\U306B\U623B\U305B\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLMainWindowController.m:1522 */
+"Keep Files" = "\U30D5\U30A1\U30A4\U30EB\U3092\U6B8B\U3059";
+
+/* ./Sources/UI/SLMainWindowController.m:1524 */
+"Move to Trash" = "\U30B4\U30DF\U7BB1\U306B\U5165\U308C\U308B";
+
+/* ./Sources/UI/SLMainWindowController.m:1526 */
+"They are also removed from every playlist. Edit > Undo brings them back." = "\U3059\U3079\U3066\U306E\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U304B\U3089\U3082\U524A\U9664\U3055\U308C\U307E\U3059\U3002\U201C\U7DE8\U96C6\U201D>\U201C\U53D6\U308A\U6D88\U3059\U201D\U3067\U5143\U306B\U623B\U305B\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLMainWindowController.m:1543 */
+"Remove Song" = "\U66F2\U3092\U524A\U9664";
+
+/* ./Sources/UI/SLMainWindowController.m:1543 */
+"Remove Songs" = "\U66F2\U3092\U524A\U9664";
+
+/* ./Sources/UI/SLMainWindowController.m:1545 */
+"Some files could not be moved to the Trash" = "\U30B4\U30DF\U7BB1\U306B\U5165\U308C\U3089\U308C\U306A\U304B\U3063\U305F\U30D5\U30A1\U30A4\U30EB\U304C\U3042\U308A\U307E\U3059";
+
+/* ./Sources/UI/SLMainWindowController.m:1546 */
+"%lu of %lu files stay where they were." = "%2$lu\U500B\U4E2D%1$lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U306F\U5143\U306E\U5834\U6240\U306B\U6B8B\U3063\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLMainWindowController.m:1574 */
+"Exit Full Screen" = "\U30D5\U30EB\U30B9\U30AF\U30EA\U30FC\U30F3\U3092\U89E3\U9664";
+
+/* ./Sources/UI/SLMainWindowController.m:1585, ./Sources/Model/SLViewState.m:78 */
+"Pause" = "\U4E00\U6642\U505C\U6B62";
+
+/* ./Sources/UI/SLMainWindowController.m:1640 */
+"Hide Column Browser" = "\U30AB\U30E9\U30E0\U30D6\U30E9\U30A6\U30B6\U3092\U96A0\U3059";
+
+/* ./Sources/UI/SLMainWindowController.m:1656 */
+"Hide Artwork" = "\U30A2\U30FC\U30C8\U30EF\U30FC\U30AF\U3092\U96A0\U3059";
+
+/* ./Sources/UI/SLLibraryStore.m:140 */
+"The library database could not be read (%@). It was kept as \"%@\"; the library file was opened instead.%@%@" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U30C7\U30FC\U30BF\U30D9\U30FC\U30B9\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\UFF08%@\UFF09\U3002\U201C%@\U201D\U3068\U3057\U3066\U4FDD\U5B58\U3057\U3001\U4EE3\U308F\U308A\U306B\U30E9\U30A4\U30D6\U30E9\U30EA\U30D5\U30A1\U30A4\U30EB\U3092\U958B\U304D\U307E\U3057\U305F\U3002%@%@";
+
+/* ./Sources/UI/SLLibraryStore.m:174 */
+"The library file could not be read (%@). It was kept as \"%@\"; the previous library was opened instead." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\UFF08%@\UFF09\U3002\U201C%@\U201D\U3068\U3057\U3066\U4FDD\U5B58\U3057\U3001\U4EE3\U308F\U308A\U306B\U4EE5\U524D\U306E\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U958B\U304D\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLLibraryStore.m:175 */
+"The library file could not be read (%@). It was kept as \"%@\"; a new library was started." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\UFF08%@\UFF09\U3002\U201C%@\U201D\U3068\U3057\U3066\U4FDD\U5B58\U3057\U3001\U65B0\U3057\U3044\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U4F5C\U6210\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/SLPreferencesWindow.m:73 */
+"Groupings" = "\U30B0\U30EB\U30FC\U30D7";
+
+/* ./Sources/UI/SLPreferencesWindow.m:75 */
+"Shuffle by:" = "\U30B7\U30E3\U30C3\U30D5\U30EB\U306E\U5358\U4F4D:";
+
+/* ./Sources/UI/SLPreferencesWindow.m:76 */
+"Albums and groupings keep their songs together, in order." = "\U30A2\U30EB\U30D0\U30E0\U3068\U30B0\U30EB\U30FC\U30D7\U3067\U306F\U3001\U66F2\U304C\U307E\U3068\U307E\U3063\U305F\U307E\U307E\U9806\U756A\U306B\U518D\U751F\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLPreferencesWindow.m:79 */
+"Show Composer in the column browser" = "\U30AB\U30E9\U30E0\U30D6\U30E9\U30A6\U30B6\U306B\U4F5C\U66F2\U8005\U3092\U8868\U793A";
+
+/* ./Sources/UI/SLPreferencesWindow.m:82 */
+"Download new podcast episodes automatically" = "\U65B0\U3057\U3044Podcast\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U81EA\U52D5\U7684\U306B\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9";
+
+/* ./Sources/UI/SLPreferencesWindow.m:85 */
+"Podcasts are checked for new episodes every hour." = "Podcast\U306E\U65B0\U3057\U3044\U30A8\U30D4\U30BD\U30FC\U30C9\U306F1\U6642\U9593\U3054\U3068\U306B\U78BA\U8A8D\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLPreferencesWindow.m:93 */
+"Fade in and out when pausing, stopping and switching" = "\U4E00\U6642\U505C\U6B62\U3001\U505C\U6B62\U3001\U5207\U308A\U66FF\U3048\U306E\U3068\U304D\U306B\U30D5\U30A7\U30FC\U30C9\U30A4\U30F3\UFF0F\U30D5\U30A7\U30FC\U30C9\U30A2\U30A6\U30C8";
+
+/* ./Sources/UI/SLPreferencesWindow.m:96 */
+"Also when quitting while something plays, and for radio and podcasts." = "\U518D\U751F\U4E2D\U306B\U7D42\U4E86\U3059\U308B\U3068\U304D\U3084\U3001\U30E9\U30B8\U30AA\U3068Podcast\U306B\U3082\U9069\U7528\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLPreferencesWindow.m:100 */
+"Crossfade songs:" = "\U66F2\U3092\U30AF\U30ED\U30B9\U30D5\U30A7\U30FC\U30C9:";
+
+/* ./Sources/UI/SLPreferencesWindow.m:121 */
+"1 second" = "1\U79D2";
+
+/* ./Sources/UI/SLPreferencesWindow.m:122 */
+"12 seconds" = "12\U79D2";
+
+/* ./Sources/UI/SLPreferencesWindow.m:128 */
+"Level loudness" = "\U97F3\U91CF\U3092\U81EA\U52D5\U8ABF\U6574";
+
+/* ./Sources/UI/SLPreferencesWindow.m:130 */
+"Plays every song at the same loudness. Songs are measured once, in the background." = "\U3059\U3079\U3066\U306E\U66F2\U3092\U540C\U3058\U97F3\U91CF\U3067\U518D\U751F\U3057\U307E\U3059\U3002\U66F2\U306F\U30D0\U30C3\U30AF\U30B0\U30E9\U30A6\U30F3\U30C9\U3067\U4E00\U5EA6\U3060\U3051\U6E2C\U5B9A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLPreferencesWindow.m:133 */
+"Equalizer..." = "\U30A4\U30B3\U30E9\U30A4\U30B6\U2026";
+
+/* ./Sources/UI/SLPreferencesWindow.m:141 */
+"Music folder location:" = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30D5\U30A9\U30EB\U30C0\U306E\U5834\U6240:";
+
+/* ./Sources/UI/SLPreferencesWindow.m:153 */
+"Reset" = "\U30EA\U30BB\U30C3\U30C8";
+
+/* ./Sources/UI/SLPreferencesWindow.m:154 */
+"Change..." = "\U5909\U66F4\U2026";
+
+/* ./Sources/UI/SLPreferencesWindow.m:161 */
+"Copy files to the music folder when adding to the library" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3078\U306E\U8FFD\U52A0\U6642\U306B\U30D5\U30A1\U30A4\U30EB\U3092\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30D5\U30A9\U30EB\U30C0\U306B\U30B3\U30D4\U30FC";
+
+/* ./Sources/UI/SLPreferencesWindow.m:165 */
+"Keep the music folder organized" = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30D5\U30A9\U30EB\U30C0\U3092\U6574\U7406\U3055\U308C\U305F\U72B6\U614B\U306B\U4FDD\U3064";
+
+/* ./Sources/UI/SLPreferencesWindow.m:167 */
+"Files in it are named after their songs and kept in artist and album folders." = "\U30D5\U30A9\U30EB\U30C0\U5185\U306E\U30D5\U30A1\U30A4\U30EB\U306B\U306F\U66F2\U540D\U304C\U4ED8\U3051\U3089\U308C\U3001\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8\U3068\U30A2\U30EB\U30D0\U30E0\U306E\U30D5\U30A9\U30EB\U30C0\U306B\U4FDD\U7BA1\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/SLPreferencesWindow.m:170 */
+"Write changes to song information into the files" = "\U66F2\U306E\U60C5\U5831\U306E\U5909\U66F4\U3092\U30D5\U30A1\U30A4\U30EB\U306B\U66F8\U304D\U8FBC\U3080";
+
+/* ./Sources/UI/SLPreferencesWindow.m:173 */
+"Other programs then see the same names. MP3, AAC, FLAC, Vorbis and Opus files." = "\U307B\U304B\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U3067\U3082\U540C\U3058\U540D\U524D\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002MP3\U3001AAC\U3001FLAC\U3001Vorbis\U3001Opus\U30D5\U30A1\U30A4\U30EB\U304C\U5BFE\U8C61\U3067\U3059\U3002";
+
+/* ./Sources/UI/SLPreferencesWindow.m:184 */
+"%@ kbps" = "%@ kbps";
+
+/* ./Sources/UI/SLPreferencesWindow.m:187 */
+"Convert songs to:" = "\U66F2\U306E\U5909\U63DB\U5F62\U5F0F:";
+
+/* ./Sources/UI/SLPreferencesWindow.m:203 */
+"General" = "\U4E00\U822C";
+
+/* ./Sources/UI/SLPreferencesWindow.m:203 */
+"Playback" = "\U518D\U751F";
+
+/* ./Sources/UI/SLPreferencesWindow.m:209 */
+"Preferences" = "\U74B0\U5883\U8A2D\U5B9A";
+
+/* ./Sources/UI/SLPreferencesWindow.m:255 */
+"%ld second" = "%ld\U79D2";
+
+/* ./Sources/UI/SLPreferencesWindow.m:255 */
+"%ld seconds" = "%ld\U79D2";
+
+/* ./Sources/UI/SLPreferencesWindow.m:311 */
+"Music Folder Location" = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30D5\U30A9\U30EB\U30C0\U306E\U5834\U6240";
+
+/* ./Sources/UI/SLPreferencesWindow.m:312 */
+"Choose" = "\U9078\U629E";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:50 */
+"Station" = "\U5C40";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:51 */
+"Description" = "\U8AAC\U660E";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:59 */
+"Author" = "\U8457\U8005";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:60 */
+"Unplayed" = "\U672A\U518D\U751F";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:63, ./Sources/UI/SLMainWindowController+Streams.m:68 */
+"Episode" = "\U30A8\U30D4\U30BD\U30FC\U30C9";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:64 */
+"Released" = "\U30EA\U30EA\U30FC\U30B9\U65E5";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:69 */
+"Download Episode" = "\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:70 */
+"Delete Download" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3092\U524A\U9664";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:71 */
+"Mark as Played" = "\U518D\U751F\U6E08\U307F\U306B\U3059\U308B";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:388 */
+"Subscribed" = "\U767B\U9332\U6E08\U307F";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:407 */
+"Get" = "\U5165\U624B";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:478 */
+"Subscribe to Podcast" = "Podcast\U3092\U767B\U9332";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:478 */
+"Address of the podcast's feed:" = "Podcast\U306E\U30D5\U30A3\U30FC\U30C9\U306E\U30A2\U30C9\U30EC\U30B9:";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:489 */
+"Subscribing..." = "\U767B\U9332\U4E2D\U2026";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:577 */
+"The episodes could not be loaded: %@" = "\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:578 */
+"This podcast has no episodes." = "\U3053\U306EPodcast\U306B\U306F\U30A8\U30D4\U30BD\U30FC\U30C9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/SLCovers.m:168 */
+"Radio Station" = "\U30E9\U30B8\U30AA\U5C40";
+
+/* ./Sources/Model/SLViewState.m:86 */
+"Untitled" = "\U540D\U79F0\U672A\U8A2D\U5B9A";
+
+/* ./Sources/Model/SLViewState.m:98 */
+"Connecting..." = "\U63A5\U7D9A\U4E2D\U2026";
+
+/* ./Sources/Model/SLViewState.m:98 */
+"Opening..." = "\U958B\U3044\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Model/SLViewState.m:100 */
+"Buffering..." = "\U30D0\U30C3\U30D5\U30A1\U4E2D\U2026";
+
+/* ./Sources/Model/SLViewState.m:115 */
+"Live" = "\U30E9\U30A4\U30D6";
+
+/* ./Sources/Model/SLViewState.m:150 */
+"No items match \"%@\"." = "\U201C%@\U201D\U306B\U4E00\U81F4\U3059\U308B\U9805\U76EE\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/SLViewState.m:152 */
+"No songs match the browser's choice." = "\U30D6\U30E9\U30A6\U30B6\U3067\U9078\U629E\U3057\U305F\U6761\U4EF6\U306B\U4E00\U81F4\U3059\U308B\U66F2\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/SLViewState.m:156 */
+"Your music library is empty.\nDrag music files or folders here, or choose File > Add to Library." = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30E9\U30A4\U30D6\U30E9\U30EA\U306F\U7A7A\U3067\U3059\U3002\n\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30D5\U30A1\U30A4\U30EB\U3084\U30D5\U30A9\U30EB\U30C0\U3092\U3053\U3053\U306B\U30C9\U30E9\U30C3\U30B0\U3059\U308B\U304B\U3001\U201C\U30D5\U30A1\U30A4\U30EB\U201D>\U201C\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U8FFD\U52A0\U201D\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Model/SLViewState.m:159 */
+"No podcasts.\nChoose File > Subscribe to Podcast, or search above." = "Podcast\U306F\U3042\U308A\U307E\U305B\U3093\U3002\n\U201C\U30D5\U30A1\U30A4\U30EB\U201D>\U201CPodcast\U3092\U767B\U9332\U201D\U3092\U9078\U629E\U3059\U308B\U304B\U3001\U4E0A\U3067\U691C\U7D22\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Model/SLViewState.m:162 */
+"No stations.\nSearch for stations above." = "\U30E9\U30B8\U30AA\U5C40\U306F\U3042\U308A\U307E\U305B\U3093\U3002\n\U4E0A\U3067\U30E9\U30B8\U30AA\U5C40\U3092\U691C\U7D22\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Model/SLViewState.m:165 */
+"This playlist is empty.\nDrag songs here to add them." = "\U3053\U306E\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U306F\U7A7A\U3067\U3059\U3002\n\U66F2\U3092\U3053\U3053\U306B\U30C9\U30E9\U30C3\U30B0\U3057\U3066\U8FFD\U52A0\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Model/SLViewState.m:168 */
+"No songs match the rules of this smart playlist." = "\U3053\U306E\U30B9\U30DE\U30FC\U30C8\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U306E\U6761\U4EF6\U306B\U4E00\U81F4\U3059\U308B\U66F2\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/SLViewState.m:171 */
+"The playlists in this folder have no songs.\nDrag playlists onto the folder to put them in it." = "\U3053\U306E\U30D5\U30A9\U30EB\U30C0\U5185\U306E\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U306B\U306F\U66F2\U304C\U3042\U308A\U307E\U305B\U3093\U3002\n\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U30D5\U30A9\U30EB\U30C0\U306B\U30C9\U30E9\U30C3\U30B0\U3059\U308B\U3068\U3001\U30D5\U30A9\U30EB\U30C0\U306B\U5165\U308C\U3089\U308C\U307E\U3059\U3002";
+
+/* ./Sources/Model/SLViewState.m:174 */
+"Nothing is coming up.\nPlay a song, or choose Play Next or Add to Coming Up for songs to follow it." = "\U6B21\U306B\U518D\U751F\U3059\U308B\U66F2\U306F\U3042\U308A\U307E\U305B\U3093\U3002\n\U66F2\U3092\U518D\U751F\U3059\U308B\U304B\U3001\U201C\U6B21\U306B\U518D\U751F\U201D\U307E\U305F\U306F\U201C\U6B21\U306F\U3053\U3061\U3089\U306B\U8FFD\U52A0\U201D\U3092\U9078\U3093\U3067\U3001\U7D9A\U3051\U3066\U518D\U751F\U3059\U308B\U66F2\U3092\U6307\U5B9A\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Model/SLViewState.m:182 */
+"Choose an album to see its songs." = "\U30A2\U30EB\U30D0\U30E0\U3092\U9078\U629E\U3059\U308B\U3068\U66F2\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/Model/SLViewState.m:190 */
+"Search Stations" = "\U30E9\U30B8\U30AA\U5C40\U3092\U691C\U7D22";
+
+/* ./Sources/Model/SLViewState.m:195 */
+"Search Podcasts" = "Podcast\U3092\U691C\U7D22";
+
+/* ./Sources/Model/SLViewState.m:198 */
+"Search Artists" = "\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8\U3092\U691C\U7D22";
+
+/* ./Sources/Model/SLViewState.m:198 */
+"Search Albums" = "\U30A2\U30EB\U30D0\U30E0\U3092\U691C\U7D22";
+
+/* ./Sources/Model/SLViewState.m:198 */
+"Search Composers" = "\U4F5C\U66F2\U8005\U3092\U691C\U7D22";
+
+/* ./Sources/Model/SLViewState.m:199 */
+"Search Songs" = "\U66F2\U3092\U691C\U7D22";
+
+/* ./Sources/Model/SLViewState.m:208 */
+"Repeat is off" = "\U30EA\U30D4\U30FC\U30C8\U306F\U30AA\U30D5";
+
+/* ./Sources/Model/SLViewState.m:211 */
+"Repeat all" = "\U3059\U3079\U3066\U3092\U30EA\U30D4\U30FC\U30C8";
+
+/* ./Sources/Model/SLViewState.m:214 */
+"Repeat the current song" = "1\U66F2\U3092\U30EA\U30D4\U30FC\U30C8";
+
+/* ./Sources/Model/SLLibraryFormat.m:377 */
+"The file is not a music library." = "\U3053\U306E\U30D5\U30A1\U30A4\U30EB\U306F\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30E9\U30A4\U30D6\U30E9\U30EA\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/SLLibraryFormat.m:504, ./Sources/Import/SLTagWriter.m:158 */
+"The file cannot be read." = "\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/SLLibraryFormat.m:515 */
+"The file is not a property list." = "\U3053\U306E\U30D5\U30A1\U30A4\U30EB\U306F\U30D7\U30ED\U30D1\U30C6\U30A3\U30EA\U30B9\U30C8\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/SLLibraryFormat.m:529 */
+"The library cannot be put into the file format." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U3053\U306E\U30D5\U30A1\U30A4\U30EB\U5F62\U5F0F\U306B\U5909\U63DB\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/SLLibraryFormat.m:543 */
+"The library cannot be written to %@." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092%@\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/SLSongList.m:571 */
+"Various Artists" = "\U8907\U6570\U306E\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8";
+
+/* ./Sources/Model/SLLibraryDatabase.m:346 */
+"The library database cannot be written: %s" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U30C7\U30FC\U30BF\U30D9\U30FC\U30B9\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093: %s";
+
+/* ./Sources/Model/SLLibraryDatabase.m:360 */
+"The library database cannot be used" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U30C7\U30FC\U30BF\U30D9\U30FC\U30B9\U3092\U4F7F\U7528\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/Model/SLLibraryDatabase.m:410 */
+"The library database cannot be opened" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U30C7\U30FC\U30BF\U30D9\U30FC\U30B9\U3092\U958B\U3051\U307E\U305B\U3093";
+
+/* ./Sources/Model/SLLibraryDatabase.m:421 */
+"The library database cannot be read" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U30C7\U30FC\U30BF\U30D9\U30FC\U30B9\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093";
+
+/* ./Sources/Model/SLLibraryDatabase.m:431 */
+"The library database was made by a newer version of SoundLibrary." = "\U3053\U306E\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U30C7\U30FC\U30BF\U30D9\U30FC\U30B9\U306F\U3001\U3088\U308A\U65B0\U3057\U3044\U30D0\U30FC\U30B8\U30E7\U30F3\U306ESoundLibrary\U3067\U4F5C\U6210\U3055\U308C\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Model/SLLibraryDatabase.m:498, ./Sources/Model/SLLibraryDatabase.m:676 */
+"The library database is closed." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U30C7\U30FC\U30BF\U30D9\U30FC\U30B9\U306F\U9589\U3058\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Model/SLLibraryDatabase.m:626 */
+"The library database cannot be written" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U30C7\U30FC\U30BF\U30D9\U30FC\U30B9\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093";
+
+/* ./Sources/Model/SLFormat.m:70 */
+"%.0f KB" = "%.0f KB";
+
+/* ./Sources/Model/SLFormat.m:74 */
+"%.1f MB" = "%.1f MB";
+
+/* ./Sources/Model/SLFormat.m:76 */
+"%.1f GB" = "%.1f GB";
+
+/* ./Sources/Import/SLConverter.m:283 */
+"This system has no encoder for that format." = "\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U306B\U306F\U305D\U306E\U5F62\U5F0F\U306E\U30A8\U30F3\U30B3\U30FC\U30C0\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLConverter.m:289 */
+"%@ exists already." = "%@\U306F\U3059\U3067\U306B\U5B58\U5728\U3057\U307E\U3059\U3002";
+
+/* ./Sources/Import/SLConverter.m:299 */
+"The song's file cannot be read." = "\U66F2\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLConverter.m:305 */
+"The file holds no sound this system can decode." = "\U3053\U306E\U30D5\U30A1\U30A4\U30EB\U306B\U306F\U3001\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U3067\U30C7\U30B3\U30FC\U30C9\U3067\U304D\U308B\U30B5\U30A6\U30F3\U30C9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLConverter.m:311 */
+"The sound cannot be decoded." = "\U30B5\U30A6\U30F3\U30C9\U3092\U30C7\U30B3\U30FC\U30C9\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLConverter.m:316, ./Sources/Import/SLConverter.m:351 */
+"The file cannot be made." = "\U30D5\U30A1\U30A4\U30EB\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLConverter.m:346 */
+"The encoder does not take these settings." = "\U30A8\U30F3\U30B3\U30FC\U30C0\U306F\U3053\U306E\U8A2D\U5B9A\U306B\U5BFE\U5FDC\U3057\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLConverter.m:367 */
+"The sound cannot be resampled." = "\U30B5\U30A6\U30F3\U30C9\U3092\U30EA\U30B5\U30F3\U30D7\U30EA\U30F3\U30B0\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLConverter.m:375, ./Sources/Import/SLConverter.m:379 */
+"The file cannot be written." = "\U30D5\U30A1\U30A4\U30EB\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLConverter.m:402 */
+"Converting failed partway." = "\U5909\U63DB\U304C\U9014\U4E2D\U3067\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:162 */
+"Tags in files with chapters are not written." = "\U30C1\U30E3\U30D7\U30BF\U30FC\U306E\U3042\U308B\U30D5\U30A1\U30A4\U30EB\U306B\U306F\U30BF\U30B0\U3092\U66F8\U304D\U8FBC\U307F\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:168 */
+"The file holds no sound." = "\U3053\U306E\U30D5\U30A1\U30A4\U30EB\U306B\U306F\U30B5\U30A6\U30F3\U30C9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:172, ./Sources/Import/SLTagWriter.m:224 */
+"The file's kind cannot be written." = "\U3053\U306E\U7A2E\U985E\U306E\U30D5\U30A1\U30A4\U30EB\U306B\U306F\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:182 */
+"Tags in Ogg files with pictures are not written." = "\U30D4\U30AF\U30C1\U30E3\U306E\U3042\U308BOgg\U30D5\U30A1\U30A4\U30EB\U306B\U306F\U30BF\U30B0\U3092\U66F8\U304D\U8FBC\U307F\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:189 */
+"The file holds more than one song's sound and pictures." = "\U3053\U306E\U30D5\U30A1\U30A4\U30EB\U306B\U306F\U8907\U6570\U306E\U66F2\U306E\U30B5\U30A6\U30F3\U30C9\U3068\U30D4\U30AF\U30C1\U30E3\U304C\U542B\U307E\U308C\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:194 */
+"The file cannot be copied." = "\U30D5\U30A1\U30A4\U30EB\U3092\U30B3\U30D4\U30FC\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:220 */
+"The folder cannot be written to." = "\U30D5\U30A9\U30EB\U30C0\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:235 */
+"The copy could not be written." = "\U30B3\U30D4\U30FC\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:243 */
+"The copy could not be finished." = "\U30B3\U30D4\U30FC\U3092\U5B8C\U4E86\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:261 */
+"Tags are not written into files of this kind." = "\U3053\U306E\U7A2E\U985E\U306E\U30D5\U30A1\U30A4\U30EB\U306B\U306F\U30BF\U30B0\U3092\U66F8\U304D\U8FBC\U307F\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:277 */
+"The copy did not hold the same sound, so the file was left alone." = "\U30B3\U30D4\U30FC\U306E\U30B5\U30A6\U30F3\U30C9\U304C\U5143\U3068\U4E00\U81F4\U3057\U306A\U304B\U3063\U305F\U305F\U3081\U3001\U30D5\U30A1\U30A4\U30EB\U306F\U5909\U66F4\U3057\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Import/SLTagWriter.m:287 */
+"The file could not be replaced." = "\U30D5\U30A1\U30A4\U30EB\U3092\U7F6E\U304D\U63DB\U3048\U3089\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
