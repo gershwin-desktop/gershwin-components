@@ -1,0 +1,90 @@
+/* ./CrashReporterApp/CrashReporterController.m:113 */
+"The application" = "The application";
+
+/* ./CrashReporterApp/CrashReporterController.m:114 */
+"%@ quit unexpectedly." = "%@ quit unexpectedly.";
+
+/* ./CrashReporterApp/CrashReporterController.m:121 */
+"Click Show Details to see the report. It describes what the application was doing when it quit and can help its developers find the cause." = "Click Show Details to see the report. It describes what the application was doing when it quit and can help its developers find the cause.";
+
+/* ./CrashReporterApp/CrashReporterController.m:125, ./CrashReporterApp/CrashReporterController.m:261 */
+"Close" = "Close";
+
+/* ./CrashReporterApp/CrashReporterController.m:126 */
+"Show Details" = "Show Details";
+
+/* ./CrashReporterApp/CrashReporterController.m:128 */
+"Show in Folder" = "Show in Folder";
+
+/* ./CrashReporterApp/CrashReporterController.m:149 */
+"Crash Details - %@" = "Crash Details - %@";
+
+/* ./CrashReporterApp/CrashReporterController.m:150 */
+"Application" = "Application";
+
+/* ./CrashReporterApp/CrashReporterController.m:223, ./CrashReporterApp/CrashReporterController.m:367 */
+"Crash Reporter" = "Crash Reporter";
+
+/* ./CrashReporterApp/CrashReporterController.m:227 */
+"About Crash Reporter" = "About Crash Reporter";
+
+/* ./CrashReporterApp/CrashReporterController.m:231 */
+"Hide Crash Reporter" = "Hide Crash Reporter";
+
+/* ./CrashReporterApp/CrashReporterController.m:234 */
+"Hide Others" = "Hide Others";
+
+/* ./CrashReporterApp/CrashReporterController.m:237 */
+"Show All" = "Show All";
+
+/* ./CrashReporterApp/CrashReporterController.m:241 */
+"Quit Crash Reporter" = "Quit Crash Reporter";
+
+/* ./CrashReporterApp/CrashReporterController.m:246 */
+"Edit" = "Edit";
+
+/* ./CrashReporterApp/CrashReporterController.m:247 */
+"Copy" = "Copy";
+
+/* ./CrashReporterApp/CrashReporterController.m:250 */
+"Select All" = "Select All";
+
+/* ./CrashReporterApp/CrashReporterController.m:254 */
+"Window" = "Window";
+
+/* ./CrashReporterApp/CrashReporterController.m:255 */
+"Minimize" = "Minimize";
+
+/* ./CrashReporterApp/CrashReporterController.m:258 */
+"Zoom" = "Zoom";
+
+/* ./CrashReporterApp/CrashReporterController.m:265 */
+"Bring All to Front" = "Bring All to Front";
+
+/* ./CrashReporterApp/CrashReporterController.m:319 */
+"Crash reports may be incomplete." = "Crash reports may be incomplete.";
+
+/* ./CrashReporterApp/CrashReporterController.m:321 */
+"The system is not set up to save what an application was doing when it quit unexpectedly, so reports may lack the detail needed to find the cause. Crash Reporter can try to set this up now." = "The system is not set up to save what an application was doing when it quit unexpectedly, so reports may lack the detail needed to find the cause. Crash Reporter can try to set this up now.";
+
+/* ./CrashReporterApp/CrashReporterController.m:324 */
+"Set Up" = "Set Up";
+
+/* ./CrashReporterApp/CrashReporterController.m:325 */
+"Not Now" = "Not Now";
+
+/* ./CrashReporterApp/CrashReporterController.m:379 */
+"Show Report" = "Show Report";
+
+/* ./CrashReporterApp/CrashReporterController.m:402 */
+"Date" = "Date";
+
+/* ./CrashReporterApp/CrashReporterController.m:403 */
+"Signal" = "Signal";
+
+/* ./CrashReporterApp/CrashReporterController.m:417 */
+"No applications have quit unexpectedly" = "No applications have quit unexpectedly";
+
+/* ./CrashReporterApp/CrashReporterController.m:513 */
+"(unknown)" = "(unknown)";
+

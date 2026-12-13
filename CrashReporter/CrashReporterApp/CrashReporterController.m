@@ -110,22 +110,22 @@ gscr_alert_for_report (GSCrashReport *report)
   NSAlert *alert = [[NSAlert alloc] init];
   [alert setAlertStyle:NSWarningAlertStyle];
 
-  NSString *appName = report.applicationName ?: @"The application";
-  [alert setMessageText:[NSString stringWithFormat:@"%@ quit unexpectedly.",
+  NSString *appName = report.applicationName ?: NSLocalizedString(@"The application", nil);
+  [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"%@ quit unexpectedly.", nil),
                             appName]];
 
   /* The signal, the analyzer's diagnosis and the missing core dump mean
      something to a developer, not to the person whose work just vanished;
      they stay in the details window. */
   [alert setInformativeText:
-      @"Click Show Details to see the report. It describes what the "
+      NSLocalizedString(@"Click Show Details to see the report. It describes what the "
       @"application was doing when it quit and can help its developers "
-      @"find the cause."];
+      @"find the cause.", nil)];
 
-  [alert addButtonWithTitle:@"Close"];
-  [alert addButtonWithTitle:@"Show Details"];
+  [alert addButtonWithTitle:NSLocalizedString(@"Close", nil)];
+  [alert addButtonWithTitle:NSLocalizedString(@"Show Details", nil)];
   if (gscr_can_open_folder ())
-    [alert addButtonWithTitle:@"Show in Folder"];
+    [alert addButtonWithTitle:NSLocalizedString(@"Show in Folder", nil)];
   return alert;
 }
 
@@ -146,8 +146,8 @@ gscr_alert_for_report (GSCrashReport *report)
                                                          | NSMiniaturizableWindowMask)
                                                 backing:NSBackingStoreBuffered
                                                   defer:YES];
-  [win setTitle:[NSString stringWithFormat:@"Crash Details - %@",
-                  (_report.applicationName ?: @"Application")]];
+  [win setTitle:[NSString stringWithFormat:NSLocalizedString(@"Crash Details - %@", nil),
+                  (_report.applicationName ?: NSLocalizedString(@"Application", nil))]];
   [win center];
   self = [super initWithWindow:win];
   if (self == nil)
@@ -220,49 +220,49 @@ gscr_alert_for_report (GSCrashReport *report)
 
 - (void)buildMainMenu
 {
-  NSString *appName = @"Crash Reporter";
+  NSString *appName = NSLocalizedString(@"Crash Reporter", nil);
   NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:appName];
 
   NSMenu *appMenu = [self addSubmenuWithTitle:appName toMenu:mainMenu];
-  [appMenu addItemWithTitle:@"About Crash Reporter"
+  [appMenu addItemWithTitle:NSLocalizedString(@"About Crash Reporter", nil)
                      action:@selector (orderFrontStandardAboutPanel:)
               keyEquivalent:@""];
   [appMenu addItem:[NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle:@"Hide Crash Reporter"
+  [appMenu addItemWithTitle:NSLocalizedString(@"Hide Crash Reporter", nil)
                      action:@selector (hide:)
               keyEquivalent:@"h"];
-  [appMenu addItemWithTitle:@"Hide Others"
+  [appMenu addItemWithTitle:NSLocalizedString(@"Hide Others", nil)
                      action:@selector (hideOtherApplications:)
               keyEquivalent:@""];
-  [appMenu addItemWithTitle:@"Show All"
+  [appMenu addItemWithTitle:NSLocalizedString(@"Show All", nil)
                      action:@selector (unhideAllApplications:)
               keyEquivalent:@""];
   [appMenu addItem:[NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle:@"Quit Crash Reporter"
+  [appMenu addItemWithTitle:NSLocalizedString(@"Quit Crash Reporter", nil)
                      action:@selector (terminate:)
               keyEquivalent:@"q"];
 
   /* Untargeted, so the report text views handle them */
-  NSMenu *editMenu = [self addSubmenuWithTitle:@"Edit" toMenu:mainMenu];
-  [editMenu addItemWithTitle:@"Copy"
+  NSMenu *editMenu = [self addSubmenuWithTitle:NSLocalizedString(@"Edit", nil) toMenu:mainMenu];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Copy", nil)
                       action:@selector (copy:)
                keyEquivalent:@"c"];
-  [editMenu addItemWithTitle:@"Select All"
+  [editMenu addItemWithTitle:NSLocalizedString(@"Select All", nil)
                       action:@selector (selectAll:)
                keyEquivalent:@"a"];
 
-  NSMenu *windowMenu = [self addSubmenuWithTitle:@"Window" toMenu:mainMenu];
-  [windowMenu addItemWithTitle:@"Minimize"
+  NSMenu *windowMenu = [self addSubmenuWithTitle:NSLocalizedString(@"Window", nil) toMenu:mainMenu];
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Minimize", nil)
                         action:@selector (performMiniaturize:)
                  keyEquivalent:@"m"];
-  [windowMenu addItemWithTitle:@"Zoom"
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Zoom", nil)
                         action:@selector (performZoom:)
                  keyEquivalent:@""];
-  [windowMenu addItemWithTitle:@"Close"
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Close", nil)
                         action:@selector (performClose:)
                  keyEquivalent:@"w"];
   [windowMenu addItem:[NSMenuItem separatorItem]];
-  [windowMenu addItemWithTitle:@"Bring All to Front"
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Bring All to Front", nil)
                         action:@selector (arrangeInFront:)
                  keyEquivalent:@""];
   [NSApp setWindowsMenu:windowMenu];
@@ -316,13 +316,13 @@ gscr_alert_for_report (GSCrashReport *report)
 
   NSAlert *alert = [[NSAlert alloc] init];
   [alert setAlertStyle:NSInformationalAlertStyle];
-  [alert setMessageText:@"Crash reports may be incomplete."];
+  [alert setMessageText:NSLocalizedString(@"Crash reports may be incomplete.", nil)];
   [alert setInformativeText:
-      @"The system is not set up to save what an application was doing when "
+      NSLocalizedString(@"The system is not set up to save what an application was doing when "
       @"it quit unexpectedly, so reports may lack the detail needed to find "
-      @"the cause. Crash Reporter can try to set this up now."];
-  [alert addButtonWithTitle:@"Set Up"];
-  [alert addButtonWithTitle:@"Not Now"];
+      @"the cause. Crash Reporter can try to set this up now.", nil)];
+  [alert addButtonWithTitle:NSLocalizedString(@"Set Up", nil)];
+  [alert addButtonWithTitle:NSLocalizedString(@"Not Now", nil)];
 
   if (_mainWindow != nil)
     {
@@ -364,7 +364,7 @@ gscr_alert_for_report (GSCrashReport *report)
                          | NSMiniaturizableWindowMask | NSResizableWindowMask)
                 backing:NSBackingStoreBuffered
                   defer:YES];
-  [_mainWindow setTitle:@"Crash Reporter"];
+  [_mainWindow setTitle:NSLocalizedString(@"Crash Reporter", nil)];
   [_mainWindow setReleasedWhenClosed:NO];
   [_mainWindow setMinSize:NSMakeSize (METRICS_WIN_MIN_WIDTH, 240)];
 
@@ -376,7 +376,7 @@ gscr_alert_for_report (GSCrashReport *report)
                   - METRICS_BUTTON_MIN_WIDTH,
                 METRICS_CONTENT_BOTTOM_MARGIN,
                 METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-  [_showReportButton setTitle:@"Show Report"];
+  [_showReportButton setTitle:NSLocalizedString(@"Show Report", nil)];
   [_showReportButton setBezelStyle:NSRoundedBezelStyle];
   [_showReportButton setKeyEquivalent:@"\r"];
   [_showReportButton setTarget:self];
@@ -399,8 +399,8 @@ gscr_alert_for_report (GSCrashReport *report)
 
   _tableView = [[NSTableView alloc] initWithFrame:[scroll bounds]];
   [self addColumnWithIdentifier:@"app" title:@"Application" width:180];
-  [self addColumnWithIdentifier:@"date" title:@"Date" width:200];
-  [self addColumnWithIdentifier:@"signal" title:@"Signal" width:120];
+  [self addColumnWithIdentifier:@"date" title:NSLocalizedString(@"Date", nil) width:200];
+  [self addColumnWithIdentifier:@"signal" title:NSLocalizedString(@"Signal", nil) width:120];
   [_tableView setDataSource:self];
   [_tableView setDelegate:self];
   [_tableView setAllowsMultipleSelection:NO];
@@ -414,7 +414,7 @@ gscr_alert_for_report (GSCrashReport *report)
   _emptyHint = [[NSTextField alloc] initWithFrame:
     NSMakeRect (NSMinX (listFrame), NSMidY (listFrame) - 10,
                 NSWidth (listFrame), 20)];
-  [_emptyHint setStringValue:@"No applications have quit unexpectedly"];
+  [_emptyHint setStringValue:NSLocalizedString(@"No applications have quit unexpectedly", nil)];
   [_emptyHint setBezeled:NO];
   [_emptyHint setDrawsBackground:NO];
   [_emptyHint setEditable:NO];
@@ -510,7 +510,7 @@ gscr_alert_for_report (GSCrashReport *report)
   GSCrashReport *r = _reports[row];
   NSString *id = [col identifier];
   if ([id isEqualToString:@"app"])
-    return r.applicationName ?: @"(unknown)";
+    return r.applicationName ?: NSLocalizedString(@"(unknown)", nil);
   if ([id isEqualToString:@"date"])
     return [GSCrashReportText stringFromDate:r.timestamp];
   if ([id isEqualToString:@"signal"])
