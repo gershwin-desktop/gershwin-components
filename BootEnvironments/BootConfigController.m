@@ -10,8 +10,6 @@
 #import "BEBectlList.h"
 #import "AppearanceMetrics.h"
 
-static NSString *const BEBectlPath = @"/sbin/bectl";
-
 @interface BootConfigController ()
 - (NSDictionary *)selectedEnvironment;
 - (NSString *)askForNameWithTitle:(NSString *)title message:(NSString *)message

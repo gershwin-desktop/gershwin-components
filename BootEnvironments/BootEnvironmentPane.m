@@ -6,7 +6,7 @@
 
 #import "BootEnvironmentPane.h"
 #import "BootConfigController.h"
-#include <stdlib.h>
+#import "BEBectlList.h"
 
 @implementation BootEnvironmentPane
 
@@ -49,16 +49,10 @@
   return NO;
 }
 
+/* The same bectl the pane then runs, not one found in PATH: the two
+   disagreed, and an app started without PATH crashed here. */
 + (BOOL)isCompatible {
-  if (![self rootIsZFS]) return NO;
-  NSString *pathEnv = [NSString stringWithUTF8String: getenv("PATH")];
-  NSArray *paths = [pathEnv componentsSeparatedByString: @":"];
-  for (NSString *dir in paths) {
-    if ([[NSFileManager defaultManager] isExecutableFileAtPath:
-          [dir stringByAppendingPathComponent: @"bectl"]])
-      return YES;
-  }
-  return NO;
+  return [self rootIsZFS] && [[NSFileManager defaultManager] isExecutableFileAtPath:BEBectlPath];
 }
 
 + (NSString *)compatibilityReason {

@@ -6,6 +6,8 @@
 
 #import "BEBectlList.h"
 
+NSString *const BEBectlPath = @"/sbin/bectl";
+
 NSString *const BENameKey = @"name";
 NSString *const BEStatusKey = @"status";
 NSString *const BEMountPointKey = @"mountPoint";

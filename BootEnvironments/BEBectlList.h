@@ -6,6 +6,9 @@
 
 #import <Foundation/Foundation.h>
 
+/* Where bectl is in the base system. */
+extern NSString *const BEBectlPath;
+
 /* Keys of the dictionaries BEParseBectlList returns. */
 extern NSString *const BENameKey;        /* the boot environment's name */
 extern NSString *const BEStatusKey;      /* in words, for the list */
