@@ -1243,6 +1243,15 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
     /* Power actions: shut down, restart and log out, ported from the
      * Workspace main menu into the Command menu. */
+    if ([SystemActions canSleep]) {
+        /* No confirmation: sleeping loses nothing. */
+        NSMenuItem *sleepItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Sleep", nil)
+                                                           action:@selector(sleepSystem:)
+                                                    keyEquivalent:@""];
+        [sleepItem setTarget:self];
+        [sysMenu addItem:sleepItem];
+    }
+
     NSMenuItem *restartItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Restart...", nil)
                                                          action:@selector(restart:)
                                                   keyEquivalent:@""];
@@ -2877,6 +2886,15 @@ static NSDate *FolderDate(NSString *path)
     } else {
         NSLog(@"AppMenuWidget: User cancelled %@", actionType);
     }
+}
+
+- (void)sleepSystem:(NSMenuItem *)sender
+{
+    NSMenu *parentMenu = [sender menu];
+    if (parentMenu && [parentMenu respondsToSelector:@selector(cancelTracking)]) {
+        [parentMenu performSelector:@selector(cancelTracking)];
+    }
+    [SystemActions executeSleep];
 }
 
 - (void)restart:(NSMenuItem *)sender

@@ -5,6 +5,7 @@
  */
 
 #import "SystemActions.h"
+#import "EnergyPMSet.h"
 #import "RunningApplicationList.h"
 
 #import <AppKit/AppKit.h>
@@ -107,6 +108,20 @@ static NSString *SystemActionsExecutable(NSArray *paths)
         if (shutdown) return @[shutdown, @"-r", @"now"];
     }
     return nil;
+}
+
++ (BOOL)canSleep
+{
+    return [EnergyPMSet isAvailable] && [EnergyPMSet systemSleepSupported];
+}
+
++ (void)executeSleep
+{
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        if (![EnergyPMSet sleepNow]) {
+            NSLog(@"SystemActions: pmset sleepnow did not put the system to sleep");
+        }
+    });
 }
 
 /* Log out.  The current session is supervised by gershwin-session, so this
