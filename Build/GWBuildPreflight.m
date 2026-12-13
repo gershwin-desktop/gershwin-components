@@ -859,6 +859,41 @@ static NSDictionary *GWCompilerMacros(void)
 }
 
 // Is this macro known to be undefined, i.e. would `defined(name)` be false?
+// The macro an "#ifndef X" or "#if !defined(X)" line tests, or nil.
+static NSString *GWGuardTestMacro(NSString *directive)
+{
+    static NSRegularExpression *re = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        re = [[NSRegularExpression alloc] initWithPattern:
+            @"^#\\s*(?:ifndef\\s+([A-Za-z_][A-Za-z0-9_]*)|if\\s*!\\s*defined\\s*\\(?\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\)?)\\s*$"
+            options:0 error:NULL];
+    });
+    NSTextCheckingResult *m = [re firstMatchInString:directive options:0
+                                               range:NSMakeRange(0, [directive length])];
+    if (!m) return nil;
+    for (NSUInteger g = 1; g <= 2; g++) {
+        NSRange r = [m rangeAtIndex:g];
+        if (r.location != NSNotFound) return [directive substringWithRange:r];
+    }
+    return nil;
+}
+
+// The macro a "#define X ..." line defines, or nil.
+static NSString *GWDefinedMacroName(NSString *directive)
+{
+    static NSRegularExpression *re = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        re = [[NSRegularExpression alloc] initWithPattern:
+            @"^#\\s*define\\s+([A-Za-z_][A-Za-z0-9_]*)"
+            options:0 error:NULL];
+    });
+    NSTextCheckingResult *m = [re firstMatchInString:directive options:0
+                                               range:NSMakeRange(0, [directive length])];
+    return m ? [directive substringWithRange:[m rangeAtIndex:1]] : nil;
+}
+
 static BOOL GWMacroIsUndefined(NSDictionary *macros, NSString *name)
 {
     id value = macros[name];
@@ -1100,6 +1135,8 @@ static BOOL GWExpressionNamesUnknownMacro(NSString *expr, NSDictionary *macros)
     NSUInteger i = 0;
     BOOL inBlock = NO;
     NSMutableArray *stack = [NSMutableArray array];
+    NSUInteger directiveCount = 0;
+    NSString *guardMacro = nil;
 
     while (i < len) {
         NSRange nl = [content rangeOfString:@"\n"
@@ -1130,6 +1167,22 @@ static BOOL GWExpressionNamesUnknownMacro(NSString *expr, NSDictionary *macros)
         NSString *trimmed = [clean stringByTrimmingCharactersInSet:
             [NSCharacterSet whitespaceCharacterSet]];
         if ([trimmed length] > 0 && [trimmed characterAtIndex:0] == '#') {
+            directiveCount++;
+            if (directiveCount == 1) {
+                guardMacro = GWGuardTestMacro(trimmed);
+            } else if (directiveCount == 2 && guardMacro
+                       && [stack count] == 1
+                       && [GWDefinedMacroName(trimmed) isEqualToString:guardMacro]) {
+                // An include guard: "#ifndef X" followed by "#define X".
+                // X is not defined the first time the file is read, so the
+                // whole file is compiled; counting the unknown X as defined
+                // would hide every import the header makes.
+                NSMutableArray *top = [stack lastObject];
+                top[0] = @YES;
+                top[1] = @YES;
+                if ([top count] > 2) top[2] = @NO;
+                macros[guardMacro] = @"1";
+            }
             [self _applyDirective:trimmed toStack:stack macros:macros];
         }
 

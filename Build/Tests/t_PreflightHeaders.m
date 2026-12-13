@@ -205,6 +205,50 @@ int main(void)
     [pf release];
   }
 
+  /* A header's include guard does not hide its imports: the guard macro is
+     not defined the first time the header is read.  A plain #ifndef of an
+     unknown macro without the matching #define is still skipped. */
+  {
+    GWBuildPreflight *pf = [GWBuildPreflight new];
+    NSString *src = @"/* License, see #960789 */\n"
+                     "#ifndef _PROJ_CONTROLLER_H_\n#define _PROJ_CONTROLLER_H_\n"
+                     "#include <mpd/client.h>\n"
+                     "#ifndef HAVE_FOO\n#include <foo.h>\n#endif\n"
+                     "#endif\n";
+    NSMutableDictionary *macros = [pf _macroEnvironment];
+    NSMutableArray *actives = [NSMutableArray array];
+    NSMutableArray *inBlocks = [NSMutableArray array];
+    NSMutableArray *ranges = [NSMutableArray array];
+    NSMutableArray *uncertains = [NSMutableArray array];
+    [pf _scanContent:src macros:macros lineActives:actives
+        inBlockStarts:inBlocks ranges:ranges uncertains:uncertains];
+    NSArray *matches = [GWHeaderRegex() matchesInString:src
+                                                options:0
+                                                  range:NSMakeRange(0, [src length])];
+    PASS([matches count] == 2, "both imports are matched");
+    PASS(![pf _shouldSkipHeaderAtMatch:matches[0] inContent:src
+                               actives:actives inBlocks:inBlocks ranges:ranges],
+         "an import inside an include guard is compiled");
+    PASS(![pf _isUncertainMatch:matches[0] ranges:ranges uncertains:uncertains],
+         "an import inside an include guard is certain");
+    PASS([pf _shouldSkipHeaderAtMatch:matches[1] inContent:src
+                              actives:actives inBlocks:inBlocks ranges:ranges],
+         "an #ifndef of an unknown macro that is no guard is still skipped");
+
+    NSString *src2 = @"#if !defined(GUARD_H)\n#define GUARD_H 1\n#include <bar.h>\n#endif\n";
+    NSMutableArray *a2 = [NSMutableArray array];
+    NSMutableArray *b2 = [NSMutableArray array];
+    NSMutableArray *r2 = [NSMutableArray array];
+    [pf _scanContent:src2 macros:[pf _macroEnvironment] lineActives:a2
+        inBlockStarts:b2 ranges:r2];
+    NSArray *m2 = [GWHeaderRegex() matchesInString:src2 options:0
+                                             range:NSMakeRange(0, [src2 length])];
+    PASS([m2 count] == 1 && ![pf _shouldSkipHeaderAtMatch:m2[0] inContent:src2
+                                                 actives:a2 inBlocks:b2 ranges:r2],
+         "an #if !defined() include guard is recognized too");
+    [pf release];
+  }
+
   /* The compiler's own macros say which system this is: code for another
      system is dead, code for this one is compiled. */
   {
