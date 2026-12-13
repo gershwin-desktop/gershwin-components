@@ -39,6 +39,7 @@ static NSArray *ethernetPrefixes(void)
         cachedConnections = [[NSMutableArray alloc] init];
         cachedWLANs = [[NSMutableArray alloc] init];
         wlanDeviceMap = [[NSMutableDictionary alloc] init];
+        nicsSetUp = [[NSMutableSet alloc] init];
         wifiEnabled = NO;
         primaryWLANDevice = nil;
         helperPath = nil;
@@ -72,6 +73,7 @@ static NSArray *ethernetPrefixes(void)
     [cachedConnections release];
     [cachedWLANs release];
     [wlanDeviceMap release];
+    [nicsSetUp release];
     [primaryWLANDevice release];
     [helperPath release];
     [ifconfigPath release];
@@ -887,6 +889,36 @@ static NSArray *ethernetPrefixes(void)
      *    runs /etc/pccard_ether <nic> start
      */
     if (!deviceName || [deviceName length] == 0) return NO;
+
+    /* setup-nic runs through sudo, and availableInterfaces calls this for
+       every Ethernet NIC on each refresh (every 5 s in the pane): where
+       sudo wants a password, the dialog came back again and again.  So it
+       is asked for only when there is something to write, decided without
+       root first:
+       - no rc.d world (NextBSD's launchd, a Live system: no
+         /etc/defaults/rc.conf), where the helper skips it anyway;
+       - once per NIC for the life of the process;
+       - not when rc.conf already configures the NIC. */
+    if (![[NSFileManager defaultManager] fileExistsAtPath:@"/etc/defaults/rc.conf"]) {
+        return YES;
+    }
+    if ([nicsSetUp containsObject:deviceName]) {
+        return YES;
+    }
+    [nicsSetUp addObject:deviceName];
+    for (NSString *file in @[@"/etc/rc.conf", @"/etc/rc.conf.local"]) {
+        NSString *rc = [NSString stringWithContentsOfFile:file
+                                                 encoding:NSUTF8StringEncoding
+                                                    error:NULL];
+        for (NSString *line in [rc componentsSeparatedByString:@"\n"]) {
+            NSString *t = [line stringByTrimmingCharactersInSet:
+                           [NSCharacterSet whitespaceCharacterSet]];
+            if ([t hasPrefix:[NSString stringWithFormat:@"ifconfig_%@=", deviceName]] ||
+                [t hasPrefix:[NSString stringWithFormat:@"wlans_%@=", deviceName]]) {
+                return YES;
+            }
+        }
+    }
 
     NSDebugLLog(@"gwcomp", @"[Network] BSDBackend: setting up NIC %@", deviceName);
 
