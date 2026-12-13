@@ -301,6 +301,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 {
     [self stopRefreshing];
     [wlanTabItem release];
+    [shownDNSServers release];
+    [shownSearchDomains release];
     /* A backend may call back later (a timer, a thread it started). */
     [backend setDelegate:nil];
     [(id)backend release];
@@ -733,9 +735,11 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [configureIPv4Popup addItemWithTitle:@"Using DHCP"];
     [configureIPv4Popup addItemWithTitle:@"Manually"];
     [configureIPv4Popup addItemWithTitle:@"Off"];
-    // Shown as the system has it: the pane cannot yet write addressing to
-    // the network service, so it offers no change it would not keep
+    // Shown as the system has it; changeable only where the backend can
+    // store addressing for the network service (updateIPv4Editing)
     [configureIPv4Popup setEnabled:NO];
+    [configureIPv4Popup setTarget:self];
+    [configureIPv4Popup setAction:@selector(ipv4MethodChanged:)];
     [configureIPv4Popup setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:configureIPv4Popup];
     
@@ -757,6 +761,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                       NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
     [ipAddressField setEditable:NO];
     [ipAddressField setSelectable:YES];
+    [ipAddressField setDelegate:self];
     [ipAddressField setPlaceholderString:@""];
     [ipAddressField setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:ipAddressField];
@@ -779,6 +784,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                        NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
     [subnetMaskField setEditable:NO];
     [subnetMaskField setSelectable:YES];
+    [subnetMaskField setDelegate:self];
     [subnetMaskField setPlaceholderString:@""];
     [subnetMaskField setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:subnetMaskField];
@@ -801,6 +807,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                    NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
     [routerField setEditable:NO];
     [routerField setSelectable:YES];
+    [routerField setDelegate:self];
     [routerField setPlaceholderString:@""];
     [routerField setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:routerField];
@@ -863,9 +870,30 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [dhcpLeaseButton setAction:@selector(renewDHCPLease:)];
     [dhcpLeaseButton setAutoresizingMask:NSViewMaxXMargin];
     [view addSubview:dhcpLeaseButton];
+
+    applyIPv4Button = [self newApplyButtonInView:view atY:y];
     
     [tab setView:view];
     [view release];
+}
+
+/* The TCP/IP and DNS tabs each get one, at the right edge, for the same
+   settings: both are stored together as the service's configuration. */
+- (NSButton *)newApplyButtonInView:(NSView *)view atY:(CGFloat)y
+{
+    const CGFloat width = 90;
+    NSButton *button = [[NSButton alloc] initWithFrame:
+        NSMakeRect(NSWidth([view frame]) - kSpace12 - width, y, width, kButtonHeight)];
+    [button setBezelStyle:NSRoundedBezelStyle];
+    [button setTitle:@"Apply"];
+    [button setTarget:self];
+    [button setAction:@selector(applyIPv4Settings:)];
+    [button setAutoresizingMask:NSViewMinXMargin];
+    [button setHidden:YES];
+    [button setEnabled:NO];
+    [view addSubview:button];
+    [button release];
+    return button;
 }
 
 - (void)createDNSViewForTab:(NSTabViewItem *)tab
@@ -893,6 +921,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     dnsServersField = [[NSTextField alloc] initWithFrame:
                        NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
     [dnsServersField setEditable:NO];
+    [dnsServersField setDelegate:self];
     [dnsServersField setPlaceholderString:@"e.g., 8.8.8.8, 8.8.4.4"];
     [dnsServersField setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:dnsServersField];
@@ -914,9 +943,13 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     searchDomainsField = [[NSTextField alloc] initWithFrame:
                           NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
     [searchDomainsField setEditable:NO];
+    [searchDomainsField setDelegate:self];
     [searchDomainsField setPlaceholderString:@"e.g., local, home"];
     [searchDomainsField setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:searchDomainsField];
+
+    y -= kButtonHeight + kSpace8;
+    applyDNSButton = [self newApplyButtonInView:view atY:y];
     
     [tab setView:view];
     [view release];
@@ -1572,17 +1605,17 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             }
         }
         
-        // Update TCP/IP fields
-        IPConfiguration *ipv4 = [selectedInterface ipv4Config];
+        // Update TCP/IP fields, unless they hold changes not yet applied
+        IPConfiguration *ipv4 = ipv4SettingsEdited ? nil : [selectedInterface ipv4Config];
         if (ipv4) {
             NSString *addr = [ipv4 address];
-            if (ipAddressField && addr) [ipAddressField setStringValue:addr];
+            if (ipAddressField) [ipAddressField setStringValue:addr ? addr : @""];
             
             NSString *mask = [ipv4 subnetMask];
-            if (subnetMaskField && mask) [subnetMaskField setStringValue:mask];
+            if (subnetMaskField) [subnetMaskField setStringValue:mask ? mask : @""];
             
             NSString *gw = [ipv4 router];
-            if (routerField && gw) [routerField setStringValue:gw];
+            if (routerField) [routerField setStringValue:gw ? gw : @""];
             
             NSArray *dns = [ipv4 dnsServers];
             if (dnsServersField) {
@@ -1591,6 +1624,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                 } else {
                     [dnsServersField setStringValue:@""];
                 }
+                ASSIGN(shownDNSServers, [dnsServersField stringValue]);
             }
             
             NSArray *search = [ipv4 searchDomains];
@@ -1600,6 +1634,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                 } else {
                     [searchDomainsField setStringValue:@""];
                 }
+                ASSIGN(shownSearchDomains, [searchDomainsField stringValue]);
             }
             
             // Set configure popup
@@ -1621,6 +1656,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             }
         }
         
+        [self updateIPv4Editing];
+
         // Update IPv6 fields
         IPConfiguration *ipv6 = [selectedInterface ipv6Config];
         if (ipv6) {
@@ -1888,6 +1925,109 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] Exception in renewDHCPLease: %@ - %@", [exception name], [exception reason]);
         [self showErrorAlert:@"Cannot Renew DHCP Lease" forException:exception];
+    }
+}
+
+#pragma mark - IPv4 and DNS settings
+
+- (BOOL)canEditIPv4
+{
+    return selectedInterface
+        && [backend respondsToSelector:@selector(canConfigureIPv4)]
+        && [backend canConfigureIPv4];
+}
+
+/* Address fields are typed into only for a manual address; the DNS
+   fields for any method, since DHCP may come with servers of one's own. */
+- (void)updateIPv4Editing
+{
+    BOOL canEdit = [self canEditIPv4];
+    BOOL manual = canEdit && [configureIPv4Popup indexOfSelectedItem] == 1;
+    [configureIPv4Popup setEnabled:canEdit];
+    [ipAddressField setEditable:manual];
+    [subnetMaskField setEditable:manual];
+    [routerField setEditable:manual];
+    [dnsServersField setEditable:canEdit];
+    [searchDomainsField setEditable:canEdit];
+    [applyIPv4Button setHidden:!canEdit];
+    [applyDNSButton setHidden:!canEdit];
+    [applyIPv4Button setEnabled:canEdit && ipv4SettingsEdited];
+    [applyDNSButton setEnabled:canEdit && ipv4SettingsEdited];
+}
+
+- (IBAction)ipv4MethodChanged:(id)sender
+{
+    ipv4SettingsEdited = YES;
+    [self updateIPv4Editing];
+}
+
+static NSArray *ListFromField(NSString *text)
+{
+    NSMutableArray *items = [NSMutableArray array];
+    NSCharacterSet *separators = [NSCharacterSet characterSetWithCharactersInString:@", \t"];
+    for (NSString *item in [text componentsSeparatedByCharactersInSet:separators]) {
+        if ([item length] > 0) {
+            [items addObject:item];
+        }
+    }
+    return items;
+}
+
+static NSString *TrimmedField(NSTextField *field)
+{
+    return [[field stringValue] stringByTrimmingCharactersInSet:
+        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+- (IBAction)applyIPv4Settings:(id)sender
+{
+    if (![self canEditIPv4]) {
+        return;
+    }
+    NetworkConnection *connection = [backend createConnectionForInterface:selectedInterface];
+    if (!connection) {
+        [self showErrorAlert:@"Cannot Save the Network Settings"
+             informativeText:@"This interface has no network service to store them in."];
+        return;
+    }
+
+    IPConfiguration *ipv4 = [[[IPConfiguration alloc] init] autorelease];
+    switch ([configureIPv4Popup indexOfSelectedItem]) {
+        case 1:
+            [ipv4 setMethod:IPConfigMethodManual];
+            [ipv4 setAddress:TrimmedField(ipAddressField)];
+            [ipv4 setSubnetMask:TrimmedField(subnetMaskField)];
+            [ipv4 setRouter:TrimmedField(routerField)];
+            if ([[ipv4 address] length] == 0 || [[ipv4 subnetMask] length] == 0) {
+                [self showErrorAlert:@"Cannot Save the Network Settings"
+                     informativeText:@"A manual address needs an IP address and a subnet mask."];
+                return;
+            }
+            break;
+        case 2:
+            [ipv4 setMethod:IPConfigMethodDisabled];
+            break;
+        default:
+            [ipv4 setMethod:IPConfigMethodDHCP];
+            break;
+    }
+    /* Unedited DNS fields may show what the network supplied: those are
+       left as the service stores them (nil), not made its own. */
+    if (![[dnsServersField stringValue] isEqualToString:shownDNSServers ? shownDNSServers : @""]) {
+        [ipv4 setDnsServers:ListFromField([dnsServersField stringValue])];
+    } else {
+        [ipv4 setDnsServers:nil];
+    }
+    if (![[searchDomainsField stringValue] isEqualToString:shownSearchDomains ? shownSearchDomains : @""]) {
+        [ipv4 setSearchDomains:ListFromField([searchDomainsField stringValue])];
+    } else {
+        [ipv4 setSearchDomains:nil];
+    }
+    [connection setIpv4Config:ipv4];
+
+    if ([backend saveConnection:connection]) {
+        ipv4SettingsEdited = NO;
+        [self updateIPv4Editing];
     }
 }
 
@@ -2638,7 +2778,12 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         if (tableView == serviceTable) {
             NSInteger row = [serviceTable selectedRow];
             if (interfaces && row >= 0 && row < (NSInteger)[interfaces count]) {
+                NetworkInterface *previous = selectedInterface;
                 selectedInterface = [interfaces objectAtIndex:row];
+                /* Changes made for another service are not this one's. */
+                if (![[previous identifier] isEqualToString:[selectedInterface identifier]]) {
+                    ipv4SettingsEdited = NO;
+                }
                 [self updateDetailView];
                 [self updateStatusDisplay];
                 [self updateEnableDisableButtons];
@@ -2842,6 +2987,10 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         [joinNetworkJoinButton setEnabled:[[joinNetworkSSIDField stringValue] length] > 0];
     } else if (field == passwordField) {
         [passwordConnectButton setEnabled:[[passwordField stringValue] length] > 0];
+    } else if (field == ipAddressField || field == subnetMaskField || field == routerField
+               || field == dnsServersField || field == searchDomainsField) {
+        ipv4SettingsEdited = YES;
+        [self updateIPv4Editing];
     }
 }
 

@@ -53,6 +53,15 @@
     NSTextField *dnsServersField;
     NSTextField *searchDomainsField;
     NSButton *dhcpLeaseButton;
+    NSButton *applyIPv4Button;
+    NSButton *applyDNSButton;
+    /* Unapplied changes to the TCP/IP and DNS fields, which the periodic
+       refresh must not overwrite; and what the DNS fields showed, so that
+       servers the network supplied are not stored as the service's own
+       unless they were edited. */
+    BOOL ipv4SettingsEdited;
+    NSString *shownDNSServers;
+    NSString *shownSearchDomains;
     
     // WLAN tab
     NSTabViewItem *wlanTabItem;
@@ -138,6 +147,8 @@
 - (IBAction)enableInterface:(id)sender;
 - (IBAction)disableInterface:(id)sender;
 - (IBAction)renewDHCPLease:(id)sender;
+- (IBAction)ipv4MethodChanged:(id)sender;
+- (IBAction)applyIPv4Settings:(id)sender;
 - (void)doEnableInterfaceAfterDelay:(NSTimer *)timer;
 
 // WLAN actions
