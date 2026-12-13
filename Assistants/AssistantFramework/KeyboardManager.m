@@ -41,6 +41,16 @@ static const char *layoutToLang[][2] = {
     {NULL, NULL}
 };
 
+#if defined(__FreeBSD__)
+/* NextBSD compiles as FreeBSD but boots with launchd instead of rc(8), so
+ * nothing there reads rc.conf or rc.conf.d, and it has no other place that
+ * sets the console keymap at boot; the X layout is still applied live.
+ * nextbsd-version is on every NextBSD image and on no other system. */
+static BOOL isNextBSD(void)
+{
+    return access("/bin/nextbsd-version", F_OK) == 0;
+}
+#endif
 static NSMutableString *s_log = nil;
 
 static void KbdLog(NSString *fmt, ...)
@@ -455,6 +465,10 @@ static NSString *writeKeyboardConfigFile(const char *layout,
     if (error == nil && !sameFile && n > 0 && n < (int)sizeof(buf))
         error = writeConfigFile("/etc/vconsole.conf", buf, replace);
 #elif defined(__FreeBSD__)
+    if (isNextBSD()) {
+        KbdLog(@"  - NextBSD has no console keymap setting; nothing written\n");
+        return nil;
+    }
     if (mkdir("/etc/rc.conf.d", 0755) != 0 && errno != EEXIST)
         NSLog(@"KeyboardManager: WARNING: cannot create /etc/rc.conf.d: %s", strerror(errno));
     char buf[1024];
@@ -601,6 +615,12 @@ static BOOL applyKeyboardToXServer(const char *layout,
 }
 static BOOL parseRcConfKeymap(const char **layout, const char **variant)
 {
+#if defined(__FreeBSD__)
+    if (isNextBSD()) {
+        KbdLog(@"    ✗ NextBSD has no rc.conf\n");
+        return NO;
+    }
+#endif
     KbdLog(@"    Path: /etc/rc.conf\n");
     if (!isConfigFileNewerThanParent("/etc/rc.conf")) {
         KbdLog(@"    ✗ file appears to be a package default (not user-configured)\n");
