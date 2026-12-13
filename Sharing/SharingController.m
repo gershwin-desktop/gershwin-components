@@ -1785,7 +1785,9 @@ static NSString *SharingHostWithoutLocalDomain(NSString *hostname)
     
     yPos -= METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_8;
     
-    hostnameStatusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldLeft, yPos, fieldWidth, 20)];
+    // Below the field, not on it: a label over the field takes the clicks
+    // meant for it.
+    hostnameStatusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldLeft, yPos - 20, fieldWidth, 20)];
     [hostnameStatusLabel setStringValue:@""];
     [hostnameStatusLabel setBezeled:NO];
     [hostnameStatusLabel setDrawsBackground:NO];
