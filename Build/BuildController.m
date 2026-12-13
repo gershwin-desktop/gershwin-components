@@ -6,6 +6,7 @@
 
 #import "BuildController.h"
 #import "GWBuildPreflight.h"
+#import "GWBuildFailure.h"
 #import <PackageManager/GWHeaderDatabase.h>
 #import <PackageManager/GWPackageManager.h>
 #include <dlfcn.h>
@@ -187,6 +188,12 @@ static const CGFloat kSpace16 = 16.0;
 @property (strong) NSString *pendingLibrary;
 @property (assign) BOOL headerInstallOffered;
 @property (assign) BOOL preflightInstalledPackages;
+/* A task's end and the end of its output arrive separately; its result is
+   handled only after both, or the last lines - usually why a build failed -
+   are lost. */
+@property (strong) NSTask *endedTask;
+@property (assign) BOOL outputEnded;
+@property (assign) BOOL waitingForInstall;
 - (BOOL)isItemBlacklisted:(NSString *)item;
 @end
 
@@ -1015,6 +1022,7 @@ static const CGFloat kSpace16 = 16.0;
                                                  name:NSFileHandleReadCompletionNotification
                                                object:outputHandle];
     [outputHandle readInBackgroundAndNotify];
+    [self waitForTaskAndOutputOfInstall:NO];
 
     @try {
         [buildTask launch];
@@ -1099,6 +1107,8 @@ static const CGFloat kSpace16 = 16.0;
         }
 
         [[notification object] readInBackgroundAndNotify];
+    } else {
+        [self noteOutputEnded];
     }
 }
 
@@ -1106,8 +1116,50 @@ static const CGFloat kSpace16 = 16.0;
 {
     NSTask *task = [notification object];
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self buildFinished:task];
+        [self noteTaskEnded:task];
     });
+}
+
+- (void)waitForTaskAndOutputOfInstall:(BOOL)install
+{
+    self.endedTask = nil;
+    self.outputEnded = NO;
+    self.waitingForInstall = install;
+}
+
+- (void)noteOutputEnded
+{
+    self.outputEnded = YES;
+    [self finishIfTaskAndOutputEnded];
+}
+
+- (void)noteTaskEnded:(NSTask *)task
+{
+    self.endedTask = task;
+    if (!self.outputEnded) {
+        /* A process the build started in the background may keep the pipe
+           open long after the build itself ended. */
+        [self performSelector:@selector(noteOutputEnded) withObject:nil afterDelay:2.0];
+    }
+    [self finishIfTaskAndOutputEnded];
+}
+
+- (void)finishIfTaskAndOutputEnded
+{
+    NSTask *task = self.endedTask;
+
+    if (!task || !self.outputEnded) {
+        return;
+    }
+    [NSObject cancelPreviousPerformRequestsWithTarget:self
+                                             selector:@selector(noteOutputEnded)
+                                               object:nil];
+    self.endedTask = nil;
+    if (self.waitingForInstall) {
+        [self installFinished:task];
+    } else {
+        [self buildFinished:task];
+    }
 }
 
 - (void)buildFinished:(NSTask *)task
@@ -1362,6 +1414,7 @@ static const CGFloat kSpace16 = 16.0;
                                                  name:NSFileHandleReadCompletionNotification
                                                object:handle];
     [handle readInBackgroundAndNotify];
+    [self waitForTaskAndOutputOfInstall:YES];
 
     @try {
         [installTask launch];
@@ -1386,6 +1439,8 @@ static const CGFloat kSpace16 = 16.0;
         });
 
         [[notification object] readInBackgroundAndNotify];
+    } else {
+        [self noteOutputEnded];
     }
 }
 
@@ -1393,7 +1448,7 @@ static const CGFloat kSpace16 = 16.0;
 {
     NSTask *task = [notification object];
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self installFinished:task];
+        [self noteTaskEnded:task];
     });
 }
 
@@ -2247,6 +2302,11 @@ static void closeInheritedDescriptors(void)
 
     NSString *libMsg = [self scanMissingLibraries:lines];
     if (libMsg) return libMsg;
+
+    NSArray *reason = [GWBuildFailure reasonLinesInOutput:output];
+    if ([reason count] > 0) {
+        return [reason componentsJoinedByString:@"\n"];
+    }
 
     NSMutableArray *cleanLines = [NSMutableArray array];
     for (NSString *line in lines) {
