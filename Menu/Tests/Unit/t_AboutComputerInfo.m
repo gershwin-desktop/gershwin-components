@@ -55,6 +55,42 @@ int main(void)
   PASS(AboutProcessorFromCompatible(nil) == nil, "no device tree names nothing");
   END_SET("the processor")
 
+  START_SET("the Raspberry Pi")
+  PASS_EQUAL(AboutProcessorFromCompatible(@"raspberrypi,500 brcm,bcm2712"),
+             @"Broadcom BCM2712", "BSD lists compatible entries with spaces");
+  PASS_EQUAL(AboutCoreFromModel(@"ARM Cortex-A76 r4p1"), @"Cortex-A76",
+             "the core is named without its revision");
+  PASS(AboutCoreFromModel(@"Intel(R) Core(TM) i7") == nil, "an x86 model is no ARM core");
+  PASS_EQUAL(AboutCoreFromCPUPart(@"0x41", @"0xd0b"), @"Cortex-A76", "part 0xd0b");
+  PASS_EQUAL(AboutCoreFromCPUPart(@"0x41", @"0xd08"), @"Cortex-A72", "part 0xd08");
+  PASS(AboutCoreFromCPUPart(@"0x41", @"0xfff") == nil, "an unknown part names nothing");
+  PASS(AboutCoreFromCPUPart(@"0x51", @"0xd0b") == nil, "another maker's part names nothing");
+  PASS_EQUAL(AboutProcessorDescription(@"Broadcom BCM2712", @"Cortex-A76", 4),
+             @"Broadcom BCM2712, 4-core Cortex-A76", "chip, cores and core");
+  PASS_EQUAL(AboutProcessorDescription(@"Broadcom BCM2712", nil, 4),
+             @"Broadcom BCM2712, 4-core", "chip without a known core");
+  PASS_EQUAL(AboutProcessorDescription(nil, @"Cortex-A72", 4), @"4-core Cortex-A72",
+             "core without a known chip");
+  PASS(AboutProcessorDescription(nil, nil, 4) == nil, "nothing known, nothing said");
+  PASS_EQUAL(AboutCPUInfoRevision(@"Hardware\t: BCM2712\nRevision\t: d04190\nSerial\t: 05b70faf65d30a71\n"),
+             @"d04190", "the revision line");
+  NSDictionary *pi = AboutPiBoardFromRevision(@"d04190");
+  PASS_EQUAL([pi objectForKey: AboutPiTypeKey], @"Raspberry Pi 500", "0xd04190 is a Pi 500");
+  PASS_EQUAL([pi objectForKey: AboutPiMemoryKey], @"8 GB", "with 8 GB");
+  PASS_EQUAL([pi objectForKey: AboutPiManufacturerKey], @"Sony UK", "made by Sony UK");
+  PASS_EQUAL([pi objectForKey: AboutPiRevisionKey], @"1.0", "revision 1.0");
+  pi = AboutPiBoardFromRevision(@"c03115");
+  PASS_EQUAL([pi objectForKey: AboutPiTypeKey], @"Raspberry Pi 4 Model B", "0xc03115 is a Pi 4");
+  PASS_EQUAL([pi objectForKey: AboutPiMemoryKey], @"4 GB", "with 4 GB");
+  PASS_EQUAL([pi objectForKey: AboutPiRevisionKey], @"1.5", "revision 1.5");
+  PASS(AboutPiBoardFromRevision(@"0002") == nil, "an old-style code is not decoded");
+  PASS(AboutPiBoardFromRevision(@"zz") == nil, "garbage is not decoded");
+  PASS(AboutPiBoardFromRevision(nil) == nil, "no code, no board");
+  PASS_EQUAL(AboutPiMarketedMemory(8159ULL * 1024 * 1024), @"8 GB", "8159 MB is an 8 GB board");
+  PASS_EQUAL(AboutPiMarketedMemory(1024ULL * 1024 * 1024), @"1 GB", "an exact 1 GB");
+  PASS(AboutPiMarketedMemory(3000ULL * 1024 * 1024) == nil, "no size is within reach of 3000 MB");
+  END_SET("the Raspberry Pi")
+
   START_SET("the virtual machine")
   PASS_EQUAL(AboutHypervisorName(@"KVMKVMKVM"), @"KVM",
              "KVM (and Firecracker on it) signs as KVMKVMKVM");

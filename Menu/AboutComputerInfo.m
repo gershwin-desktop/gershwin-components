@@ -129,6 +129,118 @@ NSString *AboutProcessorFromCompatible(NSString *compatible)
     return nil;
 }
 
+NSString *AboutCoreFromCPUPart(NSString *implementer, NSString *part)
+{
+    if (![[Trimmed(implementer) lowercaseString] isEqualToString:@"0x41"]) {
+        return nil;
+    }
+    NSDictionary *cores = @{
+        @"0xb76": @"ARM1176", @"0xc07": @"Cortex-A7", @"0xc0f": @"Cortex-A15",
+        @"0xd01": @"Cortex-A32", @"0xd03": @"Cortex-A53", @"0xd04": @"Cortex-A35",
+        @"0xd05": @"Cortex-A55", @"0xd07": @"Cortex-A57", @"0xd08": @"Cortex-A72",
+        @"0xd09": @"Cortex-A73", @"0xd0a": @"Cortex-A75", @"0xd0b": @"Cortex-A76",
+        @"0xd0c": @"Neoverse N1", @"0xd0d": @"Cortex-A77", @"0xd41": @"Cortex-A78",
+        @"0xd44": @"Cortex-X1", @"0xd46": @"Cortex-A510", @"0xd47": @"Cortex-A710"
+    };
+    return cores[[Trimmed(part) lowercaseString]];
+}
+
+NSString *AboutCoreFromModel(NSString *model)
+{
+    NSString *text = Trimmed(model);
+    if (![text hasPrefix:@"ARM "]) {
+        return nil;
+    }
+    text = [text substringFromIndex:4];
+    /* The trailing "r4p1" is the core's revision, not its name. */
+    NSRange revision = [text rangeOfString:@" r[0-9]+p[0-9]+$"
+                                   options:NSRegularExpressionSearch];
+    if (revision.location != NSNotFound) {
+        text = [text substringToIndex:revision.location];
+    }
+    return Trimmed(text);
+}
+
+NSString *AboutProcessorDescription(NSString *soc, NSString *core, NSUInteger cores)
+{
+    NSString *cluster = nil;
+    if (core) {
+        cluster = [NSString stringWithFormat:@"%lu-core %@", (unsigned long)cores, core];
+    } else if (soc) {
+        cluster = [NSString stringWithFormat:@"%lu-core", (unsigned long)cores];
+    }
+    if (soc && cluster) {
+        return [NSString stringWithFormat:@"%@, %@", soc, cluster];
+    }
+    return soc ?: cluster;
+}
+
+NSString *AboutCPUInfoRevision(NSString *cpuinfo)
+{
+    return CPUInfoValue(cpuinfo, @"Revision");
+}
+
+NSString *const AboutPiTypeKey = @"Type";
+NSString *const AboutPiMemoryKey = @"Memory";
+NSString *const AboutPiManufacturerKey = @"Manufacturer";
+NSString *const AboutPiRevisionKey = @"Revision";
+
+NSDictionary *AboutPiBoardFromRevision(NSString *revision)
+{
+    NSString *text = Trimmed(revision);
+    if (text == nil) {
+        return nil;
+    }
+    unsigned int code = 0;
+    if (![[NSScanner scannerWithString:text] scanHexInt:&code]) {
+        return nil;
+    }
+    /* Bit 23 marks the scheme with fields; older codes are a plain list
+     * of boards this does not carry. */
+    if (!(code & (1u << 23))) {
+        return nil;
+    }
+    NSDictionary *types = @{
+        @0x00: @"Raspberry Pi Model A", @0x01: @"Raspberry Pi Model B",
+        @0x02: @"Raspberry Pi Model A+", @0x03: @"Raspberry Pi Model B+",
+        @0x04: @"Raspberry Pi 2 Model B", @0x06: @"Raspberry Pi Compute Module",
+        @0x08: @"Raspberry Pi 3 Model B", @0x09: @"Raspberry Pi Zero",
+        @0x0a: @"Raspberry Pi Compute Module 3", @0x0c: @"Raspberry Pi Zero W",
+        @0x0d: @"Raspberry Pi 3 Model B+", @0x0e: @"Raspberry Pi 3 Model A+",
+        @0x10: @"Raspberry Pi Compute Module 3+", @0x11: @"Raspberry Pi 4 Model B",
+        @0x12: @"Raspberry Pi Zero 2 W", @0x13: @"Raspberry Pi 400",
+        @0x14: @"Raspberry Pi Compute Module 4", @0x15: @"Raspberry Pi Compute Module 4S",
+        @0x17: @"Raspberry Pi 5", @0x18: @"Raspberry Pi Compute Module 5",
+        @0x19: @"Raspberry Pi 500", @0x1a: @"Raspberry Pi Compute Module 5 Lite"
+    };
+    NSArray *makers = @[@"Sony UK", @"Egoman", @"Embest", @"Sony Japan", @"Embest", @"Stadium"];
+    NSArray *sizes = @[@"256 MB", @"512 MB", @"1 GB", @"2 GB", @"4 GB", @"8 GB", @"16 GB"];
+    NSString *type = types[@((code >> 4) & 0xff)];
+    NSUInteger maker = (code >> 16) & 0xf;
+    NSUInteger size = (code >> 20) & 0x7;
+    if (type == nil || maker >= [makers count] || size >= [sizes count]) {
+        return nil;
+    }
+    return @{
+        AboutPiTypeKey: type,
+        AboutPiMemoryKey: sizes[size],
+        AboutPiManufacturerKey: makers[maker],
+        AboutPiRevisionKey: [NSString stringWithFormat:@"1.%u", code & 0xf]
+    };
+}
+
+NSString *AboutPiMarketedMemory(unsigned long long bytes)
+{
+    unsigned long long mb = bytes / (1024 * 1024);
+    for (unsigned long long gb = 1; gb <= 16; gb *= 2) {
+        /* Firmware and the GPU keep back less than a sixteenth. */
+        if (mb <= gb * 1024 && mb >= gb * 1024 * 15 / 16) {
+            return [NSString stringWithFormat:@"%llu GB", gb];
+        }
+    }
+    return nil;
+}
+
 NSString *AboutDisplayServerName(NSString *vendor, int release)
 {
     NSString *name = vendor ?: @"Unknown";
@@ -391,13 +503,21 @@ NSDictionary *AboutComputerCurrentInfo(void)
     NSString *manufacturer = nil;
     NSString *processor = nil;
     NSString *serial = nil;
+    NSString *soc = nil;
+    NSString *core = nil;
+    NSString *memory = nil;
+    NSUInteger cores = [[NSProcessInfo processInfo] processorCount];
 #ifdef __linux__
+    NSString *cpuinfo = FileText(@"/proc/cpuinfo");
     if (!IsX86(machine)
         && [[NSFileManager defaultManager] fileExistsAtPath:@"/sys/firmware/devicetree/base"]) {
         product = Trimmed(FileText(@"/sys/firmware/devicetree/base/model"));
-        processor = AboutProcessorFromCompatible(
+        soc = AboutProcessorFromCompatible(
             FileText(@"/sys/firmware/devicetree/base/compatible"));
+        core = AboutCoreFromCPUPart(CPUInfoValue(cpuinfo, @"CPU implementer"),
+                                    CPUInfoValue(cpuinfo, @"CPU part"));
         serial = AboutUsableSerial(FileText(@"/sys/firmware/devicetree/base/serial-number"));
+        memory = AboutPiBoardFromRevision(AboutCPUInfoRevision(cpuinfo))[AboutPiMemoryKey];
     } else {
         /* Readable by root only on most systems; About This Computer
          * then asks for it with AboutSerialNumberRootCommand. */
@@ -406,21 +526,33 @@ NSDictionary *AboutComputerCurrentInfo(void)
         productVersion = SMBIOSValue(@"product_version", nil, nil);
         manufacturer = SMBIOSValue(@"sys_vendor", nil, nil);
     }
+    processor = AboutProcessorDescription(soc, core, cores);
     if (processor == nil) {
-        processor = AboutCPUInfoModelName(FileText(@"/proc/cpuinfo"));
+        processor = AboutCPUInfoModelName(cpuinfo);
     }
     if (serial == nil) {
-        serial = AboutUsableSerial(AboutCPUInfoSerial(FileText(@"/proc/cpuinfo")));
+        serial = AboutUsableSerial(AboutCPUInfoSerial(cpuinfo));
     }
 #else
-    serial = AboutUsableSerial(SMBIOSValue(nil, @"hw.serialno", @"smbios.system.serial"));
-    if (!IsX86(machine)) {
-        product = RunTool(@"sysctl", @[@"-n", @"hw.model"]);
-        processor = AboutProcessorFromCompatible(RunTool(@"sysctl", @[@"-n", @"hw.compatible"]));
+    NSString *fdtModel = IsX86(machine) ? nil : RunTool(@"sysctl", @[@"-n", @"hw.fdt.model"]);
+    if (fdtModel) {
+        /* FreeBSD and NextBSD on a device tree: hw.model is the core there. */
+        product = fdtModel;
+        soc = AboutProcessorFromCompatible(
+            RunTool(@"sysctl", @[@"-n", @"hw.fdt.compatible"]));
+        core = AboutCoreFromModel(RunTool(@"sysctl", @[@"-n", @"hw.model"]));
+        serial = AboutUsableSerial(RunTool(@"sysctl", @[@"-n", @"hw.fdt.serial-number"]));
     } else {
+        serial = AboutUsableSerial(SMBIOSValue(nil, @"hw.serialno", @"smbios.system.serial"));
+#ifdef __OpenBSD__
+        product = SMBIOSValue(nil, @"hw.product", nil);
+        manufacturer = SMBIOSValue(nil, @"hw.vendor", nil);
+#else
         product = SMBIOSValue(nil, @"hw.smbios.product", @"smbios.system.product");
         manufacturer = SMBIOSValue(nil, @"hw.smbios.maker", @"smbios.system.maker");
+#endif
     }
+    processor = AboutProcessorDescription(soc, core, cores);
     if (processor == nil) {
         processor = RunTool(@"sysctl", @[@"-n", @"hw.model"]);
     }
@@ -431,6 +563,9 @@ NSDictionary *AboutComputerCurrentInfo(void)
     }
     if ([product hasPrefix:@"Raspberry Pi"]) {
         manufacturer = @"Raspberry Pi Ltd";
+        if (memory == nil) {
+            memory = AboutPiMarketedMemory([[NSProcessInfo processInfo] physicalMemory]);
+        }
     }
     if (product == nil) {
         BOOL isVirtual = NO;
@@ -451,7 +586,7 @@ NSDictionary *AboutComputerCurrentInfo(void)
     info[AboutModelKey] = productVersion ?: @"Unknown";
     info[AboutModelNumberKey] = product ?: @"Unknown";
     info[AboutProcessorKey] = processor ?: @"Unknown";
-    info[AboutMemoryKey] = AboutMemoryDescription(
+    info[AboutMemoryKey] = memory ?: AboutMemoryDescription(
         [[NSProcessInfo processInfo] physicalMemory]) ?: @"Unknown";
     info[AboutOSKey] = AboutOSDescription(AboutParseOSRelease(osRelease), sysname);
     info[AboutKernelKey] = kernel;

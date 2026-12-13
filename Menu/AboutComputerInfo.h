@@ -40,6 +40,34 @@ NSString *AboutSudoPath(void);
  * compatible list ("raspberrypi,5-model-b\0brcm,bcm2712"), or nil. */
 NSString *AboutProcessorFromCompatible(NSString *compatible);
 
+/* "Cortex-A76" from the "CPU part" of /proc/cpuinfo ("0xd0b") for ARM
+ * cores (implementer "0x41"), or nil for a core this does not know. */
+NSString *AboutCoreFromCPUPart(NSString *implementer, NSString *part);
+
+/* "Cortex-A76" from a BSD's hw.model ("ARM Cortex-A76 r4p1"), or nil when
+ * it names no ARM core. */
+NSString *AboutCoreFromModel(NSString *model);
+
+/* "Broadcom BCM2712, 4-core Cortex-A76"; the core, or the chip, may be
+ * nil; nil when both are. */
+NSString *AboutProcessorDescription(NSString *soc, NSString *core, NSUInteger cores);
+
+/* The "Revision" line of /proc/cpuinfo (Raspberry Pi), or nil. */
+NSString *AboutCPUInfoRevision(NSString *cpuinfo);
+
+/* A Raspberry Pi board revision code ("d04190") taken apart, under the
+ * keys below; nil for an old-style code or one with unknown fields. */
+NSDictionary *AboutPiBoardFromRevision(NSString *revision);
+extern NSString *const AboutPiTypeKey;          /* "Raspberry Pi 500" */
+extern NSString *const AboutPiMemoryKey;        /* "8 GB" */
+extern NSString *const AboutPiManufacturerKey;  /* "Sony UK" */
+extern NSString *const AboutPiRevisionKey;      /* "1.0" */
+
+/* The size a Raspberry Pi is sold with ("8 GB") from the memory the
+ * system reports ("8159 MB"): boards carry power-of-two sizes and the
+ * firmware keeps some back. nil when no such size is within reach. */
+NSString *AboutPiMarketedMemory(unsigned long long bytes);
+
 /* "X.Org 12101004" or "XLibre 250000" from the X server's vendor string
  * and release; other vendors are named as they call themselves. */
 NSString *AboutDisplayServerName(NSString *vendor, int release);
