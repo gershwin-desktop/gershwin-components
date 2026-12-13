@@ -285,11 +285,12 @@
 
   // The header may be reachable via a -I subdirectory flag even though its
   // canonical path does not exist, e.g. "#include <gphoto2.h>" with
-  // -I/usr/include/gphoto2.  Treat any file with the same basename anywhere
-  // under the include prefix as installed.
-  NSString *basename = [includeName lastPathComponent];
-  BOOL found = [[self _installedBasenamesForDistro:distro] containsObject:basename];
-  NSLog(@"GWHeaderDatabase <- isHeaderInstalled: %@ / %@ -> %d (%@ via basename)",
+  // -I/usr/include/gphoto2.  Treat a file whose path under the include prefix
+  // ends with the whole include name as installed.  The directories the
+  // include names must match too: avahi-client/client.h does not provide
+  // mpd/client.h.
+  BOOL found = [[self _installedBasenamesForDistro:distro] containsObject:includeName];
+  NSLog(@"GWHeaderDatabase <- isHeaderInstalled: %@ / %@ -> %d (%@ via path ending)",
         includeName, distro, found, installedPath);
   return found;
 }
@@ -378,7 +379,7 @@
   if (prefix)
     {
       NSString *root = [@"/" stringByAppendingString:prefix];
-      [self _collectHeaderBasenamesAtPath:root into:basenames];
+      [self _collectHeaderPathEndingsAtPath:root relative:@"" into:basenames];
     }
   _installedBasenames[distro] = basenames;
   return basenames;
@@ -391,8 +392,11 @@
   [_installedBasenames removeAllObjects];
 }
 
-- (void)_collectHeaderBasenamesAtPath:(NSString *)path
-                                 into:(NSMutableSet *)basenames
+// Collects every ending of every file path below path: for
+// "avahi-client/client.h" both "client.h" and "avahi-client/client.h".
+- (void)_collectHeaderPathEndingsAtPath:(NSString *)path
+                               relative:(NSString *)relative
+                                   into:(NSMutableSet *)endings
 {
   NSArray *contents = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:path
                                                                           error:NULL];
@@ -411,11 +415,22 @@
             attributesOfItemAtPath:child error:NULL];
           if (attrs && [attrs fileType] == NSFileTypeSymbolicLink)
             continue;
-          [self _collectHeaderBasenamesAtPath:child into:basenames];
+          [self _collectHeaderPathEndingsAtPath:child
+                                       relative:[relative stringByAppendingPathComponent:name]
+                                           into:endings];
         }
       else
         {
-          [basenames addObject:name];
+          NSString *ending = name;
+          [endings addObject:ending];
+          NSArray *dirs = [relative pathComponents];
+          for (NSInteger d = (NSInteger)[dirs count] - 1; d >= 0; d--)
+            {
+              if ([dirs[d] isEqualToString:@"/"] || [dirs[d] length] == 0)
+                continue;
+              ending = [dirs[d] stringByAppendingPathComponent:ending];
+              [endings addObject:ending];
+            }
         }
     }
 }
