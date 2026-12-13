@@ -112,7 +112,10 @@ MAIN_BEGIN ("t_Sasl")
   c = N (); wc_send_line (c, "AUTH EXTERNAL 123"); l = L (c, 3000);
   T (starts (l, "ERROR") || starts (l, "REJECTED"), "odd-length hex is refused (%s)", l); T (can_login (c), "login after odd hex"); wc_close (c);
   c = N (); wc_send_line (c, "AUTH EXTERNAL 30"); l = L (c, 3000);
-  T (starts (l, "REJECTED"), "uid 0 given when we are not 0: REJECTED (%s)", l); wc_close (c);
+  /* root may claim any uid, its own included, so only a user is refused here */
+  if (getuid () == 0) { T (is_ok_line (l), "uid 0 given when we are 0: OK (%s)", l); }
+  else { T (starts (l, "REJECTED"), "uid 0 given when we are not 0: REJECTED (%s)", l); }
+  wc_close (c);
   c = N (); wc_send_line (c, "AUTH EXTERNAL"); L (c, 3000); wc_send_line (c, "ERROR"); l = L (c, 3000);
   T (starts (l, "REJECTED"), "client ERROR in the DATA phase: REJECTED (%s)", l); T (can_login (c), "login after client ERROR"); wc_close (c);
 

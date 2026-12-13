@@ -282,25 +282,28 @@ static void auth_ok(mb_conn *c)
     say(c, "OK %s\r\n", mb_bus_id(c->bus));
 }
 
-static bool external_identity_ok(mb_conn *c, const char *id, int idlen)
+/* The claimed identity is a decimal uid; it must be the one the kernel saw,
+ * or the peer is root (which may claim any identity). The claim is only
+ * returned in *uid: the connection keeps the kernel's uid until the claim is
+ * admitted, so a refused claim does not spoil the next attempt. */
+static bool external_identity_ok(mb_conn *c, const char *id, int idlen, uint32_t *uid)
 {
-    if (idlen == 0) return c->have_uid;
-    /* the claimed identity is a decimal uid; it must be the one the kernel saw,
-     * or the peer is root (which may claim any identity) */
+    if (!c->have_uid) return false;
+    *uid = c->uid;
+    if (idlen == 0) return true;
     char *end;
     unsigned long v = strtoul(id, &end, 10);
     if (*end || end == id) return false;
-    if (!c->have_uid) return false;
     if (v != c->uid && c->uid != 0) return false;
-    c->uid = (uint32_t)v;
+    *uid = (uint32_t)v;
     return true;
 }
 
 /* The session bus belongs to one user; the system bus is open to all. */
-static bool admitted(mb_conn *c)
+static bool admitted(mb_conn *c, uint32_t uid)
 {
-    if (c->bus->system || c->uid == c->bus->my_uid || c->uid == 0) return true;
-    mb_log(0, "rejected uid %u on the session bus of uid %u", c->uid, c->bus->my_uid);
+    if (c->bus->system || uid == c->bus->my_uid || uid == 0) return true;
+    mb_log(0, "rejected uid %u on the session bus of uid %u", uid, c->bus->my_uid);
     return false;
 }
 
@@ -312,7 +315,9 @@ static void external_response(mb_conn *c, const char *hex)
     for (size_t i = 0; i < hl; i++)
         if (hexval((unsigned char)hex[i]) < 0) { say(c, "ERROR \"Invalid hex encoding\"\r\n"); return; }
     int idl = unhex(hex, hl, id, sizeof id);
-    if (idl < 0 || !external_identity_ok(c, id, idl) || !admitted(c)) { reject(c); return; }
+    uint32_t uid;
+    if (idl < 0 || !external_identity_ok(c, id, idl, &uid) || !admitted(c, uid)) { reject(c); return; }
+    c->uid = uid;
     auth_ok(c);
 }
 
