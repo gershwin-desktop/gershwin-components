@@ -33,7 +33,7 @@ NSDate *ABNow(void)
 
 static NSError *record_error(NSInteger code, NSString *property)
 {
-	NSDictionary *info = @{ NSLocalizedDescriptionKey: [NSString stringWithFormat: @"The value of %@ cannot be set.", property] };
+	NSDictionary *info = @{ NSLocalizedDescriptionKey: [NSString stringWithFormat: ABLocalized(@"The value of %@ cannot be set."), property] };
 	return [NSError errorWithDomain: ABAddressBookErrorDomain code: code userInfo: info];
 }
 

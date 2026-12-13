@@ -4,6 +4,7 @@
  */
 
 #import <AddressBook/ABGlobals.h>
+#import "ABPrivate.h"
 
 /* Properties */
 NSString * const kABAIMInstantProperty = @"AIMInstant";
@@ -139,22 +140,32 @@ NSString *ABLocalizedPropertyOrLabel(NSString *propertyOrLabel)
 	static NSDictionary *titles;
 	if (titles == nil) {
 		titles = @{
-			kABFirstNameProperty: @"First", kABLastNameProperty: @"Last", kABMiddleNameProperty: @"Middle",
-			kABFirstNamePhoneticProperty: @"Phonetic First", kABLastNamePhoneticProperty: @"Phonetic Last",
-			kABMiddleNamePhoneticProperty: @"Phonetic Middle", kABNicknameProperty: @"Nickname",
-			kABMaidenNameProperty: @"Maiden Name", kABTitleProperty: @"Title", kABSuffixProperty: @"Suffix",
-			kABOrganizationProperty: @"Company", kABDepartmentProperty: @"Department", kABJobTitleProperty: @"Job Title",
-			kABBirthdayProperty: @"Birthday", kABBirthdayComponentsProperty: @"Birthday",
-			kABEmailProperty: @"Email", kABPhoneProperty: @"Phone", kABAddressProperty: @"Address",
-			kABURLsProperty: @"URL", kABHomePageProperty: @"Home Page", kABNoteProperty: @"Note",
-			kABInstantMessageProperty: @"Instant Message", kABAIMInstantProperty: @"AIM",
-			kABJabberInstantProperty: @"Jabber", kABMSNInstantProperty: @"MSN", kABYahooInstantProperty: @"Yahoo",
-			kABICQInstantProperty: @"ICQ", kABSocialProfileProperty: @"Profile", kABRelatedNamesProperty: @"Related Name",
-			kABOtherDatesProperty: @"Date", kABOtherDateComponentsProperty: @"Date", kABCalendarURIsProperty: @"Calendar",
-			kABGroupNameProperty: @"Group Name", kABCreationDateProperty: @"Created", kABModificationDateProperty: @"Modified",
-			kABAddressStreetKey: @"Street", kABAddressCityKey: @"City", kABAddressStateKey: @"State",
-			kABAddressZIPKey: @"ZIP", kABAddressCountryKey: @"Country", kABAddressCountryCodeKey: @"Country Code",
-			kABPhoneiPhoneLabel: @"iPhone", kABMobileMeLabel: @"MobileMe", kABHomePageLabel: @"home page"
+			kABFirstNameProperty: ABLocalized(@"First"), kABLastNameProperty: ABLocalized(@"Last"), kABMiddleNameProperty: ABLocalized(@"Middle"),
+			kABFirstNamePhoneticProperty: ABLocalized(@"Phonetic First"), kABLastNamePhoneticProperty: ABLocalized(@"Phonetic Last"),
+			kABMiddleNamePhoneticProperty: ABLocalized(@"Phonetic Middle"), kABNicknameProperty: ABLocalized(@"Nickname"),
+			kABMaidenNameProperty: ABLocalized(@"Maiden Name"), kABTitleProperty: ABLocalized(@"Title"), kABSuffixProperty: ABLocalized(@"Suffix"),
+			kABOrganizationProperty: ABLocalized(@"Company"), kABDepartmentProperty: ABLocalized(@"Department"), kABJobTitleProperty: ABLocalized(@"Job Title"),
+			kABBirthdayProperty: ABLocalized(@"Birthday"), kABBirthdayComponentsProperty: ABLocalized(@"Birthday"),
+			kABEmailProperty: ABLocalized(@"Email"), kABPhoneProperty: ABLocalized(@"Phone"), kABAddressProperty: ABLocalized(@"Address"),
+			kABURLsProperty: ABLocalized(@"URL"), kABHomePageProperty: ABLocalized(@"Home Page"), kABNoteProperty: ABLocalized(@"Note"),
+			kABInstantMessageProperty: ABLocalized(@"Instant Message"), kABAIMInstantProperty: ABLocalized(@"AIM"),
+			kABJabberInstantProperty: ABLocalized(@"Jabber"), kABMSNInstantProperty: ABLocalized(@"MSN"), kABYahooInstantProperty: ABLocalized(@"Yahoo"),
+			kABICQInstantProperty: ABLocalized(@"ICQ"), kABSocialProfileProperty: ABLocalized(@"Profile"), kABRelatedNamesProperty: ABLocalized(@"Related Name"),
+			kABOtherDatesProperty: ABLocalized(@"Date"), kABOtherDateComponentsProperty: ABLocalized(@"Date"), kABCalendarURIsProperty: ABLocalized(@"Calendar"),
+			kABGroupNameProperty: ABLocalized(@"Group Name"), kABCreationDateProperty: ABLocalized(@"Created"), kABModificationDateProperty: ABLocalized(@"Modified"),
+			kABAddressStreetKey: ABLocalized(@"Street"), kABAddressCityKey: ABLocalized(@"City"), kABAddressStateKey: ABLocalized(@"State"),
+			kABAddressZIPKey: ABLocalized(@"ZIP"), kABAddressCountryKey: ABLocalized(@"Country"), kABAddressCountryCodeKey: ABLocalized(@"Country Code"),
+			kABPhoneiPhoneLabel: ABLocalized(@"iPhone"), kABMobileMeLabel: ABLocalized(@"MobileMe"), kABHomePageLabel: ABLocalized(@"home page"),
+			kABHomeLabel: ABLocalized(@"home"), kABWorkLabel: ABLocalized(@"work"), kABOtherLabel: ABLocalized(@"other"),
+			kABPhoneMainLabel: ABLocalized(@"main"), kABPhoneMobileLabel: ABLocalized(@"mobile"),
+			kABPhonePagerLabel: ABLocalized(@"pager"), kABPhoneHomeFAXLabel: ABLocalized(@"home fax"),
+			kABPhoneWorkFAXLabel: ABLocalized(@"work fax"), kABAnniversaryLabel: ABLocalized(@"anniversary"),
+			kABAssistantLabel: ABLocalized(@"assistant"), kABBrotherLabel: ABLocalized(@"brother"),
+			kABChildLabel: ABLocalized(@"child"), kABFatherLabel: ABLocalized(@"father"),
+			kABFriendLabel: ABLocalized(@"friend"), kABManagerLabel: ABLocalized(@"manager"),
+			kABMotherLabel: ABLocalized(@"mother"), kABParentLabel: ABLocalized(@"parent"),
+			kABPartnerLabel: ABLocalized(@"partner"), kABSisterLabel: ABLocalized(@"sister"),
+			kABSpouseLabel: ABLocalized(@"spouse")
 		};
 	}
 	if (propertyOrLabel == nil) {

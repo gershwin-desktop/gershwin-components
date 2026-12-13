@@ -1,0 +1,234 @@
+/* ABAddressBook.m:381 */
+"The folder %@ could not be made." = "The folder %@ could not be made.";
+
+/* ABAddressBook.m:435 */
+"Not every card could be written." = "Not every card could be written.";
+
+/* ABAddressBook.m:527 */
+"Only cards and groups go into an address book." = "Only cards and groups go into an address book.";
+
+/* ABAddressBook.m:533 */
+"The record is in an address book already." = "The record is in an address book already.";
+
+/* ABGlobals.m:143, ABPersonView.m:502 */
+"First" = "First";
+
+/* ABGlobals.m:143, ABPersonView.m:504 */
+"Last" = "Last";
+
+/* ABGlobals.m:143 */
+"Middle" = "Middle";
+
+/* ABGlobals.m:144 */
+"Phonetic First" = "Phonetic First";
+
+/* ABGlobals.m:144 */
+"Phonetic Last" = "Phonetic Last";
+
+/* ABGlobals.m:145 */
+"Phonetic Middle" = "Phonetic Middle";
+
+/* ABGlobals.m:145, ABPersonView.m:524 */
+"Nickname" = "Nickname";
+
+/* ABGlobals.m:146 */
+"Maiden Name" = "Maiden Name";
+
+/* ABGlobals.m:146 */
+"Title" = "Title";
+
+/* ABGlobals.m:146 */
+"Suffix" = "Suffix";
+
+/* ABGlobals.m:147, ABPersonView.m:512, ABPersonView.m:515 */
+"Company" = "Company";
+
+/* ABGlobals.m:147, ABPersonView.m:509 */
+"Department" = "Department";
+
+/* ABGlobals.m:147, ABPersonView.m:507 */
+"Job Title" = "Job Title";
+
+/* ABGlobals.m:148, ABGlobals.m:148, ABPersonView.m:700 */
+"Birthday" = "Birthday";
+
+/* ABGlobals.m:149 */
+"Email" = "Email";
+
+/* ABGlobals.m:149 */
+"Phone" = "Phone";
+
+/* ABGlobals.m:149 */
+"Address" = "Address";
+
+/* ABGlobals.m:150 */
+"URL" = "URL";
+
+/* ABGlobals.m:150 */
+"Home Page" = "Home Page";
+
+/* ABGlobals.m:150, ABPersonView.m:714 */
+"Note" = "Note";
+
+/* ABGlobals.m:151 */
+"Instant Message" = "Instant Message";
+
+/* ABGlobals.m:151 */
+"AIM" = "AIM";
+
+/* ABGlobals.m:152 */
+"Jabber" = "Jabber";
+
+/* ABGlobals.m:152 */
+"MSN" = "MSN";
+
+/* ABGlobals.m:152 */
+"Yahoo" = "Yahoo";
+
+/* ABGlobals.m:153 */
+"ICQ" = "ICQ";
+
+/* ABGlobals.m:153 */
+"Profile" = "Profile";
+
+/* ABGlobals.m:153 */
+"Related Name" = "Related Name";
+
+/* ABGlobals.m:154, ABGlobals.m:154, ABPersonView.m:672 */
+"Date" = "Date";
+
+/* ABGlobals.m:154 */
+"Calendar" = "Calendar";
+
+/* ABGlobals.m:155 */
+"Group Name" = "Group Name";
+
+/* ABGlobals.m:155 */
+"Created" = "Created";
+
+/* ABGlobals.m:155 */
+"Modified" = "Modified";
+
+/* ABGlobals.m:156, ABPersonView.m:630 */
+"Street" = "Street";
+
+/* ABGlobals.m:156, ABPersonView.m:633 */
+"City" = "City";
+
+/* ABGlobals.m:156, ABPersonView.m:635 */
+"State" = "State";
+
+/* ABGlobals.m:157 */
+"ZIP" = "ZIP";
+
+/* ABGlobals.m:157, ABPersonView.m:640 */
+"Country" = "Country";
+
+/* ABGlobals.m:157 */
+"Country Code" = "Country Code";
+
+/* ABGlobals.m:158 */
+"iPhone" = "iPhone";
+
+/* ABGlobals.m:158 */
+"MobileMe" = "MobileMe";
+
+/* ABGlobals.m:158 */
+"home page" = "home page";
+
+/* ABGlobals.m:159 */
+"home" = "home";
+
+/* ABGlobals.m:159 */
+"work" = "work";
+
+/* ABGlobals.m:159 */
+"other" = "other";
+
+/* ABGlobals.m:160 */
+"main" = "main";
+
+/* ABGlobals.m:160 */
+"mobile" = "mobile";
+
+/* ABGlobals.m:161 */
+"pager" = "pager";
+
+/* ABGlobals.m:161 */
+"home fax" = "home fax";
+
+/* ABGlobals.m:162 */
+"work fax" = "work fax";
+
+/* ABGlobals.m:162 */
+"anniversary" = "anniversary";
+
+/* ABGlobals.m:163 */
+"assistant" = "assistant";
+
+/* ABGlobals.m:163 */
+"brother" = "brother";
+
+/* ABGlobals.m:164 */
+"child" = "child";
+
+/* ABGlobals.m:164 */
+"father" = "father";
+
+/* ABGlobals.m:165 */
+"friend" = "friend";
+
+/* ABGlobals.m:165 */
+"manager" = "manager";
+
+/* ABGlobals.m:166 */
+"mother" = "mother";
+
+/* ABGlobals.m:166 */
+"parent" = "parent";
+
+/* ABGlobals.m:167 */
+"partner" = "partner";
+
+/* ABGlobals.m:167 */
+"sister" = "sister";
+
+/* ABGlobals.m:168 */
+"spouse" = "spouse";
+
+/* ABPeoplePickerView.m:66 */
+"Search" = "Search";
+
+/* ABPeoplePickerView.m:72 */
+"Group" = "Group";
+
+/* ABPeoplePickerView.m:74, ABPersonView.m:646 */
+"Name" = "Name";
+
+/* ABPeoplePickerView.m:304 */
+"All" = "All";
+
+/* ABPerson.m:242 */
+"No Name" = "No Name";
+
+/* ABPersonView.m:372 */
+"No Card Selected" = "No Card Selected";
+
+/* ABPersonView.m:601 */
+"Add %@" = "Add %@";
+
+/* ABPersonView.m:981 */
+"Send Email" = "Send Email";
+
+/* ABPersonView.m:986 */
+"Large Type" = "Large Type";
+
+/* ABPersonView.m:992 */
+"Open URL" = "Open URL";
+
+/* ABPersonView.m:1015 */
+"Copy" = "Copy";
+
+/* ABRecord.m:36 */
+"The value of %@ cannot be set." = "The value of %@ cannot be set.";
+

@@ -1,0 +1,234 @@
+/* ABAddressBook.m:381 */
+"The folder %@ could not be made." = "\U30D5\U30A9\U30EB\U30C0%@\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ABAddressBook.m:435 */
+"Not every card could be written." = "\U4E00\U90E8\U306E\U30AB\U30FC\U30C9\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ABAddressBook.m:527 */
+"Only cards and groups go into an address book." = "\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U306B\U5165\U308C\U3089\U308C\U308B\U306E\U306F\U30AB\U30FC\U30C9\U3068\U30B0\U30EB\U30FC\U30D7\U3060\U3051\U3067\U3059\U3002";
+
+/* ABAddressBook.m:533 */
+"The record is in an address book already." = "\U3053\U306E\U30EC\U30B3\U30FC\U30C9\U306F\U3059\U3067\U306B\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U306B\U3042\U308A\U307E\U3059\U3002";
+
+/* ABGlobals.m:143, ABPersonView.m:502 */
+"First" = "\U540D";
+
+/* ABGlobals.m:143, ABPersonView.m:504 */
+"Last" = "\U59D3";
+
+/* ABGlobals.m:143 */
+"Middle" = "\U30DF\U30C9\U30EB\U30CD\U30FC\U30E0";
+
+/* ABGlobals.m:144 */
+"Phonetic First" = "\U540D\UFF08\U30D5\U30EA\U30AC\U30CA\UFF09";
+
+/* ABGlobals.m:144 */
+"Phonetic Last" = "\U59D3\UFF08\U30D5\U30EA\U30AC\U30CA\UFF09";
+
+/* ABGlobals.m:145 */
+"Phonetic Middle" = "\U30DF\U30C9\U30EB\U30CD\U30FC\U30E0\UFF08\U30D5\U30EA\U30AC\U30CA\UFF09";
+
+/* ABGlobals.m:145, ABPersonView.m:524 */
+"Nickname" = "\U30CB\U30C3\U30AF\U30CD\U30FC\U30E0";
+
+/* ABGlobals.m:146 */
+"Maiden Name" = "\U65E7\U59D3";
+
+/* ABGlobals.m:146 */
+"Title" = "\U30BF\U30A4\U30C8\U30EB";
+
+/* ABGlobals.m:146 */
+"Suffix" = "\U63A5\U5C3E\U8F9E";
+
+/* ABGlobals.m:147, ABPersonView.m:512, ABPersonView.m:515 */
+"Company" = "\U4F1A\U793E";
+
+/* ABGlobals.m:147, ABPersonView.m:509 */
+"Department" = "\U90E8\U7F72";
+
+/* ABGlobals.m:147, ABPersonView.m:507 */
+"Job Title" = "\U5F79\U8077";
+
+/* ABGlobals.m:148, ABGlobals.m:148, ABPersonView.m:700 */
+"Birthday" = "\U8A95\U751F\U65E5";
+
+/* ABGlobals.m:149 */
+"Email" = "\U30E1\U30FC\U30EB";
+
+/* ABGlobals.m:149 */
+"Phone" = "\U96FB\U8A71";
+
+/* ABGlobals.m:149 */
+"Address" = "\U4F4F\U6240";
+
+/* ABGlobals.m:150 */
+"URL" = "URL";
+
+/* ABGlobals.m:150 */
+"Home Page" = "\U30DB\U30FC\U30E0\U30DA\U30FC\U30B8";
+
+/* ABGlobals.m:150, ABPersonView.m:714 */
+"Note" = "\U30E1\U30E2";
+
+/* ABGlobals.m:151 */
+"Instant Message" = "\U30E1\U30C3\U30BB\U30FC\U30B8";
+
+/* ABGlobals.m:151 */
+"AIM" = "AIM";
+
+/* ABGlobals.m:152 */
+"Jabber" = "Jabber";
+
+/* ABGlobals.m:152 */
+"MSN" = "MSN";
+
+/* ABGlobals.m:152 */
+"Yahoo" = "Yahoo";
+
+/* ABGlobals.m:153 */
+"ICQ" = "ICQ";
+
+/* ABGlobals.m:153 */
+"Profile" = "\U30D7\U30ED\U30D5\U30A3\U30FC\U30EB";
+
+/* ABGlobals.m:153 */
+"Related Name" = "\U95A2\U4FC2";
+
+/* ABGlobals.m:154, ABGlobals.m:154, ABPersonView.m:672 */
+"Date" = "\U65E5\U4ED8";
+
+/* ABGlobals.m:154 */
+"Calendar" = "\U30AB\U30EC\U30F3\U30C0\U30FC";
+
+/* ABGlobals.m:155 */
+"Group Name" = "\U30B0\U30EB\U30FC\U30D7\U540D";
+
+/* ABGlobals.m:155 */
+"Created" = "\U4F5C\U6210\U65E5";
+
+/* ABGlobals.m:155 */
+"Modified" = "\U5909\U66F4\U65E5";
+
+/* ABGlobals.m:156, ABPersonView.m:630 */
+"Street" = "\U756A\U5730";
+
+/* ABGlobals.m:156, ABPersonView.m:633 */
+"City" = "\U5E02\U533A\U753A\U6751";
+
+/* ABGlobals.m:156, ABPersonView.m:635 */
+"State" = "\U90FD\U9053\U5E9C\U770C";
+
+/* ABGlobals.m:157 */
+"ZIP" = "\U90F5\U4FBF\U756A\U53F7";
+
+/* ABGlobals.m:157, ABPersonView.m:640 */
+"Country" = "\U56FD";
+
+/* ABGlobals.m:157 */
+"Country Code" = "\U56FD\U30B3\U30FC\U30C9";
+
+/* ABGlobals.m:158 */
+"iPhone" = "iPhone";
+
+/* ABGlobals.m:158 */
+"MobileMe" = "MobileMe";
+
+/* ABGlobals.m:158 */
+"home page" = "\U30DB\U30FC\U30E0\U30DA\U30FC\U30B8";
+
+/* ABGlobals.m:159 */
+"home" = "\U81EA\U5B85";
+
+/* ABGlobals.m:159 */
+"work" = "\U52E4\U52D9\U5148";
+
+/* ABGlobals.m:159 */
+"other" = "\U305D\U306E\U4ED6";
+
+/* ABGlobals.m:160 */
+"main" = "\U4EE3\U8868";
+
+/* ABGlobals.m:160 */
+"mobile" = "\U643A\U5E2F\U96FB\U8A71";
+
+/* ABGlobals.m:161 */
+"pager" = "\U30DD\U30B1\U30D9\U30EB";
+
+/* ABGlobals.m:161 */
+"home fax" = "\U81EA\U5B85FAX";
+
+/* ABGlobals.m:162 */
+"work fax" = "\U52E4\U52D9\U5148FAX";
+
+/* ABGlobals.m:162 */
+"anniversary" = "\U8A18\U5FF5\U65E5";
+
+/* ABGlobals.m:163 */
+"assistant" = "\U30A2\U30B7\U30B9\U30BF\U30F3\U30C8";
+
+/* ABGlobals.m:163 */
+"brother" = "\U5144\U5F1F";
+
+/* ABGlobals.m:164 */
+"child" = "\U5B50\U4F9B";
+
+/* ABGlobals.m:164 */
+"father" = "\U7236";
+
+/* ABGlobals.m:165 */
+"friend" = "\U53CB\U4EBA";
+
+/* ABGlobals.m:165 */
+"manager" = "\U4E0A\U53F8";
+
+/* ABGlobals.m:166 */
+"mother" = "\U6BCD";
+
+/* ABGlobals.m:166 */
+"parent" = "\U89AA";
+
+/* ABGlobals.m:167 */
+"partner" = "\U30D1\U30FC\U30C8\U30CA\U30FC";
+
+/* ABGlobals.m:167 */
+"sister" = "\U59C9\U59B9";
+
+/* ABGlobals.m:168 */
+"spouse" = "\U914D\U5076\U8005";
+
+/* ABPeoplePickerView.m:66 */
+"Search" = "\U691C\U7D22";
+
+/* ABPeoplePickerView.m:72 */
+"Group" = "\U30B0\U30EB\U30FC\U30D7";
+
+/* ABPeoplePickerView.m:74, ABPersonView.m:646 */
+"Name" = "\U540D\U524D";
+
+/* ABPeoplePickerView.m:304 */
+"All" = "\U3059\U3079\U3066";
+
+/* ABPerson.m:242 */
+"No Name" = "\U540D\U524D\U306A\U3057";
+
+/* ABPersonView.m:372 */
+"No Card Selected" = "\U30AB\U30FC\U30C9\U304C\U9078\U629E\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* ABPersonView.m:601 */
+"Add %@" = "%@\U3092\U8FFD\U52A0";
+
+/* ABPersonView.m:981 */
+"Send Email" = "\U30E1\U30FC\U30EB\U3092\U9001\U4FE1";
+
+/* ABPersonView.m:986 */
+"Large Type" = "\U62E1\U5927\U8868\U793A";
+
+/* ABPersonView.m:992 */
+"Open URL" = "URL\U3092\U958B\U304F";
+
+/* ABPersonView.m:1015 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ABRecord.m:36 */
+"The value of %@ cannot be set." = "%@\U306E\U5024\U3092\U8A2D\U5B9A\U3067\U304D\U307E\U305B\U3093\U3002";
+

@@ -369,7 +369,7 @@ static NSString *text_of_value(NSString *property, id value)
 	CGFloat width = MAX([self frame].size.width, 320);
 	CGFloat y = PAD;
 	if (_person == nil) {
-		NSTextField *none = [self labelWithText: @"No Card Selected" font: [NSFont systemFontOfSize: 13]
+		NSTextField *none = [self labelWithText: ABLocalized(@"No Card Selected") font: [NSFont systemFontOfSize: 13]
 			color: [NSColor disabledControlTextColor]];
 		[none setAlignment: NSCenterTextAlignment];
 		[none setFrame: NSMakeRect(0, 60, width, 20)];
@@ -499,20 +499,20 @@ static NSString *text_of_value(NSString *property, id value)
 	CGFloat x = PAD + IMAGE + 12, w = width - x - PAD, half = floor((w - GAP) / 2);
 	CGFloat ty = y;
 	[self fieldFor: kABFirstNameProperty index: NSNotFound key: nil text: [_person valueForProperty: kABFirstNameProperty]
-		placeholder: @"First" frame: NSMakeRect(x, ty, half, FIELD_H)];
+		placeholder: ABLocalized(@"First") frame: NSMakeRect(x, ty, half, FIELD_H)];
 	[self fieldFor: kABLastNameProperty index: NSNotFound key: nil text: [_person valueForProperty: kABLastNameProperty]
-		placeholder: @"Last" frame: NSMakeRect(x + half + GAP, ty, w - half - GAP, FIELD_H)];
+		placeholder: ABLocalized(@"Last") frame: NSMakeRect(x + half + GAP, ty, w - half - GAP, FIELD_H)];
 	ty += FIELD_H + 4;
 	[self fieldFor: kABJobTitleProperty index: NSNotFound key: nil text: [_person valueForProperty: kABJobTitleProperty]
-		placeholder: @"Job Title" frame: NSMakeRect(x, ty, half, FIELD_H)];
+		placeholder: ABLocalized(@"Job Title") frame: NSMakeRect(x, ty, half, FIELD_H)];
 	[self fieldFor: kABDepartmentProperty index: NSNotFound key: nil text: [_person valueForProperty: kABDepartmentProperty]
-		placeholder: @"Department" frame: NSMakeRect(x + half + GAP, ty, w - half - GAP, FIELD_H)];
+		placeholder: ABLocalized(@"Department") frame: NSMakeRect(x + half + GAP, ty, w - half - GAP, FIELD_H)];
 	ty += FIELD_H + 4;
 	[self fieldFor: kABOrganizationProperty index: NSNotFound key: nil text: [_person valueForProperty: kABOrganizationProperty]
-		placeholder: @"Company" frame: NSMakeRect(x, ty, half, FIELD_H)];
+		placeholder: ABLocalized(@"Company") frame: NSMakeRect(x, ty, half, FIELD_H)];
 	ABPVControl *company = [[ABPVControl alloc] initWithFrame: NSMakeRect(x + half + GAP, ty + 1, w - half - GAP, 19)];
 	[company setButtonType: NSSwitchButton];
-	[company setTitle: @"Company"];
+	[company setTitle: ABLocalized(@"Company")];
 	[company setFont: [NSFont systemFontOfSize: 12]];
 	[company setState: ([[_person valueForProperty: kABPersonFlags] integerValue] & kABShowAsMask) == kABShowAsCompany
 		? NSOnState : NSOffState];
@@ -521,7 +521,7 @@ static NSString *text_of_value(NSString *property, id value)
 	[self addSubview: company];
 	ty += FIELD_H + 4;
 	[self fieldFor: kABNicknameProperty index: NSNotFound key: nil text: [_person valueForProperty: kABNicknameProperty]
-		placeholder: @"Nickname" frame: NSMakeRect(x, ty, half, FIELD_H)];
+		placeholder: ABLocalized(@"Nickname") frame: NSMakeRect(x, ty, half, FIELD_H)];
 	ty += FIELD_H;
 	return MAX(y + IMAGE, ty);
 }
@@ -598,7 +598,7 @@ static NSString *text_of_value(NSString *property, id value)
 		[self addSubview: kind];
 		ABPVControl *add = [self smallButton: @"+" property: property index: NSNotFound
 			frame: NSMakeRect(x, y, BUTTON, BUTTON) action: @selector(addValue:)];
-		[add setToolTip: [NSString stringWithFormat: @"Add %@", ABLocalizedPropertyOrLabel(property)]];
+		[add setToolTip: [NSString stringWithFormat: ABLocalized(@"Add %@"), ABLocalizedPropertyOrLabel(property)]];
 		y += BUTTON + 8;
 	} else if (any) {
 		y += 6;
@@ -627,23 +627,23 @@ static NSString *text_of_value(NSString *property, id value)
 	if ([property isEqualToString: kABAddressProperty]) {
 		NSDictionary *a = [value isKindOfClass: [NSDictionary class]] ? value : @{};
 		CGFloat third = floor((w - 2 * GAP) / 3);
-		[self fieldFor: property index: i key: kABAddressStreetKey text: a[kABAddressStreetKey] placeholder: @"Street"
+		[self fieldFor: property index: i key: kABAddressStreetKey text: a[kABAddressStreetKey] placeholder: ABLocalized(@"Street")
 			frame: NSMakeRect(x, y, w, FIELD_H)];
 		y += FIELD_H + 3;
-		[self fieldFor: property index: i key: kABAddressCityKey text: a[kABAddressCityKey] placeholder: @"City"
+		[self fieldFor: property index: i key: kABAddressCityKey text: a[kABAddressCityKey] placeholder: ABLocalized(@"City")
 			frame: NSMakeRect(x, y, third, FIELD_H)];
-		[self fieldFor: property index: i key: kABAddressStateKey text: a[kABAddressStateKey] placeholder: @"State"
+		[self fieldFor: property index: i key: kABAddressStateKey text: a[kABAddressStateKey] placeholder: ABLocalized(@"State")
 			frame: NSMakeRect(x + third + GAP, y, third, FIELD_H)];
 		[self fieldFor: property index: i key: kABAddressZIPKey text: a[kABAddressZIPKey] placeholder: @"ZIP"
 			frame: NSMakeRect(x + 2 * (third + GAP), y, w - 2 * (third + GAP), FIELD_H)];
 		y += FIELD_H + 3;
-		[self fieldFor: property index: i key: kABAddressCountryKey text: a[kABAddressCountryKey] placeholder: @"Country"
+		[self fieldFor: property index: i key: kABAddressCountryKey text: a[kABAddressCountryKey] placeholder: ABLocalized(@"Country")
 			frame: NSMakeRect(x, y, third * 2 + GAP, FIELD_H)];
 	} else if ([property isEqualToString: kABInstantMessageProperty]) {
 		NSDictionary *d = [value isKindOfClass: [NSDictionary class]] ? value : @{};
 		CGFloat pw = 110;
 		[self fieldFor: property index: i key: kABInstantMessageUsernameKey text: d[kABInstantMessageUsernameKey]
-			placeholder: @"Name" frame: NSMakeRect(x, y, w - pw - GAP, FIELD_H)];
+			placeholder: ABLocalized(@"Name") frame: NSMakeRect(x, y, w - pw - GAP, FIELD_H)];
 		ABPVPopUp *service = [[ABPVPopUp alloc] initWithFrame: NSMakeRect(x + w - pw, y - 1, pw, FIELD_H + 2) pullsDown: NO];
 		service.property = property;
 		service.index = i;
@@ -669,7 +669,7 @@ static NSString *text_of_value(NSString *property, id value)
 			placeholder: @"URL" frame: NSMakeRect(x, y, w, FIELD_H)];
 	} else if ([property isEqualToString: kABOtherDatesProperty]) {
 		[self fieldFor: property index: i key: nil text: [value isKindOfClass: [NSDate class]] ? text_of_value(property, value) : @""
-			placeholder: @"Date" frame: NSMakeRect(x, y, w, FIELD_H)];
+			placeholder: ABLocalized(@"Date") frame: NSMakeRect(x, y, w, FIELD_H)];
 	} else {
 		[self fieldFor: property index: i key: nil text: [value isKindOfClass: [NSString class]] ? value : @""
 			placeholder: ABLocalizedPropertyOrLabel(property) frame: NSMakeRect(x, y, w, FIELD_H)];
@@ -697,7 +697,7 @@ static NSString *text_of_value(NSString *property, id value)
 	if (_editing || bday != nil) {
 		[self addLabel: kABBirthdayProperty property: kABBirthdayProperty index: NSNotFound at: y + (_editing ? 2 : 0)];
 		if (_editing) {
-			[self fieldFor: kABBirthdayProperty index: NSNotFound key: nil text: bday placeholder: @"Birthday"
+			[self fieldFor: kABBirthdayProperty index: NSNotFound key: nil text: bday placeholder: ABLocalized(@"Birthday")
 				frame: NSMakeRect(x, y, MIN(w, 200), FIELD_H)];
 			y += FIELD_H + 8;
 		} else {
@@ -711,7 +711,7 @@ static NSString *text_of_value(NSString *property, id value)
 	if (_editing || [note length] > 0) {
 		[self addLabel: kABNoteProperty property: kABNoteProperty index: NSNotFound at: y + (_editing ? 2 : 0)];
 		if (_editing) {
-			ABPVField *f = [self fieldFor: kABNoteProperty index: NSNotFound key: nil text: note placeholder: @"Note"
+			ABPVField *f = [self fieldFor: kABNoteProperty index: NSNotFound key: nil text: note placeholder: ABLocalized(@"Note")
 				frame: NSMakeRect(x, y, w, 60)];
 			[[f cell] setWraps: YES];
 			[[f cell] setScrollable: NO];
@@ -978,18 +978,18 @@ static NSDate *date_from_text(NSString *text)
 	NSString *property = sender.property;
 
 	if ([property isEqualToString: kABEmailProperty]) {
-		NSMenuItem *i = (NSMenuItem *)[menu addItemWithTitle: @"Send Email" action: @selector(sendEmail:) keyEquivalent: @""];
+		NSMenuItem *i = (NSMenuItem *)[menu addItemWithTitle: ABLocalized(@"Send Email") action: @selector(sendEmail:) keyEquivalent: @""];
 		[i setRepresentedObject: value];
 		[i setTarget: self];
 	}
 	if ([property isEqualToString: kABPhoneProperty]) {
-		NSMenuItem *i = (NSMenuItem *)[menu addItemWithTitle: @"Large Type" action: @selector(largeType:) keyEquivalent: @""];
+		NSMenuItem *i = (NSMenuItem *)[menu addItemWithTitle: ABLocalized(@"Large Type") action: @selector(largeType:) keyEquivalent: @""];
 		[i setRepresentedObject: value];
 		[i setTarget: self];
 	}
 	if ([property isEqualToString: kABURLsProperty] || [property isEqualToString: kABSocialProfileProperty]) {
 		NSString *url = [value isKindOfClass: [NSDictionary class]] ? value[kABSocialProfileURLKey] : value;
-		NSMenuItem *i = (NSMenuItem *)[menu addItemWithTitle: @"Open URL" action: @selector(openURL:) keyEquivalent: @""];
+		NSMenuItem *i = (NSMenuItem *)[menu addItemWithTitle: ABLocalized(@"Open URL") action: @selector(openURL:) keyEquivalent: @""];
 		[i setRepresentedObject: url];
 		[i setTarget: self];
 	}
@@ -1012,7 +1012,7 @@ static NSDate *date_from_text(NSString *text)
 	if ([menu numberOfItems] > 0) {
 		[menu addItem: [NSMenuItem separatorItem]];
 	}
-	NSMenuItem *copy = (NSMenuItem *)[menu addItemWithTitle: @"Copy" action: @selector(copyValue:) keyEquivalent: @""];
+	NSMenuItem *copy = (NSMenuItem *)[menu addItemWithTitle: ABLocalized(@"Copy") action: @selector(copyValue:) keyEquivalent: @""];
 	[copy setRepresentedObject: text_of_value(property, value)];
 	[copy setTarget: self];
 	[menu setAutoenablesItems: NO];

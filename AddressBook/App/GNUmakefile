@@ -26,4 +26,7 @@ ADDITIONAL_OBJCFLAGS += -fobjc-arc -Wall -Wextra -Wno-unused-parameter
 # installed one in the system's Frameworks.
 ADDITIONAL_GUI_LIBS += -L$(FRAMEWORK_DIR)/AddressBook.framework -lAddressBook
 
+AddressBook_LANGUAGES = English Japanese
+AddressBook_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make

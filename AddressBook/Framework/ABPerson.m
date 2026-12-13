@@ -239,7 +239,7 @@ NSString *ABPersonDisplayName(ABPerson *person)
 	if ([mails count] > 0) {
 		return [mails valueAtIndex: 0];
 	}
-	return @"No Name";
+	return ABLocalized(@"No Name");
 }
 
 NSString *ABPersonSortName(ABPerson *person)
