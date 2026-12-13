@@ -63,6 +63,8 @@ install:: all
 		echo "Installing to $(DESTDIR)/usr/local/etc/rc.d/loginwindow (staged install)"; \
 		mkdir -p $(DESTDIR)/usr/local/etc/rc.d; \
 		install -m 555 loginwindow $(DESTDIR)/usr/local/etc/rc.d/loginwindow; \
+	elif [ -e /bin/nextbsd-version ]; then \
+		echo "NextBSD starts LoginWindow from launchd, which never reads rc.d; skipping service script."; \
 	elif [ -d "/usr/local/etc/rc.d" ]; then \
 		echo "Installing to /usr/local/etc/rc.d/loginwindow (FreeBSD rc.d)"; \
 		install -m 555 loginwindow /usr/local/etc/rc.d/loginwindow; \
