@@ -18,6 +18,7 @@
     // Dynamic library handle
     void *nmLibHandle;
     BOOL nmAvailable;
+    BOOL lastChangeCancelled;   // the last Enable/Disable's password dialog was cancelled
     
     // Cached data
     NSMutableArray *cachedInterfaces;

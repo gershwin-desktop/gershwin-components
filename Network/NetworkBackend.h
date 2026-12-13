@@ -17,6 +17,16 @@
    the pane is instantiated, and that must not spawn processes. */
 extern NSString *NetworkExecutablePath(NSString *name, NSArray *directories);
 
+/* The environment for a `sudo -A` task: this process's, with sudo's own
+   messages in English (LC_MESSAGES=C), so that NetworkSudoWasCancelled()
+   can recognize them. LC_ALL would override LC_MESSAGES, so its value moves
+   to LANG; the character set and the language of the password dialog stay
+   the user's. */
+extern NSDictionary *NetworkSudoEnvironment(void);
+
+/* Whether sudo's error output says the password dialog was cancelled. */
+extern BOOL NetworkSudoWasCancelled(NSString *errorOutput);
+
 // Network interface types
 typedef NS_ENUM(NSInteger, NetworkInterfaceType) {
     NetworkInterfaceTypeUnknown = 0,
@@ -44,6 +54,10 @@ typedef NS_ENUM(NSInteger, NetworkConnectionState) {
 // an NSNumber YES when the user cancelled the password dialog: nothing
 // failed, so there is nothing to report.
 #define NetworkBackendCancelledKey @"NetworkBackendCancelled"
+
+// In the same userInfo, the name of the interface whose Enable or Disable
+// the error belongs to, when it belongs to one.
+#define NetworkBackendInterfaceKey @"NetworkBackendInterface"
 
 // IP configuration methods
 typedef NS_ENUM(NSInteger, IPConfigMethod) {
@@ -269,6 +283,15 @@ typedef NS_ENUM(NSInteger, WLANSecurityType) {
 - (NSDictionary *)proxyConfiguration;
 - (BOOL)setProxyConfiguration:(NSDictionary *)config;
 
+// Enable/Disable that go on in the background (the BSD helper): YES when
+// enableInterface:/disableInterface: return before the change is made. Such
+// a backend tells the delegate networkBackend:didFinishChangeOfInterface:.
+- (BOOL)changesInterfacesInBackground;
+
+// After enableInterface:/disableInterface: returned NO: whether the user
+// cancelled the password dialog, so that nothing failed.
+- (BOOL)lastChangeWasCancelled;
+
 // Locations (network configurations, like on classic systems)
 - (NSArray *)locations;
 - (NSString *)currentLocation;
@@ -301,6 +324,11 @@ typedef NS_ENUM(NSInteger, WLANSecurityType) {
 
 // Called when an error occurs
 - (void)networkBackend:(id<NetworkBackend>)backend didEncounterError:(NSError *)error;
+
+// Called when an Enable or Disable that went on in the background is done
+// (see changesInterfacesInBackground). A failure or a cancel comes as an
+// error with NetworkBackendInterfaceKey instead.
+- (void)networkBackend:(id<NetworkBackend>)backend didFinishChangeOfInterface:(NSString *)name;
 
 // Called when a connection attempt completes
 - (void)networkBackend:(id<NetworkBackend>)backend 

@@ -110,6 +110,8 @@
     BOOL pendingChangeEnable;
     NSDate *pendingChangeUntil;
     NSTimer *pendingChangeTimer;
+    NSString *pendingChangeStart;   // the interface's state when it was asked for
+    BOOL pendingBackendDone;        // the backend has made the change (or never runs it in the background)
 }
 
 // View creation

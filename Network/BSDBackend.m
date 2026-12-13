@@ -261,6 +261,7 @@ static NSArray *ethernetPrefixes(void)
     NSTask *task = [[NSTask alloc] init];
     [task setLaunchPath:sudoPath];
     [task setArguments:sudoArgs];
+    [task setEnvironment:NetworkSudoEnvironment()];
 
     NSPipe *errPipe = [NSPipe pipe];
     NSPipe *outPipe = [NSPipe pipe];
@@ -273,7 +274,8 @@ static NSArray *ethernetPrefixes(void)
         NSDictionary *taskInfo = @{
             @"task": task,
             @"errPipe": errPipe,
-            @"outPipe": outPipe
+            @"outPipe": outPipe,
+            @"arguments": arguments
         };
 
         [NSThread detachNewThreadSelector:@selector(waitForTaskCompletion:)
@@ -300,8 +302,16 @@ static NSArray *ethernetPrefixes(void)
         NSTask *task = [taskInfo objectForKey:@"task"];
         NSPipe *errPipe = [taskInfo objectForKey:@"errPipe"];
         NSPipe *outPipe = [taskInfo objectForKey:@"outPipe"];
+        NSArray *arguments = [taskInfo objectForKey:@"arguments"];
+        /* An Enable or Disable: the pane waits for its end. */
+        NSString *changedInterface = nil;
 
         if (!task) { [pool release]; return; }
+        if ([arguments count] == 2
+            && ([[arguments objectAtIndex:0] isEqualToString:@"interface-enable"]
+                || [[arguments objectAtIndex:0] isEqualToString:@"interface-disable"])) {
+            changedInterface = [arguments objectAtIndex:1];
+        }
 
         [task waitUntilExit];
         int status = [task terminationStatus];
@@ -322,22 +332,30 @@ static NSArray *ethernetPrefixes(void)
             NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper stdout: %@", outStr);
         }
 
-        if (status != 0 && errStr
-            && [errStr rangeOfString:@"sudo: no password was provided"].location != NSNotFound) {
-            /* sudo -A says so when the askpass dialog was cancelled. */
+        if (status != 0 && NetworkSudoWasCancelled(errStr)) {
             NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper: password dialog cancelled");
-            [self performSelectorOnMainThread:@selector(reportCancel)
-                                   withObject:nil
+            [self performSelectorOnMainThread:@selector(reportCancelOfInterface:)
+                                   withObject:changedInterface
                                 waitUntilDone:NO];
         } else if (status != 0) {
             NSString *msg = (errStr && [errStr length] > 0) ? errStr :
                 NSLocalizedString(@"Operation failed", @"Helper error");
             NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper failed: %@", msg);
-            [self performSelectorOnMainThread:@selector(reportErrorWithMessage:)
-                                   withObject:msg
+            NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObject:msg
+                                                                           forKey:@"message"];
+            if (changedInterface) {
+                [info setObject:changedInterface forKey:@"interface"];
+            }
+            [self performSelectorOnMainThread:@selector(reportFailure:)
+                                   withObject:info
                                 waitUntilDone:NO];
         } else {
             NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper succeeded");
+            if (changedInterface) {
+                [self performSelectorOnMainThread:@selector(reportChangeFinished:)
+                                       withObject:changedInterface
+                                    waitUntilDone:NO];
+            }
         }
     } @catch (NSException *e) {
         NSDebugLLog(@"gwcomp", @"[Network] BSDBackend waitForTaskCompletion exception: %@", e);
@@ -358,14 +376,54 @@ static NSArray *ethernetPrefixes(void)
     }
 }
 
-- (void)reportCancel
+/* name: the interface of an Enable or Disable, or nil. */
+- (void)reportCancelOfInterface:(NSString *)name
 {
     if (delegate && [delegate respondsToSelector:
                      @selector(networkBackend:didEncounterError:)]) {
+        NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObject:@YES
+                                                                       forKey:NetworkBackendCancelledKey];
+        if (name) {
+            [info setObject:name forKey:NetworkBackendInterfaceKey];
+        }
         NSError *err = [NSError errorWithDomain:@"BSDBackendError" code:3
-                                       userInfo:@{NetworkBackendCancelledKey: @YES}];
+                                       userInfo:info];
         [delegate networkBackend:self didEncounterError:err];
     }
+}
+
+/* info: "message", and "interface" for an Enable or Disable. */
+- (void)reportFailure:(NSDictionary *)info
+{
+    NSString *message = [info objectForKey:@"message"];
+    NSString *name = [info objectForKey:@"interface"];
+
+    NSDebugLLog(@"gwcomp", @"[Network] BSDBackend error: %@", message);
+    if (delegate && [delegate respondsToSelector:
+                     @selector(networkBackend:didEncounterError:)]) {
+        NSMutableDictionary *userInfo = [NSMutableDictionary dictionaryWithObject:message
+                                                                           forKey:NSLocalizedDescriptionKey];
+        if (name) {
+            [userInfo setObject:name forKey:NetworkBackendInterfaceKey];
+        }
+        NSError *err = [NSError errorWithDomain:@"BSDBackendError" code:1
+                                       userInfo:userInfo];
+        [delegate networkBackend:self didEncounterError:err];
+    }
+}
+
+- (void)reportChangeFinished:(NSString *)name
+{
+    if (delegate && [delegate respondsToSelector:
+                     @selector(networkBackend:didFinishChangeOfInterface:)]) {
+        [delegate networkBackend:self didFinishChangeOfInterface:name];
+    }
+}
+
+/* The helper runs after enableInterface:/disableInterface: have returned. */
+- (BOOL)changesInterfacesInBackground
+{
+    return YES;
 }
 
 - (int)runPrivilegedCommand:(NSString *)path arguments:(NSArray *)args output:(NSString **)output
