@@ -19,11 +19,23 @@
    aggregates that would otherwise build a test subproject the desktop cannot
    satisfy (Apple's XCTest, for one). */
 @property (copy) NSArray *makeArgs;
+/* Git URLs of libraries the application needs that live in repositories of
+   their own.  They are cloned into Libraries/ inside the application's clone,
+   where the build compiles and installs them before the application, just as
+   it does for libraries a repository carries itself.  They are built in the
+   order listed, so a library comes after the ones it needs. */
+@property (copy) NSArray *libraries;
 
 + (NSArray *)loadCatalog;
 + (NSArray *)loadCatalogFromPath:(NSString *)catalogPath;
 + (NSString *)localCatalogPath;
 + (NSString *)catalogCachePath;
 + (NSString *)remoteCatalogURLString;
+
+/* Clones every entry of libraries into dir/Libraries and configures those
+   that need it.  Each line of progress goes to output, which may be nil.
+   Returns NO as soon as one clone fails. */
+- (BOOL)fetchLibrariesIntoDirectory:(NSString *)dir
+                             output:(void (^)(NSString *line))output;
 
 @end

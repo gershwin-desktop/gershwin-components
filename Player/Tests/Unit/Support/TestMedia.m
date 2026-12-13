@@ -77,6 +77,30 @@ NSString *TestMediaWriteSilentWAV(NSString *tag, NSTimeInterval seconds)
   return TestMediaWriteTaggedWAV(tag, seconds, nil);
 }
 
+NSString *TestMediaWriteY4M(NSString *tag, int width, int height,
+                            int frames, int rate)
+{
+  NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
+    [NSString stringWithFormat: @"%@-%d-%@.y4m", tag, (int)getpid(),
+      [[NSProcessInfo processInfo] globallyUniqueString]]];
+  NSMutableData *data = [NSMutableData data];
+  NSString *header = [NSString stringWithFormat:
+    @"YUV4MPEG2 W%d H%d F%d:1 Ip A1:1 C420jpeg\n", width, height, rate];
+  NSUInteger lumaSize = (NSUInteger)width * height;
+  NSUInteger chromaSize = (NSUInteger)((width + 1) / 2) * ((height + 1) / 2);
+  NSMutableData *picture = [NSMutableData dataWithLength: lumaSize + 2 * chromaSize];
+  memset([picture mutableBytes], 128, [picture length]);
+  int i;
+
+  [data appendData: [header dataUsingEncoding: NSASCIIStringEncoding]];
+  for (i = 0; i < frames; i++)
+    {
+      [data appendBytes: "FRAME\n" length: 6];
+      [data appendData: picture];
+    }
+  return [data writeToFile: path atomically: NO] ? path : nil;
+}
+
 NSString *TestMediaSilentServerURL(void)
 {
   static NSString *url;

@@ -292,3 +292,17 @@
 /* ./SystemActions.m:436 */
 "Failed to log out." = "\U30ED\U30B0\U30A2\U30A6\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
 
+/* About This Computer, in the Command menu */
+"About This Computer" = "\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306B\U3064\U3044\U3066";
+"Model" = "\U6A5F\U7A2E";
+"Processor" = "\U30D7\U30ED\U30BB\U30C3\U30B5";
+"Memory" = "\U30E1\U30E2\U30EA";
+"OS" = "OS";
+"Kernel" = "\U30AB\U30FC\U30CD\U30EB";
+"X11 Server" = "X11 \U30B5\U30FC\U30D0";
+"More Info..." = "\U8A73\U3057\U3044\U60C5\U5831\U2026";
+"Unknown" = "\U4E0D\U660E";
+"Virtual Machine" = "\U4EEE\U60F3\U30DE\U30B7\U30F3";
+"Startup Disk" = "\U8D77\U52D5\U30C7\U30A3\U30B9\U30AF";
+"%@ available of %@" = "\U7A7A\U304D %@\UFF08\U5168\U4F53 %@\UFF09";
+"Serial Number" = "\U30B7\U30EA\U30A2\U30EB\U756A\U53F7";

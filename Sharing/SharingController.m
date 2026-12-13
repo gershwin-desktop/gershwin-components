@@ -1265,11 +1265,29 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     });
 }
 
+/* The host name without a trailing ".local" (also "name.local."), so that
+   adding the domain does not give name.local.local. */
+static NSString *SharingHostWithoutLocalDomain(NSString *hostname)
+{
+    NSString *suffix = @".local";
+    NSString *name = hostname;
+
+    while ([name hasSuffix:@"."]) {
+        name = [name substringToIndex:[name length] - 1];
+    }
+    if ([name length] > [suffix length]
+        && [[name lowercaseString] hasSuffix:suffix]) {
+        name = [name substringToIndex:[name length] - [suffix length]];
+    }
+    return name;
+}
+
 /* Says how other computers find this one, in the user's terms: the
    discovery backend and the number of announced services are details. */
 - (void)showDiscoveryStatusForHostname:(NSString *)hostname
 {
     GSServiceDiscoveryManager *mgr = [self ensureServiceDiscoveryManager];
+    hostname = SharingHostWithoutLocalDomain(hostname);
     if (mgr != nil && [mgr isAvailable]) {
         if ([hostname length] > 0) {
             [mdnsStatusLabel setStringValue:[NSString stringWithFormat:
@@ -1318,7 +1336,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     // that work across the local network without knowing the IP.
     NSString *serviceAddress;
     if (mgr && [mgr isAvailable]) {
-        serviceAddress = [NSString stringWithFormat:@"%@.local", hostname];
+        serviceAddress = [NSString stringWithFormat:@"%@.local",
+            SharingHostWithoutLocalDomain(hostname)];
     } else {
         serviceAddress = [self getLocalIPAddress];
     }

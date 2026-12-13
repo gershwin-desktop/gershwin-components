@@ -23,6 +23,7 @@
 #import "ActionSearch.h"
 #import "SystemActions.h"
 #import "ForceQuitPanel.h"
+#import "AboutComputerPanel.h"
 #import "MenuProfiler.h"
 #import "MenuRunLoopModes.h"
 #import <X11/Xlib.h>
@@ -1208,6 +1209,13 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     [searchItem setKeyEquivalentModifierMask:NSCommandKeyMask];
     [searchItem setTarget:[ActionSearchController sharedController]];
     [sysMenu addItem:searchItem];
+    [sysMenu addItem:[NSMenuItem separatorItem]];
+
+    NSMenuItem *aboutItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"About This Computer", nil)
+                                                       action:@selector(showPanel:)
+                                                keyEquivalent:@""];
+    [aboutItem setTarget:[AboutComputerPanelController sharedController]];
+    [sysMenu addItem:aboutItem];
     [sysMenu addItem:[NSMenuItem separatorItem]];
 
     NSMenu *prefsSubmenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"System Preferences", nil)];

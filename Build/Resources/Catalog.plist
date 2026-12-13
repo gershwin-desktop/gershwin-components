@@ -264,6 +264,86 @@
 	</dict>
 	<dict>
 		<key>Name</key>
+		<string>Ink</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Write and format rich text documents in a small word processor</string>
+		<key>MakefilePath</key>
+		<string>gui/Ink/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Calculator</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Add, subtract, multiply, divide and take square roots on a basic calculator</string>
+		<key>MakefilePath</key>
+		<string>gui/Calculator/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Currency Converter</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Convert an amount of money at an exchange rate you enter</string>
+		<key>MakefilePath</key>
+		<string>gui/CurrencyConverter/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Finger</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Look up people and hosts with finger and whois, ping a host and trace the route to it</string>
+		<key>MakefilePath</key>
+		<string>gui/Finger/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>GFractal</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Draw the Mandelbrot set and other fractals, each in a window of its own</string>
+		<key>MakefilePath</key>
+		<string>gui/GFractal/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>MyGL</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Show a lit 3D model from several viewpoints at once</string>
+		<key>MakefilePath</key>
+		<string>gui/MyGL/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>PowerPaint</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Paint pictures with a brush, lines, shapes, an eraser and a paint bucket</string>
+		<key>MakefilePath</key>
+		<string>gui/PowerPaint/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Toolbar Example</string>
+		<key>GitURL</key>
+		<string>https://github.com/gnustep/tests-examples</string>
+		<key>Description</key>
+		<string>Try out window toolbars: their display and size modes, pop-up menus and sliders</string>
+		<key>MakefilePath</key>
+		<string>gui/ToolbarExample/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
 		<string>Thematic</string>
 		<key>GitURL</key>
 		<string>https://github.com/gnustep/apps-thematic</string>
@@ -402,301 +482,210 @@
 		<key>Name</key>
 		<string>Grr</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-grr</string>
 		<key>Description</key>
 		<string>Read news from RSS feeds</string>
-		<key>MakefilePath</key>
-		<string>user-apps/Grr/GNUmakefile</string>
+		<key>Libraries</key>
+		<array>
+			<string>https://github.com/nu-gap/libs-rsskit</string>
+		</array>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>AClock</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-aclock</string>
 		<key>Description</key>
 		<string>Show the time on an analog desktop clock</string>
-		<key>MakefilePath</key>
-		<string>user-apps/AClock/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>Cynthiune</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-cynthiune</string>
 		<key>Description</key>
 		<string>Play MP3, Ogg, FLAC, MOD and WMA music files</string>
-		<key>MakefilePath</key>
-		<string>user-apps/Cynthiune/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>FTP</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-ftp</string>
 		<key>Description</key>
 		<string>Transfer files to and from FTP servers</string>
-		<key>MakefilePath</key>
-		<string>user-apps/FTP/GNUmakefile</string>
-	</dict>
-	<dict>
-		<key>Name</key>
-		<string>FlexiSheet</string>
-		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
-		<key>Description</key>
-		<string>Work with tables and calculations in a spreadsheet</string>
-		<key>MakefilePath</key>
-		<string>user-apps/FlexiSheet/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>GSPdf</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-gspdf</string>
 		<key>Description</key>
 		<string>View PDF and PostScript documents</string>
-		<key>MakefilePath</key>
-		<string>user-apps/GSPdf/GNUmakefile</string>
-	</dict>
-	<dict>
-		<key>Name</key>
-		<string>Games (user)</string>
-		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
-		<key>Description</key>
-		<string>Play a collection of small games</string>
-		<key>MakefilePath</key>
-		<string>user-apps/Games/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>Graphos</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-graphos</string>
 		<key>Description</key>
 		<string>Draw vector illustrations and diagrams</string>
-		<key>MakefilePath</key>
-		<string>user-apps/Graphos/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>InnerSpace</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-innerspace</string>
 		<key>Description</key>
 		<string>Show screen savers and animated desktop backgrounds</string>
-		<key>MakefilePath</key>
-		<string>user-apps/InnerSpace/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>Jishyo</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-jishyo</string>
 		<key>Description</key>
 		<string>Look up words in a Japanese-English dictionary</string>
-		<key>MakefilePath</key>
-		<string>user-apps/Jishyo/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>LaternaMagica</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-laternamagica</string>
 		<key>Description</key>
 		<string>View images and show them as a slideshow</string>
-		<key>MakefilePath</key>
-		<string>user-apps/LaternaMagica/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>MPDCon</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-mpdcon</string>
 		<key>Description</key>
 		<string>Control the music playing on a Music Player Daemon (MPD) server</string>
-		<key>MakefilePath</key>
-		<string>user-apps/MPDCon/GNUmakefile</string>
-	</dict>
-	<dict>
-		<key>Name</key>
-		<string>PPC</string>
-		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
-		<key>Description</key>
-		<string>Build and show slide presentations</string>
-		<key>MakefilePath</key>
-		<string>user-apps/PPC/GNUmakefile</string>
+		<key>MakeArgs</key>
+		<array>
+			<string>ADDITIONAL_OBJCFLAGS=-Wno-error=incompatible-function-pointer-types</string>
+		</array>
+		<key>Libraries</key>
+		<array>
+			<string>https://github.com/gnustep/libs-performance</string>
+			<string>https://github.com/gnustep/libs-sqlclient</string>
+		</array>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>PictureFrame</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-pictureframe</string>
 		<key>Description</key>
 		<string>Show your photos as a digital picture frame</string>
-		<key>MakefilePath</key>
-		<string>user-apps/PictureFrame/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>RemoteDesk</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-remotedesk</string>
 		<key>Description</key>
 		<string>Control another computer's desktop over VNC</string>
-		<key>MakefilePath</key>
-		<string>user-apps/RemoteDesk/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>Stepulator</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-stepulator</string>
 		<key>Description</key>
 		<string>Do everyday math with a calculator</string>
-		<key>MakefilePath</key>
-		<string>user-apps/Stepulator/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>TalkSoup</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-talksoup</string>
 		<key>Description</key>
 		<string>Chat on IRC</string>
-		<key>MakefilePath</key>
-		<string>user-apps/TalkSoup/GNUmakefile</string>
-	</dict>
-	<dict>
-		<key>Name</key>
-		<string>Vespucci</string>
-		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
-		<key>Description</key>
-		<string>Browse the web</string>
-		<key>MakefilePath</key>
-		<string>user-apps/Vespucci/GNUmakefile</string>
+		<key>Libraries</key>
+		<array>
+			<string>https://github.com/nu-gap/libs-netclasses</string>
+		</array>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>Addresses</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-addresses</string>
 		<key>Description</key>
 		<string>Keep the names, addresses and phone numbers of your contacts</string>
-		<key>MakefilePath</key>
-		<string>system-apps/Addresses/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>AudioMixer</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-audiomixer</string>
 		<key>Description</key>
 		<string>Set the volume of each sound channel</string>
-		<key>MakefilePath</key>
-		<string>system-apps/AudioMixer/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>HelpViewer</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-helpviewer</string>
 		<key>Description</key>
 		<string>Read help and documentation for your apps</string>
-		<key>MakefilePath</key>
-		<string>system-apps/HelpViewer/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>Installer</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-installer</string>
 		<key>Description</key>
 		<string>Install software packages</string>
-		<key>MakefilePath</key>
-		<string>system-apps/Installer/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>NFSConfig</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-nfsconfig</string>
 		<key>Description</key>
 		<string>Set up file sharing over NFS</string>
-		<key>MakefilePath</key>
-		<string>system-apps/NFSConfig/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>StepSync</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-stepsync</string>
 		<key>Description</key>
 		<string>Keep the files in two folders in sync</string>
-		<key>MakefilePath</key>
-		<string>system-apps/StepSync/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>Terminal (gap)</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-terminal</string>
 		<key>Description</key>
 		<string>Run command-line tools and shells in a window</string>
-		<key>MakefilePath</key>
-		<string>system-apps/Terminal/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>Zipper</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-zipper</string>
 		<key>Description</key>
 		<string>Create archives and extract files from them</string>
-		<key>MakefilePath</key>
-		<string>system-apps/Zipper/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>batmon</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-batmon</string>
 		<key>Description</key>
 		<string>Watch your laptop's battery charge</string>
-		<key>MakefilePath</key>
-		<string>system-apps/batmon/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
 		<string>loginpanel</string>
 		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
+		<string>https://github.com/nu-gap/apps-loginpanel</string>
 		<key>Description</key>
 		<string>Sign in to the desktop from a login panel</string>
-		<key>MakefilePath</key>
-		<string>system-apps/loginpanel/GNUmakefile</string>
-	</dict>
-	<dict>
-		<key>Name</key>
-		<string>Games (ported)</string>
-		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
-		<key>Description</key>
-		<string>Play a collection of classic games</string>
-		<key>MakefilePath</key>
-		<string>ported-apps/Games/GNUmakefile</string>
-	</dict>
-	<dict>
-		<key>Name</key>
-		<string>Util</string>
-		<key>GitURL</key>
-		<string>https://github.com/gnustep/gap</string>
-		<key>Description</key>
-		<string>Use a collection of small everyday utilities</string>
-		<key>MakefilePath</key>
-		<string>ported-apps/Util/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -768,7 +757,7 @@
 		<key>Name</key>
 		<string>GSChess</string>
 		<key>GitURL</key>
-		<string>https://github.com/gcasa/apps-gschess</string>
+		<string>https://github.com/nu-gap/apps-gschess</string>
 		<key>Description</key>
 		<string>Play chess against the computer, with move history, board flipping and undo</string>
 	</dict>
@@ -792,7 +781,7 @@
 		<key>Name</key>
 		<string>Billiards</string>
 		<key>GitURL</key>
-		<string>https://github.com/gcasa/Billiards</string>
+		<string>https://github.com/nu-gap/Billiards</string>
 		<key>Description</key>
 		<string>Play pool with smooth, animated ball physics</string>
 	</dict>
@@ -808,7 +797,7 @@
 		<key>Name</key>
 		<string>MacBasic</string>
 		<key>GitURL</key>
-		<string>https://github.com/gcasa/MacBasic</string>
+		<string>https://github.com/nu-gap/MacBasic</string>
 		<key>Description</key>
 		<string>Write and run BASIC programs with block statements, functions, and a drawing window</string>
 	</dict>
@@ -840,7 +829,7 @@
 		<key>Name</key>
 		<string>NetCheck</string>
 		<key>GitURL</key>
-		<string>https://github.com/gcasa/apps-netcheck</string>
+		<string>https://github.com/nu-gap/apps-netcheck</string>
 		<key>Description</key>
 		<string>Watch how much each network connection sends and receives</string>
 	</dict>
@@ -848,7 +837,7 @@
 		<key>Name</key>
 		<string>CpuCheck</string>
 		<key>GitURL</key>
-		<string>https://github.com/gcasa/apps-cpucheck</string>
+		<string>https://github.com/nu-gap/apps-cpucheck</string>
 		<key>Description</key>
 		<string>Watch processor usage from the dock</string>
 	</dict>
@@ -856,7 +845,7 @@
 		<key>Name</key>
 		<string>MemWatch</string>
 		<key>GitURL</key>
-		<string>https://github.com/gcasa/apps-memwatch</string>
+		<string>https://github.com/nu-gap/apps-memwatch</string>
 		<key>Description</key>
 		<string>Watch memory and swap usage in the status bar</string>
 	</dict>
@@ -872,7 +861,7 @@
 		<key>Name</key>
 		<string>StepDown</string>
 		<key>GitURL</key>
-		<string>https://github.com/gcasa/stepdown</string>
+		<string>https://github.com/nu-gap/stepdown</string>
 		<key>Description</key>
 		<string>Edit Markdown in a lightweight editor</string>
 	</dict>
@@ -896,7 +885,7 @@
 		<key>Name</key>
 		<string>Molecule</string>
 		<key>GitURL</key>
-		<string>https://github.com/gcasa/Molecule</string>
+		<string>https://github.com/nu-gap/Molecule</string>
 		<key>Description</key>
 		<string>View molecules as ball-and-stick models with rotation, zoom, atom labels, and automatic animation</string>
 	</dict>
@@ -923,6 +912,142 @@
 		<string>Import your photos, sort them into events and albums, rate and edit them, and show them as a slideshow</string>
 		<key>MakefilePath</key>
 		<string>PictureLibrary/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Bean</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-bean</string>
+		<key>Description</key>
+		<string>Write and format letters and other documents in a word processor</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Chess</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-chess</string>
+		<key>Description</key>
+		<string>Play chess against the computer</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>GMastermind</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-gmastermind</string>
+		<key>Description</key>
+		<string>Crack the hidden color code in the Mastermind puzzle</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>GMines</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-gmines</string>
+		<key>Description</key>
+		<string>Clear a minefield square by square without setting off a mine</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Gomoku (gap)</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-gomoku</string>
+		<key>Description</key>
+		<string>Place five stones in a row before the computer does</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>GShisen</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-gshisen</string>
+		<key>Description</key>
+		<string>Clear the board by matching pairs of tiles in the Shisen-Sho puzzle</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Jigsaw</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-jigsaw</string>
+		<key>Description</key>
+		<string>Put a picture back together in a jigsaw puzzle</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Ladder</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-ladder</string>
+		<key>Description</key>
+		<string>Play Go against the GNU Go engine, with game clocks</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>LapisPuzzle</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-lapispuzzle</string>
+		<key>Description</key>
+		<string>Line up falling gems in a puzzle game against the computer</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>NeXTGo</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-nextgo</string>
+		<key>Description</key>
+		<string>Play the board game Go against the computer</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>NeXTspim</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-nextspim</string>
+		<key>Description</key>
+		<string>Run and step through MIPS assembly programs in a simulator</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Sudoku</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-sudoku</string>
+		<key>Description</key>
+		<string>Solve Sudoku puzzles, or type in one of your own</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>TimeMon</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-timemon</string>
+		<key>Description</key>
+		<string>Watch how busy the processor is in a pie chart in the dock</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Solitaire</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/Solitaire</string>
+		<key>Description</key>
+		<string>Play Klondike solitaire</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>PlistEditor</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/PlistEditor</string>
+		<key>Description</key>
+		<string>View and edit property list files</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Prompt</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-prompt</string>
+		<key>Description</key>
+		<string>Run command-line tools and shells in a terminal window with profiles</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>WorkspaceSwitcher</string>
+		<key>GitURL</key>
+		<string>https://github.com/nu-gap/apps-workspaces</string>
+		<key>Description</key>
+		<string>Switch between virtual desktops</string>
 	</dict>
 </array>
 </plist>

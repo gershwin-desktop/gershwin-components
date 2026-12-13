@@ -675,6 +675,20 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [flowView setNeedsDisplay:YES];
     [videoView setFrame:frame];
     [videoRenderView setFrame:[videoView bounds]];
+    [self updateVideoOutputSize];
+}
+
+// Frames are converted to the size they are shown at, in device pixels
+- (void)updateVideoOutputSize
+{
+    NSSize size = [videoRenderView bounds].size;
+    NSWindow *window = [videoRenderView window];
+    CGFloat scale = 1.0;
+    if ([window respondsToSelector:@selector(backingScaleFactor)]) {
+        scale = MAX(1.0, [window backingScaleFactor]);
+    }
+    [session setVideoOutputSize:NSMakeSize(ceil(size.width * scale),
+                                           ceil(size.height * scale))];
 }
 
 - (void)layoutFullscreen

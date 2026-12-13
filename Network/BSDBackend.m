@@ -12,18 +12,98 @@
 #import "BSDBackend.h"
 #import <AppKit/AppKit.h>
 
-/* Known Ethernet driver prefixes on FreeBSD */
-static NSArray *ethernetPrefixes(void)
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/ioctl.h>
+#include <net/if.h>
+#include <ifaddrs.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#ifdef AF_LINK
+#include <net/if_dl.h>
+#include <net/if_types.h>
+#include <net/if_media.h>
+
+/*
+ * Ethernet is recognized by what the kernel says about the interface, not by
+ * driver name: a list of driver names misses every NIC it does not know (the
+ * Raspberry Pi 5's cgem0 on NextBSD, the ARM SoC NICs on FreeBSD).
+ */
+
+/* Interfaces made by a cloner (tap, epair, vlan, lagg, ...) are not NICs. */
+static BOOL isClonedInterface(int sock, const char *name)
 {
-    return @[
-        @"em", @"igb", @"ixl", @"ixgbe", @"re", @"bge", @"bce",
-        @"fxp", @"dc", @"rl", @"sis", @"sk", @"xl", @"vr",
-        @"ale", @"alc", @"age", @"jme", @"msk", @"nfe", @"ste",
-        @"tl", @"tx", @"vge", @"vte", @"vtnet", @"vmx", @"axe",
-        @"ue", @"ure", @"cue", @"kue", @"rue", @"udav",
-        @"bxe", @"cxgb", @"mxge", @"oce", @"qlxge"
-    ];
+    size_t driverLen = strlen(name);
+    while (driverLen > 0 && name[driverLen - 1] >= '0' && name[driverLen - 1] <= '9') {
+        driverLen--;
+    }
+
+    struct if_clonereq req;
+    memset(&req, 0, sizeof(req));
+    if (ioctl(sock, SIOCIFGCLONERS, &req) != 0 || req.ifcr_total <= 0) {
+        return NO;
+    }
+    char *buf = calloc((size_t)req.ifcr_total, IFNAMSIZ);
+    if (!buf) {
+        return NO;
+    }
+    req.ifcr_count = req.ifcr_total;
+    req.ifcr_buffer = buf;
+    BOOL cloned = NO;
+    if (ioctl(sock, SIOCIFGCLONERS, &req) == 0) {
+        int count = req.ifcr_count < req.ifcr_total ? req.ifcr_count : req.ifcr_total;
+        for (int i = 0; i < count; i++) {
+            const char *cloner = buf + (size_t)i * IFNAMSIZ;
+            if (strnlen(cloner, IFNAMSIZ) == driverLen &&
+                strncmp(cloner, name, driverLen) == 0) {
+                cloned = YES;
+                break;
+            }
+        }
+    }
+    free(buf);
+    return cloned;
 }
+
+static BOOL isPhysicalEthernet(const char *name)
+{
+    struct ifaddrs *list = NULL;
+    if (getifaddrs(&list) != 0) {
+        return NO;
+    }
+    BOOL ether = NO;
+    for (struct ifaddrs *ifa = list; ifa; ifa = ifa->ifa_next) {
+        if (ifa->ifa_addr && ifa->ifa_addr->sa_family == AF_LINK &&
+            strcmp(ifa->ifa_name, name) == 0) {
+            ether = (((struct sockaddr_dl *)ifa->ifa_addr)->sdl_type == IFT_ETHER);
+            break;
+        }
+    }
+    freeifaddrs(list);
+    if (!ether) {
+        return NO;
+    }
+
+    int sock = socket(AF_INET, SOCK_DGRAM, 0);
+    if (sock < 0) {
+        return NO;
+    }
+    BOOL physical = !isClonedInterface(sock, name);
+    if (physical) {
+        /* OpenBSD wireless NICs are IFT_ETHER too; only their media tells. */
+        struct ifmediareq media;
+        memset(&media, 0, sizeof(media));
+        strlcpy(media.ifm_name, name, sizeof(media.ifm_name));
+        if (ioctl(sock, SIOCGIFMEDIA, &media) == 0 &&
+            IFM_TYPE(media.ifm_current) != IFM_ETHER) {
+            physical = NO;
+        }
+    }
+    close(sock);
+    return physical;
+}
+#endif
 
 @implementation BSDBackend
 
@@ -39,6 +119,7 @@ static NSArray *ethernetPrefixes(void)
         cachedConnections = [[NSMutableArray alloc] init];
         cachedWLANs = [[NSMutableArray alloc] init];
         wlanDeviceMap = [[NSMutableDictionary alloc] init];
+        nicsSetUp = [[NSMutableSet alloc] init];
         wifiEnabled = NO;
         primaryWLANDevice = nil;
         helperPath = nil;
@@ -54,7 +135,7 @@ static NSArray *ethernetPrefixes(void)
         helperPath = [[self findHelperPath] retain];
 
         /* WLAN device discovery waits for the WLAN methods that need it:
-           it runs ifconfig and sysctl through sudo and may have
+           it runs ifconfig and sysctl and may have
            network-helper write rc.conf, none of which may happen just
            because the pane was instantiated. */
         if (backendAvailable) {
@@ -72,6 +153,7 @@ static NSArray *ethernetPrefixes(void)
     [cachedConnections release];
     [cachedWLANs release];
     [wlanDeviceMap release];
+    [nicsSetUp release];
     [primaryWLANDevice release];
     [helperPath release];
     [ifconfigPath release];
@@ -324,6 +406,9 @@ static NSArray *ethernetPrefixes(void)
     }
 }
 
+/* Through sudo -A, which may ask for the password: only for what needs
+ * root (changes, a WLAN scan, wpa_cli).  Plain reads use
+ * runCommandWithStatus:. */
 - (int)runPrivilegedCommand:(NSString *)path arguments:(NSArray *)args output:(NSString **)output
 {
     NSTask *task = [[NSTask alloc] init];
@@ -370,7 +455,7 @@ static NSArray *ethernetPrefixes(void)
 - (NSString *)backendVersion
 {
     NSString *output = nil;
-    [self runPrivilegedCommand:ifconfigPath arguments:@[@"--version"] output:&output];
+    (void)[self runCommandWithStatus:ifconfigPath arguments:@[@"--version"] output:&output];
     /* ifconfig on FreeBSD doesn't have --version; return OS version instead */
     if (!output || [output length] == 0) {
         NSString *unameOutput = nil;
@@ -401,7 +486,7 @@ static NSArray *ethernetPrefixes(void)
      * On Linux this may not be available, but BSDBackend is only used on FreeBSD.
      */
     NSString *output = nil;
-    [self runPrivilegedCommand:ifconfigPath arguments:@[@"-l"] output:&output];
+    (void)[self runCommandWithStatus:ifconfigPath arguments:@[@"-l"] output:&output];
     if (!output || [output length] == 0) {
         return @[];
     }
@@ -424,19 +509,12 @@ static NSArray *ethernetPrefixes(void)
         return NetworkInterfaceTypeBridge;
     }
 
-    /* Check known Ethernet driver prefixes */
-    for (NSString *prefix in ethernetPrefixes()) {
-        if ([ifaceName hasPrefix:prefix]) {
-            return NetworkInterfaceTypeEthernet;
-        }
+#ifdef AF_LINK
+    if (isPhysicalEthernet([ifaceName UTF8String])) {
+        return NetworkInterfaceTypeEthernet;
     }
+#endif
 
-    /* Check for USB Ethernet-like adapters (axe0, ue0, etc. are Ethernet) */
-    if ([ifaceName hasPrefix:@"usbus"]) {
-        return NetworkInterfaceTypeUnknown;  /* USB bus, skip */
-    }
-
-    /* Default: Unknown */
     return NetworkInterfaceTypeUnknown;
 }
 
@@ -547,7 +625,7 @@ static NSArray *ethernetPrefixes(void)
 
     /* Try to get default gateway from routing table */
     NSString *routeOutput = nil;
-    (void)[self runPrivilegedCommand:@"/usr/bin/netstat"
+    (void)[self runCommandWithStatus:@"/usr/bin/netstat"
                            arguments:@[@"-rn", @"-f", @"inet"]
                               output:&routeOutput];
     if (routeOutput) {
@@ -602,7 +680,7 @@ static NSArray *ethernetPrefixes(void)
 - (NetworkInterface *)parseInterfaceDetails:(NSString *)ifaceName
 {
     NSString *output = nil;
-    [self runPrivilegedCommand:ifconfigPath arguments:@[ifaceName] output:&output];
+    (void)[self runCommandWithStatus:ifconfigPath arguments:@[ifaceName] output:&output];
     if (!output || [output length] == 0) return nil;
 
     NetworkInterface *iface = [[[NetworkInterface alloc] init] autorelease];
@@ -883,6 +961,42 @@ static NSArray *ethernetPrefixes(void)
      */
     if (!deviceName || [deviceName length] == 0) return NO;
 
+    /* setup-nic runs through sudo, and availableInterfaces calls this for
+       every Ethernet NIC on each refresh (every 5 s in the pane): where
+       sudo wants a password, the dialog came back again and again.  So it
+       is asked for only when there is something to write, decided without
+       root first:
+       - no rc.d world (NextBSD's launchd, a Live system: no
+         /etc/defaults/rc.conf), where the helper skips it anyway;
+       - once per NIC for the life of the process.  The NIC is marked
+         before the helper runs, on purpose: a cancelled password dialog
+         or a failed setup-nic is not retried, so the dialog does not come
+         back every 5 s (in Menu, for the whole session);
+       - not when rc.conf already configures the NIC, by the rule the
+         helper uses too (rc_conf_sets() in network-helper.c).  Such a NIC
+         is no longer brought up from here (pccard_ether start); devd and
+         rc do that at boot and on hotplug. */
+    if (![[NSFileManager defaultManager] fileExistsAtPath:@"/etc/defaults/rc.conf"]) {
+        return YES;
+    }
+    if ([nicsSetUp containsObject:deviceName]) {
+        return YES;
+    }
+    [nicsSetUp addObject:deviceName];
+    for (NSString *file in @[@"/etc/rc.conf", @"/etc/rc.conf.local"]) {
+        NSString *rc = [NSString stringWithContentsOfFile:file
+                                                 encoding:NSUTF8StringEncoding
+                                                    error:NULL];
+        for (NSString *line in [rc componentsSeparatedByString:@"\n"]) {
+            NSString *t = [line stringByTrimmingCharactersInSet:
+                           [NSCharacterSet whitespaceCharacterSet]];
+            if ([t hasPrefix:[NSString stringWithFormat:@"ifconfig_%@=", deviceName]] ||
+                [t hasPrefix:[NSString stringWithFormat:@"wlans_%@=", deviceName]]) {
+                return YES;
+            }
+        }
+    }
+
     NSDebugLLog(@"gwcomp", @"[Network] BSDBackend: setting up NIC %@", deviceName);
 
     NSError *err = nil;
@@ -915,9 +1029,9 @@ static NSArray *ethernetPrefixes(void)
     /* Check sysctl net.wlan.devices for physical wireless devices */
     if (sysctlPath) {
         NSString *output = nil;
-        [self runPrivilegedCommand:sysctlPath
-                        arguments:@[@"net.wlan.devices"]
-                           output:&output];
+        (void)[self runCommandWithStatus:sysctlPath
+                               arguments:@[@"net.wlan.devices"]
+                                  output:&output];
         if (output) {
             output = [output stringByTrimmingCharactersInSet:
                       [NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -987,9 +1101,9 @@ static NSArray *ethernetPrefixes(void)
     }
 
     NSString *output = nil;
-    [self runPrivilegedCommand:ifconfigPath
-                    arguments:@[primaryWLANDevice]
-                       output:&output];
+    (void)[self runCommandWithStatus:ifconfigPath
+                           arguments:@[primaryWLANDevice]
+                              output:&output];
     if (output) {
         wifiEnabled = ([output rangeOfString:@"<UP,"
                                      options:NSCaseInsensitiveSearch].location != NSNotFound ||
@@ -1242,9 +1356,9 @@ static NSArray *ethernetPrefixes(void)
     /* Check which network is currently connected */
     if (primaryWLANDevice) {
         NSString *ifOutput = nil;
-        [self runPrivilegedCommand:ifconfigPath
-                        arguments:@[primaryWLANDevice]
-                           output:&ifOutput];
+        (void)[self runCommandWithStatus:ifconfigPath
+                               arguments:@[primaryWLANDevice]
+                                  output:&ifOutput];
         if (ifOutput) {
             /* Look for "ssid MyNetwork" in ifconfig output */
             NSArray *ifLines = [ifOutput componentsSeparatedByString:@"\n"];

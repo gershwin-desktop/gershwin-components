@@ -101,6 +101,65 @@ int main(void)
     PASS(a == nil && d == LWCJKFontAlreadyCovered,
          "OpenBSD with a font present is not an error");
 
+    /* Font defaults: PostScript names, every key the desktop draws with. */
+    NSDictionary *f = LWCJKFontDefaultsForLocale(@"ja_JP.UTF-8", nil);
+    PASS([f count] == 11, "ja sets all eleven font defaults (%lu)",
+         (unsigned long)[f count]);
+    PASS_EQUAL([f objectForKey:@"NSFont"], @"Sarasa-UI-J-Regular",
+               "ja NSFont is Sarasa UI J Regular by PostScript name");
+    PASS_EQUAL([f objectForKey:@"NSBoldFont"], @"Sarasa-UI-J-Bold",
+               "ja NSBoldFont is Sarasa UI J Bold");
+    {
+        NSArray *regular = [NSArray arrayWithObjects:@"NSUserFont",
+            @"NSMenuFont", @"NSMenuBarFont", @"NSTitleBarFont", @"NSLabelFont",
+            @"NSMessageFont", @"NSControlContentFont", @"NSPaletteFont",
+            @"NSToolTipsFont", nil];
+        BOOL all = YES;
+        for (NSString *key in regular) {
+            all = all && [[f objectForKey:key] isEqual:@"Sarasa-UI-J-Regular"];
+        }
+        PASS(all, "menus, titles, labels, messages, controls, palettes and "
+             "tool tips use the regular face");
+    }
+    PASS_EQUAL([LWCJKFontDefaultsForLocale(@"ko_KR.UTF-8", nil)
+                   objectForKey:@"NSFont"], @"Sarasa-UI-K-Regular", "ko uses K");
+    PASS_EQUAL([LWCJKFontDefaultsForLocale(@"zh_CN.UTF-8", nil)
+                   objectForKey:@"NSBoldFont"], @"Sarasa-UI-SC-Bold", "zh_CN uses SC");
+    PASS_EQUAL([LWCJKFontDefaultsForLocale(@"zh_TW.UTF-8", nil)
+                   objectForKey:@"NSFont"], @"Sarasa-UI-TC-Regular", "zh_TW uses TC");
+    PASS_EQUAL([LWCJKFontDefaultsForLocale(@"zh_HK.UTF-8", nil)
+                   objectForKey:@"NSFont"], @"Sarasa-UI-HC-Regular", "zh_HK uses HC");
+    PASS(LWCJKFontDefaultsForLocale(@"en_US.UTF-8", nil) == nil,
+         "a locale that is not CJK sets no font defaults");
+
+    /* A font the user chose stays; ours follow the language. */
+    f = LWCJKFontDefaultsForLocale(@"ja_JP.UTF-8",
+        [NSDictionary dictionaryWithObjectsAndKeys:
+            @"DejaVuSans", @"NSFont", @"DejaVuSans-Bold", @"NSBoldFont", nil]);
+    PASS([f objectForKey:@"NSFont"] == nil && [f objectForKey:@"NSBoldFont"] == nil,
+         "the user's own NSFont and NSBoldFont are kept");
+    PASS([f count] == 9, "the keys the user left unset are still written");
+    {
+        NSDictionary *ja = LWCJKFontDefaultsForLocale(@"ja_JP.UTF-8", nil);
+        PASS([LWCJKFontDefaultsForLocale(@"ja_JP.UTF-8", ja) count] == 0,
+             "a second login with the same language changes nothing");
+        f = LWCJKFontDefaultsForLocale(@"zh_CN.UTF-8", ja);
+        PASS([f count] == 11 && [[f objectForKey:@"NSFont"]
+                                    isEqual:@"Sarasa-UI-SC-Regular"],
+             "switching from Japanese to Chinese replaces the Japanese font");
+    }
+    f = LWCJKFontDefaultsForLocale(@"ja_JP.UTF-8",
+        [NSDictionary dictionaryWithObject:[NSNumber numberWithInt:1]
+                                    forKey:@"NSFont"]);
+    PASS([f objectForKey:@"NSFont"] == nil, "a value that is no font name is left alone");
+
+    PASS_EQUAL(LWCJKFontFilesForLocale(@"zh_MO.UTF-8"),
+               ([NSArray arrayWithObjects:@"SarasaUiHC-Regular.ttf",
+                    @"SarasaUiHC-Bold.ttf", nil]),
+               "the installed files of a locale are its Regular and Bold");
+    PASS(LWCJKFontFilesForLocale(@"de_DE.UTF-8") == nil,
+         "a locale that is not CJK has no font files");
+
     [arp release];
     return 0;
 }

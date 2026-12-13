@@ -394,6 +394,8 @@
 @implementation MGTextWriter
 
 /* Build a map from pointer -> objectId for all decoded objects */
+#ifdef RECORDING_CODER
+/* Only the recording coder, a build option, uses this. */
 static NSMapTable *_buildObjectToIdMap(MGArchive *archive)
 {
   NSMapTable *map = [NSMapTable mapTableWithKeyOptions:NSMapTableWeakMemory
@@ -408,6 +410,7 @@ static NSMapTable *_buildObjectToIdMap(MGArchive *archive)
     }
   return map;
 }
+#endif
 
 /* Escape a string for text format output */
 static NSString *_escapeString(NSString *str)
@@ -663,38 +666,6 @@ static NSString *_formatValue(id val, NSUInteger indent)
     }
 
   return output;
-}
-
-/* Format raw data as hex */
-static NSString *_formatRawData(NSData *data, NSUInteger indent)
-{
-  NSUInteger len = [data length];
-  const uint8_t *bytes = [data bytes];
-  NSMutableString *result = [NSMutableString string];
-  [result appendString:@"<data>\n"];
-
-  NSString *indentStr = @"";
-  for (NSUInteger i = 0; i < indent + 1; i++)
-    indentStr = [indentStr stringByAppendingString:@"    "];
-
-  [result appendString:indentStr];
-  for (NSUInteger i = 0; i < len; i++)
-    {
-      [result appendFormat:@"%02X", bytes[i]];
-      if ((i % 64) == 63 && (i + 1) < len)
-        {
-          [result appendString:@"\n"];
-          [result appendString:indentStr];
-        }
-    }
-  [result appendString:@"\n"];
-
-  NSString *closeIndent = @"";
-  for (NSUInteger i = 0; i < indent; i++)
-    closeIndent = [closeIndent stringByAppendingString:@"    "];
-  [result appendString:closeIndent];
-  [result appendString:@"</data>"];
-  return result;
 }
 
 /* Format an MGValue from the binary parse tree for text output */

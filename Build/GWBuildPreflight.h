@@ -74,6 +74,12 @@ typedef void (^GWPreflightOutputBlock)(NSString *line);
 // Headers that were not found in the database (diagnostics; never fatal).
 @property (readonly, copy) NSArray<NSString *> *unresolvedHeaders;
 
+// Missing headers with no package that only code which may not be built here
+// uses: sources listed under a make conditional, imports behind a macro
+// nothing defines, or anything found when the whole tree had to be scanned.
+// They are reported but do not stop the build.
+@property (readonly, copy) NSArray<NSString *> *optionalUnresolvedHeaders;
+
 // Blacklisted headers encountered while scanning.  They are never offered for
 // installation; the caller shows an "unsupported technology, consider an
 // alternative" hint instead.

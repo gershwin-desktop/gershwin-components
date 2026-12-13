@@ -292,3 +292,17 @@
 /* ./SystemActions.m:436 */
 "Failed to log out." = "Failed to log out.";
 
+/* About This Computer, in the Command menu */
+"About This Computer" = "About This Computer";
+"Model" = "Model";
+"Processor" = "Processor";
+"Memory" = "Memory";
+"OS" = "OS";
+"Kernel" = "Kernel";
+"X11 Server" = "X11 Server";
+"More Info..." = "More Info...";
+"Unknown" = "Unknown";
+"Virtual Machine" = "Virtual Machine";
+"Startup Disk" = "Startup Disk";
+"%@ available of %@" = "%@ available of %@";
+"Serial Number" = "Serial Number";

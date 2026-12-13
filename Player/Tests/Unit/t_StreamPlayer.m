@@ -17,6 +17,8 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <libavutil/pixfmt.h>
+#include <libavcodec/avcodec.h>
 
 /* The decode thread's error counting, called here with a generation of
  * our choosing */
@@ -135,6 +137,80 @@
   [buffering addObject: [NSNumber numberWithBool: isBuffering]];
 }
 @end
+
+/* The size of the frames delivered */
+@interface FrameRecorder : NSObject <StreamPlayerDelegate>
+{
+@public
+  volatile int frames;
+  int width;
+  int height;
+  NSUInteger bytes;
+}
+@end
+
+@implementation FrameRecorder
+- (void)streamPlayer:(StreamPlayer *)player didDecodeVideoFrameData:(NSData *)rgbaData
+              width:(int)w height:(int)h
+{
+  frames++;
+  width = w;
+  height = h;
+  bytes = [rgbaData length];
+}
+@end
+
+/* A decoder that fails after its tenth packet, as the graphics card can:
+ * playback goes on in software */
+@interface FailingDecoderPlayer : StreamPlayer
+{
+@public
+  int packets;
+  volatile BOOL switched;
+}
+@end
+
+@interface StreamPlayer (VideoDecoding)
+- (void)decodeVideoPacket:(AVPacket *)pkt;
+- (void)switchToSoftwareDecoder;
+@end
+
+@implementation FailingDecoderPlayer
+- (void)decodeVideoPacket:(AVPacket *)pkt
+{
+  if (++packets == 10)
+    {
+      /* What a refused packet or picture sets */
+      [self setValue: [NSNumber numberWithBool: YES] forKey: @"_needsSoftwareDecoder"];
+    }
+  [super decodeVideoPacket: pkt];
+}
+- (void)switchToSoftwareDecoder
+{
+  [super switchToSoftwareDecoder];
+  switched = YES;
+}
+@end
+
+/* Plays the video until a frame came, and returns the recorder */
+static FrameRecorder *firstFrameOf(NSString *path, NSSize box)
+{
+  StreamPlayer *sp = [[[StreamPlayer alloc] init] autorelease];
+  FrameRecorder *rec = [[FrameRecorder new] autorelease];
+  [sp setDelegate: rec];
+  if (box.width > 0)
+    {
+      [sp setVideoOutputSize: box];
+    }
+  if ([sp openURL: path error: NULL])
+    {
+      [sp play];
+      TestMediaWaitFor(5.0, ^{ return (BOOL)(rec->frames > 0); });
+    }
+  [sp close];
+  [sp setDelegate: nil];
+  return rec;
+}
 
 /* One HTTP client served from a thread of its own: the first part of the
  * body at once, the rest after a stall, as a network stream that runs dry */
@@ -480,6 +556,147 @@ int main(void)
          "once removed it is no longer called (%d)", sp->lastSample);
     [sp close];
   END_SET("an audio processor")
+
+  START_SET("the size frames are delivered at")
+    int w, h;
+    StreamPlayerVideoOutputSize(3840, 2160, 0, 0, &w, &h);
+    PASS(w == 3840 && h == 2160, "without a size, the video's own (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(3840, 2160, 1280, 720, &w, &h);
+    PASS(w == 1280 && h == 720, "4K into 720p fits exactly (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(3840, 2160, 1000, 1000, &w, &h);
+    PASS(w == 1000 && h == 563, "a box of another shape keeps the video's (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(3840, 2160, 3000, 400, &w, &h);
+    PASS(w == 711 && h == 400, "a wide box is fitted by its height (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(640, 360, 1920, 1080, &w, &h);
+    PASS(w == 640 && h == 360, "a small video is not made larger (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(640, 360, 1920, 200, &w, &h);
+    PASS(w == 356 && h == 200, "but is made smaller where the box is (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(4000, 2, 100, 100, &w, &h);
+    PASS(w == 100 && h == 1, "a frame never shrinks to nothing (%dx%d)", w, h);
+    StreamPlayerVideoOutputSize(0, 0, 100, 100, &w, &h);
+    PASS(w == 0 && h == 0, "no video, no frame (%dx%d)", w, h);
+  END_SET("the size frames are delivered at")
+
+  START_SET("frames are delivered at the size they are shown at")
+    NSString *video = TestMediaWriteY4M(@"spvideo", 640, 360, 30, 30);
+    FrameRecorder *rec;
+    PASS(video != nil, "a video is written");
+    rec = firstFrameOf(video, NSZeroSize);
+    PASS(rec->frames > 0 && rec->width == 640 && rec->height == 360
+         && rec->bytes == (NSUInteger)640 * 360 * 4,
+         "without a size, at the video's own (%dx%d)", rec->width, rec->height);
+    rec = firstFrameOf(video, NSMakeSize(320, 320));
+    PASS(rec->frames > 0 && rec->width == 320 && rec->height == 180
+         && rec->bytes == (NSUInteger)320 * 180 * 4,
+         "in a smaller view, scaled down to fit it (%dx%d)", rec->width, rec->height);
+    rec = firstFrameOf(video, NSMakeSize(1920, 1080));
+    PASS(rec->frames > 0 && rec->width == 640 && rec->height == 360,
+         "in a larger view, at the video's own (%dx%d)", rec->width, rec->height);
+    [[NSFileManager defaultManager] removeItemAtPath: video error: NULL];
+  END_SET("frames are delivered at the size they are shown at")
+
+  START_SET("the picture format asked of the decoder")
+    int softOnly[] = { AV_PIX_FMT_YUV420P, AV_PIX_FMT_NV12, AV_PIX_FMT_NONE };
+    int withCard[] = { AV_PIX_FMT_VAAPI, AV_PIX_FMT_YUV420P, AV_PIX_FMT_NONE };
+    int cardLast[] = { AV_PIX_FMT_YUV420P, AV_PIX_FMT_VAAPI, AV_PIX_FMT_NONE };
+    int otherCard[] = { AV_PIX_FMT_VDPAU, AV_PIX_FMT_NV12, AV_PIX_FMT_NONE };
+    int cardOnly[] = { AV_PIX_FMT_VAAPI, AV_PIX_FMT_NONE };
+    PASS(StreamPlayerPickPixelFormat(withCard, YES) == AV_PIX_FMT_VAAPI,
+         "VA-API when it is offered");
+    PASS(StreamPlayerPickPixelFormat(cardLast, YES) == AV_PIX_FMT_VAAPI,
+         "wherever it stands in the list");
+    PASS(StreamPlayerPickPixelFormat(withCard, NO) == AV_PIX_FMT_YUV420P,
+         "software when hardware decoding is off");
+    PASS(StreamPlayerPickPixelFormat(softOnly, YES) == AV_PIX_FMT_YUV420P,
+         "software when the card cannot decode the stream");
+    PASS(StreamPlayerPickPixelFormat(otherCard, YES) == AV_PIX_FMT_NV12,
+         "never another hardware format");
+    PASS(StreamPlayerPickPixelFormat(cardOnly, NO) == AV_PIX_FMT_NONE,
+         "nothing when only the card is offered and may not be used");
+  END_SET("the picture format asked of the decoder")
+
+  START_SET("sound and pictures leave in the order of their times")
+    StreamPlayerOutputState s;
+    memset(&s, 0, sizeof(s));
+    s.soundToCome = YES;
+    s.pictureToCome = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputNothing,
+         "with nothing decoded, it reads on");
+    s.hasSound = YES;
+    s.soundTime = 0.0;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputNothing,
+         "sound waits for the next picture, which may lie inside it");
+    s.soundFull = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputSound,
+         "unless there is no room left for more");
+    s.soundFull = NO;
+    s.hasPicture = YES;
+    s.pictureTime = 0.1;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputSound,
+         "the earlier sound before a later picture");
+    s.soundTime = 0.2;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "the earlier picture before later sound");
+    s.hasSound = NO;
+    s.pictureTime = 0.5;
+    s.clock = 0.2;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputNothing,
+         "a picture not yet due waits for the sound before it");
+    s.clock = 0.6;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "a picture that is due is shown");
+    s.clock = 0.2;
+    s.pictureFull = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "so is one with no room left behind it");
+    s.pictureFull = NO;
+    s.soundToCome = NO;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "pictures do not wait for sound the stream does not have");
+    memset(&s, 0, sizeof(s));
+    s.hasSound = YES;
+    s.soundToCome = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputSound,
+         "nor sound for pictures");
+  END_SET("sound and pictures leave in the order of their times")
+
+  START_SET("video plays with and without hardware decoding")
+    NSString *video = TestMediaWriteY4M(@"sphw", 320, 240, 30, 30);
+    BOOL modes[2] = { YES, NO };
+    int i;
+    for (i = 0; i < 2; i++)
+      {
+        StreamPlayer *sp = [[[StreamPlayer alloc] init] autorelease];
+        FrameRecorder *rec = [[FrameRecorder new] autorelease];
+        [sp setUsesHardwareDecoding: modes[i]];
+        [sp setDelegate: rec];
+        PASS([sp openURL: video error: NULL], "the video opens (hardware %d)", modes[i]);
+        [sp play];
+        PASS(TestMediaWaitFor(5.0, ^{ return (BOOL)(rec->frames > 0); })
+             && rec->width == 320 && rec->height == 240,
+             "its frames arrive (hardware %d, %dx%d)", modes[i], rec->width, rec->height);
+        [sp close];
+        [sp setDelegate: nil];
+      }
+    [[NSFileManager defaultManager] removeItemAtPath: video error: NULL];
+  END_SET("video plays with and without hardware decoding")
+
+  START_SET("a decoder that fails goes on in software")
+    NSString *video = TestMediaWriteY4M(@"spfail", 160, 120, 60, 30);
+    FailingDecoderPlayer *sp = [[[FailingDecoderPlayer alloc] init] autorelease];
+    FrameRecorder *rec = [[FrameRecorder new] autorelease];
+    [sp setDelegate: rec];
+    [sp openURL: video error: NULL];
+    [sp play];
+    PASS(TestMediaWaitFor(5.0, ^{ return (BOOL)sp->switched; }),
+         "the failure brings in a software decoder");
+    int framesThen = rec->frames;
+    PASS(TestMediaWaitFor(5.0, ^{ return (BOOL)(rec->frames > framesThen + 5); }),
+         "and frames keep coming after it (%d, then %d)", framesThen, rec->frames);
+    [sp close];
+    [sp setDelegate: nil];
+    [[NSFileManager defaultManager] removeItemAtPath: video error: NULL];
+  END_SET("a decoder that fails goes on in software")
 
   [[NSFileManager defaultManager] removeItemAtPath: wav error: NULL];
   [[NSFileManager defaultManager] removeItemAtPath: shortWav error: NULL];

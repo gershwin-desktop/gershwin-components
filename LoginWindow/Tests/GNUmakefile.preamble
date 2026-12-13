@@ -1,2 +1,4 @@
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 ADDITIONAL_INCLUDE_DIRS += -I..
+# t_LocalLogin asks PAM what LoginWindow told it.
+ADDITIONAL_TOOL_LIBS += -lpam

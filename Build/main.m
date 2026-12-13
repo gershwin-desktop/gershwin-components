@@ -39,6 +39,36 @@ static NSArray *cloneArgumentsForEntry(CatalogEntry *entry, NSString *url, NSStr
     return args;
 }
 
+/* Builds and installs every library in Libraries/ and libs/ of a clone, so
+   the application finds them when it is built.  Returns NO when one fails. */
+static BOOL buildLibrariesInRepository(NSString *repoRoot, NSString *makePath)
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *dirName in @[@"Libraries", @"libs"]) {
+        NSString *libsDir = [repoRoot stringByAppendingPathComponent:dirName];
+        /* Sorted, so libraries a catalog entry lists are built in order. */
+        NSArray *items = [[fm contentsOfDirectoryAtPath:libsDir error:NULL]
+            sortedArrayUsingSelector:@selector(compare:)];
+        for (NSString *item in items) {
+            NSString *libDir = [libsDir stringByAppendingPathComponent:item];
+            if (![fm fileExistsAtPath:[libDir stringByAppendingPathComponent:@"GNUmakefile"]]) {
+                continue;
+            }
+            fprintf(stderr, "=== Building library: %s ===\n", [item UTF8String]);
+            NSString *install = (getuid() == 0 || !toolPath(@"sudo"))
+                ? [NSString stringWithFormat:@"'%@' install", makePath]
+                : [NSString stringWithFormat:@"'%@' -E '%@' install", toolPath(@"sudo"), makePath];
+            NSString *command = [NSString stringWithFormat:@"cd '%@' && '%@' all 2>&1 && %@ 2>&1",
+                                 libDir, makePath, install];
+            if (system([command UTF8String]) != 0) {
+                fprintf(stderr, "Error: library %s did not build.\n", [item UTF8String]);
+                return NO;
+            }
+        }
+    }
+    return YES;
+}
+
 int main(int argc, const char *argv[])
 {
     @autoreleasepool {
@@ -144,6 +174,13 @@ int main(int argc, const char *argv[])
                 }
                 if ([gitTask terminationStatus] != 0) {
                     fprintf(stderr, "Error: git clone returned status %d.\n", [gitTask terminationStatus]);
+                    exit(1);
+                }
+                /* Libraries kept in repositories of their own go to
+                   Libraries/, which is built below before the app. */
+                if (![entry fetchLibrariesIntoDirectory:cloneDir output:^(NSString *line) {
+                        fprintf(stderr, "%s\n", [line UTF8String]);
+                    }]) {
                     exit(1);
                 }
 
@@ -268,6 +305,12 @@ int main(int argc, const char *argv[])
                             system([[NSString stringWithFormat: @"cd '%@' && sh configure 2>&1", dir] UTF8String]);
                         }
                     }
+                }
+
+                /* A catalog build compiles and installs the libraries in the
+                   clone's Libraries/ and libs/ first, as the window does. */
+                if (catalogCloneDir && !buildLibrariesInRepository(catalogCloneDir, makePath)) {
+                    exit(1);
                 }
 
                 NSTask *task = [[NSTask alloc] init];

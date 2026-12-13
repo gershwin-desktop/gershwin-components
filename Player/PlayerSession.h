@@ -134,6 +134,8 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
 - (NSTimeInterval)currentTime;
 - (NSTimeInterval)duration;
 - (BOOL)hasVideo;
+/// The size in pixels the picture is shown at (see StreamPlayer).
+- (void)setVideoOutputSize:(NSSize)size;
 
 - (BOOL)canPlay;
 - (BOOL)canStop;

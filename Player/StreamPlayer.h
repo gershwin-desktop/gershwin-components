@@ -77,7 +77,48 @@
 - (float)fadeGain;
 - (void)setFadeGain:(float)gain;
 - (void)fadeToGain:(float)gain duration:(NSTimeInterval)duration;
+@optional
+/// The size in pixels the picture is shown at: frames are delivered no
+/// larger than fits into it (keeping their shape), so that a 4K stream in
+/// a window does not cost a 4K picture per frame.  Zero: the video's own.
+- (void)setVideoOutputSize:(NSSize)size;
 @end
+
+/// The size a frame of videoWidth x videoHeight is delivered at to fit
+/// into boxWidth x boxHeight: its shape kept, never larger than the video.
+/// A box of zero (or one the video fits into) gives the video's own size.
+void StreamPlayerVideoOutputSize(int videoWidth, int videoHeight,
+                                 int boxWidth, int boxHeight,
+                                 int *outWidth, int *outHeight);
+
+/// The picture format a video decoder is asked for, out of the FFmpeg pixel
+/// formats it offers (a list ending in -1, AV_PIX_FMT_NONE): VA-API when
+/// hardware is YES and it is offered, otherwise the first format decoded in
+/// software.  -1 when none is left.
+int StreamPlayerPickPixelFormat(const int *formats, BOOL hardware);
+
+/// What the playback thread does next with the decoded sound and pictures
+/// it holds: they leave in the order of their media times, so that a long
+/// block of sound read at once cannot hold back the pictures inside it.
+typedef enum {
+    StreamPlayerOutputNothing,  // read on: what comes next is not decoded yet
+    StreamPlayerOutputSound,
+    StreamPlayerOutputPicture
+} StreamPlayerOutput;
+
+typedef struct {
+    BOOL hasSound;        // a sound frame is held, starting at soundTime
+    double soundTime;
+    BOOL soundFull;       // no room for another
+    BOOL soundToCome;     // the stream may still decode sound
+    BOOL hasPicture;      // a picture is held, shown at pictureTime
+    double pictureTime;
+    BOOL pictureFull;
+    BOOL pictureToCome;
+    double clock;         // the media clock now
+} StreamPlayerOutputState;
+
+StreamPlayerOutput StreamPlayerNextOutput(StreamPlayerOutputState state);
 
 /**
  * Plays audio and video from files and network streams with FFmpeg, sound
@@ -104,7 +145,13 @@
     int _videoStreamIndex;
     void *_videoCodecCtx;  // AVCodecContext *
     void *_videoFrame;     // AVFrame *
-    void *_swsCtx;         // SwsContext *
+    void *_swsCtx;         // SwsContext *, made for the size delivered
+    // Set from the main thread, read by the playback thread
+    atomic_int _videoBoxWidth;
+    atomic_int _videoBoxHeight;
+    // Playback thread: the size frames are delivered at
+    int _outWidth;
+    int _outHeight;
     uint8_t *_rgbBuffer;
     int _rgbBufferSize;
     int _rgbLinesize;
@@ -150,6 +197,17 @@
     float _volume;
     BOOL _muted;
     BOOL _usesAudioDevice;
+    BOOL _usesHardwareDecoding;
+    // Playback thread: the decoder is the graphics card's (VA-API); after
+    // it failed, video goes on in software from the next keyframe
+    BOOL _decodesInHardware;
+    BOOL _needsSoftwareDecoder;
+    BOOL _videoWaitsForKeyframe;
+    void *_transferFrame;  // AVFrame *, the picture copied from the card
+    // Playback thread: decoded sound and pictures, sent on in the order
+    // of their times (FrameQueue *)
+    void *_soundQueue;
+    void *_pictureQueue;
     BOOL _hasVideo;
     int _videoWidth;
     int _videoHeight;
@@ -191,6 +249,10 @@
 /// NO plays silently, paced by the wall clock.  Takes effect at the next
 /// -openURL:error:.  Default YES.
 @property (nonatomic, assign) BOOL usesAudioDevice;
+/// Decode video on the graphics card through VA-API where it can, and in
+/// software where it cannot or fails.  Taken from the PlayerHardwareDecoding
+/// default (YES when unset); applies to streams opened afterwards.
+@property (nonatomic, assign) BOOL usesHardwareDecoding;
 /// The libao driver to play through ("alsa", "null"...); nil: libao's
 /// default.  Takes effect at the next stream.
 @property (nonatomic, copy) NSString *audioDriverName;

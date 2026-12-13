@@ -5,6 +5,7 @@
  */
 
 #import "LoginWindowPAM.h"
+#import "LWLocalLogin.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -176,16 +177,8 @@ int loginwindow_pam_conv(int num_msg, const struct pam_message **msg,
         authenticationInProgress = NO;
         return NO;
     }
-    result = pam_set_item(pam_handle, PAM_TTY, ttyname(STDIN_FILENO));
-    NSDebugLLog(@"gwcomp", @"[PAM] pam_set_item PAM_TTY result: %d (%s)", result, pam_strerror(pam_handle, result));
-    
-    char hostname[256];
-    if (gethostname(hostname, sizeof(hostname)) == 0) {
-        pam_set_item(pam_handle, PAM_RHOST, hostname);
-        NSDebugLLog(@"gwcomp", @"[PAM] pam_set_item PAM_RHOST: %s", hostname);
-    } else {
-        NSDebugLLog(@"gwcomp", @"[PAM] gethostname failed");
-    }
+    result = LWPAMDescribeLocalLogin(pam_handle, ":0", LWActiveVirtualTerminal());
+    NSDebugLLog(@"gwcomp", @"[PAM] describing the login as local: %d (%s)", result, pam_strerror(pam_handle, result));
     if (passwordProvided || !accountIsPasswordless) {
         result = pam_authenticate(pam_handle, 0);
         NSDebugLLog(@"gwcomp", @"[PAM] pam_authenticate result: %d (%s)", result, pam_strerror(pam_handle, result));
@@ -227,7 +220,7 @@ int loginwindow_pam_conv(int num_msg, const struct pam_message **msg,
 
 - (BOOL)openSession
 {
-    NSDebugLLog(@"gwcomp", @"[PAM] openSession called (as root - DEPRECATED, should use openSessionAsUser after setuid)");
+    NSDebugLLog(@"gwcomp", @"[PAM] openSession called in process %d", (int)getpid());
     if (!pam_handle) {
         NSDebugLLog(@"gwcomp", @"[PAM] openSession failed: pam_handle is NULL");
         return NO;
@@ -252,42 +245,6 @@ int loginwindow_pam_conv(int num_msg, const struct pam_message **msg,
         return NO;
     }
     NSDebugLLog(@"gwcomp", @"[PAM] Session opened successfully");
-    return YES;
-}
-
-- (BOOL)openSessionAsUser
-{
-    NSDebugLLog(@"gwcomp", @"[PAM] openSessionAsUser called (after setuid)");
-    if (!pam_handle) {
-        NSDebugLLog(@"gwcomp", @"[PAM] openSessionAsUser failed: pam_handle is NULL");
-        return NO;
-    }
-    
-    uid_t uid = getuid();
-    NSDebugLLog(@"gwcomp", @"[PAM] Current uid: %d", uid);
-    
-    int result = pam_setcred(pam_handle, PAM_ESTABLISH_CRED);
-    NSDebugLLog(@"gwcomp", @"[PAM] pam_setcred (ESTABLISH) result: %d (%s)", result, pam_strerror(pam_handle, result));
-    if (result != PAM_SUCCESS) {
-        const char *error = pam_strerror(pam_handle, result);
-        NSDebugLLog(@"gwcomp", @"[PAM] pam_setcred (ESTABLISH) failed: %s", error);
-        [_lastErrorMessage release];
-        _lastErrorMessage = [[NSString stringWithFormat:@"Failed to establish credentials: %s", error] retain];
-        return NO;
-    }
-    
-    result = pam_open_session(pam_handle, 0);
-    NSDebugLLog(@"gwcomp", @"[PAM] pam_open_session result: %d (%s)", result, pam_strerror(pam_handle, result));
-    if (result != PAM_SUCCESS) {
-        const char *error = pam_strerror(pam_handle, result);
-        NSDebugLLog(@"gwcomp", @"[PAM] pam_open_session failed: %s", error);
-        [_lastErrorMessage release];
-        _lastErrorMessage = [[NSString stringWithFormat:@"Failed to open session: %s", error] retain];
-        pam_setcred(pam_handle, PAM_DELETE_CRED);
-        return NO;
-    }
-    
-    NSDebugLLog(@"gwcomp", @"[PAM] Session opened successfully as user %d", uid);
     return YES;
 }
 
@@ -331,9 +288,9 @@ int loginwindow_pam_conv(int num_msg, const struct pam_message **msg,
     return pam_getenvlist(pam_handle);
 }
 
-- (BOOL)openSessionForUser:(NSString *)username
+- (BOOL)prepareAutoLoginForUser:(NSString *)username
 {
-    NSDebugLLog(@"gwcomp", @"[PAM] openSessionForUser called for user: %@", username);
+    NSDebugLLog(@"gwcomp", @"[PAM] prepareAutoLoginForUser called for user: %@", username);
     if (authenticationInProgress) {
         NSDebugLLog(@"gwcomp", @"[PAM] Authentication already in progress");
         return NO;
@@ -365,16 +322,8 @@ int loginwindow_pam_conv(int num_msg, const struct pam_message **msg,
         return NO;
     }
     
-    result = pam_set_item(pam_handle, PAM_TTY, ttyname(STDIN_FILENO));
-    NSDebugLLog(@"gwcomp", @"[PAM] pam_set_item PAM_TTY result for auto-login: %d (%s)", result, pam_strerror(pam_handle, result));
-    
-    char hostname[256];
-    if (gethostname(hostname, sizeof(hostname)) == 0) {
-        pam_set_item(pam_handle, PAM_RHOST, hostname);
-        NSDebugLLog(@"gwcomp", @"[PAM] pam_set_item PAM_RHOST for auto-login: %s", hostname);
-    } else {
-        NSDebugLLog(@"gwcomp", @"[PAM] gethostname failed for auto-login");
-    }
+    result = LWPAMDescribeLocalLogin(pam_handle, ":0", LWActiveVirtualTerminal());
+    NSDebugLLog(@"gwcomp", @"[PAM] describing the auto-login as local: %d (%s)", result, pam_strerror(pam_handle, result));
     
     // For auto-login, skip authentication but still do account management
     NSDebugLLog(@"gwcomp", @"[PAM] Skipping authentication for auto-login, proceeding to account management");
@@ -392,36 +341,10 @@ int loginwindow_pam_conv(int num_msg, const struct pam_message **msg,
         return NO;
     }
     
-    // Open the session directly
-    result = pam_setcred(pam_handle, PAM_ESTABLISH_CRED);
-    NSDebugLLog(@"gwcomp", @"[PAM] pam_setcred result for auto-login: %d (%s)", result, pam_strerror(pam_handle, result));
-    if (result != PAM_SUCCESS) {
-        const char *error = pam_strerror(pam_handle, result);
-        NSDebugLLog(@"gwcomp", @"[PAM] pam_setcred failed for auto-login: %s", error);
-        [_lastErrorMessage release];
-        _lastErrorMessage = [[NSString stringWithFormat:@"Failed to establish credentials for auto-login: %s", error] retain];
-        pam_end(pam_handle, result);
-        pam_handle = NULL;
-        authenticationInProgress = NO;
-        return NO;
-    }
-    
-    result = pam_open_session(pam_handle, 0);
-    NSDebugLLog(@"gwcomp", @"[PAM] pam_open_session result for auto-login: %d (%s)", result, pam_strerror(pam_handle, result));
-    if (result != PAM_SUCCESS) {
-        const char *error = pam_strerror(pam_handle, result);
-        NSDebugLLog(@"gwcomp", @"[PAM] pam_open_session failed for auto-login: %s", error);
-        [_lastErrorMessage release];
-        _lastErrorMessage = [[NSString stringWithFormat:@"Failed to open session for auto-login: %s", error] retain];
-        pam_setcred(pam_handle, PAM_DELETE_CRED);
-        pam_end(pam_handle, result);
-        pam_handle = NULL;
-        authenticationInProgress = NO;
-        return NO;
-    }
-    
+    // The session itself is opened by -openSession in the process that
+    // becomes the session, like for a login with a password.
     authenticationInProgress = NO;
-    NSDebugLLog(@"gwcomp", @"[PAM] Auto-login session opened successfully for user: %@", username);
+    NSDebugLLog(@"gwcomp", @"[PAM] Auto-login accepted for user: %@", username);
     return YES;
 }
 
