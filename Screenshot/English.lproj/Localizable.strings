@@ -1,67 +1,249 @@
-/* Screenshot Application Localizable Strings */
+/* ./RecordingFrame.m:224 */
+"Screen Recording" = "Screen Recording";
 
-/* Main Window */
-"Screenshot" = "Screenshot";
-"Take Screenshot" = "Take Screenshot";
-"Window" = "Window";
-"Area" = "Area";
-"Full Screen" = "Full Screen";
-"Save" = "Save";
-"Copy to Clipboard" = "Copy to Clipboard";
-"File Name:" = "File Name:";
-"Capture:" = "Capture:";
-"Delay:" = "Delay:";
-"None" = "None";
-"%d seconds" = "%d seconds";
+/* ./RecordingFrame.m:245, ./RecordingFrame.m:527 */
+"Record" = "Record";
 
-/* Status Messages */
-"Taking screenshot..." = "Taking screenshot...";
-"Screenshot in %d seconds..." = "Screenshot in %d seconds...";
-"Screenshot captured successfully" = "Screenshot captured successfully";
-"Failed to capture screenshot" = "Failed to capture screenshot";
-"Screenshot copied to clipboard" = "Screenshot copied to clipboard";
-"Screenshot saved to %@" = "Screenshot saved to %@";
+/* ./RecordingFrame.m:252, ./ScreenshotActionPanel.m:56 */
+"Cancel" = "Cancel";
 
-/* Alert Messages */
-"Screenshot Error" = "Screenshot Error";
-"Failed to initialize screenshot system. Make sure X11 is running." = "Failed to initialize screenshot system. Make sure X11 is running.";
-"Screenshot Failed" = "Screenshot Failed";
-"Unable to capture screenshot. Please try again." = "Unable to capture screenshot. Please try again.";
-"No Screenshot" = "No Screenshot";
-"Please take a screenshot first." = "Please take a screenshot first.";
-"Save Failed" = "Save Failed";
-"Unable to save screenshot to the specified location." = "Unable to save screenshot to the specified location.";
+/* ./RecordingFrame.m:528 */
+"Stop" = "Stop";
 
-/* Menu Items */
+/* ./RecordingFrame.m:534 */
+"Saving..." = "Saving...";
+
+/* ./RecordingFrame.m:548 */
+"Recording in %d..." = "Recording in %d...";
+
+/* ./ScreenshotCapture.m:141 */
+"The X11 display could not be opened." = "The X11 display could not be opened.";
+
+/* ./ScreenshotCapture.m:143 */
+"The screen contents could not be read." = "The screen contents could not be read.";
+
+/* ./ScreenshotController.m:154 */
 "About Screenshot" = "About Screenshot";
-"Quit Screenshot" = "Quit Screenshot";
-"File" = "File";
-"Edit" = "Edit";
-"Window" = "Window";
-"Services" = "Services";
+
+/* ./ScreenshotController.m:159 */
+"Preferences..." = "Preferences...";
+
+/* ./ScreenshotController.m:163 */
 "Hide Screenshot" = "Hide Screenshot";
+
+/* ./ScreenshotController.m:165 */
 "Hide Others" = "Hide Others";
+
+/* ./ScreenshotController.m:167 */
 "Show All" = "Show All";
 
-/* Screen Recording */
+/* ./ScreenshotController.m:170 */
+"Quit Screenshot" = "Quit Screenshot";
+
+/* ./ScreenshotController.m:173 */
+"Edit" = "Edit";
+
+/* ./ScreenshotController.m:174 */
+"Cut" = "Cut";
+
+/* ./ScreenshotController.m:175 */
+"Copy" = "Copy";
+
+/* ./ScreenshotController.m:176 */
+"Paste" = "Paste";
+
+/* ./ScreenshotController.m:177 */
+"Select All" = "Select All";
+
+/* ./ScreenshotController.m:179, ./ScreenshotController.m:248 */
+"Window" = "Window";
+
+/* ./ScreenshotController.m:180 */
+"Minimize" = "Minimize";
+
+/* ./ScreenshotController.m:182 */
+"Zoom" = "Zoom";
+
+/* ./ScreenshotController.m:184 */
+"Close" = "Close";
+
+/* ./ScreenshotController.m:229 */
+"Screenshot" = "Screenshot";
+
+/* ./ScreenshotController.m:237 */
+"Capture:" = "Capture:";
+
+/* ./ScreenshotController.m:238 */
+"Delay:" = "Delay:";
+
+/* ./ScreenshotController.m:250 */
+"Area" = "Area";
+
+/* ./ScreenshotController.m:252 */
+"Full Screen" = "Full Screen";
+
+/* No delay before the screenshot - ./ScreenshotController.m:262 */
+"None" = "None";
+
+/* ./ScreenshotController.m:263 */
+"%d seconds" = "%d seconds";
+
+/* ./ScreenshotController.m:271 */
+"Take Screenshot" = "Take Screenshot";
+
+/* ./ScreenshotController.m:277 */
 "Record Area..." = "Record Area...";
-"Record" = "Record";
-"Stop" = "Stop";
-"Cancel" = "Cancel";
-"Saving..." = "Saving...";
-"Recording in %d..." = "Recording in %d...";
-"Recording canceled" = "Recording canceled";
-"Recording discarded" = "Recording discarded";
-"Recording Failed" = "Recording Failed";
-"Saved to %@" = "Saved to %@";
-"Screen recording" = "Screen recording";
-"Screen recording needs ffmpeg." = "Screen recording needs ffmpeg.";
-"Install the ffmpeg package with your package manager, then try again." = "Install the ffmpeg package with your package manager, then try again.";
+
+/* ./ScreenshotController.m:322 */
+"Screenshot Preferences" = "Screenshot Preferences";
+
+/* ./ScreenshotController.m:328 */
+"These options apply to Window screenshots." = "These options apply to Window screenshots.";
+
+/* ./ScreenshotController.m:334 */
+"Include window title" = "Include window title";
+
+/* ./ScreenshotController.m:341 */
+"Include shadow" = "Include shadow";
+
+/* ./ScreenshotController.m:368 */
 "These options apply to screen recordings." = "These options apply to screen recordings.";
+
+/* ./ScreenshotController.m:373 */
 "Frames per second:" = "Frames per second:";
+
+/* ./ScreenshotController.m:375 */
 "Size:" = "Size:";
+
+/* ./ScreenshotController.m:403 */
 "Full Size" = "Full Size";
+
+/* ./ScreenshotController.m:404 */
 "Half Size" = "Half Size";
+
+/* ./ScreenshotController.m:404 */
 "One Third" = "One Third";
+
+/* ./ScreenshotController.m:410 */
 "Show the pointer" = "Show the pointer";
+
+/* ./ScreenshotController.m:417 */
 "Record sound (WebM and MP4)" = "Record sound (WebM and MP4)";
+
+/* ./ScreenshotController.m:552 */
+"Screenshot in %d seconds..." = "Screenshot in %d seconds...";
+
+/* ./ScreenshotController.m:588 */
+"Taking screenshot..." = "Taking screenshot...";
+
+/* ./ScreenshotController.m:617 */
+"Screenshot canceled" = "Screenshot canceled";
+
+/* ./ScreenshotController.m:621 */
+"Failed to capture screenshot" = "Failed to capture screenshot";
+
+/* ./ScreenshotController.m:622 */
+"Screenshot Failed" = "Screenshot Failed";
+
+/* ./ScreenshotController.m:632 */
+"Screenshot captured (%d x %d)" = "Screenshot captured (%d x %d)";
+
+/* ./ScreenshotController.m:676 */
+"Save canceled" = "Save canceled";
+
+/* ./ScreenshotController.m:684, ./ScreenshotController.m:689, ./ScreenshotController.m:1017 */
+"Save Failed" = "Save Failed";
+
+/* ./ScreenshotController.m:685 */
+"The screenshot could not be converted to PNG." = "The screenshot could not be converted to PNG.";
+
+/* ./ScreenshotController.m:693, ./ScreenshotController.m:1021 */
+"Saved to %@" = "Saved to %@";
+
+/* ./ScreenshotController.m:703, ./ScreenshotController.m:814 */
+"Copy Failed" = "Copy Failed";
+
+/* ./ScreenshotController.m:704 */
+"The screenshot could not be put on the clipboard." = "The screenshot could not be put on the clipboard.";
+
+/* ./ScreenshotController.m:707 */
+"Screenshot copied to clipboard" = "Screenshot copied to clipboard";
+
+/* ./ScreenshotController.m:725 */
+"Text recognition needs tesseract" = "Text recognition needs tesseract";
+
+/* ./ScreenshotController.m:726 */
+"Tesseract Not Found" = "Tesseract Not Found";
+
+/* ./ScreenshotController.m:727 */
+"Install tesseract with your package manager:\n\nDebian/Ubuntu: sudo apt install tesseract-ocr\nArch: sudo pacman -S tesseract\nFreeBSD: sudo pkg install tesseract\nOpenBSD: doas pkg_add tesseract" = "Install tesseract with your package manager:\n\nDebian/Ubuntu: sudo apt install tesseract-ocr\nArch: sudo pacman -S tesseract\nFreeBSD: sudo pkg install tesseract\nOpenBSD: doas pkg_add tesseract";
+
+/* ./ScreenshotController.m:740, ./ScreenshotController.m:756, ./ScreenshotController.m:795 */
+"Text Recognition Failed" = "Text Recognition Failed";
+
+/* ./ScreenshotController.m:741 */
+"The screenshot could not be written to a temporary file." = "The screenshot could not be written to a temporary file.";
+
+/* ./ScreenshotController.m:764 */
+"Recognizing text..." = "Recognizing text...";
+
+/* ./ScreenshotController.m:794 */
+"Text recognition failed" = "Text recognition failed";
+
+/* ./ScreenshotController.m:797 */
+"tesseract exited with status %d." = "tesseract exited with status %d.";
+
+/* ./ScreenshotController.m:807 */
+"No text found in the screenshot" = "No text found in the screenshot";
+
+/* ./ScreenshotController.m:815 */
+"The text could not be put on the clipboard." = "The text could not be put on the clipboard.";
+
+/* ./ScreenshotController.m:819 */
+"Recognized text copied to clipboard (%lu characters)" = "Recognized text copied to clipboard (%lu characters)";
+
+/* ./ScreenshotController.m:849 */
+"Screen recording" = "Screen recording";
+
+/* ./ScreenshotController.m:852 */
+"Screen recording needs ffmpeg." = "Screen recording needs ffmpeg.";
+
+/* ./ScreenshotController.m:853 */
+"Install the ffmpeg package with your package manager, then try again." = "Install the ffmpeg package with your package manager, then try again.";
+
+/* ./ScreenshotController.m:937, ./ScreenshotController.m:987 */
+"Recording Failed" = "Recording Failed";
+
+/* ./ScreenshotController.m:966 */
+"Recording canceled" = "Recording canceled";
+
+/* ./ScreenshotController.m:1005 */
+"Recording discarded" = "Recording discarded";
+
+/* ./ScreenshotActionPanel.m:55 */
+"Save..." = "Save...";
+
+/* ./ScreenshotActionPanel.m:57 */
+"Copy to Clipboard" = "Copy to Clipboard";
+
+/* ./ScreenshotActionPanel.m:58 */
+"Copy Text" = "Copy Text";
+
+/* ./ScreenshotActionPanel.m:99 */
+"Screenshot Captured" = "Screenshot Captured";
+
+/* ./ScreenshotActionPanel.m:105 */
+"What would you like to do with the screenshot?" = "What would you like to do with the screenshot?";
+
+/* ./ScreenRecorder.m:109 */
+"Screen recording needs ffmpeg, which is not installed." = "Screen recording needs ffmpeg, which is not installed.";
+
+/* ./ScreenRecorder.m:116 */
+"There is no X display to record." = "There is no X display to record.";
+
+/* ./ScreenRecorder.m:128 */
+"A temporary folder for the recording could not be made." = "A temporary folder for the recording could not be made.";
+
+/* ./ScreenRecorder.m:202 */
+"ffmpeg stopped without saying why." = "ffmpeg stopped without saying why.";
+

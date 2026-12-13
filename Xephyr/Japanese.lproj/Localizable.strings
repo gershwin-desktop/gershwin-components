@@ -1,0 +1,114 @@
+/* ./XLController.m:110 */
+"About Xephyr" = "Xephyr\U306B\U3064\U3044\U3066";
+
+/* ./XLController.m:114 */
+"Hide Xephyr" = "Xephyr\U3092\U96A0\U3059";
+
+/* ./XLController.m:116 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./XLController.m:118 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./XLController.m:121 */
+"Quit Xephyr" = "Xephyr\U3092\U7D42\U4E86";
+
+/* ./XLController.m:125 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./XLController.m:126 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./XLController.m:127 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./XLController.m:128 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./XLController.m:129 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./XLController.m:131 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./XLController.m:132 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./XLController.m:134 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./XLController.m:136 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./XLController.m:139 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* ./XLController.m:176 */
+"Screen size:" = "\U753B\U9762\U30B5\U30A4\U30BA:";
+
+/* ./XLController.m:181 */
+"Custom" = "\U30AB\U30B9\U30BF\U30E0";
+
+/* ./XLController.m:216 */
+"Screens:" = "\U753B\U9762\U6570:";
+
+/* ./XLController.m:229 */
+"Command:" = "\U30B3\U30DE\U30F3\U30C9:";
+
+/* ./XLController.m:238 */
+"Started on the new display, for example xterm. Leave empty for an empty display." = "\U65B0\U3057\U3044\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U3067\U8D77\U52D5\U3059\U308B\U30B3\U30DE\U30F3\U30C9\UFF08xterm\U306A\U3069\UFF09\U3002\U7A7A\U306B\U3059\U308B\U3068\U4F55\U3082\U8D77\U52D5\U3057\U307E\U305B\U3093\U3002";
+
+/* ./XLController.m:247 */
+"Not running." = "\U5B9F\U884C\U3057\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./XLController.m:259, ./XLController.m:292 */
+"Start" = "\U958B\U59CB";
+
+/* ./XLController.m:293 */
+"Stop" = "\U505C\U6B62";
+
+/* ./XLController.m:377 */
+"Could not start %@: %@" = "%@\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./XLController.m:398 */
+"Xephyr is not installed. Install the Xephyr package of your system and try again." = "Xephyr\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U30B7\U30B9\U30C6\U30E0\U306EXephyr\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304B\U3089\U3001\U3082\U3046\U4E00\U5EA6\U8A66\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./XLController.m:405 */
+"No free display number is left." = "\U7A7A\U3044\U3066\U3044\U308B\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U756A\U53F7\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./XLController.m:411 */
+"Could not create a temporary file for the Xephyr messages." = "Xephyr\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U7528\U306E\U4E00\U6642\U30D5\U30A1\U30A4\U30EB\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./XLController.m:437 */
+"Starting Xephyr on display %@..." = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4%@\U3067Xephyr\U3092\U8D77\U52D5\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./XLController.m:490 */
+"Could not create a temporary file for the command messages." = "\U30B3\U30DE\U30F3\U30C9\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U7528\U306E\U4E00\U6642\U30D5\U30A1\U30A4\U30EB\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./XLController.m:514 */
+"Xephyr on display %@ was closed." = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4%@\U306EXephyr\U306F\U9589\U3058\U3089\U308C\U307E\U3057\U305F\U3002";
+
+/* ./XLController.m:520 */
+"Xephyr quit before its display was ready." = "Xephyr\U306F\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U306E\U6E96\U5099\U304C\U3067\U304D\U308B\U524D\U306B\U7D42\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./XLController.m:522 */
+"Xephyr exited with status %d." = "Xephyr\U306F\U72B6\U6CC1%d\U3067\U7D42\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./XLController.m:537 */
+"Xephyr is running on display %@." = "Xephyr\U306F\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4%@\U3067\U5B9F\U884C\U4E2D\U3067\U3059\U3002";
+
+/* ./XLController.m:544 */
+"Xephyr did not open display %@ within %d seconds." = "Xephyr\U306F\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4%@\U3092%d\U79D2\U4EE5\U5185\U306B\U958B\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./XLController.m:557 */
+"The command exited with status %d." = "\U30B3\U30DE\U30F3\U30C9\U306F\U72B6\U6CC1%d\U3067\U7D42\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./XLXephyr.m:132 */
+"The width must be a number between %ld and %ld." = "\U5E45\U306F%ld\U304B\U3089%ld\U306E\U9593\U306E\U6570\U306B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./XLXephyr.m:137 */
+"The height must be a number between %ld and %ld." = "\U9AD8\U3055\U306F%ld\U304B\U3089%ld\U306E\U9593\U306E\U6570\U306B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./XLXephyr.m:142 */
+"The number of screens must be between 1 and %ld." = "\U753B\U9762\U6570\U306F1\U304B\U3089%ld\U306E\U9593\U306B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+

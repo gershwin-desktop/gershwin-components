@@ -226,7 +226,7 @@ static const int kFramesPerSecondChoiceCount = 5;
                                                          styleMask:NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask
                                                            backing:NSBackingStoreBuffered
                                                              defer:NO];
-    [mainWindow setTitle:@"Screenshot"];
+    [mainWindow setTitle:NSLocalizedString(@"Screenshot", nil)];
     [mainWindow setDelegate:self];
     [mainWindow setReleasedWhenClosed:NO];
     // Capturing another application deactivates us; the window must stay

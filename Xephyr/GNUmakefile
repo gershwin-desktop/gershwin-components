@@ -16,7 +16,7 @@ Xephyr_RESOURCE_FILES = \
 Xephyr_LOCALIZED_RESOURCE_FILES = \
 	Localizable.strings
 
-Xephyr_LANGUAGES = English German
+Xephyr_LANGUAGES = English German Japanese
 
 Xephyr_HEADER_FILES = \
 	XLController.h \
