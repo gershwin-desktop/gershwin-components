@@ -66,6 +66,13 @@ static BOOL GWShouldSkipDirectory(NSString *name)
     NSMutableArray<NSString *> *_resolvedHeaders;
     NSMutableArray<NSString *> *_unresolvedHeaders;
     NSMutableArray<NSString *> *_blockedHeaders;
+    /* Missing headers only optional code uses (see -resolveMissing...). */
+    NSMutableArray<NSString *> *_optionalUnresolvedHeaders;
+    /* Sources the makefiles list only under a condition (ifeq, ifdef...). */
+    NSMutableSet *_optionalSources;
+    /* YES when the makefiles could not be followed and the whole tree was
+       scanned, code that is never built included. */
+    BOOL _scannedWholeTree;
     NSSet *_localFilenames;
     NSDictionary *_makefileMacros;
     NSSet *_blacklist;
@@ -95,6 +102,8 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
         _resolvedHeaders = [NSMutableArray array];
         _unresolvedHeaders = [NSMutableArray array];
         _blockedHeaders = [NSMutableArray array];
+        _optionalUnresolvedHeaders = [[NSMutableArray alloc] init];
+        _optionalSources = [[NSMutableSet alloc] init];
     }
     return self;
 }
@@ -129,6 +138,30 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
     return [_blockedHeaders copy];
 }
 
+- (NSArray<NSString *> *)optionalUnresolvedHeaders
+{
+    return [[_optionalUnresolvedHeaders copy] autorelease];
+}
+
+/* How a makefile line changes the nesting of make conditionals: +1 for
+   ifeq/ifneq/ifdef/ifndef, -1 for endif, 0 otherwise (else ifeq included). */
+static NSInteger GWMakeConditionalStep(NSString *line)
+{
+    NSString *trimmed = [line stringByTrimmingCharactersInSet:
+        [NSCharacterSet whitespaceCharacterSet]];
+    for (NSString *word in @[@"ifeq", @"ifneq", @"ifdef", @"ifndef"]) {
+        if ([trimmed hasPrefix:word] && [trimmed length] > [word length]) {
+            unichar next = [trimmed characterAtIndex:[word length]];
+            if (next == ' ' || next == '\t' || next == '(') return 1;
+        }
+    }
+    if ([trimmed isEqualToString:@"endif"] || [trimmed hasPrefix:@"endif "]
+        || [trimmed hasPrefix:@"endif\t"] || [trimmed hasPrefix:@"endif#"]) {
+        return -1;
+    }
+    return 0;
+}
+
 #pragma mark - Source collection
 
 - (void)collectFilesInDirectory:(NSString *)dir
@@ -160,6 +193,17 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
 - (NSArray<NSString *> *)sourceFilesFromMakefile:(NSString *)makefilePath
                                            seen:(NSMutableSet *)seenMakefiles
 {
+    return [self sourceFilesFromMakefile:makefilePath seen:seenMakefiles optional:NO];
+}
+
+// A source the makefiles list only under a make conditional (an ifeq on a
+// detected library, say) may well not be built here, so a header only it
+// needs must not refuse the build; optional says the makefile itself is
+// reached that way.
+- (NSArray<NSString *> *)sourceFilesFromMakefile:(NSString *)makefilePath
+                                           seen:(NSMutableSet *)seenMakefiles
+                                       optional:(BOOL)optional
+{
     NSString *standardized = [makefilePath stringByStandardizingPath];
     if (!standardized || [seenMakefiles containsObject:standardized]) return @[];
     [seenMakefiles addObject:standardized];
@@ -184,10 +228,17 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
     }
     if (pending) [lines addObject:pending];
 
+    NSInteger depth = 0;
     for (NSString *line in lines) {
         NSString *trimmed = [line stringByTrimmingCharactersInSet:
             [NSCharacterSet whitespaceCharacterSet]];
         if ([trimmed hasPrefix:@"#"]) continue;
+        NSInteger step = GWMakeConditionalStep(trimmed);
+        if (step != 0) {
+            depth = MAX(0, depth + step);
+            continue;
+        }
+        BOOL lineOptional = optional || depth > 0;
 
         NSRange assign = [trimmed rangeOfString:@"="];
         if (assign.location == NSNotFound) continue;
@@ -211,12 +262,18 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
             NSString *path = [dir stringByAppendingPathComponent:token];
             if (listsSubprojects) {
                 NSArray *nested = [self sourceFilesFromMakefile:
-                    [path stringByAppendingPathComponent:@"GNUmakefile"] seen:seenMakefiles];
+                    [path stringByAppendingPathComponent:@"GNUmakefile"]
+                                                           seen:seenMakefiles
+                                                       optional:lineOptional];
                 if (!nested) return nil;
                 [files addObjectsFromArray:nested];
                 continue;
             }
-            if ([fm fileExistsAtPath:path]) [files addObject:[path stringByStandardizingPath]];
+            if ([fm fileExistsAtPath:path]) {
+                NSString *file = [path stringByStandardizingPath];
+                [files addObject:file];
+                if (lineOptional) [_optionalSources addObject:file];
+            }
         }
     }
 
@@ -236,6 +293,8 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
         }
     }
 
+    [_optionalSources removeAllObjects];
+    _scannedWholeTree = YES;
     NSMutableArray *files = [NSMutableArray array];
     [self collectFilesInDirectory:_sourceRoot withSuffix:@"" results:files];
     return files;
@@ -403,8 +462,16 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
         NSMutableArray *actives = [NSMutableArray array];
         NSMutableArray *inBlocks = [NSMutableArray array];
         NSMutableArray *lineRanges = [NSMutableArray array];
+        NSMutableArray *uncertains = [NSMutableArray array];
+        // __cplusplus is set only for C++ and Objective-C++ sources.
+        NSString *ext = [[path pathExtension] lowercaseString];
+        if (![@[@"mm", @"cc", @"cpp", @"cxx", @"hpp", @"hh"] containsObject:ext]) {
+            macros[@"__cplusplus"] = [NSNull null];
+        }
         [self _scanContent:content macros:macros
-                lineActives:actives inBlockStarts:inBlocks ranges:lineRanges];
+                lineActives:actives inBlockStarts:inBlocks ranges:lineRanges
+                 uncertains:uncertains];
+        BOOL optionalFile = _scannedWholeTree || [_optionalSources containsObject:path];
 
         for (NSTextCheckingResult *match in matches) {
             NSRange nameRange = [match rangeAtIndex:2];
@@ -484,6 +551,19 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
                         "(project-local)", header]];
                     continue;
                 }
+                // Code that may not be built here (listed under a make
+                // conditional, behind a macro nothing defines, or found by
+                // scanning the whole tree) only gets a warning: the compiler
+                // decides whether it really needs the header.
+                if (optionalFile || [self _isUncertainMatch:match
+                                                     ranges:lineRanges
+                                                 uncertains:uncertains]) {
+                    if (![_optionalUnresolvedHeaders containsObject:header])
+                        [_optionalUnresolvedHeaders addObject:header];
+                    [seen removeObject:header];
+                    continue;
+                }
+                [_optionalUnresolvedHeaders removeObject:header];
                 if (![_unresolvedHeaders containsObject:header])
                     [_unresolvedHeaders addObject:header];
             }
@@ -494,6 +574,22 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
     [packages sortUsingSelector:@selector(compare:)];
     NSMutableOrderedSet *distinct = [NSMutableOrderedSet orderedSetWithArray:packages];
     return [distinct array];
+}
+
+// Is the import at this match compiled only because an unknown macro counts
+// as defined?
+- (BOOL)_isUncertainMatch:(NSTextCheckingResult *)match
+                   ranges:(NSArray *)ranges
+               uncertains:(NSArray *)uncertains
+{
+    NSUInteger loc = match.range.location;
+    for (NSUInteger k = 0; k < [ranges count] && k < [uncertains count]; k++) {
+        NSRange r = [ranges[k] rangeValue];
+        if (loc >= r.location && loc < r.location + r.length) {
+            return [uncertains[k] boolValue];
+        }
+    }
+    return NO;
 }
 
 #pragma mark - Output helpers
@@ -578,6 +674,8 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
 // host (GNUstep on Linux/BSD), so a header guarded by one of them (e.g.
 // windows.h under `#ifdef __MINGW32__`, or a UIKit header under
 // `#if TARGET_OS_IPHONE`) is not treated as a missing dependency.
+static NSDictionary *GWCompilerMacros(void);
+
 - (NSMutableDictionary *)_macroEnvironment
 {
     static NSArray *undefinedNames = nil;
@@ -602,8 +700,87 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
 
     NSMutableDictionary *macros = [NSMutableDictionary dictionary];
     for (NSString *name in undefinedNames) macros[name] = [NSNull null];
+    [macros addEntriesFromDictionary:GWCompilerMacros()];
     [macros addEntriesFromDictionary:_makefileMacros ?: @{}];
     return macros;
+}
+
+// The macros the compiler predefines here, with the operating system and
+// processor macros it does not define marked undefined.  Code for another
+// system (#ifdef __NetBSD__, #ifdef MSDOS, #ifdef mips) is then dead code,
+// so its headers are neither demanded nor matched by file name against
+// unrelated packages, while #ifdef __linux__ on Linux stays compiled.
+static NSDictionary *GWCompilerMacros(void)
+{
+    static NSDictionary *cached = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSMutableDictionary *macros = [NSMutableDictionary dictionary];
+        NSString *compiler = nil;
+        for (NSString *dir in @[@"/usr/bin", @"/usr/local/bin", @"/bin"]) {
+            for (NSString *name in @[@"clang", @"cc", @"gcc"]) {
+                NSString *path = [dir stringByAppendingPathComponent:name];
+                if ([[NSFileManager defaultManager] isExecutableFileAtPath:path]) {
+                    compiler = path;
+                    break;
+                }
+            }
+            if (compiler) break;
+        }
+        if (compiler) {
+            NSTask *task = [[NSTask alloc] init];
+            NSPipe *pipe = [NSPipe pipe];
+            [task setLaunchPath:compiler];
+            [task setArguments:@[@"-dM", @"-E", @"-x", @"c", @"/dev/null"]];
+            [task setStandardOutput:pipe];
+            [task setStandardError:[NSFileHandle fileHandleWithNullDevice]];
+            [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
+            NSData *data = nil;
+            @try {
+                [task launch];
+                data = [[pipe fileHandleForReading] readDataToEndOfFile];
+                [task waitUntilExit];
+            } @catch (NSException *e) {
+                data = nil;
+            }
+            if ([task terminationStatus] != 0) data = nil;
+            [task release];
+            NSString *text = data ? [[[NSString alloc] initWithData:data
+                encoding:NSUTF8StringEncoding] autorelease] : nil;
+            for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+                if (![line hasPrefix:@"#define "]) continue;
+                NSString *rest = [line substringFromIndex:8];
+                NSRange space = [rest rangeOfString:@" "];
+                if (space.location == NSNotFound) {
+                    macros[rest] = @"1";
+                } else {
+                    NSString *name = [rest substringToIndex:space.location];
+                    if ([name rangeOfString:@"("].location != NSNotFound) continue;
+                    macros[name] = [rest substringFromIndex:NSMaxRange(space)];
+                }
+            }
+        }
+        // Only when the compiler answered can its silence about a system be
+        // trusted.
+        if ([macros count] > 0) {
+            for (NSString *name in @[
+                     @"linux", @"__linux", @"__linux__", @"__gnu_linux__",
+                     @"freebsd", @"__FreeBSD__", @"__FreeBSD_kernel__",
+                     @"netbsd", @"__NetBSD__", @"openbsd", @"__OpenBSD__",
+                     @"__DragonFly__", @"bsdi", @"__bsdi__",
+                     @"sun", @"__sun", @"__sun__", @"__svr4__", @"__SVR4",
+                     @"_AIX", @"__hpux", @"hpux", @"__sgi", @"sgi",
+                     @"MSDOS", @"__MSDOS__", @"__OS2__", @"__HAIKU__", @"__BEOS__",
+                     @"mips", @"__mips", @"__mips__", @"__alpha__", @"__sparc__",
+                     @"sparc", @"__hppa__", @"__ia64__", @"__m68k__",
+                     @"__ppc__", @"__powerpc__", @"__powerpc64__",
+                     @"__i386__", @"i386", @"__x86_64__", @"__aarch64__", @"__arm__"]) {
+                if (macros[name] == nil) macros[name] = [NSNull null];
+            }
+        }
+        cached = [macros copy];
+    });
+    return cached;
 }
 
 // The -D and -U flags the makefiles pass to the compiler.  A project switches
@@ -623,7 +800,22 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
 
     NSMutableDictionary *macros = [NSMutableDictionary dictionary];
     NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet];
-    for (NSString *token in [text componentsSeparatedByCharactersInSet:ws]) {
+    // A flag set only under a make conditional (ifeq ($(enable-goom),yes))
+    // may not be set in this build, so it is left unknown rather than taken
+    // as defined; an import that depends on it then counts as optional.
+    NSMutableArray *unconditionalTokens = [NSMutableArray array];
+    NSInteger depth = 0;
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        NSInteger step = GWMakeConditionalStep(line);
+        if (step != 0) {
+            depth = MAX(0, depth + step);
+            continue;
+        }
+        if (depth > 0) continue;
+        [unconditionalTokens addObjectsFromArray:
+            [line componentsSeparatedByCharactersInSet:ws]];
+    }
+    for (NSString *token in unconditionalTokens) {
         NSString *flag = [token stringByTrimmingCharactersInSet:
             [NSCharacterSet characterSetWithCharactersInString:@"\\\"'"]];
         if ([flag hasPrefix:@"-U"] && [flag length] > 2) {
@@ -793,8 +985,30 @@ static BOOL GWMacroIsZero(NSDictionary *macros, NSString *name)
     return parseOr();
 }
 
+// Does a #if expression name a macro nothing tells us about?  Such a branch is
+// taken only because unknown macros count as defined, so what it imports may
+// well not be compiled here.
+static BOOL GWExpressionNamesUnknownMacro(NSString *expr, NSDictionary *macros)
+{
+    static NSRegularExpression *identifier = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        identifier = [[NSRegularExpression alloc]
+            initWithPattern:@"[A-Za-z_][A-Za-z0-9_]*" options:0 error:NULL];
+    });
+    for (NSTextCheckingResult *m in [identifier matchesInString:expr options:0
+                                                         range:NSMakeRange(0, [expr length])]) {
+        NSString *name = [expr substringWithRange:m.range];
+        if ([name isEqualToString:@"defined"]) continue;
+        if (macros[name] == nil) return YES;
+    }
+    return NO;
+}
+
 // Update the conditional stack for one preprocessor directive line (the leading
-// '#' already stripped).  Stack entries are @[taken, active].
+// '#' already stripped).  Stack entries are @[taken, active, uncertain], where
+// uncertain means the branch is taken only because an unknown macro counts as
+// defined.
 - (void)_applyDirective:(NSString *)directive
                 toStack:(NSMutableArray *)stack
                  macros:(NSMutableDictionary *)macros
@@ -824,19 +1038,23 @@ static BOOL GWMacroIsZero(NSDictionary *macros, NSString *name)
             NSMutableArray *top = [stack lastObject];
             top[1] = @(![top[0] boolValue]);
             top[0] = @YES;
+            // The other side of an uncertain test is just as uncertain.
         }
         return;
     }
 
     BOOL cond = YES;
+    BOOL uncertain = NO;
     if ([word isEqualToString:@"ifdef"] || [word isEqualToString:@"ifndef"]) {
         NSString *m = [rest stringByReplacingOccurrencesOfString:@"(" withString:@""];
         m = [m stringByReplacingOccurrencesOfString:@")" withString:@""];
         m = [m stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
         BOOL defined = !GWMacroIsUndefined(macros, m);
         cond = [word isEqualToString:@"ifdef"] ? defined : !defined;
+        uncertain = (macros[m] == nil);
     } else if ([word isEqualToString:@"if"] || [word isEqualToString:@"elif"]) {
         cond = [self _evaluateIfExpression:rest macros:macros];
+        uncertain = GWExpressionNamesUnknownMacro(rest, macros);
     } else {
         return; // not a conditional directive
     }
@@ -850,9 +1068,10 @@ static BOOL GWMacroIsZero(NSDictionary *macros, NSString *name)
                 top[1] = @(cond);
                 top[0] = @(cond);
             }
+            if ([top count] > 2 && uncertain) top[2] = @YES;
         }
     } else {
-        [stack addObject:[NSMutableArray arrayWithObjects:@(cond), @(cond), nil]];
+        [stack addObject:[NSMutableArray arrayWithObjects:@(cond), @(cond), @(uncertain), nil]];
     }
 }
 
@@ -863,6 +1082,19 @@ static BOOL GWMacroIsZero(NSDictionary *macros, NSString *name)
         lineActives:(NSMutableArray *)actives
       inBlockStarts:(NSMutableArray *)inBlocks
              ranges:(NSMutableArray *)ranges
+{
+    [self _scanContent:content macros:macros lineActives:actives
+         inBlockStarts:inBlocks ranges:ranges uncertains:nil];
+}
+
+// As above, and also per line whether it is compiled only because an unknown
+// macro counts as defined (uncertains may be nil).
+- (void)_scanContent:(NSString *)content
+              macros:(NSMutableDictionary *)macros
+        lineActives:(NSMutableArray *)actives
+      inBlockStarts:(NSMutableArray *)inBlocks
+             ranges:(NSMutableArray *)ranges
+          uncertains:(NSMutableArray *)uncertains
 {
     NSUInteger len = [content length];
     NSUInteger i = 0;
@@ -902,10 +1134,13 @@ static BOOL GWMacroIsZero(NSDictionary *macros, NSString *name)
         }
 
         BOOL active = YES;
+        BOOL uncertain = NO;
         for (NSArray *st in stack) {
             if (![st[1] boolValue]) { active = NO; break; }
+            if ([st count] > 2 && [st[2] boolValue]) uncertain = YES;
         }
         [actives addObject:@(active)];
+        [uncertains addObject:@(uncertain)];
         i = lineEnd + 1;
     }
 }
@@ -1013,6 +1248,13 @@ static BOOL GWMacroIsZero(NSDictionary *macros, NSString *name)
                     missing]}];
         }
         return GWPreflightDecisionAbort;
+    }
+    if ([_optionalUnresolvedHeaders count] > 0) {
+        [self outputLine:[NSString stringWithFormat:
+            @"Preflight: %lu header(s) are missing, but only code that may not "
+            "be built here uses them; building anyway: %@",
+            (unsigned long)[_optionalUnresolvedHeaders count],
+            [_optionalUnresolvedHeaders componentsJoinedByString:@", "]]];
     }
     if ([packages count] == 0) {
         [self outputLine:@"Preflight: all headers available; nothing to install."];

@@ -172,6 +172,110 @@ int main(void)
     [fm removeItemAtPath: root error: NULL];
   }
 
+  /* An import compiled only because an unknown macro counts as defined
+     (#ifdef USE_ALLOC_H, #if defined(HAVE_ACPI)) is marked uncertain, so a
+     missing header there warns instead of refusing the build; an import
+     that is compiled for sure is not. */
+  {
+    GWBuildPreflight *pf = [GWBuildPreflight new];
+    NSString *src = @"#ifdef USE_ALLOC_H\n#include <alloc.h>\n#endif\n"
+                     "#if defined(HAVE_ACPI)\n#include <dev/acpica/acpiio.h>\n"
+                     "#else\n#include <other.h>\n#endif\n"
+                     "#include <stdio.h>\n";
+    NSMutableDictionary *macros = [pf _macroEnvironment];
+    NSMutableArray *actives = [NSMutableArray array];
+    NSMutableArray *inBlocks = [NSMutableArray array];
+    NSMutableArray *ranges = [NSMutableArray array];
+    NSMutableArray *uncertains = [NSMutableArray array];
+    [pf _scanContent:src macros:macros lineActives:actives
+        inBlockStarts:inBlocks ranges:ranges uncertains:uncertains];
+    NSArray *matches = [GWHeaderRegex() matchesInString:src
+                                                options:0
+                                                  range:NSMakeRange(0, [src length])];
+    PASS([matches count] == 4, "four imports are matched");
+    PASS([pf _isUncertainMatch:matches[0] ranges:ranges uncertains:uncertains],
+         "an import under #ifdef USE_ALLOC_H is uncertain");
+    PASS([pf _isUncertainMatch:matches[1] ranges:ranges uncertains:uncertains],
+         "an import under #if defined(HAVE_ACPI) is uncertain");
+    PASS([pf _shouldSkipHeaderAtMatch:matches[2] inContent:src
+                              actives:actives inBlocks:inBlocks ranges:ranges],
+         "the #else of a test on an unknown macro is skipped as before");
+    PASS(![pf _isUncertainMatch:matches[3] ranges:ranges uncertains:uncertains],
+         "an unconditional import is not uncertain");
+    [pf release];
+  }
+
+  /* The compiler's own macros say which system this is: code for another
+     system is dead, code for this one is compiled. */
+  {
+    GWBuildPreflight *pf = [GWBuildPreflight new];
+    NSString *src = @"#ifdef __NetBSD__\n#include <pcap.h>\n#endif\n"
+                     "#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__)\n"
+                     "#include <unistd.h>\n#endif\n";
+    NSMutableDictionary *macros = [pf _macroEnvironment];
+    NSMutableArray *actives = [NSMutableArray array];
+    NSMutableArray *inBlocks = [NSMutableArray array];
+    NSMutableArray *ranges = [NSMutableArray array];
+    [pf _scanContent:src macros:macros lineActives:actives
+        inBlockStarts:inBlocks ranges:ranges];
+    NSArray *matches = [GWHeaderRegex() matchesInString:src
+                                                options:0
+                                                  range:NSMakeRange(0, [src length])];
+    PASS([matches count] == 2, "both system imports are matched");
+#if defined(__NetBSD__)
+    PASS(YES, "running on NetBSD; skipped the foreign-system case");
+#else
+    PASS([pf _shouldSkipHeaderAtMatch:matches[0] inContent:src
+                              actives:actives inBlocks:inBlocks ranges:ranges],
+         "an import for another system (__NetBSD__) is skipped");
+#endif
+    PASS(![pf _shouldSkipHeaderAtMatch:matches[1] inContent:src
+                               actives:actives inBlocks:inBlocks ranges:ranges],
+         "an import for this system is compiled");
+    [pf release];
+  }
+
+  /* Sources and -D flags a makefile sets only under a make conditional may
+     not be part of this build: the sources are optional and the flags are
+     left unknown. */
+  {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:
+      [NSString stringWithFormat: @"t_PreflightCond-%d", (int)getpid()]];
+    [fm createDirectoryAtPath: root withIntermediateDirectories: YES
+                   attributes: nil error: NULL];
+    for (NSString *name in @[@"Always.m", @"Goom.m"])
+      {
+        [@"#import <Foundation/Foundation.h>\n" writeToFile:
+          [root stringByAppendingPathComponent: name]
+          atomically: YES encoding: NSUTF8StringEncoding error: NULL];
+      }
+    NSString *makefile = [root stringByAppendingPathComponent: @"GNUmakefile"];
+    [@"App_OBJC_FILES = Always.m\n"
+      "ADDITIONAL_CPPFLAGS += -DALWAYS=1\n"
+      "ifeq (yes,$(enable-goom))\n"
+      "App_OBJC_FILES += Goom.m\n"
+      "ADDITIONAL_CPPFLAGS += -DGOOM=1\n"
+      "endif\n" writeToFile: makefile
+      atomically: YES encoding: NSUTF8StringEncoding error: NULL];
+    GWBuildPreflight *pf = [[GWBuildPreflight alloc] initWithSourceRoot: root
+                                                          makefilePath: makefile];
+    NSArray *files = [pf collectSourceFiles];
+    NSSet *optional = [pf valueForKey: @"_optionalSources"];
+    NSString *always = [[root stringByAppendingPathComponent: @"Always.m"]
+      stringByStandardizingPath];
+    NSString *goom = [[root stringByAppendingPathComponent: @"Goom.m"]
+      stringByStandardizingPath];
+    PASS([files count] == 2, "both listed sources are scanned");
+    PASS([optional containsObject: goom], "a source listed under ifeq is optional");
+    PASS(![optional containsObject: always], "an unconditional source is not optional");
+    NSDictionary *flags = [pf macrosFromMakefile: makefile seen: [NSMutableSet set]];
+    PASS([flags[@"ALWAYS"] isEqual: @"1"], "an unconditional -D flag is taken");
+    PASS(flags[@"GOOM"] == nil, "a -D flag under ifeq is left unknown");
+    [pf release];
+    [fm removeItemAtPath: root error: NULL];
+  }
+
   /* A UIKit or Mach header behind a target conditional of another Apple
      platform is dead code here and must not be demanded. */
   {
