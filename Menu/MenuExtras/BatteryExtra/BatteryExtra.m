@@ -9,6 +9,7 @@
 #import "CPUGovernorBackend.h"
 #import "EnergyLidCloseOnce.h"
 #import "EnergyLidBackend.h"
+#import "EnergyPMSet.h"
 #import <dispatch/dispatch.h>
 #import <stdio.h>
 #import <stdlib.h>
@@ -114,6 +115,21 @@ static const int kBatteryRefreshTicks = 15;
         _percent = -1;
         _status[0] = '\0';
         _timeRemainingMinutes = -1;
+
+        /* Where powerd runs it is what knows the battery; NextBSD has no
+           hw.acpi.battery sysctls for the FreeBSD branch below. */
+        if ([EnergyPMSet isAvailable]) {
+            NSDictionary *info = [EnergyPMSet readBatteryInfo];
+            const char *src = [[info objectForKey:@"source"] UTF8String];
+            const char *st = [[info objectForKey:@"status"] UTF8String];
+            strncpy(_source, src, sizeof(_source) - 1);
+            _source[sizeof(_source) - 1] = '\0';
+            strncpy(_status, st, sizeof(_status) - 1);
+            _status[sizeof(_status) - 1] = '\0';
+            _percent = [[info objectForKey:@"percent"] intValue];
+            _timeRemainingMinutes = [[info objectForKey:@"minutesRemaining"] intValue];
+            return;
+        }
 
 #if defined(__linux__)
         NSString *acOnline = [self readFile:@"/sys/class/power_supply/AC/online"];
@@ -381,6 +397,10 @@ static const int kBatteryRefreshTicks = 15;
 
 - (BOOL)isCompatibleWithSystem
 {
+    /* powerd lists no battery at all on a machine without one. */
+    if ([EnergyPMSet isAvailable]) {
+        return [[[EnergyPMSet readBatteryInfo] objectForKey:@"percent"] intValue] >= 0;
+    }
 #if defined(__linux__)
     // Check if any power supply battery device exists
     static NSString *const batteryPaths[] = {
