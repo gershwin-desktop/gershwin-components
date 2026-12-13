@@ -90,7 +90,7 @@ static NSString *const kDefaultIndex = @"index.md";
                                      userInfo: @{
               NSLocalizedDescriptionKey:
                   [NSString stringWithFormat:
-                                @"No help bundle at %@", helpDir],
+                                NSLocalizedString(@"No help bundle at %@", nil), helpDir],
             }];
           }
         return nil;

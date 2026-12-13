@@ -64,14 +64,14 @@ static const CGFloat kHintHeight = 40.0;
     {
       NSAlert *alert = [[NSAlert alloc] init];
       [alert setAlertStyle: NSWarningAlertStyle];
-      [alert setMessageText: @"Network Browser cannot look for services."];
+      [alert setMessageText: NSLocalizedString(@"Network Browser cannot look for services.", nil)];
       [alert setInformativeText:
-        @"The system libraries were built without service discovery "
+        NSLocalizedString(@"The system libraries were built without service discovery "
         @"(DNS-SD), so the lists will stay empty. To fix this, install the "
         @"DNS-SD compatibility library (libavahi-compat-libdnssd-dev on "
-        @"Debian) and rebuild the base library with it."];
-      [alert addButtonWithTitle: @"Continue"];
-      [alert addButtonWithTitle: @"Quit"];
+        @"Debian) and rebuild the base library with it.", nil)];
+      [alert addButtonWithTitle: NSLocalizedString(@"Continue", nil)];
+      [alert addButtonWithTitle: NSLocalizedString(@"Quit", nil)];
       
       NSInteger result = [alert runModal];
       [alert release];
@@ -92,7 +92,7 @@ static const CGFloat kHintHeight = 40.0;
     backing: NSBackingStoreBuffered
     defer: NO];
 
-  [window setTitle: @"Network Browser"];
+  [window setTitle: NSLocalizedString(@"Network Browser", nil)];
   [window setMinSize: NSMakeSize(800, 400)];
   [window setDelegate: self];
 
@@ -119,7 +119,7 @@ static const CGFloat kHintHeight = 40.0;
   [typesTable setAllowsMultipleSelection: NO];
 
   NSTableColumn *typesCol = [[NSTableColumn alloc] initWithIdentifier: @"type"];
-  [[typesCol headerCell] setStringValue: @"Service Types"];
+  [[typesCol headerCell] setStringValue: NSLocalizedString(@"Service Types", nil)];
   [typesTable addTableColumn: typesCol];
   RELEASE(typesCol);
 
@@ -143,7 +143,7 @@ static const CGFloat kHintHeight = 40.0;
   [servicesTable setDoubleAction: @selector(openSelectedServiceInBrowser:)];
 
   NSTableColumn *servicesCol = [[NSTableColumn alloc] initWithIdentifier: @"service"];
-  [[servicesCol headerCell] setStringValue: @"Services"];
+  [[servicesCol headerCell] setStringValue: NSLocalizedString(@"Services", nil)];
   [[servicesCol dataCell] setSelectable: NO];
   [servicesTable addTableColumn: servicesCol];
   RELEASE(servicesCol);
@@ -161,7 +161,7 @@ static const CGFloat kHintHeight = 40.0;
   PaneHeaderView *detailsHeader = [[PaneHeaderView alloc]
     initWithFrame: NSMakeRect(NSMinX(rightRect), NSMaxY(rightRect),
                               NSWidth(rightRect), headerHeight)
-            title: @"Details"];
+            title: NSLocalizedString(@"Details", nil)];
   [detailsHeader setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
   [contentView addSubview: detailsHeader];
   RELEASE(detailsHeader);
@@ -262,22 +262,22 @@ static const CGFloat kHintHeight = 40.0;
 
   if ([types count] == 0)
     {
-      typesMessage = @"No services found on the local network.";
+      typesMessage = NSLocalizedString(@"No services found on the local network.", nil);
     }
   if ([services count] == 0)
     {
       if ([typesTable selectedRow] < 0)
         {
-          servicesMessage = @"Select a service type to see its services.";
+          servicesMessage = NSLocalizedString(@"Select a service type to see its services.", nil);
         }
       else
         {
-          servicesMessage = @"No services of this type found.";
+          servicesMessage = NSLocalizedString(@"No services of this type found.", nil);
         }
     }
   if ([servicesTable selectedRow] < 0)
     {
-      detailsMessage = @"Select a service to see its details.";
+      detailsMessage = NSLocalizedString(@"Select a service to see its details.", nil);
     }
   [self setHint: typesHint text: typesMessage];
   [self setHint: servicesHint text: servicesMessage];
@@ -378,26 +378,26 @@ static const CGFloat kHintHeight = 40.0;
   if (selectedRow >= 0 && selectedRow < (NSInteger)[services count])
     {
       NSNetService *service = [services objectAtIndex: selectedRow];
-      [details appendFormat: @"Name: %@\n", [service name]];
-      [details appendFormat: @"Type: %@\n", [service type]];
-      [details appendFormat: @"Domain: %@\n", [service domain]];
+      [details appendFormat: NSLocalizedString(@"Name: %@\n", nil), [service name]];
+      [details appendFormat: NSLocalizedString(@"Type: %@\n", nil), [service type]];
+      [details appendFormat: NSLocalizedString(@"Domain: %@\n", nil), [service domain]];
 
       int port = [service port];
       if (port > 0)
-        [details appendFormat: @"Port: %d\n", port];
+        [details appendFormat: NSLocalizedString(@"Port: %d\n", nil), port];
       else
-        [details appendString: @"Port: (resolving...)\n"];
+        [details appendString: NSLocalizedString(@"Port: (resolving...)\n", nil)];
 
       NSString *host = [service hostName];
       if (host)
-        [details appendFormat: @"Host: %@\n", host];
+        [details appendFormat: NSLocalizedString(@"Host: %@\n", nil), host];
       else
-        [details appendString: @"Host: (resolving...)\n"];
+        [details appendString: NSLocalizedString(@"Host: (resolving...)\n", nil)];
 
       NSArray *addresses = [service addresses];
       if ([addresses count] > 0)
         {
-          [details appendString: @"Addresses:\n"];
+          [details appendString: NSLocalizedString(@"Addresses:\n", nil)];
           for (NSData *addr in addresses)
             {
               struct sockaddr *sa = (struct sockaddr *)[addr bytes];
@@ -429,7 +429,7 @@ static const CGFloat kHintHeight = 40.0;
           NSString *txtLines = [TXTRecordFormatter linesForTXTDictionary: txtDict];
           if (txtLines)
             {
-              [details appendString: @"\nTXT Records:\n"];
+              [details appendString: NSLocalizedString(@"\nTXT Records:\n", nil)];
               [details appendString: txtLines];
             }
         }
@@ -551,30 +551,30 @@ static const CGFloat kHintHeight = 40.0;
 
 - (void)createMenu
 {
-  NSMenu *mainMenu = [[NSMenu alloc] initWithTitle: @"Network Browser"];
+  NSMenu *mainMenu = [[NSMenu alloc] initWithTitle: NSLocalizedString(@"Network Browser", nil)];
   NSMenuItem *item;
   NSMenu *menu;
 
   /* Application menu */
-  item = [[NSMenuItem alloc] initWithTitle: @"Network Browser"
+  item = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"Network Browser", nil)
                                     action: NULL
                              keyEquivalent: @""];
-  menu = [[NSMenu alloc] initWithTitle: @"Network Browser"];
-  [menu addItemWithTitle: @"About Network Browser"
+  menu = [[NSMenu alloc] initWithTitle: NSLocalizedString(@"Network Browser", nil)];
+  [menu addItemWithTitle: NSLocalizedString(@"About Network Browser", nil)
                   action: @selector(orderFrontStandardAboutPanel:)
            keyEquivalent: @""];
   [menu addItem: [NSMenuItem separatorItem]];
-  [menu addItemWithTitle: @"Hide Network Browser"
+  [menu addItemWithTitle: NSLocalizedString(@"Hide Network Browser", nil)
                   action: @selector(hide:)
            keyEquivalent: @"h"];
-  [menu addItemWithTitle: @"Hide Others"
+  [menu addItemWithTitle: NSLocalizedString(@"Hide Others", nil)
                   action: @selector(hideOtherApplications:)
            keyEquivalent: @""];
-  [menu addItemWithTitle: @"Show All"
+  [menu addItemWithTitle: NSLocalizedString(@"Show All", nil)
                   action: @selector(unhideAllApplications:)
            keyEquivalent: @""];
   [menu addItem: [NSMenuItem separatorItem]];
-  [menu addItemWithTitle: @"Quit Network Browser"
+  [menu addItemWithTitle: NSLocalizedString(@"Quit Network Browser", nil)
                   action: @selector(terminate:)
            keyEquivalent: @"q"];
   [item setSubmenu: menu];
@@ -583,11 +583,11 @@ static const CGFloat kHintHeight = 40.0;
   RELEASE(item);
 
   /* File menu */
-  item = [[NSMenuItem alloc] initWithTitle: @"File"
+  item = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"File", nil)
                                     action: NULL
                              keyEquivalent: @""];
-  menu = [[NSMenu alloc] initWithTitle: @"File"];
-  [menu addItemWithTitle: @"Open"
+  menu = [[NSMenu alloc] initWithTitle: NSLocalizedString(@"File", nil)];
+  [menu addItemWithTitle: NSLocalizedString(@"Open", nil)
                   action: @selector(openSelectedServiceInBrowser:)
            keyEquivalent: @"o"];
   [item setSubmenu: menu];
@@ -596,14 +596,14 @@ static const CGFloat kHintHeight = 40.0;
   RELEASE(item);
 
   /* Edit menu: everything shown is read-only, so only copying applies. */
-  item = [[NSMenuItem alloc] initWithTitle: @"Edit"
+  item = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"Edit", nil)
                                     action: NULL
                              keyEquivalent: @""];
-  menu = [[NSMenu alloc] initWithTitle: @"Edit"];
-  [menu addItemWithTitle: @"Copy"
+  menu = [[NSMenu alloc] initWithTitle: NSLocalizedString(@"Edit", nil)];
+  [menu addItemWithTitle: NSLocalizedString(@"Copy", nil)
                   action: @selector(copy:)
            keyEquivalent: @"c"];
-  [menu addItemWithTitle: @"Select All"
+  [menu addItemWithTitle: NSLocalizedString(@"Select All", nil)
                   action: @selector(selectAll:)
            keyEquivalent: @"a"];
   [item setSubmenu: menu];
@@ -612,17 +612,17 @@ static const CGFloat kHintHeight = 40.0;
   RELEASE(item);
 
   /* Window menu */
-  item = [[NSMenuItem alloc] initWithTitle: @"Window"
+  item = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"Window", nil)
                                     action: NULL
                              keyEquivalent: @""];
-  menu = [[NSMenu alloc] initWithTitle: @"Window"];
-  [menu addItemWithTitle: @"Minimize"
+  menu = [[NSMenu alloc] initWithTitle: NSLocalizedString(@"Window", nil)];
+  [menu addItemWithTitle: NSLocalizedString(@"Minimize", nil)
                   action: @selector(performMiniaturize:)
            keyEquivalent: @"m"];
-  [menu addItemWithTitle: @"Zoom"
+  [menu addItemWithTitle: NSLocalizedString(@"Zoom", nil)
                   action: @selector(performZoom:)
            keyEquivalent: @""];
-  [menu addItemWithTitle: @"Close"
+  [menu addItemWithTitle: NSLocalizedString(@"Close", nil)
                   action: @selector(performClose:)
            keyEquivalent: @"w"];
   [item setSubmenu: menu];

@@ -82,6 +82,9 @@ ADDITIONAL_GUI_LIBS += -lcurl
 Help_OBJCFLAGS += -DGS_HAVE_CURL=1
 endif
 
+Help_LANGUAGES = English Japanese
+Help_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 # The whole Gershwin stack ships in /System; never default to the LOCAL domain.

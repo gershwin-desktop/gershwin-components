@@ -18,7 +18,7 @@
                                         encoding: NSUTF8StringEncoding];
   if (str == nil)
     {
-      str = [[NSString alloc] initWithFormat: @"<binary: %lu bytes>",
+      str = [[NSString alloc] initWithFormat: NSLocalizedString(@"<binary: %lu bytes>", nil),
                               (unsigned long)[value length]];
     }
   return AUTORELEASE(str);

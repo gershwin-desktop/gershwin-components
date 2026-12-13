@@ -604,7 +604,7 @@ static NSString *NormalizedTrim(NSString *text)
                             kind:(NSString *)kind
 {
     NSString *kindLabel = kind.capitalizedString;
-    if ([kind isEqualToString: @"ivariable"]) kindLabel = @"Instance variable";
+    if ([kind isEqualToString: @"ivariable"]) kindLabel = NSLocalizedString(@"Instance variable", nil);
     if ([kind isEqualToString: @"method"])
         {
             NSString *type = [element attributeForName: @"type"].stringValue;

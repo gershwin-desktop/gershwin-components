@@ -203,7 +203,7 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
                                           styleMask: styleMask
                                             backing: NSBackingStoreBuffered
                                               defer: NO];
-    [_window setTitle: @"Help"];
+    [_window setTitle: NSLocalizedString(@"Help", nil)];
     [_window setMinSize: NSMakeSize(500, 300)];
     /* Reopen where the user last left the window; the first time, center
      * it instead of leaving it at the screen origin. */
@@ -225,8 +225,8 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
         NSMakeRect(0, height - kToolbarHeight, frame.size.width, kToolbarHeight)];
     [content addSubview: _toolbar];
 
-    _backButton = [self toolbarButtonWithTitle: @"Back"];
-    _forwardButton = [self toolbarButtonWithTitle: @"Forward"];
+    _backButton = [self toolbarButtonWithTitle: NSLocalizedString(@"Back", nil)];
+    _forwardButton = [self toolbarButtonWithTitle: NSLocalizedString(@"Forward", nil)];
     [_backButton setTag: 1];
     [_forwardButton setTag: 2];
     /* Enabled/disabled by history state on every navigation. */
@@ -247,7 +247,7 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
                    (kToolbarHeight - kFieldHeight) / 2.0,
                    frame.size.width - (2 * kToolbarSide + 2 * kButtonWidth + kButtonGap + kGroupGap),
                    kFieldHeight)];
-    [[_searchField cell] setPlaceholderString: @"Search Help"];
+    [[_searchField cell] setPlaceholderString: NSLocalizedString(@"Search Help", nil)];
     [_searchField setTarget: self];
     [_searchField setAction: @selector(searchAction:)];
     [_toolbar addSubview: _searchField];
@@ -261,7 +261,7 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
         NSMakeRect(kToolbarPad,
                    height - kToolbarHeight - kSidebarCaptionHeight,
                    kSidebarWidth - 2 * kToolbarPad, 16)];
-    [_caption setStringValue: @"CONTENTS"];
+    [_caption setStringValue: NSLocalizedString(@"CONTENTS", nil)];
     [_caption setBezeled: NO];
     [_caption setBordered: NO];
     [_caption setEditable: NO];
@@ -280,7 +280,7 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
         NSMakeRect(0, 0, kSidebarWidth, 100)];
     NSTableColumn *column = [[NSTableColumn alloc]
         initWithIdentifier: @"contents"];
-    [[column headerCell] setStringValue: @"Help"];
+    [[column headerCell] setStringValue: NSLocalizedString(@"Help", nil)];
     [column setEditable: NO];
     [_outline addTableColumn: column];
     [_outline setOutlineTableColumn: column];
@@ -304,7 +304,7 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
     /* A search that finds nothing would leave a blank list; say so */
     _noMatchHint = [[NSTextField alloc] initWithFrame:
         [self noMatchHintFrameForSidebarHeight: height - kToolbarHeight]];
-    [_noMatchHint setStringValue: @"No topics match your search."];
+    [_noMatchHint setStringValue: NSLocalizedString(@"No topics match your search.", nil)];
     [_noMatchHint setBezeled: NO];
     [_noMatchHint setBordered: NO];
     [_noMatchHint setEditable: NO];
@@ -547,7 +547,7 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
     [_textView setFrame: frame];
 
     NSString *title = [document title];
-    [_window setTitle: [title length] > 0 ? title : @"Help"];
+    [_window setTitle: [title length] > 0 ? title : NSLocalizedString(@"Help", nil)];
 
     /* The sidebar stays a pure catalog tree; we do not mirror the open
      * document's section list into it. Selecting/revealing the matching
@@ -751,20 +751,20 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
 - (GSHelpDocument *)welcomeDocument
 {
     GSHelpDocument *document = [GSHelpDocument new];
-    document.title = @"Welcome";
+    document.title = NSLocalizedString(@"Welcome", nil);
     document.sourceType = @"built-in";
 
     GSHelpSection *root = [GSHelpSection new];
-    root.title = @"Welcome";
+    root.title = NSLocalizedString(@"Welcome", nil);
 
     GSHelpHeading *h1 = [GSHelpHeading new];
-    h1.text = @"Welcome to Help";
+    h1.text = NSLocalizedString(@"Welcome to Help", nil);
     h1.level = 1;
     [root appendNode: h1];
 
     GSHelpParagraph *intro = [GSHelpParagraph new];
-    [intro appendNode: [self textRun: @"Help collects the guides of your applications and "
-                                      @"the manual pages of command line tools in one place." style: GSHelpTextStylePlain]];
+    [intro appendNode: [self textRun: NSLocalizedString(@"Help collects the guides of your applications and "
+                                      @"the manual pages of command line tools in one place.", nil) style: GSHelpTextStylePlain]];
     [root appendNode: intro];
 
     GSHelpAnchor *startAnchor = [GSHelpAnchor new];
@@ -772,38 +772,38 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
     [root appendNode: startAnchor];
 
     GSHelpHeading *h2 = [GSHelpHeading new];
-    h2.text = @"Finding Your Way";
+    h2.text = NSLocalizedString(@"Finding Your Way", nil);
     h2.level = 2;
     [root appendNode: h2];
 
     GSHelpList *steps = [GSHelpList new];
-    [steps appendNode: [self listItemWithTexts: @[@"Choose a topic in the list on the left to read it."]]];
-    [steps appendNode: [self listItemWithTexts: @[@"Type a word in the Search Help field to list only the topics whose names contain it."]]];
-    [steps appendNode: [self listItemWithTexts: @[@"Click Back and Forward to return to pages you have already read."]]];
-    [steps appendNode: [self listItemWithTexts: @[@"Select text and choose Edit > Copy to use it elsewhere."]]];
+    [steps appendNode: [self listItemWithTexts: @[NSLocalizedString(@"Choose a topic in the list on the left to read it.", nil)]]];
+    [steps appendNode: [self listItemWithTexts: @[NSLocalizedString(@"Type a word in the Search Help field to list only the topics whose names contain it.", nil)]]];
+    [steps appendNode: [self listItemWithTexts: @[NSLocalizedString(@"Click Back and Forward to return to pages you have already read.", nil)]]];
+    [steps appendNode: [self listItemWithTexts: @[NSLocalizedString(@"Select text and choose Edit > Copy to use it elsewhere.", nil)]]];
     [root appendNode: steps];
 
     GSHelpHeading *h3 = [GSHelpHeading new];
-    h3.text = @"What You Find Here";
+    h3.text = NSLocalizedString(@"What You Find Here", nil);
     h3.level = 2;
     [root appendNode: h3];
 
     GSHelpTable *table = [GSHelpTable new];
     GSHelpTableRow *header = [GSHelpTableRow new];
-    [header appendCellWithText: @"Group"];
-    [header appendCellWithText: @"Contents"];
+    [header appendCellWithText: NSLocalizedString(@"Group", nil)];
+    [header appendCellWithText: NSLocalizedString(@"Contents", nil)];
     [table appendNode: header];
     GSHelpTableRow *row1 = [GSHelpTableRow new];
-    [row1 appendCellWithText: @"Applications"];
-    [row1 appendCellWithText: @"Guides to the applications on this computer"];
+    [row1 appendCellWithText: NSLocalizedString(@"Applications", nil)];
+    [row1 appendCellWithText: NSLocalizedString(@"Guides to the applications on this computer", nil)];
     [table appendNode: row1];
     GSHelpTableRow *row2 = [GSHelpTableRow new];
-    [row2 appendCellWithText: @"Manual Pages"];
-    [row2 appendCellWithText: @"How to use command line tools"];
+    [row2 appendCellWithText: NSLocalizedString(@"Manual Pages", nil)];
+    [row2 appendCellWithText: NSLocalizedString(@"How to use command line tools", nil)];
     [table appendNode: row2];
     GSHelpTableRow *row3 = [GSHelpTableRow new];
-    [row3 appendCellWithText: @"Documentation"];
-    [row3 appendCellWithText: @"Other documents installed with the system"];
+    [row3 appendCellWithText: NSLocalizedString(@"Documentation", nil)];
+    [row3 appendCellWithText: NSLocalizedString(@"Other documents installed with the system", nil)];
     [table appendNode: row3];
     [root appendNode: table];
 
@@ -1223,17 +1223,17 @@ static NSString * const kGSHelpWindowFrameName = @"HelpWindow";
 - (void)showPlaceholderForURL:(NSURL *)url
 {
     GSHelpDocument *document = [GSHelpDocument new];
-    document.title = @"Not available";
+    document.title = NSLocalizedString(@"Not available", nil);
     document.sourceType = @"built-in";
     GSHelpSection *root = [GSHelpSection new];
     GSHelpHeading *h = [GSHelpHeading new];
-    h.text = @"Documentation not available";
+    h.text = NSLocalizedString(@"Documentation not available", nil);
     h.level = 1;
     [root appendNode: h];
     GSHelpParagraph *p = [GSHelpParagraph new];
     [p appendNode: [self textRun:
           [NSString stringWithFormat:
-                       @"No documentation is registered for %@.",
+                       NSLocalizedString(@"No documentation is registered for %@.", nil),
                        url]
                       style: GSHelpTextStylePlain]];
     [root appendNode: p];

@@ -210,7 +210,7 @@ static NSData *GSDecompressedForPath(NSString *path,
                                  code: 4
                              userInfo: @{ NSLocalizedDescriptionKey:
       [NSString stringWithFormat:
-          @"compression format '%@' not supported by this build", ext] }];
+          NSLocalizedString(@"compression format '%@' not supported by this build", nil), ext] }];
   }
   return nil;
 }
@@ -525,7 +525,7 @@ typedef NS_ENUM(NSUInteger, GSMRunMode) {
       *error = [NSError errorWithDomain: GSManErrorDomain
                                    code: 2
                                userInfo: @{ NSLocalizedDescriptionKey:
-      [NSString stringWithFormat: @"cannot read %@", url.path] }];
+      [NSString stringWithFormat: NSLocalizedString(@"cannot read %@", nil), url.path] }];
     }
     return nil;
   }
