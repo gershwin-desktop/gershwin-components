@@ -13,6 +13,7 @@
 #import "GSMenuExtraContext.h"
 #import "WLANMenuListPolicy.h"
 #import "NetworkAccessPointSettings.h"
+#import "NetworkAccessPointPanel.h"
 
 #import "AppearanceMetrics.h"
 #include <sys/utsname.h>
@@ -81,7 +82,9 @@ static id<NetworkBackend> CreateNetworkBackend(void)
     return [[NMBackend alloc] init];
 }
 
-@interface WLANExtra ()
+/* The delegate hears what failed in the background, a network that could
+   not be created or joined, which the menu would otherwise not show. */
+@interface WLANExtra () <NetworkBackendDelegate>
 @end
 
 @implementation WLANExtra
@@ -260,14 +263,21 @@ static NSString *findTool(NSString *name)
 - (void)startAccessPoint:(id)sender
 {
     (void)sender;
-    if (![NetworkAccessPointSettings installPackagesFromBundle:[NSBundle bundleForClass:[self class]]]) {
-        return;
-    }
-    /* The name and password are read on the main thread; starting only
-       launches sudo and the helper, which report back on their own. */
-    [_backend startAccessPointWithSSID:[NetworkAccessPointSettings name]
-                              password:[NetworkAccessPointSettings password]];
-    [self performSelector:@selector(refreshAfterAccessPointChange) withObject:nil afterDelay:5.0];
+    /* The dialog after the menu has closed, not inside its tracking. */
+    dispatch_async(dispatch_get_main_queue(), ^{
+        id<NetworkBackend> backend = self->_backend;
+        NSString *leaving = [(id)backend respondsToSelector:@selector(networkLeftByAccessPoint)]
+            ? [backend networkLeftByAccessPoint] : nil;
+        if (![NetworkAccessPointPanel runWithLeavingNetwork:leaving]
+            || ![NetworkAccessPointSettings installPackagesFromBundle:[NSBundle bundleForClass:[self class]]]) {
+            return;
+        }
+        /* Starting only launches sudo and the helper, which report back
+           through the delegate. */
+        [backend startAccessPointWithSSID:[NetworkAccessPointSettings name]
+                                 password:[NetworkAccessPointSettings password]];
+        [self performSelector:@selector(refreshAfterAccessPointChange) withObject:nil afterDelay:5.0];
+    });
 }
 
 - (void)stopAccessPoint:(id)sender
@@ -396,8 +406,10 @@ static NSString *findTool(NSString *name)
     if (_accessPointSSID) {
         /* The radio serves the network it created; there is nothing
            else to join until it stops. */
+        NSString *password = [NetworkAccessPointSettings password];
         NSArray *lines = @[[NSString stringWithFormat:@"Network: %@", _accessPointSSID],
-                           [NSString stringWithFormat:@"Password: %@", [NetworkAccessPointSettings password]]];
+                           [password length] > 0 ? [NSString stringWithFormat:@"Password: %@", password]
+                                                 : @"Open: no password"];
         for (NSString *line in lines) {
             NSMenuItem *info = [[NSMenuItem alloc] initWithTitle:line action:NULL keyEquivalent:@""];
             [info setEnabled:NO];
@@ -482,11 +494,10 @@ static NSString *findTool(NSString *name)
         [m addItem:netItem];
     }
 
-    /* One click: the name and password come from NetworkAccessPointSettings,
-       and the menu shows them while the network runs. */
+    /* The menu shows the network's name and password while it runs. */
     if (_accessPointPossible) {
         [m addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *create = [[NSMenuItem alloc] initWithTitle:@"Create Network"
+        NSMenuItem *create = [[NSMenuItem alloc] initWithTitle:@"Create Network..."
                                                         action:@selector(startAccessPoint:)
                                                  keyEquivalent:@""];
         [create setTarget:self];
@@ -569,6 +580,7 @@ static NSString *findTool(NSString *name)
     @try {
         _running = YES;
         _backend = CreateNetworkBackend();
+        [_backend setDelegate:self];
         [self updateState];
     } @catch (NSException *e) {
         NSLog(@"WLANExtra: exception in menuExtraDidLoad: %@", e);
@@ -610,7 +622,26 @@ static NSString *findTool(NSString *name)
 - (void)menuExtraWillUnload
 {
     _running = NO;
+    [_backend setDelegate:nil];
     _backend = nil;
+}
+
+- (void)networkBackend:(id<NetworkBackend>)backend didEncounterError:(NSError *)error
+{
+    /* After the call that reported it has returned, and on the main thread:
+       the alert runs a modal loop of its own. */
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!self->_running) {
+            return;
+        }
+        NSAlert *alert = [[NSAlert alloc] init];
+        [alert setMessageText:@"Network Error"];
+        [alert setInformativeText:[error localizedDescription] ?: @"The operation failed."];
+        [alert setAlertStyle:NSWarningAlertStyle];
+        [alert addButtonWithTitle:@"OK"];
+        [NSApp activateIgnoringOtherApps:YES];
+        [alert runModal];
+    });
 }
 
 - (void)tick

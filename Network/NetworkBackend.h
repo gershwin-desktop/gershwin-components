@@ -289,6 +289,9 @@ typedef NS_ENUM(NSInteger, WLANSecurityType) {
 // system or the hardware cannot, and nothing offers it then; start and stop
 // return once the change is under way and report failures to the delegate
 - (BOOL)canCreateAccessPoint;
+// The WLAN network this computer would leave to run the access point (its
+// only radio serves the one it creates), nil when it leaves none
+- (NSString *)networkLeftByAccessPoint;
 - (NSString *)activeAccessPointSSID;
 - (BOOL)startAccessPointWithSSID:(NSString *)ssid password:(NSString *)password;
 - (BOOL)stopAccessPoint;

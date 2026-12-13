@@ -62,6 +62,10 @@ int main(void)
     [NetworkAccessPointSettings setName:@"Studio" password:@"open-sesame"];
     PASS_EQUAL([NetworkAccessPointSettings name], @"Studio", "a stored name");
     PASS_EQUAL([NetworkAccessPointSettings password], @"open-sesame", "a stored password");
+    [NetworkAccessPointSettings setName:@"Studio" password:@""];
+    PASS_EQUAL([NetworkAccessPointSettings password], @"", "an open network stays open");
+    PASS([NetworkAccessPointSettings isAcceptablePassword:@""], "no password is acceptable");
+    PASS(![NetworkAccessPointSettings isAcceptablePassword:@"short"], "a short one is not");
   END_SET("stored")
 
   if (saved) {

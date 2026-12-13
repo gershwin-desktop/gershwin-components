@@ -1574,26 +1574,50 @@ enum {
 }
 
 /* A radio that is not connected, so that creating the network does not
-   take this computer off the one it uses; with one radio, that one. */
-- (NSString *)accessPointDevice
+   take this computer off the one it uses; with one radio, that one, and
+   leaving says which network it is connected to. */
+- (NSString *)accessPointDeviceLeaving:(NSString **)leaving
 {
     NSArray *devices = [self accessPointDevices];
+    if (leaving) {
+        *leaving = nil;
+    }
     if ([devices count] == 0) {
         return nil;
     }
     NSString *output = nil;
     NSString *errStr = nil;
-    if ([self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"DEVICE,STATE", @"device"]
+    NSString *first = [devices objectAtIndex:0];
+    NSString *firstConnection = nil;
+    if ([self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"DEVICE,STATE,CONNECTION", @"device"]
                   output:&output error:&errStr] == 0) {
         for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
             NSArray *fields = [line componentsSeparatedByString:@":"];
-            if ([fields count] == 2 && [devices containsObject:[fields objectAtIndex:0]]
-                && ![[fields objectAtIndex:1] isEqualToString:@"connected"]) {
+            if ([fields count] < 3 || ![devices containsObject:[fields objectAtIndex:0]]) {
+                continue;
+            }
+            BOOL connected = [[fields objectAtIndex:1] isEqualToString:@"connected"];
+            if (!connected) {
                 return [fields objectAtIndex:0];
+            }
+            if ([[fields objectAtIndex:0] isEqualToString:first]) {
+                /* nmcli -t escapes a ":" in the name as "\:". */
+                firstConnection = [[[fields subarrayWithRange:NSMakeRange(2, [fields count] - 2)]
+                    componentsJoinedByString:@":"] stringByReplacingOccurrencesOfString:@"\\" withString:@""];
             }
         }
     }
-    return [devices objectAtIndex:0];
+    if (leaving) {
+        *leaving = firstConnection;
+    }
+    return first;
+}
+
+- (NSString *)networkLeftByAccessPoint
+{
+    NSString *leaving = nil;
+    [self accessPointDeviceLeaving:&leaving];
+    return leaving;
 }
 
 - (BOOL)canCreateAccessPoint
@@ -1625,7 +1649,7 @@ enum {
 
 - (BOOL)startAccessPointWithSSID:(NSString *)ssid password:(NSString *)password
 {
-    NSString *device = [self accessPointDevice];
+    NSString *device = [self accessPointDeviceLeaving:NULL];
     if (!device) {
         [self reportErrorWithMessage:@"This computer has no WLAN device that can create a network."];
         return NO;

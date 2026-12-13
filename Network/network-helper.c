@@ -432,14 +432,36 @@ static int hotspot_start(const char *device, const char *ssid, const char *passw
         fprintf(stderr, "Error: the network name must be 1 to 32 bytes\n");
         return 1;
     }
-    /* A 64 digit key is a valid psk, but not a password one types. */
-    if (!nh_psk_argument(password, check, sizeof(check)) || strlen(password) > 63) {
+    /* A 64 digit key is a valid psk, but not a password one types; no
+       password at all makes an open network. */
+    int open_network = (password[0] == '\0');
+    if (!open_network && (!nh_psk_argument(password, check, sizeof(check)) || strlen(password) > 63)) {
         fprintf(stderr, "Error: the password must be 8 to 63 letters, digits or symbols\n");
         return 1;
     }
     /* A connection left from an earlier hotspot would keep its old name
        and password. */
     delete_connection(HOTSPOT_CONNECTION);
+    if (open_network) {
+        /* nmcli's hotspot always sets a password, so an open one is a
+           connection of its own with the same sharing. */
+        char *add_args[] = {
+            nmcli_path, "connection", "add", "type", "wifi",
+            "ifname", (char *)device, "con-name", HOTSPOT_CONNECTION,
+            "autoconnect", "no", "ssid", (char *)ssid,
+            "802-11-wireless.mode", "ap", "ipv4.method", "shared",
+            NULL
+        };
+        result = run_nmcli(add_args, error_buf, sizeof(error_buf));
+        if (result == 0) {
+            char *up_args[] = {nmcli_path, "connection", "up", HOTSPOT_CONNECTION, NULL};
+            result = run_nmcli(up_args, error_buf, sizeof(error_buf));
+        }
+        if (result != 0) {
+            fprintf(stderr, "Error creating the network '%s': %s\n", ssid, error_buf);
+        }
+        return result;
+    }
     char *args[] = {
         nmcli_path, "device", "wifi", "hotspot",
         "ifname", (char *)device,
@@ -1874,7 +1896,7 @@ static void usage(const char *prog) {
     fprintf(stderr, "  connection-down <name>                   Deactivate connection\n");
     fprintf(stderr, "  interface-enable <device>                Enable interface\n");
     fprintf(stderr, "  interface-disable <device>               Disable interface\n");
-    fprintf(stderr, "  hotspot-start <device> <ssid> <password> Create a WLAN network sharing this computer's connection (Linux only)\n");
+    fprintf(stderr, "  hotspot-start <device> <ssid> <password> Create a WLAN network sharing this computer's connection, open for an empty password (Linux only)\n");
     fprintf(stderr, "  hotspot-stop                             Stop that network (Linux only)\n");
 }
 

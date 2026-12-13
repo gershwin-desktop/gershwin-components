@@ -50,7 +50,7 @@ static NSString * const kPasswordKey = @"AccessPointPassword";
 + (NSString *)password
 {
     NSString *password = [[self stored] objectForKey:kPasswordKey];
-    if ([self isValidPassword:password]) {
+    if ([self isAcceptablePassword:password]) {
         return password;
     }
     password = [self generatedPassword];
@@ -86,6 +86,12 @@ static NSString * const kPasswordKey = @"AccessPointPassword";
         }
     }
     return YES;
+}
+
++ (BOOL)isAcceptablePassword:(NSString *)password
+{
+    return [password isKindOfClass:[NSString class]]
+        && ([password length] == 0 || [self isValidPassword:password]);
 }
 
 + (NSString *)generatedPassword

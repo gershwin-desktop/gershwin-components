@@ -11,6 +11,7 @@
 #import "BSDBackend.h"
 #import "NextBSDNetworkBackend.h"
 #import "NetworkAccessPointSettings.h"
+#import "NetworkAccessPointPanel.h"
 #import "CaptivePortalDetector.h"
 #import "AppearanceMetrics.h"
 
@@ -314,12 +315,9 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [advancedPanel setDefaultButtonCell:nil];
     [passwordPanel setDefaultButtonCell:nil];
     [joinNetworkPanel setDefaultButtonCell:nil];
-    [accessPointPanel setDefaultButtonCell:nil];
     [advancedPanel release];
     [passwordPanel release];
     [joinNetworkPanel release];
-    [accessPointPanel release];
-    [accessPointCreateButton release];
     [joinNetworkJoinButton release];
     [pendingNetwork release];
     [serviceContextMenu release];
@@ -1243,69 +1241,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [joinNetworkJoinButton setNextKeyView:joinNetworkSSIDField];
 }
 
-#pragma mark - Create Network Panel
-
-- (void)createAccessPointPanel
-{
-    NSFont *font = [NSFont systemFontOfSize:13];
-    NSFont *infoFont = [NSFont systemFontOfSize:11];
-    const CGFloat labelWidth = MAX(DialogTextWidth(@"Network name:", font),
-                                   DialogTextWidth(@"Password:", font));
-    const CGFloat fieldLeft = METRICS_CONTENT_SIDE_MARGIN + labelWidth + METRICS_SPACE_8;
-
-    NSButton *cancelButton = DialogButton(@"Cancel", self, @selector(accessPointCancel:), @"\033");
-    accessPointCreateButton = [DialogButton(@"Create", self, @selector(accessPointCreate:), @"\r") retain];
-    NSArray *buttons = [NSArray arrayWithObjects:cancelButton, accessPointCreateButton, nil];
-
-    const CGFloat width = MAX(DialogButtonsWidth(buttons) + 2 * METRICS_CONTENT_SIDE_MARGIN, 420);
-    const CGFloat right = width - METRICS_CONTENT_SIDE_MARGIN;
-    const CGFloat infoHeight = 3 * kDialogInfoHeight;
-
-    // A short explanation, then two fields: 20 px below the top edge,
-    // 16 px between rows, 20 px above the buttons.
-    const CGFloat height = METRICS_SPACE_20 + infoHeight
-        + METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT
-        + METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_20
-        + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
-
-    accessPointPanel = DialogPanel(@"Create Network", NSMakeSize(width, height));
-    NSView *content = [accessPointPanel contentView];
-
-    CGFloat y = height - METRICS_SPACE_20 - infoHeight;
-    NSTextField *info = DialogLabel(@"Other computers and phones that join this network share this "
-                                    @"computer's connection. While the network is on, this computer "
-                                    @"leaves the WLAN network it is using.",
-                                    infoFont, NSLeftTextAlignment,
-                                    NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y,
-                                               right - METRICS_CONTENT_SIDE_MARGIN, infoHeight));
-    [[info cell] setWraps:YES];
-    [content addSubview:info];
-
-    y -= METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    [content addSubview:DialogLabel(@"Network name:", font, NSRightTextAlignment,
-        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y + kDialogLabelInset, labelWidth, kDialogTitleHeight))];
-    accessPointNameField = [[[NSTextField alloc] initWithFrame:
-        NSMakeRect(fieldLeft, y, right - fieldLeft, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
-    [accessPointNameField setDelegate:self];
-    [content addSubview:accessPointNameField];
-
-    y -= METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    [content addSubview:DialogLabel(@"Password:", font, NSRightTextAlignment,
-        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y + kDialogLabelInset, labelWidth, kDialogTitleHeight))];
-    // In plain text: it is there to be read out to whoever joins.
-    accessPointPasswordField = [[[NSTextField alloc] initWithFrame:
-        NSMakeRect(fieldLeft, y, right - fieldLeft, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
-    [accessPointPasswordField setDelegate:self];
-    [content addSubview:accessPointPasswordField];
-
-    DialogPlaceButtons(accessPointPanel, buttons);
-
-    [accessPointPanel setInitialFirstResponder:accessPointNameField];
-    [accessPointNameField setNextKeyView:accessPointPasswordField];
-    [accessPointPasswordField setNextKeyView:cancelButton];
-    [cancelButton setNextKeyView:accessPointCreateButton];
-    [accessPointCreateButton setNextKeyView:accessPointNameField];
-}
+#pragma mark - Create Network
 
 /* Create Network where the backend can create one; Stop Network while
    one runs. */
@@ -1335,47 +1271,20 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         }
         return;
     }
-    if (!accessPointPanel) {
-        [self createAccessPointPanel];
-    }
-    // Ready to go as it is: a name and a password the user need not invent.
-    [accessPointNameField setStringValue:[NetworkAccessPointSettings name]];
-    [accessPointPasswordField setStringValue:[NetworkAccessPointSettings password]];
-    [accessPointCreateButton setEnabled:YES];
-    [NSApp beginSheet:accessPointPanel
-       modalForWindow:[mainView window]
-        modalDelegate:nil
-       didEndSelector:nil
-          contextInfo:nil];
-}
-
-- (IBAction)accessPointCreate:(id)sender
-{
-    NSString *name = [accessPointNameField stringValue];
-    NSString *password = [accessPointPasswordField stringValue];
-    if (![NetworkAccessPointSettings isValidName:name]
-        || ![NetworkAccessPointSettings isValidPassword:password]) {
+    NSString *leaving = [backend respondsToSelector:@selector(networkLeftByAccessPoint)]
+        ? [backend networkLeftByAccessPoint] : nil;
+    if (![NetworkAccessPointPanel runWithLeavingNetwork:leaving]
+        || ![NetworkAccessPointSettings installPackagesFromBundle:[NSBundle bundleForClass:[self class]]]) {
         return;
     }
-    [NSApp endSheet:accessPointPanel];
-    [accessPointPanel orderOut:nil];
-    [NetworkAccessPointSettings setName:name password:password];
-    if (![NetworkAccessPointSettings installPackagesFromBundle:[NSBundle bundleForClass:[self class]]]) {
-        return;
-    }
-    if ([backend startAccessPointWithSSID:name password:password]) {
+    if ([backend startAccessPointWithSSID:[NetworkAccessPointSettings name]
+                                 password:[NetworkAccessPointSettings password]]) {
         [NSTimer scheduledTimerWithTimeInterval:5.0
                                          target:self
                                        selector:@selector(refreshInterfaces:)
                                        userInfo:nil
                                         repeats:NO];
     }
-}
-
-- (IBAction)accessPointCancel:(id)sender
-{
-    [NSApp endSheet:accessPointPanel];
-    [accessPointPanel orderOut:nil];
 }
 
 #pragma mark - Advanced Panel
@@ -3140,10 +3049,6 @@ static NSString *TrimmedField(NSTextField *field)
         [joinNetworkJoinButton setEnabled:[[joinNetworkSSIDField stringValue] length] > 0];
     } else if (field == passwordField) {
         [passwordConnectButton setEnabled:[[passwordField stringValue] length] > 0];
-    } else if (field == accessPointNameField || field == accessPointPasswordField) {
-        [accessPointCreateButton setEnabled:
-            [NetworkAccessPointSettings isValidName:[accessPointNameField stringValue]]
-            && [NetworkAccessPointSettings isValidPassword:[accessPointPasswordField stringValue]]];
     } else if (field == ipAddressField || field == subnetMaskField || field == routerField
                || field == dnsServersField || field == searchDomainsField) {
         ipv4SettingsEdited = YES;

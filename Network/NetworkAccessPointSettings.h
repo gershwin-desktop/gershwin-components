@@ -15,8 +15,8 @@
 /* The stored name, or the computer's name the first time. */
 + (NSString *)name;
 
-/* The stored password, or a new one, stored, the first time: a network
-   made with one click must still be protected. */
+/* The stored password, empty for an open network, or a new one, stored,
+   the first time: a network is protected unless the user chose not to. */
 + (NSString *)password;
 
 + (void)setName:(NSString *)name password:(NSString *)password;
@@ -26,6 +26,9 @@
 
 /* 8 to 63 printable ASCII characters, as WPA2 Personal allows. */
 + (BOOL)isValidPassword:(NSString *)password;
+
+/* A valid password, or none for an open network. */
++ (BOOL)isAcceptablePassword:(NSString *)password;
 
 /* Three groups of four letters and digits that cannot be mistaken for
    one another (no 0, O, 1, l, I), separated by "-": easy to read out
