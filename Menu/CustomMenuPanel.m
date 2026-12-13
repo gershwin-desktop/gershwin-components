@@ -65,8 +65,14 @@ static BOOL IsMainMenuBarWindow(NSWindow *window)
 {
     NSWindow *window = nil;
     if (original_NSView_windowIMP) {
+        /* Only clang 19 and later know this group; older ones would warn
+         * about the unknown name instead. */
         #pragma clang diagnostic push
+#if defined(__has_warning)
+#if __has_warning("-Wcast-function-type-mismatch")
         #pragma clang diagnostic ignored "-Wcast-function-type-mismatch"
+#endif
+#endif
         window = ((NSWindow * (*)(id, SEL))original_NSView_windowIMP)(self, @selector(window));
         #pragma clang diagnostic pop
     }
