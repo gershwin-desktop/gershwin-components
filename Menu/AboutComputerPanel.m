@@ -79,7 +79,7 @@ static NSString *FindSystemProfiler(void)
 static const CGFloat RowHeight = 18;
 static const CGFloat PanelWidth = 300;
 static const CGFloat Margin = 20;
-static const CGFloat IconSize = 160;
+static const CGFloat IconSize = 80;
 
 /* The height of text set in a column of the given width; the text field
  * cell itself measures only one line. */
