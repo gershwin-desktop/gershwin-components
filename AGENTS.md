@@ -218,7 +218,7 @@ to the SYSTEM domain unless noted.
 - `Assistants/BackupAssistant/Tests/Unit/`: `t_SelectiveRestore` (copying the
   chosen items from a backup into a home folder, no ZFS needed):
   `gnustep-tests --sequential .`, headless.
-- `Assistants/DebianRuntimeInstaller/Tests/Unit/`: `t_NextBSDLinuxSetup` (when
+- `Assistants/InstallDevuanRuntime/Tests/Unit/`: `t_NextBSDLinuxSetup` (when
   a Linux root counts as present, so nextbsd-linux-bootstrap never erases
   one, and the asound.conf that points ALSA at OSS, keeping the user's own):
   `gnustep-tests --sequential .`, headless, no NextBSD needed.

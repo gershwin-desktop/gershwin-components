@@ -1,0 +1,56 @@
+/* English localization for DebianRuntimeInstaller */
+
+/* Step titles */
+"Welcome to Debian Runtime Installer" = "Welcome to Debian Runtime Installer";
+"Installing Devuan Runtime" = "Installing Devuan Runtime";
+"Install Devuan Runtime" = "Install Devuan Runtime";
+"Confirm Installation" = "Confirm Installation";
+"Done" = "Done";
+
+/* Step descriptions */
+"Install a Debian runtime environment for FreeBSD" = "Install a Debian runtime environment for FreeBSD";
+"Please wait while the runtime is downloaded and installed" = "Please wait while the runtime is downloaded and installed";
+"Review installation details" = "Review installation details";
+
+/* Interface labels */
+"This assistant will install a Debian runtime environment on FreeBSD." = "This assistant will install a Debian runtime environment on FreeBSD.";
+"The Debian runtime enables running Linux applications via the compatibility layer." = "The Debian runtime enables running Linux applications via the compatibility layer.";
+"Custom URL:" = "Custom URL:";
+"Ready to Install" = "Ready to Install";
+"Unknown" = "Unknown";
+"OK" = "OK";
+
+/* Status messages */
+"Preparing..." = "Preparing...";
+"Starting download..." = "Starting download...";
+"Download completed, starting installation..." = "Download completed, starting installation...";
+"Installation completed successfully!" = "Installation completed successfully!";
+"Installation failed" = "Installation failed";
+
+/* NextBSD Linux root */
+"Linux Programs" = "Linux Programs";
+"What will be downloaded and installed" = "What will be downloaded and installed";
+"Also install Firefox (%lld MB download)" = "Also install Firefox (%lld MB download)";
+"NextBSD's Linux root at %@ is already there and is kept as it is." = "NextBSD's Linux root at %@ is already there and is kept as it is.";
+"nextbsd-linux-bootstrap builds a Devuan 6 (Excalibur) Linux root at %@, downloaded from deb.devuan.org." = "nextbsd-linux-bootstrap builds a Devuan 6 (Excalibur) Linux root at %@, downloaded from deb.devuan.org.";
+"Linux programs then play sound through the current output (ALSA to /dev/dsp; apulse for PulseAudio-only programs)." = "Linux programs then play sound through the current output (ALSA to /dev/dsp; apulse for PulseAudio-only programs).";
+"Download: about %lld MB. Disk space needed: about %lld MB, %lld MB free." = "Download: about %lld MB. Disk space needed: about %lld MB, %lld MB free.";
+"There is not enough free disk space." = "There is not enough free disk space.";
+"Building the Linux root..." = "Building the Linux root...";
+"Updating the package lists..." = "Updating the package lists...";
+"Installing packages..." = "Installing packages...";
+"Setting up sound..." = "Setting up sound...";
+"%@ is missing." = "%@ is missing.";
+"Could not start %@: %@" = "Could not start %@: %@";
+"%@ failed (%@ %d) during: %@" = "%@ failed (%@ %d) during: %@";
+"Keeping the existing %@" = "Keeping the existing %@";
+"Could not write %@: %@" = "Could not write %@: %@";
+"Wrote %@" = "Wrote %@";
+"The Linux compatibility layer is not available: sysctl compat.linux.emul_path did not name a folder." = "The Linux compatibility layer is not available: sysctl compat.linux.emul_path did not name a folder.";
+"This assistant sets up NextBSD's Linux root so that Linux programs run alongside native ones." = "This assistant sets up NextBSD's Linux root so that Linux programs run alongside native ones.";
+"Build a Devuan Linux root with nextbsd-linux-bootstrap" = "Build a Devuan Linux root with nextbsd-linux-bootstrap";
+"Set up sound for Linux programs" = "Set up sound for Linux programs";
+"Optionally install Firefox" = "Optionally install Firefox";
+"Linux programs are set up." = "Linux programs are set up.";
+"Linux programs can now be installed with apt and run as your user; they play sound through the current output." = "Linux programs can now be installed with apt and run as your user; they play sound through the current output.";
+"\n\nStart Firefox with %@" = "\n\nStart Firefox with %@";

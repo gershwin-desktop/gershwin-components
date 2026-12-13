@@ -8,11 +8,11 @@ set -e
 PROJECTS="BootEnvironments Display GlobalShortcuts StartupDisk LoginWindow SudoAskPass initgfx Menu fontconfig"
 
 # Assistant applications to build
-ASSISTANTS="Assistants/BhyveAssistant Assistants/CreateLiveMediaAssistant Assistants/DebianRuntimeInstaller Assistants/BhyveAssistant"
+ASSISTANTS="Assistants/BhyveAssistant Assistants/CreateLiveMediaAssistant Assistants/InstallDevuanRuntime Assistants/BhyveAssistant"
 
 # Additional frameworks and tools (framework must be built first as assistants depend on it)
 FRAMEWORKS="Assistants/AssistantFramework"
-EXAMPLES="" # "Assistants/DebianRuntimeInstaller"
+EXAMPLES="" # "Assistants/InstallDevuanRuntime"
 
 # Metapackage (must be built last as it depends on all other packages)
 METAPACKAGES="gershwin-components-meta"
