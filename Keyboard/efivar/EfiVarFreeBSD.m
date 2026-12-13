@@ -9,8 +9,8 @@
 #import <string.h>
 #import <errno.h>
 
-#define EFIVAR_PATH "/sbin/efivar"
-#define EFIDEV_PATH "/dev/efidev"
+#define EFIVAR_PATH "/usr/sbin/efivar"
+#define EFIDEV_PATH "/dev/efi"
 
 @implementation EfiVarFreeBSD
 
@@ -48,7 +48,7 @@
     {
       // efidev exists but efivar tool missing
       return [NSString stringWithFormat:
-                       @"%s not found (install from sysutils/efivar or pkg install efivar)",
+                       @"%s not found (efivar(8) is part of the FreeBSD base system)",
                        EFIVAR_PATH];
     }
 
@@ -72,7 +72,7 @@
     return nil;
 
   return @"UEFI runtime services not available "
-         @"(try: sudo kldload efirt, or install sysutils/efivar)";
+         @"(try: sudo kldload efirt, or check that efivar(8) is installed)";
 #else
   return @"Not yet supported on this BSD variant";
 #endif
