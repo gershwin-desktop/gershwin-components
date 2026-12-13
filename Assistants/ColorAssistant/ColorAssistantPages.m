@@ -15,8 +15,8 @@
  * page would be cut off at the card's right edge. */
 static const CGFloat CAPageWidth = 378.0;
 // Right-aligned row labels, then an 8 point gap before the control
-static const CGFloat CALabelWidth = 80.0;
-static const CGFloat CAControlX = 88.0;
+static const CGFloat CALabelWidth = 96.0;
+static const CGFloat CAControlX = 104.0;
 // Slider readouts sit flush with the right edge of the page
 static const CGFloat CAReadoutWidth = 80.0;
 // Preset buttons: standard push-button height, minimum width and spacing
@@ -54,10 +54,10 @@ static const CGFloat CAButtonGap = 12.0;
 {
     self = [super init];
     if (self) {
-        self.title = @"Select Display";
-        self.stepDescription = @"This assistant adjusts your display so that colors look right: "
+        self.title = NSLocalizedString(@"Select Display", nil);
+        self.stepDescription = NSLocalizedString(@"This assistant adjusts your display so that colors look right: "
                                @"its contrast (gamma), its white point and, if you like, "
-                               @"its shadows, midtones and highlights. Choose the display to adjust.";
+                               @"its shadows, midtones and highlights. Choose the display to adjust.", nil);
         _displayNames = [[NSMutableArray alloc] init];
         _displayModes = [[NSMutableArray alloc] init];
     }
@@ -70,7 +70,7 @@ static const CGFloat CAButtonGap = 12.0;
         _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, CAPageWidth, 72)];
 
         NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 32, CALabelWidth, 20)];
-        [label setStringValue:@"Display:"];
+        [label setStringValue:NSLocalizedString(@"Display:", nil)];
         [label setBezeled:NO];
         [label setDrawsBackground:NO];
         [label setEditable:NO];
@@ -122,11 +122,11 @@ static const CGFloat CAButtonGap = 12.0;
                                 [_displayModes addObject:modeStr];
                                 XRRFreeCrtcInfo(crtcInfo);
                             } else {
-                                [_displayModes addObject:@"Unknown"];
+                                [_displayModes addObject:NSLocalizedString(@"Unknown", nil)];
                             }
                         } else {
                             [_displayNames addObject:name];
-                            [_displayModes addObject:@"Inactive"];
+                            [_displayModes addObject:NSLocalizedString(@"Inactive", nil)];
                         }
                     }
                     XRRFreeOutputInfo(info);
@@ -152,7 +152,7 @@ static const CGFloat CAButtonGap = 12.0;
         [self displaySelected:nil];
         [_popup setEnabled:YES];
     } else {
-        [_popup addItemWithTitle:@"No displays found"];
+        [_popup addItemWithTitle:NSLocalizedString(@"No displays found", nil)];
         [_popup setEnabled:NO];
     }
 
@@ -199,8 +199,8 @@ static const CGFloat CAButtonGap = 12.0;
 {
     self = [super init];
     if (self) {
-        self.title = @"Set White Point";
-        self.stepDescription = @"Adjust the white point (color temperature) of your display.";
+        self.title = NSLocalizedString(@"Set White Point", nil);
+        self.stepDescription = NSLocalizedString(@"Adjust the white point (color temperature) of your display.", nil);
         _currentWP = 6500.0;
     }
     return self;
@@ -212,7 +212,7 @@ static const CGFloat CAButtonGap = 12.0;
         _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, CAPageWidth, 124)];
 
         NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 88, CAPageWidth - CAReadoutWidth, 20)];
-        [label setStringValue:@"White Point (Color Temperature):"];
+        [label setStringValue:NSLocalizedString(@"White Point (Color Temperature):", nil)];
         [label setBezeled:NO];
         [label setDrawsBackground:NO];
         [label setEditable:NO];
@@ -244,7 +244,7 @@ static const CGFloat CAButtonGap = 12.0;
         NSArray *presets = @[
             @{@"title": @"D50", @"value": @5000},
             @{@"title": @"D65", @"value": @6500},
-            @{@"title": @"Native", @"value": @0},
+            @{@"title": NSLocalizedString(@"Native", nil), @"value": @0},
         ];
         CGFloat bx = 0;
         for (NSDictionary *preset in presets) {
@@ -334,8 +334,8 @@ static const CGFloat CAButtonGap = 12.0;
 {
     self = [super init];
     if (self) {
-        self.title = @"Set Gamma";
-        self.stepDescription = @"Adjust the gamma (mid-tone contrast) of your display.";
+        self.title = NSLocalizedString(@"Set Gamma", nil);
+        self.stepDescription = NSLocalizedString(@"Adjust the gamma (mid-tone contrast) of your display.", nil);
         _currentGamma = 2.2;
     }
     return self;
@@ -351,7 +351,7 @@ static const CGFloat CAButtonGap = 12.0;
         [_pageView addSubview:pattern];
 
         NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 88, CAPageWidth - CAReadoutWidth, 20)];
-        [label setStringValue:@"Gamma:"];
+        [label setStringValue:NSLocalizedString(@"Gamma:", nil)];
         [label setBezeled:NO];
         [label setDrawsBackground:NO];
         [label setEditable:NO];
@@ -383,7 +383,7 @@ static const CGFloat CAButtonGap = 12.0;
         NSArray *presets = @[
             @{@"title": @"1.8", @"value": @1.8},
             @{@"title": @"2.2", @"value": @2.2},
-            @{@"title": @"Native", @"value": @0},
+            @{@"title": NSLocalizedString(@"Native", nil), @"value": @0},
         ];
         CGFloat bx = 0;
         for (NSDictionary *preset in presets) {
@@ -477,8 +477,8 @@ static const CGFloat CAButtonGap = 12.0;
 {
     self = [super init];
     if (self) {
-        self.title = @"Native Response";
-        self.stepDescription = @"Fine-tune the tone response curve (advanced).";
+        self.title = NSLocalizedString(@"Native Response", nil);
+        self.stepDescription = NSLocalizedString(@"Fine-tune the tone response curve (advanced).", nil);
         _enabled = NO;
     }
     return self;
@@ -490,7 +490,7 @@ static const CGFloat CAButtonGap = 12.0;
         _pageView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, CAPageWidth, 180)];
 
         _toggle = [[NSButton alloc] initWithFrame:NSMakeRect(0, 150, CAPageWidth, 24)];
-        [_toggle setTitle:@"Enable advanced tone response adjustment"];
+        [_toggle setTitle:NSLocalizedString(@"Enable advanced tone response adjustment", nil)];
         [_toggle setButtonType:NSSwitchButton];
         [_toggle setTarget:self];
         [_toggle setAction:@selector(toggleChanged:)];
@@ -498,7 +498,7 @@ static const CGFloat CAButtonGap = 12.0;
 
         _shadowLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 115, CALabelWidth, 20)];
         [_shadowLabel setAlignment:NSRightTextAlignment];
-        [_shadowLabel setStringValue:@"Shadows:"];
+        [_shadowLabel setStringValue:NSLocalizedString(@"Shadows:", nil)];
         [_shadowLabel setBezeled:NO];
         [_shadowLabel setDrawsBackground:NO];
         [_shadowLabel setEditable:NO];
@@ -518,7 +518,7 @@ static const CGFloat CAButtonGap = 12.0;
 
         _midLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 85, CALabelWidth, 20)];
         [_midLabel setAlignment:NSRightTextAlignment];
-        [_midLabel setStringValue:@"Midtones:"];
+        [_midLabel setStringValue:NSLocalizedString(@"Midtones:", nil)];
         [_midLabel setBezeled:NO];
         [_midLabel setDrawsBackground:NO];
         [_midLabel setEditable:NO];
@@ -538,7 +538,7 @@ static const CGFloat CAButtonGap = 12.0;
 
         _highlightLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 55, CALabelWidth, 20)];
         [_highlightLabel setAlignment:NSRightTextAlignment];
-        [_highlightLabel setStringValue:@"Highlights:"];
+        [_highlightLabel setStringValue:NSLocalizedString(@"Highlights:", nil)];
         [_highlightLabel setBezeled:NO];
         [_highlightLabel setDrawsBackground:NO];
         [_highlightLabel setEditable:NO];
@@ -646,8 +646,8 @@ static const CGFloat CAButtonGap = 12.0;
 {
     self = [super init];
     if (self) {
-        self.title = @"Name and Save";
-        self.stepDescription = @"Name your profile and save it to the system.";
+        self.title = NSLocalizedString(@"Name and Save", nil);
+        self.stepDescription = NSLocalizedString(@"Name your profile and save it to the system.", nil);
         _forAllUsers = NO;
     }
     return self;
@@ -655,7 +655,7 @@ static const CGFloat CAButtonGap = 12.0;
 
 - (NSString *)continueButtonTitle
 {
-    return @"Save";
+    return NSLocalizedString(@"Save", nil);
 }
 
 - (NSView *)stepView
@@ -665,7 +665,7 @@ static const CGFloat CAButtonGap = 12.0;
 
         NSTextField *nameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 150, CALabelWidth, 20)];
         [nameLabel setAlignment:NSRightTextAlignment];
-        [nameLabel setStringValue:@"Name:"];
+        [nameLabel setStringValue:NSLocalizedString(@"Name:", nil)];
         [nameLabel setBezeled:NO];
         [nameLabel setDrawsBackground:NO];
         [nameLabel setEditable:NO];
@@ -691,7 +691,7 @@ static const CGFloat CAButtonGap = 12.0;
         [_pageView addSubview:_summaryLabel];
 
         _allUsersCheck = [[NSButton alloc] initWithFrame:NSMakeRect(0, 5, CAPageWidth, 24)];
-        [_allUsersCheck setTitle:@"Make available to all users"];
+        [_allUsersCheck setTitle:NSLocalizedString(@"Make available to all users", nil)];
         [_allUsersCheck setButtonType:NSSwitchButton];
         [_allUsersCheck setTarget:self];
         [_allUsersCheck setAction:@selector(allUsersChanged:)];
@@ -707,18 +707,18 @@ static const CGFloat CAButtonGap = 12.0;
     if (!_savedName) {
         NSString *displayName = [del selectedDisplay];
         if ([displayName length] > 0) {
-            _savedName = [NSString stringWithFormat:@"%@ \xe2\x80\x93 Calibrated", displayName];
+            _savedName = [NSString stringWithFormat:NSLocalizedString(@"%@ – Calibrated", nil), displayName];
         } else {
-            _savedName = @"Display \xe2\x80\x93 Calibrated";
+            _savedName = NSLocalizedString(@"Display – Calibrated", nil);
         }
     }
     [_nameField setStringValue:_savedName];
 
-    NSString *wpStr = [NSString stringWithFormat:@"White Point: %.0f K", [del whitePoint]];
-    NSString *gammaStr = [NSString stringWithFormat:@"Gamma: %.1f", [del gammaValue]];
+    NSString *wpStr = [NSString stringWithFormat:NSLocalizedString(@"White Point: %.0f K", nil), [del whitePoint]];
+    NSString *gammaStr = [NSString stringWithFormat:NSLocalizedString(@"Gamma: %.1f", nil), [del gammaValue]];
     NSString *responseStr = @"";
     if ([del advancedEnabled]) {
-        responseStr = [NSString stringWithFormat:@"\nResponse: Shadows %.1f, Midtones %.1f, Highlights %.1f",
+        responseStr = [NSString stringWithFormat:NSLocalizedString(@"\nResponse: Shadows %.1f, Midtones %.1f, Highlights %.1f", nil),
                         [del shadows], [del midtones], [del highlights]];
     }
     [_summaryLabel setStringValue:[NSString stringWithFormat:@"%@\n%@%@", wpStr, gammaStr, responseStr]];

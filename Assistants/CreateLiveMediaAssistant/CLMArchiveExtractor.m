@@ -117,7 +117,7 @@ archive_read_cb(struct archive *a, void *client_data, const void **buf)
 {
     struct archive *a = archive_read_new();
     if (!a) {
-        [self _finishWithError:[self _errorWithFormat:@"Failed to create archive handle"]];
+        [self _finishWithError:[self _errorWithFormat:NSLocalizedString(@"Failed to create archive handle", nil)]];
         return;
     }
 
@@ -135,7 +135,7 @@ archive_read_cb(struct archive *a, void *client_data, const void **buf)
     if (r != ARCHIVE_OK) {
         NSString *err = [NSString stringWithUTF8String:archive_error_string(a)];
         archive_read_free(a);
-        [self _finishWithError:[self _errorWithFormat:@"archive_read_open failed: %@", err]];
+        [self _finishWithError:[self _errorWithFormat:NSLocalizedString(@"archive_read_open failed: %@", nil), err]];
         return;
     }
 
@@ -189,7 +189,7 @@ archive_read_cb(struct archive *a, void *client_data, const void **buf)
             if (_cancelled) {
                 archive_read_close(a);
                 archive_read_free(a);
-                [self _finishWithError:[self _errorWithFormat:@"Extraction cancelled"]];
+                [self _finishWithError:[self _errorWithFormat:NSLocalizedString(@"Extraction cancelled", nil)]];
                 return;
             }
 
@@ -207,13 +207,13 @@ archive_read_cb(struct archive *a, void *client_data, const void **buf)
     archive_read_free(a);
 
     if (_cancelled) {
-        [self _finishWithError:[self _errorWithFormat:@"Extraction cancelled"]];
+        [self _finishWithError:[self _errorWithFormat:NSLocalizedString(@"Extraction cancelled", nil)]];
         return;
     }
 
     if (!extractedAny) {
         [self _finishWithError:[self _errorWithFormat:
-            @"No .iso or .img file found in the archive"]];
+            NSLocalizedString(@"No .iso or .img file found in the archive", nil)]];
         return;
     }
 

@@ -464,7 +464,7 @@
     [asset setObject:[urlString lastPathComponent] forKey:@"name"];
     [asset setObject:urlString forKey:@"url"];
     [asset setObject:[NSNumber numberWithLongLong:0] forKey:@"size"];
-    [asset setObject:@"Direct URL" forKey:@"version"];
+    [asset setObject:NSLocalizedString(@"Direct URL", nil) forKey:@"version"];
     [asset setObject:@"" forKey:@"htmlURL"];
     [asset setObject:[NSNumber numberWithBool:NO] forKey:@"prerelease"];
     [asset setObject:[NSDate date] forKey:@"updatedAt"];
@@ -530,7 +530,7 @@
     [localFile setObject:[filePath lastPathComponent] forKey:@"name"];
     [localFile setObject:[NSString stringWithFormat:@"file://%@", filePath] forKey:@"url"];
     [localFile setObject:fileSize forKey:@"size"];
-    [localFile setObject:@"Local File" forKey:@"version"];
+    [localFile setObject:NSLocalizedString(@"Local File", nil) forKey:@"version"];
     [localFile setObject:@"" forKey:@"htmlURL"];
     [localFile setObject:[NSNumber numberWithBool:NO] forKey:@"prerelease"];
     [localFile setObject:[NSDate date] forKey:@"updatedAt"];
@@ -610,7 +610,7 @@
             NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
             [formatter setDateStyle:NSDateFormatterLongStyle];
             [formatter setTimeStyle:NSDateFormatterShortStyle];
-            [_dateLabel setStringValue:[NSString stringWithFormat:@"Date: %@", [formatter stringFromDate:updatedAt]]];
+            [_dateLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Date: %@", nil), [formatter stringFromDate:updatedAt]]];
         } else {
             [_dateLabel setStringValue:NSLocalizedString(@"", @"")];
         }
@@ -623,7 +623,7 @@
         }
         
         NSNumber *size = [selectedRelease objectForKey:@"size"];
-        [_sizeLabel setStringValue:[NSString stringWithFormat:@"Size: %@ (%lld MB required)", 
+        [_sizeLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Size: %@ (%lld MB required)", nil), 
                                    [GSDiskUtilities formatSize:[size longLongValue]],
                                    [size longLongValue] / (1024 * 1024)]];
     } else {

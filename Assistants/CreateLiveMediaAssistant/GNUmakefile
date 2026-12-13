@@ -33,7 +33,8 @@ CreateLiveMediaAssistant_RESOURCE_FILES = \
 	Resources/usbsuccess.svg \
 	Resources/Repositories.plist \
 	Resources/en.lproj/Localizable.strings \
-	Resources/de.lproj/Localizable.strings
+	Resources/de.lproj/Localizable.strings \
+	Resources/ja.lproj/Localizable.strings
 
 # Required frameworks and libraries - use GNUstep naming (copy from working assistant)
 CreateLiveMediaAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
@@ -79,9 +80,11 @@ after-all::
 	@echo "Fixing localized resource structure..."
 	@mkdir -p $(APP_NAME).app/Resources/en.lproj
 	@mkdir -p $(APP_NAME).app/Resources/de.lproj
+	@mkdir -p $(APP_NAME).app/Resources/ja.lproj
 	@rm -f $(APP_NAME).app/Resources/Localizable.strings
 	@cp Resources/en.lproj/Localizable.strings $(APP_NAME).app/Resources/en.lproj/
 	@cp Resources/de.lproj/Localizable.strings $(APP_NAME).app/Resources/de.lproj/
+	@cp Resources/ja.lproj/Localizable.strings $(APP_NAME).app/Resources/ja.lproj/
 	@echo "Localized resource structure fixed"
 
 clean::
