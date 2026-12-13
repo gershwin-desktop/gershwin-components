@@ -167,7 +167,7 @@
   close(fd);
 
   NSString *cmd = [NSString stringWithFormat:
-                            "%s -w -n '%@' -f '%s' 2>/dev/null",
+                            @"%s -w -n '%@' -f '%s' 2>/dev/null",
                             EFIVAR_PATH, varName, tmpC];
   int rc = system([cmd UTF8String]);
   unlink(tmpC);
@@ -175,7 +175,7 @@
   if (rc != 0)
     {
       [self setLastError:[NSString stringWithFormat:
-                                  "%s -w returned exit code %d",
+                                  @"%s -w returned exit code %d",
                                   EFIVAR_PATH, rc]];
       return NO;
     }
