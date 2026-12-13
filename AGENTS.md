@@ -185,8 +185,9 @@ to the SYSTEM domain unless noted.
   apps start (`t_SessionWM`, `SessionWM.c`; it starts a private `Xvfb`
   itself and fakes the window manager's check window):
   `gnustep-tests --sequential .` there, headless.
-- `LoginWindow/Tests/`: the automatic login rule, the CJK font, the
-  language names, that a lost notification server does not end it
+- `LoginWindow/Tests/`: the automatic login rule, the CJK font and the
+  font defaults that name it, the language names, that a lost
+  notification server does not end it
   (`t_LoginDaemons`) and what a login tells PAM, a local session on seat0
   (`t_LocalLogin`, links libpam): `gnustep-tests --sequential .`, headless.
 - `make_services/Tests/`: `t_SystemDefaults` (which application opens a

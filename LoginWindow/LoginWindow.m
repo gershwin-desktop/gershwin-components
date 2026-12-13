@@ -9,6 +9,7 @@
 #import "LWAutoLogin.h"
 #import "LWLoginDaemons.h"
 #import "LWCJKFont.h"
+#import "LWCJKFontInstaller.h"
 #import <pwd.h>
 #import <unistd.h>
 #import <sys/wait.h>
@@ -1801,6 +1802,9 @@ static NSDictionary *parseStringsFile(NSString *path)
         NSDebugLLog(@"gwcomp", @"[DEBUG] Applying language: %@",
               childLang ?: @"(none)");
         [_keyboardManager applyLanguage];
+        // A CJK font installed at an earlier login becomes the desktop's
+        // font before anything of the session starts.
+        LWRunCJKFontDefaultsHelper(childLang, NULL);
         
         // Change to user's home directory
         if (chdir(pwd->pw_dir) != 0) {
@@ -2273,6 +2277,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         [kbMgr applyToXServer];
         NSDebugLLog(@"gwcomp", @"[DEBUG] Applying language for auto-login");
         [kbMgr applyLanguage];
+        LWRunCJKFontDefaultsHelper(kbMgr.language, NULL);
         [kbMgr release];
         
         // Change to user's home directory
@@ -2707,7 +2712,10 @@ static bool isDetachedDaemon(const char *comm)
 
     const char *exe = [[[NSBundle mainBundle] executablePath] fileSystemRepresentation];
     const char *loc = [locale UTF8String];
-    char *const argv[] = { (char *)exe, "--install-cjk-font", (char *)loc, NULL };
+    // The session's user, whose font defaults name the font once it is in.
+    struct passwd *pwd = getpwuid(sessionUid);
+    const char *user = pwd ? pwd->pw_name : NULL;
+    char *const argv[] = { (char *)exe, "--install-cjk-font", (char *)loc, (char *)user, NULL };
     long maxfd = sysconf(_SC_OPEN_MAX);
 
     pid_t pid = fork();
