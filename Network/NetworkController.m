@@ -1261,6 +1261,63 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [self stopWLANRefreshTimer];
 }
 
+/* The list holds new objects after every refresh: the selection is kept
+   by name, since selectedInterface is not retained and would point into
+   the old list. */
+- (void)showInterfaces:(NSArray *)newInterfaces
+{
+    // Try to preserve the selected interface by name
+    NSString *selectedName = selectedInterface ? [selectedInterface name] : nil;
+
+    [interfaces removeAllObjects];
+    [interfaces addObjectsFromArray:newInterfaces];
+
+    // Try to find the same interface in the new list by name
+    if (selectedName) {
+        NetworkInterface *foundInterface = nil;
+        for (NetworkInterface *iface in interfaces) {
+            if ([[iface name] isEqualToString:selectedName]) {
+                foundInterface = iface;
+                break;
+            }
+        }
+
+        if (foundInterface) {
+            selectedInterface = foundInterface;
+            NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: preserved selection of '%@'", selectedName);
+        } else {
+            NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: selected interface '%@' no longer available", selectedName);
+            selectedInterface = nil;
+        }
+    }
+
+    // If no selection, select first interface
+    if (!selectedInterface && [interfaces count] > 0) {
+        selectedInterface = [interfaces objectAtIndex:0];
+        NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: auto-selected first interface '%@'", [selectedInterface name]);
+    }
+
+    if (!serviceTable) {
+        NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: serviceTable is nil");
+        return;
+    }
+
+    [serviceTable reloadData];
+
+    // Ensure table selection matches selectedInterface
+    if (selectedInterface) {
+        NSInteger index = [interfaces indexOfObject:selectedInterface];
+        if (index != NSNotFound) {
+            [serviceTable selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
+            NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: synchronized table selection to row %ld", (long)index);
+        }
+    }
+
+    [self updateDetailView];
+    [self updateStatusDisplay];
+    [self updateEnableDisableButtons];
+}
+
 - (void)refreshInterfaces:(NSTimer *)timer
 {
     @try {
@@ -1289,55 +1346,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             return;
         }
         
-        // Try to preserve the selected interface by name
-        NSString *selectedName = selectedInterface ? [selectedInterface name] : nil;
-        
-        [interfaces removeAllObjects];
-        [interfaces addObjectsFromArray:newInterfaces];
-        
-        // Try to find the same interface in the new list by name
-        if (selectedName) {
-            NetworkInterface *foundInterface = nil;
-            for (NetworkInterface *iface in interfaces) {
-                if ([[iface name] isEqualToString:selectedName]) {
-                    foundInterface = iface;
-                    break;
-                }
-            }
-            
-            if (foundInterface) {
-                selectedInterface = foundInterface;
-                NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: preserved selection of '%@'", selectedName);
-            } else {
-                NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: selected interface '%@' no longer available", selectedName);
-                selectedInterface = nil;
-            }
-        }
-        
-        // If no selection, select first interface
-        if (!selectedInterface && [interfaces count] > 0) {
-            selectedInterface = [interfaces objectAtIndex:0];
-            NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: auto-selected first interface '%@'", [selectedInterface name]);
-        }
-        
-        if (!serviceTable) {
-            NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: serviceTable is nil");
-            return;
-        }
-        
-        [serviceTable reloadData];
-        
-        // Ensure table selection matches selectedInterface
-        if (selectedInterface) {
-            NSInteger index = [interfaces indexOfObject:selectedInterface];
-            if (index != NSNotFound) {
-                [serviceTable selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
-                NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: synchronized table selection to row %ld", (long)index);
-            }
-        }
-        
-        [self updateDetailView];
-        [self updateStatusDisplay];
+        [self showInterfaces:newInterfaces];
         
         NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: complete");
     }
@@ -2669,17 +2678,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             return;
         }
         
-        [interfaces removeAllObjects];
-        if (newInterfaces && [newInterfaces count] > 0) {
-            [interfaces addObjectsFromArray:newInterfaces];
-            NSDebugLLog(@"gwcomp", @"[Network] handleUpdatedInterfaces: added %lu interfaces", (unsigned long)[newInterfaces count]);
-        }
-        
-        if (serviceTable) {
-            [serviceTable reloadData];
-        }
-        
-        [self updateStatusDisplay];
+        [self showInterfaces:newInterfaces ? newInterfaces : [NSArray array]];
 
         // Check for captive portal when WLAN connection changes
         NSString *currentWLANSSID = nil;
