@@ -208,7 +208,9 @@ to the SYSTEM domain unless noted.
   answer, refused and broken answers, headless):
   `gnustep-tests --sequential .`, no network.
 - `Sound/Tests/Unit/`: `t_SoundBalance` (the balance as left and right
-  levels, and the channel levels in what `amixer sget` prints):
+  levels, and the channel levels in what `amixer sget` prints) and
+  `t_SoundAudiod` (NextBSD audiod's device names from /dev/sndstat and
+  bluetoothd's headsets, scutil values, and virtual_oss gain steps):
   `gnustep-tests --sequential .`, headless, no sound hardware.
 - `Assistants/BackupAssistant/Tests/Unit/`: `t_SelectiveRestore` (copying the
   chosen items from a backup into a home folder, no ZFS needed):

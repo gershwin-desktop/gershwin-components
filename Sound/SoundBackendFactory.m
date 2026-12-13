@@ -9,10 +9,21 @@
 #ifndef __OpenBSD__
 #import "OSSBackend.h"
 #endif
+#ifdef SOUND_HAVE_NEXTBSD
+#import "NextBSDBackend.h"
+#endif
 
 id<SoundBackend> SoundBackendCreateDefault(void)
 {
     id<SoundBackend> backend = nil;
+
+#ifdef SOUND_HAVE_NEXTBSD
+    /* /dev/dsp is audiod's mixer here, and only SettingsHelper may choose
+       its devices; the plain OSS or ALSA backends would get both wrong. */
+    if ([NextBSDBackend isNextBSD]) {
+        return [[NextBSDBackend alloc] init];
+    }
+#endif
 
 #if defined(__FreeBSD__) || defined(__DragonFly__)
     /* OSS is the native sound system here. */

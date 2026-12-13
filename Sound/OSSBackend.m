@@ -636,6 +636,11 @@
     return NO;
 }
 
+- (BOOL)restoresSavedDefaultDevices
+{
+    return YES;
+}
+
 - (void)loadDefaultDevices
 {
     // Load saved preferences
@@ -659,14 +664,14 @@
             NSNumber *uiEffects = [prefs objectForKey:@"playUIEffects"];
             NSNumber *volFeedback = [prefs objectForKey:@"playVolumeFeedback"];
 
-            if (outputId) {
+            if (outputId && [self restoresSavedDefaultDevices]) {
                 AudioDevice *dev = [self outputDeviceWithIdentifier:outputId];
                 if (dev) {
                     [self setDefaultOutputDevice:dev];
                 }
             }
 
-            if (inputId) {
+            if (inputId && [self restoresSavedDefaultDevices]) {
                 AudioDevice *dev = [self inputDeviceWithIdentifier:inputId];
                 if (dev) {
                     [self setDefaultInputDevice:dev];
