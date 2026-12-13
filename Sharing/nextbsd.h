@@ -33,4 +33,14 @@ computer_name_result computer_name_parse_scutil_get(const char *key,
                                                     char *name,
                                                     size_t size);
 
+#define NEXTBSD_MDNS_PREFS_DIR "/Local/Library/Preferences/mDNSResponder"
+#define NEXTBSD_SERVICES_DIR NEXTBSD_MDNS_PREFS_DIR "/Services"
+
+/* mDNSResponder advertises every plist in NEXTBSD_SERVICES_DIR for as long as
+ * the file exists, across reboots and without a process of ours.  Writes such
+ * a file for one service; returns 0, or -1 when an argument is out of range
+ * or the result does not fit (it is never truncated). */
+int nextbsd_service_plist(const char *name, const char *type, int port,
+                          char *buf, size_t size);
+
 #endif

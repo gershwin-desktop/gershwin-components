@@ -9,6 +9,8 @@ Sharing_OBJC_FILES = \
 	GSServiceDiscoveryManager.m \
 	GSXrdpSession.m
 
+Sharing_C_FILES = nextbsd.c
+
 Sharing_RESOURCE_FILES = Sharing.png Dependencies-SSH.plist Dependencies-VNC.plist \
 	Dependencies-AFP.plist Dependencies-RDP.plist Dependencies-Cloud.plist
 Sharing_LOCALIZED_RESOURCE_FILES = Localizable.strings

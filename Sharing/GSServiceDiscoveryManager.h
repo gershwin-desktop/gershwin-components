@@ -40,7 +40,8 @@ typedef enum {
     GSServiceBackendNone,       // No backend available
     GSServiceBackendDNSSD,      // Apple's dns-sd (mDNSResponder)
     GSServiceBackendAvahi,      // Avahi
-    GSServiceBackendNSNetService // GNUstep NSNetService (wraps dns-sd or Avahi)
+    GSServiceBackendNSNetService, // GNUstep NSNetService (wraps dns-sd or Avahi)
+    GSServiceBackendServiceFiles  // NextBSD: mDNSResponder advertises service files the helper writes
 } GSServiceBackend;
 
 /**

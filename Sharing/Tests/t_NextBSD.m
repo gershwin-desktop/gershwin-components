@@ -48,6 +48,29 @@ int main(void)
     PASS(computer_name_parse_scutil_get("ComputerName", "a very long computer name\n", 0, name, 8) == COMPUTER_NAME_ERROR,
          "a name that does not fit is an error, not truncated");
 
+    char plist[2048];
+    PASS(nextbsd_service_plist("NextBSD", "_sftp-ssh._tcp", 22, plist, sizeof(plist)) == 0
+         && strstr(plist, "<key>Name</key>\n\t<string>NextBSD</string>") != NULL
+         && strstr(plist, "<key>Type</key>\n\t<string>_sftp-ssh._tcp</string>") != NULL
+         && strstr(plist, "<key>Port</key>\n\t<integer>22</integer>") != NULL,
+         "a service file carries Name, Type and Port, the port as an integer");
+
+    PASS(nextbsd_service_plist("A&B <C>", "_sftp-ssh._tcp", 22, plist, sizeof(plist)) == 0
+         && strstr(plist, "<string>A&amp;B &lt;C&gt;</string>") != NULL,
+         "the name is escaped for XML");
+
+    PASS(nextbsd_service_plist("NextBSD", "_sftp-ssh._tcp", 0, plist, sizeof(plist)) != 0
+         && nextbsd_service_plist("NextBSD", "_sftp-ssh._tcp", 65536, plist, sizeof(plist)) != 0,
+         "a port outside 1-65535 is refused");
+
+    PASS(nextbsd_service_plist("", "_sftp-ssh._tcp", 22, plist, sizeof(plist)) != 0
+         && nextbsd_service_plist("123456789012345678901234567890123456789012345678901234567890123",
+                                  "_sftp-ssh._tcp", 22, plist, sizeof(plist)) != 0,
+         "an empty name or one longer than 62 characters is refused");
+
+    PASS(nextbsd_service_plist("NextBSD", "_sftp-ssh._tcp", 22, plist, 64) != 0,
+         "a file that does not fit is refused, not truncated");
+
     [pool release];
     return 0;
 }
