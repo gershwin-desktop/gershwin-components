@@ -10,6 +10,15 @@
 /* The +/- buttons are square and narrower than push buttons; they share
    their touching edge so they read as one control under the list. */
 static const CGFloat kSquareButtonWidth = 28.0;
+/* Wide enough for "10" and the pop-up's arrows. */
+static const CGFloat kKeepPopUpWidth = 64.0;
+
+@interface MainView ()
+{
+    NSTextField *_keepLabel;
+    NSTextField *_keepSuffix;
+}
+@end
 
 @implementation MainView
 
@@ -23,6 +32,24 @@ static const CGFloat kSquareButtonWidth = 28.0;
 @synthesize mountButton = _mountButton;
 @synthesize unmountButton = _unmountButton;
 @synthesize startOnceButton = _startOnceButton;
+@synthesize keepPopUp = _keepPopUp;
+
+- (NSTextField *)newLabelWithText:(NSString *)text
+{
+    NSTextField *label = [[NSTextField alloc] initWithFrame:NSZeroRect];
+    [label setStringValue:text];
+    [label setBezeled:NO];
+    [label setDrawsBackground:NO];
+    [label setEditable:NO];
+    [label setSelectable:NO];
+    [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [label sizeToFit];
+    /* Whole points, so the text is not drawn between pixels. */
+    NSRect frame = [label frame];
+    [label setFrameSize:NSMakeSize(ceil(NSWidth(frame)), ceil(NSHeight(frame)))];
+    [self addSubview:label];
+    return label;
+}
 
 - (NSButton *)newButtonWithTitle:(NSString *)title square:(BOOL)square
 {
@@ -69,6 +96,15 @@ static const CGFloat kSquareButtonWidth = 28.0;
         _startOnceButton = [self newButtonWithTitle:@"Start Once" square:NO];
         _setActiveButton = [self newButtonWithTitle:@"Set Active" square:NO];
 
+        _keepLabel = [self newLabelWithText:@"Keep the last"];
+        _keepSuffix = [self newLabelWithText:@"versions NextBSD made"];
+        _keepPopUp = [[NSPopUpButton alloc] initWithFrame:
+            NSMakeRect(0, 0, kKeepPopUpWidth, METRICS_BUTTON_HEIGHT) pullsDown:NO];
+        [self addSubview:_keepPopUp];
+        [_keepLabel setHidden:YES];
+        [_keepSuffix setHidden:YES];
+        [_keepPopUp setHidden:YES];
+
         [self setupTableView];
         [self layoutSubviewsForBounds:[self bounds]];
     }
@@ -87,6 +123,9 @@ static const CGFloat kSquareButtonWidth = 28.0;
     [_mountButton release];
     [_unmountButton release];
     [_startOnceButton release];
+    [_keepLabel release];
+    [_keepSuffix release];
+    [_keepPopUp release];
     [super dealloc];
 }
 
@@ -113,9 +152,28 @@ static const CGFloat kSquareButtonWidth = 28.0;
     [_tableView setFont:METRICS_FONT_SYSTEM_REGULAR_13];
 }
 
+- (void)showNextBSDUpdateControls
+{
+    NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:@"madeBy"];
+    [[col headerCell] setStringValue:@"Made By"];
+    [col setWidth:70];
+    [col setMinWidth:40];
+    [col setResizingMask:NSTableColumnAutoresizingMask];
+    [col setEditable:NO];
+    [_tableView addTableColumn:col];
+    [col release];
+    [_tableView sizeToFit];
+
+    [_keepLabel setHidden:NO];
+    [_keepSuffix setHidden:NO];
+    [_keepPopUp setHidden:NO];
+}
+
 /* Rows of the list on top, its +/- directly under it, and the actions on the
    selected environment along the bottom right, Set Active rightmost because
-   choosing what boots next is what the pane is for. */
+   choosing what boots next is what the pane is for.  How many NextBSD
+   versions are kept sits to the right of +/-, as it is about the list as a
+   whole rather than the selected environment. */
 - (void)layoutSubviewsForBounds:(NSRect)bounds
 {
     const CGFloat side = METRICS_CONTENT_SIDE_MARGIN;
@@ -133,6 +191,15 @@ static const CGFloat kSquareButtonWidth = 28.0;
         [button setFrameOrigin:NSMakePoint(x, buttonY)];
         x -= METRICS_BUTTON_HORIZ_INTERSPACE;
     }
+
+    /* The labels are centered on the pop-up. */
+    const CGFloat keepLabelY = squareY + floor((METRICS_BUTTON_HEIGHT - NSHeight([_keepLabel frame])) / 2);
+    x = right - NSWidth([_keepSuffix frame]);
+    [_keepSuffix setFrameOrigin:NSMakePoint(x, keepLabelY)];
+    x -= METRICS_SPACE_8 + kKeepPopUpWidth;
+    [_keepPopUp setFrameOrigin:NSMakePoint(x, squareY)];
+    x -= METRICS_SPACE_8 + NSWidth([_keepLabel frame]);
+    [_keepLabel setFrameOrigin:NSMakePoint(x, keepLabelY)];
 
     const CGFloat labelH = 17;
     CGFloat labelY = NSHeight(bounds) - METRICS_SPACE_16 - labelH;

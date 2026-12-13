@@ -16,6 +16,7 @@ NSString *const BECreatedKey = @"created";
 NSString *const BERunningKey = @"running";
 NSString *const BENextKey = @"next";
 NSString *const BEOnceKey = @"once";
+NSString *const BEMadeByKey = @"madeBy";
 
 /* What the list says about a boot environment.  While another one is set to
    start once, the one that is otherwise active starts only after that, so it
@@ -35,6 +36,21 @@ static NSString *BEStatusText(BOOL running, BOOL next, BOOL once, BOOL onceElsew
         return startup;
     }
     return [[[startup substringToIndex:1] uppercaseString] stringByAppendingString:[startup substringFromIndex:1]];
+}
+
+BOOL BEIsNextBSDVersionName(NSString *name)
+{
+    static NSRegularExpression *pattern = nil;
+    if (pattern == nil) {
+        pattern = [[NSRegularExpression alloc]
+            initWithPattern:@"^(?:default|(?:NextBSD-)?[0-9]+\\.[0-9]+\\.[0-9]+-[0-9]+(?:-[0-9]+)?)$"
+                    options:0
+                      error:NULL];
+    }
+    if (name == nil) {
+        return NO;
+    }
+    return [pattern numberOfMatchesInString:name options:0 range:NSMakeRange(0, [name length])] == 1;
 }
 
 NSArray *BEParseBectlList(NSString *output)
@@ -71,7 +87,8 @@ NSArray *BEParseBectlList(NSString *output)
             BECreatedKey: [fields objectAtIndex:4],
             BERunningKey: @(running),
             BENextKey: @(next),
-            BEOnceKey: @(once)
+            BEOnceKey: @(once),
+            BEMadeByKey: BEIsNextBSDVersionName(name) ? @"NextBSD" : @""
         }];
     }
     return rows;

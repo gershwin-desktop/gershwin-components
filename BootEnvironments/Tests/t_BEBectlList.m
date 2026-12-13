@@ -62,8 +62,23 @@ int main(void)
     PASS([[once objectForKey: BEOnceKey] boolValue], "T marks the one that starts once");
     PASS(![[once objectForKey: BENextKey] boolValue], "starting once does not make it the usual one");
     PASS_EQUAL([once objectForKey: BEStatusKey], @"Starts next, once", "said in words");
+    PASS_EQUAL([once objectForKey: BEMadeByKey], @"NextBSD", "named after a build: NextBSD made it");
+    PASS_EQUAL([[rows objectAtIndex: 3] objectForKey: BEMadeByKey], @"",
+               "a name someone chose is not NextBSD's");
     PASS_EQUAL([[rows objectAtIndex: 0] objectForKey: BEStatusKey], @"", "an older version neither runs nor starts");
   END_SET("NextBSD")
+
+  START_SET("names NextBSD made")
+    PASS(BEIsNextBSDVersionName(@"27.0.0-192"), "version and build");
+    PASS(BEIsNextBSDVersionName(@"27.0.0-192-2"), "the same build installed twice");
+    PASS(BEIsNextBSDVersionName(@"default"), "installs before the build names");
+    PASS(BEIsNextBSDVersionName(@"NextBSD-27.0.0-187"), "install-over's older form");
+    PASS(!BEIsNextBSDVersionName(@"updating"), "an update still in progress has no version yet");
+    PASS(!BEIsNextBSDVersionName(@"27.0.0-192-test"), "a name someone extended");
+    PASS(!BEIsNextBSDVersionName(@"my-27.0.0-192"), "the whole name has to match");
+    PASS(!BEIsNextBSDVersionName(@"27.0-192"), "three version components");
+    PASS(!BEIsNextBSDVersionName(nil), "no name");
+  END_SET("names NextBSD made")
 
   [arp release];
   return 0;

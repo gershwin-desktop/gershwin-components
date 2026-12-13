@@ -6,12 +6,17 @@
 
 #import "BootConfigController.h"
 #import <unistd.h>
+#import <errno.h>
+#import <stdlib.h>
+#import <string.h>
 #import "MainView.h"
 #import "BEBectlList.h"
+#import "BEUpdateSettings.h"
 #import "AppearanceMetrics.h"
 
 @interface BootConfigController ()
 - (NSDictionary *)selectedEnvironment;
+- (void)showKeptVersions;
 - (NSString *)askForNameWithTitle:(NSString *)title message:(NSString *)message
                           initial:(NSString *)initial button:(NSString *)buttonTitle;
 @end
@@ -55,6 +60,15 @@
     [mv.unmountButton setAction:@selector(unmountBootEnvironment:)];
     [mv.startOnceButton setTarget:self];
     [mv.startOnceButton setAction:@selector(startBootEnvironmentOnce:)];
+
+    /* Only NextBSD's updater makes versions of its own and removes the
+       oldest; bectl alone does neither. */
+    if ([[NSFileManager defaultManager] isExecutableFileAtPath:BEBootenvUpdatePath]) {
+        [mv showNextBSDUpdateControls];
+        [mv.keepPopUp setTarget:self];
+        [mv.keepPopUp setAction:@selector(changeKeptVersions:)];
+        [self showKeptVersions];
+    }
     [self updateSelectionButtons];
 
     return mv;
@@ -130,6 +144,7 @@
         [mv.statusLabel setStringValue:@"The computer starts up from the boot environment that starts next."];
     }
     [mv.createButton setEnabled:(error == nil)];
+    [self showKeptVersions];
     [self updateSelectionButtons];
 }
 
@@ -228,6 +243,85 @@
         [self change:@[@"unmount", [environment objectForKey:BENameKey]]
         failureTitle:@"The Boot Environment Was Not Unmounted"];
     }
+}
+
+#pragma mark - Versions kept
+
+/* nil when the file is not there; bootenv-update then keeps its default. */
+- (NSString *)updateSettings {
+    return [NSString stringWithContentsOfFile:BEBootenvUpdateConfPath encoding:NSUTF8StringEncoding error:NULL];
+}
+
+- (void)showKeptVersions {
+    NSPopUpButton *popUp = ((MainView *)mainView).keepPopUp;
+    if ([popUp isHidden]) {
+        return;
+    }
+    NSInteger keep = BEKeptVersionsFromConf([self updateSettings]);
+    /* A number set by hand that the menu does not offer is shown as it is. */
+    NSMutableArray *choices = [[BEKeptVersionChoices() mutableCopy] autorelease];
+    if (![choices containsObject:@(keep)]) {
+        [choices addObject:@(keep)];
+        [choices sortUsingSelector:@selector(compare:)];
+    }
+    if ([popUp numberOfItems] != (NSInteger)[choices count]) {
+        [popUp removeAllItems];
+        for (NSNumber *choice in choices) {
+            [popUp addItemWithTitle:[choice stringValue]];
+            [[popUp lastItem] setTag:[choice integerValue]];
+        }
+    }
+    [popUp selectItemWithTag:keep];
+}
+
+/* The file belongs to root, so the new contents go through a file of the
+   user's own and install(1) under sudo, which replaces the file in one
+   step. */
+- (void)changeKeptVersions:(id)sender {
+    NSInteger keep = [[sender selectedItem] tag];
+    NSString *contents = BEConfWithKeptVersions([self updateSettings], keep);
+    NSString *template = [NSTemporaryDirectory() stringByAppendingPathComponent:@"bootenv-update.conf.XXXXXX"];
+    char *path = strdup([template fileSystemRepresentation]);
+    int fd = mkstemp(path);
+    NSString *error = nil;
+    if (fd < 0) {
+        error = [NSString stringWithFormat:@"No temporary file: %s", strerror(errno)];
+    } else {
+        NSData *data = [contents dataUsingEncoding:NSUTF8StringEncoding];
+        if (write(fd, [data bytes], [data length]) != (ssize_t)[data length]) {
+            error = [NSString stringWithFormat:@"The temporary file could not be written: %s", strerror(errno)];
+        }
+        close(fd);
+    }
+    if (error == nil) {
+        NSTask *task = [[[NSTask alloc] init] autorelease];
+        NSArray *install = @[@"/usr/bin/install", @"-m", @"0644",
+                             [NSString stringWithUTF8String:path], BEBootenvUpdateConfPath];
+        if (getuid() != 0) {
+            [task setLaunchPath:@"/usr/bin/env"];
+            [task setArguments:[@[@"sudo", @"-A"] arrayByAddingObjectsFromArray:install]];
+        } else {
+            [task setLaunchPath:[install objectAtIndex:0]];
+            [task setArguments:[install subarrayWithRange:NSMakeRange(1, [install count] - 1)]];
+        }
+        @try {
+            [task launch];
+            [task waitUntilExit];
+            if ([task terminationStatus] != 0) {
+                error = [NSString stringWithFormat:@"%@ could not be changed.", BEBootenvUpdateConfPath];
+            }
+        } @catch (NSException *exception) {
+            error = [exception reason];
+        }
+    }
+    if (fd >= 0) {
+        unlink(path);
+    }
+    free(path);
+    if (error != nil) {
+        [self showErrorDialog:@"The Number of Versions Kept Was Not Changed" message:error];
+    }
+    [self showKeptVersions];
 }
 
 #pragma mark - Name panel

@@ -17,4 +17,10 @@
 @property (nonatomic, strong) NSButton *mountButton;
 @property (nonatomic, strong) NSButton *unmountButton;
 @property (nonatomic, strong) NSButton *startOnceButton;
+/* "Keep the last N versions": only where NextBSD's updater runs. */
+@property (nonatomic, strong) NSPopUpButton *keepPopUp;
+
+/* The column that marks the versions NextBSD's updater made, and the
+   control for how many of them it keeps. */
+- (void)showNextBSDUpdateControls;
 @end
