@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Runs @NAME@ in the Gershwin desktop session on NextBSD.  gershwin-session
+  loads it into its own Aqua session at login (see SessionLaunchd.h), so it
+  ends with the session.  It is Disabled so that launchd's own bootstrap of
+  the Aqua session passes it over: gershwin-session loads it itself, after
+  it has handed launchd the session's environment and in the order the
+  apps need (WindowManager first), from a copy in which the "~" of the log
+  paths, which launchd does not expand, names the user's home.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.gershwin-desktop.@NAME@</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>@TOOLS@/@NAME@</string>
+	</array>
+	<key>Disabled</key>
+	<true/>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+	<key>KeepAlive</key>
+	<true/>
+	<key>StandardOutPath</key>
+	<string>~/Library/Logs/@NAME@.log</string>
+	<key>StandardErrorPath</key>
+	<string>~/Library/Logs/@NAME@.log</string>
+</dict>
+</plist>

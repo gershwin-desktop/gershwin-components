@@ -49,6 +49,13 @@
  * comes up before it runs without the window manager's hints for good.
  * Restarts later on never wait.  See SessionWM.h.
  *
+ * On NextBSD the apps are LaunchAgents of the user's per-user launchd
+ * instead (see SessionLaunchd.h): gershwin-session loads them into an Aqua
+ * session of its own, in the same order, and launchd restarts them and
+ * keeps their logs in ~/Library/Logs.  The runaway CPU kill and the
+ * GERSHWIN_SESSION_PID export work the same; the crash-loop backoff is
+ * launchd's ThrottleInterval, and SIGUSR1/SIGUSR2 do nothing there.
+ *
  * This is plain C on purpose: the supervisor lives as long as the session
  * and has nothing to do that needs a Foundation runtime, which alone
  * cost it ten megabytes of private memory.
@@ -62,6 +69,10 @@
 #if defined(__FreeBSD__)
 #include <sys/user.h>
 #endif
+#if defined(GS_SESSION_LAUNCHD)
+#include <sys/stat.h>
+#include <limits.h>
+#endif
 #include <errno.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -73,6 +84,10 @@
 
 #include "SessionOOM.h"
 #include "SessionWM.h"
+#if defined(GS_SESSION_LAUNCHD)
+#include "SessionAgent.h"
+#include "SessionLaunchd.h"
+#endif
 
 /* How long the session start waits for the window manager before it
  * starts the other apps anyway; it is normally ready in well under a
@@ -112,6 +127,9 @@ typedef struct {
   double nextLaunchAt;  /* do not relaunch before this time, 0 = now */
   double backoff;       /* current crash-loop delay in seconds, 0 = none */
   double lastNoticeAt;  /* when we last logged about the crash loop */
+#if defined(GS_SESSION_LAUNCHD)
+  char label[128];      /* the LaunchAgent that runs it */
+#endif
 } App;
 
 static volatile sig_atomic_t keepRunning = 1;
@@ -288,6 +306,242 @@ static double cpuSecondsForPid(pid_t pid)
 #endif
 }
 
+/* Starts w's CPU accounting over, for an instance that is gone or new. */
+static void forgetCpuSamples(App *w)
+{
+  w->lastCpu = -1.0;
+  w->highSince = 0.0;
+}
+
+/* Takes one CPU sample of pid, the running instance of w, and returns
+ * nonzero once it has been above the limit for CPU_RUNAWAY_SECONDS
+ * straight. */
+static int sampleIsRunaway(App *w, pid_t pid, double now)
+{
+  double cpu = cpuSecondsForPid(pid);
+  double dt, rate;
+
+  if (cpu < 0.0 || w->lastCpu < 0.0)
+    {
+      w->lastCpu = cpu;
+      w->lastAt = now;
+      return 0;
+    }
+
+  dt = now - w->lastAt;
+  rate = dt > 0.0 ? (cpu - w->lastCpu) / dt : 0.0;
+  w->lastCpu = cpu;
+  w->lastAt = now;
+
+  if (rate <= CPU_RUNAWAY_RATE)
+    {
+      w->highSince = 0.0;
+      return 0;
+    }
+  if (w->highSince == 0.0)
+    {
+      w->highSince = now;
+      return 0;
+    }
+  return now - w->highSince >= CPU_RUNAWAY_SECONDS;
+}
+
+static void logRunaway(App *w, pid_t pid)
+{
+  logLine("%s (pid %d) has been using more than %.0f%% CPU"
+    " for over %.0f seconds; restarting it.",
+    w->name, (int)pid, CPU_RUNAWAY_RATE * 100, CPU_RUNAWAY_SECONDS);
+}
+
+/* Waits until the window manager wm, just started, is ready, so the apps
+ * started after it see it when they connect to the display. */
+static void waitForWindowManager(App *wm, int (*stillStarting)(void *ctx))
+{
+  double started = monotonicSeconds();
+  GSSessionWMResult r;
+
+  r = GSSessionWaitForWindowManager(NULL, WM_READY_TIMEOUT_SECONDS, stillStarting, wm);
+  switch (r)
+    {
+    case GSSessionWMReady:
+      logLine("%s is ready after %.0f ms; starting the other apps.", wm->name,
+        (monotonicSeconds() - started) * 1000.0);
+      break;
+    case GSSessionWMTimedOut:
+      logLine("%s is not ready after %.0f s; starting the other apps anyway.",
+        wm->name, WM_READY_TIMEOUT_SECONDS);
+      break;
+    case GSSessionWMUnreachable:
+      logLine("The display did not answer within %.0f s; starting the other"
+        " apps without waiting for %s.", WM_READY_TIMEOUT_SECONDS, wm->name);
+      break;
+    case GSSessionWMGaveUp:
+      logLine("Stopped waiting for %s, which exited or the session is"
+        " ending.", wm->name);
+      break;
+    }
+}
+
+#if defined(GS_SESSION_LAUNCHD)
+static int windowManagerAgentStillStarting(void *ctx)
+{
+  return keepRunning && GSSessionLaunchdJobPID(((App *)ctx)->label) >= 0;
+}
+
+/* launchd opens the log as the user, and a missing directory would leave
+ * the app without one */
+static void makeLogDirectory(const char *home)
+{
+  char path[PATH_MAX];
+
+  snprintf(path, sizeof(path), "%s/Library", home);
+  if (mkdir(path, 0755) != 0 && errno != EEXIST)
+    {
+      logLine("Cannot create %s: %s", path, strerror(errno));
+      return;
+    }
+  snprintf(path, sizeof(path), "%s/Library/Logs", home);
+  if (mkdir(path, 0755) != 0 && errno != EEXIST)
+    {
+      logLine("Cannot create %s: %s", path, strerror(errno));
+    }
+}
+
+/* Loads the LaunchAgent of a, from a copy in copyDir whose "~/" paths name
+ * home.  Returns 0, or -1 when a does not run. */
+static int loadAgent(App *a, const char *copyDir, const char *home)
+{
+  char src[PATH_MAX], dst[PATH_MAX];
+  int r;
+
+  snprintf(src, sizeof(src), "%s/%s.plist", GS_SESSION_AGENT_DIR, a->label);
+  snprintf(dst, sizeof(dst), "%s/%s.plist", copyDir, a->label);
+  logLine("Loading %s...", src);
+  if (GSSessionAgentWriteExpandedCopy(src, dst, home) != 0)
+    {
+      logLine("Cannot read %s: %s; %s does not run.", src, strerror(errno), a->name);
+      return -1;
+    }
+  r = GSSessionLaunchdLoad(dst);
+  unlink(dst);
+  /* launchctl load exits 0 even when launchd refused the job, so only
+   * launchd itself can say whether it took it */
+  if (r != 0 || GSSessionLaunchdJobPID(a->label) < 0)
+    {
+      logLine("launchd did not load %s; %s does not run.", src, a->name);
+      return -1;
+    }
+  return 0;
+}
+
+/* The runaway CPU kill for apps that launchd runs.  SIGKILL at once: an
+ * app that spun for ten seconds has nothing left to save, and launchd
+ * starts the fresh copy. */
+static void watchForRunawayAgents(App *apps, int count)
+{
+  static double nextSampleAt = 0;
+  double now = monotonicSeconds();
+  int i;
+
+  if (now < nextSampleAt) return;
+  nextSampleAt = now + 1.0;
+
+  for (i = 0; i < count; i++)
+    {
+      App *w = &apps[i];
+      pid_t pid = GSSessionLaunchdJobPID(w->label);
+
+      if (pid <= 0)
+        {
+          forgetCpuSamples(w);
+          continue;
+        }
+      if (sampleIsRunaway(w, pid, now))
+        {
+          logRunaway(w, pid);
+          kill(pid, SIGKILL);
+          forgetCpuSamples(w);
+        }
+    }
+}
+
+/* The whole session on NextBSD: the apps run as LaunchAgents in an Aqua
+ * session that belongs to this process, so launchd ends them when it
+ * exits, even if it is killed.  Returns the exit status. */
+static int superviseWithLaunchd(App *apps, int count, int wm, const char *display)
+{
+  extern char **environ;
+  const char *home = getenv("HOME");
+  char copyDir[] = "/tmp/gershwin-session.XXXXXX";
+  int i;
+
+  if (home == NULL)
+    {
+      logLine("HOME is not set; cannot prepare the LaunchAgents.");
+      return 1;
+    }
+  for (i = 0; i < count; i++)
+    {
+      if (GSSessionAgentLabel(apps[i].name, apps[i].label, sizeof(apps[i].label)) != 0)
+        {
+          logLine("The name %s is too long for a LaunchAgent label.", apps[i].name);
+          return 1;
+        }
+    }
+  /* The agents are started by launchd, not by us, so the session's
+   * environment (DISPLAY, the GNUstep paths, GERSHWIN_SESSION_PID) reaches
+   * them only this way; before the Aqua session exists, because creating it
+   * starts the other Aqua agents installed */
+  if (GSSessionLaunchdSetUserEnvironment(environ) != 0)
+    {
+      logLine("Cannot hand the session's environment to launchd: %s",
+        strerror(errno));
+      return 1;
+    }
+  if (GSSessionLaunchdEnterAquaSession() != 0)
+    {
+      logLine("The per-user launchd refused an Aqua session; check that"
+        " pam_launchd is in the login's PAM session stack.");
+      return 1;
+    }
+  makeLogDirectory(home);
+  if (mkdtemp(copyDir) == NULL)
+    {
+      logLine("Cannot create %s: %s", copyDir, strerror(errno));
+      return 1;
+    }
+
+  if (wm >= 0 && display != NULL && loadAgent(&apps[wm], copyDir, home) == 0)
+    {
+      waitForWindowManager(&apps[wm], windowManagerAgentStillStarting);
+    }
+  for (i = 0; i < count; i++)
+    {
+      if (i != wm || display == NULL)
+        {
+          loadAgent(&apps[i], copyDir, home);
+        }
+    }
+  rmdir(copyDir);
+
+  while (keepRunning)
+    {
+      watchForRunawayAgents(apps, count);
+      sleepSeconds(0.25);
+    }
+
+  logLine("Shutdown signal received; removing the LaunchAgents.");
+  for (i = 0; i < count; i++)
+    {
+      if (GSSessionLaunchdJobPID(apps[i].label) >= 0
+        && GSSessionLaunchdRemove(apps[i].label) != 0)
+        {
+          logLine("launchd did not remove %s: %s", apps[i].label, strerror(errno));
+        }
+    }
+  return 0;
+}
+#else
 /* Start one app.  The name is resolved through $PATH by execvp(); the
  * environment, with GERSHWIN_SESSION_PID, is inherited.  A name that cannot
  * be run ends the child at once with status 127, which the crash-loop
@@ -397,48 +651,17 @@ static void watchForRunawayApps(App *apps, int count)
   for (i = 0; i < count; i++)
     {
       App *w = &apps[i];
-      double cpu, dt, rate;
 
       if (!appIsRunning(w))
         {
-          w->lastCpu = -1.0;
-          w->highSince = 0.0;
+          forgetCpuSamples(w);
           continue;
         }
-
-      cpu = cpuSecondsForPid(w->pid);
-      if (cpu < 0.0 || w->lastCpu < 0.0)
+      if (sampleIsRunaway(w, w->pid, now))
         {
-          w->lastCpu = cpu;
-          w->lastAt = now;
-          continue;
-        }
-
-      dt = now - w->lastAt;
-      rate = dt > 0.0 ? (cpu - w->lastCpu) / dt : 0.0;
-      w->lastCpu = cpu;
-      w->lastAt = now;
-
-      if (rate > CPU_RUNAWAY_RATE)
-        {
-          if (w->highSince == 0.0)
-            {
-              w->highSince = now;
-            }
-          else if (now - w->highSince >= CPU_RUNAWAY_SECONDS)
-            {
-              logLine("%s (pid %d) has been using more than %.0f%% CPU"
-                " for over %.0f seconds; restarting it.",
-                w->name, (int)w->pid, CPU_RUNAWAY_RATE * 100,
-                CPU_RUNAWAY_SECONDS);
-              terminateApps(w, 1);
-              w->lastCpu = -1.0;
-              w->highSince = 0.0;
-            }
-        }
-      else
-        {
-          w->highSince = 0.0;
+          logRunaway(w, w->pid);
+          terminateApps(w, 1);
+          forgetCpuSamples(w);
         }
     }
 }
@@ -554,40 +777,17 @@ static int windowManagerStillStarting(void *ctx)
   return keepRunning && appIsRunning((App *)ctx);
 }
 
-/* Starts the window manager on its own and waits until it is ready, so
- * the apps started after it see it when they connect to the display. */
+/* Starts the window manager on its own, ahead of the other apps. */
 static void startWindowManagerFirst(App *wm)
 {
-  double started;
-  GSSessionWMResult r;
-
   launchMissingApps(wm, 1);
-  if (wm->pid <= 0)
+  if (wm->pid > 0)
     {
-      return;
-    }
-  started = monotonicSeconds();
-  r = GSSessionWaitForWindowManager(NULL, WM_READY_TIMEOUT_SECONDS, windowManagerStillStarting, wm);
-  switch (r)
-    {
-    case GSSessionWMReady:
-      logLine("%s is ready after %.0f ms; starting the other apps.", wm->name,
-        (monotonicSeconds() - started) * 1000.0);
-      break;
-    case GSSessionWMTimedOut:
-      logLine("%s is not ready after %.0f s; starting the other apps anyway.",
-        wm->name, WM_READY_TIMEOUT_SECONDS);
-      break;
-    case GSSessionWMUnreachable:
-      logLine("The display did not answer within %.0f s; starting the other"
-        " apps without waiting for %s.", WM_READY_TIMEOUT_SECONDS, wm->name);
-      break;
-    case GSSessionWMGaveUp:
-      logLine("Stopped waiting for %s, which exited or the session is"
-        " ending.", wm->name);
-      break;
+      waitForWindowManager(wm, windowManagerStillStarting);
     }
 }
+
+#endif
 
 #if defined(__linux__)
 /* Say whether the core apps are protected from the OOM killer.  Only root
@@ -632,7 +832,9 @@ int main(int argc, char *argv[])
 {
   App *apps;
   int count = argc - 1;
+#if !defined(GS_SESSION_LAUNCHD)
   int lastAutoRestart = -1;
+#endif
   int wm;
   const char *display;
   char pidText[32];
@@ -670,12 +872,20 @@ int main(int argc, char *argv[])
   logLine("Gershwin session supervisor started (pid %d, display %s)."
     " Supervising:", (int)getpid(), display != NULL ? display : "(none)");
   for (i = 0; i < count; i++) logLine("  %s", apps[i].name);
+  wm = GSSessionWindowManagerIndex(argv + 1, count);
+
+#if defined(GS_SESSION_LAUNCHD)
+  logLine("They run as LaunchAgents; launchd restarts them.");
+  i = superviseWithLaunchd(apps, count, wm, display);
+  logLine("G session manager exiting.");
+  free(apps);
+  return i;
+#else
   logLine("Auto restart is on; send SIGUSR1 to disable, SIGUSR2 to enable.");
 #if defined(__linux__)
   logOOMProtection();
 #endif
 
-  wm = GSSessionWindowManagerIndex(argv + 1, count);
   if (wm >= 0 && display != NULL)
     {
       startWindowManagerFirst(&apps[wm]);
@@ -705,4 +915,5 @@ int main(int argc, char *argv[])
   logLine("G session manager exiting.");
   free(apps);
   return 0;
+#endif
 }

@@ -186,7 +186,10 @@ to the SYSTEM domain unless noted.
   protection (`SessionOOM.c`) and the write into `/proc/self/oom_score_adj`
   (`t_SessionOOM`), and waiting for the window manager before the other
   apps start (`t_SessionWM`, `SessionWM.c`; it starts a private `Xvfb`
-  itself and fakes the window manager's check window):
+  itself and fakes the window manager's check window), and the labels and
+  home-expanded plist copies of the NextBSD LaunchAgents (`t_SessionAgent`,
+  `SessionAgent.c`; the launchd part, `SessionLaunchd.c`, builds only on
+  NextBSD and is checked there by logging in):
   `gnustep-tests --sequential .` there, headless.
 - `LoginWindow/Tests/`: the automatic login rule, the CJK font and the
   font defaults that name it, the language names, that a lost
