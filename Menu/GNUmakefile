@@ -63,6 +63,8 @@ Menu_OBJC_FILES = \
 	../Processes/ProcessInfo.m \
 	../Processes/ProcessHealth.m \
 	ForceQuitPanel.m \
+	AboutComputerInfo.m \
+	AboutComputerPanel.m \
 	MenuExtraManager.m \
 	GSExtrasMenuView.m \
 	GSMenuExtraContext.m \
@@ -118,6 +120,8 @@ Menu_HEADER_FILES = \
 	RunningApplicationList.h \
 	ProcessHogMonitor.h \
 	ForceQuitPanel.h \
+	AboutComputerInfo.h \
+	AboutComputerPanel.h \
 	GSMenuExtra.h \
 	GSMenuExtraContext.h \
 	GSMenuExtraBundle.h \
@@ -173,6 +177,8 @@ MENU_ICONS = \
 ICON_OUT_DIR = obj/Icons
 ICON_TIFFS = $(foreach i,$(MENU_ICONS),$(ICON_OUT_DIR)/$(i).tiff)
 Menu_RESOURCE_FILES = Menu.png $(ICON_TIFFS)
+Menu_LANGUAGES = English German
+Menu_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Libraries and frameworks - configured by configure script
 DBUS_LIBS = -ldbus-1

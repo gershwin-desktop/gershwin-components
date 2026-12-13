@@ -1,0 +1,11 @@
+/* About This Computer, in the Command menu */
+"About This Computer" = "Über diesen Computer";
+"Model" = "Modell";
+"Processor" = "Prozessor";
+"Memory" = "Arbeitsspeicher";
+"OS" = "System";
+"Kernel" = "Kernel";
+"X11 Server" = "X11-Server";
+"More Info..." = "Mehr...";
+"Unknown" = "Unbekannt";
+"Virtual Machine" = "Virtuelle Maschine";
