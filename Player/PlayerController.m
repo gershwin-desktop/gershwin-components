@@ -297,7 +297,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
                                                          | NSResizableWindowMask
                                                    backing:NSBackingStoreBuffered
                                                      defer:NO];
-    [mainWindow setTitle:@"Player"];
+    [mainWindow setTitle:NSLocalizedString(@"Player", nil)];
     [mainWindow setDelegate:self];
     // Owned by the controller, whose timers keep updating its views until
     // the app quits: closing the window (title bar) ends the app with the
@@ -351,17 +351,17 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
     playImage = [[self iconPlay] retain];
     pauseImage = [[self iconPause] retain];
-    previousButton = [self iconButtonWithImage:[self iconPrevious] title:@"Previous"
+    previousButton = [self iconButtonWithImage:[self iconPrevious] title:NSLocalizedString(@"Previous", nil)
                                         action:@selector(previousTrack:)];
-    playButton = [self iconButtonWithImage:playImage title:@"Play"
+    playButton = [self iconButtonWithImage:playImage title:NSLocalizedString(@"Play", nil)
                                     action:@selector(playPause:)];
-    stopButton = [self iconButtonWithImage:[self iconStop] title:@"Stop"
+    stopButton = [self iconButtonWithImage:[self iconStop] title:NSLocalizedString(@"Stop", nil)
                                     action:@selector(stop:)];
-    nextButton = [self iconButtonWithImage:[self iconNext] title:@"Next"
+    nextButton = [self iconButtonWithImage:[self iconNext] title:NSLocalizedString(@"Next", nil)
                                     action:@selector(nextTrack:)];
 
     volumeLabel = [self labelWithFont:METRICS_FONT_SYSTEM_REGULAR_11];
-    [volumeLabel setStringValue:@"Volume:"];
+    [volumeLabel setStringValue:NSLocalizedString(@"Volume:", nil)];
     [volumeLabel setAlignment:NSRightTextAlignment];
     volumeSlider = [[[NSSlider alloc] initWithFrame:NSZeroRect] autorelease];
     [volumeSlider setMinValue:0.0];
@@ -375,7 +375,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
     muteCheckbox = [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease];
     [muteCheckbox setButtonType:NSSwitchButton];
-    [muteCheckbox setTitle:@"Mute"];
+    [muteCheckbox setTitle:NSLocalizedString(@"Mute", nil)];
     // Small, like the Volume: label it shares the row with
     [[muteCheckbox cell] setControlSize:NSSmallControlSize];
     [muteCheckbox setFont:METRICS_FONT_SYSTEM_REGULAR_11];
@@ -846,8 +846,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 - (void)showNoMediaAlert
 {
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
-    [alert setMessageText:@"No Audio or Video Files"];
-    [alert setInformativeText:@"None of the items you opened is an audio or video file."];
+    [alert setMessageText:NSLocalizedString(@"No Audio or Video Files", nil)];
+    [alert setInformativeText:NSLocalizedString(@"None of the items you opened is an audio or video file.", nil)];
     [alert runModal];
 }
 
@@ -872,7 +872,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [panel setCanChooseDirectories:YES];
     [panel setAllowsMultipleSelection:YES];
     [panel setAllowedFileTypes:[self mediaExtensions]];
-    [panel setTitle:@"Open"];
+    [panel setTitle:NSLocalizedString(@"Open", nil)];
     if ([panel runModal] != NSFileHandlingPanelOKButton) {
         return;
     }
@@ -904,13 +904,13 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [ytdlpBackend setYtdlpPath:[PreferencesController ytdlpPath]];
     if (![ytdlpBackend checkAvailability]) {
         NSAlert *alert = [[[NSAlert alloc] init] autorelease];
-        [alert setMessageText:@"Playing Web Videos Requires yt-dlp"];
-        [alert setInformativeText:@"To play videos from web pages, "
+        [alert setMessageText:NSLocalizedString(@"Playing Web Videos Requires yt-dlp", nil)];
+        [alert setInformativeText:NSLocalizedString(@"To play videos from web pages, "
             @"install yt-dlp with your package manager, or set its location in Preferences.\n\n"
-            @"Links to media files and radio streams play without it."];
-        [alert addButtonWithTitle:@"Open Preferences"];
-        [alert addButtonWithTitle:@"Play Directly"];
-        [alert addButtonWithTitle:@"Cancel"];
+            @"Links to media files and radio streams play without it.", nil)];
+        [alert addButtonWithTitle:NSLocalizedString(@"Open Preferences", nil)];
+        [alert addButtonWithTitle:NSLocalizedString(@"Play Directly", nil)];
+        [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
         NSInteger answer = [alert runModal];
         if (answer == NSAlertFirstButtonReturn) {
             [self openPreferences:sender];
@@ -941,7 +941,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
                                                  styleMask:NSTitledWindowMask
                                                    backing:NSBackingStoreBuffered
                                                      defer:NO] autorelease];
-    [panel setTitle:@"Open URL"];
+    [panel setTitle:NSLocalizedString(@"Open URL", nil)];
     NSView *cv = [panel contentView];
     CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
     CGFloat width = NSWidth(frame) - 2 * left;
@@ -949,7 +949,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
     NSTextField *message = [[[NSTextField alloc] initWithFrame:
         NSMakeRect(left, y, width, 17)] autorelease];
-    [message setStringValue:@"Address of a media file, radio stream, or video page:"];
+    [message setStringValue:NSLocalizedString(@"Address of a media file, radio stream, or video page:", nil)];
     [message setEditable:NO];
     [message setSelectable:NO];
     [message setBezeled:NO];
@@ -970,7 +970,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     CGFloat buttonX = NSWidth(frame) - left - METRICS_BUTTON_MIN_WIDTH;
     NSButton *ok = [[[NSButton alloc] initWithFrame:NSMakeRect(buttonX,
         METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)] autorelease];
-    [ok setTitle:@"Open"];
+    [ok setTitle:NSLocalizedString(@"Open", nil)];
     [ok setBezelStyle:NSRoundedBezelStyle];
     [ok setKeyEquivalent:@"\r"];
     [ok setTarget:NSApp];
@@ -980,7 +980,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     buttonX -= METRICS_BUTTON_HORIZ_INTERSPACE + METRICS_BUTTON_MIN_WIDTH;
     NSButton *cancel = [[[NSButton alloc] initWithFrame:NSMakeRect(buttonX,
         METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)] autorelease];
-    [cancel setTitle:@"Cancel"];
+    [cancel setTitle:NSLocalizedString(@"Cancel", nil)];
     [cancel setBezelStyle:NSRoundedBezelStyle];
     [cancel setKeyEquivalent:@"\e"];
     [cancel setTarget:NSApp];
@@ -1027,7 +1027,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [self render];
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
     [alert setAlertStyle:NSWarningAlertStyle];
-    [alert setMessageText:@"Nothing to Play on This Page"];
+    [alert setMessageText:NSLocalizedString(@"Nothing to Play on This Page", nil)];
     [alert setInformativeText:error ?: @""];
     [alert runModal];
 }
@@ -1262,7 +1262,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     if (!userOpened) {
         return;
     }
-    NSString *message = [NSString stringWithFormat:@"\"%@\" Cannot Be Played",
+    NSString *message = [NSString stringWithFormat:NSLocalizedString(@"\"%@\" Cannot Be Played", nil),
                          [self displayNameForItem:item]];
     NSString *reason = [error localizedDescription] ?: @"";
     // Later, from the run loop: a modal alert spins it, and must not do so
@@ -1456,8 +1456,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     } else if (state == PlayerPlaybackPaused) {
         // Why it paused, if the audio output went away; failures to play
         // say so in the status line by themselves
-        [self setRadioStatus:view.errorText ?: [NSString stringWithFormat:@"%@ - Paused",
-                                                inputs.itemName ?: @"Episode"]];
+        [self setRadioStatus:view.errorText ?: [NSString stringWithFormat:NSLocalizedString(@"%@ - Paused", nil),
+                                                inputs.itemName ?: NSLocalizedString(@"Episode", nil)]];
     } else if (state == PlayerPlaybackPlaying && inputs.itemName) {
         [self setRadioStatus:inputs.itemName];
     }
@@ -1535,8 +1535,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [currentItemDetails release];
     currentItemDetails = nil;
     if (!item) {
-        [titleLabel setStringValue:@"No file loaded"];
-        [artistLabel setStringValue:@"Open files, or drop them here."];
+        [titleLabel setStringValue:NSLocalizedString(@"No file loaded", nil)];
+        [artistLabel setStringValue:NSLocalizedString(@"Open files, or drop them here.", nil)];
         [albumLabel setStringValue:@""];
         [self render];
         return;
@@ -1551,11 +1551,11 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     NSMutableArray *details = [NSMutableArray array];
     PlayerPlaylist *playlist = [session playlist];
     if ([playlist count] > 1) {
-        [details addObject:[NSString stringWithFormat:@"%lu of %lu",
+        [details addObject:[NSString stringWithFormat:NSLocalizedString(@"%lu of %lu", nil),
             (unsigned long)[playlist currentIndex] + 1, (unsigned long)[playlist count]]];
     }
     if ([item rangeOfString:@"://"].location != NSNotFound) {
-        [details addObject:@"Stream"];
+        [details addObject:NSLocalizedString(@"Stream", nil)];
     }
     if ([info genre]) {
         [details addObject:[info genre]];
@@ -1781,7 +1781,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         return [self volume] > 0.0f;
     }
     if (action == @selector(toggleFullscreen:)) {
-        [item setTitle:isFullscreen ? @"Exit Full Screen" : @"Enter Full Screen"];
+        [item setTitle:isFullscreen ? NSLocalizedString(@"Exit Full Screen", nil) : NSLocalizedString(@"Enter Full Screen", nil)];
         return YES;
     }
     if (action == @selector(toggleBrowsePodcasts:) || [[item representedObject] isKindOfClass:[Podcast class]]) {

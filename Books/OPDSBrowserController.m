@@ -87,7 +87,7 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
                            NSResizableWindowMask | NSMiniaturizableWindowMask)
                   backing:NSBackingStoreBuffered
                     defer:NO];
-  [win setTitle:@"Book Store"];
+  [win setTitle:NSLocalizedString(@"Book Store", nil)];
   [win setMinSize:NSMakeSize(480, 300)];
   self.window = win;
 
@@ -111,14 +111,14 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
 
   // Search field
   _searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(0, 9, 180, 26)];
-  [_searchField setPlaceholderString:@"Search"];
+  [_searchField setPlaceholderString:NSLocalizedString(@"Search", nil)];
   [_searchField setTarget:self];
   [_searchField setAction:@selector(searchEntered:)];
   [topBar addSubview:_searchField];
 
   // Reload button
   _reloadButton = [[NSButton alloc] initWithFrame:NSMakeRect(0, 9, 100, 26)];
-  [_reloadButton setTitle:@"Reload"];
+  [_reloadButton setTitle:NSLocalizedString(@"Reload", nil)];
   [_reloadButton setBezelStyle:NSRoundedBezelStyle];
   [_reloadButton setTarget:self];
   [_reloadButton setAction:@selector(reloadFeed:)];
@@ -126,7 +126,7 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
 
   // Download button (right-aligned)
   _downloadButton = [[NSButton alloc] initWithFrame:NSMakeRect(0, 9, 100, 26)];
-  [_downloadButton setTitle:@"Download"];
+  [_downloadButton setTitle:NSLocalizedString(@"Download", nil)];
   [_downloadButton setBezelStyle:NSRoundedBezelStyle];
   [_downloadButton setTarget:self];
   [_downloadButton setAction:@selector(downloadSelected:)];
@@ -140,7 +140,7 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
   [_statusLabel setSelectable:NO];
   [_statusLabel setDrawsBackground:NO];
   [_statusLabel setFont:[NSFont systemFontOfSize:11]];
-  [_statusLabel setStringValue:@"Ready"];
+  [_statusLabel setStringValue:NSLocalizedString(@"Ready", nil)];
   [topBar addSubview:_statusLabel];
 
   // Spinner
@@ -204,17 +204,17 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
   [_tableView setUsesAlternatingRowBackgroundColors:YES];
 
   NSTableColumn *titleCol = [[NSTableColumn alloc] initWithIdentifier:@"title"];
-  [titleCol setTitle:@"Title"];
+  [titleCol setTitle:NSLocalizedString(@"Title", nil)];
   [titleCol setWidth:250];
   [_tableView addTableColumn:titleCol];
 
   NSTableColumn *authorCol = [[NSTableColumn alloc] initWithIdentifier:@"author"];
-  [authorCol setTitle:@"Author"];
+  [authorCol setTitle:NSLocalizedString(@"Author", nil)];
   [authorCol setWidth:180];
   [_tableView addTableColumn:authorCol];
 
   NSTableColumn *summaryCol = [[NSTableColumn alloc] initWithIdentifier:@"summary"];
-  [summaryCol setTitle:@"Summary"];
+  [summaryCol setTitle:NSLocalizedString(@"Summary", nil)];
   [summaryCol setWidth:250];
   [_tableView addTableColumn:summaryCol];
 
@@ -228,9 +228,9 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
 {
   if (n == 1)
     {
-      return @"1 book";
+      return NSLocalizedString(@"1 book", nil);
     }
-  return [NSString stringWithFormat:@"%lu books", (unsigned long)n];
+  return [NSString stringWithFormat:NSLocalizedString(@"%lu books", nil), (unsigned long)n];
 }
 
 - (NSURL *)currentFeedURL
@@ -246,7 +246,7 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
   if (url == nil) return;
 
   [_spinner startAnimation:nil];
-  [_statusLabel setStringValue:@"Loading..."];
+  [_statusLabel setStringValue:NSLocalizedString(@"Loading...", nil)];
   [_downloadButton setEnabled:NO];
 
   __weak typeof(self) weakSelf = self;
@@ -262,7 +262,7 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
         return;
       }
     // Resolve EPUB download links from per-book subsection feeds.
-    [self.statusLabel setStringValue:@"Finding downloads..."];
+    [self.statusLabel setStringValue:NSLocalizedString(@"Finding downloads...", nil)];
     [self.parser resolveEPUBLinksForEntries:entries completion:^(NSArray<OPDSEntry *> *resolved) {
       [self.spinner stopAnimation:nil];
       self.entries = resolved;
@@ -279,7 +279,7 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
   if (url == nil) return;
 
   [_spinner startAnimation:nil];
-  [_statusLabel setStringValue:@"Searching..."];
+  [_statusLabel setStringValue:NSLocalizedString(@"Searching...", nil)];
   [_downloadButton setEnabled:NO];
 
   __weak typeof(self) weakSelf = self;
@@ -295,7 +295,7 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
         return;
       }
     // Resolve EPUB download links from per-book subsection feeds.
-    [self.statusLabel setStringValue:@"Finding downloads..."];
+    [self.statusLabel setStringValue:NSLocalizedString(@"Finding downloads...", nil)];
     [self.parser resolveEPUBLinksForEntries:entries completion:^(NSArray<OPDSEntry *> *resolved) {
       [self.spinner stopAnimation:nil];
       self.entries = resolved;
@@ -336,17 +336,17 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
   OPDSEntry *entry = _entries[row];
   if (entry.epubURL == nil)
     {
-      NSAlert *a = [NSAlert alertWithMessageText:@"This Book Cannot Be Downloaded"
+      NSAlert *a = [NSAlert alertWithMessageText:NSLocalizedString(@"This Book Cannot Be Downloaded", nil)
                                     defaultButton:@"OK"
                                   alternateButton:nil
                                       otherButton:nil
-                        informativeTextWithFormat:@"The store offers no EPUB file of this book."];
+                        informativeTextWithFormat:NSLocalizedString(@"The store offers no EPUB file of this book.", nil)];
       [a runModal];
       return;
     }
 
   [_spinner startAnimation:nil];
-  [_statusLabel setStringValue:@"Downloading..."];
+  [_statusLabel setStringValue:NSLocalizedString(@"Downloading...", nil)];
   [_downloadButton setEnabled:NO];
 
   __weak typeof(self) weakSelf = self;
@@ -363,7 +363,7 @@ static const CGFloat kBarHeight = METRICS_CONTENT_TOP_MARGIN * 2
 
     // Add to library.
     [[LibraryStore sharedStore] addBookAtPath:path];
-    NSString *msg = [NSString stringWithFormat:@"Added \"%@\" to your library", entry.title ?: @"the book"];
+    NSString *msg = [NSString stringWithFormat:NSLocalizedString(@"Added \"%@\" to your library", nil), entry.title ?: @"the book"];
     [self.statusLabel setStringValue:msg];
     [self.downloadButton setEnabled:YES];
   }];

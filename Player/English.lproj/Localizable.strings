@@ -1,37 +1,423 @@
-/* Player Application Localizable Strings */
-
-/* Main Window */
+/* ./PlayerController.m:300, ./PlayerViewState.m:110 */
 "Player" = "Player";
-"Open File..." = "Open File...";
-"Play / Pause" = "Play / Pause";
+
+/* ./PlayerController.m:354 */
+"Previous" = "Previous";
+
+/* ./PlayerController.m:356, ./PlayerViewState.m:183, ./PlayerMenu.m:73 */
+"Play" = "Play";
+
+/* ./PlayerController.m:358, ./PlayerViewState.m:177, ./PlayerMenu.m:74 */
 "Stop" = "Stop";
-"Previous Track" = "Previous Track";
-"Next Track" = "Next Track";
-"Close Window" = "Close Window";
-"Vol:" = "Vol:";
 
-/* Status Messages */
-"Ready - open a media file to start playing" = "Ready - open a media file to start playing";
-"Loading %@..." = "Loading %@...";
-"Loaded: %@" = "Loaded: %@";
-"Video file loaded (audio playback)" = "Video file loaded (audio playback)";
-"Failed to load file" = "Failed to load file";
+/* ./PlayerController.m:360 */
+"Next" = "Next";
 
-/* Alert Messages */
-"File Not Found" = "File Not Found";
-"The file '%@' could not be found." = "The file '%@' could not be found.";
-"Failed to Load File" = "Failed to Load File";
-"Unable to play '%@': %@" = "Unable to play '%@': %@";
+/* ./PlayerController.m:364 */
+"Volume:" = "Volume:";
 
-/* Menu Items */
+/* ./PlayerController.m:378, ./PlayerMenu.m:85 */
+"Mute" = "Mute";
+
+/* ./PlayerController.m:849 */
+"No Audio or Video Files" = "No Audio or Video Files";
+
+/* ./PlayerController.m:850 */
+"None of the items you opened is an audio or video file." = "None of the items you opened is an audio or video file.";
+
+/* ./PlayerController.m:875, ./PlayerController.m:973, ./PlayerViewState.m:181 */
+"Open" = "Open";
+
+/* ./PlayerController.m:907 */
+"Playing Web Videos Requires yt-dlp" = "Playing Web Videos Requires yt-dlp";
+
+/* ./PlayerController.m:908 */
+"To play videos from web pages, install yt-dlp with your package manager, or set its location in Preferences.\n\nLinks to media files and radio streams play without it." = "To play videos from web pages, install yt-dlp with your package manager, or set its location in Preferences.\n\nLinks to media files and radio streams play without it.";
+
+/* ./PlayerController.m:911 */
+"Open Preferences" = "Open Preferences";
+
+/* ./PlayerController.m:912 */
+"Play Directly" = "Play Directly";
+
+/* ./PlayerController.m:913, ./PlayerController.m:983 */
+"Cancel" = "Cancel";
+
+/* ./PlayerController.m:944 */
+"Open URL" = "Open URL";
+
+/* ./PlayerController.m:952 */
+"Address of a media file, radio stream, or video page:" = "Address of a media file, radio stream, or video page:";
+
+/* ./PlayerController.m:1030 */
+"Nothing to Play on This Page" = "Nothing to Play on This Page";
+
+/* ./PlayerController.m:1265 */
+"\"%@\" Cannot Be Played" = "\"%@\" Cannot Be Played";
+
+/* ./PlayerController.m:1459 */
+"%@ - Paused" = "%@ - Paused";
+
+/* ./PlayerController.m:1460 */
+"Episode" = "Episode";
+
+/* ./PlayerController.m:1538 */
+"No file loaded" = "No file loaded";
+
+/* ./PlayerController.m:1539 */
+"Open files, or drop them here." = "Open files, or drop them here.";
+
+/* ./PlayerController.m:1554 */
+"%lu of %lu" = "%lu of %lu";
+
+/* ./PlayerController.m:1558 */
+"Stream" = "Stream";
+
+/* ./PlayerController.m:1784 */
+"Exit Full Screen" = "Exit Full Screen";
+
+/* ./PlayerController.m:1784, ./PlayerMenu.m:93 */
+"Enter Full Screen" = "Enter Full Screen";
+
+/* ./RadioManager.m:197, ./PlayerController+Radio.m:61 */
+"Loading stations..." = "Loading stations...";
+
+/* ./RadioManager.m:204 */
+"%tu stations loaded" = "%tu stations loaded";
+
+/* ./RadioManager.m:204 */
+"Unknown error" = "Unknown error";
+
+/* ./RadioManager.m:216, ./PodcastManager.m:154 */
+"Searching: %@" = "Searching: %@";
+
+/* ./RadioManager.m:223 */
+"Found %tu stations" = "Found %tu stations";
+
+/* ./RadioManager.m:223, ./PodcastManager.m:161 */
+"Search failed" = "Search failed";
+
+/* ./RadioManager.m:276, ./RadioManager.m:323 */
+"Connecting to %@..." = "Connecting to %@...";
+
+/* ./RadioManager.m:296 */
+"Failed to resolve stream URL" = "Failed to resolve stream URL";
+
+/* ./RadioManager.m:348, ./PlayerController+Podcast.m:699, ./PlayerController+Radio.m:412 */
+"Stopped" = "Stopped";
+
+/* ./RadioManager.m:490, ./PlayerController+Radio.m:247 */
+"Playing: %@" = "Playing: %@";
+
+/* ./RadioManager.m:490, ./PlayerController+Podcast.m:690, ./PlayerController+Radio.m:391 */
+"Playing" = "Playing";
+
+/* ./RadioManager.m:538 */
+"Radio Station" = "Radio Station";
+
+/* ./PlayerController+Podcast.m:21 */
+"Search Podcasts" = "Search Podcasts";
+
+/* ./PlayerController+Podcast.m:31, ./PlayerController+Podcast.m:141, ./PlayerController+Podcast.m:267, ./PlayerToolbar.m:189 */
+"Subscribe" = "Subscribe";
+
+/* ./PlayerController+Podcast.m:39 */
+"< Shows" = "< Shows";
+
+/* ./PlayerController+Podcast.m:48 */
+"Title" = "Title";
+
+/* ./PlayerController+Podcast.m:53 */
+"Date" = "Date";
+
+/* ./PlayerController+Podcast.m:58 */
+"Duration" = "Duration";
+
+/* ./PlayerController+Podcast.m:152, ./PodcastManager.m:199 */
+"Loading episodes..." = "Loading episodes...";
+
+/* ./PlayerController+Podcast.m:155, ./PlayerViewState.m:135 */
+"Loading..." = "Loading...";
+
+/* ./PlayerController+Podcast.m:267 */
+"Unsubscribe" = "Unsubscribe";
+
+/* ./PlayerController+Podcast.m:500, ./PlayerMenu.m:103 */
+"Podcasts" = "Podcasts";
+
+/* ./PlayerController+Podcast.m:509 */
+"Unknown Podcast" = "Unknown Podcast";
+
+/* ./PlayerController+Podcast.m:577 */
+"Cannot load episodes: %@" = "Cannot load episodes: %@";
+
+/* ./PlayerController+Podcast.m:584 */
+"%tu episodes - %@" = "%tu episodes - %@";
+
+/* ./PlayerController+Podcast.m:699, ./PlayerController+Radio.m:411 */
+"%@ - Stopped" = "%@ - Stopped";
+
+/* ./PlayerController+Podcast.m:711, ./PlayerController+Radio.m:422 */
+"Cannot play: %@" = "Cannot play: %@";
+
+/* ./PlayerViewState.m:106 */
+"Player - Internet Radio" = "Player - Internet Radio";
+
+/* ./PlayerViewState.m:107 */
+"Player - Podcasts" = "Player - Podcasts";
+
+/* ./PlayerViewState.m:118 */
+"Player - %@ - %@" = "Player - %@ - %@";
+
+/* ./PlayerViewState.m:119 */
+"Player - %@" = "Player - %@";
+
+/* ./PlayerViewState.m:126 */
+"Player - Add to Playlist" = "Player - Add to Playlist";
+
+/* ./PlayerViewState.m:129 */
+"Player - Finding media..." = "Player - Finding media...";
+
+/* ./PlayerViewState.m:137 */
+"Buffering..." = "Buffering...";
+
+/* ./PlayerViewState.m:139 */
+"Paused" = "Paused";
+
+/* ./PlayerViewState.m:144 */
+"Player - %@ (Cannot Be Played)" = "Player - %@ (Cannot Be Played)";
+
+/* ./PlayerViewState.m:179 */
+"Pause" = "Pause";
+
+/* ./PlayerViewState.m:186 */
+"Stop Loading" = "Stop Loading";
+
+/* ./PlayerViewState.m:213 */
+"Live" = "Live";
+
+/* ./PreferencesController.m:153 */
+"Player Preferences" = "Player Preferences";
+
+/* ./PreferencesController.m:170 */
+"Sound:" = "Sound:";
+
+/* ./PreferencesController.m:182 */
+"Fade in and out between songs" = "Fade in and out between songs";
+
+/* ./PreferencesController.m:193 */
+"Podcasts:" = "Podcasts:";
+
+/* ./PreferencesController.m:204 */
+"Play Newest Episode" = "Play Newest Episode";
+
+/* ./PreferencesController.m:206 */
+"Play Oldest Unplayed Episode" = "Play Oldest Unplayed Episode";
+
+/* ./PreferencesController.m:219 */
+"Web Video Quality:" = "Web Video Quality:";
+
+/* ./PreferencesController.m:230 */
+"Automatic" = "Automatic";
+
+/* ./PreferencesController.m:232 */
+"Sound Only" = "Sound Only";
+
+/* ./PreferencesController.m:234 */
+"Best Picture and Sound" = "Best Picture and Sound";
+
+/* ./PreferencesController.m:236 */
+"Up to 1080p" = "Up to 1080p";
+
+/* ./PreferencesController.m:238 */
+"Up to 720p" = "Up to 720p";
+
+/* ./PreferencesController.m:240 */
+"Up to 480p" = "Up to 480p";
+
+/* ./PreferencesController.m:242 */
+"Up to 360p" = "Up to 360p";
+
+/* ./PreferencesController.m:244 */
+"Smallest Download" = "Smallest Download";
+
+/* ./PreferencesController.m:262 */
+"Web Video Tool:" = "Web Video Tool:";
+
+/* ./PreferencesController.m:288 */
+"Check Availability" = "Check Availability";
+
+/* ./PreferencesController.m:363 */
+"Checking..." = "Checking...";
+
+/* ./PreferencesController.m:385 */
+"Installed" = "Installed";
+
+/* ./PreferencesController.m:388 */
+"Not found" = "Not found";
+
+/* ./PlayerController+Radio.m:18 */
+"Search Radio Stations" = "Search Radio Stations";
+
+/* ./PlayerController+Radio.m:253 */
+"Tuning in %@..." = "Tuning in %@...";
+
+/* ./PlayerController+Radio.m:276 */
+"Searching..." = "Searching...";
+
+/* ./PlayerController+Radio.m:291, ./PlayerMenu.m:96 */
+"Radio" = "Radio";
+
+/* ./PlayerController+Radio.m:300 */
+"Unknown Station" = "Unknown Station";
+
+/* ./PlayerController+Radio.m:372 */
+"%lu stations" = "%lu stations";
+
+/* ./PlayerController+Radio.m:373 */
+"No stations found" = "No stations found";
+
+/* ./PlayerMenu.m:41 */
 "About Player" = "About Player";
-"Quit" = "Quit";
-"File" = "File";
-"Playback" = "Playback";
-"Services" = "Services";
+
+/* ./PlayerMenu.m:44 */
+"Preferences..." = "Preferences...";
+
+/* ./PlayerMenu.m:47 */
 "Hide Player" = "Hide Player";
+
+/* ./PlayerMenu.m:48 */
 "Hide Others" = "Hide Others";
+
+/* ./PlayerMenu.m:51 */
 "Show All" = "Show All";
 
-/* Metadata */
-"No file loaded" = "No file loaded";
+/* ./PlayerMenu.m:54 */
+"Quit Player" = "Quit Player";
+
+/* ./PlayerMenu.m:56 */
+"File" = "File";
+
+/* ./PlayerMenu.m:57 */
+"Open..." = "Open...";
+
+/* ./PlayerMenu.m:58 */
+"Open URL..." = "Open URL...";
+
+/* ./PlayerMenu.m:61 */
+"Edit" = "Edit";
+
+/* ./PlayerMenu.m:62 */
+"Undo" = "Undo";
+
+/* ./PlayerMenu.m:63 */
+"Redo" = "Redo";
+
+/* ./PlayerMenu.m:65 */
+"Cut" = "Cut";
+
+/* ./PlayerMenu.m:66 */
+"Copy" = "Copy";
+
+/* ./PlayerMenu.m:67 */
+"Paste" = "Paste";
+
+/* ./PlayerMenu.m:68 */
+"Select All" = "Select All";
+
+/* ./PlayerMenu.m:72 */
+"Playback" = "Playback";
+
+/* ./PlayerMenu.m:76 */
+"Next Track" = "Next Track";
+
+/* ./PlayerMenu.m:78 */
+"Previous Track" = "Previous Track";
+
+/* ./PlayerMenu.m:81 */
+"Increase Volume" = "Increase Volume";
+
+/* ./PlayerMenu.m:83 */
+"Decrease Volume" = "Decrease Volume";
+
+/* ./PlayerMenu.m:89 */
+"Repeat" = "Repeat";
+
+/* ./PlayerMenu.m:90 */
+"Shuffle" = "Shuffle";
+
+/* ./PlayerMenu.m:92 */
+"View" = "View";
+
+/* ./PlayerMenu.m:97 */
+"Internet Radio" = "Internet Radio";
+
+/* ./PlayerMenu.m:104 */
+"Browse Podcasts" = "Browse Podcasts";
+
+/* ./PlayerMenu.m:110 */
+"Window" = "Window";
+
+/* ./PlayerMenu.m:111 */
+"Minimize" = "Minimize";
+
+/* ./PlayerMenu.m:113 */
+"Zoom" = "Zoom";
+
+/* ./PlayerMenu.m:114 */
+"Close" = "Close";
+
+/* ./PlayerMenu.m:116 */
+"Bring All to Front" = "Bring All to Front";
+
+/* ./PlayerToolbar.m:159 */
+"Search" = "Search";
+
+/* ./PlayerToolbar.m:192 */
+"Shows" = "Shows";
+
+/* ./YTDLPBackend.m:63 */
+"Empty URL" = "Empty URL";
+
+/* ./YTDLPBackend.m:150 */
+"yt-dlp exited with status %d" = "yt-dlp exited with status %d";
+
+/* ./YTDLPBackend.m:161 */
+"Failed to launch yt-dlp: %@" = "Failed to launch yt-dlp: %@";
+
+/* ./YTDLPBackend.m:329 */
+"yt-dlp returned no stream URL" = "yt-dlp returned no stream URL";
+
+/* ./StreamPlayer.m:249 */
+"URL is nil or empty" = "URL is nil or empty";
+
+/* ./StreamPlayer.m:301 */
+"Cannot open the stream" = "Cannot open the stream";
+
+/* ./StreamPlayer.m:325 */
+"Failed to allocate format context" = "Failed to allocate format context";
+
+/* ./StreamPlayer.m:353 */
+"The stream format is not recognized" = "The stream format is not recognized";
+
+/* ./StreamPlayer.m:377 */
+"The file contains neither audio nor video" = "The file contains neither audio nor video";
+
+/* ./StreamPlayer.m:384 */
+"Failed to allocate packet" = "Failed to allocate packet";
+
+/* ./StreamPlayer.m:777 */
+"Error reading stream: %s" = "Error reading stream: %s";
+
+/* ./StreamPlayer.m:1118 */
+"Too many decode errors" = "Too many decode errors";
+
+/* ./PodcastManager.m:172 */
+"%tu podcasts" = "%tu podcasts";
+
+/* ./PodcastManager.m:213 */
+"Could not load episodes" = "Could not load episodes";
+
+/* ./PodcastManager.m:246 */
+"Podcast" = "Podcast";
+

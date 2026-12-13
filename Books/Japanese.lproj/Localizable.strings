@@ -1,0 +1,213 @@
+/* ./BookReaderController.m:188 */
+"Could not open book" = "\U30D6\U30C3\U30AF\U3092\U958B\U3051\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./BookReaderController.m:347 */
+"Page numbers: left %@, right %@" = "\U30DA\U30FC\U30B8\U756A\U53F7: \U5DE6%@\U3001\U53F3%@";
+
+/* ./BookReaderController.m:379 */
+"Sepia" = "\U30BB\U30D4\U30A2";
+
+/* ./BookReaderController.m:379 */
+"Night" = "\U30CA\U30A4\U30C8";
+
+/* ./BookReaderController.m:379 */
+"White" = "\U30DB\U30EF\U30A4\U30C8";
+
+/* ./BookReaderController.m:690 */
+"Contents" = "\U76EE\U6B21";
+
+/* ./BookReaderController.m:696, ./BookReaderController.m:977 */
+"Theme: %@" = "\U30C6\U30FC\U30DE: %@";
+
+/* ./BookReaderController.m:712 */
+"Default" = "\U30C7\U30D5\U30A9\U30EB\U30C8";
+
+/* ./BookReaderController.m:756, ./OPDSBrowserController.m:114 */
+"Search" = "\U691C\U7D22";
+
+/* ./BookReaderController.m:986 */
+"Pages: Authored" = "\U30DA\U30FC\U30B8: \U539F\U672C\U3069\U304A\U308A";
+
+/* ./BookReaderController.m:987 */
+"Pages: Off" = "\U30DA\U30FC\U30B8: \U30AA\U30D5";
+
+/* ./BookReaderController.m:988 */
+"Pages: Calc" = "\U30DA\U30FC\U30B8: \U8A08\U7B97";
+
+/* ./BookReaderController.m:1309, ./BookReaderController.m:1667 */
+"Page" = "\U30DA\U30FC\U30B8";
+
+/* ./BookReaderController.m:1313 */
+"Context" = "\U524D\U5F8C\U306E\U6587";
+
+/* ./BookReaderController.m:1384 */
+"No matches" = "\U4E00\U81F4\U3059\U308B\U9805\U76EE\U306F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./BookReaderController.m:1386 */
+"%lu match%@" = "%lu\U4EF6\U4E00\U81F4";
+
+/* ./BookReaderController.m:1670 */
+"Note / Quote" = "\U30E1\U30E2\UFF0F\U5F15\U7528";
+
+/* ./BookReaderController.m:1718 */
+"%lu annotation%@" = "\U6CE8\U91C8%lu\U4EF6";
+
+/* ./BookReaderController.m:1788 */
+"Add a note for the selected item\U2026" = "\U9078\U629E\U3057\U305F\U9805\U76EE\U306B\U30E1\U30E2\U3092\U8FFD\U52A0\U2026";
+
+/* ./OPDSBrowserController.m:90, ./BookshelfController.m:73, ./BooksAppDelegate.m:77 */
+"Book Store" = "\U30D6\U30C3\U30AF\U30B9\U30C8\U30A2";
+
+/* ./OPDSBrowserController.m:121 */
+"Reload" = "\U518D\U8AAD\U307F\U8FBC\U307F";
+
+/* ./OPDSBrowserController.m:129 */
+"Download" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9";
+
+/* ./OPDSBrowserController.m:143 */
+"Ready" = "\U6E96\U5099\U5B8C\U4E86";
+
+/* ./OPDSBrowserController.m:207 */
+"Title" = "\U30BF\U30A4\U30C8\U30EB";
+
+/* ./OPDSBrowserController.m:212 */
+"Author" = "\U8457\U8005";
+
+/* ./OPDSBrowserController.m:217 */
+"Summary" = "\U6982\U8981";
+
+/* ./OPDSBrowserController.m:231 */
+"1 book" = "1\U518A";
+
+/* ./OPDSBrowserController.m:233 */
+"%lu books" = "%lu\U518A";
+
+/* ./OPDSBrowserController.m:249 */
+"Loading..." = "\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./OPDSBrowserController.m:265, ./OPDSBrowserController.m:298 */
+"Finding downloads..." = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3092\U691C\U7D22\U4E2D...";
+
+/* ./OPDSBrowserController.m:282 */
+"Searching..." = "\U691C\U7D22\U4E2D\U2026";
+
+/* ./OPDSBrowserController.m:339 */
+"This Book Cannot Be Downloaded" = "\U3053\U306E\U30D6\U30C3\U30AF\U306F\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3067\U304D\U307E\U305B\U3093";
+
+/* ./OPDSBrowserController.m:343 */
+"The store offers no EPUB file of this book." = "\U30B9\U30C8\U30A2\U306B\U306F\U3053\U306E\U30D6\U30C3\U30AF\U306EEPUB\U30D5\U30A1\U30A4\U30EB\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./OPDSBrowserController.m:349 */
+"Downloading..." = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D\U2026";
+
+/* ./OPDSBrowserController.m:366 */
+"Added \"%@\" to your library" = "\U201C%@\U201D\U3092\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U8FFD\U52A0\U3057\U307E\U3057\U305F";
+
+/* ./BookshelfController.m:56 */
+"Books" = "\U30D6\U30C3\U30AF";
+
+/* ./BookshelfController.m:66, ./BooksAppDelegate.m:74 */
+"Add Book..." = "\U30D6\U30C3\U30AF\U3092\U8FFD\U52A0...";
+
+/* ./BookshelfController.m:67 */
+"Open" = "\U958B\U304F";
+
+/* ./BookshelfController.m:69 */
+"Remove" = "\U524A\U9664";
+
+/* ./BookshelfController.m:137 */
+"Add EPUB Books" = "EPUB\U30D6\U30C3\U30AF\U3092\U8FFD\U52A0";
+
+/* ./BookshelfController.m:169 */
+"Book not found" = "\U30D6\U30C3\U30AF\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./BookshelfController.m:174 */
+"The file %@ could not be found." = "\U30D5\U30A1\U30A4\U30EB%@\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./OPDSFeedParser.m:52 */
+"(This is an automatically generated summary.)" = "\UFF08\U3053\U308C\U306F\U81EA\U52D5\U751F\U6210\U3055\U308C\U305F\U6982\U8981\U3067\U3059\U3002\UFF09";
+
+/* ./BookshelfView.m:725 */
+"No books yet. Click Add Book or drag EPUB files here." = "\U30D6\U30C3\U30AF\U306F\U307E\U3060\U3042\U308A\U307E\U305B\U3093\U3002\U201C\U30D6\U30C3\U30AF\U3092\U8FFD\U52A0\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3059\U308B\U304B\U3001EPUB\U30D5\U30A1\U30A4\U30EB\U3092\U3053\U3053\U306B\U30C9\U30E9\U30C3\U30B0\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./BooksAppDelegate.m:53 */
+"About %@" = "%@\U306B\U3064\U3044\U3066";
+
+/* ./BooksAppDelegate.m:57 */
+"Hide %@" = "%@\U3092\U96A0\U3059";
+
+/* ./BooksAppDelegate.m:60 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./BooksAppDelegate.m:63 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./BooksAppDelegate.m:67 */
+"Quit %@" = "%@\U3092\U7D42\U4E86";
+
+/* ./BooksAppDelegate.m:73, ./BooksAppDelegate.m:83 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./BooksAppDelegate.m:80 */
+"Open Library" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U958B\U304F";
+
+/* ./BooksAppDelegate.m:86, ./BooksAppDelegate.m:100 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./BooksAppDelegate.m:87 */
+"Undo" = "\U53D6\U308A\U6D88\U3059";
+
+/* ./BooksAppDelegate.m:88 */
+"Redo" = "\U3084\U308A\U76F4\U3059";
+
+/* ./BooksAppDelegate.m:90 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./BooksAppDelegate.m:91, ./BookPageView.m:696 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./BooksAppDelegate.m:92 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./BooksAppDelegate.m:93 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./BooksAppDelegate.m:97 */
+"Highlight Selection" = "\U9078\U629E\U90E8\U5206\U3092\U30CF\U30A4\U30E9\U30A4\U30C8";
+
+/* ./BooksAppDelegate.m:103, ./BooksAppDelegate.m:110 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./BooksAppDelegate.m:104 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./BooksAppDelegate.m:105 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./BooksAppDelegate.m:107 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* ./BookPageView.m:695 */
+"Text" = "\U30C6\U30AD\U30B9\U30C8";
+
+/* ./BookPageView.m:698 */
+"Highlight" = "\U30CF\U30A4\U30E9\U30A4\U30C8";
+
+/* ./EPUBArchive.m:104 */
+"The book is not a ZIP container" = "\U3053\U306E\U30D6\U30C3\U30AF\U306FZIP\U30B3\U30F3\U30C6\U30CA\U3067\U306F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./EPUBArchive.m:121 */
+"The book's ZIP directory is missing" = "\U30D6\U30C3\U30AF\U306EZIP\U30C7\U30A3\U30EC\U30AF\U30C8\U30EA\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./EPUBArchive.m:129, ./EPUBArchive.m:139, ./EPUBArchive.m:152 */
+"The book's ZIP directory is damaged" = "\U30D6\U30C3\U30AF\U306EZIP\U30C7\U30A3\U30EC\U30AF\U30C8\U30EA\U304C\U58CA\U308C\U3066\U3044\U307E\U3059";
+
+/* ./EPUBArchive.m:164 */
+"The book holds a file outside its container" = "\U30D6\U30C3\U30AF\U306E\U30B3\U30F3\U30C6\U30CA\U5916\U306B\U30D5\U30A1\U30A4\U30EB\U304C\U3042\U308A\U307E\U3059";
+
+/* ./LibraryBook.m:117 */
+"Untitled" = "\U540D\U79F0\U672A\U8A2D\U5B9A";
+
+/* ./LibraryBook.m:122 */
+"Unknown author" = "\U8457\U8005\U4E0D\U660E";
+

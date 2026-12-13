@@ -194,14 +194,14 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
 {
     NSLog(@"[RadioManager] loadLocalStations called, delegate=%@", _delegate);
     if (_delegate != nil && [_delegate respondsToSelector:@selector(radioManagerDidUpdateStatus:status:)]) {
-        [_delegate radioManagerDidUpdateStatus:self status:@"Loading stations..."];
+        [_delegate radioManagerDidUpdateStatus:self status:NSLocalizedString(@"Loading stations...", nil)];
     }
 
     NSUInteger request = ++_listRequest;
     [[RadioBrowser sharedBrowser] localStationsWithCompletion:
      ^(NSArray *stations, NSError *error) {
         [self showStations:stations ofRequest:request error:error
-                    status:@"%tu stations loaded" failure:@"Unknown error"];
+                    status:NSLocalizedString(@"%tu stations loaded", nil) failure:NSLocalizedString(@"Unknown error", nil)];
     }];
 }
 
@@ -213,14 +213,14 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
     }
 
     if (_delegate != nil && [_delegate respondsToSelector:@selector(radioManagerDidUpdateStatus:status:)]) {
-        [_delegate radioManagerDidUpdateStatus:self status:[NSString stringWithFormat:@"Searching: %@", query]];
+        [_delegate radioManagerDidUpdateStatus:self status:[NSString stringWithFormat:NSLocalizedString(@"Searching: %@", nil), query]];
     }
 
     NSUInteger request = ++_listRequest;
     [[RadioBrowser sharedBrowser] searchStations:query
                                       completion:^(NSArray *stations, NSError *error) {
         [self showStations:stations ofRequest:request error:error
-                    status:@"Found %tu stations" failure:@"Search failed"];
+                    status:NSLocalizedString(@"Found %tu stations", nil) failure:NSLocalizedString(@"Search failed", nil)];
     }];
 }
 
@@ -273,7 +273,7 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
 
     NSUInteger attempt = ++_tuneAttempt;
     [self setStationName:[station name] url:urlString];
-    [self notifyStatus:[NSString stringWithFormat:@"Connecting to %@...", [station name]]];
+    [self notifyStatus:[NSString stringWithFormat:NSLocalizedString(@"Connecting to %@...", nil), [station name]]];
 
     // Tune URLs (TuneIn playlists) name the stream only once resolved; the
     // station that plays goes on playing meanwhile
@@ -293,7 +293,7 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
             } else {
                 [self notifyStateChange];
                 if ([self->_delegate respondsToSelector:@selector(radioManager:didFailWithError:)]) {
-                    [self->_delegate radioManager:self didFailWithError:@"Failed to resolve stream URL"];
+                    [self->_delegate radioManager:self didFailWithError:NSLocalizedString(@"Failed to resolve stream URL", nil)];
                 }
             }
         }];
@@ -320,7 +320,7 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
     _tuneAttempt++;
     _resolving = NO;
     [self setStationName:(displayName ?: [urlString lastPathComponent]) url:urlString];
-    [self notifyStatus:[NSString stringWithFormat:@"Connecting to %@...", _currentStationName]];
+    [self notifyStatus:[NSString stringWithFormat:NSLocalizedString(@"Connecting to %@...", nil), _currentStationName]];
     [self openURL:urlString startingAt:position];
 }
 
@@ -345,7 +345,7 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
     } else {
         [self notifyStateChange];
     }
-    [self notifyStatus:@"Stopped"];
+    [self notifyStatus:NSLocalizedString(@"Stopped", nil)];
 }
 
 - (void)setStationName:(NSString *)name url:(NSString *)url
@@ -487,7 +487,7 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
         [_delegate radioManagerDidStartPlaying:self station:currentStation];
     }
     [self notifyStatus:_currentStationName
-        ? [NSString stringWithFormat:@"Playing: %@", _currentStationName] : @"Playing"];
+        ? [NSString stringWithFormat:NSLocalizedString(@"Playing: %@", nil), _currentStationName] : NSLocalizedString(@"Playing", nil)];
 }
 
 - (void)playerSession:(PlayerSession *)session didFailToOpenItem:(NSString *)item
@@ -535,7 +535,7 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
     if (cached) {
         return cached;
     }
-    NSString *name = [station name] ?: @"Radio Station";
+    NSString *name = [station name] ?: NSLocalizedString(@"Radio Station", nil);
     NSSize size = NSMakeSize(200, 200);
 
     NSImage *image = [[NSImage alloc] initWithSize:size];

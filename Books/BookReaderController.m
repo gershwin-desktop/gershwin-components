@@ -185,7 +185,7 @@
   _epub = [[EPUBBook alloc] initWithEPUBAtPath:_libBook.epubPath error:&err];
   if (_epub == nil)
     {
-      NSAlert *a = [NSAlert alertWithMessageText:@"Could not open book"
+      NSAlert *a = [NSAlert alertWithMessageText:NSLocalizedString(@"Could not open book", nil)
                                    defaultButton:@"OK"
                                  alternateButton:nil
                                      otherButton:nil
@@ -344,7 +344,7 @@
   NSUInteger right = [_pageView pageIndexForSpread:_currentSpread side:1];
   NSString *l = (left != NSNotFound && left < [_pageLabels count]) ? [_pageLabels objectAtIndex:left] : @"";
   NSString *r = (right != NSNotFound && right < [_pageLabels count]) ? [_pageLabels objectAtIndex:right] : @"";
-  NSString *val = [NSString stringWithFormat:@"Page numbers: left %@, right %@", l, r];
+  NSString *val = [NSString stringWithFormat:NSLocalizedString(@"Page numbers: left %@, right %@", nil), l, r];
   NSMethodSignature *sig = [self.window methodSignatureForSelector:aSel];
   if (sig == nil)
     return;
@@ -376,7 +376,7 @@
 
 - (NSString *)themeName
 {
-  return (_theme == 1) ? @"Sepia" : (_theme == 2) ? @"Night" : @"White";
+  return (_theme == 1) ? NSLocalizedString(@"Sepia", nil) : (_theme == 2) ? NSLocalizedString(@"Night", nil) : NSLocalizedString(@"White", nil);
 }
 
 - (void)applyFont
@@ -687,13 +687,13 @@
   // adjacent (touching) controls as a single group. Controls are grouped by
   // function; within a group they touch exactly and groups are separated by a
   // constant gap (see -layoutToolbar).
-  NSButton *contentsBtn = [self addBtn:topBar title:@"Contents" action:@selector(showTOC:) x:0 width:88];
+  NSButton *contentsBtn = [self addBtn:topBar title:NSLocalizedString(@"Contents", nil) action:@selector(showTOC:) x:0 width:88];
   _backButton = [self addBtn:topBar title:@"<-" action:@selector(historyBack:) x:0 width:40];
   _forwardButton = [self addBtn:topBar title:@"->" action:@selector(historyForward:) x:0 width:40];
   NSButton *smallerBtn = [self addBtn:topBar title:@"A−" action:@selector(smaller:) x:0 width:40];
   NSButton *largerBtn = [self addBtn:topBar title:@"A+" action:@selector(larger:) x:0 width:40];
   _themeButton = [self addBtn:topBar
-                         title:[NSString stringWithFormat:@"Theme: %@", [self themeName]]
+                         title:[NSString stringWithFormat:NSLocalizedString(@"Theme: %@", nil), [self themeName]]
                          action:@selector(cycleTheme:)
                               x:0 width:120];
   _pagesButton = [self addBtn:topBar
@@ -709,7 +709,7 @@
   _fontPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(0, 9, 120, 26) pullsDown:NO];
   [_fontPopup setTarget:self];
   [_fontPopup setAction:@selector(changeFontFamily:)];
-  [_fontPopup addItemWithTitle:@"Default"];
+  [_fontPopup addItemWithTitle:NSLocalizedString(@"Default", nil)];
   NSSet<NSString *> *skip = [NSSet setWithObjects:@"Dingbats", @"Standard Symbols PS", nil];
   NSArray<NSString *> *fams = [self systemFontFamilyNames];
   for (NSString *fam in fams)
@@ -753,7 +753,7 @@
   _searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(0, 9, 150, 26)];
   [_searchField setTarget:self];
   [_searchField setAction:@selector(searchEntered:)];
-  [_searchField setPlaceholderString:@"Search"];
+  [_searchField setPlaceholderString:NSLocalizedString(@"Search", nil)];
   [topBar addSubview:_searchField];
 
   [self updatePagesButtonTitle];
@@ -974,7 +974,7 @@
   _theme = (_theme + 1) % 3;
   [self updateThemeColors];
   [self applyTextColor];
-  [_themeButton setTitle:[NSString stringWithFormat:@"Theme: %@", [self themeName]]];
+  [_themeButton setTitle:[NSString stringWithFormat:NSLocalizedString(@"Theme: %@", nil), [self themeName]]];
   [self rebuildPaginatorPreservingLocation];
   [self persist];
 }
@@ -983,9 +983,9 @@
 {
   switch (_pageNumberMode)
     {
-      case 1: return @"Pages: Authored";
-      case 2: return @"Pages: Off";
-      default: return @"Pages: Calc";
+      case 1: return NSLocalizedString(@"Pages: Authored", nil);
+      case 2: return NSLocalizedString(@"Pages: Off", nil);
+      default: return NSLocalizedString(@"Pages: Calc", nil);
     }
 }
 
@@ -1043,7 +1043,7 @@
 - (void)changeFontFamily:(id)sender
 {
   NSString *title = [_fontPopup titleOfSelectedItem];
-  if ([title isEqualToString:@"Default"])
+  if ([_fontPopup indexOfSelectedItem] == 0)  /* "Default", which may be translated */
     _fontFamily = nil;
   else
     _fontFamily = title;
@@ -1306,11 +1306,11 @@
 
   _searchTable = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, 340, 372)];
   NSTableColumn *cPage = [[NSTableColumn alloc] initWithIdentifier:@"page"];
-  [cPage setTitle:@"Page"];
+  [cPage setTitle:NSLocalizedString(@"Page", nil)];
   [cPage setWidth:64];
   [cPage setResizingMask:NSTableColumnAutoresizingMask];
   NSTableColumn *cCtx = [[NSTableColumn alloc] initWithIdentifier:@"ctx"];
-  [cCtx setTitle:@"Context"];
+  [cCtx setTitle:NSLocalizedString(@"Context", nil)];
   [cCtx setWidth:272];
   [cCtx setResizingMask:NSTableColumnAutoresizingMask];
   [_searchTable addTableColumn:cPage];
@@ -1381,9 +1381,9 @@
 {
   NSUInteger n = [_searchMatches count];
   if (n == 0)
-    [_searchStatus setStringValue:@"No matches"];
+    [_searchStatus setStringValue:NSLocalizedString(@"No matches", nil)];
   else
-    [_searchStatus setStringValue:[NSString stringWithFormat:@"%lu match%@",
+    [_searchStatus setStringValue:[NSString stringWithFormat:NSLocalizedString(@"%lu match%@", nil),
                                     (unsigned long)n, n == 1 ? @"" : @"es"]];
 }
 
@@ -1664,10 +1664,10 @@
   [cKind setTitle:@""];
   [cKind setWidth:24];
   NSTableColumn *cPage = [[NSTableColumn alloc] initWithIdentifier:@"page"];
-  [cPage setTitle:@"Page"];
+  [cPage setTitle:NSLocalizedString(@"Page", nil)];
   [cPage setWidth:64];
   NSTableColumn *cCtx = [[NSTableColumn alloc] initWithIdentifier:@"ctx"];
-  [cCtx setTitle:@"Note / Quote"];
+  [cCtx setTitle:NSLocalizedString(@"Note / Quote", nil)];
   [cCtx setWidth:288];
   [_annoTable addTableColumn:cKind];
   [_annoTable addTableColumn:cPage];
@@ -1715,7 +1715,7 @@
 - (void)updateAnnoStatus
 {
   NSUInteger n = [_annotations count];
-  [_annoStatus setStringValue:[NSString stringWithFormat:@"%lu annotation%@",
+  [_annoStatus setStringValue:[NSString stringWithFormat:NSLocalizedString(@"%lu annotation%@", nil),
                                                         (unsigned long)n, n == 1 ? @"" : @"s"]];
 }
 
@@ -1785,7 +1785,7 @@
 {
   _annoNotePlaceholderActive = YES;
   [_annoNote setTextColor:[NSColor disabledControlTextColor]];
-  [_annoNote setString:@"Add a note for the selected item…"];
+  [_annoNote setString:NSLocalizedString(@"Add a note for the selected item…", nil)];
   [[_annoNote textStorage] setFont:[NSFont userFontOfSize:0]];
 }
 

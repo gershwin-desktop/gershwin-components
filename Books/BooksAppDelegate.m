@@ -50,64 +50,64 @@
   NSString *appName = [[NSProcessInfo processInfo] processName];
 
   NSMenu *appMenu = [[NSMenu alloc] initWithTitle:appName];
-  [appMenu addItemWithTitle:[NSString stringWithFormat:@"About %@", appName]
+  [appMenu addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"About %@", nil), appName]
                       action:@selector(orderFrontStandardAboutPanel:)
                keyEquivalent:@""];
   [appMenu addItem:[NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle:[NSString stringWithFormat:@"Hide %@", appName]
+  [appMenu addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Hide %@", nil), appName]
                       action:@selector(hide:)
                keyEquivalent:@"h"];
-  [appMenu addItemWithTitle:@"Hide Others"
+  [appMenu addItemWithTitle:NSLocalizedString(@"Hide Others", nil)
                       action:@selector(hideOtherApplications:)
                keyEquivalent:@""];
-  [appMenu addItemWithTitle:@"Show All"
+  [appMenu addItemWithTitle:NSLocalizedString(@"Show All", nil)
                       action:@selector(unhideAllApplications:)
                keyEquivalent:@""];
   [appMenu addItem:[NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle:[NSString stringWithFormat:@"Quit %@", appName]
+  [appMenu addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Quit %@", nil), appName]
                       action:@selector(terminate:)
                keyEquivalent:@"q"];
   NSMenuItem *appItem = (NSMenuItem *)[mainMenu addItemWithTitle:appName action:NULL keyEquivalent:@""];
   [mainMenu setSubmenu:appMenu forItem:appItem];
 
-  NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:@"File"];
-  [fileMenu addItemWithTitle:@"Add Book..."
+  NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"File", nil)];
+  [fileMenu addItemWithTitle:NSLocalizedString(@"Add Book...", nil)
                        action:@selector(addBookFromMenu:)
                 keyEquivalent:@"o"];
-  [fileMenu addItemWithTitle:@"Book Store"
+  [fileMenu addItemWithTitle:NSLocalizedString(@"Book Store", nil)
                        action:@selector(browseStore:)
                 keyEquivalent:@"S"];
-  [fileMenu addItemWithTitle:@"Open Library"
+  [fileMenu addItemWithTitle:NSLocalizedString(@"Open Library", nil)
                        action:@selector(showShelf:)
                 keyEquivalent:@""];
-  NSMenuItem *fileItem = (NSMenuItem *)[mainMenu addItemWithTitle:@"File" action:NULL keyEquivalent:@""];
+  NSMenuItem *fileItem = (NSMenuItem *)[mainMenu addItemWithTitle:NSLocalizedString(@"File", nil) action:NULL keyEquivalent:@""];
   [mainMenu setSubmenu:fileMenu forItem:fileItem];
 
-  NSMenu *editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
-  [editMenu addItemWithTitle:@"Undo" action:@selector(undo:) keyEquivalent:@"z"];
-  [editMenu addItemWithTitle:@"Redo" action:@selector(redo:) keyEquivalent:@"Z"];
+  NSMenu *editMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Edit", nil)];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Undo", nil) action:@selector(undo:) keyEquivalent:@"z"];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Redo", nil) action:@selector(redo:) keyEquivalent:@"Z"];
   [editMenu addItem:[NSMenuItem separatorItem]];
-  [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
-  [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
-  [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
-  [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Cut", nil) action:@selector(cut:) keyEquivalent:@"x"];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Copy", nil) action:@selector(copy:) keyEquivalent:@"c"];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Paste", nil) action:@selector(paste:) keyEquivalent:@"v"];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Select All", nil) action:@selector(selectAll:) keyEquivalent:@"a"];
   [editMenu addItem:[NSMenuItem separatorItem]];
   // Highlighting is its own command so that selecting text to copy it never
   // leaves a mark in the book.
-  [editMenu addItemWithTitle:@"Highlight Selection"
+  [editMenu addItemWithTitle:NSLocalizedString(@"Highlight Selection", nil)
                       action:@selector(highlightSelection:)
                keyEquivalent:@"H"];
-  NSMenuItem *editItem = (NSMenuItem *)[mainMenu addItemWithTitle:@"Edit" action:NULL keyEquivalent:@""];
+  NSMenuItem *editItem = (NSMenuItem *)[mainMenu addItemWithTitle:NSLocalizedString(@"Edit", nil) action:NULL keyEquivalent:@""];
   [mainMenu setSubmenu:editMenu forItem:editItem];
 
-  NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
-  [windowMenu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
-  [windowMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
+  NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Window", nil)];
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Minimize", nil) action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Zoom", nil) action:@selector(performZoom:) keyEquivalent:@""];
   [windowMenu addItem:[NSMenuItem separatorItem]];
-  [windowMenu addItemWithTitle:@"Bring All to Front"
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Bring All to Front", nil)
                         action:@selector(arrangeInFront:)
                  keyEquivalent:@""];
-  NSMenuItem *windowItem = (NSMenuItem *)[mainMenu addItemWithTitle:@"Window" action:NULL keyEquivalent:@""];
+  NSMenuItem *windowItem = (NSMenuItem *)[mainMenu addItemWithTitle:NSLocalizedString(@"Window", nil) action:NULL keyEquivalent:@""];
   [mainMenu setSubmenu:windowMenu forItem:windowItem];
   [NSApp setWindowsMenu:windowMenu];
 

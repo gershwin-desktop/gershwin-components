@@ -150,7 +150,7 @@ static FormatTag tagForFormatString(NSString *format)
                                                     NSMiniaturizableWindowMask)
                                            backing:NSBackingStoreBuffered
                                              defer:YES];
-    [_panel setTitle:@"Player Preferences"];
+    [_panel setTitle:NSLocalizedString(@"Player Preferences", nil)];
     [_panel setReleasedWhenClosed:NO];
     [_panel center];
     [_panel setFrameAutosaveName:@"PlayerPreferences"];
@@ -167,7 +167,7 @@ static FormatTag tagForFormatString(NSString *format)
     // ---- Fading ----
     NSTextField *soundLabel = [[[NSTextField alloc] initWithFrame:
         NSMakeRect(margin, y, labelW, checkboxH)] autorelease];
-    [soundLabel setStringValue:@"Sound:"];
+    [soundLabel setStringValue:NSLocalizedString(@"Sound:", nil)];
     [soundLabel setBezeled:NO];
     [soundLabel setDrawsBackground:NO];
     [soundLabel setEditable:NO];
@@ -179,7 +179,7 @@ static FormatTag tagForFormatString(NSString *format)
     _fadeCheckbox = [[NSButton alloc] initWithFrame:
         NSMakeRect(margin + labelW + METRICS_SPACE_8, y, popUpW, checkboxH)];
     [_fadeCheckbox setButtonType:NSSwitchButton];
-    [_fadeCheckbox setTitle:@"Fade in and out between songs"];
+    [_fadeCheckbox setTitle:NSLocalizedString(@"Fade in and out between songs", nil)];
     [_fadeCheckbox setState:[PreferencesController fadeDuration] > 0 ? NSOnState : NSOffState];
     [_fadeCheckbox setTarget:self];
     [_fadeCheckbox setAction:@selector(_fadeChanged:)];
@@ -190,7 +190,7 @@ static FormatTag tagForFormatString(NSString *format)
     // ---- Podcasts: which episode to open ----
     NSTextField *podcastLabel = [[[NSTextField alloc] initWithFrame:
         NSMakeRect(margin, y, labelW, btnH)] autorelease];
-    [podcastLabel setStringValue:@"Podcasts:"];
+    [podcastLabel setStringValue:NSLocalizedString(@"Podcasts:", nil)];
     [podcastLabel setBezeled:NO];
     [podcastLabel setDrawsBackground:NO];
     [podcastLabel setEditable:NO];
@@ -201,9 +201,9 @@ static FormatTag tagForFormatString(NSString *format)
 
     _podcastAutoPlayPopUp = [[NSPopUpButton alloc] initWithFrame:
         NSMakeRect(margin + labelW + METRICS_SPACE_8, y, popUpW, btnH) pullsDown:NO];
-    [_podcastAutoPlayPopUp addItemWithTitle:@"Play Newest Episode"];
+    [_podcastAutoPlayPopUp addItemWithTitle:NSLocalizedString(@"Play Newest Episode", nil)];
     [[_podcastAutoPlayPopUp lastItem] setTag:0];
-    [_podcastAutoPlayPopUp addItemWithTitle:@"Play Oldest Unplayed Episode"];
+    [_podcastAutoPlayPopUp addItemWithTitle:NSLocalizedString(@"Play Oldest Unplayed Episode", nil)];
     [[_podcastAutoPlayPopUp lastItem] setTag:1];
     [_podcastAutoPlayPopUp selectItemWithTag:
         [PreferencesController podcastAutoPlayOldestUnplayed] ? 1 : 0];
@@ -216,7 +216,7 @@ static FormatTag tagForFormatString(NSString *format)
     // ---- Format quality ----
     NSTextField *fmtLabel = [[[NSTextField alloc] initWithFrame:
         NSMakeRect(margin, y, labelW, btnH)] autorelease];
-    [fmtLabel setStringValue:@"Web Video Quality:"];
+    [fmtLabel setStringValue:NSLocalizedString(@"Web Video Quality:", nil)];
     [fmtLabel setBezeled:NO];
     [fmtLabel setDrawsBackground:NO];
     [fmtLabel setEditable:NO];
@@ -227,21 +227,21 @@ static FormatTag tagForFormatString(NSString *format)
 
     _formatPopUp = [[NSPopUpButton alloc] initWithFrame:
         NSMakeRect(margin + labelW + METRICS_SPACE_8, y, popUpW, btnH) pullsDown:NO];
-    [_formatPopUp addItemWithTitle:@"Automatic"];
+    [_formatPopUp addItemWithTitle:NSLocalizedString(@"Automatic", nil)];
     [[_formatPopUp lastItem] setTag:FormatTagBestAuto];
-    [_formatPopUp addItemWithTitle:@"Sound Only"];
+    [_formatPopUp addItemWithTitle:NSLocalizedString(@"Sound Only", nil)];
     [[_formatPopUp lastItem] setTag:FormatTagBestAudio];
-    [_formatPopUp addItemWithTitle:@"Best Picture and Sound"];
+    [_formatPopUp addItemWithTitle:NSLocalizedString(@"Best Picture and Sound", nil)];
     [[_formatPopUp lastItem] setTag:FormatTagBestVideo];
-    [_formatPopUp addItemWithTitle:@"Up to 1080p"];
+    [_formatPopUp addItemWithTitle:NSLocalizedString(@"Up to 1080p", nil)];
     [[_formatPopUp lastItem] setTag:FormatTag1080p];
-    [_formatPopUp addItemWithTitle:@"Up to 720p"];
+    [_formatPopUp addItemWithTitle:NSLocalizedString(@"Up to 720p", nil)];
     [[_formatPopUp lastItem] setTag:FormatTag720p];
-    [_formatPopUp addItemWithTitle:@"Up to 480p"];
+    [_formatPopUp addItemWithTitle:NSLocalizedString(@"Up to 480p", nil)];
     [[_formatPopUp lastItem] setTag:FormatTag480p];
-    [_formatPopUp addItemWithTitle:@"Up to 360p"];
+    [_formatPopUp addItemWithTitle:NSLocalizedString(@"Up to 360p", nil)];
     [[_formatPopUp lastItem] setTag:FormatTag360p];
-    [_formatPopUp addItemWithTitle:@"Smallest Download"];
+    [_formatPopUp addItemWithTitle:NSLocalizedString(@"Smallest Download", nil)];
     [[_formatPopUp lastItem] setTag:FormatTagWorst];
 
     // Select current preference
@@ -259,7 +259,7 @@ static FormatTag tagForFormatString(NSString *format)
     // ---- yt-dlp path ----
     NSTextField *pathLabel = [[[NSTextField alloc] initWithFrame:
         NSMakeRect(margin, y, labelW, inputH)] autorelease];
-    [pathLabel setStringValue:@"Web Video Tool:"];
+    [pathLabel setStringValue:NSLocalizedString(@"Web Video Tool:", nil)];
     [pathLabel setBezeled:NO];
     [pathLabel setDrawsBackground:NO];
     [pathLabel setEditable:NO];
@@ -285,7 +285,7 @@ static FormatTag tagForFormatString(NSString *format)
     CGFloat checkBtnX = margin + labelW + METRICS_SPACE_8;
     _checkButton = [[NSButton alloc] initWithFrame:
         NSMakeRect(checkBtnX, y, checkBtnW, btnH)];
-    [_checkButton setTitle:@"Check Availability"];
+    [_checkButton setTitle:NSLocalizedString(@"Check Availability", nil)];
     [_checkButton setBezelStyle:NSRoundedBezelStyle];
     [_checkButton setTarget:self];
     [_checkButton setAction:@selector(_checkAvailability:)];
@@ -360,7 +360,7 @@ static FormatTag tagForFormatString(NSString *format)
         ? [_pathField stringValue] : kDefaultPath;
 
     [_checkButton setEnabled:NO];
-    [_statusLabel setStringValue:@"Checking..."];
+    [_statusLabel setStringValue:NSLocalizedString(@"Checking...", nil)];
     [_statusLabel setTextColor:[NSColor grayColor]];
 
     PlayerRunInBackground(^{
@@ -382,10 +382,10 @@ static FormatTag tagForFormatString(NSString *format)
         PlayerRunOnMainThread(^{
             [_checkButton setEnabled:YES];
             if (available) {
-                [_statusLabel setStringValue:@"Installed"];
+                [_statusLabel setStringValue:NSLocalizedString(@"Installed", nil)];
                 [_statusLabel setTextColor:[NSColor colorWithCalibratedRed:0.2 green:0.6 blue:0.2 alpha:1.0]];
             } else {
-                [_statusLabel setStringValue:@"Not found"];
+                [_statusLabel setStringValue:NSLocalizedString(@"Not found", nil)];
                 [_statusLabel setTextColor:[NSColor redColor]];
             }
         });

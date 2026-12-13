@@ -60,7 +60,7 @@ static NSString *const kDefaultFormat = @"best/best";
         [self cancel];
     }
     if (!url || [url length] == 0) {
-        [self _taskFailedWithError:@"Empty URL"];
+        [self _taskFailedWithError:NSLocalizedString(@"Empty URL", nil)];
         return;
     }
 
@@ -147,7 +147,7 @@ static NSString *const kDefaultFormat = @"best/best";
                         NSString *errorMsg = errStr;
                         if (!errorMsg || [errorMsg length] == 0) {
                             errorMsg = [NSString stringWithFormat:
-                                @"yt-dlp exited with status %d", status];
+                                NSLocalizedString(@"yt-dlp exited with status %d", nil), status];
                         }
                         [self _taskFailedWithError:errorMsg];
                     }
@@ -158,7 +158,7 @@ static NSString *const kDefaultFormat = @"best/best";
     } @catch (NSException *exception) {
         _isRunning = NO;
         [self _taskFailedWithError:
-            [NSString stringWithFormat:@"Failed to launch yt-dlp: %@",
+            [NSString stringWithFormat:NSLocalizedString(@"Failed to launch yt-dlp: %@", nil),
                 [exception reason]]];
     }
 }
@@ -326,7 +326,7 @@ static NSString *const kDefaultFormat = @"best/best";
     if (!url || [url length] == 0) {
         NSString *errorMsg = stderrOutput;
         if (!errorMsg || [errorMsg length] == 0) {
-            errorMsg = @"yt-dlp returned no stream URL";
+            errorMsg = NSLocalizedString(@"yt-dlp returned no stream URL", nil);
         }
         [self _taskFailedWithError:errorMsg];
         return;

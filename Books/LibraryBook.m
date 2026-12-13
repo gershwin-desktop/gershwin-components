@@ -114,12 +114,12 @@ static NSString *StableName(NSString *path)
 
 - (NSString *)displayTitle
 {
-  return (_title != nil && [_title length] > 0) ? _title : @"Untitled";
+  return (_title != nil && [_title length] > 0) ? _title : NSLocalizedString(@"Untitled", nil);
 }
 
 - (NSString *)displayAuthor
 {
-  return (_author != nil && [_author length] > 0) ? _author : @"Unknown author";
+  return (_author != nil && [_author length] > 0) ? _author : NSLocalizedString(@"Unknown author", nil);
 }
 
 - (void)encodeWithCoder:(NSCoder *)coder

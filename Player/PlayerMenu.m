@@ -38,82 +38,82 @@ static NSString *functionKey(unichar key)
     NSMenuItem *item;
 
     NSMenu *app = [self addSubmenu:@"Player" to:mainMenu];
-    [self addItemTo:app title:@"About Player"
+    [self addItemTo:app title:NSLocalizedString(@"About Player", nil)
              action:@selector(orderFrontStandardAboutPanel:) key:@"" target:nil];
     [app addItem:[NSMenuItem separatorItem]];
-    [self addItemTo:app title:@"Preferences..."
+    [self addItemTo:app title:NSLocalizedString(@"Preferences...", nil)
              action:@selector(openPreferences:) key:@"," target:target];
     [app addItem:[NSMenuItem separatorItem]];
-    [self addItemTo:app title:@"Hide Player" action:@selector(hide:) key:@"h" target:nil];
-    item = [self addItemTo:app title:@"Hide Others"
+    [self addItemTo:app title:NSLocalizedString(@"Hide Player", nil) action:@selector(hide:) key:@"h" target:nil];
+    item = [self addItemTo:app title:NSLocalizedString(@"Hide Others", nil)
                     action:@selector(hideOtherApplications:) key:@"h" target:nil];
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
-    [self addItemTo:app title:@"Show All"
+    [self addItemTo:app title:NSLocalizedString(@"Show All", nil)
              action:@selector(unhideAllApplications:) key:@"" target:nil];
     [app addItem:[NSMenuItem separatorItem]];
-    [self addItemTo:app title:@"Quit Player" action:@selector(terminate:) key:@"q" target:nil];
+    [self addItemTo:app title:NSLocalizedString(@"Quit Player", nil) action:@selector(terminate:) key:@"q" target:nil];
 
-    NSMenu *file = [self addSubmenu:@"File" to:mainMenu];
-    [self addItemTo:file title:@"Open..." action:@selector(openFile:) key:@"o" target:target];
-    [self addItemTo:file title:@"Open URL..." action:@selector(openURL:) key:@"u" target:target];
+    NSMenu *file = [self addSubmenu:NSLocalizedString(@"File", nil) to:mainMenu];
+    [self addItemTo:file title:NSLocalizedString(@"Open...", nil) action:@selector(openFile:) key:@"o" target:target];
+    [self addItemTo:file title:NSLocalizedString(@"Open URL...", nil) action:@selector(openURL:) key:@"u" target:target];
 
     // For the text fields: radio search and the URL dialog
-    NSMenu *edit = [self addSubmenu:@"Edit" to:mainMenu];
-    [self addItemTo:edit title:@"Undo" action:@selector(undo:) key:@"z" target:nil];
-    [self addItemTo:edit title:@"Redo" action:@selector(redo:) key:@"Z" target:nil];
+    NSMenu *edit = [self addSubmenu:NSLocalizedString(@"Edit", nil) to:mainMenu];
+    [self addItemTo:edit title:NSLocalizedString(@"Undo", nil) action:@selector(undo:) key:@"z" target:nil];
+    [self addItemTo:edit title:NSLocalizedString(@"Redo", nil) action:@selector(redo:) key:@"Z" target:nil];
     [edit addItem:[NSMenuItem separatorItem]];
-    [self addItemTo:edit title:@"Cut" action:@selector(cut:) key:@"x" target:nil];
-    [self addItemTo:edit title:@"Copy" action:@selector(copy:) key:@"c" target:nil];
-    [self addItemTo:edit title:@"Paste" action:@selector(paste:) key:@"v" target:nil];
-    [self addItemTo:edit title:@"Select All" action:@selector(selectAll:) key:@"a" target:nil];
+    [self addItemTo:edit title:NSLocalizedString(@"Cut", nil) action:@selector(cut:) key:@"x" target:nil];
+    [self addItemTo:edit title:NSLocalizedString(@"Copy", nil) action:@selector(copy:) key:@"c" target:nil];
+    [self addItemTo:edit title:NSLocalizedString(@"Paste", nil) action:@selector(paste:) key:@"v" target:nil];
+    [self addItemTo:edit title:NSLocalizedString(@"Select All", nil) action:@selector(selectAll:) key:@"a" target:nil];
 
     // Space plays and pauses in the window itself: as a menu shortcut
     // without Command it would also fire while typing in a text field.
-    NSMenu *playback = [self addSubmenu:@"Playback" to:mainMenu];
-    [self addItemTo:playback title:@"Play" action:@selector(playPause:) key:@"" target:target];
-    [self addItemTo:playback title:@"Stop" action:@selector(stop:) key:@"." target:target];
+    NSMenu *playback = [self addSubmenu:NSLocalizedString(@"Playback", nil) to:mainMenu];
+    [self addItemTo:playback title:NSLocalizedString(@"Play", nil) action:@selector(playPause:) key:@"" target:target];
+    [self addItemTo:playback title:NSLocalizedString(@"Stop", nil) action:@selector(stop:) key:@"." target:target];
     [playback addItem:[NSMenuItem separatorItem]];
-    [self addItemTo:playback title:@"Next Track" action:@selector(nextTrack:)
+    [self addItemTo:playback title:NSLocalizedString(@"Next Track", nil) action:@selector(nextTrack:)
                 key:functionKey(NSRightArrowFunctionKey) target:target];
-    [self addItemTo:playback title:@"Previous Track" action:@selector(previousTrack:)
+    [self addItemTo:playback title:NSLocalizedString(@"Previous Track", nil) action:@selector(previousTrack:)
                 key:functionKey(NSLeftArrowFunctionKey) target:target];
     [playback addItem:[NSMenuItem separatorItem]];
-    [self addItemTo:playback title:@"Increase Volume" action:@selector(increaseVolume:)
+    [self addItemTo:playback title:NSLocalizedString(@"Increase Volume", nil) action:@selector(increaseVolume:)
                 key:functionKey(NSUpArrowFunctionKey) target:target];
-    [self addItemTo:playback title:@"Decrease Volume" action:@selector(decreaseVolume:)
+    [self addItemTo:playback title:NSLocalizedString(@"Decrease Volume", nil) action:@selector(decreaseVolume:)
                 key:functionKey(NSDownArrowFunctionKey) target:target];
-    item = [self addItemTo:playback title:@"Mute" action:@selector(toggleMute:)
+    item = [self addItemTo:playback title:NSLocalizedString(@"Mute", nil) action:@selector(toggleMute:)
                        key:functionKey(NSDownArrowFunctionKey) target:target];
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     [playback addItem:[NSMenuItem separatorItem]];
-    [self addItemTo:playback title:@"Repeat" action:@selector(toggleRepeat:) key:@"R" target:target];
-    [self addItemTo:playback title:@"Shuffle" action:@selector(toggleShuffle:) key:@"S" target:target];
+    [self addItemTo:playback title:NSLocalizedString(@"Repeat", nil) action:@selector(toggleRepeat:) key:@"R" target:target];
+    [self addItemTo:playback title:NSLocalizedString(@"Shuffle", nil) action:@selector(toggleShuffle:) key:@"S" target:target];
 
-    NSMenu *view = [self addSubmenu:@"View" to:mainMenu];
-    [self addItemTo:view title:@"Enter Full Screen"
+    NSMenu *view = [self addSubmenu:NSLocalizedString(@"View", nil) to:mainMenu];
+    [self addItemTo:view title:NSLocalizedString(@"Enter Full Screen", nil)
              action:@selector(toggleFullscreen:) key:@"f" target:target];
 
-    NSMenu *radio = [self addSubmenu:@"Radio" to:mainMenu];
-    [self addItemTo:radio title:@"Internet Radio"
+    NSMenu *radio = [self addSubmenu:NSLocalizedString(@"Radio", nil) to:mainMenu];
+    [self addItemTo:radio title:NSLocalizedString(@"Internet Radio", nil)
              action:@selector(toggleRadioMode:) key:@"r" target:target];
     item = (NSMenuItem *)[NSMenuItem separatorItem];
     [item setTag:PlayerMenuStationListTag];
     [radio addItem:item];
 
-    NSMenu *podcasts = [self addSubmenu:@"Podcasts" to:mainMenu];
-    [self addItemTo:podcasts title:@"Browse Podcasts"
+    NSMenu *podcasts = [self addSubmenu:NSLocalizedString(@"Podcasts", nil) to:mainMenu];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Browse Podcasts", nil)
              action:@selector(toggleBrowsePodcasts:) key:@"p" target:target];
     item = (NSMenuItem *)[NSMenuItem separatorItem];
     [item setTag:PlayerMenuSubscriptionListTag];
     [podcasts addItem:item];
 
-    NSMenu *window = [self addSubmenu:@"Window" to:mainMenu];
-    [self addItemTo:window title:@"Minimize"
+    NSMenu *window = [self addSubmenu:NSLocalizedString(@"Window", nil) to:mainMenu];
+    [self addItemTo:window title:NSLocalizedString(@"Minimize", nil)
              action:@selector(performMiniaturize:) key:@"m" target:nil];
-    [self addItemTo:window title:@"Zoom" action:@selector(performZoom:) key:@"" target:nil];
-    [self addItemTo:window title:@"Close" action:@selector(performClose:) key:@"w" target:nil];
+    [self addItemTo:window title:NSLocalizedString(@"Zoom", nil) action:@selector(performZoom:) key:@"" target:nil];
+    [self addItemTo:window title:NSLocalizedString(@"Close", nil) action:@selector(performClose:) key:@"w" target:nil];
     [window addItem:[NSMenuItem separatorItem]];
-    [self addItemTo:window title:@"Bring All to Front"
+    [self addItemTo:window title:NSLocalizedString(@"Bring All to Front", nil)
              action:@selector(arrangeInFront:) key:@"" target:nil];
     [NSApp setWindowsMenu:window];
 

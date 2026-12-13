@@ -151,14 +151,14 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
     }
 
     if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateStatus:status:)]) {
-        [_delegate podcastManagerDidUpdateStatus:self status:[NSString stringWithFormat:@"Searching: %@", query]];
+        [_delegate podcastManagerDidUpdateStatus:self status:[NSString stringWithFormat:NSLocalizedString(@"Searching: %@", nil), query]];
     }
 
     [[PodcastSearch sharedSearch] searchPodcasts:query completion:^(NSArray *podcasts, NSError *error) {
         if (!podcasts) {
             if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateStatus:status:)]) {
                 [_delegate podcastManagerDidUpdateStatus:self status:
-                    [error localizedDescription] ?: @"Search failed"];
+                    [error localizedDescription] ?: NSLocalizedString(@"Search failed", nil)];
             }
             return;
         }
@@ -169,7 +169,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
         }
         if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateStatus:status:)]) {
             [_delegate podcastManagerDidUpdateStatus:self status:
-                [NSString stringWithFormat:@"%tu podcasts", [podcasts count]]];
+                [NSString stringWithFormat:NSLocalizedString(@"%tu podcasts", nil), [podcasts count]]];
         }
     }];
 }
@@ -196,7 +196,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
     }
 
     if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateStatus:status:)]) {
-        [_delegate podcastManagerDidUpdateStatus:self status:@"Loading episodes..."];
+        [_delegate podcastManagerDidUpdateStatus:self status:NSLocalizedString(@"Loading episodes...", nil)];
     }
 
     [PodcastFeedParser fetchEpisodesForFeedURL:[podcast feedURL] completion:^(NSArray *episodes, NSError *error) {
@@ -210,7 +210,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
         }
         if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManager:didUpdateEpisodesForShow:episodes:error:)]) {
             [_delegate podcastManager:self didUpdateEpisodesForShow:podcast episodes:episodes
-                                  error:episodes ? nil : ([error localizedDescription] ?: @"Could not load episodes")];
+                                  error:episodes ? nil : ([error localizedDescription] ?: NSLocalizedString(@"Could not load episodes", nil))];
         }
     }];
 }
@@ -243,7 +243,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
 
 - (NSImage *)textPlaceholderForPodcast:(Podcast *)podcast
 {
-    NSString *name = [podcast name] ?: @"Podcast";
+    NSString *name = [podcast name] ?: NSLocalizedString(@"Podcast", nil);
     NSSize size = NSMakeSize(200, 200);
 
     NSImage *image = [[NSImage alloc] initWithSize:size];

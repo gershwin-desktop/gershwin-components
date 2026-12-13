@@ -246,7 +246,7 @@ static int interruptCallback(void *opaque)
 - (BOOL)openURL:(NSString *)urlString error:(NSError **)error
 {
     if (urlString == nil || [urlString length] == 0) {
-        if (error) *error = streamError(-1, @"URL is nil or empty");
+        if (error) *error = streamError(-1, NSLocalizedString(@"URL is nil or empty", nil));
         return NO;
     }
 
@@ -298,7 +298,7 @@ static int interruptCallback(void *opaque)
         if (!opened) {
             _connecting = NO;
             [self postToMain:@selector(mainDidFail:)
-                      object:error ?: streamError(-1, @"Cannot open the stream")
+                      object:error ?: streamError(-1, NSLocalizedString(@"Cannot open the stream", nil))
                   generation:generation];
             return;
         }
@@ -322,7 +322,7 @@ static int interruptCallback(void *opaque)
     const char *url = [urlString UTF8String];
     AVFormatContext *fmtCtx = avformat_alloc_context();
     if (!fmtCtx) {
-        if (error) *error = streamError(1, @"Failed to allocate format context");
+        if (error) *error = streamError(1, NSLocalizedString(@"Failed to allocate format context", nil));
         return NO;
     }
     fmtCtx->interrupt_callback.callback = interruptCallback;
@@ -350,7 +350,7 @@ static int interruptCallback(void *opaque)
 
     ret = avformat_find_stream_info(fmtCtx, NULL);
     if (ret < 0) {
-        if (error) *error = streamError(ret, @"The stream format is not recognized");
+        if (error) *error = streamError(ret, NSLocalizedString(@"The stream format is not recognized", nil));
         avformat_close_input(&fmtCtx);
         return NO;
     }
@@ -374,14 +374,14 @@ static int interruptCallback(void *opaque)
     [self openVideoStream];
 
     if (_audioStreamIndex < 0 && !_hasVideo) {
-        if (error) *error = streamError(2, @"The file contains neither audio nor video");
+        if (error) *error = streamError(2, NSLocalizedString(@"The file contains neither audio nor video", nil));
         [self freeStream];
         return NO;
     }
 
     _packet = av_packet_alloc();
     if (!_packet) {
-        if (error) *error = streamError(6, @"Failed to allocate packet");
+        if (error) *error = streamError(6, NSLocalizedString(@"Failed to allocate packet", nil));
         [self freeStream];
         return NO;
     }
@@ -774,7 +774,7 @@ static int interruptCallback(void *opaque)
                     av_strerror(ret, errBuf, sizeof(errBuf));
                     [self postToMain:@selector(mainDidFail:)
                               object:streamError(ret, [NSString stringWithFormat:
-                                  @"Error reading stream: %s", errBuf])
+                                  NSLocalizedString(@"Error reading stream: %s", nil), errBuf])
                           generation:generation];
                     failed = YES;
                     break;
@@ -1115,7 +1115,7 @@ static int interruptCallback(void *opaque)
     if (++_decodeErrorCount > 10) {
         _shouldStop = YES;
         [self postToMain:@selector(mainDidFail:)
-                  object:streamError(code, @"Too many decode errors")
+                  object:streamError(code, NSLocalizedString(@"Too many decode errors", nil))
               generation:generation];
     }
 }

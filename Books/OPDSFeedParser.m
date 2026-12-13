@@ -49,7 +49,7 @@ static NSString *OneLine(NSString *s)
  * tells a reader nothing about the book, so it is left out. */
 static NSString *WithoutGeneratedNote(NSString *s)
 {
-  NSString *note = @"(This is an automatically generated summary.)";
+  NSString *note = NSLocalizedString(@"(This is an automatically generated summary.)", nil);
   if ([s hasSuffix:note])
     {
       return Trimmed([s substringToIndex:[s length] - [note length]]);

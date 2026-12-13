@@ -15,7 +15,7 @@
 - (void)createRadioViews
 {
     NSSearchField *field = [[[NSSearchField alloc] initWithFrame:NSZeroRect] autorelease];
-    [[field cell] setPlaceholderString:@"Search Radio Stations"];
+    [[field cell] setPlaceholderString:NSLocalizedString(@"Search Radio Stations", nil)];
     [field setTarget:self];
     [field setAction:@selector(radioSearch:)];
     [field setHidden:YES];
@@ -58,7 +58,7 @@
     resumeRadioPlayback = resume && restoredRadioStation != nil
         && [defaults boolForKey:PlayerDefaultsRadioPlaying];
 
-    [self setRadioStatus:@"Loading stations..."];
+    [self setRadioStatus:NSLocalizedString(@"Loading stations...", nil)];
     [radioTextLabel setStringValue:@""];
     [flowView reloadData];
     if (!resume) {
@@ -244,13 +244,13 @@
                                                    object:nil];
         [pendingRadioStation release];
         pendingRadioStation = nil;
-        [self setRadioStatus:[NSString stringWithFormat:@"Playing: %@", [station name]]];
+        [self setRadioStatus:[NSString stringWithFormat:NSLocalizedString(@"Playing: %@", nil), [station name]]];
         [self render];
         return;
     }
     [pendingRadioStation release];
     pendingRadioStation = [station retain];
-    [self setRadioStatus:[NSString stringWithFormat:@"Tuning in %@...", [station name]]];
+    [self setRadioStatus:[NSString stringWithFormat:NSLocalizedString(@"Tuning in %@...", nil), [station name]]];
     [radioTextLabel setStringValue:@""];
     [NSObject cancelPreviousPerformRequestsWithTarget:self
                                              selector:@selector(playPendingStation)
@@ -273,7 +273,7 @@
 {
     NSString *query = [[sender stringValue] stringByTrimmingCharactersInSet:
         [NSCharacterSet whitespaceCharacterSet]];
-    [self setRadioStatus:@"Searching..."];
+    [self setRadioStatus:NSLocalizedString(@"Searching...", nil)];
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     [defaults setObject:query forKey:PlayerDefaultsRadioSearch];
     [defaults synchronize];
@@ -288,7 +288,7 @@
 
 - (void)rebuildRadioStationMenu
 {
-    NSMenu *menu = [[[NSApp mainMenu] itemWithTitle:@"Radio"] submenu];
+    NSMenu *menu = [[[NSApp mainMenu] itemWithTitle:NSLocalizedString(@"Radio", nil)] submenu];
     NSInteger separator = [menu indexOfItemWithTag:PlayerMenuStationListTag];
     if (separator < 0) {
         return;
@@ -297,7 +297,7 @@
         [menu removeItemAtIndex:[menu numberOfItems] - 1];
     }
     for (RadioStation *station in [[RadioManager sharedManager] stations]) {
-        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:[station name] ?: @"Unknown Station"
+        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:[station name] ?: NSLocalizedString(@"Unknown Station", nil)
                                            action:@selector(radioStationChosen:)
                                     keyEquivalent:@""];
         [item setTarget:self];
@@ -369,8 +369,8 @@
     restoredRadioStation = nil;
     if (![manager isPlaying]) {
         [self setRadioStatus:count > 0
-            ? [NSString stringWithFormat:@"%lu stations", (unsigned long)count]
-            : @"No stations found"];
+            ? [NSString stringWithFormat:NSLocalizedString(@"%lu stations", nil), (unsigned long)count]
+            : NSLocalizedString(@"No stations found", nil)];
     }
     [self rebuildRadioStationMenu];
     [self render];
@@ -388,7 +388,7 @@
     }
     [self rememberRadioPlaying:YES];
     [radioTextLabel setStringValue:@""];
-    [self setRadioStatus:station ? [station name] : @"Playing"];
+    [self setRadioStatus:station ? [station name] : NSLocalizedString(@"Playing", nil)];
     NSUInteger index = [[manager stations] indexOfObject:station];
     if (index != NSNotFound && index != [flowView selectedIndex]) {
         suppressFlowSelection = YES;
@@ -408,8 +408,8 @@
     }
     [radioTextLabel setStringValue:@""];
     NSString *name = [manager currentStationName];
-    [self setRadioStatus:name ? [NSString stringWithFormat:@"%@ - Stopped", name]
-                                     : @"Stopped"];
+    [self setRadioStatus:name ? [NSString stringWithFormat:NSLocalizedString(@"%@ - Stopped", nil), name]
+                                     : NSLocalizedString(@"Stopped", nil)];
     [self render];
 }
 
@@ -419,7 +419,7 @@
         [self podcastDidFailWithError:errorMessage];
         return;
     }
-    [self setRadioStatus:[NSString stringWithFormat:@"Cannot play: %@", errorMessage]];
+    [self setRadioStatus:[NSString stringWithFormat:NSLocalizedString(@"Cannot play: %@", nil), errorMessage]];
     [self render];
 }
 
