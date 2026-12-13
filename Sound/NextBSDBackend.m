@@ -199,6 +199,25 @@ static NSString *const NextBSDSoundDeviceTool = @SOUND_DEVICE_TOOL;
     return count;
 }
 
+// An HDMI port is a sound device whether or not a display is plugged in;
+// the driver says in dev.pcm.<unit>.connected whether one that takes sound
+// is there (nextbsd-kernel-extensions-graphics#139), and an empty port is
+// not offered. Devices without the node (USB, Bluetooth) are always there.
+- (BOOL)hasSinkConnected:(const SoundAudiodDevice *)d
+{
+    if (d->unit < 0) {
+        return YES;
+    }
+    char name[48];
+    int connected = 1;
+    size_t length = sizeof(connected);
+    snprintf(name, sizeof(name), "dev.pcm.%d.connected", d->unit);
+    if (sysctlbyname(name, &connected, &length, NULL, 0) != 0) {
+        return YES;
+    }
+    return connected != 0;
+}
+
 - (void)parseSndstat
 {
     NSFileHandle *fh = [NSFileHandle fileHandleForReadingAtPath:@"/dev/sndstat"];
@@ -216,7 +235,7 @@ static NSString *const NextBSDSoundDeviceTool = @SOUND_DEVICE_TOOL;
     int count = SoundAudiodParseSndstat([text bytes], headsets, nheadsets,
                                         devices, SoundAudiodMaxDevices);
     for (int i = 0; i < count; i++) {
-        if (devices[i].play) {
+        if (devices[i].play && [self hasSinkConnected:&devices[i]]) {
             [cachedOutputDevices addObject:
                 [self deviceFrom:&devices[i] direction:AudioDeviceDirectionOutput]];
         }
