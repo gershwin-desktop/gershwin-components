@@ -28,7 +28,7 @@
                                                    styleMask:style
                                                      backing:NSBackingStoreBuffered
                                                        defer:NO];
-    [window setTitle:@"Serial Console"];
+    [window setTitle:NSLocalizedString(@"Serial Console", nil)];
 
     _scrollView = [[NSScrollView alloc] initWithFrame:[window contentRectForFrameRect:winRect]];
     [_scrollView setHasVerticalScroller:YES];
@@ -93,7 +93,7 @@
 - (void)setConsolePort:(int)port
 {
     _consolePort = port;
-    [[self window] setTitle:[NSString stringWithFormat:@"Serial Console (port %d)", port]];
+    [[self window] setTitle:[NSString stringWithFormat:NSLocalizedString(@"Serial Console (port %d)", nil), port]];
 }
 
 - (void)showWindow:(id)sender

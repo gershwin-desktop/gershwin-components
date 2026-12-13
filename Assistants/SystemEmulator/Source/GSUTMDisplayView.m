@@ -34,7 +34,7 @@
     [[NSColor darkGrayColor] setFill];
     NSRectFill(dirtyRect);
 
-    NSString *msg = _vmRunning ? @"VM is running in a separate window." : @"VM will appear here";
+    NSString *msg = _vmRunning ? NSLocalizedString(@"VM is running in a separate window.", nil) : NSLocalizedString(@"VM will appear here", nil);
     NSDictionary *attrs = @{NSForegroundColorAttributeName: [NSColor lightGrayColor],
                             NSFontAttributeName: METRICS_FONT_SYSTEM_REGULAR_13};
     NSSize textSize = [msg sizeWithAttributes:attrs];
@@ -43,7 +43,7 @@
     [msg drawAtPoint:p withAttributes:attrs];
 
     if (_vmRunning) {
-        NSString *sub = @"QEMU SDL window is separate - arrange as needed.";
+        NSString *sub = NSLocalizedString(@"QEMU SDL window is separate - arrange as needed.", nil);
         NSDictionary *subAttrs = @{NSForegroundColorAttributeName: [NSColor lightGrayColor],
                                    NSFontAttributeName: METRICS_FONT_SYSTEM_REGULAR_11};
         NSSize subSize = [sub sizeWithAttributes:subAttrs];

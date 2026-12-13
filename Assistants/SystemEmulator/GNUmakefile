@@ -22,7 +22,8 @@ PACKAGE_NAME = SystemEmulator
 SystemEmulator_APPLICATION_ICON = SystemEmulator.png
 
 SystemEmulator_RESOURCE_FILES = \
-Resources/SystemEmulator.png
+Resources/SystemEmulator.png \
+Resources/ja.lproj
 
 SystemEmulator_HEADER_FILES = \
 Source/GSUTMConstants.h \

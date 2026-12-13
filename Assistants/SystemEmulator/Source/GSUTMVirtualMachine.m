@@ -152,7 +152,7 @@ NSString *const GSUTMConsoleOutputDataKey = @"GSUTMConsoleOutputDataKey";
         if (error) *error = [NSError errorWithDomain:GSUTMErrorDomain
                                                 code:-4
                                             userInfo:@{NSLocalizedDescriptionKey:
-                                                       errMsg ?: @"QEMU exited immediately"}];
+                                                       errMsg ?: NSLocalizedString(@"QEMU exited immediately", nil)}];
         self.state = GSUTMMachineStateError;
         return NO;
     }
