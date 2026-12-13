@@ -21,6 +21,7 @@
 #include <syslog.h>
 #include <ctype.h>
 #include <sys/wait.h>
+#include <errno.h>
 
 #include "sshd-x11.h"
 #include "nextbsd.h"
@@ -375,8 +376,56 @@ static int check_service_running(const char *service)
     return 0;
 }
 
+#define NEXTBSD_SSHD_JOB "/System/Library/LaunchDaemons/com.openssh.sshd.plist"
+#define NEXTBSD_SSHD_PIDFILE "/var/run/sshd.pid"
+
+/* launchctl list would say whether the job is loaded, but only to root, and
+ * the status is asked without privileges.  The job has KeepAlive, so a loaded
+ * job is a running sshd, and its pid file names it. */
+static int nextbsd_sshd_running(void)
+{
+    struct stat st;
+
+    if (stat(NEXTBSD_SSHD_PIDFILE, &st) != 0) {
+        if (errno == ENOENT) {
+            return 0;
+        }
+        perror(NEXTBSD_SSHD_PIDFILE);
+        exit(1);
+    }
+    /* -a because pgrep leaves out its own ancestors, and this runs under sshd
+     * whenever the pane is used over ssh. */
+    char *const argv[] = { "pgrep", "-q", "-a", "-F", NEXTBSD_SSHD_PIDFILE, "-x", "sshd", NULL };
+    int rc = run_program("/bin/pgrep", argv);
+    if (rc == 0) {
+        return 1;
+    }
+    if (rc == 1) {
+        return 0;
+    }
+    fprintf(stderr, "pgrep could not check " NEXTBSD_SSHD_PIDFILE "\n");
+    exit(1);
+}
+
+/* -w records the choice in launchd's overrides, so it lasts across reboots. */
+static int nextbsd_sshd_load(int enable)
+{
+    char *const argv[] = { "launchctl", enable ? "load" : "unload", "-w", NEXTBSD_SSHD_JOB, NULL };
+
+    if (run_program("/bin/launchctl", argv) != 0) {
+        fprintf(stderr, "launchctl %s %s failed\n", argv[1], NEXTBSD_SSHD_JOB);
+        syslog(LOG_ERR, "sharing-helper: launchctl %s %s failed", argv[1], NEXTBSD_SSHD_JOB);
+        return -1;
+    }
+    syslog(LOG_INFO, "sharing-helper: SSH service %s", enable ? "started" : "stopped");
+    return 0;
+}
+
 static int sshd_running(void)
 {
+    if (running_on_nextbsd()) {
+        return nextbsd_sshd_running();
+    }
 #ifdef PLATFORM_LINUX
     return check_service_running("sshd.service") ||
            check_service_running("ssh.service") ||
@@ -413,6 +462,10 @@ static void cmd_ssh_installed(void)
 static void cmd_ssh_start(void)
 {
     syslog(LOG_INFO, "sharing-helper: Starting SSH service");
+
+    if (running_on_nextbsd()) {
+        exit(nextbsd_sshd_load(1) == 0 ? 0 : 1);
+    }
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
@@ -451,6 +504,10 @@ static void cmd_ssh_start(void)
 static void cmd_ssh_stop(void)
 {
     syslog(LOG_INFO, "sharing-helper: Stopping SSH service");
+
+    if (running_on_nextbsd()) {
+        exit(nextbsd_sshd_load(0) == 0 ? 0 : 1);
+    }
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
@@ -512,6 +569,11 @@ static int reload_sshd(void)
 {
     if (!sshd_running()) {
         return 0;
+    }
+    if (running_on_nextbsd()) {
+        /* launchd has no reload; SIGHUP makes sshd re-read its config. */
+        char *const argv[] = { "pkill", "-HUP", "-a", "-F", NEXTBSD_SSHD_PIDFILE, "-x", "sshd", NULL };
+        return run_program("/bin/pkill", argv) == 0 ? 0 : 1;
     }
 #ifdef PLATFORM_LINUX
     if (system("systemctl reload sshd.service >/dev/null 2>&1") == 0 ||
