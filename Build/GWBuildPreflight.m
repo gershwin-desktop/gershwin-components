@@ -101,10 +101,10 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
     if (self) {
         _sourceRoot = [sourceRoot copy];
         _makefilePath = [makefilePath copy];
-        _pendingPackages = [NSMutableArray array];
-        _resolvedHeaders = [NSMutableArray array];
-        _unresolvedHeaders = [NSMutableArray array];
-        _blockedHeaders = [NSMutableArray array];
+        _pendingPackages = [[NSMutableArray alloc] init];
+        _resolvedHeaders = [[NSMutableArray alloc] init];
+        _unresolvedHeaders = [[NSMutableArray alloc] init];
+        _blockedHeaders = [[NSMutableArray alloc] init];
         _optionalUnresolvedHeaders = [[NSMutableArray alloc] init];
         _optionalResolvedHeaders = [[NSMutableSet alloc] init];
         _optionalSources = [[NSMutableSet alloc] init];
@@ -112,9 +112,28 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
     return self;
 }
 
+- (void)dealloc
+{
+    [_sourceRoot release];
+    [_makefilePath release];
+    [_pendingPackages release];
+    [_resolvedHeaders release];
+    [_unresolvedHeaders release];
+    [_blockedHeaders release];
+    [_optionalUnresolvedHeaders release];
+    [_optionalResolvedHeaders release];
+    [_optionalSources release];
+    [_localFilenames release];
+    [_makefileMacros release];
+    [_blacklist release];
+    [super dealloc];
+}
+
 - (void)setBlacklist:(NSArray<NSString *> *)blacklist
 {
-    _blacklist = [NSSet setWithArray:blacklist ?: @[]];
+    NSSet *old = _blacklist;
+    _blacklist = [[NSSet alloc] initWithArray:blacklist ?: @[]];
+    [old release];
 }
 
 - (NSArray<NSString *> *)blacklist
@@ -124,12 +143,12 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
 
 - (NSArray<NSString *> *)pendingPackages
 {
-    return [_pendingPackages copy];
+    return [[_pendingPackages copy] autorelease];
 }
 
 - (NSArray<NSString *> *)unresolvedHeaders
 {
-    return [_unresolvedHeaders copy];
+    return [[_unresolvedHeaders copy] autorelease];
 }
 
 - (BOOL)installedPackages
@@ -139,7 +158,7 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
 
 - (NSArray<NSString *> *)blockedHeaders
 {
-    return [_blockedHeaders copy];
+    return [[_blockedHeaders copy] autorelease];
 }
 
 - (NSArray<NSString *> *)optionalUnresolvedHeaders
