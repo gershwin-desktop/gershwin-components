@@ -615,6 +615,51 @@ int main(void)
          "nothing when only the card is offered and may not be used");
   END_SET("the picture format asked of the decoder")
 
+  START_SET("sound and pictures leave in the order of their times")
+    StreamPlayerOutputState s;
+    memset(&s, 0, sizeof(s));
+    s.soundToCome = YES;
+    s.pictureToCome = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputNothing,
+         "with nothing decoded, it reads on");
+    s.hasSound = YES;
+    s.soundTime = 0.0;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputNothing,
+         "sound waits for the next picture, which may lie inside it");
+    s.soundFull = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputSound,
+         "unless there is no room left for more");
+    s.soundFull = NO;
+    s.hasPicture = YES;
+    s.pictureTime = 0.1;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputSound,
+         "the earlier sound before a later picture");
+    s.soundTime = 0.2;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "the earlier picture before later sound");
+    s.hasSound = NO;
+    s.pictureTime = 0.5;
+    s.clock = 0.2;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputNothing,
+         "a picture not yet due waits for the sound before it");
+    s.clock = 0.6;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "a picture that is due is shown");
+    s.clock = 0.2;
+    s.pictureFull = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "so is one with no room left behind it");
+    s.pictureFull = NO;
+    s.soundToCome = NO;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "pictures do not wait for sound the stream does not have");
+    memset(&s, 0, sizeof(s));
+    s.hasSound = YES;
+    s.soundToCome = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputSound,
+         "nor sound for pictures");
+  END_SET("sound and pictures leave in the order of their times")
+
   START_SET("video plays with and without hardware decoding")
     NSString *video = TestMediaWriteY4M(@"sphw", 320, 240, 30, 30);
     BOOL modes[2] = { YES, NO };
