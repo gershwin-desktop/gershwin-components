@@ -14,6 +14,7 @@ VERSION = 1.0
 libEnergyBackend_OBJC_FILES = \
 	../../Energy/EnergyBackend.m \
 	../../Energy/EnergyPMSet.m \
+	../../Energy/EnergyDisplaySleepFollower.m \
 	../../Energy/EnergyLidCloseOnce.m \
 	../../Energy/EnergyLidBackend.m
 
@@ -21,6 +22,7 @@ libEnergyBackend_HEADER_FILES_DIR = ../../Energy
 libEnergyBackend_HEADER_FILES = \
 	EnergyBackend.h \
 	EnergyPMSet.h \
+	EnergyDisplaySleepFollower.h \
 	EnergyLidCloseOnce.h \
 	EnergyLidBackend.h
 
@@ -40,3 +42,14 @@ libEnergyBackend_LIBRARIES_DEPEND_UPON += -ldbus-1
 endif
 
 include $(GNUSTEP_MAKEFILES)/library.make
+
+# EnergyDisplaySleepFollower's helper: powerd posts the display state with
+# notify(3), whose library brings in NextBSD's own libdispatch, so it is read
+# in a process of its own, never in one that runs GNUstep's libdispatch.
+ifeq ($(ENERGYBACKEND_UNAME_S),NextBSD)
+CTOOL_NAME = gershwin-display-status
+gershwin-display-status_C_FILES = ../../Energy/display-status.c
+gershwin-display-status_CFLAGS += -Wall -Wextra -Werror
+gershwin-display-status_TOOL_LIBS += -L/usr/lib/system -Wl,-rpath,/usr/lib/system -lnotify
+include $(GNUSTEP_MAKEFILES)/ctool.make
+endif

@@ -25,6 +25,8 @@
 #import "WindowMonitor.h"
 #import "MenuProfiler.h"
 #import "SystemActions.h"
+#import "EnergyPMSet.h"
+#import "EnergyDisplaySleepFollower.h"
 #import "ForceQuitPanel.h"
 #import "MediaKeyController.h"
 #import "MediaHub.h"
@@ -920,6 +922,12 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     
     // Call directly instead of using dispatch_async - the main queue might not process async blocks reliably
     [self registerDBusServiceWhenReady];
+
+    /* Where powerd decides when the display sleeps, the session has to
+       switch it; Menu runs for the whole session, so it does that. */
+    if ([EnergyPMSet isAvailable]) {
+        [[EnergyDisplaySleepFollower sharedFollower] start];
+    }
 
     // Deferred so the alert's modal loop does not hold up the rest of the launch
     [self performSelector:@selector(warnAboutWrongMenuInterfaceStyle)

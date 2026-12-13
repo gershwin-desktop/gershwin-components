@@ -186,7 +186,7 @@ Menu_LOCALIZED_RESOURCE_FILES = Localizable.strings
 # Libraries and frameworks - configured by configure script
 DBUS_LIBS = -ldbus-1
 Menu_TOOL_LIBS += $(DBUS_LIBS) -lXrandr -lX11
-Menu_GUI_LIBS += -L/System/Library/Libraries -lgnustep-gui -lgnustep-base -lobjc -ldispatch -lSoundBackend -lNetworkBackend
+Menu_GUI_LIBS += -L/System/Library/Libraries -lgnustep-gui -lgnustep-base -lobjc -ldispatch -lSoundBackend -lNetworkBackend -lEnergyBackend
 Menu_LDFLAGS += -Wl,--export-dynamic -L/System/Library/Libraries -Wl,-rpath,/System/Library/Libraries -Wl,--no-as-needed
 
 # Compiler flags - Force use of /System GNUstep and objc2 with ARC
@@ -230,7 +230,7 @@ endif
 ../Processes/ProcessInfo.m_FILE_FLAGS += -DGS_WITH_ARC=1
 ../Processes/ProcessHealth.m_FILE_FLAGS += -DGS_WITH_ARC=1
 
-ADDITIONAL_OBJCFLAGS += -I../Processes -I../Sound -I../Network -I../MediaRemote -I/System/Library/Headers/SoundBackend -I/System/Library/Headers/NetworkBackend
+ADDITIONAL_OBJCFLAGS += -I../Processes -I../Sound -I../Network -I../Energy -I../MediaRemote -I/System/Library/Headers/SoundBackend -I/System/Library/Headers/NetworkBackend -I/System/Library/Headers/EnergyBackend
 # --as-needed avoids unnecessary libm dependency (needed on FreeBSD)
 ADDITIONAL_LDFLAGS = $(shell ld --help 2>/dev/null | grep -q -- '--as-needed' && echo '-Wl,--as-needed' || echo '')
 AS_NEEDED_FLAG = $(shell ld --help 2>/dev/null | grep -q -- '--as-needed' && echo 'ADDITIONAL_LDFLAGS=-Wl,--as-needed' || echo '')
