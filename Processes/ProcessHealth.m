@@ -76,16 +76,16 @@ enum {
 NSString *ProcessStateDescription(unichar state)
 {
     switch (state) {
-        case 'R': return @"Running";
-        case 'S': return @"Sleeping";
-        case 'D': return @"Waiting for I/O";
-        case 'I': return @"Idle";
-        case 'T': return @"Stopped";
-        case 't': return @"Traced";
-        case 'W': return @"Paging";
-        case 'X': return @"Dead";
-        case 'Z': return @"Zombie";
-        case 'L': return @"Waiting for locks";
+        case 'R': return NSLocalizedString(@"Running", nil);
+        case 'S': return NSLocalizedString(@"Sleeping", nil);
+        case 'D': return NSLocalizedString(@"Waiting for I/O", nil);
+        case 'I': return NSLocalizedString(@"Idle", nil);
+        case 'T': return NSLocalizedString(@"Stopped", nil);
+        case 't': return NSLocalizedString(@"Traced", nil);
+        case 'W': return NSLocalizedString(@"Paging", nil);
+        case 'X': return NSLocalizedString(@"Dead", nil);
+        case 'Z': return NSLocalizedString(@"Zombie", nil);
+        case 'L': return NSLocalizedString(@"Waiting for locks", nil);
         default: break;
     }
     return [NSString stringWithFormat: @"%C", state];
@@ -620,13 +620,13 @@ static BOOL PHMemoryTrend(PHTrack *track, double *ratePerMinute,
     if (rate >= kLeakProblemRateKBPerMin || growth >= kLeakProblemGrowthKB) {
         level = ProcessHealthLevelProblem;
     }
-    NSString *label = [NSString stringWithFormat: @"Memory +%.1f MB/min",
+    NSString *label = [NSString stringWithFormat: NSLocalizedString(@"Memory +%.1f MB/min", nil),
                                 rate / 1024.0];
     NSString *explanation =
         [NSString stringWithFormat:
-            @"Resident memory grew by %@ over the last %@ (%.1f MB/min) and "
+            NSLocalizedString(@"Resident memory grew by %@ over the last %@ (%.1f MB/min) and "
              "never fell back. Memory that only ever grows is the usual sign "
-             "of a leak; quitting and reopening the program gives it back.",
+             "of a leak; quitting and reopening the program gives it back.", nil),
             ProcessFormatMemoryKB((long)growth),
             ProcessFormatDuration(window),
             rate / 1024.0];
@@ -648,14 +648,14 @@ static BOOL PHMemoryTrend(PHTrack *track, double *ratePerMinute,
     if (busy >= kBusyProblemSeconds || pegged >= kPeggedProblemSeconds) {
         level = ProcessHealthLevelProblem;
     }
-    NSString *label = [NSString stringWithFormat: @"CPU %.0f%% for %@",
+    NSString *label = [NSString stringWithFormat: NSLocalizedString(@"CPU %.0f%% for %@", nil),
                                 (double)track->cpu,
                                 ProcessFormatDuration(busy)];
     NSString *explanation =
         [NSString stringWithFormat:
-            @"Has been using at least %.0f%% of a processor core without a "
+            NSLocalizedString(@"Has been using at least %.0f%% of a processor core without a "
              "break for %@, currently %.0f%%. If the program has nothing to "
-             "compute, it is most likely spinning in a loop.",
+             "compute, it is most likely spinning in a loop.", nil),
             kBusyCPUPercent, ProcessFormatDuration(busy), (double)track->cpu];
     return [ProcessIssue issueWithLevel: level
                                    rank: kRankBusy
@@ -673,14 +673,14 @@ static BOOL PHMemoryTrend(PHTrack *track, double *ratePerMinute,
     ProcessHealthLevel level = (blocked >= kBlockedProblemSeconds)
                                    ? ProcessHealthLevelProblem
                                    : ProcessHealthLevelWatch;
-    NSString *label = [NSString stringWithFormat: @"Blocked on I/O %@",
+    NSString *label = [NSString stringWithFormat: NSLocalizedString(@"Blocked on I/O %@", nil),
                                 ProcessFormatDuration(blocked)];
     NSString *explanation =
         [NSString stringWithFormat:
-            @"Waiting uninterruptibly for %@, which normally means a disk or "
+            NSLocalizedString(@"Waiting uninterruptibly for %@, which normally means a disk or "
              "a network mount is not answering. A process in this state "
              "ignores every signal, so it cannot be quit until the wait ends; "
-             "check the storage it uses.",
+             "check the storage it uses.", nil),
             ProcessFormatDuration(blocked)];
     return [ProcessIssue issueWithLevel: level
                                    rank: kRankBlocked
@@ -695,11 +695,11 @@ static BOOL PHMemoryTrend(PHTrack *track, double *ratePerMinute,
     }
     return [ProcessIssue issueWithLevel: ProcessHealthLevelProblem
                                    rank: kRankZombie
-                                  label: @"Zombie"
+                                  label: NSLocalizedString(@"Zombie", nil)
                             explanation:
-        @"Has exited, but the program that started it never collected its "
+        NSLocalizedString(@"Has exited, but the program that started it never collected its "
          "exit status, so it keeps a slot in the process table. Killing it "
-         "has no effect: quitting its parent is what clears it."];
+         "has no effect: quitting its parent is what clears it.", nil)];
 }
 
 - (ProcessIssue *)_suspendedIssueForTrack:(PHTrack *)track
@@ -708,12 +708,12 @@ static BOOL PHMemoryTrend(PHTrack *track, double *ratePerMinute,
         return nil;
     }
     NSTimeInterval stopped = track->lastSeen - track->stoppedSince;
-    NSString *label = [NSString stringWithFormat: @"Suspended %@",
+    NSString *label = [NSString stringWithFormat: NSLocalizedString(@"Suspended %@", nil),
                                 ProcessFormatDuration(stopped)];
     NSString *explanation =
         [NSString stringWithFormat:
-            @"Stopped by a signal %@ ago and not running at all. It will do "
-             "nothing until it is resumed.",
+            NSLocalizedString(@"Stopped by a signal %@ ago and not running at all. It will do "
+             "nothing until it is resumed.", nil),
             ProcessFormatDuration(stopped)];
     return [ProcessIssue issueWithLevel: ProcessHealthLevelWatch
                                    rank: kRankSuspended
@@ -747,12 +747,12 @@ static BOOL PHMemoryTrend(PHTrack *track, double *ratePerMinute,
         last < first * kThreadMinFactor) {
         return nil;
     }
-    NSString *label = [NSString stringWithFormat: @"Threads +%.0f", last - first];
+    NSString *label = [NSString stringWithFormat: NSLocalizedString(@"Threads +%.0f", nil), last - first];
     NSString *explanation =
         [NSString stringWithFormat:
-            @"The thread count climbed from %.0f to %.0f over the last %@ and "
+            NSLocalizedString(@"The thread count climbed from %.0f to %.0f over the last %@ and "
              "never fell back, which points at threads that are started but "
-             "never joined.",
+             "never joined.", nil),
             first, last, ProcessFormatDuration(window)];
     return [ProcessIssue issueWithLevel: ProcessHealthLevelWatch
                                    rank: kRankThreads
@@ -767,14 +767,14 @@ static BOOL PHMemoryTrend(PHTrack *track, double *ratePerMinute,
     if (storm < kFaultStormSeconds) {
         return nil;
     }
-    NSString *label = [NSString stringWithFormat: @"Swapping %.0f/s",
+    NSString *label = [NSString stringWithFormat: NSLocalizedString(@"Swapping %.0f/s", nil),
                                 track->faultRate];
     NSString *explanation =
         [NSString stringWithFormat:
-            @"Fetching about %.0f memory pages a second back from disk, and "
+            NSLocalizedString(@"Fetching about %.0f memory pages a second back from disk, and "
              "has been doing so for %@. The machine is short of RAM; this "
              "process spends its time waiting for the disk rather than "
-             "working.",
+             "working.", nil),
             track->faultRate, ProcessFormatDuration(storm)];
     return [ProcessIssue issueWithLevel: ProcessHealthLevelWatch
                                    rank: kRankSwapping
@@ -791,12 +791,12 @@ static BOOL PHMemoryTrend(PHTrack *track, double *ratePerMinute,
     if (share < kLargeFootprintShare) {
         return nil;
     }
-    NSString *label = [NSString stringWithFormat: @"Large footprint %.0f%%",
+    NSString *label = [NSString stringWithFormat: NSLocalizedString(@"Large footprint %.0f%%", nil),
                                 share * 100.0];
     NSString *explanation =
         [NSString stringWithFormat:
-            @"Holds %@ of memory, %.0f%% of everything the machine has. That "
-             "is what the rest of the system has to do without.",
+            NSLocalizedString(@"Holds %@ of memory, %.0f%% of everything the machine has. That "
+             "is what the rest of the system has to do without.", nil),
             ProcessFormatMemoryKB(track->residentKB), share * 100.0];
     return [ProcessIssue issueWithLevel: ProcessHealthLevelWatch
                                    rank: kRankFootprint
