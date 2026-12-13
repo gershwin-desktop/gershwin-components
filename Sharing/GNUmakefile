@@ -36,9 +36,9 @@ include $(GNUSTEP_MAKEFILES)/bundle.make
 HELPER_SRC = sharing-helper.c
 HELPER_BIN = obj/sharing-helper
 
-$(HELPER_BIN): $(HELPER_SRC) sshd-x11.c sshd-x11.h
+$(HELPER_BIN): $(HELPER_SRC) sshd-x11.c sshd-x11.h nextbsd.c nextbsd.h
 	@mkdir -p obj
-	$(CC) -O2 -Wall -o $@ $(HELPER_SRC) sshd-x11.c
+	$(CC) -O2 -Wall -o $@ $(HELPER_SRC) sshd-x11.c nextbsd.c
 
 all:: $(HELPER_BIN)
 
