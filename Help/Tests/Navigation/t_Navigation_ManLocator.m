@@ -153,9 +153,7 @@ int main(void)
                                             section: @"1"
                                         searchPaths: @[] ] == nil,
          "empty search paths -> nil");
-
-    [a release];
-    [b release];
+    /* a and b are autoreleased; releasing them here freed them twice. */
   }
   END_SET("precedence")
 
