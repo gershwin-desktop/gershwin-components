@@ -68,6 +68,9 @@ static BOOL GWShouldSkipDirectory(NSString *name)
     NSMutableArray<NSString *> *_blockedHeaders;
     /* Missing headers only optional code uses (see -resolveMissing...). */
     NSMutableArray<NSString *> *_optionalUnresolvedHeaders;
+    // Resolved headers that only code that may not be built here uses: their
+    // packages are offered, but a build does not stop when they stay missing.
+    NSMutableSet<NSString *> *_optionalResolvedHeaders;
     /* Sources the makefiles list only under a condition (ifeq, ifdef...). */
     NSMutableSet *_optionalSources;
     /* YES when the makefiles could not be followed and the whole tree was
@@ -103,6 +106,7 @@ typedef NS_ENUM(NSInteger, GWPreflightConsent) {
         _unresolvedHeaders = [NSMutableArray array];
         _blockedHeaders = [NSMutableArray array];
         _optionalUnresolvedHeaders = [[NSMutableArray alloc] init];
+        _optionalResolvedHeaders = [[NSMutableSet alloc] init];
         _optionalSources = [[NSMutableSet alloc] init];
     }
     return self;
@@ -528,8 +532,25 @@ static NSInteger GWMakeConditionalStep(NSString *line)
                 continue;
             }
 
-            // Layer 3 (last resort): resolve via the package manager database.
+            // Code that may not be built here (listed under a make
+            // conditional, behind a macro nothing defines, or found by
+            // scanning the whole tree) only gets a package when the database
+            // knows the exact include name: a guess by file name alone
+            // (sys/in.h as in.h) would install something unrelated for code
+            // the compiler skips anyway.
+            BOOL maybeUnbuilt = optionalFile
+                || [self _isUncertainMatch:match ranges:lineRanges uncertains:uncertains];
             NSError *error = nil;
+            if (maybeUnbuilt && !quoted
+                && [[db packagesProvidingHeader:header distro:distro error:&error] count] == 0
+                && !error) {
+                if (![_optionalUnresolvedHeaders containsObject:header])
+                    [_optionalUnresolvedHeaders addObject:header];
+                [seen removeObject:header];
+                continue;
+            }
+
+            // Layer 3 (last resort): resolve via the package manager database.
             NSString *package = [db packageForHeader:header distro:distro error:&error];
             if (error) {
                 [self outputLine:[NSString stringWithFormat:
@@ -540,6 +561,13 @@ static NSInteger GWMakeConditionalStep(NSString *line)
                 packageByHeader[header] = package;
                 if (![_resolvedHeaders containsObject:header])
                     [_resolvedHeaders addObject:header];
+                // Optional until code that is built for sure needs it too.
+                if (maybeUnbuilt) {
+                    [_optionalResolvedHeaders addObject:header];
+                    [seen removeObject:header];
+                } else {
+                    [_optionalResolvedHeaders removeObject:header];
+                }
             } else {
                 // A quoted (project-local) include that we cannot resolve is
                 // the project's own concern, not an installable package, so it
@@ -555,9 +583,7 @@ static NSInteger GWMakeConditionalStep(NSString *line)
                 // conditional, behind a macro nothing defines, or found by
                 // scanning the whole tree) only gets a warning: the compiler
                 // decides whether it really needs the header.
-                if (optionalFile || [self _isUncertainMatch:match
-                                                     ranges:lineRanges
-                                                 uncertains:uncertains]) {
+                if (maybeUnbuilt) {
                     if (![_optionalUnresolvedHeaders containsObject:header])
                         [_optionalUnresolvedHeaders addObject:header];
                     [seen removeObject:header];
@@ -655,6 +681,14 @@ static NSInteger GWMakeConditionalStep(NSString *line)
     BOOL ok = YES;
     for (NSString *h in headers) {
         if (![db isHeaderInstalled:h distro:distro]) {
+            // Code that may not be built here decides for itself; the
+            // compiler reports it if it is built after all.
+            if ([_optionalResolvedHeaders containsObject:h]) {
+                [self outputLine:[NSString stringWithFormat:
+                    @"Preflight: %@ is still missing after install, but only "
+                    "code that may not be built here uses it", h]];
+                continue;
+            }
             [self outputLine:[NSString stringWithFormat:
                 @"Preflight: header still missing after install: %@", h]];
             ok = NO;

@@ -434,6 +434,43 @@ int main(void)
     [fm removeItemAtPath: root error: NULL];
   }
 
+  /* Code that may not be built here gets no package guessed from a file
+     name: <sys/in.h> in the #else of #ifndef WINS must not offer whatever
+     package ships some in.h. */
+  {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:
+      [NSString stringWithFormat: @"t_PreflightG-%d", (int)getpid()]];
+    [fm createDirectoryAtPath: root withIntermediateDirectories: YES
+                   attributes: nil error: NULL];
+    [@"#ifndef WINS\n#include <netinet/in.h>\n#else\n#include <sys/in.h>\n#endif\n"
+      writeToFile: [root stringByAppendingPathComponent: @"Socket.m"]
+      atomically: YES encoding: NSUTF8StringEncoding error: NULL];
+    NSString *makefile = [root stringByAppendingPathComponent: @"GNUmakefile"];
+    [@"App_OBJC_FILES = Socket.m\n" writeToFile: makefile
+      atomically: YES encoding: NSUTF8StringEncoding error: NULL];
+
+    GWBuildPreflight *pf = [[GWBuildPreflight alloc] initWithSourceRoot: root
+                                                          makefilePath: makefile];
+    GWHeaderDatabase *db = [GWHeaderDatabase sharedDatabase];
+    if (![db isOpen]) {
+      PASS(YES, "headers.db not readable; skipped the guessing case");
+    } else {
+      NSArray *packages = [pf resolveMissingPackagesInFiles: [pf collectSourceFiles]
+                                                   database: db
+                                                     distro: [db databaseDistroForCurrentOS]];
+      PASS([packages count] == 0,
+           "no package is guessed for an uncertain import (got %s)",
+           [[packages description] UTF8String]);
+      PASS([[pf optionalUnresolvedHeaders] containsObject: @"sys/in.h"],
+           "the uncertain import is reported as optional");
+      PASS(![[pf unresolvedHeaders] containsObject: @"sys/in.h"],
+           "the uncertain import does not stop the build");
+    }
+    [pf release];
+    [fm removeItemAtPath: root error: NULL];
+  }
+
   [arp release];
   return 0;
 }
