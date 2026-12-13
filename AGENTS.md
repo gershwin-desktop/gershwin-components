@@ -259,6 +259,10 @@ to the SYSTEM domain unless noted.
   defaults): `gmake`, then run `./obj/t_*`, headless.
 - `CrashReporter/Tests/`: `t_ReportText` (crash details text),
   `gnustep-tests --sequential .`, headless.
+- `fontconfig/Tests/check-generic-families.sh`: the generic families
+  (`sans-serif`, `serif`, `monospace`, unknown names) and the classic
+  PostScript names resolve to the desktop's faces with the repo's
+  `fonts.conf`: `sh Tests/check-generic-families.sh` in `fontconfig`.
 - `GlobalShortcuts/Tests/` (`t_GSKeyComboFormatting`, and
   `t_GSShortcutActions` for the action names the list shows) and
   `BootEnvironments/Tests/` (`t_BEBectlList`, reading `bectl list -H`):
