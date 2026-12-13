@@ -19,6 +19,11 @@
 // while audiod runs no mixer (no sound device at all)
 static NSString *const NextBSDAudiodRoutePath = @"/var/run/audiod.plist";
 
+// Asks SettingsHelper for the change in a process of its own, which keeps
+// NextBSD's Mach libraries and their libdispatch out of the settings app
+// (NextBSDSoundDevice.c). The makefile says where it is installed.
+static NSString *const NextBSDSoundDeviceTool = @SOUND_DEVICE_TOOL;
+
 @interface OSSBackend (NextBSDBackendInherited)
 - (void)playVolumeFeedback;
 @end
@@ -291,13 +296,29 @@ static NSString *const NextBSDAudiodRoutePath = @"/var/run/audiod.plist";
         return YES;
     }
 
-    const char *name = [device.identifier UTF8String];
-    int status = output ? NextBSDAudioSetOutput(name) : NextBSDAudioSetInput(name);
-    if (status != 0) {
-        NSString *what = output ? @"sound output" : @"sound input";
+    NSString *what = output ? @"sound output" : @"sound input";
+    NSString *problem = nil;
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    [task setLaunchPath:NextBSDSoundDeviceTool];
+    [task setArguments:@[output ? @"output" : @"input", device.identifier]];
+    @try {
+        [task launch];
+        [task waitUntilExit];
+        int status = [task terminationStatus];
+        if ([task terminationReason] != NSTaskTerminationReasonExit) {
+            problem = [NSString stringWithFormat:@"%@ was ended by a signal",
+                NextBSDSoundDeviceTool];
+        } else if (status != 0) {
+            problem = [NSString stringWithUTF8String:NextBSDAudioStatusString(status)];
+        }
+    } @catch (NSException *e) {
+        problem = [NSString stringWithFormat:@"cannot run %@: %@",
+            NextBSDSoundDeviceTool, [e reason]];
+    }
+    if (problem != nil) {
         [self reportErrorWithMessage:
-            [NSString stringWithFormat:@"Could not use \"%@\" for %@: %s.",
-                device.displayName, what, NextBSDAudioStatusString(status)]];
+            [NSString stringWithFormat:@"Could not use \"%@\" for %@: %@.",
+                device.displayName, what, problem]];
         // the lists show the device audiod really uses again
         [self refresh];
         return NO;

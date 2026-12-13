@@ -16,62 +16,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include <mach/mach.h>
-#include <servers/bootstrap.h>
 #include <virtual_oss.h>
-
-#include "nbsettingshelperUser.h"
-
-static int
-NextBSDAudioSetSound(const char *name, int output)
-{
-  mach_port_t port = MACH_PORT_NULL;
-  NBSHAuthForm form;
-  NBSHSoundDevice device;
-  kern_return_t kr;
-  int status = NBSH_ERR_FAILED;
-
-  if (strlen(name) >= sizeof(device))
-    {
-      return NBSH_ERR_INVALID;
-    }
-  /* launchd holds the port from boot and starts the helper on demand */
-  if (bootstrap_look_up(bootstrap_port, NBSH_SERVICE_NAME, &port)
-      != KERN_SUCCESS)
-    {
-      return NextBSDAudioHelperUnavailable;
-    }
-  /* the helper takes an all-zero form for now */
-  memset(form, 0, sizeof(form));
-  memset(device, 0, sizeof(device));
-  strlcpy(device, name, sizeof(device));
-  if (output)
-    {
-      kr = nbsh_set_sound_output(port, form, device, &status);
-    }
-  else
-    {
-      kr = nbsh_set_sound_input(port, form, device, &status);
-    }
-  (void)mach_port_deallocate(mach_task_self(), port);
-  if (kr != KERN_SUCCESS)
-    {
-      return NextBSDAudioHelperUnavailable;
-    }
-  return status;
-}
-
-int
-NextBSDAudioSetOutput(const char *name)
-{
-  return NextBSDAudioSetSound(name, 1);
-}
-
-int
-NextBSDAudioSetInput(const char *name)
-{
-  return NextBSDAudioSetSound(name, 0);
-}
 
 const char *
 NextBSDAudioStatusString(int status)
