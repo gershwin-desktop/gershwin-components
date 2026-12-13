@@ -73,9 +73,10 @@ int main(void)
   PASS(AboutCPUInfoSerial(@"processor\t: 0\nmodel name\t: Intel\n") == nil,
        "an x86 cpuinfo has no serial");
   PASS_EQUAL(AboutUsableSerial(@"PF2ABCDE\n"), @"PF2ABCDE", "a real serial number");
-  PASS(AboutUsableSerial(@"To Be Filled By O.E.M.") == nil, "a board maker's placeholder");
-  PASS(AboutUsableSerial(@"System Serial Number") == nil, "another placeholder");
-  PASS(AboutUsableSerial(@"0000000000000000") == nil, "all zeros");
+  PASS_EQUAL(AboutUsableSerial(@"To Be Filled By O.E.M.\n"), @"To Be Filled By O.E.M.",
+             "a board maker's placeholder is shown as it is");
+  PASS_EQUAL(AboutUsableSerial(@"0000000000000000"), @"0000000000000000",
+             "all zeros are shown as they are");
   PASS(AboutUsableSerial(@"") == nil, "nothing");
   END_SET("the serial number")
 

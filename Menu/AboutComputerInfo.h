@@ -24,8 +24,8 @@ NSString *AboutCPUInfoModelName(NSString *cpuinfo);
 /* The "Serial" line of /proc/cpuinfo (Raspberry Pi), or nil. */
 NSString *AboutCPUInfoSerial(NSString *cpuinfo);
 
-/* The serial number as given, or nil for the placeholders firmware ships
- * with ("To Be Filled By O.E.M.", "System Serial Number", all zeros). */
+/* The serial number as the firmware gives it, placeholders such as
+ * "To Be Filled By O.E.M." included, or nil when there is none. */
 NSString *AboutUsableSerial(NSString *serial);
 
 /* A system-on-chip name ("Broadcom BCM2712") from a device tree's

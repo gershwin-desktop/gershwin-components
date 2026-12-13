@@ -88,23 +88,8 @@ NSString *AboutCPUInfoSerial(NSString *cpuinfo)
 
 NSString *AboutUsableSerial(NSString *serial)
 {
-    NSString *value = Trimmed(serial);
-    if (value == nil) {
-        return nil;
-    }
-    NSString *lower = [value lowercaseString];
-    for (NSString *placeholder in @[@"to be filled", @"system serial", @"default string",
-                                    @"not specified", @"not applicable", @"none",
-                                    @"chassis serial", @"o.e.m."]) {
-        if ([lower rangeOfString:placeholder].location != NSNotFound) {
-            return nil;
-        }
-    }
-    NSCharacterSet *filler = [NSCharacterSet characterSetWithCharactersInString:@"0Ff-. "];
-    if ([[value stringByTrimmingCharactersInSet:filler] length] == 0) {
-        return nil;
-    }
-    return value;
+    /* Placeholders stay as they are: they tell what the maker filled in. */
+    return Trimmed(serial);
 }
 
 static NSString *VendorForCompatiblePrefix(NSString *prefix)
