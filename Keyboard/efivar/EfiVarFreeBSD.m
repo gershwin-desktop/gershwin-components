@@ -52,6 +52,14 @@
                        EFIVAR_PATH];
     }
 
+  // NextBSD compiles as FreeBSD, but efirt is part of its kernel and the
+  // kld command-line tools are gone, so there is nothing to load there.
+  if (access("/bin/nextbsd-version", F_OK) == 0)
+    {
+      return @"UEFI runtime services not available "
+             @"(efirt is part of the NextBSD kernel; no UEFI runtime was found)";
+    }
+
   // Try to load the efirt kernel module
   int rc = system("kldload efirt 2>/dev/null");
   if (rc != 0)
