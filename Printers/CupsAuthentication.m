@@ -49,7 +49,8 @@ static const char *AskPassword(const char *prompt, http_t *http, const char *met
         prompt:@"Enter your password to change printer settings."];
     const char *result = NULL;
     if (answer != nil && [answer lengthOfBytesUsingEncoding:NSUTF8StringEncoding] < sizeof(password)) {
-        strlcpy(password, [answer UTF8String], sizeof(password));
+        /* snprintf, not strlcpy: glibc before 2.38 does not declare it. */
+        snprintf(password, sizeof(password), "%s", [answer UTF8String]);
         result = password;
     }
     [pool release];
