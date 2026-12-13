@@ -42,6 +42,9 @@ t_BatteryRefresh_OBJCFLAGS += -I../../../Energy
 t_BatteryRefresh_TOOL_LIBS += -ldispatch
 t_BatteryRefresh_OBJC_FILES += ../../../Energy/EnergyLidCloseOnce.m ../../../Energy/EnergyLidBackend.m
 ../../../Energy/EnergyLidBackend.m_FILE_FLAGS += $(ARCFLAGS)
+# The extra asks pmset whether the computer can sleep (EnergyPMSet).
+t_BatteryRefresh_OBJC_FILES += ../../../Energy/EnergyPMSet.m
+../../../Energy/EnergyPMSet.m_FILE_FLAGS += $(ARCFLAGS)
 ifeq ($(LIDBACKEND_UNAME_S),Linux)
 t_BatteryRefresh_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
 t_BatteryRefresh_TOOL_LIBS += -ldbus-1
@@ -147,6 +150,7 @@ t_BatteryLidMenuItem_OBJC_FILES = t_BatteryLidMenuItem.m \
 ../../MenuExtras/BatteryExtra/BatteryExtra.m_FILE_FLAGS += $(ARCFLAGS)
 t_BatteryLidMenuItem_TOOL_LIBS += -lgnustep-gui
 t_BatteryLidMenuItem_OBJC_FILES += ../../../Energy/CPUGovernorBackend.m
+t_BatteryLidMenuItem_OBJC_FILES += ../../../Energy/EnergyPMSet.m
 t_BatteryLidMenuItem_OBJCFLAGS += -I../../../Energy
 t_BatteryLidMenuItem_TOOL_LIBS += -ldispatch
 ifeq ($(LIDBACKEND_UNAME_S),Linux)
