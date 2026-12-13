@@ -258,34 +258,34 @@ static const float SP_HEADER_PADDING = 4.0;
     NSMenuItem *appItem = [[NSMenuItem alloc] initWithTitle:appName action:NULL keyEquivalent:@""];
     NSMenu *appMenu = [[NSMenu alloc] initWithTitle:appName];
 
-    [appMenu addItemWithTitle:[NSString stringWithFormat:@"About %@", appName]
+    [appMenu addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"About %@", nil), appName]
                        action:@selector(showAbout:)
                 keyEquivalent:@""];
 
     [appMenu addItem:[NSMenuItem separatorItem]];
 
-    [appMenu addItemWithTitle:@"Services"
+    [appMenu addItemWithTitle:NSLocalizedString(@"Services", nil)
                        action:NULL
                 keyEquivalent:@""];
-    NSMenu *servicesMenu = [[NSMenu alloc] initWithTitle:@"Services"];
+    NSMenu *servicesMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Services", nil)];
     [[appMenu itemAtIndex:[appMenu numberOfItems] - 1] setSubmenu:servicesMenu];
     [NSApp setServicesMenu:servicesMenu];
 
     [appMenu addItem:[NSMenuItem separatorItem]];
 
-    [appMenu addItemWithTitle:[NSString stringWithFormat:@"Hide %@", appName]
+    [appMenu addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Hide %@", nil), appName]
                        action:@selector(hide:)
                 keyEquivalent:@"h"];
-    [appMenu addItemWithTitle:@"Hide Others"
+    [appMenu addItemWithTitle:NSLocalizedString(@"Hide Others", nil)
                        action:@selector(hideOtherApplications:)
                 keyEquivalent:@""];
-    [appMenu addItemWithTitle:@"Show All"
+    [appMenu addItemWithTitle:NSLocalizedString(@"Show All", nil)
                        action:@selector(unhideAllApplications:)
                 keyEquivalent:@""];
 
     [appMenu addItem:[NSMenuItem separatorItem]];
 
-    [appMenu addItemWithTitle:[NSString stringWithFormat:@"Quit %@", appName]
+    [appMenu addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Quit %@", nil), appName]
                        action:@selector(terminate:)
                 keyEquivalent:@"q"];
 
@@ -293,22 +293,22 @@ static const float SP_HEADER_PADDING = 4.0;
     [mainMenu addItem:appItem];
 
     // ---- Edit menu ----
-    NSMenuItem *editItem = [[NSMenuItem alloc] initWithTitle:@"Edit" action:NULL keyEquivalent:@""];
-    NSMenu *editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
+    NSMenuItem *editItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Edit", nil) action:NULL keyEquivalent:@""];
+    NSMenu *editMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Edit", nil)];
 
-    [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
-    [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Copy", nil) action:@selector(copy:) keyEquivalent:@"c"];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Select All", nil) action:@selector(selectAll:) keyEquivalent:@"a"];
 
     [editItem setSubmenu:editMenu];
     [mainMenu addItem:editItem];
 
     // ---- Window menu ----
-    NSMenuItem *windowItem = [[NSMenuItem alloc] initWithTitle:@"Window" action:NULL keyEquivalent:@""];
-    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
+    NSMenuItem *windowItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Window", nil) action:NULL keyEquivalent:@""];
+    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Window", nil)];
 
-    [windowMenu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
-    [windowMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
-    [windowMenu addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Minimize", nil) action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Zoom", nil) action:@selector(performZoom:) keyEquivalent:@""];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Close", nil) action:@selector(performClose:) keyEquivalent:@"w"];
 
     [windowItem setSubmenu:windowMenu];
     [mainMenu addItem:windowItem];
@@ -381,7 +381,7 @@ static const float SP_HEADER_PADDING = 4.0;
      * release it a second time: on quit NSApplication closes every window and
      * the app crashed draining its autorelease pool. */
     [_window setReleasedWhenClosed:NO];
-    [_window setTitle:@"System Profiler"];
+    [_window setTitle:NSLocalizedString(@"System Profiler", nil)];
     [_window setMinSize:NSMakeSize(SP_WINDOW_WIDTH * 0.6, SP_WINDOW_HEIGHT * 0.6)];
     [_window setDelegate:(id)self];
 
@@ -543,11 +543,30 @@ static const float SP_HEADER_PADDING = 4.0;
     return [[(SPDataItem *)item children] objectAtIndex:(NSUInteger)index];
 }
 
+/* SystemInfo builds its key/value pairs in English and compares some of
+   the values, so the text is translated only where it is shown.  Leading
+   spaces (used for indentation) are kept. */
+static NSString *SPLocalizedDisplay(id s)
+{
+    if (![s isKindOfClass:[NSString class]] || [s length] == 0)
+        return s;
+    NSUInteger i = 0, n = [s length];
+    while (i < n && [s characterAtIndex:i] == ' ')
+        i++;
+    NSString *body = [s substringFromIndex:i];
+    NSString *loc = [[NSBundle mainBundle] localizedStringForKey:body
+                                                           value:body
+                                                           table:nil];
+    if (loc == body || [loc isEqualToString:body])
+        return s;
+    return [[s substringToIndex:i] stringByAppendingString:loc];
+}
+
 - (id)outlineView:(NSOutlineView *)outlineView objectValueForTableColumn:(NSTableColumn *)tableColumn byItem:(id)item
 {
     (void)outlineView;
     (void)tableColumn;
-    return [(SPDataItem *)item title];
+    return SPLocalizedDisplay([(SPDataItem *)item title]);
 }
 
 #pragma mark - NSOutlineViewDelegate
@@ -571,8 +590,8 @@ static const float SP_HEADER_PADDING = 4.0;
     NSMutableArray *values = [NSMutableArray array];
     for (NSArray *pair in pairs) {
         if ([pair count] >= 2) {
-            [keys addObject:[pair objectAtIndex:0]];
-            [values addObject:[pair objectAtIndex:1]];
+            [keys addObject:SPLocalizedDisplay([pair objectAtIndex:0])];
+            [values addObject:SPLocalizedDisplay([pair objectAtIndex:1])];
         }
     }
     _currentKeys = keys;
@@ -598,21 +617,21 @@ static const float SP_HEADER_PADDING = 4.0;
 - (NSString *)_emptyHintForCategory:(NSString *)title
 {
     NSDictionary *hints = @{
-        @"Storage": @"No disks were found.",
-        @"Filesystems": @"No mounted filesystems were found.",
-        @"PCI / Hardware": @"No PCI devices were found.",
-        @"USB": @"No USB devices were found.",
-        @"Displays": @"No displays were found.",
-        @"Energy": @"No power sources were found.",
-        @"Bluetooth": @"No Bluetooth controllers were found.",
-        @"Network": @"No network interfaces were found.",
-        @"Audio": @"No sound devices were found.",
-        @"Kernel Extensions": @"No loaded kernel modules were found.",
-        @"Input": @"No keyboards or pointing devices were found."
+        @"Storage": NSLocalizedString(@"No disks were found.", nil),
+        @"Filesystems": NSLocalizedString(@"No mounted filesystems were found.", nil),
+        @"PCI / Hardware": NSLocalizedString(@"No PCI devices were found.", nil),
+        @"USB": NSLocalizedString(@"No USB devices were found.", nil),
+        @"Displays": NSLocalizedString(@"No displays were found.", nil),
+        @"Energy": NSLocalizedString(@"No power sources were found.", nil),
+        @"Bluetooth": NSLocalizedString(@"No Bluetooth controllers were found.", nil),
+        @"Network": NSLocalizedString(@"No network interfaces were found.", nil),
+        @"Audio": NSLocalizedString(@"No sound devices were found.", nil),
+        @"Kernel Extensions": NSLocalizedString(@"No loaded kernel modules were found.", nil),
+        @"Input": NSLocalizedString(@"No keyboards or pointing devices were found.", nil)
     };
     NSString *hint = [hints objectForKey:title];
     if (hint == nil) {
-        hint = @"No information was found.";
+        hint = NSLocalizedString(@"No information was found.", nil);
     }
     return hint;
 }

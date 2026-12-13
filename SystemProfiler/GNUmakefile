@@ -38,6 +38,9 @@ main.m_FILE_FLAGS += -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
 
 ADDITIONAL_OBJCFLAGS += -Wno-import
 
+SystemProfiler_LANGUAGES = English Japanese
+SystemProfiler_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 before-install::
