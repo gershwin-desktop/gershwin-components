@@ -13,12 +13,14 @@ VERSION = 1.0
 # -lCPUGovernorBackend for the governor submenu).
 libEnergyBackend_OBJC_FILES = \
 	../../Energy/EnergyBackend.m \
+	../../Energy/EnergyPMSet.m \
 	../../Energy/EnergyLidCloseOnce.m \
 	../../Energy/EnergyLidBackend.m
 
 libEnergyBackend_HEADER_FILES_DIR = ../../Energy
 libEnergyBackend_HEADER_FILES = \
 	EnergyBackend.h \
+	EnergyPMSet.h \
 	EnergyLidCloseOnce.h \
 	EnergyLidBackend.h
 

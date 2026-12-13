@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  t_EnergyBackend
+TEST_TOOL_NAME =  t_EnergyBackend t_EnergyPMSet
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
@@ -22,6 +22,7 @@ ADDITIONAL_OBJCCFLAGS += -Wno-deprecated
 
 
 t_EnergyBackend_OBJC_FILES=t_EnergyBackend.m
+t_EnergyPMSet_OBJC_FILES=t_EnergyPMSet.m
 
 -include GNUmakefile.preamble
 -include make-check.mak

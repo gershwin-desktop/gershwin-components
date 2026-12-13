@@ -9,6 +9,7 @@
 #import "MouseBackend.h"
 #import "MousePreferences.h"
 #import "EnergyBackend.h"
+#import "EnergyPMSet.h"
 #import "CPUGovernorBackend.h"
 #import "ProfileApplier.h"
 
@@ -256,6 +257,12 @@ static PointerDeviceKind KindForSetting(NSDictionary *values, NSString *setting,
     id v;
     if (![self scalar:@"screenBlank" in:values into:&v]) {
         return NO;
+    }
+    /* powerd keeps displaysleep itself, for every user and across
+       restarts; a per-user copy pushed at login would only ask for the
+       administrator password whenever two users differ. */
+    if ([EnergyPMSet isAvailable]) {
+        return YES;
     }
     NSArray *choices = [EnergyBackend screenBlankChoices];
     int index = [v intValue];
