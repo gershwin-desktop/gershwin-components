@@ -46,9 +46,15 @@ static BOOL envIs(pam_handle_t *pamh, const char *name, const char *expected)
     return value != NULL && strcmp(value, expected) == 0;
 }
 
+/* gnustep-2.0 makes short @"" literals tagged objects: one long literal
+   keeps the constant string section the runtime links against. */
+static NSString *const suiteName = @"local login on seat0";
+
 int main(void)
 {
     NSAutoreleasePool *arp = [NSAutoreleasePool new];
+
+    NSLog(@"%@", suiteName);
 
     PASS(LWVirtualTerminalFromActiveName(@"tty7\n") == 7, "tty7 is terminal 7");
     PASS(LWVirtualTerminalFromActiveName(@"tty1") == 1, "tty1 is terminal 1");
