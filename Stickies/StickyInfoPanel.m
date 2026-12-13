@@ -50,7 +50,7 @@ static NSTextField *InfoLabel(NSString *text, NSTextAlignment alignment)
         return nil;
     }
     NSArray *titles = [NSArray arrayWithObjects:
-        @"Created:", @"Modified:", @"Color:", @"Characters:", nil];
+        NSLocalizedString(@"Created:", nil), NSLocalizedString(@"Modified:", nil), NSLocalizedString(@"Color:", nil), NSLocalizedString(@"Characters:", nil), nil];
     NSUInteger rows = [titles count];
     CGFloat width = kSideMargin + kLabelWidth + kLabelGap + kValueWidth + kSideMargin;
     CGFloat height = kTopMargin + rows * kRowHeight + (rows - 1) * kRowGap + kBottomMargin;
@@ -60,7 +60,7 @@ static NSTextField *InfoLabel(NSString *text, NSTextAlignment alignment)
                                                  | NSUtilityWindowMask
                                          backing:NSBackingStoreBuffered
                                            defer:YES];
-    [panel setTitle:@"Note Info"];
+    [panel setTitle:NSLocalizedString(@"Note Info", nil)];
     [panel setFloatingPanel:YES];
     /* The note keeps the keyboard, so typing and the Note menu still go
      * to it while the panel is open. */

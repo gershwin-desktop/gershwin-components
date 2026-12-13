@@ -1,0 +1,135 @@
+/* ./TDMainWindowController.m:146 */
+"Todo" = "Todo";
+
+/* ./TDMainWindowController.m:154, ./TDAppDelegate.m:57 */
+"Sync Now" = "\U4ECA\U3059\U3050\U540C\U671F";
+
+/* ./TDMainWindowController.m:168 */
+"Not synced yet" = "\U307E\U3060\U540C\U671F\U3057\U3066\U3044\U307E\U305B\U3093";
+
+/* ./TDMainWindowController.m:199 */
+"New list" = "\U65B0\U898F\U30EA\U30B9\U30C8";
+
+/* ./TDMainWindowController.m:205 */
+"Add List" = "\U30EA\U30B9\U30C8\U3092\U8FFD\U52A0";
+
+/* ./TDMainWindowController.m:292 */
+"Select a task to see its notes." = "\U30BF\U30B9\U30AF\U3092\U9078\U629E\U3059\U308B\U3068\U3001\U30E1\U30E2\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./TDMainWindowController.m:302 */
+"New task, e.g. Buy milk !important @2026-10-01" = "\U65B0\U898F\U30BF\U30B9\U30AF\UFF08\U4F8B: \U725B\U4E73\U3092\U8CB7\U3046 !important @2026-10-01\UFF09";
+
+/* ./TDMainWindowController.m:308 */
+"Add Task" = "\U30BF\U30B9\U30AF\U3092\U8FFD\U52A0";
+
+/* ./TDMainWindowController.m:316 */
+"Add Subtask" = "\U30B5\U30D6\U30BF\U30B9\U30AF\U3092\U8FFD\U52A0";
+
+/* ./TDMainWindowController.m:466 */
+"No lists yet. Type a name below and click Add List." = "\U30EA\U30B9\U30C8\U306F\U307E\U3060\U3042\U308A\U307E\U305B\U3093\U3002\U4E0B\U306B\U540D\U524D\U3092\U5165\U529B\U3057\U3066\U3001\U201C\U30EA\U30B9\U30C8\U3092\U8FFD\U52A0\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./TDMainWindowController.m:470 */
+"Select a list to see its tasks." = "\U30EA\U30B9\U30C8\U3092\U9078\U629E\U3059\U308B\U3068\U3001\U30BF\U30B9\U30AF\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./TDMainWindowController.m:474 */
+"No tasks yet. Type a task below and click Add Task." = "\U30BF\U30B9\U30AF\U306F\U307E\U3060\U3042\U308A\U307E\U305B\U3093\U3002\U4E0B\U306B\U30BF\U30B9\U30AF\U3092\U5165\U529B\U3057\U3066\U3001\U201C\U30BF\U30B9\U30AF\U3092\U8FFD\U52A0\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./TDMainWindowController.m:667 */
+"Synced at %@" = "%@\U306B\U540C\U671F\U3057\U307E\U3057\U305F";
+
+/* ./TDMainWindowController.m:675 */
+"Saved on this computer only. Set up syncing in Preferences." = "\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306B\U306E\U307F\U4FDD\U5B58\U3055\U308C\U3066\U3044\U307E\U3059\U3002\U540C\U671F\U306F\U74B0\U5883\U8A2D\U5B9A\U3067\U8A2D\U5B9A\U3067\U304D\U307E\U3059\U3002";
+
+/* ./TDMainWindowController.m:679 */
+"Could not sync (%@). Changes are saved on this computer." = "\U540C\U671F\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\UFF08%@\UFF09\U3002\U5909\U66F4\U306F\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306B\U4FDD\U5B58\U3055\U308C\U3066\U3044\U307E\U3059\U3002";
+
+/* ./TDStore.m:303 */
+"Set a gist ID and a GitHub personal access token in Preferences first." = "\U5148\U306B\U74B0\U5883\U8A2D\U5B9A\U3067gist\U306EID\U3068GitHub\U306E\U500B\U4EBA\U7528\U30A2\U30AF\U30BB\U30B9\U30C8\U30FC\U30AF\U30F3\U3092\U8A2D\U5B9A\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./TDPreferencesWindowController.m:97 */
+"To keep your lists the same on several computers, Todo can save them in a gist on GitHub. Enter the gist and an access token that may change it." = "\U8907\U6570\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U3067\U30EA\U30B9\U30C8\U3092\U540C\U3058\U306B\U4FDD\U3064\U305F\U3081\U306B\U3001Todo\U306F\U30EA\U30B9\U30C8\U3092GitHub\U306Egist\U306B\U4FDD\U5B58\U3067\U304D\U307E\U3059\U3002gist\U3068\U3001\U305D\U308C\U3092\U5909\U66F4\U3067\U304D\U308B\U30A2\U30AF\U30BB\U30B9\U30C8\U30FC\U30AF\U30F3\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./TDPreferencesWindowController.m:100 */
+"Gist ID:" = "gist ID:";
+
+/* ./TDPreferencesWindowController.m:101 */
+"Access Token:" = "\U30A2\U30AF\U30BB\U30B9\U30C8\U30FC\U30AF\U30F3:";
+
+/* ./TDPreferencesWindowController.m:111 */
+"The gist ID is the last part of the gist's web address. The token is kept with your other Todo preferences." = "gist ID\U306F\U3001gist\U306EWeb\U30A2\U30C9\U30EC\U30B9\U306E\U6700\U5F8C\U306E\U90E8\U5206\U3067\U3059\U3002\U30C8\U30FC\U30AF\U30F3\U306FTodo\U306E\U307B\U304B\U306E\U74B0\U5883\U8A2D\U5B9A\U3068\U4E00\U7DD2\U306B\U4FDD\U5B58\U3055\U308C\U307E\U3059\U3002";
+
+/* ./TDPreferencesWindowController.m:126 */
+"Todo Preferences" = "Todo\U74B0\U5883\U8A2D\U5B9A";
+
+/* ./TDPreferencesWindowController.m:155 */
+"Save" = "\U4FDD\U5B58";
+
+/* ./TDPreferencesWindowController.m:159 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./TDAppDelegate.m:34, ./TDAppDelegate.m:59 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./TDAppDelegate.m:35, ./TDAppDelegate.m:65 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./TDAppDelegate.m:36, ./TDAppDelegate.m:70 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./TDAppDelegate.m:39 */
+"About Todo" = "Todo\U306B\U3064\U3044\U3066";
+
+/* ./TDAppDelegate.m:42 */
+"Preferences..." = "\U74B0\U5883\U8A2D\U5B9A\U2026";
+
+/* ./TDAppDelegate.m:45 */
+"Hide Todo" = "Todo\U3092\U96A0\U3059";
+
+/* ./TDAppDelegate.m:46 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./TDAppDelegate.m:47 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./TDAppDelegate.m:49 */
+"Quit Todo" = "Todo\U3092\U7D42\U4E86";
+
+/* ./TDAppDelegate.m:52 */
+"New Task" = "\U65B0\U898F\U30BF\U30B9\U30AF";
+
+/* ./TDAppDelegate.m:54 */
+"New List" = "\U65B0\U898F\U30EA\U30B9\U30C8";
+
+/* ./TDAppDelegate.m:61 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./TDAppDelegate.m:62 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./TDAppDelegate.m:63 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./TDAppDelegate.m:64 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./TDAppDelegate.m:67 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./TDAppDelegate.m:68 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./TDAppDelegate.m:69 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./TDGistClient.m:75 */
+"No response fetching the gist" = "gist\U306E\U53D6\U5F97\U4E2D\U306B\U5FDC\U7B54\U304C\U3042\U308A\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./TDGistClient.m:85 */
+"GitHub returned HTTP %ld fetching the gist" = "gist\U306E\U53D6\U5F97\U4E2D\U306BGitHub\U304CHTTP %ld\U3092\U8FD4\U3057\U307E\U3057\U305F";
+
+/* ./TDGistClient.m:96 */
+"Gist response was not a JSON object" = "gist\U306E\U5FDC\U7B54\U304CJSON\U30AA\U30D6\U30B8\U30A7\U30AF\U30C8\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./TDGistClient.m:158 */
+"GitHub returned HTTP %ld updating the gist" = "gist\U306E\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U4E2D\U306BGitHub\U304CHTTP %ld\U3092\U8FD4\U3057\U307E\U3057\U305F";
+

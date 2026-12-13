@@ -34,6 +34,9 @@ Stickies_RESOURCE_FILES = \
 
 ADDITIONAL_GUI_LIBS += -lX11
 
+Stickies_LANGUAGES = English Japanese
+Stickies_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 before-install::

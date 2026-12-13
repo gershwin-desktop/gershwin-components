@@ -72,7 +72,7 @@ TDError(NSInteger code, NSString *message)
     {
       if (error != NULL)
         {
-          *error = (connError != nil) ? connError : TDError(-1, @"No response fetching the gist");
+          *error = (connError != nil) ? connError : TDError(-1, NSLocalizedString(@"No response fetching the gist", nil));
         }
       return nil;
     }
@@ -82,7 +82,7 @@ TDError(NSInteger code, NSString *message)
       if (error != NULL)
         {
           NSString *msg = [NSString stringWithFormat:
-            @"GitHub returned HTTP %ld fetching the gist", (long)[response statusCode]];
+            NSLocalizedString(@"GitHub returned HTTP %ld fetching the gist", nil), (long)[response statusCode]];
           *error = TDError([response statusCode], msg);
         }
       return nil;
@@ -93,7 +93,7 @@ TDError(NSInteger code, NSString *message)
     {
       if (error != NULL && *error == nil)
         {
-          *error = TDError(-2, @"Gist response was not a JSON object");
+          *error = TDError(-2, NSLocalizedString(@"Gist response was not a JSON object", nil));
         }
       return nil;
     }
@@ -155,7 +155,7 @@ TDError(NSInteger code, NSString *message)
       if (error != NULL)
         {
           NSString *msg = [NSString stringWithFormat:
-            @"GitHub returned HTTP %ld updating the gist", (long)[response statusCode]];
+            NSLocalizedString(@"GitHub returned HTTP %ld updating the gist", nil), (long)[response statusCode]];
           *error = (connError != nil) ? connError : TDError([response statusCode], msg);
         }
       return NO;

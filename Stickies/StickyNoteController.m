@@ -36,7 +36,7 @@
     self = [super init];
     if (self) {
         self.noteColor = aColor ? aColor : [NSColor yellowColor];
-        self.noteFont = aFont ? aFont : [NSFont fontWithName:@"Helvetica" size:14.0];
+        self.noteFont = aFont ? aFont : [NSFont userFontOfSize:14.0];
         self.noteFrame = aFrame;
         self.floatOnTop = aFloatOnTop;
         self.translucent = aTranslucent;
@@ -89,7 +89,7 @@
                     backing:NSBackingStoreBuffered
                       defer:NO];
     [noteWindow setDelegate:self];
-    [noteWindow setTitle:@"Sticky Note"];
+    [noteWindow setTitle:NSLocalizedString(@"Sticky Note", nil)];
 
     noteView = [[StickyNoteView alloc] initWithFrame:NSMakeRect(0, 0, winRect.size.width, winRect.size.height)];
     [noteView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];

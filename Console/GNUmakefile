@@ -38,6 +38,9 @@ Console_LDFLAGS = -lgnustep-base -lgnustep-gui -Wl,--disable-new-dtags -Wl,-rpat
 
 ADDITIONAL_OBJCFLAGS += -Wno-import
 
+Console_LANGUAGES = English Japanese
+Console_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 before-install::

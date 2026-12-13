@@ -143,7 +143,7 @@ static const CGFloat TDNotesH = 70.0;
    * and the app would crash when it terminates after the last window
    * closes, or on Quit. */
   [_window setReleasedWhenClosed: NO];
-  [_window setTitle: @"Todo"];
+  [_window setTitle: NSLocalizedString(@"Todo", nil)];
   [_window setMinSize: NSMakeSize(620.0, 380.0)];
 
   content = [[[TDMainContentView alloc] initWithOwner: self] autorelease];
@@ -151,7 +151,7 @@ static const CGFloat TDNotesH = 70.0;
 
   /* Toolbar: sync button and the result of the last sync */
   _syncButton = [[NSButton alloc] initWithFrame: NSZeroRect];
-  [_syncButton setTitle: @"Sync Now"];
+  [_syncButton setTitle: NSLocalizedString(@"Sync Now", nil)];
   [_syncButton setBezelStyle: NSRoundedBezelStyle];
   [_syncButton setTarget: self];
   [_syncButton setAction: @selector(syncNow:)];
@@ -165,7 +165,7 @@ static const CGFloat TDNotesH = 70.0;
   [_statusLabel setAlignment: NSRightTextAlignment];
   [_statusLabel setFont: [NSFont systemFontOfSize: 11.0]];
   [_statusLabel setTextColor: [NSColor darkGrayColor]];
-  [_statusLabel setStringValue: @"Not synced yet"];
+  [_statusLabel setStringValue: NSLocalizedString(@"Not synced yet", nil)];
   [content addSubview: _statusLabel];
 
   /* Sidebar: wood table of lists, plus an add-list row */
@@ -196,13 +196,13 @@ static const CGFloat TDNotesH = 70.0;
   _sidebarScroll = sidebarScroll;
 
   _newListField = [[NSTextField alloc] initWithFrame: NSZeroRect];
-  [_newListField setPlaceholderString: @"New list"];
+  [_newListField setPlaceholderString: NSLocalizedString(@"New list", nil)];
   [_newListField setTarget: self];
   [_newListField setAction: @selector(addList:)];
   [content addSubview: _newListField];
 
   addListButton = [[[NSButton alloc] initWithFrame: NSZeroRect] autorelease];
-  [addListButton setTitle: @"Add List"];
+  [addListButton setTitle: NSLocalizedString(@"Add List", nil)];
   [addListButton setBezelStyle: NSRoundedBezelStyle];
   [addListButton setTarget: self];
   [addListButton setAction: @selector(addList:)];
@@ -289,7 +289,7 @@ static const CGFloat TDNotesH = 70.0;
 
   /* An empty white box looks broken; say what will appear there */
   _notesHint = [[NSTextField alloc] initWithFrame: NSZeroRect];
-  [_notesHint setStringValue: @"Select a task to see its notes."];
+  [_notesHint setStringValue: NSLocalizedString(@"Select a task to see its notes.", nil)];
   [_notesHint setEditable: NO];
   [_notesHint setSelectable: NO];
   [_notesHint setBezeled: NO];
@@ -299,13 +299,13 @@ static const CGFloat TDNotesH = 70.0;
   [content addSubview: _notesHint];
 
   _newTaskField = [[NSTextField alloc] initWithFrame: NSZeroRect];
-  [_newTaskField setPlaceholderString: @"New task, e.g. Buy milk !important @2026-10-01"];
+  [_newTaskField setPlaceholderString: NSLocalizedString(@"New task, e.g. Buy milk !important @2026-10-01", nil)];
   [_newTaskField setTarget: self];
   [_newTaskField setAction: @selector(addTask:)];
   [content addSubview: _newTaskField];
 
   addTaskButton = [[[NSButton alloc] initWithFrame: NSZeroRect] autorelease];
-  [addTaskButton setTitle: @"Add Task"];
+  [addTaskButton setTitle: NSLocalizedString(@"Add Task", nil)];
   [addTaskButton setBezelStyle: NSRoundedBezelStyle];
   [addTaskButton setTarget: self];
   [addTaskButton setAction: @selector(addTask:)];
@@ -313,7 +313,7 @@ static const CGFloat TDNotesH = 70.0;
   _addTaskButtonRef = addTaskButton;
 
   _addSubtaskButton = [[NSButton alloc] initWithFrame: NSZeroRect];
-  [_addSubtaskButton setTitle: @"Add Subtask"];
+  [_addSubtaskButton setTitle: NSLocalizedString(@"Add Subtask", nil)];
   [_addSubtaskButton setBezelStyle: NSRoundedBezelStyle];
   [_addSubtaskButton setTarget: self];
   [_addSubtaskButton setAction: @selector(addSubtask:)];
@@ -352,10 +352,14 @@ static const CGFloat TDNotesH = 70.0;
   [_sidebarScroll setFrame: NSMakeRect(sidebarX, rowY + TDFieldH + TDSpace8,
                                          TDSidebarW, contentTop - (rowY + TDFieldH + TDSpace8))];
 
-  /* Task column: add-task row, notes above it, outline above that */
-  [_addSubtaskButton setFrame: NSMakeRect(w - TDMargin - TDButtonW, buttonY, TDButtonW, TDButtonH)];
-  [_addTaskButtonRef setFrame: NSMakeRect(w - TDMargin - 2 * TDButtonW - TDSpace12, buttonY, TDButtonW, TDButtonH)];
-  [_newTaskField setFrame: NSMakeRect(taskX, rowY, taskW - 2 * TDButtonW - TDSpace12 - TDSpace8, TDFieldH)];
+  /* Task column: add-task row, notes above it, outline above that.  The
+     two buttons grow alike when a title (a translated one) needs it. */
+  CGFloat taskButtonW = MAX(TDButtonW,
+                            ceil(MAX([[_addSubtaskButton cell] cellSize].width,
+                                     [[_addTaskButtonRef cell] cellSize].width)) + 8.0);
+  [_addSubtaskButton setFrame: NSMakeRect(w - TDMargin - taskButtonW, buttonY, taskButtonW, TDButtonH)];
+  [_addTaskButtonRef setFrame: NSMakeRect(w - TDMargin - 2 * taskButtonW - TDSpace12, buttonY, taskButtonW, TDButtonH)];
+  [_newTaskField setFrame: NSMakeRect(taskX, rowY, taskW - 2 * taskButtonW - TDSpace12 - TDSpace8, TDFieldH)];
 
   [_notesScroll setFrame: NSMakeRect(taskX, rowY + TDFieldH + TDSpace8, taskW, TDNotesH)];
   [_notesHint setFrame: NSMakeRect(taskX + TDSpace12, rowY + TDFieldH + TDSpace8 + floor((TDNotesH - TDFieldH) / 2.0),
@@ -459,15 +463,15 @@ static const CGFloat TDNotesH = 70.0;
 
   if ([[[TDStore sharedStore] lists] count] == 0)
     {
-      hint = @"No lists yet. Type a name below and click Add List.";
+      hint = NSLocalizedString(@"No lists yet. Type a name below and click Add List.", nil);
     }
   else if (_selectedList == nil)
     {
-      hint = @"Select a list to see its tasks.";
+      hint = NSLocalizedString(@"Select a list to see its tasks.", nil);
     }
   else if ([[_selectedList tasks] count] == 0)
     {
-      hint = @"No tasks yet. Type a task below and click Add Task.";
+      hint = NSLocalizedString(@"No tasks yet. Type a task below and click Add Task.", nil);
     }
   [_taskOutline setEmptyMessage: hint];
   [_taskOutline reloadData];
@@ -660,7 +664,7 @@ static const CGFloat TDNotesH = 70.0;
 
   if (synced)
     {
-      status = [NSString stringWithFormat: @"Synced at %@",
+      status = [NSString stringWithFormat: NSLocalizedString(@"Synced at %@", nil),
                          [NSDateFormatter localizedStringFromDate: [NSDate date]
                                                         dateStyle: NSDateFormatterNoStyle
                                                         timeStyle: NSDateFormatterShortStyle]];
@@ -668,11 +672,11 @@ static const CGFloat TDNotesH = 70.0;
   else if ([[error domain] isEqualToString: TDStoreErrorDomain]
            && [error code] == TDStoreErrorSyncNotSetUp)
     {
-      status = @"Saved on this computer only. Set up syncing in Preferences.";
+      status = NSLocalizedString(@"Saved on this computer only. Set up syncing in Preferences.", nil);
     }
   else
     {
-      status = [NSString stringWithFormat: @"Could not sync (%@). Changes are saved on this computer.",
+      status = [NSString stringWithFormat: NSLocalizedString(@"Could not sync (%@). Changes are saved on this computer.", nil),
                          [error localizedDescription]];
     }
   [_statusLabel setStringValue: status];

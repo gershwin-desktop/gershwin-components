@@ -43,7 +43,7 @@
         [textView setRichText:YES];
         [textView setUsesFontPanel:YES];
         [textView setUsesFindPanel:YES];
-        [textView setFont:[NSFont fontWithName:@"Helvetica" size:14.0]];
+        [textView setFont:[NSFont userFontOfSize:14.0]];
         [textView setAutoresizingMask:NSViewWidthSizable];
         /* The line fragment padding alone leaves the text almost touching
          * the edge of the note. */
@@ -250,12 +250,12 @@
 
     if ([self isInTitleBar:point]) {
         NSMenu *contextMenu = [[NSMenu alloc] initWithTitle:@"Note Context"];
-        [contextMenu addItemWithTitle:@"Close" action:@selector(closeNote:) keyEquivalent:@""];
+        [contextMenu addItemWithTitle:NSLocalizedString(@"Close", nil) action:@selector(closeNote:) keyEquivalent:@""];
         [contextMenu addItem:[NSMenuItem separatorItem]];
-        [contextMenu addItemWithTitle:@"Float on Top" action:@selector(makeFloatOnTop:) keyEquivalent:@""];
-        [contextMenu addItemWithTitle:@"Translucent" action:@selector(makeTranslucent:) keyEquivalent:@""];
+        [contextMenu addItemWithTitle:NSLocalizedString(@"Float on Top", nil) action:@selector(makeFloatOnTop:) keyEquivalent:@""];
+        [contextMenu addItemWithTitle:NSLocalizedString(@"Translucent", nil) action:@selector(makeTranslucent:) keyEquivalent:@""];
         [contextMenu addItem:[NSMenuItem separatorItem]];
-        [contextMenu addItemWithTitle:@"Note Info" action:@selector(showNoteInfo:) keyEquivalent:@""];
+        [contextMenu addItemWithTitle:NSLocalizedString(@"Note Info", nil) action:@selector(showNoteInfo:) keyEquivalent:@""];
         [contextMenu popUpMenuPositioningItem:nil atLocation:point inView:self];
         [contextMenu release];
     }
