@@ -22,6 +22,8 @@
 #endif
 #endif
 #if defined(__FreeBSD__)
+#include <stdint.h>
+#include <sys/sysctl.h>
 /* NextBSD compiles as FreeBSD but boots with launchd instead of rc(8), so
  * nothing there reads rc.conf or rc.conf.d, and it has no other place that
  * sets the console keymap at boot; the X layout is still applied live.
@@ -149,104 +151,91 @@ static BOOL detectKeyboardFromUSB(const char **layout,
     KbdLog(@"    %d USB device(s) scanned, no RPI keyboard found\n", dev_count);
     closedir(usb_dir);
 #elif defined(__FreeBSD__)
-    KbdLog(@"    Scanning USB devices via usbconfig...\n");
-    FILE *usb_fp = popen("usbconfig list", "r");
-    if (!usb_fp) {
-        KbdLog(@"    ✗ cannot run 'usbconfig list'\n");
-        (void)layout; (void)variant; (void)options; (void)language;
-        return NO;
-    }
-    char line[512];
+    /* The keyboard drivers publish vendor, product and the descriptor
+     * strings through sysctl, which unlike usbconfig(8) and /dev/usb needs
+     * no root; Setup Assistant runs as the user. hkbd(4) is the HID stack
+     * keyboard driver, ukbd(4) the legacy one. */
+    KbdLog(@"    Scanning keyboards via sysctl dev.hkbd/dev.ukbd...\n");
+    static const char *drivers[] = { "hkbd", "ukbd", NULL };
     BOOL found = NO;
-    while (fgets(line, sizeof(line), usb_fp)) {
-        char *nl = strchr(line, '\n');
-        if (nl) *nl = '\0';
-        char *colon = strchr(line, ':');
-        if (!colon) continue;
-        size_t ugen_len = colon - line;
-        if (ugen_len < 3 || ugen_len >= 32) continue;
-        char ugen[32];
-        memcpy(ugen, line, ugen_len);
-        ugen[ugen_len] = '\0';
-        char desc_cmd[128];
-        snprintf(desc_cmd, sizeof(desc_cmd),
-                 "usbconfig -d %s dump_device_desc 2>/dev/null", ugen);
-        FILE *desc_fp = popen(desc_cmd, "r");
-        if (!desc_fp) continue;
-        char vendor[16] = "", id_product[16] = "", prod_str[256] = "";
-        char dl[256];
-        while (fgets(dl, sizeof(dl), desc_fp)) {
-            char *v;
-            if ((v = strstr(dl, "idVendor = "))) {
-                char *p = v + 11;
-                while (*p == ' ') p++;
-                if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
-                    unsigned long val = strtoul(p + 2, NULL, 16);
-                    snprintf(vendor, sizeof(vendor), "%04lx", val);
-                }
-            } else if ((v = strstr(dl, "idProduct = "))) {
-                char *p = v + 12;
-                while (*p == ' ') p++;
-                if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
-                    unsigned long val = strtoul(p + 2, NULL, 16);
-                    snprintf(id_product, sizeof(id_product), "%04lx", val);
-                }
-            } else if ((v = strstr(dl, "iProduct"))) {
-                char *start = strchr(dl, '<');
-                char *end = strchr(dl, '>');
-                if (start && end && end > start + 1) {
-                    size_t len = end - start - 1;
-                    if (len < sizeof(prod_str)) {
-                        memcpy(prod_str, start + 1, len);
-                        prod_str[len] = '\0';
-                    }
-                }
-            }
-        }
-        pclose(desc_fp);
-        if (!vendor[0] && !prod_str[0]) continue;
-        BOOL known = NO;
-        for (int i = 0; rpiKeyboardVIDs[i] && rpiKeyboardPIDs[i]; i++) {
-            if (strcmp(vendor, rpiKeyboardVIDs[i]) == 0
-                && strcmp(id_product, rpiKeyboardPIDs[i]) == 0) {
-                known = YES;
-                break;
-            }
-        }
-        if (!known && prod_str[0]) {
-            known = (strstr(prod_str, "RPI") != NULL
-                     || strstr(prod_str, "Raspberry") != NULL
-                     || strstr(prod_str, "raspberry") != NULL
-                     || strstr(prod_str, "Pi ") != NULL);
-        }
-        if (!known) continue;
-        KbdLog(@"    USB device: %s:%s product=\"%s\"\n", vendor, id_product, prod_str);
-        const char *last_space = strrchr(prod_str, ' ');
-        int idx = 0;
-        if (last_space) {
-            const char *tok = last_space + 1;
-            if (*tok >= '0' && *tok <= '9') {
-                idx = atoi(tok);
-            } else {
-                KbdLog(@"      no trailing index, deferring\n");
+    for (int d = 0; drivers[d] && !found; d++) {
+        /* Units stay sparse after a keyboard is unplugged. */
+        for (int unit = 0; unit < 32 && !found; unit++) {
+            char name[64], pnp[256] = "", prod_str[256] = "";
+            size_t len = sizeof(pnp) - 1;
+            snprintf(name, sizeof(name), "dev.%s.%d.%%pnpinfo", drivers[d], unit);
+            if (sysctlbyname(name, pnp, &len, NULL, 0) != 0) {
                 continue;
             }
+            pnp[len] = '\0';
+            len = sizeof(prod_str) - 1;
+            snprintf(name, sizeof(name), "dev.%s.%d.%%desc", drivers[d], unit);
+            if (sysctlbyname(name, prod_str, &len, NULL, 0) != 0) {
+                continue;
+            }
+            prod_str[len] = '\0';
+            /* ukbd appends ", class 0/0, rev ..." to the product string. */
+            char *suffix = strstr(prod_str, ", class ");
+            if (suffix) {
+                *suffix = '\0';
+            }
+            char vendor[16] = "", id_product[16] = "";
+            char *v;
+            if ((v = strstr(pnp, "vendor=0x"))) {
+                snprintf(vendor, sizeof(vendor), "%04lx", strtoul(v + 9, NULL, 16));
+            }
+            if ((v = strstr(pnp, "product=0x"))) {
+                snprintf(id_product, sizeof(id_product), "%04lx", strtoul(v + 10, NULL, 16));
+            }
+            KbdLog(@"    %s%d: %s:%s \"%s\"\n", drivers[d], unit, vendor, id_product, prod_str);
+            BOOL known = NO;
+            for (int i = 0; rpiKeyboardVIDs[i] && rpiKeyboardPIDs[i]; i++) {
+                if (strcmp(vendor, rpiKeyboardVIDs[i]) == 0
+                    && strcmp(id_product, rpiKeyboardPIDs[i]) == 0) {
+                    known = YES;
+                    break;
+                }
+            }
+            if (!known && prod_str[0]) {
+                known = (strstr(prod_str, "RPI") != NULL
+                         || strstr(prod_str, "Raspberry") != NULL
+                         || strstr(prod_str, "raspberry") != NULL
+                         || strstr(prod_str, "Pi ") != NULL);
+            }
+            if (!known) {
+                continue;
+            }
+            const char *last_space = strrchr(prod_str, ' ');
+            int idx = 0;
+            if (last_space) {
+                const char *tok = last_space + 1;
+                if (*tok >= '0' && *tok <= '9') {
+                    idx = atoi(tok);
+                } else {
+                    KbdLog(@"      no trailing index, deferring\n");
+                    continue;
+                }
+            }
+            if (idx < 0 || idx > 14) {
+                idx = 0;
+            }
+            *layout = rpiKeyboardLayout(idx);
+            *variant = "";
+            *options = "";
+            if (language) {
+                *language = rpiKeyboardLanguage(idx);
+            }
+            if (language && *language) {
+                KbdLog(@"      RPI keyboard index %d → layout=\"%s\" language=\"%s\"\n", idx, *layout, *language);
+            } else {
+                KbdLog(@"      RPI keyboard index %d → layout=\"%s\"\n", idx, *layout);
+            }
+            found = YES;
         }
-        if (idx < 0 || idx > 14) idx = 0;
-        *layout = rpiKeyboardLayout(idx);
-        *variant = "";
-        *options = "";
-        if (language) *language = rpiKeyboardLanguage(idx);
-        if (language && *language)
-            KbdLog(@"      RPI keyboard index %d → layout=\"%s\" language=\"%s\"\n", idx, *layout, *language);
-        else
-            KbdLog(@"      RPI keyboard index %d → layout=\"%s\"\n", idx, *layout);
-        found = YES;
-        break;
     }
-    pclose(usb_fp);
-    if (!found) KbdLog(@"    No RPI keyboard found\n");
-    if (!found) { (void)layout; (void)variant; (void)options; (void)language; }
+    if (!found) {
+        KbdLog(@"    No RPI keyboard found\n");
+    }
     return found;
 #elif defined(__OpenBSD__) || defined(__NetBSD__)
     KbdLog(@"    Scanning USB devices via usbdevs...\n");
@@ -314,6 +303,94 @@ static BOOL detectKeyboardFromUSB(const char **layout,
 #endif
     return NO;
 }
+static BOOL applyCountryCode(const unsigned char buf[4],
+                             const char **layout,
+                             const char **variant,
+                             const char **options,
+                             const char **language)
+{
+    int idx = (buf[0] << 24) | (buf[1] << 16) | (buf[2] << 8) | buf[3];
+    if (idx < 0 || idx > 14) {
+        idx = 0;
+    }
+    *layout = rpiKeyboardLayout(idx);
+    *variant = "";
+    *options = "";
+    if (language) {
+        *language = rpiKeyboardLanguage(idx);
+    }
+    if (language && *language) {
+        KbdLog(@"    Country code: %d → layout=\"%s\" language=\"%s\"\n", idx, *layout, *language);
+    } else {
+        KbdLog(@"    Country code: %d → layout=\"%s\"\n", idx, *layout);
+    }
+    return YES;
+}
+#if defined(__FreeBSD__)
+static uint32_t fdtCell(const unsigned char *p)
+{
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16)
+        | ((uint32_t)p[2] << 8) | (uint32_t)p[3];
+}
+/* Walks the flattened device tree for a property of /chosen; the layout
+ * is the devicetree specification's structure block. */
+static BOOL fdtChosenProperty(const unsigned char *fdt, size_t size,
+                              const char *wanted, unsigned char out[4])
+{
+    if (size < 40 || fdtCell(fdt) != 0xd00dfeed || fdtCell(fdt + 4) > size) {
+        return NO;
+    }
+    size_t off = fdtCell(fdt + 8), end = off + fdtCell(fdt + 36);
+    size_t strings = fdtCell(fdt + 12), stringsEnd = strings + fdtCell(fdt + 32);
+    if (end > size || stringsEnd > size) {
+        return NO;
+    }
+    int depth = 0;
+    BOOL inChosen = NO;
+    while (off + 4 <= end) {
+        uint32_t token = fdtCell(fdt + off);
+        off += 4;
+        if (token == 1) {
+            const char *name = (const char *)fdt + off;
+            size_t len = strnlen(name, end - off);
+            depth++;
+            if (depth == 2 && strcmp(name, "chosen") == 0) {
+                inChosen = YES;
+            }
+            off += (len + 4) & ~(size_t)3;
+        } else if (token == 2) {
+            if (depth == 2 && inChosen) {
+                return NO;
+            }
+            depth--;
+        } else if (token == 3) {
+            if (off + 8 > end) {
+                return NO;
+            }
+            uint32_t len = fdtCell(fdt + off);
+            uint32_t nameoff = fdtCell(fdt + off + 4);
+            off += 8;
+            if (off + len > end) {
+                return NO;
+            }
+            if (depth == 2 && inChosen && strings + nameoff < stringsEnd
+                && strcmp((const char *)fdt + strings + nameoff, wanted) == 0) {
+                if (len != 4) {
+                    return NO;
+                }
+                memcpy(out, fdt + off, 4);
+                return YES;
+            }
+            off += (len + 3) & ~(size_t)3;
+        } else if (token == 9) {
+            return NO;
+        } else if (token != 4) {
+            return NO;
+        }
+    }
+    return NO;
+}
+#endif
 static BOOL detectKeyboardFromDeviceTree(const char **layout,
                                          const char **variant,
                                          const char **options,
@@ -333,14 +410,31 @@ static BOOL detectKeyboardFromDeviceTree(const char **layout,
         KbdLog(@"    ✗ read %zu bytes (expected 4)\n", n);
         return NO;
     }
-    int idx = (buf[0] << 24) | (buf[1] << 16) | (buf[2] << 8) | buf[3];
-    if (idx < 0 || idx > 14) idx = 0;
-    *layout = rpiKeyboardLayout(idx);
-    *variant = "";
-    *options = "";
-    KbdLog(@"    Country code: %d → layout=\"%s\"\n", idx, *layout);
-    return YES;
-#elif defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+    return applyCountryCode(buf, layout, variant, options, language);
+#elif defined(__FreeBSD__)
+    /* FreeBSD and NextBSD have no device tree in the file system, and
+     * openfirm(4) is root-only; the kernel's copy of the blob in
+     * hw.fdt.dtb is readable by Setup Assistant running as the user. */
+    KbdLog(@"    Path: sysctl hw.fdt.dtb /chosen/rpi-country-code\n");
+    size_t size = 0;
+    if (sysctlbyname("hw.fdt.dtb", NULL, &size, NULL, 0) != 0 || size == 0) {
+        KbdLog(@"    ✗ no hw.fdt.dtb: %s\n", strerror(errno));
+        return NO;
+    }
+    unsigned char *fdt = malloc(size);
+    if (!fdt) {
+        return NO;
+    }
+    unsigned char buf[4];
+    BOOL ok = sysctlbyname("hw.fdt.dtb", fdt, &size, NULL, 0) == 0
+        && fdtChosenProperty(fdt, size, "rpi-country-code", buf);
+    free(fdt);
+    if (!ok) {
+        KbdLog(@"    ✗ no 4-byte rpi-country-code in /chosen\n");
+        return NO;
+    }
+    return applyCountryCode(buf, layout, variant, options, language);
+#elif defined(__OpenBSD__) || defined(__NetBSD__)
     static const char *dt_paths[] = {
         "/sys/firmware/devicetree/chosen/rpi-country-code",
         "/boot/dtb/chosen/rpi-country-code",
@@ -360,17 +454,7 @@ static BOOL detectKeyboardFromDeviceTree(const char **layout,
             KbdLog(@"    ✗ read %zu bytes (expected 4)\n", n);
             continue;
         }
-        int idx = (buf[0] << 24) | (buf[1] << 16) | (buf[2] << 8) | buf[3];
-        if (idx < 0 || idx > 14) idx = 0;
-        *layout = rpiKeyboardLayout(idx);
-        *variant = "";
-        *options = "";
-        if (language) *language = rpiKeyboardLanguage(idx);
-        if (language && *language)
-            KbdLog(@"    Country code: %d → layout=\"%s\" language=\"%s\"\n", idx, *layout, *language);
-        else
-            KbdLog(@"    Country code: %d → layout=\"%s\"\n", idx, *layout);
-        return YES;
+        return applyCountryCode(buf, layout, variant, options, language);
     }
     (void)layout; (void)variant; (void)options; (void)language;
     return NO;
