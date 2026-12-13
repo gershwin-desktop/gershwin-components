@@ -26,6 +26,28 @@ static BOOL isNextBSD(void) {
                fileExistsAtPath:@"/bin/nextbsd-version"];
 }
 
+// NextBSD ships dspromote, dsdemote, dsjoin and dsleave (dspromote(8)). They
+// know its launchd jobs, ZFS sharenfs, NFSv4, autofsd and the Bonjour record
+// its servers advertise, none of which the rc.conf/service(8) FreeBSD path
+// can drive, and they write the same Domain.plist marker as dscli, so a
+// machine set up by either is the same to both. Hand the command over and
+// report its exit status unchanged.
+static int runNextBSDDirectoryTool(NSString *tool, NSArray *arguments) {
+    NSString *path = [@"/usr/sbin" stringByAppendingPathComponent:tool];
+    if (![[NSFileManager defaultManager] isExecutableFileAtPath:path]) {
+        fprintf(stderr, "%s is missing; NextBSD manages directory roles "
+                        "with it.\n", [path UTF8String]);
+        return 1;
+    }
+    NSTask *task = [[NSTask alloc] init];
+    [task setLaunchPath:path];
+    // -v so the user sees what was written, as dscli's own steps report
+    [task setArguments:[@[@"-v"] arrayByAddingObjectsFromArray:arguments]];
+    [task launch];
+    [task waitUntilExit];
+    return [task terminationStatus];
+}
+
 // Get the appropriate users plist path (Network first, then Local)
 static NSString *getUsersPlistPath(void) {
     NSFileManager *fm = [NSFileManager defaultManager];
@@ -1192,6 +1214,10 @@ static int cmdInit(void) {
 }
 
 static int cmdPromote(void) {
+    if (isNextBSD()) {
+        return runNextBSDDirectoryTool(@"dspromote", @[]);
+    }
+
     id<DSPlatform> platform = DSPlatformCreate();
     if (!platform) {
         fprintf(stderr, "No platform backend available\n");
@@ -1261,6 +1287,10 @@ static int cmdPromote(void) {
 }
 
 static int cmdDemote(void) {
+    if (isNextBSD()) {
+        return runNextBSDDirectoryTool(@"dsdemote", @[]);
+    }
+
     id<DSPlatform> platform = DSPlatformCreate();
     if (!platform) {
         fprintf(stderr, "No platform backend available\n");
@@ -1322,6 +1352,19 @@ static int cmdDemote(void) {
 }
 
 static int cmdJoin(NSString *server) {
+    if (isNextBSD()) {
+        // NextBSD servers advertise over Bonjour, not gdomap, so the gdomap
+        // discovery below would never find one; dsjoin takes no default.
+        if (!server) {
+            fprintf(stderr, "On NextBSD, name the directory server: "
+                            "dscli join <server>\n");
+            fprintf(stderr, "NextBSD servers advertise themselves over "
+                            "Bonjour as _nextbsd-ds._tcp.\n");
+            return 1;
+        }
+        return runNextBSDDirectoryTool(@"dsjoin", @[server]);
+    }
+
     id<DSPlatform> platform = DSPlatformCreate();
     if (!platform) {
         fprintf(stderr, "No platform backend available\n");
@@ -1397,6 +1440,10 @@ static int cmdJoin(NSString *server) {
 }
 
 static int cmdLeave(void) {
+    if (isNextBSD()) {
+        return runNextBSDDirectoryTool(@"dsleave", @[]);
+    }
+
     id<DSPlatform> platform = DSPlatformCreate();
     if (!platform) {
         fprintf(stderr, "No platform backend available\n");
