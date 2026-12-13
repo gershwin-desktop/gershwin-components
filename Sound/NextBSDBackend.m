@@ -338,8 +338,18 @@ static NSString *const NextBSDSoundDeviceTool = @SOUND_DEVICE_TOOL;
         [self reportErrorWithMessage:
             [NSString stringWithFormat:@"Could not use \"%@\" for %@: %@.",
                 device.displayName, what, problem]];
-        // the lists show the device audiod really uses again
-        [self refresh];
+        // Nothing changed, so the lists are only shown again and select the
+        // device audiod really uses. Enumerating anew here would replace
+        // them on this thread while the pane's queue may still use them.
+        SEL update = output ? @selector(soundBackend:didUpdateOutputDevices:)
+                            : @selector(soundBackend:didUpdateInputDevices:);
+        if ([delegate respondsToSelector:update]) {
+            if (output) {
+                [delegate soundBackend:self didUpdateOutputDevices:cachedOutputDevices];
+            } else {
+                [delegate soundBackend:self didUpdateInputDevices:cachedInputDevices];
+            }
+        }
         return NO;
     }
 
