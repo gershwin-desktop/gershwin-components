@@ -348,9 +348,6 @@ int main(void)
                                     @"An AI agent with a wallet, a password manager and a VPN."),
                (@[ @"ai-agents", @"wallets-crypto", @"credential-access", @"vpn-proxy" ]),
                "four categories match an item that belongs to four");
-
-    [agent release];
-    [wallet release];
   }
 
   [arp release];
