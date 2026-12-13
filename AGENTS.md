@@ -267,6 +267,14 @@ to the SYSTEM domain unless noted.
   name the underlying toolkit or platform: avoid "GNUstep", "OPENSTEP", "Cocoa",
   "macOS", "NeXT"/"NeXTSTEP", and Apple OS names (e.g. "Mac OS"). The catalog is
   shown to end users, so describe function only.
+- Catalog entries take `Name`, `GitURL`, `Description` and optionally
+  `MakefilePath`, `MakeArgs` (gmake arguments), `Submodules` and `Libraries`
+  (git URLs of libraries in repositories of their own, cloned into the app's
+  `Libraries/` and built and installed before it, in the order listed). Build
+  reads the catalog from its cache in the user's Library/Caches (fetched from
+  `dev`), so to check an entry before pushing copy the plist there and run
+  `Build.app/Build -catalogBuildName <Name> -noGui`. `Build/Tests`:
+  `t_PreflightHeaders` and `t_CatalogLibraries` (`gmake`, then `./obj/t_*`).
 - New files: if the project is non-GPL, header
   `Copyright (c) 2026 Simon Peter / SPDX-License-Identifier: BSD-2-Clause`.
 - Always fix build warnings and rebuild clean before finishing.

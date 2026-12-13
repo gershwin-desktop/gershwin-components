@@ -483,6 +483,30 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
             });
         }
 
+        /* Libraries kept in repositories of their own go to Libraries/,
+           where the build compiles and installs them before the app. */
+        if (cloneOK) {
+            cloneOK = [entry fetchLibrariesIntoDirectory:cloneDir output:^(NSString *line) {
+                NSString *text = [line stringByAppendingString:@"\n"];
+                [controller.buildOutput appendString:text];
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [controller.logController appendLog:text];
+                });
+                write(STDOUT_FILENO, [text UTF8String], strlen([text UTF8String]));
+            }];
+            if (!cloneOK) {
+                dispatch_sync(dispatch_get_main_queue(), ^{
+                    [controller hideProgressWindow];
+                    NSAlert *alert = [[NSAlert alloc] init];
+                    [alert setMessageText:NSLocalizedString(@"Clone Failed", @"Alert title: clone failed")];
+                    [alert setInformativeText:NSLocalizedString(@"A library the application needs could not be downloaded.", @"Alert: library clone error")];
+                    [alert addButtonWithTitle:NSLocalizedString(@"OK", @"OK button")];
+                    [alert runModal];
+                    [NSApp terminate:nil];
+                });
+            }
+        }
+
         if (cloneOK) {
             NSFileManager *fm = [NSFileManager defaultManager];
             NSString *makefilePath = nil;

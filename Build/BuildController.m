@@ -562,7 +562,9 @@ static const CGFloat kSpace16 = 16.0;
     for (NSString *dirName in @[@"Libraries", @"libs"])
     {
         NSString *libsDir = [repoRoot stringByAppendingPathComponent:dirName];
-        NSArray *contents = [fm contentsOfDirectoryAtPath:libsDir error:NULL];
+        /* Sorted, so libraries a catalog entry lists are built in order. */
+        NSArray *contents = [[fm contentsOfDirectoryAtPath:libsDir error:NULL]
+            sortedArrayUsingSelector:@selector(compare:)];
         for (NSString *item in contents)
         {
             NSString *mf = [libsDir stringByAppendingPathComponent:item];
@@ -659,10 +661,20 @@ static const CGFloat kSpace16 = 16.0;
             return;
         }
 
+        /* The application install goes through sudo, and so must the
+           library's, or it cannot reach the system domain and the
+           application then fails to find it. */
         NSTask *libInstallTask = [[NSTask alloc] init];
         [libInstallTask setCurrentDirectoryPath:libDir];
-        [libInstallTask setLaunchPath:makePath];
-        [libInstallTask setArguments:@[@"-f", fullLibPath, @"install"]];
+        NSString *sudoPath = (getuid() == 0) ? nil : toolPath(@"sudo");
+        if (sudoPath) {
+            [libInstallTask setLaunchPath:sudoPath];
+            [libInstallTask setArguments:@[@"-E", makePath, @"-f", fullLibPath, @"install"]];
+            [libInstallTask setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
+        } else {
+            [libInstallTask setLaunchPath:makePath];
+            [libInstallTask setArguments:@[@"-f", fullLibPath, @"install"]];
+        }
         [libInstallTask setEnvironment:[[NSProcessInfo processInfo] environment]];
         @try {
             [libInstallTask launch];
