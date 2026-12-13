@@ -278,21 +278,24 @@ static const NSTimeInterval BTScanSeconds = 12.0;
 
     dy -= 6;
 
-    pairButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX, dy, 70, 22)];
+    /* Pair shows only for a device from the scan, Connect and Disconnect
+       only for a paired one, so they share one place, as wide as the
+       button below so that "Disconnect" is not cut. */
+    pairButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX, dy, 150, 22)];
     [pairButton setTitle:@"Pair"];
     [pairButton setTarget:self];
     [pairButton setAction:@selector(pairDevice:)];
     [pairButton setEnabled:NO];
     [controlsView addSubview:pairButton];
 
-    connectButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX + 75, dy, 75, 22)];
+    connectButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX, dy, 150, 22)];
     [connectButton setTitle:@"Connect"];
     [connectButton setTarget:self];
     [connectButton setAction:@selector(connectDevice:)];
     [connectButton setEnabled:NO];
     [controlsView addSubview:connectButton];
 
-    disconnectButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX + 75, dy, 75, 22)];
+    disconnectButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX, dy, 150, 22)];
     [disconnectButton setTitle:@"Disconnect"];
     [disconnectButton setTarget:self];
     [disconnectButton setAction:@selector(disconnectDevice:)];
