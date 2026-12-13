@@ -9,6 +9,7 @@
 #import "NetworkController.h"
 #import "NMBackend.h"
 #import "BSDBackend.h"
+#import "NextBSDNetworkBackend.h"
 #import "CaptivePortalDetector.h"
 #import "AppearanceMetrics.h"
 
@@ -271,7 +272,12 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             }
         }
 
-        if (isFreeBSD) {
+        if ([NextBSDNetworkBackend isSupportedSystem]) {
+            /* NextBSD passes for FreeBSD above, but its wland and
+               ipconfigd own the network; BSDBackend would fight them. */
+            NSDebugLLog(@"gwcomp", @"[Network] Detected NextBSD, using NextBSD backend");
+            backend = [[NextBSDNetworkBackend alloc] init];
+        } else if (isFreeBSD) {
             NSDebugLLog(@"gwcomp", @"[Network] Detected FreeBSD, using BSD backend");
             backend = [[BSDBackend alloc] init];
         } else {
@@ -295,6 +301,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 {
     [self stopRefreshing];
     [wlanTabItem release];
+    /* A backend may call back later (a timer, a thread it started). */
+    [backend setDelegate:nil];
     [(id)backend release];
     [interfaces release];
     [wlanNetworks release];
@@ -1649,6 +1657,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         
         if ([selectedInterface type] == NetworkInterfaceTypeWLAN) {
             [self setWLANTabShown:YES];
+            [wlanPowerButton setHidden:[backend respondsToSelector:@selector(canTurnWLANOff)]
+                                       && ![backend canTurnWLANOff]];
             
             if (backend) {
                 BOOL wlanOn = [backend isWLANEnabled];
@@ -1830,6 +1840,17 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         NSString *interfaceName = [selectedInterface identifier];
         NSDebugLLog(@"gwcomp", @"[Network] Renewing DHCP lease for: %@ (%@)", [selectedInterface name], interfaceName);
         
+        if ([backend respondsToSelector:@selector(renewDHCPLeaseForInterface:)]) {
+            if ([backend renewDHCPLeaseForInterface:selectedInterface]) {
+                [NSTimer scheduledTimerWithTimeInterval:3.0
+                                                 target:self
+                                               selector:@selector(refreshInterfaces:)
+                                               userInfo:nil
+                                                repeats:NO];
+            }
+            return;
+        }
+
         // Try using the network helper for DHCP renewal (more reliable than NetworkManager for some systems)
         if ([backend respondsToSelector:@selector(runPrivilegedHelper:error:)]) {
             NSError *error = nil;

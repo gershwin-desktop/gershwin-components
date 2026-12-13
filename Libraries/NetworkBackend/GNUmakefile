@@ -8,6 +8,8 @@ libNetworkBackend_OBJC_FILES = \
 	../../Network/NetworkModels.m \
 	../../Network/NMBackend.m \
 	../../Network/BSDBackend.m \
+	../../Network/NextBSDNetworkBackend.m \
+	../../Network/NextBSDNetworkText.m \
 	../../Network/CaptivePortalDetector.m
 
 libNetworkBackend_HEADER_FILES_DIR = ../../Network
@@ -15,6 +17,7 @@ libNetworkBackend_HEADER_FILES = \
 	NetworkBackend.h \
 	NMBackend.h \
 	BSDBackend.h \
+	NextBSDNetworkBackend.h \
 	CaptivePortalDetector.h
 
 libNetworkBackend_HEADER_FILES_INSTALL_DIR = NetworkBackend
@@ -33,6 +36,18 @@ libNetworkBackend_LIBRARIES_DEPEND_UPON += $(CURL_LIBS)
 ADDITIONAL_CPPFLAGS += $(CURL_CFLAGS)
 
 include $(GNUSTEP_MAKEFILES)/library.make
+
+# NextBSDNetworkBackend's helper: configd posts network changes with
+# notify(3), whose library brings in NextBSD's own libdispatch, so they are
+# read in a process of its own, never in one that runs GNUstep's libdispatch.
+NETWORKBACKEND_UNAME_S := $(shell uname -s)
+ifeq ($(NETWORKBACKEND_UNAME_S),NextBSD)
+CTOOL_NAME = gershwin-network-change
+gershwin-network-change_C_FILES = ../../Network/network-change.c
+gershwin-network-change_CFLAGS += -Wall -Wextra -Werror
+gershwin-network-change_TOOL_LIBS += -L/usr/lib/system -Wl,-rpath,/usr/lib/system -lnotify
+include $(GNUSTEP_MAKEFILES)/ctool.make
+endif
 
 after-install::
 	@rm -f $(GNUSTEP_SYSTEM_HEADERS)/NetworkBackend/NetworkController.h 2>/dev/null || true

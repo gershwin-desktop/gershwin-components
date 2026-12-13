@@ -7,6 +7,7 @@
 #import "WLANExtra.h"
 #import "NMBackend.h"
 #import "BSDBackend.h"
+#import "NextBSDNetworkBackend.h"
 #import "NetworkBackend.h"
 #import "CaptivePortalDetector.h"
 #import "GSMenuExtraContext.h"
@@ -68,6 +69,11 @@ static BOOL ShouldUseBSDNetworkBackend(void)
 
 static id<NetworkBackend> CreateNetworkBackend(void)
 {
+    /* Before the BSD check, which NextBSD passes: there wland and
+       ipconfigd own the network. */
+    if ([NextBSDNetworkBackend isSupportedSystem]) {
+        return [[NextBSDNetworkBackend alloc] init];
+    }
     if (ShouldUseBSDNetworkBackend()) {
         return [[BSDBackend alloc] init];
     }
@@ -420,12 +426,15 @@ static NSString *findTool(NSString *name)
         [m addItem:netItem];
     }
 
-    [m addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:@"Turn WLAN Off"
-                                                 action:@selector(turnWLANOff:)
-                                          keyEquivalent:@""];
-    [off setTarget:self];
-    [m addItem:off];
+    /* Not offered where the system keeps the radio on (NextBSD's wland). */
+    if (![_backend respondsToSelector:@selector(canTurnWLANOff)] || [_backend canTurnWLANOff]) {
+        [m addItem:[NSMenuItem separatorItem]];
+        NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:@"Turn WLAN Off"
+                                                     action:@selector(turnWLANOff:)
+                                              keyEquivalent:@""];
+        [off setTarget:self];
+        [m addItem:off];
+    }
 
     [m addItem:[NSMenuItem separatorItem]];
 
@@ -595,8 +604,10 @@ static NSString *findTool(NSString *name)
                        when the scan came back empty (see WLANMenuListPolicy)
                        or the backend just started.  The live query bypasses
                        the privileged path that may hang on sudo/askpass; it
-                       is one more exec, so only for a menu being opened. */
-                    if (!connected && forMenuOpen) {
+                       is one more exec, so only for a menu being opened,
+                       and only where NetworkManager is what is asked. */
+                    if (!connected && forMenuOpen
+                        && [(id)backend isKindOfClass:[NMBackend class]]) {
                         NSString *liveSSID = [self _activeWLANSsidFromNMCLI];
                         if (liveSSID) {
                             WLAN *live = [[WLAN alloc] init];

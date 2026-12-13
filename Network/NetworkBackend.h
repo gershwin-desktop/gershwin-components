@@ -271,6 +271,19 @@ typedef NS_ENUM(NSInteger, WLANSecurityType) {
 - (BOOL)createLocation:(NSString *)locationName;
 - (BOOL)deleteLocation:(NSString *)locationName;
 
+// IPv4 and DNS settings: YES when saveConnection: stores and applies the
+// ipv4Config of the connection createConnectionForInterface: returns,
+// including its DNS servers and search domains (nil for both leaves the
+// stored ones alone, empty arrays leave them to the network)
+- (BOOL)canConfigureIPv4;
+
+// Renews the DHCP lease of an interface
+- (BOOL)renewDHCPLeaseForInterface:(NetworkInterface *)interface;
+
+// NO where the system keeps the WLAN radio on and setWLANEnabled: cannot
+// turn it off, so that no control offers it; YES when not implemented
+- (BOOL)canTurnWLANOff;
+
 @end
 
 #pragma mark - NetworkBackendDelegate
