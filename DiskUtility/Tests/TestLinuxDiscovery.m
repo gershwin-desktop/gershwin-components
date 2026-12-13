@@ -18,6 +18,7 @@
 
 #import "DULinuxDeviceDiscovery.h"
 #import "DULinuxUserMount.h"
+#import "DUWorkspaceNotifier.h"
 #import "DUErrors.h"
 #import "DUProcessRunner.h"
 #import "DUPartition.h"
@@ -212,18 +213,18 @@ int main(void)
             [seen addObject:@[ note.name, note.object ?: [NSNull null],
                                note.userInfo[@"NSDevicePath"] ?: @"" ]];
         }];
-        [DULinuxUserMount postUnmountNotification:@"NSWorkspaceWillUnmountNotification"
+        [DUWorkspaceNotifier postUnmountNotification:@"NSWorkspaceWillUnmountNotification"
                                        mountPoint:@"/media/admin/X"];
         PASS(seen.count == 0, "nothing is posted before a center is set");
-        [DULinuxUserMount setWorkspaceNotificationCenter:center
+        [DUWorkspaceNotifier setWorkspaceNotificationCenter:center
                                                   sender:@"workspace"];
-        [DULinuxUserMount postUnmountNotification:@"NSWorkspaceWillUnmountNotification"
+        [DUWorkspaceNotifier postUnmountNotification:@"NSWorkspaceWillUnmountNotification"
                                        mountPoint:@"/media/admin/DATATRAVELE"];
         PASS_EQUAL(seen.lastObject,
                    (@[ @"NSWorkspaceWillUnmountNotification", @"workspace",
                        @"/media/admin/DATATRAVELE" ]),
                    "the unmount is announced with NSDevicePath = mount point");
-        [DULinuxUserMount setWorkspaceNotificationCenter:nil sender:nil];
+        [DUWorkspaceNotifier setWorkspaceNotificationCenter:nil sender:nil];
         [center removeObserver:observer];
     END_SET("Unmount announcements")
 

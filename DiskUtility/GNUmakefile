@@ -104,6 +104,7 @@ DiskUtility_OBJC_FILES = \
 	Sources/Services/DUStorageManager.m \
 	Sources/Services/DUOperationManager.m \
 	Sources/Services/DUDeviceEventSource.m \
+	Sources/Services/DUWorkspaceNotifier.m \
 	Sources/Services/DUDeviceMonitor.m \
 	Sources/Services/DUAuthorizationManager.m \
 	Sources/Services/DUImageService.m \

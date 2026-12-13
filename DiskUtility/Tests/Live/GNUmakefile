@@ -50,6 +50,7 @@ BACKEND_SOURCES = \
     $(SOURCES)/Backend/Linux/DULinuxStorageBackend.m \
     $(SOURCES)/Backend/Linux/DULinuxDeviceDiscovery.m \
     $(SOURCES)/Backend/Linux/DULinuxUserMount.m \
+    $(SOURCES)/Services/DUWorkspaceNotifier.m \
     $(SOURCES)/Backend/Linux/DULinuxPartitionTool.m \
     $(SOURCES)/Backend/Linux/DULinuxFilesystemTool.m \
     $(SOURCES)/Backend/Linux/DULinuxImageTool.m \
