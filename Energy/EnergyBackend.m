@@ -453,6 +453,17 @@ static const int kChargeResumeGap = 5;
 #endif
 }
 
++ (NSString *)xsetPath
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *path in @[@"/usr/bin/xset", @"/usr/local/bin/xset", @"/usr/X11R6/bin/xset"]) {
+        if ([fm isExecutableFileAtPath:path]) {
+            return path;
+        }
+    }
+    return nil;
+}
+
 + (NSArray<NSNumber *> *)screenBlankChoices
 {
     return @[@0, @60, @300, @600, @900, @1800];
@@ -492,7 +503,12 @@ static const int kChargeResumeGap = 5;
         int minutes = [EnergyPMSet readMinutesForSetting:@"displaysleep"];
         return (minutes > 0) ? minutes * 60 : 0;
     }
-    NSString *xsetOut = [self runCommand:@"/usr/bin/xset" args:@[@"q"]];
+    NSString *xset = [self xsetPath];
+    if (xset == nil) {
+        NSLog(@"EnergyBackend: xset is not installed");
+        return 0;
+    }
+    NSString *xsetOut = [self runCommand:xset args:@[@"q"]];
     if ([xsetOut rangeOfString:@"DPMS is Enabled"].location == NSNotFound) {
         return 0;
     }
@@ -512,13 +528,18 @@ static const int kChargeResumeGap = 5;
         return [EnergyPMSet setMinutes:(seconds > 0 ? seconds / 60 : 0)
                             forSetting:@"displaysleep"];
     }
+    NSString *xset = [self xsetPath];
+    if (xset == nil) {
+        NSLog(@"EnergyBackend: xset is not installed, cannot set the screen blanking delay");
+        return NO;
+    }
     // DPMS: xset dpms <standby> <suspend> <off>
     NSString *blankStr = (seconds > 0) ? [NSString stringWithFormat:@"%d", seconds] : @"0";
-    [self runCommand:@"/usr/bin/xset" args:@[@"dpms", blankStr, blankStr, blankStr]];
+    [self runCommand:xset args:@[@"dpms", blankStr, blankStr, blankStr]];
     if (seconds == 0) {
-        [self runCommand:@"/usr/bin/xset" args:@[@"-dpms"]];
+        [self runCommand:xset args:@[@"-dpms"]];
     } else {
-        [self runCommand:@"/usr/bin/xset" args:@[@"+dpms"]];
+        [self runCommand:xset args:@[@"+dpms"]];
     }
     return [self currentScreenBlankSeconds] == seconds;
 }

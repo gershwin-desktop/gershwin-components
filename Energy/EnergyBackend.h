@@ -67,6 +67,10 @@
 + (int)readBrightnessPercent;
 + (BOOL)setBrightnessPercent:(int)pct;
 
+/* xset, which is in /usr/bin on Linux but /usr/local/bin (ports and
+ * packages) on the BSDs; nil where X11's tools are not installed. */
++ (NSString *)xsetPath;
+
 /* The blanking delays the pane offers, in seconds, in menu order; 0 means
  * never.  The pane stores the index into this list. */
 + (NSArray<NSNumber *> *)screenBlankChoices;

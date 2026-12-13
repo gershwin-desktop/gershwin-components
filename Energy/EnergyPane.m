@@ -6,19 +6,12 @@
 
 #import "EnergyPane.h"
 #import "EnergyController.h"
-#include <stdlib.h>
+#import "EnergyBackend.h"
 
 @implementation EnergyPane
 
 + (BOOL)isCompatible {
-  NSString *pathEnv = [NSString stringWithUTF8String: getenv("PATH")];
-  NSArray *paths = [pathEnv componentsSeparatedByString: @":"];
-  for (NSString *dir in paths) {
-    if ([[NSFileManager defaultManager] isExecutableFileAtPath:
-          [dir stringByAppendingPathComponent: @"xset"]])
-      return YES;
-  }
-  return NO;
+  return [EnergyBackend xsetPath] != nil;
 }
 
 + (NSString *)compatibilityReason {

@@ -5,6 +5,7 @@
  */
 
 #import "EnergyDisplaySleepFollower.h"
+#import "EnergyBackend.h"
 #import <dispatch/dispatch.h>
 
 /* Installed with this library, on NextBSD only (see display-status.c). */
@@ -94,12 +95,7 @@ static NSString *const kHelperName = @"gershwin-display-status";
         NSLog(@"EnergyDisplaySleepFollower: %@ is not installed, cannot follow powerd", kHelperName);
         return NO;
     }
-    for (NSString *path in @[@"/usr/local/bin/xset", @"/usr/X11R6/bin/xset", @"/usr/bin/xset"]) {
-        if ([fm isExecutableFileAtPath:path]) {
-            _xsetPath = path;
-            break;
-        }
-    }
+    _xsetPath = [EnergyBackend xsetPath];
     if (_xsetPath == nil) {
         NSLog(@"EnergyDisplaySleepFollower: no xset installed, cannot switch the display");
         return NO;
