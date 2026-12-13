@@ -12,6 +12,14 @@
 	</dict>
 	<dict>
 		<key>Name</key>
+		<string>Browser</string>
+		<key>GitURL</key>
+		<string>https://github.com/probonopd/apps-browser</string>
+		<key>Description</key>
+		<string>Browse the web with tabs, bookmarks and history on WebKit (NextBSD)</string>
+	</dict>
+	<dict>
+		<key>Name</key>
 		<string>Brutus</string>
 		<key>GitURL</key>
 		<string>https://github.com/neoncortex/Brutus</string>
