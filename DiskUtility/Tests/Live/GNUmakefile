@@ -47,6 +47,7 @@ BACKEND_SOURCES = \
     $(SOURCES)/Backend/Parsers/DUNetBKSDisklabelParser.m \
     $(SOURCES)/Backend/Parsers/DUOpenBSDDisklabelParser.m \
     $(SOURCES)/Backend/Parsers/DUPartitionTableParser.m \
+    $(SOURCES)/Backend/Parsers/DUPartitionTypeNames.m \
     $(SOURCES)/Backend/Linux/DULinuxStorageBackend.m \
     $(SOURCES)/Backend/Linux/DULinuxDeviceDiscovery.m \
     $(SOURCES)/Backend/Linux/DULinuxUserMount.m \
