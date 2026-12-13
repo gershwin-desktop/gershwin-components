@@ -28,6 +28,14 @@ NSString *AboutCPUInfoSerial(NSString *cpuinfo);
  * "To Be Filled By O.E.M." included, or nil when there is none. */
 NSString *AboutUsableSerial(NSString *serial);
 
+/* The command that prints the serial number when only root may read it
+ * (cat of the firmware file on Linux, kenv on FreeBSD), to run through
+ * sudo -A; nil when the user can read it already or nothing has one. */
+NSArray *AboutSerialNumberRootCommand(void);
+
+/* sudo, wherever the system keeps it, or nil. */
+NSString *AboutSudoPath(void);
+
 /* A system-on-chip name ("Broadcom BCM2712") from a device tree's
  * compatible list ("raspberrypi,5-model-b\0brcm,bcm2712"), or nil. */
 NSString *AboutProcessorFromCompatible(NSString *compatible);

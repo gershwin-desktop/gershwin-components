@@ -7,6 +7,7 @@
 #import "AboutComputerInfo.h"
 #include <sys/utsname.h>
 #include <sys/statvfs.h>
+#include <unistd.h>
 #include <X11/Xlib.h>
 #if defined(__x86_64__) || defined(__i386__)
 #include <cpuid.h>
@@ -188,9 +189,8 @@ static NSString *CurrentStartupDisk(void)
                                 (unsigned long long)fs.f_bavail * unit);
 }
 
-#ifndef __linux__
-/* Only the BSDs ask tools: Linux has the same values in files.  Tools live
- * in /sbin and /usr/local there, which a session's PATH may lack. */
+/* Tools live in /sbin and /usr/local on the BSDs, which a session's PATH
+ * may lack. */
 static NSString *ToolPath(NSString *name)
 {
     for (NSString *dir in @[@"/sbin", @"/bin", @"/usr/sbin", @"/usr/bin",
@@ -203,6 +203,35 @@ static NSString *ToolPath(NSString *name)
     return nil;
 }
 
+NSArray *AboutSerialNumberRootCommand(void)
+{
+    if (geteuid() == 0) {
+        return nil;
+    }
+#ifdef __linux__
+    NSString *file = @"/sys/class/dmi/id/product_serial";
+    NSFileManager *files = [NSFileManager defaultManager];
+    if (![files fileExistsAtPath:file] || [files isReadableFileAtPath:file]) {
+        return nil;
+    }
+    NSString *cat = ToolPath(@"cat");
+    return cat ? @[cat, file] : nil;
+#elif defined(__FreeBSD__) || defined(__DragonFly__)
+    NSString *kenv = ToolPath(@"kenv");
+    return kenv ? @[kenv, @"-q", @"smbios.system.serial"] : nil;
+#else
+    /* OpenBSD and NetBSD tell every user through sysctl. */
+    return nil;
+#endif
+}
+
+NSString *AboutSudoPath(void)
+{
+    return ToolPath(@"sudo");
+}
+
+#ifndef __linux__
+/* Only the BSDs ask tools: Linux has the same values in files. */
 static NSString *RunTool(NSString *name, NSArray *args)
 {
     NSString *path = ToolPath(name);
@@ -370,8 +399,8 @@ NSDictionary *AboutComputerCurrentInfo(void)
             FileText(@"/sys/firmware/devicetree/base/compatible"));
         serial = AboutUsableSerial(FileText(@"/sys/firmware/devicetree/base/serial-number"));
     } else {
-        /* Readable by root only on most systems; then the serial is
-         * simply not shown. */
+        /* Readable by root only on most systems; About This Computer
+         * then asks for it with AboutSerialNumberRootCommand. */
         serial = AboutUsableSerial(SMBIOSValue(@"product_serial", nil, nil));
         product = SMBIOSValue(@"product_name", nil, nil);
         productVersion = SMBIOSValue(@"product_version", nil, nil);

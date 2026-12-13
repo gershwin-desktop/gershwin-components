@@ -46,6 +46,10 @@
     NSString *_modelText;
     NSString *_serialText;
     BOOL _showsSerial;
+    BOOL _serialKnown;
+    BOOL _askedForSerial;
+    NSTask *_serialTask;
+    NSPipe *_serialPipe;
     NSWindow *_window;
     NSImageView *_imageView;
     NSButton *_moreInfoButton;
@@ -98,6 +102,9 @@ static NSString *FindSystemProfiler(void)
 /* What the panel shows for a value: never an empty line, and the word
  * for a value the system does not tell in the user's language. */
 static const CGFloat RowHeight = 18;
+/* The serial number root read for us, kept for the rest of the session. */
+static NSString *RootSerial = nil;
+
 static const CGFloat PanelWidth = 300;
 static const CGFloat Margin = 20;
 static const CGFloat IconSize = 80;
@@ -286,9 +293,11 @@ static NSString *Shown(NSString *value)
      * changed since the window was last open. */
     NSDictionary *info = AboutComputerCurrentInfo();
     _modelText = Shown(info[AboutModelKey]);
-    _serialText = [NSString stringWithFormat:@"%@ %@",
-        NSLocalizedString(@"Serial Number", nil), Shown(info[AboutSerialNumberKey])];
+    NSString *serial = info[AboutSerialNumberKey] ?: RootSerial;
+    _serialKnown = (serial != nil);
+    [self setSerial:serial];
     _showsSerial = NO;
+    _askedForSerial = NO;
     [self showHeadline];
     [_manufacturerField setStringValue:Shown(info[AboutManufacturerKey])];
     for (NSArray *row in _rows) {
@@ -301,6 +310,77 @@ static NSString *Shown(NSString *value)
     /* Menu is never the active application by itself. */
     [NSApp activateIgnoringOtherApps:YES];
     [_window makeKeyAndOrderFront:nil];
+}
+
+- (void)setSerial:(NSString *)serial
+{
+    _serialText = [NSString stringWithFormat:@"%@ %@",
+        NSLocalizedString(@"Serial Number", nil), Shown(serial)];
+}
+
+/* The serial is the firmware's secret on most PCs: only root may read it.
+ * The first time it is to be shown, sudo -A asks for the password through
+ * the askpass helper, the only way sudo can ask without a terminal.  The
+ * menu bar keeps working meanwhile; the answer arrives with the task's end. */
+- (void)askForRootSerial
+{
+    NSArray *command = AboutSerialNumberRootCommand();
+    NSString *sudo = AboutSudoPath();
+    if (command == nil || sudo == nil || _serialTask != nil) {
+        return;
+    }
+    if (getenv("SUDO_ASKPASS") == NULL) {
+        NSString *helper = @"/System/Library/Tools/SudoAskPass";
+        if ([[NSFileManager defaultManager] isExecutableFileAtPath:helper]) {
+            setenv("SUDO_ASKPASS", [helper fileSystemRepresentation], 1);
+        }
+    }
+    _serialPipe = [NSPipe pipe];
+    _serialTask = [[NSTask alloc] init];
+    [_serialTask setLaunchPath:sudo];
+    [_serialTask setArguments:[@[@"-A"] arrayByAddingObjectsFromArray:command]];
+    [_serialTask setStandardOutput:_serialPipe];
+    [_serialTask setStandardError:[NSFileHandle fileHandleWithNullDevice]];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(rootSerialTaskEnded:)
+                                                 name:NSTaskDidTerminateNotification
+                                               object:_serialTask];
+    @try {
+        [_serialTask launch];
+    } @catch (NSException *e) {
+        (void)e;
+        [[NSNotificationCenter defaultCenter] removeObserver:self
+                                                        name:NSTaskDidTerminateNotification
+                                                      object:_serialTask];
+        _serialTask = nil;
+        _serialPipe = nil;
+    }
+}
+
+- (void)rootSerialTaskEnded:(NSNotification *)notification
+{
+    [[NSNotificationCenter defaultCenter] removeObserver:self
+                                                    name:NSTaskDidTerminateNotification
+                                                  object:[notification object]];
+    NSData *data = [[_serialPipe fileHandleForReading] readDataToEndOfFile];
+    int status = [_serialTask terminationStatus];
+    _serialTask = nil;
+    _serialPipe = nil;
+    if (status != 0) {
+        /* Cancelled or refused: Unknown stays, and the next click on the
+         * model does not ask again until the panel is opened again. */
+        return;
+    }
+    NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    NSString *serial = AboutUsableSerial(text);
+    if (serial == nil) {
+        return;
+    }
+    /* The serial does not change while Menu runs; ask only once. */
+    RootSerial = serial;
+    _serialKnown = YES;
+    [self setSerial:serial];
+    [self showHeadline];
 }
 
 - (void)showHeadline
@@ -316,6 +396,10 @@ static NSString *Shown(NSString *value)
     (void)sender;
     _showsSerial = !_showsSerial;
     [self showHeadline];
+    if (_showsSerial && !_serialKnown && !_askedForSerial) {
+        _askedForSerial = YES;
+        [self askForRootSerial];
+    }
 }
 
 - (void)moreInfo:(id)sender
