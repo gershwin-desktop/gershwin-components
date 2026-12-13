@@ -419,10 +419,10 @@ static NSNumber *KCSeconds(NSDate *date)
   c = [queue objectAtIndex: 0];
 
   NSString *message = [NSString stringWithFormat:
-    @"An application wants to use the keyring \"%@\". "
-    @"Enter the keyring password to unlock it.", [c label]];
+    NSLocalizedString(@"An application wants to use the keyring \"%@\". "
+    @"Enter the keyring password to unlock it.", nil), [c label]];
   __weak KCSecretService *weakSelf = self;
-  [prompt setRequest: [_requester requestPasswordWithTitle: @"Unlock Keyring"
+  [prompt setRequest: [_requester requestPasswordWithTitle: NSLocalizedString(@"Unlock Keyring", nil)
     message: message newPassword: NO
     validator: ^NSString *(NSString *password) {
       NSError *error = nil;
@@ -693,10 +693,10 @@ static NSNumber *KCSeconds(NSDate *date)
     KCSecretService *me = weakSelf;
     __block KCCollection *created = nil;
     NSString *message = [NSString stringWithFormat:
-      @"An application wants to create a new keyring called \"%@\". "
-      @"Choose a password for it.", label];
+      NSLocalizedString(@"An application wants to create a new keyring called \"%@\". "
+      @"Choose a password for it.", nil), label];
 
-    [p setRequest: [me->_requester requestPasswordWithTitle: @"New Keyring"
+    [p setRequest: [me->_requester requestPasswordWithTitle: NSLocalizedString(@"New Keyring", nil)
       message: message newPassword: YES
       validator: ^NSString *(NSString *password) {
         NSError *error = nil;

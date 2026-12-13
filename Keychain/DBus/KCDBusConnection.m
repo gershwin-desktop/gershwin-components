@@ -96,7 +96,7 @@ static const DBusObjectPathVTable KCVTable = {
       if (_connection == NULL)
         {
           if (error != NULL)
-            *error = KCDBusError(&err, @"Cannot connect to the session bus");
+            *error = KCDBusError(&err, NSLocalizedString(@"Cannot connect to the session bus", nil));
           return nil;
         }
       _handlers = [NSMutableArray new];
@@ -117,7 +117,7 @@ static const DBusObjectPathVTable KCVTable = {
       if (!dbus_connection_get_unix_fd(_connection, &fd))
         {
           if (error != NULL)
-            *error = KCDBusError(&err, @"The session bus has no socket");
+            *error = KCDBusError(&err, NSLocalizedString(@"The session bus has no socket", nil));
           return nil;
         }
       _modes = [modes copy];
@@ -168,7 +168,7 @@ static const DBusObjectPathVTable KCVTable = {
     return YES;
   if (error != NULL)
     *error = KCDBusError(&err, [NSString stringWithFormat:
-      @"Another program already provides %@ on this session bus.", name]);
+      NSLocalizedString(@"Another program already provides %@ on this session bus.", nil), name]);
   return NO;
 }
 

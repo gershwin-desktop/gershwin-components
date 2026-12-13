@@ -1,0 +1,303 @@
+/* ./UI/KCItemEditor.m:43 */
+"New Password Item" = "New Password Item";
+
+/* ./UI/KCItemEditor.m:50, ./UI/KCPasswordPanel.m:61, ./UI/KCItemInspector.m:76 */
+"Name:" = "Name:";
+
+/* ./UI/KCItemEditor.m:50, ./UI/KCItemInspector.m:76 */
+"Service:" = "Service:";
+
+/* ./UI/KCItemEditor.m:51, ./UI/KCItemInspector.m:76 */
+"Account:" = "Account:";
+
+/* ./UI/KCItemEditor.m:51, ./UI/KCPasswordPanel.m:64, ./UI/KCItemInspector.m:78 */
+"Password:" = "Password:";
+
+/* ./UI/KCItemEditor.m:62 */
+"Add" = "Add";
+
+/* ./UI/KCItemEditor.m:63, ./UI/KCPasswordPanel.m:49, ./UI/KCKeychainWindowController.m:585, ./UI/KCKeychainWindowController.m:629 */
+"Cancel" = "Cancel";
+
+/* ./UI/KCItemEditor.m:100 */
+"The keychain was locked meanwhile." = "The keychain was locked meanwhile.";
+
+/* ./UI/KCItemEditor.m:105 */
+"Enter at least a service and a password." = "Enter at least a service and a password.";
+
+/* ./UI/KCPasswordPanel.m:48 */
+"Create" = "Create";
+
+/* ./UI/KCPasswordPanel.m:68 */
+"Verify:" = "Verify:";
+
+/* ./UI/KCPasswordPanel.m:165 */
+"Enter a name." = "Enter a name.";
+
+/* ./UI/KCPasswordPanel.m:171 */
+"Enter a password." = "Enter a password.";
+
+/* ./UI/KCPasswordPanel.m:176 */
+"The passwords do not match." = "The passwords do not match.";
+
+/* ./UI/KCItemInspector.m:65 */
+"Item Info" = "Item Info";
+
+/* ./UI/KCItemInspector.m:77 */
+"Created:" = "Created:";
+
+/* ./UI/KCItemInspector.m:77 */
+"Modified:" = "Modified:";
+
+/* ./UI/KCItemInspector.m:81 */
+"Show password" = "Show password";
+
+/* ./UI/KCItemInspector.m:87 */
+"Save Changes" = "Save Changes";
+
+/* ./UI/KCItemInspector.m:88 */
+"Copy Password" = "Copy Password";
+
+/* ./UI/KCItemInspector.m:107 */
+"Hidden" = "Hidden";
+
+/* ./UI/KCItemInspector.m:181 */
+"To show the password of \"%@\", enter the password of the keychain \"%@\"." = "To show the password of \"%@\", enter the password of the keychain \"%@\".";
+
+/* ./UI/KCAppDelegate.m:44 */
+"About Keychain" = "About Keychain";
+
+/* ./UI/KCAppDelegate.m:46 */
+"Hide Keychain" = "Hide Keychain";
+
+/* ./UI/KCAppDelegate.m:47 */
+"Hide Others" = "Hide Others";
+
+/* ./UI/KCAppDelegate.m:48 */
+"Show All" = "Show All";
+
+/* ./UI/KCAppDelegate.m:50 */
+"Quit Keychain" = "Quit Keychain";
+
+/* ./UI/KCAppDelegate.m:52 */
+"File" = "File";
+
+/* ./UI/KCAppDelegate.m:53 */
+"New Password Item..." = "New Password Item...";
+
+/* ./UI/KCAppDelegate.m:54 */
+"New Keychain..." = "New Keychain...";
+
+/* ./UI/KCAppDelegate.m:56 */
+"Get Info" = "Get Info";
+
+/* ./UI/KCAppDelegate.m:57 */
+"Delete Item" = "Delete Item";
+
+/* ./UI/KCAppDelegate.m:58 */
+"Delete Keychain..." = "Delete Keychain...";
+
+/* ./UI/KCAppDelegate.m:60 */
+"Close Window" = "Close Window";
+
+/* ./UI/KCAppDelegate.m:62 */
+"Edit" = "Edit";
+
+/* ./UI/KCAppDelegate.m:63 */
+"Cut" = "Cut";
+
+/* ./UI/KCAppDelegate.m:64 */
+"Copy" = "Copy";
+
+/* ./UI/KCAppDelegate.m:65 */
+"Paste" = "Paste";
+
+/* ./UI/KCAppDelegate.m:66 */
+"Select All" = "Select All";
+
+/* ./UI/KCAppDelegate.m:68 */
+"Copy Password to Clipboard" = "Copy Password to Clipboard";
+
+/* ./UI/KCAppDelegate.m:70 */
+"Find" = "Find";
+
+/* ./UI/KCAppDelegate.m:72, ./UI/KCKeychainWindowController.m:148 */
+"Keychains" = "Keychains";
+
+/* ./UI/KCAppDelegate.m:73, ./UI/KCKeychainWindowController.m:545, ./UI/KCKeychainWindowController.m:690 */
+"Unlock Keychain" = "Unlock Keychain";
+
+/* ./UI/KCAppDelegate.m:74 */
+"Lock All Keychains" = "Lock All Keychains";
+
+/* ./UI/KCAppDelegate.m:76 */
+"Make Keychain Default" = "Make Keychain Default";
+
+/* ./UI/KCAppDelegate.m:78 */
+"Window" = "Window";
+
+/* ./UI/KCAppDelegate.m:79, ./UI/KCKeychainWindowController.m:116 */
+"Keychain" = "Keychain";
+
+/* ./UI/KCAppDelegate.m:81 */
+"Minimize" = "Minimize";
+
+/* ./UI/KCAppDelegate.m:82 */
+"Zoom" = "Zoom";
+
+/* ./UI/KCAppDelegate.m:93 */
+"Quit" = "Quit";
+
+/* ./UI/KCAppDelegate.m:108 */
+"The keychains could not be read" = "The keychains could not be read";
+
+/* ./UI/KCAppDelegate.m:114 */
+"No session bus" = "No session bus";
+
+/* ./UI/KCAppDelegate.m:118 */
+"Keychain cannot provide the Secret Service" = "Keychain cannot provide the Secret Service";
+
+/* ./UI/KCKeychainWindowController.m:128, ./UI/KCKeychainWindowController.m:343 */
+"Unlock" = "Unlock";
+
+/* ./UI/KCKeychainWindowController.m:137 */
+"Search" = "Search";
+
+/* ./UI/KCKeychainWindowController.m:160 */
+"Name" = "Name";
+
+/* ./UI/KCKeychainWindowController.m:161 */
+"Service" = "Service";
+
+/* ./UI/KCKeychainWindowController.m:162 */
+"Account" = "Account";
+
+/* ./UI/KCKeychainWindowController.m:163 */
+"Created" = "Created";
+
+/* ./UI/KCKeychainWindowController.m:164 */
+"Modified" = "Modified";
+
+/* ./UI/KCKeychainWindowController.m:343 */
+"Lock" = "Lock";
+
+/* ./UI/KCKeychainWindowController.m:351 */
+"No keychains yet. Choose File > New Keychain, or let an application create one." = "No keychains yet. Choose File > New Keychain, or let an application create one.";
+
+/* ./UI/KCKeychainWindowController.m:352 */
+"No Keychains" = "No Keychains";
+
+/* ./UI/KCKeychainWindowController.m:360 */
+"\"%@\" is locked and has no items. Click Unlock to add some." = "\"%@\" is locked and has no items. Click Unlock to add some.";
+
+/* ./UI/KCKeychainWindowController.m:365 */
+"\"%@\" is locked (%lu item). Click Unlock to see it." = "\"%@\" is locked (%lu item). Click Unlock to see it.";
+
+/* ./UI/KCKeychainWindowController.m:366 */
+"\"%@\" is locked (%lu items). Click Unlock to see them." = "\"%@\" is locked (%lu items). Click Unlock to see them.";
+
+/* ./UI/KCKeychainWindowController.m:369 */
+"Keychain Locked" = "Keychain Locked";
+
+/* ./UI/KCKeychainWindowController.m:376 */
+"No items" = "No items";
+
+/* ./UI/KCKeychainWindowController.m:380 */
+"%lu of %lu item" = "%lu of %lu item";
+
+/* ./UI/KCKeychainWindowController.m:380 */
+"%lu of %lu items" = "%lu of %lu items";
+
+/* ./UI/KCKeychainWindowController.m:386 */
+"No Matching Items" = "No Matching Items";
+
+/* ./UI/KCKeychainWindowController.m:388 */
+"No Items" = "No Items";
+
+/* ./UI/KCKeychainWindowController.m:419 */
+"The keychain could not be saved" = "The keychain could not be saved";
+
+/* ./UI/KCKeychainWindowController.m:442 */
+"%@ (locked)" = "%@ (locked)";
+
+/* ./UI/KCKeychainWindowController.m:516 */
+"Confirm Access" = "Confirm Access";
+
+/* ./UI/KCKeychainWindowController.m:522 */
+"The password is not correct." = "The password is not correct.";
+
+/* ./UI/KCKeychainWindowController.m:547 */
+"Enter the password of the keychain \"%@\"." = "Enter the password of the keychain \"%@\".";
+
+/* ./UI/KCKeychainWindowController.m:582 */
+"Delete this item?" = "Delete this item?";
+
+/* ./UI/KCKeychainWindowController.m:583 */
+"\"%@\" will be removed from the keychain \"%@\". Applications that stored it will ask for the password again." = "\"%@\" will be removed from the keychain \"%@\". Applications that stored it will ask for the password again.";
+
+/* ./UI/KCKeychainWindowController.m:585, ./UI/KCKeychainWindowController.m:629 */
+"Delete" = "Delete";
+
+/* ./UI/KCKeychainWindowController.m:595 */
+"New Keychain" = "New Keychain";
+
+/* ./UI/KCKeychainWindowController.m:596 */
+"Enter a name for the new keychain and choose its password." = "Enter a name for the new keychain and choose its password.";
+
+/* ./UI/KCKeychainWindowController.m:626 */
+"Delete this keychain?" = "Delete this keychain?";
+
+/* ./UI/KCKeychainWindowController.m:627 */
+"The keychain \"%@\" and all %lu items in it will be deleted. This cannot be undone." = "The keychain \"%@\" and all %lu items in it will be deleted. This cannot be undone.";
+
+/* ./UI/KCKeychainWindowController.m:635 */
+"The keychain could not be deleted" = "The keychain could not be deleted";
+
+/* ./UI/KCKeychainWindowController.m:645 */
+"The default keychain could not be changed" = "The default keychain could not be changed";
+
+/* ./UI/KCKeychainWindowController.m:666 */
+"To copy the password of \"%@\" to the clipboard, enter the password of the keychain \"%@\"." = "To copy the password of \"%@\" to the clipboard, enter the password of the keychain \"%@\".";
+
+/* ./UI/KCKeychainWindowController.m:690 */
+"Lock Keychain" = "Lock Keychain";
+
+/* ./DBus/KCSecretService.m:422 */
+"An application wants to use the keyring \"%@\". Enter the keyring password to unlock it." = "An application wants to use the keyring \"%@\". Enter the keyring password to unlock it.";
+
+/* ./DBus/KCSecretService.m:425 */
+"Unlock Keyring" = "Unlock Keyring";
+
+/* ./DBus/KCSecretService.m:696 */
+"An application wants to create a new keyring called \"%@\". Choose a password for it." = "An application wants to create a new keyring called \"%@\". Choose a password for it.";
+
+/* ./DBus/KCSecretService.m:699 */
+"New Keyring" = "New Keyring";
+
+/* ./DBus/KCDBusConnection.m:99 */
+"Cannot connect to the session bus" = "Cannot connect to the session bus";
+
+/* ./DBus/KCDBusConnection.m:120 */
+"The session bus has no socket" = "The session bus has no socket";
+
+/* ./DBus/KCDBusConnection.m:171 */
+"Another program already provides %@ on this session bus." = "Another program already provides %@ on this session bus.";
+
+/* ./Model/KCCollection.m:91 */
+"Keyring \"%@\" is not readable." = "Keyring \"%@\" is not readable.";
+
+/* ./Model/KCCollection.m:102 */
+"Keyring \"%@\" has a format this version cannot read." = "Keyring \"%@\" has a format this version cannot read.";
+
+/* ./Model/KCCollection.m:117 */
+"Keyring \"%@\" is incomplete." = "Keyring \"%@\" is incomplete.";
+
+/* ./Model/KCCollection.m:188 */
+"The password is not correct, or the keyring file was modified." = "The password is not correct, or the keyring file was modified.";
+
+/* ./Model/KCCollection.m:203 */
+"The keyring decrypted but its contents are damaged." = "The keyring decrypted but its contents are damaged.";
+
+/* ./Model/KCKeyring.m:159 */
+"%@ is not readable." = "%@ is not readable.";
+

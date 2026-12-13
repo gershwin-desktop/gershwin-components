@@ -113,7 +113,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
   [_dateFormatter setDateStyle: NSDateFormatterShortStyle];
   [_dateFormatter setTimeStyle: NSDateFormatterNoStyle];
 
-  [window setTitle: @"Keychain"];
+  [window setTitle: NSLocalizedString(@"Keychain", nil)];
   [window setMinSize: NSMakeSize(METRICS_WIN_MIN_WIDTH + 100, 320)];
   NSView *content = [window contentView];
 
@@ -125,7 +125,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
   CGFloat tablesTop = topRowY - METRICS_SPACE_12;
   CGFloat itemsX = side + kCollectionsWidth + METRICS_SPACE_8;
 
-  _lockButton = KCMakeButton(@"Unlock", self, @selector(toggleLock:));
+  _lockButton = KCMakeButton(NSLocalizedString(@"Unlock", nil), self, @selector(toggleLock:));
   [_lockButton setFrame: NSMakeRect(side, topRowY + 1, KCButtonWidth(_lockButton),
                                     METRICS_BUTTON_HEIGHT)];
   [_lockButton setAutoresizingMask: NSViewMinYMargin];
@@ -134,7 +134,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
   _searchField = [[NSSearchField alloc] initWithFrame:
     NSMakeRect(W - side - kSearchWidth, topRowY, kSearchWidth,
                METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-  [[_searchField cell] setPlaceholderString: @"Search"];
+  [[_searchField cell] setPlaceholderString: NSLocalizedString(@"Search", nil)];
   [[_searchField cell] setSendsWholeSearchString: NO];
   [[_searchField cell] setSendsSearchStringImmediately: YES];
   [_searchField setDelegate: self];
@@ -145,7 +145,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
   _collectionsTable = [[NSTableView alloc] initWithFrame: NSZeroRect];
   [_collectionsTable addTableColumn:
-    [self columnWithIdentifier: @"label" title: @"Keychains" width: kCollectionsWidth - 20]];
+    [self columnWithIdentifier: @"label" title: NSLocalizedString(@"Keychains", nil) width: kCollectionsWidth - 20]];
   [_collectionsTable setDataSource: self];
   [_collectionsTable setDelegate: self];
   [_collectionsTable setAllowsEmptySelection: NO];
@@ -157,11 +157,11 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
   _itemsTable = [[KCHintTableView alloc] initWithFrame: NSZeroRect];
   /* Relative widths; fitColumnsOfTable: scales them to the view. */
-  [_itemsTable addTableColumn: [self columnWithIdentifier: @"label" title: @"Name" width: 120]];
-  [_itemsTable addTableColumn: [self columnWithIdentifier: @"service" title: @"Service" width: 100]];
-  [_itemsTable addTableColumn: [self columnWithIdentifier: @"account" title: @"Account" width: 80]];
-  [_itemsTable addTableColumn: [self columnWithIdentifier: @"created" title: @"Created" width: 70]];
-  [_itemsTable addTableColumn: [self columnWithIdentifier: @"modified" title: @"Modified" width: 70]];
+  [_itemsTable addTableColumn: [self columnWithIdentifier: @"label" title: NSLocalizedString(@"Name", nil) width: 120]];
+  [_itemsTable addTableColumn: [self columnWithIdentifier: @"service" title: NSLocalizedString(@"Service", nil) width: 100]];
+  [_itemsTable addTableColumn: [self columnWithIdentifier: @"account" title: NSLocalizedString(@"Account", nil) width: 80]];
+  [_itemsTable addTableColumn: [self columnWithIdentifier: @"created" title: NSLocalizedString(@"Created", nil) width: 70]];
+  [_itemsTable addTableColumn: [self columnWithIdentifier: @"modified" title: NSLocalizedString(@"Modified", nil) width: 70]];
   [_itemsTable setColumnAutoresizingStyle: NSTableViewUniformColumnAutoresizingStyle];
   [_itemsTable setDataSource: self];
   [_itemsTable setDelegate: self];
@@ -340,7 +340,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
   KCCollection *c = [self selectedCollection];
   NSString *status;
 
-  [_lockButton setTitle: (c != nil && ![c isLocked]) ? @"Lock" : @"Unlock"];
+  [_lockButton setTitle: (c != nil && ![c isLocked]) ? NSLocalizedString(@"Lock", nil) : NSLocalizedString(@"Unlock", nil)];
   [_lockButton setEnabled: c != nil];
   [_addButton setEnabled: c != nil && ![c isLocked]];
   [_removeButton setEnabled: [self selectedItem] != nil];
@@ -348,8 +348,8 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
   if (c == nil)
     {
-      status = @"No keychains yet. Choose File > New Keychain, or let an application create one.";
-      [_itemsTable setHint: @"No Keychains"];
+      status = NSLocalizedString(@"No keychains yet. Choose File > New Keychain, or let an application create one.", nil);
+      [_itemsTable setHint: NSLocalizedString(@"No Keychains", nil)];
     }
   else if ([c isLocked])
     {
@@ -357,35 +357,35 @@ static const CGFloat kMiniButtonWidth = 28.0;
       if (count == 0)
         {
           status = [NSString stringWithFormat:
-            @"\"%@\" is locked and has no items. Click Unlock to add some.", [c label]];
+            NSLocalizedString(@"\"%@\" is locked and has no items. Click Unlock to add some.", nil), [c label]];
         }
       else
         {
           status = [NSString stringWithFormat: (count == 1)
-            ? @"\"%@\" is locked (%lu item). Click Unlock to see it."
-            : @"\"%@\" is locked (%lu items). Click Unlock to see them.",
+            ? NSLocalizedString(@"\"%@\" is locked (%lu item). Click Unlock to see it.", nil)
+            : NSLocalizedString(@"\"%@\" is locked (%lu items). Click Unlock to see them.", nil),
             [c label], (unsigned long)count];
         }
-      [_itemsTable setHint: @"Keychain Locked"];
+      [_itemsTable setHint: NSLocalizedString(@"Keychain Locked", nil)];
     }
   else
     {
       NSUInteger count = [[c items] count];
       if (count == 0)
         {
-          status = @"No items";
+          status = NSLocalizedString(@"No items", nil);
         }
       else
         {
-          status = [NSString stringWithFormat: (count == 1) ? @"%lu of %lu item" : @"%lu of %lu items",
+          status = [NSString stringWithFormat: (count == 1) ? NSLocalizedString(@"%lu of %lu item", nil) : NSLocalizedString(@"%lu of %lu items", nil),
             (unsigned long)[_visibleItems count], (unsigned long)count];
         }
       if ([_visibleItems count] > 0)
         [_itemsTable setHint: nil];
       else if ([[c items] count] > 0)
-        [_itemsTable setHint: @"No Matching Items"];
+        [_itemsTable setHint: NSLocalizedString(@"No Matching Items", nil)];
       else
-        [_itemsTable setHint: @"No Items"];
+        [_itemsTable setHint: NSLocalizedString(@"No Items", nil)];
     }
   [_statusLabel setStringValue: status];
   [_inspector setItem: [self selectedItem] collection: c];
@@ -416,7 +416,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
   if ([_keyring saveCollection: collection error: &error])
     return YES;
-  NSRunAlertPanel(@"The keychain could not be saved",
+  NSRunAlertPanel(NSLocalizedString(@"The keychain could not be saved", nil),
     @"%@", @"OK", nil, nil, [error localizedDescription]);
   return NO;
 }
@@ -439,7 +439,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
     {
       KCCollection *c = [[_keyring collections] objectAtIndex: row];
       return [c isLocked]
-        ? [NSString stringWithFormat: @"%@ (locked)", [c label]] : [c label];
+        ? [NSString stringWithFormat: NSLocalizedString(@"%@ (locked)", nil), [c label]] : [c label];
     }
 
   KCItem *item = [_visibleItems objectAtIndex: row];
@@ -513,13 +513,13 @@ static const CGFloat kMiniButtonWidth = 28.0;
                                  then: (void (^)(void))block
 {
   KCPasswordPanel *panel = [[KCPasswordPanel alloc]
-    initWithTitle: @"Confirm Access"
+    initWithTitle: NSLocalizedString(@"Confirm Access", nil)
           message: reason
       newPassword: NO
           askName: NO
         validator: ^NSString *(KCPasswordPanel *p) {
           return [collection verifyPassword: [p password]]
-            ? nil : @"The password is not correct.";
+            ? nil : NSLocalizedString(@"The password is not correct.", nil);
         }
        completion: ^(BOOL accepted) {
           if (accepted)
@@ -542,9 +542,9 @@ static const CGFloat kMiniButtonWidth = 28.0;
       return;
     }
   KCPasswordPanel *panel = [[KCPasswordPanel alloc]
-    initWithTitle: @"Unlock Keychain"
+    initWithTitle: NSLocalizedString(@"Unlock Keychain", nil)
           message: [NSString stringWithFormat:
-                     @"Enter the password of the keychain \"%@\".", [c label]]
+                     NSLocalizedString(@"Enter the password of the keychain \"%@\".", nil), [c label]]
       newPassword: NO
           askName: NO
         validator: ^NSString *(KCPasswordPanel *p) {
@@ -579,10 +579,10 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
   if (item == nil || [c isLocked])
     return;
-  if (NSRunAlertPanel(@"Delete this item?",
-        @"\"%@\" will be removed from the keychain \"%@\". Applications that "
-        @"stored it will ask for the password again.",
-        @"Delete", @"Cancel", nil, [item label], [c label]) != NSAlertDefaultReturn)
+  if (NSRunAlertPanel(NSLocalizedString(@"Delete this item?", nil),
+        NSLocalizedString(@"\"%@\" will be removed from the keychain \"%@\". Applications that "
+        @"stored it will ask for the password again.", nil),
+        NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil, [item label], [c label]) != NSAlertDefaultReturn)
     return;
   [c deleteItem: item];
   [self saveCollection: c];
@@ -592,8 +592,8 @@ static const CGFloat kMiniButtonWidth = 28.0;
 {
   KCKeyring *keyring = _keyring;
   KCPasswordPanel *panel = [[KCPasswordPanel alloc]
-    initWithTitle: @"New Keychain"
-          message: @"Enter a name for the new keychain and choose its password."
+    initWithTitle: NSLocalizedString(@"New Keychain", nil)
+          message: NSLocalizedString(@"Enter a name for the new keychain and choose its password.", nil)
       newPassword: YES
           askName: YES
         validator: ^NSString *(KCPasswordPanel *p) {
@@ -623,16 +623,16 @@ static const CGFloat kMiniButtonWidth = 28.0;
     return;
   /* Deleting a whole keychain cannot be undone, so Return must not do it:
    * Cancel is the default and only the Delete button deletes. */
-  if (NSRunAlertPanel(@"Delete this keychain?",
-        @"The keychain \"%@\" and all %lu items in it will be deleted. "
-        @"This cannot be undone.",
-        @"Cancel", @"Delete", nil, [c label],
+  if (NSRunAlertPanel(NSLocalizedString(@"Delete this keychain?", nil),
+        NSLocalizedString(@"The keychain \"%@\" and all %lu items in it will be deleted. "
+        @"This cannot be undone.", nil),
+        NSLocalizedString(@"Cancel", nil), NSLocalizedString(@"Delete", nil), nil, [c label],
         (unsigned long)[[c itemIdentifiers] count]) != NSAlertAlternateReturn)
     {
       return;
     }
   if (![_keyring deleteCollection: c error: &error])
-    NSRunAlertPanel(@"The keychain could not be deleted", @"%@", @"OK", nil, nil,
+    NSRunAlertPanel(NSLocalizedString(@"The keychain could not be deleted", nil), @"%@", @"OK", nil, nil,
                     [error localizedDescription]);
 }
 
@@ -642,7 +642,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
   KCCollection *c = [self selectedCollection];
 
   if (c != nil && ![_keyring setAlias: kDefaultAlias forCollection: c error: &error])
-    NSRunAlertPanel(@"The default keychain could not be changed", @"%@",
+    NSRunAlertPanel(NSLocalizedString(@"The default keychain could not be changed", nil), @"%@",
                     @"OK", nil, nil, [error localizedDescription]);
 }
 
@@ -663,8 +663,8 @@ static const CGFloat kMiniButtonWidth = 28.0;
     return;
   [self confirmPasswordForCollection: c
     reason: [NSString stringWithFormat:
-              @"To copy the password of \"%@\" to the clipboard, enter the "
-              @"password of the keychain \"%@\".", [item label], [c label]]
+              NSLocalizedString(@"To copy the password of \"%@\" to the clipboard, enter the "
+              @"password of the keychain \"%@\".", nil), [item label], [c label]]
       then: ^{
         NSPasteboard *pb = [NSPasteboard generalPasteboard];
         NSString *secret = [[NSString alloc] initWithData: [item secret]
@@ -687,7 +687,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
   if (sel_isEqual(action, @selector(toggleLock:)))
     {
-      [item setTitle: unlocked ? @"Lock Keychain" : @"Unlock Keychain"];
+      [item setTitle: unlocked ? NSLocalizedString(@"Lock Keychain", nil) : NSLocalizedString(@"Unlock Keychain", nil)];
       return c != nil;
     }
   if (sel_isEqual(action, @selector(newItem:)))

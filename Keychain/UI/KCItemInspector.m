@@ -62,7 +62,7 @@ static NSTextField *KCReadOnlyField(void)
   [_dateFormatter setDateStyle: NSDateFormatterLongStyle];
   [_dateFormatter setTimeStyle: NSDateFormatterShortStyle];
 
-  [window setTitle: @"Item Info"];
+  [window setTitle: NSLocalizedString(@"Item Info", nil)];
   [window setReleasedWhenClosed: NO];
 
   _nameField = KCMakeField(NO);
@@ -73,19 +73,19 @@ static NSTextField *KCReadOnlyField(void)
   _passwordField = [self concealedPasswordField];
 
   y = KCLayoutFormRows(content, [NSArray arrayWithObjects:
-    @"Name:", _nameField, @"Service:", _serviceField, @"Account:", _accountField,
-    @"Created:", _createdField, @"Modified:", _modifiedField,
-    @"Password:", _passwordField, nil],
+    NSLocalizedString(@"Name:", nil), _nameField, NSLocalizedString(@"Service:", nil), _serviceField, NSLocalizedString(@"Account:", nil), _accountField,
+    NSLocalizedString(@"Created:", nil), _createdField, NSLocalizedString(@"Modified:", nil), _modifiedField,
+    NSLocalizedString(@"Password:", nil), _passwordField, nil],
     height - METRICS_CONTENT_TOP_MARGIN, width);
 
-  _showPassword = KCMakeCheckbox(@"Show password", self, @selector(toggleShowPassword:));
+  _showPassword = KCMakeCheckbox(NSLocalizedString(@"Show password", nil), self, @selector(toggleShowPassword:));
   y -= METRICS_SPACE_8 + METRICS_RADIO_BUTTON_SIZE;
   [_showPassword setFrame: NSMakeRect(fieldX, y, width - fieldX - METRICS_CONTENT_SIDE_MARGIN,
                                       METRICS_RADIO_BUTTON_SIZE)];
   [content addSubview: _showPassword];
 
-  _saveButton = KCMakeButton(@"Save Changes", self, @selector(save:));
-  _copyButton = KCMakeButton(@"Copy Password", self, @selector(copyPassword:));
+  _saveButton = KCMakeButton(NSLocalizedString(@"Save Changes", nil), self, @selector(save:));
+  _copyButton = KCMakeButton(NSLocalizedString(@"Copy Password", nil), self, @selector(copyPassword:));
   [_saveButton setKeyEquivalent: @"\r"];
   KCLayoutButtonRow([NSArray arrayWithObjects: _saveButton, _copyButton, nil],
     width - METRICS_CONTENT_SIDE_MARGIN, METRICS_CONTENT_BOTTOM_MARGIN);
@@ -104,7 +104,7 @@ static NSTextField *KCReadOnlyField(void)
 
   [field setEditable: NO];
   [field setSelectable: NO];
-  [[field cell] setPlaceholderString: @"Hidden"];
+  [[field cell] setPlaceholderString: NSLocalizedString(@"Hidden", nil)];
   return field;
 }
 
@@ -178,8 +178,8 @@ static NSTextField *KCReadOnlyField(void)
   __weak KCItemInspector *weakSelf = self;
   [_controller confirmPasswordForCollection: _collection
     reason: [NSString stringWithFormat:
-              @"To show the password of \"%@\", enter the password of the "
-              @"keychain \"%@\".", [item label], [_collection label]]
+              NSLocalizedString(@"To show the password of \"%@\", enter the password of the "
+              @"keychain \"%@\".", nil), [item label], [_collection label]]
       then: ^{
         KCItemInspector *me = weakSelf;
         if (me != nil && me->_item == item)
