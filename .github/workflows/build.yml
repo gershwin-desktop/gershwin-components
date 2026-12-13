@@ -81,6 +81,9 @@ jobs:
             # (16 RandR outputs); the script picks a free display from :200.
             pkg install -y xorg-server xf86-video-dummy xrandr
             MULTIHEAD_REQUIRE=1 sh "$BASE/gershwin-components/Tests/run-multihead.sh"
+            # The components' unit tests; the GUI ones on a private Xvfb.
+            pkg install -y xorg-vfbserver poppler-utils
+            UNIT_REQUIRE_X=1 sh "$BASE/gershwin-components/Tests/run-unit.sh"
 
   build-archlinux-x86_64:
     name: Arch x86_64
@@ -142,6 +145,22 @@ jobs:
         with:
           name: multihead-logs-archlinux-x86_64
           path: multihead-logs
+          if-no-files-found: ignore
+
+      - name: Unit tests
+        # Every component's unit test suite; the GUI ones on a private Xvfb.
+        # See gershwin-components/Tests/run-unit.sh.
+        run: |
+          pacman -S --noconfirm xorg-server-xvfb poppler
+          UNIT_REQUIRE_X=1 UNIT_KEEP="$GITHUB_WORKSPACE/unit-logs" \
+            sh gershwin-components/Tests/run-unit.sh
+
+      - name: Upload unit test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-logs-archlinux-x86_64
+          path: unit-logs
           if-no-files-found: ignore
 
   build-debian-x86_64:
@@ -206,6 +225,22 @@ jobs:
           path: multihead-logs
           if-no-files-found: ignore
 
+      - name: Unit tests
+        # Every component's unit test suite; the GUI ones on a private Xvfb.
+        # See gershwin-components/Tests/run-unit.sh.
+        run: |
+          apt-get -y install xvfb poppler-utils
+          UNIT_REQUIRE_X=1 UNIT_KEEP="$GITHUB_WORKSPACE/unit-logs" \
+            sh gershwin-components/Tests/run-unit.sh
+
+      - name: Upload unit test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-logs-debian-x86_64
+          path: unit-logs
+          if-no-files-found: ignore
+
   build-openbsd-78-amd64:
     name: OpenBSD x86_64
     runs-on: ubuntu-latest
@@ -264,3 +299,7 @@ jobs:
             # with the dummy video driver, and it is not known to be installed
             # in this image.  Run Tests/run-multihead.sh once it is.
             echo "SKIP multi-monitor tests: no Xorg dummy video driver verified on OpenBSD"
+            # The components' unit tests; the GUI suites are skipped when no
+            # X server can be started.
+            pkg_add -I poppler-utils || true
+            sh "$BASE/gershwin-components/Tests/run-unit.sh"

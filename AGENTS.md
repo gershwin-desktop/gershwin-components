@@ -278,6 +278,12 @@ to the SYSTEM domain unless noted.
   `gmake`, then run each `./obj/t_*` (the GUI ones with `DISPLAY` set to a
   private Xvfb). Never run `gnustep-tests` there: it overwrites that
   `GNUmakefile` with a generated one, and most tools then fail to build.
+- `Tests/run-unit.sh` runs every listed unit suite (`SUITES` in the
+  script) the way CI does after `make components`: tracked makefiles with
+  GNU make, the others with `gnustep-tests`, GUI suites on a private Xvfb
+  (or the dummy Xorg of `Display/Tests/live-multihead.sh`). Name suites as
+  arguments to run only those; `UNIT_KEEP=DIR` keeps the logs. A new suite
+  goes into `SUITES`; a tool needing a program goes into `NEEDS`.
 - For GNUstep unit/red-green tests, follow the global `gnustep-red-green-tdd`
   skill (PASS macro set + wiring).
 - To drive/inspect a running GUI, use the driveui skill / `drive_ui`.
