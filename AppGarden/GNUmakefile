@@ -68,7 +68,7 @@ AppGarden_RESOURCE_FILES = \
   Icons/viewer.tiff Icons/wordprocessor.tiff
 AppGarden_RESOURCE_FILES_DIR = Resources
 AppGarden_LOCALIZED_RESOURCE_FILES = Localizable.strings
-AppGarden_LANGUAGES = English
+AppGarden_LANGUAGES = English Japanese
 
 # Models/, Services/, Controllers/ and Views/ import their neighbours
 # unqualified (e.g. "AGCatalog.h").

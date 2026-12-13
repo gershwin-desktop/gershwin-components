@@ -156,6 +156,7 @@ DiskUtility_RESOURCE_FILES = \
 	Resources/DiskUtility.png \
 	Resources/Dependencies.plist \
 	Resources/English.lproj \
+	Resources/Japanese.lproj \
 	Resources/Icons/verify.png \
 	Resources/Icons/info.png \
 	Resources/Icons/burn.png \

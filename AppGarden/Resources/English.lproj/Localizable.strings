@@ -1,210 +1,393 @@
-/*
- * Copyright (c) 2026 Simon Peter
- *
- * SPDX-License-Identifier: BSD-2-Clause
- */
-
-/* Every user-visible string of AppGarden, in the order the layers appear:
- * models, the catalog and image services, the download layer, the views and
- * the controllers. The key is the English text, the value is what is shown -
- * English is the source language, so they match until a translation exists. */
-
-/* ---------------------------------------------------------------- Models */
-
-/* Freedesktop category names as the sidebar and the detail page show them. */
-"Audio & Video" = "Audio & Video";
-"Developer Tools" = "Developer Tools";
-"Games" = "Games";
-"Internet" = "Internet";
-"Productivity" = "Productivity";
-"Graphics & Design" = "Graphics & Design";
-"Utilities" = "Utilities";
-"Science" = "Science";
-"System" = "System";
-"Education" = "Education";
-"Finance" = "Finance";
-"Audio" = "Audio";
-"Music" = "Music";
-"Video" = "Video";
-"Chat" = "Chat";
-"News" = "News";
-"Settings" = "Settings";
-"Engineering" = "Engineering";
-"Terminal Emulators" = "Terminal Emulators";
-"Emulators" = "Emulators";
-"Video Conferencing" = "Video Conferencing";
-"Ham Radio" = "Ham Radio";
-"Electronics" = "Electronics";
-"Word Processors" = "Word Processors";
-"Astronomy" = "Astronomy";
-"Qt" = "Qt";
-"GTK" = "GTK";
-"GNOME" = "GNOME";
-"Application" = "Application";
-
-/* License strings. */
-"Unknown license" = "Unknown license";
-"Proprietary" = "Proprietary";
-"GPL-3.0 or later" = "GPL-3.0 or later";
-
-/* Catalog errors shown in an alert when the feed cannot be used. */
+/* ./Models/AGFeedParser.m:34, ./Models/AGFeedParser.m:39 */
 "The catalog is not valid JSON." = "The catalog is not valid JSON.";
+
+/* ./Models/AGFeedParser.m:43 */
 "The catalog is not a JSON object." = "The catalog is not a JSON object.";
+
+/* ./Models/AGFeedParser.m:48 */
 "The catalog has no \"items\" list." = "The catalog has no \"items\" list.";
+
+/* ./Models/AGFeedParser.m:51 */
 "The catalog's \"items\" entry is not a list." = "The catalog's \"items\" entry is not a list.";
 
-/* -------------------------------------------------- Services: catalog */
+/* ./Models/AGLicenseFormatter.m:22 */
+"Unknown license" = "Unknown license";
 
-/* Catalog fetch failures, shown in the status banner next to the cached
- * catalog, or in the error view when there is no cache at all. %@ carries
- * curl's first stderr line. */
-"Could not download the catalog: %@" = "Could not download the catalog: %@";
-"The catalog download produced no data." = "The catalog download produced no data.";
-"The catalog cache could not be read." = "The catalog cache could not be read.";
-"Could not save the catalog: %@" = "Could not save the catalog: %@";
+/* ./Models/AGLicenseFormatter.m:25 */
+"Proprietary" = "Proprietary";
 
-/* Image fetch failures. The caller draws the placeholder icon and keeps
- * these as a tooltip; %@ carries curl's first stderr line. */
-"Could not download the image: %@" = "Could not download the image: %@";
-"Could not download the image: no data arrived." = "Could not download the image: no data arrived.";
-"Not an image" = "Not an image";
-"No image URL was given." = "No image URL was given.";
-"This image failed to load earlier in this session." = "This image failed to load earlier in this session.";
+/* ./Models/AGLicenseFormatter.m:28 */
+"GPL-3.0 or later" = "GPL-3.0 or later";
 
-/* ------------------------------------------------ Services: downloading */
+/* ./Models/AGCategoryNames.m:23 */
+"Audio & Video" = "Audio & Video";
 
-/* Removal and launch failures, shown in an alert. The first %@ is the
- * application's display name, the second the underlying reason. */
-"Could not remove %@: %@" = "Could not remove %@: %@";
-"Could not start %@: %@" = "Could not start %@: %@";
+/* ./Models/AGCategoryNames.m:24 */
+"Developer Tools" = "Developer Tools";
 
-/* Showing the installed file in the file manager (AGInstaller revealApp:),
- * shown in an alert. %@ is the application's display name, or the file
- * manager's own reason. */
-"%@ is no longer on disk." = "%@ is no longer on disk.";
-"The file manager is not running." = "The file manager is not running.";
-"The file manager did not show the file." = "The file manager did not show the file.";
-"The file manager could not be reached: %@" = "The file manager could not be reached: %@";
+/* ./Models/AGCategoryNames.m:25 */
+"Games" = "Games";
 
-/* A refusal by GitHub that was a rate limit. The downloader's own message
- * now says what went wrong in most cases, so this prefix only fires for the
- * ones it cannot explain (curl would not start, an empty body, a redirect
- * loop) - but then a refusal and a network fault read the same, which is
- * what this makes legible. %@ is the framework's own message, which is
- * English: this prefix is the only localizable part. */
-"GitHub rate limit reached: %@" = "GitHub rate limit reached: %@";
+/* ./Models/AGCategoryNames.m:26 */
+"Internet" = "Internet";
 
-/* -------------------------------------------------------------- Views */
+/* ./Models/AGCategoryNames.m:27 */
+"Productivity" = "Productivity";
 
-/* Grid page states (AGAppGridView). %@ is the search query. */
-"Loading catalog..." = "Loading catalog...";
-"No applications match \"%@\"." = "No applications match \"%@\".";
-"You have not downloaded anything yet. Apps you get from AppGarden appear here." = "You have not downloaded anything yet. Apps you get from AppGarden appear here.";
+/* ./Models/AGCategoryNames.m:28 */
+"Graphics & Design" = "Graphics & Design";
 
-/* Download button titles, one per state (AGInstallButton). */
-"Get" = "Get";
-"Waiting..." = "Waiting...";
-"Show" = "Show";
-"Failed" = "Failed";
-"Open Page" = "Open Page";
-"Unavailable" = "Unavailable";
-"Downloading. Click to cancel." = "Downloading. Click to cancel.";
+/* ./Models/AGCategoryNames.m:29 */
+"Utilities" = "Utilities";
 
-/* Alert titles and the failed-state tooltip fallback: a download that did
- * not finish, and an Open click the file manager did not answer. */
-"Download Failed" = "Download Failed";
-"The download failed." = "The download failed.";
-"Try Again" = "Try Again";
-"Cancel" = "Cancel";
-"OK" = "OK";
-"Could Not Show the File" = "Could Not Show the File";
+/* ./Models/AGCategoryNames.m:30 */
+"Science" = "Science";
 
-/* Screenshot frame fallback when the picture does not arrive (AGScreenshotView). */
-"Screenshot unavailable" = "Screenshot unavailable";
+/* ./Models/AGCategoryNames.m:31 */
+"System" = "System";
 
-/* Risk warning (AGInstallButton), shown by Get when an item's metadata falls
- * into a risk category. The first %@ is the item's name, the second the
- * keywords that matched, which can come from the name, description,
- * categories, authors or links. The risk sentences themselves live in
- * Resources/RiskCategories.plist, which is data rather than interface. */
-"Do you want to download \"%@\"?" = "Do you want to download \"%@\"?";
-"Download at Your Own Risk" = "Download at Your Own Risk";
+/* ./Models/AGCategoryNames.m:32 */
+"Education" = "Education";
 
-/* GitHub stars (AGGitHubInfo, AGDetailViewController). */
-"%@ stars on GitHub" = "%@ stars on GitHub";
-"1 star on GitHub" = "1 star on GitHub";
-"Checking..." = "Checking...";
-"License as reported by GitHub" = "License as reported by GitHub";
-"GitHub rate limit reached." = "GitHub rate limit reached.";
-"GitHub answered: %@" = "GitHub answered: %@";
-"GitHub gave no answer about this repository." = "GitHub gave no answer about this repository.";
-"Could not reach GitHub: %@" = "Could not reach GitHub: %@";
-"The repository page has no description." = "The repository page has no description.";
-"Could not read the repository page: %@" = "Could not read the repository page: %@";
-"The repository page has no star count." = "The repository page has no star count.";
-"This is not a GitHub repository name." = "This is not a GitHub repository name.";
+/* ./Models/AGCategoryNames.m:33 */
+"Finance" = "Finance";
 
-/* --------------------------------------------------------- Controllers */
+/* ./Models/AGCategoryNames.m:34 */
+"Audio" = "Audio";
 
-/* Toolbar and banner (AGMainWindowController, AGToolbar,
- * AGStatusBannerController). "Back" is the tooltip, the toolbar item's
- * label and the identity of the toolbar's arrow, which
- * draws no text. The banner's first %@ is the fetch date, the second the
- * download error. */
-"Back" = "Back";
-"Search" = "Search";
-"Retry" = "Retry";
-"Showing the catalog from %@. Could not reach appimage.github.io: %@" = "Showing the catalog from %@. Could not reach appimage.github.io: %@";
+/* ./Models/AGCategoryNames.m:35 */
+"Music" = "Music";
 
-/* Sidebar section rows and headers (AGSidebarController), the same two
- * names reused by the View menu (AGAppDelegate). */
-"Library" = "Library";
-"Categories" = "Categories";
+/* ./Models/AGCategoryNames.m:36 */
+"Video" = "Video";
+
+/* ./Models/AGCategoryNames.m:37 */
+"Chat" = "Chat";
+
+/* ./Models/AGCategoryNames.m:38 */
+"News" = "News";
+
+/* ./Models/AGCategoryNames.m:39 */
+"Settings" = "Settings";
+
+/* ./Models/AGCategoryNames.m:40 */
+"Engineering" = "Engineering";
+
+/* ./Models/AGCategoryNames.m:41 */
+"Terminal Emulators" = "Terminal Emulators";
+
+/* ./Models/AGCategoryNames.m:42 */
+"Emulators" = "Emulators";
+
+/* ./Models/AGCategoryNames.m:43 */
+"Video Conferencing" = "Video Conferencing";
+
+/* ./Models/AGCategoryNames.m:44 */
+"Ham Radio" = "Ham Radio";
+
+/* ./Models/AGCategoryNames.m:45 */
+"Electronics" = "Electronics";
+
+/* ./Models/AGCategoryNames.m:46 */
+"Word Processors" = "Word Processors";
+
+/* ./Models/AGCategoryNames.m:47 */
+"Astronomy" = "Astronomy";
+
+/* ./Models/AGCategoryNames.m:48 */
+"Qt" = "Qt";
+
+/* ./Models/AGCategoryNames.m:49 */
+"GTK" = "GTK";
+
+/* ./Models/AGCategoryNames.m:50 */
+"GNOME" = "GNOME";
+
+/* ./Models/AGCategoryNames.m:51 */
+"Application" = "Application";
+
+/* ./Controllers/AGAppDelegate.m:76, ./Controllers/AGMainWindowController.m:359 */
+"AppGarden" = "AppGarden";
+
+/* ./Controllers/AGAppDelegate.m:77 */
+"About AppGarden" = "About AppGarden";
+
+/* ./Controllers/AGAppDelegate.m:80 */
+"Hide AppGarden" = "Hide AppGarden";
+
+/* ./Controllers/AGAppDelegate.m:82 */
+"Hide Others" = "Hide Others";
+
+/* ./Controllers/AGAppDelegate.m:85 */
+"Show All" = "Show All";
+
+/* ./Controllers/AGAppDelegate.m:88 */
+"Quit AppGarden" = "Quit AppGarden";
+
+/* ./Controllers/AGAppDelegate.m:91 */
+"File" = "File";
+
+/* ./Controllers/AGAppDelegate.m:92 */
+"Close Window" = "Close Window";
+
+/* ./Controllers/AGAppDelegate.m:95 */
+"Edit" = "Edit";
+
+/* ./Controllers/AGAppDelegate.m:96 */
+"Cut" = "Cut";
+
+/* ./Controllers/AGAppDelegate.m:98 */
+"Copy" = "Copy";
+
+/* ./Controllers/AGAppDelegate.m:100 */
+"Paste" = "Paste";
+
+/* ./Controllers/AGAppDelegate.m:102 */
+"Select All" = "Select All";
+
+/* ./Controllers/AGAppDelegate.m:105 */
+"Find" = "Find";
+
+/* ./Controllers/AGAppDelegate.m:108 */
+"View" = "View";
+
+/* ./Controllers/AGAppDelegate.m:109, ./Controllers/AGSidebarController.m:224, ./Controllers/AGSidebarController.m:257 */
 "Discover" = "Discover";
+
+/* ./Controllers/AGAppDelegate.m:111, ./Controllers/AGSidebarController.m:229, ./Controllers/AGSidebarController.m:262 */
 "Downloaded" = "Downloaded";
 
-/* Detail page (AGDetailViewController). %@ is the application's name. */
-"View on appimage.github.io" = "View on appimage.github.io";
-"View on GitHub" = "View on GitHub";
-"Description" = "Description";
-"The publisher did not provide a description." = "The publisher did not provide a description.";
-"Information" = "Information";
-"Developer" = "Developer";
-"Category" = "Category";
-"License" = "License";
-"Source" = "Source";
-"Download page" = "Download page";
-"Self-contained" = "Self-contained";
-"Requires glibc" = "Requires glibc";
-"Yes" = "Yes";
-"No" = "No";
+/* ./Controllers/AGAppDelegate.m:114 */
+"Reload Catalog" = "Reload Catalog";
+
+/* ./Controllers/AGAppDelegate.m:118 */
+"Hide Toolbar" = "Hide Toolbar";
+
+/* ./Controllers/AGAppDelegate.m:122 */
+"Go" = "Go";
+
+/* ./Controllers/AGAppDelegate.m:123, ./Controllers/AGToolbar.m:100, ./Controllers/AGMainWindowController.m:447, ./Controllers/AGMainWindowController.m:448 */
+"Back" = "Back";
+
+/* ./Controllers/AGAppDelegate.m:126 */
+"Window" = "Window";
+
+/* ./Controllers/AGAppDelegate.m:127 */
+"Minimize" = "Minimize";
+
+/* ./Controllers/AGAppDelegate.m:129 */
+"Zoom" = "Zoom";
+
+/* ./Controllers/AGAppDelegate.m:134 */
+"Help" = "Help";
+
+/* ./Controllers/AGAppDelegate.m:135 */
+"AppGarden Help" = "AppGarden Help";
+
+/* ./Controllers/AGDetailViewController.m:286, ./Controllers/AGDetailViewController.m:562 */
 "Remove" = "Remove";
+
+/* ./Controllers/AGDetailViewController.m:296 */
+"View on GitHub" = "View on GitHub";
+
+/* ./Controllers/AGDetailViewController.m:299 */
+"View on appimage.github.io" = "View on appimage.github.io";
+
+/* ./Controllers/AGDetailViewController.m:309 */
+"Description" = "Description";
+
+/* ./Controllers/AGDetailViewController.m:314 */
+"Information" = "Information";
+
+/* ./Controllers/AGDetailViewController.m:372 */
+"The publisher did not provide a description." = "The publisher did not provide a description.";
+
+/* ./Controllers/AGDetailViewController.m:407 */
+"Developer" = "Developer";
+
+/* ./Controllers/AGDetailViewController.m:409 */
+"Category" = "Category";
+
+/* ./Controllers/AGDetailViewController.m:412 */
+"License" = "License";
+
+/* ./Controllers/AGDetailViewController.m:414 */
+"Source" = "Source";
+
+/* ./Controllers/AGDetailViewController.m:417 */
+"Download page" = "Download page";
+
+/* ./Controllers/AGDetailViewController.m:420 */
+"Self-contained" = "Self-contained";
+
+/* ./Controllers/AGDetailViewController.m:421 */
+"Yes" = "Yes";
+
+/* ./Controllers/AGDetailViewController.m:421 */
+"No" = "No";
+
+/* ./Controllers/AGDetailViewController.m:422 */
+"Requires glibc" = "Requires glibc";
+
+/* ./Controllers/AGDetailViewController.m:502 */
+"License as reported by GitHub" = "License as reported by GitHub";
+
+/* ./Controllers/AGDetailViewController.m:528 */
+"1 star on GitHub" = "1 star on GitHub";
+
+/* ./Controllers/AGDetailViewController.m:529 */
+"%@ stars on GitHub" = "%@ stars on GitHub";
+
+/* ./Controllers/AGDetailViewController.m:557 */
 "Remove %@?" = "Remove %@?";
-"The application file is deleted from your Applications folder." = "The application file is deleted from your Applications folder.";
+
+/* ./Controllers/AGDetailViewController.m:558 */
+"The application file is moved to the Trash, so you can put it back if you change your mind." = "The application file is moved to the Trash, so you can put it back if you change your mind.";
+
+/* ./Controllers/AGDetailViewController.m:561, ./Views/AGInstallButton.m:383, ./Views/AGInstallButton.m:463 */
+"Cancel" = "Cancel";
+
+/* ./Controllers/AGDetailViewController.m:572 */
 "Could Not Remove the Application" = "Could Not Remove the Application";
 
-/* Menu (AGAppDelegate). The first key is the application menu's own title,
- * which carries the application name. */
-"AppGarden" = "AppGarden";
-"About AppGarden" = "About AppGarden";
-"Hide AppGarden" = "Hide AppGarden";
-"Hide Others" = "Hide Others";
-"Show All" = "Show All";
-"Quit AppGarden" = "Quit AppGarden";
-"File" = "File";
-"Close Window" = "Close Window";
-"Edit" = "Edit";
-"Cut" = "Cut";
-"Copy" = "Copy";
-"Paste" = "Paste";
-"Select All" = "Select All";
-"Find" = "Find";
-"View" = "View";
-"Reload Catalog" = "Reload Catalog";
-"Hide Toolbar" = "Hide Toolbar";
-"Go" = "Go";
-"Window" = "Window";
-"Minimize" = "Minimize";
-"Zoom" = "Zoom";
-"Help" = "Help";
-"AppGarden Help" = "AppGarden Help";
+/* ./Controllers/AGDetailViewController.m:574, ./Views/AGInstallButton.m:492 */
+"OK" = "OK";
+
+/* ./Controllers/AGToolbar.m:104, ./Controllers/AGMainWindowController.m:473 */
+"Search" = "Search";
+
+/* ./Controllers/AGSidebarController.m:222 */
+"Library" = "Library";
+
+/* ./Controllers/AGSidebarController.m:238 */
+"Categories" = "Categories";
+
+/* ./Controllers/AGStatusBannerController.m:56, ./Controllers/AGMainWindowController.m:175 */
+"Retry" = "Retry";
+
+/* ./Controllers/AGMainWindowController.m:638 */
+"Showing the catalog from %@. Could not reach appimage.github.io: %@" = "Showing the catalog from %@. Could not reach appimage.github.io: %@";
+
+/* ./Views/AGScreenshotView.m:186 */
+"Screenshot unavailable" = "Screenshot unavailable";
+
+/* ./Views/AGInstallButton.m:175 */
+"Downloading. Click to cancel." = "Downloading. Click to cancel.";
+
+/* ./Views/AGInstallButton.m:186, ./Views/AGInstallButton.m:377 */
+"The download failed." = "The download failed.";
+
+/* Reading the repository before a download - ./Views/AGInstallButton.m:261 */
+"Checking..." = "Checking...";
+
+/* Start the download and install - ./Views/AGInstallButton.m:289 */
+"Get" = "Get";
+
+/* Queued behind another install - ./Views/AGInstallButton.m:291 */
+"Waiting..." = "Waiting...";
+
+/* Show the downloaded file in the file manager - ./Views/AGInstallButton.m:295 */
+"Show" = "Show";
+
+/* The install did not finish - ./Views/AGInstallButton.m:297 */
+"Failed" = "Failed";
+
+/* No AppImage here, open the download page - ./Views/AGInstallButton.m:299 */
+"Open Page" = "Open Page";
+
+/* Nothing can be installed for this machine - ./Views/AGInstallButton.m:301 */
+"Unavailable" = "Unavailable";
+
+/* ./Views/AGInstallButton.m:354 */
+"Could Not Show the File" = "Could Not Show the File";
+
+/* ./Views/AGInstallButton.m:380 */
+"Download Failed" = "Download Failed";
+
+/* ./Views/AGInstallButton.m:382 */
+"Try Again" = "Try Again";
+
+/* ./Views/AGInstallButton.m:455 */
+"Do you want to download \"%@\"?" = "Do you want to download \"%@\"?";
+
+/* ./Views/AGInstallButton.m:464 */
+"Download at Your Own Risk" = "Download at Your Own Risk";
+
+/* ./Views/AGAppGridView.m:208 */
+"No applications match \"%@\"." = "No applications match \"%@\".";
+
+/* ./Views/AGAppGridView.m:215 */
+"You have not downloaded anything yet. Apps you get from AppGarden appear here." = "You have not downloaded anything yet. Apps you get from AppGarden appear here.";
+
+/* ./Views/AGAppGridView.m:534 */
+"Loading catalog..." = "Loading catalog...";
+
+/* ./Services/AGGitHubInfo.m:228, ./Services/AGGitHubInfo.m:332 */
+"GitHub rate limit reached." = "GitHub rate limit reached.";
+
+/* ./Services/AGGitHubInfo.m:231 */
+"GitHub answered: %@" = "GitHub answered: %@";
+
+/* ./Services/AGGitHubInfo.m:233 */
+"GitHub gave no answer about this repository." = "GitHub gave no answer about this repository.";
+
+/* ./Services/AGGitHubInfo.m:309, ./Services/AGGitHubInfo.m:454 */
+"This is not a GitHub repository name." = "This is not a GitHub repository name.";
+
+/* ./Services/AGGitHubInfo.m:388 */
+"Could not reach GitHub: %@" = "Could not reach GitHub: %@";
+
+/* ./Services/AGGitHubInfo.m:428, ./Services/AGGitHubInfo.m:508 */
+"The repository page has no star count." = "The repository page has no star count.";
+
+/* ./Services/AGGitHubInfo.m:440 */
+"The repository page has no description." = "The repository page has no description.";
+
+/* ./Services/AGGitHubInfo.m:504 */
+"Could not read the repository page: %@" = "Could not read the repository page: %@";
+
+/* ./Services/AGInstallTask.m:89 */
+"GitHub rate limit reached: %@" = "GitHub rate limit reached: %@";
+
+/* ./Services/AGImageCache.m:233 */
+"Not an image" = "Not an image";
+
+/* ./Services/AGImageCache.m:255, ./Services/AGImageCache.m:274 */
+"Could not download the image: %@" = "Could not download the image: %@";
+
+/* ./Services/AGImageCache.m:264 */
+"Could not download the image: no data arrived." = "Could not download the image: no data arrived.";
+
+/* ./Services/AGImageCache.m:347 */
+"No image URL was given." = "No image URL was given.";
+
+/* ./Services/AGImageCache.m:367 */
+"This image failed to load earlier in this session." = "This image failed to load earlier in this session.";
+
+/* ./Services/AGInstaller.m:423, ./Services/AGInstaller.m:526 */
+"The file manager is not running." = "The file manager is not running.";
+
+/* ./Services/AGInstaller.m:438, ./Services/AGInstaller.m:546 */
+"The file manager could not be reached: %@" = "The file manager could not be reached: %@";
+
+/* ./Services/AGInstaller.m:484 */
+"Could not start %@" = "Could not start %@";
+
+/* ./Services/AGInstaller.m:512 */
+"%@ is no longer on disk." = "%@ is no longer on disk.";
+
+/* ./Services/AGInstaller.m:518 */
+"The file manager did not show the file." = "The file manager did not show the file.";
+
+/* ./Services/AGFeedLoader.m:43 */
+"Could not download the catalog: %@" = "Could not download the catalog: %@";
+
+/* ./Services/AGFeedLoader.m:114 */
+"The catalog cache could not be read." = "The catalog cache could not be read.";
+
+/* ./Services/AGFeedLoader.m:312, ./Services/AGFeedLoader.m:332 */
+"The catalog download produced no data." = "The catalog download produced no data.";
+
+/* ./Services/AGFeedLoader.m:355, ./Services/AGFeedLoader.m:366 */
+"Could not save the catalog: %@" = "Could not save the catalog: %@";
+

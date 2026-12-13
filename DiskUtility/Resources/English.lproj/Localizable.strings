@@ -1,398 +1,1800 @@
-/* Localizable.strings - Disk Utility (English)
-   Keys are the English user-facing strings; value equals key. */
-
-"%@ %@" = "%@ %@";
-"%@ (Ejected)" = "%@ (Ejected)";
-"%@ - Information" = "%@ - Information";
-"%@ already exists. Overwrite it?" = "%@ already exists. Overwrite it?";
-"%@ checking %@..." = "%@ checking %@...";
-"%@ clean." = "%@ clean.";
-"%@ errors found." = "%@ errors found.";
-"%@ image %@" = "%@ image %@";
-"%@ is not installed." = "%@ is not installed.";
-"%lu Partitions" = "%lu Partitions";
-"1 Partition" = "1 Partition";
-"A RAID member has no " = "A RAID member has no ";
-"A RAID set needs a name and " = "A RAID set needs a name and ";
-"A RAID set needs at least two members." = "A RAID set needs at least two members.";
-"A file already exists at " = "A file already exists at ";
-"A file already exists at the " = "A file already exists at the ";
-"A file named %@ already exists." = "A file named %@ already exists.";
-"A source and a destination are " = "A source and a destination are ";
-"A volume on this media is " = "A volume on this media is ";
-"About Disk Utility" = "About Disk Utility";
-"Adding partition %lu of %lu..." = "Adding partition %lu of %lu...";
-"Administrator authorization was refused" = "Administrator authorization was refused";
-"All partitions verified clean." = "All partitions verified clean.";
-"Apply" = "Apply";
-"Apply partition changes" = "Apply partition changes";
-"Applying partition changes to %@..." = "Applying partition changes to %@...";
-"Applying partition layout..." = "Applying partition layout...";
-"Available:" = "Available:";
-"Both source and destination " = "Both source and destination ";
-"Browse..." = "Browse...";
-"Burn" = "Burn";
-"Burn Image" = "Burn Image";
-"Burning failed." = "Burning failed.";
-"Burning image..." = "Burning image...";
-"Cancel" = "Cancel";
-"Cancelled." = "Cancelled.";
-"Cannot create %@" = "Cannot create %@";
-"Cannot open %@ for writing" = "Cannot open %@ for writing";
-"Capacity:" = "Capacity:";
-"Changing journaling failed." = "Changing journaling failed.";
-"Checking filesystem %@" = "Checking filesystem %@";
-"Checking filesystem..." = "Checking filesystem...";
-"Checksum mismatch: the " = "Checksum mismatch: the ";
-"Checksum mismatch: the written image " = "Checksum mismatch: the written image ";
-"Choose Restore Destination" = "Choose Restore Destination";
-"Choose Restore Source" = "Choose Restore Source";
-"Choose..." = "Choose...";
-"Clear History" = "Clear History";
-"Compressed:" = "Compressed:";
-"Connection Type:" = "Connection Type:";
-"Connection:" = "Connection:";
-"Convert" = "Convert";
-"Convert Image" = "Convert Image";
-"Converting image..." = "Converting image...";
-"Converting images requires " = "Converting images requires ";
-"Copied %@ of %@..." = "Copied %@ of %@...";
-"Copy" = "Copy";
-"Copying device data..." = "Copying device data...";
-"Copying device to image..." = "Copying device to image...";
-"Copying..." = "Copying...";
-"Could not add a partition." = "Could not add a partition.";
-"Could not create partition" = "Could not create partition";
-"Could not create the " = "Could not create the ";
-"Could not eject." = "Could not eject.";
-"Could not launch gzip." = "Could not launch gzip.";
-"Could not read the partition table." = "Could not read the partition table.";
-"Could not remove the " = "Could not remove the ";
-"Could not remove the partition." = "Could not remove the partition.";
-"Could not restore the saved layout." = "Could not restore the saved layout.";
-"Create" = "Create";
-"Create %@ %@" = "Create %@ %@";
-"Creating RAID set" = "Creating RAID set";
-"Creating disk image..." = "Creating disk image...";
-"Creating filesystem..." = "Creating filesystem...";
-"Creating image file" = "Creating image file";
-"Creating image of %@ to %@..." = "Creating image of %@ to %@...";
-"Creating partition %lu of %lu..." = "Creating partition %lu of %lu...";
-"Creating partition table..." = "Creating partition table...";
-"Creating the %@ filesystem failed." = "Creating the %@ filesystem failed.";
-"Creating the RAID set " = "Creating the RAID set ";
-"Creating the RAID set failed." = "Creating the RAID set failed.";
-"Creating the filesystem failed." = "Creating the filesystem failed.";
-"Current Size:" = "Current Size:";
-"Cut" = "Cut";
-"Destination:" = "Destination:";
-"Device" = "Device";
-"Device:" = "Device:";
-"Disabled" = "Disabled";
-"Discovery failed" = "Discovery failed";
-"Disk Utility" = "Disk Utility";
-"Disk" = "Disk";
-"Done" = "Done";
-"Edit" = "Edit";
-"Eject" = "Eject";
-"Ejectable:" = "Ejectable:";
-"Ejecting failed." = "Ejecting failed.";
-"Enabled" = "Enabled";
-"Encrypted:" = "Encrypted:";
-"Erase" = "Erase";
-"Erase %@" = "Erase %@";
-"Erase Security Options" = "Erase Security Options";
-"Erase completed successfully." = "Erase completed successfully.";
-"Erase completed." = "Erase completed.";
-"Erase destination" = "Erase destination";
-"Erase failed." = "Erase failed.";
-"Erasing %@..." = "Erasing %@...";
-"Erasing a whole disk requires gpart, " = "Erasing a whole disk requires gpart, ";
-"Erasing volume..." = "Erasing volume...";
-"Existing signatures could not be " = "Existing signatures could not be ";
-"External Disk" = "External Disk";
-"External" = "External";
-"Files:" = "Files:";
-"Filesystem:" = "Filesystem:";
-"First Aid" = "First Aid";
-"Folders:" = "Folders:";
-"Format:" = "Format:";
-"Formatting as %@ is not supported." = "Formatting as %@ is not supported.";
-"Free:" = "Free:";
-"Get Information" = "Get Information";
-"Gzipped raw image (.img.gz)" = "Gzipped raw image (.img.gz)";
-"Hashing source..." = "Hashing source...";
-"Hashing the source..." = "Hashing the source...";
-"Health Status:" = "Health Status:";
-"Hide Disk Utility" = "Hide Disk Utility";
-"Image File..." = "Image File...";
-"Image File:" = "Image File:";
-"Image burned successfully." = "Image burned successfully.";
-"Image converted successfully." = "Image converted successfully.";
-"Image created" = "Image created";
-"Image created successfully." = "Image created successfully.";
-"Image creation cancelled." = "Image creation cancelled.";
-"Image creation failed." = "Image creation failed.";
-"Image inspection " = "Image inspection ";
-"Image resized successfully." = "Image resized successfully.";
-"Image tool failed" = "Image tool failed";
-"Info" = "Info";
-"Internal" = "Internal";
-"Journaling" = "Journaling";
-"Journaling can only be toggled " = "Journaling can only be toggled ";
-"Media:" = "Media:";
-"Missing burn parameters." = "Missing burn parameters.";
-"Missing erase parameters." = "Missing erase parameters.";
-"Missing image parameters." = "Missing image parameters.";
-"Mount" = "Mount";
-"Mount Point:" = "Mount Point:";
-"Mounted:" = "Mounted:";
-"Mounting failed." = "Mounting failed.";
-"NVMe Disk" = "NVMe Disk";
-"Name:" = "Name:";
-"Neither cdcontrol nor " = "Neither cdcontrol nor ";
-"Neither parted nor sfdisk is " = "Neither parted nor sfdisk is ";
-"Neither sysctl nor dmesg could enumerate " = "Neither sysctl nor dmesg could enumerate ";
-"New Disk Image" = "New Disk Image";
-"New Image" = "New Image";
-"New Size:" = "New Size:";
-"New size exceeds available space" = "New size exceeds available space";
-"No" = "No";
-"No device to mount." = "No device to mount.";
-"No disklabel filesystem type " = "No disklabel filesystem type ";
-"No errors found." = "No errors found.";
-"No filesystem checker for %@ is " = "No filesystem checker for %@ is ";
-"No filesystem repair tool for %@ is " = "No filesystem repair tool for %@ is ";
-"No filesystem was chosen for " = "No filesystem was chosen for ";
-"No filesystem was chosen for the erased " = "No filesystem was chosen for the erased ";
-"No free space behind the last partition." = "No free space behind the last partition.";
-"No media present" = "No media present";
-"No object selected." = "No object selected.";
-"No partition plan was given." = "No partition plan was given.";
-"No partition type mapping " = "No partition type mapping ";
-"No partitioning target " = "No partitioning target ";
-"No privilege escalation tool available" = "No privilege escalation tool available";
-"No restore source was chosen." = "No restore source was chosen.";
-"No storage information " = "No storage information ";
-"No temporary directory available." = "No temporary directory available.";
-"Not mounted" = "Not mounted";
-"Nothing selected" = "Nothing selected";
-"OK" = "OK";
-"Operation cancelled." = "Operation cancelled.";
-"Operation completed successfully." = "Operation completed successfully.";
-"Operation failed." = "Operation failed.";
-"Optical Disc" = "Optical Disc";
-"Optical Drive" = "Optical Drive";
-"Options..." = "Options...";
-"Out of memory." = "Out of memory.";
-"Overwrite" = "Overwrite";
-"Overwrite with zeros" = "Overwrite with zeros";
-"Ownership:" = "Ownership:";
-"Partition" = "Partition";
-"Partition %@" = "Partition %@";
-"Partition %lu" = "Partition %lu";
-"Partition %lu does not start " = "Partition %lu does not start ";
-"Partition %lu has no size." = "Partition %lu has no size.";
-"Partition %lu has no start " = "Partition %lu has no start ";
-"Partition Scheme:" = "Partition Scheme:";
-"Partition Map Scheme:" = "Partition Map Scheme:";
-"Partition Type:" = "Partition Type:";
-"Partition UUID:" = "Partition UUID:";
-"Partition Label:" = "Partition Label:";
+/* ./Sources/Backend/Parsers/DUPartitionTypeNames.m:107, ./Sources/Controllers/DUPartitionViewController.m:529, ./Sources/Controllers/DUPartitionViewController.m:634 */
 "None" = "None";
+
+/* ./Sources/Backend/Parsers/DUPartitionTypeNames.m:110 */
 "GUID Partition Map" = "GUID Partition Map";
+
+/* ./Sources/Backend/Parsers/DUPartitionTypeNames.m:114 */
 "Master Boot Record" = "Master Boot Record";
+
+/* ./Sources/Backend/Parsers/DUPartitionTypeNames.m:117 */
 "Apple Partition Map" = "Apple Partition Map";
+
+/* ./Sources/Backend/Parsers/DUPartitionTypeNames.m:120 */
 "BSD Disklabel" = "BSD Disklabel";
-"Partition Table Scheme" = "Partition Table Scheme";
-"Partition scheme %@ is not supported " = "Partition scheme %@ is not supported ";
-"Partition scheme %@ is not supported." = "Partition scheme %@ is not supported.";
-"Partitioning cancelled." = "Partitioning cancelled.";
-"Partitioning complete." = "Partitioning complete.";
-"Partitioning completed successfully." = "Partitioning completed successfully.";
-"Partitioning completed." = "Partitioning completed.";
-"Partitioning failed." = "Partitioning failed.";
-"Partitioning requires disklabel, which " = "Partitioning requires disklabel, which ";
-"Partitioning requires gpart, which is " = "Partitioning requires gpart, which is ";
-"Partitions created." = "Partitions created.";
-"Paste" = "Paste";
-"Please choose a source image." = "Please choose a source image.";
-"Please choose a source, a destination file and a format." = "Please choose a source, a destination file and a format.";
-"Please choose an existing image file." = "Please choose an existing image file.";
-"Preparing repair..." = "Preparing repair...";
-"Privileged read failed." = "Privileged read failed.";
-"QEMU %@ (via qemu-img)" = "QEMU %@ (via qemu-img)";
-"QEMU copy-on-write (.qcow2)" = "QEMU copy-on-write (.qcow2)";
-"Quit Disk Utility" = "Quit Disk Utility";
-"RAID" = "RAID";
-"RAID creation failed" = "RAID creation failed";
-"RAID level %@ is not supported here." = "RAID level %@ is not supported here.";
-"RAID management requires mdadm, which is not installed." = "RAID management requires mdadm, which is not installed.";
-"RAID set created" = "RAID set created";
-"Raw disk image (.img)" = "Raw disk image (.img)";
-"Re-reading image..." = "Re-reading image...";
-"Re-reading written data..." = "Re-reading written data...";
-"Read Status:" = "Read Status:";
-"Read only %@ of %@ while checksumming." = "Read only %@ of %@ while checksumming.";
-"Read-only" = "Read-only";
-"Reading the storage layout " = "Reading the storage layout ";
-"Removing old signatures..." = "Removing old signatures...";
-"Removing the partition " = "Removing the partition ";
-"Repair" = "Repair";
-"Repair %@" = "Repair %@";
-"Repair Disk" = "Repair Disk";
-"Repair Permissions" = "Repair Permissions";
-"Repair completed successfully." = "Repair completed successfully.";
-"Repair failed." = "Repair failed.";
-"Repairing filesystem..." = "Repairing filesystem...";
-"Repairing volume..." = "Repairing volume...";
-"Rereading the partition table..." = "Rereading the partition table...";
-"Resize" = "Resize";
-"Resize Image" = "Resize Image";
-"Resizing image..." = "Resizing image...";
-"Resizing images requires the " = "Resizing images requires the ";
-"Restore" = "Restore";
-"Restore %@ to %@" = "Restore %@ to %@";
-"Restore completed successfully." = "Restore completed successfully.";
-"Restore completed." = "Restore completed.";
-"Restore failed." = "Restore failed.";
-"Restore source and destination must be different devices." = "Restore source and destination must be different devices.";
-"Restore was cancelled." = "Restore was cancelled.";
-"Restoring %@ to %@..." = "Restoring %@ to %@...";
-"Restoring from source..." = "Restoring from source...";
-"Restoring requires dd, which " = "Restoring requires dd, which ";
-"Restoring the image failed." = "Restoring the image failed.";
-"Restoring will overwrite all data on \\\"%@\\\". Continue?" = "Restoring will overwrite all data on \\\"%@\\\". Continue?";
-"Restoring..." = "Restoring...";
-"Revert" = "Revert";
-"Running image tool" = "Running image tool";
-"SD Card" = "SD Card";
-"Save As:" = "Save As:";
-"Secure zeroing requires dd, which is " = "Secure zeroing requires dd, which is ";
-"Security Options..." = "Security Options...";
-"See the operation details for more information." = "See the operation details for more information.";
-"Select" = "Select";
-"Select All" = "Select All";
-"Show details" = "Show details";
-"Size:" = "Size:";
-"Skip checksum" = "Skip checksum";
-"Source and destination are " = "Source and destination are ";
-"Source:" = "Source:";
-"Standard erase" = "Standard erase";
-"Stop" = "Stop";
-"Storage management is not available " = "Storage management is not available ";
-"Supported" = "Supported";
-"Target Drive:" = "Target Drive:";
-"The %@ formatting tool is not " = "The %@ formatting tool is not ";
-"The compressed image is damaged." = "The compressed image is damaged.";
-"The dd tool is not available." = "The dd tool is not available.";
-"The destination size is unknown, so restore " = "The destination size is unknown, so restore ";
-"The device %@ cannot be read without privileges." = "The device %@ cannot be read without privileges.";
-"The device has no device " = "The device has no device ";
-"The device is busy." = "The device is busy.";
-"The disk has no readable disklabel, so " = "The disk has no readable disklabel, so ";
-"The eject tool is not " = "The eject tool is not ";
-"The filesystem could not be " = "The filesystem could not be ";
-"The filesystem could not be repaired." = "The filesystem could not be repaired.";
-"The filesystem type of this item is " = "The filesystem type of this item is ";
-"The filesystem type of this item is unknown, " = "The filesystem type of this item is unknown, ";
-"The filesystem was found to " = "The filesystem was found to ";
-"The filesystem was found to be damaged." = "The filesystem was found to be damaged.";
-"The gzip tool is not available." = "The gzip tool is not available.";
-"The image conversion failed." = "The image conversion failed.";
-"The image could not be inspected." = "The image could not be inspected.";
-"The image could not be resized." = "The image could not be resized.";
-"The image could not be verified." = "The image could not be verified.";
-"The image file already exists." = "The image file already exists.";
-"The image file could not be " = "The image file could not be ";
-"The image file size does not " = "The image file size does not ";
-"The image inspector " = "The image inspector ";
-"The item has no device node." = "The item has no device node.";
-"The media could not be ejected." = "The media could not be ejected.";
-"The mount directory could not be created." = "The mount directory could not be created.";
-"The mount tool is not " = "The mount tool is not ";
-"The operation could not be started." = "The operation could not be started.";
-"The operation failed." = "The operation failed.";
-"The partition plan does not " = "The partition plan does not ";
-"The partition table could not be " = "The partition table could not be ";
-"The plan contains no " = "The plan contains no ";
-"The privileged read failed." = "The privileged read failed.";
-"The privileged read of the device failed." = "The privileged read of the device failed.";
-"The proposed layout is not valid." = "The proposed layout is not valid.";
-"The required tool %@ is not installed." = "The required tool %@ is not installed.";
-"The required tool dd is not " = "The required tool dd is not ";
-"The required tool dd is not installed." = "The required tool dd is not installed.";
-"The required tool parted is " = "The required tool parted is ";
-"The required tool tune2fs is " = "The required tool tune2fs is ";
-"The resize amount must not be " = "The resize amount must not be ";
-"The restore operation failed." = "The restore operation failed.";
-"The selected item cannot be verified." = "The selected item cannot be verified.";
-"The source and destination are " = "The source and destination are ";
-"The source could not be read " = "The source could not be read ";
-"The source device could not be read." = "The source device could not be read.";
-"The temporary layout file could not be " = "The temporary layout file could not be ";
-"The umount tool is not " = "The umount tool is not ";
-"The volume could not be mounted." = "The volume could not be mounted.";
-"The volume could not be unmounted." = "The volume could not be unmounted.";
-"The volume is still in use." = "The volume is still in use.";
-"The written data could not be " = "The written data could not be ";
-"This backend cannot burn discs." = "This backend cannot burn discs.";
-"This backend cannot convert images." = "This backend cannot convert images.";
-"This backend cannot create images." = "This backend cannot create images.";
-"This backend cannot resize images." = "This backend cannot resize images.";
-"This disk has no partitions to verify." = "This disk has no partitions to verify.";
-"This item is not " = "This item is not ";
-"This operation is not available for the current selection." = "This operation is not available for the current selection.";
-"Too many partitions for one " = "Too many partitions for one ";
-"Truncate failed" = "Truncate failed";
-"Unknown" = "Unknown";
-"Unmount" = "Unmount";
-"Unmount the volume before repairing it." = "Unmount the volume before repairing it.";
-"Unmounting failed." = "Unmounting failed.";
-"Unsupported RAID level." = "Unsupported RAID level.";
-"Untitled" = "Untitled";
-"Used:" = "Used:";
-"Validating RAID parameters" = "Validating RAID parameters";
-"Verification completed with errors." = "Verification completed with errors.";
-"Verification failed." = "Verification failed.";
-"Verification found errors." = "Verification found errors.";
-"Verified: checksums match." = "Verified: checksums match.";
-"Verify" = "Verify";
-"Verify %@" = "Verify %@";
-"Verify Disk" = "Verify Disk";
-"Verify Permissions" = "Verify Permissions";
-"Verifying %lu partitions on %@..." = "Verifying %lu partitions on %@...";
-"Verifying archive integrity..." = "Verifying archive integrity...";
-"Verifying checksum..." = "Verifying checksum...";
-"Verifying volume structure..." = "Verifying volume structure...";
-"Verifying volume..." = "Verifying volume...";
-"Virtual Disk" = "Virtual Disk";
-"VirtualBox disk image (.vdi)" = "VirtualBox disk image (.vdi)";
-"Volume Scheme:" = "Volume Scheme:";
-"Volume repaired." = "Volume repaired.";
-"Volume verified." = "Volume verified.";
-"Working..." = "Working...";
-"Writable:" = "Writable:";
-"Write Status:" = "Write Status:";
-"Writing the disklabel failed." = "Writing the disklabel failed.";
-"Writing the disklabel..." = "Writing the disklabel...";
-"Writing the image failed." = "Writing the image failed.";
-"Writing the partition table..." = "Writing the partition table...";
-"Writing zeroes over the " = "Writing zeroes over the ";
-"Writing zeroes..." = "Writing zeroes...";
-"Writing zeros over the volume..." = "Writing zeros over the volume...";
-"Writing zeros to the device failed." = "Writing zeros to the device failed.";
-"Writing zeros to the device..." = "Writing zeros to the device...";
-"Written %@ of %@..." = "Written %@ of %@...";
-"Yes" = "Yes";
-"Zero overwrite complete." = "Zero overwrite complete.";
-"Zeroing the device failed." = "Zeroing the device failed.";
-"[%lu/%lu] %@ has no verifiable " = "[%lu/%lu] %@ has no verifiable ";
-"\\\"%@\\\" cannot be created here." = "\\\"%@\\\" cannot be created here.";
-"\\\"%@\\\" cannot be performed on %@." = "\\\"%@\\\" cannot be performed on %@.";
-"\\\\\\\\\\\\\\\"%@\\\\\\\\\\\\\\\" cannot be performed on %@." = "\\\\\\\\\\\\\\\"%@\\\\\\\\\\\\\\\" cannot be performed on %@.";
-"disk" = "disk";
-"geom could not be run." = "geom could not be run.";
-"qemu-img is required for this operation" = "qemu-img is required for this operation";
-"sudo could not be launched" = "sudo could not be launched";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:357, ./Sources/Backend/DUBackendFactory.m:100 */
+"Storage management is not available on this system. No compatible storage backend was detected." = "Storage management is not available on this system. No compatible storage backend was detected.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:430, ./Sources/Backend/DUMockStorageBackend.m:711, ./Sources/Backend/DUMockStorageBackend.m:757, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:213, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:314, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:215 */
+"No object selected." = "No object selected.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:436, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:219, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:320, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:221 */
+"\"%@\" cannot be performed on %@." = "\"%@\" cannot be performed on %@.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:438, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:221, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:322, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:223 */
 "this item" = "this item";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:484, ./Sources/Controllers/DUFirstAidViewController.m:308 */
+"Verifying volume..." = "Verifying volume...";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:490, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:709, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:925, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1041, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:436, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:712 */
+"The filesystem was found to be damaged." = "The filesystem was found to be damaged.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:514, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:782, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1113, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:785 */
+"Repairing filesystem..." = "Repairing filesystem...";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:519, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:810, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1136, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:453, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:813 */
+"The filesystem could not be repaired." = "The filesystem could not be repaired.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:548 */
+"Writing zeros over the volume..." = "Writing zeros over the volume...";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:549 */
+"Erasing volume..." = "Erasing volume...";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:558, ./Sources/Backend/DUMockStorageBackend.m:660, ./Sources/Backend/DUMockStorageBackend.m:678, ./Sources/Backend/DUMockStorageBackend.m:741, ./Sources/Backend/DUMockStorageBackend.m:882, ./Sources/Controllers/DUEraseViewController.m:289, ./Sources/Controllers/DUPartitionViewController.m:1148, ./Sources/Views/DUDiskMapView.m:281 */
+"Untitled" = "Untitled";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:575, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1080, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1454, ./Sources/Backend/Linux/DULinuxStorageBackend.m:541, ./Sources/Backend/Linux/DULinuxStorageBackend.m:549, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1082 */
+"Creating filesystem..." = "Creating filesystem...";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:612 */
+"The partition plan does not match the selected device." = "The partition plan does not match the selected device.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:633, ./Sources/Backend/Linux/DULinuxPartitionTool.m:301 */
+"Creating partition %lu of %lu..." = "Creating partition %lu of %lu...";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:837 */
+"A source and a destination are required." = "A source and a destination are required.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:842 */
+"The source and destination are the same." = "The source and destination are the same.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:858 */
+"Restoring..." = "Restoring...";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1000, ./Sources/Backend/DUMockStorageBackend.m:1068, ./Sources/Backend/DUMockStorageBackend.m:1097, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2320, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2380, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2560, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3270, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3330, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1208, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1458, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1486, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2324, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2384 */
+"Missing image parameters." = "Missing image parameters.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1009, ./Sources/Backend/Linux/DULinuxStorageBackend.m:623, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:271, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:661, ./Sources/Controllers/DUEraseViewController.m:515, ./Sources/Controllers/DUMainWindowController.m:1275, ./Sources/Controllers/DUNewImageController.m:389 */
+"Cancelled." = "Cancelled.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1015 */
+"Copying device data..." = "Copying device data...";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1018, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2760, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1232, ./Sources/Backend/Linux/DULinuxImageTool.m:939, ./Sources/Controllers/DUNewImageController.m:386 */
+"Image created successfully." = "Image created successfully.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1034, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1962, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2420, ./Sources/Backend/Linux/DULinuxImageTool.m:346, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1966 */
+"Raw disk image (.img)" = "Raw disk image (.img)";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1037, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1968, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2427, ./Sources/Backend/Linux/DULinuxImageTool.m:351, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1972 */
+"Gzipped raw image (.img.gz)" = "Gzipped raw image (.img.gz)";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1040 */
+"QEMU copy-on-write (.qcow2)" = "QEMU copy-on-write (.qcow2)";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1043 */
+"VirtualBox disk image (.vdi)" = "VirtualBox disk image (.vdi)";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1074, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2342, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2715, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3292, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1463, ./Sources/Backend/Linux/DULinuxImageTool.m:930, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2346, ./Sources/Controllers/DUImagePanelController.m:501 */
+"Converting image..." = "Converting image...";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1084, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2366, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3316, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1470, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2370 */
+"Image converted successfully." = "Image converted successfully.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1103, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2400, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3350, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1491, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2404, ./Sources/Controllers/DUImagePanelController.m:543 */
+"Resizing image..." = "Resizing image...";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1119, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2425, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3377, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1497, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2429 */
+"Image resized successfully." = "Image resized successfully.";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1131, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1563, ./Sources/Controllers/DUImagePanelController.m:584 */
+"Burning image..." = "Burning image...";
+
+/* optical disc label - ./Sources/Backend/DUMockStorageBackend.m:1149 */
+"Burned: %@" = "Burned: %@";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1156, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1577 */
+"Image burned successfully." = "Image burned successfully.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:593, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1634, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:662, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1992, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:596, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1636 */
+"The umount tool is not installed." = "The umount tool is not installed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:622, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:691, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:521, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:625 */
+"%@ could not be unmounted." = "%@ could not be unmounted.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:642, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:737, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:873, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1516, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1705, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:878, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:985, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1071, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1217, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1855, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1974, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2057, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:645, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:740, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:876, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1518, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1707 */
+"The item has no device node." = "The item has no device node.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:651, ./Sources/Backend/Linux/DULinuxStorageBackend.m:232, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:654 */
+"The selected item cannot be verified." = "The selected item cannot be verified.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:665, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1002, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:668 */
+"No filesystem checker for %@ is installed." = "No filesystem checker for %@ is installed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:681, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1016, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:684 */
+"Checking filesystem..." = "Checking filesystem...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:719, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:933, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1053, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:722 */
+"Volume verified." = "Volume verified.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:748, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1082, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:751 */
+"%@ is mounted and must be unmounted before repair." = "%@ is mounted and must be unmounted before repair.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:766, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1099, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:769 */
+"No filesystem repair tool for %@ is installed." = "No filesystem repair tool for %@ is installed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:820, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1147, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:823 */
+"Volume repaired." = "Volume repaired.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:881, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1224, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:884 */
+"No filesystem was chosen for the erased volume." = "No filesystem was chosen for the erased volume.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:896, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1236, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:899 */
+"Formatting as %@ is not supported." = "Formatting as %@ is not supported.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:907, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1421, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1247, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1767, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:910, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1423 */
+"The %@ formatting tool is not installed." = "The %@ formatting tool is not installed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:932, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1271, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:935 */
+"Secure zeroing requires dd, which is not installed." = "Secure zeroing requires dd, which is not installed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:960, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:963, ./Sources/Models/DUPartitionPlan.m:37 */
+"The disk is too small to hold a partition table." = "The disk is too small to hold a partition table.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1001, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1332, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1004 */
+"Writing zeroes over the device..." = "Writing zeroes over the device...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1030, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1370, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1032 */
+"Writing zeroes..." = "Writing zeroes...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1038, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1377, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1040 */
+"Zeroing the device failed." = "Zeroing the device failed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1067, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1099, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1444, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1473, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1069, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1101 */
+"Erase completed." = "Erase completed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1091, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1463, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1093 */
+"Creating the filesystem failed." = "Creating the filesystem failed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1120, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1122 */
+"No temporary directory available." = "No temporary directory available.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1130, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1132 */
+"Out of memory." = "Out of memory.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1140, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1142 */
+"The temporary layout file could not be created." = "The temporary layout file could not be created.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1170, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1172 */
+"The temporary layout file could not be written." = "The temporary layout file could not be written.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1191, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1499, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1193 */
+"The device has no device node." = "The device has no device node.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1202, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1204 */
+"Partitioning requires disklabel, which is not installed." = "Partitioning requires disklabel, which is not installed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1230, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1232 */
+"The disk has no readable disklabel, so a new one cannot be installed from a template." = "The disk has no readable disklabel, so a new one cannot be installed from a template.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1253, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1255 */
+"Partition %lu has no size." = "Partition %lu has no size.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1262, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1264 */
+"Partition %lu has no start offset; explicit positions are required." = "Partition %lu has no start offset; explicit positions are required.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1273, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1275 */
+"Partition %lu does not start on a sector boundary." = "Partition %lu does not start on a sector boundary.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1286, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1288 */
+"No disklabel filesystem type mapping exists for %@." = "No disklabel filesystem type mapping exists for %@.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1302, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1304 */
+"Too many partitions for one disklabel." = "Too many partitions for one disklabel.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1324, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1326 */
+"Partition %lu starts beyond the end of the disk." = "Partition %lu starts beyond the end of the disk.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1344, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1346 */
+"The plan contains no partitions." = "The plan contains no partitions.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1383, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1385 */
+"Writing the disklabel..." = "Writing the disklabel...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1398, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1400 */
+"Writing the disklabel failed." = "Writing the disklabel failed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1428, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1774, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1430 */
+"Formatting partition %lu of %lu..." = "Formatting partition %lu of %lu...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1447, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1786, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1449 */
+"Creating the filesystem on a new partition failed." = "Creating the filesystem on a new partition failed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1456, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1797, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1458 */
+"Partitions created." = "Partitions created.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1469, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1494, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1471 */
+"No partition plan was given." = "No partition plan was given.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1482, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1484 */
+"Partition scheme %@ is not supported here; only BSD disklabel layouts can be applied." = "Partition scheme %@ is not supported here; only BSD disklabel layouts can be applied.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1541, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1897, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1543 */
+"The filesystem type of this item is unknown, so it cannot be mounted." = "The filesystem type of this item is unknown, so it cannot be mounted.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1550, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1872, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1552 */
+"The mount tool is not installed." = "The mount tool is not installed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1576, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1578 */
+"The mount point %@ could not be created." = "The mount point %@ could not be created.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1609, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1936, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1611 */
+"Mounting failed." = "Mounting failed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1650, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2009, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1652 */
+"This item is not mounted." = "This item is not mounted.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1680, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2033, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1682 */
+"The volume is still in use." = "The volume is still in use.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1681, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2034, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1683 */
+"Unmounting failed." = "Unmounting failed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1713, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1715 */
+"The eject tool is not installed." = "The eject tool is not installed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1751, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1753 */
+"A volume on this media is mounted and umount is not installed." = "A volume on this media is mounted and umount is not installed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1782, ./Sources/Backend/Linux/DULinuxStorageBackend.m:992, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1787 */
+"The media could not be ejected." = "The media could not be ejected.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1808, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2153, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1813 */
+"No restore source was chosen." = "No restore source was chosen.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1815, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2160, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1820 */
+"Both source and destination need device nodes." = "Both source and destination need device nodes.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1822, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2166, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1827 */
+"Source and destination are the same device." = "Source and destination are the same device.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1831, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2191, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1836 */
+"The destination size is unknown, so restore cannot proceed safely." = "The destination size is unknown, so restore cannot proceed safely.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1843, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2229, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1848 */
+"%@ is mounted and must be unmounted before restoring." = "%@ is mounted and must be unmounted before restoring.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1855, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2240, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1860 */
+"Restoring requires dd, which is not installed." = "Restoring requires dd, which is not installed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1874, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1904, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2257, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2298, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1879, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1908 */
+"Copying..." = "Copying...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1914, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2306, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1918 */
+"Restore was cancelled." = "Restore was cancelled.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1921, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2314, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1925 */
+"Restoring the image failed." = "Restoring the image failed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1929, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2323, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1933 */
+"Restore completed." = "Restore completed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1977, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2438, ./Sources/Backend/Linux/DULinuxImageTool.m:359, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1981 */
+"QEMU %@ (via qemu-img)" = "QEMU %@ (via qemu-img)";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2060, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2942, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1248, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2064, ./Sources/Controllers/DUMainWindowController.m:1439 */
+"Creating blank image..." = "Creating blank image...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2068, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2145, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2950, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3027, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2072, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2149 */
+"The truncate tool is missing." = "The truncate tool is missing.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2085, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2115, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2967, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2997, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1280, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2089, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2119 */
+"The blank image could not be created." = "The blank image could not be created.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2097, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2979, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2101 */
+"Creating this image format requires qemu-img." = "Creating this image format requires qemu-img.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2124, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3006, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1287, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2128, ./Sources/Controllers/DUMainWindowController.m:1465 */
+"Blank image created." = "Blank image created.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2141, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3023, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1397, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2145 */
+"Creating image container..." = "Creating image container...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2161, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3043, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2165 */
+"The image container could not be created." = "The image container could not be created.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2168, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3050, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1404, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2172 */
+"Formatting image..." = "Formatting image...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2173, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3055, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2177 */
+"The FAT formatting tool is missing." = "The FAT formatting tool is missing.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2187, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3069, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1339, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2191 */
+"The image filesystem could not be formatted." = "The image filesystem could not be formatted.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2194, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3076, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1410, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2198 */
+"Mounting image..." = "Mounting image...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2198, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2223, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3118, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1415, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2202, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2227 */
+"The folder image could not be mounted." = "The folder image could not be mounted.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2231, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3146, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1419, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2235 */
+"Copying files into image..." = "Copying files into image...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2250, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3169, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1434, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2254 */
+"The folder could not be copied into the image." = "The folder could not be copied into the image.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2258, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3177, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1440, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2262, ./Sources/Controllers/DUMainWindowController.m:1535 */
+"Folder image created." = "Folder image created.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2271, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3190, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2275 */
+"The disk image could not be attached." = "The disk image could not be attached.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2297, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3228, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1823, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2301, ./Sources/Controllers/DUMainWindowController.m:1625 */
+"The disk image could not be mounted." = "The disk image could not be mounted.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2329, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3279, ./Sources/Backend/Linux/DULinuxImageTool.m:252, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2333 */
+"Converting images requires the qemu-img tool." = "Converting images requires the qemu-img tool.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2336, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3286, ./Sources/Backend/Linux/DULinuxImageTool.m:258, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2340 */
+"A file already exists at the destination." = "A file already exists at the destination.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2359, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3309, ./Sources/Backend/Linux/DULinuxImageTool.m:285, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2363 */
+"The image conversion failed." = "The image conversion failed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2387, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3337, ./Sources/Backend/Linux/DULinuxImageTool.m:305, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2391 */
+"The resize amount must not be zero." = "The resize amount must not be zero.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2394, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3344, ./Sources/Backend/Linux/DULinuxImageTool.m:299, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2398 */
+"Resizing images requires the qemu-img tool." = "Resizing images requires the qemu-img tool.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2418, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3370, ./Sources/Backend/Linux/DULinuxImageTool.m:328, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2422 */
+"The image could not be resized." = "The image could not be resized.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2440, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3392, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1534, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2444 */
+"Missing burn parameters." = "Missing burn parameters.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2447, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3399, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2451 */
+"No optical burning tool is installed (cdrecord, wodim, xorriso or growisofs)." = "No optical burning tool is installed (cdrecord, wodim, xorriso or growisofs).";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2458, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2466, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3410, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3420, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2462, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2470 */
+"Writing disc..." = "Writing disc...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2471, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3425, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2475 */
+"Burning the disc failed." = "Burning the disc failed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2476, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3430, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2480 */
+"Disc burned successfully." = "Disc burned successfully.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2513, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3470, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1612, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2517 */
+"Missing disc drive." = "Missing disc drive.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2531, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3488, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2535 */
+"No optical blanking tool is installed (xorriso, wodim or cdrecord)." = "No optical blanking tool is installed (xorriso, wodim or cdrecord).";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2547, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2556, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3504, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3513, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1651, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2551, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2560 */
+"Blanking disc..." = "Blanking disc...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2561, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3518, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2565 */
+"Blanking the disc failed." = "Blanking the disc failed.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2566, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3523, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1664, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2570 */
+"Disc blanked successfully." = "Disc blanked successfully.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2584, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3541, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1699, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2588 */
+"Missing verify parameters." = "Missing verify parameters.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2589, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3546, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1713, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2593 */
+"Reading disc back..." = "Reading disc back...";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2597, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3554, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1737, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2601 */
+"The disc does not match the image." = "The disc does not match the image.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2603, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3560, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1726, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2607 */
+"Disc verified: data matches the image." = "Disc verified: data matches the image.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDDeviceDiscovery.m:159, ./Sources/Backend/OpenBSD/DUOpenBSDDeviceDiscovery.m:158 */
+"Neither sysctl nor dmesg could enumerate disks." = "Neither sysctl nor dmesg could enumerate disks.";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDDeviceDiscovery.m:387, ./Sources/Backend/Linux/DULinuxDeviceDiscovery.m:659, ./Sources/Backend/OpenBSD/DUOpenBSDDeviceDiscovery.m:387, ./Sources/Controllers/DUOperationController.m:83, ./Sources/Controllers/DUPartitionViewController.m:1308 */
+"Partition" = "Partition";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDDeviceDiscovery.m:507, ./Sources/Backend/FreeBSD/DUFreeBSDDeviceDiscovery.m:471, ./Sources/Backend/FreeBSD/DUFreeBSDDeviceDiscovery.m:503, ./Sources/Backend/Linux/DULinuxDeviceDiscovery.m:580, ./Sources/Backend/OpenBSD/DUOpenBSDDeviceDiscovery.m:505 */
+"Optical Drive" = "Optical Drive";
+
+/* ./Sources/Backend/DUBackendFactory.m:38, ./Sources/Models/DUStorageDevice.m:143, ./Sources/Models/DUStorageDevice.m:159 */
+"Unknown" = "Unknown";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:758 */
+"None of this disk's filesystems can be verified with the tools installed." = "None of this disk's filesystems can be verified with the tools installed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:766, ./Sources/Backend/Linux/DULinuxStorageBackend.m:274 */
+"Verifying %lu partitions on %@..." = "Verifying %lu partitions on %@...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:779, ./Sources/Backend/Linux/DULinuxStorageBackend.m:290 */
+"All partitions verified clean." = "All partitions verified clean.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:783, ./Sources/Backend/Linux/DULinuxStorageBackend.m:295 */
+"Verification found errors." = "Verification found errors.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:790, ./Sources/Backend/Linux/DULinuxStorageBackend.m:302 */
+"Partition %@ could not be verified without errors." = "Partition %@ could not be verified without errors.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:808, ./Sources/Backend/Linux/DULinuxStorageBackend.m:324 */
+"[%lu/%lu] %@ has no verifiable filesystem - skipped." = "[%lu/%lu] %@ has no verifiable filesystem - skipped.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:828, ./Sources/Backend/Linux/DULinuxStorageBackend.m:343 */
+"%@ checking %@..." = "%@ checking %@...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:852, ./Sources/Backend/Linux/DULinuxStorageBackend.m:360 */
+"%@ errors found." = "%@ errors found.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:855, ./Sources/Backend/Linux/DULinuxStorageBackend.m:365 */
+"%@ clean." = "%@ clean.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:892 */
+"No filesystem checker for this item is installed." = "No filesystem checker for this item is installed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:901 */
+"Checking filesystem on %@..." = "Checking filesystem on %@...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1283 */
+"Erasing a whole disk requires gpart, which is not installed." = "Erasing a whole disk requires gpart, which is not installed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1391 */
+"Removing the partition table..." = "Removing the partition table...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1413, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1639 */
+"Removing the old partition table failed." = "Removing the old partition table failed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1513 */
+"Partition scheme %@ is not supported." = "Partition scheme %@ is not supported.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1539 */
+"No partition type mapping exists for %@." = "No partition type mapping exists for %@.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1554 */
+"Partitioning requires gpart, which is not installed." = "Partitioning requires gpart, which is not installed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1599 */
+"The sector size of this disk could not be read, so the partition sizes cannot be computed safely." = "The sector size of this disk could not be read, so the partition sizes cannot be computed safely.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1615 */
+"Creating partition table..." = "Creating partition table...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1656 */
+"Creating the partition table failed." = "Creating the partition table failed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1712 */
+"Adding partition %lu of %lu..." = "Adding partition %lu of %lu...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1725 */
+"Adding a partition failed." = "Adding a partition failed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1757 */
+"gpart did not report the name of a new partition, so it cannot be formatted." = "gpart did not report the name of a new partition, so it cannot be formatted.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1918 */
+"A mount point for this volume could not be created in your home directory." = "A mount point for this volume could not be created in your home directory.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1954 */
+"Mounting failed: nothing was attached at %@." = "Mounting failed: nothing was attached at %@.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2080 */
+"Neither cdcontrol nor camcontrol is installed." = "Neither cdcontrol nor camcontrol is installed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2134 */
+"Ejecting failed." = "Ejecting failed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2181 */
+"The destination is part of the source, so restoring would overwrite the data it is copying from." = "The destination is part of the source, so restoring would overwrite the data it is copying from.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2208 */
+"The size of the restore source is unknown, so it cannot be checked against the destination." = "The size of the restore source is unknown, so it cannot be checked against the destination.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2215 */
+"The source is %.1f GB but the destination is only %.1f GB, so it does not fit." = "The source is %.1f GB but the destination is only %.1f GB, so it does not fit.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2339 */
+"A RAID set needs a name and at least two members." = "A RAID set needs a name and at least two members.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2356 */
+"RAID level %@ is not supported here." = "RAID level %@ is not supported here.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2365 */
+"%@ is not installed." = "%@ is not installed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2374 */
+"A RAID member has no device node." = "A RAID member has no device node.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2396, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1806 */
+"Creating the RAID set failed." = "Creating the RAID set failed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2544 */
+"No SHA-256 tool (sha256 or sha256sum) is installed, so the image cannot be verified after writing." = "No SHA-256 tool (sha256 or sha256sum) is installed, so the image cannot be verified after writing.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2567 */
+"The image file already exists." = "The image file already exists.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2587 */
+"The gzip tool is not installed, so a compressed image cannot be created." = "The gzip tool is not installed, so a compressed image cannot be created.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2596, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:598 */
+"The required tool dd is not installed." = "The required tool dd is not installed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2602 */
+"Copying device to image..." = "Copying device to image...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2630 */
+"Writing the image failed." = "Writing the image failed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2641, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2648 */
+"Hashing the source..." = "Hashing the source...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2653, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2660, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1091, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1099 */
+"Re-reading written data..." = "Re-reading written data...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2670, ./Sources/Backend/Linux/DULinuxImageTool.m:919 */
+"Checksum mismatch: the written image does not match the source device." = "Checksum mismatch: the written image does not match the source device.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2679 */
+"Compressing image..." = "Compressing image...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2687 */
+"Compressing the image failed." = "Compressing the image failed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2693 */
+"The compressed image could not be written to the chosen location." = "The compressed image could not be written to the chosen location.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2698 */
+"Verifying archive integrity..." = "Verifying archive integrity...";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2706 */
+"The compressed image is not a valid archive." = "The compressed image is not a valid archive.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2723 */
+"The qemu-img tool is not installed, so this image format cannot be produced." = "The qemu-img tool is not installed, so this image format cannot be produced.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2738 */
+"Converting the image failed." = "Converting the image failed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2753 */
+"The image could not be moved into place." = "The image could not be moved into place.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3080 */
+"The folder image could not be attached." = "The folder image could not be attached.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3137 */
+"The folder image could not be mounted: nothing was attached at the mount point." = "The folder image could not be mounted: nothing was attached at the mount point.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3246 */
+"The disk image could not be mounted: nothing was attached at the mount point." = "The disk image could not be mounted: nothing was attached at the mount point.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDGEOMAdapter.m:43 */
+"The required tool geom is not installed." = "The required tool geom is not installed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDGEOMAdapter.m:65, ./Sources/Backend/FreeBSD/DUFreeBSDDeviceDiscovery.m:114 */
+"geom could not be run." = "geom could not be run.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDGEOMAdapter.m:93 */
+"Reading the storage layout failed." = "Reading the storage layout failed.";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDDeviceDiscovery.m:539, ./Sources/Backend/FreeBSD/DUFreeBSDDeviceDiscovery.m:540, ./Sources/Backend/Linux/DULinuxDeviceDiscovery.m:599, ./Sources/Backend/Linux/DULinuxDeviceDiscovery.m:600 */
+"Optical Disc" = "Optical Disc";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:267 */
+"This disk has no partitions to verify." = "This disk has no partitions to verify.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:388 */
+"Verifying volume structure..." = "Verifying volume structure...";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:398 */
+"Checking filesystem %@" = "Checking filesystem %@";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:408 */
+"No errors found." = "No errors found.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:409, ./Sources/Controllers/DUFirstAidViewController.m:309 */
+"Verification completed with errors." = "Verification completed with errors.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:428 */
+"Unmount the volume before repairing it." = "Unmount the volume before repairing it.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:432 */
+"Preparing repair..." = "Preparing repair...";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:443 */
+"Repair completed successfully." = "Repair completed successfully.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:444, ./Sources/Controllers/DUFirstAidViewController.m:334 */
+"Repair failed." = "Repair failed.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:473 */
+"Missing erase parameters." = "Missing erase parameters.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:513 */
+"Removing old signatures..." = "Removing old signatures...";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:533, ./Sources/Backend/Linux/DULinuxPartitionTool.m:231, ./Sources/Backend/Linux/DULinuxPartitionTool.m:389 */
+"Writing the partition table..." = "Writing the partition table...";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:561, ./Sources/Controllers/DUEraseViewController.m:512 */
+"Erase completed successfully." = "Erase completed successfully.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:562, ./Sources/Controllers/DUEraseViewController.m:517 */
+"Erase failed." = "Erase failed.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:587 */
+"Applying partition layout..." = "Applying partition layout...";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:601 */
+"Partitioning completed." = "Partitioning completed.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:602, ./Sources/Controllers/DUPartitionViewController.m:1270 */
+"Partitioning failed." = "Partitioning failed.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:718 */
+"No device to mount." = "No device to mount.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:721 */
+"The volume could not be mounted." = "The volume could not be mounted.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:747 */
+"The mount directory could not be created." = "The mount directory could not be created.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:779 */
+"The volume \"%@\" could not be unmounted." = "The volume \"%@\" could not be unmounted.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:798 */
+"The volume \"%@\" is in use. Close the files and applications using it and try again." = "The volume \"%@\" is in use. Close the files and applications using it and try again.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:839 */
+"The disk could not be started again. Unplug it and plug it in again." = "The disk could not be started again. Unplug it and plug it in again.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:954 */
+"Nothing to unmount." = "Nothing to unmount.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1010 */
+"Restore source and destination must be different devices." = "Restore source and destination must be different devices.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1039 */
+"The dd tool is not available." = "The dd tool is not available.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1043 */
+"Restoring from source..." = "Restoring from source...";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1070, ./Sources/Controllers/DURestoreViewController.m:706 */
+"Restore failed." = "Restore failed.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1075 */
+"The restore operation failed." = "The restore operation failed.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1081, ./Sources/Controllers/DURestoreViewController.m:703 */
+"Restore completed successfully." = "Restore completed successfully.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1089, ./Sources/Backend/Linux/DULinuxImageTool.m:878, ./Sources/Controllers/DUMainWindowController.m:1783 */
+"Verifying checksum..." = "Verifying checksum...";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1104, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1124, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1133, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1746, ./Sources/Controllers/DUMainWindowController.m:883, ./Sources/Controllers/DUMainWindowController.m:898, ./Sources/Controllers/DUMainWindowController.m:1108 */
+"Verification failed." = "Verification failed.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1107 */
+"The written data could not be read back for verification." = "The written data could not be read back for verification.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1113, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1120 */
+"Hashing source..." = "Hashing source...";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1127 */
+"The source could not be read back for verification." = "The source could not be read back for verification.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1138 */
+"Checksum mismatch: the written data does not match the source." = "Checksum mismatch: the written data does not match the source.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1150 */
+"Verified: checksums match." = "Verified: checksums match.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1216 */
+"Creating disk image..." = "Creating disk image...";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1259 */
+"qemu-img is required to create this image format." = "qemu-img is required to create this image format.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1325 */
+"The filesystem formatting tool for this image is missing." = "The filesystem formatting tool for this image is missing.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1550 */
+"No optical burning tool is installed (xorriso, growisofs, wodim or cdrecord)." = "No optical burning tool is installed (xorriso, growisofs, wodim or cdrecord).";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1586 */
+"Burning failed." = "Burning failed.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1593 */
+"Burning could not be started." = "Burning could not be started.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1633 */
+"No optical burning tool is installed (xorriso, wodim or cdrecord)." = "No optical burning tool is installed (xorriso, wodim or cdrecord).";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1673 */
+"Blanking failed." = "Blanking failed.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1680 */
+"Blanking could not be started." = "Blanking could not be started.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1707 */
+"The cmp tool is required to verify discs." = "The cmp tool is required to verify discs.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1754 */
+"Verification could not be started." = "Verification could not be started.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1769 */
+"RAID management requires mdadm, which is not installed." = "RAID management requires mdadm, which is not installed.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1780 */
+"Unsupported RAID level." = "Unsupported RAID level.";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1784 */
+"A RAID set needs at least two members." = "A RAID set needs at least two members.";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:130 */
+"No partitioning target specified." = "No partitioning target specified.";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:138 */
+"Unsupported partition table scheme \"%@\"." = "Unsupported partition table scheme \"%@\".";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:165 */
+"Rereading the partition table..." = "Rereading the partition table...";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:182 */
+"Partitioning complete." = "Partitioning complete.";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:224 */
+"The required tool parted is not installed." = "The required tool parted is not installed.";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:343, ./Sources/Backend/Linux/DULinuxPartitionTool.m:409 */
+"The partition table could not be written." = "The partition table could not be written.";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:366 */
+"Neither parted nor sfdisk is available for partitioning." = "Neither parted nor sfdisk is available for partitioning.";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:381 */
+"Could not create the temporary script file." = "Could not create the temporary script file.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:129 */
+"Image inspection requires the qemu-img tool." = "Image inspection requires the qemu-img tool.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:154 */
+"The image could not be inspected." = "The image could not be inspected.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:173 */
+"The image inspector returned unreadable output." = "The image inspector returned unreadable output.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:189 */
+"A file already exists at that location." = "A file already exists at that location.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:200 */
+"The image file could not be created." = "The image file could not be created.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:209 */
+"The image file could not be opened for writing." = "The image file could not be opened for writing.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:220 */
+"The image file could not be sized." = "The image file could not be sized.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:230 */
+"The image file could not be verified after sizing." = "The image file could not be verified after sizing.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:238 */
+"The image file size does not match the requested size." = "The image file size does not match the requested size.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:386 */
+"A file named %@ already exists." = "A file named %@ already exists.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:460 */
+"Read only %@ of %@ while checksumming." = "Read only %@ of %@ while checksumming.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:526 */
+"The privileged read failed." = "The privileged read failed.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:546, ./Sources/Backend/Linux/DULinuxImageTool.m:740 */
+"The gzip tool is not available." = "The gzip tool is not available.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:576 */
+"The compressed image is damaged." = "The compressed image is damaged.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:626 */
+"Copied %@ of %@..." = "Copied %@ of %@...";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:707 */
+"The device %@ cannot be read without privileges." = "The device %@ cannot be read without privileges.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:723 */
+"Privileged read failed." = "Privileged read failed.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:765 */
+"Could not launch gzip." = "Could not launch gzip.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:842 */
+"Reading this device requires administrator rights. Start Disk Utility with elevated privileges to image it." = "Reading this device requires administrator rights. Start Disk Utility with elevated privileges to image it.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:847 */
+"The privileged read of the device failed." = "The privileged read of the device failed.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:860 */
+"Image creation cancelled." = "Image creation cancelled.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:869 */
+"The source device could not be read." = "The source device could not be read.";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:888, ./Sources/Backend/Linux/DULinuxImageTool.m:898 */
+"Re-reading image..." = "Re-reading image...";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:909 */
+"The image could not be verified." = "The image could not be verified.";
+
+/* ./Sources/Backend/Linux/DULinuxDeviceDiscovery.m:114 */
+"No storage information source was reachable." = "No storage information source was reachable.";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:213 */
+"The required tool %@ is not installed." = "The required tool %@ is not installed.";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:582 */
+"Existing signatures could not be removed." = "Existing signatures could not be removed.";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:604 */
+"Writing zeros to the device..." = "Writing zeros to the device...";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:631 */
+"Written %@ of %@..." = "Written %@ of %@...";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:645 */
+"Writing zeros to the device failed." = "Writing zeros to the device failed.";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:665 */
+"Zero overwrite complete." = "Zero overwrite complete.";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:680 */
+"\"%@\" cannot be created here." = "\"%@\" cannot be created here.";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:698 */
+"Creating the %@ filesystem failed." = "Creating the %@ filesystem failed.";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:711 */
+"Journaling can only be toggled for ext2/ext3/ext4 volumes when tune2fs is installed." = "Journaling can only be toggled for ext2/ext3/ext4 volumes when tune2fs is installed.";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:721 */
+"The required tool tune2fs is not installed." = "The required tool tune2fs is not installed.";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:741 */
+"Changing journaling failed." = "Changing journaling failed.";
+
+/* ./Sources/Backend/DUFATFormat.m:45 */
+"MS-DOS (FAT16)" = "MS-DOS (FAT16)";
+
+/* ./Sources/Backend/DUFATFormat.m:48 */
+"MS-DOS (FAT32)" = "MS-DOS (FAT32)";
+
+/* ./Sources/Backend/DUFATFormat.m:88 */
+"%@ needs at least %llu MB." = "%@ needs at least %llu MB.";
+
+/* ./Sources/Backend/DUFATFormat.m:92 */
+"%@ can hold at most %llu MB; choose MS-DOS (FAT32) for a larger volume." = "%@ can hold at most %llu MB; choose MS-DOS (FAT32) for a larger volume.";
+
+/* Partition layout error - ./Sources/Models/DUPartitionLayout.m:153, ./Sources/Models/DUPartitionLayout.m:238, ./Sources/Models/DUPartitionLayout.m:334 */
+"Partition must be at least %llu bytes" = "Partition must be at least %llu bytes";
+
+/* Partition layout error - ./Sources/Models/DUPartitionLayout.m:163, ./Sources/Models/DUPartitionLayout.m:323 */
+"Scheme supports at most %ld partitions" = "Scheme supports at most %ld partitions";
+
+/* Partition layout error - ./Sources/Models/DUPartitionLayout.m:187 */
+"Not enough free space for new partition" = "Not enough free space for new partition";
+
+/* Partition layout error - ./Sources/Models/DUPartitionLayout.m:197 */
+"Could not create partition" = "Could not create partition";
+
+/* Partition layout error - ./Sources/Models/DUPartitionLayout.m:215, ./Sources/Models/DUPartitionLayout.m:231 */
+"Partition is not part of this layout" = "Partition is not part of this layout";
+
+/* Partition layout error - ./Sources/Models/DUPartitionLayout.m:256 */
+"New size exceeds available space" = "New size exceeds available space";
+
+/* Partition layout error - ./Sources/Models/DUPartitionLayout.m:342 */
+"Layout does not fit device capacity" = "Layout does not fit device capacity";
+
+/* Partition layout error - ./Sources/Models/DUPartitionLayout.m:350 */
+"Partitions must not overlap" = "Partitions must not overlap";
+
+/* Disk name - ./Sources/Models/DUStorageDevice.m:33 */
+"%@ (Ejected)" = "%@ (Ejected)";
+
+/* Disk size, then disk name - ./Sources/Models/DUStorageDevice.m:41 */
+"%@ %@" = "%@ %@";
+
+/* ./Sources/Models/DUStorageDevice.m:51 */
+"Virtual Disk" = "Virtual Disk";
+
+/* ./Sources/Models/DUStorageDevice.m:56 */
+"NVMe Disk" = "NVMe Disk";
+
+/* ./Sources/Models/DUStorageDevice.m:61 */
+"SD Card" = "SD Card";
+
+/* ./Sources/Models/DUStorageDevice.m:64 */
+"External Disk" = "External Disk";
+
+/* ./Sources/Models/DUStorageDevice.m:65 */
+"Disk" = "Disk";
+
+/* ./Sources/Models/DUStorageDevice.m:136 */
+"Verified" = "Verified";
+
+/* ./Sources/Models/DUStorageDevice.m:138, ./Sources/Models/DUStorageDevice.m:157 */
+"Failing" = "Failing";
+
+/* ./Sources/Models/DUStorageDevice.m:140 */
+"Not Supported" = "Not Supported";
+
+/* ./Sources/Models/DUStorageDevice.m:155 */
+"Healthy" = "Healthy";
+
+/* verify disc operation - ./Sources/Operations/DUVerifyOperation.m:31, ./Sources/Operations/DUVerifyDiscOperation.m:43 */
+"Verify %@" = "Verify %@";
+
+/* ./Sources/Operations/DUResizeImageOperation.m:55 */
+"This backend cannot resize images." = "This backend cannot resize images.";
+
+/* verb, path - ./Sources/Operations/DUImageOperation.m:49 */
+"%@ image %@" = "%@ image %@";
+
+/* ./Sources/Operations/DUImageOperation.m:103 */
+"Creating image file" = "Creating image file";
+
+/* ./Sources/Operations/DUImageOperation.m:113 */
+"Image created" = "Image created";
+
+/* ./Sources/Operations/DUImageOperation.m:124 */
+"qemu-img is required for this operation" = "qemu-img is required for this operation";
+
+/* ./Sources/Operations/DUImageOperation.m:129 */
+"Running image tool" = "Running image tool";
+
+/* ./Sources/Operations/DUImageOperation.m:164 */
+"Image tool failed" = "Image tool failed";
+
+/* ./Sources/Operations/DUImageOperation.m:168, ./Sources/Controllers/DUEraseViewController.m:381 */
+"Done" = "Done";
+
+/* blank disc operation - ./Sources/Operations/DUBlankDiscOperation.m:42 */
+"Blank %@" = "Blank %@";
+
+/* ./Sources/Operations/DUBlankDiscOperation.m:66, ./Sources/Services/DUStorageManager.m:861 */
+"This backend cannot blank discs." = "This backend cannot blank discs.";
+
+/* ./Sources/Operations/DURepairOperation.m:30 */
+"Repair %@" = "Repair %@";
+
+/* ./Sources/Operations/DUCreateImageOperation.m:55, ./Sources/Services/DUStorageManager.m:650 */
+"This backend cannot create images." = "This backend cannot create images.";
+
+/* burn operation - ./Sources/Operations/DUBurnOperation.m:38 */
+"Burn %@" = "Burn %@";
+
+/* ./Sources/Operations/DUBurnOperation.m:63, ./Sources/Services/DUStorageManager.m:823 */
+"This backend cannot burn discs." = "This backend cannot burn discs.";
+
+/* ./Sources/Operations/DUEraseOperation.m:33 */
+"Erase %@" = "Erase %@";
+
+/* ./Sources/Operations/DUConvertImageOperation.m:55 */
+"This backend cannot convert images." = "This backend cannot convert images.";
+
+/* ./Sources/Operations/DURAIDOperation.m:63 */
+"Create %@ %@" = "Create %@ %@";
+
+/* ./Sources/Operations/DURAIDOperation.m:93 */
+"Validating RAID parameters" = "Validating RAID parameters";
+
+/* ./Sources/Operations/DURAIDOperation.m:114 */
+"Creating RAID set" = "Creating RAID set";
+
+/* ./Sources/Operations/DURAIDOperation.m:133 */
+"RAID creation failed" = "RAID creation failed";
+
+/* ./Sources/Operations/DURAIDOperation.m:138 */
+"RAID set created" = "RAID set created";
+
+/* ./Sources/Operations/DURestoreOperation.m:35 */
+"Restore %@ to %@" = "Restore %@ to %@";
+
+/* ./Sources/Operations/DUVerifyDiscOperation.m:67, ./Sources/Services/DUStorageManager.m:899 */
+"This backend cannot verify discs." = "This backend cannot verify discs.";
+
+/* ./Sources/Operations/DUPartitionOperation.m:35 */
+"Partition %@" = "Partition %@";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:74 */
+"No user home directories to repair." = "No user home directories to repair.";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:102, ./Sources/Controllers/DUFirstAidViewController.m:296 */
+"Repairing home directory permissions..." = "Repairing home directory permissions...";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:134 */
+"Repairing permissions for %@..." = "Repairing permissions for %@...";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:146 */
+"Could not repair permissions for %@." = "Could not repair permissions for %@.";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:151 */
+"Repaired permissions for %@." = "Repaired permissions for %@.";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:161 */
+"Home directory permissions repaired." = "Home directory permissions repaired.";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:176 */
+"Home directory permissions could not be repaired." = "Home directory permissions could not be repaired.";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:191 */
+"Only some home directories could be repaired." = "Only some home directories could be repaired.";
+
+/* ./Sources/Application/DUApplicationDelegate.m:166 */
+"Some required tools are missing" = "Some required tools are missing";
+
+/* ./Sources/Application/DUApplicationDelegate.m:170 */
+"These command-line tools could not be found: %@. Disk operations will be unavailable until they are installed. The Diagnostics page lists what this system provides." = "These command-line tools could not be found: %@. Disk operations will be unavailable until they are installed. The Diagnostics page lists what this system provides.";
+
+/* ./Sources/Application/DUApplicationDelegate.m:177, ./Sources/Controllers/DUImagePanelController.m:479, ./Sources/Controllers/DUImagePanelController.m:490, ./Sources/Controllers/DUImagePanelController.m:515, ./Sources/Controllers/DUImagePanelController.m:524, ./Sources/Controllers/DUImagePanelController.m:558, ./Sources/Controllers/DUImagePanelController.m:567, ./Sources/Controllers/DUMainWindowController.m:507, ./Sources/Controllers/DUMainWindowController.m:757, ./Sources/Controllers/DUMainWindowController.m:772, ./Sources/Controllers/DUMainWindowController.m:816, ./Sources/Controllers/DUMainWindowController.m:831, ./Sources/Controllers/DUMainWindowController.m:885, ./Sources/Controllers/DUMainWindowController.m:900, ./Sources/Controllers/DUMainWindowController.m:962, ./Sources/Controllers/DUMainWindowController.m:1109, ./Sources/Controllers/DUMainWindowController.m:1120, ./Sources/Controllers/DUMainWindowController.m:1138, ./Sources/Controllers/DUMainWindowController.m:1369, ./Sources/Controllers/DUMainWindowController.m:1412, ./Sources/Controllers/DUMainWindowController.m:1460, ./Sources/Controllers/DUMainWindowController.m:1485, ./Sources/Controllers/DUMainWindowController.m:1530, ./Sources/Controllers/DUMainWindowController.m:1551, ./Sources/Controllers/DUMainWindowController.m:1629, ./Sources/Controllers/DUMainWindowController.m:1764, ./Sources/Controllers/DUMainWindowController.m:1779, ./Sources/Controllers/DUMainWindowController.m:1806, ./Sources/Controllers/DUMainWindowController.m:2002, ./Sources/Controllers/DUPartitionViewController.m:1005, ./Sources/Controllers/DUPartitionViewController.m:1310, ./Sources/Controllers/DUNewImageController.m:298, ./Sources/Controllers/DUNewImageController.m:397 */
+"OK" = "OK";
+
+/* ./Sources/Application/DUApplicationDelegate.m:200 */
+"About Disk Utility" = "About Disk Utility";
+
+/* ./Sources/Application/DUApplicationDelegate.m:205 */
+"Preferences…" = "Preferences…";
+
+/* ./Sources/Application/DUApplicationDelegate.m:211 */
+"Services" = "Services";
+
+/* ./Sources/Application/DUApplicationDelegate.m:218 */
+"Hide Disk Utility" = "Hide Disk Utility";
+
+/* ./Sources/Application/DUApplicationDelegate.m:221, ./Sources/Application/DUApplicationDelegate.m:224 */
+"Hide Others" = "Hide Others";
+
+/* ./Sources/Application/DUApplicationDelegate.m:226 */
+"Show All" = "Show All";
+
+/* ./Sources/Application/DUApplicationDelegate.m:230 */
+"Quit Disk Utility" = "Quit Disk Utility";
+
+/* ./Sources/Application/DUApplicationDelegate.m:238, ./Sources/Application/DUApplicationDelegate.m:265, ./Sources/Application/DUApplicationDelegate.m:391, ./Sources/Application/DUApplicationDelegate.m:395 */
+"New" = "New";
+
+/* ./Sources/Application/DUApplicationDelegate.m:241, ./Sources/Application/DUApplicationDelegate.m:397 */
+"Disk Image from Device…" = "Disk Image from Device…";
+
+/* ./Sources/Application/DUApplicationDelegate.m:247, ./Sources/Application/DUApplicationDelegate.m:403 */
+"Blank Disk Image…" = "Blank Disk Image…";
+
+/* ./Sources/Application/DUApplicationDelegate.m:252, ./Sources/Application/DUApplicationDelegate.m:408 */
+"Disk Image from Folder…" = "Disk Image from Folder…";
+
+/* ./Sources/Application/DUApplicationDelegate.m:260 */
+"File" = "File";
+
+/* ./Sources/Application/DUApplicationDelegate.m:270 */
+"Open Disk Image…" = "Open Disk Image…";
+
+/* ./Sources/Application/DUApplicationDelegate.m:277, ./Sources/Controllers/DUMainWindowController.m:429, ./Sources/Controllers/DUMainWindowController.m:1133, ./Sources/Controllers/DUDeviceBrowserController.m:472 */
+"Mount" = "Mount";
+
+/* ./Sources/Application/DUApplicationDelegate.m:282, ./Sources/Controllers/DUMainWindowController.m:1134, ./Sources/Controllers/DUDeviceBrowserController.m:475 */
+"Unmount" = "Unmount";
+
+/* ./Sources/Application/DUApplicationDelegate.m:287, ./Sources/Controllers/DUMainWindowController.m:430, ./Sources/Controllers/DUMainWindowController.m:1117, ./Sources/Controllers/DUMainWindowController.m:1863, ./Sources/Controllers/DUDeviceBrowserController.m:484 */
+"Eject" = "Eject";
+
+/* ./Sources/Application/DUApplicationDelegate.m:293, ./Sources/Controllers/DUMainWindowController.m:1860 */
+"Get Info" = "Get Info";
+
+/* ./Sources/Application/DUApplicationDelegate.m:299 */
+"Close" = "Close";
+
+/* ./Sources/Application/DUApplicationDelegate.m:308 */
+"Edit" = "Edit";
+
+/* ./Sources/Application/DUApplicationDelegate.m:312 */
+"Undo" = "Undo";
+
+/* ./Sources/Application/DUApplicationDelegate.m:315, ./Sources/Application/DUApplicationDelegate.m:318 */
+"Redo" = "Redo";
+
+/* ./Sources/Application/DUApplicationDelegate.m:321 */
+"Cut" = "Cut";
+
+/* ./Sources/Application/DUApplicationDelegate.m:324 */
+"Copy" = "Copy";
+
+/* ./Sources/Application/DUApplicationDelegate.m:327 */
+"Paste" = "Paste";
+
+/* ./Sources/Application/DUApplicationDelegate.m:330 */
+"Delete" = "Delete";
+
+/* ./Sources/Application/DUApplicationDelegate.m:333 */
+"Select All" = "Select All";
+
+/* ./Sources/Application/DUApplicationDelegate.m:341 */
+"View" = "View";
+
+/* ./Sources/Application/DUApplicationDelegate.m:346 */
+"Show All Devices" = "Show All Devices";
+
+/* ./Sources/Application/DUApplicationDelegate.m:351 */
+"Show Only Volumes" = "Show Only Volumes";
+
+/* ./Sources/Application/DUApplicationDelegate.m:356 */
+"Refresh" = "Refresh";
+
+/* ./Sources/Application/DUApplicationDelegate.m:362 */
+"Show Sidebar" = "Show Sidebar";
+
+/* ./Sources/Application/DUApplicationDelegate.m:367 */
+"Hide Toolbar" = "Hide Toolbar";
+
+/* ./Sources/Application/DUApplicationDelegate.m:372 */
+"Customize Toolbar…" = "Customize Toolbar…";
+
+/* ./Sources/Application/DUApplicationDelegate.m:377 */
+"Show Status Bar" = "Show Status Bar";
+
+/* ./Sources/Application/DUApplicationDelegate.m:386 */
+"Images" = "Images";
+
+/* ./Sources/Application/DUApplicationDelegate.m:415, ./Sources/Controllers/DUImagePanelController.m:239, ./Sources/Controllers/DUMainWindowController.m:433, ./Sources/Controllers/DUMainWindowController.m:1866 */
+"Convert" = "Convert";
+
+/* ./Sources/Application/DUApplicationDelegate.m:420, ./Sources/Controllers/DUImagePanelController.m:241, ./Sources/Controllers/DUMainWindowController.m:428, ./Sources/Controllers/DUMainWindowController.m:1861, ./Sources/Controllers/DUDeviceBrowserController.m:481 */
+"Burn" = "Burn";
+
+/* ./Sources/Application/DUApplicationDelegate.m:425, ./Sources/Controllers/DUMainWindowController.m:728, ./Sources/Controllers/DUMainWindowController.m:753, ./Sources/Controllers/DUMainWindowController.m:768 */
+"Erase Disc" = "Erase Disc";
+
+/* ./Sources/Application/DUApplicationDelegate.m:430, ./Sources/Controllers/DUImagePanelController.m:240, ./Sources/Controllers/DUMainWindowController.m:1867 */
+"Resize" = "Resize";
+
+/* ./Sources/Application/DUApplicationDelegate.m:435 */
+"Copy Disc…" = "Copy Disc…";
+
+/* ./Sources/Application/DUApplicationDelegate.m:440 */
+"Verify Disc…" = "Verify Disc…";
+
+/* ./Sources/Application/DUApplicationDelegate.m:446 */
+"Add Checksum" = "Add Checksum";
+
+/* ./Sources/Application/DUApplicationDelegate.m:451, ./Sources/Controllers/DUMainWindowController.m:1760, ./Sources/Controllers/DUMainWindowController.m:1777, ./Sources/Controllers/DUMainWindowController.m:1802 */
+"Verify Checksum" = "Verify Checksum";
+
+/* ./Sources/Application/DUApplicationDelegate.m:456 */
+"Scan Image for Restore…" = "Scan Image for Restore…";
+
+/* ./Sources/Application/DUApplicationDelegate.m:465 */
+"Window" = "Window";
+
+/* ./Sources/Application/DUApplicationDelegate.m:469 */
+"Minimize" = "Minimize";
+
+/* ./Sources/Application/DUApplicationDelegate.m:472 */
+"Zoom" = "Zoom";
+
+/* ./Sources/Application/DUApplicationDelegate.m:476 */
+"Bring All to Front" = "Bring All to Front";
+
+/* ./Sources/Application/DUApplicationDelegate.m:485 */
+"Help" = "Help";
+
+/* ./Sources/Application/DUApplicationDelegate.m:490, ./Sources/Controllers/DUMainWindowController.m:956 */
+"Disk Utility Help" = "Disk Utility Help";
+
+/* ./Sources/Controllers/DUEraseViewController.m:80, ./Sources/Controllers/DUPartitionViewController.m:143 */
+"Name:" = "Name:";
+
+/* ./Sources/Controllers/DUEraseViewController.m:85, ./Sources/Controllers/DUImagePanelController.m:145, ./Sources/Controllers/DUPartitionViewController.m:148, ./Sources/Controllers/DUInformationController.m:235, ./Sources/Controllers/DUNewImageController.m:139 */
+"Format:" = "Format:";
+
+/* ./Sources/Controllers/DUEraseViewController.m:93 */
+"Security Options..." = "Security Options...";
+
+/* ./Sources/Controllers/DUEraseViewController.m:108, ./Sources/Controllers/DUEraseViewController.m:463, ./Sources/Controllers/DUEraseViewController.m:466, ./Sources/Controllers/DUOperationController.m:80, ./Sources/Controllers/DUMainWindowController.m:732, ./Sources/Controllers/DUDeviceBrowserController.m:478 */
+"Erase" = "Erase";
+
+/* ./Sources/Controllers/DUEraseViewController.m:348 */
+"Erase Security Options" = "Erase Security Options";
+
+/* ./Sources/Controllers/DUEraseViewController.m:365 */
+"Overwrite with zeros" = "Overwrite with zeros";
+
+/* ./Sources/Controllers/DUEraseViewController.m:366 */
+"Standard erase" = "Standard erase";
+
+/* ./Sources/Controllers/DUEraseViewController.m:436, ./Sources/Controllers/DURestoreViewController.m:616, ./Sources/Controllers/DUFirstAidViewController.m:346 */
+"Starting the disk..." = "Starting the disk...";
+
+/* ./Sources/Controllers/DUEraseViewController.m:455 */
+"Erasing \"%@\" will destroy all data on it. The volume will be recreated as \"%@\" in %@ format. Continue?" = "Erasing \"%@\" will destroy all data on it. The volume will be recreated as \"%@\" in %@ format. Continue?";
+
+/* ./Sources/Controllers/DUEraseViewController.m:465, ./Sources/Controllers/DUImagePanelController.m:213, ./Sources/Controllers/DUMainWindowController.m:733, ./Sources/Controllers/DUMainWindowController.m:1380, ./Sources/Controllers/DUMainWindowController.m:1919, ./Sources/Controllers/DUMainWindowController.m:2013, ./Sources/Controllers/DUPartitionViewController.m:1020, ./Sources/Controllers/DUPartitionViewController.m:1155, ./Sources/Controllers/DURestoreViewController.m:423, ./Sources/Controllers/DURestoreViewController.m:644, ./Sources/Controllers/DUFirstAidViewController.m:325, ./Sources/Controllers/DUNewImageController.m:171, ./Sources/Controllers/DUNewImageController.m:311 */
+"Cancel" = "Cancel";
+
+/* ./Sources/Controllers/DUEraseViewController.m:483 */
+"Erasing %@..." = "Erasing %@...";
+
+/* ./Sources/Controllers/DUOperationController.m:77 */
+"First Aid" = "First Aid";
+
+/* ./Sources/Controllers/DUOperationController.m:86 */
+"RAID" = "RAID";
+
+/* ./Sources/Controllers/DUOperationController.m:89, ./Sources/Controllers/DURestoreViewController.m:164, ./Sources/Controllers/DURestoreViewController.m:642, ./Sources/Controllers/DURestoreViewController.m:645 */
+"Restore" = "Restore";
+
+/* ./Sources/Controllers/DUImagePanelController.m:93, ./Sources/Controllers/DUImagePanelController.m:245, ./Sources/Controllers/DURestoreViewController.m:125, ./Sources/Controllers/DUNewImageController.m:83 */
+"Source:" = "Source:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:120, ./Sources/Controllers/DUImagePanelController.m:252, ./Sources/Controllers/DUNewImageController.m:111 */
+"Save As:" = "Save As:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:138, ./Sources/Controllers/DUNewImageController.m:129 */
+"Browse..." = "Browse...";
+
+/* ./Sources/Controllers/DUImagePanelController.m:160 */
+"Current Size:" = "Current Size:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:181 */
+"New Size:" = "New Size:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:235, ./Sources/Controllers/DUImagePanelController.m:475, ./Sources/Controllers/DUImagePanelController.m:486 */
+"Convert Image" = "Convert Image";
+
+/* ./Sources/Controllers/DUImagePanelController.m:236, ./Sources/Controllers/DUImagePanelController.m:513, ./Sources/Controllers/DUImagePanelController.m:521, ./Sources/Controllers/DUMainWindowController.m:434 */
+"Resize Image" = "Resize Image";
+
+/* ./Sources/Controllers/DUImagePanelController.m:237, ./Sources/Controllers/DUImagePanelController.m:555, ./Sources/Controllers/DUImagePanelController.m:564 */
+"Burn Image" = "Burn Image";
+
+/* ./Sources/Controllers/DUImagePanelController.m:244 */
+"Target Drive:" = "Target Drive:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:251, ./Sources/Controllers/DUInformationController.m:231 */
+"Image File:" = "Image File:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:302, ./Sources/Controllers/DUNewImageController.m:215 */
+"Nothing selected" = "Nothing selected";
+
+/* ./Sources/Controllers/DUImagePanelController.m:476 */
+"Please choose a source image, a destination file and a format." = "Please choose a source image, a destination file and a format.";
+
+/* ./Sources/Controllers/DUImagePanelController.m:487 */
+"The destination file already exists. Please choose another name." = "The destination file already exists. Please choose another name.";
+
+/* ./Sources/Controllers/DUImagePanelController.m:514 */
+"Please choose a source image." = "Please choose a source image.";
+
+/* ./Sources/Controllers/DUImagePanelController.m:522 */
+"Please enter a size such as 20 GB or 1073741824." = "Please enter a size such as 20 GB or 1073741824.";
+
+/* ./Sources/Controllers/DUImagePanelController.m:556 */
+"Please select an optical drive in the sidebar first." = "Please select an optical drive in the sidebar first.";
+
+/* ./Sources/Controllers/DUImagePanelController.m:565 */
+"Please choose an existing image file." = "Please choose an existing image file.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:143, ./Sources/Controllers/DUMainWindowController.m:505 */
+"Disk Utility" = "Disk Utility";
+
+/* ./Sources/Controllers/DUMainWindowController.m:311 */
+"Stop" = "Stop";
+
+/* ./Sources/Controllers/DUMainWindowController.m:426, ./Sources/Controllers/DUMainWindowController.m:1106, ./Sources/Controllers/DUMainWindowController.m:1859, ./Sources/Controllers/DUDeviceBrowserController.m:466 */
+"Verify" = "Verify";
+
+/* ./Sources/Controllers/DUMainWindowController.m:427 */
+"Info" = "Info";
+
+/* ./Sources/Controllers/DUMainWindowController.m:431, ./Sources/Controllers/DUMainWindowController.m:1864 */
+"Journaling" = "Journaling";
+
+/* ./Sources/Controllers/DUMainWindowController.m:432, ./Sources/Controllers/DUMainWindowController.m:1865 */
+"New Image" = "New Image";
+
+/* ./Sources/Controllers/DUMainWindowController.m:652 */
+"%@ - Information" = "%@ - Information";
+
+/* ./Sources/Controllers/DUMainWindowController.m:653 */
+"Device" = "Device";
+
+/* ./Sources/Controllers/DUMainWindowController.m:729 */
+"Erasing the disc will permanently remove all data on it. This cannot be undone. Continue?" = "Erasing the disc will permanently remove all data on it. This cannot be undone. Continue?";
+
+/* ./Sources/Controllers/DUMainWindowController.m:738 */
+"Erasing disc..." = "Erasing disc...";
+
+/* ./Sources/Controllers/DUMainWindowController.m:755, ./Sources/Controllers/DUMainWindowController.m:770 */
+"The disc could not be erased." = "The disc could not be erased.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:762 */
+"Disc erased successfully." = "Disc erased successfully.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:786 */
+"Copy Disc To Image" = "Copy Disc To Image";
+
+/* ./Sources/Controllers/DUMainWindowController.m:797 */
+"Copying disc..." = "Copying disc...";
+
+/* ./Sources/Controllers/DUMainWindowController.m:812, ./Sources/Controllers/DUMainWindowController.m:827 */
+"Copy Disc" = "Copy Disc";
+
+/* ./Sources/Controllers/DUMainWindowController.m:814, ./Sources/Controllers/DUMainWindowController.m:829 */
+"The disc could not be copied." = "The disc could not be copied.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:821 */
+"Disc copied successfully." = "Disc copied successfully.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:846 */
+"Select Source Image" = "Select Source Image";
+
+/* ./Sources/Controllers/DUMainWindowController.m:866 */
+"Verifying disc..." = "Verifying disc...";
+
+/* ./Sources/Controllers/DUMainWindowController.m:881, ./Sources/Controllers/DUMainWindowController.m:896 */
+"Verify Disc" = "Verify Disc";
+
+/* ./Sources/Controllers/DUMainWindowController.m:890 */
+"Disc verified successfully." = "Disc verified successfully.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:957 */
+"Select a disk or volume in the sidebar, then use the toolbar or the menus to verify, mount, image, convert, resize or burn. Operations stream their progress in the log at the bottom." = "Select a disk or volume in the sidebar, then use the toolbar or the menus to verify, mount, image, convert, resize or burn. Operations stream their progress in the log at the bottom.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1119 */
+"Could not eject." = "Could not eject.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1137 */
+"The operation failed." = "The operation failed.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1244 */
+"Working..." = "Working...";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1409, ./Sources/Controllers/DUMainWindowController.m:1454 */
+"Blank Image" = "Blank Image";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1410 */
+"This backend cannot create blank images." = "This backend cannot create blank images.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1416 */
+"Create Blank Image" = "Create Blank Image";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1426 */
+"Image Size" = "Image Size";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1427 */
+"Enter the image size in megabytes." = "Enter the image size in megabytes.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1456, ./Sources/Controllers/DUMainWindowController.m:1527 */
+"The image could not be created." = "The image could not be created.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1483, ./Sources/Controllers/DUMainWindowController.m:1525 */
+"Image From Folder" = "Image From Folder";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1484 */
+"This backend cannot image folders." = "This backend cannot image folders.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1489 */
+"Select Folder" = "Select Folder";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1500 */
+"Save Image As" = "Save Image As";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1510 */
+"Creating image from folder..." = "Creating image from folder...";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1549, ./Sources/Controllers/DUMainWindowController.m:1555, ./Sources/Controllers/DUMainWindowController.m:1622 */
+"Open Disk Image" = "Open Disk Image";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1550 */
+"This backend cannot open image files." = "This backend cannot open image files.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1614 */
+"Mounting disk image..." = "Mounting disk image...";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1639 */
+"Mounted at %@" = "Mounted at %@";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1708 */
+"Computing checksum..." = "Computing checksum...";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1722 */
+"Checksum failed." = "Checksum failed.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1737 */
+"Checksum written to %@" = "Checksum written to %@";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1741 */
+"Checksum write failed." = "Checksum write failed.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1761 */
+"No checksum sidecar file was found for this image." = "No checksum sidecar file was found for this image.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1778 */
+"The checksum sidecar file is malformed." = "The checksum sidecar file is malformed.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1798 */
+"Checksum verified." = "Checksum verified.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1799 */
+"Checksum mismatch." = "Checksum mismatch.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1803 */
+"The image no longer matches its stored checksum." = "The image no longer matches its stored checksum.";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1862 */
+"Mount / Unmount" = "Mount / Unmount";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1879 */
+"Customize Toolbar" = "Customize Toolbar";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1954 */
+"Preferences" = "Preferences";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1962 */
+"Show volume and partition details" = "Show volume and partition details";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1972 */
+"Confirm destructive operations" = "Confirm destructive operations";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1986 */
+"Refresh interval (seconds)" = "Refresh interval (seconds)";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:131 */
+"Volume Scheme:" = "Volume Scheme:";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:154, ./Sources/Controllers/DUInformationController.m:239 */
+"Size:" = "Size:";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:167 */
+"Options..." = "Options...";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:169 */
+"Revert" = "Revert";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:171, ./Sources/Controllers/DUPartitionViewController.m:1156 */
+"Apply" = "Apply";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:391 */
+"Could not read the partition table." = "Could not read the partition table.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:622 */
+"1 Partition" = "1 Partition";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:624 */
+"%lu Partitions" = "%lu Partitions";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:762, ./Sources/Controllers/DUPartitionViewController.m:939 */
+"Could not remove the partition." = "Could not remove the partition.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:794, ./Sources/Controllers/DUPartitionViewController.m:804 */
+"Not enough free space for another partition." = "Not enough free space for another partition.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:816, ./Sources/Controllers/DUPartitionViewController.m:920 */
+"Could not add a partition." = "Could not add a partition.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:878 */
+"Partition %lu" = "Partition %lu";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:908 */
+"No free space behind the last partition." = "No free space behind the last partition.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:968 */
+"Partition Table Scheme" = "Partition Table Scheme";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1050 */
+"The selected scheme does not fit the current layout." = "The selected scheme does not fit the current layout.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1110 */
+"Could not restore the saved layout." = "Could not restore the saved layout.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1129 */
+"The proposed layout is not valid." = "The proposed layout is not valid.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1141 */
+"Applying will destroy all data on the disk and create these partitions:\n\n" = "Applying will destroy all data on the disk and create these partitions:\n\n";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1153 */
+"Apply partition changes" = "Apply partition changes";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1185 */
+"Could not describe the partitioning operation." = "Could not describe the partitioning operation.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1193 */
+"Applying partition changes to %@..." = "Applying partition changes to %@...";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1203 */
+"The device is busy." = "The device is busy.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1264 */
+"Partitioning completed successfully." = "Partitioning completed successfully.";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1267 */
+"Partitioning cancelled." = "Partitioning cancelled.";
+
+/* ./Sources/Controllers/DURestoreViewController.m:128 */
+"Drag a disk image here or click Choose..." = "Drag a disk image here or click Choose...";
+
+/* ./Sources/Controllers/DURestoreViewController.m:139, ./Sources/Controllers/DURestoreViewController.m:148 */
+"Choose..." = "Choose...";
+
+/* ./Sources/Controllers/DURestoreViewController.m:142 */
+"Destination:" = "Destination:";
+
+/* ./Sources/Controllers/DURestoreViewController.m:145 */
+"Click Choose... to pick a disk" = "Click Choose... to pick a disk";
+
+/* ./Sources/Controllers/DURestoreViewController.m:154 */
+"Erase destination" = "Erase destination";
+
+/* ./Sources/Controllers/DURestoreViewController.m:160 */
+"Skip checksum" = "Skip checksum";
+
+/* ./Sources/Controllers/DURestoreViewController.m:398 */
+"Choose Restore Destination" = "Choose Restore Destination";
+
+/* ./Sources/Controllers/DURestoreViewController.m:399 */
+"Choose Restore Source" = "Choose Restore Source";
+
+/* ./Sources/Controllers/DURestoreViewController.m:413 */
+"Select" = "Select";
+
+/* ./Sources/Controllers/DURestoreViewController.m:435 */
+"Image File..." = "Image File...";
+
+/* ./Sources/Controllers/DURestoreViewController.m:637 */
+"Restoring will overwrite all data on \"%@\". Continue?" = "Restoring will overwrite all data on \"%@\". Continue?";
+
+/* ./Sources/Controllers/DURestoreViewController.m:661 */
+"Restoring %@ to %@..." = "Restoring %@ to %@...";
+
+/* ./Sources/Controllers/DUDeviceBrowserController.m:464 */
+"Get Information" = "Get Information";
+
+/* ./Sources/Controllers/DUDeviceBrowserController.m:469, ./Sources/Controllers/DUFirstAidViewController.m:326 */
+"Repair" = "Repair";
+
+/* ./Sources/Controllers/DUInformationController.m:98, ./Sources/Controllers/DUInformationController.m:262, ./Sources/Controllers/DUInformationController.m:278 */
+"Device:" = "Device:";
+
+/* ./Sources/Controllers/DUInformationController.m:102 */
+"Connection:" = "Connection:";
+
+/* ./Sources/Controllers/DUInformationController.m:106 */
+"Connection Type:" = "Connection Type:";
+
+/* ./Sources/Controllers/DUInformationController.m:108 */
+"Internal" = "Internal";
+
+/* ./Sources/Controllers/DUInformationController.m:109 */
+"External" = "External";
+
+/* ./Sources/Controllers/DUInformationController.m:112, ./Sources/Controllers/DUInformationController.m:186, ./Sources/Controllers/DUInformationController.m:297 */
+"Capacity:" = "Capacity:";
+
+/* ./Sources/Controllers/DUInformationController.m:117 */
+"Partition Map Scheme:" = "Partition Map Scheme:";
+
+/* ./Sources/Controllers/DUInformationController.m:126 */
+"Read Status:" = "Read Status:";
+
+/* ./Sources/Controllers/DUInformationController.m:127, ./Sources/Controllers/DUInformationController.m:133 */
+"Supported" = "Supported";
+
+/* ./Sources/Controllers/DUInformationController.m:130 */
+"Write Status:" = "Write Status:";
+
+/* ./Sources/Controllers/DUInformationController.m:132 */
+"Read-only" = "Read-only";
+
+/* ./Sources/Controllers/DUInformationController.m:136 */
+"Health Status:" = "Health Status:";
+
+/* ./Sources/Controllers/DUInformationController.m:140 */
+"SMART Status:" = "SMART Status:";
+
+/* ./Sources/Controllers/DUInformationController.m:162, ./Sources/Controllers/DUInformationController.m:173, ./Sources/Controllers/DUInformationController.m:293 */
+"Filesystem:" = "Filesystem:";
+
+/* ./Sources/Controllers/DUInformationController.m:168 */
+"Mount Point:" = "Mount Point:";
+
+/* ./Sources/Controllers/DUInformationController.m:169 */
+"Not mounted" = "Not mounted";
+
+/* ./Sources/Controllers/DUInformationController.m:180 */
+"Ownership:" = "Ownership:";
+
+/* ./Sources/Controllers/DUInformationController.m:182 */
+"Enabled" = "Enabled";
+
+/* ./Sources/Controllers/DUInformationController.m:183 */
+"Disabled" = "Disabled";
+
+/* ./Sources/Controllers/DUInformationController.m:191 */
+"Available:" = "Available:";
+
+/* ./Sources/Controllers/DUInformationController.m:198, ./Sources/Controllers/DUInformationController.m:301 */
+"Used:" = "Used:";
+
+/* ./Sources/Controllers/DUInformationController.m:205 */
+"Files:" = "Files:";
+
+/* ./Sources/Controllers/DUInformationController.m:212 */
+"Folders:" = "Folders:";
+
+/* ./Sources/Controllers/DUInformationController.m:243 */
+"Compressed:" = "Compressed:";
+
+/* ./Sources/Controllers/DUInformationController.m:244, ./Sources/Controllers/DUInformationController.m:249, ./Sources/Controllers/DUInformationController.m:254, ./Sources/Controllers/DUInformationController.m:310, ./Sources/Controllers/DUInformationController.m:315 */
+"Yes" = "Yes";
+
+/* ./Sources/Controllers/DUInformationController.m:245, ./Sources/Controllers/DUInformationController.m:250, ./Sources/Controllers/DUInformationController.m:255, ./Sources/Controllers/DUInformationController.m:311, ./Sources/Controllers/DUInformationController.m:316 */
+"No" = "No";
+
+/* ./Sources/Controllers/DUInformationController.m:248 */
+"Encrypted:" = "Encrypted:";
+
+/* ./Sources/Controllers/DUInformationController.m:253 */
+"Mounted:" = "Mounted:";
+
+/* ./Sources/Controllers/DUInformationController.m:284, ./Sources/Controllers/DUInformationController.m:290 */
+"Media:" = "Media:";
+
+/* ./Sources/Controllers/DUInformationController.m:285 */
+"No media present" = "No media present";
+
+/* ./Sources/Controllers/DUInformationController.m:305 */
+"Free:" = "Free:";
+
+/* ./Sources/Controllers/DUInformationController.m:309 */
+"Writable:" = "Writable:";
+
+/* ./Sources/Controllers/DUInformationController.m:314 */
+"Ejectable:" = "Ejectable:";
+
+/* ./Sources/Controllers/DUInformationController.m:434 */
+"Partition Type:" = "Partition Type:";
+
+/* ./Sources/Controllers/DUInformationController.m:438 */
+"Partition UUID:" = "Partition UUID:";
+
+/* ./Sources/Controllers/DUInformationController.m:444 */
+"Partition Label:" = "Partition Label:";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:71 */
+"If you are having problems with the selected volume, you can verify its structure and attempt to repair errors. Permission operations apply to system volumes only." = "If you are having problems with the selected volume, you can verify its structure and attempt to repair errors. Permission operations apply to system volumes only.";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:80 */
+"Show details" = "Show details";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:86 */
+"Clear History" = "Clear History";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:90 */
+"Verify Permissions" = "Verify Permissions";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:93 */
+"Repair Permissions" = "Repair Permissions";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:96 */
+"Verify Disk" = "Verify Disk";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:99, ./Sources/Controllers/DUFirstAidViewController.m:320 */
+"Repair Disk" = "Repair Disk";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:280 */
+"Repair Permissions is not available on this platform." = "Repair Permissions is not available on this platform.";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:293 */
+"Repair Permissions failed." = "Repair Permissions failed.";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:321 */
+"Repairing may change the contents of the selected volume. Continue?" = "Repairing may change the contents of the selected volume. Continue?";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:333 */
+"Repairing volume..." = "Repairing volume...";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:398 */
+"The operation could not be started." = "The operation could not be started.";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:414 */
+"Operation completed successfully." = "Operation completed successfully.";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:418 */
+"Operation cancelled." = "Operation cancelled.";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:421 */
+"Operation failed." = "Operation failed.";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:422 */
+"See the operation details for more information." = "See the operation details for more information.";
+
+/* ./Sources/Controllers/DUNewImageController.m:78, ./Sources/Controllers/DUNewImageController.m:294, ./Sources/Controllers/DUNewImageController.m:307, ./Sources/Controllers/DUNewImageController.m:394 */
+"New Disk Image" = "New Disk Image";
+
+/* ./Sources/Controllers/DUNewImageController.m:159 */
+"Create" = "Create";
+
+/* ./Sources/Controllers/DUNewImageController.m:232, ./Sources/Controllers/DUNewImageController.m:239 */
+"disk" = "disk";
+
+/* ./Sources/Controllers/DUNewImageController.m:295 */
+"Please choose a source, a destination file and a format." = "Please choose a source, a destination file and a format.";
+
+/* ./Sources/Controllers/DUNewImageController.m:308 */
+"%@ already exists. Overwrite it?" = "%@ already exists. Overwrite it?";
+
+/* ./Sources/Controllers/DUNewImageController.m:312 */
+"Overwrite" = "Overwrite";
+
+/* ./Sources/Controllers/DUNewImageController.m:365 */
+"Creating image of %@ to %@..." = "Creating image of %@ to %@...";
+
+/* ./Sources/Controllers/DUNewImageController.m:392, ./Sources/Controllers/DUNewImageController.m:396 */
+"Image creation failed." = "Image creation failed.";
+
+/* ./Sources/Views/DUDiskMapView.m:297 */
+"This disk has no partitions. Choose a volume scheme to add some." = "This disk has no partitions. Choose a volume scheme to add some.";
+
+/* ./Sources/Views/DUDiskMapView.m:299 */
+"Select a disk to see its partitions." = "Select a disk to see its partitions.";
+
+/* ./Sources/Services/DUAuthorizationManager.m:78 */
+"No privilege escalation tool available" = "No privilege escalation tool available";
+
+/* ./Sources/Services/DUAuthorizationManager.m:153 */
+"sudo could not be launched" = "sudo could not be launched";
+
+/* ./Sources/Services/DUAuthorizationManager.m:161, ./Sources/Services/DUAuthorizationManager.m:226 */
+"Administrator authorization was refused" = "Administrator authorization was refused";
+
+/* ./Sources/Services/DUStorageManager.m:149 */
+"This disk was ejected. Unplug it and plug it in again." = "This disk was ejected. Unplug it and plug it in again.";
+
+/* ./Sources/Services/DUStorageManager.m:159 */
+"The disk did not come back after it was started." = "The disk did not come back after it was started.";
+
+/* ./Sources/Services/DUStorageManager.m:325 */
+"Discovery failed" = "Discovery failed";
+
+/* ./Sources/Services/DUStorageManager.m:754 */
+"This backend cannot convert " = "This backend cannot convert ";
+
+/* ./Sources/Services/DUStorageManager.m:788 */
+"This backend cannot resize " = "This backend cannot resize ";
+
+/* ./Sources/Services/DUImageService.m:34 */
+"Cannot create %@" = "Cannot create %@";
+
+/* ./Sources/Services/DUImageService.m:45 */
+"Cannot open %@ for writing" = "Cannot open %@ for writing";
+
+/* ./Sources/Services/DUImageService.m:56 */
+"Truncate failed" = "Truncate failed";
+

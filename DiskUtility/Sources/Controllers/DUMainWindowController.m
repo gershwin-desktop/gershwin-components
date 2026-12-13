@@ -451,6 +451,10 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
         button.bezelStyle = NSShadowlessSquareBezelStyle;
         [button setBordered:NO];
         button.font = METRICS_FONT_SYSTEM_REGULAR_11;
+        // Wider than 64px when a translated label needs it.
+        CGFloat width = MAX(64.0, ceil([button.title sizeWithAttributes:
+            @{ NSFontAttributeName : button.font }].width) + 6.0);
+        [button setFrameSize:NSMakeSize(width, buttonHeight)];
         objc_setAssociatedObject(button, "duToken", item[@"token"],
                                  OBJC_ASSOCIATION_COPY);
         button.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
@@ -458,7 +462,7 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
         [button setAction:@selector(toolbarClicked:)];
         [self.toolbarArea addSubview:button];
         [buttons addObject:button];
-        x += 64.0 + METRICS_SPACE_8;
+        x += NSWidth(button.frame) + METRICS_SPACE_8;
     }
     self.toolbarButtons = buttons;
 }

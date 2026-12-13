@@ -1,0 +1,393 @@
+/* ./Models/AGFeedParser.m:34, ./Models/AGFeedParser.m:39 */
+"The catalog is not valid JSON." = "\U30AB\U30BF\U30ED\U30B0\U306F\U6709\U52B9\U306AJSON\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Models/AGFeedParser.m:43 */
+"The catalog is not a JSON object." = "\U30AB\U30BF\U30ED\U30B0\U306FJSON\U30AA\U30D6\U30B8\U30A7\U30AF\U30C8\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Models/AGFeedParser.m:48 */
+"The catalog has no \"items\" list." = "\U30AB\U30BF\U30ED\U30B0\U306B\U201Citems\U201D\U30EA\U30B9\U30C8\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Models/AGFeedParser.m:51 */
+"The catalog's \"items\" entry is not a list." = "\U30AB\U30BF\U30ED\U30B0\U306E\U201Citems\U201D\U9805\U76EE\U304C\U30EA\U30B9\U30C8\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Models/AGLicenseFormatter.m:22 */
+"Unknown license" = "\U4E0D\U660E\U306A\U30E9\U30A4\U30BB\U30F3\U30B9";
+
+/* ./Models/AGLicenseFormatter.m:25 */
+"Proprietary" = "\U30D7\U30ED\U30D7\U30E9\U30A4\U30A8\U30BF\U30EA";
+
+/* ./Models/AGLicenseFormatter.m:28 */
+"GPL-3.0 or later" = "GPL-3.0\U4EE5\U964D";
+
+/* ./Models/AGCategoryNames.m:23 */
+"Audio & Video" = "\U30AA\U30FC\U30C7\U30A3\U30AA\U3068\U30D3\U30C7\U30AA";
+
+/* ./Models/AGCategoryNames.m:24 */
+"Developer Tools" = "\U30C7\U30D9\U30ED\U30C3\U30D1\U30C4\U30FC\U30EB";
+
+/* ./Models/AGCategoryNames.m:25 */
+"Games" = "\U30B2\U30FC\U30E0";
+
+/* ./Models/AGCategoryNames.m:26 */
+"Internet" = "\U30A4\U30F3\U30BF\U30FC\U30CD\U30C3\U30C8";
+
+/* ./Models/AGCategoryNames.m:27 */
+"Productivity" = "\U4ED5\U4E8B\U52B9\U7387\U5316";
+
+/* ./Models/AGCategoryNames.m:28 */
+"Graphics & Design" = "\U30B0\U30E9\U30D5\U30A3\U30C3\U30AF\U3068\U30C7\U30B6\U30A4\U30F3";
+
+/* ./Models/AGCategoryNames.m:29 */
+"Utilities" = "\U30E6\U30FC\U30C6\U30A3\U30EA\U30C6\U30A3";
+
+/* ./Models/AGCategoryNames.m:30 */
+"Science" = "\U79D1\U5B66";
+
+/* ./Models/AGCategoryNames.m:31 */
+"System" = "\U30B7\U30B9\U30C6\U30E0";
+
+/* ./Models/AGCategoryNames.m:32 */
+"Education" = "\U6559\U80B2";
+
+/* ./Models/AGCategoryNames.m:33 */
+"Finance" = "\U30D5\U30A1\U30A4\U30CA\U30F3\U30B9";
+
+/* ./Models/AGCategoryNames.m:34 */
+"Audio" = "\U30AA\U30FC\U30C7\U30A3\U30AA";
+
+/* ./Models/AGCategoryNames.m:35 */
+"Music" = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF";
+
+/* ./Models/AGCategoryNames.m:36 */
+"Video" = "\U30D3\U30C7\U30AA";
+
+/* ./Models/AGCategoryNames.m:37 */
+"Chat" = "\U30C1\U30E3\U30C3\U30C8";
+
+/* ./Models/AGCategoryNames.m:38 */
+"News" = "\U30CB\U30E5\U30FC\U30B9";
+
+/* ./Models/AGCategoryNames.m:39 */
+"Settings" = "\U8A2D\U5B9A";
+
+/* ./Models/AGCategoryNames.m:40 */
+"Engineering" = "\U30A8\U30F3\U30B8\U30CB\U30A2\U30EA\U30F3\U30B0";
+
+/* ./Models/AGCategoryNames.m:41 */
+"Terminal Emulators" = "\U30BF\U30FC\U30DF\U30CA\U30EB\U30A8\U30DF\U30E5\U30EC\U30FC\U30BF";
+
+/* ./Models/AGCategoryNames.m:42 */
+"Emulators" = "\U30A8\U30DF\U30E5\U30EC\U30FC\U30BF";
+
+/* ./Models/AGCategoryNames.m:43 */
+"Video Conferencing" = "\U30D3\U30C7\U30AA\U4F1A\U8B70";
+
+/* ./Models/AGCategoryNames.m:44 */
+"Ham Radio" = "\U30A2\U30DE\U30C1\U30E5\U30A2\U7121\U7DDA";
+
+/* ./Models/AGCategoryNames.m:45 */
+"Electronics" = "\U30A8\U30EC\U30AF\U30C8\U30ED\U30CB\U30AF\U30B9";
+
+/* ./Models/AGCategoryNames.m:46 */
+"Word Processors" = "\U30EF\U30FC\U30D7\U30ED";
+
+/* ./Models/AGCategoryNames.m:47 */
+"Astronomy" = "\U5929\U6587\U5B66";
+
+/* ./Models/AGCategoryNames.m:48 */
+"Qt" = "Qt";
+
+/* ./Models/AGCategoryNames.m:49 */
+"GTK" = "GTK";
+
+/* ./Models/AGCategoryNames.m:50 */
+"GNOME" = "GNOME";
+
+/* ./Models/AGCategoryNames.m:51 */
+"Application" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3";
+
+/* ./Controllers/AGAppDelegate.m:76, ./Controllers/AGMainWindowController.m:359 */
+"AppGarden" = "AppGarden";
+
+/* ./Controllers/AGAppDelegate.m:77 */
+"About AppGarden" = "AppGarden\U306B\U3064\U3044\U3066";
+
+/* ./Controllers/AGAppDelegate.m:80 */
+"Hide AppGarden" = "AppGarden\U3092\U96A0\U3059";
+
+/* ./Controllers/AGAppDelegate.m:82 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./Controllers/AGAppDelegate.m:85 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./Controllers/AGAppDelegate.m:88 */
+"Quit AppGarden" = "AppGarden\U3092\U7D42\U4E86";
+
+/* ./Controllers/AGAppDelegate.m:91 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Controllers/AGAppDelegate.m:92 */
+"Close Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6\U3092\U9589\U3058\U308B";
+
+/* ./Controllers/AGAppDelegate.m:95 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./Controllers/AGAppDelegate.m:96 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./Controllers/AGAppDelegate.m:98 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./Controllers/AGAppDelegate.m:100 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./Controllers/AGAppDelegate.m:102 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./Controllers/AGAppDelegate.m:105 */
+"Find" = "\U691C\U7D22";
+
+/* ./Controllers/AGAppDelegate.m:108 */
+"View" = "\U8868\U793A";
+
+/* ./Controllers/AGAppDelegate.m:109, ./Controllers/AGSidebarController.m:224, ./Controllers/AGSidebarController.m:257 */
+"Discover" = "\U898B\U3064\U3051\U308B";
+
+/* ./Controllers/AGAppDelegate.m:111, ./Controllers/AGSidebarController.m:229, ./Controllers/AGSidebarController.m:262 */
+"Downloaded" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U6E08\U307F";
+
+/* ./Controllers/AGAppDelegate.m:114 */
+"Reload Catalog" = "\U30AB\U30BF\U30ED\U30B0\U3092\U518D\U8AAD\U307F\U8FBC\U307F";
+
+/* ./Controllers/AGAppDelegate.m:118 */
+"Hide Toolbar" = "\U30C4\U30FC\U30EB\U30D0\U30FC\U3092\U96A0\U3059";
+
+/* ./Controllers/AGAppDelegate.m:122 */
+"Go" = "\U79FB\U52D5";
+
+/* ./Controllers/AGAppDelegate.m:123, ./Controllers/AGToolbar.m:100, ./Controllers/AGMainWindowController.m:447, ./Controllers/AGMainWindowController.m:448 */
+"Back" = "\U623B\U308B";
+
+/* ./Controllers/AGAppDelegate.m:126 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./Controllers/AGAppDelegate.m:127 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./Controllers/AGAppDelegate.m:129 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./Controllers/AGAppDelegate.m:134 */
+"Help" = "\U30D8\U30EB\U30D7";
+
+/* ./Controllers/AGAppDelegate.m:135 */
+"AppGarden Help" = "AppGarden\U30D8\U30EB\U30D7";
+
+/* ./Controllers/AGDetailViewController.m:286, ./Controllers/AGDetailViewController.m:562 */
+"Remove" = "\U524A\U9664";
+
+/* ./Controllers/AGDetailViewController.m:296 */
+"View on GitHub" = "GitHub\U3067\U8868\U793A";
+
+/* ./Controllers/AGDetailViewController.m:299 */
+"View on appimage.github.io" = "appimage.github.io\U3067\U8868\U793A";
+
+/* ./Controllers/AGDetailViewController.m:309 */
+"Description" = "\U8AAC\U660E";
+
+/* ./Controllers/AGDetailViewController.m:314 */
+"Information" = "\U60C5\U5831";
+
+/* ./Controllers/AGDetailViewController.m:372 */
+"The publisher did not provide a description." = "\U63D0\U4F9B\U5143\U306B\U3088\U308B\U8AAC\U660E\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Controllers/AGDetailViewController.m:407 */
+"Developer" = "\U30C7\U30D9\U30ED\U30C3\U30D1";
+
+/* ./Controllers/AGDetailViewController.m:409 */
+"Category" = "\U30AB\U30C6\U30B4\U30EA";
+
+/* ./Controllers/AGDetailViewController.m:412 */
+"License" = "\U30E9\U30A4\U30BB\U30F3\U30B9";
+
+/* ./Controllers/AGDetailViewController.m:414 */
+"Source" = "\U30BD\U30FC\U30B9";
+
+/* ./Controllers/AGDetailViewController.m:417 */
+"Download page" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U30DA\U30FC\U30B8";
+
+/* ./Controllers/AGDetailViewController.m:420 */
+"Self-contained" = "\U5358\U4F53\U3067\U52D5\U4F5C";
+
+/* ./Controllers/AGDetailViewController.m:421 */
+"Yes" = "\U306F\U3044";
+
+/* ./Controllers/AGDetailViewController.m:421 */
+"No" = "\U3044\U3044\U3048";
+
+/* ./Controllers/AGDetailViewController.m:422 */
+"Requires glibc" = "glibc\U304C\U5FC5\U8981";
+
+/* ./Controllers/AGDetailViewController.m:502 */
+"License as reported by GitHub" = "GitHub\U306B\U3088\U308B\U30E9\U30A4\U30BB\U30F3\U30B9";
+
+/* ./Controllers/AGDetailViewController.m:528 */
+"1 star on GitHub" = "GitHub\U306E\U30B9\U30BF\U30FC 1\U500B";
+
+/* ./Controllers/AGDetailViewController.m:529 */
+"%@ stars on GitHub" = "GitHub\U306E\U30B9\U30BF\U30FC %@\U500B";
+
+/* ./Controllers/AGDetailViewController.m:557 */
+"Remove %@?" = "%@\U3092\U524A\U9664\U3057\U307E\U3059\U304B\UFF1F";
+
+/* ./Controllers/AGDetailViewController.m:558 */
+"The application file is moved to the Trash, so you can put it back if you change your mind." = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306E\U30D5\U30A1\U30A4\U30EB\U306F\U30B4\U30DF\U7BB1\U306B\U79FB\U52D5\U3055\U308C\U308B\U306E\U3067\U3001\U3042\U3068\U3067\U623B\U3059\U3053\U3068\U3082\U3067\U304D\U307E\U3059\U3002";
+
+/* ./Controllers/AGDetailViewController.m:561, ./Views/AGInstallButton.m:383, ./Views/AGInstallButton.m:463 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./Controllers/AGDetailViewController.m:572 */
+"Could Not Remove the Application" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U3092\U524A\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Controllers/AGDetailViewController.m:574, ./Views/AGInstallButton.m:492 */
+"OK" = "OK";
+
+/* ./Controllers/AGToolbar.m:104, ./Controllers/AGMainWindowController.m:473 */
+"Search" = "\U691C\U7D22";
+
+/* ./Controllers/AGSidebarController.m:222 */
+"Library" = "\U30E9\U30A4\U30D6\U30E9\U30EA";
+
+/* ./Controllers/AGSidebarController.m:238 */
+"Categories" = "\U30AB\U30C6\U30B4\U30EA";
+
+/* ./Controllers/AGStatusBannerController.m:56, ./Controllers/AGMainWindowController.m:175 */
+"Retry" = "\U518D\U8A66\U884C";
+
+/* ./Controllers/AGMainWindowController.m:638 */
+"Showing the catalog from %@. Could not reach appimage.github.io: %@" = "%@\U6642\U70B9\U306E\U30AB\U30BF\U30ED\U30B0\U3092\U8868\U793A\U3057\U3066\U3044\U307E\U3059\U3002appimage.github.io\U306B\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Views/AGScreenshotView.m:186 */
+"Screenshot unavailable" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U306F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Views/AGInstallButton.m:175 */
+"Downloading. Click to cancel." = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D\U3002\U30AF\U30EA\U30C3\U30AF\U3059\U308B\U3068\U30AD\U30E3\U30F3\U30BB\U30EB\U3057\U307E\U3059\U3002";
+
+/* ./Views/AGInstallButton.m:186, ./Views/AGInstallButton.m:377 */
+"The download failed." = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* Reading the repository before a download \U2014 ./Views/AGInstallButton.m:261 */
+"Checking..." = "\U78BA\U8A8D\U4E2D\U2026";
+
+/* Start the download and install \U2014 ./Views/AGInstallButton.m:289 */
+"Get" = "\U5165\U624B";
+
+/* Queued behind another install \U2014 ./Views/AGInstallButton.m:291 */
+"Waiting..." = "\U5F85\U6A5F\U4E2D\U2026";
+
+/* Show the downloaded file in the file manager \U2014 ./Views/AGInstallButton.m:295 */
+"Show" = "\U8868\U793A";
+
+/* The install did not finish \U2014 ./Views/AGInstallButton.m:297 */
+"Failed" = "\U5931\U6557";
+
+/* No AppImage here, open the download page \U2014 ./Views/AGInstallButton.m:299 */
+"Open Page" = "\U30DA\U30FC\U30B8\U3092\U958B\U304F";
+
+/* Nothing can be installed for this machine \U2014 ./Views/AGInstallButton.m:301 */
+"Unavailable" = "\U5165\U624B\U4E0D\U53EF";
+
+/* ./Views/AGInstallButton.m:354 */
+"Could Not Show the File" = "\U30D5\U30A1\U30A4\U30EB\U3092\U8868\U793A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Views/AGInstallButton.m:380 */
+"Download Failed" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* ./Views/AGInstallButton.m:382 */
+"Try Again" = "\U518D\U8A66\U884C";
+
+/* ./Views/AGInstallButton.m:455 */
+"Do you want to download \"%@\"?" = "\U201C%@\U201D\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3057\U307E\U3059\U304B\UFF1F";
+
+/* ./Views/AGInstallButton.m:464 */
+"Download at Your Own Risk" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U306F\U81EA\U5DF1\U8CAC\U4EFB\U3067\U884C\U3063\U3066\U304F\U3060\U3055\U3044";
+
+/* ./Views/AGAppGridView.m:208 */
+"No applications match \"%@\"." = "\U201C%@\U201D\U306B\U4E00\U81F4\U3059\U308B\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Views/AGAppGridView.m:215 */
+"You have not downloaded anything yet. Apps you get from AppGarden appear here." = "\U307E\U3060\U4F55\U3082\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3057\U3066\U3044\U307E\U305B\U3093\U3002AppGarden\U3067\U5165\U624B\U3057\U305F\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306F\U3053\U3053\U306B\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Views/AGAppGridView.m:534 */
+"Loading catalog..." = "\U30AB\U30BF\U30ED\U30B0\U3092\U8AAD\U307F\U8FBC\U3093\U3067\U3044\U307E\U3059\U2026";
+
+/* ./Services/AGGitHubInfo.m:228, ./Services/AGGitHubInfo.m:332 */
+"GitHub rate limit reached." = "GitHub\U306E\U5229\U7528\U5236\U9650\U306B\U9054\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Services/AGGitHubInfo.m:231 */
+"GitHub answered: %@" = "GitHub\U306E\U5FDC\U7B54: %@";
+
+/* ./Services/AGGitHubInfo.m:233 */
+"GitHub gave no answer about this repository." = "\U3053\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U306B\U3064\U3044\U3066GitHub\U304B\U3089\U5FDC\U7B54\U304C\U3042\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Services/AGGitHubInfo.m:309, ./Services/AGGitHubInfo.m:454 */
+"This is not a GitHub repository name." = "GitHub\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U540D\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Services/AGGitHubInfo.m:388 */
+"Could not reach GitHub: %@" = "GitHub\U306B\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Services/AGGitHubInfo.m:428, ./Services/AGGitHubInfo.m:508 */
+"The repository page has no star count." = "\U30EA\U30DD\U30B8\U30C8\U30EA\U306E\U30DA\U30FC\U30B8\U306B\U30B9\U30BF\U30FC\U6570\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Services/AGGitHubInfo.m:440 */
+"The repository page has no description." = "\U30EA\U30DD\U30B8\U30C8\U30EA\U306E\U30DA\U30FC\U30B8\U306B\U8AAC\U660E\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Services/AGGitHubInfo.m:504 */
+"Could not read the repository page: %@" = "\U30EA\U30DD\U30B8\U30C8\U30EA\U306E\U30DA\U30FC\U30B8\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Services/AGInstallTask.m:89 */
+"GitHub rate limit reached: %@" = "GitHub\U306E\U5229\U7528\U5236\U9650\U306B\U9054\U3057\U307E\U3057\U305F: %@";
+
+/* ./Services/AGImageCache.m:233 */
+"Not an image" = "\U30A4\U30E1\U30FC\U30B8\U3067\U306F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Services/AGImageCache.m:255, ./Services/AGImageCache.m:274 */
+"Could not download the image: %@" = "\U30A4\U30E1\U30FC\U30B8\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Services/AGImageCache.m:264 */
+"Could not download the image: no data arrived." = "\U30A4\U30E1\U30FC\U30B8\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: \U30C7\U30FC\U30BF\U304C\U5C4A\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Services/AGImageCache.m:347 */
+"No image URL was given." = "\U30A4\U30E1\U30FC\U30B8\U306EURL\U304C\U6307\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Services/AGImageCache.m:367 */
+"This image failed to load earlier in this session." = "\U3053\U306E\U30A4\U30E1\U30FC\U30B8\U306F\U3053\U306E\U30BB\U30C3\U30B7\U30E7\U30F3\U3067\U4EE5\U524D\U306B\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Services/AGInstaller.m:423, ./Services/AGInstaller.m:526 */
+"The file manager is not running." = "\U30D5\U30A1\U30A4\U30EB\U30DE\U30CD\U30FC\U30B8\U30E3\U304C\U8D77\U52D5\U3057\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Services/AGInstaller.m:438, ./Services/AGInstaller.m:546 */
+"The file manager could not be reached: %@" = "\U30D5\U30A1\U30A4\U30EB\U30DE\U30CD\U30FC\U30B8\U30E3\U306B\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Services/AGInstaller.m:484 */
+"Could not start %@" = "%@\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Services/AGInstaller.m:512 */
+"%@ is no longer on disk." = "%@\U306F\U30C7\U30A3\U30B9\U30AF\U4E0A\U306B\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Services/AGInstaller.m:518 */
+"The file manager did not show the file." = "\U30D5\U30A1\U30A4\U30EB\U30DE\U30CD\U30FC\U30B8\U30E3\U304C\U30D5\U30A1\U30A4\U30EB\U3092\U8868\U793A\U3057\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Services/AGFeedLoader.m:43 */
+"Could not download the catalog: %@" = "\U30AB\U30BF\U30ED\U30B0\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Services/AGFeedLoader.m:114 */
+"The catalog cache could not be read." = "\U30AB\U30BF\U30ED\U30B0\U306E\U30AD\U30E3\U30C3\U30B7\U30E5\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Services/AGFeedLoader.m:312, ./Services/AGFeedLoader.m:332 */
+"The catalog download produced no data." = "\U30AB\U30BF\U30ED\U30B0\U306E\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3067\U30C7\U30FC\U30BF\U3092\U53D6\U5F97\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Services/AGFeedLoader.m:355, ./Services/AGFeedLoader.m:366 */
+"Could not save the catalog: %@" = "\U30AB\U30BF\U30ED\U30B0\U3092\U4FDD\U5B58\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+

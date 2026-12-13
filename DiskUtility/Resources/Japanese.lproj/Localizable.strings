@@ -1,0 +1,1800 @@
+/* ./Sources/Backend/Parsers/DUPartitionTypeNames.m:107, ./Sources/Controllers/DUPartitionViewController.m:529, ./Sources/Controllers/DUPartitionViewController.m:634 */
+"None" = "\U306A\U3057";
+
+/* ./Sources/Backend/Parsers/DUPartitionTypeNames.m:110 */
+"GUID Partition Map" = "GUID\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB";
+
+/* ./Sources/Backend/Parsers/DUPartitionTypeNames.m:114 */
+"Master Boot Record" = "\U30DE\U30B9\U30BF\U30FC\U30FB\U30D6\U30FC\U30C8\U30FB\U30EC\U30B3\U30FC\U30C9";
+
+/* ./Sources/Backend/Parsers/DUPartitionTypeNames.m:117 */
+"Apple Partition Map" = "Apple\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30DE\U30C3\U30D7";
+
+/* ./Sources/Backend/Parsers/DUPartitionTypeNames.m:120 */
+"BSD Disklabel" = "BSD\U30C7\U30A3\U30B9\U30AF\U30E9\U30D9\U30EB";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:357, ./Sources/Backend/DUBackendFactory.m:100 */
+"Storage management is not available on this system. No compatible storage backend was detected." = "\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U3067\U306F\U30B9\U30C8\U30EC\U30FC\U30B8\U7BA1\U7406\U3092\U4F7F\U7528\U3067\U304D\U307E\U305B\U3093\U3002\U5BFE\U5FDC\U3059\U308B\U30B9\U30C8\U30EC\U30FC\U30B8\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:430, ./Sources/Backend/DUMockStorageBackend.m:711, ./Sources/Backend/DUMockStorageBackend.m:757, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:213, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:314, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:215 */
+"No object selected." = "\U9805\U76EE\U304C\U9078\U629E\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:436, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:219, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:320, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:221 */
+"\"%@\" cannot be performed on %@." = "\U201C%@\U201D\U306F%@\U306B\U5BFE\U3057\U3066\U5B9F\U884C\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:438, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:221, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:322, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:223 */
+"this item" = "\U3053\U306E\U9805\U76EE";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:484, ./Sources/Controllers/DUFirstAidViewController.m:308 */
+"Verifying volume..." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U691C\U8A3C\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:490, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:709, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:925, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1041, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:436, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:712 */
+"The filesystem was found to be damaged." = "\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U304C\U640D\U50B7\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:514, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:782, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1113, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:785 */
+"Repairing filesystem..." = "\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U3092\U4FEE\U5FA9\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:519, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:810, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1136, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:453, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:813 */
+"The filesystem could not be repaired." = "\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U3092\U4FEE\U5FA9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:548 */
+"Writing zeros over the volume..." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U306B\U30BC\U30ED\U3092\U66F8\U304D\U8FBC\U3093\U3067\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:549 */
+"Erasing volume..." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U6D88\U53BB\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:558, ./Sources/Backend/DUMockStorageBackend.m:660, ./Sources/Backend/DUMockStorageBackend.m:678, ./Sources/Backend/DUMockStorageBackend.m:741, ./Sources/Backend/DUMockStorageBackend.m:882, ./Sources/Controllers/DUEraseViewController.m:289, ./Sources/Controllers/DUPartitionViewController.m:1148, ./Sources/Views/DUDiskMapView.m:281 */
+"Untitled" = "\U540D\U79F0\U672A\U8A2D\U5B9A";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:575, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1080, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1454, ./Sources/Backend/Linux/DULinuxStorageBackend.m:541, ./Sources/Backend/Linux/DULinuxStorageBackend.m:549, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1082 */
+"Creating filesystem..." = "\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U3092\U4F5C\U6210\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:612 */
+"The partition plan does not match the selected device." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306E\U69CB\U6210\U304C\U9078\U629E\U3057\U305F\U30C7\U30D0\U30A4\U30B9\U3068\U4E00\U81F4\U3057\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:633, ./Sources/Backend/Linux/DULinuxPartitionTool.m:301 */
+"Creating partition %lu of %lu..." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U4F5C\U6210\U3057\U3066\U3044\U307E\U3059\UFF08%lu/%lu\UFF09\U2026";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:837 */
+"A source and a destination are required." = "\U30BD\U30FC\U30B9\U3068\U4FDD\U5B58\U5148\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:842 */
+"The source and destination are the same." = "\U30BD\U30FC\U30B9\U3068\U4FDD\U5B58\U5148\U304C\U540C\U3058\U3067\U3059\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:858 */
+"Restoring..." = "\U5FA9\U5143\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1000, ./Sources/Backend/DUMockStorageBackend.m:1068, ./Sources/Backend/DUMockStorageBackend.m:1097, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2320, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2380, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2560, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3270, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3330, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1208, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1458, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1486, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2324, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2384 */
+"Missing image parameters." = "\U30A4\U30E1\U30FC\U30B8\U306E\U30D1\U30E9\U30E1\U30FC\U30BF\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1009, ./Sources/Backend/Linux/DULinuxStorageBackend.m:623, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:271, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:661, ./Sources/Controllers/DUEraseViewController.m:515, ./Sources/Controllers/DUMainWindowController.m:1275, ./Sources/Controllers/DUNewImageController.m:389 */
+"Cancelled." = "\U30AD\U30E3\U30F3\U30BB\U30EB\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1015 */
+"Copying device data..." = "\U30C7\U30D0\U30A4\U30B9\U306E\U30C7\U30FC\U30BF\U3092\U30B3\U30D4\U30FC\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1018, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2760, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1232, ./Sources/Backend/Linux/DULinuxImageTool.m:939, ./Sources/Controllers/DUNewImageController.m:386 */
+"Image created successfully." = "\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1034, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1962, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2420, ./Sources/Backend/Linux/DULinuxImageTool.m:346, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1966 */
+"Raw disk image (.img)" = "RAW\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\UFF08.img\UFF09";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1037, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1968, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2427, ./Sources/Backend/Linux/DULinuxImageTool.m:351, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1972 */
+"Gzipped raw image (.img.gz)" = "gzip\U5727\U7E2ERAW\U30A4\U30E1\U30FC\U30B8\UFF08.img.gz\UFF09";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1040 */
+"QEMU copy-on-write (.qcow2)" = "QEMU\U30B3\U30D4\U30FC\U30AA\U30F3\U30E9\U30A4\U30C8\UFF08.qcow2\UFF09";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1043 */
+"VirtualBox disk image (.vdi)" = "VirtualBox\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\UFF08.vdi\UFF09";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1074, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2342, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2715, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3292, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1463, ./Sources/Backend/Linux/DULinuxImageTool.m:930, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2346, ./Sources/Controllers/DUImagePanelController.m:501 */
+"Converting image..." = "\U30A4\U30E1\U30FC\U30B8\U3092\U5909\U63DB\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1084, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2366, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3316, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1470, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2370 */
+"Image converted successfully." = "\U30A4\U30E1\U30FC\U30B8\U3092\U5909\U63DB\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1103, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2400, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3350, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1491, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2404, ./Sources/Controllers/DUImagePanelController.m:543 */
+"Resizing image..." = "\U30A4\U30E1\U30FC\U30B8\U306E\U30B5\U30A4\U30BA\U3092\U5909\U66F4\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1119, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2425, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3377, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1497, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2429 */
+"Image resized successfully." = "\U30A4\U30E1\U30FC\U30B8\U306E\U30B5\U30A4\U30BA\U3092\U5909\U66F4\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1131, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1563, ./Sources/Controllers/DUImagePanelController.m:584 */
+"Burning image..." = "\U30A4\U30E1\U30FC\U30B8\U3092\U30C7\U30A3\U30B9\U30AF\U306B\U4F5C\U6210\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* optical disc label \U2014 ./Sources/Backend/DUMockStorageBackend.m:1149 */
+"Burned: %@" = "\U4F5C\U6210\U6E08\U307F: %@";
+
+/* ./Sources/Backend/DUMockStorageBackend.m:1156, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1577 */
+"Image burned successfully." = "\U30A4\U30E1\U30FC\U30B8\U3092\U30C7\U30A3\U30B9\U30AF\U306B\U4F5C\U6210\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:593, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1634, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:662, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1992, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:596, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1636 */
+"The umount tool is not installed." = "umount\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:622, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:691, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:521, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:625 */
+"%@ could not be unmounted." = "%@\U3092\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:642, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:737, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:873, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1516, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1705, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:878, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:985, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1071, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1217, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1855, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1974, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2057, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:645, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:740, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:876, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1518, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1707 */
+"The item has no device node." = "\U3053\U306E\U9805\U76EE\U306B\U306F\U30C7\U30D0\U30A4\U30B9\U30CE\U30FC\U30C9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:651, ./Sources/Backend/Linux/DULinuxStorageBackend.m:232, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:654 */
+"The selected item cannot be verified." = "\U9078\U629E\U3057\U305F\U9805\U76EE\U306F\U691C\U8A3C\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:665, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1002, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:668 */
+"No filesystem checker for %@ is installed." = "%@\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U691C\U67FB\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:681, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1016, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:684 */
+"Checking filesystem..." = "\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U3092\U691C\U67FB\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:719, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:933, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1053, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:722 */
+"Volume verified." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U691C\U8A3C\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:748, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1082, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:751 */
+"%@ is mounted and must be unmounted before repair." = "%@\U306F\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U307E\U3059\U3002\U4FEE\U5FA9\U3059\U308B\U524D\U306B\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:766, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1099, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:769 */
+"No filesystem repair tool for %@ is installed." = "%@\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U4FEE\U5FA9\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:820, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1147, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:823 */
+"Volume repaired." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U4FEE\U5FA9\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:881, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1224, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:884 */
+"No filesystem was chosen for the erased volume." = "\U6D88\U53BB\U3059\U308B\U30DC\U30EA\U30E5\U30FC\U30E0\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U304C\U9078\U629E\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:896, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1236, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:899 */
+"Formatting as %@ is not supported." = "%@\U3067\U306E\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U306B\U306F\U5BFE\U5FDC\U3057\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:907, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1421, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1247, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1767, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:910, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1423 */
+"The %@ formatting tool is not installed." = "%@\U306E\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:932, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1271, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:935 */
+"Secure zeroing requires dd, which is not installed." = "\U30BC\U30ED\U3067\U306E\U4E0A\U66F8\U304D\U306B\U306Fdd\U304C\U5FC5\U8981\U3067\U3059\U304C\U3001\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:960, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:963, ./Sources/Models/DUPartitionPlan.m:37 */
+"The disk is too small to hold a partition table." = "\U30C7\U30A3\U30B9\U30AF\U304C\U5C0F\U3055\U3059\U304E\U3066\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1001, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1332, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1004 */
+"Writing zeroes over the device..." = "\U30C7\U30D0\U30A4\U30B9\U306B\U30BC\U30ED\U3092\U66F8\U304D\U8FBC\U3093\U3067\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1030, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1370, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1032 */
+"Writing zeroes..." = "\U30BC\U30ED\U3092\U66F8\U304D\U8FBC\U3093\U3067\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1038, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1377, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1040 */
+"Zeroing the device failed." = "\U30C7\U30D0\U30A4\U30B9\U306B\U30BC\U30ED\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1067, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1099, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1444, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1473, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1069, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1101 */
+"Erase completed." = "\U6D88\U53BB\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1091, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1463, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1093 */
+"Creating the filesystem failed." = "\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1120, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1122 */
+"No temporary directory available." = "\U4E00\U6642\U30D5\U30A9\U30EB\U30C0\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1130, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1132 */
+"Out of memory." = "\U30E1\U30E2\U30EA\U304C\U8DB3\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1140, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1142 */
+"The temporary layout file could not be created." = "\U4E00\U6642\U30EC\U30A4\U30A2\U30A6\U30C8\U30D5\U30A1\U30A4\U30EB\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1170, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1172 */
+"The temporary layout file could not be written." = "\U4E00\U6642\U30EC\U30A4\U30A2\U30A6\U30C8\U30D5\U30A1\U30A4\U30EB\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1191, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1499, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1193 */
+"The device has no device node." = "\U3053\U306E\U30C7\U30D0\U30A4\U30B9\U306B\U306F\U30C7\U30D0\U30A4\U30B9\U30CE\U30FC\U30C9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1202, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1204 */
+"Partitioning requires disklabel, which is not installed." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U5206\U5272\U306B\U306Fdisklabel\U304C\U5FC5\U8981\U3067\U3059\U304C\U3001\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1230, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1232 */
+"The disk has no readable disklabel, so a new one cannot be installed from a template." = "\U30C7\U30A3\U30B9\U30AF\U306B\U8AAD\U307F\U53D6\U308C\U308B\U30C7\U30A3\U30B9\U30AF\U30E9\U30D9\U30EB\U304C\U306A\U3044\U305F\U3081\U3001\U30C6\U30F3\U30D7\U30EC\U30FC\U30C8\U304B\U3089\U65B0\U3057\U304F\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1253, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1255 */
+"Partition %lu has no size." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3%lu\U306B\U30B5\U30A4\U30BA\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1262, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1264 */
+"Partition %lu has no start offset; explicit positions are required." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3%lu\U306B\U958B\U59CB\U4F4D\U7F6E\U304C\U3042\U308A\U307E\U305B\U3093\U3002\U4F4D\U7F6E\U3092\U660E\U793A\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1273, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1275 */
+"Partition %lu does not start on a sector boundary." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3%lu\U304C\U30BB\U30AF\U30BF\U5883\U754C\U304B\U3089\U59CB\U307E\U3063\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1286, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1288 */
+"No disklabel filesystem type mapping exists for %@." = "%@\U306B\U5BFE\U5FDC\U3059\U308B\U30C7\U30A3\U30B9\U30AF\U30E9\U30D9\U30EB\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U30BF\U30A4\U30D7\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1302, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1304 */
+"Too many partitions for one disklabel." = "1\U3064\U306E\U30C7\U30A3\U30B9\U30AF\U30E9\U30D9\U30EB\U306B\U306F\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U304C\U591A\U3059\U304E\U307E\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1324, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1326 */
+"Partition %lu starts beyond the end of the disk." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3%lu\U306E\U958B\U59CB\U4F4D\U7F6E\U304C\U30C7\U30A3\U30B9\U30AF\U306E\U672B\U5C3E\U3092\U8D85\U3048\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1344, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1346 */
+"The plan contains no partitions." = "\U69CB\U6210\U306B\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1383, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1385 */
+"Writing the disklabel..." = "\U30C7\U30A3\U30B9\U30AF\U30E9\U30D9\U30EB\U3092\U66F8\U304D\U8FBC\U3093\U3067\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1398, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1400 */
+"Writing the disklabel failed." = "\U30C7\U30A3\U30B9\U30AF\U30E9\U30D9\U30EB\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1428, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1774, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1430 */
+"Formatting partition %lu of %lu..." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U3057\U3066\U3044\U307E\U3059\UFF08%lu/%lu\UFF09\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1447, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1786, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1449 */
+"Creating the filesystem on a new partition failed." = "\U65B0\U3057\U3044\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306B\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1456, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1797, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1458 */
+"Partitions created." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U4F5C\U6210\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1469, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1494, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1471 */
+"No partition plan was given." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306E\U69CB\U6210\U304C\U6307\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1482, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1484 */
+"Partition scheme %@ is not supported here; only BSD disklabel layouts can be applied." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U65B9\U5F0F%@\U306B\U306F\U5BFE\U5FDC\U3057\U3066\U3044\U307E\U305B\U3093\U3002\U9069\U7528\U3067\U304D\U308B\U306E\U306FBSD\U30C7\U30A3\U30B9\U30AF\U30E9\U30D9\U30EB\U306E\U30EC\U30A4\U30A2\U30A6\U30C8\U3060\U3051\U3067\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1541, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1897, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1543 */
+"The filesystem type of this item is unknown, so it cannot be mounted." = "\U3053\U306E\U9805\U76EE\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U306E\U7A2E\U985E\U304C\U4E0D\U660E\U306A\U305F\U3081\U3001\U30DE\U30A6\U30F3\U30C8\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1550, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1872, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1552 */
+"The mount tool is not installed." = "mount\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1576, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1578 */
+"The mount point %@ could not be created." = "\U30DE\U30A6\U30F3\U30C8\U30DD\U30A4\U30F3\U30C8%@\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1609, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1936, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1611 */
+"Mounting failed." = "\U30DE\U30A6\U30F3\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1650, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2009, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1652 */
+"This item is not mounted." = "\U3053\U306E\U9805\U76EE\U306F\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1680, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2033, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1682 */
+"The volume is still in use." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U306F\U307E\U3060\U4F7F\U7528\U4E2D\U3067\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1681, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2034, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1683 */
+"Unmounting failed." = "\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1713, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1715 */
+"The eject tool is not installed." = "eject\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1751, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1753 */
+"A volume on this media is mounted and umount is not installed." = "\U3053\U306E\U30E1\U30C7\U30A3\U30A2\U306E\U30DC\U30EA\U30E5\U30FC\U30E0\U304C\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U307E\U3059\U304C\U3001umount\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1782, ./Sources/Backend/Linux/DULinuxStorageBackend.m:992, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1787 */
+"The media could not be ejected." = "\U30E1\U30C7\U30A3\U30A2\U3092\U53D6\U308A\U51FA\U305B\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1808, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2153, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1813 */
+"No restore source was chosen." = "\U5FA9\U5143\U5143\U304C\U9078\U629E\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1815, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2160, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1820 */
+"Both source and destination need device nodes." = "\U30BD\U30FC\U30B9\U3068\U4FDD\U5B58\U5148\U306E\U4E21\U65B9\U306B\U30C7\U30D0\U30A4\U30B9\U30CE\U30FC\U30C9\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1822, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2166, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1827 */
+"Source and destination are the same device." = "\U30BD\U30FC\U30B9\U3068\U4FDD\U5B58\U5148\U304C\U540C\U3058\U30C7\U30D0\U30A4\U30B9\U3067\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1831, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2191, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1836 */
+"The destination size is unknown, so restore cannot proceed safely." = "\U4FDD\U5B58\U5148\U306E\U30B5\U30A4\U30BA\U304C\U4E0D\U660E\U306A\U305F\U3081\U3001\U5B89\U5168\U306B\U5FA9\U5143\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1843, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2229, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1848 */
+"%@ is mounted and must be unmounted before restoring." = "%@\U306F\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U307E\U3059\U3002\U5FA9\U5143\U3059\U308B\U524D\U306B\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1855, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2240, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1860 */
+"Restoring requires dd, which is not installed." = "\U5FA9\U5143\U306B\U306Fdd\U304C\U5FC5\U8981\U3067\U3059\U304C\U3001\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1874, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1904, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2257, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2298, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1879, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1908 */
+"Copying..." = "\U30B3\U30D4\U30FC\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1914, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2306, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1918 */
+"Restore was cancelled." = "\U5FA9\U5143\U3092\U30AD\U30E3\U30F3\U30BB\U30EB\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1921, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2314, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1925 */
+"Restoring the image failed." = "\U30A4\U30E1\U30FC\U30B8\U3092\U5FA9\U5143\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1929, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2323, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1933 */
+"Restore completed." = "\U5FA9\U5143\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1977, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2438, ./Sources/Backend/Linux/DULinuxImageTool.m:359, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1981 */
+"QEMU %@ (via qemu-img)" = "QEMU %@\UFF08qemu-img\U3092\U4F7F\U7528\UFF09";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2060, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2942, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1248, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2064, ./Sources/Controllers/DUMainWindowController.m:1439 */
+"Creating blank image..." = "\U7A7A\U306E\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2068, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2145, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2950, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3027, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2072, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2149 */
+"The truncate tool is missing." = "truncate\U30C4\U30FC\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2085, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2115, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2967, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2997, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1280, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2089, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2119 */
+"The blank image could not be created." = "\U7A7A\U306E\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2097, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2979, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2101 */
+"Creating this image format requires qemu-img." = "\U3053\U306E\U30A4\U30E1\U30FC\U30B8\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U306E\U4F5C\U6210\U306B\U306Fqemu-img\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2124, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3006, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1287, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2128, ./Sources/Controllers/DUMainWindowController.m:1465 */
+"Blank image created." = "\U7A7A\U306E\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2141, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3023, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1397, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2145 */
+"Creating image container..." = "\U30A4\U30E1\U30FC\U30B8\U30B3\U30F3\U30C6\U30CA\U3092\U4F5C\U6210\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2161, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3043, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2165 */
+"The image container could not be created." = "\U30A4\U30E1\U30FC\U30B8\U30B3\U30F3\U30C6\U30CA\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2168, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3050, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1404, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2172 */
+"Formatting image..." = "\U30A4\U30E1\U30FC\U30B8\U3092\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2173, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3055, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2177 */
+"The FAT formatting tool is missing." = "FAT\U306E\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U30C4\U30FC\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2187, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3069, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1339, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2191 */
+"The image filesystem could not be formatted." = "\U30A4\U30E1\U30FC\U30B8\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U3092\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2194, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3076, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1410, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2198 */
+"Mounting image..." = "\U30A4\U30E1\U30FC\U30B8\U3092\U30DE\U30A6\U30F3\U30C8\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2198, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2223, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3118, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1415, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2202, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2227 */
+"The folder image could not be mounted." = "\U30D5\U30A9\U30EB\U30C0\U306E\U30A4\U30E1\U30FC\U30B8\U3092\U30DE\U30A6\U30F3\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2231, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3146, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1419, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2235 */
+"Copying files into image..." = "\U30A4\U30E1\U30FC\U30B8\U306B\U30D5\U30A1\U30A4\U30EB\U3092\U30B3\U30D4\U30FC\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2250, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3169, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1434, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2254 */
+"The folder could not be copied into the image." = "\U30D5\U30A9\U30EB\U30C0\U3092\U30A4\U30E1\U30FC\U30B8\U306B\U30B3\U30D4\U30FC\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2258, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3177, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1440, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2262, ./Sources/Controllers/DUMainWindowController.m:1535 */
+"Folder image created." = "\U30D5\U30A9\U30EB\U30C0\U306E\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2271, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3190, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2275 */
+"The disk image could not be attached." = "\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U3092\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2297, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3228, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1823, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2301, ./Sources/Controllers/DUMainWindowController.m:1625 */
+"The disk image could not be mounted." = "\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U3092\U30DE\U30A6\U30F3\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2329, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3279, ./Sources/Backend/Linux/DULinuxImageTool.m:252, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2333 */
+"Converting images requires the qemu-img tool." = "\U30A4\U30E1\U30FC\U30B8\U306E\U5909\U63DB\U306B\U306Fqemu-img\U30C4\U30FC\U30EB\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2336, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3286, ./Sources/Backend/Linux/DULinuxImageTool.m:258, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2340 */
+"A file already exists at the destination." = "\U4FDD\U5B58\U5148\U306B\U306F\U3059\U3067\U306B\U30D5\U30A1\U30A4\U30EB\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2359, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3309, ./Sources/Backend/Linux/DULinuxImageTool.m:285, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2363 */
+"The image conversion failed." = "\U30A4\U30E1\U30FC\U30B8\U3092\U5909\U63DB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2387, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3337, ./Sources/Backend/Linux/DULinuxImageTool.m:305, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2391 */
+"The resize amount must not be zero." = "\U30B5\U30A4\U30BA\U306E\U5909\U66F4\U91CF\U30920\U306B\U306F\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2394, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3344, ./Sources/Backend/Linux/DULinuxImageTool.m:299, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2398 */
+"Resizing images requires the qemu-img tool." = "\U30A4\U30E1\U30FC\U30B8\U306E\U30B5\U30A4\U30BA\U5909\U66F4\U306B\U306Fqemu-img\U30C4\U30FC\U30EB\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2418, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3370, ./Sources/Backend/Linux/DULinuxImageTool.m:328, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2422 */
+"The image could not be resized." = "\U30A4\U30E1\U30FC\U30B8\U306E\U30B5\U30A4\U30BA\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2440, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3392, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1534, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2444 */
+"Missing burn parameters." = "\U30C7\U30A3\U30B9\U30AF\U4F5C\U6210\U306E\U30D1\U30E9\U30E1\U30FC\U30BF\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2447, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3399, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2451 */
+"No optical burning tool is installed (cdrecord, wodim, xorriso or growisofs)." = "\U30C7\U30A3\U30B9\U30AF\U4F5C\U6210\U30C4\U30FC\U30EB\UFF08cdrecord\U3001wodim\U3001xorriso\U3001growisofs\UFF09\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2458, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2466, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3410, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3420, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2462, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2470 */
+"Writing disc..." = "\U30C7\U30A3\U30B9\U30AF\U306B\U66F8\U304D\U8FBC\U3093\U3067\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2471, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3425, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2475 */
+"Burning the disc failed." = "\U30C7\U30A3\U30B9\U30AF\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2476, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3430, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2480 */
+"Disc burned successfully." = "\U30C7\U30A3\U30B9\U30AF\U3092\U4F5C\U6210\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2513, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3470, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1612, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2517 */
+"Missing disc drive." = "\U30C7\U30A3\U30B9\U30AF\U30C9\U30E9\U30A4\U30D6\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2531, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3488, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2535 */
+"No optical blanking tool is installed (xorriso, wodim or cdrecord)." = "\U30C7\U30A3\U30B9\U30AF\U6D88\U53BB\U30C4\U30FC\U30EB\UFF08xorriso\U3001wodim\U3001cdrecord\UFF09\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2547, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2556, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3504, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3513, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1651, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2551, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2560 */
+"Blanking disc..." = "\U30C7\U30A3\U30B9\U30AF\U3092\U6D88\U53BB\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2561, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3518, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2565 */
+"Blanking the disc failed." = "\U30C7\U30A3\U30B9\U30AF\U3092\U6D88\U53BB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2566, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3523, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1664, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2570 */
+"Disc blanked successfully." = "\U30C7\U30A3\U30B9\U30AF\U3092\U6D88\U53BB\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2584, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3541, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1699, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2588 */
+"Missing verify parameters." = "\U691C\U8A3C\U306E\U30D1\U30E9\U30E1\U30FC\U30BF\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2589, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3546, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1713, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2593 */
+"Reading disc back..." = "\U30C7\U30A3\U30B9\U30AF\U3092\U8AAD\U307F\U623B\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2597, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3554, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1737, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2601 */
+"The disc does not match the image." = "\U30C7\U30A3\U30B9\U30AF\U304C\U30A4\U30E1\U30FC\U30B8\U3068\U4E00\U81F4\U3057\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:2603, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3560, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1726, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:2607 */
+"Disc verified: data matches the image." = "\U30C7\U30A3\U30B9\U30AF\U3092\U691C\U8A3C\U3057\U307E\U3057\U305F: \U30C7\U30FC\U30BF\U306F\U30A4\U30E1\U30FC\U30B8\U3068\U4E00\U81F4\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDDeviceDiscovery.m:159, ./Sources/Backend/OpenBSD/DUOpenBSDDeviceDiscovery.m:158 */
+"Neither sysctl nor dmesg could enumerate disks." = "sysctl\U3067\U3082dmesg\U3067\U3082\U30C7\U30A3\U30B9\U30AF\U3092\U5217\U6319\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDDeviceDiscovery.m:387, ./Sources/Backend/Linux/DULinuxDeviceDiscovery.m:659, ./Sources/Backend/OpenBSD/DUOpenBSDDeviceDiscovery.m:387, ./Sources/Controllers/DUOperationController.m:83, ./Sources/Controllers/DUPartitionViewController.m:1308 */
+"Partition" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3";
+
+/* ./Sources/Backend/NetBSD/DUNetBSDDeviceDiscovery.m:507, ./Sources/Backend/FreeBSD/DUFreeBSDDeviceDiscovery.m:471, ./Sources/Backend/FreeBSD/DUFreeBSDDeviceDiscovery.m:503, ./Sources/Backend/Linux/DULinuxDeviceDiscovery.m:580, ./Sources/Backend/OpenBSD/DUOpenBSDDeviceDiscovery.m:505 */
+"Optical Drive" = "\U5149\U5B66\U5F0F\U30C9\U30E9\U30A4\U30D6";
+
+/* ./Sources/Backend/DUBackendFactory.m:38, ./Sources/Models/DUStorageDevice.m:143, ./Sources/Models/DUStorageDevice.m:159 */
+"Unknown" = "\U4E0D\U660E";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:758 */
+"None of this disk's filesystems can be verified with the tools installed." = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U308B\U30C4\U30FC\U30EB\U3067\U306F\U3001\U3053\U306E\U30C7\U30A3\U30B9\U30AF\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U3092\U691C\U8A3C\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:766, ./Sources/Backend/Linux/DULinuxStorageBackend.m:274 */
+"Verifying %lu partitions on %@..." = "%lu\U500B\U306E\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\UFF08%@\UFF09\U3092\U691C\U8A3C\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:779, ./Sources/Backend/Linux/DULinuxStorageBackend.m:290 */
+"All partitions verified clean." = "\U3059\U3079\U3066\U306E\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306B\U554F\U984C\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:783, ./Sources/Backend/Linux/DULinuxStorageBackend.m:295 */
+"Verification found errors." = "\U691C\U8A3C\U3067\U30A8\U30E9\U30FC\U304C\U898B\U3064\U304B\U308A\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:790, ./Sources/Backend/Linux/DULinuxStorageBackend.m:302 */
+"Partition %@ could not be verified without errors." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3%@\U306E\U691C\U8A3C\U3067\U30A8\U30E9\U30FC\U304C\U898B\U3064\U304B\U308A\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:808, ./Sources/Backend/Linux/DULinuxStorageBackend.m:324 */
+"[%lu/%lu] %@ has no verifiable filesystem - skipped." = "[%lu/%lu] %@\U306B\U306F\U691C\U8A3C\U3067\U304D\U308B\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U304C\U3042\U308A\U307E\U305B\U3093 - \U30B9\U30AD\U30C3\U30D7\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:828, ./Sources/Backend/Linux/DULinuxStorageBackend.m:343 */
+"%@ checking %@..." = "%@\U3067%@\U3092\U691C\U67FB\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:852, ./Sources/Backend/Linux/DULinuxStorageBackend.m:360 */
+"%@ errors found." = "%@\U500B\U306E\U30A8\U30E9\U30FC\U304C\U898B\U3064\U304B\U308A\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:855, ./Sources/Backend/Linux/DULinuxStorageBackend.m:365 */
+"%@ clean." = "%@\U306B\U554F\U984C\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:892 */
+"No filesystem checker for this item is installed." = "\U3053\U306E\U9805\U76EE\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U691C\U67FB\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:901 */
+"Checking filesystem on %@..." = "%@\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U3092\U691C\U67FB\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1283 */
+"Erasing a whole disk requires gpart, which is not installed." = "\U30C7\U30A3\U30B9\U30AF\U5168\U4F53\U306E\U6D88\U53BB\U306B\U306Fgpart\U304C\U5FC5\U8981\U3067\U3059\U304C\U3001\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1391 */
+"Removing the partition table..." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U3092\U524A\U9664\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1413, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1639 */
+"Removing the old partition table failed." = "\U53E4\U3044\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U3092\U524A\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1513 */
+"Partition scheme %@ is not supported." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U65B9\U5F0F%@\U306B\U306F\U5BFE\U5FDC\U3057\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1539 */
+"No partition type mapping exists for %@." = "%@\U306B\U5BFE\U5FDC\U3059\U308B\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30BF\U30A4\U30D7\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1554 */
+"Partitioning requires gpart, which is not installed." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U5206\U5272\U306B\U306Fgpart\U304C\U5FC5\U8981\U3067\U3059\U304C\U3001\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1599 */
+"The sector size of this disk could not be read, so the partition sizes cannot be computed safely." = "\U3053\U306E\U30C7\U30A3\U30B9\U30AF\U306E\U30BB\U30AF\U30BF\U30B5\U30A4\U30BA\U3092\U8AAD\U307F\U53D6\U308C\U306A\U3044\U305F\U3081\U3001\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306E\U30B5\U30A4\U30BA\U3092\U5B89\U5168\U306B\U8A08\U7B97\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1615 */
+"Creating partition table..." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U3092\U4F5C\U6210\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1656 */
+"Creating the partition table failed." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1712 */
+"Adding partition %lu of %lu..." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U8FFD\U52A0\U3057\U3066\U3044\U307E\U3059\UFF08%lu/%lu\UFF09\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1725 */
+"Adding a partition failed." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U8FFD\U52A0\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1757 */
+"gpart did not report the name of a new partition, so it cannot be formatted." = "gpart\U304C\U65B0\U3057\U3044\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306E\U540D\U524D\U3092\U8FD4\U3055\U306A\U304B\U3063\U305F\U305F\U3081\U3001\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1918 */
+"A mount point for this volume could not be created in your home directory." = "\U30DB\U30FC\U30E0\U30D5\U30A9\U30EB\U30C0\U306B\U3053\U306E\U30DC\U30EA\U30E5\U30FC\U30E0\U306E\U30DE\U30A6\U30F3\U30C8\U30DD\U30A4\U30F3\U30C8\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1954 */
+"Mounting failed: nothing was attached at %@." = "\U30DE\U30A6\U30F3\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@\U306B\U306F\U4F55\U3082\U63A5\U7D9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2080 */
+"Neither cdcontrol nor camcontrol is installed." = "cdcontrol\U3082camcontrol\U3082\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2134 */
+"Ejecting failed." = "\U53D6\U308A\U51FA\U305B\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2181 */
+"The destination is part of the source, so restoring would overwrite the data it is copying from." = "\U4FDD\U5B58\U5148\U304C\U30BD\U30FC\U30B9\U306E\U4E00\U90E8\U3067\U3042\U308B\U305F\U3081\U3001\U5FA9\U5143\U3059\U308B\U3068\U30B3\U30D4\U30FC\U5143\U306E\U30C7\U30FC\U30BF\U304C\U4E0A\U66F8\U304D\U3055\U308C\U3066\U3057\U307E\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2208 */
+"The size of the restore source is unknown, so it cannot be checked against the destination." = "\U5FA9\U5143\U5143\U306E\U30B5\U30A4\U30BA\U304C\U4E0D\U660E\U306A\U305F\U3081\U3001\U4FDD\U5B58\U5148\U3068\U6BD4\U8F03\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2215 */
+"The source is %.1f GB but the destination is only %.1f GB, so it does not fit." = "\U30BD\U30FC\U30B9\U306F%.1f GB\U3067\U3059\U304C\U3001\U4FDD\U5B58\U5148\U306F%.1f GB\U3057\U304B\U306A\U3044\U305F\U3081\U53CE\U307E\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2339 */
+"A RAID set needs a name and at least two members." = "RAID\U30BB\U30C3\U30C8\U306B\U306F\U540D\U524D\U30682\U3064\U4EE5\U4E0A\U306E\U30E1\U30F3\U30D0\U30FC\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2356 */
+"RAID level %@ is not supported here." = "RAID\U30EC\U30D9\U30EB%@\U306B\U306F\U5BFE\U5FDC\U3057\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2365 */
+"%@ is not installed." = "%@\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2374 */
+"A RAID member has no device node." = "RAID\U30E1\U30F3\U30D0\U30FC\U306B\U30C7\U30D0\U30A4\U30B9\U30CE\U30FC\U30C9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2396, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1806 */
+"Creating the RAID set failed." = "RAID\U30BB\U30C3\U30C8\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2544 */
+"No SHA-256 tool (sha256 or sha256sum) is installed, so the image cannot be verified after writing." = "SHA-256\U30C4\U30FC\U30EB\UFF08sha256\U307E\U305F\U306Fsha256sum\UFF09\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U306A\U3044\U305F\U3081\U3001\U66F8\U304D\U8FBC\U307F\U5F8C\U306B\U30A4\U30E1\U30FC\U30B8\U3092\U691C\U8A3C\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2567 */
+"The image file already exists." = "\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB\U306F\U3059\U3067\U306B\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2587 */
+"The gzip tool is not installed, so a compressed image cannot be created." = "gzip\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U306A\U3044\U305F\U3081\U3001\U5727\U7E2E\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2596, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:598 */
+"The required tool dd is not installed." = "\U5FC5\U8981\U306A\U30C4\U30FC\U30EBdd\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2602 */
+"Copying device to image..." = "\U30C7\U30D0\U30A4\U30B9\U3092\U30A4\U30E1\U30FC\U30B8\U306B\U30B3\U30D4\U30FC\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2630 */
+"Writing the image failed." = "\U30A4\U30E1\U30FC\U30B8\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2641, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2648 */
+"Hashing the source..." = "\U30BD\U30FC\U30B9\U306E\U30CF\U30C3\U30B7\U30E5\U3092\U8A08\U7B97\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2653, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2660, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1091, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1099 */
+"Re-reading written data..." = "\U66F8\U304D\U8FBC\U3093\U3060\U30C7\U30FC\U30BF\U3092\U8AAD\U307F\U623B\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2670, ./Sources/Backend/Linux/DULinuxImageTool.m:919 */
+"Checksum mismatch: the written image does not match the source device." = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U304C\U4E00\U81F4\U3057\U307E\U305B\U3093: \U66F8\U304D\U8FBC\U3093\U3060\U30A4\U30E1\U30FC\U30B8\U304C\U30BD\U30FC\U30B9\U30C7\U30D0\U30A4\U30B9\U3068\U4E00\U81F4\U3057\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2679 */
+"Compressing image..." = "\U30A4\U30E1\U30FC\U30B8\U3092\U5727\U7E2E\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2687 */
+"Compressing the image failed." = "\U30A4\U30E1\U30FC\U30B8\U3092\U5727\U7E2E\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2693 */
+"The compressed image could not be written to the chosen location." = "\U9078\U629E\U3057\U305F\U5834\U6240\U306B\U5727\U7E2E\U30A4\U30E1\U30FC\U30B8\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2698 */
+"Verifying archive integrity..." = "\U30A2\U30FC\U30AB\U30A4\U30D6\U306E\U6574\U5408\U6027\U3092\U691C\U8A3C\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2706 */
+"The compressed image is not a valid archive." = "\U5727\U7E2E\U30A4\U30E1\U30FC\U30B8\U306F\U6709\U52B9\U306A\U30A2\U30FC\U30AB\U30A4\U30D6\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2723 */
+"The qemu-img tool is not installed, so this image format cannot be produced." = "qemu-img\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U306A\U3044\U305F\U3081\U3001\U3053\U306E\U30A4\U30E1\U30FC\U30B8\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U306F\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2738 */
+"Converting the image failed." = "\U30A4\U30E1\U30FC\U30B8\U3092\U5909\U63DB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2753 */
+"The image could not be moved into place." = "\U30A4\U30E1\U30FC\U30B8\U3092\U6240\U5B9A\U306E\U5834\U6240\U306B\U79FB\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3080 */
+"The folder image could not be attached." = "\U30D5\U30A9\U30EB\U30C0\U306E\U30A4\U30E1\U30FC\U30B8\U3092\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3137 */
+"The folder image could not be mounted: nothing was attached at the mount point." = "\U30D5\U30A9\U30EB\U30C0\U306E\U30A4\U30E1\U30FC\U30B8\U3092\U30DE\U30A6\U30F3\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: \U30DE\U30A6\U30F3\U30C8\U30DD\U30A4\U30F3\U30C8\U306B\U4F55\U3082\U63A5\U7D9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:3246 */
+"The disk image could not be mounted: nothing was attached at the mount point." = "\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U3092\U30DE\U30A6\U30F3\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: \U30DE\U30A6\U30F3\U30C8\U30DD\U30A4\U30F3\U30C8\U306B\U4F55\U3082\U63A5\U7D9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDGEOMAdapter.m:43 */
+"The required tool geom is not installed." = "\U5FC5\U8981\U306A\U30C4\U30FC\U30EBgeom\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDGEOMAdapter.m:65, ./Sources/Backend/FreeBSD/DUFreeBSDDeviceDiscovery.m:114 */
+"geom could not be run." = "geom\U3092\U5B9F\U884C\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDGEOMAdapter.m:93 */
+"Reading the storage layout failed." = "\U30B9\U30C8\U30EC\U30FC\U30B8\U306E\U69CB\U6210\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/FreeBSD/DUFreeBSDDeviceDiscovery.m:539, ./Sources/Backend/FreeBSD/DUFreeBSDDeviceDiscovery.m:540, ./Sources/Backend/Linux/DULinuxDeviceDiscovery.m:599, ./Sources/Backend/Linux/DULinuxDeviceDiscovery.m:600 */
+"Optical Disc" = "\U5149\U5B66\U5F0F\U30C7\U30A3\U30B9\U30AF";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:267 */
+"This disk has no partitions to verify." = "\U3053\U306E\U30C7\U30A3\U30B9\U30AF\U306B\U306F\U691C\U8A3C\U3059\U308B\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:388 */
+"Verifying volume structure..." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U306E\U69CB\U9020\U3092\U691C\U8A3C\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:398 */
+"Checking filesystem %@" = "\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0%@\U3092\U691C\U67FB\U4E2D";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:408 */
+"No errors found." = "\U30A8\U30E9\U30FC\U306F\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:409, ./Sources/Controllers/DUFirstAidViewController.m:309 */
+"Verification completed with errors." = "\U691C\U8A3C\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U304C\U3001\U30A8\U30E9\U30FC\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:428 */
+"Unmount the volume before repairing it." = "\U4FEE\U5FA9\U3059\U308B\U524D\U306B\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:432 */
+"Preparing repair..." = "\U4FEE\U5FA9\U306E\U6E96\U5099\U3092\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:443 */
+"Repair completed successfully." = "\U4FEE\U5FA9\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:444, ./Sources/Controllers/DUFirstAidViewController.m:334 */
+"Repair failed." = "\U4FEE\U5FA9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:473 */
+"Missing erase parameters." = "\U6D88\U53BB\U306E\U30D1\U30E9\U30E1\U30FC\U30BF\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:513 */
+"Removing old signatures..." = "\U53E4\U3044\U30B7\U30B0\U30CD\U30C1\U30E3\U3092\U524A\U9664\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:533, ./Sources/Backend/Linux/DULinuxPartitionTool.m:231, ./Sources/Backend/Linux/DULinuxPartitionTool.m:389 */
+"Writing the partition table..." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U3092\U66F8\U304D\U8FBC\U3093\U3067\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:561, ./Sources/Controllers/DUEraseViewController.m:512 */
+"Erase completed successfully." = "\U6D88\U53BB\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:562, ./Sources/Controllers/DUEraseViewController.m:517 */
+"Erase failed." = "\U6D88\U53BB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:587 */
+"Applying partition layout..." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306E\U30EC\U30A4\U30A2\U30A6\U30C8\U3092\U9069\U7528\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:601 */
+"Partitioning completed." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U5206\U5272\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:602, ./Sources/Controllers/DUPartitionViewController.m:1270 */
+"Partitioning failed." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U5206\U5272\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:718 */
+"No device to mount." = "\U30DE\U30A6\U30F3\U30C8\U3059\U308B\U30C7\U30D0\U30A4\U30B9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:721 */
+"The volume could not be mounted." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U30DE\U30A6\U30F3\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:747 */
+"The mount directory could not be created." = "\U30DE\U30A6\U30F3\U30C8\U5148\U306E\U30D5\U30A9\U30EB\U30C0\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:779 */
+"The volume \"%@\" could not be unmounted." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U201C%@\U201D\U3092\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:798 */
+"The volume \"%@\" is in use. Close the files and applications using it and try again." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U201C%@\U201D\U306F\U4F7F\U7528\U4E2D\U3067\U3059\U3002\U4F7F\U7528\U4E2D\U306E\U30D5\U30A1\U30A4\U30EB\U3068\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U3092\U9589\U3058\U3066\U304B\U3089\U3001\U3082\U3046\U4E00\U5EA6\U8A66\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:839 */
+"The disk could not be started again. Unplug it and plug it in again." = "\U30C7\U30A3\U30B9\U30AF\U3092\U518D\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U629C\U3044\U3066\U304B\U3089\U3082\U3046\U4E00\U5EA6\U63A5\U7D9A\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:954 */
+"Nothing to unmount." = "\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3059\U308B\U3082\U306E\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1010 */
+"Restore source and destination must be different devices." = "\U5FA9\U5143\U5143\U3068\U5FA9\U5143\U5148\U306F\U5225\U306E\U30C7\U30D0\U30A4\U30B9\U306B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1039 */
+"The dd tool is not available." = "dd\U30C4\U30FC\U30EB\U3092\U4F7F\U7528\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1043 */
+"Restoring from source..." = "\U30BD\U30FC\U30B9\U304B\U3089\U5FA9\U5143\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1070, ./Sources/Controllers/DURestoreViewController.m:706 */
+"Restore failed." = "\U5FA9\U5143\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1075 */
+"The restore operation failed." = "\U5FA9\U5143\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1081, ./Sources/Controllers/DURestoreViewController.m:703 */
+"Restore completed successfully." = "\U5FA9\U5143\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1089, ./Sources/Backend/Linux/DULinuxImageTool.m:878, ./Sources/Controllers/DUMainWindowController.m:1783 */
+"Verifying checksum..." = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U3092\U691C\U8A3C\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1104, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1124, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1133, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1746, ./Sources/Controllers/DUMainWindowController.m:883, ./Sources/Controllers/DUMainWindowController.m:898, ./Sources/Controllers/DUMainWindowController.m:1108 */
+"Verification failed." = "\U691C\U8A3C\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1107 */
+"The written data could not be read back for verification." = "\U691C\U8A3C\U306E\U305F\U3081\U306B\U66F8\U304D\U8FBC\U3093\U3060\U30C7\U30FC\U30BF\U3092\U8AAD\U307F\U623B\U305B\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1113, ./Sources/Backend/Linux/DULinuxStorageBackend.m:1120 */
+"Hashing source..." = "\U30BD\U30FC\U30B9\U306E\U30CF\U30C3\U30B7\U30E5\U3092\U8A08\U7B97\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1127 */
+"The source could not be read back for verification." = "\U691C\U8A3C\U306E\U305F\U3081\U306B\U30BD\U30FC\U30B9\U3092\U8AAD\U307F\U623B\U305B\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1138 */
+"Checksum mismatch: the written data does not match the source." = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U304C\U4E00\U81F4\U3057\U307E\U305B\U3093: \U66F8\U304D\U8FBC\U3093\U3060\U30C7\U30FC\U30BF\U304C\U30BD\U30FC\U30B9\U3068\U4E00\U81F4\U3057\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1150 */
+"Verified: checksums match." = "\U691C\U8A3C\U3057\U307E\U3057\U305F: \U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U306F\U4E00\U81F4\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1216 */
+"Creating disk image..." = "\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1259 */
+"qemu-img is required to create this image format." = "\U3053\U306E\U30A4\U30E1\U30FC\U30B8\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U306E\U4F5C\U6210\U306B\U306Fqemu-img\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1325 */
+"The filesystem formatting tool for this image is missing." = "\U3053\U306E\U30A4\U30E1\U30FC\U30B8\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U306E\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U30C4\U30FC\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1550 */
+"No optical burning tool is installed (xorriso, growisofs, wodim or cdrecord)." = "\U30C7\U30A3\U30B9\U30AF\U4F5C\U6210\U30C4\U30FC\U30EB\UFF08xorriso\U3001growisofs\U3001wodim\U3001cdrecord\UFF09\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1586 */
+"Burning failed." = "\U30C7\U30A3\U30B9\U30AF\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1593 */
+"Burning could not be started." = "\U30C7\U30A3\U30B9\U30AF\U306E\U4F5C\U6210\U3092\U958B\U59CB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1633 */
+"No optical burning tool is installed (xorriso, wodim or cdrecord)." = "\U30C7\U30A3\U30B9\U30AF\U4F5C\U6210\U30C4\U30FC\U30EB\UFF08xorriso\U3001wodim\U3001cdrecord\UFF09\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1673 */
+"Blanking failed." = "\U6D88\U53BB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1680 */
+"Blanking could not be started." = "\U6D88\U53BB\U3092\U958B\U59CB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1707 */
+"The cmp tool is required to verify discs." = "\U30C7\U30A3\U30B9\U30AF\U306E\U691C\U8A3C\U306B\U306Fcmp\U30C4\U30FC\U30EB\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1754 */
+"Verification could not be started." = "\U691C\U8A3C\U3092\U958B\U59CB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1769 */
+"RAID management requires mdadm, which is not installed." = "RAID\U306E\U7BA1\U7406\U306B\U306Fmdadm\U304C\U5FC5\U8981\U3067\U3059\U304C\U3001\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1780 */
+"Unsupported RAID level." = "\U5BFE\U5FDC\U3057\U3066\U3044\U306A\U3044RAID\U30EC\U30D9\U30EB\U3067\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxStorageBackend.m:1784 */
+"A RAID set needs at least two members." = "RAID\U30BB\U30C3\U30C8\U306B\U306F2\U3064\U4EE5\U4E0A\U306E\U30E1\U30F3\U30D0\U30FC\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:130 */
+"No partitioning target specified." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U5206\U5272\U306E\U5BFE\U8C61\U304C\U6307\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:138 */
+"Unsupported partition table scheme \"%@\"." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U65B9\U5F0F\U201C%@\U201D\U306B\U306F\U5BFE\U5FDC\U3057\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:165 */
+"Rereading the partition table..." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U3092\U8AAD\U307F\U76F4\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:182 */
+"Partitioning complete." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U5206\U5272\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:224 */
+"The required tool parted is not installed." = "\U5FC5\U8981\U306A\U30C4\U30FC\U30EBparted\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:343, ./Sources/Backend/Linux/DULinuxPartitionTool.m:409 */
+"The partition table could not be written." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:366 */
+"Neither parted nor sfdisk is available for partitioning." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U5206\U5272\U306B\U4F7F\U3048\U308Bparted\U3082sfdisk\U3082\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxPartitionTool.m:381 */
+"Could not create the temporary script file." = "\U4E00\U6642\U30B9\U30AF\U30EA\U30D7\U30C8\U30D5\U30A1\U30A4\U30EB\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:129 */
+"Image inspection requires the qemu-img tool." = "\U30A4\U30E1\U30FC\U30B8\U306E\U8ABF\U67FB\U306B\U306Fqemu-img\U30C4\U30FC\U30EB\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:154 */
+"The image could not be inspected." = "\U30A4\U30E1\U30FC\U30B8\U3092\U8ABF\U67FB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:173 */
+"The image inspector returned unreadable output." = "\U30A4\U30E1\U30FC\U30B8\U8ABF\U67FB\U30C4\U30FC\U30EB\U306E\U51FA\U529B\U3092\U8AAD\U307F\U53D6\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:189 */
+"A file already exists at that location." = "\U305D\U306E\U5834\U6240\U306B\U306F\U3059\U3067\U306B\U30D5\U30A1\U30A4\U30EB\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:200 */
+"The image file could not be created." = "\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:209 */
+"The image file could not be opened for writing." = "\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB\U3092\U66F8\U304D\U8FBC\U307F\U7528\U306B\U958B\U3051\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:220 */
+"The image file could not be sized." = "\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB\U306E\U30B5\U30A4\U30BA\U3092\U8A2D\U5B9A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:230 */
+"The image file could not be verified after sizing." = "\U30B5\U30A4\U30BA\U8A2D\U5B9A\U5F8C\U306B\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB\U3092\U691C\U8A3C\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:238 */
+"The image file size does not match the requested size." = "\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB\U306E\U30B5\U30A4\U30BA\U304C\U6307\U5B9A\U3057\U305F\U30B5\U30A4\U30BA\U3068\U4E00\U81F4\U3057\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:386 */
+"A file named %@ already exists." = "%@\U3068\U3044\U3046\U540D\U524D\U306E\U30D5\U30A1\U30A4\U30EB\U306F\U3059\U3067\U306B\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:460 */
+"Read only %@ of %@ while checksumming." = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U306E\U8A08\U7B97\U4E2D\U306B%@ / %@\U3057\U304B\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:526 */
+"The privileged read failed." = "\U7279\U6A29\U3067\U306E\U8AAD\U307F\U8FBC\U307F\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:546, ./Sources/Backend/Linux/DULinuxImageTool.m:740 */
+"The gzip tool is not available." = "gzip\U30C4\U30FC\U30EB\U3092\U4F7F\U7528\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:576 */
+"The compressed image is damaged." = "\U5727\U7E2E\U30A4\U30E1\U30FC\U30B8\U304C\U640D\U50B7\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:626 */
+"Copied %@ of %@..." = "%@ / %@\U3092\U30B3\U30D4\U30FC\U3057\U307E\U3057\U305F\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:707 */
+"The device %@ cannot be read without privileges." = "\U30C7\U30D0\U30A4\U30B9%@\U306F\U7279\U6A29\U304C\U306A\U3044\U3068\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:723 */
+"Privileged read failed." = "\U7279\U6A29\U3067\U306E\U8AAD\U307F\U8FBC\U307F\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:765 */
+"Could not launch gzip." = "gzip\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:842 */
+"Reading this device requires administrator rights. Start Disk Utility with elevated privileges to image it." = "\U3053\U306E\U30C7\U30D0\U30A4\U30B9\U306E\U8AAD\U307F\U8FBC\U307F\U306B\U306F\U7BA1\U7406\U8005\U6A29\U9650\U304C\U5FC5\U8981\U3067\U3059\U3002\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3059\U308B\U306B\U306F\U3001\U6A29\U9650\U3092\U6607\U683C\U3057\U3066\U30C7\U30A3\U30B9\U30AF\U30E6\U30FC\U30C6\U30A3\U30EA\U30C6\U30A3\U3092\U8D77\U52D5\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:847 */
+"The privileged read of the device failed." = "\U30C7\U30D0\U30A4\U30B9\U306E\U7279\U6A29\U3067\U306E\U8AAD\U307F\U8FBC\U307F\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:860 */
+"Image creation cancelled." = "\U30A4\U30E1\U30FC\U30B8\U306E\U4F5C\U6210\U3092\U30AD\U30E3\U30F3\U30BB\U30EB\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:869 */
+"The source device could not be read." = "\U30BD\U30FC\U30B9\U30C7\U30D0\U30A4\U30B9\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:888, ./Sources/Backend/Linux/DULinuxImageTool.m:898 */
+"Re-reading image..." = "\U30A4\U30E1\U30FC\U30B8\U3092\U8AAD\U307F\U76F4\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxImageTool.m:909 */
+"The image could not be verified." = "\U30A4\U30E1\U30FC\U30B8\U3092\U691C\U8A3C\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxDeviceDiscovery.m:114 */
+"No storage information source was reachable." = "\U30B9\U30C8\U30EC\U30FC\U30B8\U306E\U60C5\U5831\U3092\U53D6\U5F97\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:213 */
+"The required tool %@ is not installed." = "\U5FC5\U8981\U306A\U30C4\U30FC\U30EB%@\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:582 */
+"Existing signatures could not be removed." = "\U65E2\U5B58\U306E\U30B7\U30B0\U30CD\U30C1\U30E3\U3092\U524A\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:604 */
+"Writing zeros to the device..." = "\U30C7\U30D0\U30A4\U30B9\U306B\U30BC\U30ED\U3092\U66F8\U304D\U8FBC\U3093\U3067\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:631 */
+"Written %@ of %@..." = "%@ / %@\U3092\U66F8\U304D\U8FBC\U307F\U307E\U3057\U305F\U2026";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:645 */
+"Writing zeros to the device failed." = "\U30C7\U30D0\U30A4\U30B9\U306B\U30BC\U30ED\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:665 */
+"Zero overwrite complete." = "\U30BC\U30ED\U3067\U306E\U4E0A\U66F8\U304D\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:680 */
+"\"%@\" cannot be created here." = "\U3053\U3053\U306B\U306F\U201C%@\U201D\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:698 */
+"Creating the %@ filesystem failed." = "%@\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:711 */
+"Journaling can only be toggled for ext2/ext3/ext4 volumes when tune2fs is installed." = "\U30B8\U30E3\U30FC\U30CA\U30EA\U30F3\U30B0\U3092\U5207\U308A\U66FF\U3048\U3089\U308C\U308B\U306E\U306F\U3001tune2fs\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U308B\U3068\U304D\U306Eext2/ext3/ext4\U30DC\U30EA\U30E5\U30FC\U30E0\U3060\U3051\U3067\U3059\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:721 */
+"The required tool tune2fs is not installed." = "\U5FC5\U8981\U306A\U30C4\U30FC\U30EBtune2fs\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backend/Linux/DULinuxFilesystemTool.m:741 */
+"Changing journaling failed." = "\U30B8\U30E3\U30FC\U30CA\U30EA\U30F3\U30B0\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backend/DUFATFormat.m:45 */
+"MS-DOS (FAT16)" = "MS-DOS\UFF08FAT16\UFF09";
+
+/* ./Sources/Backend/DUFATFormat.m:48 */
+"MS-DOS (FAT32)" = "MS-DOS\UFF08FAT32\UFF09";
+
+/* ./Sources/Backend/DUFATFormat.m:88 */
+"%@ needs at least %llu MB." = "%@\U306B\U306F%llu MB\U4EE5\U4E0A\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Backend/DUFATFormat.m:92 */
+"%@ can hold at most %llu MB; choose MS-DOS (FAT32) for a larger volume." = "%@\U306F\U6700\U5927%llu MB\U3067\U3059\U3002\U3053\U308C\U3088\U308A\U5927\U304D\U3044\U30DC\U30EA\U30E5\U30FC\U30E0\U306B\U306FMS-DOS\UFF08FAT32\UFF09\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* Partition layout error \U2014 ./Sources/Models/DUPartitionLayout.m:153, ./Sources/Models/DUPartitionLayout.m:238, ./Sources/Models/DUPartitionLayout.m:334 */
+"Partition must be at least %llu bytes" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306F%llu \U30D0\U30A4\U30C8\U4EE5\U4E0A\U306B\U3057\U3066\U304F\U3060\U3055\U3044";
+
+/* Partition layout error \U2014 ./Sources/Models/DUPartitionLayout.m:163, ./Sources/Models/DUPartitionLayout.m:323 */
+"Scheme supports at most %ld partitions" = "\U3053\U306E\U65B9\U5F0F\U306E\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U6570\U306F\U6700\U5927%ld\U3067\U3059";
+
+/* Partition layout error \U2014 ./Sources/Models/DUPartitionLayout.m:187 */
+"Not enough free space for new partition" = "\U65B0\U3057\U3044\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U7528\U306E\U7A7A\U304D\U9818\U57DF\U304C\U8DB3\U308A\U307E\U305B\U3093";
+
+/* Partition layout error \U2014 ./Sources/Models/DUPartitionLayout.m:197 */
+"Could not create partition" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* Partition layout error \U2014 ./Sources/Models/DUPartitionLayout.m:215, ./Sources/Models/DUPartitionLayout.m:231 */
+"Partition is not part of this layout" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306F\U3053\U306E\U30EC\U30A4\U30A2\U30A6\U30C8\U306B\U542B\U307E\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* Partition layout error \U2014 ./Sources/Models/DUPartitionLayout.m:256 */
+"New size exceeds available space" = "\U65B0\U3057\U3044\U30B5\U30A4\U30BA\U304C\U4F7F\U7528\U53EF\U80FD\U306A\U9818\U57DF\U3092\U8D85\U3048\U3066\U3044\U307E\U3059";
+
+/* Partition layout error \U2014 ./Sources/Models/DUPartitionLayout.m:342 */
+"Layout does not fit device capacity" = "\U30EC\U30A4\U30A2\U30A6\U30C8\U304C\U30C7\U30D0\U30A4\U30B9\U306E\U5BB9\U91CF\U306B\U53CE\U307E\U308A\U307E\U305B\U3093";
+
+/* Partition layout error \U2014 ./Sources/Models/DUPartitionLayout.m:350 */
+"Partitions must not overlap" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U91CD\U306D\U308B\U3053\U3068\U306F\U3067\U304D\U307E\U305B\U3093";
+
+/* Disk name \U2014 ./Sources/Models/DUStorageDevice.m:33 */
+"%@ (Ejected)" = "%@\UFF08\U53D6\U308A\U51FA\U3057\U6E08\U307F\UFF09";
+
+/* Disk size, then disk name \U2014 ./Sources/Models/DUStorageDevice.m:41 */
+"%@ %@" = "%@ %@";
+
+/* ./Sources/Models/DUStorageDevice.m:51 */
+"Virtual Disk" = "\U4EEE\U60F3\U30C7\U30A3\U30B9\U30AF";
+
+/* ./Sources/Models/DUStorageDevice.m:56 */
+"NVMe Disk" = "NVMe\U30C7\U30A3\U30B9\U30AF";
+
+/* ./Sources/Models/DUStorageDevice.m:61 */
+"SD Card" = "SD\U30AB\U30FC\U30C9";
+
+/* ./Sources/Models/DUStorageDevice.m:64 */
+"External Disk" = "\U5916\U90E8\U30C7\U30A3\U30B9\U30AF";
+
+/* ./Sources/Models/DUStorageDevice.m:65 */
+"Disk" = "\U30C7\U30A3\U30B9\U30AF";
+
+/* ./Sources/Models/DUStorageDevice.m:136 */
+"Verified" = "\U691C\U8A3C\U6E08\U307F";
+
+/* ./Sources/Models/DUStorageDevice.m:138, ./Sources/Models/DUStorageDevice.m:157 */
+"Failing" = "\U7570\U5E38";
+
+/* ./Sources/Models/DUStorageDevice.m:140 */
+"Not Supported" = "\U672A\U5BFE\U5FDC";
+
+/* ./Sources/Models/DUStorageDevice.m:155 */
+"Healthy" = "\U6B63\U5E38";
+
+/* verify disc operation \U2014 ./Sources/Operations/DUVerifyOperation.m:31, ./Sources/Operations/DUVerifyDiscOperation.m:43 */
+"Verify %@" = "%@\U3092\U691C\U8A3C";
+
+/* ./Sources/Operations/DUResizeImageOperation.m:55 */
+"This backend cannot resize images." = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U30A4\U30E1\U30FC\U30B8\U306E\U30B5\U30A4\U30BA\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* verb, path \U2014 ./Sources/Operations/DUImageOperation.m:49 */
+"%@ image %@" = "%@\U30A4\U30E1\U30FC\U30B8 %@";
+
+/* ./Sources/Operations/DUImageOperation.m:103 */
+"Creating image file" = "\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB\U3092\U4F5C\U6210\U4E2D";
+
+/* ./Sources/Operations/DUImageOperation.m:113 */
+"Image created" = "\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3057\U307E\U3057\U305F";
+
+/* ./Sources/Operations/DUImageOperation.m:124 */
+"qemu-img is required for this operation" = "\U3053\U306E\U64CD\U4F5C\U306B\U306Fqemu-img\U304C\U5FC5\U8981\U3067\U3059";
+
+/* ./Sources/Operations/DUImageOperation.m:129 */
+"Running image tool" = "\U30A4\U30E1\U30FC\U30B8\U30C4\U30FC\U30EB\U3092\U5B9F\U884C\U4E2D";
+
+/* ./Sources/Operations/DUImageOperation.m:164 */
+"Image tool failed" = "\U30A4\U30E1\U30FC\U30B8\U30C4\U30FC\U30EB\U304C\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* ./Sources/Operations/DUImageOperation.m:168, ./Sources/Controllers/DUEraseViewController.m:381 */
+"Done" = "\U5B8C\U4E86";
+
+/* blank disc operation \U2014 ./Sources/Operations/DUBlankDiscOperation.m:42 */
+"Blank %@" = "%@\U3092\U6D88\U53BB";
+
+/* ./Sources/Operations/DUBlankDiscOperation.m:66, ./Sources/Services/DUStorageManager.m:861 */
+"This backend cannot blank discs." = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U30C7\U30A3\U30B9\U30AF\U3092\U6D88\U53BB\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Operations/DURepairOperation.m:30 */
+"Repair %@" = "%@\U3092\U4FEE\U5FA9";
+
+/* ./Sources/Operations/DUCreateImageOperation.m:55, ./Sources/Services/DUStorageManager.m:650 */
+"This backend cannot create images." = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* burn operation \U2014 ./Sources/Operations/DUBurnOperation.m:38 */
+"Burn %@" = "%@\U3092\U30C7\U30A3\U30B9\U30AF\U306B\U4F5C\U6210";
+
+/* ./Sources/Operations/DUBurnOperation.m:63, ./Sources/Services/DUStorageManager.m:823 */
+"This backend cannot burn discs." = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U30C7\U30A3\U30B9\U30AF\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Operations/DUEraseOperation.m:33 */
+"Erase %@" = "%@\U3092\U6D88\U53BB";
+
+/* ./Sources/Operations/DUConvertImageOperation.m:55 */
+"This backend cannot convert images." = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U30A4\U30E1\U30FC\U30B8\U3092\U5909\U63DB\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Operations/DURAIDOperation.m:63 */
+"Create %@ %@" = "%@ %@\U3092\U4F5C\U6210";
+
+/* ./Sources/Operations/DURAIDOperation.m:93 */
+"Validating RAID parameters" = "RAID\U306E\U30D1\U30E9\U30E1\U30FC\U30BF\U3092\U78BA\U8A8D\U4E2D";
+
+/* ./Sources/Operations/DURAIDOperation.m:114 */
+"Creating RAID set" = "RAID\U30BB\U30C3\U30C8\U3092\U4F5C\U6210\U4E2D";
+
+/* ./Sources/Operations/DURAIDOperation.m:133 */
+"RAID creation failed" = "RAID\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/Operations/DURAIDOperation.m:138 */
+"RAID set created" = "RAID\U30BB\U30C3\U30C8\U3092\U4F5C\U6210\U3057\U307E\U3057\U305F";
+
+/* ./Sources/Operations/DURestoreOperation.m:35 */
+"Restore %@ to %@" = "%@\U3092%@\U306B\U5FA9\U5143";
+
+/* ./Sources/Operations/DUVerifyDiscOperation.m:67, ./Sources/Services/DUStorageManager.m:899 */
+"This backend cannot verify discs." = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U30C7\U30A3\U30B9\U30AF\U3092\U691C\U8A3C\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Operations/DUPartitionOperation.m:35 */
+"Partition %@" = "%@\U3092\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U5206\U5272";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:74 */
+"No user home directories to repair." = "\U4FEE\U5FA9\U3059\U308B\U30E6\U30FC\U30B6\U306E\U30DB\U30FC\U30E0\U30D5\U30A9\U30EB\U30C0\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:102, ./Sources/Controllers/DUFirstAidViewController.m:296 */
+"Repairing home directory permissions..." = "\U30DB\U30FC\U30E0\U30D5\U30A9\U30EB\U30C0\U306E\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U4FEE\U5FA9\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:134 */
+"Repairing permissions for %@..." = "%@\U306E\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U4FEE\U5FA9\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:146 */
+"Could not repair permissions for %@." = "%@\U306E\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U4FEE\U5FA9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:151 */
+"Repaired permissions for %@." = "%@\U306E\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U4FEE\U5FA9\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:161 */
+"Home directory permissions repaired." = "\U30DB\U30FC\U30E0\U30D5\U30A9\U30EB\U30C0\U306E\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U4FEE\U5FA9\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:176 */
+"Home directory permissions could not be repaired." = "\U30DB\U30FC\U30E0\U30D5\U30A9\U30EB\U30C0\U306E\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U4FEE\U5FA9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Utilities/DURepairPermissionsTool.m:191 */
+"Only some home directories could be repaired." = "\U4E00\U90E8\U306E\U30DB\U30FC\U30E0\U30D5\U30A9\U30EB\U30C0\U3060\U3051\U4FEE\U5FA9\U3067\U304D\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Application/DUApplicationDelegate.m:166 */
+"Some required tools are missing" = "\U5FC5\U8981\U306A\U30C4\U30FC\U30EB\U306E\U4E00\U90E8\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./Sources/Application/DUApplicationDelegate.m:170 */
+"These command-line tools could not be found: %@. Disk operations will be unavailable until they are installed. The Diagnostics page lists what this system provides." = "\U6B21\U306E\U30B3\U30DE\U30F3\U30C9\U30E9\U30A4\U30F3\U30C4\U30FC\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F: %@\U3002\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3059\U308B\U307E\U3067\U30C7\U30A3\U30B9\U30AF\U64CD\U4F5C\U306F\U4F7F\U7528\U3067\U304D\U307E\U305B\U3093\U3002\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U3067\U4F7F\U3048\U308B\U3082\U306E\U306F\U201C\U8A3A\U65AD\U201D\U30DA\U30FC\U30B8\U3067\U78BA\U8A8D\U3067\U304D\U307E\U3059\U3002";
+
+/* ./Sources/Application/DUApplicationDelegate.m:177, ./Sources/Controllers/DUImagePanelController.m:479, ./Sources/Controllers/DUImagePanelController.m:490, ./Sources/Controllers/DUImagePanelController.m:515, ./Sources/Controllers/DUImagePanelController.m:524, ./Sources/Controllers/DUImagePanelController.m:558, ./Sources/Controllers/DUImagePanelController.m:567, ./Sources/Controllers/DUMainWindowController.m:507, ./Sources/Controllers/DUMainWindowController.m:757, ./Sources/Controllers/DUMainWindowController.m:772, ./Sources/Controllers/DUMainWindowController.m:816, ./Sources/Controllers/DUMainWindowController.m:831, ./Sources/Controllers/DUMainWindowController.m:885, ./Sources/Controllers/DUMainWindowController.m:900, ./Sources/Controllers/DUMainWindowController.m:962, ./Sources/Controllers/DUMainWindowController.m:1109, ./Sources/Controllers/DUMainWindowController.m:1120, ./Sources/Controllers/DUMainWindowController.m:1138, ./Sources/Controllers/DUMainWindowController.m:1369, ./Sources/Controllers/DUMainWindowController.m:1412, ./Sources/Controllers/DUMainWindowController.m:1460, ./Sources/Controllers/DUMainWindowController.m:1485, ./Sources/Controllers/DUMainWindowController.m:1530, ./Sources/Controllers/DUMainWindowController.m:1551, ./Sources/Controllers/DUMainWindowController.m:1629, ./Sources/Controllers/DUMainWindowController.m:1764, ./Sources/Controllers/DUMainWindowController.m:1779, ./Sources/Controllers/DUMainWindowController.m:1806, ./Sources/Controllers/DUMainWindowController.m:2002, ./Sources/Controllers/DUPartitionViewController.m:1005, ./Sources/Controllers/DUPartitionViewController.m:1310, ./Sources/Controllers/DUNewImageController.m:298, ./Sources/Controllers/DUNewImageController.m:397 */
+"OK" = "OK";
+
+/* ./Sources/Application/DUApplicationDelegate.m:200 */
+"About Disk Utility" = "\U30C7\U30A3\U30B9\U30AF\U30E6\U30FC\U30C6\U30A3\U30EA\U30C6\U30A3\U306B\U3064\U3044\U3066";
+
+/* ./Sources/Application/DUApplicationDelegate.m:205 */
+"Preferences\U2026" = "\U74B0\U5883\U8A2D\U5B9A\U2026";
+
+/* ./Sources/Application/DUApplicationDelegate.m:211 */
+"Services" = "\U30B5\U30FC\U30D3\U30B9";
+
+/* ./Sources/Application/DUApplicationDelegate.m:218 */
+"Hide Disk Utility" = "\U30C7\U30A3\U30B9\U30AF\U30E6\U30FC\U30C6\U30A3\U30EA\U30C6\U30A3\U3092\U96A0\U3059";
+
+/* ./Sources/Application/DUApplicationDelegate.m:221, ./Sources/Application/DUApplicationDelegate.m:224 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./Sources/Application/DUApplicationDelegate.m:226 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./Sources/Application/DUApplicationDelegate.m:230 */
+"Quit Disk Utility" = "\U30C7\U30A3\U30B9\U30AF\U30E6\U30FC\U30C6\U30A3\U30EA\U30C6\U30A3\U3092\U7D42\U4E86";
+
+/* ./Sources/Application/DUApplicationDelegate.m:238, ./Sources/Application/DUApplicationDelegate.m:265, ./Sources/Application/DUApplicationDelegate.m:391, ./Sources/Application/DUApplicationDelegate.m:395 */
+"New" = "\U65B0\U898F";
+
+/* ./Sources/Application/DUApplicationDelegate.m:241, ./Sources/Application/DUApplicationDelegate.m:397 */
+"Disk Image from Device\U2026" = "\U30C7\U30D0\U30A4\U30B9\U304B\U3089\U306E\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U2026";
+
+/* ./Sources/Application/DUApplicationDelegate.m:247, ./Sources/Application/DUApplicationDelegate.m:403 */
+"Blank Disk Image\U2026" = "\U7A7A\U306E\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U2026";
+
+/* ./Sources/Application/DUApplicationDelegate.m:252, ./Sources/Application/DUApplicationDelegate.m:408 */
+"Disk Image from Folder\U2026" = "\U30D5\U30A9\U30EB\U30C0\U304B\U3089\U306E\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U2026";
+
+/* ./Sources/Application/DUApplicationDelegate.m:260 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/Application/DUApplicationDelegate.m:270 */
+"Open Disk Image\U2026" = "\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U3092\U958B\U304F\U2026";
+
+/* ./Sources/Application/DUApplicationDelegate.m:277, ./Sources/Controllers/DUMainWindowController.m:429, ./Sources/Controllers/DUMainWindowController.m:1133, ./Sources/Controllers/DUDeviceBrowserController.m:472 */
+"Mount" = "\U30DE\U30A6\U30F3\U30C8";
+
+/* ./Sources/Application/DUApplicationDelegate.m:282, ./Sources/Controllers/DUMainWindowController.m:1134, ./Sources/Controllers/DUDeviceBrowserController.m:475 */
+"Unmount" = "\U30DE\U30A6\U30F3\U30C8\U89E3\U9664";
+
+/* ./Sources/Application/DUApplicationDelegate.m:287, ./Sources/Controllers/DUMainWindowController.m:430, ./Sources/Controllers/DUMainWindowController.m:1117, ./Sources/Controllers/DUMainWindowController.m:1863, ./Sources/Controllers/DUDeviceBrowserController.m:484 */
+"Eject" = "\U53D6\U308A\U51FA\U3059";
+
+/* ./Sources/Application/DUApplicationDelegate.m:293, ./Sources/Controllers/DUMainWindowController.m:1860 */
+"Get Info" = "\U60C5\U5831\U3092\U898B\U308B";
+
+/* ./Sources/Application/DUApplicationDelegate.m:299 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./Sources/Application/DUApplicationDelegate.m:308 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./Sources/Application/DUApplicationDelegate.m:312 */
+"Undo" = "\U53D6\U308A\U6D88\U3059";
+
+/* ./Sources/Application/DUApplicationDelegate.m:315, ./Sources/Application/DUApplicationDelegate.m:318 */
+"Redo" = "\U3084\U308A\U76F4\U3059";
+
+/* ./Sources/Application/DUApplicationDelegate.m:321 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./Sources/Application/DUApplicationDelegate.m:324 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./Sources/Application/DUApplicationDelegate.m:327 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./Sources/Application/DUApplicationDelegate.m:330 */
+"Delete" = "\U524A\U9664";
+
+/* ./Sources/Application/DUApplicationDelegate.m:333 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./Sources/Application/DUApplicationDelegate.m:341 */
+"View" = "\U8868\U793A";
+
+/* ./Sources/Application/DUApplicationDelegate.m:346 */
+"Show All Devices" = "\U3059\U3079\U3066\U306E\U30C7\U30D0\U30A4\U30B9\U3092\U8868\U793A";
+
+/* ./Sources/Application/DUApplicationDelegate.m:351 */
+"Show Only Volumes" = "\U30DC\U30EA\U30E5\U30FC\U30E0\U306E\U307F\U3092\U8868\U793A";
+
+/* ./Sources/Application/DUApplicationDelegate.m:356 */
+"Refresh" = "\U66F4\U65B0";
+
+/* ./Sources/Application/DUApplicationDelegate.m:362 */
+"Show Sidebar" = "\U30B5\U30A4\U30C9\U30D0\U30FC\U3092\U8868\U793A";
+
+/* ./Sources/Application/DUApplicationDelegate.m:367 */
+"Hide Toolbar" = "\U30C4\U30FC\U30EB\U30D0\U30FC\U3092\U96A0\U3059";
+
+/* ./Sources/Application/DUApplicationDelegate.m:372 */
+"Customize Toolbar\U2026" = "\U30C4\U30FC\U30EB\U30D0\U30FC\U3092\U30AB\U30B9\U30BF\U30DE\U30A4\U30BA\U2026";
+
+/* ./Sources/Application/DUApplicationDelegate.m:377 */
+"Show Status Bar" = "\U30B9\U30C6\U30FC\U30BF\U30B9\U30D0\U30FC\U3092\U8868\U793A";
+
+/* ./Sources/Application/DUApplicationDelegate.m:386 */
+"Images" = "\U30A4\U30E1\U30FC\U30B8";
+
+/* ./Sources/Application/DUApplicationDelegate.m:415, ./Sources/Controllers/DUImagePanelController.m:239, ./Sources/Controllers/DUMainWindowController.m:433, ./Sources/Controllers/DUMainWindowController.m:1866 */
+"Convert" = "\U5909\U63DB";
+
+/* ./Sources/Application/DUApplicationDelegate.m:420, ./Sources/Controllers/DUImagePanelController.m:241, ./Sources/Controllers/DUMainWindowController.m:428, ./Sources/Controllers/DUMainWindowController.m:1861, ./Sources/Controllers/DUDeviceBrowserController.m:481 */
+"Burn" = "\U30C7\U30A3\U30B9\U30AF\U3092\U4F5C\U6210";
+
+/* ./Sources/Application/DUApplicationDelegate.m:425, ./Sources/Controllers/DUMainWindowController.m:728, ./Sources/Controllers/DUMainWindowController.m:753, ./Sources/Controllers/DUMainWindowController.m:768 */
+"Erase Disc" = "\U30C7\U30A3\U30B9\U30AF\U3092\U6D88\U53BB";
+
+/* ./Sources/Application/DUApplicationDelegate.m:430, ./Sources/Controllers/DUImagePanelController.m:240, ./Sources/Controllers/DUMainWindowController.m:1867 */
+"Resize" = "\U30B5\U30A4\U30BA\U5909\U66F4";
+
+/* ./Sources/Application/DUApplicationDelegate.m:435 */
+"Copy Disc\U2026" = "\U30C7\U30A3\U30B9\U30AF\U3092\U30B3\U30D4\U30FC\U2026";
+
+/* ./Sources/Application/DUApplicationDelegate.m:440 */
+"Verify Disc\U2026" = "\U30C7\U30A3\U30B9\U30AF\U3092\U691C\U8A3C\U2026";
+
+/* ./Sources/Application/DUApplicationDelegate.m:446 */
+"Add Checksum" = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U3092\U8FFD\U52A0";
+
+/* ./Sources/Application/DUApplicationDelegate.m:451, ./Sources/Controllers/DUMainWindowController.m:1760, ./Sources/Controllers/DUMainWindowController.m:1777, ./Sources/Controllers/DUMainWindowController.m:1802 */
+"Verify Checksum" = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U3092\U691C\U8A3C";
+
+/* ./Sources/Application/DUApplicationDelegate.m:456 */
+"Scan Image for Restore\U2026" = "\U5FA9\U5143\U7528\U306B\U30A4\U30E1\U30FC\U30B8\U3092\U30B9\U30AD\U30E3\U30F3\U2026";
+
+/* ./Sources/Application/DUApplicationDelegate.m:465 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./Sources/Application/DUApplicationDelegate.m:469 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./Sources/Application/DUApplicationDelegate.m:472 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./Sources/Application/DUApplicationDelegate.m:476 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* ./Sources/Application/DUApplicationDelegate.m:485 */
+"Help" = "\U30D8\U30EB\U30D7";
+
+/* ./Sources/Application/DUApplicationDelegate.m:490, ./Sources/Controllers/DUMainWindowController.m:956 */
+"Disk Utility Help" = "\U30C7\U30A3\U30B9\U30AF\U30E6\U30FC\U30C6\U30A3\U30EA\U30C6\U30A3\U30D8\U30EB\U30D7";
+
+/* ./Sources/Controllers/DUEraseViewController.m:80, ./Sources/Controllers/DUPartitionViewController.m:143 */
+"Name:" = "\U540D\U524D:";
+
+/* ./Sources/Controllers/DUEraseViewController.m:85, ./Sources/Controllers/DUImagePanelController.m:145, ./Sources/Controllers/DUPartitionViewController.m:148, ./Sources/Controllers/DUInformationController.m:235, ./Sources/Controllers/DUNewImageController.m:139 */
+"Format:" = "\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8:";
+
+/* ./Sources/Controllers/DUEraseViewController.m:93 */
+"Security Options..." = "\U30BB\U30AD\U30E5\U30EA\U30C6\U30A3\U30AA\U30D7\U30B7\U30E7\U30F3\U2026";
+
+/* ./Sources/Controllers/DUEraseViewController.m:108, ./Sources/Controllers/DUEraseViewController.m:463, ./Sources/Controllers/DUEraseViewController.m:466, ./Sources/Controllers/DUOperationController.m:80, ./Sources/Controllers/DUMainWindowController.m:732, ./Sources/Controllers/DUDeviceBrowserController.m:478 */
+"Erase" = "\U6D88\U53BB";
+
+/* ./Sources/Controllers/DUEraseViewController.m:348 */
+"Erase Security Options" = "\U6D88\U53BB\U306E\U30BB\U30AD\U30E5\U30EA\U30C6\U30A3\U30AA\U30D7\U30B7\U30E7\U30F3";
+
+/* ./Sources/Controllers/DUEraseViewController.m:365 */
+"Overwrite with zeros" = "\U30BC\U30ED\U3067\U4E0A\U66F8\U304D";
+
+/* ./Sources/Controllers/DUEraseViewController.m:366 */
+"Standard erase" = "\U6A19\U6E96\U306E\U6D88\U53BB";
+
+/* ./Sources/Controllers/DUEraseViewController.m:436, ./Sources/Controllers/DURestoreViewController.m:616, ./Sources/Controllers/DUFirstAidViewController.m:346 */
+"Starting the disk..." = "\U30C7\U30A3\U30B9\U30AF\U3092\U8D77\U52D5\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUEraseViewController.m:455 */
+"Erasing \"%@\" will destroy all data on it. The volume will be recreated as \"%@\" in %@ format. Continue?" = "\U201C%@\U201D\U3092\U6D88\U53BB\U3059\U308B\U3068\U3001\U3059\U3079\U3066\U306E\U30C7\U30FC\U30BF\U304C\U5931\U308F\U308C\U307E\U3059\U3002\U30DC\U30EA\U30E5\U30FC\U30E0\U306F\U201C%@\U201D\UFF08%@\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\UFF09\U3068\U3057\U3066\U4F5C\U6210\U3057\U76F4\U3055\U308C\U307E\U3059\U3002\U7D9A\U3051\U307E\U3059\U304B\UFF1F";
+
+/* ./Sources/Controllers/DUEraseViewController.m:465, ./Sources/Controllers/DUImagePanelController.m:213, ./Sources/Controllers/DUMainWindowController.m:733, ./Sources/Controllers/DUMainWindowController.m:1380, ./Sources/Controllers/DUMainWindowController.m:1919, ./Sources/Controllers/DUMainWindowController.m:2013, ./Sources/Controllers/DUPartitionViewController.m:1020, ./Sources/Controllers/DUPartitionViewController.m:1155, ./Sources/Controllers/DURestoreViewController.m:423, ./Sources/Controllers/DURestoreViewController.m:644, ./Sources/Controllers/DUFirstAidViewController.m:325, ./Sources/Controllers/DUNewImageController.m:171, ./Sources/Controllers/DUNewImageController.m:311 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./Sources/Controllers/DUEraseViewController.m:483 */
+"Erasing %@..." = "%@\U3092\U6D88\U53BB\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUOperationController.m:77 */
+"First Aid" = "First Aid";
+
+/* ./Sources/Controllers/DUOperationController.m:86 */
+"RAID" = "RAID";
+
+/* ./Sources/Controllers/DUOperationController.m:89, ./Sources/Controllers/DURestoreViewController.m:164, ./Sources/Controllers/DURestoreViewController.m:642, ./Sources/Controllers/DURestoreViewController.m:645 */
+"Restore" = "\U5FA9\U5143";
+
+/* ./Sources/Controllers/DUImagePanelController.m:93, ./Sources/Controllers/DUImagePanelController.m:245, ./Sources/Controllers/DURestoreViewController.m:125, ./Sources/Controllers/DUNewImageController.m:83 */
+"Source:" = "\U30BD\U30FC\U30B9:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:120, ./Sources/Controllers/DUImagePanelController.m:252, ./Sources/Controllers/DUNewImageController.m:111 */
+"Save As:" = "\U540D\U524D:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:138, ./Sources/Controllers/DUNewImageController.m:129 */
+"Browse..." = "\U30D6\U30E9\U30A6\U30BA\U2026";
+
+/* ./Sources/Controllers/DUImagePanelController.m:160 */
+"Current Size:" = "\U73FE\U5728\U306E\U30B5\U30A4\U30BA:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:181 */
+"New Size:" = "\U65B0\U3057\U3044\U30B5\U30A4\U30BA:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:235, ./Sources/Controllers/DUImagePanelController.m:475, ./Sources/Controllers/DUImagePanelController.m:486 */
+"Convert Image" = "\U30A4\U30E1\U30FC\U30B8\U3092\U5909\U63DB";
+
+/* ./Sources/Controllers/DUImagePanelController.m:236, ./Sources/Controllers/DUImagePanelController.m:513, ./Sources/Controllers/DUImagePanelController.m:521, ./Sources/Controllers/DUMainWindowController.m:434 */
+"Resize Image" = "\U30B5\U30A4\U30BA\U3092\U5909\U66F4";
+
+/* ./Sources/Controllers/DUImagePanelController.m:237, ./Sources/Controllers/DUImagePanelController.m:555, ./Sources/Controllers/DUImagePanelController.m:564 */
+"Burn Image" = "\U30A4\U30E1\U30FC\U30B8\U3092\U30C7\U30A3\U30B9\U30AF\U306B\U4F5C\U6210";
+
+/* ./Sources/Controllers/DUImagePanelController.m:244 */
+"Target Drive:" = "\U4F5C\U6210\U5148\U30C9\U30E9\U30A4\U30D6:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:251, ./Sources/Controllers/DUInformationController.m:231 */
+"Image File:" = "\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB:";
+
+/* ./Sources/Controllers/DUImagePanelController.m:302, ./Sources/Controllers/DUNewImageController.m:215 */
+"Nothing selected" = "\U4F55\U3082\U9078\U629E\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* ./Sources/Controllers/DUImagePanelController.m:476 */
+"Please choose a source image, a destination file and a format." = "\U30BD\U30FC\U30B9\U30A4\U30E1\U30FC\U30B8\U3001\U4FDD\U5B58\U5148\U30D5\U30A1\U30A4\U30EB\U3001\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/DUImagePanelController.m:487 */
+"The destination file already exists. Please choose another name." = "\U4FDD\U5B58\U5148\U306E\U30D5\U30A1\U30A4\U30EB\U306F\U3059\U3067\U306B\U3042\U308A\U307E\U3059\U3002\U5225\U306E\U540D\U524D\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/DUImagePanelController.m:514 */
+"Please choose a source image." = "\U30BD\U30FC\U30B9\U30A4\U30E1\U30FC\U30B8\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/DUImagePanelController.m:522 */
+"Please enter a size such as 20 GB or 1073741824." = "\U30B5\U30A4\U30BA\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\UFF08\U4F8B: 20 GB\U30011073741824\UFF09\U3002";
+
+/* ./Sources/Controllers/DUImagePanelController.m:556 */
+"Please select an optical drive in the sidebar first." = "\U5148\U306B\U30B5\U30A4\U30C9\U30D0\U30FC\U3067\U5149\U5B66\U30C9\U30E9\U30A4\U30D6\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/DUImagePanelController.m:565 */
+"Please choose an existing image file." = "\U65E2\U5B58\U306E\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:143, ./Sources/Controllers/DUMainWindowController.m:505 */
+"Disk Utility" = "\U30C7\U30A3\U30B9\U30AF\U30E6\U30FC\U30C6\U30A3\U30EA\U30C6\U30A3";
+
+/* ./Sources/Controllers/DUMainWindowController.m:311 */
+"Stop" = "\U505C\U6B62";
+
+/* ./Sources/Controllers/DUMainWindowController.m:426, ./Sources/Controllers/DUMainWindowController.m:1106, ./Sources/Controllers/DUMainWindowController.m:1859, ./Sources/Controllers/DUDeviceBrowserController.m:466 */
+"Verify" = "\U691C\U8A3C";
+
+/* ./Sources/Controllers/DUMainWindowController.m:427 */
+"Info" = "\U60C5\U5831";
+
+/* ./Sources/Controllers/DUMainWindowController.m:431, ./Sources/Controllers/DUMainWindowController.m:1864 */
+"Journaling" = "\U30B8\U30E3\U30FC\U30CA\U30EA\U30F3\U30B0";
+
+/* ./Sources/Controllers/DUMainWindowController.m:432, ./Sources/Controllers/DUMainWindowController.m:1865 */
+"New Image" = "\U65B0\U898F\U30A4\U30E1\U30FC\U30B8";
+
+/* ./Sources/Controllers/DUMainWindowController.m:652 */
+"%@ - Information" = "%@ - \U60C5\U5831";
+
+/* ./Sources/Controllers/DUMainWindowController.m:653 */
+"Device" = "\U30C7\U30D0\U30A4\U30B9";
+
+/* ./Sources/Controllers/DUMainWindowController.m:729 */
+"Erasing the disc will permanently remove all data on it. This cannot be undone. Continue?" = "\U30C7\U30A3\U30B9\U30AF\U3092\U6D88\U53BB\U3059\U308B\U3068\U3001\U3059\U3079\U3066\U306E\U30C7\U30FC\U30BF\U304C\U5B8C\U5168\U306B\U5931\U308F\U308C\U307E\U3059\U3002\U3053\U306E\U64CD\U4F5C\U306F\U53D6\U308A\U6D88\U305B\U307E\U305B\U3093\U3002\U7D9A\U3051\U307E\U3059\U304B\UFF1F";
+
+/* ./Sources/Controllers/DUMainWindowController.m:738 */
+"Erasing disc..." = "\U30C7\U30A3\U30B9\U30AF\U3092\U6D88\U53BB\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUMainWindowController.m:755, ./Sources/Controllers/DUMainWindowController.m:770 */
+"The disc could not be erased." = "\U30C7\U30A3\U30B9\U30AF\U3092\U6D88\U53BB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:762 */
+"Disc erased successfully." = "\U30C7\U30A3\U30B9\U30AF\U3092\U6D88\U53BB\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:786 */
+"Copy Disc To Image" = "\U30C7\U30A3\U30B9\U30AF\U3092\U30A4\U30E1\U30FC\U30B8\U306B\U30B3\U30D4\U30FC";
+
+/* ./Sources/Controllers/DUMainWindowController.m:797 */
+"Copying disc..." = "\U30C7\U30A3\U30B9\U30AF\U3092\U30B3\U30D4\U30FC\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUMainWindowController.m:812, ./Sources/Controllers/DUMainWindowController.m:827 */
+"Copy Disc" = "\U30C7\U30A3\U30B9\U30AF\U3092\U30B3\U30D4\U30FC";
+
+/* ./Sources/Controllers/DUMainWindowController.m:814, ./Sources/Controllers/DUMainWindowController.m:829 */
+"The disc could not be copied." = "\U30C7\U30A3\U30B9\U30AF\U3092\U30B3\U30D4\U30FC\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:821 */
+"Disc copied successfully." = "\U30C7\U30A3\U30B9\U30AF\U3092\U30B3\U30D4\U30FC\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:846 */
+"Select Source Image" = "\U30BD\U30FC\U30B9\U30A4\U30E1\U30FC\U30B8\U3092\U9078\U629E";
+
+/* ./Sources/Controllers/DUMainWindowController.m:866 */
+"Verifying disc..." = "\U30C7\U30A3\U30B9\U30AF\U3092\U691C\U8A3C\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUMainWindowController.m:881, ./Sources/Controllers/DUMainWindowController.m:896 */
+"Verify Disc" = "\U30C7\U30A3\U30B9\U30AF\U3092\U691C\U8A3C";
+
+/* ./Sources/Controllers/DUMainWindowController.m:890 */
+"Disc verified successfully." = "\U30C7\U30A3\U30B9\U30AF\U3092\U691C\U8A3C\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:957 */
+"Select a disk or volume in the sidebar, then use the toolbar or the menus to verify, mount, image, convert, resize or burn. Operations stream their progress in the log at the bottom." = "\U30B5\U30A4\U30C9\U30D0\U30FC\U3067\U30C7\U30A3\U30B9\U30AF\U307E\U305F\U306F\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U9078\U629E\U3057\U3066\U304B\U3089\U3001\U30C4\U30FC\U30EB\U30D0\U30FC\U304B\U30E1\U30CB\U30E5\U30FC\U3067\U691C\U8A3C\U3001\U30DE\U30A6\U30F3\U30C8\U3001\U30A4\U30E1\U30FC\U30B8\U4F5C\U6210\U3001\U5909\U63DB\U3001\U30B5\U30A4\U30BA\U5909\U66F4\U3001\U30C7\U30A3\U30B9\U30AF\U4F5C\U6210\U3092\U884C\U3044\U307E\U3059\U3002\U64CD\U4F5C\U306E\U7D4C\U904E\U306F\U4E0B\U90E8\U306E\U30ED\U30B0\U306B\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1119 */
+"Could not eject." = "\U53D6\U308A\U51FA\U305B\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1137 */
+"The operation failed." = "\U64CD\U4F5C\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1244 */
+"Working..." = "\U51E6\U7406\U4E2D\U2026";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1409, ./Sources/Controllers/DUMainWindowController.m:1454 */
+"Blank Image" = "\U7A7A\U306E\U30A4\U30E1\U30FC\U30B8";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1410 */
+"This backend cannot create blank images." = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U7A7A\U306E\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1416 */
+"Create Blank Image" = "\U7A7A\U306E\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1426 */
+"Image Size" = "\U30A4\U30E1\U30FC\U30B8\U306E\U30B5\U30A4\U30BA";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1427 */
+"Enter the image size in megabytes." = "\U30A4\U30E1\U30FC\U30B8\U306E\U30B5\U30A4\U30BA\U3092MB\U5358\U4F4D\U3067\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1456, ./Sources/Controllers/DUMainWindowController.m:1527 */
+"The image could not be created." = "\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1483, ./Sources/Controllers/DUMainWindowController.m:1525 */
+"Image From Folder" = "\U30D5\U30A9\U30EB\U30C0\U304B\U3089\U306E\U30A4\U30E1\U30FC\U30B8";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1484 */
+"This backend cannot image folders." = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U30D5\U30A9\U30EB\U30C0\U306E\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1489 */
+"Select Folder" = "\U30D5\U30A9\U30EB\U30C0\U3092\U9078\U629E";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1500 */
+"Save Image As" = "\U30A4\U30E1\U30FC\U30B8\U306E\U4FDD\U5B58\U5148";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1510 */
+"Creating image from folder..." = "\U30D5\U30A9\U30EB\U30C0\U304B\U3089\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1549, ./Sources/Controllers/DUMainWindowController.m:1555, ./Sources/Controllers/DUMainWindowController.m:1622 */
+"Open Disk Image" = "\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U3092\U958B\U304F";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1550 */
+"This backend cannot open image files." = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB\U3092\U958B\U3051\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1614 */
+"Mounting disk image..." = "\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U3092\U30DE\U30A6\U30F3\U30C8\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1639 */
+"Mounted at %@" = "%@\U306B\U30DE\U30A6\U30F3\U30C8\U3057\U307E\U3057\U305F";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1708 */
+"Computing checksum..." = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U3092\U8A08\U7B97\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1722 */
+"Checksum failed." = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U3092\U8A08\U7B97\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1737 */
+"Checksum written to %@" = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U3092%@\U306B\U66F8\U304D\U8FBC\U307F\U307E\U3057\U305F";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1741 */
+"Checksum write failed." = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1761 */
+"No checksum sidecar file was found for this image." = "\U3053\U306E\U30A4\U30E1\U30FC\U30B8\U306E\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U30D5\U30A1\U30A4\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1778 */
+"The checksum sidecar file is malformed." = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U30D5\U30A1\U30A4\U30EB\U306E\U5F62\U5F0F\U304C\U6B63\U3057\U304F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1798 */
+"Checksum verified." = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U3092\U691C\U8A3C\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1799 */
+"Checksum mismatch." = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U304C\U4E00\U81F4\U3057\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1803 */
+"The image no longer matches its stored checksum." = "\U30A4\U30E1\U30FC\U30B8\U304C\U4FDD\U5B58\U3055\U308C\U305F\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U3068\U4E00\U81F4\U3057\U306A\U304F\U306A\U3063\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1862 */
+"Mount / Unmount" = "\U30DE\U30A6\U30F3\U30C8\UFF0F\U30DE\U30A6\U30F3\U30C8\U89E3\U9664";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1879 */
+"Customize Toolbar" = "\U30C4\U30FC\U30EB\U30D0\U30FC\U3092\U30AB\U30B9\U30BF\U30DE\U30A4\U30BA";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1954 */
+"Preferences" = "\U74B0\U5883\U8A2D\U5B9A";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1962 */
+"Show volume and partition details" = "\U30DC\U30EA\U30E5\U30FC\U30E0\U3068\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306E\U8A73\U7D30\U3092\U8868\U793A";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1972 */
+"Confirm destructive operations" = "\U30C7\U30FC\U30BF\U3092\U5931\U3046\U64CD\U4F5C\U306E\U524D\U306B\U78BA\U8A8D";
+
+/* ./Sources/Controllers/DUMainWindowController.m:1986 */
+"Refresh interval (seconds)" = "\U66F4\U65B0\U9593\U9694\UFF08\U79D2\UFF09";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:131 */
+"Volume Scheme:" = "\U30DC\U30EA\U30E5\U30FC\U30E0\U306E\U65B9\U5F0F:";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:154, ./Sources/Controllers/DUInformationController.m:239 */
+"Size:" = "\U30B5\U30A4\U30BA:";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:167 */
+"Options..." = "\U30AA\U30D7\U30B7\U30E7\U30F3\U2026";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:169 */
+"Revert" = "\U5143\U306B\U623B\U3059";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:171, ./Sources/Controllers/DUPartitionViewController.m:1156 */
+"Apply" = "\U9069\U7528";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:391 */
+"Could not read the partition table." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:622 */
+"1 Partition" = "1\U3064\U306E\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:624 */
+"%lu Partitions" = "%lu\U500B\U306E\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:762, ./Sources/Controllers/DUPartitionViewController.m:939 */
+"Could not remove the partition." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U524A\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:794, ./Sources/Controllers/DUPartitionViewController.m:804 */
+"Not enough free space for another partition." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U8FFD\U52A0\U3059\U308B\U7A7A\U304D\U9818\U57DF\U304C\U8DB3\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:816, ./Sources/Controllers/DUPartitionViewController.m:920 */
+"Could not add a partition." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U8FFD\U52A0\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:878 */
+"Partition %lu" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3 %lu";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:908 */
+"No free space behind the last partition." = "\U6700\U5F8C\U306E\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306E\U5F8C\U308D\U306B\U7A7A\U304D\U9818\U57DF\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:968 */
+"Partition Table Scheme" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30C6\U30FC\U30D6\U30EB\U306E\U65B9\U5F0F";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1050 */
+"The selected scheme does not fit the current layout." = "\U9078\U629E\U3057\U305F\U65B9\U5F0F\U306F\U73FE\U5728\U306E\U30EC\U30A4\U30A2\U30A6\U30C8\U306B\U5408\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1110 */
+"Could not restore the saved layout." = "\U4FDD\U5B58\U3057\U305F\U30EC\U30A4\U30A2\U30A6\U30C8\U306B\U623B\U305B\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1129 */
+"The proposed layout is not valid." = "\U6307\U5B9A\U3057\U305F\U30EC\U30A4\U30A2\U30A6\U30C8\U306F\U6709\U52B9\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1141 */
+"Applying will destroy all data on the disk and create these partitions:\n\n" = "\U9069\U7528\U3059\U308B\U3068\U3001\U30C7\U30A3\U30B9\U30AF\U4E0A\U306E\U3059\U3079\U3066\U306E\U30C7\U30FC\U30BF\U304C\U6D88\U53BB\U3055\U308C\U3001\U6B21\U306E\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U304C\U4F5C\U6210\U3055\U308C\U307E\U3059:\n\n";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1153 */
+"Apply partition changes" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306E\U5909\U66F4\U3092\U9069\U7528";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1185 */
+"Could not describe the partitioning operation." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U64CD\U4F5C\U306E\U5185\U5BB9\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1193 */
+"Applying partition changes to %@..." = "%@\U306B\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306E\U5909\U66F4\U3092\U9069\U7528\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1203 */
+"The device is busy." = "\U30C7\U30D0\U30A4\U30B9\U306F\U4F7F\U7528\U4E2D\U3067\U3059\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1264 */
+"Partitioning completed successfully." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U5206\U5272\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUPartitionViewController.m:1267 */
+"Partitioning cancelled." = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U5206\U5272\U3092\U30AD\U30E3\U30F3\U30BB\U30EB\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DURestoreViewController.m:128 */
+"Drag a disk image here or click Choose..." = "\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8\U3092\U3053\U3053\U306B\U30C9\U30E9\U30C3\U30B0\U3059\U308B\U304B\U3001\U201C\U9078\U629E...\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U304F\U3060\U3055\U3044";
+
+/* ./Sources/Controllers/DURestoreViewController.m:139, ./Sources/Controllers/DURestoreViewController.m:148 */
+"Choose..." = "\U9078\U629E\U2026";
+
+/* ./Sources/Controllers/DURestoreViewController.m:142 */
+"Destination:" = "\U4FDD\U5B58\U5148:";
+
+/* ./Sources/Controllers/DURestoreViewController.m:145 */
+"Click Choose... to pick a disk" = "\U30C7\U30A3\U30B9\U30AF\U3092\U9078\U3076\U306B\U306F\U3001\U201C\U9078\U629E...\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U304F\U3060\U3055\U3044";
+
+/* ./Sources/Controllers/DURestoreViewController.m:154 */
+"Erase destination" = "\U4FDD\U5B58\U5148\U3092\U6D88\U53BB";
+
+/* ./Sources/Controllers/DURestoreViewController.m:160 */
+"Skip checksum" = "\U30C1\U30A7\U30C3\U30AF\U30B5\U30E0\U3092\U7701\U7565";
+
+/* ./Sources/Controllers/DURestoreViewController.m:398 */
+"Choose Restore Destination" = "\U5FA9\U5143\U5148\U3092\U9078\U629E";
+
+/* ./Sources/Controllers/DURestoreViewController.m:399 */
+"Choose Restore Source" = "\U5FA9\U5143\U5143\U3092\U9078\U629E";
+
+/* ./Sources/Controllers/DURestoreViewController.m:413 */
+"Select" = "\U9078\U629E";
+
+/* ./Sources/Controllers/DURestoreViewController.m:435 */
+"Image File..." = "\U30A4\U30E1\U30FC\U30B8\U30D5\U30A1\U30A4\U30EB\U2026";
+
+/* ./Sources/Controllers/DURestoreViewController.m:637 */
+"Restoring will overwrite all data on \"%@\". Continue?" = "\U5FA9\U5143\U3059\U308B\U3068\U201C%@\U201D\U306E\U3059\U3079\U3066\U306E\U30C7\U30FC\U30BF\U304C\U4E0A\U66F8\U304D\U3055\U308C\U307E\U3059\U3002\U7D9A\U3051\U307E\U3059\U304B\UFF1F";
+
+/* ./Sources/Controllers/DURestoreViewController.m:661 */
+"Restoring %@ to %@..." = "%@\U3092%@\U306B\U5FA9\U5143\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUDeviceBrowserController.m:464 */
+"Get Information" = "\U60C5\U5831\U3092\U898B\U308B";
+
+/* ./Sources/Controllers/DUDeviceBrowserController.m:469, ./Sources/Controllers/DUFirstAidViewController.m:326 */
+"Repair" = "\U4FEE\U5FA9";
+
+/* ./Sources/Controllers/DUInformationController.m:98, ./Sources/Controllers/DUInformationController.m:262, ./Sources/Controllers/DUInformationController.m:278 */
+"Device:" = "\U30C7\U30D0\U30A4\U30B9:";
+
+/* ./Sources/Controllers/DUInformationController.m:102 */
+"Connection:" = "\U63A5\U7D9A:";
+
+/* ./Sources/Controllers/DUInformationController.m:106 */
+"Connection Type:" = "\U63A5\U7D9A\U306E\U7A2E\U985E:";
+
+/* ./Sources/Controllers/DUInformationController.m:108 */
+"Internal" = "\U5185\U8535";
+
+/* ./Sources/Controllers/DUInformationController.m:109 */
+"External" = "\U5916\U90E8";
+
+/* ./Sources/Controllers/DUInformationController.m:112, ./Sources/Controllers/DUInformationController.m:186, ./Sources/Controllers/DUInformationController.m:297 */
+"Capacity:" = "\U5BB9\U91CF:";
+
+/* ./Sources/Controllers/DUInformationController.m:117 */
+"Partition Map Scheme:" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30DE\U30C3\U30D7\U65B9\U5F0F:";
+
+/* ./Sources/Controllers/DUInformationController.m:126 */
+"Read Status:" = "\U8AAD\U307F\U8FBC\U307F\U72B6\U6CC1:";
+
+/* ./Sources/Controllers/DUInformationController.m:127, ./Sources/Controllers/DUInformationController.m:133 */
+"Supported" = "\U5BFE\U5FDC";
+
+/* ./Sources/Controllers/DUInformationController.m:130 */
+"Write Status:" = "\U66F8\U304D\U8FBC\U307F\U72B6\U6CC1:";
+
+/* ./Sources/Controllers/DUInformationController.m:132 */
+"Read-only" = "\U8AAD\U307F\U51FA\U3057\U5C02\U7528";
+
+/* ./Sources/Controllers/DUInformationController.m:136 */
+"Health Status:" = "\U72B6\U614B:";
+
+/* ./Sources/Controllers/DUInformationController.m:140 */
+"SMART Status:" = "S.M.A.R.T.\U72B6\U6CC1:";
+
+/* ./Sources/Controllers/DUInformationController.m:162, ./Sources/Controllers/DUInformationController.m:173, ./Sources/Controllers/DUInformationController.m:293 */
+"Filesystem:" = "\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0:";
+
+/* ./Sources/Controllers/DUInformationController.m:168 */
+"Mount Point:" = "\U30DE\U30A6\U30F3\U30C8\U30DD\U30A4\U30F3\U30C8:";
+
+/* ./Sources/Controllers/DUInformationController.m:169 */
+"Not mounted" = "\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* ./Sources/Controllers/DUInformationController.m:180 */
+"Ownership:" = "\U6240\U6709\U6A29:";
+
+/* ./Sources/Controllers/DUInformationController.m:182 */
+"Enabled" = "\U5165";
+
+/* ./Sources/Controllers/DUInformationController.m:183 */
+"Disabled" = "\U5207";
+
+/* ./Sources/Controllers/DUInformationController.m:191 */
+"Available:" = "\U4F7F\U7528\U53EF\U80FD:";
+
+/* ./Sources/Controllers/DUInformationController.m:198, ./Sources/Controllers/DUInformationController.m:301 */
+"Used:" = "\U4F7F\U7528\U6E08\U307F:";
+
+/* ./Sources/Controllers/DUInformationController.m:205 */
+"Files:" = "\U30D5\U30A1\U30A4\U30EB:";
+
+/* ./Sources/Controllers/DUInformationController.m:212 */
+"Folders:" = "\U30D5\U30A9\U30EB\U30C0:";
+
+/* ./Sources/Controllers/DUInformationController.m:243 */
+"Compressed:" = "\U5727\U7E2E:";
+
+/* ./Sources/Controllers/DUInformationController.m:244, ./Sources/Controllers/DUInformationController.m:249, ./Sources/Controllers/DUInformationController.m:254, ./Sources/Controllers/DUInformationController.m:310, ./Sources/Controllers/DUInformationController.m:315 */
+"Yes" = "\U306F\U3044";
+
+/* ./Sources/Controllers/DUInformationController.m:245, ./Sources/Controllers/DUInformationController.m:250, ./Sources/Controllers/DUInformationController.m:255, ./Sources/Controllers/DUInformationController.m:311, ./Sources/Controllers/DUInformationController.m:316 */
+"No" = "\U3044\U3044\U3048";
+
+/* ./Sources/Controllers/DUInformationController.m:248 */
+"Encrypted:" = "\U6697\U53F7\U5316:";
+
+/* ./Sources/Controllers/DUInformationController.m:253 */
+"Mounted:" = "\U30DE\U30A6\U30F3\U30C8:";
+
+/* ./Sources/Controllers/DUInformationController.m:284, ./Sources/Controllers/DUInformationController.m:290 */
+"Media:" = "\U30E1\U30C7\U30A3\U30A2:";
+
+/* ./Sources/Controllers/DUInformationController.m:285 */
+"No media present" = "\U30E1\U30C7\U30A3\U30A2\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/Controllers/DUInformationController.m:305 */
+"Free:" = "\U7A7A\U304D:";
+
+/* ./Sources/Controllers/DUInformationController.m:309 */
+"Writable:" = "\U66F8\U304D\U8FBC\U307F\U53EF\U80FD:";
+
+/* ./Sources/Controllers/DUInformationController.m:314 */
+"Ejectable:" = "\U53D6\U308A\U51FA\U3057\U53EF\U80FD:";
+
+/* ./Sources/Controllers/DUInformationController.m:434 */
+"Partition Type:" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U306E\U7A2E\U985E:";
+
+/* ./Sources/Controllers/DUInformationController.m:438 */
+"Partition UUID:" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3UUID:";
+
+/* ./Sources/Controllers/DUInformationController.m:444 */
+"Partition Label:" = "\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U30E9\U30D9\U30EB:";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:71 */
+"If you are having problems with the selected volume, you can verify its structure and attempt to repair errors. Permission operations apply to system volumes only." = "\U9078\U629E\U3057\U305F\U30DC\U30EA\U30E5\U30FC\U30E0\U306B\U554F\U984C\U304C\U3042\U308B\U5834\U5408\U306F\U3001\U69CB\U9020\U3092\U691C\U8A3C\U3057\U3066\U30A8\U30E9\U30FC\U306E\U4FEE\U5FA9\U3092\U8A66\U307F\U308B\U3053\U3068\U304C\U3067\U304D\U307E\U3059\U3002\U30A2\U30AF\U30BB\U30B9\U6A29\U306E\U64CD\U4F5C\U306F\U30B7\U30B9\U30C6\U30E0\U30DC\U30EA\U30E5\U30FC\U30E0\U306B\U306E\U307F\U9069\U7528\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:80 */
+"Show details" = "\U8A73\U7D30\U3092\U8868\U793A";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:86 */
+"Clear History" = "\U5C65\U6B74\U3092\U6D88\U53BB";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:90 */
+"Verify Permissions" = "\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U691C\U8A3C";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:93 */
+"Repair Permissions" = "\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U4FEE\U5FA9";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:96 */
+"Verify Disk" = "\U30C7\U30A3\U30B9\U30AF\U3092\U691C\U8A3C";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:99, ./Sources/Controllers/DUFirstAidViewController.m:320 */
+"Repair Disk" = "\U30C7\U30A3\U30B9\U30AF\U3092\U4FEE\U5FA9";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:280 */
+"Repair Permissions is not available on this platform." = "\U3053\U306E\U30D7\U30E9\U30C3\U30C8\U30D5\U30A9\U30FC\U30E0\U3067\U306F\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U4FEE\U5FA9\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:293 */
+"Repair Permissions failed." = "\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U4FEE\U5FA9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:321 */
+"Repairing may change the contents of the selected volume. Continue?" = "\U4FEE\U5FA9\U3059\U308B\U3068\U3001\U9078\U629E\U3057\U305F\U30DC\U30EA\U30E5\U30FC\U30E0\U306E\U5185\U5BB9\U304C\U5909\U308F\U308B\U3053\U3068\U304C\U3042\U308A\U307E\U3059\U3002\U7D9A\U3051\U307E\U3059\U304B\UFF1F";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:333 */
+"Repairing volume..." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U4FEE\U5FA9\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:398 */
+"The operation could not be started." = "\U64CD\U4F5C\U3092\U958B\U59CB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:414 */
+"Operation completed successfully." = "\U64CD\U4F5C\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:418 */
+"Operation cancelled." = "\U64CD\U4F5C\U3092\U30AD\U30E3\U30F3\U30BB\U30EB\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:421 */
+"Operation failed." = "\U64CD\U4F5C\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/DUFirstAidViewController.m:422 */
+"See the operation details for more information." = "\U8A73\U3057\U304F\U306F\U64CD\U4F5C\U306E\U8A73\U7D30\U3092\U53C2\U7167\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/DUNewImageController.m:78, ./Sources/Controllers/DUNewImageController.m:294, ./Sources/Controllers/DUNewImageController.m:307, ./Sources/Controllers/DUNewImageController.m:394 */
+"New Disk Image" = "\U65B0\U898F\U30C7\U30A3\U30B9\U30AF\U30A4\U30E1\U30FC\U30B8";
+
+/* ./Sources/Controllers/DUNewImageController.m:159 */
+"Create" = "\U4F5C\U6210";
+
+/* ./Sources/Controllers/DUNewImageController.m:232, ./Sources/Controllers/DUNewImageController.m:239 */
+"disk" = "\U30C7\U30A3\U30B9\U30AF";
+
+/* ./Sources/Controllers/DUNewImageController.m:295 */
+"Please choose a source, a destination file and a format." = "\U30BD\U30FC\U30B9\U3001\U4FDD\U5B58\U5148\U30D5\U30A1\U30A4\U30EB\U3001\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/DUNewImageController.m:308 */
+"%@ already exists. Overwrite it?" = "%@\U306F\U3059\U3067\U306B\U3042\U308A\U307E\U3059\U3002\U4E0A\U66F8\U304D\U3057\U307E\U3059\U304B\UFF1F";
+
+/* ./Sources/Controllers/DUNewImageController.m:312 */
+"Overwrite" = "\U4E0A\U66F8\U304D";
+
+/* ./Sources/Controllers/DUNewImageController.m:365 */
+"Creating image of %@ to %@..." = "%@\U306E\U30A4\U30E1\U30FC\U30B8\U3092%@\U306B\U4F5C\U6210\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/DUNewImageController.m:392, ./Sources/Controllers/DUNewImageController.m:396 */
+"Image creation failed." = "\U30A4\U30E1\U30FC\U30B8\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Views/DUDiskMapView.m:297 */
+"This disk has no partitions. Choose a volume scheme to add some." = "\U3053\U306E\U30C7\U30A3\U30B9\U30AF\U306B\U306F\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U304C\U3042\U308A\U307E\U305B\U3093\U3002\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U3092\U8FFD\U52A0\U3059\U308B\U306B\U306F\U3001\U30DC\U30EA\U30E5\U30FC\U30E0\U306E\U65B9\U5F0F\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Views/DUDiskMapView.m:299 */
+"Select a disk to see its partitions." = "\U30C7\U30A3\U30B9\U30AF\U3092\U9078\U629E\U3059\U308B\U3068\U3001\U30D1\U30FC\U30C6\U30A3\U30B7\U30E7\U30F3\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/Services/DUAuthorizationManager.m:78 */
+"No privilege escalation tool available" = "\U6A29\U9650\U3092\U6607\U683C\U3059\U308B\U30C4\U30FC\U30EB\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/Services/DUAuthorizationManager.m:153 */
+"sudo could not be launched" = "sudo\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/Services/DUAuthorizationManager.m:161, ./Sources/Services/DUAuthorizationManager.m:226 */
+"Administrator authorization was refused" = "\U7BA1\U7406\U8005\U306E\U8A8D\U8A3C\U304C\U62D2\U5426\U3055\U308C\U307E\U3057\U305F";
+
+/* ./Sources/Services/DUStorageManager.m:149 */
+"This disk was ejected. Unplug it and plug it in again." = "\U3053\U306E\U30C7\U30A3\U30B9\U30AF\U306F\U53D6\U308A\U51FA\U3055\U308C\U3066\U3044\U307E\U3059\U3002\U629C\U3044\U3066\U304B\U3089\U3082\U3046\U4E00\U5EA6\U63A5\U7D9A\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Services/DUStorageManager.m:159 */
+"The disk did not come back after it was started." = "\U30C7\U30A3\U30B9\U30AF\U3092\U8D77\U52D5\U3057\U307E\U3057\U305F\U304C\U3001\U8A8D\U8B58\U3055\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Services/DUStorageManager.m:325 */
+"Discovery failed" = "\U691C\U51FA\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* ./Sources/Services/DUStorageManager.m:754 */
+"This backend cannot convert " = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U5909\U63DB\U3067\U304D\U307E\U305B\U3093: ";
+
+/* ./Sources/Services/DUStorageManager.m:788 */
+"This backend cannot resize " = "\U3053\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U3067\U306F\U30B5\U30A4\U30BA\U5909\U66F4\U3067\U304D\U307E\U305B\U3093: ";
+
+/* ./Sources/Services/DUImageService.m:34 */
+"Cannot create %@" = "%@\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/Services/DUImageService.m:45 */
+"Cannot open %@ for writing" = "%@\U3092\U66F8\U304D\U8FBC\U307F\U7528\U306B\U958B\U3051\U307E\U305B\U3093";
+
+/* ./Sources/Services/DUImageService.m:56 */
+"Truncate failed" = "\U30B5\U30A4\U30BA\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
