@@ -12,14 +12,17 @@
 #import "BSDBackend.h"
 #import <AppKit/AppKit.h>
 #include <sys/types.h>
-#include <sys/sysctl.h>
 #include <unistd.h>
+#if defined(__FreeBSD__) || defined(__DragonFly__)
+#include <sys/sysctl.h>
+#endif
 
 /* NextBSD configures interfaces with its own IPConfiguration (ipconfigd),
    which keeps every interface it sees administratively up: whether an
    interface is "on" is its configuration method there, not the UP flag. */
 static BOOL BSDBackendUsesIPConfiguration(void)
 {
+#if defined(__FreeBSD__) || defined(__DragonFly__)
     static int answer = -1;
     if (answer < 0) {
         char ostype[64] = {0};
@@ -29,6 +32,11 @@ static BOOL BSDBackendUsesIPConfiguration(void)
                   && access("/usr/sbin/ipconfig", X_OK) == 0) ? 1 : 0;
     }
     return answer == 1;
+#else
+    /* This file is built everywhere; only a FreeBSD-family kernel can be
+       NextBSD (and Linux libcs no longer ship <sys/sysctl.h>). */
+    return NO;
+#endif
 }
 
 /* Known Ethernet driver prefixes on FreeBSD */
