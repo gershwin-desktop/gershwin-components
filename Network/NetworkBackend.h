@@ -40,6 +40,11 @@ typedef NS_ENUM(NSInteger, NetworkConnectionState) {
     NetworkConnectionStateUnavailable
 };
 
+// In the userInfo of an error passed to networkBackend:didEncounterError:,
+// an NSNumber YES when the user cancelled the password dialog: nothing
+// failed, so there is nothing to report.
+#define NetworkBackendCancelledKey @"NetworkBackendCancelled"
+
 // IP configuration methods
 typedef NS_ENUM(NSInteger, IPConfigMethod) {
     IPConfigMethodDHCP = 0,

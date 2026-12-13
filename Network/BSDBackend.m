@@ -314,7 +314,14 @@ static NSArray *ethernetPrefixes(void)
             NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper stdout: %@", outStr);
         }
 
-        if (status != 0) {
+        if (status != 0 && errStr
+            && [errStr rangeOfString:@"sudo: no password was provided"].location != NSNotFound) {
+            /* sudo -A says so when the askpass dialog was cancelled. */
+            NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper: password dialog cancelled");
+            [self performSelectorOnMainThread:@selector(reportCancel)
+                                   withObject:nil
+                                waitUntilDone:NO];
+        } else if (status != 0) {
             NSString *msg = (errStr && [errStr length] > 0) ? errStr :
                 NSLocalizedString(@"Operation failed", @"Helper error");
             NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper failed: %@", msg);
@@ -340,6 +347,16 @@ static NSArray *ethernetPrefixes(void)
                                            userInfo:@{NSLocalizedDescriptionKey: message}];
             [delegate networkBackend:self didEncounterError:err];
         }
+    }
+}
+
+- (void)reportCancel
+{
+    if (delegate && [delegate respondsToSelector:
+                     @selector(networkBackend:didEncounterError:)]) {
+        NSError *err = [NSError errorWithDomain:@"BSDBackendError" code:3
+                                       userInfo:@{NetworkBackendCancelledKey: @YES}];
+        [delegate networkBackend:self didEncounterError:err];
     }
 }
 
