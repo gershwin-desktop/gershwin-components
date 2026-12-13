@@ -69,28 +69,28 @@
   NSMenuItem *appMenuItem = [[NSMenuItem alloc] initWithTitle:appName action:nil keyEquivalent:@""];
   [mainMenu addItem:appMenuItem];
   NSMenu *appMenu = [[NSMenu alloc] initWithTitle:appName];
-  [appMenu addItemWithTitle:@"About Software Update" action:@selector(showAbout:) keyEquivalent:@""];
+  [appMenu addItemWithTitle:NSLocalizedString(@"About Software Update", nil) action:@selector(showAbout:) keyEquivalent:@""];
   [appMenu addItem:[NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle:@"Hide Software Update" action:@selector(hide:) keyEquivalent:@"h"];
-  [appMenu addItemWithTitle:@"Hide Others" action:@selector(hideOtherApplications:) keyEquivalent:@""];
-  [appMenu addItemWithTitle:@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
+  [appMenu addItemWithTitle:NSLocalizedString(@"Hide Software Update", nil) action:@selector(hide:) keyEquivalent:@"h"];
+  [appMenu addItemWithTitle:NSLocalizedString(@"Hide Others", nil) action:@selector(hideOtherApplications:) keyEquivalent:@""];
+  [appMenu addItemWithTitle:NSLocalizedString(@"Show All", nil) action:@selector(unhideAllApplications:) keyEquivalent:@""];
   [appMenu addItem:[NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle:@"Quit Software Update" action:@selector(terminate:) keyEquivalent:@"q"];
+  [appMenu addItemWithTitle:NSLocalizedString(@"Quit Software Update", nil) action:@selector(terminate:) keyEquivalent:@"q"];
   [appMenuItem setSubmenu:appMenu];
 
-  NSMenuItem *fileMenuItem = [[NSMenuItem alloc] initWithTitle:@"File" action:nil keyEquivalent:@""];
+  NSMenuItem *fileMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"File", nil) action:nil keyEquivalent:@""];
   [mainMenu addItem:fileMenuItem];
-  NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:@"File"];
-  [fileMenu addItemWithTitle:@"Check Now" action:@selector(checkNow:) keyEquivalent:@"r"];
+  NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"File", nil)];
+  [fileMenu addItemWithTitle:NSLocalizedString(@"Check Now", nil) action:@selector(checkNow:) keyEquivalent:@"r"];
   [fileMenuItem setSubmenu:fileMenu];
 
-  NSMenuItem *windowMenuItem = [[NSMenuItem alloc] initWithTitle:@"Window" action:nil keyEquivalent:@""];
+  NSMenuItem *windowMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Window", nil) action:nil keyEquivalent:@""];
   [mainMenu addItem:windowMenuItem];
-  NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
-  [windowMenu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
-  [windowMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
+  NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Window", nil)];
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Minimize", nil) action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Zoom", nil) action:@selector(performZoom:) keyEquivalent:@""];
   [windowMenu addItem:[NSMenuItem separatorItem]];
-  _showLogMenuItem = (NSMenuItem *)[windowMenu addItemWithTitle:@"Show Log" action:@selector(toggleLog:) keyEquivalent:@"l"];
+  _showLogMenuItem = (NSMenuItem *)[windowMenu addItemWithTitle:NSLocalizedString(@"Show Log", nil) action:@selector(toggleLog:) keyEquivalent:@"l"];
   [windowMenuItem setSubmenu:windowMenu];
   [NSApp setWindowsMenu:windowMenu];
 
@@ -107,10 +107,10 @@
   NSWindow *logWindow = [_logController window];
   if ([logWindow isVisible]) {
     [logWindow orderOut:nil];
-    [_showLogMenuItem setTitle:@"Show Log"];
+    [_showLogMenuItem setTitle:NSLocalizedString(@"Show Log", nil)];
   } else {
     [logWindow makeKeyAndOrderFront:nil];
-    [_showLogMenuItem setTitle:@"Hide Log"];
+    [_showLogMenuItem setTitle:NSLocalizedString(@"Hide Log", nil)];
   }
 }
 
@@ -155,10 +155,10 @@
 - (void)explainThatUpdateIsRunning
 {
   NSAlert *alert = [[NSAlert alloc] init];
-  [alert setMessageText:_updateIsRebuild ? @"A rebuild is in progress." : @"An update is in progress."];
+  [alert setMessageText:_updateIsRebuild ? NSLocalizedString(@"A rebuild is in progress.", nil) : NSLocalizedString(@"An update is in progress.", nil)];
   [alert setInformativeText:_updateWasStopped
-    ? @"It is being stopped and rolled back. Software Update can be closed once that is done."
-    : @"Quitting now could leave your system half updated. Click Stop to cancel it cleanly first."];
+    ? NSLocalizedString(@"It is being stopped and rolled back. Software Update can be closed once that is done.", nil)
+    : NSLocalizedString(@"Quitting now could leave your system half updated. Click Stop to cancel it cleanly first.", nil)];
   [alert addButtonWithTitle:@"OK"];
   [alert runModal];
 }
@@ -172,7 +172,7 @@
   NSArray<SWRepository *> *repositories = [SWRepositoryList repositoriesFromCSVAtPath:csvPath error:&error];
   if (!repositories) {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"Software Update can't read the repository list."];
+    [alert setMessageText:NSLocalizedString(@"Software Update can't read the repository list.", nil)];
     [alert setInformativeText:[error localizedDescription] ?: @""];
     [alert runModal];
     [NSApp terminate:nil];
@@ -281,11 +281,11 @@
     NSString *localFailure = [_checker localFailureReason];
     NSAlert *alert = [[NSAlert alloc] init];
     if (localFailure) {
-      [alert setMessageText:@"Software Update needs administrator permission."];
+      [alert setMessageText:NSLocalizedString(@"Software Update needs administrator permission.", nil)];
       [alert setInformativeText:localFailure];
     } else {
-      [alert setMessageText:@"Software Update can't reach GitHub."];
-      [alert setInformativeText:@"Check your network connection and try again."];
+      [alert setMessageText:NSLocalizedString(@"Software Update can't reach GitHub.", nil)];
+      [alert setInformativeText:NSLocalizedString(@"Check your network connection and try again.", nil)];
     }
     [alert runModal];
     [NSApp terminate:nil];
@@ -310,15 +310,15 @@
     NSMutableString *detail = [NSMutableString string];
     for (SWRepository *repo in unchecked) {
       [detail appendFormat:@"%@: %@\n", [repo name],
-        [repo unreachableReason] ?: @"couldn't be checked"];
+        [repo unreachableReason] ?: NSLocalizedString(@"couldn't be checked", nil)];
     }
     NSAlert *alert = [[NSAlert alloc] init];
     [alert setMessageText:[NSString stringWithFormat:
-      @"%lu %@ could not be checked.",
-      (unsigned long)[unchecked count], [unchecked count] == 1 ? @"repository" : @"repositories"]];
+      NSLocalizedString(@"%lu %@ could not be checked.", nil),
+      (unsigned long)[unchecked count], [unchecked count] == 1 ? NSLocalizedString(@"repository", nil) : NSLocalizedString(@"repositories", nil)]];
     [alert setInformativeText:[NSString stringWithFormat:
-      @"Software Update does not know whether these have updates, so it cannot tell you that "
-       @"your software is up to date:\n%@", detail]];
+      NSLocalizedString(@"Software Update does not know whether these have updates, so it cannot tell you that "
+       @"your software is up to date:\n%@", nil), detail]];
     [alert addButtonWithTitle:@"OK"];
     [alert runModal];
     [NSApp terminate:nil];
@@ -337,15 +337,15 @@
     // that failed part-way, or after a library was rebuilt by hand.
     NSAlert *alert = [[NSAlert alloc] init];
     [alert setIcon:[NSImage imageNamed:@"SoftwareUpdate"]];
-    [alert setMessageText:@"Your software is up to date."];
+    [alert setMessageText:NSLocalizedString(@"Your software is up to date.", nil)];
     [alert setInformativeText:
-      @"You can still rebuild the installed software from its sources and install it again."];
+      NSLocalizedString(@"You can still rebuild the installed software from its sources and install it again.", nil)];
     // OK first, so it is the default button and the one Return activates.
     // Rebuild recompiles and reinstalls every repository, which is a long job
     // to start by accident: someone who taps Return on a dialog that says
     // everything is fine means "fine, close it", not "rebuild the desktop".
     [alert addButtonWithTitle:@"OK"];
-    [alert addButtonWithTitle:@"Rebuild"];
+    [alert addButtonWithTitle:NSLocalizedString(@"Rebuild", nil)];
     if ([alert runModal] == NSAlertSecondButtonReturn) {
       [self startRebuildForRepositories:all];
       return;
@@ -489,7 +489,7 @@
   if (systemPackages) {
     SWProgressPhase *systemPhase = [[SWProgressPhase alloc] init];
     [systemPhase setIdentifier:SWSystemPackagesPhaseIdentifier];
-    [systemPhase setTitle:[NSString stringWithFormat:@"Update %@", SWNextBSDRepositoryName]];
+    [systemPhase setTitle:[NSString stringWithFormat:NSLocalizedString(@"Update %@", nil), SWNextBSDRepositoryName]];
     SWProgressItem *item = [[SWProgressItem alloc] init];
     [item setTitle:SWNextBSDRepositoryName];
     [[systemPhase items] addObject:item];
@@ -498,18 +498,18 @@
   if (hasDeveloperPhase) {
     SWProgressPhase *developerPhase = [[SWProgressPhase alloc] init];
     [developerPhase setIdentifier:@"developer"];
-    [developerPhase setTitle:@"Update gershwin-developer"];
+    [developerPhase setTitle:NSLocalizedString(@"Update gershwin-developer", nil)];
     [phases addObject:developerPhase];
   }
   if (hasGitPhases) {
     SWProgressPhase *prereqsPhase = [[SWProgressPhase alloc] init];
     [prereqsPhase setIdentifier:@"prereqs"];
-    [prereqsPhase setTitle:@"Install prerequisites"];
+    [prereqsPhase setTitle:NSLocalizedString(@"Install prerequisites", nil)];
     [phases addObject:prereqsPhase];
 
     SWProgressPhase *reposPhase = [[SWProgressPhase alloc] init];
     [reposPhase setIdentifier:@"repos"];
-    [reposPhase setTitle:rebuild ? @"Rebuild repositories" : @"Update repositories"];
+    [reposPhase setTitle:rebuild ? NSLocalizedString(@"Rebuild repositories", nil) : NSLocalizedString(@"Update repositories", nil)];
     for (SWRepository *repo in phase3Repos) {
       SWProgressItem *item = [[SWProgressItem alloc] init];
       [item setTitle:[repo name]];
@@ -536,7 +536,7 @@
   }
   [_progressWindow setPhases:phases];
   [_progressWindow setOverallProgress:0.0];
-  [_progressWindow setStatusText:@"Starting…"];
+  [_progressWindow setStatusText:NSLocalizedString(@"Starting…", nil)];
   [[_mainWindow window] orderOut:nil];
   [[_progressWindow window] makeKeyAndOrderFront:nil];
 
@@ -587,8 +587,8 @@
     [[_progressWindow window] orderOut:nil];
     NSAlert *alert = [[NSAlert alloc] init];
     [alert setMessageText:_updateIsRebuild
-      ? @"Software Update could not start the rebuild."
-      : @"Software Update could not start the privileged update."];
+      ? NSLocalizedString(@"Software Update could not start the rebuild.", nil)
+      : NSLocalizedString(@"Software Update could not start the privileged update.", nil)];
     [alert setInformativeText:[exception reason] ?: @""];
     [alert runModal];
     [self leavePrivilegedRun];
@@ -664,10 +664,10 @@
     _updateCurrentPhase = [line substringFromIndex:6];
     NSString *headline =
       [_updateCurrentPhase isEqualToString:SWSystemPackagesPhaseIdentifier]
-        ? [NSString stringWithFormat:@"Updating %@…", SWNextBSDRepositoryName] :
-      [_updateCurrentPhase isEqualToString:@"developer"] ? @"Updating gershwin-developer…" :
-      [_updateCurrentPhase isEqualToString:@"prereqs"] ? @"Installing prerequisites…" :
-      (_updateIsRebuild ? @"Rebuilding repositories…" : @"Applying updates…");
+        ? [NSString stringWithFormat:NSLocalizedString(@"Updating %@…", nil), SWNextBSDRepositoryName] :
+      [_updateCurrentPhase isEqualToString:@"developer"] ? NSLocalizedString(@"Updating gershwin-developer…", nil) :
+      [_updateCurrentPhase isEqualToString:@"prereqs"] ? NSLocalizedString(@"Installing prerequisites…", nil) :
+      (_updateIsRebuild ? NSLocalizedString(@"Rebuilding repositories…", nil) : NSLocalizedString(@"Applying updates…", nil));
     [_progressWindow beginPhaseWithIdentifier:_updateCurrentPhase headline:headline];
 
   } else if ([line hasPrefix:@"PREREQ_MISSING:"]) {
@@ -681,9 +681,9 @@
       [[prereqsPhase items] addObject:item];
     }
     [_progressWindow setStatusText:[names count] > 0
-      ? [NSString stringWithFormat:@"%lu package%@ to install", (unsigned long)[names count],
+      ? [NSString stringWithFormat:NSLocalizedString(@"%lu package%@ to install", nil), (unsigned long)[names count],
           [names count] == 1 ? @"" : @"s"]
-      : @"No missing packages"];
+      : NSLocalizedString(@"No missing packages", nil)];
 
   } else if ([line hasPrefix:@"PREREQ_PROGRESS:"]) {
     NSArray *parts = [[line substringFromIndex:17] componentsSeparatedByString:@":"];
@@ -691,7 +691,7 @@
       NSUInteger idx = (NSUInteger)[parts[1] integerValue];
       _updateCurrentItemIndex = idx - 1;
       [_progressWindow beginItemAtIndex:idx - 1 inPhaseWithIdentifier:@"prereqs" trailingText:@""];
-      [_progressWindow setStatusText:[NSString stringWithFormat:@"Installing %@ (package %@ of %@)",
+      [_progressWindow setStatusText:[NSString stringWithFormat:NSLocalizedString(@"Installing %@ (package %@ of %@)", nil),
         parts[0], parts[1], parts[2]]];
     }
 
@@ -708,8 +708,8 @@
       _updateCurrentPhaseId = phaseId;
       [_progressWindow beginItemAtIndex:idx - 1 inPhaseWithIdentifier:phaseId trailingText:@""];
       [_progressWindow setStatusText:[phaseId isEqualToString:SWSystemPackagesPhaseIdentifier]
-        ? [NSString stringWithFormat:@"Upgrading %@ packages", parts[0]]
-        : [NSString stringWithFormat:@"Checking out %@ (repository %@ of %@)",
+        ? [NSString stringWithFormat:NSLocalizedString(@"Upgrading %@ packages", nil), parts[0]]
+        : [NSString stringWithFormat:NSLocalizedString(@"Checking out %@ (repository %@ of %@)", nil),
             parts[0], parts[1], parts[2]]];
     }
 
@@ -774,7 +774,7 @@
   _updateFatalOccurred = YES;
   if ([reason hasPrefix:@"PREREQ:"]) {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"A required package could not be installed."];
+    [alert setMessageText:NSLocalizedString(@"A required package could not be installed.", nil)];
     [alert setInformativeText:[reason substringFromIndex:7]];
     [alert addButtonWithTitle:@"OK"];
     _updateFatalAlertShown = YES;
@@ -783,10 +783,10 @@
     // Said here rather than only in the completion row, because what did
     // not happen matters as much: no repository was touched.
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:[NSString stringWithFormat:@"%@ could not be updated.", SWNextBSDRepositoryName]];
+    [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"%@ could not be updated.", nil), SWNextBSDRepositoryName]];
     [alert setInformativeText:[NSString stringWithFormat:
-      @"%@ No repositories were updated, so that nothing is built on a partly upgraded system. "
-       @"The log shows what pkg reported.", [reason substringFromIndex:7]]];
+      NSLocalizedString(@"%@ No repositories were updated, so that nothing is built on a partly upgraded system. "
+       @"The log shows what pkg reported.", nil), [reason substringFromIndex:7]]];
     [alert addButtonWithTitle:@"OK"];
     _updateFatalAlertShown = YES;
     [alert runModal];
@@ -795,7 +795,7 @@
     // alert that would normally follow is not wanted - this one says what
     // actually happened and what to do about it.
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"Software Update is already running."];
+    [alert setMessageText:NSLocalizedString(@"Software Update is already running.", nil)];
     [alert setInformativeText:[reason substringFromIndex:8]];
     [alert addButtonWithTitle:@"OK"];
     _updateFatalAlertShown = YES;
@@ -828,18 +828,18 @@
   if (_updateWasStopped || completelyErroredOut) {
     if (_updateWasStopped) {
       NSAlert *alert = [[NSAlert alloc] init];
-      [alert setMessageText:_updateIsRebuild ? @"Rebuild stopped." : @"Update stopped."];
+      [alert setMessageText:_updateIsRebuild ? NSLocalizedString(@"Rebuild stopped.", nil) : NSLocalizedString(@"Update stopped.", nil)];
       [alert setInformativeText:[_updateResultRows count] > 0
         ? (_updateIsRebuild
-            ? @"Repositories already rebuilt stay installed."
-            : @"Repositories already finished stay updated.")
-        : @"No repositories were changed."];
+            ? NSLocalizedString(@"Repositories already rebuilt stay installed.", nil)
+            : NSLocalizedString(@"Repositories already finished stay updated.", nil))
+        : NSLocalizedString(@"No repositories were changed.", nil)];
       [alert runModal];
     } else if (!_updateFatalAlertShown) {
       NSAlert *alert = [[NSAlert alloc] init];
       [alert setMessageText:_updateIsRebuild
-        ? @"Software Update could not complete the rebuild."
-        : @"Software Update could not complete the update."];
+        ? NSLocalizedString(@"Software Update could not complete the rebuild.", nil)
+        : NSLocalizedString(@"Software Update could not complete the update.", nil)];
       [alert addButtonWithTitle:@"OK"];
       [alert runModal];
     }
@@ -869,16 +869,16 @@
   if (_updateIsRebuild) {
     // Nothing is being checked out or stashed, so there is no rollback to
     // promise - only the repository mid-build is left half-written.
-    [alert setMessageText:@"Stop rebuilding?"];
+    [alert setMessageText:NSLocalizedString(@"Stop rebuilding?", nil)];
     [alert setInformativeText:
-      @"The repository currently being built will be left as it is. Repositories already rebuilt stay installed."];
+      NSLocalizedString(@"The repository currently being built will be left as it is. Repositories already rebuilt stay installed.", nil)];
   } else {
-    [alert setMessageText:@"Stop updating?"];
+    [alert setMessageText:NSLocalizedString(@"Stop updating?", nil)];
     [alert setInformativeText:
-      @"The repository currently being updated will be rolled back. Repositories already finished stay updated."];
+      NSLocalizedString(@"The repository currently being updated will be rolled back. Repositories already finished stay updated.", nil)];
   }
-  [alert addButtonWithTitle:@"Stop"];
-  [alert addButtonWithTitle:@"Continue"];
+  [alert addButtonWithTitle:NSLocalizedString(@"Stop", nil)];
+  [alert addButtonWithTitle:NSLocalizedString(@"Continue", nil)];
   if ([alert runModal] == NSAlertFirstButtonReturn) {
     _updateWasStopped = YES;
     [_updateTask terminate];
@@ -939,8 +939,8 @@
   }
 
   NSAlert *alert = [[NSAlert alloc] init];
-  [alert setMessageText:@"Software Update could not restart your computer."];
-  [alert setInformativeText:@"Restart it yourself to finish updating."];
+  [alert setMessageText:NSLocalizedString(@"Software Update could not restart your computer.", nil)];
+  [alert setInformativeText:NSLocalizedString(@"Restart it yourself to finish updating.", nil)];
   [alert runModal];
   [NSApp terminate:nil];
 }

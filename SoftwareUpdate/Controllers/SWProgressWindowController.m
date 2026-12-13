@@ -116,7 +116,7 @@ static const float kIconSmall = 16.0;
                                                       defer:NO];
   self = [super initWithWindow:window];
   if (self) {
-    [window setTitle:@"Software Update"];
+    [window setTitle:NSLocalizedString(@"Software Update", nil)];
     [window center];
     [window setReleasedWhenClosed:NO];
     [window setDelegate:self];
@@ -134,7 +134,7 @@ static const float kIconSmall = 16.0;
   _headlineField = [[NSTextField alloc] initWithFrame:
     NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, kCollapsedHeight - METRICS_CONTENT_TOP_MARGIN - 20.0,
                contentRight - METRICS_CONTENT_SIDE_MARGIN, 20.0)];
-  [_headlineField setStringValue:@"Updating…"];
+  [_headlineField setStringValue:NSLocalizedString(@"Updating…", nil)];
   [_headlineField setFont:METRICS_FONT_SYSTEM_BOLD_13];
   [_headlineField setBezeled:NO];
   [_headlineField setDrawsBackground:NO];
@@ -197,7 +197,7 @@ static const float kIconSmall = 16.0;
     NSMakeRect(NSMaxX([_detailsButton frame]) + METRICS_SPACE_8, detailsRowY,
                100.0, kDetailsRowHeight)];
   [detailsLabel setDisclosureButton:_detailsButton];
-  [detailsLabel setStringValue:@"Details"];
+  [detailsLabel setStringValue:NSLocalizedString(@"Details", nil)];
   [detailsLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
   [detailsLabel setBezeled:NO];
   [detailsLabel setDrawsBackground:NO];
@@ -209,7 +209,7 @@ static const float kIconSmall = 16.0;
   _stopButton = [[NSButton alloc] initWithFrame:
     NSMakeRect(contentRight - METRICS_BUTTON_MIN_WIDTH, METRICS_CONTENT_BOTTOM_MARGIN,
                METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-  [_stopButton setTitle:@"Stop"];
+  [_stopButton setTitle:NSLocalizedString(@"Stop", nil)];
   [_stopButton setTarget:self];
   [_stopButton setAction:@selector(stopClicked:)];
   [content addSubview:_stopButton];

@@ -81,6 +81,9 @@ SUDO := $(shell if [ "$$(id -u)" = "0" ]; then echo ""; \
 # Included before the install:: and after-install:: rules below: the first
 # rule make reads becomes the default goal, so with those first a plain gmake
 # installed over /System instead of building.
+SoftwareUpdate_LANGUAGES = English Japanese
+SoftwareUpdate_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 # Where a build from before SoftwareUpdate_INSTALL_DIR pinned this app to
