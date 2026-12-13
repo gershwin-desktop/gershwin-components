@@ -33,7 +33,7 @@
 
 - (NSMenu *)menu
 {
-    NSMenu *m = [[NSMenu alloc] initWithTitle:@"Clock"];
+    NSMenu *m = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Clock", nil)];
 
     _dateItem = [[NSMenuItem alloc] initWithTitle:[_dateFormatter stringFromDate:[NSDate date]]
                                            action:nil keyEquivalent:@""];

@@ -1,0 +1,294 @@
+/* ./AppMenuWidget.m:1205, ./ActionSearch.m:641 */
+"Search..." = "Search...";
+
+/* ./AppMenuWidget.m:1213, ./AppMenuWidget.m:1220, ./AppMenuWidget.m:1876 */
+"System Preferences" = "System Preferences";
+
+/* ./AppMenuWidget.m:1228, ./AppMenuWidget.m:2391 */
+"Force Quit..." = "Force Quit...";
+
+/* ./AppMenuWidget.m:1238 */
+"Restart..." = "Restart...";
+
+/* ./AppMenuWidget.m:1244 */
+"Shut Down..." = "Shut Down...";
+
+/* ./AppMenuWidget.m:1250 */
+"Log Out..." = "Log Out...";
+
+/* ./AppMenuWidget.m:1878, ./AppMenuWidget.m:1912, ./AppMenuWidget.m:1933 */
+"Applications" = "Applications";
+
+/* ./AppMenuWidget.m:1924 */
+"No applications found" = "No applications found";
+
+/* ./AppMenuWidget.m:2449 */
+"Reading..." = "Reading...";
+
+/* ./AppMenuWidget.m:2493 */
+"No Items" = "No Items";
+
+/* ./AppMenuWidget.m:2759 */
+"No preference panes found" = "No preference panes found";
+
+/* ./AppMenuWidget.m:2865, ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:456, ./ForceQuitPanel.m:469, ./MenuController.m:1136, ./SystemActions.m:414 */
+"Cancel" = "Cancel";
+
+/* ./AppMenuWidget.m:2882, ./SystemActions.m:404 */
+"Restart" = "Restart";
+
+/* ./AppMenuWidget.m:2883 */
+"Are you sure you want to quit\nall applications and restart now?" = "Are you sure you want to quit\nall applications and restart now?";
+
+/* ./AppMenuWidget.m:2890, ./MenuController.m:1112, ./SystemActions.m:405 */
+"Shut Down" = "Shut Down";
+
+/* ./AppMenuWidget.m:2891, ./MenuController.m:1113 */
+"Are you sure you want to quit\nall applications and shut down now?" = "Are you sure you want to quit\nall applications and shut down now?";
+
+/* ./AppMenuWidget.m:2898, ./SystemActions.m:403 */
+"Log Out" = "Log Out";
+
+/* ./AppMenuWidget.m:2899 */
+"Are you sure you want to quit\nall applications and log out now?" = "Are you sure you want to quit\nall applications and log out now?";
+
+/* Keyboard extra: title when no layout is saved - ./MenuExtras/KeyboardExtra/KeyboardExtra.m:109, ./MenuExtras/KeyboardExtra/KeyboardExtra.m:128 */
+"Keyboard" = "Keyboard";
+
+/* Keyboard extra: opens the Keyboard preferences - ./MenuExtras/KeyboardExtra/KeyboardExtra.m:146 */
+"Open Keyboard Preferences..." = "Open Keyboard Preferences...";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:398 */
+"Build Monitor Repositories" = "Build Monitor Repositories";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:407 */
+"Repositories to watch, one owner/name per line:" = "Repositories to watch, one owner/name per line:";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:436 */
+"Access Token (needed only for private repositories):" = "Access Token (needed only for private repositories):";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:448 */
+"Save" = "Save";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:618 */
+"No Repositories Watched" = "No Repositories Watched";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:624, ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:672 */
+"Choose Repositories..." = "Choose Repositories...";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:633 */
+"Some Repositories Could Not Be Checked" = "Some Repositories Could Not Be Checked";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:666 */
+"Refresh Now" = "Refresh Now";
+
+/* ./MenuExtras/ClockExtra/ClockExtra.m:36 */
+"Clock" = "Clock";
+
+/* Clock extra: world clock submenu title; Clock extra: world clock menu item - ./MenuExtras/ClockExtra/ClockExtra.m:56, ./MenuExtras/ClockExtra/ClockExtra.m:65 */
+"World Clock" = "World Clock";
+
+/* ./MenuExtras/BrightnessExtra/BrightnessExtra.m:75 */
+"Brightness" = "Brightness";
+
+/* ./MenuExtras/BrightnessExtra/BrightnessExtra.m:78, ./MenuExtras/BrightnessExtra/BrightnessExtra.m:177 */
+"Brightness %d%%" = "Brightness %d%%";
+
+/* ./MenuExtras/BrightnessExtra/BrightnessExtra.m:87 */
+"Increase" = "Increase";
+
+/* ./MenuExtras/BrightnessExtra/BrightnessExtra.m:93 */
+"Decrease" = "Decrease";
+
+/* ./MenuExtras/BrightnessExtra/BrightnessExtra.m:101, ./MenuExtras/BatteryExtra/BatteryExtra.m:471, ./MenuExtras/SoundExtra/SoundExtra.m:134, ./MenuExtras/WLANExtra/WLANExtra.m:432 */
+"Preferences" = "Preferences";
+
+/* ./MenuExtras/BatteryExtra/BatteryExtra.m:376 */
+"%d min" = "%d min";
+
+/* ./MenuExtras/BatteryExtra/BatteryExtra.m:432 */
+"Battery" = "Battery";
+
+/* ./MenuExtras/BatteryExtra/BatteryExtra.m:442 */
+"Source: %@" = "Source: %@";
+
+/* ./MenuExtras/BatteryExtra/BatteryExtra.m:450 */
+"%@ until full" = "%@ until full";
+
+/* ./MenuExtras/BatteryExtra/BatteryExtra.m:451 */
+"%@ remaining" = "%@ remaining";
+
+/* Battery extra: one-shot lid inhibit menu item - ./MenuExtras/BatteryExtra/BatteryExtra.m:500 */
+"Stay awake at lid close" = "Stay awake at lid close";
+
+/* Battery extra: lid inhibit failure alert title - ./MenuExtras/BatteryExtra/BatteryExtra.m:535 */
+"Could Not Stay Awake" = "Could Not Stay Awake";
+
+/* Battery extra: CPU governor submenu title; Battery extra: CPU governor menu item - ./MenuExtras/BatteryExtra/BatteryExtra.m:565, ./MenuExtras/BatteryExtra/BatteryExtra.m:581 */
+"Power Mode" = "Power Mode";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:67, ./MenuExtras/SoundExtra/SoundExtra.m:102, ./MenuExtras/SoundExtra/SoundExtra.m:222 */
+"Volume %d%%" = "Volume %d%%";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:86, ./MenuExtras/SoundExtra/SoundExtra.m:100 */
+"Sound" = "Sound";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:87 */
+"Sound: Unavailable" = "Sound: Unavailable";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:111 */
+"Mute" = "Mute";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:118 */
+"Volume Up" = "Volume Up";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:125 */
+"Volume Down" = "Volume Down";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:198 */
+"Notifications" = "Notifications";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:201 */
+"Notifications Are Not Shown" = "Notifications Are Not Shown";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:206 */
+"Do Not Disturb" = "Do Not Disturb";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:213 */
+"Hide Automatically" = "Hide Automatically";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:223 */
+"No Recent Notifications" = "No Recent Notifications";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:238 */
+"Clear History" = "Clear History";
+
+/* ./MenuExtras/RAMExtra/RAMExtra.m:52 */
+"RAM: %.0f%%" = "RAM: %.0f%%";
+
+/* ./MenuExtras/CPUExtra/CPUExtra.m:54 */
+"CPU: %.0f%%" = "CPU: %.0f%%";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:336 */
+"WLAN: Unavailable" = "WLAN: Unavailable";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:345 */
+"WLAN: Off" = "WLAN: Off";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:351 */
+"Turn WLAN On" = "Turn WLAN On";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:362 */
+"Connected: %@" = "Connected: %@";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:364 */
+"Connected: %@ (No Internet)" = "Connected: %@ (No Internet)";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:372 */
+"Signal: %d dBm" = "Signal: %d dBm";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:381 */
+"Disconnect" = "Disconnect";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:387 */
+"Not Connected" = "Not Connected";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:424 */
+"Turn WLAN Off" = "Turn WLAN Off";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:486 */
+"Off" = "Off";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:153 */
+"Media" = "Media";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:158 */
+"No Media Player Running" = "No Media Player Running";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:190 */
+"Pause" = "Pause";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:190 */
+"Play" = "Play";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:193 */
+"Next" = "Next";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:196 */
+"Previous" = "Previous";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:199 */
+"Stop" = "Stop";
+
+/* File menu - ./DBusMenuImporter.m:501, ./DBusMenuImporter.m:1051 */
+"File" = "File";
+
+/* Edit menu - ./DBusMenuImporter.m:504, ./DBusMenuImporter.m:1055 */
+"Edit" = "Edit";
+
+/* View menu - ./DBusMenuImporter.m:507, ./DBusMenuImporter.m:1059 */
+"View" = "View";
+
+/* Help menu - ./DBusMenuImporter.m:1063 */
+"Help" = "Help";
+
+/* ./ForceQuitPanel.m:122 */
+"Force Quit Applications" = "Force Quit Applications";
+
+/* ./ForceQuitPanel.m:153 */
+"If an application does not respond for a while, select its name and click Force Quit." = "If an application does not respond for a while, select its name and click Force Quit.";
+
+/* ./ForceQuitPanel.m:166, ./ForceQuitPanel.m:468, ./ForceQuitPanel.m:480 */
+"Force Quit" = "Force Quit";
+
+/* ./ForceQuitPanel.m:178 */
+"You can open this window by pressing Command-Shift-Escape." = "You can open this window by pressing Command-Shift-Escape.";
+
+/* ./ForceQuitPanel.m:466 */
+"Do you want to force \"%@\" to quit?" = "Do you want to force \"%@\" to quit?";
+
+/* ./ForceQuitPanel.m:467 */
+"You will lose any unsaved changes." = "You will lose any unsaved changes.";
+
+/* ./ForceQuitPanel.m:481 */
+"\"%@\" could not be forced to quit: %s" = "\"%@\" could not be forced to quit: %s";
+
+/* OK button - ./ForceQuitPanel.m:483, ./MenuController.m:947, ./MenuController.m:1628, ./SystemActions.m:225 */
+"OK" = "OK";
+
+/* ./MenuQuitController.m:202 */
+"Quit %@" = "Quit %@";
+
+/* Alert title for a wrong NSMenuInterfaceStyle - ./MenuController.m:945 */
+"Wrong menu interface style" = "Wrong menu interface style";
+
+/* Alert text for a wrong NSMenuInterfaceStyle - ./MenuController.m:946 */
+"The default NSMenuInterfaceStyle is set to %@, but menus need NSMacintoshInterfaceStyle. Menus, including the search results, may not appear. Remove the default with:\n\ndefaults delete NSGlobalDomain NSMenuInterfaceStyle\n\nand restart Menu." = "The default NSMenuInterfaceStyle is set to %@, but menus need NSMacintoshInterfaceStyle. Menus, including the search results, may not appear. Remove the default with:\n\ndefaults delete NSGlobalDomain NSMenuInterfaceStyle\n\nand restart Menu.";
+
+/* Alert title for shortcut failure - ./MenuController.m:1626 */
+"Cannot register global shortcut" = "Cannot register global shortcut";
+
+/* Alert text for shortcut failure - ./MenuController.m:1627 */
+"Menu.app failed to register the %@ global shortcut. Please check for conflicts or permissions." = "Menu.app failed to register the %@ global shortcut. Please check for conflicts or permissions.";
+
+/* ./SystemActions.m:224 */
+"error" = "error";
+
+/* ./SystemActions.m:408 */
+"The following applications:" = "The following applications:";
+
+/* ./SystemActions.m:410 */
+"refuse to terminate." = "refuse to terminate.";
+
+/* ./SystemActions.m:413 */
+"Kill applications" = "Kill applications";
+
+/* ./SystemActions.m:430 */
+"Failed to shut down the computer." = "Failed to shut down the computer.";
+
+/* ./SystemActions.m:433 */
+"Failed to restart the computer." = "Failed to restart the computer.";
+
+/* ./SystemActions.m:436 */
+"Failed to log out." = "Failed to log out.";
+

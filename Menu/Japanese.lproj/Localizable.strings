@@ -1,0 +1,294 @@
+/* ./AppMenuWidget.m:1205, ./ActionSearch.m:641 */
+"Search..." = "\U691C\U7D22\U2026";
+
+/* ./AppMenuWidget.m:1213, ./AppMenuWidget.m:1220, ./AppMenuWidget.m:1876 */
+"System Preferences" = "\U30B7\U30B9\U30C6\U30E0\U74B0\U5883\U8A2D\U5B9A";
+
+/* ./AppMenuWidget.m:1228, ./AppMenuWidget.m:2391 */
+"Force Quit..." = "\U5F37\U5236\U7D42\U4E86\U2026";
+
+/* ./AppMenuWidget.m:1238 */
+"Restart..." = "\U518D\U8D77\U52D5\U2026";
+
+/* ./AppMenuWidget.m:1244 */
+"Shut Down..." = "\U30B7\U30B9\U30C6\U30E0\U7D42\U4E86\U2026";
+
+/* ./AppMenuWidget.m:1250 */
+"Log Out..." = "\U30ED\U30B0\U30A2\U30A6\U30C8\U2026";
+
+/* ./AppMenuWidget.m:1878, ./AppMenuWidget.m:1912, ./AppMenuWidget.m:1933 */
+"Applications" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3";
+
+/* ./AppMenuWidget.m:1924 */
+"No applications found" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./AppMenuWidget.m:2449 */
+"Reading..." = "\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./AppMenuWidget.m:2493 */
+"No Items" = "\U9805\U76EE\U306A\U3057";
+
+/* ./AppMenuWidget.m:2759 */
+"No preference panes found" = "\U74B0\U5883\U8A2D\U5B9A\U30D1\U30CD\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./AppMenuWidget.m:2865, ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:456, ./ForceQuitPanel.m:469, ./MenuController.m:1136, ./SystemActions.m:414 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./AppMenuWidget.m:2882, ./SystemActions.m:404 */
+"Restart" = "\U518D\U8D77\U52D5";
+
+/* ./AppMenuWidget.m:2883 */
+"Are you sure you want to quit\nall applications and restart now?" = "\U3059\U3079\U3066\U306E\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U3092\U7D42\U4E86\U3057\U3066\U3001\n\U4ECA\U3059\U3050\U518D\U8D77\U52D5\U3057\U3066\U3082\U3088\U308D\U3057\U3044\U3067\U3059\U304B?";
+
+/* ./AppMenuWidget.m:2890, ./MenuController.m:1112, ./SystemActions.m:405 */
+"Shut Down" = "\U30B7\U30B9\U30C6\U30E0\U7D42\U4E86";
+
+/* ./AppMenuWidget.m:2891, ./MenuController.m:1113 */
+"Are you sure you want to quit\nall applications and shut down now?" = "\U3059\U3079\U3066\U306E\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U3092\U7D42\U4E86\U3057\U3066\U3001\n\U4ECA\U3059\U3050\U30B7\U30B9\U30C6\U30E0\U7D42\U4E86\U3057\U3066\U3082\U3088\U308D\U3057\U3044\U3067\U3059\U304B?";
+
+/* ./AppMenuWidget.m:2898, ./SystemActions.m:403 */
+"Log Out" = "\U30ED\U30B0\U30A2\U30A6\U30C8";
+
+/* ./AppMenuWidget.m:2899 */
+"Are you sure you want to quit\nall applications and log out now?" = "\U3059\U3079\U3066\U306E\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U3092\U7D42\U4E86\U3057\U3066\U3001\n\U4ECA\U3059\U3050\U30ED\U30B0\U30A2\U30A6\U30C8\U3057\U3066\U3082\U3088\U308D\U3057\U3044\U3067\U3059\U304B?";
+
+/* Keyboard extra: title when no layout is saved \U2014 ./MenuExtras/KeyboardExtra/KeyboardExtra.m:109, ./MenuExtras/KeyboardExtra/KeyboardExtra.m:128 */
+"Keyboard" = "\U30AD\U30FC\U30DC\U30FC\U30C9";
+
+/* Keyboard extra: opens the Keyboard preferences \U2014 ./MenuExtras/KeyboardExtra/KeyboardExtra.m:146 */
+"Open Keyboard Preferences..." = "\U201C\U30AD\U30FC\U30DC\U30FC\U30C9\U201D\U74B0\U5883\U8A2D\U5B9A\U3092\U958B\U304F...";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:398 */
+"Build Monitor Repositories" = "\U30D3\U30EB\U30C9\U30E2\U30CB\U30BF\U306E\U30EA\U30DD\U30B8\U30C8\U30EA";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:407 */
+"Repositories to watch, one owner/name per line:" = "\U76E3\U8996\U3059\U308B\U30EA\U30DD\U30B8\U30C8\U30EA\UFF081\U884C\U306B1\U3064\U3001\U6240\U6709\U8005/\U540D\U524D\UFF09:";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:436 */
+"Access Token (needed only for private repositories):" = "\U30A2\U30AF\U30BB\U30B9\U30C8\U30FC\U30AF\U30F3\UFF08\U975E\U516C\U958B\U30EA\U30DD\U30B8\U30C8\U30EA\U306E\U5834\U5408\U306E\U307F\U5FC5\U8981\UFF09:";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:448 */
+"Save" = "\U4FDD\U5B58";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:618 */
+"No Repositories Watched" = "\U76E3\U8996\U4E2D\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U306A\U3057";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:624, ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:672 */
+"Choose Repositories..." = "\U30EA\U30DD\U30B8\U30C8\U30EA\U3092\U9078\U629E...";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:633 */
+"Some Repositories Could Not Be Checked" = "\U4E00\U90E8\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U3092\U78BA\U8A8D\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./MenuExtras/BuildMonitorExtra/BuildMonitorExtra.m:666 */
+"Refresh Now" = "\U4ECA\U3059\U3050\U66F4\U65B0";
+
+/* ./MenuExtras/ClockExtra/ClockExtra.m:36 */
+"Clock" = "\U6642\U8A08";
+
+/* Clock extra: world clock submenu title; Clock extra: world clock menu item \U2014 ./MenuExtras/ClockExtra/ClockExtra.m:56, ./MenuExtras/ClockExtra/ClockExtra.m:65 */
+"World Clock" = "\U4E16\U754C\U6642\U8A08";
+
+/* ./MenuExtras/BrightnessExtra/BrightnessExtra.m:75 */
+"Brightness" = "\U8F1D\U5EA6";
+
+/* ./MenuExtras/BrightnessExtra/BrightnessExtra.m:78, ./MenuExtras/BrightnessExtra/BrightnessExtra.m:177 */
+"Brightness %d%%" = "\U8F1D\U5EA6 %d%%";
+
+/* ./MenuExtras/BrightnessExtra/BrightnessExtra.m:87 */
+"Increase" = "\U660E\U308B\U304F\U3059\U308B";
+
+/* ./MenuExtras/BrightnessExtra/BrightnessExtra.m:93 */
+"Decrease" = "\U6697\U304F\U3059\U308B";
+
+/* ./MenuExtras/BrightnessExtra/BrightnessExtra.m:101, ./MenuExtras/BatteryExtra/BatteryExtra.m:471, ./MenuExtras/SoundExtra/SoundExtra.m:134, ./MenuExtras/WLANExtra/WLANExtra.m:432 */
+"Preferences" = "\U74B0\U5883\U8A2D\U5B9A\U2026";
+
+/* ./MenuExtras/BatteryExtra/BatteryExtra.m:376 */
+"%d min" = "%d\U5206";
+
+/* ./MenuExtras/BatteryExtra/BatteryExtra.m:432 */
+"Battery" = "\U30D0\U30C3\U30C6\U30EA\U30FC";
+
+/* ./MenuExtras/BatteryExtra/BatteryExtra.m:442 */
+"Source: %@" = "\U96FB\U6E90: %@";
+
+/* ./MenuExtras/BatteryExtra/BatteryExtra.m:450 */
+"%@ until full" = "\U30D5\U30EB\U5145\U96FB\U307E\U3067%@";
+
+/* ./MenuExtras/BatteryExtra/BatteryExtra.m:451 */
+"%@ remaining" = "\U6B8B\U308A%@";
+
+/* Battery extra: one-shot lid inhibit menu item \U2014 ./MenuExtras/BatteryExtra/BatteryExtra.m:500 */
+"Stay awake at lid close" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U3092\U9589\U3058\U3066\U3082\U30B9\U30EA\U30FC\U30D7\U3057\U306A\U3044";
+
+/* Battery extra: lid inhibit failure alert title \U2014 ./MenuExtras/BatteryExtra/BatteryExtra.m:535 */
+"Could Not Stay Awake" = "\U30B9\U30EA\U30FC\U30D7\U3092\U6B62\U3081\U3089\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* Battery extra: CPU governor submenu title; Battery extra: CPU governor menu item \U2014 ./MenuExtras/BatteryExtra/BatteryExtra.m:565, ./MenuExtras/BatteryExtra/BatteryExtra.m:581 */
+"Power Mode" = "\U96FB\U6E90\U30E2\U30FC\U30C9";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:67, ./MenuExtras/SoundExtra/SoundExtra.m:102, ./MenuExtras/SoundExtra/SoundExtra.m:222 */
+"Volume %d%%" = "\U97F3\U91CF %d%%";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:86, ./MenuExtras/SoundExtra/SoundExtra.m:100 */
+"Sound" = "\U30B5\U30A6\U30F3\U30C9";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:87 */
+"Sound: Unavailable" = "\U30B5\U30A6\U30F3\U30C9: \U4F7F\U7528\U4E0D\U53EF";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:111 */
+"Mute" = "\U6D88\U97F3";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:118 */
+"Volume Up" = "\U97F3\U91CF\U3092\U4E0A\U3052\U308B";
+
+/* ./MenuExtras/SoundExtra/SoundExtra.m:125 */
+"Volume Down" = "\U97F3\U91CF\U3092\U4E0B\U3052\U308B";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:198 */
+"Notifications" = "\U901A\U77E5";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:201 */
+"Notifications Are Not Shown" = "\U901A\U77E5\U306F\U8868\U793A\U3055\U308C\U307E\U305B\U3093";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:206 */
+"Do Not Disturb" = "\U304A\U3084\U3059\U307F\U30E2\U30FC\U30C9";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:213 */
+"Hide Automatically" = "\U81EA\U52D5\U7684\U306B\U96A0\U3059";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:223 */
+"No Recent Notifications" = "\U6700\U8FD1\U306E\U901A\U77E5\U306F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./MenuExtras/NotificationsExtra/NotificationsExtra.m:238 */
+"Clear History" = "\U5C65\U6B74\U3092\U6D88\U53BB";
+
+/* ./MenuExtras/RAMExtra/RAMExtra.m:52 */
+"RAM: %.0f%%" = "\U30E1\U30E2\U30EA: %.0f%%";
+
+/* ./MenuExtras/CPUExtra/CPUExtra.m:54 */
+"CPU: %.0f%%" = "CPU: %.0f%%";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:336 */
+"WLAN: Unavailable" = "WLAN: \U4F7F\U7528\U4E0D\U53EF";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:345 */
+"WLAN: Off" = "WLAN: \U5207";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:351 */
+"Turn WLAN On" = "WLAN\U3092\U5165\U306B\U3059\U308B";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:362 */
+"Connected: %@" = "\U63A5\U7D9A\U6E08\U307F: %@";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:364 */
+"Connected: %@ (No Internet)" = "\U63A5\U7D9A\U6E08\U307F: %@\UFF08\U30A4\U30F3\U30BF\U30FC\U30CD\U30C3\U30C8\U306A\U3057\UFF09";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:372 */
+"Signal: %d dBm" = "\U4FE1\U53F7\U5F37\U5EA6: %d dBm";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:381 */
+"Disconnect" = "\U63A5\U7D9A\U89E3\U9664";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:387 */
+"Not Connected" = "\U672A\U63A5\U7D9A";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:424 */
+"Turn WLAN Off" = "WLAN\U3092\U5207\U306B\U3059\U308B";
+
+/* ./MenuExtras/WLANExtra/WLANExtra.m:486 */
+"Off" = "\U5207";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:153 */
+"Media" = "\U30E1\U30C7\U30A3\U30A2";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:158 */
+"No Media Player Running" = "\U30E1\U30C7\U30A3\U30A2\U30D7\U30EC\U30FC\U30E4\U30FC\U304C\U8D77\U52D5\U3057\U3066\U3044\U307E\U305B\U3093";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:190 */
+"Pause" = "\U4E00\U6642\U505C\U6B62";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:190 */
+"Play" = "\U518D\U751F";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:193 */
+"Next" = "\U6B21\U3078";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:196 */
+"Previous" = "\U524D\U3078";
+
+/* ./MenuExtras/MediaExtra/MediaExtra.m:199 */
+"Stop" = "\U505C\U6B62";
+
+/* File menu \U2014 ./DBusMenuImporter.m:501, ./DBusMenuImporter.m:1051 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* Edit menu \U2014 ./DBusMenuImporter.m:504, ./DBusMenuImporter.m:1055 */
+"Edit" = "\U7DE8\U96C6";
+
+/* View menu \U2014 ./DBusMenuImporter.m:507, ./DBusMenuImporter.m:1059 */
+"View" = "\U8868\U793A";
+
+/* Help menu \U2014 ./DBusMenuImporter.m:1063 */
+"Help" = "\U30D8\U30EB\U30D7";
+
+/* ./ForceQuitPanel.m:122 */
+"Force Quit Applications" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306E\U5F37\U5236\U7D42\U4E86";
+
+/* ./ForceQuitPanel.m:153 */
+"If an application does not respond for a while, select its name and click Force Quit." = "\U3057\U3070\U3089\U304F\U5F85\U3063\U3066\U3082\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U304C\U5FDC\U7B54\U3057\U306A\U3044\U5834\U5408\U306F\U3001\U305D\U306E\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306E\U540D\U524D\U3092\U9078\U629E\U3057\U3066\U3001\U201C\U5F37\U5236\U7D42\U4E86\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./ForceQuitPanel.m:166, ./ForceQuitPanel.m:468, ./ForceQuitPanel.m:480 */
+"Force Quit" = "\U5F37\U5236\U7D42\U4E86";
+
+/* ./ForceQuitPanel.m:178 */
+"You can open this window by pressing Command-Shift-Escape." = "\U3053\U306E\U30A6\U30A4\U30F3\U30C9\U30A6\U306FCommand+Shift+Esc\U30AD\U30FC\U3092\U62BC\U3057\U3066\U958B\U304F\U3053\U3068\U304C\U3067\U304D\U307E\U3059\U3002";
+
+/* ./ForceQuitPanel.m:466 */
+"Do you want to force \"%@\" to quit?" = "\U201C%@\U201D\U3092\U5F37\U5236\U7D42\U4E86\U3057\U307E\U3059\U304B?";
+
+/* ./ForceQuitPanel.m:467 */
+"You will lose any unsaved changes." = "\U4FDD\U5B58\U3055\U308C\U3066\U3044\U306A\U3044\U5909\U66F4\U306F\U5931\U308F\U308C\U307E\U3059\U3002";
+
+/* ./ForceQuitPanel.m:481 */
+"\"%@\" could not be forced to quit: %s" = "\U201C%@\U201D\U3092\U5F37\U5236\U7D42\U4E86\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %s";
+
+/* OK button \U2014 ./ForceQuitPanel.m:483, ./MenuController.m:947, ./MenuController.m:1628, ./SystemActions.m:225 */
+"OK" = "OK";
+
+/* ./MenuQuitController.m:202 */
+"Quit %@" = "%@\U3092\U7D42\U4E86";
+
+/* Alert title for a wrong NSMenuInterfaceStyle \U2014 ./MenuController.m:945 */
+"Wrong menu interface style" = "\U30E1\U30CB\U30E5\U30FC\U306E\U30A4\U30F3\U30BF\U30FC\U30D5\U30A7\U30A4\U30B9\U30B9\U30BF\U30A4\U30EB\U304C\U6B63\U3057\U304F\U3042\U308A\U307E\U305B\U3093";
+
+/* Alert text for a wrong NSMenuInterfaceStyle \U2014 ./MenuController.m:946 */
+"The default NSMenuInterfaceStyle is set to %@, but menus need NSMacintoshInterfaceStyle. Menus, including the search results, may not appear. Remove the default with:\n\ndefaults delete NSGlobalDomain NSMenuInterfaceStyle\n\nand restart Menu." = "\U30C7\U30D5\U30A9\U30EB\U30C8\U306ENSMenuInterfaceStyle\U304C%@\U306B\U8A2D\U5B9A\U3055\U308C\U3066\U3044\U307E\U3059\U304C\U3001\U30E1\U30CB\U30E5\U30FC\U306B\U306FNSMacintoshInterfaceStyle\U304C\U5FC5\U8981\U3067\U3059\U3002\U691C\U7D22\U7D50\U679C\U3092\U542B\U3081\U3001\U30E1\U30CB\U30E5\U30FC\U304C\U8868\U793A\U3055\U308C\U306A\U3044\U3053\U3068\U304C\U3042\U308A\U307E\U3059\U3002\U6B21\U306E\U30B3\U30DE\U30F3\U30C9\U3067\U3053\U306E\U30C7\U30D5\U30A9\U30EB\U30C8\U3092\U524A\U9664\U3057:\n\ndefaults delete NSGlobalDomain NSMenuInterfaceStyle\n\nMenu\U3092\U518D\U8D77\U52D5\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* Alert title for shortcut failure \U2014 ./MenuController.m:1626 */
+"Cannot register global shortcut" = "\U30B0\U30ED\U30FC\U30D0\U30EB\U30B7\U30E7\U30FC\U30C8\U30AB\U30C3\U30C8\U3092\U767B\U9332\U3067\U304D\U307E\U305B\U3093";
+
+/* Alert text for shortcut failure \U2014 ./MenuController.m:1627 */
+"Menu.app failed to register the %@ global shortcut. Please check for conflicts or permissions." = "Menu.app\U306F%@\U306E\U30B0\U30ED\U30FC\U30D0\U30EB\U30B7\U30E7\U30FC\U30C8\U30AB\U30C3\U30C8\U3092\U767B\U9332\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U307B\U304B\U306E\U30B7\U30E7\U30FC\U30C8\U30AB\U30C3\U30C8\U3068\U306E\U91CD\U8907\U3084\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SystemActions.m:224 */
+"error" = "\U30A8\U30E9\U30FC";
+
+/* ./SystemActions.m:408 */
+"The following applications:" = "\U6B21\U306E\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U304C";
+
+/* ./SystemActions.m:410 */
+"refuse to terminate." = "\U7D42\U4E86\U3092\U62D2\U5426\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./SystemActions.m:413 */
+"Kill applications" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U3092\U5F37\U5236\U7D42\U4E86";
+
+/* ./SystemActions.m:430 */
+"Failed to shut down the computer." = "\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U3092\U30B7\U30B9\U30C6\U30E0\U7D42\U4E86\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemActions.m:433 */
+"Failed to restart the computer." = "\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U3092\U518D\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemActions.m:436 */
+"Failed to log out." = "\U30ED\U30B0\U30A2\U30A6\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+

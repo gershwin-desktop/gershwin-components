@@ -2701,6 +2701,11 @@ static NSDate *FolderDate(NSString *path)
             NSString *label = [info objectForKey:@"NSPrefPaneIconLabel"];
             if (!label || [label length] == 0) {
                 label = [entry stringByDeletingPathExtension];
+            } else {
+                /* The name in the user's language, from the pane's
+                   InfoPlist.strings, as System Preferences shows it. */
+                label = [[NSBundle bundleWithPath:panePath]
+                    localizedStringForKey:@"NSPrefPaneIconLabel" value:label table:@"InfoPlist"];
             }
             if (panesByName[label]) continue;   /* first occurrence wins */
 

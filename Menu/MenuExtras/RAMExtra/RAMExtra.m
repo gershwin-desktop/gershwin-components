@@ -49,7 +49,7 @@
 {
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"RAM"];
 
-    NSString *label = [NSString stringWithFormat:@"RAM: %.0f%%", _ramUsage];
+    NSString *label = [NSString stringWithFormat:NSLocalizedString(@"RAM: %.0f%%", nil), _ramUsage];
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:label action:nil keyEquivalent:@""];
     [item setEnabled:NO];
     [m addItem:item];

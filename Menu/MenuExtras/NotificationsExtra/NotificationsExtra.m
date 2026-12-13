@@ -195,22 +195,22 @@ static const NSUInteger kMenuTitleLength = 48;
 
 - (NSMenu *)menu
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Notifications"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Notifications", nil)];
 
     if (_serverProblem != nil) {
-        [menu addItem:[self disabledItem:@"Notifications Are Not Shown"]];
+        [menu addItem:[self disabledItem:NSLocalizedString(@"Notifications Are Not Shown", nil)]];
         [menu addItem:[self disabledItem:_serverProblem]];
         return menu;
     }
 
-    NSMenuItem *quiet = [[NSMenuItem alloc] initWithTitle:@"Do Not Disturb"
+    NSMenuItem *quiet = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Do Not Disturb", nil)
                                                    action:@selector(toggleDoNotDisturb:)
                                             keyEquivalent:@""];
     [quiet setTarget:self];
     [quiet setState:[_center doNotDisturb] ? NSOnState : NSOffState];
     [menu addItem:quiet];
 
-    NSMenuItem *hide = [[NSMenuItem alloc] initWithTitle:@"Hide Automatically"
+    NSMenuItem *hide = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Hide Automatically", nil)
                                                   action:@selector(toggleHideAutomatically:)
                                            keyEquivalent:@""];
     [hide setTarget:self];
@@ -220,7 +220,7 @@ static const NSUInteger kMenuTitleLength = 48;
 
     NSArray<GWNotification *> *history = [_center history];
     if ([history count] == 0) {
-        [menu addItem:[self disabledItem:@"No Recent Notifications"]];
+        [menu addItem:[self disabledItem:NSLocalizedString(@"No Recent Notifications", nil)]];
     }
     for (NSUInteger i = 0; i < [history count] && i < kMenuHistoryCount; i++) {
         GWNotification *notification = [history objectAtIndex:i];
@@ -235,7 +235,7 @@ static const NSUInteger kMenuTitleLength = 48;
 
     if ([history count] > 0) {
         [menu addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *clear = [[NSMenuItem alloc] initWithTitle:@"Clear History"
+        NSMenuItem *clear = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Clear History", nil)
                                                        action:@selector(clearHistory:)
                                                 keyEquivalent:@""];
         [clear setTarget:self];

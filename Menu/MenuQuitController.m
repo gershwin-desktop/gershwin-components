@@ -199,7 +199,7 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
 - (NSMenuItem *)quitItemForName:(NSString *)name
 {
     NSMenuItem *quit = [[NSMenuItem alloc]
-        initWithTitle:[NSString stringWithFormat:@"Quit %@", name]
+        initWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Quit %@", nil), name]
                action:@selector(quitFrontApplication:)
         keyEquivalent:@"q"];
     [quit setKeyEquivalentModifierMask:NSCommandKeyMask];

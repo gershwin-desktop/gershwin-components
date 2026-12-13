@@ -373,7 +373,7 @@ static const int kBatteryRefreshTicks = 15;
     } else if (hours > 0) {
         return [NSString stringWithFormat:@"%dh", hours];
     } else {
-        return [NSString stringWithFormat:@"%d min", mins];
+        return [NSString stringWithFormat:NSLocalizedString(@"%d min", nil), mins];
     }
 }
 
@@ -429,7 +429,7 @@ static const int kBatteryRefreshTicks = 15;
 
 - (NSMenu *)menu
 {
-    NSMenu *m = [[NSMenu alloc] initWithTitle:@"Battery"];
+    NSMenu *m = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Battery", nil)];
     NSString *pct = _percent >= 0 ? [NSString stringWithFormat:@"%d%%", _percent] : @"--";
     NSString *statusStr = [NSString stringWithUTF8String:_status];
     if (!statusStr) statusStr = @"";
@@ -439,7 +439,7 @@ static const int kBatteryRefreshTicks = 15;
     [m addItem:info];
     NSString *sourceStr = [NSString stringWithUTF8String:_source];
     if (!sourceStr) sourceStr = @"";
-    [m addItemWithTitle:[NSString stringWithFormat:@"Source: %@", sourceStr] action:NULL keyEquivalent:@""];
+    [m addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Source: %@", nil), sourceStr] action:NULL keyEquivalent:@""];
     [[m itemAtIndex:1] setEnabled:NO];
 
     if (_timeRemainingMinutes >= 0) {
@@ -447,8 +447,8 @@ static const int kBatteryRefreshTicks = 15;
         if (timeStr) {
             BOOL isCharging = (strcmp(_status, "Charging") == 0);
             NSString *timeLabel = isCharging
-                ? [NSString stringWithFormat:@"%@ until full", timeStr]
-                : [NSString stringWithFormat:@"%@ remaining", timeStr];
+                ? [NSString stringWithFormat:NSLocalizedString(@"%@ until full", nil), timeStr]
+                : [NSString stringWithFormat:NSLocalizedString(@"%@ remaining", nil), timeStr];
             NSMenuItem *timeItem = [[NSMenuItem alloc] initWithTitle:timeLabel
                                                               action:NULL
                                                        keyEquivalent:@""];
@@ -468,7 +468,7 @@ static const int kBatteryRefreshTicks = 15;
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
+    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Preferences", nil)
                                                     action:@selector(openBatteryPrefs:)
                                              keyEquivalent:@""];
     [prefs setTarget:self];

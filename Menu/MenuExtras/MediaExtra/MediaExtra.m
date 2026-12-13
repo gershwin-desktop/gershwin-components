@@ -150,12 +150,12 @@ static const CGFloat kItemIconSize = 16.0;
 {
     NSArray<MediaPlayerEntry *> *players = [_hub knownPlayers];
     MediaPlayerEntry *current = [_hub currentPlayer];
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Media"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Media", nil)];
 
     if ([players count] == 0) {
         /* Reachable by the keyboard, and by a click on a menu bar item that
            was there a moment ago: the player may have quit since. */
-        NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:@"No Media Player Running"
+        NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"No Media Player Running", nil)
                                                       action:NULL
                                                keyEquivalent:@""];
         [none setEnabled:NO];
@@ -187,16 +187,16 @@ static const CGFloat kItemIconSize = 16.0;
        readout of what is happening; this is a list of what you can ask for,
        and a command that named the current state instead of the action
        would read as a claim rather than an offer. */
-    [menu addItem:[self transportItemWithTitle:(isPlaying ? @"Pause" : @"Play")
+    [menu addItem:[self transportItemWithTitle:(isPlaying ? NSLocalizedString(@"Pause", nil) : NSLocalizedString(@"Play", nil))
                                          action:@selector(togglePlayPause:)
                                            icon:(isPlaying ? @"media-pause" : @"media-play")]];
-    [menu addItem:[self transportItemWithTitle:@"Next"
+    [menu addItem:[self transportItemWithTitle:NSLocalizedString(@"Next", nil)
                                          action:@selector(next:)
                                            icon:@"media-next"]];
-    [menu addItem:[self transportItemWithTitle:@"Previous"
+    [menu addItem:[self transportItemWithTitle:NSLocalizedString(@"Previous", nil)
                                          action:@selector(previous:)
                                            icon:@"media-previous"]];
-    [menu addItem:[self transportItemWithTitle:@"Stop"
+    [menu addItem:[self transportItemWithTitle:NSLocalizedString(@"Stop", nil)
                                          action:@selector(stop:)
                                            icon:@"media-stop"]];
 

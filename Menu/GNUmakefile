@@ -173,6 +173,8 @@ MENU_ICONS = \
 ICON_OUT_DIR = obj/Icons
 ICON_TIFFS = $(foreach i,$(MENU_ICONS),$(ICON_OUT_DIR)/$(i).tiff)
 Menu_RESOURCE_FILES = Menu.png $(ICON_TIFFS)
+Menu_LANGUAGES = English Japanese
+Menu_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Libraries and frameworks - configured by configure script
 DBUS_LIBS = -ldbus-1

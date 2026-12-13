@@ -333,7 +333,7 @@ static NSString *findTool(NSString *name)
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"WLAN"];
 
     if (!_backendAvailable) {
-        NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:@"WLAN: Unavailable"
+        NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"WLAN: Unavailable", nil)
                                                      action:NULL
                                               keyEquivalent:@""];
         [na setEnabled:NO];
@@ -342,13 +342,13 @@ static NSString *findTool(NSString *name)
     }
 
     if (!wlanOn) {
-        NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:@"WLAN: Off"
+        NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"WLAN: Off", nil)
                                                      action:NULL
                                               keyEquivalent:@""];
         [off setEnabled:NO];
         [m addItem:off];
         [m addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *on = [[NSMenuItem alloc] initWithTitle:@"Turn WLAN On"
+        NSMenuItem *on = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Turn WLAN On", nil)
                                                     action:@selector(turnWLANOn:)
                                              keyEquivalent:@""];
         [on setTarget:self];
@@ -359,9 +359,9 @@ static NSString *findTool(NSString *name)
     if (connectedSSID) {
         NSString *label;
         if (_hasInternetAccess) {
-            label = [NSString stringWithFormat:@"Connected: %@", connectedSSID];
+            label = [NSString stringWithFormat:NSLocalizedString(@"Connected: %@", nil), connectedSSID];
         } else {
-            label = [NSString stringWithFormat:@"Connected: %@ (No Internet)", connectedSSID];
+            label = [NSString stringWithFormat:NSLocalizedString(@"Connected: %@ (No Internet)", nil), connectedSSID];
         }
         NSMenuItem *conn = [[NSMenuItem alloc] initWithTitle:label
                                                        action:NULL
@@ -369,7 +369,7 @@ static NSString *findTool(NSString *name)
         [conn setEnabled:NO];
         [m addItem:conn];
 
-        NSString *sigLabel = [NSString stringWithFormat:@"Signal: %d dBm", signal];
+        NSString *sigLabel = [NSString stringWithFormat:NSLocalizedString(@"Signal: %d dBm", nil), signal];
         NSMenuItem *sig = [[NSMenuItem alloc] initWithTitle:sigLabel
                                                      action:NULL
                                               keyEquivalent:@""];
@@ -378,13 +378,13 @@ static NSString *findTool(NSString *name)
 
         [m addItem:[NSMenuItem separatorItem]];
 
-        NSMenuItem *disconn = [[NSMenuItem alloc] initWithTitle:@"Disconnect"
+        NSMenuItem *disconn = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Disconnect", nil)
                                                          action:@selector(disconnectNetwork:)
                                                   keyEquivalent:@""];
         [disconn setTarget:self];
         [m addItem:disconn];
     } else {
-        NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:@"Not Connected"
+        NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Not Connected", nil)
                                                       action:NULL
                                                keyEquivalent:@""];
         [none setEnabled:NO];
@@ -421,7 +421,7 @@ static NSString *findTool(NSString *name)
     }
 
     [m addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:@"Turn WLAN Off"
+    NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Turn WLAN Off", nil)
                                                  action:@selector(turnWLANOff:)
                                           keyEquivalent:@""];
     [off setTarget:self];
@@ -429,7 +429,7 @@ static NSString *findTool(NSString *name)
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
+    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Preferences", nil)
                                                     action:@selector(openNetworkPrefs:)
                                              keyEquivalent:@""];
     [prefs setTarget:self];
@@ -483,7 +483,7 @@ static NSString *findTool(NSString *name)
 {
     if (!kShowTextInMenuBar) return @"";
     if (!_backendAvailable) return @"--";
-    if (!_wlanEnabled) return @"Off";
+    if (!_wlanEnabled) return NSLocalizedString(@"Off", nil);
     if (_connectedWLAN) return [NSString stringWithFormat:@"%d", _signalStrength];
     return @"--";
 }

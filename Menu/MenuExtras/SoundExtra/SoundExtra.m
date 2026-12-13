@@ -64,7 +64,7 @@ static const NSInteger kJackStatusTag = 4711;
     int pct = (int)(_volume * 100.0f);
     if (pct < 0) pct = 0;
     if (pct > 100) pct = 100;
-    return [NSString stringWithFormat:@"Volume %d%%", pct];
+    return [NSString stringWithFormat:NSLocalizedString(@"Volume %d%%", nil), pct];
 }
 
 #pragma mark - GSMenuExtra
@@ -83,8 +83,8 @@ static const NSInteger kJackStatusTag = 4711;
 - (NSMenu *)menu
 {
     if (!_backendAvailable) {
-        NSMenu *m = [[NSMenu alloc] initWithTitle:@"Sound"];
-        NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:@"Sound: Unavailable"
+        NSMenu *m = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Sound", nil)];
+        NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Sound: Unavailable", nil)
                                                     action:NULL
                                              keyEquivalent:@""];
         [na setEnabled:NO];
@@ -97,9 +97,9 @@ static const NSInteger kJackStatusTag = 4711;
     int pct = (int)(_volume * 100.0f);
     if (pct < 0) pct = 0;
     if (pct > 100) pct = 100;
-    NSMenu *m = [[NSMenu alloc] initWithTitle:@"Sound"];
+    NSMenu *m = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Sound", nil)];
 
-    NSMenuItem *volItem = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"Volume %d%%", pct]
+    NSMenuItem *volItem = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Volume %d%%", nil), pct]
                                                        action:NULL
                                                 keyEquivalent:@""];
     [volItem setEnabled:NO];
@@ -108,21 +108,21 @@ static const NSInteger kJackStatusTag = 4711;
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *muteItem = [[NSMenuItem alloc] initWithTitle:@"Mute"
+    NSMenuItem *muteItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Mute", nil)
                                                        action:@selector(toggleMute:)
                                                 keyEquivalent:@""];
     [muteItem setTarget:self];
     [muteItem setState:muted ? NSOnState : NSOffState];
     [m addItem:muteItem];
 
-    NSMenuItem *up = [[NSMenuItem alloc] initWithTitle:@"Volume Up"
+    NSMenuItem *up = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Volume Up", nil)
                                                  action:@selector(volUp:)
                                           keyEquivalent:@""];
     [up setTarget:self];
     if (muted) [up setEnabled:NO];
     [m addItem:up];
 
-    NSMenuItem *down = [[NSMenuItem alloc] initWithTitle:@"Volume Down"
+    NSMenuItem *down = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Volume Down", nil)
                                                    action:@selector(volDown:)
                                             keyEquivalent:@""];
     [down setTarget:self];
@@ -131,7 +131,7 @@ static const NSInteger kJackStatusTag = 4711;
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
+    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Preferences", nil)
                                                     action:@selector(openSoundPrefs:)
                                              keyEquivalent:@""];
     [prefs setTarget:self];
@@ -219,7 +219,7 @@ static const NSInteger kJackStatusTag = 4711;
         } else if ([title isEqualToString:@"Volume Up"] || [title isEqualToString:@"Volume Down"]) {
             [item setEnabled:!muted];
         } else if ([title hasPrefix:@"Volume "]) {
-            [item setTitle:[NSString stringWithFormat:@"Volume %d%%", pct]];
+            [item setTitle:[NSString stringWithFormat:NSLocalizedString(@"Volume %d%%", nil), pct]];
         } else if ([title isEqualToString:@"Mute"]) {
             [item setState:muted ? NSOnState : NSOffState];
         }

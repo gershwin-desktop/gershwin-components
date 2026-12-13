@@ -125,7 +125,7 @@
 
 - (NSMenu *)menu
 {
-    NSMenu *m = [[NSMenu alloc] initWithTitle:@"Keyboard"];
+    NSMenu *m = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Keyboard", nil)];
     NSArray *chosen = [KeyboardBackend menuLayouts];
     /* The layout in use is always listed, checked, so the menu says what is
        active even before the user puts layouts into it. */
