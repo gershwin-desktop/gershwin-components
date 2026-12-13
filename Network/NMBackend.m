@@ -114,6 +114,7 @@ enum {
     [nmcliPath release];
     [helperPath release];
     [sudoPath release];
+    [accessPointDevices release];
     [super dealloc];
 }
 
@@ -1533,6 +1534,118 @@ enum {
     
     int status = [self runPrivilegedCommand:nmcliPath arguments:@[@"connection", @"delete", ssid] output:NULL error:NULL];
     NSDebugLLog(@"gwcomp", @"[Network] deleteConnectionBySSID: delete exited with status %d", status);
+}
+
+#pragma mark - Access point
+
+- (NSArray *)accessPointDevices
+{
+    @synchronized (self) {
+        if (accessPointChecked) {
+            return [[accessPointDevices retain] autorelease];
+        }
+    }
+    NSMutableArray *devices = [NSMutableArray array];
+    NSString *output = nil;
+    NSString *errStr = nil;
+    if ([self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"DEVICE,TYPE", @"device"]
+                  output:&output error:&errStr] == 0) {
+        for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
+            NSArray *fields = [line componentsSeparatedByString:@":"];
+            if ([fields count] != 2 || ![[fields objectAtIndex:1] isEqualToString:@"wifi"]) {
+                continue;
+            }
+            NSString *name = [fields objectAtIndex:0];
+            NSString *ap = nil;
+            if ([self runCommand:nmcliPath arguments:@[@"-g", @"WIFI-PROPERTIES.AP", @"device", @"show", name]
+                          output:&ap error:&errStr] == 0
+                && [[ap stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]
+                       isEqualToString:@"yes"]) {
+                [devices addObject:name];
+            }
+        }
+    }
+    @synchronized (self) {
+        accessPointChecked = YES;
+        [accessPointDevices release];
+        accessPointDevices = [devices copy];
+    }
+    return devices;
+}
+
+/* A radio that is not connected, so that creating the network does not
+   take this computer off the one it uses; with one radio, that one. */
+- (NSString *)accessPointDevice
+{
+    NSArray *devices = [self accessPointDevices];
+    if ([devices count] == 0) {
+        return nil;
+    }
+    NSString *output = nil;
+    NSString *errStr = nil;
+    if ([self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"DEVICE,STATE", @"device"]
+                  output:&output error:&errStr] == 0) {
+        for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
+            NSArray *fields = [line componentsSeparatedByString:@":"];
+            if ([fields count] == 2 && [devices containsObject:[fields objectAtIndex:0]]
+                && ![[fields objectAtIndex:1] isEqualToString:@"connected"]) {
+                return [fields objectAtIndex:0];
+            }
+        }
+    }
+    return [devices objectAtIndex:0];
+}
+
+- (BOOL)canCreateAccessPoint
+{
+    return nmAvailable && [[self accessPointDevices] count] > 0;
+}
+
+/* network-helper keeps the hotspot in the connection named "Hotspot". */
+- (NSString *)activeAccessPointSSID
+{
+    if (!nmAvailable) {
+        return nil;
+    }
+    NSString *output = nil;
+    NSString *errStr = nil;
+    if ([self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"NAME", @"connection", @"show", @"--active"]
+                  output:&output error:&errStr] != 0
+        || ![[output componentsSeparatedByString:@"\n"] containsObject:@"Hotspot"]) {
+        return nil;
+    }
+    NSString *ssid = nil;
+    if ([self runCommand:nmcliPath arguments:@[@"-g", @"802-11-wireless.ssid", @"connection", @"show", @"Hotspot"]
+                  output:&ssid error:&errStr] != 0) {
+        return nil;
+    }
+    ssid = [ssid stringByTrimmingCharactersInSet:[NSCharacterSet newlineCharacterSet]];
+    return [ssid length] > 0 ? ssid : nil;
+}
+
+- (BOOL)startAccessPointWithSSID:(NSString *)ssid password:(NSString *)password
+{
+    NSString *device = [self accessPointDevice];
+    if (!device) {
+        [self reportErrorWithMessage:@"This computer has no WLAN device that can create a network."];
+        return NO;
+    }
+    NSError *error = nil;
+    if (![self runPrivilegedHelper:@[@"hotspot-start", device, ssid, password] error:&error]) {
+        [self reportErrorWithMessage:[error localizedDescription]];
+        return NO;
+    }
+    return YES;
+}
+
+- (BOOL)stopAccessPoint
+{
+    NSError *error = nil;
+    if (![self runPrivilegedHelper:@[@"hotspot-stop"] error:&error]) {
+        [self reportErrorWithMessage:[error localizedDescription]];
+        return NO;
+    }
+    return YES;
 }
 
 - (BOOL)disconnectFromWLAN

@@ -284,6 +284,15 @@ typedef NS_ENUM(NSInteger, WLANSecurityType) {
 // turn it off, so that no control offers it; YES when not implemented
 - (BOOL)canTurnWLANOff;
 
+// A WLAN network of this computer's own that others join to share its
+// other connection (a hotspot).  canCreateAccessPoint is NO where the
+// system or the hardware cannot, and nothing offers it then; start and stop
+// return once the change is under way and report failures to the delegate
+- (BOOL)canCreateAccessPoint;
+- (NSString *)activeAccessPointSSID;
+- (BOOL)startAccessPointWithSSID:(NSString *)ssid password:(NSString *)password;
+- (BOOL)stopAccessPoint;
+
 @end
 
 #pragma mark - NetworkBackendDelegate

@@ -416,6 +416,55 @@ static int wlan_connect(const char *ssid, const char *password) {
     return 0;
 }
 
+/* The NetworkManager connection the hotspot is kept in, so that it can be
+   found again to stop it. */
+#define HOTSPOT_CONNECTION "Hotspot"
+
+/* Creates a WLAN network of this computer's own on device and shares its
+   other connection over it: NetworkManager's hotspot runs the access point
+   and gives the computers that join addresses and a route out. */
+static int hotspot_start(const char *device, const char *ssid, const char *password) {
+    char error_buf[MAX_OUTPUT] = {0};
+    char check[160];
+    int result;
+
+    if (!nh_ssid_hex(ssid, check, sizeof(check))) {
+        fprintf(stderr, "Error: the network name must be 1 to 32 bytes\n");
+        return 1;
+    }
+    /* A 64 digit key is a valid psk, but not a password one types. */
+    if (!nh_psk_argument(password, check, sizeof(check)) || strlen(password) > 63) {
+        fprintf(stderr, "Error: the password must be 8 to 63 letters, digits or symbols\n");
+        return 1;
+    }
+    /* A connection left from an earlier hotspot would keep its old name
+       and password. */
+    delete_connection(HOTSPOT_CONNECTION);
+    char *args[] = {
+        nmcli_path, "device", "wifi", "hotspot",
+        "ifname", (char *)device,
+        "con-name", HOTSPOT_CONNECTION,
+        "ssid", (char *)ssid,
+        "password", (char *)password,
+        NULL
+    };
+    result = run_nmcli(args, error_buf, sizeof(error_buf));
+    if (result != 0) {
+        fprintf(stderr, "Error creating the network '%s': %s\n", ssid, error_buf);
+    }
+    return result;
+}
+
+static int hotspot_stop(void) {
+    char error_buf[MAX_OUTPUT] = {0};
+    char *args[] = {nmcli_path, "connection", "down", HOTSPOT_CONNECTION, NULL};
+    int result = run_nmcli(args, error_buf, sizeof(error_buf));
+    if (result != 0) {
+        fprintf(stderr, "Error stopping the network: %s\n", error_buf);
+    }
+    return result;
+}
+
 /* Disconnect from current WLAN */
 static int wlan_disconnect(void) {
     char output_buf[MAX_OUTPUT] = {0};
@@ -1825,6 +1874,8 @@ static void usage(const char *prog) {
     fprintf(stderr, "  connection-down <name>                   Deactivate connection\n");
     fprintf(stderr, "  interface-enable <device>                Enable interface\n");
     fprintf(stderr, "  interface-disable <device>               Disable interface\n");
+    fprintf(stderr, "  hotspot-start <device> <ssid> <password> Create a WLAN network sharing this computer's connection (Linux only)\n");
+    fprintf(stderr, "  hotspot-stop                             Stop that network (Linux only)\n");
 }
 
 /* Interface names go to ifconfig, dhclient, wpa_cli and pkill patterns,
@@ -1985,6 +2036,23 @@ int main(int argc, char *argv[]) {
         } else {
             const char *phys_dev = argv[2];
             result = bad_interface(phys_dev) ? 1 : bsd_wlan_create(phys_dev);
+        }
+    } else if (strcmp(command, "hotspot-start") == 0) {
+        if (is_freebsd) {
+            fprintf(stderr, "hotspot-start is only supported with NetworkManager\n");
+            result = 1;
+        } else if (argc < 5) {
+            fprintf(stderr, "Error: hotspot-start requires device, network name and password arguments\n");
+            result = 1;
+        } else {
+            result = bad_interface(argv[2]) ? 1 : hotspot_start(argv[2], argv[3], argv[4]);
+        }
+    } else if (strcmp(command, "hotspot-stop") == 0) {
+        if (is_freebsd) {
+            fprintf(stderr, "hotspot-stop is only supported with NetworkManager\n");
+            result = 1;
+        } else {
+            result = hotspot_stop();
         }
     } else if (strcmp(command, "setup-nic") == 0) {
         if (!is_freebsd) {

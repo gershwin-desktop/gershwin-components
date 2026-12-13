@@ -96,6 +96,14 @@
     NSTextField *joinNetworkSSIDField;
     NSPopUpButton *joinNetworkSecurityPopup;
     NSButton *joinNetworkJoinButton;
+
+    // Create Network (access point) button and sheet
+    NSButton *accessPointButton;
+    NSPanel *accessPointPanel;
+    NSTextField *accessPointNameField;
+    NSTextField *accessPointPasswordField;
+    NSButton *accessPointCreateButton;
+    BOOL accessPointActive;
     
     // WLAN refresh timer
     NSTimer *wlanRefreshTimer;
@@ -157,6 +165,9 @@
 - (IBAction)joinOtherNetwork:(id)sender;
 - (IBAction)joinOtherNetworkConfirm:(id)sender;
 - (IBAction)joinOtherNetworkCancel:(id)sender;
+- (IBAction)accessPointButtonClicked:(id)sender;
+- (IBAction)accessPointCreate:(id)sender;
+- (IBAction)accessPointCancel:(id)sender;
 - (IBAction)disconnectWLAN:(id)sender;
 - (void)connectToNetwork:(WLAN *)network;
 - (void)wlanTableDoubleClicked:(id)sender;

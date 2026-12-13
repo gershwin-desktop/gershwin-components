@@ -12,6 +12,7 @@
 #import "CaptivePortalDetector.h"
 #import "GSMenuExtraContext.h"
 #import "WLANMenuListPolicy.h"
+#import "NetworkAccessPointSettings.h"
 
 #import "AppearanceMetrics.h"
 #include <sys/utsname.h>
@@ -101,6 +102,10 @@ static id<NetworkBackend> CreateNetworkBackend(void)
     int _ticksSinceRefresh;
     BOOL _refreshInFlight;
     BOOL _menuOpenPending;
+    /* Whether the backend can create a network of this computer's own,
+       and the name of the one running, nil for none. */
+    BOOL _accessPointPossible;
+    NSString *_accessPointSSID;
 }
 
 - (NSString *)_activeWLANSsidFromNMCLI
@@ -252,6 +257,32 @@ static NSString *findTool(NSString *name)
     [self updateState];
 }
 
+- (void)startAccessPoint:(id)sender
+{
+    (void)sender;
+    if (![NetworkAccessPointSettings installPackagesFromBundle:[NSBundle bundleForClass:[self class]]]) {
+        return;
+    }
+    /* The name and password are read on the main thread; starting only
+       launches sudo and the helper, which report back on their own. */
+    [_backend startAccessPointWithSSID:[NetworkAccessPointSettings name]
+                              password:[NetworkAccessPointSettings password]];
+    [self performSelector:@selector(refreshAfterAccessPointChange) withObject:nil afterDelay:5.0];
+}
+
+- (void)stopAccessPoint:(id)sender
+{
+    (void)sender;
+    [_backend stopAccessPoint];
+    [self performSelector:@selector(refreshAfterAccessPointChange) withObject:nil afterDelay:3.0];
+}
+
+/* Off the main thread like every other refresh: it runs nmcli. */
+- (void)refreshAfterAccessPointChange
+{
+    [self refreshAsyncForMenuOpen:NO];
+}
+
 - (NSString *)runPasswordPanelForSSID:(NSString *)ssid
 {
     NSString *toolPath = findTool(@"wlanauth");
@@ -362,6 +393,31 @@ static NSString *findTool(NSString *name)
         return m;
     }
 
+    if (_accessPointSSID) {
+        /* The radio serves the network it created; there is nothing
+           else to join until it stops. */
+        NSArray *lines = @[[NSString stringWithFormat:@"Network: %@", _accessPointSSID],
+                           [NSString stringWithFormat:@"Password: %@", [NetworkAccessPointSettings password]]];
+        for (NSString *line in lines) {
+            NSMenuItem *info = [[NSMenuItem alloc] initWithTitle:line action:NULL keyEquivalent:@""];
+            [info setEnabled:NO];
+            [m addItem:info];
+        }
+        [m addItem:[NSMenuItem separatorItem]];
+        NSMenuItem *stop = [[NSMenuItem alloc] initWithTitle:@"Stop Network"
+                                                      action:@selector(stopAccessPoint:)
+                                               keyEquivalent:@""];
+        [stop setTarget:self];
+        [m addItem:stop];
+        [m addItem:[NSMenuItem separatorItem]];
+        NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
+                                                        action:@selector(openNetworkPrefs:)
+                                                 keyEquivalent:@""];
+        [prefs setTarget:self];
+        [m addItem:prefs];
+        return m;
+    }
+
     if (connectedSSID) {
         NSString *label;
         if (_hasInternetAccess) {
@@ -424,6 +480,17 @@ static NSString *findTool(NSString *name)
         }
 
         [m addItem:netItem];
+    }
+
+    /* One click: the name and password come from NetworkAccessPointSettings,
+       and the menu shows them while the network runs. */
+    if (_accessPointPossible) {
+        [m addItem:[NSMenuItem separatorItem]];
+        NSMenuItem *create = [[NSMenuItem alloc] initWithTitle:@"Create Network"
+                                                        action:@selector(startAccessPoint:)
+                                                 keyEquivalent:@""];
+        [create setTarget:self];
+        [m addItem:create];
     }
 
     /* Not offered where the system keeps the radio on (NextBSD's wland). */
@@ -586,10 +653,16 @@ static NSString *findTool(NSString *name)
             BOOL enabled = NO;
             NSArray *nets = nil;
             WLAN *connected = nil;
+            BOOL apPossible = NO;
+            NSString *apSSID = nil;
             @try {
                 available = [backend isAvailable];
                 enabled = available ? [backend isWLANEnabled] : NO;
-                if (enabled) {
+                apPossible = enabled
+                    && [(id)backend respondsToSelector:@selector(canCreateAccessPoint)]
+                    && [backend canCreateAccessPoint];
+                apSSID = apPossible ? [backend activeAccessPointSSID] : nil;
+                if (enabled && !apSSID) {
                     nets = [backend scanForWLANs];
                     /* The scan itself says which network is in use.  The
                        backend's connectedWLAN reads a cache that this call
@@ -631,7 +704,9 @@ static NSString *findTool(NSString *name)
                                          enabled:enabled
                                             nets:nets
                                        connected:connected
-                                          signal:signal];
+                                          signal:signal
+                                     apPossible:apPossible
+                                          apSSID:apSSID];
             });
         }
     });
@@ -652,10 +727,14 @@ static NSString *findTool(NSString *name)
                               nets:(NSArray *)nets
                          connected:(WLAN *)connected
                             signal:(int)signal
+                        apPossible:(BOOL)apPossible
+                            apSSID:(NSString *)apSSID
 {
     BOOL forMenuOpen = [self finishRefresh];
     if (!_running) return;
     NSString *oldIcon = [self iconName];
+    _accessPointPossible = apPossible;
+    _accessPointSSID = apSSID;
 
     _backendAvailable = available;
     _wlanEnabled = enabled;

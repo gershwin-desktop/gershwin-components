@@ -110,6 +110,10 @@
     
     // nmcli path for fallback operations
     NSString *nmcliPath;
+    /* The WLAN devices that can run an access point; asked once
+       (accessPointChecked), as that does not change while this runs. */
+    BOOL accessPointChecked;
+    NSArray *accessPointDevices;
     
     // network-helper path for privileged operations
     NSString *helperPath;

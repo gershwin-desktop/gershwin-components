@@ -10,6 +10,7 @@ libNetworkBackend_OBJC_FILES = \
 	../../Network/BSDBackend.m \
 	../../Network/NextBSDNetworkBackend.m \
 	../../Network/NextBSDNetworkText.m \
+	../../Network/NetworkAccessPointSettings.m \
 	../../Network/CaptivePortalDetector.m
 
 libNetworkBackend_HEADER_FILES_DIR = ../../Network
@@ -18,6 +19,7 @@ libNetworkBackend_HEADER_FILES = \
 	NMBackend.h \
 	BSDBackend.h \
 	NextBSDNetworkBackend.h \
+	NetworkAccessPointSettings.h \
 	CaptivePortalDetector.h
 
 libNetworkBackend_HEADER_FILES_INSTALL_DIR = NetworkBackend
