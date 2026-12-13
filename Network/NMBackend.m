@@ -282,7 +282,8 @@ enum {
     }
 }
 
-// Run a command through sudo -A -E for all WLAN/NetworkManager operations
+// Run a command through sudo -A -E for NetworkManager operations that change
+// state; reads go through -runCommand: so that refreshing never asks for a password
 - (int)runPrivilegedCommand:(NSString *)path arguments:(NSArray *)args output:(NSString **)output error:(NSString **)error
 {
     NSTask *task = [[NSTask alloc] init];
@@ -523,7 +524,7 @@ enum {
     }
     
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath arguments:@[@"--version"] output:&output error:NULL];
+    [self runCommand:nmcliPath arguments:@[@"--version"] output:&output error:NULL];
     
     if (!output) {
         return @"Unknown";
@@ -563,7 +564,7 @@ enum {
     
     // Get device list with details
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath arguments:@[@"-t", @"-f", @"DEVICE,TYPE,STATE,CONNECTION", @"device"] output:&output error:NULL];
+    [self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"DEVICE,TYPE,STATE,CONNECTION", @"device"] output:&output error:NULL];
     
     if (output) {
         NSArray *lines = [output componentsSeparatedByString:@"\n"];
@@ -642,7 +643,7 @@ enum {
     if (!nmAvailable || !iface) return;
     
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath arguments:@[@"-t", @"-f", @"GENERAL.HWADDR,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS", 
+    [self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"GENERAL.HWADDR,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS", 
                          @"device", @"show", [iface name]] output:&output error:NULL];
     
     if (output) {
@@ -860,7 +861,7 @@ enum {
     }
     
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath arguments:@[@"-t", @"-f", @"NAME,UUID,TYPE,DEVICE", @"connection", @"show"] output:&output error:NULL];
+    [self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"NAME,UUID,TYPE,DEVICE", @"connection", @"show"] output:&output error:NULL];
     
     if (output) {
         NSArray *lines = [output componentsSeparatedByString:@"\n"];
@@ -1583,9 +1584,9 @@ enum {
     // Fallback: query nmcli directly for the active WLAN connection name (SSID)
     NSLog(@"[NMBackend] Running: %@ -t -f NAME,TYPE,DEVICE connection show --active", nmcliPath);
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath
-                    arguments:@[@"-t", @"-f", @"NAME,TYPE,DEVICE", @"connection", @"show", @"--active"]
-                       output:&output error:NULL];
+    [self runCommand:nmcliPath
+           arguments:@[@"-t", @"-f", @"NAME,TYPE,DEVICE", @"connection", @"show", @"--active"]
+              output:&output error:NULL];
     if (output) {
         for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
             if ([line length] == 0) continue;
@@ -1612,7 +1613,7 @@ enum {
     }
     
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath arguments:@[@"-t", @"-f", @"STATE", @"general"] output:&output error:NULL];
+    [self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"STATE", @"general"] output:&output error:NULL];
     
     if (output) {
         output = [output stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
