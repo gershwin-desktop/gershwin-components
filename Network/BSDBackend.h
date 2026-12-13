@@ -39,6 +39,7 @@
 
     /* Wireless device mapping: physical device -> wlan device */
     NSMutableDictionary *wlanDeviceMap;   /* e.g. iwm0 -> wlan0 */
+    NSMutableSet *nicsSetUp;              /* NICs already checked for setup-nic */
     NSString *primaryWLANDevice;          /* e.g. wlan0 */
 }
 

@@ -2144,6 +2144,20 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
         [self applyMenuBarDockAndStrutProperties];
         [self revealAppMenuWidget];
         NSDebugLLog(@"gwcomp", @"MenuController: Menu slide-in animation completed");
+
+        /* The screen observer is registered only once the bar exists, so a
+         * RandR change between reading the geometry and registering (the
+         * window manager applies the saved layout at login while Menu is
+         * still starting, late on a cold start) went unnoticed, and the bar
+         * stayed laid out for the old screen: too short and away from the
+         * top.  The server is asked again now. */
+        NSRect primaryNow;
+        MenuBarGeometry geometryNow = MenuControllerBarGeometry(&primaryNow);
+        if (!NSEqualRects(primaryNow, self.screenFrame)
+            || !NSEqualRects(geometryNow.windowFrame, _barGeometry.windowFrame)) {
+            NSDebugLLog(@"gwcomp", @"MenuController: Screen changed while starting, laying the bar out again");
+            [self screenParametersChanged:nil];
+        }
     } else {
         // Interpolate from above the screen to the final position, in whole
         // pixels (see MenuBarSlideInTop)

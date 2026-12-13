@@ -1587,6 +1587,29 @@ static int is_pseudo_nic(const char *nic) {
     return 0;
 }
 
+/* Whether a line of rc.conf (leading blanks skipped) starts with key, such
+ * as "ifconfig_em0=".  A commented-out line does not count.  BSDBackend's
+ * setupNIC: uses the same rule to decide whether to call setup-nic. */
+static int rc_conf_sets(const char *content, const char *key) {
+    size_t key_len = strlen(key);
+    const char *line = content;
+
+    while (line && *line) {
+        const char *p = line;
+        while (*p == ' ' || *p == '\t') {
+            p++;
+        }
+        if (strncmp(p, key, key_len) == 0) {
+            return 1;
+        }
+        line = strchr(line, '\n');
+        if (line) {
+            line++;
+        }
+    }
+    return 0;
+}
+
 /* Read the contents of /etc/rc.conf (and /etc/rc.conf.local if it exists).
  * A missing rc.conf is not an error: fresh installs and Live systems have
  * no rc.conf yet, and setup-nic is what creates it.  Only a real read
@@ -1699,7 +1722,7 @@ static int bsd_setup_nic(const char *nic) {
         /* Check if wlans_<nic>= already set in rc.conf */
         char wlans_key[128];
         snprintf(wlans_key, sizeof(wlans_key), "wlans_%s=", nic);
-        if (!strstr(rc_content, wlans_key)) {
+        if (!rc_conf_sets(rc_content, wlans_key)) {
             /* Find a free wlanN */
             int wlan_num = -1;
             for (int n = 0; n < 9; n++) {
@@ -1783,7 +1806,7 @@ static int bsd_setup_nic(const char *nic) {
         /* Check if ifconfig_<nic>= already set in rc.conf */
         char ifconfig_key[128];
         snprintf(ifconfig_key, sizeof(ifconfig_key), "ifconfig_%s=", nic);
-        if (!strstr(rc_content, ifconfig_key)) {
+        if (!rc_conf_sets(rc_content, ifconfig_key)) {
             fprintf(stdout, "setup-nic: configuring %s for DHCP\n", nic);
 
             if (find_sysrc()) {

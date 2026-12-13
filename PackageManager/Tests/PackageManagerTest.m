@@ -1385,7 +1385,14 @@ void AGRegisterKDEAppImagePickerTests(void);
 
 #pragma mark - GWHeaderDatabase Tests
 
+@interface GWHeaderDatabase (PathEndingsForTesting)
+- (void)_collectHeaderPathEndingsAtPath:(NSString *)path
+                               relative:(NSString *)relative
+                                   into:(NSMutableSet *)endings;
+@end
+
 @interface GWHeaderDatabaseTestHelper : NSObject
++ (BOOL)testInstalledHeaderMatchesWholeIncludeName;
 + (BOOL)testDatabaseOpens;
 + (BOOL)testPackageForGphoto2HeaderPerDistro;
 + (BOOL)testBestNameMatchPicksLibgphoto2;
@@ -1502,6 +1509,41 @@ void AGRegisterKDEAppImagePickerTests(void);
   TAssertEqualObjects(freebsd, @"libgphoto2",
                       @"Bare gphoto2.h on FreeBSD should resolve by basename (got %@)", freebsd);
 
+  return YES;
+}
+
+// An installed header counts for an include only when its path ends with the
+// whole include name: avahi-client/client.h must not satisfy <mpd/client.h>,
+// while gphoto2/gphoto2.h still satisfies <gphoto2.h> (found through -I).
++ (BOOL)testInstalledHeaderMatchesWholeIncludeName
+{
+  GWHeaderDatabase *db = [self testDatabase];
+  if (!db) return NO;
+
+  NSFileManager *fm = [NSFileManager defaultManager];
+  NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:
+      [NSString stringWithFormat:@"hdr-endings-%d", (int)getpid()]];
+  [fm removeItemAtPath:root error:NULL];
+  for (NSString *rel in @[@"avahi-client/client.h", @"gphoto2/gphoto2.h", @"zlib.h"])
+    {
+      NSString *file = [root stringByAppendingPathComponent:rel];
+      [fm createDirectoryAtPath:[file stringByDeletingLastPathComponent]
+    withIntermediateDirectories:YES attributes:nil error:NULL];
+      [fm createFileAtPath:file contents:[NSData data] attributes:nil];
+    }
+
+  NSMutableSet *endings = [NSMutableSet set];
+  [db _collectHeaderPathEndingsAtPath:root relative:@"" into:endings];
+  [fm removeItemAtPath:root error:NULL];
+
+  TAssertTrue([endings containsObject:@"avahi-client/client.h"],
+              @"The full path below the prefix is an ending");
+  TAssertTrue([endings containsObject:@"gphoto2.h"],
+              @"A bare name reachable through -I is an ending");
+  TAssertTrue([endings containsObject:@"zlib.h"],
+              @"A header at the include root is an ending");
+  TAssertFalse([endings containsObject:@"mpd/client.h"],
+               @"Another directory with the same file name is no match");
   return YES;
 }
 
@@ -2344,6 +2386,9 @@ static BOOL testNearly(float a, float b)
   });
   runTest(@"testAmbiguousBasenameStaysUnresolved", ^{
     return [GWHeaderDatabaseTestHelper testAmbiguousBasenameStaysUnresolved];
+  });
+  runTest(@"testInstalledHeaderMatchesWholeIncludeName", ^{
+    return [GWHeaderDatabaseTestHelper testInstalledHeaderMatchesWholeIncludeName];
   });
   runTest(@"testDistroMappingForKnownFamilies", ^{
     return [GWHeaderDatabaseTestHelper testDistroMappingForKnownFamilies];

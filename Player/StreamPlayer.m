@@ -13,6 +13,9 @@
 #include <libswresample/swresample.h>
 #include <libavutil/opt.h>
 #include <libavutil/imgutils.h>
+#include <libavutil/hwcontext.h>
+#include <libavutil/pixdesc.h>
+#include <math.h>
 #include <libswscale/swscale.h>
 
 // How far decoding may run ahead of the wall clock.  Keeps the position
@@ -64,6 +67,68 @@ static NSError *streamError(NSInteger code, NSString *description)
 - (void)postToMain:(SEL)selector object:(id)object generation:(NSUInteger)generation;
 @end
 
+int StreamPlayerPickPixelFormat(const int *formats, BOOL hardware)
+{
+    const int *f;
+    if (hardware) {
+        for (f = formats; *f != AV_PIX_FMT_NONE; f++) {
+            if (*f == AV_PIX_FMT_VAAPI) {
+                return *f;
+            }
+        }
+    }
+    for (f = formats; *f != AV_PIX_FMT_NONE; f++) {
+        const AVPixFmtDescriptor *desc = av_pix_fmt_desc_get((enum AVPixelFormat)*f);
+        if (desc && !(desc->flags & AV_PIX_FMT_FLAG_HWACCEL)) {
+            return *f;
+        }
+    }
+    return AV_PIX_FMT_NONE;
+}
+
+// FFmpeg asks again without VA-API when the card cannot decode the stream
+// (an unsupported profile, say), so software takes over by itself there
+static enum AVPixelFormat chooseVideoFormat(AVCodecContext *ctx,
+                                            const enum AVPixelFormat *formats)
+{
+    int choices[64];
+    int count = 0;
+    while (formats[count] != AV_PIX_FMT_NONE && count < 63) {
+        choices[count] = formats[count];
+        count++;
+    }
+    choices[count] = AV_PIX_FMT_NONE;
+    return (enum AVPixelFormat)StreamPlayerPickPixelFormat(choices, ctx->hw_device_ctx != NULL);
+}
+
+static BOOL codecDecodesWithVAAPI(const AVCodec *codec)
+{
+    int i;
+    const AVCodecHWConfig *config;
+    for (i = 0; (config = avcodec_get_hw_config(codec, i)) != NULL; i++) {
+        if ((config->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX)
+            && config->device_type == AV_HWDEVICE_TYPE_VAAPI) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+void StreamPlayerVideoOutputSize(int videoWidth, int videoHeight,
+                                 int boxWidth, int boxHeight,
+                                 int *outWidth, int *outHeight)
+{
+    *outWidth = MAX(0, videoWidth);
+    *outHeight = MAX(0, videoHeight);
+    if (videoWidth <= 0 || videoHeight <= 0 || boxWidth <= 0 || boxHeight <= 0
+        || (boxWidth >= videoWidth && boxHeight >= videoHeight)) {
+        return;
+    }
+    double scale = MIN((double)boxWidth / videoWidth, (double)boxHeight / videoHeight);
+    *outWidth = MAX(1, (int)lround(videoWidth * scale));
+    *outHeight = MAX(1, (int)lround(videoHeight * scale));
+}
+
 @implementation StreamPlayer
 
 @synthesize delegate = _delegate;
@@ -71,6 +136,7 @@ static NSError *streamError(NSInteger code, NSString *description)
 @synthesize volume = _volume;
 @synthesize muted = _muted;
 @synthesize usesAudioDevice = _usesAudioDevice;
+@synthesize usesHardwareDecoding = _usesHardwareDecoding;
 @synthesize hasVideo = _hasVideo;
 @synthesize videoWidth = _videoWidth;
 @synthesize videoHeight = _videoHeight;
@@ -110,6 +176,9 @@ static int interruptCallback(void *opaque)
         _fadeFrom = 1.0f;
         _fadeTo = 1.0f;
         _usesAudioDevice = YES;
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        _usesHardwareDecoding = [defaults objectForKey:@"PlayerHardwareDecoding"] == nil
+            || [defaults boolForKey:@"PlayerHardwareDecoding"];
         _pauseCondition = [[NSCondition alloc] init];
         _attempt = [[StreamOpenAttempt alloc] init];
         _seekLock = [[NSLock alloc] init];
@@ -473,34 +542,76 @@ static int interruptCallback(void *opaque)
     if (!codec) {
         return;
     }
-    AVCodecContext *ctx = avcodec_alloc_context3(codec);
-    if (!ctx || avcodec_parameters_to_context(ctx, par) < 0
-        || avcodec_open2(ctx, codec, NULL) < 0) {
-        NSLog(@"[StreamPlayer] cannot open video decoder");
-        avcodec_free_context(&ctx);
+    AVCodecContext *ctx = [self openVideoDecoder:codec parameters:par
+                                        hardware:_usesHardwareDecoding];
+    if (!ctx) {
         return;
     }
-    // GNUstep draws 32-bit RGBA more reliably than 24-bit RGB
-    struct SwsContext *sws = sws_getContext(par->width, par->height, ctx->pix_fmt,
-                                            par->width, par->height, AV_PIX_FMT_RGBA,
-                                            SWS_BILINEAR, NULL, NULL, NULL);
-    if (!sws) {
-        NSLog(@"[StreamPlayer] cannot set up the video scaler");
-        avcodec_free_context(&ctx);
-        return;
-    }
-
     _videoStreamIndex = index;
     _videoCodecCtx = ctx;
-    _swsCtx = sws;
     _videoWidth = par->width;
     _videoHeight = par->height;
     _videoTimeBase = av_q2d(stream->time_base);
-    _rgbLinesize = _videoWidth * 4;
-    _rgbBufferSize = av_image_get_buffer_size(AV_PIX_FMT_RGBA, _videoWidth, _videoHeight, 1);
-    _rgbBuffer = av_malloc(_rgbBufferSize);
+    // The scaler and the picture buffer are made for the first frame, at
+    // the size it is shown at
     _videoFrame = av_frame_alloc();
     _hasVideo = YES;
+}
+
+// The graphics card decodes where VA-API is there and knows the codec;
+// otherwise, or when its device cannot be opened, all cores do
+- (AVCodecContext *)openVideoDecoder:(const AVCodec *)codec
+                          parameters:(AVCodecParameters *)par
+                            hardware:(BOOL)hardware
+{
+    AVCodecContext *ctx = avcodec_alloc_context3(codec);
+    if (!ctx || avcodec_parameters_to_context(ctx, par) < 0) {
+        NSLog(@"[StreamPlayer] cannot open video decoder");
+        avcodec_free_context(&ctx);
+        return NULL;
+    }
+    // The decoder runs on one core unless told otherwise, and one core
+    // cannot keep up with 4K: let it use them all
+    ctx->thread_count = 0;
+    ctx->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
+
+    BOOL inHardware = NO;
+    if (hardware && codecDecodesWithVAAPI(codec)) {
+        AVBufferRef *device = NULL;
+        if (av_hwdevice_ctx_create(&device, AV_HWDEVICE_TYPE_VAAPI, NULL, NULL, 0) == 0) {
+            ctx->hw_device_ctx = device;
+            ctx->get_format = chooseVideoFormat;
+            inHardware = YES;
+        }
+    }
+    if (avcodec_open2(ctx, codec, NULL) < 0) {
+        avcodec_free_context(&ctx);
+        if (inHardware) {
+            return [self openVideoDecoder:codec parameters:par hardware:NO];
+        }
+        NSLog(@"[StreamPlayer] cannot open video decoder");
+        return NULL;
+    }
+    _decodesInHardware = inHardware;
+    NSLog(@"[StreamPlayer] decoding %s video %s", codec->name,
+          inHardware ? "with VA-API" : "in software");
+    return ctx;
+}
+
+// The card refused a packet or its picture could not be copied: the
+// stream goes on in software, from the next keyframe so that no frame is
+// decoded without the one it builds on
+- (void)switchToSoftwareDecoder
+{
+    AVFormatContext *fmtCtx = (AVFormatContext *)_formatCtx;
+    AVCodecParameters *par = fmtCtx->streams[_videoStreamIndex]->codecpar;
+    const AVCodec *codec = avcodec_find_decoder(par->codec_id);
+    AVCodecContext *ctx = codec ? [self openVideoDecoder:codec parameters:par hardware:NO] : NULL;
+    _needsSoftwareDecoder = NO;
+    avcodec_free_context((AVCodecContext **)&_videoCodecCtx);
+    _videoCodecCtx = ctx;
+    _videoWaitsForKeyframe = YES;
+    NSLog(@"[StreamPlayer] VA-API failed, decoding video in software");
 }
 
 - (NSDictionary *)formatMetadata
@@ -678,6 +789,9 @@ static int interruptCallback(void *opaque)
     if (_videoFrame) {
         av_frame_free((AVFrame **)&_videoFrame);
     }
+    if (_transferFrame) {
+        av_frame_free((AVFrame **)&_transferFrame);
+    }
     if (_swsCtx) {
         sws_freeContext((struct SwsContext *)_swsCtx);
         _swsCtx = NULL;
@@ -692,6 +806,11 @@ static int interruptCallback(void *opaque)
 
     _rgbBufferSize = 0;
     _rgbLinesize = 0;
+    _outWidth = 0;
+    _outHeight = 0;
+    _decodesInHardware = NO;
+    _needsSoftwareDecoder = NO;
+    _videoWaitsForKeyframe = NO;
     _audioStreamIndex = -1;
     _videoStreamIndex = -1;
     _hasVideo = NO;
@@ -1028,11 +1147,23 @@ static int interruptCallback(void *opaque)
 
 - (void)decodeVideoPacket:(AVPacket *)pkt
 {
+    if (_needsSoftwareDecoder) {
+        [self switchToSoftwareDecoder];
+    }
     AVCodecContext *ctx = (AVCodecContext *)_videoCodecCtx;
     if (!ctx) {
         return;
     }
+    if (_videoWaitsForKeyframe) {
+        if (!(pkt->flags & AV_PKT_FLAG_KEY)) {
+            return;
+        }
+        _videoWaitsForKeyframe = NO;
+    }
     if (avcodec_send_packet(ctx, pkt) < 0) {
+        if (_decodesInHardware) {
+            _needsSoftwareDecoder = YES;
+        }
         return;
     }
     [self receiveVideoFrames];
@@ -1043,9 +1174,12 @@ static int interruptCallback(void *opaque)
     AVCodecContext *ctx = (AVCodecContext *)_videoCodecCtx;
     AVFrame *frame = (AVFrame *)_videoFrame;
 
-    while (!_shouldStop && ![self seekPending]) {
+    while (!_shouldStop && ![self seekPending] && !_needsSoftwareDecoder) {
         int ret = avcodec_receive_frame(ctx, frame);
         if (ret < 0) {
+            if (ret != AVERROR(EAGAIN) && ret != AVERROR_EOF && _decodesInHardware) {
+                _needsSoftwareDecoder = YES;
+            }
             return;
         }
         double pts = [self secondsOfFrame:frame timeBase:_videoTimeBase];
@@ -1083,17 +1217,79 @@ static int interruptCallback(void *opaque)
         || ![_delegate respondsToSelector:@selector(streamPlayer:didDecodeVideoFrameData:width:height:)]) {
         return;
     }
+    if (frame->format == AV_PIX_FMT_VAAPI) {
+        // The picture is in the card's memory: copied out only for frames
+        // that are shown
+        if (!_transferFrame) {
+            _transferFrame = av_frame_alloc();
+        }
+        AVFrame *copy = (AVFrame *)_transferFrame;
+        av_frame_unref(copy);
+        if (!copy || av_hwframe_transfer_data(copy, frame, 0) < 0) {
+            _needsSoftwareDecoder = YES;
+            return;
+        }
+        frame = copy;
+    }
+    if (![self prepareScalerForFrame:frame]) {
+        return;
+    }
     uint8_t *dstData[1] = { _rgbBuffer };
     int dstLinesize[1] = { _rgbLinesize };
     sws_scale((struct SwsContext *)_swsCtx,
               (const uint8_t *const *)frame->data, frame->linesize,
-              0, _videoHeight, dstData, dstLinesize);
+              0, frame->height, dstData, dstLinesize);
 
     NSData *data = [NSData dataWithBytes:_rgbBuffer length:_rgbBufferSize];
-    NSArray *payload = @[data, @(_videoWidth), @(_videoHeight)];
+    NSArray *payload = @[data, @(_outWidth), @(_outHeight)];
     _framePending = YES;
     [self postToMain:@selector(mainDidDecodeVideoFrame:) object:payload
           generation:_threadGeneration];
+}
+
+// Converts straight to the size the picture is shown at: scaling a 4K
+// frame down here, on the playback thread, is far cheaper than handing a
+// 4K picture to the main thread to copy and scale there for every frame.
+- (BOOL)prepareScalerForFrame:(AVFrame *)frame
+{
+    int outWidth = 0;
+    int outHeight = 0;
+    StreamPlayerVideoOutputSize(frame->width, frame->height,
+                                atomic_load(&_videoBoxWidth),
+                                atomic_load(&_videoBoxHeight),
+                                &outWidth, &outHeight);
+    if (outWidth <= 0 || outHeight <= 0) {
+        return NO;
+    }
+    // GNUstep draws 32-bit RGBA more reliably than 24-bit RGB
+    struct SwsContext *sws = sws_getCachedContext((struct SwsContext *)_swsCtx,
+        frame->width, frame->height, (enum AVPixelFormat)frame->format,
+        outWidth, outHeight, AV_PIX_FMT_RGBA, SWS_BILINEAR, NULL, NULL, NULL);
+    if (!sws) {
+        NSLog(@"[StreamPlayer] cannot set up the video scaler");
+        return NO;
+    }
+    _swsCtx = sws;
+    if (outWidth != _outWidth || outHeight != _outHeight || !_rgbBuffer) {
+        int size = av_image_get_buffer_size(AV_PIX_FMT_RGBA, outWidth, outHeight, 1);
+        uint8_t *buffer = size > 0 ? av_malloc(size) : NULL;
+        if (!buffer) {
+            return NO;
+        }
+        av_free(_rgbBuffer);
+        _rgbBuffer = buffer;
+        _rgbBufferSize = size;
+        _rgbLinesize = outWidth * 4;
+        _outWidth = outWidth;
+        _outHeight = outHeight;
+    }
+    return YES;
+}
+
+- (void)setVideoOutputSize:(NSSize)size
+{
+    atomic_store(&_videoBoxWidth, (int)MAX(0.0, floor(size.width)));
+    atomic_store(&_videoBoxHeight, (int)MAX(0.0, floor(size.height)));
 }
 
 - (void)drainDecoders
