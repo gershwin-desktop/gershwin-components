@@ -132,7 +132,7 @@ stop_image(void)
 	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, ACTIVITY_W, row_height())
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask
 	    backing: NSBackingStoreBuffered defer: YES];
-	[panel setTitle: @"Activity"];
+	[panel setTitle: NSLocalizedString(@"Activity", nil)];
 	[panel setReleasedWhenClosed: NO];
 	[panel setHidesOnDeactivate: NO];
 	[panel setFloatingPanel: NO];
@@ -192,7 +192,7 @@ stop_image(void)
 		NSTextField *t = row_label(list, [NSColor disabledControlTextColor]);
 		[t setFrame: NSMakeRect(SIDE, (row_height() - text_height()) / 2, w - 2 * SIDE, text_height())];
 		[t setAlignment: NSCenterTextAlignment];
-		[t setStringValue: @"No accounts"];
+		[t setStringValue: NSLocalizedString(@"No accounts", nil)];
 		return;
 	}
 	CGFloat x = SIDE + ICON + ICON_GAP, tw = w - x - SIDE;
@@ -219,7 +219,7 @@ stop_image(void)
 		[stop setBordered: NO];
 		[stop setImagePosition: NSImageOnly];
 		[stop setImage: stop_image()];
-		[stop setToolTip: @"Stop"];
+		[stop setToolTip: NSLocalizedString(@"Stop", nil)];
 		[stop setTag: i];
 		[stop setTarget: self];
 		[stop setAction: @selector(stop:)];
@@ -267,10 +267,10 @@ stop_image(void)
 		NSColor *lineColor = [NSColor disabledControlTextColor];
 		if (counted) {
 			head = [s progressWhat];
-			line = [NSString stringWithFormat: @"%@ - %@ of %@ messages", email,
+			line = [NSString stringWithFormat: NSLocalizedString(@"%@ - %@ of %@ messages", nil), email,
 			    count_text(MIN([s progressDone], total)), count_text(total)];
 		} else if (busy) {
-			head = [s status] ? [s status] : @"Working…";
+			head = [s status] ? [s status] : NSLocalizedString(@"Working…", nil);
 			line = email;
 		} else {
 			head = email;
@@ -278,11 +278,11 @@ stop_image(void)
 				line = [s lastError];
 				lineColor = [NSColor colorWithCalibratedRed: 0.75 green: 0.10 blue: 0.10 alpha: 1];
 			} else if ([s wasStopped]) {
-				line = @"Stopped";
+				line = NSLocalizedString(@"Stopped", nil);
 			} else if ([s lastFinished]) {
-				line = [NSString stringWithFormat: @"Up to date, last checked %@", MailColumnDate([s lastFinished])];
+				line = [NSString stringWithFormat: NSLocalizedString(@"Up to date, last checked %@", nil), MailColumnDate([s lastFinished])];
 			} else {
-				line = @"Waiting to check for mail";
+				line = NSLocalizedString(@"Waiting to check for mail", nil);
 			}
 		}
 		[title setStringValue: head];

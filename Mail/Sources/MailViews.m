@@ -638,13 +638,13 @@ mailbox_icon(MailMailbox *m)
 	NSDictionary *sa = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont boldSystemFontOfSize: 13], NSFontAttributeName,
 	    fg, NSForegroundColorAttributeName, nil];
 	/* in Drafts and Sent the recipients matter */
-	NSString *who = [msg isDraft] ? ([[msg to] length] ? MailDisplayNames([msg to]) : @"Draft") : [msg sender];
+	NSString *who = [msg isDraft] ? ([[msg to] length] ? MailDisplayNames([msg to]) : NSLocalizedString(@"Draft", nil)) : [msg sender];
 	[MailFittedString(who, sa, senderRight - left) drawAtPoint: NSMakePoint(left, line1)];
 
 	/* line 2: subject */
 	NSDictionary *ja = [NSDictionary dictionaryWithObjectsAndKeys: [NSFont systemFontOfSize: 12], NSFontAttributeName,
 	    fg, NSForegroundColorAttributeName, nil];
-	NSString *subj = [[msg subject] length] ? [msg subject] : @"(no subject)";
+	NSString *subj = [[msg subject] length] ? [msg subject] : NSLocalizedString(@"(no subject)", nil);
 	[MailFittedString(subj, ja, right - left) drawAtPoint: NSMakePoint(left, flipped ? y + 18 : NSMaxY(f) - y - 34)];
 
 	/* line 3: the start of the body, once downloaded */
@@ -771,18 +771,18 @@ draw_mark(NSString *icon, NSRect f, CGFloat side, CGFloat fraction)
 	CGFloat inset = 4;
 	if ([column isEqualToString: MailSortFrom]) {
 		/* in Drafts and Sent the recipients matter */
-		text = recipients || [msg isDraft] ? ([[msg to] length] ? MailDisplayNames([msg to]) : @"Draft") : [msg sender];
+		text = recipients || [msg isDraft] ? ([[msg to] length] ? MailDisplayNames([msg to]) : NSLocalizedString(@"Draft", nil)) : [msg sender];
 		if (child) {
 			inset += 12;	/* a message of the opened conversation, under its newest */
 		}
 	} else if ([column isEqualToString: MailSortSubject]) {
-		text = [[msg subject] length] ? [msg subject] : @"(no subject)";
+		text = [[msg subject] length] ? [msg subject] : NSLocalizedString(@"(no subject)", nil);
 	} else if ([column isEqualToString: MailSortTo]) {
 		text = [msg to] ? [msg to] : @"";
 	} else if ([column isEqualToString: MailSortMailbox]) {
 		text = [[[MailStore sharedStore] mailboxWithID: [msg mbid]] displayName];
 		if (text == nil) {
-			text = [msg outboxId] ? @"Outbox" : @"";
+			text = [msg outboxId] ? NSLocalizedString(@"Outbox", nil) : @"";
 		}
 	} else if ([column isEqualToString: MailSortSize]) {
 		text = [msg size] ? MailByteSize([msg size]) : @"";
@@ -863,7 +863,7 @@ header_label_width(void)
 {
 	static CGFloat w;
 	if (w == 0) {
-		NSArray *names = [NSArray arrayWithObjects: @"From:", @"Subject:", @"Date:", @"To:", @"Cc:", @"Bcc:", @"Reply-To:", @"Priority:", @"Labels:", @"Attachments:", nil];
+		NSArray *names = [NSArray arrayWithObjects: NSLocalizedString(@"From:", nil), NSLocalizedString(@"Subject:", nil), NSLocalizedString(@"Date:", nil), NSLocalizedString(@"To:", nil), NSLocalizedString(@"Cc:", nil), NSLocalizedString(@"Bcc:", nil), NSLocalizedString(@"Reply-To:", nil), NSLocalizedString(@"Priority:", nil), NSLocalizedString(@"Labels:", nil), NSLocalizedString(@"Attachments:", nil), nil];
 		NSEnumerator *e = [names objectEnumerator];
 		NSString *n;
 		while ((n = [e nextObject]) != nil) {
@@ -962,33 +962,33 @@ address_line(NSString *label, NSString *list)
 	NSMutableArray *lines = [NSMutableArray array];
 	NSString *from = [[m fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [m fromName], [m fromAddr]]
 	                                       : ([m fromAddr] ? [m fromAddr] : @"");
-	[lines addObject: address_line(@"From:", from)];
-	[lines addObject: [NSArray arrayWithObjects: @"Subject:", [[m subject] length] ? [m subject] : @"(no subject)", @"bold", nil]];
-	[lines addObject: [NSArray arrayWithObjects: @"Date:", MailLongDate([m date]), @"", nil]];
+	[lines addObject: address_line(NSLocalizedString(@"From:", nil), from)];
+	[lines addObject: [NSArray arrayWithObjects: NSLocalizedString(@"Subject:", nil), [[m subject] length] ? [m subject] : NSLocalizedString(@"(no subject)", nil), @"bold", nil]];
+	[lines addObject: [NSArray arrayWithObjects: NSLocalizedString(@"Date:", nil), MailLongDate([m date]), @"", nil]];
 	/* only when the sender gave one: most mail says nothing, and normal is not worth a line */
 	if (p != 0) {
-		[lines addObject: [NSArray arrayWithObjects: @"Priority:", p > 0 ? @"High" : @"Low", p > 0 ? @"bold" : @"", nil]];
+		[lines addObject: [NSArray arrayWithObjects: NSLocalizedString(@"Priority:", nil), p > 0 ? NSLocalizedString(@"High", nil) : NSLocalizedString(@"Low", nil), p > 0 ? @"bold" : @"", nil]];
 	}
 	if ([[m to] length]) {
-		[lines addObject: address_line(@"To:", [m to])];
+		[lines addObject: address_line(NSLocalizedString(@"To:", nil), [m to])];
 	}
 	if ([[m cc] length]) {
-		[lines addObject: address_line(@"Cc:", [m cc])];
+		[lines addObject: address_line(NSLocalizedString(@"Cc:", nil), [m cc])];
 	}
 	if ([b length]) {
-		[lines addObject: address_line(@"Bcc:", b)];
+		[lines addObject: address_line(NSLocalizedString(@"Bcc:", nil), b)];
 	}
 	/* where answers go, when that is not the sender (servers give the sender when the message names nobody) */
 	NSArray *rt = MailSplitAddresses([m replyTo] ? [m replyTo] : @"");
 	if ([rt count] > 1 || ([rt count] == 1 &&
 	    ![[MailAddressPart([rt objectAtIndex: 0]) lowercaseString] isEqualToString: [[m fromAddr] lowercaseString]])) {
-		[lines addObject: address_line(@"Reply-To:", [m replyTo])];
+		[lines addObject: address_line(NSLocalizedString(@"Reply-To:", nil), [m replyTo])];
 	}
 	if ([l count]) {	/* Gmail's labels */
-		[lines addObject: [NSArray arrayWithObjects: @"Labels:", [l componentsJoinedByString: @", "], @"", nil]];
+		[lines addObject: [NSArray arrayWithObjects: NSLocalizedString(@"Labels:", nil), [l componentsJoinedByString: @", "], @"", nil]];
 	}
 	if ([summary length]) {	/* last, with Save All beside it */
-		[lines addObject: [NSArray arrayWithObjects: @"Attachments:", summary, @"", nil]];
+		[lines addObject: [NSArray arrayWithObjects: NSLocalizedString(@"Attachments:", nil), summary, @"", nil]];
 	}
 	return lines;
 }
@@ -1009,7 +1009,7 @@ address_line(NSString *label, NSString *list)
 		return nil;
 	}
 	NSArray *line = [lines objectAtIndex: row];
-	NSArray *names = [NSArray arrayWithObjects: @"From:", @"To:", @"Cc:", @"Bcc:", @"Reply-To:", nil];
+	NSArray *names = [NSArray arrayWithObjects: NSLocalizedString(@"From:", nil), NSLocalizedString(@"To:", nil), NSLocalizedString(@"Cc:", nil), NSLocalizedString(@"Bcc:", nil), NSLocalizedString(@"Reply-To:", nil), nil];
 	if (![names containsObject: [line objectAtIndex: 0]]) {
 		return nil;
 	}
@@ -1037,11 +1037,11 @@ address_line(NSString *label, NSString *list)
 	[[m addItemWithTitle: a action: NULL keyEquivalent: @""] setEnabled: NO];
 	[m addItem: [NSMenuItem separatorItem]];
 	/* the application writes it, with the account being looked at */
-	[[m addItemWithTitle: @"New Message" action: @selector(newMessageToAddress:) keyEquivalent: @""] setRepresentedObject: a];
+	[[m addItemWithTitle: NSLocalizedString(@"New Message", nil) action: @selector(newMessageToAddress:) keyEquivalent: @""] setRepresentedObject: a];
 	/* the mail from and to this person, in every mailbox */
-	[[m addItemWithTitle: [NSString stringWithFormat: @"Search for \u201c%@\u201d", MailAddressPart(a)]
+	[[m addItemWithTitle: [NSString stringWithFormat: NSLocalizedString(@"Search for “%@”", nil), MailAddressPart(a)]
 	    action: @selector(searchForAddress:) keyEquivalent: @""] setRepresentedObject: a];
-	NSMenuItem *copy = (NSMenuItem *)[m addItemWithTitle: @"Copy Address" action: @selector(copyAddress:) keyEquivalent: @""];
+	NSMenuItem *copy = (NSMenuItem *)[m addItemWithTitle: NSLocalizedString(@"Copy Address", nil) action: @selector(copyAddress:) keyEquivalent: @""];
 	[copy setTarget: self];
 	[copy setRepresentedObject: a];
 	return m;
@@ -1081,7 +1081,7 @@ address_line(NSString *label, NSString *list)
 		[name drawAtPoint: NSMakePoint(labelRight - ns.width, y) withAttributes: la];
 		NSDictionary *attrs = [[line objectAtIndex: 2] length] ? ba : va;
 		/* the subject's line leaves room for the Unsubscribe button beside it */
-		CGFloat width = right - x - ([name isEqualToString: @"Subject:"] ? 110 : 0);
+		CGFloat width = right - x - ([name isEqualToString: NSLocalizedString(@"Subject:", nil)] ? 110 : 0);
 		[MailFittedString([line objectAtIndex: 1], attrs, MAX(40, width)) drawAtPoint: NSMakePoint(x, y)];
 		y += HEADER_LINE;
 	}
@@ -1095,10 +1095,10 @@ void
 MailSaveAttachment(MailAttachment *a)
 {
 	NSSavePanel *sp = [NSSavePanel savePanel];
-	[sp setTitle: @"Save Attachment"];
+	[sp setTitle: NSLocalizedString(@"Save Attachment", nil)];
 	if ([sp runModalForDirectory: MailDownloadsFolder() file: [a filename]] == NSOKButton) {
 		if (![[a data] writeToFile: [sp filename] atomically: YES])
-			NSRunAlertPanel(@"Cannot Save", @"%@ could not be written.", @"OK", nil, nil, [sp filename]);
+			NSRunAlertPanel(NSLocalizedString(@"Cannot Save", nil), NSLocalizedString(@"%@ could not be written.", nil), @"OK", nil, nil, [sp filename]);
 	}
 }
 
@@ -1111,7 +1111,7 @@ MailOpenAttachment(MailAttachment *a)
 	[[NSFileManager defaultManager] createDirectoryAtPath: dir withIntermediateDirectories: YES attributes: nil error: NULL];
 	NSString *path = [dir stringByAppendingPathComponent: [[a filename] length] ? [a filename] : @"Attachment"];
 	if (![[a data] writeToFile: path atomically: YES] || ![[NSWorkspace sharedWorkspace] openFile: path])
-		NSRunAlertPanel(@"Cannot Open", @"No application here opens %@. Save it instead.", @"OK", nil, nil, [a filename]);
+		NSRunAlertPanel(NSLocalizedString(@"Cannot Open", nil), NSLocalizedString(@"No application here opens %@. Save it instead.", nil), @"OK", nil, nil, [a filename]);
 }
 
 /* "2 Attachments, 183 KB" */
@@ -1127,8 +1127,8 @@ attachment_summary(NSArray *atts)
 	while ((a = [e nextObject]) != nil) {
 		total += [[a data] length];
 	}
-	return [NSString stringWithFormat: @"%lu %@, %@", (unsigned long)[atts count],
-	    [atts count] == 1 ? @"Attachment" : @"Attachments", MailByteSize(total)];
+	return [NSString stringWithFormat: [atts count] == 1 ? NSLocalizedString(@"%lu Attachment, %@", nil)
+	    : NSLocalizedString(@"%lu Attachments, %@", nil), (unsigned long)[atts count], MailByteSize(total)];
 }
 
 /* a name not yet taken in dir: "report.pdf", then "report 2.pdf", ... */
@@ -1151,8 +1151,8 @@ static void
 save_all_attachments(NSArray *atts)
 {
 	NSOpenPanel *op = [NSOpenPanel openPanel];
-	[op setTitle: @"Save Attachments"];
-	[op setPrompt: @"Save"];
+	[op setTitle: NSLocalizedString(@"Save Attachments", nil)];
+	[op setPrompt: NSLocalizedString(@"Save", nil)];
 	[op setCanChooseFiles: NO];
 	[op setCanChooseDirectories: YES];
 	[op setAllowsMultipleSelection: NO];
@@ -1164,10 +1164,10 @@ save_all_attachments(NSArray *atts)
 	NSEnumerator *e = [atts objectEnumerator];
 	MailAttachment *a;
 	while ((a = [e nextObject]) != nil) {
-		NSString *name = [[[a filename] length] ? [a filename] : @"Attachment" lastPathComponent];
+		NSString *name = [[[a filename] length] ? [a filename] : NSLocalizedString(@"Attachment", nil) lastPathComponent];
 		NSString *path = free_path(dir, name);
 		if (![[a data] writeToFile: path atomically: YES]) {
-			NSRunAlertPanel(@"Cannot Save", @"%@ could not be written.", @"OK", nil, nil, path);
+			NSRunAlertPanel(NSLocalizedString(@"Cannot Save", nil), NSLocalizedString(@"%@ could not be written.", nil), @"OK", nil, nil, path);
 			return;
 		}
 	}
@@ -1257,14 +1257,14 @@ preview_attachment(MailAttachment *a)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
 	    backing: NSBackingStoreBuffered defer: NO];
 	[c->window setReleasedWhenClosed: NO];
-	[c->window setTitle: [a filename] ? [a filename] : @"Attachment"];
+	[c->window setTitle: [a filename] ? [a filename] : NSLocalizedString(@"Attachment", nil)];
 	[c->window setDelegate: c];
 	NSView *cv = [c->window contentView];
 	[content setFrame: NSMakeRect(0, 44, want.width, want.height)];
 	[content setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
 	[cv addSubview: content];
-	NSButton *open = MailPushButton(@"Open", c, @selector(open:));
-	NSButton *save = MailPushButton(@"Save…", c, @selector(save:));
+	NSButton *open = MailPushButton(NSLocalizedString(@"Open", nil), c, @selector(open:));
+	NSButton *save = MailPushButton(NSLocalizedString(@"Save…", nil), c, @selector(save:));
 	MailPlaceButtons([NSArray arrayWithObjects: open, save, nil], want.width - METRICS_CONTENT_SIDE_MARGIN,
 	    floor((44 - METRICS_BUTTON_HEIGHT) / 2));
 	[open setAutoresizingMask: NSViewMinXMargin];
@@ -1356,7 +1356,7 @@ preview_attachment(MailAttachment *a)
 		junkBar = [[MailJunkBar alloc] initWithFrame: NSMakeRect(0, 0, NSWidth([self bounds]), 30)];
 		[junkBar setAutoresizingMask: NSViewWidthSizable];
 		NSTextField *l = [[[NSTextField alloc] initWithFrame: NSMakeRect(16, 6, 400, 18)] autorelease];
-		[l setStringValue: @"This message is in Junk Mail."];
+		[l setStringValue: NSLocalizedString(@"This message is in Junk Mail.", nil)];
 		[l setEditable: NO];
 		[l setSelectable: NO];
 		[l setBezeled: NO];
@@ -1365,13 +1365,13 @@ preview_attachment(MailAttachment *a)
 		[l setTextColor: [NSColor colorWithCalibratedRed: 0.45 green: 0.32 blue: 0.10 alpha: 1]];
 		[junkBar addSubview: l];
 		NSButton *b = [[[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 80, METRICS_BUTTON_SMALL_HEIGHT)] autorelease];
-		[b setTitle: @"Not Junk"];
+		[b setTitle: NSLocalizedString(@"Not Junk", nil)];
 		[b setBezelStyle: NSRoundedBezelStyle];
 		[[b cell] setControlSize: NSSmallControlSize];
 		[b setFont: METRICS_FONT_SYSTEM_REGULAR_11];
 		[b setTarget: self];
 		[b setAction: @selector(notJunk:)];
-		[b setToolTip: @"Move the message back to the Inbox"];
+		[b setToolTip: NSLocalizedString(@"Move the message back to the Inbox", nil)];
 		[b sizeToFit];
 		NSRect bf = [b frame];
 		bf.size.width += 12;
@@ -1428,7 +1428,7 @@ preview_attachment(MailAttachment *a)
 	[empty setTextColor: gray()];
 	[empty setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin | NSViewMaxYMargin];
 	[self addSubview: empty];
-	[self showNothing: @"No Message Selected"];
+	[self showNothing: NSLocalizedString(@"No Message Selected", nil)];
 	return self;
 }
 
@@ -1496,7 +1496,7 @@ preview_attachment(MailAttachment *a)
 	MailAttachment *a = [attachments objectAtIndex: i];
 	if (preview_attachment(a))
 		return;
-	NSInteger r = NSRunAlertPanel([a filename], @"%@, %@.", @"Save…", @"Cancel", @"Open", [a mimeType], MailByteSize([[a data] length]));
+	NSInteger r = NSRunAlertPanel([a filename], @"%@, %@.", NSLocalizedString(@"Save…", nil), NSLocalizedString(@"Cancel", nil), NSLocalizedString(@"Open", nil), [a mimeType], MailByteSize([[a data] length]));
 	if (r == NSAlertDefaultReturn)
 		MailSaveAttachment(a);
 	else if (r == NSAlertOtherReturn)
@@ -1527,7 +1527,7 @@ preview_attachment(MailAttachment *a)
 		[b setTag: i];
 		[b setTarget: self];
 		[b setAction: @selector(saveAttachment:)];
-		[b setToolTip: @"Click to preview or save; drag to put it somewhere"];
+		[b setToolTip: NSLocalizedString(@"Click to preview or save; drag to put it somewhere", nil)];
 		[attachBar addSubview: b];
 		x += bf.size.width + 6;
 	}
@@ -1540,13 +1540,13 @@ preview_attachment(MailAttachment *a)
 	[header setFrame: NSMakeRect(0, 0, NSWidth(b), hh)];
 	if (summary != nil && saveAllButton == nil) {
 		saveAllButton = [[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 80, METRICS_BUTTON_SMALL_HEIGHT)];
-		[saveAllButton setTitle: @"Save All…"];
+		[saveAllButton setTitle: NSLocalizedString(@"Save All…", nil)];
 		[saveAllButton setBezelStyle: NSRoundedBezelStyle];
 		[[saveAllButton cell] setControlSize: NSSmallControlSize];
 		[saveAllButton setFont: METRICS_FONT_SYSTEM_REGULAR_11];
 		[saveAllButton setTarget: self];
 		[saveAllButton setAction: @selector(saveAllAttachments:)];
-		[saveAllButton setToolTip: @"Save every attachment into a folder"];
+		[saveAllButton setToolTip: NSLocalizedString(@"Save every attachment into a folder", nil)];
 		[saveAllButton sizeToFit];
 		NSRect sf = [saveAllButton frame];
 		sf.size.height = METRICS_BUTTON_SMALL_HEIGHT;
@@ -1646,7 +1646,7 @@ own_words(NSString *body)
 	for (i = 0; i < [msgs count]; i++) {
 		MailMessageInfo *m = [msgs objectAtIndex: i];
 		id p = i < [parsed count] ? [parsed objectAtIndex: i] : [NSNull null];
-		NSString *words = [p isKindOfClass: [MailParsedMessage class]] ? [p body] : @"(not downloaded)";
+		NSString *words = [p isKindOfClass: [MailParsedMessage class]] ? [p body] : NSLocalizedString(@"(not downloaded)", nil);
 		if (i > 0) {
 			words = own_words(words);
 			[as appendAttributedString: [[[NSAttributedString alloc] initWithString: @"\n\n" attributes: body] autorelease]];
@@ -1986,14 +1986,14 @@ style_html(NSMutableAttributedString *as, NSString *html)
 	if (can && unsubButton == nil) {
 		/* a small button, as it sits in the header beside small text */
 		unsubButton = [[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 100, METRICS_BUTTON_SMALL_HEIGHT)];
-		[unsubButton setTitle: @"Unsubscribe"];
+		[unsubButton setTitle: NSLocalizedString(@"Unsubscribe", nil)];
 		[unsubButton setBezelStyle: NSRoundedBezelStyle];
 		[[unsubButton cell] setControlSize: NSSmallControlSize];
 		[unsubButton setFont: METRICS_FONT_SYSTEM_REGULAR_11];
 		[unsubButton setTarget: self];
 		[unsubButton setAction: @selector(unsubscribe:)];
 		[unsubButton setAutoresizingMask: NSViewMinXMargin];
-		[unsubButton setToolTip: @"Ask the sender to stop sending this list (List-Unsubscribe)"];
+		[unsubButton setToolTip: NSLocalizedString(@"Ask the sender to stop sending this list (List-Unsubscribe)", nil)];
 		[self addSubview: unsubButton];
 	}
 	/* beside the subject, the header's second line */
@@ -2006,14 +2006,14 @@ style_html(NSMutableAttributedString *as, NSString *html)
 {
 	MailParsedMessage *p = shown;
 	NSString *who = [msg sender] ? [msg sender] : @"this sender";
-	if (p == nil || NSRunAlertPanel(@"Unsubscribe?", @"Ask %@ to stop sending you this mail?", @"Unsubscribe", @"Cancel",
+	if (p == nil || NSRunAlertPanel(NSLocalizedString(@"Unsubscribe?", nil), NSLocalizedString(@"Ask %@ to stop sending you this mail?", nil), NSLocalizedString(@"Unsubscribe", nil), NSLocalizedString(@"Cancel", nil),
 	    nil, who) != NSAlertDefaultReturn)
 		return;
 	if ([p unsubscribeOneClick]) {
 		/* RFC 8058: a POST does it, nothing to open */
 		NSString *url = [[p unsubscribeURL] copy];
 		[unsubButton setEnabled: NO];
-		[unsubButton setTitle: @"Unsubscribing…"];
+		[unsubButton setTitle: NSLocalizedString(@"Unsubscribing…", nil)];
 		dispatch_async(dispatch_get_global_queue(0, 0), ^{
 			int status = 0;
 			NSString *err = nil;
@@ -2023,11 +2023,11 @@ style_html(NSMutableAttributedString *as, NSString *html)
 			[err retain];
 			MailRunOnMain(^{
 				[unsubButton setEnabled: YES];
-				[unsubButton setTitle: @"Unsubscribe"];
+				[unsubButton setTitle: NSLocalizedString(@"Unsubscribe", nil)];
 				if (ok)
 					[unsubButton setHidden: YES];
-				NSRunAlertPanel(ok ? @"Unsubscribed" : @"Not Unsubscribed", ok ? @"The sender was asked to stop sending this mail."
-				    : @"The request failed (%@).", @"OK", nil, nil, err ? err : [NSString stringWithFormat: @"HTTP %d", status]);
+				NSRunAlertPanel(ok ? NSLocalizedString(@"Unsubscribed", nil) : NSLocalizedString(@"Not Unsubscribed", nil), ok ? NSLocalizedString(@"The sender was asked to stop sending this mail.", nil)
+				    : NSLocalizedString(@"The request failed (%@).", nil), @"OK", nil, nil, err ? err : [NSString stringWithFormat: NSLocalizedString(@"HTTP %d", nil), status]);
 				[err release];
 				[url release];
 			});
@@ -2264,7 +2264,7 @@ run_question(NSString *title, NSString *message, NSView *control, NSString *okTi
 	[cv addSubview: control];
 	NSButton *ok = MailPushButton(okTitle ? okTitle : @"OK", a, @selector(ok:));
 	[ok setKeyEquivalent: @"\r"];
-	NSButton *cancel = MailPushButton(@"Cancel", a, @selector(cancel:));
+	NSButton *cancel = MailPushButton(NSLocalizedString(@"Cancel", nil), a, @selector(cancel:));
 	[cancel setKeyEquivalent: @"\e"];
 	MailPlaceButtons([NSArray arrayWithObjects: ok, cancel, nil], W - side, METRICS_CONTENT_BOTTOM_MARGIN);
 	[cv addSubview: ok];
@@ -2320,21 +2320,21 @@ MailChooseSendTime(void)
 	int toMonday = (8 - [now dayOfWeek]) % 7;
 	NSCalendarDate *monday = [today8 dateByAddingYears: 0 months: 0 days: toMonday ? toMonday : 7 hours: 0 minutes: 0 seconds: 0];
 	NSArray *when = [NSArray arrayWithObjects: [NSDate dateWithTimeIntervalSinceNow: 3600], evening, tomorrow, monday, nil];
-	NSArray *titles = [NSArray arrayWithObjects: @"In an hour", [NSString stringWithFormat: @"This evening (%@)", MailLongDate(evening)],
-	    [NSString stringWithFormat: @"Tomorrow morning (%@)", MailLongDate(tomorrow)],
-	    [NSString stringWithFormat: @"Monday morning (%@)", MailLongDate(monday)], @"At a time I type…", nil];
+	NSArray *titles = [NSArray arrayWithObjects: NSLocalizedString(@"In an hour", nil), [NSString stringWithFormat: NSLocalizedString(@"This evening (%@)", nil), MailLongDate(evening)],
+	    [NSString stringWithFormat: NSLocalizedString(@"Tomorrow morning (%@)", nil), MailLongDate(tomorrow)],
+	    [NSString stringWithFormat: NSLocalizedString(@"Monday morning (%@)", nil), MailLongDate(monday)], NSLocalizedString(@"At a time I type…", nil), nil];
 	NSPopUpButton *pop = [[[NSPopUpButton alloc] initWithFrame: NSMakeRect(0, 0, 368, 26) pullsDown: NO] autorelease];
 	[pop addItemsWithTitles: titles];
-	if (run_question(@"Send Later", @"Send the message:", pop, @"Schedule") != NSOKButton)
+	if (run_question(NSLocalizedString(@"Send Later", nil), NSLocalizedString(@"Send the message:", nil), pop, NSLocalizedString(@"Schedule", nil)) != NSOKButton)
 		return nil;
 	NSInteger i = [pop indexOfSelectedItem];
 	if (i >= 0 && i < (NSInteger)[when count])
 		return [when objectAtIndex: i];
-	NSString *typed = MailAskString(@"Send Later", @"Date and time (YYYY-MM-DD HH:MM):",
-	    [tomorrow descriptionWithCalendarFormat: @"%Y-%m-%d %H:%M"], @"Schedule");
+	NSString *typed = MailAskString(NSLocalizedString(@"Send Later", nil), NSLocalizedString(@"Date and time (YYYY-MM-DD HH:MM):", nil),
+	    [tomorrow descriptionWithCalendarFormat: @"%Y-%m-%d %H:%M"], NSLocalizedString(@"Schedule", nil));
 	NSCalendarDate *d = typed ? [NSCalendarDate dateWithString: typed calendarFormat: @"%Y-%m-%d %H:%M"] : nil;
 	if (typed != nil && (d == nil || [d timeIntervalSinceNow] < 0)) {
-		NSRunAlertPanel(@"Send Later", @"“%@” is not a time to come (YYYY-MM-DD HH:MM).", @"OK", nil, nil, typed);
+		NSRunAlertPanel(NSLocalizedString(@"Send Later", nil), NSLocalizedString(@"“%@” is not a time to come (YYYY-MM-DD HH:MM).", nil), @"OK", nil, nil, typed);
 		return nil;
 	}
 	return d;
@@ -2353,21 +2353,21 @@ MailChooseSnoozeTime(void)
 	int toMonday = (8 - [now dayOfWeek]) % 7;
 	NSCalendarDate *monday = [today8 dateByAddingYears: 0 months: 0 days: toMonday ? toMonday : 7 hours: 0 minutes: 0 seconds: 0];
 	NSArray *when = [NSArray arrayWithObjects: [NSDate dateWithTimeIntervalSinceNow: 3 * 3600], evening, tomorrow, monday, nil];
-	NSArray *titles = [NSArray arrayWithObjects: @"Later today (in 3 hours)", [NSString stringWithFormat: @"This evening (%@)", MailLongDate(evening)],
-	    [NSString stringWithFormat: @"Tomorrow morning (%@)", MailLongDate(tomorrow)],
-	    [NSString stringWithFormat: @"Next week (%@)", MailLongDate(monday)], @"At a time I type…", nil];
+	NSArray *titles = [NSArray arrayWithObjects: NSLocalizedString(@"Later today (in 3 hours)", nil), [NSString stringWithFormat: NSLocalizedString(@"This evening (%@)", nil), MailLongDate(evening)],
+	    [NSString stringWithFormat: NSLocalizedString(@"Tomorrow morning (%@)", nil), MailLongDate(tomorrow)],
+	    [NSString stringWithFormat: NSLocalizedString(@"Next week (%@)", nil), MailLongDate(monday)], NSLocalizedString(@"At a time I type…", nil), nil];
 	NSPopUpButton *pop = [[[NSPopUpButton alloc] initWithFrame: NSMakeRect(0, 0, 368, 26) pullsDown: NO] autorelease];
 	[pop addItemsWithTitles: titles];
-	if (run_question(@"Snooze", @"Bring it back:", pop, @"Snooze") != NSOKButton)
+	if (run_question(NSLocalizedString(@"Snooze", nil), NSLocalizedString(@"Bring it back:", nil), pop, NSLocalizedString(@"Snooze", nil)) != NSOKButton)
 		return nil;
 	NSInteger i = [pop indexOfSelectedItem];
 	if (i >= 0 && i < (NSInteger)[when count])
 		return [when objectAtIndex: i];
-	NSString *typed = MailAskString(@"Snooze", @"Date and time (YYYY-MM-DD HH:MM):",
-	    [tomorrow descriptionWithCalendarFormat: @"%Y-%m-%d %H:%M"], @"Snooze");
+	NSString *typed = MailAskString(NSLocalizedString(@"Snooze", nil), NSLocalizedString(@"Date and time (YYYY-MM-DD HH:MM):", nil),
+	    [tomorrow descriptionWithCalendarFormat: @"%Y-%m-%d %H:%M"], NSLocalizedString(@"Snooze", nil));
 	NSCalendarDate *d = typed ? [NSCalendarDate dateWithString: typed calendarFormat: @"%Y-%m-%d %H:%M"] : nil;
 	if (typed != nil && (d == nil || [d timeIntervalSinceNow] < 0)) {
-		NSRunAlertPanel(@"Snooze", @"“%@” is not a time to come (YYYY-MM-DD HH:MM).", @"OK", nil, nil, typed);
+		NSRunAlertPanel(NSLocalizedString(@"Snooze", nil), NSLocalizedString(@"“%@” is not a time to come (YYYY-MM-DD HH:MM).", nil), @"OK", nil, nil, typed);
 		return nil;
 	}
 	return d;
@@ -2380,9 +2380,9 @@ MailChooseFollowUpDays(void)
 	NSPopUpButton *pop = [[[NSPopUpButton alloc] initWithFrame: NSMakeRect(0, 0, 368, 26) pullsDown: NO] autorelease];
 	unsigned i;
 	for (i = 0; i < 5; i++)
-		[pop addItemWithTitle: days[i] == 1 ? @"After a day" : [NSString stringWithFormat: @"After %d days", days[i]]];
+		[pop addItemWithTitle: days[i] == 1 ? NSLocalizedString(@"After a day", nil) : [NSString stringWithFormat: NSLocalizedString(@"After %d days", nil), days[i]]];
 	[pop selectItemAtIndex: 2];
-	if (run_question(@"Remind Me If No Reply", @"If nobody answers, list it in Follow Up:", pop, @"Remind Me") != NSOKButton)
+	if (run_question(NSLocalizedString(@"Remind Me If No Reply", nil), NSLocalizedString(@"If nobody answers, list it in Follow Up:", nil), pop, NSLocalizedString(@"Remind Me", nil)) != NSOKButton)
 		return 0;
 	return days[[pop indexOfSelectedItem]];
 }

@@ -93,31 +93,31 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	NSRect v = [[NSScreen mainScreen] visibleFrame];
 	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(floor(NSMidX(v) - ED_W / 2), floor(NSMidY(v)), ED_W, 300)
 	    styleMask: NSTitledWindowMask backing: NSBackingStoreBuffered defer: NO];
-	[panel setTitle: @"Rule"];
+	[panel setTitle: NSLocalizedString(@"Rule", nil)];
 	[panel setHidesOnDeactivate: NO];
 	cv = [[MailRuleEditorView alloc] initWithFrame: NSMakeRect(0, 0, ED_W, 300)];
 	[panel setContentView: cv];
-	forLabel = [label(cv, @"For mail to:", NSZeroRect) retain];
+	forLabel = [label(cv, NSLocalizedString(@"For mail to:", nil), NSZeroRect) retain];
 	accountPop = [popup(cv, NSZeroRect, self, @selector(accountChanged:)) retain];
-	[accountPop addItemWithTitle: @"Every account"];
+	[accountPop addItemWithTitle: NSLocalizedString(@"Every account", nil)];
 	NSEnumerator *e = [accounts objectEnumerator];
 	MailAccount *acc;
 	while ((acc = [e nextObject]) != nil) {
 		[accountPop addItemWithTitle: [acc email]];
 	}
-	ifLabel = [label(cv, @"If:", NSZeroRect) retain];
+	ifLabel = [label(cv, NSLocalizedString(@"If:", nil), NSZeroRect) retain];
 	matchPop = [popup(cv, NSZeroRect, nil, NULL) retain];
-	[matchPop addItemWithTitle: @"any of these conditions is met"];
-	[matchPop addItemWithTitle: @"all of these conditions are met"];
-	thenLabel = [label(cv, @"Then:", NSZeroRect) retain];
+	[matchPop addItemWithTitle: NSLocalizedString(@"any of these conditions is met", nil)];
+	[matchPop addItemWithTitle: NSLocalizedString(@"all of these conditions are met", nil)];
+	thenLabel = [label(cv, NSLocalizedString(@"Then:", nil), NSZeroRect) retain];
 	actionPop = [popup(cv, NSZeroRect, self, @selector(actionChanged:)) retain];
-	[actionPop addItemWithTitle: @"Move to mailbox"];
-	[actionPop addItemWithTitle: @"Mark as Read"];
-	[actionPop addItemWithTitle: @"Flag"];
-	[actionPop addItemWithTitle: @"Move to Trash"];
-	[actionPop addItemWithTitle: @"Set the Color"];
-	[actionPop addItemWithTitle: @"Copy to mailbox"];
-	[actionPop addItemWithTitle: @"Play a Sound"];
+	[actionPop addItemWithTitle: NSLocalizedString(@"Move to mailbox", nil)];
+	[actionPop addItemWithTitle: NSLocalizedString(@"Mark as Read", nil)];
+	[actionPop addItemWithTitle: NSLocalizedString(@"Flag", nil)];
+	[actionPop addItemWithTitle: NSLocalizedString(@"Move to Trash", nil)];
+	[actionPop addItemWithTitle: NSLocalizedString(@"Set the Color", nil)];
+	[actionPop addItemWithTitle: NSLocalizedString(@"Copy to mailbox", nil)];
+	[actionPop addItemWithTitle: NSLocalizedString(@"Play a Sound", nil)];
 	/* in one place, by the action: the mailbox, the color or the sound */
 	mailboxPop = [popup(cv, NSZeroRect, nil, NULL) retain];
 	colorPop = [popup(cv, NSZeroRect, nil, NULL) retain];
@@ -127,7 +127,7 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	if ([sounds count]) {
 		[soundPop addItemsWithTitles: sounds];
 	} else {
-		[soundPop addItemWithTitle: @"(no sounds installed)"];
+		[soundPop addItemWithTitle: NSLocalizedString(@"(no sounds installed)", nil)];
 		[soundPop setEnabled: NO];
 	}
 	note = [label(cv, @"", NSZeroRect) retain];
@@ -136,7 +136,7 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	[note setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
 	okButton = [MailPushButton(@"OK", self, @selector(ok:)) retain];
 	[okButton setKeyEquivalent: @"\r"];
-	cancelButton = [MailPushButton(@"Cancel", self, @selector(cancel:)) retain];
+	cancelButton = [MailPushButton(NSLocalizedString(@"Cancel", nil), self, @selector(cancel:)) retain];
 	[cancelButton setKeyEquivalent: @"\e"];
 	[cv addSubview: okButton];
 	[cv addSubview: cancelButton];
@@ -221,10 +221,10 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	[text setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[text setStringValue: c ? [c objectForKey: @"Text"] : @""];
 	[cv addSubview: text];
-	NSButton *minus = small_button(cv, @"-", self, @selector(removeCondition:), @"Remove this condition");
-	NSButton *plus = small_button(cv, @"+", self, @selector(addConditionBelow:), @"Add a condition");
+	NSButton *minus = small_button(cv, @"-", self, @selector(removeCondition:), NSLocalizedString(@"Remove this condition", nil));
+	NSButton *plus = small_button(cv, @"+", self, @selector(addConditionBelow:), NSLocalizedString(@"Add a condition", nil));
 	NSDictionary *row = [NSDictionary dictionaryWithObjectsAndKeys: field, @"Field", op, @"Operator", text, @"Text",
-	    minus, @"Minus", plus, @"Plus", nil];
+	    minus, NSLocalizedString(@"Minus", nil), plus, NSLocalizedString(@"Plus", nil), nil];
 	if (index == NSNotFound || index >= [conditionRows count]) {
 		[conditionRows addObject: row];
 	} else {
@@ -271,7 +271,7 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	[mailboxPop removeAllItems];
 	NSInteger i = [accountPop indexOfSelectedItem];
 	if (i <= 0) {
-		[mailboxPop addItemWithTitle: @"(choose one account to move or copy mail)"];
+		[mailboxPop addItemWithTitle: NSLocalizedString(@"(choose one account to move or copy mail)", nil)];
 		[mailboxPop setEnabled: NO];
 		return;
 	}
@@ -318,7 +318,7 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	while ((r = [e nextObject]) != nil) {
 		if ([[[[r objectForKey: @"Text"] stringValue] stringByTrimmingCharactersInSet:
 		    [NSCharacterSet whitespaceCharacterSet]] length] == 0) {
-			[note setStringValue: @"Enter the text each condition looks for."];
+			[note setStringValue: NSLocalizedString(@"Enter the text each condition looks for.", nil)];
 			[panel makeFirstResponder: [r objectForKey: @"Text"]];
 			return;
 		}
@@ -326,11 +326,11 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	if ([self actionTakesMailbox] && ([accountPop indexOfSelectedItem] <= 0 ||
 	    [[mailboxPop selectedItem] representedObject] == nil)) {
 		[note setStringValue: [actionPop indexOfSelectedItem] == MailRuleCopy
-		    ? @"Copying needs one account and one of its mailboxes." : @"Moving needs one account and one of its mailboxes."];
+		    ? NSLocalizedString(@"Copying needs one account and one of its mailboxes.", nil) : NSLocalizedString(@"Moving needs one account and one of its mailboxes.", nil)];
 		return;
 	}
 	if ([actionPop indexOfSelectedItem] == MailRuleSound && ![soundPop isEnabled]) {
-		[note setStringValue: @"There are no sounds to play."];
+		[note setStringValue: NSLocalizedString(@"There are no sounds to play.", nil)];
 		return;
 	}
 	[NSApp stopModalWithCode: NSOKButton];
@@ -409,13 +409,13 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	NSRect v = [[NSScreen mainScreen] visibleFrame];
 	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(floor(NSMidX(v) - W / 2), floor(NSMidY(v) - H / 2), W, H)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask backing: NSBackingStoreBuffered defer: NO];
-	[panel setTitle: @"Rules"];
+	[panel setTitle: NSLocalizedString(@"Rules", nil)];
 	[panel setReleasedWhenClosed: NO];
 	[panel setHidesOnDeactivate: NO];
 	[panel setMinSize: NSMakeSize(W, 220)];
 	NSView *cv = [panel contentView];
 	NSTextField *hint = [[[NSTextField alloc] initWithFrame: NSMakeRect(side, hintY, W - 2 * side, 18)] autorelease];
-	[hint setStringValue: @"Rules apply to new mail as it arrives in an Inbox."];
+	[hint setStringValue: NSLocalizedString(@"Rules apply to new mail as it arrives in an Inbox.", nil)];
 	[hint setEditable: NO];
 	[hint setSelectable: NO];
 	[hint setBezeled: NO];
@@ -431,14 +431,14 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	[sv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
 	table = [[NSTableView alloc] initWithFrame: NSMakeRect(0, 0, [sv contentSize].width, [sv contentSize].height)];
 	NSTableColumn *on = [[[NSTableColumn alloc] initWithIdentifier: @"on"] autorelease];
-	[[on headerCell] setStringValue: @"On"];
+	[[on headerCell] setStringValue: NSLocalizedString(@"On", nil)];
 	[on setWidth: 30];
 	NSButtonCell *check = [[[NSButtonCell alloc] init] autorelease];
 	[check setButtonType: NSSwitchButton];
 	[check setTitle: @""];
 	[on setDataCell: check];
 	NSTableColumn *what = [[[NSTableColumn alloc] initWithIdentifier: @"rule"] autorelease];
-	[[what headerCell] setStringValue: @"Rule"];
+	[[what headerCell] setStringValue: NSLocalizedString(@"Rule", nil)];
 	[what setWidth: [sv contentSize].width - 36];
 	[what setEditable: NO];
 	[table addTableColumn: on];
@@ -450,9 +450,9 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	[table setDoubleAction: @selector(edit:)];
 	[sv setDocumentView: table];
 	[cv addSubview: sv];
-	NSButton *add = MailPushButton(@"Add…", self, @selector(add:));
-	NSButton *edit = MailPushButton(@"Edit…", self, @selector(edit:));
-	NSButton *remove = MailPushButton(@"Remove", self, @selector(remove:));
+	NSButton *add = MailPushButton(NSLocalizedString(@"Add…", nil), self, @selector(add:));
+	NSButton *edit = MailPushButton(NSLocalizedString(@"Edit…", nil), self, @selector(edit:));
+	NSButton *remove = MailPushButton(NSLocalizedString(@"Remove", nil), self, @selector(remove:));
 	CGFloat x = side;
 	NSButton *btns[3] = { add, edit, remove };
 	unsigned i;
@@ -463,10 +463,10 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	}
 	editButton = [edit retain];
 	removeButton = [remove retain];
-	NSButton *srv = MailPushButton(@"Put on Server…", self, @selector(putOnServer:));
+	NSButton *srv = MailPushButton(NSLocalizedString(@"Put on Server…", nil), self, @selector(putOnServer:));
 	MailPlaceButtons([NSArray arrayWithObject: srv], W - side, by);
 	[srv setAutoresizingMask: NSViewMinXMargin];
-	[srv setToolTip: @"Run these rules on the server too (Sieve), even while Mail is closed"];
+	[srv setToolTip: NSLocalizedString(@"Run these rules on the server too (Sieve), even while Mail is closed", nil)];
 	[cv addSubview: srv];
 	return self;
 }
@@ -482,7 +482,7 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 - (void) save
 {
 	if (![MailRule saveRules: rules])
-		NSRunAlertPanel(@"Cannot Save the Rules", @"Rules.plist could not be written.", @"OK", nil, nil);
+		NSRunAlertPanel(NSLocalizedString(@"Cannot Save the Rules", nil), NSLocalizedString(@"Rules.plist could not be written.", nil), @"OK", nil, nil);
 	[table reloadData];
 	[self tableViewSelectionDidChange: nil];
 }
@@ -578,9 +578,7 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 /* every account's rules and blocked senders as its Sieve script, over ManageSieve */
 - (void) putOnServer: (id)sender
 {
-	if (NSRunAlertPanel(@"Put the Rules on the Server?", @"Each account's server will run these rules (and the blocked senders) "
-	    "on new mail even while Mail is closed, as a Sieve script named mail that replaces the active one. Servers with "
-	    "ManageSieve only (Dovecot, Fastmail; not Gmail or iCloud).", @"Put on Server", @"Cancel", nil) != NSAlertDefaultReturn)
+	if (NSRunAlertPanel(NSLocalizedString(@"Put the Rules on the Server?", nil), NSLocalizedString(@"Each account's server will run these rules (and the blocked senders) on new mail even while Mail is closed, as a Sieve script named mail that replaces the active one. Servers with ManageSieve only (Dovecot, Fastmail; not Gmail or iCloud).", nil), NSLocalizedString(@"Put on Server", nil), NSLocalizedString(@"Cancel", nil), nil) != NSAlertDefaultReturn)
 		return;
 	NSArray *rs = [[rules copy] autorelease];
 	NSArray *blocked = [[MailStore sharedStore] blockedAddresses];
@@ -607,11 +605,11 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 			NSString *err = nil;
 			MailAccount *acc = [accs objectAtIndex: i];
 			BOOL ok = MailSieveUpload(acc, [scripts objectAtIndex: i], &err);
-			[report addObject: [NSString stringWithFormat: @"%@: %@", [acc email], ok ? @"on the server" : err]];
+			[report addObject: [NSString stringWithFormat: @"%@: %@", [acc email], ok ? NSLocalizedString(@"on the server", nil) : err]];
 		}
 		NSString *msg = [[report componentsJoinedByString: @"\n"] retain];
 		MailRunOnMain(^{
-			NSRunAlertPanel(@"Rules on the Server", @"%@", @"OK", nil, nil, msg);
+			NSRunAlertPanel(NSLocalizedString(@"Rules on the Server", nil), @"%@", @"OK", nil, nil, msg);
 			[msg release];
 			[scripts release];
 			[accs release];

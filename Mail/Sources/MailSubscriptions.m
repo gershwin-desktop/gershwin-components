@@ -39,7 +39,7 @@
 	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, PANEL_W, PANEL_H)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask
 	    backing: NSBackingStoreBuffered defer: YES];
-	[panel setTitle: @"Subscriptions"];
+	[panel setTitle: NSLocalizedString(@"Subscriptions", nil)];
 	[panel setReleasedWhenClosed: NO];
 	[panel setHidesOnDeactivate: NO];
 	[panel setFloatingPanel: NO];
@@ -49,7 +49,7 @@
 	[panel setContentView: cv];
 
 	NSTextField *label = [[[NSTextField alloc] initWithFrame: NSZeroRect] autorelease];
-	[label setStringValue: @"Account:"];
+	[label setStringValue: NSLocalizedString(@"Account:", nil)];
 	[label setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[label setEditable: NO];
 	[label setSelectable: NO];
@@ -83,7 +83,7 @@
 	[check setTitle: @""];
 	[on setDataCell: check];
 	NSTableColumn *name = [[[NSTableColumn alloc] initWithIdentifier: @"name"] autorelease];
-	[[name headerCell] setStringValue: @"Mailbox"];
+	[[name headerCell] setStringValue: NSLocalizedString(@"Mailbox", nil)];
 	[name setEditable: NO];
 	[name setWidth: NSWidth([sv frame]) - CHECK_W - 24];
 	[[name dataCell] setFont: METRICS_FONT_SYSTEM_REGULAR_13];
@@ -102,14 +102,14 @@
 	onlySubscribed = [[NSButton alloc] initWithFrame: NSMakeRect(SIDE, by - METRICS_BUTTON_VERT_INTERSPACE - 18,
 	    PANEL_W - 2 * SIDE, 18)];
 	[onlySubscribed setButtonType: NSSwitchButton];
-	[onlySubscribed setTitle: @"Show only subscribed mailboxes"];
+	[onlySubscribed setTitle: NSLocalizedString(@"Show only subscribed mailboxes", nil)];
 	[onlySubscribed setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[onlySubscribed setTarget: self];
 	[onlySubscribed setAction: @selector(onlySubscribedChanged:)];
 	[onlySubscribed setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
-	[onlySubscribed setToolTip: @"The Inbox and the mailboxes used for Sent, Drafts, Junk, Trash and Archive are always shown"];
+	[onlySubscribed setToolTip: NSLocalizedString(@"The Inbox and the mailboxes used for Sent, Drafts, Junk, Trash and Archive are always shown", nil)];
 	[cv addSubview: onlySubscribed];
-	NSButton *done = MailPushButton(@"Done", self, @selector(done:));
+	NSButton *done = MailPushButton(NSLocalizedString(@"Done", nil), self, @selector(done:));
 	[done setKeyEquivalent: @"\r"];
 	MailPlaceButtons([NSArray arrayWithObject: done], PANEL_W - SIDE, by);
 	[done setAutoresizingMask: NSViewMinXMargin | NSViewMinYMargin];

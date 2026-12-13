@@ -1,0 +1,2220 @@
+/* ./Sources/MailConnectionDoctor.m:121, ./Sources/main.m:875 */
+"Connection Doctor" = "\U63A5\U7D9A\U30C9\U30AF\U30BF\U30FC";
+
+/* ./Sources/MailConnectionDoctor.m:167, ./Sources/MailActivityWindow.m:195 */
+"No accounts" = "\U30A2\U30AB\U30A6\U30F3\U30C8\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/MailConnectionDoctor.m:185 */
+"Check Again" = "\U3082\U3046\U4E00\U5EA6\U78BA\U8A8D";
+
+/* ./Sources/MailConnectionDoctor.m:219 */
+"%@: connected and signed in" = "%@: \U63A5\U7D9A\U3057\U3066\U30B5\U30A4\U30F3\U30A4\U30F3\U3057\U307E\U3057\U305F";
+
+/* ./Sources/MailConnectionDoctor.m:222 */
+"%@: the server could not be reached" = "%@: \U30B5\U30FC\U30D0\U306B\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/MailConnectionDoctor.m:228 */
+"Done. Each server's light shows how it answered." = "\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002\U5404\U30B5\U30FC\U30D0\U306E\U30E9\U30F3\U30D7\U304C\U5FDC\U7B54\U7D50\U679C\U3092\U793A\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/MailConnectionDoctor.m:240 */
+"Checking that Mail can reach and sign in to each server\U2026" = "Mail\U304C\U5404\U30B5\U30FC\U30D0\U306B\U63A5\U7D9A\U3057\U3066\U30B5\U30A4\U30F3\U30A4\U30F3\U3067\U304D\U308B\U304B\U78BA\U8A8D\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/MailConnectionDoctor.m:246 */
+"%@ - Incoming (IMAP)" = "%@ - \U53D7\U4FE1\UFF08IMAP\UFF09";
+
+/* ./Sources/MailConnectionDoctor.m:247 */
+"%@ - Outgoing (SMTP)" = "%@ - \U9001\U4FE1\UFF08SMTP\UFF09";
+
+/* ./Sources/MailConnectionDoctor.m:252, ./Sources/MailConnectionDoctor.m:253 */
+"%@: checking\U2026" = "%@: \U78BA\U8A8D\U4E2D\U2026";
+
+/* ./Sources/MailSMTP.m:91, ./Sources/MailSMTP.m:187 */
+"The connection to the outgoing server was lost while logging in." = "\U30ED\U30B0\U30A4\U30F3\U4E2D\U306B\U9001\U4FE1\U7528\U30E1\U30FC\U30EB\U30B5\U30FC\U30D0\U3068\U306E\U63A5\U7D9A\U304C\U5207\U308C\U307E\U3057\U305F\U3002";
+
+/* ./Sources/MailSMTP.m:92 */
+"The outgoing server refused the login: %@" = "\U9001\U4FE1\U7528\U30E1\U30FC\U30EB\U30B5\U30FC\U30D0\U304C\U30ED\U30B0\U30A4\U30F3\U3092\U62D2\U5426\U3057\U307E\U3057\U305F: %@";
+
+/* ./Sources/MailSMTP.m:139 */
+"No outgoing mail server is set for this account." = "\U3053\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306B\U306F\U9001\U4FE1\U7528\U30E1\U30FC\U30EB\U30B5\U30FC\U30D0\U304C\U8A2D\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailSMTP.m:152, ./Sources/MailIMAP.m:236 */
+"Connecting to %@" = "%@\U306B\U63A5\U7D9A\U4E2D";
+
+/* ./Sources/MailSMTP.m:192 */
+"The outgoing server refused the sign-in" = "\U9001\U4FE1\U7528\U30E1\U30FC\U30EB\U30B5\U30FC\U30D0\U304C\U30B5\U30A4\U30F3\U30A4\U30F3\U3092\U62D2\U5426\U3057\U307E\U3057\U305F";
+
+/* ./Sources/MailSMTP.m:212 */
+"Sending" = "\U9001\U4FE1\U4E2D";
+
+/* ./Sources/MailCompose.m:200 */
+"No Guesses Found" = "\U5019\U88DC\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./Sources/MailCompose.m:202 */
+"Learn \U201C%@\U201D" = "\U201C%@\U201D\U3092\U5B66\U7FD2";
+
+/* ./Sources/MailCompose.m:260, ./Sources/MailCompose.m:448, ./Sources/MailPreferences.m:145, ./Sources/MailPreviousRecipients.m:121, ./Sources/main.m:639, ./Sources/MailAddressPanel.m:83, ./Sources/MailWindow.m:205, ./Sources/MailViews.m:1040 */
+"New Message" = "\U65B0\U898F\U30E1\U30C3\U30BB\U30FC\U30B8";
+
+/* ./Sources/MailCompose.m:270 */
+"Send this message" = "\U3053\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U9001\U4FE1";
+
+/* ./Sources/MailCompose.m:274 */
+"Attach a file" = "\U30D5\U30A1\U30A4\U30EB\U3092\U6DFB\U4ED8";
+
+/* ./Sources/MailCompose.m:274 */
+"Show the address book, to add people to the message" = "\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U3092\U8868\U793A\U3057\U3066\U3001\U30E1\U30C3\U30BB\U30FC\U30B8\U306B\U5B9B\U5148\U3092\U8FFD\U52A0";
+
+/* ./Sources/MailCompose.m:297, ./Sources/MailCompose.m:785, ./Sources/MailWindow.m:1764, ./Sources/MailViews.m:866, ./Sources/MailViews.m:973, ./Sources/MailViews.m:1012 */
+"To:" = "\U5B9B\U5148:";
+
+/* ./Sources/MailCompose.m:301, ./Sources/MailCompose.m:786, ./Sources/MailWindow.m:1765, ./Sources/MailViews.m:866, ./Sources/MailViews.m:976, ./Sources/MailViews.m:1012 */
+"Cc:" = "Cc:";
+
+/* ./Sources/MailCompose.m:305, ./Sources/MailCompose.m:787, ./Sources/MailViews.m:866, ./Sources/MailViews.m:979, ./Sources/MailViews.m:1012 */
+"Bcc:" = "Bcc:";
+
+/* ./Sources/MailCompose.m:309, ./Sources/MailViews.m:866, ./Sources/MailViews.m:985, ./Sources/MailViews.m:1012 */
+"Reply-To:" = "\U8FD4\U4FE1\U5148:";
+
+/* ./Sources/MailCompose.m:313, ./Sources/MailCompose.m:788, ./Sources/MailWindow.m:1762, ./Sources/MailViews.m:866, ./Sources/MailViews.m:966 */
+"Subject:" = "\U4EF6\U540D:";
+
+/* ./Sources/MailCompose.m:317, ./Sources/MailViews.m:866, ./Sources/MailViews.m:970 */
+"Priority:" = "\U512A\U5148\U5EA6:";
+
+/* ./Sources/MailCompose.m:321, ./Sources/MailViews.m:970 */
+"Low" = "\U4F4E";
+
+/* ./Sources/MailCompose.m:321 */
+"Normal" = "\U6A19\U6E96";
+
+/* ./Sources/MailCompose.m:321, ./Sources/MailViews.m:970 */
+"High" = "\U9AD8";
+
+/* ./Sources/MailCompose.m:333, ./Sources/MailCompose.m:784, ./Sources/MailWindow.m:1761, ./Sources/MailViews.m:866, ./Sources/MailViews.m:965, ./Sources/MailViews.m:1012 */
+"From:" = "\U5DEE\U51FA\U4EBA:";
+
+/* ./Sources/MailCompose.m:357, ./Sources/MailAccountPanel.m:163 */
+"Signature:" = "\U7F72\U540D:";
+
+/* ./Sources/MailCompose.m:503, ./Sources/MailCompose.m:1771, ./Sources/main.m:795 */
+"Send" = "\U9001\U4FE1";
+
+/* ./Sources/MailCompose.m:506 */
+"Attach, Address" = "\U6DFB\U4ED8\U3001\U30A2\U30C9\U30EC\U30B9";
+
+/* ./Sources/MailCompose.m:510 */
+"Show the fonts" = "\U30D5\U30A9\U30F3\U30C8\U3092\U8868\U793A";
+
+/* ./Sources/MailCompose.m:510 */
+"Show the colors" = "\U30AB\U30E9\U30FC\U3092\U8868\U793A";
+
+/* ./Sources/MailCompose.m:514 */
+"Fonts, Colors" = "\U30D5\U30A9\U30F3\U30C8\U3001\U30AB\U30E9\U30FC";
+
+/* ./Sources/MailCompose.m:517 */
+"Save this message in Drafts" = "\U3053\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U201C\U4E0B\U66F8\U304D\U201D\U306B\U4FDD\U5B58";
+
+/* ./Sources/MailCompose.m:519 */
+"Save As Draft" = "\U4E0B\U66F8\U304D\U3068\U3057\U3066\U4FDD\U5B58";
+
+/* ./Sources/MailCompose.m:534, ./Sources/MailPreferences.m:335, ./Sources/main.m:814, ./Sources/MailAccountPanel.m:43, ./Sources/MailWindow.m:1633 */
+"None" = "\U306A\U3057";
+
+/* ./Sources/MailCompose.m:537 */
+"Account Signature" = "\U30A2\U30AB\U30A6\U30F3\U30C8\U306E\U7F72\U540D";
+
+/* ./Sources/MailCompose.m:853 */
+"Offset" = "\U30AA\U30D5\U30BB\U30C3\U30C8";
+
+/* ./Sources/MailCompose.m:994 */
+"Remove this attachment" = "\U3053\U306E\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3092\U524A\U9664";
+
+/* ./Sources/MailCompose.m:1042 */
+"Attach Files" = "\U30D5\U30A1\U30A4\U30EB\U3092\U6DFB\U4ED8";
+
+/* ./Sources/MailCompose.m:1061, ./Sources/MailCompose.m:1066 */
+"Cannot Attach" = "\U6DFB\U4ED8\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/MailCompose.m:1061 */
+"%@ is a folder: attach the files in it." = "%@\U306F\U30D5\U30A9\U30EB\U30C0\U3067\U3059\U3002\U30D5\U30A9\U30EB\U30C0\U5185\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U6DFB\U4ED8\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailCompose.m:1066 */
+"%@ could not be read." = "%@\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailCompose.m:1078 */
+"Large Attachments" = "\U5927\U304D\U306A\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/MailCompose.m:1078 */
+"The attachments come to %@. Many mail servers refuse messages over 20 MB." = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U306E\U5408\U8A08\U306F%@\U3067\U3059\U3002\U591A\U304F\U306E\U30E1\U30FC\U30EB\U30B5\U30FC\U30D0\U306F20 MB\U3092\U8D85\U3048\U308B\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U53D7\U3051\U4ED8\U3051\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailCompose.m:1170 */
+"Add Link" = "\U30EA\U30F3\U30AF\U3092\U8FFD\U52A0";
+
+/* ./Sources/MailCompose.m:1170 */
+"Link to (a web address):" = "\U30EA\U30F3\U30AF\U5148\UFF08Web\U30A2\U30C9\U30EC\U30B9\UFF09:";
+
+/* ./Sources/MailCompose.m:1170, ./Sources/MailPreferences.m:507, ./Sources/MailWindow.m:3422 */
+"Add" = "\U8FFD\U52A0";
+
+/* ./Sources/MailCompose.m:1316 */
+"Make Plain Text?" = "\U6A19\U6E96\U30C6\U30AD\U30B9\U30C8\U306B\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailCompose.m:1316 */
+"The formatting goes; pictures in the text become attachments." = "\U66F8\U5F0F\U306F\U5931\U308F\U308C\U3001\U672C\U6587\U4E2D\U306E\U30D4\U30AF\U30C1\U30E3\U306F\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U306B\U306A\U308A\U307E\U3059\U3002";
+
+/* ./Sources/MailCompose.m:1317, ./Sources/MailCompose.m:1346, ./Sources/main.m:867 */
+"Make Plain Text" = "\U6A19\U6E96\U30C6\U30AD\U30B9\U30C8\U306B\U3059\U308B";
+
+/* ./Sources/MailCompose.m:1317, ./Sources/MailCompose.m:1771, ./Sources/MailCompose.m:1943, ./Sources/MailSmartMailboxPanel.m:72, ./Sources/main.m:338, ./Sources/MailMessageWindow.m:247, ./Sources/MailRulesWindow.m:139, ./Sources/MailRulesWindow.m:581, ./Sources/MailAccountPanel.m:204, ./Sources/MailWindow.m:2590, ./Sources/MailWindow.m:2601, ./Sources/MailWindow.m:2811, ./Sources/MailWindow.m:2860, ./Sources/MailWindow.m:2948, ./Sources/MailWindow.m:3225, ./Sources/MailWindow.m:3258, ./Sources/MailViews.m:1499, ./Sources/MailViews.m:2009, ./Sources/MailViews.m:2267 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./Sources/MailCompose.m:1346 */
+"Make Rich Text" = "\U30EA\U30C3\U30C1\U30C6\U30AD\U30B9\U30C8\U306B\U3059\U308B";
+
+/* ./Sources/MailCompose.m:1416, ./Sources/MailViews.m:1101, ./Sources/MailViews.m:1170 */
+"Cannot Save" = "\U4FDD\U5B58\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/MailCompose.m:1416 */
+"The draft could not be written." = "\U4E0B\U66F8\U304D\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailCompose.m:1421 */
+"%@ (saving\U2026)" = "%@\UFF08\U4FDD\U5B58\U4E2D\U2026\UFF09";
+
+/* ./Sources/MailCompose.m:1446 */
+"The Draft Was Not Saved" = "\U4E0B\U66F8\U304D\U306F\U4FDD\U5B58\U3055\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/MailCompose.m:1628 */
+"Re:" = "Re:";
+
+/* ./Sources/MailCompose.m:1636 */
+"\n\nOn %@, %@ wrote:\n\n%@\n" = "\n\n%1$@\U3001%2$@ \U306E\U30E1\U30FC\U30EB:\n\n%3$@\n";
+
+/* ./Sources/MailCompose.m:1681, ./Sources/MailCompose.m:1707 */
+"Fwd:" = "Fwd:";
+
+/* ./Sources/MailCompose.m:1684 */
+"\n\nBegin forwarded message:\n\n" = "\n\n\U8EE2\U9001\U3055\U308C\U305F\U30E1\U30C3\U30BB\U30FC\U30B8:\n\n";
+
+/* ./Sources/MailCompose.m:1685 */
+"From: %@\n" = "\U5DEE\U51FA\U4EBA: %@\n";
+
+/* ./Sources/MailCompose.m:1686 */
+"Subject: %@\n" = "\U4EF6\U540D: %@\n";
+
+/* ./Sources/MailCompose.m:1687 */
+"Date: %@\n" = "\U65E5\U4ED8: %@\n";
+
+/* ./Sources/MailCompose.m:1688 */
+"To: %@\n" = "\U5B9B\U5148: %@\n";
+
+/* ./Sources/MailCompose.m:1689 */
+"Cc: %@\n" = "Cc: %@\n";
+
+/* ./Sources/MailCompose.m:1713, ./Sources/main.m:793 */
+"Message" = "\U30E1\U30C3\U30BB\U30FC\U30B8";
+
+/* ./Sources/MailCompose.m:1733, ./Sources/MailCompose.m:1879 */
+"Redirect: %@" = "\U30EA\U30C0\U30A4\U30EC\U30AF\U30C8: %@";
+
+/* ./Sources/MailCompose.m:1766 */
+"No Recipients" = "\U5B9B\U5148\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/MailCompose.m:1766 */
+"Enter at least one address in To, Cc or Bcc." = "\U5B9B\U5148\U3001Cc\U3001Bcc\U306E\U3044\U305A\U308C\U304B\U306B\U5C11\U306A\U304F\U3068\U30821\U3064\U306E\U30A2\U30C9\U30EC\U30B9\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailCompose.m:1771 */
+"No Subject" = "\U4EF6\U540D\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/MailCompose.m:1771 */
+"Send this message without a subject?" = "\U4EF6\U540D\U306A\U3057\U3067\U3053\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U9001\U4FE1\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailCompose.m:1778, ./Sources/MailCompose.m:1813 */
+"Cannot Send" = "\U9001\U4FE1\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/MailCompose.m:1778 */
+"One of the addresses could not be read. Check To, Cc, Bcc and Reply-To." = "\U8AAD\U307F\U53D6\U308C\U306A\U3044\U30A2\U30C9\U30EC\U30B9\U304C\U3042\U308A\U307E\U3059\U3002\U5B9B\U5148\U3001Cc\U3001Bcc\U3001\U8FD4\U4FE1\U5148\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailCompose.m:1788, ./Sources/MailSmartMailboxPanel.m:43, ./Sources/main.m:695, ./Sources/MailWindow.m:427, ./Sources/MailWindow.m:519, ./Sources/MailRules.m:258 */
+"Subject" = "\U4EF6\U540D";
+
+/* ./Sources/MailCompose.m:1788, ./Sources/main.m:694, ./Sources/main.m:703, ./Sources/MailAddressPanel.m:89, ./Sources/MailWindow.m:427, ./Sources/MailWindow.m:518, ./Sources/MailWindow.m:624 */
+"To" = "\U5B9B\U5148";
+
+/* ./Sources/MailCompose.m:1788, ./Sources/MailAddressPanel.m:89 */
+"Cc" = "Cc";
+
+/* ./Sources/MailCompose.m:1789, ./Sources/MailAddressPanel.m:89 */
+"Bcc" = "Bcc";
+
+/* ./Sources/MailCompose.m:1789, ./Sources/MailSmartMailboxPanel.m:43, ./Sources/main.m:694, ./Sources/main.m:703, ./Sources/MailWindow.m:427, ./Sources/MailWindow.m:517, ./Sources/MailWindow.m:624, ./Sources/MailRules.m:258 */
+"From" = "\U5DEE\U51FA\U4EBA";
+
+/* ./Sources/MailCompose.m:1813 */
+"The message could not be put in the Outbox (is the disk full?)." = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U9001\U4FE1\U30C8\U30EC\U30A4\U306B\U5165\U308C\U3089\U308C\U307E\U305B\U3093\U3067\U3057\U305F\UFF08\U30C7\U30A3\U30B9\U30AF\U304C\U3044\U3063\U3071\U3044\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U304B?\UFF09\U3002";
+
+/* ./Sources/MailCompose.m:1835 */
+"%@ (reminder after 1 day)" = "%@\UFF081\U65E5\U5F8C\U306B\U30EA\U30DE\U30A4\U30F3\U30C0\UFF09";
+
+/* ./Sources/MailCompose.m:1836 */
+"%@ (reminder after %d days)" = "%@\UFF08%d\U65E5\U5F8C\U306B\U30EA\U30DE\U30A4\U30F3\U30C0\UFF09";
+
+/* ./Sources/MailCompose.m:1942 */
+"Save This Message as a Draft?" = "\U3053\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U4E0B\U66F8\U304D\U3068\U3057\U3066\U4FDD\U5B58\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailCompose.m:1942 */
+"You can finish it later from the Drafts mailbox." = "\U3042\U3068\U3067\U201C\U4E0B\U66F8\U304D\U201D\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U304B\U3089\U7D9A\U304D\U3092\U66F8\U3051\U307E\U3059\U3002";
+
+/* ./Sources/MailCompose.m:1943, ./Sources/main.m:643, ./Sources/MailWindow.m:3146, ./Sources/MailViews.m:1155 */
+"Save" = "\U4FDD\U5B58";
+
+/* ./Sources/MailCompose.m:1943 */
+"Don't Save" = "\U4FDD\U5B58\U3057\U306A\U3044";
+
+/* ./Sources/MailPreferences.m:14 */
+"General" = "\U4E00\U822C";
+
+/* ./Sources/MailPreferences.m:15, ./Sources/MailAccountPanel.m:608 */
+"Accounts" = "\U30A2\U30AB\U30A6\U30F3\U30C8";
+
+/* ./Sources/MailPreferences.m:16, ./Sources/MailRulesWindow.m:412 */
+"Rules" = "\U30EB\U30FC\U30EB";
+
+/* ./Sources/MailPreferences.m:17 */
+"Viewing" = "\U8868\U793A";
+
+/* ./Sources/MailPreferences.m:18 */
+"Composing" = "\U4F5C\U6210";
+
+/* ./Sources/MailPreferences.m:19 */
+"Fonts & Colors" = "\U30D5\U30A9\U30F3\U30C8\U3068\U30AB\U30E9\U30FC";
+
+/* ./Sources/MailPreferences.m:20 */
+"Signatures" = "\U7F72\U540D";
+
+/* ./Sources/MailPreferences.m:128 */
+"%@ and %@" = "%@\U3068%@";
+
+/* ./Sources/MailPreferences.m:131 */
+"%@, %@ and 1 other" = "%@\U3001%@ \U307B\U304B1\U4EBA";
+
+/* ./Sources/MailPreferences.m:132 */
+"%@, %@ and %lu others" = "%@\U3001%@ \U307B\U304B%lu\U4EBA";
+
+/* ./Sources/MailPreferences.m:146, ./Sources/MailMessageWindow.m:86, ./Sources/MailWindow.m:2694, ./Sources/MailViews.m:647, ./Sources/MailViews.m:779, ./Sources/MailViews.m:966 */
+"(no subject)" = "\UFF08\U4EF6\U540D\U306A\U3057\UFF09";
+
+/* ./Sources/MailPreferences.m:148 */
+"%lu New Messages" = "%lu\U4EF6\U306E\U65B0\U7740\U30E1\U30C3\U30BB\U30FC\U30B8";
+
+/* ./Sources/MailPreferences.m:149 */
+"From %@" = "\U5DEE\U51FA\U4EBA: %@";
+
+/* ./Sources/MailPreferences.m:329 */
+"Every minute" = "1\U5206\U3054\U3068";
+
+/* ./Sources/MailPreferences.m:329 */
+"Every 2 minutes" = "2\U5206\U3054\U3068";
+
+/* ./Sources/MailPreferences.m:329 */
+"Every 5 minutes" = "5\U5206\U3054\U3068";
+
+/* ./Sources/MailPreferences.m:330 */
+"Every 15 minutes" = "15\U5206\U3054\U3068";
+
+/* ./Sources/MailPreferences.m:330 */
+"Every 30 minutes" = "30\U5206\U3054\U3068";
+
+/* ./Sources/MailPreferences.m:330 */
+"Every hour" = "1\U6642\U9593\U3054\U3068";
+
+/* ./Sources/MailPreferences.m:331 */
+"Check for new mail:" = "\U65B0\U7740\U30E1\U30FC\U30EB\U3092\U78BA\U8A8D:";
+
+/* ./Sources/MailPreferences.m:337 */
+"New mail sound:" = "\U65B0\U7740\U30E1\U30FC\U30EB\U306E\U901A\U77E5\U97F3:";
+
+/* ./Sources/MailPreferences.m:347 */
+"Dock unread count:" = "Dock\U306E\U672A\U958B\U5C01\U306E\U6570:";
+
+/* ./Sources/MailPreferences.m:348 */
+"Inbox Only" = "\U53D7\U4FE1\U306E\U307F";
+
+/* ./Sources/MailPreferences.m:348, ./Sources/MailWindow.m:426, ./Sources/MailWindow.m:1039 */
+"All Mailboxes" = "\U3059\U3079\U3066\U306E\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9";
+
+/* ./Sources/MailPreferences.m:353 */
+"Downloads folder:" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U30D5\U30A9\U30EB\U30C0:";
+
+/* ./Sources/MailPreferences.m:358 */
+"Notifications:" = "\U901A\U77E5:";
+
+/* ./Sources/MailPreferences.m:359 */
+"Show new mail on the desktop" = "\U65B0\U7740\U30E1\U30FC\U30EB\U3092\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U306B\U8868\U793A";
+
+/* ./Sources/MailPreferences.m:364 */
+"The last week" = "\U904E\U53BB1\U9031\U9593";
+
+/* ./Sources/MailPreferences.m:364 */
+"The last 30 days" = "\U904E\U53BB30\U65E5\U9593";
+
+/* ./Sources/MailPreferences.m:364 */
+"The last 3 months" = "\U904E\U53BB3\U304B\U6708";
+
+/* ./Sources/MailPreferences.m:365 */
+"The last year" = "\U904E\U53BB1\U5E74";
+
+/* ./Sources/MailPreferences.m:366 */
+"Download messages from:" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U671F\U9593:";
+
+/* ./Sources/MailPreferences.m:369 */
+"When a mailbox is opened for the first time. Older messages come with Get Older Messages." = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U521D\U3081\U3066\U958B\U3044\U305F\U3068\U304D\U306B\U9069\U7528\U3055\U308C\U307E\U3059\U3002\U53E4\U3044\U30E1\U30C3\U30BB\U30FC\U30B8\U306F\U201C\U53E4\U3044\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U53D6\U5F97\U201D\U3067\U53D6\U5F97\U3067\U304D\U307E\U3059\U3002";
+
+/* ./Sources/MailPreferences.m:379 */
+"List above message" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U4E0A\U306B\U30EA\U30B9\U30C8";
+
+/* ./Sources/MailPreferences.m:379 */
+"List beside message" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U6A2A\U306B\U30EA\U30B9\U30C8";
+
+/* ./Sources/MailPreferences.m:380 */
+"Layout:" = "\U30EC\U30A4\U30A2\U30A6\U30C8:";
+
+/* ./Sources/MailPreferences.m:383 */
+"Message list:" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U30EA\U30B9\U30C8:";
+
+/* ./Sources/MailPreferences.m:384 */
+"Organize by conversation" = "\U30B9\U30EC\U30C3\U30C9\U306B\U307E\U3068\U3081\U308B";
+
+/* ./Sources/MailPreferences.m:387 */
+"Show unread messages in bold" = "\U672A\U958B\U5C01\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U592A\U5B57\U3067\U8868\U793A";
+
+/* ./Sources/MailPreferences.m:390 */
+"Messages:" = "\U30E1\U30C3\U30BB\U30FC\U30B8:";
+
+/* ./Sources/MailPreferences.m:391 */
+"Prefer plain text to formatted text" = "\U66F8\U5F0F\U4ED8\U304D\U30C6\U30AD\U30B9\U30C8\U3088\U308A\U6A19\U6E96\U30C6\U30AD\U30B9\U30C8\U3092\U512A\U5148";
+
+/* ./Sources/MailPreferences.m:394 */
+"Use Smart Addresses (names only in the header)" = "\U30B9\U30DE\U30FC\U30C8\U30A2\U30C9\U30EC\U30B9\U3092\U4F7F\U7528\UFF08\U30D8\U30C3\U30C0\U306B\U306F\U540D\U524D\U306E\U307F\U8868\U793A\UFF09";
+
+/* ./Sources/MailPreferences.m:405, ./Sources/MailPreferences.m:410 */
+"11 points" = "11\U30DD\U30A4\U30F3\U30C8";
+
+/* ./Sources/MailPreferences.m:405, ./Sources/MailPreferences.m:410 */
+"12 points" = "12\U30DD\U30A4\U30F3\U30C8";
+
+/* ./Sources/MailPreferences.m:405, ./Sources/MailPreferences.m:410 */
+"13 points" = "13\U30DD\U30A4\U30F3\U30C8";
+
+/* ./Sources/MailPreferences.m:405, ./Sources/MailPreferences.m:410 */
+"14 points" = "14\U30DD\U30A4\U30F3\U30C8";
+
+/* ./Sources/MailPreferences.m:407 */
+"Message list text:" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U30EA\U30B9\U30C8\U306E\U30C6\U30AD\U30B9\U30C8:";
+
+/* ./Sources/MailPreferences.m:410 */
+"16 points" = "16\U30DD\U30A4\U30F3\U30C8";
+
+/* ./Sources/MailPreferences.m:411 */
+"18 points" = "18\U30DD\U30A4\U30F3\U30C8";
+
+/* ./Sources/MailPreferences.m:413 */
+"Message text:" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U30C6\U30AD\U30B9\U30C8:";
+
+/* ./Sources/MailPreferences.m:416 */
+"Use a fixed-width font for message text" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U30C6\U30AD\U30B9\U30C8\U306B\U56FA\U5B9A\U5E45\U30D5\U30A9\U30F3\U30C8\U3092\U4F7F\U7528";
+
+/* ./Sources/MailPreferences.m:419 */
+"Quoted text:" = "\U5F15\U7528\U30C6\U30AD\U30B9\U30C8:";
+
+/* ./Sources/MailPreferences.m:420 */
+"Color quoted text by level" = "\U5F15\U7528\U30C6\U30AD\U30B9\U30C8\U3092\U30EC\U30D9\U30EB\U3054\U3068\U306B\U8272\U5206\U3051";
+
+/* ./Sources/MailPreferences.m:431 */
+"Rich Text" = "\U30EA\U30C3\U30C1\U30C6\U30AD\U30B9\U30C8";
+
+/* ./Sources/MailPreferences.m:431, ./Sources/MailWindow.m:1793 */
+"Plain Text" = "\U6A19\U6E96\U30C6\U30AD\U30B9\U30C8";
+
+/* ./Sources/MailPreferences.m:432 */
+"Message format:" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8:";
+
+/* ./Sources/MailPreferences.m:435 */
+"Off" = "\U5207";
+
+/* ./Sources/MailPreferences.m:435 */
+"5 seconds" = "5\U79D2";
+
+/* ./Sources/MailPreferences.m:435 */
+"10 seconds" = "10\U79D2";
+
+/* ./Sources/MailPreferences.m:435 */
+"20 seconds" = "20\U79D2";
+
+/* ./Sources/MailPreferences.m:435 */
+"30 seconds" = "30\U79D2";
+
+/* ./Sources/MailPreferences.m:437 */
+"Undo Send delay:" = "\U9001\U4FE1\U53D6\U308A\U6D88\U3057\U306E\U7336\U4E88:";
+
+/* ./Sources/MailPreferences.m:440 */
+"Spelling:" = "\U30B9\U30DA\U30EB:";
+
+/* ./Sources/MailPreferences.m:441 */
+"Check spelling as you type" = "\U5165\U529B\U4E2D\U306B\U30B9\U30DA\U30EB\U3092\U30C1\U30A7\U30C3\U30AF";
+
+/* ./Sources/MailPreferences.m:444 */
+"Addressing:" = "\U30A2\U30C9\U30EC\U30B9\U5165\U529B:";
+
+/* ./Sources/MailPreferences.m:445 */
+"Automatically Bcc myself" = "\U81EA\U5206\U3092\U81EA\U52D5\U7684\U306BBcc\U306B\U8FFD\U52A0";
+
+/* ./Sources/MailPreferences.m:448 */
+"Responding:" = "\U8FD4\U4FE1:";
+
+/* ./Sources/MailPreferences.m:449 */
+"Quote the text of the original message" = "\U5143\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U30C6\U30AD\U30B9\U30C8\U3092\U5F15\U7528";
+
+/* ./Sources/MailPreferences.m:452 */
+"Use the same message format as the original message" = "\U5143\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3068\U540C\U3058\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U3092\U4F7F\U7528";
+
+/* ./Sources/MailPreferences.m:471 */
+"Choose a signature in a message, beside From. An account's own signature comes first." = "\U7F72\U540D\U306F\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U201C\U5DEE\U51FA\U4EBA\U201D\U306E\U6A2A\U3067\U9078\U629E\U3057\U307E\U3059\U3002\U30A2\U30AB\U30A6\U30F3\U30C8\U72EC\U81EA\U306E\U7F72\U540D\U304C\U6700\U521D\U306B\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/MailPreferences.m:485, ./Sources/MailPreviousRecipients.m:100, ./Sources/MailPreviousRecipients.m:100 */
+"Name" = "\U540D\U524D";
+
+/* ./Sources/MailPreferences.m:508, ./Sources/main.m:338, ./Sources/MailRulesWindow.m:455, ./Sources/MailWindow.m:2811 */
+"Remove" = "\U524A\U9664";
+
+/* ./Sources/MailPreferences.m:517 */
+"Place signature above quoted text" = "\U7F72\U540D\U3092\U5F15\U7528\U30C6\U30AD\U30B9\U30C8\U306E\U4E0A\U306B\U914D\U7F6E";
+
+/* ./Sources/MailPreferences.m:598 */
+"Signature %lu" = "\U7F72\U540D %lu";
+
+/* ./Sources/MailPreferences.m:757 */
+"Other\U2026" = "\U305D\U306E\U4ED6\U2026";
+
+/* ./Sources/MailPreferences.m:766 */
+"Downloads Folder" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U30D5\U30A9\U30EB\U30C0";
+
+/* ./Sources/MailPreferences.m:767 */
+"Select" = "\U9078\U629E";
+
+/* ./Sources/MailAccount.m:80 */
+"A Gmail app password has only letters. Copy the 16 letters Google shows, or type them; the spaces between them do not matter." = "Gmail\U306E\U30A2\U30D7\U30EA\U30D1\U30B9\U30EF\U30FC\U30C9\U306F\U82F1\U5B57\U3060\U3051\U3067\U3059\U3002Google\U304C\U8868\U793A\U3059\U308B16\U6587\U5B57\U3092\U30B3\U30D4\U30FC\U3059\U308B\U304B\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002\U6587\U5B57\U306E\U9593\U306E\U30B9\U30DA\U30FC\U30B9\U306F\U95A2\U4FC2\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailAccount.m:84 */
+"A Gmail app password has 16 letters, this one has %lu. Copy the letters Google shows, or type them again; the spaces between them do not matter." = "Gmail\U306E\U30A2\U30D7\U30EA\U30D1\U30B9\U30EF\U30FC\U30C9\U306F16\U6587\U5B57\U3067\U3059\U304C\U3001\U5165\U529B\U3055\U308C\U305F\U3082\U306E\U306F%lu\U6587\U5B57\U3067\U3059\U3002Google\U304C\U8868\U793A\U3059\U308B\U6587\U5B57\U3092\U30B3\U30D4\U30FC\U3059\U308B\U304B\U3001\U3082\U3046\U4E00\U5EA6\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002\U6587\U5B57\U306E\U9593\U306E\U30B9\U30DA\U30FC\U30B9\U306F\U95A2\U4FC2\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailAccount.m:104 */
+"Google wants this sign-in confirmed: sign in to Gmail in the browser, then choose Sign In again. Google answered: %@" = "Google\U304C\U3053\U306E\U30B5\U30A4\U30F3\U30A4\U30F3\U306E\U78BA\U8A8D\U3092\U6C42\U3081\U3066\U3044\U307E\U3059\U3002\U30D6\U30E9\U30A6\U30B6\U3067Gmail\U306B\U30B5\U30A4\U30F3\U30A4\U30F3\U3057\U3066\U304B\U3089\U3001\U3082\U3046\U4E00\U5EA6\U201C\U30B5\U30A4\U30F3\U30A4\U30F3\U201D\U3092\U9078\U3093\U3067\U304F\U3060\U3055\U3044\U3002Google\U306E\U5FDC\U7B54: %@";
+
+/* ./Sources/MailAccount.m:110 */
+"Google did not accept the password. Use an app password of this Google account (with 2-Step Verification on); changing the Google password revokes the old ones. Google answered: %@" = "Google\U304C\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U53D7\U3051\U4ED8\U3051\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U3053\U306EGoogle\U30A2\U30AB\U30A6\U30F3\U30C8\U306E\U30A2\U30D7\U30EA\U30D1\U30B9\U30EF\U30FC\U30C9\UFF082\U6BB5\U968E\U8A8D\U8A3C\U30D7\U30ED\U30BB\U30B9\U304C\U6709\U52B9\U306A\U3082\U306E\UFF09\U3092\U4F7F\U3063\U3066\U304F\U3060\U3055\U3044\U3002Google\U306E\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U5909\U66F4\U3059\U308B\U3068\U3001\U4EE5\U524D\U306E\U30A2\U30D7\U30EA\U30D1\U30B9\U30EF\U30FC\U30C9\U306F\U7121\U52B9\U306B\U306A\U308A\U307E\U3059\U3002Google\U306E\U5FDC\U7B54: %@";
+
+/* ./Sources/MailSubscriptions.m:42 */
+"Subscriptions" = "\U767B\U9332";
+
+/* ./Sources/MailSubscriptions.m:52 */
+"Account:" = "\U30A2\U30AB\U30A6\U30F3\U30C8:";
+
+/* ./Sources/MailSubscriptions.m:86, ./Sources/main.m:695, ./Sources/main.m:703, ./Sources/main.m:753, ./Sources/MailWindow.m:520 */
+"Mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9";
+
+/* ./Sources/MailSubscriptions.m:105 */
+"Show only subscribed mailboxes" = "\U767B\U9332\U3057\U305F\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3060\U3051\U3092\U8868\U793A";
+
+/* ./Sources/MailSubscriptions.m:110 */
+"The Inbox and the mailboxes used for Sent, Drafts, Junk, Trash and Archive are always shown" = "\U53D7\U4FE1\U3068\U3001\U9001\U4FE1\U6E08\U307F\U3001\U4E0B\U66F8\U304D\U3001\U8FF7\U60D1\U30E1\U30FC\U30EB\U3001\U30B4\U30DF\U7BB1\U3001\U30A2\U30FC\U30AB\U30A4\U30D6\U306B\U4F7F\U3046\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306F\U5E38\U306B\U8868\U793A\U3055\U308C\U307E\U3059";
+
+/* ./Sources/MailSubscriptions.m:112 */
+"Done" = "\U5B8C\U4E86";
+
+/* ./Sources/MailIMAP.m:33 */
+"%@: the connection was lost." = "%@: \U63A5\U7D9A\U304C\U5207\U308C\U307E\U3057\U305F\U3002";
+
+/* ./Sources/MailIMAP.m:34 */
+"%@: the server's answer could not be read." = "%@: \U30B5\U30FC\U30D0\U306E\U5FDC\U7B54\U3092\U8AAD\U307F\U53D6\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailIMAP.m:36 */
+"Out of memory." = "\U30E1\U30E2\U30EA\U304C\U8DB3\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailIMAP.m:37 */
+"%@ failed (libetpan error %d)." = "%@\U306B\U5931\U6557\U3057\U307E\U3057\U305F\UFF08libetpan\U30A8\U30E9\U30FC %d\UFF09\U3002";
+
+/* ./Sources/MailIMAP.m:222 */
+"No incoming mail server is set for this account." = "\U3053\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306B\U306F\U53D7\U4FE1\U7528\U30E1\U30FC\U30EB\U30B5\U30FC\U30D0\U304C\U8A2D\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailIMAP.m:295 */
+"Listing mailboxes" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306E\U4E00\U89A7\U3092\U53D6\U5F97";
+
+/* ./Sources/MailIMAP.m:371 */
+"Listing the subscribed mailboxes" = "\U767B\U9332\U3057\U305F\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306E\U4E00\U89A7\U3092\U53D6\U5F97";
+
+/* ./Sources/MailIMAP.m:395 */
+"Subscribing to the mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U767B\U9332";
+
+/* ./Sources/MailIMAP.m:395 */
+"Unsubscribing from the mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306E\U767B\U9332\U3092\U89E3\U9664";
+
+/* ./Sources/MailIMAP.m:424 */
+"Renaming the mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U540D\U3092\U5909\U66F4";
+
+/* ./Sources/MailIMAP.m:444 */
+"Deleting the mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U524A\U9664";
+
+/* ./Sources/MailIMAP.m:459 */
+"Creating a mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U4F5C\U6210";
+
+/* ./Sources/MailIMAP.m:482, ./Sources/MailIMAP.m:507 */
+"Opening %@" = "%@\U3092\U958B\U3044\U3066\U3044\U307E\U3059";
+
+/* ./Sources/MailIMAP.m:534 */
+"Fetching changed flags" = "\U5909\U66F4\U3055\U308C\U305F\U30D5\U30E9\U30B0\U3092\U53D6\U5F97";
+
+/* ./Sources/MailIMAP.m:569 */
+"Checking a mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U78BA\U8A8D";
+
+/* ./Sources/MailIMAP.m:654, ./Sources/MailIMAP.m:664 */
+"The connection to the server was lost." = "\U30B5\U30FC\U30D0\U3068\U306E\U63A5\U7D9A\U304C\U5207\U308C\U307E\U3057\U305F\U3002";
+
+/* ./Sources/MailIMAP.m:684 */
+"The server refused %@: %@" = "\U30B5\U30FC\U30D0\U304C\U62D2\U5426\U3057\U307E\U3057\U305F\UFF08%@\UFF09: %@";
+
+/* ./Sources/MailIMAP.m:787, ./Sources/MailIMAP.m:794, ./Sources/MailIMAP.m:809, ./Sources/MailIMAP.m:816, ./Sources/MailIMAP.m:821, ./Sources/MailIMAP.m:1101 */
+"Searching" = "\U691C\U7D22";
+
+/* ./Sources/MailIMAP.m:861 */
+"Fetching messages" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U53D6\U5F97";
+
+/* ./Sources/MailIMAP.m:978 */
+"Fetching flags" = "\U30D5\U30E9\U30B0\U3092\U53D6\U5F97";
+
+/* ./Sources/MailIMAP.m:1014 */
+"Downloading the message" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9";
+
+/* ./Sources/MailIMAP.m:1032 */
+"The server did not return the message (it may have been deleted)." = "\U30B5\U30FC\U30D0\U304C\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U8FD4\U3057\U307E\U305B\U3093\U3067\U3057\U305F\UFF08\U524A\U9664\U3055\U308C\U305F\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\UFF09\U3002";
+
+/* ./Sources/MailIMAP.m:1045 */
+"Changing flags" = "\U30D5\U30E9\U30B0\U3092\U5909\U66F4";
+
+/* ./Sources/MailIMAP.m:1060 */
+"Moving messages" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U79FB\U52D5";
+
+/* ./Sources/MailIMAP.m:1069 */
+"Copying messages" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U30B3\U30D4\U30FC";
+
+/* ./Sources/MailIMAP.m:1089, ./Sources/MailIMAP.m:1115 */
+"Expunging" = "\U5B8C\U5168\U306B\U6D88\U53BB";
+
+/* ./Sources/MailIMAP.m:1136 */
+"Erasing" = "\U6D88\U53BB";
+
+/* ./Sources/MailIMAP.m:1149 */
+"Copying to %@" = "%@\U306B\U30B3\U30D4\U30FC";
+
+/* ./Sources/MailIMAP.m:1168 */
+"Reading labels" = "\U30E9\U30D9\U30EB\U3092\U8AAD\U307F\U8FBC\U307F";
+
+/* ./Sources/MailIMAP.m:1245 */
+"Saving to %@" = "%@\U306B\U4FDD\U5B58";
+
+/* ./Sources/MailPreviousRecipients.m:68, ./Sources/main.m:877 */
+"Previous Recipients" = "\U4EE5\U524D\U306E\U5B9B\U5148";
+
+/* ./Sources/MailPreviousRecipients.m:101, ./Sources/MailPreviousRecipients.m:101 */
+"Address" = "\U30A2\U30C9\U30EC\U30B9";
+
+/* ./Sources/MailPreviousRecipients.m:102 */
+"Last Used" = "\U6700\U7D42\U4F7F\U7528\U65E5";
+
+/* ./Sources/MailPreviousRecipients.m:117 */
+"Remove From List" = "\U30EA\U30B9\U30C8\U304B\U3089\U524A\U9664";
+
+/* ./Sources/MailPreviousRecipients.m:134, ./Sources/MailAddressPanel.m:96 */
+"Add the chosen people to %@ of the message being written" = "\U9078\U629E\U3057\U305F\U4EBA\U3092\U4F5C\U6210\U4E2D\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U306E%@\U306B\U8FFD\U52A0";
+
+/* ./Sources/MailPreviousRecipients.m:190 */
+"Nobody written to yet" = "\U307E\U3060\U8AB0\U306B\U3082\U9001\U4FE1\U3057\U3066\U3044\U307E\U305B\U3093";
+
+/* ./Sources/MailPreviousRecipients.m:190 */
+"1 person" = "1\U4EBA";
+
+/* ./Sources/MailPreviousRecipients.m:191 */
+"%lu people" = "%lu\U4EBA";
+
+/* ./Sources/MailUtil.m:229 */
+"Yesterday" = "\U6628\U65E5";
+
+/* ./Sources/MailUtil.m:250 */
+"Today %@" = "\U4ECA\U65E5 %@";
+
+/* ./Sources/MailUtil.m:253 */
+"Yesterday %@" = "\U6628\U65E5 %@";
+
+/* ./Sources/MailUtil.m:264 */
+"%@ at %@" = "%@ %@";
+
+/* ./Sources/MailUtil.m:292 */
+"%llu bytes" = "%llu\U30D0\U30A4\U30C8";
+
+/* ./Sources/MailUtil.m:294 */
+"%llu KB" = "%llu KB";
+
+/* ./Sources/MailUtil.m:295 */
+"%.1f MB" = "%.1f MB";
+
+/* ./Sources/MailUtil.m:615 */
+"1 message" = "1\U4EF6\U306E\U30E1\U30C3\U30BB\U30FC\U30B8";
+
+/* ./Sources/MailUtil.m:616, ./Sources/MailWindow.m:2808 */
+"%lu messages" = "%lu\U4EF6\U306E\U30E1\U30C3\U30BB\U30FC\U30B8";
+
+/* ./Sources/MailUtil.m:619 */
+"1 mailbox" = "1\U500B\U306E\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9";
+
+/* ./Sources/MailUtil.m:620 */
+"%lu mailboxes" = "%lu\U500B\U306E\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9";
+
+/* ./Sources/MailSieve.m:133 */
+"The connection was closed." = "\U63A5\U7D9A\U304C\U9589\U3058\U3089\U308C\U307E\U3057\U305F\U3002";
+
+/* ./Sources/MailSieve.m:186 */
+"%@ has no ManageSieve (port %d): %s" = "%@\U306B\U306FManageSieve\U304C\U3042\U308A\U307E\U305B\U3093\UFF08\U30DD\U30FC\U30C8 %d\UFF09: %s";
+
+/* ./Sources/MailSieve.m:205 */
+"The server offers ManageSieve without TLS: Mail will not send the password that way." = "\U30B5\U30FC\U30D0\U306FTLS\U306A\U3057\U306EManageSieve\U3057\U304B\U63D0\U4F9B\U3057\U3066\U3044\U307E\U305B\U3093\U3002Mail\U306F\U305D\U306E\U65B9\U6CD5\U3067\U306F\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U9001\U4FE1\U3057\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailSieve.m:226 */
+"The server's ManageSieve offers no login Mail knows (PLAIN)." = "\U30B5\U30FC\U30D0\U306EManageSieve\U306B\U306F\U3001Mail\U304C\U5BFE\U5FDC\U3059\U308B\U30ED\U30B0\U30A4\U30F3\U65B9\U6CD5\UFF08PLAIN\UFF09\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailSieve.m:248 */
+"%@ refused the rules: %@" = "%@\U304C\U30EB\U30FC\U30EB\U3092\U62D2\U5426\U3057\U307E\U3057\U305F: %@";
+
+/* ./Sources/MailSmartMailboxPanel.m:43, ./Sources/MailRules.m:258 */
+"To or Cc" = "\U5B9B\U5148\U307E\U305F\U306FCc";
+
+/* ./Sources/MailSmartMailboxPanel.m:43 */
+"Any text" = "\U4EFB\U610F\U306E\U30C6\U30AD\U30B9\U30C8";
+
+/* ./Sources/MailSmartMailboxPanel.m:44 */
+"Message is unread" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U304C\U672A\U958B\U5C01";
+
+/* ./Sources/MailSmartMailboxPanel.m:44 */
+"Message is read" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U304C\U958B\U5C01\U6E08\U307F";
+
+/* ./Sources/MailSmartMailboxPanel.m:44 */
+"Message is flagged" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306B\U30D5\U30E9\U30B0\U4ED8\U304D";
+
+/* ./Sources/MailSmartMailboxPanel.m:44 */
+"Message has attachments" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306B\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3042\U308A";
+
+/* ./Sources/MailSmartMailboxPanel.m:45 */
+"Date received is before" = "\U53D7\U4FE1\U65E5\U304C\U6B21\U3088\U308A\U524D";
+
+/* ./Sources/MailSmartMailboxPanel.m:45 */
+"Date received is on or after" = "\U53D7\U4FE1\U65E5\U304C\U6B21\U4EE5\U964D";
+
+/* ./Sources/MailSmartMailboxPanel.m:58 */
+"Smart Mailbox Name:" = "\U30B9\U30DE\U30FC\U30C8\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U540D:";
+
+/* ./Sources/MailSmartMailboxPanel.m:64 */
+"Contains messages that match all of the following conditions:" = "\U6B21\U306E\U3059\U3079\U3066\U306E\U6761\U4EF6\U306B\U4E00\U81F4\U3059\U308B\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U542B\U3080:";
+
+/* ./Sources/MailSmartMailboxPanel.m:104 */
+"YYYY-MM-DD" = "YYYY-MM-DD";
+
+/* ./Sources/MailSmartMailboxPanel.m:223 */
+"Value" = "\U5024";
+
+/* ./Sources/MailSmartMailboxPanel.m:231 */
+"Enter a name for the smart mailbox." = "\U30B9\U30DE\U30FC\U30C8\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306E\U540D\U524D\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailSmartMailboxPanel.m:243 */
+"Enter the text to look for in each condition." = "\U5404\U6761\U4EF6\U3067\U691C\U7D22\U3059\U308B\U30C6\U30AD\U30B9\U30C8\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailSmartMailboxPanel.m:248 */
+"\"%@\" is not a date (YYYY-MM-DD)." = "\U201C%@\U201D\U306F\U65E5\U4ED8\UFF08YYYY-MM-DD\UFF09\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/main.m:215 */
+"Cannot Save the Accounts" = "\U30A2\U30AB\U30A6\U30F3\U30C8\U3092\U4FDD\U5B58\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/main.m:215 */
+"The account settings could not be written to %@." = "\U30A2\U30AB\U30A6\U30F3\U30C8\U306E\U8A2D\U5B9A\U3092%@\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/main.m:338 */
+"Remove Account?" = "\U30A2\U30AB\U30A6\U30F3\U30C8\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/main.m:338 */
+"Remove %@ from Mail? Its downloaded mail is deleted from this computer; nothing changes on the server." = "Mail\U304B\U3089%@\U3092\U524A\U9664\U3057\U307E\U3059\U304B? \U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U6E08\U307F\U306E\U30E1\U30FC\U30EB\U306F\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U304B\U3089\U524A\U9664\U3055\U308C\U307E\U3059\U3002\U30B5\U30FC\U30D0\U4E0A\U3067\U306F\U4F55\U3082\U5909\U308F\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/main.m:414, ./Sources/main.m:615, ./Sources/main.m:620, ./Sources/MailWindow.m:294, ./Sources/MailWindow.m:1035 */
+"Mail" = "Mail";
+
+/* ./Sources/main.m:415 */
+"Reads and sends your mail." = "\U30E1\U30FC\U30EB\U3092\U8AAD\U3093\U3060\U308A\U9001\U3063\U305F\U308A\U3057\U307E\U3059\U3002";
+
+/* ./Sources/main.m:417 */
+"Anurodh Pokharel" = "Anurodh Pokharel";
+
+/* ./Sources/main.m:417 */
+"Simon Peter" = "Simon Peter";
+
+/* ./Sources/main.m:417 */
+"Authors" = "\U4F5C\U8005";
+
+/* ./Sources/main.m:418 */
+"Copyright (c) 2026 Anurodh Pokharel and Simon Peter. MIT license." = "Copyright (c) 2026 Anurodh Pokharel and Simon Peter. MIT\U30E9\U30A4\U30BB\U30F3\U30B9\U3002";
+
+/* ./Sources/main.m:418 */
+"Copyright" = "\U8457\U4F5C\U6A29";
+
+/* ./Sources/main.m:419 */
+"Adopted from Mail2. Uses libetpan (BSD), SQLite (public domain) and OpenSSL. Icons from Lucide (ISC)." = "Mail2\U3092\U3082\U3068\U306B\U3057\U3066\U3044\U307E\U3059\U3002libetpan\UFF08BSD\UFF09\U3001SQLite\UFF08\U30D1\U30D6\U30EA\U30C3\U30AF\U30C9\U30E1\U30A4\U30F3\UFF09\U3001OpenSSL\U3092\U4F7F\U7528\U3057\U3066\U3044\U307E\U3059\U3002\U30A2\U30A4\U30B3\U30F3\U306FLucide\UFF08ISC\UFF09\U306E\U3082\U306E\U3067\U3059\U3002";
+
+/* ./Sources/main.m:546, ./Sources/MailMessageWindow.m:257, ./Sources/MailWindow.m:2196, ./Sources/MailWindow.m:2926, ./Sources/MailViews.m:1368 */
+"Not Junk" = "\U8FF7\U60D1\U30E1\U30FC\U30EB\U3067\U306F\U306A\U3044";
+
+/* ./Sources/main.m:546, ./Sources/main.m:808, ./Sources/MailMessageWindow.m:257, ./Sources/MailWindow.m:1628, ./Sources/MailWindow.m:2196, ./Sources/MailWindow.m:2926 */
+"Mark as Junk" = "\U8FF7\U60D1\U30E1\U30FC\U30EB\U3068\U3057\U3066\U30DE\U30FC\U30AF";
+
+/* ./Sources/main.m:562 */
+"Show Mailboxes" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U8868\U793A";
+
+/* ./Sources/main.m:562, ./Sources/main.m:689 */
+"Hide Mailboxes" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U96A0\U3059";
+
+/* ./Sources/main.m:621 */
+"About Mail" = "Mail\U306B\U3064\U3044\U3066";
+
+/* ./Sources/main.m:623 */
+"Preferences\U2026" = "\U74B0\U5883\U8A2D\U5B9A\U2026";
+
+/* ./Sources/main.m:625, ./Sources/MailWindow.m:3441 */
+"Accounts\U2026" = "\U30A2\U30AB\U30A6\U30F3\U30C8...";
+
+/* ./Sources/main.m:626, ./Sources/MailWindow.m:3427 */
+"Add Account\U2026" = "\U30A2\U30AB\U30A6\U30F3\U30C8\U3092\U8FFD\U52A0\U2026";
+
+/* ./Sources/main.m:627 */
+"Rules\U2026" = "\U30EB\U30FC\U30EB...";
+
+/* ./Sources/main.m:629 */
+"Services" = "\U30B5\U30FC\U30D3\U30B9";
+
+/* ./Sources/main.m:632 */
+"Hide Mail" = "Mail\U3092\U96A0\U3059";
+
+/* ./Sources/main.m:633 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./Sources/main.m:634 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./Sources/main.m:636 */
+"Quit Mail" = "Mail\U3092\U7D42\U4E86";
+
+/* ./Sources/main.m:638 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/main.m:640, ./Sources/MailWindow.m:1618 */
+"Open Message" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U958B\U304F";
+
+/* ./Sources/main.m:641 */
+"Close Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6\U3092\U9589\U3058\U308B";
+
+/* ./Sources/main.m:644 */
+"Save As\U2026" = "\U5225\U540D\U3067\U4FDD\U5B58\U2026";
+
+/* ./Sources/main.m:645 */
+"Save Attachments\U2026" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3092\U4FDD\U5B58\U2026";
+
+/* ./Sources/main.m:647 */
+"Attach File\U2026" = "\U30D5\U30A1\U30A4\U30EB\U3092\U6DFB\U4ED8\U2026";
+
+/* ./Sources/main.m:648 */
+"Send Later\U2026" = "\U3042\U3068\U3067\U9001\U4FE1\U2026";
+
+/* ./Sources/main.m:649 */
+"Remind Me If No Reply\U2026" = "\U8FD4\U4FE1\U304C\U306A\U3051\U308C\U3070\U901A\U77E5\U2026";
+
+/* ./Sources/main.m:651 */
+"Import Mailboxes\U2026" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U8AAD\U307F\U8FBC\U3080\U2026";
+
+/* ./Sources/main.m:654 */
+"Page Setup\U2026" = "\U30DA\U30FC\U30B8\U8A2D\U5B9A\U2026";
+
+/* ./Sources/main.m:655 */
+"Print\U2026" = "\U30D7\U30EA\U30F3\U30C8\U2026";
+
+/* ./Sources/main.m:657 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./Sources/main.m:658, ./Sources/MailWindow.m:366 */
+"Undo" = "\U53D6\U308A\U6D88\U3059";
+
+/* ./Sources/main.m:659 */
+"Redo" = "\U3084\U308A\U76F4\U3059";
+
+/* ./Sources/main.m:661 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./Sources/main.m:662, ./Sources/MailWindow.m:2900 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./Sources/main.m:663 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./Sources/main.m:665 */
+"Paste As Quotation" = "\U5F15\U7528\U3068\U3057\U3066\U30DA\U30FC\U30B9\U30C8";
+
+/* ./Sources/main.m:667 */
+"Paste and Match Style" = "\U30DA\U30FC\U30B9\U30C8\U3057\U3066\U30B9\U30BF\U30A4\U30EB\U3092\U5408\U308F\U305B\U308B";
+
+/* ./Sources/main.m:669 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./Sources/main.m:672, ./Sources/main.m:696, ./Sources/main.m:702 */
+"Attachments" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/main.m:673 */
+"Include Original Attachments in Reply" = "\U5143\U306E\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3092\U8FD4\U4FE1\U306B\U542B\U3081\U308B";
+
+/* ./Sources/main.m:674 */
+"Find" = "\U691C\U7D22";
+
+/* ./Sources/main.m:675 */
+"Mailbox Search" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U691C\U7D22";
+
+/* ./Sources/main.m:677 */
+"Find\U2026" = "\U691C\U7D22\U2026";
+
+/* ./Sources/main.m:678 */
+"Find Next" = "\U6B21\U3092\U691C\U7D22";
+
+/* ./Sources/main.m:679 */
+"Find Previous" = "\U524D\U3092\U691C\U7D22";
+
+/* ./Sources/main.m:680 */
+"Use Selection for Find" = "\U9078\U629E\U90E8\U5206\U3092\U691C\U7D22\U306B\U4F7F\U7528";
+
+/* ./Sources/main.m:681 */
+"Spelling" = "\U30B9\U30DA\U30EB";
+
+/* ./Sources/main.m:682 */
+"Spelling\U2026" = "\U30B9\U30DA\U30EB\U2026";
+
+/* ./Sources/main.m:683 */
+"Check Spelling" = "\U30B9\U30DA\U30EB\U30C1\U30A7\U30C3\U30AF";
+
+/* ./Sources/main.m:684 */
+"Check Spelling as You Type" = "\U5165\U529B\U4E2D\U306B\U30B9\U30DA\U30EB\U3092\U30C1\U30A7\U30C3\U30AF";
+
+/* ./Sources/main.m:686 */
+"View" = "\U8868\U793A";
+
+/* ./Sources/main.m:687 */
+"Classic Layout" = "\U30AF\U30E9\U30B7\U30C3\U30AF\U30EC\U30A4\U30A2\U30A6\U30C8";
+
+/* ./Sources/main.m:688 */
+"Widescreen Layout" = "\U30EF\U30A4\U30C9\U30B9\U30AF\U30EA\U30FC\U30F3\U30EC\U30A4\U30A2\U30A6\U30C8";
+
+/* ./Sources/main.m:694, ./Sources/main.m:704, ./Sources/MailWindow.m:521, ./Sources/MailWindow.m:626 */
+"Date Received" = "\U53D7\U4FE1\U65E5";
+
+/* ./Sources/main.m:695, ./Sources/main.m:704, ./Sources/MailWindow.m:522 */
+"Size" = "\U30B5\U30A4\U30BA";
+
+/* ./Sources/main.m:696, ./Sources/main.m:701 */
+"Flags" = "\U30D5\U30E9\U30B0";
+
+/* ./Sources/main.m:696, ./Sources/main.m:701 */
+"Priority" = "\U512A\U5148\U5EA6";
+
+/* ./Sources/main.m:697, ./Sources/main.m:701, ./Sources/MailStore.m:64 */
+"Unread" = "\U672A\U958B\U5C01";
+
+/* ./Sources/main.m:706 */
+"Columns" = "\U8868\U793A\U3059\U308B\U5217";
+
+/* ./Sources/main.m:710 */
+"Sort By" = "\U4E26\U3079\U66FF\U3048";
+
+/* ./Sources/main.m:715 */
+"Ascending" = "\U6607\U9806";
+
+/* ./Sources/main.m:716 */
+"Descending" = "\U964D\U9806";
+
+/* ./Sources/main.m:718 */
+"Organize by Conversation" = "\U30B9\U30EC\U30C3\U30C9\U306B\U307E\U3068\U3081\U308B";
+
+/* ./Sources/main.m:720 */
+"All Headers" = "\U3059\U3079\U3066\U306E\U30D8\U30C3\U30C0";
+
+/* ./Sources/main.m:721, ./Sources/MailWindow.m:2683 */
+"Raw Source" = "\U30BD\U30FC\U30B9";
+
+/* ./Sources/main.m:723 */
+"Text Encoding" = "\U30C6\U30AD\U30B9\U30C8\U30A8\U30F3\U30B3\U30FC\U30C7\U30A3\U30F3\U30B0";
+
+/* ./Sources/main.m:726 */
+"Automatic" = "\U81EA\U52D5";
+
+/* ./Sources/main.m:727 */
+"Unicode (UTF-8)" = "Unicode\UFF08UTF-8\UFF09";
+
+/* ./Sources/main.m:728 */
+"Western (ISO Latin 1)" = "\U897F\U6B27\UFF08ISO Latin 1\UFF09";
+
+/* ./Sources/main.m:728 */
+"Western (Windows Latin 1)" = "\U897F\U6B27\UFF08Windows Latin 1\UFF09";
+
+/* ./Sources/main.m:729 */
+"Western (ISO Latin 9)" = "\U897F\U6B27\UFF08ISO Latin 9\UFF09";
+
+/* ./Sources/main.m:729 */
+"Central European (ISO Latin 2)" = "\U4E2D\U6B27\UFF08ISO Latin 2\UFF09";
+
+/* ./Sources/main.m:730 */
+"Central European (Windows Latin 2)" = "\U4E2D\U6B27\UFF08Windows Latin 2\UFF09";
+
+/* ./Sources/main.m:730 */
+"Cyrillic (ISO 8859-5)" = "\U30AD\U30EA\U30EB\U6587\U5B57\UFF08ISO 8859-5\UFF09";
+
+/* ./Sources/main.m:731 */
+"Cyrillic (KOI8-R)" = "\U30AD\U30EA\U30EB\U6587\U5B57\UFF08KOI8-R\UFF09";
+
+/* ./Sources/main.m:731 */
+"Cyrillic (Windows)" = "\U30AD\U30EA\U30EB\U6587\U5B57\UFF08Windows\UFF09";
+
+/* ./Sources/main.m:732 */
+"Greek (ISO 8859-7)" = "\U30AE\U30EA\U30B7\U30E3\U8A9E\UFF08ISO 8859-7\UFF09";
+
+/* ./Sources/main.m:732 */
+"Turkish (ISO Latin 5)" = "\U30C8\U30EB\U30B3\U8A9E\UFF08ISO Latin 5\UFF09";
+
+/* ./Sources/main.m:733 */
+"Japanese (ISO 2022-JP)" = "\U65E5\U672C\U8A9E\UFF08ISO 2022-JP\UFF09";
+
+/* ./Sources/main.m:733 */
+"Japanese (Shift JIS)" = "\U65E5\U672C\U8A9E\UFF08\U30B7\U30D5\U30C8JIS\UFF09";
+
+/* ./Sources/main.m:734 */
+"Japanese (EUC)" = "\U65E5\U672C\U8A9E\UFF08EUC\UFF09";
+
+/* ./Sources/main.m:734 */
+"Simplified Chinese (GB 18030)" = "\U7C21\U4F53\U4E2D\U56FD\U8A9E\UFF08GB 18030\UFF09";
+
+/* ./Sources/main.m:735 */
+"Traditional Chinese (Big 5)" = "\U7E41\U4F53\U4E2D\U56FD\U8A9E\UFF08Big 5\UFF09";
+
+/* ./Sources/main.m:735 */
+"Korean (EUC)" = "\U97D3\U56FD\U8A9E\UFF08EUC\UFF09";
+
+/* ./Sources/main.m:747 */
+"Bcc Address Field" = "Bcc\U30A2\U30C9\U30EC\U30B9\U6B04";
+
+/* ./Sources/main.m:748 */
+"Reply-To Address Field" = "\U8FD4\U4FE1\U5148\U30A2\U30C9\U30EC\U30B9\U6B04";
+
+/* ./Sources/main.m:749 */
+"Priority Field" = "\U512A\U5148\U5EA6\U6B04";
+
+/* ./Sources/main.m:751 */
+"Hide Toolbar" = "\U30C4\U30FC\U30EB\U30D0\U30FC\U3092\U96A0\U3059";
+
+/* ./Sources/main.m:754 */
+"Get All New Mail" = "\U3059\U3079\U3066\U306E\U65B0\U7740\U30E1\U30FC\U30EB\U3092\U53D7\U4FE1";
+
+/* ./Sources/main.m:755 */
+"Get Older Messages" = "\U53E4\U3044\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U53D6\U5F97";
+
+/* ./Sources/main.m:756, ./Sources/MailWindow.m:1648, ./Sources/MailWindow.m:3435 */
+"Mark All Messages as Read" = "\U3059\U3079\U3066\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U958B\U5C01\U6E08\U307F\U306B\U3059\U308B";
+
+/* ./Sources/main.m:758, ./Sources/MailWindow.m:1650, ./Sources/MailWindow.m:3423 */
+"New Mailbox\U2026" = "\U65B0\U898F\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U2026";
+
+/* ./Sources/main.m:759, ./Sources/MailWindow.m:3424 */
+"New Smart Mailbox\U2026" = "\U65B0\U898F\U30B9\U30DE\U30FC\U30C8\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U2026";
+
+/* ./Sources/main.m:760, ./Sources/MailWindow.m:3438 */
+"Edit Smart Mailbox\U2026" = "\U30B9\U30DE\U30FC\U30C8\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U7DE8\U96C6\U2026";
+
+/* ./Sources/main.m:761, ./Sources/MailWindow.m:1651, ./Sources/MailWindow.m:3437 */
+"Rename Mailbox\U2026" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U540D\U3092\U5909\U66F4\U2026";
+
+/* ./Sources/main.m:762, ./Sources/MailWindow.m:1652, ./Sources/MailWindow.m:3439 */
+"Delete Mailbox\U2026" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U524A\U9664\U2026";
+
+/* ./Sources/main.m:763 */
+"Subscriptions\U2026" = "\U767B\U9332...";
+
+/* ./Sources/main.m:765, ./Sources/MailWindow.m:1655 */
+"Erase Deleted Items\U2026" = "\U524A\U9664\U6E08\U307F\U9805\U76EE\U3092\U6D88\U53BB\U2026";
+
+/* ./Sources/main.m:766 */
+"Erase Junk Mail\U2026" = "\U8FF7\U60D1\U30E1\U30FC\U30EB\U3092\U6D88\U53BB\U2026";
+
+/* ./Sources/main.m:768, ./Sources/MailWindow.m:1654 */
+"Export Mailbox\U2026" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U66F8\U304D\U51FA\U3059\U2026";
+
+/* ./Sources/main.m:769, ./Sources/MailWindow.m:1656 */
+"Rebuild" = "\U518D\U69CB\U7BC9";
+
+/* ./Sources/main.m:771 */
+"Use This Mailbox For" = "\U3053\U306E\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306E\U7528\U9014";
+
+/* ./Sources/main.m:773, ./Sources/main.m:784 */
+"Drafts" = "\U4E0B\U66F8\U304D";
+
+/* ./Sources/main.m:773, ./Sources/main.m:784 */
+"Sent" = "\U9001\U4FE1\U6E08\U307F";
+
+/* ./Sources/main.m:773, ./Sources/main.m:785, ./Sources/MailMessageWindow.m:17, ./Sources/MailWindow.m:200 */
+"Junk" = "\U8FF7\U60D1\U30E1\U30FC\U30EB";
+
+/* ./Sources/main.m:774, ./Sources/main.m:785 */
+"Trash" = "\U30B4\U30DF\U7BB1";
+
+/* ./Sources/main.m:774, ./Sources/main.m:823, ./Sources/MailMessageWindow.m:262, ./Sources/MailWindow.m:201, ./Sources/MailWindow.m:1640, ./Sources/MailWindow.m:2581 */
+"Archive" = "\U30A2\U30FC\U30AB\U30A4\U30D6";
+
+/* ./Sources/main.m:780 */
+"Save Search as Smart Mailbox\U2026" = "\U691C\U7D22\U3092\U30B9\U30DE\U30FC\U30C8\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3068\U3057\U3066\U4FDD\U5B58\U2026";
+
+/* ./Sources/main.m:784, ./Sources/MailWindow.m:426, ./Sources/MailStore.m:392 */
+"Inbox" = "\U53D7\U4FE1";
+
+/* ./Sources/main.m:787 */
+"Go To" = "\U79FB\U52D5";
+
+/* ./Sources/main.m:797, ./Sources/MailMessageWindow.m:19, ./Sources/MailWindow.m:202, ./Sources/MailWindow.m:1620 */
+"Reply" = "\U8FD4\U4FE1";
+
+/* ./Sources/main.m:798, ./Sources/MailMessageWindow.m:20, ./Sources/MailWindow.m:203, ./Sources/MailWindow.m:1621 */
+"Reply All" = "\U5168\U54E1\U306B\U8FD4\U4FE1";
+
+/* ./Sources/main.m:799, ./Sources/MailMessageWindow.m:21, ./Sources/MailWindow.m:204, ./Sources/MailWindow.m:1622 */
+"Forward" = "\U8EE2\U9001";
+
+/* ./Sources/main.m:800, ./Sources/MailWindow.m:1623 */
+"Forward as Attachment" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3068\U3057\U3066\U8EE2\U9001";
+
+/* ./Sources/main.m:801, ./Sources/MailWindow.m:1624 */
+"Redirect" = "\U30EA\U30C0\U30A4\U30EC\U30AF\U30C8";
+
+/* ./Sources/main.m:802 */
+"Edit Draft" = "\U4E0B\U66F8\U304D\U3092\U7DE8\U96C6";
+
+/* ./Sources/main.m:803 */
+"Send Again" = "\U518D\U9001\U4FE1";
+
+/* ./Sources/main.m:804 */
+"Send Now" = "\U4ECA\U3059\U3050\U9001\U4FE1";
+
+/* ./Sources/main.m:806, ./Sources/MailRulesWindow.m:115, ./Sources/MailWindow.m:1626, ./Sources/MailWindow.m:2190, ./Sources/MailRules.m:225 */
+"Mark as Read" = "\U958B\U5C01\U6E08\U307F\U306B\U3059\U308B";
+
+/* ./Sources/main.m:807, ./Sources/MailRulesWindow.m:116, ./Sources/MailWindow.m:206, ./Sources/MailWindow.m:1627, ./Sources/MailWindow.m:2192, ./Sources/MailRules.m:226 */
+"Flag" = "\U30D5\U30E9\U30B0";
+
+/* ./Sources/main.m:811, ./Sources/MailWindow.m:1630, ./Sources/MailWindow.m:1637 */
+"Color" = "\U30AB\U30E9\U30FC";
+
+/* ./Sources/main.m:824, ./Sources/MailRulesWindow.m:117, ./Sources/MailWindow.m:1641, ./Sources/MailRules.m:232 */
+"Move to Trash" = "\U30B4\U30DF\U7BB1\U306B\U5165\U308C\U308B";
+
+/* ./Sources/main.m:825, ./Sources/MailWindow.m:1642 */
+"Move To\U2026" = "\U79FB\U52D5\U2026";
+
+/* ./Sources/main.m:826, ./Sources/MailWindow.m:2169 */
+"Move Again" = "\U3082\U3046\U4E00\U5EA6\U79FB\U52D5";
+
+/* ./Sources/main.m:827, ./Sources/MailWindow.m:1643, ./Sources/MailWindow.m:2178 */
+"Copy To\U2026" = "\U30B3\U30D4\U30FC\U2026";
+
+/* ./Sources/main.m:828, ./Sources/MailWindow.m:1644 */
+"Apply Rules" = "\U30EB\U30FC\U30EB\U3092\U9069\U7528";
+
+/* ./Sources/main.m:829 */
+"Add Sender to Address Book" = "\U5DEE\U51FA\U4EBA\U3092\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U306B\U8FFD\U52A0";
+
+/* ./Sources/main.m:830 */
+"Make Rule from Sender\U2026" = "\U5DEE\U51FA\U4EBA\U304B\U3089\U30EB\U30FC\U30EB\U3092\U4F5C\U6210\U2026";
+
+/* ./Sources/main.m:831, ./Sources/MailWindow.m:1646, ./Sources/MailWindow.m:2805, ./Sources/MailWindow.m:2820 */
+"Remove Attachments" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3092\U524A\U9664";
+
+/* ./Sources/main.m:833, ./Sources/MailWindow.m:2180 */
+"Snooze\U2026" = "\U30B9\U30CC\U30FC\U30BA\U2026";
+
+/* ./Sources/main.m:834 */
+"Stop Reminding" = "\U901A\U77E5\U3092\U505C\U6B62";
+
+/* ./Sources/main.m:835, ./Sources/MailWindow.m:2200 */
+"Mute Conversation" = "\U30B9\U30EC\U30C3\U30C9\U3092\U6D88\U97F3";
+
+/* ./Sources/main.m:836, ./Sources/MailWindow.m:2202, ./Sources/MailWindow.m:2876 */
+"Block Sender" = "\U5DEE\U51FA\U4EBA\U3092\U30D6\U30ED\U30C3\U30AF";
+
+/* ./Sources/main.m:839 */
+"Format" = "\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8";
+
+/* ./Sources/main.m:840 */
+"Show Fonts" = "\U30D5\U30A9\U30F3\U30C8\U3092\U8868\U793A";
+
+/* ./Sources/main.m:841 */
+"Show Colors" = "\U30AB\U30E9\U30FC\U3092\U8868\U793A";
+
+/* ./Sources/main.m:843 */
+"Bold" = "\U30DC\U30FC\U30EB\U30C9";
+
+/* ./Sources/main.m:845 */
+"Italic" = "\U30A4\U30BF\U30EA\U30C3\U30AF";
+
+/* ./Sources/main.m:847 */
+"Underline" = "\U4E0B\U7DDA";
+
+/* ./Sources/main.m:848 */
+"Bigger" = "\U5927\U304D\U304F";
+
+/* ./Sources/main.m:850 */
+"Smaller" = "\U5C0F\U3055\U304F";
+
+/* ./Sources/main.m:854 */
+"Alignment" = "\U63C3\U3048";
+
+/* ./Sources/main.m:855 */
+"Align Left" = "\U5DE6\U63C3\U3048";
+
+/* ./Sources/main.m:856 */
+"Center" = "\U4E2D\U592E\U306B\U914D\U7F6E";
+
+/* ./Sources/main.m:857 */
+"Justify" = "\U4E21\U7AEF\U63C3\U3048";
+
+/* ./Sources/main.m:858 */
+"Align Right" = "\U53F3\U63C3\U3048";
+
+/* ./Sources/main.m:860 */
+"Add Link\U2026" = "\U30EA\U30F3\U30AF\U3092\U8FFD\U52A0...";
+
+/* ./Sources/main.m:861 */
+"Bulleted List" = "\U7B87\U6761\U66F8\U304D";
+
+/* ./Sources/main.m:862 */
+"Numbered List" = "\U756A\U53F7\U4ED8\U304D\U30EA\U30B9\U30C8";
+
+/* ./Sources/main.m:864 */
+"Increase Quote Level" = "\U5F15\U7528\U306E\U30EC\U30D9\U30EB\U3092\U4E0A\U3052\U308B";
+
+/* ./Sources/main.m:865 */
+"Decrease Quote Level" = "\U5F15\U7528\U306E\U30EC\U30D9\U30EB\U3092\U4E0B\U3052\U308B";
+
+/* ./Sources/main.m:869 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./Sources/main.m:870 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./Sources/main.m:871 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./Sources/main.m:873 */
+"Message Viewer" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U30D3\U30E5\U30FC\U30A2";
+
+/* ./Sources/main.m:874, ./Sources/MailActivityWindow.m:135 */
+"Activity" = "\U30A2\U30AF\U30C6\U30A3\U30D3\U30C6\U30A3";
+
+/* ./Sources/main.m:876 */
+"Address Panel" = "\U30A2\U30C9\U30EC\U30B9\U30D1\U30CD\U30EB";
+
+/* ./Sources/main.m:879 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* ./Sources/main.m:900 */
+"Mail Cannot Start" = "Mail\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/main.m:900 */
+"The mail index in %@ could not be opened." = "%@\U306E\U30E1\U30FC\U30EB\U30A4\U30F3\U30C7\U30C3\U30AF\U30B9\U3092\U958B\U3051\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/main.m:900 */
+"Quit" = "\U7D42\U4E86";
+
+/* ./Sources/main.m:936 */
+"Mail has no account to send from yet." = "\U9001\U4FE1\U306B\U4F7F\U3048\U308B\U30A2\U30AB\U30A6\U30F3\U30C8\U304C\U307E\U3060\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/main.m:952 */
+"There is no text to send." = "\U9001\U4FE1\U3059\U308B\U30C6\U30AD\U30B9\U30C8\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/main.m:964 */
+"There is no file to send." = "\U9001\U4FE1\U3059\U308B\U30D5\U30A1\U30A4\U30EB\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailAddressPanel.m:52 */
+"Addresses" = "\U30A2\U30C9\U30EC\U30B9";
+
+/* ./Sources/MailAddressPanel.m:64 */
+"Email" = "\U30E1\U30FC\U30EB";
+
+/* ./Sources/MailAddressPanel.m:79 */
+"Open Address Book" = "\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U3092\U958B\U304F";
+
+/* ./Sources/MailMessageWindow.m:16, ./Sources/MailMessageWindow.m:247, ./Sources/MailMessageWindow.m:251, ./Sources/MailWindow.m:199, ./Sources/MailWindow.m:2590, ./Sources/MailWindow.m:2601, ./Sources/MailWindow.m:2609, ./Sources/MailWindow.m:3225, ./Sources/MailWindow.m:3258 */
+"Delete" = "\U524A\U9664";
+
+/* ./Sources/MailMessageWindow.m:16 */
+"Move this message to the Trash" = "\U3053\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U30B4\U30DF\U7BB1\U306B\U5165\U308C\U308B";
+
+/* ./Sources/MailMessageWindow.m:17 */
+"Mark this message as junk mail" = "\U3053\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U8FF7\U60D1\U30E1\U30FC\U30EB\U3068\U3057\U3066\U30DE\U30FC\U30AF";
+
+/* ./Sources/MailMessageWindow.m:19, ./Sources/MailWindow.m:202 */
+"Reply to the sender" = "\U5DEE\U51FA\U4EBA\U306B\U8FD4\U4FE1";
+
+/* ./Sources/MailMessageWindow.m:20, ./Sources/MailWindow.m:203 */
+"Reply to the sender and all recipients" = "\U5DEE\U51FA\U4EBA\U3068\U3059\U3079\U3066\U306E\U5B9B\U5148\U306B\U8FD4\U4FE1";
+
+/* ./Sources/MailMessageWindow.m:21, ./Sources/MailWindow.m:204 */
+"Forward the message" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U8EE2\U9001";
+
+/* ./Sources/MailMessageWindow.m:23 */
+"Print" = "\U30D7\U30EA\U30F3\U30C8";
+
+/* ./Sources/MailMessageWindow.m:23 */
+"Print this message" = "\U3053\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U30D7\U30EA\U30F3\U30C8";
+
+/* ./Sources/MailMessageWindow.m:246, ./Sources/MailWindow.m:2600 */
+"Delete Permanently?" = "\U5B8C\U5168\U306B\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailMessageWindow.m:246 */
+"A message deleted from the Trash cannot be recovered." = "\U30B4\U30DF\U7BB1\U304B\U3089\U524A\U9664\U3057\U305F\U30E1\U30C3\U30BB\U30FC\U30B8\U306F\U5143\U306B\U623B\U305B\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailRulesWindow.m:96, ./Sources/MailRulesWindow.m:441 */
+"Rule" = "\U30EB\U30FC\U30EB";
+
+/* ./Sources/MailRulesWindow.m:100 */
+"For mail to:" = "\U5BFE\U8C61\U306E\U30E1\U30FC\U30EB:";
+
+/* ./Sources/MailRulesWindow.m:102 */
+"Every account" = "\U3059\U3079\U3066\U306E\U30A2\U30AB\U30A6\U30F3\U30C8";
+
+/* ./Sources/MailRulesWindow.m:108 */
+"If:" = "\U6761\U4EF6:";
+
+/* ./Sources/MailRulesWindow.m:110 */
+"any of these conditions is met" = "\U6B21\U306E\U3044\U305A\U308C\U304B\U306E\U6761\U4EF6\U3092\U6E80\U305F\U3059\U5834\U5408";
+
+/* ./Sources/MailRulesWindow.m:111 */
+"all of these conditions are met" = "\U6B21\U306E\U3059\U3079\U3066\U306E\U6761\U4EF6\U3092\U6E80\U305F\U3059\U5834\U5408";
+
+/* ./Sources/MailRulesWindow.m:112 */
+"Then:" = "\U5B9F\U884C:";
+
+/* ./Sources/MailRulesWindow.m:114 */
+"Move to mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306B\U79FB\U52D5";
+
+/* ./Sources/MailRulesWindow.m:118 */
+"Set the Color" = "\U30AB\U30E9\U30FC\U3092\U8A2D\U5B9A";
+
+/* ./Sources/MailRulesWindow.m:119 */
+"Copy to mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306B\U30B3\U30D4\U30FC";
+
+/* ./Sources/MailRulesWindow.m:120 */
+"Play a Sound" = "\U30B5\U30A6\U30F3\U30C9\U3092\U518D\U751F";
+
+/* ./Sources/MailRulesWindow.m:130 */
+"(no sounds installed)" = "\UFF08\U30B5\U30A6\U30F3\U30C9\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\UFF09";
+
+/* ./Sources/MailRulesWindow.m:224 */
+"Remove this condition" = "\U3053\U306E\U6761\U4EF6\U3092\U524A\U9664";
+
+/* ./Sources/MailRulesWindow.m:225 */
+"Add a condition" = "\U6761\U4EF6\U3092\U8FFD\U52A0";
+
+/* ./Sources/MailRulesWindow.m:227 */
+"Minus" = "\U30DE\U30A4\U30CA\U30B9";
+
+/* ./Sources/MailRulesWindow.m:227 */
+"Plus" = "\U30D7\U30E9\U30B9";
+
+/* ./Sources/MailRulesWindow.m:274 */
+"(choose one account to move or copy mail)" = "\UFF08\U30E1\U30FC\U30EB\U3092\U79FB\U52D5\U307E\U305F\U306F\U30B3\U30D4\U30FC\U3059\U308B\U306B\U306F\U3001\U30A2\U30AB\U30A6\U30F3\U30C8\U30921\U3064\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\UFF09";
+
+/* ./Sources/MailRulesWindow.m:321 */
+"Enter the text each condition looks for." = "\U5404\U6761\U4EF6\U3067\U63A2\U3059\U30C6\U30AD\U30B9\U30C8\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailRulesWindow.m:329 */
+"Copying needs one account and one of its mailboxes." = "\U30B3\U30D4\U30FC\U3059\U308B\U306B\U306F\U3001\U30A2\U30AB\U30A6\U30F3\U30C8\U3068\U305D\U306E\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U30921\U3064\U305A\U3064\U9078\U629E\U3059\U308B\U5FC5\U8981\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/MailRulesWindow.m:329 */
+"Moving needs one account and one of its mailboxes." = "\U79FB\U52D5\U3059\U308B\U306B\U306F\U3001\U30A2\U30AB\U30A6\U30F3\U30C8\U3068\U305D\U306E\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U30921\U3064\U305A\U3064\U9078\U629E\U3059\U308B\U5FC5\U8981\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/MailRulesWindow.m:333 */
+"There are no sounds to play." = "\U518D\U751F\U3067\U304D\U308B\U30B5\U30A6\U30F3\U30C9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailRulesWindow.m:418 */
+"Rules apply to new mail as it arrives in an Inbox." = "\U30EB\U30FC\U30EB\U306F\U53D7\U4FE1\U306B\U5C4A\U3044\U305F\U65B0\U7740\U30E1\U30FC\U30EB\U306B\U9069\U7528\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/MailRulesWindow.m:434 */
+"On" = "\U5165";
+
+/* ./Sources/MailRulesWindow.m:453, ./Sources/MailAccountPanel.m:639 */
+"Add\U2026" = "\U8FFD\U52A0...";
+
+/* ./Sources/MailRulesWindow.m:454, ./Sources/MailAccountPanel.m:640 */
+"Edit\U2026" = "\U7DE8\U96C6...";
+
+/* ./Sources/MailRulesWindow.m:466 */
+"Put on Server\U2026" = "\U30B5\U30FC\U30D0\U306B\U7F6E\U304F\U2026";
+
+/* ./Sources/MailRulesWindow.m:469 */
+"Run these rules on the server too (Sieve), even while Mail is closed" = "Mail\U3092\U9589\U3058\U3066\U3044\U308B\U9593\U3082\U3001\U3053\U308C\U3089\U306E\U30EB\U30FC\U30EB\U3092\U30B5\U30FC\U30D0\U3067\U5B9F\U884C\UFF08Sieve\UFF09";
+
+/* ./Sources/MailRulesWindow.m:485 */
+"Cannot Save the Rules" = "\U30EB\U30FC\U30EB\U3092\U4FDD\U5B58\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/MailRulesWindow.m:485 */
+"Rules.plist could not be written." = "Rules.plist\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailRulesWindow.m:581 */
+"Put the Rules on the Server?" = "\U30EB\U30FC\U30EB\U3092\U30B5\U30FC\U30D0\U306B\U7F6E\U304D\U307E\U3059\U304B?";
+
+/* ./Sources/MailRulesWindow.m:581 */
+"Each account's server will run these rules (and the blocked senders) on new mail even while Mail is closed, as a Sieve script named mail that replaces the active one. Servers with ManageSieve only (Dovecot, Fastmail; not Gmail or iCloud)." = "\U5404\U30A2\U30AB\U30A6\U30F3\U30C8\U306E\U30B5\U30FC\U30D0\U304C\U3001Mail\U3092\U9589\U3058\U3066\U3044\U308B\U9593\U3082\U65B0\U7740\U30E1\U30FC\U30EB\U306B\U3053\U308C\U3089\U306E\U30EB\U30FC\U30EB\UFF08\U3068\U30D6\U30ED\U30C3\U30AF\U3057\U305F\U5DEE\U51FA\U4EBA\UFF09\U3092\U9069\U7528\U3057\U307E\U3059\U3002\U201Cmail\U201D\U3068\U3044\U3046\U540D\U524D\U306ESieve\U30B9\U30AF\U30EA\U30D7\U30C8\U3068\U3057\U3066\U3001\U73FE\U5728\U6709\U52B9\U306A\U30B9\U30AF\U30EA\U30D7\U30C8\U3092\U7F6E\U304D\U63DB\U3048\U307E\U3059\U3002ManageSieve\U306B\U5BFE\U5FDC\U3057\U305F\U30B5\U30FC\U30D0\U306E\U307F\UFF08Dovecot\U3001Fastmail\U3002Gmail\U3068iCloud\U306F\U975E\U5BFE\U5FDC\UFF09\U3002";
+
+/* ./Sources/MailRulesWindow.m:581 */
+"Put on Server" = "\U30B5\U30FC\U30D0\U306B\U7F6E\U304F";
+
+/* ./Sources/MailRulesWindow.m:608 */
+"on the server" = "\U30B5\U30FC\U30D0\U306B\U7F6E\U304D\U307E\U3057\U305F";
+
+/* ./Sources/MailRulesWindow.m:612 */
+"Rules on the Server" = "\U30B5\U30FC\U30D0\U4E0A\U306E\U30EB\U30FC\U30EB";
+
+/* ./Sources/MailOAuth.m:133 */
+"Not a web address: %@" = "Web\U30A2\U30C9\U30EC\U30B9\U3067\U306F\U3042\U308A\U307E\U305B\U3093: %@";
+
+/* ./Sources/MailOAuth.m:150 */
+"%@ did not take the request." = "%@\U304C\U30EA\U30AF\U30A8\U30B9\U30C8\U3092\U53D7\U3051\U4ED8\U3051\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailOAuth.m:162 */
+"%@ gave no answer that could be read." = "%@\U304B\U3089\U8AAD\U307F\U53D6\U308C\U308B\U5FDC\U7B54\U304C\U3042\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailOAuth.m:196 */
+"Not a secure web address: %@" = "\U5B89\U5168\U306AWeb\U30A2\U30C9\U30EC\U30B9\U3067\U306F\U3042\U308A\U307E\U305B\U3093: %@";
+
+/* ./Sources/MailOAuth.m:213 */
+"Too many redirects." = "\U30EA\U30C0\U30A4\U30EC\U30AF\U30C8\U304C\U591A\U3059\U304E\U307E\U3059\U3002";
+
+/* ./Sources/MailOAuth.m:265 */
+"the sign-in server answered %d" = "\U30B5\U30A4\U30F3\U30A4\U30F3\U30B5\U30FC\U30D0\U306E\U5FDC\U7B54: %d";
+
+/* ./Sources/MailOAuth.m:289 */
+"This copy of Mail has no Google sign-in. Choose Password and use an app password, or set an OAuth client ID: defaults write io.github.gershwin-desktop.Mail MailGoogleClientID <id> (see Mail's README)." = "\U3053\U306EMail\U306B\U306FGoogle\U30B5\U30A4\U30F3\U30A4\U30F3\U304C\U3042\U308A\U307E\U305B\U3093\U3002\U201C\U30D1\U30B9\U30EF\U30FC\U30C9\U201D\U3092\U9078\U3093\U3067\U30A2\U30D7\U30EA\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U4F7F\U3046\U304B\U3001OAuth\U30AF\U30E9\U30A4\U30A2\U30F3\U30C8ID\U3092\U8A2D\U5B9A\U3057\U3066\U304F\U3060\U3055\U3044: defaults write io.github.gershwin-desktop.Mail MailGoogleClientID <id>\UFF08Mail\U306EREADME\U3092\U53C2\U7167\UFF09\U3002";
+
+/* ./Sources/MailOAuth.m:291 */
+"This copy of Mail has no Microsoft sign-in. Set an OAuth client ID: defaults write io.github.gershwin-desktop.Mail MailMicrosoftClientID <id> (see Mail's README)." = "\U3053\U306EMail\U306B\U306FMicrosoft\U30B5\U30A4\U30F3\U30A4\U30F3\U304C\U3042\U308A\U307E\U305B\U3093\U3002OAuth\U30AF\U30E9\U30A4\U30A2\U30F3\U30C8ID\U3092\U8A2D\U5B9A\U3057\U3066\U304F\U3060\U3055\U3044: defaults write io.github.gershwin-desktop.Mail MailMicrosoftClientID <id>\UFF08Mail\U306EREADME\U3092\U53C2\U7167\UFF09\U3002";
+
+/* ./Sources/MailOAuth.m:309 */
+"Sign in to %@ again (Accounts\U2026)." = "%@\U306B\U3082\U3046\U4E00\U5EA6\U30B5\U30A4\U30F3\U30A4\U30F3\U3057\U3066\U304F\U3060\U3055\U3044\UFF08\U30A2\U30AB\U30A6\U30F3\U30C8\U2026\UFF09\U3002";
+
+/* ./Sources/MailOAuth.m:330 */
+"%@ refused to renew the sign-in of %@: %@. Sign in again (Accounts\U2026)." = "%1$@\U304C%2$@\U306E\U30B5\U30A4\U30F3\U30A4\U30F3\U306E\U66F4\U65B0\U3092\U62D2\U5426\U3057\U307E\U3057\U305F: %3$@\U3002\U3082\U3046\U4E00\U5EA6\U30B5\U30A4\U30F3\U30A4\U30F3\U3057\U3066\U304F\U3060\U3055\U3044\UFF08\U30A2\U30AB\U30A6\U30F3\U30C8\U2026\UFF09\U3002";
+
+/* ./Sources/MailOAuth.m:393 */
+"Could not listen for the browser's answer on 127.0.0.1." = "127.0.0.1\U3067\U30D6\U30E9\U30A6\U30B6\U304B\U3089\U306E\U5FDC\U7B54\U3092\U5F85\U3061\U53D7\U3051\U3089\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailOAuth.m:403 */
+"Sign in to Google in the browser window. Mail continues by itself when you are done." = "\U30D6\U30E9\U30A6\U30B6\U306E\U30A6\U30A4\U30F3\U30C9\U30A6\U3067Google\U306B\U30B5\U30A4\U30F3\U30A4\U30F3\U3057\U3066\U304F\U3060\U3055\U3044\U3002\U5B8C\U4E86\U3059\U308B\U3068Mail\U304C\U81EA\U52D5\U7684\U306B\U7D9A\U884C\U3057\U307E\U3059\U3002";
+
+/* ./Sources/MailOAuth.m:409 */
+"The sign-in took too long." = "\U30B5\U30A4\U30F3\U30A4\U30F3\U306B\U6642\U9593\U304C\U304B\U304B\U308A\U3059\U304E\U307E\U3057\U305F\U3002";
+
+/* ./Sources/MailOAuth.m:409, ./Sources/MailOAuth.m:488 */
+"Cancelled." = "\U30AD\U30E3\U30F3\U30BB\U30EB\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/MailOAuth.m:449 */
+"Google did not allow it (%@)." = "Google\U304C\U8A31\U53EF\U3057\U307E\U305B\U3093\U3067\U3057\U305F\UFF08%@\UFF09\U3002";
+
+/* ./Sources/MailOAuth.m:460 */
+"Google refused the sign-in: %@." = "Google\U304C\U30B5\U30A4\U30F3\U30A4\U30F3\U3092\U62D2\U5426\U3057\U307E\U3057\U305F: %@\U3002";
+
+/* ./Sources/MailOAuth.m:478, ./Sources/MailOAuth.m:505 */
+"Microsoft refused the sign-in: %@." = "Microsoft\U304C\U30B5\U30A4\U30F3\U30A4\U30F3\U3092\U62D2\U5426\U3057\U307E\U3057\U305F: %@\U3002";
+
+/* ./Sources/MailOAuth.m:483 */
+"On this or any other device, go to %@ and enter the code %@." = "\U3053\U306E\U30C7\U30D0\U30A4\U30B9\U307E\U305F\U306F\U307B\U304B\U306E\U30C7\U30D0\U30A4\U30B9\U3067%1$@\U306B\U79FB\U52D5\U3057\U3001\U30B3\U30FC\U30C9%2$@\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailOAuth.m:508 */
+"The code expired before the sign-in was finished." = "\U30B5\U30A4\U30F3\U30A4\U30F3\U304C\U5B8C\U4E86\U3059\U308B\U524D\U306B\U30B3\U30FC\U30C9\U306E\U6709\U52B9\U671F\U9650\U304C\U5207\U308C\U307E\U3057\U305F\U3002";
+
+/* ./Sources/MailOAuth.m:526 */
+"The sign-in gave no lasting permission (no refresh token)." = "\U30B5\U30A4\U30F3\U30A4\U30F3\U3067\U7D99\U7D9A\U7684\U306A\U8A31\U53EF\U304C\U5F97\U3089\U308C\U307E\U305B\U3093\U3067\U3057\U305F\UFF08\U30EA\U30D5\U30EC\U30C3\U30B7\U30E5\U30C8\U30FC\U30AF\U30F3\U304C\U3042\U308A\U307E\U305B\U3093\UFF09\U3002";
+
+/* ./Sources/MailAccountPanel.m:108 */
+"Mail Account" = "\U30E1\U30FC\U30EB\U30A2\U30AB\U30A6\U30F3\U30C8";
+
+/* ./Sources/MailAccountPanel.m:112 */
+"Sign in to your mail account. iCloud and Yahoo need an app password." = "\U30B5\U30A4\U30F3\U30A4\U30F3\U3057\U3066\U304F\U3060\U3055\U3044\UFF08iCloud\U3001Yahoo\U306F\U30A2\U30D7\U30EA\U30D1\U30B9\U30EF\U30FC\U30C9\UFF09\U3002";
+
+/* ./Sources/MailAccountPanel.m:116 */
+"Full Name:" = "\U30D5\U30EB\U30CD\U30FC\U30E0:";
+
+/* ./Sources/MailAccountPanel.m:119 */
+"Email Address:" = "\U30E1\U30FC\U30EB\U30A2\U30C9\U30EC\U30B9:";
+
+/* ./Sources/MailAccountPanel.m:123 */
+"Sign in with:" = "\U30B5\U30A4\U30F3\U30A4\U30F3\U65B9\U6CD5:";
+
+/* ./Sources/MailAccountPanel.m:125, ./Sources/MailAccountPanel.m:702 */
+"Password" = "\U30D1\U30B9\U30EF\U30FC\U30C9";
+
+/* ./Sources/MailAccountPanel.m:126 */
+"Google (OAuth)" = "Google\UFF08OAuth\UFF09";
+
+/* ./Sources/MailAccountPanel.m:127 */
+"Microsoft (OAuth)" = "Microsoft\UFF08OAuth\UFF09";
+
+/* ./Sources/MailAccountPanel.m:133 */
+"Password:" = "\U30D1\U30B9\U30EF\U30FC\U30C9:";
+
+/* ./Sources/MailAccountPanel.m:142 */
+"Incoming Mail (IMAP)" = "\U53D7\U4FE1\U7528\U30E1\U30FC\U30EB\U30B5\U30FC\U30D0\UFF08IMAP\UFF09";
+
+/* ./Sources/MailAccountPanel.m:142 */
+"Outgoing Mail (SMTP)" = "\U9001\U4FE1\U7528\U30E1\U30FC\U30EB\U30B5\U30FC\U30D0\UFF08SMTP\UFF09";
+
+/* ./Sources/MailAccountPanel.m:148 */
+"Server:" = "\U30B5\U30FC\U30D0:";
+
+/* ./Sources/MailAccountPanel.m:150 */
+"Port:" = "\U30DD\U30FC\U30C8:";
+
+/* ./Sources/MailAccountPanel.m:153 */
+"User Name:" = "\U30E6\U30FC\U30B6\U540D:";
+
+/* ./Sources/MailAccountPanel.m:159 */
+"Other Addresses:" = "\U307B\U304B\U306E\U30A2\U30C9\U30EC\U30B9:";
+
+/* ./Sources/MailAccountPanel.m:161 */
+"me@example.org, Me <work@example.com>" = "me@example.org, Me <work@example.com>";
+
+/* ./Sources/MailAccountPanel.m:185 */
+"Opens Google's page for app passwords in the browser" = "Google\U306E\U30A2\U30D7\U30EA\U30D1\U30B9\U30EF\U30FC\U30C9\U306E\U30DA\U30FC\U30B8\U3092\U30D6\U30E9\U30A6\U30B6\U3067\U958B\U304D\U307E\U3059";
+
+/* ./Sources/MailAccountPanel.m:196, ./Sources/MailAccountPanel.m:430 */
+"Sign In" = "\U30B5\U30A4\U30F3\U30A4\U30F3";
+
+/* ./Sources/MailAccountPanel.m:315, ./Sources/MailAccountPanel.m:449 */
+"Looking up the mail servers of %@\U2026" = "%@\U306E\U30E1\U30FC\U30EB\U30B5\U30FC\U30D0\U3092\U63A2\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/MailAccountPanel.m:358 */
+"Found the mail servers of %@ (from %@)." = "%1$@\U306E\U30E1\U30FC\U30EB\U30B5\U30FC\U30D0\U304C\U898B\U3064\U304B\U308A\U307E\U3057\U305F\UFF08%2$@\U304B\U3089\UFF09\U3002";
+
+/* ./Sources/MailAccountPanel.m:359 */
+"Mail could not find the servers of %@. Enter the ones your mail provider names." = "%@\U306E\U30B5\U30FC\U30D0\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U30E1\U30FC\U30EB\U30D7\U30ED\U30D0\U30A4\U30C0\U304C\U6307\U5B9A\U3059\U308B\U30B5\U30FC\U30D0\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailAccountPanel.m:379 */
+"Gmail needs an app password: turn on 2-Step Verification for your Google account, create an app password on Google's page below, and enter the 16 letters Google shows as the password." = "Gmail\U306B\U306F\U30A2\U30D7\U30EA\U30D1\U30B9\U30EF\U30FC\U30C9\U304C\U5FC5\U8981\U3067\U3059\U3002Google\U30A2\U30AB\U30A6\U30F3\U30C8\U30672\U6BB5\U968E\U8A8D\U8A3C\U30D7\U30ED\U30BB\U30B9\U3092\U6709\U52B9\U306B\U3057\U3001\U4E0B\U306EGoogle\U306E\U30DA\U30FC\U30B8\U3067\U30A2\U30D7\U30EA\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U4F5C\U6210\U3057\U3066\U3001\U8868\U793A\U3055\U308C\U308B16\U6587\U5B57\U3092\U30D1\U30B9\U30EF\U30FC\U30C9\U3068\U3057\U3066\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailAccountPanel.m:386 */
+"Sign In opens Google's sign-in page in the browser. No app password is needed, with or without 2-Step Verification." = "\U201C\U30B5\U30A4\U30F3\U30A4\U30F3\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3059\U308B\U3068\U3001\U30D6\U30E9\U30A6\U30B6\U3067Google\U306E\U30B5\U30A4\U30F3\U30A4\U30F3\U30DA\U30FC\U30B8\U304C\U958B\U304D\U307E\U3059\U30022\U6BB5\U968E\U8A8D\U8A3C\U30D7\U30ED\U30BB\U30B9\U306E\U6709\U7121\U306B\U304B\U304B\U308F\U3089\U305A\U3001\U30A2\U30D7\U30EA\U30D1\U30B9\U30EF\U30FC\U30C9\U306F\U4E0D\U8981\U3067\U3059\U3002";
+
+/* ./Sources/MailAccountPanel.m:387 */
+"Sign In shows a code to enter on Microsoft's sign-in page." = "\U201C\U30B5\U30A4\U30F3\U30A4\U30F3\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3059\U308B\U3068\U3001Microsoft\U306E\U30B5\U30A4\U30F3\U30A4\U30F3\U30DA\U30FC\U30B8\U3067\U5165\U529B\U3059\U308B\U30B3\U30FC\U30C9\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/MailAccountPanel.m:430 */
+"Signing In\U2026" = "\U30B5\U30A4\U30F3\U30A4\U30F3\U4E2D\U2026";
+
+/* ./Sources/MailAccountPanel.m:438 */
+"Enter your email address." = "\U30E1\U30FC\U30EB\U30A2\U30C9\U30EC\U30B9\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailAccountPanel.m:454 */
+"Enter your password." = "\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailAccountPanel.m:473 */
+"Starting the %@ sign-in\U2026" = "%@\U306E\U30B5\U30A4\U30F3\U30A4\U30F3\U3092\U958B\U59CB\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/MailAccountPanel.m:474, ./Sources/MailAccountPanel.m:497 */
+"Connecting to %@\U2026" = "%@\U306B\U63A5\U7D9A\U4E2D...";
+
+/* ./Sources/MailAccountPanel.m:511 */
+"Cannot sign in." = "\U30B5\U30A4\U30F3\U30A4\U30F3\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailAccountPanel.m:623 */
+"Account" = "\U30A2\U30AB\U30A6\U30F3\U30C8";
+
+/* ./Sources/MailAccountPanel.m:627 */
+"Signs in with" = "\U30B5\U30A4\U30F3\U30A4\U30F3\U65B9\U6CD5";
+
+/* ./Sources/MailAccountPanel.m:641 */
+"Remove\U2026" = "\U524A\U9664...";
+
+/* ./Sources/MailAccountPanel.m:704 */
+" (sign in again)" = "\UFF08\U518D\U30B5\U30A4\U30F3\U30A4\U30F3\U304C\U5FC5\U8981\UFF09";
+
+/* ./Sources/MailWindow.m:198 */
+"Get Mail" = "\U30E1\U30FC\U30EB\U3092\U53D7\U4FE1";
+
+/* ./Sources/MailWindow.m:198 */
+"Get new mail for all accounts" = "\U3059\U3079\U3066\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306E\U65B0\U7740\U30E1\U30FC\U30EB\U3092\U53D7\U4FE1";
+
+/* ./Sources/MailWindow.m:199 */
+"Move the selected messages to the Trash" = "\U9078\U629E\U3057\U305F\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U30B4\U30DF\U7BB1\U306B\U5165\U308C\U308B";
+
+/* ./Sources/MailWindow.m:200 */
+"Mark the selected messages as junk mail" = "\U9078\U629E\U3057\U305F\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U8FF7\U60D1\U30E1\U30FC\U30EB\U3068\U3057\U3066\U30DE\U30FC\U30AF";
+
+/* ./Sources/MailWindow.m:201 */
+"Move the selected messages to the Archive" = "\U9078\U629E\U3057\U305F\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U30A2\U30FC\U30AB\U30A4\U30D6\U306B\U79FB\U52D5";
+
+/* ./Sources/MailWindow.m:205 */
+"Write a new message" = "\U65B0\U898F\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U4F5C\U6210";
+
+/* ./Sources/MailWindow.m:206 */
+"Flag or unflag the selected messages" = "\U9078\U629E\U3057\U305F\U30E1\U30C3\U30BB\U30FC\U30B8\U306B\U30D5\U30E9\U30B0\U3092\U4ED8\U3051\U308B\UFF0F\U5916\U3059";
+
+/* ./Sources/MailWindow.m:318, ./Sources/MailWindow.m:2114 */
+"Search" = "\U691C\U7D22";
+
+/* ./Sources/MailWindow.m:364, ./Sources/MailWindow.m:2455, ./Sources/MailSession.m:1624 */
+"Sending\U2026" = "\U9001\U4FE1\U4E2D...";
+
+/* ./Sources/MailWindow.m:373 */
+"Add a mailbox or an account" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U307E\U305F\U306F\U30A2\U30AB\U30A6\U30F3\U30C8\U3092\U8FFD\U52A0";
+
+/* ./Sources/MailWindow.m:374 */
+"Actions for the selected mailbox" = "\U9078\U629E\U3057\U305F\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306E\U64CD\U4F5C";
+
+/* ./Sources/MailWindow.m:427 */
+"Entire Message" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U5168\U4F53";
+
+/* ./Sources/MailWindow.m:626 */
+"Date Sent" = "\U9001\U4FE1\U65E5";
+
+/* ./Sources/MailWindow.m:1040 */
+"%@ - %lu found for \U201C%@\U201D" = "%1$@ - \U201C%3$@\U201D\U306E\U691C\U7D22\U7D50\U679C %2$lu\U4EF6";
+
+/* ./Sources/MailWindow.m:1045 */
+"%@ (%d unread)" = "%@\UFF08\U672A\U958B\U5C01 %d\UFF09";
+
+/* ./Sources/MailWindow.m:1338 */
+"%@ of %@" = "%1$@ / %2$@";
+
+/* ./Sources/MailWindow.m:1345, ./Sources/MailActivityWindow.m:273 */
+"Working\U2026" = "\U51E6\U7406\U4E2D\U2026";
+
+/* ./Sources/MailWindow.m:1556 */
+"Searching the server\U2026" = "\U30B5\U30FC\U30D0\U3092\U691C\U7D22\U4E2D\U2026";
+
+/* ./Sources/MailWindow.m:1763, ./Sources/MailViews.m:866, ./Sources/MailViews.m:967 */
+"Date:" = "\U65E5\U4ED8:";
+
+/* ./Sources/MailWindow.m:1792 */
+"Raw Message Source" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U30BD\U30FC\U30B9";
+
+/* ./Sources/MailWindow.m:1795 */
+"Format:" = "\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8:";
+
+/* ./Sources/MailWindow.m:1820 */
+"Cannot Save the Message" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U4FDD\U5B58\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/MailWindow.m:1820 */
+"The message could not be written to %@." = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092%@\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailWindow.m:1919 */
+"This message could not be read." = "\U3053\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailWindow.m:1939 */
+"%lu messages selected" = "%lu\U4EF6\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U9078\U629E";
+
+/* ./Sources/MailWindow.m:1940, ./Sources/MailViews.m:1431 */
+"No Message Selected" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U304C\U9078\U629E\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* ./Sources/MailWindow.m:1964 */
+"Downloading\U2026" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D\U2026";
+
+/* ./Sources/MailWindow.m:1972 */
+"The message could not be downloaded.\n\n%@" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\n%@";
+
+/* ./Sources/MailWindow.m:2086 */
+"Move the selected messages back to the Inbox (Not Junk)" = "\U9078\U629E\U3057\U305F\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U53D7\U4FE1\U306B\U623B\U3059\UFF08\U8FF7\U60D1\U30E1\U30FC\U30EB\U3067\U306F\U306A\U3044\UFF09";
+
+/* ./Sources/MailWindow.m:2114 */
+"Search the mailbox (%@)" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U691C\U7D22\UFF08%@\UFF09";
+
+/* ./Sources/MailWindow.m:2115 */
+"Search the mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U691C\U7D22";
+
+/* ./Sources/MailWindow.m:2169 */
+"Move Again to %@" = "\U3082\U3046\U4E00\U5EA6%@\U306B\U79FB\U52D5";
+
+/* ./Sources/MailWindow.m:2178 */
+"Label As\U2026" = "\U30E9\U30D9\U30EB\U3092\U4ED8\U3051\U308B\U2026";
+
+/* ./Sources/MailWindow.m:2180 */
+"Unsnooze" = "\U30B9\U30CC\U30FC\U30BA\U3092\U89E3\U9664";
+
+/* ./Sources/MailWindow.m:2190 */
+"Mark as Unread" = "\U672A\U958B\U5C01\U306B\U3059\U308B";
+
+/* ./Sources/MailWindow.m:2192 */
+"Unflag" = "\U30D5\U30E9\U30B0\U3092\U5916\U3059";
+
+/* ./Sources/MailWindow.m:2200 */
+"Unmute Conversation" = "\U30B9\U30EC\U30C3\U30C9\U306E\U6D88\U97F3\U3092\U89E3\U9664";
+
+/* ./Sources/MailWindow.m:2202 */
+"Unblock Sender" = "\U5DEE\U51FA\U4EBA\U306E\U30D6\U30ED\U30C3\U30AF\U3092\U89E3\U9664";
+
+/* ./Sources/MailWindow.m:2379 */
+"Downloading the conversation\U2026" = "\U30B9\U30EC\U30C3\U30C9\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D\U2026";
+
+/* ./Sources/MailWindow.m:2385 */
+"The conversation could not be downloaded.\n\n%@" = "\U30B9\U30EC\U30C3\U30C9\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\n%@";
+
+/* ./Sources/MailWindow.m:2442 */
+"To: %@" = "\U5B9B\U5148: %@\n";
+
+/* ./Sources/MailWindow.m:2449 */
+"Sending now\U2026" = "\U9001\U4FE1\U4E2D\U2026";
+
+/* ./Sources/MailWindow.m:2451 */
+"Not sent yet: %@" = "\U672A\U9001\U4FE1: %@";
+
+/* ./Sources/MailWindow.m:2453 */
+"Sends %@" = "\U9001\U4FE1\U4E88\U5B9A: %@";
+
+/* ./Sources/MailWindow.m:2472 */
+"Sending \U201C%@\U201D\U2026" = "\U201C%@\U201D\U3092\U9001\U4FE1\U4E2D\U2026";
+
+/* ./Sources/MailWindow.m:2496 */
+"Undo Send" = "\U9001\U4FE1\U3092\U53D6\U308A\U6D88\U3059";
+
+/* ./Sources/MailWindow.m:2496 */
+"Too late: the message is on its way." = "\U9593\U306B\U5408\U3044\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U30E1\U30C3\U30BB\U30FC\U30B8\U306F\U3059\U3067\U306B\U9001\U4FE1\U3055\U308C\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/MailWindow.m:2576 */
+"No Archive Mailbox" = "\U30A2\U30FC\U30AB\U30A4\U30D6\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/MailWindow.m:2576 */
+"The account has no Archive mailbox." = "\U3053\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306B\U306F\U30A2\U30FC\U30AB\U30A4\U30D6\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailWindow.m:2590 */
+"Delete Unsent Messages?" = "\U672A\U9001\U4FE1\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailWindow.m:2590 */
+"They will not be sent." = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306F\U9001\U4FE1\U3055\U308C\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailWindow.m:2600 */
+"Messages deleted from the Trash cannot be recovered." = "\U30B4\U30DF\U7BB1\U304B\U3089\U524A\U9664\U3057\U305F\U30E1\U30C3\U30BB\U30FC\U30B8\U306F\U5143\U306B\U623B\U305B\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailWindow.m:2636, ./Sources/MailWindow.m:2647 */
+"Move To" = "\U79FB\U52D5";
+
+/* ./Sources/MailWindow.m:2636 */
+"The messages are in different accounts: move them from each account's own mailbox." = "\U30E1\U30C3\U30BB\U30FC\U30B8\U304C\U8907\U6570\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306B\U307E\U305F\U304C\U3063\U3066\U3044\U307E\U3059\U3002\U5404\U30A2\U30AB\U30A6\U30F3\U30C8\U306E\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U304B\U3089\U79FB\U52D5\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailWindow.m:2647 */
+"Move the message to:" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U79FB\U52D5\U5148:";
+
+/* ./Sources/MailWindow.m:2648 */
+"Move the %lu messages to:" = "%lu\U4EF6\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U79FB\U52D5\U5148:";
+
+/* ./Sources/MailWindow.m:2648, ./Sources/MailWindow.m:2650, ./Sources/MailWindow.m:2672, ./Sources/MailWindow.m:3384 */
+"Move" = "\U79FB\U52D5";
+
+/* ./Sources/MailWindow.m:2683 */
+"The message is not downloaded yet: show it first." = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306F\U307E\U3060\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U5148\U306B\U8868\U793A\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailWindow.m:2694 */
+"Source: %@" = "\U30BD\U30FC\U30B9: %@";
+
+/* ./Sources/MailWindow.m:2805 */
+"The attachments of these messages cannot be taken out: each is the whole message." = "\U3053\U308C\U3089\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U306F\U53D6\U308A\U9664\U3051\U307E\U305B\U3093\U3002\U305D\U308C\U305E\U308C\U304C\U30E1\U30C3\U30BB\U30FC\U30B8\U5168\U4F53\U3067\U3059\U3002";
+
+/* ./Sources/MailWindow.m:2809 */
+"Remove the attachments of %@?" = "%@\U306E\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailWindow.m:2810 */
+"The files are deleted from the server and cannot be brought back. A note in each message names them." = "\U30D5\U30A1\U30A4\U30EB\U306F\U30B5\U30FC\U30D0\U304B\U3089\U524A\U9664\U3055\U308C\U3001\U5143\U306B\U623B\U305B\U307E\U305B\U3093\U3002\U5404\U30E1\U30C3\U30BB\U30FC\U30B8\U306B\U306F\U524A\U9664\U3057\U305F\U30D5\U30A1\U30A4\U30EB\U540D\U306E\U30E1\U30E2\U304C\U6B8B\U308A\U307E\U3059\U3002";
+
+/* ./Sources/MailWindow.m:2820 */
+"The attachments could not be removed: %@" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3092\U524A\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/MailWindow.m:2859 */
+"Block Sender?" = "\U5DEE\U51FA\U4EBA\U3092\U30D6\U30ED\U30C3\U30AF\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailWindow.m:2859 */
+"New mail from %@ will go straight to the Trash." = "%@\U304B\U3089\U306E\U65B0\U7740\U30E1\U30FC\U30EB\U306F\U305D\U306E\U307E\U307E\U30B4\U30DF\U7BB1\U306B\U5165\U308A\U307E\U3059\U3002";
+
+/* ./Sources/MailWindow.m:2860 */
+"Block and Move Their Mail" = "\U30D6\U30ED\U30C3\U30AF\U3057\U3066\U30E1\U30FC\U30EB\U3092\U79FB\U52D5";
+
+/* ./Sources/MailWindow.m:2860 */
+"Block" = "\U30D6\U30ED\U30C3\U30AF";
+
+/* ./Sources/MailWindow.m:2896, ./Sources/MailWindow.m:2899 */
+"Label As" = "\U30E9\U30D9\U30EB\U3092\U4ED8\U3051\U308B";
+
+/* ./Sources/MailWindow.m:2896, ./Sources/MailWindow.m:2899 */
+"Copy To" = "\U30B3\U30D4\U30FC";
+
+/* ./Sources/MailWindow.m:2896 */
+"There is no label or folder of your own to use yet." = "\U4F7F\U7528\U3067\U304D\U308B\U81EA\U5206\U306E\U30E9\U30D9\U30EB\U3084\U30D5\U30A9\U30EB\U30C0\U304C\U307E\U3060\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailWindow.m:2900 */
+"Add the label:" = "\U8FFD\U52A0\U3059\U308B\U30E9\U30D9\U30EB:";
+
+/* ./Sources/MailWindow.m:2900 */
+"Put a copy in:" = "\U30B3\U30D4\U30FC\U5148:";
+
+/* ./Sources/MailWindow.m:2900 */
+"Label" = "\U30E9\U30D9\U30EB";
+
+/* ./Sources/MailWindow.m:2920 */
+"No Junk Mailbox" = "\U8FF7\U60D1\U30E1\U30FC\U30EB\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/MailWindow.m:2920 */
+"The account has no Junk mailbox." = "\U3053\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306B\U306F\U8FF7\U60D1\U30E1\U30FC\U30EB\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailWindow.m:2948 */
+"Erase" = "\U6D88\U53BB";
+
+/* ./Sources/MailWindow.m:2963 */
+"Erase Deleted Items?" = "\U524A\U9664\U6E08\U307F\U9805\U76EE\U3092\U6D88\U53BB\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailWindow.m:2964 */
+"The messages in the Trash of every account are erased for good. This cannot be undone." = "\U3059\U3079\U3066\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306E\U30B4\U30DF\U7BB1\U306B\U3042\U308B\U30E1\U30C3\U30BB\U30FC\U30B8\U304C\U5B8C\U5168\U306B\U6D88\U53BB\U3055\U308C\U307E\U3059\U3002\U3053\U306E\U64CD\U4F5C\U306F\U53D6\U308A\U6D88\U305B\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailWindow.m:2969 */
+"Erase Junk Mail?" = "\U8FF7\U60D1\U30E1\U30FC\U30EB\U3092\U6D88\U53BB\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailWindow.m:2970 */
+"The messages in the Junk mailbox of every account are erased for good. This cannot be undone." = "\U3059\U3079\U3066\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306E\U8FF7\U60D1\U30E1\U30FC\U30EB\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306B\U3042\U308B\U30E1\U30C3\U30BB\U30FC\U30B8\U304C\U5B8C\U5168\U306B\U6D88\U53BB\U3055\U308C\U307E\U3059\U3002\U3053\U306E\U64CD\U4F5C\U306F\U53D6\U308A\U6D88\U305B\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailWindow.m:2979 */
+"New Mailbox" = "\U65B0\U898F\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9";
+
+/* ./Sources/MailWindow.m:2979 */
+"A new mailbox in %@:" = "%@\U5185\U306E\U65B0\U3057\U3044\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9:";
+
+/* ./Sources/MailWindow.m:2980 */
+"Create" = "\U4F5C\U6210";
+
+/* ./Sources/MailWindow.m:3039 */
+"Import Mailboxes" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U8AAD\U307F\U8FBC\U3080";
+
+/* ./Sources/MailWindow.m:3059 */
+"Nothing to Import" = "\U8AAD\U307F\U8FBC\U3080\U3082\U306E\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/MailWindow.m:3059 */
+"The chosen files hold no messages. Choose mbox files, or folders of them." = "\U9078\U629E\U3057\U305F\U30D5\U30A1\U30A4\U30EB\U306B\U306F\U30E1\U30C3\U30BB\U30FC\U30B8\U304C\U3042\U308A\U307E\U305B\U3093\U3002mbox\U30D5\U30A1\U30A4\U30EB\U304B\U3001mbox\U30D5\U30A1\U30A4\U30EB\U306E\U5165\U3063\U305F\U30D5\U30A9\U30EB\U30C0\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailWindow.m:3077 */
+"Import Stopped" = "\U8AAD\U307F\U8FBC\U307F\U304C\U4E2D\U6B62\U3055\U308C\U307E\U3057\U305F";
+
+/* ./Sources/MailWindow.m:3077 */
+"Imported %@ before this happened: %@" = "\U4E2D\U6B62\U3055\U308C\U308B\U307E\U3067\U306B%1$@\U3092\U8AAD\U307F\U8FBC\U307F\U307E\U3057\U305F: %2$@";
+
+/* ./Sources/MailWindow.m:3082 */
+"Import Finished" = "\U8AAD\U307F\U8FBC\U307F\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F";
+
+/* ./Sources/MailWindow.m:3082 */
+"Imported %@ into %@ of %@." = "%1$@\U3092%3$@\U306E%2$@\U306B\U8AAD\U307F\U8FBC\U307F\U307E\U3057\U305F\U3002";
+
+/* ./Sources/MailWindow.m:3119 */
+"Nothing to Export" = "\U66F8\U304D\U51FA\U3059\U3082\U306E\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/MailWindow.m:3119 */
+"There are no messages in \U201C%@\U201D on this computer." = "\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306E\U201C%@\U201D\U306B\U306F\U30E1\U30C3\U30BB\U30FC\U30B8\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailWindow.m:3124 */
+"Export Mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U66F8\U304D\U51FA\U3059";
+
+/* ./Sources/MailWindow.m:3130 */
+"Export Failed" = "\U66F8\U304D\U51FA\U3057\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* ./Sources/MailWindow.m:3130 */
+"\U201C%@\U201D could not be written." = "\U201C%@\U201D\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailWindow.m:3135 */
+"Mailbox Exported" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U66F8\U304D\U51FA\U3057\U307E\U3057\U305F";
+
+/* ./Sources/MailWindow.m:3135 */
+"Exported %@. Older messages on the server were not: use Get Older Messages to bring them here first." = "%@\U3092\U66F8\U304D\U51FA\U3057\U307E\U3057\U305F\U3002\U30B5\U30FC\U30D0\U4E0A\U306E\U53E4\U3044\U30E1\U30C3\U30BB\U30FC\U30B8\U306F\U66F8\U304D\U51FA\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U5148\U306B\U201C\U53E4\U3044\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U53D6\U5F97\U201D\U3067\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306B\U53D6\U5F97\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailWindow.m:3146 */
+"Save Search" = "\U691C\U7D22\U3092\U4FDD\U5B58";
+
+/* ./Sources/MailWindow.m:3146 */
+"Name of the smart mailbox:" = "\U30B9\U30DE\U30FC\U30C8\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U306E\U540D\U524D:";
+
+/* ./Sources/MailWindow.m:3175 */
+"New Smart Mailbox" = "\U65B0\U898F\U30B9\U30DE\U30FC\U30C8\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9";
+
+/* ./Sources/MailWindow.m:3195 */
+"Edit Smart Mailbox" = "\U30B9\U30DE\U30FC\U30C8\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U7DE8\U96C6";
+
+/* ./Sources/MailWindow.m:3225 */
+"Delete Smart Mailbox?" = "\U30B9\U30DE\U30FC\U30C8\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailWindow.m:3225 */
+"Delete \U201C%@\U201D? The messages stay where they are." = "\U201C%@\U201D\U3092\U524A\U9664\U3057\U307E\U3059\U304B? \U30E1\U30C3\U30BB\U30FC\U30B8\U306F\U305D\U306E\U307E\U307E\U6B8B\U308A\U307E\U3059\U3002";
+
+/* ./Sources/MailWindow.m:3243 */
+"Rename Mailbox" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U540D\U3092\U5909\U66F4";
+
+/* ./Sources/MailWindow.m:3243 */
+"Rename \U201C%@\U201D to:" = "\U201C%@\U201D\U306E\U65B0\U3057\U3044\U540D\U524D:";
+
+/* ./Sources/MailWindow.m:3244 */
+"Rename" = "\U540D\U524D\U3092\U5909\U66F4";
+
+/* ./Sources/MailWindow.m:3257 */
+"Delete Mailbox?" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailWindow.m:3257 */
+"Delete \U201C%@\U201D and every message in it, on the server too? This cannot be undone." = "\U201C%@\U201D\U3068\U305D\U306E\U4E2D\U306E\U3059\U3079\U3066\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U3001\U30B5\U30FC\U30D0\U4E0A\U3082\U542B\U3081\U3066\U524A\U9664\U3057\U307E\U3059\U304B? \U3053\U306E\U64CD\U4F5C\U306F\U53D6\U308A\U6D88\U305B\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailWindow.m:3425 */
+"New Smart Mailbox from Search\U2026" = "\U691C\U7D22\U304B\U3089\U65B0\U898F\U30B9\U30DE\U30FC\U30C8\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U2026";
+
+/* ./Sources/MailWindow.m:3433 */
+"Actions" = "\U30A2\U30AF\U30B7\U30E7\U30F3";
+
+/* ./Sources/MailWindow.m:3434 */
+"Get New Mail" = "\U65B0\U7740\U30E1\U30FC\U30EB\U3092\U53D7\U4FE1";
+
+/* ./Sources/MailStore.m:29, ./Sources/MailViews.m:785 */
+"Outbox" = "\U9001\U4FE1\U30C8\U30EC\U30A4";
+
+/* ./Sources/MailStore.m:52 */
+"Follow Up" = "\U30D5\U30A9\U30ED\U30FC\U30A2\U30C3\U30D7";
+
+/* ./Sources/MailStore.m:76 */
+"Flagged" = "\U30D5\U30E9\U30B0\U4ED8\U304D";
+
+/* ./Sources/MailStore.m:88 */
+"All Inboxes" = "\U3059\U3079\U3066\U306E\U53D7\U4FE1";
+
+/* ./Sources/MailStore.m:112 */
+"(no sender)" = "\UFF08\U5DEE\U51FA\U4EBA\U306A\U3057\UFF09";
+
+/* ./Sources/MailSession.m:142 */
+"Subscribing\U2026" = "\U767B\U9332\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:142, ./Sources/MailViews.m:2016 */
+"Unsubscribing\U2026" = "\U767B\U9332\U89E3\U9664\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:158 */
+"Stopping\U2026" = "\U505C\U6B62\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:307 */
+"The message could not be saved (is the disk full?)." = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U4FDD\U5B58\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\UFF08\U30C7\U30A3\U30B9\U30AF\U304C\U3044\U3063\U3071\U3044\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U304B?\UFF09\U3002";
+
+/* ./Sources/MailSession.m:354 */
+"Getting mail in %@" = "%@\U306E\U30E1\U30FC\U30EB\U3092\U53D7\U4FE1\U4E2D";
+
+/* ./Sources/MailSession.m:567 */
+"Checking mailboxes\U2026" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U78BA\U8A8D\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:577 */
+"Checking %@\U2026" = "%@\U3092\U78BA\U8A8D\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:594 */
+"Rebuilding %@\U2026" = "%@\U3092\U518D\U69CB\U7BC9\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:724 */
+"Checking mail\U2026" = "\U30E1\U30FC\U30EB\U3092\U78BA\U8A8D\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:814 */
+"Downloading message\U2026" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:823 */
+"The mailbox is gone." = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U304C\U306A\U304F\U306A\U308A\U307E\U3057\U305F\U3002";
+
+/* ./Sources/MailSession.m:903 */
+"Erasing\U2026" = "\U6D88\U53BB...";
+
+/* ./Sources/MailSession.m:921, ./Sources/MailSession.m:958 */
+"This account has no Junk mailbox." = "\U3053\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306B\U306F\U8FF7\U60D1\U30E1\U30FC\U30EB\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailSession.m:922, ./Sources/MailSession.m:959 */
+"This account has no Archive mailbox." = "\U3053\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306B\U306F\U30A2\U30FC\U30AB\U30A4\U30D6\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailSession.m:944 */
+"Deleting\U2026" = "\U524A\U9664\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:944 */
+"Archiving\U2026" = "\U30A2\U30FC\U30AB\U30A4\U30D6\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:945 */
+"Moving\U2026" = "\U79FB\U52D5\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:1114 */
+"Applying rules\U2026" = "\U30EB\U30FC\U30EB\U3092\U9069\U7528\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:1133 */
+"Undoing\U2026" = "\U53D6\U308A\U6D88\U3057\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:1184 */
+"Labelling\U2026" = "\U30E9\U30D9\U30EB\U3092\U4ED8\U3051\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/MailSession.m:1184 */
+"Copying\U2026" = "\U30B3\U30D4\U30FC\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:1238 */
+"Making %@\U2026" = "%@\U3092\U4F5C\U6210\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:1261 */
+"Bringing back\U2026" = "\U5143\U306B\U623B\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/MailSession.m:1325 */
+"Creating the mailbox\U2026" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U4F5C\U6210\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:1340 */
+"Renaming the mailbox\U2026" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U540D\U3092\U5909\U66F4...";
+
+/* ./Sources/MailSession.m:1357 */
+"Deleting the mailbox\U2026" = "\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U524A\U9664...";
+
+/* ./Sources/MailSession.m:1376 */
+"Getting older messages\U2026" = "\U53E4\U3044\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U53D6\U5F97\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:1462 */
+"The Drafts mailbox could not be made." = "\U201C\U4E0B\U66F8\U304D\U201D\U30E1\U30FC\U30EB\U30DC\U30C3\U30AF\U30B9\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailSession.m:1491 */
+"Saving draft\U2026" = "\U4E0B\U66F8\U304D\U3092\U4FDD\U5B58\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:1524 */
+"Importing %lu messages\U2026" = "%lu\U4EF6\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./Sources/MailSession.m:1577 */
+"Removing attachments\U2026" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3092\U524A\U9664\U4E2D\U2026";
+
+/* ./Sources/MailViews.m:641, ./Sources/MailViews.m:774 */
+"Draft" = "\U4E0B\U66F8\U304D";
+
+/* ./Sources/MailViews.m:866, ./Sources/MailViews.m:988 */
+"Labels:" = "\U30E9\U30D9\U30EB:";
+
+/* ./Sources/MailViews.m:866, ./Sources/MailViews.m:991 */
+"Attachments:" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB:";
+
+/* ./Sources/MailViews.m:1042 */
+"Search for \U201C%@\U201D" = "\U201C%@\U201D\U3092\U691C\U7D22";
+
+/* ./Sources/MailViews.m:1044 */
+"Copy Address" = "\U30A2\U30C9\U30EC\U30B9\U3092\U30B3\U30D4\U30FC";
+
+/* ./Sources/MailViews.m:1098 */
+"Save Attachment" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3092\U4FDD\U5B58";
+
+/* ./Sources/MailViews.m:1101, ./Sources/MailViews.m:1170 */
+"%@ could not be written." = "%@\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/MailViews.m:1114 */
+"Cannot Open" = "\U958B\U3051\U307E\U305B\U3093";
+
+/* ./Sources/MailViews.m:1114 */
+"No application here opens %@. Save it instead." = "%@\U3092\U958B\U3051\U308B\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U304C\U3042\U308A\U307E\U305B\U3093\U3002\U4EE3\U308F\U308A\U306B\U4FDD\U5B58\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/MailViews.m:1130 */
+"%lu Attachment, %@" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB%lu\U500B\U3001%@";
+
+/* ./Sources/MailViews.m:1131 */
+"%lu Attachments, %@" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB%lu\U500B\U3001%@";
+
+/* ./Sources/MailViews.m:1154 */
+"Save Attachments" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3092\U4FDD\U5B58";
+
+/* ./Sources/MailViews.m:1167, ./Sources/MailViews.m:1260 */
+"Attachment" = "\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/MailViews.m:1266, ./Sources/MailViews.m:1499 */
+"Open" = "\U958B\U304F";
+
+/* ./Sources/MailViews.m:1267, ./Sources/MailViews.m:1499 */
+"Save\U2026" = "\U4FDD\U5B58\U2026";
+
+/* ./Sources/MailViews.m:1359 */
+"This message is in Junk Mail." = "\U3053\U306E\U30E1\U30C3\U30BB\U30FC\U30B8\U306F\U8FF7\U60D1\U30E1\U30FC\U30EB\U3067\U3059\U3002";
+
+/* ./Sources/MailViews.m:1374 */
+"Move the message back to the Inbox" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U53D7\U4FE1\U306B\U623B\U3059";
+
+/* ./Sources/MailViews.m:1530 */
+"Click to preview or save; drag to put it somewhere" = "\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U30D7\U30EC\U30D3\U30E5\U30FC\U307E\U305F\U306F\U4FDD\U5B58\U3002\U30C9\U30E9\U30C3\U30B0\U3057\U3066\U4EFB\U610F\U306E\U5834\U6240\U306B\U7F6E\U3051\U307E\U3059";
+
+/* ./Sources/MailViews.m:1543 */
+"Save All\U2026" = "\U3059\U3079\U3066\U3092\U4FDD\U5B58\U2026";
+
+/* ./Sources/MailViews.m:1549 */
+"Save every attachment into a folder" = "\U3059\U3079\U3066\U306E\U6DFB\U4ED8\U30D5\U30A1\U30A4\U30EB\U3092\U30D5\U30A9\U30EB\U30C0\U306B\U4FDD\U5B58";
+
+/* ./Sources/MailViews.m:1649 */
+"(not downloaded)" = "\UFF08\U672A\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\UFF09";
+
+/* ./Sources/MailViews.m:1989, ./Sources/MailViews.m:2009, ./Sources/MailViews.m:2026 */
+"Unsubscribe" = "\U767B\U9332\U89E3\U9664";
+
+/* ./Sources/MailViews.m:1996 */
+"Ask the sender to stop sending this list (List-Unsubscribe)" = "\U3053\U306E\U30EA\U30B9\U30C8\U306E\U914D\U4FE1\U505C\U6B62\U3092\U5DEE\U51FA\U4EBA\U306B\U4F9D\U983C\UFF08List-Unsubscribe\UFF09";
+
+/* ./Sources/MailViews.m:2009 */
+"Unsubscribe?" = "\U914D\U4FE1\U3092\U505C\U6B62\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailViews.m:2009 */
+"Ask %@ to stop sending you this mail?" = "\U3053\U306E\U30E1\U30FC\U30EB\U306E\U914D\U4FE1\U505C\U6B62\U3092%@\U306B\U4F9D\U983C\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/MailViews.m:2029 */
+"Unsubscribed" = "\U914D\U4FE1\U3092\U505C\U6B62\U3057\U307E\U3057\U305F";
+
+/* ./Sources/MailViews.m:2029 */
+"Not Unsubscribed" = "\U914D\U4FE1\U3092\U505C\U6B62\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/MailViews.m:2029 */
+"The sender was asked to stop sending this mail." = "\U3053\U306E\U30E1\U30FC\U30EB\U306E\U914D\U4FE1\U505C\U6B62\U3092\U5DEE\U51FA\U4EBA\U306B\U4F9D\U983C\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/MailViews.m:2030 */
+"The request failed (%@)." = "\U4F9D\U983C\U306B\U5931\U6557\U3057\U307E\U3057\U305F\UFF08%@\UFF09\U3002";
+
+/* ./Sources/MailViews.m:2030 */
+"HTTP %d" = "HTTP %d";
+
+/* ./Sources/MailViews.m:2323 */
+"In an hour" = "1\U6642\U9593\U5F8C";
+
+/* ./Sources/MailViews.m:2323, ./Sources/MailViews.m:2356 */
+"This evening (%@)" = "\U4ECA\U6669\UFF08%@\UFF09";
+
+/* ./Sources/MailViews.m:2324, ./Sources/MailViews.m:2357 */
+"Tomorrow morning (%@)" = "\U660E\U65E5\U306E\U671D\UFF08%@\UFF09";
+
+/* ./Sources/MailViews.m:2325 */
+"Monday morning (%@)" = "\U6708\U66DC\U65E5\U306E\U671D\UFF08%@\UFF09";
+
+/* ./Sources/MailViews.m:2325, ./Sources/MailViews.m:2358 */
+"At a time I type\U2026" = "\U6642\U523B\U3092\U6307\U5B9A\U2026";
+
+/* ./Sources/MailViews.m:2328, ./Sources/MailViews.m:2333, ./Sources/MailViews.m:2337 */
+"Send Later" = "\U3042\U3068\U3067\U9001\U4FE1";
+
+/* ./Sources/MailViews.m:2328 */
+"Send the message:" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306E\U9001\U4FE1:";
+
+/* ./Sources/MailViews.m:2328, ./Sources/MailViews.m:2334 */
+"Schedule" = "\U4E88\U7D04";
+
+/* ./Sources/MailViews.m:2333, ./Sources/MailViews.m:2366 */
+"Date and time (YYYY-MM-DD HH:MM):" = "\U65E5\U6642\UFF08YYYY-MM-DD HH:MM\UFF09:";
+
+/* ./Sources/MailViews.m:2337, ./Sources/MailViews.m:2370 */
+"\U201C%@\U201D is not a time to come (YYYY-MM-DD HH:MM)." = "\U201C%@\U201D\U306F\U672A\U6765\U306E\U6642\U523B\UFF08YYYY-MM-DD HH:MM\UFF09\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/MailViews.m:2356 */
+"Later today (in 3 hours)" = "\U4ECA\U65E5\U306E\U3053\U306E\U3042\U3068\UFF083\U6642\U9593\U5F8C\UFF09";
+
+/* ./Sources/MailViews.m:2358 */
+"Next week (%@)" = "\U6765\U9031\UFF08%@\UFF09";
+
+/* ./Sources/MailViews.m:2361, ./Sources/MailViews.m:2361, ./Sources/MailViews.m:2366, ./Sources/MailViews.m:2367, ./Sources/MailViews.m:2370 */
+"Snooze" = "\U30B9\U30CC\U30FC\U30BA";
+
+/* ./Sources/MailViews.m:2361 */
+"Bring it back:" = "\U623B\U3059\U6642\U671F:";
+
+/* ./Sources/MailViews.m:2383 */
+"After a day" = "1\U65E5\U5F8C";
+
+/* ./Sources/MailViews.m:2383 */
+"After %d days" = "%d\U65E5\U5F8C";
+
+/* ./Sources/MailViews.m:2385 */
+"Remind Me If No Reply" = "\U8FD4\U4FE1\U304C\U306A\U3051\U308C\U3070\U901A\U77E5";
+
+/* ./Sources/MailViews.m:2385 */
+"If nobody answers, list it in Follow Up:" = "\U8AB0\U3082\U8FD4\U4FE1\U3057\U306A\U304B\U3063\U305F\U3089\U201C\U30D5\U30A9\U30ED\U30FC\U30A2\U30C3\U30D7\U201D\U306B\U8868\U793A:";
+
+/* ./Sources/MailViews.m:2385 */
+"Remind Me" = "\U901A\U77E5";
+
+/* ./Sources/MailActivityWindow.m:222 */
+"Stop" = "\U505C\U6B62";
+
+/* ./Sources/MailActivityWindow.m:270 */
+"%@ - %@ of %@ messages" = "%1$@ - %3$@\U4EF6\U4E2D%2$@\U4EF6\U306E\U30E1\U30C3\U30BB\U30FC\U30B8";
+
+/* ./Sources/MailActivityWindow.m:281 */
+"Stopped" = "\U505C\U6B62";
+
+/* ./Sources/MailActivityWindow.m:283 */
+"Up to date, last checked %@" = "\U6700\U65B0\U306E\U72B6\U614B\U3067\U3059\U3002\U6700\U7D42\U78BA\U8A8D: %@";
+
+/* ./Sources/MailActivityWindow.m:285 */
+"Waiting to check for mail" = "\U30E1\U30FC\U30EB\U306E\U78BA\U8A8D\U3092\U5F85\U3063\U3066\U3044\U307E\U3059";
+
+/* ./Sources/MailRules.m:223 */
+"Move to %@" = "%@\U306B\U79FB\U52D5";
+
+/* ./Sources/MailRules.m:224 */
+"Copy to %@" = "%@\U306B\U30B3\U30D4\U30FC";
+
+/* ./Sources/MailRules.m:228 */
+"Color %@" = "\U30AB\U30E9\U30FC: %@";
+
+/* ./Sources/MailRules.m:231 */
+"Play %@" = "%@\U3092\U518D\U751F";
+
+/* ./Sources/MailRules.m:243 */
+" and " = "\U3001\U304B\U3064 ";
+
+/* ./Sources/MailRules.m:243 */
+" or " = "\U3001\U307E\U305F\U306F ";
+
+/* ./Sources/MailRules.m:258 */
+"From, To or Subject" = "\U5DEE\U51FA\U4EBA\U3001\U5B9B\U5148\U3001\U307E\U305F\U306F\U4EF6\U540D";
+
+/* ./Sources/MailRules.m:264 */
+"Contains" = "\U304C\U6B21\U3092\U542B\U3080";
+
+/* ./Sources/MailRules.m:264 */
+"Does Not Contain" = "\U304C\U6B21\U3092\U542B\U307E\U306A\U3044";
+
+/* ./Sources/MailRules.m:264 */
+"Begins With" = "\U304C\U6B21\U3067\U59CB\U307E\U308B";
+
+/* ./Sources/MailRules.m:264 */
+"Ends With" = "\U304C\U6B21\U3067\U7D42\U308F\U308B";
+
+/* ./Sources/MailRules.m:264 */
+"Is Equal To" = "\U304C\U6B21\U3068\U4E00\U81F4";
+
+/* ./Sources/MailRules.m:270 */
+"Red" = "\U30EC\U30C3\U30C9";
+
+/* ./Sources/MailRules.m:270 */
+"Orange" = "\U30AA\U30EC\U30F3\U30B8";
+
+/* ./Sources/MailRules.m:270 */
+"Yellow" = "\U30A4\U30A8\U30ED\U30FC";
+
+/* ./Sources/MailRules.m:270 */
+"Green" = "\U30B0\U30EA\U30FC\U30F3";
+
+/* ./Sources/MailRules.m:270 */
+"Blue" = "\U30D6\U30EB\U30FC";
+
+/* ./Sources/MailRules.m:270 */
+"Purple" = "\U30D1\U30FC\U30D7\U30EB";
+
+/* ./Sources/MailRules.m:270 */
+"Gray" = "\U30B0\U30EC\U30A4";
+

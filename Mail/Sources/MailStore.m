@@ -26,7 +26,7 @@
 	MailMailbox *m = [[[MailMailbox alloc] init] autorelease];
 	m->mbid = MailOutboxID;
 	m->name = [@"" retain];
-	m->displayName = [@"Outbox" retain];
+	m->displayName = [NSLocalizedString(@"Outbox", nil) retain];
 	m->special = [@"outbox" retain];
 	m->selectable = YES;
 	m->unread = count;
@@ -49,7 +49,7 @@
 	MailMailbox *m = [[[MailMailbox alloc] init] autorelease];
 	m->mbid = MailFollowUpID;
 	m->name = [@"" retain];
-	m->displayName = [@"Follow Up" retain];
+	m->displayName = [NSLocalizedString(@"Follow Up", nil) retain];
 	m->special = [@"followup" retain];
 	m->selectable = YES;
 	m->unread = count;
@@ -61,7 +61,7 @@
 	MailMailbox *m = [[[MailMailbox alloc] init] autorelease];
 	m->mbid = MailUnreadID;
 	m->name = [@"" retain];
-	m->displayName = [@"Unread" retain];
+	m->displayName = [NSLocalizedString(@"Unread", nil) retain];
 	m->special = [@"unreadsmart" retain];
 	m->selectable = YES;
 	m->unread = [[MailStore sharedStore] unreadCount];
@@ -73,7 +73,7 @@
 	MailMailbox *m = [[[MailMailbox alloc] init] autorelease];
 	m->mbid = MailFlaggedID;
 	m->name = [@"" retain];
-	m->displayName = [@"Flagged" retain];
+	m->displayName = [NSLocalizedString(@"Flagged", nil) retain];
 	m->special = [@"flaggedsmart" retain];
 	m->selectable = YES;
 	m->unread = [[MailStore sharedStore] flaggedCount];
@@ -85,7 +85,7 @@
 	MailMailbox *m = [[[MailMailbox alloc] init] autorelease];
 	m->mbid = MailAllInboxesID;
 	m->name = [@"" retain];
-	m->displayName = [@"All Inboxes" retain];
+	m->displayName = [NSLocalizedString(@"All Inboxes", nil) retain];
 	m->special = [@"allinboxes" retain];
 	m->selectable = YES;
 	m->unread = [[MailStore sharedStore] unreadInInboxes];
@@ -109,7 +109,7 @@
 - (NSDate *) date { return date; }
 - (NSString *) fromName { return fromName; }
 - (NSString *) fromAddr { return fromAddr; }
-- (NSString *) sender { return [fromName length] ? fromName : ([fromAddr length] ? fromAddr : @"(no sender)"); }
+- (NSString *) sender { return [fromName length] ? fromName : ([fromAddr length] ? fromAddr : NSLocalizedString(@"(no sender)", nil)); }
 - (NSString *) to { return to; }
 - (NSString *) cc { return cc; }
 - (NSString *) replyTo { return replyTo; }
@@ -389,7 +389,7 @@ special_rank(NSString *s)
 	                              : [NSArray arrayWithObject: m->name];
 	m->depth = (int)[parts count] - 1;
 	if ([m->special isEqualToString: @"inbox"])
-		m->displayName = [@"Inbox" retain];
+		m->displayName = [NSLocalizedString(@"Inbox", nil) retain];
 	else
 		m->displayName = [MailDecodeMailboxName([[parts lastObject] UTF8String]) retain];
 	return m;

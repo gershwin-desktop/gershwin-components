@@ -13,14 +13,14 @@
 
 /* the toolbar, in the order of the viewer's: what to do with the message, then answering it */
 static const struct { NSString *icon, *label, *tip; } items[] = {
-	{ @"delete", @"Delete", @"Move this message to the Trash" },
-	{ @"junk", @"Junk", @"Mark this message as junk mail" },
+	{ @"delete", GSLocalizedStaticString(@"Delete", @""), GSLocalizedStaticString(@"Move this message to the Trash", @"") },
+	{ @"junk", GSLocalizedStaticString(@"Junk", @""), GSLocalizedStaticString(@"Mark this message as junk mail", @"") },
 	{ nil, nil, nil },
-	{ @"reply", @"Reply", @"Reply to the sender" },
-	{ @"replyall", @"Reply All", @"Reply to the sender and all recipients" },
-	{ @"forward", @"Forward", @"Forward the message" },
+	{ @"reply", GSLocalizedStaticString(@"Reply", @""), GSLocalizedStaticString(@"Reply to the sender", @"") },
+	{ @"replyall", GSLocalizedStaticString(@"Reply All", @""), GSLocalizedStaticString(@"Reply to the sender and all recipients", @"") },
+	{ @"forward", GSLocalizedStaticString(@"Forward", @""), GSLocalizedStaticString(@"Forward the message", @"") },
 	{ nil, nil, nil },
-	{ @"print", @"Print", @"Print this message" },
+	{ @"print", GSLocalizedStaticString(@"Print", @""), GSLocalizedStaticString(@"Print this message", @"") },
 };
 #define ITEM_COUNT (sizeof(items) / sizeof(items[0]))
 
@@ -83,7 +83,7 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 	window = [[NSWindow alloc] initWithContentRect: f
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
 	    backing: NSBackingStoreBuffered defer: NO];
-	[window setTitle: [[m subject] length] ? [m subject] : @"(no subject)"];
+	[window setTitle: [[m subject] length] ? [m subject] : NSLocalizedString(@"(no subject)", nil)];
 	[window setReleasedWhenClosed: NO];
 	[window setMinSize: NSMakeSize(360, 240)];
 	[window setDelegate: self];
@@ -94,7 +94,7 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 		NSMutableArray *icons = [NSMutableArray array], *tips = [NSMutableArray array];
 		for (k = i; k < ITEM_COUNT && items[k].icon != nil; k++) {
 			[icons addObject: items[k].icon];
-			[tips addObject: items[k].tip];
+			[tips addObject: NSLocalizedString(items[k].tip, nil)];
 		}
 		if ([icons count] == 0) {
 			continue;
@@ -243,23 +243,23 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 - (void) deleteMessages: (id)sender
 {
 	if ([[self mailboxSpecial] isEqualToString: @"trash"]) {
-		if (NSRunAlertPanel(@"Delete Permanently?", @"A message deleted from the Trash cannot be recovered.",
-		    @"Delete", @"Cancel", nil) != NSAlertDefaultReturn) {
+		if (NSRunAlertPanel(NSLocalizedString(@"Delete Permanently?", nil), NSLocalizedString(@"A message deleted from the Trash cannot be recovered.", nil),
+		    NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil) != NSAlertDefaultReturn) {
 			return;
 		}
 	}
-	[self moveTo: @"trash" action: @"Delete"];
+	[self moveTo: @"trash" action: NSLocalizedString(@"Delete", nil)];
 }
 
 - (void) markJunk: (id)sender
 {
 	BOOL inJunk = [[self mailboxSpecial] isEqualToString: @"junk"];
-	[self moveTo: inJunk ? @"inbox" : @"junk" action: inJunk ? @"Not Junk" : @"Mark as Junk"];
+	[self moveTo: inJunk ? @"inbox" : @"junk" action: inJunk ? NSLocalizedString(@"Not Junk", nil) : NSLocalizedString(@"Mark as Junk", nil)];
 }
 
 - (void) archive: (id)sender
 {
-	[self moveTo: @"archive" action: @"Archive"];
+	[self moveTo: @"archive" action: NSLocalizedString(@"Archive", nil)];
 }
 
 - (void) printMessage: (id)sender
@@ -303,7 +303,7 @@ static NSMutableArray *open_windows;	/* each keeps itself until its window close
 			NSMutableArray *labels = [NSMutableArray array];
 			unsigned k;
 			for (k = i; k < ITEM_COUNT && items[k].icon != nil; k++) {
-				[labels addObject: items[k].label];
+				[labels addObject: NSLocalizedString(items[k].label, nil)];
 			}
 			return MailToolbarItem(ident, [labels componentsJoinedByString: @", "], nil, [buttons objectForKey: ident]);
 		}

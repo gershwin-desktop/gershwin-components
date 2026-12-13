@@ -30,11 +30,11 @@ imap_error(mailimap *s, int r, NSString *what)
 	if (resp != NULL && *resp)
 		return [NSString stringWithFormat: @"%@: %s", what, resp];
 	switch (r) {
-	case MAILIMAP_ERROR_STREAM: return [NSString stringWithFormat: @"%@: the connection was lost.", what];
-	case MAILIMAP_ERROR_PARSE: return [NSString stringWithFormat: @"%@: the server's answer could not be read.", what];
+	case MAILIMAP_ERROR_STREAM: return [NSString stringWithFormat: NSLocalizedString(@"%@: the connection was lost.", nil), what];
+	case MAILIMAP_ERROR_PARSE: return [NSString stringWithFormat: NSLocalizedString(@"%@: the server's answer could not be read.", nil), what];
 	case MAILIMAP_ERROR_LOGIN: return @"The server refused the user name or password.";
-	case MAILIMAP_ERROR_MEMORY: return @"Out of memory.";
-	default: return [NSString stringWithFormat: @"%@ failed (libetpan error %d).", what, r];
+	case MAILIMAP_ERROR_MEMORY: return NSLocalizedString(@"Out of memory.", nil);
+	default: return [NSString stringWithFormat: NSLocalizedString(@"%@ failed (libetpan error %d).", nil), what, r];
 	}
 }
 
@@ -219,7 +219,7 @@ uids_from_search(clist *res)
 	if (imap != NULL)
 		return YES;
 	if ([[account imapHost] length] == 0) {
-		*err = @"No incoming mail server is set for this account.";
+		*err = NSLocalizedString(@"No incoming mail server is set for this account.", nil);
 		return NO;
 	}
 	s = mail_tls_connect([[account imapHost] UTF8String], [account imapPort], tls, TIMEOUT, e, sizeof(e));
@@ -233,7 +233,7 @@ uids_from_search(clist *res)
 		mailimap_set_logger(m, logger, NULL);
 	r = mailimap_connect(m, s);
 	if (r != MAILIMAP_NO_ERROR_AUTHENTICATED && r != MAILIMAP_NO_ERROR_NON_AUTHENTICATED) {
-		*err = imap_error(m, r, [NSString stringWithFormat: @"Connecting to %@", [account imapHost]]);
+		*err = imap_error(m, r, [NSString stringWithFormat: NSLocalizedString(@"Connecting to %@", nil), [account imapHost]]);
 		mailimap_free(m);	/* frees the stream too */
 		return NO;
 	}
@@ -292,7 +292,7 @@ uids_from_search(clist *res)
 		return nil;
 	rc = mailimap_list(IMAP, "", "*", &list);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Listing mailboxes");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Listing mailboxes", nil));
 		[self failed: rc];
 		return nil;
 	}
@@ -368,7 +368,7 @@ uids_from_search(clist *res)
 	}
 	rc = mailimap_lsub(IMAP, "", "*", &list);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Listing the subscribed mailboxes");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Listing the subscribed mailboxes", nil));
 		[self failed: rc];
 		return nil;
 	}
@@ -392,7 +392,7 @@ uids_from_search(clist *res)
 	}
 	rc = on ? mailimap_subscribe(IMAP, [name UTF8String]) : mailimap_unsubscribe(IMAP, [name UTF8String]);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, on ? @"Subscribing to the mailbox" : @"Unsubscribing from the mailbox");
+		*err = imap_error(IMAP, rc, on ? NSLocalizedString(@"Subscribing to the mailbox", nil) : NSLocalizedString(@"Unsubscribing from the mailbox", nil));
 		[self failed: rc];
 		return NO;
 	}
@@ -421,7 +421,7 @@ uids_from_search(clist *res)
 	}
 	rc = mailimap_rename(IMAP, [from UTF8String], [to UTF8String]);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Renaming the mailbox");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Renaming the mailbox", nil));
 		[self failed: rc];
 		return NO;
 	}
@@ -441,7 +441,7 @@ uids_from_search(clist *res)
 	}
 	rc = mailimap_delete(IMAP, [name UTF8String]);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Deleting the mailbox");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Deleting the mailbox", nil));
 		[self failed: rc];
 		return NO;
 	}
@@ -456,7 +456,7 @@ uids_from_search(clist *res)
 		return NO;
 	rc = mailimap_create(IMAP, [name UTF8String]);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Creating a mailbox");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Creating a mailbox", nil));
 		[self failed: rc];
 		return NO;
 	}
@@ -479,7 +479,7 @@ uids_from_search(clist *res)
 		return NO;
 	rc = mailimap_select(IMAP, [mailbox UTF8String]);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, [NSString stringWithFormat: @"Opening %@", MailDecodeMailboxName([mailbox UTF8String])]);
+		*err = imap_error(IMAP, rc, [NSString stringWithFormat: NSLocalizedString(@"Opening %@", nil), MailDecodeMailboxName([mailbox UTF8String])]);
 		[self failed: rc];
 		DESTROY(selected);
 		return NO;
@@ -504,7 +504,7 @@ uids_from_search(clist *res)
 	uint64_t ms = 0;
 	int rc = mailimap_select_condstore(IMAP, [mailbox UTF8String], &ms);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, [NSString stringWithFormat: @"Opening %@", MailDecodeMailboxName([mailbox UTF8String])]);
+		*err = imap_error(IMAP, rc, [NSString stringWithFormat: NSLocalizedString(@"Opening %@", nil), MailDecodeMailboxName([mailbox UTF8String])]);
 		[self failed: rc];
 		DESTROY(selected);
 		return NO;
@@ -531,7 +531,7 @@ uids_from_search(clist *res)
 	mailimap_set_free(set);
 	mailimap_fetch_type_free(ft);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Fetching changed flags");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Fetching changed flags", nil));
 		[self failed: rc];
 		return nil;
 	}
@@ -566,7 +566,7 @@ uids_from_search(clist *res)
 	int rc = mailimap_status(IMAP, [mailbox UTF8String], atts, &res);
 	mailimap_status_att_list_free(atts);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Checking a mailbox");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Checking a mailbox", nil));
 		[self failed: rc];
 		return nil;
 	}
@@ -651,7 +651,7 @@ MailParseStatusLine(NSString *line, NSString *next, NSString **name)
 		fprintf(stderr, "imap C: %s", [cmd UTF8String]);
 	NSData *cd = [cmd dataUsingEncoding: NSUTF8StringEncoding];
 	if (mailstream_write(st, [cd bytes], [cd length]) < 0 || mailstream_flush(st) < 0) {
-		*err = @"The connection to the server was lost.";
+		*err = NSLocalizedString(@"The connection to the server was lost.", nil);
 		[self failed: MAILIMAP_ERROR_STREAM];
 		return nil;
 	}
@@ -661,7 +661,7 @@ MailParseStatusLine(NSString *line, NSString *next, NSString **name)
 	for (;;) {
 		char *l = mailstream_read_line_remove_eol(st, buf);
 		if (l == NULL) {
-			*err = @"The connection to the server was lost.";
+			*err = NSLocalizedString(@"The connection to the server was lost.", nil);
 			[self failed: MAILIMAP_ERROR_STREAM];
 			r = nil;
 			break;
@@ -681,7 +681,7 @@ MailParseStatusLine(NSString *line, NSString *next, NSString **name)
 		}
 		if ([line hasPrefix: [tag stringByAppendingString: @" "]]) {
 			if (![[[line substringFromIndex: [tag length] + 1] uppercaseString] hasPrefix: @"OK"]) {
-				*err = [NSString stringWithFormat: @"The server refused %@: %@", command, line];
+				*err = [NSString stringWithFormat: NSLocalizedString(@"The server refused %@: %@", nil), command, line];
 				r = nil;
 			}
 			break;
@@ -784,14 +784,14 @@ imap_day(NSDate *d)
 		mailimap_search_key_free(all);
 		return [NSArray array];
 	}
-	return [self search: all utf8: !ascii what: @"Searching" error: err];
+	return [self search: all utf8: !ascii what: NSLocalizedString(@"Searching", nil) error: err];
 }
 
 - (NSArray *) uidsBelow: (unsigned)uid error: (NSString **)err
 {
 	if (uid <= 1)
 		return [NSArray array];
-	NSArray *all = [self search: mailimap_search_key_new_uid(mailimap_set_new_interval(1, uid - 1)) what: @"Searching" error: err];
+	NSArray *all = [self search: mailimap_search_key_new_uid(mailimap_set_new_interval(1, uid - 1)) what: NSLocalizedString(@"Searching", nil) error: err];
 	NSMutableArray *r = [NSMutableArray array];
 	NSEnumerator *e = [all objectEnumerator];
 	NSNumber *u;
@@ -806,19 +806,19 @@ imap_day(NSDate *d)
 - (NSArray *) uidsWithMessageID: (NSString *)mid error: (NSString **)err
 {
 	return [self search: mailimap_search_key_new_header(strdup("Message-ID"), strdup([mid UTF8String]))
-	                 what: @"Searching" error: err];
+	                 what: NSLocalizedString(@"Searching", nil) error: err];
 }
 
 - (NSArray *) uidsSince: (NSDate *)date error: (NSString **)err
 {
 	NSCalendarDate *cd = [NSCalendarDate dateWithTimeIntervalSinceReferenceDate: [date timeIntervalSinceReferenceDate]];
 	struct mailimap_date *d = mailimap_date_new([cd dayOfMonth], [cd monthOfYear], [cd yearOfCommonEra]);
-	return [self search: mailimap_search_key_new_since(d) what: @"Searching" error: err];
+	return [self search: mailimap_search_key_new_since(d) what: NSLocalizedString(@"Searching", nil) error: err];
 }
 
 - (NSArray *) uidsAbove: (unsigned)uid error: (NSString **)err
 {
-	NSArray *all = [self search: mailimap_search_key_new_uid(mailimap_set_new_interval(uid + 1, 0)) what: @"Searching" error: err];
+	NSArray *all = [self search: mailimap_search_key_new_uid(mailimap_set_new_interval(uid + 1, 0)) what: NSLocalizedString(@"Searching", nil) error: err];
 	NSMutableArray *r = [NSMutableArray array];
 	NSEnumerator *e = [all objectEnumerator];
 	NSNumber *u;
@@ -858,7 +858,7 @@ imap_day(NSDate *d)
 		mailimap_set_free(set);
 		mailimap_fetch_type_free(ft);
 		if (rc != MAILIMAP_NO_ERROR) {
-			*err = imap_error(IMAP, rc, @"Fetching messages");
+			*err = imap_error(IMAP, rc, NSLocalizedString(@"Fetching messages", nil));
 			[self failed: rc];
 			return nil;
 		}
@@ -975,7 +975,7 @@ imap_day(NSDate *d)
 	mailimap_set_free(set);
 	mailimap_fetch_type_free(ft);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Fetching flags");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Fetching flags", nil));
 		[self failed: rc];
 		return nil;
 	}
@@ -1011,7 +1011,7 @@ imap_day(NSDate *d)
 	mailimap_set_free(set);
 	mailimap_fetch_type_free(ft);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Downloading the message");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Downloading the message", nil));
 		[self failed: rc];
 		return nil;
 	}
@@ -1029,7 +1029,7 @@ imap_day(NSDate *d)
 	}
 	mailimap_fetch_list_free(res);
 	if (data == nil)
-		*err = @"The server did not return the message (it may have been deleted).";
+		*err = NSLocalizedString(@"The server did not return the message (it may have been deleted).", nil);
 	return data;
 }
 
@@ -1042,7 +1042,7 @@ imap_day(NSDate *d)
 	mailimap_store_att_flags_free(sa);
 	mailimap_set_free(set);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Changing flags");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Changing flags", nil));
 		[self failed: rc];
 		return NO;
 	}
@@ -1057,7 +1057,7 @@ imap_day(NSDate *d)
 		rc = mailimap_uid_move(IMAP, set, [mailbox UTF8String]);
 		mailimap_set_free(set);
 		if (rc != MAILIMAP_NO_ERROR) {
-			*err = imap_error(IMAP, rc, @"Moving messages");
+			*err = imap_error(IMAP, rc, NSLocalizedString(@"Moving messages", nil));
 			[self failed: rc];
 			return NO;
 		}
@@ -1066,7 +1066,7 @@ imap_day(NSDate *d)
 	rc = mailimap_uid_copy(IMAP, set, [mailbox UTF8String]);
 	mailimap_set_free(set);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Copying messages");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Copying messages", nil));
 		[self failed: rc];
 		return NO;
 	}
@@ -1086,7 +1086,7 @@ imap_day(NSDate *d)
 	rc = mailimap_uid_expunge(IMAP, set);
 	mailimap_set_free(set);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Expunging");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Expunging", nil));
 		[self failed: rc];
 		return NO;
 	}
@@ -1098,7 +1098,7 @@ imap_day(NSDate *d)
  * removing one message never removes others the user did not choose. */
 - (BOOL) expungeOnlyUids: (NSArray *)uids error: (NSString **)err
 {
-	NSArray *marked = [self search: search_key_deleted() what: @"Searching" error: err];
+	NSArray *marked = [self search: search_key_deleted() what: NSLocalizedString(@"Searching", nil) error: err];
 	NSMutableArray *others = [NSMutableArray array];
 	NSEnumerator *e = [marked objectEnumerator];
 	NSNumber *u;
@@ -1112,7 +1112,7 @@ imap_day(NSDate *d)
 		return NO;
 	rc = mailimap_expunge(IMAP);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Expunging");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Expunging", nil));
 		[self failed: rc];
 		return NO;
 	}
@@ -1133,7 +1133,7 @@ imap_day(NSDate *d)
 		rc = mailimap_expunge(IMAP);
 	}
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Erasing");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Erasing", nil));
 		[self failed: rc];
 		return NO;
 	}
@@ -1146,7 +1146,7 @@ imap_day(NSDate *d)
 	int rc = mailimap_uid_copy(IMAP, set, [mailbox UTF8String]);
 	mailimap_set_free(set);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, [NSString stringWithFormat: @"Copying to %@", MailDecodeMailboxName([mailbox UTF8String])]);
+		*err = imap_error(IMAP, rc, [NSString stringWithFormat: NSLocalizedString(@"Copying to %@", nil), MailDecodeMailboxName([mailbox UTF8String])]);
 		[self failed: rc];
 		return NO;
 	}
@@ -1165,7 +1165,7 @@ imap_day(NSDate *d)
 	mailimap_set_free(set);
 	mailimap_fetch_type_free(ft);
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, @"Reading labels");
+		*err = imap_error(IMAP, rc, NSLocalizedString(@"Reading labels", nil));
 		[self failed: rc];
 		return nil;
 	}
@@ -1242,7 +1242,7 @@ header_date(NSData *raw)
 		mailimap_date_time_free(when);
 	}
 	if (rc != MAILIMAP_NO_ERROR) {
-		*err = imap_error(IMAP, rc, [NSString stringWithFormat: @"Saving to %@", MailDecodeMailboxName([mailbox UTF8String])]);
+		*err = imap_error(IMAP, rc, [NSString stringWithFormat: NSLocalizedString(@"Saving to %@", nil), MailDecodeMailboxName([mailbox UTF8String])]);
 		[self failed: rc];
 		return NO;
 	}

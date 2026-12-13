@@ -197,9 +197,9 @@ quote(NSString *body)
 		[it setRepresentedObject: [NSArray arrayWithObjects: NSStringFromRange(r), sg, nil]];
 	}
 	if ([sug count] == 0)
-		[[m addItemWithTitle: @"No Guesses Found" action: NULL keyEquivalent: @""] setEnabled: NO];
+		[[m addItemWithTitle: NSLocalizedString(@"No Guesses Found", nil) action: NULL keyEquivalent: @""] setEnabled: NO];
 	[m addItem: [NSMenuItem separatorItem]];
-	NSMenuItem *learn = (NSMenuItem *)[m addItemWithTitle: [NSString stringWithFormat: @"Learn “%@”", word]
+	NSMenuItem *learn = (NSMenuItem *)[m addItemWithTitle: [NSString stringWithFormat: NSLocalizedString(@"Learn “%@”", nil), word]
 	    action: @selector(learnSpelling:) keyEquivalent: @""];
 	[learn setTarget: self];
 	[learn setRepresentedObject: word];
@@ -257,7 +257,7 @@ quote(NSString *body)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
 	    backing: NSBackingStoreBuffered defer: NO];
 	[window setReleasedWhenClosed: NO];
-	[window setTitle: @"New Message"];
+	[window setTitle: NSLocalizedString(@"New Message", nil)];
 	[window setDelegate: self];
 	[window setMinSize: NSMakeSize(420, 300)];
 	NSView *cv = [window contentView];
@@ -267,11 +267,11 @@ quote(NSString *body)
 
 	/* the toolbar, as the viewer's: Send on the left, where the eye starts, then Attach | Fonts, Colors |
 	 * Save As Draft. Set before the fields are laid out, which take what it leaves of the window. */
-	sendButton = [MailToolButton(@"send", @"Send this message", self, @selector(send:)) retain];
+	sendButton = [MailToolButton(@"send", NSLocalizedString(@"Send this message", nil), self, @selector(send:)) retain];
 	MailSetToolShortcut(sendButton, 0, @"send:", nil);
 	/* Attach and Address, then Fonts and Colors: touching segments; the tag is the tool of the first one */
 	attachButton = [MailToolGroup([NSArray arrayWithObjects: @"attach", @"address", nil],
-	    [NSArray arrayWithObjects: @"Attach a file", @"Show the address book, to add people to the message", nil], self, @selector(composeTool:)) retain];
+	    [NSArray arrayWithObjects: NSLocalizedString(@"Attach a file", nil), NSLocalizedString(@"Show the address book, to add people to the message", nil), nil], self, @selector(composeTool:)) retain];
 	[attachButton setTag: 0];
 	MailSetToolShortcut(attachButton, 0, @"attachFile:", nil);
 	MailSetToolShortcut(attachButton, 1, @"showAddressPanel:", nil);
@@ -294,31 +294,31 @@ quote(NSString *body)
 	 * shown; -layoutHeaderRows closes the gaps of the rows hidden (Bcc, Reply-To) */
 	CGFloat y = H - METRICS_SPACE_12 - fh;
 	headerRows = [[NSMutableArray alloc] init];
-	NSTextField *l = label(cv, @"To:", NSMakeRect(lx, y + 2, lw, 18));
+	NSTextField *l = label(cv, NSLocalizedString(@"To:", nil), NSMakeRect(lx, y + 2, lw, 18));
 	toField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
 	[self addHeaderRow: [NSArray arrayWithObjects: toField, l, nil] y: y];
 	y -= step;
-	l = label(cv, @"Cc:", NSMakeRect(lx, y + 2, lw, 18));
+	l = label(cv, NSLocalizedString(@"Cc:", nil), NSMakeRect(lx, y + 2, lw, 18));
 	ccField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
 	[self addHeaderRow: [NSArray arrayWithObjects: ccField, l, nil] y: y];
 	y -= step;
-	bccLabel = [label(cv, @"Bcc:", NSMakeRect(lx, y + 2, lw, 18)) retain];
+	bccLabel = [label(cv, NSLocalizedString(@"Bcc:", nil), NSMakeRect(lx, y + 2, lw, 18)) retain];
 	bccField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
 	[self addHeaderRow: [NSArray arrayWithObjects: bccField, bccLabel, nil] y: y];
 	y -= step;
-	replyToLabel = [label(cv, @"Reply-To:", NSMakeRect(lx, y + 2, lw, 18)) retain];
+	replyToLabel = [label(cv, NSLocalizedString(@"Reply-To:", nil), NSMakeRect(lx, y + 2, lw, 18)) retain];
 	replyToField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
 	[self addHeaderRow: [NSArray arrayWithObjects: replyToField, replyToLabel, nil] y: y];
 	y -= step;
-	l = label(cv, @"Subject:", NSMakeRect(lx, y + 2, lw, 18));
+	l = label(cv, NSLocalizedString(@"Subject:", nil), NSMakeRect(lx, y + 2, lw, 18));
 	subjectField = [field(cv, NSMakeRect(fx, y, W - fx - rm, fh)) retain];
 	/* Priority: on the right of the same row while shown, Subject taking what is left */
 	const CGFloat prioW = 150, prioLabelW = 70;	/* as Signature under it, so the two line up */
-	priorityLabel = [label(cv, @"Priority:", NSMakeRect(W - rm - prioW - METRICS_SPACE_8 - prioLabelW, y + 2, prioLabelW, 18)) retain];
+	priorityLabel = [label(cv, NSLocalizedString(@"Priority:", nil), NSMakeRect(W - rm - prioW - METRICS_SPACE_8 - prioLabelW, y + 2, prioLabelW, 18)) retain];
 	[priorityLabel setAutoresizingMask: NSViewMinYMargin | NSViewMinXMargin];
 	priorityPopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(W - rm - prioW, y + (fh - METRICS_BUTTON_HEIGHT) / 2,
 	    prioW, METRICS_BUTTON_HEIGHT) pullsDown: NO];
-	[priorityPopup addItemsWithTitles: [NSArray arrayWithObjects: @"Low", @"Normal", @"High", nil]];
+	[priorityPopup addItemsWithTitles: [NSArray arrayWithObjects: NSLocalizedString(@"Low", nil), NSLocalizedString(@"Normal", nil), NSLocalizedString(@"High", nil), nil]];
 	[[priorityPopup itemAtIndex: 0] setTag: MailPriorityLow];
 	[[priorityPopup itemAtIndex: 1] setTag: MailPriorityNormal];
 	[[priorityPopup itemAtIndex: 2] setTag: MailPriorityHigh];
@@ -330,7 +330,7 @@ quote(NSString *body)
 	[cv addSubview: priorityPopup];
 	[self addHeaderRow: [NSArray arrayWithObjects: subjectField, l, priorityLabel, priorityPopup, nil] y: y];
 	y -= step;
-	l = label(cv, @"From:", NSMakeRect(lx, y + 2, lw, 18));
+	l = label(cv, NSLocalizedString(@"From:", nil), NSMakeRect(lx, y + 2, lw, 18));
 	/* Signature: on the right of the same row, From taking what is left */
 	const CGFloat sigW = 150, sigLabelW = 70;
 	fromPopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(fx, y + (fh - METRICS_BUTTON_HEIGHT) / 2,
@@ -354,7 +354,7 @@ quote(NSString *body)
 	[fromPopup setAction: @selector(fromChanged:)];
 	[fromPopup setAutoresizingMask: NSViewMinYMargin | NSViewWidthSizable];
 	[cv addSubview: fromPopup];
-	signatureLabel = [label(cv, @"Signature:", NSMakeRect(W - rm - sigW - METRICS_SPACE_8 - sigLabelW, y + 2, sigLabelW, 18)) retain];
+	signatureLabel = [label(cv, NSLocalizedString(@"Signature:", nil), NSMakeRect(W - rm - sigW - METRICS_SPACE_8 - sigLabelW, y + 2, sigLabelW, 18)) retain];
 	[signatureLabel setAutoresizingMask: NSViewMinYMargin | NSViewMinXMargin];
 	signaturePopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(W - rm - sigW, y + (fh - METRICS_BUTTON_HEIGHT) / 2,
 	    sigW, METRICS_BUTTON_HEIGHT) pullsDown: NO];
@@ -445,7 +445,7 @@ quote(NSString *body)
 
 - (NSString *) plainTitle
 {
-	return [[subjectField stringValue] length] ? [subjectField stringValue] : @"New Message";
+	return [[subjectField stringValue] length] ? [subjectField stringValue] : NSLocalizedString(@"New Message", nil);
 }
 
 - (void) setDirty: (BOOL)d
@@ -500,23 +500,23 @@ quote(NSString *body)
 - (NSToolbarItem *) toolbar: (NSToolbar *)t itemForItemIdentifier: (NSString *)ident willBeInsertedIntoToolbar: (BOOL)f
 {
 	if ([ident isEqualToString: @"send"]) {
-		return MailToolbarItem(ident, @"Send", nil, sendButton);
+		return MailToolbarItem(ident, NSLocalizedString(@"Send", nil), nil, sendButton);
 	}
 	if ([ident isEqualToString: @"attach"]) {
-		return MailToolbarItem(ident, @"Attach, Address", nil, attachButton);
+		return MailToolbarItem(ident, NSLocalizedString(@"Attach, Address", nil), nil, attachButton);
 	}
 	if ([ident isEqualToString: @"fonts"]) {
 		NSSegmentedControl *c = MailToolGroup([NSArray arrayWithObjects: @"fonts", @"colors", nil],
-		    [NSArray arrayWithObjects: @"Show the fonts", @"Show the colors", nil], self, @selector(composeTool:));
+		    [NSArray arrayWithObjects: NSLocalizedString(@"Show the fonts", nil), NSLocalizedString(@"Show the colors", nil), nil], self, @selector(composeTool:));
 		[c setTag: 2];
 		MailSetToolShortcut(c, 0, @"orderFrontFontPanel:", nil);
 		MailSetToolShortcut(c, 1, @"orderFrontColorPanel:", nil);
-		return MailToolbarItem(ident, @"Fonts, Colors", nil, c);
+		return MailToolbarItem(ident, NSLocalizedString(@"Fonts, Colors", nil), nil, c);
 	}
 	if ([ident isEqualToString: @"draft"]) {
-		NSSegmentedControl *c = MailToolButton(@"draft", @"Save this message in Drafts", self, @selector(saveDraft:));
+		NSSegmentedControl *c = MailToolButton(@"draft", NSLocalizedString(@"Save this message in Drafts", nil), self, @selector(saveDraft:));
 		MailSetToolShortcut(c, 0, @"saveDraft:", nil);
-		return MailToolbarItem(ident, @"Save As Draft", nil, c);
+		return MailToolbarItem(ident, NSLocalizedString(@"Save As Draft", nil), nil, c);
 	}
 	return nil;
 }
@@ -531,10 +531,10 @@ quote(NSString *body)
 	NSString *own = [a signature];
 	NSString *keep = [[[NSUserDefaults standardUserDefaults] dictionaryForKey: @"MailSignatureChoice"] objectForKey: [a identifier]];
 	[signaturePopup removeAllItems];
-	[signaturePopup addItemWithTitle: @"None"];
+	[signaturePopup addItemWithTitle: NSLocalizedString(@"None", nil)];
 	[[signaturePopup lastItem] setRepresentedObject: @""];
 	if ([own length]) {
-		[signaturePopup addItemWithTitle: @"Account Signature"];
+		[signaturePopup addItemWithTitle: NSLocalizedString(@"Account Signature", nil)];
 		[[signaturePopup lastItem] setRepresentedObject: own];
 		[signaturePopup selectItem: [signaturePopup lastItem]];
 	}
@@ -781,11 +781,11 @@ is_quote_color(NSDictionary *a)
 - (void) printMessage: (id)sender
 {
 	NSArray *rows = [NSArray arrayWithObjects:
-	    [NSArray arrayWithObjects: @"From:", [self fromLine] ? [self fromLine] : @"", nil],
-	    [NSArray arrayWithObjects: @"To:", [toField stringValue], nil],
-	    [NSArray arrayWithObjects: @"Cc:", [ccField stringValue], nil],
-	    [NSArray arrayWithObjects: @"Bcc:", [bccField isHidden] ? @"" : [bccField stringValue], nil],
-	    [NSArray arrayWithObjects: @"Subject:", [subjectField stringValue], nil], nil];
+	    [NSArray arrayWithObjects: NSLocalizedString(@"From:", nil), [self fromLine] ? [self fromLine] : @"", nil],
+	    [NSArray arrayWithObjects: NSLocalizedString(@"To:", nil), [toField stringValue], nil],
+	    [NSArray arrayWithObjects: NSLocalizedString(@"Cc:", nil), [ccField stringValue], nil],
+	    [NSArray arrayWithObjects: NSLocalizedString(@"Bcc:", nil), [bccField isHidden] ? @"" : [bccField stringValue], nil],
+	    [NSArray arrayWithObjects: NSLocalizedString(@"Subject:", nil), [subjectField stringValue], nil], nil];
 	MailPrintMessage(rows, [bodyView textStorage], window);
 }
 
@@ -850,7 +850,7 @@ is_quote_color(NSDictionary *a)
 - (void) addHeaderRow: (NSArray *)views y: (CGFloat)y
 {
 	[headerRows addObject: [NSMutableDictionary dictionaryWithObjectsAndKeys: views, @"Views",
-	    [NSNumber numberWithDouble: 0], @"Offset", nil]];
+	    [NSNumber numberWithDouble: 0], NSLocalizedString(@"Offset", nil), nil]];
 }
 
 /* the rows shown one under the other, those hidden taking no room, and the attachments and body under them. Views move
@@ -991,7 +991,7 @@ is_quote_color(NSDictionary *a)
 		[b setTag: (NSInteger)i];
 		[b setTarget: self];
 		[b setAction: @selector(removeAttachment:)];
-		[b setToolTip: @"Remove this attachment"];
+		[b setToolTip: NSLocalizedString(@"Remove this attachment", nil)];
 		[b setRefusesFirstResponder: YES];
 		[b sizeToFit];
 		NSRect f = [b frame];
@@ -1039,7 +1039,7 @@ is_quote_color(NSDictionary *a)
 	NSOpenPanel *op = [NSOpenPanel openPanel];
 	[op setAllowsMultipleSelection: YES];
 	[op setCanChooseDirectories: NO];
-	[op setTitle: @"Attach Files"];
+	[op setTitle: NSLocalizedString(@"Attach Files", nil)];
 	if ([op runModalForDirectory: [[NSUserDefaults standardUserDefaults] stringForKey: @"MailAttachDirectory"] file: nil types: nil] != NSOKButton)
 		return;
 	[self attachPaths: [op filenames]];
@@ -1058,12 +1058,12 @@ is_quote_color(NSDictionary *a)
 	while ((path = [e nextObject]) != nil) {
 		BOOL dir = NO;
 		if ([[NSFileManager defaultManager] fileExistsAtPath: path isDirectory: &dir] && dir) {
-			NSRunAlertPanel(@"Cannot Attach", @"%@ is a folder: attach the files in it.", @"OK", nil, nil, [path lastPathComponent]);
+			NSRunAlertPanel(NSLocalizedString(@"Cannot Attach", nil), NSLocalizedString(@"%@ is a folder: attach the files in it.", nil), @"OK", nil, nil, [path lastPathComponent]);
 			continue;
 		}
 		NSData *d = [NSData dataWithContentsOfFile: path];
 		if (d == nil) {
-			NSRunAlertPanel(@"Cannot Attach", @"%@ could not be read.", @"OK", nil, nil, [path lastPathComponent]);
+			NSRunAlertPanel(NSLocalizedString(@"Cannot Attach", nil), NSLocalizedString(@"%@ could not be read.", nil), @"OK", nil, nil, [path lastPathComponent]);
 			continue;
 		}
 		total += [d length];
@@ -1075,7 +1075,7 @@ is_quote_color(NSDictionary *a)
 		[[NSUserDefaults standardUserDefaults] setObject: [path stringByDeletingLastPathComponent] forKey: @"MailAttachDirectory"];
 	}
 	if (total > 20 * 1024 * 1024)
-		NSRunAlertPanel(@"Large Attachments", @"The attachments come to %@. Many mail servers refuse messages over 20 MB.",
+		NSRunAlertPanel(NSLocalizedString(@"Large Attachments", nil), NSLocalizedString(@"The attachments come to %@. Many mail servers refuse messages over 20 MB.", nil),
 		    @"OK", nil, nil, MailByteSize(total));
 	[self layoutAttachments];
 	[self setDirty: YES];
@@ -1167,7 +1167,7 @@ rtfd_path(NSString *mid)
 - (void) addLink: (id)sender
 {
 	NSRange sel = [bodyView selectedRange];
-	NSString *u = MailAskString(@"Add Link", @"Link to (a web address):", @"https://", @"Add");
+	NSString *u = MailAskString(NSLocalizedString(@"Add Link", nil), NSLocalizedString(@"Link to (a web address):", nil), @"https://", NSLocalizedString(@"Add", nil));
 	if (u == nil || [u isEqualToString: @"https://"])
 		return;
 	if ([u rangeOfString: @":"].location == NSNotFound)
@@ -1313,8 +1313,8 @@ strip_list(NSString *l)
 	NSTextStorage *ts = [bodyView textStorage];
 	if (rich) {
 		if (MailRichTextHasFormatting(ts, [NSFont systemFontOfSize: 13]) &&
-		    NSRunAlertPanel(@"Make Plain Text?", @"The formatting goes; pictures in the text become attachments.",
-		        @"Make Plain Text", @"Cancel", nil) != NSAlertDefaultReturn)
+		    NSRunAlertPanel(NSLocalizedString(@"Make Plain Text?", nil), NSLocalizedString(@"The formatting goes; pictures in the text become attachments.", nil),
+		        NSLocalizedString(@"Make Plain Text", nil), NSLocalizedString(@"Cancel", nil), nil) != NSAlertDefaultReturn)
 			return;
 		NSMutableArray *imgs = [NSMutableArray array];
 		NSString *plain = nil;
@@ -1343,7 +1343,7 @@ strip_list(NSString *l)
 {
 	SEL a = [item action];
 	if (a == @selector(togglePlainText:))
-		[item setTitle: rich ? @"Make Plain Text" : @"Make Rich Text"];
+		[item setTitle: rich ? NSLocalizedString(@"Make Plain Text", nil) : NSLocalizedString(@"Make Rich Text", nil)];
 	if (a == @selector(toggleBccField:)) {
 		[item setState: [bccField isHidden] ? NSOffState : NSOnState];
 		return YES;
@@ -1413,12 +1413,12 @@ strip_list(NSString *l)
 		raw = [self buildFrom: [self fromLine] to: nil cc: nil bcc: nil messageId: mid];
 	if (raw == nil) {
 		if (!quiet)
-			NSRunAlertPanel(@"Cannot Save", @"The draft could not be written.", @"OK", nil, nil);
+			NSRunAlertPanel(NSLocalizedString(@"Cannot Save", nil), NSLocalizedString(@"The draft could not be written.", nil), @"OK", nil, nil);
 		return;
 	}
 	saving = YES;
 	[self setDirty: NO];	/* edits from now on are after this copy */
-	[window setTitle: [NSString stringWithFormat: @"%@ (saving…)", [self plainTitle]]];
+	[window setTitle: [NSString stringWithFormat: NSLocalizedString(@"%@ (saving…)", nil), [self plainTitle]]];
 	[self retain];
 	[s saveDraft: raw replacing: draftId completion: ^(NSString *err) {
 		saving = NO;
@@ -1443,7 +1443,7 @@ strip_list(NSString *l)
 			[self setDirty: YES];
 			closeAfterSave = NO;
 			if (tell)
-				NSRunAlertPanel(@"The Draft Was Not Saved", @"%@", @"OK", nil, nil, err);
+				NSRunAlertPanel(NSLocalizedString(@"The Draft Was Not Saved", nil), @"%@", @"OK", nil, nil, err);
 		}
 		[self release];
 	}];
@@ -1625,7 +1625,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 		[c->ccField setStringValue: own_address_filter(MailSplitAddresses([m cc] ? [m cc] : @""), mine, seen)];
 	}
 	[c->toField setStringValue: to ? to : @""];
-	[c->subjectField setStringValue: strip_prefix([m subject], @"Re:")];
+	[c->subjectField setStringValue: strip_prefix([m subject], NSLocalizedString(@"Re:", nil))];
 	[c->window setTitle: [c->subjectField stringValue]];
 	[c setOriginal: m parsed: p];
 	[c chooseFromFor: m];
@@ -1633,7 +1633,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
 	BOOL quoting = [selection length] > 0 || [ud objectForKey: @"MailQuoteOriginal"] == nil ||
 	    [ud boolForKey: @"MailQuoteOriginal"];
-	NSString *body = !quoting ? @"" : [NSString stringWithFormat: @"\n\nOn %@, %@ wrote:\n\n%@\n", MailLongDate([m date]),
+	NSString *body = !quoting ? @"" : [NSString stringWithFormat: NSLocalizedString(@"\n\nOn %@, %@ wrote:\n\n%@\n", nil), MailLongDate([m date]),
 	    [m sender], quote([([selection length] ? selection : [p body]) stringByTrimmingCharactersInSet:
 	        [NSCharacterSet whitespaceAndNewlineCharacterSet]])];
 	/* Preferences > Composing: a reply in the format of the message it answers */
@@ -1678,15 +1678,15 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 + (MailCompose *) forward: (MailMessageInfo *)m parsed: (MailParsedMessage *)p session: (MailSession *)s sessions: (NSArray *)all
 {
 	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: s] autorelease];
-	[c->subjectField setStringValue: strip_prefix([m subject], @"Fwd:")];
+	[c->subjectField setStringValue: strip_prefix([m subject], NSLocalizedString(@"Fwd:", nil))];
 	[c->window setTitle: [c->subjectField stringValue]];
 	NSString *from = [[m fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [m fromName], [m fromAddr]] : [m fromAddr];
-	NSMutableString *body = [NSMutableString stringWithString: @"\n\nBegin forwarded message:\n\n"];
-	[body appendFormat: @"From: %@\n", from ? from : @""];
-	[body appendFormat: @"Subject: %@\n", [m subject] ? [m subject] : @""];
-	[body appendFormat: @"Date: %@\n", MailLongDate([m date])];
-	if ([[m to] length]) [body appendFormat: @"To: %@\n", [m to]];
-	if ([[m cc] length]) [body appendFormat: @"Cc: %@\n", [m cc]];
+	NSMutableString *body = [NSMutableString stringWithString: NSLocalizedString(@"\n\nBegin forwarded message:\n\n", nil)];
+	[body appendFormat: NSLocalizedString(@"From: %@\n", nil), from ? from : @""];
+	[body appendFormat: NSLocalizedString(@"Subject: %@\n", nil), [m subject] ? [m subject] : @""];
+	[body appendFormat: NSLocalizedString(@"Date: %@\n", nil), MailLongDate([m date])];
+	if ([[m to] length]) [body appendFormat: NSLocalizedString(@"To: %@\n", nil), [m to]];
+	if ([[m cc] length]) [body appendFormat: NSLocalizedString(@"Cc: %@\n", nil), [m cc]];
 	[body appendFormat: @"\n%@\n", [p body] ? [p body] : @""];
 	[c setBodyWithSignatureBefore: body];
 	[c->attachments addObjectsFromArray: [p attachments]];	/* forwarded with the message */
@@ -1704,13 +1704,13 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	MailCompose *c = [[[MailCompose alloc] initWithSessions: all session: s] autorelease];
 	MailMessageInfo *first = [msgs count] ? [msgs objectAtIndex: 0] : nil;
 	ASSIGN(c->forwarded, msgs);
-	[c->subjectField setStringValue: strip_prefix([first subject], @"Fwd:")];
+	[c->subjectField setStringValue: strip_prefix([first subject], NSLocalizedString(@"Fwd:", nil))];
 	[c->window setTitle: [c->subjectField stringValue]];
 	[c setBodyWithSignatureBefore: @""];
 	NSUInteger i;
 	for (i = 0; i < [msgs count] && i < [raws count]; i++) {
 		NSString *subject = [[msgs objectAtIndex: i] subject];
-		NSString *name = [[subject length] ? subject : @"Message" stringByReplacingOccurrencesOfString: @"/" withString: @"-"];
+		NSString *name = [[subject length] ? subject : NSLocalizedString(@"Message", nil) stringByReplacingOccurrencesOfString: @"/" withString: @"-"];
 		[c->attachments addObject: [[[MailAttachment alloc] initWithName: [name stringByAppendingPathExtension: @"eml"]
 		    type: @"message/rfc822" data: [raws objectAtIndex: i]] autorelease]];
 	}
@@ -1730,7 +1730,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	[c setReplyToShown: NO];
 	[c->subjectField setStringValue: [m subject] ? [m subject] : @""];
 	[c->subjectField setEditable: NO];
-	[c->window setTitle: [NSString stringWithFormat: @"Redirect: %@", [c->subjectField stringValue]]];
+	[c->window setTitle: [NSString stringWithFormat: NSLocalizedString(@"Redirect: %@", nil), [c->subjectField stringValue]]];
 	/* what goes, as it goes: shown, not edited */
 	[c->bodyView setString: [p body] ? [p body] : @""];
 	[c->bodyView setEditable: NO];
@@ -1763,19 +1763,19 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	NSArray *cc = MailSplitAddresses([ccField stringValue]);
 	NSArray *bcc = MailSplitAddresses([bccField stringValue]);
 	if ([to count] + [cc count] + [bcc count] == 0) {
-		NSRunAlertPanel(@"No Recipients", @"Enter at least one address in To, Cc or Bcc.", @"OK", nil, nil);
+		NSRunAlertPanel(NSLocalizedString(@"No Recipients", nil), NSLocalizedString(@"Enter at least one address in To, Cc or Bcc.", nil), @"OK", nil, nil);
 		[window makeFirstResponder: toField];
 		return;
 	}
 	if (redirectRaw == nil && [[subjectField stringValue] length] == 0 &&
-	    NSRunAlertPanel(@"No Subject", @"Send this message without a subject?", @"Send", @"Cancel", nil) != NSAlertDefaultReturn)
+	    NSRunAlertPanel(NSLocalizedString(@"No Subject", nil), NSLocalizedString(@"Send this message without a subject?", nil), NSLocalizedString(@"Send", nil), NSLocalizedString(@"Cancel", nil), nil) != NSAlertDefaultReturn)
 		return;
 	MailSession *s = [self fromSession];
 	NSString *mid = MailNewMessageID([[s account] email]);
 	NSData *raw = redirectRaw != nil ? MailResentMessage(redirectRaw, [self fromLine], to, cc, mid)
 	    : [self buildFrom: [self fromLine] to: to cc: cc bcc: bcc messageId: mid];
 	if (raw == nil) {
-		NSRunAlertPanel(@"Cannot Send", @"One of the addresses could not be read. Check To, Cc, Bcc and Reply-To.", @"OK", nil, nil);
+		NSRunAlertPanel(NSLocalizedString(@"Cannot Send", nil), NSLocalizedString(@"One of the addresses could not be read. Check To, Cc, Bcc and Reply-To.", nil), @"OK", nil, nil);
 		return;
 	}
 	NSMutableArray *rcpts = [NSMutableArray array];
@@ -1785,8 +1785,8 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 		[rcpts addObject: MailAddressPart(a)];
 	NSMutableDictionary *d = [NSMutableDictionary dictionaryWithObjectsAndKeys:
 	    [[s account] identifier], @"Account", rcpts, @"Recipients", when, @"SendAt", mid, @"MessageId",
-	    [subjectField stringValue], @"Subject", [toField stringValue], @"To", [ccField stringValue], @"Cc",
-	    [bccField stringValue], @"Bcc", [self fromLine], @"From", [replyToField stringValue], @"ReplyToAddress", nil];
+	    [subjectField stringValue], NSLocalizedString(@"Subject", nil), [toField stringValue], NSLocalizedString(@"To", nil), [ccField stringValue], NSLocalizedString(@"Cc", nil),
+	    [bccField stringValue], NSLocalizedString(@"Bcc", nil), [self fromLine], NSLocalizedString(@"From", nil), [replyToField stringValue], @"ReplyToAddress", nil];
 	if (undoable)
 		[d setObject: [NSNumber numberWithBool: YES] forKey: @"Undoable"];
 	if (followUpDays > 0)
@@ -1810,7 +1810,7 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 		[self keepRichDraft: mid replacing: nil];
 	}
 	if ([[MailOutbox shared] add: raw details: d] == nil) {
-		NSRunAlertPanel(@"Cannot Send", @"The message could not be put in the Outbox (is the disk full?).", @"OK", nil, nil);
+		NSRunAlertPanel(NSLocalizedString(@"Cannot Send", nil), NSLocalizedString(@"The message could not be put in the Outbox (is the disk full?).", nil), @"OK", nil, nil);
 		return;
 	}
 	sent = YES;
@@ -1832,7 +1832,8 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	if (d <= 0)
 		return;
 	followUpDays = d;
-	[window setTitle: [NSString stringWithFormat: @"%@ (reminder after %d day%@)", [self plainTitle], d, d == 1 ? @"" : @"s"]];
+	[window setTitle: [NSString stringWithFormat: d == 1 ? NSLocalizedString(@"%@ (reminder after 1 day)", nil)
+	    : NSLocalizedString(@"%@ (reminder after %d days)", nil), [self plainTitle], d]];
 }
 
 - (void) sendLater: (id)sender
@@ -1875,7 +1876,7 @@ strip_resent(NSData *raw)
 		MailParsedMessage *op = [MailParsedMessage parseData: orig preferPlainText: YES];
 		MailCompose *c = [MailCompose redirect: nil raw: orig parsed: op session: s sessions: all];
 		[c->subjectField setStringValue: [d objectForKey: @"Subject"] ? [d objectForKey: @"Subject"] : @""];
-		[c->window setTitle: [NSString stringWithFormat: @"Redirect: %@", [c->subjectField stringValue]]];
+		[c->window setTitle: [NSString stringWithFormat: NSLocalizedString(@"Redirect: %@", nil), [c->subjectField stringValue]]];
 		[c->toField setStringValue: [d objectForKey: @"To"] ? [d objectForKey: @"To"] : @""];
 		[c->ccField setStringValue: [d objectForKey: @"Cc"] ? [d objectForKey: @"Cc"] : @""];
 		[c->bccField setStringValue: [d objectForKey: @"Bcc"] ? [d objectForKey: @"Bcc"] : @""];
@@ -1938,8 +1939,8 @@ strip_resent(NSData *raw)
 	/* a redirect is the message itself: nothing of it to keep as a draft */
 	if (!dirty || ![self hasContent] || redirectRaw != nil)
 		return YES;
-	NSInteger r = NSRunAlertPanel(@"Save This Message as a Draft?", @"You can finish it later from the Drafts mailbox.",
-	    @"Save", @"Don't Save", @"Cancel");
+	NSInteger r = NSRunAlertPanel(NSLocalizedString(@"Save This Message as a Draft?", nil), NSLocalizedString(@"You can finish it later from the Drafts mailbox.", nil),
+	    NSLocalizedString(@"Save", nil), NSLocalizedString(@"Don't Save", nil), NSLocalizedString(@"Cancel", nil));
 	if (r == NSAlertDefaultReturn) {
 		closeAfterSave = YES;
 		[self saveDraftQuietly: NO];

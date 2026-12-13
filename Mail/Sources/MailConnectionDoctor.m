@@ -118,7 +118,7 @@ security_name(MailSecurity s)
 	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, DOCTOR_W, HEAD_H + ROW_H + FOOT_H)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask
 	    backing: NSBackingStoreBuffered defer: YES];
-	[panel setTitle: @"Connection Doctor"];
+	[panel setTitle: NSLocalizedString(@"Connection Doctor", nil)];
 	[panel setReleasedWhenClosed: NO];
 	[panel setHidesOnDeactivate: NO];
 	[panel setFloatingPanel: NO];
@@ -164,7 +164,7 @@ security_name(MailSecurity s)
 	if ([sessions count] == 0) {
 		NSTextField *t = doctor_label(cv, NSMakeRect(SIDE, HEAD_H + (ROW_H - 18) / 2, w - 2 * SIDE, 18),
 		    METRICS_FONT_SYSTEM_REGULAR_13);
-		[t setStringValue: @"No accounts"];
+		[t setStringValue: NSLocalizedString(@"No accounts", nil)];
 		[t setAlignment: NSCenterTextAlignment];
 		[t setTextColor: [NSColor grayColor]];
 	}
@@ -182,7 +182,7 @@ security_name(MailSecurity s)
 	}
 
 	NSButton *b = [[[NSButton alloc] initWithFrame: NSZeroRect] autorelease];
-	[b setTitle: @"Check Again"];
+	[b setTitle: NSLocalizedString(@"Check Again", nil)];
 	[b setBezelStyle: NSRoundedBezelStyle];
 	[b sizeToFit];
 	CGFloat bw = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth([b frame]) + 2 * METRICS_BUTTON_TITLE_MIN_MARGIN);
@@ -216,16 +216,16 @@ security_name(MailSecurity s)
 		return;
 	}
 	if (ok) {
-		[self setRow: i state: DoctorOK detail: [NSString stringWithFormat: @"%@: connected and signed in", server]];
+		[self setRow: i state: DoctorOK detail: [NSString stringWithFormat: NSLocalizedString(@"%@: connected and signed in", nil), server]];
 	} else {
 		/* the reason names the server itself where it is about reaching it */
-		[self setRow: i state: DoctorFailed detail: err ? err : [NSString stringWithFormat: @"%@: the server could not be reached", server]];
+		[self setRow: i state: DoctorFailed detail: err ? err : [NSString stringWithFormat: NSLocalizedString(@"%@: the server could not be reached", nil), server]];
 	}
 	if (pending > 0) {
 		pending--;
 	}
 	if (pending == 0) {
-		[summary setStringValue: @"Done. Each server's light shows how it answered."];
+		[summary setStringValue: NSLocalizedString(@"Done. Each server's light shows how it answered.", nil)];
 		[again setEnabled: YES];
 	}
 }
@@ -237,20 +237,20 @@ security_name(MailSecurity s)
 	unsigned gen = generation;
 	pending = 2 * [sessions count];
 	[again setEnabled: pending == 0];
-	[summary setStringValue: pending ? @"Checking that Mail can reach and sign in to each server…" : @""];
+	[summary setStringValue: pending ? NSLocalizedString(@"Checking that Mail can reach and sign in to each server…", nil) : @""];
 	NSUInteger i;
 	for (i = 0; i < [sessions count]; i++) {
 		MailAccount *a = [(MailSession *)[sessions objectAtIndex: i] account];
 		NSString *email = [a email] ? [a email] : @"";
 		NSDictionary *in = [rows objectAtIndex: 2 * i], *out = [rows objectAtIndex: 2 * i + 1];
-		[[in objectForKey: @"name"] setStringValue: [NSString stringWithFormat: @"%@ - Incoming (IMAP)", email]];
-		[[out objectForKey: @"name"] setStringValue: [NSString stringWithFormat: @"%@ - Outgoing (SMTP)", email]];
+		[[in objectForKey: @"name"] setStringValue: [NSString stringWithFormat: NSLocalizedString(@"%@ - Incoming (IMAP)", nil), email]];
+		[[out objectForKey: @"name"] setStringValue: [NSString stringWithFormat: NSLocalizedString(@"%@ - Outgoing (SMTP)", nil), email]];
 		NSString *inServer = [NSString stringWithFormat: @"%@:%d, %@", [a imapHost] ? [a imapHost] : @"",
 		    [a imapPort], security_name([a imapSecurity])];
 		NSString *outServer = [NSString stringWithFormat: @"%@:%d, %@", [a smtpHost] ? [a smtpHost] : @"",
 		    [a smtpPort], security_name([a smtpSecurity])];
-		[self setRow: 2 * i state: DoctorChecking detail: [NSString stringWithFormat: @"%@: checking…", inServer]];
-		[self setRow: 2 * i + 1 state: DoctorChecking detail: [NSString stringWithFormat: @"%@: checking…", outServer]];
+		[self setRow: 2 * i state: DoctorChecking detail: [NSString stringWithFormat: NSLocalizedString(@"%@: checking…", nil), inServer]];
+		[self setRow: 2 * i + 1 state: DoctorChecking detail: [NSString stringWithFormat: NSLocalizedString(@"%@: checking…", nil), outServer]];
 
 		/* the blocks retain what they capture when dispatch copies them, before the pools below drain */
 		NSUInteger row = 2 * i;

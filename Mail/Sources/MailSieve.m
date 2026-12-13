@@ -130,7 +130,7 @@ read_response(mailstream *st, MMAPString *buf, NSString **last, NSMutableArray *
 	for (;;) {
 		char *l = mailstream_read_line_remove_eol(st, buf);
 		if (l == NULL) {
-			*last = @"The connection was closed.";
+			*last = NSLocalizedString(@"The connection was closed.", nil);
 			return NO;
 		}
 		NSString *line = [NSString stringWithUTF8String: l];
@@ -183,7 +183,7 @@ MailSieveUpload(MailAccount *a, NSString *script, NSString **err)
 	/* ManageSieve is STARTTLS on 4190; a server answering TLS straight away is rare */
 	mailstream *st = mail_tls_connect([host UTF8String], SIEVE_PORT, NO, TIMEOUT, e, sizeof(e));
 	if (st == NULL) {
-		*err = [NSString stringWithFormat: @"%@ has no ManageSieve (port %d): %s", host, SIEVE_PORT, e];
+		*err = [NSString stringWithFormat: NSLocalizedString(@"%@ has no ManageSieve (port %d): %s", nil), host, SIEVE_PORT, e];
 		return NO;
 	}
 	mailstream_low_set_timeout(mailstream_get_low(st), TIMEOUT);
@@ -202,7 +202,7 @@ MailSieveUpload(MailAccount *a, NSString *script, NSString **err)
 		if (ok)	/* the capabilities again, now over TLS */
 			ok = read_response(st, buf, &last, caps);
 	} else if (ok && [a imapSecurity] != MailSecurityNone) {	/* no STARTTLS: the password would go in clear */
-		last = @"The server offers ManageSieve without TLS: Mail will not send the password that way.";
+		last = NSLocalizedString(@"The server offers ManageSieve without TLS: Mail will not send the password that way.", nil);
 		ok = NO;
 	}
 	if (ok) {
@@ -223,7 +223,7 @@ MailSieveUpload(MailAccount *a, NSString *script, NSString **err)
 			[pl appendData: [[a password] ? [a password] : @"" dataUsingEncoding: NSUTF8StringEncoding]];
 			resp = [NSString stringWithFormat: @"AUTHENTICATE \"PLAIN\" \"%@\"", MailBase64(pl)];
 		} else {
-			last = @"The server's ManageSieve offers no login Mail knows (PLAIN).";
+			last = NSLocalizedString(@"The server's ManageSieve offers no login Mail knows (PLAIN).", nil);
 			ok = NO;
 		}
 		NSMutableArray *ignore = [NSMutableArray array];
@@ -245,7 +245,7 @@ MailSieveUpload(MailAccount *a, NSString *script, NSString **err)
 		}
 	}
 	if (!ok && *err == nil)
-		*err = [NSString stringWithFormat: @"%@ refused the rules: %@", host, last ? last : @"no answer"];
+		*err = [NSString stringWithFormat: NSLocalizedString(@"%@ refused the rules: %@", nil), host, last ? last : @"no answer"];
 	mmap_string_free(buf);
 	mailstream_close(st);
 	return ok;
