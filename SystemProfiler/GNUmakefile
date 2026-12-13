@@ -15,7 +15,8 @@ SystemProfiler_OBJC_FILES = \
 	main.m \
 	SystemInfo.m \
 	SPToolOutput.m \
-	SystemProfilerController.m
+	SystemProfilerController.m \
+	../Energy/EnergyPMSet.m
 
 SystemProfiler_RESOURCE_FILES = SystemProfiler.png
 
@@ -35,8 +36,12 @@ SystemInfo.m_FILE_FLAGS += -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
 SPToolOutput.m_FILE_FLAGS += -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
 SystemProfilerController.m_FILE_FLAGS += -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
 main.m_FILE_FLAGS += -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
+../Energy/EnergyPMSet.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 ADDITIONAL_OBJCFLAGS += -Wno-import
+# The pmset parsers are shared with the Energy pane and compiled in, so the
+# profiler does not wait for libEnergyBackend to be installed.
+ADDITIONAL_INCLUDE_DIRS += -I../Energy
 
 include $(GNUSTEP_MAKEFILES)/application.make
 

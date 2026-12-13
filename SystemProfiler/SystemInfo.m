@@ -6,6 +6,7 @@
 
 #import "SystemInfo.h"
 #import "SPToolOutput.h"
+#import "EnergyPMSet.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1531,8 +1532,60 @@ static void _walkDTDir(NSString *dirPath, NSString *relPath, NSMutableArray *pai
 	return text ?: @"";
 }
 
+/* A pmset timer in the words the Energy pane uses. */
+static NSString *SPSleepTimerTitle(int minutes)
+{
+	if (minutes == 0) {
+		return @"Never";
+	}
+	return (minutes == 1) ? @"1 minute"
+	                      : [NSString stringWithFormat:@"%d minutes", minutes];
+}
+
+/* Where powerd runs (NextBSD) it is what knows the battery and the sleep
+   timers; there are no hw.acpi.battery sysctls for the FreeBSD branch. */
++ (NSArray *)energyInfoFromPowerd
+{
+	NSMutableArray *pairs = [NSMutableArray array];
+	NSDictionary *batt = [EnergyPMSet readBatteryInfo];
+	NSString *source = [batt objectForKey:@"source"];
+	int percent = [[batt objectForKey:@"percent"] intValue];
+	int minutes = [[batt objectForKey:@"minutesRemaining"] intValue];
+
+	[pairs addObject:@[@"Power Source:",
+		[source isEqualToString:@"AC"] ? @"AC Power" : source]];
+	if (percent < 0) {
+		[pairs addObject:@[@"Battery:", @"None"]];
+	} else {
+		[pairs addObject:@[@"Battery Charge:", [NSString stringWithFormat:@"%d%%", percent]]];
+		if ([[batt objectForKey:@"status"] length] > 0) {
+			[pairs addObject:@[@"Battery Status:", [batt objectForKey:@"status"]]];
+		}
+		if (minutes >= 0) {
+			[pairs addObject:@[@"Remaining Time:",
+				[NSString stringWithFormat:@"%d:%02d", minutes / 60, minutes % 60]]];
+		}
+	}
+
+	NSDictionary *settings = [EnergyPMSet readSettings];
+	NSString *displaySleep = [settings objectForKey:@"displaysleep"];
+	if (displaySleep != nil) {
+		[pairs addObject:@[@"Display Sleep:", SPSleepTimerTitle([displaySleep intValue])]];
+	}
+	if (![EnergyPMSet systemSleepSupported]) {
+		[pairs addObject:@[@"System Sleep:", @"Not supported on this computer"]];
+	} else if ([settings objectForKey:@"sleep"] != nil) {
+		[pairs addObject:@[@"System Sleep:",
+			SPSleepTimerTitle([[settings objectForKey:@"sleep"] intValue])]];
+	}
+	return pairs;
+}
+
 + (NSArray *)energyInfo
 {
+	if ([EnergyPMSet isAvailable]) {
+		return [self energyInfoFromPowerd];
+	}
 	NSMutableArray *pairs = [NSMutableArray array];
 #if defined(__linux__)
 	NSString *acOnline = [self _readFile:@"/sys/class/power_supply/AC/online"];
