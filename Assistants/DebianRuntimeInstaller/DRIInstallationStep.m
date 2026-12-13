@@ -93,7 +93,7 @@
         _logView = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, 310, 124)];
         [_logView setString:@"Ready to start installation...\n"]; 
         [_logView setEditable:NO];
-        [_logView setFont:[NSFont fontWithName:@"Monaco" size:10]];
+        [_logView setFont:[NSFont userFixedPitchFontOfSize:10]];
         
         [scrollView setDocumentView:_logView];
         [_stepView addSubview:scrollView];
@@ -380,13 +380,17 @@
 
 - (void)logMessage:(NSString *)message
 {
-    NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+    NSDateFormatter *formatter = [[[NSDateFormatter alloc] init] autorelease];
     [formatter setDateFormat:@"HH:mm:ss"]; 
     NSString *timestamp = [formatter stringFromDate:[NSDate date]]; 
     NSString *logEntry = [NSString stringWithFormat:@"[%@] %@\n", timestamp, message];
     
     if (_logView) {
-        [_logView insertText:logEntry];
+        // -insertText: is user typing and does nothing in a non-editable view.
+        NSAttributedString *entry = [[NSAttributedString alloc] initWithString:logEntry
+                                                                    attributes:[_logView typingAttributes]];
+        [[_logView textStorage] appendAttributedString:entry];
+        [entry release];
         // Scroll to bottom
         NSRange range = NSMakeRange([[_logView string] length], 0);
         [_logView scrollRangeToVisible:range];
