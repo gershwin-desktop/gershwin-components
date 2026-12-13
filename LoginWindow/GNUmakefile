@@ -18,6 +18,7 @@ LoginWindow_OBJC_FILES = \
     LWLocalLogin.m \
     LWCJKFont.m \
     LWCJKFontInstaller.m \
+    LWConsoleSession.m \
     LWDisplayScale.m \
     ../Display/DisplaySystemDefaults.m \
     ../Display/DisplayScaleHeuristic.m

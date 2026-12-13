@@ -10,6 +10,7 @@
 #import "LWLoginDaemons.h"
 #import "LWCJKFont.h"
 #import "LWCJKFontInstaller.h"
+#import "LWConsoleSession.h"
 #import <pwd.h>
 #import <unistd.h>
 #import <sys/wait.h>
@@ -278,6 +279,30 @@ static void runConsoleUserTool(const char *verb, const char *user)
         NSLog(@"[LoginWindow] consoleuser %s: waitpid failed: %s", verb, strerror(errno));
     } else if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
         NSLog(@"[LoginWindow] consoleuser %s failed (wait status %d)", verb, status);
+    }
+}
+
+/* NextBSD's SettingsHelper makes the root-only settings changes (the sound
+   output, the time zone, ...) only for the console session, which it learns
+   from this record (LWConsoleSession.h); without it every change from the
+   user's settings is refused. A failure is logged: the login goes on. */
+static void recordConsoleSession(const char *user, uid_t uid, pid_t leader)
+{
+    if (!LWIsNextBSD()) {
+        return;
+    }
+    if (LWConsoleSessionWrite(LWConsoleSessionDirectory, user, uid, leader) != 0) {
+        NSLog(@"[LoginWindow] console session record for %s: %s", user, strerror(errno));
+    }
+}
+
+static void clearConsoleSession(uid_t uid)
+{
+    if (!LWIsNextBSD()) {
+        return;
+    }
+    if (LWConsoleSessionRemove(LWConsoleSessionDirectory, uid) != 0) {
+        NSLog(@"[LoginWindow] removing the console session record: %s", strerror(errno));
     }
 }
 
@@ -990,6 +1015,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         NSDebugLLog(@"gwcomp", @"[DEBUG] Cleaning up active session for UID: %d", sessionUid);
         [self killAllSessionProcesses:sessionUid];
         runConsoleUserTool("clear", NULL);
+        clearConsoleSession(sessionUid);
         
         // Close PAM session if still open
         if (pamAuth) {
@@ -1869,6 +1895,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         sessionGid = pwd->pw_gid;
         sessionStartTime = [[NSDate date] retain];
         runConsoleUserTool("set", user_cstr);
+        recordConsoleSession(user_cstr, pwd->pw_uid, pid);
         
         // Hide the login window and release UI to free memory
         [self releaseLoginUI];
@@ -2343,6 +2370,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         sessionGid = pwd->pw_gid;
         sessionStartTime = [[NSDate date] retain];
         runConsoleUserTool("set", user_cstr);
+        recordConsoleSession(user_cstr, pwd->pw_uid, pid);
         
         // Hide the login window (it's already visible from startup)
         [loginWindow orderOut:nil];
@@ -2424,6 +2452,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         NSDebugLLog(@"gwcomp", @"[DEBUG] Cleaning up remaining session processes for UID: %d", sessionUid);
         [self killAllSessionProcesses:sessionUid];
         runConsoleUserTool("clear", NULL);
+        clearConsoleSession(sessionUid);
         
         // Close PAM session
         if (pamAuth) {
@@ -2453,6 +2482,7 @@ static NSDictionary *parseStringsFile(NSString *path)
             // No child process - session already reaped
             NSDebugLLog(@"gwcomp", @"[DEBUG] Session PID %d already reaped", sessionPid);
             runConsoleUserTool("clear", NULL);
+            clearConsoleSession(sessionUid);
             sessionPid = 0;
             sessionUid = 0;
             sessionGid = 0;
