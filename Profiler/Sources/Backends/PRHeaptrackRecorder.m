@@ -35,9 +35,9 @@
 {
     if (![request isAttach])
         return nil;
-    return @"heaptrack has to inject itself into a process that is already "
+    return NSLocalizedString(@"heaptrack has to inject itself into a process that is already "
            @"running, which can make that process crash, especially once the "
-           @"recording ends. Starting the program from here instead is safe.";
+           @"recording ends. Starting the program from here instead is safe.", nil);
 }
 
 - (NSString *)costArgument
@@ -70,8 +70,8 @@
     NSString *heaptrack = [PRHeaptrackRecorder toolPath];
     if (heaptrack == nil)
         return [self failWithMessage:
-                @"heaptrack is not installed. Install it to record memory "
-                @"profiles." error:error];
+                NSLocalizedString(@"heaptrack is not installed. Install it to record memory "
+                @"profiles.", nil) error:error];
 
     _cost = [_request memoryCost];
 
@@ -104,7 +104,7 @@
         [task launch];
     } @catch (NSException *exception) {
         return [self failWithMessage:
-                [NSString stringWithFormat:@"Could not start heaptrack: %@",
+                [NSString stringWithFormat:NSLocalizedString(@"Could not start heaptrack: %@", nil),
                  [exception reason]] error:error];
     }
 
@@ -139,7 +139,7 @@
     if (data == nil) {
         NSString *log = [self toolLog];
         [self failWithMessage:
-         [NSString stringWithFormat:@"heaptrack wrote no data.%@%@",
+         [NSString stringWithFormat:NSLocalizedString(@"heaptrack wrote no data.%@%@", nil),
           [log length] ? @"\n\n" : @"", log] error:error];
         return nil;
     }
@@ -148,7 +148,7 @@
     NSString *print = [PRToolLocator pathForTool:@"heaptrack_print"];
     if (print == nil) {
         [self failWithMessage:
-         @"heaptrack_print is not installed, so the recording cannot be read."
+         NSLocalizedString(@"heaptrack_print is not installed, so the recording cannot be read.", nil)
                         error:error];
         return nil;
     }
@@ -181,7 +181,7 @@
                                                      encoding:NSUTF8StringEncoding
                                                         error:NULL];
     if (foldedText == nil) {
-        [self failWithMessage:@"heaptrack_print produced no stacks." error:error];
+        [self failWithMessage:NSLocalizedString(@"heaptrack_print produced no stacks.", nil) error:error];
         return nil;
     }
 
@@ -192,7 +192,7 @@
                                  [self costArgument]]];
     [profile setTitle:[_request targetName]];
     [profile setCommand:[_request isAttach] ?
-     [NSString stringWithFormat:@"attached to process %d", [_request pid]] :
+     [NSString stringWithFormat:NSLocalizedString(@"attached to process %d", nil), [_request pid]] :
      [_request launchPath]];
 
     PRFoldedStackParser *parser = [[PRFoldedStackParser alloc]
@@ -201,7 +201,7 @@
 
     if ([profile sampleCount] == 0) {
         [self failWithMessage:
-         @"The recording contains no allocations of this kind." error:error];
+         NSLocalizedString(@"The recording contains no allocations of this kind.", nil) error:error];
         return nil;
     }
 

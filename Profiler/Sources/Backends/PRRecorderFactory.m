@@ -36,14 +36,14 @@
 {
     Class recorder = [self recorderClassForMode:mode];
     if (recorder == Nil)
-        return @"This system has no profiling backend yet. Only Linux "
+        return NSLocalizedString(@"This system has no profiling backend yet. Only Linux "
                @"(perf, heaptrack) and the BSDs with DTrace are supported "
-               @"so far.";
+               @"so far.", nil);
 
     if ([recorder toolPath] == nil)
         return [NSString stringWithFormat:
-                @"%@ is not installed. Install the package \"%@\" to record "
-                @"%@ profiles.",
+                NSLocalizedString(@"%@ is not installed. Install the package \"%@\" to record "
+                @"%@ profiles.", nil),
                 [recorder toolName], [recorder packageName],
                 mode == PRProfileModeCPU ? @"CPU" : @"memory"];
 

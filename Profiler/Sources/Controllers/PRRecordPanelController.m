@@ -105,7 +105,7 @@ static const CGFloat kRowHeight = 22.0;
                                           styleMask:NSTitledWindowMask
                                             backing:NSBackingStoreBuffered
                                               defer:NO];
-    [_panel setTitle:@"Record a Profile"];
+    [_panel setTitle:NSLocalizedString(@"Record a Profile", nil)];
     NSView *content = [_panel contentView];
 
     CGFloat margin = METRICS_CONTENT_SIDE_MARGIN;
@@ -114,13 +114,13 @@ static const CGFloat kRowHeight = 22.0;
 
     /* What to profile. */
     y -= METRICS_RADIO_BUTTON_SIZE;
-    _attachRadio = [self radioWithTitle:@"Watch a running program"
+    _attachRadio = [self radioWithTitle:NSLocalizedString(@"Watch a running program", nil)
                                   frame:NSMakeRect(margin, y, contentWidth / 2,
                                                    METRICS_RADIO_BUTTON_SIZE)];
     [_attachRadio setState:NSOnState];
     [content addSubview:_attachRadio];
 
-    _launchRadio = [self radioWithTitle:@"Start a program"
+    _launchRadio = [self radioWithTitle:NSLocalizedString(@"Start a program", nil)
                                   frame:NSMakeRect(margin + contentWidth / 2, y,
                                                    contentWidth / 2,
                                                    METRICS_RADIO_BUTTON_SIZE)];
@@ -136,8 +136,8 @@ static const CGFloat kRowHeight = 22.0;
        field sends its action on every keystroke instead of on Return. */
     [[_filterField cell] setSendsWholeSearchString:NO];
     [[_filterField cell] setSendsSearchStringImmediately:YES];
-    [[_filterField cell] setPlaceholderString:@"Search for a program by name "
-                                              @"or process id"];
+    [[_filterField cell] setPlaceholderString:NSLocalizedString(@"Search for a program by name "
+                                              @"or process id", nil)];
     /* A theme may clear the field through the change notification instead
        of the field's own action, so both bring the whole list back. */
     [_filterField setDelegate:self];
@@ -155,10 +155,10 @@ static const CGFloat kRowHeight = 22.0;
     [scroll setBorderType:NSBezelBorder];
 
     _processTable = [[NSTableView alloc] initWithFrame:[[scroll contentView] bounds]];
-    [self addColumn:@"name" title:@"Program" width:190 aligned:NSLeftTextAlignment];
+    [self addColumn:@"name" title:NSLocalizedString(@"Program", nil) width:190 aligned:NSLeftTextAlignment];
     [self addColumn:@"pid" title:@"PID" width:54 aligned:NSRightTextAlignment];
     [self addColumn:@"cpu" title:@"CPU" width:54 aligned:NSRightTextAlignment];
-    [self addColumn:@"memory" title:@"Memory" width:74 aligned:NSRightTextAlignment];
+    [self addColumn:@"memory" title:NSLocalizedString(@"Memory", nil) width:74 aligned:NSRightTextAlignment];
     [_processTable setDataSource:self];
     [_processTable setDelegate:self];
     [_processTable setRowHeight:18];
@@ -169,13 +169,13 @@ static const CGFloat kRowHeight = 22.0;
     _liveGraph = [[PRLiveGraphView alloc] initWithFrame:
                   NSMakeRect(kPanelWidth - margin - graphWidth, y,
                              graphWidth, tableHeight)];
-    [_liveGraph setCaption:@"CPU %"];
+    [_liveGraph setCaption:NSLocalizedString(@"CPU %", nil)];
     [_liveGraph setMaximum:100.0];
     [content addSubview:_liveGraph];
 
     /* Program to start. */
     y -= METRICS_SPACE_12 + kRowHeight;
-    [content addSubview:[self rowLabelWithString:@"Program:"
+    [content addSubview:[self rowLabelWithString:NSLocalizedString(@"Program:", nil)
                                            frame:NSMakeRect(margin, y, kLabelWidth, kRowHeight)
                                        alignment:NSRightTextAlignment]];
     CGFloat chooseWidth = 96;
@@ -188,7 +188,7 @@ static const CGFloat kRowHeight = 22.0;
     NSButton *choose = [[NSButton alloc] initWithFrame:
                         NSMakeRect(kPanelWidth - margin - chooseWidth,
                                    y + 1, chooseWidth, METRICS_BUTTON_HEIGHT)];
-    [choose setTitle:@"Choose..."];
+    [choose setTitle:NSLocalizedString(@"Choose...", nil)];
     [choose setBezelStyle:NSRoundedBezelStyle];
     [choose setTarget:self];
     [choose setAction:@selector(chooseProgram:)];
@@ -207,7 +207,7 @@ static const CGFloat kRowHeight = 22.0;
     /* Options. */
     CGFloat boxHeight = 14 + 16 + 4 * kRowHeight + 3 * METRICS_SPACE_8 + 16;
     y -= METRICS_SPACE_12 + boxHeight;
-    NSBox *options = [self boxWithTitle:@"Settings"
+    NSBox *options = [self boxWithTitle:NSLocalizedString(@"Settings", nil)
                                   frame:NSMakeRect(margin, y, contentWidth, boxHeight)];
     [content addSubview:options];
 
@@ -218,34 +218,34 @@ static const CGFloat kRowHeight = 22.0;
     CGFloat controlWidth = innerWidth - kLabelWidth - METRICS_SPACE_8;
     CGFloat by = NSHeight([boxContent bounds]) - 16 - kRowHeight;
 
-    _modePopUp = [self popUpWithTitles:@[@"CPU time", @"Heap memory"]
+    _modePopUp = [self popUpWithTitles:@[NSLocalizedString(@"CPU time", nil), NSLocalizedString(@"Heap memory", nil)]
                                  frame:NSMakeRect(controlX, by, controlWidth, kRowHeight)];
-    [self addRowLabel:@"Measure:" y:by toView:boxContent];
+    [self addRowLabel:NSLocalizedString(@"Measure:", nil) y:by toView:boxContent];
     [boxContent addSubview:_modePopUp];
 
     by -= METRICS_SPACE_8 + kRowHeight;
-    _frequencyPopUp = [self popUpWithTitles:@[@"99 samples per second",
-                                              @"199 samples per second",
-                                              @"499 samples per second",
-                                              @"999 samples per second",
-                                              @"1999 samples per second"]
+    _frequencyPopUp = [self popUpWithTitles:@[NSLocalizedString(@"99 samples per second", nil),
+                                              NSLocalizedString(@"199 samples per second", nil),
+                                              NSLocalizedString(@"499 samples per second", nil),
+                                              NSLocalizedString(@"999 samples per second", nil),
+                                              NSLocalizedString(@"1999 samples per second", nil)]
                                       frame:NSMakeRect(controlX, by, controlWidth, kRowHeight)];
     [_frequencyPopUp selectItemAtIndex:3];
-    [self addRowLabel:@"Sampling rate:" y:by toView:boxContent];
+    [self addRowLabel:NSLocalizedString(@"Sampling rate:", nil) y:by toView:boxContent];
     [boxContent addSubview:_frequencyPopUp];
 
     by -= METRICS_SPACE_8 + kRowHeight;
-    _callGraphPopUp = [self popUpWithTitles:@[@"DWARF debug information",
-                                              @"Frame pointers",
-                                              @"Processor branch records"]
+    _callGraphPopUp = [self popUpWithTitles:@[NSLocalizedString(@"DWARF debug information", nil),
+                                              NSLocalizedString(@"Frame pointers", nil),
+                                              NSLocalizedString(@"Processor branch records", nil)]
                                       frame:NSMakeRect(controlX, by, controlWidth, kRowHeight)];
-    [self addRowLabel:@"Call stacks from:" y:by toView:boxContent];
+    [self addRowLabel:NSLocalizedString(@"Call stacks from:", nil) y:by toView:boxContent];
     [boxContent addSubview:_callGraphPopUp];
 
-    _memoryCostPopUp = [self popUpWithTitles:@[@"Memory held at the peak",
-                                               @"Memory never freed",
-                                               @"Number of allocations",
-                                               @"Short lived allocations"]
+    _memoryCostPopUp = [self popUpWithTitles:@[NSLocalizedString(@"Memory held at the peak", nil),
+                                               NSLocalizedString(@"Memory never freed", nil),
+                                               NSLocalizedString(@"Number of allocations", nil),
+                                               NSLocalizedString(@"Short lived allocations", nil)]
                                        frame:NSMakeRect(controlX, by, controlWidth, kRowHeight)];
     [boxContent addSubview:_memoryCostPopUp];
 
@@ -253,7 +253,7 @@ static const CGFloat kRowHeight = 22.0;
     _durationCheck = [[NSButton alloc] initWithFrame:
                       NSMakeRect(METRICS_SPACE_16, by + 2, 150, 18)];
     [_durationCheck setButtonType:NSSwitchButton];
-    [_durationCheck setTitle:@"Stop by itself after"];
+    [_durationCheck setTitle:NSLocalizedString(@"Stop by itself after", nil)];
     [_durationCheck setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [_durationCheck setTarget:self];
     [_durationCheck setAction:@selector(optionsChanged:)];
@@ -276,7 +276,7 @@ static const CGFloat kRowHeight = 22.0;
     _recordButton = [[NSButton alloc] initWithFrame:
                      NSMakeRect(kPanelWidth - margin - buttonWidth, buttonY,
                                 buttonWidth, METRICS_BUTTON_HEIGHT)];
-    [_recordButton setTitle:@"Record"];
+    [_recordButton setTitle:NSLocalizedString(@"Record", nil)];
     [_recordButton setBezelStyle:NSRoundedBezelStyle];
     [_recordButton setKeyEquivalent:@"\r"];
     [_recordButton setTarget:self];
@@ -287,7 +287,7 @@ static const CGFloat kRowHeight = 22.0;
                         NSMakeRect(kPanelWidth - margin - 2 * buttonWidth -
                                    METRICS_BUTTON_HORIZ_INTERSPACE, buttonY,
                                    buttonWidth, METRICS_BUTTON_HEIGHT)];
-    [cancel setTitle:@"Cancel"];
+    [cancel setTitle:NSLocalizedString(@"Cancel", nil)];
     [cancel setBezelStyle:NSRoundedBezelStyle];
     [cancel setKeyEquivalent:@"\033"];
     [cancel setTarget:self];
@@ -412,7 +412,7 @@ static const CGFloat kRowHeight = 22.0;
         [_recordButton setEnabled:NO];
     } else {
         [_recordButton setEnabled:YES];
-        [note appendFormat:@"Records with %@.", [recorder toolName]];
+        [note appendFormat:NSLocalizedString(@"Records with %@.", nil), [recorder toolName]];
 
         PRRecordRequest *request = [self buildRequest];
         NSString *warning = [recorder warningForRequest:request];
@@ -488,7 +488,7 @@ static const CGFloat kRowHeight = 22.0;
     [_liveGraph clear];
     PRProcessInfo *process = [self selectedProcess];
     if (process != nil)
-        [_liveGraph setCaption:[NSString stringWithFormat:@"CPU %% of %@",
+        [_liveGraph setCaption:[NSString stringWithFormat:NSLocalizedString(@"CPU %% of %@", nil),
                                 [process name]]];
     [self optionsChanged:nil];
 }
@@ -514,7 +514,7 @@ objectValueForTableColumn:(NSTableColumn *)column
     if ([identifier isEqualToString:@"cpu"])
         return [NSString stringWithFormat:@"%.0f %%", [process cpuPercent]];
     if ([identifier isEqualToString:@"memory"])
-        return [NSString stringWithFormat:@"%.0f MB",
+        return [NSString stringWithFormat:NSLocalizedString(@"%.0f MB", nil),
                 [process rssBytes] / 1048576.0];
     return @"";
 }
@@ -526,7 +526,7 @@ objectValueForTableColumn:(NSTableColumn *)column
     [panel setCanChooseFiles:YES];
     [panel setCanChooseDirectories:YES];
     [panel setAllowsMultipleSelection:NO];
-    [panel setTitle:@"Choose a Program to Profile"];
+    [panel setTitle:NSLocalizedString(@"Choose a Program to Profile", nil)];
 
     if ([panel runModal] != NSOKButton)
         return;
@@ -587,7 +587,7 @@ objectValueForTableColumn:(NSTableColumn *)column
 - (void)complain:(NSString *)message
 {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"The recording cannot be started"];
+    [alert setMessageText:NSLocalizedString(@"The recording cannot be started", nil)];
     [alert setInformativeText:message];
     [alert addButtonWithTitle:@"OK"];
     [alert runModal];
@@ -600,18 +600,18 @@ objectValueForTableColumn:(NSTableColumn *)column
 
     if ([self isAttachSelected]) {
         if ([request pid] <= 0) {
-            [self complain:@"Select the program to watch in the list."];
+            [self complain:NSLocalizedString(@"Select the program to watch in the list.", nil)];
             return;
         }
     } else {
         NSString *path = [request launchPath];
         if ([path length] == 0) {
-            [self complain:@"Choose the program to start."];
+            [self complain:NSLocalizedString(@"Choose the program to start.", nil)];
             return;
         }
         if (![[NSFileManager defaultManager] isExecutableFileAtPath:path]) {
             [self complain:[NSString stringWithFormat:
-                            @"%@ cannot be run.", path]];
+                            NSLocalizedString(@"%@ cannot be run.", nil), path]];
             return;
         }
     }

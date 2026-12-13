@@ -66,7 +66,7 @@
     NSString *perf = [PRPerfRecorder toolPath];
     if (perf == nil)
         return [self failWithMessage:
-                @"perf is not installed. Install it to record CPU profiles."
+                NSLocalizedString(@"perf is not installed. Install it to record CPU profiles.", nil)
                                error:error];
 
     BOOL elevated = [self recordNeedsElevation];
@@ -105,7 +105,7 @@
         [task launch];
     } @catch (NSException *exception) {
         return [self failWithMessage:
-                [NSString stringWithFormat:@"Could not start perf: %@",
+                [NSString stringWithFormat:NSLocalizedString(@"Could not start perf: %@", nil),
                  [exception reason]]
                                error:error];
     }
@@ -119,7 +119,7 @@
     if (![[NSFileManager defaultManager] fileExistsAtPath:_dataPath]) {
         NSString *log = [self toolLog];
         [self failWithMessage:
-         [NSString stringWithFormat:@"perf wrote no data.%@%@",
+         [NSString stringWithFormat:NSLocalizedString(@"perf wrote no data.%@%@", nil),
           [log length] ? @"\n\n" : @"", log]
                         error:error];
         return nil;
@@ -131,7 +131,7 @@
     [profile setToolDescription:@"perf"];
     [profile setTitle:[_request targetName]];
     [profile setCommand:[_request isAttach] ?
-     [NSString stringWithFormat:@"attached to process %d", [_request pid]] :
+     [NSString stringWithFormat:NSLocalizedString(@"attached to process %d", nil), [_request pid]] :
      [_request launchPath]];
 
     PRPerfScriptParser *parser = [[PRPerfScriptParser alloc]
@@ -150,8 +150,8 @@
 
     if ([profile sampleCount] == 0) {
         [self failWithMessage:
-         @"perf recorded no samples. The program may not have used any CPU "
-         @"time while it was being watched."
+         NSLocalizedString(@"perf recorded no samples. The program may not have used any CPU "
+         @"time while it was being watched.", nil)
                         error:error];
         return nil;
     }

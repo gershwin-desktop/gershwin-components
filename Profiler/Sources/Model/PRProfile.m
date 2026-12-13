@@ -187,7 +187,7 @@ typedef struct {
     const PRSampleRecord *records = (const PRSampleRecord *)[_samples bytes];
     const uint32_t *frames = (const uint32_t *)[_frames bytes];
     NSUInteger count = [self sampleCount];
-    NSString *label = [self title] ? [self title] : @"All stacks";
+    NSString *label = [self title] ? [self title] : NSLocalizedString(@"All stacks", nil);
     PRCallNode *root = [[PRCallNode alloc] initWithSymbol:nil label:label];
 
     for (NSUInteger i = 0; i < count; i++) {
@@ -270,7 +270,7 @@ typedef struct {
                     name = [symbol className];
                     if (name == nil)
                         name = [symbol moduleName];
-                    detail = [symbol className] ? @"Objective-C class" : @"C functions";
+                    detail = [symbol className] ? NSLocalizedString(@"Objective-C class", nil) : NSLocalizedString(@"C functions", nil);
                     key = [NSString stringWithFormat:@"c:%@", name];
                     break;
                 case PRGroupingModule:

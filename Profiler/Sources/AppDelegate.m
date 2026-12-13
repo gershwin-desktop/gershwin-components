@@ -13,91 +13,91 @@
 
 - (void)buildMenu
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Profiler"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Profiler", nil)];
 
-    id<NSMenuItem> appItem = [menu addItemWithTitle:@"Profiler"
+    id<NSMenuItem> appItem = [menu addItemWithTitle:NSLocalizedString(@"Profiler", nil)
                                            action:NULL
                                     keyEquivalent:@""];
-    NSMenu *app = [[NSMenu alloc] initWithTitle:@"Profiler"];
-    [app addItemWithTitle:@"About Profiler"
+    NSMenu *app = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Profiler", nil)];
+    [app addItemWithTitle:NSLocalizedString(@"About Profiler", nil)
                    action:@selector(orderFrontStandardAboutPanel:)
             keyEquivalent:@""];
     [app addItem:[NSMenuItem separatorItem]];
-    id<NSMenuItem> servicesItem = [app addItemWithTitle:@"Services"
+    id<NSMenuItem> servicesItem = [app addItemWithTitle:NSLocalizedString(@"Services", nil)
                                                action:NULL
                                         keyEquivalent:@""];
-    NSMenu *services = [[NSMenu alloc] initWithTitle:@"Services"];
+    NSMenu *services = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Services", nil)];
     [app setSubmenu:services forItem:servicesItem];
     [NSApp setServicesMenu:services];
     [app addItem:[NSMenuItem separatorItem]];
-    [app addItemWithTitle:@"Hide Profiler"
+    [app addItemWithTitle:NSLocalizedString(@"Hide Profiler", nil)
                    action:@selector(hide:)
             keyEquivalent:@"h"];
-    [app addItemWithTitle:@"Hide Others"
+    [app addItemWithTitle:NSLocalizedString(@"Hide Others", nil)
                    action:@selector(hideOtherApplications:)
             keyEquivalent:@""];
-    [app addItemWithTitle:@"Show All"
+    [app addItemWithTitle:NSLocalizedString(@"Show All", nil)
                    action:@selector(unhideAllApplications:)
             keyEquivalent:@""];
     [app addItem:[NSMenuItem separatorItem]];
-    [app addItemWithTitle:@"Quit Profiler"
+    [app addItemWithTitle:NSLocalizedString(@"Quit Profiler", nil)
                    action:@selector(terminate:)
             keyEquivalent:@"q"];
     [menu setSubmenu:app forItem:appItem];
 
-    id<NSMenuItem> profileItem = [menu addItemWithTitle:@"Profile"
+    id<NSMenuItem> profileItem = [menu addItemWithTitle:NSLocalizedString(@"Profile", nil)
                                                action:NULL
                                         keyEquivalent:@""];
-    NSMenu *profile = [[NSMenu alloc] initWithTitle:@"Profile"];
-    [[profile addItemWithTitle:@"Record..."
+    NSMenu *profile = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Profile", nil)];
+    [[profile addItemWithTitle:NSLocalizedString(@"Record...", nil)
                         action:@selector(startRecording:)
                  keyEquivalent:@"r"] setTarget:self];
-    [[profile addItemWithTitle:@"Stop"
+    [[profile addItemWithTitle:NSLocalizedString(@"Stop", nil)
                         action:@selector(stopRecording:)
                  keyEquivalent:@"."] setTarget:self];
     [profile addItem:[NSMenuItem separatorItem]];
-    [[profile addItemWithTitle:@"Show Memory in Use..."
+    [[profile addItemWithTitle:NSLocalizedString(@"Show Memory in Use...", nil)
                         action:@selector(showMemory:)
                  keyEquivalent:@"u"] setTarget:self];
-    [[profile addItemWithTitle:@"Watch Objects in Use..."
+    [[profile addItemWithTitle:NSLocalizedString(@"Watch Objects in Use...", nil)
                         action:@selector(watchObjects:)
                  keyEquivalent:@"j"] setTarget:self];
     [profile addItem:[NSMenuItem separatorItem]];
-    [[profile addItemWithTitle:@"Open Folded Stacks..."
+    [[profile addItemWithTitle:NSLocalizedString(@"Open Folded Stacks...", nil)
                         action:@selector(openFoldedStacks:)
                  keyEquivalent:@"o"] setTarget:self];
-    [[profile addItemWithTitle:@"Save Folded Stacks..."
+    [[profile addItemWithTitle:NSLocalizedString(@"Save Folded Stacks...", nil)
                         action:@selector(exportFoldedStacks:)
                  keyEquivalent:@"s"] setTarget:self];
     [menu setSubmenu:profile forItem:profileItem];
 
-    id<NSMenuItem> editItem = [menu addItemWithTitle:@"Edit"
+    id<NSMenuItem> editItem = [menu addItemWithTitle:NSLocalizedString(@"Edit", nil)
                                             action:NULL
                                      keyEquivalent:@""];
-    NSMenu *edit = [[NSMenu alloc] initWithTitle:@"Edit"];
-    [edit addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
-    [edit addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
-    [edit addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
-    [edit addItemWithTitle:@"Select All"
+    NSMenu *edit = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Edit", nil)];
+    [edit addItemWithTitle:NSLocalizedString(@"Cut", nil) action:@selector(cut:) keyEquivalent:@"x"];
+    [edit addItemWithTitle:NSLocalizedString(@"Copy", nil) action:@selector(copy:) keyEquivalent:@"c"];
+    [edit addItemWithTitle:NSLocalizedString(@"Paste", nil) action:@selector(paste:) keyEquivalent:@"v"];
+    [edit addItemWithTitle:NSLocalizedString(@"Select All", nil)
                     action:@selector(selectAll:)
              keyEquivalent:@"a"];
     [menu setSubmenu:edit forItem:editItem];
 
-    id<NSMenuItem> windowItem = [menu addItemWithTitle:@"Window"
+    id<NSMenuItem> windowItem = [menu addItemWithTitle:NSLocalizedString(@"Window", nil)
                                               action:NULL
                                        keyEquivalent:@""];
-    NSMenu *window = [[NSMenu alloc] initWithTitle:@"Window"];
-    [window addItemWithTitle:@"Minimize"
+    NSMenu *window = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Window", nil)];
+    [window addItemWithTitle:NSLocalizedString(@"Minimize", nil)
                       action:@selector(performMiniaturize:)
                keyEquivalent:@"m"];
-    [window addItemWithTitle:@"Zoom"
+    [window addItemWithTitle:NSLocalizedString(@"Zoom", nil)
                       action:@selector(performZoom:)
                keyEquivalent:@""];
-    [window addItemWithTitle:@"Close"
+    [window addItemWithTitle:NSLocalizedString(@"Close", nil)
                       action:@selector(performClose:)
                keyEquivalent:@"w"];
     [window addItem:[NSMenuItem separatorItem]];
-    [window addItemWithTitle:@"Bring All to Front"
+    [window addItemWithTitle:NSLocalizedString(@"Bring All to Front", nil)
                       action:@selector(arrangeInFront:)
                keyEquivalent:@""];
     [menu setSubmenu:window forItem:windowItem];

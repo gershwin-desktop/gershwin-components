@@ -1,0 +1,651 @@
+/* ./Sources/Backends/PRPrivilegedTask.m:72 */
+"No graphical password helper is configured. Set SUDO_ASKPASS to an askpass program so that sudo can ask for the password, or run this from a terminal, where sudo can ask by itself." = "No graphical password helper is configured. Set SUDO_ASKPASS to an askpass program so that sudo can ask for the password, or run this from a terminal, where sudo can ask by itself.";
+
+/* ./Sources/Backends/PRPerfRecorder.m:69 */
+"perf is not installed. Install it to record CPU profiles." = "perf is not installed. Install it to record CPU profiles.";
+
+/* ./Sources/Backends/PRPerfRecorder.m:108 */
+"Could not start perf: %@" = "Could not start perf: %@";
+
+/* ./Sources/Backends/PRPerfRecorder.m:122 */
+"perf wrote no data.%@%@" = "perf wrote no data.%@%@";
+
+/* ./Sources/Backends/PRPerfRecorder.m:134, ./Sources/Backends/PRDTraceRecorder.m:195, ./Sources/Backends/PRHeaptrackRecorder.m:195 */
+"attached to process %d" = "attached to process %d";
+
+/* ./Sources/Backends/PRPerfRecorder.m:153 */
+"perf recorded no samples. The program may not have used any CPU time while it was being watched." = "perf recorded no samples. The program may not have used any CPU time while it was being watched.";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:34 */
+"Tracing every allocation call slows the program down noticeably. Record only as long as you need." = "Tracing every allocation call slows the program down noticeably. Record only as long as you need.";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:97 */
+"dtrace is not installed. Install it to record profiles." = "dtrace is not installed. Install it to record profiles.";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:140 */
+"The temporary folder has a space in its path, so DTrace cannot start the program with these arguments." = "The temporary folder has a space in its path, so DTrace cannot start the program with these arguments.";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:167 */
+"Could not start dtrace: %@" = "Could not start dtrace: %@";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:183 */
+"dtrace recorded nothing.%@%@" = "dtrace recorded nothing.%@%@";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:203 */
+"dtrace collected no stacks." = "dtrace collected no stacks.";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:38 */
+"heaptrack has to inject itself into a process that is already running, which can make that process crash, especially once the recording ends. Starting the program from here instead is safe." = "heaptrack has to inject itself into a process that is already running, which can make that process crash, especially once the recording ends. Starting the program from here instead is safe.";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:73 */
+"heaptrack is not installed. Install it to record memory profiles." = "heaptrack is not installed. Install it to record memory profiles.";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:107 */
+"Could not start heaptrack: %@" = "Could not start heaptrack: %@";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:142 */
+"heaptrack wrote no data.%@%@" = "heaptrack wrote no data.%@%@";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:151 */
+"heaptrack_print is not installed, so the recording cannot be read." = "heaptrack_print is not installed, so the recording cannot be read.";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:184 */
+"heaptrack_print produced no stacks." = "heaptrack_print produced no stacks.";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:204 */
+"The recording contains no allocations of this kind." = "The recording contains no allocations of this kind.";
+
+/* ./Sources/Backends/PRRecorderFactory.m:39 */
+"This system has no profiling backend yet. Only Linux (perf, heaptrack) and the BSDs with DTrace are supported so far." = "This system has no profiling backend yet. Only Linux (perf, heaptrack) and the BSDs with DTrace are supported so far.";
+
+/* ./Sources/Backends/PRRecorderFactory.m:45 */
+"%@ is not installed. Install the package \"%@\" to record %@ profiles." = "%@ is not installed. Install the package \"%@\" to record %@ profiles.";
+
+/* ./Sources/Backends/PRCensusClient.m:60 */
+"The counting library is not installed at %@, so no program can be watched." = "The counting library is not installed at %@, so no program can be watched.";
+
+/* ./Sources/Backends/PRCensusClient.m:66 */
+"%@ cannot be started." = "%@ cannot be started.";
+
+/* ./Sources/Backends/PRCensusClient.m:76 */
+"No place to talk to the program." = "No place to talk to the program.";
+
+/* ./Sources/Backends/PRCensusClient.m:95 */
+"%@ could not be started: %@" = "%@ could not be started: %@";
+
+/* ./Sources/Backends/PRCensusClient.m:121 */
+"No program is being watched." = "No program is being watched.";
+
+/* ./Sources/Backends/PRCensusClient.m:127 */
+"No socket could be opened." = "No socket could be opened.";
+
+/* ./Sources/Backends/PRCensusClient.m:139 */
+"The program does not answer. It may not have started yet, or it is not an Objective-C program." = "The program does not answer. It may not have started yet, or it is not an Objective-C program.";
+
+/* ./Sources/Backends/PRCensusClient.m:153 */
+"The program stopped listening." = "The program stopped listening.";
+
+/* ./Sources/Backends/PRCensusClient.m:183 */
+"The program's answer could not be read." = "The program's answer could not be read.";
+
+/* ./Sources/Backends/PRCensusClient.m:193, ./Sources/Controllers/PRObjectCensusController.m:335 */
+"The program has ended." = "The program has ended.";
+
+/* ./Sources/Backends/PRRecorder.m:122 */
+"Finishing the recording..." = "Finishing the recording...";
+
+/* ./Sources/Backends/PRRecorder.m:189 */
+"This recorder is not implemented." = "This recorder is not implemented.";
+
+/* ./Sources/Backends/PRRecorder.m:200 */
+"This recorder cannot analyse data." = "This recorder cannot analyse data.";
+
+/* ./Sources/Backends/PRRecorder.m:211 */
+"Reading the recorded stacks..." = "Reading the recorded stacks...";
+
+/* ./Sources/Backends/PRRecorder.m:298 */
+"Could not run %@: %@" = "Could not run %@: %@";
+
+/* ./Sources/Backends/PRRecorder.m:345 */
+"%@ failed.%@%@" = "%@ failed.%@%@";
+
+/* ./Sources/Model/PRProfile.m:190 */
+"All stacks" = "All stacks";
+
+/* ./Sources/Model/PRProfile.m:273, ./Sources/Controllers/PRProfilerWindowController.m:439 */
+"Objective-C class" = "Objective-C class";
+
+/* ./Sources/Model/PRProfile.m:273 */
+"C functions" = "C functions";
+
+/* ./Sources/Model/PRMemoryMapReader.m:44, ./Sources/Model/PRMemoryMapReader.m:69, ./Sources/Model/PRMemoryMapReader.m:170 */
+"This process does not let itself be looked at. Only your own processes report where their memory sits." = "This process does not let itself be looked at. Only your own processes report where their memory sits.";
+
+/* ./Sources/Model/PRMemoryMapReader.m:84, ./Sources/Model/PRMemoryMapReader.m:184 */
+"The system stopped telling where the memory sits." = "The system stopped telling where the memory sits.";
+
+/* ./Sources/Model/PRMemoryMapReader.m:221 */
+"This system does not say where a program's memory sits." = "This system does not say where a program's memory sits.";
+
+/* ./Sources/Model/PRAllocationTrace.m:202 */
+"perf is not installed, so large allocations cannot be traced." = "perf is not installed, so large allocations cannot be traced.";
+
+/* ./Sources/Model/PRAllocationTrace.m:211 */
+"There is no process %d." = "There is no process %d.";
+
+/* ./Sources/Model/PRAllocationTrace.m:248 */
+"perf could not watch that process. Tracing another program needs the rights to do so." = "perf could not watch that process. Tracing another program needs the rights to do so.";
+
+/* ./Sources/Model/PRAllocationTrace.m:278, ./Sources/Model/PRAllocationTrace.m:289 */
+"The recording could not be read." = "The recording could not be read.";
+
+/* ./Sources/Model/PRMemoryMap.m:12 */
+"Heap" = "Heap";
+
+/* ./Sources/Model/PRMemoryMap.m:13 */
+"Stacks" = "Stacks";
+
+/* ./Sources/Model/PRMemoryMap.m:14 */
+"Anonymous memory" = "Anonymous memory";
+
+/* ./Sources/Model/PRMemoryMap.m:15 */
+"Program and libraries" = "Program and libraries";
+
+/* ./Sources/Model/PRMemoryMap.m:16 */
+"Mapped files" = "Mapped files";
+
+/* ./Sources/Model/PRMemoryMap.m:17 */
+"Shared memory" = "Shared memory";
+
+/* ./Sources/Model/PRMemoryMap.m:18 */
+"Kernel provided" = "Kernel provided";
+
+/* ./Sources/Model/PRMemoryMap.m:19 */
+"Other" = "Other";
+
+/* ./Sources/Model/PRMemoryMap.m:27 */
+"What the program asked for with malloc and never gave back yet" = "What the program asked for with malloc and never gave back yet";
+
+/* ./Sources/Model/PRMemoryMap.m:30 */
+"The call stacks of the program's threads" = "The call stacks of the program's threads";
+
+/* ./Sources/Model/PRMemoryMap.m:32 */
+"Memory mapped directly, often large buffers and thread stacks" = "Memory mapped directly, often large buffers and thread stacks";
+
+/* ./Sources/Model/PRMemoryMap.m:35 */
+"The program and the libraries it uses, shared with every other program that uses them" = "The program and the libraries it uses, shared with every other program that uses them";
+
+/* ./Sources/Model/PRMemoryMap.m:38 */
+"Files read through memory, such as fonts and data" = "Files read through memory, such as fonts and data";
+
+/* ./Sources/Model/PRMemoryMap.m:40 */
+"Memory shared with other programs, such as images passed to the display" = "Memory shared with other programs, such as images passed to the display";
+
+/* ./Sources/Model/PRMemoryMap.m:43 */
+"Provided by the kernel to every program" = "Provided by the kernel to every program";
+
+/* ./Sources/AppDelegate.m:16, ./Sources/AppDelegate.m:18, ./Sources/AppDelegate.m:21, ./Sources/Controllers/PRProfilerWindowController.m:40 */
+"Profiler" = "Profiler";
+
+/* ./Sources/AppDelegate.m:22 */
+"About Profiler" = "About Profiler";
+
+/* ./Sources/AppDelegate.m:26, ./Sources/AppDelegate.m:29 */
+"Services" = "Services";
+
+/* ./Sources/AppDelegate.m:33 */
+"Hide Profiler" = "Hide Profiler";
+
+/* ./Sources/AppDelegate.m:36 */
+"Hide Others" = "Hide Others";
+
+/* ./Sources/AppDelegate.m:39 */
+"Show All" = "Show All";
+
+/* ./Sources/AppDelegate.m:43 */
+"Quit Profiler" = "Quit Profiler";
+
+/* ./Sources/AppDelegate.m:48, ./Sources/AppDelegate.m:51, ./Sources/Controllers/PRProfilerWindowController.m:617 */
+"Profile" = "Profile";
+
+/* ./Sources/AppDelegate.m:52 */
+"Record..." = "Record...";
+
+/* ./Sources/AppDelegate.m:55, ./Sources/Controllers/PRProfilerWindowController.m:186, ./Sources/Controllers/PRObjectCensusController.m:139 */
+"Stop" = "Stop";
+
+/* ./Sources/AppDelegate.m:59 */
+"Show Memory in Use..." = "Show Memory in Use...";
+
+/* ./Sources/AppDelegate.m:62 */
+"Watch Objects in Use..." = "Watch Objects in Use...";
+
+/* ./Sources/AppDelegate.m:66 */
+"Open Folded Stacks..." = "Open Folded Stacks...";
+
+/* ./Sources/AppDelegate.m:69 */
+"Save Folded Stacks..." = "Save Folded Stacks...";
+
+/* ./Sources/AppDelegate.m:74, ./Sources/AppDelegate.m:77 */
+"Edit" = "Edit";
+
+/* ./Sources/AppDelegate.m:78 */
+"Cut" = "Cut";
+
+/* ./Sources/AppDelegate.m:79 */
+"Copy" = "Copy";
+
+/* ./Sources/AppDelegate.m:80 */
+"Paste" = "Paste";
+
+/* ./Sources/AppDelegate.m:81 */
+"Select All" = "Select All";
+
+/* ./Sources/AppDelegate.m:86, ./Sources/AppDelegate.m:89 */
+"Window" = "Window";
+
+/* ./Sources/AppDelegate.m:90 */
+"Minimize" = "Minimize";
+
+/* ./Sources/AppDelegate.m:93 */
+"Zoom" = "Zoom";
+
+/* ./Sources/AppDelegate.m:96 */
+"Close" = "Close";
+
+/* ./Sources/AppDelegate.m:100 */
+"Bring All to Front" = "Bring All to Front";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:108 */
+"Record a Profile" = "Record a Profile";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:117 */
+"Watch a running program" = "Watch a running program";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:123 */
+"Start a program" = "Start a program";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:139, ./Sources/Controllers/PRMemoryWindowController.m:128 */
+"Search for a program by name or process id" = "Search for a program by name or process id";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:158, ./Sources/Controllers/PRMemoryWindowController.m:182 */
+"Program" = "Program";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:161, ./Sources/Controllers/PRMemoryWindowController.m:190, ./Sources/Controllers/PRMemoryWindowController.m:224 */
+"Memory" = "Memory";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:172 */
+"CPU %" = "CPU %";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:178, ./Sources/Controllers/PRObjectCensusController.m:106 */
+"Program:" = "Program:";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:191, ./Sources/Controllers/PRObjectCensusController.m:123 */
+"Choose..." = "Choose...";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:210 */
+"Settings" = "Settings";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:221 */
+"CPU time" = "CPU time";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:221 */
+"Heap memory" = "Heap memory";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:223 */
+"Measure:" = "Measure:";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:227 */
+"99 samples per second" = "99 samples per second";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:228 */
+"199 samples per second" = "199 samples per second";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:229 */
+"499 samples per second" = "499 samples per second";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:230 */
+"999 samples per second" = "999 samples per second";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:231 */
+"1999 samples per second" = "1999 samples per second";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:234 */
+"Sampling rate:" = "Sampling rate:";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:238 */
+"DWARF debug information" = "DWARF debug information";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:239 */
+"Frame pointers" = "Frame pointers";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:240 */
+"Processor branch records" = "Processor branch records";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:242 */
+"Call stacks from:" = "Call stacks from:";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:245, ./Sources/Controllers/PRProfilerWindowController.m:227 */
+"Memory held at the peak" = "Memory held at the peak";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:246, ./Sources/Controllers/PRProfilerWindowController.m:228 */
+"Memory never freed" = "Memory never freed";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:247, ./Sources/Controllers/PRProfilerWindowController.m:229 */
+"Number of allocations" = "Number of allocations";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:248, ./Sources/Controllers/PRProfilerWindowController.m:230 */
+"Short lived allocations" = "Short lived allocations";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:256 */
+"Stop by itself after" = "Stop by itself after";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:279, ./Sources/Controllers/PRProfilerWindowController.m:176 */
+"Record" = "Record";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:290 */
+"Cancel" = "Cancel";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:415 */
+"Records with %@." = "Records with %@.";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:491 */
+"CPU %% of %@" = "CPU %% of %@";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:517 */
+"%.0f MB" = "%.0f MB";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:529 */
+"Choose a Program to Profile" = "Choose a Program to Profile";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:590 */
+"The recording cannot be started" = "The recording cannot be started";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:603 */
+"Select the program to watch in the list." = "Select the program to watch in the list.";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:609 */
+"Choose the program to start." = "Choose the program to start.";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:614 */
+"%@ cannot be run." = "%@ cannot be run.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:206 */
+"Find a function" = "Find a function";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:220, ./Sources/Controllers/PRProfilerWindowController.m:652 */
+"All threads" = "All threads";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:239 */
+"No profile yet. Press Record to measure a program." = "No profile yet. Press Record to measure a program.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:303 */
+"Flame Graph" = "Flame Graph";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:309 */
+"Callers at the top" = "Callers at the top";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:317 */
+"Hot frames at the top" = "Hot frames at the top";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:326 */
+"Whole Profile" = "Whole Profile";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:334, ./Sources/Controllers/PRProfilerWindowController.m:796 */
+"Click a frame to zoom into it, right click to leave it again." = "Click a frame to zoom into it, right click to leave it again.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:377, ./Sources/Views/PRFlameGraphView.m:264 */
+"No profile loaded. Record one to see where the time goes." = "No profile loaded. Record one to see where the time goes.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:404 */
+"Top Down" = "Top Down";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:413 */
+"Bottom Up" = "Bottom Up";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:425 */
+"Functions" = "Functions";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:430, ./Sources/Controllers/PRMemoryWindowController.m:135 */
+"Add up by:" = "Add up by:";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:438, ./Sources/Views/PRCallTreeController.m:45 */
+"Function" = "Function";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:440, ./Sources/Views/PRCallTreeController.m:63 */
+"Binary" = "Binary";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:441 */
+"Thread" = "Thread";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:458 */
+"Summary" = "Summary";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:501 */
+"Recording %@ with %@..." = "Recording %@ with %@...";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:506 */
+"Recording for %.0f seconds. Use the program the way that makes it slow." = "Recording for %.0f seconds. Use the program the way that makes it slow.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:508 */
+"Recording. Use the program the way that makes it slow, then press Stop." = "Recording. Use the program the way that makes it slow, then press Stop.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:529 */
+"The profile could not be recorded" = "The profile could not be recorded";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:531 */
+"The profiling tool stopped without saying why." = "The profiling tool stopped without saying why.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:551 */
+"The recording failed." = "The recording failed.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:567 */
+"Reading the recording again..." = "Reading the recording again...";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:608 */
+"Heap in use" = "Heap in use";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:624 */
+"one call path" = "one call path";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:625 */
+"%lu call paths" = "%lu call paths";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:629 */
+"%@ - %@ on %@" = "%@ - %@ on %@";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:634 */
+"%@ - %@ allocation calls on %@" = "%@ - %@ allocation calls on %@";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:639 */
+"%@ - %@ of CPU time in %.0f samples on %@" = "%@ - %@ of CPU time in %.0f samples on %@";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:644 */
+"Point at a frame to see what it cost. Drag across the graph above to look at one stretch of the recording only." = "Point at a frame to see what it cost. Drag across the graph above to look at one stretch of the recording only.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:771 */
+"%@ matched" = "%@ matched";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:811 */
+"Showing %@%@" = "Showing %@%@";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:844 */
+"Showing the whole recording." = "Showing the whole recording.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:848 */
+"Showing %.2f s to %.2f s of the recording." = "Showing %.2f s to %.2f s of the recording.";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:859 */
+"Open Folded Stacks" = "Open Folded Stacks";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:884 */
+"Folded stacks read from\n%@\n" = "Folded stacks read from\n%@\n";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:908 */
+"Save Folded Stacks" = "Save Folded Stacks";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:918 */
+"Saved %@." = "Saved %@.";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:29 */
+"Objects in Use" = "Objects in Use";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:118 */
+"The program to start and watch" = "The program to start and watch";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:131 */
+"Watch" = "Watch";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:149 */
+"Mark This Moment" = "Mark This Moment";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:165 */
+"Find a class" = "Find a class";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:172 */
+"Start a program to see which of its classes grow." = "Start a program to see which of its classes grow.";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:197 */
+"Since the mark" = "Since the mark";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:201 */
+"Alive" = "Alive";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:205 */
+"Most at once" = "Most at once";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:209 */
+"Ever made" = "Ever made";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:213 */
+"Class" = "Class";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:233 */
+"Choose a program to watch" = "Choose a program to watch";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:247 */
+"Name a program to watch first." = "Name a program to watch first.";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:274 */
+"Watching %@ (process %d)" = "Watching %@ (process %d)";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:277 */
+"Waiting for the program to answer..." = "Waiting for the program to answer...";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:296 */
+"The program was stopped. The last count stays on screen." = "The program was stopped. The last count stays on screen.";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:311 */
+"The program cannot be watched" = "The program cannot be watched";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:313 */
+"The program did not say why." = "The program did not say why.";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:324 */
+"Counting from this moment. What keeps growing from here is what is not let go." = "Counting from this moment. What keeps growing from here is what is not let go.";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:350 */
+"Counting every second. Use the program the way that makes it grow, then mark a moment and watch what keeps climbing." = "Counting every second. Use the program the way that makes it grow, then mark a moment and watch what keeps climbing.";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:422 */
+"%ld objects alive, %ld more than %.0f seconds ago - %@ grew most, by %ld" = "%ld objects alive, %ld more than %.0f seconds ago - %@ grew most, by %ld";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:428 */
+"%ld objects alive, %ld since the mark - nothing is growing" = "%ld objects alive, %ld since the mark - nothing is growing";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:34 */
+"Memory in Use" = "Memory in Use";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:143 */
+"What it is used for" = "What it is used for";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:144 */
+"File or mapping" = "File or mapping";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:151 */
+"Choose a program to see where its memory sits." = "Choose a program to see where its memory sits.";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:208 */
+"In RAM" = "In RAM";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:212, ./Sources/Views/PRCallTreeController.m:55, ./Sources/Views/PRFlatTableController.m:49 */
+"Share" = "Share";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:216 */
+"Its own" = "Its own";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:220 */
+"In swap" = "In swap";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:228 */
+"What it is" = "What it is";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:325 */
+"%@ (%d) - %@ in RAM, %@ of it its own%@" = "%@ (%d) - %@ in RAM, %@ of it its own%@";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:330 */
+", %@ pushed out to swap" = ", %@ pushed out to swap";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:335 */
+"This system reports only the memory a program claimed, not how much of it is really in RAM." = "This system reports only the memory a program claimed, not how much of it is really in RAM.";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:339 */
+"\"Its own\" is what would be freed if the program ended; the rest is shared with other programs." = "\"Its own\" is what would be freed if the program ended; the rest is shared with other programs.";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:418 */
+"%@ - %lu mappings" = "%@ - %lu mappings";
+
+/* ./Sources/Views/PRCallTreeController.m:51, ./Sources/Views/PRFlatTableController.m:53 */
+"Inclusive" = "Inclusive";
+
+/* ./Sources/Views/PRCallTreeController.m:59, ./Sources/Views/PRFlatTableController.m:45 */
+"Self" = "Self";
+
+/* ./Sources/Views/PRLegendView.m:109 */
+"and %lu more" = "and %lu more";
+
+/* ./Sources/Views/PRTimelineView.m:123 */
+"No recording yet" = "No recording yet";
+
+/* ./Sources/Views/PRTimelineView.m:124 */
+"The recording was too short to show a curve" = "The recording was too short to show a curve";
+
+/* ./Sources/Views/PRFlameGraphView.m:329 */
+"Kernel and drivers" = "Kernel and drivers";
+
+/* ./Sources/Views/PRFlameGraphView.m:333 */
+"Code that could not be named" = "Code that could not be named";
+
+/* ./Sources/Views/PRFlameGraphView.m:337 */
+"Does not match the search" = "Does not match the search";
+
+/* ./Sources/Views/PRFlameGraphView.m:344 */
+"One colour per function - this recording names no binaries" = "One colour per function - this recording names no binaries";
+
+/* ./Sources/Views/PRFlameGraphView.m:366 */
+"%@ - %@ in total" = "%@ - %@ in total";
+
+/* ./Sources/Views/PRFlameGraphView.m:369 */
+"%@  -  %@ (%@) inclusive, %@ self  -  %@" = "%@  -  %@ (%@) inclusive, %@ self  -  %@";
+
+/* ./Sources/Views/PRFlameGraphView.m:442 */
+"Frame" = "Frame";
+
+/* ./Sources/Views/PRFlameGraphView.m:443 */
+"Zoom to This Frame" = "Zoom to This Frame";
+
+/* ./Sources/Views/PRFlameGraphView.m:446 */
+"Zoom Out" = "Zoom Out";
+
+/* ./Sources/Views/PRFlameGraphView.m:449 */
+"Show the Whole Profile" = "Show the Whole Profile";
+
+/* ./Sources/Views/PRFlameGraphView.m:453 */
+"Copy Function Name" = "Copy Function Name";
+
+/* ./Sources/Views/PRFlatTableController.m:57 */
+"Name" = "Name";
+
+/* ./Sources/Views/PRFlatTableController.m:61 */
+"Binary or source" = "Binary or source";
+

@@ -57,13 +57,13 @@
     NSString *library = [PRCensusClient libraryPath];
     if (![PRCensusClient isLibraryInstalled])
         return [self failWithMessage:
-                [NSString stringWithFormat:@"The counting library is not "
-                 @"installed at %@, so no program can be watched.", library]
+                [NSString stringWithFormat:NSLocalizedString(@"The counting library is not "
+                 @"installed at %@, so no program can be watched.", nil), library]
                                error:error];
 
     if (![[NSFileManager defaultManager] isExecutableFileAtPath:path])
         return [self failWithMessage:
-                [NSString stringWithFormat:@"%@ cannot be started.", path]
+                [NSString stringWithFormat:NSLocalizedString(@"%@ cannot be started.", nil), path]
                                error:error];
 
     _socketDirectory = [NSTemporaryDirectory() stringByAppendingPathComponent:
@@ -73,7 +73,7 @@
                                    withIntermediateDirectories:YES
                                                     attributes:nil
                                                          error:NULL])
-        return [self failWithMessage:@"No place to talk to the program."
+        return [self failWithMessage:NSLocalizedString(@"No place to talk to the program.", nil)
                                error:error];
 
     NSString *stem = [_socketDirectory stringByAppendingPathComponent:@"census"];
@@ -92,7 +92,7 @@
     } @catch (NSException *exception) {
         _task = nil;
         return [self failWithMessage:
-                [NSString stringWithFormat:@"%@ could not be started: %@",
+                [NSString stringWithFormat:NSLocalizedString(@"%@ could not be started: %@", nil),
                  [path lastPathComponent], [exception reason]] error:error];
     }
 
@@ -118,13 +118,13 @@
 
     if (_socketPath == nil ||
         [_socketPath length] >= sizeof(address.sun_path)) {
-        [self failWithMessage:@"No program is being watched." error:error];
+        [self failWithMessage:NSLocalizedString(@"No program is being watched.", nil) error:error];
         return nil;
     }
 
     fd = socket(AF_UNIX, SOCK_STREAM, 0);
     if (fd < 0) {
-        [self failWithMessage:@"No socket could be opened." error:error];
+        [self failWithMessage:NSLocalizedString(@"No socket could be opened.", nil) error:error];
         return nil;
     }
 
@@ -136,8 +136,8 @@
     if (connect(fd, (struct sockaddr *)&address, sizeof(address)) != 0) {
         close(fd);
         [self failWithMessage:
-         @"The program does not answer. It may not have started yet, or it "
-         @"is not an Objective-C program." error:error];
+         NSLocalizedString(@"The program does not answer. It may not have started yet, or it "
+         @"is not an Objective-C program.", nil) error:error];
         return nil;
     }
 
@@ -150,7 +150,7 @@
     const char *request = [command UTF8String];
     if (write(fd, request, strlen(request)) < 0) {
         close(fd);
-        [self failWithMessage:@"The program stopped listening." error:error];
+        [self failWithMessage:NSLocalizedString(@"The program stopped listening.", nil) error:error];
         return nil;
     }
 
@@ -180,7 +180,7 @@
     NSString *answer = [[NSString alloc] initWithData:data
                                              encoding:NSUTF8StringEncoding];
     if (answer == nil) {
-        [self failWithMessage:@"The program's answer could not be read."
+        [self failWithMessage:NSLocalizedString(@"The program's answer could not be read.", nil)
                         error:error];
         return nil;
     }
@@ -190,7 +190,7 @@
 - (PRCensusSnapshot *)takeSnapshotWithError:(NSError **)error
 {
     if (![self isRunning]) {
-        [self failWithMessage:@"The program has ended." error:error];
+        [self failWithMessage:NSLocalizedString(@"The program has ended.", nil) error:error];
         return nil;
     }
 

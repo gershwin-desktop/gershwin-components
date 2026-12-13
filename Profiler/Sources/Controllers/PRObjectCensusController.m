@@ -26,7 +26,7 @@ static const CGFloat kRowHeight = 22.0;
                                              NSResizableWindowMask)
                                     backing:NSBackingStoreBuffered
                                       defer:NO];
-    [window setTitle:@"Objects in Use"];
+    [window setTitle:NSLocalizedString(@"Objects in Use", nil)];
     [window setMinSize:NSMakeSize(560, 400)];
 
     self = [super initWithWindow:window];
@@ -103,7 +103,7 @@ static const CGFloat kRowHeight = 22.0;
     CGFloat y = kWindowHeight - METRICS_CONTENT_TOP_MARGIN - kRowHeight;
 
     NSTextField *programLabel =
-        [self rowLabelWithString:@"Program:" at:NSMakePoint(margin, y)];
+        [self rowLabelWithString:NSLocalizedString(@"Program:", nil) at:NSMakePoint(margin, y)];
     [programLabel setAutoresizingMask:NSViewMinYMargin];
     [content addSubview:programLabel];
 
@@ -115,12 +115,12 @@ static const CGFloat kRowHeight = 22.0;
                                 METRICS_SPACE_8 - fieldX,
                                 kRowHeight)];
     [[_programField cell] setPlaceholderString:
-     @"The program to start and watch"];
+     NSLocalizedString(@"The program to start and watch", nil)];
     [_programField setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     [content addSubview:_programField];
 
     CGFloat buttonX = kWindowWidth - margin - buttonsWidth;
-    NSButton *choose = [self buttonWithTitle:@"Choose..."
+    NSButton *choose = [self buttonWithTitle:NSLocalizedString(@"Choose...", nil)
                                       action:@selector(chooseProgram:)
                                        frame:NSMakeRect(buttonX, y, 90,
                                                         METRICS_BUTTON_HEIGHT)];
@@ -128,7 +128,7 @@ static const CGFloat kRowHeight = 22.0;
     [content addSubview:choose];
 
     buttonX += 90 + METRICS_BUTTON_HORIZ_INTERSPACE;
-    _startButton = [self buttonWithTitle:@"Watch"
+    _startButton = [self buttonWithTitle:NSLocalizedString(@"Watch", nil)
                                   action:@selector(startWatching:)
                                    frame:NSMakeRect(buttonX, y, 90,
                                                     METRICS_BUTTON_HEIGHT)];
@@ -136,7 +136,7 @@ static const CGFloat kRowHeight = 22.0;
     [content addSubview:_startButton];
 
     buttonX += 90 + METRICS_BUTTON_HORIZ_INTERSPACE;
-    _stopButton = [self buttonWithTitle:@"Stop"
+    _stopButton = [self buttonWithTitle:NSLocalizedString(@"Stop", nil)
                                  action:@selector(stopWatching:)
                                   frame:NSMakeRect(buttonX, y, 90,
                                                    METRICS_BUTTON_HEIGHT)];
@@ -146,7 +146,7 @@ static const CGFloat kRowHeight = 22.0;
 
     /* What the numbers are measured against, and what stands out. */
     y -= METRICS_SPACE_8 + kRowHeight;
-    _markButton = [self buttonWithTitle:@"Mark This Moment"
+    _markButton = [self buttonWithTitle:NSLocalizedString(@"Mark This Moment", nil)
                                  action:@selector(markMoment:)
                                   frame:NSMakeRect(margin, y, 160,
                                                    METRICS_BUTTON_HEIGHT)];
@@ -162,14 +162,14 @@ static const CGFloat kRowHeight = 22.0;
     [_searchField setAction:@selector(searchChanged:)];
     [[_searchField cell] setSendsWholeSearchString:NO];
     [[_searchField cell] setSendsSearchStringImmediately:YES];
-    [[_searchField cell] setPlaceholderString:@"Find a class"];
+    [[_searchField cell] setPlaceholderString:NSLocalizedString(@"Find a class", nil)];
     [_searchField setDelegate:self];
     [_searchField setAutoresizingMask:NSViewMinXMargin | NSViewMinYMargin];
     [content addSubview:_searchField];
 
     y -= METRICS_SPACE_8 + 18;
     _summaryLabel = [self labelWithString:
-                     @"Start a program to see which of its classes grow."
+                     NSLocalizedString(@"Start a program to see which of its classes grow.", nil)
                                     frame:NSMakeRect(margin, y, width, 18)];
     [_summaryLabel setFont:METRICS_FONT_SYSTEM_BOLD_13];
     [_summaryLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
@@ -194,23 +194,23 @@ static const CGFloat kRowHeight = 22.0;
 
     _table = [[NSTableView alloc] initWithFrame:[[scroll contentView] bounds]];
     [_table addTableColumn:[self columnWithIdentifier:@"change"
-                                                title:@"Since the mark"
+                                                title:NSLocalizedString(@"Since the mark", nil)
                                                 width:110
                                               aligned:NSRightTextAlignment]];
     [_table addTableColumn:[self columnWithIdentifier:@"live"
-                                                title:@"Alive"
+                                                title:NSLocalizedString(@"Alive", nil)
                                                 width:80
                                               aligned:NSRightTextAlignment]];
     [_table addTableColumn:[self columnWithIdentifier:@"peak"
-                                                title:@"Most at once"
+                                                title:NSLocalizedString(@"Most at once", nil)
                                                 width:100
                                               aligned:NSRightTextAlignment]];
     [_table addTableColumn:[self columnWithIdentifier:@"total"
-                                                title:@"Ever made"
+                                                title:NSLocalizedString(@"Ever made", nil)
                                                 width:100
                                               aligned:NSRightTextAlignment]];
     [_table addTableColumn:[self columnWithIdentifier:@"className"
-                                                title:@"Class"
+                                                title:NSLocalizedString(@"Class", nil)
                                                 width:240
                                               aligned:NSLeftTextAlignment]];
     [_table setDataSource:self];
@@ -230,7 +230,7 @@ static const CGFloat kRowHeight = 22.0;
     [panel setCanChooseFiles:YES];
     [panel setCanChooseDirectories:NO];
     [panel setAllowsMultipleSelection:NO];
-    [panel setTitle:@"Choose a program to watch"];
+    [panel setTitle:NSLocalizedString(@"Choose a program to watch", nil)];
 
     if ([panel runModal] != NSOKButton || [[panel URLs] count] == 0)
         return;
@@ -244,7 +244,7 @@ static const CGFloat kRowHeight = 22.0;
                          stringByTrimmingCharactersInSet:
                          [NSCharacterSet whitespaceCharacterSet]];
     if ([program length] == 0) {
-        [_statusLabel setStringValue:@"Name a program to watch first."];
+        [_statusLabel setStringValue:NSLocalizedString(@"Name a program to watch first.", nil)];
         return;
     }
 
@@ -271,10 +271,10 @@ static const CGFloat kRowHeight = 22.0;
     [_stopButton setEnabled:YES];
     [_markButton setEnabled:YES];
     [_summaryLabel setStringValue:[NSString stringWithFormat:
-                                   @"Watching %@ (process %d)",
+                                   NSLocalizedString(@"Watching %@ (process %d)", nil),
                                    [program lastPathComponent],
                                    [_client processIdentifier]]];
-    [_statusLabel setStringValue:@"Waiting for the program to answer..."];
+    [_statusLabel setStringValue:NSLocalizedString(@"Waiting for the program to answer...", nil)];
 
     _timer = [NSTimer scheduledTimerWithTimeInterval:1.0
                                               target:self
@@ -293,8 +293,8 @@ static const CGFloat kRowHeight = 22.0;
 
     [_startButton setEnabled:YES];
     [_stopButton setEnabled:NO];
-    [_statusLabel setStringValue:@"The program was stopped. The last count "
-                                 @"stays on screen."];
+    [_statusLabel setStringValue:NSLocalizedString(@"The program was stopped. The last count "
+                                 @"stays on screen.", nil)];
 }
 
 - (void)stopEverything
@@ -308,9 +308,9 @@ static const CGFloat kRowHeight = 22.0;
 - (void)showError:(NSError *)error
 {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"The program cannot be watched"];
+    [alert setMessageText:NSLocalizedString(@"The program cannot be watched", nil)];
     [alert setInformativeText:error ? [error localizedDescription] :
-     @"The program did not say why."];
+     NSLocalizedString(@"The program did not say why.", nil)];
     [alert addButtonWithTitle:@"OK"];
     [alert runModal];
 }
@@ -321,8 +321,8 @@ static const CGFloat kRowHeight = 22.0;
     if (_current == nil)
         return;
     _baseline = _current;
-    [_statusLabel setStringValue:@"Counting from this moment. What keeps "
-                                 @"growing from here is what is not let go."];
+    [_statusLabel setStringValue:NSLocalizedString(@"Counting from this moment. What keeps "
+                                 @"growing from here is what is not let go.", nil)];
     [self rebuildRows];
 }
 
@@ -332,7 +332,7 @@ static const CGFloat kRowHeight = 22.0;
 
     if (![_client isRunning]) {
         [self stopWatching:nil];
-        [_statusLabel setStringValue:@"The program has ended."];
+        [_statusLabel setStringValue:NSLocalizedString(@"The program has ended.", nil)];
         return;
     }
 
@@ -347,8 +347,8 @@ static const CGFloat kRowHeight = 22.0;
     if (_baseline == nil) {
         _baseline = snapshot;
         [_statusLabel setStringValue:
-         @"Counting every second. Use the program the way that makes it grow, "
-         @"then mark a moment and watch what keeps climbing."];
+         NSLocalizedString(@"Counting every second. Use the program the way that makes it grow, "
+         @"then mark a moment and watch what keeps climbing.", nil)];
     }
     [self rebuildRows];
 }
@@ -419,14 +419,14 @@ static const CGFloat kRowHeight = 22.0;
     NSString *headline;
     if (worst != nil && [worst change] > 0)
         headline = [NSString stringWithFormat:
-                    @"%ld objects alive, %ld more than %.0f seconds ago - "
-                    @"%@ grew most, by %ld",
+                    NSLocalizedString(@"%ld objects alive, %ld more than %.0f seconds ago - "
+                    @"%@ grew most, by %ld", nil),
                     (long)alive, (long)grown, since, [worst className],
                     (long)[worst change]];
     else
         headline = [NSString stringWithFormat:
-                    @"%ld objects alive, %ld since the mark - nothing is "
-                    @"growing", (long)alive, (long)grown];
+                    NSLocalizedString(@"%ld objects alive, %ld since the mark - nothing is "
+                    @"growing", nil), (long)alive, (long)grown];
     [_summaryLabel setStringValue:headline];
 }
 
