@@ -13,6 +13,7 @@
     NSMutableArray *_extras;
     NSMutableDictionary *_enabledMap;
     NSTableView *_tableView;
+    NSButton *_blinkCheckbox;
 }
 
 - (NSView *)createMainView;
