@@ -11,6 +11,25 @@
 
 #import "BSDBackend.h"
 #import <AppKit/AppKit.h>
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#include <unistd.h>
+
+/* NextBSD configures interfaces with its own IPConfiguration (ipconfigd),
+   which keeps every interface it sees administratively up: whether an
+   interface is "on" is its configuration method there, not the UP flag. */
+static BOOL BSDBackendUsesIPConfiguration(void)
+{
+    static int answer = -1;
+    if (answer < 0) {
+        char ostype[64] = {0};
+        size_t len = sizeof(ostype) - 1;
+        answer = (sysctlbyname("kern.ostype", ostype, &len, NULL, 0) == 0
+                  && strcmp(ostype, "NextBSD") == 0
+                  && access("/usr/sbin/ipconfig", X_OK) == 0) ? 1 : 0;
+    }
+    return answer == 1;
+}
 
 /* Known Ethernet driver prefixes on FreeBSD */
 static NSArray *ethernetPrefixes(void)
@@ -631,9 +650,24 @@ static NSArray *ethernetPrefixes(void)
     }
 
     NetworkConnectionState state = [self parseInterfaceState:output];
+    BOOL enabled = (state != NetworkConnectionStateUnavailable);
+    if (enabled && ifType != NetworkInterfaceTypeLoopback
+        && BSDBackendUsesIPConfiguration()) {
+        /* Turned off through ipconfigd (no IPv4 or IPv6 method): the
+           summary then has no ConfigMethod at all. */
+        NSString *summary = nil;
+        if ([self runCommandWithStatus:@"/usr/sbin/ipconfig"
+                             arguments:@[@"getsummary", ifaceName]
+                                output:&summary] == 0
+            && summary
+            && [summary rangeOfString:@"ConfigMethod"].location == NSNotFound) {
+            enabled = NO;
+            state = NetworkConnectionStateDisconnected;
+        }
+    }
     [iface setState:state];
     [iface setIsActive:(state == NetworkConnectionStateConnected)];
-    [iface setIsEnabled:(state != NetworkConnectionStateUnavailable)];
+    [iface setIsEnabled:enabled];
 
     [iface setHardwareAddress:[self parseHardwareAddress:output]];
     [iface setIpv4Config:[self parseIPv4Config:output]];

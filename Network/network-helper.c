@@ -59,6 +59,9 @@ static char dhclient_path[256] = {0};
 static char wpa_supplicant_path[256] = {0};
 static char sysctl_path[256] = {0};
 static int is_freebsd = 0;
+/* NextBSD: its own IPConfiguration (ipconfigd) configures the interfaces
+ * and brings any interface it manages back up; dhclient is not used. */
+static int is_nextbsd = 0;
 
 /* Forward declarations */
 static int run_command(char *const args[], char *error_buf, size_t error_buf_size);
@@ -146,6 +149,10 @@ static void detect_os(void) {
         char ostype[64] = {0};
         size_t len = sizeof(ostype) - 1;
         if (sysctlbyname("kern.ostype", ostype, &len, NULL, 0) == 0) {
+            if (strcmp(ostype, "NextBSD") == 0 &&
+                access("/usr/sbin/ipconfig", X_OK) == 0) {
+                is_nextbsd = 1;
+            }
             if (strcmp(ostype, "FreeBSD") == 0 ||
                 strcmp(ostype, "DragonFly") == 0) {
                 is_freebsd = 1;
@@ -1242,6 +1249,20 @@ static int bsd_wlan_disconnect(void) {
     return 0;
 }
 
+/* Tell NextBSD's ipconfigd how to configure an interface: "DHCP" (which
+ * also starts DHCP over, a renew), "NONE", "AUTOMATIC-V6" or "NONE-V6".
+ * ipconfigd keeps every interface it sees administratively up, even one
+ * set to NONE, so "off" on NextBSD means "no addresses": NONE and NONE-V6. */
+static int nextbsd_ipconfig_set(const char *device, const char *method) {
+    char error[MAX_OUTPUT] = {0};
+    char *args[] = {"/usr/sbin/ipconfig", "set", (char *)device, (char *)method, NULL};
+    int ret = run_command(args, error, sizeof(error));
+    if (ret != 0) {
+        fprintf(stderr, "ipconfig set %s %s failed: %s\n", device, method, error);
+    }
+    return ret;
+}
+
 /* Enable an interface on FreeBSD */
 static int bsd_interface_enable(const char *device) {
     if (!find_ifconfig()) {
@@ -1258,7 +1279,13 @@ static int bsd_interface_enable(const char *device) {
     }
 
     /* If DHCP, request a lease */
-    if (find_dhclient()) {
+    if (is_nextbsd) {
+        int r = nextbsd_ipconfig_set(device, "DHCP");
+        if (r == 0) {
+            r = nextbsd_ipconfig_set(device, "AUTOMATIC-V6");
+        }
+        return r;
+    } else if (find_dhclient()) {
         char *dhcp_args[] = {dhclient_path, (char *)device, NULL};
         run_command(dhcp_args, error, sizeof(error));
     } else if (find_dhcpcd()) {
@@ -1276,7 +1303,16 @@ static int bsd_interface_disable(const char *device) {
         return 1;
     }
 
-    /* Kill dhclient for this interface */
+    /* On NextBSD, ipconfigd would bring a downed interface straight back
+     * up: take its addresses away instead.  Elsewhere, kill dhclient for
+     * this interface and bring it down. */
+    if (is_nextbsd) {
+        int r = nextbsd_ipconfig_set(device, "NONE");
+        if (r == 0) {
+            r = nextbsd_ipconfig_set(device, "NONE-V6");
+        }
+        return r;
+    }
     stop_dhclient(device);
 
     char error[MAX_OUTPUT] = {0};
@@ -1290,6 +1326,9 @@ static int bsd_interface_disable(const char *device) {
 
 /* DHCP renew on FreeBSD using dhclient */
 static int bsd_dhcp_renew(const char *interface) {
+    if (is_nextbsd) {
+        return nextbsd_ipconfig_set(interface, "DHCP");
+    }
     if (find_dhclient()) {
         /* Kill existing dhclient */
         stop_dhclient(interface);
@@ -1309,6 +1348,9 @@ static int bsd_dhcp_renew(const char *interface) {
 
 /* DHCP release on FreeBSD */
 static int bsd_dhcp_release(const char *interface) {
+    if (is_nextbsd) {
+        return nextbsd_ipconfig_set(interface, "NONE");
+    }
     if (find_dhclient()) {
         stop_dhclient(interface);
         return 0;
