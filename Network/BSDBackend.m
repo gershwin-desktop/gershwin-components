@@ -326,11 +326,9 @@ static NSArray *ethernetPrefixes(void)
     }
 }
 
-/* Through sudo -A, which may ask for the password: only for what changes
- * the system or needs root to be asked (a WLAN scan, wpa_cli).  Reading
- * interfaces, routes and sysctl values needs no root and goes through
- * runCommandWithStatus:, or the menu bar's WLAN item, which reads them
- * every few seconds, asks for the password again and again. */
+/* Through sudo -A, which may ask for the password: only for what needs
+ * root (changes, a WLAN scan, wpa_cli).  Plain reads use
+ * runCommandWithStatus:. */
 - (int)runPrivilegedCommand:(NSString *)path arguments:(NSArray *)args output:(NSString **)output
 {
     NSTask *task = [[NSTask alloc] init];
@@ -897,8 +895,14 @@ static NSArray *ethernetPrefixes(void)
        root first:
        - no rc.d world (NextBSD's launchd, a Live system: no
          /etc/defaults/rc.conf), where the helper skips it anyway;
-       - once per NIC for the life of the process;
-       - not when rc.conf already configures the NIC. */
+       - once per NIC for the life of the process.  The NIC is marked
+         before the helper runs, on purpose: a cancelled password dialog
+         or a failed setup-nic is not retried, so the dialog does not come
+         back every 5 s (in Menu, for the whole session);
+       - not when rc.conf already configures the NIC, by the rule the
+         helper uses too (rc_conf_sets() in network-helper.c).  Such a NIC
+         is no longer brought up from here (pccard_ether start); devd and
+         rc do that at boot and on hotplug. */
     if (![[NSFileManager defaultManager] fileExistsAtPath:@"/etc/defaults/rc.conf"]) {
         return YES;
     }
