@@ -1391,8 +1391,17 @@
 	}
 	pclose(fp);
 #elif defined(__FreeBSD__)
-	FILE *fp = popen("kldstat 2>/dev/null", "r");
-	if (!fp) fp = popen("/sbin/kldstat 2>/dev/null", "r");
+	/* NextBSD compiles as FreeBSD but loads kexts and has no kldstat;
+	 * kextstat lists them in the same columns. */
+	FILE *fp;
+	if (access("/bin/nextbsd-version", F_OK) == 0) {
+		fp = popen("/usr/sbin/kextstat 2>/dev/null", "r");
+	} else {
+		fp = popen("kldstat 2>/dev/null", "r");
+		if (!fp) {
+			fp = popen("/sbin/kldstat 2>/dev/null", "r");
+		}
+	}
 	if (!fp) return a;
 
 	char line[4096];
