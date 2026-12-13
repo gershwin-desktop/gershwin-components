@@ -1269,6 +1269,10 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 - (void)showDiscoveryStatusForHostname:(NSString *)hostname
 {
     GSServiceDiscoveryManager *mgr = [self ensureServiceDiscoveryManager];
+    /* The name may already carry the domain; it was shown as name.local.local. */
+    if ([[hostname lowercaseString] hasSuffix:@".local"]) {
+        hostname = [hostname substringToIndex:[hostname length] - 6];
+    }
     if (mgr != nil && [mgr isAvailable]) {
         if ([hostname length] > 0) {
             [mdnsStatusLabel setStringValue:[NSString stringWithFormat:
