@@ -2,7 +2,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuItemsFolder t_AboutComputerInfo
+TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuItemsFolder t_AboutComputerInfo t_BluetoothMenuState
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -102,6 +102,18 @@ t_MenuQuitPolicy_TOOL_LIBS += -lgnustep-gui
 t_AboutComputerInfo_OBJC_FILES = t_AboutComputerInfo.m ../../AboutComputerInfo.m
 t_AboutComputerInfo_TOOL_LIBS += -lX11
 ../../AboutComputerInfo.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+
+# What the Bluetooth extra shows for a reading of the stack, and how it
+# reads it.  The device model comes from the Bluetooth pane's sources (MRC,
+# as in libBluetoothBackend), so the test needs nothing installed.
+t_BluetoothMenuState_OBJC_FILES = t_BluetoothMenuState.m \
+	../../MenuExtras/BluetoothExtra/BluetoothMenuState.m \
+	../../MenuExtras/BluetoothExtra/BluetoothMenuRefresher.m \
+	../../../Bluetooth/BluetoothModels.m
+t_BluetoothMenuState_OBJCFLAGS += -I../../MenuExtras/BluetoothExtra -I../../../Bluetooth
+t_BluetoothMenuState_TOOL_LIBS += -ldispatch
+../../MenuExtras/BluetoothExtra/BluetoothMenuState.m_FILE_FLAGS += $(ARCFLAGS)
+../../MenuExtras/BluetoothExtra/BluetoothMenuRefresher.m_FILE_FLAGS += $(ARCFLAGS)
 
 # Reading the Menu Items folder of the system menu.
 t_MenuItemsFolder_OBJC_FILES = t_MenuItemsFolder.m ../../MenuItemsFolder.m

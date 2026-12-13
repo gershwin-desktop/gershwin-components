@@ -73,6 +73,10 @@
    address when the device has no name, so it is not shown twice; then
    the battery level, when the device reports one. */
 - (NSString *)listTitle;
+/* The menu extra's text: the display name and the battery level, when
+   the device reports one. The address is left out; a menu names only the
+   devices that are connected, so it rarely has two of the same name. */
+- (NSString *)menuTitle;
 
 @end
 

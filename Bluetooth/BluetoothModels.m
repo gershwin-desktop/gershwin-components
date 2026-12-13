@@ -71,15 +71,24 @@
     return address;
 }
 
-- (NSString *)listTitle
+- (NSString *)titleWithBattery:(NSString *)title
 {
-    NSString *title = [name length] == 0
-        ? address
-        : [NSString stringWithFormat:@"%@ (%@)", [self displayName], address];
     if (batteryPercent < 0) {
         return title;
     }
     return [NSString stringWithFormat:@"%@, battery %ld%%", title, (long)batteryPercent];
+}
+
+- (NSString *)listTitle
+{
+    return [self titleWithBattery:[name length] == 0
+        ? address
+        : [NSString stringWithFormat:@"%@ (%@)", [self displayName], address]];
+}
+
+- (NSString *)menuTitle
+{
+    return [self titleWithBattery:[self displayName]];
 }
 
 - (NSString *)description

@@ -13,7 +13,7 @@ to the SYSTEM domain unless noted.
 - Build one component: `cd <dir> && gmake`
 - Install all: `sudo gmake install` — installs `Libraries` and the
   `PackageManager` framework first, then builds the **library consumers**
-  (`AppGarden Build Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
+  (`AppGarden Bluetooth Build Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
   `gmake` alone skips because they link the shared libs. So a changed
   component only compiles during `install` if it links a backend from
   `Libraries/` or the `PackageManager` framework.
@@ -30,6 +30,9 @@ to the SYSTEM domain unless noted.
 - Flat: each top-level dir is a component (app, pref pane, bundle, or tool).
 - `Libraries/` holds shared backends (`SoundBackend`, `NetworkBackend`) that
   `Menu`, `Network`, `Sound`, `Whisper` link against.
+- `Libraries/BluetoothBackend/` packages the Bluetooth pane's backends
+  (sources stay in `Bluetooth/`) as libBluetoothBackend, linked by the pane
+  and by Menu's Bluetooth extra.
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon

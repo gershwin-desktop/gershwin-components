@@ -173,7 +173,10 @@ MENU_ICONS = \
 	media-pause \
 	media-stop \
 	media-next \
-	media-previous
+	media-previous \
+	bluetooth \
+	bluetooth-off \
+	bluetooth-connected
 ICON_OUT_DIR = obj/Icons
 ICON_TIFFS = $(foreach i,$(MENU_ICONS),$(ICON_OUT_DIR)/$(i).tiff)
 Menu_RESOURCE_FILES = Menu.png $(ICON_TIFFS)
@@ -254,9 +257,9 @@ HAVE_LIBDBUS := $(shell CC="$(CC)" sh has-libdbus.sh "$(DBUS_CFLAGS) $(DBUS_LIBS
 
 # Every menu extra that Menu builds, and the bundle each one leaves behind,
 # in one place so that the two lists cannot disagree about what there is.
-MENU_EXTRA_DIRS = ClockExtra BatteryExtra CPUExtra RAMExtra WLANExtra SoundExtra BrightnessExtra BuildMonitorExtra KeyboardExtra
+MENU_EXTRA_DIRS = ClockExtra BatteryExtra CPUExtra RAMExtra WLANExtra SoundExtra BrightnessExtra BuildMonitorExtra KeyboardExtra BluetoothExtra
 MENU_EXTRA_BUNDLES = ClockExtra/Clock BatteryExtra/Battery CPUExtra/CPU RAMExtra/RAM \
-	WLANExtra/WLAN SoundExtra/Sound BrightnessExtra/Brightness BuildMonitorExtra/BuildMonitor KeyboardExtra/Keyboard
+	WLANExtra/WLAN SoundExtra/Sound BrightnessExtra/Brightness BuildMonitorExtra/BuildMonitor KeyboardExtra/Keyboard BluetoothExtra/Bluetooth
 ifeq ($(HAVE_LIBDBUS),yes)
 MENU_EXTRA_DIRS += MediaExtra NotificationsExtra
 MENU_EXTRA_BUNDLES += MediaExtra/Media NotificationsExtra/Notifications

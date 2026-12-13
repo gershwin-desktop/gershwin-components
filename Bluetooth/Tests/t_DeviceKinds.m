@@ -67,6 +67,22 @@ int main(void)
     }
     END_SET("list title")
 
+    START_SET("menu title")
+    {
+        BluetoothDevice *d = [[[BluetoothDevice alloc] init] autorelease];
+        [d setAddress:@"10:CE:02:6F:A6:8A"];
+        [d setName:@"AirPods"];
+        PASS_EQUAL([d menuTitle], @"AirPods", "a named device shows only its name");
+        [d setBatteryPercent:80];
+        PASS_EQUAL([d menuTitle], @"AirPods, battery 80%", "then the battery level");
+        [d setNameTruncated:YES];
+        PASS_EQUAL([d menuTitle], @"AirPods..., battery 80%", "a cut name says so");
+        [d setName:nil];
+        [d setBatteryPercent:-1];
+        PASS_EQUAL([d menuTitle], @"10:CE:02:6F:A6:8A", "an unnamed device shows its address");
+    }
+    END_SET("menu title")
+
     [arp release];
     return 0;
 }
