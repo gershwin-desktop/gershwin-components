@@ -159,9 +159,9 @@ static NSColor *gridColor(void)
     [_bottomBar setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [content addSubview:_bottomBar];
 
-    _addButton = PLMakeBarButton(@"plus", self, @selector(newAlbum:), @"New album");
-    _infoButton = PLMakeBarButton(@"info", self, @selector(toggleInfo:), @"Show or hide the Info panel");
-    _slideshowButton = PLMakeBarButton(@"slideshow", self, @selector(startSlideshow:), @"Play a slideshow");
+    _addButton = PLMakeBarButton(@"plus", self, @selector(newAlbum:), NSLocalizedString(@"New album", nil));
+    _infoButton = PLMakeBarButton(@"info", self, @selector(toggleInfo:), NSLocalizedString(@"Show or hide the Info panel", nil));
+    _slideshowButton = PLMakeBarButton(@"slideshow", self, @selector(startSlideshow:), NSLocalizedString(@"Play a slideshow", nil));
     PLPlaceInBar(@[_addButton, _infoButton, _slideshowButton], _bottomBar, METRICS_SPACE_8);
 
     CGFloat side = METRICS_BEVEL_ICON_SIDE;
@@ -182,7 +182,7 @@ static NSColor *gridColor(void)
     [_sizeSlider setContinuous:YES];
     [_sizeSlider setTarget:self];
     [_sizeSlider setAction:@selector(sizeChanged:)];
-    [_sizeSlider setToolTip:@"Size of the photos"];
+    [_sizeSlider setToolTip:NSLocalizedString(@"Size of the photos", nil)];
     [_sizeSlider setAutoresizingMask:NSViewMinXMargin];
     right -= METRICS_BAR_SLIDER_WIDTH + METRICS_SPACE_8;
     _smallIcon = [[NSImageView alloc] initWithFrame:NSMakeRect(right - side, y, side, side)];
@@ -241,7 +241,7 @@ static NSColor *gridColor(void)
 {
     _eventBar = [[PLBarView alloc] initWithFrame:NSMakeRect(0, 0, 400, PLBarHeight)];
     _eventBar.hairlineAtTop = NO;
-    _eventBackButton = PLMakeBarButton(@"back", self, @selector(closeEvent:), @"Back to all events");
+    _eventBackButton = PLMakeBarButton(@"back", self, @selector(closeEvent:), NSLocalizedString(@"Back to all events", nil));
     PLPlaceInBar(@[_eventBackButton], _eventBar, METRICS_SPACE_8);
     _eventTitleLabel = PLMakeLabel(@"", METRICS_FONT_SYSTEM_BOLD_13);
     [[_eventTitleLabel cell] setLineBreakMode:NSLineBreakByTruncatingTail];
@@ -273,19 +273,19 @@ static NSColor *gridColor(void)
 
 - (NSMenu *)gridMenu
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Photos"];
-    [menu addItemWithTitle:@"Get Info" action:@selector(toggleInfo:) keyEquivalent:@""];
-    [menu addItemWithTitle:@"Edit" action:@selector(editPhoto:) keyEquivalent:@""];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Photos", nil)];
+    [menu addItemWithTitle:NSLocalizedString(@"Get Info", nil) action:@selector(toggleInfo:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Edit", nil) action:@selector(editPhoto:) keyEquivalent:@""];
     [menu addItem:[NSMenuItem separatorItem]];
-    [menu addItemWithTitle:@"Rotate Left" action:@selector(rotateLeft:) keyEquivalent:@""];
-    [menu addItemWithTitle:@"Rotate Right" action:@selector(rotateRight:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Rotate Left", nil) action:@selector(rotateLeft:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Rotate Right", nil) action:@selector(rotateRight:) keyEquivalent:@""];
     [menu addItem:[NSMenuItem separatorItem]];
-    [menu addItemWithTitle:@"New Album from Selection" action:@selector(newAlbumFromSelection:) keyEquivalent:@""];
-    [menu addItemWithTitle:@"Make Key Photo" action:@selector(makeKeyPhoto:) keyEquivalent:@""];
-    [menu addItemWithTitle:@"Export..." action:@selector(exportPhotos:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"New Album from Selection", nil) action:@selector(newAlbumFromSelection:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Make Key Photo", nil) action:@selector(makeKeyPhoto:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Export...", nil) action:@selector(exportPhotos:) keyEquivalent:@""];
     [menu addItem:[NSMenuItem separatorItem]];
-    [menu addItemWithTitle:@"Put Back" action:@selector(putBack:) keyEquivalent:@""];
-    [menu addItemWithTitle:@"Move to Trash" action:@selector(delete:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Put Back", nil) action:@selector(putBack:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Move to Trash", nil) action:@selector(delete:) keyEquivalent:@""];
     return menu;
 }
 
@@ -926,8 +926,10 @@ static BOOL textHas(NSString *text, NSString *word)
     if ([failed count] > 0 || ([photos count] == 0 && skipped > 0)) {
         NSMutableArray *lines = [NSMutableArray array];
         if (skipped > 0) {
-            [lines addObject:[NSString stringWithFormat:@"%@ already in the library %@ left out.",
-                              PLPhotoCount(skipped), skipped == 1 ? @"was" : @"were"]];
+            [lines addObject:[NSString stringWithFormat:skipped == 1
+                                  ? NSLocalizedString(@"%@ already in the library was left out.", nil)
+                                  : NSLocalizedString(@"%@ already in the library were left out.", nil),
+                              PLPhotoCount(skipped)]];
         }
         if ([failed count] > 0) {
             NSArray *names = [failed count] > 8 ? [failed subarrayWithRange:NSMakeRange(0, 8)] : failed;
@@ -935,11 +937,13 @@ static BOOL textHas(NSString *text, NSString *word)
             for (NSString *f in names) {
                 [shortNames addObject:[f lastPathComponent]];
             }
-            [lines addObject:[NSString stringWithFormat:@"%lu %@ could not be read: %@%@",
-                              (unsigned long)[failed count], [failed count] == 1 ? @"file" : @"files",
+            [lines addObject:[NSString stringWithFormat:[failed count] == 1
+                                  ? NSLocalizedString(@"%lu file could not be read: %@%@", nil)
+                                  : NSLocalizedString(@"%lu files could not be read: %@%@", nil),
+                              (unsigned long)[failed count],
                               [shortNames componentsJoinedByString:@", "], [failed count] > 8 ? @", ..." : @""]];
         }
-        NSRunAlertPanel([photos count] > 0 ? @"Some files were not imported" : @"Nothing was imported",
+        NSRunAlertPanel([photos count] > 0 ? NSLocalizedString(@"Some files were not imported", nil) : NSLocalizedString(@"Nothing was imported", nil),
                         @"%@", @"OK", nil, nil, [lines componentsJoinedByString:@"\n\n"]);
     }
 }

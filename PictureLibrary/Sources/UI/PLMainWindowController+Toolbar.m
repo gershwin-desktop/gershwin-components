@@ -50,18 +50,18 @@ static const CGFloat kGlyphSide = 16.0;
 
 - (void)buildToolbarControls
 {
-    self.importControl = [self segmentsWithGlyphs:@[@"import"] tips:@[@"Import photos"]
+    self.importControl = [self segmentsWithGlyphs:@[@"import"] tips:@[NSLocalizedString(@"Import photos", nil)]
                                            actions:@[@"importPhotos:"]];
     self.rotateControl = [self segmentsWithGlyphs:@[@"rotateLeft", @"rotateRight"]
-                                             tips:@[@"Rotate left", @"Rotate right"]
+                                             tips:@[NSLocalizedString(@"Rotate left", nil), NSLocalizedString(@"Rotate right", nil)]
                                            actions:@[@"rotateLeft:", @"rotateRight:"]];
-    self.editControl = [self segmentsWithGlyphs:@[@"edit"] tips:@[@"Edit the photo"]
+    self.editControl = [self segmentsWithGlyphs:@[@"edit"] tips:@[NSLocalizedString(@"Edit the photo", nil)]
                                          actions:@[@"editPhoto:"]];
-    self.infoControl = [self segmentsWithGlyphs:@[@"info"] tips:@[@"Show or hide the Info panel"]
+    self.infoControl = [self segmentsWithGlyphs:@[@"info"] tips:@[NSLocalizedString(@"Show or hide the Info panel", nil)]
                                          actions:@[@"toggleInfo:"]];
-    self.slideshowControl = [self segmentsWithGlyphs:@[@"slideshow"] tips:@[@"Play a slideshow"]
+    self.slideshowControl = [self segmentsWithGlyphs:@[@"slideshow"] tips:@[NSLocalizedString(@"Play a slideshow", nil)]
                                               actions:@[@"startSlideshow:"]];
-    self.exportControl = [self segmentsWithGlyphs:@[@"export"] tips:@[@"Export the photos"]
+    self.exportControl = [self segmentsWithGlyphs:@[@"export"] tips:@[NSLocalizedString(@"Export the photos", nil)]
                                            actions:@[@"exportPhotos:"]];
     self.searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(0, 0, METRICS_TOOLBAR_SEARCH_WIDTH,
                                                                        kControlHeight)];
@@ -140,25 +140,25 @@ static const CGFloat kGlyphSide = 16.0;
  willBeInsertedIntoToolbar:(BOOL)flag
 {
     if ([identifier isEqual:kImportItem]) {
-        return [self toolbarItem:identifier label:@"Import" view:self.importControl];
+        return [self toolbarItem:identifier label:NSLocalizedString(@"Import", nil) view:self.importControl];
     }
     if ([identifier isEqual:kRotateItem]) {
-        return [self toolbarItem:identifier label:@"Rotate" view:self.rotateControl];
+        return [self toolbarItem:identifier label:NSLocalizedString(@"Rotate", nil) view:self.rotateControl];
     }
     if ([identifier isEqual:kEditItem]) {
-        return [self toolbarItem:identifier label:@"Edit" view:self.editControl];
+        return [self toolbarItem:identifier label:NSLocalizedString(@"Edit", nil) view:self.editControl];
     }
     if ([identifier isEqual:kInfoItem]) {
-        return [self toolbarItem:identifier label:@"Info" view:self.infoControl];
+        return [self toolbarItem:identifier label:NSLocalizedString(@"Info", nil) view:self.infoControl];
     }
     if ([identifier isEqual:kSlideshowItem]) {
-        return [self toolbarItem:identifier label:@"Slideshow" view:self.slideshowControl];
+        return [self toolbarItem:identifier label:NSLocalizedString(@"Slideshow", nil) view:self.slideshowControl];
     }
     if ([identifier isEqual:kExportItem]) {
-        return [self toolbarItem:identifier label:@"Export" view:self.exportControl];
+        return [self toolbarItem:identifier label:NSLocalizedString(@"Export", nil) view:self.exportControl];
     }
     if ([identifier isEqual:kSearchItem]) {
-        return [self toolbarItem:identifier label:@"Search" view:self.searchField];
+        return [self toolbarItem:identifier label:NSLocalizedString(@"Search", nil) view:self.searchField];
     }
     return nil;
 }

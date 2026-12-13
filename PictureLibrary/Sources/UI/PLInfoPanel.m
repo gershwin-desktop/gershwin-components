@@ -77,14 +77,14 @@ static NSTextField *valueLabel(CGFloat width)
     [_titleField setDelegate:self];
     [_titleField setTarget:self];
     [_titleField setAction:@selector(titleChanged:)];
-    [form addLabel:@"Title:" controls:@[_titleField]];
+    [form addLabel:NSLocalizedString(@"Title:", nil) controls:@[_titleField]];
     [form addSpace:METRICS_SPACE_8];
 
     NSSize starSize = [PLRatingView preferredSize];
     _rating = [[PLRatingView alloc] initWithFrame:NSMakeRect(0, 0, starSize.width, starSize.height)];
     [_rating setTarget:self];
     [_rating setAction:@selector(ratingChanged:)];
-    [form addLabel:@"Rating:" controls:@[_rating]];
+    [form addLabel:NSLocalizedString(@"Rating:", nil) controls:@[_rating]];
     [form addSpace:METRICS_SPACE_8];
 
     _keywordsField = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, fieldWidth,
@@ -92,8 +92,8 @@ static NSTextField *valueLabel(CGFloat width)
     [_keywordsField setDelegate:self];
     [_keywordsField setTarget:self];
     [_keywordsField setAction:@selector(keywordsChanged:)];
-    NSTextField *keywordsLabel = [form addLabel:@"Keywords:" controls:@[_keywordsField]];
-    [form addNote:@"Separated by commas." x:[form xOf:keywordsLabel] + kLabelWidth + METRICS_SPACE_8];
+    NSTextField *keywordsLabel = [form addLabel:NSLocalizedString(@"Keywords:", nil) controls:@[_keywordsField]];
+    [form addNote:NSLocalizedString(@"Separated by commas.", nil) x:[form xOf:keywordsLabel] + kLabelWidth + METRICS_SPACE_8];
     [form addSpace:METRICS_SPACE_8];
 
     _descriptionScroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, fieldWidth, kDescriptionHeight)];
@@ -109,7 +109,7 @@ static NSTextField *valueLabel(CGFloat width)
     [[_descriptionView textContainer] setWidthTracksTextView:YES];
     [_descriptionView setDelegate:self];
     [_descriptionScroll setDocumentView:_descriptionView];
-    NSTextField *descriptionLabel = [form addLabel:@"Description:" controls:@[_descriptionScroll]];
+    NSTextField *descriptionLabel = [form addLabel:NSLocalizedString(@"Description:", nil) controls:@[_descriptionScroll]];
     // The label goes beside the first line, not the middle of the box
     NSRect lf = [descriptionLabel frame];
     lf.origin.y = NSMinY([_descriptionScroll frame]) + 3;
@@ -121,8 +121,8 @@ static NSTextField *valueLabel(CGFloat width)
     [form addView:line x:0];
     [form addSpace:METRICS_SPACE_12];
 
-    _valueNames = @[@"Taken:", @"Size:", @"Edited:", @"Camera:", @"Exposure:", @"Format:", @"File size:",
-                    @"Imported:", @"File:"];
+    _valueNames = @[NSLocalizedString(@"Taken:", nil), NSLocalizedString(@"Size:", nil), NSLocalizedString(@"Edited:", nil), NSLocalizedString(@"Camera:", nil), NSLocalizedString(@"Exposure:", nil), NSLocalizedString(@"Format:", nil), NSLocalizedString(@"File size:", nil),
+                    NSLocalizedString(@"Imported:", nil), NSLocalizedString(@"File:", nil)];
     _values = [NSMutableArray array];
     for (NSString *name in _valueNames) {
         NSTextField *value = valueLabel(fieldWidth);
@@ -137,7 +137,7 @@ static NSTextField *valueLabel(CGFloat width)
     _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kPanelWidth, height)
                                         styleMask:NSTitledWindowMask | NSClosableWindowMask
                                           backing:NSBackingStoreBuffered defer:NO];
-    [_panel setTitle:@"Info"];
+    [_panel setTitle:NSLocalizedString(@"Info", nil)];
     [_panel setFloatingPanel:YES];
     [_panel setBecomesKeyOnlyIfNeeded:YES];
     [_panel setHidesOnDeactivate:YES];
@@ -229,11 +229,11 @@ static void setValue(NSTextField *field, NSString *value)
     [_keywordsField setEnabled:editable];
 
     if (count == 0) {
-        [_heading setStringValue:@"No Photo Chosen"];
+        [_heading setStringValue:NSLocalizedString(@"No Photo Chosen", nil)];
     } else if (p) {
         [_heading setStringValue:[p displayTitle]];
     } else {
-        [_heading setStringValue:[NSString stringWithFormat:@"%@ Chosen", PLPhotoCount(count)]];
+        [_heading setStringValue:[NSString stringWithFormat:NSLocalizedString(@"%@ Chosen", nil), PLPhotoCount(count)]];
     }
     [_titleField setStringValue:p.title ?: @""];
     [[_titleField cell] setPlaceholderString:p ? [p displayTitle] : @""];
@@ -253,22 +253,22 @@ static void setValue(NSTextField *field, NSString *value)
         [[_keywordsField cell] setPlaceholderString:@""];
     } else {
         [_keywordsField setStringValue:@""];
-        [[_keywordsField cell] setPlaceholderString:count > 1 ? @"Added to every photo chosen" : @""];
+        [[_keywordsField cell] setPlaceholderString:count > 1 ? NSLocalizedString(@"Added to every photo chosen", nil) : @""];
     }
 
     NSString *path = p ? [_folder fileOfPhoto:p] : nil;
     NSSize edited = p ? [p editedSize] : NSZeroSize;
     BOOL changed = p && ![p.edits isOriginal];
     NSArray *texts = @[
-        p.dateTaken ? PLLongDate(p.dateTaken) : (p ? @"Not recorded" : @""),
+        p.dateTaken ? PLLongDate(p.dateTaken) : (p ? NSLocalizedString(@"Not recorded", nil) : @""),
         p ? PLPixelSize(p.width, p.height) : @"",
-        changed ? PLPixelSize((NSInteger)edited.width, (NSInteger)edited.height) : (p ? @"Original" : @""),
+        changed ? PLPixelSize((NSInteger)edited.width, (NSInteger)edited.height) : (p ? NSLocalizedString(@"Original", nil) : @""),
         [p cameraName] ?: @"",
         p.exposure ?: @"",
         p.format ?: @"",
         p ? PLByteSize(p.fileSize) : @"",
         p.dateImported ? PLLongDate(p.dateImported) : @"",
-        p ? [NSString stringWithFormat:@"%@%@", path ?: @"", p.referenced ? @" (in place)" : @""] : @""
+        p ? [NSString stringWithFormat:@"%@%@", path ?: @"", p.referenced ? NSLocalizedString(@" (in place)", nil) : @""] : @""
     ];
     for (NSUInteger i = 0; i < [_values count]; i++) {
         setValue(_values[i], count == 0 ? @"" : (p ? texts[i] : @""));

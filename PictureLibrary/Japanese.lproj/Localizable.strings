@@ -1,0 +1,981 @@
+/* ./Sources/UI/PLInfoPanel.m:80 */
+"Title:" = "\U30BF\U30A4\U30C8\U30EB:";
+
+/* ./Sources/UI/PLInfoPanel.m:87 */
+"Rating:" = "\U8A55\U4FA1:";
+
+/* ./Sources/UI/PLInfoPanel.m:95 */
+"Keywords:" = "\U30AD\U30FC\U30EF\U30FC\U30C9:";
+
+/* ./Sources/UI/PLInfoPanel.m:96 */
+"Separated by commas." = "\U30AB\U30F3\U30DE\U3067\U533A\U5207\U308A\U307E\U3059\U3002";
+
+/* ./Sources/UI/PLInfoPanel.m:112 */
+"Description:" = "\U8AAC\U660E:";
+
+/* ./Sources/UI/PLInfoPanel.m:124 */
+"Taken:" = "\U64AE\U5F71\U65E5:";
+
+/* ./Sources/UI/PLInfoPanel.m:124, ./Sources/UI/PLExportPanel.m:55 */
+"Size:" = "\U30B5\U30A4\U30BA:";
+
+/* ./Sources/UI/PLInfoPanel.m:124 */
+"Edited:" = "\U7DE8\U96C6\U5F8C:";
+
+/* ./Sources/UI/PLInfoPanel.m:124 */
+"Camera:" = "\U30AB\U30E1\U30E9:";
+
+/* ./Sources/UI/PLInfoPanel.m:124 */
+"Exposure:" = "\U9732\U51FA:";
+
+/* ./Sources/UI/PLInfoPanel.m:124, ./Sources/UI/PLExportPanel.m:49 */
+"Format:" = "\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8:";
+
+/* ./Sources/UI/PLInfoPanel.m:124 */
+"File size:" = "\U30D5\U30A1\U30A4\U30EB\U30B5\U30A4\U30BA:";
+
+/* ./Sources/UI/PLInfoPanel.m:125 */
+"Imported:" = "\U8AAD\U307F\U8FBC\U307F\U65E5:";
+
+/* ./Sources/UI/PLInfoPanel.m:125 */
+"File:" = "\U30D5\U30A1\U30A4\U30EB:";
+
+/* ./Sources/UI/PLInfoPanel.m:140, ./Sources/UI/PLMainWindowController+Toolbar.m:152 */
+"Info" = "\U60C5\U5831";
+
+/* ./Sources/UI/PLInfoPanel.m:232 */
+"No Photo Chosen" = "\U5199\U771F\U304C\U9078\U629E\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* ./Sources/UI/PLInfoPanel.m:236 */
+"%@ Chosen" = "%@\U3092\U9078\U629E\U4E2D";
+
+/* ./Sources/UI/PLInfoPanel.m:256 */
+"Added to every photo chosen" = "\U9078\U629E\U3057\U305F\U3059\U3079\U3066\U306E\U5199\U771F\U306B\U8FFD\U52A0\U3055\U308C\U307E\U3059";
+
+/* ./Sources/UI/PLInfoPanel.m:263 */
+"Not recorded" = "\U8A18\U9332\U306A\U3057";
+
+/* ./Sources/UI/PLInfoPanel.m:265, ./Sources/UI/PLMainWindowController+Viewer.m:65 */
+"Original" = "\U30AA\U30EA\U30B8\U30CA\U30EB";
+
+/* ./Sources/UI/PLInfoPanel.m:271 */
+" (in place)" = "\UFF08\U5143\U306E\U5834\U6240\UFF09";
+
+/* ./Sources/UI/PLHelpWindow.m:51, ./Sources/UI/PLAppDelegate.m:143 */
+"PictureLibrary Help" = "PictureLibrary \U30D8\U30EB\U30D7";
+
+/* ./Sources/UI/PLExportPanel.m:42 */
+"Export %@ as:" = "%@\U306E\U66F8\U304D\U51FA\U3057\U5F62\U5F0F:";
+
+/* ./Sources/UI/PLExportPanel.m:51 */
+"Full Size" = "\U30D5\U30EB\U30B5\U30A4\U30BA";
+
+/* ./Sources/UI/PLExportPanel.m:51 */
+"Large (2048 pixels)" = "\U5927\UFF082048\U30D4\U30AF\U30BB\U30EB\UFF09";
+
+/* ./Sources/UI/PLExportPanel.m:51 */
+"Medium (1280 pixels)" = "\U4E2D\UFF081280\U30D4\U30AF\U30BB\U30EB\UFF09";
+
+/* ./Sources/UI/PLExportPanel.m:52 */
+"Small (640 pixels)" = "\U5C0F\UFF08640\U30D4\U30AF\U30BB\U30EB\UFF09";
+
+/* ./Sources/UI/PLExportPanel.m:56 */
+"The longer side. Smaller photos keep their size." = "\U9577\U8FBA\U306E\U30B5\U30A4\U30BA\U3067\U3059\U3002\U3053\U308C\U3088\U308A\U5C0F\U3055\U3044\U5199\U771F\U306F\U305D\U306E\U307E\U307E\U306E\U30B5\U30A4\U30BA\U306B\U306A\U308A\U307E\U3059\U3002";
+
+/* ./Sources/UI/PLExportPanel.m:58 */
+"Names of the files" = "\U30D5\U30A1\U30A4\U30EB\U306E\U540D\U524D";
+
+/* ./Sources/UI/PLExportPanel.m:58 */
+"Titles of the photos" = "\U5199\U771F\U306E\U30BF\U30A4\U30C8\U30EB";
+
+/* ./Sources/UI/PLExportPanel.m:60 */
+"File names:" = "\U30D5\U30A1\U30A4\U30EB\U540D:";
+
+/* ./Sources/UI/PLExportPanel.m:61 */
+"The edits are applied: rotation, crop and colors." = "\U56DE\U8EE2\U3001\U5207\U308A\U53D6\U308A\U3001\U30AB\U30E9\U30FC\U306E\U7DE8\U96C6\U304C\U9069\U7528\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/PLExportPanel.m:69, ./Sources/UI/PLMainWindowController+Actions.m:433, ./Sources/UI/PLMainWindowController+Toolbar.m:158 */
+"Export" = "\U66F8\U304D\U51FA\U3059";
+
+/* ./Sources/UI/PLExportPanel.m:72, ./Sources/UI/PLMainWindowController+Actions.m:176, ./Sources/UI/PLMainWindowController+Actions.m:371, ./Sources/UI/PLPrompt.m:22, ./Sources/UI/PLMainWindowController+Viewer.m:68, ./Sources/UI/PLAppDelegate.m:232, ./Sources/UI/PLSlideshowPanel.m:108, ./Sources/UI/PLSlideshowPanel.m:312, ./Sources/UI/PLSmartAlbumEditor.m:307 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./Sources/UI/PLExportPanel.m:75, ./Sources/UI/PLAppDelegate.m:79, ./Sources/UI/PLMainWindowController.m:285 */
+"Export..." = "\U66F8\U304D\U51FA\U3059\U2026";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:39 */
+"Import Photos" = "\U5199\U771F\U3092\U8AAD\U307F\U8FBC\U3080";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:40, ./Sources/UI/PLMainWindowController+Toolbar.m:143 */
+"Import" = "\U8AAD\U307F\U8FBC\U3080";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:98, ./Sources/UI/PLMainWindowController+Actions.m:118, ./Sources/UI/PLMainWindowController+Sources.m:436 */
+"Untitled Album" = "\U540D\U79F0\U672A\U8A2D\U5B9A\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:105 */
+"Untitled Folder" = "\U540D\U79F0\U672A\U8A2D\U5B9A\U30D5\U30A9\U30EB\U30C0";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:117, ./Sources/UI/PLAppDelegate.m:71, ./Sources/UI/PLMainWindowController+Sources.m:216 */
+"New Album" = "\U65B0\U898F\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:117 */
+"Name of the new album:" = "\U65B0\U3057\U3044\U30A2\U30EB\U30D0\U30E0\U306E\U540D\U524D:";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:118 */
+"Create" = "\U4F5C\U6210";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:129 */
+"Untitled Smart Album" = "\U540D\U79F0\U672A\U8A2D\U5B9A\U30B9\U30DE\U30FC\U30C8\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:130 */
+"New Smart Album" = "\U65B0\U898F\U30B9\U30DE\U30FC\U30C8\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:147 */
+"Edit Smart Album" = "\U30B9\U30DE\U30FC\U30C8\U30A2\U30EB\U30D0\U30E0\U3092\U7DE8\U96C6";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:173 */
+"The folder and the albums in it will be deleted. The photos stay in the library." = "\U30D5\U30A9\U30EB\U30C0\U3068\U305D\U306E\U4E2D\U306E\U30A2\U30EB\U30D0\U30E0\U304C\U524A\U9664\U3055\U308C\U307E\U3059\U3002\U5199\U771F\U306F\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U6B8B\U308A\U307E\U3059\U3002";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:174 */
+"The album will be deleted. The photos stay in the library." = "\U30A2\U30EB\U30D0\U30E0\U304C\U524A\U9664\U3055\U308C\U307E\U3059\U3002\U5199\U771F\U306F\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U6B8B\U308A\U307E\U3059\U3002";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:175 */
+"Delete \"%@\"?" = "\U201C%@\U201D\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:176, ./Sources/UI/PLMainWindowController+Actions.m:371 */
+"Delete" = "\U524A\U9664";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:233 */
+"Rename Event" = "\U30A4\U30D9\U30F3\U30C8\U540D\U3092\U5909\U66F4";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:233 */
+"Name of the event:" = "\U30A4\U30D9\U30F3\U30C8\U306E\U540D\U524D:";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:233, ./Sources/UI/PLMainWindowController+Sources.m:220 */
+"Rename" = "\U540D\U524D\U3092\U5909\U66F4";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:367 */
+"The photos copied into the library are deleted from the disk. This cannot be undone." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U30B3\U30D4\U30FC\U3055\U308C\U305F\U5199\U771F\U306F\U30C7\U30A3\U30B9\U30AF\U304B\U3089\U524A\U9664\U3055\U308C\U307E\U3059\U3002\U3053\U306E\U64CD\U4F5C\U306F\U53D6\U308A\U6D88\U305B\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:368 */
+"The photos are taken out of the library; their files stay where they are." = "\U5199\U771F\U306F\U30E9\U30A4\U30D6\U30E9\U30EA\U304B\U3089\U53D6\U308A\U9664\U304B\U308C\U307E\U3059\U3002\U30D5\U30A1\U30A4\U30EB\U306F\U5143\U306E\U5834\U6240\U306B\U6B8B\U308A\U307E\U3059\U3002";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:369 */
+"Delete %@ permanently?" = "%@\U3092\U5B8C\U5168\U306B\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:432 */
+"Export To" = "\U66F8\U304D\U51FA\U3057\U5148";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:455 */
+"Exporting %@..." = "%@\U3092\U66F8\U304D\U51FA\U3057\U4E2D\U2026";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:460 */
+"Exporting %@ of %@..." = "%2$@ \U679A\U4E2D %1$@ \U679A\U76EE\U3092\U66F8\U304D\U51FA\U3057\U4E2D\U2026";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:470 */
+"Some photos were not exported" = "\U66F8\U304D\U51FA\U305B\U306A\U304B\U3063\U305F\U5199\U771F\U304C\U3042\U308A\U307E\U3059";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:471 */
+"%@ exported. These could not be: %@" = "%1$@\U3092\U66F8\U304D\U51FA\U3057\U307E\U3057\U305F\U3002\U6B21\U306E\U3082\U306E\U306F\U66F8\U304D\U51FA\U305B\U307E\U305B\U3093\U3067\U3057\U305F: %2$@";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:627, ./Sources/UI/PLAppDelegate.m:113, ./Sources/UI/PLMainWindowController.m:288, ./Sources/Model/PLViewState.m:106 */
+"Move to Trash" = "\U30B4\U30DF\U7BB1\U306B\U5165\U308C\U308B";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:666 */
+"Hide Info" = "\U60C5\U5831\U3092\U96A0\U3059";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:666, ./Sources/UI/PLAppDelegate.m:92 */
+"Show Info" = "\U60C5\U5831\U3092\U8868\U793A";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:670, ./Sources/UI/PLAppDelegate.m:135 */
+"Hide Toolbar" = "\U30C4\U30FC\U30EB\U30D0\U30FC\U3092\U96A0\U3059";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:670 */
+"Show Toolbar" = "\U30C4\U30FC\U30EB\U30D0\U30FC\U3092\U8868\U793A";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:42 */
+"Previous photo" = "\U524D\U306E\U5199\U771F";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:43 */
+"Next photo" = "\U6B21\U306E\U5199\U771F";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:46, ./Sources/UI/PLMainWindowController+Toolbar.m:56 */
+"Rotate left" = "\U5DE6\U306B\U56DE\U8EE2";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:47, ./Sources/UI/PLMainWindowController+Toolbar.m:56 */
+"Rotate right" = "\U53F3\U306B\U56DE\U8EE2";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:48, ./Sources/UI/PLAppDelegate.m:97 */
+"Crop" = "\U5207\U308A\U53D6\U308A";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:60 */
+"Straighten" = "\U50BE\U304D\U88DC\U6B63";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:61 */
+"Adjust the colors" = "\U30AB\U30E9\U30FC\U3092\U8ABF\U6574";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:62, ./Sources/UI/PLAppDelegate.m:99 */
+"Revert to Original" = "\U30AA\U30EA\U30B8\U30CA\U30EB\U306B\U623B\U3059";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:63 */
+"Done" = "\U5B8C\U4E86";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:65 */
+"Any Shape" = "\U4EFB\U610F\U306E\U5F62";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:65 */
+"Square" = "\U6B63\U65B9\U5F62";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:69 */
+"Apply" = "\U9069\U7528";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:266 */
+"Loading..." = "\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:279 */
+"The photo's file cannot be read." = "\U5199\U771F\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/PLAppDelegate.m:61 */
+"About PictureLibrary" = "PictureLibrary\U306B\U3064\U3044\U3066";
+
+/* ./Sources/UI/PLAppDelegate.m:63 */
+"Preferences..." = "\U74B0\U5883\U8A2D\U5B9A\U2026";
+
+/* ./Sources/UI/PLAppDelegate.m:65 */
+"Hide PictureLibrary" = "PictureLibrary\U3092\U96A0\U3059";
+
+/* ./Sources/UI/PLAppDelegate.m:66 */
+"Quit PictureLibrary" = "PictureLibrary\U3092\U7D42\U4E86";
+
+/* ./Sources/UI/PLAppDelegate.m:68 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/UI/PLAppDelegate.m:69 */
+"Import..." = "\U8AAD\U307F\U8FBC\U3080\U2026";
+
+/* ./Sources/UI/PLAppDelegate.m:72, ./Sources/UI/PLMainWindowController.m:283 */
+"New Album from Selection" = "\U9078\U629E\U9805\U76EE\U304B\U3089\U65B0\U898F\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/PLAppDelegate.m:73, ./Sources/UI/PLMainWindowController+Sources.m:217 */
+"New Smart Album..." = "\U65B0\U898F\U30B9\U30DE\U30FC\U30C8\U30A2\U30EB\U30D0\U30E0\U2026";
+
+/* ./Sources/UI/PLAppDelegate.m:74, ./Sources/UI/PLMainWindowController+Sources.m:218 */
+"New Folder" = "\U65B0\U898F\U30D5\U30A9\U30EB\U30C0";
+
+/* ./Sources/UI/PLAppDelegate.m:75, ./Sources/UI/PLMainWindowController+Sources.m:221 */
+"Edit Smart Album..." = "\U30B9\U30DE\U30FC\U30C8\U30A2\U30EB\U30D0\U30E0\U3092\U7DE8\U96C6\U2026";
+
+/* ./Sources/UI/PLAppDelegate.m:76 */
+"Rename Album" = "\U30A2\U30EB\U30D0\U30E0\U540D\U3092\U5909\U66F4";
+
+/* ./Sources/UI/PLAppDelegate.m:77, ./Sources/UI/PLMainWindowController+Sources.m:222 */
+"Delete Album" = "\U30A2\U30EB\U30D0\U30E0\U3092\U524A\U9664";
+
+/* ./Sources/UI/PLAppDelegate.m:81 */
+"Close Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6\U3092\U9589\U3058\U308B";
+
+/* ./Sources/UI/PLAppDelegate.m:83, ./Sources/UI/PLMainWindowController.m:278, ./Sources/UI/PLMainWindowController+Toolbar.m:149 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./Sources/UI/PLAppDelegate.m:84 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./Sources/UI/PLAppDelegate.m:85 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./Sources/UI/PLAppDelegate.m:86 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./Sources/UI/PLAppDelegate.m:87 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./Sources/UI/PLAppDelegate.m:89 */
+"Find" = "\U691C\U7D22";
+
+/* ./Sources/UI/PLAppDelegate.m:91, ./Sources/UI/PLAppDelegate.m:120, ./Sources/UI/PLMainWindowController.m:276, ./Sources/UI/PLMainWindowController+Sources.m:44 */
+"Photos" = "\U5199\U771F";
+
+/* ./Sources/UI/PLAppDelegate.m:93 */
+"Edit Photo" = "\U5199\U771F\U3092\U7DE8\U96C6";
+
+/* ./Sources/UI/PLAppDelegate.m:95, ./Sources/UI/PLMainWindowController.m:281 */
+"Rotate Right" = "\U53F3\U306B\U56DE\U8EE2";
+
+/* ./Sources/UI/PLAppDelegate.m:96, ./Sources/UI/PLMainWindowController.m:280 */
+"Rotate Left" = "\U5DE6\U306B\U56DE\U8EE2";
+
+/* ./Sources/UI/PLAppDelegate.m:98 */
+"Adjust..." = "\U8ABF\U6574\U2026";
+
+/* ./Sources/UI/PLAppDelegate.m:101, ./Sources/Model/PLSmartRules.m:83 */
+"Rating" = "\U8A55\U4FA1";
+
+/* ./Sources/UI/PLAppDelegate.m:102, ./Sources/UI/PLSlideshowPanel.m:282 */
+"None" = "\U306A\U3057";
+
+/* ./Sources/UI/PLAppDelegate.m:102 */
+"1 Star" = "\U26051\U3064";
+
+/* ./Sources/UI/PLAppDelegate.m:102 */
+"2 Stars" = "\U26052\U3064";
+
+/* ./Sources/UI/PLAppDelegate.m:102 */
+"3 Stars" = "\U26053\U3064";
+
+/* ./Sources/UI/PLAppDelegate.m:102 */
+"4 Stars" = "\U26054\U3064";
+
+/* ./Sources/UI/PLAppDelegate.m:102 */
+"5 Stars" = "\U26055\U3064";
+
+/* ./Sources/UI/PLAppDelegate.m:109, ./Sources/UI/PLMainWindowController.m:284 */
+"Make Key Photo" = "\U30AD\U30FC\U5199\U771F\U306B\U3059\U308B";
+
+/* ./Sources/UI/PLAppDelegate.m:110 */
+"Rename Event..." = "\U30A4\U30D9\U30F3\U30C8\U540D\U3092\U5909\U66F4\U2026";
+
+/* ./Sources/UI/PLAppDelegate.m:111 */
+"Merge Events" = "\U30A4\U30D9\U30F3\U30C8\U3092\U7D50\U5408";
+
+/* ./Sources/UI/PLAppDelegate.m:115, ./Sources/UI/PLMainWindowController.m:287 */
+"Put Back" = "\U623B\U3059";
+
+/* ./Sources/UI/PLAppDelegate.m:116, ./Sources/UI/PLMainWindowController+Sources.m:224 */
+"Empty Trash..." = "\U30B4\U30DF\U7BB1\U3092\U7A7A\U306B\U3059\U308B\U2026";
+
+/* ./Sources/UI/PLAppDelegate.m:118 */
+"View" = "\U8868\U793A";
+
+/* ./Sources/UI/PLAppDelegate.m:119, ./Sources/UI/PLMainWindowController+Sources.m:43 */
+"Events" = "\U30A4\U30D9\U30F3\U30C8";
+
+/* ./Sources/UI/PLAppDelegate.m:121 */
+"Back to Events" = "\U30A4\U30D9\U30F3\U30C8\U306B\U623B\U308B";
+
+/* ./Sources/UI/PLAppDelegate.m:122 */
+"Back to Photos" = "\U5199\U771F\U306B\U623B\U308B";
+
+/* ./Sources/UI/PLAppDelegate.m:124 */
+"Previous Photo" = "\U524D\U306E\U5199\U771F";
+
+/* ./Sources/UI/PLAppDelegate.m:125 */
+"Next Photo" = "\U6B21\U306E\U5199\U771F";
+
+/* ./Sources/UI/PLAppDelegate.m:127 */
+"Larger" = "\U5927\U304D\U304F";
+
+/* ./Sources/UI/PLAppDelegate.m:128 */
+"Smaller" = "\U5C0F\U3055\U304F";
+
+/* ./Sources/UI/PLAppDelegate.m:129 */
+"Titles" = "\U30BF\U30A4\U30C8\U30EB";
+
+/* ./Sources/UI/PLAppDelegate.m:130 */
+"Ratings" = "\U8A55\U4FA1";
+
+/* ./Sources/UI/PLAppDelegate.m:132 */
+"Play Slideshow" = "\U30B9\U30E9\U30A4\U30C9\U30B7\U30E7\U30FC\U3092\U518D\U751F";
+
+/* ./Sources/UI/PLAppDelegate.m:137 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./Sources/UI/PLAppDelegate.m:138 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./Sources/UI/PLAppDelegate.m:139 */
+"Library Window" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./Sources/UI/PLAppDelegate.m:142 */
+"Help" = "\U30D8\U30EB\U30D7";
+
+/* ./Sources/UI/PLAppDelegate.m:162 */
+"The library folder cannot be made" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U30D5\U30A9\U30EB\U30C0\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/UI/PLAppDelegate.m:163, ./Sources/UI/PLAppDelegate.m:171, ./Sources/UI/PLAppDelegate.m:232 */
+"Quit" = "\U7D42\U4E86";
+
+/* ./Sources/UI/PLAppDelegate.m:170 */
+"The library cannot be opened" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U958B\U3051\U307E\U305B\U3093";
+
+/* ./Sources/UI/PLAppDelegate.m:172 */
+"The database could not be read." = "\U30C7\U30FC\U30BF\U30D9\U30FC\U30B9\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/UI/PLAppDelegate.m:190 */
+"Changes could not be saved" = "\U5909\U66F4\U3092\U4FDD\U5B58\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/UI/PLAppDelegate.m:191 */
+"%@\n\nPictureLibrary keeps the changes and tries again with the next ones." = "%@\n\nPictureLibrary\U306F\U5909\U66F4\U3092\U4FDD\U6301\U3057\U3001\U6B21\U306E\U5909\U66F4\U306E\U3068\U304D\U306B\U3082\U3046\U4E00\U5EA6\U8A66\U3057\U307E\U3059\U3002";
+
+/* ./Sources/UI/PLAppDelegate.m:192 */
+"Writing the library failed." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U66F8\U304D\U8FBC\U307F\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/PLAppDelegate.m:231 */
+"Photos are being imported" = "\U5199\U771F\U3092\U8AAD\U307F\U8FBC\U307F\U4E2D\U3067\U3059";
+
+/* ./Sources/UI/PLAppDelegate.m:232 */
+"Quitting now stops the import; the photos imported so far are not added." = "\U4ECA\U7D42\U4E86\U3059\U308B\U3068\U8AAD\U307F\U8FBC\U307F\U304C\U4E2D\U6B62\U3055\U308C\U3001\U305D\U308C\U307E\U3067\U306B\U8AAD\U307F\U8FBC\U3093\U3060\U5199\U771F\U306F\U8FFD\U52A0\U3055\U308C\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/PLSlideshowPanel.m:37 */
+"less than a minute" = "1\U5206\U672A\U6E80";
+
+/* ./Sources/UI/PLSlideshowPanel.m:40 */
+"1 minute" = "1\U5206";
+
+/* ./Sources/UI/PLSlideshowPanel.m:40 */
+"%ld minutes" = "%ld\U5206";
+
+/* ./Sources/UI/PLSlideshowPanel.m:42 */
+"%ld h %02ld min" = "%ld\U6642\U9593%02ld\U5206";
+
+/* ./Sources/UI/PLSlideshowPanel.m:48 */
+"1 song" = "1\U66F2";
+
+/* ./Sources/UI/PLSlideshowPanel.m:48 */
+"%lu songs" = "%lu\U66F2";
+
+/* ./Sources/UI/PLSlideshowPanel.m:89 */
+"Name" = "\U540D\U524D";
+
+/* ./Sources/UI/PLSlideshowPanel.m:89 */
+"Artist" = "\U30A2\U30FC\U30C6\U30A3\U30B9\U30C8";
+
+/* ./Sources/UI/PLSlideshowPanel.m:90 */
+"Album" = "\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/PLSlideshowPanel.m:106 */
+"Choose Songs" = "\U66F2\U3092\U9078\U629E";
+
+/* ./Sources/UI/PLSlideshowPanel.m:111 */
+"Choose" = "\U9078\U629E";
+
+/* ./Sources/UI/PLSlideshowPanel.m:185 */
+"1 second" = "1\U79D2";
+
+/* ./Sources/UI/PLSlideshowPanel.m:187 */
+"%g seconds" = "%g\U79D2";
+
+/* ./Sources/UI/PLSlideshowPanel.m:247 */
+"Play a slideshow of %@" = "%@\U306E\U30B9\U30E9\U30A4\U30C9\U30B7\U30E7\U30FC\U3092\U518D\U751F";
+
+/* ./Sources/UI/PLSlideshowPanel.m:254 */
+"%@ per photo" = "1\U679A\U306B\U3064\U304D%@";
+
+/* ./Sources/UI/PLSlideshowPanel.m:257 */
+"Show each:" = "\U8868\U793A\U6642\U9593:";
+
+/* ./Sources/UI/PLSlideshowPanel.m:260 */
+"Dissolve" = "\U30C7\U30A3\U30BE\U30EB\U30D6";
+
+/* ./Sources/UI/PLSlideshowPanel.m:260 */
+"Fade through black" = "\U9ED2\U306B\U30D5\U30A7\U30FC\U30C9";
+
+/* ./Sources/UI/PLSlideshowPanel.m:266 */
+"Transition:" = "\U30C8\U30E9\U30F3\U30B8\U30B7\U30E7\U30F3:";
+
+/* ./Sources/UI/PLSlideshowPanel.m:269 */
+"Pan and zoom" = "\U30D1\U30F3\U3068\U30BA\U30FC\U30E0";
+
+/* ./Sources/UI/PLSlideshowPanel.m:270 */
+"Subtle" = "\U5F31";
+
+/* ./Sources/UI/PLSlideshowPanel.m:270 */
+"Medium" = "\U4E2D";
+
+/* ./Sources/UI/PLSlideshowPanel.m:270 */
+"Strong" = "\U5F37";
+
+/* ./Sources/UI/PLSlideshowPanel.m:271 */
+"Motion:" = "\U52D5\U304D:";
+
+/* ./Sources/UI/PLSlideshowPanel.m:272 */
+"Each photo slowly pans and zooms (the Ken Burns effect)." = "\U305D\U308C\U305E\U308C\U306E\U5199\U771F\U3092\U3086\U3063\U304F\U308A\U30D1\U30F3\U304A\U3088\U3073\U30BA\U30FC\U30E0\U3057\U307E\U3059\UFF08Ken Burns \U30A8\U30D5\U30A7\U30AF\U30C8\UFF09\U3002";
+
+/* ./Sources/UI/PLSlideshowPanel.m:275 */
+"Shuffle photos" = "\U5199\U771F\U3092\U30B7\U30E3\U30C3\U30D5\U30EB";
+
+/* ./Sources/UI/PLSlideshowPanel.m:276 */
+"Order:" = "\U9806\U5E8F:";
+
+/* ./Sources/UI/PLSlideshowPanel.m:278 */
+"Repeat" = "\U7E70\U308A\U8FD4\U3057";
+
+/* ./Sources/UI/PLSlideshowPanel.m:291 */
+"Chosen songs" = "\U9078\U629E\U3057\U305F\U66F2";
+
+/* ./Sources/UI/PLSlideshowPanel.m:294 */
+"Choose Songs..." = "\U66F2\U3092\U9078\U629E\U2026";
+
+/* ./Sources/UI/PLSlideshowPanel.m:295 */
+"Music:" = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF:";
+
+/* ./Sources/UI/PLSlideshowPanel.m:297 */
+"No music" = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U306A\U3057";
+
+/* ./Sources/UI/PLSlideshowPanel.m:299 */
+"Fit slideshow to music" = "\U30B9\U30E9\U30A4\U30C9\U30B7\U30E7\U30FC\U3092\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U306B\U5408\U308F\U305B\U308B";
+
+/* ./Sources/UI/PLSlideshowPanel.m:301 */
+"The photos are spread over the songs, %g to %g seconds each." = "\U5199\U771F\U3092\U66F2\U306E\U9577\U3055\U306B\U5408\U308F\U305B\U3066\U30011\U679A\U3042\U305F\U308A%1$g\U301C%2$g\U79D2\U3067\U8868\U793A\U3057\U307E\U3059\U3002";
+
+/* ./Sources/UI/PLSlideshowPanel.m:310, ./Sources/UI/PLMainWindowController+Toolbar.m:155 */
+"Slideshow" = "\U30B9\U30E9\U30A4\U30C9\U30B7\U30E7\U30FC";
+
+/* ./Sources/UI/PLSlideshowPanel.m:315 */
+"Play" = "\U518D\U751F";
+
+/* ./Sources/UI/PLSlideshowPanel.m:357 */
+"No SoundLibrary library was found to choose music from." = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U3092\U9078\U3076\U305F\U3081\U306ESoundLibrary\U306E\U30E9\U30A4\U30D6\U30E9\U30EA\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/UI/PLSlideshowPanel.m:359 */
+"Choose a playlist, or songs, from SoundLibrary." = "SoundLibrary\U304B\U3089\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U307E\U305F\U306F\U66F2\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/UI/PLSlideshowPanel.m:361 */
+"None of these songs can be found." = "\U3053\U308C\U3089\U306E\U66F2\U304C\U3069\U308C\U3082\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/PLMainWindowController.m:162 */
+"New album" = "\U65B0\U898F\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/PLMainWindowController.m:163, ./Sources/UI/PLMainWindowController+Toolbar.m:60 */
+"Show or hide the Info panel" = "\U60C5\U5831\U30D1\U30CD\U30EB\U3092\U8868\U793A\U307E\U305F\U306F\U975E\U8868\U793A";
+
+/* ./Sources/UI/PLMainWindowController.m:164, ./Sources/UI/PLMainWindowController+Toolbar.m:62 */
+"Play a slideshow" = "\U30B9\U30E9\U30A4\U30C9\U30B7\U30E7\U30FC\U3092\U518D\U751F";
+
+/* ./Sources/UI/PLMainWindowController.m:185 */
+"Size of the photos" = "\U5199\U771F\U306E\U30B5\U30A4\U30BA";
+
+/* ./Sources/UI/PLMainWindowController.m:244 */
+"Back to all events" = "\U3059\U3079\U3066\U306E\U30A4\U30D9\U30F3\U30C8\U306B\U623B\U308B";
+
+/* ./Sources/UI/PLMainWindowController.m:277 */
+"Get Info" = "\U60C5\U5831\U3092\U898B\U308B";
+
+/* ./Sources/UI/PLMainWindowController.m:930 */
+"%@ already in the library was left out." = "\U3059\U3067\U306B\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U3042\U308B%@\U306F\U9664\U5916\U3055\U308C\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/PLMainWindowController.m:931 */
+"%@ already in the library were left out." = "\U3059\U3067\U306B\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U3042\U308B%@\U306F\U9664\U5916\U3055\U308C\U307E\U3057\U305F\U3002";
+
+/* ./Sources/UI/PLMainWindowController.m:941 */
+"%lu file could not be read: %@%@" = "%lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F: %@%@";
+
+/* ./Sources/UI/PLMainWindowController.m:942 */
+"%lu files could not be read: %@%@" = "%lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F: %@%@";
+
+/* ./Sources/UI/PLMainWindowController.m:946 */
+"Some files were not imported" = "\U8AAD\U307F\U8FBC\U3081\U306A\U304B\U3063\U305F\U30D5\U30A1\U30A4\U30EB\U304C\U3042\U308A\U307E\U3059";
+
+/* ./Sources/UI/PLMainWindowController.m:946 */
+"Nothing was imported" = "\U4F55\U3082\U8AAD\U307F\U8FBC\U307E\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:42 */
+"LIBRARY" = "\U30E9\U30A4\U30D6\U30E9\U30EA";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:45, ./Sources/UI/PLMainWindowController+Sources.m:260 */
+"Trash" = "\U30B4\U30DF\U7BB1";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:46 */
+"RECENT" = "\U6700\U8FD1\U306E\U9805\U76EE";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:47 */
+"Last Import" = "\U6700\U5F8C\U306E\U8AAD\U307F\U8FBC\U307F";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:48 */
+"Last 12 Months" = "\U904E\U53BB12\U304B\U6708";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:49 */
+"ALBUMS" = "\U30A2\U30EB\U30D0\U30E0";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:215 */
+"Sources" = "\U30BD\U30FC\U30B9";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:260 */
+"Trash (%lu)" = "\U30B4\U30DF\U7BB1\UFF08%lu\UFF09";
+
+/* ./Sources/UI/PLAdjustPanel.m:34 */
+"Brightness:" = "\U8F1D\U5EA6:";
+
+/* ./Sources/UI/PLAdjustPanel.m:34 */
+"Contrast:" = "\U30B3\U30F3\U30C8\U30E9\U30B9\U30C8:";
+
+/* ./Sources/UI/PLAdjustPanel.m:34 */
+"Saturation:" = "\U5F69\U5EA6:";
+
+/* ./Sources/UI/PLAdjustPanel.m:55 */
+"Reset" = "\U30EA\U30BB\U30C3\U30C8";
+
+/* ./Sources/UI/PLAdjustPanel.m:62 */
+"Adjust" = "\U8ABF\U6574";
+
+/* ./Sources/UI/PLSlideshow.m:607 */
+"Paused   -   Space plays on   -   Left and Right go back and on   -   Escape ends" = "\U4E00\U6642\U505C\U6B62\U4E2D   -   \U30B9\U30DA\U30FC\U30B9\U3067\U518D\U958B   -   \U5DE6\U53F3\U30AD\U30FC\U3067\U524D\U5F8C\U306B\U79FB\U52D5   -   Esc\U30AD\U30FC\U3067\U7D42\U4E86";
+
+/* ./Sources/UI/PLSlideshow.m:608 */
+"Left and Right go back and on   -   Space pauses   -   Escape or a click ends" = "\U5DE6\U53F3\U30AD\U30FC\U3067\U524D\U5F8C\U306B\U79FB\U52D5   -   \U30B9\U30DA\U30FC\U30B9\U3067\U4E00\U6642\U505C\U6B62   -   Esc\U30AD\U30FC\U307E\U305F\U306F\U30AF\U30EA\U30C3\U30AF\U3067\U7D42\U4E86";
+
+/* ./Sources/UI/PLMainWindowController+Toolbar.m:53 */
+"Import photos" = "\U5199\U771F\U3092\U8AAD\U307F\U8FBC\U3080";
+
+/* ./Sources/UI/PLMainWindowController+Toolbar.m:58 */
+"Edit the photo" = "\U5199\U771F\U3092\U7DE8\U96C6";
+
+/* ./Sources/UI/PLMainWindowController+Toolbar.m:64 */
+"Export the photos" = "\U5199\U771F\U3092\U66F8\U304D\U51FA\U3059";
+
+/* ./Sources/UI/PLMainWindowController+Toolbar.m:146 */
+"Rotate" = "\U56DE\U8EE2";
+
+/* ./Sources/UI/PLMainWindowController+Toolbar.m:161 */
+"Search" = "\U691C\U7D22";
+
+/* ./Sources/UI/PLPreferencesWindow.m:66 */
+"Copy photos into the library folder" = "\U5199\U771F\U3092\U30E9\U30A4\U30D6\U30E9\U30EA\U30D5\U30A9\U30EB\U30C0\U306B\U30B3\U30D4\U30FC";
+
+/* ./Sources/UI/PLPreferencesWindow.m:67 */
+"Importing:" = "\U8AAD\U307F\U8FBC\U307F:";
+
+/* ./Sources/UI/PLPreferencesWindow.m:68 */
+"Otherwise the photos stay where they are, and the library refers to them there." = "\U30B3\U30D4\U30FC\U3057\U306A\U3044\U5834\U5408\U3001\U5199\U771F\U306F\U5143\U306E\U5834\U6240\U306B\U7F6E\U304B\U308C\U305F\U307E\U307E\U3001\U30E9\U30A4\U30D6\U30E9\U30EA\U304B\U3089\U305D\U306E\U5834\U6240\U3092\U53C2\U7167\U3057\U307E\U3059\U3002";
+
+/* ./Sources/UI/PLPreferencesWindow.m:72 */
+"One event per day" = "1\U65E5\U3054\U3068\U306B1\U3064\U306E\U30A4\U30D9\U30F3\U30C8";
+
+/* ./Sources/UI/PLPreferencesWindow.m:72 */
+"One event per week" = "1\U9031\U9593\U3054\U3068\U306B1\U3064\U306E\U30A4\U30D9\U30F3\U30C8";
+
+/* ./Sources/UI/PLPreferencesWindow.m:73 */
+"A new event after 8 hours" = "8\U6642\U9593\U7A7A\U3044\U305F\U3089\U65B0\U3057\U3044\U30A4\U30D9\U30F3\U30C8";
+
+/* ./Sources/UI/PLPreferencesWindow.m:73 */
+"One event per import" = "\U8AAD\U307F\U8FBC\U307F\U3054\U3068\U306B1\U3064\U306E\U30A4\U30D9\U30F3\U30C8";
+
+/* ./Sources/UI/PLPreferencesWindow.m:75 */
+"Events:" = "\U30A4\U30D9\U30F3\U30C8:";
+
+/* ./Sources/UI/PLPreferencesWindow.m:76 */
+"How the photos of an import are put into events." = "\U8AAD\U307F\U8FBC\U3093\U3060\U5199\U771F\U3092\U30A4\U30D9\U30F3\U30C8\U306B\U5206\U3051\U308B\U65B9\U6CD5\U3067\U3059\U3002";
+
+/* ./Sources/UI/PLPreferencesWindow.m:79 */
+"Titles under the photos" = "\U5199\U771F\U306E\U4E0B\U306B\U30BF\U30A4\U30C8\U30EB";
+
+/* ./Sources/UI/PLPreferencesWindow.m:80 */
+"Show:" = "\U8868\U793A:";
+
+/* ./Sources/UI/PLPreferencesWindow.m:82 */
+"Ratings under the photos" = "\U5199\U771F\U306E\U4E0B\U306B\U8A55\U4FA1";
+
+/* ./Sources/UI/PLPreferencesWindow.m:88 */
+"%ld seconds per photo" = "1\U679A\U306B\U3064\U304D%ld\U79D2";
+
+/* ./Sources/UI/PLPreferencesWindow.m:91 */
+"Slideshow:" = "\U30B9\U30E9\U30A4\U30C9\U30B7\U30E7\U30FC:";
+
+/* ./Sources/UI/PLPreferencesWindow.m:98 */
+"Library:" = "\U30E9\U30A4\U30D6\U30E9\U30EA:";
+
+/* ./Sources/UI/PLPreferencesWindow.m:105 */
+"Preferences" = "\U74B0\U5883\U8A2D\U5B9A";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:92 */
+"0 to 5 stars" = "\U661F0\U301C5\U500B";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:94 */
+"Number" = "\U6570\U5024";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:99 */
+"Keywords in the library: %@" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U5185\U306E\U30AD\U30FC\U30EF\U30FC\U30C9: %@";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:115 */
+"edited" = "\U7DE8\U96C6\U6E08\U307F";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:128 */
+"Remove this rule" = "\U3053\U306E\U6761\U4EF6\U3092\U524A\U9664";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:278 */
+"Name:" = "\U540D\U524D:";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:284 */
+"Match" = "\U6B21\U306E\U6761\U4EF6\U306E";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:287 */
+"all" = "\U3059\U3079\U3066";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:287 */
+"any" = "\U3044\U305A\U308C\U304B";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:290 */
+"of the following rules:" = "\U306B\U4E00\U81F4:";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:305 */
+"Add a rule" = "\U6761\U4EF6\U3092\U8FFD\U52A0";
+
+/* ./Sources/Model/PLFormat.m:11 */
+"Jan" = "1\U6708";
+
+/* ./Sources/Model/PLFormat.m:11 */
+"Feb" = "2\U6708";
+
+/* ./Sources/Model/PLFormat.m:11 */
+"Mar" = "3\U6708";
+
+/* ./Sources/Model/PLFormat.m:12 */
+"Apr" = "4\U6708";
+
+/* ./Sources/Model/PLFormat.m:12, ./Sources/Model/PLFormat.m:21 */
+"May" = "5\U6708";
+
+/* ./Sources/Model/PLFormat.m:12 */
+"Jun" = "6\U6708";
+
+/* ./Sources/Model/PLFormat.m:13 */
+"Jul" = "7\U6708";
+
+/* ./Sources/Model/PLFormat.m:13 */
+"Aug" = "8\U6708";
+
+/* ./Sources/Model/PLFormat.m:13 */
+"Sep" = "9\U6708";
+
+/* ./Sources/Model/PLFormat.m:14 */
+"Oct" = "10\U6708";
+
+/* ./Sources/Model/PLFormat.m:14 */
+"Nov" = "11\U6708";
+
+/* ./Sources/Model/PLFormat.m:14 */
+"Dec" = "12\U6708";
+
+/* ./Sources/Model/PLFormat.m:19 */
+"January" = "1\U6708";
+
+/* ./Sources/Model/PLFormat.m:19 */
+"February" = "2\U6708";
+
+/* ./Sources/Model/PLFormat.m:20 */
+"March" = "3\U6708";
+
+/* ./Sources/Model/PLFormat.m:20 */
+"April" = "4\U6708";
+
+/* ./Sources/Model/PLFormat.m:21 */
+"June" = "6\U6708";
+
+/* ./Sources/Model/PLFormat.m:22 */
+"July" = "7\U6708";
+
+/* ./Sources/Model/PLFormat.m:22 */
+"August" = "8\U6708";
+
+/* ./Sources/Model/PLFormat.m:23 */
+"September" = "9\U6708";
+
+/* ./Sources/Model/PLFormat.m:23 */
+"October" = "10\U6708";
+
+/* ./Sources/Model/PLFormat.m:24 */
+"November" = "11\U6708";
+
+/* ./Sources/Model/PLFormat.m:24 */
+"December" = "12\U6708";
+
+/* ./Sources/Model/PLFormat.m:55 */
+"1 photo" = "\U5199\U771F1\U679A";
+
+/* ./Sources/Model/PLFormat.m:55 */
+"%@ photos" = "\U5199\U771F%@\U679A";
+
+/* ./Sources/Model/PLFormat.m:60 */
+"1 event" = "1\U4EF6\U306E\U30A4\U30D9\U30F3\U30C8";
+
+/* ./Sources/Model/PLFormat.m:60 */
+"%@ events" = "%@\U4EF6\U306E\U30A4\U30D9\U30F3\U30C8";
+
+/* ./Sources/Model/PLFormat.m:66 */
+"%lld bytes" = "%lld\U30D0\U30A4\U30C8";
+
+/* ./Sources/Model/PLFormat.m:70 */
+"%.0f KB" = "%.0f KB";
+
+/* ./Sources/Model/PLFormat.m:74 */
+"%.1f MB" = "%.1f MB";
+
+/* ./Sources/Model/PLFormat.m:76 */
+"%.2f GB" = "%.2f GB";
+
+/* ./Sources/Model/PLFormat.m:85 */
+"%@ %ld, %ld" = "%3$ld\U5E74%1$@%2$ld\U65E5";
+
+/* ./Sources/Model/PLFormat.m:94 */
+"%@ %ld, %ld at %02ld:%02ld" = "%3$ld\U5E74%1$@%2$ld\U65E5 %4$02ld:%5$02ld";
+
+/* ./Sources/Model/PLFormat.m:111 */
+"%@ - %@" = "%@\U301C%@";
+
+/* ./Sources/Model/PLFormat.m:114 */
+"%@ %ld - %@ %ld, %ld" = "%5$ld\U5E74%1$@%2$ld\U65E5\U301C%3$@%4$ld\U65E5";
+
+/* ./Sources/Model/PLFormat.m:118 */
+"%@ %ld - %ld, %ld" = "%4$ld\U5E74%1$@%2$ld\U65E5\U301C%3$ld\U65E5";
+
+/* ./Sources/Model/PLViewState.m:34 */
+"Importing %@ of %@..." = "%2$@ \U679A\U4E2D %1$@ \U679A\U76EE\U3092\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./Sources/Model/PLViewState.m:37 */
+"Importing..." = "\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./Sources/Model/PLViewState.m:39, ./Sources/Model/PLViewState.m:117 */
+"%@ of %@" = "%1$@ / %2$@";
+
+/* ./Sources/Model/PLViewState.m:44 */
+"%@ of %@ selected" = "%2$@\U4E2D %1$@ \U9805\U76EE\U3092\U9078\U629E";
+
+/* ./Sources/Model/PLViewState.m:58 */
+"No photos match the search." = "\U691C\U7D22\U306B\U4E00\U81F4\U3059\U308B\U5199\U771F\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PLViewState.m:62 */
+"The Trash is empty." = "\U30B4\U30DF\U7BB1\U306F\U7A7A\U3067\U3059\U3002";
+
+/* ./Sources/Model/PLViewState.m:65 */
+"Drag photos here to add them to the album." = "\U5199\U771F\U3092\U3053\U3053\U306B\U30C9\U30E9\U30C3\U30B0\U3059\U308B\U3068\U30A2\U30EB\U30D0\U30E0\U306B\U8FFD\U52A0\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/Model/PLViewState.m:68 */
+"No photos match the album's rules." = "\U30A2\U30EB\U30D0\U30E0\U306E\U6761\U4EF6\U306B\U4E00\U81F4\U3059\U308B\U5199\U771F\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PLViewState.m:71 */
+"Choose an album in the folder." = "\U30D5\U30A9\U30EB\U30C0\U5185\U306E\U30A2\U30EB\U30D0\U30E0\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Model/PLViewState.m:74 */
+"Photos you import show here." = "\U8AAD\U307F\U8FBC\U3093\U3060\U5199\U771F\U304C\U3053\U3053\U306B\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/Model/PLViewState.m:77 */
+"No photos were taken in the last 12 months." = "\U904E\U53BB12\U304B\U6708\U306B\U64AE\U5F71\U3055\U308C\U305F\U5199\U771F\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PLViewState.m:80 */
+"Drag photos or folders here, or choose File > Import, to add them to your library." = "\U5199\U771F\U3084\U30D5\U30A9\U30EB\U30C0\U3092\U3053\U3053\U306B\U30C9\U30E9\U30C3\U30B0\U3059\U308B\U304B\U3001\U201C\U30D5\U30A1\U30A4\U30EB\U201D>\U201C\U8AAD\U307F\U8FBC\U3080\U201D\U3092\U9078\U629E\U3057\U3066\U3001\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U8FFD\U52A0\U3057\U307E\U3059\U3002";
+
+/* ./Sources/Model/PLViewState.m:84 */
+"Search Events" = "\U30A4\U30D9\U30F3\U30C8\U3092\U691C\U7D22";
+
+/* ./Sources/Model/PLViewState.m:84 */
+"Search Photos" = "\U5199\U771F\U3092\U691C\U7D22";
+
+/* ./Sources/Model/PLViewState.m:100 */
+"Remove from Album" = "\U30A2\U30EB\U30D0\U30E0\U304B\U3089\U53D6\U308A\U9664\U304F";
+
+/* ./Sources/Model/PLViewState.m:103 */
+"Delete Permanently" = "\U5B8C\U5168\U306B\U524A\U9664";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:60 */
+"There is no music library." = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30E9\U30A4\U30D6\U30E9\U30EA\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:68 */
+"The music library cannot be opened." = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U958B\U3051\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:97 */
+"The music library cannot be read." = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:100 */
+"The music library was made by a version of SoundLibrary this version cannot read." = "\U3053\U306E\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30E9\U30A4\U30D6\U30E9\U30EA\U306F\U3001\U3053\U306E\U30D0\U30FC\U30B8\U30E7\U30F3\U3067\U306F\U8AAD\U307F\U8FBC\U3081\U306A\U3044\U30D0\U30FC\U30B8\U30E7\U30F3\U306ESoundLibrary\U3067\U4F5C\U6210\U3055\U308C\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:103 */
+"The music library is busy." = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30E9\U30A4\U30D6\U30E9\U30EA\U306F\U4F7F\U7528\U4E2D\U3067\U3059\U3002";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:105 */
+"The songs of the music library cannot be read." = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U66F2\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:107 */
+"The playlists of the music library cannot be read." = "\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U30E9\U30A4\U30D6\U30E9\U30EA\U306E\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:199 */
+"Playlist" = "\U30D7\U30EC\U30A4\U30EA\U30B9\U30C8";
+
+/* ./Sources/Model/PLSmartRules.m:84 */
+"Keyword" = "\U30AD\U30FC\U30EF\U30FC\U30C9";
+
+/* ./Sources/Model/PLSmartRules.m:85 */
+"Title" = "\U30BF\U30A4\U30C8\U30EB";
+
+/* ./Sources/Model/PLSmartRules.m:86 */
+"Description" = "\U8AAC\U660E";
+
+/* ./Sources/Model/PLSmartRules.m:87 */
+"Event" = "\U30A4\U30D9\U30F3\U30C8";
+
+/* ./Sources/Model/PLSmartRules.m:88 */
+"Date Taken" = "\U64AE\U5F71\U65E5";
+
+/* ./Sources/Model/PLSmartRules.m:89 */
+"Camera" = "\U30AB\U30E1\U30E9";
+
+/* ./Sources/Model/PLSmartRules.m:90 */
+"Photo" = "\U5199\U771F";
+
+/* ./Sources/Model/PLSmartRules.m:98 */
+"is" = "\U304C\U6B21\U3068\U4E00\U81F4";
+
+/* ./Sources/Model/PLSmartRules.m:99 */
+"is not" = "\U304C\U6B21\U3068\U4E00\U81F4\U3057\U306A\U3044";
+
+/* ./Sources/Model/PLSmartRules.m:100 */
+"contains" = "\U304C\U6B21\U3092\U542B\U3080";
+
+/* ./Sources/Model/PLSmartRules.m:101 */
+"does not contain" = "\U304C\U6B21\U3092\U542B\U307E\U306A\U3044";
+
+/* ./Sources/Model/PLSmartRules.m:102 */
+"starts with" = "\U304C\U6B21\U3067\U59CB\U307E\U308B";
+
+/* ./Sources/Model/PLSmartRules.m:103 */
+"is more than" = "\U304C\U6B21\U3088\U308A\U5927\U304D\U3044";
+
+/* ./Sources/Model/PLSmartRules.m:104 */
+"is less than" = "\U304C\U6B21\U3088\U308A\U5C0F\U3055\U3044";
+
+/* ./Sources/Model/PLSmartRules.m:105 */
+"is in the last" = "\U304C\U6B21\U306E\U671F\U9593\U5185";
+
+/* ./Sources/Model/PLSmartRules.m:106 */
+"is not in the last" = "\U304C\U6B21\U306E\U671F\U9593\U5916";
+
+/* ./Sources/Model/PLSmartRules.m:107 */
+"is before" = "\U304C\U6B21\U3088\U308A\U524D";
+
+/* ./Sources/Model/PLSmartRules.m:108 */
+"is after" = "\U304C\U6B21\U3088\U308A\U5F8C";
+
+/* ./Sources/Model/PLSmartRules.m:116 */
+"days" = "\U65E5";
+
+/* ./Sources/Model/PLSmartRules.m:117 */
+"weeks" = "\U9031\U9593";
+
+/* ./Sources/Model/PLSmartRules.m:118 */
+"months" = "\U304B\U6708";
+
+/* ./Sources/Model/PLSmartRules.m:119 */
+"years" = "\U5E74";
+
+/* ./Sources/Model/PLEventGrouping.m:98 */
+"Imported %@" = "%@\U306B\U8AAD\U307F\U8FBC\U307F";
+
+/* ./Sources/Model/PLEventGrouping.m:98 */
+"Untitled Event" = "\U540D\U79F0\U672A\U8A2D\U5B9A\U30A4\U30D9\U30F3\U30C8";
+
+/* ./Sources/Model/PLDatabase.m:215 */
+"The library could not be written: %s" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F: %s";
+
+/* ./Sources/Model/PLDatabase.m:235 */
+"The library could not be read" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/Model/PLDatabase.m:250 */
+"The library could not be written" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/Model/PLDatabase.m:320 */
+"The library at %@ could not be opened" = "%@\U306E\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U958B\U3051\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/Model/PLDatabase.m:331 */
+"The library was made by a newer version of PictureLibrary." = "\U3053\U306E\U30E9\U30A4\U30D6\U30E9\U30EA\U306F\U3001\U3088\U308A\U65B0\U3057\U3044\U30D0\U30FC\U30B8\U30E7\U30F3\U306EPictureLibrary\U3067\U4F5C\U6210\U3055\U308C\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Model/PLDatabase.m:753 */
+"The library is closed." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306F\U9589\U3058\U3066\U3044\U307E\U3059\U3002";
+

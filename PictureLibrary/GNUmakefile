@@ -21,6 +21,8 @@ PACKAGE_NAME = PictureLibrary
 PictureLibrary_PRINCIPAL_CLASS = NSApplication
 PictureLibrary_APPLICATION_ICON = PictureLibrary.png
 PictureLibrary_RESOURCE_FILES = Resources/PictureLibrary.png Resources/PictureLibraryHelp.txt
+PictureLibrary_LANGUAGES = English Japanese
+PictureLibrary_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 PL_MODEL = \
 	Sources/Model/PLPhoto.m \

@@ -89,14 +89,15 @@ static const NSUInteger kMaxRules = 10;
     [row.unit setHidden:!period];
     NSString *placeholder = @"";
     if (field == PLRuleFieldRating) {
-        placeholder = @"0 to 5 stars";
+        placeholder = NSLocalizedString(@"0 to 5 stars", nil);
     } else if (field == PLRuleFieldDateTaken) {
-        placeholder = period ? @"Number" : @"YYYY-MM-DD";
+        placeholder = period ? NSLocalizedString(@"Number", nil) : @"YYYY-MM-DD";
     }
     [[row.value cell] setPlaceholderString:placeholder];
     NSString *tip = nil;
     if (field == PLRuleFieldKeyword && [self.keywords count] > 0) {
-        tip = [@"Keywords in the library: " stringByAppendingString:[self.keywords componentsJoinedByString:@", "]];
+        tip = [NSString stringWithFormat:NSLocalizedString(@"Keywords in the library: %@", nil),
+                                     [self.keywords componentsJoinedByString:@", "]];
     }
     [row.value setToolTip:tip];
 }
@@ -111,7 +112,7 @@ static const NSUInteger kMaxRules = 10;
     [self fillOperatorsOfRow:row choosing:rule.op];
     row.value = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 100, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [row.value setStringValue:rule.value ?: @""];
-    row.fixedValue = PLMakeLabel(@"edited", nil);
+    row.fixedValue = PLMakeLabel(NSLocalizedString(@"edited", nil), nil);
     NSMutableArray *units = [NSMutableArray array];
     for (NSInteger u = PLRuleUnitDays; u <= PLRuleUnitYears; u++) {
         [units addObject:[PLSmartRule nameOfUnit:u]];
@@ -124,7 +125,7 @@ static const NSUInteger kMaxRules = 10;
     [row.remove setBezelStyle:NSRegularSquareBezelStyle];
     [row.remove setTarget:self];
     [row.remove setAction:@selector(removeRule:)];
-    [row.remove setToolTip:@"Remove this rule"];
+    [row.remove setToolTip:NSLocalizedString(@"Remove this rule", nil)];
     for (NSView *v in @[row.field, row.op, row.value, row.fixedValue, row.unit, row.remove]) {
         [self.content addSubview:v];
     }
@@ -274,19 +275,19 @@ static const NSUInteger kMaxRules = 10;
     [c.panel setTitle:title];
     c.content = [c.panel contentView];
 
-    NSTextField *nameLabel = PLMakeLabel(@"Name:", nil);
+    NSTextField *nameLabel = PLMakeLabel(NSLocalizedString(@"Name:", nil), nil);
     [nameLabel setTag:1];
     [c.content addSubview:nameLabel];
     c.nameField = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 200, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [c.nameField setStringValue:*name ?: @""];
     [c.content addSubview:c.nameField];
-    NSTextField *matchLabel = PLMakeLabel(@"Match", nil);
+    NSTextField *matchLabel = PLMakeLabel(NSLocalizedString(@"Match", nil), nil);
     [matchLabel setTag:2];
     [c.content addSubview:matchLabel];
-    c.matchPopUp = PLMakePopUp(@[@"all", @"any"], 70, nil, NULL);
+    c.matchPopUp = PLMakePopUp(@[NSLocalizedString(@"all", nil), NSLocalizedString(@"any", nil)], 70, nil, NULL);
     [c.matchPopUp selectItemAtIndex:rules == nil || rules.matchAll ? 0 : 1];
     [c.content addSubview:c.matchPopUp];
-    NSTextField *matchTail = PLMakeLabel(@"of the following rules:", nil);
+    NSTextField *matchTail = PLMakeLabel(NSLocalizedString(@"of the following rules:", nil), nil);
     [matchTail setTag:3];
     [c.content addSubview:matchTail];
 
@@ -301,9 +302,9 @@ static const NSUInteger kMaxRules = 10;
     [c.addButton setBezelStyle:NSRegularSquareBezelStyle];
     [c.addButton setTarget:c];
     [c.addButton setAction:@selector(addRule:)];
-    [c.addButton setToolTip:@"Add a rule"];
+    [c.addButton setToolTip:NSLocalizedString(@"Add a rule", nil)];
     [c.content addSubview:c.addButton];
-    c.cancelButton = PLMakePushButton(@"Cancel", c, @selector(end:));
+    c.cancelButton = PLMakePushButton(NSLocalizedString(@"Cancel", nil), c, @selector(end:));
     [c.cancelButton setTag:NSModalResponseCancel];
     [c.cancelButton setKeyEquivalent:@"\e"];
     c.okButton = PLMakePushButton(@"OK", c, @selector(end:));

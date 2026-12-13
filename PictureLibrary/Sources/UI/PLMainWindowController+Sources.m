@@ -39,14 +39,14 @@ static NSString *const kOpenFoldersKey = @"PictureLibraryOpenFolders";
 
 - (void)buildSourceList
 {
-    PLSourceItem *library = [self groupWithTitle:@"LIBRARY"];
-    [library.children addObject:[self itemWithKind:PLSourceEvents title:@"Events"]];
-    [library.children addObject:[self itemWithKind:PLSourcePhotos title:@"Photos"]];
-    [library.children addObject:[self itemWithKind:PLSourceTrash title:@"Trash"]];
-    PLSourceItem *recent = [self groupWithTitle:@"RECENT"];
-    [recent.children addObject:[self itemWithKind:PLSourceLastImport title:@"Last Import"]];
-    [recent.children addObject:[self itemWithKind:PLSourceLastMonths title:@"Last 12 Months"]];
-    PLSourceItem *albums = [self groupWithTitle:@"ALBUMS"];
+    PLSourceItem *library = [self groupWithTitle:NSLocalizedString(@"LIBRARY", nil)];
+    [library.children addObject:[self itemWithKind:PLSourceEvents title:NSLocalizedString(@"Events", nil)]];
+    [library.children addObject:[self itemWithKind:PLSourcePhotos title:NSLocalizedString(@"Photos", nil)]];
+    [library.children addObject:[self itemWithKind:PLSourceTrash title:NSLocalizedString(@"Trash", nil)]];
+    PLSourceItem *recent = [self groupWithTitle:NSLocalizedString(@"RECENT", nil)];
+    [recent.children addObject:[self itemWithKind:PLSourceLastImport title:NSLocalizedString(@"Last Import", nil)]];
+    [recent.children addObject:[self itemWithKind:PLSourceLastMonths title:NSLocalizedString(@"Last 12 Months", nil)]];
+    PLSourceItem *albums = [self groupWithTitle:NSLocalizedString(@"ALBUMS", nil)];
     self.sourceItems = [NSMutableArray arrayWithObjects:library, recent, albums, nil];
     NSArray *open = [[NSUserDefaults standardUserDefaults] arrayForKey:kOpenFoldersKey];
     self.openFolders = [NSMutableSet setWithArray:open ?: @[]];
@@ -212,16 +212,16 @@ static PLSourceItem *findItem(PLSourceItem *item, int64_t albumID)
 
 - (NSMenu *)sourceListMenu
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Sources"];
-    [menu addItemWithTitle:@"New Album" action:@selector(newAlbum:) keyEquivalent:@""];
-    [menu addItemWithTitle:@"New Smart Album..." action:@selector(newSmartAlbum:) keyEquivalent:@""];
-    [menu addItemWithTitle:@"New Folder" action:@selector(newFolder:) keyEquivalent:@""];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Sources", nil)];
+    [menu addItemWithTitle:NSLocalizedString(@"New Album", nil) action:@selector(newAlbum:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"New Smart Album...", nil) action:@selector(newSmartAlbum:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"New Folder", nil) action:@selector(newFolder:) keyEquivalent:@""];
     [menu addItem:[NSMenuItem separatorItem]];
-    [menu addItemWithTitle:@"Rename" action:@selector(renameAlbum:) keyEquivalent:@""];
-    [menu addItemWithTitle:@"Edit Smart Album..." action:@selector(editSmartAlbum:) keyEquivalent:@""];
-    [menu addItemWithTitle:@"Delete Album" action:@selector(deleteAlbum:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Rename", nil) action:@selector(renameAlbum:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Edit Smart Album...", nil) action:@selector(editSmartAlbum:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Delete Album", nil) action:@selector(deleteAlbum:) keyEquivalent:@""];
     [menu addItem:[NSMenuItem separatorItem]];
-    [menu addItemWithTitle:@"Empty Trash..." action:@selector(emptyTrash:) keyEquivalent:@""];
+    [menu addItemWithTitle:NSLocalizedString(@"Empty Trash...", nil) action:@selector(emptyTrash:) keyEquivalent:@""];
     return menu;
 }
 
@@ -257,7 +257,7 @@ static PLSourceItem *findItem(PLSourceItem *item, int64_t albumID)
     PLSourceItem *source = item;
     if (source.kind == PLSourceTrash && !source.group) {
         NSUInteger count = [[self.library trashedPhotos] count];
-        return count > 0 ? [NSString stringWithFormat:@"Trash (%lu)", (unsigned long)count] : @"Trash";
+        return count > 0 ? [NSString stringWithFormat:NSLocalizedString(@"Trash (%lu)", nil), (unsigned long)count] : NSLocalizedString(@"Trash", nil);
     }
     return source.title;
 }
@@ -433,7 +433,7 @@ static PLSourceItem *findItem(PLSourceItem *item, int64_t albumID)
             return YES;
         }
         if (target == [self albumsGroup]) {
-            PLAlbum *album = [self.library addAlbumNamed:@"Untitled Album" kind:PLAlbumKindAlbum inFolder:0];
+            PLAlbum *album = [self.library addAlbumNamed:NSLocalizedString(@"Untitled Album", nil) kind:PLAlbumKindAlbum inFolder:0];
             [self addPhotoIDs:ids toAlbum:album];
             [self selectSourceItem:[self itemForAlbum:album]];
             return YES;

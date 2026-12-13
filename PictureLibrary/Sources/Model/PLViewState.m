@@ -31,17 +31,17 @@
     // The status line: what is shown, else what an import is doing
     if (in.importing) {
         _statusLine = in.importTotal > 0
-            ? [NSString stringWithFormat:@"Importing %@ of %@...", PLGroupedNumber(MIN(in.importDone + 1,
+            ? [NSString stringWithFormat:NSLocalizedString(@"Importing %@ of %@...", nil), PLGroupedNumber(MIN(in.importDone + 1,
                                                                                          in.importTotal)),
                                          PLGroupedNumber(in.importTotal)]
-            : @"Importing...";
+            : NSLocalizedString(@"Importing...", nil);
     } else if (in.viewing) {
-        _statusLine = in.photoCount > 0 ? [NSString stringWithFormat:@"%@ of %@",
+        _statusLine = in.photoCount > 0 ? [NSString stringWithFormat:NSLocalizedString(@"%@ of %@", nil),
                                                                      PLGroupedNumber(in.viewerIndex + 1),
                                                                      PLGroupedNumber(in.photoCount)] : @"";
     } else if (in.selectionCount > 0 && in.itemCount > 0) {
         NSString *of = _showsEvents ? PLEventCount(in.itemCount) : PLPhotoCount(in.itemCount);
-        _statusLine = [NSString stringWithFormat:@"%@ of %@ selected", PLGroupedNumber(in.selectionCount), of];
+        _statusLine = [NSString stringWithFormat:NSLocalizedString(@"%@ of %@ selected", nil), PLGroupedNumber(in.selectionCount), of];
     } else if (_showsEvents) {
         _statusLine = in.itemCount == 0 ? @"" : [NSString stringWithFormat:@"%@, %@", PLEventCount(in.itemCount),
                                                                             PLPhotoCount(in.photoCount)];
@@ -55,33 +55,33 @@
     if (in.itemCount > 0) {
         _emptyMessage = nil;
     } else if (searching && in.sourceCount > 0) {
-        _emptyMessage = @"No photos match the search.";
+        _emptyMessage = NSLocalizedString(@"No photos match the search.", nil);
     } else {
         switch (in.source) {
         case PLSourceTrash:
-            _emptyMessage = @"The Trash is empty.";
+            _emptyMessage = NSLocalizedString(@"The Trash is empty.", nil);
             break;
         case PLSourceAlbum:
-            _emptyMessage = @"Drag photos here to add them to the album.";
+            _emptyMessage = NSLocalizedString(@"Drag photos here to add them to the album.", nil);
             break;
         case PLSourceSmartAlbum:
-            _emptyMessage = @"No photos match the album's rules.";
+            _emptyMessage = NSLocalizedString(@"No photos match the album's rules.", nil);
             break;
         case PLSourceFolder:
-            _emptyMessage = @"Choose an album in the folder.";
+            _emptyMessage = NSLocalizedString(@"Choose an album in the folder.", nil);
             break;
         case PLSourceLastImport:
-            _emptyMessage = @"Photos you import show here.";
+            _emptyMessage = NSLocalizedString(@"Photos you import show here.", nil);
             break;
         case PLSourceLastMonths:
-            _emptyMessage = @"No photos were taken in the last 12 months.";
+            _emptyMessage = NSLocalizedString(@"No photos were taken in the last 12 months.", nil);
             break;
         default:
-            _emptyMessage = @"Drag photos or folders here, or choose File > Import, to add them to your library.";
+            _emptyMessage = NSLocalizedString(@"Drag photos or folders here, or choose File > Import, to add them to your library.", nil);
             break;
         }
     }
-    _searchPlaceholder = _showsEvents ? @"Search Events" : @"Search Photos";
+    _searchPlaceholder = _showsEvents ? NSLocalizedString(@"Search Events", nil) : NSLocalizedString(@"Search Photos", nil);
     _searchEnabled = !in.viewing && in.source != PLSourceFolder;
     _sizeSliderEnabled = !in.viewing && in.itemCount > 0;
 
@@ -97,13 +97,13 @@
 
     switch (in.source) {
     case PLSourceAlbum:
-        _deleteTitle = @"Remove from Album";
+        _deleteTitle = NSLocalizedString(@"Remove from Album", nil);
         break;
     case PLSourceTrash:
-        _deleteTitle = @"Delete Permanently";
+        _deleteTitle = NSLocalizedString(@"Delete Permanently", nil);
         break;
     default:
-        _deleteTitle = @"Move to Trash";
+        _deleteTitle = NSLocalizedString(@"Move to Trash", nil);
         break;
     }
     _deleteEnabled = (_hasPhotoTarget || (_showsEvents && in.selectionCount > 0)) && !in.cropping
@@ -114,7 +114,7 @@
     _revertEnabled = !trash && in.photoEdited && (in.viewing || (photosChosen && in.selectionCount == 1));
 
     if (in.viewing) {
-        _viewerTitle = [NSString stringWithFormat:@"%@ of %@", PLGroupedNumber(in.viewerIndex + 1),
+        _viewerTitle = [NSString stringWithFormat:NSLocalizedString(@"%@ of %@", nil), PLGroupedNumber(in.viewerIndex + 1),
                                                   PLGroupedNumber(in.photoCount)];
         _previousEnabled = in.viewerIndex > 0 && !in.cropping;
         _nextEnabled = in.viewerIndex + 1 < in.photoCount && !in.cropping;

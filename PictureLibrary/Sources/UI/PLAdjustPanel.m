@@ -31,7 +31,7 @@ static const CGFloat kLabelWidth = 76.0;
 {
     PLFormView *form = [[PLFormView alloc] initWithWidth:kPanelWidth margin:METRICS_SPACE_16];
     form.labelWidth = kLabelWidth;
-    NSArray *names = @[@"Brightness:", @"Contrast:", @"Saturation:"];
+    NSArray *names = @[NSLocalizedString(@"Brightness:", nil), NSLocalizedString(@"Contrast:", nil), NSLocalizedString(@"Saturation:", nil)];
     CGFloat numberWidth = 36;
     CGFloat sliderWidth = [form rowWidth] - kLabelWidth - METRICS_SPACE_8 - METRICS_SPACE_12 - numberWidth;
     for (NSUInteger i = 0; i < 3; i++) {
@@ -52,14 +52,14 @@ static const CGFloat kLabelWidth = 76.0;
         [form addSpace:METRICS_SPACE_8];
     }
     [form addSpace:METRICS_SPACE_8];
-    _reset = PLMakePushButton(@"Reset", self, @selector(reset:));
+    _reset = PLMakePushButton(NSLocalizedString(@"Reset", nil), self, @selector(reset:));
     [form addView:_reset x:[form rowWidth] - NSWidth([_reset frame])];
     CGFloat height = [form finish];
 
     _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kPanelWidth, height)
                                         styleMask:NSTitledWindowMask | NSClosableWindowMask
                                           backing:NSBackingStoreBuffered defer:NO];
-    [_panel setTitle:@"Adjust"];
+    [_panel setTitle:NSLocalizedString(@"Adjust", nil)];
     [_panel setFloatingPanel:YES];
     [_panel setBecomesKeyOnlyIfNeeded:YES];
     [_panel setHidesOnDeactivate:YES];
