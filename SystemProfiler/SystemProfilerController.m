@@ -548,17 +548,20 @@ static const float SP_HEADER_PADDING = 4.0;
    spaces (used for indentation) are kept. */
 static NSString *SPLocalizedDisplay(id s)
 {
-    if (![s isKindOfClass:[NSString class]] || [s length] == 0)
+    if (![s isKindOfClass:[NSString class]] || [s length] == 0) {
         return s;
+    }
     NSUInteger i = 0, n = [s length];
-    while (i < n && [s characterAtIndex:i] == ' ')
+    while (i < n && [s characterAtIndex:i] == ' ') {
         i++;
+    }
     NSString *body = [s substringFromIndex:i];
     NSString *loc = [[NSBundle mainBundle] localizedStringForKey:body
                                                            value:body
                                                            table:nil];
-    if (loc == body || [loc isEqualToString:body])
+    if (loc == body || [loc isEqualToString:body]) {
         return s;
+    }
     return [[s substringToIndex:i] stringByAppendingString:loc];
 }
 

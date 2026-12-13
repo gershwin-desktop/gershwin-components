@@ -69,7 +69,9 @@
     if (output) {
         NSString *text = label ? label
                                : ([output monitorName] ? [output monitorName] : [output name]);
-        if (!on) text = [text stringByAppendingString:PPLocalizedString(@" (Off)")];
+        if (!on) {
+            text = [text stringByAppendingString:PPLocalizedString(@" (Off)")];
+        }
         NSDictionary *attrs = [NSDictionary dictionaryWithObjectsAndKeys:
             [NSFont systemFontOfSize:12], NSFontAttributeName,
             [NSColor whiteColor], NSForegroundColorAttributeName, nil];
@@ -189,7 +191,9 @@
                                                              action:@selector(makePrimary:)
                                                       keyEquivalent:@""];
     [makePrimaryItem setTarget:self];
-    if ([output primary]) [makePrimaryItem setTitle:PPLocalizedString(@"Main Display")];
+    if ([output primary]) {
+        [makePrimaryItem setTitle:PPLocalizedString(@"Main Display")];
+    }
     [contextMenu addItem:makePrimaryItem];
     [makePrimaryItem release];
 

@@ -578,8 +578,9 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 /* every account's rules and blocked senders as its Sieve script, over ManageSieve */
 - (void) putOnServer: (id)sender
 {
-	if (NSRunAlertPanel(NSLocalizedString(@"Put the Rules on the Server?", nil), NSLocalizedString(@"Each account's server will run these rules (and the blocked senders) on new mail even while Mail is closed, as a Sieve script named mail that replaces the active one. Servers with ManageSieve only (Dovecot, Fastmail; not Gmail or iCloud).", nil), NSLocalizedString(@"Put on Server", nil), NSLocalizedString(@"Cancel", nil), nil) != NSAlertDefaultReturn)
+	if (NSRunAlertPanel(NSLocalizedString(@"Put the Rules on the Server?", nil), NSLocalizedString(@"Each account's server will run these rules (and the blocked senders) on new mail even while Mail is closed, as a Sieve script named mail that replaces the active one. Servers with ManageSieve only (Dovecot, Fastmail; not Gmail or iCloud).", nil), NSLocalizedString(@"Put on Server", nil), NSLocalizedString(@"Cancel", nil), nil) != NSAlertDefaultReturn) {
 		return;
+	}
 	NSArray *rs = [[rules copy] autorelease];
 	NSArray *blocked = [[MailStore sharedStore] blockedAddresses];
 	NSArray *accs = [[accounts copy] autorelease];

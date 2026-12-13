@@ -117,7 +117,9 @@
 - (void)_preloadFields
 {
     if (_config.baseURL) [_config resolveDrivePathsWithBaseURL:_config.baseURL];
-    if (_nameField) [_nameField setStringValue:_config.name ?: NSLocalizedString(@"My VM", nil)];
+    if (_nameField) {
+        [_nameField setStringValue:_config.name ?: NSLocalizedString(@"My VM", nil)];
+    }
     if (_archPopup) {
         if ([_config.architecture isEqualToString:@"aarch64"])
             [_archPopup selectItemAtIndex:1];

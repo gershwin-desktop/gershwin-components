@@ -246,7 +246,9 @@ static int interruptCallback(void *opaque)
 - (BOOL)openURL:(NSString *)urlString error:(NSError **)error
 {
     if (urlString == nil || [urlString length] == 0) {
-        if (error) *error = streamError(-1, NSLocalizedString(@"URL is nil or empty", nil));
+        if (error) {
+            *error = streamError(-1, NSLocalizedString(@"URL is nil or empty", nil));
+        }
         return NO;
     }
 
@@ -322,7 +324,9 @@ static int interruptCallback(void *opaque)
     const char *url = [urlString UTF8String];
     AVFormatContext *fmtCtx = avformat_alloc_context();
     if (!fmtCtx) {
-        if (error) *error = streamError(1, NSLocalizedString(@"Failed to allocate format context", nil));
+        if (error) {
+            *error = streamError(1, NSLocalizedString(@"Failed to allocate format context", nil));
+        }
         return NO;
     }
     fmtCtx->interrupt_callback.callback = interruptCallback;
@@ -350,7 +354,9 @@ static int interruptCallback(void *opaque)
 
     ret = avformat_find_stream_info(fmtCtx, NULL);
     if (ret < 0) {
-        if (error) *error = streamError(ret, NSLocalizedString(@"The stream format is not recognized", nil));
+        if (error) {
+            *error = streamError(ret, NSLocalizedString(@"The stream format is not recognized", nil));
+        }
         avformat_close_input(&fmtCtx);
         return NO;
     }
@@ -374,14 +380,18 @@ static int interruptCallback(void *opaque)
     [self openVideoStream];
 
     if (_audioStreamIndex < 0 && !_hasVideo) {
-        if (error) *error = streamError(2, NSLocalizedString(@"The file contains neither audio nor video", nil));
+        if (error) {
+            *error = streamError(2, NSLocalizedString(@"The file contains neither audio nor video", nil));
+        }
         [self freeStream];
         return NO;
     }
 
     _packet = av_packet_alloc();
     if (!_packet) {
-        if (error) *error = streamError(6, NSLocalizedString(@"Failed to allocate packet", nil));
+        if (error) {
+            *error = streamError(6, NSLocalizedString(@"Failed to allocate packet", nil));
+        }
         [self freeStream];
         return NO;
     }

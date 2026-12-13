@@ -483,7 +483,9 @@ static NSString *findTool(NSString *name)
 {
     if (!kShowTextInMenuBar) return @"";
     if (!_backendAvailable) return @"--";
-    if (!_wlanEnabled) return NSLocalizedString(@"Off", nil);
+    if (!_wlanEnabled) {
+        return NSLocalizedString(@"Off", nil);
+    }
     if (_connectedWLAN) return [NSString stringWithFormat:@"%d", _signalStrength];
     return @"--";
 }

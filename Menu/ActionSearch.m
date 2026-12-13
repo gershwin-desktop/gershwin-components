@@ -638,7 +638,9 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
     for (NSMenuItem *item in [menu itemArray]) {
         if ([item isSeparatorItem]) continue;
 
-        if ([[item title] isEqualToString:NSLocalizedString(@"Search...", nil)]) continue;
+        if ([[item title] isEqualToString:NSLocalizedString(@"Search...", nil)]) {
+            continue;
+        }
 
         NSString *itemPath;
         NSString *itemTitle = [item title];

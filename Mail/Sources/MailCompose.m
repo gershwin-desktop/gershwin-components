@@ -1685,8 +1685,12 @@ own_address_filter(NSArray *addrs, NSString *mine, NSMutableSet *seen)
 	[body appendFormat: NSLocalizedString(@"From: %@\n", nil), from ? from : @""];
 	[body appendFormat: NSLocalizedString(@"Subject: %@\n", nil), [m subject] ? [m subject] : @""];
 	[body appendFormat: NSLocalizedString(@"Date: %@\n", nil), MailLongDate([m date])];
-	if ([[m to] length]) [body appendFormat: NSLocalizedString(@"To: %@\n", nil), [m to]];
-	if ([[m cc] length]) [body appendFormat: NSLocalizedString(@"Cc: %@\n", nil), [m cc]];
+	if ([[m to] length]) {
+		[body appendFormat: NSLocalizedString(@"To: %@\n", nil), [m to]];
+	}
+	if ([[m cc] length]) {
+		[body appendFormat: NSLocalizedString(@"Cc: %@\n", nil), [m cc]];
+	}
 	[body appendFormat: @"\n%@\n", [p body] ? [p body] : @""];
 	[c setBodyWithSignatureBefore: body];
 	[c->attachments addObjectsFromArray: [p attachments]];	/* forwarded with the message */

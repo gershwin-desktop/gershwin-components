@@ -1014,12 +1014,15 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
    the text shown is translated. */
 static NSString *ConsoleCategoryTitle(NSString *category)
 {
-    if ([category isEqualToString:@"System Log Queries"])
+    if ([category isEqualToString:@"System Log Queries"]) {
         return NSLocalizedString(@"System Log Queries", nil);
-    if ([category isEqualToString:@"Log Files"])
+    }
+    if ([category isEqualToString:@"Log Files"]) {
         return NSLocalizedString(@"Log Files", nil);
-    if ([category isEqualToString:@"User Logs"])
+    }
+    if ([category isEqualToString:@"User Logs"]) {
         return NSLocalizedString(@"User Logs", nil);
+    }
     return category;
 }
 

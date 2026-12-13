@@ -583,7 +583,9 @@ static const CGFloat kMiniButtonWidth = 28.0;
         NSLocalizedString(@"\"%@\" will be removed from the keychain \"%@\". Applications that "
         @"stored it will ask for the password again.", nil),
         NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil, [item label], [c label]) != NSAlertDefaultReturn)
-    return;
+    {
+      return;
+    }
   [c deleteItem: item];
   [self saveCollection: c];
 }

@@ -14,9 +14,26 @@
 /* Every page is laid out for the width the assistant card gives it; a wider
  * page would be cut off at the card's right edge. */
 static const CGFloat CAPageWidth = 378.0;
-// Right-aligned row labels, then an 8 point gap before the control
-static const CGFloat CALabelWidth = 96.0;
-static const CGFloat CAControlX = 104.0;
+// Right-aligned row labels, then an 8 point gap before the control. The
+// labels are 80 points wide, or as wide as the longest translated one.
+static CGFloat CARowLabelWidth(void)
+{
+    static CGFloat width = 0;
+
+    if (width == 0) {
+        NSDictionary *attributes = @{NSFontAttributeName: [NSFont systemFontOfSize:13]};
+        NSArray *keys = @[@"Display:", @"Shadows:", @"Midtones:", @"Highlights:", @"Name:"];
+
+        width = 80.0;
+        for (NSString *key in keys) {
+            NSString *label = [[NSBundle mainBundle] localizedStringForKey:key value:key table:nil];
+            width = MAX(width, ceil([label sizeWithAttributes:attributes].width) + 4.0);
+        }
+    }
+    return width;
+}
+#define CALabelWidth CARowLabelWidth()
+#define CAControlX (CARowLabelWidth() + 8.0)
 // Slider readouts sit flush with the right edge of the page
 static const CGFloat CAReadoutWidth = 80.0;
 // Preset buttons: standard push-button height, minimum width and spacing

@@ -2588,8 +2588,9 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	if ([current mbid] == MailOutboxID) {	/* unsent: they never go */
 		NSArray *sel = [self selectedMessages];
 		if ([sel count] == 0 || NSRunAlertPanel(NSLocalizedString(@"Delete Unsent Messages?", nil), NSLocalizedString(@"They will not be sent.", nil), NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil)
-		    != NSAlertDefaultReturn)
+		    != NSAlertDefaultReturn) {
 			return;
+		}
 		NSEnumerator *e = [sel objectEnumerator];
 		MailMessageInfo *m;
 		while ((m = [e nextObject]) != nil)
@@ -3223,8 +3224,9 @@ mbox_name(NSString *file)
 	if (i < 0 || i >= (NSInteger)[saved count])
 		return;
 	if (NSRunAlertPanel(NSLocalizedString(@"Delete Smart Mailbox?", nil), NSLocalizedString(@"Delete “%@”? The messages stay where they are.", nil), NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil,
-	    [current displayName]) != NSAlertDefaultReturn)
+	    [current displayName]) != NSAlertDefaultReturn) {
 		return;
+	}
 	[saved removeObjectAtIndex: i];
 	[[NSUserDefaults standardUserDefaults] setObject: saved forKey: @"MailSavedSearches"];
 	DESTROY(current);
@@ -3255,8 +3257,9 @@ mbox_name(NSString *file)
 	if (![self currentIsOwnFolder])
 		return;
 	if (NSRunAlertPanel(NSLocalizedString(@"Delete Mailbox?", nil), NSLocalizedString(@"Delete “%@” and every message in it, on the server too? This cannot be undone.", nil),
-	    NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil, [current displayName]) != NSAlertDefaultReturn)
+	    NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil, [current displayName]) != NSAlertDefaultReturn) {
 		return;
+	}
 	[[self currentSession] deleteMailbox: current];
 }
 

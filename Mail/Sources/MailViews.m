@@ -2007,8 +2007,9 @@ style_html(NSMutableAttributedString *as, NSString *html)
 	MailParsedMessage *p = shown;
 	NSString *who = [msg sender] ? [msg sender] : @"this sender";
 	if (p == nil || NSRunAlertPanel(NSLocalizedString(@"Unsubscribe?", nil), NSLocalizedString(@"Ask %@ to stop sending you this mail?", nil), NSLocalizedString(@"Unsubscribe", nil), NSLocalizedString(@"Cancel", nil),
-	    nil, who) != NSAlertDefaultReturn)
+	    nil, who) != NSAlertDefaultReturn) {
 		return;
+	}
 	if ([p unsubscribeOneClick]) {
 		/* RFC 8058: a POST does it, nothing to open */
 		NSString *url = [[p unsubscribeURL] copy];
@@ -2325,8 +2326,9 @@ MailChooseSendTime(void)
 	    [NSString stringWithFormat: NSLocalizedString(@"Monday morning (%@)", nil), MailLongDate(monday)], NSLocalizedString(@"At a time I type…", nil), nil];
 	NSPopUpButton *pop = [[[NSPopUpButton alloc] initWithFrame: NSMakeRect(0, 0, 368, 26) pullsDown: NO] autorelease];
 	[pop addItemsWithTitles: titles];
-	if (run_question(NSLocalizedString(@"Send Later", nil), NSLocalizedString(@"Send the message:", nil), pop, NSLocalizedString(@"Schedule", nil)) != NSOKButton)
+	if (run_question(NSLocalizedString(@"Send Later", nil), NSLocalizedString(@"Send the message:", nil), pop, NSLocalizedString(@"Schedule", nil)) != NSOKButton) {
 		return nil;
+	}
 	NSInteger i = [pop indexOfSelectedItem];
 	if (i >= 0 && i < (NSInteger)[when count])
 		return [when objectAtIndex: i];
@@ -2358,8 +2360,9 @@ MailChooseSnoozeTime(void)
 	    [NSString stringWithFormat: NSLocalizedString(@"Next week (%@)", nil), MailLongDate(monday)], NSLocalizedString(@"At a time I type…", nil), nil];
 	NSPopUpButton *pop = [[[NSPopUpButton alloc] initWithFrame: NSMakeRect(0, 0, 368, 26) pullsDown: NO] autorelease];
 	[pop addItemsWithTitles: titles];
-	if (run_question(NSLocalizedString(@"Snooze", nil), NSLocalizedString(@"Bring it back:", nil), pop, NSLocalizedString(@"Snooze", nil)) != NSOKButton)
+	if (run_question(NSLocalizedString(@"Snooze", nil), NSLocalizedString(@"Bring it back:", nil), pop, NSLocalizedString(@"Snooze", nil)) != NSOKButton) {
 		return nil;
+	}
 	NSInteger i = [pop indexOfSelectedItem];
 	if (i >= 0 && i < (NSInteger)[when count])
 		return [when objectAtIndex: i];
@@ -2382,7 +2385,8 @@ MailChooseFollowUpDays(void)
 	for (i = 0; i < 5; i++)
 		[pop addItemWithTitle: days[i] == 1 ? NSLocalizedString(@"After a day", nil) : [NSString stringWithFormat: NSLocalizedString(@"After %d days", nil), days[i]]];
 	[pop selectItemAtIndex: 2];
-	if (run_question(NSLocalizedString(@"Remind Me If No Reply", nil), NSLocalizedString(@"If nobody answers, list it in Follow Up:", nil), pop, NSLocalizedString(@"Remind Me", nil)) != NSOKButton)
+	if (run_question(NSLocalizedString(@"Remind Me If No Reply", nil), NSLocalizedString(@"If nobody answers, list it in Follow Up:", nil), pop, NSLocalizedString(@"Remind Me", nil)) != NSOKButton) {
 		return 0;
+	}
 	return days[[pop indexOfSelectedItem]];
 }

@@ -335,8 +335,9 @@ static NSString *volatile heartbeatMode;
 	if (i >= [accounts count])
 		return;
 	MailAccount *a = [accounts objectAtIndex: i];
-	if (NSRunAlertPanel(NSLocalizedString(@"Remove Account?", nil), NSLocalizedString(@"Remove %@ from Mail? Its downloaded mail is deleted from this computer; nothing changes on the server.", nil), NSLocalizedString(@"Remove", nil), NSLocalizedString(@"Cancel", nil), nil, [a email]) != NSAlertDefaultReturn)
+	if (NSRunAlertPanel(NSLocalizedString(@"Remove Account?", nil), NSLocalizedString(@"Remove %@ from Mail? Its downloaded mail is deleted from this computer; nothing changes on the server.", nil), NSLocalizedString(@"Remove", nil), NSLocalizedString(@"Cancel", nil), nil, [a email]) != NSAlertDefaultReturn) {
 		return;
+	}
 	[a retain];
 	[accounts removeObjectAtIndex: i];
 	[self startSessions];	/* its session stops before its files go */

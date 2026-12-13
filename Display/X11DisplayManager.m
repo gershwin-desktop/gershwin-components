@@ -262,13 +262,17 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
 {
     if (changed) *changed = NO;
     if (![self connect]) {
-        if (error) *error = [self errorWithText:PPLocalizedString(@"The X display cannot be opened.")];
+        if (error) {
+            *error = [self errorWithText:PPLocalizedString(@"The X display cannot be opened.")];
+        }
         return NO;
     }
     Display *dpy = (Display *)_display;
     XRRScreenResources *res = XRRGetScreenResourcesCurrent(dpy, _root);
     if (!res) {
-        if (error) *error = [self errorWithText:PPLocalizedString(@"The display configuration cannot be read.")];
+        if (error) {
+            *error = [self errorWithText:PPLocalizedString(@"The display configuration cannot be read.")];
+        }
         return NO;
     }
     NSDictionary *wanted = [layout DPIByOutputName];
@@ -364,13 +368,17 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
 - (BOOL)setPrimaryOutputNamed:(NSString *)name error:(NSError **)error
 {
     if (![self connect]) {
-        if (error) *error = [self errorWithText:PPLocalizedString(@"The X display cannot be opened.")];
+        if (error) {
+            *error = [self errorWithText:PPLocalizedString(@"The X display cannot be opened.")];
+        }
         return NO;
     }
     Display *dpy = (Display *)_display;
     XRRScreenResources *res = XRRGetScreenResourcesCurrent(dpy, _root);
     if (!res) {
-        if (error) *error = [self errorWithText:PPLocalizedString(@"The display configuration cannot be read.")];
+        if (error) {
+            *error = [self errorWithText:PPLocalizedString(@"The display configuration cannot be read.")];
+        }
         return NO;
     }
     RROutput found = None;
@@ -456,19 +464,25 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
 {
     if (touched) *touched = NO;
     if (![self connect]) {
-        if (error) *error = [self errorWithText:PPLocalizedString(@"The X display cannot be opened.")];
+        if (error) {
+            *error = [self errorWithText:PPLocalizedString(@"The X display cannot be opened.")];
+        }
         return NO;
     }
     Display *dpy = (Display *)_display;
     NSArray *enabled = [layout enabledOutputs];
     if ([enabled count] == 0) {
-        if (error) *error = [self errorWithText:PPLocalizedString(@"At least one display must stay on.")];
+        if (error) {
+            *error = [self errorWithText:PPLocalizedString(@"At least one display must stay on.")];
+        }
         return NO;
     }
 
     XRRScreenResources *res = XRRGetScreenResourcesCurrent(dpy, _root);
     if (!res) {
-        if (error) *error = [self errorWithText:PPLocalizedString(@"The display configuration cannot be read.")];
+        if (error) {
+            *error = [self errorWithText:PPLocalizedString(@"The display configuration cannot be read.")];
+        }
         return NO;
     }
 

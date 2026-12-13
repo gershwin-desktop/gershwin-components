@@ -1044,9 +1044,13 @@
 {
   NSString *title = [_fontPopup titleOfSelectedItem];
   if ([_fontPopup indexOfSelectedItem] == 0)  /* "Default", which may be translated */
-    _fontFamily = nil;
+    {
+      _fontFamily = nil;
+    }
   else
-    _fontFamily = title;
+    {
+      _fontFamily = title;
+    }
   _libBook.fontFamily = [_fontFamily copy];
   [self applyFont];
   [self rebuildPaginatorPreservingLocation];
