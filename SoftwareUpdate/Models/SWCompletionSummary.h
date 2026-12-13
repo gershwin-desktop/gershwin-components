@@ -23,6 +23,9 @@
 @property (nonatomic, copy) NSString *repositoryName;
 @property (nonatomic) SWRepositoryUpdateOutcome outcome;
 @property (nonatomic) BOOL restartRequired;
+// The boot environment the update went into, when it went into a new one
+// that only a restart starts (NextBSD on ZFS); nil otherwise.
+@property (nonatomic, copy) NSString *bootEnvironmentName;
 @end
 
 @interface SWCompletionSummary : NSObject

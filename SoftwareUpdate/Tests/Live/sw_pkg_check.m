@@ -62,7 +62,9 @@ int main(void)
       printf("check failed: the NextBSD item would not appear\n");
       return 1;
     }
-    SWRepository *item = [SWRepository systemPackagesItemNamed:SWNextBSDRepositoryName upgrades:pending];
+    SWRepository *item = [SWRepository systemPackagesItemNamed:SWNextBSDRepositoryName
+                                                      upgrades:pending
+                                           intoBootEnvironment:[checker upgradesGoIntoNewBootEnvironment]];
     printf("pending: %lu, item shown: %s, restart required: %s\n", (unsigned long)[pending count],
            [item hasUpdate] ? "yes" : "no", [item restartRequired] ? "yes" : "no");
     for (SWSystemPackageUpgrade *upgrade in pending) {

@@ -160,6 +160,9 @@ static BOOL runSystemPackagesPhase(SWRepositoryUpdater *updater)
     fflush(stdout);
   } error:&error];
 
+  if (upgraded && [upgrader installedBootEnvironment]) {
+    printf("BOOTENV:%s\n", [[upgrader installedBootEnvironment] UTF8String]);
+  }
   printf("DONE:%s:%ld:\n", name,
          (long)(upgraded ? SWRepositoryUpdateOutcomeUpdated : SWRepositoryUpdateOutcomeInstallFailed));
   if (!upgraded) {

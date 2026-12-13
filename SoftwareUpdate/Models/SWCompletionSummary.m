@@ -32,9 +32,11 @@
 
   BOOL needsRestart = NO;
   BOOL anyFailed = NO;
+  NSString *bootEnvironment = nil;
   for (SWCompletionResultRow *row in results) {
     if ([row restartRequired] && [row outcome] == SWRepositoryUpdateOutcomeUpdated) {
       needsRestart = YES;
+      if ([row bootEnvironmentName]) bootEnvironment = [row bootEnvironmentName];
     }
     // StashKept is deliberately not a failure. The software was built and
     // installed; only the user's own local edits could not be put back, which
@@ -67,6 +69,12 @@
     // pending a reboot.
     summary->_headline = failed;
     summary->_needsRestart = NO;
+  } else if (bootEnvironment) {
+    // The new system sits next to the running one, which is still the old
+    // version; "finish updating" would undersell that nothing new runs yet.
+    summary->_headline = [complete stringByAppendingFormat:
+      @" Restart into the new version (%@) to start using it.", bootEnvironment];
+    summary->_needsRestart = YES;
   } else if (needsRestart) {
     summary->_headline = [complete stringByAppendingString:restartClause];
     summary->_needsRestart = YES;

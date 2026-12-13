@@ -77,6 +77,11 @@ SWCommandOutputRunner SWDefaultCommandOutputRunner(void);
 
 + (BOOL)upgradesRequireRestart:(NSArray<SWSystemPackageUpgrade *> *)upgrades;
 
+// The boot environment pkg installed an upgrade into, from the line NextBSD's
+// pkg ends such an upgrade with ("NextBSD 27.0.0-193 is installed. Restart
+// to start it."); nil for any other line.
++ (NSString *)bootEnvironmentFromPkgLine:(NSString *)line;
+
 @end
 
 @interface SWSystemPackageChecker : NSObject
@@ -90,6 +95,11 @@ SWCommandOutputRunner SWDefaultCommandOutputRunner(void);
 // determined; the reason has then been logged. A failure here must never
 // stand in the way of the git updates, so callers simply show no item.
 - (NSArray<SWSystemPackageUpgrade *> *)pendingUpgrades;
+
+// Whether pkg upgrade here installs into a new boot environment that only
+// a restart starts (NextBSD on ZFS) rather than over the running system:
+// what "bootenv-update check" says.
+- (BOOL)upgradesGoIntoNewBootEnvironment;
 
 @end
 
@@ -109,11 +119,17 @@ SWCommandOutputRunner SWDefaultCommandOutputRunner(void);
 - (BOOL)upgradeWithStepHandler:(void (^)(NSString *stepVerb))stepHandler
                          error:(NSString **)outError;
 
+// After a successful upgrade, the boot environment it went into when pkg
+// installed it into a new one; nil when it upgraded the running system.
+@property (nonatomic, readonly, copy) NSString *installedBootEnvironment;
+
 @end
 
 @interface SWRepository (SWSystemPackages)
 // The synthetic list item for the base system: selected, and needing a
-// restart when a kernel package is among the upgrades.
+// restart when a kernel package is among the upgrades or the upgrade goes
+// into a new boot environment.
 + (instancetype)systemPackagesItemNamed:(NSString *)name
-                               upgrades:(NSArray<SWSystemPackageUpgrade *> *)upgrades;
+                               upgrades:(NSArray<SWSystemPackageUpgrade *> *)upgrades
+                    intoBootEnvironment:(BOOL)intoBootEnvironment;
 @end

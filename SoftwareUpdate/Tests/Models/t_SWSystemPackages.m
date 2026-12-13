@@ -219,12 +219,65 @@ int main(void)
   }
   END_SET("upgrader with injected commands")
 
+  START_SET("boot environments")
+  {
+    PASS_EQUAL([SWSystemPackages bootEnvironmentFromPkgLine:
+                 @"NextBSD 27.0.0-193 is installed. Restart to start it.\n"],
+               @"27.0.0-193", "pkg's last line names the new boot environment");
+    PASS_EQUAL([SWSystemPackages bootEnvironmentFromPkgLine:
+                 @"NextBSD 27.0.0-193-2 is installed. Restart to start it."],
+               @"27.0.0-193-2", "a build installed twice");
+    PASS([SWSystemPackages bootEnvironmentFromPkgLine:@"Installing NextBSD-libc-2..."] == nil,
+         "any other line names none");
+    PASS([SWSystemPackages bootEnvironmentFromPkgLine:
+           @"NextBSD  is installed. Restart to start it."] == nil, "nor does one without a name");
+
+    // bootenv-update check: 0 on ZFS, 1 on UFS, not there elsewhere.
+    __block int checkStatus = 0;
+    __block NSString *checked = nil;
+    SWCommandOutputRunner runner = ^NSString *(NSString *path, NSArray *args, int *status) {
+      checked = [[path stringByAppendingString:@" "] stringByAppendingString:[args componentsJoinedByString:@" "]];
+      *status = checkStatus;
+      return checkStatus < 0 ? nil : @"";
+    };
+    SWSystemPackageChecker *checker =
+      [[[SWSystemPackageChecker alloc] initWithRepositoryName:@"NextBSD"
+                                                commandRunner:runner
+                                                   logHandler:nil] autorelease];
+    PASS([checker upgradesGoIntoNewBootEnvironment], "ZFS: upgrades go into a boot environment");
+    PASS_EQUAL(checked, @"/usr/libexec/nextbsd/bootenv-update check", "NextBSD's own tool decides");
+    checkStatus = 1;
+    PASS(![checker upgradesGoIntoNewBootEnvironment], "UFS: in place");
+    checkStatus = -1;
+    PASS(![checker upgradesGoIntoNewBootEnvironment], "no such tool: in place");
+
+    // The upgrader remembers what pkg installed into.
+    __block BOOL intoBootEnvironment = YES;
+    SWStreamingCommandRunner pkg = ^int(NSString *path, NSArray *args, NSDictionary *env,
+                                        void (^lineHandler)(NSString *)) {
+      if ([[args firstObject] isEqualToString:@"upgrade"]) {
+        lineHandler(@"Installing NextBSD-libc-2...");
+        if (intoBootEnvironment) lineHandler(@"NextBSD 27.0.0-193 is installed. Restart to start it.");
+      }
+      return 0;
+    };
+    SWSystemPackageUpgrader *upgrader =
+      [[[SWSystemPackageUpgrader alloc] initWithCommandRunner:pkg logHandler:nil] autorelease];
+    PASS([upgrader upgradeWithStepHandler:nil error:NULL], "the upgrade succeeds");
+    PASS_EQUAL([upgrader installedBootEnvironment], @"27.0.0-193", "into 27.0.0-193");
+    intoBootEnvironment = NO;
+    [upgrader upgradeWithStepHandler:nil error:NULL];
+    PASS([upgrader installedBootEnvironment] == nil, "the next upgrade, in place, forgets it");
+  }
+  END_SET("boot environments")
+
   START_SET("list item")
   {
     SWSystemPackageUpgrade *k = [[[SWSystemPackageUpgrade alloc] init] autorelease];
     [k setName:@"NextBSD-kernel"]; [k setInstalledVersion:@"1"]; [k setAvailableVersion:@"2"];
     NSArray *ups = @[ k ];
-    SWRepository *item = [SWRepository systemPackagesItemNamed:@"NextBSD" upgrades:ups];
+    SWRepository *item = [SWRepository systemPackagesItemNamed:@"NextBSD" upgrades:ups
+                                           intoBootEnvironment:NO];
     PASS([item isSystemPackages], "the item is marked as system packages");
     PASS_EQUAL([item name], @"NextBSD", "named after the OS");
     PASS([item hasUpdate], "pending upgrades are an update");
@@ -237,8 +290,18 @@ int main(void)
     [SWSelectionRules applyDefaultSelectionToRepositories:one];
     PASS([item selected], "selected by default");
 
-    SWRepository *nothing = [SWRepository systemPackagesItemNamed:@"NextBSD" upgrades:@[]];
+    SWRepository *nothing = [SWRepository systemPackagesItemNamed:@"NextBSD" upgrades:@[]
+                                              intoBootEnvironment:NO];
     PASS(![nothing hasUpdate], "no pending upgrades means no update");
+
+    SWSystemPackageUpgrade *libc = [[[SWSystemPackageUpgrade alloc] init] autorelease];
+    [libc setName:@"NextBSD-libc"]; [libc setInstalledVersion:@"1"]; [libc setAvailableVersion:@"2"];
+    PASS(![[SWRepository systemPackagesItemNamed:@"NextBSD" upgrades:@[ libc ]
+                             intoBootEnvironment:NO] restartRequired],
+         "upgrading userland in place needs no restart");
+    PASS([[SWRepository systemPackagesItemNamed:@"NextBSD" upgrades:@[ libc ]
+                            intoBootEnvironment:YES] restartRequired],
+         "an upgrade into a new boot environment runs only after a restart, kernel or not");
   }
   END_SET("list item")
 
