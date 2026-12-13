@@ -1338,6 +1338,10 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         
         [self updateDetailView];
         [self updateStatusDisplay];
+        /* Enable/Disable follow the interface's state, which changes without
+           the selection changing: after Disable, Enable must become available
+           on the next refresh, not only once another row is clicked. */
+        [self updateEnableDisableButtons];
         
         NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: complete");
     }
@@ -1558,14 +1562,16 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         // Update TCP/IP fields
         IPConfiguration *ipv4 = [selectedInterface ipv4Config];
         if (ipv4) {
+            /* An address that has gone (interface disabled, lease lost) must
+               clear its field, not leave the last one showing. */
             NSString *addr = [ipv4 address];
-            if (ipAddressField && addr) [ipAddressField setStringValue:addr];
+            if (ipAddressField) [ipAddressField setStringValue:addr ? addr : @""];
             
             NSString *mask = [ipv4 subnetMask];
-            if (subnetMaskField && mask) [subnetMaskField setStringValue:mask];
+            if (subnetMaskField) [subnetMaskField setStringValue:mask ? mask : @""];
             
             NSString *gw = [ipv4 router];
-            if (routerField && gw) [routerField setStringValue:gw];
+            if (routerField) [routerField setStringValue:gw ? gw : @""];
             
             NSArray *dns = [ipv4 dnsServers];
             if (dnsServersField) {
@@ -1602,6 +1608,13 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                         break;
                 }
             }
+        } else {
+            // No IPv4 config, clear fields
+            if (ipAddressField) [ipAddressField setStringValue:@""];
+            if (subnetMaskField) [subnetMaskField setStringValue:@""];
+            if (routerField) [routerField setStringValue:@""];
+            if (dnsServersField) [dnsServersField setStringValue:@""];
+            if (searchDomainsField) [searchDomainsField setStringValue:@""];
         }
         
         // Update IPv6 fields
