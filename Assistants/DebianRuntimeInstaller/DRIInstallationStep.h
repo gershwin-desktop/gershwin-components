@@ -16,8 +16,9 @@
 #import "DRIDownloader.h"
 #import "DRIInstaller.h"
 #import "DRIController.h"
+#import "DRINextBSDLinuxSetup.h"
 
-@interface DRIInstallationStep : NSObject <GSAssistantStepProtocol, DRIDownloaderDelegate, DRIInstallerDelegate>
+@interface DRIInstallationStep : NSObject <GSAssistantStepProtocol, DRIDownloaderDelegate, DRIInstallerDelegate, DRINextBSDLinuxSetupDelegate>
 {
     NSView *_stepView;
     DRIDownloader *_downloader;
@@ -25,6 +26,7 @@
     NSString *_selectedImageURL;
     NSString *_downloadPath;
     DRIController *_controller;  // Reference to controller for success/error pages
+    DRINextBSDLinuxSetup *_linuxSetup;  // Set on NextBSD instead of the image download
     
     // UI elements
     NSProgressIndicator *_progressBar;
@@ -38,6 +40,7 @@
 }
 
 - (void)setSelectedImageURL:(NSString *)url;
+- (void)setNextBSDLinuxSetup:(DRINextBSDLinuxSetup *)setup;
 - (void)setController:(DRIController *)controller;
 - (void)cancel;
 

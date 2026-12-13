@@ -1,0 +1,12 @@
+#
+# Settings for Debian Runtime Installer's unit tests.  gnustep-tests regenerates
+# GNUmakefile on every run, so everything a tool needs beyond its own t_*.m
+# lives here.  Run them with "gnustep-tests --sequential ." (headless, no
+# NextBSD needed).
+#
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+ADDITIONAL_INCLUDE_DIRS += -I../..
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
+
+t_NextBSDLinuxSetup_OBJC_FILES += ../../DRINextBSDLinuxSetup.m

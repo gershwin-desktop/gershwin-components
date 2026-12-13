@@ -19,7 +19,9 @@ DebianRuntimeInstaller_OBJC_FILES = \
 	DRIImageSelectionStep.m \
 	DRIConfirmationStep.m \
 	DRIInstallationStep.m \
-	DRICompletionStep.m
+	DRICompletionStep.m \
+	DRINextBSDLinuxSetup.m \
+	DRINextBSDOptionsStep.m
 
 # Resource files
 DebianRuntimeInstaller_RESOURCE_FILES = \

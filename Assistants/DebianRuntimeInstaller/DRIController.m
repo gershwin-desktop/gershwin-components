@@ -16,12 +16,15 @@
 #import "DRIImageSelectionStep.h"
 #import "DRIInstallationStep.h"
 #import "DRICompletionStep.h"
+#import "DRINextBSDOptionsStep.h"
 
 @interface DRIController()
 @property (nonatomic, strong) DRIIntroStep *introStep;
 @property (nonatomic, strong) DRIImageSelectionStep *imageSelectionStep;
 @property (nonatomic, strong) DRIInstallationStep *installationStep;
 @property (nonatomic, strong) DRICompletionStep *completionStep;
+@property (nonatomic, strong) DRINextBSDOptionsStep *nextBSDOptionsStep;
+- (void)showNextBSDAssistant;
 @end
 
 @implementation DRIController
@@ -48,6 +51,13 @@
 - (void)showAssistant
 {
     NSDebugLLog(@"gwcomp", @"DRIController: showAssistant");
+    
+    // NextBSD builds its own Linux root and has no kld tools or rc.conf,
+    // so the image download and rc.d service below do not apply there.
+    if (DRIIsNextBSD()) {
+        [self showNextBSDAssistant];
+        return;
+    }
     
     // Create step views
     _introStep = [[DRIIntroStep alloc] init];
@@ -87,6 +97,29 @@
     [[_assistantWindow window] makeKeyAndOrderFront:nil];
 }
 
+- (void)showNextBSDAssistant
+{
+    _nextBSDOptionsStep = [[DRINextBSDOptionsStep alloc] init];
+    _installationStep = [[DRIInstallationStep alloc] init];
+    [_installationStep setController:self];
+    
+    GSAssistantBuilder *builder = [GSAssistantBuilder builder];
+    [builder withTitle:NSLocalizedString(@"Debian Runtime Installer", @"")];
+    [builder withIcon:[NSImage imageNamed:@"NSApplicationIcon"]];
+    [builder addIntroductionWithMessage:NSLocalizedString(@"This assistant sets up NextBSD's Linux root so that Linux programs run alongside native ones.", @"")
+             features:@[NSLocalizedString(@"Build a Devuan Linux root with nextbsd-linux-bootstrap", @""),
+                        NSLocalizedString(@"Set up sound for Linux programs", @""),
+                        NSLocalizedString(@"Optionally install Firefox", @"")]];
+    [builder addStep:_nextBSDOptionsStep];
+    [builder addStep:_installationStep];
+    [builder addCompletionWithMessage:NSLocalizedString(@"Linux programs are set up.", @"")
+           success:YES];
+    
+    _assistantWindow = [builder build];
+    [_assistantWindow setDelegate:self];
+    [[_assistantWindow window] makeKeyAndOrderFront:nil];
+}
+
 #pragma mark - GSAssistantWindowDelegate
 
 - (void)assistantWindowWillFinish:(GSAssistantWindow *)window
@@ -120,7 +153,12 @@
     NSDebugLLog(@"gwcomp", @"DRIController: willShowStep: %@", [step stepTitle]);
     
     // If going to installation step, pass the selected image URL
-    if ([step isKindOfClass:[DRIInstallationStep class]]) {
+    if ([step isKindOfClass:[DRIInstallationStep class]] && _nextBSDOptionsStep) {
+        DRINextBSDLinuxSetup *setup = [[DRINextBSDLinuxSetup alloc] initWithRootPath:[_nextBSDOptionsStep rootPath]];
+        [setup setInstallsFirefox:[_nextBSDOptionsStep installsFirefox]];
+        [(DRIInstallationStep *)step setNextBSDLinuxSetup:setup];
+        [setup release];
+    } else if ([step isKindOfClass:[DRIInstallationStep class]]) {
         NSString *selectedURL = [_imageSelectionStep getSelectedImageURL];
         NSDebugLLog(@"gwcomp", @"DRIController: transferring selected URL to installation step: %@", selectedURL);
         [(DRIInstallationStep *)step setSelectedImageURL:selectedURL];

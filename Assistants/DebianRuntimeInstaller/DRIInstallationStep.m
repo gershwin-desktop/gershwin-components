@@ -38,6 +38,9 @@
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: dealloc");
     [_downloader cancelDownload];
     [_installer cancelInstallation];
+    [_linuxSetup setDelegate:nil];
+    [_linuxSetup cancel];
+    [_linuxSetup release];
     _downloader = nil;
     _installer = nil;
 }
@@ -48,6 +51,7 @@
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: cancel");
     [_downloader cancelDownload];
     [_installer cancelInstallation];
+    [_linuxSetup cancel];
 }
 
 - (NSString *)stepTitle
@@ -187,6 +191,15 @@
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: set selected image URL: %@", url);
 }
 
+- (void)setNextBSDLinuxSetup:(DRINextBSDLinuxSetup *)setup
+{
+    [_linuxSetup setDelegate:nil];
+    [setup retain];
+    [_linuxSetup release];
+    _linuxSetup = setup;
+    [_linuxSetup setDelegate:self];
+}
+
 - (void)setController:(DRIController *)controller
 {
     _controller = controller; // weak ref, owned by app
@@ -196,6 +209,12 @@
 - (void)startInstallation
 {
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: startInstallation");
+    
+    if (_linuxSetup) {
+        [self logMessage:@"Setting up NextBSD's Linux root..."];
+        [_linuxSetup start];
+        return;
+    }
     
     if (!_selectedImageURL || [_selectedImageURL length] == 0) {
         [self logMessage:@"✗ Error: No image URL provided"]; 
@@ -264,6 +283,40 @@
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: startSystemInstallation");
     [self logMessage:@"Starting system installation..."]; 
     [_installer installRuntimeFromImagePath:_downloadPath];
+}
+
+#pragma mark - DRINextBSDLinuxSetupDelegate
+
+- (void)linuxSetup:(DRINextBSDLinuxSetup *)setup
+      didBeginStep:(NSString *)title
+           atIndex:(NSUInteger)index
+             count:(NSUInteger)count
+{
+    [self logMessage:title];
+    [self updateProgress:(CGFloat)index / (CGFloat)count withTask:title];
+}
+
+- (void)linuxSetup:(DRINextBSDLinuxSetup *)setup didOutputLine:(NSString *)line
+{
+    [self logMessage:line];
+}
+
+- (void)linuxSetup:(DRINextBSDLinuxSetup *)setup didFinishWithError:(NSString *)error
+{
+    if (error) {
+        [self installationFailed:error];
+        return;
+    }
+    [self updateProgress:1.0 withTask:NSLocalizedString(@"Installation completed successfully!", @"")];
+    _installationCompleted = YES;
+    if (_controller) {
+        NSString *message = NSLocalizedString(@"Linux programs can now be installed with apt and run as your user; they play sound through the current output.", @"");
+        if ([setup installsFirefox]) {
+            message = [message stringByAppendingFormat:NSLocalizedString(@"\n\nStart Firefox with %@", @""),
+                [[setup rootPath] stringByAppendingPathComponent:@"usr/lib/firefox-esr/firefox-esr"]];
+        }
+        [_controller showInstallationSuccess:message];
+    }
 }
 
 #pragma mark - DRIInstallerDelegate
