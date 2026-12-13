@@ -168,7 +168,8 @@ static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
     _connection = dbus_bus_get_private(DBUS_BUS_SESSION, &dbusError);
     if (_connection == NULL) {
         if (error != NULL) {
-            *error = [NSString stringWithFormat:@"no session bus (%s)",
+            /* Shown in the Notifications extra's menu, so it is localized. */
+            *error = [NSString stringWithFormat:NSLocalizedString(@"No session bus (%s)", @"Notifications extra: D-Bus problem"),
                       dbus_error_is_set(&dbusError) ? dbusError.message : "unknown"];
         }
         dbus_error_free(&dbusError);
@@ -183,7 +184,7 @@ static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
     }
     if (result != DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER) {
         if (error != NULL) {
-            *error = @"another notification daemon already owns org.freedesktop.Notifications";
+            *error = NSLocalizedString(@"Another notification service is already running.", @"Notifications extra: D-Bus problem");
         }
         dbus_connection_close(_connection);
         dbus_connection_unref(_connection);
@@ -196,7 +197,8 @@ static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
     if (!dbus_connection_register_object_path(_connection, kObjectPath, &vtable,
                                               (__bridge void *)self)) {
         if (error != NULL) {
-            *error = @"cannot register the notifications object path";
+            *error = NSLocalizedString(@"Cannot register the notifications object path", @"Notifications extra: D-Bus problem");
+
         }
         dbus_connection_close(_connection);
         dbus_connection_unref(_connection);

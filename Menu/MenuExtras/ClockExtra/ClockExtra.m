@@ -95,7 +95,12 @@
         /* City and time only: abbreviations such as "-03" or "+04" are
            what the time zone database has for many zones, and they read as
            noise next to a city everyone recognizes. */
-        NSString *title = [NSString stringWithFormat:@"%@ %@", [entry cityName], time];
+        /* WorldClockList names the cities in English (and the user's own
+           zone after its database name); the strings files translate the
+           ones that have a name of their own in a language. */
+        NSString *city = NSLocalizedString([entry cityName], @"Clock extra: world clock city");
+        NSString *title = [NSString stringWithFormat:@"%@ %@", city, time];
+
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:NULL keyEquivalent:@""];
         [item setEnabled:NO];
         if ([entry isUserZone]) {

@@ -73,11 +73,12 @@ static const double kMemoryThresholdPercent = 50.0;
 {
     NSMutableArray *parts = [NSMutableArray array];
     if (cpu > kCPUThresholdPercent) {
-        [parts addObject:[NSString stringWithFormat:@"%.0f%% CPU", cpu]];
+        [parts addObject:[NSString stringWithFormat:NSLocalizedString(@"%.0f%% CPU", @"Force Quit: why a program is listed"), cpu]];
     }
     if (memory > kMemoryThresholdPercent) {
-        [parts addObject:[NSString stringWithFormat:@"%.0f%% memory", memory]];
+        [parts addObject:[NSString stringWithFormat:NSLocalizedString(@"%.0f%% memory", @"Force Quit: why a program is listed"), memory]];
     }
+
     return [parts componentsJoinedByString:@", "];
 }
 

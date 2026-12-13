@@ -726,7 +726,8 @@ static NSString *const GSMenuExtrasChangedNotification =
     if ([submenu numberOfItems] > 0
         && [[submenu itemAtIndex:[submenu numberOfItems] - 1] action] != @selector(showPreferencesPanel)) {
         [submenu addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *prefsItem = [[NSMenuItem alloc] initWithTitle:@"Customize..."
+        NSMenuItem *prefsItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Customize...", @"Menu extras: choose the shown extras")
+
                                                            action:@selector(showPreferencesPanel)
                                                     keyEquivalent:@""];
         [prefsItem setTarget:self];

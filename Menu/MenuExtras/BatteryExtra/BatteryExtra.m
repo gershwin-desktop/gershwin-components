@@ -32,6 +32,34 @@ static const int kBatteryRefreshTicks = 5;
 static const int kBatteryRefreshTicks = 15;
 #endif
 
+/* The power source and battery state are kept as the English words the
+   system reports (and compared as such), so they are only translated here,
+   where the menu shows them.  A word not listed is shown as reported. */
+static NSString *BatteryLocalizedWord(NSString *word)
+{
+    static NSDictionary *words = nil;
+    if (words == nil) {
+        words = @{
+            @"AC": NSLocalizedString(@"AC", @"Battery extra: power source, the power adapter"),
+            @"Battery": NSLocalizedString(@"Battery", @"Battery extra: power source"),
+            @"UPS": NSLocalizedString(@"UPS", @"Battery extra: power source, uninterruptible power supply"),
+            @"Unknown": NSLocalizedString(@"Unknown", nil),
+            @"Charging": NSLocalizedString(@"Charging", @"Battery extra: battery state"),
+            @"Discharging": NSLocalizedString(@"Discharging", @"Battery extra: battery state"),
+            @"Charged": NSLocalizedString(@"Charged", @"Battery extra: battery state"),
+            @"Full": NSLocalizedString(@"Full", @"Battery extra: battery state"),
+            @"Not Charging": NSLocalizedString(@"Not Charging", @"Battery extra: battery state"),
+            @"Finishing Charge": NSLocalizedString(@"Finishing Charge", @"Battery extra: battery state"),
+            @"Idle": NSLocalizedString(@"Idle", @"Battery extra: battery state"),
+            @"High": NSLocalizedString(@"High", @"Battery extra: battery level"),
+            @"Low": NSLocalizedString(@"Low", @"Battery extra: battery level"),
+            @"Critical": NSLocalizedString(@"Critical", @"Battery extra: battery level"),
+        };
+    }
+    return [words objectForKey:word] ?: word;
+}
+
+
 @implementation BatteryExtra
 {
     int _percent;
@@ -385,11 +413,11 @@ static const int kBatteryRefreshTicks = 15;
     int hours = _timeRemainingMinutes / 60;
     int mins = _timeRemainingMinutes % 60;
     if (hours > 0 && mins > 0) {
-        return [NSString stringWithFormat:@"%dh %dm", hours, mins];
+        return [NSString stringWithFormat:NSLocalizedString(@"%dh %dm", @"Battery extra: hours and minutes"), hours, mins];
     } else if (hours > 0) {
-        return [NSString stringWithFormat:@"%dh", hours];
+        return [NSString stringWithFormat:NSLocalizedString(@"%dh", @"Battery extra: whole hours"), hours];
     } else {
-        return [NSString stringWithFormat:@"%d min", mins];
+        return [NSString stringWithFormat:NSLocalizedString(@"%d min", @"Battery extra: minutes"), mins];
     }
 }
 
@@ -452,14 +480,22 @@ static const int kBatteryRefreshTicks = 15;
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"Battery"];
     NSString *pct = _percent >= 0 ? [NSString stringWithFormat:@"%d%%", _percent] : @"--";
     NSString *statusStr = [NSString stringWithUTF8String:_status];
-    if (!statusStr) statusStr = @"";
+    if (!statusStr) {
+        statusStr = @"";
+    }
+    statusStr = BatteryLocalizedWord(statusStr);
     NSString *line = [NSString stringWithFormat:@"%@ (%@)", pct, statusStr];
     NSMenuItem *info = [[NSMenuItem alloc] initWithTitle:line action:NULL keyEquivalent:@""];
     [info setEnabled:NO];
     [m addItem:info];
     NSString *sourceStr = [NSString stringWithUTF8String:_source];
-    if (!sourceStr) sourceStr = @"";
-    [m addItemWithTitle:[NSString stringWithFormat:@"Source: %@", sourceStr] action:NULL keyEquivalent:@""];
+    if (!sourceStr) {
+        sourceStr = @"";
+    }
+    sourceStr = BatteryLocalizedWord(sourceStr);
+    [m addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Source: %@", @"Battery extra: power source line"), sourceStr]
+                 action:NULL
+          keyEquivalent:@""];
     [[m itemAtIndex:1] setEnabled:NO];
 
     if (_timeRemainingMinutes >= 0) {
@@ -467,8 +503,8 @@ static const int kBatteryRefreshTicks = 15;
         if (timeStr) {
             BOOL isCharging = (strcmp(_status, "Charging") == 0);
             NSString *timeLabel = isCharging
-                ? [NSString stringWithFormat:@"%@ until full", timeStr]
-                : [NSString stringWithFormat:@"%@ remaining", timeStr];
+                ? [NSString stringWithFormat:NSLocalizedString(@"%@ until full", @"Battery extra: time to a full charge"), timeStr]
+                : [NSString stringWithFormat:NSLocalizedString(@"%@ remaining", @"Battery extra: time left on battery"), timeStr];
             NSMenuItem *timeItem = [[NSMenuItem alloc] initWithTitle:timeLabel
                                                               action:NULL
                                                        keyEquivalent:@""];
@@ -488,7 +524,7 @@ static const int kBatteryRefreshTicks = 15;
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
+    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Preferences", @"Menu extra: opens the matching preference pane")
                                                     action:@selector(openBatteryPrefs:)
                                              keyEquivalent:@""];
     [prefs setTarget:self];
@@ -585,7 +621,13 @@ static const int kBatteryRefreshTicks = 15;
         NSLocalizedString(@"Power Mode", @"Battery extra: CPU governor submenu title")];
     NSUInteger i = 0;
     for (NSString *governor in governors) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:[CPUGovernorBackend titleForGovernor:governor]
+        /* CPUGovernorBackend is shared with the Energy pane and names the
+           governors in English; their translations are listed under
+           Battery in Menu's Localizable.strings. */
+        NSString *title = NSLocalizedString([CPUGovernorBackend titleForGovernor:governor],
+                                            @"Battery extra: power mode");
+        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title
+
                                                        action:@selector(selectGovernor:)
                                                 keyEquivalent:@""];
         [item setTarget:self];

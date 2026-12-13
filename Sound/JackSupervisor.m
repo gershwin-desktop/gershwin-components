@@ -677,15 +677,25 @@ static unsigned long long fileSize(NSString *path)
 {
     NSString *s = [status objectForKey:JackStatusState];
     if (s == nil || [s isEqualToString:JackStateDisabled]) return nil;
-    if ([s isEqualToString:JackStateUnavailable]) return @"JACK: unavailable";
-    if ([s isEqualToString:JackStateStarting]) return @"JACK: starting...";
-    if ([s isEqualToString:JackStateFailed]) return @"JACK: failed, see log";
+    /* Shown in Menu's Sound extra, so the translations live in Menu.app's
+       Localizable.strings, the main bundle these resolve through there. */
+    if ([s isEqualToString:JackStateUnavailable]) {
+        return NSLocalizedString(@"JACK: unavailable", @"Sound extra: JACK status");
+    }
+    if ([s isEqualToString:JackStateStarting]) {
+        return NSLocalizedString(@"JACK: starting...", @"Sound extra: JACK status");
+    }
+    if ([s isEqualToString:JackStateFailed]) {
+        return NSLocalizedString(@"JACK: failed, see log", @"Sound extra: JACK status");
+    }
     NSUInteger rate = [[status objectForKey:JackStatusSampleRate] unsignedIntegerValue];
     NSUInteger frames = [[status objectForKey:JackStatusBufferFrames] unsignedIntegerValue];
     NSString *khz = (rate % 1000 == 0)
         ? [NSString stringWithFormat:@"%lu", (unsigned long)(rate / 1000)]
         : [NSString stringWithFormat:@"%.1f", rate / 1000.0];
-    return [NSString stringWithFormat:@"JACK: running, %@ kHz, %lu frames", khz, (unsigned long)frames];
+    return [NSString stringWithFormat:NSLocalizedString(@"JACK: running, %@ kHz, %lu frames", @"Sound extra: JACK status"),
+                                      khz, (unsigned long)frames];
+
 }
 
 #pragma mark ALSA devices

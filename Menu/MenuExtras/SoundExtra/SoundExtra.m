@@ -13,6 +13,16 @@
 
 static const BOOL kShowTextInMenuBar = NO;
 static const NSInteger kJackStatusTag = 4711;
+/* The items -refreshMenuItems: updates are found by tag: their titles are
+   localized, so comparing titles would only work in English. */
+static const NSInteger kVolumeLevelTag = 4712;
+static const NSInteger kVolumeStepTag = 4713;
+static const NSInteger kMuteTag = 4714;
+
+static NSString *SoundVolumeTitle(int pct)
+{
+    return [NSString stringWithFormat:NSLocalizedString(@"Volume %d%%", @"Sound extra: current volume"), pct];
+}
 
 @implementation SoundExtra
 {
@@ -64,7 +74,7 @@ static const NSInteger kJackStatusTag = 4711;
     int pct = (int)(_volume * 100.0f);
     if (pct < 0) pct = 0;
     if (pct > 100) pct = 100;
-    return [NSString stringWithFormat:@"Volume %d%%", pct];
+    return SoundVolumeTitle(pct);
 }
 
 #pragma mark - GSMenuExtra
@@ -84,7 +94,7 @@ static const NSInteger kJackStatusTag = 4711;
 {
     if (!_backendAvailable) {
         NSMenu *m = [[NSMenu alloc] initWithTitle:@"Sound"];
-        NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:@"Sound: Unavailable"
+        NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Sound: Unavailable", @"Sound extra: no sound backend")
                                                     action:NULL
                                              keyEquivalent:@""];
         [na setEnabled:NO];
@@ -99,39 +109,43 @@ static const NSInteger kJackStatusTag = 4711;
     if (pct > 100) pct = 100;
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"Sound"];
 
-    NSMenuItem *volItem = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"Volume %d%%", pct]
+    NSMenuItem *volItem = [[NSMenuItem alloc] initWithTitle:SoundVolumeTitle(pct)
                                                        action:NULL
                                                 keyEquivalent:@""];
+    [volItem setTag:kVolumeLevelTag];
     [volItem setEnabled:NO];
     [m addItem:volItem];
     [self addJackStatusItemTo:m];
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *muteItem = [[NSMenuItem alloc] initWithTitle:@"Mute"
+    NSMenuItem *muteItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Mute", @"Sound extra: mute toggle")
                                                        action:@selector(toggleMute:)
                                                 keyEquivalent:@""];
     [muteItem setTarget:self];
+    [muteItem setTag:kMuteTag];
     [muteItem setState:muted ? NSOnState : NSOffState];
     [m addItem:muteItem];
 
-    NSMenuItem *up = [[NSMenuItem alloc] initWithTitle:@"Volume Up"
+    NSMenuItem *up = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Volume Up", @"Sound extra: louder")
                                                  action:@selector(volUp:)
                                           keyEquivalent:@""];
     [up setTarget:self];
+    [up setTag:kVolumeStepTag];
     if (muted) [up setEnabled:NO];
     [m addItem:up];
 
-    NSMenuItem *down = [[NSMenuItem alloc] initWithTitle:@"Volume Down"
+    NSMenuItem *down = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Volume Down", @"Sound extra: quieter")
                                                    action:@selector(volDown:)
                                             keyEquivalent:@""];
     [down setTarget:self];
+    [down setTag:kVolumeStepTag];
     if (muted) [down setEnabled:NO];
     [m addItem:down];
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
+    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Preferences", @"Menu extra: opens the matching preference pane")
                                                     action:@selector(openSoundPrefs:)
                                              keyEquivalent:@""];
     [prefs setTarget:self];
@@ -212,15 +226,17 @@ static const NSInteger kJackStatusTag = 4711;
     if (pct > 100) pct = 100;
     BOOL muted = _muted;
     for (NSMenuItem *item in [submenu itemArray]) {
-        NSString *title = [item title];
-        if ([item tag] == kJackStatusTag) {
+        NSInteger tag = [item tag];
+        if (tag == kJackStatusTag) {
             NSString *jack = [JackSupervisor menuTitleForStatus:[_jack statusDictionary]];
-            if (jack) [item setTitle:jack];
-        } else if ([title isEqualToString:@"Volume Up"] || [title isEqualToString:@"Volume Down"]) {
+            if (jack) {
+                [item setTitle:jack];
+            }
+        } else if (tag == kVolumeStepTag) {
             [item setEnabled:!muted];
-        } else if ([title hasPrefix:@"Volume "]) {
-            [item setTitle:[NSString stringWithFormat:@"Volume %d%%", pct]];
-        } else if ([title isEqualToString:@"Mute"]) {
+        } else if (tag == kVolumeLevelTag) {
+            [item setTitle:SoundVolumeTitle(pct)];
+        } else if (tag == kMuteTag) {
             [item setState:muted ? NSOnState : NSOffState];
         }
     }

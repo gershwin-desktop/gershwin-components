@@ -51,7 +51,8 @@
 {
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"CPU"];
 
-    NSMenuItem *total = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"CPU: %.0f%%", _cpuUsage]
+    NSMenuItem *total = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:NSLocalizedString(@"CPU: %.0f%%", @"CPU extra: processor load"), _cpuUsage]
+
                                                    action:nil keyEquivalent:@""];
     [total setEnabled:NO];
     [m addItem:total];

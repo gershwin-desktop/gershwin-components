@@ -28,28 +28,28 @@
 
 + (BluetoothMenuState *)checkingState
 {
-    return [self stateWithStatus:@"Bluetooth: Checking..." reason:nil];
+    return [self stateWithStatus:NSLocalizedString(@"Bluetooth: Checking...", @"Bluetooth extra: status line") reason:nil];
 }
 
 + (BluetoothMenuState *)stateWithAdapter:(BluetoothAdapterState *)adapter
                                  devices:(NSArray *)devices
 {
     if (adapter == nil) {
-        return [self stateWithStatus:@"Bluetooth: No Controller" reason:nil];
+        return [self stateWithStatus:NSLocalizedString(@"Bluetooth: No Controller", @"Bluetooth extra: status line") reason:nil];
     }
     if ([adapter unavailableReason] != nil) {
-        return [self stateWithStatus:@"Bluetooth: Unavailable" reason:[adapter unavailableReason]];
+        return [self stateWithStatus:NSLocalizedString(@"Bluetooth: Unavailable", @"Bluetooth extra: status line") reason:[adapter unavailableReason]];
     }
     if ([adapter note] != nil) {
-        return [self stateWithStatus:@"Bluetooth: Not Ready" reason:[adapter note]];
+        return [self stateWithStatus:NSLocalizedString(@"Bluetooth: Not Ready", @"Bluetooth extra: status line") reason:[adapter note]];
     }
     if (![adapter powered]) {
         /* The device list may still say connected for a moment after the
            radio went off; the radio is what counts. */
-        return [self stateWithStatus:@"Bluetooth: Off" reason:nil];
+        return [self stateWithStatus:NSLocalizedString(@"Bluetooth: Off", @"Bluetooth extra: status line") reason:nil];
     }
 
-    BluetoothMenuState *state = [self stateWithStatus:@"Bluetooth: On" reason:nil];
+    BluetoothMenuState *state = [self stateWithStatus:NSLocalizedString(@"Bluetooth: On", @"Bluetooth extra: status line") reason:nil];
     NSMutableArray *titles = [NSMutableArray array];
     for (BluetoothDevice *device in devices) {
         if ([device connected]) {

@@ -12,3 +12,226 @@
 "Startup Disk" = "Startup Disk";
 "%@ available of %@" = "%@ available of %@";
 "Serial Number" = "Serial Number";
+
+/* Command menu */
+"Search..." = "Search...";
+"System Preferences" = "System Preferences";
+"No preference panes found" = "No preference panes found";
+"Applications" = "Applications";
+"No applications found" = "No applications found";
+"Reading..." = "Reading...";
+"No Items" = "No Items";
+"Force Quit..." = "Force Quit...";
+"Sleep" = "Sleep";
+"Restart..." = "Restart...";
+"Shut Down..." = "Shut Down...";
+"Log Out..." = "Log Out...";
+
+/* Shutting down, restarting and logging out */
+"Restart" = "Restart";
+"Shut Down" = "Shut Down";
+"Log Out" = "Log Out";
+"Are you sure you want to quit\nall applications and restart now?" = "Are you sure you want to quit\nall applications and restart now?";
+"Are you sure you want to quit\nall applications and shut down now?" = "Are you sure you want to quit\nall applications and shut down now?";
+"Are you sure you want to quit\nall applications and log out now?" = "Are you sure you want to quit\nall applications and log out now?";
+"The following applications:" = "The following applications:";
+"refuse to terminate." = "refuse to terminate.";
+"Kill applications" = "Kill applications";
+"Failed to shut down the computer." = "Failed to shut down the computer.";
+"Failed to restart the computer." = "Failed to restart the computer.";
+"Failed to log out." = "Failed to log out.";
+"error" = "error";
+
+/* Buttons used in several places */
+"OK" = "OK";
+"Cancel" = "Cancel";
+
+/* Menus shown for a program until its own arrive, and the Quit item Menu adds */
+"File" = "File";
+"Edit" = "Edit";
+"View" = "View";
+"Help" = "Help";
+"Quit %@" = "Quit %@";
+
+/* Searching the menus */
+"Search menus..." = "Search menus...";
+"Go to %@" = "Go to %@";
+"Run %@" = "Run %@";
+
+/* Force Quit Applications */
+"Force Quit Applications" = "Force Quit Applications";
+"If an application does not respond for a while, select its name and click Force Quit." = "If an application does not respond for a while, select its name and click Force Quit.";
+"Force Quit" = "Force Quit";
+"You can open this window by pressing Command-Shift-Escape." = "You can open this window by pressing Command-Shift-Escape.";
+"Do you want to force \"%@\" to quit?" = "Do you want to force \"%@\" to quit?";
+"You will lose any unsaved changes." = "You will lose any unsaved changes.";
+"\"%@\" could not be forced to quit: %s" = "\"%@\" could not be forced to quit: %s";
+"%.0f%% CPU" = "%.0f%% CPU";
+"%.0f%% memory" = "%.0f%% memory";
+
+/* Problems Menu reports when it starts */
+"Wrong menu interface style" = "Wrong menu interface style";
+"The default NSMenuInterfaceStyle is set to %@, but menus need NSMacintoshInterfaceStyle. Menus, including the search results, may not appear. Remove the default with:\n\ndefaults delete NSGlobalDomain NSMenuInterfaceStyle\n\nand restart Menu." = "The default NSMenuInterfaceStyle is set to %@, but menus need NSMacintoshInterfaceStyle. Menus, including the search results, may not appear. Remove the default with:\n\ndefaults delete NSGlobalDomain NSMenuInterfaceStyle\n\nand restart Menu.";
+"Cannot register global shortcut" = "Cannot register global shortcut";
+"Menu.app failed to register the %@ global shortcut. Please check for conflicts or permissions." = "Menu.app failed to register the %@ global shortcut. Please check for conflicts or permissions.";
+
+/* Menu extras: the panel that chooses them, and their names */
+"Customize..." = "Customize...";
+"Menu Extras" = "Menu Extras";
+"Extra" = "Extra";
+"Close" = "Close";
+"Battery" = "Battery";
+"Bluetooth" = "Bluetooth";
+"Brightness" = "Brightness";
+"BuildMonitor" = "BuildMonitor";
+"CPU" = "CPU";
+"Clock" = "Clock";
+"Keyboard" = "Keyboard";
+"Media" = "Media";
+"Notifications" = "Notifications";
+"RAM" = "RAM";
+"Sound" = "Sound";
+"WLAN" = "WLAN";
+
+/* Menu extras: opens the matching preference pane */
+"Preferences" = "Preferences";
+
+/* Battery extra (Battery is with the extras' names above) */
+"Source: %@" = "Source: %@";
+"AC" = "AC";
+"UPS" = "UPS";
+"Charging" = "Charging";
+"Discharging" = "Discharging";
+"Charged" = "Charged";
+"Full" = "Full";
+"Not Charging" = "Not Charging";
+"Finishing Charge" = "Finishing Charge";
+"Idle" = "Idle";
+"High" = "High";
+"Low" = "Low";
+"Critical" = "Critical";
+"%dh %dm" = "%dh %dm";
+"%dh" = "%dh";
+"%d min" = "%d min";
+"%@ until full" = "%@ until full";
+"%@ remaining" = "%@ remaining";
+"Stay awake at lid close" = "Stay awake at lid close";
+"Could Not Stay Awake" = "Could Not Stay Awake";
+"Power Mode" = "Power Mode";
+"Highest" = "Highest";
+"Reduced" = "Reduced";
+"Automatic" = "Automatic";
+"Automatic (On Demand)" = "Automatic (On Demand)";
+"Automatic (Gradual)" = "Automatic (Gradual)";
+"Manual" = "Manual";
+
+/* Bluetooth extra */
+"Bluetooth: Checking..." = "Bluetooth: Checking...";
+"Bluetooth: No Controller" = "Bluetooth: No Controller";
+"Bluetooth: Unavailable" = "Bluetooth: Unavailable";
+"Bluetooth: Not Ready" = "Bluetooth: Not Ready";
+"Bluetooth: Off" = "Bluetooth: Off";
+"Bluetooth: On" = "Bluetooth: On";
+"No Devices Connected" = "No Devices Connected";
+"Open Bluetooth Preferences..." = "Open Bluetooth Preferences...";
+
+/* Brightness extra */
+"Brightness %d%%" = "Brightness %d%%";
+"Increase" = "Increase";
+"Decrease" = "Decrease";
+
+/* Build monitor extra */
+"No Repositories Watched" = "No Repositories Watched";
+"Some Repositories Could Not Be Checked" = "Some Repositories Could Not Be Checked";
+"Refresh Now" = "Refresh Now";
+"Choose Repositories..." = "Choose Repositories...";
+"Build Monitor Repositories" = "Build Monitor Repositories";
+"Repositories to watch, one owner/name per line:" = "Repositories to watch, one owner/name per line:";
+"Access Token (needed only for private repositories):" = "Access Token (needed only for private repositories):";
+"Save" = "Save";
+
+/* CPU and RAM extras */
+"CPU: %.0f%%" = "CPU: %.0f%%";
+"RAM: %.0f%%" = "RAM: %.0f%%";
+
+/* Clock extra: the World Clock submenu and its cities */
+"World Clock" = "World Clock";
+"Honolulu" = "Honolulu";
+"Anchorage" = "Anchorage";
+"Los Angeles" = "Los Angeles";
+"Denver" = "Denver";
+"Chicago" = "Chicago";
+"New York" = "New York";
+"Halifax" = "Halifax";
+"Sao Paulo" = "Sao Paulo";
+"Reykjavik" = "Reykjavik";
+"London" = "London";
+"Berlin" = "Berlin";
+"Cairo" = "Cairo";
+"Moscow" = "Moscow";
+"Dubai" = "Dubai";
+"Karachi" = "Karachi";
+"Kolkata" = "Kolkata";
+"Dhaka" = "Dhaka";
+"Bangkok" = "Bangkok";
+"Shanghai" = "Shanghai";
+"Tokyo" = "Tokyo";
+"Sydney" = "Sydney";
+"Noumea" = "Noumea";
+"Auckland" = "Auckland";
+
+/* Keyboard extra (Keyboard is with the extras' names above) */
+"Open Keyboard Preferences..." = "Open Keyboard Preferences...";
+
+/* Media extra */
+"No Media Player Running" = "No Media Player Running";
+"Play" = "Play";
+"Pause" = "Pause";
+"Next" = "Next";
+"Previous" = "Previous";
+"Stop" = "Stop";
+
+/* Notifications extra */
+"Do Not Disturb" = "Do Not Disturb";
+"Hide Automatically" = "Hide Automatically";
+"No Recent Notifications" = "No Recent Notifications";
+"Clear History" = "Clear History";
+"Notifications Are Not Shown" = "Notifications Are Not Shown";
+"No session bus (%s)" = "No session bus (%s)";
+"Another notification service is already running." = "Another notification service is already running.";
+"Cannot register the notifications object path" = "Cannot register the notifications object path";
+
+/* Sound extra */
+"Volume %d%%" = "Volume %d%%";
+"Sound: Unavailable" = "Sound: Unavailable";
+"Mute" = "Mute";
+"Volume Up" = "Volume Up";
+"Volume Down" = "Volume Down";
+"JACK: unavailable" = "JACK: unavailable";
+"JACK: starting..." = "JACK: starting...";
+"JACK: failed, see log" = "JACK: failed, see log";
+"JACK: running, %@ kHz, %lu frames" = "JACK: running, %@ kHz, %lu frames";
+
+/* WLAN extra */
+"WLAN: Unavailable" = "WLAN: Unavailable";
+"WLAN: Off" = "WLAN: Off";
+"Off" = "Off";
+"Turn WLAN On" = "Turn WLAN On";
+"Turn WLAN Off" = "Turn WLAN Off";
+"Connected: %@" = "Connected: %@";
+"Connected: %@ (No Internet)" = "Connected: %@ (No Internet)";
+"Signal: %d dBm" = "Signal: %d dBm";
+"Disconnect" = "Disconnect";
+"Not Connected" = "Not Connected";
+"Create Network..." = "Create Network...";
+"Network: %@" = "Network: %@";
+"Password: %@" = "Password: %@";
+"Open: no password" = "Open: no password";
+"Stop Network" = "Stop Network";
+"Network Error" = "Network Error";
+"The operation failed." = "The operation failed.";
+
+/* WLAN password panel (wlanauth) */
+"Connect to \"%@\"" = "Connect to \"%@\"";
+"Enter the network password:" = "Enter the network password:";
+"Connect" = "Connect";

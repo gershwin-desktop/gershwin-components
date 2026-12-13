@@ -12,3 +12,226 @@
 "Startup Disk" = "Startvolume";
 "%@ available of %@" = "%@ frei von %@";
 "Serial Number" = "Seriennummer";
+
+/* Command menu */
+"Search..." = "Suchen...";
+"System Preferences" = "Systemeinstellungen";
+"No preference panes found" = "Keine Systemeinstellungen gefunden";
+"Applications" = "Programme";
+"No applications found" = "Keine Programme gefunden";
+"Reading..." = "Wird gelesen...";
+"No Items" = "Keine Objekte";
+"Force Quit..." = "Sofort beenden...";
+"Sleep" = "Ruhezustand";
+"Restart..." = "Neustart...";
+"Shut Down..." = "Ausschalten...";
+"Log Out..." = "Abmelden...";
+
+/* Shutting down, restarting and logging out */
+"Restart" = "Neustart";
+"Shut Down" = "Ausschalten";
+"Log Out" = "Abmelden";
+"Are you sure you want to quit\nall applications and restart now?" = "Möchten Sie wirklich alle Programme beenden\nund den Computer jetzt neu starten?";
+"Are you sure you want to quit\nall applications and shut down now?" = "Möchten Sie wirklich alle Programme beenden\nund den Computer jetzt ausschalten?";
+"Are you sure you want to quit\nall applications and log out now?" = "Möchten Sie wirklich alle Programme beenden\nund sich jetzt abmelden?";
+"The following applications:" = "Die folgenden Programme:";
+"refuse to terminate." = "lassen sich nicht beenden.";
+"Kill applications" = "Programme sofort beenden";
+"Failed to shut down the computer." = "Der Computer konnte nicht ausgeschaltet werden.";
+"Failed to restart the computer." = "Der Computer konnte nicht neu gestartet werden.";
+"Failed to log out." = "Die Abmeldung ist fehlgeschlagen.";
+"error" = "Fehler";
+
+/* Buttons used in several places */
+"OK" = "OK";
+"Cancel" = "Abbrechen";
+
+/* Menus shown for a program until its own arrive, and the Quit item Menu adds */
+"File" = "Ablage";
+"Edit" = "Bearbeiten";
+"View" = "Darstellung";
+"Help" = "Hilfe";
+"Quit %@" = "%@ beenden";
+
+/* Searching the menus */
+"Search menus..." = "Menüs durchsuchen...";
+"Go to %@" = "Gehe zu %@";
+"Run %@" = "%@ ausführen";
+
+/* Force Quit Applications */
+"Force Quit Applications" = "Programme sofort beenden";
+"If an application does not respond for a while, select its name and click Force Quit." = "Wenn ein Programm längere Zeit nicht reagiert, wählen Sie es aus und klicken Sie auf „Sofort beenden“.";
+"Force Quit" = "Sofort beenden";
+"You can open this window by pressing Command-Shift-Escape." = "Sie können dieses Fenster mit Befehl-Umschalt-Esc öffnen.";
+"Do you want to force \"%@\" to quit?" = "Möchten Sie „%@“ sofort beenden?";
+"You will lose any unsaved changes." = "Nicht gesicherte Änderungen gehen verloren.";
+"\"%@\" could not be forced to quit: %s" = "„%@“ konnte nicht sofort beendet werden: %s";
+"%.0f%% CPU" = "%.0f %% CPU";
+"%.0f%% memory" = "%.0f %% Speicher";
+
+/* Problems Menu reports when it starts */
+"Wrong menu interface style" = "Falscher Menüstil";
+"The default NSMenuInterfaceStyle is set to %@, but menus need NSMacintoshInterfaceStyle. Menus, including the search results, may not appear. Remove the default with:\n\ndefaults delete NSGlobalDomain NSMenuInterfaceStyle\n\nand restart Menu." = "Die Voreinstellung NSMenuInterfaceStyle ist auf %@ gesetzt, die Menüs benötigen aber NSMacintoshInterfaceStyle. Menüs und Suchergebnisse werden möglicherweise nicht angezeigt. Entfernen Sie die Voreinstellung mit:\n\ndefaults delete NSGlobalDomain NSMenuInterfaceStyle\n\nund starten Sie Menu neu.";
+"Cannot register global shortcut" = "Globaler Tastaturkurzbefehl nicht verfügbar";
+"Menu.app failed to register the %@ global shortcut. Please check for conflicts or permissions." = "Menu.app konnte den globalen Tastaturkurzbefehl %@ nicht registrieren. Bitte prüfen Sie, ob er bereits belegt ist oder Rechte fehlen.";
+
+/* Menu extras: the panel that chooses them, and their names */
+"Customize..." = "Anpassen...";
+"Menu Extras" = "Menüsymbole";
+"Extra" = "Symbol";
+"Close" = "Schließen";
+"Battery" = "Batterie";
+"Bluetooth" = "Bluetooth";
+"Brightness" = "Helligkeit";
+"BuildMonitor" = "Build-Monitor";
+"CPU" = "CPU";
+"Clock" = "Uhr";
+"Keyboard" = "Tastatur";
+"Media" = "Medien";
+"Notifications" = "Mitteilungen";
+"RAM" = "RAM";
+"Sound" = "Ton";
+"WLAN" = "WLAN";
+
+/* Menu extras: opens the matching preference pane */
+"Preferences" = "Einstellungen";
+
+/* Battery extra (Battery is with the extras' names above) */
+"Source: %@" = "Stromquelle: %@";
+"AC" = "Netzteil";
+"UPS" = "USV";
+"Charging" = "Wird geladen";
+"Discharging" = "Wird entladen";
+"Charged" = "Geladen";
+"Full" = "Voll";
+"Not Charging" = "Wird nicht geladen";
+"Finishing Charge" = "Ladevorgang wird beendet";
+"Idle" = "Inaktiv";
+"High" = "Hoch";
+"Low" = "Niedrig";
+"Critical" = "Kritisch";
+"%dh %dm" = "%d Std. %d Min.";
+"%dh" = "%d Std.";
+"%d min" = "%d Min.";
+"%@ until full" = "%@ bis vollständig geladen";
+"%@ remaining" = "%@ verbleibend";
+"Stay awake at lid close" = "Beim Zuklappen wach bleiben";
+"Could Not Stay Awake" = "Wachbleiben nicht möglich";
+"Power Mode" = "Energiemodus";
+"Highest" = "Höchste Leistung";
+"Reduced" = "Reduziert";
+"Automatic" = "Automatisch";
+"Automatic (On Demand)" = "Automatisch (nach Bedarf)";
+"Automatic (Gradual)" = "Automatisch (schrittweise)";
+"Manual" = "Manuell";
+
+/* Bluetooth extra */
+"Bluetooth: Checking..." = "Bluetooth: Wird geprüft...";
+"Bluetooth: No Controller" = "Bluetooth: Kein Controller";
+"Bluetooth: Unavailable" = "Bluetooth: Nicht verfügbar";
+"Bluetooth: Not Ready" = "Bluetooth: Nicht bereit";
+"Bluetooth: Off" = "Bluetooth: Aus";
+"Bluetooth: On" = "Bluetooth: Ein";
+"No Devices Connected" = "Keine Geräte verbunden";
+"Open Bluetooth Preferences..." = "Einstellungen für Bluetooth öffnen...";
+
+/* Brightness extra */
+"Brightness %d%%" = "Helligkeit %d %%";
+"Increase" = "Heller";
+"Decrease" = "Dunkler";
+
+/* Build monitor extra */
+"No Repositories Watched" = "Keine Repositorys beobachtet";
+"Some Repositories Could Not Be Checked" = "Einige Repositorys konnten nicht geprüft werden";
+"Refresh Now" = "Jetzt aktualisieren";
+"Choose Repositories..." = "Repositorys auswählen...";
+"Build Monitor Repositories" = "Repositorys für den Build-Monitor";
+"Repositories to watch, one owner/name per line:" = "Zu beobachtende Repositorys, eines pro Zeile als Besitzer/Name:";
+"Access Token (needed only for private repositories):" = "Zugriffstoken (nur für private Repositorys nötig):";
+"Save" = "Sichern";
+
+/* CPU and RAM extras */
+"CPU: %.0f%%" = "CPU: %.0f %%";
+"RAM: %.0f%%" = "Arbeitsspeicher: %.0f %%";
+
+/* Clock extra: the World Clock submenu and its cities */
+"World Clock" = "Weltzeituhr";
+"Honolulu" = "Honolulu";
+"Anchorage" = "Anchorage";
+"Los Angeles" = "Los Angeles";
+"Denver" = "Denver";
+"Chicago" = "Chicago";
+"New York" = "New York";
+"Halifax" = "Halifax";
+"Sao Paulo" = "São Paulo";
+"Reykjavik" = "Reykjavík";
+"London" = "London";
+"Berlin" = "Berlin";
+"Cairo" = "Kairo";
+"Moscow" = "Moskau";
+"Dubai" = "Dubai";
+"Karachi" = "Karatschi";
+"Kolkata" = "Kalkutta";
+"Dhaka" = "Dhaka";
+"Bangkok" = "Bangkok";
+"Shanghai" = "Schanghai";
+"Tokyo" = "Tokio";
+"Sydney" = "Sydney";
+"Noumea" = "Nouméa";
+"Auckland" = "Auckland";
+
+/* Keyboard extra (Keyboard is with the extras' names above) */
+"Open Keyboard Preferences..." = "Einstellungen für Tastatur öffnen...";
+
+/* Media extra */
+"No Media Player Running" = "Kein Medienprogramm aktiv";
+"Play" = "Wiedergabe";
+"Pause" = "Pause";
+"Next" = "Nächster Titel";
+"Previous" = "Vorheriger Titel";
+"Stop" = "Stopp";
+
+/* Notifications extra */
+"Do Not Disturb" = "Nicht stören";
+"Hide Automatically" = "Automatisch ausblenden";
+"No Recent Notifications" = "Keine neuen Mitteilungen";
+"Clear History" = "Verlauf löschen";
+"Notifications Are Not Shown" = "Mitteilungen werden nicht angezeigt";
+"No session bus (%s)" = "Kein Sitzungsbus (%s)";
+"Another notification service is already running." = "Ein anderer Mitteilungsdienst ist bereits aktiv.";
+"Cannot register the notifications object path" = "Der Objektpfad für Mitteilungen kann nicht registriert werden";
+
+/* Sound extra */
+"Volume %d%%" = "Lautstärke %d %%";
+"Sound: Unavailable" = "Ton: Nicht verfügbar";
+"Mute" = "Ton aus";
+"Volume Up" = "Lauter";
+"Volume Down" = "Leiser";
+"JACK: unavailable" = "JACK: nicht verfügbar";
+"JACK: starting..." = "JACK: wird gestartet...";
+"JACK: failed, see log" = "JACK: Fehler, siehe Protokoll";
+"JACK: running, %@ kHz, %lu frames" = "JACK: aktiv, %@ kHz, %lu Frames";
+
+/* WLAN extra */
+"WLAN: Unavailable" = "WLAN: Nicht verfügbar";
+"WLAN: Off" = "WLAN: Aus";
+"Off" = "Aus";
+"Turn WLAN On" = "WLAN aktivieren";
+"Turn WLAN Off" = "WLAN deaktivieren";
+"Connected: %@" = "Verbunden: %@";
+"Connected: %@ (No Internet)" = "Verbunden: %@ (kein Internet)";
+"Signal: %d dBm" = "Signal: %d dBm";
+"Disconnect" = "Trennen";
+"Not Connected" = "Nicht verbunden";
+"Create Network..." = "Netzwerk anlegen...";
+"Network: %@" = "Netzwerk: %@";
+"Password: %@" = "Kennwort: %@";
+"Open: no password" = "Offen: kein Kennwort";
+"Stop Network" = "Netzwerk beenden";
+"Network Error" = "Netzwerkfehler";
+"The operation failed." = "Der Vorgang ist fehlgeschlagen.";
+
+/* WLAN password panel (wlanauth) */
+"Connect to \"%@\"" = "Mit „%@“ verbinden";
+"Enter the network password:" = "Geben Sie das Kennwort für das Netzwerk ein:";
+"Connect" = "Verbinden";

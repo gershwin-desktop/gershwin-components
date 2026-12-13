@@ -380,7 +380,7 @@ static NSString *findTool(NSString *name)
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"WLAN"];
 
     if (!_backendAvailable) {
-        NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:@"WLAN: Unavailable"
+        NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"WLAN: Unavailable", @"WLAN extra: no network backend")
                                                      action:NULL
                                               keyEquivalent:@""];
         [na setEnabled:NO];
@@ -389,13 +389,13 @@ static NSString *findTool(NSString *name)
     }
 
     if (!wlanOn) {
-        NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:@"WLAN: Off"
+        NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"WLAN: Off", @"WLAN extra: the radio is off")
                                                      action:NULL
                                               keyEquivalent:@""];
         [off setEnabled:NO];
         [m addItem:off];
         [m addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *on = [[NSMenuItem alloc] initWithTitle:@"Turn WLAN On"
+        NSMenuItem *on = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Turn WLAN On", @"WLAN extra: switch the radio on")
                                                     action:@selector(turnWLANOn:)
                                              keyEquivalent:@""];
         [on setTarget:self];
@@ -407,22 +407,25 @@ static NSString *findTool(NSString *name)
         /* The radio serves the network it created; there is nothing
            else to join until it stops. */
         NSString *password = [NetworkAccessPointSettings password];
-        NSArray *lines = @[[NSString stringWithFormat:@"Network: %@", _accessPointSSID],
-                           [password length] > 0 ? [NSString stringWithFormat:@"Password: %@", password]
-                                                 : @"Open: no password"];
+        NSString *passwordLine = [password length] > 0
+            ? [NSString stringWithFormat:NSLocalizedString(@"Password: %@", @"WLAN extra: password of the created network"), password]
+            : NSLocalizedString(@"Open: no password", @"WLAN extra: the created network has no password");
+        NSArray *lines = @[[NSString stringWithFormat:NSLocalizedString(@"Network: %@", @"WLAN extra: name of the created network"),
+                                                     _accessPointSSID],
+                           passwordLine];
         for (NSString *line in lines) {
             NSMenuItem *info = [[NSMenuItem alloc] initWithTitle:line action:NULL keyEquivalent:@""];
             [info setEnabled:NO];
             [m addItem:info];
         }
         [m addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *stop = [[NSMenuItem alloc] initWithTitle:@"Stop Network"
+        NSMenuItem *stop = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Stop Network", @"WLAN extra: stop the created network")
                                                       action:@selector(stopAccessPoint:)
                                                keyEquivalent:@""];
         [stop setTarget:self];
         [m addItem:stop];
         [m addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
+        NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Preferences", @"Menu extra: opens the matching preference pane")
                                                         action:@selector(openNetworkPrefs:)
                                                  keyEquivalent:@""];
         [prefs setTarget:self];
@@ -433,9 +436,11 @@ static NSString *findTool(NSString *name)
     if (connectedSSID) {
         NSString *label;
         if (_hasInternetAccess) {
-            label = [NSString stringWithFormat:@"Connected: %@", connectedSSID];
+            label = [NSString stringWithFormat:NSLocalizedString(@"Connected: %@", @"WLAN extra: the joined network"),
+                                               connectedSSID];
         } else {
-            label = [NSString stringWithFormat:@"Connected: %@ (No Internet)", connectedSSID];
+            label = [NSString stringWithFormat:NSLocalizedString(@"Connected: %@ (No Internet)", @"WLAN extra: joined, but no Internet access"),
+                                               connectedSSID];
         }
         NSMenuItem *conn = [[NSMenuItem alloc] initWithTitle:label
                                                        action:NULL
@@ -443,7 +448,7 @@ static NSString *findTool(NSString *name)
         [conn setEnabled:NO];
         [m addItem:conn];
 
-        NSString *sigLabel = [NSString stringWithFormat:@"Signal: %d dBm", signal];
+        NSString *sigLabel = [NSString stringWithFormat:NSLocalizedString(@"Signal: %d dBm", @"WLAN extra: signal strength"), signal];
         NSMenuItem *sig = [[NSMenuItem alloc] initWithTitle:sigLabel
                                                      action:NULL
                                               keyEquivalent:@""];
@@ -452,13 +457,13 @@ static NSString *findTool(NSString *name)
 
         [m addItem:[NSMenuItem separatorItem]];
 
-        NSMenuItem *disconn = [[NSMenuItem alloc] initWithTitle:@"Disconnect"
+        NSMenuItem *disconn = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Disconnect", @"WLAN extra: leave the network")
                                                          action:@selector(disconnectNetwork:)
                                                   keyEquivalent:@""];
         [disconn setTarget:self];
         [m addItem:disconn];
     } else {
-        NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:@"Not Connected"
+        NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Not Connected", @"WLAN extra: no network joined")
                                                       action:NULL
                                                keyEquivalent:@""];
         [none setEnabled:NO];
@@ -497,7 +502,7 @@ static NSString *findTool(NSString *name)
     /* The menu shows the network's name and password while it runs. */
     if (_accessPointPossible) {
         [m addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *create = [[NSMenuItem alloc] initWithTitle:@"Create Network..."
+        NSMenuItem *create = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Create Network...", @"WLAN extra: start an access point")
                                                         action:@selector(startAccessPoint:)
                                                  keyEquivalent:@""];
         [create setTarget:self];
@@ -507,7 +512,7 @@ static NSString *findTool(NSString *name)
     /* Not offered where the system keeps the radio on (NextBSD's wland). */
     if (![_backend respondsToSelector:@selector(canTurnWLANOff)] || [_backend canTurnWLANOff]) {
         [m addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:@"Turn WLAN Off"
+        NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Turn WLAN Off", @"WLAN extra: switch the radio off")
                                                      action:@selector(turnWLANOff:)
                                               keyEquivalent:@""];
         [off setTarget:self];
@@ -516,7 +521,7 @@ static NSString *findTool(NSString *name)
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
+    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Preferences", @"Menu extra: opens the matching preference pane")
                                                     action:@selector(openNetworkPrefs:)
                                              keyEquivalent:@""];
     [prefs setTarget:self];
@@ -570,7 +575,9 @@ static NSString *findTool(NSString *name)
 {
     if (!kShowTextInMenuBar) return @"";
     if (!_backendAvailable) return @"--";
-    if (!_wlanEnabled) return @"Off";
+    if (!_wlanEnabled) {
+        return NSLocalizedString(@"Off", @"WLAN extra: menu bar text while the radio is off");
+    }
     if (_connectedWLAN) return [NSString stringWithFormat:@"%d", _signalStrength];
     return @"--";
 }
@@ -635,10 +642,12 @@ static NSString *findTool(NSString *name)
             return;
         }
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Network Error"];
-        [alert setInformativeText:[error localizedDescription] ?: @"The operation failed."];
+        [alert setMessageText:NSLocalizedString(@"Network Error", @"WLAN extra: alert title")];
+        [alert setInformativeText:[error localizedDescription]
+            ?: NSLocalizedString(@"The operation failed.", @"WLAN extra: alert text without details")];
         [alert setAlertStyle:NSWarningAlertStyle];
-        [alert addButtonWithTitle:@"OK"];
+        [alert addButtonWithTitle:NSLocalizedString(@"OK", nil)];
+
         [NSApp activateIgnoringOtherApps:YES];
         [alert runModal];
     });

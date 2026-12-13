@@ -75,7 +75,7 @@ static const BOOL kShowTextInMenuBar = NO;
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"Brightness"];
 
     int pct = [self percent];
-    NSString *label = [NSString stringWithFormat:@"Brightness %d%%", pct];
+    NSString *label = [NSString stringWithFormat:NSLocalizedString(@"Brightness %d%%", @"Brightness extra: current brightness"), pct];
     NSMenuItem *labelItem = [[NSMenuItem alloc] initWithTitle:label
                                                        action:NULL
                                                 keyEquivalent:@""];
@@ -84,13 +84,13 @@ static const BOOL kShowTextInMenuBar = NO;
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *up = [[NSMenuItem alloc] initWithTitle:@"Increase"
+    NSMenuItem *up = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Increase", @"Brightness extra: brighter")
                                                 action:@selector(brightnessUp:)
                                          keyEquivalent:@""];
     [up setTarget:self];
     [m addItem:up];
 
-    NSMenuItem *dn = [[NSMenuItem alloc] initWithTitle:@"Decrease"
+    NSMenuItem *dn = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Decrease", @"Brightness extra: darker")
                                                 action:@selector(brightnessDown:)
                                          keyEquivalent:@""];
     [dn setTarget:self];
@@ -98,7 +98,7 @@ static const BOOL kShowTextInMenuBar = NO;
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
+    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Preferences", @"Menu extra: opens the matching preference pane")
                                                     action:@selector(openDisplayPrefs:)
                                              keyEquivalent:@""];
     [prefs setTarget:self];
@@ -174,7 +174,9 @@ static const BOOL kShowTextInMenuBar = NO;
 {
     if ([submenu numberOfItems] > 0) {
         NSMenuItem *item = [submenu itemAtIndex:0];
-        [item setTitle:[NSString stringWithFormat:@"Brightness %d%%", [self percent]]];
+        [item setTitle:[NSString stringWithFormat:NSLocalizedString(@"Brightness %d%%", @"Brightness extra: current brightness"),
+                                                  [self percent]]];
+
     }
 }
 
