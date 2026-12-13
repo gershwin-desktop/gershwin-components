@@ -6,6 +6,7 @@
 
 #import "AboutComputerInfo.h"
 #include <sys/utsname.h>
+#include <sys/statvfs.h>
 #include <X11/Xlib.h>
 #if defined(__x86_64__) || defined(__i386__)
 #include <cpuid.h>
@@ -18,6 +19,8 @@ NSString *const AboutProcessorKey = @"Processor";
 NSString *const AboutMemoryKey = @"Memory";
 NSString *const AboutOSKey = @"OS";
 NSString *const AboutKernelKey = @"Kernel";
+NSString *const AboutStartupDiskKey = @"StartupDisk";
+NSString *const AboutSerialNumberKey = @"SerialNumber";
 NSString *const AboutDisplayServerKey = @"DisplayServer";
 
 static NSString *Trimmed(NSString *s)
@@ -56,10 +59,10 @@ NSString *AboutOSDescription(NSDictionary *osRelease, NSString *sysname)
     return name ?: Trimmed(sysname) ?: @"Unknown";
 }
 
-NSString *AboutCPUInfoModelName(NSString *cpuinfo)
+static NSString *CPUInfoValue(NSString *cpuinfo, NSString *key)
 {
     for (NSString *line in [cpuinfo componentsSeparatedByString:@"\n"]) {
-        if (![line hasPrefix:@"model name"]) {
+        if (![line hasPrefix:key]) {
             continue;
         }
         NSRange colon = [line rangeOfString:@":"];
@@ -71,6 +74,37 @@ NSString *AboutCPUInfoModelName(NSString *cpuinfo)
         }
     }
     return nil;
+}
+
+NSString *AboutCPUInfoModelName(NSString *cpuinfo)
+{
+    return CPUInfoValue(cpuinfo, @"model name");
+}
+
+NSString *AboutCPUInfoSerial(NSString *cpuinfo)
+{
+    return CPUInfoValue(cpuinfo, @"Serial");
+}
+
+NSString *AboutUsableSerial(NSString *serial)
+{
+    NSString *value = Trimmed(serial);
+    if (value == nil) {
+        return nil;
+    }
+    NSString *lower = [value lowercaseString];
+    for (NSString *placeholder in @[@"to be filled", @"system serial", @"default string",
+                                    @"not specified", @"not applicable", @"none",
+                                    @"chassis serial", @"o.e.m."]) {
+        if ([lower rangeOfString:placeholder].location != NSNotFound) {
+            return nil;
+        }
+    }
+    NSCharacterSet *filler = [NSCharacterSet characterSetWithCharactersInString:@"0Ff-. "];
+    if ([[value stringByTrimmingCharactersInSet:filler] length] == 0) {
+        return nil;
+    }
+    return value;
 }
 
 static NSString *VendorForCompatiblePrefix(NSString *prefix)
@@ -126,6 +160,47 @@ NSString *AboutMemoryDescription(unsigned long long bytes)
         return nil;
     }
     return [NSString stringWithFormat:@"%llu MB", bytes / (1024 * 1024)];
+}
+
+NSString *AboutDiskSizeDescription(unsigned long long bytes)
+{
+    if (bytes == 0) {
+        return nil;
+    }
+    double gb = (double)bytes / 1e9;
+    if (gb >= 1000) {
+        return [NSString stringWithFormat:@"%.1f TB", gb / 1000];
+    }
+    if (gb >= 10) {
+        return [NSString stringWithFormat:@"%.0f GB", gb];
+    }
+    return [NSString stringWithFormat:@"%.1f GB", gb];
+}
+
+NSString *AboutDiskDescription(unsigned long long total, unsigned long long available)
+{
+    NSString *size = AboutDiskSizeDescription(total);
+    if (size == nil) {
+        return nil;
+    }
+    /* A full disk has 0 bytes left, which is worth saying as such. */
+    NSString *left = AboutDiskSizeDescription(available) ?: @"0 GB";
+    return [NSString stringWithFormat:NSLocalizedString(@"%@ available of %@", nil),
+                                      left, size];
+}
+
+/* statvfs is one call in every supported system's C library: no tool to
+ * run, nothing to parse.  f_bavail is what a user can still write; f_bfree
+ * would count the blocks reserved for root. */
+static NSString *CurrentStartupDisk(void)
+{
+    struct statvfs fs;
+    if (statvfs("/", &fs) != 0) {
+        return nil;
+    }
+    unsigned long long unit = fs.f_frsize ? fs.f_frsize : fs.f_bsize;
+    return AboutDiskDescription((unsigned long long)fs.f_blocks * unit,
+                                (unsigned long long)fs.f_bavail * unit);
 }
 
 #ifndef __linux__
@@ -301,13 +376,18 @@ NSDictionary *AboutComputerCurrentInfo(void)
     NSString *productVersion = nil;
     NSString *manufacturer = nil;
     NSString *processor = nil;
+    NSString *serial = nil;
 #ifdef __linux__
     if (!IsX86(machine)
         && [[NSFileManager defaultManager] fileExistsAtPath:@"/sys/firmware/devicetree/base"]) {
         product = Trimmed(FileText(@"/sys/firmware/devicetree/base/model"));
         processor = AboutProcessorFromCompatible(
             FileText(@"/sys/firmware/devicetree/base/compatible"));
+        serial = AboutUsableSerial(FileText(@"/sys/firmware/devicetree/base/serial-number"));
     } else {
+        /* Readable by root only on most systems; then the serial is
+         * simply not shown. */
+        serial = AboutUsableSerial(SMBIOSValue(@"product_serial", nil, nil));
         product = SMBIOSValue(@"product_name", nil, nil);
         productVersion = SMBIOSValue(@"product_version", nil, nil);
         manufacturer = SMBIOSValue(@"sys_vendor", nil, nil);
@@ -315,7 +395,11 @@ NSDictionary *AboutComputerCurrentInfo(void)
     if (processor == nil) {
         processor = AboutCPUInfoModelName(FileText(@"/proc/cpuinfo"));
     }
+    if (serial == nil) {
+        serial = AboutUsableSerial(AboutCPUInfoSerial(FileText(@"/proc/cpuinfo")));
+    }
 #else
+    serial = AboutUsableSerial(SMBIOSValue(nil, @"hw.serialno", @"smbios.system.serial"));
     if (!IsX86(machine)) {
         product = RunTool(@"sysctl", @[@"-n", @"hw.model"]);
         processor = AboutProcessorFromCompatible(RunTool(@"sysctl", @[@"-n", @"hw.compatible"]));
@@ -357,6 +441,10 @@ NSDictionary *AboutComputerCurrentInfo(void)
         [[NSProcessInfo processInfo] physicalMemory]) ?: @"Unknown";
     info[AboutOSKey] = AboutOSDescription(AboutParseOSRelease(osRelease), sysname);
     info[AboutKernelKey] = kernel;
+    info[AboutStartupDiskKey] = CurrentStartupDisk() ?: @"Unknown";
+    if (serial) {
+        info[AboutSerialNumberKey] = serial;
+    }
     info[AboutDisplayServerKey] = CurrentDisplayServer();
     return info;
 }

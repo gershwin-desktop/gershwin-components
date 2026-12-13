@@ -23,8 +23,29 @@
 }
 @end
 
+/* The headline answers a click, as a text field without editing does not. */
+@interface AboutClickableField : NSTextField
+@end
+
+@implementation AboutClickableField
+- (BOOL)acceptsFirstMouse:(NSEvent *)event
+{
+    (void)event;
+    return YES;
+}
+
+- (void)mouseDown:(NSEvent *)event
+{
+    (void)event;
+    [self sendAction:[self action] to:[self target]];
+}
+@end
+
 @implementation AboutComputerPanelController
 {
+    NSString *_modelText;
+    NSString *_serialText;
+    BOOL _showsSerial;
     NSWindow *_window;
     NSImageView *_imageView;
     NSButton *_moreInfoButton;
@@ -137,8 +158,16 @@ static NSString *Shown(NSString *value)
     [content addSubview:_imageView];
 
     /* The model is the panel's headline; its maker goes quietly below. */
-    _modelField = Label(NSMakeRect(Margin, 0, PanelWidth - 2 * Margin, 26),
-                        [NSFont boldSystemFontOfSize:18], NSCenterTextAlignment);
+    _modelField = [[AboutClickableField alloc]
+        initWithFrame:NSMakeRect(Margin, 0, PanelWidth - 2 * Margin, 26)];
+    [_modelField setEditable:NO];
+    [_modelField setSelectable:NO];
+    [_modelField setBezeled:NO];
+    [_modelField setBordered:NO];
+    [_modelField setDrawsBackground:NO];
+    [_modelField setAlignment:NSCenterTextAlignment];
+    [_modelField setTarget:self];
+    [_modelField setAction:@selector(toggleHeadline:)];
     [content addSubview:_modelField];
     _manufacturerField = Label(NSMakeRect(Margin, 0, PanelWidth - 2 * Margin, 16),
                                [NSFont systemFontOfSize:11], NSCenterTextAlignment);
@@ -149,6 +178,7 @@ static NSString *Shown(NSString *value)
         @[NSLocalizedString(@"Model", nil), AboutModelNumberKey],
         @[NSLocalizedString(@"Processor", nil), AboutProcessorKey],
         @[NSLocalizedString(@"Memory", nil), AboutMemoryKey],
+        @[NSLocalizedString(@"Startup Disk", nil), AboutStartupDiskKey],
         @[NSLocalizedString(@"OS", nil), AboutOSKey],
         @[NSLocalizedString(@"Kernel", nil), AboutKernelKey],
         @[NSLocalizedString(@"X11 Server", nil), AboutDisplayServerKey],
@@ -255,9 +285,11 @@ static NSString *Shown(NSString *value)
     /* Read again each time: memory, the kernel or the system may have
      * changed since the window was last open. */
     NSDictionary *info = AboutComputerCurrentInfo();
-    NSString *model = Shown(info[AboutModelKey]);
-    [_modelField setFont:ModelFont(model, NSWidth([_modelField frame]))];
-    [_modelField setStringValue:model];
+    _modelText = Shown(info[AboutModelKey]);
+    _serialText = [NSString stringWithFormat:@"%@ %@",
+        NSLocalizedString(@"Serial Number", nil), Shown(info[AboutSerialNumberKey])];
+    _showsSerial = NO;
+    [self showHeadline];
     [_manufacturerField setStringValue:Shown(info[AboutManufacturerKey])];
     for (NSArray *row in _rows) {
         [row[2] setStringValue:Shown(info[row[0]])];
@@ -269,6 +301,21 @@ static NSString *Shown(NSString *value)
     /* Menu is never the active application by itself. */
     [NSApp activateIgnoringOtherApps:YES];
     [_window makeKeyAndOrderFront:nil];
+}
+
+- (void)showHeadline
+{
+    NSString *text = _showsSerial ? _serialText : _modelText;
+    [_modelField setFont:ModelFont(text, NSWidth([_modelField frame]))];
+    [_modelField setStringValue:text];
+}
+
+/* A click on the model shows the serial number, the next one the model. */
+- (void)toggleHeadline:(id)sender
+{
+    (void)sender;
+    _showsSerial = !_showsSerial;
+    [self showHeadline];
 }
 
 - (void)moreInfo:(id)sender

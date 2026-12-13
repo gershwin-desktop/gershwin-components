@@ -21,6 +21,13 @@ NSString *AboutOSDescription(NSDictionary *osRelease, NSString *sysname);
 /* The "model name" line of /proc/cpuinfo (x86), or nil. */
 NSString *AboutCPUInfoModelName(NSString *cpuinfo);
 
+/* The "Serial" line of /proc/cpuinfo (Raspberry Pi), or nil. */
+NSString *AboutCPUInfoSerial(NSString *cpuinfo);
+
+/* The serial number as given, or nil for the placeholders firmware ships
+ * with ("To Be Filled By O.E.M.", "System Serial Number", all zeros). */
+NSString *AboutUsableSerial(NSString *serial);
+
 /* A system-on-chip name ("Broadcom BCM2712") from a device tree's
  * compatible list ("raspberrypi,5-model-b\0brcm,bcm2712"), or nil. */
 NSString *AboutProcessorFromCompatible(NSString *compatible);
@@ -36,6 +43,13 @@ NSString *AboutHypervisorName(NSString *signature);
 /* "16384 MB", or nil for an unknown size. */
 NSString *AboutMemoryDescription(unsigned long long bytes);
 
+/* A disk size as people read it: "512 GB", "9.8 GB", "2.0 TB" (powers
+ * of 1000, as disks are sold); nil for an unknown size. */
+NSString *AboutDiskSizeDescription(unsigned long long bytes);
+
+/* "41 GB available of 64 GB" in the user's language, or nil. */
+NSString *AboutDiskDescription(unsigned long long total, unsigned long long available);
+
 /* Everything above for the running machine, under the keys below. */
 NSDictionary *AboutComputerCurrentInfo(void);
 
@@ -46,4 +60,6 @@ extern NSString *const AboutProcessorKey;
 extern NSString *const AboutMemoryKey;
 extern NSString *const AboutOSKey;
 extern NSString *const AboutKernelKey;
+extern NSString *const AboutStartupDiskKey;
+extern NSString *const AboutSerialNumberKey;  /* absent when unknown */
 extern NSString *const AboutDisplayServerKey;

@@ -66,10 +66,24 @@ int main(void)
   PASS(AboutHypervisorName(@"") == nil, "no signature names nothing");
   END_SET("the virtual machine")
 
+  START_SET("the serial number")
+  PASS_EQUAL(AboutCPUInfoSerial(@"processor\t: 0\nHardware\t: BCM2835\n"
+                                @"Serial\t\t: 10000000a1b2c3d4\nModel\t\t: Raspberry Pi 4\n"),
+             @"10000000a1b2c3d4", "a Raspberry Pi's serial in cpuinfo");
+  PASS(AboutCPUInfoSerial(@"processor\t: 0\nmodel name\t: Intel\n") == nil,
+       "an x86 cpuinfo has no serial");
+  PASS_EQUAL(AboutUsableSerial(@"PF2ABCDE\n"), @"PF2ABCDE", "a real serial number");
+  PASS(AboutUsableSerial(@"To Be Filled By O.E.M.") == nil, "a board maker's placeholder");
+  PASS(AboutUsableSerial(@"System Serial Number") == nil, "another placeholder");
+  PASS(AboutUsableSerial(@"0000000000000000") == nil, "all zeros");
+  PASS(AboutUsableSerial(@"") == nil, "nothing");
+  END_SET("the serial number")
+
   START_SET("the running machine")
   NSDictionary *info = AboutComputerCurrentInfo();
   NSArray *keys = @[AboutManufacturerKey, AboutModelKey, AboutModelNumberKey,
-                    AboutProcessorKey, AboutMemoryKey, AboutOSKey, AboutKernelKey];
+                    AboutProcessorKey, AboutMemoryKey, AboutOSKey, AboutKernelKey,
+                    AboutStartupDiskKey];
   for (NSString *key in keys) {
     PASS([info[key] length] > 0, "%s is never empty", [key UTF8String]);
   }
@@ -83,6 +97,15 @@ int main(void)
              "another server is named as it calls itself");
   PASS_EQUAL(AboutMemoryDescription(16ULL * 1024 * 1024 * 1024), @"16384 MB", "16 GB");
   PASS(AboutMemoryDescription(0) == nil, "an unknown size is not 0 MB");
+  PASS_EQUAL(AboutDiskSizeDescription(512110190592ULL), @"512 GB", "a 512 GB disk");
+  PASS_EQUAL(AboutDiskSizeDescription(9800000000ULL), @"9.8 GB", "small sizes keep a decimal");
+  PASS_EQUAL(AboutDiskSizeDescription(2000398934016ULL), @"2.0 TB", "a 2 TB disk");
+  PASS(AboutDiskSizeDescription(0) == nil, "an unknown disk size is not 0 GB");
+  PASS_EQUAL(AboutDiskDescription(64000000000ULL, 41000000000ULL),
+             @"41 GB available of 64 GB", "what is left of the disk");
+  PASS_EQUAL(AboutDiskDescription(64000000000ULL, 0), @"0 GB available of 64 GB",
+             "a full disk");
+  PASS(AboutDiskDescription(0, 0) == nil, "no disk size says nothing");
   END_SET("the display server and the memory")
 
   START_SET("this machine")

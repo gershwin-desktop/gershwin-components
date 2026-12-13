@@ -9,3 +9,6 @@
 "More Info..." = "More Info...";
 "Unknown" = "Unknown";
 "Virtual Machine" = "Virtual Machine";
+"Startup Disk" = "Startup Disk";
+"%@ available of %@" = "%@ available of %@";
+"Serial Number" = "Serial Number";
