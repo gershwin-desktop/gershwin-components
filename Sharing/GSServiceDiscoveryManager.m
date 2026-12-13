@@ -17,6 +17,7 @@
 #import <arpa/inet.h>
 #import <net/if.h>
 #include "nextbsd.h"
+#include "publishd-core.h"
 
 // State file location
 #define STATE_FILE_PATH @"/var/lib/gershwin/sharing-services-state.plist"
@@ -339,6 +340,16 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
     }
 
     [lock lock];
+
+    /* publishd, started at boot, announces every running service on its
+     * own and notices this one within seconds; announcing it here as well
+     * would put the computer on the network twice ("name #2"). */
+    if (pd_pidfile_alive(PUBLISHD_PIDFILE)) {
+        [registeredServices setObject:[NSNull null]
+                               forKey:[NSNumber numberWithInt:serviceType]];
+        [lock unlock];
+        return YES;
+    }
 
     NSNumber *serviceKey = [NSNumber numberWithInt:serviceType];
 

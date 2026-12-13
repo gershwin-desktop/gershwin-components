@@ -1,0 +1,49 @@
+#!/bin/sh
+#
+# Copyright (c) 2026 Simon Peter
+#
+# SPDX-License-Identifier: BSD-2-Clause
+#
+### BEGIN INIT INFO
+# Provides:          publishd
+# Required-Start:    $network $remote_fs $syslog
+# Required-Stop:     $network $remote_fs $syslog
+# Should-Start:      avahi-daemon
+# X-Start-Before:    loginwindow
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Announce the services turned on in Sharing
+### END INIT INFO
+
+DAEMON=/System/Library/Tools/publishd
+PIDFILE=/var/run/publishd.pid
+
+case "$1" in
+  start)
+    echo "Starting publishd"
+    "$DAEMON"
+    ;;
+  stop)
+    echo "Stopping publishd"
+    [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null
+    ;;
+  restart|force-reload)
+    "$0" stop
+    sleep 1
+    "$0" start
+    ;;
+  status)
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+      echo "publishd is running"
+    else
+      echo "publishd is not running"
+      exit 3
+    fi
+    ;;
+  *)
+    echo "Usage: /etc/init.d/publishd {start|stop|restart|status}"
+    exit 1
+    ;;
+esac
+
+exit 0

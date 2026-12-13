@@ -57,6 +57,13 @@ to the SYSTEM domain unless noted.
   `Dependencies-<Feature>.plist` and asks OnDemand
   (`+installPackagesFromPlistAtPath:title:`, looked up by name at run time)
   when the feature is switched on.
+- `Sharing/publishd.c` is a small C daemon, started at boot by the init
+  system (`publishd.service`, `publishd.rc`, `publishd.openbsd`,
+  `publishd.init`, installed by `publishd-install.sh`), that asks
+  `sharing-helper` which services run and announces them with
+  avahi-publish-service or dns-sd, so the computer is found before anyone
+  opens the pane. While its pid file is alive the pane announces nothing
+  itself. `Sharing/Tests/t_Publishd` runs it against a stand-in helper.
 - `make_appimage/` is a GNUstep tool (`make_appimage`, `make_standalone`) that
   packs built `.app`/`.bundle` dirs into self-contained AppImages; uses
   `appimagetool` + `patchelf`.

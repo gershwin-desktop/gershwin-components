@@ -1,0 +1,16 @@
+#!/bin/ksh
+#
+# Copyright (c) 2026 Simon Peter
+#
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# publishd announces the services turned on in the Sharing pane on the
+# local network, from boot on.
+
+daemon="/System/Library/Tools/publishd"
+
+. /etc/rc.d/rc.subr
+
+rc_reload=NO
+
+rc_cmd $1

@@ -1,0 +1,13 @@
+[Unit]
+Description=Announce the services turned on in Sharing on the local network
+After=network-online.target avahi-daemon.service
+Wants=network-online.target
+Before=display-manager.service
+
+[Service]
+Type=simple
+ExecStart=/System/Library/Tools/publishd -f
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
