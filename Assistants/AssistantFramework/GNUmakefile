@@ -44,7 +44,8 @@ GSAssistantFramework_RESOURCE_FILES = \
 	Resources/check.png \
 	Resources/cross.png \
 	Resources/en.lproj \
-	Resources/de.lproj
+	Resources/de.lproj \
+	Resources/ja.lproj
 
 # Required frameworks and libraries
 GSAssistantFramework_FRAMEWORKS_DEPEND_UPON = AppKit Foundation
@@ -66,8 +67,10 @@ copy-localized-resources::
 	@echo "Manually copying localized resources..."
 	mkdir -p $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/en.lproj
 	mkdir -p $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/de.lproj
+	mkdir -p $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/ja.lproj
 	if [ -f Resources/en.lproj/Localizable.strings ]; then cp Resources/en.lproj/Localizable.strings $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/en.lproj/; fi
 	if [ -f Resources/de.lproj/Localizable.strings ]; then cp Resources/de.lproj/Localizable.strings $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/de.lproj/; fi
+	if [ -f Resources/ja.lproj/Localizable.strings ]; then cp Resources/ja.lproj/Localizable.strings $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/ja.lproj/; fi
 	if [ -f Resources/en.lproj/Welcome.txt ]; then cp Resources/en.lproj/Welcome.txt $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/en.lproj/; fi
 	if [ -f Resources/de.lproj/Welcome.txt ]; then cp Resources/de.lproj/Welcome.txt $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/de.lproj/; fi
 	if [ -f Resources/en.lproj/ReadMe.txt ]; then cp Resources/en.lproj/ReadMe.txt $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/en.lproj/; fi

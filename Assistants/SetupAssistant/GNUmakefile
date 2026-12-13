@@ -15,7 +15,8 @@ SetupAssistant_OBJC_FILES = \
 # where the last one (German) wins for every user.
 SetupAssistant_RESOURCE_FILES = \
 	Resources/en.lproj \
-	Resources/de.lproj
+	Resources/de.lproj \
+	Resources/ja.lproj
 
 SetupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
 

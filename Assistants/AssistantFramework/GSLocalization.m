@@ -100,6 +100,20 @@
         }
     }
     
+    // Other languages: the application's own table, then the framework's
+    // (<lang>.lproj/Localizable.strings, e.g. ja.lproj)
+    static NSString *const missing = @"\x01GSLocalizationMissing";
+    NSString *found = [[NSBundle mainBundle] localizedStringForKey:key
+                                                             value:missing
+                                                             table:nil];
+    if ([found isEqualToString:missing]) {
+        found = [[NSBundle bundleForClass:[GSLocalization class]]
+                    localizedStringForKey:key value:missing table:nil];
+    }
+    if (![found isEqualToString:missing] && ![found isEqualToString:key]) {
+        return found;
+    }
+
     // Fall back to the provided fallback (usually the original English text)
     return fallback ?: key;
 }

@@ -192,8 +192,8 @@ static const CGFloat IAPageWidth = 378.0;
 - (instancetype)init
 {
     if (self = [super init]) {
-        self.stepTitle = @"License Agreement";
-        self.stepDescription = @"Please read and accept the software license";
+        self.stepTitle = NSLocalizedString(@"License Agreement", nil);
+        self.stepDescription = NSLocalizedString(@"Please read and accept the software license", nil);
         [self setupView];
     }
     return self;
@@ -231,7 +231,7 @@ static const CGFloat IAPageWidth = 378.0;
     // Agreement checkbox
     _agreeCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 18)];
     [_agreeCheckbox setButtonType:NSSwitchButton];
-    [_agreeCheckbox setTitle:@"I agree to the terms and conditions of this license"];
+    [_agreeCheckbox setTitle:NSLocalizedString(@"I agree to the terms and conditions of this license", nil)];
     [_agreeCheckbox setState:NSOffState];
     [_agreeCheckbox setTarget:self];
     [_agreeCheckbox setAction:@selector(checkboxChanged:)];
@@ -280,8 +280,8 @@ static const CGFloat IAPageWidth = 378.0;
 - (instancetype)init
 {
     if (self = [super init]) {
-        self.stepTitle = @"Installation Location";
-        self.stepDescription = @"Choose where to install the software";
+        self.stepTitle = NSLocalizedString(@"Installation Location", nil);
+        self.stepDescription = NSLocalizedString(@"Choose where to install the software", nil);
         [self setupView];
     }
     return self;
@@ -358,8 +358,8 @@ static const CGFloat IAPageWidth = 378.0;
 - (instancetype)init
 {
     if (self = [super init]) {
-        self.stepTitle = @"Installation Options";
-        self.stepDescription = @"Select components to install";
+        self.stepTitle = NSLocalizedString(@"Installation Options", nil);
+        self.stepDescription = NSLocalizedString(@"Select components to install", nil);
         [self setupView];
     }
     return self;
@@ -390,21 +390,21 @@ static const CGFloat IAPageWidth = 378.0;
     // Development Tools checkbox
     _installDevelopmentToolsCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(0, 52, IAPageWidth, 18)];
     [_installDevelopmentToolsCheckbox setButtonType:NSSwitchButton];
-    [_installDevelopmentToolsCheckbox setTitle:@"Development Tools (GCC, Make, etc.)"];
+    [_installDevelopmentToolsCheckbox setTitle:NSLocalizedString(@"Development Tools (GCC, Make, etc.)", nil)];
     [_installDevelopmentToolsCheckbox setState:NSOnState]; // Default to checked
     [_stepView addSubview:_installDevelopmentToolsCheckbox];
     
     // Linux Compatibility checkbox
     _installLinuxCompatibilityCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(0, 32, IAPageWidth, 18)];
     [_installLinuxCompatibilityCheckbox setButtonType:NSSwitchButton];
-    [_installLinuxCompatibilityCheckbox setTitle:@"Linux Compatibility Layer"];
+    [_installLinuxCompatibilityCheckbox setTitle:NSLocalizedString(@"Linux Compatibility Layer", nil)];
     [_installLinuxCompatibilityCheckbox setState:NSOnState]; // Default to checked
     [_stepView addSubview:_installLinuxCompatibilityCheckbox];
     
     // Documentation checkbox
     _installDocumentationCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(0, 12, IAPageWidth, 18)];
     [_installDocumentationCheckbox setButtonType:NSSwitchButton];
-    [_installDocumentationCheckbox setTitle:@"Documentation and Examples"];
+    [_installDocumentationCheckbox setTitle:NSLocalizedString(@"Documentation and Examples", nil)];
     [_installDocumentationCheckbox setState:NSOnState]; // Default to checked
     [_stepView addSubview:_installDocumentationCheckbox];
 }
@@ -877,7 +877,7 @@ static const CGFloat IAPageWidth = 378.0;
     [scrollView setHasVerticalScroller:YES];
     NSTextView *tv = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, 560, 320)];
     [tv setEditable:NO];
-    [tv setString:_diagnostics ?: @"No diagnostics available"]; 
+    [tv setString:_diagnostics ?: NSLocalizedString(@"No diagnostics available", nil)]; 
     [scrollView setDocumentView:tv];
     [[panel contentView] addSubview:scrollView];
 

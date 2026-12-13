@@ -15,6 +15,7 @@ InstallationAssistant_OBJC_FILES = InstallationAssistant.m InstallationSteps.m
 InstallationAssistant_RESOURCE_FILES = \
 	Resources/en.lproj/Localizable.strings \
 	Resources/de.lproj/Localizable.strings \
+	Resources/ja.lproj/Localizable.strings \
 	Resources/installer-FreeBSD.sh \
 	Resources/installer-Linux.sh \
 	Resources/InstallationAssistant.png
@@ -42,12 +43,14 @@ after-all::
 	@echo "Fixing localized resource structure..."
 	@mkdir -p $(APP_NAME).app/Resources/en.lproj
 	@mkdir -p $(APP_NAME).app/Resources/de.lproj
+	@mkdir -p $(APP_NAME).app/Resources/ja.lproj
 	@# Remove any flattened Localizable.strings; GNUstep may have overwritten it
 	@# with the last-listed language (de), so we cannot rely on its contents.
 	@rm -f $(APP_NAME).app/Resources/Localizable.strings
 	@# Explicitly copy each localization from source to guarantee correct content.
 	@cp Resources/en.lproj/Localizable.strings $(APP_NAME).app/Resources/en.lproj/
 	@cp Resources/de.lproj/Localizable.strings $(APP_NAME).app/Resources/de.lproj/
+	@cp Resources/ja.lproj/Localizable.strings $(APP_NAME).app/Resources/ja.lproj/
 	@echo "Localized resource structure fixed"
 	@echo "Making installer scripts executable..."
 	@chmod +x $(APP_NAME).app/Resources/installer-FreeBSD.sh 2>/dev/null || true
