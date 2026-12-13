@@ -6,7 +6,6 @@
 
 #import "EnergyDisplaySleepFollower.h"
 #import "EnergyBackend.h"
-#import <dispatch/dispatch.h>
 
 /* Installed with this library, on NextBSD only (see display-status.c). */
 static NSString *const kHelperName = @"gershwin-display-status";
@@ -22,14 +21,22 @@ static NSString *const kHelperName = @"gershwin-display-status";
     NSMutableData *_pending;
 }
 
+static EnergyDisplaySleepFollower *sharedFollower = nil;
+
+/* Not dispatch_once: this library does not link libdispatch, and lld on the
+   BSDs refuses to link an executable against a library with an undefined
+   symbol that only a dependency of a dependency provides. The runtime runs
+   +initialize exactly once, thread-safely, before the first message. */
++ (void)initialize
+{
+    if (self == [EnergyDisplaySleepFollower class]) {
+        sharedFollower = [[EnergyDisplaySleepFollower alloc] init];
+    }
+}
+
 + (instancetype)sharedFollower
 {
-    static EnergyDisplaySleepFollower *shared = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        shared = [[EnergyDisplaySleepFollower alloc] init];
-    });
-    return shared;
+    return sharedFollower;
 }
 
 - (BOOL)runXset:(NSArray *)arguments
