@@ -16,7 +16,7 @@
 		<key>GitURL</key>
 		<string>https://github.com/probonopd/apps-browser</string>
 		<key>Description</key>
-		<string>Browse the web with tabs, bookmarks and history on WebKit (NextBSD)</string>
+		<string>Browse the web in tabs, with bookmarks, history and downloads</string>
 	</dict>
 	<dict>
 		<key>Name</key>
