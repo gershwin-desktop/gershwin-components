@@ -66,8 +66,8 @@
 "Do you want to force \"%@\" to quit?" = "Möchten Sie „%@“ sofort beenden?";
 "You will lose any unsaved changes." = "Nicht gesicherte Änderungen gehen verloren.";
 "\"%@\" could not be forced to quit: %s" = "„%@“ konnte nicht sofort beendet werden: %s";
-"%.0f%% CPU" = "%.0f %% CPU";
-"%.0f%% memory" = "%.0f %% Speicher";
+"%.0f%% CPU" = "%.0f%% CPU";
+"%.0f%% memory" = "%.0f%% Speicher";
 
 /* Problems Menu reports when it starts */
 "Wrong menu interface style" = "Falscher Menüstil";
@@ -136,7 +136,7 @@
 "Open Bluetooth Preferences..." = "Einstellungen für Bluetooth öffnen...";
 
 /* Brightness extra */
-"Brightness %d%%" = "Helligkeit %d %%";
+"Brightness %d%%" = "Helligkeit %d%%";
 "Increase" = "Heller";
 "Decrease" = "Dunkler";
 
@@ -151,8 +151,8 @@
 "Save" = "Sichern";
 
 /* CPU and RAM extras */
-"CPU: %.0f%%" = "CPU: %.0f %%";
-"RAM: %.0f%%" = "Arbeitsspeicher: %.0f %%";
+"CPU: %.0f%%" = "CPU: %.0f%%";
+"RAM: %.0f%%" = "Arbeitsspeicher: %.0f%%";
 
 /* Clock extra: the World Clock submenu and its cities */
 "World Clock" = "Weltzeituhr";
@@ -202,7 +202,7 @@
 "Cannot register the notifications object path" = "Der Objektpfad für Mitteilungen kann nicht registriert werden";
 
 /* Sound extra */
-"Volume %d%%" = "Lautstärke %d %%";
+"Volume %d%%" = "Lautstärke %d%%";
 "Sound: Unavailable" = "Ton: Nicht verfügbar";
 "Mute" = "Ton aus";
 "Volume Up" = "Lauter";
