@@ -26,6 +26,8 @@
 @implementation AboutComputerPanelController
 {
     NSWindow *_window;
+    NSImageView *_imageView;
+    NSButton *_moreInfoButton;
     NSTextField *_manufacturerField;
     NSTextField *_modelField;
     /* Each row: its key, label and value field, top to bottom. */
@@ -75,7 +77,9 @@ static NSString *FindSystemProfiler(void)
 /* What the panel shows for a value: never an empty line, and the word
  * for a value the system does not tell in the user's language. */
 static const CGFloat RowHeight = 18;
-static const CGFloat RowsTop = 210;
+static const CGFloat PanelWidth = 300;
+static const CGFloat Margin = 20;
+static const CGFloat IconSize = 160;
 
 /* The height of text set in a column of the given width; the text field
  * cell itself measures only one line. */
@@ -117,9 +121,8 @@ static NSString *Shown(NSString *value)
 
 - (void)createWindow
 {
-    const CGFloat width = 340;
     _window = [[AboutComputerWindow alloc]
-        initWithContentRect:NSMakeRect(0, 0, width, 420)
+        initWithContentRect:NSMakeRect(0, 0, PanelWidth, 400)
                   styleMask:NSTitledWindowMask | NSClosableWindowMask
                     backing:NSBackingStoreBuffered
                       defer:YES];
@@ -128,16 +131,19 @@ static NSString *Shown(NSString *value)
     [_window setTitle:NSLocalizedString(@"About This Computer", nil)];
     NSView *content = [_window contentView];
 
-    NSImageView *imageView = [[NSImageView alloc] initWithFrame:NSMakeRect((width - 128) / 2, 290, 128, 128)];
-    [imageView setImage:[NSImage imageNamed:@"NSComputer"]];
-    [content addSubview:imageView];
+    _imageView = [[NSImageView alloc] initWithFrame:NSMakeRect(0, 0, IconSize, IconSize)];
+    [_imageView setImageScaling:NSImageScaleProportionallyUpOrDown];
+    [_imageView setImage:[NSImage imageNamed:@"NSComputer"]];
+    [content addSubview:_imageView];
 
-    _manufacturerField = Label(NSMakeRect(20, 262, width - 40, 20),
-                               [NSFont systemFontOfSize:12], NSCenterTextAlignment);
-    [content addSubview:_manufacturerField];
-    _modelField = Label(NSMakeRect(20, 238, width - 40, 24),
+    /* The model is the panel's headline; its maker goes quietly below. */
+    _modelField = Label(NSMakeRect(Margin, 0, PanelWidth - 2 * Margin, 26),
                         [NSFont boldSystemFontOfSize:18], NSCenterTextAlignment);
     [content addSubview:_modelField];
+    _manufacturerField = Label(NSMakeRect(Margin, 0, PanelWidth - 2 * Margin, 16),
+                               [NSFont systemFontOfSize:11], NSCenterTextAlignment);
+    [_manufacturerField setTextColor:[NSColor darkGrayColor]];
+    [content addSubview:_manufacturerField];
 
     NSArray *rows = @[
         @[NSLocalizedString(@"Model", nil), AboutModelNumberKey],
@@ -156,14 +162,14 @@ static NSString *Shown(NSString *value)
         NSString *text = [row[0] stringByAppendingString:@":"];
         labelWidth = MAX(labelWidth, ceil([text sizeWithAttributes:labelAttributes].width) + 6);
     }
-    CGFloat valueX = 20 + labelWidth + 6;
+    CGFloat valueX = Margin + labelWidth + 4;
     NSMutableArray *rowViews = [NSMutableArray array];
     for (NSArray *row in rows) {
-        NSTextField *label = Label(NSMakeRect(20, 0, labelWidth, RowHeight),
+        NSTextField *label = Label(NSMakeRect(Margin, 0, labelWidth, RowHeight),
                                    labelFont, NSRightTextAlignment);
         [label setStringValue:[row[0] stringByAppendingString:@":"]];
         [content addSubview:label];
-        NSTextField *value = Label(NSMakeRect(valueX, 0, width - 14 - valueX, RowHeight),
+        NSTextField *value = Label(NSMakeRect(valueX, 0, PanelWidth - Margin - valueX, RowHeight),
                                    [NSFont systemFontOfSize:11], NSLeftTextAlignment);
         /* A value too long for one line goes on in the next ones. */
         [[value cell] setWraps:YES];
@@ -175,50 +181,91 @@ static NSString *Shown(NSString *value)
 
     _systemProfilerPath = FindSystemProfiler();
     if (_systemProfilerPath) {
-        NSButton *moreInfo = [[NSButton alloc] initWithFrame:NSMakeRect((width - 100) / 2, 20, 100, 24)];
-        [moreInfo setTitle:NSLocalizedString(@"More Info...", nil)];
-        [moreInfo setBezelStyle:NSRoundedBezelStyle];
-        [moreInfo setTarget:self];
-        [moreInfo setAction:@selector(moreInfo:)];
-        [content addSubview:moreInfo];
+        _moreInfoButton = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 110, 24)];
+        [_moreInfoButton setTitle:NSLocalizedString(@"More Info...", nil)];
+        [_moreInfoButton setBezelStyle:NSRoundedBezelStyle];
+        [_moreInfoButton setTarget:self];
+        [_moreInfoButton setAction:@selector(moreInfo:)];
+        [content addSubview:_moreInfoButton];
     }
-    [_window center];
+}
+
+/* Stacks everything from the top down and makes the window just as tall,
+ * since how many lines the values take is known only now. */
+- (void)layOut
+{
+    CGFloat rowsHeight = 0;
+    NSMutableArray *heights = [NSMutableArray array];
+    for (NSArray *row in _rows) {
+        NSTextField *value = row[2];
+        CGFloat width = NSWidth([value frame]);
+        CGFloat height = RowHeight;
+        CGFloat lineHeight = TextHeight(@"X", [value font], width);
+        CGFloat textHeight = TextHeight([value stringValue], [value font], width);
+        if (textHeight > lineHeight) {
+            height += textHeight - lineHeight;
+        }
+        [heights addObject:@(height)];
+        rowsHeight += height;
+    }
+    CGFloat total = 14 + IconSize + 6 + 26 + 16 + 18 + rowsHeight + 20;
+    if (_moreInfoButton) {
+        total += 24 + 18;
+    }
+
+    NSRect frame = [_window frame];
+    NSRect contentRect = [_window contentRectForFrameRect:frame];
+    CGFloat top = NSMaxY(frame);
+    contentRect.size.height = total;
+    frame = [_window frameRectForContentRect:contentRect];
+    frame.origin.y = top - NSHeight(frame);
+    [_window setFrame:frame display:NO];
+
+    CGFloat y = total - 14 - IconSize;
+    [_imageView setFrame:NSMakeRect((PanelWidth - IconSize) / 2, y, IconSize, IconSize)];
+    y -= 6 + 26;
+    [_modelField setFrameOrigin:NSMakePoint(Margin, y)];
+    y -= 16;
+    [_manufacturerField setFrameOrigin:NSMakePoint(Margin, y)];
+    y -= 18;
+    /* Each label stays level with the first line of its value. */
+    for (NSUInteger i = 0; i < [_rows count]; i++) {
+        NSTextField *label = _rows[i][1];
+        NSTextField *value = _rows[i][2];
+        CGFloat height = [heights[i] doubleValue];
+        NSRect valueFrame = [value frame];
+        [value setFrame:NSMakeRect(NSMinX(valueFrame), y - height, NSWidth(valueFrame), height)];
+        [label setFrameOrigin:NSMakePoint(Margin, y - RowHeight)];
+        y -= height;
+    }
+    if (_moreInfoButton) {
+        y -= 18 + 24;
+        [_moreInfoButton setFrameOrigin:NSMakePoint((PanelWidth - NSWidth([_moreInfoButton frame])) / 2, y)];
+    }
+    [[_window contentView] setNeedsDisplay:YES];
 }
 
 - (void)showPanel:(id)sender
 {
     (void)sender;
-    if (_window == nil) {
+    BOOL first = (_window == nil);
+    if (first) {
         [self createWindow];
     }
     /* Read again each time: memory, the kernel or the system may have
      * changed since the window was last open. */
     NSDictionary *info = AboutComputerCurrentInfo();
-    [_manufacturerField setStringValue:Shown(info[AboutManufacturerKey])];
     NSString *model = Shown(info[AboutModelKey]);
     [_modelField setFont:ModelFont(model, NSWidth([_modelField frame]))];
     [_modelField setStringValue:model];
-    /* Rows grow with their values; each label stays level with the first
-     * line of its value. */
-    CGFloat top = RowsTop;
+    [_manufacturerField setStringValue:Shown(info[AboutManufacturerKey])];
     for (NSArray *row in _rows) {
-        NSTextField *label = row[1];
-        NSTextField *value = row[2];
-        [value setStringValue:Shown(info[row[0]])];
-        NSRect frame = [value frame];
-        CGFloat height = RowHeight;
-        CGFloat lineHeight = TextHeight(@"X", [value font], NSWidth(frame));
-        CGFloat textHeight = TextHeight([value stringValue], [value font], NSWidth(frame));
-        if (textHeight > lineHeight) {
-            height += textHeight - lineHeight;
-        }
-        [value setFrame:NSMakeRect(NSMinX(frame), top - height, NSWidth(frame), height)];
-        NSRect labelFrame = [label frame];
-        [label setFrame:NSMakeRect(NSMinX(labelFrame), top - RowHeight,
-                                   NSWidth(labelFrame), RowHeight)];
-        top -= height;
+        [row[2] setStringValue:Shown(info[row[0]])];
     }
-    [[_window contentView] setNeedsDisplay:YES];
+    [self layOut];
+    if (first) {
+        [_window center];
+    }
     /* Menu is never the active application by itself. */
     [NSApp activateIgnoringOtherApps:YES];
     [_window makeKeyAndOrderFront:nil];
