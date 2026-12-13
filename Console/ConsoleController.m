@@ -491,8 +491,18 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     }
     [systemdSource release];
     
+    // The ASL store, where syslogd keeps one (NextBSD); system.log is only
+    // a text copy of part of it, so it is not read as the system log then
+    ASLLogSource *aslSource = [[ASLLogSource alloc] initWithName:@"ASL"];
+    BOOL haveASL = [aslSource isAvailable];
+    if (haveASL) {
+        [aslSource setDelegate:self];
+        [_logSources addObject:aslSource];
+    }
+    [aslSource release];
+
     // Traditional syslog files
-    NSArray *syslogPaths = @[
+    NSArray *syslogPaths = haveASL ? @[] : @[
         @"/var/log/syslog",
         @"/var/log/messages",
         @"/var/log/system.log"
@@ -534,14 +544,21 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     [kernelSource release];
     
     // Application logs
-    NSArray *appLogDirs = @[
-        [self userLogsDirectory],
-        @"/var/log",
-        @"/tmp"
-    ];
+    NSMutableSet *readElsewhere = [NSMutableSet set];
+    for (LogSource *source in _logSources) {
+        if ([source isKindOfClass:[SyslogLogSource class]]) {
+            [readElsewhere addObject:[(SyslogLogSource *)source logFilePath]];
+        }
+    }
+    if (haveASL) {
+        [readElsewhere addObject:[ASLLogSource textMirrorPath]];
+    }
+    NSArray *appLogDirs = [@[[self userLogsDirectory]]
+        arrayByAddingObjectsFromArray:[self systemLogDirectories]];
     
     for (NSString *dir in appLogDirs) {
         ApplicationLogSource *source = [[ApplicationLogSource alloc] initWithLogDirectory:dir];
+        [source setExcludedPaths:readElsewhere];
         if ([source isAvailable]) {
             [source setDelegate:self];
             [_logSources addObject:source];
@@ -714,21 +731,14 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     NSMutableArray *files = [NSMutableArray array];
     NSFileManager *fm = [NSFileManager defaultManager];
     
-    // Directories to scan for system log files
-    NSArray *logDirs = @[
-        @"/var/log",
-        @"/tmp"
-    ];
-    
-    for (NSString *dir in logDirs) {
+    for (NSString *dir in [self systemLogDirectories]) {
         NSArray *entries = [fm contentsOfDirectoryAtPath:dir error:nil];
         for (NSString *name in entries) {
             NSString *path = [dir stringByAppendingPathComponent:name];
             BOOL isDir = NO;
             if ([fm fileExistsAtPath:path isDirectory:&isDir] && !isDir && [fm isReadableFileAtPath:path]) {
                 // Check if it's a log file or FIFO
-                NSString *ext = [[name pathExtension] lowercaseString];
-                if ([ext isEqualToString:@"log"] || [ext isEqualToString:@"txt"]) {
+                if (LogSourceIsLogFileName(name)) {
                     [files addObject:path];
                 }
             }
@@ -738,7 +748,31 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     [files sortUsingComparator:^NSComparisonResult(id a, id b) {
         return [[(NSString *)a lastPathComponent] compare:[(NSString *)b lastPathComponent] options:NSCaseInsensitiveSearch];
     }];
+    // The ASL store is a binary database, not a file to list, but it is the
+    // system log where there is one, so it goes first, in place of its
+    // partial text copy
+    for (LogSource *source in _logSources) {
+        if ([source isKindOfClass:[ASLLogSource class]]) {
+            [files removeObject:[ASLLogSource textMirrorPath]];
+            [files insertObject:[ASLLogSource storePath] atIndex:0];
+            break;
+        }
+    }
     return files;
+}
+
+// Directories whose log files are tailed and listed; launchd keeps its own
+// logs in a subdirectory where it runs as init (NextBSD)
+- (NSArray *)systemLogDirectories
+{
+    NSMutableArray *dirs = [NSMutableArray arrayWithObject:@"/var/log"];
+    NSString *launchdDir = @"/var/log/com.apple.launchd";
+    BOOL isDir = NO;
+    if ([[NSFileManager defaultManager] fileExistsAtPath:launchdDir isDirectory:&isDir] && isDir) {
+        [dirs addObject:launchdDir];
+    }
+    [dirs addObject:@"/tmp"];
+    return dirs;
 }
 
 - (NSString *)userLogsDirectory
@@ -759,8 +793,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
         NSString *path = [logDir stringByAppendingPathComponent:name];
         BOOL isDir = NO;
         if ([fm fileExistsAtPath:path isDirectory:&isDir] && !isDir && [fm isReadableFileAtPath:path]) {
-            NSString *ext = [[name pathExtension] lowercaseString];
-            if ([ext isEqualToString:@"log"] || [ext isEqualToString:@"txt"]) {
+            if (LogSourceIsLogFileName(name)) {
                 [files addObject:path];
             }
         }

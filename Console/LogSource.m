@@ -73,10 +73,11 @@ static NSString *FindExecutable(NSString *name)
     return nil;
 }
 
-static BOOL IsLogFile(NSString *filename)
+BOOL LogSourceIsLogFileName(NSString *filename)
 {
     NSString *ext = [[filename pathExtension] lowercaseString];
-    return ([ext isEqualToString:@"log"] || [ext isEqualToString:@"txt"]);
+    return ([ext isEqualToString:@"log"] || [ext isEqualToString:@"txt"]
+            || [ext isEqualToString:@"stderr"]);
 }
 
 static NSArray *TailLines(NSString *path, NSUInteger maxLines)
@@ -340,6 +341,229 @@ static NSArray *TailLines(NSString *path, NSUInteger maxLines)
 
 @end
 
+// MARK: - ASLLogSource
+
+@implementation ASLLogSource
+
++ (NSString *)storePath
+{
+    return @"/var/log/asl";
+}
+
++ (NSString *)textMirrorPath
+{
+    return @"/var/log/system.log";
+}
+
+- (void)dealloc
+{
+    [self stop];
+    [super dealloc];
+}
+
+- (BOOL)isAvailable
+{
+    if (!FindExecutable(@"syslog")) {
+        return NO;
+    }
+    // syslog(1) prints nothing but a banner when it cannot open the store
+    // files (root-only by default), so offer the source only when it can
+    NSString *store = [ASLLogSource storePath];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *name in [fm contentsOfDirectoryAtPath:store error:NULL]) {
+        if ([[name pathExtension] isEqualToString:@"asl"]
+            && [fm isReadableFileAtPath:[store stringByAppendingPathComponent:name]]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+- (void)start
+{
+    if (_active) {
+        return;
+    }
+    _active = YES;
+    [NSThread detachNewThreadSelector:@selector(readLogs)
+                             toTarget:self
+                           withObject:nil];
+}
+
+- (void)stop
+{
+    _active = NO;
+    // The reader thread is blocked in a read on the pipe; ending syslog
+    // gives it EOF, and it releases the task and pipe itself, so neither is
+    // freed under its feet
+    @synchronized (self) {
+        if (_syslogTask && [_syslogTask isRunning]) {
+            [_syslogTask terminate];
+        }
+    }
+}
+
+// Decodes the value of one "[Key Value]" field; raw output escapes the
+// brackets and the backslash inside values with a backslash
+static NSString *ASLUnescape(NSString *value)
+{
+    if ([value rangeOfString:@"\\"].location == NSNotFound) {
+        return value;
+    }
+    NSMutableString *out = [NSMutableString stringWithCapacity:[value length]];
+    NSUInteger len = [value length];
+    for (NSUInteger i = 0; i < len; i++) {
+        unichar c = [value characterAtIndex:i];
+        if (c == '\\' && i + 1 < len) {
+            unichar next = [value characterAtIndex:i + 1];
+            if (next == '[' || next == ']' || next == '\\') {
+                c = next;
+                i++;
+            }
+        }
+        [out appendFormat:@"%C", c];
+    }
+    return out;
+}
+
+- (LogEntry *)parseRawLine:(NSString *)line
+{
+    NSMutableDictionary *fields = [NSMutableDictionary dictionary];
+    NSUInteger len = [line length];
+    NSUInteger i = 0;
+    while (i < len) {
+        while (i < len && [line characterAtIndex:i] == ' ') {
+            i++;
+        }
+        if (i >= len || [line characterAtIndex:i] != '[') {
+            break;
+        }
+        NSUInteger start = ++i;
+        while (i < len && [line characterAtIndex:i] != ']') {
+            if ([line characterAtIndex:i] == '\\') {
+                i++;
+            }
+            i++;
+        }
+        if (i >= len) {
+            // A truncated field; keep what was read before it
+            break;
+        }
+        NSString *field = [line substringWithRange:NSMakeRange(start, i - start)];
+        i++;
+        NSRange space = [field rangeOfString:@" "];
+        if (space.location == NSNotFound) {
+            continue;
+        }
+        [fields setObject:ASLUnescape([field substringFromIndex:NSMaxRange(space)])
+                   forKey:[field substringToIndex:space.location]];
+    }
+
+    NSString *message = [fields objectForKey:@"Message"];
+    NSString *timeString = [fields objectForKey:@"Time"];
+    if (message == nil || timeString == nil) {
+        return nil;
+    }
+    NSString *sender = [fields objectForKey:@"Sender"];
+    if (sender == nil) {
+        sender = @"syslog";
+    }
+    NSTimeInterval seconds = [timeString doubleValue]
+        + [[fields objectForKey:@"TimeNanoSec"] doubleValue] / 1e9;
+    LogPriority priority = LogPriorityInfo;
+    NSString *level = [fields objectForKey:@"Level"];
+    if (level != nil) {
+        NSInteger value = [level integerValue];
+        if (value >= LogPriorityEmergency && value <= LogPriorityDebug) {
+            priority = (LogPriority)value;
+        }
+    }
+    LogEntry *entry = [[LogEntry alloc] initWithTimestamp:[NSDate dateWithTimeIntervalSince1970:seconds]
+                                                  process:sender
+                                                      pid:[[fields objectForKey:@"PID"] integerValue]
+                                                  message:message
+                                                 priority:priority
+                                                 facility:[fields objectForKey:@"Facility"]
+                                           detailedReport:nil];
+    [entry setSourceName:[ASLLogSource storePath]];
+    return [entry autorelease];
+}
+
+- (void)readLogs
+{
+    NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+
+    NSString *syslogPath = FindExecutable(@"syslog");
+    if (!syslogPath) {
+        NSError *error = [NSError errorWithDomain:@"LogSourceError"
+                                             code:2
+                                         userInfo:@{NSLocalizedDescriptionKey: @"syslog not found in PATH"}];
+        callDelegateOnMainThread(_delegate, @selector(logSource:didEncounterError:), self, error);
+        [pool drain];
+        return;
+    }
+
+    _syslogTask = [[NSTask alloc] init];
+    [_syslogTask setLaunchPath:syslogPath];
+    // -w with a count prints that much history, then follows new messages
+    [_syslogTask setArguments:@[@"-F", @"raw", @"-w", @"500"]];
+    NSPipe *pipe = [NSPipe pipe];
+    [_syslogTask setStandardOutput:pipe];
+    [_syslogTask setStandardError:[NSFileHandle fileHandleWithNullDevice]];
+    _syslogOutput = [[pipe fileHandleForReading] retain];
+    [_syslogTask launch];
+
+    // A read can end in the middle of a line; keep the rest for the next one
+    NSMutableData *pending = [NSMutableData data];
+    while (_active) {
+        NSAutoreleasePool *innerPool = [[NSAutoreleasePool alloc] init];
+        NSData *data = [_syslogOutput availableData];
+        if ([data length] == 0) {
+            [innerPool drain];
+            break;
+        }
+        [pending appendData:data];
+        const char *bytes = [pending bytes];
+        NSUInteger length = [pending length];
+        NSUInteger end = length;
+        while (end > 0 && bytes[end - 1] != '\n') {
+            end--;
+        }
+        if (end > 0) {
+            NSString *chunk = [[[NSString alloc] initWithBytes:bytes
+                                                        length:end
+                                                      encoding:NSUTF8StringEncoding] autorelease];
+            [pending replaceBytesInRange:NSMakeRange(0, end) withBytes:NULL length:0];
+            NSMutableArray *entries = [NSMutableArray array];
+            for (NSString *line in [chunk componentsSeparatedByString:@"\n"]) {
+                LogEntry *entry = [self parseRawLine:line];
+                if (entry) {
+                    [entries addObject:entry];
+                }
+            }
+            if ([entries count] > 0) {
+                callDelegateEntriesOnMainThread(_delegate, self, entries);
+            }
+        }
+        [innerPool drain];
+    }
+
+    @synchronized (self) {
+        if ([_syslogTask isRunning]) {
+            [_syslogTask terminate];
+        }
+        [_syslogTask waitUntilExit];
+        [_syslogOutput closeFile];
+        [_syslogOutput release];
+        _syslogOutput = nil;
+        [_syslogTask release];
+        _syslogTask = nil;
+    }
+    [pool drain];
+}
+
+@end
+
 // MARK: - SyslogLogSource
 
 @implementation SyslogLogSource
@@ -362,6 +586,11 @@ static NSArray *TailLines(NSString *path, NSUInteger maxLines)
     [self stop];
     [_logFilePath release];
     [super dealloc];
+}
+
+- (NSString *)logFilePath
+{
+    return _logFilePath;
 }
 
 - (BOOL)isAvailable
@@ -746,7 +975,13 @@ static NSArray *TailLines(NSString *path, NSUInteger maxLines)
     [_fileHandles release];
     [_filePositions release];
     [_handleToFile release];
+    [_excludedPaths release];
     [super dealloc];
+}
+
+- (void)setExcludedPaths:(NSSet *)paths
+{
+    ASSIGNCOPY(_excludedPaths, paths);
 }
 
 - (BOOL)isAvailable
@@ -830,7 +1065,12 @@ static NSArray *TailLines(NSString *path, NSUInteger maxLines)
     for (NSString *filename in files) {
         NSString *fullPath = [_logDirectory stringByAppendingPathComponent:filename];
         
-        if (!IsLogFile(filename)) continue;
+        if (!LogSourceIsLogFileName(filename)) {
+            continue;
+        }
+        if ([_excludedPaths containsObject:fullPath]) {
+            continue;
+        }
         if (![fm isReadableFileAtPath:fullPath]) {
             ConsoleDebugLog(@"File '%@' is not readable", fullPath);
             continue;
