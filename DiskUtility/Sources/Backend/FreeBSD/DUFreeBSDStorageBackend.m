@@ -25,6 +25,7 @@
 #import "DUParsing.h"
 #import "DUProcessRunner.h"
 #import "DUAuthorizationManager.h"
+#import "DUWorkspaceNotifier.h"
 #import "DUStorageCapabilities.h"
 #import "DUStorageDevice.h"
 #import "DUStorageObject.h"
@@ -406,6 +407,106 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
         [result exitedWithStatus:0] && !result.timedOut;
 }
 
+// Runs Workspace's gw-diskarb ("unmount" or "eject") on a mount point or
+// device node. nil when diskarbitrationd does not manage target, so the
+// caller goes the way it goes for any other mount; a failed result when
+// the tool is missing, since on NextBSD that way is umount through sudo,
+// the password prompt this avoids. Blocking; worker threads only.
+- (DUProcessResult *)diskArbitrationRun:(NSString *)command
+                                 target:(NSString *)target
+                                timeout:(NSTimeInterval)timeout
+{
+#if defined(DU_HAVE_DISKARBITRATION)
+    // diskarbitrationd mounts removable media for the user at the console
+    // and lets that user unmount and eject them without root.
+    NSString *tool = [DUProcessRunner executablePathForName:@"gw-diskarb"];
+    if (tool == nil) {
+        return [DUProcessResult
+            resultWithStandardOutput:@""
+                       standardError:NSLocalizedString(
+                                         @"The disk helper gw-diskarb is "
+                                         @"not installed.", nil)
+                   terminationStatus:127
+                      exitedNormally:YES
+                            timedOut:NO
+                        wasCancelled:NO];
+    }
+    DUProcessResult *result =
+        [DUProcessRunner runExecutable:tool
+                             arguments:@[ command, target ]
+                           environment:nil
+                               timeout:timeout
+                                 error:NULL];
+    // Status 3: no volume or disk diskarbitrationd manages
+    // (Tools/gw-diskarb/main.c in gershwin-workspace).
+    if (result != nil && result.exitedNormally &&
+        [result exitedWithStatus:3]) {
+        return nil;
+    }
+    return result;
+#else
+    (void)command;
+    (void)target;
+    (void)timeout;
+    return nil;
+#endif
+}
+
+// Unmounts the file system at mountPoint: through diskarbitrationd where it
+// manages it, else with umount, which needs root.
+// Announced before and after, so the desktop knows the volume is going
+// away on purpose when its mount watcher sees it vanish.
+- (DUProcessResult *)unmountMountPoint:(NSString *)mountPoint
+                            umountPath:(NSString *)umountPath
+                               timeout:(NSTimeInterval)timeout
+{
+    [DUWorkspaceNotifier
+        postUnmountNotification:@"NSWorkspaceWillUnmountNotification"
+                     mountPoint:mountPoint];
+    DUProcessResult *result = [self diskArbitrationRun:@"unmount"
+                                                target:mountPoint
+                                               timeout:timeout];
+    if (result == nil) {
+        result = [[DUAuthorizationManager sharedManager]
+            runPrivileged:umountPath
+                     args:@[ mountPoint ]
+                  timeout:timeout
+                    error:NULL];
+    }
+    if ([self runSucceeded:result]) {
+        [DUWorkspaceNotifier
+            postUnmountNotification:@"NSWorkspaceDidUnmountNotification"
+                         mountPoint:mountPoint];
+    }
+    return result;
+}
+
+// Where every file system on the disk that object belongs to is mounted:
+// ejecting takes them all.
+- (NSArray<NSString *> *)mountPointsOnDiskOf:(DUStorageObject *)object
+{
+    DUStorageObject *disk = object;
+    while (disk != nil && ![disk isKindOfClass:[DUStorageDevice class]]) {
+        disk = disk.parent;
+    }
+    NSString *node = disk.backendPath ?: object.backendPath;
+    NSMutableArray<NSString *> *points = [NSMutableArray array];
+    NSDictionary<NSString *, NSDictionary *> *table =
+        [DUFreeBSDGEOMAdapter currentMountTable];
+    for (NSString *mounted in table) {
+        // da1 must not take da10's volumes for its own.
+        BOOL onDisk = [mounted isEqualToString:node] ||
+            ([mounted hasPrefix:node] &&
+             ![[NSCharacterSet decimalDigitCharacterSet]
+                 characterIsMember:[mounted characterAtIndex:node.length]]);
+        NSString *point = table[mounted][@"mountPoint"];
+        if (onDisk && point.length > 0) {
+            [points addObject:point];
+        }
+    }
+    return points;
+}
+
 // dd progress lines ("123456789 bytes transferred ..." / GNU-style copies)
 // carry the authoritative byte count; \r-separated updates arrive inside a
 // single buffered line and are split here.
@@ -678,13 +779,9 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
         if (mountPoint.length == 0) {
             continue;
         }
-        // umount detaches a filesystem for the whole session; needs root.
-        DUProcessResult *result =
-            [[DUAuthorizationManager sharedManager]
-                runPrivileged:umountPath
-                         args:@[ mountPoint ]
-                      timeout:300.0
-                        error:NULL];
+        DUProcessResult *result = [self unmountMountPoint:mountPoint
+                                               umountPath:umountPath
+                                                  timeout:300.0];
         if (![self runSucceeded:result]) {
             return [self toolFailure:DUErrorUnmountError
                              message:[NSString stringWithFormat:
@@ -2019,13 +2116,9 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
     }
 
     [self spawnWork:^{
-        // umount detaches a filesystem for the whole session; needs root.
-        DUProcessResult *result =
-            [[DUAuthorizationManager sharedManager]
-                runPrivileged:umountPath
-                         args:@[ target ]
-                      timeout:300.0
-                        error:NULL];
+        DUProcessResult *result = [self unmountMountPoint:target
+                                               umountPath:umountPath
+                                                  timeout:300.0];
         if (![self runSucceeded:result]) {
             BOOL busy = [DUParsing caseInsensitiveContains:result.standardError
                                                      needle:@"busy"];
@@ -2090,8 +2183,32 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
 
     NSString *node = object.backendPath;
 
+    NSArray<NSString *> *mountPoints = [self mountPointsOnDiskOf:object];
+
     [self spawnWork:^{
-        DUProcessResult *failure = nil;
+        for (NSString *point in mountPoints) {
+            [DUWorkspaceNotifier
+                postUnmountNotification:@"NSWorkspaceWillUnmountNotification"
+                             mountPoint:point];
+        }
+        DUProcessResult *failure = [self diskArbitrationRun:@"eject"
+                                                     target:node
+                                                    timeout:300.0];
+        if (failure != nil) {
+            if ([self runSucceeded:failure]) {
+                if (completion != NULL) {
+                    completion(nil);
+                }
+                return;
+            }
+            if (completion != NULL) {
+                completion([self toolFailure:DUErrorUnknown
+                                     message:NSLocalizedString(
+                                                  @"Ejecting failed.", nil)
+                                      result:failure]);
+            }
+            return;
+        }
 
         // Optical media leaves via cdcontrol first; tray semantics live
         // there, not in CAM. Anything else goes straight to camcontrol.
@@ -2925,11 +3042,7 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
     if (umount == nil || path.length == 0) {
         return;
     }
-    [[DUAuthorizationManager sharedManager]
-        runPrivileged:umount
-                 args:@[ path ]
-              timeout:120.0
-                error:NULL];
+    [self unmountMountPoint:path umountPath:umount timeout:120.0];
 }
 
 - (void)createBlankImageAtPath:(NSString *)path
