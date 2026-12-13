@@ -192,17 +192,32 @@ int main(void)
     d = Parse(@".TH T 1\n.SM tiny\n");
     PASS(StyleOfFirstRun(d, 0) == GSHelpTextStylePlain, ".SM renders plain");
 
-    /* synopsis shape: bold command line followed by plain operands */
-    d = Parse(@".TH ls 1\n.SH SYNOPSIS\n.B ls\n[OPTION]... [FILE]...\n");
+    /* A bold command line followed by plain operands, in prose.
+     * (SYNOPSIS itself becomes a code block, checked below.) */
+    d = Parse(@".TH ls 1\n.SH DESCRIPTION\n.B ls\n[OPTION]... [FILE]...\n");
     NSArray *syn = Paragraphs(d)[0].children;
     PASS(syn.count == 2, "bold command + plain operands are two runs");
     PASS(((GSHelpText *)syn[0]).style == GSHelpTextStyleBold
          && ((GSHelpText *)syn[0]).string != nil,
-         "first synopsis run bold");
+         "first run bold");
     /* Roff fill mode joins a macro line and the following text line
      * with a space: nroff renders "ls [OPTION]... [FILE]...". */
     PASS_EQUAL(PlainOf(syn), @"ls [OPTION]... [FILE]...",
-               "synopsis runs concatenated");
+               "runs concatenated");
+
+    /* SYNOPSIS is source, shown as one monospaced block. */
+    d = Parse(@".TH ls 1\n.SH SYNOPSIS\n.B ls\n[OPTION]... [FILE]...\n");
+    GSHelpCodeBlock *block = nil;
+    for (GSHelpNode *n in d.rootNode.children) {
+      if ([n isKindOfClass: [GSHelpCodeBlock class]]) {
+        block = (GSHelpCodeBlock *)n;
+      }
+    }
+    PASS(block != nil && [Paragraphs(d) count] == 0,
+         "the synopsis is a code block, not a paragraph");
+    PASS([block.code rangeOfString: @"[OPTION]... [FILE]..."].location != NSNotFound
+         && [block.code hasPrefix: @"ls"],
+         "the code block holds the command and its operands");
   }
   END_SET("font macros")
 
