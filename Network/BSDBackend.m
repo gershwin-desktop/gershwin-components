@@ -54,7 +54,7 @@ static NSArray *ethernetPrefixes(void)
         helperPath = [[self findHelperPath] retain];
 
         /* WLAN device discovery waits for the WLAN methods that need it:
-           it runs ifconfig and sysctl through sudo and may have
+           it runs ifconfig and sysctl and may have
            network-helper write rc.conf, none of which may happen just
            because the pane was instantiated. */
         if (backendAvailable) {
@@ -324,6 +324,11 @@ static NSArray *ethernetPrefixes(void)
     }
 }
 
+/* Through sudo -A, which may ask for the password: only for what changes
+ * the system or needs root to be asked (a WLAN scan, wpa_cli).  Reading
+ * interfaces, routes and sysctl values needs no root and goes through
+ * runCommandWithStatus:, or the menu bar's WLAN item, which reads them
+ * every few seconds, asks for the password again and again. */
 - (int)runPrivilegedCommand:(NSString *)path arguments:(NSArray *)args output:(NSString **)output
 {
     NSTask *task = [[NSTask alloc] init];
@@ -370,7 +375,7 @@ static NSArray *ethernetPrefixes(void)
 - (NSString *)backendVersion
 {
     NSString *output = nil;
-    [self runPrivilegedCommand:ifconfigPath arguments:@[@"--version"] output:&output];
+    (void)[self runCommandWithStatus:ifconfigPath arguments:@[@"--version"] output:&output];
     /* ifconfig on FreeBSD doesn't have --version; return OS version instead */
     if (!output || [output length] == 0) {
         NSString *unameOutput = nil;
@@ -401,7 +406,7 @@ static NSArray *ethernetPrefixes(void)
      * On Linux this may not be available, but BSDBackend is only used on FreeBSD.
      */
     NSString *output = nil;
-    [self runPrivilegedCommand:ifconfigPath arguments:@[@"-l"] output:&output];
+    (void)[self runCommandWithStatus:ifconfigPath arguments:@[@"-l"] output:&output];
     if (!output || [output length] == 0) {
         return @[];
     }
@@ -547,7 +552,7 @@ static NSArray *ethernetPrefixes(void)
 
     /* Try to get default gateway from routing table */
     NSString *routeOutput = nil;
-    (void)[self runPrivilegedCommand:@"/usr/bin/netstat"
+    (void)[self runCommandWithStatus:@"/usr/bin/netstat"
                            arguments:@[@"-rn", @"-f", @"inet"]
                               output:&routeOutput];
     if (routeOutput) {
@@ -602,7 +607,7 @@ static NSArray *ethernetPrefixes(void)
 - (NetworkInterface *)parseInterfaceDetails:(NSString *)ifaceName
 {
     NSString *output = nil;
-    [self runPrivilegedCommand:ifconfigPath arguments:@[ifaceName] output:&output];
+    (void)[self runCommandWithStatus:ifconfigPath arguments:@[ifaceName] output:&output];
     if (!output || [output length] == 0) return nil;
 
     NetworkInterface *iface = [[[NetworkInterface alloc] init] autorelease];
@@ -915,9 +920,9 @@ static NSArray *ethernetPrefixes(void)
     /* Check sysctl net.wlan.devices for physical wireless devices */
     if (sysctlPath) {
         NSString *output = nil;
-        [self runPrivilegedCommand:sysctlPath
-                        arguments:@[@"net.wlan.devices"]
-                           output:&output];
+        (void)[self runCommandWithStatus:sysctlPath
+                               arguments:@[@"net.wlan.devices"]
+                                  output:&output];
         if (output) {
             output = [output stringByTrimmingCharactersInSet:
                       [NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -987,9 +992,9 @@ static NSArray *ethernetPrefixes(void)
     }
 
     NSString *output = nil;
-    [self runPrivilegedCommand:ifconfigPath
-                    arguments:@[primaryWLANDevice]
-                       output:&output];
+    (void)[self runCommandWithStatus:ifconfigPath
+                           arguments:@[primaryWLANDevice]
+                              output:&output];
     if (output) {
         wifiEnabled = ([output rangeOfString:@"<UP,"
                                      options:NSCaseInsensitiveSearch].location != NSNotFound ||
@@ -1242,9 +1247,9 @@ static NSArray *ethernetPrefixes(void)
     /* Check which network is currently connected */
     if (primaryWLANDevice) {
         NSString *ifOutput = nil;
-        [self runPrivilegedCommand:ifconfigPath
-                        arguments:@[primaryWLANDevice]
-                           output:&ifOutput];
+        (void)[self runCommandWithStatus:ifconfigPath
+                               arguments:@[primaryWLANDevice]
+                                  output:&ifOutput];
         if (ifOutput) {
             /* Look for "ssid MyNetwork" in ifconfig output */
             NSArray *ifLines = [ifOutput componentsSeparatedByString:@"\n"];
