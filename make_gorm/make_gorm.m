@@ -29,6 +29,8 @@ static void usage(void)
   fprintf(stderr, "    Normalize text representation\n\n");
 }
 
+#ifdef RECORDING_CODER
+/* Only the recording coder, a build option, uses this. */
 static void collectObjects(id root, NSMutableArray *array)
 {
   if (!root || [array containsObject:root]) return;
@@ -59,6 +61,7 @@ static void collectObjects(id root, NSMutableArray *array)
   }
   free(ivars);
 }
+#endif
 
 static int cmd_decompile(int argc, char *argv[])
 {

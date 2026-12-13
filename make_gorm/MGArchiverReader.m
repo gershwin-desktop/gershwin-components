@@ -201,6 +201,274 @@ static inline uint32_t r32(const uint8_t *b) {
   free(ivars);
 }
 
+/*
+ * The values of an archive stream, in the order they were written.
+ *
+ * Every value carries its tag, so the stream can be read without knowing
+ * the classes that wrote it.  An object written for the first time (a
+ * _GSC_ID tag without the xref bit) is followed by its class and then by
+ * whatever its encoder wrote, which simply continues the sequence; so are
+ * the members of a structure and the value a pointer points to.  Each
+ * MGValue keeps the exact bytes it was read from in rawData, which the
+ * writers copy unchanged: values read here are written back byte for byte.
+ */
+static NSError *_valueError(NSString *what, unsigned pos)
+{
+  return [NSError errorWithDomain:@"MGReader" code:2 userInfo:@{
+    NSLocalizedDescriptionKey:
+      [NSString stringWithFormat:@"%@ at byte %u", what, pos]}];
+}
+
+/* The width of the number a scalar tag introduces, or 0 if it is none. */
+static unsigned _scalarWidth(uint8_t tag)
+{
+  switch (tag & GSC_MASK) {
+    case GSC_CHR: case GSC_UCHR: case GSC_BOOL: return 1;
+    case GSC_SHT: case GSC_USHT: return 2;
+    case GSC_FLT: return 4;
+    case GSC_DBL: return 8;
+    case GSC_INT: case GSC_UINT: case GSC_LNG: case GSC_ULNG:
+    case GSC_LNG_LNG: case GSC_ULNG_LNG:
+      switch (tag & GSC_SIZE) {
+        case GSC_I16: return 2;
+        case GSC_I32: return 4;
+        case GSC_I64: return 8;
+        default: return 16;
+      }
+    default: return 0;
+  }
+}
+
+/* Reads a scalar of the given width into v; big-endian, as written. */
+static void _setScalar(MGValue *v, uint8_t tag, const uint8_t *b, unsigned w)
+{
+  uint64_t u = 0;
+  unsigned n = w > 8 ? 8 : w;
+  for (unsigned i = w - n; i < w; i++) u = (u << 8) | b[i];
+  switch (tag & GSC_MASK) {
+    case GSC_FLT: {
+      uint32_t bits = (uint32_t)u; float f;
+      memcpy(&f, &bits, 4); v.floatValue = f; v.doubleValue = f;
+      return;
+    }
+    case GSC_DBL: {
+      double d; memcpy(&d, &u, 8); v.doubleValue = d;
+      return;
+    }
+    case GSC_BOOL: v.boolValue = (u != 0); v.uintValue = u; v.intValue = (int64_t)u; return;
+    case GSC_CHR: case GSC_SHT: case GSC_INT: case GSC_LNG: case GSC_LNG_LNG: {
+      /* Sign-extend from the written width. */
+      int64_t sv = (n < 8 && (u >> (n * 8 - 1)) & 1)
+        ? (int64_t)(u | (~(uint64_t)0 << (n * 8))) : (int64_t)u;
+      v.intValue = sv; v.uintValue = u;
+      return;
+    }
+    default: v.uintValue = u; v.intValue = (int64_t)u; return;
+  }
+}
+
+/* Reads the cross-reference number whose size the tag gives. */
+static BOOL _readXref(const uint8_t *b, unsigned len, unsigned *p,
+                      uint8_t tag, uint32_t *xref)
+{
+  unsigned n = 0;
+  switch (tag & GSC_SIZE) {
+    case GSC_X_0: *xref = 0; return YES;
+    case GSC_X_1: n = 1; break;
+    case GSC_X_2: n = 2; break;
+    default: n = 4; break;
+  }
+  if (*p + n > len) return NO;
+  uint32_t x = 0;
+  for (unsigned i = 0; i < n; i++) x = (x << 8) | b[*p + i];
+  *p += n;
+  *xref = x;
+  return YES;
+}
+
+static NSString *_stringAt(const uint8_t *b, unsigned len)
+{
+  NSString *s = [[NSString alloc] initWithBytes:b length:len
+                                       encoding:NSUTF8StringEncoding];
+  if (!s) s = [[NSString alloc] initWithBytes:b length:len
+                                     encoding:NSISOLatin1StringEncoding];
+  return AUTORELEASE(s);
+}
+
+/* Reads one value at *p and appends it (and, for an array, its elements as
+   children) to out.  Returns NO when the bytes are not a value. */
+static BOOL _readValue(const uint8_t *b, unsigned len, unsigned *p,
+                       NSMutableArray *out, NSError **error)
+{
+  unsigned start = *p;
+  if (start >= len) {
+    if (error) *error = _valueError(@"Value expected", start);
+    return NO;
+  }
+  uint8_t tag = b[(*p)++];
+  uint8_t base = tag & GSC_MASK;
+  MGValue *v = [MGValue valueWithTag:tag];
+
+  if (tag & GSC_XREF) {
+    /* A reference to something written before, or nil (no number). */
+    uint32_t x = 0;
+    if (base < GSC_ID || base > GSC_CID
+        || !_readXref(b, len, p, tag, &x)) {
+      if (error) *error = _valueError(@"Bad reference", start);
+      return NO;
+    }
+    v.xref = x;
+  } else {
+    switch (base) {
+      case GSC_ID: case GSC_CID: case GSC_PTR: {
+        /* First appearance: what follows (class, contents, or the value
+           pointed to) is read as the next values of the sequence. */
+        uint32_t x = 0;
+        if (!_readXref(b, len, p, tag, &x)) {
+          if (error) *error = _valueError(@"Truncated reference", start);
+          return NO;
+        }
+        v.xref = x;
+        break;
+      }
+      case GSC_CLASS: {
+        /* A class and its superclasses not written before, each with a
+           number, name and version, ended by an empty tag. */
+        unsigned q = start;
+        BOOL first = YES;
+        while (q < len && (b[q] & GSC_MASK) == GSC_CLASS && !(b[q] & GSC_XREF)) {
+          uint8_t ct = b[q++];
+          uint32_t x = 0;
+          if (!_readXref(b, len, &q, ct, &x) || q + 2 > len) break;
+          unsigned nl = (b[q] << 8) | b[q + 1]; q += 2;
+          if (q + nl + 4 > len) { q = len + 1; break; }
+          NSString *name = _stringAt(b + q, nl);
+          q += nl;
+          uint32_t ver = r32(b + q); q += 4;
+          /* The value stands for the class itself; its superclasses are
+             only kept in the bytes. */
+          if (first) {
+            v.xref = x;
+            v.stringValue = name;
+            v.uintValue = ver;
+            first = NO;
+          }
+        }
+        if (first || q >= len || b[q] != GSC_NONE) {
+          if (error) *error = _valueError(@"Bad class list", start);
+          return NO;
+        }
+        *p = q + 1;
+        break;
+      }
+      case GSC_SEL: {
+        uint32_t x = 0;
+        if (!_readXref(b, len, p, tag, &x) || *p + 4 > len) {
+          if (error) *error = _valueError(@"Truncated selector", start);
+          return NO;
+        }
+        unsigned ln = r16(b + *p), lt = r16(b + *p + 2);
+        *p += 4;
+        if (*p + ln + lt > len) {
+          if (error) *error = _valueError(@"Truncated selector", start);
+          return NO;
+        }
+        v.xref = x;
+        v.stringValue = _stringAt(b + *p, ln);
+        *p += ln + lt;
+        break;
+      }
+      case GSC_CHARPTR: {
+        uint32_t x = 0;
+        if (!_readXref(b, len, p, tag, &x) || *p + 4 > len) {
+          if (error) *error = _valueError(@"Truncated string", start);
+          return NO;
+        }
+        uint32_t sl = r32(b + *p);
+        *p += 4;
+        if (sl > len - *p) {
+          if (error) *error = _valueError(@"Truncated string", start);
+          return NO;
+        }
+        v.xref = x;
+        v.stringValue = _stringAt(b + *p, sl);
+        *p += sl;
+        break;
+      }
+      case GSC_STRUCT_B:
+        /* The members follow as the next values. */
+        break;
+      case GSC_ARY_B: {
+        /* A fixed-size array written as a value is tagged twice. */
+        if (*p < len && b[*p] == GSC_ARY_B) break;
+        if (*p + 4 > len) {
+          if (error) *error = _valueError(@"Truncated array", start);
+          return NO;
+        }
+        uint64_t count = r32(b + *p);
+        *p += 4;
+        if (count == 0xffffffff) {
+          if (*p + 8 > len) {
+            if (error) *error = _valueError(@"Truncated array", start);
+            return NO;
+          }
+          count = ((uint64_t)r32(b + *p) << 32) | r32(b + *p + 4);
+          *p += 8;
+        }
+        NSMutableArray *children = [NSMutableArray array];
+        unsigned w = (*p < len && !(b[*p] & GSC_XREF)) ? _scalarWidth(b[*p]) : 0;
+        if (count > 0 && w > 0) {
+          /* Simple elements: one tag, then the bare numbers. */
+          uint8_t et = b[(*p)++];
+          if (count > (len - *p) / w) {
+            if (error) *error = _valueError(@"Truncated array", start);
+            return NO;
+          }
+          for (uint64_t i = 0; i < count; i++) {
+            MGValue *e = [MGValue valueWithTag:et];
+            _setScalar(e, et, b + *p, w);
+            e.rawData = [NSData data];
+            *p += w;
+            [children addObject:e];
+          }
+        } else {
+          for (uint64_t i = 0; i < count; i++) {
+            if (!_readValue(b, len, p, children, error)) return NO;
+          }
+        }
+        v.children = children;
+        break;
+      }
+      default: {
+        unsigned w = _scalarWidth(tag);
+        if (w == 0 || *p + w > len) {
+          if (error) *error = _valueError(w ? @"Truncated number"
+                                            : @"Unknown tag", start);
+          return NO;
+        }
+        _setScalar(v, tag, b + *p, w);
+        *p += w;
+        break;
+      }
+    }
+  }
+  v.rawData = [NSData dataWithBytes:b + start length:*p - start];
+  [out addObject:v];
+  return YES;
+}
+
++ (NSArray *)parseValuesFromRawData:(NSData *)data error:(NSError **)error
+{
+  const uint8_t *b = [data bytes];
+  unsigned len = (unsigned)[data length];
+  unsigned p = 0;
+  NSMutableArray *values = [NSMutableArray array];
+  while (p < len) {
+    if (!_readValue(b, len, &p, values, error)) return nil;
+  }
+  return values;
+}
+
 /* Flat parse fallback: finds objects via GSC_ID scanning */
 - (void)_flatParse:(NSData *)data into:(MGArchive *)archive
 {

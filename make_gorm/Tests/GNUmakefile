@@ -7,7 +7,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  test_gorm2txt test_roundtrip test_txt2gorm
+TEST_TOOL_NAME =  test_gorm2txt test_roundtrip test_txt2gorm test_values
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
@@ -25,6 +25,8 @@ ADDITIONAL_OBJCCFLAGS += -Wno-deprecated
 test_gorm2txt_OBJC_FILES=test_gorm2txt.m
 test_roundtrip_OBJC_FILES=test_roundtrip.m
 test_txt2gorm_OBJC_FILES=test_txt2gorm.m
+test_values_OBJC_FILES=test_values.m ../MGArchiverReader.m ../MGTypes.m
+test_values_TOOL_LIBS=-lgnustep-gui
 
 -include GNUmakefile.preamble
 -include make-check.mak
