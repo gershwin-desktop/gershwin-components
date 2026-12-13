@@ -123,6 +123,10 @@ static const CGFloat kStatusAreaHeight = 60;
 @interface NetworkController ()
 - (void)updateClonedMacPopup;
 - (void)setWLANTabShown:(BOOL)shown;
+- (void)beginInterfaceChange:(BOOL)enable;
+- (void)waitForInterfaceChange;
+- (void)endInterfaceChange;
+- (void)updateInterfaceChange;
 @end
 
 #pragma mark - Dialog building blocks
@@ -294,6 +298,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 - (void)dealloc
 {
     [self stopRefreshing];
+    [self endInterfaceChange];
     [wlanTabItem release];
     [(id)backend release];
     [interfaces release];
@@ -1342,6 +1347,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
            the selection changing: after Disable, Enable must become available
            on the next refresh, not only once another row is clicked. */
         [self updateEnableDisableButtons];
+        [self updateInterfaceChange];
         
         NSDebugLLog(@"gwcomp", @"[Network] refreshInterfaces: complete");
     }
@@ -1474,6 +1480,96 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] updateStatusDisplay: EXCEPTION: %@ - %@", [exception name], [exception reason]);
+    }
+}
+
+#pragma mark - Enable/Disable in progress
+
+/* Enable and Disable can take a while: the administrator password is asked
+   for first, and an enabled interface then waits for DHCP. Until the change
+   shows, the status line says what is going on and both buttons are dimmed,
+   so that the pane does not look as if nothing happened. */
+
+- (void)showInterfaceChange
+{
+    NSString *name = [selectedInterface displayName];
+    if (!name) {
+        name = [selectedInterface name];
+    }
+    NSString *doing = pendingChangeEnable ? @"Turning on..." : @"Turning off...";
+    if (statusLabel) {
+        [statusLabel setStringValue:[NSString stringWithFormat:@"%@: %@",
+                                     name ? name : @"", doing]];
+    }
+    if (statusDetailLabel) {
+        [statusDetailLabel setStringValue:@""];
+    }
+    [enableButton setEnabled:NO];
+    [disableButton setEnabled:NO];
+}
+
+- (void)beginInterfaceChange:(BOOL)enable
+{
+    [self endInterfaceChange];
+    pendingChangeName = [[selectedInterface name] copy];
+    pendingChangeEnable = enable;
+    [self showInterfaceChange];
+    /* The backend runs the helper synchronously: draw now, before it
+       blocks on the password. */
+    [[statusLabel window] display];
+}
+
+- (void)waitForInterfaceChange
+{
+    [pendingChangeUntil release];
+    /* Long enough for a DHCP lease; past it the plain state shows again. */
+    pendingChangeUntil = [[NSDate dateWithTimeIntervalSinceNow:30.0] retain];
+    [pendingChangeTimer invalidate];
+    pendingChangeTimer = [NSTimer scheduledTimerWithTimeInterval:1.0
+                                                          target:self
+                                                        selector:@selector(refreshInterfaces:)
+                                                        userInfo:nil
+                                                         repeats:YES];
+    [self showInterfaceChange];
+}
+
+- (void)endInterfaceChange
+{
+    [pendingChangeTimer invalidate];
+    pendingChangeTimer = nil;
+    [pendingChangeUntil release];
+    pendingChangeUntil = nil;
+    [pendingChangeName release];
+    pendingChangeName = nil;
+}
+
+/* Called after each refresh: the change is over once the interface is in the
+   state asked for (enabled with an IPv4 address, or disabled), or once the
+   wait has run out. */
+- (void)updateInterfaceChange
+{
+    if (!pendingChangeUntil) {
+        return;
+    }
+    BOOL done = ([pendingChangeUntil timeIntervalSinceNow] <= 0);
+    if (!done && selectedInterface
+        && [[selectedInterface name] isEqualToString:pendingChangeName]) {
+        if (pendingChangeEnable) {
+            done = [selectedInterface isEnabled]
+                   && [[selectedInterface ipv4Config] address] != nil;
+        } else {
+            done = ![selectedInterface isEnabled];
+        }
+    } else if (!done) {
+        /* Another interface was selected meanwhile. */
+        done = YES;
+    }
+    if (done) {
+        [self endInterfaceChange];
+        [self updateStatusDisplay];
+        [self updateEnableDisableButtons];
+    } else {
+        [self showInterfaceChange];
     }
 }
 
@@ -1716,16 +1812,15 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         
         NSDebugLLog(@"gwcomp", @"[Network] Enabling interface: %@", displayName);
         
+        [self beginInterfaceChange:YES];
         BOOL success = [backend enableInterface:selectedInterface];
         
         if (success) {
-            // Schedule a refresh after a short delay
-            [NSTimer scheduledTimerWithTimeInterval:1.0
-                                             target:self
-                                           selector:@selector(refreshInterfaces:)
-                                           userInfo:nil
-                                            repeats:NO];
+            [self waitForInterfaceChange];
         } else {
+            [self endInterfaceChange];
+            [self updateStatusDisplay];
+            [self updateEnableDisableButtons];
             [self showErrorAlert:@"Enable Failed" 
                  informativeText:[NSString stringWithFormat:
                      @"\"%@\" could not be enabled. Check the system log for details.",
@@ -1773,16 +1868,15 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         if (response == NSAlertSecondButtonReturn) {
             NSDebugLLog(@"gwcomp", @"[Network] Disabling interface: %@", displayName);
             
+            [self beginInterfaceChange:NO];
             BOOL success = [backend disableInterface:selectedInterface];
             
             if (success) {
-                // Schedule a refresh after a short delay
-                [NSTimer scheduledTimerWithTimeInterval:1.0
-                                                 target:self
-                                               selector:@selector(refreshInterfaces:)
-                                               userInfo:nil
-                                                repeats:NO];
+                [self waitForInterfaceChange];
             } else {
+                [self endInterfaceChange];
+                [self updateStatusDisplay];
+                [self updateEnableDisableButtons];
                 [self showErrorAlert:@"Disable Failed" 
                      informativeText:[NSString stringWithFormat:
                          @"\"%@\" could not be disabled. Check the system log for details.",
