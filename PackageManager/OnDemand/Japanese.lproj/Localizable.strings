@@ -1,0 +1,120 @@
+/* ./OnDemandController.m:317 */
+"\n\nNo additional packages will be downloaded - the package is self-contained." = "\n\n\U3053\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U306F\U5358\U4F53\U3067\U5B8C\U7D50\U3057\U3066\U3044\U308B\U305F\U3081\U3001\U8FFD\U52A0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U306F\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3055\U308C\U307E\U305B\U3093\U3002";
+
+/* ./OnDemandController.m:330 */
+"\n\nThis will install/affect %lu package(s)." = "\n\n%lu\U500B\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U307E\U305F\U306F\U5909\U66F4\U3055\U308C\U307E\U3059\U3002";
+
+/* ./OnDemandController.m:334 */
+"\n\nNo additional packages will be downloaded." = "\n\n\U8FFD\U52A0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U306F\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3055\U308C\U307E\U305B\U3093\U3002";
+
+/* ./OnDemandController.m:340 */
+"\n\nDependencies will be resolved by the system package manager." = "\n\n\U4F9D\U5B58\U95A2\U4FC2\U306F\U30B7\U30B9\U30C6\U30E0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U304C\U89E3\U6C7A\U3057\U307E\U3059\U3002";
+
+/* ./OnDemandController.m:344 */
+"The package \U201C%@\U201D will be installed using the system package manager.\nThe file itself is already downloaded.%@" = "\U30D1\U30C3\U30B1\U30FC\U30B8\U201C%1$@\U201D\U3092\U30B7\U30B9\U30C6\U30E0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U307E\U3059\U3002\n\U30D5\U30A1\U30A4\U30EB\U306F\U3059\U3067\U306B\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3055\U308C\U3066\U3044\U307E\U3059\U3002%2$@";
+
+/* ./OnDemandController.m:353 */
+"Install %@?" = "%@\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U307E\U3059\U304B?";
+
+/* ./OnDemandController.m:355, ./OnDemandController.m:693 */
+"Install" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB";
+
+/* ./OnDemandController.m:356, ./OnDemandController.m:732, ./OnDemandController.m:1283 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./OnDemandController.m:507 */
+"Installing package..." = "\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U4E2D\U2026";
+
+/* ./OnDemandController.m:528 */
+"Creating application wrappers..." = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306E\U30E9\U30C3\U30D1\U30FC\U3092\U4F5C\U6210\U4E2D\U2026";
+
+/* ./OnDemandController.m:536 */
+"Installation complete" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F";
+
+/* ./OnDemandController.m:541 */
+"Installation failed" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* ./OnDemandController.m:543 */
+"Package installation failed.\n\nCheck the installer log for details." = "\U30D1\U30C3\U30B1\U30FC\U30B8\U306E\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002\n\n\U8A73\U3057\U304F\U306F\U30A4\U30F3\U30B9\U30C8\U30FC\U30E9\U306E\U30ED\U30B0\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./OnDemandController.m:552 */
+"Installation Error" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U30A8\U30E9\U30FC";
+
+/* ./OnDemandController.m:585 */
+"Launch" = "\U8D77\U52D5";
+
+/* ./OnDemandController.m:595, ./OnDemandController.m:603, ./OnDemandController.m:607, ./OnDemandController.m:661 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./OnDemandController.m:691 */
+"Install %@ (%@ format).\n\nThe package will be installed using the system package manager." = "%1$@\UFF08%2$@\U5F62\U5F0F\UFF09\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U307E\U3059\U3002\n\n\U30D1\U30C3\U30B1\U30FC\U30B8\U306F\U30B7\U30B9\U30C6\U30E0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U307E\U3059\U3002";
+
+/* ./OnDemandController.m:698 */
+"%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?" = "%@\U306F\U307E\U3060\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U306B\U306A\U3044\U305F\U3081\U3001\U30A4\U30F3\U30BF\U30FC\U30CD\U30C3\U30C8\U304B\U3089\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3059\U308B\U5FC5\U8981\U304C\U3042\U308A\U307E\U3059\U3002\n\U4ECA\U3059\U3050\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3057\U307E\U3059\U304B?";
+
+/* ./OnDemandController.m:699 */
+"Download" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9";
+
+/* ./OnDemandController.m:870 */
+"Preparing\U2026" = "\U6E96\U5099\U4E2D\U2026";
+
+/* ./OnDemandController.m:920, ./OnDemandController.m:1109 */
+"Downloading %@" = "%@\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D";
+
+/* ./OnDemandController.m:1136, ./OnDemandController.m:1196 */
+"Downloading\U2026" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D\U2026";
+
+/* ./OnDemandController.m:1163 */
+"%@ has no AppImage for this system architecture." = "%@\U306B\U306F\U3001\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U306E\U30A2\U30FC\U30AD\U30C6\U30AF\U30C1\U30E3\U7528\U306EAppImage\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./OnDemandController.m:1218 */
+"Recovering from interrupted package configuration\U2026" = "\U4E2D\U65AD\U3057\U305F\U30D1\U30C3\U30B1\U30FC\U30B8\U306E\U8A2D\U5B9A\U304B\U3089\U5FA9\U65E7\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./OnDemandController.m:1281 */
+"Application" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3";
+
+/* ./OnDemandController.m:1611 */
+"About" = "OnDemand\U306B\U3064\U3044\U3066";
+
+/* ./OnDemandController.m:1615 */
+"Quit" = "\U7D42\U4E86";
+
+/* ./OnDemandController.m:1621, ./OnDemandController.m:1625 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./OnDemandController.m:1626 */
+"Undo" = "\U53D6\U308A\U6D88\U3059";
+
+/* ./OnDemandController.m:1627 */
+"Redo" = "\U3084\U308A\U76F4\U3059";
+
+/* ./OnDemandController.m:1629 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./OnDemandController.m:1630 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./OnDemandController.m:1631 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./OnDemandController.m:1632 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./OnDemandController.m:1636, ./OnDemandController.m:1640 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./OnDemandController.m:1641 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./OnDemandController.m:1644 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./OnDemandController.m:1648 */
+"Installer Log" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30E9\U306E\U30ED\U30B0";
+
+/* ./OnDemandController.m:1652 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* ./main.m:70 */
+"Could not install %@.\n\nThe format may not be supported or the file may be corrupt." = "%@\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\n\U5BFE\U5FDC\U3057\U3066\U3044\U306A\U3044\U5F62\U5F0F\U304B\U3001\U30D5\U30A1\U30A4\U30EB\U304C\U58CA\U308C\U3066\U3044\U308B\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\U3002";
+

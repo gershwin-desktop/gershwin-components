@@ -314,7 +314,7 @@ static BOOL _confirmInstall(NSString *pkgName, NSString *filePath, NSString *fmt
             detail = [NSString stringWithFormat:@"\n\n%@\n%@",
               summary, dlSize];
           else
-            detail = @"\n\nNo additional packages will be downloaded - the package is self-contained.";
+            detail = NSLocalizedString(@"\n\nNo additional packages will be downloaded - the package is self-contained.", nil);
         }
     }
   else if ([fmt isEqualToString:@"arch"])
@@ -327,22 +327,22 @@ static BOOL _confirmInstall(NSString *pkgName, NSString *filePath, NSString *fmt
           for (NSString *line in [out componentsSeparatedByString:@"\n"])
             if ([line length] > 0) count++;
           detail = [NSString stringWithFormat:
-            @"\n\nThis will install/affect %lu package(s).",
+            NSLocalizedString(@"\n\nThis will install/affect %lu package(s).", nil),
             (unsigned long)count];
         }
       else
-        detail = @"\n\nNo additional packages will be downloaded.";
+        detail = NSLocalizedString(@"\n\nNo additional packages will be downloaded.", nil);
     }
   else
     {
       /* FreeBSD/OpenBSD: pkg add / pkg_add install the local file.
          Dependencies are resolved from repositories at install time. */
-      detail = @"\n\nDependencies will be resolved by the system package manager.";
+      detail = NSLocalizedString(@"\n\nDependencies will be resolved by the system package manager.", nil);
     }
 
   NSString *info = [NSString stringWithFormat:
-    @"The package “%@” will be installed using the system package manager.\n"
-    @"The file itself is already downloaded.%@",
+    NSLocalizedString(@"The package “%@” will be installed using the system package manager.\n"
+    @"The file itself is already downloaded.%@", nil),
     pkgName, detail];
 
   /* Show confirmation dialog */
@@ -350,10 +350,10 @@ static BOOL _confirmInstall(NSString *pkgName, NSString *filePath, NSString *fmt
   dispatch_semaphore_t sem = dispatch_semaphore_create(0);
   dispatch_async(dispatch_get_main_queue(), ^{
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:[NSString stringWithFormat:@"Install %@?", pkgName]];
+    [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"Install %@?", nil), pkgName]];
     [alert setInformativeText:info];
-    [alert addButtonWithTitle:@"Install"];
-    [alert addButtonWithTitle:@"Cancel"];
+    [alert addButtonWithTitle:NSLocalizedString(@"Install", nil)];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
     if ([alert runModal] == NSAlertFirstButtonReturn)
       result = YES;
     dispatch_semaphore_signal(sem);
@@ -504,7 +504,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
        before the install's progress updates arrive. */
     dispatch_async(dispatch_get_main_queue(), ^{
       [self showWindow];
-      [self installDidProgress:0.0 message:@"Installing package..."];
+      [self installDidProgress:0.0 message:NSLocalizedString(@"Installing package...", nil)];
       [self _runInstallAndFinish];
     });
   });
@@ -525,7 +525,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
         NSString *installedName = _packageNameFromFile(_directFilePath, _directFormat);
         if (installedName)
           {
-            [self installDidProgress:0.95 message:@"Creating application wrappers..."];
+            [self installDidProgress:0.95 message:NSLocalizedString(@"Creating application wrappers...", nil)];
             _wrapPackageDesktopFiles(installedName, _directFormat);
           }
       }
@@ -533,14 +533,14 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
     dispatch_async(dispatch_get_main_queue(), ^{
       if (ok)
         {
-          [self installDidProgress:1.0 message:@"Installation complete"];
+          [self installDidProgress:1.0 message:NSLocalizedString(@"Installation complete", nil)];
           [self _finishWithSuccess];
         }
       else
         {
-          [self installDidProgress:1.0 message:@"Installation failed"];
+          [self installDidProgress:1.0 message:NSLocalizedString(@"Installation failed", nil)];
           [self _finishWithError:
-            @"Package installation failed.\n\nCheck the installer log for details."];
+            NSLocalizedString(@"Package installation failed.\n\nCheck the installer log for details.", nil)];
         }
     });
   });
@@ -549,7 +549,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 - (void)showError:(NSString *)message
 {
   NSAlert *alert = [[NSAlert alloc] init];
-  [alert setMessageText:@"Installation Error"];
+  [alert setMessageText:NSLocalizedString(@"Installation Error", nil)];
   [alert setInformativeText:message];
   [alert addButtonWithTitle:@"OK"];
   [alert runModal];
@@ -582,7 +582,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
           /* The direct-install branch hid this button (with its Return key
              equivalent); reveal it as the default Launch button. */
           [_installButton setHidden:NO];
-          [_installButton setTitle:@"Launch"];
+          [_installButton setTitle:NSLocalizedString(@"Launch", nil)];
           [_installButton setKeyEquivalent:@"\r"];
           [_installButton setAction:@selector(launchFoundApp)];
           [_installButton setTarget:self];
@@ -592,7 +592,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
           /* Keep it hidden; the cancel button is already "Close" and a
              second, hidden Close button would only be another key-
              equivalent trap. Drop the stale "\r". */
-          [_installButton setTitle:@"Close"];
+          [_installButton setTitle:NSLocalizedString(@"Close", nil)];
           [_installButton setKeyEquivalent:@""];
           [_installButton setAction:@selector(closeWindow:)];
           [_installButton setTarget:self];
@@ -600,11 +600,11 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
     }
   else
     {
-      [_installButton setTitle:@"Close"];
+      [_installButton setTitle:NSLocalizedString(@"Close", nil)];
       [_installButton setAction:@selector(closeWindow:)];
       [_installButton setTarget:self];
     }
-  [_cancelButton setTitle:@"Close"];
+  [_cancelButton setTitle:NSLocalizedString(@"Close", nil)];
   [_cancelButton setAction:@selector(closeWindow:)];
   [_cancelButton setTarget:self];
   _directInstallRunning = NO;
@@ -658,7 +658,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   /* The Install button is hidden in direct-install mode; do not reveal a
      second Close button and drop its key equivalent. */
   [_installButton setKeyEquivalent:@""];
-  [_installButton setTitle:@"Close"];
+  [_installButton setTitle:NSLocalizedString(@"Close", nil)];
   [_installButton setAction:@selector(closeWindow:)];
   [_installButton setTarget:self];
   [_cancelButton setEnabled:NO];
@@ -688,15 +688,15 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
     {
       NSString *fmt = _directFormat ?: @"package";
       desc = [NSString stringWithFormat:
-        @"Install %@ (%@ format).\n\nThe package will be installed using the system package manager.",
+        NSLocalizedString(@"Install %@ (%@ format).\n\nThe package will be installed using the system package manager.", nil),
         _appName, fmt];
-      installTitle = @"Install";
+      installTitle = NSLocalizedString(@"Install", nil);
     }
   else
     {
       desc = [NSString stringWithFormat:
-        @"%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?", _appName];
-      installTitle = @"Download";
+        NSLocalizedString(@"%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?", nil), _appName];
+      installTitle = NSLocalizedString(@"Download", nil);
     }
 
   // Calculate actual text height: measure via attributed string
@@ -729,7 +729,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   CGFloat cancelX  = downloadX - kBtnHSpace - kBtnWide;
 
   _cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(cancelX, y, kBtnWide, kBtnHeight)];
-  [_cancelButton setTitle:@"Cancel"];
+  [_cancelButton setTitle:NSLocalizedString(@"Cancel", nil)];
   [_cancelButton setTarget:self];
   [_cancelButton setAction:@selector(cancelClicked:)];
   [_cancelButton setKeyEquivalent:@"\e"];
@@ -867,7 +867,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   [[_window contentView] addSubview:_progressBar];
 
   _statusField = [[NSTextField alloc] initWithFrame:NSMakeRect(kTextLeft, statY, contentW - kTextLeft + cx, kLineHeight)];
-  [_statusField setStringValue:@"Preparing…"];
+  [_statusField setStringValue:NSLocalizedString(@"Preparing…", nil)];
   [_statusField setBezeled:NO];
   [_statusField setDrawsBackground:NO];
   [_statusField setEditable:NO];
@@ -917,7 +917,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   [_cancelButton setFrameOrigin:NSMakePoint(
     btnRight - kBtnWide, kBottomMargin)];
 
-  [_window setTitle:[NSString stringWithFormat:@"Downloading %@", _appName]];
+  [_window setTitle:[NSString stringWithFormat:NSLocalizedString(@"Downloading %@", nil), _appName]];
 
   // Start download on background thread
   [self performInstallAndLaunch];
@@ -1106,7 +1106,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 - (void)_launchAfterInstall
 {
   [_progressBar setDoubleValue:1.0];
-  [_window setTitle:[NSString stringWithFormat:@"Downloading %@", _appName]];
+  [_window setTitle:[NSString stringWithFormat:NSLocalizedString(@"Downloading %@", nil), _appName]];
   NSString *command = _launchCommand;
   NSArray *commandArgs = _launchArgs;
 
@@ -1133,7 +1133,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 {
   NSLog(@"OnDemand -> performInstallAndLaunch: AppImage path (url=%@ repo=%@)",
         _appImageURL, _appImageGitHubRepo);
-  [_statusField setStringValue:@"Downloading…"];
+  [_statusField setStringValue:NSLocalizedString(@"Downloading…", nil)];
 
   dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
     NSError *error = nil;
@@ -1160,7 +1160,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
                                  userInfo:@{
                                    NSLocalizedDescriptionKey:
                                      [NSString stringWithFormat:
-                                       @"%@ has no AppImage for this system architecture.",
+                                       NSLocalizedString(@"%@ has no AppImage for this system architecture.", nil),
                                        _appName],
                                  }];
       }
@@ -1193,7 +1193,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
   NSLog(@"OnDemand -> performInstallAndLaunch: BEGIN (command=%@, packages=%@, local=%@)",
         command, packages, localFiles);
-  [_statusField setStringValue:@"Downloading…"];
+  [_statusField setStringValue:NSLocalizedString(@"Downloading…", nil)];
 
   // Run the blocking install on a background thread so the UI stays responsive
   // and the progress bar updates in real time
@@ -1215,7 +1215,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
             {
               _dpkgRetried = YES;
               NSLog(@"OnDemand: dpkg was interrupted, running --configure -a and retrying...");
-              [_statusField setStringValue:@"Recovering from interrupted package configuration…"];
+              [_statusField setStringValue:NSLocalizedString(@"Recovering from interrupted package configuration…", nil)];
 
               dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
                 // Fix the interrupted dpkg state
@@ -1278,9 +1278,9 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
   // Show error in a standalone alert (avoids reusing same window views)
   NSAlert *alert = [[NSAlert alloc] init];
-  [alert setMessageText:_appName ?: @"Application"];
+  [alert setMessageText:_appName ?: NSLocalizedString(@"Application", nil)];
   [alert setInformativeText:message];
-  [alert addButtonWithTitle:@"Cancel"];
+  [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
   [alert setAlertStyle:0]; // critical
 
   void (^showBlock)(void) = ^{
@@ -1608,48 +1608,48 @@ static double _parseSizeBefore(NSString *line, NSString *marker)
                                                 keyEquivalent:@""];
   [mainMenu addItem:appMenuItem];
   NSMenu *appMenu = [[NSMenu alloc] initWithTitle:appName];
-  [appMenu addItemWithTitle:@"About"
+  [appMenu addItemWithTitle:NSLocalizedString(@"About", nil)
                      action:@selector(showAbout:)
               keyEquivalent:@""];
   [appMenu addItem:[NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle:@"Quit"
+  [appMenu addItemWithTitle:NSLocalizedString(@"Quit", nil)
                      action:@selector(terminate:)
               keyEquivalent:@"q"];
   [appMenuItem setSubmenu:appMenu];
 
   /* Edit Menu */
-  NSMenuItem *editMenuItem = [[NSMenuItem alloc] initWithTitle:@"Edit"
+  NSMenuItem *editMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Edit", nil)
                                                         action:nil
                                                  keyEquivalent:@""];
   [mainMenu addItem:editMenuItem];
-  NSMenu *editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
-  [editMenu addItemWithTitle:@"Undo" action:@selector(undo:) keyEquivalent:@"z"];
-  [editMenu addItemWithTitle:@"Redo" action:@selector(redo:) keyEquivalent:@"Z"];
+  NSMenu *editMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Edit", nil)];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Undo", nil) action:@selector(undo:) keyEquivalent:@"z"];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Redo", nil) action:@selector(redo:) keyEquivalent:@"Z"];
   [editMenu addItem:[NSMenuItem separatorItem]];
-  [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
-  [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
-  [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
-  [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Cut", nil) action:@selector(cut:) keyEquivalent:@"x"];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Copy", nil) action:@selector(copy:) keyEquivalent:@"c"];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Paste", nil) action:@selector(paste:) keyEquivalent:@"v"];
+  [editMenu addItemWithTitle:NSLocalizedString(@"Select All", nil) action:@selector(selectAll:) keyEquivalent:@"a"];
   [editMenuItem setSubmenu:editMenu];
 
   /* Window Menu */
-  NSMenuItem *windowMenuItem = [[NSMenuItem alloc] initWithTitle:@"Window"
+  NSMenuItem *windowMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Window", nil)
                                                           action:nil
                                                    keyEquivalent:@""];
   [mainMenu addItem:windowMenuItem];
-  NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
-  [windowMenu addItemWithTitle:@"Minimize"
+  NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Window", nil)];
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Minimize", nil)
                         action:@selector(performMiniaturize:)
                  keyEquivalent:@"m"];
-  [windowMenu addItemWithTitle:@"Zoom"
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Zoom", nil)
                         action:@selector(performZoom:)
                  keyEquivalent:@""];
   [windowMenu addItem:[NSMenuItem separatorItem]];
-  [windowMenu addItemWithTitle:@"Installer Log"
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Installer Log", nil)
                         action:@selector(showLog:)
                  keyEquivalent:@"l"];
   [windowMenu addItem:[NSMenuItem separatorItem]];
-  [windowMenu addItemWithTitle:@"Bring All to Front"
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Bring All to Front", nil)
                         action:@selector(arrangeInFront:)
                  keyEquivalent:@""];
   [windowMenuItem setSubmenu:windowMenu];

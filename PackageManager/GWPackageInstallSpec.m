@@ -14,6 +14,7 @@
  */
 
 #import "GWPackageInstallSpec.h"
+#import "PMLocalized.h"
 #import "GWOSDetector.h"
 #import "GWPackageManager.h"
 
@@ -54,7 +55,7 @@ NSString *const GWPackageManagerErrorDomain = @"GWPackageManagerErrorDomain";
                                     code:GWPackageManagerErrorPlistInvalid
                                 userInfo:@{
                                   NSLocalizedDescriptionKey:
-                                    [NSString stringWithFormat:@"Could not read plist at %@", path],
+                                    [NSString stringWithFormat:PMLocalized(@"Could not read plist at %@"), path],
                                 }];
       return nil;
     }

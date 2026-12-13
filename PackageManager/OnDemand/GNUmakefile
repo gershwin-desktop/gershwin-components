@@ -33,6 +33,9 @@ ADDITIONAL_LDFLAGS += -Wl,-rpath,/System/Library/Frameworks/PackageManager.frame
 OnDemand_FRAMEWORKS_DEPEND_UPON = AppKit Foundation
 ADDITIONAL_LDFLAGS += -ldispatch
 
+OnDemand_LANGUAGES = English Japanese
+OnDemand_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 # Manual copy of resource files into built app
