@@ -11,6 +11,7 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -24,7 +25,9 @@ const char *const LWConsoleSessionDirectory = "/var/run/loginwindow";
 
 int LWConsoleSessionFormat(char *buf, size_t size, const char *bootID,
                            const char *user, unsigned long uid, long sid,
-                           long long leaderStart)
+                           long long leaderStart,
+                           const LWConsoleSessionMember *members,
+                           size_t count)
 {
     if (user[0] == '\0' || strpbrk(user, " \t\n") != NULL) {
         return -1;
@@ -35,7 +38,16 @@ int LWConsoleSessionFormat(char *buf, size_t size, const char *bootID,
     if (n < 0 || (size_t)n >= size) {
         return -1;
     }
-    return n;
+    size_t length = (size_t)n;
+    for (size_t i = 0; i < count; i++) {
+        n = snprintf(buf + length, size - length, "pid %ld %lld\n",
+                     (long)members[i].pid, members[i].start);
+        if (n < 0 || (size_t)n >= size - length) {
+            return -1;
+        }
+        length += (size_t)n;
+    }
+    return (int)length;
 }
 
 static int LWConsoleSessionPath(char *path, size_t size, const char *dir,
@@ -78,8 +90,11 @@ static int LWConsoleSessionStart(pid_t pid, long long *start)
     struct timeval boot;
     size_t length = sizeof(kp), bootLength = sizeof(boot);
 
-    if (sysctl(mib, 4, &kp, &length, NULL, 0) != 0 || length < sizeof(kp)
-        || sysctlbyname("kern.boottime", &boot, &bootLength, NULL, 0) != 0) {
+    if (sysctl(mib, 4, &kp, &length, NULL, 0) != 0 || length < sizeof(kp)) {
+        errno = ESRCH;
+        return -1;
+    }
+    if (sysctlbyname("kern.boottime", &boot, &bootLength, NULL, 0) != 0) {
         return -1;
     }
     *start = (long long)(kp.ki_start.tv_sec - boot.tv_sec) * 1000000LL
@@ -87,19 +102,71 @@ static int LWConsoleSessionStart(pid_t pid, long long *start)
     return 0;
 }
 
+pid_t LWConsoleSessionUserLaunchd(uid_t uid)
+{
+    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_UID, (int)uid };
+    size_t length = 0;
+    pid_t found = 0;
+
+    if (sysctl(mib, 4, NULL, &length, NULL, 0) != 0 || length == 0) {
+        return 0;
+    }
+    /* room for processes started while the list is read */
+    length += 16 * sizeof(struct kinfo_proc);
+    struct kinfo_proc *procs = malloc(length);
+    if (procs == NULL) {
+        return 0;
+    }
+    if (sysctl(mib, 4, procs, &length, NULL, 0) != 0) {
+        free(procs);
+        return 0;
+    }
+    for (size_t i = 0; i < length / sizeof(struct kinfo_proc) && found == 0; i++) {
+        struct kinfo_proc *kp = &procs[i];
+        int pathMib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, kp->ki_pid };
+        char path[PATH_MAX];
+        size_t pathLength = sizeof(path);
+
+        /* the name alone could be any process of the user's that
+           daemonized; the system's launchd starting /sbin/launchd as the
+           user is what makes it the user's launchd */
+        if (kp->ki_ppid != 1 || kp->ki_ruid != uid || kp->ki_uid != uid
+            || strcmp(kp->ki_comm, "launchd") != 0
+            || sysctl(pathMib, 4, path, &pathLength, NULL, 0) != 0
+            || strcmp(path, "/sbin/launchd") != 0) {
+            continue;
+        }
+        found = kp->ki_pid;
+    }
+    free(procs);
+    return found;
+}
+
 int LWConsoleSessionWrite(const char *dir, const char *user, uid_t uid,
-                          pid_t leader)
+                          pid_t leader, const pid_t *members, size_t count)
 {
     char bootID[2 * 64 + 1], text[1024], path[PATH_MAX], temp[PATH_MAX];
+    LWConsoleSessionMember listed[8];
     long long start;
     struct stat st;
 
+    if (count > sizeof(listed) / sizeof(listed[0])) {
+        errno = EINVAL;
+        return -1;
+    }
     if (LWConsoleSessionBootID(bootID, sizeof(bootID)) != 0
         || LWConsoleSessionStart(leader, &start) != 0) {
         return -1;
     }
+    for (size_t i = 0; i < count; i++) {
+        listed[i].pid = members[i];
+        if (LWConsoleSessionStart(members[i], &listed[i].start) != 0) {
+            return -1;
+        }
+    }
     int length = LWConsoleSessionFormat(text, sizeof(text), bootID, user,
-                                        (unsigned long)uid, (long)leader, start);
+                                        (unsigned long)uid, (long)leader, start,
+                                        listed, count);
     if (length < 0) {
         errno = EINVAL;
         return -1;
@@ -149,14 +216,22 @@ int LWConsoleSessionWrite(const char *dir, const char *user, uid_t uid,
 #else
 
 int LWConsoleSessionWrite(const char *dir, const char *user, uid_t uid,
-                          pid_t leader)
+                          pid_t leader, const pid_t *members, size_t count)
 {
     (void)dir;
     (void)user;
     (void)uid;
     (void)leader;
+    (void)members;
+    (void)count;
     errno = ENOTSUP;
     return -1;
+}
+
+pid_t LWConsoleSessionUserLaunchd(uid_t uid)
+{
+    (void)uid;
+    return 0;
 }
 
 #endif

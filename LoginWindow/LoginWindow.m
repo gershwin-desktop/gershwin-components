@@ -286,18 +286,41 @@ static void runConsoleUserTool(const char *verb, const char *user)
    output, the time zone, ...) only for the console session, which it learns
    from this record (LWConsoleSession.h); without it every change from the
    user's settings is refused. A failure is logged: the login goes on. */
+/* the user's launchd the record lists, -1 before the first record */
+static pid_t recordedUserLaunchd = -1;
+
 static void recordConsoleSession(const char *user, uid_t uid, pid_t leader)
 {
     if (!LWIsNextBSD()) {
         return;
     }
-    if (LWConsoleSessionWrite(LWConsoleSessionDirectory, user, uid, leader) != 0) {
+    /* the desktop's apps are started by the user's launchd, outside the
+       leader's session, so it is listed as a member once it runs */
+    pid_t launchd = LWConsoleSessionUserLaunchd(uid);
+    if (LWConsoleSessionWrite(LWConsoleSessionDirectory, user, uid, leader,
+                              &launchd, launchd > 0 ? 1 : 0) != 0) {
         NSLog(@"[LoginWindow] console session record for %s: %s", user, strerror(errno));
+        return;
+    }
+    recordedUserLaunchd = launchd;
+}
+
+/* The user's launchd starts after the login, and launchd starts another
+   when one exits, so the record follows it while the session runs. */
+static void updateConsoleSession(uid_t uid, pid_t leader)
+{
+    if (!LWIsNextBSD() || LWConsoleSessionUserLaunchd(uid) == recordedUserLaunchd) {
+        return;
+    }
+    struct passwd *pwd = getpwuid(uid);
+    if (pwd != NULL) {
+        recordConsoleSession(pwd->pw_name, uid, leader);
     }
 }
 
 static void clearConsoleSession(uid_t uid)
 {
+    recordedUserLaunchd = -1;
     if (!LWIsNextBSD()) {
         return;
     }
@@ -2475,6 +2498,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         
     } else if (result == 0) {
         // Session is still running - check again later
+        updateConsoleSession(sessionUid, sessionPid);
         [self performSelector:@selector(monitorSession) withObject:nil afterDelay:1.0];
     } else if (result == -1) {
         // Error occurred

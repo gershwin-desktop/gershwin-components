@@ -20,28 +20,47 @@
  *	sid <the session leader's pid, which is the session id>
  *	pid <pid> <its start, microseconds since boot>
  *
- * A process counts as in the session when it is in the leader's Unix
- * session or descends from a process that is. Only the leader is listed:
- * listing every process of the user would let one started over ssh pass
- * as the console's. The folder and the file must be root's, writable by
- * nobody else, or SettingsHelper ignores them.
+ * A process counts as in the session when it or one of its ancestors is
+ * in the leader's Unix session or listed. Listed are the leader and the
+ * user's own launchd, which starts the desktop's apps (gershwin-session
+ * hands them to it), so they descend from it, not from the leader.
+ * Listing every process of the user instead would let one started over
+ * ssh pass as the console's. The folder and the file must be root's,
+ * writable by nobody else, or SettingsHelper ignores them.
  */
 
 /* where NextBSD's SettingsHelper looks */
 extern const char *const LWConsoleSessionDirectory;
 
+/* a member listed besides the leader, with its start (microseconds
+   since boot), by which SettingsHelper tells it from a later process
+   that got the same pid */
+typedef struct
+{
+    pid_t pid;
+    long long start;
+} LWConsoleSessionMember;
+
 /* The record's text into buf. Returns its length, or -1 when it does not
    fit or the user name is not one word (SettingsHelper reads it with %s). */
 int LWConsoleSessionFormat(char *buf, size_t size, const char *bootID,
                            const char *user, unsigned long uid, long sid,
-                           long long leaderStart);
+                           long long leaderStart,
+                           const LWConsoleSessionMember *members,
+                           size_t count);
 
-/* Write dir/<uid>.session for the session led by leader, making dir if
-   needed. Returns 0, or -1 with errno; ENOTSUP where the system has no
-   boot identity or process start times to name the session by (only the
-   BSDs have them, and only NextBSD has SettingsHelper). */
+/* Write dir/<uid>.session for the session led by leader, listing the
+   count processes in members too, making dir if needed. Returns 0, or -1
+   with errno (ESRCH when the leader or a member is not running); ENOTSUP
+   where the system has no boot identity or process start times to name
+   the session by (only the BSDs have them, and only NextBSD has
+   SettingsHelper). */
 int LWConsoleSessionWrite(const char *dir, const char *user, uid_t uid,
-                          pid_t leader);
+                          pid_t leader, const pid_t *members, size_t count);
+
+/* The user's own launchd (a /sbin/launchd of that user, started by the
+   system's launchd), or 0 when there is none or the system has none. */
+pid_t LWConsoleSessionUserLaunchd(uid_t uid);
 
 /* Remove dir/<uid>.session. Returns 0 (also when there is none), or -1
    with errno. */
