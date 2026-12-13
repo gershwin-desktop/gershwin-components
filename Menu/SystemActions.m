@@ -68,8 +68,9 @@ static NSString *SystemActionsExecutable(NSArray *paths)
  * a logged-in user the right), traditional Linux uses poweroff which the
  * Gershwin login script makes setuid root so regular users may run it, and the
  * BSDs use shutdown -p now (requires root or the operator/_shutdown group).
- * NextBSD's shutdown(8) is root's alone; its reboot(8), Apple's, is setuid
- * root and hands the request to launchd, so reboot -p powers off. */
+ * NextBSD's shutdown(8) is not setuid unless SystemPrepare.sh has run; its
+ * reboot(8), a patched FreeBSD one that LoginWindow.sh makes setuid root,
+ * hands the request to launchd, so reboot -p powers off. */
 + (NSArray *)shutdownCommand
 {
     NSString *system = [self unameSystemName];
