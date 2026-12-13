@@ -23,14 +23,25 @@ static inline uint32_t r32(const uint8_t *b) {
 
 @implementation MGArchiverReader
 
-/* Initialize NSApp with the real X11 display server */
+/* Initialize NSApp with the display server.  The default backend is the
+ * one the system installs; naming another (such as xlib) makes AppKit
+ * refuse to start where that bundle is missing. */
 + (void)ensureApp
 {
   static BOOL ready = NO;
   if (ready) return;
   ready = YES;
-  [[NSUserDefaults standardUserDefaults] setObject:@"xlib" forKey:@"GSBackend"];
-  [[NSUserDefaults standardUserDefaults] synchronize];
+  /* Earlier versions saved GSBackend=xlib in make_gorm's own defaults,
+   * which would keep failing after an update; drop that value. */
+  NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+  NSString *domain = [[NSProcessInfo processInfo] processName];
+  NSMutableDictionary *own = [[[defaults persistentDomainForName:domain]
+    mutableCopy] autorelease];
+  if ([[own objectForKey:@"GSBackend"] isEqual:@"xlib"]) {
+    [own removeObjectForKey:@"GSBackend"];
+    [defaults setPersistentDomain:own forName:domain];
+    [defaults synchronize];
+  }
   [NSApplication sharedApplication];
 }
 
