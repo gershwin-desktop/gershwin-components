@@ -9,6 +9,10 @@ BootEnvironments_PRINCIPAL_CLASS = BootEnvironmentPane
 PREF_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Bundles
 BUNDLE_EXTENSION = .prefPane
 
+# Localized text: English.lproj and Japanese.lproj
+BootEnvironments_LANGUAGES = English Japanese
+BootEnvironments_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
 # Custom install target that completely overrides built-in behavior

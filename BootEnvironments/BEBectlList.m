@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "BEBectlList.h"
 
 NSString *const BENameKey = @"name";
@@ -17,13 +18,13 @@ NSString *const BENextKey = @"next";
 static NSString *BEStatusText(BOOL running, BOOL next)
 {
     if (running && next) {
-        return @"Active Now and on Restart";
+        return PPLocalizedStringForClass(@"Active Now and on Restart", NSClassFromString(@"BootConfigController"));
     }
     if (running) {
-        return @"Active Now";
+        return PPLocalizedStringForClass(@"Active Now", NSClassFromString(@"BootConfigController"));
     }
     if (next) {
-        return @"Active on Restart";
+        return PPLocalizedStringForClass(@"Active on Restart", NSClassFromString(@"BootConfigController"));
     }
     return @"";
 }

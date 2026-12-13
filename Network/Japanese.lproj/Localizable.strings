@@ -1,0 +1,321 @@
+/* ./NetworkController.m:448 */
+"Network settings need NetworkManager, which is not installed." = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U8A2D\U5B9A\U306B\U306FNetworkManager\U304C\U5FC5\U8981\U3067\U3059\U304C\U3001\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./NetworkController.m:463 */
+"Install..." = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB...";
+
+/* ./NetworkController.m:478, ./NetworkController.m:980, ./NetworkController.m:1083 */
+"Network" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF";
+
+/* ./NetworkController.m:506 */
+"No Services" = "\U30B5\U30FC\U30D3\U30B9\U306A\U3057";
+
+/* ./NetworkController.m:535 */
+"Service" = "\U30B5\U30FC\U30D3\U30B9";
+
+/* ./NetworkController.m:537, ./NetworkController.m:561 */
+"Enable" = "\U5165\U306B\U3059\U308B";
+
+/* ./NetworkController.m:544, ./NetworkController.m:570, ./NetworkController.m:1755 */
+"Disable" = "\U5207\U306B\U3059\U308B";
+
+/* ./NetworkController.m:609, ./NetworkController.m:1214 */
+"TCP/IP" = "TCP/IP";
+
+/* ./NetworkController.m:681 */
+"No network services are available." = "\U4F7F\U7528\U3067\U304D\U308B\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30B5\U30FC\U30D3\U30B9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./NetworkController.m:715 */
+"Configure IPv4:" = "IPv4\U306E\U8A2D\U5B9A:";
+
+/* ./NetworkController.m:726 */
+"Using DHCP" = "DHCP\U30B5\U30FC\U30D0\U3092\U4F7F\U7528";
+
+/* ./NetworkController.m:727, ./NetworkController.m:818 */
+"Manually" = "\U624B\U5165\U529B";
+
+/* ./NetworkController.m:728, ./NetworkController.m:820 */
+"Off" = "\U5207";
+
+/* ./NetworkController.m:740 */
+"IP Address:" = "IP\U30A2\U30C9\U30EC\U30B9:";
+
+/* ./NetworkController.m:762 */
+"Subnet Mask:" = "\U30B5\U30D6\U30CD\U30C3\U30C8\U30DE\U30B9\U30AF:";
+
+/* ./NetworkController.m:784 */
+"Router:" = "\U30EB\U30FC\U30BF\U30FC:";
+
+/* ./NetworkController.m:806 */
+"Configure IPv6:" = "IPv6\U306E\U8A2D\U5B9A:";
+
+/* ./NetworkController.m:817 */
+"Automatically" = "\U81EA\U52D5";
+
+/* ./NetworkController.m:819 */
+"Link-local only" = "\U30EA\U30F3\U30AF\U30ED\U30FC\U30AB\U30EB\U306E\U307F";
+
+/* ./NetworkController.m:831 */
+"IPv6 Address:" = "IPv6\U30A2\U30C9\U30EC\U30B9:";
+
+/* ./NetworkController.m:854 */
+"Renew DHCP Lease" = "DHCP\U30EA\U30FC\U30B9\U3092\U66F4\U65B0";
+
+/* ./NetworkController.m:877 */
+"DNS Servers:" = "DNS\U30B5\U30FC\U30D0:";
+
+/* ./NetworkController.m:898 */
+"Search Domains:" = "\U691C\U7D22\U30C9\U30E1\U30A4\U30F3:";
+
+/* ./NetworkController.m:910 */
+"e.g., local, home" = "\U4F8B: local\U3001home";
+
+/* ./NetworkController.m:927, ./NetworkController.m:1648, ./NetworkController.m:1888, ./NetworkController.m:2780 */
+"Turn WLAN Off" = "WLAN\U3092\U5207\U306B\U3059\U308B";
+
+/* ./NetworkController.m:944 */
+"Network Name:" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U540D:";
+
+/* ./NetworkController.m:988 */
+"Security" = "\U30BB\U30AD\U30E5\U30EA\U30C6\U30A3";
+
+/* ./NetworkController.m:1006, ./NetworkController.m:1120, ./NetworkController.m:1143 */
+"Join" = "\U63A5\U7D9A";
+
+/* ./NetworkController.m:1014 */
+"Disconnect" = "\U63A5\U7D9A\U89E3\U9664";
+
+/* ./NetworkController.m:1027 */
+"Default (Permanent)" = "\U30C7\U30D5\U30A9\U30EB\U30C8\UFF08\U56FA\U5B9A\UFF09";
+
+/* ./NetworkController.m:1029 */
+"Random" = "\U30E9\U30F3\U30C0\U30E0";
+
+/* ./NetworkController.m:1031 */
+"Stable" = "\U56FA\U5B9A";
+
+/* ./NetworkController.m:1033 */
+"Preserve" = "\U4FDD\U6301";
+
+/* ./NetworkController.m:1044 */
+"MAC:" = "MAC:";
+
+/* ./NetworkController.m:1064, ./NetworkController.m:1102 */
+"Password:" = "\U30D1\U30B9\U30EF\U30FC\U30C9:";
+
+/* ./NetworkController.m:1074 */
+"Enter Password" = "\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U5165\U529B";
+
+/* ./NetworkController.m:1097 */
+"This WLAN network requires a password." = "\U3053\U306EWLAN\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U306F\U30D1\U30B9\U30EF\U30FC\U30C9\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./NetworkController.m:1115 */
+"Remember this network" = "\U3053\U306E\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U3092\U8A18\U61B6";
+
+/* ./NetworkController.m:1119, ./NetworkController.m:1142, ./NetworkController.m:1193, ./NetworkController.m:1754, ./NetworkController.m:2906 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./NetworkController.m:1138, ./NetworkController.m:1160 */
+"Network name:" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U540D:";
+
+/* ./NetworkController.m:1139, ./NetworkController.m:1169 */
+"Security:" = "\U30BB\U30AD\U30E5\U30EA\U30C6\U30A3:";
+
+/* ./NetworkController.m:1156 */
+"Join Other Network" = "\U307B\U304B\U306E\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U63A5\U7D9A";
+
+/* ./NetworkController.m:1173 */
+"None" = "\U306A\U3057";
+
+/* ./NetworkController.m:1174 */
+"WPA/WPA2 Personal" = "WPA/WPA2\U30D1\U30FC\U30BD\U30CA\U30EB";
+
+/* ./NetworkController.m:1175 */
+"WPA2/WPA3 Personal" = "WPA2/WPA3\U30D1\U30FC\U30BD\U30CA\U30EB";
+
+/* ./NetworkController.m:1176 */
+"WPA Enterprise" = "WPA\U30A8\U30F3\U30BF\U30FC\U30D7\U30E9\U30A4\U30BA";
+
+/* ./NetworkController.m:1194 */
+"Done" = "\U5B8C\U4E86";
+
+/* ./NetworkController.m:1199 */
+"Advanced" = "\U8A73\U7D30";
+
+/* ./NetworkController.m:1226 */
+"Proxies" = "\U30D7\U30ED\U30AD\U30B7";
+
+/* ./NetworkController.m:1648, ./NetworkController.m:1888, ./NetworkController.m:2780 */
+"Turn WLAN On" = "WLAN\U3092\U5165\U306B\U3059\U308B";
+
+/* ./NetworkController.m:1689, ./NetworkController.m:1733, ./NetworkController.m:1811 */
+"No Service Selected" = "\U30B5\U30FC\U30D3\U30B9\U304C\U9078\U629E\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* ./NetworkController.m:1690 */
+"Select a network service to enable." = "\U5165\U306B\U3059\U308B\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30B5\U30FC\U30D3\U30B9\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./NetworkController.m:1695, ./NetworkController.m:1725 */
+"Cannot Enable Interface" = "\U30A4\U30F3\U30BF\U30FC\U30D5\U30A7\U30A4\U30B9\U3092\U5165\U306B\U3067\U304D\U307E\U305B\U3093";
+
+/* ./NetworkController.m:1696, ./NetworkController.m:1740, ./NetworkController.m:1818, ./NetworkController.m:1880, ./NetworkController.m:1973, ./NetworkController.m:1980, ./NetworkController.m:2085, ./NetworkController.m:2091, ./NetworkController.m:2297, ./NetworkController.m:2305 */
+"The network management service is not available." = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U7BA1\U7406\U30B5\U30FC\U30D3\U30B9\U3092\U5229\U7528\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./NetworkController.m:1717 */
+"Enable Failed" = "\U5165\U306B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./NetworkController.m:1719 */
+"\"%@\" could not be enabled. Check the system log for details." = "\U201C%@\U201D\U3092\U5165\U306B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U8A73\U3057\U304F\U306F\U30B7\U30B9\U30C6\U30E0\U30ED\U30B0\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./NetworkController.m:1734 */
+"Select a network service to disable." = "\U5207\U306B\U3059\U308B\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30B5\U30FC\U30D3\U30B9\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./NetworkController.m:1739, ./NetworkController.m:1783 */
+"Cannot Disable Interface" = "\U30A4\U30F3\U30BF\U30FC\U30D5\U30A7\U30A4\U30B9\U3092\U5207\U306B\U3067\U304D\U307E\U305B\U3093";
+
+/* ./NetworkController.m:1750 */
+"Disable \"%@\"?" = "\U201C%@\U201D\U3092\U5207\U306B\U3057\U307E\U3059\U304B?";
+
+/* ./NetworkController.m:1751 */
+"Active connections through it will be disconnected." = "\U3053\U306E\U30A4\U30F3\U30BF\U30FC\U30D5\U30A7\U30A4\U30B9\U3092\U4F7F\U7528\U3057\U3066\U3044\U308B\U63A5\U7D9A\U306F\U5207\U65AD\U3055\U308C\U307E\U3059\U3002";
+
+/* ./NetworkController.m:1774 */
+"Disable Failed" = "\U5207\U306B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./NetworkController.m:1776 */
+"\"%@\" could not be disabled. Check the system log for details." = "\U201C%@\U201D\U3092\U5207\U306B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U8A73\U3057\U304F\U306F\U30B7\U30B9\U30C6\U30E0\U30ED\U30B0\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./NetworkController.m:1812 */
+"Select a network service to renew its DHCP lease." = "DHCP\U30EA\U30FC\U30B9\U3092\U66F4\U65B0\U3059\U308B\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30B5\U30FC\U30D3\U30B9\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./NetworkController.m:1817, ./NetworkController.m:1861 */
+"Cannot Renew DHCP Lease" = "DHCP\U30EA\U30FC\U30B9\U3092\U66F4\U65B0\U3067\U304D\U307E\U305B\U3093";
+
+/* ./NetworkController.m:1833 */
+"Renewing DHCP Lease" = "DHCP\U30EA\U30FC\U30B9\U3092\U66F4\U65B0\U4E2D";
+
+/* ./NetworkController.m:1834 */
+"The network address is being renewed. This may take a few moments." = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30A2\U30C9\U30EC\U30B9\U3092\U66F4\U65B0\U3057\U3066\U3044\U307E\U3059\U3002\U3057\U3070\U3089\U304F\U304B\U304B\U308B\U3053\U3068\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./NetworkController.m:1879 */
+"Cannot Toggle WLAN" = "WLAN\U3092\U5207\U308A\U66FF\U3048\U3089\U308C\U307E\U305B\U3093";
+
+/* ./NetworkController.m:1903 */
+"Cannot Switch WLAN On or Off" = "WLAN\U3092\U5165/\U5207\U3067\U304D\U307E\U305B\U3093";
+
+/* ./NetworkController.m:1923, ./NetworkController.m:1930, ./NetworkController.m:2032, ./NetworkController.m:2068 */
+"Cannot Join Network" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093";
+
+/* ./NetworkController.m:1923, ./NetworkController.m:1963, ./NetworkController.m:2201, ./NetworkController.m:2276 */
+"No network is selected." = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U304C\U9078\U629E\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./NetworkController.m:1963, ./NetworkController.m:1972, ./NetworkController.m:1979, ./NetworkController.m:2004, ./NetworkController.m:2201, ./NetworkController.m:2259, ./NetworkController.m:2276, ./NetworkController.m:2286, ./NetworkController.m:2297, ./NetworkController.m:2305, ./NetworkController.m:2340 */
+"Cannot Connect to Network" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093";
+
+/* ./NetworkController.m:2042 */
+"Network Name Required" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U540D\U304C\U5FC5\U8981\U3067\U3059";
+
+/* ./NetworkController.m:2043 */
+"Enter the name of the network to join." = "\U63A5\U7D9A\U3059\U308B\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306E\U540D\U524D\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./NetworkController.m:2085, ./NetworkController.m:2091, ./NetworkController.m:2107 */
+"Cannot Disconnect" = "\U63A5\U7D9A\U3092\U89E3\U9664\U3067\U304D\U307E\U305B\U3093";
+
+/* ./NetworkController.m:2227 */
+"Join \"%@\"" = "\U201C%@\U201D\U306B\U63A5\U7D9A";
+
+/* ./NetworkController.m:2228 */
+"(unknown)" = "\UFF08\U4E0D\U660E\UFF09";
+
+/* ./NetworkController.m:2286 */
+"The password could not be read." = "\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U8AAD\U307F\U53D6\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./NetworkController.m:2442 */
+"Cannot Switch Interface On or Off" = "\U30A4\U30F3\U30BF\U30FC\U30D5\U30A7\U30A4\U30B9\U3092\U5165/\U5207\U3067\U304D\U307E\U305B\U3093";
+
+/* ./NetworkController.m:2525 */
+"IP Address: %@" = "IP\U30A2\U30C9\U30EC\U30B9: %@";
+
+/* ./NetworkController.m:2530, ./NetworkController.m:2534 */
+"Hardware Address: %@" = "\U30CF\U30FC\U30C9\U30A6\U30A7\U30A2\U30A2\U30C9\U30EC\U30B9: %@";
+
+/* ./NetworkController.m:2573, ./NetworkController.m:2586 */
+"Unknown" = "\U4E0D\U660E";
+
+/* ./NetworkController.m:2750 */
+"An unknown error occurred" = "\U4E0D\U660E\U306A\U30A8\U30E9\U30FC\U304C\U8D77\U304D\U307E\U3057\U305F";
+
+/* ./NetworkController.m:2756 */
+"Network Error" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30A8\U30E9\U30FC";
+
+/* ./NetworkController.m:2834 */
+"Error" = "\U30A8\U30E9\U30FC";
+
+/* ./NetworkController.m:2835 */
+"An unknown error occurred." = "\U4E0D\U660E\U306A\U30A8\U30E9\U30FC\U304C\U8D77\U304D\U307E\U3057\U305F\U3002";
+
+/* ./NetworkController.m:2850 */
+"The operation could not be completed: %@" = "\U64CD\U4F5C\U3092\U5B8C\U4E86\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./NetworkController.m:2856 */
+"Warning" = "\U8B66\U544A";
+
+/* ./NetworkController.m:2867 */
+"Information" = "\U60C5\U5831";
+
+/* ./NetworkController.m:2901 */
+"Sign In to the WLAN Network" = "WLAN\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U30B5\U30A4\U30F3\U30A4\U30F3";
+
+/* ./NetworkController.m:2902 */
+"The network requires you to sign in before you can use the internet. Open the sign-in page in your browser?" = "\U3053\U306E\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U3067\U306F\U3001\U30A4\U30F3\U30BF\U30FC\U30CD\U30C3\U30C8\U3092\U4F7F\U3046\U524D\U306B\U30B5\U30A4\U30F3\U30A4\U30F3\U304C\U5FC5\U8981\U3067\U3059\U3002\U30D6\U30E9\U30A6\U30B6\U3067\U30B5\U30A4\U30F3\U30A4\U30F3\U30DA\U30FC\U30B8\U3092\U958B\U304D\U307E\U3059\U304B?";
+
+/* ./NetworkController.m:2905 */
+"Open in Browser" = "\U30D6\U30E9\U30A6\U30B6\U3067\U958B\U304F";
+
+/* Helper error \U2014 ./BSDBackend.m:204 */
+"No arguments provided to helper" = "\U30D8\U30EB\U30D1\U30FC\U306B\U5F15\U6570\U304C\U6307\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* Helper error \U2014 ./BSDBackend.m:214 */
+"Network helper tool not found" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30D8\U30EB\U30D1\U30FC\U30C4\U30FC\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* Helper error \U2014 ./BSDBackend.m:224 */
+"sudo not found" = "sudo\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* Helper error \U2014 ./BSDBackend.m:300 */
+"Operation failed" = "\U64CD\U4F5C\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* Interface display name \U2014 ./BSDBackend.m:618 */
+"Ethernet (%@)" = "Ethernet\UFF08%@\UFF09";
+
+/* Interface display name \U2014 ./BSDBackend.m:622 */
+"WLAN (%@)" = "WLAN\UFF08%@\UFF09";
+
+/* Interface display name \U2014 ./BSDBackend.m:626 */
+"Bridge (%@)" = "\U30D6\U30EA\U30C3\U30B8\UFF08%@\UFF09";
+
+/* Enable error \U2014 ./BSDBackend.m:704 */
+"Failed to enable interface '%@': %@" = "\U30A4\U30F3\U30BF\U30FC\U30D5\U30A7\U30A4\U30B9\U201C%@\U201D\U3092\U6709\U52B9\U306B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* Disable error \U2014 ./BSDBackend.m:723 */
+"Failed to disable interface '%@': %@" = "\U30A4\U30F3\U30BF\U30FC\U30D5\U30A7\U30A4\U30B9\U201C%@\U201D\U3092\U7121\U52B9\U306B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* Delete error \U2014 ./BSDBackend.m:836 */
+"Failed to delete saved network '%@'" = "\U4FDD\U5B58\U3055\U308C\U305F\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U201C%@\U201D\U3092\U524A\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* WLAN error \U2014 ./BSDBackend.m:1008 */
+"No wireless device found" = "\U30EF\U30A4\U30E4\U30EC\U30B9\U30C7\U30D0\U30A4\U30B9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* WLAN error \U2014 ./BSDBackend.m:1024 */
+"Failed to %@ WLAN: %@" = "WLAN\U3092%@\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* WLAN error \U2014 ./BSDBackend.m:1389 */
+"Cannot connect: no network specified" = "\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093: \U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U304C\U6307\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* WLAN error \U2014 ./BSDBackend.m:1397 */
+"Cannot connect: network has no SSID" = "\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093: \U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306BSSID\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* WLAN error \U2014 ./BSDBackend.m:1414 */
+"Failed to connect to '%@': %@" = "\U201C%@\U201D\U306B\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* WLAN error \U2014 ./BSDBackend.m:1428 */
+"Failed to disconnect from wireless network" = "\U30EF\U30A4\U30E4\U30EC\U30B9\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U304B\U3089\U5207\U65AD\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+

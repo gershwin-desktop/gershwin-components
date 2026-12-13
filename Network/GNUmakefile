@@ -25,6 +25,10 @@ PREF_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Bundles
 HELPER_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Tools
 BUNDLE_EXTENSION = .prefPane
 
+# Localized text: English.lproj and Japanese.lproj
+Network_LANGUAGES = English Japanese
+Network_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
 # Build the network-helper as a standalone C program (no GNUstep dependency)

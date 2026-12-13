@@ -6,6 +6,7 @@
  * Network Controller Implementation
  */
 
+#import "PaneL10n.h"
 #import "NetworkController.h"
 #import "NMBackend.h"
 #import "BSDBackend.h"
@@ -444,7 +445,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     
     NSTextField *errorLabel = [[NSTextField alloc] initWithFrame:
                                NSMakeRect(kContentSideMargin, viewHeight/2 - 20, viewWidth - kContentSideMargin*2, 40)];
-    [errorLabel setStringValue:@"Network settings need NetworkManager, which is not installed."];
+    [errorLabel setStringValue:PPLocalizedString(@"Network settings need NetworkManager, which is not installed.")];
     [errorLabel setBezeled:NO];
     [errorLabel setDrawsBackground:NO];
     [errorLabel setEditable:NO];
@@ -459,7 +460,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         NSButton *installButton = [[NSButton alloc] initWithFrame:
             NSMakeRect(floor((viewWidth - METRICS_BUTTON_MIN_WIDTH) / 2), viewHeight/2 - 20 - METRICS_BUTTON_HEIGHT,
                        METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-        [installButton setTitle:@"Install..."];
+        [installButton setTitle:PPLocalizedString(@"Install...")];
         [installButton setBezelStyle:NSRoundedBezelStyle];
         [installButton setTarget:self];
         [installButton setAction:@selector(installNetworkManager:)];
@@ -474,7 +475,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     NSString *path = [[NSBundle bundleForClass:[self class]] pathForResource:@"Dependencies" ofType:@"plist"];
     Class<NetworkOnDemand> onDemand = (Class<NetworkOnDemand>)NSClassFromString(@"OnDemand");
     if (path != nil && onDemand != Nil
-        && [onDemand installPackagesFromPlistAtPath:path title:@"Network"]) {
+        && [onDemand installPackagesFromPlistAtPath:path title:PPLocalizedString(@"Network")]) {
         [self reloadIfBackendBecameAvailable];
     }
 }
@@ -502,7 +503,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [serviceScrollView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     
     serviceTable = [[NetworkServiceTableView alloc] initWithFrame:[[serviceScrollView contentView] bounds]];
-    [(NetworkServiceTableView *)serviceTable setEmptyHint:@"No Services"];
+    [(NetworkServiceTableView *)serviceTable setEmptyHint:PPLocalizedString(@"No Services")];
     [serviceTable setDelegate:self];
     [serviceTable setDataSource:self];
     [serviceTable setRowHeight:36];
@@ -531,16 +532,16 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [serviceBox addSubview:serviceScrollView];
     
     // Create context menu for table
-    serviceContextMenu = [[NSMenu alloc] initWithTitle:@"Service"];
+    serviceContextMenu = [[NSMenu alloc] initWithTitle:PPLocalizedString(@"Service")];
     [serviceContextMenu setDelegate:self];
-    NSMenuItem *enableItem = [[NSMenuItem alloc] initWithTitle:@"Enable" 
+    NSMenuItem *enableItem = [[NSMenuItem alloc] initWithTitle:PPLocalizedString(@"Enable") 
                                                          action:@selector(enableInterface:) 
                                                   keyEquivalent:@""];
     [enableItem setTarget:self];
     [serviceContextMenu addItem:enableItem];
     [enableItem release];
     
-    NSMenuItem *disableItem = [[NSMenuItem alloc] initWithTitle:@"Disable" 
+    NSMenuItem *disableItem = [[NSMenuItem alloc] initWithTitle:PPLocalizedString(@"Disable") 
                                                           action:@selector(disableInterface:) 
                                                    keyEquivalent:@""];
     [disableItem setTarget:self];
@@ -557,7 +558,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     enableButton = [[NSButton alloc] initWithFrame:
                     NSMakeRect(btnSpacing, buttonY, btnWidth, kButtonHeight)];
     [enableButton setBezelStyle:NSRoundedBezelStyle];
-    [enableButton setTitle:@"Enable"];
+    [enableButton setTitle:PPLocalizedString(@"Enable")];
     [enableButton setTarget:self];
     [enableButton setAction:@selector(enableInterface:)];
     [enableButton setEnabled:NO];
@@ -566,7 +567,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     disableButton = [[NSButton alloc] initWithFrame:
                      NSMakeRect(btnSpacing * 2 + btnWidth, buttonY, btnWidth, kButtonHeight)];
     [disableButton setBezelStyle:NSRoundedBezelStyle];
-    [disableButton setTitle:@"Disable"];
+    [disableButton setTitle:PPLocalizedString(@"Disable")];
     [disableButton setTarget:self];
     [disableButton setAction:@selector(disableInterface:)];
     [disableButton setEnabled:NO];
@@ -605,7 +606,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     
     // TCP/IP tab
     NSTabViewItem *tcpipTab = [[NSTabViewItem alloc] initWithIdentifier:@"tcpip"];
-    [tcpipTab setLabel:@"TCP/IP"];
+    [tcpipTab setLabel:PPLocalizedString(@"TCP/IP")];
     [self createTCPIPViewForTab:tcpipTab];
     [detailTabView addTabViewItem:tcpipTab];
     [tcpipTab release];
@@ -677,7 +678,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     detailEmptyHint = [[NSTextField alloc] initWithFrame:
         NSMakeRect(kSpace12, floor(NSMidY(bounds) - height / 2.0),
                    NSWidth(bounds) - kSpace12 * 2, height)];
-    [detailEmptyHint setStringValue:@"No network services are available."];
+    [detailEmptyHint setStringValue:PPLocalizedString(@"No network services are available.")];
     [detailEmptyHint setFont:font];
     [detailEmptyHint setTextColor:[NSColor disabledControlTextColor]];
     [detailEmptyHint setAlignment:NSCenterTextAlignment];
@@ -711,7 +712,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // Configure IPv4 popup
     NSTextField *configLabel = [[NSTextField alloc] initWithFrame:
                                  NSMakeRect(labelX, y, kLabelWidth, kFieldHeight)];
-    [configLabel setStringValue:@"Configure IPv4:"];
+    [configLabel setStringValue:PPLocalizedString(@"Configure IPv4:")];
     [configLabel setBezeled:NO];
     [configLabel setDrawsBackground:NO];
     [configLabel setEditable:NO];
@@ -722,9 +723,9 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     
     configureIPv4Popup = [[NSPopUpButton alloc] initWithFrame:
                           NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
-    [configureIPv4Popup addItemWithTitle:@"Using DHCP"];
-    [configureIPv4Popup addItemWithTitle:@"Manually"];
-    [configureIPv4Popup addItemWithTitle:@"Off"];
+    [configureIPv4Popup addItemWithTitle:PPLocalizedString(@"Using DHCP")];
+    [configureIPv4Popup addItemWithTitle:PPLocalizedString(@"Manually")];
+    [configureIPv4Popup addItemWithTitle:PPLocalizedString(@"Off")];
     // Shown as the system has it: the pane cannot yet write addressing to
     // the network service, so it offers no change it would not keep
     [configureIPv4Popup setEnabled:NO];
@@ -736,7 +737,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // IP Address
     NSTextField *ipLabel = [[NSTextField alloc] initWithFrame:
                             NSMakeRect(labelX, y, kLabelWidth, kFieldHeight)];
-    [ipLabel setStringValue:@"IP Address:"];
+    [ipLabel setStringValue:PPLocalizedString(@"IP Address:")];
     [ipLabel setBezeled:NO];
     [ipLabel setDrawsBackground:NO];
     [ipLabel setEditable:NO];
@@ -758,7 +759,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // Subnet Mask
     NSTextField *subnetLabel = [[NSTextField alloc] initWithFrame:
                                 NSMakeRect(labelX, y, kLabelWidth, kFieldHeight)];
-    [subnetLabel setStringValue:@"Subnet Mask:"];
+    [subnetLabel setStringValue:PPLocalizedString(@"Subnet Mask:")];
     [subnetLabel setBezeled:NO];
     [subnetLabel setDrawsBackground:NO];
     [subnetLabel setEditable:NO];
@@ -780,7 +781,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // Router
     NSTextField *routerLabel = [[NSTextField alloc] initWithFrame:
                                 NSMakeRect(labelX, y, kLabelWidth, kFieldHeight)];
-    [routerLabel setStringValue:@"Router:"];
+    [routerLabel setStringValue:PPLocalizedString(@"Router:")];
     [routerLabel setBezeled:NO];
     [routerLabel setDrawsBackground:NO];
     [routerLabel setEditable:NO];
@@ -802,7 +803,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // Configure IPv6 popup
     NSTextField *config6Label = [[NSTextField alloc] initWithFrame:
                                  NSMakeRect(labelX, y, kLabelWidth, kFieldHeight)];
-    [config6Label setStringValue:@"Configure IPv6:"];
+    [config6Label setStringValue:PPLocalizedString(@"Configure IPv6:")];
     [config6Label setBezeled:NO];
     [config6Label setDrawsBackground:NO];
     [config6Label setEditable:NO];
@@ -813,10 +814,10 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     
     configureIPv6Popup = [[NSPopUpButton alloc] initWithFrame:
                           NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
-    [configureIPv6Popup addItemWithTitle:@"Automatically"];
-    [configureIPv6Popup addItemWithTitle:@"Manually"];
-    [configureIPv6Popup addItemWithTitle:@"Link-local only"];
-    [configureIPv6Popup addItemWithTitle:@"Off"];
+    [configureIPv6Popup addItemWithTitle:PPLocalizedString(@"Automatically")];
+    [configureIPv6Popup addItemWithTitle:PPLocalizedString(@"Manually")];
+    [configureIPv6Popup addItemWithTitle:PPLocalizedString(@"Link-local only")];
+    [configureIPv6Popup addItemWithTitle:PPLocalizedString(@"Off")];
     // Shown as the system has it, as IPv4 above
     [configureIPv6Popup setEnabled:NO];
     [configureIPv6Popup setAutoresizingMask:NSViewWidthSizable];
@@ -827,7 +828,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // IPv6 Address
     NSTextField *ipv6Label = [[NSTextField alloc] initWithFrame:
                               NSMakeRect(labelX, y, kLabelWidth, kFieldHeight)];
-    [ipv6Label setStringValue:@"IPv6 Address:"];
+    [ipv6Label setStringValue:PPLocalizedString(@"IPv6 Address:")];
     [ipv6Label setBezeled:NO];
     [ipv6Label setDrawsBackground:NO];
     [ipv6Label setEditable:NO];
@@ -850,7 +851,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     dhcpLeaseButton = [[NSButton alloc] initWithFrame:
                        NSMakeRect(fieldX, y, 150, kButtonHeight)];
     [dhcpLeaseButton setBezelStyle:NSRoundedBezelStyle];
-    [dhcpLeaseButton setTitle:@"Renew DHCP Lease"];
+    [dhcpLeaseButton setTitle:PPLocalizedString(@"Renew DHCP Lease")];
     [dhcpLeaseButton setTarget:self];
     [dhcpLeaseButton setAction:@selector(renewDHCPLease:)];
     [dhcpLeaseButton setAutoresizingMask:NSViewMaxXMargin];
@@ -873,7 +874,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // DNS Servers
     NSTextField *dnsLabel = [[NSTextField alloc] initWithFrame:
                              NSMakeRect(labelX, y, kLabelWidth, kFieldHeight)];
-    [dnsLabel setStringValue:@"DNS Servers:"];
+    [dnsLabel setStringValue:PPLocalizedString(@"DNS Servers:")];
     [dnsLabel setBezeled:NO];
     [dnsLabel setDrawsBackground:NO];
     [dnsLabel setEditable:NO];
@@ -894,7 +895,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // Search Domains
     NSTextField *searchLabel = [[NSTextField alloc] initWithFrame:
                                 NSMakeRect(labelX, y, kLabelWidth, kFieldHeight)];
-    [searchLabel setStringValue:@"Search Domains:"];
+    [searchLabel setStringValue:PPLocalizedString(@"Search Domains:")];
     [searchLabel setBezeled:NO];
     [searchLabel setDrawsBackground:NO];
     [searchLabel setEditable:NO];
@@ -906,7 +907,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     searchDomainsField = [[NSTextField alloc] initWithFrame:
                           NSMakeRect(fieldX, y, fieldWidth, kFieldHeight)];
     [searchDomainsField setEditable:NO];
-    [searchDomainsField setPlaceholderString:@"e.g., local, home"];
+    [searchDomainsField setPlaceholderString:PPLocalizedString(@"e.g., local, home")];
     [searchDomainsField setAutoresizingMask:NSViewWidthSizable];
     [view addSubview:searchDomainsField];
     
@@ -923,7 +924,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // WLAN power button (top)
     wlanPowerButton = [[NSButton alloc] initWithFrame:NSMakeRect(10, 272, 130, kButtonHeight)];
     [wlanPowerButton setBezelStyle:NSRoundedBezelStyle];
-    [wlanPowerButton setTitle:@"Turn WLAN Off"];
+    [wlanPowerButton setTitle:PPLocalizedString(@"Turn WLAN Off")];
     [wlanPowerButton setTarget:self];
     [wlanPowerButton setAction:@selector(toggleWLANPower:)];
     [wlanPowerButton setAutoresizingMask:NSViewMaxXMargin];
@@ -940,7 +941,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // Network Name label
     NSTextField *networkLabel = [[NSTextField alloc] initWithFrame:
                                   NSMakeRect(10, 242, 100, kFieldHeight)];
-    [networkLabel setStringValue:@"Network Name:"];
+    [networkLabel setStringValue:PPLocalizedString(@"Network Name:")];
     [networkLabel setBezeled:NO];
     [networkLabel setDrawsBackground:NO];
     [networkLabel setEditable:NO];
@@ -976,7 +977,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     NSTableColumn *ssidColumn = [[NSTableColumn alloc] initWithIdentifier:@"ssid"];
     [ssidColumn setWidth:200];
     [ssidColumn setEditable:NO];
-    [[ssidColumn headerCell] setStringValue:@"Network"];
+    [[ssidColumn headerCell] setStringValue:PPLocalizedString(@"Network")];
     [[ssidColumn headerCell] setFont:[NSFont systemFontOfSize:11]];
     [wlanTable addTableColumn:ssidColumn];
     [ssidColumn release];
@@ -984,7 +985,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     NSTableColumn *securityColumn = [[NSTableColumn alloc] initWithIdentifier:@"security"];
     [securityColumn setWidth:80];
     [securityColumn setEditable:NO];
-    [[securityColumn headerCell] setStringValue:@"Security"];
+    [[securityColumn headerCell] setStringValue:PPLocalizedString(@"Security")];
     [[securityColumn headerCell] setFont:[NSFont systemFontOfSize:11]];
     [wlanTable addTableColumn:securityColumn];
     [securityColumn release];
@@ -1002,7 +1003,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     // Bottom buttons
     joinNetworkButton = [[NSButton alloc] initWithFrame:NSMakeRect(10, 5, 50, kButtonHeight)];
     [joinNetworkButton setBezelStyle:NSRoundedBezelStyle];
-    [joinNetworkButton setTitle:@"Join"];
+    [joinNetworkButton setTitle:PPLocalizedString(@"Join")];
     [joinNetworkButton setTarget:self];
     [joinNetworkButton setAction:@selector(joinNetwork:)];
     [joinNetworkButton setAutoresizingMask:NSViewMaxXMargin];
@@ -1010,7 +1011,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     
     disconnectButton = [[NSButton alloc] initWithFrame:NSMakeRect(68, 5, 80, kButtonHeight)];
     [disconnectButton setBezelStyle:NSRoundedBezelStyle];
-    [disconnectButton setTitle:@"Disconnect"];
+    [disconnectButton setTitle:PPLocalizedString(@"Disconnect")];
     [disconnectButton setTarget:self];
     [disconnectButton setAction:@selector(disconnectWLAN:)];
     [disconnectButton setAutoresizingMask:NSViewMaxXMargin];
@@ -1023,13 +1024,13 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     clonedMacPopup = [[NSPopUpButton alloc] initWithFrame:
         NSMakeRect(macPopupX, 5, macPopupW, kButtonHeight)];
     [[clonedMacPopup menu] removeAllItems];
-    [clonedMacPopup addItemWithTitle:@"Default (Permanent)"];
+    [clonedMacPopup addItemWithTitle:PPLocalizedString(@"Default (Permanent)")];
     [[clonedMacPopup lastItem] setRepresentedObject:@"permanent"];
-    [clonedMacPopup addItemWithTitle:@"Random"];
+    [clonedMacPopup addItemWithTitle:PPLocalizedString(@"Random")];
     [[clonedMacPopup lastItem] setRepresentedObject:@"random"];
-    [clonedMacPopup addItemWithTitle:@"Stable"];
+    [clonedMacPopup addItemWithTitle:PPLocalizedString(@"Stable")];
     [[clonedMacPopup lastItem] setRepresentedObject:@"stable"];
-    [clonedMacPopup addItemWithTitle:@"Preserve"];
+    [clonedMacPopup addItemWithTitle:PPLocalizedString(@"Preserve")];
     [[clonedMacPopup lastItem] setRepresentedObject:@"preserve"];
     [clonedMacPopup setTarget:self];
     [clonedMacPopup setAction:@selector(clonedMacChanged:)];
@@ -1040,7 +1041,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 
     clonedMacLabel = [[NSTextField alloc] initWithFrame:
         NSMakeRect(macPopupX - kSpace8 - macLabelW, 5, macLabelW, kButtonHeight)];
-    [clonedMacLabel setStringValue:@"MAC:"];
+    [clonedMacLabel setStringValue:PPLocalizedString(@"MAC:")];
     [clonedMacLabel setBezeled:NO];
     [clonedMacLabel setDrawsBackground:NO];
     [clonedMacLabel setEditable:NO];
@@ -1060,7 +1061,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     const CGFloat width = 480;
     const CGFloat textLeft = METRICS_TEXT_LEFT;
     const CGFloat right = width - METRICS_CONTENT_SIDE_MARGIN;
-    const CGFloat labelWidth = DialogTextWidth(@"Password:", [NSFont systemFontOfSize:13]);
+    const CGFloat labelWidth = DialogTextWidth(PPLocalizedString(@"Password:"), [NSFont systemFontOfSize:13]);
     const CGFloat fieldLeft = textLeft + labelWidth + METRICS_SPACE_8;
 
     // Height from the top down: icon margin, title, info, field row, checkbox
@@ -1070,7 +1071,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         + METRICS_SPACE_16 + METRICS_RADIO_BUTTON_SIZE + METRICS_SPACE_20
         + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
 
-    passwordPanel = DialogPanel(@"Enter Password", NSMakeSize(width, height));
+    passwordPanel = DialogPanel(PPLocalizedString(@"Enter Password"), NSMakeSize(width, height));
     NSView *content = [passwordPanel contentView];
 
     CGFloat y = height - METRICS_ICON_TOP;
@@ -1079,7 +1080,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     NSImageView *icon = [[NSImageView alloc] initWithFrame:
         NSMakeRect(METRICS_ICON_LEFT, y - METRICS_ICON_SIDE, METRICS_ICON_SIDE, METRICS_ICON_SIDE)];
     NSString *iconPath = [[NSBundle bundleForClass:[NetworkController class]]
-                          pathForImageResource:@"Network"];
+                          pathForImageResource:PPLocalizedString(@"Network")];
     NSImage *iconImage = [[NSImage alloc] initWithContentsOfFile:iconPath];
     [icon setImage:iconImage];
     [iconImage release];
@@ -1093,12 +1094,12 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [content addSubview:passwordSSIDLabel];
 
     y -= METRICS_TITLE_MESSAGE_GAP + kDialogInfoHeight;
-    [content addSubview:DialogSingleLineLabel(@"This WLAN network requires a password.",
+    [content addSubview:DialogSingleLineLabel(PPLocalizedString(@"This WLAN network requires a password."),
         [NSFont systemFontOfSize:11],
         NSMakeRect(textLeft, y, right - textLeft, kDialogInfoHeight))];
 
     y -= METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    [content addSubview:DialogLabel(@"Password:", [NSFont systemFontOfSize:13], NSRightTextAlignment,
+    [content addSubview:DialogLabel(PPLocalizedString(@"Password:"), [NSFont systemFontOfSize:13], NSRightTextAlignment,
         NSMakeRect(textLeft, y + kDialogLabelInset, labelWidth, kDialogTitleHeight))];
 
     passwordField = [[NSSecureTextField alloc] initWithFrame:
@@ -1111,12 +1112,12 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     rememberPasswordCheckbox = [[NSButton alloc] initWithFrame:
         NSMakeRect(fieldLeft, y, right - fieldLeft, METRICS_RADIO_BUTTON_SIZE)];
     [rememberPasswordCheckbox setButtonType:NSSwitchButton];
-    [rememberPasswordCheckbox setTitle:@"Remember this network"];
+    [rememberPasswordCheckbox setTitle:PPLocalizedString(@"Remember this network")];
     [rememberPasswordCheckbox setState:NSOnState];
     [content addSubview:rememberPasswordCheckbox];
 
-    passwordCancelButton = [DialogButton(@"Cancel", self, @selector(passwordCancel:), @"\033") retain];
-    passwordConnectButton = [DialogButton(@"Join", self, @selector(passwordConnect:), @"\r") retain];
+    passwordCancelButton = [DialogButton(PPLocalizedString(@"Cancel"), self, @selector(passwordCancel:), @"\033") retain];
+    passwordConnectButton = [DialogButton(PPLocalizedString(@"Join"), self, @selector(passwordConnect:), @"\r") retain];
     [passwordConnectButton setEnabled:NO];
     DialogPlaceButtons(passwordPanel,
         [NSArray arrayWithObjects:passwordCancelButton, passwordConnectButton, nil]);
@@ -1134,12 +1135,12 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 - (void)createJoinNetworkPanel
 {
     NSFont *font = [NSFont systemFontOfSize:13];
-    const CGFloat labelWidth = MAX(DialogTextWidth(@"Network name:", font),
-                                   DialogTextWidth(@"Security:", font));
+    const CGFloat labelWidth = MAX(DialogTextWidth(PPLocalizedString(@"Network name:"), font),
+                                   DialogTextWidth(PPLocalizedString(@"Security:"), font));
     const CGFloat fieldLeft = METRICS_CONTENT_SIDE_MARGIN + labelWidth + METRICS_SPACE_8;
 
-    NSButton *cancelButton = DialogButton(@"Cancel", self, @selector(joinOtherNetworkCancel:), @"\033");
-    joinNetworkJoinButton = [DialogButton(@"Join", self, @selector(joinOtherNetworkConfirm:), @"\r") retain];
+    NSButton *cancelButton = DialogButton(PPLocalizedString(@"Cancel"), self, @selector(joinOtherNetworkCancel:), @"\033");
+    joinNetworkJoinButton = [DialogButton(PPLocalizedString(@"Join"), self, @selector(joinOtherNetworkConfirm:), @"\r") retain];
     NSArray *buttons = [NSArray arrayWithObjects:cancelButton, joinNetworkJoinButton, nil];
 
     // Wide enough for the button row, and for a network name of a usual length.
@@ -1152,11 +1153,11 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         + METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_20
         + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
 
-    joinNetworkPanel = DialogPanel(@"Join Other Network", NSMakeSize(width, height));
+    joinNetworkPanel = DialogPanel(PPLocalizedString(@"Join Other Network"), NSMakeSize(width, height));
     NSView *content = [joinNetworkPanel contentView];
 
     CGFloat y = height - METRICS_SPACE_20 - METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    [content addSubview:DialogLabel(@"Network name:", font, NSRightTextAlignment,
+    [content addSubview:DialogLabel(PPLocalizedString(@"Network name:"), font, NSRightTextAlignment,
         NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y + kDialogLabelInset, labelWidth, kDialogTitleHeight))];
     joinNetworkSSIDField = [[NSTextField alloc] initWithFrame:
         NSMakeRect(fieldLeft, y, right - fieldLeft, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
@@ -1165,14 +1166,14 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [content addSubview:joinNetworkSSIDField];
 
     y -= METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    [content addSubview:DialogLabel(@"Security:", font, NSRightTextAlignment,
+    [content addSubview:DialogLabel(PPLocalizedString(@"Security:"), font, NSRightTextAlignment,
         NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y + kDialogLabelInset, labelWidth, kDialogTitleHeight))];
     joinNetworkSecurityPopup = [[NSPopUpButton alloc] initWithFrame:
         NSMakeRect(fieldLeft, y, right - fieldLeft, METRICS_TEXT_INPUT_FIELD_HEIGHT) pullsDown:NO];
-    [joinNetworkSecurityPopup addItemWithTitle:@"None"];
-    [joinNetworkSecurityPopup addItemWithTitle:@"WPA/WPA2 Personal"];
-    [joinNetworkSecurityPopup addItemWithTitle:@"WPA2/WPA3 Personal"];
-    [joinNetworkSecurityPopup addItemWithTitle:@"WPA Enterprise"];
+    [joinNetworkSecurityPopup addItemWithTitle:PPLocalizedString(@"None")];
+    [joinNetworkSecurityPopup addItemWithTitle:PPLocalizedString(@"WPA/WPA2 Personal")];
+    [joinNetworkSecurityPopup addItemWithTitle:PPLocalizedString(@"WPA2/WPA3 Personal")];
+    [joinNetworkSecurityPopup addItemWithTitle:PPLocalizedString(@"WPA Enterprise")];
     [content addSubview:joinNetworkSecurityPopup];
 
     [joinNetworkJoinButton setEnabled:NO];
@@ -1189,13 +1190,13 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 
 - (void)createAdvancedPanel
 {
-    NSButton *cancelButton = DialogButton(@"Cancel", self, @selector(closeAdvanced:), @"\033");
-    NSButton *doneButton = DialogButton(@"Done", self, @selector(closeAdvanced:), @"\r");
+    NSButton *cancelButton = DialogButton(PPLocalizedString(@"Cancel"), self, @selector(closeAdvanced:), @"\033");
+    NSButton *doneButton = DialogButton(PPLocalizedString(@"Done"), self, @selector(closeAdvanced:), @"\r");
     NSArray *buttons = [NSArray arrayWithObjects:cancelButton, doneButton, nil];
 
     const CGFloat width = 550;
     const CGFloat height = 400;
-    advancedPanel = DialogPanel(@"Advanced", NSMakeSize(width, height));
+    advancedPanel = DialogPanel(PPLocalizedString(@"Advanced"), NSMakeSize(width, height));
     NSView *content = [advancedPanel contentView];
     DialogPlaceButtons(advancedPanel, buttons);
 
@@ -1210,7 +1211,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 
     // TCP/IP tab
     NSTabViewItem *tcpipTab = [[NSTabViewItem alloc] initWithIdentifier:@"tcpip"];
-    [tcpipTab setLabel:@"TCP/IP"];
+    [tcpipTab setLabel:PPLocalizedString(@"TCP/IP")];
     [advancedTabView addTabViewItem:tcpipTab];
     [tcpipTab release];
     
@@ -1222,7 +1223,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     
     // Proxies tab
     NSTabViewItem *proxiesTab = [[NSTabViewItem alloc] initWithIdentifier:@"proxies"];
-    [proxiesTab setLabel:@"Proxies"];
+    [proxiesTab setLabel:PPLocalizedString(@"Proxies")];
     [advancedTabView addTabViewItem:proxiesTab];
     [proxiesTab release];
     
@@ -1644,7 +1645,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             if (backend) {
                 BOOL wlanOn = [backend isWLANEnabled];
                 if (wlanPowerButton) {
-                    [wlanPowerButton setTitle:wlanOn ? @"Turn WLAN Off" : @"Turn WLAN On"];
+                    [wlanPowerButton setTitle:wlanOn ? PPLocalizedString(@"Turn WLAN Off") : PPLocalizedString(@"Turn WLAN On")];
                 }
                 
                 // Start auto-refresh and do initial refresh
@@ -1685,14 +1686,14 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 {
     @try {
         if (![self validateSelectedInterface]) {
-            [self showWarningAlert:@"No Service Selected" 
-                   informativeText:@"Select a network service to enable."];
+            [self showWarningAlert:PPLocalizedString(@"No Service Selected") 
+                   informativeText:PPLocalizedString(@"Select a network service to enable.")];
             return;
         }
         
         if (!backend || ![backend isAvailable]) {
-            [self showErrorAlert:@"Cannot Enable Interface" 
-                 informativeText:@"The network management service is not available."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Enable Interface") 
+                 informativeText:PPLocalizedString(@"The network management service is not available.")];
             return;
         }
         
@@ -1713,15 +1714,15 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                                            userInfo:nil
                                             repeats:NO];
         } else {
-            [self showErrorAlert:@"Enable Failed" 
+            [self showErrorAlert:PPLocalizedString(@"Enable Failed") 
                  informativeText:[NSString stringWithFormat:
-                     @"\"%@\" could not be enabled. Check the system log for details.",
+                     PPLocalizedString(@"\"%@\" could not be enabled. Check the system log for details."),
                      displayName]];
         }
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] Exception in enableInterface: %@ - %@", [exception name], [exception reason]);
-        [self showErrorAlert:@"Cannot Enable Interface" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Enable Interface") forException:exception];
     }
 }
 
@@ -1729,14 +1730,14 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 {
     @try {
         if (![self validateSelectedInterface]) {
-            [self showWarningAlert:@"No Service Selected" 
-                   informativeText:@"Select a network service to disable."];
+            [self showWarningAlert:PPLocalizedString(@"No Service Selected") 
+                   informativeText:PPLocalizedString(@"Select a network service to disable.")];
             return;
         }
         
         if (!backend || ![backend isAvailable]) {
-            [self showErrorAlert:@"Cannot Disable Interface" 
-                 informativeText:@"The network management service is not available."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Disable Interface") 
+                 informativeText:PPLocalizedString(@"The network management service is not available.")];
             return;
         }
         
@@ -1746,12 +1747,12 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         }
         
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:[NSString stringWithFormat:@"Disable \"%@\"?", displayName]];
-        [alert setInformativeText:@"Active connections through it will be disconnected."];
+        [alert setMessageText:[NSString stringWithFormat:PPLocalizedString(@"Disable \"%@\"?"), displayName]];
+        [alert setInformativeText:PPLocalizedString(@"Active connections through it will be disconnected.")];
         /* Cancel is added first so that it is the default button: Return must
            not cut a connection by accident. */
-        [alert addButtonWithTitle:@"Cancel"];
-        [alert addButtonWithTitle:@"Disable"];
+        [alert addButtonWithTitle:PPLocalizedString(@"Cancel")];
+        [alert addButtonWithTitle:PPLocalizedString(@"Disable")];
         [alert setAlertStyle:NSWarningAlertStyle];
         
         NSModalResponse response = [alert runModal];
@@ -1770,16 +1771,16 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                                                userInfo:nil
                                                 repeats:NO];
             } else {
-                [self showErrorAlert:@"Disable Failed" 
+                [self showErrorAlert:PPLocalizedString(@"Disable Failed") 
                      informativeText:[NSString stringWithFormat:
-                         @"\"%@\" could not be disabled. Check the system log for details.",
+                         PPLocalizedString(@"\"%@\" could not be disabled. Check the system log for details."),
                          displayName]];
             }
         }
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] Exception in disableInterface: %@ - %@", [exception name], [exception reason]);
-        [self showErrorAlert:@"Cannot Disable Interface" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Disable Interface") forException:exception];
     }
 }
 
@@ -1807,14 +1808,14 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 {
     @try {
         if (![self validateSelectedInterface]) {
-            [self showWarningAlert:@"No Service Selected" 
-                   informativeText:@"Select a network service to renew its DHCP lease."];
+            [self showWarningAlert:PPLocalizedString(@"No Service Selected") 
+                   informativeText:PPLocalizedString(@"Select a network service to renew its DHCP lease.")];
             return;
         }
         
         if (!backend || ![backend isAvailable]) {
-            [self showErrorAlert:@"Cannot Renew DHCP Lease" 
-                 informativeText:@"The network management service is not available."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Renew DHCP Lease") 
+                 informativeText:PPLocalizedString(@"The network management service is not available.")];
             return;
         }
         
@@ -1829,8 +1830,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             
             if (success) {
                 NSDebugLLog(@"gwcomp", @"[Network] DHCP renewal initiated successfully");
-                [self showInfoAlert:@"Renewing DHCP Lease" 
-                    informativeText:@"The network address is being renewed. This may take a few moments."];
+                [self showInfoAlert:PPLocalizedString(@"Renewing DHCP Lease") 
+                    informativeText:PPLocalizedString(@"The network address is being renewed. This may take a few moments.")];
                 
                 // Schedule a refresh after a short delay
                 [NSTimer scheduledTimerWithTimeInterval:3.0
@@ -1857,7 +1858,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] Exception in renewDHCPLease: %@ - %@", [exception name], [exception reason]);
-        [self showErrorAlert:@"Cannot Renew DHCP Lease" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Renew DHCP Lease") forException:exception];
     }
 }
 
@@ -1875,8 +1876,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 {
     @try {
         if (!backend || ![backend isAvailable]) {
-            [self showErrorAlert:@"Cannot Toggle WLAN" 
-                 informativeText:@"The network management service is not available."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Toggle WLAN") 
+                 informativeText:PPLocalizedString(@"The network management service is not available.")];
             return;
         }
         
@@ -1884,7 +1885,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         BOOL newState = !currentState;
         
         [backend setWLANEnabled:newState];
-        [wlanPowerButton setTitle:newState ? @"Turn WLAN Off" : @"Turn WLAN On"];
+        [wlanPowerButton setTitle:newState ? PPLocalizedString(@"Turn WLAN Off") : PPLocalizedString(@"Turn WLAN On")];
         
         if (newState) {
             // Start auto-refresh and do initial refresh
@@ -1899,7 +1900,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] Exception in toggleWLANPower: %@ - %@", [exception name], [exception reason]);
-        [self showErrorAlert:@"Cannot Switch WLAN On or Off" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Switch WLAN On or Off") forException:exception];
     }
 }
 
@@ -1919,14 +1920,14 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         
         WLAN *network = [wlanNetworks objectAtIndex:row];
         if (!network) {
-            [self showErrorAlert:@"Cannot Join Network" informativeText:@"No network is selected."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Join Network") informativeText:PPLocalizedString(@"No network is selected.")];
             return;
         }
         [self connectToNetwork:network];
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] Exception in joinNetwork: %@ - %@", [exception name], [exception reason]);
-        [self showErrorAlert:@"Cannot Join Network" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Join Network") forException:exception];
     }
 }
 
@@ -1959,7 +1960,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     @try {
         if (!network) {
             NSDebugLLog(@"gwcomp", @"[Network] connectToNetwork: network is nil");
-            [self showErrorAlert:@"Cannot Connect to Network" informativeText:@"No network is selected."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") informativeText:PPLocalizedString(@"No network is selected.")];
             return;
         }
         
@@ -1968,15 +1969,15 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         
         if (!backend) {
             NSDebugLLog(@"gwcomp", @"[Network] connectToNetwork: backend is nil");
-            [self showErrorAlert:@"Cannot Connect to Network" 
-                 informativeText:@"The network management service is not available."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") 
+                 informativeText:PPLocalizedString(@"The network management service is not available.")];
             return;
         }
         
         if (![backend isAvailable]) {
             NSDebugLLog(@"gwcomp", @"[Network] connectToNetwork: backend not available");
-            [self showErrorAlert:@"Cannot Connect to Network" 
-                 informativeText:@"The network management service is not available."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") 
+                 informativeText:PPLocalizedString(@"The network management service is not available.")];
             return;
         }
         
@@ -2000,7 +2001,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] connectToNetwork: EXCEPTION: %@ - %@", [exception name], [exception reason]);
-        [self showErrorAlert:@"Cannot Connect to Network" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") forException:exception];
     }
 }
 
@@ -2028,7 +2029,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] Exception in joinOtherNetwork: %@", [exception reason]);
-        [self showErrorAlert:@"Cannot Join Network" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Join Network") forException:exception];
     }
 }
 
@@ -2038,8 +2039,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         NSString *ssid = [joinNetworkSSIDField stringValue];
         
         if ([ssid length] == 0) {
-            [self showWarningAlert:@"Network Name Required" 
-                   informativeText:@"Enter the name of the network to join."];
+            [self showWarningAlert:PPLocalizedString(@"Network Name Required") 
+                   informativeText:PPLocalizedString(@"Enter the name of the network to join.")];
             return;
         }
         
@@ -2064,7 +2065,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] Exception in joinOtherNetworkConfirm: %@", [exception reason]);
-        [self showErrorAlert:@"Cannot Join Network" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Join Network") forException:exception];
     }
 }
 
@@ -2081,13 +2082,13 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         
         if (!backend) {
             NSDebugLLog(@"gwcomp", @"[Network] disconnectWLAN: backend is nil");
-            [self showErrorAlert:@"Cannot Disconnect" informativeText:@"The network management service is not available."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Disconnect") informativeText:PPLocalizedString(@"The network management service is not available.")];
             return;
         }
         
         if (![backend isAvailable]) {
             NSDebugLLog(@"gwcomp", @"[Network] disconnectWLAN: backend not available");
-            [self showErrorAlert:@"Cannot Disconnect" informativeText:@"The network management service is not available."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Disconnect") informativeText:PPLocalizedString(@"The network management service is not available.")];
             return;
         }
         
@@ -2103,7 +2104,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] disconnectWLAN: EXCEPTION: %@ - %@", [exception name], [exception reason]);
-        [self showErrorAlert:@"Cannot Disconnect" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Disconnect") forException:exception];
     }
 }
 
@@ -2197,7 +2198,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     @try {
         if (!network) {
             NSDebugLLog(@"gwcomp", @"[Network] showPasswordPanelForNetwork: network is nil");
-            [self showErrorAlert:@"Cannot Connect to Network" informativeText:@"No network is selected."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") informativeText:PPLocalizedString(@"No network is selected.")];
             return;
         }
         
@@ -2223,8 +2224,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             NSDebugLLog(@"gwcomp", @"[Network] showPasswordPanelForNetwork: ERROR - passwordSSIDLabel is nil!");
         } else {
             NSString *labelText = [NSString stringWithFormat:
-                                   @"Join \"%@\"",
-                                   [network ssid] ?: @"(unknown)"];
+                                   PPLocalizedString(@"Join \"%@\""),
+                                   [network ssid] ?: PPLocalizedString(@"(unknown)")];
             [passwordSSIDLabel setStringValue:labelText];
             NSDebugLLog(@"gwcomp", @"[Network] showPasswordPanelForNetwork: set label to '%@'", labelText);
         }
@@ -2255,7 +2256,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] showPasswordPanelForNetwork: EXCEPTION: %@ - %@", 
               [exception name], [exception reason]);
-        [self showErrorAlert:@"Cannot Connect to Network" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") forException:exception];
     }
 }
 
@@ -2272,7 +2273,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         
         if (!pendingNetwork) {
             NSDebugLLog(@"gwcomp", @"[Network] passwordConnect: ERROR - pendingNetwork is nil!");
-            [self showErrorAlert:@"Cannot Connect to Network" informativeText:@"No network is selected."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") informativeText:PPLocalizedString(@"No network is selected.")];
             return;
         }
         
@@ -2282,7 +2283,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             NSDebugLLog(@"gwcomp", @"[Network] passwordConnect: ERROR - passwordField is nil!");
             [pendingNetwork release];
             pendingNetwork = nil;
-            [self showErrorAlert:@"Cannot Connect to Network" informativeText:@"The password could not be read."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") informativeText:PPLocalizedString(@"The password could not be read.")];
             return;
         }
         
@@ -2293,7 +2294,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             NSDebugLLog(@"gwcomp", @"[Network] passwordConnect: ERROR - backend is nil!");
             [pendingNetwork release];
             pendingNetwork = nil;
-            [self showErrorAlert:@"Cannot Connect to Network" informativeText:@"The network management service is not available."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") informativeText:PPLocalizedString(@"The network management service is not available.")];
             return;
         }
         
@@ -2301,7 +2302,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             NSDebugLLog(@"gwcomp", @"[Network] passwordConnect: ERROR - backend not available!");
             [pendingNetwork release];
             pendingNetwork = nil;
-            [self showErrorAlert:@"Cannot Connect to Network" informativeText:@"The network management service is not available."];
+            [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") informativeText:PPLocalizedString(@"The network management service is not available.")];
             return;
         }
         
@@ -2336,7 +2337,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             [pendingNetwork release];
             pendingNetwork = nil;
         }
-        [self showErrorAlert:@"Cannot Connect to Network" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Connect to Network") forException:exception];
     }
 }
 
@@ -2438,7 +2439,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] toggleServiceActive: EXCEPTION: %@ - %@", [exception name], [exception reason]);
-        [self showErrorAlert:@"Cannot Switch Interface On or Off" forException:exception];
+        [self showErrorAlert:PPLocalizedString(@"Cannot Switch Interface On or Off") forException:exception];
     }
 }
 
@@ -2521,16 +2522,16 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     if ([interface state] == NetworkConnectionStateConnected) {
         IPConfiguration *ipv4 = [interface ipv4Config];
         if (ipv4 && [ipv4 address]) {
-            [desc appendFormat:@"IP Address: %@", [ipv4 address]];
+            [desc appendFormat:PPLocalizedString(@"IP Address: %@"), [ipv4 address]];
         }
         
         if ([interface hardwareAddress]) {
             if ([desc length] > 0) [desc appendString:@"\n"];
-            [desc appendFormat:@"Hardware Address: %@", [interface hardwareAddress]];
+            [desc appendFormat:PPLocalizedString(@"Hardware Address: %@"), [interface hardwareAddress]];
         }
     } else {
         if ([interface hardwareAddress]) {
-            [desc appendFormat:@"Hardware Address: %@", [interface hardwareAddress]];
+            [desc appendFormat:PPLocalizedString(@"Hardware Address: %@"), [interface hardwareAddress]];
         }
     }
     
@@ -2569,7 +2570,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
             if ([identifier isEqualToString:@"icon"]) {
                 return [self iconForInterfaceType:[iface type]];
             } else if ([identifier isEqualToString:@"name"]) {
-                return [iface displayName] ?: [iface name] ?: @"Unknown";
+                return [iface displayName] ?: [iface name] ?: PPLocalizedString(@"Unknown");
             }
         } else if (tableView == wlanTable) {
             if (!wlanNetworks || row < 0 || row >= (NSInteger)[wlanNetworks count]) return nil;
@@ -2582,7 +2583,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                 return [NSString stringWithFormat:@"%@", 
                         bars >= 3 ? @"●●●●" : (bars >= 2 ? @"●●●○" : (bars >= 1 ? @"●●○○" : @"●○○○"))];
             } else if ([identifier isEqualToString:@"ssid"]) {
-                return [network ssid] ?: @"Unknown";
+                return [network ssid] ?: PPLocalizedString(@"Unknown");
             } else if ([identifier isEqualToString:@"security"]) {
                 return [network securityString] ?: @"";
             } else if ([identifier isEqualToString:@"status"]) {
@@ -2746,13 +2747,13 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         
         NSString *errorDesc = [error localizedDescription];
         if (!errorDesc) {
-            errorDesc = @"An unknown error occurred";
+            errorDesc = PPLocalizedString(@"An unknown error occurred");
         }
         
         NSDebugLLog(@"gwcomp", @"[Network] handleNetworkError: showing alert for: %@", errorDesc);
         
         // Use showErrorAlert which is more defensive
-        [self showErrorAlert:@"Network Error" informativeText:errorDesc];
+        [self showErrorAlert:PPLocalizedString(@"Network Error") informativeText:errorDesc];
         
         NSDebugLLog(@"gwcomp", @"[Network] handleNetworkError: alert dismissed");
     }
@@ -2776,7 +2777,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 - (void)handleWlanEnabledChange:(NSNumber *)enabledNum
 {
     BOOL enabled = [enabledNum boolValue];
-    [wlanPowerButton setTitle:enabled ? @"Turn WLAN Off" : @"Turn WLAN On"];
+    [wlanPowerButton setTitle:enabled ? PPLocalizedString(@"Turn WLAN Off") : PPLocalizedString(@"Turn WLAN On")];
     
     if (!enabled) {
         [wlanNetworks removeAllObjects];
@@ -2830,8 +2831,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 - (void)showErrorAlert:(NSString *)message informativeText:(NSString *)info
 {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:message ? message : @"Error"];
-    [alert setInformativeText:info ? info : @"An unknown error occurred."];
+    [alert setMessageText:message ? message : PPLocalizedString(@"Error")];
+    [alert setInformativeText:info ? info : PPLocalizedString(@"An unknown error occurred.")];
     /* Critical is for what endangers data; a failed connection attempt is
        an ordinary warning. */
     [alert setAlertStyle:NSWarningAlertStyle];
@@ -2846,13 +2847,13 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 {
     [self showErrorAlert:message
          informativeText:[NSString stringWithFormat:
-                          @"The operation could not be completed: %@", [exception reason]]];
+                          PPLocalizedString(@"The operation could not be completed: %@"), [exception reason]]];
 }
 
 - (void)showWarningAlert:(NSString *)message informativeText:(NSString *)info
 {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:message ? message : @"Warning"];
+    [alert setMessageText:message ? message : PPLocalizedString(@"Warning")];
     [alert setInformativeText:info ? info : @""];
     [alert setAlertStyle:NSWarningAlertStyle];
     [alert addButtonWithTitle:@"OK"];
@@ -2863,7 +2864,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 - (void)showInfoAlert:(NSString *)message informativeText:(NSString *)info
 {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:message ? message : @"Information"];
+    [alert setMessageText:message ? message : PPLocalizedString(@"Information")];
     [alert setInformativeText:info ? info : @""];
     [alert setAlertStyle:NSInformationalAlertStyle];
     [alert addButtonWithTitle:@"OK"];
@@ -2897,12 +2898,12 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     NSDebugLLog(@"gwcomp", @"[Network] Captive portal detected, redirect to: %@", redirectURL);
 
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"Sign In to the WLAN Network"];
-    [alert setInformativeText:@"The network requires you to sign in before you can use the internet. "
-        @"Open the sign-in page in your browser?"];
+    [alert setMessageText:PPLocalizedString(@"Sign In to the WLAN Network")];
+    [alert setInformativeText:PPLocalizedString(@"The network requires you to sign in before you can use the internet. "
+        @"Open the sign-in page in your browser?")];
     [alert setAlertStyle:NSInformationalAlertStyle];
-    [alert addButtonWithTitle:@"Open in Browser"];
-    [alert addButtonWithTitle:@"Cancel"];
+    [alert addButtonWithTitle:PPLocalizedString(@"Open in Browser")];
+    [alert addButtonWithTitle:PPLocalizedString(@"Cancel")];
 
     NSInteger result = [alert runModal];
     [alert release];

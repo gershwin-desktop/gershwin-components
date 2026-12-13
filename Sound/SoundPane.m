@@ -6,6 +6,7 @@
  * Sound Preference Pane Implementation
  */
 
+#import "PaneL10n.h"
 #import "SoundPane.h"
 #import "SoundController.h"
 #import <dispatch/dispatch.h>
@@ -29,7 +30,7 @@
 }
 
 + (NSString *)compatibilityReason {
-  return @"No audio system found - requires ALSA or OSS";
+  return PPLocalizedString(@"No audio system found - requires ALSA or OSS");
 }
 
 - (id)initWithBundle:(NSBundle *)bundle

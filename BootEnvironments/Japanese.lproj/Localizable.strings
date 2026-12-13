@@ -1,0 +1,99 @@
+/* ./BootConfigController.m:127 */
+"The boot environments could not be read: %@" = "\U30D6\U30FC\U30C8\U74B0\U5883\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./BootConfigController.m:129 */
+"There are no boot environments. Click + to make one from the running system." = "\U30D6\U30FC\U30C8\U74B0\U5883\U304C\U3042\U308A\U307E\U305B\U3093\U3002\U5B9F\U884C\U4E2D\U306E\U30B7\U30B9\U30C6\U30E0\U304B\U3089\U4F5C\U6210\U3059\U308B\U306B\U306F\U3001\U201C+\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./BootConfigController.m:131 */
+"The computer starts up from the boot environment that is active on restart." = "\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306F\U3001\U518D\U8D77\U52D5\U6642\U306B\U30A2\U30AF\U30C6\U30A3\U30D6\U306A\U30D6\U30FC\U30C8\U74B0\U5883\U304B\U3089\U8D77\U52D5\U3057\U307E\U3059\U3002";
+
+/* ./BootConfigController.m:158 */
+"New Boot Environment" = "\U65B0\U898F\U30D6\U30FC\U30C8\U74B0\U5883";
+
+/* ./BootConfigController.m:159 */
+"The new boot environment starts as a copy of the system that is running now." = "\U65B0\U3057\U3044\U30D6\U30FC\U30C8\U74B0\U5883\U306F\U3001\U73FE\U5728\U5B9F\U884C\U4E2D\U306E\U30B7\U30B9\U30C6\U30E0\U306E\U30B3\U30D4\U30FC\U3068\U3057\U3066\U4F5C\U6210\U3055\U308C\U307E\U3059\U3002";
+
+/* ./BootConfigController.m:161 */
+"Create" = "\U4F5C\U6210";
+
+/* ./BootConfigController.m:163 */
+"The Boot Environment Was Not Created" = "\U30D6\U30FC\U30C8\U74B0\U5883\U306F\U4F5C\U6210\U3055\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./BootConfigController.m:173 */
+"Rename Boot Environment" = "\U30D6\U30FC\U30C8\U74B0\U5883\U306E\U540D\U524D\U3092\U5909\U66F4";
+
+/* ./BootConfigController.m:174 */
+"Enter a new name for %@." = "\U201C%@\U201D\U306E\U65B0\U3057\U3044\U540D\U524D\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./BootConfigController.m:176 */
+"Rename" = "\U540D\U524D\U3092\U5909\U66F4";
+
+/* ./BootConfigController.m:178 */
+"The Boot Environment Was Not Renamed" = "\U30D6\U30FC\U30C8\U74B0\U5883\U306E\U540D\U524D\U306F\U5909\U66F4\U3055\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./BootConfigController.m:189 */
+"Are you sure you want to delete %@?" = "\U201C%@\U201D\U3092\U524A\U9664\U3057\U3066\U3082\U3088\U308D\U3057\U3044\U3067\U3059\U304B?";
+
+/* ./BootConfigController.m:190 */
+"The boot environment and the files in it are removed. This cannot be undone." = "\U30D6\U30FC\U30C8\U74B0\U5883\U3068\U305D\U306E\U4E2D\U306E\U30D5\U30A1\U30A4\U30EB\U304C\U524A\U9664\U3055\U308C\U307E\U3059\U3002\U3053\U306E\U64CD\U4F5C\U306F\U53D6\U308A\U6D88\U305B\U307E\U305B\U3093\U3002";
+
+/* ./BootConfigController.m:191 */
+"Delete" = "\U524A\U9664";
+
+/* ./BootConfigController.m:192, ./BootConfigController.m:282 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./BootConfigController.m:194 */
+"The Boot Environment Was Not Deleted" = "\U30D6\U30FC\U30C8\U74B0\U5883\U306F\U524A\U9664\U3055\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./BootConfigController.m:202 */
+"The Boot Environment Was Not Activated" = "\U30D6\U30FC\U30C8\U74B0\U5883\U306F\U30A2\U30AF\U30C6\U30A3\U30D6\U306B\U306A\U308A\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./BootConfigController.m:212 */
+"The Boot Environment Was Not Mounted" = "\U30D6\U30FC\U30C8\U74B0\U5883\U306F\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./BootConfigController.m:220 */
+"The Boot Environment Was Not Unmounted" = "\U30D6\U30FC\U30C8\U74B0\U5883\U306F\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3055\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./BootConfigController.m:258 */
+"Name:" = "\U540D\U524D:";
+
+/* ./MainView.m:66 */
+"Rename..." = "\U540D\U524D\U3092\U5909\U66F4...";
+
+/* ./MainView.m:67 */
+"Mount" = "\U30DE\U30A6\U30F3\U30C8";
+
+/* ./MainView.m:68 */
+"Unmount" = "\U30A2\U30F3\U30DE\U30A6\U30F3\U30C8";
+
+/* ./MainView.m:69 */
+"Set Active" = "\U4F7F\U7528\U3059\U308B";
+
+/* ./MainView.m:93 */
+"Name" = "\U540D\U524D";
+
+/* ./MainView.m:94 */
+"Status" = "\U72B6\U6CC1";
+
+/* ./MainView.m:95 */
+"Mounted At" = "\U30DE\U30A6\U30F3\U30C8\U5148";
+
+/* ./MainView.m:96 */
+"Size" = "\U30B5\U30A4\U30BA";
+
+/* ./MainView.m:97 */
+"Created" = "\U4F5C\U6210\U65E5";
+
+/* ./BootEnvironmentPane.m:66 */
+"Root filesystem is not ZFS or bectl not found - boot environment management requires both" = "\U30EB\U30FC\U30C8\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U304CZFS\U3067\U306A\U3044\U304B\U3001bectl\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002\U8D77\U52D5\U74B0\U5883\U306E\U7BA1\U7406\U306B\U306F\U4E21\U65B9\U304C\U5FC5\U8981\U3067\U3059";
+
+/* ./BEBectlList.m:21 */
+"Active Now and on Restart" = "\U73FE\U5728\U3068\U518D\U8D77\U52D5\U6642\U306B\U30A2\U30AF\U30C6\U30A3\U30D6";
+
+/* ./BEBectlList.m:24 */
+"Active Now" = "\U73FE\U5728\U30A2\U30AF\U30C6\U30A3\U30D6";
+
+/* ./BEBectlList.m:27 */
+"Active on Restart" = "\U518D\U8D77\U52D5\U6642\U306B\U30A2\U30AF\U30C6\U30A3\U30D6";
+

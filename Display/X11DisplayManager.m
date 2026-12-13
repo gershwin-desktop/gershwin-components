@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "X11DisplayManager.h"
 #import "DisplayLayout.h"
 #import "DisplayArrangement.h"
@@ -261,13 +262,13 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
 {
     if (changed) *changed = NO;
     if (![self connect]) {
-        if (error) *error = [self errorWithText:@"The X display cannot be opened."];
+        if (error) *error = [self errorWithText:PPLocalizedString(@"The X display cannot be opened.")];
         return NO;
     }
     Display *dpy = (Display *)_display;
     XRRScreenResources *res = XRRGetScreenResourcesCurrent(dpy, _root);
     if (!res) {
-        if (error) *error = [self errorWithText:@"The display configuration cannot be read."];
+        if (error) *error = [self errorWithText:PPLocalizedString(@"The display configuration cannot be read.")];
         return NO;
     }
     NSDictionary *wanted = [layout DPIByOutputName];
@@ -301,7 +302,7 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
             char text[128] = "";
             XGetErrorText(dpy, firstErrorCode, text, sizeof(text));
             *error = [self errorWithText:[NSString stringWithFormat:
-                @"The X server refused the display scale (%s).", text]];
+                PPLocalizedString(@"The X server refused the display scale (%s)."), text]];
         }
         return NO;
     }
@@ -363,13 +364,13 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
 - (BOOL)setPrimaryOutputNamed:(NSString *)name error:(NSError **)error
 {
     if (![self connect]) {
-        if (error) *error = [self errorWithText:@"The X display cannot be opened."];
+        if (error) *error = [self errorWithText:PPLocalizedString(@"The X display cannot be opened.")];
         return NO;
     }
     Display *dpy = (Display *)_display;
     XRRScreenResources *res = XRRGetScreenResourcesCurrent(dpy, _root);
     if (!res) {
-        if (error) *error = [self errorWithText:@"The display configuration cannot be read."];
+        if (error) *error = [self errorWithText:PPLocalizedString(@"The display configuration cannot be read.")];
         return NO;
     }
     RROutput found = None;
@@ -381,7 +382,7 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
     XRRFreeScreenResources(res);
     if (found == None) {
         if (error) *error = [self errorWithText:
-            [NSString stringWithFormat:@"Display %@ is not connected.", name]];
+            [NSString stringWithFormat:PPLocalizedString(@"Display %@ is not connected."), name]];
         return NO;
     }
     XSync(dpy, False);
@@ -394,7 +395,7 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
     trackedDisplay = NULL;
     if (firstErrorCode != 0) {
         if (error) *error = [self errorWithText:
-            [NSString stringWithFormat:@"The X server refused to make %@ the primary display.", name]];
+            [NSString stringWithFormat:PPLocalizedString(@"The X server refused to make %@ the primary display."), name]];
         return NO;
     }
     return YES;
@@ -455,19 +456,19 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
 {
     if (touched) *touched = NO;
     if (![self connect]) {
-        if (error) *error = [self errorWithText:@"The X display cannot be opened."];
+        if (error) *error = [self errorWithText:PPLocalizedString(@"The X display cannot be opened.")];
         return NO;
     }
     Display *dpy = (Display *)_display;
     NSArray *enabled = [layout enabledOutputs];
     if ([enabled count] == 0) {
-        if (error) *error = [self errorWithText:@"At least one display must stay on."];
+        if (error) *error = [self errorWithText:PPLocalizedString(@"At least one display must stay on.")];
         return NO;
     }
 
     XRRScreenResources *res = XRRGetScreenResourcesCurrent(dpy, _root);
     if (!res) {
-        if (error) *error = [self errorWithText:@"The display configuration cannot be read."];
+        if (error) *error = [self errorWithText:PPLocalizedString(@"The display configuration cannot be read.")];
         return NO;
     }
 
@@ -498,7 +499,7 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
     NSString *problem = nil;
     for (DisplayOutput *o in enabled) {
         if ([outputIDs objectForKey:[o name]] == nil) {
-            problem = [NSString stringWithFormat:@"Display %@ is not connected.", [o name]];
+            problem = [NSString stringWithFormat:PPLocalizedString(@"Display %@ is not connected."), [o name]];
             break;
         }
     }
@@ -506,7 +507,7 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
     NSDictionary *crtcs = problem ? nil : DisplayAssignCrtcs(requests, &failed);
     if (!problem && crtcs == nil) {
         problem = [NSString stringWithFormat:
-            @"No free display controller (CRTC) can drive %@.", failed];
+            PPLocalizedString(@"No free display controller (CRTC) can drive %@."), failed];
     }
 
     NSMutableDictionary *modeIDs = [NSMutableDictionary dictionary];
@@ -516,7 +517,7 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
         DisplayMode *m = DisplaySelectMode([serverModes objectForKey:[o name]],
                                            [o modeWidth], [o modeHeight], [o modeRefresh]);
         if (m == nil) {
-            problem = [NSString stringWithFormat:@"Display %@ does not support %dx%d.",
+            problem = [NSString stringWithFormat:PPLocalizedString(@"Display %@ does not support %dx%d."),
                        [o name], [o modeWidth], [o modeHeight]];
             break;
         }
@@ -531,11 +532,11 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
         XRRGetScreenSizeRange(dpy, _root, &minW, &minH, &maxW, &maxH);
         if (plan.grow.width > maxW || plan.grow.height > maxH) {
             problem = [NSString stringWithFormat:
-                @"The arrangement needs a %.0fx%.0f screen; this X server allows at most %dx%d.",
+                PPLocalizedString(@"The arrangement needs a %.0fx%.0f screen; this X server allows at most %dx%d."),
                 plan.grow.width, plan.grow.height, maxW, maxH];
         } else if (plan.final.width < minW || plan.final.height < minH) {
             problem = [NSString stringWithFormat:
-                @"The arrangement is smaller than the minimum screen size %dx%d.", minW, minH];
+                PPLocalizedString(@"The arrangement is smaller than the minimum screen size %dx%d."), minW, minH];
         }
     }
     if (problem) {
@@ -620,15 +621,15 @@ static NSArray *modesOfOutput(XRRScreenResources *res, XRROutputInfo *oi)
             NSString *why;
             if (firstErrorCode) XGetErrorText(dpy, firstErrorCode, text, sizeof(text));
             if (firstErrorCode && firstErrorMinor == X_RRSetCrtcTransform) {
-                why = @"The graphics driver cannot scale a display: scaled sizes are "
+                why = PPLocalizedString(@"The graphics driver cannot scale a display: scaled sizes are "
                       @"not available, and displays can only mirror at a resolution "
-                      @"they all support.";
+                      @"they all support.");
             } else if (firstErrorCode) {
                 why = [NSString stringWithFormat:
-                    @"The X server refused the display configuration (%s, request %d.%d).",
+                    PPLocalizedString(@"The X server refused the display configuration (%s, request %d.%d)."),
                     text, firstErrorRequest, firstErrorMinor];
             } else {
-                why = @"The X server refused the display configuration.";
+                why = PPLocalizedString(@"The X server refused the display configuration.");
             }
             *error = [self errorWithText:why];
         }

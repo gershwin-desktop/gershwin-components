@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "ColorPrefPane.h"
 #import "DisplayManager.h"
 #import "ProfileParser.h"
@@ -29,7 +30,7 @@ static const CGFloat kColorLabelWidth = 120.0;
 
 + (NSString *)compatibilityReason
 {
-    return @"X11 RANDR extension is required for display color management";
+    return PPLocalizedString(@"X11 RANDR extension is required for display color management");
 }
 
 - (id)initWithBundle:(NSBundle *)bundle
@@ -133,7 +134,7 @@ static const CGFloat kColorLabelWidth = 120.0;
     [_mainView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
 
     CGFloat y = kColorPaneHeight - METRICS_SPACE_20 - rowH;
-    [self addLabel:@"Display:" atY:y];
+    [self addLabel:PPLocalizedString(@"Display:") atY:y];
     _displayPopup = [[NSPopUpButton alloc] initWithFrame:
         NSMakeRect(fieldX, y, right - fieldX, rowH)];
     [_displayPopup setTarget:self];
@@ -142,44 +143,44 @@ static const CGFloat kColorLabelWidth = 120.0;
     [_mainView addSubview:_displayPopup];
 
     y -= METRICS_SPACE_20 + rowH;
-    [self addLabel:@"Profile:" atY:y];
+    [self addLabel:PPLocalizedString(@"Profile:") atY:y];
     _profileNameField = [self newValueFieldAtY:y];
-    [_profileNameField setStringValue:@"None"];
+    [_profileNameField setStringValue:PPLocalizedString(@"None")];
 
     y -= METRICS_SPACE_8 + rowH;
-    _selectProfileButton = [self newButtonWithTitle:@"Choose Profile..."
+    _selectProfileButton = [self newButtonWithTitle:PPLocalizedString(@"Choose Profile...")
                                              action:@selector(selectProfile:)];
     [_selectProfileButton setFrameOrigin:NSMakePoint(fieldX, y)];
     [_selectProfileButton setAutoresizingMask:NSViewMinYMargin];
 
     y -= METRICS_SPACE_20 + rowH;
-    [self addLabel:@"Device Class:" atY:y];
+    [self addLabel:PPLocalizedString(@"Device Class:") atY:y];
     _deviceClassField = [self newValueFieldAtY:y];
 
     y -= rowH;
-    [self addLabel:@"Copyright:" atY:y];
+    [self addLabel:PPLocalizedString(@"Copyright:") atY:y];
     _copyrightField = [self newValueFieldAtY:y];
 
     y -= rowH;
     /* The video card gamma table is what actually changes the screen; a
        profile without one only describes the display. */
-    [self addLabel:@"Calibration Curve:" atY:y];
+    [self addLabel:PPLocalizedString(@"Calibration Curve:") atY:y];
     _vcgtField = [self newValueFieldAtY:y];
 
     /* Calibrate is an alternate action, so it sits at the left; Apply is the
        action the pane is about and sits rightmost, Revert to its left. */
     const CGFloat buttonY = METRICS_CONTENT_BOTTOM_MARGIN;
-    _calibrateButton = [self newButtonWithTitle:@"Calibrate..."
+    _calibrateButton = [self newButtonWithTitle:PPLocalizedString(@"Calibrate...")
                                          action:@selector(openCalibrator:)];
     [_calibrateButton setFrameOrigin:NSMakePoint(METRICS_CONTENT_SIDE_MARGIN, buttonY)];
     [_calibrateButton setAutoresizingMask:NSViewMaxYMargin];
 
-    _applyButton = [self newButtonWithTitle:@"Apply" action:@selector(applyProfile:)];
+    _applyButton = [self newButtonWithTitle:PPLocalizedString(@"Apply") action:@selector(applyProfile:)];
     [_applyButton setFrameOrigin:NSMakePoint(right - NSWidth([_applyButton frame]), buttonY)];
     [_applyButton setAutoresizingMask:NSViewMinXMargin | NSViewMaxYMargin];
     [_applyButton setEnabled:NO];
 
-    _revertButton = [self newButtonWithTitle:@"Revert" action:@selector(revertProfile:)];
+    _revertButton = [self newButtonWithTitle:PPLocalizedString(@"Revert") action:@selector(revertProfile:)];
     [_revertButton setFrameOrigin:NSMakePoint(NSMinX([_applyButton frame])
                                               - METRICS_BUTTON_HORIZ_INTERSPACE
                                               - NSWidth([_revertButton frame]), buttonY)];
@@ -223,7 +224,7 @@ static const CGFloat kColorLabelWidth = 120.0;
 
     NSArray *displays = [_displayManager listDisplays];
     if ([displays count] == 0) {
-        [_displayPopup addItemWithTitle:@"No displays found"];
+        [_displayPopup addItemWithTitle:PPLocalizedString(@"No displays found")];
         [_displayPopup setEnabled:NO];
         [_selectProfileButton setEnabled:NO];
         return;
@@ -276,7 +277,7 @@ static const CGFloat kColorLabelWidth = 120.0;
     [panel setCanChooseDirectories:NO];
     [panel setAllowsMultipleSelection:NO];
     [panel setAllowedFileTypes:@[@"icc", @"icm"]];
-    [panel setTitle:@"Choose Color Profile"];
+    [panel setTitle:PPLocalizedString(@"Choose Color Profile")];
 
     if ([panel runModal] == NSFileHandlingPanelOKButton) {
         NSURL *url = [[panel URLs] lastObject];
@@ -328,7 +329,7 @@ static const CGFloat kColorLabelWidth = 120.0;
     NSString *path = _selectedProfilePath;
 
     if (!path) {
-        [_profileNameField setStringValue:@"None"];
+        [_profileNameField setStringValue:PPLocalizedString(@"None")];
         [_deviceClassField setStringValue:@""];
         [_copyrightField setStringValue:@""];
         [_vcgtField setStringValue:@""];
@@ -337,13 +338,13 @@ static const CGFloat kColorLabelWidth = 120.0;
 
     NSDictionary *info = [_profileParser parseProfileAtPath:path];
     if (info) {
-        [_profileNameField setStringValue:[info objectForKey:@"description"] ?: @"Unknown"];
+        [_profileNameField setStringValue:[info objectForKey:@"description"] ?: PPLocalizedString(@"Unknown")];
         [_deviceClassField setStringValue:[info objectForKey:@"deviceClass"] ?: @""];
         [_copyrightField setStringValue:[info objectForKey:@"copyright"] ?: @""];
         BOOL hasVCGT = [[info objectForKey:@"hasVCGT"] boolValue];
-        [_vcgtField setStringValue:hasVCGT ? @"Yes" : @"No"];
+        [_vcgtField setStringValue:hasVCGT ? PPLocalizedString(@"Yes") : PPLocalizedString(@"No")];
     } else {
-        [_profileNameField setStringValue:@"Error reading profile"];
+        [_profileNameField setStringValue:PPLocalizedString(@"Error reading profile")];
         [_deviceClassField setStringValue:@""];
         [_copyrightField setStringValue:@""];
         [_vcgtField setStringValue:@""];

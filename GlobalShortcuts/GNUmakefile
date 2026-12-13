@@ -12,6 +12,10 @@ GlobalShortcuts_PRINCIPAL_CLASS = GlobalShortcutsPane
 PREF_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Bundles
 BUNDLE_EXTENSION = .prefPane
 
+# Localized text: English.lproj and Japanese.lproj
+GlobalShortcuts_LANGUAGES = English Japanese
+GlobalShortcuts_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
 # gmake install will install the bundle in /System/Library/Bundles/GlobalShortcuts.prefPane

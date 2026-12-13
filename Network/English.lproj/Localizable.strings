@@ -1,0 +1,321 @@
+/* ./NetworkController.m:448 */
+"Network settings need NetworkManager, which is not installed." = "Network settings need NetworkManager, which is not installed.";
+
+/* ./NetworkController.m:463 */
+"Install..." = "Install...";
+
+/* ./NetworkController.m:478, ./NetworkController.m:980, ./NetworkController.m:1083 */
+"Network" = "Network";
+
+/* ./NetworkController.m:506 */
+"No Services" = "No Services";
+
+/* ./NetworkController.m:535 */
+"Service" = "Service";
+
+/* ./NetworkController.m:537, ./NetworkController.m:561 */
+"Enable" = "Enable";
+
+/* ./NetworkController.m:544, ./NetworkController.m:570, ./NetworkController.m:1755 */
+"Disable" = "Disable";
+
+/* ./NetworkController.m:609, ./NetworkController.m:1214 */
+"TCP/IP" = "TCP/IP";
+
+/* ./NetworkController.m:681 */
+"No network services are available." = "No network services are available.";
+
+/* ./NetworkController.m:715 */
+"Configure IPv4:" = "Configure IPv4:";
+
+/* ./NetworkController.m:726 */
+"Using DHCP" = "Using DHCP";
+
+/* ./NetworkController.m:727, ./NetworkController.m:818 */
+"Manually" = "Manually";
+
+/* ./NetworkController.m:728, ./NetworkController.m:820 */
+"Off" = "Off";
+
+/* ./NetworkController.m:740 */
+"IP Address:" = "IP Address:";
+
+/* ./NetworkController.m:762 */
+"Subnet Mask:" = "Subnet Mask:";
+
+/* ./NetworkController.m:784 */
+"Router:" = "Router:";
+
+/* ./NetworkController.m:806 */
+"Configure IPv6:" = "Configure IPv6:";
+
+/* ./NetworkController.m:817 */
+"Automatically" = "Automatically";
+
+/* ./NetworkController.m:819 */
+"Link-local only" = "Link-local only";
+
+/* ./NetworkController.m:831 */
+"IPv6 Address:" = "IPv6 Address:";
+
+/* ./NetworkController.m:854 */
+"Renew DHCP Lease" = "Renew DHCP Lease";
+
+/* ./NetworkController.m:877 */
+"DNS Servers:" = "DNS Servers:";
+
+/* ./NetworkController.m:898 */
+"Search Domains:" = "Search Domains:";
+
+/* ./NetworkController.m:910 */
+"e.g., local, home" = "e.g., local, home";
+
+/* ./NetworkController.m:927, ./NetworkController.m:1648, ./NetworkController.m:1888, ./NetworkController.m:2780 */
+"Turn WLAN Off" = "Turn WLAN Off";
+
+/* ./NetworkController.m:944 */
+"Network Name:" = "Network Name:";
+
+/* ./NetworkController.m:988 */
+"Security" = "Security";
+
+/* ./NetworkController.m:1006, ./NetworkController.m:1120, ./NetworkController.m:1143 */
+"Join" = "Join";
+
+/* ./NetworkController.m:1014 */
+"Disconnect" = "Disconnect";
+
+/* ./NetworkController.m:1027 */
+"Default (Permanent)" = "Default (Permanent)";
+
+/* ./NetworkController.m:1029 */
+"Random" = "Random";
+
+/* ./NetworkController.m:1031 */
+"Stable" = "Stable";
+
+/* ./NetworkController.m:1033 */
+"Preserve" = "Preserve";
+
+/* ./NetworkController.m:1044 */
+"MAC:" = "MAC:";
+
+/* ./NetworkController.m:1064, ./NetworkController.m:1102 */
+"Password:" = "Password:";
+
+/* ./NetworkController.m:1074 */
+"Enter Password" = "Enter Password";
+
+/* ./NetworkController.m:1097 */
+"This WLAN network requires a password." = "This WLAN network requires a password.";
+
+/* ./NetworkController.m:1115 */
+"Remember this network" = "Remember this network";
+
+/* ./NetworkController.m:1119, ./NetworkController.m:1142, ./NetworkController.m:1193, ./NetworkController.m:1754, ./NetworkController.m:2906 */
+"Cancel" = "Cancel";
+
+/* ./NetworkController.m:1138, ./NetworkController.m:1160 */
+"Network name:" = "Network name:";
+
+/* ./NetworkController.m:1139, ./NetworkController.m:1169 */
+"Security:" = "Security:";
+
+/* ./NetworkController.m:1156 */
+"Join Other Network" = "Join Other Network";
+
+/* ./NetworkController.m:1173 */
+"None" = "None";
+
+/* ./NetworkController.m:1174 */
+"WPA/WPA2 Personal" = "WPA/WPA2 Personal";
+
+/* ./NetworkController.m:1175 */
+"WPA2/WPA3 Personal" = "WPA2/WPA3 Personal";
+
+/* ./NetworkController.m:1176 */
+"WPA Enterprise" = "WPA Enterprise";
+
+/* ./NetworkController.m:1194 */
+"Done" = "Done";
+
+/* ./NetworkController.m:1199 */
+"Advanced" = "Advanced";
+
+/* ./NetworkController.m:1226 */
+"Proxies" = "Proxies";
+
+/* ./NetworkController.m:1648, ./NetworkController.m:1888, ./NetworkController.m:2780 */
+"Turn WLAN On" = "Turn WLAN On";
+
+/* ./NetworkController.m:1689, ./NetworkController.m:1733, ./NetworkController.m:1811 */
+"No Service Selected" = "No Service Selected";
+
+/* ./NetworkController.m:1690 */
+"Select a network service to enable." = "Select a network service to enable.";
+
+/* ./NetworkController.m:1695, ./NetworkController.m:1725 */
+"Cannot Enable Interface" = "Cannot Enable Interface";
+
+/* ./NetworkController.m:1696, ./NetworkController.m:1740, ./NetworkController.m:1818, ./NetworkController.m:1880, ./NetworkController.m:1973, ./NetworkController.m:1980, ./NetworkController.m:2085, ./NetworkController.m:2091, ./NetworkController.m:2297, ./NetworkController.m:2305 */
+"The network management service is not available." = "The network management service is not available.";
+
+/* ./NetworkController.m:1717 */
+"Enable Failed" = "Enable Failed";
+
+/* ./NetworkController.m:1719 */
+"\"%@\" could not be enabled. Check the system log for details." = "\"%@\" could not be enabled. Check the system log for details.";
+
+/* ./NetworkController.m:1734 */
+"Select a network service to disable." = "Select a network service to disable.";
+
+/* ./NetworkController.m:1739, ./NetworkController.m:1783 */
+"Cannot Disable Interface" = "Cannot Disable Interface";
+
+/* ./NetworkController.m:1750 */
+"Disable \"%@\"?" = "Disable \"%@\"?";
+
+/* ./NetworkController.m:1751 */
+"Active connections through it will be disconnected." = "Active connections through it will be disconnected.";
+
+/* ./NetworkController.m:1774 */
+"Disable Failed" = "Disable Failed";
+
+/* ./NetworkController.m:1776 */
+"\"%@\" could not be disabled. Check the system log for details." = "\"%@\" could not be disabled. Check the system log for details.";
+
+/* ./NetworkController.m:1812 */
+"Select a network service to renew its DHCP lease." = "Select a network service to renew its DHCP lease.";
+
+/* ./NetworkController.m:1817, ./NetworkController.m:1861 */
+"Cannot Renew DHCP Lease" = "Cannot Renew DHCP Lease";
+
+/* ./NetworkController.m:1833 */
+"Renewing DHCP Lease" = "Renewing DHCP Lease";
+
+/* ./NetworkController.m:1834 */
+"The network address is being renewed. This may take a few moments." = "The network address is being renewed. This may take a few moments.";
+
+/* ./NetworkController.m:1879 */
+"Cannot Toggle WLAN" = "Cannot Toggle WLAN";
+
+/* ./NetworkController.m:1903 */
+"Cannot Switch WLAN On or Off" = "Cannot Switch WLAN On or Off";
+
+/* ./NetworkController.m:1923, ./NetworkController.m:1930, ./NetworkController.m:2032, ./NetworkController.m:2068 */
+"Cannot Join Network" = "Cannot Join Network";
+
+/* ./NetworkController.m:1923, ./NetworkController.m:1963, ./NetworkController.m:2201, ./NetworkController.m:2276 */
+"No network is selected." = "No network is selected.";
+
+/* ./NetworkController.m:1963, ./NetworkController.m:1972, ./NetworkController.m:1979, ./NetworkController.m:2004, ./NetworkController.m:2201, ./NetworkController.m:2259, ./NetworkController.m:2276, ./NetworkController.m:2286, ./NetworkController.m:2297, ./NetworkController.m:2305, ./NetworkController.m:2340 */
+"Cannot Connect to Network" = "Cannot Connect to Network";
+
+/* ./NetworkController.m:2042 */
+"Network Name Required" = "Network Name Required";
+
+/* ./NetworkController.m:2043 */
+"Enter the name of the network to join." = "Enter the name of the network to join.";
+
+/* ./NetworkController.m:2085, ./NetworkController.m:2091, ./NetworkController.m:2107 */
+"Cannot Disconnect" = "Cannot Disconnect";
+
+/* ./NetworkController.m:2227 */
+"Join \"%@\"" = "Join \"%@\"";
+
+/* ./NetworkController.m:2228 */
+"(unknown)" = "(unknown)";
+
+/* ./NetworkController.m:2286 */
+"The password could not be read." = "The password could not be read.";
+
+/* ./NetworkController.m:2442 */
+"Cannot Switch Interface On or Off" = "Cannot Switch Interface On or Off";
+
+/* ./NetworkController.m:2525 */
+"IP Address: %@" = "IP Address: %@";
+
+/* ./NetworkController.m:2530, ./NetworkController.m:2534 */
+"Hardware Address: %@" = "Hardware Address: %@";
+
+/* ./NetworkController.m:2573, ./NetworkController.m:2586 */
+"Unknown" = "Unknown";
+
+/* ./NetworkController.m:2750 */
+"An unknown error occurred" = "An unknown error occurred";
+
+/* ./NetworkController.m:2756 */
+"Network Error" = "Network Error";
+
+/* ./NetworkController.m:2834 */
+"Error" = "Error";
+
+/* ./NetworkController.m:2835 */
+"An unknown error occurred." = "An unknown error occurred.";
+
+/* ./NetworkController.m:2850 */
+"The operation could not be completed: %@" = "The operation could not be completed: %@";
+
+/* ./NetworkController.m:2856 */
+"Warning" = "Warning";
+
+/* ./NetworkController.m:2867 */
+"Information" = "Information";
+
+/* ./NetworkController.m:2901 */
+"Sign In to the WLAN Network" = "Sign In to the WLAN Network";
+
+/* ./NetworkController.m:2902 */
+"The network requires you to sign in before you can use the internet. Open the sign-in page in your browser?" = "The network requires you to sign in before you can use the internet. Open the sign-in page in your browser?";
+
+/* ./NetworkController.m:2905 */
+"Open in Browser" = "Open in Browser";
+
+/* Helper error - ./BSDBackend.m:204 */
+"No arguments provided to helper" = "No arguments provided to helper";
+
+/* Helper error - ./BSDBackend.m:214 */
+"Network helper tool not found" = "Network helper tool not found";
+
+/* Helper error - ./BSDBackend.m:224 */
+"sudo not found" = "sudo not found";
+
+/* Helper error - ./BSDBackend.m:300 */
+"Operation failed" = "Operation failed";
+
+/* Interface display name - ./BSDBackend.m:618 */
+"Ethernet (%@)" = "Ethernet (%@)";
+
+/* Interface display name - ./BSDBackend.m:622 */
+"WLAN (%@)" = "WLAN (%@)";
+
+/* Interface display name - ./BSDBackend.m:626 */
+"Bridge (%@)" = "Bridge (%@)";
+
+/* Enable error - ./BSDBackend.m:704 */
+"Failed to enable interface '%@': %@" = "Failed to enable interface '%@': %@";
+
+/* Disable error - ./BSDBackend.m:723 */
+"Failed to disable interface '%@': %@" = "Failed to disable interface '%@': %@";
+
+/* Delete error - ./BSDBackend.m:836 */
+"Failed to delete saved network '%@'" = "Failed to delete saved network '%@'";
+
+/* WLAN error - ./BSDBackend.m:1008 */
+"No wireless device found" = "No wireless device found";
+
+/* WLAN error - ./BSDBackend.m:1024 */
+"Failed to %@ WLAN: %@" = "Failed to %@ WLAN: %@";
+
+/* WLAN error - ./BSDBackend.m:1389 */
+"Cannot connect: no network specified" = "Cannot connect: no network specified";
+
+/* WLAN error - ./BSDBackend.m:1397 */
+"Cannot connect: network has no SSID" = "Cannot connect: network has no SSID";
+
+/* WLAN error - ./BSDBackend.m:1414 */
+"Failed to connect to '%@': %@" = "Failed to connect to '%@': %@";
+
+/* WLAN error - ./BSDBackend.m:1428 */
+"Failed to disconnect from wireless network" = "Failed to disconnect from wireless network";
+

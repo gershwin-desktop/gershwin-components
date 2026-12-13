@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "CPUGovernorBackend.h"
 
 /* Reused verbatim from EnergyController's platform helpers: same paths, same
@@ -104,17 +105,17 @@ static BOOL CPUGovBackendWriteSysfs(NSString *path, NSString *value)
     static NSDictionary *titles = nil;
     if (titles == nil) {
         titles = @{
-            @"performance": @"Highest",
-            @"powersave": @"Reduced",
-            @"schedutil": @"Automatic",
-            @"ondemand": @"Automatic (On Demand)",
-            @"conservative": @"Automatic (Gradual)",
-            @"userspace": @"Manual",
-            @"Maximum": @"Highest",
-            @"Performance": @"Highest",
-            @"Minimum": @"Reduced",
-            @"Power Save": @"Reduced",
-            @"Auto": @"Automatic",
+            @"performance": PPLocalizedString(@"Highest"),
+            @"powersave": PPLocalizedString(@"Reduced"),
+            @"schedutil": PPLocalizedString(@"Automatic"),
+            @"ondemand": PPLocalizedString(@"Automatic (On Demand)"),
+            @"conservative": PPLocalizedString(@"Automatic (Gradual)"),
+            @"userspace": PPLocalizedString(@"Manual"),
+            @"Maximum": PPLocalizedString(@"Highest"),
+            @"Performance": PPLocalizedString(@"Highest"),
+            @"Minimum": PPLocalizedString(@"Reduced"),
+            @"Power Save": PPLocalizedString(@"Reduced"),
+            @"Auto": PPLocalizedString(@"Automatic"),
         };
     }
     NSString *title = [titles objectForKey:governor];

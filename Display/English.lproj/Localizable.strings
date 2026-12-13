@@ -1,0 +1,117 @@
+/* ./X11DisplayManager.m:265, ./X11DisplayManager.m:367, ./X11DisplayManager.m:459 */
+"The X display cannot be opened." = "The X display cannot be opened.";
+
+/* ./X11DisplayManager.m:271, ./X11DisplayManager.m:373, ./X11DisplayManager.m:471 */
+"The display configuration cannot be read." = "The display configuration cannot be read.";
+
+/* ./X11DisplayManager.m:305 */
+"The X server refused the display scale (%s)." = "The X server refused the display scale (%s).";
+
+/* ./X11DisplayManager.m:385, ./X11DisplayManager.m:502 */
+"Display %@ is not connected." = "Display %@ is not connected.";
+
+/* ./X11DisplayManager.m:398 */
+"The X server refused to make %@ the primary display." = "The X server refused to make %@ the primary display.";
+
+/* ./X11DisplayManager.m:465 */
+"At least one display must stay on." = "At least one display must stay on.";
+
+/* ./X11DisplayManager.m:510 */
+"No free display controller (CRTC) can drive %@." = "No free display controller (CRTC) can drive %@.";
+
+/* ./X11DisplayManager.m:520 */
+"Display %@ does not support %dx%d." = "Display %@ does not support %dx%d.";
+
+/* ./X11DisplayManager.m:535 */
+"The arrangement needs a %.0fx%.0f screen; this X server allows at most %dx%d." = "The arrangement needs a %.0fx%.0f screen; this X server allows at most %dx%d.";
+
+/* ./X11DisplayManager.m:539 */
+"The arrangement is smaller than the minimum screen size %dx%d." = "The arrangement is smaller than the minimum screen size %dx%d.";
+
+/* ./X11DisplayManager.m:624 */
+"The graphics driver cannot scale a display: scaled sizes are not available, and displays can only mirror at a resolution they all support." = "The graphics driver cannot scale a display: scaled sizes are not available, and displays can only mirror at a resolution they all support.";
+
+/* ./X11DisplayManager.m:629 */
+"The X server refused the display configuration (%s, request %d.%d)." = "The X server refused the display configuration (%s, request %d.%d).";
+
+/* ./X11DisplayManager.m:632 */
+"The X server refused the display configuration." = "The X server refused the display configuration.";
+
+/* ./DisplayController.m:114 */
+"Display configuration is not available.\nThe X11 RANDR extension is required." = "Display configuration is not available.\nThe X11 RANDR extension is required.";
+
+/* ./DisplayController.m:161 */
+"Display Settings" = "Display Settings";
+
+/* ./DisplayController.m:171 */
+"Display:" = "Display:";
+
+/* ./DisplayController.m:179 */
+"Resolution:" = "Resolution:";
+
+/* ./DisplayController.m:187 */
+"Scale:" = "Scale:";
+
+/* ./DisplayController.m:205 */
+"Mirror Displays" = "Mirror Displays";
+
+/* ./DisplayController.m:485 */
+"The display settings could not be changed" = "The display settings could not be changed";
+
+/* ./DisplayController.m:506 */
+"The display arrangement could not be saved for the next login." = "The display arrangement could not be saved for the next login.";
+
+/* ./DisplayController.m:571 */
+"%@ cannot be set to %@." = "%@ cannot be set to %@.";
+
+/* ./DisplayController.m:630 */
+"Scale saved for you, but not for the login window: %@" = "Scale saved for you, but not for the login window: %@";
+
+/* ./DisplayController.m:650 */
+"Changes will take effect for newly started applications" = "Changes will take effect for newly started applications";
+
+/* ./DisplayController.m:685 */
+"Applications follow the new scale at once." = "Applications follow the new scale at once.";
+
+/* ./DisplayController.m:688 */
+"All displays use %@; running applications pick it up when restarted." = "All displays use %@; running applications pick it up when restarted.";
+
+/* ./DisplayController.m:699 */
+"%@ is not installed." = "%@ is not installed.";
+
+/* ./DisplayView.m:72 */
+" (Off)" = " (Off)";
+
+/* ./DisplayView.m:187 */
+"Display Options" = "Display Options";
+
+/* ./DisplayView.m:188 */
+"Use as Main Display" = "Use as Main Display";
+
+/* ./DisplayView.m:192 */
+"Main Display" = "Main Display";
+
+/* ./DisplayConfirmationPanel.m:59 */
+"Keep these display settings?" = "Keep these display settings?";
+
+/* ./DisplayConfirmationPanel.m:61 */
+"If the screen looks wrong, click Revert or wait, and the previous settings come back by themselves." = "If the screen looks wrong, click Revert or wait, and the previous settings come back by themselves.";
+
+/* ./DisplayConfirmationPanel.m:66 */
+"Reverting in 88 seconds." = "Reverting in 88 seconds.";
+
+/* ./DisplayConfirmationPanel.m:83 */
+"Display Settings Changed" = "Display Settings Changed";
+
+/* ./DisplayConfirmationPanel.m:110 */
+"Keep" = "Keep";
+
+/* ./DisplayConfirmationPanel.m:117 */
+"Revert" = "Revert";
+
+/* ./DisplayConfirmationPanel.m:138 */
+"Reverting in 1 second." = "Reverting in 1 second.";
+
+/* ./DisplayConfirmationPanel.m:139 */
+"Reverting in %d seconds." = "Reverting in %d seconds.";
+

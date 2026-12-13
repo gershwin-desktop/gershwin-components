@@ -21,6 +21,10 @@ Energy_PRINCIPAL_CLASS = EnergyPane
 PREF_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Bundles
 BUNDLE_EXTENSION = .prefPane
 
+# Localized text: English.lproj and Japanese.lproj
+Energy_LANGUAGES = English Japanese
+Energy_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
 .PHONY: custom-install custom-uninstall

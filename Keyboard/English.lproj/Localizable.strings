@@ -1,0 +1,66 @@
+/* ./KeyboardController.m:173 */
+"Keyboard Type" = "Keyboard Type";
+
+/* ./KeyboardController.m:184 */
+"Keyboard with Command and Option keys" = "Keyboard with Command and Option keys";
+
+/* ./KeyboardController.m:189 */
+"Type:" = "Type:";
+
+/* ./KeyboardController.m:212 */
+"Click a layout to use it. Select its checkbox to show it in the Keyboard menu." = "Click a layout to use it. Select its checkbox to show it in the Keyboard menu.";
+
+/* ./KeyboardController.m:232 */
+"Layout" = "Layout";
+
+/* ./KeyboardController.m:253 */
+"Variant" = "Variant";
+
+/* ./KeyboardController.m:270 */
+"Type here to test the keyboard layout" = "Type here to test the keyboard layout";
+
+/* ./KeyboardController.m:423 */
+"English (US)" = "English (US)";
+
+/* ./KeyboardController.m:424 */
+"English (UK)" = "English (UK)";
+
+/* ./KeyboardController.m:425 */
+"German" = "German";
+
+/* ./KeyboardController.m:426 */
+"French" = "French";
+
+/* ./KeyboardController.m:427 */
+"Spanish" = "Spanish";
+
+/* ./KeyboardController.m:428 */
+"Italian" = "Italian";
+
+/* ./KeyboardController.m:798 */
+"Skipped during refresh" = "Skipped during refresh";
+
+/* ./KeyboardController.m:826 */
+"Unable to write temporary keyboard file" = "Unable to write temporary keyboard file";
+
+/* ./KeyboardController.m:910 */
+"Keyboard Preference" = "Keyboard Preference";
+
+/* ./KeyboardController.m:967 */
+"Applying layout..." = "Applying layout...";
+
+/* ./KeyboardController.m:987 */
+"Could not set layout" = "Could not set layout";
+
+/* ./KeyboardController.m:988 */
+"Failed to apply layout (%@)" = "Failed to apply layout (%@)";
+
+/* ./KeyboardController.m:1006 */
+"Current layout: %@." = "Current layout: %@.";
+
+/* ./KeyboardController.m:1009 */
+" Saved for your account only; the layout for the whole computer is unchanged." = " Saved for your account only; the layout for the whole computer is unchanged.";
+
+/* ./KeyboardController.m:1122 */
+"Current layout: %@. Changes apply instantly." = "Current layout: %@. Changes apply instantly.";
+

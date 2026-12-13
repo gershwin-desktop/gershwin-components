@@ -9,6 +9,10 @@ StartupDisk_PRINCIPAL_CLASS = StartupDiskPane
 PREF_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Bundles
 BUNDLE_EXTENSION = .prefPane
 
+# Localized text: English.lproj and Japanese.lproj
+StartupDisk_LANGUAGES = English Japanese
+StartupDisk_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
 # The root helper is plain C and built here for the running system, so the

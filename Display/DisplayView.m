@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "DisplayView.h"
 #import "DisplayController.h"
 #import "DisplayLayout.h"
@@ -68,7 +69,7 @@
     if (output) {
         NSString *text = label ? label
                                : ([output monitorName] ? [output monitorName] : [output name]);
-        if (!on) text = [text stringByAppendingString:@" (Off)"];
+        if (!on) text = [text stringByAppendingString:PPLocalizedString(@" (Off)")];
         NSDictionary *attrs = [NSDictionary dictionaryWithObjectsAndKeys:
             [NSFont systemFontOfSize:12], NSFontAttributeName,
             [NSColor whiteColor], NSForegroundColorAttributeName, nil];
@@ -183,12 +184,12 @@
 
 - (void)rightMouseDown:(NSEvent *)theEvent
 {
-    NSMenu *contextMenu = [[NSMenu alloc] initWithTitle:@"Display Options"];
-    NSMenuItem *makePrimaryItem = [[NSMenuItem alloc] initWithTitle:@"Use as Main Display"
+    NSMenu *contextMenu = [[NSMenu alloc] initWithTitle:PPLocalizedString(@"Display Options")];
+    NSMenuItem *makePrimaryItem = [[NSMenuItem alloc] initWithTitle:PPLocalizedString(@"Use as Main Display")
                                                              action:@selector(makePrimary:)
                                                       keyEquivalent:@""];
     [makePrimaryItem setTarget:self];
-    if ([output primary]) [makePrimaryItem setTitle:@"Main Display"];
+    if ([output primary]) [makePrimaryItem setTitle:PPLocalizedString(@"Main Display")];
     [contextMenu addItem:makePrimaryItem];
     [makePrimaryItem release];
 

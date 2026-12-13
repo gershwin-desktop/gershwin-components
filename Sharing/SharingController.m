@@ -6,6 +6,7 @@
  * Sharing Controller Implementation
  */
 
+#import "PaneL10n.h"
 #import "SharingController.h"
 
 /* The two class methods of the OnDemand bundle that this file calls.  The host
@@ -509,7 +510,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         freeifaddrs(interfaces);
     }
     
-    return [addresses length] > 0 ? addresses : @"No network connection";
+    return [addresses length] > 0 ? addresses : PPLocalizedString(@"No network connection");
 }
 
 #pragma mark - Actions
@@ -520,8 +521,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     
     // Validate hostname
     if ([newHostname length] == 0) {
-        NSRunAlertPanel(@"Invalid Hostname", 
-                       @"Hostname cannot be empty.", 
+        NSRunAlertPanel(PPLocalizedString(@"Invalid Hostname"), 
+                       PPLocalizedString(@"Hostname cannot be empty."), 
                        @"OK", nil, nil);
         return;
     }
@@ -535,9 +536,9 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [newHostname hasPrefix:@"-"] || 
         [newHostname hasSuffix:@"-"] ||
         [newHostname length] > 63) {
-        NSRunAlertPanel(@"Invalid Hostname", 
-                       @"Hostname must contain only letters, numbers, and hyphens, "
-                       @"cannot start or end with a hyphen, and must be 63 characters or less.", 
+        NSRunAlertPanel(PPLocalizedString(@"Invalid Hostname"), 
+                       PPLocalizedString(@"Hostname must contain only letters, numbers, and hyphens, "
+                       @"cannot start or end with a hyphen, and must be 63 characters or less."), 
                        @"OK", nil, nil);
         return;
     }
@@ -566,8 +567,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         NSDebugLog(@"SharingController: Hostname changed to %@", newHostname);
 
     } else {
-        NSRunAlertPanel(@"Hostname Error", 
-                       @"Failed to change hostname. Check system logs for details.", 
+        NSRunAlertPanel(PPLocalizedString(@"Hostname Error"), 
+                       PPLocalizedString(@"Failed to change hostname. Check system logs for details."), 
                        @"OK", nil, nil);
     }
 }
@@ -619,7 +620,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 - (void)toggleSSH:(id)sender
 {
     BOOL shouldEnable = [sshCheckbox state] == NSOnState;
-    if (shouldEnable && ![self installPackagesForService:@"SSH" title:NSLocalizedString(@"Remote Login", @"Sharing service")]) {
+    if (shouldEnable && ![self installPackagesForService:@"SSH" title:PPLocalizedString(@"Remote Login")]) {
         [sshCheckbox setState:NSOffState];
         return;
     }
@@ -659,8 +660,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     } else {
         // Revert checkbox state
         [sshCheckbox setState:sshEnabled ? NSOnState : NSOffState];
-        NSRunAlertPanel(@"SSH Error", 
-                       @"Failed to modify SSH service. Check system logs for details.", 
+        NSRunAlertPanel(PPLocalizedString(@"SSH Error"), 
+                       PPLocalizedString(@"Failed to modify SSH service. Check system logs for details."), 
                        @"OK", nil, nil);
     }
 }
@@ -725,7 +726,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 - (void)toggleVNC:(id)sender
 {
     BOOL shouldEnable = [vncCheckbox state] == NSOnState;
-    if (shouldEnable && ![self installPackagesForService:@"VNC" title:NSLocalizedString(@"Screen Sharing", @"Sharing service")]) {
+    if (shouldEnable && ![self installPackagesForService:@"VNC" title:PPLocalizedString(@"Screen Sharing")]) {
         [vncCheckbox setState:NSOffState];
         return;
     }
@@ -765,8 +766,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     } else {
         // Revert checkbox state
         [vncCheckbox setState:vncEnabled ? NSOnState : NSOffState];
-        NSRunAlertPanel(@"VNC Error", 
-                       @"Failed to modify VNC service. Check system logs for details.", 
+        NSRunAlertPanel(PPLocalizedString(@"VNC Error"), 
+                       PPLocalizedString(@"Failed to modify VNC service. Check system logs for details."), 
                        @"OK", nil, nil);
     }
 }
@@ -795,8 +796,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                     NSDebugLog(@"SharingController: SFTP service announced via mDNS");
                 } else {
                     NSDebugLog(@"SharingController: Failed to announce SFTP service via mDNS");
-                    NSRunAlertPanel(@"SFTP Warning", 
-                                   @"SFTP service started but could not be announced on the network.", 
+                    NSRunAlertPanel(PPLocalizedString(@"SFTP Warning"), 
+                                   PPLocalizedString(@"SFTP service started but could not be announced on the network."), 
                                    @"OK", nil, nil);
                 }
             }
@@ -813,10 +814,10 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     } else {
         // Revert checkbox state
         [sftpCheckbox setState:sftpEnabled ? NSOnState : NSOffState];
-        NSRunAlertPanel(@"SFTP Error", 
-                       @"Failed to modify SFTP service.\n\n"
+        NSRunAlertPanel(PPLocalizedString(@"SFTP Error"), 
+                       PPLocalizedString(@"Failed to modify SFTP service.\n\n"
                        @"SFTP requires SSH to be installed and properly configured. "
-                       @"Please ensure OpenSSH server is installed and the SFTP subsystem is enabled in sshd_config.", 
+                       @"Please ensure OpenSSH server is installed and the SFTP subsystem is enabled in sshd_config."), 
                        @"OK", nil, nil);
     }
 }
@@ -824,7 +825,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 - (void)toggleAFP:(id)sender
 {
     BOOL shouldEnable = [afpCheckbox state] == NSOnState;
-    if (shouldEnable && ![self installPackagesForService:@"AFP" title:NSLocalizedString(@"File Sharing", @"Sharing service")]) {
+    if (shouldEnable && ![self installPackagesForService:@"AFP" title:PPLocalizedString(@"File Sharing")]) {
         [afpCheckbox setState:NSOffState];
         return;
     }
@@ -849,8 +850,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                     NSDebugLog(@"SharingController: AFP service announced via mDNS");
                 } else {
                     NSDebugLog(@"SharingController: Failed to announce AFP service via mDNS");
-                    NSRunAlertPanel(@"AFP Warning", 
-                                   @"AFP service started but could not be announced on the network.", 
+                    NSRunAlertPanel(PPLocalizedString(@"AFP Warning"), 
+                                   PPLocalizedString(@"AFP service started but could not be announced on the network."), 
                                    @"OK", nil, nil);
                 }
             }
@@ -867,14 +868,14 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     } else {
         // Revert checkbox state
         [afpCheckbox setState:afpEnabled ? NSOnState : NSOffState];
-        NSRunAlertPanel(@"AFP Error", 
-                       @"Failed to modify AFP service.\n\n"
+        NSRunAlertPanel(PPLocalizedString(@"AFP Error"), 
+                       PPLocalizedString(@"Failed to modify AFP service.\n\n"
                        @"Sharing files over AFP requires Netatalk to be installed. "
                        @"Please install Netatalk using your system's package manager:\n"
                        @"• Debian/Ubuntu: sudo apt-get install netatalk\n"
                        @"• Fedora/RHEL: sudo dnf install netatalk\n"
                        @"• FreeBSD: sudo pkg install netatalk3\n"
-                       @"• Arch: sudo pacman -S netatalk", 
+                       @"• Arch: sudo pacman -S netatalk"), 
                        @"OK", nil, nil);
     }
 }
@@ -903,8 +904,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                     NSDebugLog(@"SharingController: SMB service announced via mDNS");
                 } else {
                     NSDebugLog(@"SharingController: Failed to announce SMB service via mDNS");
-                    NSRunAlertPanel(@"SMB Warning", 
-                                   @"SMB service started but could not be announced on the network.", 
+                    NSRunAlertPanel(PPLocalizedString(@"SMB Warning"), 
+                                   PPLocalizedString(@"SMB service started but could not be announced on the network."), 
                                    @"OK", nil, nil);
                 }
             }
@@ -921,15 +922,15 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     } else {
         // Revert checkbox state
         [smbCheckbox setState:smbEnabled ? NSOnState : NSOffState];
-        NSRunAlertPanel(@"Samba Error", 
-                       @"Failed to modify Samba service.\n\n"
+        NSRunAlertPanel(PPLocalizedString(@"Samba Error"), 
+                       PPLocalizedString(@"Failed to modify Samba service.\n\n"
                        @"Samba (Windows file sharing) requires the Samba server to be installed. "
                        @"Please install Samba using your system's package manager:\n"
                        @"• Debian/Ubuntu: sudo apt-get install samba\n"
                        @"• Fedora/RHEL: sudo dnf install samba\n"
                        @"• FreeBSD: sudo pkg install samba413\n"
                        @"• Arch: sudo pacman -S samba\n\n"
-                       @"You may also need to configure Samba in /etc/samba/smb.conf", 
+                       @"You may also need to configure Samba in /etc/samba/smb.conf"), 
                        @"OK", nil, nil);
     }
 }
@@ -937,7 +938,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 - (void)toggleRDP:(id)sender
 {
     BOOL shouldEnable = [rdpCheckbox state] == NSOnState;
-    if (shouldEnable && ![self installPackagesForService:@"RDP" title:NSLocalizedString(@"Remote Desktop", @"Sharing service")]) {
+    if (shouldEnable && ![self installPackagesForService:@"RDP" title:PPLocalizedString(@"Remote Desktop")]) {
         [rdpCheckbox setState:NSOffState];
         return;
     }
@@ -959,8 +960,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                                        error:&sessionError]
             : [GSXrdpSession restoreInHome:NSHomeDirectory() error:&sessionError];
         if (!sessionOK) {
-            NSRunAlertPanel(@"Remote Desktop Warning",
-                           @"Could not set up the Gershwin session for Remote Desktop:\n%@",
+            NSRunAlertPanel(PPLocalizedString(@"Remote Desktop Warning"),
+                           PPLocalizedString(@"Could not set up the Gershwin session for Remote Desktop:\n%@"),
                            @"OK", nil, nil, [sessionError localizedDescription]);
         }
 
@@ -974,8 +975,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                     NSDebugLog(@"SharingController: Remote Desktop service announced via mDNS");
                 } else {
                     NSDebugLog(@"SharingController: Failed to announce Remote Desktop service via mDNS");
-                    NSRunAlertPanel(@"Remote Desktop Warning",
-                                   @"Remote Desktop started but could not be announced on the network.",
+                    NSRunAlertPanel(PPLocalizedString(@"Remote Desktop Warning"),
+                                   PPLocalizedString(@"Remote Desktop started but could not be announced on the network."),
                                    @"OK", nil, nil);
                 }
             }
@@ -991,14 +992,14 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         NSDebugLog(@"SharingController: Remote Desktop %@", shouldEnable ? @"started" : @"stopped");
     } else {
         [rdpCheckbox setState:rdpEnabled ? NSOnState : NSOffState];
-        NSRunAlertPanel(@"Remote Desktop Error",
-                       @"Failed to modify Remote Desktop service.\n\n"
+        NSRunAlertPanel(PPLocalizedString(@"Remote Desktop Error"),
+                       PPLocalizedString(@"Failed to modify Remote Desktop service.\n\n"
                        @"Remote Desktop requires xrdp to be installed.\n"
                        @"Please install xrdp using your system's package manager:\n"
                        @"• Debian/Ubuntu: sudo apt-get install xrdp\n"
                        @"• Fedora/RHEL: sudo dnf install xrdp\n"
                        @"• FreeBSD: sudo pkg install xrdp\n"
-                       @"• Arch: sudo pacman -S xrdp",
+                       @"• Arch: sudo pacman -S xrdp"),
                         @"OK", nil, nil);
     }
 }
@@ -1006,7 +1007,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 - (void)toggleCloud:(id)sender
 {
     BOOL shouldEnable = [cloudCheckbox state] == NSOnState;
-    if (shouldEnable && ![self installPackagesForService:@"Cloud" title:NSLocalizedString(@"Cloud Sync", @"Sharing service")]) {
+    if (shouldEnable && ![self installPackagesForService:@"Cloud" title:PPLocalizedString(@"Cloud Sync")]) {
         [cloudCheckbox setState:NSOffState];
         return;
     }
@@ -1026,8 +1027,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 - (void)startRcloneDaemon
 {
     if (![self getCloudInstalled]) {
-        NSRunAlertPanel(@"rclone not found",
-                       @"rclone is not installed. Please install rclone to use Cloud Sync.",
+        NSRunAlertPanel(PPLocalizedString(@"rclone not found"),
+                       PPLocalizedString(@"rclone is not installed. Please install rclone to use Cloud Sync."),
                        @"OK", nil, nil);
         [cloudCheckbox setState:NSOffState];
         return;
@@ -1053,8 +1054,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     }
 
     if (rclone == nil) {
-        NSRunAlertPanel(@"rclone not found",
-                       @"rclone is not in PATH.",
+        NSRunAlertPanel(PPLocalizedString(@"rclone not found"),
+                       PPLocalizedString(@"rclone is not in PATH."),
                        @"OK", nil, nil);
         [cloudCheckbox setState:NSOffState];
         return;
@@ -1130,8 +1131,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                     NSDebugLog(@"SharingController: Media Sharing service announced via mDNS");
                 } else {
                     NSDebugLog(@"SharingController: Failed to announce Media Sharing service via mDNS");
-                    NSRunAlertPanel(@"Media Sharing Warning",
-                                   @"Media Sharing started but could not be announced on the network.",
+                    NSRunAlertPanel(PPLocalizedString(@"Media Sharing Warning"),
+                                   PPLocalizedString(@"Media Sharing started but could not be announced on the network."),
                                    @"OK", nil, nil);
                 }
             }
@@ -1147,14 +1148,14 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         NSDebugLog(@"SharingController: Media Sharing %@", shouldEnable ? @"started" : @"stopped");
     } else {
         [mediaCheckbox setState:mediaEnabled ? NSOnState : NSOffState];
-        NSRunAlertPanel(@"Media Sharing Error",
-                       @"Failed to modify Media Sharing service.\n\n"
+        NSRunAlertPanel(PPLocalizedString(@"Media Sharing Error"),
+                       PPLocalizedString(@"Failed to modify Media Sharing service.\n\n"
                        @"Media Sharing requires MiniDLNA (ReadyMedia) to be installed.\n"
                        @"Please install using your system's package manager:\n"
                        @"• Debian/Ubuntu: sudo apt-get install minidlna\n"
                        @"• Fedora/RHEL: sudo dnf install minidlna\n"
                        @"• FreeBSD: sudo pkg install minidlna\n"
-                       @"• Arch: sudo pacman -S minidlna",
+                       @"• Arch: sudo pacman -S minidlna"),
                        @"OK", nil, nil);
     }
 }
@@ -1181,8 +1182,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                     NSDebugLog(@"SharingController: Web Server service announced via mDNS");
                 } else {
                     NSDebugLog(@"SharingController: Failed to announce Web Server service via mDNS");
-                    NSRunAlertPanel(@"Web Server Warning",
-                                   @"Web Server started but could not be announced on the network.",
+                    NSRunAlertPanel(PPLocalizedString(@"Web Server Warning"),
+                                   PPLocalizedString(@"Web Server started but could not be announced on the network."),
                                    @"OK", nil, nil);
                 }
             }
@@ -1198,14 +1199,14 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         NSDebugLog(@"SharingController: Web Server %@", shouldEnable ? @"started" : @"stopped");
     } else {
         [webCheckbox setState:webEnabled ? NSOnState : NSOffState];
-        NSRunAlertPanel(@"Web Server Error",
-                       @"Failed to modify Web Server service.\n\n"
+        NSRunAlertPanel(PPLocalizedString(@"Web Server Error"),
+                       PPLocalizedString(@"Failed to modify Web Server service.\n\n"
                        @"Web Server requires nginx to be installed.\n"
                        @"Please install nginx using your system's package manager:\n"
                        @"• Debian/Ubuntu: sudo apt-get install nginx\n"
                        @"• Fedora/RHEL: sudo dnf install nginx\n"
                        @"• FreeBSD: sudo pkg install nginx\n"
-                       @"• Arch: sudo pacman -S nginx",
+                       @"• Arch: sudo pacman -S nginx"),
                        @"OK", nil, nil);
     }
 }
@@ -1329,8 +1330,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [sshStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [sshStatusLabel setTextColor:naColor];
         [sshInfoLabel setStringValue:[self canInstallPackagesForService:@"SSH"]
-            ? @"It is installed when you turn this on."
-            : @"Install OpenSSH server (openssh-server) to enable Remote Login."];
+            ? PPLocalizedString(@"It is installed when you turn this on.")
+            : PPLocalizedString(@"Install OpenSSH server (openssh-server) to enable Remote Login.")];
         [sshInfoLabel setHidden:NO];
     } else {
         [sshCheckbox setEnabled:YES];
@@ -1338,10 +1339,10 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [sshCheckbox setState:sshEnabled ? NSOnState : NSOffState];
 
         if (sshEnabled) {
-            [sshStatusLabel setStringValue:@"On"];
+            [sshStatusLabel setStringValue:PPLocalizedString(@"On")];
             [sshStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            NSString *info = [NSString stringWithFormat:@"To connect: ssh user@%@", serviceAddress];
+            NSString *info = [NSString stringWithFormat:PPLocalizedString(@"To connect: ssh user@%@"), serviceAddress];
             [sshInfoLabel setStringValue:info];
             [sshInfoLabel setHidden:NO];
 
@@ -1353,7 +1354,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                 NSDebugLog(@"SharingController: Re-announced SSH service via mDNS");
             }
         } else {
-            [sshStatusLabel setStringValue:@"Off"];
+            [sshStatusLabel setStringValue:PPLocalizedString(@"Off")];
             [sshStatusLabel setTextColor:[NSColor grayColor]];
             [sshInfoLabel setHidden:YES];
 
@@ -1374,8 +1375,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [vncStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [vncStatusLabel setTextColor:naColor];
         [vncInfoLabel setStringValue:[self canInstallPackagesForService:@"VNC"]
-            ? @"It is installed when you turn this on."
-            : @"Install a VNC server (x11vnc, TigerVNC, or TightVNC) to enable Screen Sharing."];
+            ? PPLocalizedString(@"It is installed when you turn this on.")
+            : PPLocalizedString(@"Install a VNC server (x11vnc, TigerVNC, or TightVNC) to enable Screen Sharing.")];
         [vncInfoLabel setHidden:NO];
     } else {
         [vncCheckbox setEnabled:YES];
@@ -1383,10 +1384,10 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [vncCheckbox setState:vncEnabled ? NSOnState : NSOffState];
 
         if (vncEnabled) {
-            [vncStatusLabel setStringValue:@"On"];
+            [vncStatusLabel setStringValue:PPLocalizedString(@"On")];
             [vncStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            NSString *info = [NSString stringWithFormat:@"To connect: %@ (port 5900)", serviceAddress];
+            NSString *info = [NSString stringWithFormat:PPLocalizedString(@"To connect: %@ (port 5900)"), serviceAddress];
             [vncInfoLabel setStringValue:info];
             [vncInfoLabel setHidden:NO];
 
@@ -1398,7 +1399,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                 NSDebugLog(@"SharingController: Re-announced VNC service via mDNS");
             }
         } else {
-            [vncStatusLabel setStringValue:@"Off"];
+            [vncStatusLabel setStringValue:PPLocalizedString(@"Off")];
             [vncStatusLabel setTextColor:[NSColor grayColor]];
             [vncInfoLabel setHidden:YES];
 
@@ -1418,7 +1419,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [sftpCheckbox setState:NSOffState];
         [sftpStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [sftpStatusLabel setTextColor:naColor];
-        [sftpInfoLabel setStringValue:@"SFTP requires the OpenSSH server with SFTP subsystem enabled."];
+        [sftpInfoLabel setStringValue:PPLocalizedString(@"SFTP requires the OpenSSH server with SFTP subsystem enabled.")];
         [sftpInfoLabel setHidden:NO];
     } else {
         [sftpCheckbox setEnabled:YES];
@@ -1426,10 +1427,10 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [sftpCheckbox setState:sftpEnabled ? NSOnState : NSOffState];
 
         if (sftpEnabled) {
-            [sftpStatusLabel setStringValue:@"On"];
+            [sftpStatusLabel setStringValue:PPLocalizedString(@"On")];
             [sftpStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            NSString *info = [NSString stringWithFormat:@"SFTP via SSH: sftp user@%@", serviceAddress];
+            NSString *info = [NSString stringWithFormat:PPLocalizedString(@"SFTP via SSH: sftp user@%@"), serviceAddress];
             [sftpInfoLabel setStringValue:info];
             [sftpInfoLabel setHidden:NO];
 
@@ -1441,7 +1442,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                 NSDebugLog(@"SharingController: Re-announced SFTP service via mDNS");
             }
         } else {
-            [sftpStatusLabel setStringValue:@"Off"];
+            [sftpStatusLabel setStringValue:PPLocalizedString(@"Off")];
             [sftpStatusLabel setTextColor:[NSColor grayColor]];
             [sftpInfoLabel setHidden:YES];
 
@@ -1462,8 +1463,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [afpStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [afpStatusLabel setTextColor:naColor];
         [afpInfoLabel setStringValue:[self canInstallPackagesForService:@"AFP"]
-            ? @"It is installed when you turn this on."
-            : @"Install Netatalk to share files over AFP."];
+            ? PPLocalizedString(@"It is installed when you turn this on.")
+            : PPLocalizedString(@"Install Netatalk to share files over AFP.")];
         [afpInfoLabel setHidden:NO];
     } else {
         [afpCheckbox setEnabled:YES];
@@ -1471,10 +1472,10 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [afpCheckbox setState:afpEnabled ? NSOnState : NSOffState];
 
         if (afpEnabled) {
-            [afpStatusLabel setStringValue:@"On"];
+            [afpStatusLabel setStringValue:PPLocalizedString(@"On")];
             [afpStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            NSString *info = [NSString stringWithFormat:@"AFP available at: afp://%@ (port 548)", serviceAddress];
+            NSString *info = [NSString stringWithFormat:PPLocalizedString(@"AFP available at: afp://%@ (port 548)"), serviceAddress];
             [afpInfoLabel setStringValue:info];
             [afpInfoLabel setHidden:NO];
 
@@ -1486,7 +1487,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                 NSDebugLog(@"SharingController: Re-announced AFP service via mDNS");
             }
         } else {
-            [afpStatusLabel setStringValue:@"Off"];
+            [afpStatusLabel setStringValue:PPLocalizedString(@"Off")];
             [afpStatusLabel setTextColor:[NSColor grayColor]];
             [afpInfoLabel setHidden:YES];
 
@@ -1506,7 +1507,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [smbCheckbox setState:NSOffState];
         [smbStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [smbStatusLabel setTextColor:naColor];
-        [smbInfoLabel setStringValue:@"Install Samba to share files over SMB."];
+        [smbInfoLabel setStringValue:PPLocalizedString(@"Install Samba to share files over SMB.")];
         [smbInfoLabel setHidden:NO];
     } else {
         [smbCheckbox setEnabled:YES];
@@ -1514,10 +1515,10 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [smbCheckbox setState:smbEnabled ? NSOnState : NSOffState];
 
         if (smbEnabled) {
-            [smbStatusLabel setStringValue:@"On"];
+            [smbStatusLabel setStringValue:PPLocalizedString(@"On")];
             [smbStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            NSString *info = [NSString stringWithFormat:@"SMB available at: smb://%@", serviceAddress];
+            NSString *info = [NSString stringWithFormat:PPLocalizedString(@"SMB available at: smb://%@"), serviceAddress];
             [smbInfoLabel setStringValue:info];
             [smbInfoLabel setHidden:NO];
 
@@ -1529,7 +1530,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                 NSDebugLog(@"SharingController: Re-announced SMB service via mDNS");
             }
         } else {
-            [smbStatusLabel setStringValue:@"Off"];
+            [smbStatusLabel setStringValue:PPLocalizedString(@"Off")];
             [smbStatusLabel setTextColor:[NSColor grayColor]];
             [smbInfoLabel setHidden:YES];
 
@@ -1549,7 +1550,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [webCheckbox setState:NSOffState];
         [webStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [webStatusLabel setTextColor:naColor];
-        [webInfoLabel setStringValue:@"Install nginx to enable Web Server."];
+        [webInfoLabel setStringValue:PPLocalizedString(@"Install nginx to enable Web Server.")];
         [webInfoLabel setHidden:NO];
     } else {
         [webCheckbox setEnabled:YES];
@@ -1557,10 +1558,10 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [webCheckbox setState:webEnabled ? NSOnState : NSOffState];
 
         if (webEnabled) {
-            [webStatusLabel setStringValue:@"On"];
+            [webStatusLabel setStringValue:PPLocalizedString(@"On")];
             [webStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            NSString *info = [NSString stringWithFormat:@"Web Server available at: http://%@", serviceAddress];
+            NSString *info = [NSString stringWithFormat:PPLocalizedString(@"Web Server available at: http://%@"), serviceAddress];
             [webInfoLabel setStringValue:info];
             [webInfoLabel setHidden:NO];
 
@@ -1572,7 +1573,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                 NSDebugLog(@"SharingController: Re-announced Web Server service via mDNS");
             }
         } else {
-            [webStatusLabel setStringValue:@"Off"];
+            [webStatusLabel setStringValue:PPLocalizedString(@"Off")];
             [webStatusLabel setTextColor:[NSColor grayColor]];
             [webInfoLabel setHidden:YES];
 
@@ -1592,7 +1593,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [mediaCheckbox setState:NSOffState];
         [mediaStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [mediaStatusLabel setTextColor:naColor];
-        [mediaInfoLabel setStringValue:@"Install MiniDLNA (ReadyMedia) to enable Media Sharing."];
+        [mediaInfoLabel setStringValue:PPLocalizedString(@"Install MiniDLNA (ReadyMedia) to enable Media Sharing.")];
         [mediaInfoLabel setHidden:NO];
     } else {
         [mediaCheckbox setEnabled:YES];
@@ -1600,10 +1601,10 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [mediaCheckbox setState:mediaEnabled ? NSOnState : NSOffState];
 
         if (mediaEnabled) {
-            [mediaStatusLabel setStringValue:@"On"];
+            [mediaStatusLabel setStringValue:PPLocalizedString(@"On")];
             [mediaStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            NSString *info = [NSString stringWithFormat:@"Media Sharing available at: http://%@:8200", serviceAddress];
+            NSString *info = [NSString stringWithFormat:PPLocalizedString(@"Media Sharing available at: http://%@:8200"), serviceAddress];
             [mediaInfoLabel setStringValue:info];
             [mediaInfoLabel setHidden:NO];
 
@@ -1615,7 +1616,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                 NSDebugLog(@"SharingController: Re-announced Media Sharing service via mDNS");
             }
         } else {
-            [mediaStatusLabel setStringValue:@"Off"];
+            [mediaStatusLabel setStringValue:PPLocalizedString(@"Off")];
             [mediaStatusLabel setTextColor:[NSColor grayColor]];
             [mediaInfoLabel setHidden:YES];
 
@@ -1636,8 +1637,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [rdpStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [rdpStatusLabel setTextColor:naColor];
         [rdpInfoLabel setStringValue:[self canInstallPackagesForService:@"RDP"]
-            ? @"It is installed when you turn this on."
-            : @"Install xrdp to enable Remote Desktop."];
+            ? PPLocalizedString(@"It is installed when you turn this on.")
+            : PPLocalizedString(@"Install xrdp to enable Remote Desktop.")];
         [rdpInfoLabel setHidden:NO];
     } else {
         [rdpCheckbox setEnabled:YES];
@@ -1645,12 +1646,12 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [rdpCheckbox setState:rdpEnabled ? NSOnState : NSOffState];
 
         if (rdpEnabled) {
-            [rdpStatusLabel setStringValue:@"On"];
+            [rdpStatusLabel setStringValue:PPLocalizedString(@"On")];
             [rdpStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            NSString *info = [NSString stringWithFormat:@"Remote Desktop available at: %@:3389", serviceAddress];
+            NSString *info = [NSString stringWithFormat:PPLocalizedString(@"Remote Desktop available at: %@:3389"), serviceAddress];
             if (![GSXrdpSession isConfiguredInHome:NSHomeDirectory()]) {
-                info = [info stringByAppendingString:@" (Gershwin session not set up)"];
+                info = [info stringByAppendingString:PPLocalizedString(@" (Gershwin session not set up)")];
             }
             [rdpInfoLabel setStringValue:info];
             [rdpInfoLabel setHidden:NO];
@@ -1663,7 +1664,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
                 NSDebugLog(@"SharingController: Re-announced Remote Desktop service via mDNS");
             }
         } else {
-            [rdpStatusLabel setStringValue:@"Off"];
+            [rdpStatusLabel setStringValue:PPLocalizedString(@"Off")];
             [rdpStatusLabel setTextColor:[NSColor grayColor]];
             [rdpInfoLabel setHidden:YES];
 
@@ -1684,8 +1685,8 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [cloudStatusLabel setStringValue:SharingLocalized(@"Not Installed")];
         [cloudStatusLabel setTextColor:naColor];
         [cloudInfoLabel setStringValue:[self canInstallPackagesForService:@"Cloud"]
-            ? @"It is installed when you turn this on."
-            : @"Install rclone to enable Cloud Sync."];
+            ? PPLocalizedString(@"It is installed when you turn this on.")
+            : PPLocalizedString(@"Install rclone to enable Cloud Sync.")];
         [cloudInfoLabel setHidden:NO];
     } else {
         [cloudCheckbox setEnabled:YES];
@@ -1693,14 +1694,14 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         [cloudCheckbox setState:cloudEnabled ? NSOnState : NSOffState];
 
         if (cloudEnabled) {
-            [cloudStatusLabel setStringValue:@"On"];
+            [cloudStatusLabel setStringValue:PPLocalizedString(@"On")];
             [cloudStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            NSString *info = [NSString stringWithFormat:@"Cloud Sync running at http://localhost:5572"];
+            NSString *info = [NSString stringWithFormat:PPLocalizedString(@"Cloud Sync running at http://localhost:5572")];
             [cloudInfoLabel setStringValue:info];
             [cloudInfoLabel setHidden:NO];
         } else {
-            [cloudStatusLabel setStringValue:@"Off"];
+            [cloudStatusLabel setStringValue:PPLocalizedString(@"Off")];
             [cloudStatusLabel setTextColor:[NSColor grayColor]];
             [cloudInfoLabel setHidden:YES];
         }
@@ -1752,7 +1753,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     [mainView addSubview:hostnameField];
     
     applyHostnameButton = [[NSButton alloc] initWithFrame:NSMakeRect(fieldLeft + fieldWidth + METRICS_SPACE_12, yPos - METRICS_BUTTON_HEIGHT, buttonWidth, METRICS_BUTTON_HEIGHT)];
-    [applyHostnameButton setTitle:@"Apply"];
+    [applyHostnameButton setTitle:PPLocalizedString(@"Apply")];
     [applyHostnameButton setTarget:self];
     [applyHostnameButton setAction:@selector(applyHostname:)];
     [applyHostnameButton setBezelStyle:NSRoundedBezelStyle];
@@ -1857,16 +1858,16 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     
     // Tab 1: File Sharing (SFTP, AFP, SMB)
     NSTabViewItem *fileTab = [[NSTabViewItem alloc] initWithIdentifier:@"file"];
-    [fileTab setLabel:@"File Sharing"];
+    [fileTab setLabel:PPLocalizedString(@"File Sharing")];
     {
         NSView *tv = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, tabContentH)];
         CGFloat ty = tabContentH - kTabContentTop;
         ty = addService(tv, ty, &sftpCheckbox, &sftpStatusLabel, &sftpInfoLabel,
-                        @"File Transfer (SFTP)", @"Off", @selector(toggleSFTP:), YES);
+                        PPLocalizedString(@"File Transfer (SFTP)"), PPLocalizedString(@"Off"), @selector(toggleSFTP:), YES);
         ty = addService(tv, ty, &afpCheckbox, &afpStatusLabel, &afpInfoLabel,
-                        @"AFP File Sharing", @"Off", @selector(toggleAFP:), YES);
+                        PPLocalizedString(@"AFP File Sharing"), PPLocalizedString(@"Off"), @selector(toggleAFP:), YES);
         addService(tv, ty, &smbCheckbox, &smbStatusLabel, &smbInfoLabel,
-                   @"Windows File Sharing (SMB)", @"Off", @selector(toggleSMB:), YES);
+                   PPLocalizedString(@"Windows File Sharing (SMB)"), PPLocalizedString(@"Off"), @selector(toggleSMB:), YES);
         [fileTab setView:tv];
         [tv release];
     }
@@ -1875,18 +1876,18 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     
     // Tab 2: Remote Access (SSH, VNC, RDP)
     NSTabViewItem *remoteTab = [[NSTabViewItem alloc] initWithIdentifier:@"remote"];
-    [remoteTab setLabel:@"Remote Access"];
+    [remoteTab setLabel:PPLocalizedString(@"Remote Access")];
     {
         NSView *tv = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, tabContentH)];
         CGFloat ty = tabContentH - kTabContentTop;
         ty = addService(tv, ty, &sshCheckbox, &sshStatusLabel, &sshInfoLabel,
-                        @"Remote Login (SSH)", @"Off", @selector(toggleSSH:), YES);
+                        PPLocalizedString(@"Remote Login (SSH)"), PPLocalizedString(@"Off"), @selector(toggleSSH:), YES);
         ty = addService(tv, ty, &x11Checkbox, &x11StatusLabel, &x11InfoLabel,
                         SharingLocalized(@"X11 Forwarding over SSH"), SharingLocalized(@"Off"), @selector(toggleX11:), YES);
         ty = addService(tv, ty, &vncCheckbox, &vncStatusLabel, &vncInfoLabel,
-                        @"Screen Sharing (VNC)", @"Off", @selector(toggleVNC:), YES);
+                        PPLocalizedString(@"Screen Sharing (VNC)"), PPLocalizedString(@"Off"), @selector(toggleVNC:), YES);
         addService(tv, ty, &rdpCheckbox, &rdpStatusLabel, &rdpInfoLabel,
-                   @"Remote Desktop (RDP)", @"Off", @selector(toggleRDP:), YES);
+                   PPLocalizedString(@"Remote Desktop (RDP)"), PPLocalizedString(@"Off"), @selector(toggleRDP:), YES);
         [remoteTab setView:tv];
         [tv release];
     }
@@ -1895,14 +1896,14 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     
     // Tab 3: Servers (Web, Media)
     NSTabViewItem *webTab = [[NSTabViewItem alloc] initWithIdentifier:@"web"];
-    [webTab setLabel:@"Servers"];
+    [webTab setLabel:PPLocalizedString(@"Servers")];
     {
         NSView *tv = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, tabContentH)];
         CGFloat ty = tabContentH - kTabContentTop;
         ty = addService(tv, ty, &webCheckbox, &webStatusLabel, &webInfoLabel,
-                        @"Web Server (nginx)", @"Off", @selector(toggleWeb:), YES);
+                        PPLocalizedString(@"Web Server (nginx)"), PPLocalizedString(@"Off"), @selector(toggleWeb:), YES);
         addService(tv, ty, &mediaCheckbox, &mediaStatusLabel, &mediaInfoLabel,
-                   @"Media Sharing (MiniDLNA)", @"Off", @selector(toggleMedia:), YES);
+                   PPLocalizedString(@"Media Sharing (MiniDLNA)"), PPLocalizedString(@"Off"), @selector(toggleMedia:), YES);
         [webTab setView:tv];
         [tv release];
     }
@@ -1911,12 +1912,12 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 
     // Tab 4: Cloud (Cloud Sync via rclone)
     NSTabViewItem *cloudTab = [[NSTabViewItem alloc] initWithIdentifier:@"cloud"];
-    [cloudTab setLabel:@"Cloud"];
+    [cloudTab setLabel:PPLocalizedString(@"Cloud")];
     {
         NSView *tv = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, tabContentH)];
         CGFloat ty = tabContentH - kTabContentTop;
         addService(tv, ty, &cloudCheckbox, &cloudStatusLabel, &cloudInfoLabel,
-                   @"Cloud Sync (rclone)", @"Off", @selector(toggleCloud:), YES);
+                   PPLocalizedString(@"Cloud Sync (rclone)"), PPLocalizedString(@"Off"), @selector(toggleCloud:), YES);
         [cloudTab setView:tv];
         [tv release];
     }

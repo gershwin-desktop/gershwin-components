@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "DisplayLayout.h"
 #import "DisplayArrangement.h"
 

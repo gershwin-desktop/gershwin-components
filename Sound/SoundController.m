@@ -6,6 +6,7 @@
  * Sound Controller Implementation
  */
 
+#import "PaneL10n.h"
 #import "SoundController.h"
 #import "SoundBackendFactory.h"
 #import "AppearanceMetrics.h"
@@ -159,21 +160,21 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     
     // Create Output tab
     NSTabViewItem *outputTab = [[NSTabViewItem alloc] initWithIdentifier:@"output"];
-    [outputTab setLabel:@"Output"];
+    [outputTab setLabel:PPLocalizedString(@"Output")];
     [self createOutputTab:outputTab];
     [mainTabView addTabViewItem:outputTab];
     [outputTab release];
     
     // Create Input tab
     NSTabViewItem *inputTab = [[NSTabViewItem alloc] initWithIdentifier:@"input"];
-    [inputTab setLabel:@"Input"];
+    [inputTab setLabel:PPLocalizedString(@"Input")];
     [self createInputTab:inputTab];
     [mainTabView addTabViewItem:inputTab];
     [inputTab release];
     
     // Create Sound Effects tab
     NSTabViewItem *effectsTab = [[NSTabViewItem alloc] initWithIdentifier:@"effects"];
-    [effectsTab setLabel:@"Sound Effects"];
+    [effectsTab setLabel:PPLocalizedString(@"Sound Effects")];
     [self createSoundEffectsTab:effectsTab];
     [mainTabView addTabViewItem:effectsTab];
     [effectsTab release];
@@ -216,7 +217,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     // "Select an alert sound:" label
     NSTextField *alertLabel = [[NSTextField alloc] initWithFrame:
                                NSMakeRect(kMargin, yPos - kLabelHeight, 200, kLabelHeight)];
-    [alertLabel setStringValue:@"Select an alert sound:"];
+    [alertLabel setStringValue:PPLocalizedString(@"Select an alert sound:")];
     [alertLabel setBezeled:NO];
     [alertLabel setEditable:NO];
     [alertLabel setSelectable:NO];
@@ -269,7 +270,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     // Alert volume label
     alertVolumeLabel = [[NSTextField alloc] initWithFrame:
                         NSMakeRect(rightX, rightY - kLabelHeight, rightWidth, kLabelHeight)];
-    [alertVolumeLabel setStringValue:@"Alert volume:"];
+    [alertVolumeLabel setStringValue:PPLocalizedString(@"Alert volume:")];
     [alertVolumeLabel setBezeled:NO];
     [alertVolumeLabel setEditable:NO];
     [alertVolumeLabel setSelectable:NO];
@@ -303,7 +304,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     // Output volume label and slider at bottom
     NSTextField *outputVolLabel = [[NSTextField alloc] initWithFrame:
                                    NSMakeRect(kMargin, yPos - kLabelHeight, 120, kLabelHeight)];
-    [outputVolLabel setStringValue:@"Output volume:"];
+    [outputVolLabel setStringValue:PPLocalizedString(@"Output volume:")];
     [outputVolLabel setBezeled:NO];
     [outputVolLabel setEditable:NO];
     [outputVolLabel setSelectable:NO];
@@ -330,7 +331,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
                                   NSMakeRect(contentWidth - kMargin - 60, 
                                             yPos - kCheckboxHeight, 60, kCheckboxHeight)];
     [mainMuteCheckbox setButtonType:NSSwitchButton];
-    [mainMuteCheckbox setTitle:@"Mute"];
+    [mainMuteCheckbox setTitle:PPLocalizedString(@"Mute")];
     [mainMuteCheckbox setEnabled:NO];
     [mainMuteCheckbox setTarget:self];
     [mainMuteCheckbox setAction:@selector(outputMuteChanged:)];
@@ -345,7 +346,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
                              NSMakeRect(kMargin, yPos - kCheckboxHeight, 
                                        contentWidth - 2 * kMargin, kCheckboxHeight)];
     [playUIEffectsCheckbox setButtonType:NSSwitchButton];
-    [playUIEffectsCheckbox setTitle:@"Play user interface sound effects"];
+    [playUIEffectsCheckbox setTitle:PPLocalizedString(@"Play user interface sound effects")];
     [playUIEffectsCheckbox setEnabled:NO];
     [playUIEffectsCheckbox setTarget:self];
     [playUIEffectsCheckbox setAction:@selector(playUIEffectsChanged:)];
@@ -357,7 +358,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
                                   NSMakeRect(kMargin, yPos - kCheckboxHeight, 
                                             contentWidth - 2 * kMargin, kCheckboxHeight)];
     [playVolumeFeedbackCheckbox setButtonType:NSSwitchButton];
-    [playVolumeFeedbackCheckbox setTitle:@"Play feedback when volume is changed"];
+    [playVolumeFeedbackCheckbox setTitle:PPLocalizedString(@"Play feedback when volume is changed")];
     [playVolumeFeedbackCheckbox setEnabled:NO];
     [playVolumeFeedbackCheckbox setTarget:self];
     [playVolumeFeedbackCheckbox setAction:@selector(playVolumeFeedbackChanged:)];
@@ -377,7 +378,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     NSTextField *selectLabel = [[NSTextField alloc] initWithFrame:
                                 NSMakeRect(kMargin, yPos - kLabelHeight, 
                                           contentWidth - 2 * kMargin, kLabelHeight)];
-    [selectLabel setStringValue:@"Select a device for sound output:"];
+    [selectLabel setStringValue:PPLocalizedString(@"Select a device for sound output:")];
     [selectLabel setBezeled:NO];
     [selectLabel setEditable:NO];
     [selectLabel setSelectable:NO];
@@ -413,7 +414,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     NSTableColumn *nameColumn = [[NSTableColumn alloc] initWithIdentifier:@"name"];
     [nameColumn setWidth:250];
     [nameColumn setEditable:NO];
-    [[nameColumn headerCell] setStringValue:@"Name"];
+    [[nameColumn headerCell] setStringValue:PPLocalizedString(@"Name")];
     [outputDevicesTable addTableColumn:nameColumn];
     [nameColumn release];
     
@@ -421,7 +422,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     NSTableColumn *typeColumn = [[NSTableColumn alloc] initWithIdentifier:@"type"];
     [typeColumn setWidth:150];
     [typeColumn setEditable:NO];
-    [[typeColumn headerCell] setStringValue:@"Type"];
+    [[typeColumn headerCell] setStringValue:PPLocalizedString(@"Type")];
     [outputDevicesTable addTableColumn:typeColumn];
     [typeColumn release];
     
@@ -432,8 +433,8 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     noOutputDevicesLabel = [[NSTextField alloc] initWithFrame:
                             NSMakeRect(kMargin + 10, yPos - tableHeight/2 - 10, 
                                       contentWidth - 2 * kMargin - 20, 40)];
-    [noOutputDevicesLabel setStringValue:@"No output devices found.\n"
-                                          @"Please check your audio hardware."];
+    [noOutputDevicesLabel setStringValue:PPLocalizedString(@"No output devices found.\n"
+                                          @"Please check your audio hardware.")];
     [noOutputDevicesLabel setBezeled:NO];
     [noOutputDevicesLabel setEditable:NO];
     [noOutputDevicesLabel setSelectable:NO];
@@ -460,7 +461,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     outputDeviceSettingsLabel = [[NSTextField alloc] initWithFrame:
                                  NSMakeRect(kMargin, yPos - kLabelHeight, 
                                            contentWidth - 2 * kMargin, kLabelHeight)];
-    [outputDeviceSettingsLabel setStringValue:@"Settings for the selected device:"];
+    [outputDeviceSettingsLabel setStringValue:PPLocalizedString(@"Settings for the selected device:")];
     [outputDeviceSettingsLabel setBezeled:NO];
     [outputDeviceSettingsLabel setEditable:NO];
     [outputDeviceSettingsLabel setSelectable:NO];
@@ -475,7 +476,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     // Balance label
     outputBalanceLabel = [[NSTextField alloc] initWithFrame:
                           NSMakeRect(kMargin, yPos - kLabelHeight, 100, kLabelHeight)];
-    [outputBalanceLabel setStringValue:@"Balance:"];
+    [outputBalanceLabel setStringValue:PPLocalizedString(@"Balance:")];
     [outputBalanceLabel setBezeled:NO];
     [outputBalanceLabel setEditable:NO];
     [outputBalanceLabel setSelectable:NO];
@@ -528,7 +529,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     // Output volume
     outputVolumeLabel = [[NSTextField alloc] initWithFrame:
                          NSMakeRect(kMargin, yPos - kLabelHeight, 100, kLabelHeight)];
-    [outputVolumeLabel setStringValue:@"Output volume:"];
+    [outputVolumeLabel setStringValue:PPLocalizedString(@"Output volume:")];
     [outputVolumeLabel setBezeled:NO];
     [outputVolumeLabel setEditable:NO];
     [outputVolumeLabel setSelectable:NO];
@@ -554,7 +555,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
                           NSMakeRect(contentWidth - kMargin - 60, 
                                     yPos - kCheckboxHeight, 60, kCheckboxHeight)];
     [outputMuteCheckbox setButtonType:NSSwitchButton];
-    [outputMuteCheckbox setTitle:@"Mute"];
+    [outputMuteCheckbox setTitle:PPLocalizedString(@"Mute")];
     [outputMuteCheckbox setEnabled:NO];
     [outputMuteCheckbox setTarget:self];
     [outputMuteCheckbox setAction:@selector(outputMuteChanged:)];
@@ -613,11 +614,11 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     jackUseCheckbox = [[NSButton alloc] initWithFrame:
                        NSMakeRect(0, y, 90, kJackRowHeight)];
     [jackUseCheckbox setButtonType:NSSwitchButton];
-    [jackUseCheckbox setTitle:@"Use JACK"];
+    [jackUseCheckbox setTitle:PPLocalizedString(@"Use JACK")];
     [jackUseCheckbox setFont:METRICS_FONT_SYSTEM_REGULAR_13];
-    [jackUseCheckbox setToolTip:@"JACK is a professional audio server for "
+    [jackUseCheckbox setToolTip:PPLocalizedString(@"JACK is a professional audio server for "
         @"music production. It lets applications exchange sound with very "
-        @"little delay, at the price of more work for the computer."];
+        @"little delay, at the price of more work for the computer.")];
     [jackUseCheckbox setTarget:self];
     [jackUseCheckbox setAction:@selector(jackUseChanged:)];
     [jackUseCheckbox setAutoresizingMask:NSViewMinYMargin];
@@ -626,13 +627,13 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
 
     // The popups share the checkbox row: with the device choice gone there
     // is nothing else to put on it, and the box stays two rows high
-    jackBufferLabel = jackLabel(@"Buffer size:",
+    jackBufferLabel = jackLabel(PPLocalizedString(@"Buffer size:"),
         NSMakeRect(106, y + 2, 70, kLabelHeight), NSLeftTextAlignment);
     [content addSubview:jackBufferLabel];
     jackBufferPopup = jackPopup(NSMakeRect(178, y, 170, kJackRowHeight),
                                 self, @selector(jackBufferChanged:));
     [content addSubview:jackBufferPopup];
-    jackRateLabel = jackLabel(@"Sample rate:",
+    jackRateLabel = jackLabel(PPLocalizedString(@"Sample rate:"),
         NSMakeRect(364, y + 2, 76, kLabelHeight), NSLeftTextAlignment);
     [content addSubview:jackRateLabel];
     jackRatePopup = jackPopup(NSMakeRect(442, y, 110, kJackRowHeight),
@@ -737,7 +738,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     [jackStatusLabel setStringValue:text];
     [jackStatusLabel setToolTip:adopted ? [SoundJackSettingsModel adoptedHint] : text];
     [jackRatePopup setToolTip:adopted ? [SoundJackSettingsModel adoptedHint] : nil];
-    [jackBufferPopup setToolTip:adopted ? @"The buffer size of the JACK server that is already running is changed live." : nil];
+    [jackBufferPopup setToolTip:adopted ? PPLocalizedString(@"The buffer size of the JACK server that is already running is changed live.") : nil];
 
     isUpdatingUI = wasUpdating;
     [self layoutOutputRegion];
@@ -814,7 +815,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     if (![SoundJackSettingsModel writeSettings:settings
                                         atPath:[JackSupport defaultSettingsPath]
                                          error:&problem]) {
-        [self showErrorAlert:@"The JACK setting could not be saved" informativeText:problem];
+        [self showErrorAlert:PPLocalizedString(@"The JACK setting could not be saved") informativeText:problem];
     }
 }
 
@@ -855,7 +856,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     NSTextField *selectLabel = [[NSTextField alloc] initWithFrame:
                                 NSMakeRect(kMargin, yPos - kLabelHeight, 
                                           contentWidth - 2 * kMargin, kLabelHeight)];
-    [selectLabel setStringValue:@"Select a device for sound input:"];
+    [selectLabel setStringValue:PPLocalizedString(@"Select a device for sound input:")];
     [selectLabel setBezeled:NO];
     [selectLabel setEditable:NO];
     [selectLabel setSelectable:NO];
@@ -891,7 +892,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     NSTableColumn *nameColumn = [[NSTableColumn alloc] initWithIdentifier:@"name"];
     [nameColumn setWidth:250];
     [nameColumn setEditable:NO];
-    [[nameColumn headerCell] setStringValue:@"Name"];
+    [[nameColumn headerCell] setStringValue:PPLocalizedString(@"Name")];
     [inputDevicesTable addTableColumn:nameColumn];
     [nameColumn release];
     
@@ -899,7 +900,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     NSTableColumn *typeColumn = [[NSTableColumn alloc] initWithIdentifier:@"type"];
     [typeColumn setWidth:150];
     [typeColumn setEditable:NO];
-    [[typeColumn headerCell] setStringValue:@"Type"];
+    [[typeColumn headerCell] setStringValue:PPLocalizedString(@"Type")];
     [inputDevicesTable addTableColumn:typeColumn];
     [typeColumn release];
     
@@ -910,8 +911,8 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     noInputDevicesLabel = [[NSTextField alloc] initWithFrame:
                            NSMakeRect(kMargin + 10, yPos - tableHeight/2 - 10, 
                                      contentWidth - 2 * kMargin - 20, 40)];
-    [noInputDevicesLabel setStringValue:@"No input devices found.\n"
-                                         @"Please check your audio hardware."];
+    [noInputDevicesLabel setStringValue:PPLocalizedString(@"No input devices found.\n"
+                                         @"Please check your audio hardware.")];
     [noInputDevicesLabel setBezeled:NO];
     [noInputDevicesLabel setEditable:NO];
     [noInputDevicesLabel setSelectable:NO];
@@ -928,7 +929,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     inputDeviceSettingsLabel = [[NSTextField alloc] initWithFrame:
                                 NSMakeRect(kMargin, yPos - kLabelHeight, 
                                           contentWidth - 2 * kMargin, kLabelHeight)];
-    [inputDeviceSettingsLabel setStringValue:@"Settings for the selected device:"];
+    [inputDeviceSettingsLabel setStringValue:PPLocalizedString(@"Settings for the selected device:")];
     [inputDeviceSettingsLabel setBezeled:NO];
     [inputDeviceSettingsLabel setEditable:NO];
     [inputDeviceSettingsLabel setSelectable:NO];
@@ -943,7 +944,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     // Input volume
     inputVolumeLabel = [[NSTextField alloc] initWithFrame:
                         NSMakeRect(kMargin, yPos - kLabelHeight, 100, kLabelHeight)];
-    [inputVolumeLabel setStringValue:@"Input volume:"];
+    [inputVolumeLabel setStringValue:PPLocalizedString(@"Input volume:")];
     [inputVolumeLabel setBezeled:NO];
     [inputVolumeLabel setEditable:NO];
     [inputVolumeLabel setSelectable:NO];
@@ -969,7 +970,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
                          NSMakeRect(contentWidth - kMargin - 60, 
                                    yPos - kCheckboxHeight, 60, kCheckboxHeight)];
     [inputMuteCheckbox setButtonType:NSSwitchButton];
-    [inputMuteCheckbox setTitle:@"Mute"];
+    [inputMuteCheckbox setTitle:PPLocalizedString(@"Mute")];
     [inputMuteCheckbox setEnabled:NO];
     [inputMuteCheckbox setTarget:self];
     [inputMuteCheckbox setAction:@selector(inputMuteChanged:)];
@@ -980,7 +981,7 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
     // Input level label
     inputLevelLabel = [[NSTextField alloc] initWithFrame:
                        NSMakeRect(kMargin, yPos - kLabelHeight, 100, kLabelHeight)];
-    [inputLevelLabel setStringValue:@"Input level:"];
+    [inputLevelLabel setStringValue:PPLocalizedString(@"Input level:")];
     [inputLevelLabel setBezeled:NO];
     [inputLevelLabel setEditable:NO];
     [inputLevelLabel setSelectable:NO];
@@ -1009,8 +1010,8 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
 {
     unavailableLabel = [[NSTextField alloc] initWithFrame:
                         NSMakeRect(50, kPaneHeight/2 - 30, kPaneWidth - 100, 60)];
-    [unavailableLabel setStringValue:@"Sound is not available.\n\n"
-                                     @"No sound hardware was found, or its driver is not loaded."];
+    [unavailableLabel setStringValue:PPLocalizedString(@"Sound is not available.\n\n"
+                                     @"No sound hardware was found, or its driver is not loaded.")];
     [unavailableLabel setBezeled:NO];
     [unavailableLabel setEditable:NO];
     [unavailableLabel setSelectable:NO];
@@ -1497,8 +1498,8 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
             BOOL success = [self selectOutputDevice:device];
             NSDebugLLog(@"gwcomp", @"SoundController:   selectOutputDevice: %@", success ? @"SUCCESS" : @"FAILED");
             if (!success) {
-                NSRunAlertPanel(@"Device Error", 
-                              @"Could not select the output device. Please check your audio hardware and configuration.",
+                NSRunAlertPanel(PPLocalizedString(@"Device Error"), 
+                              PPLocalizedString(@"Could not select the output device. Please check your audio hardware and configuration."),
                               @"OK", nil, nil);
             }
         }
@@ -1512,8 +1513,8 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
             BOOL success = [self selectInputDevice:device];
             NSDebugLLog(@"gwcomp", @"SoundController:   selectInputDevice: %@", success ? @"SUCCESS" : @"FAILED");
             if (!success) {
-                NSRunAlertPanel(@"Device Error", 
-                              @"Could not select the input device. Please check your audio input hardware and configuration.",
+                NSRunAlertPanel(PPLocalizedString(@"Device Error"), 
+                              PPLocalizedString(@"Could not select the input device. Please check your audio input hardware and configuration."),
                               @"OK", nil, nil);
             }
         }
@@ -1549,8 +1550,8 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
             [retained release];
             if (!success) {
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    NSRunAlertPanel(@"Sound Error",
-                                  @"Could not play the selected alert sound. Please check your audio hardware and settings.",
+                    NSRunAlertPanel(PPLocalizedString(@"Sound Error"),
+                                  PPLocalizedString(@"Could not play the selected alert sound. Please check your audio hardware and settings."),
                                   @"OK", nil, nil);
                 });
             }
@@ -1589,8 +1590,8 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
             }
         } else {
             dispatch_async(dispatch_get_main_queue(), ^{
-                NSRunAlertPanel(@"Volume Error",
-                              @"Could not change the alert volume. Please try again.",
+                NSRunAlertPanel(PPLocalizedString(@"Volume Error"),
+                              PPLocalizedString(@"Could not change the alert volume. Please try again."),
                               @"OK", nil, nil);
             });
         }
@@ -1608,8 +1609,8 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
         NSDebugLLog(@"gwcomp", @"SoundController:   setPlayUserInterfaceSoundEffects: %@", success ? @"SUCCESS" : @"FAILED");
         if (!success) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                NSRunAlertPanel(@"Settings Error",
-                              @"Could not change the user interface sound effects setting.",
+                NSRunAlertPanel(PPLocalizedString(@"Settings Error"),
+                              PPLocalizedString(@"Could not change the user interface sound effects setting."),
                               @"OK", nil, nil);
             });
         }
@@ -1626,8 +1627,8 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
         NSDebugLLog(@"gwcomp", @"SoundController:   setPlayFeedbackWhenVolumeIsChanged: %@", success ? @"SUCCESS" : @"FAILED");
         if (!success) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                NSRunAlertPanel(@"Settings Error",
-                              @"Could not change the volume feedback setting.",
+                NSRunAlertPanel(PPLocalizedString(@"Settings Error"),
+                              PPLocalizedString(@"Could not change the volume feedback setting."),
                               @"OK", nil, nil);
             });
         }
@@ -1649,8 +1650,8 @@ static NSPopUpButton *jackPopup(NSRect frame, id target, SEL action)
             NSDebugLLog(@"gwcomp", @"SoundController:   playAlertSound: %@", success ? @"SUCCESS" : @"FAILED");
             if (!success) {
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    NSRunAlertPanel(@"Sound Error",
-                                  @"Could not play the alert sound. Please check your audio hardware and settings.",
+                    NSRunAlertPanel(PPLocalizedString(@"Sound Error"),
+                                  PPLocalizedString(@"Could not play the alert sound. Please check your audio hardware and settings."),
                                   @"OK", nil, nil);
                 });
             }
@@ -1777,8 +1778,8 @@ static const NSTimeInterval kJackAlertPollInterval = 0.1;
               success ? @"SUCCESS" : @"FAILED");
         if (!success) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                NSRunAlertPanel(@"Volume Error",
-                              @"Could not change the output volume. Please check your audio hardware and configuration.",
+                NSRunAlertPanel(PPLocalizedString(@"Volume Error"),
+                              PPLocalizedString(@"Could not change the output volume. Please check your audio hardware and configuration."),
                               @"OK", nil, nil);
             });
         }
@@ -1816,8 +1817,8 @@ static const NSTimeInterval kJackAlertPollInterval = 0.1;
         NSDebugLLog(@"gwcomp", @"SoundController:   setOutputMuted: %@", success ? @"SUCCESS" : @"FAILED");
         if (!success) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                NSRunAlertPanel(@"Mute Error",
-                              @"Could not change the mute setting. Please check your audio hardware and configuration.",
+                NSRunAlertPanel(PPLocalizedString(@"Mute Error"),
+                              PPLocalizedString(@"Could not change the mute setting. Please check your audio hardware and configuration."),
                               @"OK", nil, nil);
             });
         }
@@ -1836,8 +1837,8 @@ static const NSTimeInterval kJackAlertPollInterval = 0.1;
         NSDebugLLog(@"gwcomp", @"SoundController:   setOutputBalance: %@", success ? @"SUCCESS" : @"FAILED");
         if (!success) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                NSRunAlertPanel(@"Balance Error",
-                              @"Could not change the audio balance. This feature may not be supported by your current audio device.",
+                NSRunAlertPanel(PPLocalizedString(@"Balance Error"),
+                              PPLocalizedString(@"Could not change the audio balance. This feature may not be supported by your current audio device."),
                               @"OK", nil, nil);
             });
         }
@@ -1879,8 +1880,8 @@ static const NSTimeInterval kJackAlertPollInterval = 0.1;
               success ? @"SUCCESS" : @"FAILED");
         if (!success) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                NSRunAlertPanel(@"Volume Error",
-                              @"Could not change the input volume. Please check your audio input device and configuration.",
+                NSRunAlertPanel(PPLocalizedString(@"Volume Error"),
+                              PPLocalizedString(@"Could not change the input volume. Please check your audio input device and configuration."),
                               @"OK", nil, nil);
             });
         }
@@ -1900,8 +1901,8 @@ static const NSTimeInterval kJackAlertPollInterval = 0.1;
         NSDebugLLog(@"gwcomp", @"SoundController:   setInputMuted: %@", success ? @"SUCCESS" : @"FAILED");
         if (!success) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                NSRunAlertPanel(@"Mute Error",
-                              @"Could not change the input mute setting. Please check your audio input device and configuration.",
+                NSRunAlertPanel(PPLocalizedString(@"Mute Error"),
+                              PPLocalizedString(@"Could not change the input mute setting. Please check your audio input device and configuration."),
                               @"OK", nil, nil);
             });
         }

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "StartupDiskController.h"
 #import "AppearanceMetrics.h"
 
@@ -28,7 +29,7 @@ static NSString *StartupDiskSudoPath(NSString **error)
     }
     if (error) {
         *error = [NSString stringWithFormat:
-                  @"No executable sudo was found in %@. Install sudo to change the startup disk.",
+                  PPLocalizedStringForClass(@"No executable sudo was found in %@. Install sudo to change the startup disk.", [StartupDiskController class]),
                   [directories componentsJoinedByString:@", "]];
     }
     return nil;
@@ -287,7 +288,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     // Title label
     NSDebugLLog(@"gwcomp", @"StartupDiskController: Creating title label");
     titleLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
-    [titleLabel setStringValue:@"Drag the startup disks into the order the computer tries them in."];
+    [titleLabel setStringValue:PPLocalizedString(@"Drag the startup disks into the order the computer tries them in.")];
     [titleLabel setBezeled:NO];
     [titleLabel setDrawsBackground:NO];
     [titleLabel setEditable:NO];
@@ -298,7 +299,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     // Instruction label
     NSDebugLLog(@"gwcomp", @"StartupDiskController: Creating instruction label");
     instructionLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
-    [instructionLabel setStringValue:@"The computer starts up from the first one."];
+    [instructionLabel setStringValue:PPLocalizedString(@"The computer starts up from the first one.")];
     [instructionLabel setBezeled:NO];
     [instructionLabel setDrawsBackground:NO];
     [instructionLabel setEditable:NO];
@@ -328,7 +329,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     
     // Add a single column
     NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:@"BootEntry"];
-    [column setTitle:@"Startup Disks"];
+    [column setTitle:PPLocalizedString(@"Startup Disks")];
     [column setWidth:tableFrame.size.width - 20];
     [column setResizingMask:NSTableColumnAutoresizingMask];
     
@@ -346,7 +347,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     // Restart button
     NSDebugLLog(@"gwcomp", @"StartupDiskController: Creating restart button");
     restartButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [restartButton setTitle:@"Restart..."];
+    [restartButton setTitle:PPLocalizedString(@"Restart...")];
     [restartButton setBezelStyle:NSRoundedBezelStyle];
     [restartButton setTarget:self];
     [restartButton setAction:@selector(restartClicked:)];
@@ -354,7 +355,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     [mainView addSubview:restartButton];
 
     showDisksButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [showDisksButton setTitle:@"Show Disks..."];
+    [showDisksButton setTitle:PPLocalizedString(@"Show Disks...")];
     [showDisksButton setBezelStyle:NSRoundedBezelStyle];
     [showDisksButton setTarget:self];
     [showDisksButton setAction:@selector(showDisksClicked:)];
@@ -519,7 +520,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
                                withObject:[NSDictionary dictionaryWithObjectsAndKeys:
                                           [NSNumber numberWithBool:NO], @"success",
                                           @"", @"output", 
-                                          @"Failed to start helper process", @"error",
+                                          PPLocalizedString(@"Failed to start helper process"), @"error",
                                           nil]
                             waitUntilDone:NO];
         [pool release];
@@ -582,18 +583,18 @@ static NSString *StartupDiskEfibootmgrPath(void)
                                    [NSCharacterSet whitespaceAndNewlineCharacterSet]];
         needsPassword = NO;
         if ([[resultDict objectForKey:@"reason"] isEqualToString:@"missing"]) {
-            [self setStateMessage:@"The efibootmgr tool is not installed, so the startup disks cannot be listed."];
+            [self setStateMessage:PPLocalizedString(@"The efibootmgr tool is not installed, so the startup disks cannot be listed.")];
         } else if ([detailedError rangeOfString:@"not supported" options:NSCaseInsensitiveSearch].location != NSNotFound) {
-            [self setStateMessage:@"This computer did not start up with EFI, so its startup disk cannot be chosen here."];
+            [self setStateMessage:PPLocalizedString(@"This computer did not start up with EFI, so its startup disk cannot be chosen here.")];
         } else if ([detailedError rangeOfString:@"root"].location != NSNotFound ||
                    [detailedError rangeOfString:@"Permission denied"].location != NSNotFound ||
                    [detailedError rangeOfString:@"Operation not permitted"].location != NSNotFound) {
             needsPassword = YES;
-            [self setStateMessage:@"Your administrator password is needed to read the startup disks."];
+            [self setStateMessage:PPLocalizedString(@"Your administrator password is needed to read the startup disks.")];
         } else if ([detailedError length] > 0) {
-            [self setStateMessage:[NSString stringWithFormat:@"The startup disks could not be read: %@", detailedError]];
+            [self setStateMessage:[NSString stringWithFormat:PPLocalizedString(@"The startup disks could not be read: %@"), detailedError]];
         } else {
-            [self setStateMessage:@"The startup disks could not be read."];
+            [self setStateMessage:PPLocalizedString(@"The startup disks could not be read.")];
         }
         [self updateBootEntriesDisplay];
         return;
@@ -708,11 +709,11 @@ static NSString *StartupDiskEfibootmgrPath(void)
     if ([bootEntries count] > 0) {
         NSDictionary *firstEntry = [bootEntries objectAtIndex:0];
         NSString *description = [firstEntry objectForKey:@"description"];
-        [instructionLabel setStringValue:[NSString stringWithFormat:@"The computer starts up from %@.", description]];
+        [instructionLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"The computer starts up from %@."), description]];
     } else if (stateMessage != nil) {
         [instructionLabel setStringValue:stateMessage];
     } else {
-        [instructionLabel setStringValue:@"No startup disks were found."];
+        [instructionLabel setStringValue:PPLocalizedString(@"No startup disks were found.")];
     }
     [restartButton setEnabled:[bootEntries count] > 0];
     [showDisksButton setHidden:!needsPassword];
@@ -726,8 +727,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
     
     if ([bootEntries count] == 0) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"No Boot Entries"];
-        [alert setInformativeText:@"There are no boot entries to configure."];
+        [alert setMessageText:PPLocalizedString(@"No Boot Entries")];
+        [alert setInformativeText:PPLocalizedString(@"There are no boot entries to configure.")];
         [alert addButtonWithTitle:@"OK"];
         [alert setAlertStyle:NSInformationalAlertStyle];
         [alert runModal];
@@ -746,8 +747,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
     
     if ([bootOrder count] == 0) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Invalid Boot Entries"];
-        [alert setInformativeText:@"No valid boot numbers found in the boot entries."];
+        [alert setMessageText:PPLocalizedString(@"Invalid Boot Entries")];
+        [alert setInformativeText:PPLocalizedString(@"No valid boot numbers found in the boot entries.")];
         [alert addButtonWithTitle:@"OK"];
         [alert setAlertStyle:NSWarningAlertStyle];
         [alert runModal];
@@ -777,7 +778,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
         [self performSelectorOnMainThread:@selector(handleApplyBootOrderResult:) 
                                withObject:[NSDictionary dictionaryWithObjectsAndKeys:
                                           [NSNumber numberWithBool:NO], @"success",
-                                          @"Failed to start helper process", @"error",
+                                          PPLocalizedString(@"Failed to start helper process"), @"error",
                                           nil]
                             waitUntilDone:NO];
         [pool release];
@@ -816,8 +817,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
         NSDebugLLog(@"gwcomp", @"StartupDiskController: Failed to apply boot order: %@", errorOutput);
         
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"The Startup Order Was Not Changed"];
-        [alert setInformativeText:[errorOutput length] > 0 ? errorOutput : @"efibootmgr reported an error."];
+        [alert setMessageText:PPLocalizedString(@"The Startup Order Was Not Changed")];
+        [alert setInformativeText:[errorOutput length] > 0 ? errorOutput : PPLocalizedString(@"efibootmgr reported an error.")];
         [alert addButtonWithTitle:@"OK"];
         [alert setAlertStyle:NSCriticalAlertStyle];
         [alert runModal];
@@ -875,8 +876,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
         // Check if this is an error entry - this should not happen anymore
         if (!isActive) {
             NSAlert *alert = [[NSAlert alloc] init];
-            [alert setMessageText:@"Invalid Boot Entry"];
-            [alert setInformativeText:@"The selected entry is not a valid boot option.\n\nPlease select a different boot entry."];
+            [alert setMessageText:PPLocalizedString(@"Invalid Boot Entry")];
+            [alert setInformativeText:PPLocalizedString(@"The selected entry is not a valid boot option.\n\nPlease select a different boot entry.")];
             [alert addButtonWithTitle:@"OK"];
             [alert setAlertStyle:NSWarningAlertStyle];
             [alert runModal];
@@ -885,10 +886,10 @@ static NSString *StartupDiskEfibootmgrPath(void)
         }
         
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Are you sure you want to restart the computer?"];
-        [alert setInformativeText:[NSString stringWithFormat:@"The computer will start up from %@ this time. Work that is not saved will be lost.", description]];
-        [alert addButtonWithTitle:@"Restart"];
-        [alert addButtonWithTitle:@"Cancel"];
+        [alert setMessageText:PPLocalizedString(@"Are you sure you want to restart the computer?")];
+        [alert setInformativeText:[NSString stringWithFormat:PPLocalizedString(@"The computer will start up from %@ this time. Work that is not saved will be lost."), description]];
+        [alert addButtonWithTitle:PPLocalizedString(@"Restart")];
+        [alert addButtonWithTitle:PPLocalizedString(@"Cancel")];
         [alert setAlertStyle:NSCriticalAlertStyle];
         
         NSInteger result = [alert runModal];
@@ -917,8 +918,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
                 if (!restartSuccess) {
                     NSDebugLLog(@"gwcomp", @"Error restarting system: %@", restartError);
                     NSAlert *errorAlert = [[NSAlert alloc] init];
-                    [errorAlert setMessageText:@"The Computer Did Not Restart"];
-                    [errorAlert setInformativeText:[NSString stringWithFormat:@"It will start up from %@ when you restart it. %@", description, restartError ? restartError : @""]];
+                    [errorAlert setMessageText:PPLocalizedString(@"The Computer Did Not Restart")];
+                    [errorAlert setInformativeText:[NSString stringWithFormat:PPLocalizedString(@"It will start up from %@ when you restart it. %@"), description, restartError ? restartError : @""]];
                     [errorAlert addButtonWithTitle:@"OK"];
                     [errorAlert setAlertStyle:NSWarningAlertStyle];
                     [errorAlert runModal];
@@ -926,8 +927,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
                 }
             } else {
                 NSAlert *errorAlert = [[NSAlert alloc] init];
-                [errorAlert setMessageText:@"The Startup Disk Was Not Changed"];
-                [errorAlert setInformativeText:[errorOutput length] > 0 ? errorOutput : @"efibootmgr reported an error."];
+                [errorAlert setMessageText:PPLocalizedString(@"The Startup Disk Was Not Changed")];
+                [errorAlert setInformativeText:[errorOutput length] > 0 ? errorOutput : PPLocalizedString(@"efibootmgr reported an error.")];
                 [errorAlert addButtonWithTitle:@"OK"];
                 [errorAlert setAlertStyle:NSCriticalAlertStyle];
                 [errorAlert runModal];
@@ -936,8 +937,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
         }
     } else {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"No Boot Entries Available"];
-        [alert setInformativeText:@"No boot entries are available to restart with.\n\nPlease refresh the boot entries or check your system configuration."];
+        [alert setMessageText:PPLocalizedString(@"No Boot Entries Available")];
+        [alert setInformativeText:PPLocalizedString(@"No boot entries are available to restart with.\n\nPlease refresh the boot entries or check your system configuration.")];
         [alert addButtonWithTitle:@"OK"];
         [alert setAlertStyle:NSInformationalAlertStyle];
         [alert runModal];
@@ -1015,8 +1016,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
     if (!askpassValid) {
         NSDebugLLog(@"gwcomp", @"StartupDiskController: SUDO_ASKPASS is not set or does not point to an executable: %@", sudoAskPass);
         [self showHelperStartError:[NSDictionary dictionaryWithObjectsAndKeys:
-                                    @"SUDO_ASKPASS Not Set or Invalid", @"title",
-                                    @"The SUDO_ASKPASS environment variable must be set and point to an existing executable binary.\n\nPlease set SUDO_ASKPASS to a valid askpass helper and try again.", @"message",
+                                    PPLocalizedString(@"SUDO_ASKPASS Not Set or Invalid"), @"title",
+                                    PPLocalizedString(@"The SUDO_ASKPASS environment variable must be set and point to an existing executable binary.\n\nPlease set SUDO_ASKPASS to a valid askpass helper and try again."), @"message",
                                     nil]];
         return NO;
     }
@@ -1127,7 +1128,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
 {
     if (!helperTask || ![helperTask isRunning]) {
         if (error) {
-            *error = @"Helper process not running";
+            *error = PPLocalizedString(@"Helper process not running");
         }
         return NO;
     }
@@ -1201,7 +1202,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
         if (!commandComplete) {
             NSDebugLLog(@"gwcomp", @"StartupDiskController: Command timed out after 30 seconds");
             if (error) {
-                *error = @"Command timed out after 30 seconds";
+                *error = PPLocalizedString(@"Command timed out after 30 seconds");
             }
             return NO;
         }
@@ -1463,7 +1464,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
     if ([bootEntries count] > 0) {
         NSDictionary *firstEntry = [bootEntries objectAtIndex:0];
         NSString *description = [firstEntry objectForKey:@"description"];
-        [instructionLabel setStringValue:[NSString stringWithFormat:@"The computer starts up from %@.", description]];
+        [instructionLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"The computer starts up from %@."), description]];
     }
     
     NSDebugLLog(@"gwcomp", @"StartupDiskController: Boot order changed and applied automatically");
@@ -1509,7 +1510,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
         
         // Show error alert on main thread
         [self performSelectorOnMainThread:@selector(showBootOrderErrorAlert:)
-                               withObject:@"Failed to start helper process for applying boot order"
+                               withObject:PPLocalizedString(@"Failed to start helper process for applying boot order")
                             waitUntilDone:NO];
         return;
     }
@@ -1527,7 +1528,7 @@ static NSString *StartupDiskEfibootmgrPath(void)
         bootOrderChanged = NO;  // Reset flag even on failure to prevent permanent blocking
         
         // Show error alert on main thread
-        NSString *errorMessage = error ? error : @"Unknown error occurred while applying boot order";
+        NSString *errorMessage = error ? error : PPLocalizedString(@"Unknown error occurred while applying boot order");
         [self performSelectorOnMainThread:@selector(showBootOrderErrorAlert:)
                                withObject:errorMessage
                             waitUntilDone:NO];
@@ -1537,8 +1538,8 @@ static NSString *StartupDiskEfibootmgrPath(void)
 - (void)showBootOrderErrorAlert:(NSString *)errorMessage
 {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"Failed to Apply Boot Order"];
-    [alert setInformativeText:[NSString stringWithFormat:@"Could not update the boot priority order.\n\nError: %@", errorMessage]];
+    [alert setMessageText:PPLocalizedString(@"Failed to Apply Boot Order")];
+    [alert setInformativeText:[NSString stringWithFormat:PPLocalizedString(@"Could not update the boot priority order.\n\nError: %@"), errorMessage]];
     [alert addButtonWithTitle:@"OK"];
     [alert setAlertStyle:NSCriticalAlertStyle];
     [alert runModal];

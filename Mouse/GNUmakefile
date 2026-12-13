@@ -19,6 +19,10 @@ Mouse_PRINCIPAL_CLASS = MousePane
 PREF_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Bundles
 BUNDLE_EXTENSION = .prefPane
 
+# Localized text: English.lproj and Japanese.lproj
+Mouse_LANGUAGES = English Japanese
+Mouse_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
 .PHONY: custom-install custom-uninstall

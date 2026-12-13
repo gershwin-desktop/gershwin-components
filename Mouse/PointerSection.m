@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause OR GPL-3.0-or-later
  */
 
+#import "PaneL10n.h"
 #import "PointerSection.h"
 #import "MouseBackend.h"
 #import "MousePreferences.h"
@@ -66,11 +67,11 @@ static const CGFloat kRowLabelWidth = 112;
 {
     switch (_kind) {
     case PointerDeviceKindTouchpad:
-        return @"Trackpad";
+        return PPLocalizedString(@"Trackpad");
     case PointerDeviceKindTrackpoint:
         return @"TrackPoint";
     default:
-        return @"Mouse";
+        return PPLocalizedString(@"Mouse");
     }
 }
 
@@ -107,23 +108,23 @@ static const CGFloat kRowLabelWidth = 112;
     /* Left column: the device and the sliders. */
     CGFloat y = top - rowH;
     MousePaneRow row = { pad, y, columnW, kRowLabelWidth, 0, MousePaneRowKeepsLeft };
-    _devicePopUp = MousePaneAddPopUpRow(_view, @"Device:", row, self, @selector(deviceChanged:));
+    _devicePopUp = MousePaneAddPopUpRow(_view, PPLocalizedString(@"Device:"), row, self, @selector(deviceChanged:));
 
     row.y = y -= rowH + gap;
-    _speedSlider = MousePaneAddSliderRow(_view, @"Tracking Speed:", row, NULL,
+    _speedSlider = MousePaneAddSliderRow(_view, PPLocalizedString(@"Tracking Speed:"), row, NULL,
                                          self, @selector(speedChanged:));
     [_speedSlider setMinValue:-1.0];
     [_speedSlider setMaxValue:1.0];
     [_speedSlider setNumberOfTickMarks:11];
-    MousePaneAddSliderCaptions(_view, _speedSlider, @"Slow", @"Fast");
+    MousePaneAddSliderCaptions(_view, _speedSlider, PPLocalizedString(@"Slow"), PPLocalizedString(@"Fast"));
 
     if ([self hasScrollSpeed]) {
         row.y = y -= rowH + gap + MousePaneCaptionHeight;
-        _scrollSlider = MousePaneAddSliderRow(_view, @"Scrolling Speed:", row, NULL,
+        _scrollSlider = MousePaneAddSliderRow(_view, PPLocalizedString(@"Scrolling Speed:"), row, NULL,
                                               self, @selector(scrollSpeedChanged:));
         [_scrollSlider setMinValue:[MouseBackend minimumScrollSpeed]];
         [_scrollSlider setMaxValue:[MouseBackend maximumScrollSpeed]];
-        MousePaneAddSliderCaptions(_view, _scrollSlider, @"Slow", @"Fast");
+        MousePaneAddSliderCaptions(_view, _scrollSlider, PPLocalizedString(@"Slow"), PPLocalizedString(@"Fast"));
     }
     CGFloat leftBottom = y - MousePaneCaptionHeight;
 
@@ -131,23 +132,23 @@ static const CGFloat kRowLabelWidth = 112;
     const CGFloat boxH = MousePaneCheckboxHeight;
     y = top - boxH;
     NSRect f = NSMakeRect(rightX, y, columnW, boxH);
-    _leftHandedCheckbox = MousePaneAddCheckbox(_view, @"Swap left and right buttons", f,
+    _leftHandedCheckbox = MousePaneAddCheckbox(_view, PPLocalizedString(@"Swap left and right buttons"), f,
                                                self, @selector(leftHandedChanged:));
     f.origin.y = y -= MousePaneCheckboxStep;
-    _naturalScrollingCheckbox = MousePaneAddCheckbox(_view, @"Reverse scrolling direction", f,
+    _naturalScrollingCheckbox = MousePaneAddCheckbox(_view, PPLocalizedString(@"Reverse scrolling direction"), f,
                                                      self, @selector(naturalScrollingChanged:));
     if (_kind == PointerDeviceKindTouchpad) {
         f.origin.y = y -= MousePaneCheckboxStep;
-        _tapCheckbox = MousePaneAddCheckbox(_view, @"Tap to click", f,
+        _tapCheckbox = MousePaneAddCheckbox(_view, PPLocalizedString(@"Tap to click"), f,
                                             self, @selector(tapChanged:));
         /* libinput maps two-finger taps to the right button exactly when it
            maps three-finger taps to the middle one; there is no switch for
            either alone. */
         f.origin.y = y -= MousePaneCheckboxStep;
-        _tapMapCheckbox = MousePaneAddCheckbox(_view, @"Two-finger tap = right, three = middle", f,
+        _tapMapCheckbox = MousePaneAddCheckbox(_view, PPLocalizedString(@"Two-finger tap = right, three = middle"), f,
                                                self, @selector(tapMapChanged:));
         f.origin.y = y -= MousePaneCheckboxStep;
-        _disableWhileTypingCheckbox = MousePaneAddCheckbox(_view, @"Disable while typing", f,
+        _disableWhileTypingCheckbox = MousePaneAddCheckbox(_view, PPLocalizedString(@"Disable while typing"), f,
                                                            self, @selector(disableWhileTypingChanged:));
     }
 
@@ -186,7 +187,7 @@ static BOOL IsOn(NSString *value)
     /* An empty pop-up looks broken; say plainly that there is nothing of
        this kind to set. */
     if ([_devices count] == 0) {
-        [_devicePopUp addItemWithTitle:@"None"];
+        [_devicePopUp addItemWithTitle:PPLocalizedString(@"None")];
     }
     [_devicePopUp setEnabled:([_devices count] > 1)];
     if (shown != nil) {
@@ -246,7 +247,7 @@ static BOOL IsOn(NSString *value)
         [MousePreferences storeValues:@{[self key:setting] : value}];
     } else {
         [_delegate pointerSection:self reportFailure:
-            [NSString stringWithFormat:@"Could not change the %@ of the %@", what,
+            [NSString stringWithFormat:PPLocalizedString(@"Could not change the %@ of the %@"), what,
                                        [[self title] lowercaseString]]];
     }
 }
@@ -295,7 +296,7 @@ static BOOL IsOn(NSString *value)
 {
     if (!ok) {
         [_delegate pointerSection:self reportFailure:
-            [NSString stringWithFormat:@"Could not change %@", what]];
+            [NSString stringWithFormat:PPLocalizedString(@"Could not change %@"), what]];
         return;
     }
     [MousePreferences storeValues:values];
@@ -305,7 +306,7 @@ static BOOL IsOn(NSString *value)
 {
     BOOL on = [sender state] == NSOnState;
     [self storeTouchpad:[_backend applyTapToClick:on]
-                 values:@{@"tapToClick" : [NSNumber numberWithBool:on]} what:@"tap to click"];
+                 values:@{@"tapToClick" : [NSNumber numberWithBool:on]} what:PPLocalizedString(@"tap to click")];
 }
 
 - (void)tapMapChanged:(id)sender
@@ -314,7 +315,7 @@ static BOOL IsOn(NSString *value)
     NSNumber *value = [NSNumber numberWithBool:on];
     [self storeTouchpad:[_backend applyTwoFingerRightClick:on threeFingerMiddleClick:on]
                  values:@{@"twoFingerRightClick" : value, @"threeFingerMiddleClick" : value}
-                   what:@"the tap buttons"];
+                   what:PPLocalizedString(@"the tap buttons")];
 }
 
 - (void)disableWhileTypingChanged:(id)sender
@@ -322,7 +323,7 @@ static BOOL IsOn(NSString *value)
     BOOL on = [sender state] == NSOnState;
     [self storeTouchpad:[_backend applyDisableWhileTyping:on]
                  values:@{@"disableWhileTyping" : [NSNumber numberWithBool:on]}
-                   what:@"disable while typing"];
+                   what:PPLocalizedString(@"disable while typing")];
 }
 
 #pragma mark - AccelerationEditorDelegate
@@ -343,7 +344,7 @@ static BOOL IsOn(NSString *value)
             forKeys:[MousePreferences curveKeysForKind:_kind]]];
     } else {
         [_delegate pointerSection:self reportFailure:
-            [NSString stringWithFormat:@"Could not change the %@ acceleration",
+            [NSString stringWithFormat:PPLocalizedString(@"Could not change the %@ acceleration"),
                                        [[self title] lowercaseString]]];
     }
     return ok;

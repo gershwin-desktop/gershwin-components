@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "ProfileParser.h"
 
 #include <lcms2.h>
@@ -41,14 +42,14 @@
     int deviceClass = cmsGetDeviceClass(hProfile);
     NSString *classStr = nil;
     switch (deviceClass) {
-        case cmsSigDisplayClass:      classStr = @"Display"; break;
-        case cmsSigInputClass:        classStr = @"Input"; break;
-        case cmsSigOutputClass:       classStr = @"Output"; break;
+        case cmsSigDisplayClass:      classStr = PPLocalizedString(@"Display"); break;
+        case cmsSigInputClass:        classStr = PPLocalizedString(@"Input"); break;
+        case cmsSigOutputClass:       classStr = PPLocalizedString(@"Output"); break;
         case cmsSigLinkClass:         classStr = @"DeviceLink"; break;
-        case cmsSigAbstractClass:     classStr = @"Abstract"; break;
+        case cmsSigAbstractClass:     classStr = PPLocalizedString(@"Abstract"); break;
         case cmsSigColorSpaceClass:   classStr = @"ColorSpace"; break;
         case cmsSigNamedColorClass:   classStr = @"NamedColor"; break;
-        default:                      classStr = @"Unknown"; break;
+        default:                      classStr = PPLocalizedString(@"Unknown"); break;
     }
     [info setObject:classStr forKey:@"deviceClass"];
 

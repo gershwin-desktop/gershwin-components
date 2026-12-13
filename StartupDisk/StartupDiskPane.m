@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "StartupDiskPane.h"
 #import "StartupDiskController.h"
 #include <stdlib.h>
@@ -87,8 +88,8 @@ static BOOL StartupDiskBootedViaUEFI(void)
 
 + (NSString *)compatibilityReason {
   if (!StartupDiskBootedViaUEFI())
-    return @"this system was not started via UEFI - startup disk selection requires UEFI";
-  return @"efibootmgr not found - startup disk selection requires EFI boot manager";
+    return PPLocalizedString(@"this system was not started via UEFI - startup disk selection requires UEFI");
+  return PPLocalizedString(@"efibootmgr not found - startup disk selection requires EFI boot manager");
 }
 
 - (id)initWithBundle:(NSBundle *)bundle

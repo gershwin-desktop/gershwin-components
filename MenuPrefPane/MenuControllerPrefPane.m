@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "MenuControllerPrefPane.h"
 #import "AppearanceMetrics.h"
 
@@ -238,7 +239,7 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
     NSTextField *header = [[NSTextField alloc] initWithFrame:
         NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, h - headerHeight,
                    contentWidth, headerHeight)];
-    [header setStringValue:@"Show these items in the menu bar:"];
+    [header setStringValue:PPLocalizedString(@"Show these items in the menu bar:")];
     [header setFont:headerFont];
     [header setBezeled:NO];
     [header setDrawsBackground:NO];
@@ -282,7 +283,7 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
     [enabledCol release];
 
     NSTableColumn *nameCol = [[NSTableColumn alloc] initWithIdentifier:@"name"];
-    [[nameCol headerCell] setStringValue:@"Extra"];
+    [[nameCol headerCell] setStringValue:PPLocalizedString(@"Extra")];
     [nameCol setWidth:contentWidth - 30];
     [nameCol setResizingMask:NSTableColumnAutoresizingMask];
     [nameCol setEditable:NO];

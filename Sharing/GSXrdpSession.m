@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "GSXrdpSession.h"
 
 static NSString *const GSXrdpMarker = @"# gershwin-xrdp-session: managed by the Sharing preferences";
@@ -62,7 +63,7 @@ static NSString *const GSXrdpErrorDomain = @"GSXrdpSession";
       || ![fm isExecutableFileAtPath:sessionScript])
     {
       return [self fail:error message:
-        [NSString stringWithFormat:@"%@ is not an executable session script", sessionScript]];
+        [NSString stringWithFormat:PPLocalizedString(@"%@ is not an executable session script"), sessionScript]];
     }
 
   BOOL exists = [fm fileExistsAtPath:wm];

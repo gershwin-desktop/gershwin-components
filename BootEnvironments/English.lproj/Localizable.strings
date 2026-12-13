@@ -1,0 +1,99 @@
+/* ./BootConfigController.m:127 */
+"The boot environments could not be read: %@" = "The boot environments could not be read: %@";
+
+/* ./BootConfigController.m:129 */
+"There are no boot environments. Click + to make one from the running system." = "There are no boot environments. Click + to make one from the running system.";
+
+/* ./BootConfigController.m:131 */
+"The computer starts up from the boot environment that is active on restart." = "The computer starts up from the boot environment that is active on restart.";
+
+/* ./BootConfigController.m:158 */
+"New Boot Environment" = "New Boot Environment";
+
+/* ./BootConfigController.m:159 */
+"The new boot environment starts as a copy of the system that is running now." = "The new boot environment starts as a copy of the system that is running now.";
+
+/* ./BootConfigController.m:161 */
+"Create" = "Create";
+
+/* ./BootConfigController.m:163 */
+"The Boot Environment Was Not Created" = "The Boot Environment Was Not Created";
+
+/* ./BootConfigController.m:173 */
+"Rename Boot Environment" = "Rename Boot Environment";
+
+/* ./BootConfigController.m:174 */
+"Enter a new name for %@." = "Enter a new name for %@.";
+
+/* ./BootConfigController.m:176 */
+"Rename" = "Rename";
+
+/* ./BootConfigController.m:178 */
+"The Boot Environment Was Not Renamed" = "The Boot Environment Was Not Renamed";
+
+/* ./BootConfigController.m:189 */
+"Are you sure you want to delete %@?" = "Are you sure you want to delete %@?";
+
+/* ./BootConfigController.m:190 */
+"The boot environment and the files in it are removed. This cannot be undone." = "The boot environment and the files in it are removed. This cannot be undone.";
+
+/* ./BootConfigController.m:191 */
+"Delete" = "Delete";
+
+/* ./BootConfigController.m:192, ./BootConfigController.m:282 */
+"Cancel" = "Cancel";
+
+/* ./BootConfigController.m:194 */
+"The Boot Environment Was Not Deleted" = "The Boot Environment Was Not Deleted";
+
+/* ./BootConfigController.m:202 */
+"The Boot Environment Was Not Activated" = "The Boot Environment Was Not Activated";
+
+/* ./BootConfigController.m:212 */
+"The Boot Environment Was Not Mounted" = "The Boot Environment Was Not Mounted";
+
+/* ./BootConfigController.m:220 */
+"The Boot Environment Was Not Unmounted" = "The Boot Environment Was Not Unmounted";
+
+/* ./BootConfigController.m:258 */
+"Name:" = "Name:";
+
+/* ./MainView.m:66 */
+"Rename..." = "Rename...";
+
+/* ./MainView.m:67 */
+"Mount" = "Mount";
+
+/* ./MainView.m:68 */
+"Unmount" = "Unmount";
+
+/* ./MainView.m:69 */
+"Set Active" = "Set Active";
+
+/* ./MainView.m:93 */
+"Name" = "Name";
+
+/* ./MainView.m:94 */
+"Status" = "Status";
+
+/* ./MainView.m:95 */
+"Mounted At" = "Mounted At";
+
+/* ./MainView.m:96 */
+"Size" = "Size";
+
+/* ./MainView.m:97 */
+"Created" = "Created";
+
+/* ./BootEnvironmentPane.m:66 */
+"Root filesystem is not ZFS or bectl not found - boot environment management requires both" = "Root filesystem is not ZFS or bectl not found - boot environment management requires both";
+
+/* ./BEBectlList.m:21 */
+"Active Now and on Restart" = "Active Now and on Restart";
+
+/* ./BEBectlList.m:24 */
+"Active Now" = "Active Now";
+
+/* ./BEBectlList.m:27 */
+"Active on Restart" = "Active on Restart";
+

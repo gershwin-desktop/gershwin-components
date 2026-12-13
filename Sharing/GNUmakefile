@@ -11,8 +11,8 @@ Sharing_OBJC_FILES = \
 
 Sharing_RESOURCE_FILES = Sharing.png Dependencies-SSH.plist Dependencies-VNC.plist \
 	Dependencies-AFP.plist Dependencies-RDP.plist Dependencies-Cloud.plist
-Sharing_LOCALIZED_RESOURCE_FILES = Localizable.strings
-Sharing_LANGUAGES = English German
+Sharing_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+Sharing_LANGUAGES = English German Japanese
 Sharing_BUNDLE_LIBS = -lPreferencePanes
 Sharing_PRINCIPAL_CLASS = SharingPane
 
