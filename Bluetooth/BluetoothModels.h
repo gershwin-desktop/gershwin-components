@@ -69,6 +69,10 @@
 /* The name, marked with "..." when it is only its start; else the
    address. */
 - (NSString *)displayName;
+/* The device list's text: the display name and the address, or only the
+   address when the device has no name, so it is not shown twice; then
+   the battery level, when the device reports one. */
+- (NSString *)listTitle;
 
 @end
 

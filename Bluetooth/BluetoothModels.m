@@ -71,6 +71,17 @@
     return address;
 }
 
+- (NSString *)listTitle
+{
+    NSString *title = [name length] == 0
+        ? address
+        : [NSString stringWithFormat:@"%@ (%@)", [self displayName], address];
+    if (batteryPercent < 0) {
+        return title;
+    }
+    return [NSString stringWithFormat:@"%@, battery %ld%%", title, (long)batteryPercent];
+}
+
 - (NSString *)description
 {
     return [NSString stringWithFormat:@"<BluetoothDevice %@ \"%@\" %@%@%@>",

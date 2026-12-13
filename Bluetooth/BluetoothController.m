@@ -914,7 +914,7 @@ static const NSTimeInterval BTScanSeconds = 12.0;
     /* A paired device shows whether it is connected, a found one that it
        can be added. */
     NSString *mark = discovered ? @"+" : ([d connected] ? @"●" : @"○");
-    return [NSString stringWithFormat:@"%@%@ %@ (%@)", kind, mark, [d displayName], [d address]];
+    return [NSString stringWithFormat:@"%@%@ %@", kind, mark, [d listTitle]];
 }
 
 - (void)tableViewSelectionDidChange:(NSNotification *)notification

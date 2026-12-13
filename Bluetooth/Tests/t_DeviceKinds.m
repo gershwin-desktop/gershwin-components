@@ -44,6 +44,29 @@ int main(void)
     }
     END_SET("LE appearance")
 
+    START_SET("list title")
+    {
+        BluetoothDevice *d = [[[BluetoothDevice alloc] init] autorelease];
+        [d setAddress:@"10:CE:02:6F:A6:8A"];
+        [d setName:@"Echo Show 5"];
+        PASS_EQUAL([d listTitle], @"Echo Show 5 (10:CE:02:6F:A6:8A)", "a named device shows name and address");
+        [d setNameTruncated:YES];
+        PASS_EQUAL([d listTitle], @"Echo Show 5... (10:CE:02:6F:A6:8A)", "a cut name says so");
+        [d setAddress:@"0D:35:D4:71:65:BE/random"];
+        [d setName:nil];
+        [d setNameTruncated:NO];
+        PASS_EQUAL([d listTitle], @"0D:35:D4:71:65:BE/random", "an unnamed device shows its address once");
+        [d setBatteryPercent:64];
+        PASS_EQUAL([d listTitle], @"0D:35:D4:71:65:BE/random, battery 64%", "a known battery level is shown");
+        [d setName:@"MX Keys"];
+        PASS_EQUAL([d listTitle], @"MX Keys (0D:35:D4:71:65:BE/random), battery 64%", "after name and address");
+        [d setBatteryPercent:0];
+        PASS_EQUAL([d listTitle], @"MX Keys (0D:35:D4:71:65:BE/random), battery 0%", "an empty battery is still a level");
+        [d setBatteryPercent:-1];
+        PASS_EQUAL([d listTitle], @"MX Keys (0D:35:D4:71:65:BE/random)", "an unknown level is not shown");
+    }
+    END_SET("list title")
+
     [arp release];
     return 0;
 }

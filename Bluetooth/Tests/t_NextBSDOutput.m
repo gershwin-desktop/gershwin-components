@@ -152,6 +152,25 @@ int main(void)
              "\"-\" means unknown");
         PASS_EQUAL([[found objectAtIndex:2] displayName], @"00:11:22:33:44:55", "and the address stands in");
 
+        /* Taken verbatim from bluetoothd on a Raspberry Pi 500: a name with
+           no-break spaces, which the tool pads in bytes, an LE device with
+           no stars in its signal, and one with no name at all. */
+        const char *pi =
+            "ADDRESS                  NAME                         CLASS           LINK   SIGNAL       PAIRED\n"
+            "10:CE:02:6F:A6:8A        Echo Show\302\240" "5 (2.\302\240Gen.)-89L  speaker         BR/EDR *    -75     no\n"
+            "DE:B6:44:46:31:69/random Govee_H6022_3169             -               LE          -84     no\n"
+            "0D:35:D4:71:65:BE/random -                            -               LE     *    -74     no\n";
+        NSArray *real = [NextBSDBluetoothOutputParser devicesFromScanOutput:
+                         [NSData dataWithBytes:pi length:strlen(pi)]];
+        PASS([real count] == 3, "every device bluetoothd printed is found");
+        PASS_EQUAL([[real objectAtIndex:0] name], @"Echo Show 5 (2. Gen.)-89L",
+                   "a name with no-break spaces is read whole");
+        PASS_EQUAL([(BluetoothDevice *)[real objectAtIndex:0] kind], @"Speaker", "and the columns after it");
+        PASS_EQUAL([[real objectAtIndex:1] address], @"DE:B6:44:46:31:69/random", "an LE random address");
+        PASS_EQUAL([[real objectAtIndex:1] name], @"Govee_H6022_3169", "a signal without stars still parses");
+        PASS([[real objectAtIndex:2] name] == nil, "an unnamed LE device has no name");
+        PASS_EQUAL([[real objectAtIndex:2] listTitle], @"0D:35:D4:71:65:BE/random", "and is listed by its address once");
+
         NSData *none = [@"no devices found\n" dataUsingEncoding:NSUTF8StringEncoding];
         PASS([[NextBSDBluetoothOutputParser devicesFromScanOutput:none] count] == 0, "no devices found");
         PASS([[NextBSDBluetoothOutputParser devicesFromScanOutput:nil] count] == 0, "no output");
