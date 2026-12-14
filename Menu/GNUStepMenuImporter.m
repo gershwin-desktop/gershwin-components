@@ -1111,9 +1111,12 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     BOOL keepMenu = (oldMenu && !structureChanged
                      && [oldClient isEqualToString:clientName]);
     NSMenu *menu;
+    /* The kept menu is usually also the one shown; it is walked only once. */
+    NSMenu *statesApplied = nil;
     if (keepMenu) {
         menu = oldMenu;
         [self applyEnabledStatesFromData:menuData toMenu:menu depth:0];
+        statesApplied = menu;
     } else {
         menu = [self menuFromData:menuData
                          windowId:windowValue
@@ -1163,8 +1166,9 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         if (structureChanged) {
             shownIn.currentMenu = nil;
             [shownIn loadMenu:menu forWindow:shownIn.currentWindowId];
-        } else {
+        } else if (shownIn.currentMenu != statesApplied) {
             [self applyEnabledStatesFromData:menuData toMenu:shownIn.currentMenu depth:0];
+            statesApplied = shownIn.currentMenu;
         }
     }
 
@@ -1174,7 +1178,8 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     // enabled-state-only changes like Copy/Paste becoming available), so without
     // this in-place update the user would never see the correct state.
     AppMenuWidget *widget = self.appMenuWidget;
-    if (widget && widget.currentWindowId == windowValue && widget.currentMenu) {
+    if (widget && widget.currentWindowId == windowValue && widget.currentMenu
+        && widget.currentMenu != statesApplied) {
         [self applyEnabledStatesFromData:menuData toMenu:widget.currentMenu depth:0];
     }
 
