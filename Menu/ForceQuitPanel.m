@@ -163,6 +163,12 @@ static NSTimeInterval ForceQuitMonotonicTime(void)
                                                                   METRICS_BUTTON_HEIGHT)];
     [_forceQuitButton setTitle:NSLocalizedString(@"Force Quit", nil)];
     [_forceQuitButton setBezelStyle:NSRoundedBezelStyle];
+    /* Translations are longer than "Force Quit" ("Sofort beenden"): grow
+       the button leftwards to fit its title instead of cutting it off. */
+    [_forceQuitButton sizeToFit];
+    CGFloat buttonW = MAX(METRICS_BUTTON_MIN_WIDTH, ceil(NSWidth([_forceQuitButton frame])) + 20.0);
+    [_forceQuitButton setFrame:NSMakeRect(w - METRICS_CONTENT_SIDE_MARGIN - buttonW, buttonY,
+                                          buttonW, METRICS_BUTTON_HEIGHT)];
     [_forceQuitButton setKeyEquivalent:@"\r"];
     [_forceQuitButton setTarget:self];
     [_forceQuitButton setAction:@selector(forceQuit:)];
@@ -171,7 +177,7 @@ static NSTimeInterval ForceQuitMonotonicTime(void)
     [content addSubview:_forceQuitButton];
 
     NSTextField *hint = [self labelWithFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, hintY,
-                                                        innerW - METRICS_BUTTON_MIN_WIDTH - METRICS_BUTTON_HORIZ_INTERSPACE,
+                                                        innerW - buttonW - METRICS_BUTTON_HORIZ_INTERSPACE,
                                                         kForceQuitHintHeight)
                                         text:NSLocalizedString(@"You can open this window by pressing Command-Shift-Escape.", nil)
                                         font:METRICS_FONT_SYSTEM_REGULAR_11];
