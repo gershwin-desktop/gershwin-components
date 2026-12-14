@@ -950,659 +950,180 @@ static void cmd_sftp_stop(void)
     exit(0);
 }
 
-/* AFP status */
-static void cmd_afp_status(void)
+/* The pane's other services. Each is one daemon, sometimes with a
+ * companion that only some systems have as a service of its own (Samba's
+ * nmbd, xrdp's session manager). */
+typedef struct {
+    const char *label;              /* in messages */
+    const char *const *programs;    /* installed when any of them is */
+    const ServiceInfo *service;
+    const ServiceInfo *companion;   /* may be NULL */
+    /* Started by hand, for this boot only, where the system has no
+     * service for it; may be NULL. */
+    const char *fallback;
+    /* Its processes: running when one is, whatever started it, and
+     * killed when it is stopped. */
+    const char *const *processes;
+} SharedService;
+
+static const char *const netatalk_names[] = { "netatalk", NULL };
+static const char *const netatalk_pidfiles[] = { "/run/netatalk.pid", "/var/run/netatalk.pid", NULL };
+static const ServiceInfo netatalk_service = {
+    .names = netatalk_names, .process = "netatalk", .pidfiles = netatalk_pidfiles,
+};
+static const char *const afp_programs[] = { "afpd", NULL };
+static const char *const afp_processes[] = { "afpd", "cnid_metad", NULL };
+static const SharedService afp_shared = {
+    "AFP server (Netatalk)", afp_programs, &netatalk_service, NULL,
+    "afpd -F /etc/netatalk/afp.conf >/dev/null 2>&1 &", afp_processes,
+};
+
+/* Debian and Void smbd, Arch smb, FreeBSD samba_server, Artix samba. */
+static const char *const smbd_names[] = { "smbd", "smb", "samba_server", "samba", NULL };
+static const char *const smbd_pidfiles[] = { "/run/samba/smbd.pid", "/var/run/samba/smbd.pid",
+                                             "/run/smbd.pid", "/var/run/smbd.pid", NULL };
+static const ServiceInfo smbd_service = {
+    .names = smbd_names, .process = "smbd", .pidfiles = smbd_pidfiles,
+};
+static const char *const nmbd_names[] = { "nmbd", "nmb", NULL };
+static const char *const nmbd_pidfiles[] = { "/run/samba/nmbd.pid", "/var/run/samba/nmbd.pid",
+                                             "/run/nmbd.pid", "/var/run/nmbd.pid", NULL };
+static const ServiceInfo nmbd_service = {
+    .names = nmbd_names, .process = "nmbd", .pidfiles = nmbd_pidfiles,
+};
+static const char *const smb_programs[] = { "smbd", NULL };
+static const char *const smb_processes[] = { "smbd", "nmbd", NULL };
+static const SharedService smb_shared = {
+    "Samba server", smb_programs, &smbd_service, &nmbd_service, NULL, smb_processes,
+};
+
+static const char *const nginx_names[] = { "nginx", NULL };
+static const char *const nginx_pidfiles[] = { "/run/nginx.pid", "/var/run/nginx.pid", NULL };
+static const ServiceInfo nginx_service = {
+    .names = nginx_names, .process = "nginx", .pidfiles = nginx_pidfiles,
+};
+static const char *const web_programs[] = { "nginx", NULL };
+static const char *const web_processes[] = { "nginx", NULL };
+static const SharedService web_shared = {
+    "nginx", web_programs, &nginx_service, NULL, "nginx >/dev/null 2>&1", web_processes,
+};
+
+/* The program is minidlnad on some systems, minidlna on others. */
+static const char *const minidlna_names[] = { "minidlna", "minidlnad", NULL };
+static const char *const minidlna_pidfiles[] = { "/run/minidlna/minidlna.pid", "/var/run/minidlna/minidlna.pid",
+                                                 "/run/minidlna.pid", "/var/run/minidlna.pid", NULL };
+static const ServiceInfo minidlna_service = {
+    .names = minidlna_names, .process = "minidlnad", .pidfiles = minidlna_pidfiles,
+};
+static const char *const media_programs[] = { "minidlnad", "minidlna", NULL };
+static const char *const media_processes[] = { "minidlnad", "minidlna", NULL };
+static const SharedService media_shared = {
+    "MiniDLNA", media_programs, &minidlna_service, NULL,
+    "(minidlnad || minidlna) >/dev/null 2>&1 &", media_processes,
+};
+
+static const char *const xrdp_names[] = { "xrdp", NULL };
+static const char *const xrdp_pidfiles[] = { "/run/xrdp/xrdp.pid", "/var/run/xrdp/xrdp.pid",
+                                             "/run/xrdp.pid", "/var/run/xrdp.pid", NULL };
+static const ServiceInfo xrdp_service = {
+    .names = xrdp_names, .process = "xrdp", .pidfiles = xrdp_pidfiles,
+};
+static const char *const sesman_names[] = { "xrdp-sesman", NULL };
+static const char *const sesman_pidfiles[] = { "/run/xrdp/xrdp-sesman.pid", "/var/run/xrdp/xrdp-sesman.pid",
+                                               "/run/xrdp-sesman.pid", "/var/run/xrdp-sesman.pid", NULL };
+static const ServiceInfo sesman_service = {
+    .names = sesman_names, .process = "xrdp-sesman", .pidfiles = sesman_pidfiles,
+};
+static const char *const rdp_programs[] = { "xrdp", NULL };
+static const char *const rdp_processes[] = { "xrdp", NULL };
+static const SharedService rdp_shared = {
+    "xrdp", rdp_programs, &xrdp_service, &sesman_service, "xrdp >/dev/null 2>&1 &", rdp_processes,
+};
+
+static int shared_installed(const SharedService *shared)
 {
-#ifdef PLATFORM_LINUX
-    /* Check for Netatalk AFP daemon */
-    if (check_service_running("netatalk.service") ||
-        check_service_running("netatalk") ||
-        (system("pgrep -x afpd >/dev/null 2>&1") == 0)) {
-        printf("running\n");
-    } else {
-        printf("stopped\n");
+    for (size_t i = 0; shared->programs[i] != NULL; i++) {
+        if (binary_exists(shared->programs[i])) {
+            return 1;
+        }
     }
-#else
-    /* BSD systems */
-    if (check_service_running("netatalk") ||
-        (system("pgrep -x afpd >/dev/null 2>&1") == 0)) {
-        printf("running\n");
-    } else {
-        printf("stopped\n");
+    return 0;
+}
+
+static int process_running(const char *name)
+{
+    char *const argv[] = { "pgrep", "-x", (char *)name, NULL };
+    return service_exec(argv, NULL, 0, NULL) == 0;
+}
+
+static void cmd_shared_status(const SharedService *shared)
+{
+    int running = service_running(init_system(), "", shared->service, service_exec, NULL) == 1;
+    for (size_t i = 0; !running && shared->processes[i] != NULL; i++) {
+        running = process_running(shared->processes[i]);
     }
-#endif
+    printf(running ? "running\n" : "stopped\n");
     exit(0);
 }
 
-/* AFP installed */
-static void cmd_afp_installed(void)
+static void cmd_shared_installed(const SharedService *shared)
 {
-    if (binary_exists("afpd")) {
-        printf("installed\n");
-    } else {
-        printf("not-installed\n");
-    }
+    printf(shared_installed(shared) ? "installed\n" : "not-installed\n");
     exit(0);
 }
 
-/* Start AFP */
-static void cmd_afp_start(void)
+/* Started now and at every boot; the companion first. */
+static void cmd_shared_start(const SharedService *shared)
 {
-    syslog(LOG_INFO, "sharing-helper: Starting AFP service");
-    
-    /* Check if Netatalk is installed */
-    if (!binary_exists("afpd")) {
-        fprintf(stderr, "AFP server (Netatalk) is not installed\n");
-        syslog(LOG_ERR, "sharing-helper: AFP server (Netatalk) not found");
+    syslog(LOG_INFO, "sharing-helper: Starting %s", shared->label);
+    if (!shared_installed(shared)) {
+        fprintf(stderr, "%s is not installed\n", shared->label);
+        syslog(LOG_ERR, "sharing-helper: %s not found", shared->label);
         exit(1);
     }
-    
-#ifdef PLATFORM_LINUX
-    /* Try systemctl first (systemd) */
-    if (systemd_running()) {
-        if (system("systemctl start netatalk.service >/dev/null 2>&1") == 0) {
-            system("systemctl enable netatalk.service >/dev/null 2>&1");
-            goto afp_started;
+    ServiceInit init = init_system();
+    int rc;
+    if (service_name(init, "", shared->service) != NULL) {
+        if (shared->companion != NULL && service_name(init, "", shared->companion) != NULL) {
+            service_set(init, "", shared->companion, 1, service_exec, NULL);
         }
-    }
-    
-    /* Try service command (sysvinit/OpenRC/upstart) */
-    if (system("service netatalk start >/dev/null 2>&1") == 0) {
-        goto afp_started;
-    }
-    
-    /* Try init script directly */
-    if (system("test -x /etc/init.d/netatalk && /etc/init.d/netatalk start >/dev/null 2>&1") == 0) {
-        goto afp_started;
-    }
-    
-    /* Try starting afpd directly */
-    if (system("afpd -F /etc/netatalk/afp.conf >/dev/null 2>&1 &") == 0) {
-        goto afp_started;
-    }
-    
-    fprintf(stderr, "Failed to start AFP server\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start AFP server");
-    exit(1);
-    
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    system("sysrc netatalk_enable=YES");
-    if (system("service netatalk start") == 0) {
-        goto afp_started;
-    }
-    
-    fprintf(stderr, "Failed to start AFP server\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start AFP server");
-    exit(1);
-    
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl enable netatalk");
-    if (system("rcctl start netatalk") == 0) {
-        goto afp_started;
-    }
-    
-    fprintf(stderr, "Failed to start AFP server\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start AFP server");
-    exit(1);
-#endif
-
-afp_started:
-    syslog(LOG_INFO, "sharing-helper: AFP service started");
-    exit(0);
-}
-
-/* Stop AFP */
-static void cmd_afp_stop(void)
-{
-    syslog(LOG_INFO, "sharing-helper: Stopping AFP service");
-    
-#ifdef PLATFORM_LINUX
-    /* Try systemctl first (systemd) */
-    if (systemd_running()) {
-        system("systemctl stop netatalk.service >/dev/null 2>&1");
-    }
-    
-    /* Try service command */
-    system("service netatalk stop >/dev/null 2>&1");
-    
-    /* Try init script */
-    system("test -x /etc/init.d/netatalk && /etc/init.d/netatalk stop >/dev/null 2>&1");
-    
-    /* Kill any remaining afpd processes */
-    system("pkill -x afpd >/dev/null 2>&1");
-    system("pkill -x cnid_metad >/dev/null 2>&1");
-    
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    system("service netatalk stop");
-    system("pkill -x afpd >/dev/null 2>&1");
-    system("pkill -x cnid_metad >/dev/null 2>&1");
-    
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl stop netatalk");
-    system("pkill -x afpd >/dev/null 2>&1");
-    system("pkill -x cnid_metad >/dev/null 2>&1");
-#endif
-    
-    syslog(LOG_INFO, "sharing-helper: AFP service stopped");
-    exit(0);
-}
-
-/* Samba status */
-static void cmd_smb_status(void)
-{
-#ifdef PLATFORM_LINUX
-    /* Check for various Samba service names */
-    if (check_service_running("smbd.service") ||
-        check_service_running("smb.service") ||
-        check_service_running("samba.service") ||
-        check_service_running("smbd") ||
-        check_service_running("smb") ||
-        (system("pgrep -x smbd >/dev/null 2>&1") == 0)) {
-        printf("running\n");
+        rc = service_set(init, "", shared->service, 1, service_exec, NULL);
     } else {
-        printf("stopped\n");
+        rc = shared->fallback != NULL && system(shared->fallback) == 0 ? 0 : -1;
     }
-#else
-    /* BSD systems */
-    if (check_service_running("samba_server") ||
-        check_service_running("smbd") ||
-        (system("pgrep -x smbd >/dev/null 2>&1") == 0)) {
-        printf("running\n");
-    } else {
-        printf("stopped\n");
-    }
-#endif
-    exit(0);
-}
-
-/* SMB installed */
-static void cmd_smb_installed(void)
-{
-    if (binary_exists("smbd")) {
-        printf("installed\n");
-    } else {
-        printf("not-installed\n");
-    }
-    exit(0);
-}
-
-/* Start Samba */
-static void cmd_smb_start(void)
-{
-    syslog(LOG_INFO, "sharing-helper: Starting Samba service");
-    
-    /* Check if Samba is installed */
-    if (!binary_exists("smbd")) {
-        fprintf(stderr, "Samba server is not installed\n");
-        syslog(LOG_ERR, "sharing-helper: Samba server not found");
+    if (rc != 0) {
+        fprintf(stderr, "Failed to start %s\n", shared->label);
+        syslog(LOG_ERR, "sharing-helper: Failed to start %s", shared->label);
         exit(1);
     }
-    
-#ifdef PLATFORM_LINUX
-    /* Try systemctl first (systemd) */
-    if (systemd_running()) {
-        /* Try common service names */
-        if (system("systemctl start smbd.service nmbd.service >/dev/null 2>&1") == 0) {
-            system("systemctl enable smbd.service nmbd.service >/dev/null 2>&1");
-            goto smb_started;
-        }
-        if (system("systemctl start smb.service nmb.service >/dev/null 2>&1") == 0) {
-            system("systemctl enable smb.service nmb.service >/dev/null 2>&1");
-            goto smb_started;
-        }
-        if (system("systemctl start samba.service >/dev/null 2>&1") == 0) {
-            system("systemctl enable samba.service >/dev/null 2>&1");
-            goto smb_started;
-        }
-    }
-    
-    /* Try service command (sysvinit/OpenRC/upstart) */
-    if (system("service smbd start >/dev/null 2>&1 && service nmbd start >/dev/null 2>&1") == 0) {
-        goto smb_started;
-    }
-    if (system("service smb start >/dev/null 2>&1") == 0) {
-        goto smb_started;
-    }
-    if (system("service samba start >/dev/null 2>&1") == 0) {
-        goto smb_started;
-    }
-    
-    /* Try init scripts directly */
-    if (system("test -x /etc/init.d/smbd && /etc/init.d/smbd start >/dev/null 2>&1") == 0) {
-        system("test -x /etc/init.d/nmbd && /etc/init.d/nmbd start >/dev/null 2>&1");
-        goto smb_started;
-    }
-    if (system("test -x /etc/init.d/samba && /etc/init.d/samba start >/dev/null 2>&1") == 0) {
-        goto smb_started;
-    }
-    
-    fprintf(stderr, "Failed to start Samba server\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start Samba server");
-    exit(1);
-    
-#elif defined(PLATFORM_FREEBSD)
-    system("sysrc samba_server_enable=YES");
-    if (system("service samba_server start") == 0) {
-        goto smb_started;
-    }
-    
-    fprintf(stderr, "Failed to start Samba server\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start Samba server");
-    exit(1);
-    
-#elif defined(PLATFORM_NETBSD)
-    /* NetBSD uses separate smbd/nmbd services */
-    system("echo smbd=YES >> /etc/rc.conf");
-    system("echo nmbd=YES >> /etc/rc.conf");
-    if (system("service smbd start && service nmbd start") == 0) {
-        goto smb_started;
-    }
-    
-    fprintf(stderr, "Failed to start Samba server\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start Samba server");
-    exit(1);
-    
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl enable smbd");
-    system("rcctl enable nmbd");
-    if (system("rcctl start smbd && rcctl start nmbd") == 0) {
-        goto smb_started;
-    }
-    
-    fprintf(stderr, "Failed to start Samba server\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start Samba server");
-    exit(1);
-#endif
-
-smb_started:
-    syslog(LOG_INFO, "sharing-helper: Samba service started");
+    syslog(LOG_INFO, "sharing-helper: %s started", shared->label);
     exit(0);
 }
 
-/* Stop Samba */
-static void cmd_smb_stop(void)
+/* Stopped now and kept from starting at boot; the companion after it.
+ * Processes started by hand, or left behind, go too. */
+static void cmd_shared_stop(const SharedService *shared)
 {
-    syslog(LOG_INFO, "sharing-helper: Stopping Samba service");
-    
-#ifdef PLATFORM_LINUX
-    /* Try systemctl first (systemd) */
-    if (systemd_running()) {
-        system("systemctl stop smbd.service nmbd.service >/dev/null 2>&1");
-        system("systemctl stop smb.service nmb.service >/dev/null 2>&1");
-        system("systemctl stop samba.service >/dev/null 2>&1");
+    syslog(LOG_INFO, "sharing-helper: Stopping %s", shared->label);
+    ServiceInit init = init_system();
+    int rc = service_set(init, "", shared->service, 0, service_exec, NULL);
+    if (shared->companion != NULL
+        && service_set(init, "", shared->companion, 0, service_exec, NULL) != 0) {
+        rc = -1;
     }
-    
-    /* Try service command */
-    system("service smbd stop >/dev/null 2>&1");
-    system("service nmbd stop >/dev/null 2>&1");
-    system("service smb stop >/dev/null 2>&1");
-    system("service samba stop >/dev/null 2>&1");
-    
-    /* Try init scripts */
-    system("test -x /etc/init.d/smbd && /etc/init.d/smbd stop >/dev/null 2>&1");
-    system("test -x /etc/init.d/nmbd && /etc/init.d/nmbd stop >/dev/null 2>&1");
-    system("test -x /etc/init.d/samba && /etc/init.d/samba stop >/dev/null 2>&1");
-    
-    /* Kill any remaining processes */
-    system("pkill -x smbd >/dev/null 2>&1");
-    system("pkill -x nmbd >/dev/null 2>&1");
-    
-#elif defined(PLATFORM_FREEBSD)
-    system("service samba_server stop");
-    system("pkill -x smbd >/dev/null 2>&1");
-    system("pkill -x nmbd >/dev/null 2>&1");
-    
-#elif defined(PLATFORM_NETBSD)
-    system("service smbd stop");
-    system("service nmbd stop");
-    system("pkill -x smbd >/dev/null 2>&1");
-    system("pkill -x nmbd >/dev/null 2>&1");
-    
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl stop smbd");
-    system("rcctl stop nmbd");
-    system("pkill -x smbd >/dev/null 2>&1");
-    system("pkill -x nmbd >/dev/null 2>&1");
-#endif
-    
-    syslog(LOG_INFO, "sharing-helper: Samba service stopped");
-    exit(0);
-}
-
-/* Web Server (nginx) status */
-static void cmd_web_status(void)
-{
-#ifdef PLATFORM_LINUX
-    if (check_service_running("nginx.service") ||
-        check_service_running("nginx") ||
-        (system("pgrep -x nginx >/dev/null 2>&1") == 0)) {
-        printf("running\n");
-    } else {
-        printf("stopped\n");
+    for (size_t i = 0; shared->processes[i] != NULL; i++) {
+        char *const argv[] = { "pkill", "-x", (char *)shared->processes[i], NULL };
+        service_exec(argv, NULL, 0, NULL);
     }
-#else
-    if (check_service_running("nginx") ||
-        (system("pgrep -x nginx >/dev/null 2>&1") == 0)) {
-        printf("running\n");
-    } else {
-        printf("stopped\n");
-    }
-#endif
-    exit(0);
-}
-
-/* Web Server installed */
-static void cmd_web_installed(void)
-{
-    if (binary_exists("nginx")) {
-        printf("installed\n");
-    } else {
-        printf("not-installed\n");
-    }
-    exit(0);
-}
-
-/* Start nginx */
-static void cmd_web_start(void)
-{
-    syslog(LOG_INFO, "sharing-helper: Starting nginx");
-
-    if (!binary_exists("nginx")) {
-        fprintf(stderr, "nginx is not installed\n");
-        syslog(LOG_ERR, "sharing-helper: nginx not found");
+    if (rc != 0) {
+        fprintf(stderr, "Failed to stop %s\n", shared->label);
+        syslog(LOG_ERR, "sharing-helper: Failed to stop %s", shared->label);
         exit(1);
     }
-
-#ifdef PLATFORM_LINUX
-    if (systemd_running()) {
-        if (system("systemctl start nginx.service >/dev/null 2>&1") == 0) {
-            system("systemctl enable nginx.service >/dev/null 2>&1");
-            goto web_started;
-        }
-    }
-    if (system("service nginx start >/dev/null 2>&1") == 0) {
-        goto web_started;
-    }
-    if (system("test -x /etc/init.d/nginx && /etc/init.d/nginx start >/dev/null 2>&1") == 0) {
-        goto web_started;
-    }
-    if (system("nginx >/dev/null 2>&1") == 0) {
-        goto web_started;
-    }
-    fprintf(stderr, "Failed to start nginx\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start nginx");
-    exit(1);
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    system("sysrc nginx_enable=YES");
-    if (system("service nginx start") == 0) {
-        goto web_started;
-    }
-    fprintf(stderr, "Failed to start nginx\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start nginx");
-    exit(1);
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl enable nginx");
-    if (system("rcctl start nginx") == 0) {
-        goto web_started;
-    }
-    fprintf(stderr, "Failed to start nginx\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start nginx");
-    exit(1);
-#endif
-
-web_started:
-    syslog(LOG_INFO, "sharing-helper: nginx started");
+    syslog(LOG_INFO, "sharing-helper: %s stopped", shared->label);
     exit(0);
 }
 
-/* Stop nginx */
-static void cmd_web_stop(void)
-{
-    syslog(LOG_INFO, "sharing-helper: Stopping nginx");
-
-#ifdef PLATFORM_LINUX
-    if (systemd_running()) {
-        system("systemctl stop nginx.service >/dev/null 2>&1");
-    }
-    system("service nginx stop >/dev/null 2>&1");
-    system("test -x /etc/init.d/nginx && /etc/init.d/nginx stop >/dev/null 2>&1");
-    system("pkill -x nginx >/dev/null 2>&1");
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    system("service nginx stop");
-    system("pkill -x nginx >/dev/null 2>&1");
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl stop nginx");
-    system("pkill -x nginx >/dev/null 2>&1");
-#endif
-
-    syslog(LOG_INFO, "sharing-helper: nginx stopped");
-    exit(0);
-}
-
-/* Media Sharing (MiniDLNA/ReadyMedia) status */
-static void cmd_media_status(void)
-{
-    /* Binary may be minidlna or minidlnad depending on distribution */
-    int running = 0;
-    running = (system("pgrep -x minidlna >/dev/null 2>&1") == 0) ||
-              (system("pgrep -x minidlnad >/dev/null 2>&1") == 0);
-#ifdef PLATFORM_LINUX
-    if (!running) {
-        running = check_service_running("minidlna.service") ||
-                  check_service_running("minidlna");
-    }
-#else
-    if (!running) {
-        running = check_service_running("minidlna");
-    }
-#endif
-    if (running) {
-        printf("running\n");
-    } else {
-        printf("stopped\n");
-    }
-    exit(0);
-}
-
-/* Media Sharing installed */
-static void cmd_media_installed(void)
-{
-    if (binary_exists("minidlna") || binary_exists("minidlnad")) {
-        printf("installed\n");
-    } else {
-        printf("not-installed\n");
-    }
-    exit(0);
-}
-
-/* Start MiniDLNA */
-static void cmd_media_start(void)
-{
-    syslog(LOG_INFO, "sharing-helper: Starting MiniDLNA");
-
-    if (!binary_exists("minidlna") && !binary_exists("minidlnad")) {
-        fprintf(stderr, "MiniDLNA is not installed\n");
-        syslog(LOG_ERR, "sharing-helper: MiniDLNA not found");
-        exit(1);
-    }
-
-#ifdef PLATFORM_LINUX
-    if (systemd_running()) {
-        if (system("systemctl start minidlna.service >/dev/null 2>&1") == 0) {
-            system("systemctl enable minidlna.service >/dev/null 2>&1");
-            goto media_started;
-        }
-    }
-    if (system("service minidlna start >/dev/null 2>&1") == 0) {
-        goto media_started;
-    }
-    if (system("test -x /etc/init.d/minidlna && /etc/init.d/minidlna start >/dev/null 2>&1") == 0) {
-        goto media_started;
-    }
-    /* Try direct invocation — binary may be minidlna or minidlnad */
-    if (system("minidlnad >/dev/null 2>&1 &") == 0 ||
-        system("minidlna >/dev/null 2>&1 &") == 0) {
-        goto media_started;
-    }
-    fprintf(stderr, "Failed to start MiniDLNA\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start MiniDLNA");
-    exit(1);
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    system("sysrc minidlna_enable=YES");
-    if (system("service minidlna start") == 0) {
-        goto media_started;
-    }
-    fprintf(stderr, "Failed to start MiniDLNA\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start MiniDLNA");
-    exit(1);
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl enable minidlna");
-    if (system("rcctl start minidlna") == 0) {
-        goto media_started;
-    }
-    fprintf(stderr, "Failed to start MiniDLNA\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start MiniDLNA");
-    exit(1);
-#endif
-
-media_started:
-    syslog(LOG_INFO, "sharing-helper: MiniDLNA started");
-    exit(0);
-}
-
-/* Stop MiniDLNA */
-static void cmd_media_stop(void)
-{
-    syslog(LOG_INFO, "sharing-helper: Stopping MiniDLNA");
-
-#ifdef PLATFORM_LINUX
-    if (systemd_running()) {
-        system("systemctl stop minidlna.service >/dev/null 2>&1");
-    }
-    system("service minidlna stop >/dev/null 2>&1");
-    system("test -x /etc/init.d/minidlna && /etc/init.d/minidlna stop >/dev/null 2>&1");
-    system("pkill -x minidlna minidlnad >/dev/null 2>&1");
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    system("service minidlna stop");
-    system("pkill -x minidlna minidlnad >/dev/null 2>&1");
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl stop minidlna");
-    system("pkill -x minidlna minidlnad >/dev/null 2>&1");
-#endif
-
-    syslog(LOG_INFO, "sharing-helper: MiniDLNA stopped");
-    exit(0);
-}
-
-/* Remote Desktop (xrdp) status */
-static void cmd_rdp_status(void)
-{
-#ifdef PLATFORM_LINUX
-    if (check_service_running("xrdp.service") ||
-        check_service_running("xrdp") ||
-        (system("pgrep -x xrdp >/dev/null 2>&1") == 0)) {
-        printf("running\n");
-    } else {
-        printf("stopped\n");
-    }
-#else
-    if (check_service_running("xrdp") ||
-        (system("pgrep -x xrdp >/dev/null 2>&1") == 0)) {
-        printf("running\n");
-    } else {
-        printf("stopped\n");
-    }
-#endif
-    exit(0);
-}
-
-/* Remote Desktop installed */
-static void cmd_rdp_installed(void)
-{
-    if (binary_exists("xrdp")) {
-        printf("installed\n");
-    } else {
-        printf("not-installed\n");
-    }
-    exit(0);
-}
-
-/* Start xrdp */
-static void cmd_rdp_start(void)
-{
-    syslog(LOG_INFO, "sharing-helper: Starting xrdp");
-
-    if (!binary_exists("xrdp")) {
-        fprintf(stderr, "xrdp is not installed\n");
-        syslog(LOG_ERR, "sharing-helper: xrdp not found");
-        exit(1);
-    }
-
-#ifdef PLATFORM_LINUX
-    if (systemd_running()) {
-        if (system("systemctl start xrdp.service >/dev/null 2>&1") == 0) {
-            system("systemctl enable xrdp.service >/dev/null 2>&1");
-            goto rdp_started;
-        }
-    }
-    if (system("service xrdp start >/dev/null 2>&1") == 0) {
-        goto rdp_started;
-    }
-    if (system("test -x /etc/init.d/xrdp && /etc/init.d/xrdp start >/dev/null 2>&1") == 0) {
-        goto rdp_started;
-    }
-    if (system("xrdp >/dev/null 2>&1 &") == 0) {
-        goto rdp_started;
-    }
-    fprintf(stderr, "Failed to start xrdp\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start xrdp");
-    exit(1);
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    system("sysrc xrdp_enable=YES");
-    if (system("service xrdp start") == 0) {
-        goto rdp_started;
-    }
-    fprintf(stderr, "Failed to start xrdp\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start xrdp");
-    exit(1);
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl enable xrdp");
-    if (system("rcctl start xrdp") == 0) {
-        goto rdp_started;
-    }
-    fprintf(stderr, "Failed to start xrdp\n");
-    syslog(LOG_ERR, "sharing-helper: Failed to start xrdp");
-    exit(1);
-#endif
-
-rdp_started:
-    syslog(LOG_INFO, "sharing-helper: xrdp started");
-    exit(0);
-}
-
-/* Stop xrdp */
-static void cmd_rdp_stop(void)
-{
-    syslog(LOG_INFO, "sharing-helper: Stopping xrdp");
-
-#ifdef PLATFORM_LINUX
-    if (systemd_running()) {
-        system("systemctl stop xrdp.service >/dev/null 2>&1");
-    }
-    system("service xrdp stop >/dev/null 2>&1");
-    system("test -x /etc/init.d/xrdp && /etc/init.d/xrdp stop >/dev/null 2>&1");
-    system("pkill -x xrdp >/dev/null 2>&1");
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    system("service xrdp stop");
-    system("pkill -x xrdp >/dev/null 2>&1");
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl stop xrdp");
-    system("pkill -x xrdp >/dev/null 2>&1");
-#endif
-
-    syslog(LOG_INFO, "sharing-helper: xrdp stopped");
-    exit(0);
-}
 
 /* Usage */
 static void usage(const char *progname)
@@ -1676,29 +1197,29 @@ int main(int argc, char *argv[])
     } else if (strcmp(cmd, "sftp-installed") == 0) {
         cmd_sftp_installed();
     } else if (strcmp(cmd, "afp-status") == 0) {
-        cmd_afp_status();
+        cmd_shared_status(&afp_shared);
     } else if (strcmp(cmd, "afp-installed") == 0) {
-        cmd_afp_installed();
+        cmd_shared_installed(&afp_shared);
     } else if (strcmp(cmd, "smb-status") == 0) {
-        cmd_smb_status();
+        cmd_shared_status(&smb_shared);
     } else if (strcmp(cmd, "smb-installed") == 0) {
-        cmd_smb_installed();
+        cmd_shared_installed(&smb_shared);
     } else if (strcmp(cmd, "vnc-status") == 0) {
         cmd_vnc_status();
     } else if (strcmp(cmd, "vnc-installed") == 0) {
         cmd_vnc_installed();
     } else if (strcmp(cmd, "web-status") == 0) {
-        cmd_web_status();
+        cmd_shared_status(&web_shared);
     } else if (strcmp(cmd, "web-installed") == 0) {
-        cmd_web_installed();
+        cmd_shared_installed(&web_shared);
     } else if (strcmp(cmd, "media-status") == 0) {
-        cmd_media_status();
+        cmd_shared_status(&media_shared);
     } else if (strcmp(cmd, "media-installed") == 0) {
-        cmd_media_installed();
+        cmd_shared_installed(&media_shared);
     } else if (strcmp(cmd, "rdp-status") == 0) {
-        cmd_rdp_status();
+        cmd_shared_status(&rdp_shared);
     } else if (strcmp(cmd, "rdp-installed") == 0) {
-        cmd_rdp_installed();
+        cmd_shared_installed(&rdp_shared);
     }
     
     /* Commands that require root */
@@ -1728,29 +1249,29 @@ int main(int argc, char *argv[])
     } else if (strcmp(cmd, "sftp-stop") == 0) {
         cmd_sftp_stop();
     } else if (strcmp(cmd, "afp-start") == 0) {
-        cmd_afp_start();
+        cmd_shared_start(&afp_shared);
     } else if (strcmp(cmd, "afp-stop") == 0) {
-        cmd_afp_stop();
+        cmd_shared_stop(&afp_shared);
     } else if (strcmp(cmd, "smb-start") == 0) {
-        cmd_smb_start();
+        cmd_shared_start(&smb_shared);
     } else if (strcmp(cmd, "smb-stop") == 0) {
-        cmd_smb_stop();
+        cmd_shared_stop(&smb_shared);
     } else if (strcmp(cmd, "vnc-start") == 0) {
         cmd_vnc_start();
     } else if (strcmp(cmd, "vnc-stop") == 0) {
         cmd_vnc_stop();
     } else if (strcmp(cmd, "web-start") == 0) {
-        cmd_web_start();
+        cmd_shared_start(&web_shared);
     } else if (strcmp(cmd, "web-stop") == 0) {
-        cmd_web_stop();
+        cmd_shared_stop(&web_shared);
     } else if (strcmp(cmd, "media-start") == 0) {
-        cmd_media_start();
+        cmd_shared_start(&media_shared);
     } else if (strcmp(cmd, "media-stop") == 0) {
-        cmd_media_stop();
+        cmd_shared_stop(&media_shared);
     } else if (strcmp(cmd, "rdp-start") == 0) {
-        cmd_rdp_start();
+        cmd_shared_start(&rdp_shared);
     } else if (strcmp(cmd, "rdp-stop") == 0) {
-        cmd_rdp_stop();
+        cmd_shared_stop(&rdp_shared);
     } else {
         fprintf(stderr, "Error: Unknown command: %s\n", cmd);
         usage(argv[0]);
