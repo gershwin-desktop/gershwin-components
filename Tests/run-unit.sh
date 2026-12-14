@@ -175,9 +175,12 @@ if [ -z "$defaults_tool" ]; then
     fi
   done
 fi
-if [ -n "$defaults_tool" ] && command -v fc-list >/dev/null 2>&1 \
-   && ! ls -d "${GNUSTEP_SYSTEM_LIBRARY:-/System/Library}"/Fonts/Inter* >/dev/null 2>&1 \
-   && fc-list : family | tr ',' '\n' | grep -q '^DejaVu Sans$'; then
+# fc-list is not always installed (Debian's fontconfig package), so look
+# for the font file itself.
+dejavu=$(find /usr/share/fonts /usr/local/share/fonts /usr/X11R6/lib/X11/fonts \
+  -name DejaVuSans.ttf 2>/dev/null | head -n 1)
+if [ -n "$defaults_tool" ] && [ -n "$dejavu" ] \
+   && ! ls -d "${GNUSTEP_SYSTEM_LIBRARY:-/System/Library}"/Fonts/Inter* >/dev/null 2>&1; then
   "$defaults_tool" write NSGlobalDomain NSFont DejaVuSans
   "$defaults_tool" write NSGlobalDomain NSBoldFont DejaVuSans-Bold
   "$defaults_tool" write NSGlobalDomain NSUserFixedPitchFont DejaVuSansMono
