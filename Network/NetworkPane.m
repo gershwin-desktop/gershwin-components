@@ -31,7 +31,7 @@
 }
 
 + (NSString *)compatibilityReason {
-  return @"ifconfig not found - Network configuration requires it";
+  return NetworkLocalized(@"ifconfig not found - Network configuration requires it");
 }
 
 - (id)initWithBundle:(NSBundle *)bundle

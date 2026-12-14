@@ -13,6 +13,11 @@
 #import <AppKit/AppKit.h>
 #import "NetworkBackend.h"
 
+/* The pane is a bundle loaded into System Preferences, so its texts come
+   from the pane's own Localizable.strings, not from the host's. */
+#define NetworkLocalized(key) \
+    NSLocalizedStringFromTableInBundle(key, nil, [NSBundle bundleForClass:[NetworkController class]], nil)
+
 @interface NetworkController : NSObject <NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate, NetworkBackendDelegate>
 {
     // Backend

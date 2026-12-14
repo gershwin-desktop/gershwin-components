@@ -1,0 +1,133 @@
+/* Network preference pane */
+
+/* Shown when the network tools are missing */
+"Network settings need NetworkManager, which is not installed." = "Network settings need NetworkManager, which is not installed.";
+"Install..." = "Install...";
+"Network" = "Network";
+"ifconfig not found - Network configuration requires it" = "ifconfig not found - Network configuration requires it";
+
+/* Service list */
+"No Services" = "No Services";
+"Enable" = "Enable";
+"Disable" = "Disable";
+"No network services are available." = "No network services are available.";
+
+/* Tabs */
+"TCP/IP" = "TCP/IP";
+"DNS" = "DNS";
+"WLAN" = "WLAN";
+"Proxies" = "Proxies";
+"802.1X" = "802.1X";
+
+/* TCP/IP */
+"Configure IPv4:" = "Configure IPv4:";
+"Using DHCP" = "Using DHCP";
+"Manually" = "Manually";
+"Off" = "Off";
+"IP Address:" = "IP Address:";
+"Subnet Mask:" = "Subnet Mask:";
+"Router:" = "Router:";
+"Configure IPv6:" = "Configure IPv6:";
+"Automatically" = "Automatically";
+"Link-local only" = "Link-local only";
+"IPv6 Address:" = "IPv6 Address:";
+"Renew DHCP Lease" = "Renew DHCP Lease";
+"Apply" = "Apply";
+
+/* DNS */
+"DNS Servers:" = "DNS Servers:";
+"e.g., 8.8.8.8, 8.8.4.4" = "e.g., 8.8.8.8, 8.8.4.4";
+"Search Domains:" = "Search Domains:";
+"e.g., local, home" = "e.g., local, home";
+
+/* WLAN */
+"Turn WLAN Off" = "Turn WLAN Off";
+"Turn WLAN On" = "Turn WLAN On";
+"Create Network..." = "Create Network...";
+"Stop Network" = "Stop Network";
+"Network Name:" = "Network Name:";
+"Security" = "Security";
+"Join" = "Join";
+"Disconnect" = "Disconnect";
+"Default (Permanent)" = "Default (Permanent)";
+"Random" = "Random";
+"Stable" = "Stable";
+"Preserve" = "Preserve";
+
+/* Password panel */
+"Enter Password" = "Enter Password";
+"Join \"%@\"" = "Join \"%@\"";
+"(unknown)" = "(unknown)";
+"This WLAN network requires a password." = "This WLAN network requires a password.";
+"Password:" = "Password:";
+"Remember this network" = "Remember this network";
+"Cancel" = "Cancel";
+
+/* Join Other Network panel */
+"Join Other Network" = "Join Other Network";
+"Network name:" = "Network name:";
+"Security:" = "Security:";
+"None" = "None";
+"WPA/WPA2 Personal" = "WPA/WPA2 Personal";
+"WPA2/WPA3 Personal" = "WPA2/WPA3 Personal";
+"WPA Enterprise" = "WPA Enterprise";
+
+/* Advanced panel */
+"Advanced" = "Advanced";
+"Done" = "Done";
+
+/* Status, as the backends report it */
+"Connected" = "Connected";
+"Connecting..." = "Connecting...";
+"Not Connected" = "Not Connected";
+"Disconnecting..." = "Disconnecting...";
+"Authentication Required" = "Authentication Required";
+"Connection Failed" = "Connection Failed";
+"Unavailable" = "Unavailable";
+"Unknown" = "Unknown";
+"Open" = "Open";
+"IP Address: %@" = "IP Address: %@";
+"Hardware Address: %@" = "Hardware Address: %@";
+
+/* Alerts */
+"No Service Selected" = "No Service Selected";
+"Select a network service to enable." = "Select a network service to enable.";
+"Select a network service to disable." = "Select a network service to disable.";
+"Select a network service to renew its DHCP lease." = "Select a network service to renew its DHCP lease.";
+"Cannot Enable Interface" = "Cannot Enable Interface";
+"Cannot Disable Interface" = "Cannot Disable Interface";
+"The network management service is not available." = "The network management service is not available.";
+"Enable Failed" = "Enable Failed";
+"\"%@\" could not be enabled. Check the system log for details." = "\"%@\" could not be enabled. Check the system log for details.";
+"Disable \"%@\"?" = "Disable \"%@\"?";
+"Active connections through it will be disconnected." = "Active connections through it will be disconnected.";
+"Disable Failed" = "Disable Failed";
+"\"%@\" could not be disabled. Check the system log for details." = "\"%@\" could not be disabled. Check the system log for details.";
+"Cannot Renew DHCP Lease" = "Cannot Renew DHCP Lease";
+"Renewing DHCP Lease" = "Renewing DHCP Lease";
+"The network address is being renewed. This may take a few moments." = "The network address is being renewed. This may take a few moments.";
+"Cannot Save the Network Settings" = "Cannot Save the Network Settings";
+"This interface has no network service to store them in." = "This interface has no network service to store them in.";
+"A manual address needs an IP address and a subnet mask." = "A manual address needs an IP address and a subnet mask.";
+"Cannot Toggle WLAN" = "Cannot Toggle WLAN";
+"Cannot Switch WLAN On or Off" = "Cannot Switch WLAN On or Off";
+"Cannot Join Network" = "Cannot Join Network";
+"No network is selected." = "No network is selected.";
+"Cannot Connect to Network" = "Cannot Connect to Network";
+"Network Name Required" = "Network Name Required";
+"Enter the name of the network to join." = "Enter the name of the network to join.";
+"Cannot Disconnect" = "Cannot Disconnect";
+"The password could not be read." = "The password could not be read.";
+"Cannot Switch Interface On or Off" = "Cannot Switch Interface On or Off";
+"Network Error" = "Network Error";
+"Error" = "Error";
+"Warning" = "Warning";
+"Information" = "Information";
+"An unknown error occurred." = "An unknown error occurred.";
+"The operation could not be completed: %@" = "The operation could not be completed: %@";
+"OK" = "OK";
+
+/* Captive portal */
+"Sign In to the WLAN Network" = "Sign In to the WLAN Network";
+"The network requires you to sign in before you can use the internet. Open the sign-in page in your browser?" = "The network requires you to sign in before you can use the internet. Open the sign-in page in your browser?";
+"Open in Browser" = "Open in Browser";

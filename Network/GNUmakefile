@@ -8,6 +8,8 @@ Network_OBJC_FILES = \
 	NetworkController.m
 
 Network_RESOURCE_FILES = Network.png Dependencies.plist Dependencies-AccessPoint.plist
+Network_LOCALIZED_RESOURCE_FILES = Localizable.strings
+Network_LANGUAGES = English German
 Network_BUNDLE_LIBS = -lPreferencePanes -lNetworkBackend -lcurl
 ADDITIONAL_OBJCFLAGS += -I/System/Library/Headers/NetworkBackend
 Network_PRINCIPAL_CLASS = NetworkPane
