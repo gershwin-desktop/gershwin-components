@@ -156,7 +156,7 @@ static const CGFloat kSearchMaxWidth = 4000.0;
 {
     NSString *label = [[field cell] placeholderString];
     return [self itemWithIdentifier:identifier
-                              label:label ?: @"Search"
+                              label:label ?: NSLocalizedString(@"Search", @"")
                                view:field
                             minSize:NSMakeSize(kSearchMinWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)
                             maxSize:NSMakeSize(kSearchMaxWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
@@ -186,10 +186,10 @@ static const CGFloat kSearchMaxWidth = 4000.0;
     if ([identifier isEqualToString:PlayerToolbarSubscribeItemIdentifier]) {
         // Labeled by its action, whichever of Subscribe and Unsubscribe the
         // button says for the chosen show
-        return [self buttonItem:identifier label:@"Subscribe" button:_subscribeButton];
+        return [self buttonItem:identifier label:NSLocalizedString(@"Subscribe", @"") button:_subscribeButton];
     }
     if ([identifier isEqualToString:PlayerToolbarBackItemIdentifier]) {
-        return [self buttonItem:identifier label:@"Shows" button:_backButton];
+        return [self buttonItem:identifier label:NSLocalizedString(@"Shows", @"") button:_backButton];
     }
     return nil;
 }

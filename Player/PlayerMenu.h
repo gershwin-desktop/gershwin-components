@@ -13,6 +13,9 @@
 enum { PlayerMenuStationListTag = 9999 };
 /// Tag of the separator after which the Podcasts menu lists subscriptions.
 enum { PlayerMenuSubscriptionListTag = 9998 };
+/// Tags of the main menu items holding the Radio and Podcasts menus: their
+/// titles are translated, so the lists are found by tag, not by title.
+enum { PlayerMenuRadioMenuTag = 9997, PlayerMenuPodcastsMenuTag = 9996 };
 
 /**
  * Builds Player's main menu.  Player commands go to the given target;

@@ -696,7 +696,7 @@ static BOOL isMediaEvent(PlayerEventType type)
     NSError *error = event.error;
     if (!error) {
         error = [NSError errorWithDomain:@"Player" code:1 userInfo:
-            @{NSLocalizedDescriptionKey: @"Audio output is not available"}];
+            @{NSLocalizedDescriptionKey: NSLocalizedString(@"Audio output is not available", @"")}];
     }
     [self setLastError:error];
     _buffering = NO;

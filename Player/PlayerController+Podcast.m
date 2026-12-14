@@ -18,7 +18,7 @@
 - (void)createPodcastViews
 {
     NSSearchField *field = [[[NSSearchField alloc] initWithFrame:NSZeroRect] autorelease];
-    [[field cell] setPlaceholderString:@"Search Podcasts"];
+    [[field cell] setPlaceholderString:NSLocalizedString(@"Search Podcasts", @"")];
     [field setTarget:self];
     [field setAction:@selector(podcastSearch:)];
     [field setHidden:YES];
@@ -28,7 +28,7 @@
 
     subscribeButton = [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease];
     [subscribeButton setBezelStyle:NSRoundedBezelStyle];
-    [subscribeButton setTitle:@"Subscribe"];
+    [subscribeButton setTitle:NSLocalizedString(@"Subscribe", @"")];
     [subscribeButton setTarget:self];
     [subscribeButton setAction:@selector(toggleSubscribe:)];
     [subscribeButton setRefusesFirstResponder:YES];
@@ -36,7 +36,7 @@
 
     backButton = [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease];
     [backButton setBezelStyle:NSRoundedBezelStyle];
-    [backButton setTitle:@"< Shows"];
+    [backButton setTitle:NSLocalizedString(@"< Shows", @"")];
     [backButton setTarget:self];
     [backButton setAction:@selector(backToShows:)];
     [backButton setRefusesFirstResponder:YES];
@@ -45,17 +45,17 @@
     episodeTableView = [[[NSTableView alloc] initWithFrame:NSZeroRect] autorelease];
     [episodeTableView setUsesAlternatingRowBackgroundColors:YES];
     NSTableColumn *titleColumn = [[[NSTableColumn alloc] initWithIdentifier:@"title"] autorelease];
-    [[titleColumn headerCell] setStringValue:@"Title"];
+    [[titleColumn headerCell] setStringValue:NSLocalizedString(@"Title", @"")];
     [titleColumn setWidth:300];
     [episodeTableView addTableColumn:titleColumn];
 
     NSTableColumn *dateColumn = [[[NSTableColumn alloc] initWithIdentifier:@"date"] autorelease];
-    [[dateColumn headerCell] setStringValue:@"Date"];
+    [[dateColumn headerCell] setStringValue:NSLocalizedString(@"Date", @"")];
     [dateColumn setWidth:140];
     [episodeTableView addTableColumn:dateColumn];
 
     NSTableColumn *durationColumn = [[[NSTableColumn alloc] initWithIdentifier:@"duration"] autorelease];
-    [[durationColumn headerCell] setStringValue:@"Duration"];
+    [[durationColumn headerCell] setStringValue:NSLocalizedString(@"Duration", @"")];
     [durationColumn setWidth:70];
     [episodeTableView addTableColumn:durationColumn];
 
@@ -138,7 +138,7 @@
     // button it drives, clean
     NSString *query = resume ? ([defaults stringForKey:PlayerDefaultsPodcastSearch] ?: @"") : @"";
     [podcastSearchField setStringValue:query];
-    [subscribeButton setTitle:@"Subscribe"];
+    [subscribeButton setTitle:NSLocalizedString(@"Subscribe", @"")];
     [subscribeButton setEnabled:NO];
 
     Podcast *restoredShow = resume
@@ -149,10 +149,10 @@
         pendingResumeEpisodeIdentifier = [[defaults stringForKey:PlayerDefaultsPodcastEpisode] copy];
         pendingResumePosition = [defaults doubleForKey:PlayerDefaultsPodcastPosition];
         pendingResumeShouldPlay = [defaults boolForKey:PlayerDefaultsPodcastPlaying];
-        [self setRadioStatus:@"Loading episodes..."];
+        [self setRadioStatus:NSLocalizedString(@"Loading episodes...", @"")];
         [podcasts selectShow:restoredShow];
     } else {
-        [self setRadioStatus:@"Loading..."];
+        [self setRadioStatus:NSLocalizedString(@"Loading...", @"")];
         [flowView reloadData];
         [podcasts searchPodcasts:query];
     }
@@ -264,7 +264,7 @@
     }
     Podcast *show = [shows objectAtIndex:index];
     BOOL subscribed = [[PodcastManager sharedManager] isSubscribed:show];
-    [subscribeButton setTitle:subscribed ? @"Unsubscribe" : @"Subscribe"];
+    [subscribeButton setTitle:subscribed ? NSLocalizedString(@"Unsubscribe", @"") : NSLocalizedString(@"Subscribe", @"")];
     [subscribeButton setEnabled:YES];
 }
 
@@ -497,7 +497,7 @@
 
 - (void)rebuildPodcastSubscriptionMenu
 {
-    NSMenu *menu = [[[NSApp mainMenu] itemWithTitle:@"Podcasts"] submenu];
+    NSMenu *menu = [[[NSApp mainMenu] itemWithTag:PlayerMenuPodcastsMenuTag] submenu];
     NSInteger separator = [menu indexOfItemWithTag:PlayerMenuSubscriptionListTag];
     if (separator < 0) {
         return;
@@ -506,7 +506,7 @@
         [menu removeItemAtIndex:[menu numberOfItems] - 1];
     }
     for (Podcast *show in [[PodcastManager sharedManager] subscriptions]) {
-        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:[show name] ?: @"Unknown Podcast"
+        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:[show name] ?: NSLocalizedString(@"Unknown Podcast", @"")
                                            action:@selector(podcastShowChosen:)
                                     keyEquivalent:@""];
         [item setTarget:self];
@@ -574,14 +574,14 @@
         return;
     }
     if (!episodes) {
-        [self setRadioStatus:[NSString stringWithFormat:@"Cannot load episodes: %@", error]];
+        [self setRadioStatus:[NSString stringWithFormat:NSLocalizedString(@"Cannot load episodes: %@", @""), error]];
         [manager clearSelectedShow];
         [self render];
         return;
     }
     [self render];
     [episodeTableView reloadData];
-    [self setRadioStatus:[NSString stringWithFormat:@"%tu episodes - %@",
+    [self setRadioStatus:[NSString stringWithFormat:NSLocalizedString(@"%tu episodes - %@", @""),
         [episodes count], [show name]]];
 
     // Opening a show never restarts something already underway: first, an
@@ -687,7 +687,7 @@
 
 - (void)podcastDidStartPlayingEpisode
 {
-    [self setRadioStatus:currentPlayingEpisode ? [currentPlayingEpisode title] : @"Playing"];
+    [self setRadioStatus:currentPlayingEpisode ? [currentPlayingEpisode title] : NSLocalizedString(@"Playing", @"")];
     [self render];
     // The podcast started on its own: a client's pause ends here
     [mediaRemote notePlaybackChanged];
@@ -696,7 +696,7 @@
 - (void)podcastDidStop
 {
     NSString *title = [currentPlayingEpisode title];
-    [self setRadioStatus:title ? [NSString stringWithFormat:@"%@ - Stopped", title] : @"Stopped"];
+    [self setRadioStatus:title ? [NSString stringWithFormat:NSLocalizedString(@"%@ - Stopped", @""), title] : NSLocalizedString(@"Stopped", @"")];
     [self render];
 }
 
@@ -708,7 +708,7 @@
 
 - (void)podcastDidFailWithError:(NSString *)errorMessage
 {
-    [self setRadioStatus:[NSString stringWithFormat:@"Cannot play: %@", errorMessage]];
+    [self setRadioStatus:[NSString stringWithFormat:NSLocalizedString(@"Cannot play: %@", @""), errorMessage]];
     [self render];
 }
 

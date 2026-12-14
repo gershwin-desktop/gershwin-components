@@ -26,7 +26,7 @@ Player_RESOURCE_FILES = \
 Player_LOCALIZED_RESOURCE_FILES = \
 	Localizable.strings
 
-Player_LANGUAGES = English
+Player_LANGUAGES = English German
 
 
 #

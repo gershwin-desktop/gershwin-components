@@ -1,37 +1,162 @@
-/* Player Application Localizable Strings */
+/* Player application */
 
-/* Main Window */
-"Player" = "Player";
-"Open File..." = "Open File...";
-"Play / Pause" = "Play / Pause";
-"Stop" = "Stop";
-"Previous Track" = "Previous Track";
-"Next Track" = "Next Track";
-"Close Window" = "Close Window";
-"Vol:" = "Vol:";
-
-/* Status Messages */
-"Ready - open a media file to start playing" = "Ready - open a media file to start playing";
-"Loading %@..." = "Loading %@...";
-"Loaded: %@" = "Loaded: %@";
-"Video file loaded (audio playback)" = "Video file loaded (audio playback)";
-"Failed to load file" = "Failed to load file";
-
-/* Alert Messages */
-"File Not Found" = "File Not Found";
-"The file '%@' could not be found." = "The file '%@' could not be found.";
-"Failed to Load File" = "Failed to Load File";
-"Unable to play '%@': %@" = "Unable to play '%@': %@";
-
-/* Menu Items */
+/* Application menu */
 "About Player" = "About Player";
-"Quit" = "Quit";
-"File" = "File";
-"Playback" = "Playback";
-"Services" = "Services";
+"Preferences..." = "Preferences...";
 "Hide Player" = "Hide Player";
 "Hide Others" = "Hide Others";
 "Show All" = "Show All";
+"Quit Player" = "Quit Player";
 
-/* Metadata */
+/* File and Edit menus */
+"File" = "File";
+"Open..." = "Open...";
+"Open URL..." = "Open URL...";
+"Edit" = "Edit";
+"Undo" = "Undo";
+"Redo" = "Redo";
+"Cut" = "Cut";
+"Copy" = "Copy";
+"Paste" = "Paste";
+"Select All" = "Select All";
+
+/* Playback menu and controls */
+"Playback" = "Playback";
+"Play" = "Play";
+"Pause" = "Pause";
+"Stop" = "Stop";
+"Stop Loading" = "Stop Loading";
+"Next Track" = "Next Track";
+"Previous Track" = "Previous Track";
+"Next" = "Next";
+"Previous" = "Previous";
+"Increase Volume" = "Increase Volume";
+"Decrease Volume" = "Decrease Volume";
+"Mute" = "Mute";
+"Repeat" = "Repeat";
+"Shuffle" = "Shuffle";
+"Volume:" = "Volume:";
+
+/* View, Radio, Podcasts and Window menus */
+"View" = "View";
+"Enter Full Screen" = "Enter Full Screen";
+"Exit Full Screen" = "Exit Full Screen";
+"Radio" = "Radio";
+"Internet Radio" = "Internet Radio";
+"Podcasts" = "Podcasts";
+"Browse Podcasts" = "Browse Podcasts";
+"Window" = "Window";
+"Minimize" = "Minimize";
+"Zoom" = "Zoom";
+"Close" = "Close";
+"Bring All to Front" = "Bring All to Front";
+
+/* Window titles */
+"Player - Internet Radio" = "Player - Internet Radio";
+"Player - Podcasts" = "Player - Podcasts";
+"Player - Add to Playlist" = "Player - Add to Playlist";
+"Player - Finding media..." = "Player - Finding media...";
+"Player - %@ (Cannot Be Played)" = "Player - %@ (Cannot Be Played)";
+"Loading..." = "Loading...";
+"Buffering..." = "Buffering...";
+"Paused" = "Paused";
+
+/* Track information */
 "No file loaded" = "No file loaded";
+"Open files, or drop them here." = "Open files, or drop them here.";
+"%lu of %lu" = "%lu of %lu";
+"Stream" = "Stream";
+"Live" = "Live";
+
+/* Opening files and addresses */
+"Open" = "Open";
+"Cancel" = "Cancel";
+"No Audio or Video Files" = "No Audio or Video Files";
+"None of the items you opened is an audio or video file." = "None of the items you opened is an audio or video file.";
+"Playing Web Videos Requires yt-dlp" = "Playing Web Videos Requires yt-dlp";
+"To play videos from web pages, install yt-dlp with your package manager, or set its location in Preferences.\n\nLinks to media files and radio streams play without it." = "To play videos from web pages, install yt-dlp with your package manager, or set its location in Preferences.\n\nLinks to media files and radio streams play without it.";
+"Open Preferences" = "Open Preferences";
+"Play Directly" = "Play Directly";
+"Open URL" = "Open URL";
+"Address of a media file, radio stream, or video page:" = "Address of a media file, radio stream, or video page:";
+"Nothing to Play on This Page" = "Nothing to Play on This Page";
+"\"%@\" Cannot Be Played" = "\"%@\" Cannot Be Played";
+
+/* Radio */
+"Search Radio Stations" = "Search Radio Stations";
+"Loading stations..." = "Loading stations...";
+"Searching..." = "Searching...";
+"Searching: %@" = "Searching: %@";
+"%lu stations" = "%lu stations";
+"%tu stations loaded" = "%tu stations loaded";
+"Found %tu stations" = "Found %tu stations";
+"No stations found" = "No stations found";
+"Unknown Station" = "Unknown Station";
+"Radio Station" = "Radio Station";
+"Tuning in %@..." = "Tuning in %@...";
+"Connecting to %@..." = "Connecting to %@...";
+"Playing" = "Playing";
+"Playing: %@" = "Playing: %@";
+"Stopped" = "Stopped";
+"%@ - Stopped" = "%@ - Stopped";
+"%@ - Paused" = "%@ - Paused";
+"Cannot play: %@" = "Cannot play: %@";
+"Failed to resolve stream URL" = "Failed to resolve stream URL";
+"Search failed" = "Search failed";
+"Unknown error" = "Unknown error";
+
+/* Podcasts */
+"Search Podcasts" = "Search Podcasts";
+"Search" = "Search";
+"Subscribe" = "Subscribe";
+"Unsubscribe" = "Unsubscribe";
+"Shows" = "Shows";
+"< Shows" = "< Shows";
+"Title" = "Title";
+"Date" = "Date";
+"Duration" = "Duration";
+"Episode" = "Episode";
+"Podcast" = "Podcast";
+"Unknown Podcast" = "Unknown Podcast";
+"Loading episodes..." = "Loading episodes...";
+"Cannot load episodes: %@" = "Cannot load episodes: %@";
+"Could not load episodes" = "Could not load episodes";
+"%tu episodes - %@" = "%tu episodes - %@";
+"%tu podcasts" = "%tu podcasts";
+
+/* Preferences */
+"Player Preferences" = "Player Preferences";
+"Sound:" = "Sound:";
+"Fade in and out between songs" = "Fade in and out between songs";
+"Podcasts:" = "Podcasts:";
+"Play Newest Episode" = "Play Newest Episode";
+"Play Oldest Unplayed Episode" = "Play Oldest Unplayed Episode";
+"Web Video Quality:" = "Web Video Quality:";
+"Automatic" = "Automatic";
+"Sound Only" = "Sound Only";
+"Best Picture and Sound" = "Best Picture and Sound";
+"Up to 1080p" = "Up to 1080p";
+"Up to 720p" = "Up to 720p";
+"Up to 480p" = "Up to 480p";
+"Up to 360p" = "Up to 360p";
+"Smallest Download" = "Smallest Download";
+"Web Video Tool:" = "Web Video Tool:";
+"Check Availability" = "Check Availability";
+"Checking..." = "Checking...";
+"Installed" = "Installed";
+"Not found" = "Not found";
+
+/* Playback errors */
+"Audio output is not available" = "Audio output is not available";
+"URL is nil or empty" = "URL is nil or empty";
+"Cannot open the stream" = "Cannot open the stream";
+"Failed to allocate format context" = "Failed to allocate format context";
+"The stream format is not recognized" = "The stream format is not recognized";
+"The file contains neither audio nor video" = "The file contains neither audio nor video";
+"Failed to allocate packet" = "Failed to allocate packet";
+"Error reading stream: %s" = "Error reading stream: %s";
+"Too many decode errors" = "Too many decode errors";
+"Empty URL" = "Empty URL";
+"yt-dlp exited with status %d" = "yt-dlp exited with status %d";
+"Failed to launch yt-dlp: %@" = "Failed to launch yt-dlp: %@";
+"yt-dlp returned no stream URL" = "yt-dlp returned no stream URL";
