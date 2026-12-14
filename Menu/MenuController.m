@@ -1865,10 +1865,29 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
        Also match windows by PID to catch NSMenuWindow popups created by our
        own process that [NSApp windowWithWindowNumber:] does not track. */
     if (windowId != 0) {
-        BOOL isSelfWindow = ([NSApp windowWithWindowNumber:windowId] != nil);
-        if (!isSelfWindow) {
-            isSelfWindow = ((pid_t)[MenuUtils getWindowPID:windowId]
-                            == [[NSProcessInfo processInfo] processIdentifier]);
+        /* The same window is reported again while the workspace updates the
+           frontmost application, several times per switch.  Whose window it
+           is cannot change while it exists, and the X server never hands an
+           ID from one client's range to another while that client is
+           connected, so the last answer stays right. */
+        static unsigned long lastCheckedWindow = 0;
+        static BOOL lastCheckedWasSelf = NO;
+        BOOL isSelfWindow;
+        if (windowId == lastCheckedWindow) {
+            isSelfWindow = lastCheckedWasSelf;
+        } else {
+            isSelfWindow = ([NSApp windowWithWindowNumber:windowId] != nil);
+            BOOL known = isSelfWindow;
+            if (!isSelfWindow) {
+                pid_t owner = (pid_t)[MenuUtils getWindowPID:windowId];
+                isSelfWindow = (owner == [[NSProcessInfo processInfo] processIdentifier]);
+                /* A window that has no PID yet is asked again next time. */
+                known = (owner > 0);
+            }
+            if (known) {
+                lastCheckedWindow = windowId;
+                lastCheckedWasSelf = isSelfWindow;
+            }
         }
         if (isSelfWindow) {
             if (self.appMenuWidget) {
