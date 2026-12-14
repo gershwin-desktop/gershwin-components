@@ -6,8 +6,10 @@
 
 #import "AboutComputerPanel.h"
 #import "AboutComputerInfo.h"
+#import "MenuCloseKey.h"
 
-/* Escape closes it, as it has no buttons to cancel with. */
+/* Escape closes it, as it has no buttons to cancel with, and so does
+ * Command-W, as any window. */
 @interface AboutComputerWindow : NSWindow
 @end
 
@@ -20,6 +22,15 @@
         return;
     }
     [super keyDown:event];
+}
+
+- (BOOL)performKeyEquivalent:(NSEvent *)event
+{
+    if (MenuEventClosesWindow(event)) {
+        [self performClose:nil];
+        return YES;
+    }
+    return [super performKeyEquivalent:event];
 }
 @end
 

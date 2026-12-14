@@ -63,6 +63,7 @@ Menu_OBJC_FILES = \
 	../Processes/ProcessInfo.m \
 	../Processes/ProcessHealth.m \
 	ForceQuitPanel.m \
+	MenuCloseKey.m \
 	AboutComputerInfo.m \
 	AboutComputerPanel.m \
 	MenuExtraManager.m \
@@ -120,6 +121,7 @@ Menu_HEADER_FILES = \
 	RunningApplicationList.h \
 	ProcessHogMonitor.h \
 	ForceQuitPanel.h \
+	MenuCloseKey.h \
 	AboutComputerInfo.h \
 	AboutComputerPanel.h \
 	GSMenuExtra.h \

@@ -5,6 +5,7 @@
  */
 
 #import "ForceQuitPanel.h"
+#import "MenuCloseKey.h"
 #import "RunningApplicationList.h"
 #import "ProcessHogMonitor.h"
 #import "ProcessSampler.h"
@@ -64,12 +65,9 @@ static NSTimeInterval ForceQuitMonotonicTime(void)
     [super sendEvent:event];
 }
 
-/* Menu has no File menu whose Close item would provide Command-W. */
 - (BOOL)performKeyEquivalent:(NSEvent *)event
 {
-    NSUInteger modifiers = [event modifierFlags] & NSDeviceIndependentModifierFlagsMask;
-    if ((modifiers & (NSCommandKeyMask | NSShiftKeyMask | NSControlKeyMask)) == NSCommandKeyMask
-        && [[event charactersIgnoringModifiers] isEqualToString:@"w"]) {
+    if (MenuEventClosesWindow(event)) {
         [self performClose:nil];
         return YES;
     }
