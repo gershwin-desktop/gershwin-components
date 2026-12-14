@@ -131,7 +131,7 @@ static NSArray *numberFields(void)
 // Where the field of a captioned row starts, from the row's top
 - (CGFloat)captionHeight
 {
-    return NSHeight([SLMakeLabel(@"Name", METRICS_FONT_SYSTEM_REGULAR_11) frame]) + METRICS_NOTE_GAP;
+    return NSHeight([SLMakeLabel(NSLocalizedString(@"Name", nil), METRICS_FONT_SYSTEM_REGULAR_11) frame]) + METRICS_NOTE_GAP;
 }
 
 // A number field, then "of" and a second number field, as in "Track 3 of 12"
@@ -139,7 +139,7 @@ static NSArray *numberFields(void)
              top:(CGFloat)top to:(SLFormView *)v
 {
     NSTextField *field = [self addField:key caption:caption x:x width:kNumberWidth top:top to:v];
-    NSTextField *of = SLMakeLabel(@"of", nil);
+    NSTextField *of = SLMakeLabel(NSLocalizedString(@"of", nil), nil);
     v.y = NSMinY([field frame]) + floor((METRICS_TEXT_INPUT_FIELD_HEIGHT - NSHeight([of frame])) / 2);
     CGFloat ofX = x + kNumberWidth + METRICS_SPACE_8;
     [v addView:of x:ofX];
@@ -172,36 +172,36 @@ static NSArray *numberFields(void)
     // Each row: captions, fields, then the space before the next row
     CGFloat row = [self captionHeight] + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_16;
     CGFloat top = v.y;
-    [self addField:@"name" caption:@"Name" x:0 width:w top:top to:v];
+    [self addField:@"name" caption:NSLocalizedString(@"Name", nil) x:0 width:w top:top to:v];
     top += row;
-    [self addField:@"artist" caption:@"Artist" x:0 width:half top:top to:v];
-    [self addField:@"year" caption:@"Year" x:right width:kYearWidth top:top to:v];
+    [self addField:@"artist" caption:NSLocalizedString(@"Artist", nil) x:0 width:half top:top to:v];
+    [self addField:@"year" caption:NSLocalizedString(@"Year", nil) x:right width:kYearWidth top:top to:v];
     [self addField:@"bpm" caption:@"BPM" x:right + kYearWidth + METRICS_SPACE_16 width:kNumberWidth
                top:top to:v];
     top += row;
-    [self addField:@"albumArtist" caption:@"Album Artist" x:0 width:half top:top to:v];
-    [self addField:@"trackNumber" ofField:@"trackCount" caption:@"Track Number" x:right top:top to:v];
+    [self addField:@"albumArtist" caption:NSLocalizedString(@"Album Artist", nil) x:0 width:half top:top to:v];
+    [self addField:@"trackNumber" ofField:@"trackCount" caption:NSLocalizedString(@"Track Number", nil) x:right top:top to:v];
     top += row;
-    [self addField:@"album" caption:@"Album" x:0 width:half top:top to:v];
-    [self addField:@"discNumber" ofField:@"discCount" caption:@"Disc Number" x:right top:top to:v];
+    [self addField:@"album" caption:NSLocalizedString(@"Album", nil) x:0 width:half top:top to:v];
+    [self addField:@"discNumber" ofField:@"discCount" caption:NSLocalizedString(@"Disc Number", nil) x:right top:top to:v];
     top += row;
-    [self addField:@"grouping" caption:@"Grouping" x:0 width:half top:top to:v];
-    NSButton *compilation = [self addCheck:@"compilation" title:@"Part of a compilation"];
+    [self addField:@"grouping" caption:NSLocalizedString(@"Grouping", nil) x:0 width:half top:top to:v];
+    NSButton *compilation = [self addCheck:@"compilation" title:NSLocalizedString(@"Part of a compilation", nil)];
     // On the line of the fields beside it
     v.y = top + [self captionHeight] + floor((METRICS_TEXT_INPUT_FIELD_HEIGHT - METRICS_RADIO_BUTTON_SIZE) / 2);
     [v addView:compilation x:right];
     top += row;
-    [self addField:@"composer" caption:@"Composer" x:0 width:w top:top to:v];
+    [self addField:@"composer" caption:NSLocalizedString(@"Composer", nil) x:0 width:w top:top to:v];
     top += row;
-    [self addField:@"genre" caption:@"Genre" x:0 width:half top:top to:v];
+    [self addField:@"genre" caption:NSLocalizedString(@"Genre", nil) x:0 width:half top:top to:v];
     v.y = top;
-    [v addView:SLMakeLabel(@"Rating", METRICS_FONT_SYSTEM_REGULAR_11) x:right];
+    [v addView:SLMakeLabel(NSLocalizedString(@"Rating", nil), METRICS_FONT_SYSTEM_REGULAR_11) x:right];
     v.y += METRICS_NOTE_GAP + floor((METRICS_TEXT_INPUT_FIELD_HEIGHT - METRICS_BUTTON_HEIGHT) / 2);
-    _ratingPopUp = SLMakePopUp(@[@"None", @"*", @"* *", @"* * *", @"* * * *", @"* * * * *"],
+    _ratingPopUp = SLMakePopUp(@[NSLocalizedString(@"None", nil), @"*", @"* *", @"* * *", @"* * * *", @"* * * * *"],
                                kRatingPopUpWidth, nil, NULL);
     [v addView:_ratingPopUp x:right];
     top += row;
-    NSTextField *comments = [self addField:@"comments" caption:@"Comments" x:0 width:w top:top to:v];
+    NSTextField *comments = [self addField:@"comments" caption:NSLocalizedString(@"Comments", nil) x:0 width:w top:top to:v];
     [comments setFrameSize:NSMakeSize(w, kCommentsHeight)];
     v.y = NSMaxY([comments frame]);
     [[comments cell] setWraps:YES];
@@ -222,9 +222,9 @@ static NSArray *numberFields(void)
     [_volumeSlider setAction:@selector(volumeMoved:)];
     _volumeLabel = SLMakeLabel(@"", nil);
     [_volumeLabel setFrameSize:NSMakeSize(kVolumeLabelWidth, NSHeight([_volumeLabel frame]))];
-    [v addLabel:@"Volume Adjustment:" controls:@[_volumeSlider, _volumeLabel]];
+    [v addLabel:NSLocalizedString(@"Volume Adjustment:", nil) controls:@[_volumeSlider, _volumeLabel]];
     // The slider's scale: its ends and its middle
-    NSArray *marks = @[@"-100%", @"None", @"+100%"];
+    NSArray *marks = @[@"-100%", NSLocalizedString(@"None", nil), @"+100%"];
     CGFloat top = v.y;
     for (NSUInteger i = 0; i < [marks count]; i++) {
         NSTextField *mark = SLMakeLabel(marks[i], METRICS_FONT_LABEL_10);
@@ -234,9 +234,9 @@ static NSArray *numberFields(void)
     }
     [v addSpace:METRICS_SPACE_16];
     _presetPopUp = SLMakePopUp(@[], kPresetPopUpWidth, nil, NULL);
-    [v addLabel:@"Equalizer Preset:" controls:@[_presetPopUp]];
+    [v addLabel:NSLocalizedString(@"Equalizer Preset:", nil) controls:@[_presetPopUp]];
     [v addSpace:METRICS_SPACE_20];
-    NSArray *times = @[@[@"startTime", @"Start Time:"], @[@"stopTime", @"Stop Time:"]];
+    NSArray *times = @[@[@"startTime", NSLocalizedString(@"Start Time:", nil)], @[@"stopTime", NSLocalizedString(@"Stop Time:", nil)]];
     for (NSArray *t in times) {
         NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, kTimeFieldWidth,
                                                                    METRICS_TEXT_INPUT_FIELD_HEIGHT)];
@@ -246,9 +246,9 @@ static NSArray *numberFields(void)
         [v addSpace:METRICS_SPACE_8];
     }
     [v addSpace:METRICS_SPACE_20 - METRICS_SPACE_8];
-    [v addView:[self addCheck:@"bookmarkable" title:@"Remember playback position"] x:controlX];
+    [v addView:[self addCheck:@"bookmarkable" title:NSLocalizedString(@"Remember playback position", nil)] x:controlX];
     [v addSpace:METRICS_RADIO_BUTTON_LINE_SPACING - METRICS_RADIO_BUTTON_SIZE];
-    [v addView:[self addCheck:@"disabled" title:@"Skip when playing through a list"] x:controlX];
+    [v addView:[self addCheck:@"disabled" title:NSLocalizedString(@"Skip when playing through a list", nil)] x:controlX];
     [v finish];
     return v;
 }
@@ -256,14 +256,14 @@ static NSArray *numberFields(void)
 - (NSView *)buildSorting
 {
     SLFormView *v = [self pane];
-    NSArray *rows = @[@[@"sortName", @"Sort Name"], @[@"sortArtist", @"Sort Artist"],
-                      @[@"sortAlbumArtist", @"Sort Album Artist"], @[@"sortAlbum", @"Sort Album"],
-                      @[@"sortComposer", @"Sort Composer"]];
+    NSArray *rows = @[@[@"sortName", NSLocalizedString(@"Sort Name", nil)], @[@"sortArtist", NSLocalizedString(@"Sort Artist", nil)],
+                      @[@"sortAlbumArtist", NSLocalizedString(@"Sort Album Artist", nil)], @[@"sortAlbum", NSLocalizedString(@"Sort Album", nil)],
+                      @[@"sortComposer", NSLocalizedString(@"Sort Composer", nil)]];
     for (NSArray *row in rows) {
         [self addField:row[0] caption:row[1] x:0 width:[v rowWidth] top:v.y to:v];
         [v addSpace:METRICS_SPACE_16];
     }
-    [v addNote:@"A song is sorted by these instead of the names shown, when they are filled in." x:0];
+    [v addNote:NSLocalizedString(@"A song is sorted by these instead of the names shown, when they are filled in.", nil) x:0];
     [v finish];
     return v;
 }
@@ -295,13 +295,13 @@ static NSArray *numberFields(void)
 - (void)showVolume
 {
     NSInteger percent = (NSInteger)lround([_volumeSlider doubleValue]);
-    [_volumeLabel setStringValue:percent == 0 ? @"None" : [NSString stringWithFormat:@"%+ld%%", (long)percent]];
+    [_volumeLabel setStringValue:percent == 0 ? NSLocalizedString(@"None", nil) : [NSString stringWithFormat:@"%+ld%%", (long)percent]];
 }
 
 - (NSView *)buildArtwork
 {
     SLFormView *v = [self pane];
-    NSTextField *hint = SLMakeLabel(@"Drag a picture here, or add one from a file.", nil);
+    NSTextField *hint = SLMakeLabel(NSLocalizedString(@"Drag a picture here, or add one from a file.", nil), nil);
     [hint setAlignment:NSCenterTextAlignment];
     [hint setTextColor:[NSColor darkGrayColor]];
     [hint setFrameSize:NSMakeSize([v rowWidth], NSHeight([hint frame]))];
@@ -316,8 +316,8 @@ static NSArray *numberFields(void)
     [v addView:_artworkView x:floor(([v rowWidth] - kArtworkSide) / 2)];
     [v addSpace:METRICS_SPACE_16];
     // Centered under the picture they change
-    NSButton *add = SLMakePushButton(@"Add...", self, @selector(addArtwork:));
-    NSButton *remove = SLMakePushButton(@"Remove", self, @selector(removeArtwork:));
+    NSButton *add = SLMakePushButton(NSLocalizedString(@"Add...", nil), self, @selector(addArtwork:));
+    NSButton *remove = SLMakePushButton(NSLocalizedString(@"Remove", nil), self, @selector(removeArtwork:));
     CGFloat both = NSWidth([add frame]) + METRICS_BUTTON_HORIZ_INTERSPACE + NSWidth([remove frame]);
     CGFloat top = v.y;
     CGFloat x = 2 * floor(([v rowWidth] - both) / 4);
@@ -330,7 +330,7 @@ static NSArray *numberFields(void)
 
 - (void)buildPanel
 {
-    NSArray *titles = @[@"Summary", @"Info", @"Options", @"Sorting", @"Lyrics", @"Artwork"];
+    NSArray *titles = @[NSLocalizedString(@"Summary", nil), NSLocalizedString(@"Info", nil), NSLocalizedString(@"Options", nil), NSLocalizedString(@"Sorting", nil), NSLocalizedString(@"Lyrics", nil), NSLocalizedString(@"Artwork", nil)];
     NSArray *panes = @[[self buildSummary], [self buildInfo], [self buildOptions], [self buildSorting],
                        [self buildLyrics], [self buildArtwork]];
     // Every pane as tall as the tallest, so their rows start at the top
@@ -355,7 +355,7 @@ static NSArray *numberFields(void)
     NSView *content = [_panel contentView];
     [_tabs setFrameOrigin:NSMakePoint(METRICS_CONTENT_SIDE_MARGIN, buttonsTop)];
     [content addSubview:_tabs];
-    NSButton *cancel = SLMakePushButton(@"Cancel", self, @selector(cancel:));
+    NSButton *cancel = SLMakePushButton(NSLocalizedString(@"Cancel", nil), self, @selector(cancel:));
     [cancel setKeyEquivalent:@"\e"];
     NSButton *ok = SLMakePushButton(@"OK", self, @selector(ok:));
     [ok setKeyEquivalent:@"\r"];
@@ -384,29 +384,29 @@ static NSArray *numberFields(void)
     [dates setDateStyle:NSDateFormatterMediumStyle];
     [dates setTimeStyle:NSDateFormatterShortStyle];
     NSMutableArray *lines = [NSMutableArray array];
-    [lines addObject:[NSString stringWithFormat:@"Kind: %@", t.kind ?: @"Audio file"]];
-    [lines addObject:[NSString stringWithFormat:@"Size: %@", SLFormatSize(t.size)]];
-    [lines addObject:[NSString stringWithFormat:@"Time: %@", SLFormatTime(t.totalTime / 1000.0)]];
+    [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"Kind: %@", nil), t.kind ?: NSLocalizedString(@"Audio file", nil)]];
+    [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"Size: %@", nil), SLFormatSize(t.size)]];
+    [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"Time: %@", nil), SLFormatTime(t.totalTime / 1000.0)]];
     if (t.bitRate > 0) {
-        [lines addObject:[NSString stringWithFormat:@"Bit Rate: %ld kbps", (long)t.bitRate]];
+        [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"Bit Rate: %ld kbps", nil), (long)t.bitRate]];
     }
     if (t.sampleRate > 0) {
-        [lines addObject:[NSString stringWithFormat:@"Sample Rate: %@ Hz", SLFormatInteger(t.sampleRate)]];
+        [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"Sample Rate: %@ Hz", nil), SLFormatInteger(t.sampleRate)]];
     }
     if (t.dateModified) {
-        [lines addObject:[NSString stringWithFormat:@"Date Modified: %@", [dates stringFromDate:t.dateModified]]];
+        [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"Date Modified: %@", nil), [dates stringFromDate:t.dateModified]]];
     }
     if (t.dateAdded) {
-        [lines addObject:[NSString stringWithFormat:@"Date Added: %@", [dates stringFromDate:t.dateAdded]]];
+        [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"Date Added: %@", nil), [dates stringFromDate:t.dateAdded]]];
     }
-    [lines addObject:[NSString stringWithFormat:@"Plays: %ld", (long)t.playCount]];
-    [lines addObject:[NSString stringWithFormat:@"Last Played: %@",
-                      t.playDate ? [dates stringFromDate:t.playDate] : @"Never"]];
+    [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"Plays: %ld", nil), (long)t.playCount]];
+    [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"Last Played: %@", nil),
+                      t.playDate ? [dates stringFromDate:t.playDate] : NSLocalizedString(@"Never", nil)]];
     [lines addObject:@""];
     NSString *path = [t path];
     BOOL missing = path == nil || ![[NSFileManager defaultManager] fileExistsAtPath:path];
-    [lines addObject:[NSString stringWithFormat:@"Where: %@%@", path ?: t.location ?: @"",
-                      missing ? @"  (the file cannot be found)" : @""]];
+    [lines addObject:[NSString stringWithFormat:NSLocalizedString(@"Where: %@%@", nil), path ?: t.location ?: @"",
+                      missing ? NSLocalizedString(@"  (the file cannot be found)", nil) : @""]];
     return [lines componentsJoinedByString:@"\n"];
 }
 
@@ -426,10 +426,8 @@ static NSArray *numberFields(void)
         size += t.size;
         seconds += t.totalTime / 1000.0;
     }
-    [_summaryTitle setStringValue:[NSString stringWithFormat:@"%@ selected", SLFormatSongCount([_tracks count])]];
-    [_summaryText setStringValue:[NSString stringWithFormat:@"Total time: %@\nTotal size: %@\n\n"
-                                  @"Changes on the Info tab apply to every song chosen; fields left "
-                                  @"empty where the songs differ stay as they are.",
+    [_summaryTitle setStringValue:[NSString stringWithFormat:NSLocalizedString(@"%@ selected", nil), SLFormatSongCount([_tracks count])]];
+    [_summaryText setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Total time: %@\nTotal size: %@\n\nChanges on the Info tab apply to every song chosen; fields left empty where the songs differ stay as they are.", nil),
                                   SLFormatTotalTime(seconds), SLFormatSize(size)]];
     [_summaryArtwork setImage:[_store placeholderArtwork]];
 }
@@ -448,7 +446,7 @@ static NSArray *numberFields(void)
             _original[key] = text;
         }
         [f setStringValue:text];
-        [[f cell] setPlaceholderString:shared == nil && many ? @"Mixed" : @""];
+        [[f cell] setPlaceholderString:shared == nil && many ? NSLocalizedString(@"Mixed", nil) : @""];
     }
     [_originalChecks removeAllObjects];
     for (NSString *key in _checks) {
@@ -462,7 +460,7 @@ static NSArray *numberFields(void)
         NSString *text = shared && [shared integerValue] > 0
             ? SLFormatTime([shared integerValue] / 1000.0) : @"";
         [_timeFields[key] setStringValue:text];
-        [[_timeFields[key] cell] setPlaceholderString:shared == nil && many ? @"Mixed"
+        [[_timeFields[key] cell] setPlaceholderString:shared == nil && many ? NSLocalizedString(@"Mixed", nil)
                                  : ([key isEqual:@"startTime"] ? @"0:00" : @"the end")];
         if (shared) {
             _original[key] = text;
@@ -475,7 +473,7 @@ static NSArray *numberFields(void)
     _volumeTouched = NO;
     [self showVolume];
     if (volume == nil) {
-        [_volumeLabel setStringValue:@"Mixed"];
+        [_volumeLabel setStringValue:NSLocalizedString(@"Mixed", nil)];
     }
     // The shown names, so the user sees what a sort field stands in for
     for (NSString *key in @[@"sortName", @"sortArtist", @"sortAlbumArtist", @"sortAlbum",
@@ -496,21 +494,21 @@ static NSArray *numberFields(void)
     NSNumber *stars = [self sharedValueForKey:@"stars"];
     _originalRating = stars ? [stars integerValue] : -1;
     // GNUstep does not take removing an item that is not there
-    if ([_ratingPopUp indexOfItemWithTitle:@"Mixed"] >= 0) {
-        [_ratingPopUp removeItemWithTitle:@"Mixed"];
+    if ([_ratingPopUp indexOfItemWithTitle:NSLocalizedString(@"Mixed", nil)] >= 0) {
+        [_ratingPopUp removeItemWithTitle:NSLocalizedString(@"Mixed", nil)];
     }
     if (stars) {
         [_ratingPopUp selectItemAtIndex:[stars integerValue]];
     } else {
-        [_ratingPopUp addItemWithTitle:@"Mixed"];
-        [_ratingPopUp selectItemWithTitle:@"Mixed"];
+        [_ratingPopUp addItemWithTitle:NSLocalizedString(@"Mixed", nil)];
+        [_ratingPopUp selectItemWithTitle:NSLocalizedString(@"Mixed", nil)];
     }
 }
 
 - (void)fillPresetPopUp
 {
     [_presetPopUp removeAllItems];
-    [_presetPopUp addItemWithTitle:@"None"];
+    [_presetPopUp addItemWithTitle:NSLocalizedString(@"None", nil)];
     [[_presetPopUp menu] addItem:[NSMenuItem separatorItem]];
     for (NSString *name in _presetNames) {
         // The pop-up keeps one item per title
@@ -522,10 +520,10 @@ static NSArray *numberFields(void)
     _originalPreset = shared;
     if (shared == nil) {
         [[_presetPopUp menu] insertItem:[NSMenuItem separatorItem] atIndex:0];
-        [_presetPopUp insertItemWithTitle:@"Mixed" atIndex:0];
+        [_presetPopUp insertItemWithTitle:NSLocalizedString(@"Mixed", nil) atIndex:0];
         [_presetPopUp selectItemAtIndex:0];
     } else if ([shared length] == 0) {
-        [_presetPopUp selectItemWithTitle:@"None"];
+        [_presetPopUp selectItemWithTitle:NSLocalizedString(@"None", nil)];
     } else {
         // A preset since deleted is still shown, so OK does not drop it
         if ([_presetPopUp indexOfItemWithTitle:shared] < 0) {
@@ -556,7 +554,7 @@ static NSArray *numberFields(void)
     }
     _tracks = [tracks copy];
     [_panel setTitle:[tracks count] == 1 ? [tracks[0] displayName]
-                                         : [NSString stringWithFormat:@"%@ - Info", SLFormatSongCount([tracks count])]];
+                                         : [NSString stringWithFormat:NSLocalizedString(@"%@ - Info", nil), SLFormatSongCount([tracks count])]];
     [self fillSummary];
     [self fillInfo];
     [self fillArtwork];
@@ -657,7 +655,7 @@ static NSArray *numberFields(void)
         return;
     }
     NSArray *numbers = numberFields();
-    SLUndoRegisterTrackEdit([_store library], _tracks, @"Get Info");
+    SLUndoRegisterTrackEdit([_store library], _tracks, NSLocalizedString(@"Get Info", nil));
     for (SLTrack *t in _tracks) {
         for (NSString *key in changes) {
             NSString *text = changes[key];

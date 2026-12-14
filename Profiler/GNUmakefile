@@ -140,6 +140,9 @@ profiler_TOOL_LIBS += -lgnustep-base
 profiler_OBJCFLAGS = -Wall -O2
 
 include $(GNUSTEP_MAKEFILES)/library.make
+Profiler_LANGUAGES = English Japanese
+Profiler_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/tool.make
 include $(GNUSTEP_MAKEFILES)/application.make
 

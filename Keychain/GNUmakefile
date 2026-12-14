@@ -47,6 +47,9 @@ ADDITIONAL_CPPFLAGS += $(shell pkg-config --cflags libcrypto)
 ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs dbus-1)
 ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs libcrypto)
 
+Keychain_LANGUAGES = English Japanese
+Keychain_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 # dbus-daemon starts the app by absolute path, which depends on where

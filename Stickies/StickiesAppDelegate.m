@@ -77,7 +77,7 @@
         self.defaultFont = [NSFont fontWithName:fontName size:[fontSize floatValue]];
     }
     if (!defaultFont) {
-        self.defaultFont = [NSFont fontWithName:@"Helvetica" size:14.0];
+        self.defaultFont = [NSFont userFontOfSize:14.0];
     }
     self.defaultFrame = NSMakeRect(200, 300, 280, 240);
     self.defaultFloatOnTop = [defaults boolForKey:@"defaultFloatOnTop"];
@@ -114,47 +114,47 @@
     // Application menu
     NSMenuItem *appMenuItem = [[NSMenuItem alloc] initWithTitle:@"Stickies" action:NULL keyEquivalent:@""];
     NSMenu *appMenu = [[NSMenu alloc] initWithTitle:@"Stickies"];
-    [appMenu addItemWithTitle:@"About Stickies" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:NSLocalizedString(@"About Stickies", nil) action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
     [appMenu addItem:[NSMenuItem separatorItem]];
-    [appMenu addItemWithTitle:@"Hide Stickies" action:@selector(hide:) keyEquivalent:@"h"];
-    [appMenu addItemWithTitle:@"Hide Others" action:@selector(hideOtherApplications:) keyEquivalent:@""];
-    [appMenu addItemWithTitle:@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Hide Stickies", nil) action:@selector(hide:) keyEquivalent:@"h"];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Hide Others", nil) action:@selector(hideOtherApplications:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Show All", nil) action:@selector(unhideAllApplications:) keyEquivalent:@""];
     [appMenu addItem:[NSMenuItem separatorItem]];
-    [appMenu addItemWithTitle:@"Quit Stickies" action:@selector(terminate:) keyEquivalent:@"q"];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Quit Stickies", nil) action:@selector(terminate:) keyEquivalent:@"q"];
     [appMenuItem setSubmenu:appMenu];
     [mainMenu addItem:appMenuItem];
 
     // File menu
-    NSMenuItem *fileMenuItem = [[NSMenuItem alloc] initWithTitle:@"File" action:NULL keyEquivalent:@""];
-    NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:@"File"];
-    [fileMenu addItemWithTitle:@"New Note" action:@selector(newNote:) keyEquivalent:@"n"];
-    [fileMenu addItemWithTitle:@"Close" action:@selector(closeNote:) keyEquivalent:@"w"];
+    NSMenuItem *fileMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"File", nil) action:NULL keyEquivalent:@""];
+    NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"File", nil)];
+    [fileMenu addItemWithTitle:NSLocalizedString(@"New Note", nil) action:@selector(newNote:) keyEquivalent:@"n"];
+    [fileMenu addItemWithTitle:NSLocalizedString(@"Close", nil) action:@selector(closeNote:) keyEquivalent:@"w"];
     [fileMenu addItem:[NSMenuItem separatorItem]];
-    [fileMenu addItemWithTitle:@"Print..." action:@selector(printNote:) keyEquivalent:@"p"];
+    [fileMenu addItemWithTitle:NSLocalizedString(@"Print...", nil) action:@selector(printNote:) keyEquivalent:@"p"];
     [fileMenuItem setSubmenu:fileMenu];
     [mainMenu addItem:fileMenuItem];
 
     // Edit menu
-    NSMenuItem *editMenuItem = [[NSMenuItem alloc] initWithTitle:@"Edit" action:NULL keyEquivalent:@""];
-    NSMenu *editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
-    [editMenu addItemWithTitle:@"Undo" action:@selector(undo:) keyEquivalent:@"z"];
-    [editMenu addItemWithTitle:@"Redo" action:@selector(redo:) keyEquivalent:@"Z"];
+    NSMenuItem *editMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Edit", nil) action:NULL keyEquivalent:@""];
+    NSMenu *editMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Edit", nil)];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Undo", nil) action:@selector(undo:) keyEquivalent:@"z"];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Redo", nil) action:@selector(redo:) keyEquivalent:@"Z"];
     [editMenu addItem:[NSMenuItem separatorItem]];
-    [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
-    [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
-    [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
-    [editMenu addItemWithTitle:@"Delete" action:@selector(delete:) keyEquivalent:@""];
-    [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Cut", nil) action:@selector(cut:) keyEquivalent:@"x"];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Copy", nil) action:@selector(copy:) keyEquivalent:@"c"];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Paste", nil) action:@selector(paste:) keyEquivalent:@"v"];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Delete", nil) action:@selector(delete:) keyEquivalent:@""];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Select All", nil) action:@selector(selectAll:) keyEquivalent:@"a"];
     [editMenu addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *findItem = [[NSMenuItem alloc] initWithTitle:@"Find..." action:@selector(find:) keyEquivalent:@"f"];
+    NSMenuItem *findItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Find...", nil) action:@selector(find:) keyEquivalent:@"f"];
     [findItem setTag:1];
     [editMenu addItem:findItem];
     [findItem release];
-    NSMenuItem *findNextItem = [[NSMenuItem alloc] initWithTitle:@"Find Next" action:@selector(findNext:) keyEquivalent:@"g"];
+    NSMenuItem *findNextItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Find Next", nil) action:@selector(findNext:) keyEquivalent:@"g"];
     [findNextItem setTag:2];
     [editMenu addItem:findNextItem];
     [findNextItem release];
-    NSMenuItem *findPrevItem = [[NSMenuItem alloc] initWithTitle:@"Find Previous" action:@selector(findPrevious:) keyEquivalent:@"G"];
+    NSMenuItem *findPrevItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Find Previous", nil) action:@selector(findPrevious:) keyEquivalent:@"G"];
     [findPrevItem setTag:3];
     [editMenu addItem:findPrevItem];
     [findPrevItem release];
@@ -162,72 +162,72 @@
     [mainMenu addItem:editMenuItem];
 
     // Font menu
-    NSMenuItem *fontMenuItem = [[NSMenuItem alloc] initWithTitle:@"Font" action:NULL keyEquivalent:@""];
-    NSMenu *fontMenu = [[NSMenu alloc] initWithTitle:@"Font"];
-    [fontMenu addItemWithTitle:@"Show Fonts" action:@selector(showFontPanel:) keyEquivalent:@"t"];
+    NSMenuItem *fontMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Font", nil) action:NULL keyEquivalent:@""];
+    NSMenu *fontMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Font", nil)];
+    [fontMenu addItemWithTitle:NSLocalizedString(@"Show Fonts", nil) action:@selector(showFontPanel:) keyEquivalent:@"t"];
     [fontMenu addItem:[NSMenuItem separatorItem]];
-    [fontMenu addItemWithTitle:@"Copy Font" action:@selector(copyFont:) keyEquivalent:@""];
-    [fontMenu addItemWithTitle:@"Paste Font" action:@selector(pasteFont:) keyEquivalent:@""];
+    [fontMenu addItemWithTitle:NSLocalizedString(@"Copy Font", nil) action:@selector(copyFont:) keyEquivalent:@""];
+    [fontMenu addItemWithTitle:NSLocalizedString(@"Paste Font", nil) action:@selector(pasteFont:) keyEquivalent:@""];
     [fontMenuItem setSubmenu:fontMenu];
     [mainMenu addItem:fontMenuItem];
 
     // Color menu
-    NSMenuItem *colorMenuItem = [[NSMenuItem alloc] initWithTitle:@"Color" action:NULL keyEquivalent:@""];
-    NSMenu *colorMenu = [[NSMenu alloc] initWithTitle:@"Color"];
-    [colorMenu addItemWithTitle:@"Show Colors" action:@selector(showColorPanel:) keyEquivalent:@"C"];
+    NSMenuItem *colorMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Color", nil) action:NULL keyEquivalent:@""];
+    NSMenu *colorMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Color", nil)];
+    [colorMenu addItemWithTitle:NSLocalizedString(@"Show Colors", nil) action:@selector(showColorPanel:) keyEquivalent:@"C"];
     [colorMenuItem setSubmenu:colorMenu];
     [mainMenu addItem:colorMenuItem];
 
     // Note menu
-    NSMenuItem *noteMenuItem = [[NSMenuItem alloc] initWithTitle:@"Note" action:NULL keyEquivalent:@""];
-    NSMenu *noteMenu = [[NSMenu alloc] initWithTitle:@"Note"];
-    [noteMenu addItemWithTitle:@"Note Info" action:@selector(showNoteInfo:) keyEquivalent:@"i"];
+    NSMenuItem *noteMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Note", nil) action:NULL keyEquivalent:@""];
+    NSMenu *noteMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Note", nil)];
+    [noteMenu addItemWithTitle:NSLocalizedString(@"Note Info", nil) action:@selector(showNoteInfo:) keyEquivalent:@"i"];
     [noteMenu addItem:[NSMenuItem separatorItem]];
-    [noteMenu addItemWithTitle:@"Use as Default" action:@selector(useAsDefault:) keyEquivalent:@""];
+    [noteMenu addItemWithTitle:NSLocalizedString(@"Use as Default", nil) action:@selector(useAsDefault:) keyEquivalent:@""];
     [noteMenu addItem:[NSMenuItem separatorItem]];
-    NSMenu *colorsSubmenu = [[NSMenu alloc] initWithTitle:@"Color"];
+    NSMenu *colorsSubmenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Color", nil)];
     id colorItem;
-    colorItem = [colorsSubmenu addItemWithTitle:@"Yellow" action:@selector(setNoteColor:) keyEquivalent:@"1"];
+    colorItem = [colorsSubmenu addItemWithTitle:NSLocalizedString(@"Yellow", nil) action:@selector(setNoteColor:) keyEquivalent:@"1"];
     [colorItem setTag:0];
     [colorItem setTarget:self];
-    colorItem = [colorsSubmenu addItemWithTitle:@"Blue" action:@selector(setNoteColor:) keyEquivalent:@"2"];
+    colorItem = [colorsSubmenu addItemWithTitle:NSLocalizedString(@"Blue", nil) action:@selector(setNoteColor:) keyEquivalent:@"2"];
     [colorItem setTag:1];
     [colorItem setTarget:self];
-    colorItem = [colorsSubmenu addItemWithTitle:@"Green" action:@selector(setNoteColor:) keyEquivalent:@"3"];
+    colorItem = [colorsSubmenu addItemWithTitle:NSLocalizedString(@"Green", nil) action:@selector(setNoteColor:) keyEquivalent:@"3"];
     [colorItem setTag:2];
     [colorItem setTarget:self];
-    colorItem = [colorsSubmenu addItemWithTitle:@"Pink" action:@selector(setNoteColor:) keyEquivalent:@"4"];
+    colorItem = [colorsSubmenu addItemWithTitle:NSLocalizedString(@"Pink", nil) action:@selector(setNoteColor:) keyEquivalent:@"4"];
     [colorItem setTag:3];
     [colorItem setTarget:self];
-    colorItem = [colorsSubmenu addItemWithTitle:@"Purple" action:@selector(setNoteColor:) keyEquivalent:@"5"];
+    colorItem = [colorsSubmenu addItemWithTitle:NSLocalizedString(@"Purple", nil) action:@selector(setNoteColor:) keyEquivalent:@"5"];
     [colorItem setTag:4];
     [colorItem setTarget:self];
-    colorItem = [colorsSubmenu addItemWithTitle:@"Gray" action:@selector(setNoteColor:) keyEquivalent:@"6"];
+    colorItem = [colorsSubmenu addItemWithTitle:NSLocalizedString(@"Gray", nil) action:@selector(setNoteColor:) keyEquivalent:@"6"];
     [colorItem setTag:5];
     [colorItem setTarget:self];
-    NSMenuItem *colorsItem = [[NSMenuItem alloc] initWithTitle:@"Color" action:NULL keyEquivalent:@""];
+    NSMenuItem *colorsItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Color", nil) action:NULL keyEquivalent:@""];
     [colorsItem setSubmenu:colorsSubmenu];
     [noteMenu addItem:colorsItem];
     [noteMenuItem setSubmenu:noteMenu];
     [mainMenu addItem:noteMenuItem];
 
     // Window menu
-    NSMenuItem *windowMenuItem = [[NSMenuItem alloc] initWithTitle:@"Window" action:NULL keyEquivalent:@""];
-    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
-    [windowMenu addItemWithTitle:@"Collapse" action:@selector(collapseWindow:) keyEquivalent:@"m"];
-    [windowMenu addItemWithTitle:@"Expand" action:@selector(expandWindow:) keyEquivalent:@""];
-    [windowMenu addItemWithTitle:@"Zoom" action:@selector(zoomWindow:) keyEquivalent:@""];
+    NSMenuItem *windowMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Window", nil) action:NULL keyEquivalent:@""];
+    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Window", nil)];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Collapse", nil) action:@selector(collapseWindow:) keyEquivalent:@"m"];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Expand", nil) action:@selector(expandWindow:) keyEquivalent:@""];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Zoom", nil) action:@selector(zoomWindow:) keyEquivalent:@""];
     [windowMenu addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *floatItem = [[NSMenuItem alloc] initWithTitle:@"Float on Top" action:@selector(makeFloatOnTop:) keyEquivalent:@"f"];
+    NSMenuItem *floatItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Float on Top", nil) action:@selector(makeFloatOnTop:) keyEquivalent:@"f"];
     [floatItem setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     [windowMenu addItem:floatItem];
     [floatItem release];
-    NSMenuItem *translucentItem = [[NSMenuItem alloc] initWithTitle:@"Translucent" action:@selector(makeTranslucent:) keyEquivalent:@"t"];
+    NSMenuItem *translucentItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Translucent", nil) action:@selector(makeTranslucent:) keyEquivalent:@"t"];
     [translucentItem setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     [windowMenu addItem:translucentItem];
     [translucentItem release];
     [windowMenu addItem:[NSMenuItem separatorItem]];
-    [windowMenu addItemWithTitle:@"Bring All to Front" action:@selector(arrangeInFront:) keyEquivalent:@""];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Bring All to Front", nil) action:@selector(arrangeInFront:) keyEquivalent:@""];
     [windowMenuItem setSubmenu:windowMenu];
     [mainMenu addItem:windowMenuItem];
 

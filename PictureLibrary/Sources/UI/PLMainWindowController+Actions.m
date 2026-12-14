@@ -36,8 +36,8 @@
         return;
     }
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    [panel setTitle:@"Import Photos"];
-    [panel setPrompt:@"Import"];
+    [panel setTitle:NSLocalizedString(@"Import Photos", nil)];
+    [panel setPrompt:NSLocalizedString(@"Import", nil)];
     [panel setCanChooseFiles:YES];
     [panel setCanChooseDirectories:YES];
     [panel setAllowsMultipleSelection:YES];
@@ -95,14 +95,14 @@
 
 - (void)newAlbum:(id)sender
 {
-    PLAlbum *album = [self.library addAlbumNamed:[self unusedAlbumName:@"Untitled Album"] kind:PLAlbumKindAlbum
+    PLAlbum *album = [self.library addAlbumNamed:[self unusedAlbumName:NSLocalizedString(@"Untitled Album", nil)] kind:PLAlbumKindAlbum
                                         inFolder:[self folderForNewAlbum]];
     [self startRenaming:album];
 }
 
 - (void)newFolder:(id)sender
 {
-    PLAlbum *folder = [self.library addAlbumNamed:[self unusedAlbumName:@"Untitled Folder"] kind:PLAlbumKindFolder
+    PLAlbum *folder = [self.library addAlbumNamed:[self unusedAlbumName:NSLocalizedString(@"Untitled Folder", nil)] kind:PLAlbumKindFolder
                                          inFolder:[self folderForNewAlbum]];
     [self.openFolders addObject:@(folder.albumID)];
     [self startRenaming:folder];
@@ -114,8 +114,8 @@
     if ([photos count] == 0) {
         return;
     }
-    NSString *name = PLAskForText(self.window, @"New Album", @"Name of the new album:", nil,
-                                  [self unusedAlbumName:@"Untitled Album"], @"Create");
+    NSString *name = PLAskForText(self.window, NSLocalizedString(@"New Album", nil), NSLocalizedString(@"Name of the new album:", nil), nil,
+                                  [self unusedAlbumName:NSLocalizedString(@"Untitled Album", nil)], NSLocalizedString(@"Create", nil));
     if ([name length] == 0) {
         return;
     }
@@ -126,8 +126,8 @@
 
 - (void)newSmartAlbum:(id)sender
 {
-    NSString *name = [self unusedAlbumName:@"Untitled Smart Album"];
-    PLSmartRules *rules = [PLSmartAlbumEditor runWithName:&name rules:nil title:@"New Smart Album"
+    NSString *name = [self unusedAlbumName:NSLocalizedString(@"Untitled Smart Album", nil)];
+    PLSmartRules *rules = [PLSmartAlbumEditor runWithName:&name rules:nil title:NSLocalizedString(@"New Smart Album", nil)
                                                  keywords:[self.library allKeywords] over:self.window];
     if (rules == nil) {
         return;
@@ -144,7 +144,7 @@
         return;
     }
     NSString *name = album.name;
-    PLSmartRules *rules = [PLSmartAlbumEditor runWithName:&name rules:album.rules title:@"Edit Smart Album"
+    PLSmartRules *rules = [PLSmartAlbumEditor runWithName:&name rules:album.rules title:NSLocalizedString(@"Edit Smart Album", nil)
                                                  keywords:[self.library allKeywords] over:self.window];
     if (rules == nil) {
         return;
@@ -169,10 +169,12 @@
     if (album == nil) {
         return;
     }
-    NSString *what = album.kind == PLAlbumKindFolder ? @"folder and the albums in it" : @"album";
-    NSInteger answer = NSRunAlertPanel([NSString stringWithFormat:@"Delete \"%@\"?", album.name],
-                                       @"The %@ will be deleted. The photos stay in the library.",
-                                       @"Delete", @"Cancel", nil, what);
+    NSString *message = album.kind == PLAlbumKindFolder
+        ? NSLocalizedString(@"The folder and the albums in it will be deleted. The photos stay in the library.", nil)
+        : NSLocalizedString(@"The album will be deleted. The photos stay in the library.", nil);
+    NSInteger answer = NSRunAlertPanel([NSString stringWithFormat:NSLocalizedString(@"Delete \"%@\"?", nil), album.name],
+                                       @"%@", NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil,
+                                       message);
     if (answer != NSAlertDefaultReturn) {
         return;
     }
@@ -228,7 +230,7 @@
     if (event == nil) {
         return;
     }
-    NSString *name = PLAskForText(self.window, @"Rename Event", @"Name of the event:", nil, event.name, @"Rename");
+    NSString *name = PLAskForText(self.window, NSLocalizedString(@"Rename Event", nil), NSLocalizedString(@"Name of the event:", nil), nil, event.name, NSLocalizedString(@"Rename", nil));
     if ([name length] > 0 && ![name isEqual:event.name]) {
         [self.library renameEvent:event to:name];
     }
@@ -362,11 +364,11 @@
         }
     }
     NSString *message = copied > 0
-        ? @"The photos copied into the library are deleted from the disk. This cannot be undone."
-        : @"The photos are taken out of the library; their files stay where they are.";
-    NSInteger answer = NSRunAlertPanel([NSString stringWithFormat:@"Delete %@ permanently?",
+        ? NSLocalizedString(@"The photos copied into the library are deleted from the disk. This cannot be undone.", nil)
+        : NSLocalizedString(@"The photos are taken out of the library; their files stay where they are.", nil);
+    NSInteger answer = NSRunAlertPanel([NSString stringWithFormat:NSLocalizedString(@"Delete %@ permanently?", nil),
                                                                   PLPhotoCount([photos count])],
-                                       @"%@", @"Delete", @"Cancel", nil, message);
+                                       @"%@", NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil, message);
     if (answer != NSAlertDefaultReturn) {
         return;
     }
@@ -427,8 +429,8 @@
         return;
     }
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    [panel setTitle:@"Export To"];
-    [panel setPrompt:@"Export"];
+    [panel setTitle:NSLocalizedString(@"Export To", nil)];
+    [panel setPrompt:NSLocalizedString(@"Export", nil)];
     [panel setCanChooseFiles:NO];
     [panel setCanChooseDirectories:YES];
     [panel setCanCreateDirectories:YES];
@@ -450,12 +452,12 @@
     }
     [[NSUserDefaults standardUserDefaults] setObject:directory forKey:PLDefaultsExportFolder];
     __weak PLMainWindowController *weakSelf = self;
-    self.progressText = [NSString stringWithFormat:@"Exporting %@...", PLPhotoCount([photos count])];
+    self.progressText = [NSString stringWithFormat:NSLocalizedString(@"Exporting %@...", nil), PLPhotoCount([photos count])];
     [self updateView];
     [self.exporter exportPhotos:photos toDirectory:directory options:options
         progress:^(NSUInteger done, NSUInteger total) {
             PLMainWindowController *me = weakSelf;
-            me.progressText = [NSString stringWithFormat:@"Exporting %@ of %@...",
+            me.progressText = [NSString stringWithFormat:NSLocalizedString(@"Exporting %@ of %@...", nil),
                                                          PLGroupedNumber(MIN(done + 1, total)),
                                                          PLGroupedNumber(total)];
             [me updateView];
@@ -465,8 +467,8 @@
             me.progressText = nil;
             [me updateView];
             if ([failed count] > 0) {
-                NSRunAlertPanel(@"Some photos were not exported",
-                                @"%@ exported. These could not be: %@", @"OK", nil, nil,
+                NSRunAlertPanel(NSLocalizedString(@"Some photos were not exported", nil),
+                                NSLocalizedString(@"%@ exported. These could not be: %@", nil), @"OK", nil, nil,
                                 PLPhotoCount(written), [failed componentsJoinedByString:@", "]);
             }
         }];
@@ -622,7 +624,7 @@
         return s.ratingEnabled;
     }
     if (a == @selector(delete:)) {
-        [item setTitle:s.deleteTitle ?: @"Move to Trash"];
+        [item setTitle:s.deleteTitle ?: NSLocalizedString(@"Move to Trash", nil)];
         return s.deleteEnabled;
     }
     if (a == @selector(putBack:)) {
@@ -661,11 +663,11 @@
         return YES;
     }
     if (a == @selector(toggleInfo:)) {
-        [item setTitle:[self.infoPanel isVisible] ? @"Hide Info" : @"Show Info"];
+        [item setTitle:[self.infoPanel isVisible] ? NSLocalizedString(@"Hide Info", nil) : NSLocalizedString(@"Show Info", nil)];
         return YES;
     }
     if (a == @selector(toggleToolbarShown:)) {
-        [item setTitle:[[self.window toolbar] isVisible] ? @"Hide Toolbar" : @"Show Toolbar"];
+        [item setTitle:[[self.window toolbar] isVisible] ? NSLocalizedString(@"Hide Toolbar", nil) : NSLocalizedString(@"Show Toolbar", nil)];
         return YES;
     }
     if (a == @selector(focusSearch:)) {

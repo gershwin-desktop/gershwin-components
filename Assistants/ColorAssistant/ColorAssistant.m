@@ -273,7 +273,7 @@ static int X11ErrorHandler(Display *dpy, XErrorEvent *ev)
                   deliverImmediately:YES];
         } else {
             NSRunAlertPanel(@"ColorAssistant",
-                @"Failed to save profile.", @"OK", nil, nil);
+                NSLocalizedString(@"Failed to save profile.", nil), @"OK", nil, nil);
             return;
         }
     }
@@ -303,7 +303,7 @@ int main(int argc, const char *argv[])
         CASavePage *save = [[CASavePage alloc] init];
 
         GSAssistantBuilder *builder = [GSAssistantBuilder builder];
-        [builder withTitle:@"Color Assistant"];
+        [builder withTitle:NSLocalizedString(@"Color Assistant", nil)];
         [builder withIcon:[NSImage imageNamed:@"NSApplicationIcon"]];
         [builder allowingCancel:YES];
         [builder withDelegate:delegate];
@@ -322,9 +322,9 @@ int main(int argc, const char *argv[])
          * would silently do nothing.  Show an explicit error page instead
          * of pretending calibration works. */
         if (![[delegate gammaCtrl] canCalibrate]) {
-            [assistant showErrorPageWithTitle:@"Calibration Not Available"
-                message:@"Display calibration is not available on this system.\n"
-                       "There is no display whose color output can be adjusted."];
+            [assistant showErrorPageWithTitle:NSLocalizedString(@"Calibration Not Available", nil)
+                message:NSLocalizedString(@"Display calibration is not available on this system.\n"
+                       @"There is no display whose color output can be adjusted.", nil)];
         }
 
         [NSApp run];

@@ -1,0 +1,63 @@
+/* ./ColorPrefPane.m:33 */
+"X11 RANDR extension is required for display color management" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U306E\U30AB\U30E9\U30FC\U30DE\U30CD\U30FC\U30B8\U30E1\U30F3\U30C8\U306B\U306FX11\U306ERANDR\U62E1\U5F35\U6A5F\U80FD\U304C\U5FC5\U8981\U3067\U3059";
+
+/* ./ColorPrefPane.m:137 */
+"Display:" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4:";
+
+/* ./ColorPrefPane.m:146 */
+"Profile:" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB:";
+
+/* ./ColorPrefPane.m:148, ./ColorPrefPane.m:332 */
+"None" = "\U306A\U3057";
+
+/* ./ColorPrefPane.m:151 */
+"Choose Profile..." = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3092\U9078\U629E...";
+
+/* ./ColorPrefPane.m:157 */
+"Device Class:" = "\U30C7\U30D0\U30A4\U30B9\U30AF\U30E9\U30B9:";
+
+/* ./ColorPrefPane.m:161 */
+"Copyright:" = "\U8457\U4F5C\U6A29:";
+
+/* ./ColorPrefPane.m:167 */
+"Calibration Curve:" = "\U30AD\U30E3\U30EA\U30D6\U30EC\U30FC\U30B7\U30E7\U30F3\U30AB\U30FC\U30D6:";
+
+/* ./ColorPrefPane.m:173 */
+"Calibrate..." = "\U30AD\U30E3\U30EA\U30D6\U30EC\U30FC\U30C8...";
+
+/* ./ColorPrefPane.m:178 */
+"Apply" = "\U9069\U7528";
+
+/* ./ColorPrefPane.m:183 */
+"Revert" = "\U5143\U306B\U623B\U3059";
+
+/* ./ColorPrefPane.m:227 */
+"No displays found" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./ColorPrefPane.m:280 */
+"Choose Color Profile" = "\U30AB\U30E9\U30FC\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3092\U9078\U629E";
+
+/* ./ColorPrefPane.m:341, ./ProfileParser.m:52 */
+"Unknown" = "\U4E0D\U660E";
+
+/* ./ColorPrefPane.m:345 */
+"Yes" = "\U306F\U3044";
+
+/* ./ColorPrefPane.m:345 */
+"No" = "\U3044\U3044\U3048";
+
+/* ./ColorPrefPane.m:347 */
+"Error reading profile" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093";
+
+/* ./ProfileParser.m:45 */
+"Display" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4";
+
+/* ./ProfileParser.m:46 */
+"Input" = "\U5165\U529B";
+
+/* ./ProfileParser.m:47 */
+"Output" = "\U51FA\U529B";
+
+/* ./ProfileParser.m:49 */
+"Abstract" = "\U62BD\U8C61";
+

@@ -77,7 +77,7 @@ static NSTextField *smallLabel(NSString *text, CGFloat width, NSTextAlignment al
                                         styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                   | NSUtilityWindowMask
                                           backing:NSBackingStoreBuffered defer:NO];
-    [_panel setTitle:@"Equalizer"];
+    [_panel setTitle:NSLocalizedString(@"Equalizer", nil)];
     [_panel setFloatingPanel:YES];
     [_panel setHidesOnDeactivate:YES];
     [_panel setReleasedWhenClosed:NO];
@@ -85,7 +85,7 @@ static NSTextField *smallLabel(NSString *text, CGFloat width, NSTextAlignment al
     SLFitWindowKeepingPlace(_panel, NSMakeSize(width, height));
     NSView *content = [_panel contentView];
 
-    _onCheck = SLMakeCheckbox(@"On", self, @selector(toggleOn:));
+    _onCheck = SLMakeCheckbox(NSLocalizedString(@"On", nil), self, @selector(toggleOn:));
     [_onCheck setFrameOrigin:NSMakePoint(METRICS_CONTENT_SIDE_MARGIN,
                                          lineY + floor((METRICS_BUTTON_HEIGHT - METRICS_RADIO_BUTTON_SIZE) / 2))];
     [content addSubview:_onCheck];
@@ -96,7 +96,7 @@ static NSTextField *smallLabel(NSString *text, CGFloat width, NSTextAlignment al
 
     // The dB scale beside the preamp, its marks level with the knob at
     // the top, middle and bottom of its travel
-    NSArray *marks = @[@"-12 dB", @"0 dB", @"+12 dB"];
+    NSArray *marks = @[NSLocalizedString(@"-12 dB", nil), NSLocalizedString(@"0 dB", nil), NSLocalizedString(@"+12 dB", nil)];
     CGFloat travel = kSliderLength - METRICS_SLIDER_HEIGHT;
     for (NSUInteger i = 0; i < [marks count]; i++) {
         NSTextField *mark = smallLabel(marks[i], kScaleWidth, NSRightTextAlignment);
@@ -108,7 +108,7 @@ static NSTextField *smallLabel(NSString *text, CGFloat width, NSTextAlignment al
     _preampSlider = [self verticalSlider];
     [_preampSlider setFrameOrigin:NSMakePoint(preampX, sliderY)];
     [content addSubview:_preampSlider];
-    NSTextField *preamp = smallLabel(@"Preamp", kBandStep + METRICS_SPACE_16, NSCenterTextAlignment);
+    NSTextField *preamp = smallLabel(NSLocalizedString(@"Preamp", nil), kBandStep + METRICS_SPACE_16, NSCenterTextAlignment);
     [preamp setFrameOrigin:NSMakePoint(preampX + floor((METRICS_SLIDER_HEIGHT - NSWidth([preamp frame])) / 2),
                                        METRICS_CONTENT_BOTTOM_MARGIN)];
     [content addSubview:preamp];
@@ -169,11 +169,11 @@ static NSTextField *smallLabel(NSString *text, CGFloat width, NSTextAlignment al
         [_presetPopUp selectItem:item];
     }
     [menu addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *make = [[NSMenuItem alloc] initWithTitle:@"Make Preset..." action:NULL keyEquivalent:@""];
+    NSMenuItem *make = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Make Preset...", nil) action:NULL keyEquivalent:@""];
     [make setTag:kMakePresetTag];
     [menu addItem:make];
     if (isUserPreset) {
-        NSString *title = [NSString stringWithFormat:@"Delete \"%@\"", current.name];
+        NSString *title = [NSString stringWithFormat:NSLocalizedString(@"Delete \"%@\"", nil), current.name];
         NSMenuItem *del = [[NSMenuItem alloc] initWithTitle:title action:NULL keyEquivalent:@""];
         [del setTag:kDeletePresetTag];
         [menu addItem:del];
@@ -241,8 +241,8 @@ static NSTextField *smallLabel(NSString *text, CGFloat width, NSTextAlignment al
 {
     SLEqualizerPreset *current = [_playback equalizerPreset];
     NSString *suggested = [current.name isEqual:kManualName] ? @"" : current.name;
-    NSString *name = SLAskForText(_panel, @"Make Preset", @"Name of the new preset:",
-                                  @"My Preset", suggested, @"OK");
+    NSString *name = SLAskForText(_panel, NSLocalizedString(@"Make Preset", nil), NSLocalizedString(@"Name of the new preset:", nil),
+                                  NSLocalizedString(@"My Preset", nil), suggested, @"OK");
     if ([name length] > 0 && ![name isEqual:kManualName]) {
         [_playback saveEqualizerPresetNamed:name];
     }

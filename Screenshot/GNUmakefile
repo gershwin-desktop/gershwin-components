@@ -29,7 +29,7 @@ Screenshot_RESOURCE_FILES = \
 Screenshot_LOCALIZED_RESOURCE_FILES = \
 	Localizable.strings
 
-Screenshot_LANGUAGES = English German
+Screenshot_LANGUAGES = English German Japanese
 
 
 #

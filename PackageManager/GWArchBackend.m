@@ -7,6 +7,7 @@
  */
 
 #import "GWArchBackend.h"
+#import "PMLocalized.h"
 #import "GWPackageManager.h"
 #import "GWSudoHelper.h"
 
@@ -56,7 +57,7 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
                progress:(nullable id<GWInstallProgressHandler>)progressHandler
                   error:(NSError **)error
 {
-  [progressHandler installDidProgress:0.0f message:@"Preparing..."];
+  [progressHandler installDidProgress:0.0f message:PMLocalized(@"Preparing...")];
   _capturedErrorOutput = @"";
 
   // Install local .pkg.tar files first
@@ -92,7 +93,7 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
     }
   }
 
-  [progressHandler installDidProgress:0.05f message:@"Installing packages..."];
+  [progressHandler installDidProgress:0.05f message:PMLocalized(@"Installing packages...")];
 
   // Install packages from repositories
   if ([packageNames count] > 0) {
@@ -115,7 +116,7 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
             NSLog(@"GWArchBackend -> lock detected, retrying (%d/%d)...", retries, maxRetries);
             [NSThread sleepForTimeInterval:2.0];
             [progressHandler installDidProgress:0.5f
-                                       message:@"Waiting for other installations to finish…"];
+                                       message:PMLocalized(@"Waiting for other installations to finish…")];
           }
 
         NSLog(@"GWArchBackend -> pacman -S --noconfirm %@", packageNames);
@@ -136,7 +137,7 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
                          {
                            waitingWasReported = YES;
                            [progressHandler installDidProgress:0.5f
-                                                      message:@"Waiting for other installations to finish…"];
+                                                      message:PMLocalized(@"Waiting for other installations to finish…")];
                          }
                      }
                capturedErrorOutput:&capturedStderr];
@@ -161,7 +162,7 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
     }
   }
 
-  [progressHandler installDidProgress:1.0f message:@"Completed"];
+  [progressHandler installDidProgress:1.0f message:PMLocalized(@"Completed")];
   NSLog(@"GWArchBackend [OK] installPackages succeeded");
   return YES;
 }
@@ -173,8 +174,8 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
                     error:(NSError **)error
 {
   NSLog(@"GWArchBackend -> uninstallPackages: %@", packageNames);
-  [progressHandler installDidProgress:0.0f message:@"Preparing..."];
-  [progressHandler installDidProgress:0.5f message:@"Removing packages..."];
+  [progressHandler installDidProgress:0.0f message:PMLocalized(@"Preparing...")];
+  [progressHandler installDidProgress:0.5f message:PMLocalized(@"Removing packages...")];
 
   if ([packageNames count] > 0) {
     NSMutableArray *toolArgs = [NSMutableArray arrayWithObjects:@"-R", @"--noconfirm", nil];
@@ -196,7 +197,7 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
     }
   }
 
-  [progressHandler installDidProgress:1.0f message:@"Completed"];
+  [progressHandler installDidProgress:1.0f message:PMLocalized(@"Completed")];
   NSLog(@"GWArchBackend [OK] uninstallPackages succeeded");
   return YES;
 }
@@ -219,7 +220,7 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
                                userInfo:@{
                                  NSLocalizedDescriptionKey:
                                    [NSString stringWithFormat:
-                                     @"Failed to list files for package '%@'", name]
+                                     PMLocalized(@"Failed to list files for package '%@'"), name]
                                }];
     }
     return nil;
@@ -267,7 +268,7 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
                                userInfo:@{
                                  NSLocalizedDescriptionKey:
                                    [NSString stringWithFormat:
-                                     @"No package owns the file '%@'", path]
+                                     PMLocalized(@"No package owns the file '%@'"), path]
                                }];
     }
     return nil;

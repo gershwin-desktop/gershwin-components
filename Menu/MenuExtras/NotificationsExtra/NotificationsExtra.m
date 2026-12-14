@@ -235,7 +235,7 @@ static const NSUInteger kMenuTitleLength = 48;
 
 - (NSMenu *)menu
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Notifications"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Notifications", nil)];
 
     if (_serverProblem != nil) {
         [menu addItem:[self disabledItem:NSLocalizedString(@"Notifications Are Not Shown", @"Notifications extra: the server could not start")]];

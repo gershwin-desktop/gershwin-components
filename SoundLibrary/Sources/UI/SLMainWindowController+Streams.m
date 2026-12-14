@@ -47,28 +47,28 @@
 
 - (void)buildStreamViews
 {
-    self.stationTable = [self streamTableWithColumns:@[@[@"icon", @"", @22], @[@"name", @"Station", @260],
-                                                       @[@"subtext", @"Description", @400]]];
+    self.stationTable = [self streamTableWithColumns:@[@[@"icon", @"", @22], @[@"name", NSLocalizedString(@"Station", nil), @260],
+                                                       @[@"subtext", NSLocalizedString(@"Description", nil), @400]]];
     NSImageCell *iconCell = [[NSImageCell alloc] initImageCell:nil];
     [iconCell setImageScaling:NSImageScaleProportionallyDown];
     [[self.stationTable tableColumnWithIdentifier:@"icon"] setDataCell:iconCell];
     self.stationScroll = [self scrollViewWithTable:self.stationTable];
     [self.contentPane addSubview:self.stationScroll];
 
-    self.showTable = [self streamTableWithColumns:@[@[@"name", @"Podcast", @300],
-                                                    @[@"artist", @"Author", @200],
-                                                    @[@"unplayed", @"Unplayed", @70],
+    self.showTable = [self streamTableWithColumns:@[@[@"name", NSLocalizedString(@"Podcast", nil), @300],
+                                                    @[@"artist", NSLocalizedString(@"Author", nil), @200],
+                                                    @[@"unplayed", NSLocalizedString(@"Unplayed", nil), @70],
                                                     @[@"state", @"", @90]]];
     self.episodeTable = [self streamTableWithColumns:@[@[@"played", @"", @18],
-                                                       @[@"title", @"Episode", @340],
-                                                       @[@"date", @"Released", @110],
-                                                       @[@"length", @"Time", @70],
+                                                       @[@"title", NSLocalizedString(@"Episode", nil), @340],
+                                                       @[@"date", NSLocalizedString(@"Released", nil), @110],
+                                                       @[@"length", NSLocalizedString(@"Time", nil), @70],
                                                        @[@"get", @"", @90]]];
     [self.episodeTable setAction:@selector(episodeClicked:)];
-    NSMenu *episodeMenu = [[NSMenu alloc] initWithTitle:@"Episode"];
-    [episodeMenu addItemWithTitle:@"Download Episode" action:@selector(downloadEpisode:) keyEquivalent:@""];
-    [episodeMenu addItemWithTitle:@"Delete Download" action:@selector(deleteEpisodeDownload:) keyEquivalent:@""];
-    [episodeMenu addItemWithTitle:@"Mark as Played" action:@selector(markEpisodePlayed:) keyEquivalent:@""];
+    NSMenu *episodeMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Episode", nil)];
+    [episodeMenu addItemWithTitle:NSLocalizedString(@"Download Episode", nil) action:@selector(downloadEpisode:) keyEquivalent:@""];
+    [episodeMenu addItemWithTitle:NSLocalizedString(@"Delete Download", nil) action:@selector(deleteEpisodeDownload:) keyEquivalent:@""];
+    [episodeMenu addItemWithTitle:NSLocalizedString(@"Mark as Played", nil) action:@selector(markEpisodePlayed:) keyEquivalent:@""];
     for (NSMenuItem *item in [episodeMenu itemArray]) {
         [item setTarget:self];
     }
@@ -385,7 +385,7 @@
             NSInteger n = [self.podcastCenter unplayedCountOfShow:p];
             return n > 0 ? [NSString stringWithFormat:@"%ld", (long)n] : @"";
         }
-        return [[PodcastManager sharedManager] isSubscribed:p] ? @"Subscribed" : @"";
+        return [[PodcastManager sharedManager] isSubscribed:p] ? NSLocalizedString(@"Subscribed", nil) : @"";
     }
     PodcastEpisode *e = [self episodeAtRow:row];
     if (e == nil || [key isEqual:@"albumArtwork"]) {
@@ -404,7 +404,7 @@
             return [NSString stringWithFormat:@"%ld%%", lround(progress * 100)];
         }
         // Downloaded episodes need no word; the others can be fetched
-        return [self.podcastCenter fileOfEpisode:e] ? @"" : @"Get";
+        return [self.podcastCenter fileOfEpisode:e] ? @"" : NSLocalizedString(@"Get", nil);
     }
     if ([key isEqual:@"date"]) {
         static NSDateFormatter *dates;
@@ -475,8 +475,8 @@
         return;
     }
     // Nothing chosen: by the address of its feed
-    NSString *url = SLAskForText(self.window, @"Subscribe to Podcast", @"Address of the podcast's feed:",
-                                 @"https://example.com/feed.xml", nil, @"Subscribe");
+    NSString *url = SLAskForText(self.window, NSLocalizedString(@"Subscribe to Podcast", nil), NSLocalizedString(@"Address of the podcast's feed:", nil),
+                                 @"https://example.com/feed.xml", nil, NSLocalizedString(@"Subscribe", nil));
     if ([url length] == 0) {
         return;
     }
@@ -486,7 +486,7 @@
         return;
     }
     // The feed is read first, for the podcast's name
-    [self showActivity:@"Subscribing..."];
+    [self showActivity:NSLocalizedString(@"Subscribing...", nil)];
     PlayerRunInBackground(^{
         NSURLRequest *request = [NSURLRequest requestWithURL:address
                                                  cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
@@ -574,8 +574,8 @@
         [self.podcastCenter noteEpisodes:episodes ofShow:show];
     }
     self.podcastEpisodes = [self.podcastCenter episodesOfShow:show] ?: episodes ?: @[];
-    [self.episodeTable setEmptyMessage:error ? [NSString stringWithFormat:@"The episodes could not be loaded: %@", error]
-                                             : @"This podcast has no episodes."];
+    [self.episodeTable setEmptyMessage:error ? [NSString stringWithFormat:NSLocalizedString(@"The episodes could not be loaded: %@", nil), error]
+                                             : NSLocalizedString(@"This podcast has no episodes.", nil)];
     [self reloadEpisodeRows];
 }
 

@@ -7,6 +7,7 @@
  */
 
 #import "GWOpenBSDBackend.h"
+#import "PMLocalized.h"
 #import "GWPackageManager.h"
 #import "GWSudoHelper.h"
 
@@ -59,7 +60,7 @@ static NSString *const kPkgDeletePath = @"/usr/sbin/pkg_delete";
                   error:(NSError **)error
 {
   NSLog(@"GWOpenBSDBackend -> installPackages: %@ (local: %@)", packageNames, filePaths);
-  [progressHandler installDidProgress:0.0f message:@"Preparing..."];
+  [progressHandler installDidProgress:0.0f message:PMLocalized(@"Preparing...")];
   _capturedErrorOutput = @"";
 
   // Install local files first
@@ -93,7 +94,7 @@ static NSString *const kPkgDeletePath = @"/usr/sbin/pkg_delete";
     }
   }
 
-  [progressHandler installDidProgress:0.05f message:@"Installing packages..."];
+  [progressHandler installDidProgress:0.05f message:PMLocalized(@"Installing packages...")];
 
   // Install packages from repositories
   if ([packageNames count] > 0) {
@@ -116,7 +117,7 @@ static NSString *const kPkgDeletePath = @"/usr/sbin/pkg_delete";
             NSLog(@"GWOpenBSDBackend -> lock detected, retrying (%d/%d)...", retries, maxRetries);
             [NSThread sleepForTimeInterval:2.0];
             [progressHandler installDidProgress:0.5f
-                                       message:@"Waiting for other installations to finish…"];
+                                       message:PMLocalized(@"Waiting for other installations to finish…")];
           }
 
         NSLog(@"GWOpenBSDBackend -> pkg_add -V %@", packageNames);
@@ -139,7 +140,7 @@ static NSString *const kPkgDeletePath = @"/usr/sbin/pkg_delete";
             {
               waitingWasReported = YES;
               [progressHandler installDidProgress:0.5f
-                                         message:@"Waiting for other installations to finish…"];
+                                         message:PMLocalized(@"Waiting for other installations to finish…")];
             }
         }
 capturedErrorOutput:&capturedStderr];
@@ -164,7 +165,7 @@ capturedErrorOutput:&capturedStderr];
     }
   }
 
-  [progressHandler installDidProgress:1.0f message:@"Completed"];
+  [progressHandler installDidProgress:1.0f message:PMLocalized(@"Completed")];
   NSLog(@"GWOpenBSDBackend [OK] installPackages succeeded");
   return YES;
 }
@@ -176,8 +177,8 @@ capturedErrorOutput:&capturedStderr];
                     error:(NSError **)error
 {
   NSLog(@"GWOpenBSDBackend -> uninstallPackages: %@", packageNames);
-  [progressHandler installDidProgress:0.0f message:@"Preparing..."];
-  [progressHandler installDidProgress:0.5f message:@"Removing packages..."];
+  [progressHandler installDidProgress:0.0f message:PMLocalized(@"Preparing...")];
+  [progressHandler installDidProgress:0.5f message:PMLocalized(@"Removing packages...")];
 
   if ([packageNames count] > 0) {
     NSArray *args = nil;
@@ -197,7 +198,7 @@ capturedErrorOutput:&capturedStderr];
     }
   }
 
-  [progressHandler installDidProgress:1.0f message:@"Completed"];
+  [progressHandler installDidProgress:1.0f message:PMLocalized(@"Completed")];
   NSLog(@"GWOpenBSDBackend [OK] uninstallPackages succeeded");
   return YES;
 }
@@ -220,7 +221,7 @@ capturedErrorOutput:&capturedStderr];
                                userInfo:@{
                                  NSLocalizedDescriptionKey:
                                    [NSString stringWithFormat:
-                                     @"Failed to list files for package '%@'", name]
+                                     PMLocalized(@"Failed to list files for package '%@'"), name]
                                }];
     }
     return nil;
@@ -271,7 +272,7 @@ capturedErrorOutput:&capturedStderr];
                                userInfo:@{
                                  NSLocalizedDescriptionKey:
                                    [NSString stringWithFormat:
-                                     @"No package owns the file '%@'", path]
+                                     PMLocalized(@"No package owns the file '%@'"), path]
                                }];
     }
     return nil;

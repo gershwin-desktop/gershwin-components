@@ -280,13 +280,13 @@ static int decodeAndQueue(Job *j, AVPacket *packet)
     const AVCodec *encoder = encoderOf(format);
     if (encoder == NULL) {
         if (error) {
-            *error = convertError(@"This system has no encoder for that format.");
+            *error = convertError(NSLocalizedString(@"This system has no encoder for that format.", nil));
         }
         return NO;
     }
     if ([[NSFileManager defaultManager] fileExistsAtPath:destination]) {
         if (error) {
-            *error = convertError([NSString stringWithFormat:@"%@ exists already.", destination]);
+            *error = convertError([NSString stringWithFormat:NSLocalizedString(@"%@ exists already.", nil), destination]);
         }
         return NO;
     }
@@ -296,24 +296,24 @@ static int decodeAndQueue(Job *j, AVPacket *packet)
     do {
         if (avformat_open_input(&j->in, [source fileSystemRepresentation], NULL, NULL) < 0
             || avformat_find_stream_info(j->in, NULL) < 0) {
-            failure = @"The song's file cannot be read.";
+            failure = NSLocalizedString(@"The song's file cannot be read.", nil);
             break;
         }
         const AVCodec *decoder = NULL;
         j->stream = av_find_best_stream(j->in, AVMEDIA_TYPE_AUDIO, -1, -1, &decoder, 0);
         if (j->stream < 0 || decoder == NULL) {
-            failure = @"The file holds no sound this system can decode.";
+            failure = NSLocalizedString(@"The file holds no sound this system can decode.", nil);
             break;
         }
         j->dec = avcodec_alloc_context3(decoder);
         avcodec_parameters_to_context(j->dec, j->in->streams[j->stream]->codecpar);
         if (avcodec_open2(j->dec, decoder, NULL) < 0) {
-            failure = @"The sound cannot be decoded.";
+            failure = NSLocalizedString(@"The sound cannot be decoded.", nil);
             break;
         }
         if (avformat_alloc_output_context2(&j->out, NULL, kFormats[format].muxer,
                                            [destination fileSystemRepresentation]) < 0 || j->out == NULL) {
-            failure = @"The file cannot be made.";
+            failure = NSLocalizedString(@"The file cannot be made.", nil);
             break;
         }
         j->enc = avcodec_alloc_context3(encoder);
@@ -343,12 +343,12 @@ static int decodeAndQueue(Job *j, AVPacket *packet)
             j->enc->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
         }
         if (avcodec_open2(j->enc, encoder, NULL) < 0) {
-            failure = @"The encoder does not take these settings.";
+            failure = NSLocalizedString(@"The encoder does not take these settings.", nil);
             break;
         }
         AVStream *st = avformat_new_stream(j->out, NULL);
         if (st == NULL || avcodec_parameters_from_context(st->codecpar, j->enc) < 0) {
-            failure = @"The file cannot be made.";
+            failure = NSLocalizedString(@"The file cannot be made.", nil);
             break;
         }
         st->time_base = j->enc->time_base;
@@ -364,7 +364,7 @@ static int decodeAndQueue(Job *j, AVPacket *packet)
         if (swr_alloc_set_opts2(&j->swr, &j->enc->ch_layout, j->enc->sample_fmt, j->enc->sample_rate,
                                 &j->dec->ch_layout, j->dec->sample_fmt, j->dec->sample_rate, 0, NULL) < 0
             || swr_init(j->swr) < 0) {
-            failure = @"The sound cannot be resampled.";
+            failure = NSLocalizedString(@"The sound cannot be resampled.", nil);
             break;
         }
         j->fifo = av_audio_fifo_alloc(j->enc->sample_fmt, j->enc->ch_layout.nb_channels, 4096);
@@ -372,11 +372,11 @@ static int decodeAndQueue(Job *j, AVPacket *packet)
         j->packet = av_packet_alloc();
         if (!(j->out->oformat->flags & AVFMT_NOFILE)
             && avio_open(&j->out->pb, [destination fileSystemRepresentation], AVIO_FLAG_WRITE) < 0) {
-            failure = @"The file cannot be written.";
+            failure = NSLocalizedString(@"The file cannot be written.", nil);
             break;
         }
         if (avformat_write_header(j->out, NULL) < 0) {
-            failure = @"The file cannot be written.";
+            failure = NSLocalizedString(@"The file cannot be written.", nil);
             break;
         }
         int ret = 0;
@@ -399,7 +399,7 @@ static int decodeAndQueue(Job *j, AVPacket *packet)
             ret = encodeFrame(j, NULL);
         }
         if (ret < 0 || av_write_trailer(j->out) < 0) {
-            failure = @"Converting failed partway.";
+            failure = NSLocalizedString(@"Converting failed partway.", nil);
             break;
         }
     } while (0);

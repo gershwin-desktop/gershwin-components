@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "PrintersController.h"
 #import "PrinterOptionsPanel.h"
 #import "CupsSystemGroups.h"
@@ -294,10 +295,10 @@ static void deviceCallback(const char *device_class,
                       @"/usr/local/sbin/cupsd", nil];
     for (NSString *path in paths) {
         if ([fm isExecutableFileAtPath:path]) {
-            return @"Printing is not available because the printing service is stopped.";
+            return PPLocalizedString(@"Printing is not available because the printing service is stopped.");
         }
     }
-    return @"Printing is not available because the printing service is not installed.";
+    return PPLocalizedString(@"Printing is not available because the printing service is not installed.");
 }
 
 - (BOOL)isCupsAvailable
@@ -362,7 +363,7 @@ static void deviceCallback(const char *device_class,
 {
     NSString *group = [self getAdminGroupName];
     if (group == nil) {
-        return @"Ask an administrator to let you manage printers.";
+        return PPLocalizedString(@"Ask an administrator to let you manage printers.");
     }
     NSString *user = [NSString stringWithUTF8String:getenv("USER") ?: "$USER"];
     struct utsname unameData;
@@ -375,8 +376,8 @@ static void deviceCallback(const char *device_class,
         command = [NSString stringWithFormat:@"sudo pw groupmod %@ -m %@", group, user];
     }
     return [NSString stringWithFormat:
-        @"To manage printers, you must be a member of the '%@' group. "
-        @"Run this command, then log out and back in:\n\n%@", group, command];
+        PPLocalizedString(@"To manage printers, you must be a member of the '%@' group. "
+        @"Run this command, then log out and back in:\n\n%@"), group, command];
 }
 
 - (void)showPrivilegeWarningIfNeeded
@@ -389,7 +390,7 @@ static void deviceCallback(const char *device_class,
     if (!userInLpadminGroup && cupsAvailable) {
         privilegeWarningShown = YES;
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Insufficient Privileges"];
+        [alert setMessageText:PPLocalizedString(@"Insufficient Privileges")];
         [alert setInformativeText:[self privilegeHint]];
         [alert addButtonWithTitle:@"OK"];
         [alert setAlertStyle:NSWarningAlertStyle];
@@ -430,7 +431,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
     /* Added after the scroll view so it draws on top of the empty list. */
     emptyListLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
-    [emptyListLabel setStringValue:@"No printers are set up. Click + to add one."];
+    [emptyListLabel setStringValue:PPLocalizedString(@"No printers are set up. Click + to add one.")];
     [emptyListLabel setBezeled:NO];
     [emptyListLabel setEditable:NO];
     [emptyListLabel setSelectable:NO];
@@ -444,9 +445,9 @@ static const CGFloat kMiniButtonWidth = 28.0;
     addButton = [self buttonWithTitle:@"+" action:@selector(addPrinter:) square:YES];
     removeButton = [self buttonWithTitle:@"-" action:@selector(removePrinter:) square:YES];
     [removeButton setEnabled:NO];
-    defaultButton = [self buttonWithTitle:@"Make Default" action:@selector(setDefaultPrinter:) square:NO];
+    defaultButton = [self buttonWithTitle:PPLocalizedString(@"Make Default") action:@selector(setDefaultPrinter:) square:NO];
     [defaultButton setEnabled:NO];
-    optionsButton = [self buttonWithTitle:@"Options..." action:@selector(showPrinterOptions:) square:NO];
+    optionsButton = [self buttonWithTitle:PPLocalizedString(@"Options...") action:@selector(showPrinterOptions:) square:NO];
     [optionsButton setEnabled:NO];
 
     /* ---- Job table ---- */
@@ -465,9 +466,9 @@ static const CGFloat kMiniButtonWidth = 28.0;
     [jobScroll setDocumentView:jobTable];
 
     /* ---- Job action row: Cancel Job, Hold Job ---- */
-    cancelJobButton = [self buttonWithTitle:@"Cancel Job" action:@selector(cancelJob:) square:NO];
+    cancelJobButton = [self buttonWithTitle:PPLocalizedString(@"Cancel Job") action:@selector(cancelJob:) square:NO];
     [cancelJobButton setEnabled:NO];
-    pauseJobButton = [self buttonWithTitle:@"Hold Job" action:@selector(pauseResumeJob:) square:NO];
+    pauseJobButton = [self buttonWithTitle:PPLocalizedString(@"Hold Job") action:@selector(pauseResumeJob:) square:NO];
     [pauseJobButton setEnabled:NO];
 
     /* ---- Status label at the bottom ---- */
@@ -555,25 +556,25 @@ static const CGFloat kMiniButtonWidth = 28.0;
 {
     NSTableColumn *col;
     col = [[NSTableColumn alloc] initWithIdentifier:@"name"];
-    [col setTitle:@"Name"];
+    [col setTitle:PPLocalizedString(@"Name")];
     [col setWidth:140];
     [col setEditable:NO];
     [table addTableColumn:col];
     [col release];
     col = [[NSTableColumn alloc] initWithIdentifier:@"status"];
-    [col setTitle:@"Status"];
+    [col setTitle:PPLocalizedString(@"Status")];
     [col setWidth:80];
     [col setEditable:NO];
     [table addTableColumn:col];
     [col release];
     col = [[NSTableColumn alloc] initWithIdentifier:@"jobs"];
-    [col setTitle:@"Jobs"];
+    [col setTitle:PPLocalizedString(@"Jobs")];
     [col setWidth:50];
     [col setEditable:NO];
     [table addTableColumn:col];
     [col release];
     col = [[NSTableColumn alloc] initWithIdentifier:@"default"];
-    [col setTitle:@"Default"];
+    [col setTitle:PPLocalizedString(@"Default")];
     [col setWidth:50];
     [col setEditable:NO];
     [table addTableColumn:col];
@@ -591,19 +592,19 @@ static const CGFloat kMiniButtonWidth = 28.0;
     [table addTableColumn:col];
     [col release];
     col = [[NSTableColumn alloc] initWithIdentifier:@"title"];
-    [col setTitle:@"Document"];
+    [col setTitle:PPLocalizedString(@"Document")];
     [col setWidth:180];
     [col setEditable:NO];
     [table addTableColumn:col];
     [col release];
     col = [[NSTableColumn alloc] initWithIdentifier:@"user"];
-    [col setTitle:@"User"];
+    [col setTitle:PPLocalizedString(@"User")];
     [col setWidth:80];
     [col setEditable:NO];
     [table addTableColumn:col];
     [col release];
     col = [[NSTableColumn alloc] initWithIdentifier:@"status"];
-    [col setTitle:@"Status"];
+    [col setTitle:PPLocalizedString(@"Status")];
     [col setWidth:80];
     [col setEditable:NO];
     [table addTableColumn:col];
@@ -711,7 +712,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
     }
     /* Set on every pass: willSelect may have found cupsd again after this
        label explained that it was missing. */
-    [emptyListLabel setStringValue:@"No printers are set up. Click + to add one."];
+    [emptyListLabel setStringValue:PPLocalizedString(@"No printers are set up. Click + to add one.")];
     
     NSDebugLLog(@"gwcomp", @"[Printers] Refreshing printer list...");
     
@@ -746,10 +747,10 @@ static const CGFloat kMiniButtonWidth = 28.0;
         [printer setMakeModel:[record objectForKey:@"makeModel"]];
         [printer setDeviceURI:[record objectForKey:@"deviceURI"]];
         switch ([[record objectForKey:@"state"] intValue]) {
-            case IPP_PSTATE_IDLE: [printer setState:@"Idle"]; break;
-            case IPP_PSTATE_PROCESSING: [printer setState:@"Printing"]; break;
-            case IPP_PSTATE_STOPPED: [printer setState:@"Stopped"]; break;
-            default: [printer setState:@"Unknown"]; break;
+            case IPP_PSTATE_IDLE: [printer setState:PPLocalizedString(@"Idle")]; break;
+            case IPP_PSTATE_PROCESSING: [printer setState:PPLocalizedString(@"Printing")]; break;
+            case IPP_PSTATE_STOPPED: [printer setState:PPLocalizedString(@"Stopped")]; break;
+            default: [printer setState:PPLocalizedString(@"Unknown")]; break;
         }
         [printer setAcceptingJobs:[[record objectForKey:@"accepting"] boolValue]];
         [printer setIsShared:[[record objectForKey:@"shared"] boolValue]];
@@ -818,28 +819,28 @@ static const CGFloat kMiniButtonWidth = 28.0;
         // Convert job state
         switch (job->state) {
             case IPP_JOB_PENDING:
-                [jobInfo setState:@"Pending"];
+                [jobInfo setState:PPLocalizedString(@"Pending")];
                 break;
             case IPP_JOB_HELD:
-                [jobInfo setState:@"Held"];
+                [jobInfo setState:PPLocalizedString(@"Held")];
                 break;
             case IPP_JOB_PROCESSING:
-                [jobInfo setState:@"Printing"];
+                [jobInfo setState:PPLocalizedString(@"Printing")];
                 break;
             case IPP_JOB_STOPPED:
-                [jobInfo setState:@"Stopped"];
+                [jobInfo setState:PPLocalizedString(@"Stopped")];
                 break;
             case IPP_JOB_CANCELED:
-                [jobInfo setState:@"Canceled"];
+                [jobInfo setState:PPLocalizedString(@"Canceled")];
                 break;
             case IPP_JOB_ABORTED:
-                [jobInfo setState:@"Aborted"];
+                [jobInfo setState:PPLocalizedString(@"Aborted")];
                 break;
             case IPP_JOB_COMPLETED:
-                [jobInfo setState:@"Completed"];
+                [jobInfo setState:PPLocalizedString(@"Completed")];
                 break;
             default:
-                [jobInfo setState:@"Unknown"];
+                [jobInfo setState:PPLocalizedString(@"Unknown")];
                 break;
         }
         
@@ -888,7 +889,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
             if ([info length] > 0) {
                 [info appendString:@"\n"];
             }
-            [info appendFormat:@"Location: %@", [selectedPrinter location]];
+            [info appendFormat:PPLocalizedString(@"Location: %@"), [selectedPrinter location]];
         }
         [printerInfoLabel setStringValue:info];
     } else {
@@ -904,10 +905,10 @@ static const CGFloat kMiniButtonWidth = 28.0;
     [pauseJobButton setEnabled:hasSelection];
     
     // Update pause/resume button title
-    if (selectedJob && [[selectedJob state] isEqualToString:@"Held"]) {
-        [pauseJobButton setTitle:@"Resume"];
+    if (selectedJob && [[selectedJob state] isEqualToString:PPLocalizedString(@"Held")]) {
+        [pauseJobButton setTitle:PPLocalizedString(@"Resume")];
     } else {
-        [pauseJobButton setTitle:@"Hold Job"];
+        [pauseJobButton setTitle:PPLocalizedString(@"Hold Job")];
     }
 }
 
@@ -961,7 +962,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
             if (!info || [info length] == 0) {
                 info = [device deviceMakeModel];
             }
-            return info ? info : @"Unknown Device";
+            return info ? info : PPLocalizedString(@"Unknown Device");
         } else if ([identifier isEqualToString:@"type"]) {
             return [device deviceClass];
         }
@@ -1030,11 +1031,11 @@ static const CGFloat kMiniButtonWidth = 28.0;
     
     // Confirm deletion
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"Remove Printer"];
-    [alert setInformativeText:[NSString stringWithFormat:@"Are you sure you want to remove the printer \"%@\"?", 
+    [alert setMessageText:PPLocalizedString(@"Remove Printer")];
+    [alert setInformativeText:[NSString stringWithFormat:PPLocalizedString(@"Are you sure you want to remove the printer \"%@\"?"), 
                                [selectedPrinter displayName]]];
-    [alert addButtonWithTitle:@"Remove"];
-    [alert addButtonWithTitle:@"Cancel"];
+    [alert addButtonWithTitle:PPLocalizedString(@"Remove")];
+    [alert addButtonWithTitle:PPLocalizedString(@"Cancel")];
     [alert setAlertStyle:NSWarningAlertStyle];
     
     if ([alert runModal] == NSAlertFirstButtonReturn) {
@@ -1059,7 +1060,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
                 if (status == IPP_OK) {
                     success = YES;
                     NSDebugLLog(@"gwcomp", @"[Printers] Removed printer: %@", printerName);
-                    [statusLabel setStringValue:[NSString stringWithFormat:@"Printer \"%@\" removed", printerName]];
+                    [statusLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"Printer \"%@\" removed"), printerName]];
                 } else {
                     NSDebugLLog(@"gwcomp", @"[Printers] Failed to remove printer: %s", ippErrorString(status));
                 }
@@ -1071,7 +1072,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
         
         if (!success) {
             NSDebugLLog(@"gwcomp", @"[Printers] Failed to remove printer: %@", printerName);
-            [statusLabel setStringValue:@"Failed to remove printer. You are not allowed to manage printers."];
+            [statusLabel setStringValue:PPLocalizedString(@"Failed to remove printer. You are not allowed to manage printers.")];
         }
         
         [self refreshPrinters:nil];
@@ -1097,7 +1098,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
         cupsSetDefaultDest(printerName, NULL, num_dests, dests);
         
         NSDebugLLog(@"gwcomp", @"[Printers] Set default printer: %@", [selectedPrinter name]);
-        [statusLabel setStringValue:[NSString stringWithFormat:@"\"%@\" is now the default printer", 
+        [statusLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"\"%@\" is now the default printer"), 
                                      [selectedPrinter displayName]]];
     }
     
@@ -1140,7 +1141,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
             ipp_status_t status = ippGetStatusCode(response);
             if (status == IPP_OK) {
                 NSDebugLLog(@"gwcomp", @"[Printers] Enabled printer: %@", [selectedPrinter name]);
-                [statusLabel setStringValue:[NSString stringWithFormat:@"Printer \"%@\" enabled", 
+                [statusLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"Printer \"%@\" enabled"), 
                                              [selectedPrinter displayName]]];
             } else {
                 NSDebugLLog(@"gwcomp", @"[Printers] Failed to enable printer: %s", ippErrorString(status));
@@ -1178,7 +1179,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
             ipp_status_t status = ippGetStatusCode(response);
             if (status == IPP_OK) {
                 NSDebugLLog(@"gwcomp", @"[Printers] Disabled printer: %@", [selectedPrinter name]);
-                [statusLabel setStringValue:[NSString stringWithFormat:@"Printer \"%@\" disabled", 
+                [statusLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"Printer \"%@\" disabled"), 
                                              [selectedPrinter displayName]]];
             } else {
                 NSDebugLLog(@"gwcomp", @"[Printers] Failed to disable printer: %s", ippErrorString(status));
@@ -1206,10 +1207,10 @@ static const CGFloat kMiniButtonWidth = 28.0;
     // Cancel the job
     if (cupsCancelJob2(CUPS_HTTP_DEFAULT, printerName, jobId, 0) == 0) {
         NSDebugLLog(@"gwcomp", @"[Printers] Canceled job: %d", jobId);
-        [statusLabel setStringValue:[NSString stringWithFormat:@"Job %d was canceled.", jobId]];
+        [statusLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"Job %d was canceled."), jobId]];
     } else {
         NSDebugLLog(@"gwcomp", @"[Printers] Failed to cancel job: %d - %s", jobId, cupsLastErrorString());
-        [statusLabel setStringValue:[NSString stringWithFormat:@"Failed to cancel job: %s", cupsLastErrorString()]];
+        [statusLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"Failed to cancel job: %s"), cupsLastErrorString()]];
     }
     
     [self refreshJobs];
@@ -1222,7 +1223,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
     }
     
     int jobId = [selectedJob jobId];
-    BOOL isHeld = [[selectedJob state] isEqualToString:@"Held"];
+    BOOL isHeld = [[selectedJob state] isEqualToString:PPLocalizedString(@"Held")];
     
     http_t *http = httpConnect2(cupsServer(), ippPort(), NULL, AF_UNSPEC,
                                 cupsEncryption(), 1, 30000, NULL);
@@ -1241,7 +1242,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
             ipp_status_t status = ippGetStatusCode(response);
             if (status == IPP_OK) {
                 NSDebugLLog(@"gwcomp", @"[Printers] %@ job: %d", isHeld ? @"Released" : @"Held", jobId);
-                [statusLabel setStringValue:[NSString stringWithFormat:@"Job %d %@", 
+                [statusLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"Job %d %@"), 
                                              jobId, isHeld ? @"released" : @"held"]];
             } else {
                 NSDebugLLog(@"gwcomp", @"[Printers] Failed to %@ job: %s", isHeld ? @"release" : @"hold", ippErrorString(status));
@@ -1301,12 +1302,12 @@ static const CGFloat kMiniButtonWidth = 28.0;
                                                      styleMask:(NSTitledWindowMask | NSClosableWindowMask)
                                                        backing:NSBackingStoreBuffered
                                                          defer:YES];
-        [addPrinterPanel setTitle:@"Add Printer"];
+        [addPrinterPanel setTitle:PPLocalizedString(@"Add Printer")];
         [addPrinterPanel setReleasedWhenClosed:NO];
 
         NSView *content = [addPrinterPanel contentView];
 
-        NSTextField *instructLabel = [self panelLabel:@"Select the printer to add, then name it and choose its driver."
+        NSTextField *instructLabel = [self panelLabel:PPLocalizedString(@"Select the printer to add, then name it and choose its driver.")
                                                 frame:NSMakeRect(side, instructY, panelW - 2 * side, labelH)];
         [instructLabel setAlignment:NSLeftTextAlignment];
         [content addSubview:instructLabel];
@@ -1324,14 +1325,14 @@ static const CGFloat kMiniButtonWidth = 28.0;
         [deviceTable setAllowsEmptySelection:YES];
 
         NSTableColumn *deviceColumn = [[NSTableColumn alloc] initWithIdentifier:@"device"];
-        [deviceColumn setTitle:@"Printer"];
+        [deviceColumn setTitle:PPLocalizedString(@"Printer")];
         [deviceColumn setWidth:310];
         [deviceColumn setEditable:NO];
         [deviceTable addTableColumn:deviceColumn];
         [deviceColumn release];
 
         NSTableColumn *typeColumn = [[NSTableColumn alloc] initWithIdentifier:@"type"];
-        [typeColumn setTitle:@"Type"];
+        [typeColumn setTitle:PPLocalizedString(@"Type")];
         [typeColumn setWidth:120];
         [typeColumn setEditable:NO];
         [deviceTable addTableColumn:typeColumn];
@@ -1349,7 +1350,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
         [content addSubview:deviceEmptyLabel];
 
         discoverButton = [[NSButton alloc] initWithFrame:NSMakeRect(panelW - side - buttonW, searchY, buttonW, buttonH)];
-        [discoverButton setTitle:@"Search Again"];
+        [discoverButton setTitle:PPLocalizedString(@"Search Again")];
         [discoverButton setBezelStyle:NSRoundedBezelStyle];
         [discoverButton setTarget:self];
         [discoverButton setAction:@selector(discoverDevices:)];
@@ -1361,28 +1362,28 @@ static const CGFloat kMiniButtonWidth = 28.0;
         [discoverProgress setDisplayedWhenStopped:NO];
         [content addSubview:discoverProgress];
 
-        [content addSubview:[self panelLabel:@"Name:" frame:NSMakeRect(side, nameY + 2, labelW, labelH)]];
+        [content addSubview:[self panelLabel:PPLocalizedString(@"Name:") frame:NSMakeRect(side, nameY + 2, labelW, labelH)]];
         printerNameField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldX, nameY, fieldW, fieldH)];
         [content addSubview:printerNameField];
 
-        [content addSubview:[self panelLabel:@"Location:" frame:NSMakeRect(side, locationY + 2, labelW, labelH)]];
+        [content addSubview:[self panelLabel:PPLocalizedString(@"Location:") frame:NSMakeRect(side, locationY + 2, labelW, labelH)]];
         printerLocationField = [[NSTextField alloc] initWithFrame:NSMakeRect(fieldX, locationY, fieldW, fieldH)];
-        [printerLocationField setPlaceholderString:@"Optional"];
+        [printerLocationField setPlaceholderString:PPLocalizedString(@"Optional")];
         [content addSubview:printerLocationField];
 
-        [content addSubview:[self panelLabel:@"Driver:" frame:NSMakeRect(side, driverY + 2, labelW, labelH)]];
+        [content addSubview:[self panelLabel:PPLocalizedString(@"Driver:") frame:NSMakeRect(side, driverY + 2, labelW, labelH)]];
         driverPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(fieldX, driverY, fieldW, fieldH)];
-        [driverPopup addItemWithTitle:@"Generic PostScript Printer"];
-        [driverPopup addItemWithTitle:@"Generic PCL Laser Printer"];
-        [driverPopup addItemWithTitle:@"Raw Queue (No Driver)"];
-        [driverPopup addItemWithTitle:@"IPP Everywhere"];
+        [driverPopup addItemWithTitle:PPLocalizedString(@"Generic PostScript Printer")];
+        [driverPopup addItemWithTitle:PPLocalizedString(@"Generic PCL Laser Printer")];
+        [driverPopup addItemWithTitle:PPLocalizedString(@"Raw Queue (No Driver)")];
+        [driverPopup addItemWithTitle:PPLocalizedString(@"IPP Everywhere")];
         [content addSubview:driverPopup];
 
         // Load additional drivers
         [self populateDriverPopup];
 
         NSButton *addBtn = [[NSButton alloc] initWithFrame:NSMakeRect(panelW - side - buttonW, buttonsY, buttonW, buttonH)];
-        [addBtn setTitle:@"Add"];
+        [addBtn setTitle:PPLocalizedString(@"Add")];
         [addBtn setBezelStyle:NSRoundedBezelStyle];
         [addBtn setKeyEquivalent:@"\r"];
         [addBtn setTarget:self];
@@ -1391,7 +1392,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
 
         NSButton *cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(NSMinX([addBtn frame]) - METRICS_BUTTON_HORIZ_INTERSPACE - buttonW,
                                                                             buttonsY, buttonW, buttonH)];
-        [cancelButton setTitle:@"Cancel"];
+        [cancelButton setTitle:PPLocalizedString(@"Cancel")];
         [cancelButton setBezelStyle:NSRoundedBezelStyle];
         [cancelButton setKeyEquivalent:@"\e"];
         [cancelButton setTarget:self];
@@ -1479,7 +1480,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
     
     [discoveredDevices removeAllObjects];
     [deviceTable reloadData];
-    [deviceEmptyLabel setStringValue:@"Looking for printers..."];
+    [deviceEmptyLabel setStringValue:PPLocalizedString(@"Looking for printers...")];
     [self setEmptyLabel:deviceEmptyLabel ofTable:deviceTable hidden:NO];
     
     // Run discovery in background
@@ -1510,7 +1511,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
     [discoverProgress stopAnimation:nil];
     
     [deviceTable reloadData];
-    [deviceEmptyLabel setStringValue:@"No printers were found. Check that the printer is turned on."];
+    [deviceEmptyLabel setStringValue:PPLocalizedString(@"No printers were found. Check that the printer is turned on.")];
     [self setEmptyLabel:deviceEmptyLabel ofTable:deviceTable hidden:[discoveredDevices count] > 0];
     
     NSDebugLLog(@"gwcomp", @"[Printers] Discovery complete, found %lu devices", (unsigned long)[discoveredDevices count]);
@@ -1522,8 +1523,8 @@ static const CGFloat kMiniButtonWidth = 28.0;
     
     if ([printerName length] == 0) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Printer Name Required"];
-        [alert setInformativeText:@"Please enter a name for the printer."];
+        [alert setMessageText:PPLocalizedString(@"Printer Name Required")];
+        [alert setInformativeText:PPLocalizedString(@"Please enter a name for the printer.")];
         [alert addButtonWithTitle:@"OK"];
         [alert runModal];
         [alert release];
@@ -1541,8 +1542,8 @@ static const CGFloat kMiniButtonWidth = 28.0;
     
     if (!deviceURI || [deviceURI length] == 0) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Printer Not Selected"];
-        [alert setInformativeText:@"Please select a printer from the discovered devices list."];
+        [alert setMessageText:PPLocalizedString(@"Printer Not Selected")];
+        [alert setInformativeText:PPLocalizedString(@"Please select a printer from the discovered devices list.")];
         [alert addButtonWithTitle:@"OK"];
         [alert runModal];
         [alert release];
@@ -1555,13 +1556,13 @@ static const CGFloat kMiniButtonWidth = 28.0;
     // Determine PPD file based on driver selection
     const char *ppdFile = NULL;
     
-    if ([driver isEqualToString:@"Generic PostScript Printer"]) {
+    if ([driver isEqualToString:PPLocalizedString(@"Generic PostScript Printer")]) {
         ppdFile = "drv:///sample.drv/generic.ppd";
-    } else if ([driver isEqualToString:@"Generic PCL Laser Printer"]) {
+    } else if ([driver isEqualToString:PPLocalizedString(@"Generic PCL Laser Printer")]) {
         ppdFile = "drv:///sample.drv/generpcl.ppd";
-    } else if ([driver isEqualToString:@"Raw Queue (No Driver)"]) {
+    } else if ([driver isEqualToString:PPLocalizedString(@"Raw Queue (No Driver)")]) {
         ppdFile = "raw";
-    } else if ([driver isEqualToString:@"IPP Everywhere"]) {
+    } else if ([driver isEqualToString:PPLocalizedString(@"IPP Everywhere")]) {
         ppdFile = "everywhere";
     }
     
@@ -1612,12 +1613,12 @@ static const CGFloat kMiniButtonWidth = 28.0;
         
         if (success) {
             [addPrinterPanel orderOut:nil];
-            [statusLabel setStringValue:[NSString stringWithFormat:@"The printer \"%@\" was added.", printerName]];
+            [statusLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"The printer \"%@\" was added."), printerName]];
             [self refreshPrinters:nil];
         } else {
             NSAlert *alert = [[NSAlert alloc] init];
-            [alert setMessageText:@"Failed to Add Printer"];
-            [alert setInformativeText:[@"Could not add the printer.\n\n" stringByAppendingString:[self privilegeHint]]];
+            [alert setMessageText:PPLocalizedString(@"Failed to Add Printer")];
+            [alert setInformativeText:[PPLocalizedString(@"Could not add the printer.\n\n") stringByAppendingString:[self privilegeHint]]];
             [alert addButtonWithTitle:@"OK"];
             [alert runModal];
             [alert release];

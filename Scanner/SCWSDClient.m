@@ -36,7 +36,7 @@ SCWSDError(NSInteger code, NSString *reason)
   return [NSError errorWithDomain: SCScannerErrorDomain code: code
                          userInfo: @{NSLocalizedDescriptionKey:
                                        [NSString stringWithFormat:
-                                         @"Scanning from the printer's panel failed: %@",
+                                         NSLocalizedString(@"Scanning from the printer's panel failed: %@", nil),
                                          reason]}];
 }
 
@@ -275,7 +275,7 @@ SCFind(NSData *data, NSData *needle, NSUInteger start)
         {
           *error = SCWSDError(SCWSDProtocolError,
                               httpError ? [httpError localizedDescription]
-                                        : @"the printer did not answer.");
+                                        : NSLocalizedString(@"the printer did not answer.", nil));
         }
       return nil;
     }
@@ -299,9 +299,9 @@ SCFind(NSData *data, NSData *needle, NSUInteger start)
         {
           *error = SCWSDError([code hasSuffix: @"ClientErrorNoImagesAvailable"]
                               ? SCWSDNoMoreImages : SCWSDProtocolError,
-                              [NSString stringWithFormat: @"%@ was refused (%@%@).",
+                              [NSString stringWithFormat: NSLocalizedString(@"%@ was refused (%@%@).", nil),
                                         action ? action : @"a request",
-                                        code ? code : @"no reason given",
+                                        code ? code : NSLocalizedString(@"no reason given", nil),
                                         reason ? [@": " stringByAppendingString: reason] : @""]);
         }
       return nil;
@@ -312,7 +312,7 @@ SCFind(NSData *data, NSData *needle, NSUInteger start)
       if (error)
         {
           *error = SCWSDError(SCWSDProtocolError, [NSString stringWithFormat:
-            @"the printer answered with HTTP error %ld.", (long)[response statusCode]]);
+            NSLocalizedString(@"the printer answered with HTTP error %ld.", nil), (long)[response statusCode]]);
         }
       return nil;
     }
@@ -471,7 +471,7 @@ SCDuration(NSTimeInterval seconds)
 
   if (answer != nil && s == nil && error)
     {
-      *error = SCWSDError(SCWSDProtocolError, @"the printer did not accept Scanner.");
+      *error = SCWSDError(SCWSDProtocolError, NSLocalizedString(@"the printer did not accept Scanner.", nil));
     }
   [s setDuration: duration];
   return s;
@@ -564,7 +564,7 @@ SCDuration(NSTimeInterval seconds)
     {
       if (error)
         {
-          *error = SCWSDError(SCWSDProtocolError, @"the printer did not start the scan.");
+          *error = SCWSDError(SCWSDProtocolError, NSLocalizedString(@"the printer did not start the scan.", nil));
         }
       return nil;
     }
@@ -593,7 +593,7 @@ SCDuration(NSTimeInterval seconds)
   image = [SCWSDClient imageFromMTOMBody: answer contentType: contentType];
   if (image == nil && error)
     {
-      *error = SCWSDError(SCWSDProtocolError, @"the printer sent no image.");
+      *error = SCWSDError(SCWSDProtocolError, NSLocalizedString(@"the printer sent no image.", nil));
     }
   return image;
 }

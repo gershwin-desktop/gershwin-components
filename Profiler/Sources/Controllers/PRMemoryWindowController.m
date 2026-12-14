@@ -31,7 +31,7 @@ static const CGFloat kListWidth = 260.0;
                                              NSResizableWindowMask)
                                     backing:NSBackingStoreBuffered
                                       defer:NO];
-    [window setTitle:@"Memory in Use"];
+    [window setTitle:NSLocalizedString(@"Memory in Use", nil)];
     [window setMinSize:NSMakeSize(820, 420)];
 
     self = [super initWithWindow:window];
@@ -125,14 +125,14 @@ static const CGFloat kListWidth = 260.0;
     [[_searchField cell] setSendsWholeSearchString:NO];
     [[_searchField cell] setSendsSearchStringImmediately:YES];
     [[_searchField cell] setPlaceholderString:
-     @"Search for a program by name or process id"];
+     NSLocalizedString(@"Search for a program by name or process id", nil)];
     [_searchField setDelegate:self];
     [_searchField setAutoresizingMask:NSViewMinYMargin];
     [content addSubview:_searchField];
 
     CGFloat rightX = margin + kListWidth + METRICS_SPACE_8;
     NSTextField *groupingLabel =
-        [self rowLabelWithString:@"Add up by:" at:NSMakePoint(rightX, y)];
+        [self rowLabelWithString:NSLocalizedString(@"Add up by:", nil) at:NSMakePoint(rightX, y)];
     [groupingLabel setAutoresizingMask:NSViewMinYMargin];
     [content addSubview:groupingLabel];
 
@@ -140,16 +140,16 @@ static const CGFloat kListWidth = 260.0;
                       NSMakeRect(NSMaxX([groupingLabel frame]) + METRICS_SPACE_8,
                                  y, 220, kRowHeight)
                                              pullsDown:NO];
-    [_groupingPopUp addItemWithTitle:@"What it is used for"];
-    [_groupingPopUp addItemWithTitle:@"File or mapping"];
+    [_groupingPopUp addItemWithTitle:NSLocalizedString(@"What it is used for", nil)];
+    [_groupingPopUp addItemWithTitle:NSLocalizedString(@"File or mapping", nil)];
     [_groupingPopUp setTarget:self];
     [_groupingPopUp setAction:@selector(groupingChanged:)];
     [_groupingPopUp setAutoresizingMask:NSViewMinYMargin];
     [content addSubview:_groupingPopUp];
 
     y -= METRICS_SPACE_8 + 18;
-    _summaryLabel = [self labelWithString:@"Choose a program to see where its "
-                                           @"memory sits."
+    _summaryLabel = [self labelWithString:NSLocalizedString(@"Choose a program to see where its "
+                                           @"memory sits.", nil)
                                     frame:NSMakeRect(rightX, y,
                                                      kWindowWidth - margin -
                                                      rightX, 18)];
@@ -179,7 +179,7 @@ static const CGFloat kListWidth = 260.0;
     _processTable = [[NSTableView alloc] initWithFrame:
                      [[listScroll contentView] bounds]];
     [_processTable addTableColumn:[self columnWithIdentifier:@"name"
-                                                       title:@"Program"
+                                                       title:NSLocalizedString(@"Program", nil)
                                                        width:120
                                                      aligned:NSLeftTextAlignment]];
     [_processTable addTableColumn:[self columnWithIdentifier:@"pid"
@@ -187,7 +187,7 @@ static const CGFloat kListWidth = 260.0;
                                                        width:50
                                                      aligned:NSRightTextAlignment]];
     [_processTable addTableColumn:[self columnWithIdentifier:@"memory"
-                                                       title:@"Memory"
+                                                       title:NSLocalizedString(@"Memory", nil)
                                                        width:75
                                                      aligned:NSRightTextAlignment]];
     [_processTable setDataSource:self];
@@ -205,27 +205,27 @@ static const CGFloat kListWidth = 260.0;
     _regionTable = [[NSTableView alloc] initWithFrame:
                     [[regionScroll contentView] bounds]];
     [_regionTable addTableColumn:[self columnWithIdentifier:@"resident"
-                                                      title:@"In RAM"
+                                                      title:NSLocalizedString(@"In RAM", nil)
                                                       width:85
                                                     aligned:NSRightTextAlignment]];
     [_regionTable addTableColumn:[self columnWithIdentifier:@"share"
-                                                      title:@"Share"
+                                                      title:NSLocalizedString(@"Share", nil)
                                                       width:55
                                                     aligned:NSRightTextAlignment]];
     [_regionTable addTableColumn:[self columnWithIdentifier:@"private"
-                                                      title:@"Its own"
+                                                      title:NSLocalizedString(@"Its own", nil)
                                                       width:85
                                                     aligned:NSRightTextAlignment]];
     [_regionTable addTableColumn:[self columnWithIdentifier:@"swap"
-                                                      title:@"In swap"
+                                                      title:NSLocalizedString(@"In swap", nil)
                                                       width:70
                                                     aligned:NSRightTextAlignment]];
     [_regionTable addTableColumn:[self columnWithIdentifier:@"name"
-                                                      title:@"Memory"
+                                                      title:NSLocalizedString(@"Memory", nil)
                                                       width:150
                                                     aligned:NSLeftTextAlignment]];
     [_regionTable addTableColumn:[self columnWithIdentifier:@"detail"
-                                                      title:@"What it is"
+                                                      title:NSLocalizedString(@"What it is", nil)
                                                       width:200
                                                     aligned:NSLeftTextAlignment]];
     [_regionTable setDataSource:self];
@@ -322,22 +322,22 @@ static const CGFloat kListWidth = 260.0;
     [self rebuildRows];
 
     [_summaryLabel setStringValue:[NSString stringWithFormat:
-                                   @"%@ (%d) - %@ in RAM, %@ of it its own%@",
+                                   NSLocalizedString(@"%@ (%d) - %@ in RAM, %@ of it its own%@", nil),
                                    [process name], (int)_pid,
                                    [self bytes:[map resident]],
                                    [self bytes:[map privateBytes]],
                                    [map swap] > 0 ?
-                                   [NSString stringWithFormat:@", %@ pushed out "
-                                    @"to swap", [self bytes:[map swap]]] : @""]];
+                                   [NSString stringWithFormat:NSLocalizedString(@", %@ pushed out "
+                                    @"to swap", nil), [self bytes:[map swap]]] : @""]];
 
     if (![PRMemoryMapReader reportsResidentMemoryPerMapping])
         [_statusLabel setStringValue:
-         @"This system reports only the memory a program claimed, not how "
-         @"much of it is really in RAM."];
+         NSLocalizedString(@"This system reports only the memory a program claimed, not how "
+         @"much of it is really in RAM.", nil)];
     else
         [_statusLabel setStringValue:
-         @"\"Its own\" is what would be freed if the program ended; the rest "
-         @"is shared with other programs."];
+         NSLocalizedString(@"\"Its own\" is what would be freed if the program ended; the rest "
+         @"is shared with other programs.", nil)];
 }
 
 - (void)rebuildRows
@@ -415,7 +415,7 @@ objectValueForTableColumn:(NSTableColumn *)column
     if ([_groupingPopUp indexOfSelectedItem] == 0)
         return [region path];
     if ([region count] > 1)
-        return [NSString stringWithFormat:@"%@ - %lu mappings",
+        return [NSString stringWithFormat:NSLocalizedString(@"%@ - %lu mappings", nil),
                 PRMemoryKindName([region kind]), (unsigned long)[region count]];
     return PRMemoryKindName([region kind]);
 }

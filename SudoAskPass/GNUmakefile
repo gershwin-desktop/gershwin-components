@@ -26,6 +26,9 @@ ifneq ($(findstring openbsd,$(GNUSTEP_HOST_OS)),openbsd)
 SudoAskPass_LDFLAGS += -lcrypt
 endif
 
+SudoAskPass_LANGUAGES = English Japanese
+SudoAskPass_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 # Custom install target that completely overrides built-in behavior

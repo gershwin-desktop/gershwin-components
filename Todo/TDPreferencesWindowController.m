@@ -94,11 +94,11 @@ TDPButton (NSString *title, id target, SEL action, CGFloat x)
   CGFloat textWidth = TDPWidth - 2 * TDPSide;
   NSFont *small = [NSFont systemFontOfSize: 11.0];
   NSTextField *intro = TDPText (
-    @"To keep your lists the same on several computers, Todo can save them "
+    NSLocalizedString(@"To keep your lists the same on several computers, Todo can save them "
     @"in a gist on GitHub. Enter the gist and an access token that may "
-    @"change it.", [NSFont systemFontOfSize: 13.0], textWidth);
-  NSTextField *gistLabel = TDPText (@"Gist ID:", [NSFont systemFontOfSize: 13.0], 0);
-  NSTextField *tokenLabel = TDPText (@"Access Token:", [NSFont systemFontOfSize: 13.0], 0);
+    @"change it.", nil), [NSFont systemFontOfSize: 13.0], textWidth);
+  NSTextField *gistLabel = TDPText (NSLocalizedString(@"Gist ID:", nil), [NSFont systemFontOfSize: 13.0], 0);
+  NSTextField *tokenLabel = TDPText (NSLocalizedString(@"Access Token:", nil), [NSFont systemFontOfSize: 13.0], 0);
   NSTextField *note;
   NSButton *saveButton, *cancelButton;
   NSView *content;
@@ -108,8 +108,8 @@ TDPButton (NSString *title, id target, SEL action, CGFloat x)
   [tokenLabel sizeToFit];
   labelWidth = MAX (NSWidth ([gistLabel frame]), NSWidth ([tokenLabel frame]));
   fieldX = TDPSide + labelWidth + TDPSpace8;
-  note = TDPText (@"The gist ID is the last part of the gist's web address. "
-                  @"The token is kept with your other Todo preferences.",
+  note = TDPText (NSLocalizedString(@"The gist ID is the last part of the gist's web address. "
+                  @"The token is kept with your other Todo preferences.", nil),
                   small, TDPWidth - TDPSide - fieldX);
   [note setTextColor: [NSColor darkGrayColor]];
 
@@ -123,7 +123,7 @@ TDPButton (NSString *title, id target, SEL action, CGFloat x)
   /* Owned by this shared controller and shown again on every
    * Preferences..., so closing it must only hide it. */
   [_window setReleasedWhenClosed: NO];
-  [_window setTitle: @"Todo Preferences"];
+  [_window setTitle: NSLocalizedString(@"Todo Preferences", nil)];
   content = [_window contentView];
 
   y = height - TDPTop - NSHeight ([intro frame]);
@@ -152,11 +152,11 @@ TDPButton (NSString *title, id target, SEL action, CGFloat x)
   [note setFrameOrigin: NSMakePoint (fieldX, y)];
   [content addSubview: note];
 
-  saveButton = TDPButton (@"Save", self, @selector(save:),
+  saveButton = TDPButton (NSLocalizedString(@"Save", nil), self, @selector(save:),
                           TDPWidth - TDPSide - TDPButtonW);
   [saveButton setKeyEquivalent: @"\r"];
   [content addSubview: saveButton];
-  cancelButton = TDPButton (@"Cancel", self, @selector(cancel:),
+  cancelButton = TDPButton (NSLocalizedString(@"Cancel", nil), self, @selector(cancel:),
                             NSMinX ([saveButton frame]) - TDPSpace12 - TDPButtonW);
   [cancelButton setKeyEquivalent: @"\e"];
   [content addSubview: cancelButton];

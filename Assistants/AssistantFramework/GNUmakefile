@@ -54,7 +54,7 @@ GSAssistantFramework_RESOURCE_FILES = \
 # The framework's own texts.  They have to be part of the framework wrapper
 # itself: its code looks every text up in its own bundle (see
 # GSAssistantLocalization.h), never in the application's.
-GSAssistantFramework_LANGUAGES = English German
+GSAssistantFramework_LANGUAGES = English German Japanese
 GSAssistantFramework_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries

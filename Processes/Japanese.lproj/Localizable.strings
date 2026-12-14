@@ -1,0 +1,234 @@
+/* ./ProcessInfo.m:169 */
+"Busy" = "\U9AD8\U8CA0\U8377";
+
+/* ./ProcessInfo.m:172 */
+"Working" = "\U52D5\U4F5C\U4E2D";
+
+/* ./ProcessInfo.m:174, ./ProcessHealth.m:82 */
+"Idle" = "\U30A2\U30A4\U30C9\U30EB";
+
+/* ./ProcessesController.m:302 */
+" (cut short)" = "\UFF08\U9014\U4E2D\U307E\U3067\UFF09";
+
+/* ./ProcessesController.m:427 */
+"%lu of %lu processes shown" = "%lu\U500B\U306E\U30D7\U30ED\U30BB\U30B9\U3092\U8868\U793A\UFF08\U5168%lu\U500B\UFF09";
+
+/* ./ProcessesController.m:431 */
+"%lu processes" = "%lu\U500B\U306E\U30D7\U30ED\U30BB\U30B9";
+
+/* ./ProcessesController.m:434 */
+", no problems" = "\U3001\U554F\U984C\U306A\U3057";
+
+/* ./ProcessesController.m:438 */
+"%lu with problems" = "\U3001\U554F\U984C\U3042\U308A %lu";
+
+/* ./ProcessesController.m:444 */
+"%lu to watch" = "\U3001\U8981\U6CE8\U610F %lu";
+
+/* ./ProcessesController.m:562 */
+"Force \"%@\" to quit?" = "\U201C%@\U201D\U3092\U5F37\U5236\U7D42\U4E86\U3057\U307E\U3059\U304B?";
+
+/* ./ProcessesController.m:563 */
+"It stops at once, without saving. Anything not yet saved in it is lost, and applications that rely on it may stop working properly." = "\U4FDD\U5B58\U305B\U305A\U306B\U305F\U3060\U3061\U306B\U505C\U6B62\U3057\U307E\U3059\U3002\U4FDD\U5B58\U3055\U308C\U3066\U3044\U306A\U3044\U5185\U5BB9\U306F\U5931\U308F\U308C\U3001\U3053\U308C\U306B\U4F9D\U5B58\U3059\U308B\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U304C\U6B63\U3057\U304F\U52D5\U4F5C\U3057\U306A\U304F\U306A\U308B\U5834\U5408\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./ProcessesController.m:565 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./ProcessesController.m:565, ./ProcessesController.m:823 */
+"Force Quit" = "\U5F37\U5236\U7D42\U4E86";
+
+/* ./ProcessesController.m:790, ./ProcessesController.m:1194 */
+"Memory" = "\U30E1\U30E2\U30EA";
+
+/* ./ProcessesController.m:820 */
+"Quit" = "\U7D42\U4E86";
+
+/* ./ProcessesController.m:826, ./ProcessesController.m:1018 */
+"Suspend" = "\U4E00\U6642\U505C\U6B62";
+
+/* ./ProcessesController.m:829, ./ProcessesController.m:1022 */
+"Resume" = "\U518D\U958B";
+
+/* ./ProcessesController.m:922 */
+"No problems found" = "\U554F\U984C\U306F\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./ProcessesController.m:932 */
+"Memory, last %@" = "\U30E1\U30E2\U30EA\UFF08\U76F4\U8FD1%@\UFF09";
+
+/* ./ProcessesController.m:938 */
+"%@ now, up to %@" = "\U73FE\U5728%@\U3001\U6700\U5927%@";
+
+/* ./ProcessesController.m:943 */
+"CPU, last %@" = "CPU\UFF08\U76F4\U8FD1%@\UFF09";
+
+/* ./ProcessesController.m:945 */
+"%.1f%% now" = "\U73FE\U5728%.1f%%";
+
+/* ./ProcessesController.m:953 */
+"Owner: %@\n" = "\U6240\U6709\U8005: %@\n";
+
+/* ./ProcessesController.m:954 */
+"Started by: %d%@\n" = "\U89AA\U30D7\U30ED\U30BB\U30B9: %d%@\n";
+
+/* ./ProcessesController.m:957 */
+"State: %@\n" = "\U72B6\U614B: %@\n";
+
+/* ./ProcessesController.m:959 */
+"Threads: %d\n" = "\U30B9\U30EC\U30C3\U30C9: %d\n";
+
+/* ./ProcessesController.m:961 */
+"Memory: %@ (%.1f%% of the machine)\n" = "\U30E1\U30E2\U30EA: %@\UFF08\U5168\U4F53\U306E%.1f%%\UFF09\n";
+
+/* ./ProcessesController.m:967 */
+"Most it ever held: %@\n" = "\U6700\U5927\U4F7F\U7528\U91CF: %@\n";
+
+/* ./ProcessesController.m:971 */
+"Address space: %@\n" = "\U30A2\U30C9\U30EC\U30B9\U7A7A\U9593: %@\n";
+
+/* ./ProcessesController.m:976 */
+"Memory trend: %+.2f MB per minute\n" = "\U30E1\U30E2\U30EA\U306E\U50BE\U5411: \U6BCE\U5206%+.2f MB\n";
+
+/* ./ProcessesController.m:978 */
+"Watched for: %@\n" = "\U76E3\U8996\U6642\U9593: %@\n";
+
+/* ./ProcessesController.m:979 */
+"Command: %@\n" = "\U30B3\U30DE\U30F3\U30C9: %@\n";
+
+/* ./ProcessesController.m:1001 */
+"Process" = "\U30D7\U30ED\U30BB\U30B9";
+
+/* ./ProcessesController.m:1004 */
+"Get Info" = "\U60C5\U5831\U3092\U898B\U308B";
+
+/* ./ProcessesController.m:1009 */
+"Quit Process" = "\U30D7\U30ED\U30BB\U30B9\U3092\U7D42\U4E86";
+
+/* ./ProcessesController.m:1013 */
+"Force Quit Process" = "\U30D7\U30ED\U30BB\U30B9\U3092\U5F37\U5236\U7D42\U4E86";
+
+/* ./ProcessesController.m:1027 */
+"Refresh Now" = "\U4ECA\U3059\U3050\U66F4\U65B0";
+
+/* ./ProcessesController.m:1041 */
+"About Processes" = "\U30D7\U30ED\U30BB\U30B9\U306B\U3064\U3044\U3066";
+
+/* ./ProcessesController.m:1043 */
+"Hide Processes" = "\U30D7\U30ED\U30BB\U30B9\U3092\U96A0\U3059";
+
+/* ./ProcessesController.m:1044 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./ProcessesController.m:1045 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./ProcessesController.m:1047 */
+"Quit Processes" = "\U30D7\U30ED\U30BB\U30B9\U3092\U7D42\U4E86";
+
+/* ./ProcessesController.m:1056, ./ProcessesController.m:1057 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./ProcessesController.m:1058 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./ProcessesController.m:1059 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./ProcessesController.m:1060 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./ProcessesController.m:1100 */
+"Processes" = "\U30D7\U30ED\U30BB\U30B9";
+
+/* ./ProcessesController.m:1112 */
+"Show only processes with problems" = "\U554F\U984C\U306E\U3042\U308B\U30D7\U30ED\U30BB\U30B9\U306E\U307F\U8868\U793A";
+
+/* ./ProcessesController.m:1123 */
+"Filter processes..." = "\U30D7\U30ED\U30BB\U30B9\U3092\U7D5E\U308A\U8FBC\U3080\U2026";
+
+/* ./ProcessesController.m:1140 */
+"Reading the process list..." = "\U30D7\U30ED\U30BB\U30B9\U30EA\U30B9\U30C8\U3092\U8AAD\U307F\U8FBC\U3093\U3067\U3044\U307E\U3059\U2026";
+
+/* ./ProcessesController.m:1188 */
+"User" = "\U30E6\U30FC\U30B6";
+
+/* ./ProcessesController.m:1191 */
+"CPU %" = "% CPU";
+
+/* ./ProcessesController.m:1197 */
+"Status" = "\U72B6\U614B";
+
+/* ./ProcessesController.m:1200 */
+"Command" = "\U30B3\U30DE\U30F3\U30C9";
+
+/* ./ProcessHealth.m:79 */
+"Running" = "\U5B9F\U884C\U4E2D";
+
+/* ./ProcessHealth.m:80 */
+"Sleeping" = "\U30B9\U30EA\U30FC\U30D7\U4E2D";
+
+/* ./ProcessHealth.m:81 */
+"Waiting for I/O" = "I/O\U5F85\U3061";
+
+/* ./ProcessHealth.m:83 */
+"Stopped" = "\U505C\U6B62";
+
+/* ./ProcessHealth.m:84 */
+"Traced" = "\U30C8\U30EC\U30FC\U30B9\U4E2D";
+
+/* ./ProcessHealth.m:85 */
+"Paging" = "\U30DA\U30FC\U30B8\U30F3\U30B0\U4E2D";
+
+/* ./ProcessHealth.m:86 */
+"Dead" = "\U7D42\U4E86";
+
+/* ./ProcessHealth.m:87, ./ProcessHealth.m:698 */
+"Zombie" = "\U30BE\U30F3\U30D3";
+
+/* ./ProcessHealth.m:88 */
+"Waiting for locks" = "\U30ED\U30C3\U30AF\U5F85\U3061";
+
+/* ./ProcessHealth.m:623 */
+"Memory +%.1f MB/min" = "\U30E1\U30E2\U30EA +%.1f MB/\U5206";
+
+/* ./ProcessHealth.m:627 */
+"Resident memory grew by %@ over the last %@ (%.1f MB/min) and never fell back. Memory that only ever grows is the usual sign of a leak; quitting and reopening the program gives it back." = "\U5E38\U99D0\U30E1\U30E2\U30EA\U304C%@\U5897\U3048\UFF08\U76F4\U8FD1%@\U3001%.1f MB/\U5206\UFF09\U3001\U4E00\U5EA6\U3082\U6E1B\U3063\U3066\U3044\U307E\U305B\U3093\U3002\U5897\U3048\U308B\U4E00\U65B9\U306E\U30E1\U30E2\U30EA\U306F\U30EA\U30FC\U30AF\U306E\U5178\U578B\U7684\U306A\U5146\U5019\U3067\U3059\U3002\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U7D42\U4E86\U3057\U3066\U958B\U304D\U76F4\U3059\U3068\U30E1\U30E2\U30EA\U306F\U89E3\U653E\U3055\U308C\U307E\U3059\U3002";
+
+/* ./ProcessHealth.m:651 */
+"CPU %.0f%% for %@" = "CPU %.0f%%\UFF08%@\UFF09";
+
+/* ./ProcessHealth.m:656 */
+"Has been using at least %.0f%% of a processor core without a break for %@, currently %.0f%%. If the program has nothing to compute, it is most likely spinning in a loop." = "\U30D7\U30ED\U30BB\U30C3\U30B5\U30B3\U30A2\U306E%.0f%%\U4EE5\U4E0A\U3092%@\U306B\U308F\U305F\U3063\U3066\U4F7F\U3044\U7D9A\U3051\U3066\U3044\U307E\U3059\UFF08\U73FE\U5728%.0f%%\UFF09\U3002\U8A08\U7B97\U3059\U308B\U3053\U3068\U304C\U306A\U3044\U306F\U305A\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U306A\U3089\U3001\U30EB\U30FC\U30D7\U304B\U3089\U629C\U3051\U3089\U308C\U306A\U304F\U306A\U3063\U3066\U3044\U308B\U53EF\U80FD\U6027\U304C\U9AD8\U3044\U3067\U3059\U3002";
+
+/* ./ProcessHealth.m:676 */
+"Blocked on I/O %@" = "I/O\U3067\U505C\U6B62 %@";
+
+/* ./ProcessHealth.m:680 */
+"Waiting uninterruptibly for %@, which normally means a disk or a network mount is not answering. A process in this state ignores every signal, so it cannot be quit until the wait ends; check the storage it uses." = "%@\U306B\U308F\U305F\U3063\U3066\U5272\U308A\U8FBC\U307F\U4E0D\U53EF\U80FD\U306A\U5F85\U6A5F\U72B6\U614B\U3067\U3059\U3002\U901A\U5E38\U306F\U30C7\U30A3\U30B9\U30AF\U304B\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30DE\U30A6\U30F3\U30C8\U304C\U5FDC\U7B54\U3057\U3066\U3044\U306A\U3044\U3053\U3068\U3092\U610F\U5473\U3057\U307E\U3059\U3002\U3053\U306E\U72B6\U614B\U306E\U30D7\U30ED\U30BB\U30B9\U306F\U3059\U3079\U3066\U306E\U30B7\U30B0\U30CA\U30EB\U3092\U7121\U8996\U3059\U308B\U305F\U3081\U3001\U5F85\U6A5F\U304C\U7D42\U308F\U308B\U307E\U3067\U7D42\U4E86\U3067\U304D\U307E\U305B\U3093\U3002\U4F7F\U7528\U3057\U3066\U3044\U308B\U30B9\U30C8\U30EC\U30FC\U30B8\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./ProcessHealth.m:700 */
+"Has exited, but the program that started it never collected its exit status, so it keeps a slot in the process table. Killing it has no effect: quitting its parent is what clears it." = "\U7D42\U4E86\U3057\U3066\U3044\U307E\U3059\U304C\U3001\U8D77\U52D5\U3057\U305F\U30D7\U30ED\U30B0\U30E9\U30E0\U304C\U7D42\U4E86\U72B6\U6CC1\U3092\U56DE\U53CE\U3057\U3066\U3044\U306A\U3044\U305F\U3081\U3001\U30D7\U30ED\U30BB\U30B9\U30C6\U30FC\U30D6\U30EB\U306B\U6B8B\U3063\U3066\U3044\U307E\U3059\U3002\U5F37\U5236\U7D42\U4E86\U3057\U3066\U3082\U52B9\U679C\U306F\U3042\U308A\U307E\U305B\U3093\U3002\U89AA\U30D7\U30ED\U30BB\U30B9\U3092\U7D42\U4E86\U3059\U308B\U3068\U6D88\U3048\U307E\U3059\U3002";
+
+/* ./ProcessHealth.m:711 */
+"Suspended %@" = "\U4E00\U6642\U505C\U6B62\U4E2D %@";
+
+/* ./ProcessHealth.m:715 */
+"Stopped by a signal %@ ago and not running at all. It will do nothing until it is resumed." = "%@\U524D\U306B\U30B7\U30B0\U30CA\U30EB\U3067\U505C\U6B62\U3055\U308C\U3001\U307E\U3063\U305F\U304F\U5B9F\U884C\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U518D\U958B\U3059\U308B\U307E\U3067\U4F55\U3082\U3057\U307E\U305B\U3093\U3002";
+
+/* ./ProcessHealth.m:750 */
+"Threads +%.0f" = "\U30B9\U30EC\U30C3\U30C9 +%.0f";
+
+/* ./ProcessHealth.m:753 */
+"The thread count climbed from %.0f to %.0f over the last %@ and never fell back, which points at threads that are started but never joined." = "\U30B9\U30EC\U30C3\U30C9\U6570\U304C%.0f\U304B\U3089%.0f\U306B\U5897\U3048\UFF08\U76F4\U8FD1%@\UFF09\U3001\U4E00\U5EA6\U3082\U6E1B\U3063\U3066\U3044\U307E\U305B\U3093\U3002\U958B\U59CB\U3057\U305F\U30B9\U30EC\U30C3\U30C9\U304C\U7D42\U4E86\U5F85\U3061\U3055\U308C\U3066\U3044\U306A\U3044\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./ProcessHealth.m:770 */
+"Swapping %.0f/s" = "\U30B9\U30EF\U30C3\U30D7 %.0f/\U79D2";
+
+/* ./ProcessHealth.m:774 */
+"Fetching about %.0f memory pages a second back from disk, and has been doing so for %@. The machine is short of RAM; this process spends its time waiting for the disk rather than working." = "\U6BCE\U79D2\U7D04%.0f\U30DA\U30FC\U30B8\U306E\U30E1\U30E2\U30EA\U3092\U30C7\U30A3\U30B9\U30AF\U304B\U3089\U8AAD\U307F\U623B\U3057\U3066\U304A\U308A\U3001\U305D\U308C\U304C%@\U7D9A\U3044\U3066\U3044\U307E\U3059\U3002RAM\U304C\U4E0D\U8DB3\U3057\U3066\U3044\U308B\U305F\U3081\U3001\U3053\U306E\U30D7\U30ED\U30BB\U30B9\U306F\U51E6\U7406\U3088\U308A\U3082\U30C7\U30A3\U30B9\U30AF\U5F85\U3061\U306B\U6642\U9593\U3092\U8CBB\U3084\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./ProcessHealth.m:794 */
+"Large footprint %.0f%%" = "\U5927\U91CF\U306E\U30E1\U30E2\U30EA %.0f%%";
+
+/* ./ProcessHealth.m:798 */
+"Holds %@ of memory, %.0f%% of everything the machine has. That is what the rest of the system has to do without." = "%@\U306E\U30E1\U30E2\U30EA\U3092\U4F7F\U7528\U3057\U3066\U3044\U307E\U3059\U3002\U3053\U308C\U306F\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U5168\U4F53\U306E%.0f%%\U3067\U3001\U305D\U306E\U5206\U307B\U304B\U306E\U30B7\U30B9\U30C6\U30E0\U304C\U4F7F\U3048\U306A\U304F\U306A\U3063\U3066\U3044\U307E\U3059\U3002";
+

@@ -81,120 +81,120 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     NSMenuItem *item;
 
     NSMenu *app = addSubmenu(main, @"SoundLibrary");
-    addItem(app, @"About SoundLibrary", @selector(orderFrontStandardAboutPanel:), nil);
+    addItem(app, NSLocalizedString(@"About SoundLibrary", nil), @selector(orderFrontStandardAboutPanel:), nil);
     [app addItem:[NSMenuItem separatorItem]];
-    addItem(app, @"Preferences...", @selector(showPreferences:), @",");
+    addItem(app, NSLocalizedString(@"Preferences...", nil), @selector(showPreferences:), @",");
     [app addItem:[NSMenuItem separatorItem]];
-    addItem(app, @"Hide SoundLibrary", @selector(hide:), @"h");
-    addItem(app, @"Quit SoundLibrary", @selector(terminate:), @"q");
+    addItem(app, NSLocalizedString(@"Hide SoundLibrary", nil), @selector(hide:), @"h");
+    addItem(app, NSLocalizedString(@"Quit SoundLibrary", nil), @selector(terminate:), @"q");
 
-    NSMenu *file = addSubmenu(main, @"File");
-    addItem(file, @"New Playlist", @selector(newPlaylist:), @"n");
-    item = addItem(file, @"New Playlist from Selection", @selector(newPlaylistFromSelection:), @"n");
+    NSMenu *file = addSubmenu(main, NSLocalizedString(@"File", nil));
+    addItem(file, NSLocalizedString(@"New Playlist", nil), @selector(newPlaylist:), @"n");
+    item = addItem(file, NSLocalizedString(@"New Playlist from Selection", nil), @selector(newPlaylistFromSelection:), @"n");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSShiftKeyMask];
-    item = addItem(file, @"New Smart Playlist...", @selector(newSmartPlaylist:), @"n");
+    item = addItem(file, NSLocalizedString(@"New Smart Playlist...", nil), @selector(newSmartPlaylist:), @"n");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
-    addItem(file, @"New Folder", @selector(newPlaylistFolder:), nil);
-    addItem(file, @"Edit Smart Playlist...", @selector(editSmartPlaylist:), nil);
-    addItem(file, @"Rename Playlist", @selector(renamePlaylist:), nil);
-    addItem(file, @"Delete Playlist", @selector(deletePlaylist:), nil);
+    addItem(file, NSLocalizedString(@"New Folder", nil), @selector(newPlaylistFolder:), nil);
+    addItem(file, NSLocalizedString(@"Edit Smart Playlist...", nil), @selector(editSmartPlaylist:), nil);
+    addItem(file, NSLocalizedString(@"Rename Playlist", nil), @selector(renamePlaylist:), nil);
+    addItem(file, NSLocalizedString(@"Delete Playlist", nil), @selector(deletePlaylist:), nil);
     [file addItem:[NSMenuItem separatorItem]];
-    addItem(file, @"Add to Library...", @selector(addToLibrary:), @"o");
-    addItem(file, @"Import Library...", @selector(importLibrary:), nil);
-    addItem(file, @"Export Library...", @selector(exportLibrary:), nil);
-    addItem(file, @"Export Playlist...", @selector(exportPlaylist:), nil);
-    addItem(file, @"Organize Library...", @selector(organizeLibrary:), nil);
+    addItem(file, NSLocalizedString(@"Add to Library...", nil), @selector(addToLibrary:), @"o");
+    addItem(file, NSLocalizedString(@"Import Library...", nil), @selector(importLibrary:), nil);
+    addItem(file, NSLocalizedString(@"Export Library...", nil), @selector(exportLibrary:), nil);
+    addItem(file, NSLocalizedString(@"Export Playlist...", nil), @selector(exportPlaylist:), nil);
+    addItem(file, NSLocalizedString(@"Organize Library...", nil), @selector(organizeLibrary:), nil);
     [file addItem:[NSMenuItem separatorItem]];
-    addItem(file, @"Get Info", @selector(getInfo:), @"i");
-    addItem(file, @"Subscribe to Podcast...", @selector(subscribeToPodcast:), nil);
+    addItem(file, NSLocalizedString(@"Get Info", nil), @selector(getInfo:), @"i");
+    addItem(file, NSLocalizedString(@"Subscribe to Podcast...", nil), @selector(subscribeToPodcast:), nil);
     [file addItem:[NSMenuItem separatorItem]];
-    addItem(file, @"Print...", @selector(printSongList:), @"p");
+    addItem(file, NSLocalizedString(@"Print...", nil), @selector(printSongList:), @"p");
     [file addItem:[NSMenuItem separatorItem]];
-    addItem(file, @"Close Window", @selector(performClose:), @"w");
+    addItem(file, NSLocalizedString(@"Close Window", nil), @selector(performClose:), @"w");
 
-    NSMenu *edit = addSubmenu(main, @"Edit");
-    addItem(edit, @"Undo", @selector(undo:), @"z");
-    item = addItem(edit, @"Redo", @selector(redo:), @"z");
+    NSMenu *edit = addSubmenu(main, NSLocalizedString(@"Edit", nil));
+    addItem(edit, NSLocalizedString(@"Undo", nil), @selector(undo:), @"z");
+    item = addItem(edit, NSLocalizedString(@"Redo", nil), @selector(redo:), @"z");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSShiftKeyMask];
     [edit addItem:[NSMenuItem separatorItem]];
-    addItem(edit, @"Cut", @selector(cut:), @"x");
-    addItem(edit, @"Copy", @selector(copy:), @"c");
-    addItem(edit, @"Paste", @selector(paste:), @"v");
-    item = addItem(edit, @"Delete", @selector(delete:), [NSString stringWithFormat:@"%C", (unichar)NSBackspaceCharacter]);
+    addItem(edit, NSLocalizedString(@"Cut", nil), @selector(cut:), @"x");
+    addItem(edit, NSLocalizedString(@"Copy", nil), @selector(copy:), @"c");
+    addItem(edit, NSLocalizedString(@"Paste", nil), @selector(paste:), @"v");
+    item = addItem(edit, NSLocalizedString(@"Delete", nil), @selector(delete:), [NSString stringWithFormat:@"%C", (unichar)NSBackspaceCharacter]);
     [item setKeyEquivalentModifierMask:0];
-    addItem(edit, @"Select All", @selector(selectAll:), @"a");
+    addItem(edit, NSLocalizedString(@"Select All", nil), @selector(selectAll:), @"a");
     [edit addItem:[NSMenuItem separatorItem]];
-    addItem(edit, @"Find", @selector(focusSearch:), @"f");
-    NSMenu *scopes = addSubmenu(edit, @"Search In");
-    NSArray *scopeTitles = @[@"All", @"Artists", @"Albums", @"Composers", @"Songs"];
+    addItem(edit, NSLocalizedString(@"Find", nil), @selector(focusSearch:), @"f");
+    NSMenu *scopes = addSubmenu(edit, NSLocalizedString(@"Search In", nil));
+    NSArray *scopeTitles = @[NSLocalizedString(@"All", nil), NSLocalizedString(@"Artists", nil), NSLocalizedString(@"Albums", nil), NSLocalizedString(@"Composers", nil), NSLocalizedString(@"Songs", nil)];
     for (NSUInteger i = 0; i < [scopeTitles count]; i++) {
         item = addItem(scopes, scopeTitles[i], @selector(setSearchScopeFromMenu:), nil);
         [item setTag:(NSInteger)i];
     }
 
-    NSMenu *view = addSubmenu(main, @"View");
-    item = addItem(view, @"as List", @selector(showAsList:), @"3");
+    NSMenu *view = addSubmenu(main, NSLocalizedString(@"View", nil));
+    item = addItem(view, NSLocalizedString(@"as List", nil), @selector(showAsList:), @"3");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
-    item = addItem(view, @"as Album", @selector(showAsAlbums:), @"4");
+    item = addItem(view, NSLocalizedString(@"as Album", nil), @selector(showAsAlbums:), @"4");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
-    item = addItem(view, @"as Grid", @selector(showAsGrid:), @"5");
+    item = addItem(view, NSLocalizedString(@"as Grid", nil), @selector(showAsGrid:), @"5");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
-    item = addItem(view, @"as Album Flow", @selector(showAsFlow:), @"6");
+    item = addItem(view, NSLocalizedString(@"as Album Flow", nil), @selector(showAsFlow:), @"6");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     [view addItem:[NSMenuItem separatorItem]];
-    addItem(view, @"Show Column Browser", @selector(toggleBrowser:), @"b");
-    addItem(view, @"Show Composer in Browser", @selector(toggleBrowserComposer:), nil);
+    addItem(view, NSLocalizedString(@"Show Column Browser", nil), @selector(toggleBrowser:), @"b");
+    addItem(view, NSLocalizedString(@"Show Composer in Browser", nil), @selector(toggleBrowserComposer:), nil);
     [view addItem:[NSMenuItem separatorItem]];
-    addItem(view, @"Show Duplicates", @selector(toggleDuplicates:), nil);
-    addItem(view, @"Show Artwork", @selector(toggleArtwork:), @"g");
+    addItem(view, NSLocalizedString(@"Show Duplicates", nil), @selector(toggleDuplicates:), nil);
+    addItem(view, NSLocalizedString(@"Show Artwork", nil), @selector(toggleArtwork:), @"g");
     [view addItem:[NSMenuItem separatorItem]];
     // Command-F is Find
-    item = addItem(view, @"Enter Full Screen", @selector(toggleFullScreen:), @"f");
+    item = addItem(view, NSLocalizedString(@"Enter Full Screen", nil), @selector(toggleFullScreen:), @"f");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSControlKeyMask];
     [view addItem:[NSMenuItem separatorItem]];
     // The window names it Hide or Show Toolbar as the toolbar is
-    item = addItem(view, @"Hide Toolbar", @selector(toggleToolbarShown:), @"t");
+    item = addItem(view, NSLocalizedString(@"Hide Toolbar", nil), @selector(toggleToolbarShown:), @"t");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
 
-    NSMenu *controls = addSubmenu(main, @"Controls");
-    addItem(controls, @"Play", @selector(playPause:), nil);
-    addItem(controls, @"Stop", @selector(stopPlayback:), @".");
-    addItem(controls, @"Next Song", @selector(nextTrack:), right);
-    addItem(controls, @"Previous Song", @selector(previousTrack:), left);
-    addItem(controls, @"Go to Current Song", @selector(goToCurrentSong:), @"l");
+    NSMenu *controls = addSubmenu(main, NSLocalizedString(@"Controls", nil));
+    addItem(controls, NSLocalizedString(@"Play", nil), @selector(playPause:), nil);
+    addItem(controls, NSLocalizedString(@"Stop", nil), @selector(stopPlayback:), @".");
+    addItem(controls, NSLocalizedString(@"Next Song", nil), @selector(nextTrack:), right);
+    addItem(controls, NSLocalizedString(@"Previous Song", nil), @selector(previousTrack:), left);
+    addItem(controls, NSLocalizedString(@"Go to Current Song", nil), @selector(goToCurrentSong:), @"l");
     [controls addItem:[NSMenuItem separatorItem]];
-    addItem(controls, @"Play Next", @selector(playNext:), nil);
-    addItem(controls, @"Add to Coming Up", @selector(addToComingUp:), nil);
+    addItem(controls, NSLocalizedString(@"Play Next", nil), @selector(playNext:), nil);
+    addItem(controls, NSLocalizedString(@"Add to Coming Up", nil), @selector(addToComingUp:), nil);
     [controls addItem:[NSMenuItem separatorItem]];
-    addItem(controls, @"Increase Volume", @selector(increaseVolume:), up);
-    addItem(controls, @"Decrease Volume", @selector(decreaseVolume:), down);
+    addItem(controls, NSLocalizedString(@"Increase Volume", nil), @selector(increaseVolume:), up);
+    addItem(controls, NSLocalizedString(@"Decrease Volume", nil), @selector(decreaseVolume:), down);
     [controls addItem:[NSMenuItem separatorItem]];
-    addItem(controls, @"Shuffle", @selector(toggleShuffle:), nil);
-    NSMenu *repeat = addSubmenu(controls, @"Repeat");
-    addItem(repeat, @"Off", @selector(setRepeatOff:), nil);
-    addItem(repeat, @"All", @selector(setRepeatAll:), nil);
-    addItem(repeat, @"One", @selector(setRepeatOne:), nil);
-    addItem(controls, @"Level Loudness", @selector(toggleLeveling:), nil);
-    NSMenu *rating = addSubmenu(controls, @"Rating");
-    NSArray *ratings = @[@"None", @"1 Star", @"2 Stars", @"3 Stars", @"4 Stars", @"5 Stars"];
+    addItem(controls, NSLocalizedString(@"Shuffle", nil), @selector(toggleShuffle:), nil);
+    NSMenu *repeat = addSubmenu(controls, NSLocalizedString(@"Repeat", nil));
+    addItem(repeat, NSLocalizedString(@"Off", nil), @selector(setRepeatOff:), nil);
+    addItem(repeat, NSLocalizedString(@"All", nil), @selector(setRepeatAll:), nil);
+    addItem(repeat, NSLocalizedString(@"One", nil), @selector(setRepeatOne:), nil);
+    addItem(controls, NSLocalizedString(@"Level Loudness", nil), @selector(toggleLeveling:), nil);
+    NSMenu *rating = addSubmenu(controls, NSLocalizedString(@"Rating", nil));
+    NSArray *ratings = @[NSLocalizedString(@"None", nil), NSLocalizedString(@"1 Star", nil), NSLocalizedString(@"2 Stars", nil), NSLocalizedString(@"3 Stars", nil), NSLocalizedString(@"4 Stars", nil), NSLocalizedString(@"5 Stars", nil)];
     for (NSUInteger i = 0; i < [ratings count]; i++) {
         item = addItem(rating, ratings[i], @selector(setRatingFromMenu:), nil);
         [item setTag:(NSInteger)i];
     }
 
-    NSMenu *advanced = addSubmenu(main, @"Advanced");
-    addItem(advanced, @"Convert Selection", @selector(convertSelection:), nil);
+    NSMenu *advanced = addSubmenu(main, NSLocalizedString(@"Advanced", nil));
+    addItem(advanced, NSLocalizedString(@"Convert Selection", nil), @selector(convertSelection:), nil);
     [advanced addItem:[NSMenuItem separatorItem]];
-    addItem(advanced, @"Update Podcasts", @selector(updatePodcasts:), nil);
+    addItem(advanced, NSLocalizedString(@"Update Podcasts", nil), @selector(updatePodcasts:), nil);
 
-    NSMenu *window = addSubmenu(main, @"Window");
-    addItem(window, @"Minimize", @selector(performMiniaturize:), @"m");
+    NSMenu *window = addSubmenu(main, NSLocalizedString(@"Window", nil));
+    addItem(window, NSLocalizedString(@"Minimize", nil), @selector(performMiniaturize:), @"m");
     addItem(window, @"SoundLibrary", @selector(showMainWindow:), @"1");
-    item = addItem(window, @"Mini Player", @selector(toggleMiniPlayer:), @"m");
+    item = addItem(window, NSLocalizedString(@"Mini Player", nil), @selector(toggleMiniPlayer:), @"m");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSShiftKeyMask];
-    addItem(window, @"Now Playing", @selector(showNowPlaying:), nil);
-    addItem(window, @"Coming Up", @selector(showComingUp:), nil);
-    item = addItem(window, @"Equalizer", @selector(showEqualizer:), @"e");
+    addItem(window, NSLocalizedString(@"Now Playing", nil), @selector(showNowPlaying:), nil);
+    addItem(window, NSLocalizedString(@"Coming Up", nil), @selector(showComingUp:), nil);
+    item = addItem(window, NSLocalizedString(@"Equalizer", nil), @selector(showEqualizer:), @"e");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
     [NSApp setWindowsMenu:window];
 
@@ -228,10 +228,11 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     [self serveMediaRemote];
     _launched = YES;
     if ([_store loadProblem]) {
-        NSRunAlertPanel(@"The library could not be read",
-                        @"%@\n\nSoundLibrary started with %@.", @"OK", nil, nil,
-                        [_store loadProblem],
-                        [[_store library] count] > 0 ? @"the backup copy" : @"an empty library");
+        NSRunAlertPanel(NSLocalizedString(@"The library could not be read", nil),
+                        [[_store library] count] > 0
+                            ? NSLocalizedString(@"%@\n\nSoundLibrary started with the backup copy.", nil)
+                            : NSLocalizedString(@"%@\n\nSoundLibrary started with an empty library.", nil),
+                        NSLocalizedString(@"OK", nil), nil, nil, [_store loadProblem]);
     }
     if (_pendingFiles) {
         [_importer addPaths:_pendingFiles toPlaylist:nil];
@@ -445,9 +446,9 @@ static const NSUInteger kMovedFileScanDepth = 8;
     [_playback noteListeningBeforeQuitting];
     NSError *error = nil;
     if (_store && ![_store saveNow:&error]) {
-        NSInteger answer = NSRunAlertPanel(@"The library could not be saved",
-                                           @"%@", @"Quit Anyway", @"Cancel", nil,
-                                           [error localizedDescription] ?: @"Writing the file failed.");
+        NSInteger answer = NSRunAlertPanel(NSLocalizedString(@"The library could not be saved", nil),
+                                           @"%@", NSLocalizedString(@"Quit Anyway", nil), NSLocalizedString(@"Cancel", nil), nil,
+                                           [error localizedDescription] ?: NSLocalizedString(@"Writing the file failed.", nil));
         if (answer != NSAlertDefaultReturn) {
             return NSTerminateCancel;
         }
@@ -564,8 +565,8 @@ static BOOL fileExists(NSString *path)
             self->_writingTags = NO;
             if (failed > 0) {
                 [self->_mainWindow showNotice:failed == 1
-                    ? @"The song information could not be written into 1 file."
-                    : [NSString stringWithFormat:@"The song information could not be written into %lu files.",
+                    ? NSLocalizedString(@"The song information could not be written into 1 file.", nil)
+                    : [NSString stringWithFormat:NSLocalizedString(@"The song information could not be written into %lu files.", nil),
                                                  (unsigned long)failed]];
             }
             [self keepOrganized];
@@ -591,10 +592,10 @@ static BOOL fileExists(NSString *path)
 {
     NSString *folder = [_store musicFolderPath];
     NSMutableArray *checked = [NSMutableArray arrayWithObjects:@NO, @YES, nil];
-    NSString *message = [NSString stringWithFormat:@"Songs are put into %@, in folders by artist and album.", folder];
-    if (!SLAskForChoices([_mainWindow window], @"Organize Library", message,
-                         @[@"Copy songs kept elsewhere into the music folder",
-                           @"Reorganize the files in the music folder"],
+    NSString *message = [NSString stringWithFormat:NSLocalizedString(@"Songs are put into %@, in folders by artist and album.", nil), folder];
+    if (!SLAskForChoices([_mainWindow window], NSLocalizedString(@"Organize Library", nil), message,
+                         @[NSLocalizedString(@"Copy songs kept elsewhere into the music folder", nil),
+                           NSLocalizedString(@"Reorganize the files in the music folder", nil)],
                          checked, @"OK")) {
         return;
     }
@@ -603,13 +604,13 @@ static BOOL fileExists(NSString *path)
     NSArray *plan = SLPlanFileMoves([[_store library] tracks], folder, reorganize, consolidate,
                                     ^BOOL(NSString *p) { return fileExists(p); });
     if ([plan count] == 0) {
-        NSRunAlertPanel(@"The library is organized", @"No file needs to move.", @"OK", nil, nil);
+        NSRunAlertPanel(NSLocalizedString(@"The library is organized", nil), NSLocalizedString(@"No file needs to move.", nil), @"OK", nil, nil);
         return;
     }
     // Copying a whole library takes a while; the work runs in the
     // background and the songs follow their files at the end
     _organizing = YES;
-    [_mainWindow showActivity:[NSString stringWithFormat:@"Organizing %lu files...", (unsigned long)[plan count]]];
+    [_mainWindow showActivity:[NSString stringWithFormat:NSLocalizedString(@"Organizing %lu files...", nil), (unsigned long)[plan count]]];
     PlayerRunInBackground(^{
         NSArray *done = SLPerformFileMoves(plan, folder);
         PlayerRunOnMainThread(^{
@@ -617,8 +618,8 @@ static BOOL fileExists(NSString *path)
             NSUInteger applied = SLApplyFileMoves([self->_store library], done);
             [self->_mainWindow showActivity:nil];
             NSUInteger failed = [plan count] - [done count];
-            NSRunAlertPanel(@"The library is organized",
-                            failed > 0 ? @"%lu files were put in place; %lu could not be." : @"%lu files were put in place.",
+            NSRunAlertPanel(NSLocalizedString(@"The library is organized", nil),
+                            failed > 0 ? NSLocalizedString(@"%lu files were put in place; %lu could not be.", nil) : NSLocalizedString(@"%lu files were put in place.", nil),
                             @"OK", nil, nil, (unsigned long)applied, (unsigned long)failed);
         });
     });
@@ -652,8 +653,8 @@ static BOOL fileExists(NSString *path)
     }
     NSString *name = [SLConverter nameOfFormat:format];
     if ([jobs count] == 0) {
-        NSRunAlertPanel(@"Nothing to convert",
-                        @"The selected songs are %@ files already, or their files are not here.",
+        NSRunAlertPanel(NSLocalizedString(@"Nothing to convert", nil),
+                        NSLocalizedString(@"The selected songs are %@ files already, or their files are not here.", nil),
                         @"OK", nil, nil, name);
         return;
     }
@@ -665,7 +666,7 @@ static BOOL fileExists(NSString *path)
         NSUInteger index = 0;
         for (NSDictionary *job in jobs) {
             index++;
-            NSString *status = [NSString stringWithFormat:@"Converting %lu of %lu to %@...",
+            NSString *status = [NSString stringWithFormat:NSLocalizedString(@"Converting %lu of %lu to %@...", nil),
                                 (unsigned long)index, (unsigned long)total, name];
             PlayerRunOnMainThread(^{
                 [self->_mainWindow showActivity:status];
@@ -686,10 +687,10 @@ static BOOL fileExists(NSString *path)
             [self->_mainWindow showActivity:nil];
             [self addConvertedTracks:made];
             if ([made count] < total) {
-                NSRunAlertPanel(@"Some songs were not converted",
-                                @"%lu of %lu songs could not be converted to %@: %@",
+                NSRunAlertPanel(NSLocalizedString(@"Some songs were not converted", nil),
+                                NSLocalizedString(@"%lu of %lu songs could not be converted to %@: %@", nil),
                                 @"OK", nil, nil, (unsigned long)(total - [made count]),
-                                (unsigned long)total, name, firstError ?: @"the new file could not be read.");
+                                (unsigned long)total, name, firstError ?: NSLocalizedString(@"the new file could not be read.", nil));
             }
         });
     });
@@ -771,7 +772,7 @@ static BOOL fileExists(NSString *path)
 - (IBAction)addToLibrary:(id)sender
 {
     NSOpenPanel *open = [NSOpenPanel openPanel];
-    [open setTitle:@"Add to Library"];
+    [open setTitle:NSLocalizedString(@"Add to Library", nil)];
     [open setAllowsMultipleSelection:YES];
     [open setCanChooseDirectories:YES];
     [open setCanChooseFiles:YES];
@@ -785,7 +786,7 @@ static BOOL fileExists(NSString *path)
 - (IBAction)importLibrary:(id)sender
 {
     NSOpenPanel *open = [NSOpenPanel openPanel];
-    [open setTitle:@"Import Library"];
+    [open setTitle:NSLocalizedString(@"Import Library", nil)];
     [open setAllowsMultipleSelection:NO];
     [open setCanChooseDirectories:NO];
     if ([open runModalForTypes:@[@"xml"]] != NSModalResponseOK) {
@@ -795,33 +796,32 @@ static BOOL fileExists(NSString *path)
     NSError *error = nil;
     SLImportReport *report = [SLLibraryFormat importLibraryAtPath:path into:[_store library] error:&error];
     if (report == nil) {
-        NSRunAlertPanel(@"The library could not be imported", @"%@", @"OK", nil, nil,
-                        [error localizedDescription] ?: @"The file is not a library.");
+        NSRunAlertPanel(NSLocalizedString(@"The library could not be imported", nil), @"%@", @"OK", nil, nil,
+                        [error localizedDescription] ?: NSLocalizedString(@"The file is not a library.", nil));
         return;
     }
     NSMutableString *text = [NSMutableString stringWithFormat:
-        @"%lu songs added, %lu already in the library, %lu playlists added.",
+        NSLocalizedString(@"%lu songs added, %lu already in the library, %lu playlists added.", nil),
         (unsigned long)report.tracksAdded, (unsigned long)report.tracksMerged,
         (unsigned long)report.playlistsAdded];
     NSUInteger missing = [report.missingFiles count];
     if (missing > 0) {
-        [text appendFormat:@"\n\nThe files of %lu songs cannot be found; they are marked "
-                           @"in the list until they are back:", (unsigned long)missing];
+        [text appendFormat:NSLocalizedString(@"\n\nThe files of %lu songs cannot be found; they are marked in the list until they are back:", nil), (unsigned long)missing];
         NSUInteger shown = MIN(missing, (NSUInteger)8);
         for (NSUInteger i = 0; i < shown; i++) {
             [text appendFormat:@"\n%@", report.missingFiles[i]];
         }
         if (missing > shown) {
-            [text appendFormat:@"\n(and %lu more)", (unsigned long)(missing - shown)];
+            [text appendFormat:NSLocalizedString(@"\n(and %lu more)", nil), (unsigned long)(missing - shown)];
         }
     }
-    NSRunAlertPanel(@"Library imported", @"%@", @"OK", nil, nil, text);
+    NSRunAlertPanel(NSLocalizedString(@"Library imported", nil), @"%@", @"OK", nil, nil, text);
 }
 
 - (IBAction)exportLibrary:(id)sender
 {
     NSSavePanel *save = [NSSavePanel savePanel];
-    [save setTitle:@"Export Library"];
+    [save setTitle:NSLocalizedString(@"Export Library", nil)];
     [save setRequiredFileType:@"xml"];
     if ([save runModalForDirectory:nil file:@"Library.xml"] != NSModalResponseOK) {
         return;
@@ -829,8 +829,8 @@ static BOOL fileExists(NSString *path)
     NSError *error = nil;
     if (![SLLibraryFormat writeLibrary:[_store library] toPath:[save filename] backupPath:nil
                     applicationVersion:[SLLibraryStore applicationVersion] error:&error]) {
-        NSRunAlertPanel(@"The library could not be exported", @"%@", @"OK", nil, nil,
-                        [error localizedDescription] ?: @"Writing the file failed.");
+        NSRunAlertPanel(NSLocalizedString(@"The library could not be exported", nil), @"%@", @"OK", nil, nil,
+                        [error localizedDescription] ?: NSLocalizedString(@"Writing the file failed.", nil));
     }
 }
 
@@ -859,7 +859,7 @@ static BOOL fileExists(NSString *path)
         return !_organizing;
     }
     if (action == @selector(convertSelection:)) {
-        [item setTitle:[NSString stringWithFormat:@"Convert Selection to %@",
+        [item setTitle:[NSString stringWithFormat:NSLocalizedString(@"Convert Selection to %@", nil),
                                  [SLConverter nameOfFormat:[SLConverter preferredFormat]]]];
         return !_converting && [[SLConverter availableFormats] count] > 0
             && [[_mainWindow selectedTracks] count] > 0;
@@ -940,15 +940,15 @@ static BOOL fileExists(NSString *path)
         return;
     }
     NSMutableString *text = [NSMutableString stringWithFormat:
-        @"%lu files could not be read as music:", (unsigned long)[failures count]];
+        NSLocalizedString(@"%lu files could not be read as music:", nil), (unsigned long)[failures count]];
     NSUInteger shown = MIN([failures count], (NSUInteger)8);
     for (NSUInteger i = 0; i < shown; i++) {
         [text appendFormat:@"\n%@", [failures[i] lastPathComponent]];
     }
     if ([failures count] > shown) {
-        [text appendFormat:@"\n(and %lu more)", (unsigned long)([failures count] - shown)];
+        [text appendFormat:NSLocalizedString(@"\n(and %lu more)", nil), (unsigned long)([failures count] - shown)];
     }
-    NSRunAlertPanel(@"Some files were not added", @"%@", @"OK", nil, nil, text);
+    NSRunAlertPanel(NSLocalizedString(@"Some files were not added", nil), @"%@", @"OK", nil, nil, text);
 }
 
 #pragma mark - Media remote

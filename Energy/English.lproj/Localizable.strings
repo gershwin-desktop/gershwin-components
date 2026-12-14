@@ -1,0 +1,69 @@
+/* ./EnergyController.m:170, ./EnergyController.m:216 */
+"Charge battery up to:" = "Charge battery up to:";
+
+/* ./EnergyController.m:171, ./EnergyController.m:239 */
+"Processor Performance:" = "Processor Performance:";
+
+/* ./EnergyController.m:172, ./EnergyController.m:256 */
+"Brightness:" = "Brightness:";
+
+/* ./EnergyController.m:173, ./EnergyController.m:275 */
+"Screen blanks:" = "Screen blanks:";
+
+/* ./EnergyController.m:184 */
+"Power" = "Power";
+
+/* ./EnergyController.m:199 */
+"Battery Charge: 100%" = "Battery Charge: 100%";
+
+/* ./EnergyController.m:249 */
+"Display" = "Display";
+
+/* ./EnergyController.m:288 */
+"Power Management" = "Power Management";
+
+/* ./EnergyController.m:297 */
+"Prevent computer from sleeping when display is off" = "Prevent computer from sleeping when display is off";
+
+/* ./EnergyController.m:304 */
+"Put hard disks to sleep when possible" = "Put hard disks to sleep when possible";
+
+/* ./EnergyController.m:311 */
+"Wake for network access" = "Wake for network access";
+
+/* ./EnergyController.m:318 */
+"Start up automatically after a power failure" = "Start up automatically after a power failure";
+
+/* ./EnergyController.m:615 */
+"The battery charge limit could not be changed. You may not have permission." = "The battery charge limit could not be changed. You may not have permission.";
+
+/* ./EnergyController.m:871 */
+"Power Source: Power Adapter" = "Power Source: Power Adapter";
+
+/* ./EnergyController.m:877 */
+"Power Source: Battery" = "Power Source: Battery";
+
+/* ./EnergyController.m:884 */
+"Battery Charge: %d%%" = "Battery Charge: %d%%";
+
+/* ./CPUGovernorBackend.m:108, ./CPUGovernorBackend.m:114, ./CPUGovernorBackend.m:115 */
+"Highest" = "Highest";
+
+/* ./CPUGovernorBackend.m:109, ./CPUGovernorBackend.m:116, ./CPUGovernorBackend.m:117 */
+"Reduced" = "Reduced";
+
+/* ./CPUGovernorBackend.m:110, ./CPUGovernorBackend.m:118 */
+"Automatic" = "Automatic";
+
+/* ./CPUGovernorBackend.m:111 */
+"Automatic (On Demand)" = "Automatic (On Demand)";
+
+/* ./CPUGovernorBackend.m:112 */
+"Automatic (Gradual)" = "Automatic (Gradual)";
+
+/* ./CPUGovernorBackend.m:113 */
+"Manual" = "Manual";
+
+/* ./EnergyPane.m:26 */
+"xset not found - power management requires X11" = "xset not found - power management requires X11";
+

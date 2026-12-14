@@ -1,0 +1,246 @@
+/* ./CupsAuthentication.m:50 */
+"Enter your password to change printer settings." = "Enter your password to change printer settings.";
+
+/* ./PrinterListing.m:49 */
+"1 printer" = "1 printer";
+
+/* ./PrinterListing.m:51 */
+"%lu printers" = "%lu printers";
+
+/* ./PrinterOptionsPanel.m:195 */
+"%@ Options" = "%@ Options";
+
+/* ./PrinterOptionsPanel.m:217, ./PrintersController.m:1038, ./PrintersController.m:1395 */
+"Cancel" = "Cancel";
+
+/* ./PrinterOptionsPanel.m:234 */
+"General" = "General";
+
+/* ./PrinterOptionsPanel.m:239 */
+"Options" = "Options";
+
+/* ./PrinterOptionsPanel.m:244 */
+"Supplies" = "Supplies";
+
+/* ./PrinterOptionsPanel.m:313, ./PrintersController.m:1365 */
+"Name:" = "Name:";
+
+/* ./PrinterOptionsPanel.m:314, ./PrintersController.m:1374 */
+"Driver:" = "Driver:";
+
+/* ./PrinterOptionsPanel.m:315 */
+"Connection:" = "Connection:";
+
+/* ./PrinterOptionsPanel.m:325 */
+"Description:" = "Description:";
+
+/* ./PrinterOptionsPanel.m:333, ./PrintersController.m:1369 */
+"Location:" = "Location:";
+
+/* ./PrinterOptionsPanel.m:341 */
+"Share this printer on the network" = "Share this printer on the network";
+
+/* ./PrinterOptionsPanel.m:347 */
+"Accept print jobs" = "Accept print jobs";
+
+/* ./PrinterOptionsPanel.m:353 */
+"Pause printing" = "Pause printing";
+
+/* ./PrinterOptionsPanel.m:354, ./PrinterOptionsPanel.m:592, ./PrintersController.m:752, ./PrintersController.m:831 */
+"Stopped" = "Stopped";
+
+/* ./PrinterOptionsPanel.m:381 */
+"This printer's driver has no settings to change." = "This printer's driver has no settings to change.";
+
+/* ./PrinterOptionsPanel.m:468 */
+"This printer does not report its supply levels." = "This printer does not report its supply levels.";
+
+/* ./PrinterOptionsPanel.m:495, ./PrintersController.m:753, ./PrintersController.m:843 */
+"Unknown" = "Unknown";
+
+/* ./PrinterOptionsPanel.m:504 */
+"Supplies Web Page..." = "Supplies Web Page...";
+
+/* ./PrinterOptionsPanel.m:528 */
+"You are not allowed to change printers.\n\n" = "You are not allowed to change printers.\n\n";
+
+/* ./PrinterOptionsPanel.m:533 */
+"The Printer Could Not Be Changed" = "The Printer Could Not Be Changed";
+
+/* ./PrinterOptionsPanel.m:562 */
+"The settings were not saved." = "The settings were not saved.";
+
+/* ./PrinterOptionsPanel.m:575 */
+"The change was not made." = "The change was not made.";
+
+/* ./PrintersController.m:298 */
+"Printing is not available because the printing service is stopped." = "Printing is not available because the printing service is stopped.";
+
+/* ./PrintersController.m:301 */
+"Printing is not available because the printing service is not installed." = "Printing is not available because the printing service is not installed.";
+
+/* ./PrintersController.m:366 */
+"Ask an administrator to let you manage printers." = "Ask an administrator to let you manage printers.";
+
+/* ./PrintersController.m:379 */
+"To manage printers, you must be a member of the '%@' group. Run this command, then log out and back in:\n\n%@" = "To manage printers, you must be a member of the '%@' group. Run this command, then log out and back in:\n\n%@";
+
+/* ./PrintersController.m:393 */
+"Insufficient Privileges" = "Insufficient Privileges";
+
+/* ./PrintersController.m:434, ./PrintersController.m:715 */
+"No printers are set up. Click + to add one." = "No printers are set up. Click + to add one.";
+
+/* ./PrintersController.m:448 */
+"Make Default" = "Make Default";
+
+/* ./PrintersController.m:450 */
+"Options..." = "Options...";
+
+/* ./PrintersController.m:469 */
+"Cancel Job" = "Cancel Job";
+
+/* ./PrintersController.m:471, ./PrintersController.m:911 */
+"Hold Job" = "Hold Job";
+
+/* ./PrintersController.m:559 */
+"Name" = "Name";
+
+/* ./PrintersController.m:565, ./PrintersController.m:607 */
+"Status" = "Status";
+
+/* ./PrintersController.m:571 */
+"Jobs" = "Jobs";
+
+/* ./PrintersController.m:577 */
+"Default" = "Default";
+
+/* ./PrintersController.m:595 */
+"Document" = "Document";
+
+/* ./PrintersController.m:601 */
+"User" = "User";
+
+/* ./PrintersController.m:750 */
+"Idle" = "Idle";
+
+/* ./PrintersController.m:751, ./PrintersController.m:828 */
+"Printing" = "Printing";
+
+/* ./PrintersController.m:822 */
+"Pending" = "Pending";
+
+/* ./PrintersController.m:825, ./PrintersController.m:908, ./PrintersController.m:1226 */
+"Held" = "Held";
+
+/* ./PrintersController.m:834 */
+"Canceled" = "Canceled";
+
+/* ./PrintersController.m:837 */
+"Aborted" = "Aborted";
+
+/* ./PrintersController.m:840 */
+"Completed" = "Completed";
+
+/* ./PrintersController.m:892 */
+"Location: %@" = "Location: %@";
+
+/* ./PrintersController.m:909 */
+"Resume" = "Resume";
+
+/* ./PrintersController.m:965 */
+"Unknown Device" = "Unknown Device";
+
+/* ./PrintersController.m:1034 */
+"Remove Printer" = "Remove Printer";
+
+/* ./PrintersController.m:1035 */
+"Are you sure you want to remove the printer \"%@\"?" = "Are you sure you want to remove the printer \"%@\"?";
+
+/* ./PrintersController.m:1037 */
+"Remove" = "Remove";
+
+/* ./PrintersController.m:1063 */
+"Printer \"%@\" removed" = "Printer \"%@\" removed";
+
+/* ./PrintersController.m:1075 */
+"Failed to remove printer. You are not allowed to manage printers." = "Failed to remove printer. You are not allowed to manage printers.";
+
+/* ./PrintersController.m:1101 */
+"\"%@\" is now the default printer" = "\"%@\" is now the default printer";
+
+/* ./PrintersController.m:1144 */
+"Printer \"%@\" enabled" = "Printer \"%@\" enabled";
+
+/* ./PrintersController.m:1182 */
+"Printer \"%@\" disabled" = "Printer \"%@\" disabled";
+
+/* ./PrintersController.m:1210 */
+"Job %d was canceled." = "Job %d was canceled.";
+
+/* ./PrintersController.m:1213 */
+"Failed to cancel job: %s" = "Failed to cancel job: %s";
+
+/* ./PrintersController.m:1245 */
+"Job %d %@" = "Job %d %@";
+
+/* ./PrintersController.m:1305 */
+"Add Printer" = "Add Printer";
+
+/* ./PrintersController.m:1310 */
+"Select the printer to add, then name it and choose its driver." = "Select the printer to add, then name it and choose its driver.";
+
+/* ./PrintersController.m:1328 */
+"Printer" = "Printer";
+
+/* ./PrintersController.m:1335 */
+"Type" = "Type";
+
+/* ./PrintersController.m:1353 */
+"Search Again" = "Search Again";
+
+/* ./PrintersController.m:1371 */
+"Optional" = "Optional";
+
+/* ./PrintersController.m:1376, ./PrintersController.m:1559 */
+"Generic PostScript Printer" = "Generic PostScript Printer";
+
+/* ./PrintersController.m:1377, ./PrintersController.m:1561 */
+"Generic PCL Laser Printer" = "Generic PCL Laser Printer";
+
+/* ./PrintersController.m:1378, ./PrintersController.m:1563 */
+"Raw Queue (No Driver)" = "Raw Queue (No Driver)";
+
+/* ./PrintersController.m:1379, ./PrintersController.m:1565 */
+"IPP Everywhere" = "IPP Everywhere";
+
+/* ./PrintersController.m:1386 */
+"Add" = "Add";
+
+/* ./PrintersController.m:1483 */
+"Looking for printers..." = "Looking for printers...";
+
+/* ./PrintersController.m:1514 */
+"No printers were found. Check that the printer is turned on." = "No printers were found. Check that the printer is turned on.";
+
+/* ./PrintersController.m:1526 */
+"Printer Name Required" = "Printer Name Required";
+
+/* ./PrintersController.m:1527 */
+"Please enter a name for the printer." = "Please enter a name for the printer.";
+
+/* ./PrintersController.m:1545 */
+"Printer Not Selected" = "Printer Not Selected";
+
+/* ./PrintersController.m:1546 */
+"Please select a printer from the discovered devices list." = "Please select a printer from the discovered devices list.";
+
+/* ./PrintersController.m:1616 */
+"The printer \"%@\" was added." = "The printer \"%@\" was added.";
+
+/* ./PrintersController.m:1620 */
+"Failed to Add Printer" = "Failed to Add Printer";
+
+/* ./PrintersController.m:1621 */
+"Could not add the printer.\n\n" = "Could not add the printer.\n\n";
+

@@ -81,7 +81,7 @@ static const CGFloat SCStatusHeight = 84;
   self = [super initWithWindow: window];
   if (self)
     {
-      [window setTitle: @"Choose a Scanner"];
+      [window setTitle: NSLocalizedString(@"Choose a Scanner", nil)];
       /* Closed when a scanner opens and shown again by "Choose Scanner..." */
       [window setReleasedWhenClosed: NO];
       [window setMinSize: NSMakeSize(360, 220)];
@@ -127,7 +127,7 @@ static const CGFloat SCStatusHeight = 84;
   [scroll setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
   _table = [[SCHintTableView alloc] initWithFrame: [[scroll contentView] bounds]];
   column = [[NSTableColumn alloc] initWithIdentifier: @"name"];
-  [[column headerCell] setStringValue: @"Scanner"];
+  [[column headerCell] setStringValue: NSLocalizedString(@"Scanner", nil)];
   [column setResizingMask: NSTableColumnAutoresizingMask];
   [_table addTableColumn: column];
   [_table setColumnAutoresizingStyle: NSTableViewUniformColumnAutoresizingStyle];
@@ -160,11 +160,11 @@ static const CGFloat SCStatusHeight = 84;
   [_status setAutoresizingMask: NSViewWidthSizable | NSViewMaxYMargin];
   [content addSubview: _status];
 
-  _open = [self buttonWithTitle: @"Open"
+  _open = [self buttonWithTitle: NSLocalizedString(@"Open", nil)
                          action: @selector(open:)
                               x: NSWidth(bounds) - side - METRICS_BUTTON_MIN_WIDTH];
   [_open setKeyEquivalent: @"\r"];
-  _rescan = [self buttonWithTitle: @"Search Again"
+  _rescan = [self buttonWithTitle: NSLocalizedString(@"Search Again", nil)
                            action: @selector(rescan:)
                                 x: NSMinX([_open frame])
                                    - METRICS_BUTTON_HORIZ_INTERSPACE
@@ -178,10 +178,56 @@ static const CGFloat SCStatusHeight = 84;
   [_rescan setEnabled: !_searching && !_busy];
 }
 
+/* Grows the status text upwards, taking room from the list, so that
+   a long message (a translated one, say) is not cut off. */
+- (void) fitStatus
+{
+  NSScrollView *scroll = [_table enclosingScrollView];
+  NSRect sf = [_status frame];
+  NSRect tf = [scroll frame];
+  CGFloat top = NSMaxY(tf);
+  CGFloat need;
+  CGFloat h;
+  CGFloat maxH;
+  NSTextStorage *storage;
+  NSLayoutManager *layout;
+  NSTextContainer *container;
+
+  /* NSTextFieldCell's cellSizeForBounds: measures one line only, so lay
+     the text out as the field will wrap it. */
+  storage = [[NSTextStorage alloc]
+              initWithString: [_status stringValue]
+                  attributes: [NSDictionary dictionaryWithObject: [_status font]
+                                                          forKey: NSFontAttributeName]];
+  layout = [[NSLayoutManager alloc] init];
+  container = [[NSTextContainer alloc]
+                initWithContainerSize: NSMakeSize(NSWidth(sf) - 4, 1e6)];
+  [layout addTextContainer: container];
+  [storage addLayoutManager: layout];
+  [layout glyphRangeForTextContainer: container];
+  need = NSHeight([layout usedRectForTextContainer: container]) + 4;
+  h = MAX(SCStatusHeight, ceil(need));
+  maxH = top - NSMinY(sf) - METRICS_SPACE_8 - 80;
+
+  if (h > maxH)
+    {
+      h = maxH;
+    }
+  sf.size.height = h;
+  [_status setFrame: sf];
+  tf.origin.y = NSMaxY(sf) + METRICS_SPACE_8;
+  tf.size.height = top - tf.origin.y;
+  [scroll setFrame: tf];
+  [_spinner setFrameOrigin: NSMakePoint(NSMinX([_spinner frame]),
+                                        NSMaxY(sf) - 16)];
+  [[[self window] contentView] setNeedsDisplay: YES];
+}
+
 - (void) setBusy: (BOOL)busy message: (NSString *)message
 {
   _busy = busy;
   [_status setStringValue: message ? message : @""];
+  [self fitStatus];
   if (busy)
     {
       [_spinner startAnimation: nil];
@@ -207,9 +253,9 @@ static const CGFloat SCStatusHeight = 84;
     }
   _searching = YES;
   _devices = nil;
-  [_table setHint: @"Looking for Scanners..."];
+  [_table setHint: NSLocalizedString(@"Looking for Scanners...", nil)];
   [_table reloadData];
-  [self setBusy: NO message: @"Looking for scanners..."];
+  [self setBusy: NO message: NSLocalizedString(@"Looking for scanners...", nil)];
   [_spinner startAnimation: nil];
   [NSThread detachNewThreadSelector: @selector(searchThread:)
                            toTarget: self withObject: nil];
@@ -237,7 +283,7 @@ static const CGFloat SCStatusHeight = 84;
   _searching = NO;
   _devices = [result objectForKey: @"devices"];
   [_spinner stopAnimation: nil];
-  [_table setHint: @"No Scanners Found"];
+  [_table setHint: NSLocalizedString(@"No Scanners Found", nil)];
   [_table reloadData];
   if (error != nil)
     {
@@ -249,15 +295,15 @@ static const CGFloat SCStatusHeight = 84;
 
       /* The list itself says that nothing was found; this line says what to do */
       [_status setStringValue: usb
-        ? [@"If your scanner is connected by USB: " stringByAppendingString: usb]
-        : @"Check that the scanner is switched on and connected, then click Search Again."];
+        ? [NSLocalizedString(@"If your scanner is connected by USB: ", nil) stringByAppendingString: usb]
+        : NSLocalizedString(@"Check that the scanner is switched on and connected, then click Search Again.", nil)];
     }
   else
     {
       /* A USB scanner the user cannot open does not show up in the list at all */
       NSString *blocked = [SCPermissionCheck problemWithConnectedScanners];
-      NSString *found = [_devices count] == 1 ? @"1 scanner found."
-        : [NSString stringWithFormat: @"%lu scanners found.",
+      NSString *found = [_devices count] == 1 ? NSLocalizedString(@"1 scanner found.", nil)
+        : [NSString stringWithFormat: NSLocalizedString(@"%lu scanners found.", nil),
                     (unsigned long)[_devices count]];
 
       [_status setStringValue: blocked
@@ -265,6 +311,7 @@ static const CGFloat SCStatusHeight = 84;
       [_table selectRowIndexes: [NSIndexSet indexSetWithIndex: 0]
           byExtendingSelection: NO];
     }
+  [self fitStatus];
   [self updateButtons];
 
   [_delegate deviceChooser: self didFindDevices: _devices];

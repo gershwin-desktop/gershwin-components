@@ -1,0 +1,33 @@
+/* ./SudoAskPass.m:253 */
+"An application" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3";
+
+/* ./SudoAskPass.m:304 */
+"Authenticate" = "\U8A8D\U8A3C";
+
+/* ./SudoAskPass.m:334 */
+"%@ requires that you type your password." = "%@\U304C\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U8981\U6C42\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./SudoAskPass.m:378, ./SudoAskPass.m:383 */
+"Name:" = "\U540D\U524D:";
+
+/* ./SudoAskPass.m:379, ./SudoAskPass.m:409 */
+"Password:" = "\U30D1\U30B9\U30EF\U30FC\U30C9:";
+
+/* ./SudoAskPass.m:456 */
+"Details" = "\U8A73\U7D30";
+
+/* ./SudoAskPass.m:474, ./SudoAskPass.m:558 */
+"OK" = "OK";
+
+/* ./SudoAskPass.m:491 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./SudoAskPass.m:517 */
+"Requested by: %@\nWill run as root:\n%@" = "\U8981\U6C42\U5143: %@\nroot\U3068\U3057\U3066\U5B9F\U884C\U3059\U308B\U30B3\U30DE\U30F3\U30C9:\n%@";
+
+/* ./SudoAskPass.m:556 */
+"You are not allowed to administer this computer." = "\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U3092\U7BA1\U7406\U3059\U308B\U6A29\U9650\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./SudoAskPass.m:557 */
+"To make this change, ask someone who administers this computer to enter their password." = "\U3053\U306E\U5909\U66F4\U3092\U884C\U3046\U306B\U306F\U3001\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306E\U7BA1\U7406\U8005\U306B\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U5165\U529B\U3057\U3066\U3082\U3089\U3063\U3066\U304F\U3060\U3055\U3044\U3002";
+

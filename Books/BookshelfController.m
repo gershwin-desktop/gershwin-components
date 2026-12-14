@@ -53,7 +53,7 @@ static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTO
                            NSResizableWindowMask | NSMiniaturizableWindowMask)
                   backing:NSBackingStoreBuffered
                     defer:NO];
-  [win setTitle:@"Books"];
+  [win setTitle:NSLocalizedString(@"Books", nil)];
   [win setMinSize:NSMakeSize(520, 380)];
   [win setDelegate:self];
   self.window = win;
@@ -63,14 +63,14 @@ static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTO
   NSView *toolbar = [[NSView alloc] initWithFrame:bar];
   [toolbar setAutoresizingMask:(NSViewWidthSizable | NSViewMinYMargin)];
   CGFloat x = kToolbarSideMargin;
-  x = NSMaxX([[self addButtonTo:toolbar title:@"Add Book..." action:@selector(addBook:) x:x target:self] frame]) + kButtonSpacing;
-  _openButton = [self addButtonTo:toolbar title:@"Open" action:@selector(openSelected:) x:x target:self];
+  x = NSMaxX([[self addButtonTo:toolbar title:NSLocalizedString(@"Add Book...", nil) action:@selector(addBook:) x:x target:self] frame]) + kButtonSpacing;
+  _openButton = [self addButtonTo:toolbar title:NSLocalizedString(@"Open", nil) action:@selector(openSelected:) x:x target:self];
   x = NSMaxX([_openButton frame]) + kButtonSpacing;
-  _removeButton = [self addButtonTo:toolbar title:@"Remove" action:@selector(removeSelected:) x:x target:self];
+  _removeButton = [self addButtonTo:toolbar title:NSLocalizedString(@"Remove", nil) action:@selector(removeSelected:) x:x target:self];
   x = NSMaxX([_removeButton frame]) + kButtonSpacing;
   // nil target: the app delegate owns the single Book Store window that the
   // File menu opens as well.
-  [self addButtonTo:toolbar title:@"Book Store" action:@selector(browseStore:) x:x target:nil];
+  [self addButtonTo:toolbar title:NSLocalizedString(@"Book Store", nil) action:@selector(browseStore:) x:x target:nil];
   [content addSubview:toolbar];
 
   NSRect sv = NSMakeRect(0, 0, r.size.width, r.size.height - kToolbarHeight);
@@ -134,7 +134,7 @@ static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTO
   NSOpenPanel *panel = [NSOpenPanel openPanel];
   [panel setAllowedFileTypes:@[ @"epub" ]];
   [panel setAllowsMultipleSelection:YES];
-  [panel setTitle:@"Add EPUB Books"];
+  [panel setTitle:NSLocalizedString(@"Add EPUB Books", nil)];
   NSInteger rc = [panel runModal];
   if (rc == NSOKButton)
     {
@@ -166,12 +166,12 @@ static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTO
 {
   if (![[NSFileManager defaultManager] fileExistsAtPath:book.epubPath])
     {
-      NSAlert *a = [NSAlert alertWithMessageText:@"Book not found"
+      NSAlert *a = [NSAlert alertWithMessageText:NSLocalizedString(@"Book not found", nil)
                                     defaultButton:@"OK"
                                   alternateButton:nil
                                       otherButton:nil
                         informativeTextWithFormat:
-                          @"The file %@ could not be found.", book.epubPath];
+                          NSLocalizedString(@"The file %@ could not be found.", nil), book.epubPath];
       [a runModal];
       return NO;
     }

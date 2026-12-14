@@ -1,0 +1,129 @@
+/* ./NetworkBrowser.m:67 */
+"Network Browser cannot look for services." = "Network Browser cannot look for services.";
+
+/* ./NetworkBrowser.m:69 */
+"The system libraries were built without service discovery (DNS-SD), so the lists will stay empty. To fix this, install the DNS-SD compatibility library (libavahi-compat-libdnssd-dev on Debian) and rebuild the base library with it." = "The system libraries were built without service discovery (DNS-SD), so the lists will stay empty. To fix this, install the DNS-SD compatibility library (libavahi-compat-libdnssd-dev on Debian) and rebuild the base library with it.";
+
+/* ./NetworkBrowser.m:73 */
+"Continue" = "Continue";
+
+/* ./NetworkBrowser.m:74 */
+"Quit" = "Quit";
+
+/* ./NetworkBrowser.m:95, ./NetworkBrowser.m:554, ./NetworkBrowser.m:559, ./NetworkBrowser.m:562 */
+"Network Browser" = "Network Browser";
+
+/* ./NetworkBrowser.m:122 */
+"Service Types" = "Service Types";
+
+/* ./NetworkBrowser.m:146 */
+"Services" = "Services";
+
+/* ./NetworkBrowser.m:164 */
+"Details" = "Details";
+
+/* ./NetworkBrowser.m:265 */
+"No services found on the local network." = "No services found on the local network.";
+
+/* ./NetworkBrowser.m:271 */
+"Select a service type to see its services." = "Select a service type to see its services.";
+
+/* ./NetworkBrowser.m:275 */
+"No services of this type found." = "No services of this type found.";
+
+/* ./NetworkBrowser.m:280 */
+"Select a service to see its details." = "Select a service to see its details.";
+
+/* ./NetworkBrowser.m:381 */
+"Name: %@\n" = "Name: %@\n";
+
+/* ./NetworkBrowser.m:382, ./ServiceDetailsView.m:64 */
+"Type: %@\n" = "Type: %@\n";
+
+/* ./NetworkBrowser.m:383 */
+"Domain: %@\n" = "Domain: %@\n";
+
+/* ./NetworkBrowser.m:387 */
+"Port: %d\n" = "Port: %d\n";
+
+/* ./NetworkBrowser.m:389 */
+"Port: (resolving...)\n" = "Port: (resolving...)\n";
+
+/* ./NetworkBrowser.m:393 */
+"Host: %@\n" = "Host: %@\n";
+
+/* ./NetworkBrowser.m:395 */
+"Host: (resolving...)\n" = "Host: (resolving...)\n";
+
+/* ./NetworkBrowser.m:400, ./ServiceDetailsView.m:71 */
+"Addresses:\n" = "Addresses:\n";
+
+/* ./NetworkBrowser.m:432 */
+"\nTXT Records:\n" = "\nTXT Records:\n";
+
+/* ./NetworkBrowser.m:563 */
+"About Network Browser" = "About Network Browser";
+
+/* ./NetworkBrowser.m:567 */
+"Hide Network Browser" = "Hide Network Browser";
+
+/* ./NetworkBrowser.m:570 */
+"Hide Others" = "Hide Others";
+
+/* ./NetworkBrowser.m:573 */
+"Show All" = "Show All";
+
+/* ./NetworkBrowser.m:577 */
+"Quit Network Browser" = "Quit Network Browser";
+
+/* ./NetworkBrowser.m:586, ./NetworkBrowser.m:589 */
+"File" = "File";
+
+/* ./NetworkBrowser.m:590 */
+"Open" = "Open";
+
+/* ./NetworkBrowser.m:599, ./NetworkBrowser.m:602 */
+"Edit" = "Edit";
+
+/* ./NetworkBrowser.m:603 */
+"Copy" = "Copy";
+
+/* ./NetworkBrowser.m:606 */
+"Select All" = "Select All";
+
+/* ./NetworkBrowser.m:615, ./NetworkBrowser.m:618 */
+"Window" = "Window";
+
+/* ./NetworkBrowser.m:619 */
+"Minimize" = "Minimize";
+
+/* ./NetworkBrowser.m:622 */
+"Zoom" = "Zoom";
+
+/* ./NetworkBrowser.m:625 */
+"Close" = "Close";
+
+/* ./ServiceDetailsView.m:63 */
+"Service Name: %@\n\n" = "Service Name: %@\n\n";
+
+/* ./ServiceDetailsView.m:65 */
+"Domain: %@\n\n" = "Domain: %@\n\n";
+
+/* ./ServiceDetailsView.m:70 */
+"Port: %ld\n\n" = "Port: %ld\n\n";
+
+/* ./ServiceDetailsView.m:95 */
+"(Service not yet resolved)\n\n" = "(Service not yet resolved)\n\n";
+
+/* ./ServiceDetailsView.m:99 */
+"Host Name: %@\n\n" = "Host Name: %@\n\n";
+
+/* ./ServiceDetailsView.m:106 */
+"Properties:\n" = "Properties:\n";
+
+/* ./ServiceListView.m:40 */
+"Service Name" = "Service Name";
+
+/* ./TXTRecordFormatter.m:21 */
+"<binary: %lu bytes>" = "<binary: %lu bytes>";
+

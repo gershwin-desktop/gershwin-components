@@ -107,7 +107,7 @@ static NSString *titleOfMode(PlayerMode mode)
     case PlayerModePodcast: return NSLocalizedString(@"Player - Podcasts", @"");
     case PlayerModeLocal: break;
     }
-    return @"Player";
+    return NSLocalizedString(@"Player", nil);
 }
 
 static NSString *titleWithName(PlayerMode mode, NSString *name, NSString *suffix)
@@ -115,8 +115,8 @@ static NSString *titleWithName(PlayerMode mode, NSString *name, NSString *suffix
     if (!name) {
         return titleOfMode(mode);
     }
-    return suffix ? [NSString stringWithFormat:@"Player - %@ - %@", name, suffix]
-                  : [NSString stringWithFormat:@"Player - %@", name];
+    return suffix ? [NSString stringWithFormat:NSLocalizedString(@"Player - %@ - %@", nil), name, suffix]
+                  : [NSString stringWithFormat:NSLocalizedString(@"Player - %@", nil), name];
 }
 
 static NSString *windowTitle(PlayerPlaybackState state, PlayerViewInputs in)

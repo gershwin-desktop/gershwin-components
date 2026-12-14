@@ -212,7 +212,7 @@ static NSString *volatile heartbeatMode;
 - (void) saveAccounts
 {
 	if (![MailAccount saveAccounts: accounts])
-		NSRunAlertPanel(@"Cannot Save the Accounts", @"The account settings could not be written to %@.",
+		NSRunAlertPanel(NSLocalizedString(@"Cannot Save the Accounts", nil), NSLocalizedString(@"The account settings could not be written to %@.", nil),
 		    @"OK", nil, nil, MailSupportDirectory());
 }
 
@@ -335,9 +335,9 @@ static NSString *volatile heartbeatMode;
 	if (i >= [accounts count])
 		return;
 	MailAccount *a = [accounts objectAtIndex: i];
-	if (NSRunAlertPanel(@"Remove Account?", @"Remove %@ from Mail? Its downloaded mail is deleted from this computer; "
-	    "nothing changes on the server.", @"Remove", @"Cancel", nil, [a email]) != NSAlertDefaultReturn)
+	if (NSRunAlertPanel(NSLocalizedString(@"Remove Account?", nil), NSLocalizedString(@"Remove %@ from Mail? Its downloaded mail is deleted from this computer; nothing changes on the server.", nil), NSLocalizedString(@"Remove", nil), NSLocalizedString(@"Cancel", nil), nil, [a email]) != NSAlertDefaultReturn) {
 		return;
+	}
 	[a retain];
 	[accounts removeObjectAtIndex: i];
 	[self startSessions];	/* its session stops before its files go */
@@ -412,12 +412,12 @@ static NSString *volatile heartbeatMode;
 - (void) showAbout: (id)sender
 {
 	NSDictionary *opts = [NSDictionary dictionaryWithObjectsAndKeys:
-	    @"Mail", @"ApplicationName",
-	    @"Reads and sends your mail.", @"ApplicationDescription",
+	    NSLocalizedString(@"Mail", nil), @"ApplicationName",
+	    NSLocalizedString(@"Reads and sends your mail.", nil), @"ApplicationDescription",
 	    @"0.10", @"ApplicationRelease",
-	    [NSArray arrayWithObjects: @"Anurodh Pokharel", @"Simon Peter", nil], @"Authors",
-	    @"Copyright (c) 2026 Anurodh Pokharel and Simon Peter. MIT license.", @"Copyright",
-	    @"Adopted from Mail2. Uses libetpan (BSD), SQLite (public domain) and OpenSSL. Icons from Lucide (ISC).",
+	    [NSArray arrayWithObjects: NSLocalizedString(@"Anurodh Pokharel", nil), NSLocalizedString(@"Simon Peter", nil), nil], NSLocalizedString(@"Authors", nil),
+	    NSLocalizedString(@"Copyright (c) 2026 Anurodh Pokharel and Simon Peter. MIT license.", nil), NSLocalizedString(@"Copyright", nil),
+	    NSLocalizedString(@"Adopted from Mail2. Uses libetpan (BSD), SQLite (public domain) and OpenSSL. Icons from Lucide (ISC).", nil),
 	    @"CopyrightDescription", nil];
 	[NSApp orderFrontStandardAboutPanelWithOptions: opts];
 }
@@ -544,7 +544,7 @@ static NSString *volatile heartbeatMode;
 	    a == @selector(forwardAsAttachment:) || a == @selector(redirect:) || a == @selector(archive:) || a == @selector(deleteMessages:) || a == @selector(markJunk:) ||
 	    a == @selector(printMessage:) || a == @selector(saveMessageAs:) || a == @selector(saveAttachments:))) {
 		if (a == @selector(markJunk:))
-			[i setTitle: [[mw mailboxSpecial] isEqualToString: @"junk"] ? @"Not Junk" : @"Mark as Junk"];
+			[i setTitle: [[mw mailboxSpecial] isEqualToString: @"junk"] ? NSLocalizedString(@"Not Junk", nil) : NSLocalizedString(@"Mark as Junk", nil)];
 		return [mw validateAction: a];
 	}
 
@@ -560,7 +560,7 @@ static NSString *volatile heartbeatMode;
 		return viewer != nil;
 	}
 	if (a == @selector(toggleMailboxes:)) {
-		[i setTitle: [viewer mailboxesHidden] ? @"Show Mailboxes" : @"Hide Mailboxes"];
+		[i setTitle: [viewer mailboxesHidden] ? NSLocalizedString(@"Show Mailboxes", nil) : NSLocalizedString(@"Hide Mailboxes", nil)];
 		return viewer != nil;
 	}
 	if (a == @selector(toggleAllHeaders:)) {
@@ -613,206 +613,206 @@ add_separator(NSMenu *m)
  * responder (no target) */
 - (void) buildMenus
 {
-	NSMenu *main = [[[NSMenu alloc] initWithTitle: @"Mail"] autorelease], *m, *sub;
+	NSMenu *main = [[[NSMenu alloc] initWithTitle: NSLocalizedString(@"Mail", nil)] autorelease], *m, *sub;
 	NSFontManager *fm = [NSFontManager sharedFontManager];
 	NSMenuItem *it;
 	unsigned k;
 
-	m = add_submenu(main, @"Mail");
-	add_item(m, @"About Mail", @selector(showAbout:), nil, self);
+	m = add_submenu(main, NSLocalizedString(@"Mail", nil));
+	add_item(m, NSLocalizedString(@"About Mail", nil), @selector(showAbout:), nil, self);
 	add_separator(m);
-	add_item(m, @"Preferences…", @selector(showPreferences:), @",", self);
+	add_item(m, NSLocalizedString(@"Preferences…", nil), @selector(showPreferences:), @",", self);
 	add_separator(m);
-	add_item(m, @"Accounts…", @selector(showAccounts:), nil, self);
-	add_item(m, @"Add Account…", @selector(addAccount:), nil, self);
-	add_item(m, @"Rules…", @selector(showRules:), nil, self);
+	add_item(m, NSLocalizedString(@"Accounts…", nil), @selector(showAccounts:), nil, self);
+	add_item(m, NSLocalizedString(@"Add Account…", nil), @selector(addAccount:), nil, self);
+	add_item(m, NSLocalizedString(@"Rules…", nil), @selector(showRules:), nil, self);
 	add_separator(m);
-	sub = add_submenu(m, @"Services");
+	sub = add_submenu(m, NSLocalizedString(@"Services", nil));
 	[NSApp setServicesMenu: sub];
 	add_separator(m);
-	add_item(m, @"Hide Mail", @selector(hide:), @"h", NSApp);
-	add_item_mods(m, @"Hide Others", @selector(hideOtherApplications:), @"h", NSCommandKeyMask | NSAlternateKeyMask, NSApp);
-	add_item(m, @"Show All", @selector(unhideAllApplications:), nil, NSApp);
+	add_item(m, NSLocalizedString(@"Hide Mail", nil), @selector(hide:), @"h", NSApp);
+	add_item_mods(m, NSLocalizedString(@"Hide Others", nil), @selector(hideOtherApplications:), @"h", NSCommandKeyMask | NSAlternateKeyMask, NSApp);
+	add_item(m, NSLocalizedString(@"Show All", nil), @selector(unhideAllApplications:), nil, NSApp);
 	add_separator(m);
-	add_item(m, @"Quit Mail", @selector(terminate:), @"q", NSApp);
+	add_item(m, NSLocalizedString(@"Quit Mail", nil), @selector(terminate:), @"q", NSApp);
 
-	m = add_submenu(main, @"File");
-	add_item(m, @"New Message", @selector(compose:), @"n", self);
-	add_item(m, @"Open Message", @selector(openMessage:), @"o", self);
-	add_item(m, @"Close Window", @selector(performClose:), @"w", nil);
+	m = add_submenu(main, NSLocalizedString(@"File", nil));
+	add_item(m, NSLocalizedString(@"New Message", nil), @selector(compose:), @"n", self);
+	add_item(m, NSLocalizedString(@"Open Message", nil), @selector(openMessage:), @"o", self);
+	add_item(m, NSLocalizedString(@"Close Window", nil), @selector(performClose:), @"w", nil);
 	add_separator(m);
-	add_item(m, @"Save", @selector(saveDraft:), @"s", nil);
-	add_item(m, @"Save As…", @selector(saveMessageAs:), @"S", self);
-	add_item(m, @"Save Attachments…", @selector(saveAttachments:), nil, self);
+	add_item(m, NSLocalizedString(@"Save", nil), @selector(saveDraft:), @"s", nil);
+	add_item(m, NSLocalizedString(@"Save As…", nil), @selector(saveMessageAs:), @"S", self);
+	add_item(m, NSLocalizedString(@"Save Attachments…", nil), @selector(saveAttachments:), nil, self);
 	add_separator(m);
-	add_item(m, @"Attach File…", @selector(attachFile:), @"A", nil);
-	add_item(m, @"Send Later…", @selector(sendLater:), nil, nil);
-	add_item(m, @"Remind Me If No Reply…", @selector(remindIfNoReply:), nil, nil);
+	add_item(m, NSLocalizedString(@"Attach File…", nil), @selector(attachFile:), @"A", nil);
+	add_item(m, NSLocalizedString(@"Send Later…", nil), @selector(sendLater:), nil, nil);
+	add_item(m, NSLocalizedString(@"Remind Me If No Reply…", nil), @selector(remindIfNoReply:), nil, nil);
 	add_separator(m);
-	add_item(m, @"Import Mailboxes…", @selector(importMailboxes:), nil, self);
+	add_item(m, NSLocalizedString(@"Import Mailboxes…", nil), @selector(importMailboxes:), nil, self);
 	add_separator(m);
 	/* NSApplication's own: the paper and margins Print uses */
-	add_item(m, @"Page Setup…", @selector(runPageLayout:), @"P", nil);
-	add_item(m, @"Print…", @selector(printMessage:), @"p", nil);	/* a message being written prints itself */
+	add_item(m, NSLocalizedString(@"Page Setup…", nil), @selector(runPageLayout:), @"P", nil);
+	add_item(m, NSLocalizedString(@"Print…", nil), @selector(printMessage:), @"p", nil);	/* a message being written prints itself */
 
-	m = add_submenu(main, @"Edit");
-	add_item(m, @"Undo", @selector(undo:), @"z", nil);
-	add_item(m, @"Redo", @selector(redo:), @"Z", nil);
+	m = add_submenu(main, NSLocalizedString(@"Edit", nil));
+	add_item(m, NSLocalizedString(@"Undo", nil), @selector(undo:), @"z", nil);
+	add_item(m, NSLocalizedString(@"Redo", nil), @selector(redo:), @"Z", nil);
 	add_separator(m);
-	add_item(m, @"Cut", @selector(cut:), @"x", nil);
-	add_item(m, @"Copy", @selector(copy:), @"c", nil);
-	add_item(m, @"Paste", @selector(paste:), @"v", nil);
+	add_item(m, NSLocalizedString(@"Cut", nil), @selector(cut:), @"x", nil);
+	add_item(m, NSLocalizedString(@"Copy", nil), @selector(copy:), @"c", nil);
+	add_item(m, NSLocalizedString(@"Paste", nil), @selector(paste:), @"v", nil);
 	/* letters match by their case (Shift itself is not compared): v and V keep the two apart */
-	add_item_mods(m, @"Paste As Quotation", @selector(pasteAsQuotation:), @"v", NSCommandKeyMask | NSAlternateKeyMask, nil);
+	add_item_mods(m, NSLocalizedString(@"Paste As Quotation", nil), @selector(pasteAsQuotation:), @"v", NSCommandKeyMask | NSAlternateKeyMask, nil);
 	/* the text alone, in the style where it goes: what a rich text body needs from a web page or another document */
-	add_item_mods(m, @"Paste and Match Style", @selector(pasteAsPlainText:), @"V",
+	add_item_mods(m, NSLocalizedString(@"Paste and Match Style", nil), @selector(pasteAsPlainText:), @"V",
 	    NSCommandKeyMask | NSAlternateKeyMask | NSShiftKeyMask, nil);
-	add_item(m, @"Select All", @selector(selectAll:), @"a", nil);
+	add_item(m, NSLocalizedString(@"Select All", nil), @selector(selectAll:), @"a", nil);
 	add_separator(m);
 	/* the reply window's, or the application's when none is in front: the choice for the next reply */
-	sub = add_submenu(m, @"Attachments");
-	add_item(sub, @"Include Original Attachments in Reply", @selector(toggleIncludeAttachments:), nil, nil);
-	sub = add_submenu(m, @"Find");
-	add_item_mods(sub, @"Mailbox Search", @selector(focusSearch:), @"f", NSCommandKeyMask | NSAlternateKeyMask, self);
+	sub = add_submenu(m, NSLocalizedString(@"Attachments", nil));
+	add_item(sub, NSLocalizedString(@"Include Original Attachments in Reply", nil), @selector(toggleIncludeAttachments:), nil, nil);
+	sub = add_submenu(m, NSLocalizedString(@"Find", nil));
+	add_item_mods(sub, NSLocalizedString(@"Mailbox Search", nil), @selector(focusSearch:), @"f", NSCommandKeyMask | NSAlternateKeyMask, self);
 	/* in the message's text: the find panel's tags (1 the panel, 2 next, 3 previous, 7 the selection) */
-	[add_item(sub, @"Find…", @selector(performFindPanelAction:), @"f", nil) setTag: 1];
-	[add_item(sub, @"Find Next", @selector(performFindPanelAction:), @"g", nil) setTag: 2];
-	[add_item(sub, @"Find Previous", @selector(performFindPanelAction:), @"G", nil) setTag: 3];
-	[add_item(sub, @"Use Selection for Find", @selector(performFindPanelAction:), nil, nil) setTag: 7];
-	sub = add_submenu(m, @"Spelling");
-	add_item(sub, @"Spelling…", @selector(showGuessPanel:), @":", nil);
-	add_item(sub, @"Check Spelling", @selector(checkSpelling:), @";", nil);
-	add_item(sub, @"Check Spelling as You Type", @selector(toggleContinuousSpellChecking:), nil, nil);
+	[add_item(sub, NSLocalizedString(@"Find…", nil), @selector(performFindPanelAction:), @"f", nil) setTag: 1];
+	[add_item(sub, NSLocalizedString(@"Find Next", nil), @selector(performFindPanelAction:), @"g", nil) setTag: 2];
+	[add_item(sub, NSLocalizedString(@"Find Previous", nil), @selector(performFindPanelAction:), @"G", nil) setTag: 3];
+	[add_item(sub, NSLocalizedString(@"Use Selection for Find", nil), @selector(performFindPanelAction:), nil, nil) setTag: 7];
+	sub = add_submenu(m, NSLocalizedString(@"Spelling", nil));
+	add_item(sub, NSLocalizedString(@"Spelling…", nil), @selector(showGuessPanel:), @":", nil);
+	add_item(sub, NSLocalizedString(@"Check Spelling", nil), @selector(checkSpelling:), @";", nil);
+	add_item(sub, NSLocalizedString(@"Check Spelling as You Type", nil), @selector(toggleContinuousSpellChecking:), nil, nil);
 
-	m = add_submenu(main, @"View");
-	add_item(m, @"Classic Layout", @selector(useClassicLayout:), nil, self);
-	add_item(m, @"Widescreen Layout", @selector(useWidescreenLayout:), nil, self);
-	add_item(m, @"Hide Mailboxes", @selector(toggleMailboxes:), nil, self);
+	m = add_submenu(main, NSLocalizedString(@"View", nil));
+	add_item(m, NSLocalizedString(@"Classic Layout", nil), @selector(useClassicLayout:), nil, self);
+	add_item(m, NSLocalizedString(@"Widescreen Layout", nil), @selector(useWidescreenLayout:), nil, self);
+	add_item(m, NSLocalizedString(@"Hide Mailboxes", nil), @selector(toggleMailboxes:), nil, self);
 	add_separator(m);
 	{
 		/* the list's columns, as a click on a header sorts */
 		static const struct { NSString *title; NSString *const *key; } sorts[] = {
-			{ @"Date Received", &MailSortDate }, { @"From", &MailSortFrom }, { @"To", &MailSortTo },
-			{ @"Subject", &MailSortSubject }, { @"Mailbox", &MailSortMailbox }, { @"Size", &MailSortSize },
-			{ @"Flags", &MailSortFlag }, { @"Priority", &MailSortPriority }, { @"Attachments", &MailSortAttachment },
-			{ @"Unread", &MailSortStatus },
+			{ GSLocalizedStaticString(@"Date Received", @""), &MailSortDate }, { GSLocalizedStaticString(@"From", @""), &MailSortFrom }, { GSLocalizedStaticString(@"To", @""), &MailSortTo },
+			{ GSLocalizedStaticString(@"Subject", @""), &MailSortSubject }, { GSLocalizedStaticString(@"Mailbox", @""), &MailSortMailbox }, { GSLocalizedStaticString(@"Size", @""), &MailSortSize },
+			{ GSLocalizedStaticString(@"Flags", @""), &MailSortFlag }, { GSLocalizedStaticString(@"Priority", @""), &MailSortPriority }, { GSLocalizedStaticString(@"Attachments", @""), &MailSortAttachment },
+			{ GSLocalizedStaticString(@"Unread", @""), &MailSortStatus },
 		};
 		/* the classic layout's columns, in their order; the subject is always there */
 		static const struct { NSString *title; NSString *const *key; } columns[] = {
-			{ @"Unread", &MailSortStatus }, { @"Flags", &MailSortFlag }, { @"Priority", &MailSortPriority },
-			{ @"Attachments", &MailSortAttachment },
-			{ @"From", &MailSortFrom }, { @"To", &MailSortTo }, { @"Mailbox", &MailSortMailbox },
-			{ @"Date Received", &MailSortDate }, { @"Size", &MailSortSize },
+			{ GSLocalizedStaticString(@"Unread", @""), &MailSortStatus }, { GSLocalizedStaticString(@"Flags", @""), &MailSortFlag }, { GSLocalizedStaticString(@"Priority", @""), &MailSortPriority },
+			{ GSLocalizedStaticString(@"Attachments", @""), &MailSortAttachment },
+			{ GSLocalizedStaticString(@"From", @""), &MailSortFrom }, { GSLocalizedStaticString(@"To", @""), &MailSortTo }, { GSLocalizedStaticString(@"Mailbox", @""), &MailSortMailbox },
+			{ GSLocalizedStaticString(@"Date Received", @""), &MailSortDate }, { GSLocalizedStaticString(@"Size", @""), &MailSortSize },
 		};
-		sub = add_submenu(m, @"Columns");
+		sub = add_submenu(m, NSLocalizedString(@"Columns", nil));
 		for (k = 0; k < sizeof(columns) / sizeof(columns[0]); k++) {
-			[add_item(sub, columns[k].title, @selector(toggleColumn:), nil, self) setRepresentedObject: *columns[k].key];
+			[add_item(sub, NSLocalizedString(columns[k].title, nil), @selector(toggleColumn:), nil, self) setRepresentedObject: *columns[k].key];
 		}
-		sub = add_submenu(m, @"Sort By");
+		sub = add_submenu(m, NSLocalizedString(@"Sort By", nil));
 		for (k = 0; k < sizeof(sorts) / sizeof(sorts[0]); k++) {
-			[add_item(sub, sorts[k].title, @selector(sortBy:), nil, self) setRepresentedObject: *sorts[k].key];
+			[add_item(sub, NSLocalizedString(sorts[k].title, nil), @selector(sortBy:), nil, self) setRepresentedObject: *sorts[k].key];
 		}
 		add_separator(sub);
-		[add_item(sub, @"Ascending", @selector(sortOrder:), nil, self) setTag: 1];
-		[add_item(sub, @"Descending", @selector(sortOrder:), nil, self) setTag: 0];
+		[add_item(sub, NSLocalizedString(@"Ascending", nil), @selector(sortOrder:), nil, self) setTag: 1];
+		[add_item(sub, NSLocalizedString(@"Descending", nil), @selector(sortOrder:), nil, self) setTag: 0];
 	}
-	add_item(m, @"Organize by Conversation", @selector(toggleConversations:), nil, self);
+	add_item(m, NSLocalizedString(@"Organize by Conversation", nil), @selector(toggleConversations:), nil, self);
 	add_separator(m);
-	add_item(m, @"All Headers", @selector(toggleAllHeaders:), @"H", self);
-	add_item_mods(m, @"Raw Source", @selector(showSource:), @"u", NSCommandKeyMask | NSAlternateKeyMask, self);
+	add_item(m, NSLocalizedString(@"All Headers", nil), @selector(toggleAllHeaders:), @"H", self);
+	add_item_mods(m, NSLocalizedString(@"Raw Source", nil), @selector(showSource:), @"u", NSCommandKeyMask | NSAlternateKeyMask, self);
 	/* the viewer's (no target): the charset names go to the converter as they are */
-	sub = add_submenu(m, @"Text Encoding");
+	sub = add_submenu(m, NSLocalizedString(@"Text Encoding", nil));
 	{
 		static NSString *const encodings[][2] = {
-			{ @"Automatic", @"" }, { nil, nil },
-			{ @"Unicode (UTF-8)", @"utf-8" }, { nil, nil },
-			{ @"Western (ISO Latin 1)", @"iso-8859-1" }, { @"Western (Windows Latin 1)", @"windows-1252" },
-			{ @"Western (ISO Latin 9)", @"iso-8859-15" }, { @"Central European (ISO Latin 2)", @"iso-8859-2" },
-			{ @"Central European (Windows Latin 2)", @"windows-1250" }, { @"Cyrillic (ISO 8859-5)", @"iso-8859-5" },
-			{ @"Cyrillic (KOI8-R)", @"koi8-r" }, { @"Cyrillic (Windows)", @"windows-1251" },
-			{ @"Greek (ISO 8859-7)", @"iso-8859-7" }, { @"Turkish (ISO Latin 5)", @"iso-8859-9" }, { nil, nil },
-			{ @"Japanese (ISO 2022-JP)", @"iso-2022-jp" }, { @"Japanese (Shift JIS)", @"shift_jis" },
-			{ @"Japanese (EUC)", @"euc-jp" }, { @"Simplified Chinese (GB 18030)", @"gb18030" },
-			{ @"Traditional Chinese (Big 5)", @"big5" }, { @"Korean (EUC)", @"euc-kr" },
+			{ GSLocalizedStaticString(@"Automatic", @""), @"" }, { nil, nil },
+			{ GSLocalizedStaticString(@"Unicode (UTF-8)", @""), @"utf-8" }, { nil, nil },
+			{ GSLocalizedStaticString(@"Western (ISO Latin 1)", @""), @"iso-8859-1" }, { GSLocalizedStaticString(@"Western (Windows Latin 1)", @""), @"windows-1252" },
+			{ GSLocalizedStaticString(@"Western (ISO Latin 9)", @""), @"iso-8859-15" }, { GSLocalizedStaticString(@"Central European (ISO Latin 2)", @""), @"iso-8859-2" },
+			{ GSLocalizedStaticString(@"Central European (Windows Latin 2)", @""), @"windows-1250" }, { GSLocalizedStaticString(@"Cyrillic (ISO 8859-5)", @""), @"iso-8859-5" },
+			{ GSLocalizedStaticString(@"Cyrillic (KOI8-R)", @""), @"koi8-r" }, { GSLocalizedStaticString(@"Cyrillic (Windows)", @""), @"windows-1251" },
+			{ GSLocalizedStaticString(@"Greek (ISO 8859-7)", @""), @"iso-8859-7" }, { GSLocalizedStaticString(@"Turkish (ISO Latin 5)", @""), @"iso-8859-9" }, { nil, nil },
+			{ GSLocalizedStaticString(@"Japanese (ISO 2022-JP)", @""), @"iso-2022-jp" }, { GSLocalizedStaticString(@"Japanese (Shift JIS)", @""), @"shift_jis" },
+			{ GSLocalizedStaticString(@"Japanese (EUC)", @""), @"euc-jp" }, { GSLocalizedStaticString(@"Simplified Chinese (GB 18030)", @""), @"gb18030" },
+			{ GSLocalizedStaticString(@"Traditional Chinese (Big 5)", @""), @"big5" }, { GSLocalizedStaticString(@"Korean (EUC)", @""), @"euc-kr" },
 		};
 		for (k = 0; k < sizeof(encodings) / sizeof(encodings[0]); k++) {
 			if (encodings[k][0] == nil) {
 				add_separator(sub);
 				continue;
 			}
-			[add_item(sub, encodings[k][0], @selector(setTextEncoding:), nil, nil) setRepresentedObject: encodings[k][1]];
+			[add_item(sub, NSLocalizedString(encodings[k][0], nil), @selector(setTextEncoding:), nil, nil) setRepresentedObject: encodings[k][1]];
 		}
 	}
 	add_separator(m);
 	/* the compose window's: enabled while one is in front */
-	add_item(m, @"Bcc Address Field", @selector(toggleBccField:), nil, nil);
-	add_item(m, @"Reply-To Address Field", @selector(toggleReplyToField:), nil, nil);
-	add_item(m, @"Priority Field", @selector(togglePriorityField:), nil, nil);
+	add_item(m, NSLocalizedString(@"Bcc Address Field", nil), @selector(toggleBccField:), nil, nil);
+	add_item(m, NSLocalizedString(@"Reply-To Address Field", nil), @selector(toggleReplyToField:), nil, nil);
+	add_item(m, NSLocalizedString(@"Priority Field", nil), @selector(togglePriorityField:), nil, nil);
 	add_separator(m);
-	add_item(m, @"Hide Toolbar", @selector(toggleToolbarShown:), nil, nil);
+	add_item(m, NSLocalizedString(@"Hide Toolbar", nil), @selector(toggleToolbarShown:), nil, nil);
 
-	m = add_submenu(main, @"Mailbox");
-	add_item(m, @"Get All New Mail", @selector(getMail:), @"N", self);
-	add_item(m, @"Get Older Messages", @selector(getOlderMessages:), nil, self);
-	add_item(m, @"Mark All Messages as Read", @selector(markAllRead:), nil, self);
+	m = add_submenu(main, NSLocalizedString(@"Mailbox", nil));
+	add_item(m, NSLocalizedString(@"Get All New Mail", nil), @selector(getMail:), @"N", self);
+	add_item(m, NSLocalizedString(@"Get Older Messages", nil), @selector(getOlderMessages:), nil, self);
+	add_item(m, NSLocalizedString(@"Mark All Messages as Read", nil), @selector(markAllRead:), nil, self);
 	add_separator(m);
-	add_item(m, @"New Mailbox…", @selector(newMailbox:), nil, self);
-	add_item(m, @"New Smart Mailbox…", @selector(newSmartMailbox:), nil, self);
-	add_item(m, @"Edit Smart Mailbox…", @selector(editSmartMailbox:), nil, self);
-	add_item(m, @"Rename Mailbox…", @selector(renameMailbox:), nil, self);
-	add_item(m, @"Delete Mailbox…", @selector(deleteMailbox:), nil, self);
-	add_item(m, @"Subscriptions…", @selector(showSubscriptions:), nil, self);
+	add_item(m, NSLocalizedString(@"New Mailbox…", nil), @selector(newMailbox:), nil, self);
+	add_item(m, NSLocalizedString(@"New Smart Mailbox…", nil), @selector(newSmartMailbox:), nil, self);
+	add_item(m, NSLocalizedString(@"Edit Smart Mailbox…", nil), @selector(editSmartMailbox:), nil, self);
+	add_item(m, NSLocalizedString(@"Rename Mailbox…", nil), @selector(renameMailbox:), nil, self);
+	add_item(m, NSLocalizedString(@"Delete Mailbox…", nil), @selector(deleteMailbox:), nil, self);
+	add_item(m, NSLocalizedString(@"Subscriptions…", nil), @selector(showSubscriptions:), nil, self);
 	add_separator(m);
-	add_item(m, @"Erase Deleted Items…", @selector(eraseDeletedItems:), nil, self);
-	add_item(m, @"Erase Junk Mail…", @selector(eraseJunkMail:), nil, self);
+	add_item(m, NSLocalizedString(@"Erase Deleted Items…", nil), @selector(eraseDeletedItems:), nil, self);
+	add_item(m, NSLocalizedString(@"Erase Junk Mail…", nil), @selector(eraseJunkMail:), nil, self);
 	add_separator(m);
-	add_item(m, @"Export Mailbox…", @selector(exportMailbox:), nil, self);
-	add_item(m, @"Rebuild", @selector(rebuildMailbox:), nil, self);
+	add_item(m, NSLocalizedString(@"Export Mailbox…", nil), @selector(exportMailbox:), nil, self);
+	add_item(m, NSLocalizedString(@"Rebuild", nil), @selector(rebuildMailbox:), nil, self);
 	add_separator(m);
-	sub = add_submenu(m, @"Use This Mailbox For");
+	sub = add_submenu(m, NSLocalizedString(@"Use This Mailbox For", nil));
 	{
-		static NSString *const uses[][2] = { { @"Drafts", @"drafts" }, { @"Sent", @"sent" }, { @"Junk", @"junk" },
-		    { @"Trash", @"trash" }, { @"Archive", @"archive" } };
+		static NSString *const uses[][2] = { { GSLocalizedStaticString(@"Drafts", @""), @"drafts" }, { GSLocalizedStaticString(@"Sent", @""), @"sent" }, { GSLocalizedStaticString(@"Junk", @""), @"junk" },
+		    { GSLocalizedStaticString(@"Trash", @""), @"trash" }, { GSLocalizedStaticString(@"Archive", @""), @"archive" } };
 		for (k = 0; k < sizeof(uses) / sizeof(uses[0]); k++) {
-			[add_item(sub, uses[k][0], @selector(useMailboxFor:), nil, self) setRepresentedObject: uses[k][1]];
+			[add_item(sub, NSLocalizedString(uses[k][0], nil), @selector(useMailboxFor:), nil, self) setRepresentedObject: uses[k][1]];
 		}
 	}
 	add_separator(m);
-	add_item(m, @"Save Search as Smart Mailbox…", @selector(saveSearch:), nil, self);
+	add_item(m, NSLocalizedString(@"Save Search as Smart Mailbox…", nil), @selector(saveSearch:), nil, self);
 	add_separator(m);
 	{
 		static const struct { NSString *title, *special, *key; } go[] = {
-			{ @"Inbox", @"inbox", @"1" }, { @"Drafts", @"drafts", @"2" }, { @"Sent", @"sent", @"3" },
-			{ @"Junk", @"junk", @"4" }, { @"Trash", @"trash", @"5" },
+			{ GSLocalizedStaticString(@"Inbox", @""), @"inbox", @"1" }, { GSLocalizedStaticString(@"Drafts", @""), @"drafts", @"2" }, { GSLocalizedStaticString(@"Sent", @""), @"sent", @"3" },
+			{ GSLocalizedStaticString(@"Junk", @""), @"junk", @"4" }, { GSLocalizedStaticString(@"Trash", @""), @"trash", @"5" },
 		};
-		sub = add_submenu(m, @"Go To");
+		sub = add_submenu(m, NSLocalizedString(@"Go To", nil));
 		for (k = 0; k < sizeof(go) / sizeof(go[0]); k++) {
-			[add_item(sub, go[k].title, @selector(goToMailbox:), go[k].key, self) setRepresentedObject: go[k].special];
+			[add_item(sub, NSLocalizedString(go[k].title, nil), @selector(goToMailbox:), go[k].key, self) setRepresentedObject: go[k].special];
 		}
 	}
 
-	m = add_submenu(main, @"Message");
+	m = add_submenu(main, NSLocalizedString(@"Message", nil));
 	/* the compose window answers Send (its delegate is on the responder chain); elsewhere it is dimmed */
-	add_item(m, @"Send", @selector(send:), @"D", nil);
+	add_item(m, NSLocalizedString(@"Send", nil), @selector(send:), @"D", nil);
 	add_separator(m);
-	add_item(m, @"Reply", @selector(reply:), @"r", self);
-	add_item(m, @"Reply All", @selector(replyAll:), @"R", self);
-	add_item(m, @"Forward", @selector(forward:), @"F", self);
-	add_item(m, @"Forward as Attachment", @selector(forwardAsAttachment:), nil, self);
-	add_item(m, @"Redirect", @selector(redirect:), @"E", self);
-	add_item(m, @"Edit Draft", @selector(editDraft:), @"e", self);
-	add_item(m, @"Send Again", @selector(sendAgain:), nil, self);
-	add_item(m, @"Send Now", @selector(sendNow:), nil, self);
+	add_item(m, NSLocalizedString(@"Reply", nil), @selector(reply:), @"r", self);
+	add_item(m, NSLocalizedString(@"Reply All", nil), @selector(replyAll:), @"R", self);
+	add_item(m, NSLocalizedString(@"Forward", nil), @selector(forward:), @"F", self);
+	add_item(m, NSLocalizedString(@"Forward as Attachment", nil), @selector(forwardAsAttachment:), nil, self);
+	add_item(m, NSLocalizedString(@"Redirect", nil), @selector(redirect:), @"E", self);
+	add_item(m, NSLocalizedString(@"Edit Draft", nil), @selector(editDraft:), @"e", self);
+	add_item(m, NSLocalizedString(@"Send Again", nil), @selector(sendAgain:), nil, self);
+	add_item(m, NSLocalizedString(@"Send Now", nil), @selector(sendNow:), nil, self);
 	add_separator(m);
-	add_item(m, @"Mark as Read", @selector(toggleRead:), @"U", self);
-	add_item(m, @"Flag", @selector(toggleFlag:), @"L", self);
-	add_item(m, @"Mark as Junk", @selector(markJunk:), @"J", self);
+	add_item(m, NSLocalizedString(@"Mark as Read", nil), @selector(toggleRead:), @"U", self);
+	add_item(m, NSLocalizedString(@"Flag", nil), @selector(toggleFlag:), @"L", self);
+	add_item(m, NSLocalizedString(@"Mark as Junk", nil), @selector(markJunk:), @"J", self);
 	{
 		/* a tint in the list, kept on this computer; rules can set it too */
-		NSMenu *cm = add_submenu(m, @"Color");
+		NSMenu *cm = add_submenu(m, NSLocalizedString(@"Color", nil));
 		NSArray *names = MailMessageColorNames();
 		NSUInteger c;
-		it = add_item(cm, @"None", @selector(setMessageColor:), nil, self);
+		it = add_item(cm, NSLocalizedString(@"None", nil), @selector(setMessageColor:), nil, self);
 		[it setTag: 0];
 		add_separator(cm);
 		for (c = 0; c < [names count]; c++) {
@@ -821,63 +821,63 @@ add_separator(NSMenu *m)
 		}
 	}
 	add_separator(m);
-	add_item_mods(m, @"Archive", @selector(archive:), @"a", NSCommandKeyMask | NSAlternateKeyMask, self);
-	add_item(m, @"Move to Trash", @selector(deleteMessages:), nil, self);
-	add_item(m, @"Move To…", @selector(moveTo:), @"M", self);
-	add_item_mods(m, @"Move Again", @selector(moveAgain:), @"t", NSCommandKeyMask | NSAlternateKeyMask, self);
-	add_item(m, @"Copy To…", @selector(labelAs:), nil, self);
-	add_item_mods(m, @"Apply Rules", @selector(applyRules:), @"l", NSCommandKeyMask | NSAlternateKeyMask, self);
-	add_item(m, @"Add Sender to Address Book", @selector(addSenderToAddressBook:), @"y", self);
-	add_item(m, @"Make Rule from Sender…", @selector(makeRuleFromSender:), nil, self);
-	add_item(m, @"Remove Attachments", @selector(removeAttachments:), nil, self);
+	add_item_mods(m, NSLocalizedString(@"Archive", nil), @selector(archive:), @"a", NSCommandKeyMask | NSAlternateKeyMask, self);
+	add_item(m, NSLocalizedString(@"Move to Trash", nil), @selector(deleteMessages:), nil, self);
+	add_item(m, NSLocalizedString(@"Move To…", nil), @selector(moveTo:), @"M", self);
+	add_item_mods(m, NSLocalizedString(@"Move Again", nil), @selector(moveAgain:), @"t", NSCommandKeyMask | NSAlternateKeyMask, self);
+	add_item(m, NSLocalizedString(@"Copy To…", nil), @selector(labelAs:), nil, self);
+	add_item_mods(m, NSLocalizedString(@"Apply Rules", nil), @selector(applyRules:), @"l", NSCommandKeyMask | NSAlternateKeyMask, self);
+	add_item(m, NSLocalizedString(@"Add Sender to Address Book", nil), @selector(addSenderToAddressBook:), @"y", self);
+	add_item(m, NSLocalizedString(@"Make Rule from Sender…", nil), @selector(makeRuleFromSender:), nil, self);
+	add_item(m, NSLocalizedString(@"Remove Attachments", nil), @selector(removeAttachments:), nil, self);
 	add_separator(m);
-	add_item(m, @"Snooze…", @selector(snooze:), nil, self);
-	add_item(m, @"Stop Reminding", @selector(stopReminding:), nil, self);
-	add_item(m, @"Mute Conversation", @selector(toggleMute:), nil, self);
-	add_item(m, @"Block Sender", @selector(toggleBlock:), nil, self);
+	add_item(m, NSLocalizedString(@"Snooze…", nil), @selector(snooze:), nil, self);
+	add_item(m, NSLocalizedString(@"Stop Reminding", nil), @selector(stopReminding:), nil, self);
+	add_item(m, NSLocalizedString(@"Mute Conversation", nil), @selector(toggleMute:), nil, self);
+	add_item(m, NSLocalizedString(@"Block Sender", nil), @selector(toggleBlock:), nil, self);
 
 	/* Format: for the compose window in front (its text view and the font manager) */
-	m = add_submenu(main, @"Format");
-	add_item(m, @"Show Fonts", @selector(orderFrontFontPanel:), @"t", fm);
-	add_item(m, @"Show Colors", @selector(orderFrontColorPanel:), @"C", NSApp);
+	m = add_submenu(main, NSLocalizedString(@"Format", nil));
+	add_item(m, NSLocalizedString(@"Show Fonts", nil), @selector(orderFrontFontPanel:), @"t", fm);
+	add_item(m, NSLocalizedString(@"Show Colors", nil), @selector(orderFrontColorPanel:), @"C", NSApp);
 	add_separator(m);
-	it = add_item(m, @"Bold", @selector(addFontTrait:), @"b", nil);
+	it = add_item(m, NSLocalizedString(@"Bold", nil), @selector(addFontTrait:), @"b", nil);
 	[it setTag: NSBoldFontMask];
-	it = add_item(m, @"Italic", @selector(addFontTrait:), @"i", nil);
+	it = add_item(m, NSLocalizedString(@"Italic", nil), @selector(addFontTrait:), @"i", nil);
 	[it setTag: NSItalicFontMask];
-	add_item(m, @"Underline", @selector(underline:), @"u", nil);
-	it = add_item(m, @"Bigger", @selector(modifyFont:), @"+", nil);
+	add_item(m, NSLocalizedString(@"Underline", nil), @selector(underline:), @"u", nil);
+	it = add_item(m, NSLocalizedString(@"Bigger", nil), @selector(modifyFont:), @"+", nil);
 	[it setTag: NSSizeUpFontAction];
-	it = add_item(m, @"Smaller", @selector(modifyFont:), @"-", nil);
+	it = add_item(m, NSLocalizedString(@"Smaller", nil), @selector(modifyFont:), @"-", nil);
 	[it setTag: NSSizeDownFontAction];
 	add_separator(m);
 	{
-		NSMenu *al = add_submenu(m, @"Alignment");
-		add_item(al, @"Align Left", @selector(alignLeft:), @"{", nil);
-		add_item(al, @"Center", @selector(alignCenter:), @"|", nil);
-		add_item(al, @"Justify", @selector(alignJustified:), nil, nil);
-		add_item(al, @"Align Right", @selector(alignRight:), @"}", nil);
+		NSMenu *al = add_submenu(m, NSLocalizedString(@"Alignment", nil));
+		add_item(al, NSLocalizedString(@"Align Left", nil), @selector(alignLeft:), @"{", nil);
+		add_item(al, NSLocalizedString(@"Center", nil), @selector(alignCenter:), @"|", nil);
+		add_item(al, NSLocalizedString(@"Justify", nil), @selector(alignJustified:), nil, nil);
+		add_item(al, NSLocalizedString(@"Align Right", nil), @selector(alignRight:), @"}", nil);
 	}
-	add_item(m, @"Add Link…", @selector(addLink:), @"k", nil);
-	add_item(m, @"Bulleted List", @selector(toggleBulletList:), @"7", nil);
-	add_item(m, @"Numbered List", @selector(toggleNumberedList:), @"8", nil);
+	add_item(m, NSLocalizedString(@"Add Link…", nil), @selector(addLink:), @"k", nil);
+	add_item(m, NSLocalizedString(@"Bulleted List", nil), @selector(toggleBulletList:), @"7", nil);
+	add_item(m, NSLocalizedString(@"Numbered List", nil), @selector(toggleNumberedList:), @"8", nil);
 	add_separator(m);
-	add_item(m, @"Increase Quote Level", @selector(increaseQuoteLevel:), @"'", nil);
-	add_item(m, @"Decrease Quote Level", @selector(decreaseQuoteLevel:), @"\"", nil);
+	add_item(m, NSLocalizedString(@"Increase Quote Level", nil), @selector(increaseQuoteLevel:), @"'", nil);
+	add_item(m, NSLocalizedString(@"Decrease Quote Level", nil), @selector(decreaseQuoteLevel:), @"\"", nil);
 	add_separator(m);
-	add_item(m, @"Make Plain Text", @selector(togglePlainText:), @"T", nil);
+	add_item(m, NSLocalizedString(@"Make Plain Text", nil), @selector(togglePlainText:), @"T", nil);
 
-	m = add_submenu(main, @"Window");
-	add_item(m, @"Minimize", @selector(performMiniaturize:), @"m", nil);
-	add_item(m, @"Zoom", @selector(performZoom:), nil, nil);
+	m = add_submenu(main, NSLocalizedString(@"Window", nil));
+	add_item(m, NSLocalizedString(@"Minimize", nil), @selector(performMiniaturize:), @"m", nil);
+	add_item(m, NSLocalizedString(@"Zoom", nil), @selector(performZoom:), nil, nil);
 	add_separator(m);
-	add_item(m, @"Message Viewer", @selector(showViewer:), @"0", self);
-	add_item_mods(m, @"Activity", @selector(showActivity:), @"0", NSCommandKeyMask | NSAlternateKeyMask, self);
-	add_item(m, @"Connection Doctor", @selector(showConnectionDoctor:), nil, self);
-	add_item(m, @"Address Panel", @selector(showAddressPanel:), nil, self);
-	add_item(m, @"Previous Recipients", @selector(showPreviousRecipients:), nil, self);
+	add_item(m, NSLocalizedString(@"Message Viewer", nil), @selector(showViewer:), @"0", self);
+	add_item_mods(m, NSLocalizedString(@"Activity", nil), @selector(showActivity:), @"0", NSCommandKeyMask | NSAlternateKeyMask, self);
+	add_item(m, NSLocalizedString(@"Connection Doctor", nil), @selector(showConnectionDoctor:), nil, self);
+	add_item(m, NSLocalizedString(@"Address Panel", nil), @selector(showAddressPanel:), nil, self);
+	add_item(m, NSLocalizedString(@"Previous Recipients", nil), @selector(showPreviousRecipients:), nil, self);
 	add_separator(m);
-	add_item(m, @"Bring All to Front", @selector(arrangeInFront:), nil, NSApp);
+	add_item(m, NSLocalizedString(@"Bring All to Front", nil), @selector(arrangeInFront:), nil, NSApp);
 	[NSApp setWindowsMenu: m];
 
 	[NSApp setMainMenu: main];
@@ -898,7 +898,7 @@ add_separator(NSMenu *m)
 	NSLog(@"Mail: %lu account(s) in %@", (unsigned long)[accounts count], MailSupportDirectory());
 	sessions = [[NSMutableArray alloc] init];
 	if ([MailStore sharedStore] == nil) {
-		NSRunAlertPanel(@"Mail Cannot Start", @"The mail index in %@ could not be opened.", @"Quit", nil, nil, MailSupportDirectory());
+		NSRunAlertPanel(NSLocalizedString(@"Mail Cannot Start", nil), NSLocalizedString(@"The mail index in %@ could not be opened.", nil), NSLocalizedString(@"Quit", nil), nil, nil, MailSupportDirectory());
 		[NSApp terminate: nil];
 		return;
 	}
@@ -934,7 +934,7 @@ add_separator(NSMenu *m)
 {
 	if ([sessions count] == 0) {
 		if (err != NULL) {
-			*err = @"Mail has no account to send from yet.";
+			*err = NSLocalizedString(@"Mail has no account to send from yet.", nil);
 		}
 		[NSApp activateIgnoringOtherApps: YES];
 		[self addAccount: nil];
@@ -950,7 +950,7 @@ add_separator(NSMenu *m)
 	NSString *text = [pb stringForType: NSStringPboardType];
 	if ([text length] == 0) {
 		if (err != NULL) {
-			*err = @"There is no text to send.";
+			*err = NSLocalizedString(@"There is no text to send.", nil);
 		}
 		return;
 	}
@@ -962,7 +962,7 @@ add_separator(NSMenu *m)
 	NSArray *files = [pb propertyListForType: NSFilenamesPboardType];
 	if (![files isKindOfClass: [NSArray class]] || [files count] == 0) {
 		if (err != NULL) {
-			*err = @"There is no file to send.";
+			*err = NSLocalizedString(@"There is no file to send.", nil);
 		}
 		return;
 	}

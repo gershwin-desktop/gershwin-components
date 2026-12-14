@@ -1,0 +1,69 @@
+/* ./GlobalShortcutsController.m:192 */
+"Key Combination" = "Key Combination";
+
+/* ./GlobalShortcutsController.m:201 */
+"Action" = "Action";
+
+/* ./GlobalShortcutsController.m:339 */
+"No shortcuts yet. Click + to add one." = "No shortcuts yet. Click + to add one.";
+
+/* ./GlobalShortcutsController.m:360 */
+"Changes take effect immediately." = "Changes take effect immediately.";
+
+/* ./GlobalShortcutsController.m:765 */
+"Edit Shortcut" = "Edit Shortcut";
+
+/* ./GlobalShortcutsController.m:765 */
+"Add Shortcut" = "Add Shortcut";
+
+/* ./GlobalShortcutsController.m:778 */
+"Key Combination:" = "Key Combination:";
+
+/* ./GlobalShortcutsController.m:790, ./GlobalShortcutsController.m:877 */
+"Set" = "Set";
+
+/* ./GlobalShortcutsController.m:807 */
+"Command:" = "Command:";
+
+/* ./GlobalShortcutsController.m:830, ./GlobalShortcutsController.m:1087 */
+"Cancel" = "Cancel";
+
+/* ./GlobalShortcutsController.m:852 */
+"Press keys..." = "Press keys...";
+
+/* ./GlobalShortcutsController.m:1061, ./GlobalShortcutsController.m:1104 */
+"Invalid Input" = "Invalid Input";
+
+/* ./GlobalShortcutsController.m:1065 */
+"Please enter a key combination." = "Please enter a key combination.";
+
+/* ./GlobalShortcutsController.m:1071 */
+"Invalid Key Combination" = "Invalid Key Combination";
+
+/* ./GlobalShortcutsController.m:1075 */
+"Key combination format is invalid. Use format: modifier+modifier+key (e.g., ctrl+shift+t).\n\nSupported modifiers: ctrl, shift, alt, cmd, mod1-mod5\nSupported keys: a-z, 0-9, f1-f24, special keys, multimedia keys" = "Key combination format is invalid. Use format: modifier+modifier+key (e.g., ctrl+shift+t).\n\nSupported modifiers: ctrl, shift, alt, cmd, mod1-mod5\nSupported keys: a-z, 0-9, f1-f24, special keys, multimedia keys";
+
+/* ./GlobalShortcutsController.m:1085 */
+"Shortcut Already Exists" = "Shortcut Already Exists";
+
+/* ./GlobalShortcutsController.m:1086 */
+"Replace" = "Replace";
+
+/* ./GlobalShortcutsController.m:1089 */
+"The shortcut '%@' is already assigned to command:\n\n%@\n\nDo you want to replace it?" = "The shortcut '%@' is already assigned to command:\n\n%@\n\nDo you want to replace it?";
+
+/* ./GlobalShortcutsController.m:1108 */
+"Please enter a command." = "Please enter a command.";
+
+/* ./GSShortcutActions.m:14 */
+"Save Picture of Screen" = "Save Picture of Screen";
+
+/* ./GSShortcutActions.m:17 */
+"Save Picture of Selected Area" = "Save Picture of Selected Area";
+
+/* ./GSShortcutActions.m:20 */
+"Save Picture of Window" = "Save Picture of Window";
+
+/* ./GSShortcutActions.m:45 */
+"Open %@" = "Open %@";
+

@@ -28,8 +28,8 @@ static const CGFloat kSARowGap = 12.0;
          * in a second, differently styled label only said the same twice. */
         self.stepDescription = [NSString stringWithFormat:@"%@\n\n%@",
             NSLocalizedString(@"This assistant sets the language and the keyboard layout and creates "
-                              "the first account on this computer. You will use the account to log in "
-                              "and to administer the computer.", @""),
+                              @"the first account on this computer. You will use the account to log in "
+                              @"and to administer the computer.", @""),
             NSLocalizedString(@"Click Continue to begin.", @"")];
         [self setupView];
     }

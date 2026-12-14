@@ -88,7 +88,7 @@ static NSError *KCError(KCKeyringError code, NSString *message)
     {
       if (error != NULL)
         *error = KCError(KCKeyringErrorCorruptFile,
-          [NSString stringWithFormat: @"Keyring \"%@\" is not readable.", name]);
+          [NSString stringWithFormat: NSLocalizedString(@"Keyring \"%@\" is not readable.", nil), name]);
       return nil;
     }
   if (![[plist objectForKey: @"Format"] isEqual: KCFileFormat]
@@ -99,7 +99,7 @@ static NSError *KCError(KCKeyringError code, NSString *message)
       if (error != NULL)
         *error = KCError(KCKeyringErrorUnsupportedFormat,
           [NSString stringWithFormat:
-            @"Keyring \"%@\" has a format this version cannot read.", name]);
+            NSLocalizedString(@"Keyring \"%@\" has a format this version cannot read.", nil), name]);
       return nil;
     }
   if (![[plist objectForKey: @"Salt"] isKindOfClass: [NSData class]]
@@ -114,7 +114,7 @@ static NSError *KCError(KCKeyringError code, NSString *message)
     {
       if (error != NULL)
         *error = KCError(KCKeyringErrorCorruptFile,
-          [NSString stringWithFormat: @"Keyring \"%@\" is incomplete.", name]);
+          [NSString stringWithFormat: NSLocalizedString(@"Keyring \"%@\" is incomplete.", nil), name]);
       return nil;
     }
 
@@ -185,7 +185,7 @@ static NSError *KCError(KCKeyringError code, NSString *message)
     {
       if (error != NULL)
         *error = KCError(KCKeyringErrorWrongPassword,
-          @"The password is not correct, or the keyring file was modified.");
+          NSLocalizedString(@"The password is not correct, or the keyring file was modified.", nil));
       return NO;
     }
   @try
@@ -200,7 +200,7 @@ static NSError *KCError(KCKeyringError code, NSString *message)
     {
       if (error != NULL)
         *error = KCError(KCKeyringErrorCorruptFile,
-          @"The keyring decrypted but its contents are damaged.");
+          NSLocalizedString(@"The keyring decrypted but its contents are damaged.", nil));
       return NO;
     }
   _items = [items mutableCopy];

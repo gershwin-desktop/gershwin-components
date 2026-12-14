@@ -46,7 +46,7 @@ SCBuilderError(NSString *message)
       if (error)
         {
           *error = SCBuilderError([NSString stringWithFormat:
-            @"The scanner delivers %d bits per sample, which is not supported.",
+            NSLocalizedString(@"The scanner delivers %d bits per sample, which is not supported.", nil),
             params->depth]);
         }
       return NO;
@@ -55,7 +55,7 @@ SCBuilderError(NSString *message)
     {
       if (error)
         {
-          *error = SCBuilderError(@"The scanner reported an empty image.");
+          *error = SCBuilderError(NSLocalizedString(@"The scanner reported an empty image.", nil));
         }
       return NO;
     }
@@ -82,7 +82,7 @@ SCBuilderError(NSString *message)
       default:
         if (error)
           {
-            *error = SCBuilderError(@"The scanner delivers an unknown frame format.");
+            *error = SCBuilderError(NSLocalizedString(@"The scanner delivers an unknown frame format.", nil));
           }
         return NO;
     }
@@ -162,7 +162,7 @@ SCSample(const uint8_t *row, NSUInteger s, int depth)
     {
       if (error)
         {
-          *error = SCBuilderError(@"The scan ended before the image was complete.");
+          *error = SCBuilderError(NSLocalizedString(@"The scan ended before the image was complete.", nil));
         }
       return nil;
     }
@@ -173,7 +173,7 @@ SCSample(const uint8_t *row, NSUInteger s, int depth)
         {
           if (error)
             {
-              *error = SCBuilderError(@"The scanner did not deliver all three color passes.");
+              *error = SCBuilderError(NSLocalizedString(@"The scanner did not deliver all three color passes.", nil));
             }
           return nil;
         }
@@ -195,7 +195,7 @@ SCSample(const uint8_t *row, NSUInteger s, int depth)
     {
       if (error)
         {
-          *error = SCBuilderError(@"The scanner delivered no image data.");
+          *error = SCBuilderError(NSLocalizedString(@"The scanner delivered no image data.", nil));
         }
       return nil;
     }

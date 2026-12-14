@@ -1,0 +1,144 @@
+/* ./ConsoleController.m:240 */
+"About Console" = "\U30B3\U30F3\U30BD\U30FC\U30EB\U306B\U3064\U3044\U3066";
+
+/* ./ConsoleController.m:242 */
+"Hide Console" = "\U30B3\U30F3\U30BD\U30FC\U30EB\U3092\U96A0\U3059";
+
+/* ./ConsoleController.m:243 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./ConsoleController.m:244 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./ConsoleController.m:246 */
+"Quit Console" = "\U30B3\U30F3\U30BD\U30FC\U30EB\U3092\U7D42\U4E86";
+
+/* ./ConsoleController.m:248 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./ConsoleController.m:249 */
+"New System Log Query..." = "\U65B0\U898F\U30B7\U30B9\U30C6\U30E0\U30ED\U30B0\U691C\U7D22...";
+
+/* ./ConsoleController.m:251 */
+"Delete Log Query" = "\U30ED\U30B0\U30AF\U30A8\U30EA\U30FC\U3092\U524A\U9664";
+
+/* ./ConsoleController.m:254 */
+"Save a Copy As..." = "\U30B3\U30D4\U30FC\U3092\U5225\U540D\U3067\U4FDD\U5B58...";
+
+/* ./ConsoleController.m:259 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./ConsoleController.m:260 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./ConsoleController.m:261 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./ConsoleController.m:262 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./ConsoleController.m:263 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./ConsoleController.m:265 */
+"Clear Log Entries" = "\U30ED\U30B0\U306E\U9805\U76EE\U3092\U6D88\U53BB";
+
+/* ./ConsoleController.m:268 */
+"View" = "\U8868\U793A";
+
+/* ./ConsoleController.m:269, ./ConsoleController.m:285 */
+"Hide Log List" = "\U30ED\U30B0\U30EA\U30B9\U30C8\U3092\U96A0\U3059";
+
+/* ./ConsoleController.m:272 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./ConsoleController.m:273 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./ConsoleController.m:274 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./ConsoleController.m:275 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./ConsoleController.m:285 */
+"Show Log List" = "\U30ED\U30B0\U30EA\U30B9\U30C8\U3092\U8868\U793A";
+
+/* ./ConsoleController.m:324 */
+"Console" = "\U30B3\U30F3\U30BD\U30FC\U30EB";
+
+/* ./ConsoleController.m:396 */
+"Search" = "\U691C\U7D22";
+
+/* ./ConsoleController.m:415 */
+"Time" = "\U6642\U523B";
+
+/* ./ConsoleController.m:416 */
+"Process" = "\U30D7\U30ED\U30BB\U30B9";
+
+/* ./ConsoleController.m:417 */
+"Level" = "\U30EC\U30D9\U30EB";
+
+/* ./ConsoleController.m:418 */
+"Message" = "\U30E1\U30C3\U30BB\U30FC\U30B8";
+
+/* ./ConsoleController.m:448 */
+"Select a message to see all of it here." = "\U30E1\U30C3\U30BB\U30FC\U30B8\U3092\U9078\U629E\U3059\U308B\U3068\U3001\U3053\U3053\U306B\U5168\U6587\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./ConsoleController.m:683, ./ConsoleController.m:1323 */
+"All Messages" = "\U3059\U3079\U3066\U306E\U30E1\U30C3\U30BB\U30FC\U30B8";
+
+/* ./ConsoleController.m:688 */
+"Errors & Warnings" = "\U30A8\U30E9\U30FC\U3068\U8B66\U544A";
+
+/* ./ConsoleController.m:700 */
+"System Events" = "\U30B7\U30B9\U30C6\U30E0\U30A4\U30D9\U30F3\U30C8";
+
+/* ./ConsoleController.m:1228 */
+"Clear All Logs" = "\U3059\U3079\U3066\U306E\U30ED\U30B0\U3092\U6D88\U53BB";
+
+/* ./ConsoleController.m:1229 */
+"Clear" = "\U6D88\U53BB";
+
+/* ./ConsoleController.m:1230, ./ConsoleController.m:1350 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./ConsoleController.m:1232 */
+"This will clear all log entries from memory. This action cannot be undone." = "\U30E1\U30E2\U30EA\U4E0A\U306E\U3059\U3079\U3066\U306E\U30ED\U30B0\U306E\U9805\U76EE\U3092\U6D88\U53BB\U3057\U307E\U3059\U3002\U3053\U306E\U64CD\U4F5C\U306F\U53D6\U308A\U6D88\U305B\U307E\U305B\U3093\U3002";
+
+/* ./ConsoleController.m:1297 */
+"New System Log Query" = "\U65B0\U898F\U30B7\U30B9\U30C6\U30E0\U30ED\U30B0\U691C\U7D22";
+
+/* ./ConsoleController.m:1306 */
+"Query name:" = "\U30AF\U30A8\U30EA\U30FC\U540D:";
+
+/* ./ConsoleController.m:1310 */
+"Process contains:" = "\U30D7\U30ED\U30BB\U30B9\U540D\U306B\U542B\U3080\U6587\U5B57:";
+
+/* ./ConsoleController.m:1314 */
+"Message contains:" = "\U30E1\U30C3\U30BB\U30FC\U30B8\U306B\U542B\U3080\U6587\U5B57:";
+
+/* ./ConsoleController.m:1318 */
+"Show:" = "\U8868\U793A:";
+
+/* ./ConsoleController.m:1323 */
+"Errors and Worse" = "\U30A8\U30E9\U30FC\U4EE5\U4E0A";
+
+/* ./ConsoleController.m:1323 */
+"Warnings and Worse" = "\U8B66\U544A\U4EE5\U4E0A";
+
+/* ./ConsoleController.m:1323 */
+"Notices and Worse" = "\U901A\U77E5\U4EE5\U4E0A";
+
+/* ./ConsoleController.m:1340 */
+"Create" = "\U4F5C\U6210";
+
+/* ./ConsoleController.m:1430 */
+"Search Results" = "\U691C\U7D22\U7D50\U679C";
+
+
+/* Looked up through a variable, kept from the earlier table */
+"System Log Queries" = "\U30B7\U30B9\U30C6\U30E0\U30ED\U30B0\U691C\U7D22";
+"Log Files" = "\U30ED\U30B0\U30D5\U30A1\U30A4\U30EB";
+"User Logs" = "\U30E6\U30FC\U30B6\U30ED\U30B0";
+"Name of the new query:" = "\U65B0\U3057\U3044\U691C\U7D22\U6761\U4EF6\U306E\U540D\U524D:";

@@ -42,25 +42,25 @@
 - (void)configureOutlineView:(NSOutlineView *)outlineView
 {
     NSTableColumn *symbol = [self columnWithIdentifier:@"symbol"
-                                                 title:@"Function"
+                                                 title:NSLocalizedString(@"Function", nil)
                                                  width:420
                                                aligned:NSLeftTextAlignment];
     [outlineView addTableColumn:symbol];
     [outlineView setOutlineTableColumn:symbol];
     [outlineView addTableColumn:[self columnWithIdentifier:@"total"
-                                                     title:@"Inclusive"
+                                                     title:NSLocalizedString(@"Inclusive", nil)
                                                      width:90
                                                    aligned:NSRightTextAlignment]];
     [outlineView addTableColumn:[self columnWithIdentifier:@"totalPercent"
-                                                     title:@"Share"
+                                                     title:NSLocalizedString(@"Share", nil)
                                                      width:70
                                                    aligned:NSRightTextAlignment]];
     [outlineView addTableColumn:[self columnWithIdentifier:@"self"
-                                                     title:@"Self"
+                                                     title:NSLocalizedString(@"Self", nil)
                                                      width:90
                                                    aligned:NSRightTextAlignment]];
     [outlineView addTableColumn:[self columnWithIdentifier:@"module"
-                                                     title:@"Binary"
+                                                     title:NSLocalizedString(@"Binary", nil)
                                                      width:200
                                                    aligned:NSLeftTextAlignment]];
 

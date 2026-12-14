@@ -212,7 +212,7 @@ static id valueAt(sqlite3_stmt *s, int i)
     char *message = NULL;
     if (sqlite3_exec(_db, [sql UTF8String], NULL, NULL, &message) != SQLITE_OK) {
         if (error) {
-            *error = databaseError([NSString stringWithFormat:@"The library could not be written: %s",
+            *error = databaseError([NSString stringWithFormat:NSLocalizedString(@"The library could not be written: %s", nil),
                                                               message ? message : "unknown error"]);
         }
         sqlite3_free(message);
@@ -232,7 +232,7 @@ static id valueAt(sqlite3_stmt *s, int i)
     }
     if (sqlite3_prepare_v2(_db, [sql UTF8String], -1, &s, NULL) != SQLITE_OK) {
         if (error) {
-            *error = [self lastError:@"The library could not be read"];
+            *error = [self lastError:NSLocalizedString(@"The library could not be read", nil)];
         }
         return NULL;
     }
@@ -247,7 +247,7 @@ static id valueAt(sqlite3_stmt *s, int i)
     sqlite3_reset(s);
     if (rc != SQLITE_DONE && rc != SQLITE_ROW) {
         if (error) {
-            *error = [self lastError:@"The library could not be written"];
+            *error = [self lastError:NSLocalizedString(@"The library could not be written", nil)];
         }
         return NO;
     }
@@ -317,7 +317,7 @@ static id valueAt(sqlite3_stmt *s, int i)
     if (sqlite3_open_v2([path fileSystemRepresentation], &_db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE,
                         NULL) != SQLITE_OK) {
         if (error) {
-            *error = [self lastError:[NSString stringWithFormat:@"The library at %@ could not be opened", path]];
+            *error = [self lastError:[NSString stringWithFormat:NSLocalizedString(@"The library at %@ could not be opened", nil), path]];
         }
         [self close];
         return NO;
@@ -328,7 +328,7 @@ static id valueAt(sqlite3_stmt *s, int i)
     int version = [self userVersion];
     if (version > PLDatabaseVersion) {
         if (error) {
-            *error = databaseError(@"The library was made by a newer version of PictureLibrary.");
+            *error = databaseError(NSLocalizedString(@"The library was made by a newer version of PictureLibrary.", nil));
         }
         [self close];
         return NO;
@@ -750,7 +750,7 @@ static id valueAt(sqlite3_stmt *s, int i)
     }
     if (_db == NULL) {
         if (error) {
-            *error = databaseError(@"The library is closed.");
+            *error = databaseError(NSLocalizedString(@"The library is closed.", nil));
         }
         return NO;
     }

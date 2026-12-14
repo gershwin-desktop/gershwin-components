@@ -1,0 +1,135 @@
+/* ./SoundPane.m:33 */
+"No audio system found - requires ALSA or OSS" = "No audio system found - requires ALSA or OSS";
+
+/* ./SoundController.m:163 */
+"Output" = "Output";
+
+/* ./SoundController.m:170 */
+"Input" = "Input";
+
+/* ./SoundController.m:177 */
+"Sound Effects" = "Sound Effects";
+
+/* ./SoundController.m:220 */
+"Select an alert sound:" = "Select an alert sound:";
+
+/* ./SoundController.m:273 */
+"Alert volume:" = "Alert volume:";
+
+/* ./SoundController.m:307, ./SoundController.m:532 */
+"Output volume:" = "Output volume:";
+
+/* ./SoundController.m:334, ./SoundController.m:558, ./SoundController.m:973 */
+"Mute" = "Mute";
+
+/* ./SoundController.m:349 */
+"Play user interface sound effects" = "Play user interface sound effects";
+
+/* ./SoundController.m:361 */
+"Play feedback when volume is changed" = "Play feedback when volume is changed";
+
+/* ./SoundController.m:381 */
+"Select a device for sound output:" = "Select a device for sound output:";
+
+/* ./SoundController.m:417, ./SoundController.m:895 */
+"Name" = "Name";
+
+/* ./SoundController.m:425, ./SoundController.m:903 */
+"Type" = "Type";
+
+/* ./SoundController.m:436 */
+"No output devices found.\nPlease check your audio hardware." = "No output devices found.\nPlease check your audio hardware.";
+
+/* ./SoundController.m:464, ./SoundController.m:932 */
+"Settings for the selected device:" = "Settings for the selected device:";
+
+/* ./SoundController.m:479 */
+"Balance:" = "Balance:";
+
+/* ./SoundController.m:617 */
+"Use JACK" = "Use JACK";
+
+/* ./SoundController.m:619 */
+"JACK is a professional audio server for music production. It lets applications exchange sound with very little delay, at the price of more work for the computer." = "JACK is a professional audio server for music production. It lets applications exchange sound with very little delay, at the price of more work for the computer.";
+
+/* ./SoundController.m:630 */
+"Buffer size:" = "Buffer size:";
+
+/* ./SoundController.m:636 */
+"Sample rate:" = "Sample rate:";
+
+/* ./SoundController.m:741 */
+"The buffer size of the JACK server that is already running is changed live." = "The buffer size of the JACK server that is already running is changed live.";
+
+/* ./SoundController.m:818 */
+"The JACK setting could not be saved" = "The JACK setting could not be saved";
+
+/* ./SoundController.m:859 */
+"Select a device for sound input:" = "Select a device for sound input:";
+
+/* ./SoundController.m:914 */
+"No input devices found.\nPlease check your audio hardware." = "No input devices found.\nPlease check your audio hardware.";
+
+/* ./SoundController.m:947 */
+"Input volume:" = "Input volume:";
+
+/* ./SoundController.m:984 */
+"Input level:" = "Input level:";
+
+/* ./SoundController.m:1013 */
+"Sound is not available.\n\nNo sound hardware was found, or its driver is not loaded." = "Sound is not available.\n\nNo sound hardware was found, or its driver is not loaded.";
+
+/* ./SoundController.m:1501, ./SoundController.m:1516 */
+"Device Error" = "Device Error";
+
+/* ./SoundController.m:1502 */
+"Could not select the output device. Please check your audio hardware and configuration." = "Could not select the output device. Please check your audio hardware and configuration.";
+
+/* ./SoundController.m:1517 */
+"Could not select the input device. Please check your audio input hardware and configuration." = "Could not select the input device. Please check your audio input hardware and configuration.";
+
+/* ./SoundController.m:1553, ./SoundController.m:1653 */
+"Sound Error" = "Sound Error";
+
+/* ./SoundController.m:1554 */
+"Could not play the selected alert sound. Please check your audio hardware and settings." = "Could not play the selected alert sound. Please check your audio hardware and settings.";
+
+/* ./SoundController.m:1593, ./SoundController.m:1781, ./SoundController.m:1883 */
+"Volume Error" = "Volume Error";
+
+/* ./SoundController.m:1594 */
+"Could not change the alert volume. Please try again." = "Could not change the alert volume. Please try again.";
+
+/* ./SoundController.m:1612, ./SoundController.m:1630 */
+"Settings Error" = "Settings Error";
+
+/* ./SoundController.m:1613 */
+"Could not change the user interface sound effects setting." = "Could not change the user interface sound effects setting.";
+
+/* ./SoundController.m:1631 */
+"Could not change the volume feedback setting." = "Could not change the volume feedback setting.";
+
+/* ./SoundController.m:1654 */
+"Could not play the alert sound. Please check your audio hardware and settings." = "Could not play the alert sound. Please check your audio hardware and settings.";
+
+/* ./SoundController.m:1782 */
+"Could not change the output volume. Please check your audio hardware and configuration." = "Could not change the output volume. Please check your audio hardware and configuration.";
+
+/* ./SoundController.m:1820, ./SoundController.m:1904 */
+"Mute Error" = "Mute Error";
+
+/* ./SoundController.m:1821 */
+"Could not change the mute setting. Please check your audio hardware and configuration." = "Could not change the mute setting. Please check your audio hardware and configuration.";
+
+/* ./SoundController.m:1840 */
+"Balance Error" = "Balance Error";
+
+/* ./SoundController.m:1841 */
+"Could not change the audio balance. This feature may not be supported by your current audio device." = "Could not change the audio balance. This feature may not be supported by your current audio device.";
+
+/* ./SoundController.m:1884 */
+"Could not change the input volume. Please check your audio input device and configuration." = "Could not change the input volume. Please check your audio input device and configuration.";
+
+/* ./SoundController.m:1905 */
+"Could not change the input mute setting. Please check your audio input device and configuration." = "Could not change the input mute setting. Please check your audio input device and configuration.";
+

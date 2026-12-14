@@ -208,7 +208,7 @@ void SLUndoRegisterPlaylistDeletion(SLLibrary *library, SLPlaylist *playlist)
     NSUndoManager *um = SLUndoManager();
     [[um prepareWithInvocationTarget:[SLUndoActions shared]]
         reinsertPlaylist:@{@"library": library, @"playlist": playlist, @"index": @(index)}];
-    [um setActionName:@"Delete Playlist"];
+    [um setActionName:NSLocalizedString(@"Delete Playlist", nil)];
 }
 
 void SLUndoRegisterPlaylistMoves(SLLibrary *library, NSArray *playlists)
@@ -220,7 +220,7 @@ void SLUndoRegisterPlaylistMoves(SLLibrary *library, NSArray *playlists)
     NSUndoManager *um = SLUndoManager();
     [[um prepareWithInvocationTarget:[SLUndoActions shared]]
         restoreFolders:@{@"library": library, @"places": places}];
-    [um setActionName:@"Move Playlist"];
+    [um setActionName:NSLocalizedString(@"Move Playlist", nil)];
 }
 
 void SLUndoRegisterPlaylistCreation(SLLibrary *library, SLPlaylist *playlist, NSString *actionName)

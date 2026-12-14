@@ -155,21 +155,21 @@ static NSString *remux(NSString *path, NSString *temp, NSDictionary *changes, co
     do {
         if (avformat_open_input(&in, [path fileSystemRepresentation], NULL, NULL) < 0
             || avformat_find_stream_info(in, NULL) < 0) {
-            failure = @"The file cannot be read.";
+            failure = NSLocalizedString(@"The file cannot be read.", nil);
             break;
         }
         if (in->nb_chapters > 0) {
-            failure = @"Tags in files with chapters are not written.";
+            failure = NSLocalizedString(@"Tags in files with chapters are not written.", nil);
             break;
         }
         BOOL ogg = strcmp(muxer, "ogg") == 0 || strcmp(muxer, "opus") == 0;
         int audio = av_find_best_stream(in, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
         if (audio < 0) {
-            failure = @"The file holds no sound.";
+            failure = NSLocalizedString(@"The file holds no sound.", nil);
             break;
         }
         if (avformat_alloc_output_context2(&out, NULL, muxer, [temp fileSystemRepresentation]) < 0 || out == NULL) {
-            failure = @"The file's kind cannot be written.";
+            failure = NSLocalizedString(@"The file's kind cannot be written.", nil);
             break;
         }
         map = calloc(in->nb_streams, sizeof(int));
@@ -179,19 +179,19 @@ static NSString *remux(NSString *path, NSString *temp, NSDictionary *changes, co
             // into picture streams it cannot write back: such a file is
             // left alone rather than losing its picture
             if (ogg && (int)i != audio) {
-                failure = @"Tags in Ogg files with pictures are not written.";
+                failure = NSLocalizedString(@"Tags in Ogg files with pictures are not written.", nil);
                 break;
             }
             // Anything else beside the sound and its pictures (a second
             // sound, a chapter or time code track) might not survive
             // the copy, so the file is left alone
             if ((int)i != audio && !(ist->disposition & AV_DISPOSITION_ATTACHED_PIC)) {
-                failure = @"The file holds more than one song's sound and pictures.";
+                failure = NSLocalizedString(@"The file holds more than one song's sound and pictures.", nil);
                 break;
             }
             AVStream *ost = avformat_new_stream(out, NULL);
             if (ost == NULL || avcodec_parameters_copy(ost->codecpar, ist->codecpar) < 0) {
-                failure = @"The file cannot be copied.";
+                failure = NSLocalizedString(@"The file cannot be copied.", nil);
                 break;
             }
             ost->codecpar->codec_tag = 0;
@@ -217,11 +217,11 @@ static NSString *remux(NSString *path, NSString *temp, NSDictionary *changes, co
             av_dict_set(target, [key UTF8String], [merged[key] UTF8String], 0);
         }
         if (avio_open(&out->pb, [temp fileSystemRepresentation], AVIO_FLAG_WRITE) < 0) {
-            failure = @"The folder cannot be written to.";
+            failure = NSLocalizedString(@"The folder cannot be written to.", nil);
             break;
         }
         if (avformat_write_header(out, NULL) < 0) {
-            failure = @"The file's kind cannot be written.";
+            failure = NSLocalizedString(@"The file's kind cannot be written.", nil);
             break;
         }
         int ret = 0;
@@ -232,7 +232,7 @@ static NSString *remux(NSString *path, NSString *temp, NSDictionary *changes, co
             pkt->stream_index = ost->index;
             pkt->pos = -1;
             if (av_interleaved_write_frame(out, pkt) < 0) {
-                failure = @"The copy could not be written.";
+                failure = NSLocalizedString(@"The copy could not be written.", nil);
                 break;
             }
         }
@@ -240,7 +240,7 @@ static NSString *remux(NSString *path, NSString *temp, NSDictionary *changes, co
             break;
         }
         if (av_write_trailer(out) < 0) {
-            failure = @"The copy could not be finished.";
+            failure = NSLocalizedString(@"The copy could not be finished.", nil);
         }
     } while (0);
     av_packet_free(&pkt);
@@ -258,7 +258,7 @@ static NSString *remux(NSString *path, NSString *temp, NSDictionary *changes, co
     const char *muxer = muxerFor(path);
     if (muxer == NULL) {
         if (error) {
-            *error = writeError(@"Tags are not written into files of this kind.");
+            *error = writeError(NSLocalizedString(@"Tags are not written into files of this kind.", nil));
         }
         return NO;
     }
@@ -274,7 +274,7 @@ static NSString *remux(NSString *path, NSString *temp, NSDictionary *changes, co
         SLMediaFingerprint *after = fingerprintOf(temp);
         if (before == nil || after == nil || before.packets != after.packets
             || ![before.digest isEqual:after.digest] || ![before.pictures isEqual:after.pictures]) {
-            failure = @"The copy did not hold the same sound, so the file was left alone.";
+            failure = NSLocalizedString(@"The copy did not hold the same sound, so the file was left alone.", nil);
         }
     }
     if (failure == nil) {
@@ -284,7 +284,7 @@ static NSString *remux(NSString *path, NSString *temp, NSDictionary *changes, co
             chmod([temp fileSystemRepresentation], st.st_mode & 07777);
         }
         if (rename([temp fileSystemRepresentation], [path fileSystemRepresentation]) != 0) {
-            failure = @"The file could not be replaced.";
+            failure = NSLocalizedString(@"The file could not be replaced.", nil);
         }
     }
     if (failure) {

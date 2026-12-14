@@ -20,4 +20,7 @@ CrashReporter_RESOURCE_FILES = CrashReporter.png
 ADDITIONAL_OBJCFLAGS += -fobjc-arc $(shell gnustep-config --objc-flags) -I$(CURDIR)/../Library
 ADDITIONAL_CFLAGS += -I$(CURDIR)/../Library
 
+CrashReporter_LANGUAGES = English Japanese
+CrashReporter_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make

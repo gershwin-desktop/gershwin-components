@@ -166,12 +166,12 @@ static const float kStatusWorkingPercent = 1.0;
      * is not called idle right next to it. */
     float shown = roundf(_cpu * 10.0f) / 10.0f;
     if (shown >= kStatusBusyPercent) {
-        return @"Busy";
+        return NSLocalizedString(@"Busy", nil);
     }
     if (shown >= kStatusWorkingPercent || state == 'R') {
-        return @"Working";
+        return NSLocalizedString(@"Working", nil);
     }
-    return @"Idle";
+    return NSLocalizedString(@"Idle", nil);
 }
 
 - (NSInteger)healthLevel

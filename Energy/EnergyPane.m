@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "EnergyPane.h"
 #import "EnergyController.h"
 #import "EnergyBackend.h"
@@ -15,7 +16,7 @@
 }
 
 + (NSString *)compatibilityReason {
-  return @"xset not found - power management requires X11";
+  return PPLocalizedString(@"xset not found - power management requires X11");
 }
 
 - (id)initWithBundle:(NSBundle *)bundle

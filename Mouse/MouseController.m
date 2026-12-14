@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "MouseController.h"
 #import "MouseBackend.h"
 #import "MousePreferences.h"
@@ -133,16 +134,16 @@ static NSInteger DoubleClickTimeForSliderValue(double value)
     [doubleClickRow setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [mainView addSubview:doubleClickRow];
     MousePaneRow row = { 0, MousePaneCaptionHeight, contentW, 136, 0, MousePaneRowStretches };
-    doubleClickSlider = MousePaneAddSliderRow(doubleClickRow, @"Double-Click Speed:", row,
+    doubleClickSlider = MousePaneAddSliderRow(doubleClickRow, PPLocalizedString(@"Double-Click Speed:"), row,
                                               NULL, self, @selector(doubleClickChanged:));
     [doubleClickSlider setMinValue:kDoubleClickFastest];
     [doubleClickSlider setMaxValue:kDoubleClickSlowest];
-    MousePaneAddSliderCaptions(doubleClickRow, doubleClickSlider, @"Slow", @"Fast");
+    MousePaneAddSliderCaptions(doubleClickRow, doubleClickSlider, PPLocalizedString(@"Slow"), PPLocalizedString(@"Fast"));
 
     CGFloat boxBottom = rowY + doubleClickH + METRICS_SPACE_12;
     CGFloat boxH = winH - METRICS_CONTENT_TOP_MARGIN - boxBottom;
     devicesBox = [[[NSBox alloc] initWithFrame:NSMakeRect(side, boxBottom, contentW, boxH)] autorelease];
-    [devicesBox setTitle:@"Pointing Devices"];
+    [devicesBox setTitle:PPLocalizedString(@"Pointing Devices")];
     [devicesBox setBoxType:NSBoxPrimary];
     [devicesBox setTitlePosition:NSAtTop];
     [devicesBox setBorderType:NSBezelBorder];
@@ -155,7 +156,7 @@ static NSInteger DoubleClickTimeForSliderValue(double value)
     [devicesTabView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     [devicesBox addSubview:devicesTabView];
 
-    noDeviceLabel = MousePaneLabel(@"No mouse, trackpad or TrackPoint found.",
+    noDeviceLabel = MousePaneLabel(PPLocalizedString(@"No mouse, trackpad or TrackPoint found."),
                                    NSMakeRect(8, (boxH - kBoxTitleInset) / 2 - 10, contentW - 16, 20),
                                    NSTextAlignmentCenter);
     [noDeviceLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin | NSViewMaxYMargin];
@@ -207,11 +208,11 @@ static NSInteger DoubleClickTimeForSliderValue(double value)
         backend = [[MouseBackend alloc] init];
     }
     if (![backend xinputPath]) {
-        [self updateStatus:@"The xinput tool is not installed, so mouse settings are not available."];
+        [self updateStatus:PPLocalizedString(@"The xinput tool is not installed, so mouse settings are not available.")];
         return;
     }
     refreshing = YES;
-    [self updateStatus:@"Looking for pointing devices..."];
+    [self updateStatus:PPLocalizedString(@"Looking for pointing devices...")];
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
         NSArray *devices = [[backend scanDevices] retain];
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -250,14 +251,14 @@ static NSInteger DoubleClickTimeForSliderValue(double value)
         [devicesBox setTitle:[[present firstObject] title]];
     } else {
         [devicesTabView setTabViewType:NSTopTabsBezelBorder];
-        [devicesBox setTitle:@"Pointing Devices"];
+        [devicesBox setTitle:PPLocalizedString(@"Pointing Devices")];
     }
     [devicesTabView setHidden:([present count] == 0)];
     [noDeviceLabel setHidden:([present count] > 0)];
     [devicesBox setNeedsDisplay:YES];
 
     [self updateStatus:([summary count] ? [summary componentsJoinedByString:@" | "]
-                                         : @"No libinput pointing device found.")];
+                                         : PPLocalizedString(@"No libinput pointing device found."))];
 }
 
 - (void)pointerSection:(PointerSection *)section reportFailure:(NSString *)message

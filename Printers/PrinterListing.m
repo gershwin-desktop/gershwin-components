@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "PrinterListing.h"
 
 @implementation PrinterListing
@@ -45,9 +46,9 @@
         return @"";
     }
     if (count == 1) {
-        return @"1 printer";
+        return PPLocalizedString(@"1 printer");
     }
-    return [NSString stringWithFormat:@"%lu printers", (unsigned long)count];
+    return [NSString stringWithFormat:PPLocalizedString(@"%lu printers"), (unsigned long)count];
 }
 
 @end

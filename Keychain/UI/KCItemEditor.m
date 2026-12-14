@@ -40,15 +40,15 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
   if ((self = [super initWithWindow: panel]) == nil)
     return nil;
   _controller = controller;
-  [panel setTitle: @"New Password Item"];
+  [panel setTitle: NSLocalizedString(@"New Password Item", nil)];
 
   _nameField = KCMakeField(NO);
   _serviceField = KCMakeField(NO);
   _accountField = KCMakeField(NO);
   _passwordField = KCMakeField(YES);
   y = KCLayoutFormRows(content, [NSArray arrayWithObjects:
-    @"Name:", _nameField, @"Service:", _serviceField,
-    @"Account:", _accountField, @"Password:", _passwordField, nil],
+    NSLocalizedString(@"Name:", nil), _nameField, NSLocalizedString(@"Service:", nil), _serviceField,
+    NSLocalizedString(@"Account:", nil), _accountField, NSLocalizedString(@"Password:", nil), _passwordField, nil],
     height - METRICS_CONTENT_TOP_MARGIN, width);
 
   _errorLabel = KCMakeLabel(@"");
@@ -59,8 +59,8 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
   [_errorLabel setHidden: YES];
   [content addSubview: _errorLabel];
 
-  add = KCMakeButton(@"Add", self, @selector(add:));
-  cancel = KCMakeButton(@"Cancel", self, @selector(cancel:));
+  add = KCMakeButton(NSLocalizedString(@"Add", nil), self, @selector(add:));
+  cancel = KCMakeButton(NSLocalizedString(@"Cancel", nil), self, @selector(cancel:));
   [add setKeyEquivalent: @"\r"];
   [cancel setKeyEquivalent: @"\e"];
   KCLayoutButtonRow([NSArray arrayWithObjects: add, cancel, nil],
@@ -97,12 +97,12 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
 
   if ([_collection isLocked])
     {
-      KCSetFormError(_errorLabel, @"The keychain was locked meanwhile.");
+      KCSetFormError(_errorLabel, NSLocalizedString(@"The keychain was locked meanwhile.", nil));
       return;
     }
   if ([service length] == 0 || [[_passwordField stringValue] length] == 0)
     {
-      KCSetFormError(_errorLabel, @"Enter at least a service and a password.");
+      KCSetFormError(_errorLabel, NSLocalizedString(@"Enter at least a service and a password.", nil));
       [[self window] makeFirstResponder:
         [service length] == 0 ? _serviceField : _passwordField];
       return;

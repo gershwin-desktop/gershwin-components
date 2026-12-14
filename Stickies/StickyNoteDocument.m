@@ -30,7 +30,7 @@
         self.text = aText ? aText : @"";
         self.color = aColor ? aColor : [StickyNoteColors colorWithName:@"yellow"];
         self.frame = aFrame;
-        self.font = aFont ? aFont : [NSFont fontWithName:@"Helvetica" size:14.0];
+        self.font = aFont ? aFont : [NSFont userFontOfSize:14.0];
         self.floatOnTop = aFloatOnTop;
         self.translucent = aTranslucent;
         self.collapsed = aCollapsed;
@@ -111,7 +111,7 @@
             self.font = [NSFont fontWithName:fontName size:[fontSize floatValue]];
         }
         if (!font) {
-            self.font = [NSFont fontWithName:@"Helvetica" size:14.0];
+            self.font = [NSFont userFontOfSize:14.0];
         }
         frame.origin.x = [[dict objectForKey:@"frameX"] floatValue];
         frame.origin.y = [[dict objectForKey:@"frameY"] floatValue];

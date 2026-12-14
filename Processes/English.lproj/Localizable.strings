@@ -1,0 +1,234 @@
+/* ./ProcessInfo.m:169 */
+"Busy" = "Busy";
+
+/* ./ProcessInfo.m:172 */
+"Working" = "Working";
+
+/* ./ProcessInfo.m:174, ./ProcessHealth.m:82 */
+"Idle" = "Idle";
+
+/* ./ProcessesController.m:302 */
+" (cut short)" = " (cut short)";
+
+/* ./ProcessesController.m:427 */
+"%lu of %lu processes shown" = "%lu of %lu processes shown";
+
+/* ./ProcessesController.m:431 */
+"%lu processes" = "%lu processes";
+
+/* ./ProcessesController.m:434 */
+", no problems" = ", no problems";
+
+/* ./ProcessesController.m:438 */
+"%lu with problems" = "%lu with problems";
+
+/* ./ProcessesController.m:444 */
+"%lu to watch" = "%lu to watch";
+
+/* ./ProcessesController.m:562 */
+"Force \"%@\" to quit?" = "Force \"%@\" to quit?";
+
+/* ./ProcessesController.m:563 */
+"It stops at once, without saving. Anything not yet saved in it is lost, and applications that rely on it may stop working properly." = "It stops at once, without saving. Anything not yet saved in it is lost, and applications that rely on it may stop working properly.";
+
+/* ./ProcessesController.m:565 */
+"Cancel" = "Cancel";
+
+/* ./ProcessesController.m:565, ./ProcessesController.m:823 */
+"Force Quit" = "Force Quit";
+
+/* ./ProcessesController.m:790, ./ProcessesController.m:1194 */
+"Memory" = "Memory";
+
+/* ./ProcessesController.m:820 */
+"Quit" = "Quit";
+
+/* ./ProcessesController.m:826, ./ProcessesController.m:1018 */
+"Suspend" = "Suspend";
+
+/* ./ProcessesController.m:829, ./ProcessesController.m:1022 */
+"Resume" = "Resume";
+
+/* ./ProcessesController.m:922 */
+"No problems found" = "No problems found";
+
+/* ./ProcessesController.m:932 */
+"Memory, last %@" = "Memory, last %@";
+
+/* ./ProcessesController.m:938 */
+"%@ now, up to %@" = "%@ now, up to %@";
+
+/* ./ProcessesController.m:943 */
+"CPU, last %@" = "CPU, last %@";
+
+/* ./ProcessesController.m:945 */
+"%.1f%% now" = "%.1f%% now";
+
+/* ./ProcessesController.m:953 */
+"Owner: %@\n" = "Owner: %@\n";
+
+/* ./ProcessesController.m:954 */
+"Started by: %d%@\n" = "Started by: %d%@\n";
+
+/* ./ProcessesController.m:957 */
+"State: %@\n" = "State: %@\n";
+
+/* ./ProcessesController.m:959 */
+"Threads: %d\n" = "Threads: %d\n";
+
+/* ./ProcessesController.m:961 */
+"Memory: %@ (%.1f%% of the machine)\n" = "Memory: %@ (%.1f%% of the machine)\n";
+
+/* ./ProcessesController.m:967 */
+"Most it ever held: %@\n" = "Most it ever held: %@\n";
+
+/* ./ProcessesController.m:971 */
+"Address space: %@\n" = "Address space: %@\n";
+
+/* ./ProcessesController.m:976 */
+"Memory trend: %+.2f MB per minute\n" = "Memory trend: %+.2f MB per minute\n";
+
+/* ./ProcessesController.m:978 */
+"Watched for: %@\n" = "Watched for: %@\n";
+
+/* ./ProcessesController.m:979 */
+"Command: %@\n" = "Command: %@\n";
+
+/* ./ProcessesController.m:1001 */
+"Process" = "Process";
+
+/* ./ProcessesController.m:1004 */
+"Get Info" = "Get Info";
+
+/* ./ProcessesController.m:1009 */
+"Quit Process" = "Quit Process";
+
+/* ./ProcessesController.m:1013 */
+"Force Quit Process" = "Force Quit Process";
+
+/* ./ProcessesController.m:1027 */
+"Refresh Now" = "Refresh Now";
+
+/* ./ProcessesController.m:1041 */
+"About Processes" = "About Processes";
+
+/* ./ProcessesController.m:1043 */
+"Hide Processes" = "Hide Processes";
+
+/* ./ProcessesController.m:1044 */
+"Hide Others" = "Hide Others";
+
+/* ./ProcessesController.m:1045 */
+"Show All" = "Show All";
+
+/* ./ProcessesController.m:1047 */
+"Quit Processes" = "Quit Processes";
+
+/* ./ProcessesController.m:1056, ./ProcessesController.m:1057 */
+"Window" = "Window";
+
+/* ./ProcessesController.m:1058 */
+"Minimize" = "Minimize";
+
+/* ./ProcessesController.m:1059 */
+"Zoom" = "Zoom";
+
+/* ./ProcessesController.m:1060 */
+"Close" = "Close";
+
+/* ./ProcessesController.m:1100 */
+"Processes" = "Processes";
+
+/* ./ProcessesController.m:1112 */
+"Show only processes with problems" = "Show only processes with problems";
+
+/* ./ProcessesController.m:1123 */
+"Filter processes..." = "Filter processes...";
+
+/* ./ProcessesController.m:1140 */
+"Reading the process list..." = "Reading the process list...";
+
+/* ./ProcessesController.m:1188 */
+"User" = "User";
+
+/* ./ProcessesController.m:1191 */
+"CPU %" = "CPU %";
+
+/* ./ProcessesController.m:1197 */
+"Status" = "Status";
+
+/* ./ProcessesController.m:1200 */
+"Command" = "Command";
+
+/* ./ProcessHealth.m:79 */
+"Running" = "Running";
+
+/* ./ProcessHealth.m:80 */
+"Sleeping" = "Sleeping";
+
+/* ./ProcessHealth.m:81 */
+"Waiting for I/O" = "Waiting for I/O";
+
+/* ./ProcessHealth.m:83 */
+"Stopped" = "Stopped";
+
+/* ./ProcessHealth.m:84 */
+"Traced" = "Traced";
+
+/* ./ProcessHealth.m:85 */
+"Paging" = "Paging";
+
+/* ./ProcessHealth.m:86 */
+"Dead" = "Dead";
+
+/* ./ProcessHealth.m:87, ./ProcessHealth.m:698 */
+"Zombie" = "Zombie";
+
+/* ./ProcessHealth.m:88 */
+"Waiting for locks" = "Waiting for locks";
+
+/* ./ProcessHealth.m:623 */
+"Memory +%.1f MB/min" = "Memory +%.1f MB/min";
+
+/* ./ProcessHealth.m:627 */
+"Resident memory grew by %@ over the last %@ (%.1f MB/min) and never fell back. Memory that only ever grows is the usual sign of a leak; quitting and reopening the program gives it back." = "Resident memory grew by %@ over the last %@ (%.1f MB/min) and never fell back. Memory that only ever grows is the usual sign of a leak; quitting and reopening the program gives it back.";
+
+/* ./ProcessHealth.m:651 */
+"CPU %.0f%% for %@" = "CPU %.0f%% for %@";
+
+/* ./ProcessHealth.m:656 */
+"Has been using at least %.0f%% of a processor core without a break for %@, currently %.0f%%. If the program has nothing to compute, it is most likely spinning in a loop." = "Has been using at least %.0f%% of a processor core without a break for %@, currently %.0f%%. If the program has nothing to compute, it is most likely spinning in a loop.";
+
+/* ./ProcessHealth.m:676 */
+"Blocked on I/O %@" = "Blocked on I/O %@";
+
+/* ./ProcessHealth.m:680 */
+"Waiting uninterruptibly for %@, which normally means a disk or a network mount is not answering. A process in this state ignores every signal, so it cannot be quit until the wait ends; check the storage it uses." = "Waiting uninterruptibly for %@, which normally means a disk or a network mount is not answering. A process in this state ignores every signal, so it cannot be quit until the wait ends; check the storage it uses.";
+
+/* ./ProcessHealth.m:700 */
+"Has exited, but the program that started it never collected its exit status, so it keeps a slot in the process table. Killing it has no effect: quitting its parent is what clears it." = "Has exited, but the program that started it never collected its exit status, so it keeps a slot in the process table. Killing it has no effect: quitting its parent is what clears it.";
+
+/* ./ProcessHealth.m:711 */
+"Suspended %@" = "Suspended %@";
+
+/* ./ProcessHealth.m:715 */
+"Stopped by a signal %@ ago and not running at all. It will do nothing until it is resumed." = "Stopped by a signal %@ ago and not running at all. It will do nothing until it is resumed.";
+
+/* ./ProcessHealth.m:750 */
+"Threads +%.0f" = "Threads +%.0f";
+
+/* ./ProcessHealth.m:753 */
+"The thread count climbed from %.0f to %.0f over the last %@ and never fell back, which points at threads that are started but never joined." = "The thread count climbed from %.0f to %.0f over the last %@ and never fell back, which points at threads that are started but never joined.";
+
+/* ./ProcessHealth.m:770 */
+"Swapping %.0f/s" = "Swapping %.0f/s";
+
+/* ./ProcessHealth.m:774 */
+"Fetching about %.0f memory pages a second back from disk, and has been doing so for %@. The machine is short of RAM; this process spends its time waiting for the disk rather than working." = "Fetching about %.0f memory pages a second back from disk, and has been doing so for %@. The machine is short of RAM; this process spends its time waiting for the disk rather than working.";
+
+/* ./ProcessHealth.m:794 */
+"Large footprint %.0f%%" = "Large footprint %.0f%%";
+
+/* ./ProcessHealth.m:798 */
+"Holds %@ of memory, %.0f%% of everything the machine has. That is what the rest of the system has to do without." = "Holds %@ of memory, %.0f%% of everything the machine has. That is what the rest of the system has to do without.";
+

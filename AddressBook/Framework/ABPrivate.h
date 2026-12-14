@@ -12,6 +12,9 @@
 #import <AddressBook/ABGroup.h>
 #import <AddressBook/ABAddressBook.h>
 
+/* Text of the framework, from its own table: it shows in other programs too */
+#define ABLocalized(s) NSLocalizedStringFromTableInBundle(s, nil, [NSBundle bundleForClass: [ABAddressBook class]], nil)
+
 ABPropertyType ABTypeOfValue(id value);
 NSString *ABNewIdentifier(void);
 /* lower case without accents, for searches that ignore both */

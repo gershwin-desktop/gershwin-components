@@ -88,8 +88,8 @@ authenticate(mailsmtp *s, MailAccount *a, NSString **err)
 	}
 	if (code == 235)
 		return YES;
-	*err = code < 0 ? @"The connection to the outgoing server was lost while logging in."
-	                : [NSString stringWithFormat: @"The outgoing server refused the login: %@", reply];
+	*err = code < 0 ? NSLocalizedString(@"The connection to the outgoing server was lost while logging in.", nil)
+	                : [NSString stringWithFormat: NSLocalizedString(@"The outgoing server refused the login: %@", nil), reply];
 	return NO;
 }
 
@@ -136,7 +136,7 @@ MailSendMessage(MailAccount *a, NSData *raw, NSArray *recipients, NSString **err
 	BOOL ok = NO;
 
 	if ([[a smtpHost] length] == 0) {
-		*err = @"No outgoing mail server is set for this account.";
+		*err = NSLocalizedString(@"No outgoing mail server is set for this account.", nil);
 		return NO;
 	}
 	st = mail_tls_connect([[a smtpHost] UTF8String], [a smtpPort], [a smtpSecurity] == MailSecurityTLS, TIMEOUT, e, sizeof(e));
@@ -149,7 +149,7 @@ MailSendMessage(MailAccount *a, NSData *raw, NSArray *recipients, NSString **err
 	if (MailDebug())
 		mailsmtp_set_logger(s, logger, NULL);
 	if ((r = mailsmtp_connect(s, st)) != MAILSMTP_NO_ERROR) {
-		*err = smtp_error(s, r, [NSString stringWithFormat: @"Connecting to %@", [a smtpHost]]);
+		*err = smtp_error(s, r, [NSString stringWithFormat: NSLocalizedString(@"Connecting to %@", nil), [a smtpHost]]);
 		goto out;
 	}
 	if ((r = mailesmtp_ehlo(s)) != MAILSMTP_NO_ERROR) {
@@ -184,12 +184,12 @@ MailSendMessage(MailAccount *a, NSData *raw, NSArray *recipients, NSString **err
 				break;
 			[MailOAuth forgetAccessTokenForAccount: a];
 			if (r == MAILSMTP_ERROR_STREAM) {
-				*err = @"The connection to the outgoing server was lost while logging in.";
+				*err = NSLocalizedString(@"The connection to the outgoing server was lost while logging in.", nil);
 				goto out;
 			}
 		}
 		if (r != MAILSMTP_NO_ERROR) {
-			*err = smtp_error(s, r, @"The outgoing server refused the sign-in");
+			*err = smtp_error(s, r, NSLocalizedString(@"The outgoing server refused the sign-in", nil));
 			goto out;
 		}
 	} else if (s->auth != MAILSMTP_AUTH_NOT_CHECKED && s->auth != MAILSMTP_AUTH_CHECKED && !authenticate(s, a, err))
@@ -209,7 +209,7 @@ MailSendMessage(MailAccount *a, NSData *raw, NSArray *recipients, NSString **err
 	r = mailesmtp_send(s, [(envFrom ? envFrom : [a email]) UTF8String], 0, NULL, rcpts, [raw bytes], [raw length]);
 	esmtp_address_list_free(rcpts);
 	if (r != MAILSMTP_NO_ERROR) {
-		*err = smtp_error(s, r, @"Sending");
+		*err = smtp_error(s, r, NSLocalizedString(@"Sending", nil));
 		goto out;
 	}
 	ok = YES;

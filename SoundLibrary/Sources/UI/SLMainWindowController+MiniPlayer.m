@@ -47,11 +47,11 @@ static BOOL quitting;
     // METRICS_SPACE_8 apart like toolbar buttons, then the volume and the
     // display, set apart from them by METRICS_SPACE_12
     self.miniPrevious = [self transportButton:@"previous" diameter:kMiniSkipDiameter
-                                       action:@selector(previousTrack:) toolTip:@"Previous song"];
+                                       action:@selector(previousTrack:) toolTip:NSLocalizedString(@"Previous song", nil)];
     self.miniPlay = [self transportButton:@"play" diameter:kMiniPlayDiameter action:@selector(playPause:)
-                                  toolTip:@"Play"];
+                                  toolTip:NSLocalizedString(@"Play", nil)];
     self.miniNext = [self transportButton:@"next" diameter:kMiniSkipDiameter action:@selector(nextTrack:)
-                                  toolTip:@"Next song"];
+                                  toolTip:NSLocalizedString(@"Next song", nil)];
     self.miniVolume = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, kMiniVolumeWidth, METRICS_SLIDER_HEIGHT)];
     [[self.miniVolume cell] setControlSize:NSSmallControlSize];
     [self.miniVolume setMinValue:0];
@@ -59,7 +59,7 @@ static BOOL quitting;
     [self.miniVolume setContinuous:YES];
     [self.miniVolume setTarget:self];
     [self.miniVolume setAction:@selector(volumeChanged:)];
-    [self.miniVolume setToolTip:@"Volume"];
+    [self.miniVolume setToolTip:NSLocalizedString(@"Volume", nil)];
     CGFloat x = METRICS_SPACE_8;
     NSArray *row = @[self.miniPrevious, self.miniPlay, self.miniNext, self.miniVolume];
     for (NSView *view in row) {

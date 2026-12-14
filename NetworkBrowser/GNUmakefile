@@ -40,7 +40,8 @@ NetworkBrowser_OBJC_FILES = \
 
 NetworkBrowser_RESOURCE_FILES = NetworkBrowser.png
 
-NetworkBrowser_LOCALIZED_RESOURCE_FILES =
+NetworkBrowser_LANGUAGES = English Japanese
+NetworkBrowser_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Command-line test tools
 NetworkBrowserTest_OBJC_FILES = \

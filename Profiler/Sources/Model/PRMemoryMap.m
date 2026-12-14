@@ -9,14 +9,14 @@
 NSString *PRMemoryKindName(PRMemoryKind kind)
 {
     switch (kind) {
-        case PRMemoryKindHeap: return @"Heap";
-        case PRMemoryKindStack: return @"Stacks";
-        case PRMemoryKindAnonymous: return @"Anonymous memory";
-        case PRMemoryKindCode: return @"Program and libraries";
-        case PRMemoryKindFile: return @"Mapped files";
-        case PRMemoryKindShared: return @"Shared memory";
-        case PRMemoryKindSystem: return @"Kernel provided";
-        default: return @"Other";
+        case PRMemoryKindHeap: return NSLocalizedString(@"Heap", nil);
+        case PRMemoryKindStack: return NSLocalizedString(@"Stacks", nil);
+        case PRMemoryKindAnonymous: return NSLocalizedString(@"Anonymous memory", nil);
+        case PRMemoryKindCode: return NSLocalizedString(@"Program and libraries", nil);
+        case PRMemoryKindFile: return NSLocalizedString(@"Mapped files", nil);
+        case PRMemoryKindShared: return NSLocalizedString(@"Shared memory", nil);
+        case PRMemoryKindSystem: return NSLocalizedString(@"Kernel provided", nil);
+        default: return NSLocalizedString(@"Other", nil);
     }
 }
 
@@ -24,23 +24,23 @@ NSString *PRMemoryKindExplanation(PRMemoryKind kind)
 {
     switch (kind) {
         case PRMemoryKindHeap:
-            return @"What the program asked for with malloc and never gave "
-                   @"back yet";
+            return NSLocalizedString(@"What the program asked for with malloc and never gave "
+                   @"back yet", nil);
         case PRMemoryKindStack:
-            return @"The call stacks of the program's threads";
+            return NSLocalizedString(@"The call stacks of the program's threads", nil);
         case PRMemoryKindAnonymous:
-            return @"Memory mapped directly, often large buffers and thread "
-                   @"stacks";
+            return NSLocalizedString(@"Memory mapped directly, often large buffers and thread "
+                   @"stacks", nil);
         case PRMemoryKindCode:
-            return @"The program and the libraries it uses, shared with every "
-                   @"other program that uses them";
+            return NSLocalizedString(@"The program and the libraries it uses, shared with every "
+                   @"other program that uses them", nil);
         case PRMemoryKindFile:
-            return @"Files read through memory, such as fonts and data";
+            return NSLocalizedString(@"Files read through memory, such as fonts and data", nil);
         case PRMemoryKindShared:
-            return @"Memory shared with other programs, such as images passed "
-                   @"to the display";
+            return NSLocalizedString(@"Memory shared with other programs, such as images passed "
+                   @"to the display", nil);
         case PRMemoryKindSystem:
-            return @"Provided by the kernel to every program";
+            return NSLocalizedString(@"Provided by the kernel to every program", nil);
         default:
             return @"";
     }

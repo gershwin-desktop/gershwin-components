@@ -48,7 +48,7 @@ static NSAttributedString *helpText(void)
                                           styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                     | NSMiniaturizableWindowMask | NSResizableWindowMask
                                             backing:NSBackingStoreBuffered defer:NO];
-    [_window setTitle:@"PictureLibrary Help"];
+    [_window setTitle:NSLocalizedString(@"PictureLibrary Help", nil)];
     [_window setReleasedWhenClosed:NO];
     [_window setMinSize:NSMakeSize(320, 240)];
     NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:[[_window contentView] bounds]];

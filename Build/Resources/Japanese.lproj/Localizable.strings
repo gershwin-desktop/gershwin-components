@@ -1,0 +1,328 @@
+/* Title of the build log window; Build Log menu item \U2014 ./BuildController.m:124, ./BuildController.m:278 */
+"Build Log" = "\U30D3\U30EB\U30C9\U30ED\U30B0";
+
+/* About menu item \U2014 ./BuildController.m:231 */
+"About %@" = "%@\U306B\U3064\U3044\U3066";
+
+/* Hide menu item \U2014 ./BuildController.m:235 */
+"Hide %@" = "%@\U3092\U96A0\U3059";
+
+/* Hide Others menu item \U2014 ./BuildController.m:238 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* Show All menu item \U2014 ./BuildController.m:241 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* Quit menu item \U2014 ./BuildController.m:245 */
+"Quit %@" = "%@\U3092\U7D42\U4E86";
+
+/* Edit menu title \U2014 ./BuildController.m:251, ./BuildController.m:255 */
+"Edit" = "\U7DE8\U96C6";
+
+/* Undo menu item \U2014 ./BuildController.m:256 */
+"Undo" = "\U53D6\U308A\U6D88\U3059";
+
+/* Redo menu item \U2014 ./BuildController.m:257 */
+"Redo" = "\U3084\U308A\U76F4\U3059";
+
+/* Cut menu item \U2014 ./BuildController.m:259 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* Copy menu item \U2014 ./BuildController.m:260 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* Paste menu item \U2014 ./BuildController.m:261 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* Select All menu item \U2014 ./BuildController.m:262 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* Window menu title \U2014 ./BuildController.m:266, ./BuildController.m:270 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* Minimize menu item \U2014 ./BuildController.m:271 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* Zoom menu item \U2014 ./BuildController.m:274 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* Bring All to Front menu item \U2014 ./BuildController.m:282 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* Close menu item \U2014 ./BuildController.m:286 */
+"Close" = "\U9589\U3058\U308B";
+
+/* Cancel button \U2014 ./BuildController.m:320, ./BuildController.m:1220, ./BuildController.m:1417, ./BuildController.m:2309 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* Status: building a named app; Status: building dependency \U2014 ./BuildController.m:343, ./BuildController.m:895, ./BuildController.m:2812 */
+"Building %@\U2026" = "%@\U3092\U30D3\U30EB\U30C9\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* Status: building (no name); Window title while building (no name) \U2014 ./BuildController.m:343, ./BuildController.m:895, ./BuildController.m:897, ./BuildController.m:3018, ./BuildController.m:3046 */
+"Building\U2026" = "\U30D3\U30EB\U30C9\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* Window title; Build button \U2014 ./BuildController.m:386, ./BuildController.m:1168, ./BuildController.m:1171, ./BuildController.m:1403, ./CatalogController.m:114, ./CatalogController.m:124 */
+"Build" = "\U30D3\U30EB\U30C9";
+
+/* Status: running autoreconf \U2014 ./BuildController.m:712 */
+"Running autoreconf\U2026" = "autoreconf\U3092\U5B9F\U884C\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* Status: autoreconf failed \U2014 ./BuildController.m:722 */
+"autoreconf failed" = "autoreconf\U304C\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* Status: running configure \U2014 ./BuildController.m:749 */
+"Running configure\U2026" = "configure\U3092\U5B9F\U884C\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* Status: running configure via sh \U2014 ./BuildController.m:757 */
+"Running configure (sh)\U2026" = "configure\U3092\U5B9F\U884C\U3057\U3066\U3044\U307E\U3059\UFF08sh\UFF09\U2026";
+
+/* Status: no makefile given \U2014 ./BuildController.m:785 */
+"Error: No GNUmakefile specified" = "\U30A8\U30E9\U30FC: GNUmakefile\U304C\U6307\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* Status: copying source files \U2014 ./BuildController.m:814 */
+"Copying source to temp directory\U2026" = "\U30BD\U30FC\U30B9\U3092\U4E00\U6642\U30D5\U30A9\U30EB\U30C0\U306B\U30B3\U30D4\U30FC\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* Status: make tool not found \U2014 ./BuildController.m:834 */
+"Error: neither gmake nor make found in PATH" = "\U30A8\U30E9\U30FC: PATH\U306Bgmake\U3082make\U3082\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* Window title while building \U2014 ./BuildController.m:897 */
+"Building %@" = "%@\U3092\U30D3\U30EB\U30C9\U4E2D";
+
+/* Log: build started \U2014 ./BuildController.m:899 */
+"=== Build started in %@ ===\n" = "=== %@\U3067\U30D3\U30EB\U30C9\U3092\U958B\U59CB ===\n";
+
+/* Status: build failed to start \U2014 ./BuildController.m:1010 */
+"Error: Failed to start build: %@" = "\U30A8\U30E9\U30FC: \U30D3\U30EB\U30C9\U3092\U958B\U59CB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* Open panel title \U2014 ./BuildController.m:1017, ./CatalogController.m:533 */
+"Select GNUmakefile" = "GNUmakefile\U3092\U9078\U629E";
+
+/* Status: build succeeded for app \U2014 ./BuildController.m:1167 */
+"%@ built successfully" = "%@\U3092\U30D3\U30EB\U30C9\U3057\U307E\U3057\U305F";
+
+/* Status: build succeeded (no name) \U2014 ./BuildController.m:1167 */
+"Build completed successfully" = "\U30D3\U30EB\U30C9\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F";
+
+/* Status: build failed for app; Dialog title: build failed for app \U2014 ./BuildController.m:1170, ./BuildController.m:1191 */
+"Failed to build %@" = "%@\U3092\U30D3\U30EB\U30C9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* Status: build failed (no name) \U2014 ./BuildController.m:1170 */
+"Build failed" = "\U30D3\U30EB\U30C9\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* Log: build result \U2014 ./BuildController.m:1175 */
+"\n=== Build %@ (exit %d) ===\n\n" = "\n=== %@\U306E\U30D3\U30EB\U30C9\UFF08\U7D42\U4E86\U72B6\U6CC1%d\UFF09 ===\n\n";
+
+/* Build status \U2014 ./BuildController.m:1175, ./BuildController.m:1406 */
+"succeeded" = "\U6210\U529F";
+
+/* Build status \U2014 ./BuildController.m:1175, ./BuildController.m:1406 */
+"failed" = "\U5931\U6557";
+
+/* Dialog: build succeeded for app \U2014 ./BuildController.m:1190 */
+"%@ built successfully." = "%@\U3092\U30D3\U30EB\U30C9\U3057\U307E\U3057\U305F\U3002";
+
+/* Dialog: build succeeded (no name) \U2014 ./BuildController.m:1190 */
+"The build completed successfully." = "\U30D3\U30EB\U30C9\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* Dialog title: build failed (no name) \U2014 ./BuildController.m:1191 */
+"Build Failed" = "\U30D3\U30EB\U30C9\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* Alert title: build succeeded \U2014 ./BuildController.m:1194 */
+"Build Succeeded" = "\U30D3\U30EB\U30C9\U306B\U6210\U529F\U3057\U307E\U3057\U305F";
+
+/* Button: install and launch app \U2014 ./BuildController.m:1216 */
+"Install and Launch" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U8D77\U52D5";
+
+/* Button: install app \U2014 ./BuildController.m:1218 */
+"Install" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB";
+
+/* OK button \U2014 ./BuildController.m:1220, ./BuildController.m:1472, ./BuildController.m:2573, ./CatalogController.m:395, ./CatalogController.m:467, ./CatalogController.m:480, ./CatalogController.m:515, ./CatalogController.m:794, ./BuildApplication.m:149, ./BuildApplication.m:161, ./BuildApplication.m:237, ./BuildApplication.m:250, ./BuildApplication.m:283 */
+"OK" = "OK";
+
+/* Button: show build log \U2014 ./BuildController.m:1222, ./BuildController.m:1418 */
+"Show Build Log" = "\U30D3\U30EB\U30C9\U30ED\U30B0\U3092\U8868\U793A";
+
+/* Window title during install; Status: installing \U2014 ./BuildController.m:1309, ./BuildController.m:1311 */
+"Installing\U2026" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* Status: sudo not found \U2014 ./BuildController.m:1322 */
+"Error: sudo not found in PATH" = "\U30A8\U30E9\U30FC: PATH\U306Bsudo\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* Status: gmake not found \U2014 ./BuildController.m:1327 */
+"Error: gmake not found in PATH" = "\U30A8\U30E9\U30FC: PATH\U306Bgmake\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* Status: install failed with reason \U2014 ./BuildController.m:1357 */
+"Install failed: %@" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U306B\U5931\U6557\U3057\U307E\U3057\U305F: %@";
+
+/* Log: install result \U2014 ./BuildController.m:1406 */
+"\n=== Install %@ (exit %d) ===\n" = "\n=== %@\U306E\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\UFF08\U7D42\U4E86\U72B6\U6CC1%d\UFF09 ===\n";
+
+/* Status: install failed \U2014 ./BuildController.m:1411 */
+"Install failed" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* Alert title: install failed \U2014 ./BuildController.m:1415 */
+"Install Failed" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* Status: install finished \U2014 ./BuildController.m:1430 */
+"Install completed" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F";
+
+/* Alert title: launch failed \U2014 ./BuildController.m:1470 */
+"Launch Failed" = "\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* Alert: installed but failed to launch \U2014 ./BuildController.m:1471 */
+"The application was installed, but could not be launched." = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306F\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U307E\U3057\U305F\U304C\U3001\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* Error: unsupported technology \U2014 ./BuildController.m:2204 */
+"The build failed because it requires an unsupported technology:\n\n" = "\U30D3\U30EB\U30C9\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002\U5BFE\U5FDC\U3057\U3066\U3044\U306A\U3044\U6280\U8853\U304C\U5FC5\U8981\U3067\U3059:\n\n";
+
+/* Error: also missing package \U2014 ./BuildController.m:2212 */
+"\nAdditionally, a required package is missing:\n\n" = "\n\U3055\U3089\U306B\U3001\U5FC5\U8981\U306A\U30D1\U30C3\U30B1\U30FC\U30B8\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093:\n\n";
+
+/* Error: missing item of kind \U2014 ./BuildController.m:2214 */
+"The build failed because a required %@ is missing:\n\n" = "\U30D3\U30EB\U30C9\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002\U5FC5\U8981\U306A%@\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093:\n\n";
+
+/* Hint: install dev package \U2014 ./BuildController.m:2222 */
+"\nAfter installing the corresponding development package, try building again." = "\n\U5BFE\U5FDC\U3059\U308B\U958B\U767A\U7528\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304B\U3089\U3001\U3082\U3046\U4E00\U5EA6\U30D3\U30EB\U30C9\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* Hint: use alternative \U2014 ./BuildController.m:2224 */
+"\nPlease consider an alternative, as this technology is not planned to be supported on this system." = "\n\U3053\U306E\U6280\U8853\U306F\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U3067\U5BFE\U5FDC\U3059\U308B\U4E88\U5B9A\U304C\U306A\U3044\U305F\U3081\U3001\U4EE3\U308F\U308A\U306E\U65B9\U6CD5\U3092\U691C\U8A0E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* Error: no build output \U2014 ./BuildController.m:2248 */
+"No output captured" = "\U51FA\U529B\U306F\U3042\U308A\U307E\U305B\U3093";
+
+/* Alert title: install missing packages and rebuild \U2014 ./BuildController.m:2305 */
+"Install missing packages and rebuild?" = "\U8DB3\U308A\U306A\U3044\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U30D3\U30EB\U30C9\U3057\U76F4\U3057\U307E\U3059\U304B\UFF1F";
+
+/* Alert message: install packages to fix build \U2014 ./BuildController.m:2307 */
+"The build needs headers from these packages:\n\n%@\n\nInstall them now and try building again?" = "\U30D3\U30EB\U30C9\U306B\U306F\U6B21\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U306E\U30D8\U30C3\U30C0\U304C\U5FC5\U8981\U3067\U3059:\n\n%@\n\n\U4ECA\U3059\U3050\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U3001\U3082\U3046\U4E00\U5EA6\U30D3\U30EB\U30C9\U3057\U307E\U3059\U304B\UFF1F";
+
+/* Button: install packages and rebuild \U2014 ./BuildController.m:2308 */
+"Install and Rebuild" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U518D\U30D3\U30EB\U30C9";
+
+/* Status: preflight aborted build \U2014 ./BuildController.m:2560 */
+"Preflight failed; build aborted" = "\U4E8B\U524D\U78BA\U8A8D\U306B\U5931\U6557\U3057\U305F\U305F\U3081\U3001\U30D3\U30EB\U30C9\U3092\U4E2D\U6B62\U3057\U307E\U3057\U305F";
+
+/* Alert title: preflight abort \U2014 ./BuildController.m:2569 */
+"Build cannot start" = "\U30D3\U30EB\U30C9\U3092\U958B\U59CB\U3067\U304D\U307E\U305B\U3093";
+
+/* Status: downloading dependency \U2014 ./BuildController.m:2728 */
+"Downloading %@\U2026" = "%@\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* Log: downloading \U2014 ./BuildController.m:2729 */
+"=== Downloading %@ from %@ ===\n" = "=== %@\U3092%@\U304B\U3089\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9 ===\n";
+
+/* Log: git clone failed \U2014 ./BuildController.m:2745 */
+"git clone failed: %@\n" = "git clone\U306B\U5931\U6557\U3057\U307E\U3057\U305F: %@\n";
+
+/* Log: git clone failed \U2014 ./BuildController.m:2750 */
+"git clone failed\n" = "git clone\U306B\U5931\U6557\U3057\U307E\U3057\U305F\n";
+
+/* Log: resolving transitive dep \U2014 ./BuildController.m:2802 */
+"=== Resolving transitive dependency %@ ===\n" = "=== \U9593\U63A5\U7684\U306A\U4F9D\U5B58\U95A2\U4FC2%@\U3092\U89E3\U6C7A ===\n";
+
+/* Log: building dep \U2014 ./BuildController.m:2813 */
+"=== Building %@ ===\n" = "=== %@\U3092\U30D3\U30EB\U30C9 ===\n";
+
+/* Log: running configure in dep \U2014 ./BuildController.m:2818 */
+"=== Running configure in %@ ===\n" = "=== %@\U3067configure\U3092\U5B9F\U884C ===\n";
+
+/* Log: configure failed \U2014 ./BuildController.m:2836 */
+"configure failed: %@\n" = "configure\U306B\U5931\U6557\U3057\U307E\U3057\U305F: %@\n";
+
+/* Log: build failed \U2014 ./BuildController.m:2916 */
+"build failed: %@\n" = "\U30D3\U30EB\U30C9\U306B\U5931\U6557\U3057\U307E\U3057\U305F: %@\n";
+
+/* Log: build failed \U2014 ./BuildController.m:2951 */
+"build failed\n" = "\U30D3\U30EB\U30C9\U306B\U5931\U6557\U3057\U307E\U3057\U305F\n";
+
+/* Log: dep built at path \U2014 ./BuildController.m:2976 */
+"=== %@ built in %@ ===\n" = "=== %@\U3092%@\U3067\U30D3\U30EB\U30C9\U3057\U307E\U3057\U305F ===\n";
+
+/* Status: hint to force quit \U2014 ./BuildController.m:2996 */
+"Press Close again to force quit." = "\U3082\U3046\U4E00\U5EA6\U201C\U9589\U3058\U308B\U201D\U3092\U62BC\U3059\U3068\U5F37\U5236\U7D42\U4E86\U3057\U307E\U3059\U3002";
+
+/* Alert title: force quit? \U2014 ./BuildController.m:3007, ./BuildController.m:3035 */
+"Force Quit?" = "\U5F37\U5236\U7D42\U4E86\U3057\U307E\U3059\U304B\UFF1F";
+
+/* Alert: confirm force quit \U2014 ./BuildController.m:3008, ./BuildController.m:3036 */
+"Build is still in progress. Force quit?" = "\U30D3\U30EB\U30C9\U306F\U307E\U3060\U5B9F\U884C\U4E2D\U3067\U3059\U3002\U5F37\U5236\U7D42\U4E86\U3057\U307E\U3059\U304B\UFF1F";
+
+/* Button: force quit \U2014 ./BuildController.m:3009, ./BuildController.m:3037 */
+"Force Quit" = "\U5F37\U5236\U7D42\U4E86";
+
+/* Button: wait \U2014 ./BuildController.m:3010, ./BuildController.m:3038 */
+"Wait" = "\U5F85\U3064";
+
+/* Open button \U2014 ./CatalogController.m:135 */
+"Open\U2026" = "\U958B\U304F\U2026";
+
+/* Table column header: app name \U2014 ./CatalogController.m:161 */
+"App" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3";
+
+/* Hint when the filter matches nothing \U2014 ./CatalogController.m:188 */
+"No Matching Apps" = "\U4E00\U81F4\U3059\U308B\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306A\U3057";
+
+/* Search placeholder \U2014 ./CatalogController.m:210 */
+"Filter\U2026" = "\U30D5\U30A3\U30EB\U30BF\U2026";
+
+/* Status while refreshing catalog \U2014 ./CatalogController.m:248 */
+"Updating catalog\U2026" = "\U30AB\U30BF\U30ED\U30B0\U3092\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* Alert title: clone failed \U2014 ./CatalogController.m:393, ./CatalogController.m:465, ./CatalogController.m:478, ./BuildApplication.m:159, ./BuildApplication.m:235, ./BuildApplication.m:248 */
+"Clone Failed" = "\U30AF\U30ED\U30FC\U30F3\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* Alert: temp dir error \U2014 ./CatalogController.m:394, ./BuildApplication.m:160 */
+"Could not create temporary directory." = "\U4E00\U6642\U30D5\U30A9\U30EB\U30C0\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* Log: cloning repo \U2014 ./CatalogController.m:428, ./BuildApplication.m:198 */
+"=== Cloning %@ ===\n" = "=== %@\U3092\U30AF\U30ED\U30FC\U30F3 ===\n";
+
+/* Alert: git clone error with reason \U2014 ./CatalogController.m:466, ./BuildApplication.m:236 */
+"git clone failed: %@" = "git clone\U306B\U5931\U6557\U3057\U307E\U3057\U305F: %@";
+
+/* Alert: git clone error \U2014 ./CatalogController.m:479, ./BuildApplication.m:249 */
+"git clone returned an error." = "git clone\U304C\U30A8\U30E9\U30FC\U3092\U8FD4\U3057\U307E\U3057\U305F\U3002";
+
+/* Alert title: no makefile \U2014 ./CatalogController.m:513, ./BuildApplication.m:281 */
+"No Makefile Found" = "Makefile\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* Alert: no makefile in clone \U2014 ./CatalogController.m:514, ./BuildApplication.m:282 */
+"The cloned repository does not contain a GNUmakefile or Makefile." = "\U30AF\U30ED\U30FC\U30F3\U3057\U305F\U30EA\U30DD\U30B8\U30C8\U30EA\U306BGNUmakefile\U3082Makefile\U3082\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* Catalog fetch error \U2014 ./CatalogController.m:635 */
+"The catalog address is invalid." = "\U30AB\U30BF\U30ED\U30B0\U306E\U30A2\U30C9\U30EC\U30B9\U304C\U7121\U52B9\U3067\U3059\U3002";
+
+/* Catalog fetch error \U2014 ./CatalogController.m:641 */
+"The catalog download tool (curl) is missing." = "\U30AB\U30BF\U30ED\U30B0\U306E\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U30C4\U30FC\U30EB\UFF08curl\UFF09\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002";
+
+/* Catalog fetch error \U2014 ./CatalogController.m:644 */
+"The catalog cache directory is unavailable." = "\U30AB\U30BF\U30ED\U30B0\U306E\U30AD\U30E3\U30C3\U30B7\U30E5\U30D5\U30A9\U30EB\U30C0\U3092\U4F7F\U7528\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* Catalog fetch error with curl status \U2014 ./CatalogController.m:687 */
+"Could not download the catalog (curl exit %d)." = "\U30AB\U30BF\U30ED\U30B0\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\UFF08curl\U306E\U7D42\U4E86\U72B6\U6CC1%d\UFF09\U3002";
+
+/* Catalog fetch error with status code \U2014 ./CatalogController.m:699 */
+"The catalog server returned an error (HTTP %d)." = "\U30AB\U30BF\U30ED\U30B0\U306E\U30B5\U30FC\U30D0\U304C\U30A8\U30E9\U30FC\U3092\U8FD4\U3057\U307E\U3057\U305F\UFF08HTTP %d\UFF09\U3002";
+
+/* Catalog fetch error: empty \U2014 ./CatalogController.m:705 */
+"The downloaded catalog is empty." = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3057\U305F\U30AB\U30BF\U30ED\U30B0\U304C\U7A7A\U3067\U3059\U3002";
+
+/* Catalog fetch error: bad plist \U2014 ./CatalogController.m:714 */
+"The downloaded catalog is not valid." = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3057\U305F\U30AB\U30BF\U30ED\U30B0\U306F\U6709\U52B9\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* Alert title: catalog fetch failed \U2014 ./CatalogController.m:791 */
+"Catalog Update Failed" = "\U30AB\U30BF\U30ED\U30B0\U306E\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* Alert title: catalog entry missing \U2014 ./BuildApplication.m:147 */
+"Catalog Entry Not Found" = "\U30AB\U30BF\U30ED\U30B0\U306E\U9805\U76EE\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* Alert: no entry with name \U2014 ./BuildApplication.m:148 */
+"No catalog entry named '%@'." = "\U201C%@\U201D\U3068\U3044\U3046\U540D\U524D\U306E\U30AB\U30BF\U30ED\U30B0\U9805\U76EE\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* Preflight error: missing headers \U2014 ./GWBuildPreflight.m:1011 */
+"The following header(s) are missing and must be installed before building: %@" = "\U6B21\U306E\U30D8\U30C3\U30C0\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002\U30D3\U30EB\U30C9\U3059\U308B\U524D\U306B\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044: %@";
+
+/* Texts localized on dev after 2026-12-13 */
+"\n=== Install started ===\n" = "\n=== \U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3092\U958B\U59CB\U3057\U307E\U3057\U305F ===\n";
+"A library the application needs could not be downloaded." = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306B\U5FC5\U8981\U306A\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+"Error: GNUmakefile not found: %@" = "\U30A8\U30E9\U30FC: GNUmakefile\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093: %@";

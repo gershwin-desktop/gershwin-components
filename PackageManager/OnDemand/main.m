@@ -67,7 +67,7 @@ int main(int argc, const char *argv[])
             {
               NSLog(@"OnDemand [FAIL] main: failed to handle %@", path);
               [gController showError:[NSString stringWithFormat:
-                @"Could not install %@.\n\nThe format may not be supported or the file may be corrupt.",
+                NSLocalizedString(@"Could not install %@.\n\nThe format may not be supported or the file may be corrupt.", nil),
                 [path lastPathComponent]]];
             }
           [[NSApplication sharedApplication] run];

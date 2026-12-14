@@ -63,15 +63,15 @@ void ABShowRecordsInAddressBook(NSArray *uniqueIds, BOOL edit)
 		_allowsGroupSelection = YES;
 
 		_search = [[NSSearchField alloc] initWithFrame: NSZeroRect];
-		[[_search cell] setPlaceholderString: @"Search"];
+		[[_search cell] setPlaceholderString: ABLocalized(@"Search")];
 		[_search setTarget: self];
 		[_search setAction: @selector(searchChanged:)];
 		[_search setDelegate: (id)self];
 		[self addSubview: _search];
 
-		_groupTable = [self tableWithTitle: @"Group" identifier: @"Group"];
+		_groupTable = [self tableWithTitle: ABLocalized(@"Group") identifier: @"Group"];
 		_groupScroll = [self scrollFor: _groupTable];
-		_peopleTable = [self tableWithTitle: @"Name" identifier: @"Name"];
+		_peopleTable = [self tableWithTitle: ABLocalized(@"Name") identifier: @"Name"];
 		_peopleScroll = [self scrollFor: _peopleTable];
 		[_peopleTable setAllowsMultipleSelection: YES];
 		[_groupTable setAllowsMultipleSelection: NO];
@@ -301,7 +301,7 @@ static BOOL string_contains(id value, NSString *text)
 {
 	if (table == _groupTable) {
 		id g = _groupRows[row];
-		return g == [NSNull null] ? @"All" : [g valueForProperty: kABGroupNameProperty];
+		return g == [NSNull null] ? ABLocalized(@"All") : [g valueForProperty: kABGroupNameProperty];
 	}
 	ABPerson *p = _peopleRows[row];
 	if ([[column identifier] isEqual: @"Name"]) {

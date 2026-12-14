@@ -37,7 +37,7 @@ static const CGFloat kTransportIconSize = 13.0;
                                              NSResizableWindowMask)
                                     backing:NSBackingStoreBuffered
                                       defer:NO];
-    [window setTitle:@"Profiler"];
+    [window setTitle:NSLocalizedString(@"Profiler", nil)];
     [window setMinSize:NSMakeSize(820, 560)];
 
     self = [super initWithWindow:window];
@@ -173,7 +173,7 @@ static const CGFloat kTransportIconSize = 13.0;
 
     _recordButton = [self transportButtonWithImage:
                      [PRAppearance recordIconOfSize:kTransportIconSize]
-                                              title:@"Record"
+                                              title:NSLocalizedString(@"Record", nil)
                                              action:@selector(startRecording:)
                                               frame:NSMakeRect(margin, y,
                                                                kTransportWidth,
@@ -183,7 +183,7 @@ static const CGFloat kTransportIconSize = 13.0;
 
     _stopButton = [self transportButtonWithImage:
                    [PRAppearance stopIconOfSize:kTransportIconSize]
-                                            title:@"Stop"
+                                            title:NSLocalizedString(@"Stop", nil)
                                            action:@selector(stopRecording:)
                                             frame:NSMakeRect(margin +
                                                              kTransportWidth,
@@ -203,7 +203,7 @@ static const CGFloat kTransportIconSize = 13.0;
        shows at once how much of the profile a name accounts for. */
     [[_searchField cell] setSendsWholeSearchString:NO];
     [[_searchField cell] setSendsSearchStringImmediately:YES];
-    [[_searchField cell] setPlaceholderString:@"Find a function"];
+    [[_searchField cell] setPlaceholderString:NSLocalizedString(@"Find a function", nil)];
     /* A theme may clear the field through the change notification instead
        of the field's own action, so both are followed; searchChanged:
        ignores the one that brings nothing new. */
@@ -217,17 +217,17 @@ static const CGFloat kTransportIconSize = 13.0;
                     NSMakeRect(threadX, y, 230, kRowHeight) pullsDown:NO];
     [_threadPopUp setTarget:self];
     [_threadPopUp setAction:@selector(threadChanged:)];
-    [_threadPopUp addItemWithTitle:@"All threads"];
+    [_threadPopUp addItemWithTitle:NSLocalizedString(@"All threads", nil)];
     [_threadPopUp setAutoresizingMask:NSViewMinYMargin];
     [content addSubview:_threadPopUp];
 
     _costPopUp = [[NSPopUpButton alloc] initWithFrame:
                   NSMakeRect(threadX + 230 + METRICS_SPACE_8, y, 210, kRowHeight)
                                             pullsDown:NO];
-    [_costPopUp addItemWithTitle:@"Memory held at the peak"];
-    [_costPopUp addItemWithTitle:@"Memory never freed"];
-    [_costPopUp addItemWithTitle:@"Number of allocations"];
-    [_costPopUp addItemWithTitle:@"Short lived allocations"];
+    [_costPopUp addItemWithTitle:NSLocalizedString(@"Memory held at the peak", nil)];
+    [_costPopUp addItemWithTitle:NSLocalizedString(@"Memory never freed", nil)];
+    [_costPopUp addItemWithTitle:NSLocalizedString(@"Number of allocations", nil)];
+    [_costPopUp addItemWithTitle:NSLocalizedString(@"Short lived allocations", nil)];
     [_costPopUp setTarget:self];
     [_costPopUp setAction:@selector(memoryCostChanged:)];
     [_costPopUp setAutoresizingMask:NSViewMinYMargin];
@@ -236,8 +236,8 @@ static const CGFloat kTransportIconSize = 13.0;
 
     /* What was recorded. */
     y -= METRICS_SPACE_8 + 18;
-    _headerLabel = [self labelWithString:@"No profile yet. Press Record to "
-                                          @"measure a program."
+    _headerLabel = [self labelWithString:NSLocalizedString(@"No profile yet. Press Record to "
+                                          @"measure a program.", nil)
                                    frame:NSMakeRect(margin, y, width - 160, 18)
                                alignment:NSLeftTextAlignment];
     [_headerLabel setFont:METRICS_FONT_SYSTEM_BOLD_13];
@@ -300,13 +300,13 @@ static const CGFloat kTransportIconSize = 13.0;
 
 - (void)buildFlameTab
 {
-    NSView *view = [self addTabWithLabel:@"Flame Graph"];
+    NSView *view = [self addTabWithLabel:NSLocalizedString(@"Flame Graph", nil)];
     CGFloat width = NSWidth([view bounds]);
     CGFloat y = NSHeight([view bounds]) - METRICS_SPACE_8 - kRowHeight;
 
     /* The row reads left to right at its natural widths: the two
        directions 16px apart, then the button and its hint. */
-    _callersRadio = [self radioWithTitle:@"Callers at the top"
+    _callersRadio = [self radioWithTitle:NSLocalizedString(@"Callers at the top", nil)
                                    frame:NSMakeRect(METRICS_SPACE_8, y, 150,
                                                     METRICS_RADIO_BUTTON_SIZE)];
     [_callersRadio sizeToFit];
@@ -314,7 +314,7 @@ static const CGFloat kTransportIconSize = 13.0;
     [_callersRadio setState:NSOnState];
     [view addSubview:_callersRadio];
 
-    _hotFramesRadio = [self radioWithTitle:@"Hot frames at the top"
+    _hotFramesRadio = [self radioWithTitle:NSLocalizedString(@"Hot frames at the top", nil)
                                      frame:NSMakeRect(0, y, 170,
                                                       METRICS_RADIO_BUTTON_SIZE)];
     [_hotFramesRadio sizeToFit];
@@ -323,7 +323,7 @@ static const CGFloat kTransportIconSize = 13.0;
     [view addSubview:_hotFramesRadio];
 
     CGFloat resetX = NSMaxX([_hotFramesRadio frame]) + METRICS_SPACE_16;
-    NSButton *reset = [self buttonWithTitle:@"Whole Profile"
+    NSButton *reset = [self buttonWithTitle:NSLocalizedString(@"Whole Profile", nil)
                                      action:@selector(resetZoom:)
                                       frame:NSMakeRect(resetX, y + 1, 120,
                                                        METRICS_BUTTON_HEIGHT)];
@@ -331,8 +331,8 @@ static const CGFloat kTransportIconSize = 13.0;
     [view addSubview:reset];
 
     CGFloat hintX = NSMaxX([reset frame]) + METRICS_SPACE_12;
-    _zoomLabel = [self labelWithString:@"Click a frame to zoom into it, right "
-                                        @"click to leave it again."
+    _zoomLabel = [self labelWithString:NSLocalizedString(@"Click a frame to zoom into it, right "
+                                        @"click to leave it again.", nil)
                                  frame:NSMakeRect(hintX, y, width - hintX - METRICS_SPACE_8, 18)
                              alignment:NSLeftTextAlignment];
     /* A caption explaining the graph, not a control label */
@@ -374,8 +374,8 @@ static const CGFloat kTransportIconSize = 13.0;
     /* An empty table looks broken; say what will appear there, like the
        flame graph does */
     NSRect frame = [scroll frame];
-    NSTextField *hint = [self labelWithString:@"No profile loaded. Record one "
-                                               @"to see where the time goes."
+    NSTextField *hint = [self labelWithString:NSLocalizedString(@"No profile loaded. Record one "
+                                               @"to see where the time goes.", nil)
                                         frame:NSMakeRect(NSMinX(frame),
                                                          floor(NSMidY(frame) - 10),
                                                          NSWidth(frame), 20)
@@ -401,7 +401,7 @@ static const CGFloat kTransportIconSize = 13.0;
 
 - (void)buildTreeTabs
 {
-    NSView *topDown = [self addTabWithLabel:@"Top Down"];
+    NSView *topDown = [self addTabWithLabel:NSLocalizedString(@"Top Down", nil)];
     NSScrollView *topScroll = [self scrollViewWithFrame:[topDown bounds]];
     _topDownOutline = [[NSOutlineView alloc] initWithFrame:
                        [[topScroll contentView] bounds]];
@@ -410,7 +410,7 @@ static const CGFloat kTransportIconSize = 13.0;
     [topDown addSubview:topScroll];
     [self addEmptyHintOverScrollView:topScroll];
 
-    NSView *bottomUp = [self addTabWithLabel:@"Bottom Up"];
+    NSView *bottomUp = [self addTabWithLabel:NSLocalizedString(@"Bottom Up", nil)];
     NSScrollView *bottomScroll = [self scrollViewWithFrame:[bottomUp bounds]];
     _bottomUpOutline = [[NSOutlineView alloc] initWithFrame:
                         [[bottomScroll contentView] bounds]];
@@ -422,12 +422,12 @@ static const CGFloat kTransportIconSize = 13.0;
 
 - (void)buildFlatTab
 {
-    NSView *view = [self addTabWithLabel:@"Functions"];
+    NSView *view = [self addTabWithLabel:NSLocalizedString(@"Functions", nil)];
     CGFloat width = NSWidth([view bounds]);
     CGFloat y = NSHeight([view bounds]) - METRICS_SPACE_8 - kRowHeight;
 
     NSTextField *groupingLabel =
-        [self rowLabelWithString:@"Add up by:"
+        [self rowLabelWithString:NSLocalizedString(@"Add up by:", nil)
                               at:NSMakePoint(METRICS_SPACE_8, y)];
     [groupingLabel setAutoresizingMask:NSViewMinYMargin];
     [view addSubview:groupingLabel];
@@ -435,10 +435,10 @@ static const CGFloat kTransportIconSize = 13.0;
     _groupingPopUp = [[NSPopUpButton alloc] initWithFrame:
                       NSMakeRect(NSMaxX([groupingLabel frame]) + METRICS_SPACE_8,
                                  y, 220, kRowHeight) pullsDown:NO];
-    [_groupingPopUp addItemWithTitle:@"Function"];
-    [_groupingPopUp addItemWithTitle:@"Objective-C class"];
-    [_groupingPopUp addItemWithTitle:@"Binary"];
-    [_groupingPopUp addItemWithTitle:@"Thread"];
+    [_groupingPopUp addItemWithTitle:NSLocalizedString(@"Function", nil)];
+    [_groupingPopUp addItemWithTitle:NSLocalizedString(@"Objective-C class", nil)];
+    [_groupingPopUp addItemWithTitle:NSLocalizedString(@"Binary", nil)];
+    [_groupingPopUp addItemWithTitle:NSLocalizedString(@"Thread", nil)];
     [_groupingPopUp setTarget:self];
     [_groupingPopUp setAction:@selector(groupingChanged:)];
     [_groupingPopUp setAutoresizingMask:NSViewMinYMargin];
@@ -455,7 +455,7 @@ static const CGFloat kTransportIconSize = 13.0;
 
 - (void)buildSummaryTab
 {
-    NSView *view = [self addTabWithLabel:@"Summary"];
+    NSView *view = [self addTabWithLabel:NSLocalizedString(@"Summary", nil)];
     NSScrollView *scroll = [self scrollViewWithFrame:[view bounds]];
     [scroll setHasHorizontalScroller:NO];
 
@@ -498,14 +498,14 @@ static const CGFloat kTransportIconSize = 13.0;
     [_recordButton setEnabled:NO];
     [_stopButton setEnabled:YES];
     [_headerLabel setStringValue:[NSString stringWithFormat:
-                                  @"Recording %@ with %@...",
+                                  NSLocalizedString(@"Recording %@ with %@...", nil),
                                   [request targetName],
                                   [recorderClass toolName]]];
     [_statusLabel setStringValue:
      [request duration] > 0 ?
-     [NSString stringWithFormat:@"Recording for %.0f seconds. Use the program "
-      @"the way that makes it slow.", [request duration]] :
-     @"Recording. Use the program the way that makes it slow, then press Stop."];
+     [NSString stringWithFormat:NSLocalizedString(@"Recording for %.0f seconds. Use the program "
+      @"the way that makes it slow.", nil), [request duration]] :
+     NSLocalizedString(@"Recording. Use the program the way that makes it slow, then press Stop.", nil)];
 }
 
 - (void)stopRecording:(id)sender
@@ -526,9 +526,9 @@ static const CGFloat kTransportIconSize = 13.0;
 - (void)showError:(NSError *)error
 {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"The profile could not be recorded"];
+    [alert setMessageText:NSLocalizedString(@"The profile could not be recorded", nil)];
     [alert setInformativeText:error ? [error localizedDescription] :
-     @"The profiling tool stopped without saying why."];
+     NSLocalizedString(@"The profiling tool stopped without saying why.", nil)];
     [alert addButtonWithTitle:@"OK"];
     [alert runModal];
 }
@@ -548,7 +548,7 @@ static const CGFloat kTransportIconSize = 13.0;
     [_stopButton setEnabled:NO];
 
     if (profile == nil) {
-        [_headerLabel setStringValue:@"The recording failed."];
+        [_headerLabel setStringValue:NSLocalizedString(@"The recording failed.", nil)];
         [_statusLabel setStringValue:@""];
         [self showError:error];
         return;
@@ -564,7 +564,7 @@ static const CGFloat kTransportIconSize = 13.0;
         return;
     if ([_recorder reanalyzeWithMemoryCost:
          (PRMemoryCost)[_costPopUp indexOfSelectedItem]])
-        [_statusLabel setStringValue:@"Reading the recording again..."];
+        [_statusLabel setStringValue:NSLocalizedString(@"Reading the recording again...", nil)];
 }
 
 /* Showing a profile */
@@ -605,7 +605,7 @@ static const CGFloat kTransportIconSize = 13.0;
     [self rebuildThreadPopUp];
 
     if ([profile memoryTimeline] != nil)
-        [_timeline setCurve:[profile memoryTimeline] caption:@"Heap in use"];
+        [_timeline setCurve:[profile memoryTimeline] caption:NSLocalizedString(@"Heap in use", nil)];
     else
         [_timeline setBuckets:[profile timelineWithBucketCount:240]
                     startTime:[profile startTime]
@@ -614,42 +614,42 @@ static const CGFloat kTransportIconSize = 13.0;
     [_summaryView setString:[profile summaryText] ? [profile summaryText] : @""];
     [self reloadViews];
 
-    NSString *name = [profile title] ? [profile title] : @"Profile";
+    NSString *name = [profile title] ? [profile title] : NSLocalizedString(@"Profile", nil);
     NSString *cost = [PRFormat stringForWeight:[profile totalWeight]
                                           unit:unit
                                      frequency:frequency];
     NSString *headline;
 
     unsigned long stacks = (unsigned long)[profile sampleCount];
-    NSString *paths = stacks == 1 ? @"one call path" :
-        [NSString stringWithFormat:@"%lu call paths", stacks];
+    NSString *paths = stacks == 1 ? NSLocalizedString(@"one call path", nil) :
+        [NSString stringWithFormat:NSLocalizedString(@"%lu call paths", nil), stacks];
 
     switch (unit) {
         case PRCostUnitBytes:
-            headline = [NSString stringWithFormat:@"%@ - %@ on %@",
+            headline = [NSString stringWithFormat:NSLocalizedString(@"%@ - %@ on %@", nil),
                         name, cost, paths];
             break;
         case PRCostUnitAllocations:
             headline = [NSString stringWithFormat:
-                        @"%@ - %@ allocation calls on %@", name, cost, paths];
+                        NSLocalizedString(@"%@ - %@ allocation calls on %@", nil), name, cost, paths];
             break;
         case PRCostUnitSamples:
         default:
             headline = [NSString stringWithFormat:
-                        @"%@ - %@ of CPU time in %.0f samples on %@",
+                        NSLocalizedString(@"%@ - %@ of CPU time in %.0f samples on %@", nil),
                         name, cost, [profile totalWeight], paths];
             break;
     }
     [_headerLabel setStringValue:headline];
-    [_statusLabel setStringValue:@"Point at a frame to see what it cost. "
+    [_statusLabel setStringValue:NSLocalizedString(@"Point at a frame to see what it cost. "
                                  @"Drag across the graph above to look at one "
-                                 @"stretch of the recording only."];
+                                 @"stretch of the recording only.", nil)];
 }
 
 - (void)rebuildThreadPopUp
 {
     [_threadPopUp removeAllItems];
-    [_threadPopUp addItemWithTitle:@"All threads"];
+    [_threadPopUp addItemWithTitle:NSLocalizedString(@"All threads", nil)];
     [[_threadPopUp lastItem] setTag:PR_ALL_THREADS];
 
     for (NSNumber *thread in [_profile threads]) {
@@ -768,7 +768,7 @@ static const CGFloat kTransportIconSize = 13.0;
     /* Drawing computes which frames match, so ask the view for the result. */
     [_flameGraph display];
     double total = [_profile weightInRange:_range thread:_thread];
-    [_matchedLabel setStringValue:[NSString stringWithFormat:@"%@ matched",
+    [_matchedLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"%@ matched", nil),
                                    [PRFormat percentOf:[_flameGraph matchedWeight]
                                                  total:total]]];
 }
@@ -793,8 +793,8 @@ static const CGFloat kTransportIconSize = 13.0;
 {
     PRCallNode *node = [_flameGraph zoomNode];
     if (node == nil || [node parent] == nil) {
-        [_zoomLabel setStringValue:@"Click a frame to zoom into it, right "
-                                    @"click to leave it again."];
+        [_zoomLabel setStringValue:NSLocalizedString(@"Click a frame to zoom into it, right "
+                                    @"click to leave it again.", nil)];
         return;
     }
 
@@ -808,7 +808,7 @@ static const CGFloat kTransportIconSize = 13.0;
 
     BOOL shortened = [node parent] != nil &&
                      [[[node parent] parent] parent] != nil;
-    [_zoomLabel setStringValue:[NSString stringWithFormat:@"Showing %@%@",
+    [_zoomLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Showing %@%@", nil),
                                 shortened ? @"... > " : @"",
                                 [path componentsJoinedByString:@" > "]]];
 }
@@ -841,11 +841,11 @@ static const CGFloat kTransportIconSize = 13.0;
     [self reloadViews];
 
     if (PRTimeRangeIsAll(range)) {
-        [_statusLabel setStringValue:@"Showing the whole recording."];
+        [_statusLabel setStringValue:NSLocalizedString(@"Showing the whole recording.", nil)];
         return;
     }
     [_statusLabel setStringValue:[NSString stringWithFormat:
-                                  @"Showing %.2f s to %.2f s of the recording.",
+                                  NSLocalizedString(@"Showing %.2f s to %.2f s of the recording.", nil),
                                   range.start - [_profile startTime],
                                   range.end - [_profile startTime]]];
 }
@@ -856,7 +856,7 @@ static const CGFloat kTransportIconSize = 13.0;
 {
     (void)sender;
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    [panel setTitle:@"Open Folded Stacks"];
+    [panel setTitle:NSLocalizedString(@"Open Folded Stacks", nil)];
     [panel setAllowsMultipleSelection:NO];
     if ([panel runModal] != NSOKButton || [[panel URLs] count] == 0)
         return;
@@ -881,7 +881,7 @@ static const CGFloat kTransportIconSize = 13.0;
     [profile setCommand:path];
     [profile setCostUnit:PRCostUnitSamples];
     [profile setSummaryText:[NSString stringWithFormat:
-                             @"Folded stacks read from\n%@\n", path]];
+                             NSLocalizedString(@"Folded stacks read from\n%@\n", nil), path]];
     PRFoldedStackParser *parser = [[PRFoldedStackParser alloc]
                                    initWithProfile:profile];
     [parser parseString:text];
@@ -905,7 +905,7 @@ static const CGFloat kTransportIconSize = 13.0;
         return;
 
     NSSavePanel *panel = [NSSavePanel savePanel];
-    [panel setTitle:@"Save Folded Stacks"];
+    [panel setTitle:NSLocalizedString(@"Save Folded Stacks", nil)];
     [panel setNameFieldStringValue:[NSString stringWithFormat:@"%@.folded",
                                     [_profile title] ? [_profile title] : @"profile"]];
     if ([panel runModal] != NSOKButton)
@@ -915,7 +915,7 @@ static const CGFloat kTransportIconSize = 13.0;
     if (![_profile writeFoldedStacksToPath:[[panel URL] path] error:&error])
         [self showError:error];
     else
-        [_statusLabel setStringValue:[NSString stringWithFormat:@"Saved %@.",
+        [_statusLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Saved %@.", nil),
                                       [[panel URL] path]]];
 }
 

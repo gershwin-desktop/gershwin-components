@@ -7,6 +7,7 @@
  */
 
 #import "ODProgressWindow.h"
+#import "PMLocalized.h"
 
 static const CGFloat kWinWidth = 400.0;
 static const CGFloat kSideMargin = 24.0;
@@ -35,7 +36,7 @@ static const CGFloat kSpace8 = 8.0;
                               defer:NO];
   if (!self) return nil;
 
-  [self setTitle:title ?: @"Installing..."];
+  [self setTitle:title ?: PMLocalized(@"Installing...")];
   [self setLevel:NSModalPanelWindowLevel];
 
   NSView *content = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWinWidth, winH)];
@@ -44,7 +45,7 @@ static const CGFloat kSpace8 = 8.0;
   CGFloat y = winH - kTopMargin - kLineHeight;
 
   NSTextField *msgLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kSideMargin, y, kWinWidth - 2 * kSideMargin, kLineHeight)];
-  [msgLabel setStringValue:message ?: @"Installing required packages..."];
+  [msgLabel setStringValue:message ?: PMLocalized(@"Installing required packages...")];
   [msgLabel setBezeled:NO];
   [msgLabel setDrawsBackground:NO];
   [msgLabel setEditable:NO];
@@ -78,7 +79,7 @@ static const CGFloat kSpace8 = 8.0;
   y -= kSpace16 + kBtnHeight;
 
   _cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(kWinWidth - kSideMargin - kBtnWide, y, kBtnWide, kBtnHeight)];
-  [_cancelButton setTitle:@"Cancel"];
+  [_cancelButton setTitle:PMLocalized(@"Cancel")];
   [_cancelButton setTarget:self];
   [_cancelButton setAction:@selector(cancelClicked:)];
   [_cancelButton setKeyEquivalent:@"\e"];

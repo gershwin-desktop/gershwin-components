@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "BootEnvironmentPane.h"
 #import "BootConfigController.h"
 #import "BEBectlList.h"
@@ -56,7 +57,7 @@
 }
 
 + (NSString *)compatibilityReason {
-  return @"Root filesystem is not ZFS or bectl not found - boot environment management requires both";
+  return PPLocalizedString(@"Root filesystem is not ZFS or bectl not found - boot environment management requires both");
 }
 
 - (id)initWithBundle:(NSBundle *)bundle

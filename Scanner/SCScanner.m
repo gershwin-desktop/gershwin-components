@@ -255,7 +255,7 @@ SCAirscanAlternativeNames(NSString *deviceName)
     {
       if (error)
         {
-          *error = SCSaneError(status, @"Could not initialize scanner support");
+          *error = SCSaneError(status, NSLocalizedString(@"Could not initialize scanner support", nil));
         }
       return NO;
     }
@@ -293,7 +293,7 @@ SCAirscanAlternativeNames(NSString *deviceName)
     {
       if (error)
         {
-          *error = SCSaneError(status, @"Could not look for scanners");
+          *error = SCSaneError(status, NSLocalizedString(@"Could not look for scanners", nil));
         }
       return nil;
     }
@@ -323,7 +323,7 @@ SCAirscanAlternativeNames(NSString *deviceName)
           if (error)
             {
               *error = SCSaneError(status, [NSString stringWithFormat:
-                @"Could not open %@", [device displayName]]);
+                NSLocalizedString(@"Could not open %@", nil), [device displayName]]);
             }
           return nil;
         }
@@ -462,7 +462,7 @@ SCAirscanAlternativeNames(NSString *deviceName)
       if (error)
         {
           *error = SCSaneError(status, [NSString stringWithFormat:
-            @"Could not change \"%@\"", [option title]]);
+            NSLocalizedString(@"Could not change \"%@\"", nil), [option title]]);
         }
       return NO;
     }
@@ -487,7 +487,7 @@ SCAirscanAlternativeNames(NSString *deviceName)
       if (error)
         {
           *error = SCPlainError([NSString stringWithFormat:
-            @"\"%@\" is not a valid value for \"%@\".", value, [option title]]);
+            NSLocalizedString(@"\"%@\" is not a valid value for \"%@\".", nil), value, [option title]]);
         }
       return NO;
     }
@@ -625,7 +625,7 @@ SCAt(NSArray *a, NSUInteger i)
     {
       if (error)
         {
-          *error = SCPlainError(@"This scanner does not support selecting an area.");
+          *error = SCPlainError(NSLocalizedString(@"This scanner does not support selecting an area.", nil));
         }
       return NO;
     }
@@ -775,13 +775,13 @@ SCAt(NSArray *a, NSUInteger i)
         }
       if (status != SANE_STATUS_GOOD)
         {
-          *error = SCSaneError(status, @"Could not start scanning");
+          *error = SCSaneError(status, NSLocalizedString(@"Could not start scanning", nil));
           break;
         }
       status = SANE->get_parameters(_handle, &params);
       if (status != SANE_STATUS_GOOD)
         {
-          *error = SCSaneError(status, @"Could not read the image format");
+          *error = SCSaneError(status, NSLocalizedString(@"Could not read the image format", nil));
           break;
         }
       if (![builder beginFrameWithParameters: &params error: error])
@@ -817,7 +817,7 @@ SCAt(NSArray *a, NSUInteger i)
         }
       if (status != SANE_STATUS_EOF)
         {
-          *error = SCSaneError(status, @"Scanning failed");
+          *error = SCSaneError(status, NSLocalizedString(@"Scanning failed", nil));
           break;
         }
       if ([builder isComplete])

@@ -27,7 +27,7 @@ InstallationAssistant_RESOURCE_FILES = \
 	Resources/InstallationAssistant.png
 
 # Each language keeps its own table in English.lproj and German.lproj.
-InstallationAssistant_LANGUAGES = English German
+InstallationAssistant_LANGUAGES = English German Japanese
 InstallationAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries - use GNUstep naming

@@ -27,6 +27,10 @@ BUNDLE_EXTENSION = .prefPane
 Printers_INCLUDE_DIRS += -I/usr/include
 Printers_LIB_DIRS += -L/usr/lib -L/usr/lib/x86_64-linux-gnu
 
+# Localized text: English.lproj and Japanese.lproj
+Printers_LANGUAGES = English Japanese
+Printers_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
 # Custom install target mirroring other preference panes behavior

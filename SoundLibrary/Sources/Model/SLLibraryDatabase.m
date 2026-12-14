@@ -343,7 +343,7 @@ static SLTrack *trackAtRow(sqlite3_stmt *s)
     char *message = NULL;
     if (sqlite3_exec(_db, [sql UTF8String], NULL, NULL, &message) != SQLITE_OK) {
         if (error) {
-            *error = databaseError([NSString stringWithFormat:@"The library database cannot be written: %s",
+            *error = databaseError([NSString stringWithFormat:NSLocalizedString(@"The library database cannot be written: %s", nil),
                                     message ?: "unknown error"]);
         }
         sqlite3_free(message);
@@ -357,7 +357,7 @@ static SLTrack *trackAtRow(sqlite3_stmt *s)
     sqlite3_stmt *s = NULL;
     if (sqlite3_prepare_v2(_db, [sql UTF8String], -1, &s, NULL) != SQLITE_OK) {
         if (error) {
-            *error = [self errorWithReason:@"The library database cannot be used"];
+            *error = [self errorWithReason:NSLocalizedString(@"The library database cannot be used", nil)];
         }
         return NULL;
     }
@@ -407,7 +407,7 @@ static SLTrack *trackAtRow(sqlite3_stmt *s)
     int flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX;
     if (sqlite3_open_v2([_path fileSystemRepresentation], &_db, flags, NULL) != SQLITE_OK) {
         if (error) {
-            *error = [self errorWithReason:@"The library database cannot be opened"];
+            *error = [self errorWithReason:NSLocalizedString(@"The library database cannot be opened", nil)];
         }
         [self close];
         return NO;
@@ -418,7 +418,7 @@ static SLTrack *trackAtRow(sqlite3_stmt *s)
     sqlite3_stmt *s = [self prepare:@"PRAGMA user_version" error:error];
     if (s == NULL || sqlite3_step(s) != SQLITE_ROW) {
         if (s && error) {
-            *error = [self errorWithReason:@"The library database cannot be read"];
+            *error = [self errorWithReason:NSLocalizedString(@"The library database cannot be read", nil)];
         }
         sqlite3_finalize(s);
         [self close];
@@ -428,7 +428,7 @@ static SLTrack *trackAtRow(sqlite3_stmt *s)
     sqlite3_finalize(s);
     if (version > SLLibraryDatabaseVersion) {
         if (error) {
-            *error = databaseError(@"The library database was made by a newer version of SoundLibrary.");
+            *error = databaseError(NSLocalizedString(@"The library database was made by a newer version of SoundLibrary.", nil));
         }
         [self close];
         return NO;
@@ -495,7 +495,7 @@ static SLTrack *trackAtRow(sqlite3_stmt *s)
 {
     if (_db == NULL) {
         if (error) {
-            *error = databaseError(@"The library database is closed.");
+            *error = databaseError(NSLocalizedString(@"The library database is closed.", nil));
         }
         return nil;
     }
@@ -623,7 +623,7 @@ static SLTrack *trackAtRow(sqlite3_stmt *s)
     sqlite3_clear_bindings(s);
     if (result != SQLITE_DONE) {
         if (error) {
-            *error = [self errorWithReason:@"The library database cannot be written"];
+            *error = [self errorWithReason:NSLocalizedString(@"The library database cannot be written", nil)];
         }
         return NO;
     }
@@ -673,7 +673,7 @@ static SLTrack *trackAtRow(sqlite3_stmt *s)
     }
     if (_db == NULL) {
         if (error) {
-            *error = databaseError(@"The library database is closed.");
+            *error = databaseError(NSLocalizedString(@"The library database is closed.", nil));
         }
         return NO;
     }

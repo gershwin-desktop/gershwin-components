@@ -95,7 +95,7 @@ NSString *PLEventNameForPhotos(NSArray *photos)
         imported = imported ?: p.dateImported;
     }
     if (first == nil) {
-        return imported ? [NSString stringWithFormat:@"Imported %@", PLShortDate(imported)] : @"Untitled Event";
+        return imported ? [NSString stringWithFormat:NSLocalizedString(@"Imported %@", nil), PLShortDate(imported)] : NSLocalizedString(@"Untitled Event", nil);
     }
     return PLDateSpan(first, last);
 }

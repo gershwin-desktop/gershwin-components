@@ -75,7 +75,7 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
     BOOL active = state == PlayerPlaybackPlaying || state == PlayerPlaybackPaused
         || state == PlayerPlaybackOpening;
     _playShowsPause = playing;
-    _playTitle = playing ? @"Pause" : @"Play";
+    _playTitle = playing ? NSLocalizedString(@"Pause", nil) : NSLocalizedString(@"Play", nil);
     // Play also starts the chosen song, or the list from the top
     _playEnabled = active || state == PlayerPlaybackStopped || in.rowCount > 0;
     _nextEnabled = active && in.hasNext;
@@ -83,7 +83,7 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
 
     if (active || (state == PlayerPlaybackStopped && [in.nowPlayingTitle length] > 0
                    && in.errorText)) {
-        _displayTitle = [in.nowPlayingTitle length] > 0 ? in.nowPlayingTitle : @"Untitled";
+        _displayTitle = [in.nowPlayingTitle length] > 0 ? in.nowPlayingTitle : NSLocalizedString(@"Untitled", nil);
         NSMutableArray *lines = [NSMutableArray array];
         if ([in.nowPlayingArtist length] > 0) {
             [lines addObject:in.nowPlayingArtist];
@@ -95,9 +95,9 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
         if (in.errorText) {
             _displaySubtitle = in.errorText;
         } else if (state == PlayerPlaybackOpening) {
-            _displaySubtitle = in.live ? @"Connecting..." : @"Opening...";
+            _displaySubtitle = in.live ? NSLocalizedString(@"Connecting...", nil) : NSLocalizedString(@"Opening...", nil);
         } else if (in.buffering) {
-            _displaySubtitle = @"Buffering...";
+            _displaySubtitle = NSLocalizedString(@"Buffering...", nil);
         } else if ([lines count] > 0) {
             _displaySubtitle = lines[in.subtitleTick % [lines count]];
         }
@@ -112,7 +112,7 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
     NSTimeInterval position = MAX(0, in.position);
     if (in.live || in.duration <= 0) {
         _elapsedText = SLFormatTime(position);
-        _remainingText = in.live ? @"Live" : @"";
+        _remainingText = in.live ? NSLocalizedString(@"Live", nil) : @"";
         _seekEnabled = NO;
         _seekMax = 1;
         _seekValue = 0;
@@ -147,33 +147,31 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
     if (in.rowCount > 0) {
         _emptyMessage = nil;
     } else if ([in.searchText length] > 0 && in.sourceCount > 0) {
-        _emptyMessage = [NSString stringWithFormat:@"No items match \"%@\".", in.searchText];
+        _emptyMessage = [NSString stringWithFormat:NSLocalizedString(@"No items match \"%@\".", nil), in.searchText];
     } else if (in.sourceCount > 0) {
-        _emptyMessage = @"No songs match the browser's choice.";
+        _emptyMessage = NSLocalizedString(@"No songs match the browser's choice.", nil);
     } else {
         switch (in.source) {
         case SLSourceMusic:
-            _emptyMessage = @"Your music library is empty.\n"
-                            @"Drag music files or folders here, or choose File > Add to Library.";
+            _emptyMessage = NSLocalizedString(@"Your music library is empty.\nDrag music files or folders here, or choose File > Add to Library.", nil);
             break;
         case SLSourcePodcasts:
-            _emptyMessage = @"No podcasts.\nChoose File > Subscribe to Podcast, or search above.";
+            _emptyMessage = NSLocalizedString(@"No podcasts.\nChoose File > Subscribe to Podcast, or search above.", nil);
             break;
         case SLSourceRadio:
-            _emptyMessage = @"No stations.\nSearch for stations above.";
+            _emptyMessage = NSLocalizedString(@"No stations.\nSearch for stations above.", nil);
             break;
         case SLSourcePlaylist:
-            _emptyMessage = @"This playlist is empty.\nDrag songs here to add them.";
+            _emptyMessage = NSLocalizedString(@"This playlist is empty.\nDrag songs here to add them.", nil);
             break;
         case SLSourceSmartPlaylist:
-            _emptyMessage = @"No songs match the rules of this smart playlist.";
+            _emptyMessage = NSLocalizedString(@"No songs match the rules of this smart playlist.", nil);
             break;
         case SLSourceFolder:
-            _emptyMessage = @"The playlists in this folder have no songs.\nDrag playlists onto the folder to put them in it.";
+            _emptyMessage = NSLocalizedString(@"The playlists in this folder have no songs.\nDrag playlists onto the folder to put them in it.", nil);
             break;
         case SLSourceComingUp:
-            _emptyMessage = @"Nothing is coming up.\n"
-                            @"Play a song, or choose Play Next or Add to Coming Up for songs to follow it.";
+            _emptyMessage = NSLocalizedString(@"Nothing is coming up.\nPlay a song, or choose Play Next or Add to Coming Up for songs to follow it.", nil);
             break;
         }
     }
@@ -181,7 +179,7 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
     _alternatingRows = in.rowCount > 0;
     _listEmptyMessage = _emptyMessage;
     if (_showsGrid && songs && in.rowCount > 0 && !in.coversChosen) {
-        _listEmptyMessage = @"Choose an album to see its songs.";
+        _listEmptyMessage = NSLocalizedString(@"Choose an album to see its songs.", nil);
     }
     _listAlternatingRows = _listEmptyMessage == nil;
 
@@ -189,31 +187,31 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
         _statusLine = in.rowCount == 0 ? @""
             : [NSString stringWithFormat:@"%@ %@", SLFormatInteger((long long)in.rowCount),
                                          in.rowCount == 1 ? @"station" : @"stations"];
-        _searchPlaceholder = @"Search Stations";
+        _searchPlaceholder = NSLocalizedString(@"Search Stations", nil);
     } else if (in.source == SLSourcePodcasts) {
         _statusLine = in.rowCount == 0 ? @""
             : [NSString stringWithFormat:@"%@ %@", SLFormatInteger((long long)in.rowCount),
                                          in.rowCount == 1 ? @"item" : @"items"];
-        _searchPlaceholder = @"Search Podcasts";
+        _searchPlaceholder = NSLocalizedString(@"Search Podcasts", nil);
     } else {
         _statusLine = SLFormatStatusLine(in.rowCount, in.shownSeconds, in.shownBytes);
-        NSArray *scopes = @[@"Search", @"Search Artists", @"Search Albums", @"Search Composers",
-                            @"Search Songs"];
+        NSArray *scopes = @[NSLocalizedString(@"Search", nil), NSLocalizedString(@"Search Artists", nil), NSLocalizedString(@"Search Albums", nil), NSLocalizedString(@"Search Composers", nil),
+                            NSLocalizedString(@"Search Songs", nil)];
         NSUInteger scope = (NSUInteger)in.searchScope;
-        _searchPlaceholder = scope < [scopes count] ? scopes[scope] : @"Search";
+        _searchPlaceholder = scope < [scopes count] ? scopes[scope] : NSLocalizedString(@"Search", nil);
     }
 
     _shuffleOn = in.shuffle;
     _repeatMode = in.repeatMode;
     switch (in.repeatMode) {
     case SLRepeatOff:
-        _repeatToolTip = @"Repeat is off";
+        _repeatToolTip = NSLocalizedString(@"Repeat is off", nil);
         break;
     case SLRepeatAll:
-        _repeatToolTip = @"Repeat all";
+        _repeatToolTip = NSLocalizedString(@"Repeat all", nil);
         break;
     case SLRepeatOne:
-        _repeatToolTip = @"Repeat the current song";
+        _repeatToolTip = NSLocalizedString(@"Repeat the current song", nil);
         break;
     }
 }

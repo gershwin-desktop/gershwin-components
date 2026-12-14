@@ -34,6 +34,9 @@ AddressBook_OBJC_FILES = \
 	ABPersonView.m \
 	ABPeoplePickerView.m
 
+AddressBook_LANGUAGES = English Japanese
+AddressBook_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 AddressBook_HEADER_FILES = \
 	AddressBook.h \
 	ABTypedefs.h \

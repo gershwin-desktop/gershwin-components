@@ -34,18 +34,18 @@ static NSString *lengthText(double seconds)
 {
     NSInteger minutes = (NSInteger)llround(seconds / 60);
     if (minutes < 1) {
-        return @"less than a minute";
+        return NSLocalizedString(@"less than a minute", nil);
     }
     if (minutes < 60) {
-        return minutes == 1 ? @"1 minute" : [NSString stringWithFormat:@"%ld minutes", (long)minutes];
+        return minutes == 1 ? NSLocalizedString(@"1 minute", nil) : [NSString stringWithFormat:NSLocalizedString(@"%ld minutes", nil), (long)minutes];
     }
-    return [NSString stringWithFormat:@"%ld h %02ld min", (long)(minutes / 60), (long)(minutes % 60)];
+    return [NSString stringWithFormat:NSLocalizedString(@"%ld h %02ld min", nil), (long)(minutes / 60), (long)(minutes % 60)];
 }
 
 static NSString *songsText(NSArray *songs)
 {
     NSUInteger count = [songs count];
-    NSString *n = count == 1 ? @"1 song" : [NSString stringWithFormat:@"%lu songs", (unsigned long)count];
+    NSString *n = count == 1 ? NSLocalizedString(@"1 song", nil) : [NSString stringWithFormat:NSLocalizedString(@"%lu songs", nil), (unsigned long)count];
     double length = PLSoundtrackLength(songs);
     return length > 0 ? [NSString stringWithFormat:@"%@, %@", n, lengthText(length)] : n;
 }
@@ -86,8 +86,8 @@ static NSString *songsText(NSArray *songs)
     [check setWidth:kCheckColumnWidth];
     [[check headerCell] setStringValue:@""];
     [table addTableColumn:check];
-    NSArray *columns = @[@[@"name", @"Name", @(kNameColumnWidth)], @[@"artist", @"Artist", @(kArtistColumnWidth)],
-                         @[@"album", @"Album", @(kArtistColumnWidth)]];
+    NSArray *columns = @[@[@"name", NSLocalizedString(@"Name", nil), @(kNameColumnWidth)], @[@"artist", NSLocalizedString(@"Artist", nil), @(kArtistColumnWidth)],
+                         @[@"album", NSLocalizedString(@"Album", nil), @(kArtistColumnWidth)]];
     for (NSArray *c in columns) {
         NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:c[0]];
         [[column headerCell] setStringValue:c[1]];
@@ -103,12 +103,12 @@ static NSString *songsText(NSArray *songs)
     NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kPickerWidth, height)
                                                 styleMask:NSTitledWindowMask backing:NSBackingStoreBuffered
                                                     defer:NO];
-    [panel setTitle:@"Choose Songs"];
+    [panel setTitle:NSLocalizedString(@"Choose Songs", nil)];
     [panel setContentView:content];
-    NSButton *cancel = PLMakePushButton(@"Cancel", self, @selector(end:));
+    NSButton *cancel = PLMakePushButton(NSLocalizedString(@"Cancel", nil), self, @selector(end:));
     [cancel setTag:NSModalResponseCancel];
     [cancel setKeyEquivalent:@"\e"];
-    NSButton *ok = PLMakePushButton(@"Choose", self, @selector(end:));
+    NSButton *ok = PLMakePushButton(NSLocalizedString(@"Choose", nil), self, @selector(end:));
     [ok setTag:NSModalResponseOK];
     [ok setKeyEquivalent:@"\r"];
     [content addSubview:cancel];
@@ -182,9 +182,9 @@ static NSInteger indexOfClosest(const double *values, NSUInteger count, double v
 static NSString *secondsTitle(double seconds)
 {
     if (seconds == 1) {
-        return @"1 second";
+        return NSLocalizedString(@"1 second", nil);
     }
-    return [NSString stringWithFormat:@"%g seconds", seconds];
+    return [NSString stringWithFormat:NSLocalizedString(@"%g seconds", nil), seconds];
 }
 
 @implementation PLSlideshowPanel {
@@ -244,42 +244,42 @@ static NSString *secondsTitle(double seconds)
     v.y = METRICS_CONTENT_TOP_MARGIN;
     v.labelWidth = kLabelWidth;
     CGFloat controlX = kLabelWidth + METRICS_SPACE_8;
-    NSTextField *heading = PLMakeLabel([NSString stringWithFormat:@"Play a slideshow of %@", PLPhotoCount(count)],
+    NSTextField *heading = PLMakeLabel([NSString stringWithFormat:NSLocalizedString(@"Play a slideshow of %@", nil), PLPhotoCount(count)],
                                        METRICS_FONT_SYSTEM_BOLD_13);
     [v addView:heading x:0];
     [v addSpace:METRICS_SPACE_16];
 
     NSMutableArray *titles = [NSMutableArray array];
     for (NSUInteger i = 0; i < sizeof(kSeconds) / sizeof(kSeconds[0]); i++) {
-        [titles addObject:[secondsTitle(kSeconds[i]) stringByAppendingString:@" per photo"]];
+        [titles addObject:[NSString stringWithFormat:NSLocalizedString(@"%@ per photo", nil), secondsTitle(kSeconds[i])]];
     }
     _secondsPopUp = PLMakePopUp(titles, kPopUpWidth, self, @selector(changed:));
-    [v addLabel:@"Show each:" controls:@[_secondsPopUp]];
+    [v addLabel:NSLocalizedString(@"Show each:", nil) controls:@[_secondsPopUp]];
     [v addSpace:METRICS_SPACE_8];
 
-    _transitionPopUp = PLMakePopUp(@[@"Dissolve", @"Fade through black"], kPopUpWidth, self, @selector(changed:));
+    _transitionPopUp = PLMakePopUp(@[NSLocalizedString(@"Dissolve", nil), NSLocalizedString(@"Fade through black", nil)], kPopUpWidth, self, @selector(changed:));
     titles = [NSMutableArray array];
     for (NSUInteger i = 0; i < sizeof(kTransitionSeconds) / sizeof(kTransitionSeconds[0]); i++) {
         [titles addObject:secondsTitle(kTransitionSeconds[i])];
     }
     _transitionSecondsPopUp = PLMakePopUp(titles, kSmallPopUpWidth, self, @selector(changed:));
-    [v addLabel:@"Transition:" controls:@[_transitionPopUp, _transitionSecondsPopUp]];
+    [v addLabel:NSLocalizedString(@"Transition:", nil) controls:@[_transitionPopUp, _transitionSecondsPopUp]];
     [v addSpace:METRICS_SPACE_16];
 
-    _panZoomCheck = PLMakeCheckbox(@"Pan and zoom", self, @selector(changed:));
-    _amountPopUp = PLMakePopUp(@[@"Subtle", @"Medium", @"Strong"], kSmallPopUpWidth, self, @selector(changed:));
-    [v addLabel:@"Motion:" controls:@[_panZoomCheck, _amountPopUp]];
-    [v addNote:@"Each photo slowly pans and zooms (the Ken Burns effect)." x:controlX];
+    _panZoomCheck = PLMakeCheckbox(NSLocalizedString(@"Pan and zoom", nil), self, @selector(changed:));
+    _amountPopUp = PLMakePopUp(@[NSLocalizedString(@"Subtle", nil), NSLocalizedString(@"Medium", nil), NSLocalizedString(@"Strong", nil)], kSmallPopUpWidth, self, @selector(changed:));
+    [v addLabel:NSLocalizedString(@"Motion:", nil) controls:@[_panZoomCheck, _amountPopUp]];
+    [v addNote:NSLocalizedString(@"Each photo slowly pans and zooms (the Ken Burns effect).", nil) x:controlX];
     [v addSpace:METRICS_SPACE_16];
 
-    _shuffleCheck = PLMakeCheckbox(@"Shuffle photos", self, @selector(changed:));
-    [v addLabel:@"Order:" controls:@[_shuffleCheck]];
+    _shuffleCheck = PLMakeCheckbox(NSLocalizedString(@"Shuffle photos", nil), self, @selector(changed:));
+    [v addLabel:NSLocalizedString(@"Order:", nil) controls:@[_shuffleCheck]];
     [v addSpace:METRICS_RADIO_BUTTON_LINE_SPACING - METRICS_RADIO_BUTTON_SIZE];
-    _repeatCheck = PLMakeCheckbox(@"Repeat", self, @selector(changed:));
+    _repeatCheck = PLMakeCheckbox(NSLocalizedString(@"Repeat", nil), self, @selector(changed:));
     [v addView:_repeatCheck x:controlX];
     [v addSpace:METRICS_SPACE_16];
 
-    _musicPopUp = PLMakePopUp(@[@"None"], kPopUpWidth, self, @selector(changed:));
+    _musicPopUp = PLMakePopUp(@[NSLocalizedString(@"None", nil)], kPopUpWidth, self, @selector(changed:));
     [[_musicPopUp itemAtIndex:0] setRepresentedObject:[NSNull null]];
     for (PLSoundtrackPlaylist *p in [_library playlists]) {
         [_musicPopUp addItemWithTitle:@""];
@@ -288,17 +288,17 @@ static NSString *secondsTitle(double seconds)
     }
     if ([[_library songs] count] > 0) {
         [[_musicPopUp menu] addItem:[NSMenuItem separatorItem]];
-        [_musicPopUp addItemWithTitle:@"Chosen songs"];
+        [_musicPopUp addItemWithTitle:NSLocalizedString(@"Chosen songs", nil)];
         [[_musicPopUp lastItem] setRepresentedObject:kChosenSongsItem];
     }
-    _chooseButton = PLMakePushButton(@"Choose Songs...", self, @selector(chooseSongs:));
-    [v addLabel:@"Music:" controls:@[_musicPopUp, _chooseButton]];
+    _chooseButton = PLMakePushButton(NSLocalizedString(@"Choose Songs...", nil), self, @selector(chooseSongs:));
+    [v addLabel:NSLocalizedString(@"Music:", nil) controls:@[_musicPopUp, _chooseButton]];
     // One line high; -refresh says what the music is
-    _musicNote = [v addNote:@"No music" x:controlX];
+    _musicNote = [v addNote:NSLocalizedString(@"No music", nil) x:controlX];
     [v addSpace:METRICS_SPACE_8];
-    _fitCheck = PLMakeCheckbox(@"Fit slideshow to music", self, @selector(changed:));
+    _fitCheck = PLMakeCheckbox(NSLocalizedString(@"Fit slideshow to music", nil), self, @selector(changed:));
     [v addView:_fitCheck x:controlX];
-    [v addNote:[NSString stringWithFormat:@"The photos are spread over the songs, %g to %g seconds each.",
+    [v addNote:[NSString stringWithFormat:NSLocalizedString(@"The photos are spread over the songs, %g to %g seconds each.", nil),
                                           PLSlideFitMinimumSeconds, PLSlideFitMaximumSeconds]
              x:controlX + METRICS_CHECKBOX_TITLE_INDENT];
     [v addSpace:METRICS_SPACE_20 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN
@@ -307,12 +307,12 @@ static NSString *secondsTitle(double seconds)
 
     _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kWidth, height) styleMask:NSTitledWindowMask
                                           backing:NSBackingStoreBuffered defer:NO];
-    [_panel setTitle:@"Slideshow"];
+    [_panel setTitle:NSLocalizedString(@"Slideshow", nil)];
     [_panel setContentView:v];
-    NSButton *cancel = PLMakePushButton(@"Cancel", self, @selector(end:));
+    NSButton *cancel = PLMakePushButton(NSLocalizedString(@"Cancel", nil), self, @selector(end:));
     [cancel setTag:NSModalResponseCancel];
     [cancel setKeyEquivalent:@"\e"];
-    NSButton *play = PLMakePushButton(@"Play", self, @selector(end:));
+    NSButton *play = PLMakePushButton(NSLocalizedString(@"Play", nil), self, @selector(end:));
     [play setTag:NSModalResponseOK];
     [play setKeyEquivalent:@"\r"];
     // The form is flipped; the buttons go in a plain view along its bottom
@@ -354,11 +354,11 @@ static NSString *secondsTitle(double seconds)
     NSArray *songs = [self songs];
     NSString *note = nil;
     if (_library == nil) {
-        note = @"No SoundLibrary library was found to choose music from.";
+        note = NSLocalizedString(@"No SoundLibrary library was found to choose music from.", nil);
     } else if (music == 0) {
-        note = @"Choose a playlist, or songs, from SoundLibrary.";
+        note = NSLocalizedString(@"Choose a playlist, or songs, from SoundLibrary.", nil);
     } else if ([songs count] == 0) {
-        note = @"None of these songs can be found.";
+        note = NSLocalizedString(@"None of these songs can be found.", nil);
     } else {
         note = songsText(songs);
     }

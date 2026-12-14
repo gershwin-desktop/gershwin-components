@@ -63,9 +63,9 @@ static NSMutableSet *runningJobs;
       NSAlert *alert = [NSAlert new];
 
       [alert setMessageText: [NSString stringWithFormat:
-        @"%@ could not be installed.", [_what capitalizedString]]];
+        NSLocalizedString(@"%@ could not be installed.", nil), [_what capitalizedString]]];
       [alert setInformativeText: _error ? [_error localizedDescription]
-             : @"The package manager reported a failure."];
+             : NSLocalizedString(@"The package manager reported a failure.", nil)];
       [alert runModal];
     }
   [runningJobs removeObject: self];
@@ -202,8 +202,8 @@ static NSMutableSet *runningJobs;
 {
   [self offerPackages: [self packagesForLanguages: codes withTesseract: withTesseract]
                  what: what
-               reason: @"Scanned PDFs become searchable once the text on them "
-                       @"can be recognized."
+               reason: NSLocalizedString(@"Scanned PDFs become searchable once the text on them "
+                       @"can be recognized.", nil)
            completion: completion];
 }
 
@@ -218,21 +218,21 @@ static NSMutableSet *runningJobs;
   if ([packages count] == 0)
     {
       [alert setMessageText: [NSString stringWithFormat:
-        @"%@ is not installed.", [what capitalizedString]]];
+        NSLocalizedString(@"%@ is not installed.", nil), [what capitalizedString]]];
       [alert setInformativeText: [NSString stringWithFormat:
-        @"%@ Scanner does not know the package names on this system; install "
-        @"%@ with the system's package manager.", reason, what]];
+        NSLocalizedString(@"%@ Scanner does not know the package names on this system; install "
+        @"%@ with the system's package manager.", nil), reason, what]];
       [alert runModal];
       completion(NO);
       return;
     }
 
-  [alert setMessageText: [NSString stringWithFormat: @"Install %@?", what]];
+  [alert setMessageText: [NSString stringWithFormat: NSLocalizedString(@"Install %@?", nil), what]];
   [alert setInformativeText: [NSString stringWithFormat:
-    @"%@ This needs these packages from the Internet:\n\n%@", reason,
+    NSLocalizedString(@"%@ This needs these packages from the Internet:\n\n%@", nil), reason,
     [packages componentsJoinedByString: @"\n"]]];
-  [alert addButtonWithTitle: @"Install"];
-  [alert addButtonWithTitle: @"Not Now"];
+  [alert addButtonWithTitle: NSLocalizedString(@"Install", nil)];
+  [alert addButtonWithTitle: NSLocalizedString(@"Not Now", nil)];
   if ([alert runModal] != NSAlertFirstButtonReturn)
     {
       completion(NO);
@@ -244,10 +244,10 @@ static NSMutableSet *runningJobs;
   [job setWhat: what];
   [job setCompletion: completion];
   [job setWindow: [[ODProgressWindow alloc]
-                    initWithTitle: [NSString stringWithFormat: @"Installing %@",
+                    initWithTitle: [NSString stringWithFormat: NSLocalizedString(@"Installing %@", nil),
                                              what]
                           message: [NSString stringWithFormat:
-                                     @"Installing %@...", what]
+                                     NSLocalizedString(@"Installing %@...", nil), what]
                          packages: packages]];
   [[job window] showWindow: nil];
   if (runningJobs == nil)

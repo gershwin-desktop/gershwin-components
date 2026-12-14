@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause OR GPL-3.0-or-later
  */
 
+#import "PaneL10n.h"
 #import "MIDIPaneController.h"
 #import "MIDIPaneViewState.h"
 #import "MIDIAddHostPanel.h"

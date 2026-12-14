@@ -40,9 +40,9 @@ plain_label(NSString *s, NSFont *font)
 }
 
 static NSString *const field_titles[] = {
-	@"From", @"To or Cc", @"Subject", @"Any text",
-	@"Message is unread", @"Message is read", @"Message is flagged", @"Message has attachments",
-	@"Date received is before", @"Date received is on or after",
+	GSLocalizedStaticString(@"From", @""), GSLocalizedStaticString(@"To or Cc", @""), GSLocalizedStaticString(@"Subject", @""), GSLocalizedStaticString(@"Any text", @""),
+	GSLocalizedStaticString(@"Message is unread", @""), GSLocalizedStaticString(@"Message is read", @""), GSLocalizedStaticString(@"Message is flagged", @""), GSLocalizedStaticString(@"Message has attachments", @""),
+	GSLocalizedStaticString(@"Date received is before", @""), GSLocalizedStaticString(@"Date received is on or after", @""),
 };
 
 - (id) init
@@ -55,13 +55,13 @@ static NSString *const field_titles[] = {
 	    backing: NSBackingStoreBuffered defer: NO];
 	[panel setHidesOnDeactivate: NO];
 	NSView *cv = [panel contentView];
-	nameLabel = [plain_label(@"Smart Mailbox Name:", METRICS_FONT_SYSTEM_REGULAR_13) retain];
+	nameLabel = [plain_label(NSLocalizedString(@"Smart Mailbox Name:", nil), METRICS_FONT_SYSTEM_REGULAR_13) retain];
 	[nameLabel setAlignment: NSRightTextAlignment];
 	[cv addSubview: nameLabel];
 	nameField = [[NSTextField alloc] initWithFrame: NSMakeRect(0, 0, 10, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
 	[nameField setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[cv addSubview: nameField];
-	intro = [plain_label(@"Contains messages that match all of the following conditions:", METRICS_FONT_SYSTEM_REGULAR_13)
+	intro = [plain_label(NSLocalizedString(@"Contains messages that match all of the following conditions:", nil), METRICS_FONT_SYSTEM_REGULAR_13)
 	    retain];
 	[cv addSubview: intro];
 	note = [plain_label(@"", METRICS_FONT_SYSTEM_REGULAR_11) retain];
@@ -69,7 +69,7 @@ static NSString *const field_titles[] = {
 	[cv addSubview: note];
 	ok = [MailPushButton(@"OK", self, @selector(ok:)) retain];
 	[ok setKeyEquivalent: @"\r"];
-	cancel = [MailPushButton(@"Cancel", self, @selector(cancel:)) retain];
+	cancel = [MailPushButton(NSLocalizedString(@"Cancel", nil), self, @selector(cancel:)) retain];
 	[cancel setKeyEquivalent: @"\e"];
 	[cv addSubview: ok];
 	[cv addSubview: cancel];
@@ -101,7 +101,7 @@ static NSString *const field_titles[] = {
 	NSTextField *value = [r objectAtIndex: 2];
 	[[r objectAtIndex: 1] setHidden: f > MailSmartText];
 	[value setHidden: !MailSmartFieldTakesValue(f)];
-	[[value cell] setPlaceholderString: f >= MailSmartBefore ? @"YYYY-MM-DD" : @""];
+	[[value cell] setPlaceholderString: f >= MailSmartBefore ? NSLocalizedString(@"YYYY-MM-DD", nil) : @""];
 }
 
 - (void) fieldChanged: (id)sender
@@ -125,7 +125,7 @@ static NSString *const field_titles[] = {
 	    autorelease];
 	NSUInteger k;
 	for (k = 0; k < sizeof(field_titles) / sizeof(field_titles[0]); k++) {
-		[pop addItemWithTitle: field_titles[k]];
+		[pop addItemWithTitle: NSLocalizedString(field_titles[k], nil)];
 	}
 	[pop selectItemAtIndex: f];
 	[pop setTarget: self];
@@ -220,7 +220,7 @@ static NSString *const field_titles[] = {
 		MailSmartField f = (MailSmartField)[[r objectAtIndex: 0] indexOfSelectedItem];
 		NSString *v = MailSmartFieldTakesValue(f) ? [[r objectAtIndex: 2] stringValue] : @"";
 		[out addObject: [NSDictionary dictionaryWithObjectsAndKeys: [NSNumber numberWithInt: f], @"Field",
-		    [v stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]], @"Value", nil]];
+		    [v stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]], NSLocalizedString(@"Value", nil), nil]];
 	}
 	return out;
 }
@@ -228,7 +228,7 @@ static NSString *const field_titles[] = {
 - (void) ok: (id)sender
 {
 	if ([[[nameField stringValue] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]] length] == 0) {
-		[note setStringValue: @"Enter a name for the smart mailbox."];
+		[note setStringValue: NSLocalizedString(@"Enter a name for the smart mailbox.", nil)];
 		[panel makeFirstResponder: nameField];
 		return;
 	}
@@ -240,12 +240,12 @@ static NSString *const field_titles[] = {
 		NSString *v = [c objectForKey: @"Value"];
 		NSTextField *field = [[rows objectAtIndex: i] objectAtIndex: 2];
 		if (MailSmartFieldTakesValue(f) && [v length] == 0) {
-			[note setStringValue: @"Enter the text to look for in each condition."];
+			[note setStringValue: NSLocalizedString(@"Enter the text to look for in each condition.", nil)];
 			[panel makeFirstResponder: field];
 			return;
 		}
 		if (f >= MailSmartBefore && [NSCalendarDate dateWithString: v calendarFormat: @"%Y-%m-%d"] == nil) {
-			[note setStringValue: [NSString stringWithFormat: @"\"%@\" is not a date (YYYY-MM-DD).", v]];
+			[note setStringValue: [NSString stringWithFormat: NSLocalizedString(@"\"%@\" is not a date (YYYY-MM-DD).", nil), v]];
 			[panel makeFirstResponder: field];
 			return;
 		}

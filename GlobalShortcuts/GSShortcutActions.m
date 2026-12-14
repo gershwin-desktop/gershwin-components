@@ -6,17 +6,26 @@
 
 #import "GSShortcutActions.h"
 
+/* The pane's own table; a program without the pane (the unit tests) has
+   none and gets the English text. */
+static NSString *ShortcutText(NSString *key)
+{
+    Class pane = NSClassFromString(@"GlobalShortcutsController");
+    NSBundle *bundle = pane ? [NSBundle bundleForClass:pane] : [NSBundle mainBundle];
+    return [bundle localizedStringForKey:key value:@"" table:nil];
+}
+
 /* The modes Screenshot takes on its command line, short and long form. */
 static NSString *ScreenshotActionForFlag(NSString *flag)
 {
     if ([flag isEqualToString:@"-s"] || [flag isEqualToString:@"--screen"]) {
-        return @"Save Picture of Screen";
+        return ShortcutText(@"Save Picture of Screen");
     }
     if ([flag isEqualToString:@"-a"] || [flag isEqualToString:@"--area"]) {
-        return @"Save Picture of Selected Area";
+        return ShortcutText(@"Save Picture of Selected Area");
     }
     if ([flag isEqualToString:@"-w"] || [flag isEqualToString:@"--window"]) {
-        return @"Save Picture of Window";
+        return ShortcutText(@"Save Picture of Window");
     }
     return nil;
 }
@@ -41,7 +50,7 @@ NSString *GSActionNameForCommand(NSString *command, BOOL (^isApplication)(NSStri
         }
     }
     if ([words count] == 1 && isApplication(program)) {
-        return [NSString stringWithFormat:@"Open %@", program];
+        return [NSString stringWithFormat:ShortcutText(@"Open %@"), program];
     }
     return command;
 }

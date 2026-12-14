@@ -195,15 +195,15 @@ bar_button(NSString *icon, NSString *tip, CGFloat x, id target, SEL action)
  * desktop's other viewers */
 /* (selectors by name: a selector is not a constant this runtime can put in a static table) */
 static const struct { NSString *icon, *label, *tip; NSString *action; int group; } tools[] = {
-	{ @"getmail", @"Get Mail", @"Get new mail for all accounts", @"getMail:", 0 },
-	{ @"delete", @"Delete", @"Move the selected messages to the Trash", @"deleteMessages:", 1 },
-	{ @"junk", @"Junk", @"Mark the selected messages as junk mail", @"markJunk:", 1 },
-	{ @"archive", @"Archive", @"Move the selected messages to the Archive", @"archive:", 1 },
-	{ @"reply", @"Reply", @"Reply to the sender", @"reply:", 2 },
-	{ @"replyall", @"Reply All", @"Reply to the sender and all recipients", @"replyAll:", 2 },
-	{ @"forward", @"Forward", @"Forward the message", @"forward:", 2 },
-	{ @"compose", @"New Message", @"Write a new message", @"compose:", 3 },
-	{ @"flag", @"Flag", @"Flag or unflag the selected messages", @"toggleFlag:", 4 },
+	{ @"getmail", GSLocalizedStaticString(@"Get Mail", @""), GSLocalizedStaticString(@"Get new mail for all accounts", @""), @"getMail:", 0 },
+	{ @"delete", GSLocalizedStaticString(@"Delete", @""), GSLocalizedStaticString(@"Move the selected messages to the Trash", @""), @"deleteMessages:", 1 },
+	{ @"junk", GSLocalizedStaticString(@"Junk", @""), GSLocalizedStaticString(@"Mark the selected messages as junk mail", @""), @"markJunk:", 1 },
+	{ @"archive", GSLocalizedStaticString(@"Archive", @""), GSLocalizedStaticString(@"Move the selected messages to the Archive", @""), @"archive:", 1 },
+	{ @"reply", GSLocalizedStaticString(@"Reply", @""), GSLocalizedStaticString(@"Reply to the sender", @""), @"reply:", 2 },
+	{ @"replyall", GSLocalizedStaticString(@"Reply All", @""), GSLocalizedStaticString(@"Reply to the sender and all recipients", @""), @"replyAll:", 2 },
+	{ @"forward", GSLocalizedStaticString(@"Forward", @""), GSLocalizedStaticString(@"Forward the message", @""), @"forward:", 2 },
+	{ @"compose", GSLocalizedStaticString(@"New Message", @""), GSLocalizedStaticString(@"Write a new message", @""), @"compose:", 3 },
+	{ @"flag", GSLocalizedStaticString(@"Flag", @""), GSLocalizedStaticString(@"Flag or unflag the selected messages", @""), @"toggleFlag:", 4 },
 };
 static NSString *const kSearchItem = @"MailSearch";
 
@@ -291,7 +291,7 @@ scroller_for(NSTableView *t, NSRect r)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
 	    backing: NSBackingStoreBuffered defer: NO];
 	[window setReleasedWhenClosed: NO];
-	[window setTitle: @"Mail"];
+	[window setTitle: NSLocalizedString(@"Mail", nil)];
 	[window setDelegate: self];
 	[window setMinSize: NSMakeSize(760, 400)];
 	[window setFrameAutosaveName: @"MailViewer"];
@@ -302,7 +302,7 @@ scroller_for(NSTableView *t, NSRect r)
 		NSMutableArray *icons = [NSMutableArray array], *tips = [NSMutableArray array];
 		for (k = i; k < TOOL_COUNT && tools[k].group == tools[i].group; k++) {
 			[icons addObject: tools[k].icon];
-			[tips addObject: tools[k].tip];
+			[tips addObject: NSLocalizedString(tools[k].tip, nil)];
 		}
 		/* the tag is the index of the group's first tool; a segment adds its own index */
 		NSSegmentedControl *c = MailToolGroup(icons, tips, self, @selector(toolClicked:));
@@ -315,7 +315,7 @@ scroller_for(NSTableView *t, NSRect r)
 	}
 	searchField = [[NSSearchField alloc] initWithFrame: NSMakeRect(0, 0, METRICS_TOOLBAR_SEARCH_WIDTH,
 	    METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-	[[searchField cell] setPlaceholderString: @"Search"];
+	[[searchField cell] setPlaceholderString: NSLocalizedString(@"Search", nil)];
 	[[searchField cell] setSendsSearchStringImmediately: NO];
 	[searchField setTarget: self];
 	[searchField setAction: @selector(search:)];
@@ -361,17 +361,17 @@ scroller_for(NSTableView *t, NSRect r)
 	[undoLabel setBezeled: NO];
 	[undoLabel setDrawsBackground: NO];
 	[undoLabel setFont: [NSFont systemFontOfSize: 11]];
-	[undoLabel setStringValue: @"Sending…"];
+	[undoLabel setStringValue: NSLocalizedString(@"Sending…", nil)];
 	[undoBar addSubview: undoLabel];
-	NSButton *ub = MailPushButton(@"Undo", self, @selector(undoSend:));
+	NSButton *ub = MailPushButton(NSLocalizedString(@"Undo", nil), self, @selector(undoSend:));
 	[ub setFrameOrigin: NSMakePoint(SIDEBAR_W - NSWidth([ub frame]) - METRICS_SPACE_8, floor((32 - METRICS_BUTTON_HEIGHT) / 2))];
 	[ub setAutoresizingMask: NSViewMinXMargin];
 	[undoBar addSubview: ub];
 	[undoBar setHidden: YES];
 	[ss setDrawsBackground: NO];
 	[sp addSubview: ss];
-	[sp addSubview: bar_button(@"sb-add", @"Add a mailbox or an account", 3, self, @selector(showAddMenu:))];
-	[sp addSubview: bar_button(@"sb-action", @"Actions for the selected mailbox", 33, self, @selector(showActionMenu:))];
+	[sp addSubview: bar_button(@"sb-add", NSLocalizedString(@"Add a mailbox or an account", nil), 3, self, @selector(showAddMenu:))];
+	[sp addSubview: bar_button(@"sb-action", NSLocalizedString(@"Actions for the selected mailbox", nil), 33, self, @selector(showActionMenu:))];
 	statusField = [[NSTextField alloc] initWithFrame: NSMakeRect(66, 4, SIDEBAR_W - 72, STATUS_H - 8)];
 	[statusField setEditable: NO];
 	[statusField setSelectable: NO];
@@ -423,8 +423,8 @@ scroller_for(NSTableView *t, NSRect r)
 	stickyRows = [[NSMutableSet alloc] init];
 	listScroll = [scroller_for(list, NSMakeRect(0, 0, LIST_W, h)) retain];
 	scopeBar = [[MailScopeBar alloc] initWithFrame: NSMakeRect(0, 0, LIST_W, SCOPE_H)];
-	scopeWhere = [scope_control([NSArray arrayWithObjects: @"All Mailboxes", @"Inbox", nil], self, @selector(changeScope:)) retain];
-	scopeField = [scope_control([NSArray arrayWithObjects: @"Entire Message", @"From", @"To", @"Subject", nil], self,
+	scopeWhere = [scope_control([NSArray arrayWithObjects: NSLocalizedString(@"All Mailboxes", nil), NSLocalizedString(@"Inbox", nil), nil], self, @selector(changeScope:)) retain];
+	scopeField = [scope_control([NSArray arrayWithObjects: NSLocalizedString(@"Entire Message", nil), NSLocalizedString(@"From", nil), NSLocalizedString(@"To", nil), NSLocalizedString(@"Subject", nil), nil], self,
 	    @selector(changeScope:)) retain];
 	[scopeBar addSubview: scopeWhere];
 	[scopeBar addSubview: scopeField];
@@ -514,12 +514,12 @@ scroller_for(NSTableView *t, NSRect r)
 		{ &MailSortFlag, @"", 20, NO },
 		{ &MailSortPriority, @"!", 20, NO },
 		{ &MailSortAttachment, @"", 20, NO },
-		{ &MailSortFrom, @"From", 170, NO },
-		{ &MailSortTo, @"To", 170, NO },
-		{ &MailSortSubject, @"Subject", 300, YES },
-		{ &MailSortMailbox, @"Mailbox", 110, NO },
-		{ &MailSortDate, @"Date Received", 150, NO },
-		{ &MailSortSize, @"Size", 80, NO },
+		{ &MailSortFrom, GSLocalizedStaticString(@"From", @""), 170, NO },
+		{ &MailSortTo, GSLocalizedStaticString(@"To", @""), 170, NO },
+		{ &MailSortSubject, GSLocalizedStaticString(@"Subject", @""), 300, YES },
+		{ &MailSortMailbox, GSLocalizedStaticString(@"Mailbox", @""), 110, NO },
+		{ &MailSortDate, GSLocalizedStaticString(@"Date Received", @""), 150, NO },
+		{ &MailSortSize, GSLocalizedStaticString(@"Size", @""), 80, NO },
 	};
 	unsigned i;
 	for (i = 0; i < sizeof(cols) / sizeof(cols[0]); i++) {
@@ -529,7 +529,7 @@ scroller_for(NSTableView *t, NSRect r)
 		c = [[[NSTableColumn alloc] initWithIdentifier: *cols[i].ident] autorelease];
 		[c setDataCell: columnCell];
 		[c setEditable: NO];
-		[[c headerCell] setStringValue: cols[i].title];
+		[[c headerCell] setStringValue: NSLocalizedString(cols[i].title, nil)];
 		[c setWidth: cols[i].width];
 		if (cols[i].width <= 20) {
 			/* the marks: as narrow as their glyphs, not to be squeezed; the flag's and the attachment's
@@ -621,9 +621,9 @@ scroller_for(NSTableView *t, NSRect r)
 - (void) updateColumnTitles
 {
 	NSTableColumn *c = [list tableColumnWithIdentifier: MailSortFrom];
-	[[c headerCell] setStringValue: [self listShowsRecipients] ? @"To" : @"From"];
+	[[c headerCell] setStringValue: [self listShowsRecipients] ? NSLocalizedString(@"To", nil) : NSLocalizedString(@"From", nil)];
 	c = [list tableColumnWithIdentifier: MailSortDate];
-	[[c headerCell] setStringValue: [self listShowsRecipients] ? @"Date Sent" : @"Date Received"];
+	[[c headerCell] setStringValue: [self listShowsRecipients] ? NSLocalizedString(@"Date Sent", nil) : NSLocalizedString(@"Date Received", nil)];
 	[listHeader setNeedsDisplay: YES];
 }
 
@@ -1032,17 +1032,17 @@ sort_indicator(BOOL ascending)
 - (void) updateTitle
 {
 	if (current == nil) {
-		[window setTitle: @"Mail"];
+		[window setTitle: NSLocalizedString(@"Mail", nil)];
 		return;
 	}
 	if (searchText != nil) {
-		NSString *where = searchEverywhere && [current mbid] > MailSavedSearchBase ? @"All Mailboxes" : [current displayName];
-		[window setTitle: [NSString stringWithFormat: @"%@ - %lu found for “%@”", where,
+		NSString *where = searchEverywhere && [current mbid] > MailSavedSearchBase ? NSLocalizedString(@"All Mailboxes", nil) : [current displayName];
+		[window setTitle: [NSString stringWithFormat: NSLocalizedString(@"%@ - %lu found for “%@”", nil), where,
 		    (unsigned long)[messages count], searchText]];
 		return;
 	}
 	int unread = [[MailStore sharedStore] unreadInMailbox: [current mbid]];
-	[window setTitle: unread > 0 ? [NSString stringWithFormat: @"%@ (%d unread)", [current displayName], unread]
+	[window setTitle: unread > 0 ? [NSString stringWithFormat: NSLocalizedString(@"%@ (%d unread)", nil), [current displayName], unread]
 	                             : [NSString stringWithFormat: @"%@ (%@)", [current displayName], MailCountOf([messages count], @"message")]];
 }
 
@@ -1335,14 +1335,14 @@ static NSString *count_text(NSUInteger n)
 	BOOL show = counted != nil || (busy && -[busySince timeIntervalSinceNow] >= ACTIVITY_DELAY);
 	if (show && counted != nil) {
 		NSUInteger done = [counted progressDone], total = [counted progressTotal];
-		NSString *n = [NSString stringWithFormat: @"%@ of %@", count_text(MIN(done, total)), count_text(total)];
+		NSString *n = [NSString stringWithFormat: NSLocalizedString(@"%@ of %@", nil), count_text(MIN(done, total)), count_text(total)];
 		[activityLabel setStringValue: [counted progressWhat]];
 		[activityCount setStringValue: n];
 		[activityProgress stopAnimation: nil];
 		[activityProgress setIndeterminate: NO];
 		[activityProgress setDoubleValue: (double)done / total];
 	} else if (show) {
-		[activityLabel setStringValue: st ? st : @"Working…"];
+		[activityLabel setStringValue: st ? st : NSLocalizedString(@"Working…", nil)];
 		[activityCount setStringValue: @""];
 		[activityProgress setIndeterminate: YES];
 		[activityProgress startAnimation: nil];
@@ -1553,7 +1553,7 @@ static NSString *count_text(NSUInteger n)
 		return;
 	unsigned gen = searchGeneration;
 	NSString *q = [self effectiveSearch];
-	[statusField setStringValue: @"Searching the server…"];
+	[statusField setStringValue: NSLocalizedString(@"Searching the server…", nil)];
 	[[self currentSession] searchServer: q inMailbox: current completion: ^(NSArray *uids, NSString *err) {
 		if (gen != searchGeneration)
 			return;
@@ -1615,45 +1615,45 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	NSMenu *m = [[[NSMenu alloc] initWithTitle: @""] autorelease];
 	if (t == list) {
 		/* these need the message read, which the click that chose its row has only started */
-		[context_item(m, @"Open Message", @selector(contextAction:), self) setRepresentedObject: @"openMessage:"];
+		[context_item(m, NSLocalizedString(@"Open Message", nil), @selector(contextAction:), self) setRepresentedObject: @"openMessage:"];
 		context_item(m, nil, NULL, nil);
-		[context_item(m, @"Reply", @selector(contextAction:), self) setRepresentedObject: @"reply:"];
-		[context_item(m, @"Reply All", @selector(contextAction:), self) setRepresentedObject: @"replyAll:"];
-		[context_item(m, @"Forward", @selector(contextAction:), self) setRepresentedObject: @"forward:"];
-		context_item(m, @"Forward as Attachment", @selector(forwardAsAttachment:), self);
-		context_item(m, @"Redirect", @selector(redirect:), self);
+		[context_item(m, NSLocalizedString(@"Reply", nil), @selector(contextAction:), self) setRepresentedObject: @"reply:"];
+		[context_item(m, NSLocalizedString(@"Reply All", nil), @selector(contextAction:), self) setRepresentedObject: @"replyAll:"];
+		[context_item(m, NSLocalizedString(@"Forward", nil), @selector(contextAction:), self) setRepresentedObject: @"forward:"];
+		context_item(m, NSLocalizedString(@"Forward as Attachment", nil), @selector(forwardAsAttachment:), self);
+		context_item(m, NSLocalizedString(@"Redirect", nil), @selector(redirect:), self);
 		context_item(m, nil, NULL, nil);
-		context_item(m, @"Mark as Read", @selector(toggleRead:), self);
-		context_item(m, @"Flag", @selector(toggleFlag:), self);
-		context_item(m, @"Mark as Junk", @selector(markJunk:), self);
+		context_item(m, NSLocalizedString(@"Mark as Read", nil), @selector(toggleRead:), self);
+		context_item(m, NSLocalizedString(@"Flag", nil), @selector(toggleFlag:), self);
+		context_item(m, NSLocalizedString(@"Mark as Junk", nil), @selector(markJunk:), self);
 		{
-			NSMenu *cm = [[[NSMenu alloc] initWithTitle: @"Color"] autorelease];
+			NSMenu *cm = [[[NSMenu alloc] initWithTitle: NSLocalizedString(@"Color", nil)] autorelease];
 			NSArray *names = MailMessageColorNames();
 			NSUInteger c;
-			[context_item(cm, @"None", @selector(setMessageColor:), self) setTag: 0];
+			[context_item(cm, NSLocalizedString(@"None", nil), @selector(setMessageColor:), self) setTag: 0];
 			context_item(cm, nil, NULL, nil);
 			for (c = 0; c < [names count]; c++)
 				[context_item(cm, [names objectAtIndex: c], @selector(setMessageColor:), self) setTag: (NSInteger)c + 1];
-			[m setSubmenu: cm forItem: context_item(m, @"Color", NULL, nil)];
+			[m setSubmenu: cm forItem: context_item(m, NSLocalizedString(@"Color", nil), NULL, nil)];
 		}
 		context_item(m, nil, NULL, nil);
-		context_item(m, @"Archive", @selector(archive:), self);
-		context_item(m, @"Move to Trash", @selector(deleteMessages:), self);
-		context_item(m, @"Move To…", @selector(moveTo:), self);
-		context_item(m, @"Copy To…", @selector(labelAs:), self);
-		context_item(m, @"Apply Rules", @selector(applyRules:), self);
+		context_item(m, NSLocalizedString(@"Archive", nil), @selector(archive:), self);
+		context_item(m, NSLocalizedString(@"Move to Trash", nil), @selector(deleteMessages:), self);
+		context_item(m, NSLocalizedString(@"Move To…", nil), @selector(moveTo:), self);
+		context_item(m, NSLocalizedString(@"Copy To…", nil), @selector(labelAs:), self);
+		context_item(m, NSLocalizedString(@"Apply Rules", nil), @selector(applyRules:), self);
 		context_item(m, nil, NULL, nil);
-		context_item(m, @"Remove Attachments", @selector(removeAttachments:), self);
+		context_item(m, NSLocalizedString(@"Remove Attachments", nil), @selector(removeAttachments:), self);
 	} else if (t == sidebar) {
-		context_item(m, @"Mark All Messages as Read", @selector(markAllRead:), self);
+		context_item(m, NSLocalizedString(@"Mark All Messages as Read", nil), @selector(markAllRead:), self);
 		context_item(m, nil, NULL, nil);
-		context_item(m, @"New Mailbox…", @selector(newMailbox:), self);
-		context_item(m, @"Rename Mailbox…", @selector(renameMailbox:), self);
-		context_item(m, @"Delete Mailbox…", @selector(deleteMailbox:), self);
+		context_item(m, NSLocalizedString(@"New Mailbox…", nil), @selector(newMailbox:), self);
+		context_item(m, NSLocalizedString(@"Rename Mailbox…", nil), @selector(renameMailbox:), self);
+		context_item(m, NSLocalizedString(@"Delete Mailbox…", nil), @selector(deleteMailbox:), self);
 		context_item(m, nil, NULL, nil);
-		context_item(m, @"Export Mailbox…", @selector(exportMailbox:), self);
-		context_item(m, @"Erase Deleted Items…", @selector(eraseDeletedItems:), self);
-		context_item(m, @"Rebuild", @selector(rebuildMailbox:), self);
+		context_item(m, NSLocalizedString(@"Export Mailbox…", nil), @selector(exportMailbox:), self);
+		context_item(m, NSLocalizedString(@"Erase Deleted Items…", nil), @selector(eraseDeletedItems:), self);
+		context_item(m, NSLocalizedString(@"Rebuild", nil), @selector(rebuildMailbox:), self);
 	} else {
 		return nil;
 	}
@@ -1758,11 +1758,11 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	NSString *from = [[m fromName] length] ? [NSString stringWithFormat: @"%@ <%@>", [m fromName], [m fromAddr]]
 	    : ([m fromAddr] ? [m fromAddr] : @"");
 	NSArray *rows = [NSArray arrayWithObjects:
-	    [NSArray arrayWithObjects: @"From:", from, nil],
-	    [NSArray arrayWithObjects: @"Subject:", [m subject] ? [m subject] : @"", nil],
-	    [NSArray arrayWithObjects: @"Date:", MailLongDate([m date]), nil],
-	    [NSArray arrayWithObjects: @"To:", [m to] ? [m to] : @"", nil],
-	    [NSArray arrayWithObjects: @"Cc:", [m cc] ? [m cc] : @"", nil], nil];
+	    [NSArray arrayWithObjects: NSLocalizedString(@"From:", nil), from, nil],
+	    [NSArray arrayWithObjects: NSLocalizedString(@"Subject:", nil), [m subject] ? [m subject] : @"", nil],
+	    [NSArray arrayWithObjects: NSLocalizedString(@"Date:", nil), MailLongDate([m date]), nil],
+	    [NSArray arrayWithObjects: NSLocalizedString(@"To:", nil), [m to] ? [m to] : @"", nil],
+	    [NSArray arrayWithObjects: NSLocalizedString(@"Cc:", nil), [m cc] ? [m cc] : @"", nil], nil];
 	MailPrintMessage(rows, [shown textStorage], owner);
 }
 
@@ -1789,10 +1789,10 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	NSSavePanel *sp = [NSSavePanel savePanel];
 	NSPopUpButton *format = [[[NSPopUpButton alloc] initWithFrame: NSMakeRect(70, 8, 200, METRICS_BUTTON_HEIGHT)
 	    pullsDown: NO] autorelease];
-	[format addItemWithTitle: @"Raw Message Source"];
-	[format addItemWithTitle: @"Plain Text"];
+	[format addItemWithTitle: NSLocalizedString(@"Raw Message Source", nil)];
+	[format addItemWithTitle: NSLocalizedString(@"Plain Text", nil)];
 	NSTextField *fl = [[[NSTextField alloc] initWithFrame: NSMakeRect(8, 10, 58, 17)] autorelease];
-	[fl setStringValue: @"Format:"];
+	[fl setStringValue: NSLocalizedString(@"Format:", nil)];
 	[fl setAlignment: NSRightTextAlignment];
 	[fl setBezeled: NO];
 	[fl setDrawsBackground: NO];
@@ -1817,7 +1817,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		ok = [raw writeToFile: dest atomically: YES];
 	}
 	if (!ok) {
-		NSRunAlertPanel(@"Cannot Save the Message", @"The message could not be written to %@.", @"OK", nil, nil, dest);
+		NSRunAlertPanel(NSLocalizedString(@"Cannot Save the Message", nil), NSLocalizedString(@"The message could not be written to %@.", nil), @"OK", nil, nil, dest);
 	}
 }
 
@@ -1916,7 +1916,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 					}];
 				}
 				else
-					[messageView showMessage: m body: @"This message could not be read." attachments: nil];
+					[messageView showMessage: m body: NSLocalizedString(@"This message could not be read.", nil) attachments: nil];
 				[self updateButtons];
 				[self performPendingAction];
 			}
@@ -1936,8 +1936,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	DESTROY(parsed);
 	pendingAction = NULL;	/* it was for the message chosen before */
 	if ([sel count] != 1) {
-		[messageView showNothing: [sel count] > 1 ? [NSString stringWithFormat: @"%lu messages selected", (unsigned long)[sel count]]
-		                                          : @"No Message Selected"];
+		[messageView showNothing: [sel count] > 1 ? [NSString stringWithFormat: NSLocalizedString(@"%lu messages selected", nil), (unsigned long)[sel count]]
+		                                          : NSLocalizedString(@"No Message Selected", nil)];
 		return;
 	}
 	MailMessageInfo *m = [sel objectAtIndex: 0];
@@ -1961,7 +1961,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	if (path != nil && [[NSFileManager defaultManager] fileExistsAtPath: path])
 		[self display: m path: path generation: gen];
 	else {
-		[messageView showMessage: m body: @"Downloading…" attachments: nil];
+		[messageView showMessage: m body: NSLocalizedString(@"Downloading…", nil) attachments: nil];
 		[s fetchMessage: m completion: ^(NSString *err) {
 			if (gen != showGeneration)
 				return;
@@ -1969,7 +1969,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 			if (err == nil && p != nil)
 				[self display: m path: p generation: gen];
 			else
-				[messageView showMessage: m body: [NSString stringWithFormat: @"The message could not be downloaded.\n\n%@",
+				[messageView showMessage: m body: [NSString stringWithFormat: NSLocalizedString(@"The message could not be downloaded.\n\n%@", nil),
 				    err ? err : @""] attachments: nil];
 		}];
 	}
@@ -2083,8 +2083,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		/* in Junk the button takes mail out of it */
 		if ([tools[i].icon isEqualToString: @"junk"]) {
 			BOOL inJunk = [[current special] isEqualToString: @"junk"];
-			[[c cell] setToolTip: inJunk ? @"Move the selected messages back to the Inbox (Not Junk)"
-			                             : tools[i].tip forSegment: seg];
+			[[c cell] setToolTip: inJunk ? NSLocalizedString(@"Move the selected messages back to the Inbox (Not Junk)", nil)
+			                             : NSLocalizedString(tools[i].tip, nil) forSegment: seg];
 		}
 	}
 }
@@ -2111,15 +2111,15 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	unsigned i;
 	if ([ident isEqualToString: kSearchItem]) {
 		NSString *key = MailMenuShortcut(@"focusSearch:");
-		return MailToolbarItem(ident, @"Search", key ? [NSString stringWithFormat: @"Search the mailbox (%@)", key] :
-		    @"Search the mailbox", searchField);
+		return MailToolbarItem(ident, NSLocalizedString(@"Search", nil), key ? [NSString stringWithFormat: NSLocalizedString(@"Search the mailbox (%@)", nil), key] :
+		    NSLocalizedString(@"Search the mailbox", nil), searchField);
 	}
 	for (i = 0; i < TOOL_COUNT; i++) {
 		if (starts_group(i) && [ident isEqualToString: tools[i].icon]) {
 			NSMutableArray *labels = [NSMutableArray array];
 			unsigned k;
 			for (k = i; k < TOOL_COUNT && tools[k].group == tools[i].group; k++) {
-				[labels addObject: tools[k].label];
+				[labels addObject: NSLocalizedString(tools[k].label, nil)];
 			}
 			return MailToolbarItem(ident, [labels componentsJoinedByString: @", "], nil, [buttons objectForKey: ident]);
 		}
@@ -2166,7 +2166,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	MailMessageInfo *m = [self selectedMessage];
 	if ([item action] == @selector(moveAgain:)) {
 		MailMailbox *dest = [self moveAgainDestination];
-		[item setTitle: dest ? [NSString stringWithFormat: @"Move Again to %@", [dest displayName]] : @"Move Again"];
+		[item setTitle: dest ? [NSString stringWithFormat: NSLocalizedString(@"Move Again to %@", nil), [dest displayName]] : NSLocalizedString(@"Move Again", nil)];
 		return dest != nil && [[self selectedMessages] count] > 0;
 	}
 	if ([item action] == @selector(setTextEncoding:)) {
@@ -2175,9 +2175,9 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		return m != nil && [m outboxId] == nil && [[self selectedMessages] count] == 1;
 	}
 	if ([item action] == @selector(labelAs:))
-		[item setTitle: [[self sessionOfSelection] isGmail] ? @"Label As…" : @"Copy To…"];
+		[item setTitle: [[self sessionOfSelection] isGmail] ? NSLocalizedString(@"Label As…", nil) : NSLocalizedString(@"Copy To…", nil)];
 	if ([item action] == @selector(snooze:))
-		[item setTitle: [self inSnoozed] ? @"Unsnooze" : @"Snooze…"];
+		[item setTitle: [self inSnoozed] ? NSLocalizedString(@"Unsnooze", nil) : NSLocalizedString(@"Snooze…", nil)];
 	if ([item action] == @selector(useMailboxFor:)) {
 		[item setState: [[current special] isEqualToString: [item representedObject]] ? NSOnState : NSOffState];
 		return [self currentCanTakeUse];
@@ -2187,19 +2187,19 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		NSArray *acted = [self actionMessages];
 		MailMessageInfo *first = [acted count] ? [acted objectAtIndex: 0] : nil;
 		if ([item action] == @selector(toggleRead:)) {
-			[item setTitle: first && ![first isUnread] ? @"Mark as Unread" : @"Mark as Read"];
+			[item setTitle: first && ![first isUnread] ? NSLocalizedString(@"Mark as Unread", nil) : NSLocalizedString(@"Mark as Read", nil)];
 		} else {
-			[item setTitle: first && ([first flags] & MailFlagFlagged) ? @"Unflag" : @"Flag"];
+			[item setTitle: first && ([first flags] & MailFlagFlagged) ? NSLocalizedString(@"Unflag", nil) : NSLocalizedString(@"Flag", nil)];
 		}
 	}
 	if ([item action] == @selector(markJunk:))
-		[item setTitle: [[current special] isEqualToString: @"junk"] ? @"Not Junk" : @"Mark as Junk"];
+		[item setTitle: [[current special] isEqualToString: @"junk"] ? NSLocalizedString(@"Not Junk", nil) : NSLocalizedString(@"Mark as Junk", nil)];
 	if ([item action] == @selector(setMessageColor:))
 		[item setState: m && [[MailStore sharedStore] colorOfMessage: m] == [item tag] ? NSOnState : NSOffState];
 	if ([item action] == @selector(toggleMute:))
-		[item setTitle: m && [[MailStore sharedStore] isThreadMuted: [m thread]] ? @"Unmute Conversation" : @"Mute Conversation"];
+		[item setTitle: m && [[MailStore sharedStore] isThreadMuted: [m thread]] ? NSLocalizedString(@"Unmute Conversation", nil) : NSLocalizedString(@"Mute Conversation", nil)];
 	if ([item action] == @selector(toggleBlock:))
-		[item setTitle: m && [[MailStore sharedStore] isAddressBlocked: [m fromAddr]] ? @"Unblock Sender" : @"Block Sender"];
+		[item setTitle: m && [[MailStore sharedStore] isAddressBlocked: [m fromAddr]] ? NSLocalizedString(@"Unblock Sender", nil) : NSLocalizedString(@"Block Sender", nil)];
 	return [self validateAction: [item action]];
 }
 
@@ -2376,13 +2376,13 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		if ([[MailStore sharedStore] pathForMessage: m] == nil)
 			[missing addObject: m];
 	if ([missing count]) {
-		[messageView showMessage: head body: @"Downloading the conversation…" attachments: nil];
+		[messageView showMessage: head body: NSLocalizedString(@"Downloading the conversation…", nil) attachments: nil];
 		MailMessageInfo *first = [missing objectAtIndex: 0];
 		[[self sessionForMessage: first] fetchMessage: first completion: ^(NSString *err) {
 			if (gen != showGeneration)
 				return;
 			if (err != nil) {
-				[messageView showMessage: head body: [NSString stringWithFormat: @"The conversation could not be downloaded.\n\n%@", err]
+				[messageView showMessage: head body: [NSString stringWithFormat: NSLocalizedString(@"The conversation could not be downloaded.\n\n%@", nil), err]
 				    attachments: nil];
 				return;
 			}
@@ -2439,20 +2439,20 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		m->rowid = -(++n);
 		m->mbid = MailOutboxID;
 		m->flags = MailFlagSeen;
-		m->fromName = [[NSString stringWithFormat: @"To: %@", [d objectForKey: @"To"] ? [d objectForKey: @"To"] : @""] retain];
+		m->fromName = [[NSString stringWithFormat: NSLocalizedString(@"To: %@", nil), [d objectForKey: @"To"] ? [d objectForKey: @"To"] : @""] retain];
 		m->to = [[d objectForKey: @"To"] retain];
 		m->subject = [[d objectForKey: @"Subject"] retain];
 		m->date = [[d objectForKey: @"SendAt"] retain];
 		m->outboxId = [[d objectForKey: @"Id"] retain];
 		NSString *state;
 		if ([[MailOutbox shared] isSending: [d objectForKey: @"Id"]])
-			state = @"Sending now…";
+			state = NSLocalizedString(@"Sending now…", nil);
 		else if ([d objectForKey: @"Error"])
-			state = [NSString stringWithFormat: @"Not sent yet: %@", [d objectForKey: @"Error"]];
+			state = [NSString stringWithFormat: NSLocalizedString(@"Not sent yet: %@", nil), [d objectForKey: @"Error"]];
 		else if ([[d objectForKey: @"SendAt"] timeIntervalSinceNow] > 60)
-			state = [NSString stringWithFormat: @"Sends %@", MailLongDate([d objectForKey: @"SendAt"])];
+			state = [NSString stringWithFormat: NSLocalizedString(@"Sends %@", nil), MailLongDate([d objectForKey: @"SendAt"])];
 		else
-			state = @"Sending…";
+			state = NSLocalizedString(@"Sending…", nil);
 		m->snippet = [state retain];
 		[r addObject: m];
 	}
@@ -2469,7 +2469,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		if ([d objectForKey: @"Undoable"])
 			undoable = d;
 	if (undoable)
-		[undoLabel setStringValue: [NSString stringWithFormat: @"Sending “%@”…", [undoable objectForKey: @"Subject"]]];
+		[undoLabel setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Sending “%@”…", nil), [undoable objectForKey: @"Subject"]]];
 	BOOL show = undoable != nil;
 	if ([undoBar isHidden] == show) {
 		[undoBar setHidden: !show];
@@ -2493,7 +2493,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	if (back != nil)
 		[MailCompose reopenOutgoing: back sessions: sessions];
 	else if (ident != nil)
-		NSRunAlertPanel(@"Undo Send", @"Too late: the message is on its way.", @"OK", nil, nil);
+		NSRunAlertPanel(NSLocalizedString(@"Undo Send", nil), NSLocalizedString(@"Too late: the message is on its way.", nil), @"OK", nil, nil);
 }
 
 - (void) sendNow: (id)sender
@@ -2517,7 +2517,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 /* moves the account's messages to dest and remembers how to bring them back (by Message-ID, per source mailbox) */
 - (void) move: (NSArray *)mine of: (MailSession *)s to: (MailMailbox *)dest action: (NSString *)name
 {
-	if ([name isEqualToString: @"Move"]) {
+	if ([name isEqualToString: NSLocalizedString(@"Move", nil)]) {	/* the undo name the moves pass */
 		lastMoveMbid = [dest mbid];
 	}
 	NSMutableDictionary *bySource = [NSMutableDictionary dictionary];
@@ -2573,12 +2573,12 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 			missing = YES;
 	}];
 	if (missing) {
-		NSRunAlertPanel(@"No Archive Mailbox", @"The account has no Archive mailbox.", @"OK", nil, nil);
+		NSRunAlertPanel(NSLocalizedString(@"No Archive Mailbox", nil), NSLocalizedString(@"The account has no Archive mailbox.", nil), @"OK", nil, nil);
 		return;
 	}
 	[self removeSelectedThen: ^(NSArray *msgs) {
 		[self eachSession: msgs do: ^(MailSession *s, NSArray *mine) {
-			[self move: mine of: s to: [self destination: @"archive" of: s] action: @"Archive"];
+			[self move: mine of: s to: [self destination: @"archive" of: s] action: NSLocalizedString(@"Archive", nil)];
 		}];
 	}];
 }
@@ -2587,9 +2587,10 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 {
 	if ([current mbid] == MailOutboxID) {	/* unsent: they never go */
 		NSArray *sel = [self selectedMessages];
-		if ([sel count] == 0 || NSRunAlertPanel(@"Delete Unsent Messages?", @"They will not be sent.", @"Delete", @"Cancel", nil)
-		    != NSAlertDefaultReturn)
+		if ([sel count] == 0 || NSRunAlertPanel(NSLocalizedString(@"Delete Unsent Messages?", nil), NSLocalizedString(@"They will not be sent.", nil), NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil)
+		    != NSAlertDefaultReturn) {
 			return;
+		}
 		NSEnumerator *e = [sel objectEnumerator];
 		MailMessageInfo *m;
 		while ((m = [e nextObject]) != nil)
@@ -2597,8 +2598,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		return;
 	}
 	if ([[current special] isEqualToString: @"trash"] &&
-	    NSRunAlertPanel(@"Delete Permanently?", @"Messages deleted from the Trash cannot be recovered.",
-	        @"Delete", @"Cancel", nil) != NSAlertDefaultReturn)
+	    NSRunAlertPanel(NSLocalizedString(@"Delete Permanently?", nil), NSLocalizedString(@"Messages deleted from the Trash cannot be recovered.", nil),
+	        NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil) != NSAlertDefaultReturn)
 		return;
 	[self removeSelectedThen: ^(NSArray *msgs) {
 		[self eachSession: msgs do: ^(MailSession *s, NSArray *mine) {
@@ -2606,7 +2607,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 			if (trash == nil || [[current special] isEqualToString: @"trash"])
 				[s moveMessages: mine toSpecial: @"trash"];	/* for good: nothing to undo */
 			else
-				[self move: mine of: s to: trash action: @"Delete"];
+				[self move: mine of: s to: trash action: NSLocalizedString(@"Delete", nil)];
 		}];
 	}];
 }
@@ -2633,7 +2634,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	MailSession *s = [self sessionOfSelection];
 	if (s == nil) {
 		if ([[self selectedMessages] count])
-			NSRunAlertPanel(@"Move To", @"The messages are in different accounts: move them from each account's own mailbox.",
+			NSRunAlertPanel(NSLocalizedString(@"Move To", nil), NSLocalizedString(@"The messages are in different accounts: move them from each account's own mailbox.", nil),
 			    @"OK", nil, nil);
 		return;
 	}
@@ -2644,10 +2645,10 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		if ([m selectable] && [m mbid] != [current mbid])
 			[boxes addObject: m];
 	unsigned long n = (unsigned long)[[self actionMessages] count];
-	MailMailbox *dest = MailChooseMailbox(@"Move To", [NSString stringWithFormat: n == 1 ? @"Move the message to:"
-	    : @"Move the %lu messages to:", n], boxes, @"Move");
+	MailMailbox *dest = MailChooseMailbox(NSLocalizedString(@"Move To", nil), [NSString stringWithFormat: n == 1 ? NSLocalizedString(@"Move the message to:", nil)
+	    : NSLocalizedString(@"Move the %lu messages to:", nil), n], boxes, NSLocalizedString(@"Move", nil));
 	if (dest != nil)
-		[self removeSelectedThen: ^(NSArray *msgs) { [self move: msgs of: s to: dest action: @"Move"]; }];
+		[self removeSelectedThen: ^(NSArray *msgs) { [self move: msgs of: s to: dest action: NSLocalizedString(@"Move", nil)]; }];
 }
 
 /* Message > Move Again: the mailbox of the last Move To or drag, for the messages chosen now in the same account */
@@ -2669,7 +2670,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	if (dest == nil || [[self selectedMessages] count] == 0) {
 		return;
 	}
-	[self removeSelectedThen: ^(NSArray *msgs) { [self move: msgs of: s to: dest action: @"Move"]; }];
+	[self removeSelectedThen: ^(NSArray *msgs) { [self move: msgs of: s to: dest action: NSLocalizedString(@"Move", nil)]; }];
 }
 
 /* the message as it came, in a window of its own */
@@ -2680,7 +2681,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	NSData *raw = [m outboxId] ? [[MailOutbox shared] messageFor: [m outboxId]] : path ? MailReadMessageFile(path) : nil;
 	if (raw == nil) {
 		if (m != nil)
-			NSRunAlertPanel(@"Raw Source", @"The message is not downloaded yet: show it first.", @"OK", nil, nil);
+			NSRunAlertPanel(NSLocalizedString(@"Raw Source", nil), NSLocalizedString(@"The message is not downloaded yet: show it first.", nil), @"OK", nil, nil);
 		return;
 	}
 	NSString *text = [[[NSString alloc] initWithData: raw encoding: NSUTF8StringEncoding] autorelease];
@@ -2691,7 +2692,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	NSWindow *w = [[NSWindow alloc] initWithContentRect: f
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
 	    backing: NSBackingStoreBuffered defer: NO];
-	[w setTitle: [NSString stringWithFormat: @"Source: %@", [[m subject] length] ? [m subject] : @"(no subject)"]];
+	[w setTitle: [NSString stringWithFormat: NSLocalizedString(@"Source: %@", nil), [[m subject] length] ? [m subject] : NSLocalizedString(@"(no subject)", nil)]];
 	[w setReleasedWhenClosed: YES];
 	NSScrollView *sv = [[[NSScrollView alloc] initWithFrame: [[w contentView] bounds]] autorelease];
 	[sv setHasVerticalScroller: YES];
@@ -2802,14 +2803,13 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		count++;
 	}
 	if (count == 0) {
-		NSRunAlertPanel(@"Remove Attachments", @"The attachments of these messages cannot be taken out: each is the "
-		    "whole message.", @"OK", nil, nil);
+		NSRunAlertPanel(NSLocalizedString(@"Remove Attachments", nil), NSLocalizedString(@"The attachments of these messages cannot be taken out: each is the whole message.", nil), @"OK", nil, nil);
 		return;
 	}
-	NSString *what = count == 1 ? @"this message" : [NSString stringWithFormat: @"%lu messages", (unsigned long)count];
-	if (NSRunAlertPanel([NSString stringWithFormat: @"Remove the attachments of %@?", what],
-	    @"The files are deleted from the server and cannot be brought back. A note in each message names them.",
-	    @"Remove", @"Cancel", nil) != NSAlertDefaultReturn) {
+	NSString *what = count == 1 ? @"this message" : [NSString stringWithFormat: NSLocalizedString(@"%lu messages", nil), (unsigned long)count];
+	if (NSRunAlertPanel([NSString stringWithFormat: NSLocalizedString(@"Remove the attachments of %@?", nil), what],
+	    NSLocalizedString(@"The files are deleted from the server and cannot be brought back. A note in each message names them.", nil),
+	    NSLocalizedString(@"Remove", nil), NSLocalizedString(@"Cancel", nil), nil) != NSAlertDefaultReturn) {
 		return;
 	}
 	NSEnumerator *ge = [groups objectEnumerator];
@@ -2818,7 +2818,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		MailSession *s = [self sessionForMessage: [[g objectAtIndex: 0] lastObject]];
 		[s replaceMessages: [g objectAtIndex: 0] withData: [g objectAtIndex: 1] completion: ^(NSString *err) {
 			if (err != nil) {
-				NSRunAlertPanel(@"Remove Attachments", @"The attachments could not be removed: %@", @"OK", nil, nil, err);
+				NSRunAlertPanel(NSLocalizedString(@"Remove Attachments", nil), NSLocalizedString(@"The attachments could not be removed: %@", nil), @"OK", nil, nil, err);
 			}
 		}];
 	}
@@ -2857,8 +2857,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		[store setAddress: addr blocked: NO];
 		return;
 	}
-	NSInteger r = NSRunAlertPanel(@"Block Sender?", @"New mail from %@ will go straight to the Trash.",
-	    @"Block and Move Their Mail", @"Cancel", @"Block", addr);
+	NSInteger r = NSRunAlertPanel(NSLocalizedString(@"Block Sender?", nil), NSLocalizedString(@"New mail from %@ will go straight to the Trash.", nil),
+	    NSLocalizedString(@"Block and Move Their Mail", nil), NSLocalizedString(@"Cancel", nil), NSLocalizedString(@"Block", nil), addr);
 	if (r == NSAlertAlternateReturn)
 		return;
 	[store setAddress: addr blocked: YES];
@@ -2874,7 +2874,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 				if ([x mbid] != [trash mbid])
 					[notInTrash addObject: x];
 			if (trash != nil && [notInTrash count])
-				[self move: notInTrash of: s to: trash action: @"Block Sender"];
+				[self move: notInTrash of: s to: trash action: NSLocalizedString(@"Block Sender", nil)];
 		}];
 		[self reloadMessages];
 		[self showSelection];
@@ -2894,11 +2894,11 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		if ([m selectable] && [m special] == nil && [m mbid] != [current mbid])
 			[boxes addObject: m];
 	if ([boxes count] == 0) {
-		NSRunAlertPanel([s isGmail] ? @"Label As" : @"Copy To", @"There is no label or folder of your own to use yet.", @"OK", nil, nil);
+		NSRunAlertPanel([s isGmail] ? NSLocalizedString(@"Label As", nil) : NSLocalizedString(@"Copy To", nil), NSLocalizedString(@"There is no label or folder of your own to use yet.", nil), @"OK", nil, nil);
 		return;
 	}
-	MailMailbox *dest = MailChooseMailbox([s isGmail] ? @"Label As" : @"Copy To",
-	    [s isGmail] ? @"Add the label:" : @"Put a copy in:", boxes, [s isGmail] ? @"Label" : @"Copy");
+	MailMailbox *dest = MailChooseMailbox([s isGmail] ? NSLocalizedString(@"Label As", nil) : NSLocalizedString(@"Copy To", nil),
+	    [s isGmail] ? NSLocalizedString(@"Add the label:", nil) : NSLocalizedString(@"Put a copy in:", nil), boxes, [s isGmail] ? NSLocalizedString(@"Label", nil) : NSLocalizedString(@"Copy", nil));
 	if (dest != nil)
 		[s copyMessages: [self actionMessages] toMailbox: dest];
 }
@@ -2918,13 +2918,13 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 			missing = YES;
 	}];
 	if (missing) {
-		NSRunAlertPanel(@"No Junk Mailbox", @"The account has no Junk mailbox.", @"OK", nil, nil);
+		NSRunAlertPanel(NSLocalizedString(@"No Junk Mailbox", nil), NSLocalizedString(@"The account has no Junk mailbox.", nil), @"OK", nil, nil);
 		return;
 	}
 	[self removeSelectedThen: ^(NSArray *msgs) {
 		[self eachSession: msgs do: ^(MailSession *s, NSArray *mine) {
 			[self move: mine of: s to: [self destination: inJunk ? @"inbox" : @"junk" of: s]
-			    action: inJunk ? @"Not Junk" : @"Mark as Junk"];
+			    action: inJunk ? NSLocalizedString(@"Not Junk", nil) : NSLocalizedString(@"Mark as Junk", nil)];
 		}];
 	}];
 }
@@ -2946,7 +2946,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 /* the Trash (or Junk) of every account emptied, on the server too, after asking */
 - (void) erase: (NSString *)special title: (NSString *)title text: (NSString *)text
 {
-	if (NSRunAlertPanel(title, @"%@", @"Erase", @"Cancel", nil, text) != NSAlertDefaultReturn) {
+	if (NSRunAlertPanel(title, @"%@", NSLocalizedString(@"Erase", nil), NSLocalizedString(@"Cancel", nil), nil, text) != NSAlertDefaultReturn) {
 		return;
 	}
 	NSEnumerator *e = [sessions objectEnumerator];
@@ -2961,14 +2961,14 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 
 - (void) eraseDeletedItems: (id)sender
 {
-	[self erase: @"trash" title: @"Erase Deleted Items?"
-	    text: @"The messages in the Trash of every account are erased for good. This cannot be undone."];
+	[self erase: @"trash" title: NSLocalizedString(@"Erase Deleted Items?", nil)
+	    text: NSLocalizedString(@"The messages in the Trash of every account are erased for good. This cannot be undone.", nil)];
 }
 
 - (void) eraseJunkMail: (id)sender
 {
-	[self erase: @"junk" title: @"Erase Junk Mail?"
-	    text: @"The messages in the Junk mailbox of every account are erased for good. This cannot be undone."];
+	[self erase: @"junk" title: NSLocalizedString(@"Erase Junk Mail?", nil)
+	    text: NSLocalizedString(@"The messages in the Junk mailbox of every account are erased for good. This cannot be undone.", nil)];
 }
 
 - (void) newMailbox: (id)sender
@@ -2977,8 +2977,8 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 	                                                             : [self currentSession];
 	if (s == nil)
 		return;
-	NSString *name = MailAskString(@"New Mailbox", [NSString stringWithFormat: @"A new mailbox in %@:", [[s account] email]],
-	    @"", @"Create");
+	NSString *name = MailAskString(NSLocalizedString(@"New Mailbox", nil), [NSString stringWithFormat: NSLocalizedString(@"A new mailbox in %@:", nil), [[s account] email]],
+	    @"", NSLocalizedString(@"Create", nil));
 	if (name != nil)
 		[s createMailboxNamed: name];
 }
@@ -3037,7 +3037,7 @@ mbox_name(NSString *file)
 		return;
 	}
 	NSOpenPanel *op = [NSOpenPanel openPanel];
-	[op setTitle: @"Import Mailboxes"];
+	[op setTitle: NSLocalizedString(@"Import Mailboxes", nil)];
 	[op setCanChooseFiles: YES];
 	[op setCanChooseDirectories: YES];
 	[op setAllowsMultipleSelection: YES];
@@ -3057,8 +3057,7 @@ mbox_name(NSString *file)
 		}
 	}
 	if ([batches count] == 0) {
-		NSRunAlertPanel(@"Nothing to Import", @"The chosen files hold no messages. Choose mbox files, or folders "
-		    @"of them.", @"OK", nil, nil);
+		NSRunAlertPanel(NSLocalizedString(@"Nothing to Import", nil), NSLocalizedString(@"The chosen files hold no messages. Choose mbox files, or folders of them.", nil), @"OK", nil, nil);
 		return;
 	}
 	/* one summary when every mailbox is in */
@@ -3076,12 +3075,12 @@ mbox_name(NSString *file)
 				return;
 			}
 			if (firstError != nil) {
-				NSRunAlertPanel(@"Import Stopped", @"Imported %@ before this happened: %@", @"OK", nil, nil,
+				NSRunAlertPanel(NSLocalizedString(@"Import Stopped", nil), NSLocalizedString(@"Imported %@ before this happened: %@", nil), @"OK", nil, nil,
 				    MailCountOf(total, @"message"), firstError);
 				[firstError release];
 				firstError = nil;
 			} else {
-				NSRunAlertPanel(@"Import Finished", @"Imported %@ into %@ of %@.", @"OK", nil, nil,
+				NSRunAlertPanel(NSLocalizedString(@"Import Finished", nil), NSLocalizedString(@"Imported %@ into %@ of %@.", nil), @"OK", nil, nil,
 				    MailCountOf(total, @"message"), MailCountOf([batches count], @"mailbox"), [[s account] email]);
 			}
 		}];
@@ -3118,24 +3117,23 @@ mbox_name(NSString *file)
 		[dates addObject: [m date] ? [m date] : [NSDate date]];
 	}
 	if ([raws count] == 0) {
-		NSRunAlertPanel(@"Nothing to Export", @"There are no messages in “%@” on this computer.", @"OK", nil, nil,
+		NSRunAlertPanel(NSLocalizedString(@"Nothing to Export", nil), NSLocalizedString(@"There are no messages in “%@” on this computer.", nil), @"OK", nil, nil,
 		    [current displayName]);
 		return;
 	}
 	NSSavePanel *sp = [NSSavePanel savePanel];
-	[sp setTitle: @"Export Mailbox"];
+	[sp setTitle: NSLocalizedString(@"Export Mailbox", nil)];
 	NSString *name = [[current displayName] stringByReplacingOccurrencesOfString: @"/" withString: @"-"];
 	if ([sp runModalForDirectory: nil file: [name stringByAppendingPathExtension: @"mbox"]] != NSOKButton) {
 		return;
 	}
 	if (![MailMboxData(raws, senders, dates) writeToFile: [sp filename] atomically: YES]) {
-		NSRunAlertPanel(@"Export Failed", @"“%@” could not be written.", @"OK", nil, nil, [sp filename]);
+		NSRunAlertPanel(NSLocalizedString(@"Export Failed", nil), NSLocalizedString(@"“%@” could not be written.", nil), @"OK", nil, nil, [sp filename]);
 		return;
 	}
 	MailSession *s = [current isVirtual] ? nil : [self currentSession];
 	if (s != nil && [s hasOlderMessagesIn: current]) {
-		NSRunAlertPanel(@"Mailbox Exported", @"Exported %@. Older messages on the server were not: "
-		    @"use Get Older Messages to bring them here first.", @"OK", nil, nil, MailCountOf([raws count], @"message"));
+		NSRunAlertPanel(NSLocalizedString(@"Mailbox Exported", nil), NSLocalizedString(@"Exported %@. Older messages on the server were not: use Get Older Messages to bring them here first.", nil), @"OK", nil, nil, MailCountOf([raws count], @"message"));
 	}
 }
 
@@ -3146,7 +3144,7 @@ mbox_name(NSString *file)
 		return;
 	NSString *q = [current mbid] <= MailSavedSearchBase ? [NSString stringWithFormat: @"%@ %@", [current name], [self effectiveSearch]]
 	    : [self effectiveSearch];
-	NSString *name = MailAskString(@"Save Search", @"Name of the smart mailbox:", searchText, @"Save");
+	NSString *name = MailAskString(NSLocalizedString(@"Save Search", nil), NSLocalizedString(@"Name of the smart mailbox:", nil), searchText, NSLocalizedString(@"Save", nil));
 	if (name == nil)
 		return;
 	NSMutableArray *saved = [NSMutableArray arrayWithArray: [[NSUserDefaults standardUserDefaults] arrayForKey: @"MailSavedSearches"]];
@@ -3175,7 +3173,7 @@ mbox_name(NSString *file)
 - (void) newSmartMailbox: (id)sender
 {
 	NSString *name = nil, *query = nil;
-	if (!MailEditSmartMailbox(@"New Smart Mailbox", &name, &query)) {
+	if (!MailEditSmartMailbox(NSLocalizedString(@"New Smart Mailbox", nil), &name, &query)) {
 		return;
 	}
 	NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
@@ -3195,7 +3193,7 @@ mbox_name(NSString *file)
 		return;
 	}
 	NSString *name = [[saved objectAtIndex: i] objectForKey: @"Name"], *query = [[saved objectAtIndex: i] objectForKey: @"Query"];
-	if (!MailEditSmartMailbox(@"Edit Smart Mailbox", &name, &query)) {
+	if (!MailEditSmartMailbox(NSLocalizedString(@"Edit Smart Mailbox", nil), &name, &query)) {
 		return;
 	}
 	[saved replaceObjectAtIndex: i withObject: [NSDictionary dictionaryWithObjectsAndKeys: name, @"Name", query, @"Query", nil]];
@@ -3225,9 +3223,10 @@ mbox_name(NSString *file)
 	NSMutableArray *saved = [NSMutableArray arrayWithArray: [[NSUserDefaults standardUserDefaults] arrayForKey: @"MailSavedSearches"]];
 	if (i < 0 || i >= (NSInteger)[saved count])
 		return;
-	if (NSRunAlertPanel(@"Delete Smart Mailbox?", @"Delete “%@”? The messages stay where they are.", @"Delete", @"Cancel", nil,
-	    [current displayName]) != NSAlertDefaultReturn)
+	if (NSRunAlertPanel(NSLocalizedString(@"Delete Smart Mailbox?", nil), NSLocalizedString(@"Delete “%@”? The messages stay where they are.", nil), NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil,
+	    [current displayName]) != NSAlertDefaultReturn) {
 		return;
+	}
 	[saved removeObjectAtIndex: i];
 	[[NSUserDefaults standardUserDefaults] setObject: saved forKey: @"MailSavedSearches"];
 	DESTROY(current);
@@ -3243,8 +3242,8 @@ mbox_name(NSString *file)
 {
 	if (![self currentIsOwnFolder])
 		return;
-	NSString *name = MailAskString(@"Rename Mailbox", [NSString stringWithFormat: @"Rename “%@” to:", [current displayName]],
-	    [current displayName], @"Rename");
+	NSString *name = MailAskString(NSLocalizedString(@"Rename Mailbox", nil), [NSString stringWithFormat: NSLocalizedString(@"Rename “%@” to:", nil), [current displayName]],
+	    [current displayName], NSLocalizedString(@"Rename", nil));
 	if (name != nil && ![name isEqualToString: [current displayName]])
 		[[self currentSession] renameMailbox: current to: name];
 }
@@ -3257,9 +3256,10 @@ mbox_name(NSString *file)
 	}
 	if (![self currentIsOwnFolder])
 		return;
-	if (NSRunAlertPanel(@"Delete Mailbox?", @"Delete “%@” and every message in it, on the server too? This cannot be undone.",
-	    @"Delete", @"Cancel", nil, [current displayName]) != NSAlertDefaultReturn)
+	if (NSRunAlertPanel(NSLocalizedString(@"Delete Mailbox?", nil), NSLocalizedString(@"Delete “%@” and every message in it, on the server too? This cannot be undone.", nil),
+	    NSLocalizedString(@"Delete", nil), NSLocalizedString(@"Cancel", nil), nil, [current displayName]) != NSAlertDefaultReturn) {
 		return;
+	}
 	[[self currentSession] deleteMailbox: current];
 }
 
@@ -3384,7 +3384,7 @@ mbox_name(NSString *file)
 	MailMailbox *dest = [sidebarItems objectAtIndex: row];
 	NSArray *msgs = [self draggedMessages: info];
 	MailSession *s = [self sessionForAccount: [dest account]];
-	[self move: msgs of: s to: dest action: @"Move"];
+	[self move: msgs of: s to: dest action: NSLocalizedString(@"Move", nil)];
 	[self reloadMessages];
 	[self showSelection];
 	return YES;
@@ -3422,26 +3422,26 @@ bar_item(NSMenu *m, NSString *title, SEL action, id target)
 
 - (void) showAddMenu: (id)sender
 {
-	NSMenu *m = [[[NSMenu alloc] initWithTitle: @"Add"] autorelease];
-	bar_item(m, @"New Mailbox…", @selector(newMailbox:), self);
-	bar_item(m, @"New Smart Mailbox…", @selector(newSmartMailbox:), self);
-	bar_item(m, @"New Smart Mailbox from Search…", @selector(saveSearch:), self);
+	NSMenu *m = [[[NSMenu alloc] initWithTitle: NSLocalizedString(@"Add", nil)] autorelease];
+	bar_item(m, NSLocalizedString(@"New Mailbox…", nil), @selector(newMailbox:), self);
+	bar_item(m, NSLocalizedString(@"New Smart Mailbox…", nil), @selector(newSmartMailbox:), self);
+	bar_item(m, NSLocalizedString(@"New Smart Mailbox from Search…", nil), @selector(saveSearch:), self);
 	[m addItem: [NSMenuItem separatorItem]];
-	bar_item(m, @"Add Account…", @selector(addAccount:), [NSApp delegate]);
+	bar_item(m, NSLocalizedString(@"Add Account…", nil), @selector(addAccount:), [NSApp delegate]);
 	[self popUpMenu: m under: sender];
 }
 
 - (void) showActionMenu: (id)sender
 {
-	NSMenu *m = [[[NSMenu alloc] initWithTitle: @"Actions"] autorelease];
-	bar_item(m, @"Get New Mail", @selector(getMail:), self);
-	bar_item(m, @"Mark All Messages as Read", @selector(markAllRead:), self);
+	NSMenu *m = [[[NSMenu alloc] initWithTitle: NSLocalizedString(@"Actions", nil)] autorelease];
+	bar_item(m, NSLocalizedString(@"Get New Mail", nil), @selector(getMail:), self);
+	bar_item(m, NSLocalizedString(@"Mark All Messages as Read", nil), @selector(markAllRead:), self);
 	[m addItem: [NSMenuItem separatorItem]];
-	bar_item(m, @"Rename Mailbox…", @selector(renameMailbox:), self);
-	bar_item(m, @"Edit Smart Mailbox…", @selector(editSmartMailbox:), self);
-	bar_item(m, @"Delete Mailbox…", @selector(deleteMailbox:), self);
+	bar_item(m, NSLocalizedString(@"Rename Mailbox…", nil), @selector(renameMailbox:), self);
+	bar_item(m, NSLocalizedString(@"Edit Smart Mailbox…", nil), @selector(editSmartMailbox:), self);
+	bar_item(m, NSLocalizedString(@"Delete Mailbox…", nil), @selector(deleteMailbox:), self);
 	[m addItem: [NSMenuItem separatorItem]];
-	bar_item(m, @"Accounts…", @selector(showAccounts:), [NSApp delegate]);
+	bar_item(m, NSLocalizedString(@"Accounts…", nil), @selector(showAccounts:), [NSApp delegate]);
 	[self popUpMenu: m under: sender];
 }
 

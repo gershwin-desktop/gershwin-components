@@ -299,7 +299,7 @@ static ProcessesController *sharedController = nil;
         BOOL truncated = NO;
         NSArray *newProcesses = [ProcessSampler scanProcessesTruncated:&truncated];
         PC_DBG(@"scanned %lu processes%@", (unsigned long)[newProcesses count],
-               truncated ? @" (cut short)" : @"");
+               truncated ? NSLocalizedString(@" (cut short)", nil) : @"");
 
         NSDictionary *payload = [NSDictionary dictionaryWithObjectsAndKeys:
             newProcesses, @"new",
@@ -424,24 +424,24 @@ static ProcessesController *sharedController = nil;
 
     NSMutableString *text = [NSMutableString string];
     if ([_visibleProcesses count] != [_processes count]) {
-        [text appendFormat:@"%lu of %lu processes shown",
+        [text appendFormat:NSLocalizedString(@"%lu of %lu processes shown", nil),
                            (unsigned long)[_visibleProcesses count],
                            (unsigned long)[_processes count]];
     } else {
-        [text appendFormat:@"%lu processes", (unsigned long)[_processes count]];
+        [text appendFormat:NSLocalizedString(@"%lu processes", nil), (unsigned long)[_processes count]];
     }
     if (problems == 0 && watches == 0) {
-        [text appendString:@", no problems"];
+        [text appendString:NSLocalizedString(@", no problems", nil)];
     } else {
         [text appendString:@", "];
         if (problems > 0) {
-            [text appendFormat:@"%lu with problems", (unsigned long)problems];
+            [text appendFormat:NSLocalizedString(@"%lu with problems", nil), (unsigned long)problems];
         }
         if (problems > 0 && watches > 0) {
             [text appendString:@", "];
         }
         if (watches > 0) {
-            [text appendFormat:@"%lu to watch", (unsigned long)watches];
+            [text appendFormat:NSLocalizedString(@"%lu to watch", nil), (unsigned long)watches];
         }
     }
 
@@ -559,10 +559,10 @@ static ProcessesController *sharedController = nil;
     /* Killing a process outright loses whatever it had not saved, so it is
      * worth one question. */
     NSInteger answer = NSRunAlertPanel(
-        [NSString stringWithFormat:@"Force \"%@\" to quit?", [info displayName]],
-        @"It stops at once, without saving. Anything not yet saved in it is "
-         "lost, and applications that rely on it may stop working properly.",
-        @"Cancel", @"Force Quit", nil);
+        [NSString stringWithFormat:NSLocalizedString(@"Force \"%@\" to quit?", nil), [info displayName]],
+        NSLocalizedString(@"It stops at once, without saving. Anything not yet saved in it is "
+         "lost, and applications that rely on it may stop working properly.", nil),
+        NSLocalizedString(@"Cancel", nil), NSLocalizedString(@"Force Quit", nil), nil);
     /* Escape closes the panel with an error code rather than the Cancel
      * button's, so only the Force Quit button itself may kill. */
     if (answer != NSAlertAlternateReturn) {
@@ -787,7 +787,7 @@ static ProcessesController *sharedController = nil;
     [content addSubview:_drawerStatusLabel];
 
     _memorySparkline = [[SparklineView alloc] initWithFrame:NSZeroRect];
-    [_memorySparkline setCaption:@"Memory"];
+    [_memorySparkline setCaption:NSLocalizedString(@"Memory", nil)];
     [content addSubview:_memorySparkline];
 
     _cpuSparkline = [[SparklineView alloc] initWithFrame:NSZeroRect];
@@ -817,16 +817,16 @@ static ProcessesController *sharedController = nil;
     [_explanationScrollView setDocumentView:_explanationTextView];
     [content addSubview:_explanationScrollView];
 
-    _quitButton = [self actionButtonWithTitle:@"Quit"
+    _quitButton = [self actionButtonWithTitle:NSLocalizedString(@"Quit", nil)
                                        action:@selector(quitProcess:)];
     [content addSubview:_quitButton];
-    _forceQuitButton = [self actionButtonWithTitle:@"Force Quit"
+    _forceQuitButton = [self actionButtonWithTitle:NSLocalizedString(@"Force Quit", nil)
                                             action:@selector(forceQuitProcess:)];
     [content addSubview:_forceQuitButton];
-    _suspendButton = [self actionButtonWithTitle:@"Suspend"
+    _suspendButton = [self actionButtonWithTitle:NSLocalizedString(@"Suspend", nil)
                                           action:@selector(suspendProcess:)];
     [content addSubview:_suspendButton];
-    _resumeButton = [self actionButtonWithTitle:@"Resume"
+    _resumeButton = [self actionButtonWithTitle:NSLocalizedString(@"Resume", nil)
                                          action:@selector(resumeProcess:)];
     [content addSubview:_resumeButton];
 
@@ -919,7 +919,7 @@ static ProcessesController *sharedController = nil;
     ProcessHealth *health = info.health;
     NSString *summary = [health summary];
     [_drawerStatusLabel setStringValue:(summary != nil ? summary
-                                                       : @"No problems found")];
+                                                       : NSLocalizedString(@"No problems found", nil))];
     [_drawerStatusLabel setTextColor:levelTextColor([info healthLevel])];
 
     NSTimeInterval watched = [_history observedDurationForPid:info.pid];
@@ -929,20 +929,20 @@ static ProcessesController *sharedController = nil;
     /* Both curves cover the watched window, so they say which window that
      * is; the figure the kernel remembers is in the facts below. */
     [_memorySparkline setCaption:
-        [NSString stringWithFormat:@"Memory, last %@", span]];
+        [NSString stringWithFormat:NSLocalizedString(@"Memory, last %@", nil), span]];
     [_memorySparkline setValues:[_history residentMBSamplesForPid:info.pid]];
     /* Headroom above the highest sample, so a flat line does not sit on the
      * ceiling and read as a limit that has been reached. */
     [_memorySparkline setMaximum:((double)watchedPeakKB / 1024.0) * 1.2];
     [_memorySparkline setValueText:
-        [NSString stringWithFormat:@"%@ now, up to %@",
+        [NSString stringWithFormat:NSLocalizedString(@"%@ now, up to %@", nil),
                   ProcessFormatMemoryKB(info.residentMemory),
                   ProcessFormatMemoryKB(watchedPeakKB)]];
 
     [_cpuSparkline setCaption:
-        [NSString stringWithFormat:@"CPU, last %@", span]];
+        [NSString stringWithFormat:NSLocalizedString(@"CPU, last %@", nil), span]];
     [_cpuSparkline setValues:[_history cpuSamplesForPid:info.pid]];
-    [_cpuSparkline setValueText:[NSString stringWithFormat:@"%.1f%% now", info.cpu]];
+    [_cpuSparkline setValueText:[NSString stringWithFormat:NSLocalizedString(@"%.1f%% now", nil), info.cpu]];
 
     NSMutableString *text = [NSMutableString string];
     if ([health explanation] != nil) {
@@ -950,33 +950,33 @@ static ProcessesController *sharedController = nil;
         [text appendString:@"\n\n"];
     }
     NSString *parentName = [self nameForPid:info.ppid];
-    [text appendFormat:@"Owner: %@\n", (info.user ? info.user : @"unknown")];
-    [text appendFormat:@"Started by: %d%@\n", info.ppid,
+    [text appendFormat:NSLocalizedString(@"Owner: %@\n", nil), (info.user ? info.user : @"unknown")];
+    [text appendFormat:NSLocalizedString(@"Started by: %d%@\n", nil), info.ppid,
                        (parentName != nil
                             ? [NSString stringWithFormat:@" (%@)", parentName] : @"")];
-    [text appendFormat:@"State: %@\n", [info stateDescription]];
+    [text appendFormat:NSLocalizedString(@"State: %@\n", nil), [info stateDescription]];
     if (info.threads > 0) {
-        [text appendFormat:@"Threads: %d\n", info.threads];
+        [text appendFormat:NSLocalizedString(@"Threads: %d\n", nil), info.threads];
     }
-    [text appendFormat:@"Memory: %@ (%.1f%% of the machine)\n",
+    [text appendFormat:NSLocalizedString(@"Memory: %@ (%.1f%% of the machine)\n", nil),
                        ProcessFormatMemoryKB(info.residentMemory), info.memory];
     /* The kernel's high-water mark reaches back to the start of the process,
      * far beyond anything this application can have watched. */
     long everKB = [info peakResidentMemory];
     if (everKB > 0) {
-        [text appendFormat:@"Most it ever held: %@\n",
+        [text appendFormat:NSLocalizedString(@"Most it ever held: %@\n", nil),
                            ProcessFormatMemoryKB(everKB)];
     }
     if (info.virtualMemory > 0) {
-        [text appendFormat:@"Address space: %@\n",
+        [text appendFormat:NSLocalizedString(@"Address space: %@\n", nil),
                            ProcessFormatMemoryKB(info.virtualMemory)];
     }
     double growth = [_history memoryGrowthMBPerMinuteForPid:info.pid];
     if (growth > 0.05 || growth < -0.05) {
-        [text appendFormat:@"Memory trend: %+.2f MB per minute\n", growth];
+        [text appendFormat:NSLocalizedString(@"Memory trend: %+.2f MB per minute\n", nil), growth];
     }
-    [text appendFormat:@"Watched for: %@\n", span];
-    [text appendFormat:@"Command: %@\n", (info.command ? info.command : @"")];
+    [text appendFormat:NSLocalizedString(@"Watched for: %@\n", nil), span];
+    [text appendFormat:NSLocalizedString(@"Command: %@\n", nil), (info.command ? info.command : @"")];
 
     [_explanationTextView setString:text];
 }
@@ -998,33 +998,33 @@ static ProcessesController *sharedController = nil;
 
 - (NSMenu *)buildProcessMenu
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Process"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Process", nil)];
     NSMenuItem *item;
 
-    item = (NSMenuItem *)[menu addItemWithTitle:@"Get Info"
+    item = (NSMenuItem *)[menu addItemWithTitle:NSLocalizedString(@"Get Info", nil)
                                          action:@selector(showProcessInfo:)
                                   keyEquivalent:@"i"];
     [item setTarget:self];
     [menu addItem:[NSMenuItem separatorItem]];
-    item = (NSMenuItem *)[menu addItemWithTitle:@"Quit Process"
+    item = (NSMenuItem *)[menu addItemWithTitle:NSLocalizedString(@"Quit Process", nil)
                                          action:@selector(quitProcess:)
                                   keyEquivalent:@""];
     [item setTarget:self];
-    item = (NSMenuItem *)[menu addItemWithTitle:@"Force Quit Process"
+    item = (NSMenuItem *)[menu addItemWithTitle:NSLocalizedString(@"Force Quit Process", nil)
                                          action:@selector(forceQuitProcess:)
                                   keyEquivalent:@""];
     [item setTarget:self];
     [menu addItem:[NSMenuItem separatorItem]];
-    item = (NSMenuItem *)[menu addItemWithTitle:@"Suspend"
+    item = (NSMenuItem *)[menu addItemWithTitle:NSLocalizedString(@"Suspend", nil)
                                          action:@selector(suspendProcess:)
                                   keyEquivalent:@""];
     [item setTarget:self];
-    item = (NSMenuItem *)[menu addItemWithTitle:@"Resume"
+    item = (NSMenuItem *)[menu addItemWithTitle:NSLocalizedString(@"Resume", nil)
                                          action:@selector(resumeProcess:)
                                   keyEquivalent:@""];
     [item setTarget:self];
     [menu addItem:[NSMenuItem separatorItem]];
-    item = (NSMenuItem *)[menu addItemWithTitle:@"Refresh Now"
+    item = (NSMenuItem *)[menu addItemWithTitle:NSLocalizedString(@"Refresh Now", nil)
                                          action:@selector(refreshNow:)
                                   keyEquivalent:@"r"];
     [item setTarget:self];
@@ -1038,13 +1038,13 @@ static ProcessesController *sharedController = nil;
     NSMenuItem *appMenuItem = (NSMenuItem *)[mainMenu addItemWithTitle:@"Processes" action:NULL keyEquivalent:@""];
     NSMenu *appMenu = [[NSMenu alloc] initWithTitle:@"Processes"];
 
-    [appMenu addItemWithTitle:@"About Processes" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:NSLocalizedString(@"About Processes", nil) action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
     [appMenu addItem:[NSMenuItem separatorItem]];
-    [appMenu addItemWithTitle:@"Hide Processes" action:@selector(hide:) keyEquivalent:@"h"];
-    [appMenu addItemWithTitle:@"Hide Others" action:@selector(hideOtherApplications:) keyEquivalent:@""];
-    [appMenu addItemWithTitle:@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Hide Processes", nil) action:@selector(hide:) keyEquivalent:@"h"];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Hide Others", nil) action:@selector(hideOtherApplications:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Show All", nil) action:@selector(unhideAllApplications:) keyEquivalent:@""];
     [appMenu addItem:[NSMenuItem separatorItem]];
-    [appMenu addItemWithTitle:@"Quit Processes" action:@selector(terminate:) keyEquivalent:@"q"];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Quit Processes", nil) action:@selector(terminate:) keyEquivalent:@"q"];
 
     [mainMenu setSubmenu:appMenu forItem:appMenuItem];
 
@@ -1053,11 +1053,11 @@ static ProcessesController *sharedController = nil;
     [mainMenu setSubmenu:[self buildProcessMenu] forItem:processMenuItem];
 
     // Window Menu
-    NSMenuItem *windowMenuItem = (NSMenuItem *)[mainMenu addItemWithTitle:@"Window" action:NULL keyEquivalent:@""];
-    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
-    [windowMenu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
-    [windowMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
-    [windowMenu addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
+    NSMenuItem *windowMenuItem = (NSMenuItem *)[mainMenu addItemWithTitle:NSLocalizedString(@"Window", nil) action:NULL keyEquivalent:@""];
+    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Window", nil)];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Minimize", nil) action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Zoom", nil) action:@selector(performZoom:) keyEquivalent:@""];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Close", nil) action:@selector(performClose:) keyEquivalent:@"w"];
     [mainMenu setSubmenu:windowMenu forItem:windowMenuItem];
     [NSApp setWindowsMenu:windowMenu];
 
@@ -1097,7 +1097,7 @@ static ProcessesController *sharedController = nil;
     /* Owned by ARC through this reference; if it were also released on
      * close, -close would release it a second time. */
     [_mainWindow setReleasedWhenClosed:NO];
-    [_mainWindow setTitle:@"Processes"];
+    [_mainWindow setTitle:NSLocalizedString(@"Processes", nil)];
     [_mainWindow setDelegate:self];
     [_mainWindow setMinSize:NSMakeSize(560.0, 320.0)];
 
@@ -1109,7 +1109,7 @@ static ProcessesController *sharedController = nil;
     _problemsOnlyCheckbox = [[NSButton alloc]
         initWithFrame:NSMakeRect(8.0, NSHeight(bounds) - topStrip + 2.0, 200.0, 20.0)];
     [_problemsOnlyCheckbox setButtonType:NSSwitchButton];
-    [_problemsOnlyCheckbox setTitle:@"Show only processes with problems"];
+    [_problemsOnlyCheckbox setTitle:NSLocalizedString(@"Show only processes with problems", nil)];
     [_problemsOnlyCheckbox sizeToFit];
     [_problemsOnlyCheckbox setTarget:self];
     [_problemsOnlyCheckbox setAction:@selector(toggleProblemsOnly:)];
@@ -1120,7 +1120,7 @@ static ProcessesController *sharedController = nil;
     _searchField = [[NSSearchField alloc]
         initWithFrame:NSMakeRect(NSWidth(bounds) - 220.0,
                                  NSHeight(bounds) - topStrip + 2.0, 200.0, 22.0)];
-    [_searchField setPlaceholderString:@"Filter processes..."];
+    [_searchField setPlaceholderString:NSLocalizedString(@"Filter processes...", nil)];
     [_searchField setDelegate:self];
     [_searchField setTarget:self];
     [_searchField setAction:@selector(searchFieldAction:)];
@@ -1137,7 +1137,7 @@ static ProcessesController *sharedController = nil;
     [_summaryLabel setBezeled:NO];
     [_summaryLabel setDrawsBackground:NO];
     [_summaryLabel setFont:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]]];
-    [_summaryLabel setStringValue:@"Reading the process list..."];
+    [_summaryLabel setStringValue:NSLocalizedString(@"Reading the process list...", nil)];
     [_summaryLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [[_mainWindow contentView] addSubview:_summaryLabel];
 
@@ -1185,19 +1185,19 @@ static ProcessesController *sharedController = nil;
     [self addColumnWithIdentifier:@"pid" title:@"PID" width:56.0
                           sortKey:@"pid" ascending:YES
                         alignment:NSRightTextAlignment];
-    [self addColumnWithIdentifier:@"user" title:@"User" width:80.0
+    [self addColumnWithIdentifier:@"user" title:NSLocalizedString(@"User", nil) width:80.0
                           sortKey:@"user" ascending:YES
                         alignment:NSLeftTextAlignment];
-    [self addColumnWithIdentifier:@"cpu" title:@"CPU %" width:56.0
+    [self addColumnWithIdentifier:@"cpu" title:NSLocalizedString(@"CPU %", nil) width:56.0
                           sortKey:@"cpu" ascending:NO
                         alignment:NSRightTextAlignment];
-    [self addColumnWithIdentifier:@"memory" title:@"Memory" width:80.0
+    [self addColumnWithIdentifier:@"memory" title:NSLocalizedString(@"Memory", nil) width:80.0
                           sortKey:@"residentMemory" ascending:NO
                         alignment:NSRightTextAlignment];
-    [self addColumnWithIdentifier:@"status" title:@"Status" width:180.0
+    [self addColumnWithIdentifier:@"status" title:NSLocalizedString(@"Status", nil) width:180.0
                           sortKey:@"healthLevel" ascending:NO
                         alignment:NSLeftTextAlignment];
-    [self addColumnWithIdentifier:@"command" title:@"Command" width:340.0
+    [self addColumnWithIdentifier:@"command" title:NSLocalizedString(@"Command", nil) width:340.0
                           sortKey:@"command" ascending:YES
                         alignment:NSLeftTextAlignment];
 

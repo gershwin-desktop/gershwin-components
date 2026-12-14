@@ -93,7 +93,7 @@ static NSString *SoundVolumeTitle(int pct)
 - (NSMenu *)menu
 {
     if (!_backendAvailable) {
-        NSMenu *m = [[NSMenu alloc] initWithTitle:@"Sound"];
+        NSMenu *m = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Sound", nil)];
         NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Sound: Unavailable", @"Sound extra: no sound backend")
                                                     action:NULL
                                              keyEquivalent:@""];
@@ -107,7 +107,7 @@ static NSString *SoundVolumeTitle(int pct)
     int pct = (int)(_volume * 100.0f);
     if (pct < 0) pct = 0;
     if (pct > 100) pct = 100;
-    NSMenu *m = [[NSMenu alloc] initWithTitle:@"Sound"];
+    NSMenu *m = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Sound", nil)];
 
     NSMenuItem *volItem = [[NSMenuItem alloc] initWithTitle:SoundVolumeTitle(pct)
                                                        action:NULL

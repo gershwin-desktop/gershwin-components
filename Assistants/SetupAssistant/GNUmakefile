@@ -20,7 +20,7 @@ SetupAssistant_OBJC_FILES = \
 	SetupAssistantSteps.m
 
 # Each language keeps its own table in English.lproj and German.lproj.
-SetupAssistant_LANGUAGES = English German
+SetupAssistant_LANGUAGES = English German Japanese
 SetupAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 SetupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base

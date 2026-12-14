@@ -1,0 +1,243 @@
+/* ./Sources/ABAppController.m:201, ./Sources/ABAppController.m:335, ./Sources/ABAppController.m:337, ./Sources/ABAppController.m:395 */
+"Address Book" = "Address Book";
+
+/* ./Sources/ABAppController.m:213 */
+"Search" = "Search";
+
+/* ./Sources/ABAppController.m:219 */
+"Group" = "Group";
+
+/* ./Sources/ABAppController.m:223 */
+"Name" = "Name";
+
+/* ./Sources/ABAppController.m:233 */
+"Add a group" = "Add a group";
+
+/* ./Sources/ABAppController.m:234 */
+"Add a card" = "Add a card";
+
+/* ./Sources/ABAppController.m:235, ./Sources/ABAppController.m:365 */
+"Edit" = "Edit";
+
+/* ./Sources/ABAppController.m:235 */
+"Edit the card" = "Edit the card";
+
+/* ./Sources/ABAppController.m:237 */
+"Show the previous card" = "Show the previous card";
+
+/* ./Sources/ABAppController.m:238 */
+"Show the next card" = "Show the next card";
+
+/* ./Sources/ABAppController.m:251, ./Sources/ABAppController.m:376 */
+"Card and Column" = "Card and Column";
+
+/* ./Sources/ABAppController.m:252, ./Sources/ABAppController.m:377 */
+"Card Only" = "Card Only";
+
+/* ./Sources/ABAppController.m:338 */
+"About Address Book" = "About Address Book";
+
+/* ./Sources/ABAppController.m:340 */
+"Preferences…" = "Preferences…";
+
+/* ./Sources/ABAppController.m:342 */
+"Services" = "Services";
+
+/* ./Sources/ABAppController.m:345 */
+"Hide Address Book" = "Hide Address Book";
+
+/* ./Sources/ABAppController.m:346 */
+"Hide Others" = "Hide Others";
+
+/* ./Sources/ABAppController.m:348 */
+"Show All" = "Show All";
+
+/* ./Sources/ABAppController.m:350 */
+"Quit Address Book" = "Quit Address Book";
+
+/* ./Sources/ABAppController.m:352 */
+"File" = "File";
+
+/* ./Sources/ABAppController.m:353 */
+"New Card" = "New Card";
+
+/* ./Sources/ABAppController.m:354 */
+"New Group" = "New Group";
+
+/* ./Sources/ABAppController.m:355 */
+"New Group From Selection" = "New Group From Selection";
+
+/* ./Sources/ABAppController.m:357 */
+"Close" = "Close";
+
+/* ./Sources/ABAppController.m:358 */
+"Save" = "Save";
+
+/* ./Sources/ABAppController.m:360 */
+"Import vCards…" = "Import vCards…";
+
+/* ./Sources/ABAppController.m:361 */
+"Export vCard…" = "Export vCard…";
+
+/* ./Sources/ABAppController.m:363 */
+"Print…" = "Print…";
+
+/* ./Sources/ABAppController.m:366 */
+"Cut" = "Cut";
+
+/* ./Sources/ABAppController.m:367 */
+"Copy" = "Copy";
+
+/* ./Sources/ABAppController.m:368 */
+"Paste" = "Paste";
+
+/* ./Sources/ABAppController.m:369, ./Sources/ABAppController.m:849, ./Sources/ABAppController.m:871, ./Sources/ABAppController.m:877 */
+"Delete" = "Delete";
+
+/* ./Sources/ABAppController.m:370 */
+"Select All" = "Select All";
+
+/* ./Sources/ABAppController.m:372, ./Sources/ABAppController.m:412 */
+"Edit Card" = "Edit Card";
+
+/* ./Sources/ABAppController.m:373 */
+"Find" = "Find";
+
+/* ./Sources/ABAppController.m:375 */
+"View" = "View";
+
+/* ./Sources/ABAppController.m:379 */
+"Card" = "Card";
+
+/* ./Sources/ABAppController.m:380 */
+"Previous Card" = "Previous Card";
+
+/* ./Sources/ABAppController.m:381 */
+"Next Card" = "Next Card";
+
+/* ./Sources/ABAppController.m:383 */
+"Make This My Card" = "Make This My Card";
+
+/* ./Sources/ABAppController.m:384 */
+"Go to My Card" = "Go to My Card";
+
+/* ./Sources/ABAppController.m:386, ./Sources/ABAppController.m:423 */
+"Mark as a Company" = "Mark as a Company";
+
+/* ./Sources/ABAppController.m:388 */
+"Choose Custom Image…" = "Choose Custom Image…";
+
+/* ./Sources/ABAppController.m:389 */
+"Clear Custom Image" = "Clear Custom Image";
+
+/* ./Sources/ABAppController.m:391 */
+"Window" = "Window";
+
+/* ./Sources/ABAppController.m:392 */
+"Minimize" = "Minimize";
+
+/* ./Sources/ABAppController.m:393 */
+"Zoom" = "Zoom";
+
+/* ./Sources/ABAppController.m:397 */
+"Bring All to Front" = "Bring All to Front";
+
+/* ./Sources/ABAppController.m:412 */
+"Done Editing" = "Done Editing";
+
+/* ./Sources/ABAppController.m:423 */
+"Mark as a Person" = "Mark as a Person";
+
+/* ./Sources/ABAppController.m:571 */
+"Card %lu of %lu" = "Card %lu of %lu";
+
+/* ./Sources/ABAppController.m:573 */
+"1 card" = "1 card";
+
+/* ./Sources/ABAppController.m:573 */
+"%lu cards" = "%lu cards";
+
+/* ./Sources/ABAppController.m:633 */
+"All" = "All";
+
+/* ./Sources/ABAppController.m:825, ./Sources/ABAppController.m:832 */
+"Group Name" = "Group Name";
+
+/* ./Sources/ABAppController.m:846 */
+"Delete the group “%@”?" = "Delete the group “%@”?";
+
+/* ./Sources/ABAppController.m:848 */
+"The cards in it stay in the address book." = "The cards in it stay in the address book.";
+
+/* ./Sources/ABAppController.m:850, ./Sources/ABAppController.m:870, ./Sources/ABAppController.m:878, ./Sources/ABAppController.m:1036 */
+"Cancel" = "Cancel";
+
+/* ./Sources/ABAppController.m:866 */
+"Remove “%@” from the group, or delete it from the address book?" = "Remove “%@” from the group, or delete it from the address book?";
+
+/* ./Sources/ABAppController.m:867 */
+"Remove these %lu cards from the group, or delete them from the address book?" = "Remove these %lu cards from the group, or delete them from the address book?";
+
+/* ./Sources/ABAppController.m:869 */
+"Remove from Group" = "Remove from Group";
+
+/* ./Sources/ABAppController.m:874 */
+"Delete “%@”?" = "Delete “%@”?";
+
+/* ./Sources/ABAppController.m:875 */
+"Delete these %lu cards?" = "Delete these %lu cards?";
+
+/* ./Sources/ABAppController.m:876 */
+"The cards are taken out of every group too." = "The cards are taken out of every group too.";
+
+/* ./Sources/ABAppController.m:1031 */
+"“%@” is already in your address book." = "“%@” is already in your address book.";
+
+/* ./Sources/ABAppController.m:1032 */
+"%lu of these cards are already in your address book." = "%lu of these cards are already in your address book.";
+
+/* ./Sources/ABAppController.m:1034 */
+"A card with the same name or email address is there. Import the new cards only, or all of them?" = "A card with the same name or email address is there. Import the new cards only, or all of them?";
+
+/* ./Sources/ABAppController.m:1035 */
+"Import New Cards" = "Import New Cards";
+
+/* ./Sources/ABAppController.m:1037 */
+"Import All" = "Import All";
+
+/* ./Sources/ABAppController.m:1060 */
+"No cards were found." = "No cards were found.";
+
+/* ./Sources/ABAppController.m:1061 */
+"Only vCard files (.vcf) can be imported." = "Only vCard files (.vcf) can be imported.";
+
+/* ./Sources/ABAppController.m:1080 */
+"Import vCards" = "Import vCards";
+
+/* ./Sources/ABAppController.m:1101 */
+"Cards" = "Cards";
+
+/* ./Sources/ABAppController.m:1109 */
+"The vCard could not be saved." = "The vCard could not be saved.";
+
+/* ./Sources/ABAppController.m:1181 */
+"Preferences" = "Preferences";
+
+/* ./Sources/ABAppController.m:1183 */
+"Show first name:" = "Show first name:";
+
+/* ./Sources/ABAppController.m:1186 */
+"Before last name" = "Before last name";
+
+/* ./Sources/ABAppController.m:1190 */
+"Following last name" = "Following last name";
+
+/* ./Sources/ABAppController.m:1201 */
+"Sort by:" = "Sort by:";
+
+/* ./Sources/ABAppController.m:1203 */
+"Last Name" = "Last Name";
+
+/* ./Sources/ABAppController.m:1203 */
+"First Name" = "First Name";
+

@@ -1,0 +1,102 @@
+/* ./MouseController.m:137 */
+"Double-Click Speed:" = "\U30C0\U30D6\U30EB\U30AF\U30EA\U30C3\U30AF\U306E\U9593\U9694:";
+
+/* ./MouseController.m:141, ./PointerSection.m:119, ./PointerSection.m:127 */
+"Slow" = "\U9045\U304F";
+
+/* ./MouseController.m:141, ./PointerSection.m:119, ./PointerSection.m:127 */
+"Fast" = "\U901F\U304F";
+
+/* ./MouseController.m:146, ./MouseController.m:254 */
+"Pointing Devices" = "\U30DD\U30A4\U30F3\U30C6\U30A3\U30F3\U30B0\U30C7\U30D0\U30A4\U30B9";
+
+/* ./MouseController.m:159 */
+"No mouse, trackpad or TrackPoint found." = "\U30DE\U30A6\U30B9\U3001\U30C8\U30E9\U30C3\U30AF\U30D1\U30C3\U30C9\U3001TrackPoint\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002";
+
+/* ./MouseController.m:211 */
+"The xinput tool is not installed, so mouse settings are not available." = "xinput\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U306A\U3044\U305F\U3081\U3001\U30DE\U30A6\U30B9\U3092\U8A2D\U5B9A\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./MouseController.m:215 */
+"Looking for pointing devices..." = "\U30DD\U30A4\U30F3\U30C6\U30A3\U30F3\U30B0\U30C7\U30D0\U30A4\U30B9\U3092\U63A2\U3057\U3066\U3044\U307E\U3059...";
+
+/* ./MouseController.m:261 */
+"No libinput pointing device found." = "libinput\U306E\U30DD\U30A4\U30F3\U30C6\U30A3\U30F3\U30B0\U30C7\U30D0\U30A4\U30B9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002";
+
+/* ./PointerSection.m:70 */
+"Trackpad" = "\U30C8\U30E9\U30C3\U30AF\U30D1\U30C3\U30C9";
+
+/* ./PointerSection.m:74 */
+"Mouse" = "\U30DE\U30A6\U30B9";
+
+/* ./PointerSection.m:111 */
+"Device:" = "\U30C7\U30D0\U30A4\U30B9:";
+
+/* ./PointerSection.m:114 */
+"Tracking Speed:" = "\U8ECC\U8DE1\U306E\U901F\U3055:";
+
+/* ./PointerSection.m:123 */
+"Scrolling Speed:" = "\U30B9\U30AF\U30ED\U30FC\U30EB\U306E\U901F\U3055:";
+
+/* ./PointerSection.m:135 */
+"Swap left and right buttons" = "\U5DE6\U53F3\U306E\U30DC\U30BF\U30F3\U3092\U5165\U308C\U66FF\U3048\U308B";
+
+/* ./PointerSection.m:138 */
+"Reverse scrolling direction" = "\U30B9\U30AF\U30ED\U30FC\U30EB\U306E\U65B9\U5411\U3092\U53CD\U8EE2";
+
+/* ./PointerSection.m:142 */
+"Tap to click" = "\U30BF\U30C3\U30D7\U3067\U30AF\U30EA\U30C3\U30AF";
+
+/* ./PointerSection.m:148 */
+"Two-finger tap = right, three = middle" = "2\U672C\U6307\U306E\U30BF\U30C3\U30D7\U3067\U53F3\U30AF\U30EA\U30C3\U30AF\U30013\U672C\U6307\U3067\U4E2D\U30AF\U30EA\U30C3\U30AF";
+
+/* ./PointerSection.m:151 */
+"Disable while typing" = "\U5165\U529B\U4E2D\U306F\U7121\U52B9\U306B\U3059\U308B";
+
+/* ./PointerSection.m:190 */
+"None" = "\U306A\U3057";
+
+/* ./PointerSection.m:250 */
+"Could not change the %@ of the %@" = "%2$@\U306E%1$@\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./PointerSection.m:299 */
+"Could not change %@" = "%@\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./PointerSection.m:309 */
+"tap to click" = "\U30BF\U30C3\U30D7\U3067\U30AF\U30EA\U30C3\U30AF";
+
+/* ./PointerSection.m:318 */
+"the tap buttons" = "\U30BF\U30C3\U30D7\U306E\U30DC\U30BF\U30F3";
+
+/* ./PointerSection.m:326 */
+"disable while typing" = "\U5165\U529B\U4E2D\U306E\U7121\U52B9\U5316";
+
+/* ./PointerSection.m:347 */
+"Could not change the %@ acceleration" = "%@\U306E\U52A0\U901F\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./CurveView.m:195, ./AccelerationEditor.m:168, ./AccelerationEditor.m:169 */
+"%.0f mm/s" = "%.0f mm/\U79D2";
+
+/* ./AccelerationEditor.m:113 */
+"Acceleration:" = "\U52A0\U901F:";
+
+/* ./AccelerationEditor.m:115 */
+"System" = "\U30B7\U30B9\U30C6\U30E0";
+
+/* ./AccelerationEditor.m:115 */
+"Flat" = "\U4E00\U5B9A";
+
+/* ./AccelerationEditor.m:115 */
+"Custom" = "\U30AB\U30B9\U30BF\U30E0";
+
+/* ./AccelerationEditor.m:127 */
+"Precision:" = "\U7CBE\U5EA6:";
+
+/* ./AccelerationEditor.m:130 */
+"Start:" = "\U958B\U59CB:";
+
+/* ./AccelerationEditor.m:133 */
+"End:" = "\U7D42\U4E86:";
+
+/* ./AccelerationEditor.m:136 */
+"Fast:" = "\U9AD8\U901F:";
+

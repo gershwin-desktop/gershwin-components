@@ -49,7 +49,7 @@ panel_button(NSString *title, id target, SEL action)
 	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, PANEL_W, PANEL_H)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask
 	    backing: NSBackingStoreBuffered defer: YES];
-	[panel setTitle: @"Addresses"];
+	[panel setTitle: NSLocalizedString(@"Addresses", nil)];
 	[panel setReleasedWhenClosed: NO];
 	[panel setHidesOnDeactivate: NO];
 	[panel setFloatingPanel: NO];
@@ -61,7 +61,7 @@ panel_button(NSString *title, id target, SEL action)
 	picker = [[ABPeoplePickerView alloc] initWithFrame: NSMakeRect(SIDE, METRICS_CONTENT_TOP_MARGIN,
 	    PANEL_W - 2 * SIDE, PANEL_H - METRICS_CONTENT_TOP_MARGIN - FOOT_H)];
 	[picker addProperty: kABEmailProperty];
-	[picker setColumnTitle: @"Email" forProperty: kABEmailProperty];
+	[picker setColumnTitle: NSLocalizedString(@"Email", nil) forProperty: kABEmailProperty];
 	[picker setAllowsGroupSelection: YES];
 	[picker setAllowsMultipleSelection: YES];
 	[picker setAutosaveName: @"MailAddressPanel"];
@@ -76,24 +76,24 @@ panel_button(NSString *title, id target, SEL action)
 	    name: ABPeoplePickerGroupSelectionDidChangeNotification object: picker];
 
 	CGFloat y = PANEL_H - METRICS_CONTENT_BOTTOM_MARGIN - METRICS_BUTTON_HEIGHT;
-	NSButton *open = panel_button(@"Open Address Book", self, @selector(openAddressBook:));
+	NSButton *open = panel_button(NSLocalizedString(@"Open Address Book", nil), self, @selector(openAddressBook:));
 	[open setFrameOrigin: NSMakePoint(SIDE, y)];
 	[open setAutoresizingMask: NSViewMinYMargin];
 	[cv addSubview: open];
-	writeButton = [panel_button(@"New Message", self, @selector(newMessage:)) retain];
+	writeButton = [panel_button(NSLocalizedString(@"New Message", nil), self, @selector(newMessage:)) retain];
 	[writeButton setFrameOrigin: NSMakePoint(PANEL_W - SIDE - NSWidth([writeButton frame]), y)];
 	[writeButton setAutoresizingMask: NSViewMinXMargin | NSViewMinYMargin];
 	[cv addSubview: writeButton];
 	/* To, Cc and Bcc, left of New Message, as in Previous Recipients */
 	NSMutableArray *adds = [NSMutableArray array];
-	NSArray *fields = [NSArray arrayWithObjects: @"Bcc", @"Cc", @"To", nil];
+	NSArray *fields = [NSArray arrayWithObjects: NSLocalizedString(@"Bcc", nil), NSLocalizedString(@"Cc", nil), NSLocalizedString(@"To", nil), nil];
 	CGFloat x = NSMinX([writeButton frame]) - METRICS_BUTTON_HORIZ_INTERSPACE;
 	NSUInteger k;
 	for (k = 0; k < [fields count]; k++) {
 		NSButton *b = panel_button([[fields objectAtIndex: k] stringByAppendingString: @":"], self, @selector(addToMessage:));
 		[b setFrame: NSMakeRect(x - 56, y, 56, METRICS_BUTTON_HEIGHT)];
 		[b setTag: (NSInteger)([fields count] - 1 - k)];	/* 0 To, 1 Cc, 2 Bcc */
-		[b setToolTip: [NSString stringWithFormat: @"Add the chosen people to %@ of the message being written",
+		[b setToolTip: [NSString stringWithFormat: NSLocalizedString(@"Add the chosen people to %@ of the message being written", nil),
 		    [fields objectAtIndex: k]]];
 		[b setAutoresizingMask: NSViewMinXMargin | NSViewMinYMargin];
 		[cv addSubview: b];

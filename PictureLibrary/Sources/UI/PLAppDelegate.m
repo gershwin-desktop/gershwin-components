@@ -58,89 +58,89 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     NSMenuItem *item;
 
     NSMenu *app = addSubmenu(main, @"PictureLibrary");
-    addItem(app, @"About PictureLibrary", @selector(orderFrontStandardAboutPanel:), nil);
+    addItem(app, NSLocalizedString(@"About PictureLibrary", nil), @selector(orderFrontStandardAboutPanel:), nil);
     [app addItem:[NSMenuItem separatorItem]];
-    addItem(app, @"Preferences...", @selector(showPreferences:), @",");
+    addItem(app, NSLocalizedString(@"Preferences...", nil), @selector(showPreferences:), @",");
     [app addItem:[NSMenuItem separatorItem]];
-    addItem(app, @"Hide PictureLibrary", @selector(hide:), @"h");
-    addItem(app, @"Quit PictureLibrary", @selector(terminate:), @"q");
+    addItem(app, NSLocalizedString(@"Hide PictureLibrary", nil), @selector(hide:), @"h");
+    addItem(app, NSLocalizedString(@"Quit PictureLibrary", nil), @selector(terminate:), @"q");
 
-    NSMenu *file = addSubmenu(main, @"File");
-    addItemWithModifiers(file, @"Import...", @selector(importPhotos:), @"i", shift);
+    NSMenu *file = addSubmenu(main, NSLocalizedString(@"File", nil));
+    addItemWithModifiers(file, NSLocalizedString(@"Import...", nil), @selector(importPhotos:), @"i", shift);
     [file addItem:[NSMenuItem separatorItem]];
-    addItem(file, @"New Album", @selector(newAlbum:), @"n");
-    addItemWithModifiers(file, @"New Album from Selection", @selector(newAlbumFromSelection:), @"n", shift);
-    addItemWithModifiers(file, @"New Smart Album...", @selector(newSmartAlbum:), @"n", option);
-    addItem(file, @"New Folder", @selector(newFolder:), nil);
-    addItem(file, @"Edit Smart Album...", @selector(editSmartAlbum:), nil);
-    addItem(file, @"Rename Album", @selector(renameAlbum:), nil);
-    addItem(file, @"Delete Album", @selector(deleteAlbum:), nil);
+    addItem(file, NSLocalizedString(@"New Album", nil), @selector(newAlbum:), @"n");
+    addItemWithModifiers(file, NSLocalizedString(@"New Album from Selection", nil), @selector(newAlbumFromSelection:), @"n", shift);
+    addItemWithModifiers(file, NSLocalizedString(@"New Smart Album...", nil), @selector(newSmartAlbum:), @"n", option);
+    addItem(file, NSLocalizedString(@"New Folder", nil), @selector(newFolder:), nil);
+    addItem(file, NSLocalizedString(@"Edit Smart Album...", nil), @selector(editSmartAlbum:), nil);
+    addItem(file, NSLocalizedString(@"Rename Album", nil), @selector(renameAlbum:), nil);
+    addItem(file, NSLocalizedString(@"Delete Album", nil), @selector(deleteAlbum:), nil);
     [file addItem:[NSMenuItem separatorItem]];
-    addItemWithModifiers(file, @"Export...", @selector(exportPhotos:), @"e", shift);
+    addItemWithModifiers(file, NSLocalizedString(@"Export...", nil), @selector(exportPhotos:), @"e", shift);
     [file addItem:[NSMenuItem separatorItem]];
-    addItem(file, @"Close Window", @selector(performClose:), @"w");
+    addItem(file, NSLocalizedString(@"Close Window", nil), @selector(performClose:), @"w");
 
-    NSMenu *edit = addSubmenu(main, @"Edit");
-    addItem(edit, @"Cut", @selector(cut:), @"x");
-    addItem(edit, @"Copy", @selector(copy:), @"c");
-    addItem(edit, @"Paste", @selector(paste:), @"v");
-    addItem(edit, @"Select All", @selector(selectAll:), @"a");
+    NSMenu *edit = addSubmenu(main, NSLocalizedString(@"Edit", nil));
+    addItem(edit, NSLocalizedString(@"Cut", nil), @selector(cut:), @"x");
+    addItem(edit, NSLocalizedString(@"Copy", nil), @selector(copy:), @"c");
+    addItem(edit, NSLocalizedString(@"Paste", nil), @selector(paste:), @"v");
+    addItem(edit, NSLocalizedString(@"Select All", nil), @selector(selectAll:), @"a");
     [edit addItem:[NSMenuItem separatorItem]];
-    addItem(edit, @"Find", @selector(focusSearch:), @"f");
+    addItem(edit, NSLocalizedString(@"Find", nil), @selector(focusSearch:), @"f");
 
-    NSMenu *photos = addSubmenu(main, @"Photos");
-    addItem(photos, @"Show Info", @selector(toggleInfo:), @"i");
-    addItem(photos, @"Edit Photo", @selector(editPhoto:), @"e");
+    NSMenu *photos = addSubmenu(main, NSLocalizedString(@"Photos", nil));
+    addItem(photos, NSLocalizedString(@"Show Info", nil), @selector(toggleInfo:), @"i");
+    addItem(photos, NSLocalizedString(@"Edit Photo", nil), @selector(editPhoto:), @"e");
     [photos addItem:[NSMenuItem separatorItem]];
-    addItem(photos, @"Rotate Right", @selector(rotateRight:), @"r");
-    addItemWithModifiers(photos, @"Rotate Left", @selector(rotateLeft:), @"r", shift);
-    addItemWithModifiers(photos, @"Crop", @selector(cropPhoto:), @"k", NSCommandKeyMask);
-    addItemWithModifiers(photos, @"Adjust...", @selector(toggleAdjust:), @"a", option);
-    addItem(photos, @"Revert to Original", @selector(revertToOriginal:), nil);
+    addItem(photos, NSLocalizedString(@"Rotate Right", nil), @selector(rotateRight:), @"r");
+    addItemWithModifiers(photos, NSLocalizedString(@"Rotate Left", nil), @selector(rotateLeft:), @"r", shift);
+    addItemWithModifiers(photos, NSLocalizedString(@"Crop", nil), @selector(cropPhoto:), @"k", NSCommandKeyMask);
+    addItemWithModifiers(photos, NSLocalizedString(@"Adjust...", nil), @selector(toggleAdjust:), @"a", option);
+    addItem(photos, NSLocalizedString(@"Revert to Original", nil), @selector(revertToOriginal:), nil);
     [photos addItem:[NSMenuItem separatorItem]];
-    NSMenu *rating = addSubmenu(photos, @"Rating");
-    NSArray *ratings = @[@"None", @"1 Star", @"2 Stars", @"3 Stars", @"4 Stars", @"5 Stars"];
+    NSMenu *rating = addSubmenu(photos, NSLocalizedString(@"Rating", nil));
+    NSArray *ratings = @[NSLocalizedString(@"None", nil), NSLocalizedString(@"1 Star", nil), NSLocalizedString(@"2 Stars", nil), NSLocalizedString(@"3 Stars", nil), NSLocalizedString(@"4 Stars", nil), NSLocalizedString(@"5 Stars", nil)];
     for (NSUInteger i = 0; i < [ratings count]; i++) {
         item = addItem(rating, ratings[i], @selector(setRatingFromMenu:),
                        [NSString stringWithFormat:@"%lu", (unsigned long)i]);
         [item setTag:(NSInteger)i];
     }
     [photos addItem:[NSMenuItem separatorItem]];
-    addItem(photos, @"Make Key Photo", @selector(makeKeyPhoto:), nil);
-    addItem(photos, @"Rename Event...", @selector(renameEvent:), nil);
-    addItem(photos, @"Merge Events", @selector(mergeEvents:), nil);
+    addItem(photos, NSLocalizedString(@"Make Key Photo", nil), @selector(makeKeyPhoto:), nil);
+    addItem(photos, NSLocalizedString(@"Rename Event...", nil), @selector(renameEvent:), nil);
+    addItem(photos, NSLocalizedString(@"Merge Events", nil), @selector(mergeEvents:), nil);
     [photos addItem:[NSMenuItem separatorItem]];
-    addItem(photos, @"Move to Trash", @selector(delete:),
+    addItem(photos, NSLocalizedString(@"Move to Trash", nil), @selector(delete:),
             [NSString stringWithFormat:@"%C", (unichar)NSBackspaceCharacter]);
-    addItem(photos, @"Put Back", @selector(putBack:), nil);
-    addItem(photos, @"Empty Trash...", @selector(emptyTrash:), nil);
+    addItem(photos, NSLocalizedString(@"Put Back", nil), @selector(putBack:), nil);
+    addItem(photos, NSLocalizedString(@"Empty Trash...", nil), @selector(emptyTrash:), nil);
 
-    NSMenu *view = addSubmenu(main, @"View");
-    addItemWithModifiers(view, @"Events", @selector(showEvents:), @"1", option);
-    addItemWithModifiers(view, @"Photos", @selector(showAllPhotos:), @"2", option);
-    addItem(view, @"Back to Events", @selector(closeEvent:), nil);
-    addItem(view, @"Back to Photos", @selector(closeViewerClicked:), nil);
+    NSMenu *view = addSubmenu(main, NSLocalizedString(@"View", nil));
+    addItemWithModifiers(view, NSLocalizedString(@"Events", nil), @selector(showEvents:), @"1", option);
+    addItemWithModifiers(view, NSLocalizedString(@"Photos", nil), @selector(showAllPhotos:), @"2", option);
+    addItem(view, NSLocalizedString(@"Back to Events", nil), @selector(closeEvent:), nil);
+    addItem(view, NSLocalizedString(@"Back to Photos", nil), @selector(closeViewerClicked:), nil);
     [view addItem:[NSMenuItem separatorItem]];
-    addItem(view, @"Previous Photo", @selector(showPreviousPhoto:), nil);
-    addItem(view, @"Next Photo", @selector(showNextPhoto:), nil);
+    addItem(view, NSLocalizedString(@"Previous Photo", nil), @selector(showPreviousPhoto:), nil);
+    addItem(view, NSLocalizedString(@"Next Photo", nil), @selector(showNextPhoto:), nil);
     [view addItem:[NSMenuItem separatorItem]];
-    addItem(view, @"Larger", @selector(zoomIn:), @"+");
-    addItem(view, @"Smaller", @selector(zoomOut:), @"-");
-    addItem(view, @"Titles", @selector(toggleTitles:), nil);
-    addItem(view, @"Ratings", @selector(toggleRatings:), nil);
+    addItem(view, NSLocalizedString(@"Larger", nil), @selector(zoomIn:), @"+");
+    addItem(view, NSLocalizedString(@"Smaller", nil), @selector(zoomOut:), @"-");
+    addItem(view, NSLocalizedString(@"Titles", nil), @selector(toggleTitles:), nil);
+    addItem(view, NSLocalizedString(@"Ratings", nil), @selector(toggleRatings:), nil);
     [view addItem:[NSMenuItem separatorItem]];
-    addItemWithModifiers(view, @"Play Slideshow", @selector(startSlideshow:), @"s", option);
+    addItemWithModifiers(view, NSLocalizedString(@"Play Slideshow", nil), @selector(startSlideshow:), @"s", option);
     [view addItem:[NSMenuItem separatorItem]];
     // The window names it Hide or Show Toolbar as the toolbar is
-    addItemWithModifiers(view, @"Hide Toolbar", @selector(toggleToolbarShown:), @"t", option);
+    addItemWithModifiers(view, NSLocalizedString(@"Hide Toolbar", nil), @selector(toggleToolbarShown:), @"t", option);
 
-    NSMenu *window = addSubmenu(main, @"Window");
-    addItem(window, @"Minimize", @selector(performMiniaturize:), @"m");
-    addItem(window, @"Library Window", @selector(showMainWindow:), nil);
+    NSMenu *window = addSubmenu(main, NSLocalizedString(@"Window", nil));
+    addItem(window, NSLocalizedString(@"Minimize", nil), @selector(performMiniaturize:), @"m");
+    addItem(window, NSLocalizedString(@"Library Window", nil), @selector(showMainWindow:), nil);
     [NSApp setWindowsMenu:window];
 
-    NSMenu *help = addSubmenu(main, @"Help");
-    addItem(help, @"PictureLibrary Help", @selector(showLibraryHelp:), @"?");
+    NSMenu *help = addSubmenu(main, NSLocalizedString(@"Help", nil));
+    addItem(help, NSLocalizedString(@"PictureLibrary Help", nil), @selector(showLibraryHelp:), @"?");
 
     [NSApp setMainMenu:main];
 }
@@ -159,17 +159,17 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     NSError *error = nil;
     if (![[NSFileManager defaultManager] createDirectoryAtPath:[_folder path] withIntermediateDirectories:YES
                                                     attributes:nil error:&error]) {
-        NSRunAlertPanel(@"The library folder cannot be made",
-                        @"%@\n\n%@", @"Quit", nil, nil, [_folder path],
+        NSRunAlertPanel(NSLocalizedString(@"The library folder cannot be made", nil),
+                        @"%@\n\n%@", NSLocalizedString(@"Quit", nil), nil, nil, [_folder path],
                         [error localizedDescription] ?: @"");
         return NO;
     }
     _database = [PLDatabase databaseAtPath:[_folder databasePath] error:&error];
     _library = [_database readLibrary:&error];
     if (_database == nil || _library == nil) {
-        NSRunAlertPanel(@"The library cannot be opened",
-                        @"%@\n\n%@", @"Quit", nil, nil, [_folder databasePath],
-                        [error localizedDescription] ?: @"The database could not be read.");
+        NSRunAlertPanel(NSLocalizedString(@"The library cannot be opened", nil),
+                        @"%@\n\n%@", NSLocalizedString(@"Quit", nil), nil, nil, [_folder databasePath],
+                        [error localizedDescription] ?: NSLocalizedString(@"The database could not be read.", nil));
         return NO;
     }
     _writer = [[PLLibraryWriter alloc] initWithLibrary:_library database:_database];
@@ -187,9 +187,9 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
         return;
     }
     _writeFailureShown = YES;
-    NSRunAlertPanel(@"Changes could not be saved",
-                    @"%@\n\nPictureLibrary keeps the changes and tries again with the next ones.",
-                    @"OK", nil, nil, [error localizedDescription] ?: @"Writing the library failed.");
+    NSRunAlertPanel(NSLocalizedString(@"Changes could not be saved", nil),
+                    NSLocalizedString(@"%@\n\nPictureLibrary keeps the changes and tries again with the next ones.", nil),
+                    @"OK", nil, nil, [error localizedDescription] ?: NSLocalizedString(@"Writing the library failed.", nil));
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
@@ -228,9 +228,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
 {
     if ([_mainWindow isImporting]) {
-        NSInteger answer = NSRunAlertPanel(@"Photos are being imported",
-                                           @"Quitting now stops the import; the photos imported so far "
-                                           @"are not added.", @"Quit", @"Cancel", nil);
+        NSInteger answer = NSRunAlertPanel(NSLocalizedString(@"Photos are being imported", nil),
+                                           NSLocalizedString(@"Quitting now stops the import; the photos imported so far are not added.", nil), NSLocalizedString(@"Quit", nil), NSLocalizedString(@"Cancel", nil), nil);
         if (answer != NSAlertDefaultReturn) {
             return NSTerminateCancel;
         }

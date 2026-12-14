@@ -33,61 +33,61 @@
                                                 keyEquivalent: @""];
   [mainMenu addItem: appMenuItem];
   NSMenu *appMenu = [[NSMenu alloc] initWithTitle: appName];
-  [appMenu addItemWithTitle: [NSString stringWithFormat: @"About %@", appName]
+  [appMenu addItemWithTitle: [NSString stringWithFormat: NSLocalizedString(@"About %@", nil), appName]
                      action: @selector(orderFrontStandardAboutPanel:)
               keyEquivalent: @""];
   [appMenu addItem: [NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle: [NSString stringWithFormat: @"Hide %@", appName]
+  [appMenu addItemWithTitle: [NSString stringWithFormat: NSLocalizedString(@"Hide %@", nil), appName]
                      action: @selector(hide:)
               keyEquivalent: @"h"];
-  [appMenu addItemWithTitle: @"Hide Others"
+  [appMenu addItemWithTitle: NSLocalizedString(@"Hide Others", nil)
                      action: @selector(hideOtherApplications:)
               keyEquivalent: @""];
-  [appMenu addItemWithTitle: @"Show All"
+  [appMenu addItemWithTitle: NSLocalizedString(@"Show All", nil)
                      action: @selector(unhideAllApplications:)
               keyEquivalent: @""];
   [appMenu addItem: [NSMenuItem separatorItem]];
-  [appMenu addItemWithTitle: [NSString stringWithFormat: @"Quit %@", appName]
+  [appMenu addItemWithTitle: [NSString stringWithFormat: NSLocalizedString(@"Quit %@", nil), appName]
                      action: @selector(terminate:)
               keyEquivalent: @"q"];
   [appMenuItem setSubmenu: appMenu];
 
-  NSMenuItem *editMenuItem = [[NSMenuItem alloc] initWithTitle: @"Edit"
+  NSMenuItem *editMenuItem = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"Edit", nil)
                                                         action: nil
                                                  keyEquivalent: @""];
   [mainMenu addItem: editMenuItem];
-  NSMenu *editMenu = [[NSMenu alloc] initWithTitle: @"Edit"];
-  [editMenu addItemWithTitle: @"Cut"
+  NSMenu *editMenu = [[NSMenu alloc] initWithTitle: NSLocalizedString(@"Edit", nil)];
+  [editMenu addItemWithTitle: NSLocalizedString(@"Cut", nil)
                       action: @selector(cut:)
                keyEquivalent: @"x"];
-  [editMenu addItemWithTitle: @"Copy"
+  [editMenu addItemWithTitle: NSLocalizedString(@"Copy", nil)
                       action: @selector(copy:)
                keyEquivalent: @"c"];
-  [editMenu addItemWithTitle: @"Paste"
+  [editMenu addItemWithTitle: NSLocalizedString(@"Paste", nil)
                       action: @selector(paste:)
                keyEquivalent: @"v"];
   [editMenu addItem: [NSMenuItem separatorItem]];
-  [editMenu addItemWithTitle: @"Select All"
+  [editMenu addItemWithTitle: NSLocalizedString(@"Select All", nil)
                       action: @selector(selectAll:)
                keyEquivalent: @"a"];
   [editMenuItem setSubmenu: editMenu];
 
-  NSMenuItem *windowMenuItem = [[NSMenuItem alloc] initWithTitle: @"Window"
+  NSMenuItem *windowMenuItem = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"Window", nil)
                                                           action: nil
                                                    keyEquivalent: @""];
   [mainMenu addItem: windowMenuItem];
-  NSMenu *windowMenu = [[NSMenu alloc] initWithTitle: @"Window"];
-  [windowMenu addItemWithTitle: @"Minimize"
+  NSMenu *windowMenu = [[NSMenu alloc] initWithTitle: NSLocalizedString(@"Window", nil)];
+  [windowMenu addItemWithTitle: NSLocalizedString(@"Minimize", nil)
                         action: @selector(performMiniaturize:)
                  keyEquivalent: @"m"];
-  [windowMenu addItemWithTitle: @"Zoom"
+  [windowMenu addItemWithTitle: NSLocalizedString(@"Zoom", nil)
                         action: @selector(performZoom:)
                  keyEquivalent: @""];
-  [windowMenu addItemWithTitle: @"Close"
+  [windowMenu addItemWithTitle: NSLocalizedString(@"Close", nil)
                         action: @selector(performClose:)
                  keyEquivalent: @"w"];
   [windowMenu addItem: [NSMenuItem separatorItem]];
-  [windowMenu addItemWithTitle: @"Bring All to Front"
+  [windowMenu addItemWithTitle: NSLocalizedString(@"Bring All to Front", nil)
                         action: @selector(arrangeInFront:)
                  keyEquivalent: @""];
   [windowMenuItem setSubmenu: windowMenu];

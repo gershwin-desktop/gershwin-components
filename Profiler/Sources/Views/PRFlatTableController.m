@@ -42,23 +42,23 @@
 - (void)configureTableView:(NSTableView *)tableView
 {
     [tableView addTableColumn:[self columnWithIdentifier:@"self"
-                                                   title:@"Self"
+                                                   title:NSLocalizedString(@"Self", nil)
                                                    width:90
                                                  aligned:NSRightTextAlignment]];
     [tableView addTableColumn:[self columnWithIdentifier:@"selfPercent"
-                                                   title:@"Share"
+                                                   title:NSLocalizedString(@"Share", nil)
                                                    width:70
                                                  aligned:NSRightTextAlignment]];
     [tableView addTableColumn:[self columnWithIdentifier:@"total"
-                                                   title:@"Inclusive"
+                                                   title:NSLocalizedString(@"Inclusive", nil)
                                                    width:90
                                                  aligned:NSRightTextAlignment]];
     [tableView addTableColumn:[self columnWithIdentifier:@"name"
-                                                   title:@"Name"
+                                                   title:NSLocalizedString(@"Name", nil)
                                                    width:420
                                                  aligned:NSLeftTextAlignment]];
     [tableView addTableColumn:[self columnWithIdentifier:@"detail"
-                                                   title:@"Binary or source"
+                                                   title:NSLocalizedString(@"Binary or source", nil)
                                                    width:220
                                                  aligned:NSLeftTextAlignment]];
 

@@ -1,0 +1,123 @@
+/* ./StartupDiskController.m:32 */
+"No executable sudo was found in %@. Install sudo to change the startup disk." = "No executable sudo was found in %@. Install sudo to change the startup disk.";
+
+/* ./StartupDiskController.m:291 */
+"Drag the startup disks into the order the computer tries them in." = "Drag the startup disks into the order the computer tries them in.";
+
+/* ./StartupDiskController.m:302 */
+"The computer starts up from the first one." = "The computer starts up from the first one.";
+
+/* ./StartupDiskController.m:332 */
+"Startup Disks" = "Startup Disks";
+
+/* ./StartupDiskController.m:350 */
+"Restart..." = "Restart...";
+
+/* ./StartupDiskController.m:358 */
+"Show Disks..." = "Show Disks...";
+
+/* ./StartupDiskController.m:523, ./StartupDiskController.m:781 */
+"Failed to start helper process" = "Failed to start helper process";
+
+/* ./StartupDiskController.m:586 */
+"The efibootmgr tool is not installed, so the startup disks cannot be listed." = "The efibootmgr tool is not installed, so the startup disks cannot be listed.";
+
+/* ./StartupDiskController.m:588 */
+"This computer did not start up with EFI, so its startup disk cannot be chosen here." = "This computer did not start up with EFI, so its startup disk cannot be chosen here.";
+
+/* ./StartupDiskController.m:593 */
+"Your administrator password is needed to read the startup disks." = "Your administrator password is needed to read the startup disks.";
+
+/* ./StartupDiskController.m:595 */
+"The startup disks could not be read: %@" = "The startup disks could not be read: %@";
+
+/* ./StartupDiskController.m:597 */
+"The startup disks could not be read." = "The startup disks could not be read.";
+
+/* ./StartupDiskController.m:712, ./StartupDiskController.m:1467 */
+"The computer starts up from %@." = "The computer starts up from %@.";
+
+/* ./StartupDiskController.m:716 */
+"No startup disks were found." = "No startup disks were found.";
+
+/* ./StartupDiskController.m:730 */
+"No Boot Entries" = "No Boot Entries";
+
+/* ./StartupDiskController.m:731 */
+"There are no boot entries to configure." = "There are no boot entries to configure.";
+
+/* ./StartupDiskController.m:750 */
+"Invalid Boot Entries" = "Invalid Boot Entries";
+
+/* ./StartupDiskController.m:751 */
+"No valid boot numbers found in the boot entries." = "No valid boot numbers found in the boot entries.";
+
+/* ./StartupDiskController.m:820 */
+"The Startup Order Was Not Changed" = "The Startup Order Was Not Changed";
+
+/* ./StartupDiskController.m:821, ./StartupDiskController.m:931 */
+"efibootmgr reported an error." = "efibootmgr reported an error.";
+
+/* ./StartupDiskController.m:879 */
+"Invalid Boot Entry" = "Invalid Boot Entry";
+
+/* ./StartupDiskController.m:880 */
+"The selected entry is not a valid boot option.\n\nPlease select a different boot entry." = "The selected entry is not a valid boot option.\n\nPlease select a different boot entry.";
+
+/* ./StartupDiskController.m:889 */
+"Are you sure you want to restart the computer?" = "Are you sure you want to restart the computer?";
+
+/* ./StartupDiskController.m:890 */
+"The computer will start up from %@ this time. Work that is not saved will be lost." = "The computer will start up from %@ this time. Work that is not saved will be lost.";
+
+/* ./StartupDiskController.m:891 */
+"Restart" = "Restart";
+
+/* ./StartupDiskController.m:892 */
+"Cancel" = "Cancel";
+
+/* ./StartupDiskController.m:921 */
+"The Computer Did Not Restart" = "The Computer Did Not Restart";
+
+/* ./StartupDiskController.m:922 */
+"It will start up from %@ when you restart it. %@" = "It will start up from %@ when you restart it. %@";
+
+/* ./StartupDiskController.m:930 */
+"The Startup Disk Was Not Changed" = "The Startup Disk Was Not Changed";
+
+/* ./StartupDiskController.m:940 */
+"No Boot Entries Available" = "No Boot Entries Available";
+
+/* ./StartupDiskController.m:941 */
+"No boot entries are available to restart with.\n\nPlease refresh the boot entries or check your system configuration." = "No boot entries are available to restart with.\n\nPlease refresh the boot entries or check your system configuration.";
+
+/* ./StartupDiskController.m:1019 */
+"SUDO_ASKPASS Not Set or Invalid" = "SUDO_ASKPASS Not Set or Invalid";
+
+/* ./StartupDiskController.m:1020 */
+"The SUDO_ASKPASS environment variable must be set and point to an existing executable binary.\n\nPlease set SUDO_ASKPASS to a valid askpass helper and try again." = "The SUDO_ASKPASS environment variable must be set and point to an existing executable binary.\n\nPlease set SUDO_ASKPASS to a valid askpass helper and try again.";
+
+/* ./StartupDiskController.m:1131 */
+"Helper process not running" = "Helper process not running";
+
+/* ./StartupDiskController.m:1205 */
+"Command timed out after 30 seconds" = "Command timed out after 30 seconds";
+
+/* ./StartupDiskController.m:1513 */
+"Failed to start helper process for applying boot order" = "Failed to start helper process for applying boot order";
+
+/* ./StartupDiskController.m:1531 */
+"Unknown error occurred while applying boot order" = "Unknown error occurred while applying boot order";
+
+/* ./StartupDiskController.m:1541 */
+"Failed to Apply Boot Order" = "Failed to Apply Boot Order";
+
+/* ./StartupDiskController.m:1542 */
+"Could not update the boot priority order.\n\nError: %@" = "Could not update the boot priority order.\n\nError: %@";
+
+/* ./StartupDiskPane.m:91 */
+"this system was not started via UEFI - startup disk selection requires UEFI" = "this system was not started via UEFI - startup disk selection requires UEFI";
+
+/* ./StartupDiskPane.m:92 */
+"efibootmgr not found - startup disk selection requires EFI boot manager" = "efibootmgr not found - startup disk selection requires EFI boot manager";
+

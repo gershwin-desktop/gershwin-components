@@ -101,7 +101,7 @@ static BOOL IsSafeName(NSString *name)
   NSUInteger len = [data length];
   if (len < 22)
     {
-      if (error) { *error = ArchiveError(@"The book is not a ZIP container"); }
+      if (error) { *error = ArchiveError(NSLocalizedString(@"The book is not a ZIP container", nil)); }
       return NO;
     }
   // The end record is the last thing in the file, before a comment of at
@@ -118,7 +118,7 @@ static BOOL IsSafeName(NSString *name)
     }
   if (end < 0)
     {
-      if (error) { *error = ArchiveError(@"The book's ZIP directory is missing"); }
+      if (error) { *error = ArchiveError(NSLocalizedString(@"The book's ZIP directory is missing", nil)); }
       return NO;
     }
   NSUInteger count = Read16(p + end + 10);
@@ -126,7 +126,7 @@ static BOOL IsSafeName(NSString *name)
   uint64_t dirOffset = Read32(p + end + 16);
   if (dirOffset + dirSize > (uint64_t)end)
     {
-      if (error) { *error = ArchiveError(@"The book's ZIP directory is damaged"); }
+      if (error) { *error = ArchiveError(NSLocalizedString(@"The book's ZIP directory is damaged", nil)); }
       return NO;
     }
 
@@ -136,7 +136,7 @@ static BOOL IsSafeName(NSString *name)
     {
       if (off + 46 > (uint64_t)end || Read32(p + off) != 0x02014b50)
         {
-          if (error) { *error = ArchiveError(@"The book's ZIP directory is damaged"); }
+          if (error) { *error = ArchiveError(NSLocalizedString(@"The book's ZIP directory is damaged", nil)); }
           return NO;
         }
       uint16_t flags = Read16(p + off + 8);
@@ -149,7 +149,7 @@ static BOOL IsSafeName(NSString *name)
       uint64_t header = Read32(p + off + 42);
       if (off + 46 + nameLen > (uint64_t)end)
         {
-          if (error) { *error = ArchiveError(@"The book's ZIP directory is damaged"); }
+          if (error) { *error = ArchiveError(NSLocalizedString(@"The book's ZIP directory is damaged", nil)); }
           return NO;
         }
       NSString *name = [[NSString alloc] initWithBytes:p + off + 46 length:nameLen
@@ -161,7 +161,7 @@ static BOOL IsSafeName(NSString *name)
         }
       if (!IsSafeName(name))
         {
-          if (error) { *error = ArchiveError(@"The book holds a file outside its container"); }
+          if (error) { *error = ArchiveError(NSLocalizedString(@"The book holds a file outside its container", nil)); }
           return NO;
         }
       // Encrypted files cannot be read, and folders hold nothing

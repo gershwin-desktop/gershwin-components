@@ -61,6 +61,9 @@ PackageManager_HEADER_FILES_INSTALL_DIR = PackageManager
 PackageManager_RESOURCE_FILES = \
   Resources/headers.db
 
+PackageManager_LANGUAGES = English Japanese
+PackageManager_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 # All PackageManager code uses ARC
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-arc-exceptions
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra

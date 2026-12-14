@@ -17,7 +17,7 @@ SCWriteError(NSString *path, NSString *reason)
   return [NSError errorWithDomain: SCScannerErrorDomain code: 2
                          userInfo: @{NSLocalizedDescriptionKey:
                                        [NSString stringWithFormat:
-                                         @"Could not save \"%@\": %@",
+                                         NSLocalizedString(@"Could not save \"%@\": %@", nil),
                                          [path lastPathComponent], reason]}];
 }
 
@@ -140,7 +140,7 @@ SCEffectiveResolution(SCImage *image)
     {
       if (error)
         {
-          *error = SCWriteError(path, @"the image could not be encoded.");
+          *error = SCWriteError(path, NSLocalizedString(@"the image could not be encoded.", nil));
         }
       return NO;
     }

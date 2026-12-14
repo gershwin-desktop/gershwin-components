@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "MenuControllerPrefPane.h"
 #import "AppearanceMetrics.h"
 
@@ -259,7 +260,7 @@ static NSString *const kBlinkKey = @"EauMenuItemBlink";
     NSTextField *header = [[NSTextField alloc] initWithFrame:
         NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, h - headerHeight,
                    contentWidth, headerHeight)];
-    [header setStringValue:@"Show these items in the menu bar:"];
+    [header setStringValue:PPLocalizedString(@"Show these items in the menu bar:")];
     [header setFont:headerFont];
     [header setBezeled:NO];
     [header setDrawsBackground:NO];
@@ -273,7 +274,7 @@ static NSString *const kBlinkKey = @"EauMenuItemBlink";
         NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, METRICS_CONTENT_BOTTOM_MARGIN,
                    contentWidth, METRICS_BUTTON_HEIGHT)];
     [_blinkCheckbox setButtonType:NSSwitchButton];
-    [_blinkCheckbox setTitle:@"Blink menu items when chosen"];
+    [_blinkCheckbox setTitle:PPLocalizedString(@"Blink menu items when chosen")];
     [_blinkCheckbox setTarget:self];
     [_blinkCheckbox setAction:@selector(blinkChanged:)];
     [_blinkCheckbox setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
@@ -315,7 +316,7 @@ static NSString *const kBlinkKey = @"EauMenuItemBlink";
     [enabledCol release];
 
     NSTableColumn *nameCol = [[NSTableColumn alloc] initWithIdentifier:@"name"];
-    [[nameCol headerCell] setStringValue:@"Extra"];
+    [[nameCol headerCell] setStringValue:PPLocalizedString(@"Extra")];
     [nameCol setWidth:contentWidth - 30];
     [nameCol setResizingMask:NSTableColumnAutoresizingMask];
     [nameCol setEditable:NO];

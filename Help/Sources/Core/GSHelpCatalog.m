@@ -97,15 +97,15 @@
     if (names == nil)
       {
         names = @{
-            @"1": @"User Commands",
-            @"2": @"System Calls",
-            @"3": @"Library Functions",
-            @"4": @"Special Files",
-            @"5": @"File Formats",
-            @"6": @"Games",
-            @"7": @"Miscellaneous",
-            @"8": @"System Administration",
-            @"9": @"Kernel Routines",
+            @"1": NSLocalizedString(@"User Commands", nil),
+            @"2": NSLocalizedString(@"System Calls", nil),
+            @"3": NSLocalizedString(@"Library Functions", nil),
+            @"4": NSLocalizedString(@"Special Files", nil),
+            @"5": NSLocalizedString(@"File Formats", nil),
+            @"6": NSLocalizedString(@"Games", nil),
+            @"7": NSLocalizedString(@"Miscellaneous", nil),
+            @"8": NSLocalizedString(@"System Administration", nil),
+            @"9": NSLocalizedString(@"Kernel Routines", nil),
         };
       }
     NSString *base = section;
@@ -116,7 +116,7 @@
         NSString *rest = [section substringFromIndex: 1];
         if ([rest isEqualToString: @"p"])
           {
-            suffix = @" (POSIX)";
+            suffix = NSLocalizedString(@" (POSIX)", nil);
           }
         else if ([rest length] > 0)
           {
@@ -126,10 +126,10 @@
     NSString *name = names[base];
     if (name == nil)
       {
-        return [@"Section " stringByAppendingString: section];
+        return [NSLocalizedString(@"Section ", nil) stringByAppendingString: section];
       }
     return [NSString stringWithFormat:
-                     @"Section %@: %@%@", section, name, suffix];
+                     NSLocalizedString(@"Section %@: %@%@", nil), section, name, suffix];
 }
 
 + (NSArray<GSHelpCatalogItem *> *)catalogItemsWithAppRoots:
@@ -171,7 +171,7 @@
             if ([scan entryURL] != nil)
               {
                 [docItems addObject: [[GSHelpCatalogItem alloc]
-                    initWithTitle: @"Overview"
+                    initWithTitle: NSLocalizedString(@"Overview", nil)
                               url: [scan entryURL]
                          children: nil]];
               }
@@ -316,10 +316,10 @@
 
     /* --- Welcome: pinned landing page, leads the sidebar --- */
     GSHelpCatalogItem *welcomeGroup = [[GSHelpCatalogItem alloc]
-        initWithTitle: @"Welcome"
+        initWithTitle: NSLocalizedString(@"Welcome", nil)
                   url: nil
              children: @[ [[GSHelpCatalogItem alloc]
-                 initWithTitle: @"Welcome"
+                 initWithTitle: NSLocalizedString(@"Welcome", nil)
                            url: [NSURL URLWithString: @"help://welcome"]
                       children: nil] ]];
     [items addObject: welcomeGroup];
@@ -336,7 +336,7 @@
     if ([appItems count] > 0)
       {
         [items addObject: [[GSHelpCatalogItem alloc]
-            initWithTitle: @"Applications"
+            initWithTitle: NSLocalizedString(@"Applications", nil)
                       url: nil
                  children: appItems]];
       }
@@ -346,7 +346,7 @@
     if ([sectionItems count] > 0)
       {
         [items addObject: [[GSHelpCatalogItem alloc]
-            initWithTitle: @"Manual Pages"
+            initWithTitle: NSLocalizedString(@"Manual Pages", nil)
                       url: nil
                  children: sectionItems]];
       }
@@ -448,13 +448,13 @@
         NSArray<GSHelpCatalogItem *> *fwItems =
             [self gsdocItemsForRelPaths: gsDedup];
         [children addObject: [[GSHelpCatalogItem alloc]
-            initWithTitle: @"Frameworks"
+            initWithTitle: NSLocalizedString(@"Frameworks", nil)
                       url: nil
                  children: fwItems]];
       }
 
     return [[GSHelpCatalogItem alloc]
-        initWithTitle: @"Documentation"
+        initWithTitle: NSLocalizedString(@"Documentation", nil)
                   url: nil
              children: children];
 }

@@ -1,0 +1,651 @@
+/* ./Sources/Backends/PRPrivilegedTask.m:72 */
+"No graphical password helper is configured. Set SUDO_ASKPASS to an askpass program so that sudo can ask for the password, or run this from a terminal, where sudo can ask by itself." = "\U30B0\U30E9\U30D5\U30A3\U30AB\U30EB\U306A\U30D1\U30B9\U30EF\U30FC\U30C9\U5165\U529B\U30D8\U30EB\U30D1\U30FC\U304C\U8A2D\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002sudo\U304C\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U8981\U6C42\U3067\U304D\U308B\U3088\U3046\U306BSUDO_ASKPASS\U306Baskpass\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U8A2D\U5B9A\U3059\U308B\U304B\U3001sudo\U304C\U81EA\U5206\U3067\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U8981\U6C42\U3067\U304D\U308B\U30BF\U30FC\U30DF\U30CA\U30EB\U304B\U3089\U5B9F\U884C\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backends/PRPerfRecorder.m:69 */
+"perf is not installed. Install it to record CPU profiles." = "perf\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002CPU\U306E\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3092\U8A18\U9332\U3059\U308B\U306B\U306F\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backends/PRPerfRecorder.m:108 */
+"Could not start perf: %@" = "perf\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/Backends/PRPerfRecorder.m:122 */
+"perf wrote no data.%@%@" = "perf\U306F\U30C7\U30FC\U30BF\U3092\U66F8\U304D\U51FA\U3057\U307E\U305B\U3093\U3067\U3057\U305F\U3002%@%@";
+
+/* ./Sources/Backends/PRPerfRecorder.m:134, ./Sources/Backends/PRDTraceRecorder.m:195, ./Sources/Backends/PRHeaptrackRecorder.m:195 */
+"attached to process %d" = "\U30D7\U30ED\U30BB\U30B9%d\U306B\U63A5\U7D9A";
+
+/* ./Sources/Backends/PRPerfRecorder.m:153 */
+"perf recorded no samples. The program may not have used any CPU time while it was being watched." = "perf\U306F\U30B5\U30F3\U30D7\U30EB\U3092\U8A18\U9332\U3057\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U76E3\U8996\U4E2D\U306B\U30D7\U30ED\U30B0\U30E9\U30E0\U304CCPU\U6642\U9593\U3092\U4F7F\U308F\U306A\U304B\U3063\U305F\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:34 */
+"Tracing every allocation call slows the program down noticeably. Record only as long as you need." = "\U3059\U3079\U3066\U306E\U5272\U308A\U5F53\U3066\U547C\U3073\U51FA\U3057\U3092\U30C8\U30EC\U30FC\U30B9\U3059\U308B\U3068\U3001\U30D7\U30ED\U30B0\U30E9\U30E0\U306E\U52D5\U4F5C\U304C\U304B\U306A\U308A\U9045\U304F\U306A\U308A\U307E\U3059\U3002\U5FC5\U8981\U306A\U9593\U3060\U3051\U8A18\U9332\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:97 */
+"dtrace is not installed. Install it to record profiles." = "dtrace\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3092\U8A18\U9332\U3059\U308B\U306B\U306F\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:140 */
+"The temporary folder has a space in its path, so DTrace cannot start the program with these arguments." = "\U4E00\U6642\U30D5\U30A9\U30EB\U30C0\U306E\U30D1\U30B9\U306B\U7A7A\U767D\U304C\U542B\U307E\U308C\U3066\U3044\U308B\U305F\U3081\U3001DTrace\U306F\U3053\U308C\U3089\U306E\U5F15\U6570\U3067\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:167 */
+"Could not start dtrace: %@" = "dtrace\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:183 */
+"dtrace recorded nothing.%@%@" = "dtrace\U306F\U4F55\U3082\U8A18\U9332\U3057\U307E\U305B\U3093\U3067\U3057\U305F\U3002%@%@";
+
+/* ./Sources/Backends/PRDTraceRecorder.m:203 */
+"dtrace collected no stacks." = "dtrace\U306F\U30B9\U30BF\U30C3\U30AF\U3092\U53CE\U96C6\U3057\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:38 */
+"heaptrack has to inject itself into a process that is already running, which can make that process crash, especially once the recording ends. Starting the program from here instead is safe." = "heaptrack\U306F\U5B9F\U884C\U4E2D\U306E\U30D7\U30ED\U30BB\U30B9\U306B\U81EA\U8EAB\U3092\U6CE8\U5165\U3059\U308B\U5FC5\U8981\U304C\U3042\U308A\U3001\U7279\U306B\U8A18\U9332\U306E\U7D42\U4E86\U6642\U306B\U305D\U306E\U30D7\U30ED\U30BB\U30B9\U304C\U30AF\U30E9\U30C3\U30B7\U30E5\U3059\U308B\U3053\U3068\U304C\U3042\U308A\U307E\U3059\U3002\U3053\U3053\U304B\U3089\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U8D77\U52D5\U3059\U308B\U307B\U3046\U304C\U5B89\U5168\U3067\U3059\U3002";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:73 */
+"heaptrack is not installed. Install it to record memory profiles." = "heaptrack\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U30E1\U30E2\U30EA\U306E\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3092\U8A18\U9332\U3059\U308B\U306B\U306F\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:107 */
+"Could not start heaptrack: %@" = "heaptrack\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:142 */
+"heaptrack wrote no data.%@%@" = "heaptrack\U306F\U30C7\U30FC\U30BF\U3092\U66F8\U304D\U51FA\U3057\U307E\U305B\U3093\U3067\U3057\U305F\U3002%@%@";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:151 */
+"heaptrack_print is not installed, so the recording cannot be read." = "heaptrack_print\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U306A\U3044\U305F\U3081\U3001\U8A18\U9332\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:184 */
+"heaptrack_print produced no stacks." = "heaptrack_print\U306F\U30B9\U30BF\U30C3\U30AF\U3092\U51FA\U529B\U3057\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backends/PRHeaptrackRecorder.m:204 */
+"The recording contains no allocations of this kind." = "\U8A18\U9332\U306B\U306F\U3053\U306E\U7A2E\U985E\U306E\U5272\U308A\U5F53\U3066\U304C\U542B\U307E\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backends/PRRecorderFactory.m:39 */
+"This system has no profiling backend yet. Only Linux (perf, heaptrack) and the BSDs with DTrace are supported so far." = "\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U306B\U306F\U307E\U3060\U30D7\U30ED\U30D5\U30A1\U30A4\U30EA\U30F3\U30B0\U306E\U30D0\U30C3\U30AF\U30A8\U30F3\U30C9\U304C\U3042\U308A\U307E\U305B\U3093\U3002\U73FE\U5728\U306FLinux\UFF08perf\U3001heaptrack\UFF09\U3068DTrace\U306E\U3042\U308BBSD\U306E\U307F\U306B\U5BFE\U5FDC\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Backends/PRRecorderFactory.m:45 */
+"%@ is not installed. Install the package \"%@\" to record %@ profiles." = "%@\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U30D1\U30C3\U30B1\U30FC\U30B8\U201C%@\U201D\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3059\U308B\U3068\U3001%@\U306E\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3092\U8A18\U9332\U3067\U304D\U307E\U3059\U3002";
+
+/* ./Sources/Backends/PRCensusClient.m:60 */
+"The counting library is not installed at %@, so no program can be watched." = "\U30AB\U30A6\U30F3\U30C8\U7528\U30E9\U30A4\U30D6\U30E9\U30EA\U304C%@\U306B\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U306A\U3044\U305F\U3081\U3001\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U76E3\U8996\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backends/PRCensusClient.m:66 */
+"%@ cannot be started." = "%@\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backends/PRCensusClient.m:76 */
+"No place to talk to the program." = "\U30D7\U30ED\U30B0\U30E9\U30E0\U3068\U901A\U4FE1\U3059\U308B\U5834\U6240\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backends/PRCensusClient.m:95 */
+"%@ could not be started: %@" = "%@\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/Backends/PRCensusClient.m:121 */
+"No program is being watched." = "\U76E3\U8996\U4E2D\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backends/PRCensusClient.m:127 */
+"No socket could be opened." = "\U30BD\U30B1\U30C3\U30C8\U3092\U958B\U3051\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backends/PRCensusClient.m:139 */
+"The program does not answer. It may not have started yet, or it is not an Objective-C program." = "\U30D7\U30ED\U30B0\U30E9\U30E0\U304C\U5FDC\U7B54\U3057\U307E\U305B\U3093\U3002\U307E\U3060\U8D77\U52D5\U3057\U3066\U3044\U306A\U3044\U304B\U3001Objective-C\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U3067\U306F\U306A\U3044\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/Backends/PRCensusClient.m:153 */
+"The program stopped listening." = "\U30D7\U30ED\U30B0\U30E9\U30E0\U304C\U5F85\U3061\U53D7\U3051\U3092\U505C\U6B62\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backends/PRCensusClient.m:183 */
+"The program's answer could not be read." = "\U30D7\U30ED\U30B0\U30E9\U30E0\U306E\U5FDC\U7B54\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Backends/PRCensusClient.m:193, ./Sources/Controllers/PRObjectCensusController.m:335 */
+"The program has ended." = "\U30D7\U30ED\U30B0\U30E9\U30E0\U306F\U7D42\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Backends/PRRecorder.m:122 */
+"Finishing the recording..." = "\U8A18\U9332\U3092\U7D42\U4E86\U4E2D\U2026";
+
+/* ./Sources/Backends/PRRecorder.m:189 */
+"This recorder is not implemented." = "\U3053\U306E\U30EC\U30B3\U30FC\U30C0\U306F\U5B9F\U88C5\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backends/PRRecorder.m:200 */
+"This recorder cannot analyse data." = "\U3053\U306E\U30EC\U30B3\U30FC\U30C0\U306F\U30C7\U30FC\U30BF\U3092\U89E3\U6790\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Backends/PRRecorder.m:211 */
+"Reading the recorded stacks..." = "\U8A18\U9332\U3055\U308C\U305F\U30B9\U30BF\U30C3\U30AF\U3092\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./Sources/Backends/PRRecorder.m:298 */
+"Could not run %@: %@" = "%@\U3092\U5B9F\U884C\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/Backends/PRRecorder.m:345 */
+"%@ failed.%@%@" = "%@\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002%@%@";
+
+/* ./Sources/Model/PRProfile.m:190 */
+"All stacks" = "\U3059\U3079\U3066\U306E\U30B9\U30BF\U30C3\U30AF";
+
+/* ./Sources/Model/PRProfile.m:273, ./Sources/Controllers/PRProfilerWindowController.m:439 */
+"Objective-C class" = "Objective-C\U30AF\U30E9\U30B9";
+
+/* ./Sources/Model/PRProfile.m:273 */
+"C functions" = "C\U95A2\U6570";
+
+/* ./Sources/Model/PRMemoryMapReader.m:44, ./Sources/Model/PRMemoryMapReader.m:69, ./Sources/Model/PRMemoryMapReader.m:170 */
+"This process does not let itself be looked at. Only your own processes report where their memory sits." = "\U3053\U306E\U30D7\U30ED\U30BB\U30B9\U306F\U8ABF\U3079\U308B\U3053\U3068\U304C\U3067\U304D\U307E\U305B\U3093\U3002\U30E1\U30E2\U30EA\U306E\U914D\U7F6E\U3092\U5831\U544A\U3059\U308B\U306E\U306F\U81EA\U5206\U306E\U30D7\U30ED\U30BB\U30B9\U3060\U3051\U3067\U3059\U3002";
+
+/* ./Sources/Model/PRMemoryMapReader.m:84, ./Sources/Model/PRMemoryMapReader.m:184 */
+"The system stopped telling where the memory sits." = "\U30B7\U30B9\U30C6\U30E0\U304C\U30E1\U30E2\U30EA\U306E\U914D\U7F6E\U3092\U5831\U544A\U3057\U306A\U304F\U306A\U308A\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Model/PRMemoryMapReader.m:221 */
+"This system does not say where a program's memory sits." = "\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U306F\U30D7\U30ED\U30B0\U30E9\U30E0\U306E\U30E1\U30E2\U30EA\U306E\U914D\U7F6E\U3092\U5831\U544A\U3057\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PRAllocationTrace.m:202 */
+"perf is not installed, so large allocations cannot be traced." = "perf\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U306A\U3044\U305F\U3081\U3001\U5927\U304D\U306A\U5272\U308A\U5F53\U3066\U3092\U30C8\U30EC\U30FC\U30B9\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PRAllocationTrace.m:211 */
+"There is no process %d." = "\U30D7\U30ED\U30BB\U30B9%d\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Model/PRAllocationTrace.m:248 */
+"perf could not watch that process. Tracing another program needs the rights to do so." = "perf\U306F\U305D\U306E\U30D7\U30ED\U30BB\U30B9\U3092\U76E3\U8996\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U307B\U304B\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U30C8\U30EC\U30FC\U30B9\U3059\U308B\U306B\U306F\U3001\U305D\U306E\U305F\U3081\U306E\U6A29\U9650\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Sources/Model/PRAllocationTrace.m:278, ./Sources/Model/PRAllocationTrace.m:289 */
+"The recording could not be read." = "\U8A18\U9332\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Model/PRMemoryMap.m:12 */
+"Heap" = "\U30D2\U30FC\U30D7";
+
+/* ./Sources/Model/PRMemoryMap.m:13 */
+"Stacks" = "\U30B9\U30BF\U30C3\U30AF";
+
+/* ./Sources/Model/PRMemoryMap.m:14 */
+"Anonymous memory" = "\U533F\U540D\U30E1\U30E2\U30EA";
+
+/* ./Sources/Model/PRMemoryMap.m:15 */
+"Program and libraries" = "\U30D7\U30ED\U30B0\U30E9\U30E0\U3068\U30E9\U30A4\U30D6\U30E9\U30EA";
+
+/* ./Sources/Model/PRMemoryMap.m:16 */
+"Mapped files" = "\U30DE\U30C3\U30D7\U3055\U308C\U305F\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/Model/PRMemoryMap.m:17 */
+"Shared memory" = "\U5171\U6709\U30E1\U30E2\U30EA";
+
+/* ./Sources/Model/PRMemoryMap.m:18 */
+"Kernel provided" = "\U30AB\U30FC\U30CD\U30EB\U63D0\U4F9B";
+
+/* ./Sources/Model/PRMemoryMap.m:19 */
+"Other" = "\U305D\U306E\U4ED6";
+
+/* ./Sources/Model/PRMemoryMap.m:27 */
+"What the program asked for with malloc and never gave back yet" = "\U30D7\U30ED\U30B0\U30E9\U30E0\U304Cmalloc\U3067\U8981\U6C42\U3057\U3001\U307E\U3060\U8FD4\U3057\U3066\U3044\U306A\U3044\U30E1\U30E2\U30EA";
+
+/* ./Sources/Model/PRMemoryMap.m:30 */
+"The call stacks of the program's threads" = "\U30D7\U30ED\U30B0\U30E9\U30E0\U306E\U30B9\U30EC\U30C3\U30C9\U306E\U30B3\U30FC\U30EB\U30B9\U30BF\U30C3\U30AF";
+
+/* ./Sources/Model/PRMemoryMap.m:32 */
+"Memory mapped directly, often large buffers and thread stacks" = "\U76F4\U63A5\U30DE\U30C3\U30D7\U3055\U308C\U305F\U30E1\U30E2\U30EA\UFF08\U591A\U304F\U306F\U5927\U304D\U306A\U30D0\U30C3\U30D5\U30A1\U3084\U30B9\U30EC\U30C3\U30C9\U30B9\U30BF\U30C3\U30AF\UFF09";
+
+/* ./Sources/Model/PRMemoryMap.m:35 */
+"The program and the libraries it uses, shared with every other program that uses them" = "\U30D7\U30ED\U30B0\U30E9\U30E0\U3068\U4F7F\U7528\U3057\U3066\U3044\U308B\U30E9\U30A4\U30D6\U30E9\U30EA\UFF08\U540C\U3058\U3082\U306E\U3092\U4F7F\U3046\U307B\U304B\U306E\U3059\U3079\U3066\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U3068\U5171\U6709\UFF09";
+
+/* ./Sources/Model/PRMemoryMap.m:38 */
+"Files read through memory, such as fonts and data" = "\U30D5\U30A9\U30F3\U30C8\U3084\U30C7\U30FC\U30BF\U306A\U3069\U3001\U30E1\U30E2\U30EA\U3092\U901A\U3057\U3066\U8AAD\U307F\U8FBC\U307E\U308C\U305F\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/Model/PRMemoryMap.m:40 */
+"Memory shared with other programs, such as images passed to the display" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U306B\U6E21\U3059\U30A4\U30E1\U30FC\U30B8\U306A\U3069\U3001\U307B\U304B\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U3068\U5171\U6709\U3059\U308B\U30E1\U30E2\U30EA";
+
+/* ./Sources/Model/PRMemoryMap.m:43 */
+"Provided by the kernel to every program" = "\U30AB\U30FC\U30CD\U30EB\U304C\U3059\U3079\U3066\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U306B\U63D0\U4F9B\U3059\U308B\U30E1\U30E2\U30EA";
+
+/* ./Sources/AppDelegate.m:16, ./Sources/AppDelegate.m:18, ./Sources/AppDelegate.m:21, ./Sources/Controllers/PRProfilerWindowController.m:40 */
+"Profiler" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30E9";
+
+/* ./Sources/AppDelegate.m:22 */
+"About Profiler" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30E9\U306B\U3064\U3044\U3066";
+
+/* ./Sources/AppDelegate.m:26, ./Sources/AppDelegate.m:29 */
+"Services" = "\U30B5\U30FC\U30D3\U30B9";
+
+/* ./Sources/AppDelegate.m:33 */
+"Hide Profiler" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30E9\U3092\U96A0\U3059";
+
+/* ./Sources/AppDelegate.m:36 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./Sources/AppDelegate.m:39 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./Sources/AppDelegate.m:43 */
+"Quit Profiler" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30E9\U3092\U7D42\U4E86";
+
+/* ./Sources/AppDelegate.m:48, ./Sources/AppDelegate.m:51, ./Sources/Controllers/PRProfilerWindowController.m:617 */
+"Profile" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/AppDelegate.m:52 */
+"Record..." = "\U8A18\U9332\U2026";
+
+/* ./Sources/AppDelegate.m:55, ./Sources/Controllers/PRProfilerWindowController.m:186, ./Sources/Controllers/PRObjectCensusController.m:139 */
+"Stop" = "\U505C\U6B62";
+
+/* ./Sources/AppDelegate.m:59 */
+"Show Memory in Use..." = "\U4F7F\U7528\U4E2D\U306E\U30E1\U30E2\U30EA\U3092\U8868\U793A\U2026";
+
+/* ./Sources/AppDelegate.m:62 */
+"Watch Objects in Use..." = "\U4F7F\U7528\U4E2D\U306E\U30AA\U30D6\U30B8\U30A7\U30AF\U30C8\U3092\U76E3\U8996\U2026";
+
+/* ./Sources/AppDelegate.m:66 */
+"Open Folded Stacks..." = "Folded Stacks\U3092\U958B\U304F\U2026";
+
+/* ./Sources/AppDelegate.m:69 */
+"Save Folded Stacks..." = "Folded Stacks\U3092\U4FDD\U5B58\U2026";
+
+/* ./Sources/AppDelegate.m:74, ./Sources/AppDelegate.m:77 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./Sources/AppDelegate.m:78 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./Sources/AppDelegate.m:79 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./Sources/AppDelegate.m:80 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./Sources/AppDelegate.m:81 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./Sources/AppDelegate.m:86, ./Sources/AppDelegate.m:89 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./Sources/AppDelegate.m:90 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./Sources/AppDelegate.m:93 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./Sources/AppDelegate.m:96 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./Sources/AppDelegate.m:100 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:108 */
+"Record a Profile" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3092\U8A18\U9332";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:117 */
+"Watch a running program" = "\U5B9F\U884C\U4E2D\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U76E3\U8996";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:123 */
+"Start a program" = "\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U8D77\U52D5";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:139, ./Sources/Controllers/PRMemoryWindowController.m:128 */
+"Search for a program by name or process id" = "\U540D\U524D\U307E\U305F\U306F\U30D7\U30ED\U30BB\U30B9ID\U3067\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U691C\U7D22";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:158, ./Sources/Controllers/PRMemoryWindowController.m:182 */
+"Program" = "\U30D7\U30ED\U30B0\U30E9\U30E0";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:161, ./Sources/Controllers/PRMemoryWindowController.m:190, ./Sources/Controllers/PRMemoryWindowController.m:224 */
+"Memory" = "\U30E1\U30E2\U30EA";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:172 */
+"CPU %" = "CPU %";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:178, ./Sources/Controllers/PRObjectCensusController.m:106 */
+"Program:" = "\U30D7\U30ED\U30B0\U30E9\U30E0:";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:191, ./Sources/Controllers/PRObjectCensusController.m:123 */
+"Choose..." = "\U9078\U629E\U2026";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:210 */
+"Settings" = "\U8A2D\U5B9A";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:221 */
+"CPU time" = "CPU\U6642\U9593";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:221 */
+"Heap memory" = "\U30D2\U30FC\U30D7\U30E1\U30E2\U30EA";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:223 */
+"Measure:" = "\U6E2C\U5B9A:";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:227 */
+"99 samples per second" = "\U6BCE\U79D299\U30B5\U30F3\U30D7\U30EB";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:228 */
+"199 samples per second" = "\U6BCE\U79D2199\U30B5\U30F3\U30D7\U30EB";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:229 */
+"499 samples per second" = "\U6BCE\U79D2499\U30B5\U30F3\U30D7\U30EB";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:230 */
+"999 samples per second" = "\U6BCE\U79D2999\U30B5\U30F3\U30D7\U30EB";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:231 */
+"1999 samples per second" = "\U6BCE\U79D21999\U30B5\U30F3\U30D7\U30EB";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:234 */
+"Sampling rate:" = "\U30B5\U30F3\U30D7\U30EA\U30F3\U30B0\U30EC\U30FC\U30C8:";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:238 */
+"DWARF debug information" = "DWARF\U30C7\U30D0\U30C3\U30B0\U60C5\U5831";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:239 */
+"Frame pointers" = "\U30D5\U30EC\U30FC\U30E0\U30DD\U30A4\U30F3\U30BF";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:240 */
+"Processor branch records" = "\U30D7\U30ED\U30BB\U30C3\U30B5\U306E\U5206\U5C90\U8A18\U9332";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:242 */
+"Call stacks from:" = "\U30B3\U30FC\U30EB\U30B9\U30BF\U30C3\U30AF\U306E\U53D6\U5F97\U5143:";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:245, ./Sources/Controllers/PRProfilerWindowController.m:227 */
+"Memory held at the peak" = "\U30D4\U30FC\U30AF\U6642\U306B\U4FDD\U6301\U3055\U308C\U305F\U30E1\U30E2\U30EA";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:246, ./Sources/Controllers/PRProfilerWindowController.m:228 */
+"Memory never freed" = "\U89E3\U653E\U3055\U308C\U306A\U304B\U3063\U305F\U30E1\U30E2\U30EA";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:247, ./Sources/Controllers/PRProfilerWindowController.m:229 */
+"Number of allocations" = "\U5272\U308A\U5F53\U3066\U56DE\U6570";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:248, ./Sources/Controllers/PRProfilerWindowController.m:230 */
+"Short lived allocations" = "\U77ED\U671F\U9593\U306E\U5272\U308A\U5F53\U3066";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:256 */
+"Stop by itself after" = "\U81EA\U52D5\U7684\U306B\U505C\U6B62\U3059\U308B\U307E\U3067\U306E\U6642\U9593";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:279, ./Sources/Controllers/PRProfilerWindowController.m:176 */
+"Record" = "\U8A18\U9332";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:290 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:415 */
+"Records with %@." = "%@\U3067\U8A18\U9332\U3057\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:491 */
+"CPU %% of %@" = "%@\U306ECPU %%";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:517 */
+"%.0f MB" = "%.0f MB";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:529 */
+"Choose a Program to Profile" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3059\U308B\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U9078\U629E";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:590 */
+"The recording cannot be started" = "\U8A18\U9332\U3092\U958B\U59CB\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:603 */
+"Select the program to watch in the list." = "\U76E3\U8996\U3059\U308B\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U30EA\U30B9\U30C8\U3067\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:609 */
+"Choose the program to start." = "\U8D77\U52D5\U3059\U308B\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/PRRecordPanelController.m:614 */
+"%@ cannot be run." = "%@\U3092\U5B9F\U884C\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:206 */
+"Find a function" = "\U95A2\U6570\U3092\U691C\U7D22";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:220, ./Sources/Controllers/PRProfilerWindowController.m:652 */
+"All threads" = "\U3059\U3079\U3066\U306E\U30B9\U30EC\U30C3\U30C9";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:239 */
+"No profile yet. Press Record to measure a program." = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U306F\U307E\U3060\U3042\U308A\U307E\U305B\U3093\U3002\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U6E2C\U5B9A\U3059\U308B\U306B\U306F\U201C\U8A18\U9332\U201D\U3092\U62BC\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:303 */
+"Flame Graph" = "\U30D5\U30EC\U30FC\U30E0\U30B0\U30E9\U30D5";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:309 */
+"Callers at the top" = "\U547C\U3073\U51FA\U3057\U5143\U3092\U4E0A\U306B";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:317 */
+"Hot frames at the top" = "\U8CA0\U8377\U306E\U9AD8\U3044\U30D5\U30EC\U30FC\U30E0\U3092\U4E0A\U306B";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:326 */
+"Whole Profile" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U5168\U4F53";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:334, ./Sources/Controllers/PRProfilerWindowController.m:796 */
+"Click a frame to zoom into it, right click to leave it again." = "\U30D5\U30EC\U30FC\U30E0\U3092\U30AF\U30EA\U30C3\U30AF\U3059\U308B\U3068\U62E1\U5927\U3057\U3001\U53F3\U30AF\U30EA\U30C3\U30AF\U3059\U308B\U3068\U5143\U306B\U623B\U308A\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:377, ./Sources/Views/PRFlameGraphView.m:264 */
+"No profile loaded. Record one to see where the time goes." = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U304C\U8AAD\U307F\U8FBC\U307E\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U6642\U9593\U304C\U3069\U3053\U3067\U4F7F\U308F\U308C\U3066\U3044\U308B\U304B\U3092\U898B\U308B\U306B\U306F\U3001\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3092\U8A18\U9332\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:404 */
+"Top Down" = "\U30C8\U30C3\U30D7\U30C0\U30A6\U30F3";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:413 */
+"Bottom Up" = "\U30DC\U30C8\U30E0\U30A2\U30C3\U30D7";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:425 */
+"Functions" = "\U95A2\U6570";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:430, ./Sources/Controllers/PRMemoryWindowController.m:135 */
+"Add up by:" = "\U96C6\U8A08\U5358\U4F4D:";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:438, ./Sources/Views/PRCallTreeController.m:45 */
+"Function" = "\U95A2\U6570";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:440, ./Sources/Views/PRCallTreeController.m:63 */
+"Binary" = "\U30D0\U30A4\U30CA\U30EA";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:441 */
+"Thread" = "\U30B9\U30EC\U30C3\U30C9";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:458 */
+"Summary" = "\U6982\U8981";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:501 */
+"Recording %@ with %@..." = "%@\U3092%@\U3067\U8A18\U9332\U4E2D\U2026";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:506 */
+"Recording for %.0f seconds. Use the program the way that makes it slow." = "%.0f\U79D2\U9593\U8A18\U9332\U4E2D\U3067\U3059\U3002\U9045\U304F\U306A\U308B\U64CD\U4F5C\U3092\U30D7\U30ED\U30B0\U30E9\U30E0\U3067\U884C\U3063\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:508 */
+"Recording. Use the program the way that makes it slow, then press Stop." = "\U8A18\U9332\U4E2D\U3067\U3059\U3002\U9045\U304F\U306A\U308B\U64CD\U4F5C\U3092\U30D7\U30ED\U30B0\U30E9\U30E0\U3067\U884C\U3063\U3066\U304B\U3089\U201C\U505C\U6B62\U201D\U3092\U62BC\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:529 */
+"The profile could not be recorded" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U3092\U8A18\U9332\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:531 */
+"The profiling tool stopped without saying why." = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EA\U30F3\U30B0\U30C4\U30FC\U30EB\U304C\U7406\U7531\U3092\U793A\U3055\U305A\U306B\U505C\U6B62\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:551 */
+"The recording failed." = "\U8A18\U9332\U306B\U5931\U6557\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:567 */
+"Reading the recording again..." = "\U8A18\U9332\U3092\U518D\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:608 */
+"Heap in use" = "\U4F7F\U7528\U4E2D\U306E\U30D2\U30FC\U30D7";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:624 */
+"one call path" = "1\U3064\U306E\U30B3\U30FC\U30EB\U30D1\U30B9";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:625 */
+"%lu call paths" = "%lu\U500B\U306E\U30B3\U30FC\U30EB\U30D1\U30B9";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:629 */
+"%@ - %@ on %@" = "%@ - %@\UFF08%@\UFF09";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:634 */
+"%@ - %@ allocation calls on %@" = "%@ - %@\U56DE\U306E\U5272\U308A\U5F53\U3066\U547C\U3073\U51FA\U3057\UFF08%@\UFF09";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:639 */
+"%@ - %@ of CPU time in %.0f samples on %@" = "%@ - CPU\U6642\U9593%@\U3001%.0f\U30B5\U30F3\U30D7\U30EB\UFF08%@\UFF09";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:644 */
+"Point at a frame to see what it cost. Drag across the graph above to look at one stretch of the recording only." = "\U30D5\U30EC\U30FC\U30E0\U3092\U30DD\U30A4\U30F3\U30C8\U3059\U308B\U3068\U305D\U306E\U30B3\U30B9\U30C8\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002\U8A18\U9332\U306E\U4E00\U90E8\U3060\U3051\U3092\U898B\U308B\U306B\U306F\U3001\U4E0A\U306E\U30B0\U30E9\U30D5\U3092\U30C9\U30E9\U30C3\U30B0\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:771 */
+"%@ matched" = "%@\U4EF6\U4E00\U81F4";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:811 */
+"Showing %@%@" = "\U8868\U793A\U4E2D: %@%@";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:844 */
+"Showing the whole recording." = "\U8A18\U9332\U5168\U4F53\U3092\U8868\U793A\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:848 */
+"Showing %.2f s to %.2f s of the recording." = "\U8A18\U9332\U306E%.2f\U79D2\U304B\U3089%.2f\U79D2\U3092\U8868\U793A\U3057\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:859 */
+"Open Folded Stacks" = "Folded Stacks\U3092\U958B\U304F";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:884 */
+"Folded stacks read from\n%@\n" = "Folded Stacks\U306E\U8AAD\U307F\U8FBC\U307F\U5143\n%@\n";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:908 */
+"Save Folded Stacks" = "Folded Stacks\U3092\U4FDD\U5B58";
+
+/* ./Sources/Controllers/PRProfilerWindowController.m:918 */
+"Saved %@." = "%@\U3092\U4FDD\U5B58\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:29 */
+"Objects in Use" = "\U4F7F\U7528\U4E2D\U306E\U30AA\U30D6\U30B8\U30A7\U30AF\U30C8";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:118 */
+"The program to start and watch" = "\U8D77\U52D5\U3057\U3066\U76E3\U8996\U3059\U308B\U30D7\U30ED\U30B0\U30E9\U30E0";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:131 */
+"Watch" = "\U76E3\U8996";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:149 */
+"Mark This Moment" = "\U3053\U306E\U6642\U70B9\U3092\U30DE\U30FC\U30AF";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:165 */
+"Find a class" = "\U30AF\U30E9\U30B9\U3092\U691C\U7D22";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:172 */
+"Start a program to see which of its classes grow." = "\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U8D77\U52D5\U3059\U308B\U3068\U3001\U3069\U306E\U30AF\U30E9\U30B9\U304C\U5897\U3048\U308B\U304B\U304C\U308F\U304B\U308A\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:197 */
+"Since the mark" = "\U30DE\U30FC\U30AF\U4EE5\U964D";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:201 */
+"Alive" = "\U751F\U5B58";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:205 */
+"Most at once" = "\U540C\U6642\U6700\U5927";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:209 */
+"Ever made" = "\U4F5C\U6210\U7DCF\U6570";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:213 */
+"Class" = "\U30AF\U30E9\U30B9";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:233 */
+"Choose a program to watch" = "\U76E3\U8996\U3059\U308B\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U9078\U629E";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:247 */
+"Name a program to watch first." = "\U5148\U306B\U76E3\U8996\U3059\U308B\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U6307\U5B9A\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:274 */
+"Watching %@ (process %d)" = "%@\U3092\U76E3\U8996\U4E2D\UFF08\U30D7\U30ED\U30BB\U30B9%d\UFF09";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:277 */
+"Waiting for the program to answer..." = "\U30D7\U30ED\U30B0\U30E9\U30E0\U306E\U5FDC\U7B54\U3092\U5F85\U3063\U3066\U3044\U307E\U3059\U2026";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:296 */
+"The program was stopped. The last count stays on screen." = "\U30D7\U30ED\U30B0\U30E9\U30E0\U304C\U505C\U6B62\U3057\U307E\U3057\U305F\U3002\U6700\U5F8C\U306E\U30AB\U30A6\U30F3\U30C8\U304C\U753B\U9762\U306B\U6B8B\U3063\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:311 */
+"The program cannot be watched" = "\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U76E3\U8996\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:313 */
+"The program did not say why." = "\U30D7\U30ED\U30B0\U30E9\U30E0\U306F\U7406\U7531\U3092\U793A\U3057\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:324 */
+"Counting from this moment. What keeps growing from here is what is not let go." = "\U3053\U306E\U6642\U70B9\U304B\U3089\U30AB\U30A6\U30F3\U30C8\U3057\U3066\U3044\U307E\U3059\U3002\U3053\U3053\U304B\U3089\U5897\U3048\U7D9A\U3051\U308B\U3082\U306E\U304C\U3001\U89E3\U653E\U3055\U308C\U3066\U3044\U306A\U3044\U3082\U306E\U3067\U3059\U3002";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:350 */
+"Counting every second. Use the program the way that makes it grow, then mark a moment and watch what keeps climbing." = "\U6BCE\U79D2\U30AB\U30A6\U30F3\U30C8\U3057\U3066\U3044\U307E\U3059\U3002\U30E1\U30E2\U30EA\U304C\U5897\U3048\U308B\U64CD\U4F5C\U3092\U30D7\U30ED\U30B0\U30E9\U30E0\U3067\U884C\U3063\U3066\U304B\U3089\U3001\U6642\U70B9\U3092\U30DE\U30FC\U30AF\U3057\U3066\U5897\U3048\U7D9A\U3051\U308B\U3082\U306E\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:422 */
+"%ld objects alive, %ld more than %.0f seconds ago - %@ grew most, by %ld" = "\U751F\U5B58\U30AA\U30D6\U30B8\U30A7\U30AF\U30C8%ld\U500B\U3001%ld\U500B\U5897\U52A0\UFF08%.0f\U79D2\U524D\U6BD4\UFF09 - \U6700\U3082\U5897\U3048\U305F\U306E\U306F%@\UFF08%ld\U500B\UFF09";
+
+/* ./Sources/Controllers/PRObjectCensusController.m:428 */
+"%ld objects alive, %ld since the mark - nothing is growing" = "\U751F\U5B58\U30AA\U30D6\U30B8\U30A7\U30AF\U30C8%ld\U500B\U3001\U30DE\U30FC\U30AF\U4EE5\U964D%ld\U500B - \U5897\U3048\U3066\U3044\U308B\U3082\U306E\U306F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:34 */
+"Memory in Use" = "\U4F7F\U7528\U4E2D\U306E\U30E1\U30E2\U30EA";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:143 */
+"What it is used for" = "\U7528\U9014";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:144 */
+"File or mapping" = "\U30D5\U30A1\U30A4\U30EB\U307E\U305F\U306F\U30DE\U30C3\U30D4\U30F3\U30B0";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:151 */
+"Choose a program to see where its memory sits." = "\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U9078\U629E\U3059\U308B\U3068\U3001\U30E1\U30E2\U30EA\U306E\U914D\U7F6E\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:208 */
+"In RAM" = "RAM\U5185";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:212, ./Sources/Views/PRCallTreeController.m:55, ./Sources/Views/PRFlatTableController.m:49 */
+"Share" = "\U5272\U5408";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:216 */
+"Its own" = "\U5C02\U6709";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:220 */
+"In swap" = "\U30B9\U30EF\U30C3\U30D7\U5185";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:228 */
+"What it is" = "\U5185\U5BB9";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:325 */
+"%@ (%d) - %@ in RAM, %@ of it its own%@" = "%@\UFF08%d\UFF09 - RAM\U5185%@\U3001\U3046\U3061\U5C02\U6709%@%@";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:330 */
+", %@ pushed out to swap" = "\U3001\U30B9\U30EF\U30C3\U30D7\U3078%@";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:335 */
+"This system reports only the memory a program claimed, not how much of it is really in RAM." = "\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U306F\U3001\U30D7\U30ED\U30B0\U30E9\U30E0\U304C\U78BA\U4FDD\U3057\U305F\U30E1\U30E2\U30EA\U3060\U3051\U3092\U5831\U544A\U3057\U3001\U5B9F\U969B\U306BRAM\U5185\U306B\U3042\U308B\U91CF\U306F\U5831\U544A\U3057\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:339 */
+"\"Its own\" is what would be freed if the program ended; the rest is shared with other programs." = "\U201C\U5C02\U6709\U201D\U306F\U30D7\U30ED\U30B0\U30E9\U30E0\U304C\U7D42\U4E86\U3057\U305F\U3068\U304D\U306B\U89E3\U653E\U3055\U308C\U308B\U91CF\U3067\U3001\U6B8B\U308A\U306F\U307B\U304B\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U3068\U5171\U6709\U3055\U308C\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/Controllers/PRMemoryWindowController.m:418 */
+"%@ - %lu mappings" = "%@ - %lu\U500B\U306E\U30DE\U30C3\U30D4\U30F3\U30B0";
+
+/* ./Sources/Views/PRCallTreeController.m:51, ./Sources/Views/PRFlatTableController.m:53 */
+"Inclusive" = "\U5408\U8A08";
+
+/* ./Sources/Views/PRCallTreeController.m:59, ./Sources/Views/PRFlatTableController.m:45 */
+"Self" = "\U81EA\U8EAB";
+
+/* ./Sources/Views/PRLegendView.m:109 */
+"and %lu more" = "\U307B\U304B%lu\U500B";
+
+/* ./Sources/Views/PRTimelineView.m:123 */
+"No recording yet" = "\U8A18\U9332\U306F\U307E\U3060\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/Views/PRTimelineView.m:124 */
+"The recording was too short to show a curve" = "\U8A18\U9332\U304C\U77ED\U3059\U304E\U3066\U66F2\U7DDA\U3092\U8868\U793A\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/Views/PRFlameGraphView.m:329 */
+"Kernel and drivers" = "\U30AB\U30FC\U30CD\U30EB\U3068\U30C9\U30E9\U30A4\U30D0";
+
+/* ./Sources/Views/PRFlameGraphView.m:333 */
+"Code that could not be named" = "\U540D\U524D\U3092\U7279\U5B9A\U3067\U304D\U306A\U304B\U3063\U305F\U30B3\U30FC\U30C9";
+
+/* ./Sources/Views/PRFlameGraphView.m:337 */
+"Does not match the search" = "\U691C\U7D22\U306B\U4E00\U81F4\U3057\U307E\U305B\U3093";
+
+/* ./Sources/Views/PRFlameGraphView.m:344 */
+"One colour per function - this recording names no binaries" = "\U95A2\U6570\U3054\U3068\U306B1\U8272\UFF08\U3053\U306E\U8A18\U9332\U306B\U306F\U30D0\U30A4\U30CA\U30EA\U540D\U304C\U3042\U308A\U307E\U305B\U3093\UFF09";
+
+/* ./Sources/Views/PRFlameGraphView.m:366 */
+"%@ - %@ in total" = "%@ - \U5408\U8A08%@";
+
+/* ./Sources/Views/PRFlameGraphView.m:369 */
+"%@  -  %@ (%@) inclusive, %@ self  -  %@" = "%@  -  \U5408\U8A08%@\UFF08%@\UFF09\U3001\U81EA\U8EAB%@  -  %@";
+
+/* ./Sources/Views/PRFlameGraphView.m:442 */
+"Frame" = "\U30D5\U30EC\U30FC\U30E0";
+
+/* ./Sources/Views/PRFlameGraphView.m:443 */
+"Zoom to This Frame" = "\U3053\U306E\U30D5\U30EC\U30FC\U30E0\U3092\U62E1\U5927";
+
+/* ./Sources/Views/PRFlameGraphView.m:446 */
+"Zoom Out" = "\U7E2E\U5C0F";
+
+/* ./Sources/Views/PRFlameGraphView.m:449 */
+"Show the Whole Profile" = "\U30D7\U30ED\U30D5\U30A1\U30A4\U30EB\U5168\U4F53\U3092\U8868\U793A";
+
+/* ./Sources/Views/PRFlameGraphView.m:453 */
+"Copy Function Name" = "\U95A2\U6570\U540D\U3092\U30B3\U30D4\U30FC";
+
+/* ./Sources/Views/PRFlatTableController.m:57 */
+"Name" = "\U540D\U524D";
+
+/* ./Sources/Views/PRFlatTableController.m:61 */
+"Binary or source" = "\U30D0\U30A4\U30CA\U30EA\U307E\U305F\U306F\U30BD\U30FC\U30B9";
+

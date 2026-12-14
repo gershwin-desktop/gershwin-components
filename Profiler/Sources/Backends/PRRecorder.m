@@ -119,7 +119,7 @@ NSString * const PRErrorDomain = @"io.github.gershwin-desktop.Profiler";
     [_durationTimer invalidate];
     _durationTimer = nil;
     _recording = NO;
-    [self reportStatus:@"Finishing the recording..."];
+    [self reportStatus:NSLocalizedString(@"Finishing the recording...", nil)];
 
     if (_recordTask == nil || ![_recordTask isRunning]) {
         [self recordTaskDidTerminate:nil];
@@ -186,7 +186,7 @@ NSString * const PRErrorDomain = @"io.github.gershwin-desktop.Profiler";
 
 - (BOOL)launchRecordTaskWithError:(NSError **)error
 {
-    [self failWithMessage:@"This recorder is not implemented." error:error];
+    [self failWithMessage:NSLocalizedString(@"This recorder is not implemented.", nil) error:error];
     return NO;
 }
 
@@ -197,7 +197,7 @@ NSString * const PRErrorDomain = @"io.github.gershwin-desktop.Profiler";
 
 - (PRProfile *)analyzeWithError:(NSError **)error
 {
-    [self failWithMessage:@"This recorder cannot analyse data." error:error];
+    [self failWithMessage:NSLocalizedString(@"This recorder cannot analyse data.", nil) error:error];
     return nil;
 }
 
@@ -208,7 +208,7 @@ NSString * const PRErrorDomain = @"io.github.gershwin-desktop.Profiler";
     if (_analyzing)
         return;
     _analyzing = YES;
-    [self reportStatus:@"Reading the recorded stacks..."];
+    [self reportStatus:NSLocalizedString(@"Reading the recorded stacks...", nil)];
     [NSThread detachNewThreadSelector:@selector(analysisThread:)
                              toTarget:self
                            withObject:nil];
@@ -295,7 +295,7 @@ NSString * const PRErrorDomain = @"io.github.gershwin-desktop.Profiler";
         [task launch];
     } @catch (NSException *exception) {
         return [self failWithMessage:
-                [NSString stringWithFormat:@"Could not run %@: %@",
+                [NSString stringWithFormat:NSLocalizedString(@"Could not run %@: %@", nil),
                  [toolPath lastPathComponent], [exception reason]]
                                error:error];
     }
@@ -342,7 +342,7 @@ NSString * const PRErrorDomain = @"io.github.gershwin-desktop.Profiler";
     if ([task terminationStatus] != 0 && !_cancelled) {
         NSString *log = [self toolLog];
         return [self failWithMessage:
-                [NSString stringWithFormat:@"%@ failed.%@%@",
+                [NSString stringWithFormat:NSLocalizedString(@"%@ failed.%@%@", nil),
                  [toolPath lastPathComponent],
                  [log length] ? @"\n\n" : @"", log]
                                error:error];

@@ -72,7 +72,7 @@ static const BOOL kShowTextInMenuBar = NO;
 
 - (NSMenu *)menu
 {
-    NSMenu *m = [[NSMenu alloc] initWithTitle:@"Brightness"];
+    NSMenu *m = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Brightness", nil)];
 
     int pct = [self percent];
     NSString *label = [NSString stringWithFormat:NSLocalizedString(@"Brightness %d%%", @"Brightness extra: current brightness"), pct];

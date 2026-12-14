@@ -5,6 +5,7 @@
  */
 
 
+#import "PaneL10n.h"
 #import "DisplayController.h"
 #import "DisplayView.h"
 #import "X11DisplayManager.h"
@@ -110,7 +111,7 @@ static NSMutableDictionary *activeDialogsByID = nil;
         mainView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 500, 320)];
         
         NSTextField *errorLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 140, 460, 40)];
-        [errorLabel setStringValue:@"Display configuration is not available.\nThe X11 RANDR extension is required."];
+        [errorLabel setStringValue:PPLocalizedString(@"Display configuration is not available.\nThe X11 RANDR extension is required.")];
         [errorLabel setBezeled:NO];
         [errorLabel setDrawsBackground:NO];
         [errorLabel setEditable:NO];
@@ -157,7 +158,7 @@ static NSMutableDictionary *activeDialogsByID = nil;
     y -= arrangeBoxH + boxGap;
 
     /* ---- Display Settings group box ---- */
-    settingsBox = [self groupBoxWithTitle:@"Display Settings"
+    settingsBox = [self groupBoxWithTitle:PPLocalizedString(@"Display Settings")
                                    frame:NSMakeRect(sideMargin, y - settingsBoxH, boxW, settingsBoxH)
                                   inView:mainView];
     {
@@ -167,7 +168,7 @@ static NSMutableDictionary *activeDialogsByID = nil;
 
         /* Mirrored outputs lie on top of each other in the arrangement, so
          * the hidden one could not be picked there. */
-        [self addPopUpRowWithLabel:@"Display:"
+        [self addPopUpRowWithLabel:PPLocalizedString(@"Display:")
                             popup:outputPopup =
                             [[NSPopUpButton alloc] initWithFrame:NSZeroRect]
                             toBox:settingsBox y:by width:rowsW];
@@ -175,7 +176,7 @@ static NSMutableDictionary *activeDialogsByID = nil;
         [outputPopup setAction:@selector(outputChanged:)];
         by -= METRICS_SPACE_8 + rowH;
 
-        [self addPopUpRowWithLabel:@"Resolution:"
+        [self addPopUpRowWithLabel:PPLocalizedString(@"Resolution:")
                             popup:resolutionPopup =
                             [[NSPopUpButton alloc] initWithFrame:NSZeroRect]
                             toBox:settingsBox y:by width:rowsW];
@@ -183,7 +184,7 @@ static NSMutableDictionary *activeDialogsByID = nil;
         [resolutionPopup setAction:@selector(resolutionChanged:)];
 
         by -= METRICS_SPACE_8 + rowH;
-        [self addPopUpRowWithLabel:@"Scale:"
+        [self addPopUpRowWithLabel:PPLocalizedString(@"Scale:")
                             popup:scalePopup =
                             [[NSPopUpButton alloc] initWithFrame:NSZeroRect]
                             toBox:settingsBox y:by width:rowsW];
@@ -201,7 +202,7 @@ static NSMutableDictionary *activeDialogsByID = nil;
                    [[NSButton alloc] initWithFrame:NSZeroRect]
                     toBox:settingsBox y:by width:rowsW];
         [mirrorDisplaysCheckbox setButtonType:NSSwitchButton];
-        [mirrorDisplaysCheckbox setTitle:@"Mirror Displays"];
+        [mirrorDisplaysCheckbox setTitle:PPLocalizedString(@"Mirror Displays")];
         [mirrorDisplaysCheckbox setTarget:self];
         [mirrorDisplaysCheckbox setAction:@selector(mirrorDisplaysChanged:)];
     }
@@ -481,7 +482,7 @@ static NSString * const DisplayOffItemTitle = @"Off";
 - (void)showError:(NSString *)text
 {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"The display settings could not be changed"];
+    [alert setMessageText:PPLocalizedString(@"The display settings could not be changed")];
     [alert setInformativeText:text];
     [alert addButtonWithTitle:@"OK"];
     [alert runModal];
@@ -502,7 +503,7 @@ static NSString * const DisplayOffItemTitle = @"Off";
 {
     DisplayLayout *current = [self readLayoutProbing:NO];
     if (current == nil || ![[DisplayLayoutStore userStore] saveLayout:current]) {
-        [self showStatus:@"The display arrangement could not be saved for the next login."
+        [self showStatus:PPLocalizedString(@"The display arrangement could not be saved for the next login.")
                  isError:YES];
     }
 }
@@ -567,7 +568,7 @@ static NSString * const DisplayOffItemTitle = @"Off";
     if (wanted == nil) {
         [self updateResolutionPopup];
         [self showError:[NSString stringWithFormat:
-            @"%@ cannot be set to %@.", [o name], [item title]]];
+            PPLocalizedString(@"%@ cannot be set to %@."), [o name], [item title]]];
         return;
     }
     [self applyLayout:wanted confirm:YES];
@@ -626,7 +627,7 @@ static NSString * const DisplayOffItemTitle = @"Off";
     NSString *problem = nil;
     if (![self writeSystemScale:factor problem:&problem]) {
         [self showStatus:[NSString stringWithFormat:
-            @"Scale saved for you, but not for the login window: %@", problem]
+            PPLocalizedString(@"Scale saved for you, but not for the login window: %@"), problem]
                  isError:YES];
         return NO;
     }
@@ -646,7 +647,7 @@ static NSString * const DisplayOffItemTitle = @"Off";
         BOOL stored = [self storeGlobalScaleFactor:scale];
         [self saveCurrentLayout];
         if (stored) {
-            [self showStatus:@"Changes will take effect for newly started applications"
+            [self showStatus:PPLocalizedString(@"Changes will take effect for newly started applications")
                      isError:NO];
         }
         return;
@@ -681,10 +682,10 @@ static NSString * const DisplayOffItemTitle = @"Off";
      * differ; with all equal they draw at the GSScaleFactor they started
      * with. */
     if ([wanted hasMixedScales] || !globalChanged) {
-        [self showStatus:@"Applications follow the new scale at once." isError:NO];
+        [self showStatus:PPLocalizedString(@"Applications follow the new scale at once.") isError:NO];
     } else {
         [self showStatus:[NSString stringWithFormat:
-            @"All displays use %@; running applications pick it up when restarted.",
+            PPLocalizedString(@"All displays use %@; running applications pick it up when restarted."),
             scaleTitle(global)] isError:NO];
     }
 }
@@ -695,7 +696,7 @@ static NSString * const DisplayOffItemTitle = @"Off";
 {
     NSString *tool = DisplayConfigToolPath;
     if (![[NSFileManager defaultManager] isExecutableFileAtPath:tool]) {
-        *problem = [NSString stringWithFormat:@"%@ is not installed.", tool];
+        *problem = [NSString stringWithFormat:PPLocalizedString(@"%@ is not installed."), tool];
         return NO;
     }
     NSTask *task = [[[NSTask alloc] init] autorelease];

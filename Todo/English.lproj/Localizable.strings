@@ -1,0 +1,135 @@
+/* ./TDMainWindowController.m:146 */
+"Todo" = "Todo";
+
+/* ./TDMainWindowController.m:154, ./TDAppDelegate.m:57 */
+"Sync Now" = "Sync Now";
+
+/* ./TDMainWindowController.m:168 */
+"Not synced yet" = "Not synced yet";
+
+/* ./TDMainWindowController.m:199 */
+"New list" = "New list";
+
+/* ./TDMainWindowController.m:205 */
+"Add List" = "Add List";
+
+/* ./TDMainWindowController.m:292 */
+"Select a task to see its notes." = "Select a task to see its notes.";
+
+/* ./TDMainWindowController.m:302 */
+"New task, e.g. Buy milk !important @2026-10-01" = "New task, e.g. Buy milk !important @2026-10-01";
+
+/* ./TDMainWindowController.m:308 */
+"Add Task" = "Add Task";
+
+/* ./TDMainWindowController.m:316 */
+"Add Subtask" = "Add Subtask";
+
+/* ./TDMainWindowController.m:466 */
+"No lists yet. Type a name below and click Add List." = "No lists yet. Type a name below and click Add List.";
+
+/* ./TDMainWindowController.m:470 */
+"Select a list to see its tasks." = "Select a list to see its tasks.";
+
+/* ./TDMainWindowController.m:474 */
+"No tasks yet. Type a task below and click Add Task." = "No tasks yet. Type a task below and click Add Task.";
+
+/* ./TDMainWindowController.m:667 */
+"Synced at %@" = "Synced at %@";
+
+/* ./TDMainWindowController.m:675 */
+"Saved on this computer only. Set up syncing in Preferences." = "Saved on this computer only. Set up syncing in Preferences.";
+
+/* ./TDMainWindowController.m:679 */
+"Could not sync (%@). Changes are saved on this computer." = "Could not sync (%@). Changes are saved on this computer.";
+
+/* ./TDStore.m:303 */
+"Set a gist ID and a GitHub personal access token in Preferences first." = "Set a gist ID and a GitHub personal access token in Preferences first.";
+
+/* ./TDPreferencesWindowController.m:97 */
+"To keep your lists the same on several computers, Todo can save them in a gist on GitHub. Enter the gist and an access token that may change it." = "To keep your lists the same on several computers, Todo can save them in a gist on GitHub. Enter the gist and an access token that may change it.";
+
+/* ./TDPreferencesWindowController.m:100 */
+"Gist ID:" = "Gist ID:";
+
+/* ./TDPreferencesWindowController.m:101 */
+"Access Token:" = "Access Token:";
+
+/* ./TDPreferencesWindowController.m:111 */
+"The gist ID is the last part of the gist's web address. The token is kept with your other Todo preferences." = "The gist ID is the last part of the gist's web address. The token is kept with your other Todo preferences.";
+
+/* ./TDPreferencesWindowController.m:126 */
+"Todo Preferences" = "Todo Preferences";
+
+/* ./TDPreferencesWindowController.m:155 */
+"Save" = "Save";
+
+/* ./TDPreferencesWindowController.m:159 */
+"Cancel" = "Cancel";
+
+/* ./TDAppDelegate.m:34, ./TDAppDelegate.m:59 */
+"File" = "File";
+
+/* ./TDAppDelegate.m:35, ./TDAppDelegate.m:65 */
+"Edit" = "Edit";
+
+/* ./TDAppDelegate.m:36, ./TDAppDelegate.m:70 */
+"Window" = "Window";
+
+/* ./TDAppDelegate.m:39 */
+"About Todo" = "About Todo";
+
+/* ./TDAppDelegate.m:42 */
+"Preferences..." = "Preferences...";
+
+/* ./TDAppDelegate.m:45 */
+"Hide Todo" = "Hide Todo";
+
+/* ./TDAppDelegate.m:46 */
+"Hide Others" = "Hide Others";
+
+/* ./TDAppDelegate.m:47 */
+"Show All" = "Show All";
+
+/* ./TDAppDelegate.m:49 */
+"Quit Todo" = "Quit Todo";
+
+/* ./TDAppDelegate.m:52 */
+"New Task" = "New Task";
+
+/* ./TDAppDelegate.m:54 */
+"New List" = "New List";
+
+/* ./TDAppDelegate.m:61 */
+"Cut" = "Cut";
+
+/* ./TDAppDelegate.m:62 */
+"Copy" = "Copy";
+
+/* ./TDAppDelegate.m:63 */
+"Paste" = "Paste";
+
+/* ./TDAppDelegate.m:64 */
+"Select All" = "Select All";
+
+/* ./TDAppDelegate.m:67 */
+"Minimize" = "Minimize";
+
+/* ./TDAppDelegate.m:68 */
+"Zoom" = "Zoom";
+
+/* ./TDAppDelegate.m:69 */
+"Close" = "Close";
+
+/* ./TDGistClient.m:75 */
+"No response fetching the gist" = "No response fetching the gist";
+
+/* ./TDGistClient.m:85 */
+"GitHub returned HTTP %ld fetching the gist" = "GitHub returned HTTP %ld fetching the gist";
+
+/* ./TDGistClient.m:96 */
+"Gist response was not a JSON object" = "Gist response was not a JSON object";
+
+/* ./TDGistClient.m:158 */
+"GitHub returned HTTP %ld updating the gist" = "GitHub returned HTTP %ld updating the gist";
+

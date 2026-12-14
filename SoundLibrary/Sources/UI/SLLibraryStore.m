@@ -137,7 +137,7 @@ static const NSTimeInterval kLibraryFileDelay = 180.0;
         fileInStep = _loadProblem == nil && [fm fileExistsAtPath:_libraryPath];
         if (databaseProblem) {
             _loadProblem = [NSString stringWithFormat:
-                @"The library database could not be read (%@). It was kept as \"%@\"; the library file was opened instead.%@%@",
+                NSLocalizedString(@"The library database could not be read (%@). It was kept as \"%@\"; the library file was opened instead.%@%@", nil),
                 databaseProblem, kUnreadableDatabaseFileName,
                 _loadProblem ? @" " : @"", _loadProblem ?: @""];
         }
@@ -170,11 +170,10 @@ static const NSTimeInterval kLibraryFileDelay = 180.0;
             [self setAsideFile:_libraryPath as:kUnreadableFileName];
             NSString *backup = [_directory stringByAppendingPathComponent:kBackupFileName];
             _library = [SLLibraryFormat readLibraryAtPath:backup error:NULL];
-            _loadProblem = [NSString stringWithFormat:
-                @"The library file could not be read (%@). It was kept as \"%@\"; %@",
-                [error localizedDescription], kUnreadableFileName,
-                _library ? @"the previous library was opened instead."
-                         : @"a new library was started."];
+            _loadProblem = [NSString stringWithFormat:_library
+                ? NSLocalizedString(@"The library file could not be read (%@). It was kept as \"%@\"; the previous library was opened instead.", nil)
+                : NSLocalizedString(@"The library file could not be read (%@). It was kept as \"%@\"; a new library was started.", nil),
+                [error localizedDescription], kUnreadableFileName];
         }
     }
     if (_library == nil) {

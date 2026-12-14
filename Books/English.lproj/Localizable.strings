@@ -1,0 +1,213 @@
+/* ./BookReaderController.m:188 */
+"Could not open book" = "Could not open book";
+
+/* ./BookReaderController.m:347 */
+"Page numbers: left %@, right %@" = "Page numbers: left %@, right %@";
+
+/* ./BookReaderController.m:379 */
+"Sepia" = "Sepia";
+
+/* ./BookReaderController.m:379 */
+"Night" = "Night";
+
+/* ./BookReaderController.m:379 */
+"White" = "White";
+
+/* ./BookReaderController.m:690 */
+"Contents" = "Contents";
+
+/* ./BookReaderController.m:696, ./BookReaderController.m:977 */
+"Theme: %@" = "Theme: %@";
+
+/* ./BookReaderController.m:712 */
+"Default" = "Default";
+
+/* ./BookReaderController.m:756, ./OPDSBrowserController.m:114 */
+"Search" = "Search";
+
+/* ./BookReaderController.m:986 */
+"Pages: Authored" = "Pages: Authored";
+
+/* ./BookReaderController.m:987 */
+"Pages: Off" = "Pages: Off";
+
+/* ./BookReaderController.m:988 */
+"Pages: Calc" = "Pages: Calc";
+
+/* ./BookReaderController.m:1309, ./BookReaderController.m:1667 */
+"Page" = "Page";
+
+/* ./BookReaderController.m:1313 */
+"Context" = "Context";
+
+/* ./BookReaderController.m:1384 */
+"No matches" = "No matches";
+
+/* ./BookReaderController.m:1386 */
+"%lu match%@" = "%lu match%@";
+
+/* ./BookReaderController.m:1670 */
+"Note / Quote" = "Note / Quote";
+
+/* ./BookReaderController.m:1718 */
+"%lu annotation%@" = "%lu annotation%@";
+
+/* ./BookReaderController.m:1788 */
+"Add a note for the selected item…" = "Add a note for the selected item…";
+
+/* ./OPDSBrowserController.m:90, ./BookshelfController.m:73, ./BooksAppDelegate.m:77 */
+"Book Store" = "Book Store";
+
+/* ./OPDSBrowserController.m:121 */
+"Reload" = "Reload";
+
+/* ./OPDSBrowserController.m:129 */
+"Download" = "Download";
+
+/* ./OPDSBrowserController.m:143 */
+"Ready" = "Ready";
+
+/* ./OPDSBrowserController.m:207 */
+"Title" = "Title";
+
+/* ./OPDSBrowserController.m:212 */
+"Author" = "Author";
+
+/* ./OPDSBrowserController.m:217 */
+"Summary" = "Summary";
+
+/* ./OPDSBrowserController.m:231 */
+"1 book" = "1 book";
+
+/* ./OPDSBrowserController.m:233 */
+"%lu books" = "%lu books";
+
+/* ./OPDSBrowserController.m:249 */
+"Loading..." = "Loading...";
+
+/* ./OPDSBrowserController.m:265, ./OPDSBrowserController.m:298 */
+"Finding downloads..." = "Finding downloads...";
+
+/* ./OPDSBrowserController.m:282 */
+"Searching..." = "Searching...";
+
+/* ./OPDSBrowserController.m:339 */
+"This Book Cannot Be Downloaded" = "This Book Cannot Be Downloaded";
+
+/* ./OPDSBrowserController.m:343 */
+"The store offers no EPUB file of this book." = "The store offers no EPUB file of this book.";
+
+/* ./OPDSBrowserController.m:349 */
+"Downloading..." = "Downloading...";
+
+/* ./OPDSBrowserController.m:366 */
+"Added \"%@\" to your library" = "Added \"%@\" to your library";
+
+/* ./BookshelfController.m:56 */
+"Books" = "Books";
+
+/* ./BookshelfController.m:66, ./BooksAppDelegate.m:74 */
+"Add Book..." = "Add Book...";
+
+/* ./BookshelfController.m:67 */
+"Open" = "Open";
+
+/* ./BookshelfController.m:69 */
+"Remove" = "Remove";
+
+/* ./BookshelfController.m:137 */
+"Add EPUB Books" = "Add EPUB Books";
+
+/* ./BookshelfController.m:169 */
+"Book not found" = "Book not found";
+
+/* ./BookshelfController.m:174 */
+"The file %@ could not be found." = "The file %@ could not be found.";
+
+/* ./OPDSFeedParser.m:52 */
+"(This is an automatically generated summary.)" = "(This is an automatically generated summary.)";
+
+/* ./BookshelfView.m:725 */
+"No books yet. Click Add Book or drag EPUB files here." = "No books yet. Click Add Book or drag EPUB files here.";
+
+/* ./BooksAppDelegate.m:53 */
+"About %@" = "About %@";
+
+/* ./BooksAppDelegate.m:57 */
+"Hide %@" = "Hide %@";
+
+/* ./BooksAppDelegate.m:60 */
+"Hide Others" = "Hide Others";
+
+/* ./BooksAppDelegate.m:63 */
+"Show All" = "Show All";
+
+/* ./BooksAppDelegate.m:67 */
+"Quit %@" = "Quit %@";
+
+/* ./BooksAppDelegate.m:73, ./BooksAppDelegate.m:83 */
+"File" = "File";
+
+/* ./BooksAppDelegate.m:80 */
+"Open Library" = "Open Library";
+
+/* ./BooksAppDelegate.m:86, ./BooksAppDelegate.m:100 */
+"Edit" = "Edit";
+
+/* ./BooksAppDelegate.m:87 */
+"Undo" = "Undo";
+
+/* ./BooksAppDelegate.m:88 */
+"Redo" = "Redo";
+
+/* ./BooksAppDelegate.m:90 */
+"Cut" = "Cut";
+
+/* ./BooksAppDelegate.m:91, ./BookPageView.m:696 */
+"Copy" = "Copy";
+
+/* ./BooksAppDelegate.m:92 */
+"Paste" = "Paste";
+
+/* ./BooksAppDelegate.m:93 */
+"Select All" = "Select All";
+
+/* ./BooksAppDelegate.m:97 */
+"Highlight Selection" = "Highlight Selection";
+
+/* ./BooksAppDelegate.m:103, ./BooksAppDelegate.m:110 */
+"Window" = "Window";
+
+/* ./BooksAppDelegate.m:104 */
+"Minimize" = "Minimize";
+
+/* ./BooksAppDelegate.m:105 */
+"Zoom" = "Zoom";
+
+/* ./BooksAppDelegate.m:107 */
+"Bring All to Front" = "Bring All to Front";
+
+/* ./BookPageView.m:695 */
+"Text" = "Text";
+
+/* ./BookPageView.m:698 */
+"Highlight" = "Highlight";
+
+/* ./EPUBArchive.m:104 */
+"The book is not a ZIP container" = "The book is not a ZIP container";
+
+/* ./EPUBArchive.m:121 */
+"The book's ZIP directory is missing" = "The book's ZIP directory is missing";
+
+/* ./EPUBArchive.m:129, ./EPUBArchive.m:139, ./EPUBArchive.m:152 */
+"The book's ZIP directory is damaged" = "The book's ZIP directory is damaged";
+
+/* ./EPUBArchive.m:164 */
+"The book holds a file outside its container" = "The book holds a file outside its container";
+
+/* ./LibraryBook.m:117 */
+"Untitled" = "Untitled";
+
+/* ./LibraryBook.m:122 */
+"Unknown author" = "Unknown author";
+

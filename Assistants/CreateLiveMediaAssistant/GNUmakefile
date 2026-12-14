@@ -43,7 +43,7 @@ CreateLiveMediaAssistant_RESOURCE_FILES = \
 	Resources/Repositories.plist
 
 # Each language keeps its own table in English.lproj and German.lproj.
-CreateLiveMediaAssistant_LANGUAGES = English German
+CreateLiveMediaAssistant_LANGUAGES = English German Japanese
 CreateLiveMediaAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries - use GNUstep naming (copy from working assistant)

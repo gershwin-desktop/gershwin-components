@@ -722,7 +722,7 @@ static void DrawShadeGradient(NSRect r, CGFloat startAlpha, CGFloat endAlpha, CG
 
 - (void)drawEmptyHint
 {
-  NSString *hint = @"No books yet. Click Add Book or drag EPUB files here.";
+  NSString *hint = NSLocalizedString(@"No books yet. Click Add Book or drag EPUB files here.", nil);
   NSDictionary *attrs = @{ NSFontAttributeName: [NSFont boldSystemFontOfSize:13.0],
                            NSForegroundColorAttributeName: [NSColor colorWithCalibratedWhite:0.96 alpha:0.9] };
   NSSize ts = [hint sizeWithAttributes:attrs];

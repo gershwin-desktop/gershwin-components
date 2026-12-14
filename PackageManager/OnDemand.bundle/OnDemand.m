@@ -15,6 +15,11 @@
 #import <PackageManager/GWPackageManager.h>
 #import <PackageManager/ODProgressWindow.h>
 
+/* Text shared with the PackageManager framework comes from its table. */
+#define PMLocalized(s) \
+    NSLocalizedStringFromTableInBundle(s, nil, \
+        [NSBundle bundleForClass:NSClassFromString(@"GWPackageManager")], nil)
+
 /* The two NSPreferencePane methods used here; the bundle does not link the
    PreferencePanes library, which only some hosts have. */
 @protocol ODPreferencePane
@@ -170,9 +175,9 @@ static ODProgressWindow *_progressWin = nil;
   if ([stillMissing count] == 0)
     return;
   NSLog(@"OnDemand bundle: still missing after the install: %@", stillMissing);
-  [self _showErrorAlert:@"Software Still Missing"
+  [self _showErrorAlert:PMLocalized(@"Software Still Missing")
                  detail:[NSString stringWithFormat:
-    @"The installation finished, but the system still does not list:\n\n• %@",
+    PMLocalized(@"The installation finished, but the system still does not list:\n\n• %@"),
     [stillMissing componentsJoinedByString:@"\n• "]]];
 }
 
@@ -220,13 +225,13 @@ static ODProgressWindow *_progressWin = nil;
 
   NSAlert *alert = [[NSAlert alloc] init];
   [alert setMessageText:[NSString stringWithFormat:
-    @"%@ needs additional software to run.", appName]];
+    PMLocalized(@"%@ needs additional software to run."), appName]];
   [alert setInformativeText:[NSString stringWithFormat:
-    @"The following packages are missing and need to be installed:\n\n• %@\n\n"
-    @"Would you like to install them now?",
+    PMLocalized(@"The following packages are missing and need to be installed:\n\n• %@\n\n"
+    @"Would you like to install them now?"),
     [[missing copy] componentsJoinedByString:@"\n• "]]];
-  [alert addButtonWithTitle:@"Install"];
-  [alert addButtonWithTitle:@"Skip"];
+  [alert addButtonWithTitle:PMLocalized(@"Install")];
+  [alert addButtonWithTitle:PMLocalized(@"Skip")];
 
   NSInteger result = [alert runModal];
   if (result != NSAlertFirstButtonReturn)
@@ -246,8 +251,8 @@ static ODProgressWindow *_progressWin = nil;
   /* The install itself is PackageManager's: it knows every supported system's
      package tool, finishes an interrupted install first, and runs the tools in
      a fixed locale. */
-  _progressWin = [[ODProgressWindow alloc] initWithTitle:@"Installing..."
-                                                  message:@"Installing required packages..."
+  _progressWin = [[ODProgressWindow alloc] initWithTitle:PMLocalized(@"Installing...")
+                                                  message:PMLocalized(@"Installing required packages...")
                                                  packages:packages];
   /* The static reference owns the window; a window that releases itself when
      closed would be freed under it. */
@@ -300,7 +305,7 @@ static ODProgressWindow *_progressWin = nil;
       if ([failureDetail length] > 0)
         detail = [detail stringByAppendingFormat:@"\n\n%@",
                    [failureDetail substringToIndex:MIN([failureDetail length], 500)]];
-      [self _showErrorAlert:@"Installation Failed" detail:detail];
+      [self _showErrorAlert:PMLocalized(@"Installation Failed") detail:detail];
     }
   else
     {

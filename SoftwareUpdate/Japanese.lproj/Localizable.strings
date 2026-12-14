@@ -1,0 +1,315 @@
+/* ./Controllers/SWCheckingWindowController.m:39, ./Controllers/SWMainWindowController.m:162, ./Controllers/SWCompletionWindowController.m:47, ./Controllers/SWProgressWindowController.m:119 */
+"Software Update" = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8";
+
+/* ./Controllers/SWCheckingWindowController.m:59 */
+"Checking for updates\U2026" = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U78BA\U8A8D\U4E2D\U2026";
+
+/* ./Controllers/SWCheckingWindowController.m:83 */
+"Contacting gershwin-desktop\U2026" = "gershwin-desktop\U306B\U63A5\U7D9A\U4E2D\U2026";
+
+/* ./Controllers/SWCheckingWindowController.m:106, ./Controllers/SWProgressWindowController.m:212, ./Controllers/SWAppDelegate.m:880 */
+"Stop" = "\U505C\U6B62";
+
+/* ./Controllers/SWCheckingWindowController.m:128 */
+"Checked %@ (%lu of %lu)" = "%@\U3092\U78BA\U8A8D\U3057\U307E\U3057\U305F\UFF08%lu/%lu\UFF09";
+
+/* ./Controllers/SWCheckingWindowController.m:151 */
+"Stopping\U2026" = "\U505C\U6B62\U4E2D\U2026";
+
+/* ./Controllers/SWStashAlertController.m:20 */
+"Your local changes to %@ could not be re-applied." = "%@\U306B\U5BFE\U3059\U308B\U30ED\U30FC\U30AB\U30EB\U306E\U5909\U66F4\U3092\U518D\U9069\U7528\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Controllers/SWStashAlertController.m:26 */
+" and " = "\U3068";
+
+/* ./Controllers/SWStashAlertController.m:29 */
+"%@, and %@" = "%@\U3001%@";
+
+/* ./Controllers/SWStashAlertController.m:32 */
+"Your local changes to %lu repositories could not be re-applied." = "%lu\U500B\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U306B\U5BFE\U3059\U308B\U30ED\U30FC\U30AB\U30EB\U306E\U5909\U66F4\U3092\U518D\U9069\U7528\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Controllers/SWStashAlertController.m:46 */
+"\n\nNothing was lost; the changes are kept in a git stash." = "\n\n\U5931\U308F\U308C\U305F\U3082\U306E\U306F\U3042\U308A\U307E\U305B\U3093\U3002\U5909\U66F4\U306Fgit stash\U306B\U4FDD\U5B58\U3055\U308C\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Controllers/SWStashAlertController.m:47 */
+"Nothing was lost; the changes are kept in a git stash." = "\U5931\U308F\U308C\U305F\U3082\U306E\U306F\U3042\U308A\U307E\U305B\U3093\U3002\U5909\U66F4\U306Fgit stash\U306B\U4FDD\U5B58\U3055\U308C\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Controllers/SWStashAlertController.m:57, ./Controllers/SWAppDelegate.m:881 */
+"Continue" = "\U7D9A\U3051\U308B";
+
+/* ./Controllers/SWStashAlertController.m:58 */
+"Show in Workspace" = "Workspace\U3067\U8868\U793A";
+
+/* ./Controllers/SWMainWindowController.m:192 */
+"Updates are available" = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U304C\U3042\U308A\U307E\U3059";
+
+/* ./Controllers/SWMainWindowController.m:204 */
+"Select the repositories to update." = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3059\U308B\U30EA\U30DD\U30B8\U30C8\U30EA\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Controllers/SWMainWindowController.m:239 */
+"Use the development versions" = "\U958B\U767A\U7248\U3092\U4F7F\U7528";
+
+/* ./Controllers/SWMainWindowController.m:261, ./Controllers/SWMainWindowController.m:542, ./Controllers/SWMainWindowController.m:566 */
+"Update" = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8";
+
+/* ./Controllers/SWMainWindowController.m:272, ./Controllers/SWCompletionWindowController.m:122, ./Controllers/SWCompletionWindowController.m:154 */
+"Quit" = "\U7D42\U4E86";
+
+/* ./Controllers/SWMainWindowController.m:336 */
+"Install" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB";
+
+/* ./Controllers/SWMainWindowController.m:347, ./Controllers/SWMainWindowController.m:539, ./Controllers/SWMainWindowController.m:570 */
+"Repository" = "\U30EA\U30DD\U30B8\U30C8\U30EA";
+
+/* ./Controllers/SWMainWindowController.m:352 */
+"Branch" = "\U30D6\U30E9\U30F3\U30C1";
+
+/* ./Controllers/SWMainWindowController.m:357 */
+"Commits" = "\U30B3\U30DF\U30C3\U30C8";
+
+/* ./Controllers/SWMainWindowController.m:525 */
+"The %@ packages are upgraded first; if that fails, no repository is updated." = "\U6700\U521D\U306B%@\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U304C\U30A2\U30C3\U30D7\U30B0\U30EC\U30FC\U30C9\U3055\U308C\U307E\U3059\U3002\U5931\U6557\U3057\U305F\U5834\U5408\U3001\U30EA\U30DD\U30B8\U30C8\U30EA\U306F\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3055\U308C\U307E\U305B\U3093\U3002";
+
+/* ./Controllers/SWMainWindowController.m:528 */
+"Your computer will need to restart to finish this update." = "\U3053\U306E\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U5B8C\U4E86\U3059\U308B\U306B\U306F\U3001\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306E\U518D\U8D77\U52D5\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Controllers/SWMainWindowController.m:531 */
+"Some repositories will switch to their development versions." = "\U4E00\U90E8\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U304C\U958B\U767A\U7248\U306B\U5207\U308A\U66FF\U308F\U308A\U307E\U3059\U3002";
+
+/* ./Controllers/SWMainWindowController.m:534 */
+"Local changes in the affected repositories will be temporarily set aside and restored afterward." = "\U5BFE\U8C61\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U306E\U30ED\U30FC\U30AB\U30EB\U306E\U5909\U66F4\U306F\U4E00\U6642\U7684\U306B\U9000\U907F\U3055\U308C\U3001\U3042\U3068\U3067\U5FA9\U5143\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Controllers/SWMainWindowController.m:538 */
+"Update %lu %@?" = "%lu\U500B\U306E%@\U3092\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3057\U307E\U3059\U304B?";
+
+/* ./Controllers/SWMainWindowController.m:539, ./Controllers/SWMainWindowController.m:570 */
+"Repositories" = "\U30EA\U30DD\U30B8\U30C8\U30EA";
+
+/* ./Controllers/SWMainWindowController.m:541 */
+"This will download and install the selected updates." = "\U9078\U629E\U3057\U305F\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3057\U3066\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U307E\U3059\U3002";
+
+/* ./Controllers/SWMainWindowController.m:543 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./Controllers/SWMainWindowController.m:569 */
+"Update %lu %@" = "%lu\U500B\U306E%@\U3092\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8";
+
+/* ./Controllers/SWMainWindowController.m:576 */
+"%lu of %lu repositories selected \U00B7 %lu up to date" = "%lu/%lu\U500B\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U3092\U9078\U629E \U00B7 %lu\U500B\U306F\U6700\U65B0";
+
+/* ./Controllers/SWMainWindowController.m:667 */
+"%lu modified file%@ will be set aside and restored after updating." = "\U5909\U66F4\U3055\U308C\U305F%lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U306F\U9000\U907F\U3055\U308C\U3001\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U5F8C\U306B\U5FA9\U5143\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Controllers/SWCompletionWindowController.m:65 */
+"Installation complete." = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Controllers/SWCompletionWindowController.m:133 */
+"Later" = "\U3042\U3068\U3067";
+
+/* ./Controllers/SWCompletionWindowController.m:151 */
+"Restart" = "\U518D\U8D77\U52D5";
+
+/* ./Controllers/SWCompletionWindowController.m:167 */
+"local changes kept in stash" = "\U30ED\U30FC\U30AB\U30EB\U306E\U5909\U66F4\U306Fstash\U306B\U4FDD\U5B58";
+
+/* ./Controllers/SWCompletionWindowController.m:168 */
+"diverged, not updated" = "\U5206\U5C90\U3057\U3066\U3044\U308B\U305F\U3081\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3057\U3066\U3044\U307E\U305B\U3093";
+
+/* ./Controllers/SWCompletionWindowController.m:169 */
+"local files in the way" = "\U30ED\U30FC\U30AB\U30EB\U306E\U30D5\U30A1\U30A4\U30EB\U304C\U59A8\U3052\U3066\U3044\U307E\U3059";
+
+/* ./Controllers/SWProgressWindowController.m:137 */
+"Updating\U2026" = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U4E2D\U2026";
+
+/* ./Controllers/SWProgressWindowController.m:200 */
+"Details" = "\U8A73\U7D30";
+
+/* ./Controllers/SWAppDelegate.m:72 */
+"About Software Update" = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306B\U3064\U3044\U3066";
+
+/* ./Controllers/SWAppDelegate.m:74 */
+"Hide Software Update" = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U96A0\U3059";
+
+/* ./Controllers/SWAppDelegate.m:75 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./Controllers/SWAppDelegate.m:76 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./Controllers/SWAppDelegate.m:78 */
+"Quit Software Update" = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U7D42\U4E86";
+
+/* ./Controllers/SWAppDelegate.m:81, ./Controllers/SWAppDelegate.m:83 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Controllers/SWAppDelegate.m:84 */
+"Check Now" = "\U4ECA\U3059\U3050\U78BA\U8A8D";
+
+/* ./Controllers/SWAppDelegate.m:87, ./Controllers/SWAppDelegate.m:89 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./Controllers/SWAppDelegate.m:90 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./Controllers/SWAppDelegate.m:91 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./Controllers/SWAppDelegate.m:93, ./Controllers/SWAppDelegate.m:110 */
+"Show Log" = "\U30ED\U30B0\U3092\U8868\U793A";
+
+/* ./Controllers/SWAppDelegate.m:113 */
+"Hide Log" = "\U30ED\U30B0\U3092\U96A0\U3059";
+
+/* ./Controllers/SWAppDelegate.m:158 */
+"A rebuild is in progress." = "\U518D\U30D3\U30EB\U30C9\U4E2D\U3067\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:158 */
+"An update is in progress." = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U4E2D\U3067\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:160 */
+"It is being stopped and rolled back. Software Update can be closed once that is done." = "\U505C\U6B62\U3057\U3066\U30ED\U30FC\U30EB\U30D0\U30C3\U30AF\U3057\U3066\U3044\U307E\U3059\U3002\U5B8C\U4E86\U3057\U305F\U3089\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U9589\U3058\U308B\U3053\U3068\U304C\U3067\U304D\U307E\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:161 */
+"Quitting now could leave your system half updated. Click Stop to cancel it cleanly first." = "\U4ECA\U7D42\U4E86\U3059\U308B\U3068\U3001\U30B7\U30B9\U30C6\U30E0\U304C\U4E2D\U9014\U534A\U7AEF\U306B\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3055\U308C\U305F\U72B6\U614B\U306B\U306A\U308B\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\U3002\U5148\U306B\U201C\U505C\U6B62\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U6B63\U3057\U304F\U30AD\U30E3\U30F3\U30BB\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Controllers/SWAppDelegate.m:175 */
+"Software Update can't read the repository list." = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306F\U30EA\U30DD\U30B8\U30C8\U30EA\U30EA\U30B9\U30C8\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3002";
+
+/* ./Controllers/SWAppDelegate.m:284 */
+"Software Update needs administrator permission." = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306B\U306F\U7BA1\U7406\U8005\U306E\U6A29\U9650\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:287 */
+"Software Update can't reach GitHub." = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306FGitHub\U306B\U63A5\U7D9A\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./Controllers/SWAppDelegate.m:288 */
+"Check your network connection and try again." = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U63A5\U7D9A\U3092\U78BA\U8A8D\U3057\U3066\U3001\U3082\U3046\U4E00\U5EA6\U8A66\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Controllers/SWAppDelegate.m:313 */
+"couldn't be checked" = "\U78BA\U8A8D\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Controllers/SWAppDelegate.m:317 */
+"%lu %@ could not be checked." = "%lu\U500B\U306E%@\U3092\U78BA\U8A8D\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Controllers/SWAppDelegate.m:318 */
+"repository" = "\U30EA\U30DD\U30B8\U30C8\U30EA";
+
+/* ./Controllers/SWAppDelegate.m:318 */
+"repositories" = "\U30EA\U30DD\U30B8\U30C8\U30EA";
+
+/* ./Controllers/SWAppDelegate.m:320 */
+"Software Update does not know whether these have updates, so it cannot tell you that your software is up to date:\n%@" = "\U3053\U308C\U3089\U306B\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U304C\U3042\U308B\U304B\U3069\U3046\U304B\U4E0D\U660E\U306A\U305F\U3081\U3001\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U304C\U6700\U65B0\U3067\U3042\U308B\U3068\U306F\U5224\U65AD\U3067\U304D\U307E\U305B\U3093:\n%@";
+
+/* ./Controllers/SWAppDelegate.m:340 */
+"Your software is up to date." = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U306F\U6700\U65B0\U3067\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:342 */
+"You can still rebuild the installed software from its sources and install it again." = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U6E08\U307F\U306E\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U3092\U30BD\U30FC\U30B9\U304B\U3089\U30D3\U30EB\U30C9\U3057\U76F4\U3057\U3066\U3001\U518D\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3059\U308B\U3053\U3068\U3082\U3067\U304D\U307E\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:348 */
+"Rebuild" = "\U518D\U30D3\U30EB\U30C9";
+
+/* ./Controllers/SWAppDelegate.m:492 */
+"Update %@" = "%@\U3092\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8";
+
+/* ./Controllers/SWAppDelegate.m:501 */
+"Update gershwin-developer" = "gershwin-developer\U3092\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8";
+
+/* ./Controllers/SWAppDelegate.m:507 */
+"Install prerequisites" = "\U5FC5\U8981\U306A\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB";
+
+/* ./Controllers/SWAppDelegate.m:512 */
+"Rebuild repositories" = "\U30EA\U30DD\U30B8\U30C8\U30EA\U3092\U518D\U30D3\U30EB\U30C9";
+
+/* ./Controllers/SWAppDelegate.m:512 */
+"Update repositories" = "\U30EA\U30DD\U30B8\U30C8\U30EA\U3092\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8";
+
+/* ./Controllers/SWAppDelegate.m:539 */
+"Starting\U2026" = "\U958B\U59CB\U4E2D\U2026";
+
+/* ./Controllers/SWAppDelegate.m:590 */
+"Software Update could not start the rebuild." = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306F\U518D\U30D3\U30EB\U30C9\U3092\U958B\U59CB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Controllers/SWAppDelegate.m:591 */
+"Software Update could not start the privileged update." = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306F\U7BA1\U7406\U8005\U6A29\U9650\U3067\U306E\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U958B\U59CB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Controllers/SWAppDelegate.m:667 */
+"Updating %@\U2026" = "%@\U3092\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U4E2D\U2026";
+
+/* ./Controllers/SWAppDelegate.m:668 */
+"Updating gershwin-developer\U2026" = "gershwin-developer\U3092\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U4E2D\U2026";
+
+/* ./Controllers/SWAppDelegate.m:669 */
+"Installing prerequisites\U2026" = "\U5FC5\U8981\U306A\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U4E2D\U2026";
+
+/* ./Controllers/SWAppDelegate.m:670 */
+"Rebuilding repositories\U2026" = "\U30EA\U30DD\U30B8\U30C8\U30EA\U3092\U518D\U30D3\U30EB\U30C9\U4E2D\U2026";
+
+/* ./Controllers/SWAppDelegate.m:670 */
+"Applying updates\U2026" = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U9069\U7528\U4E2D\U2026";
+
+/* ./Controllers/SWAppDelegate.m:684 */
+"%lu package%@ to install" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3059\U308B\U30D1\U30C3\U30B1\U30FC\U30B8: %lu\U500B";
+
+/* ./Controllers/SWAppDelegate.m:686 */
+"No missing packages" = "\U4E0D\U8DB3\U3057\U3066\U3044\U308B\U30D1\U30C3\U30B1\U30FC\U30B8\U306F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Controllers/SWAppDelegate.m:694 */
+"Installing %@ (package %@ of %@)" = "%@\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U4E2D\UFF08\U30D1\U30C3\U30B1\U30FC\U30B8%@/%@\UFF09";
+
+/* ./Controllers/SWAppDelegate.m:711 */
+"Upgrading %@ packages" = "%@\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A2\U30C3\U30D7\U30B0\U30EC\U30FC\U30C9\U4E2D";
+
+/* ./Controllers/SWAppDelegate.m:712 */
+"Checking out %@ (repository %@ of %@)" = "%@\U3092\U30C1\U30A7\U30C3\U30AF\U30A2\U30A6\U30C8\U4E2D\UFF08\U30EA\U30DD\U30B8\U30C8\U30EA%@/%@\UFF09";
+
+/* ./Controllers/SWAppDelegate.m:777 */
+"A required package could not be installed." = "\U5FC5\U8981\U306A\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Controllers/SWAppDelegate.m:786 */
+"%@ could not be updated." = "%@\U3092\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Controllers/SWAppDelegate.m:788 */
+"%@ No repositories were updated, so that nothing is built on a partly upgraded system. The log shows what pkg reported." = "%@ \U4E00\U90E8\U3060\U3051\U30A2\U30C3\U30D7\U30B0\U30EC\U30FC\U30C9\U3055\U308C\U305F\U30B7\U30B9\U30C6\U30E0\U4E0A\U3067\U30D3\U30EB\U30C9\U3057\U306A\U3044\U3088\U3046\U306B\U3001\U30EA\U30DD\U30B8\U30C8\U30EA\U306F\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002pkg\U306E\U5831\U544A\U5185\U5BB9\U306F\U30ED\U30B0\U3067\U78BA\U8A8D\U3067\U304D\U307E\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:798 */
+"Software Update is already running." = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306F\U3059\U3067\U306B\U5B9F\U884C\U4E2D\U3067\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:831 */
+"Rebuild stopped." = "\U518D\U30D3\U30EB\U30C9\U3092\U505C\U6B62\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Controllers/SWAppDelegate.m:831 */
+"Update stopped." = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U505C\U6B62\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Controllers/SWAppDelegate.m:834 */
+"Repositories already rebuilt stay installed." = "\U518D\U30D3\U30EB\U30C9\U6E08\U307F\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U306F\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U305F\U307E\U307E\U3067\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:835 */
+"Repositories already finished stay updated." = "\U5B8C\U4E86\U3057\U305F\U30EA\U30DD\U30B8\U30C8\U30EA\U306F\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3055\U308C\U305F\U307E\U307E\U3067\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:836 */
+"No repositories were changed." = "\U30EA\U30DD\U30B8\U30C8\U30EA\U306F\U5909\U66F4\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Controllers/SWAppDelegate.m:841 */
+"Software Update could not complete the rebuild." = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306F\U518D\U30D3\U30EB\U30C9\U3092\U5B8C\U4E86\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Controllers/SWAppDelegate.m:842 */
+"Software Update could not complete the update." = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306F\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U5B8C\U4E86\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Controllers/SWAppDelegate.m:872 */
+"Stop rebuilding?" = "\U518D\U30D3\U30EB\U30C9\U3092\U505C\U6B62\U3057\U307E\U3059\U304B?";
+
+/* ./Controllers/SWAppDelegate.m:874 */
+"The repository currently being built will be left as it is. Repositories already rebuilt stay installed." = "\U30D3\U30EB\U30C9\U4E2D\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U306F\U305D\U306E\U307E\U307E\U306B\U306A\U308A\U307E\U3059\U3002\U518D\U30D3\U30EB\U30C9\U6E08\U307F\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U306F\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U305F\U307E\U307E\U3067\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:876 */
+"Stop updating?" = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U505C\U6B62\U3057\U307E\U3059\U304B?";
+
+/* ./Controllers/SWAppDelegate.m:878 */
+"The repository currently being updated will be rolled back. Repositories already finished stay updated." = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U4E2D\U306E\U30EA\U30DD\U30B8\U30C8\U30EA\U306F\U30ED\U30FC\U30EB\U30D0\U30C3\U30AF\U3055\U308C\U307E\U3059\U3002\U5B8C\U4E86\U3057\U305F\U30EA\U30DD\U30B8\U30C8\U30EA\U306F\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3055\U308C\U305F\U307E\U307E\U3067\U3059\U3002";
+
+/* ./Controllers/SWAppDelegate.m:942 */
+"Software Update could not restart your computer." = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U30FB\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U306F\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U3092\U518D\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Controllers/SWAppDelegate.m:943 */
+"Restart it yourself to finish updating." = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U3092\U5B8C\U4E86\U3059\U308B\U306B\U306F\U3001\U624B\U52D5\U3067\U518D\U8D77\U52D5\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+

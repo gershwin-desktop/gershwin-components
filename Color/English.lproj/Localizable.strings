@@ -1,0 +1,63 @@
+/* ./ColorPrefPane.m:33 */
+"X11 RANDR extension is required for display color management" = "X11 RANDR extension is required for display color management";
+
+/* ./ColorPrefPane.m:137 */
+"Display:" = "Display:";
+
+/* ./ColorPrefPane.m:146 */
+"Profile:" = "Profile:";
+
+/* ./ColorPrefPane.m:148, ./ColorPrefPane.m:332 */
+"None" = "None";
+
+/* ./ColorPrefPane.m:151 */
+"Choose Profile..." = "Choose Profile...";
+
+/* ./ColorPrefPane.m:157 */
+"Device Class:" = "Device Class:";
+
+/* ./ColorPrefPane.m:161 */
+"Copyright:" = "Copyright:";
+
+/* ./ColorPrefPane.m:167 */
+"Calibration Curve:" = "Calibration Curve:";
+
+/* ./ColorPrefPane.m:173 */
+"Calibrate..." = "Calibrate...";
+
+/* ./ColorPrefPane.m:178 */
+"Apply" = "Apply";
+
+/* ./ColorPrefPane.m:183 */
+"Revert" = "Revert";
+
+/* ./ColorPrefPane.m:227 */
+"No displays found" = "No displays found";
+
+/* ./ColorPrefPane.m:280 */
+"Choose Color Profile" = "Choose Color Profile";
+
+/* ./ColorPrefPane.m:341, ./ProfileParser.m:52 */
+"Unknown" = "Unknown";
+
+/* ./ColorPrefPane.m:345 */
+"Yes" = "Yes";
+
+/* ./ColorPrefPane.m:345 */
+"No" = "No";
+
+/* ./ColorPrefPane.m:347 */
+"Error reading profile" = "Error reading profile";
+
+/* ./ProfileParser.m:45 */
+"Display" = "Display";
+
+/* ./ProfileParser.m:46 */
+"Input" = "Input";
+
+/* ./ProfileParser.m:47 */
+"Output" = "Output";
+
+/* ./ProfileParser.m:49 */
+"Abstract" = "Abstract";
+

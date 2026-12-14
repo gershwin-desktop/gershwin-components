@@ -1,0 +1,144 @@
+/* ./StickyInfoPanel.m:53 */
+"Created:" = "Created:";
+
+/* ./StickyInfoPanel.m:53 */
+"Modified:" = "Modified:";
+
+/* ./StickyInfoPanel.m:53 */
+"Color:" = "Color:";
+
+/* ./StickyInfoPanel.m:53 */
+"Characters:" = "Characters:";
+
+/* ./StickyInfoPanel.m:63, ./StickiesAppDelegate.m:184, ./StickyNoteView.m:258 */
+"Note Info" = "Note Info";
+
+/* ./StickiesAppDelegate.m:117 */
+"About Stickies" = "About Stickies";
+
+/* ./StickiesAppDelegate.m:119 */
+"Hide Stickies" = "Hide Stickies";
+
+/* ./StickiesAppDelegate.m:120 */
+"Hide Others" = "Hide Others";
+
+/* ./StickiesAppDelegate.m:121 */
+"Show All" = "Show All";
+
+/* ./StickiesAppDelegate.m:123 */
+"Quit Stickies" = "Quit Stickies";
+
+/* ./StickiesAppDelegate.m:128, ./StickiesAppDelegate.m:129 */
+"File" = "File";
+
+/* ./StickiesAppDelegate.m:130 */
+"New Note" = "New Note";
+
+/* ./StickiesAppDelegate.m:131, ./StickyNoteView.m:253 */
+"Close" = "Close";
+
+/* ./StickiesAppDelegate.m:133 */
+"Print..." = "Print...";
+
+/* ./StickiesAppDelegate.m:138, ./StickiesAppDelegate.m:139 */
+"Edit" = "Edit";
+
+/* ./StickiesAppDelegate.m:140 */
+"Undo" = "Undo";
+
+/* ./StickiesAppDelegate.m:141 */
+"Redo" = "Redo";
+
+/* ./StickiesAppDelegate.m:143 */
+"Cut" = "Cut";
+
+/* ./StickiesAppDelegate.m:144 */
+"Copy" = "Copy";
+
+/* ./StickiesAppDelegate.m:145 */
+"Paste" = "Paste";
+
+/* ./StickiesAppDelegate.m:146 */
+"Delete" = "Delete";
+
+/* ./StickiesAppDelegate.m:147 */
+"Select All" = "Select All";
+
+/* ./StickiesAppDelegate.m:149 */
+"Find..." = "Find...";
+
+/* ./StickiesAppDelegate.m:153 */
+"Find Next" = "Find Next";
+
+/* ./StickiesAppDelegate.m:157 */
+"Find Previous" = "Find Previous";
+
+/* ./StickiesAppDelegate.m:165, ./StickiesAppDelegate.m:166 */
+"Font" = "Font";
+
+/* ./StickiesAppDelegate.m:167 */
+"Show Fonts" = "Show Fonts";
+
+/* ./StickiesAppDelegate.m:169 */
+"Copy Font" = "Copy Font";
+
+/* ./StickiesAppDelegate.m:170 */
+"Paste Font" = "Paste Font";
+
+/* ./StickiesAppDelegate.m:175, ./StickiesAppDelegate.m:176, ./StickiesAppDelegate.m:188, ./StickiesAppDelegate.m:208 */
+"Color" = "Color";
+
+/* ./StickiesAppDelegate.m:177 */
+"Show Colors" = "Show Colors";
+
+/* ./StickiesAppDelegate.m:182, ./StickiesAppDelegate.m:183 */
+"Note" = "Note";
+
+/* ./StickiesAppDelegate.m:186 */
+"Use as Default" = "Use as Default";
+
+/* ./StickiesAppDelegate.m:190 */
+"Yellow" = "Yellow";
+
+/* ./StickiesAppDelegate.m:193 */
+"Blue" = "Blue";
+
+/* ./StickiesAppDelegate.m:196 */
+"Green" = "Green";
+
+/* ./StickiesAppDelegate.m:199 */
+"Pink" = "Pink";
+
+/* ./StickiesAppDelegate.m:202 */
+"Purple" = "Purple";
+
+/* ./StickiesAppDelegate.m:205 */
+"Gray" = "Gray";
+
+/* ./StickiesAppDelegate.m:215, ./StickiesAppDelegate.m:216 */
+"Window" = "Window";
+
+/* ./StickiesAppDelegate.m:217 */
+"Collapse" = "Collapse";
+
+/* ./StickiesAppDelegate.m:218 */
+"Expand" = "Expand";
+
+/* ./StickiesAppDelegate.m:219 */
+"Zoom" = "Zoom";
+
+/* ./StickiesAppDelegate.m:221, ./StickyNoteView.m:255 */
+"Float on Top" = "Float on Top";
+
+/* ./StickiesAppDelegate.m:225, ./StickyNoteView.m:256 */
+"Translucent" = "Translucent";
+
+/* ./StickiesAppDelegate.m:230 */
+"Bring All to Front" = "Bring All to Front";
+
+/* ./StickyNoteController.m:92 */
+"Sticky Note" = "Sticky Note";
+
+/* ./StickyNoteDatabase.m:80 */
+"Welcome to Stickies!\n\nType or paste text here.\nTo change the color of a note, choose Note > Color.\nTo keep a note above other windows, choose Window > Float on Top. To see through it, choose Window > Translucent." = "Welcome to Stickies!\n\nType or paste text here.\nTo change the color of a note, choose Note > Color.\nTo keep a note above other windows, choose Window > Float on Top. To see through it, choose Window > Translucent.";
+

@@ -1,0 +1,189 @@
+/* ./Sources/UI/HelpWindowController.m:206, ./Sources/UI/HelpWindowController.m:283, ./Sources/UI/HelpWindowController.m:550 */
+"Help" = "\U30D8\U30EB\U30D7";
+
+/* ./Sources/UI/HelpWindowController.m:228 */
+"Back" = "\U623B\U308B";
+
+/* ./Sources/UI/HelpWindowController.m:229 */
+"Forward" = "\U9032\U3080";
+
+/* ./Sources/UI/HelpWindowController.m:250 */
+"Search Help" = "\U30D8\U30EB\U30D7\U3092\U691C\U7D22";
+
+/* ./Sources/UI/HelpWindowController.m:264 */
+"CONTENTS" = "\U76EE\U6B21";
+
+/* ./Sources/UI/HelpWindowController.m:307 */
+"No topics match your search." = "\U691C\U7D22\U306B\U4E00\U81F4\U3059\U308B\U30C8\U30D4\U30C3\U30AF\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/HelpWindowController.m:754, ./Sources/UI/HelpWindowController.m:758, ./Sources/Core/GSHelpCatalog.m:312, ./Sources/Core/GSHelpCatalog.m:315 */
+"Welcome" = "\U3088\U3046\U3053\U305D";
+
+/* ./Sources/UI/HelpWindowController.m:761 */
+"Welcome to Help" = "\U30D8\U30EB\U30D7\U3078\U3088\U3046\U3053\U305D";
+
+/* ./Sources/UI/HelpWindowController.m:766 */
+"Help collects the guides of your applications and the manual pages of command line tools in one place." = "\U30D8\U30EB\U30D7\U306B\U306F\U3001\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306E\U30AC\U30A4\U30C9\U3068\U30B3\U30DE\U30F3\U30C9\U30E9\U30A4\U30F3\U30C4\U30FC\U30EB\U306E\U30DE\U30CB\U30E5\U30A2\U30EB\U30DA\U30FC\U30B8\U304C\U307E\U3068\U3081\U3089\U308C\U3066\U3044\U307E\U3059\U3002";
+
+/* ./Sources/UI/HelpWindowController.m:775 */
+"Finding Your Way" = "\U4F7F\U3044\U304B\U305F";
+
+/* ./Sources/UI/HelpWindowController.m:780 */
+"Choose a topic in the list on the left to read it." = "\U5DE6\U306E\U30EA\U30B9\U30C8\U304B\U3089\U30C8\U30D4\U30C3\U30AF\U3092\U9078\U629E\U3059\U308B\U3068\U3001\U5185\U5BB9\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/HelpWindowController.m:781 */
+"Type a word in the Search Help field to list only the topics whose names contain it." = "\U201C\U30D8\U30EB\U30D7\U3092\U691C\U7D22\U201D\U30D5\U30A3\U30FC\U30EB\U30C9\U306B\U5358\U8A9E\U3092\U5165\U529B\U3059\U308B\U3068\U3001\U540D\U524D\U306B\U305D\U306E\U5358\U8A9E\U3092\U542B\U3080\U30C8\U30D4\U30C3\U30AF\U3060\U3051\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/UI/HelpWindowController.m:782 */
+"Click Back and Forward to return to pages you have already read." = "\U3059\U3067\U306B\U8AAD\U3093\U3060\U30DA\U30FC\U30B8\U306B\U623B\U308B\U306B\U306F\U3001\U201C\U623B\U308B\U201D\U3068\U201C\U9032\U3080\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U307E\U3059\U3002";
+
+/* ./Sources/UI/HelpWindowController.m:783 */
+"Select text and choose Edit > Copy to use it elsewhere." = "\U30C6\U30AD\U30B9\U30C8\U3092\U307B\U304B\U306E\U5834\U6240\U3067\U4F7F\U3046\U306B\U306F\U3001\U30C6\U30AD\U30B9\U30C8\U3092\U9078\U629E\U3057\U3066\U201C\U7DE8\U96C6\U201D\UFF1E\U201C\U30B3\U30D4\U30FC\U201D\U3092\U9078\U629E\U3057\U307E\U3059\U3002";
+
+/* ./Sources/UI/HelpWindowController.m:787 */
+"What You Find Here" = "\U3053\U3053\U306B\U3042\U308B\U60C5\U5831";
+
+/* ./Sources/UI/HelpWindowController.m:793 */
+"Group" = "\U30B0\U30EB\U30FC\U30D7";
+
+/* ./Sources/UI/HelpWindowController.m:794 */
+"Contents" = "\U5185\U5BB9";
+
+/* ./Sources/UI/HelpWindowController.m:797, ./Sources/Core/GSHelpCatalog.m:332 */
+"Applications" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3";
+
+/* ./Sources/UI/HelpWindowController.m:798 */
+"Guides to the applications on this computer" = "\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306E\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306E\U30AC\U30A4\U30C9";
+
+/* ./Sources/UI/HelpWindowController.m:801, ./Sources/Core/GSHelpCatalog.m:342 */
+"Manual Pages" = "\U30DE\U30CB\U30E5\U30A2\U30EB\U30DA\U30FC\U30B8";
+
+/* ./Sources/UI/HelpWindowController.m:802 */
+"How to use command line tools" = "\U30B3\U30DE\U30F3\U30C9\U30E9\U30A4\U30F3\U30C4\U30FC\U30EB\U306E\U4F7F\U3044\U304B\U305F";
+
+/* ./Sources/UI/HelpWindowController.m:805, ./Sources/Core/GSHelpCatalog.m:450 */
+"Documentation" = "\U30C9\U30AD\U30E5\U30E1\U30F3\U30C8";
+
+/* ./Sources/UI/HelpWindowController.m:806 */
+"Other documents installed with the system" = "\U30B7\U30B9\U30C6\U30E0\U3068\U4E00\U7DD2\U306B\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U305F\U305D\U306E\U4ED6\U306E\U66F8\U985E";
+
+/* ./Sources/UI/HelpWindowController.m:1226 */
+"Not available" = "\U4F7F\U7528\U3067\U304D\U307E\U305B\U3093";
+
+/* ./Sources/UI/HelpWindowController.m:1230 */
+"Documentation not available" = "\U30C9\U30AD\U30E5\U30E1\U30F3\U30C8\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/UI/HelpWindowController.m:1236 */
+"No documentation is registered for %@." = "%@\U306E\U30C9\U30AD\U30E5\U30E1\U30F3\U30C8\U306F\U767B\U9332\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Parsers/GSManParser.m:213 */
+"compression format '%@' not supported by this build" = "\U5727\U7E2E\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U201C%@\U201D\U306B\U306F\U3053\U306E\U30D3\U30EB\U30C9\U3067\U306F\U5BFE\U5FDC\U3057\U3066\U3044\U307E\U305B\U3093";
+
+/* ./Sources/Parsers/GSManParser.m:528 */
+"cannot read %@" = "%@\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093";
+
+/* ./Sources/Parsers/GSGSdocParser.m:75 */
+"No file was given." = "\U30D5\U30A1\U30A4\U30EB\U304C\U6307\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Parsers/GSGSdocParser.m:109 */
+"The file is not a gsdoc document." = "\U3053\U306E\U30D5\U30A1\U30A4\U30EB\U306Fgsdoc\U66F8\U985E\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Parsers/GSGSdocParser.m:166 */
+"The gsdoc document has no renderable content." = "\U3053\U306Egsdoc\U66F8\U985E\U306B\U306F\U8868\U793A\U3067\U304D\U308B\U5185\U5BB9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/Parsers/GSGSdocParser.m:564 */
+"Declared in %@" = "\U5BA3\U8A00: %@";
+
+/* ./Sources/Parsers/GSGSdocParser.m:607 */
+"Instance variable" = "\U30A4\U30F3\U30B9\U30BF\U30F3\U30B9\U5909\U6570";
+
+/* ./Sources/Core/GSHelpAppScanner.m:93 */
+"No help bundle at %@" = "%@\U306B\U30D8\U30EB\U30D7\U30D0\U30F3\U30C9\U30EB\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./Sources/Core/GSHelpCatalog.m:100 */
+"User Commands" = "\U30E6\U30FC\U30B6\U30B3\U30DE\U30F3\U30C9";
+
+/* ./Sources/Core/GSHelpCatalog.m:101 */
+"System Calls" = "\U30B7\U30B9\U30C6\U30E0\U30B3\U30FC\U30EB";
+
+/* ./Sources/Core/GSHelpCatalog.m:102 */
+"Library Functions" = "\U30E9\U30A4\U30D6\U30E9\U30EA\U95A2\U6570";
+
+/* ./Sources/Core/GSHelpCatalog.m:103 */
+"Special Files" = "\U7279\U6B8A\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/Core/GSHelpCatalog.m:104 */
+"File Formats" = "\U30D5\U30A1\U30A4\U30EB\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8";
+
+/* ./Sources/Core/GSHelpCatalog.m:105 */
+"Games" = "\U30B2\U30FC\U30E0";
+
+/* ./Sources/Core/GSHelpCatalog.m:106 */
+"Miscellaneous" = "\U305D\U306E\U4ED6";
+
+/* ./Sources/Core/GSHelpCatalog.m:107 */
+"System Administration" = "\U30B7\U30B9\U30C6\U30E0\U7BA1\U7406";
+
+/* ./Sources/Core/GSHelpCatalog.m:108 */
+"Kernel Routines" = "\U30AB\U30FC\U30CD\U30EB\U30EB\U30FC\U30C1\U30F3";
+
+/* ./Sources/Core/GSHelpCatalog.m:119 */
+" (POSIX)" = "\UFF08POSIX\UFF09";
+
+/* ./Sources/Core/GSHelpCatalog.m:129 */
+"Section " = "\U30BB\U30AF\U30B7\U30E7\U30F3";
+
+/* ./Sources/Core/GSHelpCatalog.m:132 */
+"Section %@: %@%@" = "\U30BB\U30AF\U30B7\U30E7\U30F3%@: %@%@";
+
+/* ./Sources/Core/GSHelpCatalog.m:174 */
+"Overview" = "\U6982\U8981";
+
+/* ./Sources/Core/GSHelpCatalog.m:444 */
+"Frameworks" = "\U30D5\U30EC\U30FC\U30E0\U30EF\U30FC\U30AF";
+
+/* ./Sources/AppController.m:36 */
+"About %@" = "%@\U306B\U3064\U3044\U3066";
+
+/* ./Sources/AppController.m:40 */
+"Hide %@" = "%@\U3092\U96A0\U3059";
+
+/* ./Sources/AppController.m:43 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./Sources/AppController.m:46 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./Sources/AppController.m:50 */
+"Quit %@" = "%@\U3092\U7D42\U4E86";
+
+/* ./Sources/AppController.m:55, ./Sources/AppController.m:59 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./Sources/AppController.m:60 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./Sources/AppController.m:63 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./Sources/AppController.m:66 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./Sources/AppController.m:70 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./Sources/AppController.m:75, ./Sources/AppController.m:79 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./Sources/AppController.m:80 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./Sources/AppController.m:83 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./Sources/AppController.m:86 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./Sources/AppController.m:90 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+

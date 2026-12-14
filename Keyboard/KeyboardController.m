@@ -5,6 +5,7 @@
  */
 
 
+#import "PaneL10n.h"
 #import "KeyboardController.h"
 #import "KeyboardBackend.h"
 #import "KeyboardSettings.h"
@@ -169,7 +170,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     CGFloat y = winH - topMargin;
 
     /* ---- Keyboard Type group box ---- */
-    keyboardTypeBox = [self groupBoxWithTitle:@"Keyboard Type"
+    keyboardTypeBox = [self groupBoxWithTitle:PPLocalizedString(@"Keyboard Type")
                                        frame:NSMakeRect(sideMargin, y - keyboardTypeBoxH, boxW, keyboardTypeBoxH)
                                       inView:mainView];
     {
@@ -180,12 +181,12 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         [commandKeyboardCheckbox setButtonType:NSSwitchButton];
         /* Users know this keyboard by its maker's name, so the label says
            it; the one place the pane names the vendor. */
-        [commandKeyboardCheckbox setTitle:@"Apple keyboard"];
+        [commandKeyboardCheckbox setTitle:PPLocalizedString(@"Apple keyboard")];
         [commandKeyboardCheckbox setTarget:self];
         [commandKeyboardCheckbox setAction:@selector(commandKeyboardCheckboxChanged:)];
 
         by -= METRICS_SPACE_8 + rowH;
-        [self addPopUpRowWithLabel:@"Type:"
+        [self addPopUpRowWithLabel:PPLocalizedString(@"Type:")
                             popup:keyboardTypePopup =
                             [[[NSPopUpButton alloc] initWithFrame:NSZeroRect] autorelease]
                             toBox:keyboardTypeBox y:by width:boxW];
@@ -208,7 +209,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         const CGFloat tablesH = tablesTop - tablesBottom;
         const CGFloat halfW = (boxW - gap) / 2.0;
 
-        NSTextField *hintLabel = [self labelWithText:@"Click a layout to use it. Select its checkbox to show it in the Keyboard menu."
+        NSTextField *hintLabel = [self labelWithText:PPLocalizedString(@"Click a layout to use it. Select its checkbox to show it in the Keyboard menu.")
                                                frame:NSMakeRect(sideMargin, hintY, contentW, hintH)
                                            alignment:NSTextAlignmentLeft];
         [hintLabel setAutoresizingMask:(NSViewWidthSizable | NSViewMinYMargin)];
@@ -228,7 +229,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         [layoutTable setAllowsEmptySelection:NO];
         [layoutTable addTableColumn:MenuIndicatorColumn()];
         NSTableColumn *layoutColumn = [[NSTableColumn alloc] initWithIdentifier:@"layout"];
-        [layoutColumn setTitle:@"Layout"];
+        [layoutColumn setTitle:PPLocalizedString(@"Layout")];
         [layoutColumn setWidth:250];
         [layoutColumn setEditable:NO];
         [layoutTable addTableColumn:layoutColumn];
@@ -249,7 +250,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         [variantTable setAllowsEmptySelection:YES];
         [variantTable addTableColumn:MenuIndicatorColumn()];
         NSTableColumn *variantColumn = [[NSTableColumn alloc] initWithIdentifier:@"variant"];
-        [variantColumn setTitle:@"Variant"];
+        [variantColumn setTitle:PPLocalizedString(@"Variant")];
         [variantColumn setWidth:210];
         [variantColumn setEditable:NO];
         [variantTable addTableColumn:variantColumn];
@@ -266,7 +267,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         [tryTextField setSelectable:YES];
         [tryTextField setBezeled:YES];
         [tryTextField setDrawsBackground:YES];
-        [tryTextField setPlaceholderString:@"Type here to test the keyboard layout"];
+        [tryTextField setPlaceholderString:PPLocalizedString(@"Type here to test the keyboard layout")];
         [tryTextField setAutoresizingMask:NSViewWidthSizable];
         [mainView addSubview:tryTextField];
     }
@@ -419,12 +420,12 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 - (NSDictionary *)fallbackLayouts
 {
     return [NSDictionary dictionaryWithObjectsAndKeys:
-            @"English (US)", @"us",
-            @"English (UK)", @"gb",
-            @"German", @"de",
-            @"French", @"fr",
-            @"Spanish", @"es",
-            @"Italian", @"it",
+            PPLocalizedString(@"English (US)"), @"us",
+            PPLocalizedString(@"English (UK)"), @"gb",
+            PPLocalizedString(@"German"), @"de",
+            PPLocalizedString(@"French"), @"fr",
+            PPLocalizedString(@"Spanish"), @"es",
+            PPLocalizedString(@"Italian"), @"it",
             nil];
 }
 
@@ -732,7 +733,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     if (isRefreshing) {
         NSDebugLog(@"[Keyboard] updateSystemKeyboardFileWithLayout blocked during refresh");
         if (error) {
-            *error = @"Skipped during refresh";
+            *error = PPLocalizedString(@"Skipped during refresh");
         }
         return NO;
     }
@@ -756,7 +757,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 
     if (![payload writeToFile:tmpPath atomically:YES encoding:NSUTF8StringEncoding error:nil]) {
         if (error) {
-            *error = @"Unable to write temporary keyboard file";
+            *error = PPLocalizedString(@"Unable to write temporary keyboard file");
         }
         return NO;
     }
@@ -834,7 +835,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 - (void)showAlertWithTitle:(NSString *)title text:(NSString *)text
 {
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
-    [alert setMessageText:(title ? title : @"Keyboard Preference")];
+    [alert setMessageText:(title ? title : PPLocalizedString(@"Keyboard Preference"))];
     [alert setInformativeText:(text ? text : @"")];
     [alert addButtonWithTitle:@"OK"];
     [alert runModal];
@@ -891,7 +892,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 
     NSDebugLog(@"[Keyboard] Applying layout='%@' variant='%@' options='%@' keyboardType='%@' commandKeyboard=%d", layout, variant, options, keyboardType, commandKeyboard);
 
-    [self updateStatus:@"Applying layout..."];
+    [self updateStatus:PPLocalizedString(@"Applying layout...")];
 
     // Capture values for the block
     NSString *layoutCopy  = [layout copy];
@@ -911,8 +912,8 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 
         dispatch_async(dispatch_get_main_queue(), ^{
             if (!success) {
-                [self showAlertWithTitle:@"Could not set layout" text:errorCopy];
-                [self updateStatus:[NSString stringWithFormat:@"Failed to apply layout (%@)", errorCopy ? errorCopy : @"unknown error"]];
+                [self showAlertWithTitle:PPLocalizedString(@"Could not set layout") text:errorCopy];
+                [self updateStatus:[NSString stringWithFormat:PPLocalizedString(@"Failed to apply layout (%@)"), errorCopy ? errorCopy : @"unknown error"]];
                 [errorCopy release];
                 [layoutCopy release];
                 [variantCopy release];
@@ -930,10 +931,10 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 
             /* Name the layout as the list does, like the status shown when
                the pane opens; the codes mean nothing to most users. */
-            NSMutableString *status = [NSMutableString stringWithFormat:@"Current layout: %@.",
+            NSMutableString *status = [NSMutableString stringWithFormat:PPLocalizedString(@"Current layout: %@."),
                 [self displayNameForLayout:layoutCopy variant:variantCopy]];
             if (!systemUpdated) {
-                [status appendString:@" Saved for your account only; the layout for the whole computer is unchanged."];
+                [status appendString:PPLocalizedString(@" Saved for your account only; the layout for the whole computer is unchanged.")];
                 if ([systemError length]) {
                     [status appendFormat:@" (%@)", systemError];
                 }
@@ -1046,7 +1047,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
             }
 
             // The keyboard type and options already show in their controls.
-            [self updateStatus:[NSString stringWithFormat:@"Current layout: %@. Changes apply instantly.",
+            [self updateStatus:[NSString stringWithFormat:PPLocalizedString(@"Current layout: %@. Changes apply instantly."),
                                 [self displayNameForLayout:layout variant:variant]]];
 
             isRefreshing = NO;

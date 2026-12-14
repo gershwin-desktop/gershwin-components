@@ -21,6 +21,7 @@
  */
 
 #import "GWHeaderDatabase.h"
+#import "PMLocalized.h"
 #import "GWOSDetector.h"
 #import "GWPackageManager.h"
 
@@ -64,7 +65,7 @@
                                 userInfo:@{
                                   NSLocalizedDescriptionKey:
                                     [NSString stringWithFormat:
-                                      @"The header database is missing at %@", _databasePath],
+                                      PMLocalized(@"The header database is missing at %@"), _databasePath],
                                 }];
       NSLog(@"GWHeaderDatabase [FAIL] init: database missing at %@", _databasePath);
       return nil;
@@ -80,7 +81,7 @@
                                 userInfo:@{
                                   NSLocalizedDescriptionKey:
                                     [NSString stringWithFormat:
-                                      @"Could not open the header database at %@", _databasePath],
+                                      PMLocalized(@"Could not open the header database at %@"), _databasePath],
                                 }];
       NSLog(@"GWHeaderDatabase [FAIL] init: sqlite3_open_v2 failed (%d)", rc);
       sqlite3_close(_db);
@@ -146,7 +147,7 @@
   if (sqlite3_prepare_v2(_db, sql, -1, &stmt, NULL) != SQLITE_OK)
     {
       if (error)
-        *error = [self _queryError:@"Failed to prepare header lookup"];
+        *error = [self _queryError:PMLocalized(@"Failed to prepare header lookup")];
       return @[];
     }
 
@@ -342,7 +343,7 @@
   if (sqlite3_prepare_v2(_db, sql, -1, &stmt, NULL) != SQLITE_OK)
     {
       if (error)
-        *error = [self _queryError:@"Failed to prepare basename lookup"];
+        *error = [self _queryError:PMLocalized(@"Failed to prepare basename lookup")];
       return @[];
     }
 

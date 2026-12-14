@@ -1,0 +1,243 @@
+/* ./Sources/ABAppController.m:201, ./Sources/ABAppController.m:335, ./Sources/ABAppController.m:337, ./Sources/ABAppController.m:395 */
+"Address Book" = "\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF";
+
+/* ./Sources/ABAppController.m:213 */
+"Search" = "\U691C\U7D22";
+
+/* ./Sources/ABAppController.m:219 */
+"Group" = "\U30B0\U30EB\U30FC\U30D7";
+
+/* ./Sources/ABAppController.m:223 */
+"Name" = "\U540D\U524D";
+
+/* ./Sources/ABAppController.m:233 */
+"Add a group" = "\U30B0\U30EB\U30FC\U30D7\U3092\U8FFD\U52A0";
+
+/* ./Sources/ABAppController.m:234 */
+"Add a card" = "\U30AB\U30FC\U30C9\U3092\U8FFD\U52A0";
+
+/* ./Sources/ABAppController.m:235, ./Sources/ABAppController.m:365 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./Sources/ABAppController.m:235 */
+"Edit the card" = "\U30AB\U30FC\U30C9\U3092\U7DE8\U96C6";
+
+/* ./Sources/ABAppController.m:237 */
+"Show the previous card" = "\U524D\U306E\U30AB\U30FC\U30C9\U3092\U8868\U793A";
+
+/* ./Sources/ABAppController.m:238 */
+"Show the next card" = "\U6B21\U306E\U30AB\U30FC\U30C9\U3092\U8868\U793A";
+
+/* ./Sources/ABAppController.m:251, ./Sources/ABAppController.m:376 */
+"Card and Column" = "\U30AB\U30FC\U30C9\U3068\U30AB\U30E9\U30E0";
+
+/* ./Sources/ABAppController.m:252, ./Sources/ABAppController.m:377 */
+"Card Only" = "\U30AB\U30FC\U30C9\U306E\U307F";
+
+/* ./Sources/ABAppController.m:338 */
+"About Address Book" = "\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U306B\U3064\U3044\U3066";
+
+/* ./Sources/ABAppController.m:340 */
+"Preferences\U2026" = "\U74B0\U5883\U8A2D\U5B9A\U2026";
+
+/* ./Sources/ABAppController.m:342 */
+"Services" = "\U30B5\U30FC\U30D3\U30B9";
+
+/* ./Sources/ABAppController.m:345 */
+"Hide Address Book" = "\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U3092\U96A0\U3059";
+
+/* ./Sources/ABAppController.m:346 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./Sources/ABAppController.m:348 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./Sources/ABAppController.m:350 */
+"Quit Address Book" = "\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U3092\U7D42\U4E86";
+
+/* ./Sources/ABAppController.m:352 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./Sources/ABAppController.m:353 */
+"New Card" = "\U65B0\U898F\U30AB\U30FC\U30C9";
+
+/* ./Sources/ABAppController.m:354 */
+"New Group" = "\U65B0\U898F\U30B0\U30EB\U30FC\U30D7";
+
+/* ./Sources/ABAppController.m:355 */
+"New Group From Selection" = "\U9078\U629E\U9805\U76EE\U304B\U3089\U65B0\U898F\U30B0\U30EB\U30FC\U30D7";
+
+/* ./Sources/ABAppController.m:357 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./Sources/ABAppController.m:358 */
+"Save" = "\U4FDD\U5B58";
+
+/* ./Sources/ABAppController.m:360 */
+"Import vCards\U2026" = "vCard\U3092\U8AAD\U307F\U8FBC\U3080\U2026";
+
+/* ./Sources/ABAppController.m:361 */
+"Export vCard\U2026" = "vCard\U3092\U66F8\U304D\U51FA\U3059\U2026";
+
+/* ./Sources/ABAppController.m:363 */
+"Print\U2026" = "\U30D7\U30EA\U30F3\U30C8\U2026";
+
+/* ./Sources/ABAppController.m:366 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./Sources/ABAppController.m:367 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./Sources/ABAppController.m:368 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./Sources/ABAppController.m:369, ./Sources/ABAppController.m:849, ./Sources/ABAppController.m:871, ./Sources/ABAppController.m:877 */
+"Delete" = "\U524A\U9664";
+
+/* ./Sources/ABAppController.m:370 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./Sources/ABAppController.m:372, ./Sources/ABAppController.m:412 */
+"Edit Card" = "\U30AB\U30FC\U30C9\U3092\U7DE8\U96C6";
+
+/* ./Sources/ABAppController.m:373 */
+"Find" = "\U691C\U7D22";
+
+/* ./Sources/ABAppController.m:375 */
+"View" = "\U8868\U793A";
+
+/* ./Sources/ABAppController.m:379 */
+"Card" = "\U30AB\U30FC\U30C9";
+
+/* ./Sources/ABAppController.m:380 */
+"Previous Card" = "\U524D\U306E\U30AB\U30FC\U30C9";
+
+/* ./Sources/ABAppController.m:381 */
+"Next Card" = "\U6B21\U306E\U30AB\U30FC\U30C9";
+
+/* ./Sources/ABAppController.m:383 */
+"Make This My Card" = "\U3053\U308C\U3092\U81EA\U5206\U306E\U30AB\U30FC\U30C9\U306B\U3059\U308B";
+
+/* ./Sources/ABAppController.m:384 */
+"Go to My Card" = "\U81EA\U5206\U306E\U30AB\U30FC\U30C9\U3078\U79FB\U52D5";
+
+/* ./Sources/ABAppController.m:386, ./Sources/ABAppController.m:423 */
+"Mark as a Company" = "\U4F1A\U793E\U3068\U3057\U3066\U8A2D\U5B9A";
+
+/* ./Sources/ABAppController.m:388 */
+"Choose Custom Image\U2026" = "\U30AB\U30B9\U30BF\U30E0\U30A4\U30E1\U30FC\U30B8\U3092\U9078\U629E\U2026";
+
+/* ./Sources/ABAppController.m:389 */
+"Clear Custom Image" = "\U30AB\U30B9\U30BF\U30E0\U30A4\U30E1\U30FC\U30B8\U3092\U6D88\U53BB";
+
+/* ./Sources/ABAppController.m:391 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./Sources/ABAppController.m:392 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./Sources/ABAppController.m:393 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./Sources/ABAppController.m:397 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* ./Sources/ABAppController.m:412 */
+"Done Editing" = "\U7DE8\U96C6\U5B8C\U4E86";
+
+/* ./Sources/ABAppController.m:423 */
+"Mark as a Person" = "\U500B\U4EBA\U3068\U3057\U3066\U8A2D\U5B9A";
+
+/* ./Sources/ABAppController.m:571 */
+"Card %lu of %lu" = "\U30AB\U30FC\U30C9 %1$lu\UFF0F%2$lu";
+
+/* ./Sources/ABAppController.m:573 */
+"1 card" = "1\U679A\U306E\U30AB\U30FC\U30C9";
+
+/* ./Sources/ABAppController.m:573 */
+"%lu cards" = "%lu\U679A\U306E\U30AB\U30FC\U30C9";
+
+/* ./Sources/ABAppController.m:633 */
+"All" = "\U3059\U3079\U3066";
+
+/* ./Sources/ABAppController.m:825, ./Sources/ABAppController.m:832 */
+"Group Name" = "\U30B0\U30EB\U30FC\U30D7\U540D";
+
+/* ./Sources/ABAppController.m:846 */
+"Delete the group \U201C%@\U201D?" = "\U30B0\U30EB\U30FC\U30D7\U201C%@\U201D\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/ABAppController.m:848 */
+"The cards in it stay in the address book." = "\U30B0\U30EB\U30FC\U30D7\U5185\U306E\U30AB\U30FC\U30C9\U306F\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U306B\U6B8B\U308A\U307E\U3059\U3002";
+
+/* ./Sources/ABAppController.m:850, ./Sources/ABAppController.m:870, ./Sources/ABAppController.m:878, ./Sources/ABAppController.m:1036 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./Sources/ABAppController.m:866 */
+"Remove \U201C%@\U201D from the group, or delete it from the address book?" = "\U201C%@\U201D\U3092\U30B0\U30EB\U30FC\U30D7\U304B\U3089\U53D6\U308A\U9664\U304D\U307E\U3059\U304B? \U305D\U308C\U3068\U3082\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U304B\U3089\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/ABAppController.m:867 */
+"Remove these %lu cards from the group, or delete them from the address book?" = "\U3053\U308C\U3089\U306E%lu\U679A\U306E\U30AB\U30FC\U30C9\U3092\U30B0\U30EB\U30FC\U30D7\U304B\U3089\U53D6\U308A\U9664\U304D\U307E\U3059\U304B? \U305D\U308C\U3068\U3082\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U304B\U3089\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/ABAppController.m:869 */
+"Remove from Group" = "\U30B0\U30EB\U30FC\U30D7\U304B\U3089\U53D6\U308A\U9664\U304F";
+
+/* ./Sources/ABAppController.m:874 */
+"Delete \U201C%@\U201D?" = "\U201C%@\U201D\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/ABAppController.m:875 */
+"Delete these %lu cards?" = "\U3053\U308C\U3089\U306E%lu\U679A\U306E\U30AB\U30FC\U30C9\U3092\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+/* ./Sources/ABAppController.m:876 */
+"The cards are taken out of every group too." = "\U30AB\U30FC\U30C9\U306F\U3059\U3079\U3066\U306E\U30B0\U30EB\U30FC\U30D7\U304B\U3089\U3082\U53D6\U308A\U9664\U304B\U308C\U307E\U3059\U3002";
+
+/* ./Sources/ABAppController.m:1031 */
+"\U201C%@\U201D is already in your address book." = "\U201C%@\U201D\U306F\U3059\U3067\U306B\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U306B\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/ABAppController.m:1032 */
+"%lu of these cards are already in your address book." = "\U3053\U308C\U3089\U306E\U30AB\U30FC\U30C9\U306E\U3046\U3061%lu\U679A\U306F\U3001\U3059\U3067\U306B\U30A2\U30C9\U30EC\U30B9\U30D6\U30C3\U30AF\U306B\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/ABAppController.m:1034 */
+"A card with the same name or email address is there. Import the new cards only, or all of them?" = "\U540C\U3058\U540D\U524D\U307E\U305F\U306F\U30E1\U30FC\U30EB\U30A2\U30C9\U30EC\U30B9\U306E\U30AB\U30FC\U30C9\U304C\U3042\U308A\U307E\U3059\U3002\U65B0\U3057\U3044\U30AB\U30FC\U30C9\U3060\U3051\U3092\U8AAD\U307F\U8FBC\U307F\U307E\U3059\U304B? \U305D\U308C\U3068\U3082\U3059\U3079\U3066\U8AAD\U307F\U8FBC\U307F\U307E\U3059\U304B?";
+
+/* ./Sources/ABAppController.m:1035 */
+"Import New Cards" = "\U65B0\U3057\U3044\U30AB\U30FC\U30C9\U3092\U8AAD\U307F\U8FBC\U3080";
+
+/* ./Sources/ABAppController.m:1037 */
+"Import All" = "\U3059\U3079\U3066\U3092\U8AAD\U307F\U8FBC\U3080";
+
+/* ./Sources/ABAppController.m:1060 */
+"No cards were found." = "\U30AB\U30FC\U30C9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/ABAppController.m:1061 */
+"Only vCard files (.vcf) can be imported." = "\U8AAD\U307F\U8FBC\U3081\U308B\U306E\U306FvCard\U30D5\U30A1\U30A4\U30EB\UFF08.vcf\UFF09\U3060\U3051\U3067\U3059\U3002";
+
+/* ./Sources/ABAppController.m:1080 */
+"Import vCards" = "vCard\U3092\U8AAD\U307F\U8FBC\U3080";
+
+/* ./Sources/ABAppController.m:1101 */
+"Cards" = "\U30AB\U30FC\U30C9";
+
+/* ./Sources/ABAppController.m:1109 */
+"The vCard could not be saved." = "vCard\U3092\U4FDD\U5B58\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/ABAppController.m:1181 */
+"Preferences" = "\U74B0\U5883\U8A2D\U5B9A";
+
+/* ./Sources/ABAppController.m:1183 */
+"Show first name:" = "\U540D\U306E\U8868\U793A:";
+
+/* ./Sources/ABAppController.m:1186 */
+"Before last name" = "\U59D3\U306E\U524D";
+
+/* ./Sources/ABAppController.m:1190 */
+"Following last name" = "\U59D3\U306E\U5F8C";
+
+/* ./Sources/ABAppController.m:1201 */
+"Sort by:" = "\U4E26\U3079\U66FF\U3048:";
+
+/* ./Sources/ABAppController.m:1203 */
+"Last Name" = "\U59D3";
+
+/* ./Sources/ABAppController.m:1203 */
+"First Name" = "\U540D";
+

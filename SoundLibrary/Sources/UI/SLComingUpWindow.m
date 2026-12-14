@@ -41,7 +41,7 @@ static const CGFloat kMinHeight = 200;
                                         styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                   | NSResizableWindowMask | NSUtilityWindowMask
                                           backing:NSBackingStoreBuffered defer:NO];
-    [_panel setTitle:@"Coming Up"];
+    [_panel setTitle:NSLocalizedString(@"Coming Up", nil)];
     [_panel setReleasedWhenClosed:NO];
     [_panel setHidesOnDeactivate:YES];
     [_panel setMinSize:NSMakeSize(kMinWidth, kMinHeight)];
@@ -64,8 +64,8 @@ static const CGFloat kMinHeight = 200;
     [_scroll setHasVerticalScroller:YES];
     [_scroll setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     _table = [[NSTableView alloc] initWithFrame:[[_scroll contentView] bounds]];
-    NSArray *columns = @[@[@"number", @"", @28], @[@"name", @"Name", @180],
-                         @[@"artist", @"Artist", @140], @[@"time", @"Time", @50]];
+    NSArray *columns = @[@[@"number", @"", @28], @[@"name", NSLocalizedString(@"Name", nil), @180],
+                         @[@"artist", NSLocalizedString(@"Artist", nil), @140], @[@"time", NSLocalizedString(@"Time", nil), @50]];
     for (NSArray *c in columns) {
         NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:c[0]];
         [[column headerCell] setStringValue:c[1]];
@@ -88,8 +88,7 @@ static const CGFloat kMinHeight = 200;
     [_scroll setDocumentView:_table];
     [content addSubview:_scroll];
 
-    _emptyNote = SLMakeLabel(@"Nothing is coming up.\nChoose Play Next or Add to Coming Up\n"
-                             @"for songs to play after this one.", nil);
+    _emptyNote = SLMakeLabel(NSLocalizedString(@"Nothing is coming up.\nChoose Play Next or Add to Coming Up\nfor songs to play after this one.", nil), nil);
     CGFloat noteHeight = NSHeight([_emptyNote frame]);
     [_emptyNote setFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, floor((listHeight - noteHeight) / 2),
                                     kWidth - 2 * METRICS_CONTENT_SIDE_MARGIN, noteHeight)];
@@ -119,8 +118,8 @@ static const CGFloat kMinHeight = 200;
 - (void)refresh
 {
     SLTrack *current = [_playback currentTrack];
-    [_nowPlaying setStringValue:current ? [NSString stringWithFormat:@"Now playing: %@", current.name ?: @""]
-                                        : @"Nothing is playing"];
+    [_nowPlaying setStringValue:current ? [NSString stringWithFormat:NSLocalizedString(@"Now playing: %@", nil), current.name ?: @""]
+                                        : NSLocalizedString(@"Nothing is playing", nil)];
     NSArray *tracks = [_playback upcomingTracks];
     // The position ticks twice a second; the list seldom changes
     if (![tracks isEqualToArray:_tracks]) {

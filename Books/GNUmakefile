@@ -75,6 +75,9 @@ ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0 -Wno-protocol
 # zlib inflates the books' files; GNUstep itself links it on every system
 ADDITIONAL_GUI_LIBS += -lGL -lz
 
+Books_LANGUAGES = English Japanese
+Books_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 # Register Books as the handler for .epub so double-click opens the app.

@@ -692,10 +692,10 @@ static NSTimeInterval BookDoubleClickInterval(void)
       [_selection releaseButton];
       [self updateSelection];
     }
-  NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Text"];
-  [[menu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@""]
+  NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Text", nil)];
+  [[menu addItemWithTitle:NSLocalizedString(@"Copy", nil) action:@selector(copy:) keyEquivalent:@""]
     setTarget:self];
-  [[menu addItemWithTitle:@"Highlight" action:@selector(highlightSelection:) keyEquivalent:@""]
+  [[menu addItemWithTitle:NSLocalizedString(@"Highlight", nil) action:@selector(highlightSelection:) keyEquivalent:@""]
     setTarget:self];
   return menu;
 }
