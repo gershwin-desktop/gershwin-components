@@ -1141,16 +1141,11 @@ static NSString *const GSMenuExtrasChangedNotification =
 
                 if ([provider respondsToSelector:@selector(icon)]) {
                     [self showIconOfExtra:provider inItem:menuItem];
-                    if (_extrasMenuView) {
-                        /* Every extra ticks in the same timer pass, and each
-                           queued redraw of the whole bar ran on its own. */
-                        [NSObject cancelPreviousPerformRequestsWithTarget:_extrasMenuView
-                                                                 selector:@selector(display)
-                                                                   object:nil];
-                        [_extrasMenuView performSelector:@selector(display)
-                                             withObject:nil
-                                             afterDelay:0];
-                    }
+                    /* Marked, not drawn: the window draws every extra that
+                       ticked in this pass once, at the end of the pass.  A
+                       queued -display drew the whole bar a second time and
+                       sent every icon to the X server again. */
+                    [_extrasMenuView setNeedsDisplay:YES];
                 }
                 /* The submenu is deliberately left alone here. An extra
                    reports a new value every second, and building its menu
