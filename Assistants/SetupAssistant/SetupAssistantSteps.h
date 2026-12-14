@@ -4,61 +4,87 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-#import <Foundation/Foundation.h>
+/* The first-run assistant: a greeting in many languages, the language and
+ * keyboard, a password for the account and Remote Login, then the changes
+ * are made at once with one request for the administrator password, and
+ * a closing page.
+ *
+ * It has a window of its own instead of the framework's installer layout:
+ * a page title with a picture beside it and Back and Continue at the
+ * bottom, the way a computer greeted its owner the first time it was
+ * switched on, not the list of steps of an installer. */
+
 #import <AppKit/AppKit.h>
-#import <GSAssistantFramework.h>
-#import <KeyboardManager.h>
 
-@class GSAssistantWindow;
+@class SAWindowController;
 
-@interface SAWelcomeStep : NSObject <GSAssistantStepProtocol>
-{
-    NSView *_stepView;
-    NSView *_containerView;
-    GSAssistantWindow *_assistantWindow;
-}
-@property (copy, nonatomic) NSString *stepTitle;
-@property (copy, nonatomic) NSString *stepDescription;
-@property (readonly, nonatomic) NSView *stepView;
-@property (assign, nonatomic) GSAssistantWindow *assistantWindow;
+/* What the pages chose, and what the computer was like when they opened. */
+@interface SASettings : NSObject
+@property (copy, nonatomic) NSString *accountName;
+@property (copy, nonatomic) NSString *accountDisplayName;
+@property (assign, nonatomic) BOOL accountHasNoPassword;
+@property (assign, nonatomic) BOOL remoteLoginRunning;
+
+@property (copy, nonatomic) NSArray *languages;      /* nil: unchanged */
+@property (copy, nonatomic) NSString *languageTitle;
+@property (copy, nonatomic) NSString *keyboardLayout;   /* nil: unchanged */
+@property (copy, nonatomic) NSString *keyboardVariant;
+@property (copy, nonatomic) NSString *password;         /* nil: skipped */
+@property (assign, nonatomic) BOOL turnOffRemoteLogin;
+
+@property (copy, nonatomic) NSSet *doneSteps;
+@property (copy, nonatomic) NSString *failure;
+
+/* The request for the root run, or nil when none of it needs root. */
+- (NSDictionary *)rootRequest;
 @end
 
-/* Language of the new account and keyboard layout of the computer.  The
- * layout is put on the X server as soon as it is picked, so the account
- * page is typed with it; both are saved once the account exists. */
-@interface SALanguageKeyboardStep : NSObject <GSAssistantStepProtocol, NSTextFieldDelegate>
-{
-    NSView *_stepView;
-    NSPopUpButton *_languagePopUp;
-    NSPopUpButton *_keyboardPopUp;
-    NSTextField *_statusLabel;
-    KeyboardManager *_keyboard;
-    GSAccountCreationStep *_creationStep;
-    GSAssistantWindow *_assistantWindow;
-}
-@property (copy, nonatomic) NSString *stepTitle;
-@property (copy, nonatomic) NSString *stepDescription;
-@property (readonly, nonatomic) NSView *stepView;
-@property (assign, nonatomic) GSAssistantWindow *assistantWindow;
-- (instancetype)initWithAccountCreationStep:(GSAccountCreationStep *)creationStep;
+@interface SAPage : NSObject
+@property (weak, nonatomic) SAWindowController *controller;
+@property (strong, nonatomic) SASettings *settings;
+@property (copy, nonatomic) NSString *title;
+@property (strong, nonatomic) NSImage *picture;
+/* The body, made to fit the frame the window gives it. */
+- (NSView *)viewWithFrame:(NSRect)frame;
+/* NO when the page has nothing to ask on this computer. */
+- (BOOL)isNeeded;
+/* The page fills the whole window above the buttons, without title and
+ * picture. */
+- (BOOL)fillsWindow;
+- (BOOL)canContinue;
+- (BOOL)canGoBack;
+- (NSString *)continueTitle;
+- (void)pageDidAppear;
+/* Asked when Continue is clicked; NO keeps the page. */
+- (BOOL)pageShouldContinue;
 @end
 
-@interface SAUserAccountStep : NSObject <GSAssistantStepProtocol, GSAccountDetails, NSTextFieldDelegate>
-{
-    NSView *_stepView;
-    NSTextField *_usernameField;
-    NSTextField *_fullNameField;
-    NSSecureTextField *_passwordField;
-    NSSecureTextField *_confirmPasswordField;
-    NSTextField *_statusLabel;
-    GSAssistantWindow *_assistantWindow;
-}
-@property (copy, nonatomic) NSString *stepTitle;
-@property (copy, nonatomic) NSString *stepDescription;
-@property (readonly, nonatomic) NSView *stepView;
-@property (assign, nonatomic) GSAssistantWindow *assistantWindow;
-- (NSString *)username;
-- (NSString *)fullName;
-- (NSString *)password;
+@interface SAWelcomePage : SAPage
 @end
 
+@interface SALanguagePage : SAPage <NSTextFieldDelegate>
+@end
+
+@interface SAPasswordPage : SAPage <NSTextFieldDelegate>
+@end
+
+@interface SARemoteLoginPage : SAPage
+@end
+
+@interface SAApplyPage : SAPage
+@end
+
+@interface SAThankYouPage : SAPage
+@end
+
+@interface SAWindowController : NSObject <NSWindowDelegate>
+@property (readonly, nonatomic) NSWindow *window;
+- (instancetype)initWithPages:(NSArray *)pages settings:(SASettings *)settings;
+- (void)show;
+- (void)goForward;
+- (void)updateButtons;
+/* Asks before leaving a page that has not finished; YES to quit. */
+- (BOOL)confirmQuit;
+/* Called when the assistant ends, by the last page or by quitting. */
+@property (copy, nonatomic) void (^finished)(void);
+@end

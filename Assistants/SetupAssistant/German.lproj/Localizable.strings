@@ -6,30 +6,49 @@
  * German texts of the Setup Assistant.
  */
 
-/* SetupAssistant.m */
-"Cancel Setup?" = "Einrichtung abbrechen?";
-"No account has been created yet." = "Es wurde noch kein Benutzer-Account erstellt.";
-"Cancel Setup" = "Einrichtung abbrechen";
-"Continue Setup" = "Einrichtung fortsetzen";
-"Setup Assistant" = "Einrichtungsassistent";
-"Your account is ready. Log out, then log in with your account name and password." = "Ihr Benutzer-Account ist bereit. Melden Sie sich ab und anschließend mit Ihrem Account-Namen und Kennwort wieder an.";
-"Setup is finished." = "Die Einrichtung ist abgeschlossen.";
-
-/* SetupAssistantSteps.m */
+"Continue" = "Fortfahren";
 "Welcome" = "Willkommen";
-"This assistant sets the language and the keyboard layout and creates the first account on this computer. You will use the account to log in and to administer the computer." = "Dieser Assistent legt die Sprache und die Tastaturbelegung fest und erstellt den ersten Benutzer-Account auf diesem Computer. Mit diesem Account melden Sie sich an und verwalten den Computer.";
-"Click Continue to begin." = "Klicken Sie auf „Fortfahren“, um zu beginnen.";
-"Language and Keyboard" = "Sprache und Tastatur";
-"Choose the language of your account and the keyboard layout of this computer." = "Wählen Sie die Sprache Ihres Benutzer-Accounts und die Tastaturbelegung dieses Computers.";
+"Click Continue to set up your computer." = "Klicken Sie auf „Fortfahren“, um Ihren Computer einzurichten.";
+"Choose Your Language and Keyboard" = "Sprache und Tastatur auswählen";
+"Choose the language you want to use, then the layout of your keyboard. Type in the box to try the keyboard." = "Wählen Sie die Sprache, die Sie verwenden möchten, und dann die Belegung Ihrer Tastatur. Tippen Sie in das Feld, um die Tastatur auszuprobieren.";
 "Language:" = "Sprache:";
 "Keyboard:" = "Tastatur:";
 "Try It:" = "Ausprobieren:";
 "This layout could not be loaded." = "Diese Tastaturbelegung konnte nicht geladen werden.";
-"User Account" = "Benutzer-Account";
-"Enter your name, an account name and a password." = "Geben Sie Ihren Namen, einen Account-Namen und ein Kennwort ein.";
-"Full Name:" = "Vollständiger Name:";
-"Account Name:" = "Account-Name:";
+"Protect Your Computer" = "Ihren Computer schützen";
+"Your account, “%@”, has no password. Anyone who can use this computer can change anything on it." = "Ihr Benutzerkonto „%@“ hat kein Kennwort. Jeder, der diesen Computer benutzen kann, kann alles daran ändern.";
+"Choose a password to protect it. You type it when the computer starts up and when you make changes that affect everyone who uses it." = "Wählen Sie ein Kennwort, um ihn zu schützen. Sie geben es ein, wenn der Computer startet und wenn Sie Änderungen vornehmen, die alle Benutzer betreffen.";
 "Password:" = "Kennwort:";
 "Verify:" = "Bestätigen:";
-"Use only lowercase letters, digits and underscores for the account name, starting with a letter." = "Verwenden Sie für den Account-Namen nur Kleinbuchstaben, Ziffern und Unterstriche. Das erste Zeichen muss ein Buchstabe sein.";
+"If you do not want a password now, leave both fields empty and click Skip." = "Wenn Sie jetzt kein Kennwort möchten, lassen Sie beide Felder leer und klicken Sie auf „Überspringen“.";
 "The passwords do not match." = "Die Kennwörter stimmen nicht überein.";
+"The password cannot contain a line break." = "Das Kennwort darf keinen Zeilenumbruch enthalten.";
+"Skip" = "Überspringen";
+"Remote Login" = "Entfernte Anmeldung";
+"Anyone on your network can log in to this computer with SSH and use it as you do, without a password." = "Jeder in Ihrem Netzwerk kann sich ohne Kennwort mit SSH an diesem Computer anmelden und ihn so benutzen wie Sie.";
+"Anyone on your network who knows your password can log in to this computer with SSH and use it as you do." = "Jeder in Ihrem Netzwerk, der Ihr Kennwort kennt, kann sich mit SSH an diesem Computer anmelden und ihn so benutzen wie Sie.";
+"Remote Login is turned on." = "Die entfernte Anmeldung ist eingeschaltet.";
+"Unless you need to reach this computer from another one, turn Remote Login off." = "Schalten Sie die entfernte Anmeldung aus, wenn Sie diesen Computer nicht von einem anderen aus erreichen müssen.";
+"Turn off Remote Login (recommended)" = "Entfernte Anmeldung ausschalten (empfohlen)";
+"Leave Remote Login on" = "Entfernte Anmeldung eingeschaltet lassen";
+"You can change this later in Sharing preferences." = "Sie können dies später in den Freigabe-Einstellungen ändern.";
+"Setting Up Your Computer" = "Ihr Computer wird eingerichtet";
+"Your settings are being saved. You may be asked for your password to allow the changes." = "Ihre Einstellungen werden gesichert. Möglicherweise werden Sie nach Ihrem Kennwort gefragt, um die Änderungen zu erlauben.";
+"Try Again" = "Erneut versuchen";
+"Your settings could not be saved, because the administrator password was not given." = "Ihre Einstellungen konnten nicht gesichert werden, weil das Administratorkennwort nicht eingegeben wurde.";
+"Some of your settings could not be saved." = "Einige Ihrer Einstellungen konnten nicht gesichert werden.";
+"Click Try Again, or Go Back to change your choices." = "Klicken Sie auf „Erneut versuchen“ oder auf „Zurück“, um Ihre Auswahl zu ändern.";
+"Thank You" = "Vielen Dank";
+"Go" = "Los";
+"Your account has a password now. You type it when the computer starts up." = "Ihr Benutzerkonto hat jetzt ein Kennwort. Sie geben es ein, wenn der Computer startet.";
+"Your account still has no password." = "Ihr Benutzerkonto hat weiterhin kein Kennwort.";
+"Remote Login is off." = "Die entfernte Anmeldung ist ausgeschaltet.";
+"Remote Login is on." = "Die entfernte Anmeldung ist eingeschaltet.";
+"Log out and log in again to see your applications in %@." = "Melden Sie sich ab und wieder an, um Ihre Programme auf %@ zu sehen.";
+"Your computer is ready to use." = "Ihr Computer ist bereit.";
+"Setup Assistant" = "Einrichtungsassistent";
+"Go Back" = "Zurück";
+"Are you sure you want to quit Setup Assistant?" = "Möchten Sie den Einrichtungsassistenten wirklich beenden?";
+"Setup Assistant does not open again by itself. You can open it later from the Utilities folder, and turn off Remote Login in Sharing preferences." = "Der Einrichtungsassistent öffnet sich nicht noch einmal von selbst. Sie können ihn später aus dem Ordner „Dienstprogramme“ öffnen und die entfernte Anmeldung in den Freigabe-Einstellungen ausschalten.";
+"Quit" = "Beenden";
+"Cancel" = "Abbrechen";

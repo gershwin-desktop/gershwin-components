@@ -1,0 +1,17 @@
+#
+# Settings for Setup Assistant's unit tests.  gnustep-tests regenerates
+# GNUmakefile on every run, so everything a tool needs beyond its own t_*.m
+# lives here.  Run them with "gnustep-tests --sequential ." (headless).
+#
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+ADDITIONAL_INCLUDE_DIRS += -I../..
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
+
+# Who is greeted at login, the password fields, and what the root run
+# does: Foundation only.
+t_SAWelcomeRules_OBJC_FILES += ../../SAWelcomeRules.m
+
+# The assistant's sources are written for ARC; Testing.h is not, so only
+# they are compiled with it.
+../../SAWelcomeRules.m_FILE_FLAGS += -fobjc-arc

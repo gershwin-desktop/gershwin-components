@@ -1,0 +1,85 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/* What the first-run assistant decides, kept free of AppKit so the tests
+ * can ask it without a display.
+ *
+ * Every system and Live ISO starts with one account, admin, that has no
+ * password (noPassword in the Directory Services Users.plist) and logs in
+ * by itself, and many of them run sshd from the first boot. The assistant
+ * greets that account once, offers to give it a password and to turn
+ * Remote Login off. */
+
+#import <Foundation/Foundation.h>
+
+extern NSString *const SALocalUsersPath;
+extern NSString *const SADirectoryTool;
+extern NSString *const SASharingHelper;
+
+/* Given to the program by gershwin-session when it starts it at login;
+ * without it the assistant opens whenever it is opened by hand. */
+extern NSString *const SAStartedAtLoginArgument;
+/* The program runs again as root with this argument and the request on
+ * its standard input; see SARootSteps. */
+extern NSString *const SAApplyArgument;
+
+/* Keys of the request the assistant hands to its root run. */
+extern NSString *const SARequestPassword;
+extern NSString *const SARequestTurnOffRemoteLogin;
+extern NSString *const SARequestKeyboardLayout;
+extern NSString *const SARequestKeyboardVariant;
+
+/* Written once the assistant has been seen, so the session does not start
+ * it again; ~/Library/Preferences/.SetupAssistantDone. gershwin-session
+ * checks the same path without Foundation (SessionWelcome.c). */
+NSString *SAWelcomeMarkerPath(NSString *home);
+
+/* The account's record in the Users.plist dictionary (name -> record), or
+ * nil when Directory Services does not hold the account. */
+NSDictionary *SAAccountRecord(NSDictionary *users, NSString *name);
+/* YES when the record says the account needs no password. */
+BOOL SAAccountHasNoPassword(NSDictionary *users, NSString *name);
+/* The name to call the account by on the pages: its full name, else the
+ * account name. */
+NSString *SAAccountDisplayName(NSDictionary *users, NSString *name);
+
+/* Whether the session's start of the assistant shows it: only an account
+ * without a password, which is the state of a new system, and only once. */
+BOOL SAWelcomeNeededAtLogin(NSDictionary *users, NSString *name, BOOL markerExists);
+
+typedef NS_ENUM(NSInteger, SAPasswordState) {
+    SAPasswordSkipped,      /* both fields empty: the step is skipped */
+    SAPasswordIncomplete,   /* typed once, not yet verified */
+    SAPasswordMismatch,     /* the two differ */
+    SAPasswordUnusable,     /* has a line break, which dscli would cut off */
+    SAPasswordReady
+};
+SAPasswordState SAPasswordStateFor(NSString *password, NSString *verify);
+
+/* YES for an X keyboard layout or variant name as setxkbmap knows them;
+ * the root run takes nothing else from the request. */
+BOOL SAIsKeyboardName(NSString *name);
+
+/* The steps the root run carries out for the request on behalf of user,
+ * in order: the keyboard layout first, Remote Login next, and the password
+ * last, so that the password sudo was asked for stays valid until the
+ * other steps are done. Each step is a dictionary: "name" (keyboard,
+ * remote-login, password), and for a command "command" (arguments) and
+ * "input" (standard input), or for the keyboard "layout" and "variant".
+ * Returns nil when the request holds anything it should not. */
+NSArray *SARootSteps(NSDictionary *request, NSString *user);
+
+/* The root run's report on its standard output: "begin" first, then
+ * "done NAME" for each step that worked and a line saying why for each
+ * that did not. */
+extern NSString *const SARootBeginLine;
+/* The names of the steps the root run reported as done. */
+NSSet *SADoneSteps(NSString *output);
+/* NO when the root run never started, which is what a password refused
+ * or not given to sudo looks like. */
+BOOL SARootRunStarted(NSString *output);
+/* The reasons the root run gave for the steps that did not work. */
+NSArray *SARootProblems(NSString *output);

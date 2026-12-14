@@ -8,103 +8,237 @@
 #import <AppKit/AppKit.h>
 #import <GSAssistantFramework.h>
 #import <KeyboardManager.h>
+#import "SAWelcomeRules.h"
 #import "SetupAssistantSteps.h"
+#include <pwd.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+#pragma mark - The root run
+
+/* The account sudo was run for: the one whose password is set. It comes
+ * from sudo itself, never from the request, so the root run cannot be
+ * made to change another account. */
+static NSString *SAInvokingUser(void)
+{
+    const char *sudoUid = getenv("SUDO_UID");
+    uid_t uid = getuid();
+    if (sudoUid != NULL && *sudoUid != '\0') {
+        char *end = NULL;
+        long value = strtol(sudoUid, &end, 10);
+        if (end == NULL || *end != '\0' || value < 0) {
+            return nil;
+        }
+        uid = (uid_t)value;
+    }
+    struct passwd *pw = getpwuid(uid);
+    return pw ? [NSString stringWithUTF8String:pw->pw_name] : nil;
+}
+
+/* nil on success, else what the command said. */
+static NSString *SARunCommand(NSArray *command, NSString *input)
+{
+    NSTask *task = [[NSTask alloc] init];
+    [task setLaunchPath:[command objectAtIndex:0]];
+    [task setArguments:[command subarrayWithRange:NSMakeRange(1, [command count] - 1)]];
+    NSPipe *inPipe = [NSPipe pipe];
+    NSPipe *outPipe = [NSPipe pipe];
+    [task setStandardInput:inPipe];
+    [task setStandardOutput:outPipe];
+    [task setStandardError:outPipe];
+    @try {
+        [task launch];
+    } @catch (NSException *exception) {
+        return [exception reason];
+    }
+    if (input != nil) {
+        [[inPipe fileHandleForWriting] writeData:[[input stringByAppendingString:@"\n"]
+                                                     dataUsingEncoding:NSUTF8StringEncoding]];
+    }
+    [[inPipe fileHandleForWriting] closeFile];
+    NSData *data = [[outPipe fileHandleForReading] readDataToEndOfFile];
+    [task waitUntilExit];
+    if ([task terminationStatus] == 0) {
+        return nil;
+    }
+    NSString *message = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    message = [message stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    return [message length] > 0 ? message
+                                : [NSString stringWithFormat:@"%@ failed.", [[command objectAtIndex:0] lastPathComponent]];
+}
+
+/* Carries out the request on standard input. Prints "done NAME" for each
+ * step that worked and the reason for each that did not, and goes on with
+ * the others, so one failure does not undo what the user chose elsewhere. */
+static int SAApplyMain(void)
+{
+    @autoreleasepool {
+        if (geteuid() != 0) {
+            fprintf(stderr, "Setup Assistant must save these settings as root.\n");
+            return 2;
+        }
+        NSData *data = [[NSFileHandle fileHandleWithStandardInput] readDataToEndOfFile];
+        id request = [NSPropertyListSerialization propertyListWithData:data
+                                                               options:NSPropertyListImmutable
+                                                                format:NULL
+                                                                 error:NULL];
+        NSString *user = SAInvokingUser();
+        NSArray *steps = SARootSteps(request, user);
+        if (steps == nil) {
+            fprintf(stderr, "Setup Assistant received settings it does not understand.\n");
+            return 2;
+        }
+        printf("%s\n", [SARootBeginLine UTF8String]);
+        fflush(stdout);
+        int status = 0;
+        for (NSDictionary *step in steps) {
+            NSString *name = [step objectForKey:@"name"];
+            NSString *error = nil;
+            if ([name isEqualToString:@"keyboard"]) {
+                KeyboardManager *keyboard = [[KeyboardManager alloc] init];
+                [keyboard chooseLayout:[step objectForKey:@"layout"] variant:[step objectForKey:@"variant"]];
+                if (![keyboard persistConfiguration]) {
+                    error = [keyboard lastError] ? [keyboard lastError] : @"The keyboard layout could not be saved.";
+                }
+            } else {
+                error = SARunCommand([step objectForKey:@"command"], [step objectForKey:@"input"]);
+            }
+            if (error == nil) {
+                printf("done %s\n", [name UTF8String]);
+            } else {
+                printf("%s\n", [error UTF8String]);
+                status = 1;
+            }
+            fflush(stdout);
+        }
+        return status;
+    }
+}
+
+#pragma mark - The window
 
 @interface SetupAssistantAppDelegate : NSObject <NSApplicationDelegate>
+@property (strong, nonatomic) SAWindowController *controller;
+@property (copy, nonatomic) NSString *markerPath;
 @end
 
 @implementation SetupAssistantAppDelegate
-- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {
-    return YES;
+
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender
+{
+    return NO;
 }
-@end
 
-@interface SetupAssistantDelegate : NSObject <GSAssistantWindowDelegate>
-@end
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
+{
+    return [self.controller confirmQuit] ? NSTerminateNow : NSTerminateCancel;
+}
 
-@implementation SetupAssistantDelegate
+/* Seen once is enough: the session does not start it again, whether the
+ * user went through to the end or quit. */
+- (void)rememberSeen
+{
+    NSString *directory = [self.markerPath stringByDeletingLastPathComponent];
+    [[NSFileManager defaultManager] createDirectoryAtPath:directory
+                              withIntermediateDirectories:YES
+                                               attributes:nil
+                                                    error:NULL];
+    [[NSData data] writeToFile:self.markerPath atomically:YES];
+}
 
-- (void)assistantWindowDidFinish:(GSAssistantWindow *)window {
-    NSDebugLLog(@"gwcomp", @"SetupAssistant: did finish");
+- (void)assistantFinished
+{
+    [self rememberSeen];
+    /* The controller asked already, or there is nothing left to ask, so
+     * applicationShouldTerminate: lets it go. */
     [NSApp terminate:nil];
 }
 
-- (BOOL)assistantWindow:(GSAssistantWindow *)window shouldCancelWithConfirmation:(BOOL)showConfirmation {
-    if (showConfirmation) {
-        NSAlert *alert = [[NSAlert alloc] init];
-        alert.messageText = NSLocalizedString(@"Cancel Setup?", @"");
-        alert.informativeText = NSLocalizedString(@"No account has been created yet.", @"");
-        [alert addButtonWithTitle:NSLocalizedString(@"Cancel Setup", @"")];
-        [alert addButtonWithTitle:NSLocalizedString(@"Continue Setup", @"")];
-        alert.alertStyle = NSWarningAlertStyle;
+@end
 
-        NSModalResponse response = [alert runModal];
-        return response == NSAlertFirstButtonReturn;
+/* sshd as the Sharing pane sees it; without the helper nothing is said
+ * about Remote Login. */
+static BOOL SARemoteLoginRunning(void)
+{
+    if (![[NSFileManager defaultManager] isExecutableFileAtPath:SASharingHelper]) {
+        return NO;
     }
-    return YES;
+    NSTask *task = [[NSTask alloc] init];
+    NSPipe *output = [NSPipe pipe];
+    [task setLaunchPath:SASharingHelper];
+    [task setArguments:@[@"ssh-status"]];
+    [task setStandardOutput:output];
+    [task setStandardError:[NSFileHandle fileHandleWithNullDevice]];
+    @try {
+        [task launch];
+    } @catch (NSException *exception) {
+        return NO;
+    }
+    NSData *data = [[output fileHandleForReading] readDataToEndOfFile];
+    [task waitUntilExit];
+    NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    return [[text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]
+               isEqualToString:@"running"];
 }
 
-@end
-
-@interface SetupAssistant : NSObject
-+ (void)showSetupAssistant;
-@end
-
-@implementation SetupAssistant
-
-+ (void)showSetupAssistant {
-    SetupAssistantDelegate *delegate = [[SetupAssistantDelegate alloc] init];
-
-    GSAssistantBuilder *builder = [GSAssistantBuilder builder];
-    [builder withTitle:NSLocalizedString(@"Setup Assistant", @"")];
-    [builder withIcon:[NSImage imageNamed:@"NSApplicationIcon"]];
-
-    SAWelcomeStep *welcomeStep = [[SAWelcomeStep alloc] init];
-    [builder addStep:welcomeStep];
-    [welcomeStep release];
-
-    SAUserAccountStep *userAccountStep = [[[SAUserAccountStep alloc] init] autorelease];
-    /* Created with the framework's Directory Services step, shared with
-     * the System Setup Assistant; it also saves language and keyboard. */
-    GSAccountCreationStep *creationStep = [[[GSAccountCreationStep alloc] initWithAccountDetails:userAccountStep] autorelease];
-
-    [builder addStep:[[[SALanguageKeyboardStep alloc] initWithAccountCreationStep:creationStep] autorelease]];
-    [builder addStep:userAccountStep];
-    [builder addStep:creationStep];
-
-    GSCompletionStep *doneStep = [[[GSCompletionStep alloc]
-        initWithCompletionMessage:NSLocalizedString(@"Your account is ready. Log out, then log in with your account name and password.", @"")
-                          success:YES] autorelease];
-    /* The message is shown under the check mark; the description above it
-     * would only repeat it. */
-    doneStep.stepDescription = NSLocalizedString(@"Setup is finished.", @"");
-    [builder addStep:doneStep];
-
-    GSAssistantWindow *assistant = [builder build];
-    assistant.delegate = delegate;
-    [assistant showWindow:nil];
-    [assistant.window makeKeyAndOrderFront:nil];
-}
-
-@end
-
-int main(int argc, const char * argv[]) {
-    /* The chosen keyboard layout is saved by running this program again
-     * as root; that run saves it and ends without a window. */
-    int status = KeyboardManagerSaveLayoutMain(argc, argv);
-    if (status >= 0) {
-        return status;
+int main(int argc, const char *argv[])
+{
+    if (argc == 2 && strcmp(argv[1], [SAApplyArgument UTF8String]) == 0) {
+        return SAApplyMain();
     }
     @autoreleasepool {
+        NSDictionary *users = [NSDictionary dictionaryWithContentsOfFile:SALocalUsersPath];
+        NSString *user = NSUserName();
+        const char *home = getenv("HOME");
+        NSString *marker = SAWelcomeMarkerPath(home ? [NSString stringWithUTF8String:home] : NSHomeDirectory());
+        BOOL atLogin = [[NSUserDefaults standardUserDefaults] boolForKey:
+                           [SAStartedAtLoginArgument substringFromIndex:1]];
+        if (atLogin) {
+            BOOL seen = [[NSFileManager defaultManager] fileExistsAtPath:marker];
+            if (!SAWelcomeNeededAtLogin(users, user, seen)) {
+                /* Nothing to greet: an account that was set up already
+                 * is not asked at every login. */
+                if (!seen) {
+                    [[NSFileManager defaultManager] createDirectoryAtPath:[marker stringByDeletingLastPathComponent]
+                                              withIntermediateDirectories:YES
+                                                               attributes:nil
+                                                                    error:NULL];
+                    [[NSData data] writeToFile:marker atomically:YES];
+                }
+                return 0;
+            }
+        }
+
         [NSApplication sharedApplication];
+        /* The assistants' menu bar: Quit, Hide and the editing commands
+         * the password fields need. */
+        [GSAssistantWindow setupMainMenu];
+        SetupAssistantAppDelegate *delegate = [[SetupAssistantAppDelegate alloc] init];
+        delegate.markerPath = marker;
+        [NSApp setDelegate:delegate];
 
-        SetupAssistantAppDelegate *appDelegate = [[SetupAssistantAppDelegate alloc] init];
-        [NSApp setDelegate:appDelegate];
+        SASettings *settings = [[SASettings alloc] init];
+        settings.accountName = user;
+        settings.accountDisplayName = SAAccountDisplayName(users, user);
+        settings.accountHasNoPassword = SAAccountHasNoPassword(users, user)
+            && [[NSFileManager defaultManager] isExecutableFileAtPath:SADirectoryTool];
+        settings.remoteLoginRunning = SARemoteLoginRunning();
 
-        [SetupAssistant showSetupAssistant];
+        NSArray *pages = @[[[SAWelcomePage alloc] init],
+                           [[SALanguagePage alloc] init],
+                           [[SAPasswordPage alloc] init],
+                           [[SARemoteLoginPage alloc] init],
+                           [[SAApplyPage alloc] init],
+                           [[SAThankYouPage alloc] init]];
+        SAWindowController *controller = [[SAWindowController alloc] initWithPages:pages settings:settings];
+        delegate.controller = controller;
+        __weak SetupAssistantAppDelegate *weakDelegate = delegate;
+        controller.finished = ^{
+            [weakDelegate assistantFinished];
+        };
+        [controller show];
         [NSApp run];
-
-        [appDelegate release];
     }
     return 0;
 }
