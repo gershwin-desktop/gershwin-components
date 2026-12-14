@@ -22,6 +22,16 @@
  * not fit into size. */
 int GSSessionWelcomeMarker(const char *home, char *buf, size_t size);
 
+typedef enum {
+  GSSessionWelcomeNotWanted,  /* seen already, or no home folder */
+  GSSessionWelcomeMissing,    /* not seen, but the program is not installed */
+  GSSessionWelcomeStart       /* not seen, and installed */
+} GSSessionWelcomeState;
+
+/* Whether the session starts the program for this account.  A system
+ * without Setup Assistant is no error: the session goes on without it. */
+GSSessionWelcomeState GSSessionWelcomeCheck(const char *home, const char *program);
+
 /* 1 when the program is installed and the account has no marker yet. */
 int GSSessionWelcomeWanted(const char *home, const char *program);
 

@@ -58,6 +58,8 @@ int main(void)
   START_SET("when the session starts it")
     PASS(!GSSessionWelcomeWanted([home fileSystemRepresentation], [program fileSystemRepresentation]),
       "not when Setup Assistant is not installed");
+    PASS(GSSessionWelcomeCheck([home fileSystemRepresentation], [program fileSystemRepresentation])
+      == GSSessionWelcomeMissing, "which the session logs, at the first login only");
     writeFile(program, @"#!/bin/sh\necho \"$@\" > \"$(dirname \"$0\")/arguments\"\n", 0644);
     PASS(!GSSessionWelcomeWanted([home fileSystemRepresentation], [program fileSystemRepresentation]),
       "not when the program cannot be run");
@@ -70,6 +72,8 @@ int main(void)
     writeFile([home stringByAppendingPathComponent:@"Library/Preferences/.SetupAssistantDone"], @"", 0644);
     PASS(!GSSessionWelcomeWanted([home fileSystemRepresentation], [program fileSystemRepresentation]),
       "not once the account has seen it");
+    PASS(GSSessionWelcomeCheck([home fileSystemRepresentation], "/nonexistent/SetupAssistant")
+      == GSSessionWelcomeNotWanted, "nor logged then, when it is gone");
   END_SET("when the session starts it")
 
   START_SET("it is started detached")

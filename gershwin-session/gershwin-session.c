@@ -198,10 +198,21 @@ static void startWelcome(const char *display)
 {
   pid_t pid;
 
-  if (display == NULL
-    || !GSSessionWelcomeWanted(getenv("HOME"), GS_SESSION_WELCOME_APP))
+  if (display == NULL)
     {
       return;
+    }
+  switch (GSSessionWelcomeCheck(getenv("HOME"), GS_SESSION_WELCOME_APP))
+    {
+      case GSSessionWelcomeNotWanted:
+        return;
+      case GSSessionWelcomeMissing:
+        /* Systems without it log in as usual. */
+        logLine("%s is not installed; the first-login welcome is skipped.",
+          GS_SESSION_WELCOME_APP);
+        return;
+      case GSSessionWelcomeStart:
+        break;
     }
   pid = GSSessionStartWelcome(GS_SESSION_WELCOME_APP);
   if (pid > 0)

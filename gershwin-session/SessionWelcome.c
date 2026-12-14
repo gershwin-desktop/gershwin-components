@@ -27,20 +27,26 @@ int GSSessionWelcomeMarker(const char *home, char *buf, size_t size)
   return (n < 0 || (size_t)n >= size) ? -1 : 0;
 }
 
-int GSSessionWelcomeWanted(const char *home, const char *program)
+GSSessionWelcomeState GSSessionWelcomeCheck(const char *home, const char *program)
 {
   char marker[4096];
   struct stat st;
 
+  if (GSSessionWelcomeMarker(home, marker, sizeof(marker)) != 0
+    || stat(marker, &st) == 0 || errno != ENOENT)
+    {
+      return GSSessionWelcomeNotWanted;
+    }
   if (program == NULL || access(program, X_OK) != 0)
     {
-      return 0;
+      return GSSessionWelcomeMissing;
     }
-  if (GSSessionWelcomeMarker(home, marker, sizeof(marker)) != 0)
-    {
-      return 0;
-    }
-  return stat(marker, &st) != 0 && errno == ENOENT;
+  return GSSessionWelcomeStart;
+}
+
+int GSSessionWelcomeWanted(const char *home, const char *program)
+{
+  return GSSessionWelcomeCheck(home, program) == GSSessionWelcomeStart;
 }
 
 pid_t GSSessionStartWelcome(const char *program)
