@@ -161,9 +161,11 @@ mkdir -p "$logs" "$work/home"
 HOME=$work/home
 export HOME
 
-# Without the desktop's own fonts (a bare build machine) GNUstep would
-# take whatever fontconfig offers first, which can be a math font whose
-# lines are too tall for any toolbar; DejaVu Sans is a plain stand-in.
+# The tests measure text, so they draw it in one font everywhere.  Whether
+# GNUstep finds the desktop's own font (Inter) depends on the install, and
+# without it GNUstep takes whatever fontconfig offers first, which can be a
+# math font whose lines are too tall for any toolbar; DejaVu Sans is plain
+# and on every CI system.
 # CI shells may lack the GNUstep tools directory in PATH, so look there too.
 defaults_tool=$(command -v defaults 2>/dev/null)
 if [ -z "$defaults_tool" ]; then
@@ -179,8 +181,7 @@ fi
 # for the font file itself.
 dejavu=$(find /usr/share/fonts /usr/local/share/fonts /usr/X11R6/lib/X11/fonts \
   -name DejaVuSans.ttf 2>/dev/null | head -n 1)
-if [ -n "$defaults_tool" ] && [ -n "$dejavu" ] \
-   && ! ls -d "${GNUSTEP_SYSTEM_LIBRARY:-/System/Library}"/Fonts/Inter* >/dev/null 2>&1; then
+if [ -n "$defaults_tool" ] && [ -n "$dejavu" ]; then
   "$defaults_tool" write NSGlobalDomain NSFont DejaVuSans
   "$defaults_tool" write NSGlobalDomain NSBoldFont DejaVuSans-Bold
   "$defaults_tool" write NSGlobalDomain NSUserFixedPitchFont DejaVuSansMono
