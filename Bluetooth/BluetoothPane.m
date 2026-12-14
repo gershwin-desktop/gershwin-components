@@ -6,8 +6,6 @@
 
 #import "BluetoothPane.h"
 #import "BluetoothController.h"
-#import "BlueZBackend.h"
-#import "NextBSDBluetoothBackend.h"
 
 @implementation BluetoothPane
 
@@ -24,16 +22,10 @@
    no audio profile a user session can turn on.  A pane that pairs some
    old keyboards through sudo and fails for everything else would do more
    harm than good, so the pane stays hidden there. */
+/* Always selectable: the pane itself says what is missing and offers to
+   install the tools, which a grayed-out icon in System Preferences cannot. */
 + (BOOL)isCompatible {
-#ifdef __linux__
   return YES;
-#else
-  return [NextBSDBluetoothBackend isSupportedSystem] || [BlueZBackend isInstalled];
-#endif
-}
-
-+ (NSString *)compatibilityReason {
-  return @"Neither bluetoothctl (BlueZ) nor NextBSD's bluetooth command was found";
 }
 
 - (id)initWithBundle:(NSBundle *)bundle

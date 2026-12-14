@@ -34,6 +34,8 @@ static const CGFloat BTDetailKeyWidth = 70;
 static const CGFloat BTDetailRowHeight = 18;
 static const CGFloat BTStatusHeight = 18;
 static const CGFloat BTListButtonWidth = 80;
+/* The height an NSBox title takes from the box. */
+static const CGFloat BTBoxTitleInset = 14;
 
 /* The pane view. GNUstep makes a pane's view a few points wider than the
    window, which would push the right-hand details closer to the edge than
@@ -129,6 +131,16 @@ static const CGFloat BTListButtonWidth = 80;
 
 #pragma mark - UI
 
+- (NSBox *)groupBoxWithTitle:(NSString *)title frame:(NSRect)frame
+{
+    NSBox *box = [[[NSBox alloc] initWithFrame:frame] autorelease];
+    [box setTitle:title];
+    [box setBoxType:NSBoxPrimary];
+    [box setTitlePosition:NSAtTop];
+    [box setBorderType:NSBezelBorder];
+    return box;
+}
+
 - (NSView *)createMainView
 {
     if (mainView) {
@@ -176,51 +188,37 @@ static const CGFloat BTListButtonWidth = 80;
     [installButton setAutoresizingMask:NSViewMinXMargin | NSViewMaxXMargin | NSViewMinYMargin | NSViewMaxYMargin];
     [mainView addSubview:installButton];
 
-    /* Top-anchored: the switches, then a separator. */
-    const NSUInteger topMask = NSViewMinYMargin;
-    CGFloat y = BTPaneHeight - METRICS_CONTENT_TOP_MARGIN - checkH;
+    /* The two switches share one group box at the top. */
+    const CGFloat boxPad = METRICS_SPACE_16;
+    const CGFloat settingsH = BTBoxTitleInset + boxPad + checkH
+        + METRICS_RADIO_BUTTON_LINE_SPACING + boxPad;
+    CGFloat settingsY = BTPaneHeight - METRICS_CONTENT_TOP_MARGIN - settingsH;
+    NSBox *settingsBox = [self groupBoxWithTitle:@"Settings"
+                                           frame:NSMakeRect(side, settingsY, contentW, settingsH)];
+    [settingsBox setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
+    [controlsView addSubview:settingsBox];
 
-    powerCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(side, y, 60, checkH)];
+    CGFloat y = settingsH - BTBoxTitleInset - boxPad - checkH;
+    powerCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(boxPad, y, contentW - 2 * boxPad, checkH)];
     [powerCheckbox setButtonType:NSSwitchButton];
-    [powerCheckbox setTitle:@"On"];
-    [powerCheckbox setFont:[NSFont boldSystemFontOfSize:12]];
+    [powerCheckbox setTitle:@"Bluetooth On"];
+    [powerCheckbox setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [powerCheckbox setTarget:self];
     [powerCheckbox setAction:@selector(settingChanged:)];
-    [powerCheckbox setAutoresizingMask:topMask];
-    [controlsView addSubview:powerCheckbox];
-
-    NSTextField *pwrLbl = [[NSTextField alloc] initWithFrame:NSMakeRect(side + 60 + METRICS_SPACE_8, y, 200, checkH)];
-    [pwrLbl setBezeled:NO];
-    [pwrLbl setEditable:NO];
-    [pwrLbl setSelectable:NO];
-    [pwrLbl setDrawsBackground:NO];
-    [pwrLbl setStringValue:@"Bluetooth"];
-    [pwrLbl setFont:METRICS_FONT_SYSTEM_BOLD_13];
-    [pwrLbl setTextColor:[NSColor blackColor]];
-    [pwrLbl setAutoresizingMask:topMask];
-    [controlsView addSubview:pwrLbl];
-    [pwrLbl release];
+    [powerCheckbox setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
+    [settingsBox addSubview:powerCheckbox];
     y -= METRICS_RADIO_BUTTON_LINE_SPACING;
 
-    discoverableCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(side, y, 200, checkH)];
+    discoverableCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(boxPad, y, contentW - 2 * boxPad, checkH)];
     [discoverableCheckbox setButtonType:NSSwitchButton];
     [discoverableCheckbox setTitle:@"Discoverable"];
-    [discoverableCheckbox setFont:[NSFont systemFontOfSize:11]];
+    [discoverableCheckbox setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [discoverableCheckbox setTarget:self];
     [discoverableCheckbox setAction:@selector(settingChanged:)];
-    [discoverableCheckbox setAutoresizingMask:topMask];
-    [controlsView addSubview:discoverableCheckbox];
-    y -= METRICS_SPACE_12;
+    [discoverableCheckbox setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
+    [settingsBox addSubview:discoverableCheckbox];
 
-    NSBox *sep = [[NSBox alloc] initWithFrame:NSMakeRect(side, y, contentW, 1)];
-    [sep setBoxType:NSBoxSeparator];
-    [sep setAutoresizingMask:NSViewWidthSizable | topMask];
-    [controlsView addSubview:sep];
-    [sep release];
-    y -= METRICS_SPACE_12;
-    CGFloat listTop = y;
-
-    /* Bottom-anchored: the status line, and above it the list's buttons. */
+    /* Bottom-anchored: the status line. */
     statusLabel = [[NSTextField alloc] initWithFrame:
         NSMakeRect(side, METRICS_CONTENT_BOTTOM_MARGIN, contentW, BTStatusHeight)];
     [statusLabel setBezeled:NO];
@@ -232,22 +230,32 @@ static const CGFloat BTListButtonWidth = 80;
     [statusLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [controlsView addSubview:statusLabel];
 
-    CGFloat by = METRICS_CONTENT_BOTTOM_MARGIN + BTStatusHeight + METRICS_SPACE_8;
+    /* The devices box takes all the height the switches and the status
+       line leave, so a taller host shows more of the list. */
+    CGFloat devicesY = METRICS_CONTENT_BOTTOM_MARGIN + BTStatusHeight + METRICS_SPACE_8;
+    CGFloat devicesH = settingsY - METRICS_SPACE_12 - devicesY;
+    NSBox *devicesBox = [self groupBoxWithTitle:@"Devices"
+                                          frame:NSMakeRect(side, devicesY, contentW, devicesH)];
+    [devicesBox setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+    [controlsView addSubview:devicesBox];
+    const CGFloat innerH = devicesH - BTBoxTitleInset;
 
-    scanButton = [[NSButton alloc] initWithFrame:NSMakeRect(side, by, BTListButtonWidth, buttonH)];
+    /* Bottom-anchored inside the box: the list's buttons. */
+    CGFloat by = boxPad;
+    scanButton = [[NSButton alloc] initWithFrame:NSMakeRect(boxPad, by, BTListButtonWidth, buttonH)];
     [scanButton setTitle:@"Scan"];
     [scanButton setTarget:self];
     [scanButton setAction:@selector(startScan:)];
     [scanButton setAutoresizingMask:NSViewMaxYMargin];
-    [controlsView addSubview:scanButton];
+    [devicesBox addSubview:scanButton];
 
-    CGFloat spinnerX = side + BTListButtonWidth + METRICS_SPACE_8;
+    CGFloat spinnerX = boxPad + BTListButtonWidth + METRICS_SPACE_8;
     scanSpinner = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(spinnerX, by + 2, 16, 16)];
     [scanSpinner setStyle:NSProgressIndicatorSpinningStyle];
     [scanSpinner setDisplayedWhenStopped:NO];
     [scanSpinner setControlSize:NSSmallControlSize];
     [scanSpinner setAutoresizingMask:NSViewMaxYMargin];
-    [controlsView addSubview:scanSpinner];
+    [devicesBox addSubview:scanSpinner];
 
     removeButton = [[NSButton alloc] initWithFrame:
         NSMakeRect(spinnerX + 16 + METRICS_SPACE_8, by, BTListButtonWidth, buttonH)];
@@ -256,15 +264,15 @@ static const CGFloat BTListButtonWidth = 80;
     [removeButton setAction:@selector(removeDevice:)];
     [removeButton setEnabled:NO];
     [removeButton setAutoresizingMask:NSViewMaxYMargin];
-    [controlsView addSubview:removeButton];
+    [devicesBox addSubview:removeButton];
 
-    /* The device list takes all the room the details leave, in both
-       directions, so a taller or wider host shows more of it. */
+    /* The list grows in both directions; the details keep their width. */
+    CGFloat listTop = innerH - boxPad;
     CGFloat listBottom = by + buttonH + METRICS_SPACE_8;
-    CGFloat listW = contentW - BTDetailWidth - METRICS_SPACE_16;
+    CGFloat listW = contentW - 2 * boxPad - BTDetailWidth - METRICS_SPACE_16;
     CGFloat listH = listTop - listBottom;
 
-    devicesScrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(side, listBottom, listW, listH)];
+    devicesScrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(boxPad, listBottom, listW, listH)];
     [devicesScrollView setBorderType:NSBezelBorder];
     [devicesScrollView setHasVerticalScroller:YES];
     [devicesScrollView setAutohidesScrollers:YES];
@@ -288,11 +296,11 @@ static const CGFloat BTListButtonWidth = 80;
     [col release];
 
     [devicesScrollView setDocumentView:devicesTable];
-    [controlsView addSubview:devicesScrollView];
+    [devicesBox addSubview:devicesScrollView];
 
     /* The details, top-anchored at the right edge. */
     const NSUInteger detailMask = NSViewMinXMargin | NSViewMinYMargin;
-    CGFloat detailX = side + listW + METRICS_SPACE_16;
+    CGFloat detailX = boxPad + listW + METRICS_SPACE_16;
     CGFloat dy = listTop - checkH;
 
     deviceInfoLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(detailX, dy, BTDetailWidth, checkH)];
@@ -300,13 +308,12 @@ static const CGFloat BTListButtonWidth = 80;
     [deviceInfoLabel setEditable:NO];
     [deviceInfoLabel setSelectable:NO];
     [deviceInfoLabel setDrawsBackground:NO];
-    [deviceInfoLabel setFont:[NSFont boldSystemFontOfSize:12]];
+    [deviceInfoLabel setFont:METRICS_FONT_SYSTEM_BOLD_13];
     [deviceInfoLabel setStringValue:@"No device selected"];
     [deviceInfoLabel setAutoresizingMask:detailMask];
-    [controlsView addSubview:deviceInfoLabel];
+    [devicesBox addSubview:deviceInfoLabel];
     dy -= METRICS_SPACE_8 + BTDetailRowHeight;
 
-    /* Detail fields */
     NSArray *keys = [NSArray arrayWithObjects:@"Type:", @"Address:", @"Paired:", @"Connected:",
                      [[backend trustSettingName] stringByAppendingString:@":"], @"Battery:", nil];
     NSTextField **vals[] = {&detailType, &detailAddress, &detailPaired, &detailConnected, &detailTrusted,
@@ -322,11 +329,11 @@ static const CGFloat BTListButtonWidth = 80;
         [kl setSelectable:NO];
         [kl setDrawsBackground:NO];
         [kl setStringValue:[keys objectAtIndex:i]];
-        [kl setFont:[NSFont systemFontOfSize:10]];
+        [kl setFont:METRICS_FONT_SYSTEM_REGULAR_11];
         [kl setTextColor:[NSColor grayColor]];
         [kl setAlignment:NSRightTextAlignment];
         [kl setAutoresizingMask:detailMask];
-        [controlsView addSubview:kl];
+        [devicesBox addSubview:kl];
         [kl release];
 
         NSTextField *vl = [[NSTextField alloc] initWithFrame:
@@ -336,9 +343,9 @@ static const CGFloat BTListButtonWidth = 80;
         [vl setSelectable:NO];
         [vl setDrawsBackground:NO];
         [vl setStringValue:@"-"];
-        [vl setFont:[NSFont systemFontOfSize:10]];
+        [vl setFont:METRICS_FONT_SYSTEM_REGULAR_11];
         [vl setAutoresizingMask:detailMask];
-        [controlsView addSubview:vl];
+        [devicesBox addSubview:vl];
         *vals[i] = vl;
         dy -= BTDetailRowHeight;
     }
@@ -354,7 +361,7 @@ static const CGFloat BTListButtonWidth = 80;
     [pairButton setAction:@selector(pairDevice:)];
     [pairButton setEnabled:NO];
     [pairButton setAutoresizingMask:detailMask];
-    [controlsView addSubview:pairButton];
+    [devicesBox addSubview:pairButton];
 
     connectButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX, dy, BTDetailWidth, buttonH)];
     [connectButton setTitle:@"Connect"];
@@ -362,7 +369,7 @@ static const CGFloat BTListButtonWidth = 80;
     [connectButton setAction:@selector(connectDevice:)];
     [connectButton setEnabled:NO];
     [connectButton setAutoresizingMask:detailMask];
-    [controlsView addSubview:connectButton];
+    [devicesBox addSubview:connectButton];
 
     disconnectButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX, dy, BTDetailWidth, buttonH)];
     [disconnectButton setTitle:@"Disconnect"];
@@ -371,7 +378,7 @@ static const CGFloat BTListButtonWidth = 80;
     [disconnectButton setEnabled:NO];
     [disconnectButton setHidden:YES];
     [disconnectButton setAutoresizingMask:detailMask];
-    [controlsView addSubview:disconnectButton];
+    [devicesBox addSubview:disconnectButton];
     dy -= buttonH + METRICS_SPACE_8;
 
     trustButton = [[NSButton alloc] initWithFrame:NSMakeRect(detailX, dy, BTDetailWidth, buttonH)];
@@ -380,7 +387,7 @@ static const CGFloat BTListButtonWidth = 80;
     [trustButton setAction:@selector(trustDevice:)];
     [trustButton setEnabled:NO];
     [trustButton setAutoresizingMask:detailMask];
-    [controlsView addSubview:trustButton];
+    [devicesBox addSubview:trustButton];
 
     return mainView;
 }
