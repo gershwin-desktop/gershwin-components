@@ -235,6 +235,25 @@ static dispatch_once_t _sharedDisplayOnce;
     return ok;
 }
 
++ (NSArray<NSNumber *> *)windowsNoLongerExisting:(NSArray<NSNumber *> *)windowIds
+{
+    NSMutableArray<NSNumber *> *gone = [NSMutableArray array];
+    if ([windowIds count] == 0) return gone;
+
+    /* A fresh connection, as in isWindowValid:, but one for all of them. */
+    Display *display = XOpenDisplay(NULL);
+    if (!display) return gone;
+    for (NSNumber *windowId in windowIds) {
+        XWindowAttributes attrs;
+        if ([windowId unsignedLongValue] != 0
+            && XGetWindowAttributes(display, (Window)[windowId unsignedLongValue], &attrs) == 0) {
+            [gone addObject:windowId];
+        }
+    }
+    XCloseDisplay(display);
+    return gone;
+}
+
 + (BOOL)isWindowMapped:(unsigned long)windowId
 {
     if (windowId == 0) return NO;

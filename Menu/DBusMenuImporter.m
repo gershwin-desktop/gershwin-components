@@ -714,10 +714,34 @@
 
 - (void)cleanupStaleEntries:(NSTimer *)timer
 {
-    // In a real implementation, we would check if windows still exist
-    // and remove entries for windows that have been closed
-    NSDebugLog(@"DBusMenuImporter: Cleanup timer - %lu windows registered", 
-          (unsigned long)[self.registeredWindows count]);
+    /* A window that was closed without unregistering would keep its whole
+       menu here for as long as Menu runs. */
+    NSArray *known;
+    @synchronized(_windowRegistryLock) {
+        NSMutableSet *keys = [NSMutableSet setWithArray:[self.registeredWindows allKeys]];
+        [keys addObjectsFromArray:[self.menuCache allKeys]];
+        known = [keys allObjects];
+    }
+    NSArray *gone = [MenuUtils windowsNoLongerExisting:known];
+    if ([gone count] > 0) {
+        NSMutableSet *services = [NSMutableSet set];
+        @synchronized(_windowRegistryLock) {
+            for (NSNumber *windowKey in gone) {
+                NSString *service = [self.registeredWindows objectForKey:windowKey];
+                if (service) [services addObject:service];
+                [self.registeredWindows removeObjectForKey:windowKey];
+                [self.windowMenuPaths removeObjectForKey:windowKey];
+                [self.menuCache removeObjectForKey:windowKey];
+                [self.loadRetries removeObjectForKey:windowKey];
+            }
+            /* An application's other windows still use its submenus. */
+            [services minusSet:[NSSet setWithArray:[self.registeredWindows allValues]]];
+        }
+        for (NSString *service in services) {
+            [DBusSubmenuManager cleanupDelegatesForService:service];
+        }
+        NSDebugLog(@"DBusMenuImporter: Forgot %lu closed windows", (unsigned long)[gone count]);
+    }
 
     // Expire old failure cache entries (> 30s)
     NSMutableArray *expiredKeys = [NSMutableArray array];

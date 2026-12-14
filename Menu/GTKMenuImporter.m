@@ -918,11 +918,31 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
 
 - (void)cleanupStaleEntries:(NSTimer *)timer
 {
-    NSDebugLog(@"GTKMenuImporter: Cleanup timer - %lu GTK windows registered", 
-          (unsigned long)[_registeredWindows count]);
-    
-    // In a full implementation, we would check if windows still exist
-    // and remove entries for windows that have been closed
+    (void)timer;
+    /* GTK applications never unregister a window, so without this every
+       window ever focused would keep its whole menu here. */
+    NSMutableSet *keys = [NSMutableSet setWithArray:[_registeredWindows allKeys]];
+    [keys addObjectsFromArray:[_menuCache allKeys]];
+    NSArray *gone = [MenuUtils windowsNoLongerExisting:[keys allObjects]];
+    if ([gone count] == 0) {
+        return;
+    }
+    NSMutableSet *services = [NSMutableSet set];
+    for (NSNumber *windowKey in gone) {
+        NSString *service = [_registeredWindows objectForKey:windowKey];
+        if (service) [services addObject:service];
+        [_registeredWindows removeObjectForKey:windowKey];
+        [_windowMenuPaths removeObjectForKey:windowKey];
+        [_windowActionPaths removeObjectForKey:windowKey];
+        [_menuCache removeObjectForKey:windowKey];
+        [_actionGroupCache removeObjectForKey:windowKey];
+    }
+    /* An application's other windows still use its submenus. */
+    [services minusSet:[NSSet setWithArray:[_registeredWindows allValues]]];
+    for (NSString *service in services) {
+        [GTKSubmenuManager cleanupDelegatesForService:service];
+    }
+    NSDebugLog(@"GTKMenuImporter: Forgot %lu closed windows", (unsigned long)[gone count]);
 }
 
 @end

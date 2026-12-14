@@ -19,6 +19,9 @@
 
 + (NSString *)getApplicationNameForWindow:(unsigned long)windowId;
 + (BOOL)isWindowValid:(unsigned long)windowId;
+// Of the given window ids (NSNumbers), those that no longer exist, asked on
+// one connection.  Empty when the X server cannot be reached.
++ (NSArray<NSNumber *> *)windowsNoLongerExisting:(NSArray<NSNumber *> *)windowIds;
 + (BOOL)isWindowMapped:(unsigned long)windowId;
 + (BOOL)isDesktopWindow:(unsigned long)windowId;
 // Same check on a connection the caller owns, for threads with their own.

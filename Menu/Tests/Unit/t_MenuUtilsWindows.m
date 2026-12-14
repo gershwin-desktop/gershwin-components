@@ -116,7 +116,19 @@ int main(void)
     @"TMenuUtilsClass",
     "getApplicationNameForWindow: names a window by its WM_CLASS class");
 
+  NSNumber *plainId = [NSNumber numberWithUnsignedLong:(unsigned long)plain];
+  NSNumber *desktopId = [NSNumber numberWithUnsignedLong:(unsigned long)desktop];
+  /* Built outside the test macros, whose arguments a comma would split. */
+  NSArray *both = [NSArray arrayWithObjects:plainId, desktopId, nil];
+  NSArray *plainOnly = [NSArray arrayWithObject:plainId];
+  PASS([[MenuUtils windowsNoLongerExisting:both] count] == 0,
+    "windowsNoLongerExisting: keeps windows that exist");
+
   XDestroyWindow(dpy, plain);
+  XSync(dpy, False);
+  PASS_EQUAL([MenuUtils windowsNoLongerExisting:both], plainOnly,
+    "windowsNoLongerExisting: names only the window that was destroyed");
+
   XDestroyWindow(dpy, desktop);
   XSync(dpy, False);
 
