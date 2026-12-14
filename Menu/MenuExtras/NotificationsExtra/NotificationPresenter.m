@@ -310,6 +310,9 @@ static GWTween TweenToward(GWTween old, CGFloat to, NSTimeInterval duration, BOO
        keeps its place until it is gone, so nothing slides under it. */
     NSMutableArray<GWNotificationSlot *> *_slots;
     NSTimer *_frameTimer;
+    /* The work area while panels move: asking for it costs a round trip to
+       the X server, too much for every frame. */
+    NSRect _area;
 }
 
 - (instancetype)initWithCenter:(GWNotificationCenter *)center
@@ -391,6 +394,7 @@ static GWTween TweenToward(GWTween old, CGFloat to, NSTimeInterval duration, BOO
     if (_frameTimer != nil) {
         return;
     }
+    _area = [self usableFrame];
     __weak GWNotificationPresenter *weakSelf = self;
     _frameTimer = [NSTimer timerWithTimeInterval:kFrameInterval repeats:YES block:^(NSTimer *t) {
         [weakSelf frame];
@@ -410,7 +414,10 @@ static GWTween TweenToward(GWTween old, CGFloat to, NSTimeInterval duration, BOO
 - (void)place
 {
     NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-    NSRect area = [self usableFrame];
+    if (_frameTimer == nil) {
+        _area = [self usableFrame];
+    }
+    NSRect area = _area;
     NSMutableArray *tops = [NSMutableArray array];
     NSMutableArray *heights = [NSMutableArray array];
     for (GWNotificationSlot *slot in _slots) {
