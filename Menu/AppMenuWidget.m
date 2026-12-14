@@ -490,7 +490,8 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         return;
     }
 
-    NSLog(@"AppMenuWidget: Newly registered window 0x%lx is active - forcing menu load", windowId);    WindowSwitchContext *ctx = [WindowSwitchContext contextForWindow:windowId
+    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Newly registered window 0x%lx is active - forcing menu load", windowId);
+    WindowSwitchContext *ctx = [WindowSwitchContext contextForWindow:windowId
                                                     protocolManager:self.protocolManager];
     if (ctx) {
         ctx.hasRegisteredMenu = YES; /* we just received registration */
@@ -1959,7 +1960,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 - (NSDictionary *)scanApplicationBundleTree
 {
-    NSLog(@"AppMenuWidget: scanApplicationBundleTree starting");
+    NSDebugLLog(@"gwcomp", @"AppMenuWidget: scanApplicationBundleTree starting");
     NSArray *roots = @[[NSHomeDirectory() stringByAppendingPathComponent:@"Applications"],
                        @"/Local/Applications", @"/Local/Application",
                        @"/Network/Applications", @"/Network/Application",
@@ -1982,12 +1983,12 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         BOOL isDir = NO;
         if (![fm fileExistsAtPath:root isDirectory:&isDir] || !isDir) continue;
         NSInteger rootPri = priorityForRoot(root);
-        NSLog(@"AppMenuWidget: Scanning root %@ (priority %ld)", root, (long)rootPri);
+        NSDebugLLog(@"gwcomp", @"AppMenuWidget: Scanning root %@ (priority %ld)", root, (long)rootPri);
         [self scanDirectory:root relativeTo:root priority:rootPri
                        into:appsByKey fileManager:fm depth:0];
     }
 
-    NSLog(@"AppMenuWidget: Found %ld applications total", (long)[appsByKey count]);
+    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Found %ld applications total", (long)[appsByKey count]);
 
     /* Build a tree from the flat deduplicated entries.
        Tree structure: NSDictionary where:

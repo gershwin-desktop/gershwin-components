@@ -339,11 +339,11 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
         return;
     }
 
-    NSLog(@"X11ShortcutManager: Unregistering non-direct (DBus) shortcuts, preserving direct shortcuts");
+    NSDebugLLog(@"gwcomp", @"X11ShortcutManager: Unregistering non-direct (DBus) shortcuts, preserving direct shortcuts");
     [self unregisterGrabsWhere:^BOOL(NSString *menuItemKey) {
         return ![self isPersistentGrab:menuItemKey] && ![self isAddedMenuGrab:menuItemKey];
     }];
-    NSLog(@"X11ShortcutManager: After unregisterNonDirectShortcuts - _grabbedKeys count: %lu", (unsigned long)[_grabbedKeys count]);
+    NSDebugLLog(@"gwcomp", @"X11ShortcutManager: After unregisterNonDirectShortcuts - _grabbedKeys count: %lu", (unsigned long)[_grabbedKeys count]);
 }
 
 - (void)unregisterAddedMenuShortcuts
