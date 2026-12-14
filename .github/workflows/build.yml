@@ -232,7 +232,7 @@ jobs:
         # with a font for the text they lay out.
         # See gershwin-components/Tests/run-unit.sh.
         run: |
-          apt-get -y install xvfb poppler-utils fonts-dejavu-core
+          apt-get -y install xvfb poppler-utils libpoppler-cpp-dev fonts-dejavu-core
           UNIT_REQUIRE_X=1 UNIT_KEEP="$GITHUB_WORKSPACE/unit-logs" \
             sh gershwin-components/Tests/run-unit.sh
 
