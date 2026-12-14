@@ -70,6 +70,7 @@
 - (void)disconnect;
 
 // Input handling
+// key is a PC scancode as RDPScancodeForKeycode gives it (RDPKeys.h).
 - (void)sendKeyboardEvent:(NSUInteger)key pressed:(BOOL)pressed;
 - (void)sendMouseEvent:(NSPoint)position buttons:(NSUInteger)buttonMask;
 - (void)sendMouseMoveEvent:(NSPoint)position;

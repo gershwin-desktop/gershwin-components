@@ -297,8 +297,9 @@ to the SYSTEM domain unless noted.
   only, so no libre or baresip): `gmake`, then `./obj/t_PhoneSettings`,
   headless.
 - `RemoteDesktop/Tests/Unit/`: `t_VNCKeys` (the keysym the VNC viewer sends
-  for each key, checked against `X11/keysym.h`): `gmake`, then
-  `./obj/t_VNCKeys`, headless.
+  for each key, checked against `X11/keysym.h`) and `t_RDPKeys` (the PC
+  scancode the RDP viewer sends for each X keycode, extended keys too):
+  `gmake`, then run `./obj/t_*`, headless.
 - `fontconfig/Tests/check-generic-families.sh`: the generic families
   (`sans-serif`, `serif`, `monospace`, unknown names) and the classic
   PostScript names resolve to the desktop's faces with the repo's

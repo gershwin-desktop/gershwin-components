@@ -10,6 +10,7 @@
 //
 
 #import "RDPWindow.h"
+#import "RDPKeys.h"
 
 @implementation RDPWindow
 
@@ -74,6 +75,7 @@
     [_password release];
     [_domain release];
     [_currentImage release];
+    [_heldKeys release];
     [super dealloc];
 }
 
@@ -250,15 +252,30 @@
 
 #pragma mark - Event Handling
 
+- (void)sendKey:(uint32_t)scancode pressed:(BOOL)pressed
+{
+    if (scancode == 0) {
+        return;
+    }
+    if (_heldKeys == nil) {
+        _heldKeys = [[NSMutableIndexSet alloc] init];
+    }
+    if (pressed) {
+        [_heldKeys addIndex:scancode];
+    } else {
+        [_heldKeys removeIndex:scancode];
+    }
+    [_rdpClient sendKeyboardEvent:scancode pressed:pressed];
+}
+
 - (void)keyDown:(NSEvent *)event
 {
     if (!_connected || !_rdpClient) {
         [super keyDown:event];
         return;
     }
-    
-    NSUInteger keyCode = [event keyCode];
-    [_rdpClient sendKeyboardEvent:keyCode pressed:YES];
+    // The server applies its own keyboard layout, so the physical key goes.
+    [self sendKey:RDPScancodeForKeycode([event keyCode]) pressed:YES];
 }
 
 - (void)keyUp:(NSEvent *)event
@@ -267,9 +284,7 @@
         [super keyUp:event];
         return;
     }
-    
-    NSUInteger keyCode = [event keyCode];
-    [_rdpClient sendKeyboardEvent:keyCode pressed:NO];
+    [self sendKey:RDPScancodeForKeycode([event keyCode]) pressed:NO];
 }
 
 - (void)flagsChanged:(NSEvent *)event
@@ -278,30 +293,41 @@
         [super flagsChanged:event];
         return;
     }
-    
-    // Handle modifier key changes
-    NSUInteger currentFlags = [event modifierFlags];
-    static NSUInteger previousFlags = 0;
-    
-    // Control key
-    if ((currentFlags & NSControlKeyMask) != (previousFlags & NSControlKeyMask)) {
-        BOOL pressed = (currentFlags & NSControlKeyMask) != 0;
-        [_rdpClient sendKeyboardEvent:0x1D pressed:pressed]; // Left Control scancode
+    /* The modifier flags cannot tell left from right Shift or Alt from
+       AltGr, which a German layout needs for @ and the euro sign, so each
+       modifier key goes as its own scancode, down at one change and up at
+       the next. */
+    uint32_t scancode = RDPScancodeForKeycode([event keyCode]);
+    if (scancode == 0) {
+        return;
     }
-    
-    // Alt key
-    if ((currentFlags & NSAlternateKeyMask) != (previousFlags & NSAlternateKeyMask)) {
-        BOOL pressed = (currentFlags & NSAlternateKeyMask) != 0;
-        [_rdpClient sendKeyboardEvent:0x38 pressed:pressed]; // Left Alt scancode
+    if (scancode == 0x3A) {
+        // Caps Lock locks on the server at a press; it has no held state.
+        [self sendKey:scancode pressed:YES];
+        [self sendKey:scancode pressed:NO];
+        return;
     }
-    
-    // Shift key
-    if ((currentFlags & NSShiftKeyMask) != (previousFlags & NSShiftKeyMask)) {
-        BOOL pressed = (currentFlags & NSShiftKeyMask) != 0;
-        [_rdpClient sendKeyboardEvent:0x2A pressed:pressed]; // Left Shift scancode
+    [self sendKey:scancode pressed:![_heldKeys containsIndex:scancode]];
+}
+
+- (void)releaseHeldKeys
+{
+    // A key released while another window had the keyboard never comes
+    // here; left down, the server would repeat it or keep Alt held.
+    NSUInteger scancode = [_heldKeys lastIndex];
+    while (scancode != NSNotFound) {
+        [_rdpClient sendKeyboardEvent:scancode pressed:NO];
+        scancode = [_heldKeys indexLessThanIndex:scancode];
     }
-    
-    previousFlags = currentFlags;
+    [_heldKeys removeAllIndexes];
+}
+
+- (void)resignKeyWindow
+{
+    if (_connected && _rdpClient) {
+        [self releaseHeldKeys];
+    }
+    [super resignKeyWindow];
 }
 
 - (void)mouseDown:(NSEvent *)event
