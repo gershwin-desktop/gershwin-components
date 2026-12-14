@@ -160,9 +160,16 @@ MAIN_BEGIN ("t_BusMethods")
   r = NULL; T (tcall (A, wm_call ("org.freedesktop.DBus", "/anywhere", "org.freedesktop.DBus.Peer", "Ping"), &r) == W_RETURN, "Peer.Ping on any path"); wm_free (r);
   r = NULL; T (tcall (A, wm_call ("org.freedesktop.DBus", "/", NULL, "Ping"), &r) == W_RETURN, "Ping without interface"); wm_free (r);
   T (terr (A, wm_call_args ("org.freedesktop.DBus", "/", "org.freedesktop.DBus.Peer", "Ping", "s", "x"), E_INVALID_ARGS), "Peer.Ping with an argument: InvalidArgs");
-  { char *m1 = str_result (A, wm_call ("org.freedesktop.DBus", "/", "org.freedesktop.DBus.Peer", "GetMachineId")), *m2 = str_result (B, wm_call ("org.freedesktop.DBus", "/x", NULL, "GetMachineId"));
+  /* A system without a machine id (a bare container) answers with an error,
+     as dbus-daemon does; the id is checked where there is one. */
+  if (access ("/etc/machine-id", R_OK) == 0 || access ("/var/lib/dbus/machine-id", R_OK) == 0
+      || access ("/var/db/dbus/machine-id", R_OK) == 0) {
+    char *m1 = str_result (A, wm_call ("org.freedesktop.DBus", "/", "org.freedesktop.DBus.Peer", "GetMachineId")), *m2 = str_result (B, wm_call ("org.freedesktop.DBus", "/x", NULL, "GetMachineId"));
     T (is_hex32 (m1), "GetMachineId is 32 hex digits (%s)", m1 ? m1 : "-"); T (m1 && m2 && STREQ (m1, m2), "GetMachineId is stable");
-    free (m1); free (m2); }
+    free (m1); free (m2);
+  } else {
+    r = NULL; T (tcall (A, wm_call ("org.freedesktop.DBus", "/", "org.freedesktop.DBus.Peer", "GetMachineId"), &r) == W_ERROR, "no machine id: GetMachineId is an error"); wm_free (r);
+  }
   T (terr (A, wm_call_args ("org.freedesktop.DBus", "/", "org.freedesktop.DBus.Peer", "GetMachineId", "s", "x"), E_INVALID_ARGS), "GetMachineId with an argument: InvalidArgs");
 
   /* --- Introspectable */
