@@ -683,7 +683,6 @@ static NSString *SACurrentZoneName(void)
 
     BOOL changed = ![name isEqualToString:_currentZone];
     self.settings.timeZone = changed ? name : nil;
-    self.settings.timeZoneCity = SAZoneCityName(name);
 }
 
 - (void)cityTyped:(id)sender
@@ -1095,33 +1094,6 @@ static NSString *SACurrentZoneName(void)
     return NSLocalizedString(@"Go", @"");
 }
 
-/* One line for each thing that was changed, or left as it was. */
-- (NSArray *)summary
-{
-    SASettings *settings = self.settings;
-    NSMutableArray *lines = [NSMutableArray array];
-    if ([settings.doneSteps containsObject:@"password"]) {
-        [lines addObject:NSLocalizedString(@"Your account has a password now. You type it when the computer starts up.", @"")];
-    } else if (settings.accountHasNoPassword) {
-        [lines addObject:NSLocalizedString(@"Your account still has no password.", @"")];
-    }
-    if ([settings.doneSteps containsObject:@"time-zone"]) {
-        [lines addObject:[NSString stringWithFormat:
-            NSLocalizedString(@"The clock shows the time in %@.", @""), settings.timeZoneCity]];
-    }
-    if ([settings.doneSteps containsObject:@"remote-login"]) {
-        [lines addObject:NSLocalizedString(@"Remote Login is off.", @"")];
-    } else if (settings.remoteLoginRunning) {
-        [lines addObject:NSLocalizedString(@"Remote Login is on.", @"")];
-    }
-    if (settings.languageTitle != nil) {
-        [lines addObject:[NSString stringWithFormat:
-            NSLocalizedString(@"Log out and log in again to see your applications in %@.", @""),
-            settings.languageTitle]];
-    }
-    return lines;
-}
-
 - (NSView *)makeViewWithFrame:(NSRect)frame
 {
     SABackdropView *view = [[SABackdropView alloc] initWithFrame:frame];
@@ -1129,19 +1101,14 @@ static NSString *SACurrentZoneName(void)
     NSTextField *heading = SALabel(self.title, [NSFont systemFontOfSize:44.0]);
     [heading setAlignment:NSCenterTextAlignment];
     [heading setTextColor:[NSColor colorWithCalibratedRed:0.16 green:0.27 blue:0.45 alpha:1.0]];
-    CGFloat y = SAAddText(view, heading, 2 * kSAMargin, NSHeight(frame) - 64.0, width);
+    /* The greeting's counterpart: the two lines in the middle, where
+     * "Welcome" stood. */
+    CGFloat y = SAAddText(view, heading, 2 * kSAMargin, floor(NSMidY([view bounds]) + 64.0), width);
 
     NSTextField *ready = SALabel(NSLocalizedString(@"Your computer is ready to use.", @""), [NSFont systemFontOfSize:15.0]);
     [ready setAlignment:NSCenterTextAlignment];
-    y = SAAddText(view, ready, 2 * kSAMargin, y - METRICS_SPACE_16, width);
+    SAAddText(view, ready, 2 * kSAMargin, y - METRICS_SPACE_16, width);
 
-    NSArray *lines = [self summary];
-    if ([lines count] > 0) {
-        NSTextField *details = SALabel([lines componentsJoinedByString:@"\n"], METRICS_FONT_SYSTEM_REGULAR_13);
-        [details setAlignment:NSCenterTextAlignment];
-        [details setTextColor:[NSColor colorWithCalibratedWhite:0.3 alpha:1.0]];
-        SAAddText(view, details, 2 * kSAMargin, y - 2 * METRICS_SPACE_16, width);
-    }
     return view;
 }
 

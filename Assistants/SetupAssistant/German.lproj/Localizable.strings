@@ -35,11 +35,6 @@
 "Some of your settings could not be saved." = "Einige Ihrer Einstellungen konnten nicht gesichert werden.";
 "Thank You" = "Vielen Dank";
 "Go" = "Los";
-"Your account has a password now. You type it when the computer starts up." = "Ihr Benutzerkonto hat jetzt ein Kennwort. Sie geben es ein, wenn der Computer startet.";
-"Your account still has no password." = "Ihr Benutzerkonto hat weiterhin kein Kennwort.";
-"Remote Login is off." = "Die entfernte Anmeldung ist ausgeschaltet.";
-"Remote Login is on." = "Die entfernte Anmeldung ist eingeschaltet.";
-"Log out and log in again to see your applications in %@." = "Melden Sie sich ab und wieder an, um Ihre Programme auf %@ zu sehen.";
 "Your computer is ready to use." = "Ihr Computer ist bereit.";
 "Setup Assistant" = "Einrichtungsassistent";
 "Are you sure you want to quit Setup Assistant?" = "Möchten Sie den Einrichtungsassistenten wirklich beenden?";
@@ -55,4 +50,3 @@
 "Time Zone" = "Zeitzone";
 "Click your part of the world on the map, then choose the city closest to you." = "Klicken Sie auf der Karte auf Ihre Region und wählen Sie dann die nächstgelegene Stadt.";
 "Closest City:" = "Nächste Stadt:";
-"The clock shows the time in %@." = "Die Uhr zeigt die Zeit in %@.";

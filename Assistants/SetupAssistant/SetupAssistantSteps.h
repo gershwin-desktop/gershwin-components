@@ -31,7 +31,6 @@
 @property (copy, nonatomic) NSString *currentKeyboardLayout;
 @property (copy, nonatomic) NSNumber *commandKeyboard;
 @property (copy, nonatomic) NSString *timeZone;         /* nil: unchanged */
-@property (copy, nonatomic) NSString *timeZoneCity;
 @property (copy, nonatomic) NSString *password;         /* nil: skipped */
 @property (assign, nonatomic) BOOL turnOffRemoteLogin;
 

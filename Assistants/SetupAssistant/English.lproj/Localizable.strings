@@ -35,11 +35,6 @@
 "Some of your settings could not be saved." = "Some of your settings could not be saved.";
 "Thank You" = "Thank You";
 "Go" = "Go";
-"Your account has a password now. You type it when the computer starts up." = "Your account has a password now. You type it when the computer starts up.";
-"Your account still has no password." = "Your account still has no password.";
-"Remote Login is off." = "Remote Login is off.";
-"Remote Login is on." = "Remote Login is on.";
-"Log out and log in again to see your applications in %@." = "Log out and log in again to see your applications in %@.";
 "Your computer is ready to use." = "Your computer is ready to use.";
 "Setup Assistant" = "Setup Assistant";
 "Are you sure you want to quit Setup Assistant?" = "Are you sure you want to quit Setup Assistant?";
@@ -55,4 +50,3 @@
 "Time Zone" = "Time Zone";
 "Click your part of the world on the map, then choose the city closest to you." = "Click your part of the world on the map, then choose the city closest to you.";
 "Closest City:" = "Closest City:";
-"The clock shows the time in %@." = "The clock shows the time in %@.";
