@@ -1,37 +1,38 @@
-/* German localization for NetworkSetupAssistant */
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * German texts of the Network Setup Assistant.
+ */
 
-/* Application title */
-"Network Setup Assistant" = "Netzwerk-Einrichtungsassistent";
-
-/* Buttons */
-"Cancel Setup" = "Einrichtung abbrechen";
-"Continue Setup" = "Einrichtung fortsetzen";
-"Quit" = "Beenden";
-
-
-/* Interface labels */
-"Network Interface:" = "Netzwerkschnittstelle:";
-"IP Address:" = "IP-Adresse:";
-"Subnet Mask:" = "Subnetzmaske:";
-"Network Configuration" = "Netzwerkkonfiguration";
-"Choose the network interface and how it gets its address." = "Wählen Sie die Netzwerkschnittstelle und wie sie ihre Adresse erhält.";
-"Configure:" = "Konfigurieren:";
-"Using DHCP" = "Über DHCP";
-"Manually" = "Manuell";
-"Router:" = "Router:";
-"DNS Server:" = "DNS-Server:";
-"Password:" = "Passwort:";
-"Domain:" = "Domäne:";
-
-/* Checkboxes */
-"No network interface found" = "Keine Netzwerkschnittstelle gefunden";
-"Authentication" = "Authentifizierung";
-"Only needed when the network asks for a name and password." = "Nur nötig, wenn das Netzwerk nach Name und Kennwort fragt.";
-"User Name:" = "Benutzername:";
-"Use WPA or WPA2" = "WPA oder WPA2 verwenden";
-"WLAN Password:" = "WLAN-Kennwort:";
-"Settings Not Applied" = "Einstellungen nicht übernommen";
-"Your choices were not saved." = "Ihre Auswahl wurde nicht gespeichert.";
-"Nothing has been changed: this assistant cannot apply network settings yet. To set up the connection, open Network in System Preferences." = "Es wurde nichts geändert: Dieser Assistent kann Netzwerkeinstellungen noch nicht übernehmen. Richten Sie die Verbindung unter Netzwerk in den Systemeinstellungen ein.";
+/* NetworkSetupAssistant.m */
 "Cancel Network Setup?" = "Netzwerkeinrichtung abbrechen?";
 "Nothing has been changed yet." = "Es wurde noch nichts geändert.";
+"Cancel Setup" = "Einrichtung abbrechen";
+"Continue Setup" = "Einrichtung fortsetzen";
+"Network Setup Assistant" = "Netzwerk-Einrichtungsassistent";
+"Nothing has been changed: this assistant cannot apply network settings yet. To set up the connection, open Network in System Preferences." = "Es wurde nichts geändert: Dieser Assistent kann Netzwerkeinstellungen noch nicht übernehmen. Richten Sie die Verbindung im Bereich „Netzwerk“ der Systemeinstellungen ein.";
+"Settings Not Applied" = "Einstellungen nicht übernommen";
+"Your choices were not saved." = "Ihre Auswahl wurde nicht gesichert.";
+"Quit" = "Beenden";
+
+/* NetworkSetupSteps.m */
+"Network Configuration" = "Netzwerkkonfiguration";
+"Choose the network interface and how it gets its address." = "Wählen Sie die Netzwerkschnittstelle und legen Sie fest, wie sie ihre Adresse erhält.";
+"Network Interface:" = "Netzwerkschnittstelle:";
+"No network interface found" = "Keine Netzwerkschnittstelle gefunden";
+"Configure:" = "Konfigurieren:";
+"Using DHCP" = "DHCP";
+"Manually" = "Manuell";
+"IP Address:" = "IP-Adresse:";
+"Subnet Mask:" = "Teilnetzmaske:";
+"Router:" = "Router:";
+"DNS Server:" = "DNS-Server:";
+"Authentication" = "Identifizierung";
+"Only needed when the network asks for a name and password." = "Nur erforderlich, wenn das Netzwerk nach einem Namen und Kennwort fragt.";
+"User Name:" = "Benutzername:";
+"Password:" = "Kennwort:";
+"Domain:" = "Domain:";
+"Use WPA or WPA2" = "WPA oder WPA2 verwenden";
+"WLAN Password:" = "WLAN-Kennwort:";

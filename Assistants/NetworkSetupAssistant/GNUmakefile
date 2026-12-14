@@ -10,12 +10,9 @@ APP_NAME = NetworkSetupAssistant
 # Source files
 NetworkSetupAssistant_OBJC_FILES = NetworkSetupAssistant.m NetworkSetupSteps.m
 
-# Whole .lproj directories, so each language keeps its own table.  Listing
-# the .strings files flattens them into one Resources/Localizable.strings
-# where the last one (German) wins for every user.
-NetworkSetupAssistant_RESOURCE_FILES = \
-	Resources/en.lproj \
-	Resources/de.lproj
+# Each language keeps its own table in English.lproj and German.lproj.
+NetworkSetupAssistant_LANGUAGES = English German
+NetworkSetupAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries - use GNUstep naming
 NetworkSetupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
