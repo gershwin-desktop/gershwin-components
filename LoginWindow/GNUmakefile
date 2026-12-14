@@ -31,7 +31,8 @@ LoginWindow_OBJC_FILES = \
     LWDisplayScale.m \
     ../Display/DisplaySystemDefaults.m \
     ../Display/DisplayScaleHeuristic.m \
-    ../Assistants/AssistantFramework/KeyboardConfiguration.m
+    ../Assistants/AssistantFramework/KeyboardConfiguration.m \
+    ../Keyboard/KeyboardBackend.m
 
 # The system-wide scale file and the scale heuristic are the Display pane's
 # own Foundation-only sources, so LoginWindow, displayconfig and the pane can
@@ -42,6 +43,11 @@ ADDITIONAL_INCLUDE_DIRS += -I../Display
 # than linked so that the login screen does not depend on an installed
 # framework; both then detect the same layout.
 ADDITIONAL_INCLUDE_DIRS += -I../Assistants/AssistantFramework
+
+# Whether a keyboard with Command keys is attached is the Keyboard pane's
+# own check, compiled in for the same reason; it is written for ARC.
+ADDITIONAL_INCLUDE_DIRS += -I../Keyboard
+../Keyboard/KeyboardBackend.m_FILE_FLAGS = -fobjc-arc -fobjc-arc-exceptions
 
 LoginWindow_RESOURCE_FILES = \
     Resources/English.lproj \

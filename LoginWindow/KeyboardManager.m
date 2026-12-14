@@ -5,6 +5,7 @@
  */
 #import "KeyboardManager.h"
 #import "KeyboardConfiguration.h"
+#import "KeyboardBackend.h"
 #include <stdlib.h>
 @implementation KeyboardManager
 @synthesize layout = _layout;
@@ -49,13 +50,47 @@
 
     [_layout release];       _layout = [@(detected.layout) copy];
     [_variant release];      _variant = [@(detected.variant) copy];
-    [_options release];      _options = [@(detected.options) copy];
+    [_options release];      _options = [[self optionsWithCommandKeyFrom:@(detected.options) log:log] copy];
     [_language release];     _language = detected.language ? [@(detected.language) copy] : nil;
     [_detectionLog release]; _detectionLog = [log copy];
 
     NSLog(@"KeyboardManager: Keyboard: %@ variant=%@ options=%@ model=%@",
           _layout, _variant, _options, _model);
     return YES;
+}
+/* GNUstep takes the key that sends Alt_L as Cmd.  On a keyboard with
+ * Command keys the key next to the space bar sends Super, so the login
+ * screen swaps the two there, as the session does later for users who
+ * have not set the Keyboard pane's checkbox either way. */
+- (NSString *)optionsWithCommandKeyFrom:(NSString *)options log:(NSMutableString *)log
+{
+    NSMutableArray *keyboards = [NSMutableArray array];
+    BOOL commandKeyboard = [KeyboardBackend commandKeyboardAttachedLog:keyboards];
+    [log appendString:@"\nCmd key\n"];
+    if ([keyboards count] == 0) {
+        [log appendString:@"    no keyboard listed\n"];
+    }
+    for (NSString *line in keyboards) {
+        [log appendFormat:@"    %@\n", line];
+    }
+    NSMutableArray *list = [NSMutableArray array];
+    for (NSString *option in [options componentsSeparatedByString:@","]) {
+        if ([option length] > 0) {
+            [list addObject:option];
+        }
+    }
+    if (!commandKeyboard) {
+        [log appendString:@"    → Alt is Cmd\n"];
+    } else {
+        if (![list containsObject:KeyboardBackendCommandKeyboardOption]) {
+            [list addObject:KeyboardBackendCommandKeyboardOption];
+        }
+        [log appendFormat:@"    → keyboard with Command keys: Command (Meta) is Cmd (%@)\n",
+                          KeyboardBackendCommandKeyboardOption];
+    }
+    NSString *result = [list componentsJoinedByString:@","];
+    [log appendFormat:@"    Options: %@\n", [result length] > 0 ? result : @"(none)"];
+    return result;
 }
 - (BOOL)persistConfiguration
 {

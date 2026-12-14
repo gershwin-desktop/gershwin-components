@@ -40,6 +40,8 @@ extern NSString *const KeyboardBackendCommandKeyboardOption;
  * /proc/bus/input/devices) include a keyboard with Command keys: one whose
  * maker has USB vendor id 05ac, or Bluetooth vendor id 004c. */
 + (BOOL)inputDevicesListCommandKeyboard:(NSString *)devices;
+/* The same, adding one line per keyboard and its verdict to log. */
++ (BOOL)inputDevicesListCommandKeyboard:(NSString *)devices log:(NSMutableArray *)log;
 
 /* The same for the plug and play strings of FreeBSD's keyboard drivers
  * (dev.ukbd.N.%pnpinfo, dev.hkbd.N.%pnpinfo). */
@@ -48,6 +50,9 @@ extern NSString *const KeyboardBackendCommandKeyboardOption;
 /* Whether such a keyboard is attached now.  NO where the system does not
  * say (OpenBSD). */
 + (BOOL)commandKeyboardAttached;
+/* The same, adding one line per keyboard and its verdict to log, so the
+ * login screen can show why it chose the Command key it did. */
++ (BOOL)commandKeyboardAttachedLog:(NSMutableArray *)log;
 
 /* Whether login sets the Command key up for an attached keyboard with
  * Command keys: only when the user never decided in the Keyboard pane, so
