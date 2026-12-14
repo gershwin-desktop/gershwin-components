@@ -556,6 +556,8 @@ static void cmd_ssh_start(void)
         } else if (system("test -x /etc/init.d/ssh") == 0) {
             system("/etc/init.d/ssh start >/dev/null 2>&1");
         }
+        /* Started again at boot, as systemctl enable does above. */
+        system("update-rc.d sshd enable >/dev/null 2>&1 || update-rc.d ssh enable >/dev/null 2>&1");
     }
     
 #elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
@@ -586,8 +588,12 @@ static void cmd_ssh_stop(void)
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
+    /* Turned off for good: a Remote Login that comes back at the next boot
+     * would still be on, while the pane and the first-run assistant said it
+     * was off. Starting it enables it again. */
     if (system("which systemctl >/dev/null 2>&1") == 0) {
         system("systemctl stop sshd.service >/dev/null 2>&1 || systemctl stop ssh.service >/dev/null 2>&1");
+        system("systemctl disable sshd.service >/dev/null 2>&1 || systemctl disable ssh.service >/dev/null 2>&1");
     } else {
         /* Fall back to service command (sysvinit/upstart) */
         if (system("service sshd stop >/dev/null 2>&1") != 0) {
@@ -599,13 +605,16 @@ static void cmd_ssh_stop(void)
         } else if (system("test -x /etc/init.d/ssh") == 0) {
             system("/etc/init.d/ssh stop >/dev/null 2>&1");
         }
+        system("update-rc.d sshd disable >/dev/null 2>&1 || update-rc.d ssh disable >/dev/null 2>&1");
     }
     
 #elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
     system("service sshd stop");
+    system("sysrc sshd_enable=NO");
     
 #elif defined(PLATFORM_OPENBSD)
     system("rcctl stop sshd");
+    system("rcctl disable sshd");
 #endif
     
     syslog(LOG_INFO, "sharing-helper: SSH service stopped");
