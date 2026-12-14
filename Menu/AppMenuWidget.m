@@ -72,7 +72,6 @@
 static BOOL x11_error_occurred = NO;
 static int x11_error_code = 0;
 static AppMenuWidget *currentWidget = nil;
-static NSMutableSet *invalidWindows = nil;
 
 NSString * const AppMenuWidgetDidRebuildMenuNotification = @"AppMenuWidgetDidRebuildMenuNotification";
 NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChooseItemNotification";
@@ -80,17 +79,10 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
 static int handleX11Error(Display *display, XErrorEvent *event)
 {
     (void)display;
-    if (!invalidWindows) {
-        invalidWindows = [[NSMutableSet alloc] init];
-    }
-
     x11_error_occurred = YES;
     x11_error_code = event->error_code;
 
     if (event->error_code == BadWindow || event->error_code == BadDrawable) {
-        if (event->resourceid != 0) {
-            [invalidWindows addObject:[NSNumber numberWithUnsignedLong:event->resourceid]];
-        }
         if (currentWidget && event->resourceid != 0) {
             [currentWidget handleWindowDisappeared:event->resourceid];
         }
