@@ -43,7 +43,11 @@
             /* In this order: the NextBSD backend takes the battery levels
                from the status output it reads for the adapter. */
             BluetoothAdapterState *adapter = [backend adapterState];
-            NSArray *devices = [backend knownDevices];
+            /* The devices are only shown while the radio is on, and asking
+               for them runs a tool once per known device. */
+            BOOL usable = adapter != nil && [adapter unavailableReason] == nil
+                && [adapter note] == nil && [adapter powered];
+            NSArray *devices = usable ? [backend knownDevices] : nil;
             state = [BluetoothMenuState stateWithAdapter:adapter devices:devices];
         }
         dispatch_async(dispatch_get_main_queue(), ^{
