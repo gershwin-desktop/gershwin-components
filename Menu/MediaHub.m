@@ -14,11 +14,17 @@
 
 NSString * const MediaHubChangedNotification = @"MediaHubChangedNotification";
 
-/* How often the native player is asked what it is doing, in seconds.  A
-   native player says nothing when it changes, so this is the only way to
-   know; it is a Distributed Objects call to a program in the same session,
-   which answers at once or not at all. */
+/* How often a running native player is asked what it is doing, in
+   seconds.  A player too old to push its changes says nothing when it
+   changes, and none says that it quit, so this is the only way to know; it
+   is a Distributed Objects call to a program in the same session, which
+   answers at once or not at all. */
 static const uint64_t kNativePollSeconds = 2;
+
+/* How often to look for a native player while none runs.  Player asks for
+   -refresh as soon as it starts, so this only finds one started some other
+   way; each look locks and reads the name server's files. */
+static const uint64_t kNativeIdlePollSeconds = 60;
 
 /* How long one call to the native player waits, in seconds.  A player that
    has gone away is a player that does not answer, and must not hold up the
@@ -99,6 +105,7 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
        they are made on a queue of their own and never on the main thread. */
     dispatch_queue_t _nativeQueue;
     dispatch_source_t _nativeTimer;
+    uint64_t _nativePollSeconds;   // the timer's interval, on the native queue
     id<GSMediaPlayer2> _nativeProxy;
     /* The connection the player pushes -stateDidChange on.  Its receive port
        is in the MAIN run loop, not on the native queue: a dispatch queue has
@@ -186,6 +193,7 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
     _nativeTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, _nativeQueue);
     /* Asked at once, so a player that is already running is known before
        anything asks about it. */
+    _nativePollSeconds = kNativePollSeconds;
     dispatch_source_set_timer(_nativeTimer, DISPATCH_TIME_NOW,
                               kNativePollSeconds * NSEC_PER_SEC,
                               250 * NSEC_PER_MSEC);
@@ -409,6 +417,7 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
 {
     id<GSMediaPlayer2> proxy = [self nativePlayerProxy];
     if (proxy == nil) {
+        [self pollNativePlayerEvery:kNativeIdlePollSeconds];
         [self takeNativePlayer:nil];
         return;
     }
@@ -427,9 +436,11 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
         alive = NO;
     }
     if (!alive) {
+        [self pollNativePlayerEvery:kNativeIdlePollSeconds];
         [self takeNativePlayer:nil];
         return;
     }
+    [self pollNativePlayerEvery:kNativePollSeconds];
 
     MediaPlayerEntry *entry = [[MediaPlayerEntry alloc] init];
     entry.identifier = _nativePlayerServiceName;
@@ -441,6 +452,18 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
     entry.artist = @"";
     entry.native = YES;
     [self takeNativePlayer:entry];
+}
+
+/* Runs on the native queue. */
+- (void)pollNativePlayerEvery:(uint64_t)seconds
+{
+    if (_nativeTimer == nil || seconds == _nativePollSeconds) {
+        return;
+    }
+    _nativePollSeconds = seconds;
+    dispatch_source_set_timer(_nativeTimer,
+                              dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)),
+                              seconds * NSEC_PER_SEC, 250 * NSEC_PER_MSEC);
 }
 
 /* The proxy for the native player, looked up once and kept until it stops

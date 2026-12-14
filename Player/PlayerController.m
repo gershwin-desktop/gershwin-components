@@ -10,6 +10,7 @@
 #import "AppearanceMetrics.h"
 #import "PlayerMediaInfo.h"
 #import "PlayerAsync.h"
+#import "GSMediaControl.h"
 #import "Podcast.h"
 
 NSString *const PlayerDefaultsVolume = @"PlayerVolume";
@@ -166,6 +167,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
             [conn addRequestMode:NSModalPanelRunLoopMode];
             [conn addRequestMode:NSEventTrackingRunLoopMode];
             mediaRemoteConnection = conn;
+            // Menu looks for a player only now and then while none
+            // runs, so it is told that one is there now.
+            [GSMediaControlProxy() refresh];
         } else {
             NSLog(@"Player: cannot register %@, remote control is off",
                   GSMediaPlayer2PlayerServiceName);
