@@ -25,7 +25,8 @@
 # when it is installed, else the dummy Xorg of Display/Tests/live-multihead.sh.
 # It never uses an inherited DISPLAY and never touches a display below 200;
 # the server it starts is stopped on exit, nothing else is killed.  The tools
-# run with a private HOME so no setting lands in a real home directory.
+# run with a private HOME and GNUSTEP_HOME so no setting lands in a real home
+# directory.
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 harness=$root/Display/Tests/live-multihead.sh
@@ -160,6 +161,12 @@ logs=${UNIT_KEEP:-$work/logs}
 mkdir -p "$logs" "$work/home"
 HOME=$work/home
 export HOME
+
+# GNUstep takes the home directory from the password database, not from
+# HOME, so without GNUSTEP_HOME the tools would write the defaults of the
+# user running the tests.
+GNUSTEP_HOME=$work/home
+export GNUSTEP_HOME
 
 # The tests measure text, so they draw it in one font everywhere.  Whether
 # GNUstep finds the desktop's own font (Inter) depends on the install, and
