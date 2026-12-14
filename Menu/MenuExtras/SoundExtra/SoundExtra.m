@@ -145,11 +145,7 @@ static NSString *SoundVolumeTitle(int pct)
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Preferences", @"Menu extra: opens the matching preference pane")
-                                                    action:@selector(openSoundPrefs:)
-                                             keyEquivalent:@""];
-    [prefs setTarget:self];
-    [m addItem:prefs];
+    [m addItem:[_context preferencesItemForPane:@"Sound" label:NSLocalizedString(@"Sound", @"Menu extra: the name of the extra's pane")]];
 
     return m;
 }
@@ -299,38 +295,6 @@ static NSString *SoundVolumeTitle(int pct)
     if (vol < 0.01f) vol = 0.01f;
     [_backend setOutputVolume:vol];
     [self updateState];
-}
-
-- (void)openSoundPrefs:(id)sender
-{
-    (void)sender;
-    NSString *prefPaneID = @"Sound";
-    NSString *appPath = [[NSWorkspace sharedWorkspace] fullPathForApplication:@"SystemPreferences"];
-    if (!appPath) {
-        appPath = @"/Developer/Library/Sources/gershwin-systempreferences/SystemPreferences/SystemPreferences.app";
-    }
-    NSString *execPath = nil;
-    if (appPath) {
-        execPath = [appPath stringByAppendingPathComponent:@"SystemPreferences"];
-        if (![[NSFileManager defaultManager] isExecutableFileAtPath:execPath]) {
-            execPath = [[NSBundle bundleWithPath:appPath] executablePath];
-        }
-    }
-    if (execPath) {
-        NSTask *task = [[NSTask alloc] init];
-        [task setLaunchPath:execPath];
-        [task setArguments:@[prefPaneID]];
-        @try {
-            [task launch];
-            return;
-        } @catch (NSException *e) {
-        }
-    }
-    /* launchApplication: connects to the app via DO (blocking).  Keep it off
-       the main thread so the menu never freezes during the launch. */
-    [NSThread detachNewThreadWithBlock: ^{
-        [[NSWorkspace sharedWorkspace] launchApplication:@"SystemPreferences"];
-    }];
 }
 
 @end

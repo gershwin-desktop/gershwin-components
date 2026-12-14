@@ -389,38 +389,6 @@ static NSString *BatteryLocalizedWord(NSString *word)
     }
 }
 
-- (void)openBatteryPrefs:(id)sender
-{
-    (void)sender;
-    NSString *prefPaneID = @"Energy";
-    NSString *appPath = [[NSWorkspace sharedWorkspace] fullPathForApplication:@"SystemPreferences"];
-    if (!appPath) {
-        appPath = @"/Developer/Library/Sources/gershwin-systempreferences/SystemPreferences/SystemPreferences.app";
-    }
-    NSString *execPath = nil;
-    if (appPath) {
-        execPath = [appPath stringByAppendingPathComponent:@"SystemPreferences"];
-        if (![[NSFileManager defaultManager] isExecutableFileAtPath:execPath]) {
-            execPath = [[NSBundle bundleWithPath:appPath] executablePath];
-        }
-    }
-    if (execPath) {
-        NSTask *task = [[NSTask alloc] init];
-        [task setLaunchPath:execPath];
-        [task setArguments:@[prefPaneID]];
-        @try {
-            [task launch];
-            return;
-        } @catch (NSException *e) {
-        }
-    }
-    /* launchApplication: connects to the app via DO (blocking).  Keep it off
-       the main thread so the menu never freezes during the launch. */
-    [NSThread detachNewThreadWithBlock: ^{
-        [[NSWorkspace sharedWorkspace] launchApplication:@"SystemPreferences"];
-    }];
-}
-
 - (NSString *)remainingTimeString
 {
     if (_timeRemainingMinutes < 0) return nil;
@@ -538,11 +506,7 @@ static NSString *BatteryLocalizedWord(NSString *word)
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Preferences", @"Menu extra: opens the matching preference pane")
-                                                    action:@selector(openBatteryPrefs:)
-                                             keyEquivalent:@""];
-    [prefs setTarget:self];
-    [m addItem:prefs];
+    [m addItem:[_context preferencesItemForPane:@"Energy" label:NSLocalizedString(@"Energy", @"Menu extra: the name of the extra's pane")]];
 
     return m;
 }

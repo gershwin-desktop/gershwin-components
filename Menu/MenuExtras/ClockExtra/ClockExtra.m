@@ -68,6 +68,9 @@
     [globalItem setSubmenu:globalSubmenu];
     [m addItem:globalItem];
 
+    [m addItem:[NSMenuItem separatorItem]];
+    [m addItem:[_context preferencesItemForPane:@"TimeZone" label:NSLocalizedString(@"Date and Time", @"Menu extra: the name of the extra's pane")]];
+
     return m;
 }
 

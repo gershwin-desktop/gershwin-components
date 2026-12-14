@@ -93,8 +93,13 @@
 "Sound" = "Sound";
 "WLAN" = "WLAN";
 
-/* Menu extras: opens the matching preference pane */
-"Preferences" = "Preferences";
+/* Menu extras: their last item, which opens the extra's pane, and the
+   names of the panes not named above */
+"Open %@ Preferences..." = "Open %@ Preferences...";
+"Energy" = "Energy";
+"Display" = "Display";
+"Network" = "Network";
+"Date and Time" = "Date and Time";
 
 /* Battery extra (Battery is with the extras' names above) */
 "Source: %@" = "Source: %@";
@@ -133,7 +138,8 @@
 "Bluetooth: Off" = "Bluetooth: Off";
 "Bluetooth: On" = "Bluetooth: On";
 "No Devices Connected" = "No Devices Connected";
-"Open Bluetooth Preferences..." = "Open Bluetooth Preferences...";
+"Turn Bluetooth On" = "Turn Bluetooth On";
+"Turn Bluetooth Off" = "Turn Bluetooth Off";
 
 /* Brightness extra */
 "Brightness %d%%" = "Brightness %d%%";
@@ -179,9 +185,6 @@
 "Sydney" = "Sydney";
 "Noumea" = "Noumea";
 "Auckland" = "Auckland";
-
-/* Keyboard extra (Keyboard is with the extras' names above) */
-"Open Keyboard Preferences..." = "Open Keyboard Preferences...";
 
 /* Media extra */
 "No Media Player Running" = "No Media Player Running";

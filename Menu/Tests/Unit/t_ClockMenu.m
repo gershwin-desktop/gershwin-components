@@ -133,6 +133,9 @@ int main(int argc, char **argv)
   [NSApplication sharedApplication];
 
   ClockExtra *e = [[ClockExtra alloc] init];
+  /* Menu hands every extra its context before the first build. */
+  GSMenuExtraContext *context = [[GSMenuExtraContext alloc] initWithManager:nil identifier:@"clock"];
+  [e setContext:context];
   NSMenu *extrasMenu = [[[NSMenu alloc] initWithTitle:@"Extras"] autorelease];
   NSMenu *menu = nil;
 
@@ -188,6 +191,16 @@ int main(int argc, char **argv)
            "the World Clock item is there with a submenu");
       PASS(global != nil && [[global submenu] numberOfItems] > 0,
            "and the submenu has world clock rows");
+
+      NSMenuItem *prefs = [menu itemAtIndex:[menu numberOfItems] - 1];
+      PASS_EQUAL([prefs title], @"Open Date and Time Preferences...",
+                 "the last row opens the Date and Time preferences, worded like every extra's");
+      PASS_EQUAL([prefs representedObject], @"TimeZone",
+                 "the pane System Preferences knows as TimeZone");
+      PASS([prefs target] == context && [prefs action] != NULL,
+           "and the context opens it");
+      PASS([[menu itemAtIndex:[menu numberOfItems] - 2] isSeparatorItem],
+           "set apart by a separator");
     } else {
       PASS(NO, "the open has a menu to show (none came back from -menu)");
     }

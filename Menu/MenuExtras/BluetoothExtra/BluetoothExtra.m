@@ -145,12 +145,7 @@ static const NSTimeInterval kRefreshInterval = 60.0;
         [m addItem:toggle];
     }
     [m addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:
-        NSLocalizedString(@"Open Bluetooth Preferences...", @"Bluetooth extra: opens the Bluetooth preferences")
-                                                   action:@selector(openBluetoothPrefs:)
-                                            keyEquivalent:@""];
-    [prefs setTarget:self];
-    [m addItem:prefs];
+    [m addItem:[_context preferencesItemForPane:@"Bluetooth" label:NSLocalizedString(@"Bluetooth", @"Menu extra: the name of the extra's pane")]];
     return m;
 }
 
@@ -181,25 +176,7 @@ static const NSTimeInterval kRefreshInterval = 60.0;
 - (void)openBluetoothPrefs:(id)sender
 {
     (void)sender;
-    NSString *appPath = [[NSWorkspace sharedWorkspace] fullPathForApplication:@"SystemPreferences"];
-    NSString *execPath = [appPath stringByAppendingPathComponent:@"SystemPreferences"];
-    if (![[NSFileManager defaultManager] isExecutableFileAtPath:execPath]) {
-        execPath = [[NSBundle bundleWithPath:appPath] executablePath];
-    }
-    if (execPath == nil) {
-        NSLog(@"BluetoothExtra: SystemPreferences not found");
-        NSBeep();
-        return;
-    }
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:execPath];
-    [task setArguments:@[@"Bluetooth"]];
-    @try {
-        [task launch];
-    } @catch (NSException *e) {
-        NSLog(@"BluetoothExtra: could not open the Bluetooth preferences: %@", e);
-        NSBeep();
-    }
+    [_context openPreferencePane:@"Bluetooth"];
 }
 
 @end

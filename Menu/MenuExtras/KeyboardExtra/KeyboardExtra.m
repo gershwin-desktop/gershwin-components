@@ -164,35 +164,8 @@
                                   title:[self displayNameForLayout:layout variant:variant]]];
     }
     [m addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *customize = [[NSMenuItem alloc] initWithTitle:
-        NSLocalizedString(@"Open Keyboard Preferences...", @"Keyboard extra: opens the Keyboard preferences")
-                                                       action:@selector(openKeyboardPrefs:)
-                                                keyEquivalent:@""];
-    [customize setTarget:self];
-    [m addItem:customize];
+    [m addItem:[_context preferencesItemForPane:@"Keyboard" label:NSLocalizedString(@"Keyboard", @"Menu extra: the name of the extra's pane")]];
     return m;
-}
-
-- (void)openKeyboardPrefs:(id)sender
-{
-    (void)sender;
-    NSString *appPath = [[NSWorkspace sharedWorkspace] fullPathForApplication:@"SystemPreferences"];
-    NSString *execPath = [appPath stringByAppendingPathComponent:@"SystemPreferences"];
-    if (![[NSFileManager defaultManager] isExecutableFileAtPath:execPath]) {
-        execPath = [[NSBundle bundleWithPath:appPath] executablePath];
-    }
-    if (execPath == nil) {
-        NSLog(@"KeyboardExtra: SystemPreferences not found");
-        return;
-    }
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:execPath];
-    [task setArguments:@[@"Keyboard"]];
-    @try {
-        [task launch];
-    } @catch (NSException *e) {
-        NSLog(@"KeyboardExtra: could not open the Keyboard preferences: %@", e);
-    }
 }
 
 #pragma mark - Switching
