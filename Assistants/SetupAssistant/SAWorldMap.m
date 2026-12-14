@@ -112,17 +112,19 @@ static NSBezierPath *SALandPath(void)
     [NSGraphicsContext saveGraphicsState];
     NSRectClip(map);
 
-    /* The sea, lighter toward the equator. */
+    /* Outside the picked zone the map is dimmed, a deep sea and gray land,
+     * so the lit band stands out. The sea is a little lighter toward the
+     * equator. */
     NSGradient *sea = [[NSGradient alloc] initWithColorsAndLocations:
-        [NSColor colorWithCalibratedRed:0.62 green:0.76 blue:0.89 alpha:1.0], 0.0,
-        [NSColor colorWithCalibratedRed:0.74 green:0.85 blue:0.94 alpha:1.0], 0.5,
-        [NSColor colorWithCalibratedRed:0.62 green:0.76 blue:0.89 alpha:1.0], 1.0, nil];
+        [NSColor colorWithCalibratedRed:0.24 green:0.38 blue:0.56 alpha:1.0], 0.0,
+        [NSColor colorWithCalibratedRed:0.33 green:0.48 blue:0.66 alpha:1.0], 0.5,
+        [NSColor colorWithCalibratedRed:0.24 green:0.38 blue:0.56 alpha:1.0], 1.0, nil];
     [sea drawInRect:map angle:90.0];
 
     NSBezierPath *land = [transform transformBezierPath:SALandPath()];
     [land setLineJoinStyle:NSRoundLineJoinStyle];
 
-    [[NSColor colorWithCalibratedRed:0.92 green:0.91 blue:0.84 alpha:1.0] set];
+    [[NSColor colorWithCalibratedRed:0.66 green:0.68 blue:0.66 alpha:1.0] set];
     [land fill];
 
     /* The picked zone's hour band, the sea and the land in it lit up. */
@@ -132,21 +134,30 @@ static NSBezierPath *SALandPath(void)
         NSRect area = NSMakeRect(corner.x, corner.y, NSWidth(band) * pointsPerDegree, NSHeight(map) + 2.0);
         [NSGraphicsContext saveGraphicsState];
         NSRectClip(area);
-        [[NSColor colorWithCalibratedRed:0.80 green:0.89 blue:0.98 alpha:1.0] set];
-        NSRectFill(area);
-        [[NSColor colorWithCalibratedRed:1.00 green:0.93 blue:0.62 alpha:1.0] set];
+        NSGradient *litSea = [[NSGradient alloc] initWithColorsAndLocations:
+            [NSColor colorWithCalibratedRed:0.55 green:0.75 blue:0.95 alpha:1.0], 0.0,
+            [NSColor colorWithCalibratedRed:0.70 green:0.85 blue:1.00 alpha:1.0], 0.5,
+            [NSColor colorWithCalibratedRed:0.55 green:0.75 blue:0.95 alpha:1.0], 1.0, nil];
+        [litSea drawInRect:area angle:90.0];
+        [[NSColor colorWithCalibratedRed:1.00 green:0.99 blue:0.90 alpha:1.0] set];
         [land fill];
         [NSGraphicsContext restoreGraphicsState];
+        /* Its edges, as a thin light line on each side. */
+        [[NSColor colorWithCalibratedWhite:1.0 alpha:0.9] set];
+        for (CGFloat edge = NSMinX(area); edge <= NSMaxX(area) + 0.5; edge += NSWidth(area)) {
+            CGFloat x = floor(edge) + 0.5;
+            [NSBezierPath strokeLineFromPoint:NSMakePoint(x, NSMinY(map)) toPoint:NSMakePoint(x, NSMaxY(map))];
+        }
     }
 
     /* The borders of the hour bands, faintly. */
-    [[NSColor colorWithCalibratedWhite:1.0 alpha:0.35] set];
+    [[NSColor colorWithCalibratedWhite:1.0 alpha:0.12] set];
     for (double longitude = -172.5; longitude < 180.0; longitude += 15.0) {
         CGFloat x = floor([transform transformPoint:NSMakePoint(longitude, 0)].x) + 0.5;
         [NSBezierPath strokeLineFromPoint:NSMakePoint(x, NSMinY(map)) toPoint:NSMakePoint(x, NSMaxY(map))];
     }
 
-    [[NSColor colorWithCalibratedRed:0.48 green:0.56 blue:0.63 alpha:1.0] set];
+    [[NSColor colorWithCalibratedRed:0.30 green:0.36 blue:0.42 alpha:1.0] set];
     [land setLineWidth:0.75];
     [land stroke];
 
