@@ -18,6 +18,11 @@
     /* The layout the X server uses, for a user who never picked one. */
     NSString *_liveLayout;
     NSString *_liveVariant;
+    /* The saved choice and the modification time of the file it came from:
+       the title is asked for every two seconds, and the file only needs
+       parsing again when it was written. */
+    NSDictionary *_saved;
+    NSDate *_savedDate;
 }
 
 - (void)setContext:(GSMenuExtraContext *)context
@@ -52,6 +57,8 @@
 - (void)preferencesDidChange:(NSNotification *)note
 {
     (void)note;
+    /* A second write within the same second keeps the modification time. */
+    _saved = nil;
     [_context invalidatePresentation];
 }
 
@@ -68,14 +75,29 @@
 
 #pragma mark - State
 
+- (NSDictionary *)savedPreferences
+{
+    /* The file +[KeyboardBackend savedPreferences] reads, named here so the
+       installed library needs nothing new. */
+    NSString *library = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES) firstObject];
+    NSString *path = [library stringByAppendingPathComponent:@"Preferences/KeyboardPreferences.plist"];
+    NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:NULL];
+    NSDate *date = [attributes fileModificationDate];
+    if (_saved == nil || date == nil || ![date isEqualToDate:_savedDate]) {
+        _saved = [KeyboardBackend savedPreferences];
+        _savedDate = date;
+    }
+    return _saved;
+}
+
 - (NSString *)currentLayout
 {
-    return [[KeyboardBackend savedPreferences] objectForKey:@"layout"] ?: _liveLayout;
+    return [[self savedPreferences] objectForKey:@"layout"] ?: _liveLayout;
 }
 
 - (NSString *)currentVariant
 {
-    NSDictionary *saved = [KeyboardBackend savedPreferences];
+    NSDictionary *saved = [self savedPreferences];
     return [saved objectForKey:@"layout"] != nil ? [saved objectForKey:@"variant"] : _liveVariant;
 }
 
@@ -200,6 +222,7 @@
                 return;
             }
             [KeyboardBackend persistLayout:layout variant:variant];
+            self->_saved = nil;
             [self->_context invalidatePresentation];
         });
     });
