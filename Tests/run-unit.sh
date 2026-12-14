@@ -186,6 +186,24 @@ if [ -n "$defaults_tool" ] && [ -n "$dejavu" ]; then
   "$defaults_tool" write NSGlobalDomain NSBoldFont DejaVuSans-Bold
   "$defaults_tool" write NSGlobalDomain NSUserFixedPitchFont DejaVuSansMono
   echo "fonts: DejaVu Sans stands in for the desktop's fonts"
+  # The desktop rejects DejaVu where fontconfig reads /usr/local/etc/fonts
+  # (fontconfig/files: 99-block-surrogate-fonts.conf), which leaves a bare
+  # FreeBSD build machine no font at all; acceptfont wins over rejectfont.
+  for sysconf in /usr/local/etc/fonts/fonts.conf /etc/fonts/fonts.conf; do
+    if [ -r "$sysconf" ]; then
+      cat > "$work/fonts.conf" <<EOF
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <include>$sysconf</include>
+  <selectfont><acceptfont><glob>$(dirname "$dejavu")/*</glob></acceptfont></selectfont>
+</fontconfig>
+EOF
+      FONTCONFIG_FILE=$work/fonts.conf
+      export FONTCONFIG_FILE
+      break
+    fi
+  done
 fi
 
 stop_x() {
