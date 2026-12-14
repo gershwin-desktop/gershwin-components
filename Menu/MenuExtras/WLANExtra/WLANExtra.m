@@ -602,7 +602,10 @@ static NSString *findTool(NSString *name)
         _running = YES;
         _backend = CreateNetworkBackend();
         [_backend setDelegate:self];
-        [self updateState];
+        /* Off the main thread, like every later refresh: asking
+           NetworkManager held up the menu bar's start by a tenth of a
+           second.  The icon follows when the answer is there. */
+        [self refreshAsyncForMenuOpen:NO];
     } @catch (NSException *e) {
         NSLog(@"WLANExtra: exception in menuExtraDidLoad: %@", e);
         _running = NO;

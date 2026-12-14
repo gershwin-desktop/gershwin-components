@@ -179,12 +179,11 @@ static NSString *SoundVolumeTitle(int pct)
 {
     @try {
         _running = YES;
-        _backend = SoundBackendCreateDefault();
         /* Menu runs for the whole session, so it is the one place that can
            keep jackd and its bridges going while the user has JACK on. */
         _jack = [[JackSupervisor alloc] init];
         [_jack start];
-        [self updateState];
+        [self createBackendInBackground];
         /* The volume keys are handled by Menu itself, so they keep working
            when this extra is not shown; it only has to reflect the change. */
         [[NSNotificationCenter defaultCenter] addObserver:self
@@ -198,6 +197,31 @@ static NSString *SoundVolumeTitle(int pct)
         _jack = nil;
         DESTROY(_backend);
     }
+}
+
+/* Finding the sound system lists its devices with aplay, arecord or sysctl,
+   which held up the menu bar's start by a tenth of a second.  The extra
+   shows its icon at once and its state when the answer is there. */
+- (void)createBackendInBackground
+{
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        @autoreleasepool {
+            id<SoundBackend> backend = SoundBackendCreateDefault();
+            BOOL available = [backend isAvailable];
+            float volume = available ? [backend outputVolume] : 0.0f;
+            BOOL muted = available ? [backend isOutputMuted] : NO;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!self->_running || self->_backend != nil) {
+                    return;
+                }
+                self->_backend = backend;
+                self->_backendAvailable = available;
+                self->_volume = volume;
+                self->_muted = muted;
+                [self->_context invalidatePresentation];
+            });
+        }
+    });
 }
 
 - (void)soundVolumeChanged:(NSNotification *)notification
@@ -241,6 +265,8 @@ static NSString *SoundVolumeTitle(int pct)
 - (void)menuExtraWillUnload
 {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
+    /* A backend still being looked for is not installed afterwards. */
+    _running = NO;
     /* Before the backend goes: ALSA applications must not be left on a
        ~/.asoundrc that points at a jackd being stopped. */
     [_jack stop];
