@@ -69,11 +69,13 @@ libSoundBackend_FRAMEWORKS_DEPEND_UPON = AppKit Foundation
 include $(GNUSTEP_MAKEFILES)/library.make
 
 ifeq ($(UNAME_S),NextBSD)
+# mig preprocesses with cc unless told otherwise, and NextBSD has no cc: its
+# compiler comes from a package as clang.
 $(NEXTBSD_DIR)/nbsettingshelperUser.c $(NEXTBSD_DIR)/nbsettingshelperUser.h: \
 		$(NEXTBSD_SRC)/NextBSDSettingsHelper.defs \
 		$(NEXTBSD_SRC)/NextBSDSettingsHelperTypes.h
 	@mkdir -p $(NEXTBSD_DIR)
-	cd $(NEXTBSD_DIR) && mig -I$(CURDIR)/$(NEXTBSD_SRC) \
+	cd $(NEXTBSD_DIR) && mig -cc $(CC) -I$(CURDIR)/$(NEXTBSD_SRC) \
 		-header nbsettingshelperUser.h -user nbsettingshelperUser.c \
 		-server /dev/null -sheader /dev/null \
 		$(CURDIR)/$(NEXTBSD_SRC)/NextBSDSettingsHelper.defs
