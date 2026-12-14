@@ -43,7 +43,11 @@
       return NO;
     }
 
-  NSArray *lines = [content componentsSeparatedByString:@"\n"];
+  /* Split at any line end: a desktop file saved with CR LF line ends kept
+     the CR on every line, so "[Desktop Entry]" never matched and the whole
+     file read as empty. */
+  NSArray *lines = [content componentsSeparatedByCharactersInSet:
+                              [NSCharacterSet newlineCharacterSet]];
   NSString *currentSection = nil;
 
   for (NSString *line in lines)
