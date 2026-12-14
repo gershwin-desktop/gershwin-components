@@ -50,6 +50,17 @@ int main(void)
          "the icon is large where there is room");
     PASS(fabs(NSMidX([icon frame]) - 193) <= 1 && fabs(NSMidY([icon frame]) - 120) <= 1,
          "and stands in the middle of the room");
+    /* In the card, under a description that takes its top 60 points. */
+    NSView *card = [[NSView alloc] initWithFrame: NSMakeRect(0, 0, 386, 300)];
+    [card addSubview: body];
+    [body setFrame: NSMakeRect(0, 0, 386, 240)];
+    PASS(fabs(NSMidY([icon frame]) - 150) <= 1 && fabs(NSMidX([icon frame]) - 193) <= 1,
+         "in the card it stands in the middle of the card, not of the room under the text");
+    [body setFrame: NSMakeRect(0, 0, 386, 140)];
+    PASS(NSMaxY([icon frame]) <= 140 && NSHeight([icon frame]) == 128,
+         "but never over the description");
+    [body removeFromSuperview];
+    [card release];
     [body setFrame: NSMakeRect(0, 0, 386, 80)];
     PASS(NSHeight([[[body subviews] objectAtIndex: 0] frame]) <= 80,
          "under a long description it shrinks to fit");

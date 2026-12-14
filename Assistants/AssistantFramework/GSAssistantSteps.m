@@ -328,8 +328,7 @@ NSBundle *GSAssistantFrameworkBundle(void) {
 
 /* The body of a completion or error page: a large check mark or cross,
  * and for a success the message under it, the two together in the middle
- * of whatever room the card leaves, as the classic assistants showed the
- * outcome. It may be stretched, so it lays itself out on every resize. */
+ * of the card, as the classic assistants showed the outcome. It may be stretched, so it lays itself out on every resize. */
 @interface GSCompletionContentView : NSView
 - (instancetype)initWithFrame:(NSRect)frame icon:(NSImage *)icon success:(BOOL)success message:(NSString *)message;
 @end
@@ -394,6 +393,11 @@ static const CGFloat GSCompletionSmallestIcon = 48.0;
     [self layoutContent];
 }
 
+- (void)viewDidMoveToSuperview {
+    [super viewDidMoveToSuperview];
+    [self layoutContent];
+}
+
 - (void)layoutContent {
     NSRect bounds = [self bounds];
     CGFloat textHeight = 0.0;
@@ -410,7 +414,17 @@ static const CGFloat GSCompletionSmallestIcon = 48.0;
     side = MAX(side, MIN(GSCompletionSmallestIcon, NSHeight(bounds)));
     side = MIN(side, NSWidth(bounds));
     CGFloat total = side + gap + textHeight;
-    CGFloat top = floor(NSMidY(bounds) + total / 2.0);
+    /* The middle of the box the page sits in, the card, so the mark stands
+     * where the eye expects it whatever the description above it takes;
+     * only a description too long for that pushes it down. */
+    NSPoint middle = NSMakePoint(NSMidX(bounds), NSMidY(bounds));
+    NSView *box = [self superview];
+    if (box != nil) {
+        NSRect boxBounds = [box bounds];
+        middle = [self convertPoint:NSMakePoint(NSMidX(boxBounds), NSMidY(boxBounds)) fromView:box];
+    }
+    CGFloat top = floor(MIN(middle.y + total / 2.0, NSMaxY(bounds)));
+    top = MAX(top, NSMinY(bounds) + total);
     [_iconView setFrame:NSMakeRect(floor(NSMidX(bounds) - side / 2.0), top - side, side, side)];
     [_label setFrame:NSMakeRect(NSMinX(bounds), top - side - gap - textHeight, NSWidth(bounds), textHeight)];
 }
