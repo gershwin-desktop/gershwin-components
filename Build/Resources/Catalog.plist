@@ -1179,5 +1179,29 @@
 		<key>MakefilePath</key>
 		<string>GNUmakefile.gui</string>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Clock &amp; Ledger</string>
+		<key>GitURL</key>
+		<string>https://github.com/gcasa/ClockAndLedger</string>
+		<key>Description</key>
+		<string>Track billable hours and issue invoices from a local, offline ledger</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>WordProcessor</string>
+		<key>GitURL</key>
+		<string>https://github.com/gcasa/wp</string>
+		<key>Description</key>
+		<string>Write rich text documents in a small document-based word processor</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Yoomp</string>
+		<key>GitURL</key>
+		<string>https://github.com/gcasa/Yoomp</string>
+		<key>Description</key>
+		<string>Steer a bouncing ball through tiled tunnel courses in an arcade game</string>
+	</dict>
 </array>
 </plist>
