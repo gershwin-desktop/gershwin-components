@@ -12,6 +12,7 @@
 @property (nonatomic, readwrite, copy) NSArray *deviceTitles;
 @property (nonatomic, readwrite, copy) NSString *iconName;
 @property (nonatomic, readwrite) BOOL powered;
+@property (nonatomic, readwrite) BOOL canTogglePower;
 @end
 
 @implementation BluetoothMenuState
@@ -22,7 +23,9 @@
     state.statusTitle = status;
     state.detailLines = [reason length] > 0 ? [reason componentsSeparatedByString:@"\n"] : @[];
     state.deviceTitles = @[];
-    state.iconName = @"bluetooth-off";
+    /* Dimmed, not struck through: struck through means the user turned
+       the radio off, which these states are not. */
+    state.iconName = @"bluetooth-disabled";
     return state;
 }
 
@@ -46,7 +49,11 @@
     if (![adapter powered]) {
         /* The device list may still say connected for a moment after the
            radio went off; the radio is what counts. */
-        return [self stateWithStatus:NSLocalizedString(@"Bluetooth: Off", @"Bluetooth extra: status line") reason:nil];
+        BluetoothMenuState *off = [self stateWithStatus:
+            NSLocalizedString(@"Bluetooth: Off", @"Bluetooth extra: status line") reason:nil];
+        off.iconName = @"bluetooth-off";
+        off.canTogglePower = YES;
+        return off;
     }
 
     BluetoothMenuState *state = [self stateWithStatus:NSLocalizedString(@"Bluetooth: On", @"Bluetooth extra: status line") reason:nil];
@@ -58,6 +65,7 @@
     }
     state.deviceTitles = titles;
     state.powered = YES;
+    state.canTogglePower = YES;
     state.iconName = [titles count] > 0 ? @"bluetooth-connected" : @"bluetooth";
     return state;
 }

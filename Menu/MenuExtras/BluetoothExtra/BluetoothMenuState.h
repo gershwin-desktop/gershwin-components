@@ -27,5 +27,8 @@
 /* The menu bar image, one of Menu's icons. */
 @property (nonatomic, readonly, copy) NSString *iconName;
 @property (nonatomic, readonly) BOOL powered;
+/* Whether the menu offers to turn the radio on or off: only a controller
+   that is there and ready can be switched. */
+@property (nonatomic, readonly) BOOL canTogglePower;
 
 @end

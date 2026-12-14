@@ -187,6 +187,7 @@ MENU_ICONS = \
 	media-previous \
 	bluetooth \
 	bluetooth-off \
+	bluetooth-disabled \
 	bluetooth-connected
 ICON_OUT_DIR = obj/Icons
 ICON_TIFFS = $(foreach i,$(MENU_ICONS),$(ICON_OUT_DIR)/$(i).tiff)

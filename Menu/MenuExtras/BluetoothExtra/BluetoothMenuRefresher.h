@@ -22,4 +22,8 @@
 
 - (void)refresh;
 
+/* Switches the radio on the reading queue, then reads again, so the menu
+   ends with the state after the switch. */
+- (void)setPowered:(BOOL)powered;
+
 @end

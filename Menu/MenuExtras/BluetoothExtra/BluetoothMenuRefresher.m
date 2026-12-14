@@ -14,6 +14,9 @@
     void (^_updateHandler)(BluetoothMenuState *);
     /* Only touched on the main thread. */
     BOOL _reading;
+    /* A reading under way began before the radio was switched, so
+       another one follows it. */
+    BOOL _readAgain;
 }
 
 - (instancetype)initWithBackend:(id<BluetoothBackend>)backend
@@ -55,8 +58,27 @@
             if (self->_updateHandler != nil) {
                 self->_updateHandler(state);
             }
+            if (self->_readAgain) {
+                self->_readAgain = NO;
+                [self refresh];
+            }
         });
     });
+}
+
+- (void)setPowered:(BOOL)powered
+{
+    id<BluetoothBackend> backend = _backend;
+    dispatch_async(_queue, ^{
+        if (![backend setPowered:powered]) {
+            NSLog(@"BluetoothExtra: could not turn Bluetooth %@", powered ? @"on" : @"off");
+        }
+    });
+    if (_reading) {
+        _readAgain = YES;
+    } else {
+        [self refresh];
+    }
 }
 
 @end

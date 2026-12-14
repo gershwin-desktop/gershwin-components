@@ -40,6 +40,7 @@ static BluetoothAdapterState *Adapter(BOOL powered)
     NSInteger concurrent;
     NSInteger maxConcurrent;
     NSTimeInterval delay;
+    BOOL radioOn;
 }
 @end
 
@@ -49,6 +50,7 @@ static BluetoothAdapterState *Adapter(BOOL powered)
 {
     if ((self = [super init])) {
         calls = [NSMutableArray new];
+        radioOn = YES;
     }
     return self;
 }
@@ -79,7 +81,14 @@ static BluetoothAdapterState *Adapter(BOOL powered)
     }
     [self record:@"adapterState"];
     [NSThread sleepForTimeInterval:delay];
-    return Adapter(YES);
+    return Adapter(radioOn);
+}
+
+- (BOOL)setPowered:(BOOL)powered
+{
+    [self record:powered ? @"setPowered:YES" : @"setPowered:NO"];
+    radioOn = powered;
+    return YES;
 }
 
 - (NSArray *)knownDevices
@@ -105,15 +114,18 @@ int main(void)
         PASS_EQUAL([s iconName], @"bluetooth", "with the plain icon");
         PASS([s powered], "and says so");
         PASS([[s detailLines] count] == 0, "with nothing more to say");
+        PASS([s canTogglePower], "and can be turned off");
 
         s = [BluetoothMenuState stateWithAdapter:Adapter(NO) devices:nil];
         PASS_EQUAL([s statusTitle], @"Bluetooth: Off", "an unpowered controller is off");
         PASS_EQUAL([s iconName], @"bluetooth-off", "with the off icon");
         PASS(![s powered], "and says so");
+        PASS([s canTogglePower], "and can be turned on");
 
         s = [BluetoothMenuState stateWithAdapter:nil devices:nil];
         PASS_EQUAL([s statusTitle], @"Bluetooth: No Controller", "no controller is not 'off'");
-        PASS_EQUAL([s iconName], @"bluetooth-off", "the off icon");
+        PASS_EQUAL([s iconName], @"bluetooth-disabled", "the dimmed icon, not the struck one");
+        PASS(![s canTogglePower], "nothing to turn on");
 
         BluetoothAdapterState *down = [BluetoothAdapterState unavailableStateWithReason:
             @"The Bluetooth service is not running.\nIt is started with the system (bluetoothd)."];
@@ -123,16 +135,20 @@ int main(void)
             @"The Bluetooth service is not running.",
             @"It is started with the system (bluetoothd).", nil]),
             "says why, one menu line per line of the reason");
+        PASS_EQUAL([s iconName], @"bluetooth-disabled", "with the dimmed icon");
+        PASS(![s canTogglePower], "and cannot be turned on");
 
         BluetoothAdapterState *loading = Adapter(NO);
         [loading setNote:@"Loading firmware"];
         s = [BluetoothMenuState stateWithAdapter:loading devices:nil];
         PASS_EQUAL([s statusTitle], @"Bluetooth: Not Ready", "a controller with a note is not ready");
         PASS_EQUAL([s detailLines], [NSArray arrayWithObject:@"Loading firmware"], "and says why");
+        PASS(![s canTogglePower], "and cannot be switched until it is");
 
         s = [BluetoothMenuState checkingState];
         PASS_EQUAL([s statusTitle], @"Bluetooth: Checking...", "before the first reading");
-        PASS_EQUAL([s iconName], @"bluetooth-off", "the off icon until then");
+        PASS_EQUAL([s iconName], @"bluetooth-disabled", "the dimmed icon until then");
+        PASS(![s canTogglePower], "nothing to switch yet");
     }
     END_SET("status")
 
@@ -200,6 +216,40 @@ int main(void)
         [last release];
     }
     END_SET("refresh")
+
+    START_SET("power")
+    {
+        FakeBackend *backend = [[FakeBackend new] autorelease];
+        backend->delay = 0.2;
+        BluetoothMenuRefresher *r = [[[BluetoothMenuRefresher alloc]
+            initWithBackend:(id<BluetoothBackend>)backend] autorelease];
+        __block NSInteger updates = 0;
+        __block BOOL lastPowered = YES;
+        [r setUpdateHandler:^(BluetoothMenuState *state) {
+            updates++;
+            lastPowered = [state powered];
+        }];
+        /* A reading already under way began before the switch, so it
+           cannot be the one the menu ends with. */
+        [r refresh];
+        [r setPowered:NO];
+        NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:5.0];
+        while (updates < 2 && [limit timeIntervalSinceNow] > 0) {
+            [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
+                                     beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+        }
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+        PASS(!backend->askedOnMainThread, "the radio is switched off the main thread");
+        PASS([backend->calls containsObject:@"setPowered:NO"], "the radio is switched");
+        PASS(updates == 2, "the switch is followed by a reading of its own");
+        PASS(!lastPowered, "which the menu ends with");
+        PASS([backend->calls indexOfObject:@"setPowered:NO"]
+             < [backend->calls indexOfObject:@"adapterState" inRange:
+                 NSMakeRange(1, [backend->calls count] - 1)]
+             && [[backend->calls lastObject] isEqual:@"adapterState"],
+             "the adapter is read after the switch (an off radio lists no devices)");
+    }
+    END_SET("power")
 
     [arp release];
     return 0;

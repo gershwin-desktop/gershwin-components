@@ -130,6 +130,20 @@ static const NSTimeInterval kRefreshInterval = 60.0;
             [m addItem:item];
         }
     }
+    if ([_state canTogglePower]) {
+        [m addItem:[NSMenuItem separatorItem]];
+        NSMenuItem *toggle = [_state powered]
+            ? [[NSMenuItem alloc] initWithTitle:
+                  NSLocalizedString(@"Turn Bluetooth Off", @"Bluetooth extra: turns the radio off")
+                                         action:@selector(turnBluetoothOff:)
+                                  keyEquivalent:@""]
+            : [[NSMenuItem alloc] initWithTitle:
+                  NSLocalizedString(@"Turn Bluetooth On", @"Bluetooth extra: turns the radio on")
+                                         action:@selector(turnBluetoothOn:)
+                                  keyEquivalent:@""];
+        [toggle setTarget:self];
+        [m addItem:toggle];
+    }
     [m addItem:[NSMenuItem separatorItem]];
     NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:
         NSLocalizedString(@"Open Bluetooth Preferences...", @"Bluetooth extra: opens the Bluetooth preferences")
@@ -151,6 +165,18 @@ static const NSTimeInterval kRefreshInterval = 60.0;
 }
 
 #pragma mark - Actions
+
+- (void)turnBluetoothOn:(id)sender
+{
+    (void)sender;
+    [_refresher setPowered:YES];
+}
+
+- (void)turnBluetoothOff:(id)sender
+{
+    (void)sender;
+    [_refresher setPowered:NO];
+}
 
 - (void)openBluetoothPrefs:(id)sender
 {
