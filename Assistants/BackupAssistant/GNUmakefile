@@ -22,8 +22,11 @@ BackupAssistant_OBJC_FILES = \
 # Resource files
 BackupAssistant_RESOURCE_FILES = \
 	Resources/backup_icon.png \
-	Resources/backup_watermark.png \
-	Resources/en.lproj/Localizable.strings
+	Resources/backup_watermark.png
+
+# Each language keeps its own table in English.lproj and German.lproj.
+BackupAssistant_LANGUAGES = English German
+BackupAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries - use GNUstep naming
 BackupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
@@ -41,13 +44,6 @@ after-all::
 	@mkdir -p $(APP_NAME).app/Frameworks
 	@cp -R ../AssistantFramework/GSAssistantFramework.framework $(APP_NAME).app/Frameworks/
 	@echo "Framework embedded in $(APP_NAME).app/Frameworks/"
-	@echo "Fixing localized resource structure..."
-	@mkdir -p $(APP_NAME).app/Resources/en.lproj
-	@# Remove any flattened Localizable.strings; GNUstep may have overwritten it.
-	@rm -f $(APP_NAME).app/Resources/Localizable.strings
-	@# Explicitly copy each localization from source to guarantee correct content.
-	@cp Resources/en.lproj/Localizable.strings $(APP_NAME).app/Resources/en.lproj/
-	@echo "Localized resource structure fixed"
 
 # Custom install target
 .PHONY: custom-install custom-uninstall
