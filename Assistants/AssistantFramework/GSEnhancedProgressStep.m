@@ -11,6 +11,7 @@
 //
 
 #import "GSEnhancedProgressStep.h"
+#import "GSAssistantLocalization.h"
 
 @implementation GSEnhancedProgressStep
 
@@ -37,15 +38,15 @@
         _allowsCancellation = YES;
         _isCompleted = NO;
         _wasSuccessful = NO;
-        _statusMessage = @"Initializing...";
+        _statusMessage = GSAFLocalizedString(@"Initializing...", @"Progress status");
         _progressMessage = @"";
         
         // Add default phases
-        [self addPhase:GSProgressPhaseInitialization withTitle:@"Initializing"];
-        [self addPhase:GSProgressPhaseDownloading withTitle:@"Downloading"];
-        [self addPhase:GSProgressPhaseProcessing withTitle:@"Processing"];
-        [self addPhase:GSProgressPhaseInstalling withTitle:@"Installing"];
-        [self addPhase:GSProgressPhaseCompleting withTitle:@"Completing"];
+        [self addPhase:GSProgressPhaseInitialization withTitle:GSAFLocalizedString(@"Initializing", @"Progress phase")];
+        [self addPhase:GSProgressPhaseDownloading withTitle:GSAFLocalizedString(@"Downloading", @"Progress phase")];
+        [self addPhase:GSProgressPhaseProcessing withTitle:GSAFLocalizedString(@"Processing", @"Progress phase")];
+        [self addPhase:GSProgressPhaseInstalling withTitle:GSAFLocalizedString(@"Installing", @"Progress phase")];
+        [self addPhase:GSProgressPhaseCompleting withTitle:GSAFLocalizedString(@"Completing", @"Progress phase")];
         
         [self setupView];
     }
@@ -114,7 +115,7 @@
     
     // Cancel button
     _cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(190, 50, 100, 32)];
-    [_cancelButton setTitle:@"Cancel"];
+    [_cancelButton setTitle:GSAFLocalizedString(@"Cancel", @"Cancel button title")];
     [_cancelButton setTarget:self];
     [_cancelButton setAction:@selector(cancelPressed:)];
     [_cancelButton setHidden:!_allowsCancellation];
@@ -141,12 +142,12 @@
     
     // Fallback titles
     switch (phase) {
-        case GSProgressPhaseInitialization: return @"Initializing";
-        case GSProgressPhaseDownloading: return @"Downloading";
-        case GSProgressPhaseProcessing: return @"Processing";
-        case GSProgressPhaseInstalling: return @"Installing";
-        case GSProgressPhaseCompleting: return @"Completing";
-        default: return @"Working";
+        case GSProgressPhaseInitialization: return GSAFLocalizedString(@"Initializing", @"Progress phase");
+        case GSProgressPhaseDownloading: return GSAFLocalizedString(@"Downloading", @"Progress phase");
+        case GSProgressPhaseProcessing: return GSAFLocalizedString(@"Processing", @"Progress phase");
+        case GSProgressPhaseInstalling: return GSAFLocalizedString(@"Installing", @"Progress phase");
+        case GSProgressPhaseCompleting: return GSAFLocalizedString(@"Completing", @"Progress phase");
+        default: return GSAFLocalizedString(@"Working", @"Progress phase");
     }
 }
 
@@ -186,8 +187,8 @@
     _wasSuccessful = success;
     
     if (success) {
-        [self setPhase:GSProgressPhaseCompleting withMessage:@"Completed successfully!"];
-        [self updateProgress:1.0 withMessage:@"Done"];
+        [self setPhase:GSProgressPhaseCompleting withMessage:GSAFLocalizedString(@"Completed successfully!", @"Progress status")];
+        [self updateProgress:1.0 withMessage:GSAFLocalizedString(@"Done", @"Progress message")];
         
         // Update icon to success
         NSString *iconPath = [[NSBundle mainBundle] pathForResource:@"check" ofType:@"png"];
@@ -198,9 +199,9 @@
             }
         }
     } else {
-        _statusMessage = @"Failed";
+        _statusMessage = GSAFLocalizedString(@"Failed", @"Progress status");
         
-        _progressMessage = error ? error : @"Unknown error occurred";
+        _progressMessage = error ? error : GSAFLocalizedString(@"Unknown error occurred", @"Progress message");
         
         // Update icon to error
         NSString *iconPath = [[NSBundle mainBundle] pathForResource:@"cross" ofType:@"png"];

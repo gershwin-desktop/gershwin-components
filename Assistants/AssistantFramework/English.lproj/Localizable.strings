@@ -1,44 +1,56 @@
 /*
- * English localization for GSAssistantFramework
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * English texts of the assistant framework.
  */
 
-/* General UI */
+/* GSAssistantWindow.m */
+"About %@" = "About %@";
+"Hide %@" = "Hide %@";
+"Hide Others" = "Hide Others";
+"Show All" = "Show All";
+"Quit %@" = "Quit %@";
+"Edit" = "Edit";
+"Undo" = "Undo";
+"Redo" = "Redo";
+"Cut" = "Cut";
+"Copy" = "Copy";
+"Paste" = "Paste";
+"Select All" = "Select All";
+"Window" = "Window";
+"Minimize" = "Minimize";
+"Zoom" = "Zoom";
+"Close" = "Close";
 "Setup Assistant" = "Setup Assistant";
 "Cancel" = "Cancel";
 "Go Back" = "Go Back";
 "Continue" = "Continue";
 "Finish" = "Finish";
 "Error" = "Error";
-"Options..." = "Options...";
-"Setup Complete" = "Setup Complete";
-"Setup Failed" = "Setup Failed";
-"Close" = "Close";
 "Quit" = "Quit";
-
-/* Step titles and descriptions */
-"Welcome" = "Welcome";
-"Read Me" = "Read Me";
-"Software License Agreement" = "Software License Agreement";
-"Welcome to the assistant" = "Welcome to the assistant";
-"Important information" = "Important information";
-"Please read the license agreement" = "Please read the license agreement";
-
-/* Generic messages */
-"Processing..." = "Processing...";
-"Setup completed successfully!" = "Setup completed successfully!";
-"Setup encountered an error." = "Setup encountered an error.";
-"An error occurred during the process." = "An error occurred during the process.";
 "The process completed successfully." = "The process completed successfully.";
+"Setup Complete" = "Setup Complete";
+"Options..." = "Options...";
 
-/* Introduction step */
+/* GSAssistantSteps.m */
+"Get Started" = "Get Started";
+"Welcome" = "Welcome";
 "Welcome to the setup assistant." = "Welcome to the setup assistant.";
 "This assistant will help you:" = "This assistant will help you:";
-"Get Started" = "Get Started";
-
-/* License step */
+"Processing..." = "Processing...";
+"Setup completed successfully!" = "Setup completed successfully!";
+"Setup Failed" = "Setup Failed";
+"Setup encountered an error." = "Setup encountered an error.";
+"Welcome to the assistant" = "Welcome to the assistant";
+"Read Me" = "Read Me";
+"Important information" = "Important information";
+"Software License Agreement" = "Software License Agreement";
+"Please read the license agreement" = "Please read the license agreement";
 "I agree to the terms of this license agreement" = "I agree to the terms of this license agreement";
 
-/* Template messages */
+/* GSAssistantUtilities.m */
 "Welcome to the setup assistant. This will guide you through the initial configuration." = "Welcome to the setup assistant. This will guide you through the initial configuration.";
 "Configure basic settings" = "Configure basic settings";
 "Set up user preferences" = "Set up user preferences";
@@ -56,39 +68,75 @@
 "Test connection" = "Test connection";
 "Verify connectivity" = "Verify connectivity";
 
-/* Menu bar */
-"About %@" = "About %@";
-"Hide %@" = "Hide %@";
-"Hide Others" = "Hide Others";
-"Show All" = "Show All";
-"Quit %@" = "Quit %@";
-"Edit" = "Edit";
-"Undo" = "Undo";
-"Redo" = "Redo";
-"Cut" = "Cut";
-"Copy" = "Copy";
-"Paste" = "Paste";
-"Select All" = "Select All";
-"Window" = "Window";
-"Minimize" = "Minimize";
-"Zoom" = "Zoom";
+/* GSNetworkUtilities.m */
+"Could not read source file" = "Could not read source file";
+"Could not open source file" = "Could not open source file";
+"Could not create destination file" = "Could not create destination file";
+"Could not open destination file for writing" = "Could not open destination file for writing";
+"Could not create network connection" = "Could not create network connection";
+"HTTP error %ld" = "HTTP error %ld";
 
-/* Disk names: size first, then what the disk is */
-"%@ %@" = "%@ %@";
+/* GSDiskUtilities.m */
+"Unknown Device" = "Unknown Device";
 "Virtual Disk" = "Virtual Disk";
 "NVMe Disk" = "NVMe Disk";
 "SD Card" = "SD Card";
 "External Disk" = "External Disk";
 "Disk" = "Disk";
+"%@ %@" = "%@ %@";
 
-/* Account creation */
+/* GSSelectionStep.m */
+"Selection" = "Selection";
+"Please make a selection" = "Please make a selection";
+"Item" = "Item";
+
+/* GSEnhancedProgressStep.m */
+"Initializing..." = "Initializing...";
+"Initializing" = "Initializing";
+"Downloading" = "Downloading";
+"Processing" = "Processing";
+"Installing" = "Installing";
+"Completing" = "Completing";
+"Working" = "Working";
+"Completed successfully!" = "Completed successfully!";
+"Done" = "Done";
+"Failed" = "Failed";
+"Unknown error occurred" = "Unknown error occurred";
+
+/* GSAccountCreationStep.m */
+"The command reported an error." = "The command reported an error.";
+"Directory Services is not installed, so no account can be created." = "Directory Services is not installed, so no account can be created.";
 "Creating Account" = "Creating Account";
 "Your account is being created with the name and password you entered." = "Your account is being created with the name and password you entered.";
 "Creating the account..." = "Creating the account...";
-"Done." = "Done.";
 "Account Not Created" = "Account Not Created";
-"Directory Services is not installed, so no account can be created." = "Directory Services is not installed, so no account can be created.";
-"The command reported an error." = "The command reported an error.";
 "Settings Not Saved" = "Settings Not Saved";
+"Done." = "Done.";
 "Saving the keyboard layout..." = "Saving the keyboard layout...";
 "Saving the language..." = "Saving the language...";
+
+/* Keyboard layouts (GSLocaleHelper.m) */
+"US English" = "US English";
+"German" = "German";
+"French" = "French";
+"Spanish" = "Spanish";
+"Italian" = "Italian";
+"Portuguese" = "Portuguese";
+"Russian" = "Russian";
+"Dutch" = "Dutch";
+"Danish" = "Danish";
+"Swedish" = "Swedish";
+"Norwegian" = "Norwegian";
+"Finnish" = "Finnish";
+"Japanese" = "Japanese";
+"Korean" = "Korean";
+"Chinese" = "Chinese";
+"Czech" = "Czech";
+"Hungarian" = "Hungarian";
+"Polish" = "Polish";
+"UK English" = "UK English";
+"Brazilian" = "Brazilian";
+"Canadian" = "Canadian";
+"Turkish" = "Turkish";
+"Hebrew" = "Hebrew";
+"Greek" = "Greek";

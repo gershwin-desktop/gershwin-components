@@ -11,6 +11,7 @@
 //
 
 #import "GSNetworkUtilities.h"
+#import "GSAssistantLocalization.h"
 #import <netdb.h>
 #import <sys/socket.h>
 #import <sys/time.h>
@@ -71,7 +72,7 @@
     NSDictionary *attributes = [fileManager attributesOfItemAtPath:sourcePath error:nil];
     if (!attributes) {
         NSDebugLLog(@"gwcomp", @"GSDownloader: Error getting file attributes");
-        [_delegate downloadCompleted:NO error:@"Could not read source file"];
+        [_delegate downloadCompleted:NO error:GSAFLocalizedString(@"Could not read source file", @"Download error")];
         _isDownloading = NO;
         return;
     }
@@ -97,14 +98,14 @@
     // Open source file
     NSFileHandle *sourceFile = [NSFileHandle fileHandleForReadingAtPath:sourcePath];
     if (!sourceFile) {
-        [_delegate downloadCompleted:NO error:@"Could not open source file"];
+        [_delegate downloadCompleted:NO error:GSAFLocalizedString(@"Could not open source file", @"Download error")];
         _isDownloading = NO;
         return;
     }
     
     // Create/open destination file
     if (![fileManager createFileAtPath:_destinationPath contents:nil attributes:nil]) {
-        [_delegate downloadCompleted:NO error:@"Could not create destination file"];
+        [_delegate downloadCompleted:NO error:GSAFLocalizedString(@"Could not create destination file", @"Download error")];
         [sourceFile closeFile];
         _isDownloading = NO;
         return;
@@ -112,7 +113,7 @@
     
     NSFileHandle *destFile = [NSFileHandle fileHandleForWritingAtPath:_destinationPath];
     if (!destFile) {
-        [_delegate downloadCompleted:NO error:@"Could not open destination file for writing"];
+        [_delegate downloadCompleted:NO error:GSAFLocalizedString(@"Could not open destination file for writing", @"Download error")];
         [sourceFile closeFile];
         _isDownloading = NO;
         return;
@@ -166,7 +167,7 @@
     NSFileManager *fileManager = [NSFileManager defaultManager];
     if (![fileManager createFileAtPath:_destinationPath contents:nil attributes:nil]) {
         NSDebugLLog(@"gwcomp", @"GSDownloader: Could not create destination file");
-        [_delegate downloadCompleted:NO error:@"Could not create destination file"];
+        [_delegate downloadCompleted:NO error:GSAFLocalizedString(@"Could not create destination file", @"Download error")];
         _isDownloading = NO;
         return;
     }
@@ -174,7 +175,7 @@
     _outputFile = [NSFileHandle fileHandleForWritingAtPath:_destinationPath];
     if (!_outputFile) {
         NSDebugLLog(@"gwcomp", @"GSDownloader: Could not open destination file for writing");
-        [_delegate downloadCompleted:NO error:@"Could not open destination file for writing"];
+        [_delegate downloadCompleted:NO error:GSAFLocalizedString(@"Could not open destination file for writing", @"Download error")];
         _isDownloading = NO;
         return;
     }
@@ -185,7 +186,7 @@
         NSDebugLLog(@"gwcomp", @"GSDownloader: Could not create NSURLConnection");
         [_outputFile closeFile];
         _outputFile = nil;
-        [_delegate downloadCompleted:NO error:@"Could not create network connection"];
+        [_delegate downloadCompleted:NO error:GSAFLocalizedString(@"Could not create network connection", @"Download error")];
         _isDownloading = NO;
     }
 }
@@ -203,7 +204,7 @@
         if (statusCode >= 400) {
             NSDebugLLog(@"gwcomp", @"GSDownloader: HTTP error %ld", (long)statusCode);
             [self cancelDownload];
-            [_delegate downloadCompleted:NO error:[NSString stringWithFormat:@"HTTP error %ld", (long)statusCode]];
+            [_delegate downloadCompleted:NO error:[NSString stringWithFormat:GSAFLocalizedString(@"HTTP error %ld", @"Download error with the HTTP status code"), (long)statusCode]];
             return;
         }
     }

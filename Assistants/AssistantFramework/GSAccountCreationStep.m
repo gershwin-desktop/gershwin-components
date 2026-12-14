@@ -6,16 +6,11 @@
 
 #import "GSAccountCreationStep.h"
 #import "KeyboardManager.h"
+#import "GSAssistantLocalization.h"
 #import <unistd.h>
 
 static NSString *const GSDirectoryTool = @"/System/Library/Tools/dscli";
 static NSString *const GSDefaultsTool = @"/System/Library/Tools/defaults";
-
-static NSString *GSAccountsLocalized(NSString *key)
-{
-    NSBundle *bundle = [NSBundle bundleForClass:[GSUserAccounts class]];
-    return [bundle localizedStringForKey:key value:key table:nil];
-}
 
 @implementation GSUserAccounts
 
@@ -72,7 +67,7 @@ static NSString *GSAccountsLocalized(NSString *key)
     }
     NSString *message = [[NSString alloc] initWithData:errData encoding:NSUTF8StringEncoding];
     message = [message stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    return [message length] > 0 ? message : GSAccountsLocalized(@"The command reported an error.");
+    return [message length] > 0 ? message : GSAFLocalizedString(@"The command reported an error.", nil);
 }
 
 + (NSString *)createAdministratorNamed:(NSString *)name
@@ -82,7 +77,7 @@ static NSString *GSAccountsLocalized(NSString *key)
 {
     *created = NO;
     if (![self isAvailable]) {
-        return GSAccountsLocalized(@"Directory Services is not installed, so no account can be created.");
+        return GSAFLocalizedString(@"Directory Services is not installed, so no account can be created.", nil);
     }
     /* The first account set up on a system administers it. */
     NSString *error = [self runWithArguments:@[@"user", @"add", name, @"--realname", fullName, @"--admin"]
@@ -104,8 +99,8 @@ static NSString *GSAccountsLocalized(NSString *key)
 
 - (instancetype)initWithAccountDetails:(id<GSAccountDetails>)details
 {
-    self = [super initWithTitle:GSAccountsLocalized(@"Creating Account")
-                    description:GSAccountsLocalized(@"Your account is being created with the name and password you entered.")
+    self = [super initWithTitle:GSAFLocalizedString(@"Creating Account", nil)
+                    description:GSAFLocalizedString(@"Your account is being created with the name and password you entered.", nil)
                            view:nil];
     if (self) {
         _details = details;
@@ -131,7 +126,7 @@ static NSString *GSAccountsLocalized(NSString *key)
     NSString *name = [[_details username] stringByTrimmingCharactersInSet:space];
     NSString *fullName = [[_details fullName] stringByTrimmingCharactersInSet:space];
 
-    [self updateProgress:0.5 withTask:GSAccountsLocalized(@"Creating the account...")];
+    [self updateProgress:0.5 withTask:GSAFLocalizedString(@"Creating the account...", nil)];
     [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
 
     BOOL created = NO;
@@ -144,7 +139,7 @@ static NSString *GSAccountsLocalized(NSString *key)
          * usual refusal is a name already taken) and try again. */
         NSInteger back = created ? NSNotFound : (NSInteger)[window.steps indexOfObjectIdenticalTo:(id)_details];
         _started = created;
-        [window showErrorPageWithTitle:GSAccountsLocalized(@"Account Not Created")
+        [window showErrorPageWithTitle:GSAFLocalizedString(@"Account Not Created", nil)
                                message:error
                    returnToStepAtIndex:back];
         return;
@@ -152,12 +147,12 @@ static NSString *GSAccountsLocalized(NSString *key)
     error = [self saveSettingsForUser:name];
     if (error != nil) {
         /* The account exists, so there is nothing to go back and correct. */
-        [window showErrorPageWithTitle:GSAccountsLocalized(@"Settings Not Saved")
+        [window showErrorPageWithTitle:GSAFLocalizedString(@"Settings Not Saved", nil)
                                message:error
                    returnToStepAtIndex:NSNotFound];
         return;
     }
-    [self updateProgress:1.0 withTask:GSAccountsLocalized(@"Done.")];
+    [self updateProgress:1.0 withTask:GSAFLocalizedString(@"Done.", nil)];
     self.canProceed = YES;
     [window goToNextStep];
 }
@@ -167,7 +162,7 @@ static NSString *GSAccountsLocalized(NSString *key)
 {
     NSString *error = nil;
     if (self.keyboardLayout != nil) {
-        [self updateProgress:0.7 withTask:GSAccountsLocalized(@"Saving the keyboard layout...")];
+        [self updateProgress:0.7 withTask:GSAFLocalizedString(@"Saving the keyboard layout...", nil)];
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
         error = [GSUserAccounts runCommand:[KeyboardManager commandSavingLayout:self.keyboardLayout
                                                                          variant:self.keyboardVariant
@@ -175,7 +170,7 @@ static NSString *GSAccountsLocalized(NSString *key)
                                      input:nil];
     }
     if (error == nil && self.languages != nil) {
-        [self updateProgress:0.9 withTask:GSAccountsLocalized(@"Saving the language...")];
+        [self updateProgress:0.9 withTask:GSAFLocalizedString(@"Saving the language...", nil)];
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
         error = [GSUserAccounts runCommand:[GSUserAccounts commandSettingLanguages:self.languages forUser:name]
                                      input:nil];

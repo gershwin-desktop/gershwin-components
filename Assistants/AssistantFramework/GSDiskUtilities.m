@@ -10,6 +10,7 @@
 //
 
 #import "GSDiskUtilities.h"
+#import "GSAssistantLocalization.h"
 
 @implementation GSDisk
 
@@ -233,7 +234,7 @@
     } else if ([vendor length] > 0) {
         disk.description = vendor;
     } else {
-        disk.description = @"Unknown Device";
+        disk.description = GSAFLocalizedString(@"Unknown Device", @"Disk without a description");
     }
 
     if ([tran isEqualToString:@"usb"]) {
@@ -299,7 +300,7 @@
     GSDisk *disk = [[GSDisk alloc] init];
     disk.deviceName = deviceName;
     disk.geomName = deviceName;
-    disk.description = @"Unknown Device";
+    disk.description = GSAFLocalizedString(@"Unknown Device", @"Disk without a description");
     disk.size = 0;
     disk.isRemovable = [deviceName hasPrefix:@"da"];
     disk.isWritable = YES;
@@ -401,7 +402,7 @@
     GSDisk *disk = [[GSDisk alloc] init];
     disk.deviceName = deviceName;
     disk.geomName = deviceName;
-    disk.description = @"Unknown Device";
+    disk.description = GSAFLocalizedString(@"Unknown Device", @"Disk without a description");
     disk.size = 0;
     disk.isRemovable = [deviceName hasPrefix:@"sd"]; // USB/SATA drives
     disk.isWritable = YES;
@@ -469,8 +470,7 @@
 
 static NSString *GSDiskLocalized(NSString *key)
 {
-    return NSLocalizedStringFromTableInBundle(key, nil,
-        [NSBundle bundleForClass:[GSDiskUtilities class]], @"Disk name");
+    return GSAFLocalizedString(key, @"Disk name");
 }
 
 + (NSString *)humanReadableSize:(unsigned long long)bytes

@@ -11,6 +11,7 @@
 //
 
 #import "GSSelectionStep.h"
+#import "GSAssistantLocalization.h"
 
 @implementation GSSelectionStep
 
@@ -28,8 +29,8 @@
     if (self = [super init]) {
         NSDebugLLog(@"gwcomp", @"GSSelectionStep: init");
         _items = [[NSMutableArray alloc] init];
-        _stepTitle = @"Selection";
-        _stepDescription = @"Please make a selection";
+        _stepTitle = GSAFLocalizedString(@"Selection", @"Selection step title");
+        _stepDescription = GSAFLocalizedString(@"Please make a selection", @"Selection step description");
         _allowsEmptySelection = NO;
         _allowsMultipleSelection = NO;
         [self setupView];
@@ -86,7 +87,7 @@
 - (void)setupTableColumns
 {
     // Default implementation - subclasses should override
-    [self addTableColumn:@"description" title:@"Item" width:300 keyPath:@"description"];
+    [self addTableColumn:@"description" title:GSAFLocalizedString(@"Item", @"Selection column title") width:300 keyPath:@"description"];
 }
 
 - (void)setupAdditionalViews:(NSView *)containerView

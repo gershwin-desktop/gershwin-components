@@ -1,62 +1,12 @@
 /*
- * German localization for GSAssistantFramework
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * German texts of the assistant framework.
  */
 
-/* General UI */
-"Setup Assistant" = "Einrichtungsassistent";
-"Cancel" = "Abbrechen";
-"Go Back" = "Zurück";
-"Continue" = "Weiter";
-"Finish" = "Beenden";
-"Error" = "Fehler";
-"Options..." = "Optionen...";
-"Setup Complete" = "Einrichtung fertig";
-"Setup Failed" = "Einrichtung fehlgeschlagen";
-"Close" = "Schließen";
-"Quit" = "Beenden";
-
-/* Step titles and descriptions */
-"Welcome" = "Willkommen";
-"Read Me" = "Lies mich";
-"Software License Agreement" = "Software-Lizenzvereinbarung";
-"Welcome to the assistant" = "Willkommen beim Assistenten";
-"Important information" = "Wichtige Informationen";
-"Please read the license agreement" = "Bitte lesen Sie die Lizenzvereinbarung";
-
-/* Generic messages */
-"Processing..." = "Verarbeitung...";
-"Setup completed successfully!" = "Einrichtung erfolgreich abgeschlossen!";
-"Setup encountered an error." = "Bei der Einrichtung ist ein Fehler aufgetreten.";
-"An error occurred during the process." = "Während des Vorgangs ist ein Fehler aufgetreten.";
-"The process completed successfully." = "Der Vorgang wurde erfolgreich abgeschlossen.";
-
-/* Introduction step */
-"Welcome to the setup assistant." = "Willkommen beim Einrichtungsassistenten.";
-"This assistant will help you:" = "Dieser Assistent hilft Ihnen dabei:";
-"Get Started" = "Loslegen";
-
-/* License step */
-"I agree to the terms of this license agreement" = "Ich stimme den Bedingungen dieser Lizenzvereinbarung zu";
-
-/* Template messages */
-"Welcome to the setup assistant. This will guide you through the initial configuration." = "Willkommen beim Einrichtungsassistenten. Dieser führt Sie durch die Erstkonfiguration.";
-"Configure basic settings" = "Grundeinstellungen konfigurieren";
-"Set up user preferences" = "Benutzereinstellungen festlegen";
-"Complete initial setup" = "Ersteinrichtung abschließen";
-"This assistant will help you install the software." = "Dieser Assistent hilft Ihnen bei der Installation der Software.";
-"Verify system requirements" = "Systemanforderungen überprüfen";
-"Choose installation location" = "Installationsort wählen";
-"Install software components" = "Softwarekomponenten installieren";
-"Configure your settings with this assistant." = "Konfigurieren Sie Ihre Einstellungen mit diesem Assistenten.";
-"Set preferences" = "Einstellungen festlegen";
-"Configure options" = "Optionen konfigurieren";
-"Apply settings" = "Einstellungen anwenden";
-"Set up your network connection." = "Richten Sie Ihre Netzwerkverbindung ein.";
-"Configure network settings" = "Netzwerkeinstellungen konfigurieren";
-"Test connection" = "Verbindung testen";
-"Verify connectivity" = "Konnektivität überprüfen";
-
-/* Menu bar */
+/* GSAssistantWindow.m */
 "About %@" = "Über %@";
 "Hide %@" = "%@ ausblenden";
 "Hide Others" = "Andere ausblenden";
@@ -72,23 +22,121 @@
 "Window" = "Fenster";
 "Minimize" = "Minimieren";
 "Zoom" = "Zoomen";
+"Close" = "Schließen";
+"Setup Assistant" = "Einrichtungsassistent";
+"Cancel" = "Abbrechen";
+"Go Back" = "Zurück";
+"Continue" = "Fortfahren";
+"Finish" = "Fertig";
+"Error" = "Fehler";
+"Quit" = "Beenden";
+"The process completed successfully." = "Der Vorgang wurde erfolgreich abgeschlossen.";
+"Setup Complete" = "Einrichtung abgeschlossen";
+"Options..." = "Optionen...";
 
-/* Disk names: size first, then what the disk is */
-"%@ %@" = "%@ %@";
-"Virtual Disk" = "Virtuelles Laufwerk";
-"NVMe Disk" = "NVMe-Laufwerk";
+/* GSAssistantSteps.m */
+"Get Started" = "Beginnen";
+"Welcome" = "Willkommen";
+"Welcome to the setup assistant." = "Willkommen beim Einrichtungsassistenten.";
+"This assistant will help you:" = "Dieser Assistent hilft Ihnen bei folgenden Schritten:";
+"Processing..." = "Wird bearbeitet...";
+"Setup completed successfully!" = "Die Einrichtung wurde erfolgreich abgeschlossen!";
+"Setup Failed" = "Einrichtung fehlgeschlagen";
+"Setup encountered an error." = "Bei der Einrichtung ist ein Fehler aufgetreten.";
+"Welcome to the assistant" = "Willkommen beim Assistenten";
+"Read Me" = "Bitte lesen";
+"Important information" = "Wichtige Informationen";
+"Software License Agreement" = "Software-Lizenzvertrag";
+"Please read the license agreement" = "Bitte lesen Sie den Lizenzvertrag";
+"I agree to the terms of this license agreement" = "Ich akzeptiere die Bedingungen dieses Lizenzvertrags";
+
+/* GSAssistantUtilities.m */
+"Welcome to the setup assistant. This will guide you through the initial configuration." = "Willkommen beim Einrichtungsassistenten. Er führt Sie durch die ersten Einstellungen.";
+"Configure basic settings" = "Grundeinstellungen festlegen";
+"Set up user preferences" = "Benutzereinstellungen festlegen";
+"Complete initial setup" = "Ersteinrichtung abschließen";
+"This assistant will help you install the software." = "Dieser Assistent hilft Ihnen beim Installieren der Software.";
+"Verify system requirements" = "Systemvoraussetzungen prüfen";
+"Choose installation location" = "Zielort für die Installation wählen";
+"Install software components" = "Softwarekomponenten installieren";
+"Configure your settings with this assistant." = "Legen Sie mit diesem Assistenten Ihre Einstellungen fest.";
+"Set preferences" = "Einstellungen festlegen";
+"Configure options" = "Optionen festlegen";
+"Apply settings" = "Einstellungen anwenden";
+"Set up your network connection." = "Richten Sie Ihre Netzwerkverbindung ein.";
+"Configure network settings" = "Netzwerkeinstellungen festlegen";
+"Test connection" = "Verbindung testen";
+"Verify connectivity" = "Verbindung prüfen";
+
+/* GSNetworkUtilities.m */
+"Could not read source file" = "Die Quelldatei konnte nicht gelesen werden.";
+"Could not open source file" = "Die Quelldatei konnte nicht geöffnet werden.";
+"Could not create destination file" = "Die Zieldatei konnte nicht erstellt werden.";
+"Could not open destination file for writing" = "Die Zieldatei konnte nicht zum Schreiben geöffnet werden.";
+"Could not create network connection" = "Die Netzwerkverbindung konnte nicht hergestellt werden.";
+"HTTP error %ld" = "HTTP-Fehler %ld";
+
+/* GSDiskUtilities.m */
+"Unknown Device" = "Unbekanntes Gerät";
+"Virtual Disk" = "Virtuelle Festplatte";
+"NVMe Disk" = "NVMe-Festplatte";
 "SD Card" = "SD-Karte";
-"External Disk" = "Externes Laufwerk";
-"Disk" = "Laufwerk";
+"External Disk" = "Externe Festplatte";
+"Disk" = "Festplatte";
+"%@ %@" = "%@ %@";
 
-/* Account creation */
-"Creating Account" = "Account wird erstellt";
-"Your account is being created with the name and password you entered." = "Ihr Account wird mit dem eingegebenen Namen und Kennwort erstellt.";
-"Creating the account..." = "Account wird erstellt...";
-"Done." = "Fertig.";
-"Account Not Created" = "Account nicht erstellt";
-"Directory Services is not installed, so no account can be created." = "Die Verzeichnisdienste sind nicht installiert, daher kann kein Account erstellt werden.";
+/* GSSelectionStep.m */
+"Selection" = "Auswahl";
+"Please make a selection" = "Bitte treffen Sie eine Auswahl";
+"Item" = "Objekt";
+
+/* GSEnhancedProgressStep.m */
+"Initializing..." = "Wird vorbereitet...";
+"Initializing" = "Vorbereiten";
+"Downloading" = "Laden";
+"Processing" = "Bearbeiten";
+"Installing" = "Installieren";
+"Completing" = "Abschließen";
+"Working" = "In Arbeit";
+"Completed successfully!" = "Erfolgreich abgeschlossen!";
+"Done" = "Fertig";
+"Failed" = "Fehlgeschlagen";
+"Unknown error occurred" = "Ein unbekannter Fehler ist aufgetreten.";
+
+/* GSAccountCreationStep.m */
 "The command reported an error." = "Der Befehl hat einen Fehler gemeldet.";
+"Directory Services is not installed, so no account can be created." = "Die Verzeichnisdienste sind nicht installiert. Daher kann kein Benutzer-Account erstellt werden.";
+"Creating Account" = "Benutzer-Account erstellen";
+"Your account is being created with the name and password you entered." = "Ihr Benutzer-Account wird mit dem eingegebenen Namen und Kennwort erstellt.";
+"Creating the account..." = "Benutzer-Account wird erstellt...";
+"Account Not Created" = "Benutzer-Account nicht erstellt";
 "Settings Not Saved" = "Einstellungen nicht gesichert";
+"Done." = "Fertig.";
 "Saving the keyboard layout..." = "Tastaturbelegung wird gesichert...";
 "Saving the language..." = "Sprache wird gesichert...";
+
+/* Keyboard layouts (GSLocaleHelper.m) */
+"US English" = "Englisch (USA)";
+"German" = "Deutsch";
+"French" = "Französisch";
+"Spanish" = "Spanisch";
+"Italian" = "Italienisch";
+"Portuguese" = "Portugiesisch";
+"Russian" = "Russisch";
+"Dutch" = "Niederländisch";
+"Danish" = "Dänisch";
+"Swedish" = "Schwedisch";
+"Norwegian" = "Norwegisch";
+"Finnish" = "Finnisch";
+"Japanese" = "Japanisch";
+"Korean" = "Koreanisch";
+"Chinese" = "Chinesisch";
+"Czech" = "Tschechisch";
+"Hungarian" = "Ungarisch";
+"Polish" = "Polnisch";
+"UK English" = "Englisch (GB)";
+"Brazilian" = "Brasilianisch";
+"Canadian" = "Kanadisch";
+"Turkish" = "Türkisch";
+"Hebrew" = "Hebräisch";
+"Greek" = "Griechisch";

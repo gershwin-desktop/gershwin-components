@@ -36,15 +36,16 @@ GSAssistantFramework_HEADER_FILES = \
 # Headers that should be included in the framework headers
 GSAssistantFramework_HEADER_FILES_INSTALL_DIR = GSAssistantFramework
 
-# Resource files to include in the framework.  The localized tables have to be
-# part of the framework wrapper itself: the steps look strings up through
-# getFrameworkBundle(), which resolves to this bundle, so without them the
-# framework's own UI (Go Back, Setup Complete, ...) stays untranslated.
+# Resource files to include in the framework.
 GSAssistantFramework_RESOURCE_FILES = \
 	Resources/check.png \
-	Resources/cross.png \
-	Resources/en.lproj \
-	Resources/de.lproj
+	Resources/cross.png
+
+# The framework's own texts.  They have to be part of the framework wrapper
+# itself: its code looks every text up in its own bundle (see
+# GSAssistantLocalization.h), never in the application's.
+GSAssistantFramework_LANGUAGES = English German
+GSAssistantFramework_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries
 GSAssistantFramework_FRAMEWORKS_DEPEND_UPON = AppKit Foundation
@@ -58,28 +59,11 @@ FRAMEWORK_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Frameworks
 
 include $(GNUSTEP_MAKEFILES)/framework.make
 
-# The localized tables are copied explicitly after custom-install: the
-# default after-install hook runs *before* custom-install, and
-# custom-install does a fresh cp -R of the built wrapper, which would
-# otherwise wipe whatever after-install put there.
-copy-localized-resources::
-	@echo "Manually copying localized resources..."
-	mkdir -p $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/en.lproj
-	mkdir -p $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/de.lproj
-	if [ -f Resources/en.lproj/Localizable.strings ]; then cp Resources/en.lproj/Localizable.strings $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/en.lproj/; fi
-	if [ -f Resources/de.lproj/Localizable.strings ]; then cp Resources/de.lproj/Localizable.strings $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/de.lproj/; fi
-	if [ -f Resources/en.lproj/Welcome.txt ]; then cp Resources/en.lproj/Welcome.txt $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/en.lproj/; fi
-	if [ -f Resources/de.lproj/Welcome.txt ]; then cp Resources/de.lproj/Welcome.txt $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/de.lproj/; fi
-	if [ -f Resources/en.lproj/ReadMe.txt ]; then cp Resources/en.lproj/ReadMe.txt $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/en.lproj/; fi
-	if [ -f Resources/de.lproj/ReadMe.txt ]; then cp Resources/de.lproj/ReadMe.txt $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/de.lproj/; fi
-	if [ -f Resources/en.lproj/License.txt ]; then cp Resources/en.lproj/License.txt $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/en.lproj/; fi
-	if [ -f Resources/de.lproj/License.txt ]; then cp Resources/de.lproj/License.txt $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework/Versions/1/Resources/de.lproj/; fi
-	@echo "Localized resources copied to framework"
+# Custom install target that completely overrides built-in behavior.  The
+# localized tables are inside the built wrapper, so the copy carries them.
+.PHONY: custom-install custom-uninstall
 
-# Custom install target that completely overrides built-in behavior
-.PHONY: custom-install custom-uninstall copy-localized-resources
-
-install:: custom-install copy-localized-resources
+install:: custom-install
 
 # A framework bundle contains symlinks (Versions/Current, Resources, Headers).
 # Copying over an existing install makes cp descend into those symlinked
