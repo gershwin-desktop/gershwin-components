@@ -11,6 +11,10 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <unistd.h>
+#if defined(__FreeBSD__)
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#endif
 
 static NSString *MenuReadLink(NSString *linkPath)
 {
@@ -34,6 +38,19 @@ NSString *MenuExecutablePathFromLink(NSString *link)
 
 NSString *MenuExecutablePathForProcess(pid_t pid)
 {
+#if defined(__FreeBSD__)
+    // FreeBSD mounts no procfs by default; the kernel names the executable.
+    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, (int)pid };
+    char path[PATH_MAX];
+    size_t pathLength = sizeof(path);
+    if (sysctl(mib, 4, path, &pathLength, NULL, 0) == 0 && pathLength > 1) {
+        char resolvedPath[PATH_MAX];
+        if (realpath(path, resolvedPath) != NULL) {
+            return [NSString stringWithUTF8String:resolvedPath];
+        }
+        return [NSString stringWithUTF8String:path];
+    }
+#endif
     // Linux procfs names it exe, the BSD procfs file.
     NSString *linked = MenuReadLink([NSString stringWithFormat:@"/proc/%d/exe", (int)pid]);
     if (!linked) {
