@@ -153,6 +153,17 @@ mkdir -p "$logs" "$work/home"
 HOME=$work/home
 export HOME
 
+# Without the desktop's own fonts (a bare build machine) GNUstep would
+# take whatever fontconfig offers first, which can be a math font whose
+# lines are too tall for any toolbar; DejaVu Sans is a plain stand-in.
+if command -v fc-list >/dev/null 2>&1 && command -v defaults >/dev/null 2>&1 \
+   && ! ls -d "${GNUSTEP_SYSTEM_LIBRARY:-/System/Library}"/Fonts/Inter* >/dev/null 2>&1 \
+   && fc-list : family | grep -q '^DejaVu Sans$'; then
+  defaults write NSGlobalDomain NSFont DejaVuSans
+  defaults write NSGlobalDomain NSBoldFont DejaVuSans-Bold
+  defaults write NSGlobalDomain NSUserFixedPitchFont DejaVuSansMono
+fi
+
 stop_x() {
   if [ -n "$xpid" ]; then
     kill "$xpid" 2>/dev/null
