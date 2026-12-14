@@ -51,6 +51,7 @@ Books/Tests/PageNumbers
 Books/Tests/Selection x
 BootEnvironments/Tests
 Build/Tests
+Color/Tests/Unit
 Console/Tests/Unit
 CrashReporter/Tests
 DirectoryServices/Tests
@@ -65,6 +66,7 @@ Help/Tests/Navigation
 Help/Tests/RenderFonts x
 Help/Tests/Text
 ItemFlow/Tests
+Keyboard/Tests/Unit
 Keychain/Tests/Model
 Libraries/MIDINetworkBackend/Tests
 LoginWindow/Tests
@@ -73,15 +75,18 @@ Mail/Tests/Unit x
 MarkdownTextConverter/Tests x
 Menu/Tests/Unit x build=Menu
 Menu/ToolkitModules/tests/Unit
+MenuPrefPane/Tests/Unit
 Mouse/Tests
 Network/Tests
 NetworkBrowser/Tests/Unit
+Phone/Tests/Unit
 PictureLibrary/Tests
 Player/Tests/Unit x
 Preview/Tests x
 Printers/Tests
 Processes/Tests/Unit
 Profiler/Tests/Unit
+RemoteDesktop/Tests/Unit
 Scanner/Tests/Core x
 Screenshot/Tests/Unit
 SettingsApply/Tests
@@ -94,9 +99,12 @@ Stickies/Tests/Unit x
 SudoAskPass/Tests
 SystemProfiler/Tests/Unit
 Todo/Tests/Model
+UIBridge/Server/Tests/Unit
 Whisper/Tests/Unit
 Xephyr/Tests/Unit x
+appwrap/Tests/Unit x
 gershwin-session/Tests
+make_appimage/Tests/Unit
 make_services/Tests
 minibus/Tests build=minibus os=Linux
 networkmidid/Tests/Unit

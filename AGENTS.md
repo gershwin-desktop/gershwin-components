@@ -266,6 +266,39 @@ to the SYSTEM domain unless noted.
   defaults): `gmake`, then run `./obj/t_*`, headless.
 - `CrashReporter/Tests/`: `t_ReportText` (crash details text),
   `gnustep-tests --sequential .`, headless.
+- `Keyboard/Tests/Unit/`: `t_KeyboardFiles` (the login script, run
+  against a stand-in setxkbmap, and `/etc/default/keyboard` written and read
+  back) and `t_XkbLists` (the layouts and variants of `rules/base.lst`,
+  `setxkbmap -query`, the layouts of the Keyboard menu): `gmake`, then run
+  `./obj/t_*`, headless.
+- `Color/Tests/Unit/`: `t_ProfileParser` (what the pane shows of an ICC
+  profile, made by the test with lcms2, names in any language, and the
+  profile kept per display): `gmake`, then `./obj/t_ProfileParser`,
+  headless; without lcms2 it only says SKIP.
+- `MenuPrefPane/Tests/Unit/`: `t_MenuExtrasList` (the installed menu
+  extras and their order, which are ticked, an empty saved list meaning
+  none as in Menu, only the pane's keys changed in Menu's domain): `gmake`,
+  then `./obj/t_MenuExtrasList`, headless.
+- `appwrap/Tests/Unit/`: `t_DesktopEntry` (desktop entries, CR LF ones too,
+  file names, Exec field codes; headless) and `t_BundleWriter` (the bundle
+  for a command or a desktop entry, its launcher run, Info.plist and the
+  document icons; set `DISPLAY` to a private Xvfb): `gmake`, then run
+  `./obj/t_*`.
+- `make_appimage/Tests/Unit/`: `t_LibraryChoice` (the libraries left to the
+  host, ld.so.conf and its includes, the ELF files of an AppDir) and
+  `t_AppRunPlist` (AppRun's plist reader, kept within the mapped file):
+  `gmake`, then run `./obj/t_*`, headless.
+- `UIBridge/Server/Tests/Unit/`: `t_UITree` (searching the widget tree an
+  application reports, the widget under a point, the watch loop's change
+  events, which X windows count as application windows): `gmake`, then
+  `./obj/t_UITree`, headless.
+- `Phone/Tests/Unit/`: `t_PhoneSettings` (the baresip account line, the URI
+  of a call, the local address for a server, avahi-browse output; Foundation
+  only, so no libre or baresip): `gmake`, then `./obj/t_PhoneSettings`,
+  headless.
+- `RemoteDesktop/Tests/Unit/`: `t_VNCKeys` (the keysym the VNC viewer sends
+  for each key, checked against `X11/keysym.h`): `gmake`, then
+  `./obj/t_VNCKeys`, headless.
 - `fontconfig/Tests/check-generic-families.sh`: the generic families
   (`sans-serif`, `serif`, `monospace`, unknown names) and the classic
   PostScript names resolve to the desktop's faces with the repo's
