@@ -26,6 +26,7 @@ GSAssistantFramework_OBJC_FILES = \
 	GSStepBulletView.m \
 	GSAccountCreationStep.m \
 	GSLocaleHelper.m \
+	KeyboardConfiguration.m \
 	KeyboardManager.m
 
 # Header files to install

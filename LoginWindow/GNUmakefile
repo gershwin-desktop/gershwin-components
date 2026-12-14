@@ -30,12 +30,18 @@ LoginWindow_OBJC_FILES = \
     LWConsoleSession.m \
     LWDisplayScale.m \
     ../Display/DisplaySystemDefaults.m \
-    ../Display/DisplayScaleHeuristic.m
+    ../Display/DisplayScaleHeuristic.m \
+    ../Assistants/AssistantFramework/KeyboardConfiguration.m
 
 # The system-wide scale file and the scale heuristic are the Display pane's
 # own Foundation-only sources, so LoginWindow, displayconfig and the pane can
 # never disagree about them.
 ADDITIONAL_INCLUDE_DIRS += -I../Display
+
+# The keyboard detection is the assistant framework's, compiled in rather
+# than linked so that the login screen does not depend on an installed
+# framework; both then detect the same layout.
+ADDITIONAL_INCLUDE_DIRS += -I../Assistants/AssistantFramework
 
 LoginWindow_RESOURCE_FILES = \
     Resources/English.lproj \
