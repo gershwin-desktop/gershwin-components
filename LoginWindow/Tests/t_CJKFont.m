@@ -135,7 +135,7 @@ int main(void)
     /* A font the user chose stays; ours follow the language. */
     f = LWCJKFontDefaultsForLocale(@"ja_JP.UTF-8",
         [NSDictionary dictionaryWithObjectsAndKeys:
-            @"DejaVuSans", @"NSFont", @"DejaVuSans-Bold", @"NSBoldFont", nil]);
+            @"NimbusSans-Regular", @"NSFont", @"NimbusSans-Bold", @"NSBoldFont", nil]);
     PASS([f objectForKey:@"NSFont"] == nil && [f objectForKey:@"NSBoldFont"] == nil,
          "the user's own NSFont and NSBoldFont are kept");
     PASS([f count] == 9, "the keys the user left unset are still written");

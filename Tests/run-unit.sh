@@ -26,7 +26,7 @@
 # It never uses an inherited DISPLAY and never touches a display below 200;
 # the server it starts is stopped on exit, nothing else is killed.  The tools
 # run with a private HOME and GNUSTEP_HOME so no setting lands in a real home
-# directory.
+# directory, and with the fonts and font configuration of a Gershwin session.
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 harness=$root/Display/Tests/live-multihead.sh
@@ -168,49 +168,16 @@ export HOME
 GNUSTEP_HOME=$work/home
 export GNUSTEP_HOME
 
-# The tests measure text, so they draw it in one font everywhere.  Whether
-# GNUstep finds the desktop's own font (Inter) depends on the install, and
-# without it GNUstep takes whatever fontconfig offers first, which can be a
-# math font whose lines are too tall for any toolbar; DejaVu Sans is plain
-# and on every CI system.
-# CI shells may lack the GNUstep tools directory in PATH, so look there too.
-defaults_tool=$(command -v defaults 2>/dev/null)
-if [ -z "$defaults_tool" ]; then
-  tools=$(gnustep-config --variable=GNUSTEP_SYSTEM_TOOLS 2>/dev/null)
-  for d in "$tools" /System/Library/Tools; do
-    if [ -n "$d" ] && [ -x "$d/defaults" ]; then
-      defaults_tool=$d/defaults
-      break
-    fi
-  done
-fi
-# fc-list is not always installed (Debian's fontconfig package), so look
-# for the font file itself.
-dejavu=$(find /usr/share/fonts /usr/local/share/fonts /usr/X11R6/lib/X11/fonts \
-  -name DejaVuSans.ttf 2>/dev/null | head -n 1)
-if [ -n "$defaults_tool" ] && [ -n "$dejavu" ]; then
-  "$defaults_tool" write NSGlobalDomain NSFont DejaVuSans
-  "$defaults_tool" write NSGlobalDomain NSBoldFont DejaVuSans-Bold
-  "$defaults_tool" write NSGlobalDomain NSUserFixedPitchFont DejaVuSansMono
-  echo "fonts: DejaVu Sans stands in for the desktop's fonts"
-  # The desktop rejects DejaVu where fontconfig reads /usr/local/etc/fonts
-  # (fontconfig/files: 99-block-surrogate-fonts.conf), which leaves a bare
-  # FreeBSD build machine no font at all; acceptfont wins over rejectfont.
-  for sysconf in /usr/local/etc/fonts/fonts.conf /etc/fonts/fonts.conf; do
-    if [ -r "$sysconf" ]; then
-      cat > "$work/fonts.conf" <<EOF
-<?xml version="1.0"?>
-<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
-<fontconfig>
-  <include>$sysconf</include>
-  <selectfont><acceptfont><glob>$(dirname "$dejavu")/*</glob></acceptfont></selectfont>
-</fontconfig>
-EOF
-      FONTCONFIG_FILE=$work/fonts.conf
-      export FONTCONFIG_FILE
-      break
-    fi
-  done
+# The fonts of a Gershwin session: Gershwin.sh points fontconfig at the
+# desktop's own configuration, which finds Inter and the other fonts in
+# /System/Library/Fonts and maps the generic families to them.
+fontconf=${GNUSTEP_SYSTEM_LIBRARY:-/System/Library}/Preferences/fonts.conf
+if [ -r "$fontconf" ]; then
+  FONTCONFIG_PATH=$(dirname "$fontconf")
+  FONTCONFIG_FILE=$fontconf
+  export FONTCONFIG_PATH FONTCONFIG_FILE
+else
+  echo "fonts: $fontconf is missing, so the GUI tools lay out text in other fonts than Gershwin's"
 fi
 
 stop_x() {

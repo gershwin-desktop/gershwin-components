@@ -315,7 +315,10 @@ to the SYSTEM domain unless noted.
 - `Tests/run-unit.sh` runs every listed unit suite (`SUITES` in the
   script) the way CI does after `make components`: tracked makefiles with
   GNU make, the others with `gnustep-tests`, GUI suites on a private Xvfb
-  (or the dummy Xorg of `Display/Tests/live-multihead.sh`). Name suites as
+  (or the dummy Xorg of `Display/Tests/live-multihead.sh`), with the fonts
+  and fontconfig file of a Gershwin session (`/System/Library/Fonts`,
+  `/System/Library/Preferences/fonts.conf`; never DejaVu) and
+  `GNUSTEP_HOME` in a private directory. Name suites as
   arguments to run only those; `UNIT_KEEP=DIR` keeps the logs. A new suite
   goes into `SUITES`; a tool needing a program goes into `NEEDS`. CI runs
   it on Debian, Arch and FreeBSD, not yet on OpenBSD. A test file needs at
