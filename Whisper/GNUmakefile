@@ -1,12 +1,15 @@
 #
 # GNUmakefile for Whisper (Speech-to-Text)
 #
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
 ifeq ($(GNUSTEP_MAKEFILES),)
- GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
 endif
 ifeq ($(GNUSTEP_MAKEFILES),)
- $(error You need to set GNUSTEP_MAKEFILES before compiling!)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
 endif
+export GNUSTEP_MAKEFILES
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
