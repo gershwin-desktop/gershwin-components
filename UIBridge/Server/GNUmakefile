@@ -18,7 +18,7 @@ endif
 
 ADDITIONAL_INCLUDE_DIRS += $(X11_CFLAGS)
 ADDITIONAL_LDFLAGS += $(X11_LIBS)
-UIBridgeServer_OBJC_FILES = main.m X11Support.m LLDBController.m
+UIBridgeServer_OBJC_FILES = main.m X11Support.m LLDBController.m UITree.m
 UIBridgeServer_LIBRARIES = gnustep-base gnustep-gui objc
 
 include $(GNUSTEP_MAKEFILES)/tool.make
