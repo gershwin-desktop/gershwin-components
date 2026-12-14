@@ -1,51 +1,119 @@
-/* German localization for CreateLiveMediaAssistant */
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * German texts of the Create Live Media assistant.
+ */
 
-/* Application title */
+/* CLMController.m */
 "Create Live Media" = "Live-Medium erstellen";
+"Live medium has been created successfully!" = "Das Live-Medium wurde erfolgreich erstellt!";
+"Installation Complete" = "Vorgang abgeschlossen";
+"Installation Failed" = "Vorgang fehlgeschlagen";
+"Installation Error" = "Fehler beim Erstellen";
+"OK" = "OK";
 
-/* Step titles */
-"Create Live Media" = "Live-Medium erstellen";
-"Welcome to the Live Media Creator" = "Willkommen beim Live-Medium-Ersteller";
-"Select Live Image" = "Live-Image auswählen";
-"Select Destination Disk" = "Zieldatenträger auswählen";
-"Write Live Medium" = "Live-Medium schreiben";
-"Live Medium Complete" = "Live-Medium fertiggestellt";
-
-/* Step descriptions */
-"Choose a Live image to download and write to the medium" = "Wählen Sie ein Live-Image zum Herunterladen und Schreiben auf das Medium";
-"Choose the disk to write the Live image to" = "Wählen Sie den Datenträger zum Schreiben des Live-Images";
-"Downloading and writing the Live image to the selected device. This may take some time depending on the image size and network speed." = "Das Live-Image wird heruntergeladen und auf das ausgewählte Gerät geschrieben. Dies kann je nach Image-Größe und Netzwerkgeschwindigkeit einige Zeit dauern.";
-"Your Live medium is ready to use" = "Ihr Live-Medium ist einsatzbereit";
-
-/* Interface labels */
-"This assistant will help you create bootable Live media from ISO images." = "Dieser Assistent hilft Ihnen dabei, bootfähige Live-Medien aus ISO-Images zu erstellen.";
-"• Download images from GitHub releases\n• Use local ISO/IMG files\n• Write directly to USB or removable media\n• Verifies required disk space" = "• Images von GitHub-Releases herunterladen\n• Lokale ISO/IMG-Dateien verwenden\n• Direkt auf USB oder Wechselmedien schreiben\n• Überprüft benötigten Speicherplatz";
-"All data on the selected destination disk will be erased." = "Alle Daten auf dem ausgewählten Zieldatenträger werden gelöscht.";
-"Select the destination disk for the Live medium." = "Wählen Sie den Zieldatenträger für das Live-Medium.";
-"Device" = "Gerät";
-"Description" = "Beschreibung";
-"Size" = "Größe";
-"WARNING: All data on the selected disk will be permanently erased!\nOnly removable drives are shown for safety." = "WARNUNG: Alle Daten auf dem ausgewählten Datenträger werden dauerhaft gelöscht!\nAus Sicherheitsgründen werden nur Wechseldatenträger angezeigt.";
-"Live Medium Created Successfully!" = "Live-Medium erfolgreich erstellt!";
-"You can now boot from this Live medium by inserting it and rebooting your computer." = "Sie können jetzt von diesem Live-Medium booten, indem Sie es einlegen und Ihren Computer neu starten.";
-"Remember to safely eject the device before removing it." = "Denken Sie daran, das Gerät sicher auszuwerfen, bevor Sie es entfernen.";
-"Preparing to download and write Live medium..." = "Vorbereitung zum Herunterladen und Schreiben des Live-Mediums...";
-
-/* Error messages */
-"Installation Failed" = "Installation fehlgeschlagen";
-
-/* Image source */
-"Source:" = "Quelle:";
-"Show test versions" = "Testversionen anzeigen";
-"No Images Available" = "Keine Images verfügbar";
-"Looking for available images..." = "Verfügbare Images werden gesucht...";
-"Try Again" = "Erneut versuchen";
-"The list of images could not be loaded." = "Die Liste der Images konnte nicht geladen werden.";
+/* CLMGitHubAPI.m */
 "The image server could not be reached. Check the network connection." = "Der Image-Server ist nicht erreichbar. Überprüfen Sie die Netzwerkverbindung.";
 "The image server is busy. Try again in a few minutes." = "Der Image-Server ist ausgelastet. Versuchen Sie es in einigen Minuten erneut.";
 "The image server sent an answer that could not be read." = "Die Antwort des Image-Servers konnte nicht gelesen werden.";
-"This computer is not connected to the Internet." = "Dieser Computer ist nicht mit dem Internet verbunden.";
+
+/* CLMIntroStep.m */
+"This assistant will help you create bootable Live media from ISO images." = "Dieser Assistent hilft Ihnen, startfähige Live-Medien aus ISO-Images zu erstellen.";
+"• Download images from GitHub releases\n• Use local ISO/IMG files\n• Write directly to USB or removable media\n• Verifies required disk space" = "• Images aus GitHub-Releases laden\n• Lokale ISO- oder IMG-Dateien verwenden\n• Direkt auf USB- oder Wechselmedien schreiben\n• Prüft den benötigten Speicherplatz";
+"All data on the selected destination disk will be erased." = "Alle Daten auf dem ausgewählten Zielmedium werden gelöscht.";
+"Welcome to the Live Media Creator" = "Willkommen beim Erstellen von Live-Medien";
+
+/* CLMImageSelectionStep.m */
+"Source:" = "Quelle:";
+"Other..." = "Andere...";
+"Local ISO file..." = "Lokale ISO-Datei...";
+"Show test versions" = "Testversionen anzeigen";
+"Release" = "Release";
+"Version" = "Version";
+"Size" = "Größe";
+"Try Again" = "Erneut versuchen";
 "Other Source" = "Andere Quelle";
 "Address of a GitHub releases list or of an image file:" = "Adresse einer GitHub-Release-Liste oder einer Image-Datei:";
-"OK" = "OK";
 "Cancel" = "Abbrechen";
+"Looking for available images..." = "Verfügbare Images werden gesucht...";
+"This computer is not connected to the Internet." = "Dieser Computer ist nicht mit dem Internet verbunden.";
+"Direct URL" = "Direkte Adresse";
+"Local File" = "Lokale Datei";
+"No Images Available" = "Keine Images verfügbar";
+"The list of images could not be loaded." = "Die Liste der Images konnte nicht geladen werden.";
+"Date: %@" = "Datum: %@";
+"Size: %@ (%lld MB required)" = "Größe: %@ (%lld MB erforderlich)";
+"Select Live Image" = "Live-Image auswählen";
+"Choose a Live image to download and write to the medium" = "Wählen Sie ein Live-Image, das geladen und auf das Medium geschrieben werden soll";
+
+/* CLMDiskSelectionStep.m */
+"Select the destination disk for the Live medium." = "Wählen Sie das Zielmedium für das Live-Medium.";
+"Device" = "Gerät";
+"Description" = "Beschreibung";
+"WARNING: All data on the selected disk will be permanently erased!\nOnly removable drives are shown for safety." = "ACHTUNG: Alle Daten auf dem ausgewählten Medium werden unwiderruflich gelöscht!\nZur Sicherheit werden nur Wechselmedien angezeigt.";
+"Select the destination disk for the Live medium.\nRequired space: %lld MiB (%@)" = "Wählen Sie das Zielmedium für das Live-Medium.\nBenötigter Platz: %lld MiB (%@)";
+"Confirm Disk Selection" = "Auswahl des Mediums bestätigen";
+"Continue" = "Fortfahren";
+"This will erase ALL data on:\n\n%@ (%@)\n%@\n\nAre you sure you want to continue?" = "Dabei werden ALLE Daten gelöscht auf:\n\n%@ (%@)\n%@\n\nMöchten Sie wirklich fortfahren?";
+"Select Destination Disk" = "Zielmedium auswählen";
+"Choose the disk to write the Live image to" = "Wählen Sie das Medium, auf das das Live-Image geschrieben werden soll";
+
+/* CLMInstallationStep.m */
+"Preparing to download and write Live medium..." = "Laden und Schreiben des Live-Mediums wird vorbereitet...";
+"Unmounting partitions..." = "Partitionen werden deaktiviert...";
+"Could not unmount partitions on the target device." = "Die Partitionen auf dem Zielgerät konnten nicht deaktiviert werden.";
+"Device %@ does not exist" = "Das Gerät %@ ist nicht vorhanden";
+"Invalid download URL" = "Ungültige Download-Adresse";
+"Writing %@..." = "%@ wird geschrieben...";
+"Downloading, decompressing and writing %@..." = "%@ wird geladen, entpackt und geschrieben...";
+"Downloading and writing %@..." = "%@ wird geladen und geschrieben...";
+"%@ of %@" = "%@ von %@";
+"%@ received" = "%@ empfangen";
+"Estimating time remaining..." = "Restzeit wird berechnet...";
+"About %d hours and %d minutes remaining" = "Noch etwa %d Stunden und %d Minuten";
+"About %d minutes remaining" = "Noch etwa %d Minuten";
+"About a minute remaining" = "Noch etwa eine Minute";
+"Less than a minute remaining" = "Noch weniger als eine Minute";
+"Live medium created successfully!" = "Das Live-Medium wurde erfolgreich erstellt!";
+"Installation completed" = "Vorgang abgeschlossen";
+"Installation failed" = "Vorgang fehlgeschlagen";
+"Unknown error occurred" = "Ein unbekannter Fehler ist aufgetreten.";
+"Write Live Medium" = "Live-Medium schreiben";
+"Downloading and writing the Live image to the selected device. This may take some time depending on the image size and network speed." = "Das Live-Image wird geladen und auf das ausgewählte Gerät geschrieben. Je nach Größe des Images und Geschwindigkeit des Netzwerks kann dies einige Zeit dauern.";
+
+/* CLMCompletionStep.m */
+"Live Medium Created Successfully!" = "Das Live-Medium wurde erfolgreich erstellt!";
+"You can now boot from this Live medium by inserting it and rebooting your computer." = "Sie können Ihren Computer jetzt von diesem Live-Medium starten: Schließen Sie es an und starten Sie den Computer neu.";
+"Remember to safely eject the device before removing it." = "Werfen Sie das Gerät aus, bevor Sie es entfernen.";
+"Live Medium Complete" = "Live-Medium fertig";
+"Your Live medium is ready to use" = "Ihr Live-Medium kann jetzt verwendet werden";
+
+/* CLMBlockDeviceWriter.m */
+"Could not find clm-helper tool" = "Das Hilfsprogramm „clm-helper“ wurde nicht gefunden.";
+"Failed to launch clm-helper: %@" = "Das Hilfsprogramm „clm-helper“ konnte nicht gestartet werden: %@";
+"Device not open" = "Das Gerät ist nicht geöffnet.";
+"Write error on %@: %@" = "Schreibfehler auf %@: %@";
+"clm-helper exited with status %d" = "„clm-helper“ wurde mit Status %d beendet.";
+
+/* CLMStreamDownloader.m */
+"Failed to initialize curl" = "Das Laden konnte nicht vorbereitet werden (curl).";
+"Download cancelled" = "Laden abgebrochen";
+
+/* CLMArchiveExtractor.m */
+"Failed to create archive handle" = "Das Archiv konnte nicht geöffnet werden.";
+"The archive could not be opened: %@" = "Das Archiv konnte nicht geöffnet werden: %@";
+"Extraction cancelled" = "Entpacken abgebrochen";
+"No .iso or .img file found in the archive" = "Im Archiv wurde keine .iso- oder .img-Datei gefunden.";
+
+/* CLMStreamOperation.m */
+"Operation cancelled" = "Vorgang abgebrochen";
+"Opening target device..." = "Zielgerät wird geöffnet...";
+"Downloading and writing image..." = "Image wird geladen und geschrieben...";
+"Downloading, decompressing and writing image..." = "Image wird geladen, entpackt und geschrieben...";
+"Synchronizing device..." = "Gerät wird synchronisiert...";
+
+/* Sources (Resources/Repositories.plist) */
+"Gershwin" = "Gershwin";
+"Ventoy" = "Ventoy";

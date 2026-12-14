@@ -31,9 +31,11 @@ CreateLiveMediaAssistant_RESOURCE_FILES = \
 	Resources/Create_Live_Media.svg \
 	Resources/bgusb.png \
 	Resources/usbsuccess.svg \
-	Resources/Repositories.plist \
-	Resources/en.lproj/Localizable.strings \
-	Resources/de.lproj/Localizable.strings
+	Resources/Repositories.plist
+
+# Each language keeps its own table in English.lproj and German.lproj.
+CreateLiveMediaAssistant_LANGUAGES = English German
+CreateLiveMediaAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries - use GNUstep naming (copy from working assistant)
 CreateLiveMediaAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
@@ -76,13 +78,6 @@ after-all::
 	@echo "Copying clm-helper into app bundle..."
 	@cp obj/clm-helper $(APP_NAME).app/Resources/clm-helper
 	@echo "clm-helper embedded in $(APP_NAME).app/Resources/"
-	@echo "Fixing localized resource structure..."
-	@mkdir -p $(APP_NAME).app/Resources/en.lproj
-	@mkdir -p $(APP_NAME).app/Resources/de.lproj
-	@rm -f $(APP_NAME).app/Resources/Localizable.strings
-	@cp Resources/en.lproj/Localizable.strings $(APP_NAME).app/Resources/en.lproj/
-	@cp Resources/de.lproj/Localizable.strings $(APP_NAME).app/Resources/de.lproj/
-	@echo "Localized resource structure fixed"
 
 clean::
 	@echo "Cleaning CreateLiveMediaAssistant..."

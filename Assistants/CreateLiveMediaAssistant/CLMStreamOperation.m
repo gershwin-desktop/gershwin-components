@@ -119,7 +119,7 @@ static NSSet *compressedExtensions;
         [self _finishWithError:[NSError errorWithDomain:@"CLMStreamOperation"
                                                    code:-1
                                                userInfo:@{
-            NSLocalizedDescriptionKey: @"Operation cancelled"
+            NSLocalizedDescriptionKey: NSLocalizedString(@"Operation cancelled", @"")
         }]];
         return;
     }

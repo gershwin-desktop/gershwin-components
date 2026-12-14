@@ -89,7 +89,7 @@
     [builder addStep:_installationStep];
     
     // Add completion
-    [builder addCompletionWithMessage:@"Live medium has been created successfully!"
+    [builder addCompletionWithMessage:NSLocalizedString(@"Live medium has been created successfully!", @"")
            success:YES];
     
     // Build and show
@@ -152,8 +152,8 @@
     } else {
         NSDebugLLog(@"gwcomp", @"CLMController: assistant window doesn't respond to error page methods, showing alert");
         // Fallback to alert if error page methods are not available
-        NSAlert *alert = [NSAlert alertWithMessageText:@"Installation Error"
-                                      defaultButton:@"OK"
+        NSAlert *alert = [NSAlert alertWithMessageText:NSLocalizedString(@"Installation Error", @"")
+                                      defaultButton:NSLocalizedString(@"OK", @"")
                                       alternateButton:nil
                                       otherButton:nil
                                       informativeTextWithFormat:@"%@", message];

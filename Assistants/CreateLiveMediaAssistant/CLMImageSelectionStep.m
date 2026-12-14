@@ -203,7 +203,7 @@
     
     // Info labels below the table
     _dateLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 68, pageWidth, 14)];
-    [_dateLabel setStringValue:NSLocalizedString(@"", @"")];
+    [_dateLabel setStringValue:@""];
     [_dateLabel setBezeled:NO];
     [_dateLabel setDrawsBackground:NO];
     [_dateLabel setEditable:NO];
@@ -212,7 +212,7 @@
     [_stepView addSubview:_dateLabel];
     
     _urlLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 24, pageWidth, 42)];
-    [_urlLabel setStringValue:NSLocalizedString(@"", @"")];
+    [_urlLabel setStringValue:@""];
     [_urlLabel setBezeled:NO];
     [_urlLabel setDrawsBackground:NO];
     [_urlLabel setEditable:NO];
@@ -223,7 +223,7 @@
     [_stepView addSubview:_urlLabel];
     
     _sizeLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 8, pageWidth, 14)];
-    [_sizeLabel setStringValue:NSLocalizedString(@"", @"")];
+    [_sizeLabel setStringValue:@""];
     [_sizeLabel setBezeled:NO];
     [_sizeLabel setDrawsBackground:NO];
     [_sizeLabel setEditable:NO];
@@ -464,7 +464,7 @@
     [asset setObject:[urlString lastPathComponent] forKey:@"name"];
     [asset setObject:urlString forKey:@"url"];
     [asset setObject:[NSNumber numberWithLongLong:0] forKey:@"size"];
-    [asset setObject:@"Direct URL" forKey:@"version"];
+    [asset setObject:NSLocalizedString(@"Direct URL", @"Version column of an image given by its address") forKey:@"version"];
     [asset setObject:@"" forKey:@"htmlURL"];
     [asset setObject:[NSNumber numberWithBool:NO] forKey:@"prerelease"];
     [asset setObject:[NSDate date] forKey:@"updatedAt"];
@@ -530,7 +530,7 @@
     [localFile setObject:[filePath lastPathComponent] forKey:@"name"];
     [localFile setObject:[NSString stringWithFormat:@"file://%@", filePath] forKey:@"url"];
     [localFile setObject:fileSize forKey:@"size"];
-    [localFile setObject:@"Local File" forKey:@"version"];
+    [localFile setObject:NSLocalizedString(@"Local File", @"Version column of an image file on this computer") forKey:@"version"];
     [localFile setObject:@"" forKey:@"htmlURL"];
     [localFile setObject:[NSNumber numberWithBool:NO] forKey:@"prerelease"];
     [localFile setObject:[NSDate date] forKey:@"updatedAt"];
@@ -610,20 +610,20 @@
             NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
             [formatter setDateStyle:NSDateFormatterLongStyle];
             [formatter setTimeStyle:NSDateFormatterShortStyle];
-            [_dateLabel setStringValue:[NSString stringWithFormat:@"Date: %@", [formatter stringFromDate:updatedAt]]];
+            [_dateLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Date: %@", @""), [formatter stringFromDate:updatedAt]]];
         } else {
-            [_dateLabel setStringValue:NSLocalizedString(@"", @"")];
+            [_dateLabel setStringValue:@""];
         }
         
         NSString *downloadURL = [selectedRelease objectForKey:@"url"];
         if (downloadURL && [downloadURL length] > 0) {
             [_urlLabel setStringValue:downloadURL];
         } else {
-            [_urlLabel setStringValue:NSLocalizedString(@"", @"")];
+            [_urlLabel setStringValue:@""];
         }
         
         NSNumber *size = [selectedRelease objectForKey:@"size"];
-        [_sizeLabel setStringValue:[NSString stringWithFormat:@"Size: %@ (%lld MB required)", 
+        [_sizeLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Size: %@ (%lld MB required)", @""),
                                    [GSDiskUtilities formatSize:[size longLongValue]],
                                    [size longLongValue] / (1024 * 1024)]];
     } else {
@@ -632,9 +632,9 @@
         _controller.selectedImageName = @"";
         _controller.selectedImageSize = 0;
         
-        [_dateLabel setStringValue:NSLocalizedString(@"", @"")];
-        [_urlLabel setStringValue:NSLocalizedString(@"", @"")];
-        [_sizeLabel setStringValue:NSLocalizedString(@"", @"")];
+        [_dateLabel setStringValue:@""];
+        [_urlLabel setStringValue:@""];
+        [_sizeLabel setStringValue:@""];
     }
     
     // Ask the assistant window to re-evaluate canContinue and update button state
