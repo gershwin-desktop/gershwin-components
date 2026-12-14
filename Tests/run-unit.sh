@@ -260,14 +260,20 @@ run_suite() {
   abs=$root/$dir
   [ -d "$abs" ] || { bad "$dir (no such suite)"; return; }
   gui=""
+  # The system comes first, so nothing is built where the suite is not run.
   for o in $opts; do
     case $o in
-      x) gui=x ;;
       os=*)
         if [ "$(uname -s)" != "${o#os=}" ]; then
           skip "$dir (built and tested on ${o#os=} only so far)"; return
         fi
         ;;
+    esac
+  done
+  for o in $opts; do
+    case $o in
+      x) gui=x ;;
+      os=*) ;;
       build=*)
         c=${o#build=}
         if ! ( cd "$root/$c" && $gnumake -j"${UNIT_JOBS:-1}" ) > "$logs/build-$(logname "$c").log" 2>&1; then
