@@ -1,62 +1,40 @@
-/* Screenshot Application Localizable Strings */
+/* Screenshot application */
 
-/* Main Window */
-"Screenshot" = "Screenshot";
-"Take Screenshot" = "Take Screenshot";
-"Window" = "Window";
-"Area" = "Area";
-"Full Screen" = "Full Screen";
-"Save" = "Save";
-"Copy to Clipboard" = "Copy to Clipboard";
-"File Name:" = "File Name:";
-"Capture:" = "Capture:";
-"Delay:" = "Delay:";
-"None" = "None";
-"%d seconds" = "%d seconds";
-
-/* Status Messages */
-"Taking screenshot..." = "Taking screenshot...";
-"Screenshot in %d seconds..." = "Screenshot in %d seconds...";
-"Screenshot captured successfully" = "Screenshot captured successfully";
-"Failed to capture screenshot" = "Failed to capture screenshot";
-"Screenshot copied to clipboard" = "Screenshot copied to clipboard";
-"Screenshot saved to %@" = "Screenshot saved to %@";
-
-/* Alert Messages */
-"Screenshot Error" = "Screenshot Error";
-"Failed to initialize screenshot system. Make sure X11 is running." = "Failed to initialize screenshot system. Make sure X11 is running.";
-"Screenshot Failed" = "Screenshot Failed";
-"Unable to capture screenshot. Please try again." = "Unable to capture screenshot. Please try again.";
-"No Screenshot" = "No Screenshot";
-"Please take a screenshot first." = "Please take a screenshot first.";
-"Save Failed" = "Save Failed";
-"Unable to save screenshot to the specified location." = "Unable to save screenshot to the specified location.";
-
-/* Menu Items */
+/* Application menu */
 "About Screenshot" = "About Screenshot";
-"Quit Screenshot" = "Quit Screenshot";
-"File" = "File";
-"Edit" = "Edit";
-"Window" = "Window";
-"Services" = "Services";
+"Preferences..." = "Preferences...";
 "Hide Screenshot" = "Hide Screenshot";
 "Hide Others" = "Hide Others";
 "Show All" = "Show All";
+"Quit Screenshot" = "Quit Screenshot";
 
-/* Screen Recording */
+/* Edit and Window menus */
+"Edit" = "Edit";
+"Cut" = "Cut";
+"Copy" = "Copy";
+"Paste" = "Paste";
+"Select All" = "Select All";
+"Window" = "Window";
+"Minimize" = "Minimize";
+"Zoom" = "Zoom";
+"Close" = "Close";
+
+/* Main window */
+"Capture:" = "Capture:";
+"Delay:" = "Delay:";
+"Area" = "Area";
+"Full Screen" = "Full Screen";
+"None" = "None";
+"%d seconds" = "%d seconds";
+"Take Screenshot" = "Take Screenshot";
 "Record Area..." = "Record Area...";
-"Record" = "Record";
-"Stop" = "Stop";
-"Cancel" = "Cancel";
-"Saving..." = "Saving...";
-"Recording in %d..." = "Recording in %d...";
-"Recording canceled" = "Recording canceled";
-"Recording discarded" = "Recording discarded";
-"Recording Failed" = "Recording Failed";
-"Saved to %@" = "Saved to %@";
+
+/* Preferences window */
+"Screenshot Preferences" = "Screenshot Preferences";
+"These options apply to Window screenshots." = "These options apply to Window screenshots.";
+"Include window title" = "Include window title";
+"Include shadow" = "Include shadow";
 "Screen recording" = "Screen recording";
-"Screen recording needs ffmpeg." = "Screen recording needs ffmpeg.";
-"Install the ffmpeg package with your package manager, then try again." = "Install the ffmpeg package with your package manager, then try again.";
 "These options apply to screen recordings." = "These options apply to screen recordings.";
 "Frames per second:" = "Frames per second:";
 "Size:" = "Size:";
@@ -65,3 +43,57 @@
 "One Third" = "One Third";
 "Show the pointer" = "Show the pointer";
 "Record sound (WebM and MP4)" = "Record sound (WebM and MP4)";
+
+/* What to do with a screenshot */
+"Screenshot Captured" = "Screenshot Captured";
+"What would you like to do with the screenshot?" = "What would you like to do with the screenshot?";
+"Save..." = "Save...";
+"Cancel" = "Cancel";
+"Copy to Clipboard" = "Copy to Clipboard";
+"Copy Text" = "Copy Text";
+
+/* Status messages */
+"Screenshot in %d seconds..." = "Screenshot in %d seconds...";
+"Taking screenshot..." = "Taking screenshot...";
+"Screenshot canceled" = "Screenshot canceled";
+"Failed to capture screenshot" = "Failed to capture screenshot";
+"Screenshot captured (%d x %d)" = "Screenshot captured (%d x %d)";
+"Save canceled" = "Save canceled";
+"Saved to %@" = "Saved to %@";
+"Screenshot copied to clipboard" = "Screenshot copied to clipboard";
+"Text recognition needs tesseract" = "Text recognition needs tesseract";
+"Recognizing text..." = "Recognizing text...";
+"Text recognition failed" = "Text recognition failed";
+"No text found in the screenshot" = "No text found in the screenshot";
+"Recognized text copied to clipboard (%lu characters)" = "Recognized text copied to clipboard (%lu characters)";
+
+/* Alerts */
+"Screenshot Failed" = "Screenshot Failed";
+"The X11 display could not be opened." = "The X11 display could not be opened.";
+"The screen contents could not be read." = "The screen contents could not be read.";
+"Save Failed" = "Save Failed";
+"The screenshot could not be converted to PNG." = "The screenshot could not be converted to PNG.";
+"Copy Failed" = "Copy Failed";
+"The screenshot could not be put on the clipboard." = "The screenshot could not be put on the clipboard.";
+"Tesseract Not Found" = "Tesseract Not Found";
+"Install tesseract with your package manager:\n\nDebian/Ubuntu: sudo apt install tesseract-ocr\nArch: sudo pacman -S tesseract\nFreeBSD: sudo pkg install tesseract\nOpenBSD: doas pkg_add tesseract" = "Install tesseract with your package manager:\n\nDebian/Ubuntu: sudo apt install tesseract-ocr\nArch: sudo pacman -S tesseract\nFreeBSD: sudo pkg install tesseract\nOpenBSD: doas pkg_add tesseract";
+"Text Recognition Failed" = "Text Recognition Failed";
+"The screenshot could not be written to a temporary file." = "The screenshot could not be written to a temporary file.";
+"tesseract exited with status %d." = "tesseract exited with status %d.";
+"The text could not be put on the clipboard." = "The text could not be put on the clipboard.";
+
+/* Screen recording */
+"Screen Recording" = "Screen Recording";
+"Record" = "Record";
+"Stop" = "Stop";
+"Saving..." = "Saving...";
+"Recording in %d..." = "Recording in %d...";
+"Recording canceled" = "Recording canceled";
+"Recording discarded" = "Recording discarded";
+"Recording Failed" = "Recording Failed";
+"Screen recording needs ffmpeg." = "Screen recording needs ffmpeg.";
+"Install the ffmpeg package with your package manager, then try again." = "Install the ffmpeg package with your package manager, then try again.";
+"Screen recording needs ffmpeg, which is not installed." = "Screen recording needs ffmpeg, which is not installed.";
+"There is no X display to record." = "There is no X display to record.";
+"A temporary folder for the recording could not be made." = "A temporary folder for the recording could not be made.";
+"ffmpeg stopped without saying why." = "ffmpeg stopped without saying why.";
