@@ -120,6 +120,11 @@ typedef struct {
 
 StreamPlayerOutput StreamPlayerNextOutput(StreamPlayerOutputState state);
 
+/// The FFmpeg decoder that hands a stream of the given codec (an FFmpeg
+/// AVCodecID) to a V4L2 decoder device - the video block of a Raspberry Pi
+/// or another board on Linux - or NULL where FFmpeg has none for it.
+const char *StreamPlayerMemToMemDecoderName(int codecID);
+
 /**
  * Plays audio and video from files and network streams with FFmpeg, sound
  * through libao.  Playback runs on a thread of its own.

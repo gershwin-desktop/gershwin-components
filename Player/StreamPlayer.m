@@ -184,6 +184,24 @@ StreamPlayerOutput StreamPlayerNextOutput(StreamPlayerOutputState state)
     return StreamPlayerOutputNothing;
 }
 
+// FFmpeg names these wrappers inconsistently (mpeg2_v4l2m2m decodes
+// mpeg2video), so they are found by codec, not by a name made up here
+const char *StreamPlayerMemToMemDecoderName(int codecID)
+{
+    void *iter = NULL;
+    const AVCodec *codec;
+    if (codecID == AV_CODEC_ID_NONE) {
+        return NULL;
+    }
+    while ((codec = av_codec_iterate(&iter)) != NULL) {
+        if (av_codec_is_decoder(codec) && (int)codec->id == codecID
+            && codec->wrapper_name && strcmp(codec->wrapper_name, "v4l2m2m") == 0) {
+            return codec->name;
+        }
+    }
+    return NULL;
+}
+
 // FFmpeg asks again without VA-API when the card cannot decode the stream
 // (an unsupported profile, say), so software takes over by itself there
 static enum AVPixelFormat chooseVideoFormat(AVCodecContext *ctx,
@@ -664,8 +682,9 @@ static int interruptCallback(void *opaque)
     _hasVideo = YES;
 }
 
-// The graphics card decodes where VA-API is there and knows the codec;
-// otherwise, or when its device cannot be opened, all cores do
+// The graphics card decodes where VA-API is there and knows the codec; a
+// V4L2 decoder device (the video block of a Raspberry Pi or another board
+// on Linux) where the card cannot; otherwise all cores do
 - (AVCodecContext *)openVideoDecoder:(const AVCodec *)codec
                           parameters:(AVCodecParameters *)par
                             hardware:(BOOL)hardware
@@ -692,6 +711,13 @@ static int interruptCallback(void *opaque)
             inHardware = YES;
         }
     }
+    if (hardware && !inHardware) {
+        AVCodecContext *device = [self openMemToMemDecoderFor:codec parameters:par];
+        if (device) {
+            avcodec_free_context(&ctx);
+            return device;
+        }
+    }
     if (avcodec_open2(ctx, codec, NULL) < 0) {
         avcodec_free_context(&ctx);
         if (inHardware) {
@@ -704,6 +730,32 @@ static int interruptCallback(void *opaque)
     NSLog(@"[StreamPlayer] decoding %s video %s", codec->name,
           inHardware ? "with VA-API" : "in software");
     return ctx;
+}
+
+// FFmpeg opens the decoder only where a device for the codec exists; its
+// pictures arrive in memory, like those of the software decoder
+- (AVCodecContext *)openMemToMemDecoderFor:(const AVCodec *)codec
+                                parameters:(AVCodecParameters *)par
+{
+    const AVCodec *m2m = [self memToMemDecoderFor:codec];
+    if (!m2m) {
+        return NULL;
+    }
+    AVCodecContext *ctx = avcodec_alloc_context3(m2m);
+    if (!ctx || avcodec_parameters_to_context(ctx, par) < 0
+        || avcodec_open2(ctx, m2m, NULL) < 0) {
+        avcodec_free_context(&ctx);
+        return NULL;
+    }
+    _decodesInHardware = YES;
+    NSLog(@"[StreamPlayer] decoding %s video with V4L2 (%s)", codec->name, m2m->name);
+    return ctx;
+}
+
+- (const AVCodec *)memToMemDecoderFor:(const AVCodec *)codec
+{
+    const char *name = StreamPlayerMemToMemDecoderName(codec->id);
+    return name ? avcodec_find_decoder_by_name(name) : NULL;
 }
 
 // The card refused a packet or its picture could not be copied: the
@@ -1319,7 +1371,14 @@ static int interruptCallback(void *opaque)
         }
         _videoWaitsForKeyframe = NO;
     }
-    if (avcodec_send_packet(ctx, pkt) < 0) {
+    int sent = avcodec_send_packet(ctx, pkt);
+    if (sent == AVERROR(EAGAIN)) {
+        // A device decoder takes the next packet only once the pictures
+        // it has finished are taken
+        [self receiveVideoFrames];
+        sent = avcodec_send_packet(ctx, pkt);
+    }
+    if (sent < 0) {
         if (_decodesInHardware) {
             _needsSoftwareDecoder = YES;
         }
