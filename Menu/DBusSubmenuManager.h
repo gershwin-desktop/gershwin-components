@@ -39,9 +39,6 @@
       dbusConnection:(GNUDBusConnection *)dbusConnection
               itemId:(NSNumber *)itemId;
 
-// Cleanup delegates for a specific service (call when window unregisters)
-+ (void)cleanupDelegatesForService:(NSString *)serviceName;
-
 // Full cleanup method
 + (void)cleanup;
 

@@ -685,24 +685,14 @@
 - (void)unregisterWindow:(unsigned long)windowId
 {
     NSNumber *windowKey = [NSNumber numberWithUnsignedLong:windowId];
-    NSString *serviceName = nil;
-    
+
     @try {
         // Protect dictionary access with lock to prevent crashes when unregistering from background threads
         @synchronized(_windowRegistryLock) {
-            // Get the service name before removing to clean up related delegates
-            serviceName = [[self.registeredWindows objectForKey:windowKey] copy];
-            
             [self.registeredWindows removeObjectForKey:windowKey];
             [self.windowMenuPaths removeObjectForKey:windowKey];
             [self.menuCache removeObjectForKey:windowKey];
             [self.loadRetries removeObjectForKey:windowKey];
-        }
-        
-        // Clean up submenu delegates associated with this service to prevent
-        // crashes when trying to use stale DBus connections
-        if (serviceName) {
-            [DBusSubmenuManager cleanupDelegatesForService:serviceName];
         }
         
         NSDebugLog(@"DBusMenuImporter: Unregistered window %lu", windowId);
@@ -731,21 +721,15 @@
     }
     NSArray *gone = [MenuUtils windowsNoLongerExisting:known];
     if ([gone count] > 0) {
-        NSMutableSet *services = [NSMutableSet set];
+        /* The submenus of the menus forgotten here take their delegates
+           with them. */
         @synchronized(_windowRegistryLock) {
             for (NSNumber *windowKey in gone) {
-                NSString *service = [self.registeredWindows objectForKey:windowKey];
-                if (service) [services addObject:service];
                 [self.registeredWindows removeObjectForKey:windowKey];
                 [self.windowMenuPaths removeObjectForKey:windowKey];
                 [self.menuCache removeObjectForKey:windowKey];
                 [self.loadRetries removeObjectForKey:windowKey];
             }
-            /* An application's other windows still use its submenus. */
-            [services minusSet:[NSSet setWithArray:[self.registeredWindows allValues]]];
-        }
-        for (NSString *service in services) {
-            [DBusSubmenuManager cleanupDelegatesForService:service];
         }
         NSDebugLog(@"DBusMenuImporter: Forgot %lu closed windows", (unsigned long)[gone count]);
     }

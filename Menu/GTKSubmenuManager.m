@@ -6,11 +6,15 @@
 
 
 #import "GTKSubmenuManager.h"
+#import <objc/runtime.h>
 #import "DBusConnection.h"
 #import "GTKMenuParser.h"
 
 // Static variables for GTK submenu management
-static NSMutableDictionary *gtkSubmenuDelegates = nil;
+/* A submenu holds its delegate weakly; the delegate is attached to the
+   submenu so that it lives exactly as long as the submenu does, instead of
+   in a table that kept every delegate until the application quit. */
+static char kGTKSubmenuDelegateKey;
 static NSMutableSet *loadedGroups = nil;
 
 @implementation GTKSubmenuManager
@@ -18,7 +22,6 @@ static NSMutableSet *loadedGroups = nil;
 + (void)initialize
 {
     if (self == [GTKSubmenuManager class]) {
-        gtkSubmenuDelegates = [[NSMutableDictionary alloc] init];
         loadedGroups = [[NSMutableSet alloc] init];
     }
 }
@@ -57,11 +60,7 @@ static NSMutableSet *loadedGroups = nil;
     [submenu setDelegate:delegate];
     NSDebugLog(@"GTKSubmenuManager: Successfully set GTK delegate for submenu");
     
-    // Store the delegate to prevent it from being deallocated
-    NSString *submenuKey = [NSString stringWithFormat:@"gtk_submenu_%p", submenu];
-    [gtkSubmenuDelegates setObject:delegate forKey:submenuKey];
-    
-    NSDebugLog(@"GTKSubmenuManager: Stored GTK delegate with key '%@' for lazy loading (groupId=%@)", submenuKey, groupId);
+    objc_setAssociatedObject(submenu, &kGTKSubmenuDelegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     
     // Attach the submenu to the menu item
     [menuItem setSubmenu:submenu];
@@ -77,20 +76,8 @@ static NSMutableSet *loadedGroups = nil;
     
     NSDebugLog(@"GTKSubmenuManager: Cleaning up delegates for service: %@", serviceName);
     
-    NSMutableArray *keysToRemove = [NSMutableArray array];
-    
-    for (NSString *key in [gtkSubmenuDelegates allKeys]) {
-        GTKSubmenuDelegate *delegate = [gtkSubmenuDelegates objectForKey:key];
-        if (delegate && [[delegate serviceName] isEqualToString:serviceName]) {
-            [keysToRemove addObject:key];
-        }
-    }
-    
-    for (NSString *key in keysToRemove) {
-        [gtkSubmenuDelegates removeObjectForKey:key];
-    }
-    
-    // Also remove loaded group markers for this service
+    // The service's submenus take their delegates with them; only the
+    // markers of the groups already loaded are kept here
     NSMutableSet *groupKeysToRemove = [NSMutableSet set];
     for (NSString *groupKey in loadedGroups) {
         if ([groupKey hasPrefix:[NSString stringWithFormat:@"group_%@_", serviceName]]) {
@@ -99,16 +86,15 @@ static NSMutableSet *loadedGroups = nil;
     }
     [loadedGroups minusSet:groupKeysToRemove];
     
-    if ([keysToRemove count] > 0 || [groupKeysToRemove count] > 0) {
-        NSDebugLog(@"GTKSubmenuManager: Removed %lu stale delegates and %lu loaded group markers for service: %@", 
-              (unsigned long)[keysToRemove count], (unsigned long)[groupKeysToRemove count], serviceName);
+    if ([groupKeysToRemove count] > 0) {
+        NSDebugLog(@"GTKSubmenuManager: Removed %lu loaded group markers for service: %@",
+              (unsigned long)[groupKeysToRemove count], serviceName);
     }
 }
 
 + (void)cleanup
 {
     NSDebugLog(@"GTKSubmenuManager: Performing GTK submenu cleanup...");
-    [gtkSubmenuDelegates removeAllObjects];
     [loadedGroups removeAllObjects];
 }
 
