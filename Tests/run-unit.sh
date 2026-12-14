@@ -272,6 +272,13 @@ check_log() {
   else
     bad "$name (exit $rc, $np passed, $nf failed; log $log)"
     grep -E '^(Failed|Uncaught|Dashed)' "$log" | head -5
+    # Some CI systems keep no logs, so say why a tool crashed or a set
+    # gave up (an exception's reason) right here.
+    grep -iE 'exception|reason|signal|abort|assert|error|failed to|cannot|can.t' "$log" \
+      | grep -vE '^(Failed (test|set|file|build)|Passed test)' | head -8 | sed 's/^/  | /'
+    if [ "$rc" -ne 0 ] || [ "$np" -eq 0 ]; then
+      tail -n 8 "$log" | sed 's/^/  > /'
+    fi
   fi
 }
 
@@ -330,6 +337,7 @@ run_suite() {
     # The summary names a failed set only; why it failed is in tests.log.
     if grep -qE '^(Failed|Uncaught|Dashed)' "$log" && [ -f "$abs/tests.log" ]; then
       cp "$abs/tests.log" "$logs/$(logname "$dir").tests.log"
+      grep -iE 'exception|reason|aborted|signal' "$abs/tests.log" | sort -u | head -8 | sed 's/^/  | /'
     fi
     return
   fi
