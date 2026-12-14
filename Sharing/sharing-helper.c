@@ -63,6 +63,17 @@ static int validate_hostname(const char *hostname)
     return 1;
 }
 
+#ifdef PLATFORM_LINUX
+/* systemd manages the services only when it booted the system, which it
+ * marks with this directory (sd_booted). A sysvinit system can have
+ * systemctl installed, and every command of it then fails, which left a
+ * service running that the pane had been told to stop. */
+static int systemd_running(void)
+{
+    return access("/run/systemd/system", F_OK) == 0;
+}
+#endif
+
 /* NextBSD's clang also defines __FreeBSD__, so only the running system can
  * tell the two apart. */
 static int running_on_nextbsd(void)
@@ -540,7 +551,7 @@ static void cmd_ssh_start(void)
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         if (system("systemctl start sshd.service >/dev/null 2>&1") != 0) {
             system("systemctl start ssh.service >/dev/null 2>&1");
         }
@@ -591,7 +602,7 @@ static void cmd_ssh_stop(void)
     /* Turned off for good: a Remote Login that comes back at the next boot
      * would still be on, while the pane and the first-run assistant said it
      * was off. Starting it enables it again. */
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         system("systemctl stop sshd.service >/dev/null 2>&1 || systemctl stop ssh.service >/dev/null 2>&1");
         system("systemctl disable sshd.service >/dev/null 2>&1 || systemctl disable ssh.service >/dev/null 2>&1");
     } else {
@@ -797,7 +808,7 @@ static void cmd_vnc_start(void)
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         /* Try common VNC service names */
         if (system("systemctl start x11vnc.service >/dev/null 2>&1") == 0) {
             goto vnc_started;
@@ -927,7 +938,7 @@ static void cmd_vnc_stop(void)
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         system("systemctl stop x11vnc.service >/dev/null 2>&1");
         system("systemctl stop vncserver@:1.service >/dev/null 2>&1");
         system("systemctl stop tigervncserver@:1.service >/dev/null 2>&1");
@@ -1097,7 +1108,7 @@ static void cmd_afp_start(void)
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         if (system("systemctl start netatalk.service >/dev/null 2>&1") == 0) {
             system("systemctl enable netatalk.service >/dev/null 2>&1");
             goto afp_started;
@@ -1156,7 +1167,7 @@ static void cmd_afp_stop(void)
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         system("systemctl stop netatalk.service >/dev/null 2>&1");
     }
     
@@ -1238,7 +1249,7 @@ static void cmd_smb_start(void)
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         /* Try common service names */
         if (system("systemctl start smbd.service nmbd.service >/dev/null 2>&1") == 0) {
             system("systemctl enable smbd.service nmbd.service >/dev/null 2>&1");
@@ -1324,7 +1335,7 @@ static void cmd_smb_stop(void)
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         system("systemctl stop smbd.service nmbd.service >/dev/null 2>&1");
         system("systemctl stop smb.service nmb.service >/dev/null 2>&1");
         system("systemctl stop samba.service >/dev/null 2>&1");
@@ -1412,7 +1423,7 @@ static void cmd_web_start(void)
     }
 
 #ifdef PLATFORM_LINUX
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         if (system("systemctl start nginx.service >/dev/null 2>&1") == 0) {
             system("systemctl enable nginx.service >/dev/null 2>&1");
             goto web_started;
@@ -1459,7 +1470,7 @@ static void cmd_web_stop(void)
     syslog(LOG_INFO, "sharing-helper: Stopping nginx");
 
 #ifdef PLATFORM_LINUX
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         system("systemctl stop nginx.service >/dev/null 2>&1");
     }
     system("service nginx stop >/dev/null 2>&1");
@@ -1525,7 +1536,7 @@ static void cmd_media_start(void)
     }
 
 #ifdef PLATFORM_LINUX
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         if (system("systemctl start minidlna.service >/dev/null 2>&1") == 0) {
             system("systemctl enable minidlna.service >/dev/null 2>&1");
             goto media_started;
@@ -1574,7 +1585,7 @@ static void cmd_media_stop(void)
     syslog(LOG_INFO, "sharing-helper: Stopping MiniDLNA");
 
 #ifdef PLATFORM_LINUX
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         system("systemctl stop minidlna.service >/dev/null 2>&1");
     }
     system("service minidlna stop >/dev/null 2>&1");
@@ -1637,7 +1648,7 @@ static void cmd_rdp_start(void)
     }
 
 #ifdef PLATFORM_LINUX
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         if (system("systemctl start xrdp.service >/dev/null 2>&1") == 0) {
             system("systemctl enable xrdp.service >/dev/null 2>&1");
             goto rdp_started;
@@ -1684,7 +1695,7 @@ static void cmd_rdp_stop(void)
     syslog(LOG_INFO, "sharing-helper: Stopping xrdp");
 
 #ifdef PLATFORM_LINUX
-    if (system("which systemctl >/dev/null 2>&1") == 0) {
+    if (systemd_running()) {
         system("systemctl stop xrdp.service >/dev/null 2>&1");
     }
     system("service xrdp stop >/dev/null 2>&1");
