@@ -35,8 +35,7 @@ static ProcessHogMonitor *monitor(void)
 {
     return [[ProcessHogMonitor alloc] initWithTotalMemoryKB: kTotalKB
                                              ticksPerSecond: kTicksPerSecond
-                                                currentUser: @"alice"
-                                                     ownPid: kOwnPid];
+                                                currentUser: @"alice"];
 }
 
 static NSDictionary *hogForPid(NSArray *hogs, int pid)
@@ -131,7 +130,7 @@ int main(void)
             proc(40, @"bob", @"theirs", 0, 900000),
             proc(41, @"alice", @"mine", 0, 900000), nil];
         NSArray *hogs = [m hogsAfterSample: first atTime: 0.0];
-        PASS(hogForPid(hogs, kOwnPid) == nil, "the panel's own process is never listed");
+        PASS(hogForPid(hogs, kOwnPid) != nil, "Menu itself is listed, it can hang too");
         PASS(hogForPid(hogs, 1) == nil, "pid 1 is never listed");
         PASS(hogForPid(hogs, 40) == nil, "another user's process is never listed");
         PASS(hogForPid(hogs, 41) != nil, "the current user's process is listed");

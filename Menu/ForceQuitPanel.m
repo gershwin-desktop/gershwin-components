@@ -299,8 +299,7 @@ static NSTimeInterval ForceQuitMonotonicTime(void)
     ProcessHogMonitor *monitor = [[ProcessHogMonitor alloc]
         initWithTotalMemoryKB:[ProcessSampler totalMemoryKB]
                ticksPerSecond:sysconf(_SC_CLK_TCK)
-                  currentUser:[ProcessSampler userNameForUid:geteuid()]
-                       ownPid:(int)getpid()];
+                  currentUser:[ProcessSampler userNameForUid:geteuid()]];
     _hogMonitor = monitor;
 
     dispatch_async(_samplingQueue, ^{

@@ -77,10 +77,6 @@ static int RunningApplicationListXErrorHandler(Display *display, XErrorEvent *er
     XCloseDisplay(display);
     XSetErrorHandler(previousHandler);
 
-    /* Menu hosts the power actions and the Force Quit panel, so it must never
-       offer to end itself. */
-    [namesByPid removeObjectForKey:[NSNumber numberWithInt:(int)getpid()]];
-
     NSMutableArray *result = [NSMutableArray array];
     for (NSNumber *pid in namesByPid) {
         [result addObject:[NSDictionary dictionaryWithObjectsAndKeys:
