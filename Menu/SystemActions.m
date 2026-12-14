@@ -155,6 +155,7 @@ static NSString *SystemActionsExecutable(NSArray *paths)
     NSLog(@"SystemActions: Executing command: %@", [command componentsJoinedByString:@" "]);
     if (!command) {
         NSLog(@"SystemActions: No command available for: %@", failureText);
+        [self enableSessionAutoRestart];
         [self reportFailure:failureText];
         return;
     }
@@ -166,6 +167,10 @@ static NSString *SystemActionsExecutable(NSArray *paths)
         @autoreleasepool {
             BOOL ok = [self runCommand:command];
             if (!ok) {
+                /* The session goes on: let the supervisor bring back the
+                   apps it restarts again (Workspace was asked to quit
+                   before the command ran, and would stay away). */
+                [self enableSessionAutoRestart];
                 dispatch_async(dispatch_get_main_queue(), ^{
                     [self reportFailure:failureText];
                 });
