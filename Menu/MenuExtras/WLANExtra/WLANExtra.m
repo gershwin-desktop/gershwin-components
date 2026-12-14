@@ -701,7 +701,13 @@ static NSString *findTool(NSString *name)
             NSString *apSSID = nil;
             @try {
                 available = [backend isAvailable];
-                enabled = available ? [backend isWLANEnabled] : NO;
+                /* A tick reads NetworkManager's list first: networks in it
+                   mean the radio is on, so the second nmcli, for the radio
+                   state, runs only when the list is empty. */
+                BOOL listFirst = available && !forMenuOpen && !askAccessPoint
+                    && [(id)backend respondsToSelector:@selector(scanForWLANsRescanning:)];
+                NSArray *listed = listFirst ? [(NMBackend *)backend scanForWLANsRescanning:NO] : nil;
+                enabled = available && ([listed count] > 0 || [backend isWLANEnabled]);
                 apPossible = enabled
                     && [(id)backend respondsToSelector:@selector(canCreateAccessPoint)]
                     && [backend canCreateAccessPoint];
@@ -711,7 +717,9 @@ static NSString *findTool(NSString *name)
                        scan of the air every half minute costs power and
                        slows the connection in use.  Opening the menu
                        scans. */
-                    if (!forMenuOpen
+                    if (listed != nil) {
+                        nets = listed;
+                    } else if (!forMenuOpen
                         && [(id)backend respondsToSelector:@selector(scanForWLANsRescanning:)]) {
                         nets = [(NMBackend *)backend scanForWLANsRescanning:NO];
                     } else {
