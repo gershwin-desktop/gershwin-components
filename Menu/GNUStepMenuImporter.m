@@ -5,6 +5,7 @@
  */
 
 #import "GNUStepMenuImporter.h"
+#import "MenuInfoSubmenu.h"
 #import "MenuRunLoopModes.h"
 #import "GNUStepMenuActionHandler.h"
 #import "AppMenuWidget.h"
@@ -19,6 +20,19 @@
 #import <X11/Xlib.h>
 #import <signal.h>
 #import <errno.h>
+
+/* The first menu of a program's bar is its application menu, named after
+   it; a GNUstep program keeps an Info submenu there, which goes. */
+static void GNUStepInlineInfoSubmenu(NSMenu *bar)
+{
+    if ([bar numberOfItems] == 0) {
+        return;
+    }
+    NSMenuItem *first = [bar itemAtIndex:0];
+    if ([first hasSubmenu]) {
+        MenuInlineInfoSubmenu([first submenu], [first title]);
+    }
+}
 
 /* Coarse DO-call throttle for full menu rebuilds.
    GWorkspace can fire updateMenuForWindow: thousands of times per second via DO.
@@ -1093,10 +1107,6 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         }
     }
 
-    /* If the Info submenu contains an "Info Panel..." or Cmd-? item,
-       move it to the parent menu and rename it "About...". */
-    menuData = [self promoteAboutItemFromMenuData:menuData];
-
     NSString *oldClient = [self.clientNamesByWindow objectForKey:windowId];
     NSMenu *oldMenu = [self.menusByWindow objectForKey:windowId];
     NSDictionary *oldData = [self.lastMenuDataByWindow objectForKey:windowId];
@@ -1122,6 +1132,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                          windowId:windowValue
                        clientName:clientName
                             path:@[]];
+        GNUStepInlineInfoSubmenu(menu);
     }
     if (!menu) {
         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Failed to build menu for window %@", windowId);
@@ -1399,6 +1410,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Failed to build app menu for %@", clientName);
         return;
     }
+    GNUStepInlineInfoSubmenu(menu);
     [self storeApplicationMenu:menu menuData:menuData clientName:clientName];
 }
 
@@ -1623,6 +1635,13 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         }
 
         if (!matchedItem) {
+            /* The items of Info stand in the application menu itself
+               (MenuInlineInfoSubmenu). */
+            NSDictionary *infoData = [itemData objectForKey:@"submenu"];
+            if (depth == 1 && [dataTitle isEqualToString:@"Info"]
+                && [infoData isKindOfClass:[NSDictionary class]]) {
+                [self applyEnabledStatesFromData:infoData toMenu:menu depth:depth + 1];
+            }
             continue;
         }
 
@@ -1762,7 +1781,7 @@ static NSMutableSet *_clientsWithoutDynamicMenuSupport(void)
                     clientName:(NSString *)clientName
 {
     NSNumber *key = @(windowId);
-    NSDictionary *fresh = [self promoteAboutItemFromMenuData:data];
+    NSDictionary *fresh = data;
     NSDictionary *old = [self.lastMenuDataByWindow objectForKey:key];
     NSMenu *menu = [self.menusByWindow objectForKey:key];
     NSArray *oldItems = [old objectForKey:@"items"];
@@ -1797,6 +1816,9 @@ static NSMutableSet *_clientsWithoutDynamicMenuSupport(void)
                 for (NSMenuItem *moved in [[built itemArray] copy]) {
                     [built removeItem:moved];
                     [target addItem:moved];
+                }
+                if (i == 0) {
+                    MenuInlineInfoSubmenu(target, title);
                 }
                 break;
             }
@@ -2298,81 +2320,6 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
     if ([self hasMenuForWindow:windowId] && self.appMenuWidget) {
         [self.appMenuWidget checkAndDisplayMenuForNewlyRegisteredWindow:windowId];
     }
-}
-
-#pragma mark - Info Panel / About... fixup
-
-- (NSDictionary *)promoteAboutItemFromMenuData:(NSDictionary *)menuData
-{
-    NSArray *itemsData = [menuData objectForKey:@"items"];
-    if (![itemsData isKindOfClass:[NSArray class]] || [itemsData count] == 0) {
-        return menuData;
-    }
-
-    for (NSUInteger i = 0; i < [itemsData count]; i++) {
-        NSDictionary *itemData = [itemsData objectAtIndex:i];
-        if (![itemData isKindOfClass:[NSDictionary class]]) {
-            continue;
-        }
-
-        NSString *title = [itemData objectForKey:@"title"];
-        if (![title isKindOfClass:[NSString class]] || ![title isEqualToString:@"Info"]) {
-            continue;
-        }
-
-        NSDictionary *submenuData = [itemData objectForKey:@"submenu"];
-        if (![submenuData isKindOfClass:[NSDictionary class]]) {
-            continue;
-        }
-
-        NSArray *submenuItems = [submenuData objectForKey:@"items"];
-        if (![submenuItems isKindOfClass:[NSArray class]]) {
-            continue;
-        }
-
-        for (NSUInteger j = 0; j < [submenuItems count]; j++) {
-            NSDictionary *subItemData = [submenuItems objectAtIndex:j];
-            if (![subItemData isKindOfClass:[NSDictionary class]]) {
-                continue;
-            }
-
-            NSString *subTitle = [subItemData objectForKey:@"title"];
-            NSString *subKey = [subItemData objectForKey:@"keyEquivalent"];
-
-            BOOL isInfoPanel = [subTitle isKindOfClass:[NSString class]] && [subTitle isEqualToString:@"Info Panel..."];
-            BOOL isHelpKey = [subKey isKindOfClass:[NSString class]] && [subKey isEqualToString:@"?"];
-
-            if (!isInfoPanel && !isHelpKey) {
-                continue;
-            }
-
-            /* Remove item from submenu. */
-            NSMutableArray *newSubmenuItems = [submenuItems mutableCopy];
-            [newSubmenuItems removeObjectAtIndex:j];
-
-            NSMutableDictionary *newSubmenuData = [submenuData mutableCopy];
-            [newSubmenuData setObject:newSubmenuItems forKey:@"items"];
-
-            /* Update the Info submenu item to use the new submenu. */
-            NSMutableArray *newItems = [itemsData mutableCopy];
-            NSMutableDictionary *newInfoItem = [itemData mutableCopy];
-            [newInfoItem setObject:newSubmenuData forKey:@"submenu"];
-            [newItems replaceObjectAtIndex:i withObject:newInfoItem];
-
-            /* Create the promoted "About..." item. */
-            NSMutableDictionary *aboutItemData = [subItemData mutableCopy];
-            [aboutItemData setObject:@"About..." forKey:@"title"];
-            [newItems insertObject:aboutItemData atIndex:i + 1];
-
-            NSMutableDictionary *newMenuData = [menuData mutableCopy];
-            [newMenuData setObject:newItems forKey:@"items"];
-
-            NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Promoted '%@' from Info submenu to parent menu in menuData", subTitle);
-            return newMenuData;
-        }
-    }
-
-    return menuData;
 }
 
 @end
