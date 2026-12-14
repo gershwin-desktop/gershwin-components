@@ -326,6 +326,97 @@ NSBundle *GSAssistantFrameworkBundle(void) {
 
 @end
 
+/* The body of a completion or error page: a large check mark or cross,
+ * and for a success the message under it, the two together in the middle
+ * of whatever room the card leaves, as the classic assistants showed the
+ * outcome. It may be stretched, so it lays itself out on every resize. */
+@interface GSCompletionContentView : NSView
+- (instancetype)initWithFrame:(NSRect)frame icon:(NSImage *)icon success:(BOOL)success message:(NSString *)message;
+@end
+
+@implementation GSCompletionContentView
+{
+    NSView *_iconView;
+    NSTextField *_label;
+}
+
+static const CGFloat GSCompletionIconSide = 128.0;
+static const CGFloat GSCompletionSmallestIcon = 48.0;
+
+- (instancetype)initWithFrame:(NSRect)frame icon:(NSImage *)icon success:(BOOL)success message:(NSString *)message {
+    if ((self = [super initWithFrame:frame])) {
+        [self setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+        if (icon) {
+            NSImageView *imageView = [[NSImageView alloc] initWithFrame:NSZeroRect];
+            [imageView setImage:icon];
+            [imageView setImageScaling:NSImageScaleProportionallyUpOrDown];
+            [imageView setEditable:NO];
+            _iconView = imageView;
+        } else {
+            NSTextField *mark = [[NSTextField alloc] initWithFrame:NSZeroRect];
+            [mark setEditable:NO];
+            [mark setSelectable:NO];
+            [mark setBordered:NO];
+            [mark setBezeled:NO];
+            [mark setDrawsBackground:NO];
+            [mark setAlignment:NSCenterTextAlignment];
+            [mark setFont:[NSFont systemFontOfSize:96.0]];
+            [mark setStringValue:success ? @"\u2713" : @"\u2717"];
+            [mark setTextColor:success ? [NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]
+                                       : [NSColor colorWithCalibratedRed:0.8 green:0.0 blue:0.0 alpha:1.0]];
+            _iconView = mark;
+        }
+        [self addSubview:_iconView];
+        if ([message length] > 0) {
+            _label = [[NSTextField alloc] initWithFrame:NSZeroRect];
+            [_label setEditable:NO];
+            [_label setSelectable:NO];
+            [_label setBordered:NO];
+            [_label setBezeled:NO];
+            [_label setDrawsBackground:NO];
+            [_label setFont:[NSFont systemFontOfSize:14.0]];
+            [_label setAlignment:NSCenterTextAlignment];
+            [[_label cell] setWraps:YES];
+            [_label setStringValue:message];
+            [self addSubview:_label];
+        }
+        [self layoutContent];
+    }
+    return self;
+}
+
+- (void)setFrameSize:(NSSize)size {
+    [super setFrameSize:size];
+    [self layoutContent];
+}
+
+- (void)resizeSubviewsWithOldSize:(NSSize)oldSize {
+    [self layoutContent];
+}
+
+- (void)layoutContent {
+    NSRect bounds = [self bounds];
+    CGFloat textHeight = 0.0;
+    if (_label) {
+        /* Measured as wrapped text: a text field cell reports one line. */
+        NSRect measured = [[_label stringValue] boundingRectWithSize:NSMakeSize(NSWidth(bounds) - 8.0, 4000.0)
+                                                             options:NSStringDrawingUsesLineFragmentOrigin
+                                                          attributes:@{NSFontAttributeName: [_label font]}];
+        textHeight = ceil(NSHeight(measured)) + 6.0;
+    }
+    CGFloat gap = _label ? METRICS_SPACE_16 : 0.0;
+    /* As large as the room allows, never smaller than an icon reads. */
+    CGFloat side = MIN(GSCompletionIconSide, NSHeight(bounds) - textHeight - gap);
+    side = MAX(side, MIN(GSCompletionSmallestIcon, NSHeight(bounds)));
+    side = MIN(side, NSWidth(bounds));
+    CGFloat total = side + gap + textHeight;
+    CGFloat top = floor(NSMidY(bounds) + total / 2.0);
+    [_iconView setFrame:NSMakeRect(floor(NSMidX(bounds) - side / 2.0), top - side, side, side)];
+    [_label setFrame:NSMakeRect(NSMinX(bounds), top - side - gap - textHeight, NSWidth(bounds), textHeight)];
+}
+
+@end
+
 @implementation GSCompletionStep
 
 - (instancetype)initWithTitle:(NSString *)title 
@@ -366,101 +457,35 @@ NSBundle *GSAssistantFrameworkBundle(void) {
 }
 
 - (NSView *)createCompletionViewWithMessage:(NSString *)message success:(BOOL)success {
-    // Create container view with explicit frame to ensure proper sizing for installer cards
-    /* A failure shows only the icon, right below the description, so the
-     * view must stay short enough to fit under a description of a few lines. */
-    const CGFloat iconY = success ? 170 : 0;
-    NSView *containerView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 378, success ? 264 : 64 + METRICS_SPACE_16)];
-    containerView.translatesAutoresizingMaskIntoConstraints = YES; // Use frame-based layout
-    
-    // Status icon - try to use PNG assets from framework bundle first, fallback to Unicode characters
     NSString *iconFileName = success ? @"check" : @"cross";
-    
+
     // Look for icons in the framework bundle first
     NSBundle *frameworkBundle = [NSBundle bundleWithIdentifier:@"org.gnustep.GSAssistantFramework"];
     if (!frameworkBundle) {
         // Fallback to finding the framework bundle by path relative to main bundle
-        NSBundle *mainBundle = [NSBundle mainBundle];
-        NSString *frameworkPath = [[[mainBundle bundlePath] stringByAppendingPathComponent:@"Frameworks"] 
-                                 stringByAppendingPathComponent:@"GSAssistantFramework.framework"];
-        if (frameworkPath && [[NSFileManager defaultManager] fileExistsAtPath:frameworkPath]) {
+        NSString *frameworkPath = [[[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"Frameworks"]
+                                   stringByAppendingPathComponent:@"GSAssistantFramework.framework"];
+        if ([[NSFileManager defaultManager] fileExistsAtPath:frameworkPath]) {
             frameworkBundle = [NSBundle bundleWithPath:frameworkPath];
-            NSDebugLLog(@"gwcomp", @"[GSCompletionStep] Found framework bundle at: %@", frameworkPath);
-        } else {
-            NSDebugLLog(@"gwcomp", @"[GSCompletionStep] Framework bundle not found at expected path: %@", frameworkPath);
         }
     }
-    
-    NSString *iconPath = nil;
-    if (frameworkBundle) {
-        iconPath = [frameworkBundle pathForResource:iconFileName ofType:@"png"];
-        NSDebugLLog(@"gwcomp", @"[GSCompletionStep] Looking for %@.png in framework bundle: %@", iconFileName, iconPath);
-    }
-    
-    // If not found in framework, try main bundle as fallback
+    NSString *iconPath = [frameworkBundle pathForResource:iconFileName ofType:@"png"];
     if (!iconPath) {
         iconPath = [[NSBundle mainBundle] pathForResource:iconFileName ofType:@"png"];
-        NSDebugLLog(@"gwcomp", @"[GSCompletionStep] Fallback: Looking for %@.png in main bundle: %@", iconFileName, iconPath);
     }
-    
-    if (iconPath) {
-        // Use PNG icon - center it in the upper area
-        NSImageView *statusIcon = [[NSImageView alloc] initWithFrame:NSMakeRect(157, iconY, 64, 64)];
-        NSImage *icon = [[NSImage alloc] initWithContentsOfFile:iconPath];
-        if (icon) {
-            [statusIcon setImage:icon];
-            [statusIcon setImageScaling:NSImageScaleProportionallyUpOrDown];
-        }
-        [containerView addSubview:statusIcon];
-    } else {
-        // Fallback to Unicode characters - center in upper area
-        NSTextField *statusIcon = [[NSTextField alloc] initWithFrame:NSMakeRect(157, iconY, 64, 64)];
-        statusIcon.editable = NO;
-        statusIcon.selectable = NO;
-        statusIcon.bordered = NO;
-        statusIcon.bezeled = NO;
-        statusIcon.drawsBackground = NO;
-        statusIcon.backgroundColor = [NSColor clearColor];
-        statusIcon.font = [NSFont systemFontOfSize:48.0];
-        statusIcon.alignment = NSCenterTextAlignment;
-        
-        if (success) {
-            statusIcon.stringValue = @"✓"; // Checkmark
-            statusIcon.textColor = [NSColor colorWithCalibratedRed:0.0 green:0.7 blue:0.0 alpha:1.0]; // Green
-        } else {
-            statusIcon.stringValue = @"✗"; // X mark
-            statusIcon.textColor = [NSColor colorWithCalibratedRed:0.8 green:0.0 blue:0.0 alpha:1.0]; // Red
-        }
-        
-        [containerView addSubview:statusIcon];
-    }
-    
+    NSImage *icon = iconPath ? [[NSImage alloc] initWithContentsOfFile:iconPath] : nil;
+
     /* A failure is explained by the page description, which reads as the
      * heading of the card; repeating it under the icon would say it twice. */
-    if (!success) {
-        return containerView;
+    NSString *text = nil;
+    if (success) {
+        text = message ?: GSAFLocalizedString(@"Setup completed successfully!", @"Default success message");
     }
-
-    // Status message - use proper layout with word wrapping and centering within card bounds
-    NSTextField *statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 40, 338, 120)];
-    statusLabel.editable = NO;
-    statusLabel.selectable = NO;
-    statusLabel.bordered = NO;
-    statusLabel.bezeled = NO;
-    statusLabel.drawsBackground = NO;
-    statusLabel.backgroundColor = [NSColor clearColor];
-    statusLabel.font = [NSFont systemFontOfSize:14.0];
-    statusLabel.stringValue = message ?: (success ? GSAFLocalizedString(@"Setup completed successfully!", @"Default success message") : GSAFLocalizedString(@"Setup encountered an error.", @"Default error message"));
-    statusLabel.alignment = NSCenterTextAlignment;
-    
-    // Configure text wrapping through the cell
-    NSTextFieldCell *cell = [statusLabel cell];
-    [cell setWraps:YES];
-    [cell setLineBreakMode:NSLineBreakByWordWrapping];
-    
-    [containerView addSubview:statusLabel];
-    
-    return containerView;
+    GSCompletionContentView *view = [[GSCompletionContentView alloc] initWithFrame:NSMakeRect(0, 0, 378, 264)
+                                                                              icon:icon
+                                                                           success:success
+                                                                           message:text];
+    return view;
 }
 
 - (BOOL)canGoBack {

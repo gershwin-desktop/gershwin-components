@@ -9,6 +9,7 @@
  * The views are built but never shown; building them needs the display
  * backend, so run with DISPLAY set to a private Xvfb. */
 
+#include <math.h>
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "GSTestPlainTheme.h"
@@ -40,8 +41,18 @@ int main(void)
                "the reason is the description, the heading of the card");
     PASS(!viewShowsText([step stepView], reason),
          "the reason is not repeated under the icon");
-    PASS(NSHeight([[step stepView] frame]) <= 100,
-         "the icon view fits under a description of several lines");
+    NSView *body = [step stepView];
+    PASS(([body autoresizingMask] & NSViewHeightSizable) != 0,
+         "the icon view takes the room the card leaves under the description");
+    [body setFrame: NSMakeRect(0, 0, 386, 240)];
+    NSView *icon = [[body subviews] objectAtIndex: 0];
+    PASS(NSWidth([icon frame]) == 128 && NSHeight([icon frame]) == 128,
+         "the icon is large where there is room");
+    PASS(fabs(NSMidX([icon frame]) - 193) <= 1 && fabs(NSMidY([icon frame]) - 120) <= 1,
+         "and stands in the middle of the room");
+    [body setFrame: NSMakeRect(0, 0, 386, 80)];
+    PASS(NSHeight([[[body subviews] objectAtIndex: 0] frame]) <= 80,
+         "under a long description it shrinks to fit");
     PASS_EQUAL([step continueButtonTitle], @"Close",
                "a failure page closes by default");
     step.customContinueTitle = @"Quit";
@@ -57,6 +68,16 @@ int main(void)
                "a success page finishes");
     PASS(viewShowsText([step stepView], @"Done."),
          "the success message is shown under the icon");
+    NSView *body = [step stepView];
+    [body setFrame: NSMakeRect(0, 0, 386, 300)];
+    NSView *icon = [[body subviews] objectAtIndex: 0];
+    NSView *label = [[body subviews] objectAtIndex: 1];
+    PASS(NSWidth([icon frame]) == 128 && fabs(NSMidX([icon frame]) - 193) <= 1,
+         "the check mark is large and centered");
+    PASS(NSMaxY([label frame]) <= NSMinY([icon frame]) && NSMinY([label frame]) >= 0,
+         "the message stands under it");
+    PASS(fabs((NSMaxY([icon frame]) + NSMinY([label frame])) / 2 - 150) <= 2,
+         "the two together are in the middle");
     [step release];
   END_SET("success")
 
