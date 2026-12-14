@@ -1,3 +1,12 @@
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_SYSTEM_APPS := $(GNUSTEP_SYSTEM_APPS)/Utilities
@@ -39,6 +48,8 @@ RemoteDesktop_HEADER_FILES = \
 	RemoteDesktop.h \
 	VNCClient.h \
 	VNCWindow.h \
+	VNCKeys.h \
+	RDPKeys.h \
 	RDPClient.h \
 	RDPWindow.h
 
@@ -47,6 +58,8 @@ RemoteDesktop_OBJC_FILES = \
 	RemoteDesktop.m \
 	VNCClient.m \
 	VNCWindow.m \
+	VNCKeys.m \
+	RDPKeys.m \
 	RDPClient.m \
 	RDPWindow.m
 

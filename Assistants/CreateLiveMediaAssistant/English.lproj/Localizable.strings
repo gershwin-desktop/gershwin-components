@@ -1,0 +1,119 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * English texts of the Create Live Media assistant.
+ */
+
+/* CLMController.m */
+"Create Live Media" = "Create Live Media";
+"Live medium has been created successfully!" = "Live medium has been created successfully!";
+"Installation Complete" = "Installation Complete";
+"Installation Failed" = "Installation Failed";
+"Installation Error" = "Installation Error";
+"OK" = "OK";
+
+/* CLMGitHubAPI.m */
+"The image server could not be reached. Check the network connection." = "The image server could not be reached. Check the network connection.";
+"The image server is busy. Try again in a few minutes." = "The image server is busy. Try again in a few minutes.";
+"The image server sent an answer that could not be read." = "The image server sent an answer that could not be read.";
+
+/* CLMIntroStep.m */
+"This assistant will help you create bootable Live media from ISO images." = "This assistant will help you create bootable Live media from ISO images.";
+"• Download images from GitHub releases\n• Use local ISO/IMG files\n• Write directly to USB or removable media\n• Verifies required disk space" = "• Download images from GitHub releases\n• Use local ISO/IMG files\n• Write directly to USB or removable media\n• Verifies required disk space";
+"All data on the selected destination disk will be erased." = "All data on the selected destination disk will be erased.";
+"Welcome to the Live Media Creator" = "Welcome to the Live Media Creator";
+
+/* CLMImageSelectionStep.m */
+"Source:" = "Source:";
+"Other..." = "Other...";
+"Local ISO file..." = "Local ISO file...";
+"Show test versions" = "Show test versions";
+"Release" = "Release";
+"Version" = "Version";
+"Size" = "Size";
+"Try Again" = "Try Again";
+"Other Source" = "Other Source";
+"Address of a GitHub releases list or of an image file:" = "Address of a GitHub releases list or of an image file:";
+"Cancel" = "Cancel";
+"Looking for available images..." = "Looking for available images...";
+"This computer is not connected to the Internet." = "This computer is not connected to the Internet.";
+"Direct URL" = "Direct URL";
+"Local File" = "Local File";
+"No Images Available" = "No Images Available";
+"The list of images could not be loaded." = "The list of images could not be loaded.";
+"Date: %@" = "Date: %@";
+"Size: %@ (%lld MB required)" = "Size: %@ (%lld MB required)";
+"Select Live Image" = "Select Live Image";
+"Choose a Live image to download and write to the medium" = "Choose a Live image to download and write to the medium";
+
+/* CLMDiskSelectionStep.m */
+"Select the destination disk for the Live medium." = "Select the destination disk for the Live medium.";
+"Device" = "Device";
+"Description" = "Description";
+"WARNING: All data on the selected disk will be permanently erased!\nOnly removable drives are shown for safety." = "WARNING: All data on the selected disk will be permanently erased!\nOnly removable drives are shown for safety.";
+"Select the destination disk for the Live medium.\nRequired space: %lld MiB (%@)" = "Select the destination disk for the Live medium.\nRequired space: %lld MiB (%@)";
+"Confirm Disk Selection" = "Confirm Disk Selection";
+"Continue" = "Continue";
+"This will erase ALL data on:\n\n%@ (%@)\n%@\n\nAre you sure you want to continue?" = "This will erase ALL data on:\n\n%@ (%@)\n%@\n\nAre you sure you want to continue?";
+"Select Destination Disk" = "Select Destination Disk";
+"Choose the disk to write the Live image to" = "Choose the disk to write the Live image to";
+
+/* CLMInstallationStep.m */
+"Preparing to download and write Live medium..." = "Preparing to download and write Live medium...";
+"Unmounting partitions..." = "Unmounting partitions...";
+"Could not unmount partitions on the target device." = "Could not unmount partitions on the target device.";
+"Device %@ does not exist" = "Device %@ does not exist";
+"Invalid download URL" = "Invalid download URL";
+"Writing %@..." = "Writing %@...";
+"Downloading, decompressing and writing %@..." = "Downloading, decompressing and writing %@...";
+"Downloading and writing %@..." = "Downloading and writing %@...";
+"%@ of %@" = "%@ of %@";
+"%@ received" = "%@ received";
+"Estimating time remaining..." = "Estimating time remaining...";
+"About %d hours and %d minutes remaining" = "About %d hours and %d minutes remaining";
+"About %d minutes remaining" = "About %d minutes remaining";
+"About a minute remaining" = "About a minute remaining";
+"Less than a minute remaining" = "Less than a minute remaining";
+"Live medium created successfully!" = "Live medium created successfully!";
+"Installation completed" = "Installation completed";
+"Installation failed" = "Installation failed";
+"Unknown error occurred" = "Unknown error occurred";
+"Write Live Medium" = "Write Live Medium";
+"Downloading and writing the Live image to the selected device. This may take some time depending on the image size and network speed." = "Downloading and writing the Live image to the selected device. This may take some time depending on the image size and network speed.";
+
+/* CLMCompletionStep.m */
+"Live Medium Created Successfully!" = "Live Medium Created Successfully!";
+"You can now boot from this Live medium by inserting it and rebooting your computer." = "You can now boot from this Live medium by inserting it and rebooting your computer.";
+"Remember to safely eject the device before removing it." = "Remember to safely eject the device before removing it.";
+"Live Medium Complete" = "Live Medium Complete";
+"Your Live medium is ready to use" = "Your Live medium is ready to use";
+
+/* CLMBlockDeviceWriter.m */
+"Could not find clm-helper tool" = "Could not find clm-helper tool";
+"Failed to launch clm-helper: %@" = "Failed to launch clm-helper: %@";
+"Device not open" = "Device not open";
+"Write error on %@: %@" = "Write error on %@: %@";
+"clm-helper exited with status %d" = "clm-helper exited with status %d";
+
+/* CLMStreamDownloader.m */
+"Failed to initialize curl" = "Failed to initialize curl";
+"Download cancelled" = "Download cancelled";
+
+/* CLMArchiveExtractor.m */
+"Failed to create archive handle" = "Failed to create archive handle";
+"The archive could not be opened: %@" = "The archive could not be opened: %@";
+"Extraction cancelled" = "Extraction cancelled";
+"No .iso or .img file found in the archive" = "No .iso or .img file found in the archive";
+
+/* CLMStreamOperation.m */
+"Operation cancelled" = "Operation cancelled";
+"Opening target device..." = "Opening target device...";
+"Downloading and writing image..." = "Downloading and writing image...";
+"Downloading, decompressing and writing image..." = "Downloading, decompressing and writing image...";
+"Synchronizing device..." = "Synchronizing device...";
+
+/* Sources (Resources/Repositories.plist) */
+"Gershwin" = "Gershwin";
+"Ventoy" = "Ventoy";

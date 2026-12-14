@@ -112,6 +112,7 @@ worse than no item.
 - **ClockExtra** — Time display
 - **BatteryExtra** — Battery level and charging status
 - **WLANExtra** — Wireless signal strength
+- **BluetoothExtra** - Whether Bluetooth is on, the connected devices and their battery levels (reads the stack through libBluetoothBackend, shared with the Bluetooth pane)
 - **SoundExtra** — Volume level
 - **BrightnessExtra** — Display brightness
 - **BuildMonitorExtra** — Build system monitor

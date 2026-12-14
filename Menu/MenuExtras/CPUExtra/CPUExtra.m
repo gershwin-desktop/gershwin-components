@@ -21,6 +21,7 @@
 @implementation CPUExtra
 {
     BOOL _running;
+    NSString *_shownTitle;
     double _cpuUsage;
     unsigned long long _lastTotalTicks;
     unsigned long long _lastIdleTicks;
@@ -51,7 +52,8 @@
 {
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"CPU"];
 
-    NSMenuItem *total = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"CPU: %.0f%%", _cpuUsage]
+    NSMenuItem *total = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:NSLocalizedString(@"CPU: %.0f%%", @"CPU extra: processor load"), _cpuUsage]
+
                                                    action:nil keyEquivalent:@""];
     [total setEnabled:NO];
     [m addItem:total];
@@ -109,7 +111,13 @@
     @try {
         if (!_running) return;
         [self updateCPUUsage];
-        [_context invalidatePresentation];
+        /* The manager ticks every two seconds; a bar that shows the same
+           number again needs no repaint. */
+        NSString *shown = [self title];
+        if (![shown isEqualToString:_shownTitle]) {
+            _shownTitle = shown;
+            [_context invalidatePresentation];
+        }
     } @catch (NSException *e) {
         NSLog(@"CPUExtra: exception in tick: %@", e);
     }

@@ -5,6 +5,7 @@
  */
 
 #import "SystemActions.h"
+#import "EnergyPMSet.h"
 #import "RunningApplicationList.h"
 
 #import <AppKit/AppKit.h>
@@ -109,6 +110,20 @@ static NSString *SystemActionsExecutable(NSArray *paths)
     return nil;
 }
 
++ (BOOL)canSleep
+{
+    return [EnergyPMSet isAvailable] && [EnergyPMSet systemSleepSupported];
+}
+
++ (void)executeSleep
+{
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        if (![EnergyPMSet sleepNow]) {
+            NSLog(@"SystemActions: pmset sleepnow did not put the system to sleep");
+        }
+    });
+}
+
 /* Log out.  The current session is supervised by gershwin-session, so this
  * logs the user out by asking that supervisor to end the session (SIGTERM).
  * The supervisor then terminates all supervised apps (Workspace, Menu,
@@ -140,6 +155,7 @@ static NSString *SystemActionsExecutable(NSArray *paths)
     NSLog(@"SystemActions: Executing command: %@", [command componentsJoinedByString:@" "]);
     if (!command) {
         NSLog(@"SystemActions: No command available for: %@", failureText);
+        [self enableSessionAutoRestart];
         [self reportFailure:failureText];
         return;
     }
@@ -151,6 +167,10 @@ static NSString *SystemActionsExecutable(NSArray *paths)
         @autoreleasepool {
             BOOL ok = [self runCommand:command];
             if (!ok) {
+                /* The session goes on: let the supervisor bring back the
+                   apps it restarts again (Workspace was asked to quit
+                   before the command ran, and would stay away). */
+                [self enableSessionAutoRestart];
                 dispatch_async(dispatch_get_main_queue(), ^{
                     [self reportFailure:failureText];
                 });

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-#import <Foundation/Foundation.h>
+#import <AppKit/AppKit.h>
 
 @class MenuExtraManager;
 
@@ -23,5 +23,15 @@
    changes shape - appearing, disappearing, growing a title - calls this
    alongside -invalidatePresentation; one that does not need never does. */
 - (void)invalidateWidth;
+
+/* The last item of an extra's menu, worded the same in every extra:
+   "Open <label> Preferences...". paneName is the pane's bundle name, which
+   System Preferences opens when given it as its argument; label is the name
+   System Preferences shows for it. */
+- (NSMenuItem *)preferencesItemForPane:(NSString *)paneName label:(NSString *)label;
+
+/* Opens the pane in System Preferences, for an extra that offers it from
+   other items as well. */
+- (void)openPreferencePane:(NSString *)paneName;
 
 @end

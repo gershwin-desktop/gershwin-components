@@ -1,3 +1,12 @@
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
@@ -7,7 +16,9 @@ Network_OBJC_FILES = \
 	NetworkPane.m \
 	NetworkController.m
 
-Network_RESOURCE_FILES = Network.png Dependencies.plist
+Network_RESOURCE_FILES = Network.png Dependencies.plist Dependencies-AccessPoint.plist
+Network_LOCALIZED_RESOURCE_FILES = Localizable.strings
+Network_LANGUAGES = English German
 Network_BUNDLE_LIBS = -lPreferencePanes -lNetworkBackend -lcurl
 ADDITIONAL_OBJCFLAGS += -I/System/Library/Headers/NetworkBackend
 Network_PRINCIPAL_CLASS = NetworkPane

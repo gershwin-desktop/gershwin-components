@@ -443,14 +443,21 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     const CGFloat toolbarInset = 4.0;
     CGFloat buttonHeight = kToolbarHeight - 2 * toolbarInset;
     for (NSDictionary *item in items) {
+        // 64px holds every English label; translated labels such as
+        // "Konvertieren" are longer, so a button widens to its label
+        // rather than clipping it.
+        NSFont *font = METRICS_FONT_SYSTEM_REGULAR_11;
+        CGFloat buttonWidth =
+            MAX(64.0, ceil([font widthOfString:item[@"title"]]) + 8.0);
         NSButton *button = [[NSButton alloc]
-            initWithFrame:NSMakeRect(x, toolbarInset, 64, buttonHeight)];
+            initWithFrame:NSMakeRect(x, toolbarInset, buttonWidth,
+                                     buttonHeight)];
         button.title = item[@"title"];
         button.image = [self toolbarIcon:item[@"icon"]];
         button.imagePosition = NSImageAbove;
         button.bezelStyle = NSShadowlessSquareBezelStyle;
         [button setBordered:NO];
-        button.font = METRICS_FONT_SYSTEM_REGULAR_11;
+        button.font = font;
         objc_setAssociatedObject(button, "duToken", item[@"token"],
                                  OBJC_ASSOCIATION_COPY);
         button.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
@@ -458,7 +465,7 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
         [button setAction:@selector(toolbarClicked:)];
         [self.toolbarArea addSubview:button];
         [buttons addObject:button];
-        x += 64.0 + METRICS_SPACE_8;
+        x += buttonWidth + METRICS_SPACE_8;
     }
     self.toolbarButtons = buttons;
 }
@@ -780,7 +787,8 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     }
     NSSavePanel *save = [NSSavePanel savePanel];
     save.title = NSLocalizedString(@"Copy Disc To Image", nil);
-    save.nameFieldStringValue = @"Optical Disc.iso";
+    save.nameFieldStringValue = [NSLocalizedString(@"Optical Disc", nil)
+        stringByAppendingPathExtension:@"iso"];
     save.allowedFileTypes = @[ @"iso", @"cdr", @"img" ];
     if ([save runModal] != NSFileHandlingPanelOKButton) {
         return;
@@ -1263,7 +1271,8 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
             removeObjectForKey:operation.identifier];
     }
     if (error != nil && error.code != DUErrorCancelled) {
-        NSString *why = error.localizedDescription ?: @"Operation failed.";
+        NSString *why = error.localizedDescription ?:
+            NSLocalizedString(@"Operation failed.", nil);
         [_operationController.logView appendLine:why];
         self.completionLabel.stringValue = why;
     } else {
@@ -1410,7 +1419,8 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     }
     NSSavePanel *save = [NSSavePanel savePanel];
     save.title = NSLocalizedString(@"Create Blank Image", nil);
-    save.nameFieldStringValue = @"New Image.img";
+    save.nameFieldStringValue = [NSLocalizedString(@"New Image", nil)
+        stringByAppendingPathExtension:@"img"];
     if ([save runModal] != NSFileHandlingPanelOKButton) {
         return;
     }
@@ -1494,7 +1504,8 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     }
     NSSavePanel *save = [NSSavePanel savePanel];
     save.title = NSLocalizedString(@"Save Image As", nil);
-    save.nameFieldStringValue = @"Folder Image.img";
+    save.nameFieldStringValue = [NSLocalizedString(@"Folder Image", nil)
+        stringByAppendingPathExtension:@"img"];
     if ([save runModal] != NSFileHandlingPanelOKButton) {
         return;
     }
@@ -1901,7 +1912,7 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
         initWithFrame:NSMakeRect(W - m - METRICS_BUTTON_MIN_WIDTH, b,
                                 METRICS_BUTTON_MIN_WIDTH,
                                 METRICS_BUTTON_HEIGHT)];
-    ok.title = @"OK";
+    ok.title = NSLocalizedString(@"OK", nil);
     ok.keyEquivalent = @"\r";
     ok.tag = 1;
     [ok setAction:@selector(stopModalPanel:)];

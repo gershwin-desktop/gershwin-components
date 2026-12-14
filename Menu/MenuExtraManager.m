@@ -60,6 +60,8 @@ static NSString *const GSMenuExtrasChangedNotification =
     NSMutableDictionary<NSString *, GSMenuExtraInstance *> *_instances;
     dispatch_source_t _fsMonitorSource;
     NSMutableSet<NSString *> *_knownBundlePaths;
+    /* The modification times of the search paths at the last rescan. */
+    NSArray *_searchPathDates;
     NSMenu *_extrasMenu;
     GSExtrasMenuView *_extrasMenuView;
     NSMutableDictionary *_extrasMenuItems;
@@ -726,7 +728,8 @@ static NSString *const GSMenuExtrasChangedNotification =
     if ([submenu numberOfItems] > 0
         && [[submenu itemAtIndex:[submenu numberOfItems] - 1] action] != @selector(showPreferencesPanel)) {
         [submenu addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *prefsItem = [[NSMenuItem alloc] initWithTitle:@"Customize..."
+        NSMenuItem *prefsItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Customize...", @"Menu extras: choose the shown extras")
+
                                                            action:@selector(showPreferencesPanel)
                                                     keyEquivalent:@""];
         [prefsItem setTarget:self];
@@ -1138,16 +1141,11 @@ static NSString *const GSMenuExtrasChangedNotification =
 
                 if ([provider respondsToSelector:@selector(icon)]) {
                     [self showIconOfExtra:provider inItem:menuItem];
-                    if (_extrasMenuView) {
-                        /* Every extra ticks in the same timer pass, and each
-                           queued redraw of the whole bar ran on its own. */
-                        [NSObject cancelPreviousPerformRequestsWithTarget:_extrasMenuView
-                                                                 selector:@selector(display)
-                                                                   object:nil];
-                        [_extrasMenuView performSelector:@selector(display)
-                                             withObject:nil
-                                             afterDelay:0];
-                    }
+                    /* Marked, not drawn: the window draws every extra that
+                       ticked in this pass once, at the end of the pass.  A
+                       queued -display drew the whole bar a second time and
+                       sent every icon to the X server again. */
+                    [_extrasMenuView setNeedsDisplay:YES];
                 }
                 /* The submenu is deliberately left alone here. An extra
                    reports a new value every second, and building its menu
@@ -1328,6 +1326,19 @@ static NSString *const GSMenuExtrasChangedNotification =
 
 - (void)rescanBundles
 {
+    /* Installing or removing a bundle changes its folder's modification
+       time, so the folders are only listed again when one of those moved;
+       the poll is then one stat per search path. */
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSMutableArray *dates = [NSMutableArray array];
+    for (NSString *searchPath in [[self class] searchPaths]) {
+        NSDate *date = [[fm attributesOfItemAtPath:searchPath error:NULL] fileModificationDate];
+        [dates addObject:date ?: (id)[NSNull null]];
+    }
+    if ([dates isEqualToArray:_searchPathDates]) {
+        return;
+    }
+    _searchPathDates = dates;
     [self rescanBundlesNow];
 }
 

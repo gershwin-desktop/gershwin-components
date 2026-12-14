@@ -70,13 +70,15 @@
 "Not an image" = "Not an image";
 "No image URL was given." = "No image URL was given.";
 "This image failed to load earlier in this session." = "This image failed to load earlier in this session.";
+/* The reason in "Could not download the image: %@" when curl stopped
+ * without saying why. */
+"curl failed" = "curl failed";
 
 /* ------------------------------------------------ Services: downloading */
 
-/* Removal and launch failures, shown in an alert. The first %@ is the
- * application's display name, the second the underlying reason. */
-"Could not remove %@: %@" = "Could not remove %@: %@";
-"Could not start %@: %@" = "Could not start %@: %@";
+/* A launch failure, shown in an alert. %@ is the application's display
+ * name. */
+"Could not start %@" = "Could not start %@";
 
 /* Showing the installed file in the file manager (AGInstaller revealApp:),
  * shown in an alert. %@ is the application's display name, or the file
@@ -126,9 +128,24 @@
  * into a risk category. The first %@ is the item's name, the second the
  * keywords that matched, which can come from the name, description,
  * categories, authors or links. The risk sentences themselves live in
- * Resources/RiskCategories.plist, which is data rather than interface. */
+ * Resources/RiskCategories.plist and are translated below. */
 "Do you want to download \"%@\"?" = "Do you want to download \"%@\"?";
 "Download at Your Own Risk" = "Download at Your Own Risk";
+
+/* The risk sentences of Resources/RiskCategories.plist (ShortRisk). The
+ * English sentence there is the key, so a change to the plist needs the
+ * same change here and in every translation, or that sentence is shown in
+ * English. */
+"AI agents can read your files, run commands and use your accounts on your behalf, and a careless one can cause real damage." = "AI agents can read your files, run commands and use your accounts on your behalf, and a careless one can cause real damage.";
+"Crypto wallets are a common target for fraud. A fake one can empty your account, and transfers can't be undone." = "Crypto wallets are a common target for fraud. A fake one can empty your account, and transfers can't be undone.";
+"Remote access software can let someone else see and control this computer, so a fake one gives a stranger a way in." = "Remote access software can let someone else see and control this computer, so a fake one gives a stranger a way in.";
+"Apps that handle passwords, keys or tokens can pass them on. A fake one can take over your accounts." = "Apps that handle passwords, keys or tokens can pass them on. A fake one can take over your accounts.";
+"Recording apps can capture your screen, camera or microphone, and a fake one can do it without you noticing." = "Recording apps can capture your screen, camera or microphone, and a fake one can do it without you noticing.";
+"Some cleaning and security tools invent problems to sell you a fix, or leave something harmful behind." = "Some cleaning and security tools invent problems to sell you a fix, or leave something harmful behind.";
+"Cracked or repacked software can contain hidden changes, and there is no way to see what was altered." = "Cracked or repacked software can contain hidden changes, and there is no way to see what was altered.";
+"Apps that change the system need rights that reach the whole computer, so a malicious one can do serious harm." = "Apps that change the system need rights that reach the whole computer, so a malicious one can do serious harm.";
+"Bots and scrapers can send messages or collect other people's data in your name, which can get you banned or worse." = "Bots and scrapers can send messages or collect other people's data in your name, which can get you banned or worse.";
+"A VPN or proxy sends your internet traffic through someone else's server, which might be able to read it." = "A VPN or proxy sends your internet traffic through someone else's server, which might be able to read it.";
 
 /* GitHub stars (AGGitHubInfo, AGDetailViewController). */
 "%@ stars on GitHub" = "%@ stars on GitHub";
@@ -180,7 +197,7 @@
 "No" = "No";
 "Remove" = "Remove";
 "Remove %@?" = "Remove %@?";
-"The application file is deleted from your Applications folder." = "The application file is deleted from your Applications folder.";
+"The application file is moved to the Trash, so you can put it back if you change your mind." = "The application file is moved to the Trash, so you can put it back if you change your mind.";
 "Could Not Remove the Application" = "Could Not Remove the Application";
 
 /* Menu (AGAppDelegate). The first key is the application menu's own title,
@@ -208,3 +225,8 @@
 "Zoom" = "Zoom";
 "Help" = "Help";
 "AppGarden Help" = "AppGarden Help";
+
+/* The About panel (AGAppDelegate). The panel reads the rest from
+ * Info-gnustep.plist. */
+"Discover and download applications" = "Discover and download applications";
+"Released under the BSD 2-Clause License" = "Released under the BSD 2-Clause License";

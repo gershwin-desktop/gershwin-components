@@ -419,6 +419,8 @@ static int emptyProcess(jack_nframes_t nframes, void *arg)
 
 // JACK support is Linux-only; elsewhere every probe reports "not available".
 @implementation JackConnection
++ (NSArray *)serverSocketPathsForServerName:(NSString *)serverName { return nil; }
++ (BOOL)serverSocketAcceptsAtPath:(NSString *)path { return NO; }
 + (BOOL)isLibraryAvailable { return NO; }
 + (JackConnection *)openWithServerName:(NSString *)serverName { return nil; }
 + (JackConnection *)openWithServerName:(NSString *)serverName

@@ -75,7 +75,7 @@ static const BOOL kShowTextInMenuBar = NO;
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"Brightness"];
 
     int pct = [self percent];
-    NSString *label = [NSString stringWithFormat:@"Brightness %d%%", pct];
+    NSString *label = [NSString stringWithFormat:NSLocalizedString(@"Brightness %d%%", @"Brightness extra: current brightness"), pct];
     NSMenuItem *labelItem = [[NSMenuItem alloc] initWithTitle:label
                                                        action:NULL
                                                 keyEquivalent:@""];
@@ -84,13 +84,13 @@ static const BOOL kShowTextInMenuBar = NO;
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *up = [[NSMenuItem alloc] initWithTitle:@"Increase"
+    NSMenuItem *up = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Increase", @"Brightness extra: brighter")
                                                 action:@selector(brightnessUp:)
                                          keyEquivalent:@""];
     [up setTarget:self];
     [m addItem:up];
 
-    NSMenuItem *dn = [[NSMenuItem alloc] initWithTitle:@"Decrease"
+    NSMenuItem *dn = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Decrease", @"Brightness extra: darker")
                                                 action:@selector(brightnessDown:)
                                          keyEquivalent:@""];
     [dn setTarget:self];
@@ -98,11 +98,7 @@ static const BOOL kShowTextInMenuBar = NO;
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
-                                                    action:@selector(openDisplayPrefs:)
-                                             keyEquivalent:@""];
-    [prefs setTarget:self];
-    [m addItem:prefs];
+    [m addItem:[_context preferencesItemForPane:@"Display" label:NSLocalizedString(@"Display", @"Menu extra: the name of the extra's pane")]];
 
     return m;
 }
@@ -174,7 +170,9 @@ static const BOOL kShowTextInMenuBar = NO;
 {
     if ([submenu numberOfItems] > 0) {
         NSMenuItem *item = [submenu itemAtIndex:0];
-        [item setTitle:[NSString stringWithFormat:@"Brightness %d%%", [self percent]]];
+        [item setTitle:[NSString stringWithFormat:NSLocalizedString(@"Brightness %d%%", @"Brightness extra: current brightness"),
+                                                  [self percent]]];
+
     }
 }
 
@@ -208,39 +206,6 @@ static const BOOL kShowTextInMenuBar = NO;
     } @catch (NSException *e) {
         NSLog(@"BrightnessExtra: exception in brightnessDown: %@", e);
     }
-}
-
-- (void)openDisplayPrefs:(id)sender
-{
-    (void)sender;
-    NSString *prefPaneID = @"Display";
-    NSString *appPath = [[NSWorkspace sharedWorkspace] fullPathForApplication:@"SystemPreferences"];
-    if (!appPath) {
-        appPath = @"/Developer/Library/Sources/gershwin-systempreferences/SystemPreferences/SystemPreferences.app";
-    }
-    NSString *execPath = nil;
-    if (appPath) {
-        execPath = [appPath stringByAppendingPathComponent:@"SystemPreferences"];
-        if (![[NSFileManager defaultManager] isExecutableFileAtPath:execPath]) {
-            execPath = [[NSBundle bundleWithPath:appPath] executablePath];
-        }
-    }
-    if (execPath) {
-        NSTask *task = [[NSTask alloc] init];
-        [task setLaunchPath:execPath];
-        [task setArguments:@[prefPaneID]];
-        @try {
-            [task launch];
-            return;
-        } @catch (NSException *e) {
-            // Fall through to fallback
-        }
-    }
-    /* launchApplication: connects to the app via DO (blocking).  Keep it off
-       the main thread so the menu never freezes during the launch. */
-    [NSThread detachNewThreadWithBlock: ^{
-        [[NSWorkspace sharedWorkspace] launchApplication:@"SystemPreferences"];
-    }];
 }
 
 @end

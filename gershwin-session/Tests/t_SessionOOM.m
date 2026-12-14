@@ -48,6 +48,14 @@ int main(void)
     PASS(GSSessionIsCoreApp("WindowManager"), "WindowManager is core");
     PASS(GSSessionIsCoreApp("/System/Library/CoreServices/Applications/Menu.app/Menu"),
       "a path to Menu is core");
+    /* A core app named as the session log writes it. This also keeps a string
+     * object longer than eight characters in the file (shorter ones live
+     * in the pointer itself): in a file without one, clang's runtime setup
+     * refers to a constant string section that the GNU linker cannot
+     * resolve, and the tool does not link. */
+    PASS(GSSessionIsCoreApp([[@"/System/Applications/Workspace.app" stringByAppendingPathComponent:@"Workspace"]
+                             fileSystemRepresentation]),
+      "a path built for Workspace is core");
     PASS(GSSessionOOMScoreAdjForApp("Menu") == NULL,
       "Menu inherits the supervisor's value");
     PASS(GSSessionOOMScoreAdjForApp("Workspace") == NULL,

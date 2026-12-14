@@ -39,18 +39,98 @@ static BOOL BSDBackendUsesIPConfiguration(void)
 #endif
 }
 
-/* Known Ethernet driver prefixes on FreeBSD */
-static NSArray *ethernetPrefixes(void)
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/ioctl.h>
+#include <net/if.h>
+#include <ifaddrs.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#ifdef AF_LINK
+#include <net/if_dl.h>
+#include <net/if_types.h>
+#include <net/if_media.h>
+
+/*
+ * Ethernet is recognized by what the kernel says about the interface, not by
+ * driver name: a list of driver names misses every NIC it does not know (the
+ * Raspberry Pi 5's cgem0 on NextBSD, the ARM SoC NICs on FreeBSD).
+ */
+
+/* Interfaces made by a cloner (tap, epair, vlan, lagg, ...) are not NICs. */
+static BOOL isClonedInterface(int sock, const char *name)
 {
-    return @[
-        @"em", @"igb", @"ixl", @"ixgbe", @"re", @"bge", @"bce",
-        @"fxp", @"dc", @"rl", @"sis", @"sk", @"xl", @"vr",
-        @"ale", @"alc", @"age", @"jme", @"msk", @"nfe", @"ste",
-        @"tl", @"tx", @"vge", @"vte", @"vtnet", @"vmx", @"axe",
-        @"ue", @"ure", @"cue", @"kue", @"rue", @"udav",
-        @"bxe", @"cxgb", @"mxge", @"oce", @"qlxge"
-    ];
+    size_t driverLen = strlen(name);
+    while (driverLen > 0 && name[driverLen - 1] >= '0' && name[driverLen - 1] <= '9') {
+        driverLen--;
+    }
+
+    struct if_clonereq req;
+    memset(&req, 0, sizeof(req));
+    if (ioctl(sock, SIOCIFGCLONERS, &req) != 0 || req.ifcr_total <= 0) {
+        return NO;
+    }
+    char *buf = calloc((size_t)req.ifcr_total, IFNAMSIZ);
+    if (!buf) {
+        return NO;
+    }
+    req.ifcr_count = req.ifcr_total;
+    req.ifcr_buffer = buf;
+    BOOL cloned = NO;
+    if (ioctl(sock, SIOCIFGCLONERS, &req) == 0) {
+        int count = req.ifcr_count < req.ifcr_total ? req.ifcr_count : req.ifcr_total;
+        for (int i = 0; i < count; i++) {
+            const char *cloner = buf + (size_t)i * IFNAMSIZ;
+            if (strnlen(cloner, IFNAMSIZ) == driverLen &&
+                strncmp(cloner, name, driverLen) == 0) {
+                cloned = YES;
+                break;
+            }
+        }
+    }
+    free(buf);
+    return cloned;
 }
+
+static BOOL isPhysicalEthernet(const char *name)
+{
+    struct ifaddrs *list = NULL;
+    if (getifaddrs(&list) != 0) {
+        return NO;
+    }
+    BOOL ether = NO;
+    for (struct ifaddrs *ifa = list; ifa; ifa = ifa->ifa_next) {
+        if (ifa->ifa_addr && ifa->ifa_addr->sa_family == AF_LINK &&
+            strcmp(ifa->ifa_name, name) == 0) {
+            ether = (((struct sockaddr_dl *)ifa->ifa_addr)->sdl_type == IFT_ETHER);
+            break;
+        }
+    }
+    freeifaddrs(list);
+    if (!ether) {
+        return NO;
+    }
+
+    int sock = socket(AF_INET, SOCK_DGRAM, 0);
+    if (sock < 0) {
+        return NO;
+    }
+    BOOL physical = !isClonedInterface(sock, name);
+    if (physical) {
+        /* OpenBSD wireless NICs are IFT_ETHER too; only their media tells. */
+        struct ifmediareq media;
+        memset(&media, 0, sizeof(media));
+        strlcpy(media.ifm_name, name, sizeof(media.ifm_name));
+        if (ioctl(sock, SIOCGIFMEDIA, &media) == 0 &&
+            IFM_TYPE(media.ifm_current) != IFM_ETHER) {
+            physical = NO;
+        }
+    }
+    close(sock);
+    return physical;
+}
+#endif
 
 @implementation BSDBackend
 
@@ -531,19 +611,12 @@ static NSArray *ethernetPrefixes(void)
         return NetworkInterfaceTypeBridge;
     }
 
-    /* Check known Ethernet driver prefixes */
-    for (NSString *prefix in ethernetPrefixes()) {
-        if ([ifaceName hasPrefix:prefix]) {
-            return NetworkInterfaceTypeEthernet;
-        }
+#ifdef AF_LINK
+    if (isPhysicalEthernet([ifaceName UTF8String])) {
+        return NetworkInterfaceTypeEthernet;
     }
+#endif
 
-    /* Check for USB Ethernet-like adapters (axe0, ue0, etc. are Ethernet) */
-    if ([ifaceName hasPrefix:@"usbus"]) {
-        return NetworkInterfaceTypeUnknown;  /* USB bus, skip */
-    }
-
-    /* Default: Unknown */
     return NetworkInterfaceTypeUnknown;
 }
 

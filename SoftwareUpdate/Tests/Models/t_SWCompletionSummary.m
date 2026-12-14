@@ -136,6 +136,23 @@ int main(void)
                "but a real failure in the same run still decides the headline");
   }
 
+  /* --- NextBSD installed into a new boot environment --- */
+  {
+    SWCompletionResultRow *nextbsd = row(SWRepositoryUpdateOutcomeUpdated, YES);
+    [nextbsd setBootEnvironmentName:@"27.0.0-193"];
+    SWCompletionSummary *summary =
+      [SWCompletionSummary summaryForResults:@[nextbsd, row(SWRepositoryUpdateOutcomeUpdated, NO)]
+                                     rebuild:NO];
+    PASS_EQUAL([summary headline],
+               @"Installation complete. Restart into the new version (27.0.0-193) to start using it.",
+               "the new version waits in its boot environment for a restart");
+    PASS([summary needsRestart], "Restart is offered");
+
+    SWCompletionResultRow *broken = row(SWRepositoryUpdateOutcomeBuildFailed, NO);
+    summary = [SWCompletionSummary summaryForResults:@[nextbsd, broken] rebuild:NO];
+    PASS(![summary needsRestart] && [summary anyFailed], "a failed run still offers no restart");
+  }
+
   [arp release];
   return 0;
 }

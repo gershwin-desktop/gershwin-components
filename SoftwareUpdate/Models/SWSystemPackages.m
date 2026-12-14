@@ -17,6 +17,8 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
 // compressed packagesite.pkg without anything else installed.
 static NSString *const kFetchPath = @"/usr/bin/fetch";
 static NSString *const kTarPath = @"/usr/bin/tar";
+// NextBSD's own; pkg upgrade uses it to install into a boot environment.
+static NSString *const kBootenvUpdatePath = @"/usr/libexec/nextbsd/bootenv-update";
 
 @implementation SWSystemPackageUpgrade
 
@@ -136,6 +138,21 @@ static NSString *const kTarPath = @"/usr/bin/tar";
   return NO;
 }
 
++ (NSString *)bootEnvironmentFromPkgLine:(NSString *)line
+{
+  NSString *prefix = @"NextBSD ";
+  NSString *suffix = @" is installed. Restart to start it.";
+  NSString *trimmed = [line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+  if (![trimmed hasPrefix:prefix] || ![trimmed hasSuffix:suffix]
+      || [trimmed length] <= [prefix length] + [suffix length]) {
+    return nil;
+  }
+  NSString *name = [trimmed substringWithRange:
+    NSMakeRange([prefix length], [trimmed length] - [prefix length] - [suffix length])];
+  return [name rangeOfCharacterFromSet:[NSCharacterSet whitespaceCharacterSet]].location == NSNotFound
+    ? name : nil;
+}
+
 @end
 
 static NSString *SWRunCommandForOutput(NSString *launchPath, NSArray<NSString *> *arguments, int *outStatus)
@@ -229,6 +246,14 @@ SWCommandOutputRunner SWDefaultCommandOutputRunner(void)
   return pending;
 }
 
+- (BOOL)upgradesGoIntoNewBootEnvironment
+{
+  // Not there (any other system) or exit 1 (UFS): pkg upgrades in place.
+  int status = -1;
+  _runner(kBootenvUpdatePath, @[@"check"], &status);
+  return status == 0;
+}
+
 - (NSArray<SWSystemPackageUpgrade *> *)pendingUpgradesFromRepositoryURL:(NSString *)url
                                                        downloadDirectory:(NSString *)directory
 {
@@ -281,6 +306,7 @@ SWCommandOutputRunner SWDefaultCommandOutputRunner(void)
 {
   SWStreamingCommandRunner _runner;
   void (^_logHandler)(NSString *line);
+  NSString *_installedBootEnvironment;
 }
 @end
 
@@ -288,6 +314,7 @@ SWCommandOutputRunner SWDefaultCommandOutputRunner(void)
 
 @synthesize maxLockAttempts = _maxLockAttempts;
 @synthesize lockRetryDelay = _lockRetryDelay;
+@synthesize installedBootEnvironment = _installedBootEnvironment;
 
 - (instancetype)initWithCommandRunner:(SWStreamingCommandRunner)runner
                            logHandler:(void (^)(NSString *line))logHandler
@@ -316,6 +343,10 @@ SWCommandOutputRunner SWDefaultCommandOutputRunner(void)
       if ([line rangeOfString:@"database is locked" options:NSCaseInsensitiveSearch].location != NSNotFound) {
         lockSeen = YES;
       }
+      NSString *bootEnvironment = [SWSystemPackages bootEnvironmentFromPkgLine:line];
+      if (bootEnvironment) {
+        _installedBootEnvironment = [bootEnvironment copy];
+      }
     });
     if (status == 0) return YES;
     if (!lockSeen || attempt == _maxLockAttempts) break;
@@ -336,6 +367,7 @@ SWCommandOutputRunner SWDefaultCommandOutputRunner(void)
   /* Only the NextBSD repository: refreshing the others (pkg upgrade
    * refreshes every repository it uses) would let one that cannot be
    * reached fail the system upgrade. */
+  _installedBootEnvironment = nil;
   if (stepHandler) stepHandler(@"Updating the package catalogue");
   if (![self runPkg:@[@"update", @"-r", SWNextBSDRepositoryName] error:outError]) return NO;
   if (stepHandler) stepHandler(@"Upgrading packages");
@@ -348,11 +380,14 @@ SWCommandOutputRunner SWDefaultCommandOutputRunner(void)
 
 + (instancetype)systemPackagesItemNamed:(NSString *)name
                                upgrades:(NSArray<SWSystemPackageUpgrade *> *)upgrades
+                    intoBootEnvironment:(BOOL)intoBootEnvironment
 {
   SWRepository *item = [[self alloc] initWithPlistEntry:@{@"Name": name}];
   [item setIsSystemPackages:YES];
   [item setSystemPackageUpgrades:upgrades];
-  [item setRestartRequired:[SWSystemPackages upgradesRequireRestart:upgrades]];
+  // A new boot environment holds the whole upgrade; nothing of it runs
+  // until the computer restarts into it.
+  [item setRestartRequired:intoBootEnvironment || [SWSystemPackages upgradesRequireRestart:upgrades]];
   [item setSelected:YES];
   return item;
 }

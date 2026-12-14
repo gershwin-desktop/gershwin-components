@@ -1,4 +1,13 @@
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 
 PACKAGE_NAME = Menu
@@ -49,6 +58,7 @@ Menu_OBJC_FILES = \
 	DBusConnection.m \
 	MenuUtils.m \
 	MenuInstanceTakeover.m \
+	MenuXErrorTrap.m \
 	MenuBarLayout.m \
 	MenuBarGeometry.m \
 	PrimaryMonitor.m \
@@ -63,6 +73,9 @@ Menu_OBJC_FILES = \
 	../Processes/ProcessInfo.m \
 	../Processes/ProcessHealth.m \
 	ForceQuitPanel.m \
+	MenuCloseKey.m \
+	AboutComputerInfo.m \
+	AboutComputerPanel.m \
 	MenuExtraManager.m \
 	GSExtrasMenuView.m \
 	GSMenuExtraContext.m \
@@ -118,6 +131,9 @@ Menu_HEADER_FILES = \
 	RunningApplicationList.h \
 	ProcessHogMonitor.h \
 	ForceQuitPanel.h \
+	MenuCloseKey.h \
+	AboutComputerInfo.h \
+	AboutComputerPanel.h \
 	GSMenuExtra.h \
 	GSMenuExtraContext.h \
 	GSMenuExtraBundle.h \
@@ -169,15 +185,21 @@ MENU_ICONS = \
 	media-pause \
 	media-stop \
 	media-next \
-	media-previous
+	media-previous \
+	bluetooth \
+	bluetooth-off \
+	bluetooth-disabled \
+	bluetooth-connected
 ICON_OUT_DIR = obj/Icons
 ICON_TIFFS = $(foreach i,$(MENU_ICONS),$(ICON_OUT_DIR)/$(i).tiff)
 Menu_RESOURCE_FILES = Menu.png $(ICON_TIFFS)
+Menu_LANGUAGES = English German
+Menu_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Libraries and frameworks - configured by configure script
 DBUS_LIBS = -ldbus-1
 Menu_TOOL_LIBS += $(DBUS_LIBS) -lXrandr -lX11
-Menu_GUI_LIBS += -L/System/Library/Libraries -lgnustep-gui -lgnustep-base -lobjc -ldispatch -lSoundBackend -lNetworkBackend
+Menu_GUI_LIBS += -L/System/Library/Libraries -lgnustep-gui -lgnustep-base -lobjc -ldispatch -lSoundBackend -lNetworkBackend -lEnergyBackend
 Menu_LDFLAGS += -Wl,--export-dynamic -L/System/Library/Libraries -Wl,-rpath,/System/Library/Libraries -Wl,--no-as-needed
 
 # Compiler flags - Force use of /System GNUstep and objc2 with ARC
@@ -221,7 +243,7 @@ endif
 ../Processes/ProcessInfo.m_FILE_FLAGS += -DGS_WITH_ARC=1
 ../Processes/ProcessHealth.m_FILE_FLAGS += -DGS_WITH_ARC=1
 
-ADDITIONAL_OBJCFLAGS += -I../Processes -I../Sound -I../Network -I../MediaRemote -I/System/Library/Headers/SoundBackend -I/System/Library/Headers/NetworkBackend
+ADDITIONAL_OBJCFLAGS += -I../Processes -I../Sound -I../Network -I../Energy -I../MediaRemote -I/System/Library/Headers/SoundBackend -I/System/Library/Headers/NetworkBackend -I/System/Library/Headers/EnergyBackend
 # --as-needed avoids unnecessary libm dependency (needed on FreeBSD)
 ADDITIONAL_LDFLAGS = $(shell ld --help 2>/dev/null | grep -q -- '--as-needed' && echo '-Wl,--as-needed' || echo '')
 AS_NEEDED_FLAG = $(shell ld --help 2>/dev/null | grep -q -- '--as-needed' && echo 'ADDITIONAL_LDFLAGS=-Wl,--as-needed' || echo '')
@@ -248,9 +270,9 @@ HAVE_LIBDBUS := $(shell CC="$(CC)" sh has-libdbus.sh "$(DBUS_CFLAGS) $(DBUS_LIBS
 
 # Every menu extra that Menu builds, and the bundle each one leaves behind,
 # in one place so that the two lists cannot disagree about what there is.
-MENU_EXTRA_DIRS = ClockExtra BatteryExtra CPUExtra RAMExtra WLANExtra SoundExtra BrightnessExtra BuildMonitorExtra KeyboardExtra
+MENU_EXTRA_DIRS = ClockExtra BatteryExtra CPUExtra RAMExtra WLANExtra SoundExtra BrightnessExtra BuildMonitorExtra KeyboardExtra BluetoothExtra
 MENU_EXTRA_BUNDLES = ClockExtra/Clock BatteryExtra/Battery CPUExtra/CPU RAMExtra/RAM \
-	WLANExtra/WLAN SoundExtra/Sound BrightnessExtra/Brightness BuildMonitorExtra/BuildMonitor KeyboardExtra/Keyboard
+	WLANExtra/WLAN SoundExtra/Sound BrightnessExtra/Brightness BuildMonitorExtra/BuildMonitor KeyboardExtra/Keyboard BluetoothExtra/Bluetooth
 ifeq ($(HAVE_LIBDBUS),yes)
 MENU_EXTRA_DIRS += MediaExtra NotificationsExtra
 MENU_EXTRA_BUNDLES += MediaExtra/Media NotificationsExtra/Notifications

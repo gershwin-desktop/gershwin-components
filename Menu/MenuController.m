@@ -25,6 +25,8 @@
 #import "WindowMonitor.h"
 #import "MenuProfiler.h"
 #import "SystemActions.h"
+#import "EnergyPMSet.h"
+#import "EnergyDisplaySleepFollower.h"
 #import "ForceQuitPanel.h"
 #import "MediaKeyController.h"
 #import "MediaHub.h"
@@ -273,7 +275,10 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self.menuBar flushWindow];
 
     NSUInteger messageCountAfter = [[MenuProtocolManager sharedManager] pendingMessageCount];
-    BOOL gotMessages = (messageCountAfter > messageCountBefore);
+    /* Messages waiting before the dispatch were handled by it, so the count
+       usually drops to zero: that is traffic, not an empty wakeup, and must
+       not make the next calls wait for the back-off. */
+    BOOL gotMessages = (messageCountBefore > 0 || messageCountAfter > 0);
 
     // If fd fired but we got no messages, implement exponential backoff
     if (!gotMessages) {
@@ -920,6 +925,12 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     
     // Call directly instead of using dispatch_async - the main queue might not process async blocks reliably
     [self registerDBusServiceWhenReady];
+
+    /* Where powerd decides when the display sleeps, the session has to
+       switch it; Menu runs for the whole session, so it does that. */
+    if ([EnergyPMSet isAvailable]) {
+        [[EnergyDisplaySleepFollower sharedFollower] start];
+    }
 
     // Deferred so the alert's modal loop does not hold up the rest of the launch
     [self performSelector:@selector(warnAboutWrongMenuInterfaceStyle)
@@ -1854,10 +1865,29 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
        Also match windows by PID to catch NSMenuWindow popups created by our
        own process that [NSApp windowWithWindowNumber:] does not track. */
     if (windowId != 0) {
-        BOOL isSelfWindow = ([NSApp windowWithWindowNumber:windowId] != nil);
-        if (!isSelfWindow) {
-            isSelfWindow = ((pid_t)[MenuUtils getWindowPID:windowId]
-                            == [[NSProcessInfo processInfo] processIdentifier]);
+        /* The same window is reported again while the workspace updates the
+           frontmost application, several times per switch.  Whose window it
+           is cannot change while it exists, and the X server never hands an
+           ID from one client's range to another while that client is
+           connected, so the last answer stays right. */
+        static unsigned long lastCheckedWindow = 0;
+        static BOOL lastCheckedWasSelf = NO;
+        BOOL isSelfWindow;
+        if (windowId == lastCheckedWindow) {
+            isSelfWindow = lastCheckedWasSelf;
+        } else {
+            isSelfWindow = ([NSApp windowWithWindowNumber:windowId] != nil);
+            BOOL known = isSelfWindow;
+            if (!isSelfWindow) {
+                pid_t owner = (pid_t)[MenuUtils getWindowPID:windowId];
+                isSelfWindow = (owner == [[NSProcessInfo processInfo] processIdentifier]);
+                /* A window that has no PID yet is asked again next time. */
+                known = (owner > 0);
+            }
+            if (known) {
+                lastCheckedWindow = windowId;
+                lastCheckedWasSelf = isSelfWindow;
+            }
         }
         if (isSelfWindow) {
             if (self.appMenuWidget) {

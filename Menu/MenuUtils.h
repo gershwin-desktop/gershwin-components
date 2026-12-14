@@ -11,6 +11,10 @@
 @interface MenuUtils : NSObject
 
 + (Display *)sharedDisplay;
+/* A connection for window questions: kept on the main thread, a new one on
+   any other thread.  Hand it back with releaseProbeDisplay:. */
++ (Display *)probeDisplay;
++ (void)releaseProbeDisplay:(Display *)display;
 + (void)cleanup;
 
 // Hand the pages of freed heap memory back to the system.  For after work
@@ -19,7 +23,14 @@
 
 + (NSString *)getApplicationNameForWindow:(unsigned long)windowId;
 + (BOOL)isWindowValid:(unsigned long)windowId;
+// Of the given window ids (NSNumbers), those that no longer exist, asked on
+// one connection.  Empty when the X server cannot be reached.
++ (NSArray<NSNumber *> *)windowsNoLongerExisting:(NSArray<NSNumber *> *)windowIds;
 + (BOOL)isWindowMapped:(unsigned long)windowId;
+// Same checks on a connection the caller owns, so several of them can share
+// one instead of opening a connection each.
++ (BOOL)isWindowMapped:(unsigned long)windowId onDisplay:(Display *)display;
++ (BOOL)isDialogWindow:(unsigned long)windowId onDisplay:(Display *)display;
 + (BOOL)isDesktopWindow:(unsigned long)windowId;
 // Same check on a connection the caller owns, for threads with their own.
 + (BOOL)isDesktopWindow:(unsigned long)windowId onDisplay:(Display *)display;

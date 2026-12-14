@@ -16,6 +16,8 @@
 #import <netinet/in.h>
 #import <arpa/inet.h>
 #import <net/if.h>
+#include "nextbsd.h"
+#include "publishd-core.h"
 
 // State file location
 #define STATE_FILE_PATH @"/var/lib/gershwin/sharing-services-state.plist"
@@ -92,9 +94,17 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
 
         NSDebugLog(@"GSServiceDiscoveryManager: Checking for NSNetService");
 
+        struct utsname buf;
+
         // Check if NSNetService is available (it handles dns-sd/Avahi internally)
         Class netServiceClass = NSClassFromString(@"NSNetService");
-        if (netServiceClass != nil) {
+        if (uname(&buf) == 0 && nextbsd_is_sysname(buf.sysname)) {
+            /* On NextBSD sshd advertises SSH itself and mDNSResponder keeps
+             * the service files sharing-helper writes for the rest, across
+             * reboots; publishers of our own would only duplicate them. */
+            backend = GSServiceBackendServiceFiles;
+            isAvailable = YES;
+        } else if (netServiceClass != nil) {
             backend = GSServiceBackendNSNetService;
             isAvailable = YES;
             NSDebugLog(@"GSServiceDiscoveryManager: NSNetService available");
@@ -178,6 +188,9 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
 
 - (NSString *)backendName
 {
+    if (backend == GSServiceBackendServiceFiles) {
+        return @"mDNSResponder service files";
+    }
     return isAvailable ? @"NSNetService" : @"None";
 }
 
@@ -185,6 +198,12 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
 {
     [lock lock];
     ASSIGN(computerName, name);
+
+    if (backend == GSServiceBackendServiceFiles) {
+        // sharing-helper set-hostname renames the service files.
+        [lock unlock];
+        return;
+    }
 
     // Update all announced services with new name
     NSArray *serviceKeys = [[registeredServices allKeys] copy];
@@ -315,8 +334,22 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
         NSDebugLog(@"GSServiceDiscoveryManager: Cannot announce service - NSNetService not available");
         return NO;
     }
+    if (backend == GSServiceBackendServiceFiles) {
+        // The helper's start command wrote the service file.
+        return YES;
+    }
 
     [lock lock];
+
+    /* publishd, started at boot, announces every running service on its
+     * own and notices this one within seconds; announcing it here as well
+     * would put the computer on the network twice ("name #2"). */
+    if (pd_pidfile_alive(PUBLISHD_PIDFILE)) {
+        [registeredServices setObject:[NSNull null]
+                               forKey:[NSNumber numberWithInt:serviceType]];
+        [lock unlock];
+        return YES;
+    }
 
     NSNumber *serviceKey = [NSNumber numberWithInt:serviceType];
 

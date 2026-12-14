@@ -114,6 +114,7 @@ enum {
     [nmcliPath release];
     [helperPath release];
     [sudoPath release];
+    [accessPointDevices release];
     [super dealloc];
 }
 
@@ -282,7 +283,8 @@ enum {
     }
 }
 
-// Run a command through sudo -A -E for all WLAN/NetworkManager operations
+// Run a command through sudo -A -E for NetworkManager operations that change
+// state; reads go through -runCommand: so that refreshing never asks for a password
 - (int)runPrivilegedCommand:(NSString *)path arguments:(NSArray *)args output:(NSString **)output error:(NSString **)error
 {
     NSTask *task = [[NSTask alloc] init];
@@ -524,7 +526,7 @@ enum {
     }
     
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath arguments:@[@"--version"] output:&output error:NULL];
+    [self runCommand:nmcliPath arguments:@[@"--version"] output:&output error:NULL];
     
     if (!output) {
         return @"Unknown";
@@ -564,7 +566,7 @@ enum {
     
     // Get device list with details
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath arguments:@[@"-t", @"-f", @"DEVICE,TYPE,STATE,CONNECTION", @"device"] output:&output error:NULL];
+    [self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"DEVICE,TYPE,STATE,CONNECTION", @"device"] output:&output error:NULL];
     
     if (output) {
         NSArray *lines = [output componentsSeparatedByString:@"\n"];
@@ -643,7 +645,7 @@ enum {
     if (!nmAvailable || !iface) return;
     
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath arguments:@[@"-t", @"-f", @"GENERAL.HWADDR,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS", 
+    [self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"GENERAL.HWADDR,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS", 
                          @"device", @"show", [iface name]] output:&output error:NULL];
     
     if (output) {
@@ -877,7 +879,7 @@ enum {
     }
     
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath arguments:@[@"-t", @"-f", @"NAME,UUID,TYPE,DEVICE", @"connection", @"show"] output:&output error:NULL];
+    [self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"NAME,UUID,TYPE,DEVICE", @"connection", @"show"] output:&output error:NULL];
     
     if (output) {
         NSArray *lines = [output componentsSeparatedByString:@"\n"];
@@ -1073,7 +1075,7 @@ enum {
     NSString *output = nil;
     NSString *errStr = nil;
     int status = [self runCommand:nmcliPath arguments:@[@"radio", @"wifi"] output:&output error:&errStr];
-    NSLog(@"NMBackend: isWLANEnabled - status=%d output=%@ err=%@", status, output, errStr);
+    NSDebugLLog(@"gwcomp", @"NMBackend: isWLANEnabled - status=%d output=%@ err=%@", status, output, errStr);
     
     if (output) {
         output = [output stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -1132,10 +1134,14 @@ enum {
 }
 - (NSArray *)scanForWLANs
 {
-    NSLog(@"NMBackend: scanForWLANs called");
+    return [self scanForWLANsRescanning:YES];
+}
+
+- (NSArray *)scanForWLANsRescanning:(BOOL)rescan
+{
     // Build networks list into a local array, then update cache safely
-    NSMutableArray *networks = [self buildWLANsList];
-    NSLog(@"NMBackend: scanForWLANs - got %lu networks", (unsigned long)[networks count]);
+    NSMutableArray *networks = [self buildWLANsListRescanning:rescan];
+    NSDebugLLog(@"gwcomp", @"NMBackend: scanForWLANs - got %lu networks", (unsigned long)[networks count]);
     
     // Update cache on main thread
     if ([NSThread isMainThread]) {
@@ -1226,15 +1232,27 @@ enum {
 
 - (NSMutableArray *)buildWLANsList
 {
+    return [self buildWLANsListRescanning:YES];
+}
+
+- (NSMutableArray *)buildWLANsListRescanning:(BOOL)rescan
+{
     NSMutableArray *networks = [NSMutableArray array];
     
     if (!nmAvailable) {
         return networks;
     }
     
-    // Get WiFi list (non-privileged)
+    /* Get WiFi list (non-privileged).  By default nmcli scans the air again
+       when its list is older than 30 seconds; "--rescan no" reads the list
+       NetworkManager keeps, for a caller that only refreshes in passing. */
+    NSMutableArray *args = [NSMutableArray arrayWithObjects:@"-t", @"-f",
+        @"SSID,BSSID,SIGNAL,SECURITY,IN-USE,FREQ,CHAN", @"device", @"wifi", @"list", nil];
+    if (!rescan) {
+        [args addObjectsFromArray:@[@"--rescan", @"no"]];
+    }
     NSString *output = nil;
-    [self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"SSID,BSSID,SIGNAL,SECURITY,IN-USE,FREQ,CHAN", @"device", @"wifi", @"list"] output:&output error:NULL];
+    [self runCommand:nmcliPath arguments:args output:&output error:NULL];
     
     if (output) {
         NSArray *lines = [output componentsSeparatedByString:@"\n"];
@@ -1551,6 +1569,142 @@ enum {
     NSDebugLLog(@"gwcomp", @"[Network] deleteConnectionBySSID: delete exited with status %d", status);
 }
 
+#pragma mark - Access point
+
+- (NSArray *)accessPointDevices
+{
+    @synchronized (self) {
+        if (accessPointChecked) {
+            return [[accessPointDevices retain] autorelease];
+        }
+    }
+    NSMutableArray *devices = [NSMutableArray array];
+    NSString *output = nil;
+    NSString *errStr = nil;
+    if ([self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"DEVICE,TYPE", @"device"]
+                  output:&output error:&errStr] == 0) {
+        for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
+            NSArray *fields = [line componentsSeparatedByString:@":"];
+            if ([fields count] != 2 || ![[fields objectAtIndex:1] isEqualToString:@"wifi"]) {
+                continue;
+            }
+            NSString *name = [fields objectAtIndex:0];
+            NSString *ap = nil;
+            if ([self runCommand:nmcliPath arguments:@[@"-g", @"WIFI-PROPERTIES.AP", @"device", @"show", name]
+                          output:&ap error:&errStr] == 0
+                && [[ap stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]
+                       isEqualToString:@"yes"]) {
+                [devices addObject:name];
+            }
+        }
+    }
+    @synchronized (self) {
+        accessPointChecked = YES;
+        [accessPointDevices release];
+        accessPointDevices = [devices copy];
+    }
+    return devices;
+}
+
+/* A radio that is not connected, so that creating the network does not
+   take this computer off the one it uses; with one radio, that one, and
+   leaving says which network it is connected to. */
+- (NSString *)accessPointDeviceLeaving:(NSString **)leaving
+{
+    NSArray *devices = [self accessPointDevices];
+    if (leaving) {
+        *leaving = nil;
+    }
+    if ([devices count] == 0) {
+        return nil;
+    }
+    NSString *output = nil;
+    NSString *errStr = nil;
+    NSString *first = [devices objectAtIndex:0];
+    NSString *firstConnection = nil;
+    if ([self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"DEVICE,STATE,CONNECTION", @"device"]
+                  output:&output error:&errStr] == 0) {
+        for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
+            NSArray *fields = [line componentsSeparatedByString:@":"];
+            if ([fields count] < 3 || ![devices containsObject:[fields objectAtIndex:0]]) {
+                continue;
+            }
+            BOOL connected = [[fields objectAtIndex:1] isEqualToString:@"connected"];
+            if (!connected) {
+                return [fields objectAtIndex:0];
+            }
+            if ([[fields objectAtIndex:0] isEqualToString:first]) {
+                /* nmcli -t escapes a ":" in the name as "\:". */
+                firstConnection = [[[fields subarrayWithRange:NSMakeRange(2, [fields count] - 2)]
+                    componentsJoinedByString:@":"] stringByReplacingOccurrencesOfString:@"\\" withString:@""];
+            }
+        }
+    }
+    if (leaving) {
+        *leaving = firstConnection;
+    }
+    return first;
+}
+
+- (NSString *)networkLeftByAccessPoint
+{
+    NSString *leaving = nil;
+    [self accessPointDeviceLeaving:&leaving];
+    return leaving;
+}
+
+- (BOOL)canCreateAccessPoint
+{
+    return nmAvailable && [[self accessPointDevices] count] > 0;
+}
+
+/* network-helper keeps the hotspot in the connection named "Hotspot". */
+- (NSString *)activeAccessPointSSID
+{
+    if (!nmAvailable) {
+        return nil;
+    }
+    NSString *output = nil;
+    NSString *errStr = nil;
+    if ([self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"NAME", @"connection", @"show", @"--active"]
+                  output:&output error:&errStr] != 0
+        || ![[output componentsSeparatedByString:@"\n"] containsObject:@"Hotspot"]) {
+        return nil;
+    }
+    NSString *ssid = nil;
+    if ([self runCommand:nmcliPath arguments:@[@"-g", @"802-11-wireless.ssid", @"connection", @"show", @"Hotspot"]
+                  output:&ssid error:&errStr] != 0) {
+        return nil;
+    }
+    ssid = [ssid stringByTrimmingCharactersInSet:[NSCharacterSet newlineCharacterSet]];
+    return [ssid length] > 0 ? ssid : nil;
+}
+
+- (BOOL)startAccessPointWithSSID:(NSString *)ssid password:(NSString *)password
+{
+    NSString *device = [self accessPointDeviceLeaving:NULL];
+    if (!device) {
+        [self reportErrorWithMessage:@"This computer has no WLAN device that can create a network."];
+        return NO;
+    }
+    NSError *error = nil;
+    if (![self runPrivilegedHelper:@[@"hotspot-start", device, ssid, password] error:&error]) {
+        [self reportErrorWithMessage:[error localizedDescription]];
+        return NO;
+    }
+    return YES;
+}
+
+- (BOOL)stopAccessPoint
+{
+    NSError *error = nil;
+    if (![self runPrivilegedHelper:@[@"hotspot-stop"] error:&error]) {
+        [self reportErrorWithMessage:[error localizedDescription]];
+        return NO;
+    }
+    return YES;
+}
+
 - (BOOL)disconnectFromWLAN
 {
     NSLog(@"NMBackend: disconnectFromWLAN called, nmAvailable=%d cachedInterfaces=%lu", nmAvailable, (unsigned long)[cachedInterfaces count]);
@@ -1600,9 +1754,9 @@ enum {
     // Fallback: query nmcli directly for the active WLAN connection name (SSID)
     NSLog(@"[NMBackend] Running: %@ -t -f NAME,TYPE,DEVICE connection show --active", nmcliPath);
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath
-                    arguments:@[@"-t", @"-f", @"NAME,TYPE,DEVICE", @"connection", @"show", @"--active"]
-                       output:&output error:NULL];
+    [self runCommand:nmcliPath
+           arguments:@[@"-t", @"-f", @"NAME,TYPE,DEVICE", @"connection", @"show", @"--active"]
+              output:&output error:NULL];
     if (output) {
         for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
             if ([line length] == 0) continue;
@@ -1629,7 +1783,7 @@ enum {
     }
     
     NSString *output = nil;
-    [self runPrivilegedCommand:nmcliPath arguments:@[@"-t", @"-f", @"STATE", @"general"] output:&output error:NULL];
+    [self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"STATE", @"general"] output:&output error:NULL];
     
     if (output) {
         output = [output stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];

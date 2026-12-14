@@ -37,6 +37,7 @@
     
     // Input handling
     NSTrackingArea *_trackingArea;
+    NSMutableIndexSet *_heldKeys;   // scancodes pressed and not yet released
     BOOL _mouseInside;
     
     id<RDPWindowDelegate> _rdpDelegate;

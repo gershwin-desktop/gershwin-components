@@ -107,6 +107,7 @@
   int devicesLost;
   BOOL deviceLostOnMainThread;
   NSMutableArray *buffering;   /* each change, in order, with its time */
+  NSString *lastError;          /* why the player gave up, for the messages */
 }
 @end
 
@@ -124,6 +125,8 @@
 - (void)streamPlayer:(StreamPlayer *)player didFailWithError:(NSError *)error
 {
   failures++;
+  [lastError release];
+  lastError = [[error localizedDescription] copy];
 }
 - (void)streamPlayerDidLoseAudioDevice:(StreamPlayer *)player
 {
@@ -173,6 +176,27 @@
 @interface StreamPlayer (VideoDecoding)
 - (void)decodeVideoPacket:(AVPacket *)pkt;
 - (void)switchToSoftwareDecoder;
+@end
+
+/* Offers a V4L2 decoder for any stream, as on a board with a video block;
+   on a machine without one it cannot be opened */
+@interface DecoderDevicePlayer : StreamPlayer
+{
+@public
+  volatile BOOL offered;
+}
+@end
+
+@interface StreamPlayer (DecoderDevices)
+- (const AVCodec *)memToMemDecoderFor:(const AVCodec *)codec;
+@end
+
+@implementation DecoderDevicePlayer
+- (const AVCodec *)memToMemDecoderFor:(const AVCodec *)codec
+{
+  offered = YES;
+  return avcodec_find_decoder_by_name("h264_v4l2m2m");
+}
 @end
 
 @implementation FailingDecoderPlayer
@@ -491,16 +515,30 @@ int main(void)
     [sp setDelegate: rec];
     [sp playURL: [NSString stringWithFormat: @"http://127.0.0.1:%d/stall.wav", port]];
     spin(4.0);
-    PASS(rec->starts == 1 && [rec->buffering count] == 0,
-         "while data comes in nothing is buffering (%d starts, %lu changes)",
-         rec->starts, (unsigned long)[rec->buffering count]);
-    spin(3.5);
-    PASS([rec->buffering count] == 1 && [[rec->buffering objectAtIndex: 0] boolValue],
-         "once the data runs out the player says it is buffering");
-    spin(2.0);
-    PASS([rec->buffering count] == 2 && ![[rec->buffering lastObject] boolValue],
-         "and that it is not once the data is back (%lu changes)",
-         (unsigned long)[rec->buffering count]);
+    if (rec->starts == 0 && rec->failures == 0)
+      {
+        /* An older FFmpeg (5.1, Debian 12) reads past the gap before it
+         * reports the stream open, so the stream starts only once the data
+         * is back and never runs dry while playing */
+        spin(6.0);
+        PASS(rec->starts == 1 && rec->failures == 0,
+             "an FFmpeg that reads past the gap still plays once the data is back (%d starts, %s)",
+             rec->starts, rec->lastError ? [rec->lastError UTF8String] : "no error");
+      }
+    else
+      {
+        PASS(rec->starts == 1 && [rec->buffering count] == 0,
+             "while data comes in nothing is buffering (%d starts, %lu changes, %d failures: %s)",
+             rec->starts, (unsigned long)[rec->buffering count], rec->failures,
+             rec->lastError ? [rec->lastError UTF8String] : "none");
+        spin(3.5);
+        PASS([rec->buffering count] == 1 && [[rec->buffering objectAtIndex: 0] boolValue],
+             "once the data runs out the player says it is buffering");
+        spin(2.0);
+        PASS([rec->buffering count] == 2 && ![[rec->buffering lastObject] boolValue],
+             "and that it is not once the data is back (%lu changes)",
+             (unsigned long)[rec->buffering count]);
+      }
     [sp setDelegate: nil];
     [sp close];
     [[NSFileManager defaultManager] removeItemAtPath: longWav error: NULL];
@@ -615,6 +653,51 @@ int main(void)
          "nothing when only the card is offered and may not be used");
   END_SET("the picture format asked of the decoder")
 
+  START_SET("sound and pictures leave in the order of their times")
+    StreamPlayerOutputState s;
+    memset(&s, 0, sizeof(s));
+    s.soundToCome = YES;
+    s.pictureToCome = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputNothing,
+         "with nothing decoded, it reads on");
+    s.hasSound = YES;
+    s.soundTime = 0.0;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputNothing,
+         "sound waits for the next picture, which may lie inside it");
+    s.soundFull = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputSound,
+         "unless there is no room left for more");
+    s.soundFull = NO;
+    s.hasPicture = YES;
+    s.pictureTime = 0.1;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputSound,
+         "the earlier sound before a later picture");
+    s.soundTime = 0.2;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "the earlier picture before later sound");
+    s.hasSound = NO;
+    s.pictureTime = 0.5;
+    s.clock = 0.2;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputNothing,
+         "a picture not yet due waits for the sound before it");
+    s.clock = 0.6;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "a picture that is due is shown");
+    s.clock = 0.2;
+    s.pictureFull = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "so is one with no room left behind it");
+    s.pictureFull = NO;
+    s.soundToCome = NO;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputPicture,
+         "pictures do not wait for sound the stream does not have");
+    memset(&s, 0, sizeof(s));
+    s.hasSound = YES;
+    s.soundToCome = YES;
+    PASS(StreamPlayerNextOutput(s) == StreamPlayerOutputSound,
+         "nor sound for pictures");
+  END_SET("sound and pictures leave in the order of their times")
+
   START_SET("video plays with and without hardware decoding")
     NSString *video = TestMediaWriteY4M(@"sphw", 320, 240, 30, 30);
     BOOL modes[2] = { YES, NO };
@@ -635,6 +718,36 @@ int main(void)
       }
     [[NSFileManager defaultManager] removeItemAtPath: video error: NULL];
   END_SET("video plays with and without hardware decoding")
+
+  START_SET("the V4L2 decoder for a codec")
+    const char *h264 = StreamPlayerMemToMemDecoderName(AV_CODEC_ID_H264);
+    BOOL built = avcodec_find_decoder_by_name("h264_v4l2m2m") != NULL;
+    PASS(built ? (h264 && strcmp(h264, "h264_v4l2m2m") == 0) : h264 == NULL,
+         "H.264 has the one FFmpeg was built with (%s)", h264 ? h264 : "none");
+    const char *mpeg2 = StreamPlayerMemToMemDecoderName(AV_CODEC_ID_MPEG2VIDEO);
+    PASS(!built || (mpeg2 && strcmp(mpeg2, "mpeg2_v4l2m2m") == 0),
+         "found by codec, not by name (%s)", mpeg2 ? mpeg2 : "none");
+    PASS(StreamPlayerMemToMemDecoderName(AV_CODEC_ID_RAWVIDEO) == NULL,
+         "a codec no device decodes has none");
+    PASS(StreamPlayerMemToMemDecoderName(AV_CODEC_ID_NONE) == NULL,
+         "nor has no codec");
+  END_SET("the V4L2 decoder for a codec")
+
+  START_SET("without a decoder device, video plays in software")
+    NSString *video = TestMediaWriteY4M(@"spm2m", 160, 120, 30, 30);
+    DecoderDevicePlayer *sp = [[[DecoderDevicePlayer alloc] init] autorelease];
+    FrameRecorder *rec = [[FrameRecorder new] autorelease];
+    [sp setUsesHardwareDecoding: YES];
+    [sp setDelegate: rec];
+    PASS([sp openURL: video error: NULL], "the video opens");
+    PASS(sp->offered, "a V4L2 decoder is tried where the card has none");
+    [sp play];
+    PASS(TestMediaWaitFor(5.0, ^{ return (BOOL)(rec->frames > 5); }),
+         "and when it cannot be opened, frames come from software (%d)", rec->frames);
+    [sp close];
+    [sp setDelegate: nil];
+    [[NSFileManager defaultManager] removeItemAtPath: video error: NULL];
+  END_SET("without a decoder device, video plays in software")
 
   START_SET("a decoder that fails goes on in software")
     NSString *video = TestMediaWriteY4M(@"spfail", 160, 120, 60, 30);

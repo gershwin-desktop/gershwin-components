@@ -676,6 +676,20 @@ static GNUStepMenuImporter *sSharedImporter = nil;
      * We fix this by walking the X11 window tree: for each stored GNUstep window,
      * we climb up to its ancestors.  If any ancestor matches the requested
      * windowId, we have a match and re-key the cache entries under windowId. */
+    /* A switch asks about the same window several times in a row (the switch
+       context, the load, the importers' checks) and the walk below costs a
+       few round trips per stored window.  A miss is remembered for a second,
+       and only while the stored windows are the same. */
+    static NSNumber *missedWindow = nil;
+    static NSSet *missedWithKeys = nil;
+    static NSTimeInterval missedUntil = 0;
+    NSSet *storedKeys = [NSSet setWithArray:[self.menusByWindow allKeys]];
+    NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
+    if ([missedWindow isEqual:key] && now < missedUntil
+        && [missedWithKeys isEqualToSet:storedKeys]) {
+        return NO;
+    }
+
     {
       Display *dpy = [MenuUtils sharedDisplay];
       if (dpy) {
@@ -712,6 +726,9 @@ static GNUStepMenuImporter *sSharedImporter = nil;
       }
     }
 
+    missedWindow = key;
+    missedWithKeys = storedKeys;
+    missedUntil = now + 1.0;
     return NO;
 }
 
@@ -1094,9 +1111,12 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     BOOL keepMenu = (oldMenu && !structureChanged
                      && [oldClient isEqualToString:clientName]);
     NSMenu *menu;
+    /* The kept menu is usually also the one shown; it is walked only once. */
+    NSMenu *statesApplied = nil;
     if (keepMenu) {
         menu = oldMenu;
         [self applyEnabledStatesFromData:menuData toMenu:menu depth:0];
+        statesApplied = menu;
     } else {
         menu = [self menuFromData:menuData
                          windowId:windowValue
@@ -1146,8 +1166,9 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         if (structureChanged) {
             shownIn.currentMenu = nil;
             [shownIn loadMenu:menu forWindow:shownIn.currentWindowId];
-        } else {
+        } else if (shownIn.currentMenu != statesApplied) {
             [self applyEnabledStatesFromData:menuData toMenu:shownIn.currentMenu depth:0];
+            statesApplied = shownIn.currentMenu;
         }
     }
 
@@ -1157,11 +1178,17 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     // enabled-state-only changes like Copy/Paste becoming available), so without
     // this in-place update the user would never see the correct state.
     AppMenuWidget *widget = self.appMenuWidget;
-    if (widget && widget.currentWindowId == windowValue && widget.currentMenu) {
+    if (widget && widget.currentWindowId == windowValue && widget.currentMenu
+        && widget.currentMenu != statesApplied) {
         [self applyEnabledStatesFromData:menuData toMenu:widget.currentMenu depth:0];
     }
 
-    if (self.appMenuWidget) {
+    /* The check shows the menu of a window that has just become able to
+       have one, through a full focus change that grabs every shortcut
+       again.  A window whose menu is already up was brought up to date
+       above, and an application pushes its menu often while it is used. */
+    BOOL alreadyShown = widget && widget.currentWindowId == windowValue && widget.currentMenu;
+    if (self.appMenuWidget && !alreadyShown) {
         NSDictionary *userInfo = @{@"windowId": windowId};
         [NSTimer scheduledTimerWithTimeInterval:0.15
                                          target:self

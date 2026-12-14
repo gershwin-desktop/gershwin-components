@@ -1,3 +1,12 @@
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 
 TOOL_NAME = dshelper
@@ -25,8 +34,14 @@ include $(GNUSTEP_MAKEFILES)/tool.make
 # Install service files (platform-specific)
 after-install::
 ifeq ($(findstring freebsd,$(GNUSTEP_HOST_OS)),freebsd)
-	$(MKINSTALLDIRS) /usr/local/etc/rc.d
-	$(INSTALL) -m 555 dshelper.rc /usr/local/etc/rc.d/dshelper
+	@# NextBSD builds as freebsd but runs launchd, which never reads rc.d;
+	@# its dspromote advertises a server itself, so dshelper needs no job.
+	@if [ -e /bin/nextbsd-version ]; then \
+		echo "NextBSD: no rc.d script installed for dshelper"; \
+	else \
+		$(MKINSTALLDIRS) /usr/local/etc/rc.d; \
+		$(INSTALL) -m 555 dshelper.rc /usr/local/etc/rc.d/dshelper; \
+	fi
 endif
 ifeq ($(findstring linux,$(GNUSTEP_HOST_OS)),linux)
 	@if command -v systemctl >/dev/null 2>&1; then \

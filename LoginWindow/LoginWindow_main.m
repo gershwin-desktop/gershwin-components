@@ -678,8 +678,17 @@ int main(int argc, const char *argv[])
             [pool drain];
             return 1;
         }
+        NSString *user = (argc > 3) ? [NSString stringWithUTF8String:argv[3]] : nil;
         int status = LWInstallCJKFont([NSString stringWithUTF8String:argv[2]],
-                                      license);
+                                      license, user);
+        [pool drain];
+        return status;
+    }
+
+    // Helper mode, run as the session's user by LWRunCJKFontDefaultsHelper:
+    // makes the installed CJK font the desktop's font.
+    if (argc > 2 && strcmp(argv[1], "--set-cjk-font-defaults") == 0) {
+        int status = LWSetCJKFontDefaults([NSString stringWithUTF8String:argv[2]]);
         [pool drain];
         return status;
     }

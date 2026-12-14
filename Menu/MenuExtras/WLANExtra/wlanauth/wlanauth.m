@@ -6,6 +6,35 @@
 
 #import <AppKit/AppKit.h>
 
+/* wlanauth is installed in Menu.app's Resources and its texts are
+   translated in Menu's Localizable.strings: a tool's own main bundle has no
+   tables, so the strings are looked up in the application bundle around
+   the executable, or in the main bundle when it runs from elsewhere. */
+static NSBundle *WLANAuthStringsBundle(void)
+{
+    static NSBundle *bundle = nil;
+    if (bundle != nil) {
+        return bundle;
+    }
+    NSString *path = [[[NSBundle mainBundle] executablePath] stringByResolvingSymlinksInPath];
+    while ([path length] > 1) {
+        if ([[path pathExtension] isEqualToString:@"app"]) {
+            /* Kept for the life of the tool (it is built without ARC). */
+            bundle = RETAIN([NSBundle bundleWithPath:path]);
+
+            break;
+        }
+        path = [path stringByDeletingLastPathComponent];
+    }
+    if (bundle == nil) {
+        bundle = [NSBundle mainBundle];
+    }
+    return bundle;
+}
+
+#define WLANAuthLocalizedString(key, comment) \
+    NSLocalizedStringFromTableInBundle(key, nil, WLANAuthStringsBundle(), comment)
+
 @interface PasswordPanel : NSPanel
 @end
 
@@ -50,12 +79,12 @@
                                                            styleMask:NSTitledWindowMask
                                                              backing:NSBackingStoreBuffered
                                                                defer:YES];
-    [panel setTitle:[NSString stringWithFormat:@"Connect to \"%@\"", _ssid]];
+    [panel setTitle:[NSString stringWithFormat:WLANAuthLocalizedString(@"Connect to \"%@\"", @"WLAN password panel: title"), _ssid]];
     [panel setHidesOnDeactivate:NO];
     [panel center];
 
     NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(24, 86, 262, 18)];
-    [label setStringValue:@"Enter the network password:"];
+    [label setStringValue:WLANAuthLocalizedString(@"Enter the network password:", @"WLAN password panel: label")];
     [label setBezeled:NO];
     [label setDrawsBackground:NO];
     [label setEditable:NO];
@@ -69,7 +98,7 @@
 
     float btnX = w - 24 - 100;
     NSButton *connectBtn = [[NSButton alloc] initWithFrame:NSMakeRect(btnX, 20, 100, 20)];
-    [connectBtn setTitle:@"Connect"];
+    [connectBtn setTitle:WLANAuthLocalizedString(@"Connect", @"WLAN password panel: button")];
     [connectBtn setBezelStyle:NSRoundedBezelStyle];
     [connectBtn setTarget:self];
     [connectBtn setAction:@selector(doConnect:)];
@@ -77,7 +106,8 @@
 
     btnX -= 10 + 100;
     NSButton *cancelBtn = [[NSButton alloc] initWithFrame:NSMakeRect(btnX, 20, 100, 20)];
-    [cancelBtn setTitle:@"Cancel"];
+    [cancelBtn setTitle:WLANAuthLocalizedString(@"Cancel", nil)];
+
     [cancelBtn setBezelStyle:NSRoundedBezelStyle];
     [cancelBtn setTarget:self];
     [cancelBtn setAction:@selector(doCancel:)];

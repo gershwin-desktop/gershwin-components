@@ -34,7 +34,7 @@
                                                    styleMask:style
                                                      backing:NSBackingStoreBuffered
                                                        defer:NO];
-    [window setTitle:@"Menu Extras"];
+    [window setTitle:NSLocalizedString(@"Menu Extras", @"Menu extras panel: title")];
     [window setReleasedWhenClosed:NO];
 
     self = [super initWithWindow:window];
@@ -68,7 +68,7 @@
     [_tableView addTableColumn:col];
 
     NSTableColumn *nameCol = [[NSTableColumn alloc] initWithIdentifier:@"name"];
-    [[nameCol headerCell] setStringValue:@"Extra"];
+    [[nameCol headerCell] setStringValue:NSLocalizedString(@"Extra", @"Menu extras panel: column of the extras' names")];
     [nameCol setWidth:350];
     [_tableView addTableColumn:nameCol];
 
@@ -76,7 +76,7 @@
     [content addSubview:scrollView];
 
     _closeButton = [[NSButton alloc] initWithFrame:NSMakeRect(320, 20, 80, 28)];
-    [_closeButton setTitle:@"Close"];
+    [_closeButton setTitle:NSLocalizedString(@"Close", @"Menu extras panel: button")];
     [_closeButton setBezelStyle:NSRoundedBezelStyle];
     [_closeButton setTarget:self];
     [_closeButton setAction:@selector(closePanel:)];
@@ -97,7 +97,9 @@
 {
     [_enabledIdentifiers removeAllObjects];
     NSArray *savedEnabled = [[NSUserDefaults standardUserDefaults] arrayForKey:@"GSMenuExtraEnabled"];
-    if ([savedEnabled isKindOfClass:[NSArray class]] && [savedEnabled count] > 0) {
+    /* An empty list is the user's choice of no extras, as the menu bar
+       reads it; only a list never saved means all of them. */
+    if ([savedEnabled isKindOfClass:[NSArray class]]) {
         [_enabledIdentifiers addObjectsFromArray:savedEnabled];
     } else {
         for (GSMenuExtraInstance *inst in _allItems) {
@@ -148,7 +150,14 @@
     if ([colId isEqualToString:@"enabled"]) {
         return @([_enabledIdentifiers containsObject:[inst identifier]]);
     } else if ([colId isEqualToString:@"name"]) {
-        return [inst displayName] ?: [inst identifier];
+        /* The extras name themselves in English (CFBundleName); their
+           translations are in Menu's Localizable.strings. */
+        NSString *name = [inst displayName];
+        if (name == nil) {
+            return [inst identifier];
+        }
+        return NSLocalizedString(name, @"Menu extras panel: name of an extra");
+
     }
     return @"";
 }

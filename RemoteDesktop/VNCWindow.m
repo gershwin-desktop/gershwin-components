@@ -10,6 +10,7 @@
 //
 
 #import "VNCWindow.h"
+#import "VNCKeys.h"
 #import <unistd.h>
 
 @implementation VNCWindow
@@ -278,63 +279,30 @@
 
 #pragma mark - Event Handling
 
+/* Keys are told apart by the characters of the event.  The key codes the
+   X backend reports are X keycodes, not the codes the previous table was
+   written for: typing x sent Escape, an apostrophe Tab and a backslash
+   Backspace, the arrow and function keys sent nothing usable, and the
+   release of the apostrophe key was never sent. */
+- (void)sendKeyEvent:(NSEvent *)event pressed:(BOOL)pressed
+{
+    BOOL shift = ([event modifierFlags] & NSShiftKeyMask) != 0;
+    NSString *characters = [event charactersIgnoringModifiers];
+    for (NSUInteger i = 0; i < [characters length]; i++) {
+        uint32_t keysym = VNCKeysymForCharacter([characters characterAtIndex:i], shift);
+        if (keysym != 0) {
+            [_vncClient sendKeyboardEvent:keysym pressed:pressed];
+        }
+    }
+}
+
 - (void)keyDown:(NSEvent *)event
 {
     if (!_connected || !_vncClient) {
         [super keyDown:event];
         return;
     }
-    
-    NSUInteger keyCode = [event keyCode];
-    NSUInteger modifierFlags = [event modifierFlags];
-    
-    BOOL specialKeyHandled = YES;
-    uint32_t vncKeyCode = 0;
-    
-    switch (keyCode) {
-        case 36: vncKeyCode = 0xFF0D; break; // Return
-        case 48: vncKeyCode = 0xFF09; break; // Tab
-        case 51: vncKeyCode = 0xFF08; break; // Backspace
-        case 53: vncKeyCode = 0xFF1B; break; // Escape
-        case 123: vncKeyCode = 0xFF51; break; // Left Arrow
-        case 124: vncKeyCode = 0xFF53; break; // Right Arrow
-        case 125: vncKeyCode = 0xFF54; break; // Down Arrow
-        case 126: vncKeyCode = 0xFF52; break; // Up Arrow
-        case 122: vncKeyCode = 0xFFBE; break; // F1
-        case 120: vncKeyCode = 0xFFBF; break; // F2
-        case 99: vncKeyCode = 0xFFC0; break; // F3
-        case 118: vncKeyCode = 0xFFC1; break; // F4
-        case 96: vncKeyCode = 0xFFC2; break; // F5
-        case 97: vncKeyCode = 0xFFC3; break; // F6
-        case 98: vncKeyCode = 0xFFC4; break; // F7
-        case 100: vncKeyCode = 0xFFC5; break; // F8
-        case 101: vncKeyCode = 0xFFC6; break; // F9
-        case 109: vncKeyCode = 0xFFC7; break; // F10
-        case 103: vncKeyCode = 0xFFC8; break; // F11
-        case 111: vncKeyCode = 0xFFC9; break; // F12
-        case 49: vncKeyCode = 0x0020; break; // Space
-        case 117: vncKeyCode = 0xFFFF; break; // Delete
-        case 116: vncKeyCode = 0xFF55; break; // Page Up
-        case 121: vncKeyCode = 0xFF56; break; // Page Down
-        case 115: vncKeyCode = 0xFF50; break; // Home
-        case 119: vncKeyCode = 0xFF57; break; // End
-        default: specialKeyHandled = NO; break;
-    }
-    
-    if (specialKeyHandled && vncKeyCode != 0) {
-        [_vncClient sendKeyboardEvent:vncKeyCode pressed:YES];
-    } else {
-        NSString *characters = [event charactersIgnoringModifiers];
-        if ([characters length] > 0) {
-            for (NSUInteger i = 0; i < [characters length]; i++) {
-                unichar character = [characters characterAtIndex:i];
-                if ((modifierFlags & NSShiftKeyMask) && character >= 'a' && character <= 'z') {
-                    character = character - 'a' + 'A';
-                }
-                [_vncClient sendKeyboardEvent:character pressed:YES];
-            }
-        }
-    }
+    [self sendKeyEvent:event pressed:YES];
 }
 
 - (void)keyUp:(NSEvent *)event
@@ -343,57 +311,7 @@
         [super keyUp:event];
         return;
     }
-    
-    NSUInteger keyCode = [event keyCode];
-    NSUInteger modifierFlags = [event modifierFlags];
-    
-    BOOL specialKeyHandled = YES;
-    uint32_t vncKeyCode = 0;
-    
-    switch (keyCode) {
-        case 36: vncKeyCode = 0xFF0D; break;
-        case 48: return; // Tab handled in keyDown
-        case 51: vncKeyCode = 0xFF08; break;
-        case 53: vncKeyCode = 0xFF1B; break;
-        case 123: vncKeyCode = 0xFF51; break;
-        case 124: vncKeyCode = 0xFF53; break;
-        case 125: vncKeyCode = 0xFF54; break;
-        case 126: vncKeyCode = 0xFF52; break;
-        case 122: vncKeyCode = 0xFFBE; break;
-        case 120: vncKeyCode = 0xFFBF; break;
-        case 99: vncKeyCode = 0xFFC0; break;
-        case 118: vncKeyCode = 0xFFC1; break;
-        case 96: vncKeyCode = 0xFFC2; break;
-        case 97: vncKeyCode = 0xFFC3; break;
-        case 98: vncKeyCode = 0xFFC4; break;
-        case 100: vncKeyCode = 0xFFC5; break;
-        case 101: vncKeyCode = 0xFFC6; break;
-        case 109: vncKeyCode = 0xFFC7; break;
-        case 103: vncKeyCode = 0xFFC8; break;
-        case 111: vncKeyCode = 0xFFC9; break;
-        case 49: vncKeyCode = 0x0020; break;
-        case 117: vncKeyCode = 0xFFFF; break;
-        case 116: vncKeyCode = 0xFF55; break;
-        case 121: vncKeyCode = 0xFF56; break;
-        case 115: vncKeyCode = 0xFF50; break;
-        case 119: vncKeyCode = 0xFF57; break;
-        default: specialKeyHandled = NO; break;
-    }
-    
-    if (specialKeyHandled && vncKeyCode != 0) {
-        [_vncClient sendKeyboardEvent:vncKeyCode pressed:NO];
-    } else {
-        NSString *characters = [event charactersIgnoringModifiers];
-        if ([characters length] > 0) {
-            for (NSUInteger i = 0; i < [characters length]; i++) {
-                unichar character = [characters characterAtIndex:i];
-                if ((modifierFlags & NSShiftKeyMask) && character >= 'a' && character <= 'z') {
-                    character = character - 'a' + 'A';
-                }
-                [_vncClient sendKeyboardEvent:character pressed:NO];
-            }
-        }
-    }
+    [self sendKeyEvent:event pressed:NO];
 }
 
 - (void)flagsChanged:(NSEvent *)event

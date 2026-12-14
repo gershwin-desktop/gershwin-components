@@ -72,23 +72,33 @@
   if (!command) { return nil; }
 
   NSDebugLog(@"Sanitizing Exec field: %@", command);
-  NSMutableString *mutable = [NSMutableString stringWithString:command];
-
-  // Remove common freedesktop field codes
-  NSArray *codes = @[@"%U", @"%u", @"%F", @"%f", @"%i", @"%c", @"%k"];
-  for (NSString *code in codes)
+  /* One pass from the left, so "%%" is a literal percent even when a field
+     code letter follows it: replacing the codes first turned "%%f" into
+     "%" instead of "%f".  The field codes and the deprecated ones the
+     desktop entry specification says to drop are removed; any other
+     percent sequence is kept as it was written. */
+  NSMutableString *mutable = [NSMutableString stringWithCapacity:[command length]];
+  NSUInteger length = [command length];
+  for (NSUInteger i = 0; i < length; i++)
     {
-      [mutable replaceOccurrencesOfString:code
-                               withString:@""
-                                  options:0
-                                    range:NSMakeRange(0, [mutable length])];
+      unichar c = [command characterAtIndex:i];
+      if (c == '%' && i + 1 < length)
+        {
+          unichar code = [command characterAtIndex:i + 1];
+          if (code == '%')
+            {
+              [mutable appendString:@"%"];
+              i++;
+              continue;
+            }
+          if (code > 0 && code < 128 && strchr("fFuUickdDnNvm", (int)code) != NULL)
+            {
+              i++;
+              continue;
+            }
+        }
+      [mutable appendFormat:@"%C", c];
     }
-
-  // %% represents a literal percent
-  [mutable replaceOccurrencesOfString:@"%%"
-                           withString:@"%"
-                              options:0
-                                range:NSMakeRange(0, [mutable length])];
 
   // Collapse whitespace that may result from removals
   NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet];

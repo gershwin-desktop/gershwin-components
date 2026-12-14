@@ -101,6 +101,14 @@
 - (void)unregisterNonDirectShortcuts;
 
 /**
+ * Grabs made between these two calls go out without waiting for the X
+ * server each; endGrabBatch waits once and drops the shortcuts another
+ * program holds.  Calls nest; main thread only.
+ */
+- (void)beginGrabBatch;
+- (void)endGrabBatch;
+
+/**
  * Check if Ctrl/Alt swapping is enabled
  */
 - (BOOL)shouldSwapCtrlAlt;
@@ -137,14 +145,6 @@
  * @return YES if the shortcut is already taken, NO otherwise
  */
 - (BOOL)isShortcutAlreadyTaken:(NSString *)shortcutString;
-
-/**
- * Check if a specific shortcut is already taken using keycode and modifier
- * @param keycode The keycode of the shortcut
- * @param x11_modifier The modifier keys (e.g., ControlMask, Mod1Mask for Alt)
- * @return YES if the shortcut is already taken, NO otherwise
- */
-- (BOOL)isShortcutAlreadyTaken:(KeyCode)keycode modifier:(unsigned int)x11_modifier;
 
 /**
  * Check whether a (keycode, modifier) pair is the reserved Alt+Space (Action

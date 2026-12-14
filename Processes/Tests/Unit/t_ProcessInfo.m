@@ -181,7 +181,12 @@ int main(void)
         ProcessInfo *own = processWithState(@"R", 1.0);
         [own setPid: (int)getpid()];
         long peak = [own peakResidentMemory];
+#ifdef __linux__
         PASS(peak > 0, "the kernel's high-water mark is read (got %ld KB)", peak);
+#else
+        /* The BSDs give the figure only with the process list. */
+        PASS(peak >= 0, "without the list there is no figure to look up (got %ld KB)", peak);
+#endif
 
         /* Whatever the process list already reported is kept: the BSDs hand
          * the figure over with the list and there is nothing to look up. */

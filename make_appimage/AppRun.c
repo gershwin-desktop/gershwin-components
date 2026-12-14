@@ -43,7 +43,22 @@ static void *map_file(const char *path, size_t *len)
     return (p == MAP_FAILED) ? NULL : p;
 }
 
-/* Minimal plist reader — extracts <key>KEY</key><string>VAL</string> */
+/* The first occurrence of needle in the len bytes at hay, or NULL.  The
+ * plist is mapped, not read, so it ends without a NUL wherever the file
+ * fills its last page; strstr ran on past the end of the mapping there
+ * and could match bytes that are not part of the file. */
+static const char *find_bounded(const char *hay, size_t len, const char *needle)
+{
+    size_t nlen = strlen(needle);
+    if (nlen == 0 || nlen > len) return NULL;
+    for (size_t i = 0; i + nlen <= len; i++) {
+        if (hay[i] == needle[0] && memcmp(hay + i, needle, nlen) == 0)
+            return hay + i;
+    }
+    return NULL;
+}
+
+/* Minimal plist reader - extracts <key>KEY</key><string>VAL</string> */
 static int plist_get_string(const char *xml, size_t xmllen,
                             const char *key, char *out, size_t outsz)
 {
@@ -51,15 +66,16 @@ static int plist_get_string(const char *xml, size_t xmllen,
     out[0] = '\0';
     char ktag[1024];
     snprintf(ktag, sizeof(ktag), "<key>%s</key>", key);
-    const char *kp = strstr(xml, ktag);
+    const char *end_of_xml = xml + xmllen;
+    const char *kp = find_bounded(xml, xmllen, ktag);
     if (!kp) return -1;
     kp += strlen(ktag);
-    while (kp < xml + xmllen && (*kp == ' ' || *kp == '\n' || *kp == '\t'))
+    while (kp < end_of_xml && (*kp == ' ' || *kp == '\n' || *kp == '\t' || *kp == '\r'))
         kp++;
-    if (kp + 8 >= xml + xmllen || strncmp(kp, "<string>", 8) != 0)
+    if ((size_t)(end_of_xml - kp) < 8 || strncmp(kp, "<string>", 8) != 0)
         return -1;
     kp += 8;
-    const char *end = strstr(kp, "</string>");
+    const char *end = find_bounded(kp, (size_t)(end_of_xml - kp), "</string>");
     if (!end) return -1;
     size_t vlen = end - kp;
     if (vlen >= outsz) vlen = outsz - 1;

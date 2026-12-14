@@ -15,4 +15,11 @@
 + (void)executeRestart;
 + (void)executeLogout;
 
+/* Whether this machine can sleep: only where powerd runs and its root
+ * domain says it can suspend (arm64 machines and VMs without S3 cannot),
+ * so a Sleep item is offered only where it works. */
++ (BOOL)canSleep;
+/* Sleeps at once, off the main thread (sudo may ask for the password). */
++ (void)executeSleep;
+
 @end

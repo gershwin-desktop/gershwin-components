@@ -1,0 +1,194 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * German texts of the Backup Assistant.
+ */
+
+/* main.m */
+"Root Privileges Required" = "Root-Rechte erforderlich";
+"The Backup Assistant requires root privileges but failed to re-execute with sudo.\n\nPlease run this application manually with:\nsudo -A -E %s" = "Der Backup-Assistent benötigt Root-Rechte, konnte sich aber nicht mit sudo neu starten.\n\nBitte starten Sie das Programm manuell mit:\nsudo -A -E %s";
+"OK" = "OK";
+
+/* BAController.m */
+"ZFS is not available on this system. Install ZFS support, then open the Backup Assistant again." = "ZFS ist auf diesem System nicht verfügbar. Installieren Sie die ZFS-Unterstützung und öffnen Sie den Backup-Assistenten erneut.";
+"The Backup Assistant copies your home folder with ZFS snapshots, so /home must be on a ZFS file system." = "Der Backup-Assistent sichert Ihren Benutzerordner mit ZFS-Snapshots. Daher muss sich /home auf einem ZFS-Dateisystem befinden.";
+"Backup Assistant" = "Backup-Assistent";
+"Preparing backup..." = "Backup wird vorbereitet...";
+"Performing ZFS backup..." = "ZFS-Backup wird erstellt...";
+"Creating snapshot..." = "Snapshot wird erstellt...";
+"Backup completed" = "Backup abgeschlossen";
+"Preparing incremental backup..." = "Inkrementelles Backup wird vorbereitet...";
+"Performing incremental ZFS backup..." = "Inkrementelles ZFS-Backup wird erstellt...";
+"Incremental backup completed" = "Inkrementelles Backup abgeschlossen";
+"Preparing restore..." = "Wiederherstellen wird vorbereitet...";
+"Rolling back to snapshot..." = "Zurücksetzen auf den Snapshot...";
+"Restoring files..." = "Dateien werden wiederhergestellt...";
+"Restore completed" = "Wiederherstellen abgeschlossen";
+"Preparing to mount backup..." = "Aktivieren des Backups wird vorbereitet...";
+"Mounting backup dataset..." = "Backup-Dataset wird aktiviert...";
+"Verifying mount..." = "Aktivierung wird überprüft...";
+"Backup mounted successfully" = "Backup erfolgreich aktiviert";
+"ZFS Required" = "ZFS erforderlich";
+"Operation Failed" = "Vorgang fehlgeschlagen";
+
+/* BAZFSUtility.m */
+"Verifying ZFS requirements..." = "ZFS-Voraussetzungen werden geprüft...";
+"ERROR: /home must be on ZFS" = "FEHLER: /home muss sich auf ZFS befinden";
+"Creating backup snapshot..." = "Backup-Snapshot wird erstellt...";
+"Preparing destination dataset..." = "Ziel-Dataset wird vorbereitet...";
+"Starting ZFS transfer..." = "ZFS-Übertragung wird gestartet...";
+"ZFS backup completed successfully" = "ZFS-Backup erfolgreich abgeschlossen";
+"Checking for existing snapshots..." = "Vorhandene Snapshots werden gesucht...";
+"Creating incremental snapshot..." = "Inkrementeller Snapshot wird erstellt...";
+"No previous snapshots - performing full backup..." = "Keine früheren Snapshots - vollständiges Backup wird erstellt...";
+"Performing incremental ZFS send/receive..." = "Inkrementelles ZFS-Senden und -Empfangen läuft...";
+"ERROR: Destination must be on ZFS" = "FEHLER: Das Ziel muss sich auf ZFS befinden";
+"Preparing ZFS restore operation..." = "ZFS-Wiederherstellung wird vorbereitet...";
+"ERROR: Source backup must be on ZFS" = "FEHLER: Das Quell-Backup muss sich auf ZFS befinden";
+"ERROR: No backup snapshots found" = "FEHLER: Keine Backup-Snapshots gefunden";
+"ERROR: Invalid snapshot data" = "FEHLER: Ungültige Snapshot-Daten";
+"Performing ZFS rollback/restore..." = "ZFS-Zurücksetzen und -Wiederherstellen läuft...";
+"Choose the items to restore" = "Wählen Sie die wiederherzustellenden Objekte";
+"ZFS restore completed successfully" = "ZFS-Wiederherstellung erfolgreich abgeschlossen";
+"ZFS restore completed with issues" = "ZFS-Wiederherstellung mit Problemen abgeschlossen";
+"Getting transfer size..." = "Größe der Übertragung wird ermittelt...";
+"Starting ZFS transfer with real-time monitoring..." = "ZFS-Übertragung mit Echtzeitüberwachung wird gestartet...";
+"Getting incremental transfer size..." = "Größe der inkrementellen Übertragung wird ermittelt...";
+"Starting incremental ZFS transfer with real-time monitoring..." = "Inkrementelle ZFS-Übertragung mit Echtzeitüberwachung wird gestartet...";
+"Restoring %@..." = "%@ wird wiederhergestellt...";
+"Restored %lu items" = "%lu Objekte wiederhergestellt";
+"Some items could not be restored" = "Einige Objekte konnten nicht wiederhergestellt werden";
+"ZFS transfer starting..." = "ZFS-Übertragung beginnt...";
+"ZFS incremental transfer starting..." = "Inkrementelle ZFS-Übertragung beginnt...";
+"Transferring: %@ of %@ (%.1f%%)" = "Übertragen: %@ von %@ (%.1f%%)";
+"ZFS stream received successfully" = "ZFS-Datenstrom erfolgreich empfangen";
+"Transferring %@ (~%d min remaining)" = "%@ wird übertragen (noch ca. %d Min.)";
+"Transferring %@ (almost complete)" = "%@ wird übertragen (fast fertig)";
+"Transferring %@ (%.1f%% estimated)" = "%@ wird übertragen (geschätzt %.1f%%)";
+"ZFS transfer in progress (%d min elapsed, %.1f%% estimated)" = "ZFS-Übertragung läuft (%d Min. vergangen, geschätzt %.1f%%)";
+"ZFS transfer in progress (%.0f sec elapsed, %.1f%% estimated)" = "ZFS-Übertragung läuft (%.0f Sek. vergangen, geschätzt %.1f%%)";
+"ZFS transfer completed" = "ZFS-Übertragung abgeschlossen";
+"ZFS transfer completed with errors" = "ZFS-Übertragung mit Fehlern abgeschlossen";
+"ZFS is not available on this system" = "ZFS ist auf diesem System nicht verfügbar";
+"ZFS kernel module is not loaded" = "Das ZFS-Kernelmodul ist nicht geladen";
+"Failed to validate ZFS system state" = "Der Zustand des ZFS-Systems konnte nicht geprüft werden";
+"Pool '%@' does not exist" = "Der Pool „%@“ ist nicht vorhanden";
+"Pool '%@' health issues: %@" = "Probleme mit dem Zustand des Pools „%@“: %@";
+"Failed to check health of pool '%@'" = "Der Zustand des Pools „%@“ konnte nicht geprüft werden";
+"Dataset '%@' does not exist" = "Das Dataset „%@“ ist nicht vorhanden";
+"Transferring: %@ (%.1f KB/s)" = "Übertragen: %@ (%.1f KB/s)";
+
+/* BAIntroStep.m */
+"Welcome to Backup Assistant" = "Willkommen beim Backup-Assistenten";
+"Back up and restore user home directories using ZFS" = "Benutzerordner mit ZFS sichern und wiederherstellen";
+"The Backup Assistant helps you create secure backups of user home directories using the ZFS filesystem." = "Mit dem Backup-Assistenten erstellen Sie sichere Backups der Benutzerordner auf Basis des ZFS-Dateisystems.";
+"Features:" = "Funktionen:";
+"• Create full backups of user home directories to removable ZFS disks" = "• Vollständige Backups der Benutzerordner auf Wechselfestplatten mit ZFS erstellen";
+"• Perform incremental backups with snapshots" = "• Inkrementelle Backups mit Snapshots erstellen";
+"• Restore entire home directories or specific files" = "• Ganze Benutzerordner oder einzelne Dateien wiederherstellen";
+"• Automatic disk analysis and setup" = "• Automatische Analyse und Einrichtung der Festplatte";
+"• Safe handling of existing backup disks" = "• Sicherer Umgang mit vorhandenen Backup-Festplatten";
+"Requirements: ZFS filesystem support and root privileges" = "Voraussetzungen: ZFS-Unterstützung und Root-Rechte";
+"Continue" = "Fortfahren";
+
+/* BADiskSelectionStep.m */
+"Select Backup Disk" = "Backup-Festplatte auswählen";
+"Choose a removable disk for backup operations" = "Wählen Sie eine Wechselfestplatte für das Backup";
+"Select a removable disk to use for backup. The assistant will analyze the disk and determine the available operations." = "Wählen Sie eine Wechselfestplatte für das Backup. Der Assistent analysiert die Festplatte und ermittelt die möglichen Vorgänge.";
+"Device" = "Gerät";
+"Description" = "Beschreibung";
+"Available" = "Verfügbar";
+"Scanning for removable disks..." = "Wechselfestplatten werden gesucht...";
+"No removable disks found. Please connect a USB or external disk." = "Keine Wechselfestplatten gefunden. Bitte schließen Sie eine USB- oder externe Festplatte an.";
+"Found %lu removable disk(s)" = "%lu Wechselfestplatte(n) gefunden";
+"Analyzing disk..." = "Festplatte wird analysiert...";
+"Empty disk - can create new backup" = "Leere Festplatte - ein neues Backup kann erstellt werden";
+"Existing backup found - can update or restore" = "Vorhandenes Backup gefunden - es kann aktualisiert oder wiederhergestellt werden";
+"Corrupted ZFS pool detected" = "Beschädigter ZFS-Pool gefunden";
+"Incompatible disk format" = "Nicht unterstütztes Festplattenformat";
+"Unknown" = "Unbekannt";
+
+/* BAOperationSelectionStep.m */
+"Select Operation" = "Vorgang auswählen";
+"Choose the backup operation to perform" = "Wählen Sie den gewünschten Backup-Vorgang";
+"Selected disk: %@" = "Ausgewählte Festplatte: %@";
+"Create New Backup" = "Neues Backup erstellen";
+"Initialize the disk and create a full backup of your home directory" = "Die Festplatte initialisieren und ein vollständiges Backup Ihres Benutzerordners erstellen";
+"WARNING: Creating a new backup will completely erase all data on the selected disk!" = "ACHTUNG: Beim Erstellen eines neuen Backups werden alle Daten auf der ausgewählten Festplatte gelöscht!";
+"Update Existing Backup" = "Vorhandenes Backup aktualisieren";
+"Add a new snapshot with recent changes to the existing backup" = "Dem vorhandenen Backup einen neuen Snapshot mit den letzten Änderungen hinzufügen";
+"Restore from Backup" = "Aus Backup wiederherstellen";
+"Restore files from the backup to your home directory" = "Dateien aus dem Backup in Ihren Benutzerordner wiederherstellen";
+"Mount Existing Backup" = "Vorhandenes Backup aktivieren";
+"Mount the backup for browsing and manual file access" = "Das Backup zum Durchsuchen und zum manuellen Zugriff auf Dateien aktivieren";
+"Destroy and Create New Backup" = "Löschen und neues Backup erstellen";
+"Destroy the existing backup and create a completely fresh full backup" = "Das vorhandene Backup löschen und ein völlig neues, vollständiges Backup erstellen";
+"Note: Restoring will overwrite files. Destroying will permanently erase the existing backup!" = "Hinweis: Beim Wiederherstellen werden Dateien überschrieben. Beim Löschen wird das vorhandene Backup unwiderruflich entfernt!";
+"Mount Backup" = "Backup aktivieren";
+
+/* BAConfigurationStep.m */
+"Configure Operation" = "Vorgang konfigurieren";
+"Review and configure the backup operation" = "Backup-Vorgang überprüfen und konfigurieren";
+"Available Snapshots" = "Verfügbare Snapshots";
+"Date" = "Datum";
+"Items to Restore" = "Wiederherzustellende Objekte";
+"Create a new backup of your home directory. This will completely erase the selected disk and create a fresh ZFS backup." = "Ein neues Backup Ihres Benutzerordners erstellen. Dabei wird die ausgewählte Festplatte vollständig gelöscht und ein neues ZFS-Backup angelegt.";
+"I understand that all data on the selected disk will be erased" = "Mir ist bewusst, dass alle Daten auf der ausgewählten Festplatte gelöscht werden";
+"Update the existing backup with recent changes from your home directory. A new snapshot will be created." = "Das vorhandene Backup mit den letzten Änderungen aus Ihrem Benutzerordner aktualisieren. Dabei wird ein neuer Snapshot erstellt.";
+"I want to update the backup with current data" = "Ich möchte das Backup mit den aktuellen Daten aktualisieren";
+"Restore files from the backup to your home directory. Select a snapshot and choose which items to restore." = "Dateien aus dem Backup in Ihren Benutzerordner wiederherstellen. Wählen Sie einen Snapshot und die wiederherzustellenden Objekte.";
+"I understand that existing files may be overwritten" = "Mir ist bewusst, dass vorhandene Dateien überschrieben werden können";
+"Destroy the existing backup and create a completely new backup of your home directory. This will permanently erase all existing backup data and snapshots on the disk." = "Das vorhandene Backup löschen und ein völlig neues Backup Ihres Benutzerordners erstellen. Dabei werden alle vorhandenen Backup-Daten und Snapshots auf der Festplatte unwiderruflich gelöscht.";
+"I understand that all existing backup data will be permanently destroyed" = "Mir ist bewusst, dass alle vorhandenen Backup-Daten unwiderruflich gelöscht werden";
+"Required: %@, Available: %@ ✓" = "Benötigt: %@, verfügbar: %@ ✓";
+"Required: %@, Available: %@ ⚠️ Insufficient space!" = "Benötigt: %@, verfügbar: %@ ⚠️ Nicht genügend Speicherplatz!";
+"Calculating space requirements..." = "Benötigter Speicherplatz wird berechnet...";
+"Create Backup" = "Backup erstellen";
+"Update Backup" = "Backup aktualisieren";
+"Restore Files" = "Dateien wiederherstellen";
+"Destroy & Create" = "Löschen und erstellen";
+
+/* BAProgressStep.m */
+"Operation in Progress" = "Vorgang läuft";
+"Please wait while the operation completes" = "Bitte warten Sie, bis der Vorgang abgeschlossen ist";
+"Preparing..." = "Wird vorbereitet...";
+"Do not disconnect the disk or close this application during the operation." = "Trennen Sie die Festplatte nicht und beenden Sie dieses Programm nicht, solange der Vorgang läuft.";
+"Creating new backup..." = "Neues Backup wird erstellt...";
+"Updating existing backup..." = "Vorhandenes Backup wird aktualisiert...";
+"Restoring files from backup..." = "Dateien werden aus dem Backup wiederhergestellt...";
+"Destroying existing backup and creating new one..." = "Vorhandenes Backup wird gelöscht und ein neues erstellt...";
+"Mounting existing backup for access..." = "Vorhandenes Backup wird für den Zugriff aktiviert...";
+"Processing..." = "Wird bearbeitet...";
+"Failed to create ZFS pool on the selected disk." = "Auf der ausgewählten Festplatte konnte kein ZFS-Pool erstellt werden.";
+"Failed to import existing ZFS pool from the disk." = "Der vorhandene ZFS-Pool auf der Festplatte konnte nicht importiert werden.";
+"Failed to create new ZFS pool after destroying the old one." = "Nach dem Löschen des alten ZFS-Pools konnte kein neuer erstellt werden.";
+"Failed to destroy existing ZFS pool on the disk." = "Der vorhandene ZFS-Pool auf der Festplatte konnte nicht gelöscht werden.";
+"Unknown operation type." = "Unbekannter Vorgang.";
+"Operation failed: %@" = "Vorgang fehlgeschlagen: %@";
+"Operation completed successfully" = "Der Vorgang wurde erfolgreich abgeschlossen";
+"User home directories have been successfully backed up to the ZFS disk." = "Die Benutzerordner wurden erfolgreich auf der ZFS-Festplatte gesichert.";
+"The backup has been successfully updated with the latest changes." = "Das Backup wurde erfolgreich mit den neuesten Änderungen aktualisiert.";
+"Your selected files have been successfully restored from the backup." = "Die ausgewählten Dateien wurden erfolgreich aus dem Backup wiederhergestellt.";
+"The old backup has been destroyed and a new backup of home directories has been successfully created." = "Das alte Backup wurde gelöscht und ein neues Backup der Benutzerordner erfolgreich erstellt.";
+"The backup has been successfully mounted and is now accessible." = "Das Backup wurde erfolgreich aktiviert und ist jetzt zugänglich.";
+"The operation completed successfully." = "Der Vorgang wurde erfolgreich abgeschlossen.";
+"The operation failed for an unknown reason." = "Der Vorgang ist aus unbekanntem Grund fehlgeschlagen.";
+"Finish" = "Fertig";
+
+/* BACompletionStep.m */
+"Operation Complete" = "Vorgang abgeschlossen";
+"The backup operation has finished" = "Der Backup-Vorgang ist beendet";
+"You can now safely disconnect the backup disk." = "Sie können die Backup-Festplatte jetzt sicher trennen.";
+"Operation Completed Successfully!" = "Der Vorgang wurde erfolgreich abgeschlossen!";
+"Your home directory has been successfully backed up to the ZFS disk with snapshot protection." = "Ihr Benutzerordner wurde erfolgreich auf der ZFS-Festplatte gesichert und durch Snapshots geschützt.";
+"Store the backup disk in a safe place. You can use this assistant again to update the backup or restore files." = "Bewahren Sie die Backup-Festplatte an einem sicheren Ort auf. Mit diesem Assistenten können Sie das Backup später aktualisieren oder Dateien wiederherstellen.";
+"The backup has been updated with your latest changes and a new snapshot has been created." = "Das Backup wurde mit Ihren neuesten Änderungen aktualisiert und ein neuer Snapshot wurde erstellt.";
+"Your backup now contains the most recent version of your files with historical snapshots available." = "Ihr Backup enthält jetzt die aktuellste Version Ihrer Dateien sowie frühere Snapshots.";
+"The selected files have been successfully restored to your home directory from the backup." = "Die ausgewählten Dateien wurden erfolgreich aus dem Backup in Ihren Benutzerordner wiederhergestellt.";
+"Check your restored files to ensure they are as expected. Original files may have been overwritten." = "Überprüfen Sie die wiederhergestellten Dateien. Ursprüngliche Dateien wurden möglicherweise überschrieben.";
+"The backup operation completed without errors." = "Der Backup-Vorgang wurde ohne Fehler abgeschlossen.";
+"You can close this assistant." = "Sie können diesen Assistenten jetzt schließen.";
+"The backup operation could not be completed. Please check the error messages and try again." = "Der Backup-Vorgang konnte nicht abgeschlossen werden. Bitte überprüfen Sie die Fehlermeldungen und versuchen Sie es erneut.";
+"Ensure the disk is properly connected and has sufficient space, then restart the assistant." = "Stellen Sie sicher, dass die Festplatte richtig angeschlossen ist und genügend Platz bietet, und starten Sie den Assistenten dann erneut.";

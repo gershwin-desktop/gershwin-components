@@ -19,6 +19,7 @@
 #import "DUProcessRunner.h"
 #import "DUAuthorizationManager.h"
 #import "DULinuxUserMount.h"
+#import "DUWorkspaceNotifier.h"
 
 NSString * const kDUBackendDetailKey = @"DUBackendDetail";
 
@@ -533,7 +534,7 @@ static NSString *UnescapeMountField(NSString *field)
 {
     // Announced before, so the desktop knows the volume is going away on
     // purpose when its mount watcher sees it vanish.
-    [DULinuxUserMount postUnmountNotification:@"NSWorkspaceWillUnmountNotification"
+    [DUWorkspaceNotifier postUnmountNotification:@"NSWorkspaceWillUnmountNotification"
                                    mountPoint:mountPoint];
     DUProcessResult *result = nil;
     if (udevil != nil) {
@@ -548,7 +549,7 @@ static NSString *UnescapeMountField(NSString *field)
                     error:error];
     }
     if ([result exitedWithStatus:0]) {
-        [DULinuxUserMount
+        [DUWorkspaceNotifier
             postUnmountNotification:@"NSWorkspaceDidUnmountNotification"
                          mountPoint:mountPoint];
     }

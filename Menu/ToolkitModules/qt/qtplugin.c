@@ -17,6 +17,12 @@
 #include <string.h>
 #include "qt-metadata.h"
 
+/* Where this file was loaded from.  Not qt_plugin_instance: every Qt plugin
+   exports that name, and a library of the program that exports it too
+   (qterminal's libqtermwidget6) wins the lookup, so the core was looked for
+   next to that library and the program got no menu in the menu bar. */
+static const char gad_stub_anchor;
+
 const void *qt_plugin_query_metadata(void) { return gad_qt5_metadata; }
 
 struct gad_plugin_meta { const void *data; unsigned long size; };
@@ -36,7 +42,7 @@ void *qt_plugin_instance(void)
   void (*start)(void);
   char *slash;
 
-  if (!dladdr((void *)qt_plugin_instance, &where) || strlen(where.dli_fname) >= sizeof path - 32)
+  if (!dladdr((const void *)&gad_stub_anchor, &where) || strlen(where.dli_fname) >= sizeof path - 32)
     return NULL;
   strcpy(path, where.dli_fname);
   slash = strrchr(path, '/');

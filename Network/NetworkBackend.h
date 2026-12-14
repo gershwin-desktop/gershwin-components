@@ -299,6 +299,31 @@ typedef NS_ENUM(NSInteger, WLANSecurityType) {
 - (BOOL)createLocation:(NSString *)locationName;
 - (BOOL)deleteLocation:(NSString *)locationName;
 
+// IPv4 and DNS settings: YES when saveConnection: stores and applies the
+// ipv4Config of the connection createConnectionForInterface: returns,
+// including its DNS servers and search domains (nil for both leaves the
+// stored ones alone, empty arrays leave them to the network)
+- (BOOL)canConfigureIPv4;
+
+// Renews the DHCP lease of an interface
+- (BOOL)renewDHCPLeaseForInterface:(NetworkInterface *)interface;
+
+// NO where the system keeps the WLAN radio on and setWLANEnabled: cannot
+// turn it off, so that no control offers it; YES when not implemented
+- (BOOL)canTurnWLANOff;
+
+// A WLAN network of this computer's own that others join to share its
+// other connection (a hotspot).  canCreateAccessPoint is NO where the
+// system or the hardware cannot, and nothing offers it then; start and stop
+// return once the change is under way and report failures to the delegate
+- (BOOL)canCreateAccessPoint;
+// The WLAN network this computer would leave to run the access point (its
+// only radio serves the one it creates), nil when it leaves none
+- (NSString *)networkLeftByAccessPoint;
+- (NSString *)activeAccessPointSSID;
+- (BOOL)startAccessPointWithSSID:(NSString *)ssid password:(NSString *)password;
+- (BOOL)stopAccessPoint;
+
 @end
 
 #pragma mark - NetworkBackendDelegate

@@ -25,9 +25,9 @@ int main(void)
         PASS_EQUAL([DUPartitionTypeNames schemeDisplayName:@"dos"],
                    @"Master Boot Record", "lsblk calls MBR dos");
         PASS_EQUAL([DUPartitionTypeNames schemeDisplayName:@"mac"],
-                   @"Apple Partition Map", "lsblk calls APM mac");
+                   @"APM Partition Map", "lsblk calls APM mac");
         PASS_EQUAL([DUPartitionTypeNames schemeDisplayName:@"APM"],
-                   @"Apple Partition Map", "gpart calls it APM");
+                   @"APM Partition Map", "gpart calls it APM");
         PASS_EQUAL([DUPartitionTypeNames schemeDisplayName:@"bsd"],
                    @"BSD Disklabel", "bsd");
         PASS_EQUAL([DUPartitionTypeNames schemeDisplayName:nil],

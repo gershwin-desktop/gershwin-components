@@ -7,30 +7,11 @@
 
 #import "GSAssistantFramework.h"
 #import "AppearanceMetrics.h"
+#import "GSAssistantLocalization.h"
 
-// Helper function to get framework bundle for localization
-static NSBundle *getFrameworkBundle() {
-    static NSBundle *frameworkBundle = nil;
-    if (!frameworkBundle) {
-        // Try to find the framework bundle
-        frameworkBundle = [NSBundle bundleWithIdentifier:@"org.gnustep.GSAssistantFramework"];
-        if (!frameworkBundle) {
-            // If not found by identifier, try to find it in the app bundle
-            NSBundle *mainBundle = [NSBundle mainBundle];
-            NSString *frameworkPath = [[[mainBundle bundlePath] stringByAppendingPathComponent:@"Frameworks"] 
-                                      stringByAppendingPathComponent:@"GSAssistantFramework.framework"];
-            frameworkBundle = [NSBundle bundleWithPath:frameworkPath];
-        }
-        if (!frameworkBundle) {
-            // Fallback to main bundle
-            frameworkBundle = [NSBundle mainBundle];
-        }
-    }
-    return frameworkBundle;
+NSBundle *GSAssistantFrameworkBundle(void) {
+    return [NSBundle bundleForClass:[GSAssistantStep class]];
 }
-
-// Macro for framework localized strings
-#define GSLocalizedString(key, comment) NSLocalizedStringFromTableInBundle(key, nil, getFrameworkBundle(), comment)
 
 // Base Assistant Step Implementation
 @implementation GSAssistantStep
@@ -82,7 +63,7 @@ static NSBundle *getFrameworkBundle() {
     self = [super initWithTitle:title description:description view:view];
     if (self) {
         self.stepType = GSAssistantStepTypeIntroduction;
-        self.customContinueTitle = GSLocalizedString(@"Get Started", @"Button title for starting the assistant");
+        self.customContinueTitle = GSAFLocalizedString(@"Get Started", @"Button title for starting the assistant");
         self.canReturn = NO; // Usually can't go back from introduction
         self.canProceed = YES; // Introduction steps can usually continue immediately
     }
@@ -92,10 +73,10 @@ static NSBundle *getFrameworkBundle() {
 - (instancetype)initWithWelcomeMessage:(NSString *)welcomeMessage 
                            featureList:(NSArray<NSString *> *)featureList {
     NSView *introView = [self createIntroductionViewWithMessage:welcomeMessage features:featureList];
-    self = [super initWithTitle:GSLocalizedString(@"Welcome", @"Welcome step title") description:welcomeMessage view:introView];
+    self = [super initWithTitle:GSAFLocalizedString(@"Welcome", @"Welcome step title") description:welcomeMessage view:introView];
     if (self) {
         self.stepType = GSAssistantStepTypeIntroduction;
-        self.customContinueTitle = GSLocalizedString(@"Get Started", @"Button title for starting the assistant");
+        self.customContinueTitle = GSAFLocalizedString(@"Get Started", @"Button title for starting the assistant");
         self.canReturn = NO;
         self.canProceed = YES; // Introduction steps can usually continue immediately
         _welcomeMessage = [welcomeMessage copy];
@@ -121,7 +102,7 @@ static NSBundle *getFrameworkBundle() {
     messageLabel.drawsBackground = NO;
     messageLabel.backgroundColor = [NSColor clearColor];
     messageLabel.font = [NSFont systemFontOfSize:14.0];
-    messageLabel.stringValue = message ?: GSLocalizedString(@"Welcome to the setup assistant.", @"Default welcome message");
+    messageLabel.stringValue = message ?: GSAFLocalizedString(@"Welcome to the setup assistant.", @"Default welcome message");
     [containerView addSubview:messageLabel];
     NSDebugLLog(@"gwcomp", @"[GSIntroductionStep] Added message label: %@", messageLabel);
     
@@ -137,7 +118,7 @@ static NSBundle *getFrameworkBundle() {
         featuresLabel.drawsBackground = NO;
         featuresLabel.backgroundColor = [NSColor clearColor];
         featuresLabel.font = [NSFont boldSystemFontOfSize:12.0];
-        featuresLabel.stringValue = GSLocalizedString(@"This assistant will help you:", @"Features list header");
+        featuresLabel.stringValue = GSAFLocalizedString(@"This assistant will help you:", @"Features list header");
         [containerView addSubview:featuresLabel];
         NSDebugLLog(@"gwcomp", @"[GSIntroductionStep] Added features label");
         
@@ -257,7 +238,7 @@ static NSBundle *getFrameworkBundle() {
     taskLabel.drawsBackground = NO;
     taskLabel.backgroundColor = [NSColor clearColor];
     taskLabel.font = [NSFont systemFontOfSize:14.0];
-    taskLabel.stringValue = _currentTask ?: GSLocalizedString(@"Processing...", @"Default progress task message");
+    taskLabel.stringValue = _currentTask ?: GSAFLocalizedString(@"Processing...", @"Default progress task message");
     taskLabel.alignment = NSCenterTextAlignment;
     containerView.taskLabel = taskLabel;
     [containerView addSubview:taskLabel];
@@ -285,7 +266,7 @@ static NSBundle *getFrameworkBundle() {
     
     // Update UI if the view exists
     if (self.view) {
-        NSDictionary *params = @{@"progress": @(progress), @"task": task ?: @"Processing..."};
+        NSDictionary *params = @{@"progress": @(progress), @"task": task ?: GSAFLocalizedString(@"Processing...", @"Default progress task message")};
         __weak typeof(self) weakSelf = self;
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf = weakSelf;
@@ -300,7 +281,7 @@ static NSBundle *getFrameworkBundle() {
         if (self.assistantWindow != nil) {
             NSDebugLLog(@"gwcomp", @"[GSProgressStep] Auto-completing: progress=%.2f, autoComplete=%d", progress, _autoCompleteOnFinish);
                  // Delay auto-completion slightly to let users see the 100% progress
-        NSString *message = _completionMessage ?: GSLocalizedString(@"Setup completed successfully!", @"Default completion message");
+        NSString *message = _completionMessage ?: GSAFLocalizedString(@"Setup completed successfully!", @"Default completion message");
         [NSTimer scheduledTimerWithTimeInterval:1.5
                                               target:self
                                             selector:@selector(performAutoCompletion:)
@@ -353,7 +334,7 @@ static NSBundle *getFrameworkBundle() {
     self = [super initWithTitle:title description:description view:view];
     if (self) {
         self.stepType = GSAssistantStepTypeCompletion;
-        self.customContinueTitle = GSLocalizedString(@"Finish", @"Button title for finishing the assistant");
+        self.customContinueTitle = GSAFLocalizedString(@"Finish", @"Button title for finishing the assistant");
         self.canReturn = NO; // Can't go back from completion
         self.canProceed = YES; // Completion steps can finish immediately
         _wasSuccessful = YES;
@@ -366,11 +347,11 @@ static NSBundle *getFrameworkBundle() {
 
 - (instancetype)initWithCompletionMessage:(NSString *)message success:(BOOL)success {
     NSView *completionView = [self createCompletionViewWithMessage:message success:success];
-    NSString *title = success ? GSLocalizedString(@"Setup Complete", @"Success completion title") : GSLocalizedString(@"Setup Failed", @"Error completion title");
+    NSString *title = success ? GSAFLocalizedString(@"Setup Complete", @"Success completion title") : GSAFLocalizedString(@"Setup Failed", @"Error completion title");
     self = [super initWithTitle:title description:message view:completionView];
     if (self) {
         self.stepType = GSAssistantStepTypeCompletion;
-        self.customContinueTitle = success ? GSLocalizedString(@"Finish", @"Button title for finishing the assistant") : GSLocalizedString(@"Close", @"Button title for closing after error");
+        self.customContinueTitle = success ? GSAFLocalizedString(@"Finish", @"Button title for finishing the assistant") : GSAFLocalizedString(@"Close", @"Button title for closing after error");
         self.canReturn = NO; // Can't go back from completion
         self.canProceed = YES; // Completion steps can finish immediately
         _completionMessage = [message copy];
@@ -469,7 +450,7 @@ static NSBundle *getFrameworkBundle() {
     statusLabel.drawsBackground = NO;
     statusLabel.backgroundColor = [NSColor clearColor];
     statusLabel.font = [NSFont systemFontOfSize:14.0];
-    statusLabel.stringValue = message ?: (success ? GSLocalizedString(@"Setup completed successfully!", @"Default success message") : GSLocalizedString(@"Setup encountered an error.", @"Default error message"));
+    statusLabel.stringValue = message ?: (success ? GSAFLocalizedString(@"Setup completed successfully!", @"Default success message") : GSAFLocalizedString(@"Setup encountered an error.", @"Default error message"));
     statusLabel.alignment = NSCenterTextAlignment;
     
     // Configure text wrapping through the cell
@@ -501,10 +482,10 @@ static NSBundle *getFrameworkBundle() {
 - (instancetype)initWithContent:(NSString *)content {
     NSDebugLLog(@"gwcomp", @"[GSWelcomeStep] Initializing welcome step with content length: %lu", (unsigned long)content.length);
     
-    NSView *welcomeView = [self createContentViewWithText:content title:@"Welcome"];
+    NSView *welcomeView = [self createContentViewWithText:content title:GSAFLocalizedString(@"Welcome", @"Welcome step title")];
     
-    self = [super initWithTitle:GSLocalizedString(@"Welcome", @"Welcome step title") 
-                    description:GSLocalizedString(@"Welcome to the assistant", @"Welcome step description")
+    self = [super initWithTitle:GSAFLocalizedString(@"Welcome", @"Welcome step title") 
+                    description:GSAFLocalizedString(@"Welcome to the assistant", @"Welcome step description")
                            view:welcomeView];
     if (self) {
         _welcomeContent = [content copy];
@@ -566,10 +547,10 @@ static NSBundle *getFrameworkBundle() {
 - (instancetype)initWithContent:(NSString *)content {
     NSDebugLLog(@"gwcomp", @"[GSReadMeStep] Initializing read me step with content length: %lu", (unsigned long)content.length);
     
-    NSView *readMeView = [self createContentViewWithText:content title:@"Read Me"];
+    NSView *readMeView = [self createContentViewWithText:content title:GSAFLocalizedString(@"Read Me", @"Read Me step title")];
     
-    self = [super initWithTitle:GSLocalizedString(@"Read Me", @"Read Me step title") 
-                    description:GSLocalizedString(@"Important information", @"Read Me step description")
+    self = [super initWithTitle:GSAFLocalizedString(@"Read Me", @"Read Me step title") 
+                    description:GSAFLocalizedString(@"Important information", @"Read Me step description")
                            view:readMeView];
     if (self) {
         _readMeContent = [content copy];
@@ -634,8 +615,8 @@ static NSBundle *getFrameworkBundle() {
     
     NSView *licenseView = [self createLicenseViewWithText:content requiresAcceptance:requiresAcceptance];
     
-    self = [super initWithTitle:GSLocalizedString(@"Software License Agreement", @"License step title") 
-                    description:GSLocalizedString(@"Please read the license agreement", @"License step description")
+    self = [super initWithTitle:GSAFLocalizedString(@"Software License Agreement", @"License step title") 
+                    description:GSAFLocalizedString(@"Please read the license agreement", @"License step description")
                            view:licenseView];
     if (self) {
         _licenseContent = [content copy];
@@ -659,7 +640,7 @@ static NSBundle *getFrameworkBundle() {
     titleLabel.drawsBackground = NO;
     titleLabel.backgroundColor = [NSColor clearColor];
     titleLabel.font = [NSFont boldSystemFontOfSize:18.0];
-    titleLabel.stringValue = GSLocalizedString(@"Software License Agreement", @"License agreement title");
+    titleLabel.stringValue = GSAFLocalizedString(@"Software License Agreement", @"License agreement title");
     [containerView addSubview:titleLabel];
     
     // Determine scroll view frame based on whether acceptance checkbox is needed (24px from sides, spacing for checkbox)
@@ -697,7 +678,7 @@ static NSBundle *getFrameworkBundle() {
     // Add acceptance checkbox if required (24px from sides, 20px from bottom, 24px height)
     if (requiresAcceptance) {
         NSButton *acceptCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(24, 20, 452, 24)];
-        acceptCheckbox.title = GSLocalizedString(@"I agree to the terms of this license agreement", @"License agreement checkbox");
+        acceptCheckbox.title = GSAFLocalizedString(@"I agree to the terms of this license agreement", @"License agreement checkbox");
         [acceptCheckbox setButtonType:NSSwitchButton];
         acceptCheckbox.target = self;
         acceptCheckbox.action = @selector(acceptanceChanged:);
@@ -718,7 +699,7 @@ static NSBundle *getFrameworkBundle() {
 }
 
 - (NSString *)continueButtonTitle {
-    return GSLocalizedString(@"Continue", @"Continue button title");
+    return GSAFLocalizedString(@"Continue", @"Continue button title");
 }
 
 @end

@@ -133,6 +133,9 @@ int main(int argc, char **argv)
   [NSApplication sharedApplication];
 
   ClockExtra *e = [[ClockExtra alloc] init];
+  /* Menu hands every extra its context before the first build. */
+  GSMenuExtraContext *context = [[GSMenuExtraContext alloc] initWithManager:nil identifier:@"clock"];
+  [e setContext:context];
   NSMenu *extrasMenu = [[[NSMenu alloc] initWithTitle:@"Extras"] autorelease];
   NSMenu *menu = nil;
 
@@ -186,8 +189,25 @@ int main(int argc, char **argv)
       NSMenuItem *global = WorldClockItem(menu);
       PASS(global != nil && [global hasSubmenu],
            "the World Clock item is there with a submenu");
+      /* Its rows need two dozen time zones, made only when it opens. */
+      PASS(global != nil && [[global submenu] numberOfItems] == 0,
+           "the submenu has no rows before it opens");
+      [menu update];
+      PASS(global != nil && [global isEnabled],
+           "World Clock stays enabled while its submenu is empty");
+      [[global submenu] update];
       PASS(global != nil && [[global submenu] numberOfItems] > 0,
-           "and the submenu has world clock rows");
+           "opening the submenu fills in the world clock rows");
+
+      NSMenuItem *prefs = [menu itemAtIndex:[menu numberOfItems] - 1];
+      PASS_EQUAL([prefs title], @"Open Date and Time Preferences...",
+                 "the last row opens the Date and Time preferences, worded like every extra's");
+      PASS_EQUAL([prefs representedObject], @"TimeZone",
+                 "the pane System Preferences knows as TimeZone");
+      PASS([prefs target] == context && [prefs action] != NULL,
+           "and the context opens it");
+      PASS([[menu itemAtIndex:[menu numberOfItems] - 2] isSeparatorItem],
+           "set apart by a separator");
     } else {
       PASS(NO, "the open has a menu to show (none came back from -menu)");
     }
@@ -234,8 +254,9 @@ int main(int argc, char **argv)
          "and the World Clock item of the new menu has its submenu");
     PASS(menu != nil && [[WorldClockItem(menu) submenu] supermenu] == menu,
          "which belongs to the new menu");
+    [[WorldClockItem(menu) submenu] update];
     PASS(menu != nil && [[WorldClockItem(menu) submenu] numberOfItems] > 0,
-         "and has world clock rows");
+         "and has world clock rows once it opens");
     [menu release];
 
   END_SET("a build while the previous menu is still attached");

@@ -437,7 +437,15 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
   NSMutableArray<NSString *> *sentences = [NSMutableArray array];
   AGRiskMatch *match;
   for (match in matches)
-    [sentences addObject:[[match category] shortRisk]];
+    {
+      /* The English sentence in RiskCategories.plist is the key, so the
+       * data file stays one file for every language and a sentence with no
+       * translation is still shown, in English. */
+      NSString *sentence = [[match category] shortRisk];
+      [sentences addObject:[[NSBundle mainBundle] localizedStringForKey:sentence
+                                                                  value:sentence
+                                                                  table:nil]];
+    }
   return sentences;
 }
 

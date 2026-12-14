@@ -1,0 +1,231 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/* The German texts of AppGarden, with the same keys and in the same order
+ * as English.lproj/Localizable.strings; the comments there and here say
+ * where each text is shown. */
+
+/* ---------------------------------------------------------------- Models */
+
+/* Freedesktop category names as the sidebar and the detail page show them. */
+"Audio & Video" = "Audio & Video";
+"Developer Tools" = "Entwicklerwerkzeuge";
+"Games" = "Spiele";
+"Internet" = "Internet";
+"Productivity" = "Produktivität";
+"Graphics & Design" = "Grafik & Design";
+"Utilities" = "Dienstprogramme";
+"Science" = "Wissenschaft";
+"System" = "System";
+"Education" = "Bildung";
+"Finance" = "Finanzen";
+"Audio" = "Audio";
+"Music" = "Musik";
+"Video" = "Video";
+"Chat" = "Chat";
+"News" = "Nachrichten";
+"Settings" = "Einstellungen";
+"Engineering" = "Technik";
+"Terminal Emulators" = "Terminal-Emulatoren";
+"Emulators" = "Emulatoren";
+"Video Conferencing" = "Videokonferenzen";
+"Ham Radio" = "Amateurfunk";
+"Electronics" = "Elektronik";
+"Word Processors" = "Textverarbeitung";
+"Astronomy" = "Astronomie";
+"Qt" = "Qt";
+"GTK" = "GTK";
+"GNOME" = "GNOME";
+"Application" = "Programm";
+
+/* License strings. */
+"Unknown license" = "Unbekannte Lizenz";
+"Proprietary" = "Proprietär";
+"GPL-3.0 or later" = "GPL-3.0 oder neuer";
+
+/* Catalog errors shown in an alert when the feed cannot be used. */
+"The catalog is not valid JSON." = "Der Katalog ist kein gültiges JSON.";
+"The catalog is not a JSON object." = "Der Katalog ist kein JSON-Objekt.";
+"The catalog has no \"items\" list." = "Der Katalog enthält keine Liste „items“.";
+"The catalog's \"items\" entry is not a list." = "Der Eintrag „items“ des Katalogs ist keine Liste.";
+
+/* -------------------------------------------------- Services: catalog */
+
+/* Catalog fetch failures, shown in the status banner next to the cached
+ * catalog, or in the error view when there is no cache at all. %@ carries
+ * curl's first stderr line. */
+"Could not download the catalog: %@" = "Der Katalog konnte nicht geladen werden: %@";
+"The catalog download produced no data." = "Beim Laden des Katalogs sind keine Daten angekommen.";
+"The catalog cache could not be read." = "Der zwischengespeicherte Katalog konnte nicht gelesen werden.";
+"Could not save the catalog: %@" = "Der Katalog konnte nicht gesichert werden: %@";
+
+/* Image fetch failures. The caller draws the placeholder icon and keeps
+ * these as a tooltip; %@ carries curl's first stderr line. */
+"Could not download the image: %@" = "Das Bild konnte nicht geladen werden: %@";
+"Could not download the image: no data arrived." = "Das Bild konnte nicht geladen werden: Es sind keine Daten angekommen.";
+"Not an image" = "Kein Bild";
+"No image URL was given." = "Es wurde keine Bildadresse angegeben.";
+"This image failed to load earlier in this session." = "Dieses Bild konnte in dieser Sitzung schon zuvor nicht geladen werden.";
+/* The reason in "Could not download the image: %@" when curl stopped
+ * without saying why. */
+"curl failed" = "curl ist fehlgeschlagen";
+
+/* ------------------------------------------------ Services: downloading */
+
+/* A launch failure, shown in an alert. %@ is the application's display
+ * name. */
+"Could not start %@" = "%@ konnte nicht gestartet werden";
+
+/* Showing the installed file in the file manager (AGInstaller revealApp:),
+ * shown in an alert. %@ is the application's display name, or the file
+ * manager's own reason. */
+"%@ is no longer on disk." = "%@ ist nicht mehr auf der Festplatte vorhanden.";
+"The file manager is not running." = "Die Dateiverwaltung ist nicht geöffnet.";
+"The file manager did not show the file." = "Die Dateiverwaltung hat die Datei nicht angezeigt.";
+"The file manager could not be reached: %@" = "Die Dateiverwaltung ist nicht erreichbar: %@";
+
+/* A refusal by GitHub that was a rate limit. The downloader's own message
+ * now says what went wrong in most cases, so this prefix only fires for the
+ * ones it cannot explain (curl would not start, an empty body, a redirect
+ * loop) - but then a refusal and a network fault read the same, which is
+ * what this makes legible. %@ is the framework's own message, which is
+ * English: this prefix is the only localizable part. */
+"GitHub rate limit reached: %@" = "GitHub-Abfragelimit erreicht: %@";
+
+/* -------------------------------------------------------------- Views */
+
+/* Grid page states (AGAppGridView). %@ is the search query. */
+"Loading catalog..." = "Katalog wird geladen...";
+"No applications match \"%@\"." = "Keine Programme entsprechen „%@“.";
+"You have not downloaded anything yet. Apps you get from AppGarden appear here." = "Sie haben noch nichts geladen. Programme, die Sie mit AppGarden laden, werden hier angezeigt.";
+
+/* Download button titles, one per state (AGInstallButton). */
+"Get" = "Laden";
+"Waiting..." = "Warten...";
+"Show" = "Zeigen";
+"Failed" = "Fehler";
+"Open Page" = "Seite öffnen";
+"Unavailable" = "Keine Datei";
+"Downloading. Click to cancel." = "Wird geladen. Zum Abbrechen klicken.";
+
+/* Alert titles and the failed-state tooltip fallback: a download that did
+ * not finish, and an Open click the file manager did not answer. */
+"Download Failed" = "Laden fehlgeschlagen";
+"The download failed." = "Das Laden ist fehlgeschlagen.";
+"Try Again" = "Erneut versuchen";
+"Cancel" = "Abbrechen";
+"OK" = "OK";
+"Could Not Show the File" = "Die Datei kann nicht angezeigt werden";
+
+/* Screenshot frame fallback when the picture does not arrive (AGScreenshotView). */
+"Screenshot unavailable" = "Bildschirmfoto nicht verfügbar";
+
+/* Risk warning (AGInstallButton), shown by Get when an item's metadata falls
+ * into a risk category. The first %@ is the item's name, the second the
+ * keywords that matched, which can come from the name, description,
+ * categories, authors or links. The risk sentences themselves live in
+ * Resources/RiskCategories.plist and are translated below. */
+"Do you want to download \"%@\"?" = "Möchten Sie „%@“ laden?";
+"Download at Your Own Risk" = "Auf eigenes Risiko laden";
+
+/* The risk sentences of Resources/RiskCategories.plist (ShortRisk). The
+ * English sentence there is the key, so a change to the plist needs the
+ * same change here and in every translation, or that sentence is shown in
+ * English. */
+"AI agents can read your files, run commands and use your accounts on your behalf, and a careless one can cause real damage." = "KI-Agenten können Ihre Dateien lesen, Befehle ausführen und Ihre Konten in Ihrem Namen verwenden. Ein unvorsichtiger Agent kann echten Schaden anrichten.";
+"Crypto wallets are a common target for fraud. A fake one can empty your account, and transfers can't be undone." = "Krypto-Wallets sind ein häufiges Ziel für Betrug. Eine gefälschte Wallet kann Ihr Konto leeren, und Überweisungen lassen sich nicht rückgängig machen.";
+"Remote access software can let someone else see and control this computer, so a fake one gives a stranger a way in." = "Software für den Fernzugriff kann anderen erlauben, diesen Computer zu sehen und zu steuern. Eine Fälschung verschafft Fremden Zugang.";
+"Apps that handle passwords, keys or tokens can pass them on. A fake one can take over your accounts." = "Programme, die Kennwörter, Schlüssel oder Tokens verwalten, können diese weitergeben. Eine Fälschung kann Ihre Konten übernehmen.";
+"Recording apps can capture your screen, camera or microphone, and a fake one can do it without you noticing." = "Aufnahmeprogramme können Ihren Bildschirm, Ihre Kamera oder Ihr Mikrofon aufzeichnen, und eine Fälschung kann dies tun, ohne dass Sie es bemerken.";
+"Some cleaning and security tools invent problems to sell you a fix, or leave something harmful behind." = "Manche Reinigungs- und Sicherheitsprogramme erfinden Probleme, um Ihnen eine Lösung zu verkaufen, oder hinterlassen etwas Schädliches.";
+"Cracked or repacked software can contain hidden changes, and there is no way to see what was altered." = "Geknackte oder neu verpackte Software kann versteckte Änderungen enthalten, und es lässt sich nicht feststellen, was verändert wurde.";
+"Apps that change the system need rights that reach the whole computer, so a malicious one can do serious harm." = "Programme, die das System verändern, benötigen Rechte für den gesamten Computer. Ein bösartiges Programm kann daher großen Schaden anrichten.";
+"Bots and scrapers can send messages or collect other people's data in your name, which can get you banned or worse." = "Bots und Scraper können in Ihrem Namen Nachrichten versenden oder Daten anderer Personen sammeln. Das kann zu einer Sperre oder Schlimmerem führen.";
+"A VPN or proxy sends your internet traffic through someone else's server, which might be able to read it." = "Ein VPN oder Proxy leitet Ihren Internetverkehr über den Server eines anderen, der ihn möglicherweise mitlesen kann.";
+
+/* GitHub stars (AGGitHubInfo, AGDetailViewController). */
+"%@ stars on GitHub" = "%@ Sterne auf GitHub";
+"1 star on GitHub" = "1 Stern auf GitHub";
+"Checking..." = "Prüfen...";
+"License as reported by GitHub" = "Lizenz laut GitHub";
+"GitHub rate limit reached." = "GitHub-Abfragelimit erreicht.";
+"GitHub answered: %@" = "Antwort von GitHub: %@";
+"GitHub gave no answer about this repository." = "GitHub hat keine Auskunft zu diesem Repository gegeben.";
+"Could not reach GitHub: %@" = "GitHub ist nicht erreichbar: %@";
+"The repository page has no description." = "Die Repository-Seite enthält keine Beschreibung.";
+"Could not read the repository page: %@" = "Die Repository-Seite konnte nicht gelesen werden: %@";
+"The repository page has no star count." = "Die Repository-Seite enthält keine Anzahl der Sterne.";
+"This is not a GitHub repository name." = "Dies ist kein Name eines GitHub-Repositorys.";
+
+/* --------------------------------------------------------- Controllers */
+
+/* Toolbar and banner (AGMainWindowController, AGToolbar,
+ * AGStatusBannerController). "Back" is the tooltip, the toolbar item's
+ * label and the identity of the toolbar's arrow, which
+ * draws no text. The banner's first %@ is the fetch date, the second the
+ * download error. */
+"Back" = "Zurück";
+"Search" = "Suchen";
+"Retry" = "Neu laden";
+"Showing the catalog from %@. Could not reach appimage.github.io: %@" = "Der Katalog vom %@ wird angezeigt. appimage.github.io ist nicht erreichbar: %@";
+
+/* Sidebar section rows and headers (AGSidebarController), the same two
+ * names reused by the View menu (AGAppDelegate). */
+"Library" = "Bibliothek";
+"Categories" = "Kategorien";
+"Discover" = "Entdecken";
+"Downloaded" = "Geladen";
+
+/* Detail page (AGDetailViewController). %@ is the application's name. */
+"View on appimage.github.io" = "Auf appimage.github.io ansehen";
+"View on GitHub" = "Auf GitHub ansehen";
+"Description" = "Beschreibung";
+"The publisher did not provide a description." = "Der Anbieter hat keine Beschreibung angegeben.";
+"Information" = "Informationen";
+"Developer" = "Entwickler";
+"Category" = "Kategorie";
+"License" = "Lizenz";
+"Source" = "Quelle";
+"Download page" = "Download-Seite";
+"Self-contained" = "Eigenständig";
+"Requires glibc" = "Benötigt glibc";
+"Yes" = "Ja";
+"No" = "Nein";
+"Remove" = "Entfernen";
+"Remove %@?" = "„%@“ entfernen?";
+"The application file is moved to the Trash, so you can put it back if you change your mind." = "Die Programmdatei wird in den Papierkorb gelegt. So können Sie sie zurücklegen, falls Sie es sich anders überlegen.";
+"Could Not Remove the Application" = "Das Programm konnte nicht entfernt werden";
+
+/* Menu (AGAppDelegate). The first key is the application menu's own title,
+ * which carries the application name. */
+"AppGarden" = "AppGarden";
+"About AppGarden" = "Über AppGarden";
+"Hide AppGarden" = "AppGarden ausblenden";
+"Hide Others" = "Andere ausblenden";
+"Show All" = "Alle einblenden";
+"Quit AppGarden" = "AppGarden beenden";
+"File" = "Ablage";
+"Close Window" = "Fenster schließen";
+"Edit" = "Bearbeiten";
+"Cut" = "Ausschneiden";
+"Copy" = "Kopieren";
+"Paste" = "Einsetzen";
+"Select All" = "Alles auswählen";
+"Find" = "Suchen";
+"View" = "Darstellung";
+"Reload Catalog" = "Katalog neu laden";
+"Hide Toolbar" = "Symbolleiste ausblenden";
+"Go" = "Gehe zu";
+"Window" = "Fenster";
+"Minimize" = "Minimieren";
+"Zoom" = "Zoomen";
+"Help" = "Hilfe";
+"AppGarden Help" = "AppGarden-Hilfe";
+
+/* The About panel (AGAppDelegate). The panel reads the rest from
+ * Info-gnustep.plist. */
+"Discover and download applications" = "Programme entdecken und laden";
+"Released under the BSD 2-Clause License" = "Veröffentlicht unter der BSD-2-Clause-Lizenz";

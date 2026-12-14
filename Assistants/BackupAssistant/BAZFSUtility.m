@@ -2823,7 +2823,7 @@
     // Check if ZFS is available
     if (![self isZFSAvailable]) {
         if (errorMessage) {
-            *errorMessage = @"ZFS is not available on this system";
+            *errorMessage = NSLocalizedString(@"ZFS is not available on this system", @"");
         }
         return NO;
     }
@@ -2849,7 +2849,7 @@
             
             if (!zfsLoaded) {
                 if (errorMessage) {
-                    *errorMessage = @"ZFS kernel module is not loaded";
+                    *errorMessage = NSLocalizedString(@"ZFS kernel module is not loaded", @"");
                 }
                 return NO;
             }
@@ -2863,7 +2863,7 @@
     
     
     if (errorMessage) {
-        *errorMessage = @"Failed to validate ZFS system state";
+        *errorMessage = NSLocalizedString(@"Failed to validate ZFS system state", @"");
     }
     return NO;
 }
@@ -2874,7 +2874,7 @@
     
     if (![self poolExists:poolName]) {
         if (errorMessage) {
-            *errorMessage = [NSString stringWithFormat:@"Pool '%@' does not exist", poolName];
+            *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Pool '%@' does not exist", @""), poolName];
         }
         return NO;
     }
@@ -2889,14 +2889,14 @@
             return YES;
         } else {
             if (errorMessage) {
-                *errorMessage = [NSString stringWithFormat:@"Pool '%@' health issues: %@", poolName, output];
+                *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Pool '%@' health issues: %@", @""), poolName, output];
             }
             return NO;
         }
     }
     
     if (errorMessage) {
-        *errorMessage = [NSString stringWithFormat:@"Failed to check health of pool '%@'", poolName];
+        *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Failed to check health of pool '%@'", @""), poolName];
     }
     return NO;
 }
@@ -2908,7 +2908,7 @@
     BOOL exists = [self datasetExists:datasetName];
     
     if (!exists && errorMessage) {
-        *errorMessage = [NSString stringWithFormat:@"Dataset '%@' does not exist", datasetName];
+        *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Dataset '%@' does not exist", @""), datasetName];
     }
     
     return exists;

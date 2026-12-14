@@ -79,6 +79,23 @@ static void cacheShortcut(NSString *service, NSNumber *itemId,
                          objectPath:(NSString *)objectPath 
                      dbusConnection:(GNUDBusConnection *)dbusConnection
 {
+    /* Each item with a shortcut grabs its key; one wait for the X server
+       for the whole menu instead of one per key. */
+    X11ShortcutManager *shortcuts = [X11ShortcutManager sharedManager];
+    [shortcuts beginGrabBatch];
+    @try {
+        return [self parseMenuStructureFromDBusResult:result serviceName:serviceName
+                                           objectPath:objectPath dbusConnection:dbusConnection];
+    } @finally {
+        [shortcuts endGrabBatch];
+    }
+}
+
++ (NSMenu *)parseMenuStructureFromDBusResult:(id)result
+                                 serviceName:(NSString *)serviceName
+                                  objectPath:(NSString *)objectPath
+                              dbusConnection:(GNUDBusConnection *)dbusConnection
+{
     MENU_PROFILE_BEGIN(parseMenu);
     
     NSDebugLog(@"DBusMenuParser: ===== PARSING MENU STRUCTURE (with actions) =====");

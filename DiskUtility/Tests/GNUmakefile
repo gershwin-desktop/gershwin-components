@@ -32,6 +32,7 @@ DUWave1TestSupport_OBJC_FILES = \
     ../Sources/Backend/DUFATFormat.m \
     ../Sources/Backend/Linux/DULinuxDeviceDiscovery.m \
     ../Sources/Backend/Linux/DULinuxUserMount.m \
+    ../Sources/Services/DUWorkspaceNotifier.m \
     ../Sources/Backend/Libraries/DUBlkidLibrary.m \
     ../Sources/Backend/Libraries/DUMountLibrary.m \
     ../Sources/Backend/Libraries/DUExt2Library.m \

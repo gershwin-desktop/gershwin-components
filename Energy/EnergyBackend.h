@@ -15,8 +15,9 @@
  * are autoreleased from the caller's point of view. */
 @interface EnergyBackend : NSObject
 
-/* Keys "source" (AC, Battery or Unknown), "percent" (-1 if unknown) and
- * "status". */
+/* Keys "source" (AC, Battery or Unknown; UPS where powerd reports one),
+ * "percent" (-1 if unknown) and "status"; where powerd runs also
+ * "minutesRemaining" (-1 without an estimate). */
 + (NSDictionary *)readBatteryInfo;
 
 /* The level the battery is charged up to, as a percentage.
@@ -66,15 +67,21 @@
 + (int)readBrightnessPercent;
 + (BOOL)setBrightnessPercent:(int)pct;
 
+/* xset, which is in /usr/bin on Linux but /usr/local/bin (ports and
+ * packages) on the BSDs; nil where X11's tools are not installed. */
++ (NSString *)xsetPath;
+
 /* The blanking delays the pane offers, in seconds, in menu order; 0 means
  * never.  The pane stores the index into this list. */
 + (NSArray<NSNumber *> *)screenBlankChoices;
 + (NSString *)titleForScreenBlankSeconds:(int)seconds;
 /* The choice a running X server's DPMS standby delay falls into. */
 + (NSUInteger)screenBlankChoiceIndexForSeconds:(int)seconds;
-/* DPMS standby delay of the running X server, 0 when DPMS is off. */
+/* DPMS standby delay of the running X server, 0 when DPMS is off; where
+ * powerd runs, its displaysleep timer instead (see EnergyPMSet). */
 + (int)currentScreenBlankSeconds;
-/* Returns whether the X server reports the new delay afterwards. */
+/* Returns whether the X server (or powerd) reports the new delay
+ * afterwards. */
 + (BOOL)setScreenBlankSeconds:(int)seconds;
 
 + (BOOL)readHddSleep;

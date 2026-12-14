@@ -23,6 +23,7 @@
 #import "ActionSearch.h"
 #import "SystemActions.h"
 #import "ForceQuitPanel.h"
+#import "AboutComputerPanel.h"
 #import "MenuProfiler.h"
 #import "MenuRunLoopModes.h"
 #import <X11/Xlib.h>
@@ -66,47 +67,8 @@
 #define STARTUP_RETRY_INTERVAL  0.5
 #define STARTUP_RETRY_MAX       15       /* 15 × 0.5 = 7.5 seconds budget */
 
-/* ── X11 error handling ──────────────────────────────────────────── */
-
-static BOOL x11_error_occurred = NO;
-static int x11_error_code = 0;
-static AppMenuWidget *currentWidget = nil;
-static NSMutableSet *invalidWindows = nil;
-
 NSString * const AppMenuWidgetDidRebuildMenuNotification = @"AppMenuWidgetDidRebuildMenuNotification";
 NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChooseItemNotification";
-
-static int handleX11Error(Display *display, XErrorEvent *event)
-{
-    (void)display;
-    if (!invalidWindows) {
-        invalidWindows = [[NSMutableSet alloc] init];
-    }
-
-    x11_error_occurred = YES;
-    x11_error_code = event->error_code;
-
-    if (event->error_code == BadWindow || event->error_code == BadDrawable) {
-        if (event->resourceid != 0) {
-            [invalidWindows addObject:[NSNumber numberWithUnsignedLong:event->resourceid]];
-        }
-        if (currentWidget && event->resourceid != 0) {
-            [currentWidget handleWindowDisappeared:event->resourceid];
-        }
-    }
-    return 0;
-}
-
-#define SAFE_X11_CALL(display, call, cleanup_code) do { \
-    x11_error_occurred = NO; \
-    x11_error_code = 0; \
-    int (*oldHandler)(Display *, XErrorEvent *) = XSetErrorHandler(handleX11Error); \
-    XSync(display, False); \
-    call; \
-    XSync(display, False); \
-    XSetErrorHandler(oldHandler); \
-    if (x11_error_occurred) { cleanup_code; } \
-} while(0)
 
 /* ── AppMenuView (transparent NSMenuView subclass) ───────────────── */
 
@@ -232,11 +194,6 @@ static int handleX11Error(Display *display, XErrorEvent *event)
 
 #pragma mark - Lifecycle
 
-+ (void)setCurrentWidget:(AppMenuWidget *)widget
-{
-    currentWidget = widget;
-}
-
 - (id)initWithFrame:(NSRect)frameRect
 {
     self = [super initWithFrame:frameRect];
@@ -251,7 +208,6 @@ static int handleX11Error(Display *display, XErrorEvent *event)
         self.cachedAppBundleTreeTime = 0;
         self.windowsWithoutMenus = [NSMutableDictionary dictionary];
 
-        [AppMenuWidget setCurrentWidget:self];
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(shortcutDidChooseItem:)
                                                      name:MenuShortcutDidChooseItemNotification
@@ -375,7 +331,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 - (void)dealloc
 {
-    if (currentWidget == self) currentWidget = nil;
     [self.coalesceTimer invalidate];
     [self.menuRetryTimer invalidate];
 }
@@ -497,7 +452,8 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         return;
     }
 
-    NSLog(@"AppMenuWidget: Newly registered window 0x%lx is active - forcing menu load", windowId);    WindowSwitchContext *ctx = [WindowSwitchContext contextForWindow:windowId
+    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Newly registered window 0x%lx is active - forcing menu load", windowId);
+    WindowSwitchContext *ctx = [WindowSwitchContext contextForWindow:windowId
                                                     protocolManager:self.protocolManager];
     if (ctx) {
         ctx.hasRegisteredMenu = YES; /* we just received registration */
@@ -1210,6 +1166,13 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     [sysMenu addItem:searchItem];
     [sysMenu addItem:[NSMenuItem separatorItem]];
 
+    NSMenuItem *aboutItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"About This Computer", nil)
+                                                       action:@selector(showPanel:)
+                                                keyEquivalent:@""];
+    [aboutItem setTarget:[AboutComputerPanelController sharedController]];
+    [sysMenu addItem:aboutItem];
+    [sysMenu addItem:[NSMenuItem separatorItem]];
+
     NSMenu *prefsSubmenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"System Preferences", nil)];
     self.systemPrefsSubmenu = prefsSubmenu;
     self.systemPrefsSubmenuPopulated = NO;
@@ -1235,6 +1198,15 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
     /* Power actions: shut down, restart and log out, ported from the
      * Workspace main menu into the Command menu. */
+    if ([SystemActions canSleep]) {
+        /* No confirmation: sleeping loses nothing. */
+        NSMenuItem *sleepItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Sleep", nil)
+                                                           action:@selector(sleepSystem:)
+                                                    keyEquivalent:@""];
+        [sleepItem setTarget:self];
+        [sysMenu addItem:sleepItem];
+    }
+
     NSMenuItem *restartItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Restart...", nil)
                                                          action:@selector(restart:)
                                                   keyEquivalent:@""];
@@ -1646,58 +1618,13 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     unsigned char *prop = NULL;
 
     Atom atom = XInternAtom(display, "_NET_ACTIVE_WINDOW", False);
-    SAFE_X11_CALL(display, {
-        if (XGetWindowProperty(display, root, atom, 0, 1, False, AnyPropertyType,
-                               &actualType, &actualFormat, &nitems, &bytesAfter, &prop) == Success && prop) {
-            activeWindow = *(Window *)prop;
-            XFree(prop);
-        }
-    }, {
-        if (prop) { XFree(prop); prop = NULL; }
-    });
+    if (XGetWindowProperty(display, root, atom, 0, 1, False, AnyPropertyType,
+                           &actualType, &actualFormat, &nitems, &bytesAfter, &prop) == Success && prop) {
+        activeWindow = *(Window *)prop;
+        XFree(prop);
+    }
 
     return activeWindow;
-}
-
-+ (BOOL)isWindowStillValid:(Window)windowId
-{
-    if (windowId == 0) return NO;
-    Display *display = [MenuUtils sharedDisplay];
-    if (!display) return NO;
-
-    BOOL isValid = NO;
-    SAFE_X11_CALL(display, {
-        XWindowAttributes attrs;
-        if (XGetWindowAttributes(display, windowId, &attrs)) {
-            if (attrs.map_state == IsViewable) isValid = YES;
-        }
-    }, {
-        isValid = NO;
-    });
-    return isValid;
-}
-
-+ (BOOL)safelyCheckWindow:(Window)windowId withDisplay:(Display *)display
-{
-    if (windowId == 0 || !display) return NO;
-    BOOL isValid = NO;
-    SAFE_X11_CALL(display, {
-        XWindowAttributes attrs;
-        if (XGetWindowAttributes(display, windowId, &attrs) != BadWindow) isValid = YES;
-    }, {
-        isValid = NO;
-    });
-    return isValid;
-}
-
-- (void)handleWindowDisappeared:(Window)windowId
-{
-    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Window %lu disappeared", windowId);
-    if (self.currentWindowId == windowId) {
-        /* Preserve the visible menu; focus/reconcile will select the replacement. */
-        self.lastSwitchTime = [NSDate timeIntervalSinceReferenceDate];
-        self.needsRedraw = YES;
-    }
 }
 
 #pragma mark - NSMenuDelegate (system menu population)
@@ -1950,7 +1877,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 - (NSDictionary *)scanApplicationBundleTree
 {
-    NSLog(@"AppMenuWidget: scanApplicationBundleTree starting");
+    NSDebugLLog(@"gwcomp", @"AppMenuWidget: scanApplicationBundleTree starting");
     NSArray *roots = @[[NSHomeDirectory() stringByAppendingPathComponent:@"Applications"],
                        @"/Local/Applications", @"/Local/Application",
                        @"/Network/Applications", @"/Network/Application",
@@ -1973,12 +1900,12 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         BOOL isDir = NO;
         if (![fm fileExistsAtPath:root isDirectory:&isDir] || !isDir) continue;
         NSInteger rootPri = priorityForRoot(root);
-        NSLog(@"AppMenuWidget: Scanning root %@ (priority %ld)", root, (long)rootPri);
+        NSDebugLLog(@"gwcomp", @"AppMenuWidget: Scanning root %@ (priority %ld)", root, (long)rootPri);
         [self scanDirectory:root relativeTo:root priority:rootPri
                        into:appsByKey fileManager:fm depth:0];
     }
 
-    NSLog(@"AppMenuWidget: Found %ld applications total", (long)[appsByKey count]);
+    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Found %ld applications total", (long)[appsByKey count]);
 
     /* Build a tree from the flat deduplicated entries.
        Tree structure: NSDictionary where:
@@ -2871,6 +2798,15 @@ static NSDate *FolderDate(NSString *path)
     }
 }
 
+- (void)sleepSystem:(NSMenuItem *)sender
+{
+    NSMenu *parentMenu = [sender menu];
+    if (parentMenu && [parentMenu respondsToSelector:@selector(cancelTracking)]) {
+        [parentMenu performSelector:@selector(cancelTracking)];
+    }
+    [SystemActions executeSleep];
+}
+
 - (void)restart:(NSMenuItem *)sender
 {
     [self confirmSystemAction:sender
@@ -3036,8 +2972,14 @@ static NSDate *FolderDate(NSString *path)
      * global X11 grabs of the app's menu shortcuts; hand the menu back to the
      * protocol manager so the owning importer re-grabs them.  Without this the
      * menu shows shortcuts that do nothing (e.g. Chrome's Alt+T). */
-    [[MenuProtocolManager sharedManager] reregisterShortcutsForMenu:menu
-                                                           windowId:windowId];
+    X11ShortcutManager *shortcuts = [X11ShortcutManager sharedManager];
+    [shortcuts beginGrabBatch];
+    @try {
+        [[MenuProtocolManager sharedManager] reregisterShortcutsForMenu:menu
+                                                               windowId:windowId];
+    } @finally {
+        [shortcuts endGrabBatch];
+    }
 }
 
 @end

@@ -9,6 +9,8 @@
 #import "LWAutoLogin.h"
 #import "LWLoginDaemons.h"
 #import "LWCJKFont.h"
+#import "LWCJKFontInstaller.h"
+#import "LWConsoleSession.h"
 #import <pwd.h>
 #import <unistd.h>
 #import <sys/wait.h>
@@ -277,6 +279,53 @@ static void runConsoleUserTool(const char *verb, const char *user)
         NSLog(@"[LoginWindow] consoleuser %s: waitpid failed: %s", verb, strerror(errno));
     } else if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
         NSLog(@"[LoginWindow] consoleuser %s failed (wait status %d)", verb, status);
+    }
+}
+
+/* NextBSD's SettingsHelper makes the root-only settings changes (the sound
+   output, the time zone, ...) only for the console session, which it learns
+   from this record (LWConsoleSession.h); without it every change from the
+   user's settings is refused. A failure is logged: the login goes on. */
+/* the user's launchd the record lists, -1 before the first record */
+static pid_t recordedUserLaunchd = -1;
+
+static void recordConsoleSession(const char *user, uid_t uid, pid_t leader)
+{
+    if (!LWIsNextBSD()) {
+        return;
+    }
+    /* the desktop's apps are started by the user's launchd, outside the
+       leader's session, so it is listed as a member once it runs */
+    pid_t launchd = LWConsoleSessionUserLaunchd(uid);
+    if (LWConsoleSessionWrite(LWConsoleSessionDirectory, user, uid, leader,
+                              &launchd, launchd > 0 ? 1 : 0) != 0) {
+        NSLog(@"[LoginWindow] console session record for %s: %s", user, strerror(errno));
+        return;
+    }
+    recordedUserLaunchd = launchd;
+}
+
+/* The user's launchd starts after the login, and launchd starts another
+   when one exits, so the record follows it while the session runs. */
+static void updateConsoleSession(uid_t uid, pid_t leader)
+{
+    if (!LWIsNextBSD() || LWConsoleSessionUserLaunchd(uid) == recordedUserLaunchd) {
+        return;
+    }
+    struct passwd *pwd = getpwuid(uid);
+    if (pwd != NULL) {
+        recordConsoleSession(pwd->pw_name, uid, leader);
+    }
+}
+
+static void clearConsoleSession(uid_t uid)
+{
+    recordedUserLaunchd = -1;
+    if (!LWIsNextBSD()) {
+        return;
+    }
+    if (LWConsoleSessionRemove(LWConsoleSessionDirectory, uid) != 0) {
+        NSLog(@"[LoginWindow] removing the console session record: %s", strerror(errno));
     }
 }
 
@@ -989,6 +1038,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         NSDebugLLog(@"gwcomp", @"[DEBUG] Cleaning up active session for UID: %d", sessionUid);
         [self killAllSessionProcesses:sessionUid];
         runConsoleUserTool("clear", NULL);
+        clearConsoleSession(sessionUid);
         
         // Close PAM session if still open
         if (pamAuth) {
@@ -1801,6 +1851,9 @@ static NSDictionary *parseStringsFile(NSString *path)
         NSDebugLLog(@"gwcomp", @"[DEBUG] Applying language: %@",
               childLang ?: @"(none)");
         [_keyboardManager applyLanguage];
+        // A CJK font installed at an earlier login becomes the desktop's
+        // font before anything of the session starts.
+        LWRunCJKFontDefaultsHelper(childLang, NULL);
         
         // Change to user's home directory
         if (chdir(pwd->pw_dir) != 0) {
@@ -1865,6 +1918,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         sessionGid = pwd->pw_gid;
         sessionStartTime = [[NSDate date] retain];
         runConsoleUserTool("set", user_cstr);
+        recordConsoleSession(user_cstr, pwd->pw_uid, pid);
         
         // Hide the login window and release UI to free memory
         [self releaseLoginUI];
@@ -2273,6 +2327,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         [kbMgr applyToXServer];
         NSDebugLLog(@"gwcomp", @"[DEBUG] Applying language for auto-login");
         [kbMgr applyLanguage];
+        LWRunCJKFontDefaultsHelper(kbMgr.language, NULL);
         [kbMgr release];
         
         // Change to user's home directory
@@ -2338,6 +2393,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         sessionGid = pwd->pw_gid;
         sessionStartTime = [[NSDate date] retain];
         runConsoleUserTool("set", user_cstr);
+        recordConsoleSession(user_cstr, pwd->pw_uid, pid);
         
         // Hide the login window (it's already visible from startup)
         [loginWindow orderOut:nil];
@@ -2419,6 +2475,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         NSDebugLLog(@"gwcomp", @"[DEBUG] Cleaning up remaining session processes for UID: %d", sessionUid);
         [self killAllSessionProcesses:sessionUid];
         runConsoleUserTool("clear", NULL);
+        clearConsoleSession(sessionUid);
         
         // Close PAM session
         if (pamAuth) {
@@ -2441,6 +2498,7 @@ static NSDictionary *parseStringsFile(NSString *path)
         
     } else if (result == 0) {
         // Session is still running - check again later
+        updateConsoleSession(sessionUid, sessionPid);
         [self performSelector:@selector(monitorSession) withObject:nil afterDelay:1.0];
     } else if (result == -1) {
         // Error occurred
@@ -2448,6 +2506,7 @@ static NSDictionary *parseStringsFile(NSString *path)
             // No child process - session already reaped
             NSDebugLLog(@"gwcomp", @"[DEBUG] Session PID %d already reaped", sessionPid);
             runConsoleUserTool("clear", NULL);
+            clearConsoleSession(sessionUid);
             sessionPid = 0;
             sessionUid = 0;
             sessionGid = 0;
@@ -2707,7 +2766,10 @@ static bool isDetachedDaemon(const char *comm)
 
     const char *exe = [[[NSBundle mainBundle] executablePath] fileSystemRepresentation];
     const char *loc = [locale UTF8String];
-    char *const argv[] = { (char *)exe, "--install-cjk-font", (char *)loc, NULL };
+    // The session's user, whose font defaults name the font once it is in.
+    struct passwd *pwd = getpwuid(sessionUid);
+    const char *user = pwd ? pwd->pw_name : NULL;
+    char *const argv[] = { (char *)exe, "--install-cjk-font", (char *)loc, (char *)user, NULL };
     long maxfd = sysconf(_SC_OPEN_MAX);
 
     pid_t pid = fork();

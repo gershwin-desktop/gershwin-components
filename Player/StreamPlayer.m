@@ -26,6 +26,85 @@ static const double kWallClockLead = 0.05;
 // it would freeze playback.
 static const double kMaxFrameWait = 2.0;
 
+// Decoded frames waiting for their turn (StreamPlayerNextOutput).  Sound
+// covers a whole Matroska block and the pictures decoded alongside it;
+// each held picture is a surface of the graphics card's.
+enum { kSoundQueueCapacity = 64, kPictureQueueCapacity = 8 };
+
+typedef struct {
+    AVFrame *frames[kSoundQueueCapacity];
+    double times[kSoundQueueCapacity];
+    double ends[kSoundQueueCapacity];
+    int capacity;
+    int head;
+    int count;
+} FrameQueue;
+
+static FrameQueue *frameQueueCreate(int capacity)
+{
+    FrameQueue *queue = calloc(1, sizeof(FrameQueue));
+    if (queue) {
+        queue->capacity = capacity;
+    }
+    return queue;
+}
+
+static BOOL frameQueueIsFull(FrameQueue *queue)
+{
+    return queue->count >= queue->capacity;
+}
+
+// Holds a reference to the frame's data; the decoder's frame is reused
+static BOOL frameQueuePush(FrameQueue *queue, AVFrame *frame, double time, double end)
+{
+    if (frameQueueIsFull(queue)) {
+        return NO;
+    }
+    AVFrame *held = av_frame_clone(frame);
+    if (!held) {
+        return NO;
+    }
+    int slot = (queue->head + queue->count) % queue->capacity;
+    queue->frames[slot] = held;
+    queue->times[slot] = time;
+    queue->ends[slot] = end;
+    queue->count++;
+    return YES;
+}
+
+// The caller frees the frame
+static AVFrame *frameQueuePop(FrameQueue *queue, double *time, double *end)
+{
+    if (queue->count == 0) {
+        return NULL;
+    }
+    AVFrame *frame = queue->frames[queue->head];
+    *time = queue->times[queue->head];
+    *end = queue->ends[queue->head];
+    queue->frames[queue->head] = NULL;
+    queue->head = (queue->head + 1) % queue->capacity;
+    queue->count--;
+    return frame;
+}
+
+static void frameQueueClear(FrameQueue *queue)
+{
+    double time, end;
+    AVFrame *frame;
+    while ((frame = frameQueuePop(queue, &time, &end)) != NULL) {
+        av_frame_free(&frame);
+    }
+    queue->head = 0;
+}
+
+static void frameQueueFree(FrameQueue *queue)
+{
+    if (queue) {
+        frameQueueClear(queue);
+        free(queue);
+    }
+}
+
 static double monotonicSeconds(void)
 {
     struct timespec ts;
@@ -84,6 +163,43 @@ int StreamPlayerPickPixelFormat(const int *formats, BOOL hardware)
         }
     }
     return AV_PIX_FMT_NONE;
+}
+
+// Sound held back until the next picture is known: a Matroska block holds
+// a quarter second of sound, and written in one go it would make every
+// picture inside it late, which then all arrive at once and are dropped
+StreamPlayerOutput StreamPlayerNextOutput(StreamPlayerOutputState state)
+{
+    if (state.hasPicture
+        && (state.pictureTime <= state.clock
+            || state.pictureFull
+            || (state.hasSound && state.pictureTime <= state.soundTime)
+            || (!state.hasSound && !state.soundToCome))) {
+        return StreamPlayerOutputPicture;
+    }
+    if (state.hasSound
+        && (state.hasPicture || state.soundFull || !state.pictureToCome)) {
+        return StreamPlayerOutputSound;
+    }
+    return StreamPlayerOutputNothing;
+}
+
+// FFmpeg names these wrappers inconsistently (mpeg2_v4l2m2m decodes
+// mpeg2video), so they are found by codec, not by a name made up here
+const char *StreamPlayerMemToMemDecoderName(int codecID)
+{
+    void *iter = NULL;
+    const AVCodec *codec;
+    if (codecID == AV_CODEC_ID_NONE) {
+        return NULL;
+    }
+    while ((codec = av_codec_iterate(&iter)) != NULL) {
+        if (av_codec_is_decoder(codec) && (int)codec->id == codecID
+            && codec->wrapper_name && strcmp(codec->wrapper_name, "v4l2m2m") == 0) {
+            return codec->name;
+        }
+    }
+    return NULL;
 }
 
 // FFmpeg asks again without VA-API when the card cannot decode the stream
@@ -186,6 +302,12 @@ static int interruptCallback(void *opaque)
         _seekTarget = -1.0;
         _audioStreamIndex = -1;
         _videoStreamIndex = -1;
+        _soundQueue = frameQueueCreate(kSoundQueueCapacity);
+        _pictureQueue = frameQueueCreate(kPictureQueueCapacity);
+        if (!_soundQueue || !_pictureQueue) {
+            [self release];
+            return nil;
+        }
     }
     return self;
 }
@@ -199,6 +321,8 @@ static int interruptCallback(void *opaque)
     [_seekLock release];
     [_audioProcessor release];
     [_processorLock release];
+    frameQueueFree(_soundQueue);
+    frameQueueFree(_pictureQueue);
     [super dealloc];
 }
 
@@ -315,7 +439,7 @@ static int interruptCallback(void *opaque)
 - (BOOL)openURL:(NSString *)urlString error:(NSError **)error
 {
     if (urlString == nil || [urlString length] == 0) {
-        if (error) *error = streamError(-1, @"URL is nil or empty");
+        if (error) *error = streamError(-1, NSLocalizedString(@"URL is nil or empty", @""));
         return NO;
     }
 
@@ -367,7 +491,7 @@ static int interruptCallback(void *opaque)
         if (!opened) {
             _connecting = NO;
             [self postToMain:@selector(mainDidFail:)
-                      object:error ?: streamError(-1, @"Cannot open the stream")
+                      object:error ?: streamError(-1, NSLocalizedString(@"Cannot open the stream", @""))
                   generation:generation];
             return;
         }
@@ -391,7 +515,7 @@ static int interruptCallback(void *opaque)
     const char *url = [urlString UTF8String];
     AVFormatContext *fmtCtx = avformat_alloc_context();
     if (!fmtCtx) {
-        if (error) *error = streamError(1, @"Failed to allocate format context");
+        if (error) *error = streamError(1, NSLocalizedString(@"Failed to allocate format context", @""));
         return NO;
     }
     fmtCtx->interrupt_callback.callback = interruptCallback;
@@ -419,7 +543,7 @@ static int interruptCallback(void *opaque)
 
     ret = avformat_find_stream_info(fmtCtx, NULL);
     if (ret < 0) {
-        if (error) *error = streamError(ret, @"The stream format is not recognized");
+        if (error) *error = streamError(ret, NSLocalizedString(@"The stream format is not recognized", @""));
         avformat_close_input(&fmtCtx);
         return NO;
     }
@@ -443,14 +567,14 @@ static int interruptCallback(void *opaque)
     [self openVideoStream];
 
     if (_audioStreamIndex < 0 && !_hasVideo) {
-        if (error) *error = streamError(2, @"The file contains neither audio nor video");
+        if (error) *error = streamError(2, NSLocalizedString(@"The file contains neither audio nor video", @""));
         [self freeStream];
         return NO;
     }
 
     _packet = av_packet_alloc();
     if (!_packet) {
-        if (error) *error = streamError(6, @"Failed to allocate packet");
+        if (error) *error = streamError(6, NSLocalizedString(@"Failed to allocate packet", @""));
         [self freeStream];
         return NO;
     }
@@ -558,8 +682,9 @@ static int interruptCallback(void *opaque)
     _hasVideo = YES;
 }
 
-// The graphics card decodes where VA-API is there and knows the codec;
-// otherwise, or when its device cannot be opened, all cores do
+// The graphics card decodes where VA-API is there and knows the codec; a
+// V4L2 decoder device (the video block of a Raspberry Pi or another board
+// on Linux) where the card cannot; otherwise all cores do
 - (AVCodecContext *)openVideoDecoder:(const AVCodec *)codec
                           parameters:(AVCodecParameters *)par
                             hardware:(BOOL)hardware
@@ -581,7 +706,16 @@ static int interruptCallback(void *opaque)
         if (av_hwdevice_ctx_create(&device, AV_HWDEVICE_TYPE_VAAPI, NULL, NULL, 0) == 0) {
             ctx->hw_device_ctx = device;
             ctx->get_format = chooseVideoFormat;
+            // Held pictures keep their surfaces from the decoder's pool
+            ctx->extra_hw_frames = kPictureQueueCapacity;
             inHardware = YES;
+        }
+    }
+    if (hardware && !inHardware) {
+        AVCodecContext *device = [self openMemToMemDecoderFor:codec parameters:par];
+        if (device) {
+            avcodec_free_context(&ctx);
+            return device;
         }
     }
     if (avcodec_open2(ctx, codec, NULL) < 0) {
@@ -596,6 +730,32 @@ static int interruptCallback(void *opaque)
     NSLog(@"[StreamPlayer] decoding %s video %s", codec->name,
           inHardware ? "with VA-API" : "in software");
     return ctx;
+}
+
+// FFmpeg opens the decoder only where a device for the codec exists; its
+// pictures arrive in memory, like those of the software decoder
+- (AVCodecContext *)openMemToMemDecoderFor:(const AVCodec *)codec
+                                parameters:(AVCodecParameters *)par
+{
+    const AVCodec *m2m = [self memToMemDecoderFor:codec];
+    if (!m2m) {
+        return NULL;
+    }
+    AVCodecContext *ctx = avcodec_alloc_context3(m2m);
+    if (!ctx || avcodec_parameters_to_context(ctx, par) < 0
+        || avcodec_open2(ctx, m2m, NULL) < 0) {
+        avcodec_free_context(&ctx);
+        return NULL;
+    }
+    _decodesInHardware = YES;
+    NSLog(@"[StreamPlayer] decoding %s video with V4L2 (%s)", codec->name, m2m->name);
+    return ctx;
+}
+
+- (const AVCodec *)memToMemDecoderFor:(const AVCodec *)codec
+{
+    const char *name = StreamPlayerMemToMemDecoderName(codec->id);
+    return name ? avcodec_find_decoder_by_name(name) : NULL;
 }
 
 // The card refused a packet or its picture could not be copied: the
@@ -789,6 +949,8 @@ static int interruptCallback(void *opaque)
     if (_videoFrame) {
         av_frame_free((AVFrame **)&_videoFrame);
     }
+    frameQueueClear(_soundQueue);
+    frameQueueClear(_pictureQueue);
     if (_transferFrame) {
         av_frame_free((AVFrame **)&_transferFrame);
     }
@@ -893,7 +1055,7 @@ static int interruptCallback(void *opaque)
                     av_strerror(ret, errBuf, sizeof(errBuf));
                     [self postToMain:@selector(mainDidFail:)
                               object:streamError(ret, [NSString stringWithFormat:
-                                  @"Error reading stream: %s", errBuf])
+                                  NSLocalizedString(@"Error reading stream: %s", @""), errBuf])
                           generation:generation];
                     failed = YES;
                     break;
@@ -973,6 +1135,8 @@ static int interruptCallback(void *opaque)
     if (_videoCodecCtx) {
         avcodec_flush_buffers((AVCodecContext *)_videoCodecCtx);
     }
+    frameQueueClear(_soundQueue);
+    frameQueueClear(_pictureQueue);
     _position = seconds;
 }
 
@@ -1071,17 +1235,64 @@ static int interruptCallback(void *opaque)
             continue;
         }
 
-        if (_aoDev) {
-            if (![self playSamplesOfFrame:frame]) {
-                [self audioDeviceFailed];
-                return;
-            }
-            _position = end;
-        } else {
-            [self waitForMediaTime:end lead:kWallClockLead];
+        if (!frameQueuePush(_soundQueue, frame, start, end)) {
+            return;     // paused, stopped or seeking with no room left
         }
-        _decodedUntil = end;
+        [self sendHeldFramesAtEnd:NO];
     }
+}
+
+- (void)sendHeldFramesAtEnd:(BOOL)atEnd
+{
+    FrameQueue *sound = _soundQueue;
+    FrameQueue *picture = _pictureQueue;
+    while (!_shouldStop && !_paused && ![self seekPending]) {
+        StreamPlayerOutputState state;
+        memset(&state, 0, sizeof(state));
+        state.hasSound = sound->count > 0;
+        state.soundTime = state.hasSound ? sound->times[sound->head] : 0.0;
+        state.soundFull = frameQueueIsFull(sound);
+        state.soundToCome = !atEnd && _codecCtx != NULL;
+        state.hasPicture = picture->count > 0;
+        state.pictureTime = state.hasPicture ? picture->times[picture->head] : 0.0;
+        state.pictureFull = frameQueueIsFull(picture);
+        state.pictureToCome = !atEnd && _videoCodecCtx != NULL;
+        state.clock = [self masterClock];
+
+        StreamPlayerOutput output = StreamPlayerNextOutput(state);
+        if (output == StreamPlayerOutputNothing) {
+            return;
+        }
+        double time, end;
+        AVFrame *frame = frameQueuePop(output == StreamPlayerOutputSound ? sound : picture,
+                                       &time, &end);
+        BOOL failed = NO;
+        if (output == StreamPlayerOutputSound) {
+            failed = ![self playSound:frame start:time end:end];
+        } else {
+            [self showPicture:frame at:time];
+        }
+        av_frame_free(&frame);
+        if (failed) {
+            return;
+        }
+    }
+}
+
+// Returns NO when the device went away
+- (BOOL)playSound:(AVFrame *)frame start:(double)start end:(double)end
+{
+    if (_aoDev) {
+        if (![self playSamplesOfFrame:frame]) {
+            [self audioDeviceFailed];
+            return NO;
+        }
+        _position = end;
+    } else {
+        [self waitForMediaTime:end lead:kWallClockLead];
+    }
+    _decodedUntil = end;
+    return YES;
 }
 
 // Playback thread, which owns the device.  Unheard, the stream must not
@@ -1160,7 +1371,14 @@ static int interruptCallback(void *opaque)
         }
         _videoWaitsForKeyframe = NO;
     }
-    if (avcodec_send_packet(ctx, pkt) < 0) {
+    int sent = avcodec_send_packet(ctx, pkt);
+    if (sent == AVERROR(EAGAIN)) {
+        // A device decoder takes the next packet only once the pictures
+        // it has finished are taken
+        [self receiveVideoFrames];
+        sent = avcodec_send_packet(ctx, pkt);
+    }
+    if (sent < 0) {
         if (_decodesInHardware) {
             _needsSoftwareDecoder = YES;
         }
@@ -1193,22 +1411,30 @@ static int interruptCallback(void *opaque)
             continue;
         }
 
-        // With the sound device the audio already paces the thread; the
-        // frame then shows as soon as it is decoded.
-        if (pts >= 0.0 && _clockFromWall) {
-            [self waitForMediaTime:pts lead:0.0];
-            if (_shouldStop || [self seekPending]) {
-                return;
-            }
+        if (!frameQueuePush(_pictureQueue, frame, pts, pts)) {
+            return;
         }
-        if (_audioStreamIndex < 0 && pts >= 0.0 && !_clockFromWall) {
-            _position = pts;
-        }
-        if (_audioStreamIndex < 0 && pts >= 0.0) {
-            _decodedUntil = pts;
-        }
-        [self deliverVideoFrame:frame];
+        [self sendHeldFramesAtEnd:NO];
     }
+}
+
+- (void)showPicture:(AVFrame *)frame at:(double)pts
+{
+    // With the sound device the sound written before it paces the
+    // picture; it then shows at once
+    if (pts >= 0.0 && _clockFromWall) {
+        [self waitForMediaTime:pts lead:0.0];
+        if (_shouldStop || [self seekPending]) {
+            return;
+        }
+    }
+    if (_audioStreamIndex < 0 && pts >= 0.0 && !_clockFromWall) {
+        _position = pts;
+    }
+    if (_audioStreamIndex < 0 && pts >= 0.0) {
+        _decodedUntil = pts;
+    }
+    [self deliverVideoFrame:frame];
 }
 
 - (void)deliverVideoFrame:(AVFrame *)frame
@@ -1302,6 +1528,7 @@ static int interruptCallback(void *opaque)
         avcodec_send_packet((AVCodecContext *)_videoCodecCtx, NULL);
         [self receiveVideoFrames];
     }
+    [self sendHeldFramesAtEnd:YES];
 }
 
 - (void)countDecodeError:(int)code generation:(NSUInteger)generation
@@ -1311,7 +1538,7 @@ static int interruptCallback(void *opaque)
     if (++_decodeErrorCount > 10) {
         _shouldStop = YES;
         [self postToMain:@selector(mainDidFail:)
-                  object:streamError(code, @"Too many decode errors")
+                  object:streamError(code, NSLocalizedString(@"Too many decode errors", @""))
               generation:generation];
     }
 }

@@ -5,6 +5,7 @@
  */
 
 #import "GSLocaleHelper.h"
+#import "GSAssistantLocalization.h"
 #import <X11/Xlib.h>
 #import <X11/XKBlib.h>
 
@@ -144,8 +145,11 @@
     NSArray<NSDictionary *> *layouts = [self availableKeyboardLayouts];
 
     for (NSDictionary *layout in layouts) {
+        // The layout name is translated only for display; the code stays in the
+        // represented object, which is what the selection is matched on.
         NSString *label = [NSString stringWithFormat:@"%@ (%@)",
-                          layout[@"full"], layout[@"code"]];
+                          GSAFLocalizedString(layout[@"full"], @"Keyboard layout name"),
+                          layout[@"code"]];
         [dropdown addItemWithTitle:label];
         [[dropdown lastItem] setRepresentedObject:layout[@"code"]];
     }

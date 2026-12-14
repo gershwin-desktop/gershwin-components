@@ -50,6 +50,7 @@
   NSUInteger _updateUnitsTotal;
   NSUInteger _updateUnitsCompleted;
   NSMutableArray<SWCompletionResultRow *> *_updateResultRows;
+  NSString *_updateBootEnvironment;             // what the system packages went into, if anything
   NSMutableArray<SWStashConflict *> *_updateStashConflicts;
   BOOL _updateWasStopped;
   BOOL _updateFatalOccurred;
@@ -240,7 +241,9 @@
                                                 logHandler:logHandler];
   NSArray<SWSystemPackageUpgrade *> *upgrades = [checker pendingUpgrades];
   if ([upgrades count] == 0) return nil;
-  return [SWRepository systemPackagesItemNamed:SWNextBSDRepositoryName upgrades:upgrades];
+  return [SWRepository systemPackagesItemNamed:SWNextBSDRepositoryName
+                                      upgrades:upgrades
+                           intoBootEnvironment:[checker upgradesGoIntoNewBootEnvironment]];
 }
 
 - (void)finishCheckWithAllRepositories:(NSArray<SWRepository *> *)all
@@ -522,6 +525,7 @@
     (hasGitPhases ? 1 /* prereqs counts as one unit */ : 0) + [phase3Repos count];
   _updateUnitsCompleted = 0;
   _updateResultRows = [NSMutableArray array];
+  _updateBootEnvironment = nil;
   _updateStashConflicts = [NSMutableArray array];
   _updateCurrentPhase = nil;
   _updateCurrentPhaseId = nil;
@@ -726,6 +730,9 @@
       [_progressWindow beginItemAtIndex:runningIndex inPhaseWithIdentifier:phaseId trailingText:verb];
     }
 
+  } else if ([line hasPrefix:@"BOOTENV:"]) {
+    _updateBootEnvironment = [line substringFromIndex:8];
+
   } else if ([line hasPrefix:@"DONE:"]) {
     NSArray *parts = [[line substringFromIndex:5] componentsSeparatedByString:@":"];
     if ([parts count] >= 2) {
@@ -738,6 +745,12 @@
       [row setOutcome:outcome];
       for (SWRepository *repo in _updateRepositories) {
         if ([[repo name] isEqualToString:name]) [row setRestartRequired:[repo restartRequired]];
+      }
+      // Only the system packages report one, just before their DONE.
+      if ([_updateBootEnvironment length] > 0) {
+        [row setBootEnvironmentName:_updateBootEnvironment];
+        [row setRestartRequired:YES];
+        _updateBootEnvironment = nil;
       }
       [_updateResultRows addObject:row];
 

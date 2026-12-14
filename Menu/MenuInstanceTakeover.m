@@ -5,12 +5,17 @@
  */
 
 #import "MenuInstanceTakeover.h"
+#import "MenuXErrorTrap.h"
 #import <X11/Xlib.h>
 #import <X11/Xatom.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <unistd.h>
+#if defined(__FreeBSD__)
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#endif
 
 static NSString *MenuReadLink(NSString *linkPath)
 {
@@ -34,6 +39,19 @@ NSString *MenuExecutablePathFromLink(NSString *link)
 
 NSString *MenuExecutablePathForProcess(pid_t pid)
 {
+#if defined(__FreeBSD__)
+    // FreeBSD mounts no procfs by default; the kernel names the executable.
+    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, (int)pid };
+    char path[PATH_MAX];
+    size_t pathLength = sizeof(path);
+    if (sysctl(mib, 4, path, &pathLength, NULL, 0) == 0 && pathLength > 1) {
+        char resolvedPath[PATH_MAX];
+        if (realpath(path, resolvedPath) != NULL) {
+            return [NSString stringWithUTF8String:resolvedPath];
+        }
+        return [NSString stringWithUTF8String:path];
+    }
+#endif
     // Linux procfs names it exe, the BSD procfs file.
     NSString *linked = MenuReadLink([NSString stringWithFormat:@"/proc/%d/exe", (int)pid]);
     if (!linked) {
@@ -100,13 +118,6 @@ static pid_t MenuPIDOfWindow(Display *dpy, Window window)
     return pid;
 }
 
-static int MenuIgnoreXError(Display *dpy, XErrorEvent *event)
-{
-    (void)dpy;
-    (void)event;
-    return 0;
-}
-
 BOOL MenuTakeOverDisplay(void)
 {
     // Not closed on purpose: the selection lives as long as this connection.
@@ -117,7 +128,8 @@ BOOL MenuTakeOverDisplay(void)
     }
 
     // The previous owner may vanish between the queries.
-    XErrorHandler previousHandler = XSetErrorHandler(MenuIgnoreXError);
+    MenuXErrorTrap trap;
+    MenuXErrorTrapPush(&trap, dpy, NULL, NULL);
 
     char atomName[64];
     snprintf(atomName, sizeof(atomName), "_MENU_S%d", DefaultScreen(dpy));
@@ -142,8 +154,6 @@ BOOL MenuTakeOverDisplay(void)
     XChangeProperty(dpy, ownerWindow, XInternAtom(dpy, "_NET_WM_PID", False), XA_CARDINAL,
                     32, PropModeReplace, (unsigned char *)&ownPID, 1);
     XSetSelectionOwner(dpy, selection, ownerWindow, CurrentTime);
-    XSync(dpy, False);
-
-    XSetErrorHandler(previousHandler);
+    MenuXErrorTrapPop(&trap);
     return XGetSelectionOwner(dpy, selection) == ownerWindow;
 }

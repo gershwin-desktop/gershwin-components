@@ -250,7 +250,10 @@ static NSError *AGDownloadImage(NSString *urlString, NSString *tmpPath,
     {
       [fm removeItemAtPath:tmpPath error:NULL];
       if (reason == nil)
-        reason = @"curl failed"; // only when curl died without a message
+        {
+          /* Only when curl died without a message of its own. */
+          reason = NSLocalizedString(@"curl failed", @"");
+        }
       NSString *text = [NSString stringWithFormat:
           NSLocalizedString(@"Could not download the image: %@", @""), reason];
       return AGImageError(AGImageCacheErrorDownload, text);

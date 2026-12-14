@@ -36,19 +36,6 @@
 // whole disk has to skip.
 + (BOOL)isMountableFilesystemType:(NSString *)filesystemType;
 
-// Where unmounts are announced. The desktop (Workspace) reports a volume
-// that disappears unannounced as "removed without being properly ejected";
-// the app hands in NSWorkspace's notification center and the workspace as
-// sender, which reaches every application. Unset (tools, tests without
-// it), nothing is posted.
-+ (void)setWorkspaceNotificationCenter:(NSNotificationCenter *)center
-                                sender:(id)sender;
-
-// Posts name (NSWorkspaceWillUnmountNotification or ...DidUnmount...)
-// with userInfo NSDevicePath = mountPoint on that center.
-+ (void)postUnmountNotification:(NSString *)name
-                     mountPoint:(NSString *)mountPoint;
-
 // The mount point from udevil's "Mounted <device> at <directory>" line,
 // or nil when the output does not name one for that device.
 + (NSString *)mountPointFromOutput:(NSString *)output

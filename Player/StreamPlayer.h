@@ -97,6 +97,34 @@ void StreamPlayerVideoOutputSize(int videoWidth, int videoHeight,
 /// software.  -1 when none is left.
 int StreamPlayerPickPixelFormat(const int *formats, BOOL hardware);
 
+/// What the playback thread does next with the decoded sound and pictures
+/// it holds: they leave in the order of their media times, so that a long
+/// block of sound read at once cannot hold back the pictures inside it.
+typedef enum {
+    StreamPlayerOutputNothing,  // read on: what comes next is not decoded yet
+    StreamPlayerOutputSound,
+    StreamPlayerOutputPicture
+} StreamPlayerOutput;
+
+typedef struct {
+    BOOL hasSound;        // a sound frame is held, starting at soundTime
+    double soundTime;
+    BOOL soundFull;       // no room for another
+    BOOL soundToCome;     // the stream may still decode sound
+    BOOL hasPicture;      // a picture is held, shown at pictureTime
+    double pictureTime;
+    BOOL pictureFull;
+    BOOL pictureToCome;
+    double clock;         // the media clock now
+} StreamPlayerOutputState;
+
+StreamPlayerOutput StreamPlayerNextOutput(StreamPlayerOutputState state);
+
+/// The FFmpeg decoder that hands a stream of the given codec (an FFmpeg
+/// AVCodecID) to a V4L2 decoder device - the video block of a Raspberry Pi
+/// or another board on Linux - or NULL where FFmpeg has none for it.
+const char *StreamPlayerMemToMemDecoderName(int codecID);
+
 /**
  * Plays audio and video from files and network streams with FFmpeg, sound
  * through libao.  Playback runs on a thread of its own.
@@ -181,6 +209,10 @@ int StreamPlayerPickPixelFormat(const int *formats, BOOL hardware);
     BOOL _needsSoftwareDecoder;
     BOOL _videoWaitsForKeyframe;
     void *_transferFrame;  // AVFrame *, the picture copied from the card
+    // Playback thread: decoded sound and pictures, sent on in the order
+    // of their times (FrameQueue *)
+    void *_soundQueue;
+    void *_pictureQueue;
     BOOL _hasVideo;
     int _videoWidth;
     int _videoHeight;

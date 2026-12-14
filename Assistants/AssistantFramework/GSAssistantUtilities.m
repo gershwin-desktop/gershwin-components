@@ -6,6 +6,7 @@
 
 
 #import "GSAssistantUtilities.h"
+#import "GSAssistantLocalization.h"
 
 @implementation GSAssistantUIHelper
 
@@ -627,8 +628,8 @@
     GSAssistantBuilder *builder = [GSAssistantBuilder builder];
     GSAssistantWindow *assistant = [[[builder withTitle:title]
                                      withIcon:icon]
-                                    addIntroductionWithMessage:NSLocalizedString(@"Welcome to the setup assistant. This will guide you through the initial configuration.", @"Setup assistant introduction")
-                                    features:@[NSLocalizedString(@"Configure basic settings", @"Setup feature 1"), NSLocalizedString(@"Set up user preferences", @"Setup feature 2"), NSLocalizedString(@"Complete initial setup", @"Setup feature 3")]]
+                                    addIntroductionWithMessage:GSAFLocalizedString(@"Welcome to the setup assistant. This will guide you through the initial configuration.", @"Setup assistant introduction")
+                                    features:@[GSAFLocalizedString(@"Configure basic settings", @"Setup feature 1"), GSAFLocalizedString(@"Set up user preferences", @"Setup feature 2"), GSAFLocalizedString(@"Complete initial setup", @"Setup feature 3")]]
                                    .build;
     
     assistant.delegate = delegate;
@@ -642,8 +643,8 @@
     GSAssistantBuilder *builder = [GSAssistantBuilder builder];
     GSAssistantWindow *assistant = [[[builder withTitle:title]
                                      withIcon:icon]
-                                    addIntroductionWithMessage:NSLocalizedString(@"This assistant will help you install the software.", @"Installation assistant introduction")
-                                    features:@[NSLocalizedString(@"Verify system requirements", @"Installation feature 1"), NSLocalizedString(@"Choose installation location", @"Installation feature 2"), NSLocalizedString(@"Install software components", @"Installation feature 3")]]
+                                    addIntroductionWithMessage:GSAFLocalizedString(@"This assistant will help you install the software.", @"Installation assistant introduction")
+                                    features:@[GSAFLocalizedString(@"Verify system requirements", @"Installation feature 1"), GSAFLocalizedString(@"Choose installation location", @"Installation feature 2"), GSAFLocalizedString(@"Install software components", @"Installation feature 3")]]
                                    .build;
     
     assistant.delegate = delegate;
@@ -657,8 +658,8 @@
     GSAssistantBuilder *builder = [GSAssistantBuilder builder];
     GSAssistantWindow *assistant = [[[builder withTitle:title]
                                      withIcon:icon]
-                                    addIntroductionWithMessage:NSLocalizedString(@"Configure your settings with this assistant.", @"Configuration assistant introduction")
-                                    features:@[NSLocalizedString(@"Set preferences", @"Configuration feature 1"), NSLocalizedString(@"Configure options", @"Configuration feature 2"), NSLocalizedString(@"Apply settings", @"Configuration feature 3")]]
+                                    addIntroductionWithMessage:GSAFLocalizedString(@"Configure your settings with this assistant.", @"Configuration assistant introduction")
+                                    features:@[GSAFLocalizedString(@"Set preferences", @"Configuration feature 1"), GSAFLocalizedString(@"Configure options", @"Configuration feature 2"), GSAFLocalizedString(@"Apply settings", @"Configuration feature 3")]]
                                    .build;
     
     assistant.delegate = delegate;
@@ -672,8 +673,8 @@
     GSAssistantBuilder *builder = [GSAssistantBuilder builder];
     GSAssistantWindow *assistant = [[[builder withTitle:title]
                                      withIcon:icon]
-                                    addIntroductionWithMessage:NSLocalizedString(@"Set up your network connection.", @"Network assistant introduction")
-                                    features:@[NSLocalizedString(@"Configure network settings", @"Network feature 1"), NSLocalizedString(@"Test connection", @"Network feature 2"), NSLocalizedString(@"Verify connectivity", @"Network feature 3")]]
+                                    addIntroductionWithMessage:GSAFLocalizedString(@"Set up your network connection.", @"Network assistant introduction")
+                                    features:@[GSAFLocalizedString(@"Configure network settings", @"Network feature 1"), GSAFLocalizedString(@"Test connection", @"Network feature 2"), GSAFLocalizedString(@"Verify connectivity", @"Network feature 3")]]
                                    .build;
     
     assistant.delegate = delegate;

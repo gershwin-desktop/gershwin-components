@@ -41,7 +41,8 @@
     if (![_backend supportsOperation:kDUOperationVerify forObject:_object]) {
         [self finishWithError:
             DUErrorMake(DUErrorUnsupportedOperation,
-                        [NSString stringWithFormat:@"%@ cannot be verified",
+                        [NSString stringWithFormat:
+                            NSLocalizedString(@"%@ cannot be verified", nil),
                                                    _object.displayName])];
         return;
     }

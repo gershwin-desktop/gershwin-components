@@ -170,7 +170,7 @@
     
     // Update info label with disk space requirement
     long long requiredMiB = requiredSize / (1024 * 1024);
-    [_infoLabel setStringValue:[NSString stringWithFormat:@"Select the destination disk for the Live medium.\nRequired space: %lld MiB (%@)", 
+    [_infoLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Select the destination disk for the Live medium.\nRequired space: %lld MiB (%@)", @""),
                                requiredMiB, [GSDiskUtilities formatSize:requiredSize]]];
 }
 
@@ -188,11 +188,11 @@
         NSString *description = [selectedDisk objectForKey:@"description"];
         NSString *sizeFormatted = [selectedDisk objectForKey:@"sizeFormatted"];
         
-        NSAlert *alert = [NSAlert alertWithMessageText:@"Confirm Disk Selection"
-                                        defaultButton:@"Continue"
-                                      alternateButton:@"Cancel"
+        NSAlert *alert = [NSAlert alertWithMessageText:NSLocalizedString(@"Confirm Disk Selection", @"")
+                                        defaultButton:NSLocalizedString(@"Continue", @"")
+                                      alternateButton:NSLocalizedString(@"Cancel", @"")
                                           otherButton:nil
-                            informativeTextWithFormat:@"This will erase ALL data on:\n\n%@ (%@)\n%@\n\nAre you sure you want to continue?", 
+                            informativeTextWithFormat:NSLocalizedString(@"This will erase ALL data on:\n\n%@ (%@)\n%@\n\nAre you sure you want to continue?", @""),
                                                       deviceName, sizeFormatted, description];
         
         [alert setIcon:[NSImage imageNamed:@"NSCaution"]];

@@ -5,6 +5,7 @@
  */
 
 #import "PreferencesController.h"
+#import "PhoneSettings.h"
 #import "AppDelegate.h"
 #import "SIPManager.h"
 
@@ -300,23 +301,9 @@
 }
 
 - (void)parseAvahiOutput:(NSString *)output {
-    // Example output from avahi-browse -t -r _sip._udp:
-    // = eth0 IPv4 Asterisk                                    SIP Call Manager     local
-    //   hostname = [asterisk.local]
-    //   address = [192.168.0.100]
-    //   port = [5060]
-    
-    NSArray *lines = [output componentsSeparatedByString:@"\n"];
-    for (NSString *line in lines) {
-        if ([line containsString:@"address = ["]) {
-            NSRange r1 = [line rangeOfString:@"["];
-            NSRange r2 = [line rangeOfString:@"]"];
-            if (r1.location != NSNotFound && r2.location != NSNotFound) {
-                NSString *addr = [line substringWithRange:NSMakeRange(r1.location + 1, r2.location - r1.location - 1)];
-                [self.serverField setStringValue:addr]; // Just take the first one for now
-                break;
-            }
-        }
+    NSString *addr = PhoneFirstAvahiAddress(output);
+    if (addr) {
+        [self.serverField setStringValue:addr]; // Just take the first one for now
     }
 }
 

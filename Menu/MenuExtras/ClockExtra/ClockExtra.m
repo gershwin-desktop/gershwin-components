@@ -34,6 +34,9 @@
 - (NSMenu *)menu
 {
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"Clock"];
+    /* The items say themselves whether they are enabled: an automatic
+       menu would turn World Clock off while its submenu is still empty. */
+    [m setAutoenablesItems:NO];
 
     _dateItem = [[NSMenuItem alloc] initWithTitle:[_dateFormatter stringFromDate:[NSDate date]]
                                            action:nil keyEquivalent:@""];
@@ -59,7 +62,9 @@
        @optional marker), and this class only needs the three below -
        same workaround MenuExtraManager uses for its own submenus. */
     [globalSubmenu setDelegate:(id<NSMenuDelegate>)self];
-    [self rebuildGlobalSubmenuItems:globalSubmenu];
+    /* Filled by menuNeedsUpdate: once it is opened: the rows need two dozen
+       time zones and their calendars, which most opens of the clock menu
+       never show. */
 
     NSMenuItem *globalItem = [[NSMenuItem alloc] initWithTitle:
         NSLocalizedString(@"World Clock", @"Clock extra: world clock menu item")
@@ -67,6 +72,9 @@
                                                    keyEquivalent:@""];
     [globalItem setSubmenu:globalSubmenu];
     [m addItem:globalItem];
+
+    [m addItem:[NSMenuItem separatorItem]];
+    [m addItem:[_context preferencesItemForPane:@"TimeZone" label:NSLocalizedString(@"Date and Time", @"Menu extra: the name of the extra's pane")]];
 
     return m;
 }
@@ -95,7 +103,12 @@
         /* City and time only: abbreviations such as "-03" or "+04" are
            what the time zone database has for many zones, and they read as
            noise next to a city everyone recognizes. */
-        NSString *title = [NSString stringWithFormat:@"%@ %@", [entry cityName], time];
+        /* WorldClockList names the cities in English (and the user's own
+           zone after its database name); the strings files translate the
+           ones that have a name of their own in a language. */
+        NSString *city = NSLocalizedString([entry cityName], @"Clock extra: world clock city");
+        NSString *title = [NSString stringWithFormat:@"%@ %@", city, time];
+
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:NULL keyEquivalent:@""];
         [item setEnabled:NO];
         if ([entry isUserZone]) {

@@ -45,6 +45,7 @@
 - (void)startMonitoring;
 - (void)stopMonitoring;
 - (NSArray *)logSources;
+- (NSArray *)systemLogDirectories;
 
 // Log entry management
 - (void)addLogEntry:(LogEntry *)entry;

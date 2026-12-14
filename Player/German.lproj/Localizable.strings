@@ -1,0 +1,162 @@
+/* Player application */
+
+/* Application menu */
+"About Player" = "Über Player";
+"Preferences..." = "Einstellungen...";
+"Hide Player" = "Player ausblenden";
+"Hide Others" = "Andere ausblenden";
+"Show All" = "Alle einblenden";
+"Quit Player" = "Player beenden";
+
+/* File and Edit menus */
+"File" = "Ablage";
+"Open..." = "Öffnen...";
+"Open URL..." = "URL öffnen...";
+"Edit" = "Bearbeiten";
+"Undo" = "Rückgängig";
+"Redo" = "Wiederholen";
+"Cut" = "Ausschneiden";
+"Copy" = "Kopieren";
+"Paste" = "Einsetzen";
+"Select All" = "Alles auswählen";
+
+/* Playback menu and controls */
+"Playback" = "Steuerung";
+"Play" = "Wiedergabe";
+"Pause" = "Pause";
+"Stop" = "Stopp";
+"Stop Loading" = "Laden stoppen";
+"Next Track" = "Nächster Titel";
+"Previous Track" = "Vorheriger Titel";
+"Next" = "Nächster Titel";
+"Previous" = "Vorheriger Titel";
+"Increase Volume" = "Lauter";
+"Decrease Volume" = "Leiser";
+"Mute" = "Ton aus";
+"Repeat" = "Wiederholen";
+"Shuffle" = "Zufällige Wiedergabe";
+"Volume:" = "Lautstärke:";
+
+/* View, Radio, Podcasts and Window menus */
+"View" = "Darstellung";
+"Enter Full Screen" = "Vollbildmodus aktivieren";
+"Exit Full Screen" = "Vollbildmodus beenden";
+"Radio" = "Radio";
+"Internet Radio" = "Internetradio";
+"Podcasts" = "Podcasts";
+"Browse Podcasts" = "Podcasts durchsuchen";
+"Window" = "Fenster";
+"Minimize" = "Minimieren";
+"Zoom" = "Zoomen";
+"Close" = "Schließen";
+"Bring All to Front" = "Alle nach vorne bringen";
+
+/* Window titles */
+"Player - Internet Radio" = "Player - Internetradio";
+"Player - Podcasts" = "Player - Podcasts";
+"Player - Add to Playlist" = "Player - Zur Wiedergabeliste hinzufügen";
+"Player - Finding media..." = "Player - Medien werden gesucht...";
+"Player - %@ (Cannot Be Played)" = "Player - %@ (kann nicht wiedergegeben werden)";
+"Loading..." = "Wird geladen...";
+"Buffering..." = "Wird gepuffert...";
+"Paused" = "Angehalten";
+
+/* Track information */
+"No file loaded" = "Keine Datei geladen";
+"Open files, or drop them here." = "Öffnen Sie Dateien oder legen Sie sie hier ab.";
+"%lu of %lu" = "%lu von %lu";
+"Stream" = "Stream";
+"Live" = "Live";
+
+/* Opening files and addresses */
+"Open" = "Öffnen";
+"Cancel" = "Abbrechen";
+"No Audio or Video Files" = "Keine Audio- oder Videodateien";
+"None of the items you opened is an audio or video file." = "Keines der geöffneten Objekte ist eine Audio- oder Videodatei.";
+"Playing Web Videos Requires yt-dlp" = "Für die Wiedergabe von Web-Videos wird yt-dlp benötigt";
+"To play videos from web pages, install yt-dlp with your package manager, or set its location in Preferences.\n\nLinks to media files and radio streams play without it." = "Um Videos von Webseiten wiederzugeben, installieren Sie yt-dlp mit Ihrer Paketverwaltung oder geben Sie in den Einstellungen an, wo es sich befindet.\n\nLinks zu Mediendateien und Radio-Streams werden auch ohne yt-dlp wiedergegeben.";
+"Open Preferences" = "Einstellungen öffnen";
+"Play Directly" = "Direkt wiedergeben";
+"Open URL" = "URL öffnen";
+"Address of a media file, radio stream, or video page:" = "Adresse einer Mediendatei, eines Radio-Streams oder einer Videoseite:";
+"Nothing to Play on This Page" = "Auf dieser Seite gibt es nichts wiederzugeben";
+"\"%@\" Cannot Be Played" = "„%@“ kann nicht wiedergegeben werden";
+
+/* Radio */
+"Search Radio Stations" = "Radiosender suchen";
+"Loading stations..." = "Sender werden geladen...";
+"Searching..." = "Suchen...";
+"Searching: %@" = "Suche: %@";
+"%lu stations" = "%lu Sender";
+"%tu stations loaded" = "%tu Sender geladen";
+"Found %tu stations" = "%tu Sender gefunden";
+"No stations found" = "Keine Sender gefunden";
+"Unknown Station" = "Unbekannter Sender";
+"Radio Station" = "Radiosender";
+"Tuning in %@..." = "%@ wird eingestellt...";
+"Connecting to %@..." = "Verbindung mit %@ wird hergestellt...";
+"Playing" = "Wird wiedergegeben";
+"Playing: %@" = "Wiedergabe: %@";
+"Stopped" = "Gestoppt";
+"%@ - Stopped" = "%@ - Gestoppt";
+"%@ - Paused" = "%@ - Angehalten";
+"Cannot play: %@" = "Wiedergabe nicht möglich: %@";
+"Failed to resolve stream URL" = "Die Adresse des Streams konnte nicht ermittelt werden";
+"Search failed" = "Suche fehlgeschlagen";
+"Unknown error" = "Unbekannter Fehler";
+
+/* Podcasts */
+"Search Podcasts" = "Podcasts suchen";
+"Search" = "Suchen";
+"Subscribe" = "Abonnieren";
+"Unsubscribe" = "Abo beenden";
+"Shows" = "Sendungen";
+"< Shows" = "< Sendungen";
+"Title" = "Titel";
+"Date" = "Datum";
+"Duration" = "Dauer";
+"Episode" = "Episode";
+"Podcast" = "Podcast";
+"Unknown Podcast" = "Unbekannter Podcast";
+"Loading episodes..." = "Episoden werden geladen...";
+"Cannot load episodes: %@" = "Episoden können nicht geladen werden: %@";
+"Could not load episodes" = "Die Episoden konnten nicht geladen werden";
+"%tu episodes - %@" = "%tu Episoden - %@";
+"%tu podcasts" = "%tu Podcasts";
+
+/* Preferences */
+"Player Preferences" = "Player-Einstellungen";
+"Sound:" = "Ton:";
+"Fade in and out between songs" = "Zwischen Titeln ein- und ausblenden";
+"Podcasts:" = "Podcasts:";
+"Play Newest Episode" = "Neueste Episode wiedergeben";
+"Play Oldest Unplayed Episode" = "Älteste nicht gehörte Episode wiedergeben";
+"Web Video Quality:" = "Qualität von Web-Videos:";
+"Automatic" = "Automatisch";
+"Sound Only" = "Nur Ton";
+"Best Picture and Sound" = "Bestes Bild und bester Ton";
+"Up to 1080p" = "Bis 1080p";
+"Up to 720p" = "Bis 720p";
+"Up to 480p" = "Bis 480p";
+"Up to 360p" = "Bis 360p";
+"Smallest Download" = "Kleinster Download";
+"Web Video Tool:" = "Programm für Web-Videos:";
+"Check Availability" = "Verfügbarkeit prüfen";
+"Checking..." = "Wird geprüft...";
+"Installed" = "Installiert";
+"Not found" = "Nicht gefunden";
+
+/* Playback errors */
+"Audio output is not available" = "Die Audioausgabe ist nicht verfügbar";
+"URL is nil or empty" = "Die Adresse fehlt";
+"Cannot open the stream" = "Der Stream kann nicht geöffnet werden";
+"Failed to allocate format context" = "Der Speicher für das Format konnte nicht reserviert werden";
+"The stream format is not recognized" = "Das Format des Streams wird nicht erkannt";
+"The file contains neither audio nor video" = "Die Datei enthält weder Audio noch Video";
+"Failed to allocate packet" = "Der Speicher für ein Paket konnte nicht reserviert werden";
+"Error reading stream: %s" = "Fehler beim Lesen des Streams: %s";
+"Too many decode errors" = "Zu viele Fehler beim Decodieren";
+"Empty URL" = "Leere Adresse";
+"yt-dlp exited with status %d" = "yt-dlp wurde mit dem Status %d beendet";
+"Failed to launch yt-dlp: %@" = "yt-dlp konnte nicht gestartet werden: %@";
+"yt-dlp returned no stream URL" = "yt-dlp hat keine Stream-Adresse geliefert";

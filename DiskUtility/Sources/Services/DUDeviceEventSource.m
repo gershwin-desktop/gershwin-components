@@ -6,6 +6,10 @@
 
 #import "DUDeviceEventSource.h"
 
+#if defined(DU_HAVE_DISKARBITRATION)
+#import "DUProcessRunner.h"
+#endif
+
 #include <errno.h>
 #include <poll.h>
 #include <string.h>
@@ -27,11 +31,18 @@ static const int kStopCheckMilliseconds = 500;
     int _fd;
     volatile BOOL _stopped;
     NSThread *_thread;
+#if defined(DU_HAVE_DISKARBITRATION)
+    NSTask *_watcher;
+    // Held open for the watcher's lifetime: its end of file is what tells
+    // gw-diskarb to exit, also when this process dies without cleaning up.
+    NSPipe *_watcherInput;
+    NSPipe *_watcherOutput;
+#endif
 }
 
 + (instancetype)sourceForPlatform
 {
-#if defined(__linux__) || \
+#if defined(DU_HAVE_DISKARBITRATION) || defined(__linux__) || \
     (defined(__FreeBSD__) && !defined(__NetBSD__) && !defined(__OpenBSD__))
     return [[self alloc] init];
 #else
@@ -51,7 +62,34 @@ static const int kStopCheckMilliseconds = 500;
 // Opens the platform channel; -1 with errno set when it cannot be had.
 - (int)openChannel
 {
-#if defined(__linux__)
+#if defined(DU_HAVE_DISKARBITRATION)
+    // NextBSD has no devd; diskarbitrationd reports disks to any client
+    // session. Its library clashes with GNUstep's CoreFoundation and
+    // libdispatch in one process, so Workspace's gw-diskarb tool holds the
+    // session and prints a line per disk event.
+    NSString *tool = [DUProcessRunner executablePathForName:@"gw-diskarb"];
+    if (tool == nil) {
+        errno = ENOENT;
+        return -1;
+    }
+    _watcherInput = [NSPipe pipe];
+    _watcherOutput = [NSPipe pipe];
+    _watcher = [[NSTask alloc] init];
+    _watcher.launchPath = tool;
+    _watcher.arguments = @[ @"watch" ];
+    _watcher.standardInput = _watcherInput;
+    _watcher.standardOutput = _watcherOutput;
+    @try {
+        [_watcher launch];
+    } @catch (NSException *exception) {
+        NSLog(@"DUDeviceEventSource: cannot run %@: %@", tool,
+              exception.reason);
+        _watcher = nil;
+        errno = ENOEXEC;
+        return -1;
+    }
+    return [[_watcherOutput fileHandleForReading] fileDescriptor];
+#elif defined(__linux__)
     int fd = socket(AF_NETLINK, SOCK_DGRAM | SOCK_CLOEXEC,
                     NETLINK_KOBJECT_UEVENT);
     if (fd < 0) {
@@ -93,7 +131,11 @@ static const int kStopCheckMilliseconds = 500;
 // Whether one message concerns a disk coming, going or changing.
 static BOOL MessageIsDiskEvent(const char *bytes, ssize_t length)
 {
-#if defined(__linux__)
+#if defined(DU_HAVE_DISKARBITRATION)
+    // gw-diskarb prints nothing but disk events.
+    (void)bytes;
+    return length > 0;
+#elif defined(__linux__)
     // "add@/devices/...\0KEY=VALUE\0..." - the subsystem is a key/value pair.
     const char *end = bytes + length;
     for (const char *cursor = bytes; cursor < end;
@@ -169,7 +211,8 @@ static BOOL MessageIsDiskEvent(const char *bytes, ssize_t length)
                 }
                 continue;
             }
-            ssize_t got = recv(fd, buffer, sizeof(buffer), 0);
+            // read, not recv: on NextBSD the channel is a pipe.
+            ssize_t got = read(fd, buffer, sizeof(buffer));
             if (got <= 0) {
                 if (got < 0 && (errno == EINTR || errno == EAGAIN ||
                                 errno == ENOBUFS)) {
@@ -193,14 +236,22 @@ static BOOL MessageIsDiskEvent(const char *bytes, ssize_t length)
 - (void)stop
 {
     _stopped = YES;
+#if defined(DU_HAVE_DISKARBITRATION)
+    [[_watcherInput fileHandleForWriting] closeFile];
+#endif
 }
 
 - (void)dealloc
 {
     _stopped = YES;
+#if defined(DU_HAVE_DISKARBITRATION)
+    // The pipe's file handle owns the descriptor.
+    [[_watcherInput fileHandleForWriting] closeFile];
+#else
     if (_fd >= 0) {
         close(_fd);
     }
+#endif
 }
 
 @end

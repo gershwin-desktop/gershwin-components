@@ -7,26 +7,7 @@
 
 #import "GSAssistantFramework.h"
 #import "AppearanceMetrics.h"
-
-// The framework ships its own localized tables, but a consuming application may
-// want to override any of them, so the application is asked first and this
-// framework's bundle is only the fallback.  Plain NSLocalizedString() consults
-// the main bundle alone, which is why the framework's own Go Back / Continue /
-// Finish titles stayed English inside an otherwise localized assistant.
-static NSString *GSAssistantLocalized(NSString *key, NSString *comment) {
-    NSString *value = NSLocalizedString(key, comment);
-    if (value && ![value isEqualToString:key]) {
-        return value;
-    }
-    NSBundle *frameworkBundle = [NSBundle bundleForClass:[GSAssistantWindow class]];
-    if (frameworkBundle && frameworkBundle != [NSBundle mainBundle]) {
-        NSString *fromFramework = NSLocalizedStringFromTableInBundle(key, nil, frameworkBundle, comment);
-        if (fromFramework && ![fromFramework isEqualToString:key]) {
-            return fromFramework;
-        }
-    }
-    return value ?: key;
-}
+#import "GSAssistantLocalization.h"
 
 // Layout constants implementation
 const CGFloat GSAssistantDefaultWindowWidth = 700.0;
@@ -163,25 +144,25 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 
   NSMenu *appMenu = [[NSMenu alloc] initWithTitle: appName];
   [appMenu addItemWithTitle: [NSString stringWithFormat:
-                               GSAssistantLocalized(@"About %@", @"About menu item"), appName]
+                               GSAFLocalizedString(@"About %@", @"About menu item"), appName]
                      action: @selector(orderFrontStandardAboutPanel:)
               keyEquivalent: @""];
   [appMenu addItem: [NSMenuItem separatorItem]];
   [appMenu addItemWithTitle: [NSString stringWithFormat:
-                               GSAssistantLocalized(@"Hide %@", @"Hide menu item"), appName]
+                               GSAFLocalizedString(@"Hide %@", @"Hide menu item"), appName]
                      action: @selector(hide:)
               keyEquivalent: @"h"];
   NSMenuItem *hideOthers = (NSMenuItem *)[appMenu addItemWithTitle:
-                              GSAssistantLocalized(@"Hide Others", @"Hide Others menu item")
+                              GSAFLocalizedString(@"Hide Others", @"Hide Others menu item")
                                               action: @selector(hideOtherApplications:)
                                        keyEquivalent: @"h"];
   [hideOthers setKeyEquivalentModifierMask: (NSCommandKeyMask | NSAlternateKeyMask)];
-  [appMenu addItemWithTitle: GSAssistantLocalized(@"Show All", @"Show All menu item")
+  [appMenu addItemWithTitle: GSAFLocalizedString(@"Show All", @"Show All menu item")
                      action: @selector(unhideAllApplications:)
               keyEquivalent: @""];
   [appMenu addItem: [NSMenuItem separatorItem]];
   [appMenu addItemWithTitle: [NSString stringWithFormat:
-                               GSAssistantLocalized(@"Quit %@", @"Quit menu item"), appName]
+                               GSAFLocalizedString(@"Quit %@", @"Quit menu item"), appName]
                      action: @selector(terminate:)
               keyEquivalent: @"q"];
   NSMenuItem *appItem = (NSMenuItem *)[mainMenu addItemWithTitle: appName
@@ -189,33 +170,33 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
                                      keyEquivalent: @""];
   [mainMenu setSubmenu: appMenu forItem: appItem];
 
-  NSString *editTitle = GSAssistantLocalized(@"Edit", @"Edit menu title");
+  NSString *editTitle = GSAFLocalizedString(@"Edit", @"Edit menu title");
   NSMenu *editMenu = [[NSMenu alloc] initWithTitle: editTitle];
-  [editMenu addItemWithTitle: GSAssistantLocalized(@"Undo", @"Undo menu item")
+  [editMenu addItemWithTitle: GSAFLocalizedString(@"Undo", @"Undo menu item")
                       action: @selector(undo:) keyEquivalent: @"z"];
-  [editMenu addItemWithTitle: GSAssistantLocalized(@"Redo", @"Redo menu item")
+  [editMenu addItemWithTitle: GSAFLocalizedString(@"Redo", @"Redo menu item")
                       action: @selector(redo:) keyEquivalent: @"Z"];
   [editMenu addItem: [NSMenuItem separatorItem]];
-  [editMenu addItemWithTitle: GSAssistantLocalized(@"Cut", @"Cut menu item")
+  [editMenu addItemWithTitle: GSAFLocalizedString(@"Cut", @"Cut menu item")
                       action: @selector(cut:) keyEquivalent: @"x"];
-  [editMenu addItemWithTitle: GSAssistantLocalized(@"Copy", @"Copy menu item")
+  [editMenu addItemWithTitle: GSAFLocalizedString(@"Copy", @"Copy menu item")
                       action: @selector(copy:) keyEquivalent: @"c"];
-  [editMenu addItemWithTitle: GSAssistantLocalized(@"Paste", @"Paste menu item")
+  [editMenu addItemWithTitle: GSAFLocalizedString(@"Paste", @"Paste menu item")
                       action: @selector(paste:) keyEquivalent: @"v"];
-  [editMenu addItemWithTitle: GSAssistantLocalized(@"Select All", @"Select All menu item")
+  [editMenu addItemWithTitle: GSAFLocalizedString(@"Select All", @"Select All menu item")
                       action: @selector(selectAll:) keyEquivalent: @"a"];
   NSMenuItem *editItem = (NSMenuItem *)[mainMenu addItemWithTitle: editTitle
                                              action: NULL
                                       keyEquivalent: @""];
   [mainMenu setSubmenu: editMenu forItem: editItem];
 
-  NSString *windowTitle = GSAssistantLocalized(@"Window", @"Window menu title");
+  NSString *windowTitle = GSAFLocalizedString(@"Window", @"Window menu title");
   NSMenu *windowMenu = [[NSMenu alloc] initWithTitle: windowTitle];
-  [windowMenu addItemWithTitle: GSAssistantLocalized(@"Minimize", @"Minimize menu item")
+  [windowMenu addItemWithTitle: GSAFLocalizedString(@"Minimize", @"Minimize menu item")
                         action: @selector(performMiniaturize:) keyEquivalent: @"m"];
-  [windowMenu addItemWithTitle: GSAssistantLocalized(@"Zoom", @"Zoom menu item")
+  [windowMenu addItemWithTitle: GSAFLocalizedString(@"Zoom", @"Zoom menu item")
                         action: @selector(performZoom:) keyEquivalent: @""];
-  [windowMenu addItemWithTitle: GSAssistantLocalized(@"Close", @"Close menu item")
+  [windowMenu addItemWithTitle: GSAFLocalizedString(@"Close", @"Close menu item")
                         action: @selector(performClose:) keyEquivalent: @"w"];
   NSMenuItem *windowItem = (NSMenuItem *)[mainMenu addItemWithTitle: windowTitle
                                                action: NULL
@@ -340,7 +321,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 
 - (void)setupWindow {
     NSWindow *window = self.window;
-    window.title = _assistantTitle ?: GSAssistantLocalized(@"Setup Assistant", @"Default assistant window title");
+    window.title = _assistantTitle ?: GSAFLocalizedString(@"Setup Assistant", @"Default assistant window title");
     
     /* Window size constraints are in the window's base coordinate system,
      * which is device pixels, while GSAssistantInstallerWindowWidth/Height are
@@ -465,7 +446,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     _titleLabel.drawsBackground = NO;
     _titleLabel.backgroundColor = [NSColor clearColor];
     _titleLabel.font = [NSFont boldSystemFontOfSize:20.0];
-    _titleLabel.stringValue = _assistantTitle ?: GSAssistantLocalized(@"Setup Assistant", @"Default assistant window title");
+    _titleLabel.stringValue = _assistantTitle ?: GSAFLocalizedString(@"Setup Assistant", @"Default assistant window title");
     [_mainContentView addSubview:_titleLabel];
     
     // Step title
@@ -513,7 +494,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     
     // Cancel button with standard margins and height (20px from bottom)
     _cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(24, 20, 85, 24)];
-    _cancelButton.title = GSAssistantLocalized(@"Cancel", @"Cancel button title");
+    _cancelButton.title = GSAFLocalizedString(@"Cancel", @"Cancel button title");
     _cancelButton.bezelStyle = NSRoundedBezelStyle;
     _cancelButton.target = self;
     _cancelButton.action = @selector(cancelButtonClicked:);
@@ -521,7 +502,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     
     // Back button with standard spacing and height (20px from bottom)
     _backButton = [[NSButton alloc] initWithFrame:NSMakeRect(494, 20, 85, 24)];
-    _backButton.title = GSAssistantLocalized(@"Go Back", @"Go back button title");
+    _backButton.title = GSAFLocalizedString(@"Go Back", @"Go back button title");
     _backButton.bezelStyle = NSRoundedBezelStyle;
     _backButton.target = self;
     _backButton.action = @selector(backButtonClicked:);
@@ -529,7 +510,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     
     // Continue button - standard height and spacing (20px from bottom)
     _continueButton = [[NSButton alloc] initWithFrame:NSMakeRect(591, 20, 85, 24)];
-    _continueButton.title = GSAssistantLocalized(@"Continue", @"Continue button title");
+    _continueButton.title = GSAFLocalizedString(@"Continue", @"Continue button title");
     _continueButton.bezelStyle = NSRoundedBezelStyle;
     _continueButton.target = self;
     _continueButton.keyEquivalent = @"\r";
@@ -820,10 +801,10 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
         if (customTitle) {
             _continueButton.title = customTitle;
         } else {
-            _continueButton.title = isLastStep ? GSAssistantLocalized(@"Finish", @"Finish button title") : GSAssistantLocalized(@"Continue", @"Continue button title");
+            _continueButton.title = isLastStep ? GSAFLocalizedString(@"Finish", @"Finish button title") : GSAFLocalizedString(@"Continue", @"Continue button title");
         }
     } else {
-        _continueButton.title = isLastStep ? GSAssistantLocalized(@"Finish", @"Finish button title") : GSAssistantLocalized(@"Continue", @"Continue button title");
+        _continueButton.title = isLastStep ? GSAFLocalizedString(@"Finish", @"Finish button title") : GSAFLocalizedString(@"Continue", @"Continue button title");
     }
     
     BOOL canGoBack = (_currentIndex > 0);
@@ -842,10 +823,10 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
         if (customTitle) {
             _backButton.title = customTitle;
         } else {
-            _backButton.title = GSAssistantLocalized(@"Go Back", @"Go back button title");
+            _backButton.title = GSAFLocalizedString(@"Go Back", @"Go back button title");
         }
     } else {
-        _backButton.title = GSAssistantLocalized(@"Go Back", @"Go back button title");
+        _backButton.title = GSAFLocalizedString(@"Go Back", @"Go back button title");
     }
     
     _cancelButton.hidden = !_allowsCancel;
@@ -866,7 +847,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 #pragma mark - Error and Success Pages
 
 - (void)showErrorPageWithMessage:(NSString *)message {
-    [self showErrorPageWithTitle:GSAssistantLocalized(@"Error", @"Error page title") message:message];
+    [self showErrorPageWithTitle:GSAFLocalizedString(@"Error", @"Error page title") message:message];
 }
 
 - (void)showErrorPageWithTitle:(NSString *)title message:(NSString *)message {
@@ -880,8 +861,8 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     /* The only way on from an error page is out: say whether that ends the
      * application or only closes this window. */
     errorStep.customContinueTitle = _terminatesApplicationOnClose
-        ? GSAssistantLocalized(@"Quit", @"Button title on an error page that quits the application")
-        : GSAssistantLocalized(@"Close", @"Button title on an error page that closes the window");
+        ? GSAFLocalizedString(@"Quit", @"Button title on an error page that quits the application")
+        : GSAFLocalizedString(@"Close", @"Button title on an error page that closes the window");
     _errorReturnIndex = (index >= 0 && (NSUInteger)index < _stepsArray.count) ? index : NSNotFound;
     _errorStep = errorStep;
     [self showCurrentStep];
@@ -890,7 +871,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 - (void)showSuccessPageWithTitle:(NSString *)title message:(NSString *)message {
     GSCompletionStep *successStep = [[GSCompletionStep alloc] initWithCompletionMessage:message success:YES];
     successStep.title = title;
-    successStep.stepDescription = GSAssistantLocalized(@"The process completed successfully.", @"Success page description");
+    successStep.stepDescription = GSAFLocalizedString(@"The process completed successfully.", @"Success page description");
     
     [self.steps removeAllObjects];
     [self addStep:successStep];
@@ -905,8 +886,8 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     
     // Create a completion step that auto-hides navigation buttons
     GSCompletionStep *successStep = [[GSCompletionStep alloc] initWithCompletionMessage:message success:YES];
-    successStep.title = GSAssistantLocalized(@"Setup Complete", @"Success completion title");
-    successStep.stepDescription = GSAssistantLocalized(@"The process completed successfully.", @"Success completion description");
+    successStep.title = GSAFLocalizedString(@"Setup Complete", @"Success completion title");
+    successStep.stepDescription = GSAFLocalizedString(@"The process completed successfully.", @"Success completion description");
     successStep.hideNavigationButtons = YES; // Hide all navigation buttons
     
     [self.steps removeAllObjects];
@@ -1011,7 +992,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     
     // Options button (lower left, hidden by default)
     _optionsButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [_optionsButton setTitle:GSAssistantLocalized(@"Options...", @"Options button title")];
+    [_optionsButton setTitle:GSAFLocalizedString(@"Options...", @"Options button title")];
     [_optionsButton setBezelStyle:NSRoundedBezelStyle];
     [_optionsButton setTarget:self];
     [_optionsButton setAction:@selector(optionsButtonClicked:)];
@@ -1020,7 +1001,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 
     // Continue is the default button, in the lower right corner
     _continueButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [_continueButton setTitle:GSAssistantLocalized(@"Continue", @"Continue button title")];
+    [_continueButton setTitle:GSAFLocalizedString(@"Continue", @"Continue button title")];
     [_continueButton setBezelStyle:NSRoundedBezelStyle];
     [_continueButton setKeyEquivalent:@"\r"];
     [_continueButton setTarget:self];
@@ -1030,7 +1011,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 
     // Go Back sits directly to the left of Continue
     _backButton = [[NSButton alloc] initWithFrame:NSZeroRect];
-    [_backButton setTitle:GSAssistantLocalized(@"Go Back", @"Go back button title")];
+    [_backButton setTitle:GSAFLocalizedString(@"Go Back", @"Go back button title")];
     [_backButton setBezelStyle:NSRoundedBezelStyle];
     [_backButton setTarget:self];
     [_backButton setAction:@selector(backClicked:)];
@@ -1254,10 +1235,10 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
         if (customTitle) {
             _continueButton.title = customTitle;
         } else {
-            _continueButton.title = isLastStep ? GSAssistantLocalized(@"Finish", @"Finish button title") : GSAssistantLocalized(@"Continue", @"Continue button title");
+            _continueButton.title = isLastStep ? GSAFLocalizedString(@"Finish", @"Finish button title") : GSAFLocalizedString(@"Continue", @"Continue button title");
         }
     } else {
-        _continueButton.title = isLastStep ? GSAssistantLocalized(@"Finish", @"Finish button title") : GSAssistantLocalized(@"Continue", @"Continue button title");
+        _continueButton.title = isLastStep ? GSAFLocalizedString(@"Finish", @"Finish button title") : GSAFLocalizedString(@"Continue", @"Continue button title");
     }
     
     // Set continue button as default
@@ -1286,10 +1267,10 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
         if (customBackTitle) {
             _backButton.title = customBackTitle;
         } else {
-            _backButton.title = GSAssistantLocalized(@"Go Back", @"Go back button title");
+            _backButton.title = GSAFLocalizedString(@"Go Back", @"Go back button title");
         }
     } else {
-        _backButton.title = GSAssistantLocalized(@"Go Back", @"Go back button title");
+        _backButton.title = GSAFLocalizedString(@"Go Back", @"Go back button title");
     }
     
     // Options button is hidden by default

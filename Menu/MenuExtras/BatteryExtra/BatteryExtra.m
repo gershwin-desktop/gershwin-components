@@ -9,6 +9,7 @@
 #import "CPUGovernorBackend.h"
 #import "EnergyLidCloseOnce.h"
 #import "EnergyLidBackend.h"
+#import "EnergyPMSet.h"
 #import <dispatch/dispatch.h>
 #import <stdio.h>
 #import <stdlib.h>
@@ -30,6 +31,34 @@ static const int kBatteryRefreshTicks = 5;
 #else
 static const int kBatteryRefreshTicks = 15;
 #endif
+
+/* The power source and battery state are kept as the English words the
+   system reports (and compared as such), so they are only translated here,
+   where the menu shows them.  A word not listed is shown as reported. */
+static NSString *BatteryLocalizedWord(NSString *word)
+{
+    static NSDictionary *words = nil;
+    if (words == nil) {
+        words = @{
+            @"AC": NSLocalizedString(@"AC", @"Battery extra: power source, the power adapter"),
+            @"Battery": NSLocalizedString(@"Battery", @"Battery extra: power source"),
+            @"UPS": NSLocalizedString(@"UPS", @"Battery extra: power source, uninterruptible power supply"),
+            @"Unknown": NSLocalizedString(@"Unknown", nil),
+            @"Charging": NSLocalizedString(@"Charging", @"Battery extra: battery state"),
+            @"Discharging": NSLocalizedString(@"Discharging", @"Battery extra: battery state"),
+            @"Charged": NSLocalizedString(@"Charged", @"Battery extra: battery state"),
+            @"Full": NSLocalizedString(@"Full", @"Battery extra: battery state"),
+            @"Not Charging": NSLocalizedString(@"Not Charging", @"Battery extra: battery state"),
+            @"Finishing Charge": NSLocalizedString(@"Finishing Charge", @"Battery extra: battery state"),
+            @"Idle": NSLocalizedString(@"Idle", @"Battery extra: battery state"),
+            @"High": NSLocalizedString(@"High", @"Battery extra: battery level"),
+            @"Low": NSLocalizedString(@"Low", @"Battery extra: battery level"),
+            @"Critical": NSLocalizedString(@"Critical", @"Battery extra: battery level"),
+        };
+    }
+    return [words objectForKey:word] ?: word;
+}
+
 
 @implementation BatteryExtra
 {
@@ -105,6 +134,24 @@ static const int kBatteryRefreshTicks = 15;
     return [s stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
+/* One integer sysctl as text, nil when the system has no such value.  Read
+   in process: the battery is asked every few seconds, and running sysctl(8)
+   for each value cost four processes a time. */
+- (NSString *)sysctlValue:(NSString *)name
+{
+#if defined(__FreeBSD__)
+    int value = 0;
+    size_t len = sizeof(value);
+    if (sysctlbyname([name UTF8String], &value, &len, NULL, 0) != 0 || len != sizeof(value)) {
+        return nil;
+    }
+    return [NSString stringWithFormat:@"%d", value];
+#else
+    (void)name;
+    return nil;
+#endif
+}
+
 - (void)updateBattery
 {
     @try {
@@ -114,6 +161,21 @@ static const int kBatteryRefreshTicks = 15;
         _percent = -1;
         _status[0] = '\0';
         _timeRemainingMinutes = -1;
+
+        /* Where powerd runs it is what knows the battery; NextBSD has no
+           hw.acpi.battery sysctls for the FreeBSD branch below. */
+        if ([EnergyPMSet isAvailable]) {
+            NSDictionary *info = [EnergyPMSet readBatteryInfo];
+            const char *src = [[info objectForKey:@"source"] UTF8String];
+            const char *st = [[info objectForKey:@"status"] UTF8String];
+            strncpy(_source, src, sizeof(_source) - 1);
+            _source[sizeof(_source) - 1] = '\0';
+            strncpy(_status, st, sizeof(_status) - 1);
+            _status[sizeof(_status) - 1] = '\0';
+            _percent = [[info objectForKey:@"percent"] intValue];
+            _timeRemainingMinutes = [[info objectForKey:@"minutesRemaining"] intValue];
+            return;
+        }
 
 #if defined(__linux__)
         NSString *acOnline = [self readFile:@"/sys/class/power_supply/AC/online"];
@@ -172,12 +234,9 @@ static const int kBatteryRefreshTicks = 15;
         }
 
 #elif defined(__FreeBSD__)
-        NSString *acline = [self runCommand:@"/sbin/sysctl"
-                                      args:@[@"-n", @"hw.acpi.acline"]];
-        NSString *life  = [self runCommand:@"/sbin/sysctl"
-                                      args:@[@"-n", @"hw.acpi.battery.life"]];
-        NSString *state = [self runCommand:@"/sbin/sysctl"
-                                      args:@[@"-n", @"hw.acpi.battery.state"]];
+        NSString *acline = [self sysctlValue:@"hw.acpi.acline"];
+        NSString *life  = [self sysctlValue:@"hw.acpi.battery.life"];
+        NSString *state = [self sysctlValue:@"hw.acpi.battery.state"];
 
         {
             const char *src = [acline isEqualToString:@"1"] ? "AC" : "Battery";
@@ -200,8 +259,7 @@ static const int kBatteryRefreshTicks = 15;
         }
 
         // Time remaining (FreeBSD provides minutes directly)
-        NSString *battTime = [self runCommand:@"/sbin/sysctl"
-                                         args:@[@"-n", @"hw.acpi.battery.time"]];
+        NSString *battTime = [self sysctlValue:@"hw.acpi.battery.time"];
         if ([battTime length] > 0) {
             _timeRemainingMinutes = [battTime intValue];
         }
@@ -331,49 +389,17 @@ static const int kBatteryRefreshTicks = 15;
     }
 }
 
-- (void)openBatteryPrefs:(id)sender
-{
-    (void)sender;
-    NSString *prefPaneID = @"Energy";
-    NSString *appPath = [[NSWorkspace sharedWorkspace] fullPathForApplication:@"SystemPreferences"];
-    if (!appPath) {
-        appPath = @"/Developer/Library/Sources/gershwin-systempreferences/SystemPreferences/SystemPreferences.app";
-    }
-    NSString *execPath = nil;
-    if (appPath) {
-        execPath = [appPath stringByAppendingPathComponent:@"SystemPreferences"];
-        if (![[NSFileManager defaultManager] isExecutableFileAtPath:execPath]) {
-            execPath = [[NSBundle bundleWithPath:appPath] executablePath];
-        }
-    }
-    if (execPath) {
-        NSTask *task = [[NSTask alloc] init];
-        [task setLaunchPath:execPath];
-        [task setArguments:@[prefPaneID]];
-        @try {
-            [task launch];
-            return;
-        } @catch (NSException *e) {
-        }
-    }
-    /* launchApplication: connects to the app via DO (blocking).  Keep it off
-       the main thread so the menu never freezes during the launch. */
-    [NSThread detachNewThreadWithBlock: ^{
-        [[NSWorkspace sharedWorkspace] launchApplication:@"SystemPreferences"];
-    }];
-}
-
 - (NSString *)remainingTimeString
 {
     if (_timeRemainingMinutes < 0) return nil;
     int hours = _timeRemainingMinutes / 60;
     int mins = _timeRemainingMinutes % 60;
     if (hours > 0 && mins > 0) {
-        return [NSString stringWithFormat:@"%dh %dm", hours, mins];
+        return [NSString stringWithFormat:NSLocalizedString(@"%dh %dm", @"Battery extra: hours and minutes"), hours, mins];
     } else if (hours > 0) {
-        return [NSString stringWithFormat:@"%dh", hours];
+        return [NSString stringWithFormat:NSLocalizedString(@"%dh", @"Battery extra: whole hours"), hours];
     } else {
-        return [NSString stringWithFormat:@"%d min", mins];
+        return [NSString stringWithFormat:NSLocalizedString(@"%d min", @"Battery extra: minutes"), mins];
     }
 }
 
@@ -381,6 +407,10 @@ static const int kBatteryRefreshTicks = 15;
 
 - (BOOL)isCompatibleWithSystem
 {
+    /* powerd lists no battery at all on a machine without one. */
+    if ([EnergyPMSet isAvailable]) {
+        return [[[EnergyPMSet readBatteryInfo] objectForKey:@"percent"] intValue] >= 0;
+    }
 #if defined(__linux__)
     // Check if any power supply battery device exists
     static NSString *const batteryPaths[] = {
@@ -432,14 +462,22 @@ static const int kBatteryRefreshTicks = 15;
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"Battery"];
     NSString *pct = _percent >= 0 ? [NSString stringWithFormat:@"%d%%", _percent] : @"--";
     NSString *statusStr = [NSString stringWithUTF8String:_status];
-    if (!statusStr) statusStr = @"";
+    if (!statusStr) {
+        statusStr = @"";
+    }
+    statusStr = BatteryLocalizedWord(statusStr);
     NSString *line = [NSString stringWithFormat:@"%@ (%@)", pct, statusStr];
     NSMenuItem *info = [[NSMenuItem alloc] initWithTitle:line action:NULL keyEquivalent:@""];
     [info setEnabled:NO];
     [m addItem:info];
     NSString *sourceStr = [NSString stringWithUTF8String:_source];
-    if (!sourceStr) sourceStr = @"";
-    [m addItemWithTitle:[NSString stringWithFormat:@"Source: %@", sourceStr] action:NULL keyEquivalent:@""];
+    if (!sourceStr) {
+        sourceStr = @"";
+    }
+    sourceStr = BatteryLocalizedWord(sourceStr);
+    [m addItemWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Source: %@", @"Battery extra: power source line"), sourceStr]
+                 action:NULL
+          keyEquivalent:@""];
     [[m itemAtIndex:1] setEnabled:NO];
 
     if (_timeRemainingMinutes >= 0) {
@@ -447,8 +485,8 @@ static const int kBatteryRefreshTicks = 15;
         if (timeStr) {
             BOOL isCharging = (strcmp(_status, "Charging") == 0);
             NSString *timeLabel = isCharging
-                ? [NSString stringWithFormat:@"%@ until full", timeStr]
-                : [NSString stringWithFormat:@"%@ remaining", timeStr];
+                ? [NSString stringWithFormat:NSLocalizedString(@"%@ until full", @"Battery extra: time to a full charge"), timeStr]
+                : [NSString stringWithFormat:NSLocalizedString(@"%@ remaining", @"Battery extra: time left on battery"), timeStr];
             NSMenuItem *timeItem = [[NSMenuItem alloc] initWithTitle:timeLabel
                                                               action:NULL
                                                        keyEquivalent:@""];
@@ -468,11 +506,7 @@ static const int kBatteryRefreshTicks = 15;
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
-                                                    action:@selector(openBatteryPrefs:)
-                                             keyEquivalent:@""];
-    [prefs setTarget:self];
-    [m addItem:prefs];
+    [m addItem:[_context preferencesItemForPane:@"Energy" label:NSLocalizedString(@"Energy", @"Menu extra: the name of the extra's pane")]];
 
     return m;
 }
@@ -565,7 +599,13 @@ static const int kBatteryRefreshTicks = 15;
         NSLocalizedString(@"Power Mode", @"Battery extra: CPU governor submenu title")];
     NSUInteger i = 0;
     for (NSString *governor in governors) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:[CPUGovernorBackend titleForGovernor:governor]
+        /* CPUGovernorBackend is shared with the Energy pane and names the
+           governors in English; their translations are listed under
+           Battery in Menu's Localizable.strings. */
+        NSString *title = NSLocalizedString([CPUGovernorBackend titleForGovernor:governor],
+                                            @"Battery extra: power mode");
+        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title
+
                                                        action:@selector(selectGovernor:)
                                                 keyEquivalent:@""];
         [item setTarget:self];

@@ -15,6 +15,8 @@ static NSString *const kExtrasChangedNotification =
 static NSString *const kMenuAppBundleID = @"io.github.gershwin-desktop.Menu";
 static NSString *const kEnabledKey = @"GSMenuExtraEnabled";
 static NSString *const kOrderKey = @"GSMenuExtraOrder";
+/* Read by the Eau theme in every application, hence the global domain. */
+static NSString *const kBlinkKey = @"EauMenuItemBlink";
 
 @implementation MenuControllerPrefPane
 
@@ -31,6 +33,7 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
 - (void)dealloc
 {
     [_mainView release];
+    [_blinkCheckbox release];
     [_extras release];
     [_enabledMap release];
     [super dealloc];
@@ -52,7 +55,11 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
         [searchPaths addObject:[userLib stringByAppendingPathComponent:@"MenuExtras"]];
         [searchPaths addObject:[userLib stringByAppendingPathComponent:@"Menu/StatusItems"]];
     }
+    return [[self class] extrasInDirectories:searchPaths];
+}
 
++ (NSArray *)extrasInDirectories:(NSArray *)searchPaths
+{
     NSMutableDictionary *extrasById = [NSMutableDictionary dictionary];
     NSFileManager *fm = [NSFileManager defaultManager];
 
@@ -115,24 +122,32 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
 
 - (void)readEnabledState
 {
-    [_enabledMap removeAllObjects];
-
     NSDictionary *domain = [[NSUserDefaults standardUserDefaults]
         persistentDomainForName:kMenuAppBundleID];
-    NSArray *enabled = [domain objectForKey:kEnabledKey];
+    [_enabledMap setDictionary:[[self class] enabledMapForSaved:[domain objectForKey:kEnabledKey]
+                                                          extras:_extras]];
+}
 
-    if ([enabled isKindOfClass:[NSArray class]] && [enabled count] > 0) {
++ (NSDictionary *)enabledMapForSaved:(id)enabled extras:(NSArray *)extras
+{
+    NSMutableDictionary *map = [NSMutableDictionary dictionary];
+    /* An empty list is the user's choice of no extras, and Menu shows none
+       for it; only a list never saved means every extra is on. Treating
+       the empty list like a missing one showed all extras ticked in the
+       pane while the menu bar showed none. */
+    if ([enabled isKindOfClass:[NSArray class]]) {
         for (NSString *ident in enabled) {
             if ([ident isKindOfClass:[NSString class]]) {
-                [_enabledMap setObject:[NSNumber numberWithBool:YES] forKey:ident];
+                [map setObject:[NSNumber numberWithBool:YES] forKey:ident];
             }
         }
     } else {
-        for (NSDictionary *extra in _extras) {
-            [_enabledMap setObject:[NSNumber numberWithBool:YES]
-                            forKey:[extra objectForKey:@"identifier"]];
+        for (NSDictionary *extra in extras) {
+            [map setObject:[NSNumber numberWithBool:YES]
+                    forKey:[extra objectForKey:@"identifier"]];
         }
     }
+    return map;
 }
 
 - (void)notifyMenuApp
@@ -145,6 +160,14 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
                       object:nil
                     userInfo:nil
           deliverImmediately:YES];
+}
+
++ (NSDictionary *)menuDomain:(NSDictionary *)domain withEnabled:(NSArray *)enabled
+{
+    NSMutableDictionary *result = [NSMutableDictionary dictionaryWithDictionary:domain];
+    [result setObject:enabled forKey:kEnabledKey];
+    [result setObject:enabled forKey:kOrderKey];
+    return result;
 }
 
 - (void)writeEnabledState
@@ -161,10 +184,8 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
        change only the two keys this pane owns. */
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     [defaults synchronize];
-    NSMutableDictionary *domain = [NSMutableDictionary dictionaryWithDictionary:
-        [defaults persistentDomainForName:kMenuAppBundleID]];
-    [domain setObject:enabledArray forKey:kEnabledKey];
-    [domain setObject:enabledArray forKey:kOrderKey];
+    NSDictionary *domain = [[self class] menuDomain:[defaults persistentDomainForName:kMenuAppBundleID]
+                                         withEnabled:enabledArray];
     [defaults setPersistentDomain:domain forName:kMenuAppBundleID];
     [defaults synchronize];
 
@@ -248,11 +269,23 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
     [_mainView addSubview:header];
     [header release];
 
+    _blinkCheckbox = [[NSButton alloc] initWithFrame:
+        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, METRICS_CONTENT_BOTTOM_MARGIN,
+                   contentWidth, METRICS_BUTTON_HEIGHT)];
+    [_blinkCheckbox setButtonType:NSSwitchButton];
+    [_blinkCheckbox setTitle:@"Blink menu items when chosen"];
+    [_blinkCheckbox setTarget:self];
+    [_blinkCheckbox setAction:@selector(blinkChanged:)];
+    [_blinkCheckbox setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
+    [_mainView addSubview:_blinkCheckbox];
+
     CGFloat listTop = h - headerHeight - METRICS_SPACE_8;
+    CGFloat listBottom = METRICS_CONTENT_BOTTOM_MARGIN + METRICS_BUTTON_HEIGHT
+        + METRICS_SPACE_16;
     NSScrollView *scrollView = [[NSScrollView alloc]
         initWithFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN,
-                                 METRICS_CONTENT_BOTTOM_MARGIN, contentWidth,
-                                 listTop - METRICS_CONTENT_BOTTOM_MARGIN)];
+                                 listBottom, contentWidth,
+                                 listTop - listBottom)];
     [scrollView setHasVerticalScroller:YES];
     [scrollView setBorderType:NSBezelBorder];
     [scrollView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
@@ -296,8 +329,24 @@ static NSString *const kOrderKey = @"GSMenuExtraOrder";
     return _mainView;
 }
 
+- (void)blinkChanged:(id)sender
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *global = [NSMutableDictionary dictionaryWithDictionary:
+        [defaults persistentDomainForName:NSGlobalDomain]];
+    [global setObject:[NSNumber numberWithBool:([sender state] == NSOnState)]
+               forKey:kBlinkKey];
+    [defaults setPersistentDomain:global forName:NSGlobalDomain];
+    [defaults synchronize];
+}
+
 - (void)refreshExtras
 {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults synchronize];
+    id blink = [[defaults persistentDomainForName:NSGlobalDomain] objectForKey:kBlinkKey];
+    [_blinkCheckbox setState:(blink == nil || [blink boolValue]) ? NSOnState : NSOffState];
+
     NSArray *scanned = [self scanForExtras];
     [_extras setArray:scanned];
     [self readEnabledState];

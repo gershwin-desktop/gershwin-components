@@ -8,6 +8,7 @@
 #import "AppearanceMetrics.h"
 #import "CPUGovernorBackend.h"
 #import "EnergyBackend.h"
+#import "EnergyPMSet.h"
 #import <dispatch/dispatch.h>
 
 static NSString *const kEnergyDomain = @"EnergyPreferences";
@@ -568,6 +569,12 @@ static const int kDefaultChargeLimit = 80;
     if (blankIndex >= 0) {
         [EnergyBackend setScreenBlankSeconds:
             [[[EnergyBackend screenBlankChoices] objectAtIndex:blankIndex] intValue]];
+        /* With powerd an unprevented system sleeps when the display does,
+           so its sleep timer moves along with the display's. */
+        if ([EnergyPMSet isAvailable] && [preventSleepCheckbox isEnabled]
+            && [preventSleepCheckbox state] == NSControlStateValueOff) {
+            [EnergyPMSet setSystemSleepPrevented:NO];
+        }
     }
 
     // -- Prevent sleep --
@@ -644,13 +651,17 @@ static const int kDefaultChargeLimit = 80;
     [brightnessSlider setIntValue:pct];
     [brightnessLabel setStringValue:[NSString stringWithFormat:@"%d%%", pct]];
 
-    // -- Screen blank (read from xset) --
+    // -- Screen blank (read from xset, or powerd) --
     [blankPopUp selectItemAtIndex:
         [EnergyBackend screenBlankChoiceIndexForSeconds:[EnergyBackend currentScreenBlankSeconds]]];
 
     // -- Power Management --
     preventSleepState = [self readPreventSleep];
     [preventSleepCheckbox setState:preventSleepState ? NSControlStateValueOn : NSControlStateValueOff];
+    /* A machine powerd cannot suspend (arm64, a VM without S3) never
+       sleeps, so there is nothing to prevent. */
+    [preventSleepCheckbox setEnabled:![EnergyPMSet isAvailable]
+                                     || [EnergyPMSet systemSleepSupported]];
     hddSleepState = NO;
     wakeNetworkState = NO;
     powerFailState = NO;
@@ -673,13 +684,16 @@ static const int kDefaultChargeLimit = 80;
                 [brightnessSlider setIntValue:[val intValue]];
                 [brightnessLabel setStringValue:[NSString stringWithFormat:@"%d%%", [val intValue]]];
             }
+            /* powerd keeps both timers itself, system-wide; what it has
+               in force is what the pane shows, not a per-user copy. */
+            BOOL systemKeepsTimers = [EnergyPMSet isAvailable];
             val = [persisted objectForKey:@"screenBlank"];
-            if (val) {
+            if (val && !systemKeepsTimers) {
                 [blankPopUp selectItemAtIndex:[val intValue]];
             }
 
             val = [persisted objectForKey:@"preventSleep"];
-            if (val) {
+            if (val && !systemKeepsTimers) {
                 BOOL on = [val boolValue];
                 if (on != preventSleepState) {
                     preventSleepState = on;
@@ -812,11 +826,19 @@ static const int kDefaultChargeLimit = 80;
 
 - (BOOL)readPreventSleep
 {
+    if ([EnergyPMSet isAvailable]) {
+        return [EnergyPMSet systemSleepSupported] && [EnergyPMSet systemSleepPrevented];
+    }
     return (inhibitTask != nil && [inhibitTask isRunning]);
 }
 
 - (BOOL)writePreventSleep:(BOOL)enable
 {
+    /* A setting powerd keeps, rather than a lock held only while this app
+       runs. */
+    if ([EnergyPMSet isAvailable]) {
+        return [EnergyPMSet setSystemSleepPrevented:enable];
+    }
 #if defined(__linux__)
     if (enable) {
         if (inhibitTask && [inhibitTask isRunning]) return YES;

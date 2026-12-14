@@ -5,6 +5,7 @@
  */
 
 #import "EnergyBackend.h"
+#import "EnergyPMSet.h"
 #import <time.h>
 
 /* The same battery readBatteryInfo reads its level from.  Both files, not
@@ -89,6 +90,13 @@ static const int kChargeResumeGap = 5;
     NSString *source = @"Unknown";
     int percent = -1;
     NSString *status = @"";
+
+    /* Where powerd runs, it is what knows the battery: NextBSD has no
+       hw.acpi.battery sysctls (and an arm64 machine no ACPI at all), so the
+       FreeBSD branch below would report a battery that is not there. */
+    if ([EnergyPMSet isAvailable]) {
+        return [EnergyPMSet readBatteryInfo];
+    }
 
 #if defined(__linux__)
     NSString *acOnline = [self readFile:@"/sys/class/power_supply/AC/online"];
@@ -445,6 +453,17 @@ static const int kChargeResumeGap = 5;
 #endif
 }
 
++ (NSString *)xsetPath
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *path in @[@"/usr/bin/xset", @"/usr/local/bin/xset", @"/usr/X11R6/bin/xset"]) {
+        if ([fm isExecutableFileAtPath:path]) {
+            return path;
+        }
+    }
+    return nil;
+}
+
 + (NSArray<NSNumber *> *)screenBlankChoices
 {
     return @[@0, @60, @300, @600, @900, @1800];
@@ -478,7 +497,18 @@ static const int kChargeResumeGap = 5;
 
 + (int)currentScreenBlankSeconds
 {
-    NSString *xsetOut = [self runCommand:@"/usr/bin/xset" args:@[@"q"]];
+    /* With powerd, its displaysleep is the one timer that blanks the screen;
+       X's own DPMS timer is kept off so the two never disagree. */
+    if ([EnergyPMSet isAvailable]) {
+        int minutes = [EnergyPMSet readMinutesForSetting:@"displaysleep"];
+        return (minutes > 0) ? minutes * 60 : 0;
+    }
+    NSString *xset = [self xsetPath];
+    if (xset == nil) {
+        NSLog(@"EnergyBackend: xset is not installed");
+        return 0;
+    }
+    NSString *xsetOut = [self runCommand:xset args:@[@"q"]];
     if ([xsetOut rangeOfString:@"DPMS is Enabled"].location == NSNotFound) {
         return 0;
     }
@@ -493,13 +523,23 @@ static const int kChargeResumeGap = 5;
 
 + (BOOL)setScreenBlankSeconds:(int)seconds
 {
+    if ([EnergyPMSet isAvailable]) {
+        /* The choices are whole minutes, pmset's unit. */
+        return [EnergyPMSet setMinutes:(seconds > 0 ? seconds / 60 : 0)
+                            forSetting:@"displaysleep"];
+    }
+    NSString *xset = [self xsetPath];
+    if (xset == nil) {
+        NSLog(@"EnergyBackend: xset is not installed, cannot set the screen blanking delay");
+        return NO;
+    }
     // DPMS: xset dpms <standby> <suspend> <off>
     NSString *blankStr = (seconds > 0) ? [NSString stringWithFormat:@"%d", seconds] : @"0";
-    [self runCommand:@"/usr/bin/xset" args:@[@"dpms", blankStr, blankStr, blankStr]];
+    [self runCommand:xset args:@[@"dpms", blankStr, blankStr, blankStr]];
     if (seconds == 0) {
-        [self runCommand:@"/usr/bin/xset" args:@[@"-dpms"]];
+        [self runCommand:xset args:@[@"-dpms"]];
     } else {
-        [self runCommand:@"/usr/bin/xset" args:@[@"+dpms"]];
+        [self runCommand:xset args:@[@"+dpms"]];
     }
     return [self currentScreenBlankSeconds] == seconds;
 }

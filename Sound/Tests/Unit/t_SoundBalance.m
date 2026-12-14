@@ -30,10 +30,16 @@ static const char *combined =
     "  Front Left: Playback 50 [80%] [on]\n"
     "  Front Right: Playback 50 [80%] [on]\n";
 
+/* gnustep-2.0 makes short @"" literals tagged objects: one long literal
+   keeps the constant string section the runtime links against. */
+static NSString *const suiteName = @"balance and channel levels";
+
 int
 main(void)
 {
 	NSAutoreleasePool *pool = [NSAutoreleasePool new];
+
+	NSLog(@"%@", suiteName);
 	int l = -1, r = -1;
 
 	START_SET("balance of levels")

@@ -1,0 +1,28 @@
+#!/bin/sh
+#
+# Copyright (c) 2026 Simon Peter
+#
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# PROVIDE: publishd
+# REQUIRE: NETWORKING
+# BEFORE: loginwindow
+# KEYWORD: shutdown
+#
+# publishd announces the services turned on in the Sharing pane on the
+# local network, from boot on.  It announces only what runs, so it is on
+# unless rc.conf says publishd_enable="NO".
+
+. /etc/rc.subr
+
+name="publishd"
+rcvar=publishd_enable
+
+load_rc_config ${name}
+
+: ${publishd_enable:="YES"}
+
+command="/System/Library/Tools/publishd"
+pidfile="/var/run/${name}.pid"
+
+run_rc_command "$1"

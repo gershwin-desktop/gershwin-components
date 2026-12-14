@@ -196,6 +196,7 @@
 // Delegate helpers
 - (void)handleUpdatedOutputDevices:(NSArray *)devices;
 - (void)handleUpdatedInputDevices:(NSArray *)devices;
+- (void)showBackendError:(NSError *)error;
 - (void)handleVolumeChange:(float)volume isOutput:(BOOL)isOutput;
 - (void)handleMuteChange:(BOOL)muted isOutput:(BOOL)isOutput;
 - (void)handleInputLevelChange:(float)level;

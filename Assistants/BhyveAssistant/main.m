@@ -57,9 +57,9 @@ int main(int __attribute__((unused)) argc, const char * __attribute__((unused)) 
                 NSDebugLLog(@"gwcomp", @"ERROR: Failed to re-execute with sudo: %@", [exception reason]);
                 
                 // Fall back to showing error
-                NSRunAlertPanel(@"Root Privileges Required",
-                               @"This application requires root privileges to use bhyve but failed to re-execute with sudo.\n\nPlease run this application manually with:\nsudo -A -E %s",
-                               @"OK", nil, nil, argv[0]);
+                NSRunAlertPanel(NSLocalizedString(@"Root Privileges Required", @""),
+                               NSLocalizedString(@"This application requires root privileges to use bhyve but failed to re-execute with sudo.\n\nPlease run this application manually with:\nsudo -A -E %s", @""),
+                               NSLocalizedString(@"OK", @""), nil, nil, argv[0]);
                 return 1;
             }
         }

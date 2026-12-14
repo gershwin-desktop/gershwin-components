@@ -103,8 +103,8 @@ NSString *PlayerFormatTime(NSTimeInterval seconds)
 static NSString *titleOfMode(PlayerMode mode)
 {
     switch (mode) {
-    case PlayerModeRadio: return @"Player - Internet Radio";
-    case PlayerModePodcast: return @"Player - Podcasts";
+    case PlayerModeRadio: return NSLocalizedString(@"Player - Internet Radio", @"");
+    case PlayerModePodcast: return NSLocalizedString(@"Player - Podcasts", @"");
     case PlayerModeLocal: break;
     }
     return @"Player";
@@ -123,25 +123,25 @@ static NSString *windowTitle(PlayerPlaybackState state, PlayerViewInputs in)
 {
     // What the user is doing right now says more than what plays
     if (in.dragHover) {
-        return @"Player - Add to Playlist";
+        return NSLocalizedString(@"Player - Add to Playlist", @"");
     }
     if (in.resolving) {
-        return @"Player - Finding media...";
+        return NSLocalizedString(@"Player - Finding media...", @"");
     }
     switch (state) {
     case PlayerPlaybackEmpty:
         return titleOfMode(in.mode);
     case PlayerPlaybackOpening:
-        return titleWithName(in.mode, in.itemName, @"Loading...");
+        return titleWithName(in.mode, in.itemName, NSLocalizedString(@"Loading...", @""));
     case PlayerPlaybackPlaying:
-        return titleWithName(in.mode, in.itemName, in.buffering ? @"Buffering..." : nil);
+        return titleWithName(in.mode, in.itemName, in.buffering ? NSLocalizedString(@"Buffering...", @"") : nil);
     case PlayerPlaybackPaused:
-        return titleWithName(in.mode, in.itemName, @"Paused");
+        return titleWithName(in.mode, in.itemName, NSLocalizedString(@"Paused", @""));
     case PlayerPlaybackStopped:
         break;
     }
     if (in.lastError && in.itemName) {
-        return [NSString stringWithFormat:@"Player - %@ (Cannot Be Played)", in.itemName];
+        return [NSString stringWithFormat:NSLocalizedString(@"Player - %@ (Cannot Be Played)", @""), in.itemName];
     }
     return titleWithName(in.mode, in.itemName, nil);
 }
@@ -174,16 +174,16 @@ PlayerViewState PlayerViewStateMake(PlayerPlaybackState state, PlayerViewInputs 
     view.playShowsPause = !view.playShowsStop && (state == PlayerPlaybackPlaying
         || (state == PlayerPlaybackOpening && !in.pendingPause));
     if (view.playShowsStop) {
-        view.playTitle = @"Stop";
+        view.playTitle = NSLocalizedString(@"Stop", @"");
     } else if (view.playShowsPause) {
-        view.playTitle = @"Pause";
+        view.playTitle = NSLocalizedString(@"Pause", @"");
     } else if (in.browsingShows && !active) {
-        view.playTitle = @"Open";   // opens the chosen show; makes no sound
+        view.playTitle = NSLocalizedString(@"Open", @"");   // opens the chosen show; makes no sound
     } else {
-        view.playTitle = @"Play";
+        view.playTitle = NSLocalizedString(@"Play", @"");
     }
     view.playToolTip = (state == PlayerPlaybackOpening && view.playShowsPause)
-        ? @"Stop Loading" : view.playTitle;
+        ? NSLocalizedString(@"Stop Loading", @"") : view.playTitle;
     // Radio and podcasts always have something to choose from once loaded
     view.playEnabled = in.mode == PlayerModeLocal ? !empty : (active || in.hasItems);
     view.stopEnabled = !empty && state != PlayerPlaybackStopped;
@@ -210,7 +210,7 @@ PlayerViewState PlayerViewStateMake(PlayerPlaybackState state, PlayerViewInputs 
         break;
     case PlayerPlaybackPlaying:
     case PlayerPlaybackPaused:
-        view.totalTime = in.duration > 0 ? PlayerFormatTime(in.duration) : @"Live";
+        view.totalTime = in.duration > 0 ? PlayerFormatTime(in.duration) : NSLocalizedString(@"Live", @"");
         break;
     }
 

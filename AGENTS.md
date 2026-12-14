@@ -13,7 +13,7 @@ to the SYSTEM domain unless noted.
 - Build one component: `cd <dir> && gmake`
 - Install all: `sudo gmake install` — installs `Libraries` and the
   `PackageManager` framework first, then builds the **library consumers**
-  (`AppGarden Build Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
+  (`AppGarden Bluetooth Build Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
   `gmake` alone skips because they link the shared libs. So a changed
   component only compiles during `install` if it links a backend from
   `Libraries/` or the `PackageManager` framework.
@@ -30,6 +30,9 @@ to the SYSTEM domain unless noted.
 - Flat: each top-level dir is a component (app, pref pane, bundle, or tool).
 - `Libraries/` holds shared backends (`SoundBackend`, `NetworkBackend`) that
   `Menu`, `Network`, `Sound`, `Whisper` link against.
+- `Libraries/BluetoothBackend/` packages the Bluetooth pane's backends
+  (sources stay in `Bluetooth/`) as libBluetoothBackend, linked by the pane
+  and by Menu's Bluetooth extra.
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon
@@ -54,6 +57,13 @@ to the SYSTEM domain unless noted.
   `Dependencies-<Feature>.plist` and asks OnDemand
   (`+installPackagesFromPlistAtPath:title:`, looked up by name at run time)
   when the feature is switched on.
+- `Sharing/publishd.c` is a small C daemon, started at boot by the init
+  system (`publishd.service`, `publishd.rc`, `publishd.openbsd`,
+  `publishd.init`, installed by `publishd-install.sh`), that asks
+  `sharing-helper` which services run and announces them with
+  avahi-publish-service or dns-sd, so the computer is found before anyone
+  opens the pane. While its pid file is alive the pane announces nothing
+  itself. `Sharing/Tests/t_Publishd` runs it against a stand-in helper.
 - `make_appimage/` is a GNUstep tool (`make_appimage`, `make_standalone`) that
   packs built `.app`/`.bundle` dirs into self-contained AppImages; uses
   `appimagetool` + `patchelf`.
@@ -183,12 +193,18 @@ to the SYSTEM domain unless noted.
   protection (`SessionOOM.c`) and the write into `/proc/self/oom_score_adj`
   (`t_SessionOOM`), and waiting for the window manager before the other
   apps start (`t_SessionWM`, `SessionWM.c`; it starts a private `Xvfb`
-  itself and fakes the window manager's check window):
+  itself and fakes the window manager's check window), and the labels and
+  home-expanded plist copies of the NextBSD LaunchAgents (`t_SessionAgent`,
+  `SessionAgent.c`; the launchd part, `SessionLaunchd.c`, builds only on
+  NextBSD and is checked there by logging in):
   `gnustep-tests --sequential .` there, headless.
-- `LoginWindow/Tests/`: the automatic login rule, the CJK font, the
-  language names, that a lost notification server does not end it
-  (`t_LoginDaemons`) and what a login tells PAM, a local session on seat0
-  (`t_LocalLogin`, links libpam): `gnustep-tests --sequential .`, headless.
+- `LoginWindow/Tests/`: the automatic login rule, the CJK font and the
+  font defaults that name it, the language names, that a lost
+  notification server does not end it
+  (`t_LoginDaemons`), what a login tells PAM, a local session on seat0
+  (`t_LocalLogin`, links libpam) and the console session record NextBSD's
+  SettingsHelper reads (`t_ConsoleSession`, writes it only where
+  `kern.boot_id` exists): `gnustep-tests --sequential .`, headless.
 - `make_services/Tests/`: `t_SystemDefaults` (which application opens a
   type until the user picks one) and `t_DocumentIconChoice` (which file
   types get a drawn document icon, and that an application's own icon wins):
@@ -202,11 +218,17 @@ to the SYSTEM domain unless noted.
   answer, refused and broken answers, headless):
   `gnustep-tests --sequential .`, no network.
 - `Sound/Tests/Unit/`: `t_SoundBalance` (the balance as left and right
-  levels, and the channel levels in what `amixer sget` prints):
+  levels, and the channel levels in what `amixer sget` prints) and
+  `t_SoundAudiod` (NextBSD audiod's device names from /dev/sndstat and
+  bluetoothd's headsets, scutil values, and virtual_oss gain steps):
   `gnustep-tests --sequential .`, headless, no sound hardware.
 - `Assistants/BackupAssistant/Tests/Unit/`: `t_SelectiveRestore` (copying the
   chosen items from a backup into a home folder, no ZFS needed):
   `gnustep-tests --sequential .`, headless.
+- `Assistants/InstallDevuanRuntime/Tests/Unit/`: `t_NextBSDLinuxSetup` (when
+  a Linux root counts as present, so nextbsd-linux-bootstrap never erases
+  one, and the asound.conf that points ALSA at OSS, keeping the user's own):
+  `gnustep-tests --sequential .`, headless, no NextBSD needed.
 - `MarkdownTextConverter/Tests/`: `t_ParagraphSpacing` and
   `t_TextBlockBackground`, `gnustep-tests --sequential .` with `DISPLAY` set
   to a private Xvfb (the converter picks fonts).
@@ -244,6 +266,44 @@ to the SYSTEM domain unless noted.
   defaults): `gmake`, then run `./obj/t_*`, headless.
 - `CrashReporter/Tests/`: `t_ReportText` (crash details text),
   `gnustep-tests --sequential .`, headless.
+- `Keyboard/Tests/Unit/`: `t_KeyboardFiles` (the login script, run
+  against a stand-in setxkbmap, and `/etc/default/keyboard` written and read
+  back) and `t_XkbLists` (the layouts and variants of `rules/base.lst`,
+  `setxkbmap -query`, the layouts of the Keyboard menu): `gmake`, then run
+  `./obj/t_*`, headless.
+- `Color/Tests/Unit/`: `t_ProfileParser` (what the pane shows of an ICC
+  profile, made by the test with lcms2, names in any language, and the
+  profile kept per display): `gmake`, then `./obj/t_ProfileParser`,
+  headless; without lcms2 it only says SKIP.
+- `MenuPrefPane/Tests/Unit/`: `t_MenuExtrasList` (the installed menu
+  extras and their order, which are ticked, an empty saved list meaning
+  none as in Menu, only the pane's keys changed in Menu's domain): `gmake`,
+  then `./obj/t_MenuExtrasList`, headless.
+- `appwrap/Tests/Unit/`: `t_DesktopEntry` (desktop entries, CR LF ones too,
+  file names, Exec field codes; headless) and `t_BundleWriter` (the bundle
+  for a command or a desktop entry, its launcher run, Info.plist and the
+  document icons; set `DISPLAY` to a private Xvfb): `gmake`, then run
+  `./obj/t_*`.
+- `make_appimage/Tests/Unit/`: `t_LibraryChoice` (the libraries left to the
+  host, ld.so.conf and its includes, the ELF files of an AppDir) and
+  `t_AppRunPlist` (AppRun's plist reader, kept within the mapped file):
+  `gmake`, then run `./obj/t_*`, headless.
+- `UIBridge/Server/Tests/Unit/`: `t_UITree` (searching the widget tree an
+  application reports, the widget under a point, the watch loop's change
+  events, which X windows count as application windows): `gmake`, then
+  `./obj/t_UITree`, headless.
+- `Phone/Tests/Unit/`: `t_PhoneSettings` (the baresip account line, the URI
+  of a call, the local address for a server, avahi-browse output; Foundation
+  only, so no libre or baresip): `gmake`, then `./obj/t_PhoneSettings`,
+  headless.
+- `RemoteDesktop/Tests/Unit/`: `t_VNCKeys` (the keysym the VNC viewer sends
+  for each key, checked against `X11/keysym.h`) and `t_RDPKeys` (the PC
+  scancode the RDP viewer sends for each X keycode, extended keys too):
+  `gmake`, then run `./obj/t_*`, headless.
+- `fontconfig/Tests/check-generic-families.sh`: the generic families
+  (`sans-serif`, `serif`, `monospace`, unknown names) and the classic
+  PostScript names resolve to the desktop's faces with the repo's
+  `fonts.conf`: `sh Tests/check-generic-families.sh` in `fontconfig`.
 - `GlobalShortcuts/Tests/` (`t_GSKeyComboFormatting`, and
   `t_GSShortcutActions` for the action names the list shows) and
   `BootEnvironments/Tests/` (`t_BEBectlList`, reading `bectl list -H`):
@@ -252,6 +312,17 @@ to the SYSTEM domain unless noted.
   `gmake`, then run each `./obj/t_*` (the GUI ones with `DISPLAY` set to a
   private Xvfb). Never run `gnustep-tests` there: it overwrites that
   `GNUmakefile` with a generated one, and most tools then fail to build.
+- `Tests/run-unit.sh` runs every listed unit suite (`SUITES` in the
+  script) the way CI does after `make components`: tracked makefiles with
+  GNU make, the others with `gnustep-tests`, GUI suites on a private Xvfb
+  (or the dummy Xorg of `Display/Tests/live-multihead.sh`), with the fonts
+  and fontconfig file of a Gershwin session (`/System/Library/Fonts`,
+  `/System/Library/Preferences/fonts.conf`; never DejaVu) and
+  `GNUSTEP_HOME` in a private directory. Name suites as
+  arguments to run only those; `UNIT_KEEP=DIR` keeps the logs. A new suite
+  goes into `SUITES`; a tool needing a program goes into `NEEDS`. CI runs
+  it on Debian, Arch and FreeBSD, not yet on OpenBSD. A test file needs at
+  least one `@"..."` longer than eight characters, or GNU ld cannot link it.
 - For GNUstep unit/red-green tests, follow the global `gnustep-red-green-tdd`
   skill (PASS macro set + wiring).
 - To drive/inspect a running GUI, use the driveui skill / `drive_ui`.

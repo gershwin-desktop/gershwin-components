@@ -5,6 +5,7 @@
  */
 
 #import "ForceQuitPanel.h"
+#import "MenuCloseKey.h"
 #import "RunningApplicationList.h"
 #import "ProcessHogMonitor.h"
 #import "ProcessSampler.h"
@@ -64,12 +65,9 @@ static NSTimeInterval ForceQuitMonotonicTime(void)
     [super sendEvent:event];
 }
 
-/* Menu has no File menu whose Close item would provide Command-W. */
 - (BOOL)performKeyEquivalent:(NSEvent *)event
 {
-    NSUInteger modifiers = [event modifierFlags] & NSDeviceIndependentModifierFlagsMask;
-    if ((modifiers & (NSCommandKeyMask | NSShiftKeyMask | NSControlKeyMask)) == NSCommandKeyMask
-        && [[event charactersIgnoringModifiers] isEqualToString:@"w"]) {
+    if (MenuEventClosesWindow(event)) {
         [self performClose:nil];
         return YES;
     }
@@ -118,7 +116,9 @@ static NSTimeInterval ForceQuitMonotonicTime(void)
     ForceQuitPanel *panel = [[ForceQuitPanel alloc] initWithContentRect:contentRect
                                                               styleMask:NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask
                                                                 backing:NSBackingStoreBuffered
-                                                                  defer:NO];
+                                                                  defer:YES];
+    /* Opened rarely: do not keep its X window and pixmap while closed. */
+    [panel setOneShot:YES];
     [panel setTitle:NSLocalizedString(@"Force Quit Applications", nil)];
     [panel setReleasedWhenClosed:NO];
     [panel setHidesOnDeactivate:NO];
@@ -165,6 +165,12 @@ static NSTimeInterval ForceQuitMonotonicTime(void)
                                                                   METRICS_BUTTON_HEIGHT)];
     [_forceQuitButton setTitle:NSLocalizedString(@"Force Quit", nil)];
     [_forceQuitButton setBezelStyle:NSRoundedBezelStyle];
+    /* Translations are longer than "Force Quit" ("Sofort beenden"): grow
+       the button leftwards to fit its title instead of cutting it off. */
+    [_forceQuitButton sizeToFit];
+    CGFloat buttonW = MAX(METRICS_BUTTON_MIN_WIDTH, ceil(NSWidth([_forceQuitButton frame])) + 20.0);
+    [_forceQuitButton setFrame:NSMakeRect(w - METRICS_CONTENT_SIDE_MARGIN - buttonW, buttonY,
+                                          buttonW, METRICS_BUTTON_HEIGHT)];
     [_forceQuitButton setKeyEquivalent:@"\r"];
     [_forceQuitButton setTarget:self];
     [_forceQuitButton setAction:@selector(forceQuit:)];
@@ -173,7 +179,7 @@ static NSTimeInterval ForceQuitMonotonicTime(void)
     [content addSubview:_forceQuitButton];
 
     NSTextField *hint = [self labelWithFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, hintY,
-                                                        innerW - METRICS_BUTTON_MIN_WIDTH - METRICS_BUTTON_HORIZ_INTERSPACE,
+                                                        innerW - buttonW - METRICS_BUTTON_HORIZ_INTERSPACE,
                                                         kForceQuitHintHeight)
                                         text:NSLocalizedString(@"You can open this window by pressing Command-Shift-Escape.", nil)
                                         font:METRICS_FONT_SYSTEM_REGULAR_11];
@@ -301,8 +307,7 @@ static NSTimeInterval ForceQuitMonotonicTime(void)
     ProcessHogMonitor *monitor = [[ProcessHogMonitor alloc]
         initWithTotalMemoryKB:[ProcessSampler totalMemoryKB]
                ticksPerSecond:sysconf(_SC_CLK_TCK)
-                  currentUser:[ProcessSampler userNameForUid:geteuid()]
-                       ownPid:(int)getpid()];
+                  currentUser:[ProcessSampler userNameForUid:geteuid()]];
     _hogMonitor = monitor;
 
     dispatch_async(_samplingQueue, ^{

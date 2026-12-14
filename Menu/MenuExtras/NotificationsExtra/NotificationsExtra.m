@@ -91,6 +91,48 @@ static const NSUInteger kMenuTitleLength = 48;
 
 @end
 
+/* The bell as an image rep of its own rather than an NSCustomImageRep:
+   GNUstep never caches a custom rep, so the menu bar drew the bell through a
+   new offscreen X window on every redraw.  This one is drawn once into the
+   image's cache, at the pixel size the screen needs, like the icons that
+   come from files. */
+@interface GWBellRep : NSImageRep
+{
+    SEL _drawSelector;
+}
+- (instancetype)initWithDrawSelector:(SEL)selector;
+@end
+
+@implementation GWBellRep
+
+- (instancetype)initWithDrawSelector:(SEL)selector
+{
+    self = [super init];
+    if (self != nil) {
+        _drawSelector = selector;
+        CGFloat scale = [[NSScreen mainScreen] userSpaceScaleFactor];
+        if (scale < 1.0) {
+            scale = 1.0;
+        }
+        [self setSize:NSMakeSize(18, 18)];
+        [self setPixelsWide:(NSInteger)ceil(18 * scale)];
+        [self setPixelsHigh:(NSInteger)ceil(18 * scale)];
+        [self setAlpha:YES];
+        [self setOpaque:NO];
+    }
+    return self;
+}
+
+- (BOOL)draw
+{
+    Class drawer = [GWBellImageRep class];
+    void (*drawBell)(id, SEL, id) = (void (*)(id, SEL, id))[drawer methodForSelector:_drawSelector];
+    drawBell(drawer, _drawSelector, nil);
+    return YES;
+}
+
+@end
+
 @implementation NotificationsExtra
 {
     GWNotificationCenter *_center;
@@ -150,9 +192,7 @@ static const NSUInteger kMenuTitleLength = 48;
 
 + (NSImage *)bellImageDrawnBy:(SEL)selector
 {
-    NSCustomImageRep *rep = [[NSCustomImageRep alloc] initWithDrawSelector:selector
-                                                                  delegate:[GWBellImageRep class]];
-    [rep setSize:NSMakeSize(18, 18)];
+    GWBellRep *rep = [[GWBellRep alloc] initWithDrawSelector:selector];
     NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(18, 18)];
     [image addRepresentation:rep];
     return image;
@@ -198,19 +238,19 @@ static const NSUInteger kMenuTitleLength = 48;
     NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Notifications"];
 
     if (_serverProblem != nil) {
-        [menu addItem:[self disabledItem:@"Notifications Are Not Shown"]];
+        [menu addItem:[self disabledItem:NSLocalizedString(@"Notifications Are Not Shown", @"Notifications extra: the server could not start")]];
         [menu addItem:[self disabledItem:_serverProblem]];
         return menu;
     }
 
-    NSMenuItem *quiet = [[NSMenuItem alloc] initWithTitle:@"Do Not Disturb"
+    NSMenuItem *quiet = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Do Not Disturb", @"Notifications extra: hold back notifications")
                                                    action:@selector(toggleDoNotDisturb:)
                                             keyEquivalent:@""];
     [quiet setTarget:self];
     [quiet setState:[_center doNotDisturb] ? NSOnState : NSOffState];
     [menu addItem:quiet];
 
-    NSMenuItem *hide = [[NSMenuItem alloc] initWithTitle:@"Hide Automatically"
+    NSMenuItem *hide = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Hide Automatically", @"Notifications extra: notifications expire on their own")
                                                   action:@selector(toggleHideAutomatically:)
                                            keyEquivalent:@""];
     [hide setTarget:self];
@@ -220,7 +260,7 @@ static const NSUInteger kMenuTitleLength = 48;
 
     NSArray<GWNotification *> *history = [_center history];
     if ([history count] == 0) {
-        [menu addItem:[self disabledItem:@"No Recent Notifications"]];
+        [menu addItem:[self disabledItem:NSLocalizedString(@"No Recent Notifications", @"Notifications extra: empty history")]];
     }
     for (NSUInteger i = 0; i < [history count] && i < kMenuHistoryCount; i++) {
         GWNotification *notification = [history objectAtIndex:i];
@@ -235,7 +275,8 @@ static const NSUInteger kMenuTitleLength = 48;
 
     if ([history count] > 0) {
         [menu addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *clear = [[NSMenuItem alloc] initWithTitle:@"Clear History"
+        NSMenuItem *clear = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Clear History", @"Notifications extra: forget the shown notifications")
+
                                                        action:@selector(clearHistory:)
                                                 keyEquivalent:@""];
         [clear setTarget:self];

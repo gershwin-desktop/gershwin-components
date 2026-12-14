@@ -40,7 +40,8 @@
     if (![_backend supportsOperation:kDUOperationRepair forObject:_object]) {
         [self finishWithError:
             DUErrorMake(DUErrorUnsupportedOperation,
-                        [NSString stringWithFormat:@"%@ cannot be repaired",
+                        [NSString stringWithFormat:
+                            NSLocalizedString(@"%@ cannot be repaired", nil),
                                                    _object.displayName])];
         return;
     }

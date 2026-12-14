@@ -1,0 +1,73 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * German texts of the installation assistant.
+ */
+
+/* InstallationAssistant.m */
+"Cancel Installation?" = "Installation abbrechen?";
+"Are you sure you want to cancel?" = "Möchten Sie die Installation wirklich abbrechen?";
+"Cancel" = "Abbrechen";
+"Continue" = "Fortfahren";
+"Installation Failed" = "Installation fehlgeschlagen";
+"The installation did not finish. Choose Installer Log from the Window menu to see what went wrong." = "Die Installation wurde nicht abgeschlossen. Wählen Sie „Installationsprotokoll“ aus dem Menü „Fenster“, um die Ursache anzuzeigen.";
+"Installer Log" = "Installationsprotokoll";
+"The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk." = "Das Betriebssystem wurde erfolgreich installiert.\nStarten Sie Ihren Computer neu, um ihn von der neuen Festplatte zu starten.";
+"Finished" = "Fertig";
+"Installation complete" = "Die Installation ist abgeschlossen";
+"Restart" = "Neustart";
+"Install Operating System" = "Betriebssystem installieren";
+
+/* InstallationSteps.m */
+"License Agreement" = "Lizenzvertrag";
+"Please read and accept the software license" = "Bitte lesen und akzeptieren Sie die Softwarelizenz";
+"I agree to the terms and conditions of this license" = "Ich akzeptiere die Bedingungen dieser Lizenz";
+"Installation Location" = "Zielort der Installation";
+"Choose where to install the software" = "Wählen Sie, wo die Software installiert werden soll";
+"Install to:" = "Installieren in:";
+"Choose..." = "Auswählen...";
+"Space required: 2.5 GB" = "Benötigter Platz: 2,5 GB";
+"Space available: 15.2 GB" = "Verfügbarer Platz: 15,2 GB";
+"Installation Options" = "Installationsoptionen";
+"Select components to install" = "Wählen Sie die zu installierenden Komponenten";
+"Choose optional components to install:" = "Wählen Sie die optionalen Komponenten, die installiert werden sollen:";
+"Development Tools (GCC, Make, etc.)" = "Entwicklungswerkzeuge (GCC, Make usw.)";
+"Linux Compatibility Layer" = "Linux-Kompatibilitätsschicht";
+"Documentation and Examples" = "Dokumentation und Beispiele";
+"Welcome" = "Willkommen";
+"This assistant will guide you through installing the operating system." = "Dieser Assistent führt Sie durch die Installation des Betriebssystems.";
+"Click Continue to begin." = "Klicken Sie auf „Fortfahren“, um zu beginnen.";
+"Installation Type" = "Installationstyp";
+"Choose how to install the system" = "Wählen Sie, wie das System installiert werden soll";
+"Choose the installation method:" = "Wählen Sie die Installationsart:";
+"Clone running system to disk" = "Laufendes System auf die Festplatte kopieren";
+"Image based installation (from external media)" = "Installation aus einem Image (von einem externen Medium)";
+"No installation media detected" = "Kein Installationsmedium gefunden";
+"Image source detected: %@" = "Gefundene Image-Quelle: %@";
+"Select Destination Disk" = "Zielfestplatte auswählen";
+"Select the disk where you want to install the operating system." = "Wählen Sie die Festplatte, auf der das Betriebssystem installiert werden soll.";
+"Scanning for disks..." = "Festplatten werden gesucht...";
+"Disk" = "Festplatte";
+"Failed to start disk enumeration script" = "Das Skript zum Suchen der Festplatten konnte nicht gestartet werden";
+"1 disk found" = "1 Festplatte gefunden";
+"%lu disks found" = "%lu Festplatten gefunden";
+"Error enumerating disks" = "Fehler beim Suchen der Festplatten";
+"No disks found" = "Keine Festplatten gefunden";
+"Disk Enumeration Diagnostics" = "Diagnose der Festplattensuche";
+"No diagnostics available" = "Keine Diagnosedaten verfügbar";
+"Confirmation" = "Bestätigung";
+"Finalize and start installation" = "Installation bestätigen und starten";
+"Warning: This will erase all data on the selected disk." = "Achtung: Dabei werden alle Daten auf der ausgewählten Festplatte gelöscht.";
+"I understand that all data will be erased" = "Mir ist bewusst, dass alle Daten gelöscht werden";
+"Installing" = "Installieren";
+"Installing the system to the selected disk" = "Das System wird auf der ausgewählten Festplatte installiert";
+"Preparing installation..." = "Installation wird vorbereitet...";
+"Installation failed. See log for details." = "Die Installation ist fehlgeschlagen. Details finden Sie im Protokoll.";
+"Failed to launch installer script" = "Das Installationsskript konnte nicht gestartet werden";
+"Estimating time remaining..." = "Restzeit wird berechnet...";
+"About %d hours and %d minutes remaining" = "Noch etwa %d Stunden und %d Minuten";
+"About %d minutes remaining" = "Noch etwa %d Minuten";
+"About a minute remaining" = "Noch etwa eine Minute";
+"Less than a minute remaining" = "Noch weniger als eine Minute";

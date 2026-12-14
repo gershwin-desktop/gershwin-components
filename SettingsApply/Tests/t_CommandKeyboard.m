@@ -64,6 +64,17 @@ int main(void)
              "no devices, no keyboard");
     END_SET("Linux input devices")
 
+    START_SET("Linux input devices, logged")
+        NSMutableArray *log = [NSMutableArray array];
+        PASS(([KeyboardBackend inputDevicesListCommandKeyboard:
+              [NSString stringWithFormat:@"%@\n%@\n%@", PCLaptop, CommandVendorTrackpad,
+               USBCommandKeyboard] log:log]),
+             "the keyboard with Command keys is still found while logging");
+        PASS_EQUAL(log, (@[@"0001:0001 AT Translated Set 2 keyboard: PC keys",
+                           @"05ac:024f Magic Keyboard: Command keys"]),
+                   "every keyboard is logged with its verdict, pointers are not");
+    END_SET("Linux input devices, logged")
+
     START_SET("FreeBSD keyboard drivers")
         PASS(([KeyboardBackend keyboardPnpInfoListsCommandKeyboard:
               @[@"vendor=0x046d product=0xc31c devclass=0x00 devsubclass=0x00",

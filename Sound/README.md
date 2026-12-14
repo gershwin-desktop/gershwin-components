@@ -1,7 +1,9 @@
 # Sound Preferences Pane
 
 Sound pane that allows you to configure your audio input and output devices, volume levels, and sound effects.
-We support ALSA (Advanced Linux Sound Architecture) as the primary backend for Linux systems. For FreeBSD we will add OSS backend support in the future.
+We support ALSA (Advanced Linux Sound Architecture) as the primary backend for Linux systems, OSS on FreeBSD and DragonFly, and NextBSD's audiod.
+
+On NextBSD, /dev/dsp is audiod's system mixer (a virtual_oss), so `NextBSDBackend` lists the devices under the names audiod gives them (`SoundAudiod.c`), Bluetooth headsets included (read from bluetoothd's entries in the dynamic store with scutil), shows the output and input audiod reports in /var/run/audiod.plist, and asks SettingsHelper (org.nextbsd.SettingsHelper, over Mach) to choose another one, through the `gershwin-sound-device` tool (`NextBSDSoundDevice.c`): NextBSD's Mach libraries bring NextBSD's libdispatch, which must never be loaded next to GNUstep's in one process; audiod then moves the sound of running programs. SettingsHelper answers only the console session, which LoginWindow records in /var/run/loginwindow/<uid>.session (`LoginWindow/LWConsoleSession.m`). Volume and mute stay with each device: a kernel device's OSS mixer, or a userspace device's (or headset's) virtual_oss control device, called in a child process with a time limit because a headset's mixer can block while the headset is away.
 
 ## Architecture
 
@@ -48,6 +50,10 @@ The Sound preference pane uses a cross-platform architecture with a backend abst
 | `SoundBackend.h` | Protocol defining the backend interface |
 | `SoundModels.m` | Data model implementations (AudioDevice, AudioControl, etc.) |
 | `ALSABackend.h/m` | ALSA backend using amixer and asound library |
+| `OSSBackend.h/m` | OSS backend (FreeBSD, DragonFly) |
+| `NextBSDBackend.h/m` | NextBSD backend: audiod's devices, chosen through SettingsHelper |
+| `NextBSDAudio.h/c`, `NextBSDSettingsHelper.defs` | NextBSD's Mach client of SettingsHelper and virtual_oss control calls, plain C |
+| `SoundAudiod.h/c` | audiod's device names and virtual_oss gain steps, plain C, built everywhere |
 | `SoundInfo.plist` | Bundle metadata |
 | `GNUmakefile` | Build configuration |
 | `Sound.png` | Preference pane icon (48x48) |

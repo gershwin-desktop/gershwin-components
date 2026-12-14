@@ -36,6 +36,13 @@ int main(void)
         PASS(Near(AccelerationCurvePointStep(touchpad, 12.0), 0.178571), "step in touchpad units per ms");
         NSArray *points = AccelerationCurvePoints(touchpad, c, 12.0);
         PASS([points count] == 64, "64 points, the most libinput takes");
+        /* Every point is a number. This also keeps a string object longer
+         * than eight characters in the file (shorter ones live in the
+         * pointer itself): in a file without one, clang's runtime setup
+         * refers to a constant string section that the GNU linker cannot
+         * resolve, and the tool does not link. */
+        NSString *last = [NSString stringWithFormat:@"last point %g", [[points lastObject] doubleValue]];
+        PASS([last rangeOfString:@"nan"].location == NSNotFound, "no point is not a number");
         PASS(Near([[points objectAtIndex:0] doubleValue], 0.0), "no motion in, none out");
         PASS(Near([[points objectAtIndex:1] doubleValue], 0.178571 * 0.30 * (1000.0 / 25.4) / 12.0),
              "below Start: input speed times Precision, rescaled from touchpad units to 1000 dpi");

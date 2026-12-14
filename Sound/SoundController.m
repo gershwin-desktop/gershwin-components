@@ -1964,6 +1964,15 @@ static const NSTimeInterval kJackAlertPollInterval = 0.1;
 - (void)soundBackend:(id<SoundBackend>)aBackend didEncounterError:(NSError *)error
 {
     NSDebugLLog(@"gwcomp", @"Sound backend error: %@", error);
+    [self performSelectorOnMainThread:@selector(showBackendError:)
+                           withObject:error
+                        waitUntilDone:NO];
+}
+
+- (void)showBackendError:(NSError *)error
+{
+    NSRunAlertPanel(@"Sound Error", @"%@", @"OK", nil, nil,
+                    [error localizedDescription]);
 }
 
 #pragma mark - Delegate Helpers

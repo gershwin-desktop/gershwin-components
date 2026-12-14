@@ -19,6 +19,7 @@
 @implementation RAMExtra
 {
     BOOL _running;
+    NSString *_shownTitle;
     double _ramUsage;
     unsigned long long _memTotal;
     unsigned long long _memUsed;
@@ -49,7 +50,8 @@
 {
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"RAM"];
 
-    NSString *label = [NSString stringWithFormat:@"RAM: %.0f%%", _ramUsage];
+    NSString *label = [NSString stringWithFormat:NSLocalizedString(@"RAM: %.0f%%", @"RAM extra: memory in use"), _ramUsage];
+
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:label action:nil keyEquivalent:@""];
     [item setEnabled:NO];
     [m addItem:item];
@@ -116,7 +118,13 @@
     @try {
         if (!_running) return;
         [self updateRAMUsage];
-        [_context invalidatePresentation];
+        /* The manager ticks every two seconds; a bar that shows the same
+           number again needs no repaint. */
+        NSString *shown = [self title];
+        if (![shown isEqualToString:_shownTitle]) {
+            _shownTitle = shown;
+            [_context invalidatePresentation];
+        }
     } @catch (NSException *e) {
         NSLog(@"RAMExtra: exception in tick: %@", e);
     }

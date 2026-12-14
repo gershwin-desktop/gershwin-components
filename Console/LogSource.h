@@ -9,6 +9,10 @@
 
 @protocol LogSourceDelegate;
 
+// Whether a file in a log directory holds plain text log lines (.log, .txt,
+// and the .stderr files launchd daemons write via StandardErrorPath)
+BOOL LogSourceIsLogFileName(NSString *filename);
+
 @interface LogSource : NSObject
 {
     id<LogSourceDelegate> _delegate;
@@ -49,6 +53,19 @@
 }
 @end
 
+// The Apple System Log store (NextBSD, Darwin), read through syslog(1)
+// because the store is a binary database
+@interface ASLLogSource : LogSource
+{
+    NSTask *_syslogTask;
+    NSFileHandle *_syslogOutput;
+}
++ (NSString *)storePath;
+// The text file syslogd writes a copy of part of the store to
++ (NSString *)textMirrorPath;
+- (LogEntry *)parseRawLine:(NSString *)line;
+@end
+
 @interface SyslogLogSource : LogSource
 {
     NSString *_logFilePath;
@@ -58,6 +75,7 @@
     BOOL _rearmScheduled;
 }
 - (id)initWithLogFilePath:(NSString *)path;
+- (NSString *)logFilePath;
 - (void)handleFileData:(NSNotification *)notification;
 @end
 
@@ -76,8 +94,11 @@
     NSMutableDictionary *_handleToFile;  // NSFileHandle -> filename
     NSTimer *_scanTimer;
     unsigned long long _lastDirectoryMTime;
+    NSSet *_excludedPaths;
 }
 - (id)initWithLogDirectory:(NSString *)directory;
+// Files another source already reads, so their lines are not shown twice
+- (void)setExcludedPaths:(NSSet *)paths;
 - (void)handleFileData:(NSNotification *)notification;
 - (void)scanForNewLogFiles;
 @end

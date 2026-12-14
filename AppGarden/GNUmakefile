@@ -1,3 +1,12 @@
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
@@ -46,9 +55,9 @@ AppGarden_OBJC_FILES = \
   Views/AGSourceListCell.m \
   Views/AGTextFitting.m
 
-# Both the icon and English.lproj/ live in Resources/, so the resource search
+# Both the icon and the .lproj folders live in Resources/, so the resource search
 # root has to be Resources/: gnustep-make reads <root>/<lang>.lproj/<file> for
-# LOCALIZED_RESOURCE_FILES, which would miss Resources/English.lproj otherwise.
+# LOCALIZED_RESOURCE_FILES, which would miss Resources/<lang>.lproj otherwise.
 # The two files still land in AppGarden.app/Resources/ as before.
 AppGarden_RESOURCE_FILES = \
   AppGarden.png \
@@ -68,7 +77,7 @@ AppGarden_RESOURCE_FILES = \
   Icons/viewer.tiff Icons/wordprocessor.tiff
 AppGarden_RESOURCE_FILES_DIR = Resources
 AppGarden_LOCALIZED_RESOURCE_FILES = Localizable.strings
-AppGarden_LANGUAGES = English
+AppGarden_LANGUAGES = English German
 
 # Models/, Services/, Controllers/ and Views/ import their neighbours
 # unqualified (e.g. "AGCatalog.h").

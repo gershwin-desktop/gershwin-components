@@ -32,6 +32,7 @@
 #import "DULinuxDeviceDiscovery.h"
 #import "DULinuxStorageBackend.h"
 #import "DULinuxUserMount.h"
+#import "DUWorkspaceNotifier.h"
 #import "DUProcessRunner.h"
 #import "DUStorageDevice.h"
 #import "DUStorageVolume.h"
@@ -117,7 +118,7 @@ static void ListenForAnnouncements(void)
                 note.userInfo[@"NSDevicePath"] ?: @"" ]];
         }
     }];
-    [DULinuxUserMount setWorkspaceNotificationCenter:center sender:nil];
+    [DUWorkspaceNotifier setWorkspaceNotificationCenter:center sender:nil];
 }
 
 static NSString *Announced(void)

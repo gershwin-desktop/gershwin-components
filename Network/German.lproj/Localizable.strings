@@ -1,0 +1,133 @@
+/* Network preference pane */
+
+/* Shown when the network tools are missing */
+"Network settings need NetworkManager, which is not installed." = "Die Netzwerkeinstellungen benötigen NetworkManager, der nicht installiert ist.";
+"Install..." = "Installieren...";
+"Network" = "Netzwerk";
+"ifconfig not found - Network configuration requires it" = "ifconfig wurde nicht gefunden - die Netzwerkkonfiguration benötigt es";
+
+/* Service list */
+"No Services" = "Keine Dienste";
+"Enable" = "Aktivieren";
+"Disable" = "Deaktivieren";
+"No network services are available." = "Es sind keine Netzwerkdienste verfügbar.";
+
+/* Tabs */
+"TCP/IP" = "TCP/IP";
+"DNS" = "DNS";
+"WLAN" = "WLAN";
+"Proxies" = "Proxies";
+"802.1X" = "802.1X";
+
+/* TCP/IP */
+"Configure IPv4:" = "IPv4 konfigurieren:";
+"Using DHCP" = "DHCP";
+"Manually" = "Manuell";
+"Off" = "Aus";
+"IP Address:" = "IP-Adresse:";
+"Subnet Mask:" = "Teilnetzmaske:";
+"Router:" = "Router:";
+"Configure IPv6:" = "IPv6 konfigurieren:";
+"Automatically" = "Automatisch";
+"Link-local only" = "Nur lokale Verbindung";
+"IPv6 Address:" = "IPv6-Adresse:";
+"Renew DHCP Lease" = "DHCP-Lease erneuern";
+"Apply" = "Anwenden";
+
+/* DNS */
+"DNS Servers:" = "DNS-Server:";
+"e.g., 8.8.8.8, 8.8.4.4" = "z. B. 8.8.8.8, 8.8.4.4";
+"Search Domains:" = "Such-Domains:";
+"e.g., local, home" = "z. B. local, home";
+
+/* WLAN */
+"Turn WLAN Off" = "WLAN deaktivieren";
+"Turn WLAN On" = "WLAN aktivieren";
+"Create Network..." = "Netzwerk anlegen...";
+"Stop Network" = "Netzwerk beenden";
+"Network Name:" = "Netzwerkname:";
+"Security" = "Sicherheit";
+"Join" = "Verbinden";
+"Disconnect" = "Trennen";
+"Default (Permanent)" = "Standard (fest)";
+"Random" = "Zufällig";
+"Stable" = "Stabil";
+"Preserve" = "Beibehalten";
+
+/* Password panel */
+"Enter Password" = "Kennwort eingeben";
+"Join \"%@\"" = "Mit „%@“ verbinden";
+"(unknown)" = "(unbekannt)";
+"This WLAN network requires a password." = "Dieses WLAN-Netzwerk erfordert ein Kennwort.";
+"Password:" = "Kennwort:";
+"Remember this network" = "Dieses Netzwerk merken";
+"Cancel" = "Abbrechen";
+
+/* Join Other Network panel */
+"Join Other Network" = "Mit anderem Netzwerk verbinden";
+"Network name:" = "Netzwerkname:";
+"Security:" = "Sicherheit:";
+"None" = "Keine";
+"WPA/WPA2 Personal" = "WPA/WPA2 Personal";
+"WPA2/WPA3 Personal" = "WPA2/WPA3 Personal";
+"WPA Enterprise" = "WPA Enterprise";
+
+/* Advanced panel */
+"Advanced" = "Weitere Optionen";
+"Done" = "Fertig";
+
+/* Status, as the backends report it */
+"Connected" = "Verbunden";
+"Connecting..." = "Verbindung wird hergestellt...";
+"Not Connected" = "Nicht verbunden";
+"Disconnecting..." = "Verbindung wird getrennt...";
+"Authentication Required" = "Authentifizierung erforderlich";
+"Connection Failed" = "Verbindung fehlgeschlagen";
+"Unavailable" = "Nicht verfügbar";
+"Unknown" = "Unbekannt";
+"Open" = "Offen";
+"IP Address: %@" = "IP-Adresse: %@";
+"Hardware Address: %@" = "Hardware-Adresse: %@";
+
+/* Alerts */
+"No Service Selected" = "Kein Dienst ausgewählt";
+"Select a network service to enable." = "Wählen Sie den Netzwerkdienst aus, den Sie aktivieren möchten.";
+"Select a network service to disable." = "Wählen Sie den Netzwerkdienst aus, den Sie deaktivieren möchten.";
+"Select a network service to renew its DHCP lease." = "Wählen Sie den Netzwerkdienst aus, dessen DHCP-Lease Sie erneuern möchten.";
+"Cannot Enable Interface" = "Schnittstelle kann nicht aktiviert werden";
+"Cannot Disable Interface" = "Schnittstelle kann nicht deaktiviert werden";
+"The network management service is not available." = "Der Dienst zur Netzwerkverwaltung ist nicht verfügbar.";
+"Enable Failed" = "Aktivieren fehlgeschlagen";
+"\"%@\" could not be enabled. Check the system log for details." = "„%@“ konnte nicht aktiviert werden. Einzelheiten finden Sie im Systemprotokoll.";
+"Disable \"%@\"?" = "„%@“ deaktivieren?";
+"Active connections through it will be disconnected." = "Aktive Verbindungen über diesen Dienst werden getrennt.";
+"Disable Failed" = "Deaktivieren fehlgeschlagen";
+"\"%@\" could not be disabled. Check the system log for details." = "„%@“ konnte nicht deaktiviert werden. Einzelheiten finden Sie im Systemprotokoll.";
+"Cannot Renew DHCP Lease" = "DHCP-Lease kann nicht erneuert werden";
+"Renewing DHCP Lease" = "DHCP-Lease wird erneuert";
+"The network address is being renewed. This may take a few moments." = "Die Netzwerkadresse wird erneuert. Dies kann einen Moment dauern.";
+"Cannot Save the Network Settings" = "Die Netzwerkeinstellungen können nicht gesichert werden";
+"This interface has no network service to store them in." = "Für diese Schnittstelle gibt es keinen Netzwerkdienst, in dem sie gespeichert werden können.";
+"A manual address needs an IP address and a subnet mask." = "Für eine manuelle Adresse sind eine IP-Adresse und eine Teilnetzmaske erforderlich.";
+"Cannot Toggle WLAN" = "WLAN kann nicht umgeschaltet werden";
+"Cannot Switch WLAN On or Off" = "WLAN kann nicht aktiviert oder deaktiviert werden";
+"Cannot Join Network" = "Verbindung mit dem Netzwerk nicht möglich";
+"No network is selected." = "Es ist kein Netzwerk ausgewählt.";
+"Cannot Connect to Network" = "Verbindung mit dem Netzwerk nicht möglich";
+"Network Name Required" = "Netzwerkname erforderlich";
+"Enter the name of the network to join." = "Geben Sie den Namen des Netzwerks ein, mit dem Sie sich verbinden möchten.";
+"Cannot Disconnect" = "Trennen nicht möglich";
+"The password could not be read." = "Das Kennwort konnte nicht gelesen werden.";
+"Cannot Switch Interface On or Off" = "Schnittstelle kann nicht aktiviert oder deaktiviert werden";
+"Network Error" = "Netzwerkfehler";
+"Error" = "Fehler";
+"Warning" = "Warnung";
+"Information" = "Information";
+"An unknown error occurred." = "Ein unbekannter Fehler ist aufgetreten.";
+"The operation could not be completed: %@" = "Der Vorgang konnte nicht abgeschlossen werden: %@";
+"OK" = "OK";
+
+/* Captive portal */
+"Sign In to the WLAN Network" = "Am WLAN-Netzwerk anmelden";
+"The network requires you to sign in before you can use the internet. Open the sign-in page in your browser?" = "Sie müssen sich an diesem Netzwerk anmelden, bevor Sie das Internet verwenden können. Möchten Sie die Anmeldeseite in Ihrem Browser öffnen?";
+"Open in Browser" = "Im Browser öffnen";

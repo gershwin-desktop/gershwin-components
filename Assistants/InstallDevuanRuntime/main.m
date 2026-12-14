@@ -1,0 +1,76 @@
+/*
+ * Copyright (c) 2025 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+
+//
+// main.m
+// Install Devuan Runtime - Main Application Entry Point
+//
+
+#import <Foundation/Foundation.h>
+#import <AppKit/AppKit.h>
+#import "DRIController.h"
+#import <unistd.h>
+
+int main(int __attribute__((unused)) argc, const char * __attribute__((unused)) argv[])
+{
+    NSDebugLLog(@"gwcomp", @"DebianRuntimeInstaller: main() starting");
+    
+    // Check if running as root
+    if (getuid() != 0) {
+        NSDebugLLog(@"gwcomp", @"DebianRuntimeInstaller: Not running as root, re-executing with sudo -A -E");
+        
+        @autoreleasepool {
+            // Build the sudo command with current executable path
+            NSString *currentPath = [NSString stringWithUTF8String:argv[0]];
+            NSMutableArray *sudoArgs = [NSMutableArray arrayWithObjects:@"-A", @"-E", currentPath, nil];
+            
+            // Add any additional command line arguments
+            for (int i = 1; i < argc; i++) {
+                [sudoArgs addObject:[NSString stringWithUTF8String:argv[i]]];
+            }
+            
+            // Execute sudo with current program using NSTask
+            NSTask *task = [[NSTask alloc] init];
+            [task setLaunchPath:@"sudo"];
+            [task setArguments:sudoArgs];
+            
+            @try {
+                [task launch];
+                [task waitUntilExit];
+                int exitStatus = [task terminationStatus];
+                [task release];
+                return exitStatus;
+            } @catch (NSException *exception) {
+                NSDebugLLog(@"gwcomp", @"ERROR: Failed to re-execute with sudo: %@", [exception reason]);
+                [task release];
+                
+                // Fall back to showing error
+                NSRunAlertPanel(NSLocalizedString(@"Root Privileges Required", @""),
+                               NSLocalizedString(@"This installer requires root privileges but failed to re-execute with sudo.\n\nPlease run this application manually with:\nsudo -A -E %s", @""),
+                               NSLocalizedString(@"OK", @""), nil, nil, argv[0]);
+                return 1;
+            }
+        }
+    }
+    
+    @autoreleasepool {
+        // Initialize application
+        NSApplication *app = [NSApplication sharedApplication];
+        
+        // Create and show the installer
+        DRIController *controller = [[DRIController alloc] init];
+        [controller showAssistant];
+        
+        // Run the application
+        [app run];
+        
+        [controller release];
+    }
+    
+    NSDebugLLog(@"gwcomp", @"DebianRuntimeInstaller: main() exiting");
+    return 0;
+}

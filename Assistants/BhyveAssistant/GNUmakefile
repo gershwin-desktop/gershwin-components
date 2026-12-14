@@ -1,3 +1,12 @@
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
@@ -21,11 +30,11 @@ BhyveAssistant_OBJC_FILES = \
 # Resource files
 BhyveAssistant_RESOURCE_FILES = \
 	Resources/Bhyve_VM.png \
-	Resources/Bhyve_VM.svg \
-	Resources/en.lproj/Welcome.txt \
-	Resources/en.lproj/ReadMe.txt \
-	Resources/en.lproj/License.txt \
-	Resources/en.lproj/Localizable.strings
+	Resources/Bhyve_VM.svg
+
+# Each language keeps its own table in English.lproj and German.lproj.
+BhyveAssistant_LANGUAGES = English German
+BhyveAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries - use GNUstep naming (copy from working assistant)
 BhyveAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base -lvncclient
@@ -42,7 +51,5 @@ after-all::
 	@mkdir -p $(APP_NAME).app/Frameworks
 	@cp -R ../AssistantFramework/GSAssistantFramework.framework $(APP_NAME).app/Frameworks/
 	@echo "Framework embedded in $(APP_NAME).app/Frameworks/"
-	@echo "Fixing localized resource structure..."
-	@mkdir -p $(APP_NAME).app/Resources/en.lproj
 	@echo "Bhyve Assistant build complete"
 

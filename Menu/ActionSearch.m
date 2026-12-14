@@ -308,7 +308,9 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
     self.searchPanel = [[ActionSearchPanel alloc] initWithContentRect:panelRect
                                                             styleMask:NSBorderlessWindowMask
                                                               backing:NSBackingStoreBuffered
-                                                                defer:NO];
+                                                                defer:YES];
+    /* Closed nearly all the time: do not keep its X window and pixmap. */
+    [self.searchPanel setOneShot:YES];
     [self.searchPanel setLevel:NSStatusWindowLevel];
     [self.searchPanel setHasShadow:NO];
     [self.searchPanel setOpaque:NO];
@@ -375,7 +377,7 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
     }
 
     NSAttributedString *placeholder = [[NSAttributedString alloc]
-        initWithString:@"Search menus..."
+        initWithString:NSLocalizedString(@"Search menus...", @"Action search: placeholder of the search field")
         attributes:@{
             NSForegroundColorAttributeName: [NSColor grayColor],
             NSFontAttributeName: [NSFont menuFontOfSize:0]
@@ -638,7 +640,11 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
     for (NSMenuItem *item in [menu itemArray]) {
         if ([item isSeparatorItem]) continue;
 
-        if ([[item title] isEqualToString:@"Search..."]) continue;
+        /* The Search... item itself, found by its action because its title
+           is localized. */
+        if ([item action] == @selector(toggleSearch:)) {
+            continue;
+        }
 
         NSString *itemPath;
         NSString *itemTitle = [item title];
@@ -744,7 +750,7 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
             BOOL isDir = NO;
             [[NSFileManager defaultManager] fileExistsAtPath:p isDirectory:&isDir];
             ActionSearchResult *r = [ActionSearchResult runResultWithTitle:
-              [NSString stringWithFormat:@"Go to %@", p] target:p];
+              [NSString stringWithFormat:NSLocalizedString(@"Go to %@", @"Action search: open a folder"), p] target:p];
             r.kind = @"goto";
             r.group = @"path";
             r.enabled = isDir;
@@ -761,7 +767,7 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
         if ([[app lowercaseString] hasPrefix:lowerQuery])
           {
             ActionSearchResult *r = [ActionSearchResult runResultWithTitle:
-              [NSString stringWithFormat:@"Run %@", app] target:app];
+              [NSString stringWithFormat:NSLocalizedString(@"Run %@", @"Action search: start a program"), app] target:app];
             r.kind = @"run";
             r.group = @"app";
             [self.filteredResults addObject:r];
@@ -786,7 +792,8 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
                     if ([[NSFileManager defaultManager] isExecutableFileAtPath:full])
                       {
                         ActionSearchResult *r = [ActionSearchResult runResultWithTitle:
-                          [NSString stringWithFormat:@"Run %@", name] target:full];
+                          [NSString stringWithFormat:NSLocalizedString(@"Run %@", @"Action search: start a program"), name] target:full];
+
                         r.kind = @"run";
                         r.group = @"command";
                         [self.filteredResults addObject:r];

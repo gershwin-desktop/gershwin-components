@@ -10,6 +10,7 @@
 //
 
 #import "RDPClient.h"
+#import "RDPKeys.h"
 #import <stdio.h>
 #import <stdlib.h>
 #import <string.h>
@@ -555,11 +556,13 @@ cleanup:
     freerdp *instance = customContext->context.instance;
     
     if (instance && instance->context->input) {
-        // Convert key code to RDP scancode
-        UINT16 scancode = (UINT16)(key & 0xFF);
+        // key is a scancode of RDPKeys: the code and its extended bit.
         UINT16 flags = pressed ? KBD_FLAGS_DOWN : KBD_FLAGS_RELEASE;
-        
-        freerdp_input_send_keyboard_event(instance->context->input, flags, scancode);
+        if (RDPScancodeIsExtended((uint32_t)key)) {
+            flags |= KBD_FLAGS_EXTENDED;
+        }
+        freerdp_input_send_keyboard_event(instance->context->input, flags,
+                                          RDPScancodeCode((uint32_t)key));
     }
 }
 

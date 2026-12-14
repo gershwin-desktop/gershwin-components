@@ -7,10 +7,13 @@
 #import "WLANExtra.h"
 #import "NMBackend.h"
 #import "BSDBackend.h"
+#import "NextBSDNetworkBackend.h"
 #import "NetworkBackend.h"
 #import "CaptivePortalDetector.h"
 #import "GSMenuExtraContext.h"
 #import "WLANMenuListPolicy.h"
+#import "NetworkAccessPointSettings.h"
+#import "NetworkAccessPointPanel.h"
 
 #import "AppearanceMetrics.h"
 #include <sys/utsname.h>
@@ -29,6 +32,23 @@ static const BOOL kShowTextInMenuBar = NO;
    blocking nmcli calls (radio state plus a cached scan), so only ask for one
    every fifth tick (10 s).  Opening the menu always refreshes immediately. */
 static const int kWLANRefreshTicks = 5;
+
+/* Whether the computer has a wireless device.  Only Linux can say so
+   cheaply (every cfg80211 radio is listed in /sys/class/ieee80211); the
+   other systems answer YES, which keeps asking as before. */
+static BOOL HasWLANDevice(void)
+{
+#if defined(__linux__)
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if (![fm fileExistsAtPath:@"/sys/class/net"]) {
+        return YES;   // no sysfs to ask
+    }
+    /* The folder exists only while a wireless driver is loaded. */
+    return [[fm contentsOfDirectoryAtPath:@"/sys/class/ieee80211" error:NULL] count] > 0;
+#else
+    return YES;
+#endif
+}
 
 static BOOL ShouldUseBSDNetworkBackend(void)
 {
@@ -68,13 +88,20 @@ static BOOL ShouldUseBSDNetworkBackend(void)
 
 static id<NetworkBackend> CreateNetworkBackend(void)
 {
+    /* Before the BSD check, which NextBSD passes: there wland and
+       ipconfigd own the network. */
+    if ([NextBSDNetworkBackend isSupportedSystem]) {
+        return [[NextBSDNetworkBackend alloc] init];
+    }
     if (ShouldUseBSDNetworkBackend()) {
         return [[BSDBackend alloc] init];
     }
     return [[NMBackend alloc] init];
 }
 
-@interface WLANExtra ()
+/* The delegate hears what failed in the background, a network that could
+   not be created or joined, which the menu would otherwise not show. */
+@interface WLANExtra () <NetworkBackendDelegate>
 @end
 
 @implementation WLANExtra
@@ -95,6 +122,13 @@ static id<NetworkBackend> CreateNetworkBackend(void)
     int _ticksSinceRefresh;
     BOOL _refreshInFlight;
     BOOL _menuOpenPending;
+    /* The radio state last read with nmcli, and whether there is one. */
+    BOOL _radioEnabled;
+    BOOL _radioKnown;
+    /* Whether the backend can create a network of this computer's own,
+       and the name of the one running, nil for none. */
+    BOOL _accessPointPossible;
+    NSString *_accessPointSSID;
 }
 
 - (NSString *)_activeWLANSsidFromNMCLI
@@ -227,6 +261,7 @@ static NSString *findTool(NSString *name)
     (void)sender;
     NSLog(@"WLANExtra: turnWLANOn sender=%@ backend=%@", sender, _backend);
     [_backend setWLANEnabled:YES];
+    _radioKnown = NO;
     [self updateState];
 }
 
@@ -235,6 +270,7 @@ static NSString *findTool(NSString *name)
     (void)sender;
     NSLog(@"WLANExtra: turnWLANOff sender=%@ backend=%@", sender, _backend);
     [_backend setWLANEnabled:NO];
+    _radioKnown = NO;
     [self updateState];
 }
 
@@ -244,6 +280,39 @@ static NSString *findTool(NSString *name)
     NSLog(@"WLANExtra: disconnectNetwork sender=%@ backend=%@", sender, _backend);
     [_backend disconnectFromWLAN];
     [self updateState];
+}
+
+- (void)startAccessPoint:(id)sender
+{
+    (void)sender;
+    /* The dialog after the menu has closed, not inside its tracking. */
+    dispatch_async(dispatch_get_main_queue(), ^{
+        id<NetworkBackend> backend = self->_backend;
+        NSString *leaving = [(id)backend respondsToSelector:@selector(networkLeftByAccessPoint)]
+            ? [backend networkLeftByAccessPoint] : nil;
+        if (![NetworkAccessPointPanel runWithLeavingNetwork:leaving]
+            || ![NetworkAccessPointSettings installPackagesFromBundle:[NSBundle bundleForClass:[self class]]]) {
+            return;
+        }
+        /* Starting only launches sudo and the helper, which report back
+           through the delegate. */
+        [backend startAccessPointWithSSID:[NetworkAccessPointSettings name]
+                                 password:[NetworkAccessPointSettings password]];
+        [self performSelector:@selector(refreshAfterAccessPointChange) withObject:nil afterDelay:5.0];
+    });
+}
+
+- (void)stopAccessPoint:(id)sender
+{
+    (void)sender;
+    [_backend stopAccessPoint];
+    [self performSelector:@selector(refreshAfterAccessPointChange) withObject:nil afterDelay:3.0];
+}
+
+/* Off the main thread like every other refresh: it runs nmcli. */
+- (void)refreshAfterAccessPointChange
+{
+    [self refreshAsyncForMenuOpen:NO];
 }
 
 - (NSString *)runPasswordPanelForSSID:(NSString *)ssid
@@ -333,7 +402,7 @@ static NSString *findTool(NSString *name)
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"WLAN"];
 
     if (!_backendAvailable) {
-        NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:@"WLAN: Unavailable"
+        NSMenuItem *na = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"WLAN: Unavailable", @"WLAN extra: no network backend")
                                                      action:NULL
                                               keyEquivalent:@""];
         [na setEnabled:NO];
@@ -342,13 +411,13 @@ static NSString *findTool(NSString *name)
     }
 
     if (!wlanOn) {
-        NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:@"WLAN: Off"
+        NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"WLAN: Off", @"WLAN extra: the radio is off")
                                                      action:NULL
                                               keyEquivalent:@""];
         [off setEnabled:NO];
         [m addItem:off];
         [m addItem:[NSMenuItem separatorItem]];
-        NSMenuItem *on = [[NSMenuItem alloc] initWithTitle:@"Turn WLAN On"
+        NSMenuItem *on = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Turn WLAN On", @"WLAN extra: switch the radio on")
                                                     action:@selector(turnWLANOn:)
                                              keyEquivalent:@""];
         [on setTarget:self];
@@ -356,12 +425,40 @@ static NSString *findTool(NSString *name)
         return m;
     }
 
+    if (_accessPointSSID) {
+        /* The radio serves the network it created; there is nothing
+           else to join until it stops. */
+        NSString *password = [NetworkAccessPointSettings password];
+        NSString *passwordLine = [password length] > 0
+            ? [NSString stringWithFormat:NSLocalizedString(@"Password: %@", @"WLAN extra: password of the created network"), password]
+            : NSLocalizedString(@"Open: no password", @"WLAN extra: the created network has no password");
+        NSArray *lines = @[[NSString stringWithFormat:NSLocalizedString(@"Network: %@", @"WLAN extra: name of the created network"),
+                                                     _accessPointSSID],
+                           passwordLine];
+        for (NSString *line in lines) {
+            NSMenuItem *info = [[NSMenuItem alloc] initWithTitle:line action:NULL keyEquivalent:@""];
+            [info setEnabled:NO];
+            [m addItem:info];
+        }
+        [m addItem:[NSMenuItem separatorItem]];
+        NSMenuItem *stop = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Stop Network", @"WLAN extra: stop the created network")
+                                                      action:@selector(stopAccessPoint:)
+                                               keyEquivalent:@""];
+        [stop setTarget:self];
+        [m addItem:stop];
+        [m addItem:[NSMenuItem separatorItem]];
+        [m addItem:[_context preferencesItemForPane:@"Network" label:NSLocalizedString(@"Network", @"Menu extra: the name of the extra's pane")]];
+        return m;
+    }
+
     if (connectedSSID) {
         NSString *label;
         if (_hasInternetAccess) {
-            label = [NSString stringWithFormat:@"Connected: %@", connectedSSID];
+            label = [NSString stringWithFormat:NSLocalizedString(@"Connected: %@", @"WLAN extra: the joined network"),
+                                               connectedSSID];
         } else {
-            label = [NSString stringWithFormat:@"Connected: %@ (No Internet)", connectedSSID];
+            label = [NSString stringWithFormat:NSLocalizedString(@"Connected: %@ (No Internet)", @"WLAN extra: joined, but no Internet access"),
+                                               connectedSSID];
         }
         NSMenuItem *conn = [[NSMenuItem alloc] initWithTitle:label
                                                        action:NULL
@@ -369,7 +466,7 @@ static NSString *findTool(NSString *name)
         [conn setEnabled:NO];
         [m addItem:conn];
 
-        NSString *sigLabel = [NSString stringWithFormat:@"Signal: %d dBm", signal];
+        NSString *sigLabel = [NSString stringWithFormat:NSLocalizedString(@"Signal: %d dBm", @"WLAN extra: signal strength"), signal];
         NSMenuItem *sig = [[NSMenuItem alloc] initWithTitle:sigLabel
                                                      action:NULL
                                               keyEquivalent:@""];
@@ -378,13 +475,13 @@ static NSString *findTool(NSString *name)
 
         [m addItem:[NSMenuItem separatorItem]];
 
-        NSMenuItem *disconn = [[NSMenuItem alloc] initWithTitle:@"Disconnect"
+        NSMenuItem *disconn = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Disconnect", @"WLAN extra: leave the network")
                                                          action:@selector(disconnectNetwork:)
                                                   keyEquivalent:@""];
         [disconn setTarget:self];
         [m addItem:disconn];
     } else {
-        NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:@"Not Connected"
+        NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Not Connected", @"WLAN extra: no network joined")
                                                       action:NULL
                                                keyEquivalent:@""];
         [none setEnabled:NO];
@@ -420,20 +517,29 @@ static NSString *findTool(NSString *name)
         [m addItem:netItem];
     }
 
-    [m addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:@"Turn WLAN Off"
-                                                 action:@selector(turnWLANOff:)
-                                          keyEquivalent:@""];
-    [off setTarget:self];
-    [m addItem:off];
+    /* The menu shows the network's name and password while it runs. */
+    if (_accessPointPossible) {
+        [m addItem:[NSMenuItem separatorItem]];
+        NSMenuItem *create = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Create Network...", @"WLAN extra: start an access point")
+                                                        action:@selector(startAccessPoint:)
+                                                 keyEquivalent:@""];
+        [create setTarget:self];
+        [m addItem:create];
+    }
+
+    /* Not offered where the system keeps the radio on (NextBSD's wland). */
+    if (![_backend respondsToSelector:@selector(canTurnWLANOff)] || [_backend canTurnWLANOff]) {
+        [m addItem:[NSMenuItem separatorItem]];
+        NSMenuItem *off = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Turn WLAN Off", @"WLAN extra: switch the radio off")
+                                                     action:@selector(turnWLANOff:)
+                                              keyEquivalent:@""];
+        [off setTarget:self];
+        [m addItem:off];
+    }
 
     [m addItem:[NSMenuItem separatorItem]];
 
-    NSMenuItem *prefs = [[NSMenuItem alloc] initWithTitle:@"Preferences"
-                                                    action:@selector(openNetworkPrefs:)
-                                             keyEquivalent:@""];
-    [prefs setTarget:self];
-    [m addItem:prefs];
+    [m addItem:[_context preferencesItemForPane:@"Network" label:NSLocalizedString(@"Network", @"Menu extra: the name of the extra's pane")]];
 
     return m;
 }
@@ -483,7 +589,9 @@ static NSString *findTool(NSString *name)
 {
     if (!kShowTextInMenuBar) return @"";
     if (!_backendAvailable) return @"--";
-    if (!_wlanEnabled) return @"Off";
+    if (!_wlanEnabled) {
+        return NSLocalizedString(@"Off", @"WLAN extra: menu bar text while the radio is off");
+    }
     if (_connectedWLAN) return [NSString stringWithFormat:@"%d", _signalStrength];
     return @"--";
 }
@@ -493,6 +601,7 @@ static NSString *findTool(NSString *name)
     @try {
         _running = YES;
         _backend = CreateNetworkBackend();
+        [_backend setDelegate:self];
         [self updateState];
     } @catch (NSException *e) {
         NSLog(@"WLANExtra: exception in menuExtraDidLoad: %@", e);
@@ -534,7 +643,28 @@ static NSString *findTool(NSString *name)
 - (void)menuExtraWillUnload
 {
     _running = NO;
+    [_backend setDelegate:nil];
     _backend = nil;
+}
+
+- (void)networkBackend:(id<NetworkBackend>)backend didEncounterError:(NSError *)error
+{
+    /* After the call that reported it has returned, and on the main thread:
+       the alert runs a modal loop of its own. */
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!self->_running) {
+            return;
+        }
+        NSAlert *alert = [[NSAlert alloc] init];
+        [alert setMessageText:NSLocalizedString(@"Network Error", @"WLAN extra: alert title")];
+        [alert setInformativeText:[error localizedDescription]
+            ?: NSLocalizedString(@"The operation failed.", @"WLAN extra: alert text without details")];
+        [alert setAlertStyle:NSWarningAlertStyle];
+        [alert addButtonWithTitle:NSLocalizedString(@"OK", nil)];
+
+        [NSApp activateIgnoringOtherApps:YES];
+        [alert runModal];
+    });
 }
 
 - (void)tick
@@ -567,6 +697,10 @@ static NSString *findTool(NSString *name)
        the scan is still running. */
     id<NetworkBackend> backend = _backend;
     if (!backend) return;
+    /* A network of this computer's own is only started from the menu or
+       the Network pane, so the tick asks about it only while one runs; the
+       menu always asks. */
+    BOOL askAccessPoint = forMenuOpen || _accessPointSSID != nil;
     _refreshInFlight = YES;
     _menuOpenPending = forMenuOpen;
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -577,11 +711,48 @@ static NSString *findTool(NSString *name)
             BOOL enabled = NO;
             NSArray *nets = nil;
             WLAN *connected = nil;
+            BOOL apPossible = NO;
+            NSString *apSSID = nil;
             @try {
                 available = [backend isAvailable];
-                enabled = available ? [backend isWLANEnabled] : NO;
-                if (enabled) {
-                    nets = [backend scanForWLANs];
+                /* A tick reads NetworkManager's list first: networks in it
+                   mean the radio is on, so the second nmcli, for the radio
+                   state, runs only when the list is empty. */
+                BOOL listFirst = available && !forMenuOpen && !askAccessPoint
+                    && [(id)backend respondsToSelector:@selector(scanForWLANsRescanning:)];
+                NSArray *listed = listFirst ? [(NMBackend *)backend scanForWLANsRescanning:NO] : nil;
+                if (!available) {
+                    enabled = NO;
+                } else if ([listed count] > 0) {
+                    enabled = YES;
+                } else if (listFirst && self->_radioKnown && !HasWLANDevice()) {
+                    /* Without a wireless device the list stays empty and
+                       the radio state only changes from the menu, which
+                       reads it again; asking every tick only started a
+                       thread and a process each time. */
+                    enabled = self->_radioEnabled;
+                } else {
+                    enabled = [backend isWLANEnabled];
+                    self->_radioEnabled = enabled;
+                    self->_radioKnown = YES;
+                }
+                apPossible = enabled
+                    && [(id)backend respondsToSelector:@selector(canCreateAccessPoint)]
+                    && [backend canCreateAccessPoint];
+                apSSID = (apPossible && askAccessPoint) ? [backend activeAccessPointSSID] : nil;
+                if (enabled && !apSSID) {
+                    /* The tick only reads the list NetworkManager keeps; a
+                       scan of the air every half minute costs power and
+                       slows the connection in use.  Opening the menu
+                       scans. */
+                    if (listed != nil) {
+                        nets = listed;
+                    } else if (!forMenuOpen
+                        && [(id)backend respondsToSelector:@selector(scanForWLANsRescanning:)]) {
+                        nets = [(NMBackend *)backend scanForWLANsRescanning:NO];
+                    } else {
+                        nets = [backend scanForWLANs];
+                    }
                     /* The scan itself says which network is in use.  The
                        backend's connectedWLAN reads a cache that this call
                        only queues up for the main thread, so here it is
@@ -595,8 +766,10 @@ static NSString *findTool(NSString *name)
                        when the scan came back empty (see WLANMenuListPolicy)
                        or the backend just started.  The live query bypasses
                        the privileged path that may hang on sudo/askpass; it
-                       is one more exec, so only for a menu being opened. */
-                    if (!connected && forMenuOpen) {
+                       is one more exec, so only for a menu being opened,
+                       and only where NetworkManager is what is asked. */
+                    if (!connected && forMenuOpen
+                        && [(id)backend isKindOfClass:[NMBackend class]]) {
                         NSString *liveSSID = [self _activeWLANSsidFromNMCLI];
                         if (liveSSID) {
                             WLAN *live = [[WLAN alloc] init];
@@ -620,7 +793,9 @@ static NSString *findTool(NSString *name)
                                          enabled:enabled
                                             nets:nets
                                        connected:connected
-                                          signal:signal];
+                                          signal:signal
+                                     apPossible:apPossible
+                                          apSSID:apSSID];
             });
         }
     });
@@ -641,10 +816,14 @@ static NSString *findTool(NSString *name)
                               nets:(NSArray *)nets
                          connected:(WLAN *)connected
                             signal:(int)signal
+                        apPossible:(BOOL)apPossible
+                            apSSID:(NSString *)apSSID
 {
     BOOL forMenuOpen = [self finishRefresh];
     if (!_running) return;
     NSString *oldIcon = [self iconName];
+    _accessPointPossible = apPossible;
+    _accessPointSSID = apSSID;
 
     _backendAvailable = available;
     _wlanEnabled = enabled;
@@ -812,38 +991,6 @@ static NSString *findTool(NSString *name)
         _captivePortalPanel = nil;
     }
     _captivePortalRedirectURL = nil;
-}
-
-- (void)openNetworkPrefs:(id)sender
-{
-    (void)sender;
-    NSString *prefPaneID = @"Network";
-    NSString *appPath = [[NSWorkspace sharedWorkspace] fullPathForApplication:@"SystemPreferences"];
-    if (!appPath) {
-        appPath = @"/Developer/Library/Sources/gershwin-systempreferences/SystemPreferences/SystemPreferences.app";
-    }
-    NSString *execPath = nil;
-    if (appPath) {
-        execPath = [appPath stringByAppendingPathComponent:@"SystemPreferences"];
-        if (![[NSFileManager defaultManager] isExecutableFileAtPath:execPath]) {
-            execPath = [[NSBundle bundleWithPath:appPath] executablePath];
-        }
-    }
-    if (execPath) {
-        NSTask *task = [[NSTask alloc] init];
-        [task setLaunchPath:execPath];
-        [task setArguments:@[prefPaneID]];
-        @try {
-            [task launch];
-            return;
-        } @catch (NSException *e) {
-        }
-    }
-    /* launchApplication: connects to the app via DO (blocking).  Keep it off
-       the main thread so the menu never freezes during the launch. */
-    [NSThread detachNewThreadWithBlock: ^{
-        [[NSWorkspace sharedWorkspace] launchApplication:@"SystemPreferences"];
-    }];
 }
 
 @end

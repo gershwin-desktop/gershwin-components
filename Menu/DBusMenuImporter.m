@@ -327,8 +327,15 @@
         }
     }
     if (menu) {
-        NSDebugLog(@"DBusMenuImporter: Successfully loaded menu with %lu items", 
+        NSDebugLog(@"DBusMenuImporter: Successfully loaded menu with %lu items",
               (unsigned long)[[menu itemArray] count]);
+        /* Keep it: switching back to the window then costs no GetLayout and
+           parse.  LayoutUpdated, ItemsPropertiesUpdated, a new registration
+           and a changed menu service all drop it again, and submenus still
+           ask the app (AboutToShow) when they open. */
+        @synchronized(_windowRegistryLock) {
+            [self.menuCache setObject:menu forKey:windowKey];
+        }
     } else {
         NSDebugLog(@"DBusMenuImporter: Failed to load menu for registered window %lu from %@%@", windowId, serviceName, objectPath);
         // Unregister this window since its DBus object is gone (likely the app closed the window)
@@ -678,24 +685,14 @@
 - (void)unregisterWindow:(unsigned long)windowId
 {
     NSNumber *windowKey = [NSNumber numberWithUnsignedLong:windowId];
-    NSString *serviceName = nil;
-    
+
     @try {
         // Protect dictionary access with lock to prevent crashes when unregistering from background threads
         @synchronized(_windowRegistryLock) {
-            // Get the service name before removing to clean up related delegates
-            serviceName = [[self.registeredWindows objectForKey:windowKey] copy];
-            
             [self.registeredWindows removeObjectForKey:windowKey];
             [self.windowMenuPaths removeObjectForKey:windowKey];
             [self.menuCache removeObjectForKey:windowKey];
             [self.loadRetries removeObjectForKey:windowKey];
-        }
-        
-        // Clean up submenu delegates associated with this service to prevent
-        // crashes when trying to use stale DBus connections
-        if (serviceName) {
-            [DBusSubmenuManager cleanupDelegatesForService:serviceName];
         }
         
         NSDebugLog(@"DBusMenuImporter: Unregistered window %lu", windowId);
@@ -714,10 +711,28 @@
 
 - (void)cleanupStaleEntries:(NSTimer *)timer
 {
-    // In a real implementation, we would check if windows still exist
-    // and remove entries for windows that have been closed
-    NSDebugLog(@"DBusMenuImporter: Cleanup timer - %lu windows registered", 
-          (unsigned long)[self.registeredWindows count]);
+    /* A window that was closed without unregistering would keep its whole
+       menu here for as long as Menu runs. */
+    NSArray *known;
+    @synchronized(_windowRegistryLock) {
+        NSMutableSet *keys = [NSMutableSet setWithArray:[self.registeredWindows allKeys]];
+        [keys addObjectsFromArray:[self.menuCache allKeys]];
+        known = [keys allObjects];
+    }
+    NSArray *gone = [MenuUtils windowsNoLongerExisting:known];
+    if ([gone count] > 0) {
+        /* The submenus of the menus forgotten here take their delegates
+           with them. */
+        @synchronized(_windowRegistryLock) {
+            for (NSNumber *windowKey in gone) {
+                [self.registeredWindows removeObjectForKey:windowKey];
+                [self.windowMenuPaths removeObjectForKey:windowKey];
+                [self.menuCache removeObjectForKey:windowKey];
+                [self.loadRetries removeObjectForKey:windowKey];
+            }
+        }
+        NSDebugLog(@"DBusMenuImporter: Forgot %lu closed windows", (unsigned long)[gone count]);
+    }
 
     // Expire old failure cache entries (> 30s)
     NSMutableArray *expiredKeys = [NSMutableArray array];

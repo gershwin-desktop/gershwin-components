@@ -18,14 +18,6 @@
 @property (nonatomic, copy) NSDictionary *armedFront;
 @end
 
-/* A window can close between listing it and reading it; that is no error. */
-static int IgnoreXError(Display *display, XErrorEvent *event)
-{
-    (void)display;
-    (void)event;
-    return 0;
-}
-
 /* What MenuQuitWindowsToClose needs to know of one window. */
 static NSDictionary *WindowRecord(Display *display, Window window)
 {
@@ -181,15 +173,12 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     if (windowId == 0) {
         return nil;
     }
-    Display *display = XOpenDisplay(NULL);
+    Display *display = [MenuUtils probeDisplay];
     if (display == NULL) {
         return nil;
     }
-    XErrorHandler previous = XSetErrorHandler(IgnoreXError);
     NSDictionary *front = FrontRecord(display, windowId);
-    XSync(display, False);
-    XSetErrorHandler(previous);
-    XCloseDisplay(display);
+    [MenuUtils releaseProbeDisplay:display];
     if (!MenuQuitAddsQuitForRecord(front)) {
         return nil;
     }
@@ -199,7 +188,8 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
 - (NSMenuItem *)quitItemForName:(NSString *)name
 {
     NSMenuItem *quit = [[NSMenuItem alloc]
-        initWithTitle:[NSString stringWithFormat:@"Quit %@", name]
+        initWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Quit %@", @"Quit item Menu adds for a program without one"), name]
+
                action:@selector(quitFrontApplication:)
         keyEquivalent:@"q"];
     [quit setKeyEquivalentModifierMask:NSCommandKeyMask];
@@ -268,12 +258,9 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     if (display == NULL) {
         return;
     }
-    XErrorHandler previous = XSetErrorHandler(IgnoreXError);
     NSDictionary *front = FrontRecord(display, windowId);
     if (front == nil || !SameProgram(front, self.armedFront)
         || MenuQuitSkipsApplication([front objectForKey:@"instance"], [front objectForKey:@"class"])) {
-        XSync(display, False);
-        XSetErrorHandler(previous);
         XCloseDisplay(display);
         return;
     }
@@ -301,8 +288,6 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
         event.xclient.data.l[1] = CurrentTime;
         XSendEvent(display, (Window)[window unsignedLongValue], False, NoEventMask, &event);
     }
-    XSync(display, False);
-    XSetErrorHandler(previous);
     XCloseDisplay(display);
 }
 

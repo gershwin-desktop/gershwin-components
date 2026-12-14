@@ -9,6 +9,17 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 GNUSTEP_TOOLS_DIR := /System/Library/Tools
 export PATH := $(GNUSTEP_TOOLS_DIR):$(PATH)
 
+# sudo also drops GNUSTEP_MAKEFILES, and most components include
+# $(GNUSTEP_MAKEFILES)/common.make without looking it up themselves, which
+# then fails with "No rule to make target '/common.make'".
+ifeq ($(GNUSTEP_MAKEFILES),)
+GNUSTEP_MAKEFILES := $(shell $(GNUSTEP_TOOLS_DIR)/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
+
 # Auto-detect first-level subdirectories that contain a Makefile, Makefile.in, or a configure script
 SUBDIRS := $(sort $(shell for d in *; do \
 	[ -d "$${d}" ] && [ "$$(readlink "$${d}")" != "." ] && \
@@ -27,7 +38,7 @@ all: build
 # Build, DisplayConfig and Scanner link the PackageManager framework and thus
 # have the same constraint.
 ifneq ($(filter Libraries,$(SUBDIRS)),)
-LIBRARY_CONSUMERS := $(filter AppGarden Menu MIDI Network Sound Whisper Build Energy Mouse Keyboard Color SettingsApply networkmidid DisplayConfig Scanner,$(SUBDIRS))
+LIBRARY_CONSUMERS := $(filter AppGarden Bluetooth Menu MIDI Network Sound Whisper Build Energy Mouse Keyboard Color SettingsApply networkmidid DisplayConfig Scanner,$(SUBDIRS))
 else
 LIBRARY_CONSUMERS :=
 endif

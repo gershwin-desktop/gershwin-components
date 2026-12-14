@@ -190,17 +190,32 @@ static NSString *ValueAfter(NSString *line, NSString *label)
 
 + (BOOL)inputDevicesListCommandKeyboard:(NSString *)devices
 {
+    return [self inputDevicesListCommandKeyboard:devices log:nil];
+}
+
++ (BOOL)inputDevicesListCommandKeyboard:(NSString *)devices log:(NSMutableArray *)log
+{
     /* Each device is a block of lines separated by an empty line; the I:
        line has the vendor, the H: line the handlers, and only keyboards
        have the kbd handler (the same receiver's mouse and the keyboard's
        media keys may come from the vendor too). */
+    BOOL found = NO;
     for (NSString *block in [devices componentsSeparatedByString:@"\n\n"]) {
-        BOOL vendor = NO;
+        NSString *hexId = nil;
+        NSString *product = nil;
+        NSString *name = @"";
         BOOL keyboard = NO;
         for (NSString *line in [block componentsSeparatedByString:@"\n"]) {
             if ([line hasPrefix:@"I:"]) {
-                NSString *hexId = ValueAfter(line, @"Vendor=");
-                vendor = hexId != nil && IsCommandKeyboardVendor(hexId);
+                hexId = ValueAfter(line, @"Vendor=");
+                product = ValueAfter(line, @"Product=");
+            } else if ([line hasPrefix:@"N:"]) {
+                NSRange range = [line rangeOfString:@"Name="];
+                if (range.location != NSNotFound) {
+                    name = [[line substringFromIndex:NSMaxRange(range)]
+                        stringByTrimmingCharactersInSet:
+                        [NSCharacterSet characterSetWithCharactersInString:@"\" "]];
+                }
             } else if ([line hasPrefix:@"H:"]) {
                 /* "H: Handlers=sysrq kbd event3 leds" */
                 NSString *handlers = [[line substringFromIndex:2]
@@ -211,11 +226,21 @@ static NSString *ValueAfter(NSString *line, NSString *label)
                             containsObject:@"kbd"];
             }
         }
-        if (vendor && keyboard) {
-            return YES;
+        if (!keyboard) {
+            continue;
+        }
+        BOOL command = hexId != nil && IsCommandKeyboardVendor(hexId);
+        [log addObject:[NSString stringWithFormat:@"%@:%@ %@: %@",
+                        hexId ?: @"?", product ?: @"?", name,
+                        command ? @"Command keys" : @"PC keys"]];
+        if (command) {
+            found = YES;
+            if (log == nil) {
+                return YES;
+            }
         }
     }
-    return NO;
+    return found;
 }
 
 + (BOOL)keyboardPnpInfoListsCommandKeyboard:(NSArray *)pnpInfos
@@ -231,13 +256,22 @@ static NSString *ValueAfter(NSString *line, NSString *label)
 
 + (BOOL)commandKeyboardAttached
 {
+    return [self commandKeyboardAttachedLog:nil];
+}
+
++ (BOOL)commandKeyboardAttachedLog:(NSMutableArray *)log
+{
 #if defined(__linux__)
     NSString *devices = [NSString stringWithContentsOfFile:@"/proc/bus/input/devices"
                                                   encoding:NSUTF8StringEncoding
                                                      error:NULL];
-    return devices != nil && [self inputDevicesListCommandKeyboard:devices];
+    if (devices == nil) {
+        [log addObject:@"/proc/bus/input/devices not readable"];
+        return NO;
+    }
+    return [self inputDevicesListCommandKeyboard:devices log:log];
 #elif defined(__FreeBSD__)
-    NSMutableArray *infos = [NSMutableArray array];
+    BOOL found = NO;
     for (NSString *driver in @[@"ukbd", @"hkbd"]) {
         /* Units are numbered from 0, but one can be gone (unplugged), so a
            few gaps are looked past. */
@@ -251,11 +285,34 @@ static NSString *ValueAfter(NSString *line, NSString *label)
                 continue;
             }
             value[length] = '\0';
-            [infos addObject:[NSString stringWithUTF8String:value] ?: @""];
+            NSString *info = [NSString stringWithUTF8String:value] ?: @"";
+            BOOL command = [self keyboardPnpInfoListsCommandKeyboard:@[info]];
+            if (log != nil) {
+                char desc[256];
+                length = sizeof(desc) - 1;
+                snprintf(name, sizeof(name), "dev.%s.%d.%%desc",
+                         [driver UTF8String], unit);
+                if (sysctlbyname(name, desc, &length, NULL, 0) != 0) {
+                    length = 0;
+                }
+                desc[length] = '\0';
+                [log addObject:[NSString stringWithFormat:@"%@%d %@:%@ %s: %@",
+                                driver, unit,
+                                ValueAfter(info, @"vendor=0x") ?: @"?",
+                                ValueAfter(info, @"product=0x") ?: @"?",
+                                desc, command ? @"Command keys" : @"PC keys"]];
+            }
+            if (command) {
+                found = YES;
+                if (log == nil) {
+                    return YES;
+                }
+            }
         }
     }
-    return [self keyboardPnpInfoListsCommandKeyboard:infos];
+    return found;
 #else
+    [log addObject:@"this system does not list keyboards"];
     return NO;
 #endif
 }
@@ -283,7 +340,6 @@ static NSString *ValueAfter(NSString *line, NSString *label)
 
 + (NSDictionary *)availableLayouts:(NSDictionary **)variantsByLayout
 {
-    NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet];
     NSArray *possiblePaths = [NSArray arrayWithObjects:
                               @"/usr/share/X11/xkb/rules/base.lst",
                               @"/usr/local/share/X11/xkb/rules/base.lst",
@@ -297,7 +353,12 @@ static NSString *ValueAfter(NSString *line, NSString *label)
     }
     NSError *error = nil;
     NSString *contents = lstPath ? [NSString stringWithContentsOfFile:lstPath encoding:NSUTF8StringEncoding error:&error] : nil;
+    return [self layoutsFromBaseList:contents variants:variantsByLayout];
+}
 
++ (NSDictionary *)layoutsFromBaseList:(NSString *)contents variants:(NSDictionary **)variantsByLayout
+{
+    NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet];
     NSMutableDictionary *layoutMap = [NSMutableDictionary dictionary];
     NSMutableDictionary *variantMap = [NSMutableDictionary dictionary];
 
@@ -388,7 +449,11 @@ static NSString *ValueAfter(NSString *line, NSString *label)
     NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
     [task waitUntilExit];
     NSString *output = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    return [self xkbSettingsFromQueryOutput:output];
+}
 
++ (NSDictionary *)xkbSettingsFromQueryOutput:(NSString *)output
+{
     NSMutableDictionary *result = [NSMutableDictionary dictionary];
     for (NSString *line in [output componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
         NSRange colon = [line rangeOfString:@":"];

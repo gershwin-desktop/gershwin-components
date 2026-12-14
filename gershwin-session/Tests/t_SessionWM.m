@@ -135,6 +135,13 @@ int main(void)
 
     PASS(GSSessionWindowManagerIndex(names, 3) == 2, "WindowManager is found among the apps");
     PASS(GSSessionWindowManagerIndex(paths, 2) == 1, "a path to WindowManager counts too");
+    /* The name as the session log writes it. This also keeps a string
+     * object longer than eight characters in the file (shorter ones live
+     * in the pointer itself): in a file without one, clang's runtime setup
+     * refers to a constant string section that the GNU linker cannot
+     * resolve, and the tool does not link. */
+    PASS_EQUAL(([[NSString stringWithUTF8String:paths[GSSessionWindowManagerIndex(paths, 2)]] lastPathComponent]),
+               @"WindowManager", "the path found names the window manager");
     PASS(GSSessionWindowManagerIndex(none, 4) == -1, "names that only contain it do not count");
     PASS(GSSessionWindowManagerIndex(names, 0) == -1, "no apps, no window manager");
   }

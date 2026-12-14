@@ -2,6 +2,15 @@
 #
 # SPDX-License-Identifier: BSD-2-Clause
 
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
@@ -63,6 +72,11 @@ ifneq ($(HAVE_LIBARCHIVE),)
 HAVE_LIBARCHIVE_FLAG := -DHAVE_LIBARCHIVE
 LIBS_FOR_APPROVED_LIBRARIES += -larchive
 endif
+# Only NextBSD ships DiskArbitration; there disk events come from
+# diskarbitrationd through Workspace's gw-diskarb tool instead of devd.
+ifneq ($(wildcard /usr/include/DiskArbitration/DiskArbitration.h),)
+HAVE_DISKARBITRATION_FLAG := -DDU_HAVE_DISKARBITRATION
+endif
 
 # The Sources/Backend/Libraries wrappers below compile unconditionally;
 # their HAVE_LIB* guards decide between real code and unavailable stubs.
@@ -99,6 +113,7 @@ DiskUtility_OBJC_FILES = \
 	Sources/Services/DUStorageManager.m \
 	Sources/Services/DUOperationManager.m \
 	Sources/Services/DUDeviceEventSource.m \
+	Sources/Services/DUWorkspaceNotifier.m \
 	Sources/Services/DUDeviceMonitor.m \
 	Sources/Services/DUAuthorizationManager.m \
 	Sources/Services/DUImageService.m \
@@ -152,25 +167,31 @@ DiskUtility_OBJC_FILES = \
 	Sources/Backend/NetBSD/DUNetBSDStorageBackend.m \
 	Sources/Backend/NetBSD/DUNetBSDDeviceDiscovery.m
 
+# The icons and the .lproj folders live in Resources/, so that is the
+# resource search root: gnustep-make reads <root>/<lang>.lproj/<file> for
+# LOCALIZED_RESOURCE_FILES. The files still land flat in
+# DiskUtility.app/Resources/ as before.
 DiskUtility_RESOURCE_FILES = \
-	Resources/DiskUtility.png \
-	Resources/Dependencies.plist \
-	Resources/English.lproj \
-	Resources/Icons/verify.png \
-	Resources/Icons/info.png \
-	Resources/Icons/burn.png \
-	Resources/Icons/mount.png \
-	Resources/Icons/eject.png \
-	Resources/Icons/journal.png \
-	Resources/Icons/newimage.png \
-	Resources/Icons/convert.png \
-	Resources/Icons/resize.png \
-	Resources/Icons/disk.png \
-	Resources/Icons/volume.png \
-	Resources/Icons/optical.png \
-	Resources/Icons/media.png \
-	Resources/Icons/image.png \
-	Resources/Icons/raid.png
+	DiskUtility.png \
+	Dependencies.plist \
+	Icons/verify.png \
+	Icons/info.png \
+	Icons/burn.png \
+	Icons/mount.png \
+	Icons/eject.png \
+	Icons/journal.png \
+	Icons/newimage.png \
+	Icons/convert.png \
+	Icons/resize.png \
+	Icons/disk.png \
+	Icons/volume.png \
+	Icons/optical.png \
+	Icons/media.png \
+	Icons/image.png \
+	Icons/raid.png
+DiskUtility_RESOURCE_FILES_DIR = Resources
+DiskUtility_LOCALIZED_RESOURCE_FILES = Localizable.strings
+DiskUtility_LANGUAGES = English German
 
 DiskUtility_MAIN_MODEL_FILE =
 
@@ -181,7 +202,7 @@ DiskUtility_LDFLAGS = -lgnustep-base -lgnustep-gui -Wl,-rpath,/System/Library/Li
 
 # Applied here (after the LDFLAGS definition above) so a plain assignment
 # cannot wipe the conditional additions; guards live in the wrapper sources.
-ADDITIONAL_OBJCFLAGS += $(HAVE_LIBBLKID_FLAG) $(HAVE_LIBMOUNT_FLAG) $(HAVE_LIBEXT2FS_FLAG) $(HAVE_LIBFDISK_FLAG) $(HAVE_LIBARCHIVE_FLAG)
+ADDITIONAL_OBJCFLAGS += $(HAVE_LIBBLKID_FLAG) $(HAVE_LIBMOUNT_FLAG) $(HAVE_LIBEXT2FS_FLAG) $(HAVE_LIBFDISK_FLAG) $(HAVE_LIBARCHIVE_FLAG) $(HAVE_DISKARBITRATION_FLAG)
 DiskUtility_LDFLAGS += $(LIBS_FOR_APPROVED_LIBRARIES)
 
 include $(GNUSTEP_MAKEFILES)/application.make

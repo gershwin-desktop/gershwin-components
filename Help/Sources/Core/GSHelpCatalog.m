@@ -188,6 +188,13 @@
                      children: docItems]];
           }
       }
+    /* Directory listings come in the file system's order, which is not
+     * the alphabet on most of them; people look an application up by
+     * name. */
+    [appItems sortUsingComparator:
+        ^NSComparisonResult(GSHelpCatalogItem *a, GSHelpCatalogItem *b) {
+          return [[a title] localizedCaseInsensitiveCompare: [b title]];
+        }];
 
     /* --- Man pages, grouped by section --- */
     NSMutableDictionary<NSString *,

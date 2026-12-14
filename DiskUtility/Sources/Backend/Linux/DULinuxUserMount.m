@@ -14,36 +14,7 @@
 #import "DUStorageObject.h"
 #import "DUStorageVolume.h"
 
-static NSNotificationCenter *gWorkspaceCenter = nil;
-static id gWorkspaceSender = nil;
-
 @implementation DULinuxUserMount
-
-+ (void)setWorkspaceNotificationCenter:(NSNotificationCenter *)center
-                                sender:(id)sender
-{
-    @synchronized(self) {
-        gWorkspaceCenter = center;
-        gWorkspaceSender = sender;
-    }
-}
-
-+ (void)postUnmountNotification:(NSString *)name
-                     mountPoint:(NSString *)mountPoint
-{
-    NSNotificationCenter *center = nil;
-    id sender = nil;
-    @synchronized(self) {
-        center = gWorkspaceCenter;
-        sender = gWorkspaceSender;
-    }
-    if (center == nil || mountPoint.length == 0) {
-        return;
-    }
-    [center postNotificationName:name
-                          object:sender
-                        userInfo:@{ @"NSDevicePath" : mountPoint }];
-}
 
 + (NSString *)udevilPath
 {

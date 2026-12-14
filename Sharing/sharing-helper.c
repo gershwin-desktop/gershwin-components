@@ -21,8 +21,10 @@
 #include <syslog.h>
 #include <ctype.h>
 #include <sys/wait.h>
+#include <errno.h>
 
 #include "sshd-x11.h"
+#include "nextbsd.h"
 
 #define MAX_HOSTNAME_LEN 256
 
@@ -61,10 +63,179 @@ static int validate_hostname(const char *hostname)
     return 1;
 }
 
+/* NextBSD's clang also defines __FreeBSD__, so only the running system can
+ * tell the two apart. */
+static int running_on_nextbsd(void)
+{
+    struct utsname buf;
+
+    if (uname(&buf) != 0) {
+        perror("uname");
+        exit(1);
+    }
+    return nextbsd_is_sysname(buf.sysname);
+}
+
+/* The name the machine goes by: its ComputerName, or without one the name
+ * hostnamed chose from DHCP, reverse DNS or Bonjour, which is the one in
+ * effect. */
+static void nextbsd_computer_name(char *name, size_t size)
+{
+    char output[512];
+    struct utsname buf;
+    FILE *p = popen(COMPUTER_NAME_SCUTIL " --get ComputerName 2>&1", "r");
+
+    if (p == NULL) {
+        perror("popen " COMPUTER_NAME_SCUTIL);
+        exit(1);
+    }
+    size_t n = fread(output, 1, sizeof(output) - 1, p);
+    output[n] = '\0';
+    int status = pclose(p);
+    if (status == -1 || !WIFEXITED(status)) {
+        fprintf(stderr, "scutil --get ComputerName did not finish\n");
+        exit(1);
+    }
+
+    switch (computer_name_parse_scutil_get("ComputerName", output, WEXITSTATUS(status),
+                                           name, size)) {
+    case COMPUTER_NAME_SET:
+        return;
+    case COMPUTER_NAME_NOT_SET:
+        if (uname(&buf) != 0 || strlen(buf.nodename) >= size) {
+            fprintf(stderr, "Failed to get hostname\n");
+            exit(1);
+        }
+        strcpy(name, buf.nodename);
+        return;
+    case COMPUTER_NAME_ERROR:
+        break;
+    }
+    fprintf(stderr, "scutil --get ComputerName failed: %s\n", output);
+    exit(1);
+}
+
+/* Runs a program without a shell and returns its exit status, or -1 when it
+ * could not be run or did not exit normally. */
+static int run_program(const char *path, char *const argv[])
+{
+    int status;
+    pid_t pid = fork();
+
+    if (pid < 0) {
+        perror("fork");
+        return -1;
+    }
+    if (pid == 0) {
+        execv(path, argv);
+        perror(path);
+        _exit(127);
+    }
+    if (waitpid(pid, &status, 0) != pid || !WIFEXITED(status)) {
+        return -1;
+    }
+    return WEXITSTATUS(status);
+}
+
+/* sshd on NextBSD advertises _ssh._tcp itself (sshd-mdns-register), but not
+ * SFTP, so that one is ours. */
+#define NEXTBSD_SFTP_SERVICE "io.github.gershwin-desktop.sharing.sftp.plist"
+#define NEXTBSD_SFTP_SERVICE_FILE NEXTBSD_SERVICES_DIR "/" NEXTBSD_SFTP_SERVICE
+
+static int make_dir(const char *path)
+{
+    if (mkdir(path, 0755) != 0 && errno != EEXIST) {
+        perror(path);
+        return -1;
+    }
+    return 0;
+}
+
+/* Written beside the target and renamed over it, because mDNSResponder watches
+ * the directory and must never read half a file; it skips names starting with
+ * a dot, so the temporary file is never advertised. */
+static int nextbsd_write_service(const char *filename, const char *name, const char *type, int port)
+{
+    char plist[2048];
+    char path[512];
+    char tmp[512];
+    FILE *f;
+
+    if (nextbsd_service_plist(name, type, port, plist, sizeof(plist)) != 0) {
+        fprintf(stderr, "Cannot advertise %s as \"%s\"\n", type, name);
+        return -1;
+    }
+    if (make_dir(NEXTBSD_MDNS_PREFS_DIR) != 0 || make_dir(NEXTBSD_SERVICES_DIR) != 0) {
+        return -1;
+    }
+    snprintf(path, sizeof(path), "%s/%s", NEXTBSD_SERVICES_DIR, filename);
+    snprintf(tmp, sizeof(tmp), "%s/.%s.tmp", NEXTBSD_SERVICES_DIR, filename);
+    f = fopen(tmp, "w");
+    if (f == NULL) {
+        perror(tmp);
+        return -1;
+    }
+    if (fputs(plist, f) == EOF || fflush(f) != 0 || fsync(fileno(f)) != 0) {
+        perror(tmp);
+        fclose(f);
+        unlink(tmp);
+        return -1;
+    }
+    if (fclose(f) != 0 || chmod(tmp, 0644) != 0 || rename(tmp, path) != 0) {
+        perror(path);
+        unlink(tmp);
+        return -1;
+    }
+    return 0;
+}
+
+static int nextbsd_remove_service(const char *filename)
+{
+    char path[512];
+
+    snprintf(path, sizeof(path), "%s/%s", NEXTBSD_SERVICES_DIR, filename);
+    if (unlink(path) != 0 && errno != ENOENT) {
+        perror(path);
+        return -1;
+    }
+    return 0;
+}
+
+/* scutil saves the name in the configd preferences, which hostnamed reads at
+ * every boot and on every change; hostnamed then sets the kernel hostname and
+ * the Bonjour name itself, so nothing else is to be done here. */
+static void set_computer_name_scutil(const char *hostname)
+{
+    char *const argv[] = { "scutil", "--set", "ComputerName", (char *)hostname, NULL };
+
+    if (run_program(COMPUTER_NAME_SCUTIL, argv) != 0) {
+        fprintf(stderr, "scutil --set ComputerName %s failed\n", hostname);
+        syslog(LOG_ERR, "sharing-helper: scutil --set ComputerName %s failed", hostname);
+        exit(1);
+    }
+    /* The advertisement files carry the instance name, which does not follow
+     * the computer name by itself. */
+    if (access(NEXTBSD_SFTP_SERVICE_FILE, F_OK) == 0
+        && nextbsd_write_service(NEXTBSD_SFTP_SERVICE, hostname, "_sftp-ssh._tcp", 22) != 0) {
+        syslog(LOG_ERR, "sharing-helper: Could not rename the SFTP advertisement to %s", hostname);
+        exit(1);
+    }
+    syslog(LOG_INFO, "sharing-helper: ComputerName set to: %s", hostname);
+    printf("Hostname set successfully\n");
+    exit(0);
+}
+
 /* Get current hostname */
 static void cmd_get_hostname(void)
 {
     struct utsname buf;
+
+    if (running_on_nextbsd()) {
+        char name[MAX_HOSTNAME_LEN];
+        nextbsd_computer_name(name, sizeof(name));
+        printf("%s\n", name);
+        exit(0);
+    }
     
     if (uname(&buf) == 0) {
         printf("%s\n", buf.nodename);
@@ -85,6 +256,10 @@ static void cmd_set_hostname(const char *hostname)
     }
     
     syslog(LOG_INFO, "sharing-helper: Setting hostname to: %s", hostname);
+
+    if (running_on_nextbsd()) {
+        set_computer_name_scutil(hostname);
+    }
     
 #ifdef PLATFORM_LINUX
     /* Set hostname using sethostname() */
@@ -272,26 +447,74 @@ static int check_service_running(const char *service)
     return 0;
 }
 
+#define NEXTBSD_SSHD_JOB "/System/Library/LaunchDaemons/com.openssh.sshd.plist"
+#define NEXTBSD_SSHD_PIDFILE "/var/run/sshd.pid"
+
+/* launchctl list would say whether the job is loaded, but only to root, and
+ * the status is asked without privileges.  The job has KeepAlive, so a loaded
+ * job is a running sshd, and its pid file names it. */
+static int nextbsd_sshd_running(void)
+{
+    struct stat st;
+
+    if (stat(NEXTBSD_SSHD_PIDFILE, &st) != 0) {
+        if (errno == ENOENT) {
+            return 0;
+        }
+        perror(NEXTBSD_SSHD_PIDFILE);
+        exit(1);
+    }
+    /* -a because pgrep leaves out its own ancestors, and this runs under sshd
+     * whenever the pane is used over ssh. */
+    char *const argv[] = { "pgrep", "-q", "-a", "-F", NEXTBSD_SSHD_PIDFILE, "-x", "sshd", NULL };
+    int rc = run_program("/bin/pgrep", argv);
+    if (rc == 0) {
+        return 1;
+    }
+    if (rc == 1) {
+        return 0;
+    }
+    fprintf(stderr, "pgrep could not check " NEXTBSD_SSHD_PIDFILE "\n");
+    exit(1);
+}
+
+/* -w records the choice in launchd's overrides, so it lasts across reboots. */
+static int nextbsd_sshd_load(int enable)
+{
+    char *const argv[] = { "launchctl", enable ? "load" : "unload", "-w", NEXTBSD_SSHD_JOB, NULL };
+
+    if (run_program("/bin/launchctl", argv) != 0) {
+        fprintf(stderr, "launchctl %s %s failed\n", argv[1], NEXTBSD_SSHD_JOB);
+        syslog(LOG_ERR, "sharing-helper: launchctl %s %s failed", argv[1], NEXTBSD_SSHD_JOB);
+        return -1;
+    }
+    syslog(LOG_INFO, "sharing-helper: SSH service %s", enable ? "started" : "stopped");
+    return 0;
+}
+
+static int sshd_running(void)
+{
+    if (running_on_nextbsd()) {
+        return nextbsd_sshd_running();
+    }
+#ifdef PLATFORM_LINUX
+    return check_service_running("sshd.service") ||
+           check_service_running("ssh.service") ||
+           check_service_running("sshd") ||
+           check_service_running("ssh");
+#else
+    return check_service_running("sshd");
+#endif
+}
+
 /* SSH status */
 static void cmd_ssh_status(void)
 {
-#ifdef PLATFORM_LINUX
-    /* Check both systemd service names and sysvinit service names */
-    if (check_service_running("sshd.service") || 
-        check_service_running("ssh.service") ||
-        check_service_running("sshd") || 
-        check_service_running("ssh")) {
+    if (sshd_running()) {
         printf("running\n");
     } else {
         printf("stopped\n");
     }
-#else
-    if (check_service_running("sshd")) {
-        printf("running\n");
-    } else {
-        printf("stopped\n");
-    }
-#endif
     exit(0);
 }
 
@@ -310,6 +533,10 @@ static void cmd_ssh_installed(void)
 static void cmd_ssh_start(void)
 {
     syslog(LOG_INFO, "sharing-helper: Starting SSH service");
+
+    if (running_on_nextbsd()) {
+        exit(nextbsd_sshd_load(1) == 0 ? 0 : 1);
+    }
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
@@ -348,6 +575,14 @@ static void cmd_ssh_start(void)
 static void cmd_ssh_stop(void)
 {
     syslog(LOG_INFO, "sharing-helper: Stopping SSH service");
+
+    if (running_on_nextbsd()) {
+        /* SFTP is served by sshd, so its advertisement goes with it. */
+        if (nextbsd_sshd_load(0) != 0 || nextbsd_remove_service(NEXTBSD_SFTP_SERVICE) != 0) {
+            exit(1);
+        }
+        exit(0);
+    }
     
 #ifdef PLATFORM_LINUX
     /* Try systemctl first (systemd) */
@@ -402,18 +637,6 @@ static const char *sshd_config_path(const char *sshd)
         ? "/usr/local/etc/ssh/sshd_config" : "/etc/ssh/sshd_config";
 }
 
-static int sshd_running(void)
-{
-#ifdef PLATFORM_LINUX
-    return check_service_running("sshd.service") ||
-           check_service_running("ssh.service") ||
-           check_service_running("sshd") ||
-           check_service_running("ssh");
-#else
-    return check_service_running("sshd");
-#endif
-}
-
 /* sshd reads its configuration at start and on SIGHUP only, so a running
  * daemon has to be told; new sessions then see the change while existing ones
  * are not dropped.  Returns 0 on success. */
@@ -421,6 +644,11 @@ static int reload_sshd(void)
 {
     if (!sshd_running()) {
         return 0;
+    }
+    if (running_on_nextbsd()) {
+        /* launchd has no reload; SIGHUP makes sshd re-read its config. */
+        char *const argv[] = { "pkill", "-HUP", "-a", "-F", NEXTBSD_SSHD_PIDFILE, "-x", "sshd", NULL };
+        return run_program("/bin/pkill", argv) == 0 ? 0 : 1;
     }
 #ifdef PLATFORM_LINUX
     if (system("systemctl reload sshd.service >/dev/null 2>&1") == 0 ||
@@ -742,21 +970,16 @@ static void cmd_sftp_status(void)
 {
     /* SFTP is typically enabled if SSH is running and SFTP subsystem is configured */
     /* Check if SSH is running first */
-#ifdef PLATFORM_LINUX
-    if (!check_service_running("sshd.service") && 
-        !check_service_running("ssh.service") &&
-        !check_service_running("sshd") && 
-        !check_service_running("ssh")) {
+    if (!sshd_running()) {
         printf("stopped\n");
         exit(0);
     }
-#else
-    if (!check_service_running("sshd")) {
+
+    if (running_on_nextbsd() && access(NEXTBSD_SFTP_SERVICE_FILE, F_OK) != 0) {
         printf("stopped\n");
         exit(0);
     }
-#endif
-    
+
     /* Check if SFTP subsystem is configured in sshd_config */
     if (sftp_subsystem_configured()) {
         printf("running\n");
@@ -788,6 +1011,16 @@ static void cmd_sftp_installed(void)
 static void cmd_sftp_start(void)
 {
     syslog(LOG_INFO, "sharing-helper: Starting SFTP service");
+
+    if (running_on_nextbsd()) {
+        char name[MAX_HOSTNAME_LEN];
+
+        if (nextbsd_sshd_load(1) != 0) {
+            exit(1);
+        }
+        nextbsd_computer_name(name, sizeof(name));
+        exit(nextbsd_write_service(NEXTBSD_SFTP_SERVICE, name, "_sftp-ssh._tcp", 22) == 0 ? 0 : 1);
+    }
     
     /* First ensure SSH is running */
     cmd_ssh_start(); /* This will exit, so we won't reach here */
@@ -797,6 +1030,10 @@ static void cmd_sftp_start(void)
 static void cmd_sftp_stop(void)
 {
     syslog(LOG_INFO, "sharing-helper: SFTP service stop requested (SSH remains running)");
+
+    if (running_on_nextbsd()) {
+        exit(nextbsd_remove_service(NEXTBSD_SFTP_SERVICE) == 0 ? 0 : 1);
+    }
     /* SFTP uses SSH daemon - we don't stop SSH when SFTP is disabled */
     /* The service is controlled at the SSH level */
     exit(0);

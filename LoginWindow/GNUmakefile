@@ -1,5 +1,14 @@
 # GNUmakefile for LoginWindow GNUstep Application
 
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 GNUSTEP_APPS = $(GNUSTEP_SYSTEM_SERVICES)
@@ -18,14 +27,27 @@ LoginWindow_OBJC_FILES = \
     LWLocalLogin.m \
     LWCJKFont.m \
     LWCJKFontInstaller.m \
+    LWConsoleSession.m \
     LWDisplayScale.m \
     ../Display/DisplaySystemDefaults.m \
-    ../Display/DisplayScaleHeuristic.m
+    ../Display/DisplayScaleHeuristic.m \
+    ../Assistants/AssistantFramework/KeyboardConfiguration.m \
+    ../Keyboard/KeyboardBackend.m
 
 # The system-wide scale file and the scale heuristic are the Display pane's
 # own Foundation-only sources, so LoginWindow, displayconfig and the pane can
 # never disagree about them.
 ADDITIONAL_INCLUDE_DIRS += -I../Display
+
+# The keyboard detection is the assistant framework's, compiled in rather
+# than linked so that the login screen does not depend on an installed
+# framework; both then detect the same layout.
+ADDITIONAL_INCLUDE_DIRS += -I../Assistants/AssistantFramework
+
+# Whether a keyboard with Command keys is attached is the Keyboard pane's
+# own check, compiled in for the same reason; it is written for ARC.
+ADDITIONAL_INCLUDE_DIRS += -I../Keyboard
+../Keyboard/KeyboardBackend.m_FILE_FLAGS = -fobjc-arc -fobjc-arc-exceptions
 
 LoginWindow_RESOURCE_FILES = \
     Resources/English.lproj \
@@ -62,6 +84,8 @@ install:: all
 		echo "Installing to $(DESTDIR)/usr/local/etc/rc.d/loginwindow (staged install)"; \
 		mkdir -p $(DESTDIR)/usr/local/etc/rc.d; \
 		install -m 555 loginwindow $(DESTDIR)/usr/local/etc/rc.d/loginwindow; \
+	elif [ -e /bin/nextbsd-version ]; then \
+		echo "NextBSD starts LoginWindow from launchd, which never reads rc.d; skipping service script."; \
 	elif [ -d "/usr/local/etc/rc.d" ]; then \
 		echo "Installing to /usr/local/etc/rc.d/loginwindow (FreeBSD rc.d)"; \
 		install -m 555 loginwindow /usr/local/etc/rc.d/loginwindow; \

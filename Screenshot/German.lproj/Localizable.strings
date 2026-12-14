@@ -1,0 +1,99 @@
+/* Screenshot application */
+
+/* Application menu */
+"About Screenshot" = "Über Screenshot";
+"Preferences..." = "Einstellungen...";
+"Hide Screenshot" = "Screenshot ausblenden";
+"Hide Others" = "Andere ausblenden";
+"Show All" = "Alle einblenden";
+"Quit Screenshot" = "Screenshot beenden";
+
+/* Edit and Window menus */
+"Edit" = "Bearbeiten";
+"Cut" = "Ausschneiden";
+"Copy" = "Kopieren";
+"Paste" = "Einsetzen";
+"Select All" = "Alles auswählen";
+"Window" = "Fenster";
+"Minimize" = "Minimieren";
+"Zoom" = "Zoomen";
+"Close" = "Schließen";
+
+/* Main window */
+"Capture:" = "Aufnehmen:";
+"Delay:" = "Verzögerung:";
+"Area" = "Bereich";
+"Full Screen" = "Ganzer Bildschirm";
+"None" = "Keine";
+"%d seconds" = "%d Sekunden";
+"Take Screenshot" = "Bildschirmfoto aufnehmen";
+"Record Area..." = "Bereich aufnehmen...";
+
+/* Preferences window */
+"Screenshot Preferences" = "Screenshot-Einstellungen";
+"These options apply to Window screenshots." = "Diese Optionen gelten für Bildschirmfotos von Fenstern.";
+"Include window title" = "Fenstertitel einschließen";
+"Include shadow" = "Schatten einschließen";
+"Screen recording" = "Bildschirmaufnahme";
+"These options apply to screen recordings." = "Diese Optionen gelten für Bildschirmaufnahmen.";
+"Frames per second:" = "Bilder pro Sekunde:";
+"Size:" = "Größe:";
+"Full Size" = "Originalgröße";
+"Half Size" = "Halbe Größe";
+"One Third" = "Ein Drittel";
+"Show the pointer" = "Zeiger anzeigen";
+"Record sound (WebM and MP4)" = "Ton aufnehmen (WebM und MP4)";
+
+/* What to do with a screenshot */
+"Screenshot Captured" = "Bildschirmfoto aufgenommen";
+"What would you like to do with the screenshot?" = "Was möchten Sie mit dem Bildschirmfoto tun?";
+"Save..." = "Sichern...";
+"Cancel" = "Abbrechen";
+"Copy to Clipboard" = "In die Zwischenablage kopieren";
+"Copy Text" = "Text kopieren";
+
+/* Status messages */
+"Screenshot in %d seconds..." = "Bildschirmfoto in %d Sekunden...";
+"Taking screenshot..." = "Bildschirmfoto wird aufgenommen...";
+"Screenshot canceled" = "Bildschirmfoto abgebrochen";
+"Failed to capture screenshot" = "Bildschirmfoto konnte nicht aufgenommen werden";
+"Screenshot captured (%d x %d)" = "Bildschirmfoto aufgenommen (%d x %d)";
+"Save canceled" = "Sichern abgebrochen";
+"Saved to %@" = "Gesichert als „%@“";
+"Screenshot copied to clipboard" = "Bildschirmfoto in die Zwischenablage kopiert";
+"Text recognition needs tesseract" = "Die Texterkennung benötigt tesseract";
+"Recognizing text..." = "Text wird erkannt...";
+"Text recognition failed" = "Texterkennung fehlgeschlagen";
+"No text found in the screenshot" = "Im Bildschirmfoto wurde kein Text gefunden";
+"Recognized text copied to clipboard (%lu characters)" = "Erkannter Text in die Zwischenablage kopiert (%lu Zeichen)";
+
+/* Alerts */
+"Screenshot Failed" = "Bildschirmfoto fehlgeschlagen";
+"The X11 display could not be opened." = "Das X11-Display konnte nicht geöffnet werden.";
+"The screen contents could not be read." = "Der Bildschirminhalt konnte nicht gelesen werden.";
+"Save Failed" = "Sichern fehlgeschlagen";
+"The screenshot could not be converted to PNG." = "Das Bildschirmfoto konnte nicht in PNG umgewandelt werden.";
+"Copy Failed" = "Kopieren fehlgeschlagen";
+"The screenshot could not be put on the clipboard." = "Das Bildschirmfoto konnte nicht in die Zwischenablage gelegt werden.";
+"Tesseract Not Found" = "Tesseract nicht gefunden";
+"Install tesseract with your package manager:\n\nDebian/Ubuntu: sudo apt install tesseract-ocr\nArch: sudo pacman -S tesseract\nFreeBSD: sudo pkg install tesseract\nOpenBSD: doas pkg_add tesseract" = "Installieren Sie tesseract mit Ihrer Paketverwaltung:\n\nDebian/Ubuntu: sudo apt install tesseract-ocr\nArch: sudo pacman -S tesseract\nFreeBSD: sudo pkg install tesseract\nOpenBSD: doas pkg_add tesseract";
+"Text Recognition Failed" = "Texterkennung fehlgeschlagen";
+"The screenshot could not be written to a temporary file." = "Das Bildschirmfoto konnte nicht in eine temporäre Datei geschrieben werden.";
+"tesseract exited with status %d." = "tesseract wurde mit dem Status %d beendet.";
+"The text could not be put on the clipboard." = "Der Text konnte nicht in die Zwischenablage gelegt werden.";
+
+/* Screen recording */
+"Screen Recording" = "Bildschirmaufnahme";
+"Record" = "Aufnehmen";
+"Stop" = "Stopp";
+"Saving..." = "Wird gesichert...";
+"Recording in %d..." = "Aufnahme in %d...";
+"Recording canceled" = "Aufnahme abgebrochen";
+"Recording discarded" = "Aufnahme verworfen";
+"Recording Failed" = "Aufnahme fehlgeschlagen";
+"Screen recording needs ffmpeg." = "Die Bildschirmaufnahme benötigt ffmpeg.";
+"Install the ffmpeg package with your package manager, then try again." = "Installieren Sie das Paket „ffmpeg“ mit Ihrer Paketverwaltung und versuchen Sie es dann erneut.";
+"Screen recording needs ffmpeg, which is not installed." = "Die Bildschirmaufnahme benötigt ffmpeg, das nicht installiert ist.";
+"There is no X display to record." = "Es gibt kein X-Display, das aufgenommen werden kann.";
+"A temporary folder for the recording could not be made." = "Für die Aufnahme konnte kein temporärer Ordner angelegt werden.";
+"ffmpeg stopped without saying why." = "ffmpeg wurde ohne Angabe von Gründen beendet.";

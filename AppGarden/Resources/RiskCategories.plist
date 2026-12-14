@@ -18,6 +18,10 @@
     Keywords, then add a case to Tests/Unit/t_AGRiskAdviser.m. A category with
     no keywords, or with an empty sentence, is dropped when the file is read
     rather than shown as a blank warning.
+
+    The ShortRisk sentence is also the key of its translations in
+    Resources/<language>.lproj/Localizable.strings: add a new or changed
+    sentence there too, or it is shown in English in every language.
 -->
 <plist version="1.0">
 <dict>

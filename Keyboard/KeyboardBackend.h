@@ -40,6 +40,8 @@ extern NSString *const KeyboardBackendCommandKeyboardOption;
  * /proc/bus/input/devices) include a keyboard with Command keys: one whose
  * maker has USB vendor id 05ac, or Bluetooth vendor id 004c. */
 + (BOOL)inputDevicesListCommandKeyboard:(NSString *)devices;
+/* The same, adding one line per keyboard and its verdict to log. */
++ (BOOL)inputDevicesListCommandKeyboard:(NSString *)devices log:(NSMutableArray *)log;
 
 /* The same for the plug and play strings of FreeBSD's keyboard drivers
  * (dev.ukbd.N.%pnpinfo, dev.hkbd.N.%pnpinfo). */
@@ -48,6 +50,9 @@ extern NSString *const KeyboardBackendCommandKeyboardOption;
 /* Whether such a keyboard is attached now.  NO where the system does not
  * say (OpenBSD). */
 + (BOOL)commandKeyboardAttached;
+/* The same, adding one line per keyboard and its verdict to log, so the
+ * login screen can show why it chose the Command key it did. */
++ (BOOL)commandKeyboardAttachedLog:(NSMutableArray *)log;
 
 /* Whether login sets the Command key up for an attached keyboard with
  * Command keys: only when the user never decided in the Keyboard pane, so
@@ -64,6 +69,9 @@ extern NSString *const KeyboardBackendCommandKeyboardOption;
  * {code, description} dictionaries.  Empty when no base.lst is installed. */
 + (NSDictionary *)availableLayouts:(NSDictionary **)variantsByLayout;
 
+/* The same read from the text of a base.lst, nil giving empty results. */
++ (NSDictionary *)layoutsFromBaseList:(NSString *)contents variants:(NSDictionary **)variantsByLayout;
+
 /* The user's saved choice (the KeyboardPreferences domain), which
  * gershwin-apply-settings puts back at login; empty when none was saved. */
 + (NSDictionary *)savedPreferences;
@@ -71,6 +79,9 @@ extern NSString *const KeyboardBackendCommandKeyboardOption;
 /* What the X server uses right now, as setxkbmap -query reports it (keys
  * such as layout, variant, options, model); empty when setxkbmap is missing. */
 + (NSDictionary *)currentXkbSettings;
+
+/* The same read from the text setxkbmap -query printed. */
++ (NSDictionary *)xkbSettingsFromQueryOutput:(NSString *)output;
 
 /* Remembers layout and variant for the next login and leaves the other saved
  * keys (options, keyboard type, Command keyboard flag) as the Keyboard pane wrote them. */

@@ -20,8 +20,7 @@
 
 - (instancetype)initWithTotalMemoryKB:(long)totalMemoryKB
                        ticksPerSecond:(long)ticksPerSecond
-                          currentUser:(NSString *)currentUser
-                               ownPid:(int)ownPid;
+                          currentUser:(NSString *)currentUser;
 
 /* Takes the table read at "time" (seconds, any monotonic origin) and returns
  * the hogs: dictionaries with "name", "pid" (NSNumber), "reason" (e.g.

@@ -1,0 +1,38 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * English texts of the Network Setup Assistant.
+ */
+
+/* NetworkSetupAssistant.m */
+"Cancel Network Setup?" = "Cancel Network Setup?";
+"Nothing has been changed yet." = "Nothing has been changed yet.";
+"Cancel Setup" = "Cancel Setup";
+"Continue Setup" = "Continue Setup";
+"Network Setup Assistant" = "Network Setup Assistant";
+"Nothing has been changed: this assistant cannot apply network settings yet. To set up the connection, open Network in System Preferences." = "Nothing has been changed: this assistant cannot apply network settings yet. To set up the connection, open Network in System Preferences.";
+"Settings Not Applied" = "Settings Not Applied";
+"Your choices were not saved." = "Your choices were not saved.";
+"Quit" = "Quit";
+
+/* NetworkSetupSteps.m */
+"Network Configuration" = "Network Configuration";
+"Choose the network interface and how it gets its address." = "Choose the network interface and how it gets its address.";
+"Network Interface:" = "Network Interface:";
+"No network interface found" = "No network interface found";
+"Configure:" = "Configure:";
+"Using DHCP" = "Using DHCP";
+"Manually" = "Manually";
+"IP Address:" = "IP Address:";
+"Subnet Mask:" = "Subnet Mask:";
+"Router:" = "Router:";
+"DNS Server:" = "DNS Server:";
+"Authentication" = "Authentication";
+"Only needed when the network asks for a name and password." = "Only needed when the network asks for a name and password.";
+"User Name:" = "User Name:";
+"Password:" = "Password:";
+"Domain:" = "Domain:";
+"Use WPA or WPA2" = "Use WPA or WPA2";
+"WLAN Password:" = "WLAN Password:";

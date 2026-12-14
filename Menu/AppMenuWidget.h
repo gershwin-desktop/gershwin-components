@@ -157,6 +157,7 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 - (void)ensureSystemMenuPopulated;
 
 /* Power actions (shut down / restart / log out) in the Command menu */
+- (void)sleepSystem:(NSMenuItem *)sender;
 - (void)restart:(NSMenuItem *)sender;
 - (void)shutDown:(NSMenuItem *)sender;
 - (void)logOut:(NSMenuItem *)sender;
@@ -165,13 +166,5 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 /* Debug */
 - (void)debugLogCurrentMenuState;
 - (void)menuItemClicked:(NSMenuItem *)sender;
-
-/* Window validation */
-+ (BOOL)isWindowStillValid:(Window)windowId;
-+ (BOOL)safelyCheckWindow:(Window)windowId withDisplay:(Display *)display;
-
-/* Error handling */
-+ (void)setCurrentWidget:(AppMenuWidget *)widget;
-- (void)handleWindowDisappeared:(Window)windowId;
 
 @end

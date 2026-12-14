@@ -149,6 +149,33 @@ static NSString *ConfigKey(NSString *key)
     return results;
 }
 
+/* Where curl is, looked up once: going through /usr/bin/env made every poll
+   try each folder of the session's long PATH in turn. */
++ (NSString *)curlPath
+{
+    static NSString *path = nil;
+    static dispatch_once_t once;
+    /* Polls run on threads of their own. */
+    dispatch_once(&once, ^{
+        NSFileManager *fm = [NSFileManager defaultManager];
+        NSString *pathEnv = [[[NSProcessInfo processInfo] environment] objectForKey: @"PATH"];
+        NSMutableArray *dirs = [NSMutableArray arrayWithArray:
+            [pathEnv componentsSeparatedByString: @":"] ?: @[]];
+        [dirs addObjectsFromArray: @[@"/usr/local/bin", @"/usr/bin", @"/bin"]];
+        for (NSString *dir in dirs) {
+            if ([dir length] == 0) {
+                continue;
+            }
+            NSString *candidate = [dir stringByAppendingPathComponent: @"curl"];
+            if ([fm isExecutableFileAtPath: candidate]) {
+                path = [candidate copy];
+                break;
+            }
+        }
+    });
+    return path;
+}
+
 /* Runs curl as a short-lived child instead of NSURLConnection: the TLS stack
    behind NSURLConnection loads the system trust store into about 19 MB of
    heap that this resident menu bar process would keep for the whole session.
@@ -162,8 +189,12 @@ static NSString *ConfigKey(NSString *key)
     NSTask *task = [[NSTask alloc] init];
     NSPipe *out = [NSPipe pipe];
     NSPipe *in = [NSPipe pipe];
-    [task setLaunchPath: @"/usr/bin/env"];
-    [task setArguments: @[@"curl", @"--silent", @"--max-time", @"30",
+    NSString *curl = [self curlPath];
+    if (curl == nil) {
+        return nil;
+    }
+    [task setLaunchPath: curl];
+    [task setArguments: @[@"--silent", @"--max-time", @"30",
                           @"--user-agent", @"BuildMonitorExtra/1.0",
                           @"--write-out", @"\n%{http_code}",
                           @"--config", @"-", urlStr]];
@@ -304,7 +335,12 @@ static NSString *ConfigKey(NSString *key)
 {
     @try {
         if (!_running) return;
-        [self saveConfig];
+        /* A poll only changes the failures it remembers; written every
+           time, they made the defaults be saved again after every poll. */
+        NSUserDefaults *defs = [NSUserDefaults standardUserDefaults];
+        if (![_lastFailures isEqualToDictionary:[defs dictionaryForKey: ConfigKey(@"lastFailures")] ?: @{}]) {
+            [defs setObject: _lastFailures forKey: ConfigKey(@"lastFailures")];
+        }
         [_context invalidatePresentation];
 
         if (_anyNewFailure) {
@@ -395,7 +431,7 @@ static NSString *ConfigKey(NSString *key)
                                              styleMask: NSTitledWindowMask | NSClosableWindowMask
                                                backing: NSBackingStoreBuffered
                                                  defer: NO];
-    [_configPanel setTitle: @"Build Monitor Repositories"];
+    [_configPanel setTitle: NSLocalizedString(@"Build Monitor Repositories", @"Build monitor: settings panel title")];
     [_configPanel setBecomesKeyOnlyIfNeeded: NO];
     [_configPanel setDelegate: self];
 
@@ -404,7 +440,7 @@ static NSString *ConfigKey(NSString *key)
     NSTextField *label;
 
     label = [[NSTextField alloc] initWithFrame: NSMakeRect(pad, h - 24, sw, 18)];
-    [label setStringValue: @"Repositories to watch, one owner/name per line:"];
+    [label setStringValue: NSLocalizedString(@"Repositories to watch, one owner/name per line:", @"Build monitor: settings panel")];
     [label setBezeled: NO];
     [label setDrawsBackground: NO];
     [label setEditable: NO];
@@ -433,7 +469,7 @@ static NSString *ConfigKey(NSString *key)
     }
 
     label = [[NSTextField alloc] initWithFrame: NSMakeRect(pad, 80, sw, 18)];
-    [label setStringValue: @"Access Token (needed only for private repositories):"];
+    [label setStringValue: NSLocalizedString(@"Access Token (needed only for private repositories):", @"Build monitor: settings panel")];
     [label setBezeled: NO];
     [label setDrawsBackground: NO];
     [label setEditable: NO];
@@ -445,7 +481,7 @@ static NSString *ConfigKey(NSString *key)
     [content addSubview: _tokenField];
 
     NSButton *saveBtn = [[NSButton alloc] initWithFrame: NSMakeRect(w - 102, 15, 80, 24)];
-    [saveBtn setTitle: @"Save"];
+    [saveBtn setTitle: NSLocalizedString(@"Save", @"Build monitor: settings panel button")];
     [saveBtn setButtonType: NSMomentaryPushInButton];
     [saveBtn setBezelStyle: NSRoundedBezelStyle];
     [saveBtn setTarget: self];
@@ -453,7 +489,7 @@ static NSString *ConfigKey(NSString *key)
     [content addSubview: saveBtn];
 
     NSButton *cancelBtn = [[NSButton alloc] initWithFrame: NSMakeRect(w - 190, 15, 80, 24)];
-    [cancelBtn setTitle: @"Cancel"];
+    [cancelBtn setTitle: NSLocalizedString(@"Cancel", nil)];
     [cancelBtn setButtonType: NSMomentaryPushInButton];
     [cancelBtn setBezelStyle: NSRoundedBezelStyle];
     [cancelBtn setTarget: self];
@@ -595,6 +631,9 @@ static NSString *ConfigKey(NSString *key)
 - (void)schedulePollTimer
 {
     [_pollTimer invalidate];
+    _pollTimer = nil;
+    /* Nothing to watch, nothing to poll; saving a list starts it again. */
+    if (_repoCount == 0) return;
     _pollTimer = [NSTimer scheduledTimerWithTimeInterval: [self pollInterval]
                                                   target: self
                                                 selector: @selector(pollGitHub)
@@ -615,13 +654,13 @@ static NSString *ConfigKey(NSString *key)
     NSMenu *m = [[NSMenu alloc] initWithTitle: @"BuildMonitor"];
 
     if (_repoCount == 0) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: @"No Repositories Watched"
+        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"No Repositories Watched", @"Build monitor: nothing configured")
                                                       action: NULL
                                                keyEquivalent: @""];
         [item setEnabled: NO];
         [m addItem: item];
         [m addItem: [NSMenuItem separatorItem]];
-        NSMenuItem *cfg = [[NSMenuItem alloc] initWithTitle: @"Choose Repositories..."
+        NSMenuItem *cfg = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"Choose Repositories...", @"Build monitor: open the settings panel")
                                                      action: @selector(showConfigPanel)
                                               keyEquivalent: @""];
         [cfg setTarget: self];
@@ -630,7 +669,7 @@ static NSString *ConfigKey(NSString *key)
     }
 
     if (_fetchError) {
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: @"Some Repositories Could Not Be Checked"
+        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"Some Repositories Could Not Be Checked", @"Build monitor: a request failed")
                                                       action: NULL
                                                keyEquivalent: @""];
         [item setEnabled: NO];
@@ -663,13 +702,14 @@ static NSString *ConfigKey(NSString *key)
 
     [m addItem: [NSMenuItem separatorItem]];
 
-    NSMenuItem *refreshItem = [[NSMenuItem alloc] initWithTitle: @"Refresh Now"
+    NSMenuItem *refreshItem = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"Refresh Now", @"Build monitor: check the builds now")
+
                                                          action: @selector(pollGitHub)
                                                   keyEquivalent: @""];
     [refreshItem setTarget: self];
     [m addItem: refreshItem];
 
-    NSMenuItem *configureItem = [[NSMenuItem alloc] initWithTitle: @"Choose Repositories..."
+    NSMenuItem *configureItem = [[NSMenuItem alloc] initWithTitle: NSLocalizedString(@"Choose Repositories...", @"Build monitor: open the settings panel")
                                                           action: @selector(showConfigPanel)
                                                    keyEquivalent: @""];
     [configureItem setTarget: self];

@@ -15,33 +15,6 @@
 #import "AppMenuWidget.h"
 #import "MenuUtils.h"
 
-// X11 error handler to prevent crashes when querying invalid/stale windows
-static BOOL x11_error_occurred = NO;
-static int last_error_code = 0;
-static unsigned long last_error_resourceid = 0;
-
-static int x11ErrorHandler(Display *display, XErrorEvent *error) {
-    char errorText[256];
-    XGetErrorText(display, error->error_code, errorText, sizeof(errorText));
-    
-    // Set global error state
-    x11_error_occurred = YES;
-    last_error_code = error->error_code;
-    last_error_resourceid = error->resourceid;
-    
-    // Log the error but don't spam the log
-    static NSTimeInterval lastLogTime = 0;
-    NSTimeInterval currentTime = [[NSDate date] timeIntervalSince1970];
-    if (currentTime - lastLogTime > 1.0) {  // Only log once per second
-        NSDebugLog(@"GTKMenuImporter: X11 Error caught (non-fatal): %s (request: %d, resource: 0x%lx)", 
-              errorText, error->request_code, error->resourceid);
-        lastLogTime = currentTime;
-    }
-    
-    // Return 0 to indicate error was handled and shouldn't crash
-    return 0;
-}
-
 @implementation GTKMenuImporter
 
 - (id)init
@@ -157,13 +130,9 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
     Display *display = [MenuUtils sharedDisplay];
     if (!display) return nil;
 
-    XErrorHandler oldHandler = XSetErrorHandler(x11ErrorHandler);
-    x11_error_occurred = NO;
-
     Window window = (Window)windowId;
     XWindowAttributes attrs;
-    if (XGetWindowAttributes(display, window, &attrs) == 0 || x11_error_occurred) {
-        XSetErrorHandler(oldHandler);
+    if (XGetWindowAttributes(display, window, &attrs) == 0) {
         return nil;
     }
 
@@ -180,7 +149,6 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
         name = [NSString stringWithUTF8String:(const char *)prop];
         XFree(prop);
     }
-    XSetErrorHandler(oldHandler);
     return name;
 }
 
@@ -379,23 +347,17 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
         return;
     }
     
-    // DEFENSIVE: Install X11 error handler to catch errors from invalid windows
-    XErrorHandler oldHandler = XSetErrorHandler(x11ErrorHandler);
-    // DO NOT use XSynchronize - it causes blocking delays
-    
     Window window = (Window)windowId;
     
     // DEFENSIVE: Verify window is valid before querying properties
-    x11_error_occurred = NO;  // Reset error state before checking
     XWindowAttributes attrs;
-    if (XGetWindowAttributes(display, window, &attrs) == 0 || x11_error_occurred) {
+    if (XGetWindowAttributes(display, window, &attrs) == 0) {
         static unsigned long lastLogWindow = 0;
         if (lastLogWindow != windowId) {
-             NSDebugLLog(@"gwcomp", @"GTKMenuImporter: Window %lu not ready/valid%s in immediate scan, skipping", 
-              windowId, x11_error_occurred ? " (X11 error)" : "");
+             NSDebugLLog(@"gwcomp", @"GTKMenuImporter: Window %lu not ready/valid in immediate scan, skipping",
+              windowId);
              lastLogWindow = windowId;
         }
-        XSetErrorHandler(oldHandler);
         return;
     }
     
@@ -461,9 +423,6 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
         XFree(busNameProp);
         busNameProp = NULL;
     }
-    
-    // Restore error handler
-    XSetErrorHandler(oldHandler);
 }
 
 - (void)scanForExistingMenuServices
@@ -490,11 +449,6 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
         return;
     }
     NSDebugLog(@"GTKMenuImporter: X11 display opened successfully");
-    
-    // DEFENSIVE: Install X11 error handler to catch errors from invalid windows
-    XErrorHandler oldHandler = XSetErrorHandler(x11ErrorHandler);
-    // DO NOT use XSynchronize(display, True) - it causes 15 second blocking delays!
-    // Asynchronous mode is fine with proper error handling
     
     NSUInteger gtkWindows = 0;
     NSUInteger newWindows = 0;
@@ -540,15 +494,13 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
             
             // DEFENSIVE: Verify window is valid before querying properties
             // This prevents interfering with windows that are still initializing
-            x11_error_occurred = NO;  // Reset error state before checking
             XWindowAttributes attrs;
-            if (XGetWindowAttributes(display, window, &attrs) == 0 || x11_error_occurred) {
+            if (XGetWindowAttributes(display, window, &attrs) == 0) {
                 // Window is not valid/ready or caused an X11 error, skip it
                 if (gtkScans <= 2) {
-                    NSDebugLog(@"GTKMenuImporter: Window %lu not ready/valid%s, skipping", 
-                          (unsigned long)window, x11_error_occurred ? " (X11 error)" : "");
+                    NSDebugLog(@"GTKMenuImporter: Window %lu not ready/valid, skipping",
+                          (unsigned long)window);
                 }
-                x11_error_occurred = NO;  // Reset for next window
                 continue;
             }
             
@@ -565,11 +517,10 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
             
             // DEFENSIVE: Reset property pointer before X11 call
             busNameProp = NULL;
-            x11_error_occurred = NO;  // Reset error state before call
             NSDebugLog(@"GTKMenuImporter: DEFENSIVE: property pointer initialized to NULL for busName scan");
             int busResult = XGetWindowProperty(display, window, busNameAtom, 0, 1024, False, AnyPropertyType,
                                   &propType, &propFormat, &propItems, &propBytesAfter, &busNameProp);
-            if (busResult == Success && busNameProp != NULL && !x11_error_occurred) {
+            if (busResult == Success && busNameProp != NULL) {
                 busNameSuccess = YES;
                 NSDebugLog(@"GTKMenuImporter: DEFENSIVE: success flag set for busName property retrieval");
                 
@@ -580,11 +531,10 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
                 // Get object path property
                 // DEFENSIVE: Reset property pointer before X11 call
                 objectPathProp = NULL;
-                x11_error_occurred = NO;  // Reset error state before call
                 NSDebugLog(@"GTKMenuImporter: DEFENSIVE: property pointer initialized to NULL for objectPath scan");
                 int pathResult = XGetWindowProperty(display, window, objectPathAtom, 0, 1024, False, AnyPropertyType,
                                       &propType, &propFormat, &propItems, &propBytesAfter, &objectPathProp);
-                if (pathResult == Success && objectPathProp != NULL && !x11_error_occurred) {
+                if (pathResult == Success && objectPathProp != NULL) {
                     objectPathSuccess = YES;
                     NSDebugLog(@"GTKMenuImporter: DEFENSIVE: success flag set for objectPath property retrieval");
                     
@@ -702,9 +652,6 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
             XFree(children);
         }
     }
-    
-    // Restore error handler
-    XSetErrorHandler(oldHandler);
     
     // Only log when we find new windows or on initial scans
     if (gtkScans <= 3 || newWindows > 0) {
@@ -918,11 +865,31 @@ static int x11ErrorHandler(Display *display, XErrorEvent *error) {
 
 - (void)cleanupStaleEntries:(NSTimer *)timer
 {
-    NSDebugLog(@"GTKMenuImporter: Cleanup timer - %lu GTK windows registered", 
-          (unsigned long)[_registeredWindows count]);
-    
-    // In a full implementation, we would check if windows still exist
-    // and remove entries for windows that have been closed
+    (void)timer;
+    /* GTK applications never unregister a window, so without this every
+       window ever focused would keep its whole menu here. */
+    NSMutableSet *keys = [NSMutableSet setWithArray:[_registeredWindows allKeys]];
+    [keys addObjectsFromArray:[_menuCache allKeys]];
+    NSArray *gone = [MenuUtils windowsNoLongerExisting:[keys allObjects]];
+    if ([gone count] == 0) {
+        return;
+    }
+    NSMutableSet *services = [NSMutableSet set];
+    for (NSNumber *windowKey in gone) {
+        NSString *service = [_registeredWindows objectForKey:windowKey];
+        if (service) [services addObject:service];
+        [_registeredWindows removeObjectForKey:windowKey];
+        [_windowMenuPaths removeObjectForKey:windowKey];
+        [_windowActionPaths removeObjectForKey:windowKey];
+        [_menuCache removeObjectForKey:windowKey];
+        [_actionGroupCache removeObjectForKey:windowKey];
+    }
+    /* An application's other windows still use its submenus. */
+    [services minusSet:[NSSet setWithArray:[_registeredWindows allValues]]];
+    for (NSString *service in services) {
+        [GTKSubmenuManager cleanupDelegatesForService:service];
+    }
+    NSDebugLog(@"GTKMenuImporter: Forgot %lu closed windows", (unsigned long)[gone count]);
 }
 
 @end

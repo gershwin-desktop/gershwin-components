@@ -25,7 +25,6 @@ static const double kMemoryThresholdPercent = 50.0;
     long _totalMemoryKB;
     long _ticksPerSecond;
     NSString *_currentUser;
-    int _ownPid;
     NSMutableDictionary *_previousReadings;
     NSTimeInterval _previousTime;
 }
@@ -43,23 +42,22 @@ static const double kMemoryThresholdPercent = 50.0;
 - (instancetype)initWithTotalMemoryKB:(long)totalMemoryKB
                        ticksPerSecond:(long)ticksPerSecond
                           currentUser:(NSString *)currentUser
-                               ownPid:(int)ownPid
 {
     self = [super init];
     if (self) {
         _totalMemoryKB = totalMemoryKB;
         _ticksPerSecond = ticksPerSecond;
         _currentUser = [currentUser copy];
-        _ownPid = ownPid;
     }
     return self;
 }
 
-/* Only what the user may end without privilege, and never the panel's own
- * process or the init process. */
+/* Only what the user may end without privilege, and never the init
+ * process.  Menu itself is offered too: a hanging Menu is ended like any
+ * other program, and the session starts it again. */
 - (BOOL)mayOffer:(ProcessInfo *)info
 {
-    if ([info pid] <= 1 || [info pid] == _ownPid) {
+    if ([info pid] <= 1) {
         return NO;
     }
     if (![[info user] isEqualToString:_currentUser]) {
@@ -73,11 +71,12 @@ static const double kMemoryThresholdPercent = 50.0;
 {
     NSMutableArray *parts = [NSMutableArray array];
     if (cpu > kCPUThresholdPercent) {
-        [parts addObject:[NSString stringWithFormat:@"%.0f%% CPU", cpu]];
+        [parts addObject:[NSString stringWithFormat:NSLocalizedString(@"%.0f%% CPU", @"Force Quit: why a program is listed"), cpu]];
     }
     if (memory > kMemoryThresholdPercent) {
-        [parts addObject:[NSString stringWithFormat:@"%.0f%% memory", memory]];
+        [parts addObject:[NSString stringWithFormat:NSLocalizedString(@"%.0f%% memory", @"Force Quit: why a program is listed"), memory]];
     }
+
     return [parts componentsJoinedByString:@", "];
 }
 

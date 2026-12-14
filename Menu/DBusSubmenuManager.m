@@ -8,9 +8,14 @@
 #import "DBusSubmenuManager.h"
 #import "DBusConnection.h"
 #import "DBusMenuParser.h"
+#import <objc/runtime.h>
 
-// Static variables for submenu management
-static NSMutableDictionary *submenuDelegates = nil;
+/* A submenu holds its delegate weakly; the delegate is attached to the
+   submenu so that it lives exactly as long as the submenu does.  A table of
+   its own kept every delegate of every menu ever built until the application
+   quit, and freed it under a submenu still in use when it did. */
+static char kSubmenuDelegateKey;
+
 static NSMutableSet *refreshedByAboutToShow = nil;
 
 @implementation DBusSubmenuManager
@@ -18,7 +23,6 @@ static NSMutableSet *refreshedByAboutToShow = nil;
 + (void)initialize
 {
     if (self == [DBusSubmenuManager class]) {
-        submenuDelegates = [[NSMutableDictionary alloc] init];
         refreshedByAboutToShow = [[NSMutableSet alloc] init];
     }
 }
@@ -53,11 +57,7 @@ static NSMutableSet *refreshedByAboutToShow = nil;
     [submenu setDelegate:delegate];
     NSDebugLog(@"DBusSubmenuManager: Successfully set delegate for submenu");
     
-    // Store the delegate to prevent it from being deallocated
-    NSString *submenuKey = [NSString stringWithFormat:@"submenu_%p", submenu];
-    [submenuDelegates setObject:delegate forKey:submenuKey];
-    
-    NSDebugLog(@"DBusSubmenuManager: Stored delegate with key '%@' for lazy loading (itemId=%@)", submenuKey, itemId);
+    objc_setAssociatedObject(submenu, &kSubmenuDelegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     
     // Attach the submenu to the menu item
     [menuItem setSubmenu:submenu];
@@ -74,37 +74,9 @@ static NSMutableSet *refreshedByAboutToShow = nil;
     NSDebugLog(@"DBusSubmenuManager: ===== SUBMENU DELEGATE SETUP COMPLETE =====");
 }
 
-+ (void)cleanupDelegatesForService:(NSString *)serviceName
-{
-    if (!serviceName) {
-        return;
-    }
-    
-    NSDebugLog(@"DBusSubmenuManager: Cleaning up delegates for service: %@", serviceName);
-    
-    NSMutableArray *keysToRemove = [NSMutableArray array];
-    
-    for (NSString *key in [submenuDelegates allKeys]) {
-        DBusSubmenuDelegate *delegate = [submenuDelegates objectForKey:key];
-        if (delegate && [[delegate serviceName] isEqualToString:serviceName]) {
-            [keysToRemove addObject:key];
-        }
-    }
-    
-    for (NSString *key in keysToRemove) {
-        [submenuDelegates removeObjectForKey:key];
-    }
-    
-    if ([keysToRemove count] > 0) {
-        NSDebugLog(@"DBusSubmenuManager: Removed %lu stale delegates for service: %@", 
-              (unsigned long)[keysToRemove count], serviceName);
-    }
-}
-
 + (void)cleanup
 {
     NSDebugLog(@"DBusSubmenuManager: Performing cleanup...");
-    [submenuDelegates removeAllObjects];
     [refreshedByAboutToShow removeAllObjects];
 }
 

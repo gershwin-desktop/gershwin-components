@@ -75,6 +75,9 @@
 
 // Default device management
 - (void)loadDefaultDevices;
+// Whether the devices saved in the pane's own preferences are made the
+// defaults again at start; NO where the system keeps the choice itself.
+- (BOOL)restoresSavedDefaultDevices;
 - (int)getDefaultUnit;
 - (BOOL)setDefaultUnit:(int)unit;
 - (BOOL)savePreferences;

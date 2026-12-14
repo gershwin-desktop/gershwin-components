@@ -1,3 +1,12 @@
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
@@ -8,6 +17,8 @@ Sharing_OBJC_FILES = \
 	SharingController.m \
 	GSServiceDiscoveryManager.m \
 	GSXrdpSession.m
+
+Sharing_C_FILES = nextbsd.c publishd-core.c
 
 Sharing_RESOURCE_FILES = Sharing.png Dependencies-SSH.plist Dependencies-VNC.plist \
 	Dependencies-AFP.plist Dependencies-RDP.plist Dependencies-Cloud.plist
@@ -36,21 +47,29 @@ include $(GNUSTEP_MAKEFILES)/bundle.make
 HELPER_SRC = sharing-helper.c
 HELPER_BIN = obj/sharing-helper
 
-$(HELPER_BIN): $(HELPER_SRC) sshd-x11.c sshd-x11.h
+$(HELPER_BIN): $(HELPER_SRC) sshd-x11.c sshd-x11.h nextbsd.c nextbsd.h
 	@mkdir -p obj
-	$(CC) -O2 -Wall -o $@ $(HELPER_SRC) sshd-x11.c
+	$(CC) -O2 -Wall -o $@ $(HELPER_SRC) sshd-x11.c nextbsd.c
 
-all:: $(HELPER_BIN)
+# publishd announces the running services from boot on, before any login;
+# plain C as well, for the same reason.
+PUBLISHD_BIN = obj/publishd
+
+$(PUBLISHD_BIN): publishd.c publishd-core.c publishd-core.h nextbsd.c nextbsd.h
+	@mkdir -p obj
+	$(CC) -O2 -Wall -Wextra -o $@ publishd.c publishd-core.c nextbsd.c
+
+all:: $(HELPER_BIN) $(PUBLISHD_BIN)
 
 clean::
-	rm -f $(HELPER_BIN)
+	rm -f $(HELPER_BIN) $(PUBLISHD_BIN)
 
 # Custom install target
 .PHONY: custom-install custom-uninstall
 
 install:: custom-install
 
-custom-install: $(BUNDLE_NAME)$(BUNDLE_EXTENSION) $(HELPER_BIN)
+custom-install: $(BUNDLE_NAME)$(BUNDLE_EXTENSION) $(HELPER_BIN) $(PUBLISHD_BIN)
 	@if [ -n "$(DESTDIR)" ]; then \
 		echo "Installing $(BUNDLE_NAME) to $(DESTDIR)$(PREF_INSTALL_DIR)"; \
 		mkdir -p $(DESTDIR)$(PREF_INSTALL_DIR); \
@@ -59,14 +78,8 @@ custom-install: $(BUNDLE_NAME)$(BUNDLE_EXTENSION) $(HELPER_BIN)
 		mkdir -p $(DESTDIR)$(HELPER_INSTALL_DIR); \
 		cp $(HELPER_BIN) $(DESTDIR)$(HELPER_INSTALL_DIR)/sharing-helper; \
 		chmod 755 $(DESTDIR)$(HELPER_INSTALL_DIR)/sharing-helper; \
-		echo "Installing mDNS restoration script"; \
-		cp gershwin-sharing-mdns.sh $(DESTDIR)$(HELPER_INSTALL_DIR)/; \
-		chmod 755 $(DESTDIR)$(HELPER_INSTALL_DIR)/gershwin-sharing-mdns.sh; \
-		echo "Installing systemd service (if systemd is present)"; \
-		if [ -x "$(DESTDIR)/usr/bin/systemctl" ] || [ -x "$(DESTDIR)/bin/systemctl" ]; then \
-			mkdir -p $(DESTDIR)/etc/systemd/system; \
-			cp gershwin-sharing-mdns.service $(DESTDIR)/etc/systemd/system/; \
-		fi; \
+		echo "Installing publishd"; \
+		sh publishd-install.sh install $(HELPER_INSTALL_DIR) $(DESTDIR); \
 		echo "Creating state directory"; \
 		mkdir -p $(DESTDIR)/var/lib/gershwin; \
 	else \
@@ -77,18 +90,8 @@ custom-install: $(BUNDLE_NAME)$(BUNDLE_EXTENSION) $(HELPER_BIN)
 		mkdir -p $(HELPER_INSTALL_DIR); \
 		cp $(HELPER_BIN) $(HELPER_INSTALL_DIR)/sharing-helper; \
 		chmod 755 $(HELPER_INSTALL_DIR)/sharing-helper; \
-		echo "Installing mDNS restoration script"; \
-		cp gershwin-sharing-mdns.sh $(HELPER_INSTALL_DIR)/; \
-		chmod 755 $(HELPER_INSTALL_DIR)/gershwin-sharing-mdns.sh; \
-		echo "Installing systemd service (if systemd is present)"; \
-		if command -v systemctl >/dev/null 2>&1; then \
-			cp gershwin-sharing-mdns.service /etc/systemd/system/; \
-			systemctl daemon-reload 2>/dev/null || true; \
-			systemctl enable gershwin-sharing-mdns.service 2>/dev/null || true; \
-			echo "Systemd service installed and enabled"; \
-		else \
-			echo "Systemd not found, service will not auto-start on boot"; \
-		fi; \
+		echo "Installing publishd and starting it"; \
+		sh publishd-install.sh install $(HELPER_INSTALL_DIR); \
 		echo "Creating state directory"; \
 		mkdir -p /var/lib/gershwin; \
 		chmod 755 /var/lib/gershwin; \
@@ -100,22 +103,13 @@ custom-uninstall:
 		rm -rf $(DESTDIR)$(PREF_INSTALL_DIR)/$(BUNDLE_NAME)$(BUNDLE_EXTENSION); \
 		echo "Removing sharing-helper from $(DESTDIR)$(HELPER_INSTALL_DIR)"; \
 		rm -f $(DESTDIR)$(HELPER_INSTALL_DIR)/sharing-helper; \
-		rm -f $(DESTDIR)$(HELPER_INSTALL_DIR)/gershwin-sharing-mdns.sh; \
-		if [ -f "$(DESTDIR)/etc/systemd/system/gershwin-sharing-mdns.service" ]; then \
-			rm -f $(DESTDIR)/etc/systemd/system/gershwin-sharing-mdns.service; \
-		fi; \
+		sh publishd-install.sh uninstall $(HELPER_INSTALL_DIR) $(DESTDIR); \
 	else \
 		echo "Removing $(BUNDLE_NAME) from $(PREF_INSTALL_DIR)"; \
 		rm -rf $(PREF_INSTALL_DIR)/$(BUNDLE_NAME)$(BUNDLE_EXTENSION); \
 		echo "Removing sharing-helper from $(HELPER_INSTALL_DIR)"; \
 		rm -f $(HELPER_INSTALL_DIR)/sharing-helper; \
-		rm -f $(HELPER_INSTALL_DIR)/gershwin-sharing-mdns.sh; \
-		if [ -f "/etc/systemd/system/gershwin-sharing-mdns.service" ]; then \
-			systemctl stop gershwin-sharing-mdns.service 2>/dev/null || true; \
-			systemctl disable gershwin-sharing-mdns.service 2>/dev/null || true; \
-			rm -f /etc/systemd/system/gershwin-sharing-mdns.service; \
-			systemctl daemon-reload 2>/dev/null || true; \
-		fi; \
+		sh publishd-install.sh uninstall $(HELPER_INSTALL_DIR); \
 	fi
 
 uninstall:: custom-uninstall

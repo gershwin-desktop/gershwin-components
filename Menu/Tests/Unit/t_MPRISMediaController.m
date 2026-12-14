@@ -364,6 +364,18 @@ static void StopFakePlayer(void)
    environment, which is where libdbus looks for the session bus.  Answers
    NO when there is no dbus-daemon to be had, so the test can say that
    rather than fail for want of one. */
+static NSTask *privateBus;
+
+/* The daemon outlives the test unless it is stopped; every run left one
+   behind. */
+static void StopPrivateBus(void)
+{
+    if (privateBus != nil && [privateBus isRunning]) {
+        [privateBus terminate];
+        [privateBus waitUntilExit];
+    }
+}
+
 static BOOL StartPrivateBus(void)
 {
     NSTask *task = [[NSTask alloc] init];
@@ -407,6 +419,8 @@ static BOOL StartPrivateBus(void)
     }
 
     setenv("DBUS_SESSION_BUS_ADDRESS", [line UTF8String], 1);
+    privateBus = task;
+    atexit(StopPrivateBus);
     return YES;
 }
 

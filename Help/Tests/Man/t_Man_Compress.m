@@ -162,7 +162,7 @@ int main(void)
              isEqual: base.metadata[@"shortDescription"]],
          ".gz metadata identical to uncompressed");
 #else
-    FAIL("zlib unavailable - cannot test .gz");
+    SKIP("zlib unavailable - cannot test .gz")
 #endif
   }
   END_SET("gzip")
@@ -180,7 +180,7 @@ int main(void)
     PASS([d.title isEqual: base.title],
          ".bz2 title identical to uncompressed");
 #else
-    FAIL("libbz2 unavailable - cannot test .bz2");
+    SKIP("libbz2 unavailable - cannot test .bz2")
 #endif
   }
   END_SET("bzip2")
@@ -198,7 +198,7 @@ int main(void)
     PASS([d.metadata[@"command"] isEqual: base.metadata[@"command"]],
          ".xz command identical to uncompressed");
 #else
-    FAIL("liblzma unavailable - cannot test .xz");
+    SKIP("liblzma unavailable - cannot test .xz")
 #endif
   }
   END_SET("xz")

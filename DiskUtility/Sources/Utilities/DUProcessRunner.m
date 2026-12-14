@@ -216,7 +216,7 @@ static const NSTimeInterval kTerminateGraceSeconds = 5.0;
         if (error != NULL) {
             *error = DUErrorMake(
                 DUErrorUnknown,
-                [NSString stringWithFormat:@"Could not launch %@: %@",
+                [NSString stringWithFormat:NSLocalizedString(@"Could not launch %@: %@", nil),
                                            path,
                                            exception.reason]);
         }
@@ -296,7 +296,7 @@ static const NSTimeInterval kTerminateGraceSeconds = 5.0;
         DUProcessResult *failed = [[DUProcessResult alloc] init];
         failed.exitedNormally = NO;
         failed.standardError =
-            [NSString stringWithFormat:@"Could not launch %@: %@",
+            [NSString stringWithFormat:NSLocalizedString(@"Could not launch %@: %@", nil),
                                        path,
                                        exception.reason];
         if (finishHandler != nil) {
@@ -419,7 +419,7 @@ static const NSTimeInterval kTerminateGraceSeconds = 5.0;
         DUProcessResult *failed = [[DUProcessResult alloc] init];
         failed.exitedNormally = NO;
         failed.standardError =
-            [NSString stringWithFormat:@"Could not launch %@: %@",
+            [NSString stringWithFormat:NSLocalizedString(@"Could not launch %@: %@", nil),
                                        path,
                                        exception.reason];
         if (finishHandler != nil) {

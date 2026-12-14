@@ -31,6 +31,26 @@
 @implementation CustomMenuPanel
 @end
 
+/* Menu shows the menus of every running application, and NSMenu keeps the
+ * window device (an X window plus its backing pixmap) of each panel it ever
+ * opened, although they are closed nearly all the time: about 240 KB of X
+ * server memory per menu.  A one-shot panel gives the device up when it is
+ * ordered out and makes a new one when it opens again, which costs no
+ * measurable time per opening.  NSMenu creates its panels deferred and
+ * never asks for one shot, so it is answered here.  NSMenuPanel is private
+ * to libs-gui, hence the declaration. */
+@interface NSMenuPanel : NSPanel
+@end
+
+@implementation NSMenuPanel (MenuOneShot)
+
+- (BOOL)isOneShot
+{
+    return YES;
+}
+
+@end
+
 @implementation CustomMenuView
 @end
 
@@ -65,8 +85,14 @@ static BOOL IsMainMenuBarWindow(NSWindow *window)
 {
     NSWindow *window = nil;
     if (original_NSView_windowIMP) {
+        /* Only clang 19 and later know this group; older ones would warn
+         * about the unknown name instead. */
         #pragma clang diagnostic push
+#if defined(__has_warning)
+#if __has_warning("-Wcast-function-type-mismatch")
         #pragma clang diagnostic ignored "-Wcast-function-type-mismatch"
+#endif
+#endif
         window = ((NSWindow * (*)(id, SEL))original_NSView_windowIMP)(self, @selector(window));
         #pragma clang diagnostic pop
     }

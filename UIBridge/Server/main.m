@@ -8,6 +8,7 @@
 #import "../Common/UIBridgeProtocol.h"
 #import "X11Support.h"
 #import "LLDBController.h"
+#import "UITree.h"
 #import <sys/select.h>
 #import <unistd.h>
 
@@ -187,7 +188,6 @@ static void RedirectLogs(void) {
 @property (retain) NSDictionary *lastFullTree;
 - (void)checkInput:(NSTimer *)timer;
 - (void)watchLoop:(NSTimer *)timer;
-- (id)findObjectInTree:(id)node class:(NSString *)cls title:(NSString *)title tag:(NSNumber *)tag;
 @end
 
 @implementation BridgeServer
@@ -221,8 +221,7 @@ static void RedirectLogs(void) {
         }
         
         if (self.lastFullTree) {
-            NSMutableArray *changes = [NSMutableArray array];
-            [self diffNode:self.lastFullTree withNode:newTree path:@"" results:changes];
+            NSArray *changes = UITreeChanges(self.lastFullTree, newTree);
             
             NSDebugLLog(@"gwcomp", @"[Server] watchLoop: found %lu changes", (unsigned long)[changes count]);
             if ([changes count] > 0) {
@@ -242,185 +241,6 @@ static void RedirectLogs(void) {
     } @catch (NSException *e) {
         NSDebugLLog(@"gwcomp", @"[Server] Exception in watchLoop: %@", e);
     }
-}
-
-- (void)diffNode:(NSDictionary *)oldNode withNode:(NSDictionary *)newNode path:(NSString *)path results:(NSMutableArray *)results {
-    NSString *objID = newNode[@"object_id"];
-    NSString *cls = newNode[@"class"];
-    
-    // Check basic props
-    NSArray *props = @[@"enabled", @"hidden", @"title", @"string", @"frame"];
-    for (NSString *p in props) {
-        id oldVal = oldNode[p];
-        id newVal = newNode[p];
-        if (newVal && ![newVal isEqual:oldVal]) {
-            [results addObject:@{
-                @"type": @"property_change",
-                @"object_id": objID,
-                @"class": cls,
-                @"property": p,
-                @"old": oldVal ?: [NSNull null],
-                @"new": newVal
-            }];
-        }
-    }
-    
-    // Check windows (if root)
-    if (newNode[@"windows"]) {
-        NSArray *oldWins = oldNode[@"windows"] ?: @[];
-        NSArray *newWins = newNode[@"windows"] ?: @[];
-        [self diffCollection:oldWins new:newWins parentPath:path type:@"window" results:results];
-    }
-    
-    // Check subviews
-    if (newNode[@"subviews"]) {
-        NSArray *oldViews = oldNode[@"subviews"] ?: @[];
-        NSArray *newViews = newNode[@"subviews"] ?: @[];
-        [self diffCollection:oldViews new:newViews parentPath:path type:@"view" results:results];
-    }
-    
-    // Recurse subviews by matching object_ids
-    if (newNode[@"subviews"] && oldNode[@"subviews"]) {
-        for (NSDictionary *newSub in newNode[@"subviews"]) {
-            NSString *sid = newSub[@"object_id"];
-            for (NSDictionary *oldSub in oldNode[@"subviews"]) {
-                if ([oldSub[@"object_id"] isEqualToString:sid]) {
-                    [self diffNode:oldSub withNode:newSub path:[path stringByAppendingFormat:@"/%@", sid] results:results];
-                    break;
-                }
-            }
-        }
-    }
-    
-    // Recurse windows
-    if (newNode[@"windows"] && oldNode[@"windows"]) {
-        for (NSDictionary *newWin in newNode[@"windows"]) {
-            NSString *wid = newWin[@"object_id"];
-            for (NSDictionary *oldWin in oldNode[@"windows"]) {
-                if ([oldWin[@"object_id"] isEqualToString:wid]) {
-                    [self diffNode:oldWin withNode:newWin path:[path stringByAppendingFormat:@"/%@", wid] results:results];
-                    break;
-                }
-            }
-        }
-    }
-
-    // Recurse contentView
-    if (newNode[@"contentView"] && oldNode[@"contentView"]) {
-        [self diffNode:oldNode[@"contentView"] withNode:newNode[@"contentView"] path:[path stringByAppendingString:@"/contentView"] results:results];
-    }
-}
-
-- (void)diffCollection:(NSArray *)oldArr new:(NSArray *)newArr parentPath:(NSString *)path type:(NSString *)type results:(NSMutableArray *)results {
-    NSMutableSet *oldIDs = [NSMutableSet set];
-    for (NSDictionary *d in oldArr) [oldIDs addObject:d[@"object_id"]];
-    
-    NSMutableSet *newIDs = [NSMutableSet set];
-    for (NSDictionary *d in newArr) [newIDs addObject:d[@"object_id"]];
-    
-    // New items
-    for (NSDictionary *d in newArr) {
-        if (![oldIDs containsObject:d[@"object_id"]]) {
-            [results addObject:@{
-                @"type": [NSString stringWithFormat:@"%@_added", type],
-                @"object": d
-            }];
-        }
-    }
-    
-    // Removed items
-    for (NSDictionary *d in oldArr) {
-        if (![newIDs containsObject:d[@"object_id"]]) {
-            [results addObject:@{
-                @"type": [NSString stringWithFormat:@"%@_removed", type],
-                @"object_id": d[@"object_id"],
-                @"class": d[@"class"],
-                @"title": d[@"title"] ?: @""
-            }];
-        }
-    }
-}
-
-- (id)findObjectInTree:(id)node class:(NSString *)cls title:(NSString *)title tag:(NSNumber *)tag {
-    if (![node isKindOfClass:[NSDictionary class]]) return nil;
-    
-    BOOL match = YES;
-    if (cls && [node[@"class"] rangeOfString:cls options:NSCaseInsensitiveSearch].location == NSNotFound) match = NO;
-    if (tag && (!node[@"tag"] || ![node[@"tag"] isEqual:tag])) match = NO;
-    if (title) {
-        NSString *nodeTitle = node[@"title"] ?: node[@"string"];
-        if (!nodeTitle || [nodeTitle rangeOfString:title options:NSCaseInsensitiveSearch].location == NSNotFound) match = NO;
-    }
-    
-    if (match && (cls || title || tag)) return node;
-    
-    // Recurse subviews
-    for (id sub in node[@"subviews"]) {
-        id found = [self findObjectInTree:sub class:cls title:title tag:tag];
-        if (found) return found;
-    }
-    // Recurse windows if node is root
-    for (id win in node[@"windows"]) {
-        id found = [self findObjectInTree:win class:cls title:title tag:tag];
-        if (found) return found;
-    }
-    // Recurse contentView
-    if (node[@"contentView"]) {
-        id found = [self findObjectInTree:node[@"contentView"] class:cls title:title tag:tag];
-        if (found) return found;
-    }
-    
-    return nil;
-}
-
-- (void)findWidgetsInTree:(id)node class:(NSString *)cls text:(NSString *)text tag:(NSNumber *)tag visibleOnly:(BOOL)visibleOnly into:(NSMutableArray *)results {
-    if (![node isKindOfClass:[NSDictionary class]]) return;
-    
-    if (visibleOnly && [node[@"hidden"] boolValue]) return;
-    
-    BOOL match = YES;
-    if (cls && [node[@"class"] rangeOfString:cls options:NSCaseInsensitiveSearch].location == NSNotFound) match = NO;
-    if (tag && (!node[@"tag"] || ![node[@"tag"] isEqual:tag])) match = NO;
-    if (text) {
-        NSString *nodeTitle = node[@"title"] ?: node[@"string"];
-        if (!nodeTitle || [nodeTitle rangeOfString:text options:NSCaseInsensitiveSearch].location == NSNotFound) match = NO;
-    }
-    
-    if (match && (cls || text || tag)) {
-        [results addObject:node];
-    }
-    
-    // Recurse
-    for (id sub in node[@"subviews"]) [self findWidgetsInTree:sub class:cls text:text tag:tag visibleOnly:visibleOnly into:results];
-    for (id win in node[@"windows"]) [self findWidgetsInTree:win class:cls text:text tag:tag visibleOnly:visibleOnly into:results];
-    if (node[@"contentView"]) [self findWidgetsInTree:node[@"contentView"] class:cls text:text tag:tag visibleOnly:visibleOnly into:results];
-}
-
-- (id)widgetAtPoint:(NSPoint)p inTree:(id)node {
-    if (![node isKindOfClass:[NSDictionary class]]) return nil;
-    if ([node[@"hidden"] boolValue]) return nil;
-    
-    NSString *frameStr = node[@"screen_frame"];
-    if (frameStr) {
-        NSRect r = NSRectFromString(frameStr);
-        if (NSPointInRect(p, r)) {
-            // Check sub-elements first for innermost match
-            for (id sub in node[@"subviews"]) {
-                id found = [self widgetAtPoint:p inTree:sub];
-                if (found) return found;
-            }
-            if (node[@"contentView"]) {
-                id found = [self widgetAtPoint:p inTree:node[@"contentView"]];
-                if (found) return found;
-            }
-            for (id win in node[@"windows"]) {
-                id found = [self widgetAtPoint:p inTree:win];
-                if (found) return found;
-            }
-            return node;
-        }
-    }
-    return nil;
 }
 
 - (void)checkInput:(NSTimer *)timer {
@@ -523,7 +343,7 @@ static void RedirectLogs(void) {
                 @{@"name": @"get_object_details", @"description": @"Fetches comprehensive details about a specific Objective-C object within the target application. Returns its class name, window context, frame (relative), window_frame (relative to window), and screen_frame (absolute). Also lists direct child components. Essential for verifying widget state and position.", @"inputSchema": @{@"type": @"object", @"properties": @{@"object_id": @{@"type": @"string", @"description": @"The unique object identifier (e.g., 'objc:0x...') returned by other tools."}}}, @"outputSchema": contentSchema},
                 @{@"name": @"get_full_tree", @"description": @"Recursively fetches the entire UI hierarchy starting from a specific object, or the whole app if no ID is provided. Each object in the tree includes 'frame' (relative), 'window_frame' (relative to window root), and 'screen_frame' (absolute screen coordinates). Use this sparingly for large apps; prefer using the watch stream (notifications/ui_event) for rapid state checks.", @"inputSchema": @{@"type": @"object", @"properties": @{@"object_id": @{@"type": @"string", @"description": @"Optional object identifier to start from. If omitted, starts from NSApp."}}}, @"outputSchema": contentSchema},
                 @{@"name": @"find_widgets", @"description": @"Scans the UI tree for all widgets matching specific criteria. Now supports searching by 'tag'. This tool works even when modal alerts are active. If you can't find a button you expect (like 'Save'), ensure you've checked recent watch notifications (notifications/ui_event) for the alert's window.", @"inputSchema": @{@"type": @"object", @"properties": @{@"class": @{@"type": @"string", @"description": @"Class name to match (partial matches ok)."}, @"text": @{@"type": @"string", @"description": @"Text or title content to match (supports regex)."}, @"tag": @{@"type": @"integer", @"description": @"Tag value to match."}, @"visible_only": @{@"type": @"boolean", @"description": @"If true, only returns widgets that are not hidden."}}}, @"outputSchema": contentSchema},
-                @{@"name": @"get_widget_at", @"description": @"Identifies the UI widget located at the specified absolute screen coordinates (x, y). Useful for mapping X11 events back to Objective-C objects.", @"inputSchema": @{@"type": @"object", @"properties": @{@"x": @{@"type": @"integer", @"description": @"X screen coordinate."}, @"y": @{@"type": @"integer", @"description": @"Y screen coordinate."}}}, @"outputSchema": contentSchema},
+                @{@"name": @"get_widget_at", @"description": @"Identifies the innermost visible UI widget at the specified screen coordinates (x, y), in the coordinates of screen_frame (origin at the bottom left of the screen, so an X11 y becomes the screen height minus y). Useful for mapping X11 events back to Objective-C objects.", @"inputSchema": @{@"type": @"object", @"properties": @{@"x": @{@"type": @"integer", @"description": @"X screen coordinate."}, @"y": @{@"type": @"integer", @"description": @"Y screen coordinate, counted from the bottom."}}}, @"outputSchema": contentSchema},
                 @{@"name": @"watch_app", @"description": @"Starts or stops a live stream of UI changes. When enabled, the server will emit JSON-RPC notifications ('notifications/ui_event') whenever windows are opened/closed, widgets are added/removed, or properties change. Note: Optional autonomous file logging (when enabled) runs independently of this setting.", @"inputSchema": @{@"type": @"object", @"properties": @{@"enabled": @{@"type": @"boolean", @"description": @"Set to true to start watching, false to stop."}}}, @"outputSchema": contentSchema},
                 @{@"name": @"wait_for_text", @"description": @"A specialized version of wait_for_object that polls the entire application until the specified text appears. This tool is modal-resilient and will continue to work while alerts or save panels are open.", @"inputSchema": @{@"type": @"object", @"properties": @{@"text": @{@"type": @"string", @"description": @"The text string to wait for."}, @"timeout": @{@"type": @"integer", @"description": @"Maximum time to wait in seconds. Defaults to 10."}}}, @"outputSchema": contentSchema},
                 @{@"name": @"wait_for_object", @"description": @"Polls the application until an object matching the specified class and/or title appears. Modal-resilient: safely waits for alerts or sub-windows that block the main event loop.", @"inputSchema": @{@"type": @"object", @"properties": @{@"class": @{@"type": @"string", @"description": @"The class name to look for (e.g., 'NSWindow', 'TextView')."}, @"title": @{@"type": @"string", @"description": @"The title or string content to match (supports partial matching)."}, @"timeout": @{@"type": @"integer", @"description": @"Maximum time to wait in seconds. Defaults to 10."}}}, @"outputSchema": contentSchema},
@@ -949,7 +769,7 @@ static void RedirectLogs(void) {
                             @try {
                                 NSString *treeJSON = [app fullTreeForObjectJSON:nil];
                                 id tree = ParseJSON(treeJSON);
-                                id found = [self findObjectInTree:tree class:cls title:title tag:tag];
+                                id found = UITreeFindObject(tree, cls, title, tag);
                                 if (found) {
                                     result = found;
                                     break;
@@ -969,7 +789,7 @@ static void RedirectLogs(void) {
                         while ([[NSDate date] compare:expiry] == NSOrderedAscending) {
                              NSString *treeJSON = [app fullTreeForObjectJSON:nil];
                              id tree = ParseJSON(treeJSON);
-                             id found = [self findObjectInTree:tree class:nil title:text tag:nil];
+                             id found = UITreeFindObject(tree, nil, text, nil);
                              if (found) {
                                  result = found;
                                  break;
@@ -984,15 +804,13 @@ static void RedirectLogs(void) {
                         BOOL visibleOnly = [callParams[@"visible_only"] ?: @NO boolValue];
                         NSString *treeJSON = [app fullTreeForObjectJSON:nil];
                         id tree = ParseJSON(treeJSON);
-                        NSMutableArray *foundArr = [NSMutableArray array];
-                        [self findWidgetsInTree:tree class:cls text:text tag:tag visibleOnly:visibleOnly into:foundArr];
-                        result = foundArr;
+                        result = UITreeFindWidgets(tree, cls, text, tag, visibleOnly);
                     } else if ([toolName isEqualToString:@"get_widget_at"]) {
                         int x = [callParams[@"x"] intValue];
                         int y = [callParams[@"y"] intValue];
                         NSString *treeJSON = [app fullTreeForObjectJSON:nil];
                         id tree = ParseJSON(treeJSON);
-                        result = [self widgetAtPoint:NSMakePoint(x, y) inTree:tree] ?: @{};
+                        result = UITreeWidgetAtPoint(tree, NSMakePoint(x, y)) ?: @{};
                     } else if ([toolName isEqualToString:@"invoke_selector"]) {
                         jsonResult = [app invokeSelectorJSON:callParams[@"selector"] onObject:callParams[@"object_id"] withArgs:callParams[@"args"]];
                         if (!jsonResult) jsonResult = [app invokeSelector:callParams[@"selector"] onObject:callParams[@"object_id"] withArgs:callParams[@"args"]];

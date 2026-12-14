@@ -35,3 +35,18 @@ NSDictionary *LWCJKFontAssetForLocale(NSString *locale,
                                       NSString *fcListOutput,
                                       NSString *osName,
                                       LWCJKFontDecision *decision);
+
+/* The font files of the locale's Sarasa family, the ones installed into
+ * LWCJKFontInstallDirectory ("SarasaUiJ-Regular.ttf", "SarasaUiJ-Bold.ttf"),
+ * or nil when the locale is not Chinese, Japanese or Korean. */
+NSArray *LWCJKFontFilesForLocale(NSString *locale);
+
+/* The font defaults (NSGlobalDomain keys) that make the desktop draw with
+ * the locale's Sarasa font, by PostScript name: the backend accepts no
+ * family name there.  globalDomain is the user's NSGlobalDomain as it is;
+ * a key that names a font the user chose is left out, one that is unset or
+ * names a Sarasa UI font is included.  Returns an empty dictionary when
+ * nothing has to change and nil when the locale is not Chinese, Japanese
+ * or Korean. */
+NSDictionary *LWCJKFontDefaultsForLocale(NSString *locale,
+                                         NSDictionary *globalDomain);

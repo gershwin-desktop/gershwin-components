@@ -10,6 +10,8 @@
 #include <errno.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <grp.h>
 #include <stdlib.h>
 #include <unistd.h>
 
@@ -199,7 +201,7 @@ static int installAsset(NSDictionary *asset, NSString *osName,
     return 0;
 }
 
-int LWInstallCJKFont(NSString *locale, NSString *licensePath)
+int LWInstallCJKFont(NSString *locale, NSString *licensePath, NSString *user)
 {
     NSString *fcLang = LWCJKFontLanguageForLocale(locale);
     if (!fcLang) {
@@ -247,5 +249,108 @@ int LWInstallCJKFont(NSString *locale, NSString *licensePath)
     NSString *staging = [NSString stringWithUTF8String:tmpl];
     int status = installAsset(asset, osName, staging, licensePath);
     [[NSFileManager defaultManager] removeItemAtPath:staging error:NULL];
+    if (status == 0 && [user length] > 0) {
+        /* The session already runs: programs started from now on draw
+         * with the font, the ones running keep Inter until restarted. */
+        struct passwd *pwd = getpwnam([user UTF8String]);
+        if (pwd) {
+            LWRunCJKFontDefaultsHelper(locale, pwd);
+        } else {
+            fatal(@"no user %@ to set the font defaults for", user);
+        }
+    }
     return status;
+}
+
+int LWSetCJKFontDefaults(NSString *locale)
+{
+    NSArray *files = LWCJKFontFilesForLocale(locale);
+    if (!files) {
+        return 0;
+    }
+    /* Before the download has finished (or when it failed) the names
+     * would match no font and the backend would fall back to a font
+     * without Latin metrics the desktop was laid out for. */
+    for (NSString *file in files) {
+        NSString *path = [LWCJKFontInstallDirectory stringByAppendingPathComponent:file];
+        if (![[NSFileManager defaultManager] fileExistsAtPath:path]) {
+            logLine(@"%@ is not installed (yet); font defaults unchanged", path);
+            return 0;
+        }
+    }
+
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSDictionary *domain = [defaults persistentDomainForName:NSGlobalDomain];
+    NSDictionary *changes = LWCJKFontDefaultsForLocale(locale, domain);
+    if ([changes count] == 0) {
+        return 0;
+    }
+    NSMutableDictionary *updated = domain
+        ? [[domain mutableCopy] autorelease] : [NSMutableDictionary dictionary];
+    [updated addEntriesFromDictionary:changes];
+    [defaults setPersistentDomain:updated forName:NSGlobalDomain];
+    if (![defaults synchronize]) {
+        fatal(@"could not save the font defaults for %@", locale);
+        return 1;
+    }
+    logLine(@"font defaults for %@: %@", locale,
+            [[[changes allKeys] sortedArrayUsingSelector:@selector(compare:)]
+                componentsJoinedByString:@" "]);
+    return 0;
+}
+
+void LWRunCJKFontDefaultsHelper(NSString *locale, const struct passwd *user)
+{
+    if (!LWCJKFontFilesForLocale(locale)) {
+        return;
+    }
+    /* Everything the child needs is made before fork(): between fork and
+       exec only async-signal-safe calls (and the privilege drop). */
+    const char *exe = [[[NSBundle mainBundle] executablePath] fileSystemRepresentation];
+    char *exeCopy = strdup(exe ? exe : "");
+    char *loc = strdup([locale UTF8String]);
+    char *home = NULL;
+    char *userRoot = NULL;
+    if (user) {
+        home = strdup(user->pw_dir);
+        userRoot = strdup([[NSString stringWithFormat:@"%s/GNUstep", user->pw_dir]
+            fileSystemRepresentation]);
+    }
+    char *const argv[] = { exeCopy, "--set-cjk-font-defaults", loc, NULL };
+    long maxfd = sysconf(_SC_OPEN_MAX);
+
+    pid_t pid = fork();
+    if (pid == 0) {
+        for (long fd = 3; fd < maxfd; fd++) {
+            close((int)fd);
+        }
+        if (user) {
+            /* The user's defaults must stay the user's files. */
+            if (initgroups(user->pw_name, user->pw_gid) != 0
+                || setgid(user->pw_gid) != 0 || setuid(user->pw_uid) != 0
+                || getuid() != user->pw_uid || geteuid() != user->pw_uid) {
+                _exit(126);
+            }
+            setenv("HOME", home, 1);
+            setenv("USER", user->pw_name, 1);
+            setenv("LOGNAME", user->pw_name, 1);
+            setenv("GNUSTEP_USER_ROOT", userRoot, 1);
+        }
+        execv(exeCopy, argv);
+        _exit(127);
+    }
+    if (pid < 0) {
+        fatal(@"fork for the font defaults failed: %s", strerror(errno));
+    } else {
+        int status = 0;
+        while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+        }
+        if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+            fatal(@"setting the font defaults for %@ failed (status %d)", locale, status);
+        }
+    }
+    free(exeCopy);
+    free(loc);
+    free(home);
+    free(userRoot);
 }

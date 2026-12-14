@@ -183,7 +183,12 @@ static BOOL IsSliceShapedChildName(NSString *childName, NSString *parentName)
         // removable guess stays conservative but the bus naming is honest.
         device.connectionType = @"USB";
         device.removable = YES;
+#if defined(DU_HAVE_DISKARBITRATION)
+        // diskarbitrationd ejects a USB disk for the user at the console.
+        device.ejectable = YES;
+#else
         device.ejectable = NO;
+#endif
         device.connectionIsInternal = NO;
     } else if ([name hasPrefix:@"ada"]) {
         device.connectionType = @"SATA";
@@ -636,7 +641,21 @@ static BOOL IsSliceShapedChildName(NSString *childName, NSString *parentName)
         device.capabilities.canRestore = canRestore;
         device.capabilities.canVerify = canVerifyAny;
         device.capabilities.canCreateImage = canCreateImage;
+#if defined(DU_HAVE_DISKARBITRATION)
+        /* Through diskarbitrationd (gw-diskarb), from the disk or from any
+         * volume on it, as the eject on the desktop does; plain FreeBSD has
+         * nothing that ejects a USB disk without root. */
+        device.capabilities.canEject = device.ejectable;
+        for (DUStorageObject *child in device.children) {
+            if ([child isKindOfClass:[DUPartition class]]) {
+                DUPartition *partition = (DUPartition *)child;
+                partition.capabilities.canEject = device.ejectable;
+                partition.volume.capabilities.canEject = device.ejectable;
+            }
+        }
+#else
         device.capabilities.canEject = NO;
+#endif
     }
 }
 

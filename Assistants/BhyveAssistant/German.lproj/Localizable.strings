@@ -1,0 +1,101 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * German texts of the bhyve assistant.
+ */
+
+/* main.m */
+"Root Privileges Required" = "Root-Rechte erforderlich";
+"This application requires root privileges to use bhyve but failed to re-execute with sudo.\n\nPlease run this application manually with:\nsudo -A -E %s" = "Dieses Programm benötigt Root-Rechte, um bhyve zu verwenden, konnte sich aber nicht mit sudo neu starten.\n\nBitte starten Sie das Programm manuell mit:\nsudo -A -E %s";
+"OK" = "OK";
+
+/* BhyveController.m */
+"Bhyve Virtual Machine" = "Virtuelle Maschine mit bhyve";
+"bhyve is only available on FreeBSD.\n\nCurrent operating system: %@\n\nThis assistant requires FreeBSD with bhyve support to create and run virtual machines." = "bhyve ist nur unter FreeBSD verfügbar.\n\nAktuelles Betriebssystem: %@\n\nDieser Assistent benötigt FreeBSD mit bhyve, um virtuelle Maschinen zu erstellen und auszuführen.";
+"Unable to determine the operating system.\n\nThis assistant requires FreeBSD with bhyve support." = "Das Betriebssystem konnte nicht ermittelt werden.\n\nDieser Assistent benötigt FreeBSD mit bhyve.";
+"bhyve is not available on this system. Please ensure bhyve is installed (pkg install bhyve-firmware), the vmm kernel module is loaded, you have root privileges, and hardware virtualization is enabled in BIOS. For more information, see the FreeBSD Handbook chapter on bhyve." = "bhyve ist auf diesem System nicht verfügbar. Stellen Sie sicher, dass bhyve installiert ist (pkg install bhyve-firmware), das Kernelmodul vmm geladen ist, Sie Root-Rechte haben und die Hardware-Virtualisierung im BIOS aktiviert ist. Weitere Informationen finden Sie im Kapitel über bhyve im FreeBSD-Handbuch.";
+"bhyve permission test failed. This usually indicates insufficient privileges (not running as root), hardware virtualization not enabled in BIOS, conflicting hypervisor software running, or VMM kernel module issues. Please run the assistant with 'sudo -A -E' and ensure hardware virtualization is enabled." = "Die Rechteprüfung für bhyve ist fehlgeschlagen. Ursachen sind meist fehlende Rechte (das Programm läuft nicht als Root), eine im BIOS nicht aktivierte Hardware-Virtualisierung, ein anderer laufender Hypervisor oder Probleme mit dem Kernelmodul vmm. Starten Sie den Assistenten mit „sudo -A -E“ und aktivieren Sie die Hardware-Virtualisierung.";
+"UEFI firmware not found. Most modern ISOs (including GhostBSD and Linux) require UEFI firmware to boot in bhyve. Please install the firmware: sudo pkg install bhyve-firmware" = "UEFI-Firmware nicht gefunden. Die meisten aktuellen ISO-Images (auch GhostBSD und Linux) benötigen UEFI-Firmware, um in bhyve zu starten. Installieren Sie die Firmware mit: sudo pkg install bhyve-firmware";
+"libvncclient not found. VNC display support requires libvncclient. Please install it: sudo pkg install libvncserver" = "libvncclient wurde nicht gefunden. Die VNC-Anzeige benötigt libvncclient. Installieren Sie es mit: sudo pkg install libvncserver";
+"System Requirements Not Met" = "Systemvoraussetzungen nicht erfüllt";
+"Invalid VM configuration" = "Ungültige Konfiguration der VM";
+"Failed to create virtual disk" = "Die virtuelle Festplatte konnte nicht erstellt werden";
+"Virtual Machine '%@' started successfully (PID: %d)" = "Die virtuelle Maschine „%@“ wurde erfolgreich gestartet (PID: %d)";
+"bhyve Permission Error - bhyve requires root privileges and proper system configuration. Please ensure you are running as root (use sudo), VMM kernel module is loaded, hardware virtualization is enabled in BIOS, and no conflicting hypervisors are running." = "Rechtefehler in bhyve - bhyve benötigt Root-Rechte und eine passende Systemkonfiguration. Stellen Sie sicher, dass das Programm als Root läuft (mit sudo), das Kernelmodul vmm geladen ist, die Hardware-Virtualisierung im BIOS aktiviert ist und kein anderer Hypervisor läuft.";
+"bhyve Command Syntax Error - The bhyve command has invalid syntax. This is likely a configuration issue in the BhyveAssistant." = "Syntaxfehler im bhyve-Befehl - Der bhyve-Befehl ist ungültig. Wahrscheinlich liegt ein Konfigurationsfehler im Assistenten vor.";
+"bhyve VM Exit - %@" = "VM von bhyve beendet - %@";
+"VM failed to start (exit code %d)" = "Die VM konnte nicht gestartet werden (Exit-Status %d)";
+" Full Output: %@" = " Vollständige Ausgabe: %@";
+" No output captured from bhyve process." = " Der bhyve-Prozess hat keine Ausgabe geliefert.";
+"Failed to start VM: %@" = "Die VM konnte nicht gestartet werden: %@";
+"libvncclient not available. Please install libvncserver package to enable VNC display." = "libvncclient ist nicht verfügbar. Installieren Sie das Paket „libvncserver“, um die VNC-Anzeige zu verwenden.";
+"Waiting for VNC server to start..." = "Warten auf den Start des VNC-Servers...";
+"Failed to connect to VNC server on 127.0.0.1:%ld after multiple attempts" = "Keine Verbindung zum VNC-Server unter 127.0.0.1:%ld nach mehreren Versuchen";
+"Waiting for VNC server... (attempt %ld/8)" = "Warten auf den VNC-Server... (Versuch %ld/8)";
+"Connecting to VNC server on 127.0.0.1:%ld..." = "Verbindung zum VNC-Server unter 127.0.0.1:%ld wird hergestellt...";
+"VNC viewer connected to 127.0.0.1:%ld" = "VNC-Anzeige mit 127.0.0.1:%ld verbunden";
+"Failed to create VNC viewer window" = "Das Fenster der VNC-Anzeige konnte nicht erstellt werden";
+"Virtual Machine stopped" = "Virtuelle Maschine gestoppt";
+"Virtual Machine Error" = "Fehler der virtuellen Maschine";
+"VM Log - %@" = "VM-Protokoll - %@";
+"\n=== VM Process Terminated ===\n" = "\n=== VM-Prozess beendet ===\n";
+"VNC Server Information: Port %ld, Display Number %ld, Address 127.0.0.1:%ld, Resolution 1280x1024. Text console should appear immediately, X11 may take 10-30 seconds to start. If X11 doesn't appear, try restarting VNC viewer." = "VNC-Server: Port %ld, Bildschirmnummer %ld, Adresse 127.0.0.1:%ld, Auflösung 1280x1024. Die Textkonsole sollte sofort erscheinen, X11 kann 10 bis 30 Sekunden zum Starten brauchen. Erscheint X11 nicht, starten Sie die VNC-Anzeige neu.";
+
+/* BhyveISOSelectionStep.m */
+"Select an ISO image file to boot in the virtual machine. This can be any x86_64 bootable ISO." = "Wählen Sie ein ISO-Image, das in der virtuellen Maschine gestartet werden soll. Jedes startfähige x86_64-ISO-Image ist möglich.";
+"Browse..." = "Auswählen...";
+"No ISO file selected" = "Keine ISO-Datei ausgewählt";
+"Supported: ISO, IMG. Most Linux distributions, BSD systems, and installation media work." = "Unterstützt: ISO, IMG. Die meisten Linux-Distributionen, BSD-Systeme und Installationsmedien funktionieren.";
+"Select ISO Image" = "ISO-Image auswählen";
+"Select" = "Auswählen";
+"Size: %lld MB" = "Größe: %lld MB";
+"Choose the ISO file to boot" = "Wählen Sie die ISO-Datei, die gestartet werden soll";
+
+/* BhyveConfigurationStep.m */
+"VM Name:" = "Name der VM:";
+"RAM (MB):" = "Arbeitsspeicher (MB):";
+"CPUs:" = "Prozessoren:";
+"Disk (GB):" = "Festplatte (GB):";
+"Enable VNC" = "VNC aktivieren";
+"Port:" = "Port:";
+"Size:" = "Größe:";
+"Network:" = "Netzwerk:";
+"Bridge" = "Bridge";
+"NAT" = "NAT";
+"None" = "Keines";
+"Boot Mode:" = "Startmodus:";
+"BIOS (Legacy)" = "BIOS (Legacy)";
+"UEFI" = "UEFI";
+"VM Configuration" = "Konfiguration der VM";
+"Configure virtual machine settings" = "Einstellungen der virtuellen Maschine festlegen";
+
+/* BhyveRunningStep.m */
+"Ready to start virtual machine" = "Bereit zum Starten der virtuellen Maschine";
+"Show Log" = "Protokoll anzeigen";
+"The virtual machine starts automatically when you reach this step. VNC display opens automatically. Close the VNC window to stop the virtual machine." = "Die virtuelle Maschine startet automatisch, sobald Sie diesen Schritt erreichen. Die VNC-Anzeige öffnet sich automatisch. Schließen Sie das VNC-Fenster, um die virtuelle Maschine zu stoppen.";
+"Virtual Machine" = "Virtuelle Maschine";
+"Control the virtual machine" = "Virtuelle Maschine steuern";
+"VM: %@\nISO: %@\nRAM: %ld MB, CPUs: %ld, Disk: %ld GB" = "VM: %@\nISO: %@\nArbeitsspeicher: %ld MB, Prozessoren: %ld, Festplatte: %ld GB";
+"Unknown" = "Unbekannt";
+"Auto-starting virtual machine..." = "Virtuelle Maschine wird automatisch gestartet...";
+"Error: bhyve not available on this system" = "Fehler: bhyve ist auf diesem System nicht verfügbar";
+"Virtual machine is running" = "Die virtuelle Maschine läuft";
+
+/* VNCClient.m */
+"libvncclient not available" = "libvncclient ist nicht verfügbar";
+"User requested disconnect" = "Vom Benutzer getrennt";
+"Failed to create RFB client" = "Der RFB-Client konnte nicht erstellt werden";
+"Connection cancelled" = "Verbindung abgebrochen";
+"Failed to connect to VNC server after multiple attempts" = "Nach mehreren Versuchen konnte keine Verbindung zum VNC-Server hergestellt werden";
+"Connection lost" = "Verbindung unterbrochen";
+
+/* VNCWindow.m */
+"VNC: %@:%ld" = "VNC: %@:%ld";
+"Connecting to VNC server..." = "Verbindung zum VNC-Server wird hergestellt...";
+"VNC Connection Failed" = "VNC-Verbindung fehlgeschlagen";
+"Failed to connect to VNC server. Please check that the server is running and the address is correct." = "Keine Verbindung zum VNC-Server. Bitte prüfen Sie, ob der Server läuft und die Adresse stimmt.";
+"Could not connect to the VNC server. Please ensure the server is running and accessible." = "Keine Verbindung zum VNC-Server möglich. Bitte stellen Sie sicher, dass der Server läuft und erreichbar ist.";
+"VNC Connection Lost" = "VNC-Verbindung unterbrochen";
+"VNC Error" = "VNC-Fehler";

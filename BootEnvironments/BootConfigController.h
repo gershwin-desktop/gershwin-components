@@ -20,6 +20,8 @@
 - (void)renameBootEnvironment:(id)sender;
 - (void)deleteBootEnvironment:(id)sender;
 - (void)activateBootEnvironment:(id)sender;
+- (void)startBootEnvironmentOnce:(id)sender;
+- (void)changeKeptVersions:(id)sender;
 - (void)mountBootEnvironment:(id)sender;
 - (void)unmountBootEnvironment:(id)sender;
 - (void)updateSelectionButtons;

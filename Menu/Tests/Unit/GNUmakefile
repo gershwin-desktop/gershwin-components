@@ -2,7 +2,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuItemsFolder
+TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -42,6 +42,9 @@ t_BatteryRefresh_OBJCFLAGS += -I../../../Energy
 t_BatteryRefresh_TOOL_LIBS += -ldispatch
 t_BatteryRefresh_OBJC_FILES += ../../../Energy/EnergyLidCloseOnce.m ../../../Energy/EnergyLidBackend.m
 ../../../Energy/EnergyLidBackend.m_FILE_FLAGS += $(ARCFLAGS)
+# The extra asks pmset whether the computer can sleep (EnergyPMSet).
+t_BatteryRefresh_OBJC_FILES += ../../../Energy/EnergyPMSet.m
+../../../Energy/EnergyPMSet.m_FILE_FLAGS += $(ARCFLAGS)
 ifeq ($(LIDBACKEND_UNAME_S),Linux)
 t_BatteryRefresh_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
 t_BatteryRefresh_TOOL_LIBS += -ldbus-1
@@ -98,6 +101,31 @@ t_MenuQuitPolicy_OBJC_FILES = t_MenuQuitPolicy.m ../../MenuQuitPolicy.m
 t_MenuQuitPolicy_TOOL_LIBS += -lgnustep-gui
 ../../MenuQuitPolicy.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
+# What About This Computer reads from the system.
+t_AboutComputerInfo_OBJC_FILES = t_AboutComputerInfo.m ../../AboutComputerInfo.m
+t_AboutComputerInfo_TOOL_LIBS += -lX11
+../../AboutComputerInfo.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+
+# About This Computer as Menu shows it.  Needs a display: skips without
+# $DISPLAY, run under xvfb-run.
+t_AboutComputerPanel_OBJC_FILES = t_AboutComputerPanel.m ../../AboutComputerPanel.m \
+	../../AboutComputerInfo.m ../../MenuCloseKey.m
+t_AboutComputerPanel_TOOL_LIBS += -lgnustep-gui -lX11
+../../AboutComputerPanel.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+../../MenuCloseKey.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+
+# What the Bluetooth extra shows for a reading of the stack, and how it
+# reads it.  The device model comes from the Bluetooth pane's sources (MRC,
+# as in libBluetoothBackend), so the test needs nothing installed.
+t_BluetoothMenuState_OBJC_FILES = t_BluetoothMenuState.m \
+	../../MenuExtras/BluetoothExtra/BluetoothMenuState.m \
+	../../MenuExtras/BluetoothExtra/BluetoothMenuRefresher.m \
+	../../../Bluetooth/BluetoothModels.m
+t_BluetoothMenuState_OBJCFLAGS += -I../../MenuExtras/BluetoothExtra -I../../../Bluetooth
+t_BluetoothMenuState_TOOL_LIBS += -ldispatch
+../../MenuExtras/BluetoothExtra/BluetoothMenuState.m_FILE_FLAGS += $(ARCFLAGS)
+../../MenuExtras/BluetoothExtra/BluetoothMenuRefresher.m_FILE_FLAGS += $(ARCFLAGS)
+
 # Reading the Menu Items folder of the system menu.
 t_MenuItemsFolder_OBJC_FILES = t_MenuItemsFolder.m ../../MenuItemsFolder.m
 ../../MenuItemsFolder.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
@@ -105,6 +133,10 @@ t_MenuItemsFolder_OBJC_FILES = t_MenuItemsFolder.m ../../MenuItemsFolder.m
 # The parser of the shortcuts GTK and D-Bus menus give, which includes it.
 t_ShortcutParsing_OBJC_FILES = t_ShortcutParsing.m
 t_ShortcutParsing_TOOL_LIBS += -lgnustep-gui -lX11
+# The parser asks gettext for GTK's key names; the BSDs keep it in libintl.
+ifneq ($(filter FreeBSD NextBSD OpenBSD,$(LIDBACKEND_UNAME_S)),)
+t_ShortcutParsing_TOOL_LIBS += -L/usr/local/lib -lintl
+endif
 t_MenuContentsMatch_OBJC_FILES = t_MenuContentsMatch.m ../../MenuContentsMatch.m
 t_MenuContentsMatch_TOOL_LIBS += -lgnustep-gui
 ../../DBusMenuLayout.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
@@ -130,6 +162,7 @@ t_BatteryLidMenuItem_OBJC_FILES = t_BatteryLidMenuItem.m \
 ../../MenuExtras/BatteryExtra/BatteryExtra.m_FILE_FLAGS += $(ARCFLAGS)
 t_BatteryLidMenuItem_TOOL_LIBS += -lgnustep-gui
 t_BatteryLidMenuItem_OBJC_FILES += ../../../Energy/CPUGovernorBackend.m
+t_BatteryLidMenuItem_OBJC_FILES += ../../../Energy/EnergyPMSet.m
 t_BatteryLidMenuItem_OBJCFLAGS += -I../../../Energy
 t_BatteryLidMenuItem_TOOL_LIBS += -ldispatch
 ifeq ($(LIDBACKEND_UNAME_S),Linux)
@@ -263,9 +296,15 @@ t_ALSABackendJack_C_FILES = ../../../Sound/SoundBalance.c
 t_ALSABackendJack_OBJCFLAGS += -I../../..
 t_ALSABackendJack_TOOL_LIBS += -lgnustep-gui -ldispatch $(JACKSUPPORT_LIBS)
 
-t_MenuInstanceTakeover_OBJC_FILES = t_MenuInstanceTakeover.m ../../MenuInstanceTakeover.m
+t_MenuInstanceTakeover_OBJC_FILES = t_MenuInstanceTakeover.m ../../MenuInstanceTakeover.m \
+	../../MenuXErrorTrap.m
 ../../MenuInstanceTakeover.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 t_MenuInstanceTakeover_TOOL_LIBS += -lX11
+
+# Needs an X display to do anything (it says so when there is none).
+t_MenuXErrorTrap_OBJC_FILES = t_MenuXErrorTrap.m ../../MenuXErrorTrap.m
+../../MenuXErrorTrap.m_FILE_FLAGS += $(ARCFLAGS)
+t_MenuXErrorTrap_TOOL_LIBS += -lX11
 
 t_MenuWindowWatchdog_OBJC_FILES = t_MenuWindowWatchdog.m ../../MenuWindowWatchdog.m
 
@@ -282,6 +321,14 @@ t_ProcessHogMonitor_INCLUDE_DIRS += -I../../../Processes
 t_NotificationCenter_OBJC_FILES = t_NotificationCenter.m ../../MenuExtras/NotificationsExtra/NotificationCenter.m
 t_NotificationCenter_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
 ../../MenuExtras/NotificationsExtra/NotificationCenter.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+
+# The server's D-Bus side on a dbus-daemon the test starts for itself.
+t_NotificationBus_OBJC_FILES = t_NotificationBus.m ../../MenuExtras/NotificationsExtra/NotificationBus.m \
+	../../MenuExtras/NotificationsExtra/NotificationCenter.m
+t_NotificationBus_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
+t_NotificationBus_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
+t_NotificationBus_TOOL_LIBS += -ldbus-1 -lgnustep-gui
+../../MenuExtras/NotificationsExtra/NotificationBus.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 t_NotificationText_OBJC_FILES = t_NotificationText.m ../../MenuExtras/NotificationsExtra/NotificationText.m
 t_NotificationText_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra

@@ -1,0 +1,64 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * The part of NextBSD's SettingsHelper interface (settingshelper.defs in
+ * nextbsd/apps-settings, Mach service org.nextbsd.SettingsHelper) that the
+ * Sound pane needs: asking about a right, and choosing the output and input
+ * audiod uses. A routine's message id is its position in the subsystem, so
+ * the routines in between are kept as skips and the ids stay those of the
+ * full interface (32000, 32035 and 32036).
+ */
+
+#include <mach/std_types.defs>
+#include <mach/mach_types.defs>
+
+subsystem nbsettingshelper 32000;
+userprefix nbsh_;
+
+import "NextBSDSettingsHelperTypes.h";
+
+type nbsh_right		= array[128] of char ctype: NBSHRightName;
+type nbsh_user		= array[256] of char ctype: NBSHUserName;
+type nbsh_auth_form	= array[32] of char ctype: NBSHAuthForm;
+type nbsh_sound_device	= array[256] of char ctype: NBSHSoundDevice;
+
+/* 32000: what the right asks of this caller */
+routine right_info(
+	server			: mach_port_t;
+	right			: nbsh_right;
+	out rule		: int;
+	out timeout		: int;
+	out authorized		: boolean_t;
+	out seconds_left	: int;
+	out console_user	: nbsh_user;
+	out user_is_admin	: boolean_t;
+	out user_has_password	: boolean_t;
+	out status		: int;
+	ServerAuditToken audit	: audit_token_t
+);
+
+/* 32001 - 32034: the other settings */
+skip; skip; skip; skip; skip; skip; skip; skip; skip; skip; skip;
+skip; skip; skip; skip; skip; skip; skip; skip; skip; skip; skip;
+skip; skip; skip; skip; skip; skip; skip; skip; skip; skip; skip;
+skip;
+
+/* 32035: the output audiod plays /dev/dsp to, by audiod's name */
+routine set_sound_output(
+	server			: mach_port_t;
+	auth			: nbsh_auth_form;
+	device			: nbsh_sound_device;
+	out status		: int;
+	ServerAuditToken audit	: audit_token_t
+);
+
+/* 32036: the input audiod records /dev/dsp from */
+routine set_sound_input(
+	server			: mach_port_t;
+	auth			: nbsh_auth_form;
+	device			: nbsh_sound_device;
+	out status		: int;
+	ServerAuditToken audit	: audit_token_t
+);

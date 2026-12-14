@@ -78,7 +78,7 @@ NSString *const kDUImageFormatKey = @"format";
         if (outputPath.length == 0) {
             [self finishWithError:
                 DUErrorMake(DUErrorInvalidArgument,
-                            @"Conversion requires an output path")];
+                            NSLocalizedString(@"Conversion requires an output path", nil))];
             return;
         }
         NSString *format = _options[kDUImageFormatKey] ?: @"raw";
@@ -96,7 +96,7 @@ NSString *const kDUImageFormatKey = @"format";
     if (sizeNumber == nil || sizeNumber.unsignedLongLongValue == 0) {
         [self finishWithError:
             DUErrorMake(DUErrorInvalidArgument,
-                        @"Creation requires a non-zero size")];
+                        NSLocalizedString(@"Creation requires a non-zero size", nil))];
         return;
     }
 
@@ -107,7 +107,7 @@ NSString *const kDUImageFormatKey = @"format";
                                  sizeBytes:sizeNumber.unsignedLongLongValue
                                      error:&error]) {
         [self finishWithError:error ?: DUErrorMake(DUErrorUnknown,
-                                                   @"Image could not be created")];
+                                                   NSLocalizedString(@"Image could not be created", nil))];
         return;
     }
     [self setProgress:1.0 message:NSLocalizedString(@"Image created", nil)];

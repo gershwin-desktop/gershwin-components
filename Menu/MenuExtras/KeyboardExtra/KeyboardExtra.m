@@ -18,6 +18,11 @@
     /* The layout the X server uses, for a user who never picked one. */
     NSString *_liveLayout;
     NSString *_liveVariant;
+    /* The saved choice and the modification time of the file it came from:
+       the title is asked for every two seconds, and the file only needs
+       parsing again when it was written. */
+    NSDictionary *_saved;
+    NSDate *_savedDate;
 }
 
 - (void)setContext:(GSMenuExtraContext *)context
@@ -52,6 +57,8 @@
 - (void)preferencesDidChange:(NSNotification *)note
 {
     (void)note;
+    /* A second write within the same second keeps the modification time. */
+    _saved = nil;
     [_context invalidatePresentation];
 }
 
@@ -68,14 +75,29 @@
 
 #pragma mark - State
 
+- (NSDictionary *)savedPreferences
+{
+    /* The file +[KeyboardBackend savedPreferences] reads, named here so the
+       installed library needs nothing new. */
+    NSString *library = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES) firstObject];
+    NSString *path = [library stringByAppendingPathComponent:@"Preferences/KeyboardPreferences.plist"];
+    NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:NULL];
+    NSDate *date = [attributes fileModificationDate];
+    if (_saved == nil || date == nil || ![date isEqualToDate:_savedDate]) {
+        _saved = [KeyboardBackend savedPreferences];
+        _savedDate = date;
+    }
+    return _saved;
+}
+
 - (NSString *)currentLayout
 {
-    return [[KeyboardBackend savedPreferences] objectForKey:@"layout"] ?: _liveLayout;
+    return [[self savedPreferences] objectForKey:@"layout"] ?: _liveLayout;
 }
 
 - (NSString *)currentVariant
 {
-    NSDictionary *saved = [KeyboardBackend savedPreferences];
+    NSDictionary *saved = [self savedPreferences];
     return [saved objectForKey:@"layout"] != nil ? [saved objectForKey:@"variant"] : _liveVariant;
 }
 
@@ -142,35 +164,8 @@
                                   title:[self displayNameForLayout:layout variant:variant]]];
     }
     [m addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *customize = [[NSMenuItem alloc] initWithTitle:
-        NSLocalizedString(@"Open Keyboard Preferences...", @"Keyboard extra: opens the Keyboard preferences")
-                                                       action:@selector(openKeyboardPrefs:)
-                                                keyEquivalent:@""];
-    [customize setTarget:self];
-    [m addItem:customize];
+    [m addItem:[_context preferencesItemForPane:@"Keyboard" label:NSLocalizedString(@"Keyboard", @"Menu extra: the name of the extra's pane")]];
     return m;
-}
-
-- (void)openKeyboardPrefs:(id)sender
-{
-    (void)sender;
-    NSString *appPath = [[NSWorkspace sharedWorkspace] fullPathForApplication:@"SystemPreferences"];
-    NSString *execPath = [appPath stringByAppendingPathComponent:@"SystemPreferences"];
-    if (![[NSFileManager defaultManager] isExecutableFileAtPath:execPath]) {
-        execPath = [[NSBundle bundleWithPath:appPath] executablePath];
-    }
-    if (execPath == nil) {
-        NSLog(@"KeyboardExtra: SystemPreferences not found");
-        return;
-    }
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:execPath];
-    [task setArguments:@[@"Keyboard"]];
-    @try {
-        [task launch];
-    } @catch (NSException *e) {
-        NSLog(@"KeyboardExtra: could not open the Keyboard preferences: %@", e);
-    }
 }
 
 #pragma mark - Switching
@@ -200,6 +195,7 @@
                 return;
             }
             [KeyboardBackend persistLayout:layout variant:variant];
+            self->_saved = nil;
             [self->_context invalidatePresentation];
         });
     });
