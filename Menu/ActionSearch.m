@@ -308,7 +308,9 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
     self.searchPanel = [[ActionSearchPanel alloc] initWithContentRect:panelRect
                                                             styleMask:NSBorderlessWindowMask
                                                               backing:NSBackingStoreBuffered
-                                                                defer:NO];
+                                                                defer:YES];
+    /* Closed nearly all the time: do not keep its X window and pixmap. */
+    [self.searchPanel setOneShot:YES];
     [self.searchPanel setLevel:NSStatusWindowLevel];
     [self.searchPanel setHasShadow:NO];
     [self.searchPanel setOpaque:NO];

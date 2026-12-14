@@ -116,7 +116,9 @@ static NSTimeInterval ForceQuitMonotonicTime(void)
     ForceQuitPanel *panel = [[ForceQuitPanel alloc] initWithContentRect:contentRect
                                                               styleMask:NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask
                                                                 backing:NSBackingStoreBuffered
-                                                                  defer:NO];
+                                                                  defer:YES];
+    /* Opened rarely: do not keep its X window and pixmap while closed. */
+    [panel setOneShot:YES];
     [panel setTitle:NSLocalizedString(@"Force Quit Applications", nil)];
     [panel setReleasedWhenClosed:NO];
     [panel setHidesOnDeactivate:NO];
