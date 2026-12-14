@@ -6,6 +6,7 @@
 
 #import "GNUStepMenuImporter.h"
 #import "MenuInfoSubmenu.h"
+#import "MenuQuitController.h"
 #import "MenuRunLoopModes.h"
 #import "GNUStepMenuActionHandler.h"
 #import "AppMenuWidget.h"
@@ -1820,6 +1821,8 @@ static NSMutableSet *_clientsWithoutDynamicMenuSupport(void)
                 if (i == 0) {
                     MenuInlineInfoSubmenu(target, title);
                 }
+                /* A Quit moved to the application menu stays there. */
+                [[MenuQuitController sharedController] menuWasRefilled:target];
                 break;
             }
         }

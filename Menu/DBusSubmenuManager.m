@@ -6,6 +6,7 @@
 
 
 #import "DBusSubmenuManager.h"
+#import "MenuQuitController.h"
 #import "DBusConnection.h"
 #import "DBusMenuParser.h"
 #import <objc/runtime.h>
@@ -356,6 +357,8 @@ static NSMutableSet *refreshedByAboutToShow = nil;
     }
     
     NSDebugLog(@"DBusSubmenuDelegate: ===== SUBMENU REFRESH COMPLETE =====");
+    /* A Quit moved to the application menu stays there. */
+    [[MenuQuitController sharedController] menuWasRefilled:submenu];
 }
 
 @end

@@ -16,9 +16,15 @@
 + (instancetype)sharedController;
 
 /* The application menu to put after the system menu for the window's
-   program, or nil when its menus have a Quit already, when it is a
-   terminal or Emacs, or when the window cannot be read. */
+   program, or nil when it is a terminal or Emacs, when the window cannot
+   be read, or when its menus have a Quit already (unless the Quit stands
+   in a first menu not named after the program, "File" in GIMP: then it
+   moves into the menu returned until the bar shows another menu). */
 - (NSMenuItem *)applicationMenuItemForWindow:(unsigned long)windowId menu:(NSMenu *)menu;
+
+/* The program filled menu anew (its items were exchanged): a Quit that
+   came back in it moves to the application menu again. */
+- (void)menuWasRefilled:(NSMenu *)menu;
 
 /* Menu waits for the menus of a window that just came to the front (a
    program's D-Bus menus come a second or two after its window): until then
@@ -26,7 +32,8 @@
    menus are read would.  Not for GNUstep programs, terminals and Emacs. */
 - (void)armForWindowAwaitingMenu:(unsigned long)windowId;
 
-/* The bar shows no added menu any more: releases its key. */
+/* The bar shows no added menu any more: releases its key and puts a moved
+   Quit back. */
 - (void)forgetApplicationMenu;
 
 /* Asks the windows of the program in front to close. */

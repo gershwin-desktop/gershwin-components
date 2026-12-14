@@ -169,6 +169,76 @@ int main(void)
   PASS_EQUAL(MenuQuitWindowsToClose(all, nil), (@[]), "no window in front, nothing is closed");
   END_SET("windows");
 
+
+  START_SET("a Quit in the File menu");
+  NSMenu *bar = [[[NSMenu alloc] initWithTitle: @""] autorelease];
+  NSMenuItem *system = [[[NSMenuItem alloc] initWithTitle: @"\u2318" action: NULL keyEquivalent: @""] autorelease];
+  [system setSubmenu: [[[NSMenu alloc] initWithTitle: @"\u2318"] autorelease]];
+  [bar addItem: system];
+  NSMenu *withFile = MenuWith(@"File", @[ Item(@"New", @"n", NSCommandKeyMask),
+                                          [NSMenuItem separatorItem],
+                                          Item(@"Close All", @"w", NSCommandKeyMask | NSShiftKeyMask),
+                                          [NSMenuItem separatorItem],
+                                          Item(@"Quit", @"q", NSCommandKeyMask) ]);
+  NSMenuItem *fileItem = [[[withFile itemAtIndex: 0] retain] autorelease];
+  [withFile removeItemAtIndex: 0];
+  [bar addItem: fileItem];
+  NSMenu *file = [fileItem submenu];
+  NSMenuItem *quit = [file itemAtIndex: 4];
+  NSMenuItem *added = [[[NSMenuItem alloc] initWithTitle: @"Gimp" action: NULL keyEquivalent: @""] autorelease];
+  [added setRepresentedObject: MenuQuitAddedMenuMarker];
+  [bar insertItem: added atIndex: 1];
+
+  PASS(MenuQuitFirstApplicationMenuItem(bar) == fileItem,
+       "the first of the program's menus is File, after the system menu and the added menu");
+  PASS(MenuQuitFirstApplicationMenuItem([[[NSMenu alloc] initWithTitle: @""] autorelease]) == nil,
+       "an empty bar has none");
+  PASS(MenuQuitTitleNamesApplication(@"GIMP", @[ @"Gimp", @"gimp" ]), "GIMP names the program Gimp");
+  PASS(MenuQuitTitleNamesApplication(@"Google Chrome", @[ @"google-chrome" ]) == NO,
+       "a name is compared as written, without its spaces");
+  PASS(MenuQuitTitleNamesApplication(@"LibreOffice", @[ @"Libre Office" ]), "spaces do not count");
+  PASS(!MenuQuitTitleNamesApplication(@"File", @[ @"Gimp", @"gimp" ]), "File does not");
+  PASS(!MenuQuitTitleNamesApplication(@"", @[ @"" ]), "nor does no title");
+
+  NSArray *taken = MenuQuitTakeQuitFromMenu(file);
+  PASS([taken count] == 2 && [[taken objectAtIndex: 0] objectForKey: @"item"] == quit,
+       "Quit is taken, then the separator before it");
+  PASS([file numberOfItems] == 3 && ![[file itemAtIndex: 2] isSeparatorItem],
+       "File ends with Close All, without a separator at its end");
+  PASS(!MenuQuitMenuHasQuit(bar), "the bar has no Quit left in the program's menus");
+
+  NSMenu *app = [[[NSMenu alloc] initWithTitle: @"Gimp"] autorelease];
+  [app addItem: quit];
+  [quit setTitle: @"Quit Gimp"];
+  MenuQuitPutBack(taken);
+  PASS([file numberOfItems] == 5 && [file itemAtIndex: 4] == quit
+       && [[file itemAtIndex: 3] isSeparatorItem],
+       "putting back restores File as it was");
+  PASS_EQUAL([quit title], @"Quit", "under its own label");
+  PASS([app numberOfItems] == 0, "and the item leaves the added menu");
+
+  taken = MenuQuitTakeQuitFromMenu(file);
+  [file addItem: Item(@"Quit", @"q", NSCommandKeyMask)];
+  MenuQuitPutBack(taken);
+  PASS([file numberOfItems] == 4, "a menu the program filled with a Quit again gets no second one");
+
+  NSMenu *middle = MenuWith(@"File", @[ Item(@"Open", @"o", NSCommandKeyMask), [NSMenuItem separatorItem],
+                                        Item(@"Exit", @"", 0), [NSMenuItem separatorItem],
+                                        Item(@"Recent", @"", 0) ]);
+  NSMenu *menu = [[middle itemAtIndex: 0] submenu];
+  taken = MenuQuitTakeQuitFromMenu(menu);
+  PASS([taken count] == 2 && [menu numberOfItems] == 3,
+       "between two separators, Exit goes with one of them");
+  MenuQuitPutBack(taken);
+  PASS([menu numberOfItems] == 5 && [[[menu itemAtIndex: 2] title] isEqualToString: @"Exit"],
+       "and both come back where they were");
+
+  NSMenu *nested = MenuWith(@"File", @[ Item(@"Open", @"o", NSCommandKeyMask) ]);
+  PASS(MenuQuitTakeQuitFromMenu([[nested itemAtIndex: 0] submenu]) == nil, "a menu without Quit gives nothing");
+  MenuQuitPutBack(nil);
+  PASS(YES, "putting back nothing does nothing");
+  END_SET("a Quit in the File menu");
+
   [arp release];
   return 0;
 }

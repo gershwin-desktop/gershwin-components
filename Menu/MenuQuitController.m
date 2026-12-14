@@ -16,6 +16,9 @@
 @property (nonatomic, assign) unsigned long windowId;
 /* The program the added menu and its key are for. */
 @property (nonatomic, copy) NSDictionary *armedFront;
+/* The program's own Quit (and a separator) moved from its first menu into
+   the application menu Menu added, put back when that menu goes. */
+@property (nonatomic, copy) NSArray *takenQuit;
 @end
 
 /* What MenuQuitWindowsToClose needs to know of one window. */
@@ -163,6 +166,8 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
 
 - (void)forgetApplicationMenu
 {
+    MenuQuitPutBack(self.takenQuit);
+    self.takenQuit = nil;
     self.armedFront = nil;
     [[X11ShortcutManager sharedManager] unregisterAddedMenuShortcuts];
 }
@@ -223,11 +228,73 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     [self armQuitItem:[self quitItemForName:name] forWindow:windowId record:front];
 }
 
+/* A program whose first menu is "File" or the like with Quit in it
+   (GIMP): the Quit moves to a menu named after the program, where it is in
+   every other program.  The item keeps its action. */
+- (NSMenuItem *)applicationMenuItemMovingQuitForWindow:(unsigned long)windowId menu:(NSMenu *)menu
+{
+    NSMenuItem *first = MenuQuitFirstApplicationMenuItem(menu);
+    if (first == nil) {
+        return nil;
+    }
+    NSDictionary *front = [self quittableRecordForWindow:windowId];
+    if (front == nil) {
+        return nil;
+    }
+    NSString *name = MenuQuitApplicationName([front objectForKey:@"class"]);
+    NSArray *names = @[ name, [front objectForKey:@"class"] ?: @"",
+                        [front objectForKey:@"instance"] ?: @"" ];
+    if (MenuQuitTitleNamesApplication([first title], names)) {
+        return nil;
+    }
+    NSArray *taken = MenuQuitTakeQuitFromMenu([first submenu]);
+    if (taken == nil) {
+        return nil;
+    }
+    self.takenQuit = taken;
+    NSMenuItem *quit = [[taken objectAtIndex:0] objectForKey:@"item"];
+    [quit setTitle:[NSString stringWithFormat:NSLocalizedString(@"Quit %@", @"Quit item Menu adds for a program without one"), name]];
+
+    NSMenu *applicationMenu = [[NSMenu alloc] initWithTitle:name];
+    [applicationMenu setAutoenablesItems:NO];
+    [applicationMenu addItem:quit];
+    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:name action:nil keyEquivalent:@""];
+    [item setRepresentedObject:MenuQuitAddedMenuMarker];
+    [item setSubmenu:applicationMenu];
+    return item;
+}
+
+- (void)menuWasRefilled:(NSMenu *)menu
+{
+    NSDictionary *old = [self.takenQuit firstObject];
+    if (menu == nil || [old objectForKey:@"menu"] != menu) {
+        return;
+    }
+    NSArray *taken = MenuQuitTakeQuitFromMenu(menu);
+    if (taken == nil) {
+        return;
+    }
+    /* The new item carries where Quit is in the program's menus now. */
+    NSMenuItem *oldQuit = [old objectForKey:@"item"];
+    NSMenuItem *quit = [[taken objectAtIndex:0] objectForKey:@"item"];
+    NSMenu *applicationMenu = [oldQuit menu];
+    NSInteger index = [applicationMenu indexOfItem:oldQuit];
+    [quit setTitle:[oldQuit title]];
+    if (applicationMenu != nil && index >= 0) {
+        [applicationMenu removeItemAtIndex:index];
+        [applicationMenu insertItem:quit atIndex:index];
+    }
+    self.takenQuit = taken;
+}
+
 - (NSMenuItem *)applicationMenuItemForWindow:(unsigned long)windowId menu:(NSMenu *)menu
 {
     [self forgetApplicationMenu];
-    if (menu == nil || MenuQuitMenuHasQuit(menu)) {
+    if (menu == nil) {
         return nil;
+    }
+    if (MenuQuitMenuHasQuit(menu)) {
+        return [self applicationMenuItemMovingQuitForWindow:windowId menu:menu];
     }
     NSDictionary *front = [self quittableRecordForWindow:windowId];
     if (front == nil) {

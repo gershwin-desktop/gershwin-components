@@ -193,3 +193,93 @@ NSArray *MenuQuitWindowsToClose(NSArray *records, NSDictionary *front)
     }
     return result;
 }
+
+NSMenuItem *MenuQuitFirstApplicationMenuItem(NSMenu *bar)
+{
+    for (NSMenuItem *item in [bar itemArray]) {
+        if ([[item title] isEqualToString:@"⌘"]
+            || [[item representedObject] isEqual:MenuQuitAddedMenuMarker]) {
+            continue;
+        }
+        return [item hasSubmenu] ? item : nil;
+    }
+    return nil;
+}
+
+static NSString *NameKey(NSString *name)
+{
+    return [[[name componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceCharacterSet]]
+             componentsJoinedByString:@""] lowercaseString];
+}
+
+BOOL MenuQuitTitleNamesApplication(NSString *title, NSArray *names)
+{
+    NSString *key = NameKey(title);
+    if ([key length] == 0) {
+        return NO;
+    }
+    for (NSString *name in names) {
+        if ([name isKindOfClass:[NSString class]] && [NameKey(name) isEqualToString:key]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+static NSDictionary *Taken(NSMenuItem *item, NSMenu *menu, NSInteger index)
+{
+    return @{ @"item": item, @"menu": menu, @"index": @(index), @"title": [item title] ?: @"" };
+}
+
+NSArray *MenuQuitTakeQuitFromMenu(NSMenu *menu)
+{
+    NSArray *items = [menu itemArray];
+    NSInteger quitIndex = -1;
+    for (NSUInteger i = 0; i < [items count]; i++) {
+        NSMenuItem *item = [items objectAtIndex:i];
+        if (![item hasSubmenu] && MenuQuitItemIsQuit(item)) {
+            quitIndex = (NSInteger)i;
+            break;
+        }
+    }
+    if (quitIndex < 0) {
+        return nil;
+    }
+    NSMutableArray *taken = [NSMutableArray array];
+    NSMenuItem *quit = [items objectAtIndex:quitIndex];
+    [taken addObject:Taken(quit, menu, quitIndex)];
+    [menu removeItemAtIndex:quitIndex];
+
+    /* A separator before Quit kept apart the items above it from Quit. */
+    if (quitIndex > 0 && [[menu itemAtIndex:quitIndex - 1] isSeparatorItem]
+        && (quitIndex == [menu numberOfItems] || [[menu itemAtIndex:quitIndex] isSeparatorItem])) {
+        NSMenuItem *separator = [menu itemAtIndex:quitIndex - 1];
+        [taken addObject:Taken(separator, menu, quitIndex - 1)];
+        [menu removeItemAtIndex:quitIndex - 1];
+    }
+    return taken;
+}
+
+void MenuQuitPutBack(NSArray *taken)
+{
+    if ([taken count] == 0) {
+        return;
+    }
+    NSDictionary *first = [taken objectAtIndex:0];
+    NSMenu *home = [first objectForKey:@"menu"];
+    for (NSDictionary *entry in taken) {
+        NSMenuItem *item = [entry objectForKey:@"item"];
+        [[item menu] removeItem:item];
+        [item setTitle:[entry objectForKey:@"title"]];
+    }
+    for (NSMenuItem *item in [home itemArray]) {
+        if (![item hasSubmenu] && MenuQuitItemIsQuit(item)) {
+            return;
+        }
+    }
+    for (NSDictionary *entry in [taken reverseObjectEnumerator]) {
+        NSMenuItem *item = [entry objectForKey:@"item"];
+        NSInteger index = MIN([[entry objectForKey:@"index"] integerValue], [home numberOfItems]);
+        [home insertItem:item atIndex:index];
+    }
+}

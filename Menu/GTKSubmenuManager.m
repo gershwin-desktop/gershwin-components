@@ -6,6 +6,7 @@
 
 
 #import "GTKSubmenuManager.h"
+#import "MenuQuitController.h"
 #import <objc/runtime.h>
 #import "DBusConnection.h"
 #import "GTKMenuParser.h"
@@ -264,6 +265,8 @@ static NSMutableSet *loadedGroups = nil;
     }
     
     NSDebugLog(@"GTKSubmenuDelegate: Added %lu items to refreshed GTK submenu", itemCount);
+    /* A Quit moved to the application menu stays there. */
+    [[MenuQuitController sharedController] menuWasRefilled:submenu];
     NSDebugLog(@"GTKSubmenuDelegate: ===== GTK SUBMENU REFRESH COMPLETE =====");
 }
 

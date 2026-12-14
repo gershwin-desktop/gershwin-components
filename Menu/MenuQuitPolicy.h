@@ -53,3 +53,22 @@ NSString *MenuQuitApplicationName(NSString *className);
    their window and could otherwise cancel a question the program asks,
    and not windows that cannot be asked to close. */
 NSArray *MenuQuitWindowsToClose(NSArray *records, NSDictionary *front);
+
+/* The first of the program's own menus in bar: not the system menu, not
+   the menu Menu added; nil when there is none. */
+NSMenuItem *MenuQuitFirstApplicationMenuItem(NSMenu *bar);
+
+/* Whether a menu title is one of the program's names, ignoring case and
+   spaces: "Gimp" for the program of class Gimp, not "File". */
+BOOL MenuQuitTitleNamesApplication(NSString *title, NSArray *names);
+
+/* Takes the program's Quit out of menu when it stands there (not in a
+   submenu), together with a separator it would leave at the end or next to
+   another one.  Returns what was taken, for MenuQuitPutBack, the Quit item
+   first (key "item"); nil when the menu has no Quit. */
+NSArray *MenuQuitTakeQuitFromMenu(NSMenu *menu);
+
+/* Puts what MenuQuitTakeQuitFromMenu took back where it was, under the
+   label it had, unless that menu has a Quit again (the program filled it
+   anew meanwhile). */
+void MenuQuitPutBack(NSArray *taken);
