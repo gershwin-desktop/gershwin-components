@@ -12,6 +12,7 @@
 
 #import <Foundation/Foundation.h>
 #import <dbus/dbus.h>
+#include <stdio.h>
 #include <string.h>
 #import "Testing.h"
 #import "NotificationBus.h"
@@ -27,11 +28,33 @@ static void StopPrivateBus(void)
     }
 }
 
+/* Where dbus-daemon is: /usr/bin on Linux, /usr/local/bin on the BSDs. */
+static NSString *DBusDaemonPath(void)
+{
+    NSString *searchPath = [[[NSProcessInfo processInfo] environment] objectForKey:@"PATH"];
+    NSMutableArray *dirs = [NSMutableArray arrayWithArray:[searchPath componentsSeparatedByString:@":"]];
+    [dirs addObjectsFromArray:[NSArray arrayWithObjects:@"/usr/local/bin", @"/usr/bin", @"/bin", nil]];
+    for (NSString *dir in dirs) {
+        if ([dir length] == 0) {
+            continue;
+        }
+        NSString *candidate = [dir stringByAppendingPathComponent:@"dbus-daemon"];
+        if ([[NSFileManager defaultManager] isExecutableFileAtPath:candidate]) {
+            return candidate;
+        }
+    }
+    return nil;
+}
+
 /* Starts a dbus-daemon and makes it the session bus of this process. */
 static BOOL StartPrivateBus(void)
 {
+    NSString *daemon = DBusDaemonPath();
+    if (daemon == nil) {
+        return NO;
+    }
     NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:@"/usr/bin/dbus-daemon"];
+    [task setLaunchPath:daemon];
     [task setArguments:[NSArray arrayWithObjects:@"--session", @"--print-address", @"--nofork", nil]];
     NSPipe *out = [NSPipe pipe];
     [task setStandardOutput:out];
@@ -105,7 +128,8 @@ int main(void)
     NSAutoreleasePool *arp = [NSAutoreleasePool new];
 
     if (!StartPrivateBus()) {
-        NSLog(@"SKIP: no dbus-daemon for the notification bus test");
+        /* At the start of a line, where Tests/run-unit.sh looks for it. */
+        printf("SKIP: no dbus-daemon for the notification bus test\n");
         [arp release];
         return 0;
     }
