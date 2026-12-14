@@ -141,6 +141,10 @@
 - (NSArray *)getInterfacesViaNmcli;
 - (NSArray *)getConnectionsViaNmcli;
 - (NSMutableArray *)buildWLANsList;
+- (NSMutableArray *)buildWLANsListRescanning:(BOOL)rescan;
+/* scanForWLANs, which scans the air again when NetworkManager's list is
+   older than 30 seconds; with NO it only reads that list. */
+- (NSArray *)scanForWLANsRescanning:(BOOL)rescan;
 - (void)updateCachedWLANs:(NSArray *)networks;
 - (BOOL)connectToWiFiViaNmcli:(NSString *)ssid password:(NSString *)password security:(WLANSecurityType)security;
 - (BOOL)connectToSecuredWLAN:(NSString *)ssid password:(NSString *)password security:(WLANSecurityType)security;

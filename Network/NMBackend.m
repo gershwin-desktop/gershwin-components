@@ -1058,7 +1058,7 @@ enum {
     NSString *output = nil;
     NSString *errStr = nil;
     int status = [self runCommand:nmcliPath arguments:@[@"radio", @"wifi"] output:&output error:&errStr];
-    NSLog(@"NMBackend: isWLANEnabled - status=%d output=%@ err=%@", status, output, errStr);
+    NSDebugLLog(@"gwcomp", @"NMBackend: isWLANEnabled - status=%d output=%@ err=%@", status, output, errStr);
     
     if (output) {
         output = [output stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -1117,10 +1117,14 @@ enum {
 }
 - (NSArray *)scanForWLANs
 {
-    NSLog(@"NMBackend: scanForWLANs called");
+    return [self scanForWLANsRescanning:YES];
+}
+
+- (NSArray *)scanForWLANsRescanning:(BOOL)rescan
+{
     // Build networks list into a local array, then update cache safely
-    NSMutableArray *networks = [self buildWLANsList];
-    NSLog(@"NMBackend: scanForWLANs - got %lu networks", (unsigned long)[networks count]);
+    NSMutableArray *networks = [self buildWLANsListRescanning:rescan];
+    NSDebugLLog(@"gwcomp", @"NMBackend: scanForWLANs - got %lu networks", (unsigned long)[networks count]);
     
     // Update cache on main thread
     if ([NSThread isMainThread]) {
@@ -1211,15 +1215,27 @@ enum {
 
 - (NSMutableArray *)buildWLANsList
 {
+    return [self buildWLANsListRescanning:YES];
+}
+
+- (NSMutableArray *)buildWLANsListRescanning:(BOOL)rescan
+{
     NSMutableArray *networks = [NSMutableArray array];
     
     if (!nmAvailable) {
         return networks;
     }
     
-    // Get WiFi list (non-privileged)
+    /* Get WiFi list (non-privileged).  By default nmcli scans the air again
+       when its list is older than 30 seconds; "--rescan no" reads the list
+       NetworkManager keeps, for a caller that only refreshes in passing. */
+    NSMutableArray *args = [NSMutableArray arrayWithObjects:@"-t", @"-f",
+        @"SSID,BSSID,SIGNAL,SECURITY,IN-USE,FREQ,CHAN", @"device", @"wifi", @"list", nil];
+    if (!rescan) {
+        [args addObjectsFromArray:@[@"--rescan", @"no"]];
+    }
     NSString *output = nil;
-    [self runCommand:nmcliPath arguments:@[@"-t", @"-f", @"SSID,BSSID,SIGNAL,SECURITY,IN-USE,FREQ,CHAN", @"device", @"wifi", @"list"] output:&output error:NULL];
+    [self runCommand:nmcliPath arguments:args output:&output error:NULL];
     
     if (output) {
         NSArray *lines = [output componentsSeparatedByString:@"\n"];

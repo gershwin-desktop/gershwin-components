@@ -683,6 +683,10 @@ static NSString *findTool(NSString *name)
        the scan is still running. */
     id<NetworkBackend> backend = _backend;
     if (!backend) return;
+    /* A network of this computer's own is only started from the menu or
+       the Network pane, so the tick asks about it only while one runs; the
+       menu always asks. */
+    BOOL askAccessPoint = forMenuOpen || _accessPointSSID != nil;
     _refreshInFlight = YES;
     _menuOpenPending = forMenuOpen;
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -701,9 +705,18 @@ static NSString *findTool(NSString *name)
                 apPossible = enabled
                     && [(id)backend respondsToSelector:@selector(canCreateAccessPoint)]
                     && [backend canCreateAccessPoint];
-                apSSID = apPossible ? [backend activeAccessPointSSID] : nil;
+                apSSID = (apPossible && askAccessPoint) ? [backend activeAccessPointSSID] : nil;
                 if (enabled && !apSSID) {
-                    nets = [backend scanForWLANs];
+                    /* The tick only reads the list NetworkManager keeps; a
+                       scan of the air every half minute costs power and
+                       slows the connection in use.  Opening the menu
+                       scans. */
+                    if (!forMenuOpen
+                        && [(id)backend respondsToSelector:@selector(scanForWLANsRescanning:)]) {
+                        nets = [(NMBackend *)backend scanForWLANsRescanning:NO];
+                    } else {
+                        nets = [backend scanForWLANs];
+                    }
                     /* The scan itself says which network is in use.  The
                        backend's connectedWLAN reads a cache that this call
                        only queues up for the main thread, so here it is
