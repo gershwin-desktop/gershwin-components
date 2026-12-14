@@ -1533,21 +1533,30 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self performSelector:@selector(applyMenuBarDockAndStrutProperties) withObject:nil afterDelay:1.0];
     [self performSelector:@selector(applyMenuBarDockAndStrutProperties) withObject:nil afterDelay:2.0];
 
-    // NOTE: What we call "Cmd" here is actually the "Alt" key technically but we refer to it as "Cmd" in the UI
-    [self registerGlobalShortcut:@"alt+space"
-                           title:@"Toggle Action Search"
-                             key:@" "
-                       modifiers:NSCommandKeyMask
-                          target:[ActionSearchController sharedController]
-                          action:@selector(toggleSearch:)];
-    [self registerGlobalShortcut:@"alt+shift+Escape"
-                           title:@"Force Quit"
-                             key:@"\033"
-                       modifiers:NSCommandKeyMask | NSShiftKeyMask
-                          target:[ForceQuitPanelController sharedController]
-                          action:@selector(showPanel:)];
+    /* One round trip for all the grabs instead of several per shortcut,
+       taken while the server still maps the bar: a shortcut another
+       program holds is dropped quietly when the batch ends. */
+    X11ShortcutManager *shortcuts = [X11ShortcutManager sharedManager];
+    [shortcuts beginGrabBatch];
+    @try {
+        // NOTE: What we call "Cmd" here is actually the "Alt" key technically but we refer to it as "Cmd" in the UI
+        [self registerGlobalShortcut:@"alt+space"
+                               title:@"Toggle Action Search"
+                                 key:@" "
+                           modifiers:NSCommandKeyMask
+                              target:[ActionSearchController sharedController]
+                              action:@selector(toggleSearch:)];
+        [self registerGlobalShortcut:@"alt+shift+Escape"
+                               title:@"Force Quit"
+                                 key:@"\033"
+                           modifiers:NSCommandKeyMask | NSShiftKeyMask
+                              target:self
+                              action:@selector(showForceQuitPanel:)];
 
-    _mediaKeyController = [[MediaKeyController alloc] initWithShortcutManager:[X11ShortcutManager sharedManager]];
+        _mediaKeyController = [[MediaKeyController alloc] initWithShortcutManager:shortcuts];
+    } @finally {
+        [shortcuts endGrabBatch];
+    }
 
     /* Started here, not by the Media extra, because the hub is also what
        serves the same commands to programs that ask over Distributed
@@ -1607,6 +1616,13 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
 /* Registers a desktop-wide shortcut that Menu handles itself, independent of
  * the application that is in front.  Failing to get it is shown to the user
  * because the shortcut would otherwise silently do nothing. */
+/* The Force Quit panel is built the first time it is asked for: building
+   it at start held up the menu bar's slide-in. */
+- (void)showForceQuitPanel:(id)sender
+{
+    [[ForceQuitPanelController sharedController] showPanel:sender];
+}
+
 - (void)registerGlobalShortcut:(NSString *)shortcut
                          title:(NSString *)title
                            key:(NSString *)key
@@ -1619,11 +1635,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
         NSDebugLLog(@"gwcomp", @"MenuController: Warning - cannot register %@ because X11ShortcutManager is unavailable", shortcut);
         return;
     }
-    if ([mgr isShortcutAlreadyTaken:shortcut]) {
-        NSDebugLLog(@"gwcomp", @"MenuController: %@ already taken - not registering global shortcut", shortcut);
-        return;
-    }
-
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:action keyEquivalent:key];
     [item setKeyEquivalentModifierMask:modifiers];
     // Register directly to call the target without DBus

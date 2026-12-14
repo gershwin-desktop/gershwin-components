@@ -1194,10 +1194,10 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     [sysMenu addItem:[NSMenuItem separatorItem]];
 
     NSMenuItem *forceQuitItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Force Quit...", nil)
-                                                           action:@selector(showPanel:)
+                                                           action:@selector(showForceQuitPanel:)
                                                     keyEquivalent:@"\033"];
     [forceQuitItem setKeyEquivalentModifierMask:NSCommandKeyMask | NSShiftKeyMask];
-    [forceQuitItem setTarget:[ForceQuitPanelController sharedController]];
+    [forceQuitItem setTarget:self];
     [sysMenu addItem:forceQuitItem];
     [sysMenu addItem:[NSMenuItem separatorItem]];
 
@@ -2668,6 +2668,13 @@ static NSDate *FolderDate(NSString *path)
    (User, Local and System Library/Bundles).  Called lazily the first time the
    submenu is about to open; each item launches SystemPreferences with the
    pane name as a command-line argument so the pane opens directly. */
+/* The Force Quit panel is built the first time it is asked for, not when
+   the menu bar starts. */
+- (void)showForceQuitPanel:(id)sender
+{
+    [[ForceQuitPanelController sharedController] showPanel:sender];
+}
+
 - (void)populatePrefPanesSubmenu
 {
     NSMenu *submenu = self.systemPrefsSubmenu;
