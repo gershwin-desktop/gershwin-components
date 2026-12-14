@@ -87,6 +87,10 @@ extern const CGFloat GSAssistantInstallerButtonAreaHeight;
  * or a closing page: in the installer layout its view takes the whole
  * window above the buttons, without the step list, title and card. */
 - (BOOL)stepFillsWindow;
+/* Asked when Continue is clicked. NO keeps the page up: the step goes on
+ * by itself with goToNextStep once it is ready, after saving what was
+ * chosen on it, say, or shows an error page. */
+- (BOOL)stepShouldContinue;
 
 @end
 
@@ -166,6 +170,8 @@ extern const CGFloat GSAssistantInstallerButtonAreaHeight;
 // Navigation
 - (void)showCurrentStep;
 - (void)goToNextStep;
+/* What Continue does: the next step, unless the current one holds it. */
+- (void)continueFromCurrentStep;
 - (void)goToPreviousStep;
 - (void)goToStepAtIndex:(NSInteger)index;
 - (void)finishAssistant;

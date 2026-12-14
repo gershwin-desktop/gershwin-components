@@ -535,7 +535,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 
 - (void)continueButtonClicked:(id)sender {
     NSDebugLLog(@"gwcomp", @"[GSAssistantWindow] Continue button clicked from default layout");
-    [self goToNextStep];
+    [self continueFromCurrentStep];
 }
 
 #pragma mark - Step Management
@@ -706,6 +706,16 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
             }
         }
     }
+}
+
+/* Continue clicked: the page may hold it, see stepShouldContinue. An error
+ * page has nothing to ask. */
+- (void)continueFromCurrentStep {
+    id<GSAssistantStepProtocol> step = _errorStep == nil ? [self currentStep] : nil;
+    if ([step respondsToSelector:@selector(stepShouldContinue)] && ![step stepShouldContinue]) {
+        return;
+    }
+    [self goToNextStep];
 }
 
 - (void)goToNextStep {
@@ -1328,7 +1338,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 
 - (void)continueClicked:(id)sender {
     NSDebugLLog(@"gwcomp", @"[GSAssistantWindow] Continue button clicked from installer layout");
-    [self goToNextStep];
+    [self continueFromCurrentStep];
 }
 
 - (void)backClicked:(id)sender {
