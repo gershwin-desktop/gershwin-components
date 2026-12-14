@@ -13,6 +13,11 @@ static NSString *ConfigKey(NSString *key)
     return [CONFIG_PREFIX stringByAppendingString: key];
 }
 
+/* What a running GNUstep application answers over DO (GSServicesManager). */
+@protocol BMApplicationURLOpening
+- (BOOL)application:(NSApplication *)app openURL:(NSURL *)url;
+@end
+
 @interface BuildMonitorExtra () <NSWindowDelegate>
 {
     GSMenuExtraContext *_context;
@@ -751,73 +756,39 @@ static NSString *ConfigKey(NSString *key)
     }
 }
 
-/* Open a URL in the default browser without blocking the menu and without
-   popping an alert.  NSWorkspace openURL: makes a blocking DO connection to
-   the handler app and, when none is found, calls NSRunAlertPanel - which must
-   run on the main thread or the alert buttons never become clickable (and the
-   Eau theme can crash).  Instead resolve the browser ourselves and launch it
-   with NSTask: the task launch returns immediately, so the menu never freezes
-   while the browser runs, and no alert is ever shown.  This mirrors the
-   NetworkBrowser pattern and works on Linux and the BSDs. */
+/* Hand the URL to the running Workspace over DO.  Workspace resolves the
+   user's default browser itself (mime-apps rules and the browser's desktop
+   file), which NSWorkspace openURL: cannot do for plain browsers: it
+   launches the handler with -GSOpenURL, which they ignore, and the scheme
+   map lists no browser.  The call runs off the main thread because Workspace
+   may answer slowly or show an alert, and the menu must never freeze. */
 - (void)openURLInBrowser:(NSURL *)url
 {
     if (!url) return;
+    [NSThread detachNewThreadSelector: @selector(sendURLToWorkspace:)
+                             toTarget: self
+                           withObject: url];
+}
 
-    NSWorkspace *ws = [NSWorkspace sharedWorkspace];
-    NSString *appName = [ws getBestAppInRole: nil forScheme: [url scheme]];
-
-    NSString *launchPath = nil;
-    if (appName != nil) {
-        if ([appName isAbsolutePath]) {
-            if ([[NSFileManager defaultManager] isExecutableFileAtPath: appName]) {
-                launchPath = appName;
-            }
-        } else {
-            launchPath = [ws locateApplicationBinary: appName];
+- (void)sendURLToWorkspace:(NSURL *)url
+{
+    @autoreleasepool {
+        BOOL opened = NO;
+        @try {
+            id<BMApplicationURLOpening> workspace = (id)[NSConnection
+                rootProxyForConnectionWithRegisteredName: @"Workspace"
+                                                    host: @""];
+            opened = (workspace != nil)
+                && [workspace application: nil openURL: url];
+        } @catch (NSException *e) {
+            NSLog(@"BuildMonitorExtra: Workspace failed to open %@: %@",
+                  [url absoluteString], e);
         }
-    }
-
-    /* Fall back to a known browser when GNUstep has no registered handler
-       (make_services does not index plain /usr/bin browsers).  Search the
-       PATH directories directly - locateApplicationBinary: only consults the
-       make_services app cache and misses /usr/bin browsers. */
-    if (launchPath == nil) {
-        NSArray *candidates = @[@"firefox", @"firefox-esr", @"google-chrome",
-                                @"google-chrome-stable", @"chromium",
-                                @"chromium-browser", @"epiphany", @"midori"];
-        NSFileManager *fm = [NSFileManager defaultManager];
-        NSString *pathEnv = [[[NSProcessInfo processInfo] environment]
-            objectForKey: @"PATH"];
-        NSArray *pathDirs = [pathEnv componentsSeparatedByString: @":"];
-        for (NSString *name in candidates) {
-            for (NSString *dir in pathDirs) {
-                if ([dir length] == 0) continue;
-                NSString *candidate = [dir stringByAppendingPathComponent: name];
-                if ([fm isExecutableFileAtPath: candidate]) {
-                    launchPath = candidate;
-                    break;
-                }
-            }
-            if (launchPath != nil) break;
+        if (!opened) {
+            NSLog(@"BuildMonitorExtra: could not open %@ through Workspace",
+                  [url absoluteString]);
+            NSBeep();
         }
-    }
-
-    if (launchPath == nil) {
-        NSLog(@"BuildMonitorExtra: no browser found to open %@", [url absoluteString]);
-        NSBeep();
-        return;
-    }
-
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath: launchPath];
-    [task setArguments: [NSArray arrayWithObject: [url absoluteString]]];
-    [task setStandardInput: [NSFileHandle fileHandleWithNullDevice]];
-    [task setStandardOutput: [NSFileHandle fileHandleWithNullDevice]];
-    [task setStandardError: [NSFileHandle fileHandleWithNullDevice]];
-    @try {
-        [task launch];
-    } @catch (NSException *e) {
-        NSLog(@"BuildMonitorExtra: failed to launch browser %@: %@", launchPath, e);
     }
 }
 
