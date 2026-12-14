@@ -22,6 +22,7 @@
  * GSMenuExtra protocol, the manager probes for it by selector). */
 @interface BatteryExtra (TestHooks)
 - (NSString *)readFile:(NSString *)path;
+- (NSString *)runCommand:(NSString *)cmd args:(NSArray *)args;
 - (NSString *)iconName;
 - (void)tick;
 @end
@@ -45,6 +46,12 @@
 }
 @end
 
+static NSString *const kAcOnline = @"/sys/class/power_supply/AC/online";
+static NSString *const kBatStatus = @"/sys/class/power_supply/BAT0/status";
+static NSString *const kBatCapacity = @"/sys/class/power_supply/BAT0/capacity";
+static NSString *const kEnergyNow = @"/sys/class/power_supply/BAT0/energy_now";
+static NSString *const kPowerNow = @"/sys/class/power_supply/BAT0/power_now";
+
 /* The real extra, reading updateBattery's files out of a dictionary.  Files
  * left out come back nil, exactly as readFile: does when the file is not
  * there. */
@@ -64,13 +71,34 @@
 {
     return [_sysfs objectForKey:path];
 }
+/* FreeBSD reads the same state from hw.acpi sysctls, so the readings are
+   answered in that form there too. */
+- (NSString *)runCommand:(NSString *)cmd args:(NSArray *)args
+{
+    NSString *name = [args lastObject];
+    if ([name isEqualToString:@"hw.acpi.acline"]) {
+        return [_sysfs objectForKey:kAcOnline];
+    }
+    if ([name isEqualToString:@"hw.acpi.battery.life"]) {
+        return [_sysfs objectForKey:kBatCapacity];
+    }
+    if ([name isEqualToString:@"hw.acpi.battery.state"]) {
+        NSString *status = [_sysfs objectForKey:kBatStatus];
+        if ([status isEqualToString:@"Discharging"]) {
+            return @"1";
+        }
+        if ([status isEqualToString:@"Charging"]) {
+            return @"2";
+        }
+        if ([status isEqualToString:@"Full"]) {
+            return @"7";
+        }
+        return nil;
+    }
+    return nil;
+}
 @end
 
-static NSString *const kAcOnline = @"/sys/class/power_supply/AC/online";
-static NSString *const kBatStatus = @"/sys/class/power_supply/BAT0/status";
-static NSString *const kBatCapacity = @"/sys/class/power_supply/BAT0/capacity";
-static NSString *const kEnergyNow = @"/sys/class/power_supply/BAT0/energy_now";
-static NSString *const kPowerNow = @"/sys/class/power_supply/BAT0/power_now";
 
 static NSDictionary *Battery(NSString *ac, NSString *status, NSString *capacity)
 {
