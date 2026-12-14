@@ -129,12 +129,34 @@ NSString *const SAKeyboardDomain = @"KeyboardPreferences";
     return [[NSView alloc] initWithFrame:frame];
 }
 
+- (NSString *)pageText
+{
+    return @"";
+}
+
+/* The page's explanation is the step description, which the window shows
+ * at the top of the card in the assistants' own type, as on every other
+ * page of theirs, the error page too. */
+- (NSString *)stepDescription
+{
+    return [self pageText];
+}
+
 - (NSView *)stepView
 {
     if (self.view == nil) {
         NSSize size = [self stepFillsWindow] ? [GSAssistantWindow installerFullWindowContentSize]
                                               : [GSAssistantWindow installerStepContentSize];
-        self.view = [self makeViewWithFrame:NSMakeRect(0, 0, size.width, size.height)];
+        NSView *view = [self makeViewWithFrame:NSMakeRect(0, 0, size.width, size.height)];
+        if (![self stepFillsWindow]) {
+            /* Laid out from the top of the whole card; the window then
+             * gives the view only what the description leaves, so the
+             * controls keep to the top, right under the text. */
+            for (NSView *subview in [view subviews]) {
+                [subview setAutoresizingMask:[subview autoresizingMask] | NSViewMinYMargin];
+            }
+        }
+        self.view = view;
     }
     return self.view;
 }
@@ -410,15 +432,16 @@ static NSString *SALanguageCode(NSString *locale)
     [_keyboardPopUp selectItemAtIndex:index];
 }
 
+- (NSString *)pageText
+{
+    return NSLocalizedString(@"Choose the language you want to use, then the layout of your keyboard. Type in the box to try the keyboard.", @"");
+}
+
 - (NSView *)makeViewWithFrame:(NSRect)frame
 {
     NSView *view = [[NSView alloc] initWithFrame:frame];
     CGFloat width = NSWidth(frame);
-    CGFloat y = SAAddText(view, SALabel(NSLocalizedString(@"Choose the language you want to use, then the layout of your keyboard. Type in the box to try the keyboard.", @""),
-                                        METRICS_FONT_SYSTEM_REGULAR_13),
-                          0, NSHeight(frame), width);
-
-    y -= METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT;
+    CGFloat y = NSHeight(frame) - METRICS_SPACE_8 - METRICS_BUTTON_HEIGHT;
     _languagePopUp = [self popUpWithLabel:NSLocalizedString(@"Language:", @"") in:view y:y action:@selector(languageChanged:)];
     [self fillLanguages];
     y -= kSARowGap + METRICS_BUTTON_HEIGHT;
@@ -591,13 +614,16 @@ static NSString *SACurrentZoneName(void)
     return nil;
 }
 
+- (NSString *)pageText
+{
+    return NSLocalizedString(@"Click your part of the world on the map, then choose the city closest to you.", @"");
+}
+
 - (NSView *)makeViewWithFrame:(NSRect)frame
 {
     NSView *view = [[NSView alloc] initWithFrame:frame];
     CGFloat width = NSWidth(frame);
-    CGFloat y = SAAddText(view, SALabel(NSLocalizedString(@"Click your part of the world on the map, then choose the city closest to you.", @""),
-                                        METRICS_FONT_SYSTEM_REGULAR_13),
-                          0, NSHeight(frame), width);
+    CGFloat y = NSHeight(frame);
 
     CGFloat mapHeight = [SAWorldMapView heightForWidth:width];
     y -= METRICS_SPACE_8 + mapHeight;
@@ -738,19 +764,20 @@ static NSString *SACurrentZoneName(void)
     return field;
 }
 
+- (NSString *)pageText
+{
+    NSString *intro = [NSString stringWithFormat:
+        NSLocalizedString(@"Your account, “%@”, has no password. Anyone who can use this computer can change anything on it.", @""),
+        self.settings.accountDisplayName];
+    return [NSString stringWithFormat:@"%@\n\n%@", intro,
+        NSLocalizedString(@"Choose a password to protect it. You type it when the computer starts up and when you make changes that affect everyone who uses it.", @"")];
+}
+
 - (NSView *)makeViewWithFrame:(NSRect)frame
 {
     NSView *view = [[NSView alloc] initWithFrame:frame];
     CGFloat width = NSWidth(frame);
-    NSString *intro = [NSString stringWithFormat:
-        NSLocalizedString(@"Your account, “%@”, has no password. Anyone who can use this computer can change anything on it.", @""),
-        self.settings.accountDisplayName];
-    CGFloat y = SAAddText(view, SALabel(intro, METRICS_FONT_SYSTEM_REGULAR_13), 0, NSHeight(frame), width);
-    y = SAAddText(view, SALabel(NSLocalizedString(@"Choose a password to protect it. You type it when the computer starts up and when you make changes that affect everyone who uses it.", @""),
-                                METRICS_FONT_SYSTEM_REGULAR_13),
-                  0, y - METRICS_SPACE_8, width);
-
-    y -= METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    CGFloat y = NSHeight(frame) - METRICS_SPACE_8 - METRICS_TEXT_INPUT_FIELD_HEIGHT;
     _passwordField = [self fieldWithLabel:NSLocalizedString(@"Password:", @"") in:view y:y];
     y -= kSARowGap + METRICS_TEXT_INPUT_FIELD_HEIGHT;
     _verifyField = [self fieldWithLabel:NSLocalizedString(@"Verify:", @"") in:view y:y];
@@ -822,7 +849,6 @@ static NSString *SACurrentZoneName(void)
 {
     NSButton *_turnOff;
     NSButton *_leaveOn;
-    NSTextField *_risk;
 }
 
 + (NSString *)pageTitle
@@ -855,23 +881,8 @@ static NSString *SACurrentZoneName(void)
 {
     NSView *view = [[NSView alloc] initWithFrame:frame];
     CGFloat width = NSWidth(frame);
-    CGFloat y = SAAddText(view, SALabel(NSLocalizedString(@"Remote Login is turned on.", @""), METRICS_FONT_SYSTEM_BOLD_13),
-                          0, NSHeight(frame), width);
-    _risk = SALabel([self riskText], METRICS_FONT_SYSTEM_REGULAR_13);
-    /* Room for the longer of the two texts, so the choices do not move
-     * when Back changes which one is shown. */
-    NSTextField *longer = SALabel(NSLocalizedString(@"Anyone on your network who knows your password can log in to this computer with SSH and use it as you do.", @""),
-                                  METRICS_FONT_SYSTEM_REGULAR_13);
-    CGFloat riskHeight = SATextHeight(longer, width);
-    y -= METRICS_SPACE_8;
-    [_risk setFrame:NSMakeRect(0, y - riskHeight, width, riskHeight)];
-    [view addSubview:_risk];
-    y -= riskHeight;
-    y = SAAddText(view, SALabel(NSLocalizedString(@"Unless you need to reach this computer from another one, turn Remote Login off.", @""),
-                                METRICS_FONT_SYSTEM_REGULAR_13),
-                  0, y - METRICS_SPACE_8, width);
-
-    y -= METRICS_SPACE_16 + METRICS_RADIO_BUTTON_SIZE;
+    CGFloat y = NSHeight(frame);
+    y -= METRICS_SPACE_8 + METRICS_RADIO_BUTTON_SIZE;
     _turnOff = [self radioWithTitle:NSLocalizedString(@"Turn off Remote Login (recommended)", @"") in:view y:y];
     y -= METRICS_RADIO_BUTTON_LINE_SPACING + 4;
     _leaveOn = [self radioWithTitle:NSLocalizedString(@"Leave Remote Login on", @"") in:view y:y];
@@ -885,9 +896,13 @@ static NSString *SACurrentZoneName(void)
     return view;
 }
 
-- (void)stepWillAppear
+/* Asked each time the page is shown, so it follows a password chosen or
+ * skipped on the page before. */
+- (NSString *)pageText
 {
-    [_risk setStringValue:[self riskText]];
+    return [NSString stringWithFormat:@"%@ %@\n\n%@",
+        NSLocalizedString(@"Remote Login is turned on.", @""), [self riskText],
+        NSLocalizedString(@"Unless you need to reach this computer from another one, turn Remote Login off.", @"")];
 }
 
 - (void)choose:(id)sender
@@ -906,6 +921,11 @@ static NSString *SACurrentZoneName(void)
     NSProgressIndicator *_progress;
 }
 
+- (NSString *)pageText
+{
+    return NSLocalizedString(@"Your settings are being saved. You may be asked for your password to allow the changes.", @"");
+}
+
 + (NSString *)pageTitle
 {
     return NSLocalizedString(@"Saving Settings", @"");
@@ -915,10 +935,7 @@ static NSString *SACurrentZoneName(void)
 {
     NSView *view = [[NSView alloc] initWithFrame:frame];
     CGFloat width = NSWidth(frame);
-    CGFloat y = SAAddText(view, SALabel(NSLocalizedString(@"Your settings are being saved. You may be asked for your password to allow the changes.", @""),
-                                        METRICS_FONT_SYSTEM_REGULAR_13),
-                          0, NSHeight(frame), width);
-    y -= METRICS_SPACE_16 + 16;
+    CGFloat y = NSHeight(frame) - METRICS_SPACE_8 - 16;
     _progress = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(0, y, width, 16)];
     [_progress setIndeterminate:YES];
     [view addSubview:_progress];
