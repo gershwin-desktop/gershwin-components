@@ -652,12 +652,15 @@ extern NSString * const kLsblkKeyFstype;
             [[DUPartition alloc]
                 initWithIdentifier:[@"linux-part-" stringByAppendingString:
                                              partName]];
-        partition.displayName =
-            [NSString stringWithFormat:@"%@ (%@)",
-                 [DUParsing trimmedString:row[kLsblkKeyLabel]].length > 0
-                     ? [DUParsing trimmedString:row[kLsblkKeyLabel]]
-                     : NSLocalizedString(@"Partition", nil),
-                 [DUParsing humanReadableSizeFromBytes:partSize]];
+        NSString *partLabel = [DUParsing trimmedString:row[kLsblkKeyLabel]];
+        NSString *partSizeText = [DUParsing humanReadableSizeFromBytes:partSize];
+        // An unlabeled partition gets its own key: "Partition" alone is the
+        // verb on the pane's tab, which other languages word differently.
+        partition.displayName = partLabel.length > 0
+            ? [NSString stringWithFormat:@"%@ (%@)", partLabel, partSizeText]
+            : [NSString stringWithFormat:
+                   NSLocalizedString(@"Partition (%@)", @"partition, size"),
+                   partSizeText];
         partition.backendPath = row[kLsblkKeyPath] ?: partName;
         partition.index = index++;
         partition.sizeBytes = partSize;

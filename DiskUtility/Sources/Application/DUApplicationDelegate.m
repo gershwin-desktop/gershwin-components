@@ -189,7 +189,7 @@
 
     // --- Application menu ---
     NSMenuItem *appItem =
-        [[NSMenuItem alloc] initWithTitle:@"Disk Utility"
+        [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Disk Utility", nil)
                                     action:nil
                              keyEquivalent:@""];
     NSMenu *appMenu = [[NSMenu alloc] init];

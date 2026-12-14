@@ -489,7 +489,7 @@
         [_lock unlock];
         if (error != nil) {
             *error = DUErrorMake(DUErrorDeviceBusy,
-                                 [NSString stringWithFormat:@"%@ is busy",
+                                 [NSString stringWithFormat:NSLocalizedString(@"%@ is busy", nil),
                                             identifier]);
         }
         return NO;
@@ -751,7 +751,7 @@
 
     if (![self imageVerbAvailable:@selector(convertImage:options:
                                                   progress:completion:)
-                          message:NSLocalizedString(@"This backend cannot convert ", nil)
+                          message:NSLocalizedString(@"This backend cannot convert images.", nil)
                             error:error]) {
         return nil;
     }
@@ -785,7 +785,7 @@
 
     if (![self imageVerbAvailable:@selector(resizeImage:options:
                                                   progress:completion:)
-                          message:NSLocalizedString(@"This backend cannot resize ", nil)
+                          message:NSLocalizedString(@"This backend cannot resize images.", nil)
                             error:error]) {
         return nil;
     }

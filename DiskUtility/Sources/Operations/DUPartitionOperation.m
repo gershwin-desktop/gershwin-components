@@ -47,7 +47,8 @@
     if (![_backend supportsOperation:kDUOperationPartition forObject:_device]) {
         [self finishWithError:
             DUErrorMake(DUErrorUnsupportedOperation,
-                        [NSString stringWithFormat:@"%@ cannot be partitioned",
+                        [NSString stringWithFormat:
+                            NSLocalizedString(@"%@ cannot be partitioned", nil),
                                                    _device.displayName])];
         return;
     }

@@ -383,8 +383,8 @@ static NSString * const kWholeDiskLetter = @"d";
         [letter isEqualToString:@"a"]; // letter a is the NetBSD root slice
     partition.readOnly = device.readOnly;
     partition.displayName =
-        [NSString stringWithFormat:@"%@ (%@)",
-             NSLocalizedString(@"Partition", nil),
+        [NSString stringWithFormat:
+             NSLocalizedString(@"Partition (%@)", @"partition, size"),
              [DUParsing humanReadableSizeFromBytes:sizeBytes]];
 
     NSString *fstype = partition.filesystemType;

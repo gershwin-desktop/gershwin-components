@@ -28,9 +28,9 @@ static NSDictionary<NSString *, NSString *> *sFilesystemTable = nil;
         // runtime's class-initialization lock; avoids lazy-init races
         // without resorting to libdispatch.
         sFilesystemTable = @{
-            @"ext2": @"Extended filesystem (ext2)",
-            @"ext3": @"Extended filesystem (ext3)",
-            @"ext4": @"Extended filesystem (ext4)",
+            @"ext2": NSLocalizedString(@"Extended filesystem (ext2)", nil),
+            @"ext3": NSLocalizedString(@"Extended filesystem (ext3)", nil),
+            @"ext4": NSLocalizedString(@"Extended filesystem (ext4)", nil),
             @"vfat": @"FAT",
             @"fat": @"FAT",
             @"msdos": @"FAT",
@@ -43,7 +43,7 @@ static NSDictionary<NSString *, NSString *> *sFilesystemTable = nil;
             @"ntfs": @"NTFS",
             @"iso9660": @"ISO 9660",
             @"cd9660": @"ISO 9660",
-            @"swap": @"Swap",
+            @"swap": NSLocalizedString(@"Swap", nil),
         };
     }
 }
@@ -89,13 +89,13 @@ static NSDictionary<NSString *, NSString *> *sFilesystemTable = nil;
     }
     NSString *token = [self normalizeSchemeToken:scheme];
     if ([token isEqual:@"gpt"]) {
-        return @"GUID Partition Table";
+        return NSLocalizedString(@"GUID Partition Table", nil);
     }
     if ([token isEqual:@"mbr"]) {
-        return @"Master Boot Record";
+        return NSLocalizedString(@"Master Boot Record", nil);
     }
     if ([token isEqual:@"bsd"]) {
-        return @"BSD Disklabel";
+        return NSLocalizedString(@"BSD Disklabel", nil);
     }
     // Unknown scheme: surface the raw string so nothing is silently renamed.
     return [scheme stringByTrimmingCharactersInSet:

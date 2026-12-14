@@ -43,7 +43,8 @@
     if (![_backend supportsOperation:kDUOperationErase forObject:_object]) {
         [self finishWithError:
             DUErrorMake(DUErrorUnsupportedOperation,
-                        [NSString stringWithFormat:@"%@ cannot be erased",
+                        [NSString stringWithFormat:
+                            NSLocalizedString(@"%@ cannot be erased", nil),
                                                    _object.displayName])];
         return;
     }

@@ -79,8 +79,9 @@ static NSString *const RAIDLevelRaid10  = @"raid10";
         ok = count >= 2;
     }
     return ok ? nil
-              : [NSString stringWithFormat:@"level %@ needs a different "
-                        @"number of members than %lu", level, (unsigned long)count];
+              : [NSString stringWithFormat:
+                    NSLocalizedString(@"RAID level %@ cannot be built from %lu members.", nil),
+                    level, (unsigned long)count];
 }
 
 - (void)execute
@@ -102,7 +103,8 @@ static NSString *const RAIDLevelRaid10  = @"raid10";
     if (args == nil) {
         [self finishWithError:
             DUErrorMake(DUErrorUnsupportedOperation,
-                        [NSString stringWithFormat:@"level %@ is unavailable on this platform",
+                        [NSString stringWithFormat:
+                            NSLocalizedString(@"RAID level %@ is not available on this system.", nil),
                                                    _level])];
         return;
     }
@@ -120,7 +122,7 @@ static NSString *const RAIDLevelRaid10  = @"raid10";
                                                         error:&error];
     if (result == nil) {
         [self finishWithError:error ?: DUErrorMake(DUErrorUnknown,
-                                                   @"RAID tool could not run")];
+                                                   NSLocalizedString(@"The RAID tool could not be run.", nil))];
         return;
     }
     if ([self cancelRequested]) {

@@ -113,7 +113,8 @@ static const NSUInteger DUMaxHistoryEntries = 20;
         if (error != nil) {
             *error = DUErrorMake(
                 DUErrorDeviceBusy,
-                [NSString stringWithFormat:@"%@ is busy with another operation",
+                [NSString stringWithFormat:
+                    NSLocalizedString(@"%@ is busy with another operation", nil),
                                            operation.primaryObject.displayName]);
         }
         return NO;

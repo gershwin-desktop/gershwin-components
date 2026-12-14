@@ -158,25 +158,31 @@ DiskUtility_OBJC_FILES = \
 	Sources/Backend/NetBSD/DUNetBSDStorageBackend.m \
 	Sources/Backend/NetBSD/DUNetBSDDeviceDiscovery.m
 
+# The icons and the .lproj folders live in Resources/, so that is the
+# resource search root: gnustep-make reads <root>/<lang>.lproj/<file> for
+# LOCALIZED_RESOURCE_FILES. The files still land flat in
+# DiskUtility.app/Resources/ as before.
 DiskUtility_RESOURCE_FILES = \
-	Resources/DiskUtility.png \
-	Resources/Dependencies.plist \
-	Resources/English.lproj \
-	Resources/Icons/verify.png \
-	Resources/Icons/info.png \
-	Resources/Icons/burn.png \
-	Resources/Icons/mount.png \
-	Resources/Icons/eject.png \
-	Resources/Icons/journal.png \
-	Resources/Icons/newimage.png \
-	Resources/Icons/convert.png \
-	Resources/Icons/resize.png \
-	Resources/Icons/disk.png \
-	Resources/Icons/volume.png \
-	Resources/Icons/optical.png \
-	Resources/Icons/media.png \
-	Resources/Icons/image.png \
-	Resources/Icons/raid.png
+	DiskUtility.png \
+	Dependencies.plist \
+	Icons/verify.png \
+	Icons/info.png \
+	Icons/burn.png \
+	Icons/mount.png \
+	Icons/eject.png \
+	Icons/journal.png \
+	Icons/newimage.png \
+	Icons/convert.png \
+	Icons/resize.png \
+	Icons/disk.png \
+	Icons/volume.png \
+	Icons/optical.png \
+	Icons/media.png \
+	Icons/image.png \
+	Icons/raid.png
+DiskUtility_RESOURCE_FILES_DIR = Resources
+DiskUtility_LOCALIZED_RESOURCE_FILES = Localizable.strings
+DiskUtility_LANGUAGES = English German
 
 DiskUtility_MAIN_MODEL_FILE =
 

@@ -45,13 +45,14 @@
     if ([_source isEqual:_destination]) {
         [self finishWithError:
             DUErrorMake(DUErrorInvalidArgument,
-                        @"Source and destination must differ")];
+                        NSLocalizedString(@"Source and destination must differ", nil))];
         return;
     }
     if (![_backend supportsOperation:kDUOperationRestore forObject:_source]) {
         [self finishWithError:
             DUErrorMake(DUErrorUnsupportedOperation,
-                        [NSString stringWithFormat:@"%@ cannot be restored from",
+                        [NSString stringWithFormat:
+                            NSLocalizedString(@"%@ cannot be restored from", nil),
                                                    _source.displayName])];
         return;
     }

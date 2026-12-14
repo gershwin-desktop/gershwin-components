@@ -512,7 +512,8 @@ static NSString *HashChunksFromHandle(NSFileHandle *handle,
     } @catch (NSException *exception) {
         if (error != NULL) {
             *error = DUErrorMake(DUErrorPermissionDenied,
-                                 exception.reason ?: @"Privileged read failed.");
+                                 exception.reason ?:
+                                     NSLocalizedString(@"Privileged read failed.", nil));
         }
         return nil;
     }
@@ -561,7 +562,8 @@ static NSString *HashChunksFromHandle(NSFileHandle *handle,
     } @catch (NSException *exception) {
         if (error != NULL) {
             *error = DUErrorMake(DUErrorUnknown,
-                                 exception.reason ?: @"Could not launch gzip.");
+                                 exception.reason ?:
+                                     NSLocalizedString(@"Could not launch gzip.", nil));
         }
         return nil;
     }

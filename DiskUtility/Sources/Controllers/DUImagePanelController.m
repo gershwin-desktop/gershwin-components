@@ -239,6 +239,19 @@
         convert ? NSLocalizedString(@"Convert", nil)
                 : resize ? NSLocalizedString(@"Resize", nil)
                          : NSLocalizedString(@"Burn", nil);
+    // A translated title (German "Größe ändern") can outgrow the minimum
+    // width; widen the button leftwards and keep Cancel beside it.
+    NSRect primaryFrame = _primaryButton.frame;
+    [_primaryButton sizeToFit];
+    CGFloat primaryWidth =
+        MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth(_primaryButton.frame));
+    _primaryButton.frame =
+        NSMakeRect(NSMaxX(primaryFrame) - primaryWidth, NSMinY(primaryFrame),
+                   primaryWidth, NSHeight(primaryFrame));
+    NSRect cancelFrame = _cancelButton.frame;
+    cancelFrame.origin.x = NSMinX(_primaryButton.frame) -
+        METRICS_BUTTON_HORIZ_INTERSPACE - NSWidth(cancelFrame);
+    _cancelButton.frame = cancelFrame;
 
     _sourceLabel.stringValue =
         burn ? NSLocalizedString(@"Target Drive:", nil)
@@ -318,7 +331,7 @@
         unsigned long long bytes = [object isKindOfClass:[DUDiskImage class]]
             ? ((DUDiskImage *)object).sizeBytes : 0;
         _currentField.stringValue =
-            [NSString stringWithFormat:@"%@ (%llu bytes)",
+            [NSString stringWithFormat:NSLocalizedString(@"%@ (%llu bytes)", nil),
                  [DUParsing humanReadableSizeFromBytes:bytes], bytes];
     }
 }
