@@ -71,7 +71,7 @@
 
     GSAssistantWindow *assistant = [[GSAssistantWindow alloc]
         initWithLayoutStyle:GSAssistantLayoutStyleInstaller
-                     title:_isEditing ? @"Edit Configuration" : @"New Virtual Machine"
+                     title:_isEditing ? NSLocalizedString(@"Edit Configuration", nil) : NSLocalizedString(@"New Virtual Machine", nil)
                       icon:nil
                      steps:steps];
     assistant.delegate = self;
@@ -95,7 +95,7 @@
     if (valid) {
         [_nameError setStringValue:@""];
     } else {
-        [_nameError setStringValue:@"Enter a name for the virtual machine."];
+        [_nameError setStringValue:NSLocalizedString(@"Enter a name for the virtual machine.", nil)];
     }
     _nameStep.canProceed = valid;
     [_nameStep.assistantWindow updateNavigationButtons];
@@ -108,7 +108,7 @@
     if (valid) {
         [_memError setStringValue:@""];
     } else {
-        [_memError setStringValue:@"Enter a size from 64 to 1048576 MB."];
+        [_memError setStringValue:NSLocalizedString(@"Enter a size from 64 to 1048576 MB.", nil)];
     }
     _sysStep.canProceed = valid;
     [_sysStep.assistantWindow updateNavigationButtons];
@@ -117,7 +117,9 @@
 - (void)_preloadFields
 {
     if (_config.baseURL) [_config resolveDrivePathsWithBaseURL:_config.baseURL];
-    if (_nameField) [_nameField setStringValue:_config.name ?: @"My VM"];
+    if (_nameField) {
+        [_nameField setStringValue:_config.name ?: NSLocalizedString(@"My VM", nil)];
+    }
     if (_archPopup) {
         if ([_config.architecture isEqualToString:@"aarch64"])
             [_archPopup selectItemAtIndex:1];
@@ -173,7 +175,7 @@
     BOOL hasCd = ([cdPath length] > 0);
 
     if (!hasDisk && !hasCd) {
-        [_storageError setStringValue:@"At least one of Hard Disk or CDROM must be provided."];
+        [_storageError setStringValue:NSLocalizedString(@"At least one of Hard Disk or CDROM must be provided.", nil)];
     } else {
         [_storageError setStringValue:@""];
     }
@@ -257,18 +259,18 @@ static const CGFloat SEErrorHeight = 14.0;
     NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, SEPageWidth, 2 * SERowHeight + SERowGap)];
 
     CGFloat y = SERowHeight + SERowGap;
-    [self _label:@"Disk Image:" x:0 y:y - SELabelDrop w:SELabelWidth in:v];
-    _diskField = [self _field:NSMakeRect(SEControlX, y, fieldWidth, SERowHeight) placeholder:@"Disk path"];
+    [self _label:NSLocalizedString(@"Disk Image:", nil) x:0 y:y - SELabelDrop w:SELabelWidth in:v];
+    _diskField = [self _field:NSMakeRect(SEControlX, y, fieldWidth, SERowHeight) placeholder:NSLocalizedString(@"Disk path", nil)];
     [v addSubview:_diskField];
-    [v addSubview:[self _btnWithTitle:@"Browse..."
+    [v addSubview:[self _btnWithTitle:NSLocalizedString(@"Browse...", nil)
                                 frame:NSMakeRect(buttonX, y + 1, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)
                                action:@selector(_browseDisk)]];
 
     y = 0;
-    [self _label:@"Install Media:" x:0 y:y - SELabelDrop w:SELabelWidth in:v];
-    _cdField = [self _field:NSMakeRect(SEControlX, y, fieldWidth, SERowHeight) placeholder:@"ISO path"];
+    [self _label:NSLocalizedString(@"Install Media:", nil) x:0 y:y - SELabelDrop w:SELabelWidth in:v];
+    _cdField = [self _field:NSMakeRect(SEControlX, y, fieldWidth, SERowHeight) placeholder:NSLocalizedString(@"ISO path", nil)];
     [v addSubview:_cdField];
-    [v addSubview:[self _btnWithTitle:@"Browse..."
+    [v addSubview:[self _btnWithTitle:NSLocalizedString(@"Browse...", nil)
                                 frame:NSMakeRect(buttonX, y + 1, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)
                                action:@selector(_browseCdrom)]];
 
@@ -282,8 +284,8 @@ static const CGFloat SEErrorHeight = 14.0;
                                                  name:NSControlTextDidChangeNotification
                                                object:_cdField];
 
-    GSAssistantStep *s = [[GSAssistantStep alloc] initWithTitle:@"Select Images"
-                                                   description:@"Choose a disk image and optional install media."
+    GSAssistantStep *s = [[GSAssistantStep alloc] initWithTitle:NSLocalizedString(@"Select Images", nil)
+                                                   description:NSLocalizedString(@"Choose a disk image and optional install media.", nil)
                                                           view:v];
     s.canProceed = NO;
     _imagesStep = s;
@@ -301,15 +303,15 @@ static const CGFloat SEErrorHeight = 14.0;
     const CGFloat nameY = errorY + SEErrorHeight + 2;
     NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, SEPageWidth, nameY + SERowHeight)];
 
-    [self _label:@"Name:" x:0 y:nameY - SELabelDrop w:SELabelWidth in:v];
-    _nameField = [self _field:NSMakeRect(SEControlX, nameY, controlWidth, SERowHeight) placeholder:@"e.g. Windows 10"];
-    [_nameField setStringValue:@"My VM"];
+    [self _label:NSLocalizedString(@"Name:", nil) x:0 y:nameY - SELabelDrop w:SELabelWidth in:v];
+    _nameField = [self _field:NSMakeRect(SEControlX, nameY, controlWidth, SERowHeight) placeholder:NSLocalizedString(@"e.g. Windows 10", nil)];
+    [_nameField setStringValue:NSLocalizedString(@"My VM", nil)];
     [v addSubview:_nameField];
 
     _nameError = [self _errorLabel:NSMakeRect(SEControlX, errorY, controlWidth, SEErrorHeight)];
     [v addSubview:_nameError];
 
-    [self _label:@"Architecture:" x:0 y:archY - SELabelDrop w:SELabelWidth in:v];
+    [self _label:NSLocalizedString(@"Architecture:", nil) x:0 y:archY - SELabelDrop w:SELabelWidth in:v];
     _archPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, archY, 140, SERowHeight) pullsDown:NO];
     [_archPopup addItemsWithTitles:@[@"x86_64", @"aarch64"]];
     [v addSubview:_archPopup];
@@ -319,8 +321,8 @@ static const CGFloat SEErrorHeight = 14.0;
                                                  name:NSControlTextDidChangeNotification
                                                object:_nameField];
 
-    _nameStep = [[GSAssistantStep alloc] initWithTitle:@"Name and Architecture"
-                                           description:@"Review or change the detected name and architecture."
+    _nameStep = [[GSAssistantStep alloc] initWithTitle:NSLocalizedString(@"Name and Architecture", nil)
+                                           description:NSLocalizedString(@"Review or change the detected name and architecture.", nil)
                                                   view:v];
     _nameStep.canProceed = YES;
     return _nameStep;
@@ -337,7 +339,7 @@ static const CGFloat SEErrorHeight = 14.0;
     const CGFloat memY = errorY + SEErrorHeight + 2;
     NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, SEPageWidth, memY + SERowHeight)];
 
-    [self _label:@"Memory:" x:0 y:memY - SELabelDrop w:SELabelWidth in:v];
+    [self _label:NSLocalizedString(@"Memory:", nil) x:0 y:memY - SELabelDrop w:SELabelWidth in:v];
     _memField = [self _field:NSMakeRect(SEControlX, memY, 80, SERowHeight) placeholder:@"512"];
     [_memField setStringValue:@"2048"];
     [v addSubview:_memField];
@@ -347,7 +349,7 @@ static const CGFloat SEErrorHeight = 14.0;
     _memError = [self _errorLabel:NSMakeRect(SEControlX, errorY, SEPageWidth - SEControlX, SEErrorHeight)];
     [v addSubview:_memError];
 
-    [self _label:@"CPU Cores:" x:0 y:cpuY - SELabelDrop w:SELabelWidth in:v];
+    [self _label:NSLocalizedString(@"CPU Cores:", nil) x:0 y:cpuY - SELabelDrop w:SELabelWidth in:v];
     _cpuPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, cpuY, 80, SERowHeight) pullsDown:NO];
     for (int i = 1; i <= 16; i++) {
         [_cpuPopup addItemWithTitle:[NSString stringWithFormat:@"%d", i]];
@@ -355,9 +357,9 @@ static const CGFloat SEErrorHeight = 14.0;
     [_cpuPopup selectItemAtIndex:1]; /* 2 cores default */
     [v addSubview:_cpuPopup];
 
-    [self _label:@"Machine:" x:0 y:machineY - SELabelDrop w:SELabelWidth in:v];
+    [self _label:NSLocalizedString(@"Machine:", nil) x:0 y:machineY - SELabelDrop w:SELabelWidth in:v];
     _targetPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, machineY, SEPageWidth - SEControlX, SERowHeight) pullsDown:NO];
-    [_targetPopup addItemsWithTitles:@[@"q35 (modern, recommended)", @"pc (legacy)", @"virt (ARM)"]];
+    [_targetPopup addItemsWithTitles:@[NSLocalizedString(@"q35 (modern, recommended)", nil), NSLocalizedString(@"pc (legacy)", nil), NSLocalizedString(@"virt (ARM)", nil)]];
     [v addSubview:_targetPopup];
 
     [[NSNotificationCenter defaultCenter] addObserver:self
@@ -365,8 +367,8 @@ static const CGFloat SEErrorHeight = 14.0;
                                                  name:NSControlTextDidChangeNotification
                                                object:_memField];
 
-    _sysStep = [[GSAssistantStep alloc] initWithTitle:@"System"
-                                           description:@"Configure memory and CPU."
+    _sysStep = [[GSAssistantStep alloc] initWithTitle:NSLocalizedString(@"System", nil)
+                                           description:NSLocalizedString(@"Configure memory and CPU.", nil)
                                                   view:v];
     _sysStep.canProceed = YES;
     return _sysStep;
@@ -385,29 +387,29 @@ static const CGFloat SEErrorHeight = 14.0;
     const CGFloat netY = soundY + SERowHeight + SERowGap;
     NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, SEPageWidth, netY + SERowHeight)];
 
-    [self _label:@"Network:" x:0 y:netY - SELabelDrop w:SELabelWidth in:v];
+    [self _label:NSLocalizedString(@"Network:", nil) x:0 y:netY - SELabelDrop w:SELabelWidth in:v];
     _netPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, netY, popupWidth, SERowHeight) pullsDown:NO];
     [_netPopup addItemsWithTitles:@[@"rtl8139", @"e1000", @"virtio-net-pci", @"ne2k_pci"]];
     [v addSubview:_netPopup];
 
     _netCheck = [[NSButton alloc] initWithFrame:NSMakeRect(checkX, netY + 2, SEPageWidth - checkX, 18)];
     [_netCheck setButtonType:NSSwitchButton];
-    [_netCheck setTitle:@"Enabled"];
+    [_netCheck setTitle:NSLocalizedString(@"Enabled", nil)];
     [_netCheck setState:NSOnState];
     [v addSubview:_netCheck];
 
-    [self _label:@"Sound:" x:0 y:soundY - SELabelDrop w:SELabelWidth in:v];
+    [self _label:NSLocalizedString(@"Sound:", nil) x:0 y:soundY - SELabelDrop w:SELabelWidth in:v];
     _soundPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, soundY, popupWidth, SERowHeight) pullsDown:NO];
     [_soundPopup addItemsWithTitles:@[@"ac97", @"hda", @"sb16"]];
     [v addSubview:_soundPopup];
 
     _soundCheck = [[NSButton alloc] initWithFrame:NSMakeRect(checkX, soundY + 2, SEPageWidth - checkX, 18)];
     [_soundCheck setButtonType:NSSwitchButton];
-    [_soundCheck setTitle:@"Enabled"];
+    [_soundCheck setTitle:NSLocalizedString(@"Enabled", nil)];
     [_soundCheck setState:NSOnState];
     [v addSubview:_soundCheck];
 
-    [self _label:@"Display:" x:0 y:displayY - SELabelDrop w:SELabelWidth in:v];
+    [self _label:NSLocalizedString(@"Display:", nil) x:0 y:displayY - SELabelDrop w:SELabelWidth in:v];
     _linuxDisplayPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(SEControlX, displayY, SEPageWidth - SEControlX, SERowHeight) pullsDown:NO];
     [_linuxDisplayPopup addItemsWithTitles:@[
         @"virtio-vga (recommended)",
@@ -418,8 +420,8 @@ static const CGFloat SEErrorHeight = 14.0;
         @"cirrus-vga"]];
     [v addSubview:_linuxDisplayPopup];
 
-    _devicesStep = [[GSAssistantStep alloc] initWithTitle:@"Devices"
-                                              description:@"Configure network, sound and the display card for Linux guests."
+    _devicesStep = [[GSAssistantStep alloc] initWithTitle:NSLocalizedString(@"Devices", nil)
+                                              description:NSLocalizedString(@"Configure network, sound and the display card for Linux guests.", nil)
                                                      view:v];
     _devicesStep.canProceed = YES;
     return _devicesStep;
@@ -432,9 +434,9 @@ static const CGFloat SEErrorHeight = 14.0;
     /* One row per setting, grouped into machine, media and devices. The
      * values are filled in by -_buildSummary: each time the page is shown. */
     NSArray *groups = @[
-        @[@"Name:", @"Architecture:", @"Machine:", @"Memory:", @"CPUs:"],
-        @[@"Disk:", @"Install Media:"],
-        @[@"Network:", @"Sound:", @"Display:"]];
+        @[NSLocalizedString(@"Name:", nil), NSLocalizedString(@"Architecture:", nil), NSLocalizedString(@"Machine:", nil), NSLocalizedString(@"Memory:", nil), NSLocalizedString(@"CPUs:", nil)],
+        @[NSLocalizedString(@"Disk:", nil), NSLocalizedString(@"Install Media:", nil)],
+        @[NSLocalizedString(@"Network:", nil), NSLocalizedString(@"Sound:", nil), NSLocalizedString(@"Display:", nil)]];
     const CGFloat rowHeight = 18.0;
     const CGFloat rowGap = 4.0;
     CGFloat height = 0;
@@ -469,8 +471,8 @@ static const CGFloat SEErrorHeight = 14.0;
     [_summaryValues release];
     _summaryValues = [values copy];
 
-    _summaryStep = [[GSAssistantStep alloc] initWithTitle:@"Summary"
-                                              description:@"Check the settings, then click Finish to create the virtual machine."
+    _summaryStep = [[GSAssistantStep alloc] initWithTitle:NSLocalizedString(@"Summary", nil)
+                                              description:NSLocalizedString(@"Check the settings, then click Finish to create the virtual machine.", nil)
                                                      view:v];
     _summaryStep.canProceed = YES;
     return _summaryStep;
@@ -527,7 +529,7 @@ static const CGFloat SEErrorHeight = 14.0;
 - (void)_browseDisk
 {
     NSOpenPanel *p = [NSOpenPanel openPanel];
-    [p setTitle:@"Select Disk Image"];
+    [p setTitle:NSLocalizedString(@"Select Disk Image", nil)];
     [p setAllowsMultipleSelection:NO];
     [p setCanChooseDirectories:NO];
     if ([p runModal] == NSOKButton) {
@@ -549,7 +551,7 @@ static const CGFloat SEErrorHeight = 14.0;
 - (void)_browseCdrom
 {
     NSOpenPanel *p = [NSOpenPanel openPanel];
-    [p setTitle:@"Select CDROM Image"];
+    [p setTitle:NSLocalizedString(@"Select CDROM Image", nil)];
     [p setAllowsMultipleSelection:NO];
     [p setCanChooseDirectories:NO];
     if ([p runModal] == NSOKButton) {
@@ -590,17 +592,17 @@ static const CGFloat SEErrorHeight = 14.0;
 - (void)_buildSummary:(GSAssistantWindow *)window
 {
     [self _readValues];
-    NSString *none = @"None";
+    NSString *none = NSLocalizedString(@"None", nil);
     NSArray *strings = @[
         _config.name ?: @"",
         _config.architecture ?: @"",
         _config.target ?: @"",
-        [NSString stringWithFormat:@"%lu MB", (unsigned long)_config.memorySize],
+        [NSString stringWithFormat:NSLocalizedString(@"%lu MB", nil), (unsigned long)_config.memorySize],
         [NSString stringWithFormat:@"%lu", (unsigned long)_config.cpuCount],
         [_config.diskImagePath length] ? _config.diskImagePath : none,
         [_config.cdromImagePath length] ? _config.cdromImagePath : none,
-        _config.networkEnabled ? _config.networkCard : @"Off",
-        _config.soundEnabled ? _config.soundCard : @"Off",
+        _config.networkEnabled ? _config.networkCard : NSLocalizedString(@"Off", nil),
+        _config.soundEnabled ? _config.soundCard : NSLocalizedString(@"Off", nil),
         _config.linuxHostDisplayCard ?: @"virtio-vga"];
     NSUInteger i;
     for (i = 0; i < [strings count]; i++) {
@@ -640,7 +642,7 @@ static const CGFloat SEErrorHeight = 14.0;
     }
 
     NSSavePanel *panel = [NSSavePanel savePanel];
-    [panel setTitle:@"Save Virtual Machine"];
+    [panel setTitle:NSLocalizedString(@"Save Virtual Machine", nil)];
     [panel setNameFieldStringValue:[_config.name stringByAppendingString:@".utm"]];
     [panel setCanCreateDirectories:YES];
     if ([panel runModal] != NSOKButton) return;

@@ -45,8 +45,8 @@ static NSMutableSet *KCOpenPanels(void)
       NSTextField *messageLabel = KCMakeWrappingLabel(message);
       CGFloat messageH = KCWrappedHeight(messageLabel, inner);
       NSMutableArray *rows = [NSMutableArray array];
-      NSButton *ok = KCMakeButton(newPassword ? @"Create" : @"OK", self, @selector(ok:));
-      NSButton *cancel = KCMakeButton(@"Cancel", self, @selector(cancel:));
+      NSButton *ok = KCMakeButton(newPassword ? NSLocalizedString(@"Create", nil) : @"OK", self, @selector(ok:));
+      NSButton *cancel = KCMakeButton(NSLocalizedString(@"Cancel", nil), self, @selector(cancel:));
       CGFloat height;
       CGFloat y;
       NSView *content;
@@ -58,14 +58,14 @@ static NSMutableSet *KCOpenPanels(void)
       if (askName)
         {
           _nameField = KCMakeField(NO);
-          [rows addObjectsFromArray: [NSArray arrayWithObjects: @"Name:", _nameField, nil]];
+          [rows addObjectsFromArray: [NSArray arrayWithObjects: NSLocalizedString(@"Name:", nil), _nameField, nil]];
         }
       _passwordField = KCMakeField(YES);
-      [rows addObjectsFromArray: [NSArray arrayWithObjects: @"Password:", _passwordField, nil]];
+      [rows addObjectsFromArray: [NSArray arrayWithObjects: NSLocalizedString(@"Password:", nil), _passwordField, nil]];
       if (newPassword)
         {
           _verifyField = KCMakeField(YES);
-          [rows addObjectsFromArray: [NSArray arrayWithObjects: @"Verify:", _verifyField, nil]];
+          [rows addObjectsFromArray: [NSArray arrayWithObjects: NSLocalizedString(@"Verify:", nil), _verifyField, nil]];
         }
 
       height = METRICS_CONTENT_TOP_MARGIN + messageH + METRICS_SPACE_16
@@ -162,18 +162,18 @@ static NSMutableSet *KCOpenPanels(void)
 
   if (_nameField != nil && [[_nameField stringValue] length] == 0)
     {
-      problem = @"Enter a name.";
+      problem = NSLocalizedString(@"Enter a name.", nil);
       culprit = _nameField;
       clearPasswords = NO;
     }
   else if (_newPassword && [[_passwordField stringValue] length] == 0)
     {
-      problem = @"Enter a password.";
+      problem = NSLocalizedString(@"Enter a password.", nil);
     }
   else if (_newPassword
     && ![[_passwordField stringValue] isEqualToString: [_verifyField stringValue]])
     {
-      problem = @"The passwords do not match.";
+      problem = NSLocalizedString(@"The passwords do not match.", nil);
     }
   else
     {

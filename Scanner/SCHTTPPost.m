@@ -348,7 +348,7 @@ SCConnect(NSString *host, NSString *port, NSTimeInterval timeout, NSError **erro
   r = getaddrinfo([host UTF8String], [port UTF8String], &hints, &list);
   if (r != 0)
     {
-      *error = SCHTTPError([NSString stringWithFormat: @"%@ was not found (%s).",
+      *error = SCHTTPError([NSString stringWithFormat: NSLocalizedString(@"%@ was not found (%s).", nil),
                                      host, gai_strerror(r)]);
       return -1;
     }
@@ -383,7 +383,7 @@ SCConnect(NSString *host, NSString *port, NSTimeInterval timeout, NSError **erro
   freeaddrinfo(list);
   if (fd < 0)
     {
-      *error = SCHTTPError([NSString stringWithFormat: @"%@ did not accept the connection.",
+      *error = SCHTTPError([NSString stringWithFormat: NSLocalizedString(@"%@ did not accept the connection.", nil),
                                      host]);
     }
   return fd;
@@ -408,7 +408,7 @@ SCConnect(NSString *host, NSString *port, NSTimeInterval timeout, NSError **erro
 
   if (![[[url scheme] lowercaseString] isEqualToString: @"http"] || [host length] == 0)
     {
-      failure = SCHTTPError([NSString stringWithFormat: @"%@ is not an http address.", url]);
+      failure = SCHTTPError([NSString stringWithFormat: NSLocalizedString(@"%@ is not an http address.", nil), url]);
       goto done;
     }
   if ([target length] == 0)
@@ -461,7 +461,7 @@ SCConnect(NSString *host, NSString *port, NSTimeInterval timeout, NSError **erro
         }
       else
         {
-          failure = SCHTTPError(@"the request could not be sent.");
+          failure = SCHTTPError(NSLocalizedString(@"the request could not be sent.", nil));
           break;
         }
     }
@@ -473,7 +473,7 @@ SCConnect(NSString *host, NSString *port, NSTimeInterval timeout, NSError **erro
 
       if (!SCWait(fd, POLLIN, timeout))
         {
-          failure = SCHTTPError(@"the printer stopped answering.");
+          failure = SCHTTPError(NSLocalizedString(@"the printer stopped answering.", nil));
           break;
         }
       n = recv(fd, buffer, sizeof(buffer), 0);
@@ -483,7 +483,7 @@ SCConnect(NSString *host, NSString *port, NSTimeInterval timeout, NSError **erro
         }
       if (n < 0)
         {
-          failure = SCHTTPError([NSString stringWithFormat: @"the connection broke (%s).",
+          failure = SCHTTPError([NSString stringWithFormat: NSLocalizedString(@"the connection broke (%s).", nil),
                                           strerror(errno)]);
           break;
         }
@@ -492,8 +492,8 @@ SCConnect(NSString *host, NSString *port, NSTimeInterval timeout, NSError **erro
                                         malformed: &malformed];
       if (malformed)
         {
-          failure = SCHTTPError(n == 0 ? @"the answer ended too early."
-                                       : @"the answer was not valid HTTP.");
+          failure = SCHTTPError(n == 0 ? NSLocalizedString(@"the answer ended too early.", nil)
+                                       : NSLocalizedString(@"the answer was not valid HTTP.", nil));
         }
     }
   close(fd);

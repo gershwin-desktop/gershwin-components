@@ -65,7 +65,7 @@ recipients_column(NSString *ident, NSString *title, CGFloat width)
 	panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, PANEL_W, PANEL_H)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask
 	    backing: NSBackingStoreBuffered defer: YES];
-	[panel setTitle: @"Previous Recipients"];
+	[panel setTitle: NSLocalizedString(@"Previous Recipients", nil)];
 	[panel setReleasedWhenClosed: NO];
 	[panel setHidesOnDeactivate: NO];
 	[panel setFloatingPanel: NO];
@@ -97,9 +97,9 @@ recipients_column(NSString *ident, NSString *title, CGFloat width)
 	[sv setBorderType: NSBezelBorder];
 	[sv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
 	table = [[NSTableView alloc] initWithFrame: [[sv contentView] bounds]];
-	[table addTableColumn: recipients_column(@"Name", @"Name", 170)];
-	[table addTableColumn: recipients_column(@"Address", @"Address", 200)];
-	[table addTableColumn: recipients_column(@"Date", @"Last Used", 110)];
+	[table addTableColumn: recipients_column(NSLocalizedString(@"Name", nil), NSLocalizedString(@"Name", nil), 170)];
+	[table addTableColumn: recipients_column(NSLocalizedString(@"Address", nil), NSLocalizedString(@"Address", nil), 200)];
+	[table addTableColumn: recipients_column(@"Date", NSLocalizedString(@"Last Used", nil), 110)];
 	[table setColumnAutoresizingStyle: NSTableViewUniformColumnAutoresizingStyle];
 	[table setUsesAlternatingRowBackgroundColors: YES];
 	[table setAllowsMultipleSelection: YES];
@@ -114,11 +114,11 @@ recipients_column(NSString *ident, NSString *title, CGFloat width)
 	[cv addSubview: sv];
 
 	CGFloat y = PANEL_H - METRICS_CONTENT_BOTTOM_MARGIN - METRICS_BUTTON_HEIGHT;
-	removeButton = [recipients_button(@"Remove From List", self, @selector(removeFromList:)) retain];
+	removeButton = [recipients_button(NSLocalizedString(@"Remove From List", nil), self, @selector(removeFromList:)) retain];
 	[removeButton setFrameOrigin: NSMakePoint(SIDE, y)];
 	[removeButton setAutoresizingMask: NSViewMinYMargin];
 	[cv addSubview: removeButton];
-	writeButton = [recipients_button(@"New Message", self, @selector(newMessage:)) retain];
+	writeButton = [recipients_button(NSLocalizedString(@"New Message", nil), self, @selector(newMessage:)) retain];
 	[writeButton setFrameOrigin: NSMakePoint(PANEL_W - SIDE - NSWidth([writeButton frame]), y)];
 	[writeButton setAutoresizingMask: NSViewMinXMargin | NSViewMinYMargin];
 	[cv addSubview: writeButton];
@@ -131,7 +131,7 @@ recipients_column(NSString *ident, NSString *title, CGFloat width)
 		NSButton *b = recipients_button([[fields objectAtIndex: k] stringByAppendingString: @":"], self, @selector(addToMessage:));
 		[b setFrame: NSMakeRect(x - 56, y, 56, METRICS_BUTTON_HEIGHT)];
 		[b setTag: (NSInteger)([fields count] - 1 - k)];	/* 0 To, 1 Cc, 2 Bcc */
-		[b setToolTip: [NSString stringWithFormat: @"Add the chosen people to %@ of the message being written",
+		[b setToolTip: [NSString stringWithFormat: NSLocalizedString(@"Add the chosen people to %@ of the message being written", nil),
 		    [fields objectAtIndex: k]]];
 		[b setAutoresizingMask: NSViewMinXMargin | NSViewMinYMargin];
 		[cv addSubview: b];
@@ -187,8 +187,8 @@ recipients_column(NSString *ident, NSString *title, CGFloat width)
 	[table deselectAll: nil];
 	[table reloadData];
 	NSUInteger n = [shown count];
-	[count setStringValue: [all count] == 0 ? @"Nobody written to yet" : n == 1 ? @"1 person"
-	    : [NSString stringWithFormat: @"%lu people", (unsigned long)n]];
+	[count setStringValue: [all count] == 0 ? NSLocalizedString(@"Nobody written to yet", nil) : n == 1 ? NSLocalizedString(@"1 person", nil)
+	    : [NSString stringWithFormat: NSLocalizedString(@"%lu people", nil), (unsigned long)n]];
 	[self updateButtons];
 }
 

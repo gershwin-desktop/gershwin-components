@@ -11,6 +11,7 @@
  */
 
 #import "GWPackageManager.h"
+#import "PMLocalized.h"
 #import "GWPackageManagerBackend.h"
 #import "GWOSDetector.h"
 #import "GWPackageInstallSpec.h"
@@ -299,7 +300,7 @@ static GWPackageManager *sharedManager = nil;
                                     userInfo:@{
                                       NSLocalizedDescriptionKey:
                                         [NSString stringWithFormat:
-                                          @"Post command failed with exit code %d", status],
+                                          PMLocalized(@"Post command failed with exit code %d"), status],
                                     }];
           return NO;
         }
@@ -314,7 +315,7 @@ static GWPackageManager *sharedManager = nil;
                                     code:GWPackageManagerErrorCommandFailed
                                 userInfo:@{
                                   NSLocalizedDescriptionKey:
-                                    [NSString stringWithFormat:@"Failed to run post command: %@", e],
+                                    [NSString stringWithFormat:PMLocalized(@"Failed to run post command: %@"), e],
                                 }];
       return NO;
     }
@@ -442,44 +443,44 @@ static GWPackageManager *sharedManager = nil;
 + (NSString *)friendlyErrorMessageForError:(NSError *)error
                                     appName:(NSString *)appName
 {
-  NSString *name = [appName length] > 0 ? appName : @"This application";
+  NSString *name = [appName length] > 0 ? appName : PMLocalized(@"This application");
 
   if (!error)
     return [NSString stringWithFormat:
-      @"%@ could not be downloaded due to an unexpected error.", name];
+      PMLocalized(@"%@ could not be downloaded due to an unexpected error."), name];
 
   if (![error.domain isEqualToString:GWPackageManagerErrorDomain])
     return [NSString stringWithFormat:
-      @"%@ could not be downloaded. Please try again later.", name];
+      PMLocalized(@"%@ could not be downloaded. Please try again later."), name];
 
   switch ((GWPackageManagerError)error.code)
     {
     case GWPackageManagerErrorNotAuthorized:
       return [NSString stringWithFormat:
-        @"%@ requires administrator access to be installed.\n"
-        @"Please contact your system administrator.", name];
+        PMLocalized(@"%@ requires administrator access to be installed.\n"
+        @"Please contact your system administrator."), name];
 
     case GWPackageManagerErrorPackageNotFound:
       return [NSString stringWithFormat:
-        @"%@ was not found in the software repository.\n"
-        @"It may have been removed or renamed.", name];
+        PMLocalized(@"%@ was not found in the software repository.\n"
+        @"It may have been removed or renamed."), name];
 
     case GWPackageManagerErrorBackendUnavailable:
       return [NSString stringWithFormat:
-        @"%@ could not be installed because this system is not supported.", name];
+        PMLocalized(@"%@ could not be installed because this system is not supported."), name];
 
     case GWPackageManagerErrorCommandFailed:
       return [NSString stringWithFormat:
-        @"%@ could not be downloaded.\n"
-        @"Please check your internet connection and try again.", name];
+        PMLocalized(@"%@ could not be downloaded.\n"
+        @"Please check your internet connection and try again."), name];
 
     case GWPackageManagerErrorPlistInvalid:
       return [NSString stringWithFormat:
-        @"The setup information for %@ could not be read.", name];
+        PMLocalized(@"The setup information for %@ could not be read."), name];
 
     default:
       return [NSString stringWithFormat:
-        @"%@ could not be downloaded due to an unexpected error.", name];
+        PMLocalized(@"%@ could not be downloaded due to an unexpected error."), name];
     }
 }
 

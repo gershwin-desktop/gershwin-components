@@ -35,4 +35,7 @@ Todo_RESOURCE_FILES = Todo.png
 
 ADDITIONAL_OBJCFLAGS += -Wall -Wno-deprecated
 
+Todo_LANGUAGES = English Japanese
+Todo_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make

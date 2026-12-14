@@ -7,6 +7,7 @@
  */
 
 #import "GWFreeBSDBackend.h"
+#import "PMLocalized.h"
 #import "GWPackageManager.h"
 #import "GWSudoHelper.h"
 
@@ -57,7 +58,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
                   error:(NSError **)error
 {
   NSLog(@"GWFreeBSDBackend -> installPackages: %@ (local: %@)", packageNames, filePaths);
-  [progressHandler installDidProgress:0.0f message:@"Preparing..."];
+  [progressHandler installDidProgress:0.0f message:PMLocalized(@"Preparing...")];
   _capturedErrorOutput = @"";
 
   // Install local packages first
@@ -93,7 +94,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
     }
   }
 
-  [progressHandler installDidProgress:0.05f message:@"Installing packages..."];
+  [progressHandler installDidProgress:0.05f message:PMLocalized(@"Installing packages...")];
 
   // Install packages from repositories
   if ([packageNames count] > 0) {
@@ -116,7 +117,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
           {
             [NSThread sleepForTimeInterval:2.0];
             [progressHandler installDidProgress:0.5f
-                                       message:@"Waiting for other installations to finish…"];
+                                       message:PMLocalized(@"Waiting for other installations to finish…")];
           }
 
         NSLog(@"GWFreeBSDBackend -> pkg install -y %@", packageNames);
@@ -137,7 +138,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
                           {
                             lockSeen = YES;
                             [progressHandler installDidProgress:0.5f
-                                                       message:@"Waiting for other installations to finish…"];
+                                                       message:PMLocalized(@"Waiting for other installations to finish…")];
                           }
                       }
                 capturedErrorOutput:&capturedStderr];
@@ -185,7 +186,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
     }
   }
 
-  [progressHandler installDidProgress:1.0f message:@"Completed"];
+  [progressHandler installDidProgress:1.0f message:PMLocalized(@"Completed")];
   NSLog(@"GWFreeBSDBackend [OK] installPackages succeeded");
   return YES;
 }
@@ -197,8 +198,8 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
                     error:(NSError **)error
 {
   NSLog(@"GWFreeBSDBackend -> uninstallPackages: %@", packageNames);
-  [progressHandler installDidProgress:0.0f message:@"Preparing..."];
-  [progressHandler installDidProgress:0.5f message:@"Removing packages..."];
+  [progressHandler installDidProgress:0.0f message:PMLocalized(@"Preparing...")];
+  [progressHandler installDidProgress:0.5f message:PMLocalized(@"Removing packages...")];
 
   if ([packageNames count] > 0) {
     NSMutableArray *toolArgs = [NSMutableArray arrayWithObjects:@"delete", @"-y", nil];
@@ -220,7 +221,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
     }
   }
 
-  [progressHandler installDidProgress:1.0f message:@"Completed"];
+  [progressHandler installDidProgress:1.0f message:PMLocalized(@"Completed")];
   NSLog(@"GWFreeBSDBackend [OK] uninstallPackages succeeded");
   return YES;
 }
@@ -243,7 +244,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
                                userInfo:@{
                                  NSLocalizedDescriptionKey:
                                    [NSString stringWithFormat:
-                                     @"Failed to list files for package '%@'", name]
+                                     PMLocalized(@"Failed to list files for package '%@'"), name]
                                }];
     }
     return nil;
@@ -286,7 +287,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
                                userInfo:@{
                                  NSLocalizedDescriptionKey:
                                    [NSString stringWithFormat:
-                                     @"No package owns the file '%@'", path]
+                                     PMLocalized(@"No package owns the file '%@'"), path]
                                }];
     }
     return nil;
@@ -333,7 +334,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
 /// Refresh the package catalog so repository installs can proceed.
 - (void)_runPkgUpdate:(nullable id<GWInstallProgressHandler>)progress
 {
-  [progress installDidProgress:0.03f message:@"Updating package catalog..."];
+  [progress installDidProgress:0.03f message:PMLocalized(@"Updating package catalog...")];
   NSArray *args = nil;
   NSString *launchPath = GWSudoCommand(kPkgPath, @[@"update"], &args);
   [_executor execute:launchPath

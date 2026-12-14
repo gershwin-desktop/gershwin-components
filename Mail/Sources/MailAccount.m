@@ -77,13 +77,11 @@ NSString *const MailAccountChanged = @"MailAccountChanged";
 	for (i = 0; i < n; i++) {
 		unichar c = [password characterAtIndex: i];
 		if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) {
-			return @"A Gmail app password has only letters. Copy the 16 letters Google shows, or type them; "
-			    "the spaces between them do not matter.";
+			return NSLocalizedString(@"A Gmail app password has only letters. Copy the 16 letters Google shows, or type them; the spaces between them do not matter.", nil);
 		}
 	}
 	if (n != 16) {
-		return [NSString stringWithFormat: @"A Gmail app password has 16 letters, this one has %lu. "
-		    "Copy the letters Google shows, or type them again; the spaces between them do not matter.", (unsigned long)n];
+		return [NSString stringWithFormat: NSLocalizedString(@"A Gmail app password has 16 letters, this one has %lu. Copy the letters Google shows, or type them again; the spaces between them do not matter.", nil), (unsigned long)n];
 	}
 	return nil;
 }
@@ -103,16 +101,13 @@ NSString *const MailAccountChanged = @"MailAccountChanged";
 	reply = [reply stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if ([e rangeOfString: @"web browser"].location != NSNotFound ||
 	    [e rangeOfString: @"webalert"].location != NSNotFound) {
-		return [NSString stringWithFormat: @"Google wants this sign-in confirmed: sign in to Gmail in the browser, "
-		    "then choose Sign In again. Google answered: %@", reply];
+		return [NSString stringWithFormat: NSLocalizedString(@"Google wants this sign-in confirmed: sign in to Gmail in the browser, then choose Sign In again. Google answered: %@", nil), reply];
 	}
 	if ([e rangeOfString: @"application-specific password"].location != NSNotFound ||
 	    [e rangeOfString: @"authenticationfailed"].location != NSNotFound ||
 	    [e rangeOfString: @"invalid credentials"].location != NSNotFound ||
 	    [e rangeOfString: @"refused the user name or password"].location != NSNotFound) {
-		return [NSString stringWithFormat: @"Google did not accept the password. Use an app password of this "
-		    "Google account (with 2-Step Verification on); changing the Google password revokes the old ones. "
-		    "Google answered: %@", reply];
+		return [NSString stringWithFormat: NSLocalizedString(@"Google did not accept the password. Use an app password of this Google account (with 2-Step Verification on); changing the Google password revokes the old ones. Google answered: %@", nil), reply];
 	}
 	return nil;
 }

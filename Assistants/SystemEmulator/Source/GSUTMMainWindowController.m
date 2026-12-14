@@ -146,7 +146,7 @@
                                                    styleMask:style
                                                      backing:NSBackingStoreBuffered
                                                        defer:NO];
-    [window setTitle:@"System Emulator"];
+    [window setTitle:NSLocalizedString(@"System Emulator", nil)];
     [window setMinSize:NSMakeSize(400, 200)];
     [[window contentView] setAutoresizesSubviews:YES];
 
@@ -158,7 +158,7 @@
     /* VM List */
     _tableView = [[VMTableView alloc] initWithFrame:NSMakeRect(0, bottomH, winW, winH - bottomH)];
     NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:@"name"];
-    [[col headerCell] setStringValue:@"Virtual Machines"];
+    [[col headerCell] setStringValue:NSLocalizedString(@"Virtual Machines", nil)];
     [col setWidth:winW - 20];
     [col setEditable:NO];
 
@@ -183,14 +183,14 @@
     NSMenu *ctxMenu = [[NSMenu alloc] init];
     [ctxMenu setAutoenablesItems:NO];
     NSMenuItem *mi;
-    mi = [[NSMenuItem alloc] initWithTitle:@"Start" action:@selector(_ctxStart:) keyEquivalent:@""];
+    mi = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Start", nil) action:@selector(_ctxStart:) keyEquivalent:@""];
     [mi setTarget:self]; [mi setEnabled:YES]; [ctxMenu addItem:mi];
-    mi = [[NSMenuItem alloc] initWithTitle:@"Edit Configuration..." action:@selector(_ctxEdit:) keyEquivalent:@""];
+    mi = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Edit Configuration...", nil) action:@selector(_ctxEdit:) keyEquivalent:@""];
     [mi setTarget:self]; [mi setEnabled:YES]; [ctxMenu addItem:mi];
     [ctxMenu addItem:[NSMenuItem separatorItem]];
-    mi = [[NSMenuItem alloc] initWithTitle:@"Remove from List" action:@selector(_ctxRemove:) keyEquivalent:@""];
+    mi = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Remove from List", nil) action:@selector(_ctxRemove:) keyEquivalent:@""];
     [mi setTarget:self]; [mi setEnabled:YES]; [ctxMenu addItem:mi];
-    mi = [[NSMenuItem alloc] initWithTitle:@"Copy Command Line" action:@selector(_ctxCopyCommand:) keyEquivalent:@""];
+    mi = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Copy Command Line", nil) action:@selector(_ctxCopyCommand:) keyEquivalent:@""];
     [mi setTarget:self]; [mi setEnabled:YES]; [ctxMenu addItem:mi];
     [_tableView setMenu:ctxMenu];
 
@@ -205,20 +205,20 @@
     [bottomBar setAutoresizingMask:NSViewWidthSizable];
 
     CGFloat bx = METRICS_CONTENT_SIDE_MARGIN;
-    _startStopButton = [self buttonWithTitle:@"Start VM"
+    _startStopButton = [self buttonWithTitle:NSLocalizedString(@"Start VM", nil)
                                        frame:NSMakeRect(bx, by, 100, METRICS_BUTTON_HEIGHT)
                                       action:@selector(toggleVM:)];
     [bottomBar addSubview:_startStopButton];
     bx += 108;
 
-    NSButton *consoleBtn = [self buttonWithTitle:@"Console"
+    NSButton *consoleBtn = [self buttonWithTitle:NSLocalizedString(@"Console", nil)
                                            frame:NSMakeRect(bx, by, 90, METRICS_BUTTON_HEIGHT)
                                           action:@selector(openConsole:)];
     [bottomBar addSubview:consoleBtn];
 
     [_startStopButton setEnabled:NO];
 
-    _statusLabel = [self labelWithTitle:@"Status: Stopped"
+    _statusLabel = [self labelWithTitle:NSLocalizedString(@"Status: Stopped", nil)
                                   frame:NSMakeRect(winW - 200, by, 190, METRICS_BUTTON_HEIGHT)];
     [_statusLabel setAlignment:NSRightTextAlignment];
     [_statusLabel setAutoresizingMask:NSViewMinXMargin];
@@ -347,7 +347,7 @@
     if ([cell respondsToSelector:@selector(setTitle:)]) {
         GSUTMConfiguration *cfg = [_vmEntries objectAtIndex:row];
         NSString *arch = cfg.architecture ?: @"x86_64";
-        NSString *drives = [NSString stringWithFormat:@"%lu drive(s)", (unsigned long)[cfg.drives count]];
+        NSString *drives = [NSString stringWithFormat:NSLocalizedString(@"%lu drive(s)", nil), (unsigned long)[cfg.drives count]];
         [cell setTitle:[NSString stringWithFormat:@"  %@\n  %@, %lu MB, %@",
                         cfg.name, arch, (unsigned long)cfg.memorySize, drives]];
     }
@@ -371,14 +371,14 @@
     [menu setAutoenablesItems:NO];
     NSMenuItem *mi;
 
-    mi = [[NSMenuItem alloc] initWithTitle:@"Start" action:@selector(_ctxStart:) keyEquivalent:@""];
+    mi = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Start", nil) action:@selector(_ctxStart:) keyEquivalent:@""];
     [mi setTarget:self]; [mi setEnabled:YES]; [mi setRepresentedObject:[NSNumber numberWithInteger:row]]; [menu addItem:mi];
-    mi = [[NSMenuItem alloc] initWithTitle:@"Copy Command Line" action:@selector(_ctxCopyCommand:) keyEquivalent:@""];
+    mi = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Copy Command Line", nil) action:@selector(_ctxCopyCommand:) keyEquivalent:@""];
     [mi setTarget:self]; [mi setEnabled:YES]; [menu addItem:mi];
-    mi = [[NSMenuItem alloc] initWithTitle:@"Edit Configuration..." action:@selector(_ctxEdit:) keyEquivalent:@""];
+    mi = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Edit Configuration...", nil) action:@selector(_ctxEdit:) keyEquivalent:@""];
     [mi setTarget:self]; [mi setEnabled:YES]; [mi setRepresentedObject:[NSNumber numberWithInteger:row]]; [menu addItem:mi];
     [menu addItem:[NSMenuItem separatorItem]];
-    mi = [[NSMenuItem alloc] initWithTitle:@"Remove from List" action:@selector(_ctxRemove:) keyEquivalent:@""];
+    mi = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Remove from List", nil) action:@selector(_ctxRemove:) keyEquivalent:@""];
     [mi setTarget:self]; [mi setEnabled:YES]; [mi setRepresentedObject:[NSNumber numberWithInteger:row]]; [menu addItem:mi];
 
     return [menu autorelease];
@@ -410,8 +410,8 @@
         NSAlert *alert = [[NSAlert alloc] init];
         [alert setMessageText:cfg.name];
         [alert setInformativeText:cfg.notes];
-        [alert addButtonWithTitle:@"Continue"];
-        [alert addButtonWithTitle:@"Cancel"];
+        [alert addButtonWithTitle:NSLocalizedString(@"Continue", nil)];
+        [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
         NSInteger result = [alert runModal];
         [alert release];
         if (result != NSAlertFirstButtonReturn) return;
@@ -442,11 +442,11 @@
 
     NSError *error = nil;
     if (![_virtualMachine startWithError:&error]) {
-        NSString *errMsg = [error localizedDescription] ?: @"Unknown error";
+        NSString *errMsg = [error localizedDescription] ?: NSLocalizedString(@"Unknown error", nil);
         NSString *binPath = [_configuration qemuBinary];
-        NSString *msg = [NSString stringWithFormat:@"%@\n\nBinary: %@", errMsg, binPath];
+        NSString *msg = [NSString stringWithFormat:NSLocalizedString(@"%@\n\nBinary: %@", nil), errMsg, binPath];
         NSLog(@"ERROR: Failed to start VM: %@", errMsg);
-        NSRunAlertPanel(@"Error Starting VM", msg, @"OK", nil, nil);
+        NSRunAlertPanel(NSLocalizedString(@"Error Starting VM", nil), msg, @"OK", nil, nil);
         _virtualMachine = nil;
         return;
     }
@@ -471,28 +471,28 @@
 {
     switch (state) {
         case GSUTMMachineStateStopped:
-            [_statusLabel setStringValue:@"Status: Stopped"];
-            [_startStopButton setTitle:@"Start VM"];
+            [_statusLabel setStringValue:NSLocalizedString(@"Status: Stopped", nil)];
+            [_startStopButton setTitle:NSLocalizedString(@"Start VM", nil)];
             [_startStopButton setEnabled:YES];
             break;
         case GSUTMMachineStateStarting:
-            [_statusLabel setStringValue:@"Status: Starting..."];
-            [_startStopButton setTitle:@"Starting..."];
+            [_statusLabel setStringValue:NSLocalizedString(@"Status: Starting...", nil)];
+            [_startStopButton setTitle:NSLocalizedString(@"Starting...", nil)];
             [_startStopButton setEnabled:NO];
             break;
         case GSUTMMachineStateStarted:
-            [_statusLabel setStringValue:@"Status: Running"];
-            [_startStopButton setTitle:@"Stop VM"];
+            [_statusLabel setStringValue:NSLocalizedString(@"Status: Running", nil)];
+            [_startStopButton setTitle:NSLocalizedString(@"Stop VM", nil)];
             [_startStopButton setEnabled:YES];
             break;
         case GSUTMMachineStateStopping:
-            [_statusLabel setStringValue:@"Status: Stopping..."];
-            [_startStopButton setTitle:@"Stopping..."];
+            [_statusLabel setStringValue:NSLocalizedString(@"Status: Stopping...", nil)];
+            [_startStopButton setTitle:NSLocalizedString(@"Stopping...", nil)];
             [_startStopButton setEnabled:NO];
             break;
         case GSUTMMachineStateError:
-            [_statusLabel setStringValue:@"Status: Error"];
-            [_startStopButton setTitle:@"Start VM"];
+            [_statusLabel setStringValue:NSLocalizedString(@"Status: Error", nil)];
+            [_startStopButton setTitle:NSLocalizedString(@"Start VM", nil)];
             [_startStopButton setEnabled:YES];
             break;
     }
@@ -718,11 +718,11 @@
     GSUTMConfiguration *cfg = [_vmEntries objectAtIndex:row];
 
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:[NSString stringWithFormat:@"Remove \"%@\"?", cfg.name]];
-    [alert setInformativeText:@"Remove it from the list only, or also delete the virtual machine files from disk?"];
-    NSButton *listButton = [alert addButtonWithTitle:@"Remove from List"];
-    NSButton *deleteButton = [alert addButtonWithTitle:@"Delete Files"];
-    [alert addButtonWithTitle:@"Cancel"];
+    [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"Remove \"%@\"?", nil), cfg.name]];
+    [alert setInformativeText:NSLocalizedString(@"Remove it from the list only, or also delete the virtual machine files from disk?", nil)];
+    NSButton *listButton = [alert addButtonWithTitle:NSLocalizedString(@"Remove from List", nil)];
+    NSButton *deleteButton = [alert addButtonWithTitle:NSLocalizedString(@"Delete Files", nil)];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
     [listButton setKeyEquivalent:@"\r"];
     [deleteButton setKeyEquivalent:@""];
     [alert setAlertStyle:NSWarningAlertStyle];
@@ -748,7 +748,7 @@
     [self _saveVMList];
     [_tableView reloadData];
     [_startStopButton setEnabled:NO];
-    [_statusLabel setStringValue:@"Status: Stopped"];
+    [_statusLabel setStringValue:NSLocalizedString(@"Status: Stopped", nil)];
     if ([_vmEntries count] > 0) {
         [_tableView selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
     }

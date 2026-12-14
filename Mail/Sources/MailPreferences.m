@@ -11,13 +11,13 @@
 #include "MailNotify.h"
 #include <dispatch/dispatch.h>
 
-NSString *const MailPrefsGeneral = @"General";
-NSString *const MailPrefsAccounts = @"Accounts";
-NSString *const MailPrefsRules = @"Rules";
-NSString *const MailPrefsViewing = @"Viewing";
-NSString *const MailPrefsComposing = @"Composing";
-NSString *const MailPrefsFonts = @"Fonts & Colors";
-NSString *const MailPrefsSignatures = @"Signatures";
+NSString *const MailPrefsGeneral = GSLocalizedStaticString(@"General", @"");
+NSString *const MailPrefsAccounts = GSLocalizedStaticString(@"Accounts", @"");
+NSString *const MailPrefsRules = GSLocalizedStaticString(@"Rules", @"");
+NSString *const MailPrefsViewing = GSLocalizedStaticString(@"Viewing", @"");
+NSString *const MailPrefsComposing = GSLocalizedStaticString(@"Composing", @"");
+NSString *const MailPrefsFonts = GSLocalizedStaticString(@"Fonts & Colors", @"");
+NSString *const MailPrefsSignatures = GSLocalizedStaticString(@"Signatures", @"");
 NSString *const MailPreferencesChanged = @"MailPreferencesChanged";
 
 #define PREFS_W 560.0		/* every pane is as wide, so only the height changes between them */
@@ -121,12 +121,15 @@ senders_line(NSArray *msgs)
 			[names addObject: n];
 		}
 	}
-	if ([names count] <= 2) {
-		return [names componentsJoinedByString: @" and "];
+	if ([names count] <= 1) {
+		return [names count] ? [names objectAtIndex: 0] : @"";
+	}
+	if ([names count] == 2) {
+		return [NSString stringWithFormat: NSLocalizedString(@"%@ and %@", nil), [names objectAtIndex: 0], [names objectAtIndex: 1]];
 	}
 	NSUInteger more = [names count] - 2;
-	return [NSString stringWithFormat: @"%@, %@ and %lu %@", [names objectAtIndex: 0], [names objectAtIndex: 1],
-	    (unsigned long)more, more == 1 ? @"other" : @"others"];
+	return [NSString stringWithFormat: more == 1 ? NSLocalizedString(@"%@, %@ and 1 other", nil)
+	    : NSLocalizedString(@"%@, %@ and %lu others", nil), [names objectAtIndex: 0], [names objectAtIndex: 1], (unsigned long)more];
 }
 
 void
@@ -139,11 +142,11 @@ MailNotifyNewMail(NSArray *msgs)
 	MailMessageInfo *first = [msgs objectAtIndex: 0];
 	NSString *summary, *body;
 	if ([msgs count] == 1) {
-		summary = [[first sender] length] ? [first sender] : @"New Message";
-		body = [[first subject] length] ? [first subject] : @"(no subject)";
+		summary = [[first sender] length] ? [first sender] : NSLocalizedString(@"New Message", nil);
+		body = [[first subject] length] ? [first subject] : NSLocalizedString(@"(no subject)", nil);
 	} else {
-		summary = [NSString stringWithFormat: @"%lu New Messages", (unsigned long)[msgs count]];
-		body = [NSString stringWithFormat: @"From %@", senders_line(msgs)];
+		summary = [NSString stringWithFormat: NSLocalizedString(@"%lu New Messages", nil), (unsigned long)[msgs count]];
+		body = [NSString stringWithFormat: NSLocalizedString(@"From %@", nil), senders_line(msgs)];
 	}
 	NSString *icon = [[NSBundle mainBundle] pathForResource: @"Mail" ofType: @"png"];
 	char *s = strdup([summary UTF8String]), *b = strdup([body UTF8String]), *i = strdup(icon ? [icon UTF8String] : "");
@@ -241,7 +244,7 @@ form_note(NSView *v, NSString *text, CGFloat y)
 - (NSToolbarItem *) toolbar: (NSToolbar *)t itemForItemIdentifier: (NSString *)ident willBeInsertedIntoToolbar: (BOOL)f
 {
 	NSToolbarItem *it = [[[NSToolbarItem alloc] initWithItemIdentifier: ident] autorelease];
-	[it setLabel: ident];
+	[it setLabel: NSLocalizedString(ident, nil)];
 	/* "Fonts & Colors" by its first word */
 	NSString *first = [[[ident componentsSeparatedByString: @" "] objectAtIndex: 0] lowercaseString];
 	[it setImage: MailIcon([@"pref-" stringByAppendingString: first])];
@@ -323,43 +326,47 @@ fit_pane(NSView *v)
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
 
-	NSArray *checks = [NSArray arrayWithObjects: @"Every minute", @"Every 2 minutes", @"Every 5 minutes",
-	    @"Every 15 minutes", @"Every 30 minutes", @"Every hour", nil];
-	checkPopup = [self popupIn: v label: @"Check for new mail:" y: y titles: checks tags: check_minutes
+	NSArray *checks = [NSArray arrayWithObjects: NSLocalizedString(@"Every minute", nil), NSLocalizedString(@"Every 2 minutes", nil), NSLocalizedString(@"Every 5 minutes", nil),
+	    NSLocalizedString(@"Every 15 minutes", nil), NSLocalizedString(@"Every 30 minutes", nil), NSLocalizedString(@"Every hour", nil), nil];
+	checkPopup = [self popupIn: v label: NSLocalizedString(@"Check for new mail:", nil) y: y titles: checks tags: check_minutes
 	    selecting: (int)(MailCheckInterval() / 60) action: @selector(checkChanged:)];
 	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
 
-	NSMutableArray *sounds = [NSMutableArray arrayWithObject: @"None"];
+	NSMutableArray *sounds = [NSMutableArray arrayWithObject: NSLocalizedString(@"None", nil)];
 	[sounds addObjectsFromArray: [[sound_files() allKeys] sortedArrayUsingSelector: @selector(caseInsensitiveCompare:)]];
-	soundPopup = [self popupIn: v label: @"New mail sound:" y: y titles: sounds tags: NULL selecting: -1
+	soundPopup = [self popupIn: v label: NSLocalizedString(@"New mail sound:", nil) y: y titles: sounds tags: NULL selecting: -1
 	    action: @selector(soundChanged:)];
 	NSString *name = new_mail_sound_name();
-	[soundPopup selectItemWithTitle: [name length] && [sounds containsObject: name] ? name : @"None"];
+	if ([name length] && [sounds containsObject: name]) {
+		[soundPopup selectItemWithTitle: name];
+	} else {
+		[soundPopup selectItemAtIndex: 0];	/* None */
+	}
 	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
 
-	NSPopUpButton *dock = [self popupIn: v label: @"Dock unread count:" y: y
-	    titles: [NSArray arrayWithObjects: @"Inbox Only", @"All Mailboxes", nil] tags: NULL selecting: -1
+	NSPopUpButton *dock = [self popupIn: v label: NSLocalizedString(@"Dock unread count:", nil) y: y
+	    titles: [NSArray arrayWithObjects: NSLocalizedString(@"Inbox Only", nil), NSLocalizedString(@"All Mailboxes", nil), nil] tags: NULL selecting: -1
 	    action: @selector(dockCountChanged:)];
 	[dock selectItemAtIndex: [[d stringForKey: @"MailDockCount"] isEqualToString: @"all"] ? 1 : 0];
 	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
 
-	downloadsPopup = [self popupIn: v label: @"Downloads folder:" y: y titles: [NSArray array] tags: NULL selecting: -1
+	downloadsPopup = [self popupIn: v label: NSLocalizedString(@"Downloads folder:", nil) y: y titles: [NSArray array] tags: NULL selecting: -1
 	    action: @selector(downloadsChanged:)];
 	[self fillDownloads];
 	y -= 18 + METRICS_SPACE_16;
 
-	form_label(v, @"Notifications:", y, 18);
-	notifyBox = [self checkboxIn: v title: @"Show new mail on the desktop" y: y on: default_on(@"MailNotifyNewMail")
+	form_label(v, NSLocalizedString(@"Notifications:", nil), y, 18);
+	notifyBox = [self checkboxIn: v title: NSLocalizedString(@"Show new mail on the desktop", nil) y: y on: default_on(@"MailNotifyNewMail")
 	    action: @selector(notifyChanged:)];
 	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
 
 	NSInteger days = [d integerForKey: @"MailSyncDays"];
-	NSArray *spans = [NSArray arrayWithObjects: @"The last week", @"The last 30 days", @"The last 3 months",
-	    @"The last year", nil];
-	daysPopup = [self popupIn: v label: @"Download messages from:" y: y titles: spans tags: sync_days
+	NSArray *spans = [NSArray arrayWithObjects: NSLocalizedString(@"The last week", nil), NSLocalizedString(@"The last 30 days", nil), NSLocalizedString(@"The last 3 months", nil),
+	    NSLocalizedString(@"The last year", nil), nil];
+	daysPopup = [self popupIn: v label: NSLocalizedString(@"Download messages from:", nil) y: y titles: spans tags: sync_days
 	    selecting: (int)(days > 0 ? days : 30) action: @selector(daysChanged:)];
 	y -= 30 + METRICS_SPACE_8;
-	form_note(v, @"When a mailbox is opened for the first time. Older messages come with Get Older Messages.", y);
+	form_note(v, NSLocalizedString(@"When a mailbox is opened for the first time. Older messages come with Get Older Messages.", nil), y);
 	return v;
 }
 
@@ -369,22 +376,22 @@ fit_pane(NSView *v)
 	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
 	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
 	BOOL classic = ![[[NSUserDefaults standardUserDefaults] stringForKey: @"MailLayout"] isEqualToString: @"widescreen"];
-	NSArray *layouts = [NSArray arrayWithObjects: @"List above message", @"List beside message", nil];
-	layoutPopup = [self popupIn: v label: @"Layout:" y: y titles: layouts tags: NULL selecting: classic ? 0 : 1
+	NSArray *layouts = [NSArray arrayWithObjects: NSLocalizedString(@"List above message", nil), NSLocalizedString(@"List beside message", nil), nil];
+	layoutPopup = [self popupIn: v label: NSLocalizedString(@"Layout:", nil) y: y titles: layouts tags: NULL selecting: classic ? 0 : 1
 	    action: @selector(layoutChanged:)];
 	y -= 18 + METRICS_SPACE_16;
-	form_label(v, @"Message list:", y, 18);
-	conversationsBox = [self checkboxIn: v title: @"Organize by conversation" y: y
+	form_label(v, NSLocalizedString(@"Message list:", nil), y, 18);
+	conversationsBox = [self checkboxIn: v title: NSLocalizedString(@"Organize by conversation", nil) y: y
 	    on: default_on(@"MailConversations") action: @selector(conversationsChanged:)];
 	y -= 18 + METRICS_SPACE_8;
-	unreadBoldBox = [self checkboxIn: v title: @"Show unread messages in bold" y: y
+	unreadBoldBox = [self checkboxIn: v title: NSLocalizedString(@"Show unread messages in bold", nil) y: y
 	    on: [[NSUserDefaults standardUserDefaults] boolForKey: @"MailUnreadBold"] action: @selector(unreadBoldChanged:)];
 	y -= 18 + METRICS_SPACE_16;
-	form_label(v, @"Messages:", y, 18);
-	plainBox = [self checkboxIn: v title: @"Prefer plain text to formatted text" y: y
+	form_label(v, NSLocalizedString(@"Messages:", nil), y, 18);
+	plainBox = [self checkboxIn: v title: NSLocalizedString(@"Prefer plain text to formatted text", nil) y: y
 	    on: default_on(@"MailPreferPlainText") action: @selector(plainChanged:)];
 	y -= 18 + METRICS_SPACE_8;
-	[self checkboxIn: v title: @"Use Smart Addresses (names only in the header)" y: y
+	[self checkboxIn: v title: NSLocalizedString(@"Use Smart Addresses (names only in the header)", nil) y: y
 	    on: default_on(@"MailSmartAddresses") action: @selector(smartAddressesChanged:)];
 	return v;
 }
@@ -395,22 +402,22 @@ fit_pane(NSView *v)
 	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
-	NSArray *sizes = [NSArray arrayWithObjects: @"11 points", @"12 points", @"13 points", @"14 points", nil];
+	NSArray *sizes = [NSArray arrayWithObjects: NSLocalizedString(@"11 points", nil), NSLocalizedString(@"12 points", nil), NSLocalizedString(@"13 points", nil), NSLocalizedString(@"14 points", nil), nil];
 	int listSize = [d integerForKey: @"MailListFontSize"] ? (int)[d integerForKey: @"MailListFontSize"] : 12;
-	listSizePopup = [self popupIn: v label: @"Message list text:" y: y titles: sizes tags: list_sizes
+	listSizePopup = [self popupIn: v label: NSLocalizedString(@"Message list text:", nil) y: y titles: sizes tags: list_sizes
 	    selecting: listSize action: @selector(listSizeChanged:)];
 	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
-	NSArray *msizes = [NSArray arrayWithObjects: @"11 points", @"12 points", @"13 points", @"14 points", @"16 points",
-	    @"18 points", nil];
+	NSArray *msizes = [NSArray arrayWithObjects: NSLocalizedString(@"11 points", nil), NSLocalizedString(@"12 points", nil), NSLocalizedString(@"13 points", nil), NSLocalizedString(@"14 points", nil), NSLocalizedString(@"16 points", nil),
+	    NSLocalizedString(@"18 points", nil), nil];
 	int messageSize = [d integerForKey: @"MailMessageFontSize"] ? (int)[d integerForKey: @"MailMessageFontSize"] : 13;
-	messageSizePopup = [self popupIn: v label: @"Message text:" y: y titles: msizes tags: message_sizes
+	messageSizePopup = [self popupIn: v label: NSLocalizedString(@"Message text:", nil) y: y titles: msizes tags: message_sizes
 	    selecting: messageSize action: @selector(messageSizeChanged:)];
 	y -= 18 + METRICS_SPACE_16;
-	fixedBox = [self checkboxIn: v title: @"Use a fixed-width font for message text" y: y
+	fixedBox = [self checkboxIn: v title: NSLocalizedString(@"Use a fixed-width font for message text", nil) y: y
 	    on: [d boolForKey: @"MailFixedWidthText"] action: @selector(fixedChanged:)];
 	y -= 18 + METRICS_SPACE_12;
-	form_label(v, @"Quoted text:", y, 18);
-	quotesBox = [self checkboxIn: v title: @"Color quoted text by level" y: y on: default_on(@"MailColorQuotes")
+	form_label(v, NSLocalizedString(@"Quoted text:", nil), y, 18);
+	quotesBox = [self checkboxIn: v title: NSLocalizedString(@"Color quoted text by level", nil) y: y on: default_on(@"MailColorQuotes")
 	    action: @selector(quotesChanged:)];
 	return v;
 }
@@ -421,28 +428,28 @@ fit_pane(NSView *v)
 	NSView *v = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, PREFS_W, H)] autorelease];
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - METRICS_BUTTON_HEIGHT;
-	NSArray *formats = [NSArray arrayWithObjects: @"Rich Text", @"Plain Text", nil];
-	formatPopup = [self popupIn: v label: @"Message format:" y: y titles: formats tags: NULL
+	NSArray *formats = [NSArray arrayWithObjects: NSLocalizedString(@"Rich Text", nil), NSLocalizedString(@"Plain Text", nil), nil];
+	formatPopup = [self popupIn: v label: NSLocalizedString(@"Message format:", nil) y: y titles: formats tags: NULL
 	    selecting: default_on(@"MailComposeRich") ? 0 : 1 action: @selector(formatChanged:)];
 	y -= METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
-	NSArray *undos = [NSArray arrayWithObjects: @"Off", @"5 seconds", @"10 seconds", @"20 seconds", @"30 seconds", nil];
+	NSArray *undos = [NSArray arrayWithObjects: NSLocalizedString(@"Off", nil), NSLocalizedString(@"5 seconds", nil), NSLocalizedString(@"10 seconds", nil), NSLocalizedString(@"20 seconds", nil), NSLocalizedString(@"30 seconds", nil), nil];
 	int undo = [d objectForKey: @"MailUndoSendDelay"] ? (int)[d integerForKey: @"MailUndoSendDelay"] : 5;
-	undoPopup = [self popupIn: v label: @"Undo Send delay:" y: y titles: undos tags: undo_seconds selecting: undo
+	undoPopup = [self popupIn: v label: NSLocalizedString(@"Undo Send delay:", nil) y: y titles: undos tags: undo_seconds selecting: undo
 	    action: @selector(undoChanged:)];
 	y -= 18 + METRICS_SPACE_16;
-	form_label(v, @"Spelling:", y, 18);
-	spellingBox = [self checkboxIn: v title: @"Check spelling as you type" y: y on: default_on(@"MailCheckSpelling")
+	form_label(v, NSLocalizedString(@"Spelling:", nil), y, 18);
+	spellingBox = [self checkboxIn: v title: NSLocalizedString(@"Check spelling as you type", nil) y: y on: default_on(@"MailCheckSpelling")
 	    action: @selector(spellingChanged:)];
 	y -= 18 + METRICS_SPACE_16;
-	form_label(v, @"Addressing:", y, 18);
-	bccMyselfBox = [self checkboxIn: v title: @"Automatically Bcc myself" y: y on: [d boolForKey: @"MailBccMyself"]
+	form_label(v, NSLocalizedString(@"Addressing:", nil), y, 18);
+	bccMyselfBox = [self checkboxIn: v title: NSLocalizedString(@"Automatically Bcc myself", nil) y: y on: [d boolForKey: @"MailBccMyself"]
 	    action: @selector(bccMyselfChanged:)];
 	y -= 18 + METRICS_SPACE_16;
-	form_label(v, @"Responding:", y, 18);
-	quoteOriginalBox = [self checkboxIn: v title: @"Quote the text of the original message" y: y
+	form_label(v, NSLocalizedString(@"Responding:", nil), y, 18);
+	quoteOriginalBox = [self checkboxIn: v title: NSLocalizedString(@"Quote the text of the original message", nil) y: y
 	    on: default_on(@"MailQuoteOriginal") action: @selector(quoteOriginalChanged:)];
 	y -= 18 + METRICS_SPACE_8;
-	sameFormatBox = [self checkboxIn: v title: @"Use the same message format as the original message" y: y
+	sameFormatBox = [self checkboxIn: v title: NSLocalizedString(@"Use the same message format as the original message", nil) y: y
 	    on: default_on(@"MailReplySameFormat") action: @selector(sameFormatChanged:)];
 	return v;
 }
@@ -461,7 +468,7 @@ fit_pane(NSView *v)
 		[signatures addObject: [[d mutableCopy] autorelease]];
 	}
 	NSTextField *hint = [[[NSTextField alloc] initWithFrame: NSMakeRect(side, hintY, PREFS_W - 2 * side, 18)] autorelease];
-	[hint setStringValue: @"Choose a signature in a message, beside From. An account's own signature comes first."];
+	[hint setStringValue: NSLocalizedString(@"Choose a signature in a message, beside From. An account's own signature comes first.", nil)];
 	[hint setEditable: NO];
 	[hint setSelectable: NO];
 	[hint setBezeled: NO];
@@ -475,7 +482,7 @@ fit_pane(NSView *v)
 	[ls setBorderType: NSBezelBorder];
 	signatureTable = [[NSTableView alloc] initWithFrame: NSMakeRect(0, 0, [ls contentSize].width, [ls contentSize].height)];
 	NSTableColumn *name = [[[NSTableColumn alloc] initWithIdentifier: @"Name"] autorelease];
-	[[name headerCell] setStringValue: @"Name"];
+	[[name headerCell] setStringValue: NSLocalizedString(@"Name", nil)];
 	[name setWidth: [ls contentSize].width - 4];
 	[name setEditable: YES];
 	[signatureTable addTableColumn: name];
@@ -497,8 +504,8 @@ fit_pane(NSView *v)
 	[signatureText setDelegate: (id)self];
 	[ts setDocumentView: signatureText];
 	[v addSubview: ts];
-	NSButton *add = MailPushButton(@"Add", self, @selector(addSignature:));
-	removeSignatureButton = [MailPushButton(@"Remove", self, @selector(removeSignature:)) retain];
+	NSButton *add = MailPushButton(NSLocalizedString(@"Add", nil), self, @selector(addSignature:));
+	removeSignatureButton = [MailPushButton(NSLocalizedString(@"Remove", nil), self, @selector(removeSignature:)) retain];
 	[add setFrameOrigin: NSMakePoint(side, by)];
 	[removeSignatureButton setFrameOrigin: NSMakePoint(side + NSWidth([add frame]) + METRICS_BUTTON_HORIZ_INTERSPACE, by)];
 	[v addSubview: add];
@@ -507,7 +514,7 @@ fit_pane(NSView *v)
 	NSButton *above = [[[NSButton alloc] initWithFrame: NSMakeRect(tx, by + (METRICS_BUTTON_HEIGHT - 18) / 2,
 	    PREFS_W - side - tx, 18)] autorelease];
 	[above setButtonType: NSSwitchButton];
-	[above setTitle: @"Place signature above quoted text"];
+	[above setTitle: NSLocalizedString(@"Place signature above quoted text", nil)];
 	[above setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[above setState: default_on(@"MailSignatureAboveQuote") ? NSOnState : NSOffState];
 	[above setTarget: self];
@@ -588,7 +595,7 @@ fit_pane(NSView *v)
 /* a new signature, its name ready to be typed over */
 - (void) addSignature: (id)sender
 {
-	NSString *name = [NSString stringWithFormat: @"Signature %lu", (unsigned long)[signatures count] + 1];
+	NSString *name = [NSString stringWithFormat: NSLocalizedString(@"Signature %lu", nil), (unsigned long)[signatures count] + 1];
 	[signatures addObject: [NSMutableDictionary dictionaryWithObjectsAndKeys: name, @"Name", @"", @"Text", nil]];
 	[self saveSignatures];
 	[signatureTable reloadData];
@@ -697,7 +704,7 @@ fit_pane(NSView *v)
 	[self refreshControls];
 	[[NSUserDefaults standardUserDefaults] setObject: ident forKey: @"MailPreferencesPane"];
 	[[window toolbar] setSelectedItemIdentifier: ident];
-	[window setTitle: ident];
+	[window setTitle: NSLocalizedString(ident, nil)];
 	[NSApp activateIgnoringOtherApps: YES];
 	[window makeKeyAndOrderFront: nil];
 }
@@ -747,7 +754,7 @@ fit_pane(NSView *v)
 		[[downloadsPopup lastItem] setRepresentedObject: p];
 	}
 	[[downloadsPopup menu] addItem: [NSMenuItem separatorItem]];
-	[downloadsPopup addItemWithTitle: @"Other\u2026"];
+	[downloadsPopup addItemWithTitle: NSLocalizedString(@"Other…", nil)];
 	[downloadsPopup selectItemAtIndex: 0];
 }
 
@@ -756,8 +763,8 @@ fit_pane(NSView *v)
 	NSString *p = [[downloadsPopup selectedItem] representedObject];
 	if (p == nil) {
 		NSOpenPanel *op = [NSOpenPanel openPanel];
-		[op setTitle: @"Downloads Folder"];
-		[op setPrompt: @"Select"];
+		[op setTitle: NSLocalizedString(@"Downloads Folder", nil)];
+		[op setPrompt: NSLocalizedString(@"Select", nil)];
 		[op setCanChooseFiles: NO];
 		[op setCanChooseDirectories: YES];
 		[op setAllowsMultipleSelection: NO];

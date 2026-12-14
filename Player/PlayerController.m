@@ -301,7 +301,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
                                                          | NSResizableWindowMask
                                                    backing:NSBackingStoreBuffered
                                                      defer:NO];
-    [mainWindow setTitle:@"Player"];
+    [mainWindow setTitle:NSLocalizedString(@"Player", nil)];
     [mainWindow setDelegate:self];
     // Owned by the controller, whose timers keep updating its views until
     // the app quits: closing the window (title bar) ends the app with the

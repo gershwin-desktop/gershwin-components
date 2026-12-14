@@ -6,6 +6,7 @@
  * Service Discovery Manager Implementation - Simplified to use NSNetService only
  */
 
+#import "PaneL10n.h"
 #import "GSServiceDiscoveryManager.h"
 #import <sys/utsname.h>
 #import <unistd.h>
@@ -191,7 +192,7 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
     if (backend == GSServiceBackendServiceFiles) {
         return @"mDNSResponder service files";
     }
-    return isAvailable ? @"NSNetService" : @"None";
+    return isAvailable ? @"NSNetService" : PPLocalizedString(@"None");
 }
 
 - (void)setComputerName:(NSString *)name

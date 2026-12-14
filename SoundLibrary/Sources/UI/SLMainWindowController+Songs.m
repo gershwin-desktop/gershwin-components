@@ -31,7 +31,7 @@ static NSString *const kWidthsDefault = @"SoundLibraryColumnWidths";
 /// One column the song list can show.
 typedef struct {
     __unsafe_unretained NSString *identifier;
-    const char *title;
+    __unsafe_unretained NSString *title;
     CGFloat width;
     BOOL right;
 } SLColumnSpec;
@@ -39,30 +39,30 @@ typedef struct {
 static SLColumnSpec columnSpecs(NSUInteger i, NSUInteger *count)
 {
     SLColumnSpec specs[] = {
-        {SLColumnPlaylistOrder, "#", 34, YES},
-        {SLColumnName, "Name", 220, NO},
-        {SLColumnTime, "Time", 52, YES},
-        {SLColumnArtist, "Artist", 150, NO},
-        {SLColumnAlbum, "Album", 150, NO},
-        {SLColumnGenre, "Genre", 90, NO},
-        {SLColumnRating, "Rating", 72, NO},
-        {SLColumnPlayCount, "Plays", 46, YES},
-        {SLColumnAlbumArtist, "Album Artist", 130, NO},
-        {SLColumnComposer, "Composer", 120, NO},
-        {SLColumnYear, "Year", 44, YES},
-        {SLColumnTrackNumber, "Track #", 60, YES},
-        {SLColumnDiscNumber, "Disc #", 52, YES},
-        {SLColumnLastPlayed, "Last Played", 120, NO},
-        {SLColumnDateAdded, "Date Added", 120, NO},
-        {SLColumnBitRate, "Bit Rate", 70, YES},
-        {SLColumnSampleRate, "Sample Rate", 80, YES},
-        {SLColumnSize, "Size", 64, YES},
-        {SLColumnKind, "Kind", 120, NO},
-        {SLColumnComments, "Comments", 150, NO},
-        {SLColumnGrouping, "Grouping", 120, NO},
-        {SLColumnBPM, "BPM", 44, YES},
-        {SLColumnSkipCount, "Skips", 46, YES},
-        {SLColumnLastSkipped, "Last Skipped", 120, NO},
+        {SLColumnPlaylistOrder, @"#", 34, YES},
+        {SLColumnName, NSLocalizedString(@"Name", nil), 220, NO},
+        {SLColumnTime, NSLocalizedString(@"Time", nil), 52, YES},
+        {SLColumnArtist, NSLocalizedString(@"Artist", nil), 150, NO},
+        {SLColumnAlbum, NSLocalizedString(@"Album", nil), 150, NO},
+        {SLColumnGenre, NSLocalizedString(@"Genre", nil), 90, NO},
+        {SLColumnRating, NSLocalizedString(@"Rating", nil), 72, NO},
+        {SLColumnPlayCount, NSLocalizedString(@"Plays", nil), 46, YES},
+        {SLColumnAlbumArtist, NSLocalizedString(@"Album Artist", nil), 130, NO},
+        {SLColumnComposer, NSLocalizedString(@"Composer", nil), 120, NO},
+        {SLColumnYear, NSLocalizedString(@"Year", nil), 44, YES},
+        {SLColumnTrackNumber, NSLocalizedString(@"Track #", nil), 60, YES},
+        {SLColumnDiscNumber, NSLocalizedString(@"Disc #", nil), 52, YES},
+        {SLColumnLastPlayed, NSLocalizedString(@"Last Played", nil), 120, NO},
+        {SLColumnDateAdded, NSLocalizedString(@"Date Added", nil), 120, NO},
+        {SLColumnBitRate, NSLocalizedString(@"Bit Rate", nil), 70, YES},
+        {SLColumnSampleRate, NSLocalizedString(@"Sample Rate", nil), 80, YES},
+        {SLColumnSize, NSLocalizedString(@"Size", nil), 64, YES},
+        {SLColumnKind, NSLocalizedString(@"Kind", nil), 120, NO},
+        {SLColumnComments, NSLocalizedString(@"Comments", nil), 150, NO},
+        {SLColumnGrouping, NSLocalizedString(@"Grouping", nil), 120, NO},
+        {SLColumnBPM, NSLocalizedString(@"BPM", nil), 44, YES},
+        {SLColumnSkipCount, NSLocalizedString(@"Skips", nil), 46, YES},
+        {SLColumnLastSkipped, NSLocalizedString(@"Last Skipped", nil), 120, NO},
     };
     if (count) {
         *count = sizeof(specs) / sizeof(specs[0]);
@@ -84,7 +84,7 @@ static NSArray *defaultColumns(void)
 {
     NSTableView *t = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, 200, 100)];
     NSTableColumn *c = [[NSTableColumn alloc] initWithIdentifier:title];
-    [[c headerCell] setStringValue:title];
+    [[c headerCell] setStringValue:NSLocalizedString(title, nil)];
     [c setEditable:NO];
     [c setWidth:200];
     [c setResizingMask:NSTableColumnAutoresizingMask];
@@ -106,7 +106,7 @@ static NSArray *defaultColumns(void)
     self.browserPane = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 600, 150)];
     NSMutableArray *tables = [NSMutableArray array];
     // In SLBrowserColumn order; Composer is shown only when asked for
-    for (NSString *title in @[@"Genre", @"Artist", @"Album", @"Composer"]) {
+    for (NSString *title in @[NSLocalizedString(@"Genre", nil), NSLocalizedString(@"Artist", nil), NSLocalizedString(@"Album", nil), NSLocalizedString(@"Composer", nil)]) {
         NSTableView *t = [self browserTableTitled:title];
         NSScrollView *scroll = [self scrollViewWithTable:t];
         [scroll setHasHorizontalScroller:NO];
@@ -187,7 +187,7 @@ static NSArray *defaultColumns(void)
 - (NSTableColumn *)makeColumn:(SLColumnSpec)spec
 {
     NSTableColumn *c = [[NSTableColumn alloc] initWithIdentifier:spec.identifier];
-    [[c headerCell] setStringValue:[NSString stringWithUTF8String:spec.title]];
+    [[c headerCell] setStringValue:spec.title];
     [c setWidth:spec.width];
     [c setMinWidth:24];
     [c setEditable:NO];
@@ -267,7 +267,7 @@ static NSArray *defaultColumns(void)
 
 - (void)showAlbumColumn:(BOOL)show
 {
-    [self showGroupColumn:show inTable:self.songTable title:@"Album"];
+    [self showGroupColumn:show inTable:self.songTable title:NSLocalizedString(@"Album", nil)];
 }
 
 - (void)showGroupColumn:(BOOL)show inTable:(SLSongTableView *)table title:(NSString *)title
@@ -308,7 +308,7 @@ static NSArray *defaultColumns(void)
 
 - (NSMenu *)columnMenu
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Columns"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Columns", nil)];
     NSUInteger count = 0;
     columnSpecs(0, &count);
     NSArray *visible = [self visibleColumnIdentifiers];
@@ -318,7 +318,7 @@ static NSArray *defaultColumns(void)
         if ([spec.identifier isEqual:SLColumnName]) {
             continue;   // the list without names would say nothing
         }
-        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:[NSString stringWithUTF8String:spec.title]
+        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:spec.title
                                            action:@selector(toggleColumn:) keyEquivalent:@""];
         [item setTarget:self];
         [item setRepresentedObject:spec.identifier];
@@ -634,13 +634,13 @@ static NSArray *defaultColumns(void)
 {
     NSString *oldPath = [track path];
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:[NSString stringWithFormat:@"The song \"%@\" could not be found.",
+    [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"The song \"%@\" could not be found.", nil),
                            [track displayName]]];
     [alert setInformativeText:[NSString stringWithFormat:
         @"Its file was at %@.\n\nIf it moved, locate it; songs missing from the same folder are then looked for there too.",
         oldPath]];
-    [alert addButtonWithTitle:@"Locate..."];
-    [alert addButtonWithTitle:@"Cancel"];
+    [alert addButtonWithTitle:NSLocalizedString(@"Locate...", nil)];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
     if ([alert runModal] != NSAlertFirstButtonReturn) {
         return NO;
     }
@@ -654,14 +654,14 @@ static NSArray *defaultColumns(void)
     [open setCanChooseFiles:YES];
     [open setCanChooseDirectories:NO];
     [open setAllowsMultipleSelection:NO];
-    [open setTitle:[NSString stringWithFormat:@"Locate \"%@\"", [track displayName]]];
+    [open setTitle:[NSString stringWithFormat:NSLocalizedString(@"Locate \"%@\"", nil), [track displayName]]];
     if ([open runModalForDirectory:start file:[oldPath lastPathComponent] types:nil] != NSOKButton) {
         return NO;
     }
     NSString *newPath = [[open filenames] firstObject];
     SLLibrary *library = [self library];
     if (![library setLocation:[[NSURL fileURLWithPath:newPath] absoluteString] ofTrack:track]) {
-        NSRunAlertPanel(@"That file is another song's", @"%@ is in the library already.",
+        NSRunAlertPanel(NSLocalizedString(@"That file is another song's", nil), NSLocalizedString(@"%@ is in the library already.", nil),
                         @"OK", nil, nil, [newPath lastPathComponent]);
         return NO;
     }
@@ -672,8 +672,8 @@ static NSArray *defaultColumns(void)
         return [fm fileExistsAtPath:p];
     }];
     if ([found count] > 0) {
-        NSRunAlertPanel(@"Other missing songs were found",
-                        @"%lu more songs were found in %@.", @"OK", nil, nil,
+        NSRunAlertPanel(NSLocalizedString(@"Other missing songs were found", nil),
+                        NSLocalizedString(@"%lu more songs were found in %@.", nil), @"OK", nil, nil,
                         (unsigned long)[found count], newFolder);
     }
     [self.songTable setNeedsDisplay:YES];
@@ -691,18 +691,18 @@ static NSArray *defaultColumns(void)
 
 - (NSMenu *)songContextMenu
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Song"];
-    [[menu addItemWithTitle:@"Play" action:@selector(playSelectedFromMenu:) keyEquivalent:@""] setTarget:self];
-    [[menu addItemWithTitle:@"Play Next" action:@selector(playNext:) keyEquivalent:@""] setTarget:self];
-    [[menu addItemWithTitle:@"Add to Coming Up" action:@selector(addToComingUp:) keyEquivalent:@""]
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Song", nil)];
+    [[menu addItemWithTitle:NSLocalizedString(@"Play", nil) action:@selector(playSelectedFromMenu:) keyEquivalent:@""] setTarget:self];
+    [[menu addItemWithTitle:NSLocalizedString(@"Play Next", nil) action:@selector(playNext:) keyEquivalent:@""] setTarget:self];
+    [[menu addItemWithTitle:NSLocalizedString(@"Add to Coming Up", nil) action:@selector(addToComingUp:) keyEquivalent:@""]
      setTarget:self];
     [menu addItem:[NSMenuItem separatorItem]];
-    [[menu addItemWithTitle:@"Get Info" action:@selector(getInfo:) keyEquivalent:@""] setTarget:self];
-    NSMenuItem *rating = (NSMenuItem *)[menu addItemWithTitle:@"Rating" action:NULL keyEquivalent:@""];
-    NSMenu *stars = [[NSMenu alloc] initWithTitle:@"Rating"];
+    [[menu addItemWithTitle:NSLocalizedString(@"Get Info", nil) action:@selector(getInfo:) keyEquivalent:@""] setTarget:self];
+    NSMenuItem *rating = (NSMenuItem *)[menu addItemWithTitle:NSLocalizedString(@"Rating", nil) action:NULL keyEquivalent:@""];
+    NSMenu *stars = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Rating", nil)];
     NSInteger i;
     for (i = 0; i <= 5; i++) {
-        NSString *title = i == 0 ? @"None" : [@"" stringByPaddingToLength:(NSUInteger)i
+        NSString *title = i == 0 ? NSLocalizedString(@"None", nil) : [@"" stringByPaddingToLength:(NSUInteger)i
                                                                   withString:@"\u2605" startingAtIndex:0];
         NSMenuItem *item = (NSMenuItem *)[stars addItemWithTitle:title action:@selector(setRatingFromMenu:) keyEquivalent:@""];
         [item setTag:i];
@@ -710,9 +710,9 @@ static NSArray *defaultColumns(void)
     }
     [rating setSubmenu:stars];
     [menu addItem:[NSMenuItem separatorItem]];
-    [[menu addItemWithTitle:@"New Playlist from Selection" action:@selector(newPlaylistFromSelection:)
+    [[menu addItemWithTitle:NSLocalizedString(@"New Playlist from Selection", nil) action:@selector(newPlaylistFromSelection:)
               keyEquivalent:@""] setTarget:self];
-    [[menu addItemWithTitle:@"Delete" action:@selector(delete:) keyEquivalent:@""] setTarget:self];
+    [[menu addItemWithTitle:NSLocalizedString(@"Delete", nil) action:@selector(delete:) keyEquivalent:@""] setTarget:self];
     return menu;
 }
 
@@ -771,7 +771,7 @@ static NSArray *defaultColumns(void)
         if (n <= 0) {
             return @"";
         }
-        return of > 0 ? [NSString stringWithFormat:@"%ld of %ld", (long)n, (long)of]
+        return of > 0 ? [NSString stringWithFormat:NSLocalizedString(@"%ld of %ld", nil), (long)n, (long)of]
                       : [NSString stringWithFormat:@"%ld", (long)n];
     }
     if ([key isEqual:SLColumnPlayCount]) {
@@ -790,10 +790,10 @@ static NSArray *defaultColumns(void)
         return t.year > 0 ? [NSString stringWithFormat:@"%ld", (long)t.year] : @"";
     }
     if ([key isEqual:SLColumnBitRate]) {
-        return t.bitRate > 0 ? [NSString stringWithFormat:@"%ld kbps", (long)t.bitRate] : @"";
+        return t.bitRate > 0 ? [NSString stringWithFormat:NSLocalizedString(@"%ld kbps", nil), (long)t.bitRate] : @"";
     }
     if ([key isEqual:SLColumnSampleRate]) {
-        return t.sampleRate > 0 ? [NSString stringWithFormat:@"%.1f kHz", t.sampleRate / 1000.0] : @"";
+        return t.sampleRate > 0 ? [NSString stringWithFormat:NSLocalizedString(@"%.1f kHz", nil), t.sampleRate / 1000.0] : @"";
     }
     if ([key isEqual:SLColumnSize]) {
         return t.size > 0 ? SLFormatSize(t.size) : @"";
@@ -839,10 +839,12 @@ static NSArray *defaultColumns(void)
     if (browser != NSNotFound) {
         NSArray *values = self.browserValues[browser];
         if (row == 0) {
-            NSArray *plural = @[@"Genres", @"Artists", @"Albums", @"Composers"];
-            NSArray *singular = @[@"Genre", @"Artist", @"Album", @"Composer"];
-            return [NSString stringWithFormat:@"All (%lu %@)", (unsigned long)[values count],
-                    [values count] == 1 ? singular[browser] : plural[browser]];
+            NSArray *plural = @[NSLocalizedString(@"All (%lu Genres)", nil), NSLocalizedString(@"All (%lu Artists)", nil),
+                                NSLocalizedString(@"All (%lu Albums)", nil), NSLocalizedString(@"All (%lu Composers)", nil)];
+            NSArray *singular = @[NSLocalizedString(@"All (%lu Genre)", nil), NSLocalizedString(@"All (%lu Artist)", nil),
+                                  NSLocalizedString(@"All (%lu Album)", nil), NSLocalizedString(@"All (%lu Composer)", nil)];
+            return [NSString stringWithFormat:[values count] == 1 ? singular[browser] : plural[browser],
+                                              (unsigned long)[values count]];
         }
         return (NSUInteger)row - 1 < [values count] ? values[row - 1] : nil;
     }
@@ -915,8 +917,8 @@ static NSArray *defaultColumns(void)
         SLTrack *art = [album artworkTrack];
         NSImage *image = [art hasArtwork] ? [self.store thumbnailForTrack:art] : nil;
         [self drawGroupImage:image ?: [self.store placeholderArtwork] placeholder:image == nil
-                       title:[album.title length] ? album.title : @"Unknown Album"
-                    subtitle:[album.artist length] ? album.artist : @"Unknown Artist" inRect:rect];
+                       title:[album.title length] ? album.title : NSLocalizedString(@"Unknown Album", nil)
+                    subtitle:[album.artist length] ? album.artist : NSLocalizedString(@"Unknown Artist", nil) inRect:rect];
     } else if ([group isKindOfClass:[SLCoverItem class]]) {
         SLCoverItem *item = group;
         NSImage *image = [self imageOfCoverItem:item];
@@ -1086,7 +1088,7 @@ static NSArray *defaultColumns(void)
     NSPasteboard *pboard = [info draggingPasteboard];
     SLPlaylist *playlist = self.selectedSource.kind == SLSourcePlaylist ? self.selectedSource.playlist : nil;
     if ([info draggingSource] == self.songTable && playlist && self.draggedRows) {
-        SLUndoRegisterPlaylistChange([self library], playlist, @"Move Songs");
+        SLUndoRegisterPlaylistChange([self library], playlist, NSLocalizedString(@"Move Songs", nil));
         [[self library] moveRows:self.draggedRows inPlaylist:playlist toIndex:(NSUInteger)row];
         self.draggedRows = nil;
         return YES;
@@ -1096,7 +1098,7 @@ static NSArray *defaultColumns(void)
     }
     NSArray *tracks = [self tracksFromPasteboard:pboard];
     if ([tracks count] > 0 && playlist) {
-        SLUndoRegisterPlaylistChange([self library], playlist, @"Add to Playlist");
+        SLUndoRegisterPlaylistChange([self library], playlist, NSLocalizedString(@"Add to Playlist", nil));
         [[self library] addTracks:tracks toPlaylist:playlist atIndex:(NSUInteger)row];
         return YES;
     }

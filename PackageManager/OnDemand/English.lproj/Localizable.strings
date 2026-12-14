@@ -1,0 +1,120 @@
+/* ./OnDemandController.m:317 */
+"\n\nNo additional packages will be downloaded - the package is self-contained." = "\n\nNo additional packages will be downloaded - the package is self-contained.";
+
+/* ./OnDemandController.m:330 */
+"\n\nThis will install/affect %lu package(s)." = "\n\nThis will install/affect %lu package(s).";
+
+/* ./OnDemandController.m:334 */
+"\n\nNo additional packages will be downloaded." = "\n\nNo additional packages will be downloaded.";
+
+/* ./OnDemandController.m:340 */
+"\n\nDependencies will be resolved by the system package manager." = "\n\nDependencies will be resolved by the system package manager.";
+
+/* ./OnDemandController.m:344 */
+"The package “%@” will be installed using the system package manager.\nThe file itself is already downloaded.%@" = "The package “%@” will be installed using the system package manager.\nThe file itself is already downloaded.%@";
+
+/* ./OnDemandController.m:353 */
+"Install %@?" = "Install %@?";
+
+/* ./OnDemandController.m:355, ./OnDemandController.m:693 */
+"Install" = "Install";
+
+/* ./OnDemandController.m:356, ./OnDemandController.m:732, ./OnDemandController.m:1283 */
+"Cancel" = "Cancel";
+
+/* ./OnDemandController.m:507 */
+"Installing package..." = "Installing package...";
+
+/* ./OnDemandController.m:528 */
+"Creating application wrappers..." = "Creating application wrappers...";
+
+/* ./OnDemandController.m:536 */
+"Installation complete" = "Installation complete";
+
+/* ./OnDemandController.m:541 */
+"Installation failed" = "Installation failed";
+
+/* ./OnDemandController.m:543 */
+"Package installation failed.\n\nCheck the installer log for details." = "Package installation failed.\n\nCheck the installer log for details.";
+
+/* ./OnDemandController.m:552 */
+"Installation Error" = "Installation Error";
+
+/* ./OnDemandController.m:585 */
+"Launch" = "Launch";
+
+/* ./OnDemandController.m:595, ./OnDemandController.m:603, ./OnDemandController.m:607, ./OnDemandController.m:661 */
+"Close" = "Close";
+
+/* ./OnDemandController.m:691 */
+"Install %@ (%@ format).\n\nThe package will be installed using the system package manager." = "Install %@ (%@ format).\n\nThe package will be installed using the system package manager.";
+
+/* ./OnDemandController.m:698 */
+"%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?" = "%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?";
+
+/* ./OnDemandController.m:699 */
+"Download" = "Download";
+
+/* ./OnDemandController.m:870 */
+"Preparing…" = "Preparing…";
+
+/* ./OnDemandController.m:920, ./OnDemandController.m:1109 */
+"Downloading %@" = "Downloading %@";
+
+/* ./OnDemandController.m:1136, ./OnDemandController.m:1196 */
+"Downloading…" = "Downloading…";
+
+/* ./OnDemandController.m:1163 */
+"%@ has no AppImage for this system architecture." = "%@ has no AppImage for this system architecture.";
+
+/* ./OnDemandController.m:1218 */
+"Recovering from interrupted package configuration…" = "Recovering from interrupted package configuration…";
+
+/* ./OnDemandController.m:1281 */
+"Application" = "Application";
+
+/* ./OnDemandController.m:1611 */
+"About" = "About";
+
+/* ./OnDemandController.m:1615 */
+"Quit" = "Quit";
+
+/* ./OnDemandController.m:1621, ./OnDemandController.m:1625 */
+"Edit" = "Edit";
+
+/* ./OnDemandController.m:1626 */
+"Undo" = "Undo";
+
+/* ./OnDemandController.m:1627 */
+"Redo" = "Redo";
+
+/* ./OnDemandController.m:1629 */
+"Cut" = "Cut";
+
+/* ./OnDemandController.m:1630 */
+"Copy" = "Copy";
+
+/* ./OnDemandController.m:1631 */
+"Paste" = "Paste";
+
+/* ./OnDemandController.m:1632 */
+"Select All" = "Select All";
+
+/* ./OnDemandController.m:1636, ./OnDemandController.m:1640 */
+"Window" = "Window";
+
+/* ./OnDemandController.m:1641 */
+"Minimize" = "Minimize";
+
+/* ./OnDemandController.m:1644 */
+"Zoom" = "Zoom";
+
+/* ./OnDemandController.m:1648 */
+"Installer Log" = "Installer Log";
+
+/* ./OnDemandController.m:1652 */
+"Bring All to Front" = "Bring All to Front";
+
+/* ./main.m:70 */
+"Could not install %@.\n\nThe format may not be supported or the file may be corrupt." = "Could not install %@.\n\nThe format may not be supported or the file may be corrupt.";
+

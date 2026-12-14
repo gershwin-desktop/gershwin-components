@@ -34,8 +34,6 @@ static const NSTimeInterval kOverlayFadeSeconds = 0.6;
 /// Pictures larger than this are not made, whatever the screen.
 static const NSUInteger kLargestSide = 4096;
 
-static NSString *const kHelpText = @"Left and Right go back and on   -   Space pauses   -   Escape or a click ends";
-static NSString *const kPausedText = @"Paused   -   Space plays on   -   Left and Right go back and on   -   Escape ends";
 
 static double monotonicSeconds(void)
 {
@@ -605,7 +603,9 @@ static void AskForFullScreen(NSWindow *window)
 
 - (void)showOverlay
 {
-    [_view setOverlayText:_paused ? kPausedText : kHelpText];
+    [_view setOverlayText:_paused
+        ? NSLocalizedString(@"Paused   -   Space plays on   -   Left and Right go back and on   -   Escape ends", nil)
+        : NSLocalizedString(@"Left and Right go back and on   -   Space pauses   -   Escape or a click ends", nil)];
     _overlayUntil = monotonicSeconds() + kOverlaySeconds;
     [self setCursorHidden:NO];
 }

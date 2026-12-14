@@ -1,0 +1,200 @@
+/* ./SystemProfilerController.m:261 */
+"About %@" = "%@\U306B\U3064\U3044\U3066";
+
+/* ./SystemProfilerController.m:267, ./SystemProfilerController.m:270 */
+"Services" = "\U30B5\U30FC\U30D3\U30B9";
+
+/* ./SystemProfilerController.m:276 */
+"Hide %@" = "%@\U3092\U96A0\U3059";
+
+/* ./SystemProfilerController.m:279 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./SystemProfilerController.m:282 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./SystemProfilerController.m:288 */
+"Quit %@" = "%@\U3092\U7D42\U4E86";
+
+/* ./SystemProfilerController.m:296, ./SystemProfilerController.m:297 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./SystemProfilerController.m:299 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./SystemProfilerController.m:300 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./SystemProfilerController.m:306, ./SystemProfilerController.m:307 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./SystemProfilerController.m:309 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./SystemProfilerController.m:310 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./SystemProfilerController.m:311 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./SystemProfilerController.m:384 */
+"System Profiler" = "\U30B7\U30B9\U30C6\U30E0\U30D7\U30ED\U30D5\U30A1\U30A4\U30E9";
+
+/* ./SystemProfilerController.m:620 */
+"No disks were found." = "\U30C7\U30A3\U30B9\U30AF\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:621 */
+"No mounted filesystems were found." = "\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U308B\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:622 */
+"No PCI devices were found." = "PCI\U30C7\U30D0\U30A4\U30B9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:623 */
+"No USB devices were found." = "USB\U30C7\U30D0\U30A4\U30B9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:624 */
+"No displays were found." = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:625 */
+"No power sources were found." = "\U96FB\U6E90\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:626 */
+"No Bluetooth controllers were found." = "Bluetooth\U30B3\U30F3\U30C8\U30ED\U30FC\U30E9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:627 */
+"No network interfaces were found." = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30A4\U30F3\U30BF\U30FC\U30D5\U30A7\U30A4\U30B9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:628 */
+"No sound devices were found." = "\U30B5\U30A6\U30F3\U30C9\U30C7\U30D0\U30A4\U30B9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:629 */
+"No loaded kernel modules were found." = "\U8AAD\U307F\U8FBC\U307E\U308C\U3066\U3044\U308B\U30AB\U30FC\U30CD\U30EB\U30E2\U30B8\U30E5\U30FC\U30EB\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:630 */
+"No keyboards or pointing devices were found." = "\U30AD\U30FC\U30DC\U30FC\U30C9\U3084\U30DD\U30A4\U30F3\U30C6\U30A3\U30F3\U30B0\U30C7\U30D0\U30A4\U30B9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SystemProfilerController.m:634 */
+"No information was found." = "\U60C5\U5831\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+
+/* Looked up through a variable, kept from the earlier table */
+"About SystemProfiler..." = "\U30B7\U30B9\U30C6\U30E0\U30D7\U30ED\U30D5\U30A1\U30A4\U30E9\U306B\U3064\U3044\U3066\U2026";
+"Overview" = "\U6982\U8981";
+"Device Tree" = "\U30C7\U30D0\U30A4\U30B9\U30C4\U30EA\U30FC";
+"Processor" = "\U30D7\U30ED\U30BB\U30C3\U30B5";
+"Processors" = "\U30D7\U30ED\U30BB\U30C3\U30B5";
+"Memory" = "\U30E1\U30E2\U30EA";
+"Storage" = "\U30B9\U30C8\U30EC\U30FC\U30B8";
+"Filesystems" = "\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0";
+"PCI / Hardware" = "PCI\UFF0F\U30CF\U30FC\U30C9\U30A6\U30A7\U30A2";
+"USB" = "USB";
+"Displays" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4";
+"Energy" = "\U96FB\U6E90";
+"Bluetooth" = "Bluetooth";
+"Network" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF";
+"Audio" = "\U30AA\U30FC\U30C7\U30A3\U30AA";
+"Kernel Extensions" = "\U30AB\U30FC\U30CD\U30EB\U6A5F\U80FD\U62E1\U5F35";
+"Input" = "\U5165\U529B";
+"Software" = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2";
+"Startup" = "\U8D77\U52D5";
+"Users" = "\U30E6\U30FC\U30B6";
+"ACPI Info:" = "ACPI\U60C5\U5831:";
+"APM Info:" = "APM\U60C5\U5831:";
+"Adapter Address:" = "\U30A2\U30C0\U30D7\U30BF\U306E\U30A2\U30C9\U30EC\U30B9:";
+"Adapter Name:" = "\U30A2\U30C0\U30D7\U30BF\U540D:";
+"Adapter:" = "\U30A2\U30C0\U30D7\U30BF:";
+"Alias:" = "\U5225\U540D:";
+"Architecture:" = "\U30A2\U30FC\U30AD\U30C6\U30AF\U30C1\U30E3:";
+"Battery Charge:" = "\U30D0\U30C3\U30C6\U30EA\U30FC\U5145\U96FB\U91CF:";
+"Battery Health:" = "\U30D0\U30C3\U30C6\U30EA\U30FC\U306E\U72B6\U614B:";
+"Battery Manufacturer:" = "\U30D0\U30C3\U30C6\U30EA\U30FC\U306E\U88FD\U9020\U5143:";
+"Battery Model:" = "\U30D0\U30C3\U30C6\U30EA\U30FC\U306E\U30E2\U30C7\U30EB:";
+"Battery Serial:" = "\U30D0\U30C3\U30C6\U30EA\U30FC\U306E\U30B7\U30EA\U30A2\U30EB\U756A\U53F7:";
+"Battery Status:" = "\U30D0\U30C3\U30C6\U30EA\U30FC\U306E\U72B6\U6CC1:";
+"Battery Technology:" = "\U30D0\U30C3\U30C6\U30EA\U30FC\U306E\U7A2E\U985E:";
+"Bluetooth:" = "Bluetooth:";
+"Boot Mode:" = "\U8D77\U52D5\U30E2\U30FC\U30C9:";
+"CPU Freq Levels:" = "CPU\U5468\U6CE2\U6570\U30EC\U30D9\U30EB:";
+"CPU Frequency:" = "CPU\U5468\U6CE2\U6570:";
+"CPU Governor:" = "CPU\U30AC\U30D0\U30CA:";
+"CPU Performance:" = "CPU\U30D1\U30D5\U30A9\U30FC\U30DE\U30F3\U30B9:";
+"Capacity Level:" = "\U5BB9\U91CF\U30EC\U30D9\U30EB:";
+"Charge Remaining:" = "\U6B8B\U308A\U306E\U5145\U96FB\U91CF:";
+"Compatible:" = "\U4E92\U63DB:";
+"Connected Devices:" = "\U63A5\U7D9A\U3055\U308C\U3066\U3044\U308B\U30C7\U30D0\U30A4\U30B9:";
+"Connections:" = "\U63A5\U7D9A:";
+"Count:" = "\U6570:";
+"Current User:" = "\U73FE\U5728\U306E\U30E6\U30FC\U30B6:";
+"Cycle Count:" = "\U5145\U653E\U96FB\U56DE\U6570:";
+"Device:" = "\U30C7\U30D0\U30A4\U30B9:";
+"Direct Rendering:" = "\U30C0\U30A4\U30EC\U30AF\U30C8\U30EC\U30F3\U30C0\U30EA\U30F3\U30B0:";
+"Discoverable:" = "\U691C\U51FA\U53EF\U80FD:";
+"Display Brightness:" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U306E\U8F1D\U5EA6:";
+"Distribution:" = "\U30C7\U30A3\U30B9\U30C8\U30EA\U30D3\U30E5\U30FC\U30B7\U30E7\U30F3:";
+"Driver:" = "\U30C9\U30E9\U30A4\U30D0:";
+"GL Renderer:" = "GL\U30EC\U30F3\U30C0\U30E9:";
+"GL Vendor:" = "GL\U30D9\U30F3\U30C0\U30FC:";
+"GL Version:" = "GL\U30D0\U30FC\U30B8\U30E7\U30F3:";
+"GLSL Version:" = "GLSL\U30D0\U30FC\U30B8\U30E7\U30F3:";
+"GPU:" = "GPU:";
+"Handlers:" = "\U30CF\U30F3\U30C9\U30E9:";
+"Hardware UUID:" = "\U30CF\U30FC\U30C9\U30A6\U30A7\U30A2UUID:";
+"Hostname:" = "\U30DB\U30B9\U30C8\U540D:";
+"Init System:" = "init\U30B7\U30B9\U30C6\U30E0:";
+"Kernel Driver:" = "\U30AB\U30FC\U30CD\U30EB\U30C9\U30E9\U30A4\U30D0:";
+"Kernel Version:" = "\U30AB\U30FC\U30CD\U30EB\U30D0\U30FC\U30B8\U30E7\U30F3:";
+"Kernel:" = "\U30AB\U30FC\U30CD\U30EB:";
+"Manufacturer:" = "\U88FD\U9020\U5143:";
+"Model:" = "\U30E2\U30C7\U30EB:";
+"Monitor:" = "\U30E2\U30CB\U30BF:";
+"Name:" = "\U540D\U524D:";
+"OpenGL:" = "OpenGL:";
+"Pairable:" = "\U30DA\U30A2\U30EA\U30F3\U30B0\U53EF\U80FD:";
+"Paired Devices:" = "\U30DA\U30A2\U30EA\U30F3\U30B0\U3055\U308C\U3066\U3044\U308B\U30C7\U30D0\U30A4\U30B9:";
+"Phys:" = "\U7269\U7406\U30D1\U30B9:";
+"Power Source:" = "\U96FB\U6E90:";
+"Powered:" = "\U96FB\U6E90\U30AA\U30F3:";
+"Product:" = "\U88FD\U54C1:";
+"Remaining Time:" = "\U6B8B\U308A\U6642\U9593:";
+"Renderer:" = "\U30EC\U30F3\U30C0\U30E9:";
+"Serial:" = "\U30B7\U30EA\U30A2\U30EB\U756A\U53F7:";
+"Size:" = "\U30B5\U30A4\U30BA:";
+"Status:" = "\U72B6\U6CC1:";
+"Swap:" = "\U30B9\U30EF\U30C3\U30D7:";
+"Total:" = "\U5408\U8A08:";
+"Uptime:" = "\U8D77\U52D5\U6642\U9593:";
+"Vendor:" = "\U30D9\U30F3\U30C0\U30FC:";
+"Version:" = "\U30D0\U30FC\U30B8\U30E7\U30F3:";
+"AC Power" = "\U96FB\U6E90\U30A2\U30C0\U30D7\U30BF";
+"Battery" = "\U30D0\U30C3\U30C6\U30EA\U30FC";
+"Charged" = "\U5145\U96FB\U6E08\U307F";
+"Charging" = "\U5145\U96FB\U4E2D";
+"Discharging" = "\U653E\U96FB\U4E2D";
+"Idle" = "\U30A2\U30A4\U30C9\U30EB";
+"High" = "\U9AD8";
+"Low" = "\U4F4E";
+"Critical" = "\U5371\U967A";
+"Performance" = "\U30D1\U30D5\U30A9\U30FC\U30DE\U30F3\U30B9";
+"Power Save" = "\U7701\U96FB\U529B";
+"Auto" = "\U81EA\U52D5";
+"Yes" = "\U306F\U3044";
+"No" = "\U3044\U3044\U3048";
+"None" = "\U306A\U3057";
+"Unknown" = "\U4E0D\U660E";
+"Not available" = "\U4F7F\U7528\U4E0D\U53EF";
+"Not available on this platform" = "\U3053\U306E\U30D7\U30E9\U30C3\U30C8\U30D5\U30A9\U30FC\U30E0\U3067\U306F\U4F7F\U7528\U4E0D\U53EF";
+"(evdev devices present)" = "\UFF08evdev\U30C7\U30D0\U30A4\U30B9\U3042\U308A\UFF09";
+"(no connected displays)" = "\UFF08\U63A5\U7D9A\U3055\U308C\U3066\U3044\U308B\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U306F\U3042\U308A\U307E\U305B\U3093\UFF09";
+"evdev subsystem present" = "evdev\U30B5\U30D6\U30B7\U30B9\U30C6\U30E0\U3042\U308A";
+"EEEE, MMMM d  HH:mm:ss" = "M\U6708d\U65E5 EEEE  HH:mm:ss";
+"Other device" = "\U305D\U306E\U4ED6\U306E\U30C7\U30D0\U30A4\U30B9";
+"Bluetooth Service:" = "Bluetooth\U30B5\U30FC\U30D3\U30B9:";
+"Not running" = "\U5B9F\U884C\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+"Transport:" = "\U30C8\U30E9\U30F3\U30B9\U30DD\U30FC\U30C8:";
+"Controller State:" = "\U30B3\U30F3\U30C8\U30ED\U30FC\U30E9\U306E\U72B6\U614B:";
+"Features:" = "\U6A5F\U80FD:";
+"Controller:" = "\U30B3\U30F3\U30C8\U30ED\U30FC\U30E9:";
+"Firmware:" = "\U30D5\U30A1\U30FC\U30E0\U30A6\U30A7\U30A2:";
+"Connected" = "\U63A5\U7D9A\U6E08\U307F";
+"Main Display:" = "\U30E1\U30A4\U30F3\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4:";
+"Refresh Rate:" = "\U30EA\U30D5\U30EC\U30C3\U30B7\U30E5\U30EC\U30FC\U30C8:";

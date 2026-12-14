@@ -1,0 +1,1299 @@
+/* ./Sources/UI/SLComingUpWindow.m:44, ./Sources/UI/SLMainWindowController+Sources.m:41, ./Sources/UI/SLAppDelegate.m:196 */
+"Coming Up" = "Coming Up";
+
+/* ./Sources/UI/SLComingUpWindow.m:67, ./Sources/UI/SLInfoPanel.m:134, ./Sources/UI/SLInfoPanel.m:175, ./Sources/UI/SLSmartPlaylistEditor.m:47, ./Sources/UI/SLMainWindowController+Songs.m:43, ./Sources/Model/SLPrintout.m:19 */
+"Name" = "Name";
+
+/* ./Sources/UI/SLComingUpWindow.m:68, ./Sources/UI/SLInfoPanel.m:177, ./Sources/UI/SLSmartPlaylistEditor.m:48, ./Sources/UI/SLMainWindowController+Songs.m:45, ./Sources/UI/SLMainWindowController+Songs.m:109, ./Sources/Model/SLPrintout.m:19 */
+"Artist" = "Artist";
+
+/* ./Sources/UI/SLComingUpWindow.m:68, ./Sources/UI/SLSmartPlaylistEditor.m:60, ./Sources/UI/SLMainWindowController+Songs.m:44, ./Sources/UI/SLMainWindowController+Streams.m:65, ./Sources/Model/SLPrintout.m:19 */
+"Time" = "Time";
+
+/* ./Sources/UI/SLComingUpWindow.m:91 */
+"Nothing is coming up.\nChoose Play Next or Add to Coming Up\nfor songs to play after this one." = "Nothing is coming up.\nChoose Play Next or Add to Coming Up\nfor songs to play after this one.";
+
+/* ./Sources/UI/SLComingUpWindow.m:121 */
+"Now playing: %@" = "Now playing: %@";
+
+/* ./Sources/UI/SLComingUpWindow.m:122 */
+"Nothing is playing" = "Nothing is playing";
+
+/* ./Sources/UI/SLMainWindowController+Toolbar.m:123, ./Sources/UI/SLAppDelegate.m:159 */
+"Controls" = "Controls";
+
+/* ./Sources/UI/SLMainWindowController+Toolbar.m:126, ./Sources/UI/SLMainWindowController.m:391, ./Sources/UI/SLMainWindowController+MiniPlayer.m:62 */
+"Volume" = "Volume";
+
+/* ./Sources/UI/SLMainWindowController+Toolbar.m:129, ./Sources/UI/SLAppDelegate.m:135 */
+"View" = "View";
+
+/* ./Sources/UI/SLMainWindowController+Toolbar.m:132, ./Sources/UI/SLMainWindowController+NowPlaying.m:91, ./Sources/UI/SLAppDelegate.m:195 */
+"Now Playing" = "Now Playing";
+
+/* ./Sources/UI/SLMainWindowController+Toolbar.m:141, ./Sources/UI/SLMainWindowController.m:403, ./Sources/UI/SLMainWindowController.m:1090, ./Sources/Model/SLViewState.m:198, ./Sources/Model/SLViewState.m:201 */
+"Search" = "Search";
+
+/* ./Sources/UI/SLMainWindowController+FullScreen.m:148, ./Sources/UI/SLMainWindowController+NowPlaying.m:70, ./Sources/UI/SLMainWindowController.m:377, ./Sources/UI/SLMainWindowController+MiniPlayer.m:50 */
+"Previous song" = "Previous song";
+
+/* ./Sources/UI/SLMainWindowController+FullScreen.m:150, ./Sources/UI/SLMainWindowController+Songs.m:695, ./Sources/UI/SLMainWindowController+Sources.m:487, ./Sources/UI/SLMainWindowController+NowPlaying.m:72, ./Sources/UI/SLAppDelegate.m:160, ./Sources/UI/SLMainWindowController.m:379, ./Sources/UI/SLMainWindowController.m:1585, ./Sources/UI/SLMainWindowController+MiniPlayer.m:52, ./Sources/Model/SLViewState.m:78 */
+"Play" = "Play";
+
+/* ./Sources/UI/SLMainWindowController+FullScreen.m:152, ./Sources/UI/SLMainWindowController+NowPlaying.m:74, ./Sources/UI/SLMainWindowController.m:381, ./Sources/UI/SLMainWindowController+MiniPlayer.m:54 */
+"Next song" = "Next song";
+
+/* ./Sources/UI/SLMainWindowController+FullScreen.m:154 */
+"Leave full screen" = "Leave full screen";
+
+/* ./Sources/UI/SLInfoPanel.m:142 */
+"of" = "of";
+
+/* ./Sources/UI/SLInfoPanel.m:178, ./Sources/UI/SLSmartPlaylistEditor.m:55, ./Sources/UI/SLMainWindowController+Songs.m:52 */
+"Year" = "Year";
+
+/* ./Sources/UI/SLInfoPanel.m:182, ./Sources/UI/SLSmartPlaylistEditor.m:49, ./Sources/UI/SLMainWindowController+Songs.m:50 */
+"Album Artist" = "Album Artist";
+
+/* ./Sources/UI/SLInfoPanel.m:183, ./Sources/UI/SLSmartPlaylistEditor.m:58 */
+"Track Number" = "Track Number";
+
+/* ./Sources/UI/SLInfoPanel.m:185, ./Sources/UI/SLSmartPlaylistEditor.m:50, ./Sources/UI/SLMainWindowController+Songs.m:46, ./Sources/UI/SLMainWindowController+Songs.m:109, ./Sources/UI/SLMainWindowController+Songs.m:270, ./Sources/Model/SLPrintout.m:19 */
+"Album" = "Album";
+
+/* ./Sources/UI/SLInfoPanel.m:186 */
+"Disc Number" = "Disc Number";
+
+/* ./Sources/UI/SLInfoPanel.m:188, ./Sources/UI/SLMainWindowController+Songs.m:62 */
+"Grouping" = "Grouping";
+
+/* ./Sources/UI/SLInfoPanel.m:189 */
+"Part of a compilation" = "Part of a compilation";
+
+/* ./Sources/UI/SLInfoPanel.m:194, ./Sources/UI/SLSmartPlaylistEditor.m:52, ./Sources/UI/SLMainWindowController+Songs.m:51, ./Sources/UI/SLMainWindowController+Songs.m:109 */
+"Composer" = "Composer";
+
+/* ./Sources/UI/SLInfoPanel.m:196, ./Sources/UI/SLSmartPlaylistEditor.m:51, ./Sources/UI/SLMainWindowController+Songs.m:47, ./Sources/UI/SLMainWindowController+Songs.m:109 */
+"Genre" = "Genre";
+
+/* ./Sources/UI/SLInfoPanel.m:198, ./Sources/UI/SLSmartPlaylistEditor.m:56, ./Sources/UI/SLMainWindowController+Songs.m:48, ./Sources/UI/SLMainWindowController+Songs.m:701, ./Sources/UI/SLMainWindowController+Songs.m:702, ./Sources/UI/SLAppDelegate.m:178, ./Sources/UI/SLMainWindowController.m:1443, ./Sources/UI/SLMainWindowController.m:1467 */
+"Rating" = "Rating";
+
+/* ./Sources/UI/SLInfoPanel.m:200, ./Sources/UI/SLInfoPanel.m:227, ./Sources/UI/SLInfoPanel.m:298, ./Sources/UI/SLInfoPanel.m:511, ./Sources/UI/SLInfoPanel.m:526, ./Sources/UI/SLMainWindowController+Songs.m:705, ./Sources/UI/SLAppDelegate.m:179 */
+"None" = "None";
+
+/* ./Sources/UI/SLInfoPanel.m:204, ./Sources/UI/SLSmartPlaylistEditor.m:53, ./Sources/UI/SLMainWindowController+Songs.m:61 */
+"Comments" = "Comments";
+
+/* ./Sources/UI/SLInfoPanel.m:225 */
+"Volume Adjustment:" = "Volume Adjustment:";
+
+/* ./Sources/UI/SLInfoPanel.m:237 */
+"Equalizer Preset:" = "Equalizer Preset:";
+
+/* ./Sources/UI/SLInfoPanel.m:239 */
+"Start Time:" = "Start Time:";
+
+/* ./Sources/UI/SLInfoPanel.m:239 */
+"Stop Time:" = "Stop Time:";
+
+/* ./Sources/UI/SLInfoPanel.m:249 */
+"Remember playback position" = "Remember playback position";
+
+/* ./Sources/UI/SLInfoPanel.m:251 */
+"Skip when playing through a list" = "Skip when playing through a list";
+
+/* ./Sources/UI/SLInfoPanel.m:259 */
+"Sort Name" = "Sort Name";
+
+/* ./Sources/UI/SLInfoPanel.m:259 */
+"Sort Artist" = "Sort Artist";
+
+/* ./Sources/UI/SLInfoPanel.m:260 */
+"Sort Album Artist" = "Sort Album Artist";
+
+/* ./Sources/UI/SLInfoPanel.m:260 */
+"Sort Album" = "Sort Album";
+
+/* ./Sources/UI/SLInfoPanel.m:261 */
+"Sort Composer" = "Sort Composer";
+
+/* ./Sources/UI/SLInfoPanel.m:266 */
+"A song is sorted by these instead of the names shown, when they are filled in." = "A song is sorted by these instead of the names shown, when they are filled in.";
+
+/* ./Sources/UI/SLInfoPanel.m:304 */
+"Drag a picture here, or add one from a file." = "Drag a picture here, or add one from a file.";
+
+/* ./Sources/UI/SLInfoPanel.m:319 */
+"Add..." = "Add...";
+
+/* ./Sources/UI/SLInfoPanel.m:320, ./Sources/UI/SLMainWindowController.m:1527 */
+"Remove" = "Remove";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Summary" = "Summary";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Info" = "Info";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Options" = "Options";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Sorting" = "Sorting";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Lyrics" = "Lyrics";
+
+/* ./Sources/UI/SLInfoPanel.m:333 */
+"Artwork" = "Artwork";
+
+/* ./Sources/UI/SLInfoPanel.m:358, ./Sources/UI/SLSmartPlaylistEditor.m:209, ./Sources/UI/SLMainWindowController+Songs.m:643, ./Sources/UI/SLAppDelegate.m:450, ./Sources/UI/SLPrompt.m:22, ./Sources/UI/SLMainWindowController.m:1374, ./Sources/UI/SLMainWindowController.m:1523, ./Sources/UI/SLMainWindowController.m:1528 */
+"Cancel" = "Cancel";
+
+/* ./Sources/UI/SLInfoPanel.m:387 */
+"Kind: %@" = "Kind: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:387 */
+"Audio file" = "Audio file";
+
+/* ./Sources/UI/SLInfoPanel.m:388 */
+"Size: %@" = "Size: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:389 */
+"Time: %@" = "Time: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:391 */
+"Bit Rate: %ld kbps" = "Bit Rate: %ld kbps";
+
+/* ./Sources/UI/SLInfoPanel.m:394 */
+"Sample Rate: %@ Hz" = "Sample Rate: %@ Hz";
+
+/* ./Sources/UI/SLInfoPanel.m:397 */
+"Date Modified: %@" = "Date Modified: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:400 */
+"Date Added: %@" = "Date Added: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:402 */
+"Plays: %ld" = "Plays: %ld";
+
+/* ./Sources/UI/SLInfoPanel.m:403 */
+"Last Played: %@" = "Last Played: %@";
+
+/* ./Sources/UI/SLInfoPanel.m:404 */
+"Never" = "Never";
+
+/* ./Sources/UI/SLInfoPanel.m:408 */
+"Where: %@%@" = "Where: %@%@";
+
+/* ./Sources/UI/SLInfoPanel.m:409 */
+"  (the file cannot be found)" = "  (the file cannot be found)";
+
+/* ./Sources/UI/SLInfoPanel.m:429 */
+"%@ selected" = "%@ selected";
+
+/* ./Sources/UI/SLInfoPanel.m:430 */
+"Total time: %@\nTotal size: %@\n\nChanges on the Info tab apply to every song chosen; fields left empty where the songs differ stay as they are." = "Total time: %@\nTotal size: %@\n\nChanges on the Info tab apply to every song chosen; fields left empty where the songs differ stay as they are.";
+
+/* ./Sources/UI/SLInfoPanel.m:449, ./Sources/UI/SLInfoPanel.m:463, ./Sources/UI/SLInfoPanel.m:476, ./Sources/UI/SLInfoPanel.m:497, ./Sources/UI/SLInfoPanel.m:498, ./Sources/UI/SLInfoPanel.m:503, ./Sources/UI/SLInfoPanel.m:504, ./Sources/UI/SLInfoPanel.m:523 */
+"Mixed" = "Mixed";
+
+/* ./Sources/UI/SLInfoPanel.m:557 */
+"%@ - Info" = "%@ - Info";
+
+/* ./Sources/UI/SLInfoPanel.m:658, ./Sources/UI/SLMainWindowController+Songs.m:700, ./Sources/UI/SLAppDelegate.m:108 */
+"Get Info" = "Get Info";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:54, ./Sources/UI/SLMainWindowController+Songs.m:60 */
+"Kind" = "Kind";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:57 */
+"Play Count" = "Play Count";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:59, ./Sources/UI/SLMainWindowController+Songs.m:57 */
+"Bit Rate" = "Bit Rate";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:61, ./Sources/UI/SLMainWindowController+Songs.m:55 */
+"Last Played" = "Last Played";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:62, ./Sources/UI/SLMainWindowController+Songs.m:56 */
+"Date Added" = "Date Added";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:63 */
+"contains" = "contains";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:64 */
+"does not contain" = "does not contain";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:65 */
+"is" = "is";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:66 */
+"is not" = "is not";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:67 */
+"starts with" = "starts with";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:68 */
+"ends with" = "ends with";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:69 */
+"is greater than" = "is greater than";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:70 */
+"is less than" = "is less than";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:71 */
+"is in the range" = "is in the range";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:72 */
+"is in the last days" = "is in the last days";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:73 */
+"is not in the last days" = "is not in the last days";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:74 */
+"is before" = "is before";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:75 */
+"is after" = "is after";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:76 */
+"songs" = "songs";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:77 */
+"minutes" = "minutes";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:78 */
+"hours" = "hours";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:79 */
+"MB" = "MB";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:80 */
+"GB" = "GB";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:81 */
+"random" = "random";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:82 */
+"name" = "name";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:83 */
+"album" = "album";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:84 */
+"artist" = "artist";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:85 */
+"highest rating" = "highest rating";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:86 */
+"lowest rating" = "lowest rating";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:87 */
+"most often played" = "most often played";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:88 */
+"least often played" = "least often played";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:89 */
+"most recently played" = "most recently played";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:90 */
+"least recently played" = "least recently played";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:91 */
+"most recently added" = "most recently added";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:92 */
+"least recently added" = "least recently added";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:184 */
+"Smart Playlist" = "Smart Playlist";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:187 */
+"Match" = "Match";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:189 */
+"all" = "all";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:189 */
+"any" = "any";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:190 */
+"of the following rules:" = "of the following rules:";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:199 */
+"Limit to" = "Limit to";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:203 */
+"selected by" = "selected by";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:206 */
+"Live updating" = "Live updating";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:207 */
+"Name:" = "Name:";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:229 */
+"to" = "to";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:233 */
+"Remove this rule" = "Remove this rule";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:234 */
+"Add a rule" = "Add a rule";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:279 */
+"days" = "days";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:283 */
+"stars, 0 to 5" = "stars, 0 to 5";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:285 */
+"seconds" = "seconds";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:450, ./Sources/UI/SLMainWindowController.m:1244 */
+"New Smart Playlist" = "New Smart Playlist";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:450 */
+"Edit Smart Playlist" = "Edit Smart Playlist";
+
+/* ./Sources/UI/SLSmartPlaylistEditor.m:474, ./Sources/UI/SLMainWindowController.m:1237 */
+"untitled smart playlist" = "untitled smart playlist";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:49 */
+"Plays" = "Plays";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:53 */
+"Track #" = "Track #";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:54 */
+"Disc #" = "Disc #";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:58 */
+"Sample Rate" = "Sample Rate";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:59 */
+"Size" = "Size";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:63 */
+"BPM" = "BPM";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:64 */
+"Skips" = "Skips";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:65 */
+"Last Skipped" = "Last Skipped";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:311 */
+"Columns" = "Columns";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:637 */
+"The song \"%@\" could not be found." = "The song \"%@\" could not be found.";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:642 */
+"Locate..." = "Locate...";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:657 */
+"Locate \"%@\"" = "Locate \"%@\"";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:664 */
+"That file is another song's" = "That file is another song's";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:664 */
+"%@ is in the library already." = "%@ is in the library already.";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:675 */
+"Other missing songs were found" = "Other missing songs were found";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:676 */
+"%lu more songs were found in %@." = "%lu more songs were found in %@.";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:694 */
+"Song" = "Song";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:696, ./Sources/UI/SLAppDelegate.m:166 */
+"Play Next" = "Play Next";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:697, ./Sources/UI/SLAppDelegate.m:167 */
+"Add to Coming Up" = "Add to Coming Up";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:713, ./Sources/UI/SLAppDelegate.m:93 */
+"New Playlist from Selection" = "New Playlist from Selection";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:715, ./Sources/UI/SLMainWindowController+Sources.m:488, ./Sources/UI/SLAppDelegate.m:123, ./Sources/UI/SLMainWindowController.m:1373 */
+"Delete" = "Delete";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:774 */
+"%ld of %ld" = "%ld of %ld";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:793 */
+"%ld kbps" = "%ld kbps";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:796 */
+"%.1f kHz" = "%.1f kHz";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:842 */
+"All (%lu Genres)" = "All (%lu Genres)";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:842 */
+"All (%lu Artists)" = "All (%lu Artists)";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:843 */
+"All (%lu Albums)" = "All (%lu Albums)";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:843 */
+"All (%lu Composers)" = "All (%lu Composers)";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:844 */
+"All (%lu Genre)" = "All (%lu Genre)";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:844 */
+"All (%lu Artist)" = "All (%lu Artist)";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:845 */
+"All (%lu Album)" = "All (%lu Album)";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:845 */
+"All (%lu Composer)" = "All (%lu Composer)";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:920, ./Sources/Model/SLCovers.m:138 */
+"Unknown Album" = "Unknown Album";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:921, ./Sources/Model/SLCovers.m:139 */
+"Unknown Artist" = "Unknown Artist";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:1091 */
+"Move Songs" = "Move Songs";
+
+/* ./Sources/UI/SLMainWindowController+Songs.m:1101, ./Sources/UI/SLMainWindowController+Sources.m:467 */
+"Add to Playlist" = "Add to Playlist";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:37 */
+"LIBRARY" = "LIBRARY";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:38 */
+"Music" = "Music";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:39 */
+"Podcasts" = "Podcasts";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:40 */
+"Radio" = "Radio";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:42 */
+"PLAYLISTS" = "PLAYLISTS";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:251, ./Sources/UI/SLAppDelegate.m:99 */
+"Rename Playlist" = "Rename Playlist";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:465, ./Sources/UI/SLMainWindowController+Sources.m:489, ./Sources/UI/SLAppDelegate.m:92, ./Sources/UI/SLMainWindowController.m:1188 */
+"New Playlist" = "New Playlist";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:486 */
+"Playlist" = "Playlist";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:487 */
+"Rename" = "Rename";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:488, ./Sources/UI/SLAppDelegate.m:98 */
+"Edit Smart Playlist..." = "Edit Smart Playlist...";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:490, ./Sources/UI/SLAppDelegate.m:95 */
+"New Smart Playlist..." = "New Smart Playlist...";
+
+/* ./Sources/UI/SLMainWindowController+Sources.m:490, ./Sources/UI/SLAppDelegate.m:97, ./Sources/UI/SLMainWindowController.m:1209 */
+"New Folder" = "New Folder";
+
+/* ./Sources/UI/SLEqualizerWindow.m:80, ./Sources/UI/SLAppDelegate.m:197 */
+"Equalizer" = "Equalizer";
+
+/* ./Sources/UI/SLEqualizerWindow.m:88 */
+"On" = "On";
+
+/* ./Sources/UI/SLEqualizerWindow.m:99 */
+"-12 dB" = "-12 dB";
+
+/* ./Sources/UI/SLEqualizerWindow.m:99 */
+"0 dB" = "0 dB";
+
+/* ./Sources/UI/SLEqualizerWindow.m:99 */
+"+12 dB" = "+12 dB";
+
+/* ./Sources/UI/SLEqualizerWindow.m:111 */
+"Preamp" = "Preamp";
+
+/* ./Sources/UI/SLEqualizerWindow.m:172 */
+"Make Preset..." = "Make Preset...";
+
+/* ./Sources/UI/SLEqualizerWindow.m:176 */
+"Delete \"%@\"" = "Delete \"%@\"";
+
+/* ./Sources/UI/SLEqualizerWindow.m:244 */
+"Make Preset" = "Make Preset";
+
+/* ./Sources/UI/SLEqualizerWindow.m:244 */
+"Name of the new preset:" = "Name of the new preset:";
+
+/* ./Sources/UI/SLEqualizerWindow.m:245 */
+"My Preset" = "My Preset";
+
+/* ./Sources/UI/SLAppDelegate.m:84 */
+"About SoundLibrary" = "About SoundLibrary";
+
+/* ./Sources/UI/SLAppDelegate.m:86 */
+"Preferences..." = "Preferences...";
+
+/* ./Sources/UI/SLAppDelegate.m:88 */
+"Hide SoundLibrary" = "Hide SoundLibrary";
+
+/* ./Sources/UI/SLAppDelegate.m:89 */
+"Quit SoundLibrary" = "Quit SoundLibrary";
+
+/* ./Sources/UI/SLAppDelegate.m:91 */
+"File" = "File";
+
+/* ./Sources/UI/SLAppDelegate.m:100, ./Sources/UI/SLUndo.m:211, ./Sources/UI/SLMainWindowController.m:1387 */
+"Delete Playlist" = "Delete Playlist";
+
+/* ./Sources/UI/SLAppDelegate.m:102 */
+"Add to Library..." = "Add to Library...";
+
+/* ./Sources/UI/SLAppDelegate.m:103 */
+"Import Library..." = "Import Library...";
+
+/* ./Sources/UI/SLAppDelegate.m:104 */
+"Export Library..." = "Export Library...";
+
+/* ./Sources/UI/SLAppDelegate.m:105 */
+"Export Playlist..." = "Export Playlist...";
+
+/* ./Sources/UI/SLAppDelegate.m:106 */
+"Organize Library..." = "Organize Library...";
+
+/* ./Sources/UI/SLAppDelegate.m:109 */
+"Subscribe to Podcast..." = "Subscribe to Podcast...";
+
+/* ./Sources/UI/SLAppDelegate.m:111 */
+"Print..." = "Print...";
+
+/* ./Sources/UI/SLAppDelegate.m:113 */
+"Close Window" = "Close Window";
+
+/* ./Sources/UI/SLAppDelegate.m:115 */
+"Edit" = "Edit";
+
+/* ./Sources/UI/SLAppDelegate.m:116 */
+"Undo" = "Undo";
+
+/* ./Sources/UI/SLAppDelegate.m:117 */
+"Redo" = "Redo";
+
+/* ./Sources/UI/SLAppDelegate.m:120 */
+"Cut" = "Cut";
+
+/* ./Sources/UI/SLAppDelegate.m:121 */
+"Copy" = "Copy";
+
+/* ./Sources/UI/SLAppDelegate.m:122 */
+"Paste" = "Paste";
+
+/* ./Sources/UI/SLAppDelegate.m:125 */
+"Select All" = "Select All";
+
+/* ./Sources/UI/SLAppDelegate.m:127 */
+"Find" = "Find";
+
+/* ./Sources/UI/SLAppDelegate.m:128 */
+"Search In" = "Search In";
+
+/* ./Sources/UI/SLAppDelegate.m:129, ./Sources/UI/SLAppDelegate.m:175, ./Sources/UI/SLMainWindowController.m:1091 */
+"All" = "All";
+
+/* ./Sources/UI/SLAppDelegate.m:129, ./Sources/UI/SLMainWindowController.m:1091 */
+"Artists" = "Artists";
+
+/* ./Sources/UI/SLAppDelegate.m:129, ./Sources/UI/SLMainWindowController.m:1091, ./Sources/UI/SLPreferencesWindow.m:73 */
+"Albums" = "Albums";
+
+/* ./Sources/UI/SLAppDelegate.m:129, ./Sources/UI/SLMainWindowController.m:1091 */
+"Composers" = "Composers";
+
+/* ./Sources/UI/SLAppDelegate.m:129, ./Sources/UI/SLMainWindowController.m:1091, ./Sources/UI/SLPreferencesWindow.m:73 */
+"Songs" = "Songs";
+
+/* ./Sources/UI/SLAppDelegate.m:136 */
+"as List" = "as List";
+
+/* ./Sources/UI/SLAppDelegate.m:138 */
+"as Album" = "as Album";
+
+/* ./Sources/UI/SLAppDelegate.m:140 */
+"as Grid" = "as Grid";
+
+/* ./Sources/UI/SLAppDelegate.m:142 */
+"as Album Flow" = "as Album Flow";
+
+/* ./Sources/UI/SLAppDelegate.m:145, ./Sources/UI/SLMainWindowController.m:1640 */
+"Show Column Browser" = "Show Column Browser";
+
+/* ./Sources/UI/SLAppDelegate.m:146 */
+"Show Composer in Browser" = "Show Composer in Browser";
+
+/* ./Sources/UI/SLAppDelegate.m:148, ./Sources/UI/SLMainWindowController.m:1648 */
+"Show Duplicates" = "Show Duplicates";
+
+/* ./Sources/UI/SLAppDelegate.m:149, ./Sources/UI/SLMainWindowController.m:1656 */
+"Show Artwork" = "Show Artwork";
+
+/* ./Sources/UI/SLAppDelegate.m:152, ./Sources/UI/SLMainWindowController.m:1574 */
+"Enter Full Screen" = "Enter Full Screen";
+
+/* ./Sources/UI/SLAppDelegate.m:156 */
+"Hide Toolbar" = "Hide Toolbar";
+
+/* ./Sources/UI/SLAppDelegate.m:161 */
+"Stop" = "Stop";
+
+/* ./Sources/UI/SLAppDelegate.m:162 */
+"Next Song" = "Next Song";
+
+/* ./Sources/UI/SLAppDelegate.m:163 */
+"Previous Song" = "Previous Song";
+
+/* ./Sources/UI/SLAppDelegate.m:164 */
+"Go to Current Song" = "Go to Current Song";
+
+/* ./Sources/UI/SLAppDelegate.m:169 */
+"Increase Volume" = "Increase Volume";
+
+/* ./Sources/UI/SLAppDelegate.m:170 */
+"Decrease Volume" = "Decrease Volume";
+
+/* ./Sources/UI/SLAppDelegate.m:172, ./Sources/UI/SLMainWindowController.m:433 */
+"Shuffle" = "Shuffle";
+
+/* ./Sources/UI/SLAppDelegate.m:173, ./Sources/UI/SLMainWindowController.m:436 */
+"Repeat" = "Repeat";
+
+/* ./Sources/UI/SLAppDelegate.m:174 */
+"Off" = "Off";
+
+/* ./Sources/UI/SLAppDelegate.m:176 */
+"One" = "One";
+
+/* ./Sources/UI/SLAppDelegate.m:177 */
+"Level Loudness" = "Level Loudness";
+
+/* ./Sources/UI/SLAppDelegate.m:179 */
+"1 Star" = "1 Star";
+
+/* ./Sources/UI/SLAppDelegate.m:179 */
+"2 Stars" = "2 Stars";
+
+/* ./Sources/UI/SLAppDelegate.m:179 */
+"3 Stars" = "3 Stars";
+
+/* ./Sources/UI/SLAppDelegate.m:179 */
+"4 Stars" = "4 Stars";
+
+/* ./Sources/UI/SLAppDelegate.m:179 */
+"5 Stars" = "5 Stars";
+
+/* ./Sources/UI/SLAppDelegate.m:185, ./Sources/UI/SLPreferencesWindow.m:203 */
+"Advanced" = "Advanced";
+
+/* ./Sources/UI/SLAppDelegate.m:186 */
+"Convert Selection" = "Convert Selection";
+
+/* ./Sources/UI/SLAppDelegate.m:188 */
+"Update Podcasts" = "Update Podcasts";
+
+/* ./Sources/UI/SLAppDelegate.m:190 */
+"Window" = "Window";
+
+/* ./Sources/UI/SLAppDelegate.m:191 */
+"Minimize" = "Minimize";
+
+/* ./Sources/UI/SLAppDelegate.m:193 */
+"Mini Player" = "Mini Player";
+
+/* ./Sources/UI/SLAppDelegate.m:231 */
+"The library could not be read" = "The library could not be read";
+
+/* ./Sources/UI/SLAppDelegate.m:233 */
+"%@\n\nSoundLibrary started with the backup copy." = "%@\n\nSoundLibrary started with the backup copy.";
+
+/* ./Sources/UI/SLAppDelegate.m:234 */
+"%@\n\nSoundLibrary started with an empty library." = "%@\n\nSoundLibrary started with an empty library.";
+
+/* ./Sources/UI/SLAppDelegate.m:235 */
+"OK" = "OK";
+
+/* ./Sources/UI/SLAppDelegate.m:449 */
+"The library could not be saved" = "The library could not be saved";
+
+/* ./Sources/UI/SLAppDelegate.m:450 */
+"Quit Anyway" = "Quit Anyway";
+
+/* ./Sources/UI/SLAppDelegate.m:451, ./Sources/UI/SLAppDelegate.m:833 */
+"Writing the file failed." = "Writing the file failed.";
+
+/* ./Sources/UI/SLAppDelegate.m:568 */
+"The song information could not be written into 1 file." = "The song information could not be written into 1 file.";
+
+/* ./Sources/UI/SLAppDelegate.m:569 */
+"The song information could not be written into %lu files." = "The song information could not be written into %lu files.";
+
+/* ./Sources/UI/SLAppDelegate.m:595 */
+"Songs are put into %@, in folders by artist and album." = "Songs are put into %@, in folders by artist and album.";
+
+/* ./Sources/UI/SLAppDelegate.m:596 */
+"Organize Library" = "Organize Library";
+
+/* ./Sources/UI/SLAppDelegate.m:597 */
+"Copy songs kept elsewhere into the music folder" = "Copy songs kept elsewhere into the music folder";
+
+/* ./Sources/UI/SLAppDelegate.m:598 */
+"Reorganize the files in the music folder" = "Reorganize the files in the music folder";
+
+/* ./Sources/UI/SLAppDelegate.m:607, ./Sources/UI/SLAppDelegate.m:621 */
+"The library is organized" = "The library is organized";
+
+/* ./Sources/UI/SLAppDelegate.m:607 */
+"No file needs to move." = "No file needs to move.";
+
+/* ./Sources/UI/SLAppDelegate.m:613 */
+"Organizing %lu files..." = "Organizing %lu files...";
+
+/* ./Sources/UI/SLAppDelegate.m:622 */
+"%lu files were put in place; %lu could not be." = "%lu files were put in place; %lu could not be.";
+
+/* ./Sources/UI/SLAppDelegate.m:622 */
+"%lu files were put in place." = "%lu files were put in place.";
+
+/* ./Sources/UI/SLAppDelegate.m:656 */
+"Nothing to convert" = "Nothing to convert";
+
+/* ./Sources/UI/SLAppDelegate.m:657 */
+"The selected songs are %@ files already, or their files are not here." = "The selected songs are %@ files already, or their files are not here.";
+
+/* ./Sources/UI/SLAppDelegate.m:669 */
+"Converting %lu of %lu to %@..." = "Converting %lu of %lu to %@...";
+
+/* ./Sources/UI/SLAppDelegate.m:690 */
+"Some songs were not converted" = "Some songs were not converted";
+
+/* ./Sources/UI/SLAppDelegate.m:691 */
+"%lu of %lu songs could not be converted to %@: %@" = "%lu of %lu songs could not be converted to %@: %@";
+
+/* ./Sources/UI/SLAppDelegate.m:693 */
+"the new file could not be read." = "the new file could not be read.";
+
+/* ./Sources/UI/SLAppDelegate.m:775 */
+"Add to Library" = "Add to Library";
+
+/* ./Sources/UI/SLAppDelegate.m:789 */
+"Import Library" = "Import Library";
+
+/* ./Sources/UI/SLAppDelegate.m:799 */
+"The library could not be imported" = "The library could not be imported";
+
+/* ./Sources/UI/SLAppDelegate.m:800 */
+"The file is not a library." = "The file is not a library.";
+
+/* ./Sources/UI/SLAppDelegate.m:804 */
+"%lu songs added, %lu already in the library, %lu playlists added." = "%lu songs added, %lu already in the library, %lu playlists added.";
+
+/* ./Sources/UI/SLAppDelegate.m:809 */
+"\n\nThe files of %lu songs cannot be found; they are marked in the list until they are back:" = "\n\nThe files of %lu songs cannot be found; they are marked in the list until they are back:";
+
+/* ./Sources/UI/SLAppDelegate.m:815, ./Sources/UI/SLAppDelegate.m:949 */
+"\n(and %lu more)" = "\n(and %lu more)";
+
+/* ./Sources/UI/SLAppDelegate.m:818 */
+"Library imported" = "Library imported";
+
+/* ./Sources/UI/SLAppDelegate.m:824 */
+"Export Library" = "Export Library";
+
+/* ./Sources/UI/SLAppDelegate.m:832 */
+"The library could not be exported" = "The library could not be exported";
+
+/* ./Sources/UI/SLAppDelegate.m:862 */
+"Convert Selection to %@" = "Convert Selection to %@";
+
+/* ./Sources/UI/SLAppDelegate.m:943 */
+"%lu files could not be read as music:" = "%lu files could not be read as music:";
+
+/* ./Sources/UI/SLAppDelegate.m:951 */
+"Some files were not added" = "Some files were not added";
+
+/* ./Sources/UI/SLUndo.m:223 */
+"Move Playlist" = "Move Playlist";
+
+/* ./Sources/UI/SLMainWindowController.m:410 */
+"As a list" = "As a list";
+
+/* ./Sources/UI/SLMainWindowController.m:410 */
+"As a list by album" = "As a list by album";
+
+/* ./Sources/UI/SLMainWindowController.m:410 */
+"As album covers" = "As album covers";
+
+/* ./Sources/UI/SLMainWindowController.m:410 */
+"In Album Flow" = "In Album Flow";
+
+/* ./Sources/UI/SLMainWindowController.m:431 */
+"New playlist" = "New playlist";
+
+/* ./Sources/UI/SLMainWindowController.m:439 */
+"Show or hide the artwork" = "Show or hide the artwork";
+
+/* ./Sources/UI/SLMainWindowController.m:454 */
+"Show or hide the column browser" = "Show or hide the column browser";
+
+/* ./Sources/UI/SLMainWindowController.m:460 */
+"Show the covers on the full screen" = "Show the covers on the full screen";
+
+/* ./Sources/UI/SLMainWindowController.m:469, ./Sources/UI/SLMainWindowController+Streams.m:479 */
+"Subscribe" = "Subscribe";
+
+/* ./Sources/UI/SLMainWindowController.m:472, ./Sources/UI/SLMainWindowController.m:1648 */
+"Show All Songs" = "Show All Songs";
+
+/* ./Sources/UI/SLMainWindowController.m:793, ./Sources/UI/SLMainWindowController+Streams.m:58, ./Sources/Model/SLCovers.m:157 */
+"Podcast" = "Podcast";
+
+/* ./Sources/UI/SLMainWindowController.m:841 */
+"Adding songs: %lu of %lu" = "Adding songs: %lu of %lu";
+
+/* ./Sources/UI/SLMainWindowController.m:1286 */
+"Export Playlist" = "Export Playlist";
+
+/* ./Sources/UI/SLMainWindowController.m:1289 */
+"Format:" = "Format:";
+
+/* ./Sources/UI/SLMainWindowController.m:1290 */
+"M3U playlist" = "M3U playlist";
+
+/* ./Sources/UI/SLMainWindowController.m:1290 */
+"PLS playlist" = "PLS playlist";
+
+/* ./Sources/UI/SLMainWindowController.m:1290 */
+"Library file (XML)" = "Library file (XML)";
+
+/* ./Sources/UI/SLMainWindowController.m:1316 */
+"The playlist could not be exported" = "The playlist could not be exported";
+
+/* ./Sources/UI/SLMainWindowController.m:1316 */
+"%@ cannot be written." = "%@ cannot be written.";
+
+/* ./Sources/UI/SLMainWindowController.m:1332 */
+"Library" = "Library";
+
+/* ./Sources/UI/SLMainWindowController.m:1360 */
+"Delete the folder \"%@\" and the playlist in it?" = "Delete the folder \"%@\" and the playlist in it?";
+
+/* ./Sources/UI/SLMainWindowController.m:1363 */
+"Delete the folder \"%@\" and the %lu playlists in it?" = "Delete the folder \"%@\" and the %lu playlists in it?";
+
+/* ./Sources/UI/SLMainWindowController.m:1366 */
+"Delete the folder \"%@\"?" = "Delete the folder \"%@\"?";
+
+/* ./Sources/UI/SLMainWindowController.m:1370 */
+"Delete the playlist \"%@\"?" = "Delete the playlist \"%@\"?";
+
+/* ./Sources/UI/SLMainWindowController.m:1372 */
+"The songs stay in the library. Hold down Option while deleting to skip this question." = "The songs stay in the library. Hold down Option while deleting to skip this question.";
+
+/* ./Sources/UI/SLMainWindowController.m:1387 */
+"Delete Folder" = "Delete Folder";
+
+/* ./Sources/UI/SLMainWindowController.m:1503 */
+"Remove from Playlist" = "Remove from Playlist";
+
+/* ./Sources/UI/SLMainWindowController.m:1511 */
+"Remove \"%@\" from the library?" = "Remove \"%@\" from the library?";
+
+/* ./Sources/UI/SLMainWindowController.m:1512 */
+"Remove %lu songs from the library?" = "Remove %lu songs from the library?";
+
+/* ./Sources/UI/SLMainWindowController.m:1521 */
+"They are also removed from every playlist. The files can stay where they are or go to the Trash. Edit > Undo brings everything back." = "They are also removed from every playlist. The files can stay where they are or go to the Trash. Edit > Undo brings everything back.";
+
+/* ./Sources/UI/SLMainWindowController.m:1522 */
+"Keep Files" = "Keep Files";
+
+/* ./Sources/UI/SLMainWindowController.m:1524 */
+"Move to Trash" = "Move to Trash";
+
+/* ./Sources/UI/SLMainWindowController.m:1526 */
+"They are also removed from every playlist. Edit > Undo brings them back." = "They are also removed from every playlist. Edit > Undo brings them back.";
+
+/* ./Sources/UI/SLMainWindowController.m:1543 */
+"Remove Song" = "Remove Song";
+
+/* ./Sources/UI/SLMainWindowController.m:1543 */
+"Remove Songs" = "Remove Songs";
+
+/* ./Sources/UI/SLMainWindowController.m:1545 */
+"Some files could not be moved to the Trash" = "Some files could not be moved to the Trash";
+
+/* ./Sources/UI/SLMainWindowController.m:1546 */
+"%lu of %lu files stay where they were." = "%lu of %lu files stay where they were.";
+
+/* ./Sources/UI/SLMainWindowController.m:1574 */
+"Exit Full Screen" = "Exit Full Screen";
+
+/* ./Sources/UI/SLMainWindowController.m:1585, ./Sources/Model/SLViewState.m:78 */
+"Pause" = "Pause";
+
+/* ./Sources/UI/SLMainWindowController.m:1640 */
+"Hide Column Browser" = "Hide Column Browser";
+
+/* ./Sources/UI/SLMainWindowController.m:1656 */
+"Hide Artwork" = "Hide Artwork";
+
+/* ./Sources/UI/SLLibraryStore.m:140 */
+"The library database could not be read (%@). It was kept as \"%@\"; the library file was opened instead.%@%@" = "The library database could not be read (%@). It was kept as \"%@\"; the library file was opened instead.%@%@";
+
+/* ./Sources/UI/SLLibraryStore.m:174 */
+"The library file could not be read (%@). It was kept as \"%@\"; the previous library was opened instead." = "The library file could not be read (%@). It was kept as \"%@\"; the previous library was opened instead.";
+
+/* ./Sources/UI/SLLibraryStore.m:175 */
+"The library file could not be read (%@). It was kept as \"%@\"; a new library was started." = "The library file could not be read (%@). It was kept as \"%@\"; a new library was started.";
+
+/* ./Sources/UI/SLPreferencesWindow.m:73 */
+"Groupings" = "Groupings";
+
+/* ./Sources/UI/SLPreferencesWindow.m:75 */
+"Shuffle by:" = "Shuffle by:";
+
+/* ./Sources/UI/SLPreferencesWindow.m:76 */
+"Albums and groupings keep their songs together, in order." = "Albums and groupings keep their songs together, in order.";
+
+/* ./Sources/UI/SLPreferencesWindow.m:79 */
+"Show Composer in the column browser" = "Show Composer in the column browser";
+
+/* ./Sources/UI/SLPreferencesWindow.m:82 */
+"Download new podcast episodes automatically" = "Download new podcast episodes automatically";
+
+/* ./Sources/UI/SLPreferencesWindow.m:85 */
+"Podcasts are checked for new episodes every hour." = "Podcasts are checked for new episodes every hour.";
+
+/* ./Sources/UI/SLPreferencesWindow.m:93 */
+"Fade in and out when pausing, stopping and switching" = "Fade in and out when pausing, stopping and switching";
+
+/* ./Sources/UI/SLPreferencesWindow.m:96 */
+"Also when quitting while something plays, and for radio and podcasts." = "Also when quitting while something plays, and for radio and podcasts.";
+
+/* ./Sources/UI/SLPreferencesWindow.m:100 */
+"Crossfade songs:" = "Crossfade songs:";
+
+/* ./Sources/UI/SLPreferencesWindow.m:121 */
+"1 second" = "1 second";
+
+/* ./Sources/UI/SLPreferencesWindow.m:122 */
+"12 seconds" = "12 seconds";
+
+/* ./Sources/UI/SLPreferencesWindow.m:128 */
+"Level loudness" = "Level loudness";
+
+/* ./Sources/UI/SLPreferencesWindow.m:130 */
+"Plays every song at the same loudness. Songs are measured once, in the background." = "Plays every song at the same loudness. Songs are measured once, in the background.";
+
+/* ./Sources/UI/SLPreferencesWindow.m:133 */
+"Equalizer..." = "Equalizer...";
+
+/* ./Sources/UI/SLPreferencesWindow.m:141 */
+"Music folder location:" = "Music folder location:";
+
+/* ./Sources/UI/SLPreferencesWindow.m:153 */
+"Reset" = "Reset";
+
+/* ./Sources/UI/SLPreferencesWindow.m:154 */
+"Change..." = "Change...";
+
+/* ./Sources/UI/SLPreferencesWindow.m:161 */
+"Copy files to the music folder when adding to the library" = "Copy files to the music folder when adding to the library";
+
+/* ./Sources/UI/SLPreferencesWindow.m:165 */
+"Keep the music folder organized" = "Keep the music folder organized";
+
+/* ./Sources/UI/SLPreferencesWindow.m:167 */
+"Files in it are named after their songs and kept in artist and album folders." = "Files in it are named after their songs and kept in artist and album folders.";
+
+/* ./Sources/UI/SLPreferencesWindow.m:170 */
+"Write changes to song information into the files" = "Write changes to song information into the files";
+
+/* ./Sources/UI/SLPreferencesWindow.m:173 */
+"Other programs then see the same names. MP3, AAC, FLAC, Vorbis and Opus files." = "Other programs then see the same names. MP3, AAC, FLAC, Vorbis and Opus files.";
+
+/* ./Sources/UI/SLPreferencesWindow.m:184 */
+"%@ kbps" = "%@ kbps";
+
+/* ./Sources/UI/SLPreferencesWindow.m:187 */
+"Convert songs to:" = "Convert songs to:";
+
+/* ./Sources/UI/SLPreferencesWindow.m:203 */
+"General" = "General";
+
+/* ./Sources/UI/SLPreferencesWindow.m:203 */
+"Playback" = "Playback";
+
+/* ./Sources/UI/SLPreferencesWindow.m:209 */
+"Preferences" = "Preferences";
+
+/* ./Sources/UI/SLPreferencesWindow.m:255 */
+"%ld second" = "%ld second";
+
+/* ./Sources/UI/SLPreferencesWindow.m:255 */
+"%ld seconds" = "%ld seconds";
+
+/* ./Sources/UI/SLPreferencesWindow.m:311 */
+"Music Folder Location" = "Music Folder Location";
+
+/* ./Sources/UI/SLPreferencesWindow.m:312 */
+"Choose" = "Choose";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:50 */
+"Station" = "Station";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:51 */
+"Description" = "Description";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:59 */
+"Author" = "Author";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:60 */
+"Unplayed" = "Unplayed";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:63, ./Sources/UI/SLMainWindowController+Streams.m:68 */
+"Episode" = "Episode";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:64 */
+"Released" = "Released";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:69 */
+"Download Episode" = "Download Episode";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:70 */
+"Delete Download" = "Delete Download";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:71 */
+"Mark as Played" = "Mark as Played";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:388 */
+"Subscribed" = "Subscribed";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:407 */
+"Get" = "Get";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:478 */
+"Subscribe to Podcast" = "Subscribe to Podcast";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:478 */
+"Address of the podcast's feed:" = "Address of the podcast's feed:";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:489 */
+"Subscribing..." = "Subscribing...";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:577 */
+"The episodes could not be loaded: %@" = "The episodes could not be loaded: %@";
+
+/* ./Sources/UI/SLMainWindowController+Streams.m:578 */
+"This podcast has no episodes." = "This podcast has no episodes.";
+
+/* ./Sources/Model/SLCovers.m:168 */
+"Radio Station" = "Radio Station";
+
+/* ./Sources/Model/SLViewState.m:86 */
+"Untitled" = "Untitled";
+
+/* ./Sources/Model/SLViewState.m:98 */
+"Connecting..." = "Connecting...";
+
+/* ./Sources/Model/SLViewState.m:98 */
+"Opening..." = "Opening...";
+
+/* ./Sources/Model/SLViewState.m:100 */
+"Buffering..." = "Buffering...";
+
+/* ./Sources/Model/SLViewState.m:115 */
+"Live" = "Live";
+
+/* ./Sources/Model/SLViewState.m:150 */
+"No items match \"%@\"." = "No items match \"%@\".";
+
+/* ./Sources/Model/SLViewState.m:152 */
+"No songs match the browser's choice." = "No songs match the browser's choice.";
+
+/* ./Sources/Model/SLViewState.m:156 */
+"Your music library is empty.\nDrag music files or folders here, or choose File > Add to Library." = "Your music library is empty.\nDrag music files or folders here, or choose File > Add to Library.";
+
+/* ./Sources/Model/SLViewState.m:159 */
+"No podcasts.\nChoose File > Subscribe to Podcast, or search above." = "No podcasts.\nChoose File > Subscribe to Podcast, or search above.";
+
+/* ./Sources/Model/SLViewState.m:162 */
+"No stations.\nSearch for stations above." = "No stations.\nSearch for stations above.";
+
+/* ./Sources/Model/SLViewState.m:165 */
+"This playlist is empty.\nDrag songs here to add them." = "This playlist is empty.\nDrag songs here to add them.";
+
+/* ./Sources/Model/SLViewState.m:168 */
+"No songs match the rules of this smart playlist." = "No songs match the rules of this smart playlist.";
+
+/* ./Sources/Model/SLViewState.m:171 */
+"The playlists in this folder have no songs.\nDrag playlists onto the folder to put them in it." = "The playlists in this folder have no songs.\nDrag playlists onto the folder to put them in it.";
+
+/* ./Sources/Model/SLViewState.m:174 */
+"Nothing is coming up.\nPlay a song, or choose Play Next or Add to Coming Up for songs to follow it." = "Nothing is coming up.\nPlay a song, or choose Play Next or Add to Coming Up for songs to follow it.";
+
+/* ./Sources/Model/SLViewState.m:182 */
+"Choose an album to see its songs." = "Choose an album to see its songs.";
+
+/* ./Sources/Model/SLViewState.m:190 */
+"Search Stations" = "Search Stations";
+
+/* ./Sources/Model/SLViewState.m:195 */
+"Search Podcasts" = "Search Podcasts";
+
+/* ./Sources/Model/SLViewState.m:198 */
+"Search Artists" = "Search Artists";
+
+/* ./Sources/Model/SLViewState.m:198 */
+"Search Albums" = "Search Albums";
+
+/* ./Sources/Model/SLViewState.m:198 */
+"Search Composers" = "Search Composers";
+
+/* ./Sources/Model/SLViewState.m:199 */
+"Search Songs" = "Search Songs";
+
+/* ./Sources/Model/SLViewState.m:208 */
+"Repeat is off" = "Repeat is off";
+
+/* ./Sources/Model/SLViewState.m:211 */
+"Repeat all" = "Repeat all";
+
+/* ./Sources/Model/SLViewState.m:214 */
+"Repeat the current song" = "Repeat the current song";
+
+/* ./Sources/Model/SLLibraryFormat.m:377 */
+"The file is not a music library." = "The file is not a music library.";
+
+/* ./Sources/Model/SLLibraryFormat.m:504, ./Sources/Import/SLTagWriter.m:158 */
+"The file cannot be read." = "The file cannot be read.";
+
+/* ./Sources/Model/SLLibraryFormat.m:515 */
+"The file is not a property list." = "The file is not a property list.";
+
+/* ./Sources/Model/SLLibraryFormat.m:529 */
+"The library cannot be put into the file format." = "The library cannot be put into the file format.";
+
+/* ./Sources/Model/SLLibraryFormat.m:543 */
+"The library cannot be written to %@." = "The library cannot be written to %@.";
+
+/* ./Sources/Model/SLSongList.m:571 */
+"Various Artists" = "Various Artists";
+
+/* ./Sources/Model/SLLibraryDatabase.m:346 */
+"The library database cannot be written: %s" = "The library database cannot be written: %s";
+
+/* ./Sources/Model/SLLibraryDatabase.m:360 */
+"The library database cannot be used" = "The library database cannot be used";
+
+/* ./Sources/Model/SLLibraryDatabase.m:410 */
+"The library database cannot be opened" = "The library database cannot be opened";
+
+/* ./Sources/Model/SLLibraryDatabase.m:421 */
+"The library database cannot be read" = "The library database cannot be read";
+
+/* ./Sources/Model/SLLibraryDatabase.m:431 */
+"The library database was made by a newer version of SoundLibrary." = "The library database was made by a newer version of SoundLibrary.";
+
+/* ./Sources/Model/SLLibraryDatabase.m:498, ./Sources/Model/SLLibraryDatabase.m:676 */
+"The library database is closed." = "The library database is closed.";
+
+/* ./Sources/Model/SLLibraryDatabase.m:626 */
+"The library database cannot be written" = "The library database cannot be written";
+
+/* ./Sources/Model/SLFormat.m:70 */
+"%.0f KB" = "%.0f KB";
+
+/* ./Sources/Model/SLFormat.m:74 */
+"%.1f MB" = "%.1f MB";
+
+/* ./Sources/Model/SLFormat.m:76 */
+"%.1f GB" = "%.1f GB";
+
+/* ./Sources/Import/SLConverter.m:283 */
+"This system has no encoder for that format." = "This system has no encoder for that format.";
+
+/* ./Sources/Import/SLConverter.m:289 */
+"%@ exists already." = "%@ exists already.";
+
+/* ./Sources/Import/SLConverter.m:299 */
+"The song's file cannot be read." = "The song's file cannot be read.";
+
+/* ./Sources/Import/SLConverter.m:305 */
+"The file holds no sound this system can decode." = "The file holds no sound this system can decode.";
+
+/* ./Sources/Import/SLConverter.m:311 */
+"The sound cannot be decoded." = "The sound cannot be decoded.";
+
+/* ./Sources/Import/SLConverter.m:316, ./Sources/Import/SLConverter.m:351 */
+"The file cannot be made." = "The file cannot be made.";
+
+/* ./Sources/Import/SLConverter.m:346 */
+"The encoder does not take these settings." = "The encoder does not take these settings.";
+
+/* ./Sources/Import/SLConverter.m:367 */
+"The sound cannot be resampled." = "The sound cannot be resampled.";
+
+/* ./Sources/Import/SLConverter.m:375, ./Sources/Import/SLConverter.m:379 */
+"The file cannot be written." = "The file cannot be written.";
+
+/* ./Sources/Import/SLConverter.m:402 */
+"Converting failed partway." = "Converting failed partway.";
+
+/* ./Sources/Import/SLTagWriter.m:162 */
+"Tags in files with chapters are not written." = "Tags in files with chapters are not written.";
+
+/* ./Sources/Import/SLTagWriter.m:168 */
+"The file holds no sound." = "The file holds no sound.";
+
+/* ./Sources/Import/SLTagWriter.m:172, ./Sources/Import/SLTagWriter.m:224 */
+"The file's kind cannot be written." = "The file's kind cannot be written.";
+
+/* ./Sources/Import/SLTagWriter.m:182 */
+"Tags in Ogg files with pictures are not written." = "Tags in Ogg files with pictures are not written.";
+
+/* ./Sources/Import/SLTagWriter.m:189 */
+"The file holds more than one song's sound and pictures." = "The file holds more than one song's sound and pictures.";
+
+/* ./Sources/Import/SLTagWriter.m:194 */
+"The file cannot be copied." = "The file cannot be copied.";
+
+/* ./Sources/Import/SLTagWriter.m:220 */
+"The folder cannot be written to." = "The folder cannot be written to.";
+
+/* ./Sources/Import/SLTagWriter.m:235 */
+"The copy could not be written." = "The copy could not be written.";
+
+/* ./Sources/Import/SLTagWriter.m:243 */
+"The copy could not be finished." = "The copy could not be finished.";
+
+/* ./Sources/Import/SLTagWriter.m:261 */
+"Tags are not written into files of this kind." = "Tags are not written into files of this kind.";
+
+/* ./Sources/Import/SLTagWriter.m:277 */
+"The copy did not hold the same sound, so the file was left alone." = "The copy did not hold the same sound, so the file was left alone.";
+
+/* ./Sources/Import/SLTagWriter.m:287 */
+"The file could not be replaced." = "The file could not be replaced.";
+

@@ -159,7 +159,7 @@ static const float kBottomBarHeight =
                                                       defer:NO];
   self = [super initWithWindow:window];
   if (self) {
-    [window setTitle:@"Software Update"];
+    [window setTitle:NSLocalizedString(@"Software Update", nil)];
     [window setMinSize:NSMakeSize(kWinWidth, 360.0)];
     [window center];
     [window setReleasedWhenClosed:NO];
@@ -189,7 +189,7 @@ static const float kBottomBarHeight =
   NSTextField *headline = [[NSTextField alloc] initWithFrame:
     NSMakeRect(METRICS_TEXT_LEFT, top - METRICS_CONTENT_TOP_MARGIN - 20.0,
                contentRight - METRICS_TEXT_LEFT, 20.0)];
-  [headline setStringValue:@"Updates are available"];
+  [headline setStringValue:NSLocalizedString(@"Updates are available", nil)];
   [headline setFont:METRICS_FONT_SYSTEM_BOLD_13];
   [headline setBezeled:NO];
   [headline setDrawsBackground:NO];
@@ -201,7 +201,7 @@ static const float kBottomBarHeight =
   NSTextField *subtitle = [[NSTextField alloc] initWithFrame:
     NSMakeRect(METRICS_TEXT_LEFT, NSMinY([headline frame]) - METRICS_TITLE_MESSAGE_GAP - 16.0,
                contentRight - METRICS_TEXT_LEFT, 16.0)];
-  [subtitle setStringValue:@"Select the repositories to update."];
+  [subtitle setStringValue:NSLocalizedString(@"Select the repositories to update.", nil)];
   [subtitle setFont:METRICS_FONT_SYSTEM_REGULAR_11];
   [subtitle setTextColor:[NSColor disabledControlTextColor]];
   [subtitle setBezeled:NO];
@@ -236,7 +236,7 @@ static const float kBottomBarHeight =
   _devBranchCheckbox = [[NSButton alloc] initWithFrame:
     NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, checkboxY, 260.0, METRICS_RADIO_BUTTON_LINE_SPACING)];
   [_devBranchCheckbox setButtonType:NSSwitchButton];
-  [_devBranchCheckbox setTitle:@"Use the development versions"];
+  [_devBranchCheckbox setTitle:NSLocalizedString(@"Use the development versions", nil)];
   [_devBranchCheckbox setTarget:self];
   [_devBranchCheckbox setAction:@selector(devBranchToggled:)];
   [_devBranchCheckbox setAutoresizingMask:NSViewMaxXMargin];
@@ -258,7 +258,7 @@ static const float kBottomBarHeight =
   _updateButton = [[NSButton alloc] initWithFrame:
     NSMakeRect(contentRight - METRICS_BUTTON_MIN_WIDTH, METRICS_CONTENT_BOTTOM_MARGIN,
                METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-  [_updateButton setTitle:@"Update"];
+  [_updateButton setTitle:NSLocalizedString(@"Update", nil)];
   [_updateButton setTarget:self];
   [_updateButton setAction:@selector(updateClicked:)];
   [_updateButton setKeyEquivalent:@"\r"];
@@ -269,7 +269,7 @@ static const float kBottomBarHeight =
   _quitButton = [[NSButton alloc] initWithFrame:
     NSMakeRect(NSMinX([_updateButton frame]) - METRICS_BUTTON_HORIZ_INTERSPACE - METRICS_BUTTON_MIN_WIDTH,
                METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-  [_quitButton setTitle:@"Quit"];
+  [_quitButton setTitle:NSLocalizedString(@"Quit", nil)];
   [_quitButton setTarget:self];
   [_quitButton setAction:@selector(quitClicked:)];
   [_quitButton setAutoresizingMask:(NSViewMinXMargin)];
@@ -333,7 +333,7 @@ static const float kBottomBarHeight =
   [_tableView setAllowsMultipleSelection:NO];
 
   NSTableColumn *installColumn = [[NSTableColumn alloc] initWithIdentifier:@"install"];
-  [[installColumn headerCell] setStringValue:@"Install"];
+  [[installColumn headerCell] setStringValue:NSLocalizedString(@"Install", nil)];
   [installColumn setWidth:44.0];
   NSButtonCell *checkboxCell = [[NSButtonCell alloc] init];
   [checkboxCell setButtonType:NSSwitchButton];
@@ -344,17 +344,17 @@ static const float kBottomBarHeight =
   [_tableView addTableColumn:installColumn];
 
   NSTableColumn *nameColumn = [[NSTableColumn alloc] initWithIdentifier:@"name"];
-  [[nameColumn headerCell] setStringValue:@"Repository"];
+  [[nameColumn headerCell] setStringValue:NSLocalizedString(@"Repository", nil)];
   [nameColumn setWidth:150.0];
   [_tableView addTableColumn:nameColumn];
 
   NSTableColumn *branchColumn = [[NSTableColumn alloc] initWithIdentifier:@"branch"];
-  [[branchColumn headerCell] setStringValue:@"Branch"];
+  [[branchColumn headerCell] setStringValue:NSLocalizedString(@"Branch", nil)];
   [branchColumn setWidth:76.0];
   [_tableView addTableColumn:branchColumn];
 
   NSTableColumn *commitsColumn = [[NSTableColumn alloc] initWithIdentifier:@"commits"];
-  [[commitsColumn headerCell] setStringValue:@"Commits"];
+  [[commitsColumn headerCell] setStringValue:NSLocalizedString(@"Commits", nil)];
   [commitsColumn setWidth:60.0];
   [_tableView addTableColumn:commitsColumn];
 
@@ -522,25 +522,25 @@ static const float kBottomBarHeight =
   NSMutableArray *notes = [NSMutableArray array];
   if (systemPackages) {
     [notes addObject:[NSString stringWithFormat:
-      @"The %@ packages are upgraded first; if that fails, no repository is updated.", [systemPackages name]]];
+      NSLocalizedString(@"The %@ packages are upgraded first; if that fails, no repository is updated.", nil), [systemPackages name]]];
   }
   if (anyRestart) {
-    [notes addObject:@"Your computer will need to restart to finish this update."];
+    [notes addObject:NSLocalizedString(@"Your computer will need to restart to finish this update.", nil)];
   }
   if (_useDevBranch) {
-    [notes addObject:@"Some repositories will switch to their development versions."];
+    [notes addObject:NSLocalizedString(@"Some repositories will switch to their development versions.", nil)];
   }
   if (anyDirty) {
-    [notes addObject:@"Local changes in the affected repositories will be temporarily set aside and restored afterward."];
+    [notes addObject:NSLocalizedString(@"Local changes in the affected repositories will be temporarily set aside and restored afterward.", nil)];
   }
 
   NSAlert *alert = [[NSAlert alloc] init];
-  [alert setMessageText:[NSString stringWithFormat:@"Update %lu %@?",
-    (unsigned long)[selected count], [selected count] == 1 ? @"Repository" : @"Repositories"]];
+  [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"Update %lu %@?", nil),
+    (unsigned long)[selected count], [selected count] == 1 ? NSLocalizedString(@"Repository", nil) : NSLocalizedString(@"Repositories", nil)]];
   [alert setInformativeText:[notes count] > 0 ? [notes componentsJoinedByString:@"\n"]
-                                              : @"This will download and install the selected updates."];
-  [alert addButtonWithTitle:@"Update"];
-  [alert addButtonWithTitle:@"Cancel"];
+                                              : NSLocalizedString(@"This will download and install the selected updates.", nil)];
+  [alert addButtonWithTitle:NSLocalizedString(@"Update", nil)];
+  [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
 
   NSInteger response = [alert runModal];
   if (response == NSAlertFirstButtonReturn) {
@@ -563,17 +563,17 @@ static const float kBottomBarHeight =
   }
 
   if (selectedCount == 0) {
-    [_updateButton setTitle:@"Update"];
+    [_updateButton setTitle:NSLocalizedString(@"Update", nil)];
     [_updateButton setEnabled:NO];
   } else {
-    [_updateButton setTitle:[NSString stringWithFormat:@"Update %lu %@",
-      (unsigned long)selectedCount, selectedCount == 1 ? @"Repository" : @"Repositories"]];
+    [_updateButton setTitle:[NSString stringWithFormat:NSLocalizedString(@"Update %lu %@", nil),
+      (unsigned long)selectedCount, selectedCount == 1 ? NSLocalizedString(@"Repository", nil) : NSLocalizedString(@"Repositories", nil)]];
     [_updateButton setEnabled:YES];
   }
   [self repositionBottomButtons];
 
   [_summaryField setStringValue:[NSString stringWithFormat:
-    @"%lu of %lu repositories selected · %lu up to date",
+    NSLocalizedString(@"%lu of %lu repositories selected · %lu up to date", nil),
     (unsigned long)selectedCount, (unsigned long)[_repositories count],
     (unsigned long)_upToDateCount]];
 }
@@ -664,7 +664,7 @@ static const float kBottomBarHeight =
     [self setDetailsWarningVisible:YES];
   } else if ([repo dirty]) {
     [_detailsWarningField setStringValue:[NSString stringWithFormat:
-      @"%lu modified file%@ will be set aside and restored after updating.",
+      NSLocalizedString(@"%lu modified file%@ will be set aside and restored after updating.", nil),
       (unsigned long)[repo modifiedFileCount], [repo modifiedFileCount] == 1 ? @"" : @"s"]];
     [_detailsWarningField setTextColor:[NSColor colorWithCalibratedRed:0.6 green:0.4 blue:0.0 alpha:1.0]];
     [self setDetailsWarningVisible:YES];

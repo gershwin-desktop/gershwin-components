@@ -39,13 +39,13 @@ static const double kAspects[] = {0, -1, 1, 4.0 / 3.0, 3.0 / 2.0, 16.0 / 9.0};
     self.editBar = bar;
     [pane addSubview:bar];
 
-    self.previousButton = PLMakeBarButton(@"previous", self, @selector(showPreviousPhoto:), @"Previous photo");
-    self.nextButton = PLMakeBarButton(@"next", self, @selector(showNextPhoto:), @"Next photo");
+    self.previousButton = PLMakeBarButton(@"previous", self, @selector(showPreviousPhoto:), NSLocalizedString(@"Previous photo", nil));
+    self.nextButton = PLMakeBarButton(@"next", self, @selector(showNextPhoto:), NSLocalizedString(@"Next photo", nil));
     self.viewerTitleLabel = PLMakeLabel(@"", METRICS_FONT_SYSTEM_REGULAR_11);
     [self.viewerTitleLabel setFrameSize:NSMakeSize(70, METRICS_SMALL_ROW_HEIGHT)];
-    self.rotateLeftButton = PLMakeBarButton(@"rotateLeft", self, @selector(rotateLeft:), @"Rotate left");
-    self.rotateRightButton = PLMakeBarButton(@"rotateRight", self, @selector(rotateRight:), @"Rotate right");
-    self.cropButton = PLMakeBarButton(@"crop", self, @selector(cropPhoto:), @"Crop");
+    self.rotateLeftButton = PLMakeBarButton(@"rotateLeft", self, @selector(rotateLeft:), NSLocalizedString(@"Rotate left", nil));
+    self.rotateRightButton = PLMakeBarButton(@"rotateRight", self, @selector(rotateRight:), NSLocalizedString(@"Rotate right", nil));
+    self.cropButton = PLMakeBarButton(@"crop", self, @selector(cropPhoto:), NSLocalizedString(@"Crop", nil));
     self.straightenIcon = [[NSImageView alloc] initWithFrame:NSMakeRect(0, 0, METRICS_BEVEL_ICON_SIDE,
                                                                         METRICS_BEVEL_ICON_SIDE)];
     [self.straightenIcon setImage:[PLGlyphs imageNamed:@"straighten" size:METRICS_BEVEL_ICON_SIDE color:nil]];
@@ -57,16 +57,16 @@ static const double kAspects[] = {0, -1, 1, 4.0 / 3.0, 3.0 / 2.0, 16.0 / 9.0};
     [self.straightenSlider setContinuous:YES];
     [self.straightenSlider setTarget:self];
     [self.straightenSlider setAction:@selector(straightenChanged:)];
-    [self.straightenSlider setToolTip:@"Straighten"];
-    self.adjustButton = PLMakeBarButton(@"adjust", self, @selector(toggleAdjust:), @"Adjust the colors");
-    self.revertButton = PLMakePushButton(@"Revert to Original", self, @selector(revertToOriginal:));
-    self.doneButton = PLMakePushButton(@"Done", self, @selector(closeViewerClicked:));
+    [self.straightenSlider setToolTip:NSLocalizedString(@"Straighten", nil)];
+    self.adjustButton = PLMakeBarButton(@"adjust", self, @selector(toggleAdjust:), NSLocalizedString(@"Adjust the colors", nil));
+    self.revertButton = PLMakePushButton(NSLocalizedString(@"Revert to Original", nil), self, @selector(revertToOriginal:));
+    self.doneButton = PLMakePushButton(NSLocalizedString(@"Done", nil), self, @selector(closeViewerClicked:));
 
-    NSMutableArray *aspectTitles = [NSMutableArray arrayWithObjects:@"Any Shape", @"Original", @"Square",
+    NSMutableArray *aspectTitles = [NSMutableArray arrayWithObjects:NSLocalizedString(@"Any Shape", nil), NSLocalizedString(@"Original", nil), NSLocalizedString(@"Square", nil),
                                     @"4 x 3", @"3 x 2", @"16 x 9", nil];
     self.cropAspectPopUp = PLMakePopUp(aspectTitles, 120, self, @selector(cropAspectChanged:));
-    self.cropCancelButton = PLMakePushButton(@"Cancel", self, @selector(cancelCrop:));
-    self.cropApplyButton = PLMakePushButton(@"Apply", self, @selector(applyCrop:));
+    self.cropCancelButton = PLMakePushButton(NSLocalizedString(@"Cancel", nil), self, @selector(cancelCrop:));
+    self.cropApplyButton = PLMakePushButton(NSLocalizedString(@"Apply", nil), self, @selector(applyCrop:));
     for (NSView *v in @[self.previousButton, self.nextButton, self.viewerTitleLabel, self.rotateLeftButton,
                         self.rotateRightButton, self.cropButton, self.straightenIcon, self.straightenSlider,
                         self.adjustButton, self.revertButton, self.doneButton, self.cropAspectPopUp,
@@ -263,7 +263,7 @@ static CGFloat widthOf(NSArray *views)
         // The thumbnail stands in until the large picture is made
         self.viewer.image = [self.thumbnails thumbnailForPhoto:p];
     }
-    self.viewer.message = self.viewer.image ? nil : @"Loading...";
+    self.viewer.message = self.viewer.image ? nil : NSLocalizedString(@"Loading...", nil);
     int64_t photoID = p.photoID;
     __weak PLMainWindowController *weakSelf = self;
     [self.thumbnails renderPhoto:p edits:edits maxSide:quick ? kQuickSide : [self viewerSide]
@@ -276,7 +276,7 @@ static CGFloat widthOf(NSArray *views)
             me.viewer.image = image;
             me.viewer.message = nil;
         } else if (me.viewer.image == nil) {
-            me.viewer.message = @"The photo's file cannot be read.";
+            me.viewer.message = NSLocalizedString(@"The photo's file cannot be read.", nil);
         }
     }];
     [self updateEditBar];

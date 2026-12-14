@@ -568,7 +568,7 @@ NSArray *SLAlbumsOfTracks(NSArray *tracks)
         NSString *title = t.album ?: @"";
         // Songs without an album make one per artist, not one big heap
         NSString *artist = t.compilation && [t.albumArtist length] == 0
-            ? @"Various Artists" : ([t displayAlbumArtist] ?: @"");
+            ? NSLocalizedString(@"Various Artists", nil) : ([t displayAlbumArtist] ?: @"");
         NSString *key = [NSString stringWithFormat:@"%@\n%@", [artist lowercaseString],
                                                    [title lowercaseString]];
         SLAlbum *album = byKey[key];

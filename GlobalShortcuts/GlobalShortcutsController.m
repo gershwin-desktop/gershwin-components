@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "GlobalShortcutsController.h"
 #import "GSKeyComboFormatting.h"
 #import "GSShortcutActions.h"
@@ -188,7 +189,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     [shortcutsTable setTarget:self];
 
     NSTableColumn *keyColumn = [[NSTableColumn alloc] initWithIdentifier:@"keyCombo"];
-    [keyColumn setTitle:@"Key Combination"];
+    [keyColumn setTitle:PPLocalizedString(@"Key Combination")];
     [keyColumn setWidth:180];
     [keyColumn setMinWidth:100];
     [keyColumn setResizingMask:NSTableColumnAutoresizingMask];
@@ -197,7 +198,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     [keyColumn release];
 
     NSTableColumn *commandColumn = [[NSTableColumn alloc] initWithIdentifier:@"command"];
-    [commandColumn setTitle:@"Action"];
+    [commandColumn setTitle:PPLocalizedString(@"Action")];
     [commandColumn setWidth:contentW - 180 - 20];
     [commandColumn setMinWidth:100];
     [commandColumn setResizingMask:NSTableColumnAutoresizingMask];
@@ -335,7 +336,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     }
 
     if (!merged || [merged count] == 0) {
-        [statusLabel setStringValue:@"No shortcuts yet. Click + to add one."];
+        [statusLabel setStringValue:PPLocalizedString(@"No shortcuts yet. Click + to add one.")];
         return NO;
     }
 
@@ -356,7 +357,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     
     /* The count is visible in the list itself; what the user cannot see is
        that there is nothing to save or apply. */
-    [statusLabel setStringValue:@"Changes take effect immediately."];
+    [statusLabel setStringValue:PPLocalizedString(@"Changes take effect immediately.")];
     
     return YES;
 }
@@ -761,7 +762,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
                                                backing:NSBackingStoreBuffered
                                                  defer:NO];
     [(ShortcutEditWindow *)editWindow setEditController:self];
-    [editWindow setTitle:editing ? @"Edit Shortcut" : @"Add Shortcut"];
+    [editWindow setTitle:editing ? PPLocalizedString(@"Edit Shortcut") : PPLocalizedString(@"Add Shortcut")];
 
     NSView *contentView = [editWindow contentView];
     CGFloat y = winH - METRICS_CONTENT_TOP_MARGIN - rowH;
@@ -774,7 +775,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     [keyLabel setBezeled:NO];
     [keyLabel setDrawsBackground:NO];
     [keyLabel setAlignment:NSRightTextAlignment];
-    [keyLabel setStringValue:@"Key Combination:"];
+    [keyLabel setStringValue:PPLocalizedString(@"Key Combination:")];
     [contentView addSubview:keyLabel];
     [keyLabel release];
 
@@ -786,7 +787,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
 
     setButton = [[NSButton alloc] initWithFrame:
         NSMakeRect(sideMargin + labelW + gap + fieldW + gap, y + 1, setButtonW, buttonH)];
-    [setButton setTitle:@"Set"];
+    [setButton setTitle:PPLocalizedString(@"Set")];
     [setButton setButtonType:NSMomentaryPushInButton];
     [setButton setBezelStyle:NSRoundedBezelStyle];
     [setButton setTarget:self];
@@ -803,7 +804,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     [commandLabel setBezeled:NO];
     [commandLabel setDrawsBackground:NO];
     [commandLabel setAlignment:NSRightTextAlignment];
-    [commandLabel setStringValue:@"Command:"];
+    [commandLabel setStringValue:PPLocalizedString(@"Command:")];
     [contentView addSubview:commandLabel];
     [commandLabel release];
 
@@ -826,7 +827,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
 
     cancelButton = [[NSButton alloc] initWithFrame:
         NSMakeRect(winW - sideMargin - buttonW - METRICS_SPACE_12 - buttonW, by, buttonW, buttonH)];
-    [cancelButton setTitle:@"Cancel"];
+    [cancelButton setTitle:PPLocalizedString(@"Cancel")];
     [cancelButton setButtonType:NSMomentaryPushInButton];
     [cancelButton setBezelStyle:NSRoundedBezelStyle];
     [cancelButton setTarget:self];
@@ -848,7 +849,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
 - (void)startCapturingKeyCombo
 {
     isCapturingKeyCombo = YES;
-    [setButton setTitle:@"Press keys..."];
+    [setButton setTitle:PPLocalizedString(@"Press keys...")];
     [setButton setEnabled:NO];
     [keyComboField setStringValue:@""];
     [capturedModifiers removeAllObjects];
@@ -873,7 +874,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
 - (void)stopCapturingKeyCombo
 {
     isCapturingKeyCombo = NO;
-    [setButton setTitle:@"Set"];
+    [setButton setTitle:PPLocalizedString(@"Set")];
     [setButton setEnabled:YES];
     
     // Re-enable all global shortcuts
@@ -1057,21 +1058,21 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
         [NSCharacterSet whitespaceCharacterSet]];
     
     if ([keyCombo length] == 0) {
-        NSAlert *alert = [NSAlert alertWithMessageText:@"Invalid Input"
+        NSAlert *alert = [NSAlert alertWithMessageText:PPLocalizedString(@"Invalid Input")
                                          defaultButton:@"OK"
                                        alternateButton:nil
                                            otherButton:nil
-                             informativeTextWithFormat:@"Please enter a key combination."];
+                             informativeTextWithFormat:PPLocalizedString(@"Please enter a key combination.")];
         [alert runModal];
         return;
     }
     
     if (![parentController isValidKeyCombo:keyCombo]) {
-        NSAlert *alert = [NSAlert alertWithMessageText:@"Invalid Key Combination"
+        NSAlert *alert = [NSAlert alertWithMessageText:PPLocalizedString(@"Invalid Key Combination")
                                          defaultButton:@"OK"
                                        alternateButton:nil
                                            otherButton:nil
-                             informativeTextWithFormat:@"Key combination format is invalid. Use format: modifier+modifier+key (e.g., ctrl+shift+t).\n\nSupported modifiers: ctrl, shift, alt, cmd, mod1-mod5\nSupported keys: a-z, 0-9, f1-f24, special keys, multimedia keys"];
+                             informativeTextWithFormat:PPLocalizedString(@"Key combination format is invalid. Use format: modifier+modifier+key (e.g., ctrl+shift+t).\n\nSupported modifiers: ctrl, shift, alt, cmd, mod1-mod5\nSupported keys: a-z, 0-9, f1-f24, special keys, multimedia keys")];
         [alert runModal];
         return;
     }
@@ -1081,11 +1082,11 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
         for (NSDictionary *existingShortcut in parentController->shortcuts) {
             if ([[existingShortcut objectForKey:@"keyCombo"] isEqualToString:keyCombo]) {
                 NSString *existingCommand = [existingShortcut objectForKey:@"command"];
-                NSAlert *alert = [NSAlert alertWithMessageText:@"Shortcut Already Exists"
-                                                 defaultButton:@"Replace"
-                                               alternateButton:@"Cancel"
+                NSAlert *alert = [NSAlert alertWithMessageText:PPLocalizedString(@"Shortcut Already Exists")
+                                                 defaultButton:PPLocalizedString(@"Replace")
+                                               alternateButton:PPLocalizedString(@"Cancel")
                                                    otherButton:nil
-                                     informativeTextWithFormat:@"The shortcut '%@' is already assigned to command:\n\n%@\n\nDo you want to replace it?", keyCombo, existingCommand];
+                                     informativeTextWithFormat:PPLocalizedString(@"The shortcut '%@' is already assigned to command:\n\n%@\n\nDo you want to replace it?"), keyCombo, existingCommand];
                 
                 NSInteger result = [alert runModal];
                 if (result != NSAlertDefaultReturn) {
@@ -1100,11 +1101,11 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     }
     
     if ([command length] == 0) {
-        NSAlert *alert = [NSAlert alertWithMessageText:@"Invalid Input"
+        NSAlert *alert = [NSAlert alertWithMessageText:PPLocalizedString(@"Invalid Input")
                                          defaultButton:@"OK"
                                        alternateButton:nil
                                            otherButton:nil
-                             informativeTextWithFormat:@"Please enter a command."];
+                             informativeTextWithFormat:PPLocalizedString(@"Please enter a command.")];
         [alert runModal];
         return;
     }

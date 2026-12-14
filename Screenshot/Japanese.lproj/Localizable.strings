@@ -1,0 +1,249 @@
+/* ./RecordingFrame.m:224 */
+"Screen Recording" = "\U753B\U9762\U53CE\U9332";
+
+/* ./RecordingFrame.m:245, ./RecordingFrame.m:527 */
+"Record" = "\U53CE\U9332";
+
+/* ./RecordingFrame.m:252, ./ScreenshotActionPanel.m:56 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./RecordingFrame.m:528 */
+"Stop" = "\U505C\U6B62";
+
+/* ./RecordingFrame.m:534 */
+"Saving..." = "\U4FDD\U5B58\U4E2D\U2026";
+
+/* ./RecordingFrame.m:548 */
+"Recording in %d..." = "%d\U79D2\U5F8C\U306B\U53CE\U9332\U3092\U958B\U59CB\U2026";
+
+/* ./ScreenshotCapture.m:141 */
+"The X11 display could not be opened." = "X11\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U3092\U958B\U3051\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./ScreenshotCapture.m:143 */
+"The screen contents could not be read." = "\U753B\U9762\U306E\U5185\U5BB9\U3092\U8AAD\U307F\U53D6\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./ScreenshotController.m:154 */
+"About Screenshot" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U306B\U3064\U3044\U3066";
+
+/* ./ScreenshotController.m:159 */
+"Preferences..." = "\U74B0\U5883\U8A2D\U5B9A\U2026";
+
+/* ./ScreenshotController.m:163 */
+"Hide Screenshot" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U96A0\U3059";
+
+/* ./ScreenshotController.m:165 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./ScreenshotController.m:167 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./ScreenshotController.m:170 */
+"Quit Screenshot" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U7D42\U4E86";
+
+/* ./ScreenshotController.m:173 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./ScreenshotController.m:174 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./ScreenshotController.m:175 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./ScreenshotController.m:176 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./ScreenshotController.m:177 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./ScreenshotController.m:179, ./ScreenshotController.m:248 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./ScreenshotController.m:180 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./ScreenshotController.m:182 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./ScreenshotController.m:184 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./ScreenshotController.m:229 */
+"Screenshot" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8";
+
+/* ./ScreenshotController.m:237 */
+"Capture:" = "\U53D6\U308A\U8FBC\U307F:";
+
+/* ./ScreenshotController.m:238 */
+"Delay:" = "\U9045\U5EF6:";
+
+/* ./ScreenshotController.m:250 */
+"Area" = "\U9078\U629E\U7BC4\U56F2";
+
+/* ./ScreenshotController.m:252 */
+"Full Screen" = "\U753B\U9762\U5168\U4F53";
+
+/* No delay before the screenshot \U2014 ./ScreenshotController.m:262 */
+"None" = "\U306A\U3057";
+
+/* ./ScreenshotController.m:263 */
+"%d seconds" = "%d\U79D2";
+
+/* ./ScreenshotController.m:271 */
+"Take Screenshot" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U64AE\U308B";
+
+/* ./ScreenshotController.m:277 */
+"Record Area..." = "\U7BC4\U56F2\U3092\U53CE\U9332\U2026";
+
+/* ./ScreenshotController.m:322 */
+"Screenshot Preferences" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U74B0\U5883\U8A2D\U5B9A";
+
+/* ./ScreenshotController.m:328 */
+"These options apply to Window screenshots." = "\U3053\U308C\U3089\U306E\U30AA\U30D7\U30B7\U30E7\U30F3\U306F\U30A6\U30A4\U30F3\U30C9\U30A6\U306E\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U306B\U9069\U7528\U3055\U308C\U307E\U3059\U3002";
+
+/* ./ScreenshotController.m:334 */
+"Include window title" = "\U30A6\U30A4\U30F3\U30C9\U30A6\U306E\U30BF\U30A4\U30C8\U30EB\U3092\U542B\U3081\U308B";
+
+/* ./ScreenshotController.m:341 */
+"Include shadow" = "\U5F71\U3092\U542B\U3081\U308B";
+
+/* ./ScreenshotController.m:368 */
+"These options apply to screen recordings." = "\U3053\U308C\U3089\U306E\U30AA\U30D7\U30B7\U30E7\U30F3\U306F\U753B\U9762\U53CE\U9332\U306B\U9069\U7528\U3055\U308C\U307E\U3059\U3002";
+
+/* ./ScreenshotController.m:373 */
+"Frames per second:" = "\U30D5\U30EC\U30FC\U30E0\U30EC\U30FC\U30C8\UFF08fps\UFF09:";
+
+/* ./ScreenshotController.m:375 */
+"Size:" = "\U30B5\U30A4\U30BA:";
+
+/* ./ScreenshotController.m:403 */
+"Full Size" = "\U5B9F\U969B\U306E\U30B5\U30A4\U30BA";
+
+/* ./ScreenshotController.m:404 */
+"Half Size" = "1/2\U306E\U30B5\U30A4\U30BA";
+
+/* ./ScreenshotController.m:404 */
+"One Third" = "1/3\U306E\U30B5\U30A4\U30BA";
+
+/* ./ScreenshotController.m:410 */
+"Show the pointer" = "\U30DD\U30A4\U30F3\U30BF\U3092\U8868\U793A";
+
+/* ./ScreenshotController.m:417 */
+"Record sound (WebM and MP4)" = "\U30B5\U30A6\U30F3\U30C9\U3092\U53CE\U9332\UFF08WebM\U3068MP4\UFF09";
+
+/* ./ScreenshotController.m:552 */
+"Screenshot in %d seconds..." = "%d\U79D2\U5F8C\U306B\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U64AE\U308A\U307E\U3059...";
+
+/* ./ScreenshotController.m:588 */
+"Taking screenshot..." = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U64AE\U3063\U3066\U3044\U307E\U3059\U2026";
+
+/* ./ScreenshotController.m:617 */
+"Screenshot canceled" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U306F\U30AD\U30E3\U30F3\U30BB\U30EB\U3055\U308C\U307E\U3057\U305F";
+
+/* ./ScreenshotController.m:621 */
+"Failed to capture screenshot" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U64AE\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./ScreenshotController.m:622 */
+"Screenshot Failed" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U64AE\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./ScreenshotController.m:632 */
+"Screenshot captured (%d x %d)" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U64AE\U308A\U307E\U3057\U305F\UFF08%d \U00D7 %d\UFF09";
+
+/* ./ScreenshotController.m:676 */
+"Save canceled" = "\U4FDD\U5B58\U306F\U30AD\U30E3\U30F3\U30BB\U30EB\U3055\U308C\U307E\U3057\U305F";
+
+/* ./ScreenshotController.m:684, ./ScreenshotController.m:689, ./ScreenshotController.m:1017 */
+"Save Failed" = "\U4FDD\U5B58\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./ScreenshotController.m:685 */
+"The screenshot could not be converted to PNG." = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092PNG\U306B\U5909\U63DB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./ScreenshotController.m:693, ./ScreenshotController.m:1021 */
+"Saved to %@" = "%@\U306B\U4FDD\U5B58\U3057\U307E\U3057\U305F";
+
+/* ./ScreenshotController.m:703, ./ScreenshotController.m:814 */
+"Copy Failed" = "\U30B3\U30D4\U30FC\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./ScreenshotController.m:704 */
+"The screenshot could not be put on the clipboard." = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U30AF\U30EA\U30C3\U30D7\U30DC\U30FC\U30C9\U306B\U5165\U308C\U3089\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./ScreenshotController.m:707 */
+"Screenshot copied to clipboard" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U30AF\U30EA\U30C3\U30D7\U30DC\U30FC\U30C9\U306B\U30B3\U30D4\U30FC\U3057\U307E\U3057\U305F";
+
+/* ./ScreenshotController.m:725 */
+"Text recognition needs tesseract" = "\U6587\U5B57\U8A8D\U8B58\U306B\U306Ftesseract\U304C\U5FC5\U8981\U3067\U3059";
+
+/* ./ScreenshotController.m:726 */
+"Tesseract Not Found" = "tesseract\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./ScreenshotController.m:727 */
+"Install tesseract with your package manager:\n\nDebian/Ubuntu: sudo apt install tesseract-ocr\nArch: sudo pacman -S tesseract\nFreeBSD: sudo pkg install tesseract\nOpenBSD: doas pkg_add tesseract" = "\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067tesseract\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044:\n\nDebian/Ubuntu: sudo apt install tesseract-ocr\nArch: sudo pacman -S tesseract\nFreeBSD: sudo pkg install tesseract\nOpenBSD: doas pkg_add tesseract";
+
+/* ./ScreenshotController.m:740, ./ScreenshotController.m:756, ./ScreenshotController.m:795 */
+"Text Recognition Failed" = "\U6587\U5B57\U8A8D\U8B58\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* ./ScreenshotController.m:741 */
+"The screenshot could not be written to a temporary file." = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U4E00\U6642\U30D5\U30A1\U30A4\U30EB\U306B\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./ScreenshotController.m:764 */
+"Recognizing text..." = "\U6587\U5B57\U3092\U8A8D\U8B58\U3057\U3066\U3044\U307E\U3059\U2026";
+
+/* ./ScreenshotController.m:794 */
+"Text recognition failed" = "\U6587\U5B57\U8A8D\U8B58\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* ./ScreenshotController.m:797 */
+"tesseract exited with status %d." = "tesseract\U306F\U72B6\U6CC1%d\U3067\U7D42\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./ScreenshotController.m:807 */
+"No text found in the screenshot" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U306B\U6587\U5B57\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./ScreenshotController.m:815 */
+"The text could not be put on the clipboard." = "\U30C6\U30AD\U30B9\U30C8\U3092\U30AF\U30EA\U30C3\U30D7\U30DC\U30FC\U30C9\U306B\U5165\U308C\U3089\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./ScreenshotController.m:819 */
+"Recognized text copied to clipboard (%lu characters)" = "\U8A8D\U8B58\U3057\U305F\U30C6\U30AD\U30B9\U30C8\U3092\U30AF\U30EA\U30C3\U30D7\U30DC\U30FC\U30C9\U306B\U30B3\U30D4\U30FC\U3057\U307E\U3057\U305F\UFF08%lu\U6587\U5B57\UFF09";
+
+/* ./ScreenshotController.m:849 */
+"Screen recording" = "\U753B\U9762\U53CE\U9332";
+
+/* ./ScreenshotController.m:852 */
+"Screen recording needs ffmpeg." = "\U753B\U9762\U53CE\U9332\U306B\U306Fffmpeg\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./ScreenshotController.m:853 */
+"Install the ffmpeg package with your package manager, then try again." = "\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067ffmpeg\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304B\U3089\U3001\U3082\U3046\U4E00\U5EA6\U8A66\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./ScreenshotController.m:937, ./ScreenshotController.m:987 */
+"Recording Failed" = "\U53CE\U9332\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./ScreenshotController.m:966 */
+"Recording canceled" = "\U53CE\U9332\U306F\U30AD\U30E3\U30F3\U30BB\U30EB\U3055\U308C\U307E\U3057\U305F";
+
+/* ./ScreenshotController.m:1005 */
+"Recording discarded" = "\U53CE\U9332\U3092\U7834\U68C4\U3057\U307E\U3057\U305F";
+
+/* ./ScreenshotActionPanel.m:55 */
+"Save..." = "\U4FDD\U5B58\U2026";
+
+/* ./ScreenshotActionPanel.m:57 */
+"Copy to Clipboard" = "\U30AF\U30EA\U30C3\U30D7\U30DC\U30FC\U30C9\U306B\U30B3\U30D4\U30FC";
+
+/* ./ScreenshotActionPanel.m:58 */
+"Copy Text" = "\U30C6\U30AD\U30B9\U30C8\U3092\U30B3\U30D4\U30FC";
+
+/* ./ScreenshotActionPanel.m:99 */
+"Screenshot Captured" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U64AE\U308A\U307E\U3057\U305F";
+
+/* ./ScreenshotActionPanel.m:105 */
+"What would you like to do with the screenshot?" = "\U30B9\U30AF\U30EA\U30FC\U30F3\U30B7\U30E7\U30C3\U30C8\U3092\U3069\U3046\U3057\U307E\U3059\U304B\UFF1F";
+
+/* ./ScreenRecorder.m:109 */
+"Screen recording needs ffmpeg, which is not installed." = "\U753B\U9762\U53CE\U9332\U306B\U306Fffmpeg\U304C\U5FC5\U8981\U3067\U3059\U304C\U3001\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./ScreenRecorder.m:116 */
+"There is no X display to record." = "\U53CE\U9332\U3059\U308BX\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./ScreenRecorder.m:128 */
+"A temporary folder for the recording could not be made." = "\U53CE\U9332\U7528\U306E\U4E00\U6642\U30D5\U30A9\U30EB\U30C0\U3092\U4F5C\U6210\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./ScreenRecorder.m:202 */
+"ffmpeg stopped without saying why." = "ffmpeg\U304C\U7406\U7531\U4E0D\U660E\U3067\U505C\U6B62\U3057\U307E\U3057\U305F\U3002";
+

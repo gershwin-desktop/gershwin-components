@@ -40,7 +40,7 @@ make_security(NSView *v, NSRect r)
 	NSPopUpButton *p = [[[NSPopUpButton alloc] initWithFrame: r pullsDown: NO] autorelease];
 	[p addItemWithTitle: @"TLS"];
 	[p addItemWithTitle: @"STARTTLS"];
-	[p addItemWithTitle: @"None"];
+	[p addItemWithTitle: NSLocalizedString(@"None", nil)];
 	[v addSubview: p];
 	return p;
 }
@@ -105,32 +105,32 @@ centered(CGFloat w, CGFloat h)
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask backing: NSBackingStoreBuffered defer: NO];
 	[panel setHidesOnDeactivate: NO];
 	[panel setDelegate: (id)self];
-	[panel setTitle: @"Mail Account"];
+	[panel setTitle: NSLocalizedString(@"Mail Account", nil)];
 	NSView *v = [panel contentView];
 	CGFloat y = H - METRICS_CONTENT_TOP_MARGIN - 18;
 
-	make_label(v, @"Sign in to your mail account. iCloud and Yahoo need an app password.",
+	make_label(v, NSLocalizedString(@"Sign in to your mail account. iCloud and Yahoo need an app password.", nil),
 	    NSMakeRect(lx, y, W - 2 * lx, 18), NO);
 	[[[v subviews] lastObject] setAlignment: NSLeftTextAlignment];
 	y -= METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-	make_label(v, @"Full Name:", NSMakeRect(lx, y + 2, lw, 18), NO);
+	make_label(v, NSLocalizedString(@"Full Name:", nil), NSMakeRect(lx, y + 2, lw, 18), NO);
 	nameField = [make_field(v, NSMakeRect(fx, y, fw, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
 	y -= row;
-	make_label(v, @"Email Address:", NSMakeRect(lx, y + 2, lw, 18), NO);
+	make_label(v, NSLocalizedString(@"Email Address:", nil), NSMakeRect(lx, y + 2, lw, 18), NO);
 	emailField = [make_field(v, NSMakeRect(fx, y, fw, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
 	[emailField setDelegate: (id)self];
 	y -= row;
-	make_label(v, @"Sign in with:", NSMakeRect(lx, y + 2, lw, 18), NO);
+	make_label(v, NSLocalizedString(@"Sign in with:", nil), NSMakeRect(lx, y + 2, lw, 18), NO);
 	authPopup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(fx, y + popY, hostW, popH) pullsDown: NO];
-	[authPopup addItemWithTitle: @"Password"];
-	[authPopup addItemWithTitle: @"Google (OAuth)"];
-	[authPopup addItemWithTitle: @"Microsoft (OAuth)"];
+	[authPopup addItemWithTitle: NSLocalizedString(@"Password", nil)];
+	[authPopup addItemWithTitle: NSLocalizedString(@"Google (OAuth)", nil)];
+	[authPopup addItemWithTitle: NSLocalizedString(@"Microsoft (OAuth)", nil)];
 	[authPopup setTarget: self];
 	[authPopup setAction: @selector(authChanged:)];
 	[authPopup setRefusesFirstResponder: YES];
 	[v addSubview: authPopup];
 	y -= row;
-	make_label(v, @"Password:", NSMakeRect(lx, y + 2, lw, 18), NO);
+	make_label(v, NSLocalizedString(@"Password:", nil), NSMakeRect(lx, y + 2, lw, 18), NO);
 	passField = [[NSSecureTextField alloc] initWithFrame: NSMakeRect(fx, y, fw, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
 	[passField setFont: METRICS_FONT_SYSTEM_REGULAR_13];
 	[v addSubview: passField];
@@ -139,28 +139,28 @@ centered(CGFloat w, CGFloat h)
 	CGFloat portX = fx + fw - portW, secW = fw - hostW - METRICS_SPACE_8;
 	NSTextField **hosts[2] = { &imapHost, &smtpHost }, **ports[2] = { &imapPort, &smtpPort }, **users[2] = { &imapUser, &smtpUser };
 	NSPopUpButton **secs[2] = { &imapSec, &smtpSec };
-	NSString *heads[2] = { @"Incoming Mail (IMAP)", @"Outgoing Mail (SMTP)" };
+	NSString *heads[2] = { NSLocalizedString(@"Incoming Mail (IMAP)", nil), NSLocalizedString(@"Outgoing Mail (SMTP)", nil) };
 	int k;
 	for (k = 0; k < 2; k++) {
 		y -= METRICS_SPACE_20 + 18;
 		make_label(v, heads[k], NSMakeRect(lx, y, W - 2 * lx, 18), YES);
 		y -= METRICS_SPACE_8 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-		make_label(v, @"Server:", NSMakeRect(lx, y + 2, lw, 18), NO);
+		make_label(v, NSLocalizedString(@"Server:", nil), NSMakeRect(lx, y + 2, lw, 18), NO);
 		*hosts[k] = [make_field(v, NSMakeRect(fx, y, hostW, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
-		make_label(v, @"Port:", NSMakeRect(fx + hostW, y + 2, portX - fx - hostW - METRICS_SPACE_8, 18), NO);
+		make_label(v, NSLocalizedString(@"Port:", nil), NSMakeRect(fx + hostW, y + 2, portX - fx - hostW - METRICS_SPACE_8, 18), NO);
 		*ports[k] = [make_field(v, NSMakeRect(portX, y, portW, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
 		y -= row;
-		make_label(v, @"User Name:", NSMakeRect(lx, y + 2, lw, 18), NO);
+		make_label(v, NSLocalizedString(@"User Name:", nil), NSMakeRect(lx, y + 2, lw, 18), NO);
 		*users[k] = [make_field(v, NSMakeRect(fx, y, hostW, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
 		*secs[k] = [make_security(v, NSMakeRect(fx + hostW + METRICS_SPACE_8, y + popY, secW, popH)) retain];
 	}
 
 	y -= METRICS_SPACE_20 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-	make_label(v, @"Other Addresses:", NSMakeRect(lx, y + 2, lw, 18), NO);
+	make_label(v, NSLocalizedString(@"Other Addresses:", nil), NSMakeRect(lx, y + 2, lw, 18), NO);
 	aliasField = [make_field(v, NSMakeRect(fx, y, fw, METRICS_TEXT_INPUT_FIELD_HEIGHT)) retain];
-	[[aliasField cell] setPlaceholderString: @"me@example.org, Me <work@example.com>"];
+	[[aliasField cell] setPlaceholderString: NSLocalizedString(@"me@example.org, Me <work@example.com>", nil)];
 	y -= METRICS_SPACE_8 + 70;
-	make_label(v, @"Signature:", NSMakeRect(lx, y + 70 - 20, lw, 18), NO);
+	make_label(v, NSLocalizedString(@"Signature:", nil), NSMakeRect(lx, y + 70 - 20, lw, 18), NO);
 	NSScrollView *ss = [[[NSScrollView alloc] initWithFrame: NSMakeRect(fx, y, fw, 70)] autorelease];
 	[ss setHasVerticalScroller: YES];
 	[ss setBorderType: NSBezelBorder];
@@ -182,7 +182,7 @@ centered(CGFloat w, CGFloat h)
 	[(MailLinkButton *)appPasswordButton setLink: [MailAccount gmailAppPasswordURL]];
 	[appPasswordButton setTarget: self];
 	[appPasswordButton setAction: @selector(openAppPasswords:)];
-	[appPasswordButton setToolTip: @"Opens Google's page for app passwords in the browser"];
+	[appPasswordButton setToolTip: NSLocalizedString(@"Opens Google's page for app passwords in the browser", nil)];
 	[appPasswordButton setHidden: YES];
 	[v addSubview: appPasswordButton];
 	my += linkH + METRICS_SPACE_8;
@@ -193,7 +193,7 @@ centered(CGFloat w, CGFloat h)
 
 	CGFloat bw = METRICS_BUTTON_MIN_WIDTH;
 	okButton = [[NSButton alloc] initWithFrame: NSMakeRect(W - lx - bw, by, bw, METRICS_BUTTON_HEIGHT)];
-	[okButton setTitle: @"Sign In"];
+	[okButton setTitle: NSLocalizedString(@"Sign In", nil)];
 	[okButton setBezelStyle: NSRoundedBezelStyle];
 	[okButton setKeyEquivalent: @"\r"];
 	[okButton setTarget: self];
@@ -201,7 +201,7 @@ centered(CGFloat w, CGFloat h)
 	[v addSubview: okButton];
 	cancelButton = [[NSButton alloc] initWithFrame: NSMakeRect(W - lx - 2 * bw - METRICS_BUTTON_HORIZ_INTERSPACE, by, bw,
 	    METRICS_BUTTON_HEIGHT)];
-	[cancelButton setTitle: @"Cancel"];
+	[cancelButton setTitle: NSLocalizedString(@"Cancel", nil)];
 	[cancelButton setBezelStyle: NSRoundedBezelStyle];
 	[cancelButton setKeyEquivalent: @"\e"];
 	[cancelButton setTarget: self];
@@ -312,7 +312,7 @@ centered(CGFloat w, CGFloat h)
 		return;
 	ASSIGN(lookingUpDomain, domain);
 	[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
-	[message setStringValue: [NSString stringWithFormat: @"Looking up the mail servers of %@…", domain]];
+	[message setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Looking up the mail servers of %@…", nil), domain]];
 	[self retain];
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
@@ -355,8 +355,8 @@ centered(CGFloat w, CGFloat h)
 	[self updateAuth];
 	if (current && [[message stringValue] length] == 0) {
 		[message setStringValue: found != nil
-		    ? [NSString stringWithFormat: @"Found the mail servers of %@ (from %@).", domain, source]
-		    : [NSString stringWithFormat: @"Mail could not find the servers of %@. Enter the ones your mail provider names.", domain]];
+		    ? [NSString stringWithFormat: NSLocalizedString(@"Found the mail servers of %@ (from %@).", nil), domain, source]
+		    : [NSString stringWithFormat: NSLocalizedString(@"Mail could not find the servers of %@. Enter the ones your mail provider names.", nil), domain]];
 	}
 }
 
@@ -376,16 +376,15 @@ centered(CGFloat w, CGFloat h)
 	[appPasswordButton setHidden: !(gmail && a == MailAuthPassword)];
 	if (a == MailAuthPassword) {
 		[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
-		[message setStringValue: gmail ? @"Gmail needs an app password: turn on 2-Step Verification for your Google account, "
-		    "create an app password on Google's page below, and enter the 16 letters Google shows as the password." : @""];
+		[message setStringValue: gmail ? NSLocalizedString(@"Gmail needs an app password: turn on 2-Step Verification for your Google account, create an app password on Google's page below, and enter the 16 letters Google shows as the password.", nil) : @""];
 		return;
 	}
 	NSString *missing = [MailOAuth missingClientMessage: a];
 	[message setTextColor: missing ? [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]
 	                               : [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
 	[message setStringValue: missing ? missing : (a == MailAuthGoogle
-	    ? @"Sign In opens Google's sign-in page in the browser. No app password is needed, with or without 2-Step Verification."
-	    : @"Sign In shows a code to enter on Microsoft's sign-in page.")];
+	    ? NSLocalizedString(@"Sign In opens Google's sign-in page in the browser. No app password is needed, with or without 2-Step Verification.", nil)
+	    : NSLocalizedString(@"Sign In shows a code to enter on Microsoft's sign-in page.", nil))];
 }
 
 - (void) openAppPasswords: (id)sender
@@ -428,7 +427,7 @@ centered(CGFloat w, CGFloat h)
 {
 	testing = b;
 	[okButton setEnabled: !b];
-	[okButton setTitle: b ? @"Signing In…" : @"Sign In"];
+	[okButton setTitle: b ? NSLocalizedString(@"Signing In…", nil) : NSLocalizedString(@"Sign In", nil)];
 }
 
 - (void) signIn: (id)sender
@@ -436,7 +435,7 @@ centered(CGFloat w, CGFloat h)
 	if (testing)
 		return;
 	if ([[emailField stringValue] rangeOfString: @"@"].location == NSNotFound) {
-		[message setStringValue: @"Enter your email address."];
+		[message setStringValue: NSLocalizedString(@"Enter your email address.", nil)];
 		return;
 	}
 	/* servers still guessed: look them up first, then sign in */
@@ -447,12 +446,12 @@ centered(CGFloat w, CGFloat h)
 		[NSObject cancelPreviousPerformRequestsWithTarget: self selector: @selector(lookUpServers) object: nil];
 		[self lookUpServers];
 		[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
-		[message setStringValue: [NSString stringWithFormat: @"Looking up the mail servers of %@…", domain]];
+		[message setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Looking up the mail servers of %@…", nil), domain]];
 		return;
 	}
 	MailAuth auth = (MailAuth)[authPopup indexOfSelectedItem];
 	if (auth == MailAuthPassword && [[passField stringValue] length] == 0) {
-		[message setStringValue: @"Enter your password."];
+		[message setStringValue: NSLocalizedString(@"Enter your password.", nil)];
 		return;
 	}
 	if ([MailOAuth missingClientMessage: auth]) {
@@ -471,8 +470,8 @@ centered(CGFloat w, CGFloat h)
 	MailAccount *a = [[self accountFromFields] retain];
 	BOOL needSignIn = [a usesOAuth] && [[a refreshToken] length] == 0;
 	[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
-	[message setStringValue: needSignIn ? [NSString stringWithFormat: @"Starting the %@ sign-in…", [MailOAuth providerName: auth]]
-	                                    : [NSString stringWithFormat: @"Connecting to %@…", [a imapHost]]];
+	[message setStringValue: needSignIn ? [NSString stringWithFormat: NSLocalizedString(@"Starting the %@ sign-in…", nil), [MailOAuth providerName: auth]]
+	                                    : [NSString stringWithFormat: NSLocalizedString(@"Connecting to %@…", nil), [a imapHost]]];
 	[self setBusy: YES];
 	if (cancelPipe[0] < 0 && pipe(cancelPipe) == 0) {
 		fcntl(cancelPipe[0], F_SETFL, O_NONBLOCK);
@@ -495,7 +494,7 @@ centered(CGFloat w, CGFloat h)
 					[[NSWorkspace sharedWorkspace] openURL: [NSURL URLWithString: url]];
 			} cancelFd: cfd error: &err];
 		if (ok)
-			MailRunOnMain(^{ [message setStringValue: [NSString stringWithFormat: @"Connecting to %@…", [a imapHost]]]; });
+			MailRunOnMain(^{ [message setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Connecting to %@…", nil), [a imapHost]]]; });
 		ok = ok && [imap connect: &err];
 		[imap disconnect];
 		[imap release];
@@ -509,7 +508,7 @@ centered(CGFloat w, CGFloat h)
 				[message setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
 				NSString *advice = [a auth] == MailAuthPassword && [MailAccount isGoogleHosted: [a email] imapHost: [a imapHost]]
 				    ? [MailAccount gmailAdviceForError: err] : nil;
-				[message setStringValue: advice ? advice : (err ? err : @"Cannot sign in.")];
+				[message setStringValue: advice ? advice : (err ? err : NSLocalizedString(@"Cannot sign in.", nil))];
 			}
 			[err release];
 			[a release];
@@ -606,7 +605,7 @@ static MailAccountPanel *open_panel;	/* one at a time; it keeps itself alive whi
 	panel = [[NSPanel alloc] initWithContentRect: centered(460, 300)	/* a panel: see the account panel */
 	    styleMask: NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask backing: NSBackingStoreBuffered defer: NO];
 	[panel setHidesOnDeactivate: NO];
-	[panel setTitle: @"Accounts"];
+	[panel setTitle: NSLocalizedString(@"Accounts", nil)];
 	[panel setReleasedWhenClosed: NO];
 	[panel setMinSize: NSMakeSize(360, 200)];
 	/* the accounts above, Add, Edit and Remove under them, as the rules list has them */
@@ -621,11 +620,11 @@ static MailAccountPanel *open_panel;	/* one at a time; it keeps itself alive whi
 	[sv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
 	table = [[NSTableView alloc] initWithFrame: NSMakeRect(0, 0, [sv contentSize].width, [sv contentSize].height)];
 	NSTableColumn *c1 = [[[NSTableColumn alloc] initWithIdentifier: @"email"] autorelease];
-	[[c1 headerCell] setStringValue: @"Account"];
+	[[c1 headerCell] setStringValue: NSLocalizedString(@"Account", nil)];
 	[c1 setWidth: [sv contentSize].width - 160];
 	[c1 setEditable: NO];
 	NSTableColumn *c2 = [[[NSTableColumn alloc] initWithIdentifier: @"auth"] autorelease];
-	[[c2 headerCell] setStringValue: @"Signs in with"];
+	[[c2 headerCell] setStringValue: NSLocalizedString(@"Signs in with", nil)];
 	[c2 setWidth: 150];
 	[c2 setEditable: NO];
 	[table addTableColumn: c1];
@@ -637,9 +636,9 @@ static MailAccountPanel *open_panel;	/* one at a time; it keeps itself alive whi
 	[table setDoubleAction: @selector(edit:)];
 	[sv setDocumentView: table];
 	[v addSubview: sv];
-	NSButton *add = MailPushButton(@"Add…", self, @selector(add:));
-	NSButton *edit = MailPushButton(@"Edit…", self, @selector(edit:));
-	NSButton *remove = MailPushButton(@"Remove…", self, @selector(remove:));
+	NSButton *add = MailPushButton(NSLocalizedString(@"Add…", nil), self, @selector(add:));
+	NSButton *edit = MailPushButton(NSLocalizedString(@"Edit…", nil), self, @selector(edit:));
+	NSButton *remove = MailPushButton(NSLocalizedString(@"Remove…", nil), self, @selector(remove:));
 	NSButton *btns[3] = { add, edit, remove };
 	CGFloat x = side;
 	unsigned i;
@@ -700,9 +699,9 @@ static MailAccountPanel *open_panel;	/* one at a time; it keeps itself alive whi
 	if ([[c identifier] isEqual: @"email"])
 		return [acc email];
 	if (![acc usesOAuth])
-		return @"Password";
+		return NSLocalizedString(@"Password", nil);
 	return [NSString stringWithFormat: @"%@%@", [MailOAuth providerName: [acc auth]],
-	    [[acc refreshToken] length] ? @"" : @" (sign in again)"];
+	    [[acc refreshToken] length] ? @"" : NSLocalizedString(@" (sign in again)", nil)];
 }
 
 - (void) tableViewSelectionDidChange: (NSNotification *)n

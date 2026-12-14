@@ -106,7 +106,7 @@ static const CGFloat kRowHeight = 15.0;
             unsigned long left = (unsigned long)(count - shown);
             [candidate addObject:
              [PRLegendEntry entryWithLabel:
-              [NSString stringWithFormat:@"and %lu more", left] color:nil]];
+              [NSString stringWithFormat:NSLocalizedString(@"and %lu more", nil), left] color:nil]];
         }
         if ([self layoutEntries:candidate origins:origins])
             return candidate;

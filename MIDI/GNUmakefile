@@ -19,8 +19,8 @@ MIDI_OBJC_FILES = \
 	MIDIAddHostPanel.m
 
 MIDI_RESOURCE_FILES = MIDI.png
-MIDI_LOCALIZED_RESOURCE_FILES = Localizable.strings
-MIDI_LANGUAGES = English German
+MIDI_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+MIDI_LANGUAGES = English German Japanese
 MIDI_BUNDLE_LIBS = -lPreferencePanes -lMIDINetworkBackend
 MIDI_PRINCIPAL_CLASS = MIDIPane
 

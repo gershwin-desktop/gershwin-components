@@ -77,4 +77,7 @@ ADDITIONAL_INCLUDE_DIRS += -ISources
 include system.make
 ADDITIONAL_GUI_LIBS += $(MAIL_AB_LIBS) $(MAIL_SYSTEM_LIBS)
 
+Mail_LANGUAGES = English Japanese
+Mail_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make

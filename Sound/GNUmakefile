@@ -24,6 +24,10 @@ Sound_PRINCIPAL_CLASS = SoundPane
 PREF_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Bundles
 BUNDLE_EXTENSION = .prefPane
 
+# Localized text: English.lproj and Japanese.lproj
+Sound_LANGUAGES = English Japanese
+Sound_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
+
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
 # gmake install will install the bundle in /System/Library/Bundles/Sound.prefPane

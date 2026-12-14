@@ -17,19 +17,19 @@
 
   NSString *message;
   if ([conflicts count] == 1) {
-    message = [NSString stringWithFormat:@"Your local changes to %@ could not be re-applied.",
+    message = [NSString stringWithFormat:NSLocalizedString(@"Your local changes to %@ could not be re-applied.", nil),
                 [conflicts[0] repositoryName]];
   } else {
     NSArray *names = [conflicts valueForKey:@"repositoryName"];
     NSString *joined;
     if ([names count] == 2) {
-      joined = [names componentsJoinedByString:@" and "];
+      joined = [names componentsJoinedByString:NSLocalizedString(@" and ", nil)];
     } else {
       NSArray *allButLast = [names subarrayWithRange:NSMakeRange(0, [names count] - 1)];
-      joined = [NSString stringWithFormat:@"%@, and %@",
+      joined = [NSString stringWithFormat:NSLocalizedString(@"%@, and %@", nil),
                  [allButLast componentsJoinedByString:@", "], [names lastObject]];
     }
-    message = [NSString stringWithFormat:@"Your local changes to %lu repositories could not be re-applied.",
+    message = [NSString stringWithFormat:NSLocalizedString(@"Your local changes to %lu repositories could not be re-applied.", nil),
                 (unsigned long)[conflicts count]];
     message = [message stringByAppendingFormat:@" (%@)", joined];
   }
@@ -43,8 +43,8 @@
   }
   NSString *informative = [fileLines componentsJoinedByString:@"\n"];
   informative = [informative stringByAppendingString:
-    ([informative length] > 0 ? @"\n\nNothing was lost; the changes are kept in a git stash." :
-      @"Nothing was lost; the changes are kept in a git stash.")];
+    ([informative length] > 0 ? NSLocalizedString(@"\n\nNothing was lost; the changes are kept in a git stash.", nil) :
+      NSLocalizedString(@"Nothing was lost; the changes are kept in a git stash.", nil))];
 
   SWStashConflict *first = conflicts[0];
   BOOL keepShowing = YES;
@@ -54,8 +54,8 @@
     [alert setInformativeText:informative];
     // Cocoa/GNUstep render the first-added button rightmost and default, so
     // Continue is added first to land on the right as the default action.
-    [alert addButtonWithTitle:@"Continue"];
-    [alert addButtonWithTitle:@"Show in Workspace"];
+    [alert addButtonWithTitle:NSLocalizedString(@"Continue", nil)];
+    [alert addButtonWithTitle:NSLocalizedString(@"Show in Workspace", nil)];
 
     NSInteger response = [alert runModal];
     if (response == NSAlertSecondButtonReturn) {

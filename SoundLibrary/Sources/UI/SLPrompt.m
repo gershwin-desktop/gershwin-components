@@ -19,7 +19,7 @@
 
 static NSArray *addButtons(NSView *content, SLPromptButtons *target, NSString *okTitle)
 {
-    NSButton *cancel = SLMakePushButton(@"Cancel", target, @selector(end:));
+    NSButton *cancel = SLMakePushButton(NSLocalizedString(@"Cancel", nil), target, @selector(end:));
     [cancel setTag:NSModalResponseCancel];
     [cancel setKeyEquivalent:@"\e"];
     NSButton *ok = SLMakePushButton(okTitle, target, @selector(end:));

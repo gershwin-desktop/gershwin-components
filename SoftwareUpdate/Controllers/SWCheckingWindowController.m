@@ -36,7 +36,7 @@ static const double kCheckedProgressShare = 0.95;
                                                       defer:NO];
   self = [super initWithWindow:window];
   if (self) {
-    [window setTitle:@"Software Update"];
+    [window setTitle:NSLocalizedString(@"Software Update", nil)];
     [window center];
     [window setReleasedWhenClosed:NO];
     [window setDelegate:self];
@@ -56,7 +56,7 @@ static const double kCheckedProgressShare = 0.95;
   _headlineField = [[NSTextField alloc] initWithFrame:
     NSMakeRect(METRICS_TEXT_LEFT, kWinHeight - METRICS_CONTENT_TOP_MARGIN - kLineHeight,
                contentRight - METRICS_TEXT_LEFT, kLineHeight)];
-  [_headlineField setStringValue:@"Checking for updates…"];
+  [_headlineField setStringValue:NSLocalizedString(@"Checking for updates…", nil)];
   [_headlineField setFont:METRICS_FONT_SYSTEM_BOLD_13];
   [_headlineField setBezeled:NO];
   [_headlineField setDrawsBackground:NO];
@@ -80,7 +80,7 @@ static const double kCheckedProgressShare = 0.95;
   _statusField = [[NSTextField alloc] initWithFrame:
     NSMakeRect(METRICS_TEXT_LEFT, statusY,
                contentRight - METRICS_TEXT_LEFT, kLineHeight)];
-  [_statusField setStringValue:@"Contacting gershwin-desktop…"];
+  [_statusField setStringValue:NSLocalizedString(@"Contacting gershwin-desktop…", nil)];
   [_statusField setFont:METRICS_FONT_SYSTEM_REGULAR_11];
   [_statusField setTextColor:[NSColor disabledControlTextColor]];
   [_statusField setBezeled:NO];
@@ -103,7 +103,7 @@ static const double kCheckedProgressShare = 0.95;
   _stopButton = [[NSButton alloc] initWithFrame:
     NSMakeRect(contentRight - METRICS_BUTTON_MIN_WIDTH, METRICS_CONTENT_BOTTOM_MARGIN,
                METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-  [_stopButton setTitle:@"Stop"];
+  [_stopButton setTitle:NSLocalizedString(@"Stop", nil)];
   [_stopButton setTarget:self];
   [_stopButton setAction:@selector(stopClicked:)];
   [_stopButton setKeyEquivalent:@"\033"];
@@ -125,7 +125,7 @@ static const double kCheckedProgressShare = 0.95;
     [_progressBar setDoubleValue:kCheckedProgressShare * (double)index / (double)total];
   }
   [_statusField setStringValue:[NSString stringWithFormat:
-    @"Checked %@ (%lu of %lu)", name,
+    NSLocalizedString(@"Checked %@ (%lu of %lu)", nil), name,
     (unsigned long)index, (unsigned long)total]];
 }
 
@@ -148,7 +148,7 @@ static const double kCheckedProgressShare = 0.95;
   // late, exactly as if the app had hung.
   _stopping = YES;
   [_stopButton setEnabled:NO];
-  [_statusField setStringValue:@"Stopping…"];
+  [_statusField setStringValue:NSLocalizedString(@"Stopping…", nil)];
   [[self delegate] checkingWindowControllerDidClickStop:self];
 }
 

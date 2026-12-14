@@ -63,11 +63,11 @@ SCPanelLabel(NSString *text, NSRect frame, NSTextAlignment alignment)
                                           styleMask: NSTitledWindowMask
                                             backing: NSBackingStoreBuffered
                                               defer: YES];
-      [_panel setTitle: @"Authentication Required"];
+      [_panel setTitle: NSLocalizedString(@"Authentication Required", nil)];
       content = [_panel contentView];
 
       [content addSubview: SCPanelLabel([NSString stringWithFormat:
-        @"Enter your name and password for \"%@\".", resource],
+        NSLocalizedString(@"Enter your name and password for \"%@\".", nil), resource],
         NSMakeRect(side, h - METRICS_CONTENT_TOP_MARGIN - 36, w - 2 * side, 36),
         NSLeftTextAlignment)];
 
@@ -75,7 +75,7 @@ SCPanelLabel(NSString *text, NSRect frame, NSTextAlignment alignment)
                     initWithFrame: NSMakeRect(fieldX, y, fieldW,
                                               METRICS_TEXT_INPUT_FIELD_HEIGHT)];
       [content addSubview: _password];
-      [content addSubview: SCPanelLabel(@"Password:",
+      [content addSubview: SCPanelLabel(NSLocalizedString(@"Password:", nil),
                                         NSMakeRect(side, y + 2, labelW, 18),
                                         NSRightTextAlignment)];
       y += METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_8;
@@ -84,7 +84,7 @@ SCPanelLabel(NSString *text, NSRect frame, NSTextAlignment alignment)
                                           METRICS_TEXT_INPUT_FIELD_HEIGHT)];
       [_user setStringValue: NSUserName()];
       [content addSubview: _user];
-      [content addSubview: SCPanelLabel(@"Name:",
+      [content addSubview: SCPanelLabel(NSLocalizedString(@"Name:", nil),
                                         NSMakeRect(side, y + 2, labelW, 18),
                                         NSRightTextAlignment)];
       [_user setNextKeyView: _password];
@@ -93,7 +93,7 @@ SCPanelLabel(NSString *text, NSRect frame, NSTextAlignment alignment)
       ok = [self buttonWithTitle: @"OK" x: w - side - METRICS_BUTTON_MIN_WIDTH
                              tag: NSModalResponseOK];
       [ok setKeyEquivalent: @"\r"];
-      [self buttonWithTitle: @"Cancel"
+      [self buttonWithTitle: NSLocalizedString(@"Cancel", nil)
                           x: NSMinX([ok frame]) - METRICS_BUTTON_HORIZ_INTERSPACE
                              - METRICS_BUTTON_MIN_WIDTH
                         tag: NSModalResponseCancel];

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "CurveView.h"
 #include <math.h>
 
@@ -191,7 +192,7 @@ static const double kGraphPaddingBottom = 22.0;
     NSString *xLabels[3];
     xLabels[0] = @"0";
     xLabels[1] = [NSString stringWithFormat:@"%.0f", _maxSpeed / 2.0];
-    xLabels[2] = [NSString stringWithFormat:@"%.0f mm/s", _maxSpeed];
+    xLabels[2] = [NSString stringWithFormat:PPLocalizedString(@"%.0f mm/s"), _maxSpeed];
     for (int i = 0; i < 3; i++) {
         CGFloat x = g.origin.x + g.size.width * i / 2.0;
         NSSize sz = [xLabels[i] sizeWithAttributes:labelAttrs];

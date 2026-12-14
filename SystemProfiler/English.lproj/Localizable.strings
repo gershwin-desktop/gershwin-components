@@ -1,0 +1,200 @@
+/* ./SystemProfilerController.m:261 */
+"About %@" = "About %@";
+
+/* ./SystemProfilerController.m:267, ./SystemProfilerController.m:270 */
+"Services" = "Services";
+
+/* ./SystemProfilerController.m:276 */
+"Hide %@" = "Hide %@";
+
+/* ./SystemProfilerController.m:279 */
+"Hide Others" = "Hide Others";
+
+/* ./SystemProfilerController.m:282 */
+"Show All" = "Show All";
+
+/* ./SystemProfilerController.m:288 */
+"Quit %@" = "Quit %@";
+
+/* ./SystemProfilerController.m:296, ./SystemProfilerController.m:297 */
+"Edit" = "Edit";
+
+/* ./SystemProfilerController.m:299 */
+"Copy" = "Copy";
+
+/* ./SystemProfilerController.m:300 */
+"Select All" = "Select All";
+
+/* ./SystemProfilerController.m:306, ./SystemProfilerController.m:307 */
+"Window" = "Window";
+
+/* ./SystemProfilerController.m:309 */
+"Minimize" = "Minimize";
+
+/* ./SystemProfilerController.m:310 */
+"Zoom" = "Zoom";
+
+/* ./SystemProfilerController.m:311 */
+"Close" = "Close";
+
+/* ./SystemProfilerController.m:384 */
+"System Profiler" = "System Profiler";
+
+/* ./SystemProfilerController.m:620 */
+"No disks were found." = "No disks were found.";
+
+/* ./SystemProfilerController.m:621 */
+"No mounted filesystems were found." = "No mounted filesystems were found.";
+
+/* ./SystemProfilerController.m:622 */
+"No PCI devices were found." = "No PCI devices were found.";
+
+/* ./SystemProfilerController.m:623 */
+"No USB devices were found." = "No USB devices were found.";
+
+/* ./SystemProfilerController.m:624 */
+"No displays were found." = "No displays were found.";
+
+/* ./SystemProfilerController.m:625 */
+"No power sources were found." = "No power sources were found.";
+
+/* ./SystemProfilerController.m:626 */
+"No Bluetooth controllers were found." = "No Bluetooth controllers were found.";
+
+/* ./SystemProfilerController.m:627 */
+"No network interfaces were found." = "No network interfaces were found.";
+
+/* ./SystemProfilerController.m:628 */
+"No sound devices were found." = "No sound devices were found.";
+
+/* ./SystemProfilerController.m:629 */
+"No loaded kernel modules were found." = "No loaded kernel modules were found.";
+
+/* ./SystemProfilerController.m:630 */
+"No keyboards or pointing devices were found." = "No keyboards or pointing devices were found.";
+
+/* ./SystemProfilerController.m:634 */
+"No information was found." = "No information was found.";
+
+
+/* Looked up through a variable, kept from the earlier table */
+"About SystemProfiler..." = "About SystemProfiler...";
+"Overview" = "Overview";
+"Device Tree" = "Device Tree";
+"Processor" = "Processor";
+"Processors" = "Processors";
+"Memory" = "Memory";
+"Storage" = "Storage";
+"Filesystems" = "Filesystems";
+"PCI / Hardware" = "PCI / Hardware";
+"USB" = "USB";
+"Displays" = "Displays";
+"Energy" = "Energy";
+"Bluetooth" = "Bluetooth";
+"Network" = "Network";
+"Audio" = "Audio";
+"Kernel Extensions" = "Kernel Extensions";
+"Input" = "Input";
+"Software" = "Software";
+"Startup" = "Startup";
+"Users" = "Users";
+"ACPI Info:" = "ACPI Info:";
+"APM Info:" = "APM Info:";
+"Adapter Address:" = "Adapter Address:";
+"Adapter Name:" = "Adapter Name:";
+"Adapter:" = "Adapter:";
+"Alias:" = "Alias:";
+"Architecture:" = "Architecture:";
+"Battery Charge:" = "Battery Charge:";
+"Battery Health:" = "Battery Health:";
+"Battery Manufacturer:" = "Battery Manufacturer:";
+"Battery Model:" = "Battery Model:";
+"Battery Serial:" = "Battery Serial:";
+"Battery Status:" = "Battery Status:";
+"Battery Technology:" = "Battery Technology:";
+"Bluetooth:" = "Bluetooth:";
+"Boot Mode:" = "Boot Mode:";
+"CPU Freq Levels:" = "CPU Freq Levels:";
+"CPU Frequency:" = "CPU Frequency:";
+"CPU Governor:" = "CPU Governor:";
+"CPU Performance:" = "CPU Performance:";
+"Capacity Level:" = "Capacity Level:";
+"Charge Remaining:" = "Charge Remaining:";
+"Compatible:" = "Compatible:";
+"Connected Devices:" = "Connected Devices:";
+"Connections:" = "Connections:";
+"Count:" = "Count:";
+"Current User:" = "Current User:";
+"Cycle Count:" = "Cycle Count:";
+"Device:" = "Device:";
+"Direct Rendering:" = "Direct Rendering:";
+"Discoverable:" = "Discoverable:";
+"Display Brightness:" = "Display Brightness:";
+"Distribution:" = "Distribution:";
+"Driver:" = "Driver:";
+"GL Renderer:" = "GL Renderer:";
+"GL Vendor:" = "GL Vendor:";
+"GL Version:" = "GL Version:";
+"GLSL Version:" = "GLSL Version:";
+"GPU:" = "GPU:";
+"Handlers:" = "Handlers:";
+"Hardware UUID:" = "Hardware UUID:";
+"Hostname:" = "Hostname:";
+"Init System:" = "Init System:";
+"Kernel Driver:" = "Kernel Driver:";
+"Kernel Version:" = "Kernel Version:";
+"Kernel:" = "Kernel:";
+"Manufacturer:" = "Manufacturer:";
+"Model:" = "Model:";
+"Monitor:" = "Monitor:";
+"Name:" = "Name:";
+"OpenGL:" = "OpenGL:";
+"Pairable:" = "Pairable:";
+"Paired Devices:" = "Paired Devices:";
+"Phys:" = "Phys:";
+"Power Source:" = "Power Source:";
+"Powered:" = "Powered:";
+"Product:" = "Product:";
+"Remaining Time:" = "Remaining Time:";
+"Renderer:" = "Renderer:";
+"Serial:" = "Serial:";
+"Size:" = "Size:";
+"Status:" = "Status:";
+"Swap:" = "Swap:";
+"Total:" = "Total:";
+"Uptime:" = "Uptime:";
+"Vendor:" = "Vendor:";
+"Version:" = "Version:";
+"AC Power" = "AC Power";
+"Battery" = "Battery";
+"Charged" = "Charged";
+"Charging" = "Charging";
+"Discharging" = "Discharging";
+"Idle" = "Idle";
+"High" = "High";
+"Low" = "Low";
+"Critical" = "Critical";
+"Performance" = "Performance";
+"Power Save" = "Power Save";
+"Auto" = "Auto";
+"Yes" = "Yes";
+"No" = "No";
+"None" = "None";
+"Unknown" = "Unknown";
+"Not available" = "Not available";
+"Not available on this platform" = "Not available on this platform";
+"(evdev devices present)" = "(evdev devices present)";
+"(no connected displays)" = "(no connected displays)";
+"evdev subsystem present" = "evdev subsystem present";
+"EEEE, MMMM d  HH:mm:ss" = "EEEE, MMMM d  HH:mm:ss";
+"Other device" = "Other device";
+"Bluetooth Service:" = "Bluetooth Service:";
+"Not running" = "Not running";
+"Transport:" = "Transport:";
+"Controller State:" = "Controller State:";
+"Features:" = "Features:";
+"Controller:" = "Controller:";
+"Firmware:" = "Firmware:";
+"Connected" = "Connected";
+"Main Display:" = "Main Display:";
+"Refresh Rate:" = "Refresh Rate:";

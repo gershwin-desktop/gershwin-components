@@ -135,8 +135,8 @@ NSArray *SLCoverItemsOfAlbums(NSArray *albums)
 {
     NSMutableArray *items = [NSMutableArray arrayWithCapacity:[albums count]];
     for (SLAlbum *album in albums) {
-        SLCoverItem *item = [SLCoverItem itemWithTitle:[album.title length] ? album.title : @"Unknown Album"
-                                              subtitle:[album.artist length] ? album.artist : @"Unknown Artist"
+        SLCoverItem *item = [SLCoverItem itemWithTitle:[album.title length] ? album.title : NSLocalizedString(@"Unknown Album", nil)
+                                              subtitle:[album.artist length] ? album.artist : NSLocalizedString(@"Unknown Artist", nil)
                                                  badge:nil object:album];
         item.tracks = album.tracks;
         [items addObject:item];
@@ -154,7 +154,7 @@ NSArray *SLCoverItemsOfPodcasts(NSArray *shows, NSInteger (^unplayed)(id show))
     NSMutableArray *items = [NSMutableArray arrayWithCapacity:[shows count]];
     for (Podcast *show in shows) {
         NSString *title = [[show name] length] ? [show name] : [show feedURL];
-        [items addObject:[SLCoverItem itemWithTitle:title ?: @"Podcast" subtitle:[show artistName] ?: @""
+        [items addObject:[SLCoverItem itemWithTitle:title ?: NSLocalizedString(@"Podcast", nil) subtitle:[show artistName] ?: @""
                                               badge:unplayed ? SLUnplayedBadge(unplayed(show)) : nil
                                              object:show]];
     }
@@ -165,7 +165,7 @@ NSArray *SLCoverItemsOfStations(NSArray *stations)
 {
     NSMutableArray *items = [NSMutableArray arrayWithCapacity:[stations count]];
     for (RadioStation *station in stations) {
-        NSString *name = [[station name] length] ? [station name] : @"Radio Station";
+        NSString *name = [[station name] length] ? [station name] : NSLocalizedString(@"Radio Station", nil);
         [items addObject:[SLCoverItem itemWithTitle:name subtitle:[station subtext] ?: @""
                                               badge:nil object:station]];
     }

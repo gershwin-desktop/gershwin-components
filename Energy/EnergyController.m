@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "EnergyController.h"
 #import "AppearanceMetrics.h"
 #import "CPUGovernorBackend.h"
@@ -167,10 +168,10 @@ static const int kDefaultChargeLimit = 80;
     /* One label column for every row in the pane, as wide as the widest
        label in it: the controls then line up down the whole pane, and a
        longer translation widens the column instead of being clipped. */
-    const CGFloat labelW = [self labelColumnWidthFor:@[@"Charge battery up to:",
-                                                        @"Processor Performance:",
-                                                        @"Brightness:",
-                                                        @"Screen blanks:"]];
+    const CGFloat labelW = [self labelColumnWidthFor:@[PPLocalizedString(@"Charge battery up to:"),
+                                                        PPLocalizedString(@"Processor Performance:"),
+                                                        PPLocalizedString(@"Brightness:"),
+                                                        PPLocalizedString(@"Screen blanks:")]];
 
     mainView = [[EnergyMainView alloc] initWithFrame:NSMakeRect(0, 0, winW, winH)];
     [(EnergyMainView *)mainView setLayoutOwner:self];
@@ -181,7 +182,7 @@ static const int kDefaultChargeLimit = 80;
     CGFloat y = winH - topMargin;
 
     /* ---- Power group box ---- */
-    powerBox = [self groupBoxWithTitle:@"Power"
+    powerBox = [self groupBoxWithTitle:PPLocalizedString(@"Power")
                                 frame:NSMakeRect(sideMargin, y - powerBoxH, boxW, powerBoxH)
                                inView:mainView];
     {
@@ -196,7 +197,7 @@ static const int kDefaultChargeLimit = 80;
                                             frame:NSZeroRect
                                         alignment:NSTextAlignmentRight];
         /* Room for the widest value the label will ever hold. */
-        CGFloat batteryW = [self measuredWidthOfText:@"Battery Charge: 100%"];
+        CGFloat batteryW = [self measuredWidthOfText:PPLocalizedString(@"Battery Charge: 100%")];
         [self addInfoLabel:sourceLabel
                     toBox:powerBox
                     frame:NSMakeRect(METRICS_SPACE_16, by,
@@ -213,7 +214,7 @@ static const int kDefaultChargeLimit = 80;
         chargeLimitSlider = [[NSSlider alloc] initWithFrame:NSZeroRect];
         chargeLimitLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
         chargeLimitTitleLabel =
-            [self addSliderRowWithLabel:@"Charge battery up to:"
+            [self addSliderRowWithLabel:PPLocalizedString(@"Charge battery up to:")
                                  slider:chargeLimitSlider
                                   value:chargeLimitLabel
                                   toBox:powerBox
@@ -236,7 +237,7 @@ static const int kDefaultChargeLimit = 80;
 
         by -= rowGap + rowH;
         governorPopUp = [[NSPopUpButton alloc] initWithFrame:NSZeroRect];
-        [[self addPopUpRowWithLabel:@"Processor Performance:"
+        [[self addPopUpRowWithLabel:PPLocalizedString(@"Processor Performance:")
                              popup:governorPopUp
                              toBox:powerBox
                                  y:by
@@ -246,14 +247,14 @@ static const int kDefaultChargeLimit = 80;
     y -= powerBoxH + boxGap;
 
     /* ---- Display group box ---- */
-    displayBox = [self groupBoxWithTitle:@"Display"
+    displayBox = [self groupBoxWithTitle:PPLocalizedString(@"Display")
                                   frame:NSMakeRect(sideMargin, y - displayBoxH, boxW, displayBoxH)
                                  inView:mainView];
     {
         CGFloat by = displayBoxH - boxTitleInset - METRICS_SPACE_16 - rowH;
         brightnessSlider = [[NSSlider alloc] initWithFrame:NSZeroRect];
         brightnessLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
-        [[self addSliderRowWithLabel:@"Brightness:"
+        [[self addSliderRowWithLabel:PPLocalizedString(@"Brightness:")
                              slider:brightnessSlider
                               value:brightnessLabel
                               toBox:displayBox
@@ -272,7 +273,7 @@ static const int kDefaultChargeLimit = 80;
 
         by -= rowGap + rowH;
         blankPopUp = [[NSPopUpButton alloc] initWithFrame:NSZeroRect];
-        [[self addPopUpRowWithLabel:@"Screen blanks:"
+        [[self addPopUpRowWithLabel:PPLocalizedString(@"Screen blanks:")
                              popup:blankPopUp
                              toBox:displayBox
                                  y:by
@@ -285,7 +286,7 @@ static const int kDefaultChargeLimit = 80;
     y -= displayBoxH + boxGap;
 
     /* ---- Power Management group box ---- */
-    powerMgmtBox = [self groupBoxWithTitle:@"Power Management"
+    powerMgmtBox = [self groupBoxWithTitle:PPLocalizedString(@"Power Management")
                                     frame:NSMakeRect(sideMargin, y - powerMgmtBoxH, boxW, powerMgmtBoxH)
                                    inView:mainView];
     {
@@ -294,28 +295,28 @@ static const int kDefaultChargeLimit = 80;
                    [[NSButton alloc] initWithFrame:NSZeroRect]
                     toBox:powerMgmtBox y:by width:boxW];
         [preventSleepCheckbox setButtonType:NSSwitchButton];
-        [preventSleepCheckbox setTitle:@"Prevent computer from sleeping when display is off"];
+        [preventSleepCheckbox setTitle:PPLocalizedString(@"Prevent computer from sleeping when display is off")];
         by -= checkboxRowH;
 
         [self addCheckbox:hddSleepCheckbox =
                    [[NSButton alloc] initWithFrame:NSZeroRect]
                     toBox:powerMgmtBox y:by width:boxW];
         [hddSleepCheckbox setButtonType:NSSwitchButton];
-        [hddSleepCheckbox setTitle:@"Put hard disks to sleep when possible"];
+        [hddSleepCheckbox setTitle:PPLocalizedString(@"Put hard disks to sleep when possible")];
         by -= checkboxRowH;
 
         [self addCheckbox:wakeNetworkCheckbox =
                    [[NSButton alloc] initWithFrame:NSZeroRect]
                     toBox:powerMgmtBox y:by width:boxW];
         [wakeNetworkCheckbox setButtonType:NSSwitchButton];
-        [wakeNetworkCheckbox setTitle:@"Wake for network access"];
+        [wakeNetworkCheckbox setTitle:PPLocalizedString(@"Wake for network access")];
         by -= checkboxRowH;
 
         [self addCheckbox:powerFailCheckbox =
                    [[NSButton alloc] initWithFrame:NSZeroRect]
                     toBox:powerMgmtBox y:by width:boxW];
         [powerFailCheckbox setButtonType:NSSwitchButton];
-        [powerFailCheckbox setTitle:@"Start up automatically after a power failure"];
+        [powerFailCheckbox setTitle:PPLocalizedString(@"Start up automatically after a power failure")];
     }
 
     /* Status label at the bottom, bottom-anchored */
@@ -618,7 +619,7 @@ static const int kDefaultChargeLimit = 80;
        login would ask for the same refused write again. A change that took
        effect needs no comment; the controls already show it. */
     [self updateStatus:chargeLimitFailed
-        ? @"The battery charge limit could not be changed. You may not have permission."
+        ? PPLocalizedString(@"The battery charge limit could not be changed. You may not have permission.")
         : nil];
 }
 
@@ -889,20 +890,20 @@ static const int kDefaultChargeLimit = 80;
     int percent = [[batt objectForKey:@"percent"] intValue];
 
     if ([source isEqualToString:@"AC"]) {
-        NSString *text = @"Power Source: Power Adapter";
+        NSString *text = PPLocalizedString(@"Power Source: Power Adapter");
         if (percent >= 0 && [status length] > 0) {
             text = [text stringByAppendingFormat:@" (%@)", status];
         }
         [sourceLabel setStringValue:text];
     } else if ([source isEqualToString:@"Battery"]) {
-        [sourceLabel setStringValue:@"Power Source: Battery"];
+        [sourceLabel setStringValue:PPLocalizedString(@"Power Source: Battery")];
     } else {
         [sourceLabel setStringValue:@""];
     }
 
     if (percent >= 0) {
         [batteryPercentLabel setStringValue:
-            [NSString stringWithFormat:@"Battery Charge: %d%%", percent]];
+            [NSString stringWithFormat:PPLocalizedString(@"Battery Charge: %d%%"), percent]];
     } else {
         [batteryPercentLabel setStringValue:@""];
     }

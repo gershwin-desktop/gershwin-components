@@ -44,7 +44,7 @@ static const float kBottomBarHeight = 60.0;
                                                       defer:NO];
   self = [super initWithWindow:window];
   if (self) {
-    [window setTitle:@"Software Update"];
+    [window setTitle:NSLocalizedString(@"Software Update", nil)];
     [window setMinSize:NSMakeSize(kWinWidth, 260.0)];
     [window center];
     [window setReleasedWhenClosed:NO];
@@ -62,7 +62,7 @@ static const float kBottomBarHeight = 60.0;
   _headlineField = [[NSTextField alloc] initWithFrame:
     NSMakeRect(METRICS_TEXT_LEFT, kWinHeight - METRICS_CONTENT_TOP_MARGIN - 40.0,
                contentRight - METRICS_TEXT_LEFT, 40.0)];
-  [_headlineField setStringValue:@"Installation complete."];
+  [_headlineField setStringValue:NSLocalizedString(@"Installation complete.", nil)];
   [_headlineField setFont:METRICS_FONT_SYSTEM_BOLD_13];
   [[_headlineField cell] setWraps:YES];
   [_headlineField setBezeled:NO];
@@ -119,7 +119,7 @@ static const float kBottomBarHeight = 60.0;
   _primaryButton = [[NSButton alloc] initWithFrame:
     NSMakeRect(contentRight - METRICS_BUTTON_MIN_WIDTH, METRICS_CONTENT_BOTTOM_MARGIN,
                METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-  [_primaryButton setTitle:@"Quit"];
+  [_primaryButton setTitle:NSLocalizedString(@"Quit", nil)];
   [_primaryButton setTarget:self];
   [_primaryButton setAction:@selector(primaryClicked:)];
   [_primaryButton setKeyEquivalent:@"\r"];
@@ -130,7 +130,7 @@ static const float kBottomBarHeight = 60.0;
   _secondaryButton = [[NSButton alloc] initWithFrame:
     NSMakeRect(NSMinX([_primaryButton frame]) - METRICS_BUTTON_HORIZ_INTERSPACE - METRICS_BUTTON_MIN_WIDTH,
                METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-  [_secondaryButton setTitle:@"Later"];
+  [_secondaryButton setTitle:NSLocalizedString(@"Later", nil)];
   [_secondaryButton setTarget:self];
   [_secondaryButton setAction:@selector(secondaryClicked:)];
   [_secondaryButton setHidden:YES];
@@ -148,10 +148,10 @@ static const float kBottomBarHeight = 60.0;
 
   [_headlineField setStringValue:[summary headline]];
   if ([summary needsRestart]) {
-    [_primaryButton setTitle:@"Restart"];
+    [_primaryButton setTitle:NSLocalizedString(@"Restart", nil)];
     [_secondaryButton setHidden:NO];
   } else {
-    [_primaryButton setTitle:@"Quit"];
+    [_primaryButton setTitle:NSLocalizedString(@"Quit", nil)];
     [_secondaryButton setHidden:YES];
   }
 
@@ -164,9 +164,9 @@ static const float kBottomBarHeight = 60.0;
 {
   switch (outcome) {
     case SWRepositoryUpdateOutcomeUpdated: return @"";
-    case SWRepositoryUpdateOutcomeStashKept: return @"local changes kept in stash";
-    case SWRepositoryUpdateOutcomeDiverged: return @"diverged, not updated";
-    case SWRepositoryUpdateOutcomeBlocked: return @"local files in the way";
+    case SWRepositoryUpdateOutcomeStashKept: return NSLocalizedString(@"local changes kept in stash", nil);
+    case SWRepositoryUpdateOutcomeDiverged: return NSLocalizedString(@"diverged, not updated", nil);
+    case SWRepositoryUpdateOutcomeBlocked: return NSLocalizedString(@"local files in the way", nil);
     case SWRepositoryUpdateOutcomeBuildFailed: return @"build failed";
     case SWRepositoryUpdateOutcomeInstallFailed: return @"install failed";
     default: return @"";

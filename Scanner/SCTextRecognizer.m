@@ -19,7 +19,7 @@ SCOCRError(NSString *reason)
   return [NSError errorWithDomain: SCScannerErrorDomain code: 4
                          userInfo: @{NSLocalizedDescriptionKey:
                                        [NSString stringWithFormat:
-                                         @"Could not make the PDF searchable: %@",
+                                         NSLocalizedString(@"Could not make the PDF searchable: %@", nil),
                                          reason]}];
 }
 
@@ -292,11 +292,11 @@ static NSString *cachedDataDirectory;
   /* tesseract splits Chinese by script */
   if ([code hasSuffix: @"_sim"])
     {
-      return [@"Simplified " stringByAppendingString: name];
+      return [NSLocalizedString(@"Simplified ", nil) stringByAppendingString: name];
     }
   if ([code hasSuffix: @"_tra"])
     {
-      return [@"Traditional " stringByAppendingString: name];
+      return [NSLocalizedString(@"Traditional ", nil) stringByAppendingString: name];
     }
   return name;
 }
@@ -422,7 +422,7 @@ static NSString *cachedDataDirectory;
     {
       if (error)
         {
-          *error = SCOCRError(@"tesseract or its language data is not installed.");
+          *error = SCOCRError(NSLocalizedString(@"tesseract or its language data is not installed.", nil));
         }
       return nil;
     }

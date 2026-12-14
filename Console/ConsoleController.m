@@ -237,42 +237,42 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     NSMenu *mainMenu = [[NSMenu alloc] initWithTitle:@"Console"];
 
     NSMenu *appMenu = [self addSubmenuWithTitle:@"Console" toMenu:mainMenu];
-    [appMenu addItemWithTitle:@"About Console" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:NSLocalizedString(@"About Console", nil) action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
     [appMenu addItem:[NSMenuItem separatorItem]];
-    [appMenu addItemWithTitle:@"Hide Console" action:@selector(hide:) keyEquivalent:@"h"];
-    [appMenu addItemWithTitle:@"Hide Others" action:@selector(hideOtherApplications:) keyEquivalent:@""];
-    [appMenu addItemWithTitle:@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Hide Console", nil) action:@selector(hide:) keyEquivalent:@"h"];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Hide Others", nil) action:@selector(hideOtherApplications:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Show All", nil) action:@selector(unhideAllApplications:) keyEquivalent:@""];
     [appMenu addItem:[NSMenuItem separatorItem]];
-    [appMenu addItemWithTitle:@"Quit Console" action:@selector(terminate:) keyEquivalent:@"q"];
+    [appMenu addItemWithTitle:NSLocalizedString(@"Quit Console", nil) action:@selector(terminate:) keyEquivalent:@"q"];
 
-    NSMenu *fileMenu = [self addSubmenuWithTitle:@"File" toMenu:mainMenu];
-    [self addItemWithTitle:@"New System Log Query..." action:@selector(newQuery:)
+    NSMenu *fileMenu = [self addSubmenuWithTitle:NSLocalizedString(@"File", nil) toMenu:mainMenu];
+    [self addItemWithTitle:NSLocalizedString(@"New System Log Query...", nil) action:@selector(newQuery:)
              keyEquivalent:@"n" toMenu:fileMenu];
-    [self addItemWithTitle:@"Delete Log Query" action:@selector(deleteQuery:)
+    [self addItemWithTitle:NSLocalizedString(@"Delete Log Query", nil) action:@selector(deleteQuery:)
              keyEquivalent:@"" toMenu:fileMenu];
     [fileMenu addItem:[NSMenuItem separatorItem]];
-    [self addItemWithTitle:@"Save a Copy As..." action:@selector(saveLogToFile:)
+    [self addItemWithTitle:NSLocalizedString(@"Save a Copy As...", nil) action:@selector(saveLogToFile:)
              keyEquivalent:@"s" toMenu:fileMenu];
 
     // Untargeted, so the search field and the detail text get them first;
     // with the log list focused, copy: reaches this controller as delegate
-    NSMenu *editMenu = [self addSubmenuWithTitle:@"Edit" toMenu:mainMenu];
-    [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
-    [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
-    [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
-    [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+    NSMenu *editMenu = [self addSubmenuWithTitle:NSLocalizedString(@"Edit", nil) toMenu:mainMenu];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Cut", nil) action:@selector(cut:) keyEquivalent:@"x"];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Copy", nil) action:@selector(copy:) keyEquivalent:@"c"];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Paste", nil) action:@selector(paste:) keyEquivalent:@"v"];
+    [editMenu addItemWithTitle:NSLocalizedString(@"Select All", nil) action:@selector(selectAll:) keyEquivalent:@"a"];
     [editMenu addItem:[NSMenuItem separatorItem]];
-    [self addItemWithTitle:@"Clear Log Entries" action:@selector(clearLogs:)
+    [self addItemWithTitle:NSLocalizedString(@"Clear Log Entries", nil) action:@selector(clearLogs:)
              keyEquivalent:@"k" toMenu:editMenu];
 
-    NSMenu *viewMenu = [self addSubmenuWithTitle:@"View" toMenu:mainMenu];
-    [self addItemWithTitle:@"Hide Log List" action:@selector(toggleLogList:)
+    NSMenu *viewMenu = [self addSubmenuWithTitle:NSLocalizedString(@"View", nil) toMenu:mainMenu];
+    [self addItemWithTitle:NSLocalizedString(@"Hide Log List", nil) action:@selector(toggleLogList:)
              keyEquivalent:@"l" toMenu:viewMenu];
 
-    NSMenu *windowMenu = [self addSubmenuWithTitle:@"Window" toMenu:mainMenu];
-    [windowMenu addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
-    [windowMenu addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
-    [windowMenu addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
+    NSMenu *windowMenu = [self addSubmenuWithTitle:NSLocalizedString(@"Window", nil) toMenu:mainMenu];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Minimize", nil) action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Zoom", nil) action:@selector(performZoom:) keyEquivalent:@""];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Close", nil) action:@selector(performClose:) keyEquivalent:@"w"];
     [NSApp setWindowsMenu:windowMenu];
 
     [NSApp setMainMenu:mainMenu];
@@ -282,7 +282,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
 - (BOOL)validateMenuItem:(NSMenuItem *)item
 {
     if ([item action] == @selector(toggleLogList:)) {
-        [item setTitle:_showingLogList ? @"Hide Log List" : @"Show Log List"];
+        [item setTitle:_showingLogList ? NSLocalizedString(@"Hide Log List", nil) : NSLocalizedString(@"Show Log List", nil)];
     } else if ([item action] == @selector(copy:)) {
         return [_logTableView selectedRow] >= 0;
     } else if ([item action] == @selector(deleteQuery:)) {
@@ -321,7 +321,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
                                                        NSResizableWindowMask
                                                 backing:NSBackingStoreBuffered
                                                   defer:NO];
-    [_mainWindow setTitle:@"Console"];
+    [_mainWindow setTitle:NSLocalizedString(@"Console", nil)];
     [_mainWindow setDelegate:self];
     [_mainWindow setMinSize:NSMakeSize(640, 400)];
     [_mainWindow center];
@@ -393,7 +393,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     [_searchField setTarget:self];
     [_searchField setAction:@selector(search:)];
     [_searchField setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
-    [(id)_searchField setPlaceholderString:@"Search"];
+    [(id)_searchField setPlaceholderString:NSLocalizedString(@"Search", nil)];
     [[_searchField cell] setSendsActionOnEndEditing:NO];
     [topPanel addSubview:_searchField];
 
@@ -412,10 +412,10 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     [_logTableView setColumnAutoresizingStyle:NSTableViewLastColumnOnlyAutoresizingStyle];
     [_logTableView setAutosaveName:@"ConsoleLogTable"];
 
-    [self addLogColumnWithIdentifier:@"timestamp" title:@"Time" width:100];
-    [self addLogColumnWithIdentifier:@"process" title:@"Process" width:130];
-    [self addLogColumnWithIdentifier:@"priority" title:@"Level" width:60];
-    [self addLogColumnWithIdentifier:@"message" title:@"Message" width:300];
+    [self addLogColumnWithIdentifier:@"timestamp" title:NSLocalizedString(@"Time", nil) width:100];
+    [self addLogColumnWithIdentifier:@"process" title:NSLocalizedString(@"Process", nil) width:130];
+    [self addLogColumnWithIdentifier:@"priority" title:NSLocalizedString(@"Level", nil) width:60];
+    [self addLogColumnWithIdentifier:@"message" title:NSLocalizedString(@"Message", nil) width:300];
     [_logTableView setAutosaveTableColumns:YES];
 
     [tableScroll setDocumentView:_logTableView];
@@ -445,7 +445,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     NSRect bounds = [bottomPanel bounds];
     _detailHint = [[NSTextField alloc] initWithFrame:
         NSMakeRect(24, floor(NSMidY(bounds) - 10), NSWidth(bounds) - 48, 20)];
-    [_detailHint setStringValue:@"Select a message to see all of it here."];
+    [_detailHint setStringValue:NSLocalizedString(@"Select a message to see all of it here.", nil)];
     [_detailHint setEditable:NO];
     [_detailHint setSelectable:NO];
     [_detailHint setBezeled:NO];
@@ -697,12 +697,12 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
 - (void)createDefaultQueries
 {
     // All Messages query
-    LogQuery *allQuery = [[LogQuery alloc] initWithName:@"All Messages"];
+    LogQuery *allQuery = [[LogQuery alloc] initWithName:NSLocalizedString(@"All Messages", nil)];
     [self addQuery:allQuery];
     [allQuery release];
     
     // Errors and warnings
-    LogQuery *errorsQuery = [[LogQuery alloc] initWithName:@"Errors & Warnings"];
+    LogQuery *errorsQuery = [[LogQuery alloc] initWithName:NSLocalizedString(@"Errors & Warnings", nil)];
     [errorsQuery setPriorityLevels:@[
         [NSNumber numberWithInt:LogPriorityEmergency],
         [NSNumber numberWithInt:LogPriorityAlert],
@@ -714,7 +714,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     [errorsQuery release];
     
     // System events
-    LogQuery *systemQuery = [[LogQuery alloc] initWithName:@"System Events"];
+    LogQuery *systemQuery = [[LogQuery alloc] initWithName:NSLocalizedString(@"System Events", nil)];
     [systemQuery setProcessPattern:@"(systemd|kernel|init|syslog|rsyslog|daemon|klogd|dmesg)"];
     [self addQuery:systemQuery];
     [systemQuery release];
@@ -1043,6 +1043,22 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     return NO;
 }
 
+/* The sidebar categories are identified by their English names; only
+   the text shown is translated. */
+static NSString *ConsoleCategoryTitle(NSString *category)
+{
+    if ([category isEqualToString:@"System Log Queries"]) {
+        return NSLocalizedString(@"System Log Queries", nil);
+    }
+    if ([category isEqualToString:@"Log Files"]) {
+        return NSLocalizedString(@"Log Files", nil);
+    }
+    if ([category isEqualToString:@"User Logs"]) {
+        return NSLocalizedString(@"User Logs", nil);
+    }
+    return category;
+}
+
 - (id)outlineView:(NSOutlineView *)outlineView objectValueForTableColumn:(NSTableColumn *)tableColumn forItem:(id)item
 {
     if ([item isKindOfClass:[NSString class]]) {
@@ -1053,7 +1069,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
             NSString *file = [str lastPathComponent];
             return [NSString stringWithFormat:@"%@/%@", [dir lastPathComponent], file];
         }
-        return str;
+        return ConsoleCategoryTitle(str);
     } else if ([item isKindOfClass:[LogQuery class]]) {
         return [(LogQuery *)item name];
     }
@@ -1258,11 +1274,11 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
 
 - (IBAction)clearLogs:(id)sender
 {
-    NSAlert *alert = [NSAlert alertWithMessageText:@"Clear All Logs"
-                                     defaultButton:@"Clear"
-                                   alternateButton:@"Cancel"
+    NSAlert *alert = [NSAlert alertWithMessageText:NSLocalizedString(@"Clear All Logs", nil)
+                                     defaultButton:NSLocalizedString(@"Clear", nil)
+                                   alternateButton:NSLocalizedString(@"Cancel", nil)
                                        otherButton:nil
-                         informativeTextWithFormat:@"This will clear all log entries from memory. This action cannot be undone."];
+                         informativeTextWithFormat:NSLocalizedString(@"This will clear all log entries from memory. This action cannot be undone.", nil)];
     
     if ([alert runModal] == NSAlertDefaultReturn) {
         [self clearLogEntries];
@@ -1327,7 +1343,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
                                                 styleMask:NSTitledWindowMask
                                                   backing:NSBackingStoreBuffered
                                                     defer:NO];
-    [panel setTitle:@"New System Log Query"];
+    [panel setTitle:NSLocalizedString(@"New System Log Query", nil)];
     NSView *cv = [panel contentView];
 
     CGFloat buttonY = METRICS_CONTENT_BOTTOM_MARGIN;
@@ -1336,24 +1352,24 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     NSRect labelFrame = NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, rowY + labelDY, labelWidth, labelHeight);
     NSRect fieldFrame = NSMakeRect(fieldX, rowY, fieldWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
 
-    [self addQueryLabel:@"Query name:" frame:labelFrame to:cv];
+    [self addQueryLabel:NSLocalizedString(@"Query name:", nil) frame:labelFrame to:cv];
     NSTextField *nameField = [self addQueryField:fieldFrame to:cv];
     labelFrame.origin.y -= rowStep;
     fieldFrame.origin.y -= rowStep;
-    [self addQueryLabel:@"Process contains:" frame:labelFrame to:cv];
+    [self addQueryLabel:NSLocalizedString(@"Process contains:", nil) frame:labelFrame to:cv];
     NSTextField *processField = [self addQueryField:fieldFrame to:cv];
     labelFrame.origin.y -= rowStep;
     fieldFrame.origin.y -= rowStep;
-    [self addQueryLabel:@"Message contains:" frame:labelFrame to:cv];
+    [self addQueryLabel:NSLocalizedString(@"Message contains:", nil) frame:labelFrame to:cv];
     NSTextField *messageField = [self addQueryField:fieldFrame to:cv];
     labelFrame.origin.y -= rowStep;
     fieldFrame.origin.y -= rowStep;
-    [self addQueryLabel:@"Show:" frame:labelFrame to:cv];
+    [self addQueryLabel:NSLocalizedString(@"Show:", nil) frame:labelFrame to:cv];
     NSPopUpButton *levelPopup = [[[NSPopUpButton alloc] initWithFrame:
         NSMakeRect(fieldX, fieldFrame.origin.y, 200, METRICS_TEXT_INPUT_FIELD_HEIGHT) pullsDown:NO] autorelease];
     [levelPopup setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     // the tag is the mildest priority shown, -1 for all of them
-    NSString *levelTitles[] = { @"All Messages", @"Errors and Worse", @"Warnings and Worse", @"Notices and Worse" };
+    NSString *levelTitles[] = { NSLocalizedString(@"All Messages", nil), NSLocalizedString(@"Errors and Worse", nil), NSLocalizedString(@"Warnings and Worse", nil), NSLocalizedString(@"Notices and Worse", nil) };
     NSInteger levelTags[] = { -1, LogPriorityError, LogPriorityWarning, LogPriorityNotice };
     NSUInteger i;
     for (i = 0; i < 4; i++) {
@@ -1370,7 +1386,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     CGFloat createX = width - METRICS_CONTENT_SIDE_MARGIN - METRICS_BUTTON_MIN_WIDTH;
     NSButton *createBtn = [[NSButton alloc] initWithFrame:
         NSMakeRect(createX, buttonY, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-    [createBtn setTitle:@"Create"];
+    [createBtn setTitle:NSLocalizedString(@"Create", nil)];
     [createBtn setTarget:NSApp];
     [createBtn setAction:@selector(stopModal)];
     [createBtn setKeyEquivalent:@"\r"];
@@ -1380,7 +1396,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     NSButton *cancelBtn = [[NSButton alloc] initWithFrame:
         NSMakeRect(createX - METRICS_BUTTON_HORIZ_INTERSPACE - METRICS_BUTTON_MIN_WIDTH, buttonY,
                    METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)];
-    [cancelBtn setTitle:@"Cancel"];
+    [cancelBtn setTitle:NSLocalizedString(@"Cancel", nil)];
     [cancelBtn setTarget:NSApp];
     [cancelBtn setAction:@selector(abortModal)];
     [cancelBtn setKeyEquivalent:@"\033"];
@@ -1460,7 +1476,7 @@ static NSString *const kUserQueriesKey = @"UserLogQueries";
     NSString *searchText = [_searchField stringValue];
     
     if ([searchText length] > 0) {
-        LogQuery *searchQuery = [[LogQuery alloc] initWithName:@"Search Results"];
+        LogQuery *searchQuery = [[LogQuery alloc] initWithName:NSLocalizedString(@"Search Results", nil)];
         [searchQuery setMessagePattern:searchText];
         [self setCurrentQuery:searchQuery];
         [searchQuery release];

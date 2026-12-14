@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause OR GPL-3.0-or-later
  */
 
+#import "PaneL10n.h"
 #import "MIDIPaneViewState.h"
 #import "MIDINetworkState.h"
 #import "MIDINetworkBackendFactory.h"
@@ -179,7 +180,7 @@ static NSInteger PopUpIndex(NSArray *identifiers, NSString *portIdentifier)
             _statusText = [midi descriptionWithTranslator:^(NSString *format) { return MIDIPaneLocalized(format); }];
         } else {
             _statusText = MIDIPaneLocalized([reason localizedDescription]
-                                            ?: @"Network MIDI is not available on this computer.");
+                                            ?: PPLocalizedString(@"Network MIDI is not available on this computer."));
         }
         _statusIsError = YES;
     } else if (lastError != nil) {

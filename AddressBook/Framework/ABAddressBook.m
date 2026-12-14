@@ -378,7 +378,7 @@ static NSError *save_error(NSString *what)
 	for (NSString *d in @[_dir, [self pathOf: @"People"], [self pathOf: @"Groups"]]) {
 		if (![fm createDirectoryAtPath: d withIntermediateDirectories: YES attributes: nil error: NULL]) {
 			if (error != NULL) {
-				*error = save_error([NSString stringWithFormat: @"The folder %@ could not be made.", d]);
+				*error = save_error([NSString stringWithFormat: ABLocalized(@"The folder %@ could not be made."), d]);
 			}
 			return NO;
 		}
@@ -432,7 +432,7 @@ static NSError *save_error(NSString *what)
 	}
 	if (!ok) {
 		if (error != NULL) {
-			*error = save_error(@"Not every card could be written.");
+			*error = save_error(ABLocalized(@"Not every card could be written."));
 		}
 		return NO;
 	}
@@ -524,13 +524,13 @@ static NSError *save_error(NSString *what)
 	[self ensureLoaded];
 	if (![record isKindOfClass: [ABPerson class]] && ![record isKindOfClass: [ABGroup class]]) {
 		if (error != NULL) {
-			*error = save_error(@"Only cards and groups go into an address book.");
+			*error = save_error(ABLocalized(@"Only cards and groups go into an address book."));
 		}
 		return NO;
 	}
 	if ([record ab_addressBook] != nil || [self recordForUniqueId: [record uniqueId]] != nil) {
 		if (error != NULL) {
-			*error = save_error(@"The record is in an address book already.");
+			*error = save_error(ABLocalized(@"The record is in an address book already."));
 		}
 		return NO;
 	}

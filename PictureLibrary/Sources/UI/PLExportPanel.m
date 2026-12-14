@@ -39,26 +39,26 @@ static const NSUInteger kSides[] = {0, 2048, 1280, 640};
     PLFormView *v = [[PLFormView alloc] initWithWidth:kWidth margin:METRICS_CONTENT_SIDE_MARGIN];
     v.y = METRICS_CONTENT_TOP_MARGIN;
     v.labelWidth = kLabelWidth;
-    NSTextField *heading = PLMakeLabel([NSString stringWithFormat:@"Export %@ as:", PLPhotoCount(count)],
+    NSTextField *heading = PLMakeLabel([NSString stringWithFormat:NSLocalizedString(@"Export %@ as:", nil), PLPhotoCount(count)],
                                        METRICS_FONT_SYSTEM_BOLD_13);
     [v addView:heading x:0];
     [v addSpace:METRICS_SPACE_16];
 
     NSPopUpButton *format = PLMakePopUp(@[@"JPEG", @"PNG"], kPopUpWidth, nil, NULL);
     [format selectItemAtIndex:[d integerForKey:kFormatKey] == 1 ? 1 : 0];
-    [v addLabel:@"Format:" controls:@[format]];
+    [v addLabel:NSLocalizedString(@"Format:", nil) controls:@[format]];
     [v addSpace:METRICS_SPACE_8];
-    NSPopUpButton *size = PLMakePopUp(@[@"Full Size", @"Large (2048 pixels)", @"Medium (1280 pixels)",
-                                        @"Small (640 pixels)"], kPopUpWidth, nil, NULL);
+    NSPopUpButton *size = PLMakePopUp(@[NSLocalizedString(@"Full Size", nil), NSLocalizedString(@"Large (2048 pixels)", nil), NSLocalizedString(@"Medium (1280 pixels)", nil),
+                                        NSLocalizedString(@"Small (640 pixels)", nil)], kPopUpWidth, nil, NULL);
     NSInteger sizeChoice = [d integerForKey:kSizeKey];
     [size selectItemAtIndex:sizeChoice >= 0 && sizeChoice < 4 ? sizeChoice : 0];
-    [v addLabel:@"Size:" controls:@[size]];
-    [v addNote:@"The longer side. Smaller photos keep their size." x:kLabelWidth + METRICS_SPACE_8];
+    [v addLabel:NSLocalizedString(@"Size:", nil) controls:@[size]];
+    [v addNote:NSLocalizedString(@"The longer side. Smaller photos keep their size.", nil) x:kLabelWidth + METRICS_SPACE_8];
     [v addSpace:METRICS_SPACE_8];
-    NSPopUpButton *names = PLMakePopUp(@[@"Names of the files", @"Titles of the photos"], kPopUpWidth, nil, NULL);
+    NSPopUpButton *names = PLMakePopUp(@[NSLocalizedString(@"Names of the files", nil), NSLocalizedString(@"Titles of the photos", nil)], kPopUpWidth, nil, NULL);
     [names selectItemAtIndex:[d integerForKey:kNamesKey] == 1 ? 1 : 0];
-    [v addLabel:@"File names:" controls:@[names]];
-    [v addNote:@"The edits are applied: rotation, crop and colors." x:0];
+    [v addLabel:NSLocalizedString(@"File names:", nil) controls:@[names]];
+    [v addNote:NSLocalizedString(@"The edits are applied: rotation, crop and colors.", nil) x:0];
     [v addSpace:METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN
                - METRICS_CONTENT_SIDE_MARGIN];
     CGFloat height = [v finish];
@@ -66,13 +66,13 @@ static const NSUInteger kSides[] = {0, 2048, 1280, 640};
     NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kWidth, height)
                                                 styleMask:NSTitledWindowMask backing:NSBackingStoreBuffered
                                                     defer:NO];
-    [panel setTitle:@"Export"];
+    [panel setTitle:NSLocalizedString(@"Export", nil)];
     [panel setContentView:v];
     PLExportPanelButtons *target = [[PLExportPanelButtons alloc] init];
-    NSButton *cancel = PLMakePushButton(@"Cancel", target, @selector(end:));
+    NSButton *cancel = PLMakePushButton(NSLocalizedString(@"Cancel", nil), target, @selector(end:));
     [cancel setTag:NSModalResponseCancel];
     [cancel setKeyEquivalent:@"\e"];
-    NSButton *ok = PLMakePushButton(@"Export...", target, @selector(end:));
+    NSButton *ok = PLMakePushButton(NSLocalizedString(@"Export...", nil), target, @selector(end:));
     [ok setTag:NSModalResponseOK];
     [ok setKeyEquivalent:@"\r"];
     // The form is flipped; the buttons go in a plain view along its bottom

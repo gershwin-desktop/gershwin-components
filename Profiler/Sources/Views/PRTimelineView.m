@@ -120,8 +120,8 @@
             NSForegroundColorAttributeName: [NSColor grayColor]
         };
         NSString *hint = (_values == nil && _curve == nil) ?
-                         @"No recording yet" :
-                         @"The recording was too short to show a curve";
+                         NSLocalizedString(@"No recording yet", nil) :
+                         NSLocalizedString(@"The recording was too short to show a curve", nil);
         NSSize size = [hint sizeWithAttributes:attributes];
         [hint drawAtPoint:NSMakePoint(floor(NSMidX(bounds) - size.width / 2),
                                       floor(NSMidY(bounds) - size.height / 2))

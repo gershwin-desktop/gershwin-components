@@ -250,7 +250,7 @@ static int savedStdoutFd = -1;
         if (requester && strlen(requester) > 0) {
             requesterName = [[NSString stringWithUTF8String:requester] retain];
         } else {
-            requesterName = [@"An application" retain];
+            requesterName = [NSLocalizedString(@"An application", nil) retain];
         }
     }
     return self;
@@ -301,7 +301,7 @@ static int savedStdoutFd = -1;
         exit(1);
     }
 
-    [window setTitle:@"Authenticate"];
+    [window setTitle:NSLocalizedString(@"Authenticate", nil)];
     [window center];
     // NSFloatingWindowLevel makes gnustep-back publish _NET_WM_WINDOW_TYPE_UTILITY
     // (XGServerWindow.m), which gets this window treated as a palette/auxiliary
@@ -331,7 +331,7 @@ static int savedStdoutFd = -1;
                                       contentRight - METRICS_TEXT_LEFT, 40.0);
     headlineField = [[NSTextField alloc] initWithFrame:headlineRect];
     [headlineField setStringValue:[NSString stringWithFormat:
-        @"%@ requires that you type your password.", requesterName]];
+        NSLocalizedString(@"%@ requires that you type your password.", nil), requesterName]];
     [headlineField setFont:METRICS_FONT_SYSTEM_BOLD_13];
     [headlineField setBezeled:NO];
     [headlineField setDrawsBackground:NO];
@@ -375,12 +375,12 @@ static int savedStdoutFd = -1;
     // the insets a text field cell draws its text within.
     NSDictionary *labelAttrs = [NSDictionary dictionaryWithObject:METRICS_FONT_SYSTEM_REGULAR_13
                                                            forKey:NSFontAttributeName];
-    float labelWidth = ceil(MAX([@"Name:" sizeWithAttributes:labelAttrs].width,
-                                [@"Password:" sizeWithAttributes:labelAttrs].width)) + 6.0;
+    float labelWidth = ceil(MAX([NSLocalizedString(@"Name:", nil) sizeWithAttributes:labelAttrs].width,
+                                [NSLocalizedString(@"Password:", nil) sizeWithAttributes:labelAttrs].width)) + 6.0;
     NSRect nameLabelRect = NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, nameY,
                                        labelWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
     nameLabelField = [[NSTextField alloc] initWithFrame:nameLabelRect];
-    [nameLabelField setStringValue:@"Name:"];
+    [nameLabelField setStringValue:NSLocalizedString(@"Name:", nil)];
     [nameLabelField setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [nameLabelField setAlignment:NSRightTextAlignment];
     [nameLabelField setBezeled:NO];
@@ -406,7 +406,7 @@ static int savedStdoutFd = -1;
     NSRect passwordLabelRect = NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, passwordY,
                                            labelWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT);
     passwordLabelField = [[NSTextField alloc] initWithFrame:passwordLabelRect];
-    [passwordLabelField setStringValue:@"Password:"];
+    [passwordLabelField setStringValue:NSLocalizedString(@"Password:", nil)];
     [passwordLabelField setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [passwordLabelField setAlignment:NSRightTextAlignment];
     [passwordLabelField setBezeled:NO];
@@ -453,7 +453,7 @@ static int savedStdoutFd = -1;
     // a borderless button, so a click on the word opens the details as a
     // click on the small triangle does
     detailsLabel = [[NSButton alloc] initWithFrame:detailsLabelRect];
-    [detailsLabel setTitle:@"Details"];
+    [detailsLabel setTitle:NSLocalizedString(@"Details", nil)];
     [detailsLabel setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [detailsLabel setBordered:NO];
     [detailsLabel setAlignment:NSLeftTextAlignment];
@@ -471,7 +471,7 @@ static int savedStdoutFd = -1;
     NSRect okRect = NSMakeRect(contentRight - METRICS_BUTTON_MIN_WIDTH, METRICS_CONTENT_BOTTOM_MARGIN,
                                 METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT);
     okButton = [[NSButton alloc] initWithFrame:okRect];
-    [okButton setTitle:@"OK"];
+    [okButton setTitle:NSLocalizedString(@"OK", nil)];
     [okButton setTarget:self];
     [okButton setAction:@selector(okClicked:)];
     [okButton setKeyEquivalent:@"\r"];
@@ -488,7 +488,7 @@ static int savedStdoutFd = -1;
                                     METRICS_CONTENT_BOTTOM_MARGIN,
                                     METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT);
     cancelButton = [[NSButton alloc] initWithFrame:cancelRect];
-    [cancelButton setTitle:@"Cancel"];
+    [cancelButton setTitle:NSLocalizedString(@"Cancel", nil)];
     [cancelButton setTarget:self];
     [cancelButton setAction:@selector(cancelClicked:)];
     [cancelButton setKeyEquivalent:@"\033"];
@@ -514,7 +514,7 @@ static int savedStdoutFd = -1;
     NSSize contentSize = [commandScrollView contentSize];
     commandLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, contentSize.width, contentSize.height)];
     [commandLabel setStringValue:[NSString stringWithFormat:
-        @"Requested by: %@\nWill run as root:\n%@", requesterName, sudoCommand ?: @""]];
+        NSLocalizedString(@"Requested by: %@\nWill run as root:\n%@", nil), requesterName, sudoCommand ?: @""]];
     [commandLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [[commandLabel cell] setWraps:YES];
     [commandLabel setBezeled:NO];
@@ -553,9 +553,9 @@ static int savedStdoutFd = -1;
                password that cannot succeed (issue #2). */
             if (GWSudoPolicyForPassword(password, @"sudo") == GWSudoPolicyRefused) {
                 [window orderOut:nil];
-                NSRunAlertPanel(@"You are not allowed to administer this computer.",
-                                @"To make this change, ask someone who administers this computer to enter their password.",
-                                @"OK", nil, nil);
+                NSRunAlertPanel(NSLocalizedString(@"You are not allowed to administer this computer.", nil),
+                                NSLocalizedString(@"To make this change, ask someone who administers this computer to enter their password.", nil),
+                                NSLocalizedString(@"OK", nil), nil, nil);
                 cancelled = YES;
                 [NSApp terminate:nil];
                 return;

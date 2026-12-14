@@ -31,8 +31,8 @@
 + (NSString *)warningForRequest:(PRRecordRequest *)request
 {
     if ([request mode] == PRProfileModeMemory)
-        return @"Tracing every allocation call slows the program down "
-               @"noticeably. Record only as long as you need.";
+        return NSLocalizedString(@"Tracing every allocation call slows the program down "
+               @"noticeably. Record only as long as you need.", nil);
     return nil;
 }
 
@@ -94,7 +94,7 @@
     NSString *dtrace = [PRDTraceRecorder toolPath];
     if (dtrace == nil)
         return [self failWithMessage:
-                @"dtrace is not installed. Install it to record profiles."
+                NSLocalizedString(@"dtrace is not installed. Install it to record profiles.", nil)
                                error:error];
 
     if (![PRPrivilegedTask isElevationAvailable])
@@ -137,8 +137,8 @@
             NSString *launchPath = [_workDirectory stringByAppendingPathComponent:@"launch.sh"];
             if (![PRDTraceRecorder commandWordsSurviveSplitting:@[launchPath]])
                 return [self failWithMessage:
-                        @"The temporary folder has a space in its path, so "
-                        @"DTrace cannot start the program with these arguments."
+                        NSLocalizedString(@"The temporary folder has a space in its path, so "
+                        @"DTrace cannot start the program with these arguments.", nil)
                                        error:error];
             if (![[PRDTraceRecorder launchScriptForCommandWords:words]
                     writeToFile:launchPath atomically:YES
@@ -164,7 +164,7 @@
         [task launch];
     } @catch (NSException *exception) {
         return [self failWithMessage:
-                [NSString stringWithFormat:@"Could not start dtrace: %@",
+                [NSString stringWithFormat:NSLocalizedString(@"Could not start dtrace: %@", nil),
                  [exception reason]] error:error];
     }
 
@@ -180,7 +180,7 @@
     if ([text length] == 0) {
         NSString *log = [self toolLog];
         [self failWithMessage:
-         [NSString stringWithFormat:@"dtrace recorded nothing.%@%@",
+         [NSString stringWithFormat:NSLocalizedString(@"dtrace recorded nothing.%@%@", nil),
           [log length] ? @"\n\n" : @"", log] error:error];
         return nil;
     }
@@ -192,7 +192,7 @@
     [profile setToolDescription:@"dtrace"];
     [profile setTitle:[_request targetName]];
     [profile setCommand:[_request isAttach] ?
-     [NSString stringWithFormat:@"attached to process %d", [_request pid]] :
+     [NSString stringWithFormat:NSLocalizedString(@"attached to process %d", nil), [_request pid]] :
      [_request launchPath]];
 
     PRDTraceStackParser *parser = [[PRDTraceStackParser alloc]
@@ -200,7 +200,7 @@
     [parser parseString:text];
 
     if ([profile sampleCount] == 0) {
-        [self failWithMessage:@"dtrace collected no stacks." error:error];
+        [self failWithMessage:NSLocalizedString(@"dtrace collected no stacks.", nil) error:error];
         return nil;
     }
 

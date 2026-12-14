@@ -156,7 +156,7 @@ static NSError *KCIOError(NSString *path, NSString *what)
             *error = [NSError errorWithDomain: KCKeyringErrorDomain
               code: KCKeyringErrorCorruptFile userInfo:
               [NSDictionary dictionaryWithObject:
-                [NSString stringWithFormat: @"%@ is not readable.", aliasPath]
+                [NSString stringWithFormat: NSLocalizedString(@"%@ is not readable.", nil), aliasPath]
                                           forKey: NSLocalizedDescriptionKey]];
           return NO;
         }

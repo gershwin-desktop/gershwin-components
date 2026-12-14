@@ -543,7 +543,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [serviceBox addSubview:serviceScrollView];
     
     // Create context menu for table
-    serviceContextMenu = [[NSMenu alloc] initWithTitle:@"Service"];
+    serviceContextMenu = [[NSMenu alloc] initWithTitle:NetworkLocalized(@"Service")];
     [serviceContextMenu setDelegate:self];
     NSMenuItem *enableItem = [[NSMenuItem alloc] initWithTitle:NetworkLocalized(@"Enable") 
                                                          action:@selector(enableInterface:) 
@@ -1096,7 +1096,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 
     clonedMacLabel = [[NSTextField alloc] initWithFrame:
         NSMakeRect(macPopupX - kSpace8 - macLabelW, 5, macLabelW, kButtonHeight)];
-    [clonedMacLabel setStringValue:@"MAC:"];
+    [clonedMacLabel setStringValue:NetworkLocalized(@"MAC:")];
     [clonedMacLabel setBezeled:NO];
     [clonedMacLabel setDrawsBackground:NO];
     [clonedMacLabel setEditable:NO];

@@ -37,7 +37,7 @@
       
       /* Add column */
       NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier: @"name"];
-      [[column headerCell] setStringValue: @"Service Name"];
+      [[column headerCell] setStringValue: NSLocalizedString(@"Service Name", nil)];
       [column setWidth: frame.size.width - 20];
       [tableView addTableColumn: column];
       RELEASE(column);

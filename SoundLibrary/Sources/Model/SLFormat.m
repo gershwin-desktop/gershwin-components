@@ -67,13 +67,13 @@ NSString *SLFormatSize(long long bytes)
 {
     double kb = bytes / 1024.0;
     if (kb < 1024) {
-        return [NSString stringWithFormat:@"%.0f KB", ceil(kb)];
+        return [NSString stringWithFormat:NSLocalizedString(@"%.0f KB", nil), ceil(kb)];
     }
     double mb = kb / 1024.0;
     if (mb < 1024) {
-        return [NSString stringWithFormat:@"%.1f MB", mb];
+        return [NSString stringWithFormat:NSLocalizedString(@"%.1f MB", nil), mb];
     }
-    return [NSString stringWithFormat:@"%.1f GB", mb / 1024.0];
+    return [NSString stringWithFormat:NSLocalizedString(@"%.1f GB", nil), mb / 1024.0];
 }
 
 NSString *SLFormatStatusLine(NSUInteger count, NSTimeInterval seconds, long long bytes)

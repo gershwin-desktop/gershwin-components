@@ -1,0 +1,69 @@
+/* ./EnergyController.m:170, ./EnergyController.m:216 */
+"Charge battery up to:" = "\U30D0\U30C3\U30C6\U30EA\U30FC\U306E\U5145\U96FB\U4E0A\U9650:";
+
+/* ./EnergyController.m:171, ./EnergyController.m:239 */
+"Processor Performance:" = "\U30D7\U30ED\U30BB\U30C3\U30B5\U306E\U30D1\U30D5\U30A9\U30FC\U30DE\U30F3\U30B9:";
+
+/* ./EnergyController.m:172, ./EnergyController.m:256 */
+"Brightness:" = "\U8F1D\U5EA6:";
+
+/* ./EnergyController.m:173, ./EnergyController.m:275 */
+"Screen blanks:" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U306E\U30B9\U30EA\U30FC\U30D7:";
+
+/* ./EnergyController.m:184 */
+"Power" = "\U96FB\U6E90";
+
+/* ./EnergyController.m:199 */
+"Battery Charge: 100%" = "\U30D0\U30C3\U30C6\U30EA\U30FC\U5145\U96FB: 100%";
+
+/* ./EnergyController.m:249 */
+"Display" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4";
+
+/* ./EnergyController.m:288 */
+"Power Management" = "\U96FB\U6E90\U7BA1\U7406";
+
+/* ./EnergyController.m:297 */
+"Prevent computer from sleeping when display is off" = "\U30C7\U30A3\U30B9\U30D7\U30EC\U30A4\U304C\U30AA\U30D5\U306E\U3068\U304D\U306B\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U3092\U81EA\U52D5\U3067\U30B9\U30EA\U30FC\U30D7\U3055\U305B\U306A\U3044";
+
+/* ./EnergyController.m:304 */
+"Put hard disks to sleep when possible" = "\U53EF\U80FD\U306A\U5834\U5408\U306F\U30CF\U30FC\U30C9\U30C7\U30A3\U30B9\U30AF\U3092\U30B9\U30EA\U30FC\U30D7\U3055\U305B\U308B";
+
+/* ./EnergyController.m:311 */
+"Wake for network access" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30A2\U30AF\U30BB\U30B9\U306B\U3088\U3063\U3066\U30B9\U30EA\U30FC\U30D7\U3092\U89E3\U9664";
+
+/* ./EnergyController.m:318 */
+"Start up automatically after a power failure" = "\U505C\U96FB\U5F8C\U306B\U81EA\U52D5\U7684\U306B\U8D77\U52D5";
+
+/* ./EnergyController.m:615 */
+"The battery charge limit could not be changed. You may not have permission." = "\U30D0\U30C3\U30C6\U30EA\U30FC\U5145\U96FB\U306E\U4E0A\U9650\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U30A2\U30AF\U30BB\U30B9\U6A29\U304C\U306A\U3044\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./EnergyController.m:871 */
+"Power Source: Power Adapter" = "\U96FB\U6E90: \U96FB\U6E90\U30A2\U30C0\U30D7\U30BF";
+
+/* ./EnergyController.m:877 */
+"Power Source: Battery" = "\U96FB\U6E90: \U30D0\U30C3\U30C6\U30EA\U30FC";
+
+/* ./EnergyController.m:884 */
+"Battery Charge: %d%%" = "\U30D0\U30C3\U30C6\U30EA\U30FC\U5145\U96FB: %d%%";
+
+/* ./CPUGovernorBackend.m:108, ./CPUGovernorBackend.m:114, ./CPUGovernorBackend.m:115 */
+"Highest" = "\U6700\U9AD8";
+
+/* ./CPUGovernorBackend.m:109, ./CPUGovernorBackend.m:116, ./CPUGovernorBackend.m:117 */
+"Reduced" = "\U4F4E";
+
+/* ./CPUGovernorBackend.m:110, ./CPUGovernorBackend.m:118 */
+"Automatic" = "\U81EA\U52D5";
+
+/* ./CPUGovernorBackend.m:111 */
+"Automatic (On Demand)" = "\U81EA\U52D5\UFF08\U30AA\U30F3\U30C7\U30DE\U30F3\U30C9\UFF09";
+
+/* ./CPUGovernorBackend.m:112 */
+"Automatic (Gradual)" = "\U81EA\U52D5\UFF08\U6BB5\U968E\U7684\UFF09";
+
+/* ./CPUGovernorBackend.m:113 */
+"Manual" = "\U624B\U52D5";
+
+/* ./EnergyPane.m:26 */
+"xset not found - power management requires X11" = "xset\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002\U96FB\U6E90\U7BA1\U7406\U306B\U306FX11\U304C\U5FC5\U8981\U3067\U3059";
+

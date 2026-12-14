@@ -1,0 +1,69 @@
+/* ./GlobalShortcutsController.m:192 */
+"Key Combination" = "\U30AD\U30FC\U306E\U7D44\U307F\U5408\U308F\U305B";
+
+/* ./GlobalShortcutsController.m:201 */
+"Action" = "\U64CD\U4F5C";
+
+/* ./GlobalShortcutsController.m:339 */
+"No shortcuts yet. Click + to add one." = "\U30B7\U30E7\U30FC\U30C8\U30AB\U30C3\U30C8\U306F\U307E\U3060\U3042\U308A\U307E\U305B\U3093\U3002\U8FFD\U52A0\U3059\U308B\U306B\U306F\U3001\U201C+\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./GlobalShortcutsController.m:360 */
+"Changes take effect immediately." = "\U5909\U66F4\U306F\U3059\U3050\U306B\U53CD\U6620\U3055\U308C\U307E\U3059\U3002";
+
+/* ./GlobalShortcutsController.m:765 */
+"Edit Shortcut" = "\U30B7\U30E7\U30FC\U30C8\U30AB\U30C3\U30C8\U3092\U7DE8\U96C6";
+
+/* ./GlobalShortcutsController.m:765 */
+"Add Shortcut" = "\U30B7\U30E7\U30FC\U30C8\U30AB\U30C3\U30C8\U3092\U8FFD\U52A0";
+
+/* ./GlobalShortcutsController.m:778 */
+"Key Combination:" = "\U30AD\U30FC\U306E\U7D44\U307F\U5408\U308F\U305B:";
+
+/* ./GlobalShortcutsController.m:790, ./GlobalShortcutsController.m:877 */
+"Set" = "\U8A2D\U5B9A";
+
+/* ./GlobalShortcutsController.m:807 */
+"Command:" = "\U30B3\U30DE\U30F3\U30C9:";
+
+/* ./GlobalShortcutsController.m:830, ./GlobalShortcutsController.m:1087 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./GlobalShortcutsController.m:852 */
+"Press keys..." = "\U30AD\U30FC\U3092\U62BC\U3057\U3066\U304F\U3060\U3055\U3044...";
+
+/* ./GlobalShortcutsController.m:1061, ./GlobalShortcutsController.m:1104 */
+"Invalid Input" = "\U5165\U529B\U5185\U5BB9\U304C\U6B63\U3057\U304F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./GlobalShortcutsController.m:1065 */
+"Please enter a key combination." = "\U30AD\U30FC\U306E\U7D44\U307F\U5408\U308F\U305B\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./GlobalShortcutsController.m:1071 */
+"Invalid Key Combination" = "\U30AD\U30FC\U306E\U7D44\U307F\U5408\U308F\U305B\U304C\U6B63\U3057\U304F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./GlobalShortcutsController.m:1075 */
+"Key combination format is invalid. Use format: modifier+modifier+key (e.g., ctrl+shift+t).\n\nSupported modifiers: ctrl, shift, alt, cmd, mod1-mod5\nSupported keys: a-z, 0-9, f1-f24, special keys, multimedia keys" = "\U30AD\U30FC\U306E\U7D44\U307F\U5408\U308F\U305B\U306E\U5F62\U5F0F\U304C\U6B63\U3057\U304F\U3042\U308A\U307E\U305B\U3093\U3002\U300C\U4FEE\U98FE\U30AD\U30FC+\U4FEE\U98FE\U30AD\U30FC+\U30AD\U30FC\U300D\U306E\U5F62\U5F0F\U3067\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\UFF08\U4F8B: ctrl+shift+t\UFF09\U3002\n\n\U4F7F\U7528\U3067\U304D\U308B\U4FEE\U98FE\U30AD\U30FC: ctrl\U3001shift\U3001alt\U3001cmd\U3001mod1\U301Cmod5\n\U4F7F\U7528\U3067\U304D\U308B\U30AD\U30FC: a\U301Cz\U30010\U301C9\U3001f1\U301Cf24\U3001\U7279\U6B8A\U30AD\U30FC\U3001\U30DE\U30EB\U30C1\U30E1\U30C7\U30A3\U30A2\U30AD\U30FC";
+
+/* ./GlobalShortcutsController.m:1085 */
+"Shortcut Already Exists" = "\U30B7\U30E7\U30FC\U30C8\U30AB\U30C3\U30C8\U306F\U3059\U3067\U306B\U5B58\U5728\U3057\U307E\U3059";
+
+/* ./GlobalShortcutsController.m:1086 */
+"Replace" = "\U7F6E\U304D\U63DB\U3048\U308B";
+
+/* ./GlobalShortcutsController.m:1089 */
+"The shortcut '%@' is already assigned to command:\n\n%@\n\nDo you want to replace it?" = "\U30B7\U30E7\U30FC\U30C8\U30AB\U30C3\U30C8\U201C%@\U201D\U306F\U3059\U3067\U306B\U6B21\U306E\U30B3\U30DE\U30F3\U30C9\U306B\U5272\U308A\U5F53\U3066\U3089\U308C\U3066\U3044\U307E\U3059:\n\n%@\n\n\U7F6E\U304D\U63DB\U3048\U307E\U3059\U304B?";
+
+/* ./GlobalShortcutsController.m:1108 */
+"Please enter a command." = "\U30B3\U30DE\U30F3\U30C9\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./GSShortcutActions.m:14 */
+"Save Picture of Screen" = "\U753B\U9762\U306E\U30D4\U30AF\U30C1\U30E3\U3092\U4FDD\U5B58";
+
+/* ./GSShortcutActions.m:17 */
+"Save Picture of Selected Area" = "\U9078\U629E\U90E8\U5206\U306E\U30D4\U30AF\U30C1\U30E3\U3092\U4FDD\U5B58";
+
+/* ./GSShortcutActions.m:20 */
+"Save Picture of Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6\U306E\U30D4\U30AF\U30C1\U30E3\U3092\U4FDD\U5B58";
+
+/* ./GSShortcutActions.m:45 */
+"Open %@" = "\U201C%@\U201D\U3092\U958B\U304F";
+

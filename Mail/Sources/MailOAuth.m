@@ -130,7 +130,7 @@ http_request(NSString *method, NSString *url, NSData *body, NSString *extraHeade
 		path = [NSString stringWithFormat: @"%@?%@", path, [u query]];
 	*status = 0;
 	if ([u host] == nil) {
-		*err = [NSString stringWithFormat: @"Not a web address: %@", url];
+		*err = [NSString stringWithFormat: NSLocalizedString(@"Not a web address: %@", nil), url];
 		return nil;
 	}
 	mailstream *s = mail_tls_connect([[u host] UTF8String], port, tls, timeout, e, sizeof(e));
@@ -139,8 +139,7 @@ http_request(NSString *method, NSString *url, NSData *body, NSString *extraHeade
 		return nil;
 	}
 	mailstream_low_set_timeout(mailstream_get_low(s), timeout);
-	NSString *head = [NSString stringWithFormat: @"%@ %@ HTTP/1.1\r\nHost: %@\r\nUser-Agent: Mail/0.3\r\n%@"
-	    "Content-Length: %lu\r\nConnection: close\r\n\r\n", method, path, [u host], extraHeaders ? extraHeaders : @"",
+	NSString *head = [NSString stringWithFormat: @"%@ %@ HTTP/1.1\r\nHost: %@\r\nUser-Agent: Mail/0.3\r\n%@Content-Length: %lu\r\nConnection: close\r\n\r\n", method, path, [u host], extraHeaders ? extraHeaders : @"",
 	    (unsigned long)[body length]];
 	NSMutableData *req = [NSMutableData dataWithData: [head dataUsingEncoding: NSUTF8StringEncoding]];
 	if (body != nil)
@@ -148,7 +147,7 @@ http_request(NSString *method, NSString *url, NSData *body, NSString *extraHeade
 	/* a form carries secrets: never in the debug log (the stream has no logger; nothing else prints it) */
 	if (mailstream_write(s, [req bytes], [req length]) < 0 || mailstream_flush(s) < 0) {
 		mailstream_close(s);
-		*err = [NSString stringWithFormat: @"%@ did not take the request.", [u host]];
+		*err = [NSString stringWithFormat: NSLocalizedString(@"%@ did not take the request.", nil), [u host]];
 		return nil;
 	}
 	NSMutableData *resp = [NSMutableData data];
@@ -160,7 +159,7 @@ http_request(NSString *method, NSString *url, NSData *body, NSString *extraHeade
 	const char *r = [resp bytes];
 	const char *sep = [resp length] ? MailFindBytes(r, [resp length], "\r\n\r\n", 4) : NULL;
 	if (sep == NULL || sscanf(r, "HTTP/%*s %d", status) != 1) {
-		*err = [NSString stringWithFormat: @"%@ gave no answer that could be read.", [u host]];
+		*err = [NSString stringWithFormat: NSLocalizedString(@"%@ gave no answer that could be read.", nil), [u host]];
 		return nil;
 	}
 	NSString *headers = [[[NSString alloc] initWithBytes: r length: sep - r encoding: NSISOLatin1StringEncoding] autorelease];
@@ -194,7 +193,7 @@ MailHTTPSGet(NSString *url, int timeout, int *status, NSString **err)
 		NSData *content;
 		if (![[[url substringToIndex: MIN([url length], (NSUInteger)8)] lowercaseString] isEqualToString: @"https://"]) {
 			/* what tells a client its servers is never taken over plain HTTP */
-			*err = [NSString stringWithFormat: @"Not a secure web address: %@", url];
+			*err = [NSString stringWithFormat: NSLocalizedString(@"Not a secure web address: %@", nil), url];
 			return nil;
 		}
 		content = http_request(@"GET", url, nil, @"Accept: */*\r\n", timeout, status, &headers, err);
@@ -211,7 +210,7 @@ MailHTTPSGet(NSString *url, int timeout, int *status, NSString **err)
 			return content;
 		url = [[NSURL URLWithString: location relativeToURL: [NSURL URLWithString: url]] absoluteString];
 	}
-	*err = @"Too many redirects.";
+	*err = NSLocalizedString(@"Too many redirects.", nil);
 	return nil;
 }
 
@@ -263,7 +262,7 @@ static NSString *
 token_error(NSDictionary *j, int status)
 {
 	NSString *e = [j objectForKey: @"error_description"] ? [j objectForKey: @"error_description"] : [j objectForKey: @"error"];
-	NSString *t = e ? [NSString stringWithFormat: @"%@", e] : [NSString stringWithFormat: @"the sign-in server answered %d", status];
+	NSString *t = e ? [NSString stringWithFormat: @"%@", e] : [NSString stringWithFormat: NSLocalizedString(@"the sign-in server answered %d", nil), status];
 	return [t hasSuffix: @"."] ? [t substringToIndex: [t length] - 1] : t;
 }
 
@@ -287,11 +286,9 @@ token_error(NSDictionary *j, int status)
 	if (p == MailAuthPassword || client_id(p) != nil)
 		return nil;
 	if (p == MailAuthGoogle) {
-		return @"This copy of Mail has no Google sign-in. Choose Password and use an app password, "
-		    "or set an OAuth client ID: defaults write io.github.gershwin-desktop.Mail MailGoogleClientID <id> (see Mail's README).";
+		return NSLocalizedString(@"This copy of Mail has no Google sign-in. Choose Password and use an app password, or set an OAuth client ID: defaults write io.github.gershwin-desktop.Mail MailGoogleClientID <id> (see Mail's README).", nil);
 	}
-	return @"This copy of Mail has no Microsoft sign-in. Set an OAuth client ID: "
-	    "defaults write io.github.gershwin-desktop.Mail MailMicrosoftClientID <id> (see Mail's README).";
+	return NSLocalizedString(@"This copy of Mail has no Microsoft sign-in. Set an OAuth client ID: defaults write io.github.gershwin-desktop.Mail MailMicrosoftClientID <id> (see Mail's README).", nil);
 }
 
 + (void) forgetAccessTokenForAccount: (MailAccount *)a
@@ -309,7 +306,7 @@ token_error(NSDictionary *j, int status)
 	if (c != nil && [[c objectForKey: @"Expires"] timeIntervalSinceNow] > 0)
 		return [c objectForKey: @"Token"];
 	if ([[a refreshToken] length] == 0) {
-		*err = [NSString stringWithFormat: @"Sign in to %@ again (Accounts…).", [a email]];
+		*err = [NSString stringWithFormat: NSLocalizedString(@"Sign in to %@ again (Accounts…).", nil), [a email]];
 		return nil;
 	}
 	NSString *missing = [self missingClientMessage: [a auth]];
@@ -330,7 +327,7 @@ token_error(NSDictionary *j, int status)
 		return nil;
 	NSString *tok = [j objectForKey: @"access_token"];
 	if (status != 200 || ![tok isKindOfClass: [NSString class]]) {
-		*err = [NSString stringWithFormat: @"%@ refused to renew the sign-in of %@: %@. Sign in again (Accounts…).",
+		*err = [NSString stringWithFormat: NSLocalizedString(@"%@ refused to renew the sign-in of %@: %@. Sign in again (Accounts…).", nil),
 		    [self providerName: [a auth]], [a email], token_error(j, status)];
 		return nil;
 	}
@@ -393,7 +390,7 @@ query_value(NSString *query, NSString *name)
 	    getsockname(ls, (struct sockaddr *)&sin, &sl) != 0) {
 		if (ls >= 0)
 			close(ls);
-		*err = @"Could not listen for the browser's answer on 127.0.0.1.";
+		*err = NSLocalizedString(@"Could not listen for the browser's answer on 127.0.0.1.", nil);
 		return nil;
 	}
 	NSString *redirect = [NSString stringWithFormat: @"http://127.0.0.1:%d", ntohs(sin.sin_port)];
@@ -403,13 +400,13 @@ query_value(NSString *query, NSString *name)
 	    @"S256", @"code_challenge_method", state, @"state", @"offline", @"access_type", @"consent", @"prompt",
 	    [a email], @"login_hint", nil];
 	NSString *url = [NSString stringWithFormat: @"%@?%@", GOOGLE_AUTH, form_encode(q)];
-	MailRunOnMain(^{ prompt(@"Sign in to Google in the browser window. Mail continues by itself when you are done.", url, nil); });
+	MailRunOnMain(^{ prompt(NSLocalizedString(@"Sign in to Google in the browser window. Mail continues by itself when you are done.", nil), url, nil); });
 
 	NSString *code = nil, *denied = nil;
 	while (code == nil && denied == nil) {
 		int w = wait_readable(ls, cancel, SIGNIN_TIMEOUT);
 		if (w <= 0) {
-			*err = w == 0 ? @"The sign-in took too long." : @"Cancelled.";
+			*err = w == 0 ? NSLocalizedString(@"The sign-in took too long.", nil) : NSLocalizedString(@"Cancelled.", nil);
 			break;
 		}
 		int c = accept(ls, NULL, NULL);
@@ -449,7 +446,7 @@ query_value(NSString *query, NSString *name)
 	close(ls);
 	if (code == nil) {
 		if (denied)
-			*err = [NSString stringWithFormat: @"Google did not allow it (%@).", denied];
+			*err = [NSString stringWithFormat: NSLocalizedString(@"Google did not allow it (%@).", nil), denied];
 		return nil;
 	}
 	NSMutableDictionary *form = [NSMutableDictionary dictionaryWithObjectsAndKeys: @"authorization_code", @"grant_type",
@@ -460,7 +457,7 @@ query_value(NSString *query, NSString *name)
 	int status = 0;
 	NSDictionary *j = MailPostForm(GOOGLE_TOKEN, form, &status, err);
 	if (j != nil && status != 200) {
-		*err = [NSString stringWithFormat: @"Google refused the sign-in: %@.", token_error(j, status)];
+		*err = [NSString stringWithFormat: NSLocalizedString(@"Google refused the sign-in: %@.", nil), token_error(j, status)];
 		return nil;
 	}
 	return j;
@@ -478,17 +475,17 @@ query_value(NSString *query, NSString *name)
 	NSString *device = [d objectForKey: @"device_code"], *user = [d objectForKey: @"user_code"];
 	NSString *vurl = [d objectForKey: @"verification_uri"];
 	if (status != 200 || device == nil || user == nil) {
-		*err = [NSString stringWithFormat: @"Microsoft refused the sign-in: %@.", token_error(d, status)];
+		*err = [NSString stringWithFormat: NSLocalizedString(@"Microsoft refused the sign-in: %@.", nil), token_error(d, status)];
 		return nil;
 	}
 	int interval = [d objectForKey: @"interval"] ? [[d objectForKey: @"interval"] intValue] : 5;
 	int life = [d objectForKey: @"expires_in"] ? [[d objectForKey: @"expires_in"] intValue] : 900;
-	MailRunOnMain(^{ prompt([NSString stringWithFormat: @"On this or any other device, go to %@ and enter the code %@.",
+	MailRunOnMain(^{ prompt([NSString stringWithFormat: NSLocalizedString(@"On this or any other device, go to %@ and enter the code %@.", nil),
 	    vurl ? vurl : @"microsoft.com/devicelogin", user], vurl, user); });
 	NSDate *end = [NSDate dateWithTimeIntervalSinceNow: life];
 	while ([end timeIntervalSinceNow] > 0) {
 		if (wait_readable(cancel, -1, interval > 0 ? interval : 1) != 0) {
-			*err = @"Cancelled.";
+			*err = NSLocalizedString(@"Cancelled.", nil);
 			return nil;
 		}
 		NSDictionary *t = MailPostForm(MS_TOKEN, [NSDictionary dictionaryWithObjectsAndKeys:
@@ -505,10 +502,10 @@ query_value(NSString *query, NSString *name)
 			interval += 5;
 			continue;
 		}
-		*err = [NSString stringWithFormat: @"Microsoft refused the sign-in: %@.", token_error(t, status)];
+		*err = [NSString stringWithFormat: NSLocalizedString(@"Microsoft refused the sign-in: %@.", nil), token_error(t, status)];
 		return nil;
 	}
-	*err = @"The code expired before the sign-in was finished.";
+	*err = NSLocalizedString(@"The code expired before the sign-in was finished.", nil);
 	return nil;
 }
 
@@ -526,7 +523,7 @@ query_value(NSString *query, NSString *name)
 		return NO;
 	NSString *rt = [j objectForKey: @"refresh_token"], *at = [j objectForKey: @"access_token"];
 	if (![rt isKindOfClass: [NSString class]] || ![at isKindOfClass: [NSString class]]) {
-		*err = @"The sign-in gave no lasting permission (no refresh token).";
+		*err = NSLocalizedString(@"The sign-in gave no lasting permission (no refresh token).", nil);
 		return NO;
 	}
 	[a setRefreshToken: rt];

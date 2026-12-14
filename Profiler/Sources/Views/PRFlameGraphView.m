@@ -261,8 +261,8 @@
     }
 
     if ([_boxes count] == 0) {
-        NSString *message = @"No profile loaded. Record one to see where the "
-                            @"time goes.";
+        NSString *message = NSLocalizedString(@"No profile loaded. Record one to see where the "
+                            @"time goes.", nil);
         NSDictionary *attributes = @{
             NSFontAttributeName: [NSFont systemFontOfSize:12],
             NSForegroundColorAttributeName: [NSColor grayColor]
@@ -326,23 +326,23 @@
 
     if (kernelWeight > 0)
         [entries addObject:
-         [PRLegendEntry entryWithLabel:@"Kernel and drivers"
+         [PRLegendEntry entryWithLabel:NSLocalizedString(@"Kernel and drivers", nil)
                                  color:[PRAppearance kernelColor]]];
     if (unknownWeight > 0)
         [entries addObject:
-         [PRLegendEntry entryWithLabel:@"Code that could not be named"
+         [PRLegendEntry entryWithLabel:NSLocalizedString(@"Code that could not be named", nil)
                                  color:[PRAppearance unknownColor]]];
     if ([_searchString length] > 0)
         [entries addObject:
-         [PRLegendEntry entryWithLabel:@"Does not match the search"
+         [PRLegendEntry entryWithLabel:NSLocalizedString(@"Does not match the search", nil)
                                  color:[PRAppearance dimmedColor]]];
 
     /* A file of folded stacks says which functions ran but not which binary
        they came from, so there is nothing the hues could stand for. */
     if (namesNoBinaries)
         [entries addObject:
-         [PRLegendEntry entryWithLabel:@"One colour per function - this "
-                                        @"recording names no binaries"
+         [PRLegendEntry entryWithLabel:NSLocalizedString(@"One colour per function - this "
+                                        @"recording names no binaries", nil)
                                  color:nil]];
 
     return entries;
@@ -363,10 +363,10 @@
                                          frequency:_frequency];
 
     if (symbol == nil)
-        return [NSString stringWithFormat:@"%@ - %@ in total",
+        return [NSString stringWithFormat:NSLocalizedString(@"%@ - %@ in total", nil),
                 [node label], cost];
 
-    return [NSString stringWithFormat:@"%@  -  %@ (%@) inclusive, %@ self  -  %@",
+    return [NSString stringWithFormat:NSLocalizedString(@"%@  -  %@ (%@) inclusive, %@ self  -  %@", nil),
             [symbol displayName], cost,
             [PRFormat percentOf:[node totalWeight] total:total],
             selfCost, [symbol moduleName]];
@@ -439,18 +439,18 @@
         return nil;
 
     _hoverNode = box->node;
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Frame"];
-    [[menu addItemWithTitle:@"Zoom to This Frame"
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Frame", nil)];
+    [[menu addItemWithTitle:NSLocalizedString(@"Zoom to This Frame", nil)
                      action:@selector(zoomToHoveredFrame:)
               keyEquivalent:@""] setTarget:self];
-    [[menu addItemWithTitle:@"Zoom Out"
+    [[menu addItemWithTitle:NSLocalizedString(@"Zoom Out", nil)
                      action:@selector(zoomOutFromMenu:)
               keyEquivalent:@""] setTarget:self];
-    [[menu addItemWithTitle:@"Show the Whole Profile"
+    [[menu addItemWithTitle:NSLocalizedString(@"Show the Whole Profile", nil)
                      action:@selector(resetZoomFromMenu:)
               keyEquivalent:@""] setTarget:self];
     [menu addItem:[NSMenuItem separatorItem]];
-    [[menu addItemWithTitle:@"Copy Function Name"
+    [[menu addItemWithTitle:NSLocalizedString(@"Copy Function Name", nil)
                      action:@selector(copyHoveredName:)
               keyEquivalent:@""] setTarget:self];
     return menu;

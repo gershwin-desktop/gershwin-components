@@ -62,10 +62,10 @@ static NSArray *
 SCPageSizes(void)
 {
   return @[@[@"A4", @210.0, @297.0], @[@"A5", @148.0, @210.0],
-           @[@"A6", @105.0, @148.0], @[@"Letter", @215.9, @279.4],
-           @[@"Legal", @215.9, @355.6], @[@"Photo 10 x 15 cm", @100.0, @150.0],
-           @[@"Photo 13 x 18 cm", @130.0, @180.0],
-           @[@"Business Card", @85.0, @55.0]];
+           @[@"A6", @105.0, @148.0], @[NSLocalizedString(@"Letter", nil), @215.9, @279.4],
+           @[NSLocalizedString(@"Legal", nil), @215.9, @355.6], @[NSLocalizedString(@"Photo 10 x 15 cm", nil), @100.0, @150.0],
+           @[NSLocalizedString(@"Photo 13 x 18 cm", nil), @130.0, @180.0],
+           @[NSLocalizedString(@"Business Card", nil), @85.0, @55.0]];
 }
 
 @interface SCScanWindow () <SCScannerDelegate, SCPreviewViewDelegate,
@@ -246,11 +246,11 @@ SCPageSizes(void)
   _basicScroll = [self formScrollWithForm: _basicForm];
   _advancedScroll = [self formScrollWithForm: _advancedForm];
   item = [[NSTabViewItem alloc] initWithIdentifier: @"basic"];
-  [item setLabel: @"Basic"];
+  [item setLabel: NSLocalizedString(@"Basic", nil)];
   [item setView: _basicScroll];
   [_tabs addTabViewItem: item];
   item = [[NSTabViewItem alloc] initWithIdentifier: @"advanced"];
-  [item setLabel: @"Advanced"];
+  [item setLabel: NSLocalizedString(@"Advanced", nil)];
   [item setView: _advancedScroll];
   [_tabs addTabViewItem: item];
 
@@ -290,12 +290,12 @@ SCPageSizes(void)
   [self buildPageColumnAtX: pagesX y: upperY height: upperH];
 
   x = NSWidth(bounds) - side - METRICS_BUTTON_MIN_WIDTH;
-  _scanButton = [self buttonWithTitle: @"Scan" action: @selector(scan:) x: x];
+  _scanButton = [self buttonWithTitle: NSLocalizedString(@"Scan", nil) action: @selector(scan:) x: x];
   [_scanButton setKeyEquivalent: @"\r"];
   x -= METRICS_BUTTON_MIN_WIDTH + METRICS_BUTTON_HORIZ_INTERSPACE;
-  _previewButton = [self buttonWithTitle: @"Preview" action: @selector(preview:) x: x];
+  _previewButton = [self buttonWithTitle: NSLocalizedString(@"Preview", nil) action: @selector(preview:) x: x];
   x -= METRICS_BUTTON_MIN_WIDTH + METRICS_BUTTON_HORIZ_INTERSPACE;
-  _cancelButton = [self buttonWithTitle: @"Cancel" action: @selector(cancelScan:) x: x];
+  _cancelButton = [self buttonWithTitle: NSLocalizedString(@"Cancel", nil) action: @selector(cancelScan:) x: x];
   [_cancelButton setKeyEquivalent: @"\e"];
 
   x -= METRICS_BUTTON_HORIZ_INTERSPACE + 160;
@@ -334,7 +334,7 @@ SCPageSizes(void)
 
   label = [[NSTextField alloc] initWithFrame:
              NSMakeRect(x, formatY + 2, 56, 18)];
-  [label setStringValue: @"Save as:"];
+  [label setStringValue: NSLocalizedString(@"Save as:", nil)];
   [label setEditable: NO];
   [label setSelectable: NO];
   [label setBezeled: NO];
@@ -353,8 +353,8 @@ SCPageSizes(void)
       [[_formatPopUp itemAtIndex: i] setTag: i];
     }
   [_formatPopUp selectItemWithTag: [SCPreferences fileFormat]];
-  [_formatPopUp setToolTip: @"PDF puts all pages into one file; the other "
-                @"formats save one file per page."];
+  [_formatPopUp setToolTip: NSLocalizedString(@"PDF puts all pages into one file; the other "
+                @"formats save one file per page.", nil)];
   [_formatPopUp setTarget: self];
   [_formatPopUp setAction: @selector(formatChanged:)];
   [_formatPopUp setAutoresizingMask: NSViewMinXMargin | NSViewMaxYMargin];
@@ -381,7 +381,7 @@ SCPageSizes(void)
   _saveButton = [[NSButton alloc]
                   initWithFrame: NSMakeRect(x, y + METRICS_BUTTON_HEIGHT + METRICS_SPACE_8,
                                             SCPagesWidth, METRICS_BUTTON_HEIGHT)];
-  [_saveButton setTitle: @"Save"];
+  [_saveButton setTitle: NSLocalizedString(@"Save", nil)];
   [_saveButton setBezelStyle: NSRoundedBezelStyle];
   [_saveButton setTarget: self];
   [_saveButton setAction: @selector(savePages:)];
@@ -390,7 +390,7 @@ SCPageSizes(void)
 
   _discardButton = [[NSButton alloc]
                      initWithFrame: NSMakeRect(x, y, SCPagesWidth, METRICS_BUTTON_HEIGHT)];
-  [_discardButton setTitle: @"Discard Pages"];
+  [_discardButton setTitle: NSLocalizedString(@"Discard Pages", nil)];
   [_discardButton setBezelStyle: NSRoundedBezelStyle];
   [_discardButton setTarget: self];
   [_discardButton setAction: @selector(discardPages:)];
@@ -442,8 +442,8 @@ SCPageSizes(void)
   popup = [[NSPopUpButton alloc]
             initWithFrame: NSMakeRect(0, 0, 100, METRICS_TEXT_INPUT_FIELD_HEIGHT)
                 pullsDown: NO];
-  [popup addItemWithTitle: @"Custom"];
-  [popup addItemWithTitle: @"Whole Bed"];
+  [popup addItemWithTitle: NSLocalizedString(@"Custom", nil)];
+  [popup addItemWithTitle: NSLocalizedString(@"Whole Bed", nil)];
   [[popup lastItem] setRepresentedObject:
     [NSValue valueWithSize: bed]];
   for (NSArray *size in SCPageSizes())
@@ -490,7 +490,7 @@ SCPageSizes(void)
       /* The page size belongs right after what kind of original it is */
       if (!pageSizeAdded && ![name isEqualToString: SCScanIntentName])
         {
-          [basicRows addObject: [SCFormRow rowWithLabel: @"Page Size:"
+          [basicRows addObject: [SCFormRow rowWithLabel: NSLocalizedString(@"Page Size:", nil)
                                                 control: _pageSize]];
           pageSizeAdded = YES;
         }
@@ -515,7 +515,7 @@ SCPageSizes(void)
         {
           if ([name isEqualToString: SCScanIntentName])
             {
-              [c setLabel: @"Document type:"];
+              [c setLabel: NSLocalizedString(@"Document type:", nil)];
             }
           [c setDelegate: self];
           [controls addObject: c];
@@ -525,8 +525,8 @@ SCPageSizes(void)
 
   _invert = [[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 100, 20)];
   [_invert setButtonType: NSSwitchButton];
-  [_invert setTitle: @"Invert colors"];
-  [_invert setToolTip: @"Turns negatives into positives and white text on black into black on white."];
+  [_invert setTitle: NSLocalizedString(@"Invert colors", nil)];
+  [_invert setToolTip: NSLocalizedString(@"Turns negatives into positives and white text on black into black on white.", nil)];
   [_invert setState: [[NSUserDefaults standardUserDefaults] boolForKey: SCInvertColorsKey]
              ? NSOnState : NSOffState];
   [_invert setTarget: self];
@@ -538,19 +538,19 @@ SCPageSizes(void)
   [_threshold setMaxValue: 254];
   [_threshold setDoubleValue: [[NSUserDefaults standardUserDefaults]
                                 integerForKey: SCThresholdKey]];
-  [_threshold setToolTip: @"Move right if thin lines get lost, left if the paper turns gray or spotty."];
+  [_threshold setToolTip: NSLocalizedString(@"Move right if thin lines get lost, left if the paper turns gray or spotty.", nil)];
   /* Continuous, so the preview shows the effect while dragging */
   [_threshold setContinuous: YES];
   [_threshold setTarget: self];
   [_threshold setAction: @selector(thresholdChanged:)];
   if ([self usesOwnBlackAndWhite])
     {
-      [basicRows addObject: [SCFormRow rowWithLabel: @"Threshold:" control: _threshold]];
+      [basicRows addObject: [SCFormRow rowWithLabel: NSLocalizedString(@"Threshold:", nil) control: _threshold]];
     }
 
   _recognizeText = [[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 100, 20)];
   [_recognizeText setButtonType: NSSwitchButton];
-  [_recognizeText setTitle: @"Searchable text (OCR)"];
+  [_recognizeText setTitle: NSLocalizedString(@"Searchable text (OCR)", nil)];
   [_recognizeText setState: [[NSUserDefaults standardUserDefaults]
                               boolForKey: SCRecognizeTextKey] ? NSOnState : NSOffState];
   [_recognizeText setTarget: self];
@@ -674,11 +674,11 @@ SCPageSizes(void)
     }
   if ([self nativeLineArtMode] == nil && [[option listValues] containsObject: @"Gray"])
     {
-      [popup addItemWithTitle: @"Black and White"];
+      [popup addItemWithTitle: NSLocalizedString(@"Black and White", nil)];
     }
   if ([self usesOwnBlackAndWhite])
     {
-      [popup selectItemWithTitle: @"Black and White"];
+      [popup selectItemWithTitle: NSLocalizedString(@"Black and White", nil)];
     }
   else
     {
@@ -755,20 +755,20 @@ SCPageSizes(void)
   [_recognizeText setEnabled: available && pdf && _mode == SCScanModeIdle];
   if (!available)
     {
-      [_recognizeText setToolTip: @"Needs the tesseract text recognition program "
-                      @"and a language for it, which are not installed."];
+      [_recognizeText setToolTip: NSLocalizedString(@"Needs the tesseract text recognition program "
+                      @"and a language for it, which are not installed.", nil)];
     }
   else if (!pdf)
     {
-      [_recognizeText setToolTip: @"Only for PDFs: choose PDF under \"Save as\"."];
+      [_recognizeText setToolTip: NSLocalizedString(@"Only for PDFs: choose PDF under \"Save as\".", nil)];
     }
   else
     {
       NSArray *missing = [SCTextRecognizer missingUserLanguages];
       NSMutableArray *missingNames = [NSMutableArray array];
       NSString *tip = [NSString stringWithFormat:
-        @"Recognizes the text (OCR) and hides it behind the page, so it can be "
-        @"searched and copied. Languages: %@. Works best at 300 dpi.",
+        NSLocalizedString(@"Recognizes the text (OCR) and hides it behind the page, so it can be "
+        @"searched and copied. Languages: %@. Works best at 300 dpi.", nil),
         [SCTextRecognizer userLanguages]];
 
       for (NSString *identifier in missing)
@@ -778,7 +778,7 @@ SCPageSizes(void)
       if ([missing count] > 0)
         {
           tip = [tip stringByAppendingFormat:
-            @" Not installed for text recognition: %@ (%@).",
+            NSLocalizedString(@" Not installed for text recognition: %@ (%@).", nil),
             [missingNames componentsJoinedByString: @", "],
             [self tesseractPackagesForLanguages: missing]];
         }
@@ -799,10 +799,10 @@ SCPageSizes(void)
   packages = [SCSoftwareInstaller packagesForLanguages: codes withTesseract: NO];
   if (packages == nil)
     {
-      return [NSString stringWithFormat: @"language data for tesseract: %@",
+      return [NSString stringWithFormat: NSLocalizedString(@"language data for tesseract: %@", nil),
                        [codes componentsJoinedByString: @", "]];
     }
-  return [@"Scan > Install Text Recognition, or packages "
+  return [NSLocalizedString(@"Scan > Install Text Recognition, or packages ", nil)
            stringByAppendingString: [packages componentsJoinedByString: @", "]];
 }
 
@@ -817,13 +817,13 @@ SCPageSizes(void)
     }
   if ([names count] == 0)
     {
-      return @"text recognition";
+      return NSLocalizedString(@"text recognition", nil);
     }
   if ([names count] == 1)
     {
-      return [[names lastObject] stringByAppendingString: @" text recognition"];
+      return [[names lastObject] stringByAppendingString: NSLocalizedString(@" text recognition", nil)];
     }
-  return [NSString stringWithFormat: @"%@ and %@ text recognition",
+  return [NSString stringWithFormat: NSLocalizedString(@"%@ and %@ text recognition", nil),
                    [[names subarrayWithRange: NSMakeRange(0, [names count] - 1)]
                      componentsJoinedByString: @", "], [names lastObject]];
 }
@@ -863,7 +863,7 @@ SCPageSizes(void)
       [self updateRecognizeText];
       if (installed)
         {
-          [_status setStringValue: [NSString stringWithFormat: @"%@ is installed.",
+          [_status setStringValue: [NSString stringWithFormat: NSLocalizedString(@"%@ is installed.", nil),
                                              [what capitalizedString]]];
         }
     }];
@@ -1118,13 +1118,13 @@ SCPageSizes(void)
 
   if (_previewImage == nil)
     {
-      [_status setStringValue: @"Make a preview first, so the document can be found."];
+      [_status setStringValue: NSLocalizedString(@"Make a preview first, so the document can be found.", nil)];
       return;
     }
   r = SCContentRectOfImage(_previewImage);
   if (NSIsEmptyRect(r))
     {
-      [_status setStringValue: @"No document found on the preview."];
+      [_status setStringValue: NSLocalizedString(@"No document found on the preview.", nil)];
       return;
     }
   /* A small margin, the edge of the document must not be cut off */
@@ -1175,8 +1175,8 @@ SCPageSizes(void)
   [_saveButton setEnabled: [_pages count] > 0 && !_saving];
   [_discardButton setEnabled: [_pages count] > 0 && !_saving];
   [_saveButton setTitle: [_pages count] > 1
-    ? [NSString stringWithFormat: @"Save %lu Pages", (unsigned long)[_pages count]]
-    : @"Save"];
+    ? [NSString stringWithFormat: NSLocalizedString(@"Save %lu Pages", nil), (unsigned long)[_pages count]]
+    : NSLocalizedString(@"Save", nil)];
   [_progress setHidden: idle];
 }
 
@@ -1246,7 +1246,7 @@ SCPageSizes(void)
     }
   [self setResolutionForPreview: [[NSUserDefaults standardUserDefaults]
                                    doubleForKey: SCPreviewResolutionKey]];
-  [_status setStringValue: @"Making a preview..."];
+  [_status setStringValue: NSLocalizedString(@"Making a preview...", nil)];
   [self startScanWithMode: SCScanModePreview multiplePages: NO];
 }
 
@@ -1305,8 +1305,8 @@ SCPageSizes(void)
   /* Below 300 dpi tesseract misreads small print and accents */
   [_status setStringValue: ([self recognizesText] && [_scanner resolution] > 0
                             && [_scanner resolution] < 300)
-    ? @"Scanning... Text recognition works best at 300 dpi."
-    : @"Scanning..."];
+    ? NSLocalizedString(@"Scanning... Text recognition works best at 300 dpi.", nil)
+    : NSLocalizedString(@"Scanning...", nil)];
   [self startScanWithMode: SCScanModeScan
             multiplePages: [_scanner sourceFeedsMultiplePages]];
 }
@@ -1353,9 +1353,9 @@ SCPageSizes(void)
     }
   _lastSavedPath = [paths lastObject];
   [_status setStringValue: ([paths count] == 1)
-    ? [NSString stringWithFormat: @"Saved %@ in %@.",
+    ? [NSString stringWithFormat: NSLocalizedString(@"Saved %@ in %@.", nil),
                 [_lastSavedPath lastPathComponent], folder]
-    : [NSString stringWithFormat: @"Saved %lu files in %@.",
+    : [NSString stringWithFormat: NSLocalizedString(@"Saved %lu files in %@.", nil),
                 (unsigned long)[paths count], folder]];
 }
 
@@ -1412,7 +1412,7 @@ SCPageSizes(void)
   [_pageList setPages: _pages];
   [self showPageAtIndex: [_pages count]];
   [self updateButtons];
-  [_status setStringValue: [NSString stringWithFormat: @"Scanned page %lu.",
+  [_status setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Scanned page %lu.", nil),
                                      (unsigned long)[_pages count]]];
 }
 
@@ -1445,7 +1445,7 @@ SCPageSizes(void)
   [self rebuildOptions];
   if (cancelled)
     {
-      [_status setStringValue: @"Cancelled."];
+      [_status setStringValue: NSLocalizedString(@"Cancelled.", nil)];
       return;
     }
   if (error != nil)
@@ -1457,7 +1457,7 @@ SCPageSizes(void)
   if (mode == SCScanModePreview)
     {
       [self showPageAtIndex: 0];
-      [_status setStringValue: @"Drag over the preview to choose what to scan."];
+      [_status setStringValue: NSLocalizedString(@"Drag over the preview to choose what to scan.", nil)];
       return;
     }
   [self showPageCountStatus];
@@ -1567,7 +1567,7 @@ SCPageSizes(void)
 
 - (void) panelScanDidStart
 {
-  [_status setStringValue: @"Scanning from the printer's panel..."];
+  [_status setStringValue: NSLocalizedString(@"Scanning from the printer's panel...", nil)];
   [_progress setIndeterminate: YES];
   [_progress setHidden: NO];
   [_progress startAnimation: nil];
@@ -1581,7 +1581,7 @@ SCPageSizes(void)
   [self showPageAtIndex: [_pages count]];
   [self updateButtons];
   [_status setStringValue: [NSString stringWithFormat:
-    @"Scanning from the printer's panel... page %lu.", (unsigned long)[_pages count]]];
+    NSLocalizedString(@"Scanning from the printer's panel... page %lu.", nil), (unsigned long)[_pages count]]];
 }
 
 - (void) panelScanDidFinishWithError: (NSError *)error
@@ -1610,20 +1610,20 @@ SCPageSizes(void)
   if (n == 0 && [_scanner sourceFeedsMultiplePages])
     {
       [_status setStringValue: _panelHint
-        ? [NSString stringWithFormat: @"Put the pages into the document feeder, then "
-                    @"choose Scan, or \"%@\" on the printer's panel.", _panelHint]
-        : @"Put the pages into the document feeder, then choose Scan."];
+        ? [NSString stringWithFormat: NSLocalizedString(@"Put the pages into the document feeder, then "
+                    @"choose Scan, or \"%@\" on the printer's panel.", nil), _panelHint]
+        : NSLocalizedString(@"Put the pages into the document feeder, then choose Scan.", nil)];
       return;
     }
   if (n == 0 && _panelHint != nil)
     {
       [_status setStringValue: [NSString stringWithFormat:
-        @"You can also scan from the printer's panel: choose \"%@\" there.", _panelHint]];
+        NSLocalizedString(@"You can also scan from the printer's panel: choose \"%@\" there.", nil), _panelHint]];
       return;
     }
   [_status setStringValue: n == 0 ? @"" : [NSString stringWithFormat:
-    @"%lu %@ to save. Scan more, or choose Save.", (unsigned long)n,
-    n == 1 ? @"page" : @"pages"]];
+    NSLocalizedString(@"%lu %@ to save. Scan more, or choose Save.", nil), (unsigned long)n,
+    n == 1 ? NSLocalizedString(@"page", nil) : NSLocalizedString(@"pages", nil)]];
 }
 
 /* 0 shows the scanner bed for choosing the area, the others a scanned page */
@@ -1675,9 +1675,9 @@ SCPageSizes(void)
 {
   switch ([SCTextRecognizer stateForImage: page])
     {
-      case SCRecognitionPending: return @"Reading text...";
-      case SCRecognitionDone:    return @"Text recognized";
-      case SCRecognitionFailed:  return @"Text not recognized";
+      case SCRecognitionPending: return NSLocalizedString(@"Reading text...", nil);
+      case SCRecognitionDone:    return NSLocalizedString(@"Text recognized", nil);
+      case SCRecognitionFailed:  return NSLocalizedString(@"Text not recognized", nil);
       default:                   return nil;
     }
 }
@@ -1737,13 +1737,13 @@ SCPageSizes(void)
 
   name = [SCTextRecognizer displayNameForCode: code];
   reason = [NSString stringWithFormat:
-    @"This page looks like %@ text, which is not recognized well yet. With "
+    NSLocalizedString(@"This page looks like %@ text, which is not recognized well yet. With "
     @"%@ text recognition installed, its words can be searched and copied "
-    @"correctly.", name, name];
+    @"correctly.", nil), name, name];
   _suggestingLanguage = YES;
   [SCSoftwareInstaller offerPackages: [SCSoftwareInstaller packagesForLanguages: @[code]
                                                                  withTesseract: NO]
-                                what: [NSString stringWithFormat: @"%@ text recognition", name]
+                                what: [NSString stringWithFormat: NSLocalizedString(@"%@ text recognition", nil), name]
                               reason: reason
                           completion: ^(BOOL installed) {
       _suggestingLanguage = NO;
@@ -1827,7 +1827,7 @@ SCPageSizes(void)
   _saving = YES;
   [self updateButtons];
   [_status setStringValue: [SCSaver recognizesTextForFormat: format]
-    ? @"Saving, with the recognized text..." : @"Saving..."];
+    ? NSLocalizedString(@"Saving, with the recognized text...", nil) : NSLocalizedString(@"Saving...", nil)];
   [SCSaver saveImages: pages format: format
            completion: ^(NSArray *paths, NSError *error) {
       _saving = NO;
@@ -1854,9 +1854,9 @@ SCPageSizes(void)
     {
       return;
     }
-  if (NSRunAlertPanel(@"Discard the scanned pages?",
-                      @"%lu pages have not been saved and will be lost.",
-                      @"Discard", @"Cancel", nil,
+  if (NSRunAlertPanel(NSLocalizedString(@"Discard the scanned pages?", nil),
+                      NSLocalizedString(@"%lu pages have not been saved and will be lost.", nil),
+                      NSLocalizedString(@"Discard", nil), NSLocalizedString(@"Cancel", nil), nil,
                       (unsigned long)[_pages count]) != NSAlertDefaultReturn)
     {
       return;
@@ -1883,9 +1883,9 @@ SCPageSizes(void)
     {
       return YES;
     }
-  choice = NSRunAlertPanel(@"Save the scanned pages?",
-    @"%lu scanned pages have not been saved yet.", @"Save",
-    @"Cancel", @"Discard", (unsigned long)[_pages count]);
+  choice = NSRunAlertPanel(NSLocalizedString(@"Save the scanned pages?", nil),
+    NSLocalizedString(@"%lu scanned pages have not been saved yet.", nil), NSLocalizedString(@"Save", nil),
+    NSLocalizedString(@"Cancel", nil), NSLocalizedString(@"Discard", nil), (unsigned long)[_pages count]);
   if (choice == NSAlertAlternateReturn)
     {
       return NO;
@@ -1906,7 +1906,7 @@ SCPageSizes(void)
   if (_mode != SCScanModeIdle)
     {
       [_pendingAreas removeAllObjects];
-      [_status setStringValue: @"Cancelling..."];
+      [_status setStringValue: NSLocalizedString(@"Cancelling...", nil)];
       [_scanner cancel];
     }
 }

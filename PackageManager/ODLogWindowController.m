@@ -5,6 +5,7 @@
  */
 
 #import "ODLogWindowController.h"
+#import "PMLocalized.h"
 
 @implementation ODLogWindowController
 
@@ -13,7 +14,7 @@
 
 - (instancetype)init
 {
-  return [self initWithTitle:@"Installer Log"];
+  return [self initWithTitle:PMLocalized(@"Installer Log")];
 }
 
 - (instancetype)initWithTitle:(NSString *)title

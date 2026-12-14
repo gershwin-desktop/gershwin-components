@@ -148,6 +148,9 @@ ADDITIONAL_GUI_LIBS += $(SQLITE_LIBS)
 
 -include GNUmakefile.preamble
 
+SoundLibrary_LANGUAGES = English Japanese
+SoundLibrary_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 -include GNUmakefile.postamble

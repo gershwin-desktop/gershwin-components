@@ -459,7 +459,7 @@ static NSString *BatteryLocalizedWord(NSString *word)
 
 - (NSMenu *)menu
 {
-    NSMenu *m = [[NSMenu alloc] initWithTitle:@"Battery"];
+    NSMenu *m = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Battery", nil)];
     NSString *pct = _percent >= 0 ? [NSString stringWithFormat:@"%d%%", _percent] : @"--";
     NSString *statusStr = [NSString stringWithUTF8String:_status];
     if (!statusStr) {

@@ -374,11 +374,11 @@ static NSString *SLSafeExportName(NSString *name)
 - (void)buildToolbarControls
 {
     _previousButton = [self transportButton:@"previous" diameter:kSkipDiameter action:@selector(previousTrack:)
-                                    toolTip:@"Previous song"];
+                                    toolTip:NSLocalizedString(@"Previous song", nil)];
     _playButton = [self transportButton:@"play" diameter:kPlayDiameter action:@selector(playPause:)
-                                toolTip:@"Play"];
+                                toolTip:NSLocalizedString(@"Play", nil)];
     _nextButton = [self transportButton:@"next" diameter:kSkipDiameter action:@selector(nextTrack:)
-                                toolTip:@"Next song"];
+                                toolTip:NSLocalizedString(@"Next song", nil)];
 
     _volumeSlider = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 0, kVolumeSliderWidth, METRICS_SLIDER_HEIGHT)];
     [[_volumeSlider cell] setControlSize:NSSmallControlSize];
@@ -388,7 +388,7 @@ static NSString *SLSafeExportName(NSString *name)
     [_volumeSlider setTarget:self];
     [_volumeSlider setAction:@selector(volumeChanged:)];
     [_volumeSlider setContinuous:YES];
-    [_volumeSlider setToolTip:@"Volume"];
+    [_volumeSlider setToolTip:NSLocalizedString(@"Volume", nil)];
 
     _display = [[SLStatusDisplay alloc] initWithFrame:NSMakeRect(0, 0, kDisplayWidth, kDisplayHeight)];
     [_display setSlim:YES];
@@ -400,14 +400,14 @@ static NSString *SLSafeExportName(NSString *name)
     [_searchField setTarget:self];
     [_searchField setAction:@selector(searchChanged:)];
     [_searchField setDelegate:self];
-    [[_searchField cell] setPlaceholderString:@"Search"];
+    [[_searchField cell] setPlaceholderString:NSLocalizedString(@"Search", nil)];
     [[_searchField cell] setSearchMenuTemplate:[self searchMenu]];
 
     _viewModeControl = [[NSSegmentedControl alloc] initWithFrame:NSMakeRect(0, 0, kViewModeWidth,
                                                                             METRICS_BEVEL_BUTTON_HEIGHT)];
     [_viewModeControl setSegmentCount:kViewModeCount];
     NSArray *glyphs = @[@"viewList", @"viewAlbum", @"viewGrid", @"viewFlow"];
-    NSArray *tips = @[@"As a list", @"As a list by album", @"As album covers", @"In Album Flow"];
+    NSArray *tips = @[NSLocalizedString(@"As a list", nil), NSLocalizedString(@"As a list by album", nil), NSLocalizedString(@"As album covers", nil), NSLocalizedString(@"In Album Flow", nil)];
     NSInteger i;
     for (i = 0; i < kViewModeCount; i++) {
         [_viewModeControl setImage:[SLGlyphs imageNamed:glyphs[i] size:METRICS_BEVEL_ICON_SIDE color:nil]
@@ -428,15 +428,15 @@ static NSString *SLSafeExportName(NSString *name)
     [content addSubview:bar];
 
     _addPlaylistButton = [self barButtonWithGlyph:@"plus" action:@selector(newPlaylist:)
-                                          toolTip:@"New playlist"];
+                                          toolTip:NSLocalizedString(@"New playlist", nil)];
     _shuffleButton = [self barButtonWithGlyph:@"shuffle" action:@selector(toggleShuffle:)
-                                      toolTip:@"Shuffle"];
+                                      toolTip:NSLocalizedString(@"Shuffle", nil)];
     [_shuffleButton setButtonType:NSPushOnPushOffButton];
     _repeatButton = [self barButtonWithGlyph:@"repeat" action:@selector(cycleRepeat:)
-                                     toolTip:@"Repeat"];
+                                     toolTip:NSLocalizedString(@"Repeat", nil)];
     [_repeatButton setButtonType:NSPushOnPushOffButton];
     _artworkButton = [self barButtonWithGlyph:@"artwork" action:@selector(toggleArtwork:)
-                                      toolTip:@"Show or hide the artwork"];
+                                      toolTip:NSLocalizedString(@"Show or hide the artwork", nil)];
     [_artworkButton setButtonType:NSPushOnPushOffButton];
     NSArray *left = @[_addPlaylistButton, _shuffleButton, _repeatButton, _artworkButton];
     // Bar buttons go METRICS_SPACE_8 apart and from the window's edges, like
@@ -451,13 +451,13 @@ static NSString *SLSafeExportName(NSString *name)
     CGFloat leftEnd = x - METRICS_SPACE_8;
 
     _browserButton = [self barButtonWithGlyph:@"browser" action:@selector(toggleBrowser:)
-                                      toolTip:@"Show or hide the column browser"];
+                                      toolTip:NSLocalizedString(@"Show or hide the column browser", nil)];
     [_browserButton setButtonType:NSPushOnPushOffButton];
     [_browserButton setFrameOrigin:NSMakePoint(NSWidth(b) - METRICS_SPACE_8 - METRICS_BEVEL_BUTTON_WIDTH, buttonY)];
     [_browserButton setAutoresizingMask:NSViewMinXMargin];
     [bar addSubview:_browserButton];
     _fullScreenButton = [self barButtonWithGlyph:@"fullScreen" action:@selector(toggleFullScreen:)
-                                         toolTip:@"Show the covers on the full screen"];
+                                         toolTip:NSLocalizedString(@"Show the covers on the full screen", nil)];
     [_fullScreenButton setFrameOrigin:NSMakePoint(NSMinX([_browserButton frame]) - METRICS_SPACE_8
                                                   - METRICS_BEVEL_BUTTON_WIDTH, buttonY)];
     [_fullScreenButton setAutoresizingMask:NSViewMinXMargin];
@@ -466,10 +466,10 @@ static NSString *SLSafeExportName(NSString *name)
     // Podcasts have no browser, so Subscribe takes its place at the right;
     // Show All Songs stands left of the browser button
     CGFloat pushY = floor((kBottomBarHeight - METRICS_BUTTON_HEIGHT) / 2);
-    _subscribeButton = SLMakePushButton(@"Subscribe", self, @selector(subscribeToPodcast:));
+    _subscribeButton = SLMakePushButton(NSLocalizedString(@"Subscribe", nil), self, @selector(subscribeToPodcast:));
     [_subscribeButton setFrameOrigin:NSMakePoint(NSMaxX([_browserButton frame]) - NSWidth([_subscribeButton frame]),
                                                  pushY)];
-    _showAllButton = SLMakePushButton(@"Show All Songs", self, @selector(toggleDuplicates:));
+    _showAllButton = SLMakePushButton(NSLocalizedString(@"Show All Songs", nil), self, @selector(toggleDuplicates:));
     [_showAllButton setFrameOrigin:NSMakePoint(NSMinX([_fullScreenButton frame]) - METRICS_SPACE_12
                                                - NSWidth([_showAllButton frame]), pushY)];
     for (NSButton *button in @[_subscribeButton, _showAllButton]) {
@@ -790,7 +790,7 @@ static NSString *SLSafeExportName(NSString *name)
     }
     // Each source has its own view: the columns follow the source too
     [self showAlbumColumn:s.showsAlbums && !podcasts];
-    [self showGroupColumn:s.showsAlbums && podcasts inTable:_episodeTable title:@"Podcast"];
+    [self showGroupColumn:s.showsAlbums && podcasts inTable:_episodeTable title:NSLocalizedString(@"Podcast", nil)];
     [_songTable setNeedsDisplay:YES];
 }
 
@@ -838,7 +838,7 @@ static NSString *SLSafeExportName(NSString *name)
 - (void)importProgress:(NSUInteger)done of:(NSUInteger)total
 {
     _importStatus = done < total
-        ? [NSString stringWithFormat:@"Adding songs: %lu of %lu", (unsigned long)done, (unsigned long)total]
+        ? [NSString stringWithFormat:NSLocalizedString(@"Adding songs: %lu of %lu", nil), (unsigned long)done, (unsigned long)total]
         : nil;
     [self updateView];
 }
@@ -1087,8 +1087,8 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (NSMenu *)searchMenu
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Search"];
-    NSArray *titles = @[@"All", @"Artists", @"Albums", @"Composers", @"Songs"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Search", nil)];
+    NSArray *titles = @[NSLocalizedString(@"All", nil), NSLocalizedString(@"Artists", nil), NSLocalizedString(@"Albums", nil), NSLocalizedString(@"Composers", nil), NSLocalizedString(@"Songs", nil)];
     NSUInteger i;
     for (i = 0; i < [titles count]; i++) {
         NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:titles[i]
@@ -1185,7 +1185,7 @@ static NSString *SLSafeExportName(NSString *name)
     if ([tracks count] > 0) {
         [lib addTracks:tracks toPlaylist:p atIndex:NSNotFound];
     }
-    SLUndoRegisterPlaylistCreation(lib, p, @"New Playlist");
+    SLUndoRegisterPlaylistCreation(lib, p, NSLocalizedString(@"New Playlist", nil));
     return p;
 }
 
@@ -1206,7 +1206,7 @@ static NSString *SLSafeExportName(NSString *name)
     if (selected.folder) {
         [lib movePlaylist:f intoFolder:selected];
     }
-    SLUndoRegisterPlaylistCreation(lib, f, @"New Folder");
+    SLUndoRegisterPlaylistCreation(lib, f, NSLocalizedString(@"New Folder", nil));
     SLSourceItem *item = [self itemForPlaylist:f];
     [self selectSourceItem:item];
     [self beginRenamingItem:item];
@@ -1234,14 +1234,14 @@ static NSString *SLSafeExportName(NSString *name)
         _smartEditor = [[SLSmartPlaylistEditor alloc] init];
     }
     __weak SLMainWindowController *weakSelf = self;
-    [_smartEditor editRules:nil name:[[self library] uniquePlaylistName:@"untitled smart playlist"]
+    [_smartEditor editRules:nil name:[[self library] uniquePlaylistName:NSLocalizedString(@"untitled smart playlist", nil)]
                    inWindow:_window completion:^(SLSmartRules *rules, NSString *name) {
         SLMainWindowController *me = weakSelf;
         if (rules == nil || me == nil) {
             return;
         }
         SLPlaylist *p = [[me library] addPlaylistNamed:name smartRules:rules];
-        SLUndoRegisterPlaylistCreation([me library], p, @"New Smart Playlist");
+        SLUndoRegisterPlaylistCreation([me library], p, NSLocalizedString(@"New Smart Playlist", nil));
         [me selectSourceItem:[me itemForPlaylist:p]];
     }];
 }
@@ -1283,11 +1283,11 @@ static NSString *SLSafeExportName(NSString *name)
         return;
     }
     NSSavePanel *save = [NSSavePanel savePanel];
-    [save setTitle:@"Export Playlist"];
+    [save setTitle:NSLocalizedString(@"Export Playlist", nil)];
     // The format's label, METRICS_SPACE_8 from its pop-up button, with
     // METRICS_SPACE_8 above and below them
-    NSTextField *label = SLMakeLabel(@"Format:", nil);
-    NSPopUpButton *format = SLMakePopUp(@[@"M3U playlist", @"PLS playlist", @"Library file (XML)"],
+    NSTextField *label = SLMakeLabel(NSLocalizedString(@"Format:", nil), nil);
+    NSPopUpButton *format = SLMakePopUp(@[NSLocalizedString(@"M3U playlist", nil), NSLocalizedString(@"PLS playlist", nil), NSLocalizedString(@"Library file (XML)", nil)],
                                         kExportPopUpWidth, self, @selector(exportFormatChosen:));
     CGFloat height = METRICS_BUTTON_HEIGHT + 2 * METRICS_SPACE_8;
     [label setFrameOrigin:NSMakePoint(0, floor((height - NSHeight([label frame])) / 2))];
@@ -1313,7 +1313,7 @@ static NSString *SLSafeExportName(NSString *name)
         data = [text dataUsingEncoding:NSUTF8StringEncoding];
     }
     if (![data writeToFile:path atomically:YES]) {
-        NSRunAlertPanel(@"The playlist could not be exported", @"%@ cannot be written.",
+        NSRunAlertPanel(NSLocalizedString(@"The playlist could not be exported", nil), NSLocalizedString(@"%@ cannot be written.", nil),
                         @"OK", nil, nil, path);
     }
 }
@@ -1329,7 +1329,7 @@ static NSString *SLSafeExportName(NSString *name)
     [info setVerticallyCentered:NO];
     [info setHorizontallyCentered:NO];
 
-    NSString *title = _selectedSource.title ?: @"Library";
+    NSString *title = _selectedSource.title ?: NSLocalizedString(@"Library", nil);
     SLPrintView *view = [[SLPrintView alloc] initWithTitle:title tracks:self.displayedTracks];
     NSPrintOperation *op = [NSPrintOperation printOperationWithView:view printInfo:info];
     // App-modal like the other panels here: the print sheet does not
@@ -1355,18 +1355,23 @@ static NSString *SLSafeExportName(NSString *name)
     NSArray *inside = [[self library] descendantsOfPlaylist:p];
     NSAlert *alert = [[NSAlert alloc] init];
     if (p.folder) {
-        NSString *what = [inside count] == 1 ? @"the playlist"
-            : [NSString stringWithFormat:@"the %lu playlists", (unsigned long)[inside count]];
-        [alert setMessageText:[inside count] > 0
-            ? [NSString stringWithFormat:@"Delete the folder \"%@\" and %@ in it?", p.name, what]
-            : [NSString stringWithFormat:@"Delete the folder \"%@\"?", p.name]];
+        if ([inside count] == 1) {
+            [alert setMessageText:[NSString stringWithFormat:
+                NSLocalizedString(@"Delete the folder \"%@\" and the playlist in it?", nil), p.name]];
+        } else if ([inside count] > 1) {
+            [alert setMessageText:[NSString stringWithFormat:
+                NSLocalizedString(@"Delete the folder \"%@\" and the %lu playlists in it?", nil), p.name,
+                (unsigned long)[inside count]]];
+        } else {
+            [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"Delete the folder \"%@\"?", nil),
+                                                             p.name]];
+        }
     } else {
-        [alert setMessageText:[NSString stringWithFormat:@"Delete the playlist \"%@\"?", p.name]];
+        [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"Delete the playlist \"%@\"?", nil), p.name]];
     }
-    [alert setInformativeText:@"The songs stay in the library. "
-                              @"Hold down Option while deleting to skip this question."];
-    [alert addButtonWithTitle:@"Delete"];
-    [alert addButtonWithTitle:@"Cancel"];
+    [alert setInformativeText:NSLocalizedString(@"The songs stay in the library. Hold down Option while deleting to skip this question.", nil)];
+    [alert addButtonWithTitle:NSLocalizedString(@"Delete", nil)];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
     // Option-Delete deletes without asking; undo can bring it back
     BOOL ask = ([[NSApp currentEvent] modifierFlags] & NSAlternateKeyMask) == 0;
     if (ask && [alert runModal] != NSAlertFirstButtonReturn) {
@@ -1379,7 +1384,7 @@ static NSString *SLSafeExportName(NSString *name)
         [[self library] removePlaylist:each];
     }
     [[self library] endChanges];
-    [SLUndoManager() setActionName:p.folder ? @"Delete Folder" : @"Delete Playlist"];
+    [SLUndoManager() setActionName:p.folder ? NSLocalizedString(@"Delete Folder", nil) : NSLocalizedString(@"Delete Playlist", nil)];
     [self selectSourceItem:[[_sourceGroups firstObject] children][0]];
 }
 
@@ -1435,7 +1440,7 @@ static NSString *SLSafeExportName(NSString *name)
 - (IBAction)setRatingFromMenu:(id)sender
 {
     NSArray *tracks = [self selectedTracks];
-    SLUndoRegisterTrackEdit([self library], tracks, @"Rating");
+    SLUndoRegisterTrackEdit([self library], tracks, NSLocalizedString(@"Rating", nil));
     for (SLTrack *t in tracks) {
         [t setStars:[sender tag]];
     }
@@ -1459,7 +1464,7 @@ static NSString *SLSafeExportName(NSString *name)
 - (void)songTableView:(SLSongTableView *)table setStars:(NSInteger)stars forRow:(NSInteger)row
 {
     NSArray *tracks = [self tracksForRows:[NSIndexSet indexSetWithIndex:row]];
-    SLUndoRegisterTrackEdit([self library], tracks, @"Rating");
+    SLUndoRegisterTrackEdit([self library], tracks, NSLocalizedString(@"Rating", nil));
     for (SLTrack *t in tracks) {
         [t setStars:stars];
     }
@@ -1495,7 +1500,7 @@ static NSString *SLSafeExportName(NSString *name)
                 }
             }];
         }
-        SLUndoRegisterPlaylistChange([self library], playlist, @"Remove from Playlist");
+        SLUndoRegisterPlaylistChange([self library], playlist, NSLocalizedString(@"Remove from Playlist", nil));
         [[self library] removeRows:playlistRows fromPlaylist:playlist];
         [_songTable deselectAll:nil];
         return;
@@ -1503,8 +1508,8 @@ static NSString *SLSafeExportName(NSString *name)
     NSArray *tracks = [self tracksForRows:rows];
     NSAlert *alert = [[NSAlert alloc] init];
     [alert setMessageText:[tracks count] == 1
-        ? [NSString stringWithFormat:@"Remove \"%@\" from the library?", [tracks[0] displayName]]
-        : [NSString stringWithFormat:@"Remove %lu songs from the library?", (unsigned long)[tracks count]]];
+        ? [NSString stringWithFormat:NSLocalizedString(@"Remove \"%@\" from the library?", nil), [tracks[0] displayName]]
+        : [NSString stringWithFormat:NSLocalizedString(@"Remove %lu songs from the library?", nil), (unsigned long)[tracks count]]];
     NSMutableArray *paths = [NSMutableArray array];
     NSFileManager *fm = [NSFileManager defaultManager];
     for (SLTrack *t in tracks) {
@@ -1513,14 +1518,14 @@ static NSString *SLSafeExportName(NSString *name)
         }
     }
     if ([paths count] > 0) {
-        [alert setInformativeText:@"They are also removed from every playlist. The files can stay where they are or go to the Trash. Edit > Undo brings everything back."];
-        [alert addButtonWithTitle:@"Keep Files"];
-        [alert addButtonWithTitle:@"Cancel"];
-        [alert addButtonWithTitle:@"Move to Trash"];
+        [alert setInformativeText:NSLocalizedString(@"They are also removed from every playlist. The files can stay where they are or go to the Trash. Edit > Undo brings everything back.", nil)];
+        [alert addButtonWithTitle:NSLocalizedString(@"Keep Files", nil)];
+        [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
+        [alert addButtonWithTitle:NSLocalizedString(@"Move to Trash", nil)];
     } else {
-        [alert setInformativeText:@"They are also removed from every playlist. Edit > Undo brings them back."];
-        [alert addButtonWithTitle:@"Remove"];
-        [alert addButtonWithTitle:@"Cancel"];
+        [alert setInformativeText:NSLocalizedString(@"They are also removed from every playlist. Edit > Undo brings them back.", nil)];
+        [alert addButtonWithTitle:NSLocalizedString(@"Remove", nil)];
+        [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
     }
     NSInteger answer = [alert runModal];
     if (answer != NSAlertFirstButtonReturn && answer != NSAlertThirdButtonReturn) {
@@ -1535,10 +1540,10 @@ static NSString *SLSafeExportName(NSString *name)
     }
     // The pictures stay until quitting, for undo
     id removed = [[self library] removeTracksRemembering:tracks];
-    SLUndoRegisterRemoval([self library], removed, trashed, [tracks count] == 1 ? @"Remove Song" : @"Remove Songs");
+    SLUndoRegisterRemoval([self library], removed, trashed, [tracks count] == 1 ? NSLocalizedString(@"Remove Song", nil) : NSLocalizedString(@"Remove Songs", nil));
     if (trashed != nil && [trashed count] < [paths count]) {
-        NSRunAlertPanel(@"Some files could not be moved to the Trash",
-                        @"%lu of %lu files stay where they were.", @"OK", nil, nil,
+        NSRunAlertPanel(NSLocalizedString(@"Some files could not be moved to the Trash", nil),
+                        NSLocalizedString(@"%lu of %lu files stay where they were.", nil), @"OK", nil, nil,
                         (unsigned long)([paths count] - [trashed count]), (unsigned long)[paths count]);
     }
     [_songTable deselectAll:nil];
@@ -1566,7 +1571,7 @@ static NSString *SLSafeExportName(NSString *name)
         return songs && [self.displayedTracks count] > 0;
     }
     if (action == @selector(toggleFullScreen:)) {
-        [item setTitle:self.fullScreen ? @"Exit Full Screen" : @"Enter Full Screen"];
+        [item setTitle:self.fullScreen ? NSLocalizedString(@"Exit Full Screen", nil) : NSLocalizedString(@"Enter Full Screen", nil)];
         return self.fullScreen || [self canShowFullScreen];
     }
     if (action == @selector(toggleMiniPlayer:)) {
@@ -1577,7 +1582,7 @@ static NSString *SLSafeExportName(NSString *name)
         return ![_podcastCenter isUpdating] && [[[PodcastManager sharedManager] subscriptions] count] > 0;
     }
     if (action == @selector(playPause:)) {
-        [item setTitle:[_viewState playShowsPause] ? @"Pause" : @"Play"];
+        [item setTitle:[_viewState playShowsPause] ? NSLocalizedString(@"Pause", nil) : NSLocalizedString(@"Play", nil)];
         return [_viewState playEnabled];
     }
     if (action == @selector(nextTrack:)) {
@@ -1632,7 +1637,7 @@ static NSString *SLSafeExportName(NSString *name)
         return mode == SLViewModeAlbum ? _viewState.albumViewEnabled : _viewState.viewModesEnabled;
     }
     if (action == @selector(toggleBrowser:)) {
-        [item setTitle:[_viewState showsBrowser] ? @"Hide Column Browser" : @"Show Column Browser"];
+        [item setTitle:[_viewState showsBrowser] ? NSLocalizedString(@"Hide Column Browser", nil) : NSLocalizedString(@"Show Column Browser", nil)];
         return songs;
     }
     if (action == @selector(setSearchScopeFromMenu:)) {
@@ -1640,7 +1645,7 @@ static NSString *SLSafeExportName(NSString *name)
         return YES;
     }
     if (action == @selector(toggleDuplicates:)) {
-        [item setTitle:self.showingDuplicates ? @"Show All Songs" : @"Show Duplicates"];
+        [item setTitle:self.showingDuplicates ? NSLocalizedString(@"Show All Songs", nil) : NSLocalizedString(@"Show Duplicates", nil)];
         return songs;
     }
     if (action == @selector(toggleBrowserComposer:)) {
@@ -1648,7 +1653,7 @@ static NSString *SLSafeExportName(NSString *name)
         return songs;
     }
     if (action == @selector(toggleArtwork:)) {
-        [item setTitle:[_viewState showsArtwork] ? @"Hide Artwork" : @"Show Artwork"];
+        [item setTitle:[_viewState showsArtwork] ? NSLocalizedString(@"Hide Artwork", nil) : NSLocalizedString(@"Show Artwork", nil)];
         return YES;
     }
     if (action == @selector(goToCurrentSong:)) {

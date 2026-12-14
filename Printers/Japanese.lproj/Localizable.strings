@@ -1,0 +1,246 @@
+/* ./CupsAuthentication.m:50 */
+"Enter your password to change printer settings." = "\U30D7\U30EA\U30F3\U30BF\U306E\U8A2D\U5B9A\U3092\U5909\U66F4\U3059\U308B\U306B\U306F\U3001\U30D1\U30B9\U30EF\U30FC\U30C9\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./PrinterListing.m:49 */
+"1 printer" = "1\U53F0\U306E\U30D7\U30EA\U30F3\U30BF";
+
+/* ./PrinterListing.m:51 */
+"%lu printers" = "%lu\U53F0\U306E\U30D7\U30EA\U30F3\U30BF";
+
+/* ./PrinterOptionsPanel.m:195 */
+"%@ Options" = "%@\U306E\U30AA\U30D7\U30B7\U30E7\U30F3";
+
+/* ./PrinterOptionsPanel.m:217, ./PrintersController.m:1038, ./PrintersController.m:1395 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./PrinterOptionsPanel.m:234 */
+"General" = "\U4E00\U822C";
+
+/* ./PrinterOptionsPanel.m:239 */
+"Options" = "\U30AA\U30D7\U30B7\U30E7\U30F3";
+
+/* ./PrinterOptionsPanel.m:244 */
+"Supplies" = "\U30B5\U30D7\U30E9\U30A4";
+
+/* ./PrinterOptionsPanel.m:313, ./PrintersController.m:1365 */
+"Name:" = "\U540D\U524D:";
+
+/* ./PrinterOptionsPanel.m:314, ./PrintersController.m:1374 */
+"Driver:" = "\U30C9\U30E9\U30A4\U30D0:";
+
+/* ./PrinterOptionsPanel.m:315 */
+"Connection:" = "\U63A5\U7D9A:";
+
+/* ./PrinterOptionsPanel.m:325 */
+"Description:" = "\U8AAC\U660E:";
+
+/* ./PrinterOptionsPanel.m:333, ./PrintersController.m:1369 */
+"Location:" = "\U5834\U6240:";
+
+/* ./PrinterOptionsPanel.m:341 */
+"Share this printer on the network" = "\U3053\U306E\U30D7\U30EA\U30F3\U30BF\U3092\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U3067\U5171\U6709";
+
+/* ./PrinterOptionsPanel.m:347 */
+"Accept print jobs" = "\U30D7\U30EA\U30F3\U30C8\U30B8\U30E7\U30D6\U3092\U53D7\U3051\U4ED8\U3051\U308B";
+
+/* ./PrinterOptionsPanel.m:353 */
+"Pause printing" = "\U30D7\U30EA\U30F3\U30C8\U3092\U4E00\U6642\U505C\U6B62";
+
+/* ./PrinterOptionsPanel.m:354, ./PrinterOptionsPanel.m:592, ./PrintersController.m:752, ./PrintersController.m:831 */
+"Stopped" = "\U505C\U6B62\U4E2D";
+
+/* ./PrinterOptionsPanel.m:381 */
+"This printer's driver has no settings to change." = "\U3053\U306E\U30D7\U30EA\U30F3\U30BF\U306E\U30C9\U30E9\U30A4\U30D0\U306B\U306F\U5909\U66F4\U3067\U304D\U308B\U8A2D\U5B9A\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./PrinterOptionsPanel.m:468 */
+"This printer does not report its supply levels." = "\U3053\U306E\U30D7\U30EA\U30F3\U30BF\U306F\U30B5\U30D7\U30E9\U30A4\U306E\U6B8B\U91CF\U3092\U5831\U544A\U3057\U307E\U305B\U3093\U3002";
+
+/* ./PrinterOptionsPanel.m:495, ./PrintersController.m:753, ./PrintersController.m:843 */
+"Unknown" = "\U4E0D\U660E";
+
+/* ./PrinterOptionsPanel.m:504 */
+"Supplies Web Page..." = "\U30B5\U30D7\U30E9\U30A4\U306EWeb\U30DA\U30FC\U30B8...";
+
+/* ./PrinterOptionsPanel.m:528 */
+"You are not allowed to change printers.\n\n" = "\U30D7\U30EA\U30F3\U30BF\U3092\U5909\U66F4\U3059\U308B\U6A29\U9650\U304C\U3042\U308A\U307E\U305B\U3093\U3002\n\n";
+
+/* ./PrinterOptionsPanel.m:533 */
+"The Printer Could Not Be Changed" = "\U30D7\U30EA\U30F3\U30BF\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./PrinterOptionsPanel.m:562 */
+"The settings were not saved." = "\U8A2D\U5B9A\U306F\U4FDD\U5B58\U3055\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./PrinterOptionsPanel.m:575 */
+"The change was not made." = "\U5909\U66F4\U3055\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./PrintersController.m:298 */
+"Printing is not available because the printing service is stopped." = "\U30D7\U30EA\U30F3\U30C8\U30B5\U30FC\U30D3\U30B9\U304C\U505C\U6B62\U3057\U3066\U3044\U308B\U305F\U3081\U3001\U30D7\U30EA\U30F3\U30C8\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./PrintersController.m:301 */
+"Printing is not available because the printing service is not installed." = "\U30D7\U30EA\U30F3\U30C8\U30B5\U30FC\U30D3\U30B9\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U306A\U3044\U305F\U3081\U3001\U30D7\U30EA\U30F3\U30C8\U3067\U304D\U307E\U305B\U3093\U3002";
+
+/* ./PrintersController.m:366 */
+"Ask an administrator to let you manage printers." = "\U30D7\U30EA\U30F3\U30BF\U3092\U7BA1\U7406\U3067\U304D\U308B\U3088\U3046\U306B\U7BA1\U7406\U8005\U306B\U4F9D\U983C\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./PrintersController.m:379 */
+"To manage printers, you must be a member of the '%@' group. Run this command, then log out and back in:\n\n%@" = "\U30D7\U30EA\U30F3\U30BF\U3092\U7BA1\U7406\U3059\U308B\U306B\U306F\U201C%@\U201D\U30B0\U30EB\U30FC\U30D7\U306E\U30E1\U30F3\U30D0\U30FC\U3067\U3042\U308B\U5FC5\U8981\U304C\U3042\U308A\U307E\U3059\U3002\U6B21\U306E\U30B3\U30DE\U30F3\U30C9\U3092\U5B9F\U884C\U3057\U3066\U304B\U3089\U3001\U30ED\U30B0\U30A4\U30F3\U3057\U76F4\U3057\U3066\U304F\U3060\U3055\U3044:\n\n%@";
+
+/* ./PrintersController.m:393 */
+"Insufficient Privileges" = "\U30A2\U30AF\U30BB\U30B9\U6A29\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./PrintersController.m:434, ./PrintersController.m:715 */
+"No printers are set up. Click + to add one." = "\U30D7\U30EA\U30F3\U30BF\U304C\U8A2D\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U8FFD\U52A0\U3059\U308B\U306B\U306F\U3001\U201C+\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./PrintersController.m:448 */
+"Make Default" = "\U30C7\U30D5\U30A9\U30EB\U30C8\U306B\U3059\U308B";
+
+/* ./PrintersController.m:450 */
+"Options..." = "\U30AA\U30D7\U30B7\U30E7\U30F3...";
+
+/* ./PrintersController.m:469 */
+"Cancel Job" = "\U30B8\U30E7\U30D6\U3092\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./PrintersController.m:471, ./PrintersController.m:911 */
+"Hold Job" = "\U30B8\U30E7\U30D6\U3092\U4FDD\U7559";
+
+/* ./PrintersController.m:559 */
+"Name" = "\U540D\U524D";
+
+/* ./PrintersController.m:565, ./PrintersController.m:607 */
+"Status" = "\U72B6\U6CC1";
+
+/* ./PrintersController.m:571 */
+"Jobs" = "\U30B8\U30E7\U30D6";
+
+/* ./PrintersController.m:577 */
+"Default" = "\U30C7\U30D5\U30A9\U30EB\U30C8";
+
+/* ./PrintersController.m:595 */
+"Document" = "\U66F8\U985E";
+
+/* ./PrintersController.m:601 */
+"User" = "\U30E6\U30FC\U30B6";
+
+/* ./PrintersController.m:750 */
+"Idle" = "\U5F85\U6A5F\U4E2D";
+
+/* ./PrintersController.m:751, ./PrintersController.m:828 */
+"Printing" = "\U30D7\U30EA\U30F3\U30C8\U4E2D";
+
+/* ./PrintersController.m:822 */
+"Pending" = "\U5F85\U6A5F\U4E2D";
+
+/* ./PrintersController.m:825, ./PrintersController.m:908, ./PrintersController.m:1226 */
+"Held" = "\U4FDD\U7559\U4E2D";
+
+/* ./PrintersController.m:834 */
+"Canceled" = "\U30AD\U30E3\U30F3\U30BB\U30EB\U6E08\U307F";
+
+/* ./PrintersController.m:837 */
+"Aborted" = "\U4E2D\U6B62";
+
+/* ./PrintersController.m:840 */
+"Completed" = "\U5B8C\U4E86";
+
+/* ./PrintersController.m:892 */
+"Location: %@" = "\U5834\U6240: %@";
+
+/* ./PrintersController.m:909 */
+"Resume" = "\U518D\U958B";
+
+/* ./PrintersController.m:965 */
+"Unknown Device" = "\U4E0D\U660E\U306A\U30C7\U30D0\U30A4\U30B9";
+
+/* ./PrintersController.m:1034 */
+"Remove Printer" = "\U30D7\U30EA\U30F3\U30BF\U3092\U524A\U9664";
+
+/* ./PrintersController.m:1035 */
+"Are you sure you want to remove the printer \"%@\"?" = "\U30D7\U30EA\U30F3\U30BF\U201C%@\U201D\U3092\U524A\U9664\U3057\U3066\U3082\U3088\U308D\U3057\U3044\U3067\U3059\U304B?";
+
+/* ./PrintersController.m:1037 */
+"Remove" = "\U524A\U9664";
+
+/* ./PrintersController.m:1063 */
+"Printer \"%@\" removed" = "\U30D7\U30EA\U30F3\U30BF\U201C%@\U201D\U3092\U524A\U9664\U3057\U307E\U3057\U305F";
+
+/* ./PrintersController.m:1075 */
+"Failed to remove printer. You are not allowed to manage printers." = "\U30D7\U30EA\U30F3\U30BF\U3092\U524A\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U30D7\U30EA\U30F3\U30BF\U3092\U7BA1\U7406\U3059\U308B\U6A29\U9650\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./PrintersController.m:1101 */
+"\"%@\" is now the default printer" = "\U201C%@\U201D\U3092\U30C7\U30D5\U30A9\U30EB\U30C8\U306E\U30D7\U30EA\U30F3\U30BF\U306B\U3057\U307E\U3057\U305F";
+
+/* ./PrintersController.m:1144 */
+"Printer \"%@\" enabled" = "\U30D7\U30EA\U30F3\U30BF\U201C%@\U201D\U3092\U4F7F\U7528\U3067\U304D\U308B\U3088\U3046\U306B\U3057\U307E\U3057\U305F";
+
+/* ./PrintersController.m:1182 */
+"Printer \"%@\" disabled" = "\U30D7\U30EA\U30F3\U30BF\U201C%@\U201D\U3092\U4F7F\U7528\U3067\U304D\U306A\U3044\U3088\U3046\U306B\U3057\U307E\U3057\U305F";
+
+/* ./PrintersController.m:1210 */
+"Job %d was canceled." = "\U30B8\U30E7\U30D6%d\U306F\U30AD\U30E3\U30F3\U30BB\U30EB\U3055\U308C\U307E\U3057\U305F\U3002";
+
+/* ./PrintersController.m:1213 */
+"Failed to cancel job: %s" = "\U30B8\U30E7\U30D6\U3092\U30AD\U30E3\U30F3\U30BB\U30EB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %s";
+
+/* ./PrintersController.m:1245 */
+"Job %d %@" = "\U30B8\U30E7\U30D6%d %@";
+
+/* ./PrintersController.m:1305 */
+"Add Printer" = "\U30D7\U30EA\U30F3\U30BF\U3092\U8FFD\U52A0";
+
+/* ./PrintersController.m:1310 */
+"Select the printer to add, then name it and choose its driver." = "\U8FFD\U52A0\U3059\U308B\U30D7\U30EA\U30F3\U30BF\U3092\U9078\U629E\U3057\U3066\U304B\U3089\U3001\U540D\U524D\U3092\U4ED8\U3051\U3066\U30C9\U30E9\U30A4\U30D0\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./PrintersController.m:1328 */
+"Printer" = "\U30D7\U30EA\U30F3\U30BF";
+
+/* ./PrintersController.m:1335 */
+"Type" = "\U7A2E\U985E";
+
+/* ./PrintersController.m:1353 */
+"Search Again" = "\U3082\U3046\U4E00\U5EA6\U691C\U7D22";
+
+/* ./PrintersController.m:1371 */
+"Optional" = "\U30AA\U30D7\U30B7\U30E7\U30F3";
+
+/* ./PrintersController.m:1376, ./PrintersController.m:1559 */
+"Generic PostScript Printer" = "\U6C4E\U7528PostScript\U30D7\U30EA\U30F3\U30BF";
+
+/* ./PrintersController.m:1377, ./PrintersController.m:1561 */
+"Generic PCL Laser Printer" = "\U6C4E\U7528PCL\U30EC\U30FC\U30B6\U30FC\U30D7\U30EA\U30F3\U30BF";
+
+/* ./PrintersController.m:1378, ./PrintersController.m:1563 */
+"Raw Queue (No Driver)" = "Raw\U30AD\U30E5\U30FC\UFF08\U30C9\U30E9\U30A4\U30D0\U306A\U3057\UFF09";
+
+/* ./PrintersController.m:1379, ./PrintersController.m:1565 */
+"IPP Everywhere" = "IPP Everywhere";
+
+/* ./PrintersController.m:1386 */
+"Add" = "\U8FFD\U52A0";
+
+/* ./PrintersController.m:1483 */
+"Looking for printers..." = "\U30D7\U30EA\U30F3\U30BF\U3092\U691C\U7D22\U4E2D...";
+
+/* ./PrintersController.m:1514 */
+"No printers were found. Check that the printer is turned on." = "\U30D7\U30EA\U30F3\U30BF\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U30D7\U30EA\U30F3\U30BF\U306E\U96FB\U6E90\U304C\U5165\U3063\U3066\U3044\U308B\U3053\U3068\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./PrintersController.m:1526 */
+"Printer Name Required" = "\U30D7\U30EA\U30F3\U30BF\U540D\U304C\U5FC5\U8981\U3067\U3059";
+
+/* ./PrintersController.m:1527 */
+"Please enter a name for the printer." = "\U30D7\U30EA\U30F3\U30BF\U306E\U540D\U524D\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./PrintersController.m:1545 */
+"Printer Not Selected" = "\U30D7\U30EA\U30F3\U30BF\U304C\U9078\U629E\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* ./PrintersController.m:1546 */
+"Please select a printer from the discovered devices list." = "\U691C\U51FA\U3055\U308C\U305F\U30C7\U30D0\U30A4\U30B9\U306E\U30EA\U30B9\U30C8\U304B\U3089\U30D7\U30EA\U30F3\U30BF\U3092\U9078\U629E\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./PrintersController.m:1616 */
+"The printer \"%@\" was added." = "\U30D7\U30EA\U30F3\U30BF\U201C%@\U201D\U3092\U8FFD\U52A0\U3057\U307E\U3057\U305F\U3002";
+
+/* ./PrintersController.m:1620 */
+"Failed to Add Printer" = "\U30D7\U30EA\U30F3\U30BF\U3092\U8FFD\U52A0\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./PrintersController.m:1621 */
+"Could not add the printer.\n\n" = "\U30D7\U30EA\U30F3\U30BF\U3092\U8FFD\U52A0\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\n";
+

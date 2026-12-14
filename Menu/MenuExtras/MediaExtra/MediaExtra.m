@@ -150,7 +150,7 @@ static const CGFloat kItemIconSize = 16.0;
 {
     NSArray<MediaPlayerEntry *> *players = [_hub knownPlayers];
     MediaPlayerEntry *current = [_hub currentPlayer];
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Media"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Media", nil)];
 
     if ([players count] == 0) {
         /* Reachable by the keyboard, and by a click on a menu bar item that

@@ -198,7 +198,7 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 	_window = [[NSWindow alloc] initWithContentRect: frame
 		styleMask: NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask | NSResizableWindowMask
 		backing: NSBackingStoreBuffered defer: NO];
-	[_window setTitle: @"Address Book"];
+	[_window setTitle: NSLocalizedString(@"Address Book", nil)];
 	[_window setMinSize: NSMakeSize(640, 360)];
 	[_window setFrameAutosaveName: @"AddressBook"];
 	if (![_window setFrameUsingName: @"AddressBook"]) {
@@ -210,17 +210,17 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 	[_window setContentView: _columns];
 
 	_search = [[NSSearchField alloc] initWithFrame: NSZeroRect];
-	[[_search cell] setPlaceholderString: @"Search"];
+	[[_search cell] setPlaceholderString: NSLocalizedString(@"Search", nil)];
 	[_search setTarget: self];
 	[_search setAction: @selector(searchChanged:)];
 	[_search setDelegate: (id)self];
 	[_columns addSubview: _search];
 
-	_groupTable = [self tableWithTitle: @"Group" identifier: @"Group" class: [NSTableView class]];
+	_groupTable = [self tableWithTitle: NSLocalizedString(@"Group", nil) identifier: @"Group" class: [NSTableView class]];
 	[_groupTable registerForDraggedTypes: @[ABPeoplePboardType]];
 	_groupScroll = [self scrollFor: _groupTable];
 
-	_nameTable = (ABNamesTable *)[self tableWithTitle: @"Name" identifier: @"Name" class: [ABNamesTable class]];
+	_nameTable = (ABNamesTable *)[self tableWithTitle: NSLocalizedString(@"Name", nil) identifier: @"Name" class: [ABNamesTable class]];
 	[_nameTable setAllowsMultipleSelection: YES];
 	[_nameTable registerForDraggedTypes: @[NSFilenamesPboardType]];
 	[_nameTable setDraggingSourceOperationMask: NSDragOperationCopy | NSDragOperationLink forLocal: YES];
@@ -230,12 +230,12 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 	_cardScroll = [self scrollFor: _personView];
 	[[_cardScroll contentView] setPostsBoundsChangedNotifications: YES];
 
-	_addGroup = [self barButton: @"+" action: @selector(newGroup:) tip: @"Add a group"];
-	_addPerson = [self barButton: @"+" action: @selector(newCard:) tip: @"Add a card"];
-	_edit = [self barButton: @"Edit" action: @selector(toggleEditing:) tip: @"Edit the card"];
+	_addGroup = [self barButton: @"+" action: @selector(newGroup:) tip: NSLocalizedString(@"Add a group", nil)];
+	_addPerson = [self barButton: @"+" action: @selector(newCard:) tip: NSLocalizedString(@"Add a card", nil)];
+	_edit = [self barButton: NSLocalizedString(@"Edit", nil) action: @selector(toggleEditing:) tip: NSLocalizedString(@"Edit the card", nil)];
 	[_edit setButtonType: NSPushOnPushOffButton];
-	_previous = [self barButton: @"\u2039" action: @selector(previousCard:) tip: @"Show the previous card"];
-	_next = [self barButton: @"\u203a" action: @selector(nextCard:) tip: @"Show the next card"];
+	_previous = [self barButton: @"\u2039" action: @selector(previousCard:) tip: NSLocalizedString(@"Show the previous card", nil)];
+	_next = [self barButton: @"\u203a" action: @selector(nextCard:) tip: NSLocalizedString(@"Show the next card", nil)];
 	_count = [[NSTextField alloc] initWithFrame: NSZeroRect];
 	[_count setBezeled: NO];
 	[_count setDrawsBackground: NO];
@@ -248,8 +248,8 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 
 	_views = [[NSSegmentedControl alloc] initWithFrame: NSZeroRect];
 	[_views setSegmentCount: 2];
-	[_views setLabel: @"Card and Column" forSegment: 0];
-	[_views setLabel: @"Card Only" forSegment: 1];
+	[_views setLabel: NSLocalizedString(@"Card and Column", nil) forSegment: 0];
+	[_views setLabel: NSLocalizedString(@"Card Only", nil) forSegment: 1];
 	[[_views cell] setTrackingMode: NSSegmentSwitchTrackingSelectOne];
 	[_views setFont: [NSFont systemFontOfSize: 11]];
 	/* measured here: sizeToFit leaves the labels cut short */
@@ -332,69 +332,69 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 
 - (void)buildMenus
 {
-	NSMenu *main = [[NSMenu alloc] initWithTitle: @"Address Book"], *m, *sub;
+	NSMenu *main = [[NSMenu alloc] initWithTitle: NSLocalizedString(@"Address Book", nil)], *m, *sub;
 
-	m = add_submenu(main, @"Address Book");
-	add_item(m, @"About Address Book", @selector(orderFrontStandardAboutPanel:), nil, NSApp);
+	m = add_submenu(main, NSLocalizedString(@"Address Book", nil));
+	add_item(m, NSLocalizedString(@"About Address Book", nil), @selector(orderFrontStandardAboutPanel:), nil, NSApp);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Preferences…", @selector(showPreferences:), @",", self);
+	add_item(m, NSLocalizedString(@"Preferences…", nil), @selector(showPreferences:), @",", self);
 	[m addItem: [NSMenuItem separatorItem]];
-	sub = add_submenu(m, @"Services");
+	sub = add_submenu(m, NSLocalizedString(@"Services", nil));
 	[NSApp setServicesMenu: sub];
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Hide Address Book", @selector(hide:), @"h", NSApp);
-	NSMenuItem *others = add_item(m, @"Hide Others", @selector(hideOtherApplications:), @"h", NSApp);
+	add_item(m, NSLocalizedString(@"Hide Address Book", nil), @selector(hide:), @"h", NSApp);
+	NSMenuItem *others = add_item(m, NSLocalizedString(@"Hide Others", nil), @selector(hideOtherApplications:), @"h", NSApp);
 	[others setKeyEquivalentModifierMask: NSCommandKeyMask | NSAlternateKeyMask];
-	add_item(m, @"Show All", @selector(unhideAllApplications:), nil, NSApp);
+	add_item(m, NSLocalizedString(@"Show All", nil), @selector(unhideAllApplications:), nil, NSApp);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Quit Address Book", @selector(terminate:), @"q", NSApp);
+	add_item(m, NSLocalizedString(@"Quit Address Book", nil), @selector(terminate:), @"q", NSApp);
 
-	m = add_submenu(main, @"File");
-	add_item(m, @"New Card", @selector(newCard:), @"n", self);
-	add_item(m, @"New Group", @selector(newGroup:), @"N", self);
-	add_item(m, @"New Group From Selection", @selector(newGroupFromSelection:), nil, self);
+	m = add_submenu(main, NSLocalizedString(@"File", nil));
+	add_item(m, NSLocalizedString(@"New Card", nil), @selector(newCard:), @"n", self);
+	add_item(m, NSLocalizedString(@"New Group", nil), @selector(newGroup:), @"N", self);
+	add_item(m, NSLocalizedString(@"New Group From Selection", nil), @selector(newGroupFromSelection:), nil, self);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Close", @selector(performClose:), @"w", nil);
-	add_item(m, @"Save", @selector(save:), @"s", self);
+	add_item(m, NSLocalizedString(@"Close", nil), @selector(performClose:), @"w", nil);
+	add_item(m, NSLocalizedString(@"Save", nil), @selector(save:), @"s", self);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Import vCards…", @selector(importVCards:), @"o", self);
-	add_item(m, @"Export vCard…", @selector(exportVCard:), nil, self);
+	add_item(m, NSLocalizedString(@"Import vCards…", nil), @selector(importVCards:), @"o", self);
+	add_item(m, NSLocalizedString(@"Export vCard…", nil), @selector(exportVCard:), nil, self);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Print…", @selector(printCard:), @"p", self);
+	add_item(m, NSLocalizedString(@"Print…", nil), @selector(printCard:), @"p", self);
 
-	m = add_submenu(main, @"Edit");
-	add_item(m, @"Cut", @selector(cut:), @"x", nil);
-	add_item(m, @"Copy", @selector(copy:), @"c", nil);
-	add_item(m, @"Paste", @selector(paste:), @"v", nil);
-	add_item(m, @"Delete", @selector(delete:), nil, nil);
-	add_item(m, @"Select All", @selector(selectAll:), @"a", nil);
+	m = add_submenu(main, NSLocalizedString(@"Edit", nil));
+	add_item(m, NSLocalizedString(@"Cut", nil), @selector(cut:), @"x", nil);
+	add_item(m, NSLocalizedString(@"Copy", nil), @selector(copy:), @"c", nil);
+	add_item(m, NSLocalizedString(@"Paste", nil), @selector(paste:), @"v", nil);
+	add_item(m, NSLocalizedString(@"Delete", nil), @selector(delete:), nil, nil);
+	add_item(m, NSLocalizedString(@"Select All", nil), @selector(selectAll:), @"a", nil);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Edit Card", @selector(toggleEditing:), @"l", self);
-	add_item(m, @"Find", @selector(find:), @"f", self);
+	add_item(m, NSLocalizedString(@"Edit Card", nil), @selector(toggleEditing:), @"l", self);
+	add_item(m, NSLocalizedString(@"Find", nil), @selector(find:), @"f", self);
 
-	m = add_submenu(main, @"View");
-	[add_item(m, @"Card and Column", @selector(showCardAndColumn:), @"1", self) setTag: 0];
-	[add_item(m, @"Card Only", @selector(showCardOnly:), @"2", self) setTag: 1];
+	m = add_submenu(main, NSLocalizedString(@"View", nil));
+	[add_item(m, NSLocalizedString(@"Card and Column", nil), @selector(showCardAndColumn:), @"1", self) setTag: 0];
+	[add_item(m, NSLocalizedString(@"Card Only", nil), @selector(showCardOnly:), @"2", self) setTag: 1];
 
-	m = add_submenu(main, @"Card");
-	add_item(m, @"Previous Card", @selector(previousCard:), @"[", self);
-	add_item(m, @"Next Card", @selector(nextCard:), @"]", self);
+	m = add_submenu(main, NSLocalizedString(@"Card", nil));
+	add_item(m, NSLocalizedString(@"Previous Card", nil), @selector(previousCard:), @"[", self);
+	add_item(m, NSLocalizedString(@"Next Card", nil), @selector(nextCard:), @"]", self);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Make This My Card", @selector(makeMyCard:), nil, self);
-	add_item(m, @"Go to My Card", @selector(goToMyCard:), nil, self);
+	add_item(m, NSLocalizedString(@"Make This My Card", nil), @selector(makeMyCard:), nil, self);
+	add_item(m, NSLocalizedString(@"Go to My Card", nil), @selector(goToMyCard:), nil, self);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Mark as a Company", @selector(toggleCompany:), @"\\", self);
+	add_item(m, NSLocalizedString(@"Mark as a Company", nil), @selector(toggleCompany:), @"\\", self);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Choose Custom Image…", @selector(chooseImage:), nil, self);
-	add_item(m, @"Clear Custom Image", @selector(clearImage:), nil, self);
+	add_item(m, NSLocalizedString(@"Choose Custom Image…", nil), @selector(chooseImage:), nil, self);
+	add_item(m, NSLocalizedString(@"Clear Custom Image", nil), @selector(clearImage:), nil, self);
 
-	m = add_submenu(main, @"Window");
-	add_item(m, @"Minimize", @selector(performMiniaturize:), @"m", nil);
-	add_item(m, @"Zoom", @selector(performZoom:), nil, nil);
+	m = add_submenu(main, NSLocalizedString(@"Window", nil));
+	add_item(m, NSLocalizedString(@"Minimize", nil), @selector(performMiniaturize:), @"m", nil);
+	add_item(m, NSLocalizedString(@"Zoom", nil), @selector(performZoom:), nil, nil);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Address Book", @selector(showMainWindow:), @"0", self);
+	add_item(m, NSLocalizedString(@"Address Book", nil), @selector(showMainWindow:), @"0", self);
 	[m addItem: [NSMenuItem separatorItem]];
-	add_item(m, @"Bring All to Front", @selector(arrangeInFront:), nil, NSApp);
+	add_item(m, NSLocalizedString(@"Bring All to Front", nil), @selector(arrangeInFront:), nil, NSApp);
 	[NSApp setWindowsMenu: m];
 
 	[NSApp setMainMenu: main];
@@ -409,7 +409,7 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 		return YES;
 	}
 	if (a == @selector(toggleEditing:)) {
-		[item setTitle: [_personView editing] ? @"Done Editing" : @"Edit Card"];
+		[item setTitle: [_personView editing] ? NSLocalizedString(@"Done Editing", nil) : NSLocalizedString(@"Edit Card", nil)];
 		return p != nil;
 	}
 	if (a == @selector(makeMyCard:) || a == @selector(chooseImage:) || a == @selector(printCard:)) {
@@ -420,7 +420,7 @@ static NSMenu *add_submenu(NSMenu *parent, NSString *title)
 	}
 	if (a == @selector(toggleCompany:)) {
 		BOOL company = ([[p valueForProperty: kABPersonFlags] integerValue] & kABShowAsMask) == kABShowAsCompany;
-		[item setTitle: company ? @"Mark as a Person" : @"Mark as a Company"];
+		[item setTitle: company ? NSLocalizedString(@"Mark as a Person", nil) : NSLocalizedString(@"Mark as a Company", nil)];
 		return p != nil;
 	}
 	if (a == @selector(goToMyCard:)) {
@@ -568,9 +568,9 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 	[_next setEnabled: at != NSNotFound && at + 1 < n];
 	if (_cardOnly && at != NSNotFound) {
 		/* no list to see where the card is in */
-		[_count setStringValue: [NSString stringWithFormat: @"Card %lu of %lu", (unsigned long)at + 1, (unsigned long)n]];
+		[_count setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Card %lu of %lu", nil), (unsigned long)at + 1, (unsigned long)n]];
 	} else {
-		[_count setStringValue: n == 1 ? @"1 card" : [NSString stringWithFormat: @"%lu cards", (unsigned long)n]];
+		[_count setStringValue: n == 1 ? NSLocalizedString(@"1 card", nil) : [NSString stringWithFormat: NSLocalizedString(@"%lu cards", nil), (unsigned long)n]];
 	}
 	[_edit setEnabled: p != nil];
 	[_edit setState: [_personView editing] ? NSOnState : NSOffState];
@@ -630,7 +630,7 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 {
 	if (table == _groupTable) {
 		id g = _groupRows[row];
-		return g == [NSNull null] ? @"All" : [g valueForProperty: kABGroupNameProperty];
+		return g == [NSNull null] ? NSLocalizedString(@"All", nil) : [g valueForProperty: kABGroupNameProperty];
 	}
 	ABPerson *p = _nameRows[row];
 	return ABPersonDisplayName(p);
@@ -822,14 +822,14 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 - (void)newGroup:(id)sender
 {
 	[self leaveEditing];
-	[self editGroup: [self addGroupNamed: @"Group Name"]];
+	[self editGroup: [self addGroupNamed: NSLocalizedString(@"Group Name", nil)]];
 }
 
 - (void)newGroupFromSelection:(id)sender
 {
 	NSArray *people = [self selectedPeople];
 	[self leaveEditing];
-	ABGroup *g = [self addGroupNamed: @"Group Name"];
+	ABGroup *g = [self addGroupNamed: NSLocalizedString(@"Group Name", nil)];
 	for (ABPerson *p in people) {
 		[g addMember: p];
 	}
@@ -843,11 +843,11 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 	ABGroup *group = [self selectedGroup];
 	if (first == _groupTable && group != nil) {
 		NSAlert *a = [[NSAlert alloc] init];
-		[a setMessageText: [NSString stringWithFormat: @"Delete the group “%@”?",
+		[a setMessageText: [NSString stringWithFormat: NSLocalizedString(@"Delete the group “%@”?", nil),
 			[group valueForProperty: kABGroupNameProperty]]];
-		[a setInformativeText: @"The cards in it stay in the address book."];
-		[a addButtonWithTitle: @"Delete"];
-		[a addButtonWithTitle: @"Cancel"];
+		[a setInformativeText: NSLocalizedString(@"The cards in it stay in the address book.", nil)];
+		[a addButtonWithTitle: NSLocalizedString(@"Delete", nil)];
+		[a addButtonWithTitle: NSLocalizedString(@"Cancel", nil)];
 		if ([a runModal] == NSAlertFirstButtonReturn) {
 			[self.book removeRecord: group];
 			[self.book save];
@@ -859,18 +859,23 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 		return;
 	}
 	NSAlert *a = [[NSAlert alloc] init];
-	NSString *what = [people count] == 1 ? [NSString stringWithFormat: @"“%@”", ABPersonDisplayName(people[0])]
-		: [NSString stringWithFormat: @"these %lu cards", (unsigned long)[people count]];
+	BOOL one = [people count] == 1;
+	NSString *name = one ? ABPersonDisplayName(people[0]) : nil;
 	if (group != nil) {
-		[a setMessageText: [NSString stringWithFormat: @"Remove %@ from the group, or delete it from the address book?", what]];
-		[a addButtonWithTitle: @"Remove from Group"];
-		[a addButtonWithTitle: @"Cancel"];
-		[a addButtonWithTitle: @"Delete"];
+		[a setMessageText: one
+			? [NSString stringWithFormat: NSLocalizedString(@"Remove “%@” from the group, or delete it from the address book?", nil), name]
+			: [NSString stringWithFormat: NSLocalizedString(@"Remove these %lu cards from the group, or delete them from the address book?", nil),
+				(unsigned long)[people count]]];
+		[a addButtonWithTitle: NSLocalizedString(@"Remove from Group", nil)];
+		[a addButtonWithTitle: NSLocalizedString(@"Cancel", nil)];
+		[a addButtonWithTitle: NSLocalizedString(@"Delete", nil)];
 	} else {
-		[a setMessageText: [NSString stringWithFormat: @"Delete %@?", what]];
-		[a setInformativeText: @"The cards are taken out of every group too."];
-		[a addButtonWithTitle: @"Delete"];
-		[a addButtonWithTitle: @"Cancel"];
+		[a setMessageText: one
+			? [NSString stringWithFormat: NSLocalizedString(@"Delete “%@”?", nil), name]
+			: [NSString stringWithFormat: NSLocalizedString(@"Delete these %lu cards?", nil), (unsigned long)[people count]]];
+		[a setInformativeText: NSLocalizedString(@"The cards are taken out of every group too.", nil)];
+		[a addButtonWithTitle: NSLocalizedString(@"Delete", nil)];
+		[a addButtonWithTitle: NSLocalizedString(@"Cancel", nil)];
 	}
 	NSInteger answer = [a runModal];
 	[self leaveEditing];
@@ -1023,13 +1028,13 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 	if ([copies count] > 0) {
 		NSAlert *a = [[NSAlert alloc] init];
 		NSUInteger n = [copies count];
-		[a setMessageText: n == 1 ? [NSString stringWithFormat: @"\u201c%@\u201d is already in your address book.",
-			ABPersonDisplayName(copies[0])] : [NSString stringWithFormat: @"%lu of these cards are already in your address book.",
+		[a setMessageText: n == 1 ? [NSString stringWithFormat: NSLocalizedString(@"“%@” is already in your address book.", nil),
+			ABPersonDisplayName(copies[0])] : [NSString stringWithFormat: NSLocalizedString(@"%lu of these cards are already in your address book.", nil),
 			(unsigned long)n]];
-		[a setInformativeText: @"A card with the same name or email address is there. Import the new cards only, or all of them?"];
-		[a addButtonWithTitle: @"Import New Cards"];
-		[a addButtonWithTitle: @"Cancel"];
-		[a addButtonWithTitle: @"Import All"];
+		[a setInformativeText: NSLocalizedString(@"A card with the same name or email address is there. Import the new cards only, or all of them?", nil)];
+		[a addButtonWithTitle: NSLocalizedString(@"Import New Cards", nil)];
+		[a addButtonWithTitle: NSLocalizedString(@"Cancel", nil)];
+		[a addButtonWithTitle: NSLocalizedString(@"Import All", nil)];
 		NSInteger r = [a runModal];
 		if (r == NSAlertSecondButtonReturn) {
 			return 0;
@@ -1052,8 +1057,8 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 	}
 	if ([added count] == 0) {
 		NSAlert *a = [[NSAlert alloc] init];
-		[a setMessageText: @"No cards were found."];
-		[a setInformativeText: @"Only vCard files (.vcf) can be imported."];
+		[a setMessageText: NSLocalizedString(@"No cards were found.", nil)];
+		[a setInformativeText: NSLocalizedString(@"Only vCard files (.vcf) can be imported.", nil)];
 		[a runModal];
 		return 0;
 	}
@@ -1072,7 +1077,7 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 	NSOpenPanel *panel = [NSOpenPanel openPanel];
 	[panel setAllowsMultipleSelection: YES];
 	[panel setAllowedFileTypes: @[@"vcf", @"vcard"]];
-	[panel setTitle: @"Import vCards"];
+	[panel setTitle: NSLocalizedString(@"Import vCards", nil)];
 	if ([panel runModal] != NSModalResponseOK) {
 		return;
 	}
@@ -1093,7 +1098,7 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 	NSSavePanel *panel = [NSSavePanel savePanel];
 	[panel setAllowedFileTypes: @[@"vcf"]];
 	NSString *name = [people count] == 1 ? ABPersonDisplayName(people[0])
-		: ([self selectedGroup] != nil ? [[self selectedGroup] valueForProperty: kABGroupNameProperty] : @"Cards");
+		: ([self selectedGroup] != nil ? [[self selectedGroup] valueForProperty: kABGroupNameProperty] : NSLocalizedString(@"Cards", nil));
 	[panel setNameFieldStringValue: [name stringByAppendingPathExtension: @"vcf"]];
 	if ([panel runModal] != NSModalResponseOK) {
 		return;
@@ -1101,7 +1106,7 @@ static BOOL person_matches(ABPerson *p, NSString *text)
 	[self leaveEditing];
 	if (![ABVCardDataFromPeople(people) writeToURL: [panel URL] atomically: YES]) {
 		NSAlert *a = [[NSAlert alloc] init];
-		[a setMessageText: @"The vCard could not be saved."];
+		[a setMessageText: NSLocalizedString(@"The vCard could not be saved.", nil)];
 		[a runModal];
 	}
 }
@@ -1173,16 +1178,16 @@ static NSTextField *pref_label(NSString *text, NSRect frame)
 	if (_preferences == nil) {
 		_preferences = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, 360, 140)
 			styleMask: NSTitledWindowMask | NSClosableWindowMask backing: NSBackingStoreBuffered defer: NO];
-		[_preferences setTitle: @"Preferences"];
+		[_preferences setTitle: NSLocalizedString(@"Preferences", nil)];
 		NSView *v = [_preferences contentView];
-		[v addSubview: pref_label(@"Show first name:", NSMakeRect(10, 98, 130, 18))];
+		[v addSubview: pref_label(NSLocalizedString(@"Show first name:", nil), NSMakeRect(10, 98, 130, 18))];
 		_before = [[NSButton alloc] initWithFrame: NSMakeRect(148, 96, 190, 20)];
 		[_before setButtonType: NSRadioButton];
-		[_before setTitle: @"Before last name"];
+		[_before setTitle: NSLocalizedString(@"Before last name", nil)];
 		[_before setTag: kABFirstNameFirst];
 		_after = [[NSButton alloc] initWithFrame: NSMakeRect(148, 72, 190, 20)];
 		[_after setButtonType: NSRadioButton];
-		[_after setTitle: @"Following last name"];
+		[_after setTitle: NSLocalizedString(@"Following last name", nil)];
 		[_after setTag: kABLastNameFirst];
 		for (NSButton *b in @[_before, _after]) {
 			[b setTarget: self];
@@ -1193,9 +1198,9 @@ static NSTextField *pref_label(NSString *text, NSRect frame)
 		[_before setState: lastFirst ? NSOffState : NSOnState];
 		[_after setState: lastFirst ? NSOnState : NSOffState];
 
-		[v addSubview: pref_label(@"Sort by:", NSMakeRect(10, 32, 130, 18))];
+		[v addSubview: pref_label(NSLocalizedString(@"Sort by:", nil), NSMakeRect(10, 32, 130, 18))];
 		NSPopUpButton *sort = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(146, 27, 150, 26) pullsDown: NO];
-		[sort addItemsWithTitles: @[@"Last Name", @"First Name"]];
+		[sort addItemsWithTitles: @[NSLocalizedString(@"Last Name", nil), NSLocalizedString(@"First Name", nil)]];
 		[sort selectItemAtIndex: [[NSUserDefaults standardUserDefaults] boolForKey: @"ABSortByFirstName"] ? 1 : 0];
 		[sort setTarget: self];
 		[sort setAction: @selector(sortOrderChanged:)];

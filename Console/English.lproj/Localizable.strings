@@ -1,0 +1,144 @@
+/* ./ConsoleController.m:240 */
+"About Console" = "About Console";
+
+/* ./ConsoleController.m:242 */
+"Hide Console" = "Hide Console";
+
+/* ./ConsoleController.m:243 */
+"Hide Others" = "Hide Others";
+
+/* ./ConsoleController.m:244 */
+"Show All" = "Show All";
+
+/* ./ConsoleController.m:246 */
+"Quit Console" = "Quit Console";
+
+/* ./ConsoleController.m:248 */
+"File" = "File";
+
+/* ./ConsoleController.m:249 */
+"New System Log Query..." = "New System Log Query...";
+
+/* ./ConsoleController.m:251 */
+"Delete Log Query" = "Delete Log Query";
+
+/* ./ConsoleController.m:254 */
+"Save a Copy As..." = "Save a Copy As...";
+
+/* ./ConsoleController.m:259 */
+"Edit" = "Edit";
+
+/* ./ConsoleController.m:260 */
+"Cut" = "Cut";
+
+/* ./ConsoleController.m:261 */
+"Copy" = "Copy";
+
+/* ./ConsoleController.m:262 */
+"Paste" = "Paste";
+
+/* ./ConsoleController.m:263 */
+"Select All" = "Select All";
+
+/* ./ConsoleController.m:265 */
+"Clear Log Entries" = "Clear Log Entries";
+
+/* ./ConsoleController.m:268 */
+"View" = "View";
+
+/* ./ConsoleController.m:269, ./ConsoleController.m:285 */
+"Hide Log List" = "Hide Log List";
+
+/* ./ConsoleController.m:272 */
+"Window" = "Window";
+
+/* ./ConsoleController.m:273 */
+"Minimize" = "Minimize";
+
+/* ./ConsoleController.m:274 */
+"Zoom" = "Zoom";
+
+/* ./ConsoleController.m:275 */
+"Close" = "Close";
+
+/* ./ConsoleController.m:285 */
+"Show Log List" = "Show Log List";
+
+/* ./ConsoleController.m:324 */
+"Console" = "Console";
+
+/* ./ConsoleController.m:396 */
+"Search" = "Search";
+
+/* ./ConsoleController.m:415 */
+"Time" = "Time";
+
+/* ./ConsoleController.m:416 */
+"Process" = "Process";
+
+/* ./ConsoleController.m:417 */
+"Level" = "Level";
+
+/* ./ConsoleController.m:418 */
+"Message" = "Message";
+
+/* ./ConsoleController.m:448 */
+"Select a message to see all of it here." = "Select a message to see all of it here.";
+
+/* ./ConsoleController.m:683, ./ConsoleController.m:1323 */
+"All Messages" = "All Messages";
+
+/* ./ConsoleController.m:688 */
+"Errors & Warnings" = "Errors & Warnings";
+
+/* ./ConsoleController.m:700 */
+"System Events" = "System Events";
+
+/* ./ConsoleController.m:1228 */
+"Clear All Logs" = "Clear All Logs";
+
+/* ./ConsoleController.m:1229 */
+"Clear" = "Clear";
+
+/* ./ConsoleController.m:1230, ./ConsoleController.m:1350 */
+"Cancel" = "Cancel";
+
+/* ./ConsoleController.m:1232 */
+"This will clear all log entries from memory. This action cannot be undone." = "This will clear all log entries from memory. This action cannot be undone.";
+
+/* ./ConsoleController.m:1297 */
+"New System Log Query" = "New System Log Query";
+
+/* ./ConsoleController.m:1306 */
+"Query name:" = "Query name:";
+
+/* ./ConsoleController.m:1310 */
+"Process contains:" = "Process contains:";
+
+/* ./ConsoleController.m:1314 */
+"Message contains:" = "Message contains:";
+
+/* ./ConsoleController.m:1318 */
+"Show:" = "Show:";
+
+/* ./ConsoleController.m:1323 */
+"Errors and Worse" = "Errors and Worse";
+
+/* ./ConsoleController.m:1323 */
+"Warnings and Worse" = "Warnings and Worse";
+
+/* ./ConsoleController.m:1323 */
+"Notices and Worse" = "Notices and Worse";
+
+/* ./ConsoleController.m:1340 */
+"Create" = "Create";
+
+/* ./ConsoleController.m:1430 */
+"Search Results" = "Search Results";
+
+
+/* Looked up through a variable, kept from the earlier table */
+"System Log Queries" = "System Log Queries";
+"Log Files" = "Log Files";
+"User Logs" = "User Logs";
+"Name of the new query:" = "Name of the new query:";

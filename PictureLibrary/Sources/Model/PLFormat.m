@@ -8,13 +8,20 @@
 
 static NSArray *shortMonths(void)
 {
-    return @[@"Jan", @"Feb", @"Mar", @"Apr", @"May", @"Jun", @"Jul", @"Aug", @"Sep", @"Oct", @"Nov", @"Dec"];
+    return @[NSLocalizedString(@"Jan", nil), NSLocalizedString(@"Feb", nil), NSLocalizedString(@"Mar", nil),
+             NSLocalizedString(@"Apr", nil), NSLocalizedString(@"May", nil), NSLocalizedString(@"Jun", nil),
+             NSLocalizedString(@"Jul", nil), NSLocalizedString(@"Aug", nil), NSLocalizedString(@"Sep", nil),
+             NSLocalizedString(@"Oct", nil), NSLocalizedString(@"Nov", nil), NSLocalizedString(@"Dec", nil)];
 }
 
 static NSArray *longMonths(void)
 {
-    return @[@"January", @"February", @"March", @"April", @"May", @"June", @"July", @"August",
-             @"September", @"October", @"November", @"December"];
+    return @[NSLocalizedString(@"January", nil), NSLocalizedString(@"February", nil),
+             NSLocalizedString(@"March", nil), NSLocalizedString(@"April", nil),
+             NSLocalizedString(@"May", nil), NSLocalizedString(@"June", nil),
+             NSLocalizedString(@"July", nil), NSLocalizedString(@"August", nil),
+             NSLocalizedString(@"September", nil), NSLocalizedString(@"October", nil),
+             NSLocalizedString(@"November", nil), NSLocalizedString(@"December", nil)];
 }
 
 static NSDateComponents *partsOf(NSDate *date)
@@ -45,28 +52,28 @@ NSString *PLGroupedNumber(NSUInteger n)
 
 NSString *PLPhotoCount(NSUInteger count)
 {
-    return count == 1 ? @"1 photo" : [NSString stringWithFormat:@"%@ photos", PLGroupedNumber(count)];
+    return count == 1 ? NSLocalizedString(@"1 photo", nil) : [NSString stringWithFormat:NSLocalizedString(@"%@ photos", nil), PLGroupedNumber(count)];
 }
 
 NSString *PLEventCount(NSUInteger count)
 {
-    return count == 1 ? @"1 event" : [NSString stringWithFormat:@"%@ events", PLGroupedNumber(count)];
+    return count == 1 ? NSLocalizedString(@"1 event", nil) : [NSString stringWithFormat:NSLocalizedString(@"%@ events", nil), PLGroupedNumber(count)];
 }
 
 NSString *PLByteSize(long long bytes)
 {
     if (bytes < 1024) {
-        return [NSString stringWithFormat:@"%lld bytes", bytes];
+        return [NSString stringWithFormat:NSLocalizedString(@"%lld bytes", nil), bytes];
     }
     double kb = bytes / 1024.0;
     if (kb < 1000) {
-        return [NSString stringWithFormat:@"%.0f KB", kb];
+        return [NSString stringWithFormat:NSLocalizedString(@"%.0f KB", nil), kb];
     }
     double mb = kb / 1024.0;
     if (mb < 1000) {
-        return [NSString stringWithFormat:@"%.1f MB", mb];
+        return [NSString stringWithFormat:NSLocalizedString(@"%.1f MB", nil), mb];
     }
-    return [NSString stringWithFormat:@"%.2f GB", mb / 1024.0];
+    return [NSString stringWithFormat:NSLocalizedString(@"%.2f GB", nil), mb / 1024.0];
 }
 
 NSString *PLShortDate(NSDate *date)
@@ -75,7 +82,7 @@ NSString *PLShortDate(NSDate *date)
         return @"";
     }
     NSDateComponents *c = partsOf(date);
-    return [NSString stringWithFormat:@"%@ %ld, %ld", shortMonths()[[c month] - 1], (long)[c day], (long)[c year]];
+    return [NSString stringWithFormat:NSLocalizedString(@"%@ %ld, %ld", nil), shortMonths()[[c month] - 1], (long)[c day], (long)[c year]];
 }
 
 NSString *PLLongDate(NSDate *date)
@@ -84,7 +91,7 @@ NSString *PLLongDate(NSDate *date)
         return @"";
     }
     NSDateComponents *c = partsOf(date);
-    return [NSString stringWithFormat:@"%@ %ld, %ld at %02ld:%02ld", longMonths()[[c month] - 1], (long)[c day],
+    return [NSString stringWithFormat:NSLocalizedString(@"%@ %ld, %ld at %02ld:%02ld", nil), longMonths()[[c month] - 1], (long)[c day],
                                       (long)[c year], (long)[c hour], (long)[c minute]];
 }
 
@@ -101,14 +108,14 @@ NSString *PLDateSpan(NSDate *start, NSDate *end)
     NSString *ma = shortMonths()[[a month] - 1];
     NSString *mb = shortMonths()[[b month] - 1];
     if ([a year] != [b year]) {
-        return [NSString stringWithFormat:@"%@ - %@", PLShortDate(start), PLShortDate(end)];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@ - %@", nil), PLShortDate(start), PLShortDate(end)];
     }
     if ([a month] != [b month]) {
-        return [NSString stringWithFormat:@"%@ %ld - %@ %ld, %ld", ma, (long)[a day], mb, (long)[b day],
+        return [NSString stringWithFormat:NSLocalizedString(@"%@ %ld - %@ %ld, %ld", nil), ma, (long)[a day], mb, (long)[b day],
                                           (long)[b year]];
     }
     if ([a day] != [b day]) {
-        return [NSString stringWithFormat:@"%@ %ld - %ld, %ld", ma, (long)[a day], (long)[b day], (long)[b year]];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@ %ld - %ld, %ld", nil), ma, (long)[a day], (long)[b day], (long)[b year]];
     }
     return PLShortDate(start);
 }

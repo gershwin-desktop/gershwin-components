@@ -63,61 +63,61 @@
 
 - (void) setupMenu
 {
-  NSMenu *main = [[NSMenu alloc] initWithTitle: @"Scanner"];
+  NSMenu *main = [[NSMenu alloc] initWithTitle: NSLocalizedString(@"Scanner", nil)];
   NSMenu *m;
 
-  m = [self addMenu: @"Scanner" to: main];
-  [self add: @"About Scanner" action: @selector(orderFrontStandardAboutPanel:)
+  m = [self addMenu: NSLocalizedString(@"Scanner", nil) to: main];
+  [self add: NSLocalizedString(@"About Scanner", nil) action: @selector(orderFrontStandardAboutPanel:)
         key: @"" to: m];
   [m addItem: [NSMenuItem separatorItem]];
-  [self add: @"Preferences..." action: @selector(showPreferences:) key: @"," to: m];
+  [self add: NSLocalizedString(@"Preferences...", nil) action: @selector(showPreferences:) key: @"," to: m];
   [m addItem: [NSMenuItem separatorItem]];
-  [self add: @"Hide Scanner" action: @selector(hide:) key: @"h" to: m];
-  [self add: @"Hide Others" action: @selector(hideOtherApplications:) key: @"" to: m];
-  [self add: @"Show All" action: @selector(unhideAllApplications:) key: @"" to: m];
+  [self add: NSLocalizedString(@"Hide Scanner", nil) action: @selector(hide:) key: @"h" to: m];
+  [self add: NSLocalizedString(@"Hide Others", nil) action: @selector(hideOtherApplications:) key: @"" to: m];
+  [self add: NSLocalizedString(@"Show All", nil) action: @selector(unhideAllApplications:) key: @"" to: m];
   [m addItem: [NSMenuItem separatorItem]];
-  [self add: @"Quit Scanner" action: @selector(terminate:) key: @"q" to: m];
+  [self add: NSLocalizedString(@"Quit Scanner", nil) action: @selector(terminate:) key: @"q" to: m];
 
-  m = [self addMenu: @"File" to: main];
-  [self add: @"Choose Scanner..." action: @selector(chooseScanner:) key: @"O" to: m];
-  [self add: @"Show Saved File" action: @selector(showSavedFile:) key: @"" to: m];
+  m = [self addMenu: NSLocalizedString(@"File", nil) to: main];
+  [self add: NSLocalizedString(@"Choose Scanner...", nil) action: @selector(chooseScanner:) key: @"O" to: m];
+  [self add: NSLocalizedString(@"Show Saved File", nil) action: @selector(showSavedFile:) key: @"" to: m];
 
-  m = [self addMenu: @"Edit" to: main];
-  [self add: @"Cut" action: @selector(cut:) key: @"x" to: m];
-  [self add: @"Copy" action: @selector(copy:) key: @"c" to: m];
-  [self add: @"Paste" action: @selector(paste:) key: @"v" to: m];
-  [self add: @"Delete" action: @selector(delete:) key: @"" to: m];
-  [self add: @"Select All" action: @selector(selectAll:) key: @"a" to: m];
+  m = [self addMenu: NSLocalizedString(@"Edit", nil) to: main];
+  [self add: NSLocalizedString(@"Cut", nil) action: @selector(cut:) key: @"x" to: m];
+  [self add: NSLocalizedString(@"Copy", nil) action: @selector(copy:) key: @"c" to: m];
+  [self add: NSLocalizedString(@"Paste", nil) action: @selector(paste:) key: @"v" to: m];
+  [self add: NSLocalizedString(@"Delete", nil) action: @selector(delete:) key: @"" to: m];
+  [self add: NSLocalizedString(@"Select All", nil) action: @selector(selectAll:) key: @"a" to: m];
 
-  m = [self addMenu: @"Scan" to: main];
-  [self add: @"Preview" action: @selector(preview:) key: @"P" to: m];
-  [self add: @"Scan" action: @selector(scan:) key: @"S" to: m];
-  [self add: @"Cancel Scan" action: @selector(cancelScan:) key: @"." to: m];
+  m = [self addMenu: NSLocalizedString(@"Scan", nil) to: main];
+  [self add: NSLocalizedString(@"Preview", nil) action: @selector(preview:) key: @"P" to: m];
+  [self add: NSLocalizedString(@"Scan", nil) action: @selector(scan:) key: @"S" to: m];
+  [self add: NSLocalizedString(@"Cancel Scan", nil) action: @selector(cancelScan:) key: @"." to: m];
   [m addItem: [NSMenuItem separatorItem]];
-  [self add: @"Save Pages" action: @selector(savePages:) key: @"s" to: m];
-  [self add: @"Discard Pages" action: @selector(discardPages:) key: @"" to: m];
+  [self add: NSLocalizedString(@"Save Pages", nil) action: @selector(savePages:) key: @"s" to: m];
+  [self add: NSLocalizedString(@"Discard Pages", nil) action: @selector(discardPages:) key: @"" to: m];
   [m addItem: [NSMenuItem separatorItem]];
-  [self add: @"Move Page Up" action: @selector(movePageUp:) key: @"" to: m];
-  [self add: @"Move Page Down" action: @selector(movePageDown:) key: @"" to: m];
-  [self add: @"Delete Page" action: @selector(deletePage:) key: @"" to: m];
+  [self add: NSLocalizedString(@"Move Page Up", nil) action: @selector(movePageUp:) key: @"" to: m];
+  [self add: NSLocalizedString(@"Move Page Down", nil) action: @selector(movePageDown:) key: @"" to: m];
+  [self add: NSLocalizedString(@"Delete Page", nil) action: @selector(deletePage:) key: @"" to: m];
   [m addItem: [NSMenuItem separatorItem]];
-  [self add: @"Install Text Recognition..." action: @selector(installTextRecognition:)
+  [self add: NSLocalizedString(@"Install Text Recognition...", nil) action: @selector(installTextRecognition:)
         key: @"" to: m];
 
-  m = [self addMenu: @"View" to: main];
-  [self add: @"Zoom In" action: @selector(zoomIn:) key: @"+" to: m];
-  [self add: @"Zoom Out" action: @selector(zoomOut:) key: @"-" to: m];
-  [self add: @"Zoom to Fit" action: @selector(zoomToFit:) key: @"0" to: m];
+  m = [self addMenu: NSLocalizedString(@"View", nil) to: main];
+  [self add: NSLocalizedString(@"Zoom In", nil) action: @selector(zoomIn:) key: @"+" to: m];
+  [self add: NSLocalizedString(@"Zoom Out", nil) action: @selector(zoomOut:) key: @"-" to: m];
+  [self add: NSLocalizedString(@"Zoom to Fit", nil) action: @selector(zoomToFit:) key: @"0" to: m];
   [m addItem: [NSMenuItem separatorItem]];
-  [self add: @"Select Document Automatically" action: @selector(autoSelect:)
+  [self add: NSLocalizedString(@"Select Document Automatically", nil) action: @selector(autoSelect:)
         key: @"" to: m];
-  [self add: @"Remove All Selections" action: @selector(removeAllSelections:)
+  [self add: NSLocalizedString(@"Remove All Selections", nil) action: @selector(removeAllSelections:)
         key: @"" to: m];
 
-  m = [self addMenu: @"Window" to: main];
-  [self add: @"Minimize" action: @selector(performMiniaturize:) key: @"m" to: m];
-  [self add: @"Zoom" action: @selector(performZoom:) key: @"" to: m];
-  [self add: @"Close" action: @selector(performClose:) key: @"w" to: m];
+  m = [self addMenu: NSLocalizedString(@"Window", nil) to: main];
+  [self add: NSLocalizedString(@"Minimize", nil) action: @selector(performMiniaturize:) key: @"m" to: m];
+  [self add: NSLocalizedString(@"Zoom", nil) action: @selector(performZoom:) key: @"" to: m];
+  [self add: NSLocalizedString(@"Close", nil) action: @selector(performClose:) key: @"w" to: m];
   [NSApp setWindowsMenu: m];
 
   [NSApp setMainMenu: main];
@@ -154,21 +154,21 @@
       return;
     }
   _usbScanningOffered = YES;
-  what = [NSString stringWithFormat: @"USB scanning for %@",
+  what = [NSString stringWithFormat: NSLocalizedString(@"USB scanning for %@", nil),
                    [names componentsJoinedByString: @", "]];
   reason = [NSString stringWithFormat:
-    @"%@ is connected by USB. Like most current printers with a scanner, it "
-    @"scans over USB through IPP-over-USB, which needs the ipp-usb service.",
+    NSLocalizedString(@"%@ is connected by USB. Like most current printers with a scanner, it "
+    @"scans over USB through IPP-over-USB, which needs the ipp-usb service.", nil),
     [names componentsJoinedByString: @", "]];
   if (installed)
     {
       NSAlert *alert = [NSAlert new];
 
-      [alert setMessageText: [NSString stringWithFormat: @"Start %@?", what]];
+      [alert setMessageText: [NSString stringWithFormat: NSLocalizedString(@"Start %@?", nil), what]];
       [alert setInformativeText: [reason stringByAppendingString:
-        @" It is installed but not running; starting it needs your password."]];
-      [alert addButtonWithTitle: @"Start"];
-      [alert addButtonWithTitle: @"Not Now"];
+        NSLocalizedString(@" It is installed but not running; starting it needs your password.", nil)]];
+      [alert addButtonWithTitle: NSLocalizedString(@"Start", nil)];
+      [alert addButtonWithTitle: NSLocalizedString(@"Not Now", nil)];
       if ([alert runModal] == NSAlertFirstButtonReturn)
         {
           [self startUSBScanning];
@@ -187,10 +187,10 @@
 
 - (void) startUSBScanning
 {
-  [_chooser setBusy: YES message: @"Starting USB scanning..."];
+  [_chooser setBusy: YES message: NSLocalizedString(@"Starting USB scanning...", nil)];
   [SCIPPUSB startWithCompletion: ^(BOOL running) {
       [_chooser setBusy: NO message: running ? @"" :
-        @"USB scanning could not be started."];
+        NSLocalizedString(@"USB scanning could not be started.", nil)];
       if (running)
         {
           /* The printer now appears like a network scanner */
@@ -213,13 +213,13 @@
 - (void) offerScannerSupport
 {
   [_chooser showWindow: nil];
-  [_chooser setBusy: NO message: @"Scanner support (SANE) is not installed yet."];
+  [_chooser setBusy: NO message: NSLocalizedString(@"Scanner support (SANE) is not installed yet.", nil)];
   [SCSoftwareInstaller offerPackages: [SCSoftwareInstaller scannerSupportPackages]
                                 what: @"scanner support"
-                              reason: @"Scanner talks to scanners through SANE, "
+                              reason: NSLocalizedString(@"Scanner talks to scanners through SANE, "
                                       @"which comes with drivers for most "
                                       @"scanners, connected by USB or over the "
-                                      @"network."
+                                      @"network.", nil)
                           completion: ^(BOOL installed) {
       if (installed)
         {
@@ -227,8 +227,8 @@
         }
       else
         {
-          [_chooser setBusy: NO message: @"Scanner support (SANE) is not "
-                    @"installed. Choose Search Again to install it."];
+          [_chooser setBusy: NO message: NSLocalizedString(@"Scanner support (SANE) is not "
+                    @"installed. Choose Search Again to install it.", nil)];
         }
     }];
 }
@@ -373,7 +373,7 @@
       return;
     }
   _opening = YES;
-  [chooser setBusy: YES message: [NSString stringWithFormat: @"Opening %@...",
+  [chooser setBusy: YES message: [NSString stringWithFormat: NSLocalizedString(@"Opening %@...", nil),
                                            [device displayName]]];
   /* Closed first: a driver may refuse to open while the old handle is still open */
   [self closeScanWindow];

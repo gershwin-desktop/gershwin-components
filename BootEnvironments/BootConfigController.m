@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "BootConfigController.h"
 #import <unistd.h>
 #import <errno.h>
@@ -137,11 +138,11 @@
     }
 
     if (error != nil) {
-        [mv.statusLabel setStringValue:[NSString stringWithFormat:@"The boot environments could not be read: %@", error]];
+        [mv.statusLabel setStringValue:[NSString stringWithFormat:PPLocalizedString(@"The boot environments could not be read: %@"), error]];
     } else if ([bootEnvironments count] == 0) {
-        [mv.statusLabel setStringValue:@"There are no boot environments. Click + to make one from the running system."];
+        [mv.statusLabel setStringValue:PPLocalizedString(@"There are no boot environments. Click + to make one from the running system.")];
     } else {
-        [mv.statusLabel setStringValue:@"The computer starts up from the boot environment that starts next."];
+        [mv.statusLabel setStringValue:PPLocalizedString(@"The computer starts up from the boot environment that starts next.")];
     }
     [mv.createButton setEnabled:(error == nil)];
     [self showKeptVersions];
@@ -169,12 +170,12 @@
 }
 
 - (void)createBootEnvironment:(id)sender {
-    NSString *name = [self askForNameWithTitle:@"New Boot Environment"
-                                       message:@"The new boot environment starts as a copy of the system that is running now."
+    NSString *name = [self askForNameWithTitle:PPLocalizedString(@"New Boot Environment")
+                                       message:PPLocalizedString(@"The new boot environment starts as a copy of the system that is running now.")
                                        initial:@""
-                                        button:@"Create"];
+                                        button:PPLocalizedString(@"Create")];
     if (name != nil) {
-        [self change:@[@"create", name] failureTitle:@"The Boot Environment Was Not Created"];
+        [self change:@[@"create", name] failureTitle:PPLocalizedString(@"The Boot Environment Was Not Created")];
     }
 }
 
@@ -184,12 +185,12 @@
         return;
     }
     NSString *oldName = [environment objectForKey:BENameKey];
-    NSString *name = [self askForNameWithTitle:@"Rename Boot Environment"
-                                       message:[NSString stringWithFormat:@"Enter a new name for %@.", oldName]
+    NSString *name = [self askForNameWithTitle:PPLocalizedString(@"Rename Boot Environment")
+                                       message:[NSString stringWithFormat:PPLocalizedString(@"Enter a new name for %@."), oldName]
                                        initial:oldName
-                                        button:@"Rename"];
+                                        button:PPLocalizedString(@"Rename")];
     if (name != nil && ![name isEqualToString:oldName]) {
-        [self change:@[@"rename", oldName, name] failureTitle:@"The Boot Environment Was Not Renamed"];
+        [self change:@[@"rename", oldName, name] failureTitle:PPLocalizedString(@"The Boot Environment Was Not Renamed")];
     }
 }
 
@@ -200,12 +201,12 @@
     }
     NSString *name = [environment objectForKey:BENameKey];
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
-    [alert setMessageText:[NSString stringWithFormat:@"Are you sure you want to delete %@?", name]];
-    [alert setInformativeText:@"The boot environment and the files in it are removed. This cannot be undone."];
-    [alert addButtonWithTitle:@"Delete"];
-    [alert addButtonWithTitle:@"Cancel"];
+    [alert setMessageText:[NSString stringWithFormat:PPLocalizedString(@"Are you sure you want to delete %@?"), name]];
+    [alert setInformativeText:PPLocalizedString(@"The boot environment and the files in it are removed. This cannot be undone.")];
+    [alert addButtonWithTitle:PPLocalizedString(@"Delete")];
+    [alert addButtonWithTitle:PPLocalizedString(@"Cancel")];
     if ([alert runModal] == NSAlertFirstButtonReturn) {
-        [self change:@[@"destroy", @"-F", name] failureTitle:@"The Boot Environment Was Not Deleted"];
+        [self change:@[@"destroy", @"-F", name] failureTitle:PPLocalizedString(@"The Boot Environment Was Not Deleted")];
     }
 }
 
@@ -213,7 +214,7 @@
     NSDictionary *environment = [self selectedEnvironment];
     if (environment != nil) {
         [self change:@[@"activate", [environment objectForKey:BENameKey]]
-        failureTitle:@"The Boot Environment Was Not Activated"];
+        failureTitle:PPLocalizedString(@"The Boot Environment Was Not Activated")];
     }
 }
 
@@ -233,7 +234,7 @@
         /* Without a mount point bectl makes a fresh directory; the list
            shows where. */
         [self change:@[@"mount", [environment objectForKey:BENameKey]]
-        failureTitle:@"The Boot Environment Was Not Mounted"];
+        failureTitle:PPLocalizedString(@"The Boot Environment Was Not Mounted")];
     }
 }
 
@@ -241,7 +242,7 @@
     NSDictionary *environment = [self selectedEnvironment];
     if (environment != nil) {
         [self change:@[@"unmount", [environment objectForKey:BENameKey]]
-        failureTitle:@"The Boot Environment Was Not Unmounted"];
+        failureTitle:PPLocalizedString(@"The Boot Environment Was Not Unmounted")];
     }
 }
 
@@ -358,7 +359,7 @@
 
     y -= METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_16;
     NSTextField *label = [[[NSTextField alloc] initWithFrame:NSMakeRect(side, y + 3, labelW, 17)] autorelease];
-    [label setStringValue:@"Name:"];
+    [label setStringValue:PPLocalizedString(@"Name:")];
     [label setAlignment:NSRightTextAlignment];
     [label setBezeled:NO];
     [label setDrawsBackground:NO];
@@ -382,7 +383,7 @@
     [content addSubview:ok];
     NSButton *cancel = [[[NSButton alloc] initWithFrame:
         NSMakeRect(NSMinX([ok frame]) - METRICS_SPACE_12 - buttonW, METRICS_CONTENT_BOTTOM_MARGIN, buttonW, buttonH)] autorelease];
-    [cancel setTitle:@"Cancel"];
+    [cancel setTitle:PPLocalizedString(@"Cancel")];
     [cancel setBezelStyle:NSRoundedBezelStyle];
     [cancel setKeyEquivalent:@"\e"];
     [cancel setTag:NSModalResponseCancel];

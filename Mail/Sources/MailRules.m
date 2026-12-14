@@ -220,16 +220,16 @@ condition_met(NSDictionary *c, MailMessageInfo *m)
 {
 	NSString *what;
 	switch (action) {
-	case MailRuleMove: what = [NSString stringWithFormat: @"Move to %@", mailbox ? MailDecodeMailboxName([mailbox UTF8String]) : @"?"]; break;
-	case MailRuleCopy: what = [NSString stringWithFormat: @"Copy to %@", mailbox ? MailDecodeMailboxName([mailbox UTF8String]) : @"?"]; break;
-	case MailRuleMarkRead: what = @"Mark as Read"; break;
-	case MailRuleFlag: what = @"Flag"; break;
+	case MailRuleMove: what = [NSString stringWithFormat: NSLocalizedString(@"Move to %@", nil), mailbox ? MailDecodeMailboxName([mailbox UTF8String]) : @"?"]; break;
+	case MailRuleCopy: what = [NSString stringWithFormat: NSLocalizedString(@"Copy to %@", nil), mailbox ? MailDecodeMailboxName([mailbox UTF8String]) : @"?"]; break;
+	case MailRuleMarkRead: what = NSLocalizedString(@"Mark as Read", nil); break;
+	case MailRuleFlag: what = NSLocalizedString(@"Flag", nil); break;
 	case MailRuleColor:
-		what = [NSString stringWithFormat: @"Color %@", color >= 1 && color <= (int)[MailMessageColorNames() count]
+		what = [NSString stringWithFormat: NSLocalizedString(@"Color %@", nil), color >= 1 && color <= (int)[MailMessageColorNames() count]
 		    ? [MailMessageColorNames() objectAtIndex: color - 1] : @"?"];
 		break;
-	case MailRuleSound: what = [NSString stringWithFormat: @"Play %@", sound ? sound : @"?"]; break;
-	default: what = @"Move to Trash"; break;
+	case MailRuleSound: what = [NSString stringWithFormat: NSLocalizedString(@"Play %@", nil), sound ? sound : @"?"]; break;
+	default: what = NSLocalizedString(@"Move to Trash", nil); break;
 	}
 	NSArray *fields = MailRuleFieldNames(), *ops = MailRuleOperatorNames();
 	NSMutableArray *parts = [NSMutableArray array];
@@ -240,7 +240,7 @@ condition_met(NSDictionary *c, MailMessageInfo *m)
 		[parts addObject: [NSString stringWithFormat: @"%@ %@ “%@”", [fields objectAtIndex: f < [fields count] ? f : 3],
 		    [[ops objectAtIndex: o < [ops count] ? o : 0] lowercaseString], [c objectForKey: @"Text"]]];
 	}
-	return [NSString stringWithFormat: @"%@ → %@", [parts componentsJoinedByString: matchAll ? @" and " : @" or "], what];
+	return [NSString stringWithFormat: @"%@ → %@", [parts componentsJoinedByString: matchAll ? NSLocalizedString(@" and ", nil) : NSLocalizedString(@" or ", nil)], what];
 }
 
 @end
@@ -255,19 +255,19 @@ MailRuleCondition(MailRuleField field, MailRuleOperator op, NSString *text)
 NSArray *
 MailRuleFieldNames(void)
 {
-	return [NSArray arrayWithObjects: @"From", @"To or Cc", @"Subject", @"From, To or Subject", nil];
+	return [NSArray arrayWithObjects: NSLocalizedString(@"From", nil), NSLocalizedString(@"To or Cc", nil), NSLocalizedString(@"Subject", nil), NSLocalizedString(@"From, To or Subject", nil), nil];
 }
 
 NSArray *
 MailRuleOperatorNames(void)
 {
-	return [NSArray arrayWithObjects: @"Contains", @"Does Not Contain", @"Begins With", @"Ends With", @"Is Equal To", nil];
+	return [NSArray arrayWithObjects: NSLocalizedString(@"Contains", nil), NSLocalizedString(@"Does Not Contain", nil), NSLocalizedString(@"Begins With", nil), NSLocalizedString(@"Ends With", nil), NSLocalizedString(@"Is Equal To", nil), nil];
 }
 
 NSArray *
 MailMessageColorNames(void)
 {
-	return [NSArray arrayWithObjects: @"Red", @"Orange", @"Yellow", @"Green", @"Blue", @"Purple", @"Gray", nil];
+	return [NSArray arrayWithObjects: NSLocalizedString(@"Red", nil), NSLocalizedString(@"Orange", nil), NSLocalizedString(@"Yellow", nil), NSLocalizedString(@"Green", nil), NSLocalizedString(@"Blue", nil), NSLocalizedString(@"Purple", nil), NSLocalizedString(@"Gray", nil), nil];
 }
 
 NSArray *

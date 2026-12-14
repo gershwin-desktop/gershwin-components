@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "PrinterOptionsPanel.h"
 #import "PrintersController.h"
 #import "PrinterSupplies.h"
@@ -191,7 +192,7 @@ static BOOL RequestRefusedForRights(void)
                                          styleMask:(NSTitledWindowMask | NSClosableWindowMask)
                                            backing:NSBackingStoreBuffered
                                              defer:YES];
-    [window setTitle:[NSString stringWithFormat:@"%@ Options", [printer displayName]]];
+    [window setTitle:[NSString stringWithFormat:PPLocalizedString(@"%@ Options"), [printer displayName]]];
     [window setReleasedWhenClosed:NO];
     [window setDelegate:self];
 
@@ -213,7 +214,7 @@ static BOOL RequestRefusedForRights(void)
     NSButton *cancel = [[[NSButton alloc] initWithFrame:
         NSMakeRect(kWindowWidth - side - 2 * buttonW - METRICS_BUTTON_HORIZ_INTERSPACE,
                    bottom, buttonW, buttonH)] autorelease];
-    [cancel setTitle:@"Cancel"];
+    [cancel setTitle:PPLocalizedString(@"Cancel")];
     [cancel setBezelStyle:NSRoundedBezelStyle];
     [cancel setKeyEquivalent:@"\e"];
     [cancel setTarget:self];
@@ -230,17 +231,17 @@ static BOOL RequestRefusedForRights(void)
     NSSize pane = [tabs contentRect].size;
 
     NSTabViewItem *general = [[[NSTabViewItem alloc] initWithIdentifier:@"general"] autorelease];
-    [general setLabel:@"General"];
+    [general setLabel:PPLocalizedString(@"General")];
     [general setView:[self generalViewWithSize:pane attributes:attributes]];
     [tabs addTabViewItem:general];
 
     NSTabViewItem *options = [[[NSTabViewItem alloc] initWithIdentifier:@"options"] autorelease];
-    [options setLabel:@"Options"];
+    [options setLabel:PPLocalizedString(@"Options")];
     [options setView:[self optionsViewWithSize:pane]];
     [tabs addTabViewItem:options];
 
     NSTabViewItem *supplies = [[[NSTabViewItem alloc] initWithIdentifier:@"supplies"] autorelease];
-    [supplies setLabel:@"Supplies"];
+    [supplies setLabel:PPLocalizedString(@"Supplies")];
     [supplies setView:[self suppliesViewWithSize:pane attributes:attributes]];
     [tabs addTabViewItem:supplies];
 }
@@ -309,9 +310,9 @@ static BOOL RequestRefusedForRights(void)
     CGFloat y = kInset;
 
     NSArray *rows = @[
-        @[@"Name:", [printer displayName] ? [printer displayName] : @""],
-        @[@"Driver:", [printer makeModel] ? [printer makeModel] : @""],
-        @[@"Connection:", [self readableURI:[printer deviceURI]]],
+        @[PPLocalizedString(@"Name:"), [printer displayName] ? [printer displayName] : @""],
+        @[PPLocalizedString(@"Driver:"), [printer makeModel] ? [printer makeModel] : @""],
+        @[PPLocalizedString(@"Connection:"), [self readableURI:[printer deviceURI]]],
     ];
     for (NSArray *row in rows) {
         [view addSubview:MakeLabel([row objectAtIndex:0],
@@ -321,7 +322,7 @@ static BOOL RequestRefusedForRights(void)
         y += kRowHeight + kRowGap;
     }
 
-    [view addSubview:MakeLabel(@"Description:", NSMakeRect(kInset, y, kLabelWidth, kRowHeight), YES, NO)];
+    [view addSubview:MakeLabel(PPLocalizedString(@"Description:"), NSMakeRect(kInset, y, kLabelWidth, kRowHeight), YES, NO)];
     descriptionField = [[[NSTextField alloc] initWithFrame:
         NSMakeRect(fieldX, y, fieldW, kRowHeight)] autorelease];
     [descriptionField setStringValue:[attributes objectForKey:@"info"]
@@ -329,7 +330,7 @@ static BOOL RequestRefusedForRights(void)
     [view addSubview:descriptionField];
     y += kRowHeight + kRowGap;
 
-    [view addSubview:MakeLabel(@"Location:", NSMakeRect(kInset, y, kLabelWidth, kRowHeight), YES, NO)];
+    [view addSubview:MakeLabel(PPLocalizedString(@"Location:"), NSMakeRect(kInset, y, kLabelWidth, kRowHeight), YES, NO)];
     locationField = [[[NSTextField alloc] initWithFrame:
         NSMakeRect(fieldX, y, fieldW, kRowHeight)] autorelease];
     [locationField setStringValue:[attributes objectForKey:@"location"]
@@ -337,20 +338,20 @@ static BOOL RequestRefusedForRights(void)
     [view addSubview:locationField];
     y += kRowHeight + kRowGap * 2;
 
-    sharedCheckbox = [self checkboxWithTitle:@"Share this printer on the network"
+    sharedCheckbox = [self checkboxWithTitle:PPLocalizedString(@"Share this printer on the network")
                                        state:[[attributes objectForKey:@"shared"] boolValue]
                                        frame:NSMakeRect(fieldX, y, fieldW, METRICS_RADIO_BUTTON_LINE_SPACING)];
     [view addSubview:sharedCheckbox];
     y += METRICS_RADIO_BUTTON_LINE_SPACING + kRowGap / 2;
 
-    acceptingCheckbox = [self checkboxWithTitle:@"Accept print jobs"
+    acceptingCheckbox = [self checkboxWithTitle:PPLocalizedString(@"Accept print jobs")
                                           state:[printer acceptingJobs]
                                           frame:NSMakeRect(fieldX, y, fieldW, METRICS_RADIO_BUTTON_LINE_SPACING)];
     [view addSubview:acceptingCheckbox];
     y += METRICS_RADIO_BUTTON_LINE_SPACING + kRowGap / 2;
 
-    pausedCheckbox = [self checkboxWithTitle:@"Pause printing"
-                                       state:[[printer state] isEqualToString:@"Stopped"]
+    pausedCheckbox = [self checkboxWithTitle:PPLocalizedString(@"Pause printing")
+                                       state:[[printer state] isEqualToString:PPLocalizedString(@"Stopped")]
                                        frame:NSMakeRect(fieldX, y, fieldW, METRICS_RADIO_BUTTON_LINE_SPACING)];
     [view addSubview:pausedCheckbox];
     return view;
@@ -377,7 +378,7 @@ static BOOL RequestRefusedForRights(void)
     if (ppd == NULL) {
         NSView *empty = [[[POFlippedView alloc] initWithFrame:
             NSMakeRect(0, 0, size.width, size.height)] autorelease];
-        [empty addSubview:MakeLabel(@"This printer's driver has no settings to change.",
+        [empty addSubview:MakeLabel(PPLocalizedString(@"This printer's driver has no settings to change."),
             NSMakeRect(kInset, kInset, size.width - 2 * kInset, kRowHeight), NO, NO)];
         return empty;
     }
@@ -464,7 +465,7 @@ static BOOL RequestRefusedForRights(void)
         NSMakeRect(0, 0, size.width, size.height)] autorelease];
     NSArray *supplies = [attributes objectForKey:@"supplies"];
     if ([supplies count] == 0) {
-        [view addSubview:MakeLabel(@"This printer does not report its supply levels.",
+        [view addSubview:MakeLabel(PPLocalizedString(@"This printer does not report its supply levels."),
             NSMakeRect(kInset, kInset, size.width - 2 * kInset, kRowHeight), NO, NO)];
     }
     const CGFloat swatch = 14.0;
@@ -491,7 +492,7 @@ static BOOL RequestRefusedForRights(void)
         [bar setDoubleValue:known ? (double)[supply level] : 0.0];
         [view addSubview:bar];
         [view addSubview:MakeLabel(known ? [NSString stringWithFormat:@"%ld%%", (long)[supply level]]
-                                         : @"Unknown",
+                                         : PPLocalizedString(@"Unknown"),
             NSMakeRect(barX + barW + 8.0, y, percentW, kRowHeight), YES, YES)];
         y += kRowHeight + kRowGap;
     }
@@ -500,7 +501,7 @@ static BOOL RequestRefusedForRights(void)
         NSButton *web = [[[NSButton alloc] initWithFrame:
             NSMakeRect(kInset, size.height - kInset - METRICS_BUTTON_HEIGHT, 160.0,
                        METRICS_BUTTON_HEIGHT)] autorelease];
-        [web setTitle:@"Supplies Web Page..."];
+        [web setTitle:PPLocalizedString(@"Supplies Web Page...")];
         [web setBezelStyle:NSRoundedBezelStyle];
         [web setTarget:self];
         [web setAction:@selector(openMoreInfo:)];
@@ -524,12 +525,12 @@ static BOOL RequestRefusedForRights(void)
 {
     NSString *message;
     if (RequestRefusedForRights()) {
-        message = [@"You are not allowed to change printers.\n\n"
+        message = [PPLocalizedString(@"You are not allowed to change printers.\n\n")
                    stringByAppendingString:privilegeHint ? privilegeHint : @""];
     } else {
         message = [NSString stringWithFormat:@"%@\n\n%s", what, cupsLastErrorString()];
     }
-    NSRunAlertPanel(@"The Printer Could Not Be Changed", @"%@", @"OK", nil, nil, message);
+    NSRunAlertPanel(PPLocalizedString(@"The Printer Could Not Be Changed"), @"%@", @"OK", nil, nil, message);
 }
 
 /* One request for everything that changed; NO after telling the user why not. */
@@ -558,7 +559,7 @@ static BOOL RequestRefusedForRights(void)
 
     ippDelete(cupsDoRequest(CUPS_HTTP_DEFAULT, request, "/admin/"));
     if (cupsLastError() >= IPP_STATUS_ERROR_BAD_REQUEST) {
-        [self showFailure:@"The settings were not saved."];
+        [self showFailure:PPLocalizedString(@"The settings were not saved.")];
         return NO;
     }
     return YES;
@@ -571,7 +572,7 @@ static BOOL RequestRefusedForRights(void)
     AddPrinterURI(request, [printer name]);
     ippDelete(cupsDoRequest(CUPS_HTTP_DEFAULT, request, "/admin/"));
     if (cupsLastError() >= IPP_STATUS_ERROR_BAD_REQUEST) {
-        [self showFailure:@"The change was not made."];
+        [self showFailure:PPLocalizedString(@"The change was not made.")];
         return NO;
     }
     return YES;
@@ -588,7 +589,7 @@ static BOOL RequestRefusedForRights(void)
         return;
     }
     BOOL paused = [pausedCheckbox state] == NSOnState;
-    if (paused != [[printer state] isEqualToString:@"Stopped"]
+    if (paused != [[printer state] isEqualToString:PPLocalizedString(@"Stopped")]
         && ![self sendOperation:paused ? IPP_OP_PAUSE_PRINTER : IPP_OP_RESUME_PRINTER]) {
         return;
     }

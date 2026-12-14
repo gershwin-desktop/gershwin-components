@@ -1,0 +1,68 @@
+/* ./KeyboardController.m:173 */
+"Keyboard Type" = "\U30AD\U30FC\U30DC\U30FC\U30C9\U306E\U7A2E\U985E";
+
+/* ./KeyboardController.m:184 */
+"Keyboard with Command and Option keys" = "\U30B3\U30DE\U30F3\U30C9\U30AD\U30FC\U3068\U30AA\U30D7\U30B7\U30E7\U30F3\U30AD\U30FC\U306E\U3042\U308B\U30AD\U30FC\U30DC\U30FC\U30C9";
+
+/* ./KeyboardController.m:189 */
+"Type:" = "\U7A2E\U985E:";
+
+/* ./KeyboardController.m:212 */
+"Click a layout to use it. Select its checkbox to show it in the Keyboard menu." = "\U30EC\U30A4\U30A2\U30A6\U30C8\U3092\U30AF\U30EA\U30C3\U30AF\U3059\U308B\U3068\U4F7F\U7528\U3067\U304D\U307E\U3059\U3002\U30C1\U30A7\U30C3\U30AF\U30DC\U30C3\U30AF\U30B9\U3092\U9078\U629E\U3059\U308B\U3068\U3001\U30AD\U30FC\U30DC\U30FC\U30C9\U30E1\U30CB\U30E5\U30FC\U306B\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
+
+/* ./KeyboardController.m:232 */
+"Layout" = "\U30EC\U30A4\U30A2\U30A6\U30C8";
+
+/* ./KeyboardController.m:253 */
+"Variant" = "\U30D0\U30EA\U30A8\U30FC\U30B7\U30E7\U30F3";
+
+/* ./KeyboardController.m:270 */
+"Type here to test the keyboard layout" = "\U3053\U3053\U306B\U5165\U529B\U3057\U3066\U914D\U5217\U3092\U78BA\U304B\U3081\U308B\U3053\U3068\U304C\U3067\U304D\U307E\U3059";
+
+/* ./KeyboardController.m:423 */
+"English (US)" = "\U82F1\U8A9E\UFF08\U7C73\U56FD\UFF09";
+
+/* ./KeyboardController.m:424 */
+"English (UK)" = "\U82F1\U8A9E\UFF08\U82F1\U56FD\UFF09";
+
+/* ./KeyboardController.m:425 */
+"German" = "\U30C9\U30A4\U30C4\U8A9E";
+
+/* ./KeyboardController.m:426 */
+"French" = "\U30D5\U30E9\U30F3\U30B9\U8A9E";
+
+/* ./KeyboardController.m:427 */
+"Spanish" = "\U30B9\U30DA\U30A4\U30F3\U8A9E";
+
+/* ./KeyboardController.m:428 */
+"Italian" = "\U30A4\U30BF\U30EA\U30A2\U8A9E";
+
+/* ./KeyboardController.m:798 */
+"Skipped during refresh" = "\U66F4\U65B0\U4E2D\U306E\U305F\U3081\U7701\U7565\U3057\U307E\U3057\U305F";
+
+/* ./KeyboardController.m:826 */
+"Unable to write temporary keyboard file" = "\U30AD\U30FC\U30DC\U30FC\U30C9\U306E\U4E00\U6642\U30D5\U30A1\U30A4\U30EB\U3092\U66F8\U304D\U8FBC\U3081\U307E\U305B\U3093";
+
+/* ./KeyboardController.m:910 */
+"Keyboard Preference" = "\U30AD\U30FC\U30DC\U30FC\U30C9\U74B0\U5883\U8A2D\U5B9A";
+
+/* ./KeyboardController.m:967 */
+"Applying layout..." = "\U914D\U5217\U3092\U9069\U7528\U4E2D...";
+
+/* ./KeyboardController.m:987 */
+"Could not set layout" = "\U914D\U5217\U3092\U8A2D\U5B9A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./KeyboardController.m:988 */
+"Failed to apply layout (%@)" = "\U914D\U5217\U3092\U9069\U7528\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\UFF08%@\UFF09";
+
+/* ./KeyboardController.m:1006 */
+"Current layout: %@." = "\U73FE\U5728\U306E\U30EC\U30A4\U30A2\U30A6\U30C8: %@\U3002";
+
+/* ./KeyboardController.m:1009 */
+" Saved for your account only; the layout for the whole computer is unchanged." = " \U3053\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306B\U306E\U307F\U4FDD\U5B58\U3055\U308C\U307E\U3057\U305F\U3002\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U5168\U4F53\U306E\U30EC\U30A4\U30A2\U30A6\U30C8\U306F\U5909\U66F4\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./KeyboardController.m:1122 */
+"Current layout: %@. Changes apply instantly." = "\U73FE\U5728\U306E\U30EC\U30A4\U30A2\U30A6\U30C8: %@\U3002\U5909\U66F4\U306F\U3059\U3050\U306B\U53CD\U6620\U3055\U308C\U307E\U3059\U3002";
+
+/* Texts localized on dev after 2026-12-13 */
+"Apple keyboard" = "Apple\U30AD\U30FC\U30DC\U30FC\U30C9";

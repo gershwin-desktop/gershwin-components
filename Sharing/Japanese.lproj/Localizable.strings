@@ -1,0 +1,282 @@
+/* ./SharingController.m:513 */
+"No network connection" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U63A5\U7D9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* ./SharingController.m:524, ./SharingController.m:539 */
+"Invalid Hostname" = "\U30DB\U30B9\U30C8\U540D\U304C\U6B63\U3057\U304F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./SharingController.m:525 */
+"Hostname cannot be empty." = "\U30DB\U30B9\U30C8\U540D\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:540 */
+"Hostname must contain only letters, numbers, and hyphens, cannot start or end with a hyphen, and must be 63 characters or less." = "\U30DB\U30B9\U30C8\U540D\U306B\U306F\U82F1\U5B57\U3001\U6570\U5B57\U3001\U30CF\U30A4\U30D5\U30F3\U306E\U307F\U3092\U4F7F\U7528\U3067\U304D\U3001\U30CF\U30A4\U30D5\U30F3\U3067\U59CB\U3081\U305F\U308A\U7D42\U3048\U305F\U308A\U3059\U308B\U3053\U3068\U306F\U3067\U304D\U307E\U305B\U3093\U300263\U6587\U5B57\U4EE5\U5185\U3067\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:570 */
+"Hostname Error" = "\U30DB\U30B9\U30C8\U540D\U306E\U30A8\U30E9\U30FC";
+
+/* ./SharingController.m:571 */
+"Failed to change hostname. Check system logs for details." = "\U30DB\U30B9\U30C8\U540D\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U8A73\U3057\U304F\U306F\U30B7\U30B9\U30C6\U30E0\U30ED\U30B0\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:623 */
+"Remote Login" = "\U30EA\U30E2\U30FC\U30C8\U30ED\U30B0\U30A4\U30F3";
+
+/* ./SharingController.m:663 */
+"SSH Error" = "SSH\U306E\U30A8\U30E9\U30FC";
+
+/* ./SharingController.m:664 */
+"Failed to modify SSH service. Check system logs for details." = "SSH\U30B5\U30FC\U30D3\U30B9\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U8A73\U3057\U304F\U306F\U30B7\U30B9\U30C6\U30E0\U30ED\U30B0\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:675 */
+"X11 Forwarding Error" = "X11\U8EE2\U9001\U306E\U30A8\U30E9\U30FC";
+
+/* ./SharingController.m:676 */
+"The sshd configuration could not be changed. It may use a layout this pane does not handle, or sshd rejected the change. Check the system log for details." = "sshd\U306E\U8A2D\U5B9A\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U3053\U306E\U30D1\U30CD\U30EB\U304C\U6271\U3048\U306A\U3044\U66F8\U304D\U65B9\U306B\U306A\U3063\U3066\U3044\U308B\U304B\U3001sshd\U304C\U5909\U66F4\U3092\U62D2\U5426\U3057\U305F\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\U3002\U8A73\U3057\U304F\U306F\U30B7\U30B9\U30C6\U30E0\U30ED\U30B0\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:677 */
+"OK" = "OK";
+
+/* ./SharingController.m:694, ./SharingController.m:1334, ./SharingController.m:1379, ./SharingController.m:1424, ./SharingController.m:1467, ./SharingController.m:1512, ./SharingController.m:1555, ./SharingController.m:1598, ./SharingController.m:1641, ./SharingController.m:1689 */
+"Not Installed" = "\U672A\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB";
+
+/* ./SharingController.m:696 */
+"Install the OpenSSH server and xauth to allow X11 forwarding." = "X11\U8EE2\U9001\U3092\U8A31\U53EF\U3059\U308B\U306B\U306F\U3001OpenSSH\U30B5\U30FC\U30D0\U3068xauth\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:701 */
+"Unknown" = "\U4E0D\U660E";
+
+/* ./SharingController.m:703 */
+"The sshd configuration could not be read or is not understood; edit it by hand." = "sshd\U306E\U8A2D\U5B9A\U3092\U8AAD\U307F\U8FBC\U3081\U306A\U3044\U304B\U3001\U89E3\U91C8\U3067\U304D\U307E\U305B\U3093\U3002\U624B\U52D5\U3067\U7DE8\U96C6\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:710, ./SharingController.m:1346, ./SharingController.m:1391, ./SharingController.m:1434, ./SharingController.m:1479, ./SharingController.m:1522, ./SharingController.m:1565, ./SharingController.m:1608, ./SharingController.m:1653, ./SharingController.m:1701 */
+"On" = "\U5165";
+
+/* ./SharingController.m:715 */
+"To use it: ssh -X user@host" = "\U4F7F\U3044\U304B\U305F: ssh -X user@host";
+
+/* ./SharingController.m:716 */
+"Takes effect when Remote Login is turned on." = "\U30EA\U30E2\U30FC\U30C8\U30ED\U30B0\U30A4\U30F3\U3092\U5165\U306B\U3059\U308B\U3068\U6709\U52B9\U306B\U306A\U308A\U307E\U3059\U3002";
+
+/* ./SharingController.m:719, ./SharingController.m:1361, ./SharingController.m:1406, ./SharingController.m:1449, ./SharingController.m:1494, ./SharingController.m:1537, ./SharingController.m:1580, ./SharingController.m:1623, ./SharingController.m:1671, ./SharingController.m:1708, ./SharingController.m:1870, ./SharingController.m:1872, ./SharingController.m:1874, ./SharingController.m:1888, ./SharingController.m:1890, ./SharingController.m:1892, ./SharingController.m:1894, ./SharingController.m:1908, ./SharingController.m:1910, ./SharingController.m:1924 */
+"Off" = "\U5207";
+
+/* ./SharingController.m:729 */
+"Screen Sharing" = "\U753B\U9762\U5171\U6709";
+
+/* ./SharingController.m:769 */
+"VNC Error" = "VNC\U306E\U30A8\U30E9\U30FC";
+
+/* ./SharingController.m:770 */
+"Failed to modify VNC service. Check system logs for details." = "VNC\U30B5\U30FC\U30D3\U30B9\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U8A73\U3057\U304F\U306F\U30B7\U30B9\U30C6\U30E0\U30ED\U30B0\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:799 */
+"SFTP Warning" = "SFTP\U306E\U8B66\U544A";
+
+/* ./SharingController.m:800 */
+"SFTP service started but could not be announced on the network." = "SFTP\U30B5\U30FC\U30D3\U30B9\U3092\U958B\U59CB\U3057\U307E\U3057\U305F\U304C\U3001\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U516C\U958B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SharingController.m:817 */
+"SFTP Error" = "SFTP\U306E\U30A8\U30E9\U30FC";
+
+/* ./SharingController.m:818 */
+"Failed to modify SFTP service.\n\nSFTP requires SSH to be installed and properly configured. Please ensure OpenSSH server is installed and the SFTP subsystem is enabled in sshd_config." = "SFTP\U30B5\U30FC\U30D3\U30B9\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\nSFTP\U306B\U306FSSH\U304C\U6B63\U3057\U304F\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U30FB\U8A2D\U5B9A\U3055\U308C\U3066\U3044\U308B\U5FC5\U8981\U304C\U3042\U308A\U307E\U3059\U3002OpenSSH\U30B5\U30FC\U30D0\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3001sshd_config\U3067SFTP\U30B5\U30D6\U30B7\U30B9\U30C6\U30E0\U304C\U6709\U52B9\U306B\U306A\U3063\U3066\U3044\U308B\U3053\U3068\U3092\U78BA\U8A8D\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:828, ./SharingController.m:1865 */
+"File Sharing" = "\U30D5\U30A1\U30A4\U30EB\U5171\U6709";
+
+/* ./SharingController.m:853 */
+"AFP Warning" = "AFP\U306E\U8B66\U544A";
+
+/* ./SharingController.m:854 */
+"AFP service started but could not be announced on the network." = "AFP\U30B5\U30FC\U30D3\U30B9\U3092\U958B\U59CB\U3057\U307E\U3057\U305F\U304C\U3001\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U516C\U958B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SharingController.m:871 */
+"AFP Error" = "AFP\U306E\U30A8\U30E9\U30FC";
+
+/* ./SharingController.m:872 */
+"Failed to modify AFP service.\n\nSharing files over AFP requires Netatalk to be installed. Please install Netatalk using your system's package manager:\n\U2022 Debian/Ubuntu: sudo apt-get install netatalk\n\U2022 Fedora/RHEL: sudo dnf install netatalk\n\U2022 FreeBSD: sudo pkg install netatalk3\n\U2022 Arch: sudo pacman -S netatalk" = "AFP\U30B5\U30FC\U30D3\U30B9\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\nAFP\U3067\U30D5\U30A1\U30A4\U30EB\U3092\U5171\U6709\U3059\U308B\U306B\U306F\U3001Netatalk\U306E\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U304C\U5FC5\U8981\U3067\U3059\U3002\U30B7\U30B9\U30C6\U30E0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067Netatalk\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044:\n\U2022 Debian/Ubuntu: sudo apt-get install netatalk\n\U2022 Fedora/RHEL: sudo dnf install netatalk\n\U2022 FreeBSD: sudo pkg install netatalk3\n\U2022 Arch: sudo pacman -S netatalk";
+
+/* ./SharingController.m:907 */
+"SMB Warning" = "SMB\U306E\U8B66\U544A";
+
+/* ./SharingController.m:908 */
+"SMB service started but could not be announced on the network." = "SMB\U30B5\U30FC\U30D3\U30B9\U3092\U958B\U59CB\U3057\U307E\U3057\U305F\U304C\U3001\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U516C\U958B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SharingController.m:925 */
+"Samba Error" = "Samba\U306E\U30A8\U30E9\U30FC";
+
+/* ./SharingController.m:926 */
+"Failed to modify Samba service.\n\nSamba (Windows file sharing) requires the Samba server to be installed. Please install Samba using your system's package manager:\n\U2022 Debian/Ubuntu: sudo apt-get install samba\n\U2022 Fedora/RHEL: sudo dnf install samba\n\U2022 FreeBSD: sudo pkg install samba413\n\U2022 Arch: sudo pacman -S samba\n\nYou may also need to configure Samba in /etc/samba/smb.conf" = "Samba\U30B5\U30FC\U30D3\U30B9\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\nSamba\UFF08Windows\U30D5\U30A1\U30A4\U30EB\U5171\U6709\UFF09\U306B\U306FSamba\U30B5\U30FC\U30D0\U304C\U5FC5\U8981\U3067\U3059\U3002\U30B7\U30B9\U30C6\U30E0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067Samba\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044:\n\U2022 Debian/Ubuntu: sudo apt-get install samba\n\U2022 Fedora/RHEL: sudo dnf install samba\n\U2022 FreeBSD: sudo pkg install samba413\n\U2022 Arch: sudo pacman -S samba\n\n/etc/samba/smb.conf\U3067Samba\U3092\U8A2D\U5B9A\U3059\U308B\U5FC5\U8981\U304C\U3042\U308B\U5834\U5408\U3082\U3042\U308A\U307E\U3059\U3002";
+
+/* ./SharingController.m:941 */
+"Remote Desktop" = "\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7";
+
+/* ./SharingController.m:963, ./SharingController.m:978 */
+"Remote Desktop Warning" = "\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U306E\U8B66\U544A";
+
+/* ./SharingController.m:964 */
+"Could not set up the Gershwin session for Remote Desktop:\n%@" = "\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U7528\U306EGershwin\U30BB\U30C3\U30B7\U30E7\U30F3\U3092\U8A2D\U5B9A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F:\n%@";
+
+/* ./SharingController.m:979 */
+"Remote Desktop started but could not be announced on the network." = "\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U3092\U958B\U59CB\U3057\U307E\U3057\U305F\U304C\U3001\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U516C\U958B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SharingController.m:995 */
+"Remote Desktop Error" = "\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U306E\U30A8\U30E9\U30FC";
+
+/* ./SharingController.m:996 */
+"Failed to modify Remote Desktop service.\n\nRemote Desktop requires xrdp to be installed.\nPlease install xrdp using your system's package manager:\n\U2022 Debian/Ubuntu: sudo apt-get install xrdp\n\U2022 Fedora/RHEL: sudo dnf install xrdp\n\U2022 FreeBSD: sudo pkg install xrdp\n\U2022 Arch: sudo pacman -S xrdp" = "\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U30B5\U30FC\U30D3\U30B9\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\n\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U306B\U306Fxrdp\U304C\U5FC5\U8981\U3067\U3059\U3002\n\U30B7\U30B9\U30C6\U30E0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067xrdp\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044:\n\U2022 Debian/Ubuntu: sudo apt-get install xrdp\n\U2022 Fedora/RHEL: sudo dnf install xrdp\n\U2022 FreeBSD: sudo pkg install xrdp\n\U2022 Arch: sudo pacman -S xrdp";
+
+/* ./SharingController.m:1010 */
+"Cloud Sync" = "\U30AF\U30E9\U30A6\U30C9\U540C\U671F";
+
+/* ./SharingController.m:1030, ./SharingController.m:1057 */
+"rclone not found" = "rclone\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./SharingController.m:1031 */
+"rclone is not installed. Please install rclone to use Cloud Sync." = "rclone\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U30AF\U30E9\U30A6\U30C9\U540C\U671F\U3092\U4F7F\U3046\U306B\U306Frclone\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:1058 */
+"rclone is not in PATH." = "rclone\U304CPATH\U306B\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./SharingController.m:1134 */
+"Media Sharing Warning" = "\U30E1\U30C7\U30A3\U30A2\U5171\U6709\U306E\U8B66\U544A";
+
+/* ./SharingController.m:1135 */
+"Media Sharing started but could not be announced on the network." = "\U30E1\U30C7\U30A3\U30A2\U5171\U6709\U3092\U958B\U59CB\U3057\U307E\U3057\U305F\U304C\U3001\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U516C\U958B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SharingController.m:1151 */
+"Media Sharing Error" = "\U30E1\U30C7\U30A3\U30A2\U5171\U6709\U306E\U30A8\U30E9\U30FC";
+
+/* ./SharingController.m:1152 */
+"Failed to modify Media Sharing service.\n\nMedia Sharing requires MiniDLNA (ReadyMedia) to be installed.\nPlease install using your system's package manager:\n\U2022 Debian/Ubuntu: sudo apt-get install minidlna\n\U2022 Fedora/RHEL: sudo dnf install minidlna\n\U2022 FreeBSD: sudo pkg install minidlna\n\U2022 Arch: sudo pacman -S minidlna" = "\U30E1\U30C7\U30A3\U30A2\U5171\U6709\U30B5\U30FC\U30D3\U30B9\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\n\U30E1\U30C7\U30A3\U30A2\U5171\U6709\U306B\U306FMiniDLNA\UFF08ReadyMedia\UFF09\U304C\U5FC5\U8981\U3067\U3059\U3002\n\U30B7\U30B9\U30C6\U30E0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044:\n\U2022 Debian/Ubuntu: sudo apt-get install minidlna\n\U2022 Fedora/RHEL: sudo dnf install minidlna\n\U2022 FreeBSD: sudo pkg install minidlna\n\U2022 Arch: sudo pacman -S minidlna";
+
+/* ./SharingController.m:1185 */
+"Web Server Warning" = "Web\U30B5\U30FC\U30D0\U306E\U8B66\U544A";
+
+/* ./SharingController.m:1186 */
+"Web Server started but could not be announced on the network." = "Web\U30B5\U30FC\U30D0\U3092\U958B\U59CB\U3057\U307E\U3057\U305F\U304C\U3001\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U516C\U958B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./SharingController.m:1202 */
+"Web Server Error" = "Web\U30B5\U30FC\U30D0\U306E\U30A8\U30E9\U30FC";
+
+/* ./SharingController.m:1203 */
+"Failed to modify Web Server service.\n\nWeb Server requires nginx to be installed.\nPlease install nginx using your system's package manager:\n\U2022 Debian/Ubuntu: sudo apt-get install nginx\n\U2022 Fedora/RHEL: sudo dnf install nginx\n\U2022 FreeBSD: sudo pkg install nginx\n\U2022 Arch: sudo pacman -S nginx" = "Web\U30B5\U30FC\U30D0\U30B5\U30FC\U30D3\U30B9\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\nWeb\U30B5\U30FC\U30D0\U306B\U306Fnginx\U304C\U5FC5\U8981\U3067\U3059\U3002\n\U30B7\U30B9\U30C6\U30E0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067nginx\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044:\n\U2022 Debian/Ubuntu: sudo apt-get install nginx\n\U2022 Fedora/RHEL: sudo dnf install nginx\n\U2022 FreeBSD: sudo pkg install nginx\n\U2022 Arch: sudo pacman -S nginx";
+
+/* ./SharingController.m:1280 */
+"Computers on your local network can reach this computer at %@.local." = "\U30ED\U30FC\U30AB\U30EB\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U4E0A\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306F\U3001%@.local \U3067\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306B\U30A2\U30AF\U30BB\U30B9\U3067\U304D\U307E\U3059\U3002";
+
+/* ./SharingController.m:1283 */
+"Computers on your local network can find this computer by its name." = "\U30ED\U30FC\U30AB\U30EB\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U4E0A\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306F\U3001\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U3092\U540D\U524D\U3067\U898B\U3064\U3051\U308B\U3053\U3068\U304C\U3067\U304D\U307E\U3059\U3002";
+
+/* ./SharingController.m:1288 */
+"Other computers cannot find this computer by its name. Install Avahi to announce shared services on the local network." = "\U307B\U304B\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U306F\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U3092\U540D\U524D\U3067\U898B\U3064\U3051\U308B\U3053\U3068\U304C\U3067\U304D\U307E\U305B\U3093\U3002\U30ED\U30FC\U30AB\U30EB\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U5171\U6709\U30B5\U30FC\U30D3\U30B9\U3092\U901A\U77E5\U3059\U308B\U306B\U306F\U3001Avahi\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:1337, ./SharingController.m:1382, ./SharingController.m:1470, ./SharingController.m:1644, ./SharingController.m:1692 */
+"It is installed when you turn this on." = "\U5165\U306B\U3059\U308B\U3068\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U307E\U3059\U3002";
+
+/* ./SharingController.m:1338 */
+"Install OpenSSH server (openssh-server) to enable Remote Login." = "\U30EA\U30E2\U30FC\U30C8\U30ED\U30B0\U30A4\U30F3\U3092\U4F7F\U3046\U306B\U306F\U3001OpenSSH\U30B5\U30FC\U30D0\UFF08openssh-server\UFF09\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:1349 */
+"To connect: ssh user@%@" = "\U63A5\U7D9A\U65B9\U6CD5: ssh user@%@";
+
+/* ./SharingController.m:1383 */
+"Install a VNC server (x11vnc, TigerVNC, or TightVNC) to enable Screen Sharing." = "\U753B\U9762\U5171\U6709\U3092\U4F7F\U3046\U306B\U306F\U3001VNC\U30B5\U30FC\U30D0\UFF08x11vnc\U3001TigerVNC\U3001TightVNC\UFF09\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:1394 */
+"To connect: %@ (port 5900)" = "\U63A5\U7D9A\U65B9\U6CD5: %@\UFF08\U30DD\U30FC\U30C85900\UFF09";
+
+/* ./SharingController.m:1426 */
+"SFTP requires the OpenSSH server with SFTP subsystem enabled." = "SFTP\U306B\U306F\U3001SFTP\U30B5\U30D6\U30B7\U30B9\U30C6\U30E0\U304C\U6709\U52B9\U306AOpenSSH\U30B5\U30FC\U30D0\U304C\U5FC5\U8981\U3067\U3059\U3002";
+
+/* ./SharingController.m:1437 */
+"SFTP via SSH: sftp user@%@" = "SSH\U7D4C\U7531\U306ESFTP: sftp user@%@";
+
+/* ./SharingController.m:1471 */
+"Install Netatalk to share files over AFP." = "AFP\U3067\U30D5\U30A1\U30A4\U30EB\U3092\U5171\U6709\U3059\U308B\U306B\U306F\U3001Netatalk\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:1482 */
+"AFP available at: afp://%@ (port 548)" = "AFP\U306E\U63A5\U7D9A\U5148: afp://%@\UFF08\U30DD\U30FC\U30C8548\UFF09";
+
+/* ./SharingController.m:1514 */
+"Install Samba to share files over SMB." = "SMB\U3067\U30D5\U30A1\U30A4\U30EB\U3092\U5171\U6709\U3059\U308B\U306B\U306F\U3001Samba\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:1525 */
+"SMB available at: smb://%@" = "SMB\U306E\U63A5\U7D9A\U5148: smb://%@";
+
+/* ./SharingController.m:1557 */
+"Install nginx to enable Web Server." = "Web\U30B5\U30FC\U30D0\U3092\U4F7F\U3046\U306B\U306F\U3001nginx\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:1568 */
+"Web Server available at: http://%@" = "Web\U30B5\U30FC\U30D0\U306E\U63A5\U7D9A\U5148: http://%@";
+
+/* ./SharingController.m:1600 */
+"Install MiniDLNA (ReadyMedia) to enable Media Sharing." = "\U30E1\U30C7\U30A3\U30A2\U5171\U6709\U3092\U4F7F\U3046\U306B\U306F\U3001MiniDLNA\UFF08ReadyMedia\UFF09\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:1611 */
+"Media Sharing available at: http://%@:8200" = "\U30E1\U30C7\U30A3\U30A2\U5171\U6709\U306E\U63A5\U7D9A\U5148: http://%@:8200";
+
+/* ./SharingController.m:1645 */
+"Install xrdp to enable Remote Desktop." = "\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U3092\U4F7F\U3046\U306B\U306F\U3001xrdp\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:1656 */
+"Remote Desktop available at: %@:3389" = "\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U306E\U63A5\U7D9A\U5148: %@:3389";
+
+/* ./SharingController.m:1658 */
+" (Gershwin session not set up)" = " \UFF08Gershwin\U30BB\U30C3\U30B7\U30E7\U30F3\U306F\U672A\U8A2D\U5B9A\UFF09";
+
+/* ./SharingController.m:1693 */
+"Install rclone to enable Cloud Sync." = "\U30AF\U30E9\U30A6\U30C9\U540C\U671F\U3092\U4F7F\U3046\U306B\U306F\U3001rclone\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./SharingController.m:1704 */
+"Cloud Sync running at http://localhost:5572" = "\U30AF\U30E9\U30A6\U30C9\U540C\U671F\U306F http://localhost:5572 \U3067\U52D5\U4F5C\U4E2D";
+
+/* ./SharingController.m:1739 */
+"Computer Name:" = "\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U540D:";
+
+/* ./SharingController.m:1760 */
+"Apply" = "\U9069\U7528";
+
+/* ./SharingController.m:1870 */
+"File Transfer (SFTP)" = "\U30D5\U30A1\U30A4\U30EB\U8EE2\U9001\UFF08SFTP\UFF09";
+
+/* ./SharingController.m:1872 */
+"AFP File Sharing" = "AFP\U30D5\U30A1\U30A4\U30EB\U5171\U6709";
+
+/* ./SharingController.m:1874 */
+"Windows File Sharing (SMB)" = "Windows\U5171\U6709\UFF08SMB\UFF09";
+
+/* ./SharingController.m:1883 */
+"Remote Access" = "\U30EA\U30E2\U30FC\U30C8\U30A2\U30AF\U30BB\U30B9";
+
+/* ./SharingController.m:1888 */
+"Remote Login (SSH)" = "\U30EA\U30E2\U30FC\U30C8\U30ED\U30B0\U30A4\U30F3\UFF08SSH\UFF09";
+
+/* ./SharingController.m:1890 */
+"X11 Forwarding over SSH" = "SSH\U7D4C\U7531\U306EX11\U8EE2\U9001";
+
+/* ./SharingController.m:1892 */
+"Screen Sharing (VNC)" = "\U753B\U9762\U5171\U6709\UFF08VNC\UFF09";
+
+/* ./SharingController.m:1894 */
+"Remote Desktop (RDP)" = "\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\UFF08RDP\UFF09";
+
+/* ./SharingController.m:1903 */
+"Servers" = "\U30B5\U30FC\U30D0";
+
+/* ./SharingController.m:1908 */
+"Web Server (nginx)" = "Web\U30B5\U30FC\U30D0\UFF08nginx\UFF09";
+
+/* ./SharingController.m:1910 */
+"Media Sharing (MiniDLNA)" = "\U30E1\U30C7\U30A3\U30A2\U5171\U6709\UFF08MiniDLNA\UFF09";
+
+/* ./SharingController.m:1919 */
+"Cloud" = "\U30AF\U30E9\U30A6\U30C9";
+
+/* ./SharingController.m:1924 */
+"Cloud Sync (rclone)" = "\U30AF\U30E9\U30A6\U30C9\U540C\U671F\UFF08rclone\UFF09";
+
+/* ./GSXrdpSession.m:66 */
+"%@ is not an executable session script" = "%@\U306F\U5B9F\U884C\U53EF\U80FD\U306A\U30BB\U30C3\U30B7\U30E7\U30F3\U30B9\U30AF\U30EA\U30D7\U30C8\U3067\U306F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./GSServiceDiscoveryManager.m:182 */
+"None" = "\U306A\U3057";
+

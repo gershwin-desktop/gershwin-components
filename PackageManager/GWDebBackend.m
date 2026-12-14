@@ -7,6 +7,7 @@
  */
 
 #import "GWDebBackend.h"
+#import "PMLocalized.h"
 #import "GWPackageManager.h"
 #import "GWSudoHelper.h"
 
@@ -115,7 +116,7 @@ static NSString *const kAptConfigPath = @"/usr/bin/apt-config";
   if ([journal count] == 0)
     return;
   NSLog(@"GWDebBackend -> dpkg was interrupted, running dpkg --configure -a in %@", adminDirectory);
-  [progressHandler installDidProgress:0.02f message:@"Finishing an interrupted installation..."];
+  [progressHandler installDidProgress:0.02f message:PMLocalized(@"Finishing an interrupted installation...")];
   NSArray *args = nil;
   NSString *launchPath = GWSudoCommand(kDpkgPath,
     @[@"--admindir", adminDirectory, @"--configure", @"-a"], &args);
@@ -131,7 +132,7 @@ static NSString *const kAptConfigPath = @"/usr/bin/apt-config";
                   error:(NSError **)error
 {
   NSLog(@"GWDebBackend -> installPackages: %@ (local: %@)", packageNames, filePaths);
-  [progressHandler installDidProgress:0.0f message:@"Preparing..."];
+  [progressHandler installDidProgress:0.0f message:PMLocalized(@"Preparing...")];
   _capturedErrorOutput = @"";
 
   // Install local .deb files first
@@ -170,7 +171,7 @@ static NSString *const kAptConfigPath = @"/usr/bin/apt-config";
   }
 
   [self repairInterruptedDpkgWithProgress:progressHandler];
-  [progressHandler installDidProgress:0.05f message:@"Installing packages..."];
+  [progressHandler installDidProgress:0.05f message:PMLocalized(@"Installing packages...")];
 
   // Install packages from repositories
   if ([packageNames count] > 0) {
@@ -194,7 +195,7 @@ static NSString *const kAptConfigPath = @"/usr/bin/apt-config";
             NSLog(@"GWDebBackend -> lock detected, retrying (%d/%d)...", retries, maxRetries);
             [NSThread sleepForTimeInterval:2.0];
             [progressHandler installDidProgress:0.5f
-                                       message:@"Waiting for other installations to finish…"];
+                                       message:PMLocalized(@"Waiting for other installations to finish…")];
           }
 
         NSLog(@"GWDebBackend -> apt-get install -y %@", packageNames);
@@ -219,7 +220,7 @@ static NSString *const kAptConfigPath = @"/usr/bin/apt-config";
             {
               waitingWasReported = YES;
               [progressHandler installDidProgress:0.5f
-                                         message:@"Waiting for other installations to finish…"];
+                                         message:PMLocalized(@"Waiting for other installations to finish…")];
             }
         }
                    capturedErrorOutput:&aptStderr];
@@ -245,7 +246,7 @@ static NSString *const kAptConfigPath = @"/usr/bin/apt-config";
     }
   }
 
-  [progressHandler installDidProgress:1.0f message:@"Completed"];
+  [progressHandler installDidProgress:1.0f message:PMLocalized(@"Completed")];
   NSLog(@"GWDebBackend [OK] installPackages succeeded");
   return YES;
 }
@@ -257,8 +258,8 @@ static NSString *const kAptConfigPath = @"/usr/bin/apt-config";
                     error:(NSError **)error
 {
   NSLog(@"GWDebBackend -> uninstallPackages: %@", packageNames);
-  [progressHandler installDidProgress:0.0f message:@"Preparing..."];
-  [progressHandler installDidProgress:0.5f message:@"Removing packages..."];
+  [progressHandler installDidProgress:0.0f message:PMLocalized(@"Preparing...")];
+  [progressHandler installDidProgress:0.5f message:PMLocalized(@"Removing packages...")];
 
   if ([packageNames count] > 0) {
     NSMutableArray *toolArgs = [NSMutableArray arrayWithObjects:@"remove", @"-y", nil];
@@ -280,7 +281,7 @@ static NSString *const kAptConfigPath = @"/usr/bin/apt-config";
     }
   }
 
-  [progressHandler installDidProgress:1.0f message:@"Completed"];
+  [progressHandler installDidProgress:1.0f message:PMLocalized(@"Completed")];
   NSLog(@"GWDebBackend [OK] uninstallPackages succeeded");
   return YES;
 }
@@ -303,7 +304,7 @@ static NSString *const kAptConfigPath = @"/usr/bin/apt-config";
                                userInfo:@{
                                  NSLocalizedDescriptionKey:
                                    [NSString stringWithFormat:
-                                     @"Failed to list files for package '%@'", name]
+                                     PMLocalized(@"Failed to list files for package '%@'"), name]
                                }];
     }
     return nil;
@@ -346,7 +347,7 @@ static NSString *const kAptConfigPath = @"/usr/bin/apt-config";
                                userInfo:@{
                                  NSLocalizedDescriptionKey:
                                    [NSString stringWithFormat:
-                                     @"No package owns the file '%@'", path]
+                                     PMLocalized(@"No package owns the file '%@'"), path]
                                }];
     }
     return nil;

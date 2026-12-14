@@ -120,16 +120,16 @@ static const CGFloat kVolumeIconSize = METRICS_BEVEL_ICON_SIDE;
  willBeInsertedIntoToolbar:(BOOL)flag
 {
     if ([identifier isEqual:kTransportItem]) {
-        return [self toolbarItem:identifier label:@"Controls" view:[self transportView]];
+        return [self toolbarItem:identifier label:NSLocalizedString(@"Controls", nil) view:[self transportView]];
     }
     if ([identifier isEqual:kVolumeItem]) {
-        return [self toolbarItem:identifier label:@"Volume" view:[self volumeView]];
+        return [self toolbarItem:identifier label:NSLocalizedString(@"Volume", nil) view:[self volumeView]];
     }
     if ([identifier isEqual:kViewModeItem]) {
-        return [self toolbarItem:identifier label:@"View" view:self.viewModeControl];
+        return [self toolbarItem:identifier label:NSLocalizedString(@"View", nil) view:self.viewModeControl];
     }
     if ([identifier isEqual:kDisplayItem]) {
-        NSToolbarItem *item = [self toolbarItem:identifier label:@"Now Playing" view:self.display];
+        NSToolbarItem *item = [self toolbarItem:identifier label:NSLocalizedString(@"Now Playing", nil) view:self.display];
         // The one item that gives way when the window narrows
         [item setMinSize:NSMakeSize(kDisplayMinWidth, NSHeight([self.display frame]))];
         [item setMaxSize:NSMakeSize(kDisplayMaxWidth, NSHeight([self.display frame]))];
@@ -138,7 +138,7 @@ static const CGFloat kVolumeIconSize = METRICS_BEVEL_ICON_SIDE;
     if ([identifier isEqual:kSearchItem]) {
         // The holder takes the field's width, which the toolbar keeps
         [self.searchField setFrameSize:NSMakeSize(kSearchWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
-        NSToolbarItem *item = [self toolbarItem:identifier label:@"Search" view:self.searchField];
+        NSToolbarItem *item = [self toolbarItem:identifier label:NSLocalizedString(@"Search", nil) view:self.searchField];
         [item setMinSize:NSMakeSize(kSearchWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
         [item setMaxSize:NSMakeSize(kSearchWidth, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
         return item;

@@ -70,7 +70,7 @@ SCIsIPPInterface(NSString *interfaceDir, NSString *deviceDir)
       product = SCReadAttribute(deviceDir, @"product");
       if ([product length] == 0)
         {
-          name = @"USB printer";
+          name = NSLocalizedString(@"USB printer", nil);
         }
       else if ([maker length] > 0 && ![product hasPrefix: maker])
         {

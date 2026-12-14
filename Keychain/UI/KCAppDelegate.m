@@ -41,45 +41,45 @@ static NSMenu *KCSubmenu(NSMenu *main, NSString *title)
   NSMenu *m;
 
   m = KCSubmenu(main, @"Keychain");
-  KCAddItem(m, @"About Keychain", @selector(orderFrontStandardAboutPanel:), @"");
+  KCAddItem(m, NSLocalizedString(@"About Keychain", nil), @selector(orderFrontStandardAboutPanel:), @"");
   [m addItem: [NSMenuItem separatorItem]];
-  KCAddItem(m, @"Hide Keychain", @selector(hide:), @"h");
-  KCAddItem(m, @"Hide Others", @selector(hideOtherApplications:), @"");
-  KCAddItem(m, @"Show All", @selector(unhideAllApplications:), @"");
+  KCAddItem(m, NSLocalizedString(@"Hide Keychain", nil), @selector(hide:), @"h");
+  KCAddItem(m, NSLocalizedString(@"Hide Others", nil), @selector(hideOtherApplications:), @"");
+  KCAddItem(m, NSLocalizedString(@"Show All", nil), @selector(unhideAllApplications:), @"");
   [m addItem: [NSMenuItem separatorItem]];
-  KCAddItem(m, @"Quit Keychain", @selector(terminate:), @"q");
+  KCAddItem(m, NSLocalizedString(@"Quit Keychain", nil), @selector(terminate:), @"q");
 
-  m = KCSubmenu(main, @"File");
-  KCAddItem(m, @"New Password Item...", @selector(newItem:), @"n");
-  KCAddItem(m, @"New Keychain...", @selector(newKeychain:), @"N");
+  m = KCSubmenu(main, NSLocalizedString(@"File", nil));
+  KCAddItem(m, NSLocalizedString(@"New Password Item...", nil), @selector(newItem:), @"n");
+  KCAddItem(m, NSLocalizedString(@"New Keychain...", nil), @selector(newKeychain:), @"N");
   [m addItem: [NSMenuItem separatorItem]];
-  KCAddItem(m, @"Get Info", @selector(showInspector:), @"i");
-  KCAddItem(m, @"Delete Item", @selector(deleteItem:), @"");
-  KCAddItem(m, @"Delete Keychain...", @selector(deleteKeychain:), @"");
+  KCAddItem(m, NSLocalizedString(@"Get Info", nil), @selector(showInspector:), @"i");
+  KCAddItem(m, NSLocalizedString(@"Delete Item", nil), @selector(deleteItem:), @"");
+  KCAddItem(m, NSLocalizedString(@"Delete Keychain...", nil), @selector(deleteKeychain:), @"");
   [m addItem: [NSMenuItem separatorItem]];
-  KCAddItem(m, @"Close Window", @selector(performClose:), @"w");
+  KCAddItem(m, NSLocalizedString(@"Close Window", nil), @selector(performClose:), @"w");
 
-  m = KCSubmenu(main, @"Edit");
-  KCAddItem(m, @"Cut", @selector(cut:), @"x");
-  KCAddItem(m, @"Copy", @selector(copy:), @"c");
-  KCAddItem(m, @"Paste", @selector(paste:), @"v");
-  KCAddItem(m, @"Select All", @selector(selectAll:), @"a");
+  m = KCSubmenu(main, NSLocalizedString(@"Edit", nil));
+  KCAddItem(m, NSLocalizedString(@"Cut", nil), @selector(cut:), @"x");
+  KCAddItem(m, NSLocalizedString(@"Copy", nil), @selector(copy:), @"c");
+  KCAddItem(m, NSLocalizedString(@"Paste", nil), @selector(paste:), @"v");
+  KCAddItem(m, NSLocalizedString(@"Select All", nil), @selector(selectAll:), @"a");
   [m addItem: [NSMenuItem separatorItem]];
-  KCAddItem(m, @"Copy Password to Clipboard", @selector(copyPassword:), @"C");
+  KCAddItem(m, NSLocalizedString(@"Copy Password to Clipboard", nil), @selector(copyPassword:), @"C");
   [m addItem: [NSMenuItem separatorItem]];
-  KCAddItem(m, @"Find", @selector(performFindPanelAction:), @"f");
+  KCAddItem(m, NSLocalizedString(@"Find", nil), @selector(performFindPanelAction:), @"f");
 
-  m = KCSubmenu(main, @"Keychains");
-  KCAddItem(m, @"Unlock Keychain", @selector(toggleLock:), @"l");
-  KCAddItem(m, @"Lock All Keychains", @selector(lockAll:), @"L");
+  m = KCSubmenu(main, NSLocalizedString(@"Keychains", nil));
+  KCAddItem(m, NSLocalizedString(@"Unlock Keychain", nil), @selector(toggleLock:), @"l");
+  KCAddItem(m, NSLocalizedString(@"Lock All Keychains", nil), @selector(lockAll:), @"L");
   [m addItem: [NSMenuItem separatorItem]];
-  KCAddItem(m, @"Make Keychain Default", @selector(makeDefault:), @"");
+  KCAddItem(m, NSLocalizedString(@"Make Keychain Default", nil), @selector(makeDefault:), @"");
 
-  m = KCSubmenu(main, @"Window");
-  KCAddItem(m, @"Keychain", @selector(showKeychainWindow:), @"1");
+  m = KCSubmenu(main, NSLocalizedString(@"Window", nil));
+  KCAddItem(m, NSLocalizedString(@"Keychain", nil), @selector(showKeychainWindow:), @"1");
   [m addItem: [NSMenuItem separatorItem]];
-  KCAddItem(m, @"Minimize", @selector(performMiniaturize:), @"m");
-  KCAddItem(m, @"Zoom", @selector(performZoom:), @"");
+  KCAddItem(m, NSLocalizedString(@"Minimize", nil), @selector(performMiniaturize:), @"m");
+  KCAddItem(m, NSLocalizedString(@"Zoom", nil), @selector(performZoom:), @"");
   [NSApp setWindowsMenu: m];
 
   [NSApp setMainMenu: main];
@@ -90,7 +90,7 @@ static NSMenu *KCSubmenu(NSMenu *main, NSString *title)
 - (void) failWithTitle: (NSString *)title error: (NSError *)error
 {
   NSLog(@"Keychain: %@: %@", title, [error localizedDescription]);
-  NSRunAlertPanel(title, @"%@", @"Quit", nil, nil, [error localizedDescription]);
+  NSRunAlertPanel(title, @"%@", NSLocalizedString(@"Quit", nil), nil, nil, [error localizedDescription]);
   exit(EXIT_FAILURE);
 }
 
@@ -105,17 +105,17 @@ static NSMenu *KCSubmenu(NSMenu *main, NSString *title)
 
   _keyring = [[KCKeyring alloc] initWithDirectory: [KCKeyring defaultDirectory]];
   if (![_keyring load: &error])
-    [self failWithTitle: @"The keychains could not be read" error: error];
+    [self failWithTitle: NSLocalizedString(@"The keychains could not be read", nil) error: error];
 
   _bus = [[KCDBusConnection alloc] initWithSessionBus: &error
     runLoopModes: [NSArray arrayWithObjects: NSDefaultRunLoopMode,
                     NSModalPanelRunLoopMode, NSEventTrackingRunLoopMode, nil]];
   if (_bus == nil)
-    [self failWithTitle: @"No session bus" error: error];
+    [self failWithTitle: NSLocalizedString(@"No session bus", nil) error: error];
   _service = [[KCSecretService alloc] initWithKeyring: _keyring connection: _bus
                                             requester: self];
   if (![_service start: &error])
-    [self failWithTitle: @"Keychain cannot provide the Secret Service" error: error];
+    [self failWithTitle: NSLocalizedString(@"Keychain cannot provide the Secret Service", nil) error: error];
 
   _windowController = [[KCKeychainWindowController alloc] initWithKeyring: _keyring];
   if (![[NSUserDefaults standardUserDefaults] boolForKey: kServiceLaunchDefault])

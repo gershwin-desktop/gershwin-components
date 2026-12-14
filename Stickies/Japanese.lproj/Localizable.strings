@@ -1,0 +1,144 @@
+/* ./StickyInfoPanel.m:53 */
+"Created:" = "\U4F5C\U6210\U65E5:";
+
+/* ./StickyInfoPanel.m:53 */
+"Modified:" = "\U5909\U66F4\U65E5:";
+
+/* ./StickyInfoPanel.m:53 */
+"Color:" = "\U30AB\U30E9\U30FC:";
+
+/* ./StickyInfoPanel.m:53 */
+"Characters:" = "\U6587\U5B57\U6570:";
+
+/* ./StickyInfoPanel.m:63, ./StickiesAppDelegate.m:184, ./StickyNoteView.m:258 */
+"Note Info" = "\U30E1\U30E2\U306E\U60C5\U5831";
+
+/* ./StickiesAppDelegate.m:117 */
+"About Stickies" = "\U30B9\U30C6\U30A3\U30C3\U30AD\U30FC\U30BA\U306B\U3064\U3044\U3066";
+
+/* ./StickiesAppDelegate.m:119 */
+"Hide Stickies" = "\U30B9\U30C6\U30A3\U30C3\U30AD\U30FC\U30BA\U3092\U96A0\U3059";
+
+/* ./StickiesAppDelegate.m:120 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./StickiesAppDelegate.m:121 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./StickiesAppDelegate.m:123 */
+"Quit Stickies" = "\U30B9\U30C6\U30A3\U30C3\U30AD\U30FC\U30BA\U3092\U7D42\U4E86";
+
+/* ./StickiesAppDelegate.m:128, ./StickiesAppDelegate.m:129 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./StickiesAppDelegate.m:130 */
+"New Note" = "\U65B0\U898F\U30E1\U30E2";
+
+/* ./StickiesAppDelegate.m:131, ./StickyNoteView.m:253 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./StickiesAppDelegate.m:133 */
+"Print..." = "\U30D7\U30EA\U30F3\U30C8\U2026";
+
+/* ./StickiesAppDelegate.m:138, ./StickiesAppDelegate.m:139 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./StickiesAppDelegate.m:140 */
+"Undo" = "\U53D6\U308A\U6D88\U3059";
+
+/* ./StickiesAppDelegate.m:141 */
+"Redo" = "\U3084\U308A\U76F4\U3059";
+
+/* ./StickiesAppDelegate.m:143 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./StickiesAppDelegate.m:144 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./StickiesAppDelegate.m:145 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./StickiesAppDelegate.m:146 */
+"Delete" = "\U524A\U9664";
+
+/* ./StickiesAppDelegate.m:147 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./StickiesAppDelegate.m:149 */
+"Find..." = "\U691C\U7D22\U2026";
+
+/* ./StickiesAppDelegate.m:153 */
+"Find Next" = "\U6B21\U3092\U691C\U7D22";
+
+/* ./StickiesAppDelegate.m:157 */
+"Find Previous" = "\U524D\U3092\U691C\U7D22";
+
+/* ./StickiesAppDelegate.m:165, ./StickiesAppDelegate.m:166 */
+"Font" = "\U30D5\U30A9\U30F3\U30C8";
+
+/* ./StickiesAppDelegate.m:167 */
+"Show Fonts" = "\U30D5\U30A9\U30F3\U30C8\U3092\U8868\U793A";
+
+/* ./StickiesAppDelegate.m:169 */
+"Copy Font" = "\U30D5\U30A9\U30F3\U30C8\U3092\U30B3\U30D4\U30FC";
+
+/* ./StickiesAppDelegate.m:170 */
+"Paste Font" = "\U30D5\U30A9\U30F3\U30C8\U3092\U30DA\U30FC\U30B9\U30C8";
+
+/* ./StickiesAppDelegate.m:175, ./StickiesAppDelegate.m:176, ./StickiesAppDelegate.m:188, ./StickiesAppDelegate.m:208 */
+"Color" = "\U30AB\U30E9\U30FC";
+
+/* ./StickiesAppDelegate.m:177 */
+"Show Colors" = "\U30AB\U30E9\U30FC\U3092\U8868\U793A";
+
+/* ./StickiesAppDelegate.m:182, ./StickiesAppDelegate.m:183 */
+"Note" = "\U30E1\U30E2";
+
+/* ./StickiesAppDelegate.m:186 */
+"Use as Default" = "\U30C7\U30D5\U30A9\U30EB\U30C8\U3068\U3057\U3066\U4F7F\U7528";
+
+/* ./StickiesAppDelegate.m:190 */
+"Yellow" = "\U30A4\U30A8\U30ED\U30FC";
+
+/* ./StickiesAppDelegate.m:193 */
+"Blue" = "\U30D6\U30EB\U30FC";
+
+/* ./StickiesAppDelegate.m:196 */
+"Green" = "\U30B0\U30EA\U30FC\U30F3";
+
+/* ./StickiesAppDelegate.m:199 */
+"Pink" = "\U30D4\U30F3\U30AF";
+
+/* ./StickiesAppDelegate.m:202 */
+"Purple" = "\U30D1\U30FC\U30D7\U30EB";
+
+/* ./StickiesAppDelegate.m:205 */
+"Gray" = "\U30B0\U30EC\U30A4";
+
+/* ./StickiesAppDelegate.m:215, ./StickiesAppDelegate.m:216 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./StickiesAppDelegate.m:217 */
+"Collapse" = "\U3057\U307E\U3046";
+
+/* ./StickiesAppDelegate.m:218 */
+"Expand" = "\U5C55\U958B";
+
+/* ./StickiesAppDelegate.m:219 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./StickiesAppDelegate.m:221, ./StickyNoteView.m:255 */
+"Float on Top" = "\U6700\U524D\U9762\U306B\U8868\U793A";
+
+/* ./StickiesAppDelegate.m:225, ./StickyNoteView.m:256 */
+"Translucent" = "\U534A\U900F\U660E";
+
+/* ./StickiesAppDelegate.m:230 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* ./StickyNoteController.m:92 */
+"Sticky Note" = "\U30B9\U30C6\U30A3\U30C3\U30AD\U30FC\U30BA\U306E\U30E1\U30E2";
+
+/* ./StickyNoteDatabase.m:80 */
+"Welcome to Stickies!\n\nType or paste text here.\nTo change the color of a note, choose Note > Color.\nTo keep a note above other windows, choose Window > Float on Top. To see through it, choose Window > Translucent." = "\U30B9\U30C6\U30A3\U30C3\U30AD\U30FC\U30BA\U3078\U3088\U3046\U3053\U305D!\n\n\U3053\U3053\U306B\U30C6\U30AD\U30B9\U30C8\U3092\U5165\U529B\U3059\U308B\U304B\U3001\U30DA\U30FC\U30B9\U30C8\U3057\U3066\U304F\U3060\U3055\U3044\U3002\n\U30E1\U30E2\U306E\U8272\U3092\U5909\U3048\U308B\U306B\U306F\U3001\U201C\U30E1\U30E2\U201D\UFF1E\U201C\U30AB\U30E9\U30FC\U201D\U3092\U9078\U629E\U3057\U307E\U3059\U3002\n\U30E1\U30E2\U3092\U307B\U304B\U306E\U30A6\U30A4\U30F3\U30C9\U30A6\U3088\U308A\U624B\U524D\U306B\U8868\U793A\U3059\U308B\U306B\U306F\U3001\U201C\U30A6\U30A4\U30F3\U30C9\U30A6\U201D\UFF1E\U201C\U6700\U524D\U9762\U306B\U8868\U793A\U201D\U3092\U9078\U629E\U3057\U307E\U3059\U3002\U900F\U3051\U3066\U898B\U3048\U308B\U3088\U3046\U306B\U3059\U308B\U306B\U306F\U3001\U201C\U30A6\U30A4\U30F3\U30C9\U30A6\U201D\UFF1E\U201C\U534A\U900F\U660E\U201D\U3092\U9078\U629E\U3057\U307E\U3059\U3002";
+

@@ -69,9 +69,9 @@ static BOOL sMayAskOnTerminal = NO;
     if ([PRToolLocator pathForTool:@"sudo"] == nil)
         return @"sudo is not installed, so the profiler cannot obtain the "
                @"rights the sampling tools need.";
-    return @"No graphical password helper is configured. Set SUDO_ASKPASS to "
+    return NSLocalizedString(@"No graphical password helper is configured. Set SUDO_ASKPASS to "
            @"an askpass program so that sudo can ask for the password, or "
-           @"run this from a terminal, where sudo can ask by itself.";
+           @"run this from a terminal, where sudo can ask by itself.", nil);
 }
 
 + (NSTask *)taskForTool:(NSString *)toolPath

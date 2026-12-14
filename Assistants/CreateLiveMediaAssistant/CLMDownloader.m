@@ -79,7 +79,7 @@
     NSDictionary *attributes = [fileManager attributesOfItemAtPath:sourcePath error:nil];
     if (!attributes) {
         NSDebugLLog(@"gwcomp", @"CLMDownloader: Error getting file attributes");
-        [_delegate downloadCompleted:NO error:@"Could not read source file"];
+        [_delegate downloadCompleted:NO error:NSLocalizedString(@"Could not read source file", nil)];
         _isDownloading = NO;
         return;
     }
@@ -101,14 +101,14 @@
     // Open source file
     NSFileHandle *sourceFile = [NSFileHandle fileHandleForReadingAtPath:sourcePath];
     if (!sourceFile) {
-        [_delegate downloadCompleted:NO error:@"Could not open source file"];
+        [_delegate downloadCompleted:NO error:NSLocalizedString(@"Could not open source file", nil)];
         _isDownloading = NO;
         return;
     }
     
     // Create/open destination file
     if (![fileManager createFileAtPath:_destinationPath contents:nil attributes:nil]) {
-        [_delegate downloadCompleted:NO error:@"Could not create destination file"];
+        [_delegate downloadCompleted:NO error:NSLocalizedString(@"Could not create destination file", nil)];
         [sourceFile closeFile];
         _isDownloading = NO;
         return;
@@ -116,7 +116,7 @@
     
     NSFileHandle *destFile = [NSFileHandle fileHandleForWritingAtPath:_destinationPath];
     if (!destFile) {
-        [_delegate downloadCompleted:NO error:@"Could not open destination file for writing"];
+        [_delegate downloadCompleted:NO error:NSLocalizedString(@"Could not open destination file for writing", nil)];
         [sourceFile closeFile];
         _isDownloading = NO;
         return;
@@ -195,7 +195,7 @@
             // For block devices, just open for writing
             if (![fileManager fileExistsAtPath:_destinationPath]) {
                 NSDebugLLog(@"gwcomp", @"CLMDownloader: Block device %@ does not exist", _destinationPath);
-                [_delegate downloadCompleted:NO error:[NSString stringWithFormat:@"Block device %@ does not exist", _destinationPath]];
+                [_delegate downloadCompleted:NO error:[NSString stringWithFormat:NSLocalizedString(@"Block device %@ does not exist", nil), _destinationPath]];
                 _isDownloading = NO;
                 return;
             }
@@ -205,7 +205,7 @@
             // For regular files, create new file
             if (![fileManager createFileAtPath:_destinationPath contents:nil attributes:nil]) {
                 NSDebugLLog(@"gwcomp", @"CLMDownloader: Could not create destination file");
-                [_delegate downloadCompleted:NO error:@"Could not create destination file"];
+                [_delegate downloadCompleted:NO error:NSLocalizedString(@"Could not create destination file", nil)];
                 _isDownloading = NO;
                 return;
             }
@@ -215,7 +215,7 @@
         
         if (!_outputFile) {
             NSDebugLLog(@"gwcomp", @"CLMDownloader: Could not open destination file for writing");
-            [_delegate downloadCompleted:NO error:@"Could not open destination file for writing"];
+            [_delegate downloadCompleted:NO error:NSLocalizedString(@"Could not open destination file for writing", nil)];
             _isDownloading = NO;
             return;
         }
@@ -226,7 +226,7 @@
             NSDebugLLog(@"gwcomp", @"CLMDownloader: Could not create NSURLConnection");
             [_outputFile closeFile];
             _outputFile = nil;
-            [_delegate downloadCompleted:NO error:@"Could not create network connection"];
+            [_delegate downloadCompleted:NO error:NSLocalizedString(@"Could not create network connection", nil)];
             return;
         }
         
@@ -234,7 +234,7 @@
         
     } @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"CLMDownloader: Exception in downloadRemoteFileSimple: %@ - %@", [exception name], [exception reason]);
-        [_delegate downloadCompleted:NO error:[NSString stringWithFormat:@"Download setup failed: %@", [exception reason]]];
+        [_delegate downloadCompleted:NO error:[NSString stringWithFormat:NSLocalizedString(@"Download setup failed: %@", nil), [exception reason]]];
         _isDownloading = NO;
     }
 }
@@ -270,7 +270,7 @@
         } else if (statusCode >= 400) {
             NSDebugLLog(@"gwcomp", @"CLMDownloader: HTTP error %ld", (long)statusCode);
             [self cancelDownload];
-            [_delegate downloadCompleted:NO error:[NSString stringWithFormat:@"HTTP error %ld", (long)statusCode]];
+            [_delegate downloadCompleted:NO error:[NSString stringWithFormat:NSLocalizedString(@"HTTP error %ld", nil), (long)statusCode]];
             return;
         }
     } else {
@@ -413,7 +413,7 @@
         } else {
             NSDebugLLog(@"gwcomp", @"CLMDownloader: Download failed");
             @try {
-                [_delegate downloadCompleted:NO error:@"Download failed"];
+                [_delegate downloadCompleted:NO error:NSLocalizedString(@"Download failed", nil)];
             } @catch (NSException *exception) {
                 NSDebugLLog(@"gwcomp", @"CLMDownloader: Exception in delegate callback: %@ - %@", [exception name], [exception reason]);
             }
@@ -471,7 +471,7 @@
                 NSDebugLLog(@"gwcomp", @"CLMDownloader: Download is %.4f%% complete, considering it successful despite missing %lld bytes", percentComplete, missingBytes);
                 [self handleDownloadCompletion:YES];
             } else {
-                NSString *errorMsg = [NSString stringWithFormat:@"Download incomplete after %d retries - received %lld bytes but expected %lld (%.1f%% complete)", _maxRetries, _receivedBytes, _totalBytes, percentComplete];
+                NSString *errorMsg = [NSString stringWithFormat:NSLocalizedString(@"Download incomplete after %d retries - received %lld bytes but expected %lld (%.1f%% complete)", nil), _maxRetries, _receivedBytes, _totalBytes, percentComplete];
                 [_delegate downloadCompleted:NO error:errorMsg];
                 [self handleDownloadCompletion:NO];
             }
@@ -526,7 +526,7 @@
     
     NSString *errorMsg = [error localizedDescription];
     if (_retryCount >= _maxRetries) {
-        errorMsg = [NSString stringWithFormat:@"%@ (after %d retries)", errorMsg, _maxRetries];
+        errorMsg = [NSString stringWithFormat:NSLocalizedString(@"%@ (after %d retries)", nil), errorMsg, _maxRetries];
     }
     
     [_delegate downloadCompleted:NO error:errorMsg];
@@ -708,7 +708,7 @@
             NSDebugLLog(@"gwcomp", @"CLMDownloader: Download stalled and max retries (%d) exceeded, giving up", _maxRetries);
             [self stopStallDetectionTimer];
             [self cancelDownload];
-            [_delegate downloadCompleted:NO error:[NSString stringWithFormat:@"Download stalled after %d retries - no data received for %.0f seconds", _maxRetries, stallTimeout]];
+            [_delegate downloadCompleted:NO error:[NSString stringWithFormat:NSLocalizedString(@"Download stalled after %d retries - no data received for %.0f seconds", nil), _maxRetries, stallTimeout]];
         }
     }
 }
@@ -767,14 +767,14 @@
             NSFileManager *fileManager = [NSFileManager defaultManager];
             if (![fileManager fileExistsAtPath:_destinationPath]) {
                 NSDebugLLog(@"gwcomp", @"CLMDownloader: Block device %@ does not exist", _destinationPath);
-                [_delegate downloadCompleted:NO error:[NSString stringWithFormat:@"Block device %@ does not exist", _destinationPath]];
+                [_delegate downloadCompleted:NO error:[NSString stringWithFormat:NSLocalizedString(@"Block device %@ does not exist", nil), _destinationPath]];
                 _isDownloading = NO;
                 return;
             }
             
             if (![fileManager isWritableFileAtPath:_destinationPath]) {
                 NSDebugLLog(@"gwcomp", @"CLMDownloader: Block device %@ is not writable (permission denied)", _destinationPath);
-                [_delegate downloadCompleted:NO error:[NSString stringWithFormat:@"Block device %@ is not writable - check permissions", _destinationPath]];
+                [_delegate downloadCompleted:NO error:[NSString stringWithFormat:NSLocalizedString(@"Block device %@ is not writable - check permissions", nil), _destinationPath]];
                 _isDownloading = NO;
                 return;
             }
@@ -783,7 +783,7 @@
             _outputFile = [NSFileHandle fileHandleForWritingAtPath:_destinationPath];
             if (!_outputFile) {
                 NSDebugLLog(@"gwcomp", @"CLMDownloader: Could not open block device for writing on retry - permission denied or device busy");
-                NSString *errorMsg = [NSString stringWithFormat:@"Could not open block device %@ for writing.\n\nThis may happen if:\n• The device is busy or locked by another process\n• Permissions changed during download\n• The device was unmounted\n\nTry restarting the application or check if the device is in use.", _destinationPath];
+                NSString *errorMsg = [NSString stringWithFormat:NSLocalizedString(@"Could not open block device %@ for writing.\n\nThis may happen if:\n• The device is busy or locked by another process\n• Permissions changed during download\n• The device was unmounted\n\nTry restarting the application or check if the device is in use.", nil), _destinationPath];
                 [_delegate downloadCompleted:NO error:errorMsg];
                 _isDownloading = NO;
                 return;
@@ -817,7 +817,7 @@
                 NSFileManager *fileManager = [NSFileManager defaultManager];
                 if (![fileManager createFileAtPath:_destinationPath contents:nil attributes:nil]) {
                     NSDebugLLog(@"gwcomp", @"CLMDownloader: Could not create destination file for retry");
-                    [_delegate downloadCompleted:NO error:@"Could not create destination file for retry"];
+                    [_delegate downloadCompleted:NO error:NSLocalizedString(@"Could not create destination file for retry", nil)];
                     _isDownloading = NO;
                     return;
                 }
@@ -825,7 +825,7 @@
                 _outputFile = [NSFileHandle fileHandleForWritingAtPath:_destinationPath];
                 if (!_outputFile) {
                     NSDebugLLog(@"gwcomp", @"CLMDownloader: Could not open destination file for writing on retry");
-                    [_delegate downloadCompleted:NO error:@"Could not open destination file for writing on retry"];
+                    [_delegate downloadCompleted:NO error:NSLocalizedString(@"Could not open destination file for writing on retry", nil)];
                     _isDownloading = NO;
                     return;
                 }
@@ -851,7 +851,7 @@
             NSDebugLLog(@"gwcomp", @"CLMDownloader: Could not create NSURLConnection for retry");
             [_outputFile closeFile];
             _outputFile = nil;
-            [_delegate downloadCompleted:NO error:@"Could not create network connection for retry"];
+            [_delegate downloadCompleted:NO error:NSLocalizedString(@"Could not create network connection for retry", nil)];
             _isDownloading = NO;
             return;
         }
@@ -874,7 +874,7 @@
         }
         
         // Report error or try again if we have retries left
-        NSString *errorMsg = [NSString stringWithFormat:@"File operation exception: %@", [exception reason]];
+        NSString *errorMsg = [NSString stringWithFormat:NSLocalizedString(@"File operation exception: %@", nil), [exception reason]];
         [_delegate downloadCompleted:NO error:errorMsg];
         _isDownloading = NO;
     }
@@ -900,7 +900,7 @@
                                                 repeats:NO];
             } else {
                 NSDebugLLog(@"gwcomp", @"CLMDownloader: Exception occurred and max retries exceeded");
-                [_delegate downloadCompleted:NO error:[NSString stringWithFormat:@"Download failed after %d retries due to exception: %@", _maxRetries, [exception reason]]];
+                [_delegate downloadCompleted:NO error:[NSString stringWithFormat:NSLocalizedString(@"Download failed after %d retries due to exception: %@", nil), _maxRetries, [exception reason]]];
                 _isDownloading = NO;
             }
         }

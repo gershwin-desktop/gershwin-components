@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "PrinterSupplies.h"
 
 const NSInteger PrinterSupplyLevelUnknown = -1;

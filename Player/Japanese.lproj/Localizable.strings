@@ -1,0 +1,425 @@
+/* ./PlayerController.m:300, ./PlayerViewState.m:110 */
+"Player" = "\U30D7\U30EC\U30FC\U30E4\U30FC";
+
+/* ./PlayerController.m:354 */
+"Previous" = "\U524D\U3078";
+
+/* ./PlayerController.m:356, ./PlayerViewState.m:183, ./PlayerMenu.m:73 */
+"Play" = "\U518D\U751F";
+
+/* ./PlayerController.m:358, ./PlayerViewState.m:177, ./PlayerMenu.m:74 */
+"Stop" = "\U505C\U6B62";
+
+/* ./PlayerController.m:360 */
+"Next" = "\U6B21\U3078";
+
+/* ./PlayerController.m:364 */
+"Volume:" = "\U97F3\U91CF:";
+
+/* ./PlayerController.m:378, ./PlayerMenu.m:85 */
+"Mute" = "\U6D88\U97F3";
+
+/* ./PlayerController.m:849 */
+"No Audio or Video Files" = "\U30AA\U30FC\U30C7\U30A3\U30AA\U307E\U305F\U306F\U30D3\U30C7\U30AA\U30D5\U30A1\U30A4\U30EB\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./PlayerController.m:850 */
+"None of the items you opened is an audio or video file." = "\U958B\U3044\U305F\U9805\U76EE\U306E\U4E2D\U306B\U30AA\U30FC\U30C7\U30A3\U30AA\U307E\U305F\U306F\U30D3\U30C7\U30AA\U30D5\U30A1\U30A4\U30EB\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./PlayerController.m:875, ./PlayerController.m:973, ./PlayerViewState.m:181 */
+"Open" = "\U958B\U304F";
+
+/* ./PlayerController.m:907 */
+"Playing Web Videos Requires yt-dlp" = "Web\U30D3\U30C7\U30AA\U306E\U518D\U751F\U306B\U306Fyt-dlp\U304C\U5FC5\U8981\U3067\U3059";
+
+/* ./PlayerController.m:908 */
+"To play videos from web pages, install yt-dlp with your package manager, or set its location in Preferences.\n\nLinks to media files and radio streams play without it." = "Web\U30DA\U30FC\U30B8\U306E\U30D3\U30C7\U30AA\U3092\U518D\U751F\U3059\U308B\U306B\U306F\U3001\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067yt-dlp\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3059\U308B\U304B\U3001\U74B0\U5883\U8A2D\U5B9A\U3067\U305D\U306E\U5834\U6240\U3092\U8A2D\U5B9A\U3057\U3066\U304F\U3060\U3055\U3044\U3002\n\n\U30E1\U30C7\U30A3\U30A2\U30D5\U30A1\U30A4\U30EB\U3084\U30E9\U30B8\U30AA\U30B9\U30C8\U30EA\U30FC\U30E0\U3078\U306E\U30EA\U30F3\U30AF\U306F\U3001yt-dlp\U306A\U3057\U3067\U518D\U751F\U3067\U304D\U307E\U3059\U3002";
+
+/* ./PlayerController.m:911 */
+"Open Preferences" = "\U74B0\U5883\U8A2D\U5B9A\U3092\U958B\U304F";
+
+/* ./PlayerController.m:912 */
+"Play Directly" = "\U76F4\U63A5\U518D\U751F";
+
+/* ./PlayerController.m:913, ./PlayerController.m:983 */
+"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+
+/* ./PlayerController.m:944 */
+"Open URL" = "URL\U3092\U958B\U304F";
+
+/* ./PlayerController.m:952 */
+"Address of a media file, radio stream, or video page:" = "\U30E1\U30C7\U30A3\U30A2\U30D5\U30A1\U30A4\U30EB\U3001\U30E9\U30B8\U30AA\U30B9\U30C8\U30EA\U30FC\U30E0\U3001\U307E\U305F\U306F\U30D3\U30C7\U30AA\U30DA\U30FC\U30B8\U306E\U30A2\U30C9\U30EC\U30B9:";
+
+/* ./PlayerController.m:1030 */
+"Nothing to Play on This Page" = "\U3053\U306E\U30DA\U30FC\U30B8\U306B\U306F\U518D\U751F\U3067\U304D\U308B\U3082\U306E\U304C\U3042\U308A\U307E\U305B\U3093";
+
+/* ./PlayerController.m:1265 */
+"\"%@\" Cannot Be Played" = "\U201C%@\U201D\U306F\U518D\U751F\U3067\U304D\U307E\U305B\U3093";
+
+/* ./PlayerController.m:1459 */
+"%@ - Paused" = "%@ - \U4E00\U6642\U505C\U6B62";
+
+/* ./PlayerController.m:1460 */
+"Episode" = "\U30A8\U30D4\U30BD\U30FC\U30C9";
+
+/* ./PlayerController.m:1538 */
+"No file loaded" = "\U30D5\U30A1\U30A4\U30EB\U304C\U8AAD\U307F\U8FBC\U307E\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* ./PlayerController.m:1539 */
+"Open files, or drop them here." = "\U30D5\U30A1\U30A4\U30EB\U3092\U958B\U304F\U304B\U3001\U3053\U3053\U306B\U30C9\U30ED\U30C3\U30D7\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* ./PlayerController.m:1554 */
+"%lu of %lu" = "%lu/%lu";
+
+/* ./PlayerController.m:1558 */
+"Stream" = "\U30B9\U30C8\U30EA\U30FC\U30E0";
+
+/* ./PlayerController.m:1784 */
+"Exit Full Screen" = "\U30D5\U30EB\U30B9\U30AF\U30EA\U30FC\U30F3\U3092\U89E3\U9664";
+
+/* ./PlayerController.m:1784, ./PlayerMenu.m:93 */
+"Enter Full Screen" = "\U30D5\U30EB\U30B9\U30AF\U30EA\U30FC\U30F3\U306B\U3059\U308B";
+
+/* ./RadioManager.m:197, ./PlayerController+Radio.m:61 */
+"Loading stations..." = "\U5C40\U3092\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./RadioManager.m:204 */
+"%tu stations loaded" = "%tu\U5C40\U3092\U8AAD\U307F\U8FBC\U307F\U307E\U3057\U305F";
+
+/* ./RadioManager.m:204 */
+"Unknown error" = "\U4E0D\U660E\U306A\U30A8\U30E9\U30FC";
+
+/* ./RadioManager.m:216, ./PodcastManager.m:154 */
+"Searching: %@" = "\U691C\U7D22\U4E2D: %@";
+
+/* ./RadioManager.m:223 */
+"Found %tu stations" = "%tu\U5C40\U898B\U3064\U304B\U308A\U307E\U3057\U305F";
+
+/* ./RadioManager.m:223, ./PodcastManager.m:161 */
+"Search failed" = "\U691C\U7D22\U306B\U5931\U6557\U3057\U307E\U3057\U305F";
+
+/* ./RadioManager.m:276, ./RadioManager.m:323 */
+"Connecting to %@..." = "%@\U306B\U63A5\U7D9A\U4E2D\U2026";
+
+/* ./RadioManager.m:296 */
+"Failed to resolve stream URL" = "\U30B9\U30C8\U30EA\U30FC\U30E0\U306EURL\U3092\U89E3\U6C7A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./RadioManager.m:348, ./PlayerController+Podcast.m:699, ./PlayerController+Radio.m:412 */
+"Stopped" = "\U505C\U6B62";
+
+/* ./RadioManager.m:490, ./PlayerController+Radio.m:247 */
+"Playing: %@" = "\U518D\U751F\U4E2D: %@";
+
+/* ./RadioManager.m:490, ./PlayerController+Podcast.m:690, ./PlayerController+Radio.m:391 */
+"Playing" = "\U518D\U751F\U4E2D";
+
+/* ./RadioManager.m:538 */
+"Radio Station" = "\U30E9\U30B8\U30AA\U5C40";
+
+/* ./PlayerController+Podcast.m:21 */
+"Search Podcasts" = "Podcast\U3092\U691C\U7D22";
+
+/* ./PlayerController+Podcast.m:31, ./PlayerController+Podcast.m:141, ./PlayerController+Podcast.m:267, ./PlayerToolbar.m:189 */
+"Subscribe" = "\U767B\U9332";
+
+/* ./PlayerController+Podcast.m:39 */
+"< Shows" = "< \U756A\U7D44";
+
+/* ./PlayerController+Podcast.m:48 */
+"Title" = "\U30BF\U30A4\U30C8\U30EB";
+
+/* ./PlayerController+Podcast.m:53 */
+"Date" = "\U65E5\U4ED8";
+
+/* ./PlayerController+Podcast.m:58 */
+"Duration" = "\U9577\U3055";
+
+/* ./PlayerController+Podcast.m:152, ./PodcastManager.m:199 */
+"Loading episodes..." = "\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./PlayerController+Podcast.m:155, ./PlayerViewState.m:135 */
+"Loading..." = "\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+
+/* ./PlayerController+Podcast.m:267 */
+"Unsubscribe" = "\U767B\U9332\U89E3\U9664";
+
+/* ./PlayerController+Podcast.m:500, ./PlayerMenu.m:103 */
+"Podcasts" = "Podcast";
+
+/* ./PlayerController+Podcast.m:509 */
+"Unknown Podcast" = "\U4E0D\U660E\U306APodcast";
+
+/* ./PlayerController+Podcast.m:577 */
+"Cannot load episodes: %@" = "\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093: %@";
+
+/* ./PlayerController+Podcast.m:584 */
+"%tu episodes - %@" = "%tu\U500B\U306E\U30A8\U30D4\U30BD\U30FC\U30C9 - %@";
+
+/* ./PlayerController+Podcast.m:699, ./PlayerController+Radio.m:411 */
+"%@ - Stopped" = "%@ - \U505C\U6B62";
+
+/* ./PlayerController+Podcast.m:711, ./PlayerController+Radio.m:422 */
+"Cannot play: %@" = "\U518D\U751F\U3067\U304D\U307E\U305B\U3093: %@";
+
+/* ./PlayerViewState.m:106 */
+"Player - Internet Radio" = "\U30D7\U30EC\U30FC\U30E4\U30FC - \U30A4\U30F3\U30BF\U30FC\U30CD\U30C3\U30C8\U30E9\U30B8\U30AA";
+
+/* ./PlayerViewState.m:107 */
+"Player - Podcasts" = "\U30D7\U30EC\U30FC\U30E4\U30FC - Podcast";
+
+/* ./PlayerViewState.m:118 */
+"Player - %@ - %@" = "\U30D7\U30EC\U30FC\U30E4\U30FC - %@ - %@";
+
+/* ./PlayerViewState.m:119 */
+"Player - %@" = "\U30D7\U30EC\U30FC\U30E4\U30FC - %@";
+
+/* ./PlayerViewState.m:126 */
+"Player - Add to Playlist" = "\U30D7\U30EC\U30FC\U30E4\U30FC - \U30D7\U30EC\U30A4\U30EA\U30B9\U30C8\U306B\U8FFD\U52A0";
+
+/* ./PlayerViewState.m:129 */
+"Player - Finding media..." = "\U30D7\U30EC\U30FC\U30E4\U30FC - \U30E1\U30C7\U30A3\U30A2\U3092\U691C\U7D22\U4E2D\U2026";
+
+/* ./PlayerViewState.m:137 */
+"Buffering..." = "\U30D0\U30C3\U30D5\U30A1\U4E2D\U2026";
+
+/* ./PlayerViewState.m:139 */
+"Paused" = "\U4E00\U6642\U505C\U6B62";
+
+/* ./PlayerViewState.m:144 */
+"Player - %@ (Cannot Be Played)" = "\U30D7\U30EC\U30FC\U30E4\U30FC - %@\UFF08\U518D\U751F\U3067\U304D\U307E\U305B\U3093\UFF09";
+
+/* ./PlayerViewState.m:179 */
+"Pause" = "\U4E00\U6642\U505C\U6B62";
+
+/* ./PlayerViewState.m:186 */
+"Stop Loading" = "\U8AAD\U307F\U8FBC\U307F\U3092\U505C\U6B62";
+
+/* ./PlayerViewState.m:213 */
+"Live" = "\U30E9\U30A4\U30D6";
+
+/* ./PreferencesController.m:153 */
+"Player Preferences" = "\U30D7\U30EC\U30FC\U30E4\U30FC\U74B0\U5883\U8A2D\U5B9A";
+
+/* ./PreferencesController.m:170 */
+"Sound:" = "\U30B5\U30A6\U30F3\U30C9:";
+
+/* ./PreferencesController.m:182 */
+"Fade in and out between songs" = "\U66F2\U9593\U3067\U30D5\U30A7\U30FC\U30C9\U30A4\U30F3\UFF0F\U30D5\U30A7\U30FC\U30C9\U30A2\U30A6\U30C8";
+
+/* ./PreferencesController.m:193 */
+"Podcasts:" = "Podcast:";
+
+/* ./PreferencesController.m:204 */
+"Play Newest Episode" = "\U6700\U65B0\U306E\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U518D\U751F";
+
+/* ./PreferencesController.m:206 */
+"Play Oldest Unplayed Episode" = "\U672A\U518D\U751F\U306E\U3046\U3061\U6700\U3082\U53E4\U3044\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U518D\U751F";
+
+/* ./PreferencesController.m:219 */
+"Web Video Quality:" = "Web\U30D3\U30C7\U30AA\U306E\U753B\U8CEA:";
+
+/* ./PreferencesController.m:230 */
+"Automatic" = "\U81EA\U52D5";
+
+/* ./PreferencesController.m:232 */
+"Sound Only" = "\U30B5\U30A6\U30F3\U30C9\U306E\U307F";
+
+/* ./PreferencesController.m:234 */
+"Best Picture and Sound" = "\U6700\U9AD8\U306E\U753B\U8CEA\U3068\U97F3\U8CEA";
+
+/* ./PreferencesController.m:236 */
+"Up to 1080p" = "\U6700\U59271080p";
+
+/* ./PreferencesController.m:238 */
+"Up to 720p" = "\U6700\U5927720p";
+
+/* ./PreferencesController.m:240 */
+"Up to 480p" = "\U6700\U5927480p";
+
+/* ./PreferencesController.m:242 */
+"Up to 360p" = "\U6700\U5927360p";
+
+/* ./PreferencesController.m:244 */
+"Smallest Download" = "\U6700\U5C0F\U306E\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9";
+
+/* ./PreferencesController.m:262 */
+"Web Video Tool:" = "Web\U30D3\U30C7\U30AA\U30C4\U30FC\U30EB:";
+
+/* ./PreferencesController.m:288 */
+"Check Availability" = "\U4F7F\U7528\U53EF\U80FD\U304B\U78BA\U8A8D";
+
+/* ./PreferencesController.m:363 */
+"Checking..." = "\U78BA\U8A8D\U4E2D\U2026";
+
+/* ./PreferencesController.m:385 */
+"Installed" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U6E08\U307F";
+
+/* ./PreferencesController.m:388 */
+"Not found" = "\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./PlayerController+Radio.m:18 */
+"Search Radio Stations" = "\U30E9\U30B8\U30AA\U5C40\U3092\U691C\U7D22";
+
+/* ./PlayerController+Radio.m:253 */
+"Tuning in %@..." = "%@\U306B\U9078\U5C40\U4E2D\U2026";
+
+/* ./PlayerController+Radio.m:276 */
+"Searching..." = "\U691C\U7D22\U4E2D\U2026";
+
+/* ./PlayerController+Radio.m:291, ./PlayerMenu.m:96 */
+"Radio" = "\U30E9\U30B8\U30AA";
+
+/* ./PlayerController+Radio.m:300 */
+"Unknown Station" = "\U4E0D\U660E\U306A\U5C40";
+
+/* ./PlayerController+Radio.m:372 */
+"%lu stations" = "%lu\U5C40";
+
+/* ./PlayerController+Radio.m:373 */
+"No stations found" = "\U5C40\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
+
+/* ./PlayerMenu.m:41 */
+"About Player" = "\U30D7\U30EC\U30FC\U30E4\U30FC\U306B\U3064\U3044\U3066";
+
+/* ./PlayerMenu.m:44 */
+"Preferences..." = "\U74B0\U5883\U8A2D\U5B9A\U2026";
+
+/* ./PlayerMenu.m:47 */
+"Hide Player" = "\U30D7\U30EC\U30FC\U30E4\U30FC\U3092\U96A0\U3059";
+
+/* ./PlayerMenu.m:48 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./PlayerMenu.m:51 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./PlayerMenu.m:54 */
+"Quit Player" = "\U30D7\U30EC\U30FC\U30E4\U30FC\U3092\U7D42\U4E86";
+
+/* ./PlayerMenu.m:56 */
+"File" = "\U30D5\U30A1\U30A4\U30EB";
+
+/* ./PlayerMenu.m:57 */
+"Open..." = "\U958B\U304F\U2026";
+
+/* ./PlayerMenu.m:58 */
+"Open URL..." = "URL\U3092\U958B\U304F\U2026";
+
+/* ./PlayerMenu.m:61 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./PlayerMenu.m:62 */
+"Undo" = "\U53D6\U308A\U6D88\U3059";
+
+/* ./PlayerMenu.m:63 */
+"Redo" = "\U3084\U308A\U76F4\U3059";
+
+/* ./PlayerMenu.m:65 */
+"Cut" = "\U30AB\U30C3\U30C8";
+
+/* ./PlayerMenu.m:66 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./PlayerMenu.m:67 */
+"Paste" = "\U30DA\U30FC\U30B9\U30C8";
+
+/* ./PlayerMenu.m:68 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./PlayerMenu.m:72 */
+"Playback" = "\U30B3\U30F3\U30C8\U30ED\U30FC\U30EB";
+
+/* ./PlayerMenu.m:76 */
+"Next Track" = "\U6B21\U306E\U30C8\U30E9\U30C3\U30AF";
+
+/* ./PlayerMenu.m:78 */
+"Previous Track" = "\U524D\U306E\U30C8\U30E9\U30C3\U30AF";
+
+/* ./PlayerMenu.m:81 */
+"Increase Volume" = "\U97F3\U91CF\U3092\U4E0A\U3052\U308B";
+
+/* ./PlayerMenu.m:83 */
+"Decrease Volume" = "\U97F3\U91CF\U3092\U4E0B\U3052\U308B";
+
+/* ./PlayerMenu.m:89 */
+"Repeat" = "\U30EA\U30D4\U30FC\U30C8";
+
+/* ./PlayerMenu.m:90 */
+"Shuffle" = "\U30B7\U30E3\U30C3\U30D5\U30EB";
+
+/* ./PlayerMenu.m:92 */
+"View" = "\U8868\U793A";
+
+/* ./PlayerMenu.m:97 */
+"Internet Radio" = "\U30A4\U30F3\U30BF\U30FC\U30CD\U30C3\U30C8\U30E9\U30B8\U30AA";
+
+/* ./PlayerMenu.m:104 */
+"Browse Podcasts" = "Podcast\U3092\U30D6\U30E9\U30A6\U30BA";
+
+/* ./PlayerMenu.m:110 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./PlayerMenu.m:111 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./PlayerMenu.m:113 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./PlayerMenu.m:114 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./PlayerMenu.m:116 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* ./PlayerToolbar.m:159 */
+"Search" = "\U691C\U7D22";
+
+/* ./PlayerToolbar.m:192 */
+"Shows" = "\U756A\U7D44";
+
+/* ./YTDLPBackend.m:63 */
+"Empty URL" = "URL\U304C\U7A7A\U3067\U3059";
+
+/* ./YTDLPBackend.m:150 */
+"yt-dlp exited with status %d" = "yt-dlp\U304C\U72B6\U6CC1%d\U3067\U7D42\U4E86\U3057\U307E\U3057\U305F";
+
+/* ./YTDLPBackend.m:161 */
+"Failed to launch yt-dlp: %@" = "yt-dlp\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./YTDLPBackend.m:329 */
+"yt-dlp returned no stream URL" = "yt-dlp\U304C\U30B9\U30C8\U30EA\U30FC\U30E0\U306EURL\U3092\U8FD4\U3057\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./StreamPlayer.m:249 */
+"URL is nil or empty" = "URL\U304C\U7A7A\U3067\U3059";
+
+/* ./StreamPlayer.m:301 */
+"Cannot open the stream" = "\U30B9\U30C8\U30EA\U30FC\U30E0\U3092\U958B\U3051\U307E\U305B\U3093";
+
+/* ./StreamPlayer.m:325 */
+"Failed to allocate format context" = "\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U30B3\U30F3\U30C6\U30AD\U30B9\U30C8\U3092\U5272\U308A\U5F53\U3066\U3089\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./StreamPlayer.m:353 */
+"The stream format is not recognized" = "\U30B9\U30C8\U30EA\U30FC\U30E0\U306E\U30D5\U30A9\U30FC\U30DE\U30C3\U30C8\U3092\U8A8D\U8B58\U3067\U304D\U307E\U305B\U3093";
+
+/* ./StreamPlayer.m:377 */
+"The file contains neither audio nor video" = "\U3053\U306E\U30D5\U30A1\U30A4\U30EB\U306B\U306F\U30AA\U30FC\U30C7\U30A3\U30AA\U3082\U30D3\U30C7\U30AA\U3082\U542B\U307E\U308C\U3066\U3044\U307E\U305B\U3093";
+
+/* ./StreamPlayer.m:384 */
+"Failed to allocate packet" = "\U30D1\U30B1\U30C3\U30C8\U3092\U5272\U308A\U5F53\U3066\U3089\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./StreamPlayer.m:777 */
+"Error reading stream: %s" = "\U30B9\U30C8\U30EA\U30FC\U30E0\U306E\U8AAD\U307F\U8FBC\U307F\U30A8\U30E9\U30FC: %s";
+
+/* ./StreamPlayer.m:1118 */
+"Too many decode errors" = "\U30C7\U30B3\U30FC\U30C9\U30A8\U30E9\U30FC\U304C\U591A\U3059\U304E\U307E\U3059";
+
+/* ./PodcastManager.m:172 */
+"%tu podcasts" = "Podcast %tu\U4EF6";
+
+/* ./PodcastManager.m:213 */
+"Could not load episodes" = "\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./PodcastManager.m:246 */
+"Podcast" = "Podcast";
+
+/* Texts localized on dev after 2026-12-13 */
+"Audio output is not available" = "\U30AA\U30FC\U30C7\U30A3\U30AA\U51FA\U529B\U3092\U4F7F\U7528\U3067\U304D\U307E\U305B\U3093";

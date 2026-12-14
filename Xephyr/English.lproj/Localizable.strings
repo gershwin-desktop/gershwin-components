@@ -1,40 +1,114 @@
-/* Xephyr launcher */
-
+/* ./XLController.m:110 */
 "About Xephyr" = "About Xephyr";
+
+/* ./XLController.m:114 */
 "Hide Xephyr" = "Hide Xephyr";
+
+/* ./XLController.m:116 */
 "Hide Others" = "Hide Others";
+
+/* ./XLController.m:118 */
 "Show All" = "Show All";
+
+/* ./XLController.m:121 */
 "Quit Xephyr" = "Quit Xephyr";
+
+/* ./XLController.m:125 */
 "Edit" = "Edit";
+
+/* ./XLController.m:126 */
 "Cut" = "Cut";
+
+/* ./XLController.m:127 */
 "Copy" = "Copy";
+
+/* ./XLController.m:128 */
 "Paste" = "Paste";
+
+/* ./XLController.m:129 */
 "Select All" = "Select All";
+
+/* ./XLController.m:131 */
 "Window" = "Window";
+
+/* ./XLController.m:132 */
 "Minimize" = "Minimize";
+
+/* ./XLController.m:134 */
 "Zoom" = "Zoom";
-"Bring All to Front" = "Bring All to Front";
+
+/* ./XLController.m:136 */
 "Close" = "Close";
+
+/* ./XLController.m:139 */
+"Bring All to Front" = "Bring All to Front";
+
+/* ./XLController.m:176 */
 "Screen size:" = "Screen size:";
+
+/* ./XLController.m:181 */
 "Custom" = "Custom";
+
+/* ./XLController.m:216 */
 "Screens:" = "Screens:";
+
+/* ./XLController.m:229 */
 "Command:" = "Command:";
+
+/* ./XLController.m:238 */
 "Started on the new display, for example xterm. Leave empty for an empty display." = "Started on the new display, for example xterm. Leave empty for an empty display.";
+
+/* ./XLController.m:247 */
 "Not running." = "Not running.";
+
+/* ./XLController.m:259, ./XLController.m:292 */
 "Start" = "Start";
+
+/* ./XLController.m:293 */
 "Stop" = "Stop";
-"Xephyr is not installed. Install the Xephyr package of your system and try again." = "Xephyr is not installed. Install the Xephyr package of your system and try again.";
-"No free display number is left." = "No free display number is left.";
-"Could not create a temporary file for the Xephyr messages." = "Could not create a temporary file for the Xephyr messages.";
-"Could not create a temporary file for the command messages." = "Could not create a temporary file for the command messages.";
+
+/* ./XLController.m:377 */
 "Could not start %@: %@" = "Could not start %@: %@";
+
+/* ./XLController.m:398 */
+"Xephyr is not installed. Install the Xephyr package of your system and try again." = "Xephyr is not installed. Install the Xephyr package of your system and try again.";
+
+/* ./XLController.m:405 */
+"No free display number is left." = "No free display number is left.";
+
+/* ./XLController.m:411 */
+"Could not create a temporary file for the Xephyr messages." = "Could not create a temporary file for the Xephyr messages.";
+
+/* ./XLController.m:437 */
 "Starting Xephyr on display %@..." = "Starting Xephyr on display %@...";
-"Xephyr is running on display %@." = "Xephyr is running on display %@.";
+
+/* ./XLController.m:490 */
+"Could not create a temporary file for the command messages." = "Could not create a temporary file for the command messages.";
+
+/* ./XLController.m:514 */
 "Xephyr on display %@ was closed." = "Xephyr on display %@ was closed.";
-"Xephyr exited with status %d." = "Xephyr exited with status %d.";
+
+/* ./XLController.m:520 */
 "Xephyr quit before its display was ready." = "Xephyr quit before its display was ready.";
+
+/* ./XLController.m:522 */
+"Xephyr exited with status %d." = "Xephyr exited with status %d.";
+
+/* ./XLController.m:537 */
+"Xephyr is running on display %@." = "Xephyr is running on display %@.";
+
+/* ./XLController.m:544 */
 "Xephyr did not open display %@ within %d seconds." = "Xephyr did not open display %@ within %d seconds.";
+
+/* ./XLController.m:557 */
 "The command exited with status %d." = "The command exited with status %d.";
+
+/* ./XLXephyr.m:132 */
 "The width must be a number between %ld and %ld." = "The width must be a number between %ld and %ld.";
+
+/* ./XLXephyr.m:137 */
 "The height must be a number between %ld and %ld." = "The height must be a number between %ld and %ld.";
+
+/* ./XLXephyr.m:142 */
 "The number of screens must be between 1 and %ld." = "The number of screens must be between 1 and %ld.";
+

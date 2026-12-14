@@ -9,6 +9,7 @@
  */
 
 #import "GWAppImageDownloader.h"
+#import "PMLocalized.h"
 #import "GWAppImageAssetPicker.h"
 #import "GWCurlMeterReader.h"
 #import "GWKDEAppImagePicker.h"
@@ -258,11 +259,11 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
     return NO;
 
   if (progress)
-    [progress installDidProgress:kGWProgressSaving message:@"Saving AppImage..."];
+    [progress installDidProgress:kGWProgressSaving message:PMLocalized(@"Saving AppImage...")];
 
   BOOL ok = [self _downloadAppImageAtPath:tmp appName:appName error:error];
   if (ok && progress)
-    [progress installDidProgress:1.0f message:@"Installation complete"];
+    [progress installDidProgress:1.0f message:PMLocalized(@"Installation complete")];
   return ok;
 }
 
@@ -288,7 +289,7 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
    * pole through the lookup instead of sitting on a made-up percentage. */
   if (progress)
     [progress installDidProgress:kGWProgressIndeterminate
-                         message:@"Resolving AppImage from GitHub Releases..."];
+                         message:PMLocalized(@"Resolving AppImage from GitHub Releases...")];
 
   NSError *resolveError = nil;
   /* The catalog's name for the app, not the repository's: a release can hold
@@ -329,7 +330,7 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
   NSString *arch = [GWOSDetector currentArchitecture];
   if (progress)
     [progress installDidProgress:kGWProgressIndeterminate
-                         message:@"Resolving AppImage from the download directory..."];
+                         message:PMLocalized(@"Resolving AppImage from the download directory...")];
 
   NSError *resolveError = nil;
   NSString *url = [self.class resolveKDEAppImageURLForListingURL:listingURL
@@ -357,11 +358,11 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
    * saying so until its first percent arrives. */
   if (progress)
     [progress installDidProgress:kGWProgressIndeterminate
-                         message:@"Downloading AppImage..."];
+                         message:PMLocalized(@"Downloading AppImage...")];
 
   GWCurlMeterReader *meter =
       [[GWCurlMeterReader alloc] initWithProgress:progress
-                                          message:@"Downloading AppImage..."
+                                          message:PMLocalized(@"Downloading AppImage...")
                                             first:kGWProgressDownloadFirst
                                               last:kGWProgressDownloadLast];
 
@@ -410,7 +411,7 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
                                  userInfo:@{
                                    NSLocalizedDescriptionKey:
                                      [NSString stringWithFormat:
-                                       @"Could not download %@", url],
+                                       PMLocalized(@"Could not download %@"), url],
                                  }];
       return NO;
     }
@@ -423,7 +424,7 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
                                  userInfo:@{
                                    NSLocalizedDescriptionKey:
                                      [NSString stringWithFormat:
-                                       @"Download failed for %@", url],
+                                       PMLocalized(@"Download failed for %@"), url],
                                  }];
       return NO;
     }
@@ -532,10 +533,10 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
                                      userInfo:@{
                                        NSLocalizedDescriptionKey: channel
                                          ? [NSString stringWithFormat:
-                                             @"No release of %@ has an AppImage for the channel \"%@\"",
+                                             PMLocalized(@"No release of %@ has an AppImage for the channel \"%@\""),
                                              repo, [channel stringByReplacingOccurrencesOfString:@"\\." withString:@"."]]
                                          : [NSString stringWithFormat:
-                                             @"No release of %@ has an AppImage", repo],
+                                             PMLocalized(@"No release of %@ has an AppImage"), repo],
                                        }];
           return nil;
         }
@@ -573,7 +574,7 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
                                  userInfo:@{
                                    NSLocalizedDescriptionKey:
                                      [NSString stringWithFormat:
-                                       @"Could not reach GitHub for %@", repo],
+                                       PMLocalized(@"Could not reach GitHub for %@"), repo],
                                    }];
       return nil;
     }
@@ -590,7 +591,7 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
                                  userInfo:@{
                                    NSLocalizedDescriptionKey:
                                      [NSString stringWithFormat:
-                                       @"GitHub release assets could not be read for %@", repo],
+                                       PMLocalized(@"GitHub release assets could not be read for %@"), repo],
                                  }];
       return nil;
     }
@@ -627,7 +628,7 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
                                  userInfo:@{
                                    NSLocalizedDescriptionKey:
                                      [NSString stringWithFormat:
-                                       @"No release of %@ has an AppImage", repo],
+                                       PMLocalized(@"No release of %@ has an AppImage"), repo],
                                    }];
       return nil;
     }
@@ -640,7 +641,7 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
                                  userInfo:@{
                                    NSLocalizedDescriptionKey:
                                      [NSString stringWithFormat:
-                                       @"No release assets found for %@", repo],
+                                       PMLocalized(@"No release assets found for %@"), repo],
                                  }];
       return nil;
     }
@@ -668,12 +669,12 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
             // Say which files, so the user can fetch one by hand if they
             // want to: guessing here would hand them the wrong program.
             reason = [NSString stringWithFormat:
-                      @"The newest release of %@ has several AppImages and none of "
-                      @"them is clearly the right one for this machine: %@",
+                      PMLocalized(@"The newest release of %@ has several AppImages and none of "
+                      @"them is clearly the right one for this machine: %@"),
                       repo, [candidates componentsJoinedByString:@", "]];
           else
             reason = [NSString stringWithFormat:
-                      @"No release of %@ has an AppImage for this machine", repo];
+                      PMLocalized(@"No release of %@ has an AppImage for this machine"), repo];
           *error = [NSError errorWithDomain:GWPackageManagerErrorDomain
                                        code:GWPackageManagerErrorCommandFailed
                                    userInfo:@{NSLocalizedDescriptionKey: reason}];
@@ -1071,18 +1072,18 @@ static NSString *GWKDEURL(NSString *base, NSString *entry)
     case GWKDEDirectoryNotAnIndex:
       return [self KDEErrorWithMessage:
                 [NSString stringWithFormat:
-                  @"%@ is not a download directory, so no AppImage can be chosen from it",
+                  PMLocalized(@"%@ is not a download directory, so no AppImage can be chosen from it"),
                   url]];
     case GWKDEDirectoryEmpty:
       return [self KDEErrorWithMessage:
                 [NSString stringWithFormat:
-                  @"The download directory %@ is empty", url]];
+                  PMLocalized(@"The download directory %@ is empty"), url]];
     case GWKDEDirectoryUnreachable:
       break;
     }
   return [self KDEErrorWithMessage:
             [NSString stringWithFormat:
-              @"Could not reach the download directory %@", url]];
+              PMLocalized(@"Could not reach the download directory %@"), url]];
 }
 
 + (NSError *)KDEErrorWithMessage:(NSString *)message
@@ -1097,14 +1098,14 @@ static NSString *GWKDEURL(NSString *base, NSString *entry)
 + (NSString *)KDEFileSummary:(NSArray<NSString *> *)names
 {
   if ([names count] == 0)
-    return @"it is empty";
+    return PMLocalized(@"it is empty");
   if ([names count] <= 3)
     return [[NSArray arrayWithObjects:
              [names objectAtIndex:0],
              ([names count] > 1 ? [names objectAtIndex:1] : nil),
              ([names count] > 2 ? [names objectAtIndex:2] : nil), nil]
             componentsJoinedByString:@", "];
-  return [NSString stringWithFormat:@"%@ and %lu more",
+  return [NSString stringWithFormat:PMLocalized(@"%@ and %lu more"),
             [names objectAtIndex:0], (unsigned long)([names count] - 1)];
 }
 
@@ -1218,12 +1219,12 @@ static NSString *GWKDEURL(NSString *base, NSString *entry)
       if (!readAny)
         *error = [self KDEErrorWithMessage:
                    [NSString stringWithFormat:
-                     @"None of the %lu version directories under %@ could be read",
+                     PMLocalized(@"None of the %lu version directories under %@ could be read"),
                      (unsigned long)walk, listingURL]];
       else
         *error = [self KDEErrorWithMessage:
                    [NSString stringWithFormat:
-                     @"No version of the application at %@ has an AppImage for this machine",
+                     PMLocalized(@"No version of the application at %@ has an AppImage for this machine"),
                      listingURL]];
     }
   return nil;
@@ -1239,7 +1240,7 @@ static NSString *GWKDEURL(NSString *base, NSString *entry)
     {
     case GWKDEPickNoAppImageForArchitecture:
       return [NSString stringWithFormat:
-                @"%@ has no AppImage for this machine (%@); it holds %@",
+                PMLocalized(@"%@ has no AppImage for this machine (%@); it holds %@"),
                 dir, arch, [self KDEFileSummary:candidates]];
     case GWKDEPickAmbiguous:
       {
@@ -1251,11 +1252,11 @@ static NSString *GWKDEURL(NSString *base, NSString *entry)
              componentsJoinedByString:@", "]
           : @"none";
         return [NSString stringWithFormat:
-                  @"%@ holds several AppImages and none of them is clearly the right one: %@",
+                  PMLocalized(@"%@ holds several AppImages and none of them is clearly the right one: %@"),
                   dir, names];
       }
     case GWKDEPickNoAppImage:
-      return [NSString stringWithFormat:@"%@ has no AppImage", dir];
+      return [NSString stringWithFormat:PMLocalized(@"%@ has no AppImage"), dir];
     case GWKDEPickChosen:
       /* Not reachable: a chosen file is returned as the result, not as an
        * error. The assertion is here so that adding a caller that ignores
@@ -1265,7 +1266,7 @@ static NSString *GWKDEURL(NSString *base, NSString *entry)
                @"a chosen file is not an error message");
       return [NSString stringWithFormat:@"%@: the AppImage was chosen", dir];
     }
-  return [NSString stringWithFormat:@"%@ has no AppImage", dir];
+  return [NSString stringWithFormat:PMLocalized(@"%@ has no AppImage"), dir];
 }
 
 @end

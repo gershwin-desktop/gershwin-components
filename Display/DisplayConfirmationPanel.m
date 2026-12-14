@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "DisplayConfirmationPanel.h"
 #import "AppearanceMetrics.h"
 
@@ -55,14 +56,14 @@ DisplayPanelButton(NSString *title, id target, SEL action, NSInteger tag)
     CGFloat textWidth = width - METRICS_TEXT_LEFT - METRICS_CONTENT_SIDE_MARGIN;
 
     NSTextField *title = DisplayPanelText(
-        @"Keep these display settings?", METRICS_FONT_SYSTEM_BOLD_13, textWidth);
+        PPLocalizedString(@"Keep these display settings?"), METRICS_FONT_SYSTEM_BOLD_13, textWidth);
     NSTextField *message = DisplayPanelText(
-        @"If the screen looks wrong, click Revert or wait, and the "
-        @"previous settings come back by themselves.",
+        PPLocalizedString(@"If the screen looks wrong, click Revert or wait, and the "
+        @"previous settings come back by themselves."),
         METRICS_FONT_SYSTEM_REGULAR_11, textWidth);
     /* Sized for the longest text it will show */
     countdownLabel = [DisplayPanelText(
-        @"Reverting in 88 seconds.", METRICS_FONT_SYSTEM_REGULAR_11,
+        PPLocalizedString(@"Reverting in 88 seconds."), METRICS_FONT_SYSTEM_REGULAR_11,
         textWidth) retain];
 
     CGFloat textHeight = NSHeight([title frame]) + METRICS_TITLE_MESSAGE_GAP
@@ -79,7 +80,7 @@ DisplayPanelButton(NSString *title, id target, SEL action, NSInteger tag)
     if (self == nil) {
         return nil;
     }
-    [self setTitle:@"Display Settings Changed"];
+    [self setTitle:PPLocalizedString(@"Display Settings Changed")];
     [self setLevel:NSFloatingWindowLevel];
     [self setHidesOnDeactivate:NO];
     [self setReleasedWhenClosed:NO];
@@ -106,14 +107,14 @@ DisplayPanelButton(NSString *title, id target, SEL action, NSInteger tag)
     /* Keep is the default: whoever can read this sees the new settings
      * working and confirms them with Return. Someone who cannot read the
      * screen is covered by the countdown, and Escape reverts at once. */
-    NSButton *keep = DisplayPanelButton(@"Keep", target, keepAction, tag);
+    NSButton *keep = DisplayPanelButton(PPLocalizedString(@"Keep"), target, keepAction, tag);
     [keep setKeyEquivalent:@"\r"];
     [keep setFrameOrigin:NSMakePoint(
         width - METRICS_CONTENT_SIDE_MARGIN - METRICS_BUTTON_MIN_WIDTH,
         METRICS_CONTENT_BOTTOM_MARGIN)];
     [content addSubview:keep];
 
-    NSButton *revert = DisplayPanelButton(@"Revert", target, revertAction, tag);
+    NSButton *revert = DisplayPanelButton(PPLocalizedString(@"Revert"), target, revertAction, tag);
     [revert setKeyEquivalent:@"\e"];
     [revert setFrameOrigin:NSMakePoint(
         NSMinX([keep frame]) - METRICS_BUTTON_HORIZ_INTERSPACE
@@ -134,8 +135,8 @@ DisplayPanelButton(NSString *title, id target, SEL action, NSInteger tag)
 - (void)setSecondsLeft:(int)seconds
 {
     [countdownLabel setStringValue:(seconds == 1)
-        ? @"Reverting in 1 second."
-        : [NSString stringWithFormat:@"Reverting in %d seconds.", seconds]];
+        ? PPLocalizedString(@"Reverting in 1 second.")
+        : [NSString stringWithFormat:PPLocalizedString(@"Reverting in %d seconds."), seconds]];
 }
 
 @end

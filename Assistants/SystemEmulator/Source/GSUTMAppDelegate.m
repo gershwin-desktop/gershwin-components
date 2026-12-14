@@ -26,49 +26,49 @@
     [item setSubmenu:submenu];
     [_mainMenu addItem:item];
 
-    item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"About %@", appName]
+    item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:NSLocalizedString(@"About %@", nil), appName]
                                       action:@selector(showAboutPanel:) keyEquivalent:@""];
     [item setTarget:self]; [submenu addItem:item];
     [submenu addItem:[NSMenuItem separatorItem]];
-    item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"Hide %@", appName]
+    item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Hide %@", nil), appName]
                                       action:@selector(hide:) keyEquivalent:@"h"];
     [submenu addItem:item];
-    item = [[NSMenuItem alloc] initWithTitle:@"Hide Others"
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Hide Others", nil)
                                       action:@selector(hideOtherApplications:) keyEquivalent:@"h"];
     [item setKeyEquivalentModifierMask:(NSCommandKeyMask | NSAlternateKeyMask)];
     [submenu addItem:item];
-    item = [[NSMenuItem alloc] initWithTitle:@"Show All"
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Show All", nil)
                                       action:@selector(unhideAllApplications:) keyEquivalent:@""];
     [submenu addItem:item];
     [submenu addItem:[NSMenuItem separatorItem]];
-    item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"Quit %@", appName]
+    item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Quit %@", nil), appName]
                                       action:@selector(terminate:) keyEquivalent:@"q"];
     [submenu addItem:item];
 
     /* ==== File ==== */
-    item = [[NSMenuItem alloc] initWithTitle:@"File" action:NULL keyEquivalent:@""];
-    submenu = [[NSMenu alloc] initWithTitle:@"File"];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"File", nil) action:NULL keyEquivalent:@""];
+    submenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"File", nil)];
     [item setSubmenu:submenu];
     [_mainMenu addItem:item];
 
-    item = [[NSMenuItem alloc] initWithTitle:@"New Virtual Machine..." action:@selector(newVM:) keyEquivalent:@"n"];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"New Virtual Machine...", nil) action:@selector(newVM:) keyEquivalent:@"n"];
     [item setTarget:self]; [submenu addItem:item];
-    item = [[NSMenuItem alloc] initWithTitle:@"Open..." action:@selector(openVM:) keyEquivalent:@"o"];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Open...", nil) action:@selector(openVM:) keyEquivalent:@"o"];
     [item setTarget:self]; [submenu addItem:item];
     [submenu addItem:[NSMenuItem separatorItem]];
-    item = [[NSMenuItem alloc] initWithTitle:@"Save" action:@selector(saveVM:) keyEquivalent:@"s"];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Save", nil) action:@selector(saveVM:) keyEquivalent:@"s"];
     [item setTarget:self]; [submenu addItem:item];
 
     /* ==== Edit ==== */
-    item = [[NSMenuItem alloc] initWithTitle:@"Edit" action:NULL keyEquivalent:@""];
-    submenu = [[NSMenu alloc] initWithTitle:@"Edit"];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Edit", nil) action:NULL keyEquivalent:@""];
+    submenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Edit", nil)];
     [item setSubmenu:submenu];
     [_mainMenu addItem:item];
 
-    item = [[NSMenuItem alloc] initWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"]; [submenu addItem:item];
-    item = [[NSMenuItem alloc] initWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"]; [submenu addItem:item];
-    item = [[NSMenuItem alloc] initWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"]; [submenu addItem:item];
-    item = [[NSMenuItem alloc] initWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"]; [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Cut", nil) action:@selector(cut:) keyEquivalent:@"x"]; [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Copy", nil) action:@selector(copy:) keyEquivalent:@"c"]; [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Paste", nil) action:@selector(paste:) keyEquivalent:@"v"]; [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Select All", nil) action:@selector(selectAll:) keyEquivalent:@"a"]; [submenu addItem:item];
 
     /* ==== VM ==== */
     item = [[NSMenuItem alloc] initWithTitle:@"VM" action:NULL keyEquivalent:@""];
@@ -76,25 +76,25 @@
     [item setSubmenu:submenu];
     [_mainMenu addItem:item];
 
-    item = [[NSMenuItem alloc] initWithTitle:@"Start" action:@selector(startVM:) keyEquivalent:@""];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Start", nil) action:@selector(startVM:) keyEquivalent:@""];
     [item setTarget:self]; [submenu addItem:item];
-    item = [[NSMenuItem alloc] initWithTitle:@"Stop" action:@selector(stopVM:) keyEquivalent:@""];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Stop", nil) action:@selector(stopVM:) keyEquivalent:@""];
     [item setTarget:self]; [submenu addItem:item];
     [submenu addItem:[NSMenuItem separatorItem]];
-    item = [[NSMenuItem alloc] initWithTitle:@"Console" action:@selector(openConsole:) keyEquivalent:@""];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Console", nil) action:@selector(openConsole:) keyEquivalent:@""];
     [item setTarget:self]; [submenu addItem:item];
 
     /* ==== Window ==== */
-    item = [[NSMenuItem alloc] initWithTitle:@"Window" action:NULL keyEquivalent:@""];
-    submenu = [[NSMenu alloc] initWithTitle:@"Window"];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Window", nil) action:NULL keyEquivalent:@""];
+    submenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Window", nil)];
     [item setSubmenu:submenu];
     [_mainMenu addItem:item];
 
-    item = [[NSMenuItem alloc] initWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"]; [submenu addItem:item];
-    item = [[NSMenuItem alloc] initWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""]; [submenu addItem:item];
-    item = [[NSMenuItem alloc] initWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"]; [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Minimize", nil) action:@selector(performMiniaturize:) keyEquivalent:@"m"]; [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Zoom", nil) action:@selector(performZoom:) keyEquivalent:@""]; [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Close", nil) action:@selector(performClose:) keyEquivalent:@"w"]; [submenu addItem:item];
     [submenu addItem:[NSMenuItem separatorItem]];
-    item = [[NSMenuItem alloc] initWithTitle:@"Bring All to Front" action:@selector(arrangeInFront:) keyEquivalent:@""]; [submenu addItem:item];
+    item = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Bring All to Front", nil) action:@selector(arrangeInFront:) keyEquivalent:@""]; [submenu addItem:item];
     [NSApp setWindowsMenu:submenu];
 
     [NSApp setMainMenu:_mainMenu];

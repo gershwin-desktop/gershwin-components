@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "MainView.h"
 #import "AppearanceMetrics.h"
 
@@ -90,11 +91,11 @@ static const CGFloat kKeepPopUpWidth = 64.0;
 
         _createButton = [self newButtonWithTitle:@"+" square:YES];
         _deleteButton = [self newButtonWithTitle:@"-" square:YES];
-        _editButton = [self newButtonWithTitle:@"Rename..." square:NO];
-        _mountButton = [self newButtonWithTitle:@"Mount" square:NO];
-        _unmountButton = [self newButtonWithTitle:@"Unmount" square:NO];
-        _startOnceButton = [self newButtonWithTitle:@"Start Once" square:NO];
-        _setActiveButton = [self newButtonWithTitle:@"Set Active" square:NO];
+        _editButton = [self newButtonWithTitle:PPLocalizedString(@"Rename...") square:NO];
+        _mountButton = [self newButtonWithTitle:PPLocalizedString(@"Mount") square:NO];
+        _unmountButton = [self newButtonWithTitle:PPLocalizedString(@"Unmount") square:NO];
+        _startOnceButton = [self newButtonWithTitle:PPLocalizedString(@"Start Once") square:NO];
+        _setActiveButton = [self newButtonWithTitle:PPLocalizedString(@"Set Active") square:NO];
 
         _keepLabel = [self newLabelWithText:@"Keep the last"];
         _keepSuffix = [self newLabelWithText:@"versions NextBSD made"];
@@ -131,11 +132,11 @@ static const CGFloat kKeepPopUpWidth = 64.0;
 
 - (void)setupTableView
 {
-    NSArray *columnInfo = @[ @[@"name", @"Name", @130],
-                             @[@"status", @"Status", @150],
-                             @[@"mountPoint", @"Mounted At", @110],
-                             @[@"size", @"Size", @60],
-                             @[@"created", @"Created", @110] ];
+    NSArray *columnInfo = @[ @[@"name", PPLocalizedString(@"Name"), @130],
+                             @[@"status", PPLocalizedString(@"Status"), @150],
+                             @[@"mountPoint", PPLocalizedString(@"Mounted At"), @110],
+                             @[@"size", PPLocalizedString(@"Size"), @60],
+                             @[@"created", PPLocalizedString(@"Created"), @110] ];
     for (NSArray *info in columnInfo) {
         NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:info[0]];
         [[col headerCell] setStringValue:info[1]];
@@ -155,7 +156,7 @@ static const CGFloat kKeepPopUpWidth = 64.0;
 - (void)showNextBSDUpdateControls
 {
     NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:@"madeBy"];
-    [[col headerCell] setStringValue:@"Made By"];
+    [[col headerCell] setStringValue:PPLocalizedString(@"Made By")];
     [col setWidth:70];
     [col setMinWidth:40];
     [col setResizingMask:NSTableColumnAutoresizingMask];

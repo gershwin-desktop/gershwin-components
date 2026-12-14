@@ -374,7 +374,7 @@ static NSString *const kBuiltInListKeys[] = {
         || (plist[@"Playlists"] && ![plist[@"Playlists"] isKindOfClass:[NSArray class]])
         || (!plist[@"Tracks"] && !plist[@"Major Version"])) {
         if (error) {
-            *error = formatError(@"The file is not a music library.");
+            *error = formatError(NSLocalizedString(@"The file is not a music library.", nil));
         }
         return nil;
     }
@@ -501,7 +501,7 @@ static NSString *const kBuiltInListKeys[] = {
 {
     if (data == nil) {
         if (error) {
-            *error = formatError(@"The file cannot be read.");
+            *error = formatError(NSLocalizedString(@"The file cannot be read.", nil));
         }
         return nil;
     }
@@ -512,7 +512,7 @@ static NSString *const kBuiltInListKeys[] = {
                                                            error:&parseError];
     if (plist == nil) {
         if (error) {
-            *error = formatError(@"The file is not a property list.");
+            *error = formatError(NSLocalizedString(@"The file is not a property list.", nil));
         }
         return nil;
     }
@@ -526,7 +526,7 @@ static NSString *const kBuiltInListKeys[] = {
     NSData *data = [self dataForLibrary:library applicationVersion:version];
     if (data == nil) {
         if (error) {
-            *error = formatError(@"The library cannot be put into the file format.");
+            *error = formatError(NSLocalizedString(@"The library cannot be put into the file format.", nil));
         }
         return NO;
     }
@@ -540,7 +540,7 @@ static NSString *const kBuiltInListKeys[] = {
     }
     if (![data writeToFile:path atomically:YES]) {
         if (error) {
-            *error = formatError([NSString stringWithFormat:@"The library cannot be written to %@.", path]);
+            *error = formatError([NSString stringWithFormat:NSLocalizedString(@"The library cannot be written to %@.", nil), path]);
         }
         return NO;
     }

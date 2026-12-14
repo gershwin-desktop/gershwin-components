@@ -226,7 +226,7 @@ MailListDate(NSDate *d)
 		return [formatter(NSDateFormatterNoStyle, NSDateFormatterShortStyle) stringFromDate: d];
 	}
 	if (days == 1) {
-		return @"Yesterday";
+		return NSLocalizedString(@"Yesterday", nil);
 	}
 	if (days < 7) {
 		return [d descriptionWithCalendarFormat: @"%A" timeZone: nil locale: nil];
@@ -247,10 +247,10 @@ MailColumnDate(NSDate *d)
 	NSInteger days = (NSInteger)floor(([db timeIntervalSinceReferenceDate] - [da timeIntervalSinceReferenceDate]) / 86400.0 + 0.5);
 	NSString *time = [formatter(NSDateFormatterNoStyle, NSDateFormatterShortStyle) stringFromDate: d];
 	if (days == 0) {
-		return [@"Today " stringByAppendingString: time];
+		return [NSString stringWithFormat: NSLocalizedString(@"Today %@", nil), time];
 	}
 	if (days == 1) {
-		return [@"Yesterday " stringByAppendingString: time];
+		return [NSString stringWithFormat: NSLocalizedString(@"Yesterday %@", nil), time];
 	}
 	return [NSString stringWithFormat: @"%@ %@", [formatter(NSDateFormatterShortStyle, NSDateFormatterNoStyle) stringFromDate: d], time];
 }
@@ -261,7 +261,7 @@ MailLongDate(NSDate *d)
 	if (d == nil) {
 		return @"";
 	}
-	return [NSString stringWithFormat: @"%@ at %@", [formatter(NSDateFormatterFullStyle, NSDateFormatterNoStyle) stringFromDate: d],
+	return [NSString stringWithFormat: NSLocalizedString(@"%@ at %@", nil), [formatter(NSDateFormatterFullStyle, NSDateFormatterNoStyle) stringFromDate: d],
 	    [formatter(NSDateFormatterNoStyle, NSDateFormatterShortStyle) stringFromDate: d]];
 }
 
@@ -289,10 +289,10 @@ NSString *
 MailByteSize(unsigned long long n)
 {
 	if (n < 1024)
-		return [NSString stringWithFormat: @"%llu bytes", n];
+		return [NSString stringWithFormat: NSLocalizedString(@"%llu bytes", nil), n];
 	if (n < 1024 * 1024)
-		return [NSString stringWithFormat: @"%llu KB", (n + 1023) / 1024];
-	return [NSString stringWithFormat: @"%.1f MB", n / 1048576.0];
+		return [NSString stringWithFormat: NSLocalizedString(@"%llu KB", nil), (n + 1023) / 1024];
+	return [NSString stringWithFormat: NSLocalizedString(@"%.1f MB", nil), n / 1048576.0];
 }
 
 NSString *
@@ -610,6 +610,15 @@ MailDownloadsFolder(void)
 NSString *
 MailCountOf(NSUInteger n, NSString *noun)
 {
+	/* the counts said in the program's own words, so that they can be translated */
+	if ([noun isEqualToString: @"message"]) {
+		return n == 1 ? NSLocalizedString(@"1 message", nil)
+		    : [NSString stringWithFormat: NSLocalizedString(@"%lu messages", nil), (unsigned long)n];
+	}
+	if ([noun isEqualToString: @"mailbox"]) {
+		return n == 1 ? NSLocalizedString(@"1 mailbox", nil)
+		    : [NSString stringWithFormat: NSLocalizedString(@"%lu mailboxes", nil), (unsigned long)n];
+	}
 	if (n == 1) {
 		return [NSString stringWithFormat: @"1 %@", noun];
 	}

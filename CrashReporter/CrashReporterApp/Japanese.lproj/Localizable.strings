@@ -1,0 +1,90 @@
+/* ./CrashReporterApp/CrashReporterController.m:113 */
+"The application" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3";
+
+/* ./CrashReporterApp/CrashReporterController.m:114 */
+"%@ quit unexpectedly." = "%@\U304C\U4E88\U671F\U3057\U306A\U3044\U7406\U7531\U3067\U7D42\U4E86\U3057\U307E\U3057\U305F\U3002";
+
+/* ./CrashReporterApp/CrashReporterController.m:121 */
+"Click Show Details to see the report. It describes what the application was doing when it quit and can help its developers find the cause." = "\U30EC\U30DD\U30FC\U30C8\U3092\U898B\U308B\U306B\U306F\U3001\U201C\U8A73\U7D30\U3092\U8868\U793A\U201D\U3092\U30AF\U30EA\U30C3\U30AF\U3057\U3066\U304F\U3060\U3055\U3044\U3002\U30EC\U30DD\U30FC\U30C8\U306B\U306F\U3001\U7D42\U4E86\U3057\U305F\U3068\U304D\U306B\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U304C\U4F55\U3092\U3057\U3066\U3044\U305F\U304B\U304C\U8A18\U9332\U3055\U308C\U3066\U3044\U3066\U3001\U958B\U767A\U8005\U304C\U539F\U56E0\U3092\U7A81\U304D\U6B62\U3081\U308B\U624B\U304C\U304B\U308A\U306B\U306A\U308A\U307E\U3059\U3002";
+
+/* ./CrashReporterApp/CrashReporterController.m:125, ./CrashReporterApp/CrashReporterController.m:261 */
+"Close" = "\U9589\U3058\U308B";
+
+/* ./CrashReporterApp/CrashReporterController.m:126 */
+"Show Details" = "\U8A73\U7D30\U3092\U8868\U793A";
+
+/* ./CrashReporterApp/CrashReporterController.m:128 */
+"Show in Folder" = "\U30D5\U30A9\U30EB\U30C0\U306B\U8868\U793A";
+
+/* ./CrashReporterApp/CrashReporterController.m:149 */
+"Crash Details - %@" = "\U30AF\U30E9\U30C3\U30B7\U30E5\U306E\U8A73\U7D30 - %@";
+
+/* ./CrashReporterApp/CrashReporterController.m:150 */
+"Application" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3";
+
+/* ./CrashReporterApp/CrashReporterController.m:223, ./CrashReporterApp/CrashReporterController.m:367 */
+"Crash Reporter" = "CrashReporter";
+
+/* ./CrashReporterApp/CrashReporterController.m:227 */
+"About Crash Reporter" = "CrashReporter\U306B\U3064\U3044\U3066";
+
+/* ./CrashReporterApp/CrashReporterController.m:231 */
+"Hide Crash Reporter" = "CrashReporter\U3092\U96A0\U3059";
+
+/* ./CrashReporterApp/CrashReporterController.m:234 */
+"Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
+
+/* ./CrashReporterApp/CrashReporterController.m:237 */
+"Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
+
+/* ./CrashReporterApp/CrashReporterController.m:241 */
+"Quit Crash Reporter" = "CrashReporter\U3092\U7D42\U4E86";
+
+/* ./CrashReporterApp/CrashReporterController.m:246 */
+"Edit" = "\U7DE8\U96C6";
+
+/* ./CrashReporterApp/CrashReporterController.m:247 */
+"Copy" = "\U30B3\U30D4\U30FC";
+
+/* ./CrashReporterApp/CrashReporterController.m:250 */
+"Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
+
+/* ./CrashReporterApp/CrashReporterController.m:254 */
+"Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
+
+/* ./CrashReporterApp/CrashReporterController.m:255 */
+"Minimize" = "\U3057\U307E\U3046";
+
+/* ./CrashReporterApp/CrashReporterController.m:258 */
+"Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
+
+/* ./CrashReporterApp/CrashReporterController.m:265 */
+"Bring All to Front" = "\U3059\U3079\U3066\U3092\U624B\U524D\U306B\U79FB\U52D5";
+
+/* ./CrashReporterApp/CrashReporterController.m:319 */
+"Crash reports may be incomplete." = "\U30AF\U30E9\U30C3\U30B7\U30E5\U30EC\U30DD\U30FC\U30C8\U304C\U4E0D\U5B8C\U5168\U306B\U306A\U308B\U5834\U5408\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./CrashReporterApp/CrashReporterController.m:321 */
+"The system is not set up to save what an application was doing when it quit unexpectedly, so reports may lack the detail needed to find the cause. Crash Reporter can try to set this up now." = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U304C\U4E88\U671F\U305B\U305A\U7D42\U4E86\U3057\U305F\U3068\U304D\U306E\U72B6\U614B\U3092\U4FDD\U5B58\U3059\U308B\U3088\U3046\U306B\U30B7\U30B9\U30C6\U30E0\U304C\U8A2D\U5B9A\U3055\U308C\U3066\U3044\U306A\U3044\U305F\U3081\U3001\U30EC\U30DD\U30FC\U30C8\U306B\U539F\U56E0\U306E\U7279\U5B9A\U306B\U5FC5\U8981\U306A\U8A73\U7D30\U304C\U542B\U307E\U308C\U306A\U3044\U5834\U5408\U304C\U3042\U308A\U307E\U3059\U3002CrashReporter\U3067\U4ECA\U3059\U3050\U8A2D\U5B9A\U3092\U8A66\U307F\U308B\U3053\U3068\U304C\U3067\U304D\U307E\U3059\U3002";
+
+/* ./CrashReporterApp/CrashReporterController.m:324 */
+"Set Up" = "\U8A2D\U5B9A";
+
+/* ./CrashReporterApp/CrashReporterController.m:325 */
+"Not Now" = "\U4ECA\U306F\U3057\U306A\U3044";
+
+/* ./CrashReporterApp/CrashReporterController.m:379 */
+"Show Report" = "\U30EC\U30DD\U30FC\U30C8\U3092\U8868\U793A";
+
+/* ./CrashReporterApp/CrashReporterController.m:402 */
+"Date" = "\U65E5\U4ED8";
+
+/* ./CrashReporterApp/CrashReporterController.m:403 */
+"Signal" = "\U30B7\U30B0\U30CA\U30EB";
+
+/* ./CrashReporterApp/CrashReporterController.m:417 */
+"No applications have quit unexpectedly" = "\U4E88\U671F\U305B\U305A\U7D42\U4E86\U3057\U305F\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306F\U3042\U308A\U307E\U305B\U3093";
+
+/* ./CrashReporterApp/CrashReporterController.m:513 */
+"(unknown)" = "\UFF08\U4E0D\U660E\UFF09";
+

@@ -41,8 +41,8 @@
     if (text == nil) {
         if (error != NULL)
             *error = [self errorWithMessage:
-                      @"This process does not let itself be looked at. Only "
-                      @"your own processes report where their memory sits."];
+                      NSLocalizedString(@"This process does not let itself be looked at. Only "
+                      @"your own processes report where their memory sits.", nil)];
         return nil;
     }
     return [PRMemoryMap mapFromSmapsText:text];
@@ -66,8 +66,8 @@
     if (sysctl(mib, 4, NULL, &size, NULL, 0) != 0 || size == 0) {
         if (error != NULL)
             *error = [self errorWithMessage:
-                      @"This process does not let itself be looked at. Only "
-                      @"your own processes report where their memory sits."];
+                      NSLocalizedString(@"This process does not let itself be looked at. Only "
+                      @"your own processes report where their memory sits.", nil)];
         return nil;
     }
 
@@ -81,7 +81,7 @@
         free(buffer);
         if (error != NULL)
             *error = [self errorWithMessage:
-                      @"The system stopped telling where the memory sits."];
+                      NSLocalizedString(@"The system stopped telling where the memory sits.", nil)];
         return nil;
     }
 
@@ -167,8 +167,8 @@
     if (sysctl(mib, 3, NULL, &size, NULL, 0) != 0 || size == 0) {
         if (error != NULL)
             *error = [self errorWithMessage:
-                      @"This process does not let itself be looked at. Only "
-                      @"your own processes report where their memory sits."];
+                      NSLocalizedString(@"This process does not let itself be looked at. Only "
+                      @"your own processes report where their memory sits.", nil)];
         return nil;
     }
 
@@ -181,7 +181,7 @@
         free(buffer);
         if (error != NULL)
             *error = [self errorWithMessage:
-                      @"The system stopped telling where the memory sits."];
+                      NSLocalizedString(@"The system stopped telling where the memory sits.", nil)];
         return nil;
     }
 
@@ -218,7 +218,7 @@
     (void)pid;
     if (error != NULL)
         *error = [self errorWithMessage:
-                  @"This system does not say where a program's memory sits."];
+                  NSLocalizedString(@"This system does not say where a program's memory sits.", nil)];
     return nil;
 }
 

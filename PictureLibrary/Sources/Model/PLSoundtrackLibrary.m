@@ -57,7 +57,7 @@ static NSString *textAt(sqlite3_stmt *s, int column)
 {
     if ([path length] == 0 || ![[NSFileManager defaultManager] isReadableFileAtPath:path]) {
         if (error) {
-            *error = soundtrackError(@"There is no music library.");
+            *error = soundtrackError(NSLocalizedString(@"There is no music library.", nil));
         }
         return nil;
     }
@@ -65,7 +65,7 @@ static NSString *textAt(sqlite3_stmt *s, int column)
     if (sqlite3_open_v2([path fileSystemRepresentation], &db, SQLITE_OPEN_READONLY, NULL) != SQLITE_OK) {
         sqlite3_close(db);
         if (error) {
-            *error = soundtrackError(@"The music library cannot be opened.");
+            *error = soundtrackError(NSLocalizedString(@"The music library cannot be opened.", nil));
         }
         return nil;
     }
@@ -94,17 +94,17 @@ static NSString *textAt(sqlite3_stmt *s, int column)
     }
     sqlite3_finalize(s);
     if (version < 0) {
-        return @"The music library cannot be read.";
+        return NSLocalizedString(@"The music library cannot be read.", nil);
     }
     if (version != kKnownVersion) {
-        return @"The music library was made by a version of SoundLibrary this version cannot read.";
+        return NSLocalizedString(@"The music library was made by a version of SoundLibrary this version cannot read.", nil);
     }
     if (sqlite3_exec(db, "BEGIN", NULL, NULL, NULL) != SQLITE_OK) {
-        return @"The music library is busy.";
+        return NSLocalizedString(@"The music library is busy.", nil);
     }
-    NSString *reason = [self readSongs:db] ? nil : @"The songs of the music library cannot be read.";
+    NSString *reason = [self readSongs:db] ? nil : NSLocalizedString(@"The songs of the music library cannot be read.", nil);
     if (reason == nil && ![self readPlaylists:db]) {
-        reason = @"The playlists of the music library cannot be read.";
+        reason = NSLocalizedString(@"The playlists of the music library cannot be read.", nil);
     }
     sqlite3_exec(db, "COMMIT", NULL, NULL, NULL);
     return reason;
@@ -196,7 +196,7 @@ static NSString *textAt(sqlite3_stmt *s, int column)
         }
         PLSoundtrackPlaylist *p = [[PLSoundtrackPlaylist alloc] init];
         p.persistentID = textAt(s, 1) ?: [NSString stringWithFormat:@"row-%lld", sqlite3_column_int64(s, 0)];
-        p.name = textAt(s, 2) ?: @"Playlist";
+        p.name = textAt(s, 2) ?: NSLocalizedString(@"Playlist", nil);
         p.songs = songs;
         [playlists addObject:p];
     }

@@ -23,19 +23,24 @@ NSString *const BEMadeByKey = @"madeBy";
    is the usual startup rather than the next one. */
 static NSString *BEStatusText(BOOL running, BOOL next, BOOL once, BOOL onceElsewhere)
 {
-    NSString *startup = @"";
+    /* Whole sentences, so that each can be translated as one. */
+    NSString *text;
     if (once) {
-        startup = @"starts next, once";
+        text = running ? @"Running, starts next, once" : @"Starts next, once";
+    } else if (next && onceElsewhere) {
+        text = running ? @"Running, usual startup" : @"Usual startup";
     } else if (next) {
-        startup = onceElsewhere ? @"usual startup" : @"starts next";
+        text = running ? @"Running, starts next" : @"Starts next";
+    } else if (running) {
+        text = @"Running";
+    } else {
+        return @"";
     }
-    if (running) {
-        return [startup length] > 0 ? [@"Running, " stringByAppendingString:startup] : @"Running";
-    }
-    if ([startup length] == 0) {
-        return startup;
-    }
-    return [[[startup substringToIndex:1] uppercaseString] stringByAppendingString:[startup substringFromIndex:1]];
+    /* The pane's own table; a program without the pane (the unit tests)
+       has none and gets the English text. */
+    Class pane = NSClassFromString(@"BootConfigController");
+    NSBundle *bundle = pane ? [NSBundle bundleForClass:pane] : [NSBundle mainBundle];
+    return [bundle localizedStringForKey:text value:@"" table:nil];
 }
 
 BOOL BEIsNextBSDVersionName(NSString *name)

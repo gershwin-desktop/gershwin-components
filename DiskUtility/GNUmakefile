@@ -191,7 +191,7 @@ DiskUtility_RESOURCE_FILES = \
 	Icons/raid.png
 DiskUtility_RESOURCE_FILES_DIR = Resources
 DiskUtility_LOCALIZED_RESOURCE_FILES = Localizable.strings
-DiskUtility_LANGUAGES = English German
+DiskUtility_LANGUAGES = English German Japanese
 
 DiskUtility_MAIN_MODEL_FILE =
 

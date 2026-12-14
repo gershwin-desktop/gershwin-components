@@ -18,7 +18,7 @@ SCFaxError(NSString *path, NSString *reason)
   return [NSError errorWithDomain: SCScannerErrorDomain code: 3
                          userInfo: @{NSLocalizedDescriptionKey:
                                        [NSString stringWithFormat:
-                                         @"Could not save \"%@\": %@",
+                                         NSLocalizedString(@"Could not save \"%@\": %@", nil),
                                          [path lastPathComponent], reason]}];
 }
 
@@ -36,7 +36,7 @@ SCWriteG4TIFF(SCImage *image, NSString *path, NSError **error)
     {
       if (error)
         {
-          *error = SCFaxError(path, @"the file could not be created.");
+          *error = SCFaxError(path, NSLocalizedString(@"the file could not be created.", nil));
         }
       return NO;
     }
@@ -67,7 +67,7 @@ SCWriteG4TIFF(SCImage *image, NSString *path, NSError **error)
       [[NSFileManager defaultManager] removeItemAtPath: path error: NULL];
       if (error)
         {
-          *error = SCFaxError(path, @"the image could not be compressed.");
+          *error = SCFaxError(path, NSLocalizedString(@"the image could not be compressed.", nil));
         }
       return NO;
     }
@@ -109,7 +109,7 @@ SCG4Data(SCImage *image, NSError **error)
   [[NSFileManager defaultManager] removeItemAtPath: temp error: NULL];
   if (data == nil && error)
     {
-      *error = SCFaxError(temp, @"the compressed image could not be read back.");
+      *error = SCFaxError(temp, NSLocalizedString(@"the compressed image could not be read back.", nil));
     }
   return data;
 }
@@ -120,7 +120,7 @@ SCReadError(NSString *reason)
   return [NSError errorWithDomain: SCScannerErrorDomain code: 3
                          userInfo: @{NSLocalizedDescriptionKey:
                                        [NSString stringWithFormat:
-                                         @"Could not read the scanned page: %@", reason]}];
+                                         NSLocalizedString(@"Could not read the scanned page: %@", nil), reason]}];
 }
 
 SCImage *
@@ -143,7 +143,7 @@ SCImageFromTIFFData(NSData *data, NSError **error)
     {
       if (error)
         {
-          *error = SCReadError(@"it could not be stored for reading.");
+          *error = SCReadError(NSLocalizedString(@"it could not be stored for reading.", nil));
         }
       return nil;
     }
@@ -153,7 +153,7 @@ SCImageFromTIFFData(NSData *data, NSError **error)
     {
       if (error)
         {
-          *error = SCReadError(@"the printer sent no TIFF image.");
+          *error = SCReadError(NSLocalizedString(@"the printer sent no TIFF image.", nil));
         }
       return nil;
     }
@@ -185,7 +185,7 @@ SCImageFromTIFFData(NSData *data, NSError **error)
       TIFFClose(tif);
       if (error)
         {
-          *error = SCReadError(@"the printer sent an image layout Scanner cannot read.");
+          *error = SCReadError(NSLocalizedString(@"the printer sent an image layout Scanner cannot read.", nil));
         }
       return nil;
     }
@@ -230,7 +230,7 @@ SCImageFromTIFFData(NSData *data, NSError **error)
     {
       if (error)
         {
-          *error = SCReadError(@"it is incomplete.");
+          *error = SCReadError(NSLocalizedString(@"it is incomplete.", nil));
         }
       return nil;
     }

@@ -60,15 +60,15 @@
   
   ASSIGN(currentService, service);
   
-  [details appendFormat: @"Service Name: %@\n\n", [service name]];
-  [details appendFormat: @"Type: %@\n", [service type]];
-  [details appendFormat: @"Domain: %@\n\n", [service domain]];
+  [details appendFormat: NSLocalizedString(@"Service Name: %@\n\n", nil), [service name]];
+  [details appendFormat: NSLocalizedString(@"Type: %@\n", nil), [service type]];
+  [details appendFormat: NSLocalizedString(@"Domain: %@\n\n", nil), [service domain]];
   
   /* Resolve the service to get addresses and port */
   if ([service addresses] && [[service addresses] count] > 0)
     {
-      [details appendFormat: @"Port: %ld\n\n", (long)[service port]];
-      [details appendString: @"Addresses:\n"];
+      [details appendFormat: NSLocalizedString(@"Port: %ld\n\n", nil), (long)[service port]];
+      [details appendString: NSLocalizedString(@"Addresses:\n", nil)];
       
       for (NSData *addressData in [service addresses])
         {
@@ -92,18 +92,18 @@
     }
   else
     {
-      [details appendString: @"(Service not yet resolved)\n\n"];
+      [details appendString: NSLocalizedString(@"(Service not yet resolved)\n\n", nil)];
     }
   
   /* Host name */
-  [details appendFormat: @"Host Name: %@\n\n", [service hostName]];
+  [details appendFormat: NSLocalizedString(@"Host Name: %@\n\n", nil), [service hostName]];
   
   /* Properties */
   NSDictionary *dict = [NSNetService dictionaryFromTXTRecordData: [service TXTRecordData]];
   NSString *propertyLines = [TXTRecordFormatter linesForTXTDictionary: dict];
   if (propertyLines)
     {
-      [details appendString: @"Properties:\n"];
+      [details appendString: NSLocalizedString(@"Properties:\n", nil)];
       [details appendString: propertyLines];
     }
 

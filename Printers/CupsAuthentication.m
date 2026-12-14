@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "PaneL10n.h"
 #import "CupsAuthentication.h"
 #include <cups/cups.h>
 
@@ -46,7 +47,7 @@ static const char *AskPassword(const char *prompt, http_t *http, const char *met
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
     NSString *helper = [[[NSProcessInfo processInfo] environment] objectForKey:@"SUDO_ASKPASS"];
     NSString *answer = [CupsAuthentication passwordFromHelper:helper
-        prompt:@"Enter your password to change printer settings."];
+        prompt:PPLocalizedStringForClass(@"Enter your password to change printer settings.", [CupsAuthentication class])];
     const char *result = NULL;
     if (answer != nil && [answer lengthOfBytesUsingEncoding:NSUTF8StringEncoding] < sizeof(password)) {
         /* snprintf, not strlcpy: glibc before 2.38 does not declare it. */

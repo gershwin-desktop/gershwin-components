@@ -199,8 +199,8 @@
     if (perf == nil) {
         if (error != NULL)
             *error = [self errorWithMessage:
-                      @"perf is not installed, so large allocations cannot "
-                      @"be traced."];
+                      NSLocalizedString(@"perf is not installed, so large allocations cannot "
+                      @"be traced.", nil)];
         return nil;
     }
     /* A process of another user answers EPERM, not ESRCH: it is there, we
@@ -208,7 +208,7 @@
     if (kill(pid, 0) != 0 && errno == ESRCH) {
         if (error != NULL)
             *error = [self errorWithMessage:
-                      [NSString stringWithFormat:@"There is no process %d.",
+                      [NSString stringWithFormat:NSLocalizedString(@"There is no process %d.", nil),
                        (int)pid]];
         return nil;
     }
@@ -245,8 +245,8 @@
         [[NSFileManager defaultManager] removeItemAtPath:directory error:NULL];
         if (error != NULL)
             *error = [self errorWithMessage:
-                      @"perf could not watch that process. Tracing another "
-                      @"program needs the rights to do so."];
+                      NSLocalizedString(@"perf could not watch that process. Tracing another "
+                      @"program needs the rights to do so.", nil)];
         return nil;
     }
 
@@ -275,7 +275,7 @@
     if (readStatus != 0) {
         [[NSFileManager defaultManager] removeItemAtPath:directory error:NULL];
         if (error != NULL)
-            *error = [self errorWithMessage:@"The recording could not be read."];
+            *error = [self errorWithMessage:NSLocalizedString(@"The recording could not be read.", nil)];
         return nil;
     }
 
@@ -286,7 +286,7 @@
 
     if (text == nil) {
         if (error != NULL)
-            *error = [self errorWithMessage:@"The recording could not be read."];
+            *error = [self errorWithMessage:NSLocalizedString(@"The recording could not be read.", nil)];
         return nil;
     }
     return [self sitesFromPerfScript:text];

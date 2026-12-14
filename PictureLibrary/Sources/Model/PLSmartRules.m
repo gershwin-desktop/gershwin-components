@@ -80,14 +80,14 @@ static NSDate *startOfDay(NSDate *date)
 + (NSString *)nameOfField:(PLRuleField)field
 {
     switch (field) {
-    case PLRuleFieldRating: return @"Rating";
-    case PLRuleFieldKeyword: return @"Keyword";
-    case PLRuleFieldTitle: return @"Title";
-    case PLRuleFieldDescription: return @"Description";
-    case PLRuleFieldEvent: return @"Event";
-    case PLRuleFieldDateTaken: return @"Date Taken";
-    case PLRuleFieldCamera: return @"Camera";
-    case PLRuleFieldEdited: return @"Photo";
+    case PLRuleFieldRating: return NSLocalizedString(@"Rating", nil);
+    case PLRuleFieldKeyword: return NSLocalizedString(@"Keyword", nil);
+    case PLRuleFieldTitle: return NSLocalizedString(@"Title", nil);
+    case PLRuleFieldDescription: return NSLocalizedString(@"Description", nil);
+    case PLRuleFieldEvent: return NSLocalizedString(@"Event", nil);
+    case PLRuleFieldDateTaken: return NSLocalizedString(@"Date Taken", nil);
+    case PLRuleFieldCamera: return NSLocalizedString(@"Camera", nil);
+    case PLRuleFieldEdited: return NSLocalizedString(@"Photo", nil);
     }
     return @"";
 }
@@ -95,17 +95,17 @@ static NSDate *startOfDay(NSDate *date)
 + (NSString *)nameOfOperator:(PLRuleOperator)op
 {
     switch (op) {
-    case PLRuleIs: return @"is";
-    case PLRuleIsNot: return @"is not";
-    case PLRuleContains: return @"contains";
-    case PLRuleDoesNotContain: return @"does not contain";
-    case PLRuleStartsWith: return @"starts with";
-    case PLRuleIsGreaterThan: return @"is more than";
-    case PLRuleIsLessThan: return @"is less than";
-    case PLRuleIsInTheLast: return @"is in the last";
-    case PLRuleIsNotInTheLast: return @"is not in the last";
-    case PLRuleIsBefore: return @"is before";
-    case PLRuleIsAfter: return @"is after";
+    case PLRuleIs: return NSLocalizedString(@"is", nil);
+    case PLRuleIsNot: return NSLocalizedString(@"is not", nil);
+    case PLRuleContains: return NSLocalizedString(@"contains", nil);
+    case PLRuleDoesNotContain: return NSLocalizedString(@"does not contain", nil);
+    case PLRuleStartsWith: return NSLocalizedString(@"starts with", nil);
+    case PLRuleIsGreaterThan: return NSLocalizedString(@"is more than", nil);
+    case PLRuleIsLessThan: return NSLocalizedString(@"is less than", nil);
+    case PLRuleIsInTheLast: return NSLocalizedString(@"is in the last", nil);
+    case PLRuleIsNotInTheLast: return NSLocalizedString(@"is not in the last", nil);
+    case PLRuleIsBefore: return NSLocalizedString(@"is before", nil);
+    case PLRuleIsAfter: return NSLocalizedString(@"is after", nil);
     }
     return @"";
 }
@@ -113,10 +113,10 @@ static NSDate *startOfDay(NSDate *date)
 + (NSString *)nameOfUnit:(PLRuleUnit)unit
 {
     switch (unit) {
-    case PLRuleUnitDays: return @"days";
-    case PLRuleUnitWeeks: return @"weeks";
-    case PLRuleUnitMonths: return @"months";
-    case PLRuleUnitYears: return @"years";
+    case PLRuleUnitDays: return NSLocalizedString(@"days", nil);
+    case PLRuleUnitWeeks: return NSLocalizedString(@"weeks", nil);
+    case PLRuleUnitMonths: return NSLocalizedString(@"months", nil);
+    case PLRuleUnitYears: return NSLocalizedString(@"years", nil);
     }
     return @"";
 }

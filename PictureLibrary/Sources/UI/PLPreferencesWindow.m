@@ -63,46 +63,46 @@ static const NSInteger kSeconds[] = {2, 3, 5, 8, 10};
     v.labelWidth = kLabelWidth;
     CGFloat controlX = kLabelWidth + METRICS_SPACE_8;
 
-    _copyCheck = PLMakeCheckbox(@"Copy photos into the library folder", self, @selector(changed:));
-    [v addLabel:@"Importing:" controls:@[_copyCheck]];
-    [v addNote:@"Otherwise the photos stay where they are, and the library refers to them there."
+    _copyCheck = PLMakeCheckbox(NSLocalizedString(@"Copy photos into the library folder", nil), self, @selector(changed:));
+    [v addLabel:NSLocalizedString(@"Importing:", nil) controls:@[_copyCheck]];
+    [v addNote:NSLocalizedString(@"Otherwise the photos stay where they are, and the library refers to them there.", nil)
              x:controlX + METRICS_CHECKBOX_TITLE_INDENT];
     [v addSpace:METRICS_SPACE_12];
 
-    _splitPopUp = PLMakePopUp(@[@"One event per day", @"One event per week",
-                                @"A new event after 8 hours", @"One event per import"],
+    _splitPopUp = PLMakePopUp(@[NSLocalizedString(@"One event per day", nil), NSLocalizedString(@"One event per week", nil),
+                                NSLocalizedString(@"A new event after 8 hours", nil), NSLocalizedString(@"One event per import", nil)],
                               kPopUpWidth, self, @selector(changed:));
-    [v addLabel:@"Events:" controls:@[_splitPopUp]];
-    [v addNote:@"How the photos of an import are put into events." x:controlX];
+    [v addLabel:NSLocalizedString(@"Events:", nil) controls:@[_splitPopUp]];
+    [v addNote:NSLocalizedString(@"How the photos of an import are put into events.", nil) x:controlX];
     [v addSpace:METRICS_SPACE_20];
 
-    _titlesCheck = PLMakeCheckbox(@"Titles under the photos", self, @selector(changed:));
-    [v addLabel:@"Show:" controls:@[_titlesCheck]];
+    _titlesCheck = PLMakeCheckbox(NSLocalizedString(@"Titles under the photos", nil), self, @selector(changed:));
+    [v addLabel:NSLocalizedString(@"Show:", nil) controls:@[_titlesCheck]];
     [v addSpace:METRICS_RADIO_BUTTON_LINE_SPACING - METRICS_RADIO_BUTTON_SIZE];
-    _ratingsCheck = PLMakeCheckbox(@"Ratings under the photos", self, @selector(changed:));
+    _ratingsCheck = PLMakeCheckbox(NSLocalizedString(@"Ratings under the photos", nil), self, @selector(changed:));
     [v addView:_ratingsCheck x:controlX];
     [v addSpace:METRICS_SPACE_20];
 
     NSMutableArray *titles = [NSMutableArray array];
     for (NSUInteger i = 0; i < sizeof(kSeconds) / sizeof(kSeconds[0]); i++) {
-        [titles addObject:[NSString stringWithFormat:@"%ld seconds per photo", (long)kSeconds[i]]];
+        [titles addObject:[NSString stringWithFormat:NSLocalizedString(@"%ld seconds per photo", nil), (long)kSeconds[i]]];
     }
     _secondsPopUp = PLMakePopUp(titles, kPopUpWidth, self, @selector(changed:));
-    [v addLabel:@"Slideshow:" controls:@[_secondsPopUp]];
+    [v addLabel:NSLocalizedString(@"Slideshow:", nil) controls:@[_secondsPopUp]];
     [v addSpace:METRICS_SPACE_20];
 
     NSTextField *path = PLMakeLabel(_libraryPath ?: @"", METRICS_FONT_SYSTEM_REGULAR_11);
     [path setSelectable:YES];
     [[path cell] setLineBreakMode:NSLineBreakByTruncatingMiddle];
     [path setFrameSize:NSMakeSize([v rowWidth] - controlX, METRICS_SMALL_ROW_HEIGHT)];
-    [v addLabel:@"Library:" controls:@[path]];
+    [v addLabel:NSLocalizedString(@"Library:", nil) controls:@[path]];
     [v addSpace:METRICS_CONTENT_BOTTOM_MARGIN - METRICS_CONTENT_SIDE_MARGIN];
     CGFloat height = [v finish];
 
     _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kPaneWidth, height)
                                         styleMask:NSTitledWindowMask | NSClosableWindowMask
                                           backing:NSBackingStoreBuffered defer:NO];
-    [_panel setTitle:@"Preferences"];
+    [_panel setTitle:NSLocalizedString(@"Preferences", nil)];
     [_panel setReleasedWhenClosed:NO];
     [_panel setContentView:v];
 }

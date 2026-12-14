@@ -1,0 +1,33 @@
+/* ./SudoAskPass.m:253 */
+"An application" = "An application";
+
+/* ./SudoAskPass.m:304 */
+"Authenticate" = "Authenticate";
+
+/* ./SudoAskPass.m:334 */
+"%@ requires that you type your password." = "%@ requires that you type your password.";
+
+/* ./SudoAskPass.m:378, ./SudoAskPass.m:383 */
+"Name:" = "Name:";
+
+/* ./SudoAskPass.m:379, ./SudoAskPass.m:409 */
+"Password:" = "Password:";
+
+/* ./SudoAskPass.m:456 */
+"Details" = "Details";
+
+/* ./SudoAskPass.m:474, ./SudoAskPass.m:558 */
+"OK" = "OK";
+
+/* ./SudoAskPass.m:491 */
+"Cancel" = "Cancel";
+
+/* ./SudoAskPass.m:517 */
+"Requested by: %@\nWill run as root:\n%@" = "Requested by: %@\nWill run as root:\n%@";
+
+/* ./SudoAskPass.m:556 */
+"You are not allowed to administer this computer." = "You are not allowed to administer this computer.";
+
+/* ./SudoAskPass.m:557 */
+"To make this change, ask someone who administers this computer to enter their password." = "To make this change, ask someone who administers this computer to enter their password.";
+

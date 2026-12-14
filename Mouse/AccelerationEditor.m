@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause OR GPL-3.0-or-later
  */
 
+#import "PaneL10n.h"
 #import "AccelerationEditor.h"
 #import "MousePaneControls.h"
 #import "AppearanceMetrics.h"
@@ -109,9 +110,9 @@ static NSUInteger ProfileIndex(NSString *profile)
     CGFloat y = top - rowH;
     MousePaneRow profileRow = { pad, y, kProfileLabelWidth + gap + kProfilePopUpWidth,
                                 kProfileLabelWidth, 0, MousePaneRowKeepsLeft };
-    _profilePopUp = MousePaneAddPopUpRow(view, @"Acceleration:", profileRow,
+    _profilePopUp = MousePaneAddPopUpRow(view, PPLocalizedString(@"Acceleration:"), profileRow,
                                          self, @selector(profileChanged:));
-    [_profilePopUp addItemsWithTitles:@[@"System", @"Flat", @"Custom"]];
+    [_profilePopUp addItemsWithTitles:@[PPLocalizedString(@"System"), PPLocalizedString(@"Flat"), PPLocalizedString(@"Custom")]];
 
     CGFloat areaTop = y - gap;
     _curveView = [[[CurveView alloc] initWithFrame:
@@ -123,16 +124,16 @@ static NSUInteger ProfileIndex(NSString *profile)
 
     double maxGain = AccelerationCurveMaxGain(_kind);
     y = areaTop - rowH;
-    _precisionSlider = [self addColumnRow:@"Precision:" inView:view x:columnX y:y
+    _precisionSlider = [self addColumnRow:PPLocalizedString(@"Precision:") inView:view x:columnX y:y
                                     value:&_precisionValue min:0.01 max:maxGain];
     y -= rowH + gap;
-    _startSlider = [self addColumnRow:@"Start:" inView:view x:columnX y:y
+    _startSlider = [self addColumnRow:PPLocalizedString(@"Start:") inView:view x:columnX y:y
                                 value:&_startValue min:0.0 max:1.0];
     y -= rowH + gap;
-    _endSlider = [self addColumnRow:@"End:" inView:view x:columnX y:y
+    _endSlider = [self addColumnRow:PPLocalizedString(@"End:") inView:view x:columnX y:y
                               value:&_endValue min:0.0 max:1.0];
     y -= rowH + gap;
-    _fastSlider = [self addColumnRow:@"Fast:" inView:view x:columnX y:y
+    _fastSlider = [self addColumnRow:PPLocalizedString(@"Fast:") inView:view x:columnX y:y
                                value:&_fastValue min:0.01 max:maxGain];
     [self updateControls];
 }
@@ -164,8 +165,8 @@ static NSUInteger ProfileIndex(NSString *profile)
     [_startSlider setDoubleValue:curve.start];
     [_endSlider setDoubleValue:curve.end];
     if (showsRange) {
-        [_startValue setStringValue:[NSString stringWithFormat:@"%.0f mm/s", curve.start * maxSpeed]];
-        [_endValue setStringValue:[NSString stringWithFormat:@"%.0f mm/s", curve.end * maxSpeed]];
+        [_startValue setStringValue:[NSString stringWithFormat:PPLocalizedString(@"%.0f mm/s"), curve.start * maxSpeed]];
+        [_endValue setStringValue:[NSString stringWithFormat:PPLocalizedString(@"%.0f mm/s"), curve.end * maxSpeed]];
     } else {
         /* Flat accelerates nowhere, so there is no range to report. */
         [_startValue setStringValue:@"-"];
