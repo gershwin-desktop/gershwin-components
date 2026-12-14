@@ -276,6 +276,9 @@ static NSString *MPRISArtistFromMetadata(NSDictionary *metadata)
     /* Read by the worker on every turn of its loop and written by -stop from
        another thread, so it is a plain word written atomically. */
     volatile BOOL _stopping;
+    /* Set by -requestRefresh on the main thread, cleared by the worker once
+       it reads the bus over again. */
+    volatile BOOL _refreshRequested;
     BOOL _running;
     /* How -stop waits for the worker to be gone: GNUstep's NSThread has no
        -waitUntilExit, and a condition is what a thread that ends on its own
@@ -468,6 +471,7 @@ static DBusHandlerResult MPRISMessageFilter(DBusConnection *connection,
 
 - (void)requestRefresh
 {
+    _refreshRequested = YES;
     [self wakeWorker];
 }
 
@@ -667,6 +671,12 @@ static DBusHandlerResult MPRISMessageFilter(DBusConnection *connection,
                 NSTimeInterval left = nextRefresh - MPRISMonotonicSeconds();
                 waitMS = (left > 0.0) ? (int)(left * 1000.0) + 1 : 0;
             }
+            /* A blocking call reads whatever else arrives meanwhile into
+               libdbus's own queue, where the socket no longer shows it; such
+               messages are handled now, not after the next wait. */
+            if (dbus_connection_get_dispatch_status(connection) == DBUS_DISPATCH_DATA_REMAINS) {
+                waitMS = 0;
+            }
             [self waitForWakeup:waitMS orBus:busFD];
             if (![self dispatchPendingMessagesOnConnection:connection]) {
                 return;   // the bus is gone; the caller looks for it again
@@ -682,7 +692,8 @@ static DBusHandlerResult MPRISMessageFilter(DBusConnection *connection,
                stopped doing, for as long as Menu runs.  So the bus is read
                over again from time to time, and the signals only decide how
                soon. */
-            if (MPRISMonotonicSeconds() >= nextRefresh) {
+            if (_refreshRequested || MPRISMonotonicSeconds() >= nextRefresh) {
+                _refreshRequested = NO;
                 nextRefresh = MPRISMonotonicSeconds() + kFullRefreshSeconds;
                 [self refreshPlayersOnConnection:connection];
             }
