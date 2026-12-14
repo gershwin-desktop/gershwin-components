@@ -91,6 +91,48 @@ static const NSUInteger kMenuTitleLength = 48;
 
 @end
 
+/* The bell as an image rep of its own rather than an NSCustomImageRep:
+   GNUstep never caches a custom rep, so the menu bar drew the bell through a
+   new offscreen X window on every redraw.  This one is drawn once into the
+   image's cache, at the pixel size the screen needs, like the icons that
+   come from files. */
+@interface GWBellRep : NSImageRep
+{
+    SEL _drawSelector;
+}
+- (instancetype)initWithDrawSelector:(SEL)selector;
+@end
+
+@implementation GWBellRep
+
+- (instancetype)initWithDrawSelector:(SEL)selector
+{
+    self = [super init];
+    if (self != nil) {
+        _drawSelector = selector;
+        CGFloat scale = [[NSScreen mainScreen] userSpaceScaleFactor];
+        if (scale < 1.0) {
+            scale = 1.0;
+        }
+        [self setSize:NSMakeSize(18, 18)];
+        [self setPixelsWide:(NSInteger)ceil(18 * scale)];
+        [self setPixelsHigh:(NSInteger)ceil(18 * scale)];
+        [self setAlpha:YES];
+        [self setOpaque:NO];
+    }
+    return self;
+}
+
+- (BOOL)draw
+{
+    Class drawer = [GWBellImageRep class];
+    void (*drawBell)(id, SEL, id) = (void (*)(id, SEL, id))[drawer methodForSelector:_drawSelector];
+    drawBell(drawer, _drawSelector, nil);
+    return YES;
+}
+
+@end
+
 @implementation NotificationsExtra
 {
     GWNotificationCenter *_center;
@@ -150,9 +192,7 @@ static const NSUInteger kMenuTitleLength = 48;
 
 + (NSImage *)bellImageDrawnBy:(SEL)selector
 {
-    NSCustomImageRep *rep = [[NSCustomImageRep alloc] initWithDrawSelector:selector
-                                                                  delegate:[GWBellImageRep class]];
-    [rep setSize:NSMakeSize(18, 18)];
+    GWBellRep *rep = [[GWBellRep alloc] initWithDrawSelector:selector];
     NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(18, 18)];
     [image addRepresentation:rep];
     return image;
