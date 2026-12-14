@@ -118,27 +118,21 @@ static int SAApplyMain(void)
 
 #pragma mark - The window
 
-@interface SetupAssistantAppDelegate : NSObject <NSApplicationDelegate>
-@property (strong, nonatomic) SAWindowController *controller;
+@interface SetupAssistantAppDelegate : NSObject <NSApplicationDelegate, GSAssistantWindowDelegate>
+@property (strong, nonatomic) GSAssistantWindow *assistant;
 @property (copy, nonatomic) NSString *markerPath;
 @end
 
 @implementation SetupAssistantAppDelegate
-
-- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender
 {
-    return NO;
-}
-
-- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
-{
-    return [self.controller confirmQuit] ? NSTerminateNow : NSTerminateCancel;
+    BOOL _done;
 }
 
 /* Seen once is enough: the session does not start it again, whether the
  * user went through to the end or quit. */
 - (void)rememberSeen
 {
+    _done = YES;
     NSString *directory = [self.markerPath stringByDeletingLastPathComponent];
     [[NSFileManager defaultManager] createDirectoryAtPath:directory
                               withIntermediateDirectories:YES
@@ -147,12 +141,45 @@ static int SAApplyMain(void)
     [[NSData data] writeToFile:self.markerPath atomically:YES];
 }
 
-- (void)assistantFinished
+/* Leaving before the end asks first, since the account keeps no password
+ * and Remote Login stays as it is. */
+- (BOOL)confirmQuit
+{
+    if (_done || [[self.assistant currentStep] isKindOfClass:[SAThankYouStep class]]) {
+        return YES;
+    }
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:NSLocalizedString(@"Are you sure you want to quit Setup Assistant?", @"")];
+    [alert setInformativeText:NSLocalizedString(@"Setup Assistant does not open again by itself. You can open it later from the Utilities folder, and turn off Remote Login in Sharing preferences.", @"")];
+    [alert addButtonWithTitle:NSLocalizedString(@"Quit", @"")];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"")];
+    [alert setAlertStyle:NSWarningAlertStyle];
+    return [alert runModal] == NSAlertFirstButtonReturn;
+}
+
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender
+{
+    if (![self confirmQuit]) {
+        return NSTerminateCancel;
+    }
+    [self rememberSeen];
+    return NSTerminateNow;
+}
+
+/* The close button; closing the window then quits. */
+- (BOOL)assistantWindowShouldClose:(GSAssistantWindow *)window
+{
+    if (![self confirmQuit]) {
+        return NO;
+    }
+    [self rememberSeen];
+    return YES;
+}
+
+/* Go on the last page, or Quit on an error page. */
+- (void)assistantWindowDidFinish:(GSAssistantWindow *)window
 {
     [self rememberSeen];
-    /* The controller asked already, or there is nothing left to ask, so
-     * applicationShouldTerminate: lets it go. */
-    [NSApp terminate:nil];
 }
 
 @end
@@ -211,9 +238,6 @@ int main(int argc, const char *argv[])
         }
 
         [NSApplication sharedApplication];
-        /* The assistants' menu bar: Quit, Hide and the editing commands
-         * the password fields need. */
-        [GSAssistantWindow setupMainMenu];
         SetupAssistantAppDelegate *delegate = [[SetupAssistantAppDelegate alloc] init];
         delegate.markerPath = marker;
         [NSApp setDelegate:delegate];
@@ -225,19 +249,31 @@ int main(int argc, const char *argv[])
             && [[NSFileManager defaultManager] isExecutableFileAtPath:SADirectoryTool];
         settings.remoteLoginRunning = SARemoteLoginRunning();
 
-        NSArray *pages = @[[[SAWelcomePage alloc] init],
-                           [[SALanguagePage alloc] init],
-                           [[SAPasswordPage alloc] init],
-                           [[SARemoteLoginPage alloc] init],
-                           [[SAApplyPage alloc] init],
-                           [[SAThankYouPage alloc] init]];
-        SAWindowController *controller = [[SAWindowController alloc] initWithPages:pages settings:settings];
-        delegate.controller = controller;
-        __weak SetupAssistantAppDelegate *weakDelegate = delegate;
-        controller.finished = ^{
-            [weakDelegate assistantFinished];
-        };
-        [controller show];
+        /* Only the pages that have something to ask on this computer. */
+        NSMutableArray *steps = [NSMutableArray array];
+        [steps addObject:[[SAWelcomeStep alloc] initWithSettings:settings]];
+        [steps addObject:[[SALanguageStep alloc] initWithSettings:settings]];
+        if (settings.accountHasNoPassword) {
+            [steps addObject:[[SAPasswordStep alloc] initWithSettings:settings]];
+        }
+        if (settings.remoteLoginRunning) {
+            [steps addObject:[[SARemoteLoginStep alloc] initWithSettings:settings]];
+        }
+        [steps addObject:[[SAApplyStep alloc] initWithSettings:settings]];
+        [steps addObject:[[SAThankYouStep alloc] initWithSettings:settings]];
+
+        /* The window also gives the assistant its menu bar: Quit, Hide
+         * and the editing commands the password fields need. */
+        GSAssistantWindow *assistant = [[GSAssistantWindow alloc]
+            initWithLayoutStyle:GSAssistantLayoutStyleInstaller
+                          title:NSLocalizedString(@"Setup Assistant", @"")
+                           icon:[NSImage imageNamed:@"NSApplicationIcon"]
+                          steps:steps];
+        assistant.delegate = delegate;
+        delegate.assistant = assistant;
+        [assistant showWindow:nil];
+        [[assistant window] makeKeyAndOrderFront:nil];
+        [NSApp activateIgnoringOtherApps:YES];
         [NSApp run];
     }
     return 0;

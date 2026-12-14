@@ -9,14 +9,11 @@
  * are made at once with one request for the administrator password, and
  * a closing page.
  *
- * It has a window of its own instead of the framework's installer layout:
- * a page title with a picture beside it and Back and Continue at the
- * bottom, the way a computer greeted its owner the first time it was
- * switched on, not the list of steps of an installer. */
+ * The pages are steps of the assistant framework's installer layout; the
+ * greeting and the closing page fill the whole window above the buttons. */
 
 #import <AppKit/AppKit.h>
-
-@class SAWindowController;
+#import <GSAssistantFramework.h>
 
 /* What the pages chose, and what the computer was like when they opened. */
 @interface SASettings : NSObject
@@ -29,62 +26,47 @@
 @property (copy, nonatomic) NSString *languageTitle;
 @property (copy, nonatomic) NSString *keyboardLayout;   /* nil: unchanged */
 @property (copy, nonatomic) NSString *keyboardVariant;
+/* The keyboard chosen on the page, changed or not, and whether it has
+ * Command keys; commandKeyboard is nil when neither changed. */
+@property (copy, nonatomic) NSString *currentKeyboardLayout;
+@property (copy, nonatomic) NSNumber *commandKeyboard;
 @property (copy, nonatomic) NSString *password;         /* nil: skipped */
 @property (assign, nonatomic) BOOL turnOffRemoteLogin;
 
 @property (copy, nonatomic) NSSet *doneSteps;
-@property (copy, nonatomic) NSString *failure;
 
 /* The request for the root run, or nil when none of it needs root. */
 - (NSDictionary *)rootRequest;
 @end
 
-@interface SAPage : NSObject
-@property (weak, nonatomic) SAWindowController *controller;
+/* The Keyboard pane's defaults domain. */
+extern NSString *const SAKeyboardDomain;
+
+/* A page of the assistant. Its view is made the first time the window
+ * asks for it, at the size the installer layout gives it. */
+@interface SAStep : GSAssistantStep
 @property (strong, nonatomic) SASettings *settings;
-@property (copy, nonatomic) NSString *title;
-@property (strong, nonatomic) NSImage *picture;
-/* The body, made to fit the frame the window gives it. */
-- (NSView *)viewWithFrame:(NSRect)frame;
-/* NO when the page has nothing to ask on this computer. */
-- (BOOL)isNeeded;
-/* The page fills the whole window above the buttons, without title and
- * picture. */
-- (BOOL)fillsWindow;
-- (BOOL)canContinue;
-- (BOOL)canGoBack;
-- (NSString *)continueTitle;
-- (void)pageDidAppear;
-/* Asked when Continue is clicked; NO keeps the page. */
-- (BOOL)pageShouldContinue;
+/* Each page's own title. */
+- (instancetype)initWithSettings:(SASettings *)settings;
+- (instancetype)initWithTitle:(NSString *)title settings:(SASettings *)settings;
+/* The body, made to fit the frame. */
+- (NSView *)makeViewWithFrame:(NSRect)frame;
 @end
 
-@interface SAWelcomePage : SAPage
+@interface SAWelcomeStep : SAStep
 @end
 
-@interface SALanguagePage : SAPage <NSTextFieldDelegate>
+@interface SALanguageStep : SAStep
 @end
 
-@interface SAPasswordPage : SAPage <NSTextFieldDelegate>
+@interface SAPasswordStep : SAStep <NSTextFieldDelegate>
 @end
 
-@interface SARemoteLoginPage : SAPage
+@interface SARemoteLoginStep : SAStep
 @end
 
-@interface SAApplyPage : SAPage
+@interface SAApplyStep : SAStep
 @end
 
-@interface SAThankYouPage : SAPage
-@end
-
-@interface SAWindowController : NSObject <NSWindowDelegate>
-@property (readonly, nonatomic) NSWindow *window;
-- (instancetype)initWithPages:(NSArray *)pages settings:(SASettings *)settings;
-- (void)show;
-- (void)goForward;
-- (void)updateButtons;
-/* Asks before leaving a page that has not finished; YES to quit. */
-- (BOOL)confirmQuit;
-/* Called when the assistant ends, by the last page or by quitting. */
-@property (copy, nonatomic) void (^finished)(void);
+@interface SAThankYouStep : SAStep
 @end

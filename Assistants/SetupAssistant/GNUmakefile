@@ -18,14 +18,13 @@ APP_NAME = SetupAssistant
 SetupAssistant_OBJC_FILES = \
 	SetupAssistant.m \
 	SetupAssistantSteps.m \
-	SAWelcomeRules.m
+	SAWelcomeRules.m \
+	../../Keyboard/KeyboardBackend.m
 
-# The pictures of the pages are those of the preferences and the password
-# dialog they stand for, taken from their components in this tree.
-SetupAssistant_RESOURCE_FILES = \
-	../../Keyboard/Keyboard.png \
-	../../Sharing/Sharing.png \
-	../../SudoAskPass/Resources/SudoAskPass.png
+# Whether a keyboard with Command keys is attached, and how the Keyboard
+# pane keeps that choice, are the pane's own; compiled in, as the login
+# window does.
+../../Keyboard/KeyboardBackend.m_FILE_FLAGS = -fobjc-arc -fobjc-arc-exceptions
 
 # Each language keeps its own table in its .lproj folder.
 SetupAssistant_LANGUAGES = English German Japanese
@@ -33,7 +32,7 @@ SetupAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 SetupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
 
-SetupAssistant_CPPFLAGS += -Wall -Wextra -fobjc-arc -I$(shell pwd)/../AssistantFramework/GSAssistantFramework.framework/Versions/1/Headers
+SetupAssistant_CPPFLAGS += -Wall -Wextra -fobjc-arc -I$(shell pwd)/../AssistantFramework/GSAssistantFramework.framework/Versions/1/Headers -I$(shell pwd)/../../Keyboard
 SetupAssistant_LDFLAGS += -L$(shell pwd)/../AssistantFramework/GSAssistantFramework.framework/Versions/1 -lGSAssistantFramework -Wl,-rpath,'$$ORIGIN/Frameworks/GSAssistantFramework.framework/Versions/1'
 
 include $(GNUSTEP_MAKEFILES)/application.make

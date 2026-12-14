@@ -7,21 +7,13 @@
 #import "SetupAssistantSteps.h"
 #import "SAWelcomeRules.h"
 #import <KeyboardManager.h>
+#import "KeyboardBackend.h"
 #import <AppearanceMetrics.h>
 
-/* The window: the picture sits at the top left, the page title and body to
- * its right, and the buttons below a separator line, as on the pages of
- * the classic first-run assistant. */
-static const CGFloat kSAWindowWidth = 620.0;
-static const CGFloat kSAWindowHeight = 440.0;
-static const CGFloat kSAPictureSide = 128.0;
+/* The greeting and the closing page leave this much room at the sides. */
 static const CGFloat kSAMargin = 24.0;
-static const CGFloat kSABodyLeft = kSAMargin + kSAPictureSide + kSAMargin;
-static const CGFloat kSATitleHeight = 30.0;
-static const CGFloat kSAFooterHeight = METRICS_CONTENT_BOTTOM_MARGIN + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
-static const CGFloat kSAButtonWidth = 100.0;
 /* Labels before the fields end 8 points before them. */
-static const CGFloat kSALabelWidth = 100.0;
+static const CGFloat kSALabelWidth = 90.0;
 static const CGFloat kSARowGap = 12.0;
 
 #pragma mark - Building blocks
@@ -66,14 +58,6 @@ static CGFloat SAAddText(NSView *view, NSTextField *label, CGFloat x, CGFloat to
     return top - height;
 }
 
-static NSImage *SAPicture(NSString *name)
-{
-    NSString *path = [[NSBundle mainBundle] pathForResource:name ofType:@"png"];
-    NSImage *image = path ? [[NSImage alloc] initWithContentsOfFile:path] : nil;
-    [image setSize:NSMakeSize(kSAPictureSide, kSAPictureSide)];
-    return image;
-}
-
 /* The soft light backdrop of the greeting and of the last page. */
 @interface SABackdropView : NSView
 @end
@@ -87,6 +71,8 @@ static NSImage *SAPicture(NSString *name)
     [gradient drawInRect:[self bounds] angle:90.0];
 }
 @end
+
+NSString *const SAKeyboardDomain = @"KeyboardPreferences";
 
 #pragma mark - SASettings
 
@@ -110,28 +96,48 @@ static NSImage *SAPicture(NSString *name)
 
 @end
 
-#pragma mark - SAPage
+#pragma mark - SAStep
 
-@implementation SAPage
+@implementation SAStep
 
-- (NSView *)viewWithFrame:(NSRect)frame
++ (NSString *)pageTitle
+{
+    return @"";
+}
+
+- (instancetype)initWithSettings:(SASettings *)settings
+{
+    return [self initWithTitle:[[self class] pageTitle] settings:settings];
+}
+
+- (instancetype)initWithTitle:(NSString *)title settings:(SASettings *)settings
+{
+    self = [super initWithTitle:title description:@"" view:nil];
+    if (self) {
+        _settings = settings;
+        self.canProceed = YES;
+    }
+    return self;
+}
+
+- (NSView *)makeViewWithFrame:(NSRect)frame
 {
     return [[NSView alloc] initWithFrame:frame];
 }
 
-- (BOOL)isNeeded
+- (NSView *)stepView
 {
-    return YES;
+    if (self.view == nil) {
+        NSSize size = [self stepFillsWindow] ? [GSAssistantWindow installerFullWindowContentSize]
+                                              : [GSAssistantWindow installerStepContentSize];
+        self.view = [self makeViewWithFrame:NSMakeRect(0, 0, size.width, size.height)];
+    }
+    return self.view;
 }
 
-- (BOOL)fillsWindow
+- (BOOL)stepFillsWindow
 {
     return NO;
-}
-
-- (BOOL)canContinue
-{
-    return YES;
 }
 
 - (BOOL)canGoBack
@@ -139,23 +145,14 @@ static NSImage *SAPicture(NSString *name)
     return YES;
 }
 
-- (NSString *)continueTitle
+- (NSString *)continueButtonTitle
 {
     return NSLocalizedString(@"Continue", @"");
 }
 
-- (void)pageDidAppear
-{
-}
-
-- (BOOL)pageShouldContinue
-{
-    return YES;
-}
-
 @end
 
-#pragma mark - SAWelcomePage
+#pragma mark - SAWelcomeStep
 
 /* "Welcome" in one language after another, each fading into the next. The
  * interface font has Latin letters only, so the greetings keep to them. */
@@ -241,18 +238,14 @@ static const NSTimeInterval kSAGreetingFade = 0.8;
 
 @end
 
-@implementation SAWelcomePage
+@implementation SAWelcomeStep
 
-- (instancetype)init
++ (NSString *)pageTitle
 {
-    self = [super init];
-    if (self) {
-        self.title = NSLocalizedString(@"Welcome", @"");
-    }
-    return self;
+    return NSLocalizedString(@"Welcome", @"");
 }
 
-- (BOOL)fillsWindow
+- (BOOL)stepFillsWindow
 {
     return YES;
 }
@@ -262,7 +255,7 @@ static const NSTimeInterval kSAGreetingFade = 0.8;
     return NO;
 }
 
-- (NSView *)viewWithFrame:(NSRect)frame
+- (NSView *)makeViewWithFrame:(NSRect)frame
 {
     SAGreetingView *view = [[SAGreetingView alloc] initWithFrame:frame];
     NSTextField *hint = SALabel(NSLocalizedString(@"Click Continue to set up your computer.", @""),
@@ -275,7 +268,7 @@ static const NSTimeInterval kSAGreetingFade = 0.8;
 
 @end
 
-#pragma mark - SALanguagePage
+#pragma mark - SALanguageStep
 
 /* The language code of a locale such as de_DE.UTF-8. */
 static NSString *SALanguageCode(NSString *locale)
@@ -283,27 +276,40 @@ static NSString *SALanguageCode(NSString *locale)
     return [[locale componentsSeparatedByString:@"_"] objectAtIndex:0];
 }
 
-@implementation SALanguagePage
+@implementation SALanguageStep
 {
     NSPopUpButton *_languagePopUp;
     NSPopUpButton *_keyboardPopUp;
+    NSButton *_commandCheckbox;
     NSTextField *_status;
     KeyboardManager *_keyboard;
     NSString *_initialLanguage;
     NSString *_initialLayout;
+    BOOL _initialCommandKeyboard;
 }
 
-- (instancetype)init
++ (NSString *)pageTitle
 {
-    self = [super init];
+    return NSLocalizedString(@"Language and Keyboard", @"");
+}
+
+- (instancetype)initWithTitle:(NSString *)title settings:(SASettings *)settings
+{
+    self = [super initWithTitle:title settings:settings];
     if (self) {
-        self.title = NSLocalizedString(@"Choose Your Language and Keyboard", @"");
-        self.picture = SAPicture(@"Keyboard");
         _keyboard = [[KeyboardManager alloc] init];
         /* The layout the computer uses now, so Continue without a change
          * leaves it alone. */
         [_keyboard detectKeyboardWithPasswd:NULL];
         _initialLayout = [[_keyboard layout] copy];
+        /* As the Keyboard pane decides it: the user's own choice once
+         * made, otherwise whether such a keyboard is attached, which is
+         * also what the login screen went by. */
+        NSDictionary *saved = [[NSUserDefaults standardUserDefaults] persistentDomainForName:SAKeyboardDomain];
+        id choice = [saved objectForKey:KeyboardBackendCommandKeyboardKey];
+        _initialCommandKeyboard = [choice respondsToSelector:@selector(boolValue)]
+            ? [choice boolValue]
+            : [KeyboardBackend commandKeyboardAttached];
     }
     return self;
 }
@@ -400,7 +406,7 @@ static NSString *SALanguageCode(NSString *locale)
     [_keyboardPopUp selectItemAtIndex:index];
 }
 
-- (NSView *)viewWithFrame:(NSRect)frame
+- (NSView *)makeViewWithFrame:(NSRect)frame
 {
     NSView *view = [[NSView alloc] initWithFrame:frame];
     CGFloat width = NSWidth(frame);
@@ -414,13 +420,24 @@ static NSString *SALanguageCode(NSString *locale)
     y -= kSARowGap + METRICS_BUTTON_HEIGHT;
     _keyboardPopUp = [self popUpWithLabel:NSLocalizedString(@"Keyboard:", @"") in:view y:y action:@selector(keyboardChanged:)];
     [self fillKeyboards];
+
+    y -= METRICS_SPACE_8 + METRICS_RADIO_BUTTON_SIZE;
+    CGFloat x = kSALabelWidth + METRICS_SPACE_8;
+    _commandCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(x, y, width - x, METRICS_RADIO_BUTTON_SIZE)];
+    [_commandCheckbox setButtonType:NSSwitchButton];
+    /* The same words as the Keyboard pane's checkbox, which names the
+     * keyboard by its maker, as its owners know it. */
+    [_commandCheckbox setTitle:NSLocalizedString(@"Apple keyboard", @"")];
+    [_commandCheckbox setState:_initialCommandKeyboard ? NSOnState : NSOffState];
+    [_commandCheckbox setTarget:self];
+    [_commandCheckbox setAction:@selector(keyboardChanged:)];
+    [view addSubview:_commandCheckbox];
     y -= kSARowGap + METRICS_TEXT_INPUT_FIELD_HEIGHT;
 
     NSTextField *tryLabel = SALabel(NSLocalizedString(@"Try It:", @""), METRICS_FONT_SYSTEM_REGULAR_13);
     [tryLabel setAlignment:NSRightTextAlignment];
     [tryLabel setFrame:NSMakeRect(0, y + 2, kSALabelWidth, 17)];
     [view addSubview:tryLabel];
-    CGFloat x = kSALabelWidth + METRICS_SPACE_8;
     NSTextField *tryField = [[NSTextField alloc] initWithFrame:NSMakeRect(x, y, width - x, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [view addSubview:tryField];
 
@@ -468,15 +485,27 @@ static NSString *SALanguageCode(NSString *locale)
 - (void)keyboardChanged:(id)sender
 {
     NSString *layout = [[_keyboardPopUp selectedItem] representedObject];
+    BOOL command = [_commandCheckbox state] == NSOnState;
+    [_keyboard chooseLayout:layout variant:@""];
     /* Put on the X server at once, so the password is typed with it. */
-    if ([_keyboard applyLayout:layout variant:@""]) {
+    NSString *setxkbmap = [KeyboardBackend findSetxkbmap];
+    NSString *error = nil;
+    if (setxkbmap != nil
+        && [KeyboardBackend applyLayout:layout
+                                variant:@""
+                                options:command ? KeyboardBackendCommandKeyboardOption : @""
+                              setxkbmap:setxkbmap
+                                  error:&error]) {
         [_status setStringValue:@""];
     } else {
+        NSLog(@"SetupAssistant: keyboard layout %@: %@", layout, error);
         [_status setStringValue:NSLocalizedString(@"This layout could not be loaded.", @"")];
     }
     BOOL changed = ![[_keyboard layout] isEqualToString:_initialLayout];
     self.settings.keyboardLayout = changed ? [_keyboard layout] : nil;
     self.settings.keyboardVariant = changed ? [_keyboard variant] : nil;
+    self.settings.commandKeyboard = (changed || command != _initialCommandKeyboard) ? @(command) : nil;
+    self.settings.currentKeyboardLayout = layout;
     [self applyLocale];
 }
 
@@ -487,28 +516,18 @@ static NSString *SALanguageCode(NSString *locale)
 
 @end
 
-#pragma mark - SAPasswordPage
+#pragma mark - SAPasswordStep
 
-@implementation SAPasswordPage
+@implementation SAPasswordStep
 {
     NSSecureTextField *_passwordField;
     NSSecureTextField *_verifyField;
     NSTextField *_status;
 }
 
-- (instancetype)init
++ (NSString *)pageTitle
 {
-    self = [super init];
-    if (self) {
-        self.title = NSLocalizedString(@"Protect Your Computer", @"");
-        self.picture = SAPicture(@"SudoAskPass");
-    }
-    return self;
-}
-
-- (BOOL)isNeeded
-{
-    return self.settings.accountHasNoPassword;
+    return NSLocalizedString(@"User", @"");
 }
 
 - (NSSecureTextField *)fieldWithLabel:(NSString *)title in:(NSView *)view y:(CGFloat)y
@@ -526,7 +545,7 @@ static NSString *SALanguageCode(NSString *locale)
     return field;
 }
 
-- (NSView *)viewWithFrame:(NSRect)frame
+- (NSView *)makeViewWithFrame:(NSRect)frame
 {
     NSView *view = [[NSView alloc] initWithFrame:frame];
     CGFloat width = NSWidth(frame);
@@ -559,7 +578,7 @@ static NSString *SALanguageCode(NSString *locale)
     return view;
 }
 
-- (void)pageDidAppear
+- (void)stepDidAppear
 {
     [[_passwordField window] makeFirstResponder:_passwordField];
 }
@@ -583,7 +602,10 @@ static NSString *SALanguageCode(NSString *locale)
         break;
     }
     [_status setStringValue:problem];
-    [self.controller updateButtons];
+    /* The window asks no page before leaving it, so the choice is kept
+     * as it is typed. */
+    self.settings.password = [self state] == SAPasswordReady ? [_passwordField stringValue] : nil;
+    [self.assistantWindow updateNavigationButtons];
 }
 
 - (BOOL)canContinue
@@ -592,42 +614,27 @@ static NSString *SALanguageCode(NSString *locale)
     return state == SAPasswordSkipped || state == SAPasswordReady;
 }
 
-- (NSString *)continueTitle
+- (NSString *)continueButtonTitle
 {
     return [self state] == SAPasswordSkipped ? NSLocalizedString(@"Skip", @"")
                                              : NSLocalizedString(@"Continue", @"");
 }
 
-- (BOOL)pageShouldContinue
-{
-    self.settings.password = [self state] == SAPasswordReady ? [_passwordField stringValue] : nil;
-    return YES;
-}
 
 @end
 
-#pragma mark - SARemoteLoginPage
+#pragma mark - SARemoteLoginStep
 
-@implementation SARemoteLoginPage
+@implementation SARemoteLoginStep
 {
     NSButton *_turnOff;
     NSButton *_leaveOn;
     NSTextField *_risk;
 }
 
-- (instancetype)init
++ (NSString *)pageTitle
 {
-    self = [super init];
-    if (self) {
-        self.title = NSLocalizedString(@"Remote Login", @"");
-        self.picture = SAPicture(@"Sharing");
-    }
-    return self;
-}
-
-- (BOOL)isNeeded
-{
-    return self.settings.remoteLoginRunning;
+    return NSLocalizedString(@"Remote Login", @"");
 }
 
 - (NSButton *)radioWithTitle:(NSString *)title in:(NSView *)view y:(CGFloat)y
@@ -651,7 +658,7 @@ static NSString *SALanguageCode(NSString *locale)
     return NSLocalizedString(@"Anyone on your network who knows your password can log in to this computer with SSH and use it as you do.", @"");
 }
 
-- (NSView *)viewWithFrame:(NSRect)frame
+- (NSView *)makeViewWithFrame:(NSRect)frame
 {
     NSView *view = [[NSView alloc] initWithFrame:frame];
     CGFloat width = NSWidth(frame);
@@ -685,7 +692,7 @@ static NSString *SALanguageCode(NSString *locale)
     return view;
 }
 
-- (void)pageDidAppear
+- (void)stepWillAppear
 {
     [_risk setStringValue:[self riskText]];
 }
@@ -699,28 +706,19 @@ static NSString *SALanguageCode(NSString *locale)
 
 @end
 
-#pragma mark - SAApplyPage
+#pragma mark - SAApplyStep
 
-@implementation SAApplyPage
+@implementation SAApplyStep
 {
     NSProgressIndicator *_progress;
-    NSTextField *_status;
-    BOOL _running;
-    BOOL _failed;
 }
 
-- (instancetype)init
++ (NSString *)pageTitle
 {
-    self = [super init];
-    if (self) {
-        self.title = NSLocalizedString(@"Setting Up Your Computer", @"");
-        /* The changes are made with the administrator's password. */
-        self.picture = SAPicture(@"SudoAskPass");
-    }
-    return self;
+    return NSLocalizedString(@"Saving Settings", @"");
 }
 
-- (NSView *)viewWithFrame:(NSRect)frame
+- (NSView *)makeViewWithFrame:(NSRect)frame
 {
     NSView *view = [[NSView alloc] initWithFrame:frame];
     CGFloat width = NSWidth(frame);
@@ -730,44 +728,26 @@ static NSString *SALanguageCode(NSString *locale)
     y -= METRICS_SPACE_16 + 16;
     _progress = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(0, y, width, 16)];
     [_progress setIndeterminate:YES];
-    [_progress setHidden:YES];
     [view addSubview:_progress];
-    _status = SALabel(@"", METRICS_FONT_SYSTEM_REGULAR_13);
-    [[_status cell] setWraps:YES];
-    [_status setFrame:NSMakeRect(0, 0, width, y - METRICS_SPACE_16)];
-    [view addSubview:_status];
     return view;
 }
 
+/* The page goes on by itself once the settings are saved; a failure shows
+ * the assistant's error page, whose Go Back returns to the page before
+ * this one, and Continue there tries again. */
 - (BOOL)canContinue
 {
-    return !_running;
+    return NO;
 }
 
 - (BOOL)canGoBack
 {
-    return !_running;
+    return NO;
 }
 
-- (NSString *)continueTitle
-{
-    return _failed ? NSLocalizedString(@"Try Again", @"") : NSLocalizedString(@"Continue", @"");
-}
-
-/* Back over this page goes to the page before it, whose choices can be
- * changed; it does not run again until Continue is clicked there. */
-- (void)pageDidAppear
+- (void)stepDidAppear
 {
     [self start];
-}
-
-- (BOOL)pageShouldContinue
-{
-    if (_failed) {
-        [self start];
-        return NO;
-    }
-    return YES;
 }
 
 /* The account's languages need no administrator; they are saved here. */
@@ -786,23 +766,40 @@ static NSString *SALanguageCode(NSString *locale)
     [defaults synchronize];
 }
 
+/* The keyboard as the Keyboard pane keeps it for the account, which the
+ * session puts on at every login; the pane's other values stay. */
+- (void)saveKeyboard
+{
+    NSNumber *command = self.settings.commandKeyboard;
+    if (command == nil) {
+        return;
+    }
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *domain = [[defaults persistentDomainForName:SAKeyboardDomain] mutableCopy];
+    if (domain == nil) {
+        domain = [NSMutableDictionary dictionary];
+    }
+    [domain setObject:self.settings.currentKeyboardLayout forKey:@"layout"];
+    [domain setObject:@"" forKey:@"variant"];
+    [domain setObject:[command boolValue] ? KeyboardBackendCommandKeyboardOption : @"" forKey:@"options"];
+    [domain setObject:command forKey:KeyboardBackendCommandKeyboardKey];
+    [defaults setPersistentDomain:domain forName:SAKeyboardDomain];
+    [defaults synchronize];
+}
+
 - (void)start
 {
-    _failed = NO;
-    self.settings.failure = nil;
     [self saveLanguages];
+    [self saveKeyboard];
 
     NSDictionary *request = [self.settings rootRequest];
     if (request == nil) {
         self.settings.doneSteps = [NSSet set];
-        [self.controller performSelector:@selector(goForward) withObject:nil afterDelay:0];
+        /* Not from inside the window's own showing of this page. */
+        [self.assistantWindow performSelector:@selector(goToNextStep) withObject:nil afterDelay:0];
         return;
     }
-    _running = YES;
-    [_status setStringValue:@""];
-    [_progress setHidden:NO];
     [_progress startAnimation:nil];
-    [self.controller updateButtons];
     [NSThread detachNewThreadSelector:@selector(runRequest:) toTarget:self withObject:request];
 }
 
@@ -852,16 +849,13 @@ static NSString *SALanguageCode(NSString *locale)
 
 - (void)requestFinished:(NSDictionary *)result
 {
-    _running = NO;
     [_progress stopAnimation:nil];
-    [_progress setHidden:YES];
     NSString *output = [result objectForKey:@"output"];
     self.settings.doneSteps = SADoneSteps(output);
     if ([[result objectForKey:@"status"] intValue] == 0) {
-        [self.controller goForward];
+        [self.assistantWindow goToNextStep];
         return;
     }
-    _failed = YES;
     NSString *message;
     NSArray *problems = SARootProblems(output);
     if (!SARootRunStarted(output)) {
@@ -874,28 +868,25 @@ static NSString *SALanguageCode(NSString *locale)
         }
     }
     message = [message stringByAppendingFormat:@"\n\n%@",
-        NSLocalizedString(@"Click Try Again, or Go Back to change your choices.", @"")];
-    [_status setStringValue:message];
-    [_status setTextColor:[NSColor systemRedColor]];
-    [self.controller updateButtons];
+        NSLocalizedString(@"Click Go Back to try again or to change your choices.", @"")];
+    NSInteger index = [[self.assistantWindow steps] indexOfObject:self];
+    [self.assistantWindow showErrorPageWithTitle:NSLocalizedString(@"Your Settings Were Not Saved", @"")
+                                         message:message
+                             returnToStepAtIndex:index > 0 ? index - 1 : NSNotFound];
 }
 
 @end
 
-#pragma mark - SAThankYouPage
+#pragma mark - SAThankYouStep
 
-@implementation SAThankYouPage
+@implementation SAThankYouStep
 
-- (instancetype)init
++ (NSString *)pageTitle
 {
-    self = [super init];
-    if (self) {
-        self.title = NSLocalizedString(@"Thank You", @"");
-    }
-    return self;
+    return NSLocalizedString(@"Thank You", @"");
 }
 
-- (BOOL)fillsWindow
+- (BOOL)stepFillsWindow
 {
     return YES;
 }
@@ -905,7 +896,7 @@ static NSString *SALanguageCode(NSString *locale)
     return NO;
 }
 
-- (NSString *)continueTitle
+- (NSString *)continueButtonTitle
 {
     return NSLocalizedString(@"Go", @"");
 }
@@ -933,7 +924,7 @@ static NSString *SALanguageCode(NSString *locale)
     return lines;
 }
 
-- (NSView *)viewWithFrame:(NSRect)frame
+- (NSView *)makeViewWithFrame:(NSRect)frame
 {
     SABackdropView *view = [[SABackdropView alloc] initWithFrame:frame];
     CGFloat width = NSWidth(frame) - 4 * kSAMargin;
@@ -954,218 +945,6 @@ static NSString *SALanguageCode(NSString *locale)
         SAAddText(view, details, 2 * kSAMargin, y - 2 * METRICS_SPACE_16, width);
     }
     return view;
-}
-
-@end
-
-#pragma mark - SAWindowController
-
-@implementation SAWindowController
-{
-    NSWindow *_window;
-    NSArray *_pages;
-    SASettings *_settings;
-    NSInteger _index;
-    NSView *_pageArea;
-    NSImageView *_pictureView;
-    NSTextField *_titleField;
-    NSButton *_continueButton;
-    NSButton *_backButton;
-    BOOL _done;
-}
-
-@synthesize window = _window;
-
-- (instancetype)initWithPages:(NSArray *)pages settings:(SASettings *)settings
-{
-    self = [super init];
-    if (self) {
-        _pages = [pages copy];
-        _settings = settings;
-        for (SAPage *page in _pages) {
-            page.controller = self;
-            page.settings = settings;
-        }
-        _index = -1;
-        [self makeWindow];
-    }
-    return self;
-}
-
-- (void)makeWindow
-{
-    _window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, kSAWindowWidth, kSAWindowHeight)
-                                          styleMask:NSTitledWindowMask | NSClosableWindowMask
-                                            backing:NSBackingStoreBuffered
-                                              defer:NO];
-    [_window setTitle:NSLocalizedString(@"Setup Assistant", @"")];
-    [_window setDelegate:self];
-    [_window setReleasedWhenClosed:NO];
-    NSView *content = [_window contentView];
-
-    CGFloat right = kSAWindowWidth - METRICS_CONTENT_SIDE_MARGIN;
-    _continueButton = [[NSButton alloc] initWithFrame:NSMakeRect(right - kSAButtonWidth, METRICS_CONTENT_BOTTOM_MARGIN,
-                                                                 kSAButtonWidth, METRICS_BUTTON_HEIGHT)];
-    [_continueButton setBezelStyle:NSRoundedBezelStyle];
-    [_continueButton setTarget:self];
-    [_continueButton setAction:@selector(continueClicked:)];
-    [_continueButton setKeyEquivalent:@"\r"];
-    [content addSubview:_continueButton];
-
-    _backButton = [[NSButton alloc] initWithFrame:NSMakeRect(right - 2 * kSAButtonWidth - METRICS_BUTTON_HORIZ_INTERSPACE,
-                                                             METRICS_CONTENT_BOTTOM_MARGIN, kSAButtonWidth, METRICS_BUTTON_HEIGHT)];
-    [_backButton setBezelStyle:NSRoundedBezelStyle];
-    [_backButton setTitle:NSLocalizedString(@"Go Back", @"")];
-    [_backButton setTarget:self];
-    [_backButton setAction:@selector(backClicked:)];
-    [content addSubview:_backButton];
-
-    NSBox *separator = [[NSBox alloc] initWithFrame:NSMakeRect(0, kSAFooterHeight, kSAWindowWidth, 1)];
-    [separator setBoxType:NSBoxSeparator];
-    [content addSubview:separator];
-
-    _pictureView = [[NSImageView alloc] initWithFrame:NSMakeRect(kSAMargin, kSAWindowHeight - kSAMargin - kSAPictureSide,
-                                                                 kSAPictureSide, kSAPictureSide)];
-    [_pictureView setImageScaling:NSImageScaleProportionallyUpOrDown];
-    [_pictureView setEditable:NO];
-    [content addSubview:_pictureView];
-
-    _titleField = SALabel(@"", [NSFont boldSystemFontOfSize:22.0]);
-    [[_titleField cell] setWraps:NO];
-    [_titleField setFrame:NSMakeRect(kSABodyLeft, kSAWindowHeight - kSAMargin - kSATitleHeight,
-                                     kSAWindowWidth - kSABodyLeft - kSAMargin, kSATitleHeight)];
-    [content addSubview:_titleField];
-}
-
-- (void)show
-{
-    [self showPageAtIndex:[self neededPageFrom:0 step:1]];
-    [_window center];
-    [_window makeKeyAndOrderFront:nil];
-    [NSApp activateIgnoringOtherApps:YES];
-}
-
-- (NSInteger)neededPageFrom:(NSInteger)index step:(NSInteger)step
-{
-    while (index >= 0 && index < (NSInteger)[_pages count] && ![[_pages objectAtIndex:index] isNeeded]) {
-        index += step;
-    }
-    return index;
-}
-
-- (SAPage *)currentPage
-{
-    return (_index >= 0 && _index < (NSInteger)[_pages count]) ? [_pages objectAtIndex:_index] : nil;
-}
-
-- (void)showPageAtIndex:(NSInteger)index
-{
-    if (index < 0 || index >= (NSInteger)[_pages count]) {
-        return;
-    }
-    _index = index;
-    SAPage *page = [self currentPage];
-    [_pageArea removeFromSuperview];
-
-    NSRect frame;
-    if ([page fillsWindow]) {
-        frame = NSMakeRect(0, kSAFooterHeight + 1, kSAWindowWidth, kSAWindowHeight - kSAFooterHeight - 1);
-    } else {
-        CGFloat top = kSAWindowHeight - kSAMargin - kSATitleHeight - METRICS_SPACE_16;
-        frame = NSMakeRect(kSABodyLeft, kSAFooterHeight + kSAMargin,
-                           kSAWindowWidth - kSABodyLeft - kSAMargin, top - kSAFooterHeight - kSAMargin);
-    }
-    _pageArea = [page viewWithFrame:frame];
-    [[_window contentView] addSubview:_pageArea positioned:NSWindowBelow relativeTo:nil];
-
-    [_pictureView setHidden:[page fillsWindow]];
-    [_titleField setHidden:[page fillsWindow]];
-    [_pictureView setImage:page.picture];
-    [_titleField setStringValue:page.title ? page.title : @""];
-    [_window makeFirstResponder:nil];
-    [self updateButtons];
-    [page pageDidAppear];
-}
-
-- (void)updateButtons
-{
-    SAPage *page = [self currentPage];
-    [_continueButton setTitle:[page continueTitle]];
-    [_continueButton setEnabled:[page canContinue]];
-    BOOL back = [page canGoBack] && [self neededPageFrom:_index - 1 step:-1] >= 0;
-    [_backButton setHidden:![page canGoBack]];
-    [_backButton setEnabled:back];
-}
-
-- (void)goForward
-{
-    NSInteger next = [self neededPageFrom:_index + 1 step:1];
-    if (next >= (NSInteger)[_pages count]) {
-        [self finish];
-        return;
-    }
-    [self showPageAtIndex:next];
-}
-
-- (void)continueClicked:(id)sender
-{
-    SAPage *page = [self currentPage];
-    if (![page canContinue] || ![page pageShouldContinue]) {
-        return;
-    }
-    [self goForward];
-}
-
-- (void)backClicked:(id)sender
-{
-    NSInteger previous = [self neededPageFrom:_index - 1 step:-1];
-    /* The page that saves the settings runs when it is reached, so going
-     * back passes over it. */
-    while (previous >= 0 && [[_pages objectAtIndex:previous] isKindOfClass:[SAApplyPage class]]) {
-        previous = [self neededPageFrom:previous - 1 step:-1];
-    }
-    if (previous >= 0) {
-        [self showPageAtIndex:previous];
-    }
-}
-
-- (void)finish
-{
-    if (_done) {
-        return;
-    }
-    _done = YES;
-    [_window orderOut:nil];
-    if (self.finished) {
-        self.finished();
-    }
-}
-
-/* Leaving before the end asks first, since the account keeps no password
- * and Remote Login stays as it is. */
-- (BOOL)confirmQuit
-{
-    if (_done || [[self currentPage] isKindOfClass:[SAThankYouPage class]]) {
-        return YES;
-    }
-    NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:NSLocalizedString(@"Are you sure you want to quit Setup Assistant?", @"")];
-    [alert setInformativeText:NSLocalizedString(@"Setup Assistant does not open again by itself. You can open it later from the Utilities folder, and turn off Remote Login in Sharing preferences.", @"")];
-    [alert addButtonWithTitle:NSLocalizedString(@"Quit", @"")];
-    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"")];
-    [alert setAlertStyle:NSWarningAlertStyle];
-    return [alert runModal] == NSAlertFirstButtonReturn;
-}
-
-- (BOOL)windowShouldClose:(id)sender
-{
-    if ([self confirmQuit]) {
-        _done = YES;
-        if (self.finished) {
-            self.finished();
-        }
-    }
-    return NO;
 }
 
 @end
