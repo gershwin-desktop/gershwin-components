@@ -25,6 +25,7 @@ t_NextBSD_OBJC_FILES=t_NextBSD.m
 t_GSXrdpSession_OBJC_FILES=t_GSXrdpSession.m
 t_SshdX11_OBJC_FILES=t_SshdX11.m
 t_Publishd_OBJC_FILES=t_Publishd.m
+t_ServiceControl_OBJC_FILES=t_ServiceControl.m
 
 -include GNUmakefile.preamble
 -include make-check.mak
