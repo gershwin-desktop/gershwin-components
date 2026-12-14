@@ -39,6 +39,7 @@ RemoteDesktop_HEADER_FILES = \
 	RemoteDesktop.h \
 	VNCClient.h \
 	VNCWindow.h \
+	VNCKeys.h \
 	RDPClient.h \
 	RDPWindow.h
 
@@ -47,6 +48,7 @@ RemoteDesktop_OBJC_FILES = \
 	RemoteDesktop.m \
 	VNCClient.m \
 	VNCWindow.m \
+	VNCKeys.m \
 	RDPClient.m \
 	RDPWindow.m
 
