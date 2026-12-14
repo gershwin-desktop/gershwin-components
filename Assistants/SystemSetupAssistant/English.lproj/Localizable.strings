@@ -1,15 +1,25 @@
-/* English localization for SystemSetupAssistant */
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * English texts of the System Setup Assistant.
+ */
 
+/* SystemSetupAssistant.m */
+"Cancel Setup?" = "Cancel Setup?";
+"No account has been created yet." = "No account has been created yet.";
+"Cancel Setup" = "Cancel Setup";
+"Continue Setup" = "Continue Setup";
 "System Setup Assistant" = "System Setup Assistant";
+"Your account is ready. Log out, then log in with your account name and password." = "Your account is ready. Log out, then log in with your account name and password.";
+"Setup is finished." = "Setup is finished.";
+"Quit" = "Quit";
+
+/* SystemSetupSteps.m */
 "User Information" = "User Information";
 "Enter your name, an account name and a password." = "Enter your name, an account name and a password.";
 "Full Name:" = "Full Name:";
 "Account Name:" = "Account Name:";
 "Password:" = "Password:";
 "Verify:" = "Verify:";
-"Your account is ready. Log out, then log in with your account name and password." = "Your account is ready. Log out, then log in with your account name and password.";
-"Cancel Setup?" = "Cancel Setup?";
-"No account has been created yet." = "No account has been created yet.";
-"Cancel Setup" = "Cancel Setup";
-"Continue Setup" = "Continue Setup";
-"Setup is finished." = "Setup is finished.";

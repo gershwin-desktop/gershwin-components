@@ -98,7 +98,7 @@ int main(int argc, const char * argv[]) {
         [NSApp setMainMenu:mainMenu];
         
         NSMenu *appMenu = [[NSMenu alloc] init];
-        NSMenuItem *quitMenuItem = [[NSMenuItem alloc] initWithTitle:@"Quit" action:@selector(terminate:) keyEquivalent:@"q"];
+        NSMenuItem *quitMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Quit", @"Menu item") action:@selector(terminate:) keyEquivalent:@"q"];
         [appMenu addItem:quitMenuItem];
         [appMenuItem setSubmenu:appMenu];
         

@@ -10,12 +10,9 @@ APP_NAME = SystemSetupAssistant
 # Source files
 SystemSetupAssistant_OBJC_FILES = SystemSetupAssistant.m SystemSetupSteps.m
 
-# Whole .lproj directories, so each language keeps its own table.  Listing
-# the .strings files flattens them into one Resources/Localizable.strings
-# where the last one (German) wins for every user.
-SystemSetupAssistant_RESOURCE_FILES = \
-	Resources/en.lproj \
-	Resources/de.lproj
+# Each language keeps its own table in English.lproj and German.lproj.
+SystemSetupAssistant_LANGUAGES = English German
+SystemSetupAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries - use GNUstep naming
 SystemSetupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
