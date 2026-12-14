@@ -41,6 +41,10 @@ static dispatch_once_t _sharedDisplayOnce;
         XCloseDisplay(_sharedDisplay);
         _sharedDisplay = NULL;
     }
+    if (_probeDisplay) {
+        XCloseDisplay(_probeDisplay);
+        _probeDisplay = NULL;
+    }
 }
 
 + (void)releaseFreedHeapMemory
@@ -52,6 +56,33 @@ static dispatch_once_t _sharedDisplayOnce;
        BSDs return such pages on their own. */
     malloc_trim(0);
 #endif
+}
+
+/* The window checks used to open a connection per question, for safety
+   across threads (see isWindowValid:).  On the main thread, where the
+   watchdog, the switch context and the importers' sweeps ask, one private
+   connection is kept: it is used by nothing else, so it needs no lock, and
+   Xlib keeps its atoms, so a question no longer costs a connection setup
+   and a round trip per atom.  Other threads still get a connection of
+   their own. */
+static Display *_probeDisplay = NULL;
+
++ (Display *)probeDisplay
+{
+    if (![NSThread isMainThread]) {
+        return XOpenDisplay(NULL);
+    }
+    if (_probeDisplay == NULL) {
+        _probeDisplay = XOpenDisplay(NULL);
+    }
+    return _probeDisplay;
+}
+
++ (void)releaseProbeDisplay:(Display *)display
+{
+    if (display != NULL && display != _probeDisplay) {
+        XCloseDisplay(display);
+    }
 }
 
 + (Display *)openDisplay
@@ -66,8 +97,9 @@ static dispatch_once_t _sharedDisplayOnce;
 
 + (unsigned long)getActiveWindowFresh
 {
-    /* Fresh connection so the poll can run from any thread - see isWindowValid:. */
-    Display *display = XOpenDisplay(NULL);
+    /* Not the shared display, so this can run from any thread - see
+       probeDisplay. */
+    Display *display = [self probeDisplay];
     if (!display) return 0;
 
     unsigned long activeWindow = 0;
@@ -85,7 +117,7 @@ static dispatch_once_t _sharedDisplayOnce;
         }
         XFree(prop);
     }
-    XCloseDisplay(display);
+    [self releaseProbeDisplay:display];
     return activeWindow;
 }
 
@@ -221,8 +253,9 @@ static dispatch_once_t _sharedDisplayOnce;
      * several threads (WindowMonitor, watchdog, importers), and a
      * cross-thread interleave can make XGetWindowAttributes spuriously fail
      * on it for perfectly valid windows - which the menu watchdog then took
-     * as "app closed" and cleared the menu (and the app's shortcuts). */
-    Display *display = XOpenDisplay(NULL);
+     * as "app closed" and cleared the menu (and the app's shortcuts).
+     * probeDisplay is never shared between threads. */
+    Display *display = [self probeDisplay];
     if (!display) {
         return NO;
     }
@@ -231,7 +264,7 @@ static dispatch_once_t _sharedDisplayOnce;
      * (0), so comparing with Success called every live window gone. */
     XWindowAttributes attrs;
     BOOL ok = (XGetWindowAttributes(display, (Window)windowId, &attrs) != 0);
-    XCloseDisplay(display);
+    [self releaseProbeDisplay:display];
     return ok;
 }
 
@@ -240,8 +273,8 @@ static dispatch_once_t _sharedDisplayOnce;
     NSMutableArray<NSNumber *> *gone = [NSMutableArray array];
     if ([windowIds count] == 0) return gone;
 
-    /* A fresh connection, as in isWindowValid:, but one for all of them. */
-    Display *display = XOpenDisplay(NULL);
+    /* Not the shared display, as in isWindowValid:, and one for all of them. */
+    Display *display = [self probeDisplay];
     if (!display) return gone;
     for (NSNumber *windowId in windowIds) {
         XWindowAttributes attrs;
@@ -250,7 +283,7 @@ static dispatch_once_t _sharedDisplayOnce;
             [gone addObject:windowId];
         }
     }
-    XCloseDisplay(display);
+    [self releaseProbeDisplay:display];
     return gone;
 }
 
@@ -258,14 +291,14 @@ static dispatch_once_t _sharedDisplayOnce;
 {
     if (windowId == 0) return NO;
 
-    /* Fresh connection per call - see isWindowValid: for why the shared
-     * display cannot be trusted for these checks. */
-    Display *display = XOpenDisplay(NULL);
+    /* Not the shared display - see isWindowValid: for why it cannot be
+     * trusted for these checks. */
+    Display *display = [self probeDisplay];
     if (!display) {
         return NO;
     }
     BOOL mapped = [self isWindowMapped:windowId onDisplay:display];
-    XCloseDisplay(display);
+    [self releaseProbeDisplay:display];
     return mapped;
 }
 
@@ -357,14 +390,14 @@ static dispatch_once_t _sharedDisplayOnce;
         return NO;
     }
     
-    /* Fresh connection - see isWindowValid:. */
-    Display *display = XOpenDisplay(NULL);
+    /* Not the shared display - see isWindowValid:. */
+    Display *display = [self probeDisplay];
     if (!display) {
         return NO;
     }
 
     BOOL isDesktop = [self isDesktopWindow:windowId onDisplay:display];
-    XCloseDisplay(display);
+    [self releaseProbeDisplay:display];
     return isDesktop;
 }
 
@@ -407,14 +440,14 @@ static dispatch_once_t _sharedDisplayOnce;
         return NO;
     }
 
-    // Use a dedicated display connection for this probe to avoid contention with
-    // other X11 users of the shared display (WindowMonitor, render path, etc.).
-    Display *display = XOpenDisplay(NULL);
+    /* Not the shared display, to avoid contention with its other users
+       (WindowMonitor, render path, etc.). */
+    Display *display = [self probeDisplay];
     if (!display) {
         return NO;
     }
     BOOL isDialog = [self isDialogWindow:windowId onDisplay:display];
-    XCloseDisplay(display);
+    [self releaseProbeDisplay:display];
     return isDialog;
 }
 

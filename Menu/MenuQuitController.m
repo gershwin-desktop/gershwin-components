@@ -181,7 +181,7 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     if (windowId == 0) {
         return nil;
     }
-    Display *display = XOpenDisplay(NULL);
+    Display *display = [MenuUtils probeDisplay];
     if (display == NULL) {
         return nil;
     }
@@ -189,7 +189,7 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     NSDictionary *front = FrontRecord(display, windowId);
     XSync(display, False);
     XSetErrorHandler(previous);
-    XCloseDisplay(display);
+    [MenuUtils releaseProbeDisplay:display];
     if (!MenuQuitAddsQuitForRecord(front)) {
         return nil;
     }

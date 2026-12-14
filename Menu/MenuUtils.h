@@ -11,6 +11,10 @@
 @interface MenuUtils : NSObject
 
 + (Display *)sharedDisplay;
+/* A connection for window questions: kept on the main thread, a new one on
+   any other thread.  Hand it back with releaseProbeDisplay:. */
++ (Display *)probeDisplay;
++ (void)releaseProbeDisplay:(Display *)display;
 + (void)cleanup;
 
 // Hand the pages of freed heap memory back to the system.  For after work
