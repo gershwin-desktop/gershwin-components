@@ -97,7 +97,9 @@
 {
     [_enabledIdentifiers removeAllObjects];
     NSArray *savedEnabled = [[NSUserDefaults standardUserDefaults] arrayForKey:@"GSMenuExtraEnabled"];
-    if ([savedEnabled isKindOfClass:[NSArray class]] && [savedEnabled count] > 0) {
+    /* An empty list is the user's choice of no extras, as the menu bar
+       reads it; only a list never saved means all of them. */
+    if ([savedEnabled isKindOfClass:[NSArray class]]) {
         [_enabledIdentifiers addObjectsFromArray:savedEnabled];
     } else {
         for (GSMenuExtraInstance *inst in _allItems) {
