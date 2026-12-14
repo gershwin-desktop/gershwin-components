@@ -149,6 +149,33 @@ static NSString *ConfigKey(NSString *key)
     return results;
 }
 
+/* Where curl is, looked up once: going through /usr/bin/env made every poll
+   try each folder of the session's long PATH in turn. */
++ (NSString *)curlPath
+{
+    static NSString *path = nil;
+    static dispatch_once_t once;
+    /* Polls run on threads of their own. */
+    dispatch_once(&once, ^{
+        NSFileManager *fm = [NSFileManager defaultManager];
+        NSString *pathEnv = [[[NSProcessInfo processInfo] environment] objectForKey: @"PATH"];
+        NSMutableArray *dirs = [NSMutableArray arrayWithArray:
+            [pathEnv componentsSeparatedByString: @":"] ?: @[]];
+        [dirs addObjectsFromArray: @[@"/usr/local/bin", @"/usr/bin", @"/bin"]];
+        for (NSString *dir in dirs) {
+            if ([dir length] == 0) {
+                continue;
+            }
+            NSString *candidate = [dir stringByAppendingPathComponent: @"curl"];
+            if ([fm isExecutableFileAtPath: candidate]) {
+                path = [candidate copy];
+                break;
+            }
+        }
+    });
+    return path;
+}
+
 /* Runs curl as a short-lived child instead of NSURLConnection: the TLS stack
    behind NSURLConnection loads the system trust store into about 19 MB of
    heap that this resident menu bar process would keep for the whole session.
@@ -162,8 +189,12 @@ static NSString *ConfigKey(NSString *key)
     NSTask *task = [[NSTask alloc] init];
     NSPipe *out = [NSPipe pipe];
     NSPipe *in = [NSPipe pipe];
-    [task setLaunchPath: @"/usr/bin/env"];
-    [task setArguments: @[@"curl", @"--silent", @"--max-time", @"30",
+    NSString *curl = [self curlPath];
+    if (curl == nil) {
+        return nil;
+    }
+    [task setLaunchPath: curl];
+    [task setArguments: @[@"--silent", @"--max-time", @"30",
                           @"--user-agent", @"BuildMonitorExtra/1.0",
                           @"--write-out", @"\n%{http_code}",
                           @"--config", @"-", urlStr]];
