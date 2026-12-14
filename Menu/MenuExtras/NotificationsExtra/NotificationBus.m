@@ -9,6 +9,10 @@
 #import <AppKit/AppKit.h>
 #import <dbus/dbus.h>
 #include <string.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/select.h>
+#include <unistd.h>
 
 #import "NotificationCenter.h"
 
@@ -144,6 +148,10 @@ static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
     DBusConnection *_connection;
     NSThread *_thread;
     volatile BOOL _stopping;
+    /* Wakes the serving thread, which otherwise sleeps until the bus has
+       something for it: for a stop, and for a signal sent from the main
+       thread that it is to write out. */
+    int _wakePipe[2];
 }
 
 - (instancetype)initWithCenter:(GWNotificationCenter *)center
@@ -151,6 +159,8 @@ static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
     self = [super init];
     if (self != nil) {
         _center = center;
+        _wakePipe[0] = -1;
+        _wakePipe[1] = -1;
     }
     return self;
 }
@@ -207,6 +217,12 @@ static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
     }
 
     _stopping = NO;
+    if (_wakePipe[0] < 0 && pipe(_wakePipe) == 0) {
+        for (int i = 0; i < 2; i++) {
+            fcntl(_wakePipe[i], F_SETFL, O_NONBLOCK);
+            fcntl(_wakePipe[i], F_SETFD, FD_CLOEXEC);
+        }
+    }
     _thread = [[NSThread alloc] initWithTarget:self selector:@selector(serve) object:nil];
     [_thread setName:@"Notifications"];
     [_thread start];
@@ -219,9 +235,9 @@ static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
         return;
     }
     _stopping = YES;
-    /* The thread notices the flag within one read timeout; the connection
-       is closed only after it has left, as libdbus forbids using a closed
-       one from a second thread. */
+    [self wake];
+    /* The connection is closed only after the thread has left, as libdbus
+       forbids using a closed one from a second thread. */
     while (![_thread isFinished]) {
         [NSThread sleepForTimeInterval:0.02];
     }
@@ -229,13 +245,62 @@ static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
     dbus_connection_close(_connection);
     dbus_connection_unref(_connection);
     _connection = NULL;
+    for (int i = 0; i < 2; i++) {
+        if (_wakePipe[i] >= 0) {
+            close(_wakePipe[i]);
+            _wakePipe[i] = -1;
+        }
+    }
+}
+
+- (void)wake
+{
+    if (_wakePipe[1] >= 0) {
+        char byte = 1;
+        ssize_t written = write(_wakePipe[1], &byte, 1);
+        (void)written; /* a full pipe already wakes the thread */
+    }
 }
 
 - (void)serve
 {
+    int busFd = -1;
+    if (!dbus_connection_get_unix_fd(_connection, &busFd) || _wakePipe[0] < 0) {
+        busFd = -1;
+    }
     while (!_stopping) {
-        if (!dbus_connection_read_write_dispatch(_connection, 200)) {
+        if (busFd < 0) {
+            /* Without the descriptors, poll as before. */
+            if (!dbus_connection_read_write_dispatch(_connection, 200)) {
+                break;
+            }
+            continue;
+        }
+        if (!dbus_connection_read_write_dispatch(_connection, 0)) {
             break;
+        }
+        /* Messages libdbus has already read are not on the socket any more. */
+        if (dbus_connection_get_dispatch_status(_connection) == DBUS_DISPATCH_DATA_REMAINS) {
+            continue;
+        }
+        /* Sleep until the bus or the main thread has something; idle, the
+           thread used to wake five times a second to find nothing.  What is
+           still waiting to be written is retried soon. */
+        fd_set readable;
+        FD_ZERO(&readable);
+        FD_SET(busFd, &readable);
+        FD_SET(_wakePipe[0], &readable);
+        struct timeval retry = { 0, 50000 };
+        int highest = busFd > _wakePipe[0] ? busFd : _wakePipe[0];
+        int ready = select(highest + 1, &readable, NULL, NULL,
+                           dbus_connection_has_messages_to_send(_connection) ? &retry : NULL);
+        if (ready < 0 && errno != EINTR) {
+            break;
+        }
+        if (ready > 0 && FD_ISSET(_wakePipe[0], &readable)) {
+            char buffer[64];
+            while (read(_wakePipe[0], buffer, sizeof(buffer)) > 0) {
+            }
         }
     }
 }
@@ -447,6 +512,8 @@ static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
     dbus_message_append_args(signal, DBUS_TYPE_UINT32, &identifier, type, value, DBUS_TYPE_INVALID);
     dbus_connection_send(_connection, signal, NULL);
     dbus_message_unref(signal);
+    /* The serving thread writes it out. */
+    [self wake];
 }
 
 - (void)sendClosedForIdentifier:(uint32_t)identifier reason:(uint32_t)reason

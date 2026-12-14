@@ -2,7 +2,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState
+TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -315,6 +315,14 @@ t_ProcessHogMonitor_INCLUDE_DIRS += -I../../../Processes
 t_NotificationCenter_OBJC_FILES = t_NotificationCenter.m ../../MenuExtras/NotificationsExtra/NotificationCenter.m
 t_NotificationCenter_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
 ../../MenuExtras/NotificationsExtra/NotificationCenter.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+
+# The server's D-Bus side on a dbus-daemon the test starts for itself.
+t_NotificationBus_OBJC_FILES = t_NotificationBus.m ../../MenuExtras/NotificationsExtra/NotificationBus.m \
+	../../MenuExtras/NotificationsExtra/NotificationCenter.m
+t_NotificationBus_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
+t_NotificationBus_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
+t_NotificationBus_TOOL_LIBS += -ldbus-1 -lgnustep-gui
+../../MenuExtras/NotificationsExtra/NotificationBus.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 t_NotificationText_OBJC_FILES = t_NotificationText.m ../../MenuExtras/NotificationsExtra/NotificationText.m
 t_NotificationText_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
