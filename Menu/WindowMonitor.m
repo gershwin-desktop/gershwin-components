@@ -194,6 +194,11 @@ NSString * const WindowMonitorViewableActiveWindowNotification = @"WindowMonitor
                                            withObject:userInfo
                                         waitUntilDone:NO];
                 } else if (event.type == DestroyNotify || event.type == UnmapNotify) {
+                    /* Only these and MapNotify are wanted of an application
+                       window, so its windows are watched for structure
+                       events alone: its property changes (a time stamp on
+                       every key press in some toolkits, every title change)
+                       would each wake this thread for nothing. */
                     Window affected = (event.type == DestroyNotify)
                         ? event.xdestroywindow.window : event.xunmap.window;
                     if (affected != 0 && (affected == _currentActiveWindow
@@ -246,7 +251,7 @@ NSString * const WindowMonitorViewableActiveWindowNotification = @"WindowMonitor
                        viewable:(canGetAttrs && attrs.map_state == IsViewable)];
         
         if (canGetAttrs && attrs.map_state != IsViewable) {
-            XSelectInput(_display, (Window)newActiveWindow, StructureNotifyMask | PropertyChangeMask);
+            XSelectInput(_display, (Window)newActiveWindow, StructureNotifyMask);
             // Require IsViewable: reject both IsUnmapped and IsUnviewable (mapped but ancestor unmapped).
             NSDebugLLog(@"gwcomp", @"WindowMonitor: Initial active window %lu is not viewable (map_state %d)", newActiveWindow, attrs.map_state);
             newActiveWindow = 0;
@@ -255,7 +260,7 @@ NSString * const WindowMonitorViewableActiveWindowNotification = @"WindowMonitor
         }
         
         if (newActiveWindow != 0) {
-            XSelectInput(_display, (Window)newActiveWindow, StructureNotifyMask | PropertyChangeMask);
+            XSelectInput(_display, (Window)newActiveWindow, StructureNotifyMask);
         }
     }
     
@@ -317,7 +322,7 @@ NSString * const WindowMonitorViewableActiveWindowNotification = @"WindowMonitor
                        viewable:(canGetAttrs && attrs.map_state == IsViewable)];
         
         if (canGetAttrs && attrs.map_state != IsViewable) {
-            XSelectInput(_display, (Window)newActiveWindow, StructureNotifyMask | PropertyChangeMask);
+            XSelectInput(_display, (Window)newActiveWindow, StructureNotifyMask);
             // Require IsViewable: reject both IsUnmapped (minimized/hidden) and
             // IsUnviewable (mapped but an ancestor is not). Neither can have focus.
             NSDebugLLog(@"gwcomp", @"WindowMonitor: Active window %lu is not viewable (map_state %d) - treating as no active window", newActiveWindow, attrs.map_state);
@@ -331,7 +336,7 @@ NSString * const WindowMonitorViewableActiveWindowNotification = @"WindowMonitor
         
         // Select for events on this window if we can
         if (newActiveWindow != 0) {
-            XSelectInput(_display, (Window)newActiveWindow, StructureNotifyMask | PropertyChangeMask);
+            XSelectInput(_display, (Window)newActiveWindow, StructureNotifyMask);
         }
     }
     
