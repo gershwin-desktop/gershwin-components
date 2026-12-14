@@ -304,7 +304,12 @@ static NSString *ConfigKey(NSString *key)
 {
     @try {
         if (!_running) return;
-        [self saveConfig];
+        /* A poll only changes the failures it remembers; written every
+           time, they made the defaults be saved again after every poll. */
+        NSUserDefaults *defs = [NSUserDefaults standardUserDefaults];
+        if (![_lastFailures isEqualToDictionary:[defs dictionaryForKey: ConfigKey(@"lastFailures")] ?: @{}]) {
+            [defs setObject: _lastFailures forKey: ConfigKey(@"lastFailures")];
+        }
         [_context invalidatePresentation];
 
         if (_anyNewFailure) {
@@ -595,6 +600,9 @@ static NSString *ConfigKey(NSString *key)
 - (void)schedulePollTimer
 {
     [_pollTimer invalidate];
+    _pollTimer = nil;
+    /* Nothing to watch, nothing to poll; saving a list starts it again. */
+    if (_repoCount == 0) return;
     _pollTimer = [NSTimer scheduledTimerWithTimeInterval: [self pollInterval]
                                                   target: self
                                                 selector: @selector(pollGitHub)
