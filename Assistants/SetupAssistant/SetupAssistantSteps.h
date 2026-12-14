@@ -23,7 +23,6 @@
 @property (assign, nonatomic) BOOL remoteLoginRunning;
 
 @property (copy, nonatomic) NSArray *languages;      /* nil: unchanged */
-@property (copy, nonatomic) NSString *languageTitle;
 @property (copy, nonatomic) NSString *keyboardLayout;   /* nil: unchanged */
 @property (copy, nonatomic) NSString *keyboardVariant;
 /* The keyboard chosen on the page, changed or not, and whether it has
@@ -33,11 +32,6 @@
 @property (copy, nonatomic) NSString *timeZone;         /* nil: unchanged */
 @property (copy, nonatomic) NSString *password;         /* nil: skipped */
 @property (assign, nonatomic) BOOL turnOffRemoteLogin;
-
-@property (copy, nonatomic) NSSet *doneSteps;
-
-/* The request for the root run, or nil when none of it needs root. */
-- (NSDictionary *)rootRequest;
 @end
 
 /* The Keyboard pane's defaults domain. */
@@ -52,6 +46,16 @@ extern NSString *const SAKeyboardDomain;
 - (instancetype)initWithTitle:(NSString *)title settings:(SASettings *)settings;
 /* The body, made to fit the frame. */
 - (NSView *)makeViewWithFrame:(NSRect)frame;
+/* What the page allows; the window asks canContinue and canGoBack, which
+ * also say NO while the page's settings are being saved. */
+- (BOOL)pageCanContinue;
+- (BOOL)pageCanGoBack;
+/* Continue saves the page's settings: first what the account keeps for
+ * itself, then the root run's part of them (nil for none), which the
+ * page is told of when it went through. */
+- (void)saveOwnSettings;
+- (NSDictionary *)rootRequest;
+- (void)settingsSaved;
 @end
 
 @interface SAWelcomeStep : SAStep
@@ -69,9 +73,6 @@ extern NSString *const SAKeyboardDomain;
 @end
 
 @interface SARemoteLoginStep : SAStep
-@end
-
-@interface SAApplyStep : SAStep
 @end
 
 @interface SAThankYouStep : SAStep

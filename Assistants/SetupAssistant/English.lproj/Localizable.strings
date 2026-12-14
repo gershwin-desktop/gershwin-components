@@ -30,7 +30,7 @@
 "Turn off Remote Login (recommended)" = "Turn off Remote Login (recommended)";
 "Leave Remote Login on" = "Leave Remote Login on";
 "You can change this later in Sharing preferences." = "You can change this later in Sharing preferences.";
-"Your settings are being saved. You may be asked for your password to allow the changes." = "Your settings are being saved. You may be asked for your password to allow the changes.";
+"Your settings could not be saved, because sudo is not installed." = "Your settings could not be saved, because sudo is not installed.";
 "Your settings could not be saved, because the administrator password was not given." = "Your settings could not be saved, because the administrator password was not given.";
 "Some of your settings could not be saved." = "Some of your settings could not be saved.";
 "Thank You" = "Thank You";
@@ -44,7 +44,6 @@
 "Apple keyboard" = "Apple keyboard";
 "Click Go Back to try again or to change your choices." = "Click Go Back to try again or to change your choices.";
 "Language and Keyboard" = "Language and Keyboard";
-"Saving Settings" = "Saving Settings";
 "User" = "User";
 "Your Settings Were Not Saved" = "Your Settings Were Not Saved";
 "Time Zone" = "Time Zone";

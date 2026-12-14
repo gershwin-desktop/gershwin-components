@@ -5,6 +5,13 @@
  */
 
 #import "SAWelcomeRules.h"
+
+#include <errno.h>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+extern char **environ;
 #include <errno.h>
 #include <string.h>
 #include <unistd.h>
@@ -188,6 +195,109 @@ NSDictionary *SACountryNames(NSString *text)
     return names;
 }
 
+NSString *SAProgramInPath(NSString *name, NSString *searchPath)
+{
+    NSMutableArray *directories = [NSMutableArray array];
+    for (NSString *directory in [searchPath componentsSeparatedByString:@":"]) {
+        if ([directory hasPrefix:@"/"]) {
+            [directories addObject:directory];
+        }
+    }
+    [directories addObjectsFromArray:@[@"/usr/bin", @"/bin", @"/usr/local/bin", @"/usr/pkg/bin"]];
+    NSFileManager *files = [NSFileManager defaultManager];
+    for (NSString *directory in directories) {
+        NSString *path = [directory stringByAppendingPathComponent:name];
+        BOOL isDirectory = NO;
+        if ([files fileExistsAtPath:path isDirectory:&isDirectory] && !isDirectory
+            && [files isExecutableFileAtPath:path]) {
+            return path;
+        }
+    }
+    return nil;
+}
+
+NSData *SARunInSession(NSString *program, NSArray *arguments, NSData *input, int *status)
+{
+    *status = -1;
+    int in[2], out[2];
+    if (pipe(in) != 0) {
+        return nil;
+    }
+    if (pipe(out) != 0) {
+        close(in[0]);
+        close(in[1]);
+        return nil;
+    }
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, in[0], STDIN_FILENO);
+    posix_spawn_file_actions_adddup2(&actions, out[1], STDOUT_FILENO);
+    posix_spawn_file_actions_addclose(&actions, in[0]);
+    posix_spawn_file_actions_addclose(&actions, in[1]);
+    posix_spawn_file_actions_addclose(&actions, out[0]);
+    posix_spawn_file_actions_addclose(&actions, out[1]);
+
+    NSUInteger count = [arguments count];
+    char **argv = calloc(count + 2, sizeof(char *));
+    argv[0] = (char *)[program fileSystemRepresentation];
+    for (NSUInteger i = 0; i < count; i++) {
+        argv[i + 1] = (char *)[[arguments objectAtIndex:i] UTF8String];
+    }
+    pid_t pid = 0;
+    int started = posix_spawn(&pid, [program fileSystemRepresentation], &actions, NULL, argv, environ);
+    posix_spawn_file_actions_destroy(&actions);
+    free(argv);
+    close(in[0]);
+    close(out[1]);
+    if (started != 0) {
+        close(in[1]);
+        close(out[0]);
+        return nil;
+    }
+
+    /* The requests are far smaller than a pipe holds, so writing all of
+     * it before reading cannot block for good. A program that does not
+     * read it only makes write fail: the Foundation library ignores
+     * SIGPIPE in every program. */
+    const char *bytes = [input bytes];
+    size_t left = [input length];
+    while (left > 0) {
+        ssize_t written = write(in[1], bytes, left);
+        if (written < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            break;
+        }
+        bytes += written;
+        left -= (size_t)written;
+    }
+    close(in[1]);
+
+    NSMutableData *output = [NSMutableData data];
+    char buffer[4096];
+    for (;;) {
+        ssize_t got = read(out[0], buffer, sizeof(buffer));
+        if (got > 0) {
+            [output appendBytes:buffer length:(NSUInteger)got];
+        } else if (got < 0 && errno == EINTR) {
+            continue;
+        } else {
+            break;
+        }
+    }
+    close(out[0]);
+
+    int waited = 0;
+    while (waitpid(pid, &waited, 0) < 0) {
+        if (errno != EINTR) {
+            return output;
+        }
+    }
+    *status = WIFEXITED(waited) ? WEXITSTATUS(waited) : -1;
+    return output;
+}
+
 NSString *SAZoneCityName(NSString *zone)
 {
     return [[zone lastPathComponent] stringByReplacingOccurrencesOfString:@"_" withString:@" "];
@@ -290,17 +400,6 @@ NSArray *SARootSteps(NSDictionary *request, NSString *user)
                            @"input": password}];
     }
     return steps;
-}
-
-NSSet *SADoneSteps(NSString *output)
-{
-    NSMutableSet *done = [NSMutableSet set];
-    for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
-        if ([line hasPrefix:@"done "]) {
-            [done addObject:[line substringFromIndex:5]];
-        }
-    }
-    return done;
 }
 
 static NSArray *SAReportLines(NSString *output)

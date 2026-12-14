@@ -79,30 +79,16 @@ NSString *const SAKeyboardDomain = @"KeyboardPreferences";
 
 @implementation SASettings
 
-- (NSDictionary *)rootRequest
-{
-    NSMutableDictionary *request = [NSMutableDictionary dictionary];
-    if (self.keyboardLayout != nil) {
-        [request setObject:self.keyboardLayout forKey:SARequestKeyboardLayout];
-        [request setObject:self.keyboardVariant ? self.keyboardVariant : @"" forKey:SARequestKeyboardVariant];
-    }
-    if (self.timeZone != nil) {
-        [request setObject:self.timeZone forKey:SARequestTimeZone];
-    }
-    if (self.remoteLoginRunning && self.turnOffRemoteLogin) {
-        [request setObject:@YES forKey:SARequestTurnOffRemoteLogin];
-    }
-    if (self.password != nil) {
-        [request setObject:self.password forKey:SARequestPassword];
-    }
-    return [request count] > 0 ? request : nil;
-}
-
 @end
 
 #pragma mark - SAStep
 
 @implementation SAStep
+{
+    NSProgressIndicator *_saving;
+    NSDictionary *_savedRequest;
+    BOOL _busy;
+}
 
 + (NSString *)pageTitle
 {
@@ -155,6 +141,15 @@ NSString *const SAKeyboardDomain = @"KeyboardPreferences";
             for (NSView *subview in [view subviews]) {
                 [subview setAutoresizingMask:[subview autoresizingMask] | NSViewMinYMargin];
             }
+            /* Turns while the page's settings are being saved, at the
+             * foot of the card, out of the way of the page's controls. */
+            CGFloat width = 120.0;
+            _saving = [[NSProgressIndicator alloc] initWithFrame:
+                NSMakeRect(size.width - width, METRICS_SPACE_8, width, 12)];
+            [_saving setIndeterminate:YES];
+            [_saving setAutoresizingMask:NSViewMaxYMargin | NSViewMinXMargin];
+            [_saving setHidden:YES];
+            [view addSubview:_saving];
         }
         self.view = view;
     }
@@ -166,14 +161,134 @@ NSString *const SAKeyboardDomain = @"KeyboardPreferences";
     return NO;
 }
 
-- (BOOL)canGoBack
+- (BOOL)pageCanContinue
 {
     return YES;
+}
+
+- (BOOL)pageCanGoBack
+{
+    return YES;
+}
+
+/* Neither button while the page's settings are being saved. */
+- (BOOL)canContinue
+{
+    return !_busy && [self pageCanContinue];
+}
+
+- (BOOL)canGoBack
+{
+    return !_busy && [self pageCanGoBack];
 }
 
 - (NSString *)continueButtonTitle
 {
     return NSLocalizedString(@"Continue", @"");
+}
+
+- (void)saveOwnSettings
+{
+}
+
+- (NSDictionary *)rootRequest
+{
+    return nil;
+}
+
+- (void)settingsSaved
+{
+}
+
+/* Each page saves what was chosen on it when Continue is clicked, so there
+ * is no page of its own for saving: what the account keeps for itself at
+ * once, the rest in the root run, while the page stays up. The first run
+ * of sudo asks for the password, if the account has one; the later ones
+ * do not, sudo remembers it for the assistant. */
+- (BOOL)stepShouldContinue
+{
+    if (_busy) {
+        return NO;
+    }
+    [self saveOwnSettings];
+    NSDictionary *request = [self rootRequest];
+    if (request == nil || [request isEqual:_savedRequest]) {
+        return YES;
+    }
+    _busy = YES;
+    [_saving setHidden:NO];
+    [_saving startAnimation:nil];
+    [self.assistantWindow updateNavigationButtons];
+    [NSThread detachNewThreadSelector:@selector(runRequest:) toTarget:self withObject:request];
+    return NO;
+}
+
+/* On a thread of its own, because sudo may ask for the password in a
+ * dialog of its own while this waits. */
+- (void)runRequest:(NSDictionary *)request
+{
+    @autoreleasepool {
+        NSData *plist = [NSPropertyListSerialization dataWithPropertyList:request
+                                                                   format:NSPropertyListXMLFormat_v1_0
+                                                                  options:0
+                                                                    error:NULL];
+        NSString *program = [[NSBundle mainBundle] executablePath];
+        NSString *launch = program;
+        NSArray *arguments = @[SAApplyArgument];
+        if (getuid() != 0) {
+            /* -A asks through SUDO_ASKPASS, the session's password dialog.
+             * The root run needs nothing else of the account's
+             * environment. */
+            launch = SAProgramInPath(@"sudo", [[[NSProcessInfo processInfo] environment] objectForKey:@"PATH"]);
+            if (launch == nil) {
+                NSDictionary *result = @{@"status": @1, @"output": @"", @"request": request, @"noSudo": @YES};
+                [self performSelectorOnMainThread:@selector(requestFinished:) withObject:result waitUntilDone:NO];
+                return;
+            }
+            arguments = @[@"-A", program, SAApplyArgument];
+        }
+        /* The root run reports on standard output; what sudo and the
+         * password dialog print goes to the log, not onto the page. */
+        int status = 1;
+        NSData *data = SARunInSession(launch, arguments, plist, &status);
+        NSString *text = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
+        NSDictionary *result = @{@"status": @(status), @"output": text ? text : @"", @"request": request};
+        [self performSelectorOnMainThread:@selector(requestFinished:) withObject:result waitUntilDone:NO];
+    }
+}
+
+- (void)requestFinished:(NSDictionary *)result
+{
+    _busy = NO;
+    [_saving stopAnimation:nil];
+    [_saving setHidden:YES];
+    [self.assistantWindow updateNavigationButtons];
+    NSString *output = [result objectForKey:@"output"];
+    if ([[result objectForKey:@"status"] intValue] == 0) {
+        _savedRequest = [result objectForKey:@"request"];
+        [self settingsSaved];
+        [self.assistantWindow goToNextStep];
+        return;
+    }
+    NSString *message;
+    NSArray *problems = SARootProblems(output);
+    if ([result objectForKey:@"noSudo"] != nil) {
+        message = NSLocalizedString(@"Your settings could not be saved, because sudo is not installed.", @"");
+    } else if (!SARootRunStarted(output)) {
+        /* sudo did not run it: the password was wrong or not given. */
+        message = NSLocalizedString(@"Your settings could not be saved, because the administrator password was not given.", @"");
+    } else {
+        message = NSLocalizedString(@"Some of your settings could not be saved.", @"");
+        if ([problems count] > 0) {
+            message = [message stringByAppendingFormat:@"\n\n%@", [problems componentsJoinedByString:@"\n"]];
+        }
+    }
+    message = [message stringByAppendingFormat:@"\n\n%@",
+        NSLocalizedString(@"Click Go Back to try again or to change your choices.", @"")];
+    NSInteger index = [[self.assistantWindow steps] indexOfObject:self];
+    [self.assistantWindow showErrorPageWithTitle:NSLocalizedString(@"Your Settings Were Not Saved", @"")
+                                         message:message
+                             returnToStepAtIndex:index];
 }
 
 @end
@@ -276,7 +391,7 @@ static const NSTimeInterval kSAGreetingFade = 0.8;
     return YES;
 }
 
-- (BOOL)canGoBack
+- (BOOL)pageCanGoBack
 {
     return NO;
 }
@@ -500,11 +615,9 @@ static NSString *SALanguageCode(NSString *locale)
     NSString *name = [item objectForKey:@"name"];
     if (name == nil || [name isEqualToString:_initialLanguage]) {
         self.settings.languages = nil;
-        self.settings.languageTitle = nil;
     } else {
         /* English stays behind the choice for text that is not translated. */
         self.settings.languages = [name isEqualToString:@"English"] ? @[name] : @[name, @"English"];
-        self.settings.languageTitle = [item objectForKey:@"title"];
     }
     [self applyLocale];
 }
@@ -536,7 +649,77 @@ static NSString *SALanguageCode(NSString *locale)
     [self applyLocale];
 }
 
-- (BOOL)canContinue
+/* The account's languages need no administrator. */
+- (void)saveLanguages
+{
+    if (self.settings.languages == nil) {
+        return;
+    }
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *global = [[defaults persistentDomainForName:NSGlobalDomain] mutableCopy];
+    if (global == nil) {
+        global = [NSMutableDictionary dictionary];
+    }
+    [global setObject:self.settings.languages forKey:@"NSLanguages"];
+    [defaults setPersistentDomain:global forName:NSGlobalDomain];
+    [defaults synchronize];
+}
+
+/* The keyboard as the Keyboard pane keeps it for the account, which the
+ * session puts on at every login; the pane's other values stay. */
+- (void)saveKeyboard
+{
+    NSNumber *command = self.settings.commandKeyboard;
+    if (command == nil) {
+        return;
+    }
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *domain = [[defaults persistentDomainForName:SAKeyboardDomain] mutableCopy];
+    if (domain == nil) {
+        domain = [NSMutableDictionary dictionary];
+    }
+    [domain setObject:self.settings.currentKeyboardLayout forKey:@"layout"];
+    [domain setObject:@"" forKey:@"variant"];
+    [domain setObject:[command boolValue] ? KeyboardBackendCommandKeyboardOption : @"" forKey:@"options"];
+    [domain setObject:command forKey:KeyboardBackendCommandKeyboardKey];
+    [defaults setPersistentDomain:domain forName:SAKeyboardDomain];
+    [defaults synchronize];
+}
+
+/* Saved now, so what the page chose is what the computer has even when a
+ * later page fails; from here on the choices count from what was saved. */
+- (void)saveOwnSettings
+{
+    [self saveLanguages];
+    [self saveKeyboard];
+    if (self.settings.languages != nil) {
+        _initialLanguage = [self.settings.languages objectAtIndex:0];
+        self.settings.languages = nil;
+    }
+    if (self.settings.commandKeyboard != nil) {
+        _initialCommandKeyboard = [self.settings.commandKeyboard boolValue];
+        self.settings.commandKeyboard = nil;
+    }
+}
+
+/* The system's keyboard, for the login window and the console. */
+- (NSDictionary *)rootRequest
+{
+    if (self.settings.keyboardLayout == nil) {
+        return nil;
+    }
+    return @{SARequestKeyboardLayout: self.settings.keyboardLayout,
+             SARequestKeyboardVariant: self.settings.keyboardVariant ? self.settings.keyboardVariant : @""};
+}
+
+- (void)settingsSaved
+{
+    _initialLayout = [self.settings.keyboardLayout copy];
+    self.settings.keyboardLayout = nil;
+    self.settings.keyboardVariant = nil;
+}
+
+- (BOOL)pageCanContinue
 {
     return [_languagePopUp selectedItem] != nil;
 }
@@ -733,6 +916,19 @@ static NSString *SACurrentZoneName(void)
     [self cityTyped:nil];
 }
 
+
+- (NSDictionary *)rootRequest
+{
+    return self.settings.timeZone ? @{SARequestTimeZone: self.settings.timeZone} : nil;
+}
+
+/* The zone saved is the computer's zone from now on. */
+- (void)settingsSaved
+{
+    _currentZone = [self.settings.timeZone copy];
+    self.settings.timeZone = nil;
+}
+
 @end
 
 #pragma mark - SAPasswordStep
@@ -828,7 +1024,7 @@ static NSString *SACurrentZoneName(void)
     [self.assistantWindow updateNavigationButtons];
 }
 
-- (BOOL)canContinue
+- (BOOL)pageCanContinue
 {
     SAPasswordState state = [self state];
     return state == SAPasswordSkipped || state == SAPasswordReady;
@@ -840,6 +1036,12 @@ static NSString *SACurrentZoneName(void)
                                              : NSLocalizedString(@"Continue", @"");
 }
 
+
+
+- (NSDictionary *)rootRequest
+{
+    return self.settings.password ? @{SARequestPassword: self.settings.password} : nil;
+}
 
 @end
 
@@ -912,177 +1114,10 @@ static NSString *SACurrentZoneName(void)
     self.settings.turnOffRemoteLogin = (sender == _turnOff);
 }
 
-@end
 
-#pragma mark - SAApplyStep
-
-@implementation SAApplyStep
+- (NSDictionary *)rootRequest
 {
-    NSProgressIndicator *_progress;
-}
-
-- (NSString *)pageText
-{
-    return NSLocalizedString(@"Your settings are being saved. You may be asked for your password to allow the changes.", @"");
-}
-
-+ (NSString *)pageTitle
-{
-    return NSLocalizedString(@"Saving Settings", @"");
-}
-
-- (NSView *)makeViewWithFrame:(NSRect)frame
-{
-    NSView *view = [[NSView alloc] initWithFrame:frame];
-    CGFloat width = NSWidth(frame);
-    CGFloat y = NSHeight(frame) - METRICS_SPACE_8 - 16;
-    _progress = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(0, y, width, 16)];
-    [_progress setIndeterminate:YES];
-    [view addSubview:_progress];
-    return view;
-}
-
-/* The page goes on by itself once the settings are saved; a failure shows
- * the assistant's error page, whose Go Back returns to the page before
- * this one, and Continue there tries again. */
-- (BOOL)canContinue
-{
-    return NO;
-}
-
-- (BOOL)canGoBack
-{
-    return NO;
-}
-
-- (void)stepDidAppear
-{
-    [self start];
-}
-
-/* The account's languages need no administrator; they are saved here. */
-- (void)saveLanguages
-{
-    if (self.settings.languages == nil) {
-        return;
-    }
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSMutableDictionary *global = [[defaults persistentDomainForName:NSGlobalDomain] mutableCopy];
-    if (global == nil) {
-        global = [NSMutableDictionary dictionary];
-    }
-    [global setObject:self.settings.languages forKey:@"NSLanguages"];
-    [defaults setPersistentDomain:global forName:NSGlobalDomain];
-    [defaults synchronize];
-}
-
-/* The keyboard as the Keyboard pane keeps it for the account, which the
- * session puts on at every login; the pane's other values stay. */
-- (void)saveKeyboard
-{
-    NSNumber *command = self.settings.commandKeyboard;
-    if (command == nil) {
-        return;
-    }
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSMutableDictionary *domain = [[defaults persistentDomainForName:SAKeyboardDomain] mutableCopy];
-    if (domain == nil) {
-        domain = [NSMutableDictionary dictionary];
-    }
-    [domain setObject:self.settings.currentKeyboardLayout forKey:@"layout"];
-    [domain setObject:@"" forKey:@"variant"];
-    [domain setObject:[command boolValue] ? KeyboardBackendCommandKeyboardOption : @"" forKey:@"options"];
-    [domain setObject:command forKey:KeyboardBackendCommandKeyboardKey];
-    [defaults setPersistentDomain:domain forName:SAKeyboardDomain];
-    [defaults synchronize];
-}
-
-- (void)start
-{
-    [self saveLanguages];
-    [self saveKeyboard];
-
-    NSDictionary *request = [self.settings rootRequest];
-    if (request == nil) {
-        self.settings.doneSteps = [NSSet set];
-        /* Not from inside the window's own showing of this page. */
-        [self.assistantWindow performSelector:@selector(goToNextStep) withObject:nil afterDelay:0];
-        return;
-    }
-    [_progress startAnimation:nil];
-    [NSThread detachNewThreadSelector:@selector(runRequest:) toTarget:self withObject:request];
-}
-
-/* On a thread of its own, because sudo may ask for the password in a
- * dialog of its own while this waits. */
-- (void)runRequest:(NSDictionary *)request
-{
-    @autoreleasepool {
-        NSData *plist = [NSPropertyListSerialization dataWithPropertyList:request
-                                                                   format:NSPropertyListXMLFormat_v1_0
-                                                                  options:0
-                                                                    error:NULL];
-        NSString *program = [[NSBundle mainBundle] executablePath];
-        NSTask *task = [[NSTask alloc] init];
-        if (getuid() == 0) {
-            [task setLaunchPath:program];
-            [task setArguments:@[SAApplyArgument]];
-        } else {
-            /* -A asks through SUDO_ASKPASS, -E keeps it and the display. */
-            [task setLaunchPath:@"/usr/bin/env"];
-            [task setArguments:@[@"sudo", @"-A", @"-E", program, SAApplyArgument]];
-        }
-        NSPipe *input = [NSPipe pipe];
-        NSPipe *output = [NSPipe pipe];
-        [task setStandardInput:input];
-        /* The root run reports on standard output; what sudo and the
-         * password dialog print goes to the log, not onto the page. */
-        [task setStandardOutput:output];
-        [task setStandardError:[NSFileHandle fileHandleWithStandardError]];
-        NSString *text = nil;
-        int status = 1;
-        @try {
-            [task launch];
-            [[input fileHandleForWriting] writeData:plist];
-            [[input fileHandleForWriting] closeFile];
-            NSData *data = [[output fileHandleForReading] readDataToEndOfFile];
-            [task waitUntilExit];
-            status = [task terminationStatus];
-            text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-        } @catch (NSException *exception) {
-            text = [exception reason];
-        }
-        NSDictionary *result = @{@"status": @(status), @"output": text ? text : @""};
-        [self performSelectorOnMainThread:@selector(requestFinished:) withObject:result waitUntilDone:NO];
-    }
-}
-
-- (void)requestFinished:(NSDictionary *)result
-{
-    [_progress stopAnimation:nil];
-    NSString *output = [result objectForKey:@"output"];
-    self.settings.doneSteps = SADoneSteps(output);
-    if ([[result objectForKey:@"status"] intValue] == 0) {
-        [self.assistantWindow goToNextStep];
-        return;
-    }
-    NSString *message;
-    NSArray *problems = SARootProblems(output);
-    if (!SARootRunStarted(output)) {
-        /* sudo did not run it: the password was wrong or not given. */
-        message = NSLocalizedString(@"Your settings could not be saved, because the administrator password was not given.", @"");
-    } else {
-        message = NSLocalizedString(@"Some of your settings could not be saved.", @"");
-        if ([problems count] > 0) {
-            message = [message stringByAppendingFormat:@"\n\n%@", [problems componentsJoinedByString:@"\n"]];
-        }
-    }
-    message = [message stringByAppendingFormat:@"\n\n%@",
-        NSLocalizedString(@"Click Go Back to try again or to change your choices.", @"")];
-    NSInteger index = [[self.assistantWindow steps] indexOfObject:self];
-    [self.assistantWindow showErrorPageWithTitle:NSLocalizedString(@"Your Settings Were Not Saved", @"")
-                                         message:message
-                             returnToStepAtIndex:index > 0 ? index - 1 : NSNotFound];
+    return self.settings.turnOffRemoteLogin ? @{SARequestTurnOffRemoteLogin: @YES} : nil;
 }
 
 @end
@@ -1101,7 +1136,7 @@ static NSString *SACurrentZoneName(void)
     return YES;
 }
 
-- (BOOL)canGoBack
+- (BOOL)pageCanGoBack
 {
     return NO;
 }

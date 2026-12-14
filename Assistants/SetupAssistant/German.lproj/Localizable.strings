@@ -30,7 +30,7 @@
 "Turn off Remote Login (recommended)" = "Entfernte Anmeldung ausschalten (empfohlen)";
 "Leave Remote Login on" = "Entfernte Anmeldung eingeschaltet lassen";
 "You can change this later in Sharing preferences." = "Sie können dies später in den Freigabe-Einstellungen ändern.";
-"Your settings are being saved. You may be asked for your password to allow the changes." = "Ihre Einstellungen werden gesichert. Möglicherweise werden Sie nach Ihrem Kennwort gefragt, um die Änderungen zu erlauben.";
+"Your settings could not be saved, because sudo is not installed." = "Ihre Einstellungen konnten nicht gesichert werden, weil sudo nicht installiert ist.";
 "Your settings could not be saved, because the administrator password was not given." = "Ihre Einstellungen konnten nicht gesichert werden, weil das Administratorkennwort nicht eingegeben wurde.";
 "Some of your settings could not be saved." = "Einige Ihrer Einstellungen konnten nicht gesichert werden.";
 "Thank You" = "Vielen Dank";
@@ -44,7 +44,6 @@
 "Apple keyboard" = "Apple-Tastatur";
 "Click Go Back to try again or to change your choices." = "Klicken Sie auf „Zurück“, um es erneut zu versuchen oder Ihre Auswahl zu ändern.";
 "Language and Keyboard" = "Sprache und Tastatur";
-"Saving Settings" = "Einstellungen sichern";
 "User" = "Benutzer";
 "Your Settings Were Not Saved" = "Ihre Einstellungen wurden nicht gesichert";
 "Time Zone" = "Zeitzone";

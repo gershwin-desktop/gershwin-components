@@ -265,7 +265,6 @@ int main(int argc, const char *argv[])
         if (settings.remoteLoginRunning) {
             [steps addObject:[[SARemoteLoginStep alloc] initWithSettings:settings]];
         }
-        [steps addObject:[[SAApplyStep alloc] initWithSettings:settings]];
         [steps addObject:[[SAThankYouStep alloc] initWithSettings:settings]];
 
         /* The window also gives the assistant its menu bar: Quit, Hide

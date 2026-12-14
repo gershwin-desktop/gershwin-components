@@ -124,8 +124,6 @@ int main(void)
 
   START_SET("the root run's report")
     NSString *report = @"begin\ndone keyboard\nsshd could not be stopped\ndone password\n";
-    PASS(([SADoneSteps(report) isEqual:[NSSet setWithObjects:@"keyboard", @"password", nil]]),
-      "the steps that worked");
     PASS(SARootRunStarted(report), "it ran");
     PASS_EQUAL(SARootProblems(report), [NSArray arrayWithObject:@"sshd could not be stopped"],
       "the reasons for the rest");
@@ -201,6 +199,50 @@ int main(void)
     PASS(SARootSteps([NSDictionary dictionaryWithObject:@"../x" forKey:SARequestTimeZone], @"admin") == nil,
       "a zone that is no zone name is refused");
   END_SET("the time zone")
+
+  START_SET("finding sudo")
+    NSFileManager *files = [NSFileManager defaultManager];
+    NSString *bin = [NSTemporaryDirectory() stringByAppendingPathComponent:
+      [NSString stringWithFormat:@"sa-path-%d", getpid()]];
+    NSString *empty = [bin stringByAppendingPathComponent:@"empty"];
+    NSString *tools = [bin stringByAppendingPathComponent:@"tools"];
+    [files createDirectoryAtPath:empty withIntermediateDirectories:YES attributes:nil error:NULL];
+    [files createDirectoryAtPath:[tools stringByAppendingPathComponent:@"sudo-dir/sudo"]
+       withIntermediateDirectories:YES attributes:nil error:NULL];
+    NSString *program = [tools stringByAppendingPathComponent:@"sudo"];
+    [files createFileAtPath:program contents:[NSData data]
+                 attributes:[NSDictionary dictionaryWithObject:[NSNumber numberWithShort:0755]
+                                                        forKey:NSFilePosixPermissions]];
+    NSString *path = [NSString stringWithFormat:@"relative:%@:%@", empty, tools];
+    PASS_EQUAL(SAProgramInPath(@"sudo", path), program, "the first one in the search path");
+    [files setAttributes:[NSDictionary dictionaryWithObject:[NSNumber numberWithShort:0644]
+                                                     forKey:NSFilePosixPermissions]
+            ofItemAtPath:program error:NULL];
+    PASS(![SAProgramInPath(@"sudo", path) isEqualToString:program], "not one that cannot run");
+    PASS(SAProgramInPath(@"sa-no-such-program", path) == nil, "nil without one");
+    PASS([SAProgramInPath(@"sh", @"") hasSuffix:@"bin/sh"], "the usual places without a search path");
+    [files removeItemAtPath:bin error:NULL];
+  END_SET("finding sudo")
+
+  START_SET("running a program in the session")
+    int status = -1;
+    NSData *echoed = SARunInSession(@"/bin/sh", [NSArray arrayWithObjects:@"-c", @"cat; exit 3", nil],
+                                    [@"request" dataUsingEncoding:NSUTF8StringEncoding], &status);
+    PASS_EQUAL([[[NSString alloc] initWithData:echoed encoding:NSUTF8StringEncoding] autorelease], @"request",
+      "it gets the input and its output comes back");
+    PASS(status == 3, "with its exit status");
+    NSData *session = SARunInSession(@"/bin/sh", [NSArray arrayWithObjects:@"-c", @"ps -o sid= -p $$", nil],
+                                     [NSData data], &status);
+    NSString *sid = [[[[NSString alloc] initWithData:session encoding:NSUTF8StringEncoding] autorelease]
+      stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    PASS([sid intValue] == (int)getsid(0), "in the same session, so sudo remembers its password");
+    SARunInSession(@"/bin/sh", [NSArray arrayWithObjects:@"-c", @"exit 0", nil],
+                   [[@"" stringByPaddingToLength:4000 withString:@"x" startingAtIndex:0]
+                     dataUsingEncoding:NSUTF8StringEncoding], &status);
+    PASS(status == 0, "a program that does not read its input is no trouble");
+    PASS(SARunInSession(@"/nonexistent/program", [NSArray array], [NSData data], &status) == nil && status == -1,
+      "one that cannot start says so");
+  END_SET("running a program in the session")
 
   [arp release];
   return 0;

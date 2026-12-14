@@ -33,6 +33,22 @@ extern NSString *const SARequestKeyboardLayout;
 extern NSString *const SARequestKeyboardVariant;
 extern NSString *const SARequestTimeZone;
 
+/* The program of that name in the search path (PATH, a colon separated
+ * list), else in the usual places of the systems the desktop runs on, or
+ * nil. The assistant runs sudo by its path rather than through env, so that
+ * every run of sudo has the assistant as its parent and sudo asks for the
+ * password only once. */
+NSString *SAProgramInPath(NSString *name, NSString *searchPath);
+
+/* Runs the program with the arguments, the input on its standard input,
+ * and returns what it printed on standard output; its standard error is
+ * the assistant's. status gets its exit status, or -1 when it could not
+ * be started. Unlike NSTask, which puts every program in a session of its
+ * own, the program stays in the assistant's session: sudo remembers a
+ * password given to it per session, so the assistant's later runs of sudo
+ * do not ask again. */
+NSData *SARunInSession(NSString *program, NSArray *arguments, NSData *input, int *status);
+
 /* Written once the assistant has been seen, so the session does not start
  * it again; ~/Library/Preferences/.SetupAssistantDone. gershwin-session
  * checks the same path without Foundation (SessionWelcome.c). */
@@ -107,8 +123,6 @@ NSArray *SARootSteps(NSDictionary *request, NSString *user);
  * "done NAME" for each step that worked and a line saying why for each
  * that did not. */
 extern NSString *const SARootBeginLine;
-/* The names of the steps the root run reported as done. */
-NSSet *SADoneSteps(NSString *output);
 /* NO when the root run never started, which is what a password refused
  * or not given to sudo looks like. */
 BOOL SARootRunStarted(NSString *output);
