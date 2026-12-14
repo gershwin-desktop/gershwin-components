@@ -107,6 +107,7 @@
   int devicesLost;
   BOOL deviceLostOnMainThread;
   NSMutableArray *buffering;   /* each change, in order, with its time */
+  NSString *lastError;          /* why the player gave up, for the messages */
 }
 @end
 
@@ -124,6 +125,8 @@
 - (void)streamPlayer:(StreamPlayer *)player didFailWithError:(NSError *)error
 {
   failures++;
+  [lastError release];
+  lastError = [[error localizedDescription] copy];
 }
 - (void)streamPlayerDidLoseAudioDevice:(StreamPlayer *)player
 {
@@ -492,8 +495,9 @@ int main(void)
     [sp playURL: [NSString stringWithFormat: @"http://127.0.0.1:%d/stall.wav", port]];
     spin(4.0);
     PASS(rec->starts == 1 && [rec->buffering count] == 0,
-         "while data comes in nothing is buffering (%d starts, %lu changes)",
-         rec->starts, (unsigned long)[rec->buffering count]);
+         "while data comes in nothing is buffering (%d starts, %lu changes, %d failures: %s)",
+         rec->starts, (unsigned long)[rec->buffering count], rec->failures,
+         rec->lastError ? [rec->lastError UTF8String] : "none");
     spin(3.5);
     PASS([rec->buffering count] == 1 && [[rec->buffering objectAtIndex: 0] boolValue],
          "once the data runs out the player says it is buffering");
