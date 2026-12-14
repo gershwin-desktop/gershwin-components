@@ -120,6 +120,16 @@
     
     // Captive portal detection
     NSString *previousWLANSSID;
+
+    // An Enable or Disable that has been asked for but has not shown yet:
+    // the interface, the state wanted, until when to wait, and the timer
+    // that refreshes meanwhile.
+    NSString *pendingChangeName;
+    BOOL pendingChangeEnable;
+    NSDate *pendingChangeUntil;
+    NSTimer *pendingChangeTimer;
+    NSString *pendingChangeStart;   // the interface's state when it was asked for
+    BOOL pendingBackendDone;        // the backend has made the change (or never runs it in the background)
 }
 
 // View creation

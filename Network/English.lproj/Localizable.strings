@@ -131,3 +131,7 @@
 "Sign In to the WLAN Network" = "Sign In to the WLAN Network";
 "The network requires you to sign in before you can use the internet. Open the sign-in page in your browser?" = "The network requires you to sign in before you can use the internet. Open the sign-in page in your browser?";
 "Open in Browser" = "Open in Browser";
+
+/* Status line while Enable or Disable runs */
+"%@: Turning on..." = "%@: Turning on...";
+"%@: Turning off..." = "%@: Turning off...";

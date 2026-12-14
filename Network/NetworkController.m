@@ -126,6 +126,13 @@ static const CGFloat kStatusAreaHeight = 60;
 @interface NetworkController ()
 - (void)updateClonedMacPopup;
 - (void)setWLANTabShown:(BOOL)shown;
+- (void)beginInterfaceChange:(BOOL)enable;
+- (void)waitForInterfaceChange;
+- (void)endInterfaceChange;
+- (void)finishInterfaceChange;
+- (void)updateInterfaceChange;
+- (NSString *)interfaceStateSignature:(NetworkInterface *)iface;
+- (BOOL)backendChangeWasCancelled;
 @end
 
 #pragma mark - Dialog building blocks
@@ -302,6 +309,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 - (void)dealloc
 {
     [self stopRefreshing];
+    [self endInterfaceChange];
     [wlanTabItem release];
     [shownDNSServers release];
     [shownSearchDomains release];
@@ -1361,6 +1369,8 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     /* updateDetailView restarts WLAN scanning on the next selection, so an
        unselected pane must not keep scanning in the background. */
     [self stopWLANRefreshTimer];
+    /* Its timer refreshes every second and retains self. */
+    [self endInterfaceChange];
 }
 
 /* The list holds new objects after every refresh: the selection is kept
@@ -1417,7 +1427,11 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
 
     [self updateDetailView];
     [self updateStatusDisplay];
+    /* Enable/Disable follow the interface's state, which changes without
+       the selection changing: after Disable, Enable must become available
+       on the next refresh, not only once another row is clicked. */
     [self updateEnableDisableButtons];
+    [self updateInterfaceChange];
 }
 
 - (void)refreshInterfaces:(NSTimer *)timer
@@ -1589,6 +1603,171 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
 }
 
+#pragma mark - Enable/Disable in progress
+
+/* Enable and Disable can take a while: the administrator password is asked
+   for first, and an enabled interface then waits for DHCP. Until the change
+   shows, the status line says what is going on, so that the pane does not
+   look as if nothing happened. The buttons are dimmed only while the
+   backend is being asked; during the wait they follow the interface. */
+
+- (void)showInterfaceChange
+{
+    NSString *name = [selectedInterface displayName];
+    if (!name) {
+        name = [selectedInterface name];
+    }
+    NSString *format = pendingChangeEnable
+        ? NetworkLocalized(@"%@: Turning on...")
+        : NetworkLocalized(@"%@: Turning off...");
+    if (statusLabel) {
+        [statusLabel setStringValue:[NSString stringWithFormat:format,
+                                     name ? name : @""]];
+    }
+    if (statusDetailLabel) {
+        [statusDetailLabel setStringValue:@""];
+    }
+}
+
+/* After enableInterface:/disableInterface: returned NO. */
+- (BOOL)backendChangeWasCancelled
+{
+    return [backend respondsToSelector:@selector(lastChangeWasCancelled)]
+           && [backend lastChangeWasCancelled];
+}
+
+- (void)beginInterfaceChange:(BOOL)enable
+{
+    [self endInterfaceChange];
+    pendingChangeName = [[selectedInterface name] copy];
+    pendingChangeEnable = enable;
+    pendingChangeStart = [[self interfaceStateSignature:selectedInterface] copy];
+    [self showInterfaceChange];
+    [enableButton setEnabled:NO];
+    [disableButton setEnabled:NO];
+    /* NMBackend runs nmcli before it returns: draw the status first. */
+    [[statusLabel window] display];
+}
+
+- (void)waitForInterfaceChange
+{
+    [pendingChangeUntil release];
+    /* Long enough for a DHCP lease; past it the plain state shows again.
+       Only the status text waits: the buttons are usable meanwhile. */
+    pendingChangeUntil = [[NSDate dateWithTimeIntervalSinceNow:30.0] retain];
+    /* A backend that has already made the change (nmcli has returned) is
+       done; the BSD helper is still running and says when it is. */
+    pendingBackendDone = !([backend respondsToSelector:@selector(changesInterfacesInBackground)]
+                           && [backend changesInterfacesInBackground]);
+    [pendingChangeTimer invalidate];
+    pendingChangeTimer = [NSTimer scheduledTimerWithTimeInterval:1.0
+                                                          target:self
+                                                        selector:@selector(interfaceChangeTick:)
+                                                        userInfo:nil
+                                                         repeats:YES];
+    [self updateEnableDisableButtons];
+    [self showInterfaceChange];
+}
+
+/* Its own timer, so that the wait also ends when refreshInterfaces:
+   returns early (backend not available). */
+- (void)interfaceChangeTick:(NSTimer *)timer
+{
+    [self refreshInterfaces:nil];
+    [self updateInterfaceChange];
+}
+
+- (void)endInterfaceChange
+{
+    [pendingChangeTimer invalidate];
+    pendingChangeTimer = nil;
+    [pendingChangeUntil release];
+    pendingChangeUntil = nil;
+    [pendingChangeName release];
+    pendingChangeName = nil;
+    [pendingChangeStart release];
+    pendingChangeStart = nil;
+    pendingBackendDone = NO;
+}
+
+/* Ends the change and shows the plain state again. */
+- (void)finishInterfaceChange
+{
+    if (!pendingChangeName) {
+        return;
+    }
+    [self endInterfaceChange];
+    [self updateStatusDisplay];
+    [self updateEnableDisableButtons];
+}
+
+/* Whether the interface reports the state that was asked for, from what
+   the backends set: */
+- (BOOL)interfaceShowsChange:(NetworkInterface *)iface
+{
+    NetworkConnectionState state = [iface state];
+
+    if (state == NetworkConnectionStateFailed) {
+        return YES;
+    }
+    if (pendingChangeEnable) {
+        /* On: connected with an address (the BSDs show Connected before
+           DHCP has answered), or on with nothing to connect to, such as
+           no cable. */
+        if (![iface isEnabled]) {
+            return NO;
+        }
+        if (state == NetworkConnectionStateConnected) {
+            return [[iface ipv4Config] address] != nil;
+        }
+        return state == NetworkConnectionStateDisconnected
+               || state == NetworkConnectionStateUnavailable;
+    }
+    /* Off: NetworkManager keeps a disconnected device enabled (isEnabled),
+       so the state counts too. */
+    return ![iface isEnabled]
+           || state == NetworkConnectionStateDisconnected
+           || state == NetworkConnectionStateUnavailable;
+}
+
+/* What the change compares: whether the interface is on, its state and
+   its address. */
+- (NSString *)interfaceStateSignature:(NetworkInterface *)iface
+{
+    NSString *address = [[iface ipv4Config] address];
+    return [NSString stringWithFormat:@"%d %ld %@", [iface isEnabled] ? 1 : 0,
+            (long)[iface state], address ? address : @""];
+}
+
+/* Called after each refresh: the change is over once the interface shows
+   it, once another interface is selected, or once the wait has run out.
+   An interface can show the asked-for state before anything was done (on
+   but Disconnected before Enable, with no cable): so it also has to have
+   changed since, or the backend has to have finished. */
+- (void)updateInterfaceChange
+{
+    if (!pendingChangeUntil) {
+        return;
+    }
+    BOOL done = ([pendingChangeUntil timeIntervalSinceNow] <= 0);
+    if (!done) {
+        if (!selectedInterface
+            || ![[selectedInterface name] isEqualToString:pendingChangeName]) {
+            done = YES;
+        } else {
+            done = [self interfaceShowsChange:selectedInterface]
+                   && (pendingBackendDone
+                       || ![[self interfaceStateSignature:selectedInterface]
+                              isEqualToString:pendingChangeStart]);
+        }
+    }
+    if (done) {
+        [self finishInterfaceChange];
+    } else {
+        [self showInterfaceChange];
+    }
+}
+
 - (void)updateEnableDisableButtons
 {
     @try {
@@ -1601,8 +1780,12 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         BOOL isEnabled = [selectedInterface isEnabled];
         BOOL isActive = [selectedInterface isActive];
         
-        // Enable button is available when interface is disabled
-        [enableButton setEnabled:!isEnabled];
+        /* Enable is available when the interface is off, or on but not
+           connected: NetworkManager keeps a disconnected device enabled
+           (isEnabled) after Disable, and Enable has to connect it again. */
+        [enableButton setEnabled:!isEnabled
+            || ([selectedInterface state] == NetworkConnectionStateDisconnected
+                && !isActive)];
         
         // Disable button is available when interface is enabled
         [disableButton setEnabled:isEnabled || isActive];
@@ -1674,14 +1857,22 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         // Update TCP/IP fields, unless they hold changes not yet applied
         IPConfiguration *ipv4 = ipv4SettingsEdited ? nil : [selectedInterface ipv4Config];
         if (ipv4) {
+            /* An address that has gone (interface disabled, lease lost) must
+               clear its field, not leave the last one showing. */
             NSString *addr = [ipv4 address];
-            if (ipAddressField) [ipAddressField setStringValue:addr ? addr : @""];
+            if (ipAddressField) {
+                [ipAddressField setStringValue:addr ? addr : @""];
+            }
             
             NSString *mask = [ipv4 subnetMask];
-            if (subnetMaskField) [subnetMaskField setStringValue:mask ? mask : @""];
+            if (subnetMaskField) {
+                [subnetMaskField setStringValue:mask ? mask : @""];
+            }
             
             NSString *gw = [ipv4 router];
-            if (routerField) [routerField setStringValue:gw ? gw : @""];
+            if (routerField) {
+                [routerField setStringValue:gw ? gw : @""];
+            }
             
             NSArray *dns = [ipv4 dnsServers];
             if (dnsServersField) {
@@ -1719,6 +1910,23 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                         [configureIPv4Popup selectItemAtIndex:0];
                         break;
                 }
+            }
+        } else {
+            // No IPv4 config, clear fields
+            if (ipAddressField) {
+                [ipAddressField setStringValue:@""];
+            }
+            if (subnetMaskField) {
+                [subnetMaskField setStringValue:@""];
+            }
+            if (routerField) {
+                [routerField setStringValue:@""];
+            }
+            if (dnsServersField) {
+                [dnsServersField setStringValue:@""];
+            }
+            if (searchDomainsField) {
+                [searchDomainsField setStringValue:@""];
             }
         }
         
@@ -1826,16 +2034,15 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         
         NSDebugLLog(@"gwcomp", @"[Network] Enabling interface: %@", displayName);
         
+        [self beginInterfaceChange:YES];
         BOOL success = [backend enableInterface:selectedInterface];
         
         if (success) {
-            // Schedule a refresh after a short delay
-            [NSTimer scheduledTimerWithTimeInterval:1.0
-                                             target:self
-                                           selector:@selector(refreshInterfaces:)
-                                           userInfo:nil
-                                            repeats:NO];
+            [self waitForInterfaceChange];
+        } else if ([self backendChangeWasCancelled]) {
+            [self finishInterfaceChange];
         } else {
+            [self finishInterfaceChange];
             [self showErrorAlert:NetworkLocalized(@"Enable Failed") 
                  informativeText:[NSString stringWithFormat:
                      NetworkLocalized(@"\"%@\" could not be enabled. Check the system log for details."),
@@ -1844,6 +2051,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] Exception in enableInterface: %@ - %@", [exception name], [exception reason]);
+        [self finishInterfaceChange];
         [self showErrorAlert:NetworkLocalized(@"Cannot Enable Interface") forException:exception];
     }
 }
@@ -1883,16 +2091,15 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         if (response == NSAlertSecondButtonReturn) {
             NSDebugLLog(@"gwcomp", @"[Network] Disabling interface: %@", displayName);
             
+            [self beginInterfaceChange:NO];
             BOOL success = [backend disableInterface:selectedInterface];
             
             if (success) {
-                // Schedule a refresh after a short delay
-                [NSTimer scheduledTimerWithTimeInterval:1.0
-                                                 target:self
-                                               selector:@selector(refreshInterfaces:)
-                                               userInfo:nil
-                                                repeats:NO];
+                [self waitForInterfaceChange];
+            } else if ([self backendChangeWasCancelled]) {
+                [self finishInterfaceChange];
             } else {
+                [self finishInterfaceChange];
                 [self showErrorAlert:NetworkLocalized(@"Disable Failed") 
                      informativeText:[NSString stringWithFormat:
                          NetworkLocalized(@"\"%@\" could not be disabled. Check the system log for details."),
@@ -1902,6 +2109,7 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     }
     @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[Network] Exception in disableInterface: %@ - %@", [exception name], [exception reason]);
+        [self finishInterfaceChange];
         [self showErrorAlert:NetworkLocalized(@"Cannot Disable Interface") forException:exception];
     }
 }
@@ -2957,6 +3165,14 @@ static NSString *TrimmedField(NSTextField *field)
     [self wlanScanCompleted:networks];
 }
 
+- (void)networkBackend:(id<NetworkBackend>)aBackend didFinishChangeOfInterface:(NSString *)name
+{
+    if (pendingChangeName && [name isEqualToString:pendingChangeName]) {
+        pendingBackendDone = YES;
+        [self refreshInterfaces:nil];
+    }
+}
+
 - (void)networkBackend:(id<NetworkBackend>)aBackend didEncounterError:(NSError *)error
 {
     // Ensure we're on the main thread
@@ -2977,6 +3193,19 @@ static NSString *TrimmedField(NSTextField *field)
             return;
         }
         
+        /* The helper runs in the background on the BSDs: the failure of
+           the pending Enable/Disable ends it (another error, such as a WLAN
+           one, does not), and a cancelled password dialog is not an error
+           to report. */
+        NSString *errorInterface = [[error userInfo] objectForKey:NetworkBackendInterfaceKey];
+        if (errorInterface && [errorInterface isEqualToString:pendingChangeName]) {
+            [self finishInterfaceChange];
+        }
+        if ([[[error userInfo] objectForKey:NetworkBackendCancelledKey] boolValue]) {
+            NSDebugLLog(@"gwcomp", @"[Network] handleNetworkError: cancelled");
+            return;
+        }
+
         NSString *errorDesc = [error localizedDescription];
         if (!errorDesc) {
             errorDesc = NetworkLocalized(@"An unknown error occurred.");

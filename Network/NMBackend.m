@@ -308,6 +308,7 @@ enum {
         }
         NSLog(@"NMBackend: running sudo -A -E %@ %@", path, args);
         [task setLaunchPath:sudoPath];
+        [task setEnvironment:NetworkSudoEnvironment()];
         NSMutableArray *sudoArgs = [NSMutableArray arrayWithObjects:@"-A", @"-E", path, nil];
         if (args) {
             [sudoArgs addObjectsFromArray:args];
@@ -724,11 +725,17 @@ enum {
     }
     
     NSString *errStr = nil;
+    lastChangeCancelled = NO;
     int exitStatus = [self runPrivilegedCommand:nmcliPath arguments:@[@"device", @"connect", ifaceName] output:NULL error:&errStr];
     BOOL success = (exitStatus == 0);
     
     if (!success) {
         NSDebugLLog(@"gwcomp", @"[Network] enableInterface: nmcli failed with: %@", errStr);
+        if (NetworkSudoWasCancelled(errStr)) {
+            /* Nothing failed: the pane goes back without an alert. */
+            lastChangeCancelled = YES;
+            return NO;
+        }
         
         // Check if authorization issue - try privileged helper
         if (errStr && ([errStr rangeOfString:@"not authorized" options:NSCaseInsensitiveSearch].location != NSNotFound ||
@@ -790,6 +797,11 @@ enum {
     }
 }
 
+- (BOOL)lastChangeWasCancelled
+{
+    return lastChangeCancelled;
+}
+
 - (BOOL)disableInterface:(NetworkInterface *)interface
 {
     if (!nmAvailable || !interface) {
@@ -807,12 +819,17 @@ enum {
     
     NSLog(@"NMBackend: disableInterface - running nmcli device disconnect %@", ifaceName);
     NSString *errStr = nil;
+    lastChangeCancelled = NO;
     int exitStatus = [self runPrivilegedCommand:nmcliPath arguments:@[@"device", @"disconnect", ifaceName] output:NULL error:&errStr];
     BOOL success = (exitStatus == 0);
     NSLog(@"NMBackend: disableInterface - exitStatus=%d success=%d errStr=%@", exitStatus, success, errStr);
     
     if (!success) {
         NSDebugLLog(@"gwcomp", @"[Network] disableInterface: nmcli failed with: %@", errStr);
+        if (NetworkSudoWasCancelled(errStr)) {
+            lastChangeCancelled = YES;
+            return NO;
+        }
         
         // Check if authorization issue - try privileged helper
         if (errStr && ([errStr rangeOfString:@"not authorized" options:NSCaseInsensitiveSearch].location != NSNotFound ||

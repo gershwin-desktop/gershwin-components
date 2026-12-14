@@ -34,6 +34,38 @@ NSString *NetworkExecutablePath(NSString *name, NSArray *directories)
     return nil;
 }
 
+NSDictionary *NetworkSudoEnvironment(void)
+{
+    NSMutableDictionary *env = [[[[NSProcessInfo processInfo] environment]
+                                  mutableCopy] autorelease];
+    NSString *all = [env objectForKey:@"LC_ALL"];
+
+    if (all) {
+        if ([all length] > 0) {
+            [env setObject:all forKey:@"LANG"];
+        }
+        [env removeObjectForKey:@"LC_ALL"];
+    }
+    [env setObject:@"C" forKey:@"LC_MESSAGES"];
+    /* Set with setenv() at run time by a backend, which NSProcessInfo,
+       read at startup, may not show. */
+    for (NSString *key in @[@"SUDO_ASKPASS", @"SSH_ASKPASS"]) {
+        const char *value = getenv([key UTF8String]);
+        if (value) {
+            [env setObject:[NSString stringWithUTF8String:value] forKey:key];
+        }
+    }
+    return env;
+}
+
+BOOL NetworkSudoWasCancelled(NSString *errorOutput)
+{
+    /* sudo -A says this when the askpass program gave no password. */
+    return errorOutput != nil
+           && [errorOutput rangeOfString:@"sudo: no password was provided"].location
+              != NSNotFound;
+}
+
 #pragma mark - IPConfiguration
 
 @implementation IPConfiguration

@@ -11,6 +11,33 @@
 
 #import "BSDBackend.h"
 #import <AppKit/AppKit.h>
+#include <sys/types.h>
+#include <unistd.h>
+#if defined(__FreeBSD__) || defined(__DragonFly__)
+#include <sys/sysctl.h>
+#endif
+
+/* NextBSD configures interfaces with its own IPConfiguration (ipconfigd),
+   which keeps every interface it sees administratively up: whether an
+   interface is "on" is its configuration method there, not the UP flag. */
+static BOOL BSDBackendUsesIPConfiguration(void)
+{
+#if defined(__FreeBSD__) || defined(__DragonFly__)
+    static int answer = -1;
+    if (answer < 0) {
+        char ostype[64] = {0};
+        size_t len = sizeof(ostype) - 1;
+        answer = (sysctlbyname("kern.ostype", ostype, &len, NULL, 0) == 0
+                  && strcmp(ostype, "NextBSD") == 0
+                  && access("/usr/sbin/ipconfig", X_OK) == 0) ? 1 : 0;
+    }
+    return answer == 1;
+#else
+    /* This file is built everywhere; only a FreeBSD-family kernel can be
+       NextBSD (and Linux libcs no longer ship <sys/sysctl.h>). */
+    return NO;
+#endif
+}
 
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -316,6 +343,7 @@ static BOOL isPhysicalEthernet(const char *name)
     NSTask *task = [[NSTask alloc] init];
     [task setLaunchPath:sudoPath];
     [task setArguments:sudoArgs];
+    [task setEnvironment:NetworkSudoEnvironment()];
 
     NSPipe *errPipe = [NSPipe pipe];
     NSPipe *outPipe = [NSPipe pipe];
@@ -328,7 +356,8 @@ static BOOL isPhysicalEthernet(const char *name)
         NSDictionary *taskInfo = @{
             @"task": task,
             @"errPipe": errPipe,
-            @"outPipe": outPipe
+            @"outPipe": outPipe,
+            @"arguments": arguments
         };
 
         [NSThread detachNewThreadSelector:@selector(waitForTaskCompletion:)
@@ -355,8 +384,16 @@ static BOOL isPhysicalEthernet(const char *name)
         NSTask *task = [taskInfo objectForKey:@"task"];
         NSPipe *errPipe = [taskInfo objectForKey:@"errPipe"];
         NSPipe *outPipe = [taskInfo objectForKey:@"outPipe"];
+        NSArray *arguments = [taskInfo objectForKey:@"arguments"];
+        /* An Enable or Disable: the pane waits for its end. */
+        NSString *changedInterface = nil;
 
         if (!task) { [pool release]; return; }
+        if ([arguments count] == 2
+            && ([[arguments objectAtIndex:0] isEqualToString:@"interface-enable"]
+                || [[arguments objectAtIndex:0] isEqualToString:@"interface-disable"])) {
+            changedInterface = [arguments objectAtIndex:1];
+        }
 
         [task waitUntilExit];
         int status = [task terminationStatus];
@@ -377,15 +414,30 @@ static BOOL isPhysicalEthernet(const char *name)
             NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper stdout: %@", outStr);
         }
 
-        if (status != 0) {
+        if (status != 0 && NetworkSudoWasCancelled(errStr)) {
+            NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper: password dialog cancelled");
+            [self performSelectorOnMainThread:@selector(reportCancelOfInterface:)
+                                   withObject:changedInterface
+                                waitUntilDone:NO];
+        } else if (status != 0) {
             NSString *msg = (errStr && [errStr length] > 0) ? errStr :
                 NSLocalizedString(@"Operation failed", @"Helper error");
             NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper failed: %@", msg);
-            [self performSelectorOnMainThread:@selector(reportErrorWithMessage:)
-                                   withObject:msg
+            NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObject:msg
+                                                                           forKey:@"message"];
+            if (changedInterface) {
+                [info setObject:changedInterface forKey:@"interface"];
+            }
+            [self performSelectorOnMainThread:@selector(reportFailure:)
+                                   withObject:info
                                 waitUntilDone:NO];
         } else {
             NSDebugLLog(@"gwcomp", @"[Network] BSDBackend helper succeeded");
+            if (changedInterface) {
+                [self performSelectorOnMainThread:@selector(reportChangeFinished:)
+                                       withObject:changedInterface
+                                    waitUntilDone:NO];
+            }
         }
     } @catch (NSException *e) {
         NSDebugLLog(@"gwcomp", @"[Network] BSDBackend waitForTaskCompletion exception: %@", e);
@@ -404,6 +456,56 @@ static BOOL isPhysicalEthernet(const char *name)
             [delegate networkBackend:self didEncounterError:err];
         }
     }
+}
+
+/* name: the interface of an Enable or Disable, or nil. */
+- (void)reportCancelOfInterface:(NSString *)name
+{
+    if (delegate && [delegate respondsToSelector:
+                     @selector(networkBackend:didEncounterError:)]) {
+        NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObject:@YES
+                                                                       forKey:NetworkBackendCancelledKey];
+        if (name) {
+            [info setObject:name forKey:NetworkBackendInterfaceKey];
+        }
+        NSError *err = [NSError errorWithDomain:@"BSDBackendError" code:3
+                                       userInfo:info];
+        [delegate networkBackend:self didEncounterError:err];
+    }
+}
+
+/* info: "message", and "interface" for an Enable or Disable. */
+- (void)reportFailure:(NSDictionary *)info
+{
+    NSString *message = [info objectForKey:@"message"];
+    NSString *name = [info objectForKey:@"interface"];
+
+    NSDebugLLog(@"gwcomp", @"[Network] BSDBackend error: %@", message);
+    if (delegate && [delegate respondsToSelector:
+                     @selector(networkBackend:didEncounterError:)]) {
+        NSMutableDictionary *userInfo = [NSMutableDictionary dictionaryWithObject:message
+                                                                           forKey:NSLocalizedDescriptionKey];
+        if (name) {
+            [userInfo setObject:name forKey:NetworkBackendInterfaceKey];
+        }
+        NSError *err = [NSError errorWithDomain:@"BSDBackendError" code:1
+                                       userInfo:userInfo];
+        [delegate networkBackend:self didEncounterError:err];
+    }
+}
+
+- (void)reportChangeFinished:(NSString *)name
+{
+    if (delegate && [delegate respondsToSelector:
+                     @selector(networkBackend:didFinishChangeOfInterface:)]) {
+        [delegate networkBackend:self didFinishChangeOfInterface:name];
+    }
+}
+
+/* The helper runs after enableInterface:/disableInterface: have returned. */
+- (BOOL)changesInterfacesInBackground
+{
+    return YES;
 }
 
 /* Through sudo -A, which may ask for the password: only for what needs
@@ -709,9 +811,24 @@ static BOOL isPhysicalEthernet(const char *name)
     }
 
     NetworkConnectionState state = [self parseInterfaceState:output];
+    BOOL enabled = (state != NetworkConnectionStateUnavailable);
+    if (enabled && ifType != NetworkInterfaceTypeLoopback
+        && BSDBackendUsesIPConfiguration()) {
+        /* Turned off through ipconfigd (no IPv4 or IPv6 method): the
+           summary then has no ConfigMethod at all. */
+        NSString *summary = nil;
+        if ([self runCommandWithStatus:@"/usr/sbin/ipconfig"
+                             arguments:@[@"getsummary", ifaceName]
+                                output:&summary] == 0
+            && summary
+            && [summary rangeOfString:@"ConfigMethod"].location == NSNotFound) {
+            enabled = NO;
+            state = NetworkConnectionStateDisconnected;
+        }
+    }
     [iface setState:state];
     [iface setIsActive:(state == NetworkConnectionStateConnected)];
-    [iface setIsEnabled:(state != NetworkConnectionStateUnavailable)];
+    [iface setIsEnabled:enabled];
 
     [iface setHardwareAddress:[self parseHardwareAddress:output]];
     [iface setIpv4Config:[self parseIPv4Config:output]];
