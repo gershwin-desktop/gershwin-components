@@ -14,3 +14,18 @@
 "Other computers cannot find this computer by its name. Install Avahi to announce shared services on the local network." = "Andere Computer finden diesen Computer nicht unter seinem Namen. Installieren Sie Avahi, um freigegebene Dienste im lokalen Netzwerk bekannt zu machen.";
 "Computer Name:" = "Computername:";
 "Takes effect when Remote Login is turned on." = "Wirkt, sobald Remote Login eingeschaltet ist.";
+
+/* Cloud Storage */
+"Cloud Storage" = "Cloud-Speicher";
+
+/* Cloud Storage */
+"Cloud Storage could not be turned on" = "Cloud-Speicher konnte nicht eingeschaltet werden";
+
+/* Cloud Storage */
+"rclone did not start. See ~/.cache/rclone/gershwin-rcd.log." = "rclone ist nicht gestartet. Siehe ~/.cache/rclone/gershwin-rcd.log.";
+
+/* Cloud Storage */
+"Install rclone to use Cloud Storage." = "Installieren Sie rclone, um Cloud-Speicher zu verwenden.";
+
+/* Cloud Storage */
+"Your cloud storages are in the Cloud menu of files in Workspace." = "Ihre Cloud-Speicher finden Sie im Cloud-Men\U00FC von Dateien in Workspace.";

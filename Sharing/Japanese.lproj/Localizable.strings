@@ -124,18 +124,6 @@
 /* ./SharingController.m:996 */
 "Failed to modify Remote Desktop service.\n\nRemote Desktop requires xrdp to be installed.\nPlease install xrdp using your system's package manager:\n\U2022 Debian/Ubuntu: sudo apt-get install xrdp\n\U2022 Fedora/RHEL: sudo dnf install xrdp\n\U2022 FreeBSD: sudo pkg install xrdp\n\U2022 Arch: sudo pacman -S xrdp" = "\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U30B5\U30FC\U30D3\U30B9\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\n\U30EA\U30E2\U30FC\U30C8\U30C7\U30B9\U30AF\U30C8\U30C3\U30D7\U306B\U306Fxrdp\U304C\U5FC5\U8981\U3067\U3059\U3002\n\U30B7\U30B9\U30C6\U30E0\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U30DE\U30CD\U30FC\U30B8\U30E3\U3067xrdp\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044:\n\U2022 Debian/Ubuntu: sudo apt-get install xrdp\n\U2022 Fedora/RHEL: sudo dnf install xrdp\n\U2022 FreeBSD: sudo pkg install xrdp\n\U2022 Arch: sudo pacman -S xrdp";
 
-/* ./SharingController.m:1010 */
-"Cloud Sync" = "\U30AF\U30E9\U30A6\U30C9\U540C\U671F";
-
-/* ./SharingController.m:1030, ./SharingController.m:1057 */
-"rclone not found" = "rclone\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
-
-/* ./SharingController.m:1031 */
-"rclone is not installed. Please install rclone to use Cloud Sync." = "rclone\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002\U30AF\U30E9\U30A6\U30C9\U540C\U671F\U3092\U4F7F\U3046\U306B\U306Frclone\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
-
-/* ./SharingController.m:1058 */
-"rclone is not in PATH." = "rclone\U304CPATH\U306B\U3042\U308A\U307E\U305B\U3093\U3002";
-
 /* ./SharingController.m:1134 */
 "Media Sharing Warning" = "\U30E1\U30C7\U30A3\U30A2\U5171\U6709\U306E\U8B66\U544A";
 
@@ -223,12 +211,6 @@
 /* ./SharingController.m:1658 */
 " (Gershwin session not set up)" = " \UFF08Gershwin\U30BB\U30C3\U30B7\U30E7\U30F3\U306F\U672A\U8A2D\U5B9A\UFF09";
 
-/* ./SharingController.m:1693 */
-"Install rclone to enable Cloud Sync." = "\U30AF\U30E9\U30A6\U30C9\U540C\U671F\U3092\U4F7F\U3046\U306B\U306F\U3001rclone\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
-
-/* ./SharingController.m:1704 */
-"Cloud Sync running at http://localhost:5572" = "\U30AF\U30E9\U30A6\U30C9\U540C\U671F\U306F http://localhost:5572 \U3067\U52D5\U4F5C\U4E2D";
-
 /* ./SharingController.m:1739 */
 "Computer Name:" = "\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U540D:";
 
@@ -271,12 +253,23 @@
 /* ./SharingController.m:1919 */
 "Cloud" = "\U30AF\U30E9\U30A6\U30C9";
 
-/* ./SharingController.m:1924 */
-"Cloud Sync (rclone)" = "\U30AF\U30E9\U30A6\U30C9\U540C\U671F\UFF08rclone\UFF09";
-
 /* ./GSXrdpSession.m:66 */
 "%@ is not an executable session script" = "%@\U306F\U5B9F\U884C\U53EF\U80FD\U306A\U30BB\U30C3\U30B7\U30E7\U30F3\U30B9\U30AF\U30EA\U30D7\U30C8\U3067\U306F\U3042\U308A\U307E\U305B\U3093";
 
 /* ./GSServiceDiscoveryManager.m:182 */
 "None" = "\U306A\U3057";
 
+/* Cloud Storage */
+"Cloud Storage" = "\U30AF\U30E9\U30A6\U30C9\U30B9\U30C8\U30EC\U30FC\U30B8";
+
+/* Cloud Storage */
+"Cloud Storage could not be turned on" = "\U30AF\U30E9\U30A6\U30C9\U30B9\U30C8\U30EC\U30FC\U30B8\U3092\U30AA\U30F3\U306B\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* Cloud Storage */
+"rclone did not start. See ~/.cache/rclone/gershwin-rcd.log." = "rclone\U304C\U8D77\U52D5\U3057\U307E\U305B\U3093\U3067\U3057\U305F\U3002~/.cache/rclone/gershwin-rcd.log \U3092\U53C2\U7167\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* Cloud Storage */
+"Install rclone to use Cloud Storage." = "\U30AF\U30E9\U30A6\U30C9\U30B9\U30C8\U30EC\U30FC\U30B8\U3092\U4F7F\U3046\U306B\U306F\U3001rclone\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+/* Cloud Storage */
+"Your cloud storages are in the Cloud menu of files in Workspace." = "\U30AF\U30E9\U30A6\U30C9\U30B9\U30C8\U30EC\U30FC\U30B8\U306F\U3001Workspace\U306E\U30D5\U30A1\U30A4\U30EB\U306E\U300CCloud\U300D\U30E1\U30CB\U30E5\U30FC\U306B\U3042\U308A\U307E\U3059\U3002";

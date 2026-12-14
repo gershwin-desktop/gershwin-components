@@ -19,6 +19,7 @@
 @end
 #import "GSServiceDiscoveryManager.h"
 #import "GSXrdpSession.h"
+#import "SharingCloud.h"
 #import <dispatch/dispatch.h>
 #import <sys/utsname.h>
 #import <arpa/inet.h>
@@ -445,38 +446,37 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     return YES;
 }
 
+- (SharingCloud *)cloud
+{
+    return [[[SharingCloud alloc] initWithSettingsPath:[SharingCloud defaultSettingsPath]
+                                                rclone:[self rclonePath]] autorelease];
+}
+
 - (BOOL)getCloudStatus
 {
-    // Check if rclone RC daemon is running by connecting to the port
-    NSURL *testUrl = [NSURL URLWithString: @"http://localhost:5572/config/providers"];
-    if (testUrl == nil) {
-        return NO;
-    }
+    SharingCloud *cloud = [self cloud];
 
-    NSMutableURLRequest *testRequest = [NSMutableURLRequest requestWithURL: testUrl];
-    [testRequest setHTTPMethod: @"POST"];
-    [testRequest setTimeoutInterval: 0.5];
-    NSURLResponse *resp = nil;
-    NSError *connectErr = nil;
-    [NSURLConnection sendSynchronousRequest: testRequest returningResponse: &resp error: &connectErr];
-    return (connectErr == nil);
+    return [cloud isOn] && [cloud isRunning];
+}
+
+- (NSString *)rclonePath
+{
+    NSArray *pathDirs = [[[[NSProcessInfo processInfo] environment] objectForKey:@"PATH"]
+        componentsSeparatedByString:@":"];
+    NSFileManager *fm = [NSFileManager defaultManager];
+
+    for (NSString *dir in pathDirs) {
+        NSString *fullPath = [dir stringByAppendingPathComponent:@"rclone"];
+        if ([fm isExecutableFileAtPath:fullPath]) {
+            return fullPath;
+        }
+    }
+    return nil;
 }
 
 - (BOOL)getCloudInstalled
 {
-    // Check if rclone is installed by looking for it in PATH
-    NSDictionary *env = [[NSProcessInfo processInfo] environment];
-    NSString *pathsStr = [env objectForKey: @"PATH"];
-    NSArray *pathDirs = [pathsStr componentsSeparatedByString: @":"];
-    NSFileManager *fm = [NSFileManager defaultManager];
-
-    for (NSString *dir in pathDirs) {
-        NSString *fullPath = [dir stringByAppendingPathComponent: @"rclone"];
-        if ([fm isExecutableFileAtPath: fullPath]) {
-            return YES;
-        }
-    }
-    return NO;
+    return [self rclonePath] != nil;
 }
 
 - (NSString *)getLocalIPAddress
@@ -1013,106 +1013,41 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 - (void)toggleCloud:(id)sender
 {
     BOOL shouldEnable = [cloudCheckbox state] == NSOnState;
-    if (shouldEnable && ![self installPackagesForService:@"Cloud" title:PPLocalizedString(@"Cloud Sync")]) {
+    SharingCloud *cloud;
+    NSString *problem = nil;
+
+    if (shouldEnable && ![self installPackagesForService:@"Cloud" title:PPLocalizedString(@"Cloud Storage")]) {
         [cloudCheckbox setState:NSOffState];
         return;
     }
 
-    NSDebugLog(@"SharingController: %@ Cloud Sync", shouldEnable ? @"Starting" : @"Stopping");
-
-    if (shouldEnable) {
-        [self startRcloneDaemon];
-    } else {
-        [self stopRcloneDaemon];
+    cloud = [self cloud];
+    if (!shouldEnable) {
+        [cloud turnOff];
+        [self refreshStatus:nil];
+        return;
     }
 
+    if ([cloud turnOn:&problem]) {
+        /* The daemon takes a moment to listen; the status shown after this
+         * must not read Off only because it was asked too early. */
+        NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5.0];
+        while (![cloud isRunning] && [deadline timeIntervalSinceNow] > 0) {
+            [NSThread sleepForTimeInterval:0.1];
+        }
+        if (![cloud isRunning]) {
+            problem = PPLocalizedString(@"rclone did not start. See ~/.cache/rclone/gershwin-rcd.log.");
+        }
+    }
+    if (problem != nil) {
+        /* Half turned on would leave a settings file that tells Workspace
+         * Cloud Storage is on while nothing answers. */
+        [cloud turnOff];
+        [cloudCheckbox setState:NSOffState];
+        NSRunAlertPanel(PPLocalizedString(@"Cloud Storage could not be turned on"), @"%@",
+                        @"OK", nil, nil, problem);
+    }
     [self refreshStatus:nil];
-    NSDebugLog(@"SharingController: Cloud Sync %@", shouldEnable ? @"started" : @"stopped");
-}
-
-- (void)startRcloneDaemon
-{
-    if (![self getCloudInstalled]) {
-        NSRunAlertPanel(PPLocalizedString(@"rclone not found"),
-                       PPLocalizedString(@"rclone is not installed. Please install rclone to use Cloud Sync."),
-                       @"OK", nil, nil);
-        [cloudCheckbox setState:NSOffState];
-        return;
-    }
-
-    if ([self getCloudStatus]) {
-        NSDebugLog(@"SharingController: rclone RC daemon already running");
-        return;
-    }
-
-    NSString *rclone = nil;
-    NSDictionary *env = [[NSProcessInfo processInfo] environment];
-    NSString *pathsStr = [env objectForKey: @"PATH"];
-    NSArray *pathDirs = [pathsStr componentsSeparatedByString: @":"];
-    NSFileManager *fm = [NSFileManager defaultManager];
-
-    for (NSString *dir in pathDirs) {
-        NSString *fullPath = [dir stringByAppendingPathComponent: @"rclone"];
-        if ([fm isExecutableFileAtPath: fullPath]) {
-            rclone = fullPath;
-            break;
-        }
-    }
-
-    if (rclone == nil) {
-        NSRunAlertPanel(PPLocalizedString(@"rclone not found"),
-                       PPLocalizedString(@"rclone is not in PATH."),
-                       @"OK", nil, nil);
-        [cloudCheckbox setState:NSOffState];
-        return;
-    }
-
-    // Redirect output to log file for debugging
-    NSString *logPath = @"/tmp/rclone-daemon.log";
-    NSString *errPath = @"/tmp/rclone-daemon.err";
-
-    FILE *out = fopen([logPath UTF8String], "a");
-    FILE *err = fopen([errPath UTF8String], "a");
-    if (out) fprintf(out, "Starting rclone daemon...\n");
-    if (err) fprintf(err, "Starting rclone daemon...\n");
-
-    pid_t pid = fork();
-    if (pid == 0) {
-        // Child process - become session leader and redirect output
-        if (setsid() == -1) {
-            if (err) fprintf(err, "setsid failed: %d\n", errno);
-        }
-        if (out) freopen([logPath UTF8String], "a", stdout);
-        if (err) freopen([errPath UTF8String], "a", stderr);
-
-        execl([rclone UTF8String], [rclone UTF8String], "rcd", "--rc-no-auth", "--rc-addr", "localhost:5572", (char *)NULL);
-
-        if (err) fprintf(err, "execl failed: %d\n", errno);
-        _exit(1);
-    }
-
-    // Parent
-    if (out) fclose(out);
-    if (err) fclose(err);
-
-    if (pid > 0) {
-        [NSThread sleepForTimeInterval: 1.0];
-        NSDebugLog(@"SharingController: Started rclone RC daemon with pid %d", pid);
-    } else {
-        NSDebugLog(@"SharingController: fork failed");
-    }
-}
-
-- (void)stopRcloneDaemon
-{
-    NSTask *pkill = [[NSTask alloc] init];
-    [pkill setLaunchPath: @"/bin/pkill"];
-    [pkill setArguments: [NSArray arrayWithObjects: @"-f", @"rclone rcd", nil]];
-    [pkill launch];
-    [pkill waitUntilExit];
-    [pkill release];
-
-    NSDebugLog(@"SharingController: Stopped rclone RC daemon");
 }
 
 - (void)toggleMedia:(id)sender
@@ -1703,7 +1638,7 @@ static NSString *SharingHostWithoutLocalDomain(NSString *hostname)
         }
     }
 
-    // --- Cloud Sync ---
+    // --- Cloud Storage ---
     if (!isCloudInstalled) {
         [cloudCheckbox setEnabled:[self canInstallPackagesForService:@"Cloud"]];
         [cloudCheckbox setState:NSOffState];
@@ -1711,7 +1646,7 @@ static NSString *SharingHostWithoutLocalDomain(NSString *hostname)
         [cloudStatusLabel setTextColor:naColor];
         [cloudInfoLabel setStringValue:[self canInstallPackagesForService:@"Cloud"]
             ? PPLocalizedString(@"It is installed when you turn this on.")
-            : PPLocalizedString(@"Install rclone to enable Cloud Sync.")];
+            : PPLocalizedString(@"Install rclone to use Cloud Storage.")];
         [cloudInfoLabel setHidden:NO];
     } else {
         [cloudCheckbox setEnabled:YES];
@@ -1722,8 +1657,7 @@ static NSString *SharingHostWithoutLocalDomain(NSString *hostname)
             [cloudStatusLabel setStringValue:PPLocalizedString(@"On")];
             [cloudStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            NSString *info = [NSString stringWithFormat:PPLocalizedString(@"Cloud Sync running at http://localhost:5572")];
-            [cloudInfoLabel setStringValue:info];
+            [cloudInfoLabel setStringValue:PPLocalizedString(@"Your cloud storages are in the Cloud menu of files in Workspace.")];
             [cloudInfoLabel setHidden:NO];
         } else {
             [cloudStatusLabel setStringValue:PPLocalizedString(@"Off")];
@@ -1937,14 +1871,14 @@ static NSString *SharingHostWithoutLocalDomain(NSString *hostname)
     [serviceTabView addTabViewItem:webTab];
     [webTab release];
 
-    // Tab 4: Cloud (Cloud Sync via rclone)
+    // Tab 4: Cloud (Cloud Storage via rclone)
     NSTabViewItem *cloudTab = [[NSTabViewItem alloc] initWithIdentifier:@"cloud"];
     [cloudTab setLabel:PPLocalizedString(@"Cloud")];
     {
         NSView *tv = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, tabContentH)];
         CGFloat ty = tabContentH - kTabContentTop;
         addService(tv, ty, &cloudCheckbox, &cloudStatusLabel, &cloudInfoLabel,
-                   PPLocalizedString(@"Cloud Sync (rclone)"), PPLocalizedString(@"Off"), @selector(toggleCloud:), YES);
+                   PPLocalizedString(@"Cloud Storage"), PPLocalizedString(@"Off"), @selector(toggleCloud:), YES);
         [cloudTab setView:tv];
         [tv release];
     }

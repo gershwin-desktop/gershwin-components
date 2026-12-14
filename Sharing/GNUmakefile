@@ -16,7 +16,8 @@ Sharing_OBJC_FILES = \
 	SharingPane.m \
 	SharingController.m \
 	GSServiceDiscoveryManager.m \
-	GSXrdpSession.m
+	GSXrdpSession.m \
+	SharingCloud.m
 
 Sharing_C_FILES = nextbsd.c publishd-core.c
 

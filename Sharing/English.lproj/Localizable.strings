@@ -124,18 +124,6 @@
 /* ./SharingController.m:996 */
 "Failed to modify Remote Desktop service.\n\nRemote Desktop requires xrdp to be installed.\nPlease install xrdp using your system's package manager:\n• Debian/Ubuntu: sudo apt-get install xrdp\n• Fedora/RHEL: sudo dnf install xrdp\n• FreeBSD: sudo pkg install xrdp\n• Arch: sudo pacman -S xrdp" = "Failed to modify Remote Desktop service.\n\nRemote Desktop requires xrdp to be installed.\nPlease install xrdp using your system's package manager:\n• Debian/Ubuntu: sudo apt-get install xrdp\n• Fedora/RHEL: sudo dnf install xrdp\n• FreeBSD: sudo pkg install xrdp\n• Arch: sudo pacman -S xrdp";
 
-/* ./SharingController.m:1010 */
-"Cloud Sync" = "Cloud Sync";
-
-/* ./SharingController.m:1030, ./SharingController.m:1057 */
-"rclone not found" = "rclone not found";
-
-/* ./SharingController.m:1031 */
-"rclone is not installed. Please install rclone to use Cloud Sync." = "rclone is not installed. Please install rclone to use Cloud Sync.";
-
-/* ./SharingController.m:1058 */
-"rclone is not in PATH." = "rclone is not in PATH.";
-
 /* ./SharingController.m:1134 */
 "Media Sharing Warning" = "Media Sharing Warning";
 
@@ -223,12 +211,6 @@
 /* ./SharingController.m:1658 */
 " (Gershwin session not set up)" = " (Gershwin session not set up)";
 
-/* ./SharingController.m:1693 */
-"Install rclone to enable Cloud Sync." = "Install rclone to enable Cloud Sync.";
-
-/* ./SharingController.m:1704 */
-"Cloud Sync running at http://localhost:5572" = "Cloud Sync running at http://localhost:5572";
-
 /* ./SharingController.m:1739 */
 "Computer Name:" = "Computer Name:";
 
@@ -271,12 +253,23 @@
 /* ./SharingController.m:1919 */
 "Cloud" = "Cloud";
 
-/* ./SharingController.m:1924 */
-"Cloud Sync (rclone)" = "Cloud Sync (rclone)";
-
 /* ./GSXrdpSession.m:66 */
 "%@ is not an executable session script" = "%@ is not an executable session script";
 
 /* ./GSServiceDiscoveryManager.m:182 */
 "None" = "None";
 
+/* Cloud Storage */
+"Cloud Storage" = "Cloud Storage";
+
+/* Cloud Storage */
+"Cloud Storage could not be turned on" = "Cloud Storage could not be turned on";
+
+/* Cloud Storage */
+"rclone did not start. See ~/.cache/rclone/gershwin-rcd.log." = "rclone did not start. See ~/.cache/rclone/gershwin-rcd.log.";
+
+/* Cloud Storage */
+"Install rclone to use Cloud Storage." = "Install rclone to use Cloud Storage.";
+
+/* Cloud Storage */
+"Your cloud storages are in the Cloud menu of files in Workspace." = "Your cloud storages are in the Cloud menu of files in Workspace.";
