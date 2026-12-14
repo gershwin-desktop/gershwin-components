@@ -58,6 +58,16 @@
 /* Minimum interval between system menu (⌘) app-list rebuilds. */
 #define SYSTEM_MENU_CACHE_TTL   30.0
 
+/* What an icon waiting in pendingIconItems is read from. */
+typedef NS_ENUM(NSInteger, PendingIconKind) {
+    /* An item of the Applications submenu: the workspace's icon. */
+    PendingIconApplication,
+    /* An item of the Menu Items folder: the workspace's icon. */
+    PendingIconFile,
+    /* A pref pane: its own image file. */
+    PendingIconImageFile
+};
+
 /* Delay after the dropdown menu is dismissed before the modal power-action
    confirmation appears, so the dialog is not shown on top of the menu that
    is still closing. */
@@ -163,8 +173,7 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
 @property (nonatomic, assign) BOOL menuTracking;
 
 /* Menu items whose icons are still to be read: each entry holds the item,
-   the path and whether the path is an application (read through the
-   workspace and kept in appIconCache) or a pref pane's image file. */
+   the path and its kind (PendingIconKind). */
 @property (nonatomic, strong) NSMutableArray *pendingIconItems;
 
 /* PID of the window whose menu is currently displayed */
@@ -1848,7 +1857,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
             [self.pendingIconItems indexesOfObjectsPassingTest:
                 ^BOOL(NSDictionary *pending, NSUInteger idx, BOOL *stop) {
                     (void)idx; (void)stop;
-                    return [pending[@"application"] boolValue];
+                    return [pending[@"kind"] integerValue] == PendingIconApplication;
                 }]];
         [self addMenuItemsFromTree:appTree toMenu:appsSubmenu];
         self.cachedAppsSubmenu = appsSubmenu;
@@ -2244,7 +2253,7 @@ static NSImage *MenuSizedIcon(NSImage *icon)
             if (icon) {
                 [item setImage:icon];
             } else if (bundlePath != nil) {
-                [self addPendingIconForItem:item path:bundlePath application:YES];
+                [self addPendingIconForItem:item path:bundlePath kind:PendingIconApplication];
             }
             [menu addItem:item];
         }
@@ -2253,13 +2262,13 @@ static NSImage *MenuSizedIcon(NSImage *icon)
 
 - (void)addPendingIconForItem:(NSMenuItem *)item
                          path:(NSString *)path
-                  application:(BOOL)application
+                         kind:(PendingIconKind)kind
 {
     if (self.pendingIconItems == nil) {
         self.pendingIconItems = [NSMutableArray array];
     }
     [self.pendingIconItems addObject:@{@"item": item, @"path": path,
-                                       @"application": @(application)}];
+                                       @"kind": @(kind)}];
 }
 
 - (void)scheduleLoadingPendingAppIcons
@@ -2277,8 +2286,8 @@ static NSImage *MenuSizedIcon(NSImage *icon)
                afterDelay:0.02];
 }
 
-/* Reads the icons of the Applications and System Preferences submenus in
-   batches of a few milliseconds.  A menu being tracked is never changed (see menuTracking);
+/* Reads the icons of the Applications and System Preferences submenus and
+   of the Menu Items folder in batches of a few milliseconds.  A menu being tracked is never changed (see menuTracking);
    loading goes on once it has closed. */
 - (void)loadPendingAppIcons
 {
@@ -2296,7 +2305,8 @@ static NSImage *MenuSizedIcon(NSImage *icon)
         NSMenuItem *item = pending[@"item"];
         NSString *bundlePath = pending[@"path"];
         NSImage *icon = nil;
-        if (![pending[@"application"] boolValue]) {
+        BOOL imageFile = [pending[@"kind"] integerValue] == PendingIconImageFile;
+        if (imageFile) {
             /* Some panes ship 500x500 icons; like application icons they
                are kept only at the size a menu draws them. */
             @autoreleasepool {
@@ -2305,7 +2315,7 @@ static NSImage *MenuSizedIcon(NSImage *icon)
         } else {
             icon = [self.appIconCache objectForKey:bundlePath];
         }
-        if (icon == nil && [pending[@"application"] boolValue]) {
+        if (icon == nil && !imageFile) {
             /* The full-size icon comes back autoreleased: without a pool
                of its own, every decoded icon stays alive until the batch
                ends, and the heap keeps that high-water mark afterwards. */
@@ -2399,7 +2409,7 @@ static NSDate *FolderDate(NSString *path)
         index = [menu numberOfItems];
     }
     for (NSDictionary *entry in entries) {
-        NSMenuItem *item = [self menuItemsFolderItemForEntry:entry];
+        NSMenuItem *item = [self menuItemsFolderItemForEntry:entry iconLater:YES];
         [item setTag:MenuItemsFolderItemTag];
         /* Inserted first and given its submenu after, as for the
            Applications items: auto-enabling judges an item correctly only
@@ -2418,8 +2428,13 @@ static NSDate *FolderDate(NSString *path)
 
 /* An item for an entry of the folder; a folder's item gets a submenu that
    is filled when it opens (menuNeedsUpdate:), so a folder is read only
-   when the user looks into it, and read again if it changed since. */
+   when the user looks into it, and read again if it changed since.  With
+   iconLater, an icon not read yet follows a moment later, like those of the
+   Applications submenu: the first one sets up the workspace's icons, which
+   held up the menu bar's start.  The items of a folder being opened get
+   theirs at once, since an open menu is never changed. */
 - (NSMenuItem *)menuItemsFolderItemForEntry:(NSDictionary *)entry
+                                  iconLater:(BOOL)iconLater
 {
     NSString *path = entry[MenuItemsPathKey];
     NSMenuItem *item = [[NSMenuItem alloc]
@@ -2429,7 +2444,10 @@ static NSDate *FolderDate(NSString *path)
     [item setTarget:self];
     [item setRepresentedObject:path];
     NSImage *icon = [self.appIconCache objectForKey:path];
-    if (icon == nil) {
+    if (icon == nil && iconLater) {
+        [self addPendingIconForItem:item path:path kind:PendingIconFile];
+        [self scheduleLoadingPendingAppIcons];
+    } else if (icon == nil) {
         @autoreleasepool {
             icon = MenuSizedIcon([[NSWorkspace sharedWorkspace]
                                   iconForFile:path]);
@@ -2467,7 +2485,7 @@ static NSDate *FolderDate(NSString *path)
         [menu removeItemAtIndex:0];
     }
     for (NSDictionary *entry in entries) {
-        NSMenuItem *item = [self menuItemsFolderItemForEntry:entry];
+        NSMenuItem *item = [self menuItemsFolderItemForEntry:entry iconLater:NO];
         NSMenu *submenu = [item submenu];
         [item setSubmenu:nil];
         [menu addItem:item];
@@ -2753,7 +2771,7 @@ static NSDate *FolderDate(NSString *path)
            here held up the menu bar's slide-in at launch. */
         NSString *iconPath = pane[@"icon"];
         if (iconPath && [iconPath length] > 0) {
-            [self addPendingIconForItem:item path:iconPath application:NO];
+            [self addPendingIconForItem:item path:iconPath kind:PendingIconImageFile];
         }
     }
     [self scheduleLoadingPendingAppIcons];
