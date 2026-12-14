@@ -67,10 +67,7 @@ static NSString *SystemActionsExecutable(NSArray *paths)
 /* Shut down / power off.  systemd Linux uses systemctl poweroff (polkit grants
  * a logged-in user the right), traditional Linux uses poweroff which the
  * Gershwin login script makes setuid root so regular users may run it, and the
- * BSDs use shutdown -p now (requires root or the operator/_shutdown group).
- * NextBSD's shutdown(8) is not setuid unless SystemPrepare.sh has run; its
- * reboot(8), a patched FreeBSD one that LoginWindow.sh makes setuid root,
- * hands the request to launchd, so reboot -p powers off. */
+ * BSDs use shutdown -p now (requires root or the operator/_shutdown group). */
 + (NSArray *)shutdownCommand
 {
     NSString *system = [self unameSystemName];
@@ -83,9 +80,6 @@ static NSString *SystemActionsExecutable(NSArray *paths)
         NSString *poweroff = SystemActionsExecutable(@[@"/sbin/poweroff",
                                                        @"/usr/sbin/poweroff"]);
         if (poweroff) return @[poweroff];
-    } else if ([system isEqualToString:@"NextBSD"]) {
-        NSString *reboot = SystemActionsExecutable(@[@"/sbin/reboot"]);
-        if (reboot) return @[reboot, @"-p"];
     } else if (SystemActionsIsBSD(system)) {
         NSString *shutdown = SystemActionsExecutable(@[@"/sbin/shutdown",
                                                        @"/usr/sbin/shutdown"]);
@@ -106,9 +100,6 @@ static NSString *SystemActionsExecutable(NSArray *paths)
         }
         NSString *reboot = SystemActionsExecutable(@[@"/sbin/reboot",
                                                      @"/usr/sbin/reboot"]);
-        if (reboot) return @[reboot];
-    } else if ([system isEqualToString:@"NextBSD"]) {
-        NSString *reboot = SystemActionsExecutable(@[@"/sbin/reboot"]);
         if (reboot) return @[reboot];
     } else if (SystemActionsIsBSD(system)) {
         NSString *shutdown = SystemActionsExecutable(@[@"/sbin/shutdown",
