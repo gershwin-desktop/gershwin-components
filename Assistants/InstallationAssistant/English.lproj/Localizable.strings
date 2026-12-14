@@ -1,85 +1,73 @@
-/* English localization for InstallationAssistant */
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * English texts of the installation assistant.
+ */
 
-/* Application title */
+/* InstallationAssistant.m */
+"Cancel Installation?" = "Cancel Installation?";
+"Are you sure you want to cancel?" = "Are you sure you want to cancel?";
+"Cancel" = "Cancel";
+"Continue" = "Continue";
+"Installation Failed" = "Installation Failed";
+"The installation did not finish. Choose Installer Log from the Window menu to see what went wrong." = "The installation did not finish. Choose Installer Log from the Window menu to see what went wrong.";
+"Installer Log" = "Installer Log";
+"The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk." = "The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk.";
+"Finished" = "Finished";
+"Installation complete" = "Installation complete";
+"Restart" = "Restart";
 "Install Operating System" = "Install Operating System";
 
-/* Window menu */
-"Installer Log" = "Installer Log";
-
-/* Welcome Step */
-"Welcome" = "Welcome";
-"Welcome to the system installer" = "Welcome to the system installer";
-"Welcome to the Installer" = "Welcome to the Installer";
-"This assistant will guide you through installing the operating system." = "This assistant will guide you through installing the operating system.";
-
-/* License Step */
-"License" = "License";
+/* InstallationSteps.m */
+"License Agreement" = "License Agreement";
 "Please read and accept the software license" = "Please read and accept the software license";
-"I agree to the terms of this license" = "I agree to the terms of this license";
-
-/* Installation Type Step */
+"I agree to the terms and conditions of this license" = "I agree to the terms and conditions of this license";
+"Installation Location" = "Installation Location";
+"Choose where to install the software" = "Choose where to install the software";
+"Install to:" = "Install to:";
+"Choose..." = "Choose...";
+"Space required: 2.5 GB" = "Space required: 2.5 GB";
+"Space available: 15.2 GB" = "Space available: 15.2 GB";
+"Installation Options" = "Installation Options";
+"Select components to install" = "Select components to install";
+"Choose optional components to install:" = "Choose optional components to install:";
+"Development Tools (GCC, Make, etc.)" = "Development Tools (GCC, Make, etc.)";
+"Linux Compatibility Layer" = "Linux Compatibility Layer";
+"Documentation and Examples" = "Documentation and Examples";
+"Welcome" = "Welcome";
+"This assistant will guide you through installing the operating system." = "This assistant will guide you through installing the operating system.";
+"Click Continue to begin." = "Click Continue to begin.";
 "Installation Type" = "Installation Type";
 "Choose how to install the system" = "Choose how to install the system";
 "Choose the installation method:" = "Choose the installation method:";
 "Clone running system to disk" = "Clone running system to disk";
 "Image based installation (from external media)" = "Image based installation (from external media)";
-"Image source detected: %@" = "Image source detected: %@";
 "No installation media detected" = "No installation media detected";
-
-/* Disk Selection Step */
+"Image source detected: %@" = "Image source detected: %@";
 "Select Destination Disk" = "Select Destination Disk";
+"Select the disk where you want to install the operating system." = "Select the disk where you want to install the operating system.";
 "Scanning for disks..." = "Scanning for disks...";
 "Disk" = "Disk";
-"Error enumerating disks - see Details" = "Error enumerating disks - see Details";
-"No disks found - see Details" = "No disks found - see Details";
 "Failed to start disk enumeration script" = "Failed to start disk enumeration script";
+"1 disk found" = "1 disk found";
+"%lu disks found" = "%lu disks found";
+"Error enumerating disks" = "Error enumerating disks";
+"No disks found" = "No disks found";
 "Disk Enumeration Diagnostics" = "Disk Enumeration Diagnostics";
-"Refresh" = "Refresh";
-"Unknown Disk" = "Unknown Disk";
-
-/* Confirm Step */
+"No diagnostics available" = "No diagnostics available";
 "Confirmation" = "Confirmation";
 "Finalize and start installation" = "Finalize and start installation";
 "Warning: This will erase all data on the selected disk." = "Warning: This will erase all data on the selected disk.";
 "I understand that all data will be erased" = "I understand that all data will be erased";
-
-/* Progress Step */
 "Installing" = "Installing";
 "Installing the system to the selected disk" = "Installing the system to the selected disk";
 "Preparing installation..." = "Preparing installation...";
 "Installation failed. See log for details." = "Installation failed. See log for details.";
-"Error" = "Error";
 "Failed to launch installer script" = "Failed to launch installer script";
-
-/* ETA strings */
+"Estimating time remaining..." = "Estimating time remaining...";
 "About %d hours and %d minutes remaining" = "About %d hours and %d minutes remaining";
-"About %d hours remaining" = "About %d hours remaining";
 "About %d minutes remaining" = "About %d minutes remaining";
 "About a minute remaining" = "About a minute remaining";
 "Less than a minute remaining" = "Less than a minute remaining";
-
-/* Completion Step */
-"Finished" = "Finished";
-"Installation complete" = "Installation complete";
-"The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk." = "The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk.";
-"Restart" = "Restart";
-
-/* Cancel dialog */
-"Cancel Installation?" = "Cancel Installation?";
-"Are you sure you want to cancel?" = "Are you sure you want to cancel?";
-"Cancel" = "Cancel";
-"Continue" = "Continue";
-
-/* ETA estimation */
-"Estimating time remaining..." = "Estimating time remaining...";
-
-/* Updated disk messages */
-"Error enumerating disks" = "Error enumerating disks";
-"No disks found" = "No disks found";
-
-/* Welcome and disk selection */
-"Click Continue to begin." = "Click Continue to begin.";
-"Select the disk where you want to install the operating system." = "Select the disk where you want to install the operating system.";
-"1 disk found" = "1 disk found";
-"%lu disks found" = "%lu disks found";
-"The installation did not finish. Choose Installer Log from the Window menu to see what went wrong." = "The installation did not finish. Choose Installer Log from the Window menu to see what went wrong.";

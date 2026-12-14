@@ -13,11 +13,13 @@ InstallationAssistant_OBJC_FILES = InstallationAssistant.m InstallationSteps.m
 
 # Resource files
 InstallationAssistant_RESOURCE_FILES = \
-	Resources/en.lproj/Localizable.strings \
-	Resources/de.lproj/Localizable.strings \
 	Resources/installer-FreeBSD.sh \
 	Resources/installer-Linux.sh \
 	Resources/InstallationAssistant.png
+
+# Each language keeps its own table in English.lproj and German.lproj.
+InstallationAssistant_LANGUAGES = English German
+InstallationAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries - use GNUstep naming
 InstallationAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
@@ -39,16 +41,6 @@ after-all::
 	@if [ "$$(uname -s)" = "OpenBSD" ]; then rm -rf $(APP_NAME).app/Frameworks/GSAssistantFramework.framework; fi
 	@cp -R ../AssistantFramework/GSAssistantFramework.framework $(APP_NAME).app/Frameworks/
 	@echo "Framework embedded in $(APP_NAME).app/Frameworks/"
-	@echo "Fixing localized resource structure..."
-	@mkdir -p $(APP_NAME).app/Resources/en.lproj
-	@mkdir -p $(APP_NAME).app/Resources/de.lproj
-	@# Remove any flattened Localizable.strings; GNUstep may have overwritten it
-	@# with the last-listed language (de), so we cannot rely on its contents.
-	@rm -f $(APP_NAME).app/Resources/Localizable.strings
-	@# Explicitly copy each localization from source to guarantee correct content.
-	@cp Resources/en.lproj/Localizable.strings $(APP_NAME).app/Resources/en.lproj/
-	@cp Resources/de.lproj/Localizable.strings $(APP_NAME).app/Resources/de.lproj/
-	@echo "Localized resource structure fixed"
 	@echo "Making installer scripts executable..."
 	@chmod +x $(APP_NAME).app/Resources/installer-FreeBSD.sh 2>/dev/null || true
 	@chmod +x $(APP_NAME).app/Resources/installer-Linux.sh 2>/dev/null || true
