@@ -60,6 +60,8 @@ static NSString *const GSMenuExtrasChangedNotification =
     NSMutableDictionary<NSString *, GSMenuExtraInstance *> *_instances;
     dispatch_source_t _fsMonitorSource;
     NSMutableSet<NSString *> *_knownBundlePaths;
+    /* The modification times of the search paths at the last rescan. */
+    NSArray *_searchPathDates;
     NSMenu *_extrasMenu;
     GSExtrasMenuView *_extrasMenuView;
     NSMutableDictionary *_extrasMenuItems;
@@ -1329,6 +1331,19 @@ static NSString *const GSMenuExtrasChangedNotification =
 
 - (void)rescanBundles
 {
+    /* Installing or removing a bundle changes its folder's modification
+       time, so the folders are only listed again when one of those moved;
+       the poll is then one stat per search path. */
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSMutableArray *dates = [NSMutableArray array];
+    for (NSString *searchPath in [[self class] searchPaths]) {
+        NSDate *date = [[fm attributesOfItemAtPath:searchPath error:NULL] fileModificationDate];
+        [dates addObject:date ?: (id)[NSNull null]];
+    }
+    if ([dates isEqualToArray:_searchPathDates]) {
+        return;
+    }
+    _searchPathDates = dates;
     [self rescanBundlesNow];
 }
 
