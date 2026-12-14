@@ -89,6 +89,17 @@ int main(void)
   PASS_EQUAL([UITreeWidgetAtPoint(window, NSMakePoint(10, 200)) objectForKey: @"object_id"], @"cv1",
              "empty space gives the content view, not the hidden button over it");
   PASS(UITreeWidgetAtPoint(window, NSMakePoint(450, 100)) == nil, "a point outside every frame gives nothing");
+  PASS_EQUAL([UITreeWidgetAtPoint(tree, NSMakePoint(30, 30)) objectForKey: @"object_id"], @"b1",
+             "from the whole tree, whose root has no frame, as get_widget_at asks");
+  PASS_EQUAL([UITreeWidgetAtPoint(tree, NSMakePoint(550, 50)) objectForKey: @"object_id"], @"w2",
+             "the second window is found from the root too");
+  PASS(UITreeWidgetAtPoint(tree, NSMakePoint(450, 100)) == nil,
+       "a point between the windows gives nothing, not the application");
+  NSDictionary *stacked = @{@"object_id": @"v", @"screen_frame": @"{{0, 0}, {100, 100}}",
+                            @"subviews": @[@{@"object_id": @"under", @"screen_frame": @"{{0, 0}, {50, 50}}"},
+                                           @{@"object_id": @"over", @"screen_frame": @"{{10, 10}, {50, 50}}"}]};
+  PASS_EQUAL([UITreeWidgetAtPoint(stacked, NSMakePoint(20, 20)) objectForKey: @"object_id"], @"over",
+             "of two overlapping siblings the one drawn last, on top");
   END_SET("the widget under a point")
 
   START_SET("changes between two trees")

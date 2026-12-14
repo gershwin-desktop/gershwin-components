@@ -28,5 +28,8 @@ NSDictionary *UITreeFindObject(id tree, NSString *cls, NSString *title, NSNumber
  * visibleOnly, hidden nodes and everything inside them are skipped. */
 NSArray *UITreeFindWidgets(id tree, NSString *cls, NSString *text, NSNumber *tag, BOOL visibleOnly);
 
-/* The innermost visible node whose screen_frame contains the point. */
+/* The innermost visible node whose screen_frame contains the point, from
+ * the whole tree of an application or from any node in it; of overlapping
+ * siblings the last, which is drawn on top.  The point is in the
+ * coordinates of screen_frame, with the origin at the bottom left. */
 NSDictionary *UITreeWidgetAtPoint(id tree, NSPoint point);

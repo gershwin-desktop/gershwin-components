@@ -174,30 +174,38 @@ NSArray *UITreeFindWidgets(id tree, NSString *cls, NSString *text, NSNumber *tag
     return results;
 }
 
+static NSDictionary *WidgetAtPointIn(NSArray *nodes, NSPoint p)
+{
+    // Later siblings are drawn over earlier ones, so they are asked first.
+    for (id node in [nodes reverseObjectEnumerator]) {
+        NSDictionary *found = UITreeWidgetAtPoint(node, p);
+        if (found) {
+            return found;
+        }
+    }
+    return nil;
+}
+
 NSDictionary *UITreeWidgetAtPoint(id node, NSPoint p)
 {
     if (![node isKindOfClass:[NSDictionary class]]) return nil;
     if ([node[@"hidden"] boolValue]) return nil;
 
     NSString *frameStr = node[@"screen_frame"];
-    if (frameStr) {
-        NSRect r = NSRectFromString(frameStr);
-        if (NSPointInRect(p, r)) {
-            // Check sub-elements first for innermost match
-            for (id sub in node[@"subviews"]) {
-                id found = UITreeWidgetAtPoint(sub, p);
-                if (found) return found;
-            }
-            if (node[@"contentView"]) {
-                id found = UITreeWidgetAtPoint(node[@"contentView"], p);
-                if (found) return found;
-            }
-            for (id win in node[@"windows"]) {
-                id found = UITreeWidgetAtPoint(win, p);
-                if (found) return found;
-            }
-            return node;
-        }
+    if (frameStr && !NSPointInRect(p, NSRectFromString(frameStr))) {
+        return nil;
     }
-    return nil;
+    // The innermost node wins; the application at the root has no frame of
+    // its own, so a node without one only passes the point on.
+    NSDictionary *found = WidgetAtPointIn(node[@"subviews"], p);
+    if (!found && node[@"contentView"]) {
+        found = UITreeWidgetAtPoint(node[@"contentView"], p);
+    }
+    if (!found) {
+        found = WidgetAtPointIn(node[@"windows"], p);
+    }
+    if (found) {
+        return found;
+    }
+    return frameStr ? node : nil;
 }
