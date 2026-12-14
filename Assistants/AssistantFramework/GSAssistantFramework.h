@@ -83,6 +83,10 @@ extern const CGFloat GSAssistantInstallerButtonAreaHeight;
 - (BOOL)canGoBack;
 - (BOOL)showsProgress;
 - (CGFloat)progressValue; // 0.0 to 1.0
+/* YES for a page that is a picture rather than a form, such as a greeting
+ * or a closing page: in the installer layout its view takes the whole
+ * window above the buttons, without the step list, title and card. */
+- (BOOL)stepFillsWindow;
 
 @end
 
@@ -101,6 +105,9 @@ extern const CGFloat GSAssistantInstallerButtonAreaHeight;
 - (void)assistantWindow:(GSAssistantWindow *)window didShowStep:(id<GSAssistantStepProtocol>)step;
 - (void)assistantWindow:(GSAssistantWindow *)window didFinishWithResult:(BOOL)success;
 - (BOOL)assistantWindow:(GSAssistantWindow *)window shouldCancelWithConfirmation:(BOOL)showConfirmation;
+/* Asked when the user closes the window with its close button; NO keeps
+ * it open, for example after asking whether to quit unfinished work. */
+- (BOOL)assistantWindowShouldClose:(GSAssistantWindow *)window;
 
 @end
 
@@ -141,6 +148,13 @@ extern const CGFloat GSAssistantInstallerButtonAreaHeight;
 // window is created; an app that wants to add items calls it first and then
 // extends the menus.
 + (void)setupMainMenu;
+
+/* The size a step view gets in the installer layout: inside the card when
+ * the step has no description, and the whole window above the buttons for
+ * a step that fills the window.  Steps that measure wrapped text lay it
+ * out for these widths. */
++ (NSSize)installerStepContentSize;
++ (NSSize)installerFullWindowContentSize;
 
 // Step Management
 - (void)addStep:(id<GSAssistantStepProtocol>)step;

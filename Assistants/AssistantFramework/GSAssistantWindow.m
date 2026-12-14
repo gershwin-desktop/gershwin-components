@@ -112,6 +112,8 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 @property (nonatomic, strong) NSImageView *contentWatermarkImageView;
 @property (nonatomic, strong) NSTextField *installerStepTitleField;
 @property (nonatomic, strong) NSTextField *installerStepDescriptionField;
+/* The view of a step that fills the window, while it is shown. */
+@property (nonatomic, strong) NSView *fullWindowStepView;
 
 /* While an error page is shown it stands in for the current step, which
  * stays the current index so the sidebar marks the step that failed. */
@@ -1108,7 +1110,45 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     }
 }
 
++ (NSSize)installerStepContentSize {
+    CGFloat contentWidth = GSAssistantInstallerWindowWidth - GSAssistantInstallerSidebarWidth;
+    CGFloat contentHeight = GSAssistantInstallerWindowHeight - GSAssistantInstallerButtonAreaHeight;
+    CGFloat cardWidth = contentWidth - 2 * METRICS_CONTENT_SIDE_MARGIN;
+    CGFloat cardHeight = contentHeight - (METRICS_CONTENT_BOTTOM_MARGIN + GSAssistantInstallerCardTopInset);
+    /* setupInstallerStepContent insets the card by 12 on every side. */
+    return NSMakeSize(cardWidth - 24.0, cardHeight - 24.0);
+}
+
++ (NSSize)installerFullWindowContentSize {
+    return NSMakeSize(GSAssistantInstallerWindowWidth,
+                      GSAssistantInstallerWindowHeight - GSAssistantInstallerButtonAreaHeight);
+}
+
 - (void)setupInstallerStepContent {
+    if (_fullWindowStepView) { [_fullWindowStepView removeFromSuperview]; _fullWindowStepView = nil; }
+
+    /* A step that fills the window hides the step list, the title and the
+     * card for as long as it is shown; the buttons stay where they are. */
+    id<GSAssistantStepProtocol> shownStep = [self currentStep];
+    BOOL fillsWindow = (_errorStep == nil
+                        && [shownStep respondsToSelector:@selector(stepFillsWindow)]
+                        && [shownStep stepFillsWindow]);
+    [_sidebarView setHidden:fillsWindow];
+    [_mainContentView setHidden:fillsWindow];
+    [_contentWatermarkImageView setHidden:fillsWindow];
+    if (fillsWindow) {
+        if (_installerStepTitleField) { [_installerStepTitleField removeFromSuperview]; _installerStepTitleField = nil; }
+        if (_installerStepDescriptionField) { [_installerStepDescriptionField removeFromSuperview]; _installerStepDescriptionField = nil; }
+        NSView *view = [shownStep stepView];
+        if (view) {
+            NSSize size = [GSAssistantWindow installerFullWindowContentSize];
+            [view setFrame:NSMakeRect(0, GSAssistantInstallerButtonAreaHeight, size.width, size.height)];
+            [_contentView addSubview:view];
+            _fullWindowStepView = view;
+        }
+        return;
+    }
+
     // Remove previous title/description fields if any
     if (_installerStepTitleField) { [_installerStepTitleField removeFromSuperview]; _installerStepTitleField = nil; }
     if (_installerStepDescriptionField) { [_installerStepDescriptionField removeFromSuperview]; _installerStepDescriptionField = nil; }
@@ -1255,6 +1295,11 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     // disable it when they refuse to go back (for example while working).
     // An error page offers it only when the error can be corrected.
     BOOL offerBack = (_currentIndex > 0 && ![step isKindOfClass:[GSCompletionStep class]]);
+    /* A page that fills the window and has no way back, such as a closing
+     * page, shows no Go Back either. */
+    if (!canGoBack && [step respondsToSelector:@selector(stepFillsWindow)] && [step stepFillsWindow]) {
+        offerBack = NO;
+    }
     if (_errorStep != nil) {
         canGoBack = (_errorReturnIndex != NSNotFound);
         offerBack = canGoBack;
@@ -1297,6 +1342,13 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 }
 
 #pragma mark - NSWindowDelegate
+
+- (BOOL)windowShouldClose:(id)sender {
+    if ([self.delegate respondsToSelector:@selector(assistantWindowShouldClose:)]) {
+        return [self.delegate assistantWindowShouldClose:self];
+    }
+    return YES;
+}
 
 - (void)windowWillClose:(NSNotification *)notification {
     NSDebugLLog(@"gwcomp", @"[GSAssistantWindow] Window closing");
