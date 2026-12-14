@@ -1079,5 +1079,105 @@
 		<key>MakefilePath</key>
 		<string>gnustep/GNUmakefile</string>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>ImageViewer</string>
+		<key>GitURL</key>
+		<string>https://github.com/onflapp/gs-desktop</string>
+		<key>Description</key>
+		<string>View and browse images with a fullscreen mode</string>
+		<key>MakefilePath</key>
+		<string>Applications/ImageViewer/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Player</string>
+		<key>GitURL</key>
+		<string>https://github.com/onflapp/gs-desktop</string>
+		<key>Description</key>
+		<string>Play audio and video files through VLC</string>
+		<key>MakefilePath</key>
+		<string>Applications/Player/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>ScreenShot</string>
+		<key>GitURL</key>
+		<string>https://github.com/onflapp/gs-desktop</string>
+		<key>Description</key>
+		<string>Take screenshots of the desktop from a small panel</string>
+		<key>MakefilePath</key>
+		<string>Applications/ScreenShot/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>ScreenshotTool</string>
+		<key>GitURL</key>
+		<string>https://github.com/danjboyd/ScreenshotTool</string>
+		<key>Description</key>
+		<string>Open, annotate and share screenshots with markup tools</string>
+		<key>Submodules</key>
+		<true/>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>PerformanceDashboard</string>
+		<key>GitURL</key>
+		<string>https://github.com/danjboyd/gnustep-performance-dashboard</string>
+		<key>Description</key>
+		<string>Profile GNUstep apps with timelines, call trees, allocation and hang tracks</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>LinDirStat</string>
+		<key>GitURL</key>
+		<string>https://github.com/danjboyd/LinDirStat</string>
+		<key>Description</key>
+		<string>Disk usage viewer with a treemap, modeled on WinDirStat</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Messages</string>
+		<key>GitURL</key>
+		<string>https://github.com/probonopd/Messages</string>
+		<key>Description</key>
+		<string>Chat on IRC, Quassel and The Lounge networks with bubble transcripts</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>BodePlot</string>
+		<key>GitURL</key>
+		<string>https://github.com/routoure/BodePlot</string>
+		<key>Description</key>
+		<string>Plot magnitude and phase Bode diagrams of analog filters</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>PikoPixel</string>
+		<key>GitURL</key>
+		<string>https://github.com/onflapp/gs-PikoPixel</string>
+		<key>Description</key>
+		<string>Create pixel art with layers, selection tools and a tool palette</string>
+		<key>MakefilePath</key>
+		<string>PikoPixel/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>C128</string>
+		<key>GitURL</key>
+		<string>https://github.com/gcasa/C128</string>
+		<key>Description</key>
+		<string>Emulate a Commodore 128 home computer and run its BASIC 7.0</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Daybreak</string>
+		<key>GitURL</key>
+		<string>https://github.com/gcasa/Daybreak</string>
+		<key>Description</key>
+		<string>Run Xerox XDE and ViewPoint workstation disk images in an emulator</string>
+		<key>MakefilePath</key>
+		<string>GNUmakefile.gui</string>
+	</dict>
 </array>
 </plist>
