@@ -61,7 +61,7 @@
     // Checks summary
     NSTextField *reqLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 64, 322, 16)];
     BOOL isFreeBSD = [self checkFreeBSDSystem];
-    [reqLabel setStringValue:isFreeBSD ? @"✓ FreeBSD system detected" : @"⚠ FreeBSD system not detected"];
+    [reqLabel setStringValue:isFreeBSD ? NSLocalizedString(@"✓ FreeBSD system detected", @"") : NSLocalizedString(@"⚠ FreeBSD system not detected", @"")];
     [reqLabel setBezeled:NO];
     [reqLabel setDrawsBackground:NO];
     [reqLabel setEditable:NO];
@@ -72,7 +72,7 @@
 
     NSTextField *netLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(24, 44, 306, 16)];
     BOOL hasNet = [self checkNetworkConnection];
-    [netLabel setStringValue:hasNet ? @"✓ Network connection available" : @"⚠ No network connection detected"];
+    [netLabel setStringValue:hasNet ? NSLocalizedString(@"✓ Network connection available", @"") : NSLocalizedString(@"⚠ No network connection detected", @"")];
     [netLabel setBezeled:NO];
     [netLabel setDrawsBackground:NO];
     [netLabel setEditable:NO];
@@ -83,7 +83,7 @@
 
     NSTextField *spaceLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(24, 24, 306, 16)];
     BOOL hasSpace = [self checkDiskSpace];
-    [spaceLabel setStringValue:hasSpace ? @"✓ Sufficient disk space available" : @"⚠ Low disk space warning"];
+    [spaceLabel setStringValue:hasSpace ? NSLocalizedString(@"✓ Sufficient disk space available", @"") : NSLocalizedString(@"⚠ Low disk space warning", @"")];
     [spaceLabel setBezeled:NO];
     [spaceLabel setDrawsBackground:NO];
     [spaceLabel setEditable:NO];

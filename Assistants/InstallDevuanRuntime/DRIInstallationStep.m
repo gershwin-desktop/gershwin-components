@@ -95,7 +95,7 @@
         [scrollView setBorderType:NSBezelBorder];
         
         _logView = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, 310, 124)];
-        [_logView setString:@"Ready to start installation...\n"]; 
+        [_logView setString:NSLocalizedString(@"Ready to start installation...\n", @"")]; 
         [_logView setEditable:NO];
         [_logView setFont:[NSFont userFixedPitchFontOfSize:10]];
         
@@ -122,7 +122,7 @@
 
 - (NSString *)continueButtonTitle
 {
-    return _installationCompleted ? @"Done" : @"Continue";
+    return _installationCompleted ? NSLocalizedString(@"Done", @"") : NSLocalizedString(@"Continue", @"");
 }
 
 - (NSString *)finishButtonTitle
@@ -211,26 +211,26 @@
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: startInstallation");
     
     if (_linuxSetup) {
-        [self logMessage:@"Setting up NextBSD's Linux root..."];
+        [self logMessage:NSLocalizedString(@"Setting up NextBSD's Linux root...", @"")];
         [_linuxSetup start];
         return;
     }
     
     if (!_selectedImageURL || [_selectedImageURL length] == 0) {
-        [self logMessage:@"✗ Error: No image URL provided"]; 
-        [self installationFailed:@"No runtime image selected"]; 
+        [self logMessage:NSLocalizedString(@"✗ Error: No image URL provided", @"")]; 
+        [self installationFailed:NSLocalizedString(@"No runtime image selected", @"")]; 
         return;
     }
     
-    [self logMessage:@"Starting Debian Runtime installation..."]; 
+    [self logMessage:NSLocalizedString(@"Starting Debian Runtime installation...", @"")]; 
     if (_statusLabel) { [_statusLabel setStringValue:NSLocalizedString(@"Starting download...", @"")]; }
     
     // Create download path
     NSString *tmp = NSTemporaryDirectory();
     _downloadPath = [[tmp stringByAppendingPathComponent:@"debian-runtime.img"] copy];
     
-    [self logMessage:[NSString stringWithFormat:@"Downloading from: %@", _selectedImageURL]];
-    [self logMessage:[NSString stringWithFormat:@"Temporary file: %@", _downloadPath]];
+    [self logMessage:[NSString stringWithFormat:NSLocalizedString(@"Downloading from: %@", @""), _selectedImageURL]];
+    [self logMessage:[NSString stringWithFormat:NSLocalizedString(@"Temporary file: %@", @""), _downloadPath]];
     
     // Start download
     [_downloader downloadFileFromURL:_selectedImageURL toPath:_downloadPath];
@@ -241,8 +241,8 @@
 - (void)downloader:(id)downloader didStartDownloadWithExpectedSize:(long long)expectedSize
 {
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: download started, expected size: %lld", expectedSize);
-    [self logMessage:[NSString stringWithFormat:@"Download started, expected size: %@", [self formatFileSize:expectedSize]]];
-    [self updateProgress:0.0 withTask:@"Downloading runtime image..."];
+    [self logMessage:[NSString stringWithFormat:NSLocalizedString(@"Download started, expected size: %@", @""), [self formatFileSize:expectedSize]]];
+    [self updateProgress:0.0 withTask:NSLocalizedString(@"Downloading runtime image...", @"")];
 }
 
 - (void)downloader:(id)downloader didUpdateProgress:(double)progress bytesDownloaded:(long long)bytesDownloaded
@@ -250,20 +250,20 @@
     // Download is 0-80% of total progress
     double overallProgress = progress * 0.8;
     
-    NSString *statusText = [NSString stringWithFormat:@"Downloading... %.1f%% (%@)", 
+    NSString *statusText = [NSString stringWithFormat:NSLocalizedString(@"Downloading... %.1f%% (%@)", @""), 
                            progress * 100.0, [self formatFileSize:bytesDownloaded]];
     
     [self updateProgress:overallProgress withTask:statusText];
     
     if ((long long)(progress * 100) % 10 == 0) { // Log every 10%
-        [self logMessage:[NSString stringWithFormat:@"Downloaded %.0f%%", progress * 100.0]];
+        [self logMessage:[NSString stringWithFormat:NSLocalizedString(@"Downloaded %.0f%%", @""), progress * 100.0]];
     }
 }
 
 - (void)downloader:(id)downloader didCompleteWithFilePath:(NSString *)filePath
 {
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: download completed: %@", filePath);
-    [self logMessage:@"✓ Download completed successfully"]; 
+    [self logMessage:NSLocalizedString(@"✓ Download completed successfully", @"")]; 
     if (_statusLabel) { [_statusLabel setStringValue:NSLocalizedString(@"Download completed, starting installation...", @"")]; }
     if (_progressBar) { [_progressBar setDoubleValue:80.0]; }
     
@@ -274,14 +274,14 @@
 - (void)downloader:(id)downloader didFailWithError:(NSError *)error
 {
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: download failed: %@", error.localizedDescription);
-    [self logMessage:[NSString stringWithFormat:@"✗ Download failed: %@", error.localizedDescription]]; 
-    [self installationFailed:[NSString stringWithFormat:@"Download failed: %@", error.localizedDescription]];
+    [self logMessage:[NSString stringWithFormat:NSLocalizedString(@"✗ Download failed: %@", @""), error.localizedDescription]]; 
+    [self installationFailed:[NSString stringWithFormat:NSLocalizedString(@"Download failed: %@", @""), error.localizedDescription]];
 }
 
 - (void)startSystemInstallation
 {
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: startSystemInstallation");
-    [self logMessage:@"Starting system installation..."]; 
+    [self logMessage:NSLocalizedString(@"Starting system installation...", @"")]; 
     [_installer installRuntimeFromImagePath:_downloadPath];
 }
 
@@ -356,15 +356,15 @@
         // Clean up downloaded file
         if (_downloadPath && [[NSFileManager defaultManager] fileExistsAtPath:_downloadPath]) {
             [[NSFileManager defaultManager] removeItemAtPath:_downloadPath error:nil];
-            [self logMessage:@"Temporary file cleaned up"]; 
+            [self logMessage:NSLocalizedString(@"Temporary file cleaned up", @"")]; 
         }
         
-        [self logMessage:@"\n=== INSTALLATION COMPLETED SUCCESSFULLY ==="]; 
-        [self logMessage:@"The Debian runtime is now installed and ready to use."]; 
+        [self logMessage:NSLocalizedString(@"\n=== INSTALLATION COMPLETED SUCCESSFULLY ===", @"")]; 
+        [self logMessage:NSLocalizedString(@"The Debian runtime is now installed and ready to use.", @"")]; 
         
         // Show success page via controller
         if (_controller) {
-            [_controller showInstallationSuccess:@"Debian runtime has been installed successfully. You can now run Linux applications."];
+            [_controller showInstallationSuccess:NSLocalizedString(@"Debian runtime has been installed successfully. You can now run Linux applications.", @"")];
         }
     } else {
         [self logMessage:[NSString stringWithFormat:@"✗ %@", message]]; 
@@ -375,13 +375,13 @@
 - (void)installationFailed:(NSString *)error
 {
     NSDebugLLog(@"gwcomp", @"DRIInstallationStep: installation failed: %@", error);
-    [self logMessage:[NSString stringWithFormat:@"\n=== INSTALLATION FAILED ===\nError: %@", error]]; 
+    [self logMessage:[NSString stringWithFormat:NSLocalizedString(@"\n=== INSTALLATION FAILED ===\nError: %@", @""), error]]; 
     if (_statusLabel) { [_statusLabel setStringValue:NSLocalizedString(@"Installation failed", @"")]; }
     
     // Clean up downloaded file on failure
     if (_downloadPath && [[NSFileManager defaultManager] fileExistsAtPath:_downloadPath]) {
         [[NSFileManager defaultManager] removeItemAtPath:_downloadPath error:nil];
-        [self logMessage:@"Temporary file cleaned up"]; 
+        [self logMessage:NSLocalizedString(@"Temporary file cleaned up", @"")]; 
     }
     
     // Show error page via controller
@@ -401,14 +401,14 @@
     if (_downloader && _downloader.isDownloading) {
         NSDebugLLog(@"gwcomp", @"DRIInstallationStep: canceling download");
         [_downloader cancelDownload];
-        [self logMessage:@"Download canceled by user"]; 
+        [self logMessage:NSLocalizedString(@"Download canceled by user", @"")]; 
     }
     
     // Cancel ongoing installation 
     if (_installer) {
         NSDebugLLog(@"gwcomp", @"DRIInstallationStep: canceling installation");
         [_installer cancelInstallation];
-        [self logMessage:@"Installation canceled by user"]; 
+        [self logMessage:NSLocalizedString(@"Installation canceled by user", @"")]; 
     }
     
     // Clean up any temporary files
@@ -416,7 +416,7 @@
         NSError *error;
         if ([[NSFileManager defaultManager] removeItemAtPath:_downloadPath error:&error]) {
             NSDebugLLog(@"gwcomp", @"DRIInstallationStep: cleaned up temporary file: %@", _downloadPath);
-            [self logMessage:@"Temporary files cleaned up"]; 
+            [self logMessage:NSLocalizedString(@"Temporary files cleaned up", @"")]; 
         } else {
             NSDebugLLog(@"gwcomp", @"DRIInstallationStep: failed to cleanup temporary file %@: %@", _downloadPath, error.localizedDescription);
         }

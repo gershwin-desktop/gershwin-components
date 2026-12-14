@@ -1,33 +1,237 @@
-/* English localization for DebianRuntimeInstaller */
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * English texts of the Devuan runtime installer.
+ */
 
-/* Step titles */
-"Welcome to Debian Runtime Installer" = "Welcome to Debian Runtime Installer";
-"Installing Devuan Runtime" = "Installing Devuan Runtime";
-"Install Devuan Runtime" = "Install Devuan Runtime";
-"Confirm Installation" = "Confirm Installation";
-"Done" = "Done";
-
-/* Step descriptions */
-"Install a Debian runtime environment for FreeBSD" = "Install a Debian runtime environment for FreeBSD";
-"Please wait while the runtime is downloaded and installed" = "Please wait while the runtime is downloaded and installed";
-"Review installation details" = "Review installation details";
-
-/* Interface labels */
-"This assistant will install a Debian runtime environment on FreeBSD." = "This assistant will install a Debian runtime environment on FreeBSD.";
-"The Debian runtime enables running Linux applications via the compatibility layer." = "The Debian runtime enables running Linux applications via the compatibility layer.";
-"Custom URL:" = "Custom URL:";
-"Ready to Install" = "Ready to Install";
-"Unknown" = "Unknown";
+/* main.m */
+"Root Privileges Required" = "Root Privileges Required";
+"This installer requires root privileges but failed to re-execute with sudo.\n\nPlease run this application manually with:\nsudo -A -E %s" = "This installer requires root privileges but failed to re-execute with sudo.\n\nPlease run this application manually with:\nsudo -A -E %s";
 "OK" = "OK";
 
-/* Status messages */
-"Preparing..." = "Preparing...";
-"Starting download..." = "Starting download...";
-"Download completed, starting installation..." = "Download completed, starting installation...";
-"Installation completed successfully!" = "Installation completed successfully!";
-"Installation failed" = "Installation failed";
+/* DRIController.m */
+"Install Devuan Runtime" = "Install Devuan Runtime";
+"This assistant will help you install a Debian runtime environment on your FreeBSD system." = "This assistant will help you install a Debian runtime environment on your FreeBSD system.";
+"Downloads runtime images from GitHub releases" = "Downloads runtime images from GitHub releases";
+"Supports custom image URLs" = "Supports custom image URLs";
+"Configures Linux compatibility layer" = "Configures Linux compatibility layer";
+"Sets up automatic service startup" = "Sets up automatic service startup";
+"Debian runtime has been installed successfully!" = "Debian runtime has been installed successfully!";
+"This assistant sets up NextBSD's Linux root so that Linux programs run alongside native ones." = "This assistant sets up NextBSD's Linux root so that Linux programs run alongside native ones.";
+"Build a Devuan Linux root with nextbsd-linux-bootstrap" = "Build a Devuan Linux root with nextbsd-linux-bootstrap";
+"Set up sound for Linux programs" = "Set up sound for Linux programs";
+"Optionally install Firefox" = "Optionally install Firefox";
+"Linux programs are set up." = "Linux programs are set up.";
+"Installation was cancelled by the user. Any temporary files have been cleaned up." = "Installation was cancelled by the user. Any temporary files have been cleaned up.";
+"Cancel Installation?" = "Cancel Installation?";
+"Are you sure you want to cancel the installation? Any downloads in progress will be stopped and temporary files will be cleaned up." = "Are you sure you want to cancel the installation? Any downloads in progress will be stopped and temporary files will be cleaned up.";
+"Cancel Installation" = "Cancel Installation";
+"Continue Installation" = "Continue Installation";
+"Installation Complete" = "Installation Complete";
+"Installation Failed" = "Installation Failed";
 
-/* NextBSD Linux root */
+/* DRIDownloader.m */
+"Invalid download URL" = "Invalid download URL";
+"Failed to create connection" = "Failed to create connection";
+"HTTP Error %ld" = "HTTP Error %ld";
+"Downloaded file not found after writing" = "Downloaded file not found after writing";
+
+/* DRIGitHubAPI.m */
+"Invalid repository URL" = "Invalid repository URL";
+"Unknown" = "Unknown";
+
+/* DRIInstaller.m */
+"Installation already in progress" = "Installation already in progress";
+"No runtime image path provided" = "No runtime image path provided";
+"Runtime image file not found: %@" = "Runtime image file not found: %@";
+"Runtime image file is not readable: %@" = "Runtime image file is not readable: %@";
+"Runtime image file appears too small (%lld bytes). Minimum expected size is 50MB." = "Runtime image file appears too small (%lld bytes). Minimum expected size is 50MB.";
+"Runtime image file appears too large (%lld bytes). Maximum supported size is 5GB." = "Runtime image file appears too large (%lld bytes). Maximum supported size is 5GB.";
+"Starting installation..." = "Starting installation...";
+"Checking system requirements..." = "Checking system requirements...";
+"System check failed: Could not determine operating system" = "System check failed: Could not determine operating system";
+"This installer requires FreeBSD (detected: %@)" = "This installer requires FreeBSD (detected: %@)";
+"System check failed: %@" = "System check failed: %@";
+"Checking Linux compatibility layer..." = "Checking Linux compatibility layer...";
+"Loading Linux compatibility layer..." = "Loading Linux compatibility layer...";
+"Failed to execute: kldload linux\n\nError: %@\n\nPlease run 'kldload linux' manually and try again." = "Failed to execute: kldload linux\n\nError: %@\n\nPlease run 'kldload linux' manually and try again.";
+"Unknown error" = "Unknown error";
+"Creating compatibility directory..." = "Creating compatibility directory...";
+"Failed to execute: mkdir -p /compat\n\nError: %@\n\nPlease ensure the application has root privileges and try again." = "Failed to execute: mkdir -p /compat\n\nError: %@\n\nPlease ensure the application has root privileges and try again.";
+"Checking for existing runtime..." = "Checking for existing runtime...";
+"Removing existing runtime..." = "Removing existing runtime...";
+"Failed to execute: rm -f /compat/debian.img\n\nError: %@\n\nPlease manually remove the existing runtime and try again." = "Failed to execute: rm -f /compat/debian.img\n\nError: %@\n\nPlease manually remove the existing runtime and try again.";
+"Installing runtime image..." = "Installing runtime image...";
+"Source image file not found: %@" = "Source image file not found: %@";
+"Insufficient disk space in /compat directory" = "Insufficient disk space in /compat directory";
+"File copy verification failed - copied file not found" = "File copy verification failed - copied file not found";
+"Failed to copy runtime image\n\nError: %@\n\nPlease check:\n• Disk space availability\n• File permissions\n• Source file integrity" = "Failed to copy runtime image\n\nError: %@\n\nPlease check:\n• Disk space availability\n• File permissions\n• Source file integrity";
+"Setting permissions..." = "Setting permissions...";
+"Installing service script..." = "Installing service script...";
+"Could not create service script: %@" = "Could not create service script: %@";
+"Could not create temporary service script file" = "Could not create temporary service script file";
+"Target directory not found: %@\n\nThis may indicate that the FreeBSD base system is incomplete." = "Target directory not found: %@\n\nThis may indicate that the FreeBSD base system is incomplete.";
+"Service script copy verification failed" = "Service script copy verification failed";
+"Failed to install service script\n\nError: %@\n\nThe runtime image was installed but the service script could not be created.\n\nYou may need to manually configure the service startup." = "Failed to install service script\n\nError: %@\n\nThe runtime image was installed but the service script could not be created.\n\nYou may need to manually configure the service startup.";
+"Making service script executable..." = "Making service script executable...";
+"Enabling service in rc.conf..." = "Enabling service in rc.conf...";
+"Installation completed successfully!" = "Installation completed successfully!";
+"Debian runtime has been installed successfully. You can now run Linux applications." = "Debian runtime has been installed successfully. You can now run Linux applications.";
+"Command not found: %@\n\nThis may indicate that the required software is not installed or the path is incorrect." = "Command not found: %@\n\nThis may indicate that the required software is not installed or the path is incorrect.";
+"Command timed out after 30 seconds: %@ %@\n\nThis may indicate that:\n• The command is waiting for user input\n• The system is under heavy load\n• There is a network connectivity issue\n• The command has hung\n\nPlease try again or run the command manually to diagnose the issue." = "Command timed out after 30 seconds: %@ %@\n\nThis may indicate that:\n• The command is waiting for user input\n• The system is under heavy load\n• There is a network connectivity issue\n• The command has hung\n\nPlease try again or run the command manually to diagnose the issue.";
+"Exception while executing: %@ %@\n\nException: %@\n\nThis may indicate a system-level problem or permission issue." = "Exception while executing: %@ %@\n\nException: %@\n\nThis may indicate a system-level problem or permission issue.";
+"%@\n\nThis error occurs when sudo requires a password but no terminal is available. Please configure sudo to allow passwordless access for the required commands, or run the installer from a terminal.\n\nCommand attempted: %@" = "%@\n\nThis error occurs when sudo requires a password but no terminal is available. Please configure sudo to allow passwordless access for the required commands, or run the installer from a terminal.\n\nCommand attempted: %@";
+"%@\n\nYour user account is not configured to use sudo. Please add your user to the sudoers file or wheel group.\n\nCommand attempted: %@" = "%@\n\nYour user account is not configured to use sudo. Please add your user to the sudoers file or wheel group.\n\nCommand attempted: %@";
+"%@\n\nIncorrect sudo password. Please ensure your sudo password is correct.\n\nCommand attempted: %@" = "%@\n\nIncorrect sudo password. Please ensure your sudo password is correct.\n\nCommand attempted: %@";
+"%@\n\nPermission denied. This may indicate:\n• Insufficient privileges\n• File system protection\n• System integrity protection\n• Missing sudo configuration\n\nCommand attempted: %@" = "%@\n\nPermission denied. This may indicate:\n• Insufficient privileges\n• File system protection\n• System integrity protection\n• Missing sudo configuration\n\nCommand attempted: %@";
+"Operation not permitted" = "Operation not permitted";
+"%@\n\nThe requested command was not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@" = "%@\n\nThe requested command was not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@";
+"Command not found" = "Command not found";
+"Sudo command failed with no output (exit code: %d). This may indicate a permission or configuration issue.\n\nCommand attempted: %@" = "Sudo command failed with no output (exit code: %d). This may indicate a permission or configuration issue.\n\nCommand attempted: %@";
+"Sudo command failed with no output. This may indicate a permission or configuration issue.\n\nCommand attempted: %@" = "Sudo command failed with no output. This may indicate a permission or configuration issue.\n\nCommand attempted: %@";
+"%@\n\nSudo command failed (exit code: %d).\n\nCommand attempted: %@" = "%@\n\nSudo command failed (exit code: %d).\n\nCommand attempted: %@";
+"%@\n\nFile or directory not found. This may indicate:\n• Missing files or directories\n• Incorrect path specification\n• File system not mounted\n\nCommand attempted: %@" = "%@\n\nFile or directory not found. This may indicate:\n• Missing files or directories\n• Incorrect path specification\n• File system not mounted\n\nCommand attempted: %@";
+"No such file or directory" = "No such file or directory";
+"%@\n\nPermission denied. This may indicate:\n• Insufficient file permissions\n• Need to run with sudo\n• File system protection\n\nCommand attempted: %@" = "%@\n\nPermission denied. This may indicate:\n• Insufficient file permissions\n• Need to run with sudo\n• File system protection\n\nCommand attempted: %@";
+"Permission denied" = "Permission denied";
+"%@\n\nCommand not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@" = "%@\n\nCommand not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@";
+"%@\n\nNo space left on device. Please free up disk space and try again.\n\nCommand attempted: %@" = "%@\n\nNo space left on device. Please free up disk space and try again.\n\nCommand attempted: %@";
+"No space left on device" = "No space left on device";
+"Command failed with no output (exit code: %d).\n\nCommand attempted: %@" = "Command failed with no output (exit code: %d).\n\nCommand attempted: %@";
+"%@\n\nCommand failed (exit code: %d).\n\nCommand attempted: %@" = "%@\n\nCommand failed (exit code: %d).\n\nCommand attempted: %@";
+
+/* DRIIntroStep.m */
+"Welcome to Debian Runtime Installer" = "Welcome to Debian Runtime Installer";
+"Install a Debian runtime environment for FreeBSD" = "Install a Debian runtime environment for FreeBSD";
+"This assistant will install a Debian runtime environment on FreeBSD." = "This assistant will install a Debian runtime environment on FreeBSD.";
+"The Debian runtime enables running Linux applications via the compatibility layer." = "The Debian runtime enables running Linux applications via the compatibility layer.";
+"✓ FreeBSD system detected" = "✓ FreeBSD system detected";
+"⚠ FreeBSD system not detected" = "⚠ FreeBSD system not detected";
+"✓ Network connection available" = "✓ Network connection available";
+"⚠ No network connection detected" = "⚠ No network connection detected";
+"✓ Sufficient disk space available" = "✓ Sufficient disk space available";
+"⚠ Low disk space warning" = "⚠ Low disk space warning";
+
+/* DRIImageSelectionStep.m */
+"Select Debian Runtime Image" = "Select Debian Runtime Image";
+"Choose a runtime image to install" = "Choose a runtime image to install";
+"No Internet Connection" = "No Internet Connection";
+"An internet connection is required to download runtime images. Please check your network settings and try again." = "An internet connection is required to download runtime images. Please check your network settings and try again.";
+"Linux Runtime Already Installed" = "Linux Runtime Already Installed";
+"A Linux Runtime is already installed. Remove the existing one from /compat if you would like to install another one." = "A Linux Runtime is already installed. Remove the existing one from /compat if you would like to install another one.";
+"Name" = "Name";
+"Size" = "Size";
+"Date" = "Date";
+"Custom URL:" = "Custom URL:";
+"Refresh" = "Refresh";
+"Show pre-release builds" = "Show pre-release builds";
+
+/* DRIConfirmationStep.m */
+"Confirm Installation" = "Confirm Installation";
+"Review installation details" = "Review installation details";
+"Ready to Install" = "Ready to Install";
+"Install" = "Install";
+"DEBIAN RUNTIME INSTALLATION SUMMARY" = "DEBIAN RUNTIME INSTALLATION SUMMARY";
+"Selected Runtime Image:" = "Selected Runtime Image:";
+"• Name: %@" = "• Name: %@";
+"• Size: %@" = "• Size: %@";
+"• Source: %@" = "• Source: %@";
+"What will be installed:" = "What will be installed:";
+"• Debian Linux Runtime Image" = "• Debian Linux Runtime Image";
+"• Service script for automatic startup" = "• Service script for automatic startup";
+"• Integration with FreeBSD's rc system" = "• Integration with FreeBSD's rc system";
+"• Linux compatibility layer configuration" = "• Linux compatibility layer configuration";
+"Installation details:" = "Installation details:";
+"• Destination: /compat/debian.img" = "• Destination: /compat/debian.img";
+"• Service script: /usr/local/etc/rc.d/debian" = "• Service script: /usr/local/etc/rc.d/debian";
+"• RC configuration: /etc/rc.conf" = "• RC configuration: /etc/rc.conf";
+"• Mount point: /compat/debian" = "• Mount point: /compat/debian";
+"System requirements:" = "System requirements:";
+"• FreeBSD system with Linux compatibility layer" = "• FreeBSD system with Linux compatibility layer";
+"• Internet connection for downloading" = "• Internet connection for downloading";
+"• Root privileges (application running as root)" = "• Root privileges (application running as root)";
+"• At least %@ free space in /compat" = "• At least %@ free space in /compat";
+"IMPORTANT WARNINGS:" = "IMPORTANT WARNINGS:";
+"• This installation requires root privileges" = "• This installation requires root privileges";
+"• You will be prompted for administrator password" = "• You will be prompted for administrator password";
+"• Any existing Linux runtime will be replaced" = "• Any existing Linux runtime will be replaced";
+"• The download may take several minutes" = "• The download may take several minutes";
+"• Installation will modify system configuration" = "• Installation will modify system configuration";
+"Installation process:" = "Installation process:";
+"1. Download runtime image from source" = "1. Download runtime image from source";
+"2. Verify Linux compatibility layer" = "2. Verify Linux compatibility layer";
+"3. Create /compat directory structure" = "3. Create /compat directory structure";
+"4. Install runtime image" = "4. Install runtime image";
+"5. Configure service scripts" = "5. Configure service scripts";
+"6. Enable automatic startup" = "6. Enable automatic startup";
+"After installation:" = "After installation:";
+"• Linux applications will be able to run" = "• Linux applications will be able to run";
+"• The runtime will start automatically on boot" = "• The runtime will start automatically on boot";
+"• You can manage it using 'service debian start/stop'" = "• You can manage it using 'service debian start/stop'";
+"• Runtime will be mounted at /compat/debian" = "• Runtime will be mounted at /compat/debian";
+"Click 'Install' to begin the installation process." = "Click 'Install' to begin the installation process.";
+
+/* DRIInstallationStep.m */
+"Installing Devuan Runtime" = "Installing Devuan Runtime";
+"Please wait while the runtime is downloaded and installed" = "Please wait while the runtime is downloaded and installed";
+"Preparing..." = "Preparing...";
+"Ready to start installation...\n" = "Ready to start installation...\n";
+"Done" = "Done";
+"Continue" = "Continue";
+"Setting up NextBSD's Linux root..." = "Setting up NextBSD's Linux root...";
+"✗ Error: No image URL provided" = "✗ Error: No image URL provided";
+"No runtime image selected" = "No runtime image selected";
+"Starting Debian Runtime installation..." = "Starting Debian Runtime installation...";
+"Starting download..." = "Starting download...";
+"Downloading from: %@" = "Downloading from: %@";
+"Temporary file: %@" = "Temporary file: %@";
+"Download started, expected size: %@" = "Download started, expected size: %@";
+"Downloading runtime image..." = "Downloading runtime image...";
+"Downloading... %.1f%% (%@)" = "Downloading... %.1f%% (%@)";
+"Downloaded %.0f%%" = "Downloaded %.0f%%";
+"✓ Download completed successfully" = "✓ Download completed successfully";
+"Download completed, starting installation..." = "Download completed, starting installation...";
+"✗ Download failed: %@" = "✗ Download failed: %@";
+"Download failed: %@" = "Download failed: %@";
+"Starting system installation..." = "Starting system installation...";
+"Linux programs can now be installed with apt and run as your user; they play sound through the current output." = "Linux programs can now be installed with apt and run as your user; they play sound through the current output.";
+"\n\nStart Firefox with %@" = "\n\nStart Firefox with %@";
+"Temporary file cleaned up" = "Temporary file cleaned up";
+"\n=== INSTALLATION COMPLETED SUCCESSFULLY ===" = "\n=== INSTALLATION COMPLETED SUCCESSFULLY ===";
+"The Debian runtime is now installed and ready to use." = "The Debian runtime is now installed and ready to use.";
+"\n=== INSTALLATION FAILED ===\nError: %@" = "\n=== INSTALLATION FAILED ===\nError: %@";
+"Installation failed" = "Installation failed";
+"Download canceled by user" = "Download canceled by user";
+"Installation canceled by user" = "Installation canceled by user";
+"Temporary files cleaned up" = "Temporary files cleaned up";
+
+/* DRICompletionStep.m */
+"Installation completed successfully." = "Installation completed successfully.";
+"Debian runtime has been installed successfully" = "Debian runtime has been installed successfully";
+"Installation encountered an error" = "Installation encountered an error";
+"Debian Runtime Installed Successfully" = "Debian Runtime Installed Successfully";
+"Installation failed." = "Installation failed.";
+"The Debian runtime has been installed successfully!\n\nWhat was installed:\n• Runtime image at /compat/debian.img\n• Service script at /usr/local/etc/rc.d/debian\n• Automatic startup configuration\n\nYou can now:\n• Run Linux applications using the runtime\n• Start/stop the service with 'service debian start/stop'\n• Access the runtime environment at /compat/debian\n• Configure additional Linux software as needed\n\nThe service will start automatically on system boot.\n\nFor troubleshooting and more information, see the documentation." = "The Debian runtime has been installed successfully!\n\nWhat was installed:\n• Runtime image at /compat/debian.img\n• Service script at /usr/local/etc/rc.d/debian\n• Automatic startup configuration\n\nYou can now:\n• Run Linux applications using the runtime\n• Start/stop the service with 'service debian start/stop'\n• Access the runtime environment at /compat/debian\n• Configure additional Linux software as needed\n\nThe service will start automatically on system boot.\n\nFor troubleshooting and more information, see the documentation.";
+"Installation failed: %@\n\nPossible solutions:\n• Check your internet connection\n• Verify the application is running with root privileges\n• Ensure sufficient disk space is available\n• Try using a different runtime image URL\n• Check system logs for more details\n\nYou can go back and try again with different settings.\n\nIf the problem persists, please check the documentation or contact support." = "Installation failed: %@\n\nPossible solutions:\n• Check your internet connection\n• Verify the application is running with root privileges\n• Ensure sufficient disk space is available\n• Try using a different runtime image URL\n• Check system logs for more details\n\nYou can go back and try again with different settings.\n\nIf the problem persists, please check the documentation or contact support.";
+
+/* DRINextBSDLinuxSetup.m */
+"The Linux compatibility layer is not available: sysctl compat.linux.emul_path did not name a folder." = "The Linux compatibility layer is not available: sysctl compat.linux.emul_path did not name a folder.";
+"Building the Linux root..." = "Building the Linux root...";
+"Updating the package lists..." = "Updating the package lists...";
+"Installing packages..." = "Installing packages...";
+"Setting up sound..." = "Setting up sound...";
+"%@ is missing." = "%@ is missing.";
+"Could not start %@: %@" = "Could not start %@: %@";
+"%@ failed (%@ %d) during: %@" = "%@ failed (%@ %d) during: %@";
+"signal" = "signal";
+"exit status" = "exit status";
+"Could not write %@: %@" = "Could not write %@: %@";
+"Keeping the existing %@" = "Keeping the existing %@";
+"Wrote %@" = "Wrote %@";
+
+/* DRINextBSDOptionsStep.m */
 "Linux Programs" = "Linux Programs";
 "What will be downloaded and installed" = "What will be downloaded and installed";
 "Also install Firefox (%lld MB download)" = "Also install Firefox (%lld MB download)";
@@ -36,21 +240,3 @@
 "Linux programs then play sound through the current output (ALSA to /dev/dsp; apulse for PulseAudio-only programs)." = "Linux programs then play sound through the current output (ALSA to /dev/dsp; apulse for PulseAudio-only programs).";
 "Download: about %lld MB. Disk space needed: about %lld MB, %lld MB free." = "Download: about %lld MB. Disk space needed: about %lld MB, %lld MB free.";
 "There is not enough free disk space." = "There is not enough free disk space.";
-"Building the Linux root..." = "Building the Linux root...";
-"Updating the package lists..." = "Updating the package lists...";
-"Installing packages..." = "Installing packages...";
-"Setting up sound..." = "Setting up sound...";
-"%@ is missing." = "%@ is missing.";
-"Could not start %@: %@" = "Could not start %@: %@";
-"%@ failed (%@ %d) during: %@" = "%@ failed (%@ %d) during: %@";
-"Keeping the existing %@" = "Keeping the existing %@";
-"Could not write %@: %@" = "Could not write %@: %@";
-"Wrote %@" = "Wrote %@";
-"The Linux compatibility layer is not available: sysctl compat.linux.emul_path did not name a folder." = "The Linux compatibility layer is not available: sysctl compat.linux.emul_path did not name a folder.";
-"This assistant sets up NextBSD's Linux root so that Linux programs run alongside native ones." = "This assistant sets up NextBSD's Linux root so that Linux programs run alongside native ones.";
-"Build a Devuan Linux root with nextbsd-linux-bootstrap" = "Build a Devuan Linux root with nextbsd-linux-bootstrap";
-"Set up sound for Linux programs" = "Set up sound for Linux programs";
-"Optionally install Firefox" = "Optionally install Firefox";
-"Linux programs are set up." = "Linux programs are set up.";
-"Linux programs can now be installed with apt and run as your user; they play sound through the current output." = "Linux programs can now be installed with apt and run as your user; they play sound through the current output.";
-"\n\nStart Firefox with %@" = "\n\nStart Firefox with %@";

@@ -308,7 +308,7 @@ BOOL DRIIsNextBSD(void)
     {
       [self finishWithError:[NSString stringWithFormat:
         NSLocalizedString(@"%@ failed (%@ %d) during: %@", @""),
-        path, signalled ? @"signal" : @"exit status", status, _currentTitle]];
+        path, signalled ? NSLocalizedString(@"signal", @"Part of: ... failed (signal 9) during: ...") : NSLocalizedString(@"exit status", @"Part of: ... failed (exit status 1) during: ..."), status, _currentTitle]];
       return;
     }
   [self runNextStep];

@@ -60,7 +60,7 @@
         NSDebugLLog(@"gwcomp", @"[DRIDownloader] *** ERROR: Invalid URL: %@", urlString);
         NSError *error = [NSError errorWithDomain:@"DRIDownloader" 
                                              code:1001 
-                                         userInfo:@{NSLocalizedDescriptionKey: @"Invalid download URL"}];
+                                         userInfo:@{NSLocalizedDescriptionKey: NSLocalizedString(@"Invalid download URL", @"")}];
         [self.delegate downloader:self didFailWithError:error];
         return;
     }
@@ -102,7 +102,7 @@
         NSDebugLLog(@"gwcomp", @"[DRIDownloader] *** ERROR: Failed to create NSURLConnection");
         NSError *error = [NSError errorWithDomain:@"DRIDownloader" 
                                              code:1002 
-                                         userInfo:@{NSLocalizedDescriptionKey: @"Failed to create connection"}];
+                                         userInfo:@{NSLocalizedDescriptionKey: NSLocalizedString(@"Failed to create connection", @"")}];
         [self.delegate downloader:self didFailWithError:error];
     }
 }
@@ -160,7 +160,7 @@
             [_connection cancel];
             NSError *error = [NSError errorWithDomain:@"DRIDownloader" 
                                                  code:[httpResponse statusCode] 
-                                             userInfo:@{NSLocalizedDescriptionKey: [NSString stringWithFormat:@"HTTP Error %ld", (long)[httpResponse statusCode]]}];
+                                             userInfo:@{NSLocalizedDescriptionKey: [NSString stringWithFormat:NSLocalizedString(@"HTTP Error %ld", @""), (long)[httpResponse statusCode]]}];
             [self.delegate downloader:self didFailWithError:error];
             return;
         }
@@ -225,7 +225,7 @@
             _isDownloading = NO;
             NSError *error = [NSError errorWithDomain:@"DRIDownloader" 
                                                  code:1003 
-                                             userInfo:@{NSLocalizedDescriptionKey: @"Downloaded file not found after writing"}];
+                                             userInfo:@{NSLocalizedDescriptionKey: NSLocalizedString(@"Downloaded file not found after writing", @"")}];
             [self.delegate downloader:self didFailWithError:error];
         }
     } else {

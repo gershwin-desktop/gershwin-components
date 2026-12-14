@@ -49,9 +49,9 @@ int main(int __attribute__((unused)) argc, const char * __attribute__((unused)) 
                 [task release];
                 
                 // Fall back to showing error
-                NSRunAlertPanel(@"Root Privileges Required",
-                               @"This installer requires root privileges but failed to re-execute with sudo.\n\nPlease run this application manually with:\nsudo -A -E %s",
-                               @"OK", nil, nil, argv[0]);
+                NSRunAlertPanel(NSLocalizedString(@"Root Privileges Required", @""),
+                               NSLocalizedString(@"This installer requires root privileges but failed to re-execute with sudo.\n\nPlease run this application manually with:\nsudo -A -E %s", @""),
+                               NSLocalizedString(@"OK", @""), nil, nil, argv[0]);
                 return 1;
             }
         }

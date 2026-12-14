@@ -73,11 +73,11 @@
     [builder withIcon:[NSImage imageNamed:@"NSApplicationIcon"]];
     
     // Add introduction
-    [builder addIntroductionWithMessage:@"This assistant will help you install a Debian runtime environment on your FreeBSD system."
-             features:@[@"Downloads runtime images from GitHub releases",
-                       @"Supports custom image URLs", 
-                       @"Configures Linux compatibility layer",
-                       @"Sets up automatic service startup"]];
+    [builder addIntroductionWithMessage:NSLocalizedString(@"This assistant will help you install a Debian runtime environment on your FreeBSD system.", @"")
+             features:@[NSLocalizedString(@"Downloads runtime images from GitHub releases", @""),
+                       NSLocalizedString(@"Supports custom image URLs", @""), 
+                       NSLocalizedString(@"Configures Linux compatibility layer", @""),
+                       NSLocalizedString(@"Sets up automatic service startup", @"")]];
     
     // Add configuration steps directly (not wrapped)
     [builder addStep:_imageSelectionStep];
@@ -88,7 +88,7 @@
     [builder addStep:_installationStep];
     
     // Add completion
-    [builder addCompletionWithMessage:@"Debian runtime has been installed successfully!"
+    [builder addCompletionWithMessage:NSLocalizedString(@"Debian runtime has been installed successfully!", @"")
            success:YES];
     
     // Build and show
@@ -144,7 +144,7 @@
     }
     
     // Show cancellation message
-    [self showInstallationError:@"Installation was cancelled by the user. Any temporary files have been cleaned up."];
+    [self showInstallationError:NSLocalizedString(@"Installation was cancelled by the user. Any temporary files have been cleaned up.", @"")];
 }
 
 // Step navigation delegate methods
@@ -169,22 +169,16 @@
 {
     NSDebugLLog(@"gwcomp", @"DRIController: didShowStep: %@", [step stepTitle]);
     
-    // Trigger loading when the image selection step appears
-    if ([[step stepTitle] isEqualToString:@"Select Runtime Image"]) {
-        NSDebugLLog(@"gwcomp", @"DRIController: Image selection step appeared, triggering load");
-        [_imageSelectionStep stepWillAppear];
-        NSDebugLLog(@"gwcomp", @"DRIController: stepWillAppear called");
-    } else {
-        NSDebugLLog(@"gwcomp", @"DRIController: Step is not image selection step (title: %@)", [step stepTitle]);
-    }
+    // The image list is loaded by the step's own stepWillAppear, which the
+    // assistant window calls; nothing is matched on the (translated) title.
 }
 
 - (BOOL)assistantWindow:(GSAssistantWindow *)window shouldCancelWithConfirmation:(BOOL)showConfirmation
 {
     if (showConfirmation) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Cancel Installation?"];
-        [alert setInformativeText:@"Are you sure you want to cancel the installation? Any downloads in progress will be stopped and temporary files will be cleaned up."];
+        [alert setMessageText:NSLocalizedString(@"Cancel Installation?", @"")];
+        [alert setInformativeText:NSLocalizedString(@"Are you sure you want to cancel the installation? Any downloads in progress will be stopped and temporary files will be cleaned up.", @"")];
         [alert addButtonWithTitle:NSLocalizedString(@"Cancel Installation", @"")];
         [alert addButtonWithTitle:NSLocalizedString(@"Continue Installation", @"")];
         [alert setAlertStyle:NSWarningAlertStyle];
@@ -200,7 +194,7 @@
             }
             
             // Show cancellation error page instead of just returning YES
-            [self showInstallationError:@"Installation was cancelled by the user. Any temporary files have been cleaned up."];
+            [self showInstallationError:NSLocalizedString(@"Installation was cancelled by the user. Any temporary files have been cleaned up.", @"")];
             return NO; // Don't close the assistant, let the error page handle it
         }
         return NO;
@@ -222,7 +216,7 @@
         return;
     }
     
-    [_assistantWindow showSuccessPageWithTitle:@"Installation Complete" message:message];
+    [_assistantWindow showSuccessPageWithTitle:NSLocalizedString(@"Installation Complete", @"") message:message];
 }
 
 - (void)showInstallationError:(NSString *)message
@@ -247,7 +241,7 @@
     } else {
         NSDebugLLog(@"gwcomp", @"DRIController: assistant window doesn't respond to error page methods, showing alert");
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Installation Failed"];
+        [alert setMessageText:NSLocalizedString(@"Installation Failed", @"")];
         [alert setInformativeText:message];
         [alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
         [alert setAlertStyle:NSCriticalAlertStyle];

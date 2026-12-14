@@ -1,56 +1,242 @@
-/* German localization for DebianRuntimeInstaller */
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * German texts of the Devuan runtime installer.
+ */
 
-/* Step titles */
-"Welcome to Debian Runtime Installer" = "Willkommen beim Debian-Runtime-Installer";
-"Installing Devuan Runtime" = "Devuan-Runtime wird installiert";
-"Install Devuan Runtime" = "Devuan-Runtime installieren";
-"Confirm Installation" = "Installation bestätigen";
-"Done" = "Fertig";
-
-/* Step descriptions */
-"Install a Debian runtime environment for FreeBSD" = "Installation einer Debian-Runtime-Umgebung für FreeBSD";
-"Please wait while the runtime is downloaded and installed" = "Bitte warten Sie, während die Runtime heruntergeladen und installiert wird";
-"Review installation details" = "Installationsdetails überprüfen";
-
-/* Interface labels */
-"This assistant will install a Debian runtime environment on FreeBSD." = "Dieser Assistent installiert eine Debian-Runtime-Umgebung auf FreeBSD.";
-"The Debian runtime enables running Linux applications via the compatibility layer." = "Die Debian-Runtime ermöglicht das Ausführen von Linux-Anwendungen über die Kompatibilitätsschicht.";
-"Custom URL:" = "Benutzerdefinierte URL:";
-"Ready to Install" = "Bereit zur Installation";
-"Unknown" = "Unbekannt";
+/* main.m */
+"Root Privileges Required" = "Root-Rechte erforderlich";
+"This installer requires root privileges but failed to re-execute with sudo.\n\nPlease run this application manually with:\nsudo -A -E %s" = "Dieses Installationsprogramm benötigt Root-Rechte, konnte sich aber nicht mit sudo neu starten.\n\nBitte starten Sie das Programm manuell mit:\nsudo -A -E %s";
 "OK" = "OK";
 
-/* Status messages */
-"Preparing..." = "Vorbereitung...";
-"Starting download..." = "Download wird gestartet...";
-"Download completed, starting installation..." = "Download abgeschlossen, Installation wird gestartet...";
-"Installation completed successfully!" = "Installation erfolgreich abgeschlossen!";
-"Installation failed" = "Installation fehlgeschlagen";
+/* DRIController.m */
+"Install Devuan Runtime" = "Devuan-Laufzeitumgebung installieren";
+"This assistant will help you install a Debian runtime environment on your FreeBSD system." = "Dieser Assistent hilft Ihnen, eine Debian-Laufzeitumgebung auf Ihrem FreeBSD-System zu installieren.";
+"Downloads runtime images from GitHub releases" = "Lädt Laufzeit-Images aus GitHub-Releases";
+"Supports custom image URLs" = "Unterstützt eigene Image-Adressen";
+"Configures Linux compatibility layer" = "Richtet die Linux-Kompatibilitätsschicht ein";
+"Sets up automatic service startup" = "Richtet den automatischen Start des Dienstes ein";
+"Debian runtime has been installed successfully!" = "Die Debian-Laufzeitumgebung wurde erfolgreich installiert!";
+"This assistant sets up NextBSD's Linux root so that Linux programs run alongside native ones." = "Dieser Assistent richtet das Linux-Wurzelverzeichnis von NextBSD ein, damit Linux-Programme neben den eigenen Programmen des Systems laufen.";
+"Build a Devuan Linux root with nextbsd-linux-bootstrap" = "Ein Devuan-Linux-Wurzelverzeichnis mit nextbsd-linux-bootstrap erstellen";
+"Set up sound for Linux programs" = "Ton für Linux-Programme einrichten";
+"Optionally install Firefox" = "Auf Wunsch Firefox installieren";
+"Linux programs are set up." = "Die Linux-Programme sind eingerichtet.";
+"Installation was cancelled by the user. Any temporary files have been cleaned up." = "Die Installation wurde vom Benutzer abgebrochen. Temporäre Dateien wurden entfernt.";
+"Cancel Installation?" = "Installation abbrechen?";
+"Are you sure you want to cancel the installation? Any downloads in progress will be stopped and temporary files will be cleaned up." = "Möchten Sie die Installation wirklich abbrechen? Laufende Downloads werden gestoppt und temporäre Dateien entfernt.";
+"Cancel Installation" = "Installation abbrechen";
+"Continue Installation" = "Installation fortsetzen";
+"Installation Complete" = "Installation abgeschlossen";
+"Installation Failed" = "Installation fehlgeschlagen";
 
-/* NextBSD Linux root */
-"Linux Programs" = "Linux-Programme";
-"What will be downloaded and installed" = "Was geladen und installiert wird";
-"Also install Firefox (%lld MB download)" = "Auch Firefox installieren (%lld MB Download)";
-"NextBSD's Linux root at %@ is already there and is kept as it is." = "Das Linux-System von NextBSD unter %@ ist bereits vorhanden und bleibt unverändert.";
-"nextbsd-linux-bootstrap builds a Devuan 6 (Excalibur) Linux root at %@, downloaded from deb.devuan.org." = "nextbsd-linux-bootstrap erstellt unter %@ ein Linux-System mit Devuan 6 (Excalibur), geladen von deb.devuan.org.";
-"Linux programs then play sound through the current output (ALSA to /dev/dsp; apulse for PulseAudio-only programs)." = "Linux-Programme geben Ton dann über die aktuelle Ausgabe wieder (ALSA über /dev/dsp; apulse für Programme, die nur PulseAudio kennen).";
-"Download: about %lld MB. Disk space needed: about %lld MB, %lld MB free." = "Download: etwa %lld MB. Benötigter Speicherplatz: etwa %lld MB, %lld MB frei.";
-"There is not enough free disk space." = "Es ist nicht genügend Speicherplatz frei.";
-"Building the Linux root..." = "Linux-System wird erstellt...";
+/* DRIDownloader.m */
+"Invalid download URL" = "Ungültige Download-Adresse";
+"Failed to create connection" = "Die Verbindung konnte nicht hergestellt werden";
+"HTTP Error %ld" = "HTTP-Fehler %ld";
+"Downloaded file not found after writing" = "Die geladene Datei wurde nach dem Schreiben nicht gefunden";
+
+/* DRIGitHubAPI.m */
+"Invalid repository URL" = "Ungültige Adresse des Repositorys";
+"Unknown" = "Unbekannt";
+
+/* DRIInstaller.m */
+"Installation already in progress" = "Es läuft bereits eine Installation";
+"No runtime image path provided" = "Es wurde kein Pfad zum Laufzeit-Image angegeben";
+"Runtime image file not found: %@" = "Laufzeit-Image nicht gefunden: %@";
+"Runtime image file is not readable: %@" = "Das Laufzeit-Image kann nicht gelesen werden: %@";
+"Runtime image file appears too small (%lld bytes). Minimum expected size is 50MB." = "Das Laufzeit-Image scheint zu klein zu sein (%lld Byte). Erwartet werden mindestens 50 MB.";
+"Runtime image file appears too large (%lld bytes). Maximum supported size is 5GB." = "Das Laufzeit-Image scheint zu groß zu sein (%lld Byte). Unterstützt werden höchstens 5 GB.";
+"Starting installation..." = "Installation wird gestartet...";
+"Checking system requirements..." = "Systemvoraussetzungen werden geprüft...";
+"System check failed: Could not determine operating system" = "Systemprüfung fehlgeschlagen: Das Betriebssystem konnte nicht ermittelt werden";
+"This installer requires FreeBSD (detected: %@)" = "Dieses Installationsprogramm benötigt FreeBSD (erkannt: %@)";
+"System check failed: %@" = "Systemprüfung fehlgeschlagen: %@";
+"Checking Linux compatibility layer..." = "Linux-Kompatibilitätsschicht wird geprüft...";
+"Loading Linux compatibility layer..." = "Linux-Kompatibilitätsschicht wird geladen...";
+"Failed to execute: kldload linux\n\nError: %@\n\nPlease run 'kldload linux' manually and try again." = "Ausführen fehlgeschlagen: kldload linux\n\nFehler: %@\n\nBitte führen Sie „kldload linux“ manuell aus und versuchen Sie es erneut.";
+"Unknown error" = "Unbekannter Fehler";
+"Creating compatibility directory..." = "Kompatibilitätsordner wird erstellt...";
+"Failed to execute: mkdir -p /compat\n\nError: %@\n\nPlease ensure the application has root privileges and try again." = "Ausführen fehlgeschlagen: mkdir -p /compat\n\nFehler: %@\n\nBitte stellen Sie sicher, dass das Programm Root-Rechte hat, und versuchen Sie es erneut.";
+"Checking for existing runtime..." = "Vorhandene Laufzeitumgebung wird gesucht...";
+"Removing existing runtime..." = "Vorhandene Laufzeitumgebung wird entfernt...";
+"Failed to execute: rm -f /compat/debian.img\n\nError: %@\n\nPlease manually remove the existing runtime and try again." = "Ausführen fehlgeschlagen: rm -f /compat/debian.img\n\nFehler: %@\n\nBitte entfernen Sie die vorhandene Laufzeitumgebung manuell und versuchen Sie es erneut.";
+"Installing runtime image..." = "Laufzeit-Image wird installiert...";
+"Source image file not found: %@" = "Quell-Image nicht gefunden: %@";
+"Insufficient disk space in /compat directory" = "Nicht genügend freier Speicherplatz im Ordner /compat";
+"File copy verification failed - copied file not found" = "Prüfung der Kopie fehlgeschlagen: Die kopierte Datei wurde nicht gefunden";
+"Failed to copy runtime image\n\nError: %@\n\nPlease check:\n• Disk space availability\n• File permissions\n• Source file integrity" = "Das Laufzeit-Image konnte nicht kopiert werden\n\nFehler: %@\n\nBitte prüfen Sie:\n• den freien Speicherplatz\n• die Zugriffsrechte\n• die Unversehrtheit der Quelldatei";
+"Setting permissions..." = "Zugriffsrechte werden festgelegt...";
+"Installing service script..." = "Dienstskript wird installiert...";
+"Could not create service script: %@" = "Das Dienstskript konnte nicht erstellt werden: %@";
+"Could not create temporary service script file" = "Die temporäre Datei für das Dienstskript konnte nicht erstellt werden";
+"Target directory not found: %@\n\nThis may indicate that the FreeBSD base system is incomplete." = "Zielordner nicht gefunden: %@\n\nMöglicherweise ist das FreeBSD-Basissystem unvollständig.";
+"Service script copy verification failed" = "Prüfung der Kopie des Dienstskripts fehlgeschlagen";
+"Failed to install service script\n\nError: %@\n\nThe runtime image was installed but the service script could not be created.\n\nYou may need to manually configure the service startup." = "Das Dienstskript konnte nicht installiert werden\n\nFehler: %@\n\nDas Laufzeit-Image wurde installiert, das Dienstskript konnte jedoch nicht erstellt werden.\n\nMöglicherweise müssen Sie den Start des Dienstes manuell einrichten.";
+"Making service script executable..." = "Dienstskript wird ausführbar gemacht...";
+"Enabling service in rc.conf..." = "Dienst wird in rc.conf aktiviert...";
+"Installation completed successfully!" = "Die Installation wurde erfolgreich abgeschlossen!";
+"Debian runtime has been installed successfully. You can now run Linux applications." = "Die Debian-Laufzeitumgebung wurde erfolgreich installiert. Sie können jetzt Linux-Programme verwenden.";
+"Command not found: %@\n\nThis may indicate that the required software is not installed or the path is incorrect." = "Befehl nicht gefunden: %@\n\nMöglicherweise ist die benötigte Software nicht installiert oder der Pfad ist falsch.";
+"Command timed out after 30 seconds: %@ %@\n\nThis may indicate that:\n• The command is waiting for user input\n• The system is under heavy load\n• There is a network connectivity issue\n• The command has hung\n\nPlease try again or run the command manually to diagnose the issue." = "Zeitüberschreitung des Befehls nach 30 Sekunden: %@ %@\n\nMögliche Ursachen:\n• Der Befehl wartet auf eine Eingabe\n• Das System ist stark ausgelastet\n• Es gibt ein Problem mit der Netzwerkverbindung\n• Der Befehl reagiert nicht mehr\n\nBitte versuchen Sie es erneut oder führen Sie den Befehl manuell aus, um das Problem einzugrenzen.";
+"Exception while executing: %@ %@\n\nException: %@\n\nThis may indicate a system-level problem or permission issue." = "Ausnahme beim Ausführen von: %@ %@\n\nAusnahme: %@\n\nMöglicherweise liegt ein Systemproblem oder ein Problem mit den Zugriffsrechten vor.";
+"%@\n\nThis error occurs when sudo requires a password but no terminal is available. Please configure sudo to allow passwordless access for the required commands, or run the installer from a terminal.\n\nCommand attempted: %@" = "%@\n\nDieser Fehler tritt auf, wenn sudo ein Kennwort verlangt, aber kein Terminal verfügbar ist. Erlauben Sie die benötigten Befehle in sudo ohne Kennwort oder starten Sie das Installationsprogramm aus einem Terminal.\n\nVersuchter Befehl: %@";
+"%@\n\nYour user account is not configured to use sudo. Please add your user to the sudoers file or wheel group.\n\nCommand attempted: %@" = "%@\n\nIhr Benutzer-Account darf sudo nicht verwenden. Fügen Sie Ihren Benutzer der Datei „sudoers“ oder der Gruppe „wheel“ hinzu.\n\nVersuchter Befehl: %@";
+"%@\n\nIncorrect sudo password. Please ensure your sudo password is correct.\n\nCommand attempted: %@" = "%@\n\nFalsches sudo-Kennwort. Bitte überprüfen Sie Ihr sudo-Kennwort.\n\nVersuchter Befehl: %@";
+"%@\n\nPermission denied. This may indicate:\n• Insufficient privileges\n• File system protection\n• System integrity protection\n• Missing sudo configuration\n\nCommand attempted: %@" = "%@\n\nZugriff verweigert. Mögliche Ursachen:\n• Unzureichende Rechte\n• Schutz des Dateisystems\n• Schutz der Systemintegrität\n• Fehlende sudo-Konfiguration\n\nVersuchter Befehl: %@";
+"Operation not permitted" = "Vorgang nicht erlaubt";
+"%@\n\nThe requested command was not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@" = "%@\n\nDer angeforderte Befehl wurde nicht gefunden. Mögliche Ursachen:\n• Fehlende Systemprogramme\n• Falsch eingestellter Suchpfad (PATH)\n• Benötigte Software ist nicht installiert\n\nVersuchter Befehl: %@";
+"Command not found" = "Befehl nicht gefunden";
+"Sudo command failed with no output (exit code: %d). This may indicate a permission or configuration issue.\n\nCommand attempted: %@" = "Der sudo-Befehl ist ohne Ausgabe fehlgeschlagen (Exit-Status: %d). Möglicherweise liegt ein Problem mit den Rechten oder der Konfiguration vor.\n\nVersuchter Befehl: %@";
+"Sudo command failed with no output. This may indicate a permission or configuration issue.\n\nCommand attempted: %@" = "Der sudo-Befehl ist ohne Ausgabe fehlgeschlagen. Möglicherweise liegt ein Problem mit den Rechten oder der Konfiguration vor.\n\nVersuchter Befehl: %@";
+"%@\n\nSudo command failed (exit code: %d).\n\nCommand attempted: %@" = "%@\n\nDer sudo-Befehl ist fehlgeschlagen (Exit-Status: %d).\n\nVersuchter Befehl: %@";
+"%@\n\nFile or directory not found. This may indicate:\n• Missing files or directories\n• Incorrect path specification\n• File system not mounted\n\nCommand attempted: %@" = "%@\n\nDatei oder Ordner nicht gefunden. Mögliche Ursachen:\n• Fehlende Dateien oder Ordner\n• Falsch angegebener Pfad\n• Das Dateisystem ist nicht aktiviert\n\nVersuchter Befehl: %@";
+"No such file or directory" = "Datei oder Ordner nicht vorhanden";
+"%@\n\nPermission denied. This may indicate:\n• Insufficient file permissions\n• Need to run with sudo\n• File system protection\n\nCommand attempted: %@" = "%@\n\nZugriff verweigert. Mögliche Ursachen:\n• Unzureichende Zugriffsrechte für die Datei\n• Der Befehl muss mit sudo ausgeführt werden\n• Schutz des Dateisystems\n\nVersuchter Befehl: %@";
+"Permission denied" = "Zugriff verweigert";
+"%@\n\nCommand not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@" = "%@\n\nBefehl nicht gefunden. Mögliche Ursachen:\n• Fehlende Systemprogramme\n• Falsch eingestellter Suchpfad (PATH)\n• Benötigte Software ist nicht installiert\n\nVersuchter Befehl: %@";
+"%@\n\nNo space left on device. Please free up disk space and try again.\n\nCommand attempted: %@" = "%@\n\nKein Speicherplatz mehr auf dem Gerät. Bitte geben Sie Speicherplatz frei und versuchen Sie es erneut.\n\nVersuchter Befehl: %@";
+"No space left on device" = "Kein Speicherplatz mehr auf dem Gerät";
+"Command failed with no output (exit code: %d).\n\nCommand attempted: %@" = "Der Befehl ist ohne Ausgabe fehlgeschlagen (Exit-Status: %d).\n\nVersuchter Befehl: %@";
+"%@\n\nCommand failed (exit code: %d).\n\nCommand attempted: %@" = "%@\n\nDer Befehl ist fehlgeschlagen (Exit-Status: %d).\n\nVersuchter Befehl: %@";
+
+/* DRIIntroStep.m */
+"Welcome to Debian Runtime Installer" = "Willkommen bei der Installation der Debian-Laufzeitumgebung";
+"Install a Debian runtime environment for FreeBSD" = "Eine Debian-Laufzeitumgebung für FreeBSD installieren";
+"This assistant will install a Debian runtime environment on FreeBSD." = "Dieser Assistent installiert eine Debian-Laufzeitumgebung auf FreeBSD.";
+"The Debian runtime enables running Linux applications via the compatibility layer." = "Mit der Debian-Laufzeitumgebung können Linux-Programme über die Kompatibilitätsschicht ausgeführt werden.";
+"✓ FreeBSD system detected" = "✓ FreeBSD-System erkannt";
+"⚠ FreeBSD system not detected" = "⚠ Kein FreeBSD-System erkannt";
+"✓ Network connection available" = "✓ Netzwerkverbindung verfügbar";
+"⚠ No network connection detected" = "⚠ Keine Netzwerkverbindung gefunden";
+"✓ Sufficient disk space available" = "✓ Genügend freier Speicherplatz verfügbar";
+"⚠ Low disk space warning" = "⚠ Wenig freier Speicherplatz";
+
+/* DRIImageSelectionStep.m */
+"Select Debian Runtime Image" = "Debian-Laufzeit-Image auswählen";
+"Choose a runtime image to install" = "Wählen Sie ein Laufzeit-Image für die Installation";
+"No Internet Connection" = "Keine Internetverbindung";
+"An internet connection is required to download runtime images. Please check your network settings and try again." = "Zum Laden der Laufzeit-Images ist eine Internetverbindung erforderlich. Bitte überprüfen Sie Ihre Netzwerkeinstellungen und versuchen Sie es erneut.";
+"Linux Runtime Already Installed" = "Linux-Laufzeitumgebung bereits installiert";
+"A Linux Runtime is already installed. Remove the existing one from /compat if you would like to install another one." = "Es ist bereits eine Linux-Laufzeitumgebung installiert. Entfernen Sie die vorhandene aus /compat, wenn Sie eine andere installieren möchten.";
+"Name" = "Name";
+"Size" = "Größe";
+"Date" = "Datum";
+"Custom URL:" = "Eigene Adresse:";
+"Refresh" = "Aktualisieren";
+"Show pre-release builds" = "Vorabversionen anzeigen";
+
+/* DRIConfirmationStep.m */
+"Confirm Installation" = "Installation bestätigen";
+"Review installation details" = "Installationsdetails überprüfen";
+"Ready to Install" = "Bereit zur Installation";
+"Install" = "Installieren";
+"DEBIAN RUNTIME INSTALLATION SUMMARY" = "ÜBERSICHT ÜBER DIE INSTALLATION DER DEBIAN-LAUFZEITUMGEBUNG";
+"Selected Runtime Image:" = "Ausgewähltes Laufzeit-Image:";
+"• Name: %@" = "• Name: %@";
+"• Size: %@" = "• Größe: %@";
+"• Source: %@" = "• Quelle: %@";
+"What will be installed:" = "Was installiert wird:";
+"• Debian Linux Runtime Image" = "• Debian-Linux-Laufzeit-Image";
+"• Service script for automatic startup" = "• Dienstskript für den automatischen Start";
+"• Integration with FreeBSD's rc system" = "• Einbindung in das rc-System von FreeBSD";
+"• Linux compatibility layer configuration" = "• Konfiguration der Linux-Kompatibilitätsschicht";
+"Installation details:" = "Installationsdetails:";
+"• Destination: /compat/debian.img" = "• Ziel: /compat/debian.img";
+"• Service script: /usr/local/etc/rc.d/debian" = "• Dienstskript: /usr/local/etc/rc.d/debian";
+"• RC configuration: /etc/rc.conf" = "• rc-Konfiguration: /etc/rc.conf";
+"• Mount point: /compat/debian" = "• Aktivierungspunkt: /compat/debian";
+"System requirements:" = "Systemvoraussetzungen:";
+"• FreeBSD system with Linux compatibility layer" = "• FreeBSD-System mit Linux-Kompatibilitätsschicht";
+"• Internet connection for downloading" = "• Internetverbindung zum Laden";
+"• Root privileges (application running as root)" = "• Root-Rechte (das Programm läuft als Root)";
+"• At least %@ free space in /compat" = "• Mindestens %@ freier Speicherplatz in /compat";
+"IMPORTANT WARNINGS:" = "WICHTIGE HINWEISE:";
+"• This installation requires root privileges" = "• Diese Installation benötigt Root-Rechte";
+"• You will be prompted for administrator password" = "• Sie werden nach dem Administratorkennwort gefragt";
+"• Any existing Linux runtime will be replaced" = "• Eine vorhandene Linux-Laufzeitumgebung wird ersetzt";
+"• The download may take several minutes" = "• Das Laden kann einige Minuten dauern";
+"• Installation will modify system configuration" = "• Die Installation ändert die Systemkonfiguration";
+"Installation process:" = "Ablauf der Installation:";
+"1. Download runtime image from source" = "1. Laufzeit-Image von der Quelle laden";
+"2. Verify Linux compatibility layer" = "2. Linux-Kompatibilitätsschicht prüfen";
+"3. Create /compat directory structure" = "3. Ordnerstruktur unter /compat erstellen";
+"4. Install runtime image" = "4. Laufzeit-Image installieren";
+"5. Configure service scripts" = "5. Dienstskripte konfigurieren";
+"6. Enable automatic startup" = "6. Automatischen Start aktivieren";
+"After installation:" = "Nach der Installation:";
+"• Linux applications will be able to run" = "• Linux-Programme können ausgeführt werden";
+"• The runtime will start automatically on boot" = "• Die Laufzeitumgebung startet automatisch beim Systemstart";
+"• You can manage it using 'service debian start/stop'" = "• Mit „service debian start/stop“ können Sie sie verwalten";
+"• Runtime will be mounted at /compat/debian" = "• Die Laufzeitumgebung wird unter /compat/debian aktiviert";
+"Click 'Install' to begin the installation process." = "Klicken Sie auf „Installieren“, um mit der Installation zu beginnen.";
+
+/* DRIInstallationStep.m */
+"Installing Devuan Runtime" = "Devuan-Laufzeitumgebung wird installiert";
+"Please wait while the runtime is downloaded and installed" = "Bitte warten Sie, während die Laufzeitumgebung geladen und installiert wird";
+"Preparing..." = "Wird vorbereitet...";
+"Ready to start installation...\n" = "Bereit zur Installation...\n";
+"Done" = "Fertig";
+"Continue" = "Fortfahren";
+"Setting up NextBSD's Linux root..." = "Linux-Wurzelverzeichnis von NextBSD wird eingerichtet...";
+"✗ Error: No image URL provided" = "✗ Fehler: Keine Image-Adresse angegeben";
+"No runtime image selected" = "Es wurde kein Laufzeit-Image ausgewählt";
+"Starting Debian Runtime installation..." = "Installation der Debian-Laufzeitumgebung wird gestartet...";
+"Starting download..." = "Download wird gestartet...";
+"Downloading from: %@" = "Laden von: %@";
+"Temporary file: %@" = "Temporäre Datei: %@";
+"Download started, expected size: %@" = "Download gestartet, erwartete Größe: %@";
+"Downloading runtime image..." = "Laufzeit-Image wird geladen...";
+"Downloading... %.1f%% (%@)" = "Laden... %.1f%% (%@)";
+"Downloaded %.0f%%" = "%.0f%% geladen";
+"✓ Download completed successfully" = "✓ Download erfolgreich abgeschlossen";
+"Download completed, starting installation..." = "Download abgeschlossen, Installation wird gestartet...";
+"✗ Download failed: %@" = "✗ Download fehlgeschlagen: %@";
+"Download failed: %@" = "Download fehlgeschlagen: %@";
+"Starting system installation..." = "Systeminstallation wird gestartet...";
+"Linux programs can now be installed with apt and run as your user; they play sound through the current output." = "Linux-Programme können jetzt mit apt installiert und unter Ihrem Benutzer ausgeführt werden; sie geben den Ton über die aktuelle Ausgabe wieder.";
+"\n\nStart Firefox with %@" = "\n\nFirefox starten Sie mit %@";
+"Temporary file cleaned up" = "Temporäre Datei entfernt";
+"\n=== INSTALLATION COMPLETED SUCCESSFULLY ===" = "\n=== INSTALLATION ERFOLGREICH ABGESCHLOSSEN ===";
+"The Debian runtime is now installed and ready to use." = "Die Debian-Laufzeitumgebung ist jetzt installiert und einsatzbereit.";
+"\n=== INSTALLATION FAILED ===\nError: %@" = "\n=== INSTALLATION FEHLGESCHLAGEN ===\nFehler: %@";
+"Installation failed" = "Installation fehlgeschlagen";
+"Download canceled by user" = "Download vom Benutzer abgebrochen";
+"Installation canceled by user" = "Installation vom Benutzer abgebrochen";
+"Temporary files cleaned up" = "Temporäre Dateien entfernt";
+
+/* DRICompletionStep.m */
+"Installation completed successfully." = "Die Installation wurde erfolgreich abgeschlossen.";
+"Debian runtime has been installed successfully" = "Die Debian-Laufzeitumgebung wurde erfolgreich installiert";
+"Installation encountered an error" = "Bei der Installation ist ein Fehler aufgetreten";
+"Debian Runtime Installed Successfully" = "Debian-Laufzeitumgebung erfolgreich installiert";
+"Installation failed." = "Die Installation ist fehlgeschlagen.";
+"The Debian runtime has been installed successfully!\n\nWhat was installed:\n• Runtime image at /compat/debian.img\n• Service script at /usr/local/etc/rc.d/debian\n• Automatic startup configuration\n\nYou can now:\n• Run Linux applications using the runtime\n• Start/stop the service with 'service debian start/stop'\n• Access the runtime environment at /compat/debian\n• Configure additional Linux software as needed\n\nThe service will start automatically on system boot.\n\nFor troubleshooting and more information, see the documentation." = "Die Debian-Laufzeitumgebung wurde erfolgreich installiert!\n\nInstalliert wurden:\n• das Laufzeit-Image unter /compat/debian.img\n• das Dienstskript unter /usr/local/etc/rc.d/debian\n• die Einstellungen für den automatischen Start\n\nSie können jetzt:\n• Linux-Programme mit der Laufzeitumgebung ausführen\n• den Dienst mit „service debian start/stop“ starten und stoppen\n• die Laufzeitumgebung unter /compat/debian verwenden\n• bei Bedarf weitere Linux-Software einrichten\n\nDer Dienst startet automatisch beim Systemstart.\n\nHinweise zur Fehlerbehebung und weitere Informationen finden Sie in der Dokumentation.";
+"Installation failed: %@\n\nPossible solutions:\n• Check your internet connection\n• Verify the application is running with root privileges\n• Ensure sufficient disk space is available\n• Try using a different runtime image URL\n• Check system logs for more details\n\nYou can go back and try again with different settings.\n\nIf the problem persists, please check the documentation or contact support." = "Die Installation ist fehlgeschlagen: %@\n\nMögliche Lösungen:\n• Überprüfen Sie Ihre Internetverbindung\n• Stellen Sie sicher, dass das Programm mit Root-Rechten läuft\n• Sorgen Sie für genügend freien Speicherplatz\n• Verwenden Sie eine andere Adresse für das Laufzeit-Image\n• Sehen Sie in den Systemprotokollen nach weiteren Details\n\nSie können zurückgehen und es mit anderen Einstellungen erneut versuchen.\n\nWenn das Problem weiterhin besteht, lesen Sie die Dokumentation oder wenden Sie sich an den Support.";
+
+/* DRINextBSDLinuxSetup.m */
+"The Linux compatibility layer is not available: sysctl compat.linux.emul_path did not name a folder." = "Die Linux-Kompatibilitätsschicht ist nicht verfügbar: sysctl compat.linux.emul_path hat keinen Ordner genannt.";
+"Building the Linux root..." = "Linux-Wurzelverzeichnis wird erstellt...";
 "Updating the package lists..." = "Paketlisten werden aktualisiert...";
 "Installing packages..." = "Pakete werden installiert...";
 "Setting up sound..." = "Ton wird eingerichtet...";
 "%@ is missing." = "%@ fehlt.";
 "Could not start %@: %@" = "%@ konnte nicht gestartet werden: %@";
-"%@ failed (%@ %d) during: %@" = "%@ ist fehlgeschlagen (%@ %d) bei: %@";
-"Keeping the existing %@" = "Vorhandene Datei %@ bleibt erhalten";
+"%@ failed (%@ %d) during: %@" = "%1$@ ist fehlgeschlagen (%2$@ %3$d) bei: %4$@";
+"signal" = "Signal";
+"exit status" = "Exit-Status";
 "Could not write %@: %@" = "%@ konnte nicht geschrieben werden: %@";
+"Keeping the existing %@" = "Die vorhandene Datei %@ wird beibehalten";
 "Wrote %@" = "%@ geschrieben";
-"The Linux compatibility layer is not available: sysctl compat.linux.emul_path did not name a folder." = "Die Linux-Kompatibilitätsschicht ist nicht verfügbar: sysctl compat.linux.emul_path nennt keinen Ordner.";
-"This assistant sets up NextBSD's Linux root so that Linux programs run alongside native ones." = "Dieser Assistent richtet das Linux-System von NextBSD ein, damit Linux-Programme neben den eigenen laufen.";
-"Build a Devuan Linux root with nextbsd-linux-bootstrap" = "Ein Devuan-Linux-System mit nextbsd-linux-bootstrap erstellen";
-"Set up sound for Linux programs" = "Ton für Linux-Programme einrichten";
-"Optionally install Firefox" = "Auf Wunsch Firefox installieren";
-"Linux programs are set up." = "Linux-Programme sind eingerichtet.";
-"Linux programs can now be installed with apt and run as your user; they play sound through the current output." = "Linux-Programme lassen sich jetzt mit apt installieren und als Ihr Benutzer starten; sie geben Ton über die aktuelle Ausgabe wieder.";
-"\n\nStart Firefox with %@" = "\n\nFirefox starten mit %@";
+
+/* DRINextBSDOptionsStep.m */
+"Linux Programs" = "Linux-Programme";
+"What will be downloaded and installed" = "Was geladen und installiert wird";
+"Also install Firefox (%lld MB download)" = "Auch Firefox installieren (%lld MB zu laden)";
+"NextBSD's Linux root at %@ is already there and is kept as it is." = "Das Linux-Wurzelverzeichnis von NextBSD unter %@ ist bereits vorhanden und bleibt unverändert.";
+"nextbsd-linux-bootstrap builds a Devuan 6 (Excalibur) Linux root at %@, downloaded from deb.devuan.org." = "nextbsd-linux-bootstrap erstellt ein Linux-Wurzelverzeichnis mit Devuan 6 (Excalibur) unter %@, geladen von deb.devuan.org.";
+"Linux programs then play sound through the current output (ALSA to /dev/dsp; apulse for PulseAudio-only programs)." = "Linux-Programme geben den Ton anschließend über die aktuelle Ausgabe wieder (ALSA an /dev/dsp; apulse für Programme, die nur PulseAudio kennen).";
+"Download: about %lld MB. Disk space needed: about %lld MB, %lld MB free." = "Download: etwa %lld MB. Benötigter Speicherplatz: etwa %lld MB, %lld MB frei.";
+"There is not enough free disk space." = "Es ist nicht genügend freier Speicherplatz vorhanden.";

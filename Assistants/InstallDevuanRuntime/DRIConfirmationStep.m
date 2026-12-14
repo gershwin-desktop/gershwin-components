@@ -25,7 +25,7 @@
     if (self = [super init]) {
         NSDebugLLog(@"gwcomp", @"DRIConfirmationStep: init");
         _selectedImageURL = @"";
-        _selectedImageName = @"Unknown";
+        _selectedImageName = NSLocalizedString(@"Unknown", @"");
         _selectedImageSize = 0;
     }
     return self;
@@ -113,7 +113,7 @@
 
 - (void)setSelectedImageName:(NSString *)name
 {
-    _selectedImageName = name ?: @"Unknown";
+    _selectedImageName = name ?: NSLocalizedString(@"Unknown", @"");
     NSDebugLLog(@"gwcomp", @"DRIConfirmationStep: set image name: %@", _selectedImageName);
     [self updateSummary];
 }
@@ -135,57 +135,61 @@
 
     NSMutableString *summary = [[NSMutableString alloc] init];
 
-    [summary appendString:@"DEBIAN RUNTIME INSTALLATION SUMMARY\n"];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"DEBIAN RUNTIME INSTALLATION SUMMARY", @"")];
     [summary appendString:@"=====================================\n\n"];
 
-    [summary appendString:@"Selected Runtime Image:\n"];
-    [summary appendFormat:@"• Name: %@\n", _selectedImageName];
-    [summary appendFormat:@"• Size: %@\n", [self formatFileSize:_selectedImageSize]];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"Selected Runtime Image:", @"")];
+    [summary appendFormat:NSLocalizedString(@"• Name: %@", @""), _selectedImageName];
+    [summary appendString:@"\n"];
+    [summary appendFormat:NSLocalizedString(@"• Size: %@", @""), [self formatFileSize:_selectedImageSize]];
+    [summary appendString:@"\n"];
     if ([_selectedImageURL length] > 0) {
-        [summary appendFormat:@"• Source: %@\n", _selectedImageURL];
+        [summary appendFormat:NSLocalizedString(@"• Source: %@", @""), _selectedImageURL];
+        [summary appendString:@"\n"];
     }
     [summary appendString:@"\n"];
 
-    [summary appendString:@"What will be installed:\n"];
-    [summary appendString:@"• Debian Linux Runtime Image\n"];
-    [summary appendString:@"• Service script for automatic startup\n"];
-    [summary appendString:@"• Integration with FreeBSD's rc system\n"];
-    [summary appendString:@"• Linux compatibility layer configuration\n\n"];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"What will be installed:", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• Debian Linux Runtime Image", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• Service script for automatic startup", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• Integration with FreeBSD's rc system", @"")];
+    [summary appendFormat:@"%@\n\n", NSLocalizedString(@"• Linux compatibility layer configuration", @"")];
 
-    [summary appendString:@"Installation details:\n"];
-    [summary appendString:@"• Destination: /compat/debian.img\n"];
-    [summary appendString:@"• Service script: /usr/local/etc/rc.d/debian\n"];
-    [summary appendString:@"• RC configuration: /etc/rc.conf\n"];
-    [summary appendString:@"• Mount point: /compat/debian\n\n"];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"Installation details:", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• Destination: /compat/debian.img", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• Service script: /usr/local/etc/rc.d/debian", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• RC configuration: /etc/rc.conf", @"")];
+    [summary appendFormat:@"%@\n\n", NSLocalizedString(@"• Mount point: /compat/debian", @"")];
 
-    [summary appendString:@"System requirements:\n"];
-    [summary appendString:@"• FreeBSD system with Linux compatibility layer\n"];
-    [summary appendString:@"• Internet connection for downloading\n"];
-    [summary appendString:@"• Root privileges (application running as root)\n"];
-    [summary appendFormat:@"• At least %@ free space in /compat\n\n", [self formatFileSize:_selectedImageSize + 100*1024*1024]];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"System requirements:", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• FreeBSD system with Linux compatibility layer", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• Internet connection for downloading", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• Root privileges (application running as root)", @"")];
+    [summary appendFormat:NSLocalizedString(@"• At least %@ free space in /compat", @""), [self formatFileSize:_selectedImageSize + 100*1024*1024]];
+    [summary appendString:@"\n\n"];
 
-    [summary appendString:@"IMPORTANT WARNINGS:\n"];
-    [summary appendString:@"• This installation requires root privileges\n"];
-    [summary appendString:@"• You will be prompted for administrator password\n"];
-    [summary appendString:@"• Any existing Linux runtime will be replaced\n"];
-    [summary appendString:@"• The download may take several minutes\n"];
-    [summary appendString:@"• Installation will modify system configuration\n\n"];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"IMPORTANT WARNINGS:", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• This installation requires root privileges", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• You will be prompted for administrator password", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• Any existing Linux runtime will be replaced", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• The download may take several minutes", @"")];
+    [summary appendFormat:@"%@\n\n", NSLocalizedString(@"• Installation will modify system configuration", @"")];
 
-    [summary appendString:@"Installation process:\n"];
-    [summary appendString:@"1. Download runtime image from source\n"];
-    [summary appendString:@"2. Verify Linux compatibility layer\n"];
-    [summary appendString:@"3. Create /compat directory structure\n"];
-    [summary appendString:@"4. Install runtime image\n"];
-    [summary appendString:@"5. Configure service scripts\n"];
-    [summary appendString:@"6. Enable automatic startup\n\n"];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"Installation process:", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"1. Download runtime image from source", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"2. Verify Linux compatibility layer", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"3. Create /compat directory structure", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"4. Install runtime image", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"5. Configure service scripts", @"")];
+    [summary appendFormat:@"%@\n\n", NSLocalizedString(@"6. Enable automatic startup", @"")];
 
-    [summary appendString:@"After installation:\n"];
-    [summary appendString:@"• Linux applications will be able to run\n"];
-    [summary appendString:@"• The runtime will start automatically on boot\n"];
-    [summary appendString:@"• You can manage it using 'service debian start/stop'\n"];
-    [summary appendString:@"• Runtime will be mounted at /compat/debian\n\n"];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"After installation:", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• Linux applications will be able to run", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• The runtime will start automatically on boot", @"")];
+    [summary appendFormat:@"%@\n", NSLocalizedString(@"• You can manage it using 'service debian start/stop'", @"")];
+    [summary appendFormat:@"%@\n\n", NSLocalizedString(@"• Runtime will be mounted at /compat/debian", @"")];
 
-    [summary appendString:@"Click 'Install' to begin the installation process."];
+    [summary appendString:NSLocalizedString(@"Click 'Install' to begin the installation process.", @"")];
 
     [_summaryView setString:summary];
 

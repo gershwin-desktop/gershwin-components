@@ -53,21 +53,21 @@
     if (_isInstalling) {
         NSDebugLLog(@"gwcomp", @"DRIInstaller: installation already in progress");
         [self.delegate installer:self didCompleteSuccessfully:NO 
-                     withMessage:@"Installation already in progress"];
+                     withMessage:NSLocalizedString(@"Installation already in progress", @"")];
         return;
     }
     
     if (!imagePath || [imagePath length] == 0) {
         NSDebugLLog(@"gwcomp", @"DRIInstaller: no image path provided");
         [self.delegate installer:self didCompleteSuccessfully:NO 
-                     withMessage:@"No runtime image path provided"];
+                     withMessage:NSLocalizedString(@"No runtime image path provided", @"")];
         return;
     }
     
     if (![[NSFileManager defaultManager] fileExistsAtPath:imagePath]) {
         NSDebugLLog(@"gwcomp", @"DRIInstaller: image file does not exist: %@", imagePath);
         [self.delegate installer:self didCompleteSuccessfully:NO 
-                     withMessage:[NSString stringWithFormat:@"Runtime image file not found: %@", imagePath]];
+                     withMessage:[NSString stringWithFormat:NSLocalizedString(@"Runtime image file not found: %@", @""), imagePath]];
         return;
     }
     
@@ -75,7 +75,7 @@
     if (![[NSFileManager defaultManager] isReadableFileAtPath:imagePath]) {
         NSDebugLLog(@"gwcomp", @"DRIInstaller: image file is not readable: %@", imagePath);
         [self.delegate installer:self didCompleteSuccessfully:NO 
-                     withMessage:[NSString stringWithFormat:@"Runtime image file is not readable: %@", imagePath]];
+                     withMessage:[NSString stringWithFormat:NSLocalizedString(@"Runtime image file is not readable: %@", @""), imagePath]];
         return;
     }
     
@@ -88,14 +88,14 @@
         if (fileSize < 50000000) { // Less than 50MB
             NSDebugLLog(@"gwcomp", @"DRIInstaller: image file too small: %lld bytes", fileSize);
             [self.delegate installer:self didCompleteSuccessfully:NO 
-                         withMessage:[NSString stringWithFormat:@"Runtime image file appears too small (%lld bytes). Minimum expected size is 50MB.", fileSize]];
+                         withMessage:[NSString stringWithFormat:NSLocalizedString(@"Runtime image file appears too small (%lld bytes). Minimum expected size is 50MB.", @""), fileSize]];
             return;
         }
         
         if (fileSize > 5000000000LL) { // More than 5GB
             NSDebugLLog(@"gwcomp", @"DRIInstaller: image file too large: %lld bytes", fileSize);
             [self.delegate installer:self didCompleteSuccessfully:NO 
-                         withMessage:[NSString stringWithFormat:@"Runtime image file appears too large (%lld bytes). Maximum supported size is 5GB.", fileSize]];
+                         withMessage:[NSString stringWithFormat:NSLocalizedString(@"Runtime image file appears too large (%lld bytes). Maximum supported size is 5GB.", @""), fileSize]];
             return;
         }
     }
@@ -104,7 +104,7 @@
     _isInstalling = YES;
     
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Starting installation process for image: %@", imagePath);
-    [self.delegate installer:self didStartInstallationWithMessage:@"Starting installation..."];
+    [self.delegate installer:self didStartInstallationWithMessage:NSLocalizedString(@"Starting installation...", @"")];
     
     // Step 1: Check system requirements
     [self checkSystemRequirements];
@@ -162,7 +162,7 @@
 - (void)checkSystemRequirements
 {
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** checkSystemRequirements starting...");
-    [self.delegate installer:self didUpdateProgress:@"Checking system requirements..."];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Checking system requirements...", @"")];
     
     // Check if running on FreeBSD
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Creating task to check system type with uname");
@@ -183,7 +183,7 @@
         if ([task terminationStatus] != 0) {
             NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** ERROR: uname command failed with status %d", [task terminationStatus]);
             [self.delegate installer:self didCompleteSuccessfully:NO 
-                         withMessage:@"System check failed: Could not determine operating system"];
+                         withMessage:NSLocalizedString(@"System check failed: Could not determine operating system", @"")];
             return;
         }
         
@@ -197,7 +197,7 @@
         if (![output isEqualToString:@"FreeBSD"]) {
             NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** SYSTEM CHECK FAILED: not running on FreeBSD (detected: %@)", output);
             [self.delegate installer:self didCompleteSuccessfully:NO 
-                         withMessage:[NSString stringWithFormat:@"This installer requires FreeBSD (detected: %@)", output]];
+                         withMessage:[NSString stringWithFormat:NSLocalizedString(@"This installer requires FreeBSD (detected: %@)", @""), output]];
             return;
         }
         
@@ -207,14 +207,14 @@
     } @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** EXCEPTION in checkSystemRequirements: %@ - %@", [exception name], [exception reason]);
         [self.delegate installer:self didCompleteSuccessfully:NO 
-                     withMessage:[NSString stringWithFormat:@"System check failed: %@", [exception reason]]];
+                     withMessage:[NSString stringWithFormat:NSLocalizedString(@"System check failed: %@", @""), [exception reason]]];
     }
 }
 
 - (void)checkLinuxCompatibilityLayer
 {
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** checkLinuxCompatibilityLayer starting...");
-    [self.delegate installer:self didUpdateProgress:@"Checking Linux compatibility layer..."];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Checking Linux compatibility layer...", @"")];
     
     // Check if linux.ko is loaded
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Checking if linux.ko kernel module is loaded...");
@@ -234,7 +234,7 @@
 - (void)loadLinuxCompatibilityLayer
 {
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** loadLinuxCompatibilityLayer starting...");
-    [self.delegate installer:self didUpdateProgress:@"Loading Linux compatibility layer..."];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Loading Linux compatibility layer...", @"")];
     
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Attempting to load linux.ko kernel module...");
     [self executeCommand:@"/sbin/kldload" 
@@ -245,7 +245,7 @@
             [self createCompatDirectory];
         } else {
             NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** FAILED to load Linux compatibility layer: %@", output);
-            NSString *errorMessage = [NSString stringWithFormat:@"Failed to execute: kldload linux\n\nError: %@\n\nPlease run 'kldload linux' manually and try again.", output.length > 0 ? output : @"Unknown error"];
+            NSString *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Failed to execute: kldload linux\n\nError: %@\n\nPlease run 'kldload linux' manually and try again.", @""), output.length > 0 ? output : NSLocalizedString(@"Unknown error", @"")];
             [self.delegate installer:self didCompleteSuccessfully:NO withMessage:errorMessage];
         }
     }];
@@ -254,7 +254,7 @@
 - (void)createCompatDirectory
 {
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** createCompatDirectory starting...");
-    [self.delegate installer:self didUpdateProgress:@"Creating compatibility directory..."];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Creating compatibility directory...", @"")];
     
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Creating /compat directory...");
     [self executeCommand:@"/bin/mkdir" 
@@ -265,7 +265,7 @@
             [self removeExistingRuntime];
         } else {
             NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** FAILED to create /compat directory: %@", output);
-            NSString *errorMessage = [NSString stringWithFormat:@"Failed to execute: mkdir -p /compat\n\nError: %@\n\nPlease ensure the application has root privileges and try again.", output.length > 0 ? output : @"Unknown error"];
+            NSString *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Failed to execute: mkdir -p /compat\n\nError: %@\n\nPlease ensure the application has root privileges and try again.", @""), output.length > 0 ? output : NSLocalizedString(@"Unknown error", @"")];
             [self.delegate installer:self didCompleteSuccessfully:NO withMessage:errorMessage];
         }
     }];
@@ -274,12 +274,12 @@
 - (void)removeExistingRuntime
 {
     NSDebugLLog(@"gwcomp", @"DRIInstaller: removeExistingRuntime");
-    [self.delegate installer:self didUpdateProgress:@"Checking for existing runtime..."];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Checking for existing runtime...", @"")];
     
     // Check if debian.img already exists
     if ([[NSFileManager defaultManager] fileExistsAtPath:@"/compat/debian.img"]) {
         NSDebugLLog(@"gwcomp", @"DRIInstaller: removing existing debian.img");
-        [self.delegate installer:self didUpdateProgress:@"Removing existing runtime..."];
+        [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Removing existing runtime...", @"")];
         
         NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Removing existing debian.img...");
         [self executeCommand:@"/bin/rm" 
@@ -290,7 +290,7 @@
                 [self copyRuntimeImage];
             } else {
                 NSDebugLLog(@"gwcomp", @"DRIInstaller: failed to remove existing runtime: %@", output);
-                NSString *errorMessage = [NSString stringWithFormat:@"Failed to execute: rm -f /compat/debian.img\n\nError: %@\n\nPlease manually remove the existing runtime and try again.", output.length > 0 ? output : @"Unknown error"];
+                NSString *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Failed to execute: rm -f /compat/debian.img\n\nError: %@\n\nPlease manually remove the existing runtime and try again.", @""), output.length > 0 ? output : NSLocalizedString(@"Unknown error", @"")];
                 [self.delegate installer:self didCompleteSuccessfully:NO withMessage:errorMessage];
             }
         }];
@@ -303,13 +303,13 @@
 - (void)copyRuntimeImage
 {
     NSDebugLLog(@"gwcomp", @"DRIInstaller: copyRuntimeImage from %@", _currentImagePath);
-    [self.delegate installer:self didUpdateProgress:@"Installing runtime image..."];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Installing runtime image...", @"")];
     
     // Check if source file exists and is readable
     if (![[NSFileManager defaultManager] fileExistsAtPath:_currentImagePath]) {
         NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** ERROR: Source image file does not exist: %@", _currentImagePath);
         [self.delegate installer:self didCompleteSuccessfully:NO 
-                     withMessage:[NSString stringWithFormat:@"Source image file not found: %@", _currentImagePath]];
+                     withMessage:[NSString stringWithFormat:NSLocalizedString(@"Source image file not found: %@", @""), _currentImagePath]];
         return;
     }
     
@@ -328,7 +328,7 @@
             if (freeSpace < sourceSize + 100000000) { // Need 100MB extra space
                 NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** ERROR: Insufficient disk space");
                 [self.delegate installer:self didCompleteSuccessfully:NO 
-                             withMessage:@"Insufficient disk space in /compat directory"];
+                             withMessage:NSLocalizedString(@"Insufficient disk space in /compat directory", @"")];
                 return;
             }
         }
@@ -348,11 +348,11 @@
             } else {
                 NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** ERROR: Copied file verification failed");
                 [self.delegate installer:self didCompleteSuccessfully:NO 
-                             withMessage:@"File copy verification failed - copied file not found"];
+                             withMessage:NSLocalizedString(@"File copy verification failed - copied file not found", @"")];
             }
         } else {
             NSDebugLLog(@"gwcomp", @"DRIInstaller: failed to copy runtime image: %@", output);
-            NSString *errorMessage = [NSString stringWithFormat:@"Failed to copy runtime image\n\nError: %@\n\nPlease check:\n• Disk space availability\n• File permissions\n• Source file integrity", output.length > 0 ? output : @"Unknown error"];
+            NSString *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Failed to copy runtime image\n\nError: %@\n\nPlease check:\n• Disk space availability\n• File permissions\n• Source file integrity", @""), output.length > 0 ? output : NSLocalizedString(@"Unknown error", @"")];
             [self.delegate installer:self didCompleteSuccessfully:NO withMessage:errorMessage];
         }
     }];
@@ -361,7 +361,7 @@
 - (void)setPermissions
 {
     NSDebugLLog(@"gwcomp", @"DRIInstaller: setPermissions");
-    [self.delegate installer:self didUpdateProgress:@"Setting permissions..."];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Setting permissions...", @"")];
     
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Setting permissions...");
     [self executeCommand:@"/bin/chmod" 
@@ -381,7 +381,7 @@
 - (void)installServiceScript
 {
     NSDebugLLog(@"gwcomp", @"DRIInstaller: installServiceScript");
-    [self.delegate installer:self didUpdateProgress:@"Installing service script..."];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Installing service script...", @"")];
     
     // Create a basic service script for debian runtime
     NSString *serviceScript = @"#!/bin/sh\n"
@@ -421,7 +421,7 @@
                               error:&writeError]) {
         NSDebugLLog(@"gwcomp", @"DRIInstaller: failed to write temporary service script: %@", writeError.localizedDescription);
         [self.delegate installer:self didCompleteSuccessfully:NO 
-                     withMessage:[NSString stringWithFormat:@"Could not create service script: %@", writeError.localizedDescription]];
+                     withMessage:[NSString stringWithFormat:NSLocalizedString(@"Could not create service script: %@", @""), writeError.localizedDescription]];
         return;
     }
     
@@ -429,7 +429,7 @@
     if (![[NSFileManager defaultManager] fileExistsAtPath:tempScript]) {
         NSDebugLLog(@"gwcomp", @"DRIInstaller: temporary service script file not found after writing");
         [self.delegate installer:self didCompleteSuccessfully:NO 
-                     withMessage:@"Could not create temporary service script file"];
+                     withMessage:NSLocalizedString(@"Could not create temporary service script file", @"")];
         return;
     }
     
@@ -438,7 +438,7 @@
     if (![[NSFileManager defaultManager] fileExistsAtPath:targetDir]) {
         NSDebugLLog(@"gwcomp", @"DRIInstaller: target directory does not exist: %@", targetDir);
         [self.delegate installer:self didCompleteSuccessfully:NO 
-                     withMessage:[NSString stringWithFormat:@"Target directory not found: %@\n\nThis may indicate that the FreeBSD base system is incomplete.", targetDir]];
+                     withMessage:[NSString stringWithFormat:NSLocalizedString(@"Target directory not found: %@\n\nThis may indicate that the FreeBSD base system is incomplete.", @""), targetDir]];
         // Clean up temp file
         [[NSFileManager defaultManager] removeItemAtPath:tempScript error:nil];
         return;
@@ -465,11 +465,11 @@
             } else {
                 NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** ERROR: Service script verification failed");
                 [self.delegate installer:self didCompleteSuccessfully:NO 
-                             withMessage:@"Service script copy verification failed"];
+                             withMessage:NSLocalizedString(@"Service script copy verification failed", @"")];
             }
         } else {
             NSDebugLLog(@"gwcomp", @"DRIInstaller: failed to install service script: %@", output);
-            NSString *errorMessage = [NSString stringWithFormat:@"Failed to install service script\n\nError: %@\n\nThe runtime image was installed but the service script could not be created.\n\nYou may need to manually configure the service startup.", output.length > 0 ? output : @"Unknown error"];
+            NSString *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Failed to install service script\n\nError: %@\n\nThe runtime image was installed but the service script could not be created.\n\nYou may need to manually configure the service startup.", @""), output.length > 0 ? output : NSLocalizedString(@"Unknown error", @"")];
             [self.delegate installer:self didCompleteSuccessfully:NO withMessage:errorMessage];
         }
     }];
@@ -478,7 +478,7 @@
 - (void)makeServiceExecutable
 {
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** makeServiceExecutable starting...");
-    [self.delegate installer:self didUpdateProgress:@"Making service script executable..."];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Making service script executable...", @"")];
     
     NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Setting executable permissions...");
     [self executeCommand:@"/bin/chmod" 
@@ -498,7 +498,7 @@
 - (void)enableServiceInRC
 {
     NSDebugLLog(@"gwcomp", @"DRIInstaller: enableServiceInRC");
-    [self.delegate installer:self didUpdateProgress:@"Enabling service in rc.conf..."];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Enabling service in rc.conf...", @"")];
     
     // Add debian_enable="YES" to rc.conf if not already present
     [self executeCommand:@"/usr/bin/grep" 
@@ -527,7 +527,7 @@
 - (void)completedSuccessfully
 {
     NSDebugLLog(@"gwcomp", @"DRIInstaller: completedSuccessfully");
-    [self.delegate installer:self didUpdateProgress:@"Installation completed successfully!"];
+    [self.delegate installer:self didUpdateProgress:NSLocalizedString(@"Installation completed successfully!", @"")];
     
     _isInstalling = NO;
     _currentImagePath = nil;
@@ -542,7 +542,7 @@
     // Check if delegate responds to the method before calling
     if ([self.delegate respondsToSelector:@selector(installer:didCompleteSuccessfully:withMessage:)]) {
         [self.delegate installer:self didCompleteSuccessfully:YES 
-                     withMessage:@"Debian runtime has been installed successfully. You can now run Linux applications."];
+                     withMessage:NSLocalizedString(@"Debian runtime has been installed successfully. You can now run Linux applications.", @"")];
         NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Delegate notified successfully");
     } else {
         NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** WARNING: Delegate does not respond to installer:didCompleteSuccessfully:withMessage:");
@@ -571,7 +571,7 @@
     // Check if command exists
     if (![[NSFileManager defaultManager] fileExistsAtPath:command]) {
         NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** ERROR: Command not found: %@", command);
-        NSString *errorMessage = [NSString stringWithFormat:@"Command not found: %@\n\nThis may indicate that the required software is not installed or the path is incorrect.", command];
+        NSString *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Command not found: %@\n\nThis may indicate that the required software is not installed or the path is incorrect.", @""), command];
         if (completion) {
             completion(NO, errorMessage);
         }
@@ -609,7 +609,7 @@
         // Check if task was terminated due to timeout
         if (_taskTimedOut) {
             NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Task was terminated due to timeout");
-            NSString *timeoutMessage = [NSString stringWithFormat:@"Command timed out after 30 seconds: %@ %@\n\nThis may indicate that:\n• The command is waiting for user input\n• The system is under heavy load\n• There is a network connectivity issue\n• The command has hung\n\nPlease try again or run the command manually to diagnose the issue.", 
+            NSString *timeoutMessage = [NSString stringWithFormat:NSLocalizedString(@"Command timed out after 30 seconds: %@ %@\n\nThis may indicate that:\n• The command is waiting for user input\n• The system is under heavy load\n• There is a network connectivity issue\n• The command has hung\n\nPlease try again or run the command manually to diagnose the issue.", @""), 
                                       command, [args componentsJoinedByString:@" "]];
             
             if (_currentCompletion) {
@@ -656,7 +656,7 @@
         NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Exception name: %@", [exception name]);
         NSDebugLLog(@"gwcomp", @"[DRIInstaller] *** Exception userInfo: %@", [exception userInfo]);
         
-        NSString *errorMessage = [NSString stringWithFormat:@"Exception while executing: %@ %@\n\nException: %@\n\nThis may indicate a system-level problem or permission issue.", 
+        NSString *errorMessage = [NSString stringWithFormat:NSLocalizedString(@"Exception while executing: %@ %@\n\nException: %@\n\nThis may indicate a system-level problem or permission issue.", @""), 
                                  command, [args componentsJoinedByString:@" "], [exception reason]];
         
         if (completion) {
@@ -679,23 +679,23 @@
     NSString *baseCommand = [NSString stringWithFormat:@"sudo %@", [args componentsJoinedByString:@" "]];
     
     if ([output containsString:@"sudo: no tty present"] || [output containsString:@"sudo: a terminal is required"]) {
-        return [NSString stringWithFormat:@"%@\n\nThis error occurs when sudo requires a password but no terminal is available. Please configure sudo to allow passwordless access for the required commands, or run the installer from a terminal.\n\nCommand attempted: %@", output, baseCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nThis error occurs when sudo requires a password but no terminal is available. Please configure sudo to allow passwordless access for the required commands, or run the installer from a terminal.\n\nCommand attempted: %@", @""), output, baseCommand];
     } else if ([output containsString:@"is not in the sudoers file"]) {
-        return [NSString stringWithFormat:@"%@\n\nYour user account is not configured to use sudo. Please add your user to the sudoers file or wheel group.\n\nCommand attempted: %@", output, baseCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nYour user account is not configured to use sudo. Please add your user to the sudoers file or wheel group.\n\nCommand attempted: %@", @""), output, baseCommand];
     } else if ([output containsString:@"incorrect password"] || [output containsString:@"authentication failure"]) {
-        return [NSString stringWithFormat:@"%@\n\nIncorrect sudo password. Please ensure your sudo password is correct.\n\nCommand attempted: %@", output, baseCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nIncorrect sudo password. Please ensure your sudo password is correct.\n\nCommand attempted: %@", @""), output, baseCommand];
     } else if ([output containsString:@"Operation not permitted"] || status == 1) {
-        return [NSString stringWithFormat:@"%@\n\nPermission denied. This may indicate:\n• Insufficient privileges\n• File system protection\n• System integrity protection\n• Missing sudo configuration\n\nCommand attempted: %@", output.length > 0 ? output : @"Operation not permitted", baseCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nPermission denied. This may indicate:\n• Insufficient privileges\n• File system protection\n• System integrity protection\n• Missing sudo configuration\n\nCommand attempted: %@", @""), output.length > 0 ? output : NSLocalizedString(@"Operation not permitted", @""), baseCommand];
     } else if ([output containsString:@"command not found"] || status == 127) {
-        return [NSString stringWithFormat:@"%@\n\nThe requested command was not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@", output.length > 0 ? output : @"Command not found", baseCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nThe requested command was not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@", @""), output.length > 0 ? output : NSLocalizedString(@"Command not found", @""), baseCommand];
     } else if (output.length == 0 && status != 0) {
-        return [NSString stringWithFormat:@"Sudo command failed with no output (exit code: %d). This may indicate a permission or configuration issue.\n\nCommand attempted: %@", status, baseCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"Sudo command failed with no output (exit code: %d). This may indicate a permission or configuration issue.\n\nCommand attempted: %@", @""), status, baseCommand];
     } else if (output.length == 0) {
-        return [NSString stringWithFormat:@"Sudo command failed with no output. This may indicate a permission or configuration issue.\n\nCommand attempted: %@", baseCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"Sudo command failed with no output. This may indicate a permission or configuration issue.\n\nCommand attempted: %@", @""), baseCommand];
     }
     
     // Default enhanced message
-    return [NSString stringWithFormat:@"%@\n\nSudo command failed (exit code: %d).\n\nCommand attempted: %@", output, status, baseCommand];
+    return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nSudo command failed (exit code: %d).\n\nCommand attempted: %@", @""), output, status, baseCommand];
 }
 
 - (NSString *)enhanceGeneralErrorMessage:(NSString *)output withCommand:(NSString *)command args:(NSArray *)args terminationStatus:(int)status
@@ -705,19 +705,19 @@
     NSString *fullCommand = [NSString stringWithFormat:@"%@ %@", command, [args componentsJoinedByString:@" "]];
     
     if ([output containsString:@"No such file or directory"] || status == 2) {
-        return [NSString stringWithFormat:@"%@\n\nFile or directory not found. This may indicate:\n• Missing files or directories\n• Incorrect path specification\n• File system not mounted\n\nCommand attempted: %@", output.length > 0 ? output : @"No such file or directory", fullCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nFile or directory not found. This may indicate:\n• Missing files or directories\n• Incorrect path specification\n• File system not mounted\n\nCommand attempted: %@", @""), output.length > 0 ? output : NSLocalizedString(@"No such file or directory", @""), fullCommand];
     } else if ([output containsString:@"Permission denied"] || status == 13) {
-        return [NSString stringWithFormat:@"%@\n\nPermission denied. This may indicate:\n• Insufficient file permissions\n• Need to run with sudo\n• File system protection\n\nCommand attempted: %@", output.length > 0 ? output : @"Permission denied", fullCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nPermission denied. This may indicate:\n• Insufficient file permissions\n• Need to run with sudo\n• File system protection\n\nCommand attempted: %@", @""), output.length > 0 ? output : NSLocalizedString(@"Permission denied", @""), fullCommand];
     } else if ([output containsString:@"command not found"] || status == 127) {
-        return [NSString stringWithFormat:@"%@\n\nCommand not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@", output.length > 0 ? output : @"Command not found", fullCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nCommand not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@", @""), output.length > 0 ? output : NSLocalizedString(@"Command not found", @""), fullCommand];
     } else if ([output containsString:@"No space left on device"] || status == 28) {
-        return [NSString stringWithFormat:@"%@\n\nNo space left on device. Please free up disk space and try again.\n\nCommand attempted: %@", output.length > 0 ? output : @"No space left on device", fullCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nNo space left on device. Please free up disk space and try again.\n\nCommand attempted: %@", @""), output.length > 0 ? output : NSLocalizedString(@"No space left on device", @""), fullCommand];
     } else if (output.length == 0 && status != 0) {
-        return [NSString stringWithFormat:@"Command failed with no output (exit code: %d).\n\nCommand attempted: %@", status, fullCommand];
+        return [NSString stringWithFormat:NSLocalizedString(@"Command failed with no output (exit code: %d).\n\nCommand attempted: %@", @""), status, fullCommand];
     }
     
     // Default enhanced message
-    return [NSString stringWithFormat:@"%@\n\nCommand failed (exit code: %d).\n\nCommand attempted: %@", output, status, fullCommand];
+    return [NSString stringWithFormat:NSLocalizedString(@"%@\n\nCommand failed (exit code: %d).\n\nCommand attempted: %@", @""), output, status, fullCommand];
 }
 
 - (void)timeoutTask:(NSTimer *)timer

@@ -24,7 +24,7 @@
     if (self = [super init]) {
         NSDebugLLog(@"gwcomp", @"DRICompletionStep: init");
         _installationSuccessful = YES; // Default to success
-        _completionMessage = @"Installation completed successfully.";
+        _completionMessage = NSLocalizedString(@"Installation completed successfully.", @"");
     }
     return self;
 }
@@ -43,14 +43,14 @@
 
 - (NSString *)stepTitle
 {
-    return _installationSuccessful ? @"Installation Complete" : @"Installation Failed";
+    return _installationSuccessful ? NSLocalizedString(@"Installation Complete", @"") : NSLocalizedString(@"Installation Failed", @"");
 }
 
 - (NSString *)stepDescription
 {
     return _installationSuccessful ? 
-           @"Debian runtime has been installed successfully" :
-           @"Installation encountered an error";
+           NSLocalizedString(@"Debian runtime has been installed successfully", @"") :
+           NSLocalizedString(@"Installation encountered an error", @"");
 }
 
 - (NSView *)stepView
@@ -72,8 +72,8 @@
     // Status label (centered)
     _statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(12, 128, 330, 18)];
     [_statusLabel setStringValue:_installationSuccessful ? 
-                                 @"Debian Runtime Installed Successfully" : 
-                                 @"Installation Failed"];
+                                 NSLocalizedString(@"Debian Runtime Installed Successfully", @"") : 
+                                 NSLocalizedString(@"Installation Failed", @"")];
     [_statusLabel setFont:[NSFont boldSystemFontOfSize:13]];
     [_statusLabel setBezeled:NO];
     [_statusLabel setDrawsBackground:NO];
@@ -132,7 +132,7 @@
 {
     NSDebugLLog(@"gwcomp", @"DRICompletionStep: setInstallationSuccessful: %@ message: %@", successful ? @"YES" : @"NO", message);
     _installationSuccessful = successful;
-    _completionMessage = [message ? message : (_installationSuccessful ? @"Installation completed successfully." : @"Installation failed.") copy];
+    _completionMessage = [message ? message : (_installationSuccessful ? NSLocalizedString(@"Installation completed successfully.", @"") : NSLocalizedString(@"Installation failed.", @"")) copy];
     [self updateUI];
 }
 
@@ -145,8 +145,8 @@
     [self updateStatusIcon];
     
     [_statusLabel setStringValue:_installationSuccessful ? 
-                                 @"Debian Runtime Installed Successfully" : 
-                                 @"Installation Failed"];
+                                 NSLocalizedString(@"Debian Runtime Installed Successfully", @"") : 
+                                 NSLocalizedString(@"Installation Failed", @"")];
     [_statusLabel setTextColor:_installationSuccessful ? 
                                [NSColor colorWithDeviceRed:0.0 green:0.6 blue:0.0 alpha:1.0] :
                                [NSColor colorWithDeviceRed:0.8 green:0.0 blue:0.0 alpha:1.0]];
@@ -206,7 +206,7 @@
     NSString *nextStepsText;
     
     if (_installationSuccessful) {
-        nextStepsText = @"The Debian runtime has been installed successfully!\n\n"
+        nextStepsText = NSLocalizedString(@"The Debian runtime has been installed successfully!\n\n"
                        @"What was installed:\n"
                        @"• Runtime image at /compat/debian.img\n"
                        @"• Service script at /usr/local/etc/rc.d/debian\n"
@@ -217,9 +217,9 @@
                        @"• Access the runtime environment at /compat/debian\n"
                        @"• Configure additional Linux software as needed\n\n"
                        @"The service will start automatically on system boot.\n\n"
-                       @"For troubleshooting and more information, see the documentation.";
+                       @"For troubleshooting and more information, see the documentation.", @"");
     } else {
-        nextStepsText = [NSString stringWithFormat:@"Installation failed: %@\n\n"
+        nextStepsText = [NSString stringWithFormat:NSLocalizedString(@"Installation failed: %@\n\n"
                         @"Possible solutions:\n"
                         @"• Check your internet connection\n"
                         @"• Verify the application is running with root privileges\n"
@@ -227,7 +227,7 @@
                         @"• Try using a different runtime image URL\n"
                         @"• Check system logs for more details\n\n"
                         @"You can go back and try again with different settings.\n\n"
-                        @"If the problem persists, please check the documentation or contact support.",
+                        @"If the problem persists, please check the documentation or contact support.", @""),
                         _completionMessage];
     }
     

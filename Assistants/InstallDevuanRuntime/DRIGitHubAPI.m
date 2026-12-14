@@ -59,7 +59,7 @@
         NSDebugLLog(@"gwcomp", @"DRIGitHubAPI: invalid URL: %@", urlString);
         NSError *error = [NSError errorWithDomain:@"DRIGitHubAPI" 
                                              code:1001 
-                                         userInfo:@{NSLocalizedDescriptionKey: @"Invalid repository URL"}];
+                                         userInfo:@{NSLocalizedDescriptionKey: NSLocalizedString(@"Invalid repository URL", @"")}];
         [self.delegate gitHubAPI:self didFailWithError:error];
         return;
     }
@@ -398,7 +398,7 @@
                 [assetDict setObject:asset.name forKey:@"name"];
                 [assetDict setObject:(asset.downloadURL ?: @"") forKey:@"url"];
                 [assetDict setObject:[NSNumber numberWithLongLong:asset.size] forKey:@"size"];
-                [assetDict setObject:(release.name ?: release.tagName ?: @"Unknown") forKey:@"version"];
+                [assetDict setObject:(release.name ?: release.tagName ?: NSLocalizedString(@"Unknown", @"")) forKey:@"version"];
                 [assetDict setObject:[NSNumber numberWithBool:release.prerelease] forKey:@"prerelease"];
                 [assetDict setObject:(asset.updatedAt ?: [NSDate date]) forKey:@"updatedAt"];
                 

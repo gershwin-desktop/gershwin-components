@@ -18,8 +18,8 @@
 {
     if (self = [super init]) {
         NSDebugLLog(@"gwcomp", @"DRIImageSelectionStep: init");
-        self.stepTitle = @"Select Debian Runtime Image";
-        self.stepDescription = @"Choose a runtime image to install";
+        self.stepTitle = NSLocalizedString(@"Select Debian Runtime Image", @"");
+        self.stepDescription = NSLocalizedString(@"Choose a runtime image to install", @"");
     }
     return self;
 }
@@ -44,8 +44,8 @@
     // Check network connectivity
     if (![GSNetworkUtilities checkInternetConnectivity]) {
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"No Internet Connection"]; 
-        [alert setInformativeText:@"An internet connection is required to download runtime images. Please check your network settings and try again."];
+        [alert setMessageText:NSLocalizedString(@"No Internet Connection", @"")]; 
+        [alert setInformativeText:NSLocalizedString(@"An internet connection is required to download runtime images. Please check your network settings and try again.", @"")];
         [alert addButtonWithTitle:NSLocalizedString(@"OK", @"")]; 
         [alert setAlertStyle:NSWarningAlertStyle];
         [alert runModal];
@@ -60,8 +60,8 @@
         NSDebugLLog(@"gwcomp", @"DRIImageSelectionStep: Linux runtime already exists, showing alert");
         
         NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Linux Runtime Already Installed"]; 
-        [alert setInformativeText:@"A Linux Runtime is already installed. Remove the existing one from /compat if you would like to install another one."];
+        [alert setMessageText:NSLocalizedString(@"Linux Runtime Already Installed", @"")]; 
+        [alert setInformativeText:NSLocalizedString(@"A Linux Runtime is already installed. Remove the existing one from /compat if you would like to install another one.", @"")];
         [alert runModal];
         return;
     }
@@ -132,7 +132,7 @@
             [formatter setTimeStyle:NSDateFormatterNoStyle];
             [item setObject:[formatter stringFromDate:date] forKey:@"dateFormatted"]; 
         } else {
-            [item setObject:@"Unknown" forKey:@"dateFormatted"]; 
+            [item setObject:NSLocalizedString(@"Unknown", @"") forKey:@"dateFormatted"]; 
         }
         
         [self.items addObject:item];
@@ -154,7 +154,7 @@
         NSDebugLLog(@"gwcomp", @"DRIImageSelectionStep: selected image: %@", _selectedImageURL);
         
         // Clear custom URL when selecting from table
-        [_urlField setStringValue:NSLocalizedString(@"", @"")];
+        [_urlField setStringValue:@""];
     } else {
         _selectedImageURL = nil;
     }
@@ -204,9 +204,9 @@
 - (void)setupTableColumns
 {
     NSDebugLLog(@"gwcomp", @"DRIImageSelectionStep: setupTableColumns");
-    [self addTableColumn:@"name" title:@"Name" width:200 keyPath:@"name"]; 
-    [self addTableColumn:@"sizeFormatted" title:@"Size" width:80 keyPath:@"sizeFormatted"]; 
-    [self addTableColumn:@"dateFormatted" title:@"Date" width:120 keyPath:@"dateFormatted"]; 
+    [self addTableColumn:@"name" title:NSLocalizedString(@"Name", @"") width:200 keyPath:@"name"]; 
+    [self addTableColumn:@"sizeFormatted" title:NSLocalizedString(@"Size", @"") width:80 keyPath:@"sizeFormatted"]; 
+    [self addTableColumn:@"dateFormatted" title:NSLocalizedString(@"Date", @"") width:120 keyPath:@"dateFormatted"]; 
 }
 
 - (void)setupAdditionalViews:(NSView *)containerView
@@ -231,7 +231,7 @@
     [containerView addSubview:urlLabel];
     
     _urlField = [[NSTextField alloc] initWithFrame:NSMakeRect(100, 170, 172, 20)];
-    [_urlField setStringValue:NSLocalizedString(@"", @"")]; 
+    [_urlField setStringValue:@""]; 
     [_urlField setPlaceholderString:@"https://github.com/user/repo/releases/download/tag/file.img"]; 
     [_urlField setTarget:self];
     [_urlField setAction:@selector(urlFieldChanged:)];
@@ -239,7 +239,7 @@
     
     // Refresh button (top-right) with standard spacing from right edge
     _refreshButton = [[NSButton alloc] initWithFrame:NSMakeRect(254, 168, 64, 24)];
-    [_refreshButton setTitle:@"Refresh"]; 
+    [_refreshButton setTitle:NSLocalizedString(@"Refresh", @"")]; 
     [_refreshButton setTarget:self];
     [_refreshButton setAction:@selector(refreshButtonClicked:)];
     [containerView addSubview:_refreshButton];
@@ -247,7 +247,7 @@
     // Prerelease checkbox (second row) with standard spacing
     _prereleaseCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(24, 146, 200, 18)];
     [_prereleaseCheckbox setButtonType:NSSwitchButton];
-    [_prereleaseCheckbox setTitle:@"Show pre-release builds"]; 
+    [_prereleaseCheckbox setTitle:NSLocalizedString(@"Show pre-release builds", @"")]; 
     [_prereleaseCheckbox setTarget:self];
     [_prereleaseCheckbox setAction:@selector(prereleaseCheckboxChanged:)];
     [containerView addSubview:_prereleaseCheckbox];
