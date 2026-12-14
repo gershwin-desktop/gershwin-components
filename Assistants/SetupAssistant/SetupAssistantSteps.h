@@ -30,6 +30,8 @@
  * Command keys; commandKeyboard is nil when neither changed. */
 @property (copy, nonatomic) NSString *currentKeyboardLayout;
 @property (copy, nonatomic) NSNumber *commandKeyboard;
+@property (copy, nonatomic) NSString *timeZone;         /* nil: unchanged */
+@property (copy, nonatomic) NSString *timeZoneCity;
 @property (copy, nonatomic) NSString *password;         /* nil: skipped */
 @property (assign, nonatomic) BOOL turnOffRemoteLogin;
 
@@ -57,6 +59,11 @@ extern NSString *const SAKeyboardDomain;
 @end
 
 @interface SALanguageStep : SAStep
+@end
+
+@interface SATimeZoneStep : SAStep <NSComboBoxDelegate>
+/* NO where the system has no list of zones. */
+- (BOOL)hasZones;
 @end
 
 @interface SAPasswordStep : SAStep <NSTextFieldDelegate>

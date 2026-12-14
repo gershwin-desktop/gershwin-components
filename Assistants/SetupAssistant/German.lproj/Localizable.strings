@@ -52,3 +52,7 @@
 "Saving Settings" = "Einstellungen sichern";
 "User" = "Benutzer";
 "Your Settings Were Not Saved" = "Ihre Einstellungen wurden nicht gesichert";
+"Time Zone" = "Zeitzone";
+"Click your part of the world on the map, then choose the city closest to you." = "Klicken Sie auf der Karte auf Ihre Region und wählen Sie dann die nächstgelegene Stadt.";
+"Closest City:" = "Nächste Stadt:";
+"The clock shows the time in %@." = "Die Uhr zeigt die Zeit in %@.";

@@ -6,6 +6,8 @@
 /* t_SAWelcomeRules.m - whom the first-run assistant greets at login, what
  * the password fields allow, and what its root run is allowed to do.
  * Headless. */
+#include <math.h>
+#include <unistd.h>
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #import "SAWelcomeRules.h"
@@ -130,6 +132,75 @@ int main(void)
     PASS(!SARootRunStarted(@""), "a password refused to sudo means it never ran");
     PASS(!SARootRunStarted(@"sudo: a password is required\n"), "whatever sudo says");
   END_SET("the root run's report")
+
+  START_SET("the time zone")
+    PASS(SAIsTimeZoneName(@"Europe/Berlin") && SAIsTimeZoneName(@"America/Argentina/Buenos_Aires")
+         && SAIsTimeZoneName(@"Etc/GMT+5") && SAIsTimeZoneName(@"America/Port-au-Prince"),
+      "the names of the zone database are zone names");
+    PASS(!SAIsTimeZoneName(@"") && !SAIsTimeZoneName(@"../etc/passwd") && !SAIsTimeZoneName(@"/etc/passwd")
+         && !SAIsTimeZoneName(@"Europe//Berlin") && !SAIsTimeZoneName(@"Europe/.hidden")
+         && !SAIsTimeZoneName(@"Europe Berlin") && !SAIsTimeZoneName((NSString *)[NSNumber numberWithInt:1]),
+      "nothing that leaves the database or is no name");
+
+    NSString *table = @"# tz zone descriptions\n"
+      @"DE\t+5230+01322\tEurope/Berlin\tmost of Germany\n"
+      @"AR\t-3436-05827\tAmerica/Argentina/Buenos_Aires\tBuenos Aires (BA, CF)\n"
+      @"US\t+611305-1495401\tAmerica/Anchorage\tAlaska (most areas)\n"
+      @"XX\tbroken\tNowhere/Place\n"
+      @"\n";
+    NSArray *entries = SAZoneTableEntries(table);
+    PASS([entries count] == 3, "every zone that reads, and nothing else");
+    NSDictionary *berlin = [entries objectAtIndex:0];
+    PASS_EQUAL([berlin objectForKey:@"zone"], @"Europe/Berlin", "the zone");
+    PASS_EQUAL([berlin objectForKey:@"country"], @"DE", "its country");
+    PASS(fabs([[berlin objectForKey:@"latitude"] doubleValue] - 52.5) < 0.001
+         && fabs([[berlin objectForKey:@"longitude"] doubleValue] - 13.3667) < 0.001,
+      "where its city is, in degrees and minutes");
+    NSDictionary *south = [entries objectAtIndex:1];
+    PASS([[south objectForKey:@"latitude"] doubleValue] < -34.5 && [[south objectForKey:@"longitude"] doubleValue] < -58.4,
+      "south and west are negative");
+    NSDictionary *anchorage = [entries objectAtIndex:2];
+    PASS(fabs([[anchorage objectForKey:@"latitude"] doubleValue] - (61 + 13 / 60.0 + 5 / 3600.0)) < 0.0001
+         && fabs([[anchorage objectForKey:@"longitude"] doubleValue] + (149 + 54 / 60.0 + 1 / 3600.0)) < 0.0001,
+      "with seconds where the table has them");
+    NSDictionary *countries = SACountryNames(@"# ISO 3166 alpha-2 country codes\nDE\tGermany\nBA\tBosnia & Herzegovina\nbroken\n");
+    PASS_EQUAL(countries, ([NSDictionary dictionaryWithObjectsAndKeys:@"Germany", @"DE", @"Bosnia & Herzegovina", @"BA", nil]),
+      "the country names, without comments and broken lines");
+    PASS_EQUAL(SAZoneCityName(@"America/Argentina/Buenos_Aires"), @"Buenos Aires", "a zone is shown by its city");
+
+    NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:
+                       [NSString stringWithFormat:@"t_SAWelcomeRules-%d", getpid()]];
+    NSFileManager *files = [NSFileManager defaultManager];
+    [files createDirectoryAtPath:[root stringByAppendingPathComponent:@"usr/share/zoneinfo/Europe"]
+     withIntermediateDirectories:YES attributes:nil error:NULL];
+    [files createDirectoryAtPath:[root stringByAppendingPathComponent:@"etc"]
+     withIntermediateDirectories:YES attributes:nil error:NULL];
+    [[NSData data] writeToFile:[root stringByAppendingPathComponent:@"usr/share/zoneinfo/Europe/Berlin"] atomically:NO];
+    [@"Etc/UTC\n" writeToFile:[root stringByAppendingPathComponent:@"etc/timezone"] atomically:NO];
+    symlink("/usr/share/zoneinfo/Etc/UTC", [[root stringByAppendingPathComponent:@"etc/localtime"] fileSystemRepresentation]);
+
+    PASS(SAInstallTimeZone(@"Europe/Berlin", root) == nil, "an installed zone is set");
+    PASS_EQUAL([files pathContentOfSymbolicLinkAtPath:[root stringByAppendingPathComponent:@"etc/localtime"]],
+      @"/usr/share/zoneinfo/Europe/Berlin", "localtime links to the zone's file, from the computer's root");
+    PASS_EQUAL([NSString stringWithContentsOfFile:[root stringByAppendingPathComponent:@"etc/timezone"]],
+      @"Europe/Berlin\n", "and the system's own file names it");
+    PASS(![files fileExistsAtPath:[root stringByAppendingPathComponent:@"var/db/zoneinfo"]],
+      "a file this system does not keep is not made");
+    PASS(SAInstallTimeZone(@"Asia/Tokyo", root) != nil, "a zone that is not installed is not set");
+    PASS(SAInstallTimeZone(@"../../etc/passwd", root) != nil, "nor anything else");
+    PASS_EQUAL([files pathContentOfSymbolicLinkAtPath:[root stringByAppendingPathComponent:@"etc/localtime"]],
+      @"/usr/share/zoneinfo/Europe/Berlin", "which leaves the time zone as it was");
+    [files removeItemAtPath:root error:NULL];
+
+    NSArray *zoneSteps = SARootSteps([NSDictionary dictionaryWithObjectsAndKeys:
+        @"Europe/Berlin", SARequestTimeZone, [NSNumber numberWithBool:YES], SARequestTurnOffRemoteLogin,
+        @"de", SARequestKeyboardLayout, nil], @"admin");
+    PASS_EQUAL([zoneSteps valueForKey:@"name"], ([NSArray arrayWithObjects:@"keyboard", @"time-zone", @"remote-login", nil]),
+      "the time zone is set after the keyboard and before Remote Login");
+    PASS_EQUAL([[zoneSteps objectAtIndex:1] objectForKey:@"zone"], @"Europe/Berlin", "the zone chosen");
+    PASS(SARootSteps([NSDictionary dictionaryWithObject:@"../x" forKey:SARequestTimeZone], @"admin") == nil,
+      "a zone that is no zone name is refused");
+  END_SET("the time zone")
 
   [arp release];
   return 0;

@@ -8,6 +8,7 @@
 #import "SAWelcomeRules.h"
 #import <KeyboardManager.h>
 #import "KeyboardBackend.h"
+#import "SAWorldMap.h"
 #import <AppearanceMetrics.h>
 
 /* The greeting and the closing page leave this much room at the sides. */
@@ -84,6 +85,9 @@ NSString *const SAKeyboardDomain = @"KeyboardPreferences";
     if (self.keyboardLayout != nil) {
         [request setObject:self.keyboardLayout forKey:SARequestKeyboardLayout];
         [request setObject:self.keyboardVariant ? self.keyboardVariant : @"" forKey:SARequestKeyboardVariant];
+    }
+    if (self.timeZone != nil) {
+        [request setObject:self.timeZone forKey:SARequestTimeZone];
     }
     if (self.remoteLoginRunning && self.turnOffRemoteLogin) {
         [request setObject:@YES forKey:SARequestTurnOffRemoteLogin];
@@ -516,6 +520,196 @@ static NSString *SALanguageCode(NSString *locale)
 
 @end
 
+#pragma mark - SATimeZoneStep
+
+/* The zone the computer is set to: the file etc/localtime links to, which
+ * is what every program goes by, else what the library says. */
+static NSString *SACurrentZoneName(void)
+{
+    NSString *link = [[NSFileManager defaultManager] pathContentOfSymbolicLinkAtPath:@"/etc/localtime"];
+    NSRange marker = [link rangeOfString:@"zoneinfo/"];
+    if (marker.location != NSNotFound) {
+        return [link substringFromIndex:NSMaxRange(marker)];
+    }
+    return [[NSTimeZone systemTimeZone] name];
+}
+
+@implementation SATimeZoneStep
+{
+    NSArray *_zones;
+    NSString *_currentZone;
+    NSDictionary *_titles;      /* combo box title -> zone entry */
+    NSDictionary *_countries;   /* code -> English name */
+    SAWorldMapView *_map;
+    NSComboBox *_cityBox;
+    NSTextField *_details;
+    BOOL _pickedByUser;
+}
+
++ (NSString *)pageTitle
+{
+    return NSLocalizedString(@"Time Zone", @"");
+}
+
+- (instancetype)initWithTitle:(NSString *)title settings:(SASettings *)settings
+{
+    self = [super initWithTitle:title settings:settings];
+    if (self) {
+        NSString *table = [NSString stringWithContentsOfFile:SAZoneTablePath encoding:NSUTF8StringEncoding error:NULL];
+        _zones = SAZoneTableEntries(table);
+        _currentZone = [SACurrentZoneName() copy];
+        _countries = SACountryNames([NSString stringWithContentsOfFile:SACountryTablePath
+                                                              encoding:NSUTF8StringEncoding error:NULL]);
+    }
+    return self;
+}
+
+/* Only where the system has the list of zones to pick from. */
+- (BOOL)hasZones
+{
+    return [_zones count] > 0;
+}
+
+- (NSString *)titleForZone:(NSDictionary *)entry
+{
+    NSString *code = [entry objectForKey:@"country"];
+    NSString *country = [[NSLocale currentLocale] displayNameForKey:NSLocaleCountryCode value:code];
+    if ([country length] == 0) {
+        country = [_countries objectForKey:code];
+    }
+    NSString *city = SAZoneCityName([entry objectForKey:@"zone"]);
+    return [country length] > 0 ? [NSString stringWithFormat:@"%@ - %@", city, country] : city;
+}
+
+- (NSDictionary *)entryForZone:(NSString *)name
+{
+    for (NSDictionary *entry in _zones) {
+        if ([[entry objectForKey:@"zone"] isEqualToString:name]) {
+            return entry;
+        }
+    }
+    return nil;
+}
+
+- (NSView *)makeViewWithFrame:(NSRect)frame
+{
+    NSView *view = [[NSView alloc] initWithFrame:frame];
+    CGFloat width = NSWidth(frame);
+    CGFloat y = SAAddText(view, SALabel(NSLocalizedString(@"Click your part of the world on the map, then choose the city closest to you.", @""),
+                                        METRICS_FONT_SYSTEM_REGULAR_13),
+                          0, NSHeight(frame), width);
+
+    CGFloat mapHeight = [SAWorldMapView heightForWidth:width];
+    y -= METRICS_SPACE_8 + mapHeight;
+    _map = [[SAWorldMapView alloc] initWithFrame:NSMakeRect(0, y, width, mapHeight)];
+    _map.zones = _zones;
+    __weak SATimeZoneStep *weakSelf = self;
+    _map.picked = ^(NSDictionary *zone) {
+        [weakSelf choose:zone byUser:YES];
+    };
+    [view addSubview:_map];
+
+    y -= METRICS_SPACE_16 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
+    NSTextField *label = SALabel(NSLocalizedString(@"Closest City:", @""), METRICS_FONT_SYSTEM_REGULAR_13);
+    [label setAlignment:NSRightTextAlignment];
+    [label setFrame:NSMakeRect(0, y + 2, kSALabelWidth, 17)];
+    [view addSubview:label];
+    CGFloat x = kSALabelWidth + METRICS_SPACE_8;
+    _cityBox = [[NSComboBox alloc] initWithFrame:NSMakeRect(x, y, width - x, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
+    NSMutableDictionary *titles = [NSMutableDictionary dictionary];
+    for (NSDictionary *entry in _zones) {
+        [titles setObject:entry forKey:[self titleForZone:entry]];
+    }
+    _titles = titles;
+    [_cityBox addItemsWithObjectValues:[[titles allKeys] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)]];
+    [_cityBox setCompletes:YES];
+    [_cityBox setNumberOfVisibleItems:12];
+    [_cityBox setTarget:self];
+    [_cityBox setAction:@selector(cityTyped:)];
+    [_cityBox setDelegate:self];
+    [view addSubview:_cityBox];
+
+    y -= METRICS_SPACE_8 + 16;
+    _details = SALabel(@"", METRICS_FONT_SYSTEM_REGULAR_11);
+    [_details setTextColor:[NSColor colorWithCalibratedWhite:0.35 alpha:1.0]];
+    [_details setFrame:NSMakeRect(x, y, width - x, 16)];
+    [view addSubview:_details];
+    return view;
+}
+
+/* Where the user has not picked yet: the zone the computer is set to, or
+ * when that is no place (UTC on a new system) the one the keyboard
+ * suggests. */
+- (void)stepWillAppear
+{
+    if (_pickedByUser) {
+        return;
+    }
+    NSDictionary *entry = [self entryForZone:_currentZone];
+    if (entry == nil) {
+        KeyboardManager *keyboard = [[KeyboardManager alloc] init];
+        NSString *layout = self.settings.currentKeyboardLayout;
+        if (layout == nil) {
+            [keyboard detectKeyboardWithPasswd:NULL];
+            layout = [keyboard layout];
+        }
+        NSString *suggested = layout ? [keyboard suggestedTimezoneFromLayout:layout] : nil;
+        entry = suggested ? [self entryForZone:suggested] : nil;
+    }
+    [self stepView];
+    [self choose:entry byUser:NO];
+}
+
+- (void)choose:(NSDictionary *)entry byUser:(BOOL)byUser
+{
+    if (entry == nil) {
+        return;
+    }
+    _pickedByUser = _pickedByUser || byUser;
+    _map.selectedZone = entry;
+    [_map setNeedsDisplay:YES];
+    [_cityBox setStringValue:[self titleForZone:entry]];
+
+    NSString *name = [entry objectForKey:@"zone"];
+    NSTimeZone *zone = [NSTimeZone timeZoneWithName:name];
+    NSInteger minutes = [zone secondsFromGMT] / 60;
+    NSDateFormatter *clock = [[NSDateFormatter alloc] init];
+    [clock setDateFormat:@"HH:mm"];
+    [clock setTimeZone:zone];
+    [_details setStringValue:[NSString stringWithFormat:@"%@ (UTC%c%02ld:%02ld)  %@",
+        [zone abbreviation] ? [zone abbreviation] : name,
+        minutes < 0 ? '-' : '+', (long)(labs((long)minutes) / 60), (long)(labs((long)minutes) % 60),
+        [clock stringFromDate:[NSDate date]]]];
+
+    BOOL changed = ![name isEqualToString:_currentZone];
+    self.settings.timeZone = changed ? name : nil;
+    self.settings.timeZoneCity = SAZoneCityName(name);
+}
+
+- (void)cityTyped:(id)sender
+{
+    NSDictionary *entry = [_titles objectForKey:[_cityBox stringValue]];
+    if (entry != nil) {
+        [self choose:entry byUser:YES];
+    }
+}
+
+- (void)comboBoxSelectionDidChange:(NSNotification *)notification
+{
+    id value = [_cityBox objectValueOfSelectedItem];
+    NSDictionary *entry = value ? [_titles objectForKey:value] : nil;
+    if (entry != nil) {
+        [self choose:entry byUser:YES];
+    }
+}
+
+- (void)controlTextDidEndEditing:(NSNotification *)notification
+{
+    [self cityTyped:nil];
+}
+
+@end
+
 #pragma mark - SAPasswordStep
 
 @implementation SAPasswordStep
@@ -910,6 +1104,10 @@ static NSString *SALanguageCode(NSString *locale)
         [lines addObject:NSLocalizedString(@"Your account has a password now. You type it when the computer starts up.", @"")];
     } else if (settings.accountHasNoPassword) {
         [lines addObject:NSLocalizedString(@"Your account still has no password.", @"")];
+    }
+    if ([settings.doneSteps containsObject:@"time-zone"]) {
+        [lines addObject:[NSString stringWithFormat:
+            NSLocalizedString(@"The clock shows the time in %@.", @""), settings.timeZoneCity]];
     }
     if ([settings.doneSteps containsObject:@"remote-login"]) {
         [lines addObject:NSLocalizedString(@"Remote Login is off.", @"")];

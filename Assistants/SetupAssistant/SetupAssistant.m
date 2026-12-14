@@ -101,6 +101,8 @@ static int SAApplyMain(void)
                 if (![keyboard persistConfiguration]) {
                     error = [keyboard lastError] ? [keyboard lastError] : @"The keyboard layout could not be saved.";
                 }
+            } else if ([name isEqualToString:@"time-zone"]) {
+                error = SAInstallTimeZone([step objectForKey:@"zone"], @"/");
             } else {
                 error = SARunCommand([step objectForKey:@"command"], [step objectForKey:@"input"]);
             }
@@ -253,6 +255,10 @@ int main(int argc, const char *argv[])
         NSMutableArray *steps = [NSMutableArray array];
         [steps addObject:[[SAWelcomeStep alloc] initWithSettings:settings]];
         [steps addObject:[[SALanguageStep alloc] initWithSettings:settings]];
+        SATimeZoneStep *timeZone = [[SATimeZoneStep alloc] initWithSettings:settings];
+        if ([timeZone hasZones]) {
+            [steps addObject:timeZone];
+        }
         if (settings.accountHasNoPassword) {
             [steps addObject:[[SAPasswordStep alloc] initWithSettings:settings]];
         }

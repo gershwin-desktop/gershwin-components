@@ -220,8 +220,9 @@ to the SYSTEM domain unless noted.
   `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases
   answer, refused and broken answers, headless) and
   `Assistants/SetupAssistant/Tests/Unit/` (`t_SAWelcomeRules`: when the
-  welcome opens at login, the password checks and the steps of the root
-  run that sets the password and turns off Remote Login, headless):
+  welcome opens at login, the password checks, reading zone.tab and
+  setting the time zone in a stand-in root, and the steps of the root run
+  that sets the password and turns off Remote Login, headless):
   `gnustep-tests --sequential .`, no network.
 - `Sound/Tests/Unit/`: `t_SoundBalance` (the balance as left and right
   levels, and the channel levels in what `amixer sget` prints) and

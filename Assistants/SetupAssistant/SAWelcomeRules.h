@@ -31,6 +31,7 @@ extern NSString *const SARequestPassword;
 extern NSString *const SARequestTurnOffRemoteLogin;
 extern NSString *const SARequestKeyboardLayout;
 extern NSString *const SARequestKeyboardVariant;
+extern NSString *const SARequestTimeZone;
 
 /* Written once the assistant has been seen, so the session does not start
  * it again; ~/Library/Preferences/.SetupAssistantDone. gershwin-session
@@ -63,12 +64,42 @@ SAPasswordState SAPasswordStateFor(NSString *password, NSString *verify);
  * the root run takes nothing else from the request. */
 BOOL SAIsKeyboardName(NSString *name);
 
+/* The time zone database every system keeps, and its list of zones with
+ * the place each is named after (public domain, from the tz project). */
+extern NSString *const SAZoneInfoDirectory;
+extern NSString *const SAZoneTablePath;
+
+/* YES for a zone name as the database spells them (Europe/Berlin,
+ * America/Argentina/Buenos_Aires); the root run takes nothing else. */
+BOOL SAIsTimeZoneName(NSString *name);
+
+/* The zones of a zone.tab text, each a dictionary: "zone", "country" (two
+ * letters), "latitude" and "longitude" (degrees, north and east positive).
+ * Comments and lines that do not read are left out. */
+NSArray *SAZoneTableEntries(NSString *text);
+
+/* The English country names of an iso3166.tab text (code -> name), for
+ * where the locale names no countries. */
+extern NSString *const SACountryTablePath;
+NSDictionary *SACountryNames(NSString *text);
+
+/* The name a zone is shown by: its city, without the underscores. */
+NSString *SAZoneCityName(NSString *zone);
+
+/* Makes zone the computer's time zone under the root directory root ("/"
+ * on the computer, another directory in the tests): etc/localtime becomes
+ * a link to the zone's file, replaced in one step, and etc/timezone and
+ * var/db/zoneinfo, which some systems keep beside it, get the name where
+ * they exist. Returns nil, or why it could not. */
+NSString *SAInstallTimeZone(NSString *zone, NSString *root);
+
 /* The steps the root run carries out for the request on behalf of user,
- * in order: the keyboard layout first, Remote Login next, and the password
+ * in order: the keyboard layout first, the time zone, Remote Login next, and the password
  * last, so that the password sudo was asked for stays valid until the
  * other steps are done. Each step is a dictionary: "name" (keyboard,
- * remote-login, password), and for a command "command" (arguments) and
- * "input" (standard input), or for the keyboard "layout" and "variant".
+ * time-zone, remote-login, password), and for a command "command"
+ * (arguments) and "input" (standard input), for the keyboard "layout" and
+ * "variant", for the time zone "zone".
  * Returns nil when the request holds anything it should not. */
 NSArray *SARootSteps(NSDictionary *request, NSString *user);
 
