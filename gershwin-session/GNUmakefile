@@ -14,7 +14,10 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 # Plain C: the supervisor has no use for a Foundation runtime (see the
 # comment in gershwin-session.c).
 TOOL_NAME = gershwin-session
-gershwin-session_C_FILES = gershwin-session.c SessionOOM.c SessionWM.c
+gershwin-session_C_FILES = gershwin-session.c SessionOOM.c SessionWM.c SessionWelcome.c
+# Setup Assistant, started once at the first login of an account
+ADDITIONAL_CPPFLAGS += \
+  -DGS_SESSION_WELCOME_APP=\"$(GNUSTEP_SYSTEM_APPS)/Utilities/SetupAssistant.app/SetupAssistant\"
 # xcb rather than Xlib: the supervisor lives as long as the session and
 # only asks the display one thing, at its start
 gershwin-session_TOOL_LIBS = $(shell pkg-config --libs xcb 2>/dev/null || echo -lxcb)

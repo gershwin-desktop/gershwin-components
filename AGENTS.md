@@ -196,8 +196,9 @@ to the SYSTEM domain unless noted.
   itself and fakes the window manager's check window), and the labels and
   home-expanded plist copies of the NextBSD LaunchAgents (`t_SessionAgent`,
   `SessionAgent.c`; the launchd part, `SessionLaunchd.c`, builds only on
-  NextBSD and is checked there by logging in):
-  `gnustep-tests --sequential .` there, headless.
+  NextBSD and is checked there by logging in), and when the first login
+  of an account opens Setup Assistant (`t_SessionWelcome`,
+  `SessionWelcome.c`): `gnustep-tests --sequential .` there, headless.
 - `LoginWindow/Tests/`: the automatic login rule, the CJK font and the
   font defaults that name it, the language names, that a lost
   notification server does not end it
@@ -217,7 +218,10 @@ to the SYSTEM domain unless noted.
   AssistantFramework first; `t_CompletionStep` and `t_ErrorPage` build
   views, so set `DISPLAY` to a private Xvfb) and
   `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases
-  answer, refused and broken answers, headless):
+  answer, refused and broken answers, headless) and
+  `Assistants/SetupAssistant/Tests/Unit/` (`t_SAWelcomeRules`: when the
+  welcome opens at login, the password checks and the steps of the root
+  run that sets the password and turns off Remote Login, headless):
   `gnustep-tests --sequential .`, no network.
 - `Sound/Tests/Unit/`: `t_SoundBalance` (the balance as left and right
   levels, and the channel levels in what `amixer sget` prints) and

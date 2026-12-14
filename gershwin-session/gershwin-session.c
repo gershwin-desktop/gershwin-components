@@ -84,9 +84,17 @@
 
 #include "SessionOOM.h"
 #include "SessionWM.h"
+#include "SessionWelcome.h"
 #if defined(GS_SESSION_LAUNCHD)
 #include "SessionAgent.h"
 #include "SessionLaunchd.h"
+#endif
+
+/* Setup Assistant, which the first login of an account starts once (see
+ * SessionWelcome.h); the makefile passes the installed path. */
+#ifndef GS_SESSION_WELCOME_APP
+#define GS_SESSION_WELCOME_APP \
+  "/System/Applications/Utilities/SetupAssistant.app/SetupAssistant"
 #endif
 
 /* How long the session start waits for the window manager before it
@@ -181,6 +189,31 @@ static void logLine(const char *fmt, ...)
   vfprintf(stderr, fmt, ap);
   va_end(ap);
   fputc('\n', stderr);
+}
+
+/* The first-run assistant, after the desktop's apps were started, so it
+ * opens on a finished desktop.  It is not supervised: quitting it is
+ * final, and it shows nothing to an account that was set up already. */
+static void startWelcome(const char *display)
+{
+  pid_t pid;
+
+  if (display == NULL
+    || !GSSessionWelcomeWanted(getenv("HOME"), GS_SESSION_WELCOME_APP))
+    {
+      return;
+    }
+  pid = GSSessionStartWelcome(GS_SESSION_WELCOME_APP);
+  if (pid > 0)
+    {
+      logLine("Started %s (pid %d) for the first login of this account.",
+        GS_SESSION_WELCOME_APP, (int)pid);
+    }
+  else
+    {
+      logLine("Could not start %s: %s", GS_SESSION_WELCOME_APP,
+        strerror(errno));
+    }
 }
 
 static double monotonicSeconds(void)
@@ -523,6 +556,7 @@ static int superviseWithLaunchd(App *apps, int count, int wm, const char *displa
         }
     }
   rmdir(copyDir);
+  startWelcome(display);
 
   while (keepRunning)
     {
@@ -890,6 +924,8 @@ int main(int argc, char *argv[])
     {
       startWindowManagerFirst(&apps[wm]);
     }
+  launchMissingApps(apps, count);
+  startWelcome(display);
 
   while (keepRunning)
     {
