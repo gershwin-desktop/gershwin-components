@@ -22,6 +22,43 @@ static NSString *const kHeadphoneControl = @"Headphone";
 static NSString *const kCaptureControl = @"Capture";
 static NSString *const kMicControl = @"Mic";
 
+/* A volume change asks amixer for the same control several times within a
+   moment: the key handler reads it back, and the menu extra then asks for the
+   volume and for the mute state, each with its own amixer.  What amixer
+   printed for a read is kept for a quarter second, for every backend in the
+   process, and any other command (a write) forgets it at once. */
+static const NSTimeInterval kAmixerReadLifetime = 0.25;
+static NSMutableDictionary *gAmixerReads = nil;   /* key -> @[output, time] */
+
+static NSString *ALSACachedRead(NSString *key)
+{
+    @synchronized ([ALSABackend class]) {
+        NSArray *entry = [gAmixerReads objectForKey:key];
+        if (entry != nil
+            && [NSDate timeIntervalSinceReferenceDate] - [[entry objectAtIndex:1] doubleValue] < kAmixerReadLifetime) {
+            return [[[entry objectAtIndex:0] retain] autorelease];
+        }
+        return nil;
+    }
+}
+
+static void ALSARememberRead(NSString *key, NSString *output)
+{
+    @synchronized ([ALSABackend class]) {
+        if (gAmixerReads == nil) {
+            gAmixerReads = [[NSMutableDictionary alloc] init];
+        }
+        [gAmixerReads setObject:@[output, @([NSDate timeIntervalSinceReferenceDate])] forKey:key];
+    }
+}
+
+static void ALSAForgetReads(void)
+{
+    @synchronized ([ALSABackend class]) {
+        [gAmixerReads removeAllObjects];
+    }
+}
+
 @implementation ALSABackend
 
 @synthesize delegate;
@@ -3062,6 +3099,17 @@ static NSString *const kMicControl = @"Mic";
 {
     if (!command) return nil;
 
+    NSString *readKey = nil;
+    if ([args containsObject:@"sget"]) {
+        readKey = [[@[command] arrayByAddingObjectsFromArray:args] componentsJoinedByString:@"\n"];
+        NSString *cached = ALSACachedRead(readKey);
+        if (cached != nil) {
+            return cached;
+        }
+    } else {
+        ALSAForgetReads();
+    }
+
     // Wrap in @autoreleasepool to ensure NSPipe file handles and other
     // temporary objects are released promptly.  Without this, objects
     // created on GCD queue threads (which lack an automatic autorelease
@@ -3110,6 +3158,9 @@ static NSString *const kMicControl = @"Mic";
         result = [[NSString alloc] initWithData:data
                                        encoding:NSUTF8StringEncoding];
         [task release];
+    }
+    if (readKey != nil && result != nil) {
+        ALSARememberRead(readKey, result);
     }
     return [result autorelease];
 }

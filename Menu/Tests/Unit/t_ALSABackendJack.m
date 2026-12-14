@@ -243,6 +243,50 @@ static void testVolumeParsing(void)
   [b release];
 }
 
+static NSUInteger lineCount(NSString *path)
+{
+  NSString *text = [NSString stringWithContentsOfFile: path encoding: NSUTF8StringEncoding error: NULL];
+  return [[text componentsSeparatedByString: @"\n"] count] - 1;
+}
+
+/* A volume change reads the same control several times in a row (the key
+   handler, then the extra's volume and mute); amixer runs once for them, and
+   no read is answered from before a write or from long ago. */
+static void testAmixerReadsShared(void)
+{
+  NSString *log = [home stringByAppendingPathComponent: @"amixer.log"];
+  NSString *tool = [home stringByAppendingPathComponent: @"amixer"];
+  NSString *script = [NSString stringWithFormat:
+    @"#!/bin/sh\necho \"$*\" >> '%@'\necho \"answer $(wc -l < '%@')\"\n", log, log];
+  [script writeToFile: tool atomically: YES encoding: NSUTF8StringEncoding error: NULL];
+  [[NSFileManager defaultManager] setAttributes: [NSDictionary dictionaryWithObject: [NSNumber numberWithShort: 0755]
+                                                                            forKey: NSFilePosixPermissions]
+                                   ofItemAtPath: tool error: NULL];
+  NSArray *get = [NSArray arrayWithObjects: @"-c", @"0", @"sget", @"Master", nil];
+  NSArray *set = [NSArray arrayWithObjects: @"-c", @"0", @"sset", @"Master", @"50%", nil];
+  ALSABackend *b = [[ALSABackend alloc] initWithHomeDirectory: home];
+  ALSABackend *other = [[ALSABackend alloc] initWithHomeDirectory: home];
+
+  NSString *first = [b runCommand: tool withArguments: get];
+  NSString *again = [b runCommand: tool withArguments: get];
+  NSString *third = [other runCommand: tool withArguments: get];
+  PASS(lineCount(log) == 1, "three reads of a control in a moment run amixer once (ran %lu)",
+       (unsigned long)lineCount(log));
+  PASS_EQUAL(again, first, "a repeated read gives what amixer printed");
+  PASS_EQUAL(third, first, "another backend in the process gets the same answer");
+
+  [b runCommand: tool withArguments: set];
+  NSString *afterWrite = [other runCommand: tool withArguments: get];
+  PASS(lineCount(log) == 3, "a write makes the next read ask amixer again");
+  PASS(![afterWrite isEqual: first], "the read after a write is a new answer");
+
+  [NSThread sleepForTimeInterval: 0.3];
+  [b runCommand: tool withArguments: get];
+  PASS(lineCount(log) == 4, "a read a moment later asks amixer again");
+  [b release];
+  [other release];
+}
+
 int main(void)
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
@@ -255,6 +299,7 @@ int main(void)
   testAlertRouting();
   testUnsetSelectionFollowsAlsaDefault();
   testVolumeParsing();
+  testAmixerReadsShared();
   [[NSFileManager defaultManager] removeItemAtPath: home error: NULL];
   [arp release];
   return 0;
