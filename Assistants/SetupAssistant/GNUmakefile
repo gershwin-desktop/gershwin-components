@@ -10,12 +10,9 @@ SetupAssistant_OBJC_FILES = \
 	SetupAssistant.m \
 	SetupAssistantSteps.m
 
-# Whole .lproj directories, so each language keeps its own table.  Listing
-# the .strings files flattens them into one Resources/Localizable.strings
-# where the last one (German) wins for every user.
-SetupAssistant_RESOURCE_FILES = \
-	Resources/en.lproj \
-	Resources/de.lproj
+# Each language keeps its own table in English.lproj and German.lproj.
+SetupAssistant_LANGUAGES = English German
+SetupAssistant_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 SetupAssistant_GUI_LIBS += -lgnustep-gui -lgnustep-base
 
