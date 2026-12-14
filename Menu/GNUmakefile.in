@@ -58,6 +58,7 @@ Menu_OBJC_FILES = \
 	DBusConnection.m \
 	MenuUtils.m \
 	MenuInstanceTakeover.m \
+	MenuXErrorTrap.m \
 	MenuBarLayout.m \
 	MenuBarGeometry.m \
 	PrimaryMonitor.m \

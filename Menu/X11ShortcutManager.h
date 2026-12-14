@@ -147,14 +147,6 @@
 - (BOOL)isShortcutAlreadyTaken:(NSString *)shortcutString;
 
 /**
- * Check if a specific shortcut is already taken using keycode and modifier
- * @param keycode The keycode of the shortcut
- * @param x11_modifier The modifier keys (e.g., ControlMask, Mod1Mask for Alt)
- * @return YES if the shortcut is already taken, NO otherwise
- */
-- (BOOL)isShortcutAlreadyTaken:(KeyCode)keycode modifier:(unsigned int)x11_modifier;
-
-/**
  * Check whether a (keycode, modifier) pair is the reserved Alt+Space (Action
  * Search) global shortcut that Menu.app keeps for itself.  App menus must not
  * be able to claim it, and it always dispatches the Action Search toggle.

@@ -6,6 +6,7 @@
 
 
 #import "X11ShortcutManager.h"
+#import "MenuXErrorTrap.h"
 #import "GTKActionTarget.h"
 #import "AppMenuWidget.h"
 #import "DBusMenuShortcutParser.h"
@@ -28,37 +29,24 @@
    be told apart from shortcuts that belong to an application menu. */
 static NSString * const kXF86GrabPrefix = @"xf86_";
 
-// Global variable to track X11 errors during key grabbing
-static BOOL x11_grab_error_occurred = NO;
-
 /* The grabs of a batch that the server refused, by request serial.  Written
-   only by the error handler, which Xlib calls under its display lock. */
+   only through the batch's error trap, under the trap's lock. */
 #define kMaxRefusedGrabs 64
-static Display *grab_batch_display = NULL;
 static unsigned long refused_grab_serials[kMaxRefusedGrabs];
 static int refused_grab_count = 0;
 static BOOL refused_grabs_overflowed = NO;
 
-// X11 error handler for key grabbing
-static int handleX11GrabError(Display *display, XErrorEvent *event)
+static void NoteRefusedGrab(XErrorEvent *event, void *context)
 {
-    if (display == grab_batch_display && event->request_code == X_GrabKey) {
-        if (refused_grab_count < kMaxRefusedGrabs) {
-            refused_grab_serials[refused_grab_count++] = event->serial;
-        } else {
-            refused_grabs_overflowed = YES;
-        }
+    (void)context;
+    if (event->request_code != X_GrabKey) {
+        return;
     }
-
-    if (event->error_code == BadAccess) {
-        x11_grab_error_occurred = YES;
-        NSLog(@"X11ShortcutManager: X11 BadAccess error - key already grabbed by another application");
+    if (refused_grab_count < kMaxRefusedGrabs) {
+        refused_grab_serials[refused_grab_count++] = event->serial;
     } else {
-        NSLog(@"X11ShortcutManager: X11 error during key grab: error_code=%d, request_code=%d", 
-              event->error_code, event->request_code);
-        x11_grab_error_occurred = YES;
+        refused_grabs_overflowed = YES;
     }
-    return 0;
 }
 
 @implementation X11ShortcutManager {
@@ -89,7 +77,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
        trip each: one entry per grab, @[first serial, last serial, key]. */
     NSInteger _grabBatchDepth;
     NSMutableArray *_batchGrabs;
-    int (*_batchOldErrorHandler)(Display *, XErrorEvent *);
+    MenuXErrorTrap _batchTrap;
     
     // Lock key masks
     unsigned int _numlock_mask;
@@ -706,15 +694,11 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     // Try to temporarily grab the key to see if it's available
     Window root = DefaultRootWindow(_display);
     
-    // Set up error handling
-    x11_grab_error_occurred = NO;
-    int (*oldHandler)(Display *, XErrorEvent *) = XSetErrorHandler(handleX11GrabError);
-    
     // Attempt to grab the key
+    MenuXErrorTrap trap;
+    MenuXErrorTrapPush(&trap, _display, NULL, NULL);
     XGrabKey(_display, keycode, modifierMask, root, False, GrabModeAsync, GrabModeAsync);
-    XSync(_display, False);
-    
-    BOOL isAvailable = !x11_grab_error_occurred;
+    BOOL isAvailable = (MenuXErrorTrapPop(&trap) == 0);
     
     // If we successfully grabbed it, immediately ungrab it
     if (isAvailable) {
@@ -731,10 +715,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
         }
         XSync(_display, False);
     }
-    
-    // Restore error handler
-    XSetErrorHandler(oldHandler);
-    
+
     return !isAvailable; // Return YES if taken, NO if available
 }
 
@@ -760,72 +741,6 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     NSLog(@"X11ShortcutManager: Already taken (%lu): %@", 
           (unsigned long)[takenShortcuts count], 
           [takenShortcuts componentsJoinedByString:@", "]);
-}
-
-- (BOOL)isShortcutAlreadyTaken:(KeyCode)keycode modifier:(unsigned int)x11_modifier
-{
-    /* The probe ungrabs what it grabbed, so a key still held for the next
-       menu has to be released for real first. */
-    [self flushPendingUngrabs];
-    if (!_display) {
-        return YES; // Assume taken if we can't check
-    }
-    
-    // Try to temporarily grab the key to see if it's available
-    Window root = DefaultRootWindow(_display);
-    
-    // Set up error handling
-    x11_grab_error_occurred = NO;
-    int (*oldHandler)(Display *, XErrorEvent *) = XSetErrorHandler(handleX11GrabError);
-    
-    // Attempt to grab the key - try the base combination first
-    BOOL grabbed_successfully = NO;
-    
-    // Try the basic combination
-    XGrabKey(_display, keycode, x11_modifier, root, False, GrabModeAsync, GrabModeAsync);
-    XSync(_display, False);
-    
-    if (!x11_grab_error_occurred) {
-        grabbed_successfully = YES;
-        XUngrabKey(_display, keycode, x11_modifier, root);
-        
-        // Try to grab all the lock combinations to see if any are taken
-        // If any lock combination is taken, consider the shortcut unavailable
-        
-        // Test with numlock
-        if (_numlock_mask && grabbed_successfully) {
-            x11_grab_error_occurred = NO;
-            XGrabKey(_display, keycode, x11_modifier | _numlock_mask, root, False, GrabModeAsync, GrabModeAsync);
-            XSync(_display, False);
-            if (!x11_grab_error_occurred) {
-                XUngrabKey(_display, keycode, x11_modifier | _numlock_mask, root);
-            } else {
-                grabbed_successfully = NO;
-            }
-        }
-        
-        // Test with capslock
-        if (_capslock_mask && grabbed_successfully) {
-            x11_grab_error_occurred = NO;
-            XGrabKey(_display, keycode, x11_modifier | _capslock_mask, root, False, GrabModeAsync, GrabModeAsync);
-            XSync(_display, False);
-            if (!x11_grab_error_occurred) {
-                XUngrabKey(_display, keycode, x11_modifier | _capslock_mask, root);
-            } else {
-                grabbed_successfully = NO;
-            }
-        }
-        
-        XSync(_display, False);
-    }
-    
-    // Restore error handler
-    XSetErrorHandler(oldHandler);
-    
-    NSDebugLog(@"X11ShortcutManager: Availability check for keycode=%d modifier=%u: %s", 
-          keycode, x11_modifier, grabbed_successfully ? "AVAILABLE" : "TAKEN");
-    
-    return !grabbed_successfully; // Return YES if taken, NO if available
 }
 
 /* Alt+Space is Menu.app's reserved global shortcut for the Action Search box.
@@ -1031,10 +946,9 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     }
     refused_grab_count = 0;
     refused_grabs_overflowed = NO;
-    grab_batch_display = _display;
-    /* Installed for the whole batch: the event thread may read a refusal
-       off the connection before endGrabBatch does, and must hand it here. */
-    _batchOldErrorHandler = XSetErrorHandler(handleX11GrabError);
+    /* Set for the whole batch: the event thread may read a refusal off the
+       connection before endGrabBatch does, and must hand it here. */
+    MenuXErrorTrapPush(&_batchTrap, _display, NoteRefusedGrab, NULL);
 }
 
 - (void)endGrabBatch
@@ -1043,9 +957,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
         return;
     }
 
-    if ([_batchGrabs count] > 0) {
-        XSync(_display, False);
-    }
+    MenuXErrorTrapPop(&_batchTrap);
 
     NSMutableSet *refused = [NSMutableSet set];
     for (NSArray *grab in _batchGrabs) {
@@ -1080,9 +992,6 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
         }
         XSync(_display, False);
     }
-
-    XSetErrorHandler(_batchOldErrorHandler);
-    grab_batch_display = NULL;
 }
 
 /* Releases the keys no menu took over.  An ungrab never fails, so no
@@ -1152,13 +1061,12 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
        a key another program holds answers BadAccess for that grab.  Every
        app switch grabs all the shortcuts of the new menu, and a round trip
        per grab made that hundreds of them. */
-    x11_grab_error_occurred = NO;
-    int (*oldHandler)(Display *, XErrorEvent *) = XSetErrorHandler(handleX11GrabError);
+    MenuXErrorTrap trap;
+    MenuXErrorTrapPush(&trap, _display, NULL, NULL);
     for (int i = 0; i < count; i++) {
         XGrabKey(_display, keycode, masks[i], root, False, GrabModeAsync, GrabModeAsync);
     }
-    XSync(_display, False);
-    BOOL success = !x11_grab_error_occurred;
+    BOOL success = (MenuXErrorTrapPop(&trap) == 0);
     if (!success) {
         /* Taken by someone else: let go of the combinations that were ours,
            so no half of the shortcut stays grabbed.  An ungrab only ever
@@ -1168,8 +1076,7 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
         }
         XSync(_display, False);
     }
-    XSetErrorHandler(oldHandler);
-    
+
     NSDebugLog(@"X11ShortcutManager: Key grab result for keycode=%d modifier=0x%x: %s", 
           keycode, modifier, success ? "SUCCESS" : "FAILED");
     return success;

@@ -67,39 +67,8 @@
 #define STARTUP_RETRY_INTERVAL  0.5
 #define STARTUP_RETRY_MAX       15       /* 15 × 0.5 = 7.5 seconds budget */
 
-/* ── X11 error handling ──────────────────────────────────────────── */
-
-static BOOL x11_error_occurred = NO;
-static int x11_error_code = 0;
-static AppMenuWidget *currentWidget = nil;
-
 NSString * const AppMenuWidgetDidRebuildMenuNotification = @"AppMenuWidgetDidRebuildMenuNotification";
 NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChooseItemNotification";
-
-static int handleX11Error(Display *display, XErrorEvent *event)
-{
-    (void)display;
-    x11_error_occurred = YES;
-    x11_error_code = event->error_code;
-
-    if (event->error_code == BadWindow || event->error_code == BadDrawable) {
-        if (currentWidget && event->resourceid != 0) {
-            [currentWidget handleWindowDisappeared:event->resourceid];
-        }
-    }
-    return 0;
-}
-
-#define SAFE_X11_CALL(display, call, cleanup_code) do { \
-    x11_error_occurred = NO; \
-    x11_error_code = 0; \
-    int (*oldHandler)(Display *, XErrorEvent *) = XSetErrorHandler(handleX11Error); \
-    XSync(display, False); \
-    call; \
-    XSync(display, False); \
-    XSetErrorHandler(oldHandler); \
-    if (x11_error_occurred) { cleanup_code; } \
-} while(0)
 
 /* ── AppMenuView (transparent NSMenuView subclass) ───────────────── */
 
@@ -225,11 +194,6 @@ static int handleX11Error(Display *display, XErrorEvent *event)
 
 #pragma mark - Lifecycle
 
-+ (void)setCurrentWidget:(AppMenuWidget *)widget
-{
-    currentWidget = widget;
-}
-
 - (id)initWithFrame:(NSRect)frameRect
 {
     self = [super initWithFrame:frameRect];
@@ -244,7 +208,6 @@ static int handleX11Error(Display *display, XErrorEvent *event)
         self.cachedAppBundleTreeTime = 0;
         self.windowsWithoutMenus = [NSMutableDictionary dictionary];
 
-        [AppMenuWidget setCurrentWidget:self];
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(shortcutDidChooseItem:)
                                                      name:MenuShortcutDidChooseItemNotification
@@ -368,7 +331,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 - (void)dealloc
 {
-    if (currentWidget == self) currentWidget = nil;
     [self.coalesceTimer invalidate];
     [self.menuRetryTimer invalidate];
 }
@@ -1656,58 +1618,13 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     unsigned char *prop = NULL;
 
     Atom atom = XInternAtom(display, "_NET_ACTIVE_WINDOW", False);
-    SAFE_X11_CALL(display, {
-        if (XGetWindowProperty(display, root, atom, 0, 1, False, AnyPropertyType,
-                               &actualType, &actualFormat, &nitems, &bytesAfter, &prop) == Success && prop) {
-            activeWindow = *(Window *)prop;
-            XFree(prop);
-        }
-    }, {
-        if (prop) { XFree(prop); prop = NULL; }
-    });
+    if (XGetWindowProperty(display, root, atom, 0, 1, False, AnyPropertyType,
+                           &actualType, &actualFormat, &nitems, &bytesAfter, &prop) == Success && prop) {
+        activeWindow = *(Window *)prop;
+        XFree(prop);
+    }
 
     return activeWindow;
-}
-
-+ (BOOL)isWindowStillValid:(Window)windowId
-{
-    if (windowId == 0) return NO;
-    Display *display = [MenuUtils sharedDisplay];
-    if (!display) return NO;
-
-    BOOL isValid = NO;
-    SAFE_X11_CALL(display, {
-        XWindowAttributes attrs;
-        if (XGetWindowAttributes(display, windowId, &attrs)) {
-            if (attrs.map_state == IsViewable) isValid = YES;
-        }
-    }, {
-        isValid = NO;
-    });
-    return isValid;
-}
-
-+ (BOOL)safelyCheckWindow:(Window)windowId withDisplay:(Display *)display
-{
-    if (windowId == 0 || !display) return NO;
-    BOOL isValid = NO;
-    SAFE_X11_CALL(display, {
-        XWindowAttributes attrs;
-        if (XGetWindowAttributes(display, windowId, &attrs) != BadWindow) isValid = YES;
-    }, {
-        isValid = NO;
-    });
-    return isValid;
-}
-
-- (void)handleWindowDisappeared:(Window)windowId
-{
-    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Window %lu disappeared", windowId);
-    if (self.currentWindowId == windowId) {
-        /* Preserve the visible menu; focus/reconcile will select the replacement. */
-        self.lastSwitchTime = [NSDate timeIntervalSinceReferenceDate];
-        self.needsRedraw = YES;
-    }
 }
 
 #pragma mark - NSMenuDelegate (system menu population)

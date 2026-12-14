@@ -5,6 +5,7 @@
  */
 
 #import "MenuInstanceTakeover.h"
+#import "MenuXErrorTrap.h"
 #import <X11/Xlib.h>
 #import <X11/Xatom.h>
 #include <limits.h>
@@ -117,13 +118,6 @@ static pid_t MenuPIDOfWindow(Display *dpy, Window window)
     return pid;
 }
 
-static int MenuIgnoreXError(Display *dpy, XErrorEvent *event)
-{
-    (void)dpy;
-    (void)event;
-    return 0;
-}
-
 BOOL MenuTakeOverDisplay(void)
 {
     // Not closed on purpose: the selection lives as long as this connection.
@@ -134,7 +128,8 @@ BOOL MenuTakeOverDisplay(void)
     }
 
     // The previous owner may vanish between the queries.
-    XErrorHandler previousHandler = XSetErrorHandler(MenuIgnoreXError);
+    MenuXErrorTrap trap;
+    MenuXErrorTrapPush(&trap, dpy, NULL, NULL);
 
     char atomName[64];
     snprintf(atomName, sizeof(atomName), "_MENU_S%d", DefaultScreen(dpy));
@@ -159,8 +154,6 @@ BOOL MenuTakeOverDisplay(void)
     XChangeProperty(dpy, ownerWindow, XInternAtom(dpy, "_NET_WM_PID", False), XA_CARDINAL,
                     32, PropModeReplace, (unsigned char *)&ownPID, 1);
     XSetSelectionOwner(dpy, selection, ownerWindow, CurrentTime);
-    XSync(dpy, False);
-
-    XSetErrorHandler(previousHandler);
+    MenuXErrorTrapPop(&trap);
     return XGetSelectionOwner(dpy, selection) == ownerWindow;
 }

@@ -167,12 +167,4 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 - (void)debugLogCurrentMenuState;
 - (void)menuItemClicked:(NSMenuItem *)sender;
 
-/* Window validation */
-+ (BOOL)isWindowStillValid:(Window)windowId;
-+ (BOOL)safelyCheckWindow:(Window)windowId withDisplay:(Display *)display;
-
-/* Error handling */
-+ (void)setCurrentWidget:(AppMenuWidget *)widget;
-- (void)handleWindowDisappeared:(Window)windowId;
-
 @end

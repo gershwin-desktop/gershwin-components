@@ -9,15 +9,6 @@
 #import <X11/Xlib.h>
 #import <X11/Xatom.h>
 
-/* Windows in _NET_CLIENT_LIST may already be gone; ignore the error instead
- * of letting the default handler terminate the process. */
-static int RunningApplicationListXErrorHandler(Display *display, XErrorEvent *error)
-{
-    (void)display;
-    (void)error;
-    return 0;
-}
-
 @implementation RunningApplicationList
 
 + (NSArray *)applicationsOwningWindows
@@ -28,8 +19,6 @@ static int RunningApplicationListXErrorHandler(Display *display, XErrorEvent *er
         NSLog(@"RunningApplicationList: Cannot open X display");
         return @[];
     }
-
-    XErrorHandler previousHandler = XSetErrorHandler(RunningApplicationListXErrorHandler);
 
     Atom clientListAtom = XInternAtom(display, "_NET_CLIENT_LIST", False);
     Atom pidAtom = XInternAtom(display, "_NET_WM_PID", False);
@@ -75,7 +64,6 @@ static int RunningApplicationListXErrorHandler(Display *display, XErrorEvent *er
         XFree(prop);
     }
     XCloseDisplay(display);
-    XSetErrorHandler(previousHandler);
 
     NSMutableArray *result = [NSMutableArray array];
     for (NSNumber *pid in namesByPid) {
