@@ -427,12 +427,18 @@ static GWTween TweenToward(GWTween old, CGFloat to, NSTimeInterval duration, BOO
     NSArray *separated = [GWNotificationStackLayout separatedTopsForTops:tops heights:heights gap:kStackGap];
     for (NSUInteger i = 0; i < [_slots count]; i++) {
         GWNotificationSlot *slot = [_slots objectAtIndex:i];
-        CGFloat bannerTop = NSMaxY(area) - kScreenMargin - [[separated objectAtIndex:i] doubleValue];
-        NSPoint origin = NSMakePoint(NSMaxX(area) - kScreenMargin - kPanelWidth
-                                         + TweenValue(slot->offset, now),
-                                     bannerTop - [slot bannerHeight]);
-        [[slot panel] setFrameOrigin:origin];
-        [[slot panel] setAlphaValue:TweenValue(slot->alpha, now)];
+        NSPanel *panel = [slot panel];
+        /* The work area and window frames are device pixels while the
+           column is laid out in points, so the panel's own pixel size and
+           scale factor turn one into the other. */
+        NSRect frame = [GWNotificationStackLayout panelFrameInArea:area
+                                                         panelSize:[panel frame].size
+                                                               top:[[separated objectAtIndex:i] doubleValue]
+                                                            offset:TweenValue(slot->offset, now)
+                                                            margin:kScreenMargin
+                                                             scale:[panel userSpaceScaleFactor]];
+        [panel setFrameOrigin:frame.origin];
+        [panel setAlphaValue:TweenValue(slot->alpha, now)];
     }
 }
 

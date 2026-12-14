@@ -24,6 +24,20 @@
                                           gap:(CGFloat)gap;
 
 /** Cubic easing for progress 0...1: fast at first, settling gently. */
+/** The frame of a panel's window, in device pixels as window frames are:
+    the right edge margin points in from the right of area (the work area,
+    also in pixels) and then offset points further right, the top margin
+    plus top points down from its top.  The column, the margin and the
+    slide are kept in points so that they look the same at every scale
+    factor; size is the window's own size in pixels.  The origin is on whole
+    pixels so the banner is drawn sharp. */
++ (NSRect)panelFrameInArea:(NSRect)area
+                 panelSize:(NSSize)size
+                       top:(CGFloat)top
+                    offset:(CGFloat)offset
+                    margin:(CGFloat)margin
+                     scale:(CGFloat)scale;
+
 + (CGFloat)easeOut:(CGFloat)progress;
 /** Cubic easing for progress 0...1: gentle at first, speeding up. */
 + (CGFloat)easeIn:(CGFloat)progress;

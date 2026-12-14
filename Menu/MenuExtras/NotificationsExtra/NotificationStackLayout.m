@@ -33,6 +33,18 @@
     return result;
 }
 
++ (NSRect)panelFrameInArea:(NSRect)area
+                 panelSize:(NSSize)size
+                       top:(CGFloat)top
+                    offset:(CGFloat)offset
+                    margin:(CGFloat)margin
+                     scale:(CGFloat)scale
+{
+    CGFloat x = NSMaxX(area) - size.width + (offset - margin) * scale;
+    CGFloat y = NSMaxY(area) - (margin + top) * scale - size.height;
+    return NSMakeRect(floor(x), floor(y), size.width, size.height);
+}
+
 + (CGFloat)easeOut:(CGFloat)progress
 {
     CGFloat p = MIN(1.0, MAX(0.0, progress));
