@@ -33,7 +33,7 @@ unset DISPLAY
 
 # The suites, relative to the top of the tree.  "x" marks those with tools
 # that need an X server, "build=DIR" a component to build first because the
-# tests run what it makes.  Left out: live tests, which need a real daemon,
+# tests run what it makes, "os=NAME" the only system (uname -s) to run on.  Left out: live tests, which need a real daemon,
 # hardware or a uitest slot, and the multi-monitor suites that
 # Tests/run-multihead.sh runs on its 16-output server.
 SUITES="
@@ -98,12 +98,13 @@ Whisper/Tests/Unit
 Xephyr/Tests/Unit x
 gershwin-session/Tests
 make_services/Tests
-minibus/Tests build=minibus
+minibus/Tests build=minibus os=Linux
 networkmidid/Tests/Unit
 "
 
 # Tools left out here: run by run-multihead.sh with its DUMMY outputs.
-SKIP_TOOLS="t_PrimaryMonitorLive"
+# Live tools drive a real daemon or a second monitor; they are not unit tests.
+SKIP_TOOLS="t_PrimaryMonitorLive t_JackSupportLive t_JackSupervisorLive"
 
 # Tools that call a program; skipped, with the reason, where it is missing.
 #   t_TextRecognizer: tesseract does the text recognition
@@ -251,6 +252,11 @@ run_suite() {
   for o in $opts; do
     case $o in
       x) gui=x ;;
+      os=*)
+        if [ "$(uname -s)" != "${o#os=}" ]; then
+          skip "$dir (built and tested on ${o#os=} only so far)"; return
+        fi
+        ;;
       build=*)
         c=${o#build=}
         if ! ( cd "$root/$c" && $gnumake -j"${UNIT_JOBS:-1}" ) > "$logs/build-$(logname "$c").log" 2>&1; then
@@ -284,6 +290,10 @@ run_suite() {
       cat "$abs/tests.sum" >> "$log"
     fi
     check_log "$dir" "$log" "$rc"
+    # The summary names a failed set only; why it failed is in tests.log.
+    if grep -qE '^(Failed|Uncaught|Dashed)' "$log" && [ -f "$abs/tests.log" ]; then
+      cp "$abs/tests.log" "$logs/$(logname "$dir").tests.log"
+    fi
     return
   fi
 

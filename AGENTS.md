@@ -283,7 +283,9 @@ to the SYSTEM domain unless noted.
   GNU make, the others with `gnustep-tests`, GUI suites on a private Xvfb
   (or the dummy Xorg of `Display/Tests/live-multihead.sh`). Name suites as
   arguments to run only those; `UNIT_KEEP=DIR` keeps the logs. A new suite
-  goes into `SUITES`; a tool needing a program goes into `NEEDS`.
+  goes into `SUITES`; a tool needing a program goes into `NEEDS`. CI runs
+  it on Debian, Arch and FreeBSD, not yet on OpenBSD. A test file needs at
+  least one `@"..."` longer than eight characters, or GNU ld cannot link it.
 - For GNUstep unit/red-green tests, follow the global `gnustep-red-green-tdd`
   skill (PASS macro set + wiring).
 - To drive/inspect a running GUI, use the driveui skill / `drive_ui`.
