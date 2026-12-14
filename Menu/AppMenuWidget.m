@@ -3055,8 +3055,14 @@ static NSDate *FolderDate(NSString *path)
      * global X11 grabs of the app's menu shortcuts; hand the menu back to the
      * protocol manager so the owning importer re-grabs them.  Without this the
      * menu shows shortcuts that do nothing (e.g. Chrome's Alt+T). */
-    [[MenuProtocolManager sharedManager] reregisterShortcutsForMenu:menu
-                                                           windowId:windowId];
+    X11ShortcutManager *shortcuts = [X11ShortcutManager sharedManager];
+    [shortcuts beginGrabBatch];
+    @try {
+        [[MenuProtocolManager sharedManager] reregisterShortcutsForMenu:menu
+                                                               windowId:windowId];
+    } @finally {
+        [shortcuts endGrabBatch];
+    }
 }
 
 @end

@@ -101,6 +101,14 @@
 - (void)unregisterNonDirectShortcuts;
 
 /**
+ * Grabs made between these two calls go out without waiting for the X
+ * server each; endGrabBatch waits once and drops the shortcuts another
+ * program holds.  Calls nest; main thread only.
+ */
+- (void)beginGrabBatch;
+- (void)endGrabBatch;
+
+/**
  * Check if Ctrl/Alt swapping is enabled
  */
 - (BOOL)shouldSwapCtrlAlt;
