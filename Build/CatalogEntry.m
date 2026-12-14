@@ -33,6 +33,20 @@ static int runTool(NSString *path, NSArray *arguments, NSString *directory)
     return status;
 }
 
+- (NSArray *)cloneArgumentsForURL:(NSString *)url directory:(NSString *)dir
+{
+    NSMutableArray *args = [NSMutableArray arrayWithObjects:@"clone", @"--depth=1", nil];
+    if (self.submodules) {
+        [args addObject:@"--recurse-submodules"];
+    }
+    if (self.branch) {
+        [args addObjectsFromArray:@[@"--branch", self.branch]];
+    }
+    [args addObject:url];
+    [args addObject:dir];
+    return args;
+}
+
 - (BOOL)fetchLibrariesIntoDirectory:(NSString *)dir
                              output:(void (^)(NSString *line))output
 {
@@ -152,6 +166,8 @@ static int runTool(NSString *path, NSArray *arguments, NSString *directory)
         entry.gitURL = gitURL;
         entry.desc = [item objectForKey:@"Description"];
         entry.makefilePath = [item objectForKey:@"MakefilePath"];
+        NSString *branch = [item objectForKey:@"Branch"];
+        entry.branch = ([branch isKindOfClass:[NSString class]] && [branch length] > 0) ? branch : nil;
         /* Absent or false means no submodules; the key is only set for the
            handful of repos that vendor their dependencies as submodules. */
         entry.submodules = [[item objectForKey:@"Submodules"] boolValue];

@@ -12,6 +12,9 @@
 @property (copy) NSString *gitURL;
 @property (copy) NSString *desc;
 @property (copy) NSString *makefilePath;
+/* Branch to clone when the application's port is not on the repository's
+   default branch.  Nil means the default branch. */
+@property (copy) NSString *branch;
 /* YES when the repository ships git submodules that the build needs; the
    clone then passes --recurse-submodules so third_party trees are present. */
 @property (assign) BOOL submodules;
@@ -35,6 +38,13 @@
 /* Clones every entry of libraries into dir/Libraries and configures those
    that need it.  Each line of progress goes to output, which may be nil.
    Returns NO as soon as one clone fails. */
+/* Arguments for the git clone of this entry into dir.  Shallow by default;
+   repos that vendor their dependencies as git submodules get
+   --recurse-submodules so the third_party trees exist before the make runs,
+   and an entry with a branch gets --branch.  Every clone site uses this so
+   the flags cannot drift. */
+- (NSArray *)cloneArgumentsForURL:(NSString *)url directory:(NSString *)dir;
+
 - (BOOL)fetchLibrariesIntoDirectory:(NSString *)dir
                              output:(void (^)(NSString *line))output;
 

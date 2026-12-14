@@ -1057,5 +1057,27 @@
 		<key>Description</key>
 		<string>Switch between virtual desktops</string>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>WhiteGate</string>
+		<key>GitURL</key>
+		<string>https://github.com/wainohito/whitegate</string>
+		<key>Branch</key>
+		<string>gershwin</string>
+		<key>Description</key>
+		<string>See which programs connect where and control incoming connections</string>
+		<key>MakefilePath</key>
+		<string>gnustep/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Olaireky</string>
+		<key>GitURL</key>
+		<string>https://github.com/wainohito/olaireky</string>
+		<key>Description</key>
+		<string>See how much each program sends and receives over time</string>
+		<key>MakefilePath</key>
+		<string>gnustep/GNUmakefile</string>
+	</dict>
 </array>
 </plist>

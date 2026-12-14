@@ -364,20 +364,6 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
 
 #pragma mark - Actions
 
-/* Shallow clone by default; repos that vendor their dependencies as git
-   submodules get --recurse-submodules so the third_party trees exist before
-   the make runs.  All catalog clone sites share this so the flag cannot drift. */
-- (NSArray *)cloneArgumentsForEntry:(CatalogEntry *)entry URL:(NSString *)url dir:(NSString *)dir
-{
-    NSMutableArray *args = [NSMutableArray arrayWithObjects:@"clone", @"--depth=1", nil];
-    if (entry.submodules) {
-        [args addObject:@"--recurse-submodules"];
-    }
-    [args addObject:url];
-    [args addObject:dir];
-    return args;
-}
-
 - (void)buildClicked:(id)sender
 {
     NSInteger row = [_tableView selectedRow];
@@ -417,7 +403,7 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     dispatch_async(buildQueue(), ^{
         NSTask *gitTask = [[NSTask alloc] init];
         [gitTask setLaunchPath:toolPath(@"git")];
-        [gitTask setArguments:[self cloneArgumentsForEntry:entry URL:entry.gitURL dir:cloneDir]];
+        [gitTask setArguments:[entry cloneArgumentsForURL:entry.gitURL directory:cloneDir]];
         [gitTask setEnvironment:[[NSProcessInfo processInfo] environment]];
 
     NSPipe *gitPipe = [[NSPipe alloc] init];
