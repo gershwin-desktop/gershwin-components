@@ -4,20 +4,28 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-#import "PaneL10n.h"
 #import "GSShortcutActions.h"
+
+/* The pane's own table; a program without the pane (the unit tests) has
+   none and gets the English text. */
+static NSString *ShortcutText(NSString *key)
+{
+    Class pane = NSClassFromString(@"GlobalShortcutsController");
+    NSBundle *bundle = pane ? [NSBundle bundleForClass:pane] : [NSBundle mainBundle];
+    return [bundle localizedStringForKey:key value:@"" table:nil];
+}
 
 /* The modes Screenshot takes on its command line, short and long form. */
 static NSString *ScreenshotActionForFlag(NSString *flag)
 {
     if ([flag isEqualToString:@"-s"] || [flag isEqualToString:@"--screen"]) {
-        return PPLocalizedStringForClass(@"Save Picture of Screen", NSClassFromString(@"GlobalShortcutsController"));
+        return ShortcutText(@"Save Picture of Screen");
     }
     if ([flag isEqualToString:@"-a"] || [flag isEqualToString:@"--area"]) {
-        return PPLocalizedStringForClass(@"Save Picture of Selected Area", NSClassFromString(@"GlobalShortcutsController"));
+        return ShortcutText(@"Save Picture of Selected Area");
     }
     if ([flag isEqualToString:@"-w"] || [flag isEqualToString:@"--window"]) {
-        return PPLocalizedStringForClass(@"Save Picture of Window", NSClassFromString(@"GlobalShortcutsController"));
+        return ShortcutText(@"Save Picture of Window");
     }
     return nil;
 }
@@ -42,7 +50,7 @@ NSString *GSActionNameForCommand(NSString *command, BOOL (^isApplication)(NSStri
         }
     }
     if ([words count] == 1 && isApplication(program)) {
-        return [NSString stringWithFormat:PPLocalizedStringForClass(@"Open %@", NSClassFromString(@"GlobalShortcutsController")), program];
+        return [NSString stringWithFormat:ShortcutText(@"Open %@"), program];
     }
     return command;
 }
