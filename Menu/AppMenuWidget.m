@@ -162,6 +162,11 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
    moment (setup, or mainMenuDidEndTracking:). */
 @property (nonatomic, assign) BOOL menuTracking;
 
+/* Menu items whose icons are still to be read: each entry holds the item,
+   the path and whether the path is an application (read through the
+   workspace and kept in appIconCache) or a pref pane's image file. */
+@property (nonatomic, strong) NSMutableArray *pendingIconItems;
+
 /* PID of the window whose menu is currently displayed */
 @property (nonatomic, assign) pid_t lastDisplayedPID;
 /* Timestamp of the last window switch (used for brief no-window grace) */
@@ -1838,14 +1843,16 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     if (!appsSubmenu || treeChanged) {
         appsSubmenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Applications", nil)];
         NSDebugLLog(@"gwcomp", @"AppMenuWidget: Scanning app tree with %ld root keys", (long)[[appTree allKeys] count]);
+        /* Items of a submenu built before this one get no icons any more. */
+        [self.pendingIconItems removeObjectsAtIndexes:
+            [self.pendingIconItems indexesOfObjectsPassingTest:
+                ^BOOL(NSDictionary *pending, NSUInteger idx, BOOL *stop) {
+                    (void)idx; (void)stop;
+                    return [pending[@"application"] boolValue];
+                }]];
         [self addMenuItemsFromTree:appTree toMenu:appsSubmenu];
         self.cachedAppsSubmenu = appsSubmenu;
-        /* Decoding every application's icon is the biggest burst of
-           allocations Menu ever makes (first at launch); what it freed is
-           given back once the current autorelease pool has been drained. */
-        [MenuUtils performSelector:@selector(releaseFreedHeapMemory)
-                        withObject:nil
-                        afterDelay:0];
+        [self scheduleLoadingPendingAppIcons];
         NSDebugLLog(@"gwcomp", @"AppMenuWidget: (Re)built persistent apps submenu with %ld items", (long)[appsSubmenu numberOfItems]);
         if ([appsSubmenu numberOfItems] == 0) {
             NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"No applications found", nil)
@@ -2228,29 +2235,101 @@ static NSImage *MenuSizedIcon(NSImage *icon)
                fixed size in the image column). The icon is kept: asking the
                workspace for it reads and decodes the bundle's PNG every
                time, and this menu is rebuilt whenever the scan of the
-               installed applications has gone stale. */
+               installed applications has gone stale. Icons not read yet
+               are filled in a few at a time by loadPendingAppIcons:
+               decoding all of them at once took a tenth of a second at
+               launch, before the menu bar could slide in. */
             NSString *bundlePath = entry[@"_path"];
             NSImage *icon = bundlePath ? [self.appIconCache objectForKey:bundlePath] : nil;
-            if (icon == nil && bundlePath != nil) {
-                /* The full-size icon comes back autoreleased: without a
-                   pool of its own, every decoded icon of the whole menu
-                   stays alive until the menu is built (54 MB at once), and
-                   the heap keeps that high-water mark afterwards. */
-                @autoreleasepool {
-                    icon = MenuSizedIcon([[NSWorkspace sharedWorkspace]
-                                          iconForFile:bundlePath]);
-                }
-                if (icon != nil) {
-                    if (self.appIconCache == nil)
-                        self.appIconCache = [NSMutableDictionary dictionary];
-                    [self.appIconCache setObject:icon forKey:bundlePath];
-                }
-            }
             if (icon) {
                 [item setImage:icon];
+            } else if (bundlePath != nil) {
+                [self addPendingIconForItem:item path:bundlePath application:YES];
             }
             [menu addItem:item];
         }
+    }
+}
+
+- (void)addPendingIconForItem:(NSMenuItem *)item
+                         path:(NSString *)path
+                  application:(BOOL)application
+{
+    if (self.pendingIconItems == nil) {
+        self.pendingIconItems = [NSMutableArray array];
+    }
+    [self.pendingIconItems addObject:@{@"item": item, @"path": path,
+                                       @"application": @(application)}];
+}
+
+- (void)scheduleLoadingPendingAppIcons
+{
+    if ([self.pendingIconItems count] == 0) {
+        return;
+    }
+    [NSObject cancelPreviousPerformRequestsWithTarget:self
+                                             selector:@selector(loadPendingAppIcons)
+                                               object:nil];
+    /* The pause lets the run loop draw between batches, so the menu bar's
+       slide-in and the first clicks stay smooth while icons load. */
+    [self performSelector:@selector(loadPendingAppIcons)
+               withObject:nil
+               afterDelay:0.02];
+}
+
+/* Reads the icons of the Applications and System Preferences submenus in
+   batches of a few milliseconds.  A menu being tracked is never changed (see menuTracking);
+   loading goes on once it has closed. */
+- (void)loadPendingAppIcons
+{
+    if (self.menuTracking) {
+        [self performSelector:@selector(loadPendingAppIcons)
+                   withObject:nil
+                   afterDelay:0.25];
+        return;
+    }
+    NSTimeInterval start = [NSDate timeIntervalSinceReferenceDate];
+    while ([self.pendingIconItems count] > 0
+           && [NSDate timeIntervalSinceReferenceDate] - start < 0.004) {
+        NSDictionary *pending = [self.pendingIconItems objectAtIndex:0];
+        [self.pendingIconItems removeObjectAtIndex:0];
+        NSMenuItem *item = pending[@"item"];
+        NSString *bundlePath = pending[@"path"];
+        NSImage *icon = nil;
+        if (![pending[@"application"] boolValue]) {
+            /* Some panes ship 500x500 icons; like application icons they
+               are kept only at the size a menu draws them. */
+            @autoreleasepool {
+                icon = MenuSizedIcon([[NSImage alloc] initWithContentsOfFile:bundlePath]);
+            }
+        } else {
+            icon = [self.appIconCache objectForKey:bundlePath];
+        }
+        if (icon == nil && [pending[@"application"] boolValue]) {
+            /* The full-size icon comes back autoreleased: without a pool
+               of its own, every decoded icon stays alive until the batch
+               ends, and the heap keeps that high-water mark afterwards. */
+            @autoreleasepool {
+                icon = MenuSizedIcon([[NSWorkspace sharedWorkspace]
+                                      iconForFile:bundlePath]);
+            }
+            if (icon != nil) {
+                if (self.appIconCache == nil) {
+                    self.appIconCache = [NSMutableDictionary dictionary];
+                }
+                [self.appIconCache setObject:icon forKey:bundlePath];
+            }
+        }
+        if (icon != nil) {
+            [item setImage:icon];
+        }
+    }
+    if ([self.pendingIconItems count] > 0) {
+        [self scheduleLoadingPendingAppIcons];
+    } else {
+        /* Decoding every application's icon is the biggest burst of
+           allocations Menu makes; what it freed is given back now. */
+        [MenuUtils releaseFreedHeapMemory];
     }
 }
 
@@ -2662,20 +2741,15 @@ static NSDate *FolderDate(NSString *path)
                                         representedObject:pane[@"name"]
                                                   submenu:nil
                                                    toMenu:submenu];
-        /* Show the pane's icon (Eau renders it at a fixed size).  Some
-           panes ship 500x500 icons; like application icons they are kept
-           only at the size a menu draws them (4 MB less for all panes). */
+        /* Show the pane's icon (Eau renders it at a fixed size).  It is
+           read a little later with the applications' icons: decoding them
+           here held up the menu bar's slide-in at launch. */
         NSString *iconPath = pane[@"icon"];
         if (iconPath && [iconPath length] > 0) {
-            NSImage *icon = nil;
-            @autoreleasepool {
-                icon = MenuSizedIcon([[NSImage alloc] initWithContentsOfFile:iconPath]);
-            }
-            if (icon) {
-                [item setImage:icon];
-            }
+            [self addPendingIconForItem:item path:iconPath application:NO];
         }
     }
+    [self scheduleLoadingPendingAppIcons];
 
     if ([submenu numberOfItems] == 0) {
         NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"No preference panes found", nil)
