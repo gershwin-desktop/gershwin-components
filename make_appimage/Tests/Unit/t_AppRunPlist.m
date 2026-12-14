@@ -12,10 +12,15 @@
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 
-/* AppRun is a program of its own; its main is renamed so the test's runs. */
+/* AppRun is a program of its own; its main is renamed so the test's runs.
+   Where GNUstep renames main itself (FreeBSD, to see the arguments),
+   that renaming must come back for the test's own main. */
+#pragma push_macro("main")
+#undef main
 #define main AppRunMain
 #include "../../AppRun.c"
 #undef main
+#pragma pop_macro("main")
 
 static NSString *Get(const char *xml, size_t len, const char *key, size_t outsz)
 {
