@@ -34,6 +34,9 @@
 - (NSMenu *)menu
 {
     NSMenu *m = [[NSMenu alloc] initWithTitle:@"Clock"];
+    /* The items say themselves whether they are enabled: an automatic
+       menu would turn World Clock off while its submenu is still empty. */
+    [m setAutoenablesItems:NO];
 
     _dateItem = [[NSMenuItem alloc] initWithTitle:[_dateFormatter stringFromDate:[NSDate date]]
                                            action:nil keyEquivalent:@""];
@@ -59,7 +62,9 @@
        @optional marker), and this class only needs the three below -
        same workaround MenuExtraManager uses for its own submenus. */
     [globalSubmenu setDelegate:(id<NSMenuDelegate>)self];
-    [self rebuildGlobalSubmenuItems:globalSubmenu];
+    /* Filled by menuNeedsUpdate: once it is opened: the rows need two dozen
+       time zones and their calendars, which most opens of the clock menu
+       never show. */
 
     NSMenuItem *globalItem = [[NSMenuItem alloc] initWithTitle:
         NSLocalizedString(@"World Clock", @"Clock extra: world clock menu item")
