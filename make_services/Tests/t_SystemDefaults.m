@@ -35,6 +35,7 @@ int main(void)
   /* The table, from what the applications register */
   {
     NSDictionary *any = [NSDictionary dictionary];
+    NSDictionary *acceptsOnly = [NSDictionary dictionaryWithObject: @"None" forKey: @"NSRole"];
     NSDictionary *map = [NSDictionary dictionaryWithObjectsAndKeys:
       [NSDictionary dictionaryWithObjectsAndKeys: any, @"Preview.app",
                                                   any, @"Chromium.app", nil], @"pdf",
@@ -58,10 +59,14 @@ int main(void)
       [NSDictionary dictionaryWithObjectsAndKeys: any, @"OnDemand.app", nil], @"deb",
       [NSDictionary dictionaryWithObjectsAndKeys: any, @"Player.app", nil], @"*",
       [NSDictionary dictionaryWithObjectsAndKeys: any, @"Inkscape.app", nil], @"svg",
+      [NSDictionary dictionaryWithObjectsAndKeys: acceptsOnly, @"CreateLiveMediaAssistant.app",
+                                                  any, @"Zipper.app", nil], @"zip",
+      [NSDictionary dictionaryWithObjectsAndKeys: acceptsOnly, @"CreateLiveMediaAssistant.app",
+                                                  any, @"OnDemand.app", nil], @"zst",
       nil];
     NSSet *system = [NSSet setWithObjects: @"Preview.app", @"Player.app",
       @"SoundLibrary.app", @"Whisper.app", @"Help.app", @"MarkdownReader.app",
-      @"Console.app", @"Books.app", @"OnDemand.app", nil];
+      @"Console.app", @"Books.app", @"OnDemand.app", @"CreateLiveMediaAssistant.app", nil];
     NSDictionary *table = MSSystemDefaultApplications(map, system);
 
     PASS_EQUAL([table objectForKey: @"pdf"], @"Preview.app",
@@ -91,6 +96,10 @@ int main(void)
          "the wildcard of applications that open anything gets none");
     PASS([table objectForKey: @"svg"] == nil,
          "types only other applications register get none");
+    PASS([table objectForKey: @"zip"] == nil,
+         "an application that only accepts a type (role None) never opens it by default");
+    PASS_EQUAL([table objectForKey: @"zst"], @"OnDemand.app",
+               "another system application that lists the type still does");
   }
 
   /* No preferences yet */

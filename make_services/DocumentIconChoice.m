@@ -48,6 +48,13 @@ static NSString *iconName(NSString *file)
 
 BOOL MSTypeNeedsDocumentIcon(NSDictionary *type, NSDictionary *info)
 {
+  /* NSWorkspace shows the icon of any application declaring a type,
+     whatever its role, so one that only accepts the files (role None)
+     must not draw them as its documents. */
+  if ([[type objectForKey: @"NSRole"] isEqual: @"None"])
+    {
+      return NO;
+    }
   NSString *typeIcon = MSIconFileOfType(type);
   if (typeIcon == nil)
     {

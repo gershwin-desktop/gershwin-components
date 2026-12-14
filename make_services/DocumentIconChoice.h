@@ -19,7 +19,8 @@ NSString *MSIconFileOfApplication(NSDictionary *info);
 
 /* YES when a type names no icon of its own, or names the application's own
  * icon: either way a file of that type would not show the shape of a
- * document (the unknown-file icon, or the application icon). */
+ * document (the unknown-file icon, or the application icon).  Never for a
+ * type in the role None: the application only accepts those files. */
 BOOL MSTypeNeedsDocumentIcon(NSDictionary *type, NSDictionary *info);
 
 /* The text written on the document: the extension in capitals. */

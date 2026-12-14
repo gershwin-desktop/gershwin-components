@@ -34,6 +34,10 @@ int main(void)
        "a type's own document icon is kept");
   PASS(!MSTypeNeedsDocumentIcon(@{ @"NSIcon" : @"page.png" }, noIcon),
        "a type's own icon is kept when the application has none");
+  /* Create Live Media accepts any .zip or .xz in Open With, but such a
+   * file is no document of it: the archive tool's look must stay. */
+  PASS(!MSTypeNeedsDocumentIcon(@{ @"NSUnixExtensions" : @[ @"zip" ], @"NSRole" : @"None" }, noIcon),
+       "a type the application only accepts gets no document icon");
 
   PASS_EQUAL(MSIconFileOfApplication(whisper), @"Whisper", "the application icon falls back to CFBundleIconFile");
   PASS_EQUAL(MSDocumentIconLabel(@"epub"), @"EPUB", "the label is the extension in capitals");

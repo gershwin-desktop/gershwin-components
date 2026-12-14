@@ -87,6 +87,12 @@ MSSystemDefaultApplications(NSDictionary *extensionsMap, NSSet *systemApps)
             {
               continue;
             }
+          /* An application that only accepts the files is offered in
+             Open With, never made the one that opens them. */
+          if ([[[apps objectForKey: app] objectForKey: @"NSRole"] isEqual: @"None"])
+            {
+              continue;
+            }
           [candidates addObject: app];
         }
       if ([candidates count] > 0)

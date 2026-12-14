@@ -32,8 +32,8 @@ extern NSString *const MSSystemApplicationPrefix;
  * make_services' extensions map (extension to the applications that list
  * it) and the names of the system's own applications installed. Each
  * system application opens the types it registers, minus exclusions in
- * SystemDefaults.m; where several list a type, the precedence there
- * decides. */
+ * SystemDefaults.m and types it lists in the role None; where several list
+ * a type, the precedence there decides. */
 NSDictionary *MSSystemDefaultApplications(NSDictionary *extensionsMap,
                                           NSSet *systemApps);
 
