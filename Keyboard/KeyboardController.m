@@ -178,9 +178,9 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
                    [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease]
                     toBox:keyboardTypeBox y:by width:boxW];
         [commandKeyboardCheckbox setButtonType:NSSwitchButton];
-        /* Name the keyboard by the keys printed on it, which is how a user
-           recognizes it, rather than by its maker. */
-        [commandKeyboardCheckbox setTitle:@"Keyboard with Command and Option keys"];
+        /* Users know this keyboard by its maker's name, so the label says
+           it; the one place the pane names the vendor. */
+        [commandKeyboardCheckbox setTitle:@"Apple keyboard"];
         [commandKeyboardCheckbox setTarget:self];
         [commandKeyboardCheckbox setAction:@selector(commandKeyboardCheckboxChanged:)];
 

@@ -15,7 +15,7 @@ This preference pane lets you select an XKB layout and optional variant using tw
 
 - Layout and variant data are parsed from `/usr/share/X11/xkb/rules/base.lst` or `/usr/local/share/X11/xkb/rules/base.lst` (e.g., for FreeBSD); a small fallback list is used if neither file is found.
 - Keyboard type is stored in user defaults and affects the XKBMODEL setting (pc104 for ANSI, pc105 for ISO, pc106 for JIS).
-- If the "Keyboard with Command and Option keys" checkbox is checked the preference pane will use the XKB models for such keyboards (`applealu_ansi`, `applealu_iso`, `applealu_jis`) instead of PC models.
+- If the "Apple keyboard" checkbox is checked the preference pane will use the XKB models for such keyboards (`applealu_ansi`, `applealu_iso`, `applealu_jis`) instead of PC models.
 - User-level persistence lives in `~/.local/bin/gershwin-apply-keyboard.sh`.
 - System-wide persistence uses `/etc/default/keyboard` and requires `sudo -E -A`.
 ## ISO Key Swap for Keyboards with Command Keys
@@ -37,7 +37,7 @@ The XKB `applealu_iso` model correctly identifies these keyboards but does **not
 **The Solution:**
 
 When both conditions are true:
-1. "Keyboard with Command and Option keys" checkbox is checked
+1. "Apple keyboard" checkbox is checked
 2. Keyboard type is set to "ISO"
 
 The preference pane generates an autostart script that:
@@ -69,7 +69,7 @@ The XKB `applealu_iso` model correctly identifies these keyboards but does **not
 **The Solution:**
 
 When both conditions are true:
-1. "Keyboard with Command and Option keys" checkbox is checked
+1. "Apple keyboard" checkbox is checked
 2. Keyboard type is set to "ISO"
 
 The preference pane generates an autostart script that:
