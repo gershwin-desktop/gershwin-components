@@ -275,7 +275,10 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self.menuBar flushWindow];
 
     NSUInteger messageCountAfter = [[MenuProtocolManager sharedManager] pendingMessageCount];
-    BOOL gotMessages = (messageCountAfter > messageCountBefore);
+    /* Messages waiting before the dispatch were handled by it, so the count
+       usually drops to zero: that is traffic, not an empty wakeup, and must
+       not make the next calls wait for the back-off. */
+    BOOL gotMessages = (messageCountBefore > 0 || messageCountAfter > 0);
 
     // If fd fired but we got no messages, implement exponential backoff
     if (!gotMessages) {
