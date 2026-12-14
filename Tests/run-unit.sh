@@ -164,12 +164,24 @@ export HOME
 # Without the desktop's own fonts (a bare build machine) GNUstep would
 # take whatever fontconfig offers first, which can be a math font whose
 # lines are too tall for any toolbar; DejaVu Sans is a plain stand-in.
-if command -v fc-list >/dev/null 2>&1 && command -v defaults >/dev/null 2>&1 \
+# CI shells may lack the GNUstep tools directory in PATH, so look there too.
+defaults_tool=$(command -v defaults 2>/dev/null)
+if [ -z "$defaults_tool" ]; then
+  tools=$(gnustep-config --variable=GNUSTEP_SYSTEM_TOOLS 2>/dev/null)
+  for d in "$tools" /System/Library/Tools; do
+    if [ -n "$d" ] && [ -x "$d/defaults" ]; then
+      defaults_tool=$d/defaults
+      break
+    fi
+  done
+fi
+if [ -n "$defaults_tool" ] && command -v fc-list >/dev/null 2>&1 \
    && ! ls -d "${GNUSTEP_SYSTEM_LIBRARY:-/System/Library}"/Fonts/Inter* >/dev/null 2>&1 \
-   && fc-list : family | grep -q '^DejaVu Sans$'; then
-  defaults write NSGlobalDomain NSFont DejaVuSans
-  defaults write NSGlobalDomain NSBoldFont DejaVuSans-Bold
-  defaults write NSGlobalDomain NSUserFixedPitchFont DejaVuSansMono
+   && fc-list : family | tr ',' '\n' | grep -q '^DejaVu Sans$'; then
+  "$defaults_tool" write NSGlobalDomain NSFont DejaVuSans
+  "$defaults_tool" write NSGlobalDomain NSBoldFont DejaVuSans-Bold
+  "$defaults_tool" write NSGlobalDomain NSUserFixedPitchFont DejaVuSansMono
+  echo "fonts: DejaVu Sans stands in for the desktop's fonts"
 fi
 
 stop_x() {
