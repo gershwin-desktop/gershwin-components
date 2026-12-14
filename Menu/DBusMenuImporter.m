@@ -327,8 +327,15 @@
         }
     }
     if (menu) {
-        NSDebugLog(@"DBusMenuImporter: Successfully loaded menu with %lu items", 
+        NSDebugLog(@"DBusMenuImporter: Successfully loaded menu with %lu items",
               (unsigned long)[[menu itemArray] count]);
+        /* Keep it: switching back to the window then costs no GetLayout and
+           parse.  LayoutUpdated, ItemsPropertiesUpdated, a new registration
+           and a changed menu service all drop it again, and submenus still
+           ask the app (AboutToShow) when they open. */
+        @synchronized(_windowRegistryLock) {
+            [self.menuCache setObject:menu forKey:windowKey];
+        }
     } else {
         NSDebugLog(@"DBusMenuImporter: Failed to load menu for registered window %lu from %@%@", windowId, serviceName, objectPath);
         // Unregister this window since its DBus object is gone (likely the app closed the window)
