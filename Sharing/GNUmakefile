@@ -48,9 +48,9 @@ include $(GNUSTEP_MAKEFILES)/bundle.make
 HELPER_SRC = sharing-helper.c
 HELPER_BIN = obj/sharing-helper
 
-$(HELPER_BIN): $(HELPER_SRC) sshd-x11.c sshd-x11.h nextbsd.c nextbsd.h
+$(HELPER_BIN): $(HELPER_SRC) sshd-x11.c sshd-x11.h nextbsd.c nextbsd.h service-control.c service-control.h
 	@mkdir -p obj
-	$(CC) -O2 -Wall -o $@ $(HELPER_SRC) sshd-x11.c nextbsd.c
+	$(CC) -O2 -Wall -o $@ $(HELPER_SRC) sshd-x11.c nextbsd.c service-control.c
 
 # publishd announces the running services from boot on, before any login;
 # plain C as well, for the same reason.

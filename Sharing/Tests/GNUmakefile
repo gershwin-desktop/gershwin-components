@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  t_NextBSD t_GSXrdpSession t_SshdX11 t_Publishd
+TEST_TOOL_NAME =  t_NextBSD t_GSXrdpSession t_SshdX11 t_Publishd t_ServiceControl
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 

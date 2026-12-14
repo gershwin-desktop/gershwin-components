@@ -64,6 +64,12 @@ to the SYSTEM domain unless noted.
   avahi-publish-service or dns-sd, so the computer is found before anyone
   opens the pane. While its pid file is alive the pane announces nothing
   itself. `Sharing/Tests/t_Publishd` runs it against a stand-in helper.
+- `Sharing/service-control.c` turns the pane's system services on and off
+  for good (now and at boot) with whichever init system runs the computer:
+  systemd, sysvinit, OpenRC, runit, s6, dinit, FreeBSD rc, rcctl, launchd.
+  sharing-helper uses it, Setup Assistant through the helper.
+  `Sharing/Tests/t_ServiceControl` checks each one below a scratch root
+  with a stand-in runner.
 - `make_appimage/` is a GNUstep tool (`make_appimage`, `make_standalone`) that
   packs built `.app`/`.bundle` dirs into self-contained AppImages; uses
   `appimagetool` + `patchelf`.

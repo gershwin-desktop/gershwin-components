@@ -25,6 +25,7 @@
 
 #include "sshd-x11.h"
 #include "nextbsd.h"
+#include "service-control.h"
 
 #define MAX_HOSTNAME_LEN 256
 
@@ -458,64 +459,49 @@ static int check_service_running(const char *service)
     return 0;
 }
 
-#define NEXTBSD_SSHD_JOB "/System/Library/LaunchDaemons/com.openssh.sshd.plist"
-#define NEXTBSD_SSHD_PIDFILE "/var/run/sshd.pid"
-
-/* launchctl list would say whether the job is loaded, but only to root, and
- * the status is asked without privileges.  The job has KeepAlive, so a loaded
- * job is a running sshd, and its pid file names it. */
-static int nextbsd_sshd_running(void)
+/* The init system of the computer, asked once. */
+static ServiceInit init_system(void)
 {
-    struct stat st;
-
-    if (stat(NEXTBSD_SSHD_PIDFILE, &st) != 0) {
-        if (errno == ENOENT) {
-            return 0;
-        }
-        perror(NEXTBSD_SSHD_PIDFILE);
-        exit(1);
+    static int known = 0;
+    static ServiceInit init;
+    if (!known) {
+        init = service_detect("");
+        known = 1;
     }
-    /* -a because pgrep leaves out its own ancestors, and this runs under sshd
-     * whenever the pane is used over ssh. */
-    char *const argv[] = { "pgrep", "-q", "-a", "-F", NEXTBSD_SSHD_PIDFILE, "-x", "sshd", NULL };
-    int rc = run_program("/bin/pgrep", argv);
-    if (rc == 0) {
-        return 1;
-    }
-    if (rc == 1) {
-        return 0;
-    }
-    fprintf(stderr, "pgrep could not check " NEXTBSD_SSHD_PIDFILE "\n");
-    exit(1);
+    return init;
 }
 
-/* -w records the choice in launchd's overrides, so it lasts across reboots. */
-static int nextbsd_sshd_load(int enable)
-{
-    char *const argv[] = { "launchctl", enable ? "load" : "unload", "-w", NEXTBSD_SSHD_JOB, NULL };
+static const char *const sshd_names[] = { "ssh", "sshd", NULL };
+static const char *const sshd_pidfiles[] = { "/run/sshd.pid", "/var/run/sshd.pid", NULL };
+static const ServiceInfo sshd_service = {
+    .names = sshd_names,
+    .process = "sshd",
+    .pidfiles = sshd_pidfiles,
+    /* Ubuntu starts sshd with the first connection. */
+    .systemd_socket = "ssh.socket",
+    .launchd_job = "/System/Library/LaunchDaemons/com.openssh.sshd.plist",
+    .launchd_pidfile = "/var/run/sshd.pid",
+};
 
-    if (run_program("/bin/launchctl", argv) != 0) {
-        fprintf(stderr, "launchctl %s %s failed\n", argv[1], NEXTBSD_SSHD_JOB);
-        syslog(LOG_ERR, "sharing-helper: launchctl %s %s failed", argv[1], NEXTBSD_SSHD_JOB);
+static int sshd_running(void)
+{
+    int running = service_running(init_system(), "", &sshd_service, service_exec, NULL);
+    if (running < 0) {
+        fprintf(stderr, "could not tell whether sshd runs\n");
+        exit(1);
+    }
+    return running;
+}
+
+static int sshd_set(int enable)
+{
+    if (service_set(init_system(), "", &sshd_service, enable, service_exec, NULL) != 0) {
+        fprintf(stderr, "sshd could not be %s\n", enable ? "started" : "stopped");
+        syslog(LOG_ERR, "sharing-helper: SSH service could not be %s", enable ? "started" : "stopped");
         return -1;
     }
     syslog(LOG_INFO, "sharing-helper: SSH service %s", enable ? "started" : "stopped");
     return 0;
-}
-
-static int sshd_running(void)
-{
-    if (running_on_nextbsd()) {
-        return nextbsd_sshd_running();
-    }
-#ifdef PLATFORM_LINUX
-    return check_service_running("sshd.service") ||
-           check_service_running("ssh.service") ||
-           check_service_running("sshd") ||
-           check_service_running("ssh");
-#else
-    return check_service_running("sshd");
-#endif
 }
 
 /* SSH status */
@@ -540,95 +526,22 @@ static void cmd_ssh_installed(void)
     exit(0);
 }
 
-/* Start SSH */
+/* Start SSH, also at every boot. */
 static void cmd_ssh_start(void)
 {
-    syslog(LOG_INFO, "sharing-helper: Starting SSH service");
-
-    if (running_on_nextbsd()) {
-        exit(nextbsd_sshd_load(1) == 0 ? 0 : 1);
-    }
-    
-#ifdef PLATFORM_LINUX
-    /* Try systemctl first (systemd) */
-    if (systemd_running()) {
-        if (system("systemctl start sshd.service >/dev/null 2>&1") != 0) {
-            system("systemctl start ssh.service >/dev/null 2>&1");
-        }
-        system("systemctl enable sshd.service >/dev/null 2>&1 || systemctl enable ssh.service >/dev/null 2>&1");
-    } else {
-        /* Fall back to service command (sysvinit/upstart) */
-        if (system("service sshd start >/dev/null 2>&1") != 0) {
-            system("service ssh start >/dev/null 2>&1");
-        }
-        /* Or try init scripts directly */
-        if (system("test -x /etc/init.d/sshd") == 0) {
-            system("/etc/init.d/sshd start >/dev/null 2>&1");
-        } else if (system("test -x /etc/init.d/ssh") == 0) {
-            system("/etc/init.d/ssh start >/dev/null 2>&1");
-        }
-        /* Started again at boot, as systemctl enable does above. */
-        system("update-rc.d sshd enable >/dev/null 2>&1 || update-rc.d ssh enable >/dev/null 2>&1");
-    }
-    
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    system("sysrc sshd_enable=YES");
-    system("service sshd start");
-    
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl enable sshd");
-    system("rcctl start sshd");
-#endif
-    
-    syslog(LOG_INFO, "sharing-helper: SSH service started");
-    exit(0);
+    exit(sshd_set(1) == 0 ? 0 : 1);
 }
 
-/* Stop SSH */
+/* Stop SSH, also at boot. */
 static void cmd_ssh_stop(void)
 {
-    syslog(LOG_INFO, "sharing-helper: Stopping SSH service");
-
-    if (running_on_nextbsd()) {
-        /* SFTP is served by sshd, so its advertisement goes with it. */
-        if (nextbsd_sshd_load(0) != 0 || nextbsd_remove_service(NEXTBSD_SFTP_SERVICE) != 0) {
-            exit(1);
-        }
-        exit(0);
+    if (sshd_set(0) != 0) {
+        exit(1);
     }
-    
-#ifdef PLATFORM_LINUX
-    /* Try systemctl first (systemd) */
-    /* Turned off for good: a Remote Login that comes back at the next boot
-     * would still be on, while the pane and the first-run assistant said it
-     * was off. Starting it enables it again. */
-    if (systemd_running()) {
-        system("systemctl stop sshd.service >/dev/null 2>&1 || systemctl stop ssh.service >/dev/null 2>&1");
-        system("systemctl disable sshd.service >/dev/null 2>&1 || systemctl disable ssh.service >/dev/null 2>&1");
-    } else {
-        /* Fall back to service command (sysvinit/upstart) */
-        if (system("service sshd stop >/dev/null 2>&1") != 0) {
-            system("service ssh stop >/dev/null 2>&1");
-        }
-        /* Or try init scripts directly */
-        if (system("test -x /etc/init.d/sshd") == 0) {
-            system("/etc/init.d/sshd stop >/dev/null 2>&1");
-        } else if (system("test -x /etc/init.d/ssh") == 0) {
-            system("/etc/init.d/ssh stop >/dev/null 2>&1");
-        }
-        system("update-rc.d sshd disable >/dev/null 2>&1 || update-rc.d ssh disable >/dev/null 2>&1");
+    /* SFTP is served by sshd, so its advertisement goes with it. */
+    if (running_on_nextbsd() && nextbsd_remove_service(NEXTBSD_SFTP_SERVICE) != 0) {
+        exit(1);
     }
-    
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    system("service sshd stop");
-    system("sysrc sshd_enable=NO");
-    
-#elif defined(PLATFORM_OPENBSD)
-    system("rcctl stop sshd");
-    system("rcctl disable sshd");
-#endif
-    
-    syslog(LOG_INFO, "sharing-helper: SSH service stopped");
     exit(0);
 }
 
@@ -662,29 +575,7 @@ static const char *sshd_config_path(const char *sshd)
  * are not dropped.  Returns 0 on success. */
 static int reload_sshd(void)
 {
-    if (!sshd_running()) {
-        return 0;
-    }
-    if (running_on_nextbsd()) {
-        /* launchd has no reload; SIGHUP makes sshd re-read its config. */
-        char *const argv[] = { "pkill", "-HUP", "-a", "-F", NEXTBSD_SSHD_PIDFILE, "-x", "sshd", NULL };
-        return run_program("/bin/pkill", argv) == 0 ? 0 : 1;
-    }
-#ifdef PLATFORM_LINUX
-    if (system("systemctl reload sshd.service >/dev/null 2>&1") == 0 ||
-        system("systemctl reload ssh.service >/dev/null 2>&1") == 0 ||
-        system("service sshd reload >/dev/null 2>&1") == 0 ||
-        system("service ssh reload >/dev/null 2>&1") == 0 ||
-        system("/etc/init.d/sshd reload >/dev/null 2>&1") == 0 ||
-        system("/etc/init.d/ssh reload >/dev/null 2>&1") == 0) {
-        return 0;
-    }
-    return 1;
-#elif defined(PLATFORM_OPENBSD)
-    return system("/usr/sbin/rcctl reload sshd >/dev/null 2>&1") == 0 ? 0 : 1;
-#else
-    return system("/usr/sbin/service sshd reload >/dev/null 2>&1") == 0 ? 0 : 1;
-#endif
+    return service_reload(init_system(), "", &sshd_service, service_exec, NULL) == 0 ? 0 : 1;
 }
 
 static int validate_with_sshd(const char *path, void *ctx)
@@ -1035,7 +926,7 @@ static void cmd_sftp_start(void)
     if (running_on_nextbsd()) {
         char name[MAX_HOSTNAME_LEN];
 
-        if (nextbsd_sshd_load(1) != 0) {
+        if (sshd_set(1) != 0) {
             exit(1);
         }
         nextbsd_computer_name(name, sizeof(name));

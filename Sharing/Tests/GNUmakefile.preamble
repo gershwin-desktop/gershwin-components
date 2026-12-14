@@ -4,6 +4,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 t_SshdX11_C_FILES = ../sshd-x11.c
 t_NextBSD_C_FILES = ../nextbsd.c
 t_Publishd_C_FILES = ../publishd-core.c
+t_ServiceControl_C_FILES = ../service-control.c ../nextbsd.c
 ADDITIONAL_INCLUDE_DIRS += -I..
 ADDITIONAL_CFLAGS += -Wall -Wextra -Werror
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror
