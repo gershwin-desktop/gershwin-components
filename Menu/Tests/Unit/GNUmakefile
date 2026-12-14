@@ -125,6 +125,10 @@ t_MenuItemsFolder_OBJC_FILES = t_MenuItemsFolder.m ../../MenuItemsFolder.m
 # The parser of the shortcuts GTK and D-Bus menus give, which includes it.
 t_ShortcutParsing_OBJC_FILES = t_ShortcutParsing.m
 t_ShortcutParsing_TOOL_LIBS += -lgnustep-gui -lX11
+# The parser asks gettext for GTK's key names; the BSDs keep it in libintl.
+ifneq ($(filter FreeBSD NextBSD OpenBSD,$(LIDBACKEND_UNAME_S)),)
+t_ShortcutParsing_TOOL_LIBS += -L/usr/local/lib -lintl
+endif
 t_MenuContentsMatch_OBJC_FILES = t_MenuContentsMatch.m ../../MenuContentsMatch.m
 t_MenuContentsMatch_TOOL_LIBS += -lgnustep-gui
 ../../DBusMenuLayout.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
