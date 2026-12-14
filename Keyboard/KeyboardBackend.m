@@ -283,7 +283,6 @@ static NSString *ValueAfter(NSString *line, NSString *label)
 
 + (NSDictionary *)availableLayouts:(NSDictionary **)variantsByLayout
 {
-    NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet];
     NSArray *possiblePaths = [NSArray arrayWithObjects:
                               @"/usr/share/X11/xkb/rules/base.lst",
                               @"/usr/local/share/X11/xkb/rules/base.lst",
@@ -297,7 +296,12 @@ static NSString *ValueAfter(NSString *line, NSString *label)
     }
     NSError *error = nil;
     NSString *contents = lstPath ? [NSString stringWithContentsOfFile:lstPath encoding:NSUTF8StringEncoding error:&error] : nil;
+    return [self layoutsFromBaseList:contents variants:variantsByLayout];
+}
 
++ (NSDictionary *)layoutsFromBaseList:(NSString *)contents variants:(NSDictionary **)variantsByLayout
+{
+    NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet];
     NSMutableDictionary *layoutMap = [NSMutableDictionary dictionary];
     NSMutableDictionary *variantMap = [NSMutableDictionary dictionary];
 
@@ -388,7 +392,11 @@ static NSString *ValueAfter(NSString *line, NSString *label)
     NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
     [task waitUntilExit];
     NSString *output = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    return [self xkbSettingsFromQueryOutput:output];
+}
 
++ (NSDictionary *)xkbSettingsFromQueryOutput:(NSString *)output
+{
     NSMutableDictionary *result = [NSMutableDictionary dictionary];
     for (NSString *line in [output componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
         NSRange colon = [line rangeOfString:@":"];

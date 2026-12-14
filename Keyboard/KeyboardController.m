@@ -7,6 +7,7 @@
 
 #import "KeyboardController.h"
 #import "KeyboardBackend.h"
+#import "KeyboardSettings.h"
 #import "AppearanceMetrics.h"
 #import <dispatch/dispatch.h>
 
@@ -90,7 +91,6 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 - (void)writeUserAutostartWithLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard;
 - (BOOL)updateSystemKeyboardFileWithLayout:(NSString *)layout variant:(NSString *)variant options:(NSString *)options keyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard error:(NSString **)error;
 - (NSString *)modelForKeyboardType:(NSString *)keyboardType commandKeyboard:(BOOL)commandKeyboard;
-- (NSString *)shellEscapedValue:(NSString *)value;
 - (NSString *)trimmed:(NSString *)value;
 - (void)updateStatus:(NSString *)message;
 - (void)showAlertWithTitle:(NSString *)title text:(NSString *)text;
@@ -445,22 +445,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     if (!contents) {
         return [NSDictionary dictionary];
     }
-
-    NSMutableDictionary *result = [NSMutableDictionary dictionary];
-    NSArray *lines = [contents componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]];
-    for (NSString *line in lines) {
-        NSRange eq = [line rangeOfString:@"="];
-        if (eq.location == NSNotFound) {
-            continue;
-        }
-        NSString *key = [[line substringToIndex:eq.location] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-        NSString *val = [[line substringFromIndex:eq.location + 1] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-        val = [val stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"\""]];
-        if ([key length] && [val length]) {
-            [result setObject:val forKey:key];
-        }
-    }
-    return result;
+    return KeyboardDefaultsFromFileText(contents);
 }
 
 // Synchronous helper - runs setxkbmap and parses its output.
@@ -733,56 +718,9 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     NSFileManager *fm = [NSFileManager defaultManager];
     [fm createDirectoryAtPath:binDir withIntermediateDirectories:YES attributes:nil error:nil];
 
-    NSString *escapedLayout = [self shellEscapedValue:(layout ? layout : @"")];
-    NSString *escapedVariant = [self shellEscapedValue:(variant ? variant : @"")];
-    NSString *escapedOptions = [self shellEscapedValue:(options ? options : @"")];
     NSString *model = [self modelForKeyboardType:(keyboardType ? keyboardType : @"") commandKeyboard:commandKeyboard];
-    NSString *escapedModel = [self shellEscapedValue:model];
-
-    NSMutableString *script = [NSMutableString string];
-    [script appendString:@"#!/bin/sh\nset -e\n\nsetxkbmap_bin=\"/usr/local/bin/setxkbmap\"\n[ -x \"$setxkbmap_bin\" ] || setxkbmap_bin=\"/usr/bin/setxkbmap\"\n[ -x \"$setxkbmap_bin\" ] || exit 0\n\n$setxkbmap_bin -option '' >/dev/null 2>&1 || true\ncmd=\"$setxkbmap_bin -model '"];
-    [script appendString:escapedModel];
-    [script appendString:@"' -layout '"];
-    [script appendString:escapedLayout];
-    [script appendString:@"'\"\nif [ -n \""];
-    [script appendString:escapedVariant];
-    [script appendString:@"\" ]; then\n  cmd=\"$cmd -variant '"];
-    [script appendString:escapedVariant];
-    [script appendString:@"'\"\nfi\nif [ -n \""];
-    [script appendString:escapedOptions];
-    [script appendString:@"\" ]; then\n  cmd=\"$cmd -option '"];
-    [script appendString:escapedOptions];
-    [script appendString:@"'\"\nelse\n  cmd=\"$cmd -option ''\"\nfi\nsh -c \"$cmd\" >/dev/null 2>&1\n"];
-    
-    /*
-     * TLDE/LSGT swap for ISO keyboards with Command and Option keys
-     * 
-     * Problem: these keyboards have two keys physically swapped compared to PC ISO keyboards:
-     * 
-     * PC ISO Layout:              Command keyboard ISO Layout:
-     *   Top-left: ^ (TLDE = 49)     Top-left: < (physically TLDE = 49)
-     *   Left of Z: < (LSGT = 94)    Left of Z: ^ (physically LSGT = 94)
-     * 
-     * The XKB applealu_iso model correctly identifies the keyboard but does NOT remap
-     * the keycodes to match the physical layout. This causes the symbols to appear wrong:
-     * - Pressing the top-left key (expecting <) produces ^
-     * - Pressing the left-of-Z key (expecting ^) produces <
-     * 
-     * Solution: After setxkbmap configures the layout, use xmodmap to swap the symbol
-     * mappings for keycodes 49 and 94, so they match what users expect based on the
-     * physical key labels and positions on these keyboards.
-     * 
-     * For German (de) layout specifically:
-     *   - Keycode 49 should produce: < > (less/greater with bar/dagger on level 3/4)
-     *   - Keycode 94 should produce: ^ ° (circumflex/degree with notsign on level 3)
-     */
-    if (commandKeyboard && [keyboardType isEqualToString:@"ISO"]) {
-        [script appendString:@"\n# Swap TLDE/LSGT for an ISO keyboard with Command keys\n"];
-        [script appendString:@"if command -v xmodmap >/dev/null 2>&1; then\n"];
-        [script appendString:@"  xmodmap -e 'keycode 49 = less greater less greater bar dagger bar' >/dev/null 2>&1 || true\n"];
-        [script appendString:@"  xmodmap -e 'keycode 94 = asciicircum degree asciicircum degree notsign notsign notsign' >/dev/null 2>&1 || true\n"];
-        [script appendString:@"fi\n"];
-    }
+    BOOL swapISOKeys = commandKeyboard && [keyboardType isEqualToString:@"ISO"];
+    NSString *script = KeyboardAutostartScript(model, layout, variant, options, swapISOKeys);
 
     [script writeToFile:scriptPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
     NSDictionary *attrs = [NSDictionary dictionaryWithObject:[NSNumber numberWithShort:0755] forKey:NSFilePosixPermissions];
@@ -814,11 +752,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         }
     }
 
-    NSMutableString *payload = [NSMutableString string];
-    [payload appendFormat:@"XKBMODEL=\"%@\"\n", model];
-    [payload appendFormat:@"XKBLAYOUT=\"%@\"\n", (layout ? layout : @"")];
-    [payload appendFormat:@"XKBVARIANT=\"%@\"\n", (variant ? variant : @"")];
-    [payload appendFormat:@"XKBOPTIONS=\"%@\"\n", (options ? options : @"")];
+    NSString *payload = KeyboardDefaultFileText(model, layout, variant, options);
 
     if (![payload writeToFile:tmpPath atomically:YES encoding:NSUTF8StringEncoding error:nil]) {
         if (error) {
@@ -882,12 +816,6 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
             return @"pc104";
         }
     }
-}
-
-- (NSString *)shellEscapedValue:(NSString *)value
-{
-    NSString *v = (value ? value : @"");
-    return [v stringByReplacingOccurrencesOfString:@"'" withString:@"'\\''"];
 }
 
 - (NSString *)trimmed:(NSString *)value

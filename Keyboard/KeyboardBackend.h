@@ -64,6 +64,9 @@ extern NSString *const KeyboardBackendCommandKeyboardOption;
  * {code, description} dictionaries.  Empty when no base.lst is installed. */
 + (NSDictionary *)availableLayouts:(NSDictionary **)variantsByLayout;
 
+/* The same read from the text of a base.lst, nil giving empty results. */
++ (NSDictionary *)layoutsFromBaseList:(NSString *)contents variants:(NSDictionary **)variantsByLayout;
+
 /* The user's saved choice (the KeyboardPreferences domain), which
  * gershwin-apply-settings puts back at login; empty when none was saved. */
 + (NSDictionary *)savedPreferences;
@@ -71,6 +74,9 @@ extern NSString *const KeyboardBackendCommandKeyboardOption;
 /* What the X server uses right now, as setxkbmap -query reports it (keys
  * such as layout, variant, options, model); empty when setxkbmap is missing. */
 + (NSDictionary *)currentXkbSettings;
+
+/* The same read from the text setxkbmap -query printed. */
++ (NSDictionary *)xkbSettingsFromQueryOutput:(NSString *)output;
 
 /* Remembers layout and variant for the next login and leaves the other saved
  * keys (options, keyboard type, Command keyboard flag) as the Keyboard pane wrote them. */

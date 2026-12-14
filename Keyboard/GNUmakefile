@@ -7,7 +7,7 @@ SUBPROJECTS = efivar
 Keyboard_OBJCFLAGS += -Wall -Wextra -Werror -O2
 
 BUNDLE_NAME = Keyboard
-Keyboard_OBJC_FILES = KeyboardPane.m KeyboardController.m
+Keyboard_OBJC_FILES = KeyboardPane.m KeyboardController.m KeyboardSettings.m
 Keyboard_RESOURCE_FILES = Keyboard.png
 # Loading a layout into the X server lives in libKeyboardBackend
 # (Libraries/KeyboardBackend, sources in this directory), shared with
