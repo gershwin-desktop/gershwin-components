@@ -11,6 +11,7 @@
 #import <fcntl.h>
 #import <string.h>
 #import <sys/select.h>
+#import <time.h>
 #import <unistd.h>
 
 NSString * const MPRISMediaControllerChangedNotification = @"MPRISMediaControllerChangedNotification";
@@ -39,8 +40,9 @@ static const char *const kPropertiesInterface = "org.freedesktop.DBus.Properties
 static const int kCallTimeoutMS = 1000;
 
 /* How long the worker waits for something to happen before it looks around
-   again anyway.  Nothing polls the state through this: it is the backstop
-   for a bus that went quiet, and the wake-up the stop path uses. */
+   again anyway, when libdbus cannot hand out the socket to wait on.  Nothing
+   polls the state through this: it is the backstop for a bus that went
+   quiet, and the wake-up the stop path uses. */
 static const int kIdleTimeoutMS = 250;
 
 /* How long the worker waits before looking for the bus again after losing
@@ -56,6 +58,15 @@ static const int kReconnectDelayMS = 1000;
    runs.  Rare enough to be cheap, near enough that a player that starts on
    its own is noticed while the user is still looking at it. */
 static const NSTimeInterval kFullRefreshSeconds = 5.0;
+
+/* Seconds on a clock that never jumps; the worker must not ask NSDate, see
+   -openBusConnection for why it stays away from the time zone. */
+static NSTimeInterval MPRISMonotonicSeconds(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (NSTimeInterval)now.tv_sec + now.tv_nsec / 1e9;
+}
 
 /* The six transport methods of the Player interface.  Only these are ever
    sent, so a caller cannot turn this into a way to call anything at all on
@@ -482,6 +493,14 @@ static DBusHandlerResult MPRISMessageFilter(DBusConnection *connection,
    YES when it was woken. */
 - (BOOL)waitForWakeup:(int)milliseconds
 {
+    return [self waitForWakeup:milliseconds orBus:-1];
+}
+
+/* The same, but also returns as soon as `busFD` (when not -1) has something
+   to read, so the worker sleeps until the bus or a command needs it instead
+   of looking every quarter of a second. */
+- (BOOL)waitForWakeup:(int)milliseconds orBus:(int)busFD
+{
     if (_wakePipe[0] < 0) return NO;
 
     struct timeval timeout;
@@ -492,16 +511,24 @@ static DBusHandlerResult MPRISMessageFilter(DBusConnection *connection,
         fd_set readable;
         FD_ZERO(&readable);
         FD_SET(_wakePipe[0], &readable);
+        int highest = _wakePipe[0];
+        if (busFD >= 0) {
+            FD_SET(busFD, &readable);
+            if (busFD > highest) highest = busFD;
+        }
 
-        int ready = select(_wakePipe[0] + 1, &readable, NULL, NULL, &timeout);
+        int ready = select(highest + 1, &readable, NULL, NULL, &timeout);
         if (ready < 0) {
             if (errno == EINTR) continue;
             return NO;
         }
         if (ready == 0) return NO;   // the wait ran out
 
-        [self drainWakePipe];
-        return YES;
+        if (FD_ISSET(_wakePipe[0], &readable)) {
+            [self drainWakePipe];
+            return YES;
+        }
+        return NO;   // the bus has data; the caller reads it
     }
     return NO;
 }
@@ -612,37 +639,53 @@ static DBusHandlerResult MPRISMessageFilter(DBusConnection *connection,
 /* Runs until the worker is stopped or the bus is lost.  Only ever called on
    the worker.
 
-   libdbus does not hand out the file descriptor of a connection, so the bus
-   cannot be waited on together with the pipe that wakes the worker; it is
-   read without waiting instead, once per turn of the loop.  The turn is
-   short - a quarter of a second of quiet ends it, and anything that arrives
-   is read at once - and a queued command ends it early, so a command waits
-   for nothing. */
+   The worker sleeps on the bus connection's socket and the pipe that wakes
+   it together, so an idle Menu does not wake up at all between the full
+   reads below.  A libdbus that cannot hand out the socket is read without
+   waiting instead, once per quarter of a second. */
 - (void)runBusLoopOnConnection:(DBusConnection *)connection
 {
-    [self refreshPlayersOnConnection:connection];
+    @autoreleasepool {
+        [self refreshPlayersOnConnection:connection];
+    }
 
-    NSTimeInterval sinceRefresh = 0.0;
+    int busFD = -1;
+    if (!dbus_connection_get_unix_fd(connection, &busFD)) {
+        busFD = -1;
+    }
+
+    NSTimeInterval nextRefresh = MPRISMonotonicSeconds() + kFullRefreshSeconds;
     while (!_stopping) {
-        [self sendQueuedCommandsOnConnection:connection];
-        [self waitForWakeup:kIdleTimeoutMS];
-        if (![self dispatchPendingMessagesOnConnection:connection]) {
-            return;   // the bus is gone; the caller looks for it again
-        }
+        /* The worker lives as long as Menu does, so whatever one turn of
+           the loop autoreleases - names, property dictionaries - has to go
+           with that turn, or it piles up until the bus is lost. */
+        @autoreleasepool {
+            [self sendQueuedCommandsOnConnection:connection];
 
-        /* The signals are what make this quick: a player that starts, stops
-           or quits says so, and the state is corrected at once.  They are
-           not what makes it correct, though.  A match rule the bus refuses,
-           a player that starts before this connected, a connection that
-           comes up before the rule is in place - each of those leaves a
-           player the signals never mention, and the extra would show it as
-           absent, or as doing something it stopped doing, for as long as
-           Menu runs.  So the bus is read over again from time to time, and
-           the signals only decide how soon. */
-        sinceRefresh += kIdleTimeoutMS / 1000.0;
-        if (sinceRefresh >= kFullRefreshSeconds) {
-            sinceRefresh = 0.0;
-            [self refreshPlayersOnConnection:connection];
+            int waitMS = kIdleTimeoutMS;
+            if (busFD >= 0) {
+                NSTimeInterval left = nextRefresh - MPRISMonotonicSeconds();
+                waitMS = (left > 0.0) ? (int)(left * 1000.0) + 1 : 0;
+            }
+            [self waitForWakeup:waitMS orBus:busFD];
+            if (![self dispatchPendingMessagesOnConnection:connection]) {
+                return;   // the bus is gone; the caller looks for it again
+            }
+
+            /* The signals are what make this quick: a player that starts,
+               stops or quits says so, and the state is corrected at once.
+               They are not what makes it correct, though.  A match rule the
+               bus refuses, a player that starts before this connected, a
+               connection that comes up before the rule is in place - each
+               of those leaves a player the signals never mention, and the
+               extra would show it as absent, or as doing something it
+               stopped doing, for as long as Menu runs.  So the bus is read
+               over again from time to time, and the signals only decide how
+               soon. */
+            if (MPRISMonotonicSeconds() >= nextRefresh) {
+                nextRefresh = MPRISMonotonicSeconds() + kFullRefreshSeconds;
+                [self refreshPlayersOnConnection:connection];
+            }
         }
     }
 }
@@ -701,11 +744,14 @@ static DBusHandlerResult MPRISMessageFilter(DBusConnection *connection,
         while (dbus_message_iter_get_arg_type(&element) == DBUS_TYPE_STRING) {
             const char *raw = NULL;
             dbus_message_iter_get_basic(&element, &raw);
-            if (raw != NULL) {
+            /* Compared as C strings first: most names on a bus are not
+               players, and need no string object to be turned down.  The
+               prefix without its trailing dot is the media player root
+               object itself, which is not a player. */
+            if (raw != NULL && strncmp(raw, kPlayerBusPrefix, strlen(kPlayerBusPrefix)) == 0
+                && raw[strlen(kPlayerBusPrefix)] != '\0') {
                 NSString *name = [NSString stringWithUTF8String:raw];
-                /* The prefix without its trailing dot is the media player
-                   root object itself, which is not a player. */
-                if ([name hasPrefix:@(kPlayerBusPrefix)] && [name length] > strlen(kPlayerBusPrefix)) {
+                if (name != nil) {
                     [names addObject:name];
                 }
             }
