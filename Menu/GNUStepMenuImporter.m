@@ -1161,7 +1161,12 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         [self applyEnabledStatesFromData:menuData toMenu:widget.currentMenu depth:0];
     }
 
-    if (self.appMenuWidget) {
+    /* The check shows the menu of a window that has just become able to
+       have one, through a full focus change that grabs every shortcut
+       again.  A window whose menu is already up was brought up to date
+       above, and an application pushes its menu often while it is used. */
+    BOOL alreadyShown = widget && widget.currentWindowId == windowValue && widget.currentMenu;
+    if (self.appMenuWidget && !alreadyShown) {
         NSDictionary *userInfo = @{@"windowId": windowId};
         [NSTimer scheduledTimerWithTimeInterval:0.15
                                          target:self
