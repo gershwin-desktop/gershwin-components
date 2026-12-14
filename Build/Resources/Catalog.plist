@@ -1066,8 +1066,6 @@
 		<string>gershwin</string>
 		<key>Description</key>
 		<string>See which programs connect where and control incoming connections</string>
-		<key>MakefilePath</key>
-		<string>gnustep/GNUmakefile</string>
 	</dict>
 	<dict>
 		<key>Name</key>
