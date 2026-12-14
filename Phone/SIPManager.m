@@ -6,6 +6,7 @@
 
 #import "SIPManager.h"
 #import "PreferencesController.h"
+#import "PhoneSettings.h"
 
 /* Workaround: On FreeBSD the system <libutil.h> declares a different hexdump
    signature which conflicts with libre's re_fmt.h declaration.
@@ -449,46 +450,31 @@ static void *re_main_thread_func(void *arg) {
     NSDebugLLog(@"gwcomp", @"SIPManager: Updating settings: user=%@ server=%@", username, server);
     
     // Determine local address for the server
-    NSString *laddr = nil;
+    NSMutableArray *localAddresses = [NSMutableArray array];
     struct ifaddrs *ifaddr, *ifa;
     if (getifaddrs(&ifaddr) == 0) {
-        struct in_addr server_addr;
-        if (inet_pton(AF_INET, server.UTF8String, &server_addr) == 1) {
-            uint32_t server_net = ntohl(server_addr.s_addr) & 0xFFFFFF00; // assume /24 subnet
-            for (ifa = ifaddr; ifa != NULL; ifa = ifa->ifa_next) {
-                if (ifa->ifa_addr && ifa->ifa_addr->sa_family == AF_INET) {
-                    struct sockaddr_in *sa = (struct sockaddr_in *)ifa->ifa_addr;
-                    uint32_t local_net = ntohl(sa->sin_addr.s_addr) & 0xFFFFFF00;
-                    if (local_net == server_net) {
-                        char ip[INET_ADDRSTRLEN];
-                        inet_ntop(AF_INET, &sa->sin_addr, ip, INET_ADDRSTRLEN);
-                        laddr = [NSString stringWithUTF8String:ip];
-                        break;
-                    }
+        for (ifa = ifaddr; ifa != NULL; ifa = ifa->ifa_next) {
+            if (ifa->ifa_addr && ifa->ifa_addr->sa_family == AF_INET) {
+                struct sockaddr_in *sa = (struct sockaddr_in *)ifa->ifa_addr;
+                char ip[INET_ADDRSTRLEN];
+                if (inet_ntop(AF_INET, &sa->sin_addr, ip, INET_ADDRSTRLEN)) {
+                    [localAddresses addObject:[NSString stringWithUTF8String:ip]];
                 }
             }
         }
         freeifaddrs(ifaddr);
     }
+    NSString *laddr = PhoneLocalAddressForServer(server, localAddresses);
     
     if (username.length > 0 && server.length > 0) {
-        NSString *addr;
+        NSString *addr = PhoneAccountString(username, password, server, laddr);
         
-        // Use standard Baresip account string format with explicit parameters and display name.
-        // Some servers like Asterisk prefer auth_user and password as parameters.
-        if (password.length > 0) {
-            addr = [NSString stringWithFormat:@"\"%@\" <sip:%@@%@>;auth_user=%@;password=%@;transport=udp", username, username, server, username, password];
-        } else {
-            addr = [NSString stringWithFormat:@"<sip:%@@%@>;transport=udp", username, server];
-        }
-        
-        if (laddr) {
-            addr = [addr stringByAppendingFormat:@";laddr=%@", laddr];
-        }
-        
-        char *c_addr = mem_alloc(addr.length + 1, NULL);
+        /* Sized in UTF-8 bytes: -length counts UTF-16 units, so a name or
+           password with letters beyond ASCII overflowed the buffer. */
+        const char *utf8Addr = addr.UTF8String;
+        char *c_addr = mem_alloc(strlen(utf8Addr) + 1, NULL);
         if (c_addr) {
-            strcpy(c_addr, addr.UTF8String);
+            strcpy(c_addr, utf8Addr);
             if (_mq) {
                 [self pushCommandWhenREReady:CMD_UPDATE_SETTINGS data:c_addr];
             } else {
@@ -514,12 +500,8 @@ static void *re_main_thread_func(void *arg) {
     }
 
     // Ensure number is in sip: format
-    NSString *uri = number;
-    if (![number hasPrefix:@"sip:"]) {
-        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-        NSString *server = [defaults stringForKey:@"SIPServer"];
-        uri = [NSString stringWithFormat:@"sip:%@@%@", number, server];
-    }
+    NSString *server = [[NSUserDefaults standardUserDefaults] stringForKey:@"SIPServer"];
+    NSString *uri = PhoneCallURI(number, server);
     
     // Cancel any existing call timer
     [_callTimer invalidate];
@@ -527,9 +509,10 @@ static void *re_main_thread_func(void *arg) {
     _isOutgoing = YES;
     _wasAnswered = NO;
 
-    char *c_uri = mem_alloc(uri.length + 1, NULL);
+    const char *utf8URI = uri.UTF8String;
+    char *c_uri = mem_alloc(strlen(utf8URI) + 1, NULL);
     if (c_uri) {
-        strcpy(c_uri, uri.UTF8String);
+        strcpy(c_uri, utf8URI);
         if (_mq) {
             [self pushCommandWhenREReady:CMD_CONNECT data:c_uri];
         } else {

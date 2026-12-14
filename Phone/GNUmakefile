@@ -8,6 +8,7 @@ Phone_OBJC_FILES = \
 	AppDelegate.m \
 	MainWindowController.m \
 	PreferencesController.m \
+	PhoneSettings.m \
 	SIPManager.m
 
 ADDITIONAL_OBJCFLAGS = -fobjc-arc
