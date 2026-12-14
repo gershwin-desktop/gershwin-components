@@ -609,7 +609,11 @@ static NSString * const DisplayOffItemTitle = @"Off";
      * back to GSScaleFactor; with mixed scales it is the primary's, so it
      * moves with the primary. */
     double global = [wanted scaleFactorToStoreReplacing:[self effectiveScaleFactor]];
-    if (global > 0) [self storeGlobalScaleFactor:global];
+    /* Storing writes the system-wide file through sudo; a primary with the
+     * same scale changes nothing there. */
+    if (global > 0 && global != [self effectiveScaleFactor]) {
+        [self storeGlobalScaleFactor:global];
+    }
 }
 
 /* Stores `factor` as GSScaleFactor for the user, and for LoginWindow and

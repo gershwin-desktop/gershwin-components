@@ -327,6 +327,13 @@ static const int kChargeResumeGap = 5;
 #if defined(__linux__)
     int maxBrightness = [[self readFile:@"/sys/class/backlight/intel_backlight/max_brightness"] intValue];
     if (maxBrightness > 0) {
+        /* Every control change in the pane lands here; writing goes through
+           sudo, so an unchanged value must not ask for a password.  Compared
+           in percent, as the slider shows it: the raw value read back would
+           rarely equal one recomputed from the rounded percentage. */
+        if (pct == [self readBrightnessPercent]) {
+            return YES;
+        }
         int val = (pct * maxBrightness) / 100;
         return [self writeSysfs:@"/sys/class/backlight/intel_backlight/brightness"
                           value:[NSString stringWithFormat:@"%d", val]];

@@ -755,6 +755,15 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 
     NSString *payload = KeyboardDefaultFileText(model, layout, variant, options);
 
+    /* Every apply lands here; installing goes through sudo, so a file that
+       already says this must not ask for a password. */
+    NSString *current = [NSString stringWithContentsOfFile:kDefaultKeyboardFile
+                                                  encoding:NSUTF8StringEncoding
+                                                     error:NULL];
+    if ([current isEqualToString:payload]) {
+        return YES;
+    }
+
     if (![payload writeToFile:tmpPath atomically:YES encoding:NSUTF8StringEncoding error:nil]) {
         if (error) {
             *error = PPLocalizedString(@"Unable to write temporary keyboard file");

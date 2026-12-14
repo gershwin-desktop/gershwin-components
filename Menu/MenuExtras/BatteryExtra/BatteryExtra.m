@@ -635,6 +635,10 @@ static NSString *BatteryLocalizedWord(NSString *word)
        picks up the new governor the next time the menu is opened, same as
        the rest of this menu's state. */
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        /* Choosing the checked item again must not ask for a password. */
+        if ([governor isEqualToString:[CPUGovernorBackend currentGovernor]]) {
+            return;
+        }
         [CPUGovernorBackend setGovernor:governor];
     });
 }

@@ -518,7 +518,13 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
 - (void)applyHostname:(id)sender
 {
     NSString *newHostname = [hostnameField stringValue];
-    
+
+    // Return in the field also lands here, not only the Apply button that is
+    // enabled on a change; setting the name goes through sudo
+    if ([newHostname isEqualToString:currentHostname]) {
+        return;
+    }
+
     // Validate hostname
     if ([newHostname length] == 0) {
         NSRunAlertPanel(PPLocalizedString(@"Invalid Hostname"), 
