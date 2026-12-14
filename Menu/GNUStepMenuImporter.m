@@ -1521,6 +1521,17 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 
 /* MenuProtocolHandler / unified API for app-level menus. */
 
+- (NSArray *)applicationMenuPIDs
+{
+    NSMutableArray *pids = [NSMutableArray array];
+    for (NSString *clientName in [self.clientPidByClientName allKeys]) {
+        if ([self.menusByClient objectForKey:clientName]) {
+            [pids addObject:[self.clientPidByClientName objectForKey:clientName]];
+        }
+    }
+    return pids;
+}
+
 - (BOOL)hasApplicationMenuForPID:(pid_t)pid
 {
     if (pid <= 0) return NO;

@@ -53,6 +53,7 @@ Menu_OBJC_FILES = \
 	MenuQuitController.m \
 	MenuQuitPolicy.m \
 	MenuInfoSubmenu.m \
+	MenuApplicationActivation.m \
 	MenuItemsFolder.m \
 	DBusSubmenuManager.m \
 	GTKSubmenuManager.m \

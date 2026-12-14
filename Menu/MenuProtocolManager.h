@@ -52,6 +52,8 @@
 - (BOOL)hasApplicationMenuForPID:(pid_t)pid;
 - (NSMenu *)getApplicationMenuForPID:(pid_t)pid;
 - (BOOL)refreshApplicationMenuStateForPID:(pid_t)pid;
+// The processes that have an application-level menu (NSNumbers).
+- (NSArray *)applicationMenuPIDs;
 
 @end
 
@@ -128,5 +130,7 @@ typedef NS_ENUM(NSInteger, MenuProtocolType) {
 - (BOOL)hasApplicationMenuForPID:(pid_t)pid;
 - (NSMenu *)getApplicationMenuForPID:(pid_t)pid;
 - (BOOL)refreshApplicationMenuStateForPID:(pid_t)pid;
+// The processes that have an application-level menu (NSNumbers).
+- (NSArray *)applicationMenuPIDs;
 
 @end

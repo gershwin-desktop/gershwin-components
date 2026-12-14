@@ -9,6 +9,9 @@
 
 #import "AppMenuWidget.h"
 #import "MenuQuitController.h"
+#import "MenuApplicationActivation.h"
+#import "MenuInstanceTakeover.h"
+#import "RunningApplicationList.h"
 #import "MenuQuitPolicy.h"
 #import "MenuItemsFolder.h"
 #import "MenuBarGeometry.h"
@@ -2947,7 +2950,30 @@ static NSDate *FolderDate(NSString *path)
         [parentMenu performSelector:@selector(cancelTracking)];
     }
 
+    /* The program may run already, without a window (Terminal after its
+       last window closed).  Launching it reaches the program but leaves the
+       previous one in front, as it has no window to show. */
+    NSMutableSet *owningWindows = [NSMutableSet set];
+    for (NSDictionary *app in [RunningApplicationList applicationsOwningWindows]) {
+        if ([app objectForKey:@"pid"]) {
+            [owningWindows addObject:[app objectForKey:@"pid"]];
+        }
+    }
+    pid_t windowlessPID = MenuWindowlessProcessForExecutable(
+        MenuBundleExecutablePath(path), [self.protocolManager applicationMenuPIDs],
+        owningWindows, ^NSString *(pid_t pid) { return MenuExecutablePathForProcess(pid); });
+
     [NSThread detachNewThreadWithBlock: ^{
+        if (windowlessPID > 0) {
+            /* Told the program to come forward, the window manager makes it
+               the frontmost one, and the bar shows its menu. */
+            [[NSWorkspace sharedWorkspace] launchApplication:path];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                MenuRequestApplicationActivation([MenuUtils sharedDisplay], windowlessPID);
+                [self displayApplicationMenuForPID:windowlessPID];
+            });
+            return;
+        }
         NSWorkspace *ws = [NSWorkspace sharedWorkspace];
         NSString *bundleName = [[path lastPathComponent] stringByDeletingPathExtension];
 

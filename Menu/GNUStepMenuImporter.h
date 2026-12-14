@@ -53,6 +53,8 @@
 // client.  Returns YES on success; returns YES immediately when the states
 // were refreshed within the TTL (avoids a blocking DO round-trip).
 - (BOOL)refreshApplicationMenuStateForPID:(pid_t)pid;
+// The processes that have an application-level menu (NSNumbers).
+- (NSArray *)applicationMenuPIDs;
 // Ask a client (by name) to re-push its application-level menu.  Only uses
 // cached connections so the main thread never blocks on a DO name lookup.
 - (void)requestApplicationMenuUpdateForClient:(NSString *)clientName;

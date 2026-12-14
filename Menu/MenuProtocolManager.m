@@ -355,6 +355,15 @@
     return nil;
 }
 
+- (NSArray *)applicationMenuPIDs
+{
+    id<MenuProtocolHandler> handler = [self handlerForType:MenuProtocolTypeGNUstep];
+    if (handler && [handler respondsToSelector:@selector(applicationMenuPIDs)]) {
+        return [handler applicationMenuPIDs];
+    }
+    return @[];
+}
+
 - (BOOL)refreshApplicationMenuStateForPID:(pid_t)pid
 {
     if (pid <= 0) return NO;
