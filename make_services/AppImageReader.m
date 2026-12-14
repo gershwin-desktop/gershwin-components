@@ -694,9 +694,8 @@ static NSDictionary *AppImageExtractTopLevelFiles(NSString *appImagePath,
   sqfs_data_reader_t *data_reader = NULL;
   sqfs_inode_generic_t *root = NULL;
   sqfs_file_t *file = NULL;
-  AppImageSqfsFile *fallbackFile = NULL;
+  AppImageSqfsFile *imageFile = NULL;
   int fd = -1;
-  NSString *tempSqfsPath = nil;
   BOOL fragmentTableReady = NO;
   struct stat st;
   NSMutableDictionary *result = nil;
@@ -716,66 +715,16 @@ static NSDictionary *AppImageExtractTopLevelFiles(NSString *appImagePath,
     return nil;
   }
 
-  /* Copy the SquashFS payload to a temp file; fall back to reading straight
-     from the AppImage fd when that fails. */
-  {
-    NSString *tempDir = NSTemporaryDirectory();
-    NSString *templatePath = [tempDir stringByAppendingPathComponent: @"appimage-sqfs-XXXXXX"];
-    const char *tmpl = [templatePath fileSystemRepresentation];
-    char *tmpPath = strdup(tmpl);
-    sqfs_u64 remaining = (sqfs_u64)(st.st_size - offset);
-    int outfd = -1;
-
-    if (tmpPath != NULL) {
-      outfd = mkstemp(tmpPath);
-      if (outfd >= 0) {
-        BOOL ok = YES;
-        if (lseek(fd, offset, SEEK_SET) < 0) {
-          ok = NO;
-        }
-        unsigned char buffer[8192];
-        while (ok && remaining > 0) {
-          size_t toRead = (remaining > sizeof(buffer)) ? sizeof(buffer) : (size_t)remaining;
-          ssize_t rd = read(fd, buffer, toRead);
-          if (rd <= 0) {
-            ok = NO;
-            break;
-          }
-          ssize_t wr = write(outfd, buffer, (size_t)rd);
-          if (wr != rd) {
-            ok = NO;
-            break;
-          }
-          remaining -= (sqfs_u64)rd;
-        }
-        close(outfd);
-        if (ok && remaining == 0) {
-          tempSqfsPath = [NSString stringWithUTF8String: tmpPath];
-        } else {
-          unlink(tmpPath);
-        }
-      }
-      free(tmpPath);
-    }
+  /* Read the image where it is: make_services opens every AppImage on
+     each run and needs a few kilobytes of each, so copying the whole
+     image (often hundreds of MB) first would cost minutes. */
+  imageFile = AppImageSqfsFileCreate(fd, offset, (sqfs_u64)(st.st_size - offset));
+  if (imageFile == NULL) {
+    close(fd);
+    return nil;
   }
-
-  if (tempSqfsPath != nil) {
-    file = sqfs_open_file([tempSqfsPath fileSystemRepresentation], SQFS_FILE_OPEN_READ_ONLY);
-    if (file == NULL) {
-      [[NSFileManager defaultManager] removeFileAtPath: tempSqfsPath handler: nil];
-      tempSqfsPath = nil;
-    }
-  }
-
-  if (file == NULL) {
-    fallbackFile = AppImageSqfsFileCreate(fd, offset, (sqfs_u64)(st.st_size - offset));
-    if (fallbackFile == NULL) {
-      close(fd);
-      return nil;
-    }
-    file = (sqfs_file_t *)fallbackFile;
-    fd = -1; /* the fd is now owned by fallbackFile */
-  }
+  file = (sqfs_file_t *)imageFile;
+  fd = -1; /* the fd is now owned by imageFile */
 
   if (sqfs_super_read(&super, file) != 0) {
     goto cleanup;
@@ -894,9 +843,6 @@ cleanup:
   if (meta_compressor) sqfs_destroy(meta_compressor);
   if (file) sqfs_destroy(file);
   if (fd >= 0) close(fd);
-  if (tempSqfsPath != nil) {
-    [[NSFileManager defaultManager] removeFileAtPath: tempSqfsPath handler: nil];
-  }
 
   return result;
 }

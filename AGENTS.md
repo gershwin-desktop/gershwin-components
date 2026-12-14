@@ -207,7 +207,9 @@ to the SYSTEM domain unless noted.
   `kern.boot_id` exists): `gnustep-tests --sequential .`, headless.
 - `make_services/Tests/`: `t_SystemDefaults` (which application opens a
   type until the user picks one) and `t_DocumentIconChoice` (which file
-  types get a drawn document icon, and that an application's own icon wins):
+  types get a drawn document icon, and that an application's own icon wins)
+  and `t_AppImageReader` (an AppImage's desktop entry read in place, never
+  copied, so a run over many AppImages takes seconds; needs `mksquashfs`):
   `gmake`, then run `./obj/t_*`, headless.
 - `Assistants/AssistantFramework/Tests/Unit/` (disk names, the last page,
   error pages, the account and language commands and the chosen keyboard

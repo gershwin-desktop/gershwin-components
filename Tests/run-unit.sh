@@ -119,7 +119,8 @@ SKIP_TOOLS="t_PrimaryMonitorLive t_JackSupportLive t_JackSupervisorLive"
 #   t_TextRecognizer: tesseract does the text recognition
 #   t_NotificationBus: runs a dbus-daemon of its own
 #   t_ImageWriter:    poppler's pdfinfo, pdfimages and pdftoppm read the PDFs
-NEEDS="t_TextRecognizer:tesseract t_NotificationBus:dbus-daemon t_ImageWriter:pdfinfo t_ImageWriter:pdfimages t_ImageWriter:pdftoppm"
+#   t_AppImageReader: mksquashfs makes the sample AppImage
+NEEDS="t_TextRecognizer:tesseract t_NotificationBus:dbus-daemon t_ImageWriter:pdfinfo t_ImageWriter:pdfimages t_ImageWriter:pdftoppm t_AppImageReader:mksquashfs"
 
 # The program a tool needs and the system lacks, or nothing.
 missing_program() {
