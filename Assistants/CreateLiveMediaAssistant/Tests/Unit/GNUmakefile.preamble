@@ -21,7 +21,13 @@ t_GitHubAPI_OBJC_FILES += ../../CLMGitHubAPI.m ../../CLMStreamOperation.m \
 	../../CLMBlockDeviceWriter.m
 t_GitHubAPI_TOOL_LIBS += $(CLM_DEP_LIBS) -ldispatch
 
+# Which files the assistant takes from Open With.
+t_ImageFileNames_OBJC_FILES += ../../CLMStreamOperation.m \
+	../../CLMStreamDownloader.m ../../CLMArchiveExtractor.m \
+	../../CLMBlockDeviceWriter.m
+t_ImageFileNames_TOOL_LIBS += $(CLM_DEP_LIBS) -ldispatch
+
 # The assistant's sources are written for ARC; Testing.h is not, so only
 # they are compiled with it.
-CLM_ARC_SOURCES = $(filter ../../%,$(t_GitHubAPI_OBJC_FILES))
+CLM_ARC_SOURCES = $(sort $(filter ../../%,$(t_GitHubAPI_OBJC_FILES) $(t_ImageFileNames_OBJC_FILES)))
 $(foreach f,$(CLM_ARC_SOURCES),$(eval $(f)_FILE_FLAGS += -fobjc-arc))

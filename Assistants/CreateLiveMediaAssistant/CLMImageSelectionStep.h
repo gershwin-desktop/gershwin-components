@@ -38,4 +38,6 @@
 
 @property (nonatomic, weak) CLMController *controller;
 
+- (void)loadLocalFile:(NSString *)filePath;
+
 @end

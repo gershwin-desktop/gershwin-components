@@ -520,6 +520,9 @@
     NSDebugLLog(@"gwcomp", @"CLMImageSelectionStep: loadLocalFile: %@", filePath);
     
     [_availableReleases removeAllObjects];
+    /* A file opened from the file manager arrives without the pop-up
+     * having been used, yet the pop-up must name where the list came from. */
+    [_repositoryPopUp selectItemAtIndex:(NSInteger)[CLMAvailableRepositories() count] + 1];
     
     // Get file info
     NSFileManager *fileManager = [NSFileManager defaultManager];

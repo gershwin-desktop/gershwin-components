@@ -1,11 +1,28 @@
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
 #import "CLMController.h"
+#import "CLMStreamOperation.h"
 
 @interface CLMApplicationDelegate : NSObject <NSApplicationDelegate>
+@property (nonatomic, strong) CLMController *controller;
 @end
 
 @implementation CLMApplicationDelegate
+/* Open With in the file manager hands an .iso or .img over, which then
+ * becomes the image to write. */
+- (BOOL)application:(NSApplication *)sender openFile:(NSString *)filename
+{
+    BOOL isDirectory = NO;
+    if (![[NSFileManager defaultManager] fileExistsAtPath:filename isDirectory:&isDirectory] || isDirectory) {
+        return NO;
+    }
+    /* Open With offers the assistant for every .xz or .gz, a .tar.xz too. */
+    if (![CLMStreamOperation isImageAssetName:[filename lastPathComponent]]) {
+        return NO;
+    }
+    return [_controller selectLocalImage:filename];
+}
+
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {
     NSDebugLLog(@"gwcomp", @"CreateLiveMediaAssistant: Last window closed, terminating application");
     return YES;
@@ -44,6 +61,7 @@ int main(int argc, const char *argv[])
 
         CLMController *controller = [[CLMController alloc] init];
         [controller showAssistant];
+        [appDelegate setController:controller];
 
         [app run];
     }

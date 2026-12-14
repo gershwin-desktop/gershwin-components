@@ -82,7 +82,7 @@ static NSSet *compressedExtensions;
     // Strip known compression extensions to check for .iso or .img base
     NSString *stripped = lower;
     NSArray *compExts = @[@".gz", @".gzip", @".xz", @".bz2", @".bzip2",
-                          @".zst", @".zstd", @".lz", @".lzma", @".Z",
+                          @".zst", @".zstd", @".lz", @".lzma", @".z",
                           @".zip"];
     for (NSString *ext in compExts) {
         if ([stripped hasSuffix:ext]) {

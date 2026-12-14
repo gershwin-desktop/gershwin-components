@@ -100,6 +100,17 @@
 
 #pragma mark - Helper Methods
 
+- (BOOL)selectLocalImage:(NSString *)path
+{
+    /* Once the image is chosen another file must not replace it under
+     * the disk choice or a write that is already running. */
+    if ([_assistantWindow currentStep] != _imageSelectionStep) {
+        return NO;
+    }
+    [_imageSelectionStep loadLocalFile:path];
+    return YES;
+}
+
 - (long long)requiredDiskSpaceInMiB
 {
     return (_selectedImageSize / (1024 * 1024));

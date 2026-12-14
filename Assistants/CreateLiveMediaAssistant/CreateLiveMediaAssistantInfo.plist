@@ -22,6 +22,47 @@
 	<string>APPL</string>
 	<key>CFBundleIconFile</key>
 	<string>Create_Live_Media.png</string>
+	<key>NSTypes</key>
+	<array>
+		<dict>
+			<key>NSName</key>
+			<string>Disk image</string>
+			<key>NSHumanReadableName</key>
+			<string>Disk image</string>
+			<key>NSUnixExtensions</key>
+			<array>
+				<string>iso</string>
+				<string>img</string>
+			</array>
+			<key>NSRole</key>
+			<string>Viewer</string>
+		</dict>
+		<dict>
+			<!-- Only the last extension counts, so these are any .zip or
+			     .xz: the role None lists the assistant in Open With without
+			     making it the default application or the files' icon. -->
+			<key>NSName</key>
+			<string>Compressed disk image</string>
+			<key>NSHumanReadableName</key>
+			<string>Compressed disk image</string>
+			<key>NSUnixExtensions</key>
+			<array>
+				<string>gz</string>
+				<string>gzip</string>
+				<string>xz</string>
+				<string>bz2</string>
+				<string>bzip2</string>
+				<string>zst</string>
+				<string>zstd</string>
+				<string>lz</string>
+				<string>lzma</string>
+				<string>Z</string>
+				<string>zip</string>
+			</array>
+			<key>NSRole</key>
+			<string>None</string>
+		</dict>
+	</array>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>Authors</key>
