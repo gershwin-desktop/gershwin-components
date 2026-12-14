@@ -212,7 +212,7 @@ static void VNCErr(const char *format, ...)
     
     if (![VNCClient isLibVNCClientAvailable]) {
         if (_delegate && [_delegate respondsToSelector:@selector(vncClient:didReceiveError:)]) {
-            [_delegate vncClient:self didReceiveError:@"libvncclient not available"];
+            [_delegate vncClient:self didReceiveError:NSLocalizedString(@"libvncclient not available", @"")];
         }
         return NO;
     }
@@ -270,7 +270,7 @@ static void VNCErr(const char *format, ...)
     
     // Notify delegate
     if (_delegate && [_delegate respondsToSelector:@selector(vncClient:didDisconnect:)]) {
-        NSString *reason = @"User requested disconnect";
+        NSString *reason = NSLocalizedString(@"User requested disconnect", @"");
         dispatch_async(dispatch_get_main_queue(), ^{
             [self notifyDisconnect:reason];
         });
@@ -292,7 +292,7 @@ static void VNCErr(const char *format, ...)
     _rfbClient = rfbGetClient(8, 3, 4); // 8 bits per sample, 3 samples per pixel, 4 bytes per pixel
     if (!_rfbClient) {
         NSDebugLLog(@"gwcomp", @"VNCClient: Failed to create RFB client");
-        [self notifyConnectionResult:NO error:@"Failed to create RFB client"];
+        [self notifyConnectionResult:NO error:NSLocalizedString(@"Failed to create RFB client", @"")];
         goto cleanup;
     }
     
@@ -321,7 +321,7 @@ static void VNCErr(const char *format, ...)
     for (int attempt = 0; attempt < 3; attempt++) {
         if (_shouldStop) {
             NSDebugLLog(@"gwcomp", @"VNCClient: Connection cancelled before attempt %d", attempt + 1);
-            [self notifyConnectionResult:NO error:@"Connection cancelled"];
+            [self notifyConnectionResult:NO error:NSLocalizedString(@"Connection cancelled", @"")];
             goto cleanup;
         }
         
@@ -342,7 +342,7 @@ static void VNCErr(const char *format, ...)
     
     if (!connectResult) {
         NSDebugLLog(@"gwcomp", @"VNCClient: All connection attempts failed");
-        [self notifyConnectionResult:NO error:@"Failed to connect to VNC server after multiple attempts"];
+        [self notifyConnectionResult:NO error:NSLocalizedString(@"Failed to connect to VNC server after multiple attempts", @"")];
         goto cleanup;
     }
     
@@ -408,7 +408,7 @@ cleanup:
     
     if (!_shouldStop) {
         // Unexpected disconnection
-        [self notifyConnectionResult:NO error:@"Connection lost"];
+        [self notifyConnectionResult:NO error:NSLocalizedString(@"Connection lost", @"")];
     }
     
     } // @autoreleasepool

@@ -150,22 +150,22 @@
         NSDebugLLog(@"gwcomp", @"BhyveController: Operating system: %@", osName);
         
         if (![osName isEqualToString:@"FreeBSD"]) {
-            NSString *error = [NSString stringWithFormat:@"bhyve is only available on FreeBSD.\n\nCurrent operating system: %@\n\nThis assistant requires FreeBSD with bhyve support to create and run virtual machines.", osName];
+            NSString *error = [NSString stringWithFormat:NSLocalizedString(@"bhyve is only available on FreeBSD.\n\nCurrent operating system: %@\n\nThis assistant requires FreeBSD with bhyve support to create and run virtual machines.", @""), osName];
             return error;
         }
     } @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"BhyveController: Error checking OS: %@", [exception reason]);
-        return @"Unable to determine the operating system.\n\nThis assistant requires FreeBSD with bhyve support.";
+        return NSLocalizedString(@"Unable to determine the operating system.\n\nThis assistant requires FreeBSD with bhyve support.", @"");
     }
     
     // Check if bhyve is available
     if (![self checkBhyveAvailable]) {
-        return @"bhyve is not available on this system. Please ensure bhyve is installed (pkg install bhyve-firmware), the vmm kernel module is loaded, you have root privileges, and hardware virtualization is enabled in BIOS. For more information, see the FreeBSD Handbook chapter on bhyve.";
+        return NSLocalizedString(@"bhyve is not available on this system. Please ensure bhyve is installed (pkg install bhyve-firmware), the vmm kernel module is loaded, you have root privileges, and hardware virtualization is enabled in BIOS. For more information, see the FreeBSD Handbook chapter on bhyve.", @"");
     }
     
     // Test bhyve basic functionality
     if (![self testBhyveBasicFunction]) {
-        return @"bhyve permission test failed. This usually indicates insufficient privileges (not running as root), hardware virtualization not enabled in BIOS, conflicting hypervisor software running, or VMM kernel module issues. Please run the assistant with 'sudo -A -E' and ensure hardware virtualization is enabled.";
+        return NSLocalizedString(@"bhyve permission test failed. This usually indicates insufficient privileges (not running as root), hardware virtualization not enabled in BIOS, conflicting hypervisor software running, or VMM kernel module issues. Please run the assistant with 'sudo -A -E' and ensure hardware virtualization is enabled.", @"");
     }
     
     // Check if UEFI firmware is available (required for most ISOs)
@@ -184,12 +184,12 @@
     }
     
     if (!uefiFound) {
-        return @"UEFI firmware not found. Most modern ISOs (including GhostBSD and Linux) require UEFI firmware to boot in bhyve. Please install the firmware: sudo pkg install bhyve-firmware";
+        return NSLocalizedString(@"UEFI firmware not found. Most modern ISOs (including GhostBSD and Linux) require UEFI firmware to boot in bhyve. Please install the firmware: sudo pkg install bhyve-firmware", @"");
     }
     
     // Check if libvncclient is available for VNC support
     if (![self checkLibVNCClientAvailable]) {
-        return @"libvncclient not found. VNC display support requires libvncclient. Please install it: sudo pkg install libvncserver";
+        return NSLocalizedString(@"libvncclient not found. VNC display support requires libvncclient. Please install it: sudo pkg install libvncserver", @"");
     }
     
     NSDebugLLog(@"gwcomp", @"BhyveController: All system requirements met");
@@ -215,7 +215,7 @@
     // Then immediately show the error page
     if ([_assistantWindow respondsToSelector:@selector(showErrorPageWithTitle:message:)]) {
         NSDebugLLog(@"gwcomp", @"BhyveController: calling showErrorPageWithTitle:message:");
-        [_assistantWindow showErrorPageWithTitle:@"System Requirements Not Met" message:message];
+        [_assistantWindow showErrorPageWithTitle:NSLocalizedString(@"System Requirements Not Met", @"") message:message];
     } else if ([_assistantWindow respondsToSelector:@selector(showErrorPageWithMessage:)]) {
         NSDebugLLog(@"gwcomp", @"BhyveController: calling showErrorPageWithMessage:");
         [_assistantWindow showErrorPageWithMessage:message];
@@ -570,13 +570,13 @@
     }
     
     if (![self validateVMConfiguration]) {
-        [self showVMError:@"Invalid VM configuration"];
+        [self showVMError:NSLocalizedString(@"Invalid VM configuration", @"")];
         return;
     }
     
     // Create virtual disk
     if (![self createVirtualDisk]) {
-        [self showVMError:@"Failed to create virtual disk"];
+        [self showVMError:NSLocalizedString(@"Failed to create virtual disk", @"")];
         return;
     }
     
@@ -626,7 +626,7 @@
         
         if ([_bhyveTask isRunning]) {
             _vmRunning = YES;
-            [self showVMStatus:[NSString stringWithFormat:@"Virtual Machine '%@' started successfully (PID: %d)", _vmName, [_bhyveTask processIdentifier]]];
+            [self showVMStatus:[NSString stringWithFormat:NSLocalizedString(@"Virtual Machine '%@' started successfully (PID: %d)", @""), _vmName, [_bhyveTask processIdentifier]]];
             
             // Initialize log with startup message
             NSString *startupLog = [NSString stringWithFormat:@"=== VM '%@' Started ===\nPID: %d\nCommand: %@\n\n", 
@@ -670,9 +670,9 @@
             NSMutableString *errorMessage = [NSMutableString string];
             
             if ([fullOutput containsString:@"Operation not permitted"]) {
-                [errorMessage appendString:@"bhyve Permission Error - bhyve requires root privileges and proper system configuration. Please ensure you are running as root (use sudo), VMM kernel module is loaded, hardware virtualization is enabled in BIOS, and no conflicting hypervisors are running."];
+                [errorMessage appendString:NSLocalizedString(@"bhyve Permission Error - bhyve requires root privileges and proper system configuration. Please ensure you are running as root (use sudo), VMM kernel module is loaded, hardware virtualization is enabled in BIOS, and no conflicting hypervisors are running.", @"")];
             } else if ([fullOutput containsString:@"Usage: bhyve"]) {
-                [errorMessage appendString:@"bhyve Command Syntax Error - The bhyve command has invalid syntax. This is likely a configuration issue in the BhyveAssistant."];
+                [errorMessage appendString:NSLocalizedString(@"bhyve Command Syntax Error - The bhyve command has invalid syntax. This is likely a configuration issue in the BhyveAssistant.", @"")];
             } else if ([fullOutput containsString:@"exit_reason"]) {
                 NSArray *lines = [fullOutput componentsSeparatedByString:@"\n"];
                 for (NSString *line in lines) {
@@ -681,15 +681,15 @@
                         break;
                     }
                 }
-                [errorMessage appendFormat:@"bhyve VM Exit - %@", exitReason];
+                [errorMessage appendFormat:NSLocalizedString(@"bhyve VM Exit - %@", @""), exitReason];
             } else {
-                [errorMessage appendFormat:@"VM failed to start (exit code %d)", exitStatus];
+                [errorMessage appendFormat:NSLocalizedString(@"VM failed to start (exit code %d)", @""), exitStatus];
             }
             
             if ([fullOutput length] > 0) {
-                [errorMessage appendFormat:@" Full Output: %@", fullOutput];
+                [errorMessage appendFormat:NSLocalizedString(@" Full Output: %@", @""), fullOutput];
             } else {
-                [errorMessage appendString:@" No output captured from bhyve process."];
+                [errorMessage appendString:NSLocalizedString(@" No output captured from bhyve process.", @"")];
             }
             
             NSDebugLLog(@"gwcomp", @"BhyveController: VM process died immediately (exit code %d): %@", exitStatus, fullOutput);
@@ -701,7 +701,7 @@
         
     } @catch (NSException *exception) {
         NSDebugLLog(@"gwcomp", @"BhyveController: Error starting VM: %@", [exception reason]);
-        [self showVMError:[NSString stringWithFormat:@"Failed to start VM: %@", [exception reason]]];
+        [self showVMError:[NSString stringWithFormat:NSLocalizedString(@"Failed to start VM: %@", @""), [exception reason]]];
         _vmRunning = NO;
         _bhyveTask = nil;
     }
@@ -713,7 +713,7 @@
     
     // Check if libvncclient is available first
     if (![self checkLibVNCClientAvailable]) {
-        [self showVMError:@"libvncclient not available. Please install libvncserver package to enable VNC display."];
+        [self showVMError:NSLocalizedString(@"libvncclient not available. Please install libvncserver package to enable VNC display.", @"")];
         return;
     }
     
@@ -724,7 +724,7 @@
     }
     
     // Show status that we're waiting for VNC server
-    [self showVMStatus:@"Waiting for VNC server to start..."];
+    [self showVMStatus:NSLocalizedString(@"Waiting for VNC server to start...", @"")];
     
     // Wait longer for bhyve VNC server to initialize properly
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -742,14 +742,14 @@
     NSDebugLLog(@"gwcomp", @"BhyveController: tryVNCConnectionWithRetry: %ld", (long)retryCount);
     
     if (retryCount >= 8) { // Increased max retries
-        [self showVMError:[NSString stringWithFormat:@"Failed to connect to VNC server on 127.0.0.1:%ld after multiple attempts", (long)_vncPort]];
+        [self showVMError:[NSString stringWithFormat:NSLocalizedString(@"Failed to connect to VNC server on 127.0.0.1:%ld after multiple attempts", @""), (long)_vncPort]];
         return;
     }
     
     // Check if VNC port is accepting connections
     if (![self isVNCServerRunning]) {
         NSDebugLLog(@"gwcomp", @"BhyveController: VNC server not ready on port %ld, retrying in 3 seconds...", (long)_vncPort);
-        [self showVMStatus:[NSString stringWithFormat:@"Waiting for VNC server... (attempt %ld/8)", (long)(retryCount + 1)]];
+        [self showVMStatus:[NSString stringWithFormat:NSLocalizedString(@"Waiting for VNC server... (attempt %ld/8)", @""), (long)(retryCount + 1)]];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             [self retryVNCConnection:@(retryCount + 1)];
         });
@@ -778,12 +778,12 @@
         [_vncWindow makeKeyAndOrderFront:nil];
         
         // Show connecting status
-        [self showVMStatus:[NSString stringWithFormat:@"Connecting to VNC server on 127.0.0.1:%ld...", (long)_vncPort]];
+        [self showVMStatus:[NSString stringWithFormat:NSLocalizedString(@"Connecting to VNC server on 127.0.0.1:%ld...", @""), (long)_vncPort]];
         
         // Attempt connection
         BOOL connected = [_vncWindow connectToVNC];
         if (connected) {
-            [self showVMStatus:[NSString stringWithFormat:@"VNC viewer connected to 127.0.0.1:%ld", (long)_vncPort]];
+            [self showVMStatus:[NSString stringWithFormat:NSLocalizedString(@"VNC viewer connected to 127.0.0.1:%ld", @""), (long)_vncPort]];
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
                 [self showVNCConnectionInfo];
             });
@@ -797,7 +797,7 @@
             });
         }
     } else {
-        [self showVMError:@"Failed to create VNC viewer window"];
+        [self showVMError:NSLocalizedString(@"Failed to create VNC viewer window", @"")];
     }
 }
 
@@ -887,7 +887,7 @@
     }
     
     _vmRunning = NO;
-    [self showVMStatus:@"Virtual Machine stopped"];
+    [self showVMStatus:NSLocalizedString(@"Virtual Machine stopped", @"")];
 }
 
 #pragma mark - Success and Error Handling
@@ -916,7 +916,7 @@
     
     // Use the framework's built-in error page method
     if ([_assistantWindow respondsToSelector:@selector(showErrorPageWithTitle:message:)]) {
-        [_assistantWindow showErrorPageWithTitle:@"Virtual Machine Error" message:message];
+        [_assistantWindow showErrorPageWithTitle:NSLocalizedString(@"Virtual Machine Error", @"") message:message];
     } else if ([_assistantWindow respondsToSelector:@selector(showErrorPageWithMessage:)]) {
         [_assistantWindow showErrorPageWithMessage:message];
     } else {
@@ -949,7 +949,7 @@
     /* Owned by ARC through this reference; if it were also released on
      * close, -close would release it a second time. */
     [_logWindow setReleasedWhenClosed:NO];
-    [_logWindow setTitle:[NSString stringWithFormat:@"VM Log - %@", _vmName]];
+    [_logWindow setTitle:[NSString stringWithFormat:NSLocalizedString(@"VM Log - %@", @""), _vmName]];
     [_logWindow setDelegate:self];
     
     // Create scroll view with text view
@@ -1085,7 +1085,7 @@
         }
     }
     
-    [self updateVMLog:@"\n=== VM Process Terminated ===\n"];
+    [self updateVMLog:NSLocalizedString(@"\n=== VM Process Terminated ===\n", @"")];
     
     NSDebugLLog(@"gwcomp", @"BhyveController: monitorVMOutput - monitoring ended");
 }
@@ -1240,9 +1240,9 @@
     NSInteger displayNumber = _vncPort - 5900;
     
     NSString *vncInfo = [NSString stringWithFormat:
-        @"VNC Server Information: Port %ld, Display Number %ld, Address 127.0.0.1:%ld, Resolution 1280x1024. "
+        NSLocalizedString(@"VNC Server Information: Port %ld, Display Number %ld, Address 127.0.0.1:%ld, Resolution 1280x1024. "
         @"Text console should appear immediately, X11 may take 10-30 seconds to start. "
-        @"If X11 doesn't appear, try restarting VNC viewer.",
+        @"If X11 doesn't appear, try restarting VNC viewer.", @""),
         (long)_vncPort, (long)displayNumber, (long)_vncPort];
     
     [self showVMStatus:vncInfo];

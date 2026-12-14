@@ -134,7 +134,7 @@
                 // Format file size
                 long long sizeInMB = [fileSize longLongValue] / (1024 * 1024);
                 if (_fileSizeLabel) {
-                    [_fileSizeLabel setStringValue:[NSString stringWithFormat:@"Size: %lld MB", sizeInMB]];
+                    [_fileSizeLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Size: %lld MB", @""), sizeInMB]];
                 }
                 
                 NSDebugLLog(@"gwcomp", @"BhyveISOSelectionStep: ISO size: %lld bytes (%lld MB)", [fileSize longLongValue], sizeInMB);
@@ -202,7 +202,7 @@
         
         if (_controller.selectedISOSize > 0) {
             long long sizeInMB = _controller.selectedISOSize / (1024 * 1024);
-            [_fileSizeLabel setStringValue:[NSString stringWithFormat:@"Size: %lld MB", sizeInMB]];
+            [_fileSizeLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Size: %lld MB", @""), sizeInMB]];
         }
     }
 }

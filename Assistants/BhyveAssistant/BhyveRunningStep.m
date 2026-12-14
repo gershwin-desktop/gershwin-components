@@ -139,9 +139,9 @@
     
     // Update VM info display
     if (_controller) {
-        NSString *vmInfo = [NSString stringWithFormat:@"VM: %@\nISO: %@\nRAM: %ld MB, CPUs: %ld, Disk: %ld GB", 
-                           _controller.vmName ?: @"Unknown",
-                           _controller.selectedISOName ?: @"Unknown",
+        NSString *vmInfo = [NSString stringWithFormat:NSLocalizedString(@"VM: %@\nISO: %@\nRAM: %ld MB, CPUs: %ld, Disk: %ld GB", @""),
+                           _controller.vmName ?: NSLocalizedString(@"Unknown", @""),
+                           _controller.selectedISOName ?: NSLocalizedString(@"Unknown", @""),
                            (long)_controller.allocatedRAM,
                            (long)_controller.allocatedCPUs,
                            (long)_controller.diskSize];
