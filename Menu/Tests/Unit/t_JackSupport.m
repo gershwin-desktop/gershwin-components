@@ -840,7 +840,9 @@ static void testSettings(void)
 /* libjack's failing client open ends in strerror(), which takes a lock that a
    libjack thread cancelled in the middle of a translation can hold forever;
    Menu's main thread hung on it.  A server that is not listening is therefore
-   found out without libjack. */
+   found out without libjack.  JACK support is built on Linux only; elsewhere
+   JackConnection is a stub that finds no server. */
+#ifdef __linux__
 static void testServerProbe(void)
 {
   NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:
@@ -870,6 +872,7 @@ static void testServerProbe(void)
        && [[[JackConnection serverSocketPathsForServerName: @"x"] firstObject] containsString: @"x"],
        "the paths name the server");
 }
+#endif
 
 int main(void)
 {
@@ -887,7 +890,9 @@ int main(void)
   testSettings();
   testIsClockDevice();
   testSelection();
+#ifdef __linux__
   testServerProbe();
+#endif
   [arp release];
   return 0;
 }
