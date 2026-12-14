@@ -134,6 +134,24 @@ static NSString *BatteryLocalizedWord(NSString *word)
     return [s stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
+/* One integer sysctl as text, nil when the system has no such value.  Read
+   in process: the battery is asked every few seconds, and running sysctl(8)
+   for each value cost four processes a time. */
+- (NSString *)sysctlValue:(NSString *)name
+{
+#if defined(__FreeBSD__)
+    int value = 0;
+    size_t len = sizeof(value);
+    if (sysctlbyname([name UTF8String], &value, &len, NULL, 0) != 0 || len != sizeof(value)) {
+        return nil;
+    }
+    return [NSString stringWithFormat:@"%d", value];
+#else
+    (void)name;
+    return nil;
+#endif
+}
+
 - (void)updateBattery
 {
     @try {
@@ -216,12 +234,9 @@ static NSString *BatteryLocalizedWord(NSString *word)
         }
 
 #elif defined(__FreeBSD__)
-        NSString *acline = [self runCommand:@"/sbin/sysctl"
-                                      args:@[@"-n", @"hw.acpi.acline"]];
-        NSString *life  = [self runCommand:@"/sbin/sysctl"
-                                      args:@[@"-n", @"hw.acpi.battery.life"]];
-        NSString *state = [self runCommand:@"/sbin/sysctl"
-                                      args:@[@"-n", @"hw.acpi.battery.state"]];
+        NSString *acline = [self sysctlValue:@"hw.acpi.acline"];
+        NSString *life  = [self sysctlValue:@"hw.acpi.battery.life"];
+        NSString *state = [self sysctlValue:@"hw.acpi.battery.state"];
 
         {
             const char *src = [acline isEqualToString:@"1"] ? "AC" : "Battery";
@@ -244,8 +259,7 @@ static NSString *BatteryLocalizedWord(NSString *word)
         }
 
         // Time remaining (FreeBSD provides minutes directly)
-        NSString *battTime = [self runCommand:@"/sbin/sysctl"
-                                         args:@[@"-n", @"hw.acpi.battery.time"]];
+        NSString *battTime = [self sysctlValue:@"hw.acpi.battery.time"];
         if ([battTime length] > 0) {
             _timeRemainingMinutes = [battTime intValue];
         }

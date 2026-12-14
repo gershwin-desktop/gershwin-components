@@ -22,7 +22,7 @@
  * GSMenuExtra protocol, the manager probes for it by selector). */
 @interface BatteryExtra (TestHooks)
 - (NSString *)readFile:(NSString *)path;
-- (NSString *)runCommand:(NSString *)cmd args:(NSArray *)args;
+- (NSString *)sysctlValue:(NSString *)name;
 - (NSString *)iconName;
 - (void)tick;
 @end
@@ -73,9 +73,8 @@ static NSString *const kPowerNow = @"/sys/class/power_supply/BAT0/power_now";
 }
 /* FreeBSD reads the same state from hw.acpi sysctls, so the readings are
    answered in that form there too. */
-- (NSString *)runCommand:(NSString *)cmd args:(NSArray *)args
+- (NSString *)sysctlValue:(NSString *)name
 {
-    NSString *name = [args lastObject];
     if ([name isEqualToString:@"hw.acpi.acline"]) {
         return [_sysfs objectForKey:kAcOnline];
     }
