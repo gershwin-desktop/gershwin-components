@@ -858,21 +858,15 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
         return NO;
     }
 
-    // Check if this shortcut is already taken
-    if ([self isShortcutAlreadyTaken:keycode modifier:x11_modifier]) {
-        // Retry once - the old ungrab from a window switch may not have
-        // propagated to the X server yet.
+    /* The grab itself says whether another program holds the shortcut, so
+       there is no separate trial grab.  Tried twice: the old ungrab from a
+       window switch may not have reached the X server yet. */
+    if (![self grabX11Key:keycode modifier:x11_modifier]) {
         XSync(_display, False);
-        if ([self isShortcutAlreadyTaken:keycode modifier:x11_modifier]) {
+        if (![self grabX11Key:keycode modifier:x11_modifier]) {
             NSDebugLog(@"X11ShortcutManager: Shortcut %@ is already taken - skipping", shortcutString);
             return NO;
         }
-    }
-    
-    // Try to grab the key
-    if (![self grabX11Key:keycode modifier:x11_modifier]) {
-        NSLog(@"X11ShortcutManager: Failed to grab X11 key for shortcut %@", shortcutString);
-        return NO;
     }
     
     // Store the mapping from keycode+modifier to menu item
@@ -976,6 +970,32 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     return x11_modifier;
 }
 
+/* The modifier masks one shortcut is grabbed under: the shortcut's own
+   modifiers with every combination of the lock keys, which X counts as
+   modifiers too.  Answers how many it put into `masks` (at most 8). */
+- (int)lockCombinationsOf:(unsigned int)modifier into:(unsigned int *)masks
+{
+    unsigned int locks[3] = { _numlock_mask, _capslock_mask, _scrolllock_mask };
+    int count = 0;
+    for (unsigned int combination = 0; combination < 8; combination++) {
+        unsigned int mask = modifier;
+        BOOL missing = NO;
+        for (int lock = 0; lock < 3; lock++) {
+            if (combination & (1u << lock)) {
+                if (locks[lock] == 0) {
+                    missing = YES;
+                    break;
+                }
+                mask |= locks[lock];
+            }
+        }
+        if (!missing) {
+            masks[count++] = mask;
+        }
+    }
+    return count;
+}
+
 - (BOOL)grabX11Key:(KeyCode)keycode modifier:(unsigned int)modifier
 {
     if (!_display) {
@@ -989,71 +1009,34 @@ static int handleX11GrabError(Display *display, XErrorEvent *event)
     }
 
     Window root = DefaultRootWindow(_display);
-    BOOL success = YES;
-    
-    // Set up error handling
+    unsigned int masks[8];
+    int count = [self lockCombinationsOf:modifier into:masks];
+
+    /* All grabs go out together and one round trip collects any refusal:
+       a key another program holds answers BadAccess for that grab.  Every
+       app switch grabs all the shortcuts of the new menu, and a round trip
+       per grab made that hundreds of them. */
     x11_grab_error_occurred = NO;
     int (*oldHandler)(Display *, XErrorEvent *) = XSetErrorHandler(handleX11GrabError);
-    
-    // Base combination
-    XGrabKey(_display, keycode, modifier, root, False, GrabModeAsync, GrabModeAsync);
+    for (int i = 0; i < count; i++) {
+        XGrabKey(_display, keycode, masks[i], root, False, GrabModeAsync, GrabModeAsync);
+    }
     XSync(_display, False);
-    if (x11_grab_error_occurred) success = NO;
-    
-    // With numlock
-    if (_numlock_mask && !x11_grab_error_occurred) {
-        XGrabKey(_display, keycode, modifier | _numlock_mask, root, False, GrabModeAsync, GrabModeAsync);
+    BOOL success = !x11_grab_error_occurred;
+    if (!success) {
+        /* Taken by someone else: let go of the combinations that were ours,
+           so no half of the shortcut stays grabbed.  An ungrab only ever
+           releases this connection's own grabs. */
+        for (int i = 0; i < count; i++) {
+            XUngrabKey(_display, keycode, masks[i], root);
+        }
         XSync(_display, False);
     }
-    
-    // With capslock
-    if (_capslock_mask && !x11_grab_error_occurred) {
-        XGrabKey(_display, keycode, modifier | _capslock_mask, root, False, GrabModeAsync, GrabModeAsync);
-        XSync(_display, False);
-    }
-    
-    // With scrolllock
-    if (_scrolllock_mask && !x11_grab_error_occurred) {
-        XGrabKey(_display, keycode, modifier | _scrolllock_mask, root, False, GrabModeAsync, GrabModeAsync);
-        XSync(_display, False);
-    }
-    
-    // With numlock + capslock
-    if (_numlock_mask && _capslock_mask && !x11_grab_error_occurred) {
-        XGrabKey(_display, keycode, modifier | _numlock_mask | _capslock_mask, root, False, GrabModeAsync, GrabModeAsync);
-        XSync(_display, False);
-    }
-    
-    // With numlock + scrolllock
-    if (_numlock_mask && _scrolllock_mask && !x11_grab_error_occurred) {
-        XGrabKey(_display, keycode, modifier | _numlock_mask | _scrolllock_mask, root, False, GrabModeAsync, GrabModeAsync);
-        XSync(_display, False);
-    }
-    
-    // With capslock + scrolllock
-    if (_capslock_mask && _scrolllock_mask && !x11_grab_error_occurred) {
-        XGrabKey(_display, keycode, modifier | _capslock_mask | _scrolllock_mask, root, False, GrabModeAsync, GrabModeAsync);
-        XSync(_display, False);
-    }
-    
-    // With all locks
-    if (_numlock_mask && _capslock_mask && _scrolllock_mask && !x11_grab_error_occurred) {
-        XGrabKey(_display, keycode, modifier | _numlock_mask | _capslock_mask | _scrolllock_mask, root, False, GrabModeAsync, GrabModeAsync);
-        XSync(_display, False);
-    }
-    
-    // Restore error handler
     XSetErrorHandler(oldHandler);
     
     NSDebugLog(@"X11ShortcutManager: Key grab result for keycode=%d modifier=0x%x: %s", 
-          keycode, modifier, (success && !x11_grab_error_occurred) ? "SUCCESS" : "FAILED");
-    
-    // Additional debug: Check if the key grab worked by testing it
-    if (success && !x11_grab_error_occurred) {
-        NSDebugLog(@"X11ShortcutManager: Verifying key grab - connection fd: %d", ConnectionNumber(_display));
-    }
-    
-    return success && !x11_grab_error_occurred;
+          keycode, modifier, success ? "SUCCESS" : "FAILED");
+    return success;
 }
 
 - (void)startX11EventMonitoring
