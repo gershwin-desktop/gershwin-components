@@ -58,6 +58,19 @@ int main(void)
       "io.github.gershwin-desktop.Menu"), "a path gives its last component");
     PASS(labelIs("networkmidid", "io.github.gershwin-desktop.networkmidid"),
       "a tool");
+    /* The label as a string object, as launchd tools are given it. This
+     * also keeps a string object longer than eight characters in the file
+     * (shorter ones live in the pointer itself): in a file without one,
+     * clang's runtime setup refers to a constant string section that the
+     * GNU linker cannot resolve, and the tool does not link. */
+    @autoreleasepool
+    {
+      char buf[128];
+
+      GSSessionAgentLabel("Menu", buf, sizeof(buf));
+      PASS_EQUAL([NSString stringWithUTF8String:buf],
+        @"io.github.gershwin-desktop.Menu", "the label reads as text");
+    }
     {
       char tiny[8];
 

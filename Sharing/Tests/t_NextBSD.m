@@ -27,6 +27,13 @@ int main(void)
     PASS(computer_name_parse_scutil_get("ComputerName", "pi500\n", 0, name, sizeof(name)) == COMPUTER_NAME_SET
          && strcmp(name, "pi500") == 0,
          "a set name is returned without its newline");
+    /* The name as text in a sentence. Each test file keeps at least one
+     * string object longer than eight characters (shorter ones live in the
+     * pointer itself): in a file without one, clang's runtime setup refers
+     * to a constant string section that the GNU linker cannot resolve, and
+     * the tool does not link. */
+    PASS_EQUAL(([NSString stringWithFormat:@"Computer name: %s", name]), @"Computer name: pi500",
+               "the name reads as text");
 
     strcpy(name, "stale");
     PASS(computer_name_parse_scutil_get("ComputerName", "ComputerName: not set\n", 1, name, sizeof(name)) == COMPUTER_NAME_NOT_SET
