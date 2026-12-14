@@ -19,6 +19,7 @@
 @implementation RAMExtra
 {
     BOOL _running;
+    NSString *_shownTitle;
     double _ramUsage;
     unsigned long long _memTotal;
     unsigned long long _memUsed;
@@ -117,7 +118,13 @@
     @try {
         if (!_running) return;
         [self updateRAMUsage];
-        [_context invalidatePresentation];
+        /* The manager ticks every two seconds; a bar that shows the same
+           number again needs no repaint. */
+        NSString *shown = [self title];
+        if (![shown isEqualToString:_shownTitle]) {
+            _shownTitle = shown;
+            [_context invalidatePresentation];
+        }
     } @catch (NSException *e) {
         NSLog(@"RAMExtra: exception in tick: %@", e);
     }
