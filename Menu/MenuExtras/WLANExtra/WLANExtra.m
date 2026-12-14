@@ -33,6 +33,23 @@ static const BOOL kShowTextInMenuBar = NO;
    every fifth tick (10 s).  Opening the menu always refreshes immediately. */
 static const int kWLANRefreshTicks = 5;
 
+/* Whether the computer has a wireless device.  Only Linux can say so
+   cheaply (every cfg80211 radio is listed in /sys/class/ieee80211); the
+   other systems answer YES, which keeps asking as before. */
+static BOOL HasWLANDevice(void)
+{
+#if defined(__linux__)
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if (![fm fileExistsAtPath:@"/sys/class/net"]) {
+        return YES;   // no sysfs to ask
+    }
+    /* The folder exists only while a wireless driver is loaded. */
+    return [[fm contentsOfDirectoryAtPath:@"/sys/class/ieee80211" error:NULL] count] > 0;
+#else
+    return YES;
+#endif
+}
+
 static BOOL ShouldUseBSDNetworkBackend(void)
 {
 #if defined(__OpenBSD__) || defined(__NetBSD__)
@@ -105,6 +122,9 @@ static id<NetworkBackend> CreateNetworkBackend(void)
     int _ticksSinceRefresh;
     BOOL _refreshInFlight;
     BOOL _menuOpenPending;
+    /* The radio state last read with nmcli, and whether there is one. */
+    BOOL _radioEnabled;
+    BOOL _radioKnown;
     /* Whether the backend can create a network of this computer's own,
        and the name of the one running, nil for none. */
     BOOL _accessPointPossible;
@@ -241,6 +261,7 @@ static NSString *findTool(NSString *name)
     (void)sender;
     NSLog(@"WLANExtra: turnWLANOn sender=%@ backend=%@", sender, _backend);
     [_backend setWLANEnabled:YES];
+    _radioKnown = NO;
     [self updateState];
 }
 
@@ -249,6 +270,7 @@ static NSString *findTool(NSString *name)
     (void)sender;
     NSLog(@"WLANExtra: turnWLANOff sender=%@ backend=%@", sender, _backend);
     [_backend setWLANEnabled:NO];
+    _radioKnown = NO;
     [self updateState];
 }
 
@@ -699,7 +721,21 @@ static NSString *findTool(NSString *name)
                 BOOL listFirst = available && !forMenuOpen && !askAccessPoint
                     && [(id)backend respondsToSelector:@selector(scanForWLANsRescanning:)];
                 NSArray *listed = listFirst ? [(NMBackend *)backend scanForWLANsRescanning:NO] : nil;
-                enabled = available && ([listed count] > 0 || [backend isWLANEnabled]);
+                if (!available) {
+                    enabled = NO;
+                } else if ([listed count] > 0) {
+                    enabled = YES;
+                } else if (listFirst && self->_radioKnown && !HasWLANDevice()) {
+                    /* Without a wireless device the list stays empty and
+                       the radio state only changes from the menu, which
+                       reads it again; asking every tick only started a
+                       thread and a process each time. */
+                    enabled = self->_radioEnabled;
+                } else {
+                    enabled = [backend isWLANEnabled];
+                    self->_radioEnabled = enabled;
+                    self->_radioKnown = YES;
+                }
                 apPossible = enabled
                     && [(id)backend respondsToSelector:@selector(canCreateAccessPoint)]
                     && [backend canCreateAccessPoint];
