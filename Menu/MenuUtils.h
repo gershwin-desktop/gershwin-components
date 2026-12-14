@@ -23,6 +23,10 @@
 // one connection.  Empty when the X server cannot be reached.
 + (NSArray<NSNumber *> *)windowsNoLongerExisting:(NSArray<NSNumber *> *)windowIds;
 + (BOOL)isWindowMapped:(unsigned long)windowId;
+// Same checks on a connection the caller owns, so several of them can share
+// one instead of opening a connection each.
++ (BOOL)isWindowMapped:(unsigned long)windowId onDisplay:(Display *)display;
++ (BOOL)isDialogWindow:(unsigned long)windowId onDisplay:(Display *)display;
 + (BOOL)isDesktopWindow:(unsigned long)windowId;
 // Same check on a connection the caller owns, for threads with their own.
 + (BOOL)isDesktopWindow:(unsigned long)windowId onDisplay:(Display *)display;

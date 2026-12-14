@@ -264,7 +264,15 @@ static dispatch_once_t _sharedDisplayOnce;
     if (!display) {
         return NO;
     }
-    
+    BOOL mapped = [self isWindowMapped:windowId onDisplay:display];
+    XCloseDisplay(display);
+    return mapped;
+}
+
++ (BOOL)isWindowMapped:(unsigned long)windowId onDisplay:(Display *)display
+{
+    if (windowId == 0 || !display) return NO;
+
     /* A failure means the window is gone: nonzero is success, see
      * isWindowValid:. IsViewable (not just IsMapped) because a window under
      * an unmapped ancestor is not visible either. */
@@ -273,8 +281,6 @@ static dispatch_once_t _sharedDisplayOnce;
     if (XGetWindowAttributes(display, (Window)windowId, &attrs) != 0) {
         mapped = (attrs.map_state == IsViewable);
     }
-
-    XCloseDisplay(display);
     return mapped;
 }
 
@@ -397,7 +403,6 @@ static dispatch_once_t _sharedDisplayOnce;
 
 + (BOOL)isDialogWindow:(unsigned long)windowId
 {
-    // Detects dialog/transient windows where the app menu should stay on the owner app.
     if (windowId == 0) {
         return NO;
     }
@@ -406,6 +411,17 @@ static dispatch_once_t _sharedDisplayOnce;
     // other X11 users of the shared display (WindowMonitor, render path, etc.).
     Display *display = XOpenDisplay(NULL);
     if (!display) {
+        return NO;
+    }
+    BOOL isDialog = [self isDialogWindow:windowId onDisplay:display];
+    XCloseDisplay(display);
+    return isDialog;
+}
+
++ (BOOL)isDialogWindow:(unsigned long)windowId onDisplay:(Display *)display
+{
+    // Detects dialog/transient windows where the app menu should stay on the owner app.
+    if (windowId == 0 || !display) {
         return NO;
     }
     
@@ -503,7 +519,6 @@ static dispatch_once_t _sharedDisplayOnce;
         }
     }
     
-    XCloseDisplay(display);
     return isDialog;
 }
 

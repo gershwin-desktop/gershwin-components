@@ -45,12 +45,17 @@
         ctx.appName = nil;
     }
 
-    /* Window type checks */
-    ctx.isDialog  = [MenuUtils isDialogWindow:windowId];
-    ctx.isDesktop = [MenuUtils isDesktopWindow:windowId];
-
-    /* Validity - XGetWindowAttributes */
-    ctx.isValid = [MenuUtils isWindowValid:windowId] && [MenuUtils isWindowMapped:windowId];
+    /* Window type and validity, asked on one fresh connection (see
+       +[MenuUtils isWindowValid:] for why not the shared one) instead of
+       one per question; this runs on every focus change.  A window that is
+       mapped exists, so mapped is all validity needs. */
+    Display *display = XOpenDisplay(NULL);
+    if (display) {
+        ctx.isDialog  = [MenuUtils isDialogWindow:windowId onDisplay:display];
+        ctx.isDesktop = [MenuUtils isDesktopWindow:windowId onDisplay:display];
+        ctx.isValid   = [MenuUtils isWindowMapped:windowId onDisplay:display];
+        XCloseDisplay(display);
+    }
 
     /* Menu availability - protocol manager lookup */
     ctx.hasRegisteredMenu = [pm hasMenuForWindow:windowId];
