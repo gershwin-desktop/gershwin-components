@@ -1975,6 +1975,13 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         NSDebugLLog(@"gwcomp", @"AppMenuWidget: Reusing cached apps submenu (%ld items)", (long)[appsSubmenu numberOfItems]);
     }
 
+    /* -removeItemAtIndex: above leaves the cached submenu attached to the
+       System menu, and attaching it again raises "submenu already has
+       supermenu", which leaves the whole menu bar empty. */
+    if ([appsSubmenu supermenu] != nil) {
+        [appsSubmenu setSupermenu:nil];
+    }
+
     [self addLauncherItemWithTitle:NSLocalizedString(@"Applications", nil)
                             action:nil
                  representedObject:nil
