@@ -22,6 +22,11 @@
    moves into the menu returned until the bar shows another menu). */
 - (NSMenuItem *)applicationMenuItemForWindow:(unsigned long)windowId menu:(NSMenu *)menu;
 
+/* Whether the window's program gets an application menu from Menu at all
+   (not GNUstep programs, not windows nothing names): for a program
+   without menus of its own, it is the only one the bar shows. */
+- (BOOL)addsApplicationMenuForWindow:(unsigned long)windowId;
+
 /* The program filled menu anew (its items were exchanged): a Quit that
    came back in it moves to the application menu again. */
 - (void)menuWasRefilled:(NSMenu *)menu;

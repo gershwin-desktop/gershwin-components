@@ -296,6 +296,14 @@ int main(void)
   PASS_EQUAL(MenuQuitTitleProgramPart(@"report.odt \u2014 Writer"), @"Writer", "the part after a dash");
   PASS((MenuQuitAddsQuitForRecord(@{ @"executable": @"/opt/tool/bin/frobnicate" })),
        "a program named only by its executable gets a Quit");
+  PASS((MenuQuitAddsMenuForRecord(@{ @"instance": @"xterm", @"class": @"XTerm" })),
+       "a terminal gets the menu");
+  PASS(!(MenuQuitAddsQuitForRecord(@{ @"instance": @"xterm", @"class": @"XTerm" })),
+       "but not Command-Q");
+  PASS(!(MenuQuitAddsMenuForRecord(@{ @"instance": @"Workspace", @"class": @"GNUstep", @"gnustep": @YES })),
+       "a GNUstep program gets none, its menus are its own");
+  PASS(!MenuQuitAddsMenuForRecord(@{}) && !MenuQuitAddsMenuForRecord(nil),
+       "nor a window nothing names");
   END_SET("programs nothing installed names");
 
   [arp release];

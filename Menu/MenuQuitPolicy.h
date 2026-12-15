@@ -41,6 +41,11 @@ BOOL MenuQuitSkipsApplication(NSString *instanceName, NSString *className);
    as the Workspace, has none on purpose. */
 BOOL MenuQuitAddsQuitForRecord(NSDictionary *record);
 
+/* Whether Menu adds an application menu for the program of a window
+   record: as MenuQuitAddsQuitForRecord, but terminals and Emacs get one
+   too, its Quit without Command-Q (Alt-Q), which they keep for themselves. */
+BOOL MenuQuitAddsMenuForRecord(NSDictionary *record);
+
 /* The program's name for the menu title, from its window class:
    "Google-chrome" is "Google Chrome", "com.anthropic.Claude" is "Claude",
    "org.mozilla.firefox" is "Firefox". */

@@ -350,7 +350,9 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     return named;
 }
 
-- (NSDictionary *)quittableRecordForWindow:(unsigned long)windowId
+/* The window's record, with what names its program, when Menu may add an
+   application menu for it, else nil. */
+- (NSDictionary *)menuRecordForWindow:(unsigned long)windowId
 {
     if (windowId == 0) {
         return nil;
@@ -364,10 +366,22 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
         front = [self recordWithNamesForWindow:windowId record:front display:display];
     }
     [MenuUtils releaseProbeDisplay:display];
-    if (!MenuQuitAddsQuitForRecord(front)) {
+    if (!MenuQuitAddsMenuForRecord(front)) {
         return nil;
     }
     return front;
+}
+
+/* The same, when Command-Q may quit the program too. */
+- (NSDictionary *)quittableRecordForWindow:(unsigned long)windowId
+{
+    NSDictionary *front = [self menuRecordForWindow:windowId];
+    return MenuQuitAddsQuitForRecord(front) ? front : nil;
+}
+
+- (BOOL)addsApplicationMenuForWindow:(unsigned long)windowId
+{
+    return [self menuRecordForWindow:windowId] != nil;
 }
 
 - (NSMenuItem *)quitItemForName:(NSString *)name
@@ -476,7 +490,7 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     if (MenuQuitMenuHasQuit(menu)) {
         return [self applicationMenuItemMovingQuitForWindow:windowId menu:menu];
     }
-    NSDictionary *front = [self quittableRecordForWindow:windowId];
+    NSDictionary *front = [self menuRecordForWindow:windowId];
     if (front == nil) {
         return nil;
     }
@@ -490,7 +504,15 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     [item setRepresentedObject:MenuQuitAddedMenuMarker];
     [item setSubmenu:applicationMenu];
 
-    [self armQuitItem:quit forWindow:windowId record:front];
+    if (MenuQuitAddsQuitForRecord(front)) {
+        [self armQuitItem:quit forWindow:windowId record:front];
+    } else {
+        /* A terminal keeps Command-Q (Alt-Q); the item still quits it. */
+        [quit setKeyEquivalent:@""];
+        [quit setKeyEquivalentModifierMask:0];
+        self.windowId = windowId;
+        self.armedFront = front;
+    }
     return item;
 }
 
@@ -506,8 +528,9 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
         return;
     }
     NSDictionary *front = FrontRecord(display, windowId);
-    if (front == nil || !SameProgram(front, self.armedFront)
-        || MenuQuitSkipsApplication([front objectForKey:@"instance"], [front objectForKey:@"class"])) {
+    /* Terminals never get the key (armQuitItem is not called for them),
+       so reaching here for one means its menu item was chosen. */
+    if (front == nil || !SameProgram(front, self.armedFront)) {
         XCloseDisplay(display);
         return;
     }

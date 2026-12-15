@@ -189,6 +189,7 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
 - (void)menuRetryTimerFired:(NSTimer *)timer;
 - (void)clearToSystemOnly;
 - (BOOL)isShowingSystemOnlyMenu;
+- (BOOL)showAddedMenuOnlyForWindow:(unsigned long)windowId;
 - (void)displaySystemOnlyMenu;
 - (BOOL)topLevelMenusMatch:(NSMenu *)a with:(NSMenu *)b;
 - (unsigned long)readActiveWindowFromX11;
@@ -715,6 +716,30 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 #pragma mark - Menu retry
 
+/* The bar of a program that has no menus of its own: the system menu and
+   the application menu Menu adds, named after the program, with Quit.
+   NO when Menu adds none for it (GNUstep programs, unnamed windows). */
+- (BOOL)showAddedMenuOnlyForWindow:(unsigned long)windowId
+{
+    if (windowId == 0
+        || ![[MenuQuitController sharedController] addsApplicationMenuForWindow:windowId]) {
+        return NO;
+    }
+    if (self.currentWindowId == windowId && self.currentMenu != nil
+        && [self.protocolManager hasMenuForWindow:windowId] == NO
+        && self.menuView != nil && ![self.menuView isHidden]
+        && [[self.currentMenu itemArray] count] > 1) {
+        /* Shown already. */
+        return YES;
+    }
+    NSLog(@"AppMenuWidget: Window 0x%lx has no menus; showing the application menu Menu adds", windowId);
+    self.currentWindowId = windowId;
+    self.currentWindowPID = [MenuUtils getWindowPID:windowId];
+    self.lastDisplayedPID = self.currentWindowPID;
+    [self setupMenuViewWithMenu:[[NSMenu alloc] initWithTitle:@""]];
+    return YES;
+}
+
 - (void)scheduleMenuRetryForWindow:(unsigned long)windowId
 {
     /* Check if we've already determined this window has no menu (within TTL). */
@@ -724,6 +749,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         NSTimeInterval age = -[failTime timeIntervalSinceNow];
         if (age < 30.0) {  /* 30 second TTL: skip retry for recently confirmed no-menu windows */
             NSDebugLLog(@"gwcomp", @"AppMenuWidget: Window 0x%lx recently confirmed to have no menu - skipping retry", windowId);
+            [self showAddedMenuOnlyForWindow:windowId];
             return;
         }
         /* TTL expired - allow retry in case properties now exist */
@@ -832,13 +858,17 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
             return;
         }
         
-        /* Stay on system-only menu.  A program without menus gets no
-           Quit: release the key taken while its menus were awaited. */
+        /* A program without menus of its own still gets the menu named
+           after it, with Quit; else the bar shows the system menu only and
+           the key taken while its menus were awaited is released. */
+        [self cancelMenuRetry];
+        if ([self showAddedMenuOnlyForWindow:windowId]) {
+            return;
+        }
         if (![self isShowingSystemOnlyMenu]) {
             [self clearToSystemOnly];
         }
         [[MenuQuitController sharedController] forgetApplicationMenu];
-        [self cancelMenuRetry];
         return;
     }
 

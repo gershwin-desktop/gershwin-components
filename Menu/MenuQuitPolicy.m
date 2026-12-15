@@ -131,16 +131,21 @@ BOOL MenuQuitSkipsApplication(NSString *instanceName, NSString *className)
     return NO;
 }
 
-BOOL MenuQuitAddsQuitForRecord(NSDictionary *record)
+BOOL MenuQuitAddsMenuForRecord(NSDictionary *record)
 {
-    if (record == nil || [[record objectForKey:@"gnustep"] boolValue]) {
-        return NO;
-    }
-    if (MenuQuitSkipsApplication([record objectForKey:@"instance"],
-                                 [record objectForKey:@"class"])) {
+    if (![record isKindOfClass:[NSDictionary class]] || [[record objectForKey:@"gnustep"] boolValue]) {
         return NO;
     }
     return [MenuQuitFallbackName(record) length] > 0;
+}
+
+BOOL MenuQuitAddsQuitForRecord(NSDictionary *record)
+{
+    if (!MenuQuitAddsMenuForRecord(record)) {
+        return NO;
+    }
+    return !MenuQuitSkipsApplication([record objectForKey:@"instance"],
+                                     [record objectForKey:@"class"]);
 }
 
 /* A class written as a reverse domain name ("com.anthropic.Claude",
