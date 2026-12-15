@@ -33,8 +33,21 @@
 @property (nonatomic, readonly) BOOL selfContainedPresent;
 @property (nonatomic, copy, readonly) NSString *glibcRequired;
 
+// Set for an application Build compiles from its sources (an entry of
+// Build's catalog) rather than an AppImage of the feed. Get starts Build.
+@property (nonatomic, readonly) BOOL buildsFromSource;
+// The entry's Name in Build's catalog, which Build is asked to build.
+@property (nonatomic, copy, readonly) NSString *buildCatalogName;
+@property (nonatomic, strong, readonly) NSURL *sourceURL;
+
 // Returns nil for an item that has no usable name, which the parser counts
 // as skipped instead of failing the whole feed.
 - (instancetype)initWithFeedItem:(NSDictionary *)item;
+
+// An entry of Build's catalog (Name, GitURL, Description, Category,
+// IconURL, ScreenshotURL); nil without a Name or GitURL. Its name is
+// "build:" and the entry's Name, so it never takes the place of an AppImage
+// of the same name; an entry without a Category is in "Unknown".
+- (instancetype)initWithBuildCatalogEntry:(NSDictionary *)entry;
 
 @end

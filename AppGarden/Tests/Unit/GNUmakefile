@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  t_AGCategoryNames t_AGDiscoverOrder t_AGDownloadResolver t_AGFeedLoader t_AGFeedParser t_AGGitHubInfo t_AGGridLayout t_AGInstallRegistry t_AGInstallTask t_AGLicenseFormatter t_AGRiskAdviser t_AGSearchIndex t_AGToolbar
+TEST_TOOL_NAME =  t_AGBuildCatalog t_AGCategoryNames t_AGDiscoverOrder t_AGDownloadResolver t_AGFeedLoader t_AGFeedParser t_AGGitHubInfo t_AGGridLayout t_AGInstallRegistry t_AGInstallTask t_AGLicenseFormatter t_AGRiskAdviser t_AGSearchIndex t_AGToolbar
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
@@ -21,6 +21,7 @@ ADDITIONAL_OBJCFLAGS += -Wno-deprecated
 ADDITIONAL_OBJCCFLAGS += -Wno-deprecated
 
 
+t_AGBuildCatalog_OBJC_FILES=t_AGBuildCatalog.m
 t_AGCategoryNames_OBJC_FILES=t_AGCategoryNames.m
 t_AGDiscoverOrder_OBJC_FILES=t_AGDiscoverOrder.m
 t_AGDownloadResolver_OBJC_FILES=t_AGDownloadResolver.m

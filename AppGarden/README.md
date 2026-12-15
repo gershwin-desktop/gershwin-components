@@ -48,6 +48,18 @@ Applications folder and starts like any other application.
 - Downloaded lists what AppGarden downloaded. The detail page of a downloaded
   application has a Remove button that deletes the file after asking.
 - Applications the catalog only links to a web page for show Open Page.
+- On a computer with a developer setup, which `/Developer/Library/Sources`
+  marks, the applications Build compiles from source are listed too, from
+  Build's catalog (`Build/Resources/Catalog.plist` on the dev branch), with
+  the category, icon and screenshot the catalog gives them ("Unknown" without
+  a category). Their Get starts Build (`-catalogBuildName <Name>
+  -autoInstallLaunch`), which shows the build in its own window, installs the
+  application and starts it; Build's window also cancels it. The card reads
+  Open once the application is in one of the folders Build installs into,
+  and Open starts it. The catalog is kept where Build keeps it,
+  `~/Library/Caches/io.github.gershwin-desktop.Build/Catalog.plist`, so Build
+  finds every entry AppGarden shows; it is fetched again after six hours,
+  revalidated by its ETag.
 
 `FEED.md` documents the feed's shape and every irregularity the parser
 survives, `DOWNLOADS.md` documents how a Get works out which file to fetch,
@@ -64,6 +76,7 @@ Defaults (read only, never written back):
 | `AGFeedURL` | the live feed | Catalog location, for testing against a local file. |
 | `AGCacheMaxAgeHours` | 6 | How long a cached catalog is used without a fetch. |
 | `AGShowToolkitCategories` | NO | Also list Qt, GTK, GNOME and Application in the sidebar. |
+| `AGSourcesPath` | `/Developer/Library/Sources` | The folder whose presence lists the applications Build compiles. |
 
 The defaults domain is the bundle identifier,
 `io.github.gershwin-desktop.AppGarden`, and this defaults tool wants plain

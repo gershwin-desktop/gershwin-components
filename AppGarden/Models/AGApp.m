@@ -263,4 +263,93 @@ static NSString *AGSummaryFromDescription(NSString *descriptionText)
   return self;
 }
 
+/* An https address from Build's catalog. One written with characters a URL
+   may not hold, such as spaces in a file name, is percent-encoded rather
+   than dropped; one already encoded stays as it is. */
+/* owner/repo of a github.com clone URL (https://github.com/owner/repo.git),
+   else nil: Build's catalog names repositories by URL, the feed by path. */
+static NSString *AGGitHubRepoFromGitURL(NSString *gitURL)
+{
+  NSString *prefix = @"https://github.com/";
+  if ([gitURL length] <= [prefix length]
+      || [gitURL rangeOfString:prefix options:NSAnchoredSearch | NSCaseInsensitiveSearch].location == NSNotFound)
+    {
+      return nil;
+    }
+  NSArray<NSString *> *parts = [[gitURL substringFromIndex:[prefix length]] componentsSeparatedByString:@"/"];
+  if ([parts count] < 2)
+    {
+      return nil;
+    }
+  NSString *repo = [parts objectAtIndex:1];
+  if ([repo hasSuffix:@".git"])
+    {
+      repo = [repo substringToIndex:[repo length] - 4];
+    }
+  return [AGLink repoPathInURLString:
+             [NSString stringWithFormat:@"%@/%@", [parts objectAtIndex:0], repo]];
+}
+
+static NSURL *AGHTTPSURL(NSString *string)
+{
+  if (![[string lowercaseString] hasPrefix:@"https://"])
+    return nil;
+  NSURL *url = [NSURL URLWithString:string];
+  if (url == nil)
+    {
+      NSString *encoded = [string stringByAddingPercentEncodingWithAllowedCharacters:
+          [NSCharacterSet URLFragmentAllowedCharacterSet]];
+      url = (encoded != nil) ? [NSURL URLWithString:encoded] : nil;
+    }
+  return url;
+}
+
+- (instancetype)initWithBuildCatalogEntry:(NSDictionary *)entry
+{
+  if (![entry isKindOfClass:[NSDictionary class]])
+    return nil;
+  NSString *entryName = AGStringValue([entry objectForKey:@"Name"]);
+  NSString *gitURL = AGStringValue([entry objectForKey:@"GitURL"]);
+  if (entryName == nil || gitURL == nil)
+    return nil;
+
+  self = [super init];
+  if (self == nil)
+    return nil;
+
+  _buildsFromSource = YES;
+  _buildCatalogName = [entryName copy];
+  _name = [[@"build:" stringByAppendingString:entryName] copy];
+  _displayName = [entryName copy];
+  _descriptionText = [AGStringValue([entry objectForKey:@"Description"]) copy];
+  _summary = [AGSummaryFromDescription(_descriptionText) copy];
+  NSString *category = AGStringValue([entry objectForKey:@"Category"]);
+  _categories = @[ category ?: @"Unknown" ];
+  _sourceURL = AGHTTPSURL(gitURL);
+
+  /* The repository is shown like a feed item's GitHub link, so the detail
+     page gives its stars and license and the risk check reads its page. */
+  AGLink *link = [[AGLink alloc] initWithType:@"GitHub" URLString:gitURL];
+  _links = (link != nil) ? @[ link ] : @[];
+  _githubRepo = [AGGitHubRepoFromGitURL(gitURL) copy];
+  if (_githubRepo != nil)
+    {
+      _githubURL = [NSURL URLWithString:[@"https://github.com/" stringByAppendingString:_githubRepo]];
+      NSString *owner = [[_githubRepo componentsSeparatedByString:@"/"] firstObject];
+      AGAuthor *author = [[AGAuthor alloc] initWithName:owner
+          url:[NSURL URLWithString:[@"https://github.com/" stringByAppendingString:owner]]];
+      _authors = (author != nil) ? @[ author ] : @[];
+    }
+  else
+    {
+      _authors = @[];
+    }
+
+  /* Build's catalog points at the icon in the repository itself, a PNG or
+     a TIFF, both of which the image cache decodes. */
+  _iconURL = AGHTTPSURL(AGStringValue([entry objectForKey:@"IconURL"]));
+  _screenshotURL = AGHTTPSURL(AGStringValue([entry objectForKey:@"ScreenshotURL"]));
+  return self;
+}
+
 @end

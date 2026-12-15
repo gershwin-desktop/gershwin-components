@@ -35,6 +35,7 @@ AppGarden_OBJC_FILES = \
   Models/AGRiskMatch.m \
   Models/AGRiskAdviser.m \
   Services/AGFeedLoader.m \
+  Services/AGBuildCatalog.m \
   Services/AGImageCache.m \
   Services/AGInstaller.m \
   Services/AGGitHubInfo.m \

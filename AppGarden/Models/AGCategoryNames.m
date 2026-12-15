@@ -49,6 +49,7 @@ static NSSet *AGHiddenCategories = nil;
     @"GTK": NSLocalizedString(@"GTK", @""),
     @"GNOME": NSLocalizedString(@"GNOME", @""),
     @"Application": NSLocalizedString(@"Application", @""),
+    @"Unknown": NSLocalizedString(@"Unknown", @"Category of an app that has none yet"),
   };
 
   AGCategoryOrders = @{
@@ -77,6 +78,7 @@ static NSSet *AGHiddenCategories = nil;
     @"Electronics": @(230),
     @"WordProcessor": @(240),
     @"Astronomy": @(250),
+    @"Unknown": @(800),
     @"Qt": @(900),
     @"GTK": @(910),
     @"GNOME": @(920),

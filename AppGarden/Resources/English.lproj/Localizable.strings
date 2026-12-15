@@ -230,3 +230,13 @@
  * Info-gnustep.plist. */
 "Discover and download applications" = "Discover and download applications";
 "Released under the BSD 2-Clause License" = "Released under the BSD 2-Clause License";
+
+/* Applications built from source by Build (AGInstaller, AGInstallButton). */
+"Unknown" = "Unknown";
+"Open" = "Open";
+"Building. Build's window can cancel it." = "Building. Build's window can cancel it.";
+"Build Failed" = "Build Failed";
+"Could Not Open the Application" = "Could Not Open the Application";
+"Build is not installed." = "Build is not installed.";
+"Build could not be started: %@" = "Build could not be started: %@";
+"Build ended without installing the application." = "Build ended without installing the application.";

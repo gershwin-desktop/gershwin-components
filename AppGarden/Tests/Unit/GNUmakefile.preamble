@@ -54,7 +54,12 @@ ADDITIONAL_INCLUDE_DIRS += -I../../Services
 
 ../../Services/AGFeedLoader.m_FILE_FLAGS += $(AG_ARCFLAGS)
 
-t_AGFeedLoader_OBJC_FILES += ../../Services/AGFeedLoader.m $(AG_FEED_SOURCES)
+../../Services/AGBuildCatalog.m_FILE_FLAGS += $(AG_ARCFLAGS)
+
+t_AGFeedLoader_OBJC_FILES += ../../Services/AGFeedLoader.m ../../Services/AGBuildCatalog.m $(AG_FEED_SOURCES)
+
+# Build's catalog as applications, and when AppGarden lists them.
+t_AGBuildCatalog_OBJC_FILES += ../../Services/AGBuildCatalog.m ../../Models/AGDownloadResolver.m $(AG_CATALOG_SOURCES)
 
 # --- install layer (appended; the blocks above stay untouched) ---
 

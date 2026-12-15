@@ -13,7 +13,8 @@ typedef NS_ENUM(NSInteger, AGDownloadKind) {
     AGDownloadKindKDEFileListing,      // payload: URL of a download.kde.org directory
     AGDownloadKindDirectURL,           // payload: URL of an .AppImage file
     AGDownloadKindWebPageOnly,         // payload: downloadPageURL; we cannot fetch a file
-    AGDownloadKindNone                 // no links at all
+    AGDownloadKindNone,                // no links at all
+    AGDownloadKindBuildFromSource      // payload: buildCatalogName; Build compiles it
 };
 
 // Decides how an application can be obtained. Pure logic: no network, no

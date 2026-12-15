@@ -8,6 +8,7 @@
 #import "AGCatalog.h"
 #import "AGFeedParser.h"
 #import "AGFetch.h"
+#import "AGBuildCatalog.h"
 
 NSString *const AGFeedURLString = @"https://appimage.github.io/feed.json";
 
@@ -121,6 +122,11 @@ static AGCatalog *AGParseCacheFile(NSString *path, NSDate *fetchDate,
 {
   NSOperationQueue *_queue;
   NSInteger _loadsInFlight;
+  /* The applications Build compiles from source, read while the feed
+     loads (see AGBuildCatalog); one load runs at a time, so one pair. */
+  NSOperationQueue *_sourceQueue;
+  NSOperation *_sourceAppsOperation;
+  NSArray *_sourceApps;
 }
 
 - (instancetype)initWithCacheDirectory:(NSString *)directory
@@ -131,6 +137,7 @@ static AGCatalog *AGParseCacheFile(NSString *path, NSDate *fetchDate,
       NSString *dir = (directory != nil) ? directory : AGDefaultCacheDirectory();
       _cacheDirectory = [dir copy];
       _queue = [[NSOperationQueue alloc] init];
+      _sourceQueue = [[NSOperationQueue alloc] init];
       // One fetch at a time: two conditional requests racing over one cache
       // file would decide its contents by timing.
       [_queue setMaxConcurrentOperationCount:1];
@@ -198,6 +205,20 @@ static AGCatalog *AGParseCacheFile(NSString *path, NSDate *fetchDate,
             completion:(AGFeedLoadCompletion)completion
 {
   AGCatalog *result = catalog;
+  if (_sourceAppsOperation != nil)
+    {
+      /* Started with the feed, so usually done by now; curl gives up after
+         a minute, which bounds the wait. */
+      [_sourceAppsOperation waitUntilFinished];
+      NSArray *sourceApps;
+      @synchronized (self)
+        {
+          sourceApps = _sourceApps;
+          _sourceApps = nil;
+        }
+      _sourceAppsOperation = nil;
+      result = [AGBuildCatalog catalog:result addingApps:sourceApps];
+    }
   NSError *resultError = error;
   [[NSOperationQueue mainQueue] addOperationWithBlock:^{
     @synchronized (self)
@@ -212,6 +233,23 @@ static AGCatalog *AGParseCacheFile(NSString *path, NSDate *fetchDate,
 - (void)runLoadIgnoringMaxAge:(BOOL)ignoringMaxAge
                    completion:(AGFeedLoadCompletion)completion
 {
+  /* On a computer set up for development the applications Build compiles
+     are listed too; their catalog loads while the feed does. */
+  if ([AGBuildCatalog sourcesAvailable])
+    {
+      AGFeedLoader *loader = self;
+      NSBlockOperation *operation = [NSBlockOperation blockOperationWithBlock:^{
+        NSArray *apps = [AGBuildCatalog loadApps];
+        @synchronized (loader)
+          {
+            loader->_sourceApps = apps;
+          }
+      }];
+      _sourceAppsOperation = operation;
+      /* Its own queue: the loader's queue runs this load and waits for it. */
+      [_sourceQueue addOperation:operation];
+    }
+
   NSFileManager *fm = [NSFileManager defaultManager];
   NSString *path = [self cachePath];
 

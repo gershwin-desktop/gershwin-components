@@ -172,7 +172,9 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
 {
   if (_state == AGInstallButtonStateDownloading)
     {
-      [self setToolTip:NSLocalizedString(@"Downloading. Click to cancel.", @"")];
+      [self setToolTip:[_app buildsFromSource]
+                          ? NSLocalizedString(@"Building. Build's window can cancel it.", @"")
+                          : NSLocalizedString(@"Downloading. Click to cancel.", @"")];
       return;
     }
   if (_state != AGInstallButtonStateFailed)
@@ -292,6 +294,10 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
       case AGInstallButtonStateDownloading:
         return @"";   /* the progress bar stands in for the button */
       case AGInstallButtonStateOpen:
+        /* Build installed a source application where the desktop finds it,
+         * so it opens; a downloaded AppImage is shown in the file manager. */
+        if ([_app buildsFromSource])
+          return NSLocalizedString(@"Open", @"Start the application built from source");
         return NSLocalizedString(@"Show", @"Show the downloaded file in the file manager");
       case AGInstallButtonStateFailed:
         return NSLocalizedString(@"Failed", @"The install did not finish");
@@ -338,6 +344,10 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
       case AGInstallButtonStateWaiting:
       case AGInstallButtonStateDownloading:
         {
+          /* Build compiles in its own window, and its Cancel is the one
+           * that stops the compilers too. */
+          if ([app buildsFromSource])
+            break;
           AGInstallTask *task = [_installer taskForApp:app];
           if (task != nil)
             [_installer cancelTask:task];
@@ -350,6 +360,13 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
           /* Open shows where the file is; it does not start the application.
            * A file manager that will not show it is reported, not retried. */
           NSError *error = nil;
+          if ([app buildsFromSource])
+            {
+              if (![_installer launchApp:app error:&error])
+                [self showMessage:NSLocalizedString(@"Could Not Open the Application", @"")
+                           details:[error localizedDescription]];
+              break;
+            }
           if (![_installer revealApp:app error:&error])
             [self showMessage:NSLocalizedString(@"Could Not Show the File", @"")
                        details:[error localizedDescription]];
@@ -377,7 +394,8 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
     details = NSLocalizedString(@"The download failed.", @"");
 
   NSAlert *alert = [[NSAlert alloc] init];
-  [alert setMessageText:NSLocalizedString(@"Download Failed", @"")];
+  [alert setMessageText:[_app buildsFromSource] ? NSLocalizedString(@"Build Failed", @"")
+                                                : NSLocalizedString(@"Download Failed", @"")];
   [alert setInformativeText:details];
   [alert addButtonWithTitle:NSLocalizedString(@"Try Again", @"")];
   [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"")];

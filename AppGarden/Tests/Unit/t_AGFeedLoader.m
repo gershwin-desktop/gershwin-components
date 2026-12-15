@@ -122,6 +122,10 @@ int main(void)
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
   NSFileManager *fm = [NSFileManager defaultManager];
+  /* The feed alone: Build's catalog is added only where development
+     sources exist, which a test machine may have. */
+  [[NSUserDefaults standardUserDefaults] setObject: @"/nonexistent-AppGarden-sources"
+                                            forKey: @"AGSourcesPath"];
 
   NSString *runDir = [NSTemporaryDirectory() stringByAppendingPathComponent:
       [NSString stringWithFormat: @"t_AGFeedLoader-%d", (int)getpid()]];
@@ -308,6 +312,7 @@ int main(void)
   /* --- teardown --- */
   [[NSUserDefaults standardUserDefaults] removeObjectForKey: @"AGFeedURL"];
   [[NSUserDefaults standardUserDefaults] removeObjectForKey: @"AGCacheMaxAgeHours"];
+  [[NSUserDefaults standardUserDefaults] removeObjectForKey: @"AGSourcesPath"];
   [loader release];
   [loader2 release];
   [fm removeItemAtPath: runDir error: NULL];

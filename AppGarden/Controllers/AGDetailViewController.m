@@ -545,8 +545,10 @@ static const CGFloat kAGDetailTightGap = 4.0;
 
 - (void)updateRemoveButton
 {
+  /* Build installed a source application, so removing it is not
+   * AppGarden's to offer. */
   BOOL installed = ([_installer stateForApp:_app] == AGInstallStateInstalled);
-  [_removeButton setHidden:!installed];
+  [_removeButton setHidden:!installed || [_app buildsFromSource]];
 }
 
 - (void)removeClicked:(id)sender

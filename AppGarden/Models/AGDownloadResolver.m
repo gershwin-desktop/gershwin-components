@@ -83,6 +83,16 @@ static BOOL AGIsKDEFileListingURL(NSString *URLString)
   if (app == nil)
     return AGDownloadKindNone;
 
+  /* Before the repository: a source application has one too, for its page,
+   * but nothing in it is an AppImage; Build compiles it instead. */
+  if ([app buildsFromSource])
+    {
+      if (payload != NULL)
+        *payload = [app buildCatalogName];
+      return ([[app buildCatalogName] length] > 0) ? AGDownloadKindBuildFromSource
+                                                   : AGDownloadKindNone;
+    }
+
   NSString *repo = [app githubRepo];
   if ([repo length] > 0)
     {
