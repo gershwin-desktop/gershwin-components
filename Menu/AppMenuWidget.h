@@ -13,6 +13,8 @@
 #import <X11/Xlib.h>
 #import <X11/keysym.h>
 
+#import "MenuBarStateMachine.h"
+
 @class MenuProtocolManager;
 @class WindowSwitchContext;
 
@@ -30,9 +32,14 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 @property (nonatomic, weak) MenuProtocolManager *protocolManager;
 @property (nonatomic, strong) NSMenuView *menuView;
 @property (nonatomic, copy)   NSString *currentApplicationName;
-@property (nonatomic, assign) unsigned long currentWindowId;
+/* What the bar shows (MenuBarStateMachine.h).  Only the methods that put
+   menus on the bar change it. */
+@property (nonatomic, readonly) MenuBarState barState;
+/* The window whose menus, or added menu, are shown: 0 for none. */
+@property (nonatomic, readonly) unsigned long currentWindowId;
 @property (nonatomic, strong) NSMenu *currentMenu;
-@property (nonatomic, assign) pid_t currentWindowPID;
+/* The program shown, 0 for none or when its window does not say. */
+@property (nonatomic, readonly) pid_t currentWindowPID;
 /* Set while a changed menu of the same window is loaded: loadMenu: then
    rebuilds although the top-level titles are the same. */
 @property (nonatomic, assign) BOOL rebuildEvenIfUnchanged;
@@ -78,18 +85,14 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 @property (nonatomic, strong) NSTimer *coalesceTimer;
 @property (nonatomic, assign) unsigned long pendingCoalesceWindowId;
 
-/* Single retry timer for menu registration (replaces grace period cascade) */
+/* Waiting for the menus of a window that has none yet: which window, how
+   many waits passed, and the timer of the next. */
+@property (nonatomic, assign) MenuBarAwait menuAwait;
 @property (nonatomic, strong) NSTimer *menuRetryTimer;
-@property (nonatomic, assign) unsigned long menuRetryWindowId;
-@property (nonatomic, assign) NSUInteger menuRetryCount;
 
 /* Cache of windows we've already determined have no menus (30s TTL).
    Avoids wasting time retrying windows that don't export menus. */
 @property (nonatomic, strong) NSMutableDictionary *windowsWithoutMenus;  /* window ID → NSDate */
-
-/* The bar shows only the application menu Menu adds, while the program's
-   own menus may still come: they replace it when they do. */
-@property (nonatomic, assign) BOOL showingAddedMenuOnly;
 
 /* Re-entrance guard */
 @property (nonatomic, assign) BOOL isInsideHandleFocusChange;

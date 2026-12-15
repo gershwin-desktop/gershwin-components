@@ -202,6 +202,154 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
 - (void)loadApplicationMenu:(NSMenu *)menu forPID:(pid_t)pid;
 - (NSString *)applicationNameForPID:(pid_t)pid;
 
+- (WindowSwitchContext *)contextForMenuOwnerOfDialog:(unsigned long)dialog pid:(pid_t)pid;
+- (BOOL)windowRecentlyHadNoMenus:(unsigned long)windowId;
+
+@end
+
+/* ── Facts for the menu bar's state machine ──────────────────────── */
+
+static MenuBarFocus *MenuBarFocusFromContext(WindowSwitchContext *ctx)
+{
+    if (ctx == nil) {
+        return nil;
+    }
+    MenuBarFocus *focus = [[MenuBarFocus alloc] init];
+    focus.window = ctx.windowId;
+    focus.pid = ctx.pid;
+    focus.applicationName = ctx.appName;
+    focus.isDialog = ctx.isDialog;
+    focus.isDesktop = ctx.isDesktop;
+    focus.isMenuWindow = ctx.isSelfWindow;
+    focus.hasRegisteredMenus = ctx.hasRegisteredMenu;
+    return focus;
+}
+
+/* Answers the state machine's questions for one event.  The menus it
+   fetches are kept, so the step that puts them up does not fetch them a
+   second time (a D-Bus round trip for some programs). */
+@interface AppMenuWidgetFacts : NSObject <MenuBarFacts>
+- (instancetype)initWithWidget:(AppMenuWidget *)widget;
+- (NSMenu *)menuOfWindow:(unsigned long)window;
+@end
+
+@implementation AppMenuWidgetFacts
+{
+    __weak AppMenuWidget *_widget;
+    NSMutableDictionary *_menusByWindow;
+}
+
+- (instancetype)initWithWidget:(AppMenuWidget *)widget
+{
+    self = [super init];
+    if (self) {
+        _widget = widget;
+        _menusByWindow = [NSMutableDictionary dictionary];
+    }
+    return self;
+}
+
+- (NSMenu *)menuOfWindow:(unsigned long)window
+{
+    NSNumber *key = [NSNumber numberWithUnsignedLong:window];
+    id menu = [_menusByWindow objectForKey:key];
+    if (menu == nil) {
+        @try {
+            menu = [_widget.protocolManager getMenuForWindow:window];
+        } @catch (NSException *exception) {
+            NSLog(@"AppMenuWidget: Exception getting menu for 0x%lx: %@", window, exception);
+            menu = nil;
+        }
+        [_menusByWindow setObject:(menu ?: [NSNull null]) forKey:key];
+    }
+    return [menu isKindOfClass:[NSMenu class]] ? menu : nil;
+}
+
+- (pid_t)frontmostApplicationPID
+{
+    return [MenuUtils getActiveApplicationPID];
+}
+
+- (BOOL)canShowApplicationMenusOfPID:(pid_t)pid
+{
+    if (![_widget.protocolManager hasApplicationMenuForPID:pid]) {
+        return NO;
+    }
+    NSMenu *menu = [_widget.protocolManager getApplicationMenuForPID:pid];
+    return menu != nil && ![_widget isPlaceholderMenu:menu];
+}
+
+- (BOOL)applicationHasMenus:(pid_t)pid
+{
+    return [_widget.protocolManager hasApplicationMenuForPID:pid];
+}
+
+- (BOOL)windowHasMenus:(unsigned long)window
+{
+    return [_widget.protocolManager hasMenuForWindow:window];
+}
+
+- (BOOL)canShowMenusOfWindow:(unsigned long)window
+{
+    NSMenu *menu = [self menuOfWindow:window];
+    return menu != nil && ![_widget isPlaceholderMenu:menu];
+}
+
+- (pid_t)ownerOfWindow:(unsigned long)window
+{
+    return [MenuUtils getWindowPID:window];
+}
+
+- (BOOL)shownMenusMatchMenusOfWindow:(unsigned long)window
+{
+    NSMenu *shown = [_widget.menuView menu];
+    NSMenu *candidate = [self menuOfWindow:window];
+    return shown != nil && candidate != nil && [_widget topLevelMenusMatch:shown with:candidate];
+}
+
+- (BOOL)addsApplicationMenuForWindow:(unsigned long)window
+{
+    return window != 0
+        && [[MenuQuitController sharedController] addsApplicationMenuForWindow:window];
+}
+
+- (MenuBarFocus *)focusOfMenuOwnerOfDialog:(MenuBarFocus *)dialog
+{
+    return MenuBarFocusFromContext([_widget contextForMenuOwnerOfDialog:dialog.window
+                                                                    pid:dialog.pid]);
+}
+
+- (MenuBarFocus *)focusOfWindow:(unsigned long)window
+{
+    return MenuBarFocusFromContext([WindowSwitchContext contextForWindow:window
+                                                         protocolManager:_widget.protocolManager]);
+}
+
+- (BOOL)windowRecentlyHadNoMenus:(unsigned long)window
+{
+    return [_widget windowRecentlyHadNoMenus:window];
+}
+
+- (unsigned long)activeWindowNow
+{
+    return [MenuUtils getActiveWindowFresh];
+}
+
+- (unsigned long)keyboardWindow
+{
+    Display *display = [MenuUtils sharedDisplay];
+    if (display == NULL) {
+        return 0;
+    }
+    Window focus = None;
+    int revert = 0;
+    XGetInputFocus(display, &focus, &revert);
+    if (focus == None || focus == PointerRoot) {
+        return 0;
+    }
+    return (unsigned long)focus;
+}
+
 @end
 
 /* ── Implementation ──────────────────────────────────────────────── */
@@ -214,10 +362,8 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
 {
     self = [super initWithFrame:frameRect];
     if (self) {
-        self.currentWindowId = 0;
-        self.currentWindowPID = 0;
+        _barState = MenuBarStateNothing();
         self.isInsideHandleFocusChange = NO;
-        self.menuRetryCount = 0;
         self.cachedAppBundleTreeTime = 0;
         self.windowsWithoutMenus = [NSMutableDictionary dictionary];
 
@@ -312,25 +458,30 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 - (void)startupDesktopMenuLoad:(NSTimer *)timer
 {
     NSUInteger attempt = [timer.userInfo unsignedIntegerValue];
-
-    if (self.currentWindowId != 0) {
-        NSLog(@"AppMenuWidget: Startup desktop-menu load cancelled - already showing menu for window 0x%lx", self.currentWindowId);
-        return;
-    }
-
     unsigned long desktopWindowId = [MenuUtils findDesktopWindow];
-    if (desktopWindowId == 0 || ![self.protocolManager hasMenuForWindow:desktopWindowId]) {
-        if (attempt < STARTUP_RETRY_MAX) {
+    BOOL desktopHasMenus = desktopWindowId != 0
+        && [self.protocolManager hasMenuForWindow:desktopWindowId];
+
+    switch (MenuBarStartupStepFor(self.barState, attempt, STARTUP_RETRY_MAX,
+                                  desktopWindowId, desktopHasMenus)) {
+        case MenuBarStartupTryAgain:
             [NSTimer scheduledTimerWithTimeInterval:STARTUP_RETRY_INTERVAL
                                              target:self
                                            selector:@selector(startupDesktopMenuLoad:)
                                            userInfo:@(attempt + 1)
                                             repeats:NO];
-        } else {
-            NSLog(@"AppMenuWidget: Startup desktop-menu load: no Desktop menu after %lu attempts",
-                  (unsigned long)STARTUP_RETRY_MAX);
-        }
-        return;
+            return;
+        case MenuBarStartupStop:
+            if (desktopHasMenus || attempt < STARTUP_RETRY_MAX) {
+                NSLog(@"AppMenuWidget: Startup desktop-menu load cancelled - showing %@",
+                      MenuBarStateDescription(self.barState));
+            } else {
+                NSLog(@"AppMenuWidget: Startup desktop-menu load: no Desktop menu after %lu attempts",
+                      (unsigned long)STARTUP_RETRY_MAX);
+            }
+            return;
+        case MenuBarStartupShowDesktop:
+            break;
     }
 
     NSLog(@"AppMenuWidget: Startup desktop-menu load: showing Desktop menu for 0x%lx (attempt %lu)",
@@ -346,6 +497,27 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 {
     [self.coalesceTimer invalidate];
     [self.menuRetryTimer invalidate];
+}
+
+#pragma mark - State
+
+- (unsigned long)currentWindowId
+{
+    return _barState.window;
+}
+
+- (pid_t)currentWindowPID
+{
+    return _barState.pid;
+}
+
+- (void)enterState:(MenuBarState)state
+{
+    if (!MenuBarStatesEqual(state, _barState)) {
+        NSDebugLLog(@"gwcomp", @"AppMenuWidget: %@ -> %@",
+                    MenuBarStateDescription(_barState), MenuBarStateDescription(state));
+    }
+    _barState = state;
 }
 
 #pragma mark - Public API (called from MenuController and importers)
@@ -385,57 +557,8 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     unsigned long windowId = self.pendingCoalesceWindowId;
 
     if (windowId == 0) {
-        /* The 0 can be stale: the controller hears of active window changes
-           on two paths, and the late "no active window" of a quick
-           None -> window sequence would otherwise undo the switch to the
-           window, leaving the previous application's menu up. */
-        unsigned long activeWindow = [MenuUtils getActiveWindowFresh];
-        if (activeWindow != 0) {
-            [self updateForActiveWindowId:activeWindow];
-            return;
-        }
-
-        /* No active window reported.  If the WM reports a frontmost
-         * application without a window (a windowless app selected via Alt-Tab
-         * or whose last window just closed), show its application-level menu.
-         */
-        pid_t activeAppPid = [MenuUtils getActiveApplicationPID];
-        if ([self displayApplicationMenuForPID:activeAppPid]) {
-            return;
-        }
-
-        /* The application menu on show is gone: its application (without a
-           window) quit.  Nothing tells the window manager of a new frontmost
-           application then, so the menu of the window that has the keyboard
-           (usually the desktop) is shown, or none. */
-        if (self.currentWindowId == 0 && self.currentWindowPID != 0
-            && ![self.protocolManager hasApplicationMenuForPID:self.currentWindowPID]) {
-            Window focus = None;
-            int revert = 0;
-            Display *display = [MenuUtils sharedDisplay];
-            if (display) {
-                XGetInputFocus(display, &focus, &revert);
-            }
-            if (focus != None && focus != PointerRoot) {
-                self.currentWindowPID = 0;
-                [self updateForActiveWindowId:(unsigned long)focus];
-            } else {
-                [self clearToSystemOnly];
-            }
-            return;
-        }
-
-        /* Otherwise, if we are showing an app's menu, keep it: the window
-         * manager can momentarily report 0 while the app still has focus
-         * (e.g. Chromium juggling its internal windows), and clearing to
-         * system-only here is what made every app's menu vanish a few seconds
-         * after it loaded - wiping its shortcuts with it.  Only go system-only
-         * when there really is nothing to show. */
-        if (self.currentMenu && (self.currentWindowId != 0 || self.currentWindowPID != 0)) {
-            NSDebugLLog(@"gwcomp", @"AppMenuWidget: No active window - keeping current menu (0x%lx, pid %d)", self.currentWindowId, (int)self.currentWindowPID);
-            return;
-        }
-        [self clearToSystemOnly];
+        AppMenuWidgetFacts *facts = [[AppMenuWidgetFacts alloc] initWithWidget:self];
+        [self runPlan:MenuBarPlanForNoActiveWindow(self.barState, facts) facts:facts];
         return;
     }
 
@@ -451,32 +574,20 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 - (void)checkAndDisplayMenuForNewlyRegisteredWindow:(unsigned long)windowId
 {
-    /* Cancel any pending menu retry for this window - a real menu is now available. */
-    if (self.menuRetryTimer && self.menuRetryWindowId == windowId) {
-        [self.menuRetryTimer invalidate];
-        self.menuRetryTimer = nil;
-        self.menuRetryCount = 0;
-    }
-
-    unsigned long activeWindow = [self readActiveWindowFromX11];
-    if (activeWindow != windowId) {
-        NSDebugLLog(@"gwcomp", @"AppMenuWidget: Newly registered window 0x%lx is not active (active=0x%lx)",
-              windowId, activeWindow);
-        return;
-    }
-
-    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Newly registered window 0x%lx is active - forcing menu load", windowId);
-    WindowSwitchContext *ctx = [WindowSwitchContext contextForWindow:windowId
-                                                    protocolManager:self.protocolManager];
-    if (ctx) {
-        ctx.hasRegisteredMenu = YES; /* we just received registration */
-        [self handleFocusChange:ctx];
+    if (self.isInsideHandleFocusChange) return;
+    self.isInsideHandleFocusChange = YES;
+    @try {
+        AppMenuWidgetFacts *facts = [[AppMenuWidgetFacts alloc] initWithWidget:self];
+        [self runPlan:MenuBarPlanForRegisteredWindow(self.barState, self.menuAwait, windowId,
+                                                     [self readActiveWindowFromX11], facts)
+                facts:facts];
+    } @finally {
+        self.isInsideHandleFocusChange = NO;
     }
 }
 
 - (void)clearMenu
 {
-    self.showingAddedMenuOnly = NO;
     self.currentApplicationName = nil;
     if (self.systemMenu) {
         [[NSNotificationCenter defaultCenter] removeObserver:self
@@ -486,8 +597,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     }
     [self stopObservingBarMenu:self.currentMenu];
     self.currentMenu = nil;
-    self.currentWindowId = 0;
-    self.currentWindowPID = 0;
+    [self enterState:MenuBarStateNothing()];
     [self closeOpenMenuTracking];
     if (self.menuView) {
         [self.menuView setMenu:nil];
@@ -516,14 +626,14 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 /* The context of the window a dialog belongs to when that window has menus
    and the same program owns it, or nil. */
-- (WindowSwitchContext *)contextForMenuOwnerOfDialog:(WindowSwitchContext *)ctx
+- (WindowSwitchContext *)contextForMenuOwnerOfDialog:(unsigned long)dialog pid:(pid_t)pid
 {
     Display *display = [MenuUtils probeDisplay];
     if (!display) {
         return nil;
     }
     MenuProtocolManager *manager = self.protocolManager;
-    unsigned long owner = MenuTransientOwnerWithMenu(ctx.windowId, 4,
+    unsigned long owner = MenuTransientOwnerWithMenu(dialog, 4,
         ^unsigned long (unsigned long window) {
             return MenuTransientOwnerOfWindow(display, window);
         },
@@ -536,7 +646,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     }
     WindowSwitchContext *ownerCtx = [WindowSwitchContext contextForWindow:owner
                                                           protocolManager:manager];
-    if (!ownerCtx || (ctx.pid != 0 && ownerCtx.pid != 0 && ownerCtx.pid != ctx.pid)) {
+    if (!ownerCtx || (pid != 0 && ownerCtx.pid != 0 && ownerCtx.pid != pid)) {
         return nil;
     }
     ownerCtx.hasRegisteredMenu = YES;
@@ -547,173 +657,69 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 {
     if (!ctx || self.isInsideHandleFocusChange) return;
     self.isInsideHandleFocusChange = YES;
-
     @try {
-
-    unsigned long windowId = ctx.windowId;
-
-    /* Ignore focus on Menu.app itself. */
-    if (ctx.isSelfWindow) {
-        NSDebugLLog(@"gwcomp", @"AppMenuWidget: Focus on self (0x%lx) - keeping current menu", windowId);
-        return;
+        AppMenuWidgetFacts *facts = [[AppMenuWidgetFacts alloc] initWithWidget:self];
+        [self runPlan:MenuBarPlanForFocus(self.barState, self.menuAwait,
+                                          MenuBarFocusFromContext(ctx), facts)
+                facts:facts];
+    } @finally {
+        self.isInsideHandleFocusChange = NO;
     }
+}
 
-    /* Windowless-app precedence.  When the WM falls back to focusing the
-       desktop after the frontmost app's last window closed (or the app was
-       selected via Alt-Tab with no window), _ACTIVE_APPLICATION points at
-       that app while the focused desktop window belongs to Workspace.  Show
-       the windowless app's application-level menu instead of the desktop
-       menu.  When the user clicks the desktop the WM sets _ACTIVE_APPLICATION
-       to Workspace's own PID, so an explicit click always wins. */
-    pid_t activeAppPid = [MenuUtils getActiveApplicationPID];
-    if (ctx.isDesktop && activeAppPid != 0 && ctx.pid != 0 && ctx.pid != activeAppPid
-        && [self.protocolManager hasApplicationMenuForPID:activeAppPid]
-        && [self displayApplicationMenuForPID:activeAppPid]) {
-        return;
+/* Carries out the steps of a plan, in order. */
+- (void)runPlan:(NSArray<MenuBarStep *> *)plan facts:(AppMenuWidgetFacts *)facts
+{
+    if ([plan count] > 0) {
+        NSDebugLLog(@"gwcomp", @"AppMenuWidget: %@: %@", MenuBarStateDescription(self.barState),
+                    [plan componentsJoinedByString:@", "]);
     }
-
-    /* Dialog/transient of the same app: keep the owner's menu. */
-    if (ctx.isDialog && self.currentMenu && self.currentWindowId != 0) {
-        if (ctx.pid != 0 && ctx.pid == self.currentWindowPID) {
-            NSDebugLLog(@"gwcomp", @"AppMenuWidget: Dialog 0x%lx of same app (PID %d) - preserving menu",
-                  windowId, (int)ctx.pid);
-            return;
-        }
-    }
-
-    /* A dialog without menus of its own, brought forward from another
-       program: show the menus of the window it belongs to. */
-    if (ctx.isDialog && !ctx.hasRegisteredMenu) {
-        WindowSwitchContext *ownerCtx = [self contextForMenuOwnerOfDialog:ctx];
-        if (ownerCtx) {
-            ctx = ownerCtx;
-            windowId = ctx.windowId;
-        }
-    }
-
-
-    /* Same window already showing a menu.  Rebuild only when PID changes
-       (process restart) to avoid stale DBus service names.  Skip when the
-       structure is unchanged to prevent infinite retry loops when the menu
-       load transiently returns nil (e.g. slow DBus response). */
-    if (windowId == self.currentWindowId && self.currentMenu && self.menuView && ![self.menuView isHidden]) {
-        pid_t newPID = [MenuUtils getWindowPID:windowId];
-        if (![self.protocolManager hasMenuForWindow:windowId]) {
-            /* X hands a relaunched app the window IDs of the instance that
-               just quit.  If another process owns the window now, the menu on
-               show is the dead instance's and its items would act on nothing:
-               clear it and wait for the new owner's menu below, like for any
-               window that has no menu yet. */
-            if (newPID == 0 || newPID == self.currentWindowPID) {
-                return;
-            }
-            [self clearToSystemOnly];
-        } else {
-            if (newPID != 0 && newPID == self.currentWindowPID && !self.showingAddedMenuOnly) {
-                NSDebugLLog(@"gwcomp", @"AppMenuWidget: Same PID %d - assuming menu unchanged", (int)newPID);
-                return;
-            }
-            /* Some apps do not set _NET_WM_PID, so getWindowPID: returns 0 and the
-               PID check above cannot fire.  In that case still skip the rebuild if
-               the fetched menu is structurally identical to what we already show:
-               rebuilding is expensive (tears down and re-creates the whole menu
-               view tree, draining a large autorelease pool) and doing it on every
-               focus notification for a PID-less window is what made Menu.app burn
-               CPU and become unresponsive over long sessions.  Only then: when
-               the PID changed, a relaunched app shows an identical menu under the
-               reused window ID, and keeping the old one would leave items bound
-               to the dead instance. */
-            if (newPID == 0) {
-                NSMenu *current = [self.menuView menu];
-                NSMenu *candidate = [self.protocolManager getMenuForWindow:windowId];
-                if (current && candidate && [self topLevelMenusMatch:current with:candidate]) {
-                    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Same window 0x%lx, menu unchanged (PID unknown) - skipping rebuild", windowId);
-                    return;
-                }
-            }
-        }
-    }
-
-    /* If the window has no registered menu yet, check if we're switching windows. */
-    if (!ctx.hasRegisteredMenu) {
-        NSDebugLLog(@"gwcomp", @"AppMenuWidget: Window 0x%lx has no menu yet (PID %d)", windowId, (int)ctx.pid);
-
-        /* No window menu registered.  If the app that owns the focused window
-           pushed an application-level menu, show it.  For the desktop window
-           we use the WM-reported frontmost application (the desktop itself has
-           no app menu, so this only hits when a windowless app is frontmost
-           and the windowless-app precedence check above could not run because
-           the desktop has no PID). */
-        pid_t appMenuPID = ctx.isDesktop ? [MenuUtils getActiveApplicationPID] : ctx.pid;
-        if (appMenuPID != 0
-            && [self.protocolManager hasApplicationMenuForPID:appMenuPID]
-            && [self displayApplicationMenuForPID:appMenuPID]) {
-            return;
-        }
-
-        /* Desktop window with no menu - just show system-only immediately. */
-        if (ctx.isDesktop) {
-            [self clearToSystemOnly];
-            return;
-        }
-
-        /* If switching to a DIFFERENT window (including from system-only state):
-           clear immediately to avoid showing stale menu from the previous app.
-           Exception: if the new window has no identifying properties at all
-           (pid==0, no app name) it is likely a transient/popup belonging to the
-           current app (e.g. Chrome's "Restore pages?" dialog).  In that case,
-           keep the current menu during the retry period. */
-        if (windowId != self.currentWindowId) {
-            BOOL sameApp = (ctx.pid != 0 && ctx.pid == self.currentWindowPID);
-            BOOL unidentifiable = (ctx.pid == 0 &&
-                                   (ctx.appName == nil || [ctx.appName length] == 0));
-            if (!sameApp && !unidentifiable) {
-                NSDebugLLog(@"gwcomp", @"AppMenuWidget: CLEARING on window change 0x%lx -> 0x%lx",
-                      self.currentWindowId, windowId);
+    for (MenuBarStep *step in plan) {
+        switch (step.kind) {
+            case MenuBarStepShowSystemMenuOnly:
                 [self clearToSystemOnly];
-                /* The program's name and Quit must not wait for its menus,
-                   which take up to the whole retry below to come, or never
-                   come (Firefox): show the menu Menu adds for it now. */
-                if (![self showAddedMenuOnlyForWindow:windowId]) {
-                    [[MenuQuitController sharedController] armForWindowAwaitingMenu:windowId];
-                }
-            } else {
-                NSDebugLLog(@"gwcomp", @"AppMenuWidget: KEEPING menu - transient/same-app window 0x%lx (pid=%d unidentifiable=%d)",
-                      windowId, (int)ctx.pid, (int)unidentifiable);
-            }
+                break;
+            case MenuBarStepShowWindowMenus:
+                [self showMenusOfWindow:step.window name:step.name facts:facts];
+                break;
+            case MenuBarStepShowAddedMenu:
+                [self showAddedMenuOnlyForWindow:step.window];
+                break;
+            case MenuBarStepShowApplicationMenus:
+                [self displayApplicationMenuForPID:step.pid];
+                break;
+            case MenuBarStepTakeQuitKeyWhileAwaiting:
+                [[MenuQuitController sharedController] armForWindowAwaitingMenu:step.window];
+                break;
+            case MenuBarStepStartAwaiting:
+                [self startAwaitingMenusOfWindow:step.window];
+                break;
+            case MenuBarStepContinueAwaiting:
+                [self scheduleAwaitTick];
+                break;
+            case MenuBarStepStopAwaiting:
+                [self cancelMenuRetry];
+                break;
+            case MenuBarStepRememberWindowWithoutMenus:
+                [self rememberWindowWithoutMenus:step.window];
+                break;
+            case MenuBarStepReleaseQuitKey:
+                [[MenuQuitController sharedController] forgetApplicationMenu];
+                break;
+            case MenuBarStepFollowWindow:
+                [self updateForActiveWindowId:step.window];
+                break;
         }
+    }
+}
 
-        /* Schedule discovery retry. This will check all protocols (DO, GTK, D-Bus)
-           and load a menu if one exists. D-Bus properties often have a brief
-           async delay (~100-500ms) before appearing. */
-        [self scheduleMenuRetryForWindow:windowId];
+- (void)showMenusOfWindow:(unsigned long)windowId name:(NSString *)name
+                    facts:(AppMenuWidgetFacts *)facts
+{
+    NSMenu *menu = [facts menuOfWindow:windowId];
+    if (menu == nil) {
         return;
     }
-
-    /* Cancel any pending retry - we have a menu now. */
-    [self cancelMenuRetry];
-
-    /* Fetch the menu from the protocol manager. */
-    NSMenu *menu = nil;
-    @try {
-        menu = [self.protocolManager getMenuForWindow:windowId];
-    } @catch (NSException *exception) {
-        NSLog(@"AppMenuWidget: Exception getting menu for 0x%lx: %@", windowId, exception);
-    }
-
-    NSDebugLLog(@"gwcomp", @"AppMenuWidget: HAS_REGISTERED_MENU - windowId=0x%lx got menu=%p", windowId, menu);
-    if (!menu || [self isPlaceholderMenu:menu]) {
-        NSDebugLLog(@"gwcomp", @"AppMenuWidget: NIL/PLACEHOLDER menu for 0x%lx - clearing and scheduling retry", windowId);
-        /* When switching to a different window and fetching its menu returns nil/placeholder,
-           clear the old menu immediately. Then retry to discover if the menu loads. */
-        if (windowId != self.currentWindowId && self.currentWindowId != 0) {
-            [self clearToSystemOnly];
-        }
-        [self scheduleMenuRetryForWindow:windowId];
-        return;
-    }
-
-    /* ── We have a real menu - load it. ────────────────────────── */
     [self loadMenu:menu forWindow:windowId];
 
     /* Pre-warm enabled/checkmark states on window switch so the user's first
@@ -727,16 +733,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
                                withObject: @(windowId) waitUntilDone: NO];
     }
 
-    /* Update application name from context. */
-    if ([ctx.appName length] > 0) {
-        self.currentApplicationName = ctx.appName;
-    } else {
-        self.currentApplicationName = @"Unknown";
-    }
-
-    } @finally {
-        self.isInsideHandleFocusChange = NO;
-    }
+    self.currentApplicationName = [name length] > 0 ? name : @"Unknown";
 }
 
 /* Deferred to the main run loop (performSelectorOnMainThread:).  Runs the
@@ -749,7 +746,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     [self.protocolManager refreshMenuStateForWindow:windowId];
 }
 
-#pragma mark - Menu retry
+#pragma mark - Awaiting menus
 
 /* The bar of a program that has no menus of its own: the system menu and
    the application menu Menu adds, named after the program, with Quit.
@@ -760,50 +757,34 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         || ![[MenuQuitController sharedController] addsApplicationMenuForWindow:windowId]) {
         return NO;
     }
-    if (self.currentWindowId == windowId && self.currentMenu != nil
-        && [self.protocolManager hasMenuForWindow:windowId] == NO
-        && self.menuView != nil && ![self.menuView isHidden]
-        && [[self.currentMenu itemArray] count] > 1) {
+    if (self.barState.shows == MenuBarShowsAddedMenu && self.barState.window == windowId
+        && self.menuView != nil && ![self.menuView isHidden]) {
         /* Shown already. */
         return YES;
     }
     NSLog(@"AppMenuWidget: Window 0x%lx has no menus; showing the application menu Menu adds", windowId);
-    self.currentWindowId = windowId;
-    self.currentWindowPID = [MenuUtils getWindowPID:windowId];
+    [self enterState:MenuBarStateAddedMenu(windowId, [MenuUtils getWindowPID:windowId])];
     [self setupMenuViewWithMenu:[[NSMenu alloc] initWithTitle:@""]];
-    self.showingAddedMenuOnly = YES;
     return YES;
 }
 
-- (void)scheduleMenuRetryForWindow:(unsigned long)windowId
+- (void)startAwaitingMenusOfWindow:(unsigned long)windowId
 {
-    /* Check if we've already determined this window has no menu (within TTL). */
-    NSNumber *windowKey = [NSNumber numberWithUnsignedLong:windowId];
-    NSDate *failTime = [self.windowsWithoutMenus objectForKey:windowKey];
-    if (failTime) {
-        NSTimeInterval age = -[failTime timeIntervalSinceNow];
-        if (age < 30.0) {  /* 30 second TTL: skip retry for recently confirmed no-menu windows */
-            NSDebugLLog(@"gwcomp", @"AppMenuWidget: Window 0x%lx recently confirmed to have no menu - skipping retry", windowId);
-            [self showAddedMenuOnlyForWindow:windowId];
-            return;
-        }
-        /* TTL expired - allow retry in case properties now exist */
-        [self.windowsWithoutMenus removeObjectForKey:windowKey];
-    }
-
-    /* If already retrying this window, let the timer run. */
-    if (self.menuRetryTimer && self.menuRetryWindowId == windowId) return;
-
-    /* New window - reset retry count. */
     [self cancelMenuRetry];
-    self.menuRetryWindowId = windowId;
-    self.menuRetryCount = 0;
+    MenuBarAwait await = { windowId, 0 };
+    self.menuAwait = await;
+    [self scheduleAwaitTick];
+    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Awaiting the menus of 0x%lx", windowId);
+}
+
+- (void)scheduleAwaitTick
+{
+    [self.menuRetryTimer invalidate];
     self.menuRetryTimer = [NSTimer scheduledTimerWithTimeInterval:MENU_RETRY_INTERVAL
                                                            target:self
                                                          selector:@selector(menuRetryTimerFired:)
                                                          userInfo:nil
                                                           repeats:NO];
-    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Scheduled menu retry for 0x%lx (attempt 1/%d)", windowId, MENU_RETRY_MAX);
 }
 
 - (void)cancelMenuRetry
@@ -812,109 +793,73 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         [self.menuRetryTimer invalidate];
         self.menuRetryTimer = nil;
     }
-    self.menuRetryCount = 0;
-    self.menuRetryWindowId = 0;
+    MenuBarAwait none = { 0, 0 };
+    self.menuAwait = none;
 }
 
 - (void)menuRetryTimerFired:(NSTimer *)timer
 {
     (void)timer;
     self.menuRetryTimer = nil;
-    self.menuRetryCount++;
-
-    unsigned long windowId = self.menuRetryWindowId;
-
-    /* Check if we've moved on to a different window. */
-    unsigned long activeWindow = [self readActiveWindowFromX11];
-    if (activeWindow != windowId && activeWindow != 0) {
-        NSDebugLLog(@"gwcomp", @"AppMenuWidget: Retry for 0x%lx cancelled - active window is now 0x%lx", windowId, activeWindow);
-        [self cancelMenuRetry];
+    MenuBarAwait await = self.menuAwait;
+    if (await.window == 0) {
         return;
     }
+    await.attempts++;
+    self.menuAwait = await;
 
-    /* Check if the menu is now available. */
-    if ([self.protocolManager hasMenuForWindow:windowId]) {
-        NSLog(@"AppMenuWidget: Menu appeared for 0x%lx on retry %lu", windowId, (unsigned long)self.menuRetryCount);
-        WindowSwitchContext *ctx = [WindowSwitchContext contextForWindow:windowId
-                                                        protocolManager:self.protocolManager];
-        if (ctx) {
-            ctx.hasRegisteredMenu = YES;
-            [self handleFocusChange:ctx];
+    AppMenuWidgetFacts *facts = [[AppMenuWidgetFacts alloc] initWithWidget:self];
+    NSArray<MenuBarStep *> *plan = MenuBarPlanForAwaitTick(self.barState, await,
+                                                           [self readActiveWindowFromX11],
+                                                           MENU_RETRY_MAX, facts);
+    for (MenuBarStep *step in plan) {
+        if (step.kind == MenuBarStepShowWindowMenus) {
+            NSLog(@"AppMenuWidget: Menu appeared for 0x%lx on retry %lu", await.window,
+                  (unsigned long)await.attempts);
         }
-        return;
     }
+    [self runPlan:plan facts:facts];
+}
 
-    /* Budget exhausted? */
-    if (self.menuRetryCount >= MENU_RETRY_MAX) {
-        NSLog(@"AppMenuWidget: Window 0x%lx still has no menu after %d retries - caching as no-menu window",
-              windowId, MENU_RETRY_MAX);
-        /* Mark this window as confirmed to have no menu (30s TTL) to avoid retrying it again soon. */
-        NSNumber *windowKey = [NSNumber numberWithUnsignedLong:windowId];
-        /* Prune the cache before adding: entries for windows that never come
-           back are only removed if that window is queried again, so without a
-           cap the dictionary grows one entry per no-menu window forever. */
-        if ([self.windowsWithoutMenus count] > 256) {
-            NSDate *oldest = nil;
-            NSNumber *oldestKey = nil;
-            for (NSNumber *key in self.windowsWithoutMenus) {
-                NSDate *stamp = [self.windowsWithoutMenus objectForKey:key];
-                if (!oldest || [stamp compare:oldest] == NSOrderedAscending) {
-                    oldest = stamp;
-                    oldestKey = key;
-                }
-            }
-            if (oldestKey) {
-                [self.windowsWithoutMenus removeObjectForKey:oldestKey];
+- (void)rememberWindowWithoutMenus:(unsigned long)windowId
+{
+    NSLog(@"AppMenuWidget: Window 0x%lx still has no menu after %d retries - caching as no-menu window",
+          windowId, MENU_RETRY_MAX);
+    /* Prune the cache before adding: entries for windows that never come
+       back are only removed if that window is queried again, so without a
+       cap the dictionary grows one entry per no-menu window forever. */
+    if ([self.windowsWithoutMenus count] > 256) {
+        NSDate *oldest = nil;
+        NSNumber *oldestKey = nil;
+        for (NSNumber *key in self.windowsWithoutMenus) {
+            NSDate *stamp = [self.windowsWithoutMenus objectForKey:key];
+            if (!oldest || [stamp compare:oldest] == NSOrderedAscending) {
+                oldest = stamp;
+                oldestKey = key;
             }
         }
-        [self.windowsWithoutMenus setObject:[NSDate date] forKey:windowKey];
-        
-        /* This retry is for a window that is no longer the one whose menu we
-         * are showing (e.g. the user switched to another app/window while the
-         * retry was running).  A stale retry must NEVER clear the current
-         * app's menu - doing so also unregisters its global shortcuts, so
-         * Alt+T stops working after switching away and back. */
-        if (self.currentWindowId != 0 && self.currentWindowId != windowId) {
-            NSLog(@"AppMenuWidget: Retry for stale window 0x%lx - keeping current menu (0x%lx)",
-                  windowId, self.currentWindowId);
-            [self cancelMenuRetry];
-            return;
+        if (oldestKey) {
+            [self.windowsWithoutMenus removeObjectForKey:oldestKey];
         }
-        
-        /* A window of the SAME app as the currently displayed menu (e.g. one of
-         * Chrome's internal/helper windows that has no menu of its own) must not
-         * clear the app menu either. */
-        pid_t windowPID = [MenuUtils getWindowPID: windowId];
-        if (self.currentWindowId != 0 && windowPID != 0
-            && windowPID == self.currentWindowPID) {
-            NSLog(@"AppMenuWidget: Keeping current menu - no-menu window 0x%lx is same app (pid %d)",
-                  windowId, (int)windowPID);
-            [self cancelMenuRetry];
-            return;
-        }
-        
-        /* A program without menus of its own still gets the menu named
-           after it, with Quit; else the bar shows the system menu only and
-           the key taken while its menus were awaited is released. */
-        [self cancelMenuRetry];
-        if ([self showAddedMenuOnlyForWindow:windowId]) {
-            return;
-        }
-        if (![self isShowingSystemOnlyMenu]) {
-            [self clearToSystemOnly];
-        }
-        [[MenuQuitController sharedController] forgetApplicationMenu];
-        return;
     }
+    [self.windowsWithoutMenus setObject:[NSDate date]
+                                 forKey:[NSNumber numberWithUnsignedLong:windowId]];
+}
 
-    /* Schedule next retry. */
-    self.menuRetryTimer = [NSTimer scheduledTimerWithTimeInterval:MENU_RETRY_INTERVAL
-                                                           target:self
-                                                         selector:@selector(menuRetryTimerFired:)
-                                                         userInfo:nil
-                                                          repeats:NO];
-    NSDebugLLog(@"gwcomp", @"AppMenuWidget: Retry %lu/%d for 0x%lx",
-          (unsigned long)self.menuRetryCount, MENU_RETRY_MAX, windowId);
+/* Within 30 s of a wait that ended without menus a window is not waited for
+   again; after that it may have got some. */
+- (BOOL)windowRecentlyHadNoMenus:(unsigned long)windowId
+{
+    NSNumber *windowKey = [NSNumber numberWithUnsignedLong:windowId];
+    NSDate *failTime = [self.windowsWithoutMenus objectForKey:windowKey];
+    if (failTime == nil) {
+        return NO;
+    }
+    if (-[failTime timeIntervalSinceNow] < 30.0) {
+        return YES;
+    }
+    [self.windowsWithoutMenus removeObjectForKey:windowKey];
+    return NO;
 }
 
 #pragma mark - Menu loading & display
@@ -1002,8 +947,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
     unsigned long previousWindowId = self.currentWindowId;
     pid_t previousPID = self.currentWindowPID;
-    self.currentWindowId = windowId;
-    self.currentWindowPID = newPID;
+    [self enterState:MenuBarStateWindowMenus(windowId, newPID)];
 
     /* Clear shortcuts only on cross-app switch.
      
@@ -1087,8 +1031,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     }
 
     pid_t previousPID = self.currentWindowPID;
-    self.currentWindowId = 0;
-    self.currentWindowPID = pid;
+    [self enterState:MenuBarStateApplicationMenus(pid)];
     self.currentApplicationName = [self applicationNameForPID:pid];
 
     if (previousPID != 0 && previousPID != pid) {
@@ -1330,7 +1273,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 - (void)setupMenuViewWithMenu:(NSMenu *)menu
 {
-    self.showingAddedMenuOnly = NO;
     MENU_PROFILE_BEGIN(setupMenuViewWithMenu);
     if (!menu) {
         MENU_PROFILE_END(setupMenuViewWithMenu);
@@ -1675,31 +1617,25 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
     [self cancelMenuRetry];
 
-    /* If already in system-only state, just reset IDs. */
     if ([self isShowingSystemOnlyMenu] && self.menuView && ![self.menuView isHidden]) {
-        self.currentWindowId = 0;
-        self.currentWindowPID = 0;
         return;
     }
 
     [self clearMenu];
-    self.currentWindowId = 0;
-    self.currentWindowPID = 0;
     [self displaySystemOnlyMenu];
 }
 
 - (void)displaySystemOnlyMenu
 {
     if ([self isShowingSystemOnlyMenu] && self.menuView && ![self.menuView isHidden]) return;
+    [self enterState:MenuBarStateSystemMenuOnly()];
     NSMenu *empty = [[NSMenu alloc] initWithTitle:@""];
     [self setupMenuViewWithMenu:empty];
 }
 
 - (BOOL)isShowingSystemOnlyMenu
 {
-    if (self.currentWindowId != 0 || self.currentMenu == nil) return NO;
-    NSArray *items = [self.currentMenu itemArray];
-    return ([items count] == 1 && [[[items objectAtIndex:0] title] isEqualToString:@"⌘"]);
+    return self.barState.shows == MenuBarShowsSystemMenuOnly && self.currentMenu != nil;
 }
 
 - (BOOL)isPlaceholderMenu:(NSMenu *)menu
