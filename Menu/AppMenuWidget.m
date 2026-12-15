@@ -101,9 +101,27 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
 @end
 
 @interface AppMenuView : NSMenuView
+@property (nonatomic, strong) NSMenu *ownedMenu;
 @end
 
 @implementation AppMenuView
+
+/* NSMenuView keeps its menu unretained, as its menu normally owns it. Here
+   the bar swaps menus while timers and notifications nest into one another,
+   and a menu replaced in between was freed under the view, which then drew a
+   deallocated NSMenu (-_ownedByPopUp sent to freed memory, raised in
+   -_handleAutodisplay:, after which the bar never redrew). The view holds the
+   menu itself. */
+- (void)setMenu:(NSMenu *)menu
+{
+    if (menu != nil) {
+        self.ownedMenu = menu;
+    }
+    [super setMenu:menu];
+    if (menu == nil) {
+        self.ownedMenu = nil;
+    }
+}
 
 /* Menu tracking looks the pointer up here, and the screen's top row of
    pixels lies just above the view (MenuBarPointOffTopEdge says why it
