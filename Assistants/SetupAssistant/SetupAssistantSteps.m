@@ -590,6 +590,9 @@ static NSString *SALanguageCode(NSString *locale)
     [view addSubview:_status];
 
     [self languageChanged:nil];
+    /* The layout shown may be only what the system's files name; the
+     * server has it from here on, as the page says. */
+    [self applyKeyboardToServer];
     return view;
 }
 
@@ -627,7 +630,20 @@ static NSString *SALanguageCode(NSString *locale)
     NSString *layout = [[_keyboardPopUp selectedItem] representedObject];
     BOOL command = [_commandCheckbox state] == NSOnState;
     [_keyboard chooseLayout:layout variant:@""];
-    /* Put on the X server at once, so the password is typed with it. */
+    [self applyKeyboardToServer];
+    BOOL changed = ![[_keyboard layout] isEqualToString:_initialLayout];
+    self.settings.keyboardLayout = changed ? [_keyboard layout] : nil;
+    self.settings.keyboardVariant = changed ? [_keyboard variant] : nil;
+    self.settings.commandKeyboard = (changed || command != _initialCommandKeyboard) ? @(command) : nil;
+    self.settings.currentKeyboardLayout = layout;
+    [self applyLocale];
+}
+
+/* Put on the X server at once, so the password is typed with it. */
+- (void)applyKeyboardToServer
+{
+    NSString *layout = [[_keyboardPopUp selectedItem] representedObject];
+    BOOL command = [_commandCheckbox state] == NSOnState;
     NSString *setxkbmap = [KeyboardBackend findSetxkbmap];
     NSString *error = nil;
     if (setxkbmap != nil
@@ -641,12 +657,6 @@ static NSString *SALanguageCode(NSString *locale)
         NSLog(@"SetupAssistant: keyboard layout %@: %@", layout, error);
         [_status setStringValue:NSLocalizedString(@"This layout could not be loaded.", @"")];
     }
-    BOOL changed = ![[_keyboard layout] isEqualToString:_initialLayout];
-    self.settings.keyboardLayout = changed ? [_keyboard layout] : nil;
-    self.settings.keyboardVariant = changed ? [_keyboard variant] : nil;
-    self.settings.commandKeyboard = (changed || command != _initialCommandKeyboard) ? @(command) : nil;
-    self.settings.currentKeyboardLayout = layout;
-    [self applyLocale];
 }
 
 /* The account's languages need no administrator. */
@@ -669,8 +679,12 @@ static NSString *SALanguageCode(NSString *locale)
  * session puts on at every login; the pane's other values stay. */
 - (void)saveKeyboard
 {
-    NSNumber *command = self.settings.commandKeyboard;
-    if (command == nil) {
+    /* Also when the page was left as shown: the layout it shows came from
+     * the system's configuration, while the X server and the Keyboard menu
+     * extra go by the account's saved choice, which a fresh account lacks. */
+    NSString *layout = self.settings.currentKeyboardLayout ? self.settings.currentKeyboardLayout : [_keyboard layout];
+    NSNumber *command = self.settings.commandKeyboard ? self.settings.commandKeyboard : @(_initialCommandKeyboard);
+    if (layout == nil) {
         return;
     }
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
@@ -678,7 +692,7 @@ static NSString *SALanguageCode(NSString *locale)
     if (domain == nil) {
         domain = [NSMutableDictionary dictionary];
     }
-    [domain setObject:self.settings.currentKeyboardLayout forKey:@"layout"];
+    [domain setObject:layout forKey:@"layout"];
     [domain setObject:@"" forKey:@"variant"];
     [domain setObject:[command boolValue] ? KeyboardBackendCommandKeyboardOption : @"" forKey:@"options"];
     [domain setObject:command forKey:KeyboardBackendCommandKeyboardKey];
