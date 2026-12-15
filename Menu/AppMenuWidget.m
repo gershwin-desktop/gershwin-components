@@ -586,6 +586,12 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     }
 }
 
+- (void)applicationMenusDidChangeForPID:(pid_t)pid
+{
+    AppMenuWidgetFacts *facts = [[AppMenuWidgetFacts alloc] initWithWidget:self];
+    [self runPlan:MenuBarPlanForApplicationMenus(self.barState, pid, facts) facts:facts];
+}
+
 - (void)clearMenu
 {
     self.currentApplicationName = nil;

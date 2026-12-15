@@ -1279,16 +1279,9 @@ static GNUStepMenuImporter *sSharedImporter = nil;
       @([NSDate timeIntervalSinceReferenceDate]);
     [self publishMenuAppsProperty];
 
-    /* If this client's app menu is currently displayed (windowless app shown
-       in the bar) and its menu changed, reload the visible menu so the user
-       sees the update immediately.  Only for the app on display: every app
-       sends its menu again when it becomes inactive, and another app's menu
-       must not replace the one shown. */
-    AppMenuWidget *widget = self.appMenuWidget;
-    if (widget && widget.currentWindowId == 0 && pid > 0
-        && widget.currentWindowPID == pid) {
-        [self.appMenuWidget loadApplicationMenu:menu forPID:pid];
-    }
+    /* The menu bar decides: it reloads the menus on show, or shows those
+       of the program in front that came after it. */
+    [self.appMenuWidget applicationMenusDidChangeForPID:pid];
 }
 
 /* Remove an application-level menu for a client and update the menu bar if it

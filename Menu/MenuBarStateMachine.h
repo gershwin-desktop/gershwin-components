@@ -171,6 +171,11 @@ NSArray<MenuBarStep *> *MenuBarPlanForRegisteredWindow(MenuBarState state, MenuB
                                                        unsigned long activeWindow,
                                                        id<MenuBarFacts> facts);
 
+/* The program pid told Menu about its application menus (it does so again
+   whenever it goes inactive). */
+NSArray<MenuBarStep *> *MenuBarPlanForApplicationMenus(MenuBarState state, pid_t pid,
+                                                       id<MenuBarFacts> facts);
+
 /* At start the bar looks for the desktop's menus a few times, as Workspace
    may start after Menu. */
 typedef NS_ENUM(NSInteger, MenuBarStartupDecision) {

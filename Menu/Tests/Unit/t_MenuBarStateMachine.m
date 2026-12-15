@@ -408,6 +408,32 @@ int main(void)
         }
         END_SET("a window registers its menus");
 
+        START_SET("a program tells Menu about its menus");
+        {
+            FakeFacts *facts = [FakeFacts new];
+            facts.frontmost = terminal;
+            facts.activeNow = 0;
+            PASS(Is(MenuBarPlanForApplicationMenus(MenuBarStateApplicationMenus(terminal), terminal, facts),
+                    @"ShowApplicationMenus(pid 300)"),
+                 "the menus on show are put up again when they change");
+            PASS(Is(MenuBarPlanForApplicationMenus(MenuBarStateWindowMenus(desktop, workspace), terminal, facts),
+                    @"FollowWindow"),
+                 "the program in front gets its menus shown when they come after it");
+            facts.activeNow = editorWindow;
+            PASS(Is(MenuBarPlanForApplicationMenus(MenuBarStateSystemMenuOnly(), terminal, facts),
+                    @"FollowWindow(0x10)"),
+                 "the active window is looked at again");
+            PASS(Is(MenuBarPlanForApplicationMenus(MenuBarStateWindowMenus(0x81, terminal), terminal, facts), @""),
+                 "a window of the program on show keeps its menus");
+            facts.frontmost = editor;
+            PASS(Is(MenuBarPlanForApplicationMenus(MenuBarStateWindowMenus(editorWindow, editor), terminal, facts),
+                    @""),
+                 "a program going inactive sends its menus without changing the bar");
+            PASS(Is(MenuBarPlanForApplicationMenus(MenuBarStateSystemMenuOnly(), 0, facts), @""),
+                 "a program that does not say who it is changes nothing");
+        }
+        END_SET("a program tells Menu about its menus");
+
         START_SET("the desktop's menus at start");
         {
             PASS(MenuBarStartupStepFor(MenuBarStateSystemMenuOnly(), 0, 15, 0, NO) == MenuBarStartupTryAgain,

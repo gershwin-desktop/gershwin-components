@@ -120,6 +120,8 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
    menu; only while the menu of that process is shown and no menu is open. */
 - (void)blinkTitle:(NSString *)title forPID:(pid_t)pid;
 - (void)checkAndDisplayMenuForNewlyRegisteredWindow:(unsigned long)windowId;
+/* The program pid told Menu about its application menus. */
+- (void)applicationMenusDidChangeForPID:(pid_t)pid;
 - (BOOL)isPlaceholderMenu:(NSMenu *)menu;
 - (void)closeActiveWindow:(NSMenuItem *)sender;
 - (void)sendAltF4ToWindow:(unsigned long)windowId;

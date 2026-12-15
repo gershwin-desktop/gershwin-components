@@ -468,6 +468,30 @@ NSArray<MenuBarStep *> *MenuBarPlanForRegisteredWindow(MenuBarState state, MenuB
     return [planner.steps copy];
 }
 
+NSArray<MenuBarStep *> *MenuBarPlanForApplicationMenus(MenuBarState state, pid_t pid,
+                                                       id<MenuBarFacts> facts)
+{
+    if (pid <= 0) {
+        return @[];
+    }
+    /* The menus on show changed: put up the new ones. */
+    if (state.shows == MenuBarShowsApplicationMenus && state.pid == pid) {
+        return @[ [MenuBarStep stepWithKind:MenuBarStepShowApplicationMenus pid:pid] ];
+    }
+    /* A window of the program is shown; its menus are the ones that count. */
+    if (MenuBarStateShowsWindow(state) && state.pid == pid) {
+        return @[];
+    }
+    /* The program is in front without its menus on show: it came before
+       them (Menu started again while it had no window).  The active window
+       is looked at again, which shows them where they belong. */
+    if (pid == [facts frontmostApplicationPID]) {
+        return @[ [MenuBarStep stepWithKind:MenuBarStepFollowWindow
+                                     window:[facts activeWindowNow]] ];
+    }
+    return @[];
+}
+
 MenuBarStartupDecision MenuBarStartupStepFor(MenuBarState state, NSUInteger attempt,
                                              NSUInteger maxAttempts,
                                              unsigned long desktopWindow,
