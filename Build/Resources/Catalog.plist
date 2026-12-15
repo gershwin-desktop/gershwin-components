@@ -1061,21 +1061,9 @@
 		<key>Name</key>
 		<string>WhiteGate</string>
 		<key>GitURL</key>
-		<string>https://github.com/wainohito/whitegate</string>
-		<key>Branch</key>
-		<string>gershwin</string>
+		<string>https://github.com/wainohito/whitegate-next</string>
 		<key>Description</key>
-		<string>See which programs connect where and control incoming connections</string>
-	</dict>
-	<dict>
-		<key>Name</key>
-		<string>Olaireky</string>
-		<key>GitURL</key>
-		<string>https://github.com/wainohito/olaireky</string>
-		<key>Description</key>
-		<string>See how much each program sends and receives over time</string>
-		<key>MakefilePath</key>
-		<string>gnustep/GNUmakefile</string>
+		<string>See which programs connect where and how much they send, and control incoming connections</string>
 	</dict>
 	<dict>
 		<key>Name</key>
