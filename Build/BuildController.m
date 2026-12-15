@@ -76,6 +76,10 @@ dispatch_queue_t buildQueue(void)
     return _buildQueue;
 }
 
+/* The file manager's METRICS_PANEL_SCREEN_TOP_GAP. */
+static const CGFloat kPanelScreenTopGap = 36.0;
+static NSString *const kProgressFrameName = @"BuildProgress";
+
 #pragma mark - BWLogWindowController
 
 @interface BWLogWindowController ()
@@ -326,9 +330,14 @@ dispatch_queue_t buildQueue(void)
     [self reloadIcon];
 
     [_window setDelegate:self];
-    // Centered, as the file manager's: a progress window found off in a
-    // corner is as good as missing.
-    [_window center];
+    // Near the top of the screen like the file manager's Go To, Run and
+    // Progress windows (36 points below the top edge), or where the user
+    // last put it: the window keeps one size, so its saved frame fits.
+    NSRect screen = [[NSScreen mainScreen] frame];
+    [_window setFrameTopLeftPoint:NSMakePoint(NSMinX(screen) + floor((NSWidth(screen) - size.width) / 2.0),
+                                              NSMaxY(screen) - kPanelScreenTopGap)];
+    [_window setFrameUsingName:kProgressFrameName];
+    [_window setFrameAutosaveName:kProgressFrameName];
     [_window orderFront:nil];
 }
 
