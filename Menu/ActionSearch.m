@@ -10,6 +10,7 @@
 #import "X11ShortcutManager.h"
 #import "MenuUtils.h"
 #import "MenuFocusReturn.h"
+#import "ActionSearchFocus.h"
 #import "PrimaryMonitor.h"
 #import <X11/Xatom.h>
 #import "WindowMonitor.h"
@@ -143,11 +144,13 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
 
 @end
 
-static const NSTimeInterval kFocusLossArmDelay = 0.05;
-
 @interface ActionSearchController ()
 @property (nonatomic, assign) BOOL resultsMenuTracking;
-@property (nonatomic, assign) BOOL focusLossArmed;
+/* Whether the box is shown, and whether losing the focus closes it. */
+@property (nonatomic, assign) ActionSearchPhase phase;
+/* Counts showings, so the end of one showing's settling time cannot open
+   a later showing early. */
+@property (nonatomic, assign) NSUInteger showings;
 
 /* Full-text index search state (mdfind subprocess).  `indexSearchTask` is the
    in-flight mdfind; `indexSearchQuery` is the query it was launched for so the
@@ -292,7 +295,7 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
                                                selector:@selector(activeWindowChanged:)
                                                    name:WindowMonitorActiveWindowChangedNotification
                                                  object:nil];
-        _focusLossArmed = NO;
+        _phase = ActionSearchPhaseHidden;
     }
     return self;
 }
@@ -502,12 +505,12 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
         [self _deferredFocusToSearchField];
     });
 
-    // Arm focus-loss detection after a grace period to avoid premature
-    // closing during the initial window-switch / focus-grab sequence.
-    self.focusLossArmed = NO;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kFocusLossArmDelay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if ([self.searchPanel isVisible]) {
-            self.focusLossArmed = YES;
+    self.phase = ActionSearchPhaseSettling;
+    NSUInteger showing = ++self.showings;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(ActionSearchSettleTime * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (self.showings == showing && self.phase == ActionSearchPhaseSettling
+            && [self.searchPanel isVisible]) {
+            self.phase = ActionSearchPhaseOpen;
         }
     });
 
@@ -526,7 +529,7 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
     BOOL wasShown = [self.searchPanel isVisible];
     unsigned long previousWindow = self.previousFrontmostWindow;
     self.previousFrontmostWindow = 0;
-    self.focusLossArmed = NO;
+    self.phase = ActionSearchPhaseHidden;
 
     [self cancelIndexSearch];
 
@@ -1367,21 +1370,27 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
 - (void)searchPanelDidResignKey:(NSNotification *)notification
 {
     (void)notification;
-    if (!self.focusLossArmed) return;
-    if (self.resultsMenuTracking) return;
-    [self hideSearchPopup];
+    if (ActionSearchClosesOnFocusLoss(self.phase, ActionSearchFocusLossPanelResignedKey,
+                                      self.resultsMenuTracking)) {
+        [self hideSearchPopup];
+    }
 }
 
 - (void)applicationDidResignActive:(NSNotification *)notification
 {
     (void)notification;
-    if (!self.focusLossArmed) return;
-    [self hideSearchPopup];
+    if (ActionSearchClosesOnFocusLoss(self.phase, ActionSearchFocusLossMenuResignedActive,
+                                      self.resultsMenuTracking)) {
+        [self hideSearchPopup];
+    }
 }
 
 - (void)activeWindowChanged:(NSNotification *)notification
 {
-    if (!self.focusLossArmed) return;
+    if (!ActionSearchClosesOnFocusLoss(self.phase, ActionSearchFocusLossOtherWindowActive,
+                                       self.resultsMenuTracking)) {
+        return;
+    }
     if (![self.searchPanel isVisible]) return;
 
     unsigned long newWindowId = [[notification.userInfo objectForKey:@"windowId"] unsignedLongValue];
