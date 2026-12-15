@@ -143,10 +143,42 @@ BOOL MenuQuitAddsQuitForRecord(NSDictionary *record)
     return [MenuQuitApplicationName([record objectForKey:@"class"]) length] > 0;
 }
 
+/* A class written as a reverse domain name ("com.anthropic.Claude",
+   "org.gnome.Nautilus") names the program in its last part.  The first
+   part is a domain (lowercase letters only), so "Gimp-3.0" is not one. */
+static NSString *ReverseDomainProgram(NSString *className)
+{
+    NSArray *parts = [className componentsSeparatedByString:@"."];
+    if ([parts count] < 3) {
+        return nil;
+    }
+    NSCharacterSet *lower = [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyz"];
+    NSString *domain = [parts objectAtIndex:0];
+    if ([domain length] == 0
+        || [[domain stringByTrimmingCharactersInSet:lower] length] != 0) {
+        return nil;
+    }
+    NSCharacterSet *letters = [NSCharacterSet letterCharacterSet];
+    for (NSString *part in parts) {
+        if ([part length] == 0 || [part rangeOfString:@" "].location != NSNotFound) {
+            return nil;
+        }
+    }
+    NSString *last = [parts lastObject];
+    if (![letters characterIsMember:[last characterAtIndex:0]]) {
+        return nil;
+    }
+    return last;
+}
+
 NSString *MenuQuitApplicationName(NSString *className)
 {
     if ([className length] == 0) {
         return nil;
+    }
+    NSString *program = ReverseDomainProgram(className);
+    if (program != nil) {
+        className = program;
     }
     NSString *spaced = [[className stringByReplacingOccurrencesOfString:@"-" withString:@" "]
                          stringByReplacingOccurrencesOfString:@"_" withString:@" "];

@@ -135,6 +135,16 @@ int main(void)
   PASS(!MenuQuitSkipsApplication(nil, nil), "a window without a class is not a terminal");
   PASS_EQUAL(MenuQuitApplicationName(@"Google-chrome"), @"Google Chrome", "Google Chrome's name");
   PASS_EQUAL(MenuQuitApplicationName(@"Chromium"), @"Chromium", "Chromium's name");
+  PASS_EQUAL(MenuQuitApplicationName(@"com.anthropic.Claude"), @"Claude",
+             "a reverse domain name gives its last part");
+  PASS_EQUAL(MenuQuitApplicationName(@"org.mozilla.firefox"), @"Firefox", "capitalized");
+  PASS_EQUAL(MenuQuitApplicationName(@"org.gnome.Nautilus"), @"Nautilus", "GNOME's file manager");
+  PASS_EQUAL(MenuQuitApplicationName(@"io.github.some_app"), @"Some App", "spelled like other classes");
+  PASS_EQUAL(MenuQuitApplicationName(@"Gimp-3.0"), @"Gimp 3.0", "a version is no domain");
+  PASS_EQUAL(MenuQuitApplicationName(@"Org.Example.App"), @"Org.Example.App",
+             "nor is a capitalized first part");
+  PASS_EQUAL(MenuQuitApplicationName(@"com.example.2048"), @"Com.example.2048",
+             "nor a last part that is not a word");
   PASS(MenuQuitApplicationName(@"") == nil, "no class, no name");
   PASS((MenuQuitAddsQuitForRecord(@{@"instance": @"chromium", @"class": @"Chromium"})),
        "Chromium's window gets a Quit");

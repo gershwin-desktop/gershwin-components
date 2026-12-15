@@ -41,7 +41,8 @@ BOOL MenuQuitSkipsApplication(NSString *instanceName, NSString *className);
 BOOL MenuQuitAddsQuitForRecord(NSDictionary *record);
 
 /* The program's name for the menu title, from its window class:
-   "Google-chrome" is "Google Chrome". */
+   "Google-chrome" is "Google Chrome", "com.anthropic.Claude" is "Claude",
+   "org.mozilla.firefox" is "Firefox". */
 NSString *MenuQuitApplicationName(NSString *className);
 
 /* Which windows Quit closes.  Each record has "window" (NSNumber), "pid"
