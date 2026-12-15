@@ -11,6 +11,8 @@
 #import "CatalogEntry.h"
 #import "GWBuildPreflight.h"
 
+#include <signal.h>
+
 static NSString *toolPath(NSString *name)
 {
     NSString *p = [NSTask launchPathForTool:name];
@@ -57,6 +59,14 @@ static BOOL buildLibrariesInRepository(NSString *repoRoot, NSString *makePath)
 
 int main(int argc, const char *argv[])
 {
+    /* A program started from a worker thread of its launcher inherits that
+       thread's blocked signals.  Build waits for gmake through SIGCHLD and
+       quits on SIGTERM, so with them blocked a finished build was never
+       noticed and Build hung; start from a clear mask whatever launched it. */
+    sigset_t none;
+    sigemptyset(&none);
+    sigprocmask(SIG_SETMASK, &none, NULL);
+
     @autoreleasepool {
         // Process command line arguments
         // Use -makefilePath flag so NSApp doesn't treat it as a file to open
