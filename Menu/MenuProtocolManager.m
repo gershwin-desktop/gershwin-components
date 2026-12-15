@@ -60,10 +60,11 @@
     NSDebugLLog(@"gwcomp", @"MenuProtocolManager: About to replace object at index %d", (int)type);
     [self.protocolHandlers replaceObjectAtIndex:type withObject:handler];
     
-    NSDebugLLog(@"gwcomp", @"MenuProtocolManager: About to check for appMenuWidget");
-    // Defer AppMenuWidget setup until after it's created - check will be done later
-    NSDebugLLog(@"gwcomp", @"MenuProtocolManager: Deferring appMenuWidget setup until after widget creation");
-    
+    /* A handler registered after the widget was set still gets it. */
+    if (_appMenuWidget && [(id)handler respondsToSelector:@selector(setAppMenuWidget:)]) {
+        [handler setAppMenuWidget:_appMenuWidget];
+    }
+
     NSDebugLLog(@"gwcomp", @"MenuProtocolManager: registerProtocolHandler COMPLETED for type %d", (int)type);
     
     NSDebugLLog(@"gwcomp", @"MenuProtocolManager: Registered handler for protocol type %ld", (long)type);
@@ -486,26 +487,13 @@
 
 - (void)setAppMenuWidget:(AppMenuWidget *)appMenuWidget
 {
-    static BOOL settingAppMenuWidget = NO;
-    if (settingAppMenuWidget) return;
-    
-    settingAppMenuWidget = YES;
     _appMenuWidget = appMenuWidget;
-    settingAppMenuWidget = NO;
-    
-    // Update all protocol handlers with the new widget reference
-    for (NSUInteger i = 0; i < [self.protocolHandlers count]; i++) {
-        id handler = [self.protocolHandlers objectAtIndex:i];
-        if (![handler isKindOfClass:[NSNull class]] && 
-            [handler respondsToSelector:@selector(setAppMenuWidget:)]) {
-            [handler setAppMenuWidget:appMenuWidget];
-        }
-    }
+    [self updateAllHandlersWithAppMenuWidget:appMenuWidget];
 }
 
 - (AppMenuWidget *)appMenuWidget
 {
-    return self.appMenuWidget;
+    return _appMenuWidget;
 }
 
 #pragma mark - DBus Integration
