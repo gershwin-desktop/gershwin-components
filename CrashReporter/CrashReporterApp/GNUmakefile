@@ -3,6 +3,8 @@
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
 APP_NAME = CrashReporter
 
 CrashReporter_OBJC_FILES = \

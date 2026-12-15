@@ -3,6 +3,8 @@
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
 # Built as a STATIC library: the GSCrashReport class then lives in each
 # executable's own image (not a separately-unloaded dylib), which avoids a
 # GNUstep atexit class-walk crashing on dangling class pointers at process exit.

@@ -3,6 +3,8 @@
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
 TOOL_NAME = gs-crashd
 
 # GSCrashReport and friends are compiled directly into this tool (not linked as

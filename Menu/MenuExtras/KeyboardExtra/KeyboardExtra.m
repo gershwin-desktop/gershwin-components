@@ -49,6 +49,7 @@
             /* With several layouts configured, the first is the active one. */
             self->_liveLayout = [[[live objectForKey:@"layout"] componentsSeparatedByString:@","] firstObject];
             self->_liveVariant = [[[live objectForKey:@"variant"] componentsSeparatedByString:@","] firstObject];
+            [self->_context invalidateWidth];
             [self->_context invalidatePresentation];
         });
     });
@@ -59,6 +60,9 @@
     (void)note;
     /* A second write within the same second keeps the modification time. */
     _saved = nil;
+    /* The title is the layout code, so the width measured for the old one
+       (or for the placeholder before any layout is known) is stale. */
+    [_context invalidateWidth];
     [_context invalidatePresentation];
 }
 
@@ -88,6 +92,13 @@
         _savedDate = date;
     }
     return _saved;
+}
+
+/* Nothing to switch between with fewer than two layouts, so the extra takes
+   no room in the bar until the user has put a second one into its menu. */
+- (BOOL)isHiddenFromMenuBar
+{
+    return [[KeyboardBackend menuLayouts] count] < 2;
 }
 
 - (NSString *)currentLayout
@@ -196,6 +207,7 @@
             }
             [KeyboardBackend persistLayout:layout variant:variant];
             self->_saved = nil;
+            [self->_context invalidateWidth];
             [self->_context invalidatePresentation];
         });
     });

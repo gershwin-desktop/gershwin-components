@@ -3,6 +3,8 @@
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
 TOOL_NAME = gs-crash-analyzer
 
 gs-crash-analyzer_OBJC_FILES = \

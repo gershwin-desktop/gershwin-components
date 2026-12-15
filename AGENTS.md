@@ -316,6 +316,15 @@ to the SYSTEM domain unless noted.
   for each key, checked against `X11/keysym.h`) and `t_RDPKeys` (the PC
   scancode the RDP viewer sends for each X keycode, extended keys too):
   `gmake`, then run `./obj/t_*`, headless.
+- `Appearance/Tests/`: `t_FontSmoothing` (the Subpixel Rendering tab's
+  reading and writing of `back-art-subpixel-text` and `GSFontHinting`,
+  the defaults libs-back's cairo font options come from) and
+  `t_TextRendering` (the preview's own cairo drawing: gray when off,
+  colored edges with RGB, BGR mirrored, hinting changes the text; it
+  must stay in step with libs-back's `set_font_options`): `gmake`, then
+  run each `./obj/t_*` with
+  `FONTCONFIG_FILE=/System/Library/Preferences/fonts.conf` (it draws
+  Inter), headless.
 - `fontconfig/Tests/check-generic-families.sh`: the generic families
   (`sans-serif`, `serif`, `monospace`, unknown names) and the classic
   PostScript names resolve to the desktop's faces with the repo's
