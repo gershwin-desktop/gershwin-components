@@ -55,6 +55,7 @@ Menu_OBJC_FILES = \
 	MenuDesktopEntryNames.m \
 	MenuInfoSubmenu.m \
 	MenuApplicationActivation.m \
+	MenuTransientOwner.m \
 	MenuItemsFolder.m \
 	DBusSubmenuManager.m \
 	GTKSubmenuManager.m \

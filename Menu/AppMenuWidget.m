@@ -10,6 +10,7 @@
 #import "AppMenuWidget.h"
 #import "MenuQuitController.h"
 #import "MenuApplicationActivation.h"
+#import "MenuTransientOwner.h"
 #import "MenuInstanceTakeover.h"
 #import "RunningApplicationList.h"
 #import "MenuQuitPolicy.h"
@@ -518,6 +519,35 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 #pragma mark - Core update path (single entry point)
 
+/* The context of the window a dialog belongs to when that window has menus
+   and the same program owns it, or nil. */
+- (WindowSwitchContext *)contextForMenuOwnerOfDialog:(WindowSwitchContext *)ctx
+{
+    Display *display = [MenuUtils probeDisplay];
+    if (!display) {
+        return nil;
+    }
+    MenuProtocolManager *manager = self.protocolManager;
+    unsigned long owner = MenuTransientOwnerWithMenu(ctx.windowId, 4,
+        ^unsigned long (unsigned long window) {
+            return MenuTransientOwnerOfWindow(display, window);
+        },
+        ^BOOL (unsigned long window) {
+            return [manager hasMenuForWindow:window];
+        });
+    [MenuUtils releaseProbeDisplay:display];
+    if (owner == 0) {
+        return nil;
+    }
+    WindowSwitchContext *ownerCtx = [WindowSwitchContext contextForWindow:owner
+                                                          protocolManager:manager];
+    if (!ownerCtx || (ctx.pid != 0 && ownerCtx.pid != 0 && ownerCtx.pid != ctx.pid)) {
+        return nil;
+    }
+    ownerCtx.hasRegisteredMenu = YES;
+    return ownerCtx;
+}
+
 - (void)handleFocusChange:(WindowSwitchContext *)ctx
 {
     if (!ctx || self.isInsideHandleFocusChange) return;
@@ -556,6 +586,16 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
                   windowId, (int)ctx.pid);
             self.lastSwitchTime = [NSDate timeIntervalSinceReferenceDate];
             return;
+        }
+    }
+
+    /* A dialog without menus of its own, brought forward from another
+       program: show the menus of the window it belongs to. */
+    if (ctx.isDialog && !ctx.hasRegisteredMenu) {
+        WindowSwitchContext *ownerCtx = [self contextForMenuOwnerOfDialog:ctx];
+        if (ownerCtx) {
+            ctx = ownerCtx;
+            windowId = ctx.windowId;
         }
     }
 
