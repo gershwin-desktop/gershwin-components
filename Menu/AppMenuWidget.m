@@ -179,8 +179,7 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
    the path and its kind (PendingIconKind). */
 @property (nonatomic, strong) NSMutableArray *pendingIconItems;
 
-/* PID of the window whose menu is currently displayed */
-/* Timestamp of the last window switch (used for brief no-window grace) */
+@property (nonatomic, strong, readwrite) NSMenu *currentMenu;
 
 - (void)handleFocusChange:(WindowSwitchContext *)ctx;
 - (void)coalesceTimerFired:(NSTimer *)timer;
@@ -900,9 +899,15 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     if (MenuContentsMatch(self.currentMenu, fresh)) {
         return;
     }
-    self.rebuildEvenIfUnchanged = YES;
-    [self loadMenu:fresh forWindow:windowId];
-    self.rebuildEvenIfUnchanged = NO;
+    [self loadMenu:fresh forWindow:windowId evenIfUnchanged:YES];
+}
+
+- (void)showChangedMenuOfShownWindow:(NSMenu *)menu
+{
+    if (menu == nil || !MenuBarStateShowsWindow(self.barState)) {
+        return;
+    }
+    [self loadMenu:menu forWindow:self.currentWindowId evenIfUnchanged:YES];
 }
 
 - (void)retryReloadAfterAppChange:(NSNumber *)windowKey
@@ -911,6 +916,14 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 }
 
 - (void)loadMenu:(NSMenu *)menu forWindow:(unsigned long)windowId
+{
+    [self loadMenu:menu forWindow:windowId evenIfUnchanged:NO];
+}
+
+/* evenIfUnchanged: a changed menu of the same window, whose top-level
+   titles may be the same, is put up all the same. */
+- (void)loadMenu:(NSMenu *)menu forWindow:(unsigned long)windowId
+ evenIfUnchanged:(BOOL)evenIfUnchanged
 {
     MENU_PROFILE_BEGIN(loadMenuForWindow);
     if (!menu) {
@@ -926,7 +939,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
        process restarts (which change PID) can leave stale DBus service
        names embedded in menu items.  Window-ID reuse across restarts
        is rare but would also be caught by the PID change. */
-    if (!self.rebuildEvenIfUnchanged &&
+    if (!evenIfUnchanged &&
         newPID != 0 && self.currentWindowPID == newPID &&
         self.currentWindowId == windowId && self.currentMenu && self.menuView &&
         ![self.menuView isHidden] && [self.menuView menu] == self.currentMenu &&
@@ -941,7 +954,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
        rebuilt the whole menu view tree and drained huge autorelease pools -
        Menu.app would burn CPU and stop responding.  Rebuild is only needed
        when the structure actually changed. */
-    if (!self.rebuildEvenIfUnchanged &&
+    if (!evenIfUnchanged &&
         newPID == 0 && self.currentWindowId == windowId && self.currentMenu &&
         self.menuView && ![self.menuView isHidden] &&
         [self.menuView menu] == self.currentMenu &&

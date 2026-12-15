@@ -37,12 +37,10 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 @property (nonatomic, readonly) MenuBarState barState;
 /* The window whose menus, or added menu, are shown: 0 for none. */
 @property (nonatomic, readonly) unsigned long currentWindowId;
-@property (nonatomic, strong) NSMenu *currentMenu;
+/* The menu on the bar; it changes only through the methods below. */
+@property (nonatomic, strong, readonly) NSMenu *currentMenu;
 /* The program shown, 0 for none or when its window does not say. */
 @property (nonatomic, readonly) pid_t currentWindowPID;
-/* Set while a changed menu of the same window is loaded: loadMenu: then
-   rebuilds although the top-level titles are the same. */
-@property (nonatomic, assign) BOOL rebuildEvenIfUnchanged;
 
 /* The system submenu (contains Search, System Preferences, and dynamic application list) */
 @property (nonatomic, strong) NSMenu *systemMenu;
@@ -115,6 +113,9 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 /* The app changed the menu of a window: rebuild if it is still on show and
    something visible changed.  Waits while a menu of the bar is open. */
 - (void)reloadMenuAfterAppChangeForWindow:(unsigned long)windowId;
+/* The menu of the window shown changed (items added, removed or renamed):
+   put it up although its top-level titles may be the same. */
+- (void)showChangedMenuOfShownWindow:(NSMenu *)menu;
 - (void)loadApplicationMenu:(NSMenu *)menu forPID:(pid_t)pid;
 /* Highlights the title for a moment when a shortcut chose an item of its
    menu; only while the menu of that process is shown and no menu is open. */

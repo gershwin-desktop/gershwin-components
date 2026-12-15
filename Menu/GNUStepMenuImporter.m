@@ -1148,14 +1148,11 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     }
 
     /* Shown in the menu bar (possibly through the top-level window's ID):
-       rebuild it when items were added, removed or renamed.  loadMenu:forWindow:
-       would keep the old menu while the top-level titles are unchanged, so
-       it is told to forget it first. */
+       rebuild it when items were added, removed or renamed. */
     AppMenuWidget *shownIn = self.appMenuWidget;
     if (oldMenu && shownIn && shownIn.currentMenu == oldMenu) {
         if (structureChanged) {
-            shownIn.currentMenu = nil;
-            [shownIn loadMenu:menu forWindow:shownIn.currentWindowId];
+            [shownIn showChangedMenuOfShownWindow:menu];
         } else if (shownIn.currentMenu != statesApplied) {
             [self applyEnabledStatesFromData:menuData toMenu:shownIn.currentMenu depth:0];
             statesApplied = shownIn.currentMenu;
