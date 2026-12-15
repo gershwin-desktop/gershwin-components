@@ -14,6 +14,8 @@
 #ifdef __FreeBSD__
 #include <sys/types.h>
 #include <sys/sysctl.h>
+#include <stdint.h>
+#import "RAMUsage.h"
 #endif
 
 @implementation RAMExtra
@@ -159,6 +161,18 @@
 
 #elif defined(__FreeBSD__)
 
+/* One of the kernel's 64-bit counters, or 0 when it has none (no ZFS). */
+static unsigned long long
+sysctlCount64(const char *name)
+{
+    uint64_t value = 0;
+    size_t size = sizeof(value);
+
+    if (sysctlbyname(name, &value, &size, NULL, 0) != 0 || size != sizeof(value))
+        return 0;
+    return value;
+}
+
 - (void)updateRAMUsage
 {
     if (!_running) return;
@@ -176,9 +190,18 @@
     size = sizeof(freePages);
     if (sysctlbyname("vm.stats.vm.v_free_count", &freePages, &size, NULL, 0) != 0) return;
 
-    unsigned long memFree = (unsigned long)freePages * pageSize;
-    _memTotal = memTotal;
-    _memUsed = memTotal - memFree;
+    unsigned int inactivePages = 0;
+    size = sizeof(inactivePages);
+    if (sysctlbyname("vm.stats.vm.v_inactive_count", &inactivePages, &size, NULL, 0) != 0) return;
+
+    /* Kept in kB, as /proc/meminfo gives them on Linux: -menu reads both
+       platforms' values the same way. */
+    _memTotal = memTotal / 1024;
+    _memUsed = RAMUsedKB(memTotal,
+                         (unsigned long long)freePages * pageSize,
+                         (unsigned long long)inactivePages * pageSize,
+                         sysctlCount64("kstat.zfs.misc.arcstats.size"),
+                         sysctlCount64("kstat.zfs.misc.arcstats.c_min"));
 
     if (_memTotal > 0) {
         _ramUsage = 100.0 * _memUsed / _memTotal;
