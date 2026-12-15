@@ -273,6 +273,44 @@ int main(void)
     PASS(callCount == 2, "clearing the cache allows a fresh fetch");
   }
 
+  /* --- commits a branch has that a sha does not (compare API) --- */
+  {
+    // 105 new commits, 100 to a page, oldest first: the newest five are on
+    // page 2, and the list continues with the newest of page 1.
+    NSMutableArray *urls = [NSMutableArray array];
+    SWGitHubBuildStatus *status = [[SWGitHubBuildStatus alloc] initWithFetcher:^NSData *(NSURL *url) {
+      [urls addObject:[url absoluteString]];
+      BOOL second = [[url absoluteString] hasSuffix:@"page=2"];
+      NSUInteger from = second ? 100 : 0, to = second ? 105 : 100;
+      NSMutableString *commits = [NSMutableString string];
+      for (NSUInteger i = from; i < to; i++) {
+        [commits appendFormat:@"%s{\"sha\":\"%040lu\",\"commit\":{\"message\":\"c%lu\\n\\nbody\","
+                               "\"author\":{\"date\":\"2026-12-15T00:00:00Z\"}}}",
+                              i > from ? "," : "", (unsigned long)i, (unsigned long)i];
+      }
+      return jsonData([NSString stringWithFormat:@"{\"ahead_by\":105,\"commits\":[%@]}", commits]);
+    }];
+    NSUInteger total = 0;
+    NSArray *commits = [status commitsOfRepository:@"gershwin-desktop/gershwin-workspace"
+                                          sinceSha:@"abc" toBranch:@"dev" total:&total];
+    PASS(total == 105, "the total is the one the API gives");
+    PASS([commits count] == 100, "the list holds the newest 100");
+    PASS_EQUAL([(SWGitCommit *)[commits firstObject] subject], @"c104", "newest first, subject only");
+    PASS_EQUAL([(SWGitCommit *)[commits lastObject] subject], @"c5", "down to the 100th newest");
+    PASS_EQUAL([(SWGitCommit *)[commits firstObject] date], @"2026-12-15", "dates are the day");
+    PASS([[urls firstObject] hasPrefix:
+          @"https://api.github.com/repos/gershwin-desktop/gershwin-workspace/compare/abc...dev?"],
+         "the compare API is asked for base...branch");
+    [status release];
+
+    status = [[SWGitHubBuildStatus alloc] initWithFetcher:^NSData *(NSURL *url) {
+      return jsonData(@"{\"message\":\"API rate limit exceeded\"}");
+    }];
+    PASS([status commitsOfRepository:@"o/r" sinceSha:@"abc" toBranch:@"dev" total:&total] == nil,
+         "an error body is no answer, not 'nothing new'");
+    [status release];
+  }
+
   [arp release];
   return 0;
 }

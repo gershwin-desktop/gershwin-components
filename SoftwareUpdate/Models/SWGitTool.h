@@ -89,6 +89,10 @@ typedef void (^SWGitLogLine)(NSString *line);
 // `git -C <path> ls-remote --exit-code --heads origin <branch>`.
 - (BOOL)remoteHasBranch:(NSString *)branch;
 
+// "owner/name" of origin when it is a github.com remote (https or ssh form),
+// else nil.
+- (NSString *)originGitHubSlug;
+
 // `git -C <path> rev-list --count HEAD..origin/<target>`.
 - (NSUInteger)commitCountBehindTarget:(NSString *)target;
 

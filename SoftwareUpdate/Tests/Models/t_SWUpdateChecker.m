@@ -221,12 +221,17 @@ int main(void)
     NSString *sidePin = shellOutput([NSString stringWithFormat:@"git -C %@ rev-parse side", oLib]);
 
     NSString *oWs = [sOrigin stringByAppendingPathComponent:@"gershwin-workspace"];
+    // The clone is told its origin is on GitHub (what the compare API is
+    // asked about) while git still fetches from the local repository.
+    NSString *wsRemote = @"https://github.com/gershwin-desktop/gershwin-workspace.git";
     runShell([NSString stringWithFormat:
       @"git init -q -b main %@ && cd %@ && git config user.email t@x.invalid && "
        "git config user.name T && echo a > f.txt && git add f.txt && git commit -q -m first && "
        "git branch dev && git clone -q --depth 1 -b dev file://%@ %@/gershwin-workspace && "
+       "git -C %@/gershwin-workspace remote set-url origin %@ && "
+       "git -C %@/gershwin-workspace config url.file://%@.insteadOf %@ && "
        "echo b >> f.txt && git commit -q -am second",
-      oWs, oWs, oWs, sSources]);
+      oWs, oWs, oWs, sSources, sSources, wsRemote, sSources, oWs, wsRemote]);
 
     NSString *oDev = [sOrigin stringByAppendingPathComponent:@"gershwin-developer"];
     NSString *sCsv = [NSString stringWithFormat:
@@ -250,10 +255,23 @@ int main(void)
     SWCheckoutLayout *sLayout = [[[SWCheckoutLayout alloc]
       initWithDeveloperDirectory:[sBase stringByAppendingPathComponent:@"Developer"]
                 sourcesDirectory:sSources] autorelease];
+    // A shallow clone is not asked to count what is new: GitHub is, and
+    // answers with the real number (here 7 where git would say thousands).
+    NSMutableArray *compareURLs = [NSMutableArray array];
+    SWGitHubBuildStatus *sStatus = [[SWGitHubBuildStatus alloc] initWithFetcher:^NSData *(NSURL *url) {
+      NSString *u = [url absoluteString];
+      if ([u rangeOfString:@"/compare/"].location == NSNotFound) {
+        return [@"{\"total_count\":0,\"check_runs\":[]}" dataUsingEncoding:NSUTF8StringEncoding];
+      }
+      @synchronized (compareURLs) { [compareURLs addObject:u]; }
+      return [@"{\"ahead_by\":7,\"commits\":[{\"sha\":\"0123456789abcdef0123456789abcdef01234567\","
+               "\"commit\":{\"message\":\"second\\n\\nbody\",\"author\":{\"date\":\"2026-12-15T10:00:00Z\"}}}]}"
+               dataUsingEncoding:NSUTF8StringEncoding];
+    }];
     SWUpdateChecker *sChecker = [[SWUpdateChecker alloc] initWithCheckoutLayout:sLayout
                                                                    useDevBranch:NO
                                                                  gitToolFactory:nil
-                                                              buildStatusClient:buildStatus
+                                                              buildStatusClient:sStatus
                                                                      logHandler:nil];
     [sChecker checkRepositories:sEntries stopRequested:nil progress:nil
                      completion:^(NSArray *withUpdates, BOOL anyReachable) { (void)withUpdates; (void)anyReachable; }];
@@ -266,11 +284,18 @@ int main(void)
     PASS_EQUAL([sWs targetBranch], @"main",
                "against origin's default branch, which that clone never fetched");
     PASS([sWs hasUpdate], "and the default branch's tip is offered");
+    PASS([sWs commitCount] == 7, "the number of new commits is the one GitHub gave");
+    PASS_EQUAL([[[sWs commits] firstObject] subject], @"second", "the list comes from GitHub, subject only");
+    PASS_EQUAL([[[sWs commits] firstObject] date], @"2026-12-15", "with the date of the commit");
+    PASS([compareURLs count] == 1 &&
+         [[compareURLs firstObject] hasPrefix:@"https://api.github.com/repos/gershwin-desktop/gershwin-workspace/compare/"],
+         "the compare API is asked about the clone's own repository");
     PASS([sWs hasDevBranch], "the dev branch is still known");
 
     [sChecker recomputeTargetBranchForRepositories:sEntries useDevBranch:YES];
     PASS_EQUAL([sWs targetBranch], @"dev", "switching the channel to dev targets dev again");
     [sChecker release];
+    [sStatus release];
     [sLib release];
     [sWs release];
   }

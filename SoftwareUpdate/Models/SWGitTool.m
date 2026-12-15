@@ -470,6 +470,22 @@ static BOOL SWIsFullSha(NSString *sha)
   return [self hasCommit:sha];
 }
 
+- (NSString *)originGitHubSlug
+{
+  NSString *output = nil;
+  if ([self runGit:@[@"config", @"--get", @"remote.origin.url"] output:&output] != 0) return nil;
+  NSString *url = [output stringByTrimmingCharactersInSet:
+    [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+  NSRange host = [url rangeOfString:@"github.com"];
+  if (host.location == NSNotFound) return nil;
+  NSString *path = [url substringFromIndex:NSMaxRange(host)];
+  if ([path hasPrefix:@":"] || [path hasPrefix:@"/"]) path = [path substringFromIndex:1];
+  if ([path hasSuffix:@".git"]) path = [path substringToIndex:[path length] - 4];
+  NSArray *parts = [path componentsSeparatedByString:@"/"];
+  if ([parts count] != 2 || [parts[0] length] == 0 || [parts[1] length] == 0) return nil;
+  return path;
+}
+
 - (NSUInteger)commitCountBehindTarget:(NSString *)target
 {
   NSString *output = nil;
