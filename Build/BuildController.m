@@ -2645,6 +2645,13 @@ static void closeInheritedDescriptors(void)
         [alert addButtonWithTitle:NSLocalizedString(@"OK", @"OK button")];
         [alert runModal];
     }
+    /* A build that cannot start is finished like any other: left open, the
+       window would only offer Cancel, and a caller waiting for Build to exit
+       (AppGarden's Get) would wait for good. */
+    if (self.consoleMode) {
+        exit(1);
+    }
+    [self quitCleanly];
     return NO;
 }
 
