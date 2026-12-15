@@ -46,6 +46,16 @@ BOOL MenuQuitAddsQuitForRecord(NSDictionary *record);
    too, its Quit without Command-Q (Alt-Q), which they keep for themselves. */
 BOOL MenuQuitAddsMenuForRecord(NSDictionary *record);
 
+/* Whether the Quit of the added application menu takes Command-Q
+   (Alt-Q).  A terminal or Emacs keeps the key for itself only when it has
+   menus of its own; a program without any (xterm) gets it like every
+   other, or nothing on the bar would quit it from the keyboard. */
+BOOL MenuQuitAddedQuitTakesKey(NSDictionary *record, BOOL programHasMenus);
+
+/* Whether the bar menu holds menus of the program itself, besides the
+   items Menu puts in (the system menu, the added application menu). */
+BOOL MenuQuitMenuHasProgramMenus(NSMenu *menu);
+
 /* The program's name for the menu title, from its window class:
    "Google-chrome" is "Google Chrome", "com.anthropic.Claude" is "Claude",
    "org.mozilla.firefox" is "Firefox". */

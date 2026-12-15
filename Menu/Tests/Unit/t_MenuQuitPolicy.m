@@ -306,6 +306,30 @@ int main(void)
        "nor a window nothing names");
   END_SET("programs nothing installed names");
 
+  START_SET("Command-Q of the added Quit")
+    NSDictionary *xterm = @{ @"instance": @"xterm", @"class": @"XTerm" };
+    NSDictionary *emacs = @{ @"instance": @"emacs", @"class": @"Emacs" };
+    NSDictionary *xlogo = @{ @"instance": @"xlogo", @"class": @"XLogo" };
+    PASS(MenuQuitAddedQuitTakesKey(xterm, NO),
+         "a terminal without menus of its own gets Command-Q");
+    PASS(!MenuQuitAddedQuitTakesKey(emacs, YES),
+         "Emacs with its own menus keeps the key");
+    PASS(MenuQuitAddedQuitTakesKey(xlogo, NO) && MenuQuitAddedQuitTakesKey(xlogo, YES),
+         "any other program gets it either way");
+    PASS(!MenuQuitAddedQuitTakesKey(@{ @"instance": @"Workspace", @"class": @"GNUstep", @"gnustep": @YES }, NO),
+         "a GNUstep program gets no added Quit");
+    PASS(!MenuQuitAddedQuitTakesKey(nil, NO), "nor does no window");
+
+    NSMenu *bar = [[[NSMenu alloc] initWithTitle: @"bar"] autorelease];
+    [bar addItemWithTitle: @"\u2318" action: NULL keyEquivalent: @""];
+    NSMenuItem *added = (NSMenuItem *)[bar addItemWithTitle: @"XTerm" action: NULL keyEquivalent: @""];
+    [added setRepresentedObject: MenuQuitAddedMenuMarker];
+    PASS(!MenuQuitMenuHasProgramMenus(bar), "the system menu and the added menu are Menu's own");
+    PASS(!MenuQuitMenuHasProgramMenus(nil), "no menu has none");
+    [bar addItemWithTitle: @"File" action: NULL keyEquivalent: @""];
+    PASS(MenuQuitMenuHasProgramMenus(bar), "a File menu is the program's");
+  END_SET("Command-Q of the added Quit")
+
   [arp release];
   return 0;
 }

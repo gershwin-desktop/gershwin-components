@@ -148,6 +148,26 @@ BOOL MenuQuitAddsQuitForRecord(NSDictionary *record)
                                      [record objectForKey:@"class"]);
 }
 
+BOOL MenuQuitAddedQuitTakesKey(NSDictionary *record, BOOL programHasMenus)
+{
+    if (programHasMenus) {
+        return MenuQuitAddsQuitForRecord(record);
+    }
+    return MenuQuitAddsMenuForRecord(record);
+}
+
+BOOL MenuQuitMenuHasProgramMenus(NSMenu *menu)
+{
+    for (NSMenuItem *item in [menu itemArray]) {
+        if ([[item title] isEqualToString:@"\u2318"]
+            || [[item representedObject] isEqual:MenuQuitAddedMenuMarker]) {
+            continue;
+        }
+        return YES;
+    }
+    return NO;
+}
+
 /* A class written as a reverse domain name ("com.anthropic.Claude",
    "org.gnome.Nautilus") names the program in its last part.  The first
    part is a domain (lowercase letters only), so "Gimp-3.0" is not one. */

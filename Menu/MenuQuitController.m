@@ -504,10 +504,11 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     [item setRepresentedObject:MenuQuitAddedMenuMarker];
     [item setSubmenu:applicationMenu];
 
-    if (MenuQuitAddsQuitForRecord(front)) {
+    if (MenuQuitAddedQuitTakesKey(front, MenuQuitMenuHasProgramMenus(menu))) {
         [self armQuitItem:quit forWindow:windowId record:front];
     } else {
-        /* A terminal keeps Command-Q (Alt-Q); the item still quits it. */
+        /* A terminal with menus of its own keeps Command-Q (Alt-Q); the
+           item still quits it. */
         [quit setKeyEquivalent:@""];
         [quit setKeyEquivalentModifierMask:0];
         self.windowId = windowId;
@@ -528,8 +529,9 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
         return;
     }
     NSDictionary *front = FrontRecord(display, windowId);
-    /* Terminals never get the key (armQuitItem is not called for them),
-       so reaching here for one means its menu item was chosen. */
+    /* A terminal with menus of its own never gets the key (armQuitItem
+       is not called for it), so reaching here for one means its menu item
+       was chosen. */
     if (front == nil || !SameProgram(front, self.armedFront)) {
         XCloseDisplay(display);
         return;
