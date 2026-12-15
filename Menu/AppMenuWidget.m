@@ -366,6 +366,20 @@ static MenuBarFocus *MenuBarFocusFromContext(WindowSwitchContext *ctx)
         self.cachedAppBundleTreeTime = 0;
         self.windowsWithoutMenus = [NSMutableDictionary dictionary];
 
+        /* The end of tracking, of any menu: GNUstep names the menu of the
+           view when tracking ends, which is none for a bar menu put away
+           while it was tracked (mainMenuDidEndTracking: sorts them out).
+           GNUstep only closes a menu bar's first-level dropdown panel
+           itself when the interface style is Windows95 (NSMenuView.m guards
+           on mainWindowMenuView, set only for that style).  With any other
+           style the dropdown window stays mapped after every interaction,
+           sitting over the menu bar and swallowing clicks - the "wedged"
+           menu.  It is closed right after tracking ends so it never sticks. */
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(mainMenuDidEndTracking:)
+                                                     name:NSMenuDidEndTrackingNotification
+                                                   object:nil];
+
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(shortcutDidChooseItem:)
                                                      name:MenuShortcutDidChooseItemNotification
@@ -1287,7 +1301,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     }
     NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
     [center removeObserver:self name:NSMenuDidBeginTrackingNotification object:menu];
-    [center removeObserver:self name:NSMenuDidEndTrackingNotification object:menu];
 }
 
 - (void)setupMenuViewWithMenu:(NSMenu *)menu
@@ -1435,21 +1448,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(mainMenuDidBeginTracking:)
                                                      name:NSMenuDidBeginTrackingNotification
-                                                   object:menu];
-
-        /* Observe the end of tracking too.  GNUstep only closes a menu bar's
-           first-level dropdown panel itself when the interface style is
-           Windows95 (NSMenuView.m line 1919 guards on mainWindowMenuView being
-           non-nil, which is only set for that style).  With any other style the
-           dropdown window stays mapped after every interaction, sitting over
-           the menu bar and swallowing clicks - the "wedged" menu.  Close it
-           right after tracking ends so it can never stick. */
-        [[NSNotificationCenter defaultCenter] removeObserver:self
-                                                        name:NSMenuDidEndTrackingNotification
-                                                      object:menu];
-        [[NSNotificationCenter defaultCenter] addObserver:self
-                                                 selector:@selector(mainMenuDidEndTracking:)
-                                                     name:NSMenuDidEndTrackingNotification
                                                    object:menu];
 
 
@@ -1776,7 +1774,9 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
    inside trackWithEvent:) has finished first. */
 - (void)mainMenuDidEndTracking:(NSNotification *)note
 {
-    (void)note;
+    if (!MenuBarTrackingEndsWith([note object], self.currentMenu, self.menuTracking)) {
+        return;
+    }
     /* Tracking has ended - the menu can now be safely restructured.  Refresh
        the Applications launcher here (non-tracking) so a freshly installed app
        shows on the next open, without ever mutating a tracked menu. */

@@ -453,6 +453,21 @@ int main(void)
         }
         END_SET("the desktop's menus at start");
 
+        START_SET("the end of a menu's tracking");
+        {
+            NSObject *bar = [[NSObject alloc] init];
+            NSObject *other = [[NSObject alloc] init];
+            PASS(MenuBarTrackingEndsWith(bar, bar, YES) && MenuBarTrackingEndsWith(bar, bar, NO),
+                 "the bar's own menu ends the bar's tracking");
+            PASS(MenuBarTrackingEndsWith(nil, bar, YES),
+                 "a bar menu put away while tracked, which GNUstep no longer names, ends it too");
+            PASS(!MenuBarTrackingEndsWith(nil, bar, NO),
+                 "a nameless end while the bar is not tracked is someone else's");
+            PASS(!MenuBarTrackingEndsWith(other, bar, YES),
+                 "another menu (the search results, a menu extra) does not end it");
+        }
+        END_SET("the end of a menu's tracking");
+
         START_SET("states");
         {
             PASS(MenuBarStateShowsWindow(MenuBarStateWindowMenus(1, 2))

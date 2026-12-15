@@ -492,6 +492,14 @@ NSArray<MenuBarStep *> *MenuBarPlanForApplicationMenus(MenuBarState state, pid_t
     return @[];
 }
 
+BOOL MenuBarTrackingEndsWith(id endedMenu, id barMenu, BOOL barTracked)
+{
+    if (endedMenu == nil) {
+        return barTracked;
+    }
+    return endedMenu == barMenu;
+}
+
 MenuBarStartupDecision MenuBarStartupStepFor(MenuBarState state, NSUInteger attempt,
                                              NSUInteger maxAttempts,
                                              unsigned long desktopWindow,

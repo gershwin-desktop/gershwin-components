@@ -176,6 +176,12 @@ NSArray<MenuBarStep *> *MenuBarPlanForRegisteredWindow(MenuBarState state, MenuB
 NSArray<MenuBarStep *> *MenuBarPlanForApplicationMenus(MenuBarState state, pid_t pid,
                                                        id<MenuBarFacts> facts);
 
+/* Whether a menu's end of tracking (endedMenu, as GNUstep names it) ends
+   the tracking of the bar, whose menu is barMenu: the bar's own menu, or,
+   while the bar is tracked, none - GNUstep names the menu of the view at
+   the end, and a bar menu put away while it was tracked has none by then. */
+BOOL MenuBarTrackingEndsWith(id endedMenu, id barMenu, BOOL barTracked);
+
 /* At start the bar looks for the desktop's menus a few times, as Workspace
    may start after Menu. */
 typedef NS_ENUM(NSInteger, MenuBarStartupDecision) {
