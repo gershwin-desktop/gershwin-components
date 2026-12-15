@@ -9,6 +9,8 @@
 		<string>https://github.com/erincodepirate/gs_analog_clock</string>
 		<key>Description</key>
 		<string>Show the current time on an analog desktop clock</string>
+		<key>Category</key>
+		<string>Utility</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -17,6 +19,10 @@
 		<string>https://github.com/probonopd/apps-browser</string>
 		<key>Description</key>
 		<string>Browse the web in tabs, with bookmarks, history and downloads</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/apps-browser/dev/Resources/Browser.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -25,6 +31,10 @@
 		<string>https://github.com/neoncortex/Brutus</string>
 		<key>Description</key>
 		<string>Edit text in a plain, no-frills editor</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/neoncortex/Brutus/main/Brutus.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -33,6 +43,12 @@
 		<string>https://github.com/anthonyc-r/Calculate</string>
 		<key>Description</key>
 		<string>Work out sums with a simple calculator</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/anthonyc-r/Calculate/master/Resources/Calculate.tiff</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/anthonyc-r/Calculate/master/Screenshots/screen.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -41,6 +57,8 @@
 		<string>https://github.com/AlessandroSangiuliano/Calendar</string>
 		<key>Description</key>
 		<string>Manage your schedule and events with a month and day view</string>
+		<key>Category</key>
+		<string>Office</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -49,6 +67,10 @@
 		<string>https://github.com/gsimageapps/Camera</string>
 		<key>Description</key>
 		<string>Capture photos and video from a connected camera</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gsimageapps/Camera/master/Images/Camera.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -57,6 +79,10 @@
 		<string>https://github.com/eukara/CellConnect.app</string>
 		<key>Description</key>
 		<string>Share files, notifications and your clipboard with a phone through KDE Connect</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/eukara/CellConnect.app/master/CellConnect.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -65,6 +91,12 @@
 		<string>https://github.com/anthonyc-r/Clock</string>
 		<key>Description</key>
 		<string>Show the time on a simple analog clock</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/anthonyc-r/Clock/master/Resources/clock.tiff</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/anthonyc-r/Clock/master/Screenshots/screenshot.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -73,6 +105,8 @@
 		<string>https://github.com/erincodepirate/gs_clock</string>
 		<key>Description</key>
 		<string>Show the time on a simple analog desktop clock</string>
+		<key>Category</key>
+		<string>Utility</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -81,6 +115,10 @@
 		<string>https://github.com/probonopd/colloquy</string>
 		<key>Description</key>
 		<string>Chat on IRC with styled transcripts, several connections at once and file transfers</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/colloquy/gnustep/Mac-Old/Mac-Old/Resources/Mac-Old.xcassets/AppIcon-Release.appiconset/Colloquy.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -89,6 +127,10 @@
 		<string>https://github.com/gnustep/apps-easydiff</string>
 		<key>Description</key>
 		<string>Compare two text files side by side and merge their differences</string>
+		<key>Category</key>
+		<string>Development</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/apps-easydiff/master/Resources/EasyDiff.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -97,6 +139,10 @@
 		<string>https://github.com/gnustep/apps-fontbook</string>
 		<key>Description</key>
 		<string>Browse and manage the fonts installed on your system</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/apps-fontbook/main/FontBook/Assets.xcassets/AppIcon.appiconset/font_book.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -105,6 +151,10 @@
 		<string>https://github.com/alexmyczko/Fortunate.app</string>
 		<key>Description</key>
 		<string>Read a random saying or quotation each time you open it</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/Fortunate.app/master/Fortunate.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -113,6 +163,10 @@
 		<string>https://github.com/anthonyc-r/Gem</string>
 		<key>Description</key>
 		<string>Edit text in a simple plain text editor</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/anthonyc-r/Gem/master/Resources/Gemas.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -121,6 +175,12 @@
 		<string>https://github.com/routoure/GGTD</string>
 		<key>Description</key>
 		<string>Organize your to-dos with the getting-things-done method</string>
+		<key>Category</key>
+		<string>Office</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/routoure/GGTD/main/Ggtd.tiff</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/routoure/GGTD/main/capture.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -129,6 +189,10 @@
 		<string>https://github.com/gomoku/Gomoku.app-GNUstep</string>
 		<key>Description</key>
 		<string>Play Gomoku, the board game of getting five in a row</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gomoku/Gomoku.app-GNUstep/master/Gomoku.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -137,6 +201,10 @@
 		<string>https://github.com/onflapp/gs-mail</string>
 		<key>Description</key>
 		<string>Send, receive and organize your email</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/onflapp/gs-mail/main/Resources/Icons/GNUMail.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -145,6 +213,10 @@
 		<string>https://github.com/anthonyc-r/MediaPlayer</string>
 		<key>Description</key>
 		<string>Play music and video with the mpv player</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/anthonyc-r/MediaPlayer/master/Resources/MediaPlayer.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -153,6 +225,10 @@
 		<string>https://github.com/alexmyczko/ModPlugPlay.app</string>
 		<key>Description</key>
 		<string>Play tracker music modules such as MOD, S3M, XM and IT</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/ModPlugPlay.app/master/ModPlugPlay.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -161,6 +237,10 @@
 		<string>https://github.com/eukara/MPlayer.app</string>
 		<key>Description</key>
 		<string>Play music and video with the MPlayer media player</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/eukara/MPlayer.app/master/Resources/Images/MPlayerIcon.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -169,6 +249,8 @@
 		<string>https://github.com/anthonyc-r/Notepad</string>
 		<key>Description</key>
 		<string>Jot quick notes in a simple notepad</string>
+		<key>Category</key>
+		<string>Office</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -177,6 +259,12 @@
 		<string>https://github.com/thomasfuhringer/notepad.app</string>
 		<key>Description</key>
 		<string>Tabbed notepad for keeping several notes at once</string>
+		<key>Category</key>
+		<string>Office</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/thomasfuhringer/notepad.app/master/Resources/AppIcon.tiff</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/thomasfuhringer/notepad.app/master/Screenshot.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -185,6 +273,8 @@
 		<string>https://github.com/hsnamr/SmallNote</string>
 		<key>Description</key>
 		<string>Jot down short notes in a small window</string>
+		<key>Category</key>
+		<string>Office</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -193,6 +283,10 @@
 		<string>https://github.com/alexmyczko/StepBill.app</string>
 		<key>Description</key>
 		<string>Stop Bill from taking over your computers in this port of the classic xbill game</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/StepBill.app/master/tiffs/icon.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -201,6 +295,8 @@
 		<string>https://github.com/richRemer/Sudedito</string>
 		<key>Description</key>
 		<string>Edit who may run commands as administrator in the sudoers file</string>
+		<key>Category</key>
+		<string>System</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -209,6 +305,12 @@
 		<string>https://github.com/anthonyc-r/SurfBoard</string>
 		<key>Description</key>
 		<string>Browse imageboards from the desktop</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/anthonyc-r/SurfBoard/master/Resources/SurfBoard.tiff</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/anthonyc-r/SurfBoard/master/Screenshots/SurfBoard.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -217,6 +319,10 @@
 		<string>https://github.com/poroussel/simpleagenda</string>
 		<key>Description</key>
 		<string>Keep your appointments and tasks in an easy agenda and calendar</string>
+		<key>Category</key>
+		<string>Office</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/poroussel/simpleagenda/master/Resources/Calendar.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -225,6 +331,10 @@
 		<string>https://github.com/probonopd/SystemEmulator</string>
 		<key>Description</key>
 		<string>Run virtual machines through a desktop frontend for the QEMU emulator</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/SystemEmulator/main/Resources/SystemEmulator.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -233,6 +343,8 @@
 		<string>https://github.com/anthonyc-r/Terminal</string>
 		<key>Description</key>
 		<string>Run command-line tools and shells in a window</string>
+		<key>Category</key>
+		<string>System</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -241,6 +353,10 @@
 		<string>https://github.com/onflapp/gs-terminal</string>
 		<key>Description</key>
 		<string>Run command-line tools and shells in a window</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/onflapp/gs-terminal/main/Terminal/Resources/Terminal.tiff</string>
 		<key>MakefilePath</key>
 		<string>Terminal/GNUmakefile</string>
 	</dict>
@@ -251,6 +367,10 @@
 		<string>https://github.com/onflapp/gs-textedit</string>
 		<key>Description</key>
 		<string>Write and edit plain and rich text documents</string>
+		<key>Category</key>
+		<string>Office</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/onflapp/gs-textedit/main/Edit.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -259,6 +379,10 @@
 		<string>https://github.com/probonopd/theunarchiver-gnustep</string>
 		<key>Description</key>
 		<string>Extract 7-Zip, RAR, StuffIt, tar, zip and many other archives</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/theunarchiver-gnustep/main/Compat/unarchiver.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -267,6 +391,8 @@
 		<string>https://github.com/probonopd/TheLounge</string>
 		<key>Description</key>
 		<string>Chat on IRC through a server running The Lounge</string>
+		<key>Category</key>
+		<string>Network</string>
 		<key>MakefilePath</key>
 		<string>TLNative/GNUmakefile</string>
 	</dict>
@@ -277,6 +403,10 @@
 		<string>https://github.com/gnustep/tests-examples</string>
 		<key>Description</key>
 		<string>Write and format rich text documents in a small word processor</string>
+		<key>Category</key>
+		<string>Office</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/tests-examples/master/gui/Ink/Ink_app.tiff</string>
 		<key>MakefilePath</key>
 		<string>gui/Ink/GNUmakefile</string>
 	</dict>
@@ -287,6 +417,10 @@
 		<string>https://github.com/gnustep/tests-examples</string>
 		<key>Description</key>
 		<string>Add, subtract, multiply, divide and take square roots on a basic calculator</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/tests-examples/master/gui/Calculator/Calculator.app.tiff</string>
 		<key>MakefilePath</key>
 		<string>gui/Calculator/GNUmakefile</string>
 	</dict>
@@ -297,6 +431,10 @@
 		<string>https://github.com/gnustep/tests-examples</string>
 		<key>Description</key>
 		<string>Convert an amount of money at an exchange rate you enter</string>
+		<key>Category</key>
+		<string>Finance</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/tests-examples/master/gui/CurrencyConverter/CurrencyConverter.png</string>
 		<key>MakefilePath</key>
 		<string>gui/CurrencyConverter/GNUmakefile</string>
 	</dict>
@@ -307,6 +445,10 @@
 		<string>https://github.com/gnustep/tests-examples</string>
 		<key>Description</key>
 		<string>Look up people and hosts with finger and whois, ping a host and trace the route to it</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/tests-examples/master/gui/Finger/finger.tiff</string>
 		<key>MakefilePath</key>
 		<string>gui/Finger/GNUmakefile</string>
 	</dict>
@@ -317,6 +459,10 @@
 		<string>https://github.com/gnustep/tests-examples</string>
 		<key>Description</key>
 		<string>Draw the Mandelbrot set and other fractals, each in a window of its own</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/tests-examples/master/gui/GFractal/GFractal.png</string>
 		<key>MakefilePath</key>
 		<string>gui/GFractal/GNUmakefile</string>
 	</dict>
@@ -327,6 +473,10 @@
 		<string>https://github.com/gnustep/tests-examples</string>
 		<key>Description</key>
 		<string>Show a lit 3D model from several viewpoints at once</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/tests-examples/master/gui/MyGL/MyGL.tiff</string>
 		<key>MakefilePath</key>
 		<string>gui/MyGL/GNUmakefile</string>
 	</dict>
@@ -337,6 +487,10 @@
 		<string>https://github.com/gnustep/tests-examples</string>
 		<key>Description</key>
 		<string>Paint pictures with a brush, lines, shapes, an eraser and a paint bucket</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/tests-examples/master/gui/PowerPaint/PowerPaintIcon.tiff</string>
 		<key>MakefilePath</key>
 		<string>gui/PowerPaint/GNUmakefile</string>
 	</dict>
@@ -347,6 +501,10 @@
 		<string>https://github.com/gnustep/tests-examples</string>
 		<key>Description</key>
 		<string>Try out window toolbars: their display and size modes, pop-up menus and sliders</string>
+		<key>Category</key>
+		<string>Development</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/tests-examples/master/gui/ToolbarExample/ToolbarExample.png</string>
 		<key>MakefilePath</key>
 		<string>gui/ToolbarExample/GNUmakefile</string>
 	</dict>
@@ -357,6 +515,10 @@
 		<string>https://github.com/gnustep/apps-thematic</string>
 		<key>Description</key>
 		<string>Create desktop themes made from images</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/apps-thematic/master/Thematic.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -365,6 +527,8 @@
 		<string>https://github.com/gnustep/apps-themepreview</string>
 		<key>Description</key>
 		<string>Preview a theme on a window full of sample controls</string>
+		<key>Category</key>
+		<string>System</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -373,6 +537,10 @@
 		<string>https://github.com/gnustep/apps-topbar</string>
 		<key>Description</key>
 		<string>Keep a persistent bar pinned at the top of the screen</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/apps-topbar/master/Resources/Separator.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -381,6 +549,10 @@
 		<string>https://github.com/gcasa/apps-dock</string>
 		<key>Description</key>
 		<string>Launch and organize applications from a desktop dock</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/apps-dock/main/Resources/DockWM.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -389,6 +561,8 @@
 		<string>https://github.com/gnustep/apps-gsldapwebexplorer</string>
 		<key>Description</key>
 		<string>Browse and search LDAP directory servers through a web LDAP explorer</string>
+		<key>Category</key>
+		<string>Network</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -397,6 +571,10 @@
 		<string>https://github.com/gnustep/apps-gworkspace</string>
 		<key>Description</key>
 		<string>Manage files and the desktop with a file manager, icons, and services</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/apps-gworkspace/master/GWorkspace/Resources/Icons/FileManager.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -405,6 +583,8 @@
 		<string>https://github.com/gcasa/NXVNCServer</string>
 		<key>Description</key>
 		<string>Share your screen with other computers over VNC</string>
+		<key>Category</key>
+		<string>Network</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -413,6 +593,10 @@
 		<string>https://github.com/gnustep/apps-nfsmanager</string>
 		<key>Description</key>
 		<string>Manage NFS network file shares and mounts</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/apps-nfsmanager/main/NFSManager/Assets.xcassets/AppIcon.appiconset/nfs_manager.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -421,6 +605,10 @@
 		<string>https://github.com/gnustep/apps-systempreferences</string>
 		<key>Description</key>
 		<string>Adjust system and appearance settings</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/apps-systempreferences/master/SystemPreferences/Resources/Images/SystemPreferences.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -429,6 +617,10 @@
 		<string>https://github.com/gnustep/apps-videoplayer</string>
 		<key>Description</key>
 		<string>Play video files</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/apps-videoplayer/main/Resources/videoplayer.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -437,6 +629,10 @@
 		<string>https://github.com/alexmyczko/VolumeControl.app</string>
 		<key>Description</key>
 		<string>Control the system output volume</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/VolumeControl.app/master/headphones.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -445,6 +641,8 @@
 		<string>https://github.com/anthonyc-r/Weather</string>
 		<key>Description</key>
 		<string>Check current conditions and forecasts</string>
+		<key>Category</key>
+		<string>Utility</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -453,6 +651,10 @@
 		<string>https://github.com/paulodelgado/Weather.app</string>
 		<key>Description</key>
 		<string>Check weather forecasts and current conditions</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/paulodelgado/Weather.app/master/Resources/icon.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -461,6 +663,10 @@
 		<string>https://github.com/onflapp/gs-webbrowser</string>
 		<key>Description</key>
 		<string>Browse the web</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/onflapp/gs-webbrowser/main/Resources/WebBrowser.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -469,6 +675,12 @@
 		<string>https://github.com/mrtonik/Clock</string>
 		<key>Description</key>
 		<string>Track time across cities, with alarms, a stopwatch, and a timer</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/mrtonik/Clock/main/Clock.tiff</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/mrtonik/Clock/main/screenshots/worldclock.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -477,6 +689,10 @@
 		<string>https://github.com/gnustep/apps-gorm</string>
 		<key>Description</key>
 		<string>Design user interfaces visually and connect them to your code</string>
+		<key>Category</key>
+		<string>Development</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/apps-gorm/master/Applications/Gorm/Images/Gorm.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -485,6 +701,10 @@
 		<string>https://github.com/gnustep/apps-projectcenter</string>
 		<key>Description</key>
 		<string>Write, organize and build apps and frameworks in one place, together with Gorm</string>
+		<key>Category</key>
+		<string>Development</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gnustep/apps-projectcenter/master/Images/ProjectCenter.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -493,6 +713,10 @@
 		<string>https://github.com/nu-gap/apps-grr</string>
 		<key>Description</key>
 		<string>Read news from RSS feeds</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-grr/main/Resources/Icons/Application/Grr-Icon.tiff</string>
 		<key>Libraries</key>
 		<array>
 			<string>https://github.com/nu-gap/libs-rsskit</string>
@@ -505,6 +729,10 @@
 		<string>https://github.com/nu-gap/apps-aclock</string>
 		<key>Description</key>
 		<string>Show the time on an analog desktop clock</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-aclock/main/Resources/AClockIcon.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -513,6 +741,10 @@
 		<string>https://github.com/nu-gap/apps-cynthiune</string>
 		<key>Description</key>
 		<string>Play MP3, Ogg, FLAC, MOD and WMA music files</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-cynthiune/main/Images/Cynthiune.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -521,6 +753,10 @@
 		<string>https://github.com/nu-gap/apps-ftp</string>
 		<key>Description</key>
 		<string>Transfer files to and from FTP servers</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-ftp/main/Resources/FTP_icon_gs.tif</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -529,6 +765,10 @@
 		<string>https://github.com/nu-gap/apps-gspdf</string>
 		<key>Description</key>
 		<string>View PDF and PostScript documents</string>
+		<key>Category</key>
+		<string>Office</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-gspdf/main/Resources/GSPdf.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -537,6 +777,10 @@
 		<string>https://github.com/nu-gap/apps-graphos</string>
 		<key>Description</key>
 		<string>Draw vector illustrations and diagrams</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-graphos/main/Resources/graphos_appicon_48.tif</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -545,6 +789,10 @@
 		<string>https://github.com/nu-gap/apps-innerspace</string>
 		<key>Description</key>
 		<string>Show screen savers and animated desktop backgrounds</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-innerspace/main/InnerSpace.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -553,6 +801,10 @@
 		<string>https://github.com/nu-gap/apps-jishyo</string>
 		<key>Description</key>
 		<string>Look up words in a Japanese-English dictionary</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-jishyo/main/Resources/GNUstep/Jishyo.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -561,6 +813,10 @@
 		<string>https://github.com/nu-gap/apps-laternamagica</string>
 		<key>Description</key>
 		<string>View images and show them as a slideshow</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-laternamagica/main/Resources/laternamagica_48.tif</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -569,6 +825,10 @@
 		<string>https://github.com/nu-gap/apps-mpdcon</string>
 		<key>Description</key>
 		<string>Control the music playing on a Music Player Daemon (MPD) server</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-mpdcon/main/Resources/MPDCon.tiff</string>
 		<key>MakeArgs</key>
 		<array>
 			<string>ADDITIONAL_OBJCFLAGS=-Wno-error=incompatible-function-pointer-types</string>
@@ -586,6 +846,10 @@
 		<string>https://github.com/nu-gap/apps-pictureframe</string>
 		<key>Description</key>
 		<string>Show your photos as a digital picture frame</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-pictureframe/main/PictureFrame.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -594,6 +858,10 @@
 		<string>https://github.com/nu-gap/apps-remotedesk</string>
 		<key>Description</key>
 		<string>Control another computer's desktop over VNC</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-remotedesk/main/Resources/remotedesk.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -602,6 +870,10 @@
 		<string>https://github.com/nu-gap/apps-stepulator</string>
 		<key>Description</key>
 		<string>Do everyday math with a calculator</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-stepulator/main/Resources/Stepulator.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -610,6 +882,10 @@
 		<string>https://github.com/nu-gap/apps-talksoup</string>
 		<key>Description</key>
 		<string>Chat on IRC</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-talksoup/main/Source/Images/TalkSoup.tiff</string>
 		<key>Libraries</key>
 		<array>
 			<string>https://github.com/nu-gap/libs-netclasses</string>
@@ -622,6 +898,10 @@
 		<string>https://github.com/nu-gap/apps-addresses</string>
 		<key>Description</key>
 		<string>Keep the names, addresses and phone numbers of your contacts</string>
+		<key>Category</key>
+		<string>Office</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-addresses/main/AddressManager/AddressManager.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -630,6 +910,10 @@
 		<string>https://github.com/nu-gap/apps-audiomixer</string>
 		<key>Description</key>
 		<string>Set the volume of each sound channel</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-audiomixer/main/Resources/AudioMixer.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -638,6 +922,10 @@
 		<string>https://github.com/nu-gap/apps-helpviewer</string>
 		<key>Description</key>
 		<string>Read help and documentation for your apps</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-helpviewer/main/Resources/HelpViewer.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -646,6 +934,10 @@
 		<string>https://github.com/nu-gap/apps-installer</string>
 		<key>Description</key>
 		<string>Install software packages</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-installer/main/Installer.app.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -654,6 +946,10 @@
 		<string>https://github.com/nu-gap/apps-nfsconfig</string>
 		<key>Description</key>
 		<string>Set up file sharing over NFS</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-nfsconfig/main/NFSConfig.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -662,6 +958,10 @@
 		<string>https://github.com/nu-gap/apps-stepsync</string>
 		<key>Description</key>
 		<string>Keep the files in two folders in sync</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-stepsync/main/Resources/StepSync.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -670,6 +970,10 @@
 		<string>https://github.com/nu-gap/apps-terminal</string>
 		<key>Description</key>
 		<string>Run command-line tools and shells in a window</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-terminal/main/Resources/Terminal.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -678,6 +982,10 @@
 		<string>https://github.com/nu-gap/apps-zipper</string>
 		<key>Description</key>
 		<string>Create archives and extract files from them</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-zipper/main/Resources/zipper.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -686,6 +994,10 @@
 		<string>https://github.com/nu-gap/apps-batmon</string>
 		<key>Description</key>
 		<string>Watch your laptop's battery charge</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-batmon/main/Resources/BatMon_icon.tif</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -694,6 +1006,12 @@
 		<string>https://github.com/nu-gap/apps-loginpanel</string>
 		<key>Description</key>
 		<string>Sign in to the desktop from a login panel</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-loginpanel/main/loginicon.tiff</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-loginpanel/main/docs/images/loginpanel.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -702,6 +1020,10 @@
 		<string>https://github.com/mclarenlabs/libs-mclaren-alpha</string>
 		<key>Description</key>
 		<string>Write scripts that play MIDI and make sound</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/mclarenlabs/libs-mclaren-alpha/main/Applications/MidiTalk/pics/MidiTalk-gui-overview01.png</string>
 		<key>MakefilePath</key>
 		<string>Applications/MidiTalk/GNUmakefile</string>
 	</dict>
@@ -712,6 +1034,10 @@
 		<string>https://github.com/mclarenlabs/libs-mclaren-alpha</string>
 		<key>Description</key>
 		<string>Play a two-oscillator and sampling synthesizer and save your sounds</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/mclarenlabs/libs-mclaren-alpha/main/Applications/Synth80/figures/Synth80-20240522.png</string>
 		<key>MakefilePath</key>
 		<string>Applications/Synth80/GNUmakefile</string>
 	</dict>
@@ -722,6 +1048,10 @@
 		<string>https://github.com/mclarenlabs/libs-mclaren-alpha</string>
 		<key>Description</key>
 		<string>Watch the MIDI messages arriving from your devices</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/mclarenlabs/libs-mclaren-alpha/main/Applications/MidiMon/figures/MidiMon01.png</string>
 		<key>MakefilePath</key>
 		<string>Applications/MidiMon/GNUmakefile</string>
 	</dict>
@@ -732,6 +1062,10 @@
 		<string>https://github.com/mclarenlabs/libs-mclaren-alpha</string>
 		<key>Description</key>
 		<string>Hear a sound filter change as you move its sliders</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/mclarenlabs/libs-mclaren-alpha/main/Applications/Demos/MskFilterDemo/figures/msk-filter-demo.png</string>
 		<key>MakefilePath</key>
 		<string>Applications/Demos/MskFilterDemo/GNUmakefile</string>
 	</dict>
@@ -742,6 +1076,10 @@
 		<string>https://github.com/mclarenlabs/libs-mclaren-alpha</string>
 		<key>Description</key>
 		<string>Play a drawbar organ with reverb and filter</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/mclarenlabs/libs-mclaren-alpha/main/Applications/Demos/MskOrganDemo/figures/msk-organ-demo.png</string>
 		<key>MakefilePath</key>
 		<string>Applications/Demos/MskOrganDemo/GNUmakefile</string>
 	</dict>
@@ -752,6 +1090,10 @@
 		<string>https://github.com/probonopd/DroidTransfer</string>
 		<key>Description</key>
 		<string>Transfer files between an Android device and the desktop</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/DroidTransfer/main/Resources/DroidTransfer.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -760,6 +1102,10 @@
 		<string>https://github.com/probonopd/DingusPPC.app</string>
 		<key>Description</key>
 		<string>Run classic PowerPC operating systems and applications in an emulator</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/DingusPPC.app/main/Resources/DingusPPC.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -768,6 +1114,10 @@
 		<string>https://github.com/nu-gap/apps-gschess</string>
 		<key>Description</key>
 		<string>Play chess against the computer, with move history, board flipping and undo</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-gschess/main/Resources/app-icon.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -776,6 +1126,10 @@
 		<string>https://github.com/gcasa/apps-scoremaker</string>
 		<key>Description</key>
 		<string>Write, edit, and publish musical scores: import MIDI and MusicXML, edit MusicKit notation, play back, and export PDF or MusicXML</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/apps-scoremaker/main/Resources/ScoreMakerAppIcon.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -784,6 +1138,10 @@
 		<string>https://github.com/gcasa/Breakout</string>
 		<key>Description</key>
 		<string>Break bricks with a ball and paddle in the classic arcade game</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/Breakout/main/Resources/Breakout.iconset/icon_512x512.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -792,6 +1150,8 @@
 		<string>https://github.com/nu-gap/Billiards</string>
 		<key>Description</key>
 		<string>Play pool with smooth, animated ball physics</string>
+		<key>Category</key>
+		<string>Game</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -800,6 +1160,10 @@
 		<string>https://github.com/gcasa/VIC20</string>
 		<key>Description</key>
 		<string>Emulate a Commodore VIC-20 home computer and program it in BASIC</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/VIC20/master/VIC20/Assets.xcassets/AppIcon.appiconset/vic20.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -808,6 +1172,10 @@
 		<string>https://github.com/nu-gap/MacBasic</string>
 		<key>Description</key>
 		<string>Write and run BASIC programs with block statements, functions, and a drawing window</string>
+		<key>Category</key>
+		<string>Development</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/MacBasic/main/Resources/MacBasicIcon.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -816,6 +1184,10 @@
 		<string>https://github.com/gcasa/NX_Void</string>
 		<key>Description</key>
 		<string>Play the classic NX_Void arcade game</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/NX_Void/main/Resources/NX_Void.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -824,6 +1196,8 @@
 		<string>https://github.com/gcasa/Mandelbrot</string>
 		<key>Description</key>
 		<string>Explore the Mandelbrot set by zooming into an interactive fractal</string>
+		<key>Category</key>
+		<string>Graphics</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -832,6 +1206,8 @@
 		<string>https://github.com/gcasa/PacMan</string>
 		<key>Description</key>
 		<string>Navigate a maze, collect dots, and avoid ghosts in the classic arcade game</string>
+		<key>Category</key>
+		<string>Game</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -840,6 +1216,10 @@
 		<string>https://github.com/nu-gap/apps-netcheck</string>
 		<key>Description</key>
 		<string>Watch how much each network connection sends and receives</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-netcheck/main/Resources/NetCheck.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -848,6 +1228,10 @@
 		<string>https://github.com/nu-gap/apps-cpucheck</string>
 		<key>Description</key>
 		<string>Watch processor usage from the dock</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-cpucheck/main/Resources/CPUCheck.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -856,6 +1240,10 @@
 		<string>https://github.com/nu-gap/apps-memwatch</string>
 		<key>Description</key>
 		<string>Watch memory and swap usage in the status bar</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-memwatch/main/Resources/MemWatch.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -864,6 +1252,10 @@
 		<string>https://github.com/gcasa/Dictionary</string>
 		<key>Description</key>
 		<string>Look up words in a classic-style dictionary browser that shows Wikipedia illustrations</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/Dictionary/main/Dictionary.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -872,6 +1264,10 @@
 		<string>https://github.com/nu-gap/stepdown</string>
 		<key>Description</key>
 		<string>Edit Markdown in a lightweight editor</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/stepdown/main/resources/StepDown.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -880,6 +1276,10 @@
 		<string>https://github.com/gcasa/ST_TOS</string>
 		<key>Description</key>
 		<string>Pilot a vector-graphics homage to Star Trek: Strategic Operations Simulator, with runtime-generated sound</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/ST_TOS/main/Resources/STSOSIcon.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -888,6 +1288,8 @@
 		<string>https://github.com/gcasa/ScorePlayer</string>
 		<key>Description</key>
 		<string>Turn simple text scores into MIDI files and play them</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -896,6 +1298,8 @@
 		<string>https://github.com/nu-gap/Molecule</string>
 		<key>Description</key>
 		<string>View molecules as ball-and-stick models with rotation, zoom, atom labels, and automatic animation</string>
+		<key>Category</key>
+		<string>Science</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -904,6 +1308,12 @@
 		<string>https://github.com/danjboyd/ObjcMarkdown</string>
 		<key>Description</key>
 		<string>Read, edit and preview Markdown documents with a rendered view, a syntax-highlighted source editor and a file explorer</string>
+		<key>Category</key>
+		<string>Office</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/danjboyd/ObjcMarkdown/main/Resources/markdown_icon.png</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/danjboyd/ObjcMarkdown/main/docs/screenshots/adwaita-dark-read.png</string>
 		<key>Submodules</key>
 		<true/>
 		<key>MakeArgs</key>
@@ -918,6 +1328,8 @@
 		<string>https://github.com/gershwin-desktop/gershwin-components</string>
 		<key>Description</key>
 		<string>Import your photos, sort them into events and albums, rate and edit them, and show them as a slideshow</string>
+		<key>Category</key>
+		<string>Graphics</string>
 		<key>MakefilePath</key>
 		<string>PictureLibrary/GNUmakefile</string>
 	</dict>
@@ -928,6 +1340,8 @@
 		<string>https://github.com/nu-gap/apps-bean</string>
 		<key>Description</key>
 		<string>Write and format letters and other documents in a word processor</string>
+		<key>Category</key>
+		<string>Office</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -936,6 +1350,10 @@
 		<string>https://github.com/nu-gap/apps-chess</string>
 		<key>Description</key>
 		<string>Play chess against the computer</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-chess/main/ChessApp.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -944,6 +1362,10 @@
 		<string>https://github.com/nu-gap/apps-gmastermind</string>
 		<key>Description</key>
 		<string>Crack the hidden color code in the Mastermind puzzle</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-gmastermind/main/Resources/GMastermind.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -952,6 +1374,10 @@
 		<string>https://github.com/nu-gap/apps-gmines</string>
 		<key>Description</key>
 		<string>Clear a minefield square by square without setting off a mine</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-gmines/main/Resources/GMines.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -960,6 +1386,10 @@
 		<string>https://github.com/nu-gap/apps-gomoku</string>
 		<key>Description</key>
 		<string>Place five stones in a row before the computer does</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-gomoku/main/GomokuIcon.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -968,6 +1398,10 @@
 		<string>https://github.com/nu-gap/apps-gshisen</string>
 		<key>Description</key>
 		<string>Clear the board by matching pairs of tiles in the Shisen-Sho puzzle</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-gshisen/main/Resources/GShisen.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -976,6 +1410,10 @@
 		<string>https://github.com/nu-gap/apps-jigsaw</string>
 		<key>Description</key>
 		<string>Put a picture back together in a jigsaw puzzle</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-jigsaw/main/Resources/GPuzzle2.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -984,6 +1422,10 @@
 		<string>https://github.com/nu-gap/apps-ladder</string>
 		<key>Description</key>
 		<string>Play Go against the GNU Go engine, with game clocks</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-ladder/main/Ladder.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -992,6 +1434,10 @@
 		<string>https://github.com/nu-gap/apps-lapispuzzle</string>
 		<key>Description</key>
 		<string>Line up falling gems in a puzzle game against the computer</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-lapispuzzle/main/LapisPuzzle.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1000,6 +1446,10 @@
 		<string>https://github.com/nu-gap/apps-nextgo</string>
 		<key>Description</key>
 		<string>Play the board game Go against the computer</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-nextgo/main/Source/NeXTGo.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1008,6 +1458,10 @@
 		<string>https://github.com/nu-gap/apps-nextspim</string>
 		<key>Description</key>
 		<string>Run and step through MIPS assembly programs in a simulator</string>
+		<key>Category</key>
+		<string>Development</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-nextspim/main/spim.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1016,6 +1470,10 @@
 		<string>https://github.com/nu-gap/apps-sudoku</string>
 		<key>Description</key>
 		<string>Solve Sudoku puzzles, or type in one of your own</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-sudoku/main/Resources/Sudoku.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1024,6 +1482,10 @@
 		<string>https://github.com/nu-gap/apps-timemon</string>
 		<key>Description</key>
 		<string>Watch how busy the processor is in a pie chart in the dock</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-timemon/main/TimeMon.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1032,6 +1494,10 @@
 		<string>https://github.com/nu-gap/Solitaire</string>
 		<key>Description</key>
 		<string>Play Klondike solitaire</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/Solitaire/main/Resources/Solitaire.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1040,6 +1506,10 @@
 		<string>https://github.com/nu-gap/PlistEditor</string>
 		<key>Description</key>
 		<string>View and edit property list files</string>
+		<key>Category</key>
+		<string>Development</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/PlistEditor/main/Resources/PlistEditor.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1048,6 +1518,10 @@
 		<string>https://github.com/nu-gap/apps-prompt</string>
 		<key>Description</key>
 		<string>Run command-line tools and shells in a terminal window with profiles</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-prompt/main/Resources/Terminal.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1056,6 +1530,10 @@
 		<string>https://github.com/nu-gap/apps-workspaces</string>
 		<key>Description</key>
 		<string>Switch between virtual desktops</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-workspaces/main/Resources/WorkspaceSwitcher.tiff</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1064,6 +1542,10 @@
 		<string>https://github.com/wainohito/whitegate-next</string>
 		<key>Description</key>
 		<string>See which programs connect where and how much they send, and control incoming connections</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/wainohito/whitegate-next/main/WhiteGate/WhiteGate.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1072,6 +1554,10 @@
 		<string>https://github.com/onflapp/gs-desktop</string>
 		<key>Description</key>
 		<string>View and browse images with a fullscreen mode</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/onflapp/gs-desktop/main/Applications/ImageViewer/Resources/ImageViewer.tiff</string>
 		<key>MakefilePath</key>
 		<string>Applications/ImageViewer/GNUmakefile</string>
 	</dict>
@@ -1082,6 +1568,10 @@
 		<string>https://github.com/onflapp/gs-desktop</string>
 		<key>Description</key>
 		<string>Play audio and video files through VLC</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/onflapp/gs-desktop/main/Applications/Player/Resources/icon.tiff</string>
 		<key>MakefilePath</key>
 		<string>Applications/Player/GNUmakefile</string>
 	</dict>
@@ -1092,6 +1582,8 @@
 		<string>https://github.com/onflapp/gs-desktop</string>
 		<key>Description</key>
 		<string>Take screenshots of the desktop from a small panel</string>
+		<key>Category</key>
+		<string>Graphics</string>
 		<key>MakefilePath</key>
 		<string>Applications/ScreenShot/GNUmakefile</string>
 	</dict>
@@ -1102,6 +1594,12 @@
 		<string>https://github.com/danjboyd/ScreenshotTool</string>
 		<key>Description</key>
 		<string>Open, annotate and share screenshots with markup tools</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/danjboyd/ScreenshotTool/main/Resources/ScreenshotToolIcon.tiff</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/danjboyd/ScreenshotTool/main/docs/images/macos-text.png</string>
 		<key>Submodules</key>
 		<true/>
 	</dict>
@@ -1112,6 +1610,12 @@
 		<string>https://github.com/danjboyd/gnustep-performance-dashboard</string>
 		<key>Description</key>
 		<string>Profile GNUstep apps with timelines, call trees, allocation and hang tracks</string>
+		<key>Category</key>
+		<string>Development</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/danjboyd/gnustep-performance-dashboard/main/Dashboard/Resources/PerformanceDashboard.png</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/danjboyd/gnustep-performance-dashboard/main/docs/screenshots/allocations.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1120,6 +1624,12 @@
 		<string>https://github.com/danjboyd/LinDirStat</string>
 		<key>Description</key>
 		<string>Disk usage viewer with a treemap, modeled on WinDirStat</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/danjboyd/LinDirStat/main/Source/Resources/LinDirStat.png</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/danjboyd/LinDirStat/main/docs/screenshots/linux-main.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1128,6 +1638,10 @@
 		<string>https://github.com/probonopd/Messages</string>
 		<key>Description</key>
 		<string>Chat on IRC, Quassel and The Lounge networks with bubble transcripts</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/Messages/main/Messages/Messages.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1136,6 +1650,8 @@
 		<string>https://github.com/routoure/BodePlot</string>
 		<key>Description</key>
 		<string>Plot magnitude and phase Bode diagrams of analog filters</string>
+		<key>Category</key>
+		<string>Science</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1144,6 +1660,10 @@
 		<string>https://github.com/onflapp/gs-PikoPixel</string>
 		<key>Description</key>
 		<string>Create pixel art with layers, selection tools and a tool palette</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/onflapp/gs-PikoPixel/main/PikoPixel/images/GNUstepAppIcon.png</string>
 		<key>MakefilePath</key>
 		<string>PikoPixel/GNUmakefile</string>
 	</dict>
@@ -1154,6 +1674,10 @@
 		<string>https://github.com/gcasa/C128</string>
 		<key>Description</key>
 		<string>Emulate a Commodore 128 home computer and run its BASIC 7.0</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/C128/main/C128/Resources/AppIcon.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1162,6 +1686,10 @@
 		<string>https://github.com/gcasa/Daybreak</string>
 		<key>Description</key>
 		<string>Run Xerox XDE and ViewPoint workstation disk images in an emulator</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/Daybreak/main/GUI/Resources/Daybreak.png</string>
 		<key>MakefilePath</key>
 		<string>GNUmakefile.gui</string>
 	</dict>
@@ -1172,6 +1700,10 @@
 		<string>https://github.com/gcasa/ClockAndLedger</string>
 		<key>Description</key>
 		<string>Track billable hours and issue invoices from a local, offline ledger</string>
+		<key>Category</key>
+		<string>Finance</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/ClockAndLedger/main/Resources/ClockAndLedger.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1180,6 +1712,8 @@
 		<string>https://github.com/gcasa/wp</string>
 		<key>Description</key>
 		<string>Write rich text documents in a small document-based word processor</string>
+		<key>Category</key>
+		<string>Office</string>
 	</dict>
 	<dict>
 		<key>Name</key>
@@ -1188,6 +1722,10 @@
 		<string>https://github.com/gcasa/Yoomp</string>
 		<key>Description</key>
 		<string>Steer a bouncing ball through tiled tunnel courses in an arcade game</string>
+		<key>Category</key>
+		<string>Game</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/gcasa/Yoomp/main/Resources/Yoomp.png</string>
 	</dict>
 </array>
 </plist>

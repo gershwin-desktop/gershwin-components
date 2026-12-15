@@ -351,10 +351,17 @@ to the SYSTEM domain unless noted.
   name the underlying toolkit or platform: avoid "GNUstep", "OPENSTEP", "Cocoa",
   "macOS", "NeXT"/"NeXTSTEP", and Apple OS names (e.g. "Mac OS"). The catalog is
   shown to end users, so describe function only.
-- Catalog entries take `Name`, `GitURL`, `Description` and optionally
+- Catalog entries take `Name`, `GitURL`, `Description`, `Category` (one of
+  the XDG main categories AppGarden lists: AudioVideo, Development, Finance,
+  Game, Graphics, Network, Office, Science, System, Utility) and optionally
+  `IconURL`, `ScreenshotURL` (https raw file URLs, PNG or TIFF icons),
   `MakefilePath`, `MakeArgs` (gmake arguments), `Submodules` and `Libraries`
   (git URLs of libraries in repositories of their own, cloned into the app's
-  `Libraries/` and built and installed before it, in the order listed). Build
+  `Libraries/` and built and installed before it, in the order listed).
+  AppGarden lists the entries when `/Developer/Library/Sources` exists and
+  its Get starts Build. `Build/tools/catalog-assets.py` finds icons and
+  screenshots in the repositories; the build-catalog skill
+  (`.claude/skills/build-catalog/SKILL.md`) says how to add entries. Build
   reads the catalog from its cache in the user's Library/Caches (fetched from
   `dev`), so to check an entry before pushing copy the plist there and run
   `Build.app/Build -catalogBuildName <Name> -noGui`. `Build/Tests`:
