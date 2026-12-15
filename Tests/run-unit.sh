@@ -52,7 +52,7 @@ Books/Tests/OPDS
 Books/Tests/PageNumbers
 Books/Tests/Selection x
 BootEnvironments/Tests
-Build/Tests
+Build/Tests x
 Color/Tests/Unit
 Console/Tests/Unit
 CrashReporter/Tests
