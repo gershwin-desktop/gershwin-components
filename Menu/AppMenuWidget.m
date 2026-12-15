@@ -1565,7 +1565,11 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         if (window) {
             [window enableFlushWindow];
             [window flushWindow];
-            [[window contentView] setNeedsDisplay:YES];
+            /* Only the menus changed: the extras and the clock stay as
+               they are (their icons are read back from the display server
+               when drawn).  The bar's layout redraws the rest itself when
+               it moves anything (recomputeMenuBarLayout). */
+            [self setNeedsDisplay:YES];
         }
         MENU_PROFILE_END(setupMenuViewWithMenu);
     }
