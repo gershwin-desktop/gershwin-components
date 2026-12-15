@@ -70,9 +70,6 @@
 /* Status: downloading dependency */
 "Downloading %@\u2026" = "Lade %@ herunter\u2026";
 
-/* Status: hint to force quit */
-"Press Close again to force quit." = "Dr\u00fccken Sie erneut Schlie\u00dfen, um sofort zu beenden.";
-
 /* Cancel button */
 "Cancel" = "Abbrechen";
 
@@ -144,18 +141,6 @@
 
 /* Alert: installed but failed to launch */
 "The application was installed, but could not be launched." = "Die Anwendung wurde installiert, konnte aber nicht gestartet werden.";
-
-/* Alert title: force quit? */
-"Force Quit?" = "Sofort beenden?";
-
-/* Alert: confirm force quit */
-"Build is still in progress. Force quit?" = "Der Build l\u00e4uft noch. Sofort beenden?";
-
-/* Button: force quit */
-"Force Quit" = "Sofort beenden";
-
-/* Button: wait */
-"Wait" = "Warten";
 
 /* Open panel title */
 "Select GNUmakefile" = "GNUmakefile ausw\u00e4hlen";
@@ -279,3 +264,33 @@
 
 /* Table column header: app name */
 "App" = "App";
+
+/* Title of the progress window */
+"Progress" = "Fortschritt";
+
+/* Tool tip of the stop button */
+"Stop" = "Stoppen";
+
+/* Status: the build is being stopped */
+"Stopping\u2026" = "Wird gestoppt\u2026";
+
+/* Files compiled of the total */
+"%ld of %ld files" = "%ld von %ld Dateien";
+
+/* Files compiled, total unknown */
+"%ld files" = "%ld Dateien";
+
+/* Time left */
+"About %lu seconds" = "Etwa %lu Sekunden";
+
+/* Time left */
+"About a minute" = "Etwa eine Minute";
+
+/* Time left */
+"About %lu minutes" = "Etwa %lu Minuten";
+
+/* Time left */
+"About an hour" = "Etwa eine Stunde";
+
+/* Time left */
+"About %lu hours" = "Etwa %lu Stunden";

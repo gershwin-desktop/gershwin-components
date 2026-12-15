@@ -238,21 +238,6 @@
 /* Log: dep built at path \U2014 ./BuildController.m:2976 */
 "=== %@ built in %@ ===\n" = "=== %@\U3092%@\U3067\U30D3\U30EB\U30C9\U3057\U307E\U3057\U305F ===\n";
 
-/* Status: hint to force quit \U2014 ./BuildController.m:2996 */
-"Press Close again to force quit." = "\U3082\U3046\U4E00\U5EA6\U201C\U9589\U3058\U308B\U201D\U3092\U62BC\U3059\U3068\U5F37\U5236\U7D42\U4E86\U3057\U307E\U3059\U3002";
-
-/* Alert title: force quit? \U2014 ./BuildController.m:3007, ./BuildController.m:3035 */
-"Force Quit?" = "\U5F37\U5236\U7D42\U4E86\U3057\U307E\U3059\U304B\UFF1F";
-
-/* Alert: confirm force quit \U2014 ./BuildController.m:3008, ./BuildController.m:3036 */
-"Build is still in progress. Force quit?" = "\U30D3\U30EB\U30C9\U306F\U307E\U3060\U5B9F\U884C\U4E2D\U3067\U3059\U3002\U5F37\U5236\U7D42\U4E86\U3057\U307E\U3059\U304B\UFF1F";
-
-/* Button: force quit \U2014 ./BuildController.m:3009, ./BuildController.m:3037 */
-"Force Quit" = "\U5F37\U5236\U7D42\U4E86";
-
-/* Button: wait \U2014 ./BuildController.m:3010, ./BuildController.m:3038 */
-"Wait" = "\U5F85\U3064";
-
 /* Open button \U2014 ./CatalogController.m:135 */
 "Open\U2026" = "\U958B\U304F\U2026";
 
@@ -326,3 +311,33 @@
 "\n=== Install started ===\n" = "\n=== \U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3092\U958B\U59CB\U3057\U307E\U3057\U305F ===\n";
 "A library the application needs could not be downloaded." = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306B\U5FC5\U8981\U306A\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
 "Error: GNUmakefile not found: %@" = "\U30A8\U30E9\U30FC: GNUmakefile\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093: %@";
+
+/* Title of the progress window */
+"Progress" = "\U9032\U884C\U72B6\U6CC1";
+
+/* Tool tip of the stop button */
+"Stop" = "\U505C\U6B62";
+
+/* Status: the build is being stopped */
+"Stopping\U2026" = "\U505C\U6B62\U4E2D\U2026";
+
+/* Files compiled of the total */
+"%ld of %ld files" = "%ld / %ld \U30D5\U30A1\U30A4\U30EB";
+
+/* Files compiled, total unknown */
+"%ld files" = "%ld \U30D5\U30A1\U30A4\U30EB";
+
+/* Time left */
+"About %lu seconds" = "\U7D04 %lu \U79D2";
+
+/* Time left */
+"About a minute" = "\U7D04 1 \U5206";
+
+/* Time left */
+"About %lu minutes" = "\U7D04 %lu \U5206";
+
+/* Time left */
+"About an hour" = "\U7D04 1 \U6642\U9593";
+
+/* Time left */
+"About %lu hours" = "\U7D04 %lu \U6642\U9593";

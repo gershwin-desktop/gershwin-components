@@ -238,21 +238,6 @@
 /* Log: dep built at path - ./BuildController.m:2976 */
 "=== %@ built in %@ ===\n" = "=== %@ built in %@ ===\n";
 
-/* Status: hint to force quit - ./BuildController.m:2996 */
-"Press Close again to force quit." = "Press Close again to force quit.";
-
-/* Alert title: force quit? - ./BuildController.m:3007, ./BuildController.m:3035 */
-"Force Quit?" = "Force Quit?";
-
-/* Alert: confirm force quit - ./BuildController.m:3008, ./BuildController.m:3036 */
-"Build is still in progress. Force quit?" = "Build is still in progress. Force quit?";
-
-/* Button: force quit - ./BuildController.m:3009, ./BuildController.m:3037 */
-"Force Quit" = "Force Quit";
-
-/* Button: wait - ./BuildController.m:3010, ./BuildController.m:3038 */
-"Wait" = "Wait";
-
 /* Open button - ./CatalogController.m:135 */
 "Open…" = "Open…";
 
@@ -322,3 +307,33 @@
 /* Preflight error: missing headers - ./GWBuildPreflight.m:1011 */
 "The following header(s) are missing and must be installed before building: %@" = "The following header(s) are missing and must be installed before building: %@";
 
+
+/* Title of the progress window */
+"Progress" = "Progress";
+
+/* Tool tip of the stop button */
+"Stop" = "Stop";
+
+/* Status: the build is being stopped */
+"Stopping…" = "Stopping…";
+
+/* Files compiled of the total */
+"%ld of %ld files" = "%ld of %ld files";
+
+/* Files compiled, total unknown */
+"%ld files" = "%ld files";
+
+/* Time left */
+"About %lu seconds" = "About %lu seconds";
+
+/* Time left */
+"About a minute" = "About a minute";
+
+/* Time left */
+"About %lu minutes" = "About %lu minutes";
+
+/* Time left */
+"About an hour" = "About an hour";
+
+/* Time left */
+"About %lu hours" = "About %lu hours";

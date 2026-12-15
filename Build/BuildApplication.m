@@ -44,6 +44,15 @@ static NSString *toolPath(NSString *name)
 @synthesize keepBuildDir;
 @synthesize currentController = _currentController;
 
+/* Window > Progress, also once the progress window is closed and no
+   window of the build is left to pass the action on. */
+- (void)showProgress:(id)sender
+{
+    if ([_currentController isKindOfClass:[BuildController class]]) {
+        [(BuildController *)_currentController showProgress:sender];
+    }
+}
+
 - (BOOL)applicationShouldOpenUntitledFile:(NSApplication *)sender
 {
     return NO;

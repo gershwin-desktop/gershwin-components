@@ -20,7 +20,9 @@ Build_OBJC_FILES = \
 	CatalogController.m \
 	CatalogEntryCell.m \
 	GWBuildPreflight.m \
-	GWBuildFailure.m
+	GWBuildFailure.m \
+	BWProgressRow.m \
+	BWProgressEstimate.m
 
 Build_HEADERS = \
 	BuildController.h \
@@ -29,7 +31,9 @@ Build_HEADERS = \
 	CatalogController.h \
 	CatalogEntryCell.h \
 	GWBuildPreflight.h \
-	GWBuildFailure.h
+	GWBuildFailure.h \
+	BWProgressRow.h \
+	BWProgressEstimate.h
 
 ADDITIONAL_GUI_LIBS += -ldispatch
 

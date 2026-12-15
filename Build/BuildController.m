@@ -7,6 +7,7 @@
 #import "BuildController.h"
 #import "GWBuildPreflight.h"
 #import "GWBuildFailure.h"
+#import "BWProgressEstimate.h"
 #import <PackageManager/GWHeaderDatabase.h>
 #import <PackageManager/GWPackageManager.h>
 #include <dlfcn.h>
@@ -74,22 +75,6 @@ dispatch_queue_t buildQueue(void)
     });
     return _buildQueue;
 }
-
-#pragma mark - Metrics (from AppearanceMetrics.h)
-
-static const CGFloat kWinWidth = 400.0;
-static const CGFloat kSideMargin = 24.0;
-static const CGFloat kBottomMargin = 20.0;
-static const CGFloat kBtnHeight = 20.0;
-static const CGFloat kBtnWide = 100.0;
-static const CGFloat kBarHeight = 20.0;
-static const CGFloat kLineHeight = 18.0;
-static const CGFloat kIconSide = 64.0;
-static const CGFloat kIconLeft = 24.0;
-static const CGFloat kTextLeft = 104.0;
-static const CGFloat kTopMargin = 15.0;
-static const CGFloat kSpace8 = 8.0;
-static const CGFloat kSpace16 = 16.0;
 
 #pragma mark - BWLogWindowController
 
@@ -200,8 +185,6 @@ static const CGFloat kSpace16 = 16.0;
 @implementation BuildController
 
 @synthesize makefilePath;
-@synthesize closeCount;
-@synthesize closeTimer;
 @synthesize logController = _logController;
 
 - (id)init
@@ -285,6 +268,9 @@ static const CGFloat kSpace16 = 16.0;
     [windowMenu addItemWithTitle:NSLocalizedString(@"Build Log", @"Build Log menu item")
                           action:@selector(showLog:)
                    keyEquivalent:@"l"];
+    [windowMenu addItemWithTitle:NSLocalizedString(@"Progress", @"Title of the progress window")
+                          action:@selector(showProgress:)
+                   keyEquivalent:@""];
     [windowMenu addItem:[NSMenuItem separatorItem]];
     [windowMenu addItemWithTitle:NSLocalizedString(@"Bring All to Front", @"Bring All to Front menu item")
                           action:@selector(arrangeInFront:)
@@ -299,99 +285,50 @@ static const CGFloat kSpace16 = 16.0;
     [NSApp setMainMenu:mainMenu];
 }
 
+/* "Building TextEdit": the row's title says what the build makes, its
+   status line how far it got. */
+- (NSString *)buildingTitle
+{
+    NSString *name = [self displayNameFromMakefile];
+    return name ? [NSString stringWithFormat:NSLocalizedString(@"Building %@", @"Window title while building"), name]
+                : NSLocalizedString(@"Building…", @"Status: building (no name)");
+}
+
+/* The window of the file manager's long-running operations, with the one
+   row a build needs: same size, title, row and stop button, so a build
+   reads like a copy. */
 - (void)createProgressWindow
 {
     if (_window) return;
 
-    CGFloat contentW = kWinWidth - 2 * kSideMargin;
-    CGFloat btnRight = kWinWidth - kSideMargin;
-    CGFloat textW = contentW - (kTextLeft - kSideMargin);
-    NSString *name = [self displayNameFromMakefile];
+    NSSize size = [BWProgressRow preferredSize];
+    NSRect contentRect = NSMakeRect(0, 0, size.width, size.height);
+    NSPanel *panel = [[NSPanel alloc] initWithContentRect:contentRect
+                                                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
+                                                          | NSWindowStyleMaskMiniaturizable
+                                                  backing:NSBackingStoreBuffered
+                                                    defer:NO];
+    [panel setTitle:NSLocalizedString(@"Progress", @"Title of the progress window")];
+    // Closing only puts the window away while the build goes on; Window >
+    // Progress brings it back.
+    [panel setReleasedWhenClosed:NO];
+    [panel setHidesOnDeactivate:NO];
+    [panel setFloatingPanel:NO];
+    _window = panel;
 
-    CGFloat winH = kBottomMargin + kBtnHeight + kSpace16
-                 + kBarHeight + kSpace8
-                 + kLineHeight + kSpace8
-                 + kIconSide
-                 + kTopMargin;
+    _row = [[BWProgressRow alloc] initWithFrame:contentRect];
+    [_row setDelegate:self];
+    // Escape stops the build, as it did with the Cancel button the row's
+    // stop button replaces.
+    [[_row stopButton] setKeyEquivalent:@"\e"];
+    [_row setTitle:[self buildingTitle]];
+    [_window setContentView:_row];
+    [self reloadIcon];
 
-    _window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, kWinWidth, winH)
-                                          styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskMiniaturizable
-                                            backing:NSBackingStoreBuffered
-                                              defer:NO];
-
-    CGFloat y = kBottomMargin;
-
-    /* Cancel button (lower-right) */
-    CGFloat cancelX = btnRight - kBtnWide;
-    _cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(cancelX, y, kBtnWide, kBtnHeight)];
-    [_cancelButton setTitle:NSLocalizedString(@"Cancel", @"Cancel button")];
-    [_cancelButton setTarget:self];
-    [_cancelButton setAction:@selector(cancelClicked:)];
-    [_cancelButton setKeyEquivalent:@"\e"];
-    // The Cancel button is always active: it terminates a running build or
-    // install task, and is a harmless no-op otherwise.
-    [[_window contentView] addSubview:_cancelButton];
-
-    y += kBtnHeight + kSpace16;
-
-    /* Progress bar */
-    _progressBar = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(kTextLeft, y, textW, kBarHeight)];
-    [_progressBar setStyle:NSProgressIndicatorBarStyle];
-    [_progressBar setIndeterminate:NO];
-    [_progressBar setMinValue:0.0];
-    [_progressBar setMaxValue:100.0];
-    [_progressBar setDoubleValue:0.0];
-    [[_window contentView] addSubview:_progressBar];
-
-    y += kBarHeight + kSpace8;
-
-    /* Status field */
-    _statusField = [[NSTextField alloc] initWithFrame:NSMakeRect(kTextLeft, y, textW, kLineHeight)];
-    [_statusField setStringValue:name ? [NSString stringWithFormat:NSLocalizedString(@"Building %@…", @"Status: building a named app"), name] : NSLocalizedString(@"Building…", @"Status: building (no name)")];
-    [_statusField setBezeled:NO];
-    [_statusField setDrawsBackground:NO];
-    [_statusField setEditable:NO];
-    [_statusField setSelectable:NO];
-    [_statusField setAlignment:NSTextAlignmentLeft];
-    [_statusField setFont:[NSFont systemFontOfSize:11.0]];
-    [[_window contentView] addSubview:_statusField];
-
-    y += kLineHeight + kSpace8;
-
-    /* Icon and app name */
-    _iconView = [[NSImageView alloc] initWithFrame:NSMakeRect(kIconLeft, y, kIconSide, kIconSide)];
-    [_iconView setImageScaling:NSImageScaleProportionallyUpOrDown];
-    NSImage *icon = [self productIconFromMakefile];
-    if (!icon) {
-        icon = [[NSWorkspace sharedWorkspace] iconForFileType:@"app"];
-    }
-    if (icon) {
-        NSLog(@"icon: loaded size=%@ reps=%ld", NSStringFromSize([icon size]), [[icon representations] count]);
-        // Convert to a new image to avoid display issues with certain rep types
-        NSImage *displayIcon = [[NSImage alloc] initWithSize:NSMakeSize(kIconSide, kIconSide)];
-        [displayIcon lockFocus];
-        [icon drawInRect:NSMakeRect(0, 0, kIconSide, kIconSide)
-                fromRect:NSZeroRect
-               operation:NSCompositeSourceOver
-                fraction:1.0];
-        [displayIcon unlockFocus];
-        [_iconView setImage:displayIcon];
-    }
-    [[_window contentView] addSubview:_iconView];
-
-    if (name) {
-        _nameField = [[NSTextField alloc] initWithFrame:NSMakeRect(kTextLeft, y + (kIconSide - kLineHeight) / 2, textW, kLineHeight)];
-        [_nameField setStringValue:name];
-        [_nameField setBezeled:NO];
-        [_nameField setDrawsBackground:NO];
-        [_nameField setEditable:NO];
-        [_nameField setSelectable:NO];
-        [_nameField setFont:[NSFont systemFontOfSize:13.0]];
-        [[_window contentView] addSubview:_nameField];
-    }
-
-    [_window setTitle:name ? name : NSLocalizedString(@"Build", @"Window title")];
     [_window setDelegate:self];
+    // Centered, as the file manager's: a progress window found off in a
+    // corner is as good as missing.
+    [_window center];
     [_window orderFront:nil];
 }
 
@@ -439,29 +376,29 @@ static const CGFloat kSpace16 = 16.0;
     }
 }
 
+- (void)showProgress:(id)sender
+{
+    BOOL busy = (buildTask && [buildTask isRunning]) || (installTask && [installTask isRunning]);
+    if (_window && busy) {
+        [_window makeKeyAndOrderFront:nil];
+    }
+}
+
 - (void)reloadIcon
 {
-    if (!_iconView) return;
     NSImage *icon = [self productIconFromMakefile];
     if (!icon) {
         icon = [[NSWorkspace sharedWorkspace] iconForFileType:@"app"];
     }
-    if (icon) {
-        NSImage *displayIcon = [[NSImage alloc] initWithSize:NSMakeSize(kIconSide, kIconSide)];
-        [displayIcon lockFocus];
-        [icon drawInRect:NSMakeRect(0, 0, kIconSide, kIconSide)
-                fromRect:NSZeroRect
-               operation:NSCompositeSourceOver
-                fraction:1.0];
-        [displayIcon unlockFocus];
-        [_iconView setImage:displayIcon];
-    }
+    [_row setIcon:icon];
 }
 
 #pragma mark - Actions
 
-- (void)cancelClicked:(id)sender
+- (void)progressRowDidRequestStop:(BWProgressRow *)row
 {
+    [_row setStopEnabled:NO];
+    [_row setStatus:NSLocalizedString(@"Stopping…", @"Status: the build is being stopped")];
     if (buildTask && [buildTask isRunning]) {
         [buildTask terminate];
     }
@@ -728,7 +665,7 @@ static const CGFloat kSpace16 = 16.0;
 
     if (needsAutoreconf) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (_statusField) [_statusField setStringValue:NSLocalizedString(@"Running autoreconf…", @"Status: running autoreconf")];
+            if (_row) [_row setStatus:NSLocalizedString(@"Running autoreconf…", @"Status: running autoreconf")];
         });
         NSString *autoreconfPath = toolPath(@"autoreconf");
         if (autoreconfPath) {
@@ -738,7 +675,7 @@ static const CGFloat kSpace16 = 16.0;
                               logPrefix:@"autoreconf"];
             if (!ok) {
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    if (_statusField) [_statusField setStringValue:NSLocalizedString(@"autoreconf failed", @"Status: autoreconf failed")];
+                    if (_row) [_row setStatus:NSLocalizedString(@"autoreconf failed", @"Status: autoreconf failed")];
                 });
                 return;
             }
@@ -765,7 +702,7 @@ static const CGFloat kSpace16 = 16.0;
         if (needsConfigure) {
             if ([fm isExecutableFileAtPath:configure]) {
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    if (_statusField) [_statusField setStringValue:NSLocalizedString(@"Running configure…", @"Status: running configure")];
+                    if (_row) [_row setStatus:NSLocalizedString(@"Running configure…", @"Status: running configure")];
                 });
                 [self runSyncTask:configure
                         arguments:@[]
@@ -773,7 +710,7 @@ static const CGFloat kSpace16 = 16.0;
                         logPrefix:@"configure"];
             } else if ([fm fileExistsAtPath:configure]) {
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    if (_statusField) [_statusField setStringValue:NSLocalizedString(@"Running configure (sh)…", @"Status: running configure via sh")];
+                    if (_row) [_row setStatus:NSLocalizedString(@"Running configure (sh)…", @"Status: running configure via sh")];
                 });
                 [self runSyncTask:@"/bin/sh"
                         arguments:@[configure]
@@ -801,7 +738,7 @@ static const CGFloat kSpace16 = 16.0;
     [_logController clearLog];
 
     if (!makefilePath) {
-        if (_statusField) [_statusField setStringValue:NSLocalizedString(@"Error: No GNUmakefile specified", @"Status: no makefile given")];
+        if (_row) [_row setStatus:NSLocalizedString(@"Error: No GNUmakefile specified", @"Status: no makefile given")];
         else fprintf(stderr, "Error: No GNUmakefile specified\n");
         return;
     }
@@ -815,7 +752,7 @@ static const CGFloat kSpace16 = 16.0;
 
     if (![[NSFileManager defaultManager] fileExistsAtPath:makefilePath]) {
         NSString *msg = [NSString stringWithFormat:@"Error: GNUmakefile not found: %@", makefilePath];
-        if (_statusField) [_statusField setStringValue:msg];
+        if (_row) [_row setStatus:msg];
         else fprintf(stderr, "%s\n", [msg UTF8String]);
         return;
     }
@@ -830,7 +767,7 @@ static const CGFloat kSpace16 = 16.0;
         if (mkdtemp(tmpPath)) {
             _objDir = [[NSString stringWithUTF8String:tmpPath] stringByStandardizingPath];
 
-            if (_statusField) [_statusField setStringValue:NSLocalizedString(@"Copying source to temp directory…", @"Status: copying source files")];
+            if (_row) [_row setStatus:NSLocalizedString(@"Copying source to temp directory…", @"Status: copying source files")];
 
             NSTask *cpTask = [[NSTask alloc] init];
             [cpTask setLaunchPath:toolPath(@"cp")];
@@ -850,7 +787,7 @@ static const CGFloat kSpace16 = 16.0;
 
     NSString *makePath = [self resolveMakePath];
     if (!makePath) {
-        if (_statusField) [_statusField setStringValue:NSLocalizedString(@"Error: neither gmake nor make found in PATH", @"Status: make tool not found")];
+        if (_row) [_row setStatus:NSLocalizedString(@"Error: neither gmake nor make found in PATH", @"Status: make tool not found")];
         else fprintf(stderr, "Error: neither gmake nor make found in PATH\n");
         return;
     }
@@ -859,11 +796,10 @@ static const CGFloat kSpace16 = 16.0;
     _projectFileCounts = [[NSMutableArray alloc] init];
     _projectCompiledCounts = [[NSMutableArray alloc] init];
     _currentProjectIndex = -1;
+    [_estimate release];
+    _estimate = nil;
 
-    if (_progressBar) {
-        [_progressBar setIndeterminate:YES];
-        [_progressBar startAnimation:nil];
-    }
+    [_row setIndeterminate:YES];
 
     [self runPrebuildStepsInDirectory:directory forceConfigure:NO];
 
@@ -895,26 +831,14 @@ static const CGFloat kSpace16 = 16.0;
     [_projectCompiledCounts addObject:@(0)];
     _currentProjectIndex = [_projectFileCounts count] - 1;
 
-    if (_progressBar) {
-        NSInteger totalEstimate = [self totalEstimatedFiles];
-        [_progressBar setIndeterminate:NO];
-        [_progressBar setMinValue:0];
-        [_progressBar setMaxValue:totalEstimate > 0 ? totalEstimate : 1];
-        [_progressBar setDoubleValue:0];
-        if (totalEstimate <= 0) {
-            // Could not estimate the number of source files; fall back to an
-            // indeterminate bar for the whole build.
-            [_progressBar setIndeterminate:YES];
-            [_progressBar startAnimation:nil];
-        }
-    }
+    [self startFileCountOfTotal:[self totalEstimatedFiles]];
 
-    NSString *dName = [self displayNameFromMakefile];
-    if (_statusField) {
-        [_statusField setStringValue:dName ? [NSString stringWithFormat:NSLocalizedString(@"Building %@…", @"Status: building a named app"), dName] : NSLocalizedString(@"Building…", @"Status: building (no name)")];
+    if (_row) {
+        [_row setTitle:[self buildingTitle]];
+        [_row setStatus:nil];
+    } else {
+        fprintf(stderr, "Building…\n");
     }
-    if (_window) [_window setTitle:dName ? [NSString stringWithFormat:NSLocalizedString(@"Building %@", @"Window title while building"), dName] : NSLocalizedString(@"Building…", @"Window title while building (no name)")];
-    else fprintf(stderr, "Building…\n");
     [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Build started in %@ ===\n", @"Log: build started"), directory]];
     NSLog(@"build: directory=%@ makefilePath=%@", directory, makefilePath);
 
@@ -1027,7 +951,7 @@ static const CGFloat kSpace16 = 16.0;
     @try {
         [buildTask launch];
     } @catch (NSException *exception) {
-        [_statusField setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Error: Failed to start build: %@", @"Status: build failed to start"), [exception reason]]];
+        [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Error: Failed to start build: %@", @"Status: build failed to start"), [exception reason]]];
     }
 }
 
@@ -1173,8 +1097,7 @@ static const CGFloat kSpace16 = 16.0;
                                                     name:NSFileHandleReadCompletionNotification
                                                   object:nil];
 
-    [_progressBar stopAnimation:nil];
-    [_progressBar setIndeterminate:NO];
+    [_row setIndeterminate:NO];
 
     if (self.consoleMode) {
         exit(status == 0 ? 0 : status);
@@ -1227,12 +1150,10 @@ static const CGFloat kSpace16 = 16.0;
     NSString *dName = [self displayNameFromMakefile];
 
     if (status == 0) {
-        [_progressBar setDoubleValue:[_progressBar maxValue]];
-        [_statusField setStringValue:dName ? [NSString stringWithFormat:NSLocalizedString(@"%@ built successfully", @"Status: build succeeded for app"), dName] : NSLocalizedString(@"Build completed successfully", @"Status: build succeeded (no name)")];
-        [_window setTitle:dName ? dName : NSLocalizedString(@"Build", @"Window title")];
+        [_row setDoubleValue:[_row maxValue]];
+        [_row setStatus:dName ? [NSString stringWithFormat:NSLocalizedString(@"%@ built successfully", @"Status: build succeeded for app"), dName] : NSLocalizedString(@"Build completed successfully", @"Status: build succeeded (no name)")];
     } else {
-        [_statusField setStringValue:dName ? [NSString stringWithFormat:NSLocalizedString(@"Failed to build %@", @"Status: build failed for app"), dName] : NSLocalizedString(@"Build failed", @"Status: build failed (no name)")];
-        [_window setTitle:dName ? dName : NSLocalizedString(@"Build", @"Window title")];
+        [_row setStatus:dName ? [NSString stringWithFormat:NSLocalizedString(@"Failed to build %@", @"Status: build failed for app"), dName] : NSLocalizedString(@"Build failed", @"Status: build failed (no name)")];
     }
 
     [_logController appendLog:[NSString stringWithFormat:
@@ -1368,13 +1289,10 @@ static const CGFloat kSpace16 = 16.0;
 {
     if (!makefilePath) return;
 
-    if (_window) {
-        [_window orderFront:nil];
-        [_window setTitle:NSLocalizedString(@"Installing…", @"Window title during install")];
-    }
-    [_statusField setStringValue:NSLocalizedString(@"Installing…", @"Status: installing")];
-    [_progressBar setIndeterminate:YES];
-    [_progressBar startAnimation:nil];
+    [_window orderFront:nil];
+    [_row setTitle:NSLocalizedString(@"Installing…", @"Status: installing")];
+    [_row setStatus:nil];
+    [_row setIndeterminate:YES];
     [self.buildOutput setString:@""];
     [_logController appendLog:@"\n=== Install started ===\n"];
 
@@ -1383,12 +1301,12 @@ static const CGFloat kSpace16 = 16.0;
 
     NSString *sudoPath = toolPath(@"sudo");
     if (!sudoPath) {
-        [_statusField setStringValue:NSLocalizedString(@"Error: sudo not found in PATH", @"Status: sudo not found")];
+        [_row setStatus:NSLocalizedString(@"Error: sudo not found in PATH", @"Status: sudo not found")];
         return;
     }
     NSString *gmakePath = toolPath(@"gmake");
     if (!gmakePath) {
-        [_statusField setStringValue:NSLocalizedString(@"Error: gmake not found in PATH", @"Status: gmake not found")];
+        [_row setStatus:NSLocalizedString(@"Error: gmake not found in PATH", @"Status: gmake not found")];
         return;
     }
 
@@ -1419,7 +1337,7 @@ static const CGFloat kSpace16 = 16.0;
     @try {
         [installTask launch];
     } @catch (NSException *exception) {
-        [_statusField setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Install failed: %@", @"Status: install failed with reason"), [exception reason]]];
+        [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Install failed: %@", @"Status: install failed with reason"), [exception reason]]];
         installTask = nil;
         installPipe = nil;
     }
@@ -1465,9 +1383,7 @@ static const CGFloat kSpace16 = 16.0;
     installTask = nil;
     installPipe = nil;
 
-    [_progressBar stopAnimation:nil];
-    [_progressBar setIndeterminate:NO];
-    [_window setTitle:NSLocalizedString(@"Build", @"Window title")];
+    [_row setIndeterminate:NO];
 
     [_logController appendLog:[NSString stringWithFormat:
         NSLocalizedString(@"\n=== Install %@ (exit %d) ===\n", @"Log: install result"), status == 0 ? NSLocalizedString(@"succeeded", @"Build status") : NSLocalizedString(@"failed", @"Build status"), status]];
@@ -1475,7 +1391,7 @@ static const CGFloat kSpace16 = 16.0;
     if (_window) [_window orderOut:nil];
 
     if (status != 0) {
-        [_statusField setStringValue:NSLocalizedString(@"Install failed", @"Status: install failed")];
+        [_row setStatus:NSLocalizedString(@"Install failed", @"Status: install failed")];
         [self setProjectLabel:GWBuildFileLabelRed];
 
         NSAlert *alert = [[NSAlert alloc] init];
@@ -1494,7 +1410,7 @@ static const CGFloat kSpace16 = 16.0;
         return;
     }
 
-    [_statusField setStringValue:NSLocalizedString(@"Install completed", @"Status: install finished")];
+    [_row setStatus:NSLocalizedString(@"Install completed", @"Status: install finished")];
 
     if (installShouldLaunch) {
         NSString *name = [self productNameFromMakefile];
@@ -2134,7 +2050,7 @@ static void closeInheritedDescriptors(int keep)
    bar; buildFinished sets it to 100% when the build actually completes. */
 - (void)updateProgressForCompiledFiles:(NSInteger)compiled taskRunning:(BOOL)running
 {
-    if (!_progressBar) return;
+    if (!_row) return;
     if ([_projectFileCounts count] == 0 || compiled <= 0) return;
 
     NSInteger curTotal = [_projectFileCounts[_currentProjectIndex] integerValue];
@@ -2149,13 +2065,38 @@ static void closeInheritedDescriptors(int keep)
     NSInteger totalEstimate = [self totalEstimatedFiles];
 
     if (totalEstimate <= 0 || (running && totalCompiled >= totalEstimate)) {
-        if (![_progressBar isIndeterminate]) {
-            [_progressBar setIndeterminate:YES];
-            [_progressBar startAnimation:nil];
-        }
+        [_row setIndeterminate:YES];
+        [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"%ld files", @"Files compiled, total unknown"),
+                                                   (long)totalCompiled]];
+        return;
+    }
+    [_estimate setTotal:totalEstimate];
+    [_estimate setDone:totalCompiled atTime:[NSDate timeIntervalSinceReferenceDate]];
+    [_row setMaxValue:totalEstimate];
+    [_row setDoubleValue:totalCompiled];
+    [_row setStatus:[BWProgressEstimate descriptionOfFiles:totalCompiled
+                                                   ofTotal:totalEstimate
+                                          secondsRemaining:[_estimate secondsRemaining]]];
+}
+
+/* Compiling starts, of the main project or of a library it bundles: the
+   bar runs over every file the build is known to compile so far, and the
+   time left is measured from the first project's start, not from the
+   configure and download steps before it. */
+- (void)startFileCountOfTotal:(NSInteger)totalEstimate
+{
+    if (totalEstimate <= 0) {
+        // Could not estimate the number of source files; fall back to an
+        // indeterminate bar for the whole build.
+        [_row setIndeterminate:YES];
+        return;
+    }
+    [_row setMaxValue:totalEstimate];
+    if (_estimate == nil) {
+        _estimate = [[BWProgressEstimate alloc] initWithTotal:totalEstimate
+                                                    startTime:[NSDate timeIntervalSinceReferenceDate]];
     } else {
-        [_progressBar setMaxValue:totalEstimate];
-        [_progressBar setDoubleValue:totalCompiled];
+        [_estimate setTotal:totalEstimate];
     }
 }
 
@@ -2657,11 +2598,11 @@ static void closeInheritedDescriptors(int keep)
 
     NSString *detail = [preflightError localizedDescription] ?: @"Preflight cancelled.";
     [self appendBuildOutputLine:[NSString stringWithFormat:@"Preflight aborted: %@", detail]];
-    if (_statusField) {
-        [_statusField setStringValue:NSLocalizedString(@"Preflight failed; build aborted",
+    if (_row) {
+        [_row setStatus:NSLocalizedString(@"Preflight failed; build aborted",
                                                        @"Status: preflight aborted build")];
     }
-    if (_progressBar) [_progressBar stopAnimation:nil];
+    [_row setIndeterminate:NO];
 
     // Surface the reason to the user instead of crashing mid-build.  The
     // message already names the missing header(s) so they know what to install.
@@ -2833,7 +2774,7 @@ static void closeInheritedDescriptors(int keep)
 
     NSString *depDir = [dir stringByAppendingPathComponent:@"GNUstepDependencies"];
 
-    [_statusField setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Downloading %@…", @"Status: downloading dependency"), repo]];
+    [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Downloading %@…", @"Status: downloading dependency"), repo]];
     [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Downloading %@ from %@ ===\n", @"Log: downloading"), repo, url]];
 
     [[NSFileManager defaultManager] createDirectoryAtPath:depDir
@@ -2917,7 +2858,7 @@ static void closeInheritedDescriptors(int keep)
         }
     }
 
-    [_statusField setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Building %@…", @"Status: building dependency"), repo]];
+    [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Building %@…", @"Status: building dependency"), repo]];
     [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Building %@ ===\n", @"Log: building dep"), repo]];
 
     // Run configure if it exists
@@ -3000,11 +2941,7 @@ static void closeInheritedDescriptors(int keep)
     _currentProjectIndex = [_projectFileCounts count] - 1;
 
     dispatch_async(dispatch_get_main_queue(), ^{
-        NSInteger totalEstimate = [self totalEstimatedFiles];
-        [_progressBar setIndeterminate:NO];
-        [_progressBar setMinValue:0];
-        [_progressBar setMaxValue:totalEstimate > 0 ? totalEstimate : 1];
-        [_progressBar setDoubleValue:0];
+        [self startFileCountOfTotal:[self totalEstimatedFiles]];
     });
 
     NSPipe *bOut = [NSPipe pipe];
@@ -3085,94 +3022,10 @@ static void closeInheritedDescriptors(int keep)
     _dependencyResolved = YES;
 }
 
-- (BOOL)windowShouldClose:(NSWindow *)sender
-{
-    if (sender != _window) return YES;
-
-    BOOL busy = (buildTask && [buildTask isRunning]) || (installTask && [installTask isRunning]);
-    if (!busy) return YES;
-
-    closeCount++;
-    if (closeCount == 1) {
-        [closeTimer invalidate];
-        closeTimer = [NSTimer scheduledTimerWithTimeInterval:3.0
-                                                      target:self
-                                                    selector:@selector(closeTimerFired:)
-                                                    userInfo:nil
-                                                     repeats:NO];
-        if (_statusField) {
-            [_statusField setStringValue:NSLocalizedString(@"Press Close again to force quit.", @"Status: hint to force quit")];
-        }
-        return NO;
-    }
-
-    // Second attempt: show dialog immediately
-    [closeTimer invalidate];
-    closeTimer = nil;
-    closeCount = 0;
-
-    NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:NSLocalizedString(@"Force Quit?", @"Alert title: force quit?")];
-    [alert setInformativeText:NSLocalizedString(@"Build is still in progress. Force quit?", @"Alert: confirm force quit")];
-    [alert addButtonWithTitle:NSLocalizedString(@"Force Quit", @"Button: force quit")];
-    [alert addButtonWithTitle:NSLocalizedString(@"Wait", @"Button: wait")];
-    NSInteger result = [alert runModal];
-    if (result == NSAlertFirstButtonReturn) {
-        if (buildTask && [buildTask isRunning]) [buildTask terminate];
-        if (installTask && [installTask isRunning]) [installTask terminate];
-        return YES;
-    }
-    if (_statusField) {
-        [_statusField setStringValue:NSLocalizedString(@"Building…", @"Status: building (no name)")];
-    }
-    return NO;
-}
-
-- (void)closeTimerFired:(NSTimer *)timer
-{
-    closeTimer = nil;
-    closeCount = 0;
-
-    BOOL busy = (buildTask && [buildTask isRunning]) || (installTask && [installTask isRunning]);
-    if (!busy) {
-        [_window close];
-        return;
-    }
-
-    NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:NSLocalizedString(@"Force Quit?", @"Alert title: force quit?")];
-    [alert setInformativeText:NSLocalizedString(@"Build is still in progress. Force quit?", @"Alert: confirm force quit")];
-    [alert addButtonWithTitle:NSLocalizedString(@"Force Quit", @"Button: force quit")];
-    [alert addButtonWithTitle:NSLocalizedString(@"Wait", @"Button: wait")];
-    NSInteger result = [alert runModal];
-    if (result == NSAlertFirstButtonReturn) {
-        if (buildTask && [buildTask isRunning]) [buildTask terminate];
-        if (installTask && [installTask isRunning]) [installTask terminate];
-        [_window close];
-    } else {
-        if (_statusField) {
-            [_statusField setStringValue:NSLocalizedString(@"Building…", @"Status: building (no name)")];
-        }
-    }
-}
-
 - (void)windowWillClose:(NSNotification *)notification
 {
     NSWindow *closingWindow = [notification object];
-    if (closingWindow == _window) {
-        [closeTimer invalidate];
-        closeTimer = nil;
-        closeCount = 0;
-        [self cleanupTempDir];
-        if (buildTask && [buildTask isRunning]) {
-            [buildTask terminate];
-        }
-        if (installTask && [installTask isRunning]) {
-            [installTask terminate];
-        }
-        [[NSNotificationCenter defaultCenter] removeObserver:self];
-        [self quitCleanly];
-    } else if (closingWindow == [_logController window]) {
+    if (closingWindow == [_logController window]) {
         BOOL busy = (buildTask && [buildTask isRunning]) || (installTask && [installTask isRunning]);
         if (!busy) {
             [self quitCleanly];
