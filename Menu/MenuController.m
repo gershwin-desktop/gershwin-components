@@ -32,6 +32,7 @@
 #import "MediaHub.h"
 #import "MenuTrackingKeyboard.h"
 #import "MenuBarStateMachine.h"
+#import "MenuDBusWakeups.h"
 
 #import "GNUstepGUI/GSTheme.h"
 /* GSDisplayServer.h declares a few methods without a return type, which
@@ -157,6 +158,8 @@
     MenuWatchdogState _watchdogState;
     /* Which active window reports reach the bar. */
     MenuBarActiveWindowFilter _activeWindowFilter;
+    /* Where D-Bus traffic is heard from, and how long wakeups wait. */
+    MenuDBusWakeups _dbusWakeups;
     /* Window frame, content size and strut of the bar on the primary
      * monitor; refreshed together with screenFrame. */
     MenuBarGeometry _barGeometry;
@@ -225,15 +228,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
 }
 #endif
 
-// Minimum delay (seconds) between DBus fd re-arms.
-// Prevents CPU tight-loop when GNUstep NSFileHandle fires
-// continuously because the DBus socket is always readable
-// (libdbus internal buffering keeps select() returning "ready").
-#define DBUS_REARM_DELAY 0.1
-
-// Maximum throttle delay (seconds) when DBus fd fires but no messages arrive
-#define DBUS_MAX_THROTTLE_DELAY 2.0
-
 - (void)dbusFileDescriptorReady:(NSNotification *)notification {
     MENU_PROFILE_BEGIN(dbusFileDescriptorReady);
 
@@ -246,16 +240,10 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
         return;
     }
 
-    // Throttle if DBus fd keeps firing with no messages
     NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-    if (now < self.dbusThrottleUntil) {
-        // Skip processing but still schedule re-arm after throttle delay
-        [NSObject cancelPreviousPerformRequestsWithTarget:self
-                                                 selector:@selector(rearmDBusSource)
-                                                   object:nil];
-        [self performSelector:@selector(rearmDBusSource)
-                   withObject:nil
-                   afterDelay:(self.dbusThrottleUntil - now)];
+    NSTimeInterval rearmAfter = MenuDBusRearmDelay;
+    if (!MenuDBusWakeupsShouldHandle(&_dbusWakeups, now, &rearmAfter)) {
+        [self rearmDBusSourceAfter:rearmAfter];
         MENU_PROFILE_END(dbusFileDescriptorReady);
         return;
     }
@@ -282,61 +270,56 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
        usually drops to zero: that is traffic, not an empty wakeup, and must
        not make the next calls wait for the back-off. */
     BOOL gotMessages = (messageCountBefore > 0 || messageCountAfter > 0);
-
-    // If fd fired but we got no messages, implement exponential backoff
-    if (!gotMessages) {
-        self.dbusEmptyProcessingCount++;
-        if (self.dbusEmptyProcessingCount > 3) {
-            /* Cap the shift: dbusEmptyProcessingCount grows without bound while
-             * the fd stays hot-with-no-data, and (1 << 63+) on an NSUInteger
-             * is undefined and would wrap the delay to garbage, defeating the
-             * throttle entirely.  1<<8 * 0.1s = 25.6s, already far above the
-             * DBUS_MAX_THROTTLE_DELAY cap. */
-            NSUInteger shift = self.dbusEmptyProcessingCount - 3;
-            if (shift > 8) shift = 8;
-            // Exponential backoff: 0.1 -> 0.2 -> 0.4 -> 0.8 -> 1.6 -> 2.0 (capped)
-            NSTimeInterval backoffDelay = MIN(DBUS_REARM_DELAY * (double)(1UL << shift), DBUS_MAX_THROTTLE_DELAY);
-            self.dbusThrottleUntil = now + backoffDelay;
-            NSDebugLLog(@"gwcomp", @"MenuController: DBus throttle backing off to %.1fs (empty count=%lu)",
-                        backoffDelay, (unsigned long)self.dbusEmptyProcessingCount);
-        }
-    } else {
-        // Got messages - reset throttle state
-        if (self.dbusEmptyProcessingCount > 0) {
-            NSDebugLLog(@"gwcomp", @"MenuController: DBus throttle reset (was %lu empty cycles)",
-                        (unsigned long)self.dbusEmptyProcessingCount);
-        }
-        self.dbusEmptyProcessingCount = 0;
-        self.dbusThrottleUntil = 0;
-    }
-
-    // Delay re-arm to prevent CPU tight-loop.  The DBus fd is almost always
-    // "ready to read" on GNUstep (libdbus buffers internally), so immediate
-    // re-arm would fire again on the very next run-loop iteration, spinning
-    // the CPU indefinitely.  A short delay breaks the cycle while keeping
-    // DBus message latency under 150 ms - more than adequate for menu updates.
-    [NSObject cancelPreviousPerformRequestsWithTarget:self
-                                             selector:@selector(rearmDBusSource)
-                                               object:nil];
-    NSTimeInterval rearmDelay = gotMessages ? DBUS_REARM_DELAY : MAX(DBUS_REARM_DELAY, self.dbusThrottleUntil - now);
-    [self performSelector:@selector(rearmDBusSource)
-               withObject:nil
-               afterDelay:rearmDelay];
+    [self rearmDBusSourceAfter:MenuDBusWakeupsHandled(&_dbusWakeups, now, gotMessages)];
 
     MENU_PROFILE_END(dbusFileDescriptorReady);
 }
 
+- (void)rearmDBusSourceAfter:(NSTimeInterval)delay
+{
+    [NSObject cancelPreviousPerformRequestsWithTarget:self
+                                             selector:@selector(rearmDBusSource)
+                                               object:nil];
+    [self performSelector:@selector(rearmDBusSource)
+               withObject:nil
+               afterDelay:delay];
+}
+
 - (void)rearmDBusSource
 {
-    if (self.dbusFileHandle) {
-        @try {
-            [self.dbusFileHandle waitForDataInBackgroundAndNotify];
-        }
-        @catch (NSException *exception) {
-            NSDebugLLog(@"gwcomp", @"MenuController: Exception re-arming DBus file handle: %@", exception);
-            self.dbusFileHandle = nil;
-        }
+    if (_dbusWakeups.source != MenuDBusSourceWatchingSocket) {
+        return;
     }
+    @try {
+        [self.dbusFileHandle waitForDataInBackgroundAndNotify];
+    }
+    @catch (NSException *exception) {
+        NSDebugLLog(@"gwcomp", @"MenuController: Exception re-arming DBus file handle: %@", exception);
+        [self stopWatchingDBusSocket];
+        MenuDBusWakeupsSocketFailed(&_dbusWakeups);
+        [self startPollingDBus];
+    }
+}
+
+- (void)stopWatchingDBusSocket
+{
+    if (self.dbusFileHandle) {
+        [[NSNotificationCenter defaultCenter] removeObserver:self
+                                                        name:NSFileHandleDataAvailableNotification
+                                                      object:self.dbusFileHandle];
+        self.dbusFileHandle = nil;
+    }
+}
+
+- (void)startPollingDBus
+{
+    [self.dbusPollingTimer invalidate];
+    self.dbusPollingTimer = [NSTimer scheduledTimerWithTimeInterval:MenuDBusPollInterval
+                                                              target:self
+                                                            selector:@selector(pollDBusMessages:)
+                                                            userInfo:nil
+                                                             repeats:YES];
+    NSDebugLLog(@"gwcomp", @"MenuController: D-Bus %@", MenuDBusSourceName(_dbusWakeups.source));
 }
 
 - (void)pollDBusMessages:(NSTimer *)timer
@@ -1726,15 +1709,11 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
         }
         
         // Set up timer-based D-Bus polling ONLY as fallback when fd monitoring is unavailable
-        if (!self.dbusFileHandle) {
-            self.dbusPollingTimer = [NSTimer scheduledTimerWithTimeInterval:2.0
-                                                                      target:self
-                                                                    selector:@selector(pollDBusMessages:)
-                                                                    userInfo:nil
-                                                                     repeats:YES];
-            NSDebugLLog(@"gwcomp", @"MenuController: D-Bus polling timer set up as fallback (2s interval)");
+        if (self.dbusFileHandle) {
+            _dbusWakeups = MenuDBusWakeupsStart(MenuDBusSourceWatchingSocket);
         } else {
-            NSDebugLLog(@"gwcomp", @"MenuController: Using fd-based monitoring, no polling timer needed");
+            _dbusWakeups = MenuDBusWakeupsStart(MenuDBusSourcePolling);
+            [self startPollingDBus];
         }
     }
     
