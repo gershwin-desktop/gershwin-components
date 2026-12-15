@@ -33,6 +33,7 @@
 #import "MenuTrackingKeyboard.h"
 #import "MenuBarStateMachine.h"
 #import "MenuDBusWakeups.h"
+#import "MenuPowerKey.h"
 
 #import "GNUstepGUI/GSTheme.h"
 /* GSDisplayServer.h declares a few methods without a return type, which
@@ -160,6 +161,8 @@
     MenuBarActiveWindowFilter _activeWindowFilter;
     /* Where D-Bus traffic is heard from, and how long wakeups wait. */
     MenuDBusWakeups _dbusWakeups;
+    /* Whether the power key is down, and for how long. */
+    MenuPowerKeyPhase _powerKeyPhase;
     /* Window frame, content size and strut of the bar on the primary
      * monitor; refreshed together with screenFrame. */
     MenuBarGeometry _barGeometry;
@@ -1057,48 +1060,47 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
 
 #pragma mark - Power key (short/long press)
 
-/* Long-press threshold for the hardware power key. */
-#define POWER_KEY_LONG_PRESS 5.0
-
-/* Power key pressed: start a long-press timer.  If the key is released
- * before the timer fires it is a short press (shutdown confirmation); if
- * the timer fires the user held the key (immediate shutdown). */
-- (void)_xf86PowerKeyPressed
+- (void)powerKeyEvent:(MenuPowerKeyEvent)event
 {
-    if (self.powerKeyTimer) {
+    switch (MenuPowerKeyStep(&_powerKeyPhase, event)) {
+    case MenuPowerKeyDoNothing:
+        break;
+    case MenuPowerKeyStartTiming:
         [self.powerKeyTimer invalidate];
-    }
-    self.powerKeyTriggered = NO;
-    self.powerKeyTimer = [NSTimer scheduledTimerWithTimeInterval:POWER_KEY_LONG_PRESS
-                                                          target:self
-                                                        selector:@selector(powerKeyLongPressTimerFired:)
-                                                        userInfo:nil
-                                                         repeats:NO];
-    NSDebugLLog(@"gwcomp", @"MenuController: Power key pressed, started long-press timer (%.1fs)", POWER_KEY_LONG_PRESS);
-}
-
-/* Power key released: if the long-press timer is still active it was a
- * short press - show the shutdown confirmation.  If the long press already
- * triggered, just reset the state. */
-- (void)_xf86PowerKeyReleased
-{
-    if (self.powerKeyTimer) {
+        self.powerKeyTimer = [NSTimer scheduledTimerWithTimeInterval:MenuPowerKeyLongPress
+                                                              target:self
+                                                            selector:@selector(powerKeyLongPressTimerFired:)
+                                                            userInfo:nil
+                                                             repeats:NO];
+        NSDebugLLog(@"gwcomp", @"MenuController: Power key pressed, timing the press (%.1fs)", MenuPowerKeyLongPress);
+        break;
+    case MenuPowerKeyAskToShutDown:
         [self.powerKeyTimer invalidate];
         self.powerKeyTimer = nil;
-        self.powerKeyTriggered = NO;
         [self showShutdownConfirmation];
-    } else if (self.powerKeyTriggered) {
-        self.powerKeyTriggered = NO;
+        break;
+    case MenuPowerKeyShutDown:
+        self.powerKeyTimer = nil;
+        NSDebugLLog(@"gwcomp", @"MenuController: Power key long-press detected: shutting down");
+        [SystemActions executeShutdown];
+        break;
     }
 }
 
-/* Long press: shut down immediately without asking. */
+- (void)_xf86PowerKeyPressed
+{
+    [self powerKeyEvent:MenuPowerKeyPressed];
+}
+
+- (void)_xf86PowerKeyReleased
+{
+    [self powerKeyEvent:MenuPowerKeyReleased];
+}
+
 - (void)powerKeyLongPressTimerFired:(NSTimer *)timer
 {
-    self.powerKeyTimer = nil;
-    self.powerKeyTriggered = YES;
-    NSDebugLLog(@"gwcomp", @"MenuController: Power key long-press detected: shutting down");
-    [SystemActions executeShutdown];
+    (void)timer;
+    [self powerKeyEvent:MenuPowerKeyHeldLongEnough];
 }
 
 /* Confirms the shutdown with the same dialog the menu uses, then shuts
@@ -1552,7 +1554,7 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     _mediaHub = [MediaHub sharedHub];
 
     // Register the hardware power key (XF86PowerOff).  A short press shows the
-    // shutdown confirmation; a long press (> POWER_KEY_LONG_PRESS) shuts down
+    // shutdown confirmation; a long press (> MenuPowerKeyLongPress) shuts down
     // immediately.  This used to live in the Workspace.
     X11ShortcutManager *pwrMgr = [X11ShortcutManager sharedManager];
     if (pwrMgr) {

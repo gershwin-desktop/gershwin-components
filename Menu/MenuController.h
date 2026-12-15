@@ -54,7 +54,6 @@
 
 // Power key (XF86PowerOff) short/long-press detection
 @property (nonatomic, strong) NSTimer *powerKeyTimer;
-@property (nonatomic, assign) BOOL powerKeyTriggered;
 
 
 - (id)init;

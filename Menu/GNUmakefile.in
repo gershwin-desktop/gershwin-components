@@ -41,6 +41,7 @@ Menu_OBJC_FILES = \
 	DBusMenuLayout.m \
 	MenuContentsMatch.m \
 	MenuFocusReturn.m \
+	MenuPowerKey.m \
 	MenuPushGate.m \
 	MenuWindowMemory.m \
 	ActionSearchFocus.m \
@@ -121,6 +122,7 @@ Menu_HEADER_FILES = \
 	DBusMenuLayout.h \
 	MenuContentsMatch.h \
 	MenuFocusReturn.h \
+	MenuPowerKey.h \
 	MenuPushGate.h \
 	MenuWindowMemory.h \
 	ActionSearchFocus.h \
