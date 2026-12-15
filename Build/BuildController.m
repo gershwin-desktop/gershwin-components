@@ -1653,21 +1653,26 @@ static const CGFloat kSpace16 = 16.0;
    BadPicture/BadWindow storms before Build dies with SIGSEGV.  Closing the
    descriptors before exec is the standard fork/exec hygiene and leaves the
    launched app to open its own connection. */
-static void closeInheritedDescriptors(void)
+static void closeInheritedDescriptors(int keep)
 {
     /* Cap the walk so a huge RLIMIT_NOFILE cannot turn this into a long
        loop; the descriptors Build actually holds are all low numbers. */
     long max = sysconf(_SC_OPEN_MAX);
     if (max <= 0 || max > 4096) max = 4096;
     for (int fd = STDERR_FILENO + 1; fd < (int)max; fd++) {
-        close(fd);
+        if (fd != keep) {
+            close(fd);
+        }
     }
 }
 
 /* Launch an installed product by its actual path.  For apps we fork/exec
    openapp in a new session (setsid) so the launched app is completely
-   detached from Build.app.  The parent waits for the child to exec and
-   reports success/failure; the launched app continues independently. */
+   detached from Build.app.  openapp execs the application itself rather
+   than exiting, so the exec happens in a grandchild: the child exits at
+   once and Build is never the application's parent waiting for it to quit.
+   A close-on-exec pipe tells whether the exec worked: it closes unread when
+   it did, and carries errno when it did not. */
 - (BOOL)launchInstalledAppAtPath:(NSString *)productPath extension:(NSString *)ext
 {
     if ([ext isEqualToString:@"prefPane"]) {
@@ -1687,8 +1692,18 @@ static void closeInheritedDescriptors(void)
         return NO;
     }
 
+    int report[2];
+    if (pipe(report) != 0) {
+        free((void *)execPath);
+        free((void *)execArg);
+        return NO;
+    }
+    fcntl(report[1], F_SETFD, FD_CLOEXEC);
+
     pid_t pid = fork();
     if (pid < 0) {
+        close(report[0]);
+        close(report[1]);
         free((void *)execPath);
         free((void *)execArg);
         return NO;
@@ -1697,23 +1712,37 @@ static void closeInheritedDescriptors(void)
     if (pid == 0) {
         /* Child: new session so the launched app is fully detached. */
         setsid();
-        closeInheritedDescriptors();
+        pid_t grandchild = fork();
+        if (grandchild != 0) {
+            _exit(grandchild < 0 ? 1 : 0);
+        }
+        closeInheritedDescriptors(report[1]);
         int fd = open("/dev/null", O_RDONLY);
         if (fd >= 0) { dup2(fd, STDIN_FILENO); close(fd); }
         char *argv[] = {(char *)execPath, (char *)execArg, NULL};
         execvp(execPath, argv);
+        int failure = errno;
+        ssize_t written = write(report[1], &failure, sizeof(failure));
+        (void)written;
         _exit(1);
     }
 
-    /* Parent: wait for child to exec (it exits quickly after launching). */
+    /* Parent: the child exits as soon as it has forked the grandchild. */
+    close(report[1]);
     int status = 0;
     while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
         /* a signal arrived; keep waiting for our child */
     }
+    int failure = 0;
+    ssize_t got;
+    do {
+        got = read(report[0], &failure, sizeof(failure));
+    } while (got < 0 && errno == EINTR);
+    close(report[0]);
     free((void *)execPath);
     free((void *)execArg);
-    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) return YES;
-    return NO;
+    /* Nothing to read means the pipe closed on exec: the app is starting. */
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0 && got == 0;
 }
 
 - (NSString *)displayNameFromMakefile
