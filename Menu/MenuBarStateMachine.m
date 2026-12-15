@@ -492,6 +492,33 @@ NSArray<MenuBarStep *> *MenuBarPlanForApplicationMenus(MenuBarState state, pid_t
     return @[];
 }
 
+BOOL MenuBarActiveWindowFilterPassesChange(MenuBarActiveWindowFilter *filter,
+                                           unsigned long window, BOOL barShowsWindow)
+{
+    if (window == 0) {
+        filter->sawNoWindow = YES;
+        filter->lastForwarded = 0;
+        return YES;
+    }
+    BOOL afterNoWindow = filter->sawNoWindow;
+    filter->sawNoWindow = NO;
+    if (!afterNoWindow && window == filter->lastForwarded && barShowsWindow) {
+        return NO;
+    }
+    filter->lastForwarded = window;
+    return YES;
+}
+
+BOOL MenuBarActiveWindowFilterPassesViewable(MenuBarActiveWindowFilter *filter,
+                                             unsigned long window)
+{
+    if (window == 0 || window == filter->lastForwarded) {
+        return NO;
+    }
+    filter->lastForwarded = window;
+    return YES;
+}
+
 BOOL MenuBarTrackingEndsWith(id endedMenu, id barMenu, BOOL barTracked)
 {
     if (endedMenu == nil) {

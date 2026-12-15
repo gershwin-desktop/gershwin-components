@@ -38,7 +38,6 @@
 @property (nonatomic, strong) NSDateFormatter *timeFormatter;
 @property (nonatomic, strong) NSDateFormatter *dateFormatter;
 @property (nonatomic, strong) WindowMonitor *windowMonitor;
-@property (nonatomic, assign) unsigned long lastProcessedWindowId;
 @property (nonatomic, assign) int dbusFileDescriptor;
 @property (nonatomic, strong) NSFileHandle *dbusFileHandle;
 @property (nonatomic, strong) NSTimer *dbusPollingTimer;
@@ -52,13 +51,6 @@
 @property (nonatomic, assign) NSTimeInterval lastCpuUsageSampleUserTime;
 @property (nonatomic, assign) NSTimeInterval lastCpuUsageSampleSystemTime;
 #endif
-
-// Track the last-cleared window id and timestamp so we can throttle repeated clears
-
-// Throttle window clear operations globally - when set prevents repeated clears for a short interval
-
-// Track if the last window state was zero (used to detect modal dialog recovery)
-@property (nonatomic, assign) BOOL lastWindowStateWasZero;
 
 // Power key (XF86PowerOff) short/long-press detection
 @property (nonatomic, strong) NSTimer *powerKeyTimer;

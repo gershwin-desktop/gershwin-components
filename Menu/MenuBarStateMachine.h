@@ -176,6 +176,27 @@ NSArray<MenuBarStep *> *MenuBarPlanForRegisteredWindow(MenuBarState state, MenuB
 NSArray<MenuBarStep *> *MenuBarPlanForApplicationMenus(MenuBarState state, pid_t pid,
                                                        id<MenuBarFacts> facts);
 
+/* The window monitor reports the active window on two paths: every change
+   (0 when there is none), and every change to a viewable window, so the
+   bar follows a switch between programs at once.  Most reports repeat the
+   window the bar has already been told of; this filter lets through those
+   that can change what the bar shows. */
+typedef struct {
+    /* The window the bar was last told of, on either path. */
+    unsigned long lastForwarded;
+    /* A report of no active window came since: the window reported next
+       may be the one a modal session gave back, whose menus need a look. */
+    BOOL sawNoWindow;
+} MenuBarActiveWindowFilter;
+
+/* A report on the path of every change.  barShowsWindow: the bar shows the
+   menus of window. */
+BOOL MenuBarActiveWindowFilterPassesChange(MenuBarActiveWindowFilter *filter,
+                                           unsigned long window, BOOL barShowsWindow);
+/* A report on the path of viewable windows. */
+BOOL MenuBarActiveWindowFilterPassesViewable(MenuBarActiveWindowFilter *filter,
+                                             unsigned long window);
+
 /* Whether a menu's end of tracking (endedMenu, as GNUstep names it) ends
    the tracking of the bar, whose menu is barMenu: the bar's own menu, or,
    while the bar is tracked, none - GNUstep names the menu of the view at

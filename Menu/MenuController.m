@@ -31,6 +31,7 @@
 #import "MediaKeyController.h"
 #import "MediaHub.h"
 #import "MenuTrackingKeyboard.h"
+#import "MenuBarStateMachine.h"
 
 #import "GNUstepGUI/GSTheme.h"
 /* GSDisplayServer.h declares a few methods without a return type, which
@@ -154,6 +155,8 @@
     int _powerKeyFDCount;
     NSTimeInterval _lastMenuAtomsReassertTime;
     MenuWatchdogState _watchdogState;
+    /* Which active window reports reach the bar. */
+    MenuBarActiveWindowFilter _activeWindowFilter;
     /* Window frame, content size and strut of the bar on the primary
      * monitor; refreshed together with screenFrame. */
     MenuBarGeometry _barGeometry;
@@ -1822,19 +1825,9 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
 
 - (void)viewableActiveWindowNotification:(NSNotification *)notification
 {
-    @try {
-        unsigned long activeWindow = [notification.userInfo[@"windowId"] unsignedLongValue];
-
-        if (activeWindow == 0 || activeWindow == self.lastProcessedWindowId) {
-            return;
-        }
-        if (self.appMenuWidget) {
-            [self.appMenuWidget updateForActiveWindowId:activeWindow];
-        }
-        self.lastProcessedWindowId = activeWindow;
-    }
-    @catch (NSException *ex) {
-        NSDebugLLog(@"gwcomp", @"MenuController: Exception in viewableActiveWindowNotification: %@", ex);
+    unsigned long activeWindow = [notification.userInfo[@"windowId"] unsignedLongValue];
+    if (MenuBarActiveWindowFilterPassesViewable(&_activeWindowFilter, activeWindow)) {
+        [self.appMenuWidget updateForActiveWindowId:activeWindow];
     }
 }
 
@@ -1845,73 +1838,18 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     NSNumber *windowIdNum = notification.userInfo[@"windowId"];
     unsigned long windowId = windowIdNum ? [windowIdNum unsignedLongValue] : 0;
 
-    /* Track no-window → window transitions for modal recovery. */
-    if (windowId == 0) {
-        self.lastWindowStateWasZero = YES;
-    }
-    BOOL justRecoveredFromModal = self.lastWindowStateWasZero && windowId != 0;
-    if (justRecoveredFromModal) {
-        self.lastWindowStateWasZero = NO;
-    }
-
-    /* Fast-path dedup: same window, menu still valid, not recovering from modal. */
-    if (windowId != 0 && !justRecoveredFromModal &&
-        windowId == self.lastProcessedWindowId &&
-        self.appMenuWidget && self.appMenuWidget.currentWindowId == windowId &&
-        self.appMenuWidget.currentMenu != nil && self.appMenuWidget.menuView != nil &&
-        ![self.appMenuWidget.menuView isHidden]) {
+    /* Menu's own windows, its menus included, are forwarded like any other:
+       the widget ignores them itself, and the report still ends a wait the
+       widget started for a report of no window. */
+    AppMenuWidget *widget = self.appMenuWidget;
+    BOOL barShowsWindow = (widget != nil && windowId != 0 &&
+                           widget.currentWindowId == windowId &&
+                           widget.currentMenu != nil && widget.menuView != nil &&
+                           ![widget.menuView isHidden]);
+    if (MenuBarActiveWindowFilterPassesChange(&_activeWindowFilter, windowId, barShowsWindow)) {
+        [widget updateForActiveWindowId:windowId];
+    } else {
         NSDebugLLog(@"gwcomp", @"MenuController: [DEDUP-SKIP] win=0x%lx same window & menu OK", windowId);
-        MENU_PROFILE_END(activeWindowChangedNotification);
-        return;
-    }
-
-    /* Ignore focus on Menu.app itself - but still forward to AppMenuWidget to
-       cancel any stale coalesce timer left by a transient windowId==0 event.
-       The widget's handleFocusChange: will return early via isSelfWindow.
-
-       Also match windows by PID to catch NSMenuWindow popups created by our
-       own process that [NSApp windowWithWindowNumber:] does not track. */
-    if (windowId != 0) {
-        /* The same window is reported again while the workspace updates the
-           frontmost application, several times per switch.  Whose window it
-           is cannot change while it exists, and the X server never hands an
-           ID from one client's range to another while that client is
-           connected, so the last answer stays right. */
-        static unsigned long lastCheckedWindow = 0;
-        static BOOL lastCheckedWasSelf = NO;
-        BOOL isSelfWindow;
-        if (windowId == lastCheckedWindow) {
-            isSelfWindow = lastCheckedWasSelf;
-        } else {
-            isSelfWindow = ([NSApp windowWithWindowNumber:windowId] != nil);
-            BOOL known = isSelfWindow;
-            if (!isSelfWindow) {
-                pid_t owner = (pid_t)[MenuUtils getWindowPID:windowId];
-                isSelfWindow = (owner == [[NSProcessInfo processInfo] processIdentifier]);
-                /* A window that has no PID yet is asked again next time. */
-                known = (owner > 0);
-            }
-            if (known) {
-                lastCheckedWindow = windowId;
-                lastCheckedWasSelf = isSelfWindow;
-            }
-        }
-        if (isSelfWindow) {
-            if (self.appMenuWidget) {
-                [self.appMenuWidget updateForActiveWindowId:windowId];
-            }
-            self.lastProcessedWindowId = windowId;
-            MENU_PROFILE_END(activeWindowChangedNotification);
-            return;
-        }
-    }
-
-    self.lastProcessedWindowId = windowId;
-
-    /* Forward to AppMenuWidget's coalescing update path.
-       The widget handles all timing, retry, and dedup internally. */
-    if (self.appMenuWidget) {
-        [self.appMenuWidget updateForActiveWindowId:windowId];
     }
 
     MENU_PROFILE_END(activeWindowChangedNotification);

@@ -480,6 +480,32 @@ int main(void)
                  "states without a window or program carry none");
         }
         END_SET("states");
+
+        START_SET("active window reports");
+        {
+            MenuBarActiveWindowFilter f = {0, NO};
+            PASS(MenuBarActiveWindowFilterPassesChange(&f, 0x10, NO), "a new window reaches the bar");
+            PASS(!MenuBarActiveWindowFilterPassesChange(&f, 0x10, YES),
+                 "the same window again, its menus shown, does not");
+            PASS(MenuBarActiveWindowFilterPassesChange(&f, 0x10, NO),
+                 "the same window again, its menus not shown, does");
+            PASS(MenuBarActiveWindowFilterPassesChange(&f, 0, NO), "no active window reaches the bar");
+            PASS(MenuBarActiveWindowFilterPassesChange(&f, 0x10, YES),
+                 "the window a modal session gives back reaches the bar though its menus are shown");
+            PASS(!MenuBarActiveWindowFilterPassesChange(&f, 0x10, YES),
+                 "and is filtered again once seen");
+
+            MenuBarActiveWindowFilter v = {0, NO};
+            PASS(!MenuBarActiveWindowFilterPassesViewable(&v, 0), "a viewable report of no window does not");
+            PASS(MenuBarActiveWindowFilterPassesViewable(&v, 0x20), "a new viewable window does");
+            PASS(!MenuBarActiveWindowFilterPassesViewable(&v, 0x20), "the same viewable window does not");
+            PASS(!MenuBarActiveWindowFilterPassesChange(&v, 0x20, YES),
+                 "a change to the viewable window already forwarded, its menus shown, does not");
+            PASS(MenuBarActiveWindowFilterPassesChange(&v, 0, NO)
+                     && MenuBarActiveWindowFilterPassesViewable(&v, 0x20),
+                 "after no window, the same viewable window reaches the bar again");
+        }
+        END_SET("active window reports");
     }
     return 0;
 }
