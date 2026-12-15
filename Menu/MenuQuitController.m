@@ -16,8 +16,10 @@
 #import <X11/Xatom.h>
 
 @interface MenuQuitController ()
+@property (nonatomic, readwrite) MenuQuitArming arming;
+/* The window and program the added menu and its key are for: set in the
+   states that quit through quitFrontApplication:, else 0 and nil. */
 @property (nonatomic, assign) unsigned long windowId;
-/* The program the added menu and its key are for. */
 @property (nonatomic, copy) NSDictionary *armedFront;
 /* The program's own Quit (and a separator) moved from its first menu into
    the application menu Menu added, put back when that menu goes. */
@@ -313,11 +315,20 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     return MenuQuitFallbackName(front);
 }
 
+/* The one place the state changes. */
+- (void)enterArming:(MenuQuitArming)arming window:(unsigned long)windowId
+             record:(NSDictionary *)front
+{
+    self.arming = arming;
+    self.windowId = windowId;
+    self.armedFront = front;
+}
+
 - (void)forgetApplicationMenu
 {
     MenuQuitPutBack(self.takenQuit);
     self.takenQuit = nil;
-    self.armedFront = nil;
+    [self enterArming:MenuQuitArmingNone window:0 record:nil];
     [[X11ShortcutManager sharedManager] unregisterAddedMenuShortcuts];
 }
 
@@ -396,10 +407,10 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     return quit;
 }
 
-- (void)armQuitItem:(NSMenuItem *)quit forWindow:(unsigned long)windowId record:(NSDictionary *)front
+- (void)armQuitItem:(NSMenuItem *)quit forWindow:(unsigned long)windowId
+            record:(NSDictionary *)front arming:(MenuQuitArming)arming
 {
-    self.windowId = windowId;
-    self.armedFront = front;
+    [self enterArming:arming window:windowId record:front];
     /* Command-Q (Alt-Q on a PC keyboard) belongs to this program while the
        bar is for it: a new reading of the program's own menus keeps the
        grab, the next menu the bar shows releases it. */
@@ -419,7 +430,8 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
         return;
     }
     NSString *name = [self applicationNameForRecord:front];
-    [self armQuitItem:[self quitItemForName:name] forWindow:windowId record:front];
+    [self armQuitItem:[self quitItemForName:name] forWindow:windowId record:front
+               arming:MenuQuitArmingKeyWhileAwaitingMenus];
 }
 
 /* A program whose first menu is "File" or the like with Quit in it
@@ -446,6 +458,8 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
         return nil;
     }
     self.takenQuit = taken;
+    /* The moved item keeps the program's own action and key. */
+    [self enterArming:MenuQuitArmingQuitMovedIntoAddedMenu window:0 record:nil];
     NSMenuItem *quit = [[taken objectAtIndex:0] objectForKey:@"item"];
     [quit setTitle:[NSString stringWithFormat:NSLocalizedString(@"Quit %@", @"Quit item Menu adds for a program without one"), name]];
 
@@ -505,14 +519,14 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     [item setSubmenu:applicationMenu];
 
     if (MenuQuitAddedQuitTakesKey(front, MenuQuitMenuHasProgramMenus(menu))) {
-        [self armQuitItem:quit forWindow:windowId record:front];
+        [self armQuitItem:quit forWindow:windowId record:front
+                   arming:MenuQuitArmingAddedMenuWithKey];
     } else {
         /* A terminal with menus of its own keeps Command-Q (Alt-Q); the
            item still quits it. */
         [quit setKeyEquivalent:@""];
         [quit setKeyEquivalentModifierMask:0];
-        self.windowId = windowId;
-        self.armedFront = front;
+        [self enterArming:MenuQuitArmingAddedMenuWithoutKey window:windowId record:front];
     }
     return item;
 }

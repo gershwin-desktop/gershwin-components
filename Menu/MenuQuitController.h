@@ -11,7 +11,26 @@
  * each to close, as its close button would, so the program can still ask
  * about unsaved work.  It never kills a program; Force Quit is there for
  * one that does not end. */
+/* What Menu does about quitting the program the bar is for. */
+typedef NS_ENUM(NSInteger, MenuQuitArming) {
+    /* Nothing: the program's own menus have Quit, or Menu adds none. */
+    MenuQuitArmingNone = 0,
+    /* The program's menus are awaited; Command-Q quits it meanwhile. */
+    MenuQuitArmingKeyWhileAwaitingMenus,
+    /* The application menu Menu added, with Quit on Command-Q. */
+    MenuQuitArmingAddedMenuWithKey,
+    /* The same without the key, which the program keeps (a terminal). */
+    MenuQuitArmingAddedMenuWithoutKey,
+    /* The program's own Quit moved from its first menu into the added
+       application menu (GIMP's File menu). */
+    MenuQuitArmingQuitMovedIntoAddedMenu
+};
+
 @interface MenuQuitController : NSObject
+
+/* Changed only by the methods below; forgetApplicationMenu returns to
+   MenuQuitArmingNone. */
+@property (nonatomic, readonly) MenuQuitArming arming;
 
 + (instancetype)sharedController;
 
