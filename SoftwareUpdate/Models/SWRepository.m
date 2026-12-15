@@ -46,7 +46,7 @@
 
 - (NSUInteger)commitCount
 {
-  return _behindCount > 0 ? _behindCount : [_commits count];
+  return [_commits count];
 }
 
 - (BOOL)isReachable

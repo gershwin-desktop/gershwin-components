@@ -426,6 +426,31 @@ static NSString *SWFirstErrorLine(NSString *output)
     [NSCharacterSet whitespaceAndNewlineCharacterSet]] isEqualToString:@"true"];
 }
 
+static const NSUInteger SWDeepenStep = 100;
+static const NSUInteger SWDeepenMaxRounds = 100;
+
+- (BOOL)deepenForCountingBehindTarget:(NSString *)target
+{
+  NSString *range = [NSString stringWithFormat:@"HEAD..origin/%@", target];
+  for (NSUInteger round = 0; round <= SWDeepenMaxRounds; round++) {
+    if (![self isShallow]) return YES;
+
+    // A commit of the range without parents is either the cut of a shallow
+    // clone or the very first commit: old history that HEAD has but this
+    // clone cannot see through. With none left, everything in the range
+    // hangs off history HEAD is known to have, so it is new.
+    NSString *roots = nil;
+    if ([self runGit:@[@"rev-list", @"--max-parents=0", range] output:&roots] != 0) return NO;
+    if ([[roots stringByTrimmingCharactersInSet:
+          [NSCharacterSet whitespaceAndNewlineCharacterSet]] length] == 0) return YES;
+
+    if (round == SWDeepenMaxRounds) break;
+    NSString *step = [NSString stringWithFormat:@"--deepen=%lu", (unsigned long)SWDeepenStep];
+    if ([self runGit:@[@"fetch", step, @"origin", target] output:NULL] != 0) return NO;
+  }
+  return NO;
+}
+
 - (BOOL)hasRemoteTrackingBranch:(NSString *)branch
 {
   NSString *ref = [@"refs/remotes/origin/" stringByAppendingString:branch];
@@ -468,22 +493,6 @@ static BOOL SWIsFullSha(NSString *sha)
                                    : @[@"fetch", @"origin", sha];
   if ([self runGit:args output:NULL] != 0) return NO;
   return [self hasCommit:sha];
-}
-
-- (NSString *)originGitHubSlug
-{
-  NSString *output = nil;
-  if ([self runGit:@[@"config", @"--get", @"remote.origin.url"] output:&output] != 0) return nil;
-  NSString *url = [output stringByTrimmingCharactersInSet:
-    [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-  NSRange host = [url rangeOfString:@"github.com"];
-  if (host.location == NSNotFound) return nil;
-  NSString *path = [url substringFromIndex:NSMaxRange(host)];
-  if ([path hasPrefix:@":"] || [path hasPrefix:@"/"]) path = [path substringFromIndex:1];
-  if ([path hasSuffix:@".git"]) path = [path substringToIndex:[path length] - 4];
-  NSArray *parts = [path componentsSeparatedByString:@"/"];
-  if ([parts count] != 2 || [parts[0] length] == 0 || [parts[1] length] == 0) return nil;
-  return path;
 }
 
 - (NSUInteger)commitCountBehindTarget:(NSString *)target

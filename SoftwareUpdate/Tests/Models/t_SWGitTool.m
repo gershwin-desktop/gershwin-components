@@ -472,15 +472,33 @@ int main(void)
     PASS([sg checkoutRef:firstSha], "and can then be checked out as a pin");
     PASS([sg isShallow], "fetching a pinned commit keeps the clone shallow");
     PASS([sg ensureCommit:firstSha], "a commit that is present needs no fetch");
-    PASS([sg originGitHubSlug] == nil, "a file:// origin is no GitHub repository");
-    NSArray *slugCases = @[
-      @[@"https://github.com/gershwin-desktop/gershwin-workspace.git", @"gershwin-desktop/gershwin-workspace"],
-      @[@"https://github.com/gershwin-desktop/gershwin-workspace", @"gershwin-desktop/gershwin-workspace"],
-      @[@"git@github.com:probonopd/libs-gui.git", @"probonopd/libs-gui"],
-    ];
-    for (NSArray *c in slugCases) {
-      runShell([NSString stringWithFormat:@"git -C %@ remote set-url origin %@", sMain, c[0]]);
-      PASS_EQUAL([sg originGitHubSlug], c[1], "the owner and name are read from the origin URL");
+
+    /* A side branch forked before the clone's commit and merged after it:
+     * the shallow clone cannot tell its fork point is old history. */
+    {
+      NSString *mOrigin = [gBaseDir stringByAppendingPathComponent:@"morigin"];
+      NSString *mClone = [gBaseDir stringByAppendingPathComponent:@"mclone"];
+      runShell([NSString stringWithFormat:
+        @"git init -q -b main %@ && cd %@ && "
+         "git config user.email t@example.invalid && git config user.name Test && "
+         "echo 1 > f && git add f && git commit -q -m M1 && "
+         "git checkout -q -b side && echo s > g && git add g && git commit -q -m S1 && "
+         "git checkout -q main && echo 2 >> f && git commit -q -am M2 && "
+         "echo 3 >> f && git commit -q -am M3 && "
+         "git clone -q --depth 1 file://%@ %@ && "
+         "git merge -q --no-ff side -m merge && echo 4 >> f && git commit -q -am M4",
+         mOrigin, mOrigin, mOrigin, mClone]);
+      SWGitTool *mg = [[SWGitTool alloc] initWithRepositoryPath:mClone];
+      PASS([mg fetchPruneOrigin:NULL], "the shallow clone fetches the merge");
+      PASS([mg commitCountBehindTarget:@"main"] > 3,
+           "git alone counts old history the side branch brings in");
+      PASS([mg deepenForCountingBehindTarget:@"main"],
+           "enough history is fetched to close the range");
+      PASS([mg commitCountBehindTarget:@"main"] == 3,
+           "and then only the side commit, the merge and M4 are new");
+      PASS([mg deepenForCountingBehindTarget:@"main"], "asking again fetches nothing and succeeds");
+      PASS([git deepenForCountingBehindTarget:@"main"], "a full clone needs nothing");
+      [mg release];
     }
     [sg release];
   }

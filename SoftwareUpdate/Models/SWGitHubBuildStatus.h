@@ -10,7 +10,6 @@
 
 #import <Foundation/Foundation.h>
 #import "SWRepository.h"
-#import "SWGitTool.h"
 
 // Fetches the raw response body for a GitHub API URL, or nil on failure.
 // Injected so tests never hit the real network.
@@ -37,17 +36,6 @@ typedef NSData * (^SWHTTPFetcher)(NSURL *url);
 - (SWBuildStatus)statusForRepositoryNamed:(NSString *)repoName
                                     branch:(NSString *)branch
                                     tipSha:(NSString *)tipSha;
-
-// The commits branch has that baseSha does not, newest first, and how many
-// there are in all, from GitHub's compare API. A shallow clone cannot answer
-// that itself: git counts every commit its truncated history does not
-// reach, which is the old history merged side branches bring in (thousands),
-// not what is new. The list holds at most the newest 100. nil when GitHub
-// does not answer (no network, rate limit, base unknown to it).
-- (NSArray<SWGitCommit *> *)commitsOfRepository:(NSString *)slug
-                                       sinceSha:(NSString *)baseSha
-                                       toBranch:(NSString *)branch
-                                          total:(NSUInteger *)outTotal;
 
 - (void)clearCache;
 

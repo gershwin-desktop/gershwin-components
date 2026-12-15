@@ -72,6 +72,15 @@ typedef void (^SWGitLogLine)(NSString *line);
 // also means only the branch they were cloned from is fetched.
 - (BOOL)isShallow;
 
+// Makes HEAD..origin/<target> countable in a shallow clone. Git treats the
+// commits at the shallow boundary as parentless, so every old commit that a
+// merged side branch brings in counts as new (thousands for a handful of real
+// ones). This fetches history, 100 commits per round from the boundary, until
+// no commit without parents is left in that range, which is exactly when the
+// range holds only what really is new. Does nothing for a full clone.
+// NO if a fetch fails or the range does not close within the rounds allowed.
+- (BOOL)deepenForCountingBehindTarget:(NSString *)target;
+
 // Makes refs/remotes/origin/<branch> exist. A single-branch clone - every
 // shallow clone - does not fetch any other branch, so the branch is added to
 // origin's fetch refspec and fetched, with --depth 1 when the clone is
@@ -88,10 +97,6 @@ typedef void (^SWGitLogLine)(NSString *line);
 
 // `git -C <path> ls-remote --exit-code --heads origin <branch>`.
 - (BOOL)remoteHasBranch:(NSString *)branch;
-
-// "owner/name" of origin when it is a github.com remote (https or ssh form),
-// else nil.
-- (NSString *)originGitHubSlug;
 
 // `git -C <path> rev-list --count HEAD..origin/<target>`.
 - (NSUInteger)commitCountBehindTarget:(NSString *)target;

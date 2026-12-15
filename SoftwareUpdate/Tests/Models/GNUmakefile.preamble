@@ -30,9 +30,8 @@ t_SWSelectionRules_OBJC_FILES += \
   ../../Models/SWCheckoutLayout.m
 
 t_SWGitHubBuildStatus_OBJC_FILES += \
-  ../../Models/SWGitHubBuildStatus.m \
-  ../../Models/SWGitTool.m
-t_SWGitHubBuildStatus_TOOL_LIBS += -lgnustep-base $(PACKAGE_MANAGER_LIBS)
+  ../../Models/SWGitHubBuildStatus.m
+t_SWGitHubBuildStatus_TOOL_LIBS += -lgnustep-base
 
 t_SWUpdateChecker_OBJC_FILES += \
   ../../Models/SWRepository.m \

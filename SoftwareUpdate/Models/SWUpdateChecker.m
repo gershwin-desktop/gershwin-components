@@ -223,50 +223,17 @@
   [SWSelectionRules applyDefaultSelectionToRepositories:repositories];
 }
 
-// A shallow clone cannot say what is new: git counts every commit its
-// truncated history does not reach, and merged side branches bring all the
-// old history in that way (thousands of commits for a handful of new ones).
-// Those clones ask GitHub, which knows the whole history. No answer is not
-// "nothing new", so the repository is then reported as not checked.
-- (BOOL)loadCommitsOfRepository:(SWRepository *)repo git:(SWGitTool *)git target:(NSString *)target
-{
-  [repo setBehindCount:0];
-  if (![git isShallow]) {
-    [repo setCommits:[git commitsBehindTarget:target]];
-    return YES;
-  }
-
-  NSString *head = [git fullShaForRef:@"HEAD"];
-  NSString *tip = [git fullShaForRef:[@"origin/" stringByAppendingString:target]];
-  if (!head || !tip) {
-    [repo setUnreachableReason:@"Couldn't read the checked out commit"];
-    return NO;
-  }
-  if ([head isEqualToString:tip]) {
-    [repo setCommits:@[]];
-    return YES;
-  }
-
-  NSString *slug = [git originGitHubSlug];
-  NSUInteger total = 0;
-  NSArray *commits = slug ? [_buildStatusClient commitsOfRepository:slug sinceSha:head
-                                                           toBranch:target total:&total] : nil;
-  if (!commits) {
-    [repo setUnreachableReason:@"Couldn't count the new commits"];
-    return NO;
-  }
-  [repo setCommits:commits];
-  [repo setBehindCount:total];
-  return YES;
-}
-
 - (void)checkBranchedRepository:(SWRepository *)repo git:(SWGitTool *)git
 {
   NSString *target = ([repo hasDevBranch] && _useDevBranch) ? @"dev" : [git defaultBranch];
   [repo setTargetBranch:target];
   if (!target) return;
 
-  if (![self loadCommitsOfRepository:repo git:git target:target]) return;
+  if (![git deepenForCountingBehindTarget:target]) {
+    [repo setUnreachableReason:@"Couldn't fetch the history needed to count the new commits"];
+    return;
+  }
+  [repo setCommits:[git commitsBehindTarget:target]];
 
   if ([repo commitCount] > 0) {
     // What the server said about the branch before the fetch, when it said

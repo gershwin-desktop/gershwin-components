@@ -70,10 +70,6 @@ typedef NS_ENUM(NSInteger, SWBuildStatus) {
 @property (nonatomic, copy) NSArray *systemPackageUpgrades;
 
 @property (nonatomic, readonly) BOOL isPinned;
-// How many commits the checkout is behind. Normally the length of `commits`;
-// set when the list cannot be complete (a shallow clone gets its count from
-// GitHub, and the list holds only the newest ones).
-@property (nonatomic) NSUInteger behindCount;
 @property (nonatomic, readonly) NSUInteger commitCount;
 
 // Whether there is anything to install for this repository: new commits for
