@@ -364,7 +364,9 @@ static MenuBarFocus *MenuBarFocusFromContext(WindowSwitchContext *ctx)
         _barState = MenuBarStateNothing();
         self.isInsideHandleFocusChange = NO;
         self.cachedAppBundleTreeTime = 0;
-        self.windowsWithoutMenus = [NSMutableDictionary dictionary];
+        /* Within 30 s of a wait that ended without menus a window is not
+           waited for again; after that it may have got some. */
+        self.windowsWithoutMenus = [[MenuWindowMemory alloc] initWithLifetime:30.0 capacity:256];
 
         /* The end of tracking, of any menu: GNUstep names the menu of the
            view when tracking ends, which is none for a bar menu put away
@@ -844,41 +846,12 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 {
     NSLog(@"AppMenuWidget: Window 0x%lx still has no menu after %d retries - caching as no-menu window",
           windowId, MENU_RETRY_MAX);
-    /* Prune the cache before adding: entries for windows that never come
-       back are only removed if that window is queried again, so without a
-       cap the dictionary grows one entry per no-menu window forever. */
-    if ([self.windowsWithoutMenus count] > 256) {
-        NSDate *oldest = nil;
-        NSNumber *oldestKey = nil;
-        for (NSNumber *key in self.windowsWithoutMenus) {
-            NSDate *stamp = [self.windowsWithoutMenus objectForKey:key];
-            if (!oldest || [stamp compare:oldest] == NSOrderedAscending) {
-                oldest = stamp;
-                oldestKey = key;
-            }
-        }
-        if (oldestKey) {
-            [self.windowsWithoutMenus removeObjectForKey:oldestKey];
-        }
-    }
-    [self.windowsWithoutMenus setObject:[NSDate date]
-                                 forKey:[NSNumber numberWithUnsignedLong:windowId]];
+    [self.windowsWithoutMenus rememberWindow:windowId at:[NSDate timeIntervalSinceReferenceDate]];
 }
 
-/* Within 30 s of a wait that ended without menus a window is not waited for
-   again; after that it may have got some. */
 - (BOOL)windowRecentlyHadNoMenus:(unsigned long)windowId
 {
-    NSNumber *windowKey = [NSNumber numberWithUnsignedLong:windowId];
-    NSDate *failTime = [self.windowsWithoutMenus objectForKey:windowKey];
-    if (failTime == nil) {
-        return NO;
-    }
-    if (-[failTime timeIntervalSinceNow] < 30.0) {
-        return YES;
-    }
-    [self.windowsWithoutMenus removeObjectForKey:windowKey];
-    return NO;
+    return [self.windowsWithoutMenus remembersWindow:windowId at:[NSDate timeIntervalSinceReferenceDate]];
 }
 
 #pragma mark - Menu loading & display

@@ -6,6 +6,7 @@
 
 
 #import <Foundation/Foundation.h>
+#import "MenuWindowMemory.h"
 #import <AppKit/AppKit.h>
 #import "DBusConnection.h"
 #import "MenuProtocolManager.h"
@@ -22,7 +23,9 @@
 @property (nonatomic, strong) NSMutableDictionary *windowMenuPaths;   // windowId -> object path
 @property (nonatomic, strong) NSMutableDictionary *menuCache;         // windowId -> NSMenu
 @property (nonatomic, strong) NSMutableDictionary *loadRetries;       // windowId -> retry count
-@property (nonatomic, strong) NSMutableDictionary *failedWindows;     // windowId -> NSDate (failure time) - prevents re-register cycle
+/* Windows whose menus could not be loaded: not registered again from their
+   X properties for a while, which would load and fail in a loop. */
+@property (nonatomic, strong) MenuWindowMemory *failedWindows;
 @property (nonatomic, strong) NSTimer *cleanupTimer;
 @property (nonatomic, weak) AppMenuWidget *appMenuWidget;  // Reference to AppMenuWidget for immediate menu display
 @property (atomic, assign) BOOL processingMessages;        // Guard to prevent re-entrant DBus processing

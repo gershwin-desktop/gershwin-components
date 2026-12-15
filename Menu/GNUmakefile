@@ -41,6 +41,7 @@ Menu_OBJC_FILES = \
 	DBusMenuLayout.m \
 	MenuContentsMatch.m \
 	MenuFocusReturn.m \
+	MenuWindowMemory.m \
 	ActionSearchFocus.m \
 	MenuDBusWakeups.m \
 	MenuTrackingKeyboard.m \
@@ -119,6 +120,7 @@ Menu_HEADER_FILES = \
 	DBusMenuLayout.h \
 	MenuContentsMatch.h \
 	MenuFocusReturn.h \
+	MenuWindowMemory.h \
 	ActionSearchFocus.h \
 	MenuDBusWakeups.h \
 	MenuTrackingKeyboard.h \

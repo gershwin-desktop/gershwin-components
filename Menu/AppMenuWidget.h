@@ -9,6 +9,7 @@
 
 
 #import <AppKit/AppKit.h>
+#import "MenuWindowMemory.h"
 #import <Foundation/Foundation.h>
 #import <X11/Xlib.h>
 #import <X11/keysym.h>
@@ -90,7 +91,7 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 
 /* Cache of windows we've already determined have no menus (30s TTL).
    Avoids wasting time retrying windows that don't export menus. */
-@property (nonatomic, strong) NSMutableDictionary *windowsWithoutMenus;  /* window ID → NSDate */
+@property (nonatomic, strong) MenuWindowMemory *windowsWithoutMenus;
 
 /* Re-entrance guard */
 @property (nonatomic, assign) BOOL isInsideHandleFocusChange;
