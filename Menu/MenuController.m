@@ -696,9 +696,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     NSArray<NSNumber *> *titleWidths = [self.appMenuWidget topLevelItemWidths];
     NSArray<NSNumber *> *extraWidths = [self.menuExtraManager naturalExtraWidthsLeastImportantFirst];
 
-    NSRect oldWidgetFrame = [self.appMenuWidget frame];
-    CGFloat oldExtrasWidth = [self.menuExtraManager extrasMenuWidth];
-
     NSUInteger visibleTitleCount = [titleWidths count];
     NSUInteger collapsedExtraCount = 0;
     [MenuBarLayout layoutForBarWidth:barWidth
@@ -730,15 +727,8 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     }
 
     CGFloat widgetWidth = barWidth - extrasWidth - GSExtrasEdgeMargin;
-    NSRect widgetFrame = NSMakeRect(0, 0, widgetWidth, barHeight);
-    [self.appMenuWidget setFrame:widgetFrame];
-    /* A window switch mostly changes only the titles: redraw the whole
-       bar, extras and clock too, only when the layout moved something. */
-    if (NSEqualRects(oldWidgetFrame, widgetFrame) && oldExtrasWidth == extrasWidth) {
-        [self.menuBarView setNeedsDisplayInRect:widgetFrame];
-    } else {
-        [self.menuBarView setNeedsDisplay:YES];
-    }
+    [self.appMenuWidget setFrame:NSMakeRect(0, 0, widgetWidth, barHeight)];
+    [self.menuBarView setNeedsDisplay:YES];
 }
 
 /* A dropdown menu keeps its window between uses, with the device size it had
