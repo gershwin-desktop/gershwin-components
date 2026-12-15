@@ -24,6 +24,9 @@ to the SYSTEM domain unless noted.
 - Never install to LOCAL; after installing verify nothing of ours landed in
   `/Local`. Menu must go to SYSTEM (`Menu/GNUmakefile` hardcodes
   `INSTALL_APPS_DIR=/System/Library/CoreServices/Applications`).
+  The apps and libraries Build compiles from its catalog are the exception:
+  Build installs them system-wide into LOCAL (`/Local`), passing
+  `GNUSTEP_INSTALLATION_DOMAIN=LOCAL` to every install.
 
 ## Repository layout
 

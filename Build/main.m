@@ -44,8 +44,9 @@ static BOOL buildLibrariesInRepository(NSString *repoRoot, NSString *makePath)
             }
             fprintf(stderr, "=== Building library: %s ===\n", [item UTF8String]);
             NSString *install = (getuid() == 0 || !toolPath(@"sudo"))
-                ? [NSString stringWithFormat:@"'%@' install", makePath]
-                : [NSString stringWithFormat:@"'%@' -E '%@' install", toolPath(@"sudo"), makePath];
+                ? [NSString stringWithFormat:@"'%@' install %@", makePath, BUILD_INSTALL_DOMAIN_ARGUMENT]
+                : [NSString stringWithFormat:@"'%@' -E '%@' install %@", toolPath(@"sudo"), makePath,
+                   BUILD_INSTALL_DOMAIN_ARGUMENT];
             NSString *command = [NSString stringWithFormat:@"cd '%@' && '%@' all 2>&1 && %@ 2>&1",
                                  libDir, makePath, install];
             if (system([command UTF8String]) != 0) {

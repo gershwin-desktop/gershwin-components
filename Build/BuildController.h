@@ -11,6 +11,12 @@
 
 @class BWLogWindowController;
 
+/* What Build compiles is installed system-wide through sudo into the LOCAL
+   domain (/Local), which belongs to the computer's own additions, never into
+   SYSTEM, which holds the desktop itself.  Passed to every install so a
+   project's makefile that names another domain cannot change that. */
+#define BUILD_INSTALL_DOMAIN_ARGUMENT @"GNUSTEP_INSTALLATION_DOMAIN=LOCAL"
+
 @interface BWLogWindowController : NSWindowController
 - (void)appendLog:(NSString *)text;
 @end

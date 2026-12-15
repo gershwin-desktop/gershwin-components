@@ -622,11 +622,11 @@ static NSString *const kProgressFrameName = @"BuildProgress";
         NSString *sudoPath = (getuid() == 0) ? nil : toolPath(@"sudo");
         if (sudoPath) {
             [libInstallTask setLaunchPath:sudoPath];
-            [libInstallTask setArguments:@[@"-E", makePath, @"-f", fullLibPath, @"install"]];
+            [libInstallTask setArguments:@[@"-E", makePath, @"-f", fullLibPath, @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
             [libInstallTask setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
         } else {
             [libInstallTask setLaunchPath:makePath];
-            [libInstallTask setArguments:@[@"-f", fullLibPath, @"install"]];
+            [libInstallTask setArguments:@[@"-f", fullLibPath, @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
         }
         [libInstallTask setEnvironment:[[NSProcessInfo processInfo] environment]];
         @try {
@@ -1322,7 +1322,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
     installTask = [[NSTask alloc] init];
     [installTask setCurrentDirectoryPath:directory];
     [installTask setLaunchPath:sudoPath];
-    [installTask setArguments:@[@"-E", gmakePath, @"-f", makefilePath, @"install"]];
+    [installTask setArguments:@[@"-E", gmakePath, @"-f", makefilePath, @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
     [installTask setEnvironment:[[NSProcessInfo processInfo] environment]];
 
     installPipe = [[NSPipe alloc] init];
@@ -1438,7 +1438,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
             } else {
                 /* Resolve the real install location instead of guessing via the
                    workspace application index, which does not know a freshly
-                   installed app (it lands in the SYSTEM or LOCAL domain
+                   installed app (it lands in the LOCAL domain's
                    Applications dir, e.g. /Local/Applications). */
                 productPath = [self installedAppPathForName:name];
             }
@@ -1520,8 +1520,8 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 }
 
 /* After `gmake install` the product sits in one of the standard Applications
-   directories of the SYSTEM/LOCAL/USER/NETWORK domains (these external projects
-   default to the LOCAL domain, i.e. /Local/Applications). The workspace
+   directories of the SYSTEM/LOCAL/USER/NETWORK domains (Build installs into
+   the LOCAL domain, i.e. /Local/Applications). The workspace
    application index does not know about a just-installed bundle, so resolve the
    actual path ourselves by scanning those directories. */
 - (NSString *)installedAppPathForName:(NSString *)name
