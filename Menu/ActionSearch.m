@@ -518,6 +518,11 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
 
 - (void)hideSearchPopup
 {
+    [self hideSearchPopupReturningKeyboard:YES];
+}
+
+- (void)hideSearchPopupReturningKeyboard:(BOOL)returnKeyboard
+{
     BOOL wasShown = [self.searchPanel isVisible];
     unsigned long previousWindow = self.previousFrontmostWindow;
     self.previousFrontmostWindow = 0;
@@ -539,7 +544,7 @@ static const NSTimeInterval kFocusLossArmDelay = 0.05;
 
     [self.searchPanel orderOut:nil];
     [[X11ShortcutManager sharedManager] resumeKeyGrabs];
-    if (wasShown) {
+    if (wasShown && returnKeyboard) {
         [MenuFocusReturn returnKeyboardToWindow:previousWindow];
     }
     NSDebugLLog(@"gwcomp", @"ActionSearchController: Hiding search popup");
@@ -1213,7 +1218,8 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
     ActionSearchResult *result = [sender representedObject];
     if (result) {
         NSDebugLLog(@"gwcomp", @"ActionSearchController: Selected: %@", [result path]);
-        [self hideSearchPopup];
+        [self hideSearchPopupReturningKeyboard:
+                  MenuFocusReturnAfterSearchResult(result.kind, [result.menuItem action])];
         [self executeActionForResult:result];
     }
 }

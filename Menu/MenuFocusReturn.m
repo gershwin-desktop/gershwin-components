@@ -30,6 +30,18 @@ unsigned long MenuFocusReturnTarget(unsigned long previousWindow,
     return previousWindow;
 }
 
+BOOL MenuFocusReturnAfterSearchResult(NSString *kind, SEL action)
+{
+    if ([kind isEqualToString:@"run"]) {
+        return NO;
+    }
+    if (action != NULL
+        && [NSStringFromSelector(action) isEqualToString:@"openApplicationBundle:"]) {
+        return NO;
+    }
+    return YES;
+}
+
 @implementation MenuFocusReturn
 
 + (BOOL)isWindowOfMenu:(unsigned long)window

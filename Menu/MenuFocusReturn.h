@@ -31,6 +31,14 @@ unsigned long MenuFocusReturnTarget(unsigned long previousWindow,
                                     BOOL previousWindowViewable,
                                     MenuKeyboardHolder holder);
 
+/* Whether closing the search box after the chosen result hands the keyboard
+ * back to the window that was frontmost.  Not for a result that brings a
+ * program forward (an application under Applications, a program to run):
+ * handing the keyboard back would make the old window frontmost again after
+ * the program came forward, and a program without windows (Terminal after
+ * its last window closed) would lose the menu bar to it. */
+BOOL MenuFocusReturnAfterSearchResult(NSString *kind, SEL action);
+
 @interface MenuFocusReturn : NSObject
 
 /* The active window, or 0 when there is none or it is one of Menu's own. */

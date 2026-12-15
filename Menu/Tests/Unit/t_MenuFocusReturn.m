@@ -32,6 +32,21 @@ int main(void)
          "nothing is activated when no window was frontmost");
 
     END_SET("MenuFocusReturn");
+
+    START_SET("search results that bring a program forward");
+
+    PASS(MenuFocusReturnAfterSearchResult(@"menu", NSSelectorFromString(@"copy:")),
+         "a menu command of the frontmost program gets the keyboard back to it");
+    PASS(!MenuFocusReturnAfterSearchResult(@"menu", NSSelectorFromString(@"openApplicationBundle:")),
+         "an application chosen under Applications keeps the keyboard from going back");
+    PASS(!MenuFocusReturnAfterSearchResult(@"run", NULL),
+         "a program started from the search keeps the keyboard from going back");
+    PASS(MenuFocusReturnAfterSearchResult(@"goto", NULL),
+         "a folder opened from the search hands the keyboard back as before");
+    PASS(MenuFocusReturnAfterSearchResult(nil, NULL),
+         "a result of no known kind hands the keyboard back");
+
+    END_SET("search results that bring a program forward");
     [pool release];
     return 0;
 }
