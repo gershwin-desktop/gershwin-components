@@ -249,6 +249,55 @@ int main(void)
   PASS(YES, "putting back nothing does nothing");
   END_SET("a Quit in the File menu");
 
+  START_SET("the names of installed bundles");
+  NSDictionary *list = @{ @"Claude.app": @"/Applications/Claude.app",
+                          @"VLC media player.app": @"/Applications/VLC media player.app",
+                          @"Brave Origin.app": @"/Applications/Brave Origin.app",
+                          @"brave_origin.app": @"/Local/Applications/brave_origin.app",
+                          @"Notes.txt": @"/Applications/Notes.txt",
+                          @"Broken.app": @42 };
+  NSDictionary *hints = @{ @"/Applications/Claude.app": @[ @"com.anthropic.Claude" ],
+                           @"/Applications/VLC media player.app": @[ @"vlc" ] };
+  NSDictionary *names = MenuQuitBundleNamesByClass(list, hints);
+  PASS_EQUAL(MenuQuitBundleNameForWindow(@"claude", @"com.anthropic.Claude", names), @"Claude",
+             "Claude's class names Claude.app, as in the Dock");
+  PASS_EQUAL(MenuQuitBundleNameForWindow(@"vlc", @"Vlc", names), @"VLC media player",
+             "the instance counts when the class does not");
+  PASS_EQUAL(MenuQuitBundleNameForWindow(@"brave-origin", @"Brave-origin", names), @"Brave Origin",
+             "the bundle's own name, without case, spaces, hyphens and underscores");
+  PASS(MenuQuitBundleNameForWindow(@"gimp", @"Gimp", names) == nil, "a program without a bundle has none");
+  PASS(MenuQuitBundleNameForWindow(nil, nil, names) == nil, "nor a window without a class");
+  PASS([names objectForKey: @"notes"] == nil && [names objectForKey: @"broken"] == nil,
+       "only applications with a path count");
+  PASS_EQUAL(MenuQuitClassHintsInInfo(@{ @"GSX11WindowClass": @"vlc" }), (@[ @"vlc" ]), "one class");
+  PASS_EQUAL(MenuQuitClassHintsInInfo(@{ @"GSX11WindowClass": @[ @"a", @3, @"b" ] }), (@[ @"a", @"b" ]),
+             "a list of classes, without what is not one");
+  PASS_EQUAL(MenuQuitClassHintsInInfo(@{}), (@[]), "none");
+  END_SET("the names of installed bundles");
+
+  START_SET("programs nothing installed names");
+  PASS_EQUAL(MenuQuitFallbackName(@{ @"class": @"Gimp", @"instance": @"gimp" }), @"Gimp", "the class first");
+  PASS_EQUAL(MenuQuitFallbackName(@{ @"class": @"sun-awt-X11-XFramePeer", @"instance": @"jetbrains-idea" }),
+             @"Jetbrains Idea", "Java's class says nothing, the instance does");
+  PASS_EQUAL(MenuQuitFallbackName(@{ @"class": @"Wine", @"instance": @"notepad.exe" }), @"Notepad",
+             "a Windows program by its executable, without .exe");
+  PASS_EQUAL(MenuQuitFallbackName(@{ @"executable": @"/opt/tool/bin/frobnicate" }), @"Frobnicate",
+             "without a class, the executable");
+  PASS_EQUAL(MenuQuitFallbackName(@{ @"class": @"java", @"executable": @"/usr/bin/java",
+                                     @"title": @"Untitled - Sweet Home 3D" }),
+             @"Sweet Home 3D", "an interpreter says nothing, the title's program part does");
+  PASS_EQUAL(MenuQuitFallbackName(@{ @"executable": @"/usr/bin/python3.13", @"title": @"Calculator" }),
+             @"Calculator", "a versioned interpreter neither");
+  PASS(MenuQuitFallbackName(@{ @"title": @"A very long page title that is surely no program name at all" }) == nil,
+       "a long title is no name");
+  PASS(MenuQuitFallbackName(@{}) == nil, "nothing names nothing");
+  PASS(MenuQuitNameIsGeneric(@"ruby3.3") && MenuQuitNameIsGeneric(@"wine64-preloader")
+       && !MenuQuitNameIsGeneric(@"rubymine"), "interpreters, not programs named like them");
+  PASS_EQUAL(MenuQuitTitleProgramPart(@"report.odt \u2014 Writer"), @"Writer", "the part after a dash");
+  PASS((MenuQuitAddsQuitForRecord(@{ @"executable": @"/opt/tool/bin/frobnicate" })),
+       "a program named only by its executable gets a Quit");
+  END_SET("programs nothing installed names");
+
   [arp release];
   return 0;
 }

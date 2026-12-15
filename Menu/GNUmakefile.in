@@ -52,6 +52,7 @@ Menu_OBJC_FILES = \
 	GTKActionTarget.m \
 	MenuQuitController.m \
 	MenuQuitPolicy.m \
+	MenuDesktopEntryNames.m \
 	MenuInfoSubmenu.m \
 	MenuApplicationActivation.m \
 	MenuItemsFolder.m \

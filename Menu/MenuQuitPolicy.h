@@ -34,8 +34,9 @@ BOOL MenuQuitMenuHasQuit(NSMenu *menu);
 BOOL MenuQuitSkipsApplication(NSString *instanceName, NSString *className);
 
 /* Whether Menu adds a Quit for the program of a window record (keys
-   "instance", "class" and "gnustep", the window carries _GNUSTEP_WM_ATTR):
-   not for terminals and Emacs, not for a window without a class, and not
+   "instance", "class" and "gnustep", the window carries _GNUSTEP_WM_ATTR,
+   and those MenuQuitFallbackName reads): not for terminals and Emacs, not
+   for a window nothing names (MenuQuitFallbackName), and not
    for GNUstep programs, whose menus are their own: one without Quit, such
    as the Workspace, has none on purpose. */
 BOOL MenuQuitAddsQuitForRecord(NSDictionary *record);
@@ -73,3 +74,39 @@ NSArray *MenuQuitTakeQuitFromMenu(NSMenu *menu);
    label it had, unless that menu has a Quit again (the program filled it
    anew meanwhile). */
 void MenuQuitPutBack(NSArray *taken);
+
+/* A window class or bundle name without case, spaces, hyphens and
+   underscores, as Workspace's Dock compares them: "brave-origin" and
+   "Brave Origin" fold alike. */
+NSString *MenuQuitFoldedName(NSString *name);
+
+/* The classes an application's Info.plist declares under GSX11WindowClass
+   (a string or an array of strings), which appwrap writes from the desktop
+   entry's StartupWMClass: com.anthropic.Claude for Claude.app. */
+NSArray *MenuQuitClassHintsInInfo(NSDictionary *info);
+
+/* Folded class -> bundle name ("Claude") for the applications of the list
+   make_services writes ("Claude.app" -> path), from each bundle's name and
+   its hints (hintsByPath: path -> classes).  Where two bundles fold alike,
+   the first by name keeps the class. */
+NSDictionary *MenuQuitBundleNamesByClass(NSDictionary *appList, NSDictionary *hintsByPath);
+
+/* The name of the installed bundle a window belongs to by its class or
+   else its instance, as the Dock shows it, or nil. */
+NSString *MenuQuitBundleNameForWindow(NSString *instanceName, NSString *className,
+                                      NSDictionary *namesByClass);
+
+/* Whether a class or executable says nothing of the program: an
+   interpreter or runtime (java, python3.13, wine, node), Java's toolkit
+   classes (sun-awt-X11-XFramePeer). */
+BOOL MenuQuitNameIsGeneric(NSString *name);
+
+/* The program's part of a window title ("Notes - Editor": "Editor"), nil
+   when it is too long to be a name. */
+NSString *MenuQuitTitleProgramPart(NSString *title);
+
+/* The name of a program that has neither an installed bundle nor a desktop
+   entry, from its window record: the class, else the instance, else the
+   executable of its process (key "executable", only read for windows of
+   this computer), each unless generic; else the window title ("title"). */
+NSString *MenuQuitFallbackName(NSDictionary *record);

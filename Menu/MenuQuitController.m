@@ -6,6 +6,9 @@
 
 #import "MenuQuitController.h"
 #import "MenuQuitPolicy.h"
+#import "MenuDesktopEntryNames.h"
+#import "MenuInstanceTakeover.h"
+#include <unistd.h>
 #import "MenuUtils.h"
 #import "X11ShortcutManager.h"
 #import <X11/Xlib.h>
@@ -20,6 +23,134 @@
    the application menu Menu added, put back when that menu goes. */
 @property (nonatomic, copy) NSArray *takenQuit;
 @end
+
+/* A signature of files that change rarely (the application list, the
+   desktop entry directories): their paths, sizes and modification dates. */
+static NSString *FilesSignature(NSArray *paths)
+{
+    NSMutableString *signature = [NSMutableString string];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *path in paths) {
+        NSDictionary *attrs = [fm attributesOfItemAtPath:path error:NULL];
+        [signature appendFormat:@"%@|%llu|%f\n", path, [attrs fileSize],
+                                [[attrs fileModificationDate] timeIntervalSinceReferenceDate]];
+    }
+    return signature;
+}
+
+static NSString *AppListPath(void)
+{
+    NSArray *library = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES);
+    if ([library count] == 0) {
+        return nil;
+    }
+    return [[[library objectAtIndex:0] stringByAppendingPathComponent:@"Services"]
+             stringByAppendingPathComponent:@".GNUstepAppList"];
+}
+
+/* Installed bundles by the classes of their programs, as the Dock knows
+   them (make_services' list, the bundles' GSX11WindowClass). */
+static NSDictionary *BundleNamesByClass(void)
+{
+    static NSDictionary *names = nil;
+    static NSString *signature = nil;
+    NSString *listPath = AppListPath();
+    NSString *now = FilesSignature(listPath ? @[ listPath ] : @[]);
+    if (names != nil && [now isEqualToString:signature]) {
+        return names;
+    }
+    NSData *data = listPath ? [NSData dataWithContentsOfFile:listPath] : nil;
+    id list = data ? [NSDeserializer deserializePropertyListFromData:data mutableContainers:NO] : nil;
+    NSMutableDictionary *hints = [NSMutableDictionary dictionary];
+    if ([list isKindOfClass:[NSDictionary class]]) {
+        for (id path in [list allValues]) {
+            if (![path isKindOfClass:[NSString class]]) {
+                continue;
+            }
+            /* Read directly: NSBundle would keep every bundle it opened. */
+            for (NSString *plist in @[ @"Resources/Info-gnustep.plist", @"Resources/Info.plist",
+                                       @"Contents/Info.plist" ]) {
+                NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:
+                                       [path stringByAppendingPathComponent:plist]];
+                if (info != nil) {
+                    NSArray *classes = MenuQuitClassHintsInInfo(info);
+                    if ([classes count] > 0) {
+                        [hints setObject:classes forKey:path];
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    names = MenuQuitBundleNamesByClass([list isKindOfClass:[NSDictionary class]] ? list : @{}, hints);
+    signature = now;
+    return names;
+}
+
+/* The desktop entries of the system's menus, the user's first. */
+static NSArray *DesktopEntries(void)
+{
+    static NSArray *entries = nil;
+    static NSString *signature = nil;
+    NSArray *dirs = MenuDesktopEntryDirectories([[NSProcessInfo processInfo] environment], NSHomeDirectory());
+    NSString *now = FilesSignature(dirs);
+    if (entries != nil && [now isEqualToString:signature]) {
+        return entries;
+    }
+    NSMutableArray *found = [NSMutableArray array];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *dir in dirs) {
+        NSDirectoryEnumerator *e = [fm enumeratorAtPath:dir];
+        NSString *relative;
+        while ((relative = [e nextObject]) != nil) {
+            if (![[relative pathExtension] isEqualToString:@"desktop"]) {
+                continue;
+            }
+            NSString *text = [NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:relative]
+                                                       encoding:NSUTF8StringEncoding error:NULL];
+            NSMutableDictionary *fields = [MenuDesktopEntryFields(text) mutableCopy];
+            if (fields != nil) {
+                [fields setObject:[[relative lastPathComponent] stringByDeletingPathExtension] forKey:@"file"];
+                [found addObject:fields];
+            }
+        }
+    }
+    entries = found;
+    signature = now;
+    return entries;
+}
+
+/* _NET_WM_NAME, else WM_NAME. */
+static NSString *WindowTitle(Display *display, Window window)
+{
+    Atom actualType;
+    int actualFormat;
+    unsigned long nitems, bytesAfter;
+    unsigned char *prop = NULL;
+    NSString *title = nil;
+    if (XGetWindowProperty(display, window, XInternAtom(display, "_NET_WM_NAME", False),
+                           0, 256, False, XInternAtom(display, "UTF8_STRING", False),
+                           &actualType, &actualFormat, &nitems, &bytesAfter, &prop) == Success
+        && prop != NULL) {
+        if (actualFormat == 8 && nitems > 0) {
+            title = [[NSString alloc] initWithBytes:prop length:nitems encoding:NSUTF8StringEncoding];
+        }
+        XFree(prop);
+    }
+    if ([title length] == 0) {
+        XTextProperty name;
+        if (XGetWMName(display, window, &name) != 0) {
+            if (name.value != NULL && name.format == 8) {
+                title = [[NSString alloc] initWithBytes:name.value length:name.nitems
+                                               encoding:NSUTF8StringEncoding];
+            }
+            if (name.value != NULL) {
+                XFree(name.value);
+            }
+        }
+    }
+    return title;
+}
 
 /* What MenuQuitWindowsToClose needs to know of one window. */
 static NSDictionary *WindowRecord(Display *display, Window window)
@@ -164,6 +295,24 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     return controller;
 }
 
+/* The program's name as the Dock shows it: its installed bundle's; else
+   the name of its desktop entry, as short as a menu title is; else the
+   tidied window class (com.anthropic.Claude: Claude). */
+- (NSString *)applicationNameForRecord:(NSDictionary *)front
+{
+    NSString *instance = [front objectForKey:@"instance"];
+    NSString *class = [front objectForKey:@"class"];
+    NSString *bundle = MenuQuitBundleNameForWindow(instance, class, BundleNamesByClass());
+    if ([bundle length] > 0) {
+        return bundle;
+    }
+    NSDictionary *entry = MenuDesktopEntryForWindow(instance, class, DesktopEntries());
+    if (entry != nil) {
+        return MenuDesktopEntryShortName([entry objectForKey:@"Name"], @[ class ?: @"", instance ?: @"" ]);
+    }
+    return MenuQuitFallbackName(front);
+}
+
 - (void)forgetApplicationMenu
 {
     MenuQuitPutBack(self.takenQuit);
@@ -173,6 +322,34 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
 }
 
 /* The window's record when its program may get Quit from Menu, else nil. */
+/* The front window's title and its process's executable, which name a
+   program that has no class worth showing.  Read for that one window only. */
+- (NSDictionary *)recordWithNamesForWindow:(unsigned long)windowId
+                                    record:(NSDictionary *)record
+                                   display:(Display *)display
+{
+    NSMutableDictionary *named = [record mutableCopy];
+    NSString *title = WindowTitle(display, (Window)windowId);
+    if ([title length] > 0) {
+        [named setObject:title forKey:@"title"];
+    }
+    pid_t pid = (pid_t)[[record objectForKey:@"pid"] intValue];
+    NSString *machine = [record objectForKey:@"machine"];
+    char host[256] = {0};
+    BOOL local = (machine == nil);
+    if (!local && gethostname(host, sizeof(host) - 1) == 0) {
+        local = [machine isEqualToString:[NSString stringWithUTF8String:host]];
+    }
+    /* A process number of another computer names nothing here. */
+    if (pid > 0 && local) {
+        NSString *executable = MenuExecutablePathForProcess(pid);
+        if ([executable length] > 0) {
+            [named setObject:executable forKey:@"executable"];
+        }
+    }
+    return named;
+}
+
 - (NSDictionary *)quittableRecordForWindow:(unsigned long)windowId
 {
     if (windowId == 0) {
@@ -183,6 +360,9 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
         return nil;
     }
     NSDictionary *front = FrontRecord(display, windowId);
+    if (front != nil) {
+        front = [self recordWithNamesForWindow:windowId record:front display:display];
+    }
     [MenuUtils releaseProbeDisplay:display];
     if (!MenuQuitAddsQuitForRecord(front)) {
         return nil;
@@ -224,7 +404,7 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     if (front == nil) {
         return;
     }
-    NSString *name = MenuQuitApplicationName([front objectForKey:@"class"]);
+    NSString *name = [self applicationNameForRecord:front];
     [self armQuitItem:[self quitItemForName:name] forWindow:windowId record:front];
 }
 
@@ -241,7 +421,7 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     if (front == nil) {
         return nil;
     }
-    NSString *name = MenuQuitApplicationName([front objectForKey:@"class"]);
+    NSString *name = [self applicationNameForRecord:front];
     NSArray *names = @[ name, [front objectForKey:@"class"] ?: @"",
                         [front objectForKey:@"instance"] ?: @"" ];
     if (MenuQuitTitleNamesApplication([first title], names)) {
@@ -300,7 +480,7 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     if (front == nil) {
         return nil;
     }
-    NSString *name = MenuQuitApplicationName([front objectForKey:@"class"]);
+    NSString *name = [self applicationNameForRecord:front];
 
     NSMenu *applicationMenu = [[NSMenu alloc] initWithTitle:name];
     NSMenuItem *quit = [self quitItemForName:name];

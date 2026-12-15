@@ -140,7 +140,7 @@ BOOL MenuQuitAddsQuitForRecord(NSDictionary *record)
                                  [record objectForKey:@"class"])) {
         return NO;
     }
-    return [MenuQuitApplicationName([record objectForKey:@"class"]) length] > 0;
+    return [MenuQuitFallbackName(record) length] > 0;
 }
 
 /* A class written as a reverse domain name ("com.anthropic.Claude",
@@ -179,6 +179,11 @@ NSString *MenuQuitApplicationName(NSString *className)
     NSString *program = ReverseDomainProgram(className);
     if (program != nil) {
         className = program;
+    }
+    /* Wine names a program's windows after its executable. */
+    if ([[[className pathExtension] lowercaseString] isEqualToString:@"exe"]
+        && [className length] > 4) {
+        className = [className stringByDeletingPathExtension];
     }
     NSString *spaced = [[className stringByReplacingOccurrencesOfString:@"-" withString:@" "]
                          stringByReplacingOccurrencesOfString:@"_" withString:@" "];
@@ -314,4 +319,159 @@ void MenuQuitPutBack(NSArray *taken)
         NSInteger index = MIN([[entry objectForKey:@"index"] integerValue], [home numberOfItems]);
         [home insertItem:item atIndex:index];
     }
+}
+
+NSString *MenuQuitFoldedName(NSString *name)
+{
+    if (![name isKindOfClass:[NSString class]]) {
+        return @"";
+    }
+    NSMutableString *folded = [NSMutableString stringWithCapacity:[name length]];
+    for (NSUInteger i = 0; i < [name length]; i++) {
+        unichar c = [name characterAtIndex:i];
+        if (c != ' ' && c != '-' && c != '_') {
+            [folded appendFormat:@"%C", c];
+        }
+    }
+    return [folded lowercaseString];
+}
+
+NSArray *MenuQuitClassHintsInInfo(NSDictionary *info)
+{
+    id value = [info isKindOfClass:[NSDictionary class]] ? [info objectForKey:@"GSX11WindowClass"] : nil;
+    if ([value isKindOfClass:[NSString class]]) {
+        return @[ value ];
+    }
+    NSMutableArray *hints = [NSMutableArray array];
+    if ([value isKindOfClass:[NSArray class]]) {
+        for (id hint in value) {
+            if ([hint isKindOfClass:[NSString class]]) {
+                [hints addObject:hint];
+            }
+        }
+    }
+    return hints;
+}
+
+NSDictionary *MenuQuitBundleNamesByClass(NSDictionary *appList, NSDictionary *hintsByPath)
+{
+    NSMutableDictionary *map = [NSMutableDictionary dictionary];
+    /* Sorted, so which of two alike bundles keeps a class does not depend
+       on hash order. */
+    NSArray *keys = [[appList allKeys] sortedArrayUsingSelector:@selector(compare:)];
+    for (id key in keys) {
+        id path = [appList objectForKey:key];
+        if (![key isKindOfClass:[NSString class]] || ![path isKindOfClass:[NSString class]]
+            || ![[key pathExtension] isEqualToString:@"app"]) {
+            continue;
+        }
+        NSString *name = [key stringByDeletingPathExtension];
+        NSMutableArray *classes = [NSMutableArray arrayWithObject:name];
+        NSArray *hints = [hintsByPath objectForKey:path];
+        if ([hints isKindOfClass:[NSArray class]]) {
+            [classes addObjectsFromArray:hints];
+        }
+        for (NSString *class in classes) {
+            NSString *folded = MenuQuitFoldedName(class);
+            if ([folded length] > 0 && [map objectForKey:folded] == nil) {
+                [map setObject:name forKey:folded];
+            }
+        }
+    }
+    return map;
+}
+
+NSString *MenuQuitBundleNameForWindow(NSString *instanceName, NSString *className,
+                                      NSDictionary *namesByClass)
+{
+    for (NSString *name in @[ className ?: @"", instanceName ?: @"" ]) {
+        NSString *folded = MenuQuitFoldedName(name);
+        NSString *bundle = [folded length] > 0 ? [namesByClass objectForKey:folded] : nil;
+        if (bundle != nil) {
+            return bundle;
+        }
+    }
+    return nil;
+}
+
+BOOL MenuQuitNameIsGeneric(NSString *name)
+{
+    NSString *lower = [[name stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]]
+                        lowercaseString];
+    if ([lower length] == 0) {
+        return YES;
+    }
+    /* Java's toolkit names every window after its own classes. */
+    if ([lower hasPrefix:@"sun-awt-"] || [lower hasPrefix:@"java-lang-"]) {
+        return YES;
+    }
+    static NSSet *generic = nil;
+    if (generic == nil) {
+        generic = [[NSSet alloc] initWithObjects:@"java", @"javaw", @"python", @"python2",
+                   @"python3", @"pypy", @"pypy3", @"perl", @"ruby", @"node", @"nodejs", @"electron",
+                   @"wine", @"wine64", @"wine-preloader", @"wine64-preloader", @"wineserver",
+                   @"mono", @"dotnet", @"sh", @"bash", @"zsh", @"dash", @"ksh", @"tclsh", @"wish",
+                   @"lua", @"php", @"qemu", @"env", @"unknown", nil];
+    }
+    if ([generic containsObject:lower]) {
+        return YES;
+    }
+    /* python3.13, ruby3.3, lua5.4: an interpreter with its version. */
+    NSCharacterSet *digits = [NSCharacterSet characterSetWithCharactersInString:@"0123456789."];
+    NSRange versionStart = [lower rangeOfCharacterFromSet:[NSCharacterSet decimalDigitCharacterSet]];
+    if (versionStart.location != NSNotFound && versionStart.location > 0
+        && [[[lower substringFromIndex:versionStart.location]
+              stringByTrimmingCharactersInSet:digits] length] == 0
+        && [generic containsObject:[lower substringToIndex:versionStart.location]]) {
+        return YES;
+    }
+    return NO;
+}
+
+NSString *MenuQuitTitleProgramPart(NSString *title)
+{
+    NSString *trimmed = [title stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    if ([trimmed length] == 0) {
+        return nil;
+    }
+    /* "Document - Program", "Page \u2014 Program", "Program | Page" is rarer. */
+    for (NSString *separator in @[ @" - ", @" \u2014 ", @" \u2013 " ]) {
+        NSRange range = [trimmed rangeOfString:separator options:NSBackwardsSearch];
+        if (range.location != NSNotFound) {
+            trimmed = [trimmed substringFromIndex:NSMaxRange(range)];
+            break;
+        }
+    }
+    trimmed = [trimmed stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    /* A long title is a document's or a page's, not a name. */
+    if ([trimmed length] == 0 || [trimmed length] > 32) {
+        return nil;
+    }
+    return trimmed;
+}
+
+NSString *MenuQuitFallbackName(NSDictionary *record)
+{
+    if (![record isKindOfClass:[NSDictionary class]]) {
+        return nil;
+    }
+    for (NSString *key in @[ @"class", @"instance", @"executable" ]) {
+        NSString *value = [record objectForKey:key];
+        if (![value isKindOfClass:[NSString class]]) {
+            continue;
+        }
+        if ([key isEqualToString:@"executable"]) {
+            value = [value lastPathComponent];
+        }
+        NSString *bare = [[[value pathExtension] lowercaseString] isEqualToString:@"exe"]
+                         ? [value stringByDeletingPathExtension] : value;
+        if (!MenuQuitNameIsGeneric(bare)) {
+            NSString *name = MenuQuitApplicationName(value);
+            if ([name length] > 0) {
+                return name;
+            }
+        }
+    }
+    NSString *title = [record objectForKey:@"title"];
+    return [title isKindOfClass:[NSString class]] ? MenuQuitTitleProgramPart(title) : nil;
 }
