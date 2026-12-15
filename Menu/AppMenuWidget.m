@@ -118,11 +118,6 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
     return [super hitTest:MenuBarPointOffTopEdge(point, NSMaxY([self frame]))];
 }
 
-- (void)dealloc
-{
-    [[NSNotificationCenter defaultCenter] removeObserver:self];
-}
-
 - (void)drawRect:(NSRect)dirtyRect
 {
     [[NSColor clearColor] set];
@@ -494,6 +489,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
                                                       object:self.systemMenu];
         self.systemMenu = nil;
     }
+    [self stopObservingBarMenu:self.currentMenu];
     self.currentMenu = nil;
     self.currentWindowId = 0;
     self.currentWindowPID = 0;
@@ -1334,6 +1330,19 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     return sysMenu;
 }
 
+/* The tracking notifications of a menu the bar no longer shows.  Left
+   registered, every menu ever shown would stay in the notification
+   center's tables, and each removal of an observer walks them all. */
+- (void)stopObservingBarMenu:(NSMenu *)menu
+{
+    if (menu == nil) {
+        return;
+    }
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    [center removeObserver:self name:NSMenuDidBeginTrackingNotification object:menu];
+    [center removeObserver:self name:NSMenuDidEndTrackingNotification object:menu];
+}
+
 - (void)setupMenuViewWithMenu:(NSMenu *)menu
 {
     self.showingAddedMenuOnly = NO;
@@ -1352,6 +1361,9 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
        a rebuild can never orphan an open panel. */
     [self closeOpenMenuTracking];
 
+    if (self.currentMenu != menu) {
+        [self stopObservingBarMenu:self.currentMenu];
+    }
     self.currentMenu = menu;
 
     NSWindow *window = [self window];
@@ -1365,8 +1377,10 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
            menu item array, leaving the view's _items_link dangling and crashing
            in -itemAdded: (NSMenuView.m:507).  setMenu:nil on teardown nils
            _items_link and removes the observers, which is what makes this safe. */
+        /* No removeObserver: of the view itself: without a name GNUstep
+           walks every observation there is, and NSMenuView's dealloc does
+           that walk anyway. */
         if (self.menuView) {
-            [[NSNotificationCenter defaultCenter] removeObserver:self.menuView];
             [self.menuView setMenu:nil];
             [self.menuView removeFromSuperview];
             self.menuView = nil;
