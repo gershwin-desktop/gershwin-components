@@ -21,9 +21,34 @@
                         itemCells:@[]];
 }
 
+/* The gradient is translucent, so painting it onto the bar's earlier
+ * pixels instead of onto cleared ones makes it brighter and more opaque.
+ * The theme's drawing clears first, but only within the view that draws:
+ * when a view in the bar repaints part of itself, AppKit repaints just that
+ * view, and whatever it lays over the old pixels stays as a lighter strip
+ * until something repaints the whole bar.  So every repaint in the bar
+ * starts here and covers the whole width: this view counts as opaque, which
+ * makes it the one a view displaying itself starts from, and it widens any
+ * repaint to its bounds, which includes the case of a subview alone needing
+ * display.  The bar is one row; repainting all of it costs well under a
+ * millisecond. */
 - (BOOL)isOpaque
 {
-    return NO;
+    return YES;
+}
+
+- (void)displayRectIgnoringOpacity:(NSRect)rect inContext:(NSGraphicsContext *)context
+{
+    (void)rect;
+    [super displayRectIgnoringOpacity:[self bounds] inContext:context];
+}
+
+- (void)displayIfNeededInRectIgnoringOpacity:(NSRect)rect
+{
+    (void)rect;
+    if ([self needsDisplay]) {
+        [self displayRectIgnoringOpacity:[self bounds] inContext:nil];
+    }
 }
 
 @end
