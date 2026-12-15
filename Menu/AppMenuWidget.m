@@ -1426,7 +1426,14 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
            as systemMenuDidBeginTracking: / menuNeedsUpdate: used to - crashes
            GNUstep's NSMenuView (see menuTracking above).  On later switches
            populateSystemMenu early-returns on its cache, so this stays cheap. */
-        [self populateSystemMenu];
+        /* The Applications list is a convenience: when building it fails the
+           command menu must still be on the bar, or no menu at all would be
+           left to reach System Preferences, Log Out or Shut Down. */
+        @try {
+            [self populateSystemMenu];
+        } @catch (NSException *exception) {
+            NSLog(@"AppMenuWidget: System menu not fully populated: %@", exception);
+        }
 
         /* Keep the widget observing the cached menu's tracking notification
            exactly once (remove-then-add is idempotent). */
@@ -1445,8 +1452,13 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         /* A program whose menus have no Quit (Chromium's) gets an
            application menu named after it with one; terminals and Emacs
            keep Command-Q (Alt-Q) for themselves. */
-        NSMenuItem *quitMenuItem = [[MenuQuitController sharedController]
-            applicationMenuItemForWindow:self.currentWindowId menu:menu];
+        NSMenuItem *quitMenuItem = nil;
+        @try {
+            quitMenuItem = [[MenuQuitController sharedController]
+                applicationMenuItemForWindow:self.currentWindowId menu:menu];
+        } @catch (NSException *exception) {
+            NSLog(@"AppMenuWidget: No Quit menu added: %@", exception);
+        }
         if (quitMenuItem != nil) {
             [menu insertItem:quitMenuItem atIndex:1];
         }
