@@ -14,6 +14,7 @@
 #import "MenuShortcutItems.h"
 #import "X11ShortcutManager.h"
 #import <Foundation/NSConnection.h>
+#import "MenuPushGate.h"
 #import <AppKit/NSMenu.h>
 #import <AppKit/NSMenuItem.h>
 #import <dispatch/dispatch.h>
@@ -35,23 +36,73 @@ static void GNUStepInlineInfoSubmenu(NSMenu *bar)
     }
 }
 
-/* Coarse DO-call throttle for full menu rebuilds.
-   GWorkspace can fire updateMenuForWindow: thousands of times per second via DO.
-   Each call serialises a property-list on the receiving thread, consuming
-   significant CPU.  This clock_gettime-based gate drops calls sooner than
-   DO_MENU_UPDATE_MIN_NS apart from the previous accepted call. */
-#define DO_MENU_UPDATE_MIN_NS   100000000LL   /* 100 ms */
-#define DO_STATE_UPDATE_MIN_NS   50000000LL   /*  50 ms */
-static struct timespec _lastMenuUpdateAccepted;
-static struct timespec _lastStateUpdateAccepted;
-/* A state push dropped by the gate is the newest one the client sent, and a
-   client that pushes only on change will not send it again, so the last
-   dropped push is applied once the gate opens. */
-static unsigned long _stateUpdateGeneration;
-/* App-level menu pushes use their own throttle gates so a windowless app's
-   menu updates never collide with (and get dropped by) the window-level ones. */
-static struct timespec _lastApplicationMenuUpdateAccepted;
-static struct timespec _lastApplicationStateUpdateAccepted;
+/* Gates for the pushes programs send (see MenuPushGate.h).  GWorkspace can
+   push thousands of times per second, and each full push serialises a
+   property list.  Menu updates pass every 100 ms per source, enabled and
+   state updates every 50 ms; windows and programs' own menus each have
+   their own sources, so one never holds back another. */
+static MenuPushGate *MenuPushGateFor(NSString *kind)
+{
+    static NSDictionary *gates;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        gates = @{
+            @"windowMenu": [[MenuPushGate alloc] initWithInterval:0.1],
+            @"windowState": [[MenuPushGate alloc] initWithInterval:0.05],
+            @"applicationMenu": [[MenuPushGate alloc] initWithInterval:0.1],
+            @"applicationState": [[MenuPushGate alloc] initWithInterval:0.05],
+        };
+    });
+    return [gates objectForKey:kind];
+}
+
+/* Whether a push from source passes the gate of kind now.  One that must
+   wait runs `again` on the main queue when its time comes, unless a newer
+   push from source came meanwhile; a push whose data is a proxy cannot
+   wait, so pass nil. */
+static BOOL MenuPushPasses(NSString *kind, id<NSCopying> source, void (^again)(void))
+{
+    MenuPushGate *gate = MenuPushGateFor(kind);
+    NSUInteger ticket = 0;
+    NSTimeInterval delay = 0;
+    if ([gate offerPushFrom:source at:MenuPushGateNow() ticket:&ticket delay:&delay]
+        == MenuPushApplyNow) {
+        return YES;
+    }
+    if (again) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            if ([gate ticket:ticket isLatestFrom:source]) {
+                again();
+            }
+        });
+    }
+    return NO;
+}
+
+/* The source a window push comes from. */
+static id<NSCopying> MenuPushWindowSource(id windowId)
+{
+    if ([windowId isKindOfClass:[NSNumber class]]) {
+        return @([(NSNumber *)windowId unsignedLongValue]);
+    }
+    return @0;
+}
+
+/* The source a program's push comes from. */
+static id<NSCopying> MenuPushClientSource(id clientName)
+{
+    if ([clientName isKindOfClass:[NSString class]]) {
+        return [NSString stringWithString:(NSString *)clientName];
+    }
+    return @"";
+}
+
+/* Whether a push's data can be kept to apply later: proxies cannot. */
+static BOOL MenuPushDataKeepable(id menuData)
+{
+    return [menuData isKindOfClass:[NSDictionary class]] && ![menuData isProxy];
+}
 
 /* ============================================================
    PER-WINDOW PROXY MATERIALIZATION CACHE  -  DO NOT REMOVE!
@@ -108,16 +159,6 @@ static struct timespec _lastApplicationStateUpdateAccepted;
    - The system will feel completely broken to the user.
    DO NOT REMOVE THIS CACHE. */
 static NSMutableDictionary *_materializationTimeByWindow;
-
-static inline BOOL _shouldThrottleDO(struct timespec *last, long long minNS) {
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    long long deltaNS = (now.tv_sec - last->tv_sec) * 1000000000LL
-                      + (now.tv_nsec - last->tv_nsec);
-    if (deltaNS < minNS) return YES;
-    *last = now;
-    return NO;
-}
 
 static NSString *const kGershwinMenuServerName = @"io.github.gershwin-desktop.MenuServer";
 static NSString *const kGershwinMenuClientNamePrefix = @"io.github.gershwin-desktop.MenuClient";
@@ -952,8 +993,13 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                           menuData:(bycopy NSDictionary *)menuData
                         clientName:(bycopy NSString *)clientName
 {
-    /* Early throttle: drop rapid-fire full-menu calls before doing any work. */
-    if (_shouldThrottleDO(&_lastMenuUpdateAccepted, DO_MENU_UPDATE_MIN_NS)) return;
+    /* Early gate: no work for pushes that come too fast. */
+    if (!MenuPushPasses(@"windowMenu", MenuPushWindowSource(windowId),
+                        MenuPushDataKeepable(menuData) ? ^{
+                            [self updateMenuForWindow:windowId menuData:menuData clientName:clientName];
+                        } : nil)) {
+        return;
+    }
 
     @try {
         if (!windowId || !menuData || !clientName) return;
@@ -1314,8 +1360,13 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 - (oneway void)updateMenuForApplication:(bycopy NSDictionary *)menuData
                              clientName:(bycopy NSString *)clientName
 {
-    /* Early throttle: drop rapid-fire duplicate pushes before any work. */
-    if (_shouldThrottleDO(&_lastApplicationMenuUpdateAccepted, DO_MENU_UPDATE_MIN_NS)) return;
+    /* Early gate: no work for pushes that come too fast. */
+    if (!MenuPushPasses(@"applicationMenu", MenuPushClientSource(clientName),
+                        MenuPushDataKeepable(menuData) ? ^{
+                            [self updateMenuForApplication:menuData clientName:clientName];
+                        } : nil)) {
+        return;
+    }
 
     @try {
         if (!menuData || !clientName) return;
@@ -1400,8 +1451,13 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 - (oneway void)updateApplicationMenuEnabledStates:(bycopy NSDictionary *)menuData
                                         clientName:(bycopy NSString *)clientName
 {
-    /* Early throttle: same 50ms gate as the window-level state path. */
-    if (_shouldThrottleDO(&_lastApplicationStateUpdateAccepted, DO_STATE_UPDATE_MIN_NS)) return;
+    /* Early gate: as for the window-level state path. */
+    if (!MenuPushPasses(@"applicationState", MenuPushClientSource(clientName),
+                        MenuPushDataKeepable(menuData) ? ^{
+                            [self updateApplicationMenuEnabledStates:menuData clientName:clientName];
+                        } : nil)) {
+        return;
+    }
 
     @try {
         if (!menuData || !clientName) return;
@@ -2073,23 +2129,12 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
        the user within one 50 ms window, which is indistinguishable from instant.
        The on-demand pull path (menuWillOpen: → refreshMenuStateForWindow:) ensures
        states are always fresh by the time the user actually opens a submenu. */
-    unsigned long generation = ++_stateUpdateGeneration;
-    if (_shouldThrottleDO(&_lastStateUpdateAccepted, DO_STATE_UPDATE_MIN_NS)) {
-        if ([windowId isKindOfClass:[NSNumber class]] &&
-            [menuData isKindOfClass:[NSDictionary class]] &&
-            ![(id)menuData isProxy]) {
-            NSNumber *laterId = [windowId copy];
-            NSDictionary *laterData = menuData;
-            NSString *laterClient = [clientName copy];
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, DO_STATE_UPDATE_MIN_NS + 10000000LL),
-                           dispatch_get_main_queue(), ^{
-                if (generation == _stateUpdateGeneration) {
-                    [self updateMenuEnabledStatesForWindow:laterId
-                                                  menuData:laterData
-                                                clientName:laterClient];
-                }
-            });
-        }
+    if (!MenuPushPasses(@"windowState", MenuPushWindowSource(windowId),
+                        MenuPushDataKeepable(menuData) ? ^{
+                            [self updateMenuEnabledStatesForWindow:windowId
+                                                          menuData:menuData
+                                                        clientName:clientName];
+                        } : nil)) {
         return;
     }
 
