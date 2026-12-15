@@ -88,6 +88,10 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
    Avoids wasting time retrying windows that don't export menus. */
 @property (nonatomic, strong) NSMutableDictionary *windowsWithoutMenus;  /* window ID → NSDate */
 
+/* The bar shows only the application menu Menu adds, while the program's
+   own menus may still come: they replace it when they do. */
+@property (nonatomic, assign) BOOL showingAddedMenuOnly;
+
 /* Re-entrance guard */
 @property (nonatomic, assign) BOOL isInsideHandleFocusChange;
 

@@ -51,9 +51,13 @@
 #define COALESCE_DELAY_SECS     0.03
 
 /* When a newly focused window has no menu registered yet, we retry up
-   to MENU_RETRY_MAX times at MENU_RETRY_INTERVAL intervals. */
-#define MENU_RETRY_INTERVAL     0.25
-#define MENU_RETRY_MAX          12       /* 12 × 0.25 = 3 seconds budget */
+   to MENU_RETRY_MAX times at MENU_RETRY_INTERVAL intervals.  Measured
+   from the window coming to the front, idle and with every core busy:
+   GTK, GNUstep and D-Bus menus come within 0.2 s, Qt's within 0.5 s (its
+   module looks every 500 ms).  1.5 s leaves three times that; meanwhile
+   the bar shows the program's name, and menus pushed later still come. */
+#define MENU_RETRY_INTERVAL     0.1
+#define MENU_RETRY_MAX          15       /* 15 x 0.1 = 1.5 seconds budget */
 
 /* After a state pull/push, treat enabled/checkmark states as current for this
    long, so repeat menu opens skip the synchronous DO pull and stay lag-free. */
@@ -482,6 +486,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 - (void)clearMenu
 {
+    self.showingAddedMenuOnly = NO;
     self.currentApplicationName = nil;
     if (self.systemMenu) {
         [[NSNotificationCenter defaultCenter] removeObserver:self
@@ -618,7 +623,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
             }
             [self clearToSystemOnly];
         } else {
-            if (newPID != 0 && newPID == self.currentWindowPID) {
+            if (newPID != 0 && newPID == self.currentWindowPID && !self.showingAddedMenuOnly) {
                 NSDebugLLog(@"gwcomp", @"AppMenuWidget: Same PID %d - assuming menu unchanged", (int)newPID);
                 return;
             }
@@ -680,8 +685,12 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
                 NSDebugLLog(@"gwcomp", @"AppMenuWidget: CLEARING on window change 0x%lx -> 0x%lx",
                       self.currentWindowId, windowId);
                 [self clearToSystemOnly];
-                /* Command-Q must not wait for the menus. */
-                [[MenuQuitController sharedController] armForWindowAwaitingMenu:windowId];
+                /* The program's name and Quit must not wait for its menus,
+                   which take up to the whole retry below to come, or never
+                   come (Firefox): show the menu Menu adds for it now. */
+                if (![self showAddedMenuOnlyForWindow:windowId]) {
+                    [[MenuQuitController sharedController] armForWindowAwaitingMenu:windowId];
+                }
             } else {
                 NSDebugLLog(@"gwcomp", @"AppMenuWidget: KEEPING menu - transient/same-app window 0x%lx (pid=%d unidentifiable=%d)",
                       windowId, (int)ctx.pid, (int)unidentifiable);
@@ -777,6 +786,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     self.currentWindowPID = [MenuUtils getWindowPID:windowId];
     self.lastDisplayedPID = self.currentWindowPID;
     [self setupMenuViewWithMenu:[[NSMenu alloc] initWithTitle:@""]];
+    self.showingAddedMenuOnly = YES;
     return YES;
 }
 
@@ -1326,6 +1336,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 - (void)setupMenuViewWithMenu:(NSMenu *)menu
 {
+    self.showingAddedMenuOnly = NO;
     MENU_PROFILE_BEGIN(setupMenuViewWithMenu);
     if (!menu) {
         MENU_PROFILE_END(setupMenuViewWithMenu);
