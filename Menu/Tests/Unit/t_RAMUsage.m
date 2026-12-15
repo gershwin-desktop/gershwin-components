@@ -26,6 +26,10 @@ int main(void)
          "an ARC below its minimum frees nothing");
     PASS(RAMUsedKB(8 * GB, 6 * GB, 1 * GB, 0, 0) == 1 * MB,
          "a machine without ZFS counts free and inactive pages only");
+    PASS(RAMUsedKB(16 * GB, 13 * GB, 0, 512 * MB, 512 * MB) == 3 * MB,
+         "an ARC exactly at its minimum frees nothing");
+    PASS(RAMUsedKB(4 * GB, 3 * GB, 2 * GB, 1 * GB, 0) == 0,
+         "free, inactive and ARC together above total never go below zero");
     /* Reading 3 GB of files moves free memory into the ARC: what is in use
        stays the same. */
     PASS(RAMUsedKB(16 * GB, 13 * GB, 1 * GB, 512 * MB, 512 * MB)

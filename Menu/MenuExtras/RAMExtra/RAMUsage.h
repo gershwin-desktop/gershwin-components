@@ -17,6 +17,9 @@
  *   it shrinks under pressure down to its minimum (arcMin); only that
  *   minimum stays taken.
  *
+ * Laundry pages (dirty, reclaimable only after a write) are deliberately
+ * not counted as available: they cost I/O to give back.
+ *
  * All arguments are in bytes; a machine without ZFS passes 0 for both ARC
  * values. Pure C, so it can be tested without a FreeBSD kernel. */
 static inline unsigned long long
