@@ -793,13 +793,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     if (pid != 0) {
         NSString *clientName = [self _clientNameForPID:pid];
         
-        // Log the probe attempt to help debug why Processes.app might fail
-        // Using static to avoid spamming the log every frame/check
-        static unsigned long lastProbedWindow = 0;
-        if (lastProbedWindow != windowId) {
-             NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Probing GNUstep client %@ for window %lu", clientName, windowId);
-             lastProbedWindow = windowId;
-        }
+        NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Probing GNUstep client %@ for window %lu", clientName, windowId);
 
         // Use background queue to avoid blocking main thread during window switch
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -813,12 +807,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                         [GNUStepMenuActionHandler cacheConnection:connection forClient:clientName];
                         id proxy = [connection rootProxy];
                         if (proxy) {
-                            // Log success if we connect
-                            static unsigned long lastConnectedWindow = 0;
-                            if (lastConnectedWindow != windowId) {
-                                 NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Connected to %@ for window %lu", clientName, windowId);
-                                 lastConnectedWindow = windowId;
-                            }
+                            NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Connected to %@ for window %lu", clientName, windowId);
 
                             @try {
                                 [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
@@ -832,13 +821,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                             NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Failed to get root proxy for client %@", clientName);
                         }
                     } else {
-                        // Only log connection failure once per window to avoid spam
-                        // (Scanning logic might retry, so we want to see it at least once)
-                         static unsigned long lastFailedWindow = 0;
-                         if (lastFailedWindow != windowId) {
-                              NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Failed to connect to client name %@", clientName);
-                              lastFailedWindow = windowId;
-                         }
+                        NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Failed to connect to client name %@", clientName);
                     }
                 } @catch (NSException *e) {
                     NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Exception probing client %@: %@", clientName, e);
