@@ -2101,6 +2101,16 @@ static void closeInheritedDescriptors(int keep)
         return;
     }
     [_row setMaxValue:totalEstimate];
+    NSInteger compiledSoFar = 0;
+    for (NSNumber *n in _projectCompiledCounts) {
+        compiledSoFar += [n integerValue];
+    }
+    if (compiledSoFar == 0) {
+        // A bar at 0% says nothing while the first file still takes a
+        // while to compile (or to be reported); it turns determinate when
+        // updateProgressForCompiledFiles:taskRunning: sets the first value.
+        [_row setIndeterminate:YES];
+    }
     if (_estimate == nil) {
         _estimate = [[BWProgressEstimate alloc] initWithTotal:totalEstimate
                                                     startTime:[NSDate timeIntervalSinceReferenceDate]];
