@@ -126,7 +126,6 @@ static NSString *const kGershwinMenuClientNamePrefix = @"io.github.gershwin-desk
 @property (nonatomic, strong) NSMutableDictionary *menusByWindow;
 @property (nonatomic, strong) NSMutableDictionary *clientNamesByWindow;
 @property (nonatomic, strong) NSMutableDictionary *lastMenuDataByWindow;
-@property (nonatomic, strong) NSMutableDictionary *lastMenuUpdateTimeByWindow;
 // Window -> NSTimeInterval of the last successful enabled/state refresh or
 // push.  Lets the click path skip the synchronous DO pull when states are
 // known to be current, so repeated menu opens are lag-free.
@@ -266,7 +265,6 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         _menusByWindow = [[NSMutableDictionary alloc] init];
         _clientNamesByWindow = [[NSMutableDictionary alloc] init];
         _lastMenuDataByWindow = [[NSMutableDictionary alloc] init];
-        _lastMenuUpdateTimeByWindow = [[NSMutableDictionary alloc] init];
         _lastStateRefreshByWindow = [[NSMutableDictionary alloc] init];
         _menusByClient = [[NSMutableDictionary alloc] init];
         _clientPidByClientName = [[NSMutableDictionary alloc] init];
@@ -641,7 +639,6 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     [self.menusByWindow removeObjectForKey:windowKey];
     [self.clientNamesByWindow removeObjectForKey:windowKey];
     [self.lastMenuDataByWindow removeObjectForKey:windowKey];
-    [self.lastMenuUpdateTimeByWindow removeObjectForKey:windowKey];
     [self.lastStateRefreshByWindow removeObjectForKey:windowKey];
 
     /* Clear the materialization cache for this window so that if the window
@@ -1065,26 +1062,8 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: WARNING - processMenuUpdateWithPayload executing off main thread!");
     }
 
-    NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-    static NSTimeInterval startupTime = 0;
-    if (startupTime == 0) {
-        startupTime = now;
-    }
-    // NOTE: startup suppression and rate-limiting are disabled because they
-    // block legitimate post-action enabled-state updates (e.g., Copy enabled
-    // after Select All).  Re-enable only if Menu.app stability requires it.
-    // if ((now - startupTime) < 15.0 && [self.lastMenuDataByWindow objectForKey:windowId]) {
-    //     NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Suppressing repeated menu updates during startup for window %@", windowId);
-    //     return;
-    // }
-
-    NSNumber *lastTime = [self.lastMenuUpdateTimeByWindow objectForKey:windowId];
-    // if (lastTime && (now - [lastTime doubleValue]) < 1.0) {
-    //     NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Throttling rapid menu update for window %@", windowId);
-    //     return;
-    // }
-    (void)now; (void)startupTime; (void)lastTime;
-
+    /* No startup suppression or rate limit here: either would drop the
+       enabled-state updates that follow an action (Copy after Select All). */
     NSDictionary *lastMenuData = [self.lastMenuDataByWindow objectForKey:windowId];
     /* Only deduplicate when the SAME client re-sends the SAME content for the
        window.  X reuses window IDs across app relaunches, so a fresh app
@@ -1143,7 +1122,6 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     self.menusByWindow[windowId] = menu;
     self.clientNamesByWindow[windowId] = clientName;
     self.lastMenuDataByWindow[windowId] = [menuData copy];
-    self.lastMenuUpdateTimeByWindow[windowId] = @(now);
 
     /* findCachedMenuForWindow: files the menu under the top-level window's ID
        as well; that copy must follow, or the menu bar keeps showing the

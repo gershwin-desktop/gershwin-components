@@ -366,7 +366,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     self = [super init];
     if (self) {
         // Initialize trailing-edge debounce properties to prevent infinite loops
-        self.lastActiveWindowScanTime = 0;
         
         // Initialize window monitor
         self.windowMonitor = [WindowMonitor sharedMonitor];
@@ -1801,8 +1800,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self updateActiveWindow];
 
     // Initialize clear/last-cleared tracking to throttle repeated clears
-    self.lastClearedWindowId = 0;
-    self.lastClearedTime = 0;
 
     // Start watchdog timer to validate active window and clear menus for closed windows
     // Use a conservative interval since event-driven WindowMonitor handles real-time changes
@@ -1835,7 +1832,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
             [self.appMenuWidget updateForActiveWindowId:activeWindow];
         }
         self.lastProcessedWindowId = activeWindow;
-        self.lastProcessedTime = [[NSDate date] timeIntervalSince1970];
     }
     @catch (NSException *ex) {
         NSDebugLLog(@"gwcomp", @"MenuController: Exception in viewableActiveWindowNotification: %@", ex);
@@ -1905,14 +1901,12 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
                 [self.appMenuWidget updateForActiveWindowId:windowId];
             }
             self.lastProcessedWindowId = windowId;
-            self.lastProcessedTime = [[NSDate date] timeIntervalSince1970];
             MENU_PROFILE_END(activeWindowChangedNotification);
             return;
         }
     }
 
     self.lastProcessedWindowId = windowId;
-    self.lastProcessedTime = [[NSDate date] timeIntervalSince1970];
 
     /* Forward to AppMenuWidget's coalescing update path.
        The widget handles all timing, retry, and dedup internally. */
@@ -1955,8 +1949,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
             return;
         } // no menu shown
 
-        NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
-
         MenuWatchdogInspection inspection =
             MenuWatchdogInspectionFor(activeWindow, shownWindow,
                                       self.appMenuWidget.currentMenu != nil);
@@ -1977,9 +1969,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
             NSDebugLog(@"MenuController: Watchdog detected invalid/closed window 0x%lx - clearing menu", shownWindow);
             MenuWatchdogReset(&_watchdogState);
             [self.appMenuWidget clearMenuAndHideView];
-            self.lastClearedWindowId = shownWindow;
-            self.lastClearedTime = now;
-            self.lastClearSuppressUntil = 0;
             MENU_PROFILE_END(windowValidationTick);
             return;
         }
@@ -2040,31 +2029,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     }
 
     MENU_PROFILE_END(scanForNewMenus);
-}
-
-#pragma mark - WindowMonitorDelegate
-
-- (void)activeWindowChanged:(unsigned long)windowId
-{
-    MENU_PROFILE_BEGIN(activeWindowChanged);
-
-    NSDebugLog(@"MenuController: Active window changed to 0x%lx", windowId);
-
-    // Update app menu widget on main thread
-    if (self.appMenuWidget) {
-        [self.appMenuWidget updateForActiveWindowId:windowId];
-
-        // After updating for active window, scan for menus (debounced)
-        // Applications may register menus after window activation
-        NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-        if ((now - self.lastActiveWindowScanTime) > 3.0) { // Only scan once every 3 seconds max
-            NSDebugLLog(@"gwcomp", @"MenuController: Active window changed, triggering scan to discover new menus");
-            self.lastActiveWindowScanTime = now;
-            [[MenuProtocolManager sharedManager] scanForExistingMenuServices];
-        }
-    }
-
-    MENU_PROFILE_END(activeWindowChanged);
 }
 
 /* The root _NET_SUPPORTED list was rewritten without our global-menu atoms
@@ -2213,41 +2177,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self.appMenuWidget setHidden:NO];
     [self.appMenuWidget setNeedsDisplay:YES];
     NSDebugLLog(@"gwcomp", @"MenuController: AppMenuWidget revealed");
-}
-
-- (void)loadDesktopMenuIfAvailable
-{
-    NSDebugLLog(@"gwcomp", @"MenuController: Checking for Desktop/Workspace window to load default menu...");
-    
-    // Get all windows
-    NSArray *windows = [MenuUtils getAllWindows];
-    
-    // Find the desktop window
-    unsigned long desktopWindowId = 0;
-    for (NSNumber *windowNum in windows) {
-        unsigned long windowId = [windowNum unsignedLongValue];
-        if ([MenuUtils isDesktopWindow:windowId]) {
-            desktopWindowId = windowId;
-            NSDebugLLog(@"gwcomp", @"MenuController: Found Desktop/Workspace window: 0x%lx", desktopWindowId);
-            break;
-        }
-    }
-    
-    if (desktopWindowId == 0) {
-        NSDebugLLog(@"gwcomp", @"MenuController: No Desktop/Workspace window found yet - will load when it appears");
-        return;
-    }
-    
-    // Check if this desktop window has a menu registered
-    if ([[MenuProtocolManager sharedManager] hasMenuForWindow:desktopWindowId]) {
-        NSDebugLLog(@"gwcomp", @"MenuController: Desktop/Workspace window has menu - loading it as default");
-        // Load the desktop menu in the AppMenuWidget
-        if (self.appMenuWidget) {
-            [self.appMenuWidget displayMenuForWindow:desktopWindowId];
-        }
-    } else {
-        NSDebugLLog(@"gwcomp", @"MenuController: Desktop/Workspace window found but no menu registered yet");
-    }
 }
 
 @end

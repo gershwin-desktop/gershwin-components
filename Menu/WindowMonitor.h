@@ -7,11 +7,6 @@
 #import <Foundation/Foundation.h>
 #import <X11/Xlib.h>
 
-@protocol WindowMonitorDelegate <NSObject>
-@required
-- (void)activeWindowChanged:(unsigned long)windowId;
-@end
-
 // Notification posted on main thread when active window changes
 extern NSString * const WindowMonitorActiveWindowChangedNotification;
 
@@ -32,7 +27,6 @@ extern NSString * const WindowMonitorViewableActiveWindowNotification;
  */
 @interface WindowMonitor : NSObject
 
-@property (nonatomic, weak) id<WindowMonitorDelegate> delegate;
 @property (nonatomic, assign, readonly) Window rootWindow;
 @property (nonatomic, assign, readonly) unsigned long currentActiveWindow;
 

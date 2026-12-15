@@ -33,7 +33,6 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 @property (nonatomic, assign) unsigned long currentWindowId;
 @property (nonatomic, strong) NSMenu *currentMenu;
 @property (nonatomic, assign) pid_t currentWindowPID;
-@property (nonatomic, assign) BOOL needsRedraw;
 /* Set while a changed menu of the same window is loaded: loadMenu: then
    rebuilds although the top-level titles are the same. */
 @property (nonatomic, assign) BOOL rebuildEvenIfUnchanged;

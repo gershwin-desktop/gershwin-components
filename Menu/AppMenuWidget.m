@@ -180,9 +180,7 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
 @property (nonatomic, strong) NSMutableArray *pendingIconItems;
 
 /* PID of the window whose menu is currently displayed */
-@property (nonatomic, assign) pid_t lastDisplayedPID;
 /* Timestamp of the last window switch (used for brief no-window grace) */
-@property (nonatomic, assign) NSTimeInterval lastSwitchTime;
 
 - (void)handleFocusChange:(WindowSwitchContext *)ctx;
 - (void)coalesceTimerFired:(NSTimer *)timer;
@@ -218,9 +216,6 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
     if (self) {
         self.currentWindowId = 0;
         self.currentWindowPID = 0;
-        self.lastDisplayedPID = 0;
-        self.lastSwitchTime = 0;
-        self.needsRedraw = YES;
         self.isInsideHandleFocusChange = NO;
         self.menuRetryCount = 0;
         self.cachedAppBundleTreeTime = 0;
@@ -493,7 +488,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     self.currentMenu = nil;
     self.currentWindowId = 0;
     self.currentWindowPID = 0;
-    self.needsRedraw = YES;
     [self closeOpenMenuTracking];
     if (self.menuView) {
         [self.menuView setMenu:nil];
@@ -561,7 +555,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     /* Ignore focus on Menu.app itself. */
     if (ctx.isSelfWindow) {
         NSDebugLLog(@"gwcomp", @"AppMenuWidget: Focus on self (0x%lx) - keeping current menu", windowId);
-        self.lastSwitchTime = [NSDate timeIntervalSinceReferenceDate];
         return;
     }
 
@@ -576,7 +569,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     if (ctx.isDesktop && activeAppPid != 0 && ctx.pid != 0 && ctx.pid != activeAppPid
         && [self.protocolManager hasApplicationMenuForPID:activeAppPid]
         && [self displayApplicationMenuForPID:activeAppPid]) {
-        self.lastSwitchTime = [NSDate timeIntervalSinceReferenceDate];
         return;
     }
 
@@ -585,7 +577,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         if (ctx.pid != 0 && ctx.pid == self.currentWindowPID) {
             NSDebugLLog(@"gwcomp", @"AppMenuWidget: Dialog 0x%lx of same app (PID %d) - preserving menu",
                   windowId, (int)ctx.pid);
-            self.lastSwitchTime = [NSDate timeIntervalSinceReferenceDate];
             return;
         }
     }
@@ -600,7 +591,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         }
     }
 
-    self.lastSwitchTime = [NSDate timeIntervalSinceReferenceDate];
 
     /* Same window already showing a menu.  Rebuild only when PID changes
        (process restart) to avoid stale DBus service names.  Skip when the
@@ -780,7 +770,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     NSLog(@"AppMenuWidget: Window 0x%lx has no menus; showing the application menu Menu adds", windowId);
     self.currentWindowId = windowId;
     self.currentWindowPID = [MenuUtils getWindowPID:windowId];
-    self.lastDisplayedPID = self.currentWindowPID;
     [self setupMenuViewWithMenu:[[NSMenu alloc] initWithTitle:@""]];
     self.showingAddedMenuOnly = YES;
     return YES;
@@ -1015,8 +1004,6 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     pid_t previousPID = self.currentWindowPID;
     self.currentWindowId = windowId;
     self.currentWindowPID = newPID;
-    self.lastDisplayedPID = self.currentWindowPID;
-    self.needsRedraw = YES;
 
     /* Clear shortcuts only on cross-app switch.
      
@@ -1102,9 +1089,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     pid_t previousPID = self.currentWindowPID;
     self.currentWindowId = 0;
     self.currentWindowPID = pid;
-    self.lastDisplayedPID = pid;
     self.currentApplicationName = [self applicationNameForPID:pid];
-    self.needsRedraw = YES;
 
     if (previousPID != 0 && previousPID != pid) {
         [[X11ShortcutManager sharedManager] unregisterNonDirectShortcuts];
@@ -1694,14 +1679,12 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     if ([self isShowingSystemOnlyMenu] && self.menuView && ![self.menuView isHidden]) {
         self.currentWindowId = 0;
         self.currentWindowPID = 0;
-        self.needsRedraw = YES;
         return;
     }
 
     [self clearMenu];
     self.currentWindowId = 0;
     self.currentWindowPID = 0;
-    self.needsRedraw = YES;
     [self displaySystemOnlyMenu];
 }
 
