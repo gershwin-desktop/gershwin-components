@@ -34,6 +34,8 @@
 #import "MenuBarStateMachine.h"
 #import "MenuDBusWakeups.h"
 #import "MenuPowerKey.h"
+#import "MenuInspector.h"
+#import "GSMenuExtraInstance.h"
 
 #import "GNUstepGUI/GSTheme.h"
 /* GSDisplayServer.h declares a few methods without a return type, which
@@ -145,6 +147,10 @@
 {
 }
 
+@end
+
+/* What the A/B suite's inspector reads; implemented at the end. */
+@interface MenuController (Inspector) <MenuInspectorSource>
 @end
 
 @interface MenuController () <MenuExtraManagerDelegate>
@@ -924,6 +930,10 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self performSelector:@selector(warnAboutWrongMenuInterfaceStyle)
                withObject:nil
                afterDelay:0.0];
+
+    /* Only for tests (MenuInspectorEnabled): the A/B suite reads the bar
+       through it. */
+    [[MenuInspector sharedInspector] startWithSource:self];
     
     MENU_PROFILE_END(applicationDidFinishLaunching);
 }
@@ -2096,6 +2106,44 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self.appMenuWidget setHidden:NO];
     [self.appMenuWidget setNeedsDisplay:YES];
     NSDebugLLog(@"gwcomp", @"MenuController: AppMenuWidget revealed");
+}
+
+@end
+
+/* What the A/B suite's inspector reads (MenuInspector.h). */
+@implementation MenuController (Inspector)
+
+- (NSDictionary *)inspectorBarState
+{
+    NSMutableDictionary *state = [NSMutableDictionary dictionaryWithDictionary:
+                                     MenuBarStateProperties(self.appMenuWidget.barState)];
+    NSString *name = self.appMenuWidget.currentApplicationName;
+    state[@"applicationName"] = name ? name : @"";
+    return state;
+}
+
+- (NSMenu *)inspectorShownMenu
+{
+    NSMenu *shown = [self.appMenuWidget.menuView menu];
+    return shown ? shown : self.appMenuWidget.currentMenu;
+}
+
+- (NSArray *)inspectorExtras
+{
+    NSMutableArray *extras = [NSMutableArray array];
+    for (GSMenuExtraInstance *extra in self.menuExtraManager.menuExtras) {
+        NSString *title = [extra title];
+        [extras addObject:@{@"identifier": extra.identifier ? extra.identifier : @"",
+                            @"title": title ? title : @"",
+                            @"width": @([extra width]),
+                            @"hidden": @([extra isHiddenFromMenuBar])}];
+    }
+    return extras;
+}
+
+- (NSRect)inspectorBarFrame
+{
+    return [self.menuBar frame];
 }
 
 @end

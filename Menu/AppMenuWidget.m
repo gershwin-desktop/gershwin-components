@@ -8,6 +8,7 @@
  */
 
 #import "AppMenuWidget.h"
+#import "MenuInspector.h"
 #import "MenuQuitController.h"
 #import "MenuApplicationActivation.h"
 #import "MenuTransientOwner.h"
@@ -549,6 +550,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
     if (!MenuBarStatesEqual(state, _barState)) {
         NSDebugLLog(@"gwcomp", @"AppMenuWidget: %@ -> %@",
                     MenuBarStateDescription(_barState), MenuBarStateDescription(state));
+        MenuInspectorNote(@"state", MenuBarStateProperties(state));
     }
     _barState = state;
 }
@@ -563,6 +565,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
 
 - (void)updateForActiveWindowId:(unsigned long)windowId
 {
+    MenuInspectorNote(@"focus", @{@"window": @(windowId)});
 
     if (!self.protocolManager) return;
 
@@ -1301,6 +1304,7 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
         MENU_PROFILE_END(setupMenuViewWithMenu);
         return;
     }
+    MenuInspectorNote(@"menu", @{@"window": @(self.barState.window)});
 
     /* Close any open dropdown submenu BEFORE destroying the menu view.
        A dropdown (NSMenuPanel) is an attached submenu created by GNUstep's

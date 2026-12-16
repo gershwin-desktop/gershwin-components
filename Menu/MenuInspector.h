@@ -1,0 +1,68 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <AppKit/AppKit.h>
+
+/* A read-only view into the running Menu for tests.
+ *
+ * The A/B suite in rewrite/Menu/Tests/AB runs the same scenarios against
+ * this Menu and the rewrite and compares what each one shows.  Pictures of
+ * the bar cannot tell "the same menu drawn differently" from "another
+ * menu", and they say nothing about timing, so both Menus answer the same
+ * questions here: what the bar shows and for whom, the menu as a tree,
+ * the extras, and when focus changes and menus arrived.
+ *
+ * Off unless the default MenuInspectorEnabled is YES (for example started
+ * as "Menu -MenuInspectorEnabled YES").  It changes nothing in Menu: it
+ * only reads, on the main thread, when asked.  The keys of the answers are
+ * described in rewrite/Menu/Tests/AB/INSPECTOR.md; both Menus must keep to
+ * them. */
+
+extern NSString *const MenuInspectorServiceName;
+
+@protocol MenuInspecting
+/* What the bar shows now: see INSPECTOR.md. */
+- (bycopy NSDictionary *)snapshot;
+/* The events noted since `index` (the "next" value of the previous
+   answer, 0 at first): {"events": [...], "next": n}. */
+- (bycopy NSDictionary *)eventsSince:(unsigned long)index;
+@end
+
+/* Where the inspector reads what the bar shows.  The controller of the bar
+   provides it, so the inspector depends on no class of the bar. */
+@protocol MenuInspectorSource
+- (NSDictionary *)inspectorBarState;
+- (NSMenu *)inspectorShownMenu;
+- (NSArray *)inspectorExtras;
+- (NSRect)inspectorBarFrame;
+@end
+
+@interface MenuInspector : NSObject <MenuInspecting>
+
++ (instancetype)sharedInspector;
+
+/* Whether the inspector is enabled; noting events costs nothing when not. */
++ (BOOL)isEnabled;
+
+/* Registers the service name when enabled.  Returns NO when disabled or
+   when the name is taken. */
+- (BOOL)startWithSource:(id<MenuInspectorSource>)source;
+
+/* Notes an event with the monotonic time.  kind is a short word
+   ("focus", "state", "menu"); details is a property list. */
+- (void)noteEvent:(NSString *)kind details:(NSDictionary *)details;
+
+/* The menu as property lists, without asking delegates to fill submenus,
+   so describing never changes a menu.  Public for the unit test. */
++ (NSDictionary *)describeMenu:(NSMenu *)menu;
+
+/* Milliseconds of CLOCK_MONOTONIC: the clock the test runner reads too. */
++ (double)monotonicMilliseconds;
+
+@end
+
+/* Notes an event when the inspector is enabled; a no-op otherwise. */
+void MenuInspectorNote(NSString *kind, NSDictionary *details);

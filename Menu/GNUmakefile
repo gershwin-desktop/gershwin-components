@@ -69,6 +69,7 @@ Menu_OBJC_FILES = \
 	MenuUtils.m \
 	MenuInstanceTakeover.m \
 	MenuXErrorTrap.m \
+	MenuInspector.m \
 	MenuBarLayout.m \
 	MenuBarGeometry.m \
 	PrimaryMonitor.m \

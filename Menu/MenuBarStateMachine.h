@@ -56,6 +56,11 @@ MenuBarState MenuBarStateApplicationMenus(pid_t pid);
 BOOL MenuBarStateShowsWindow(MenuBarState state);
 BOOL MenuBarStatesEqual(MenuBarState a, MenuBarState b);
 NSString *MenuBarStateDescription(MenuBarState state);
+/* The state as a property list, for the inspector the A/B tests read:
+   {"shows": "nothing" | "systemMenuOnly" | "windowMenus" | "addedMenu" |
+   "applicationMenus", "window": n, "pid": n}.  The names are the contract
+   both Menus keep, so they never change with the descriptions above. */
+NSDictionary *MenuBarStateProperties(MenuBarState state);
 
 /* Waiting for the menus of a window that has none yet: they often come a
    moment after the window.  window is 0 when nothing is awaited. */

@@ -65,6 +65,29 @@ NSString *MenuBarStateDescription(MenuBarState state)
     return @"?";
 }
 
+NSDictionary *MenuBarStateProperties(MenuBarState state)
+{
+    NSString *shows = @"nothing";
+    switch (state.shows) {
+        case MenuBarShowsNothing:
+            shows = @"nothing";
+            break;
+        case MenuBarShowsSystemMenuOnly:
+            shows = @"systemMenuOnly";
+            break;
+        case MenuBarShowsWindowMenus:
+            shows = @"windowMenus";
+            break;
+        case MenuBarShowsAddedMenu:
+            shows = @"addedMenu";
+            break;
+        case MenuBarShowsApplicationMenus:
+            shows = @"applicationMenus";
+            break;
+    }
+    return @{@"shows": shows, @"window": @(state.window), @"pid": @((int)state.pid)};
+}
+
 @implementation MenuBarFocus
 @end
 

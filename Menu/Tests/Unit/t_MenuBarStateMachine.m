@@ -506,6 +506,22 @@ int main(void)
                  "after no window, the same viewable window reaches the bar again");
         }
         END_SET("active window reports");
+
+        START_SET("states as property lists");
+        PASS_EQUAL(MenuBarStateProperties(MenuBarStateNothing()),
+                   (@{@"shows": @"nothing", @"window": @0, @"pid": @0}),
+                   "nothing shown yet");
+        PASS_EQUAL([MenuBarStateProperties(MenuBarStateSystemMenuOnly()) objectForKey:@"shows"],
+                   @"systemMenuOnly", "the system menu alone");
+        PASS_EQUAL(MenuBarStateProperties(MenuBarStateWindowMenus(0x2a00007, 4711)),
+                   (@{@"shows": @"windowMenus", @"window": @(0x2a00007), @"pid": @4711}),
+                   "a window's menus name the window and its program");
+        PASS_EQUAL([MenuBarStateProperties(MenuBarStateAddedMenu(0x31, 9)) objectForKey:@"shows"],
+                   @"addedMenu", "the added menu");
+        PASS_EQUAL(MenuBarStateProperties(MenuBarStateApplicationMenus(321)),
+                   (@{@"shows": @"applicationMenus", @"window": @0, @"pid": @321}),
+                   "a windowless program's menus name only the program");
+        END_SET("states as property lists");
     }
     return 0;
 }
