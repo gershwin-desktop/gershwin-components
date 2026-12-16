@@ -8,7 +8,7 @@ name: Build Gershwin Components
 
 on:
   push:
-    branches: [main, dev, dev-polish]
+    branches: [main, dev, dev-polish, rewrite]
   pull_request:
   workflow_dispatch:
 
@@ -29,7 +29,7 @@ env:
   # not setting it at all -- those builds behave exactly as they did before.
   # dev-polish collects polish work that is to land on dev, so it is built
   # against the dev stack as well.
-  BRANCH: ${{ (github.ref_name == 'dev' || github.head_ref == 'dev' || github.base_ref == 'dev' || github.ref_name == 'dev-polish' || github.head_ref == 'dev-polish') && 'dev' || '' }}
+  BRANCH: ${{ (github.ref_name == 'dev' || github.head_ref == 'dev' || github.base_ref == 'dev' || github.ref_name == 'dev-polish' || github.head_ref == 'dev-polish' || github.ref_name == 'rewrite' || github.head_ref == 'rewrite') && 'dev' || '' }}
 
   # gershwin-systempreferences is NOT skipped: it provides the PreferencePanes
   # framework that several component prefPanes (Display, Network, Sound, ...)
@@ -132,6 +132,14 @@ jobs:
         working-directory: gershwin-developer
         run: make components
 
+      - name: Build the Menu rewrite's test tools
+        # The A/B runner's tools and the stand-in programs of the rewrite,
+        # zero warnings; see gershwin-components/rewrite/Menu/Tests/ci-build.sh.
+        run: |
+          if [ -f gershwin-components/rewrite/Menu/Tests/ci-build.sh ]; then
+            sh gershwin-components/rewrite/Menu/Tests/ci-build.sh
+          fi
+
       - name: Multi-monitor tests (Xorg dummy driver)
         # Unit suites, then live checks on a private Xorg with 16 RandR
         # outputs; see gershwin-components/Tests/run-multihead.sh.
@@ -210,6 +218,14 @@ jobs:
       - name: Build components
         working-directory: gershwin-developer
         run: make components
+
+      - name: Build the Menu rewrite's test tools
+        # The A/B runner's tools and the stand-in programs of the rewrite,
+        # zero warnings; see gershwin-components/rewrite/Menu/Tests/ci-build.sh.
+        run: |
+          if [ -f gershwin-components/rewrite/Menu/Tests/ci-build.sh ]; then
+            sh gershwin-components/rewrite/Menu/Tests/ci-build.sh
+          fi
 
       - name: Multi-monitor tests (Xorg dummy driver)
         # Unit suites, then live checks on a private Xorg with 16 RandR

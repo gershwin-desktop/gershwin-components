@@ -1,0 +1,36 @@
+#!/bin/sh
+#
+# Copyright (c) 2026 Simon Peter
+#
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Builds what the rewrite has so far (the A/B tools and the stand-in
+# programs) the way CI does after `make components`, and fails on any
+# compiler warning, so the rewrite never rots (PLAN.md, ground rules).
+
+set -e
+here=$(cd "$(dirname "$0")" && pwd)
+. "${GNUSTEP_MAKEFILES:-/System/Library/Makefiles}/GNUstep.sh"
+if command -v gmake > /dev/null 2>&1; then
+  make=gmake
+else
+  make=make
+fi
+log=$(mktemp "${TMPDIR:-/tmp}/rewrite-build.XXXXXX")
+status=0
+for dir in AB Clients Perf; do
+  [ -f "$here/$dir/GNUmakefile" ] || continue
+  echo "== rewrite/Menu/Tests/$dir"
+  if ! (cd "$here/$dir" && "$make" -j4 messages=yes) > "$log" 2>&1; then
+    cat "$log"
+    echo "FAIL: $dir does not build"
+    status=1
+    continue
+  fi
+  if grep -i "warning:" "$log"; then
+    echo "FAIL: $dir builds with warnings"
+    status=1
+  fi
+done
+rm -f "$log"
+exit $status
