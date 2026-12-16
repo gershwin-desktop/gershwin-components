@@ -571,6 +571,21 @@ Code with no callers or no effect in the first pass; the rewrite need not carry 
 
 S01 is fixed in commit 5bd0150a (`gad_main_call` copies the request and skips abandoned calls; `ToolkitModules/tests/Unit/t_MainSync`).
 
+### Found by the stand-in programs (Tests/Clients)
+
+Seen while writing the stand-ins and their check scripts; each has a check
+that records it (XFAIL lines stay out of the result), so a fix shows up as
+XPASS.
+
+| Id | Symptom | Trigger | Old code | Test today |
+|----|---------|---------|----------|-----------|
+| S02 | A DBusMenu program that exports its menu after its window was focused never gets it shown; the bar keeps only the added Quit menu. | `dbusmenu-client --late-export 3000` (always), `--late-export 600` (a race) | `DBusMenuImporter.m`: the first empty answer puts the window into `failedWindows` (30 s, line 334), and `retryMenuLoad`, scheduled by the same path, then finds it there and gives up, so the backoff retries never succeed | check-dbusmenu-client.sh, XFAIL late-export |
+| S03 | When focus moves briefly to a helper window of the same program, the bar goes through nothing, system menu and added menu before it shows the program's menus again. | `dbusmenu-client --focus-juggle --juggle-delay 1500`, about half the runs | focus handling in `AppMenuWidget` (no hold while the focus is away for a moment) | check-dbusmenu-client.sh, XFAIL focus-juggle |
+| S04 | After a program crashes, its menus stay in the bar for about 13 s with the name "Unknown", then the system menu shows. | `gs-client -crashAfterMs 3000` | the GNUstep importer notices the dead connection only on its next check | check-gs-client.sh case 9 (asserts today's behavior) |
+| S05 | A GNUstep program without Quit gets none added, and one whose Quit sits in File gets an empty disabled menu named after it in front instead of Quit moved there; both are done for other programs. | `gs-client -noQuit YES`, `-fileFirst YES` | `MenuQuitAddsMenuForRecord` returns NO for GNUstep programs | check-gs-client.sh cases 3 and 4 (assert today's behavior) |
+| S06 | The menu client in a GNUstep program remembers some running Menu to relaunch it, found through /proc without regard to the display, so a program on one display can pick the Menu of another. | two sessions on one computer (seen: TextEdit on :274 captured the Menu of :242) | GershwinBehaviors.bundle, `GBMenuRelaunchManager` (gershwin-eau-theme) | none |
+| S07 | A Menu exited twice without a word in its log while the checks ran; not reproduced since. | unknown | unknown | none |
+
 ## Open questions from the inventory
 
 Nothing in the code, comments or history explains these; phase 1 answers them before the rewrite decides.
