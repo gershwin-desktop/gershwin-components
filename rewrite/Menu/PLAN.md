@@ -342,6 +342,36 @@ and land in the old Menu too where they help it.
 
 ---
 
+## Phase 1 result
+
+Every QUIRKS row has a disposition (QUIRKS.md, last column; the reasons in
+`inventory/dispositions-*.md`). Fixes outside `Menu/` and the behavior
+choices are in `DECISIONS.md`, each with the fallback the rewrite uses until
+the owner answers, so the rewrite does not wait. Refinements of this plan
+that phase 1 found, adopted below:
+
+- One X thread owns window tracking, key grabs and key events (the old
+  Menu has three X connections: the scanner, the shortcut thread and the
+  tracking keyboard). Xlib's error handler is process-wide and shared with
+  libs-back, so one handler installed after the backend's drops errors of
+  vanished windows and chains the rest.
+- The Distributed Objects thread serves the native server's receive port
+  too, not only the requests Menu sends; requests run one after another
+  with a 2 s bound each.
+- D-Bus runs through libdbus's watch, timeout and dispatch-status
+  callbacks on the main run loop, never a raw descriptor (that is what made
+  the old Menu need its wakeup back-off).
+- A burst of focus reports collapses when the X event queue is drained,
+  not after a 30 ms timer.
+- `MBMenuNode` carries an image, state images and the "shortcut via menu"
+  flag (native pushes send all three).
+- The toolkit modules are reused from `Menu/ToolkitModules`, outside the
+  budget. Media (MPRIS and the native player) is a module of its own, not
+  part of the media status item.
+- Status items that do not fit go into an overflow item with a menu.
+- During the A/B period the instance takeover treats Menu and MenuNext as
+  the same program, so two bars never run.
+
 ## Phase 2: architecture of the rewrite
 
 Written up as `rewrite/Menu/ARCHITECTURE.md` and reviewed before slice S1.
@@ -388,8 +418,10 @@ Modules and line budgets (code lines as `loc.sh` counts them):
 | Search | action search and launcher | 900 |
 | System | About This Computer, shutdown and restart, instance takeover, crash handler | 1,200 |
 | Status items host | the bar's side of the status bar library: placing, ordering by dragging, preferences | 500 |
+| Media | media keys, MPRIS, native player, media control for programs | 500 |
 | Inspector | read-only interface | 200 |
-| Total |  | about 11,000 |
+| Toolkit modules | reused from `Menu/ToolkitModules` | outside |
+| Total |  | about 11,500 |
 
 A module that goes over its budget by more than 20% is reviewed before it
 grows further: either the design is wrong or the budget was.
