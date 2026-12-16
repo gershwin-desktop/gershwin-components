@@ -433,3 +433,72 @@ commit. Report the counts per disposition word.
 #### R1.1-B Sections 4 to 7 (native protocol, DBusMenu, org.gtk.Menus, toolkit modules; rows that depend on R0.6 are `open:`)
 #### R1.1-C Sections 8 to 11 (tracking, keyboard and shortcuts, Quit and Force Quit, search, media)
 #### R1.1-D Sections 12 to 18 (status items host, system, startup, other, historical, dead code, suspected bugs)
+
+### S2 Focus, bar state and the added menu
+Goal:      MenuNext follows the active window on an X thread of its own and
+           shows what the old Menu shows for windows without menus (the
+           system menu alone, the desktop, the added application-name menu
+           with Quit), with the same pixels and inspector tree.
+Read:      ARCHITECTURE.md (all; sections 2, 5, 6 and 8 most), SLICES.md
+           (S1), the QUIRKS rows whose Module is Focus, Core, App names or
+           Bar UI (grep "Module: Focus" etc. in QUIRKS.md), and in the old
+           Menu: MenuBarStateMachine.[hm] with Tests/Unit/t_MenuBarStateMachine.m,
+           MenuUtils.m (window facts, names, dialogs, desktop), WindowMonitor.m,
+           MenuDesktopEntryNames.[hm], MenuTransientOwner.[hm],
+           MenuXErrorTrap.[hm], AppMenuWidget.m (AppMenuView, the system
+           menu's title item in buildCachedSystemMenu, setupMenuViewWithMenu,
+           showAddedMenuOnlyForWindow, the added menu), MenuQuitController.m
+           (Quit of a window without menus) and MenuController.m
+           (inspectorBarState).
+Produce:   in rewrite/Menu:
+           - Sources/X/MBXThread (the one X connection of Menu's own,
+             selecting PropertyNotify on the root and StructureNotify and
+             property changes on client windows, a pipe that wakes the main
+             run loop, a command queue drained between X events) and
+             MBXFocus (window facts: pid, WM_CLASS, names, transient-for,
+             dialog, desktop, menu window; burst collapse on a drained
+             queue, no coalescing timer; _NET_ACTIVE_WINDOW 0 is "no
+             decision yet"), MBXErrorTrap (chained after the backend's
+             handler, drops errors on vanished windows).
+           - Sources/Core/MBBarState (port of MenuBarStateMachine with the
+             changes the QUIRKS dispositions name: no retry ticks; a window
+             whose menus are not there yet shows its added menu) and
+             MBAppNames (port of the naming rules and desktop entries).
+           - Sources/Model/MBMenuNode as ARCHITECTURE.md section 3 says, as
+             far as S2 needs it (the added menu and the system menu title).
+           - Bar titles: a horizontal NSMenuView subclass inside MBBarView,
+             as the old AppMenuView, the bar view painting the background
+             first (so pixels equal the old bar's); correct ARCHITECTURE.md
+             section 6 to say so. The system menu item at the left with the
+             old Menu's title and image; its submenu may stay minimal (S8
+             fills it). The added menu's Quit sends what the old Menu sends
+             to a window without menus.
+           - The inspector source reporting the real bar state, window,
+             pid, applicationName and shown menu (keys as the old Menu).
+           - Tests/Unit (hand-written GNUmakefile as Menu/Tests/Unit, never
+             gnustep-tests) with t_BarState (the ported cases plus the
+             changed ones), t_AppNames, t_FocusWindows (live, private Xvfb)
+             and t_XErrorTrap; wire the suite into Tests/ci-build.sh (it
+             builds Tests/Unit if present) and list how to run it in
+             SLICES.md.
+           - A section "S2" in SLICES.md like the S1 one (lines, checks,
+             decisions, open items). Every timer you add goes into the
+             ARCHITECTURE.md timers table first.
+Done when: - gmake in rewrite/Menu and in rewrite/Menu/Tests/Unit with zero
+             warnings; every ./obj/t_* passes.
+           - With MenuNext installed to SYSTEM from the build copy, on
+             display :247:
+             `AB_DISPLAY=247 AB_ROOT=/tmp/s2ab sh ab.sh compare /System/Library/CoreServices/Applications/Menu.app/Menu /System/Library/CoreServices/Applications/MenuNext.app/MenuNext nomenu-default nomenu-class nomenu-generic-class nomenu-dialog nomenu-desktop-entry nomenu-entry-removed nomenu-helper-windows bar-geometry`
+             reports every step "same" (or "differs" only where a QUIRKS
+             disposition says the old behavior is a bug, recorded in
+             SLICES.md), no FAIL; plus any desktop / quit-menuless
+             scenario that exists in scenarios/.
+           - loc.sh of Sources stays within the budget of the modules
+             touched (PLAN.md Phase 2 table, 20 % slack).
+Do not:    touch Menu/ (the old Menu) except to read; touch the Display
+           pane; start MenuNext on :274; implement the native or D-Bus
+           sources (S3, S5) or dropdown keyboard navigation (S4). Work in
+           your own build copy /gershwin/tmp/wa/s2/ (copy the repository
+           tree there with cp -r; build only there), so the build copy at
+           /gershwin/tmp/wa/gc used by other agents is not disturbed;
+           install MenuNext to SYSTEM from your copy.
