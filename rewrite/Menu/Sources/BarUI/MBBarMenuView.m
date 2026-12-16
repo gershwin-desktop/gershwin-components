@@ -66,11 +66,13 @@
    titles.  Never filled while it is tracked: it is filled before it opens
    and the bar never changes a shown structure (Q219). */
 @interface MBDropdownMenu : NSMenu
-- (instancetype)initWithTitle:(NSString *)title nodes:(NSArray *)nodes target:(id)target
-                       action:(SEL)action;
+- (instancetype)initWithNode:(MBMenuNode *)node title:(NSString *)title target:(id)target
+                      action:(SEL)action;
 @property (nonatomic, readonly) BOOL filled;
 - (void)patchStates:(NSArray *)nodes;
 @end
+
+NSString *const MBDropdownWillOpenNotification = @"MBDropdownWillOpenNotification";
 
 static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL lazy);
 
@@ -121,8 +123,8 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL la
                           : node.submenuTitle ?: node.title;
         /* Attached after the item has its action: GNUstep's setSubmenu:
            keeps a custom action only when it is set first (Q125). */
-        [item setSubmenu:lazy ? [[MBDropdownMenu alloc] initWithTitle:title nodes:node.children
-                                                               target:target action:action]
+        [item setSubmenu:lazy ? [[MBDropdownMenu alloc] initWithNode:node title:title
+                                                              target:target action:action]
                               : MenuFromNodes(title, node.children, target, action, NO)];
     }
     return item;
@@ -130,17 +132,19 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL la
 
 @implementation MBDropdownMenu
 {
+    MBMenuNode *_node;
     NSArray *_nodes;
     __weak id _target;
     SEL _action;
 }
 
-- (instancetype)initWithTitle:(NSString *)title nodes:(NSArray *)nodes target:(id)target
-                       action:(SEL)action
+- (instancetype)initWithNode:(MBMenuNode *)node title:(NSString *)title target:(id)target
+                      action:(SEL)action
 {
     self = [super initWithTitle:title];
     if (self) {
-        _nodes = [nodes copy];
+        _node = node;
+        _nodes = [node.children copy];
         _target = target;
         _action = action;
         [self setAutoenablesItems:NO];
@@ -153,6 +157,8 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL la
 
 - (void)menuNeedsUpdate:(NSMenu *)menu
 {
+    [[NSNotificationCenter defaultCenter] postNotificationName:MBDropdownWillOpenNotification
+                                                        object:_node];
     if (_filled) {
         return;
     }

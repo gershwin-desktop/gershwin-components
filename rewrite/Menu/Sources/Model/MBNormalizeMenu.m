@@ -97,6 +97,29 @@ MBMenuNode *MBGatherApplicationMenu(MBMenuNode *root, NSString *name)
     return [root nodeWithChildren:staying];
 }
 
+/* menu without its first Quit (not one in a submenu), and without the
+   separator that kept it apart and would be left dangling; nil when menu
+   holds no Quit (old MenuQuitTakeQuitFromMenu). */
+static MBMenuNode *TakeQuit(MBMenuNode *menu, MBMenuNode **quit)
+{
+    NSMutableArray *items = [menu.children mutableCopy];
+    NSUInteger at = [items indexOfObjectPassingTest:^BOOL(MBMenuNode *item, NSUInteger i,
+                                                          BOOL *stop) {
+        (void)i;
+        (void)stop;
+        return MBNodeIsQuit(item);
+    }];
+    if (at == NSNotFound) {
+        return nil;
+    }
+    *quit = items[at];
+    [items removeObjectAtIndex:at];
+    if (at > 0 && [items[at - 1] isSeparator] && (at == [items count] || [items[at] isSeparator])) {
+        [items removeObjectAtIndex:at - 1];
+    }
+    return [menu nodeWithChildren:items];
+}
+
 MBMenuNode *MBMoveQuitToApplicationMenu(MBMenuNode *root, NSString *name)
 {
     NSMutableArray *bar = [root.children mutableCopy];
@@ -118,24 +141,12 @@ MBMenuNode *MBMoveQuitToApplicationMenu(MBMenuNode *root, NSString *name)
     if (fileIndex >= [bar count] || [bar[fileIndex] children] == nil) {
         return root;
     }
-    NSMutableArray *file = [[bar[fileIndex] children] mutableCopy];
-    NSUInteger quitIndex = [file indexOfObjectPassingTest:^BOOL(MBMenuNode *item, NSUInteger i,
-                                                                BOOL *stop) {
-        (void)i;
-        (void)stop;
-        return MBNodeIsQuit(item);
-    }];
-    if (quitIndex == NSNotFound) {
+    MBMenuNode *quit = nil;
+    MBMenuNode *file = TakeQuit(bar[fileIndex], &quit);
+    if (file == nil) {
         return root;
     }
-    MBMenuNode *quit = file[quitIndex];
-    [file removeObjectAtIndex:quitIndex];
-    /* A separator before Quit kept apart the items above it from Quit. */
-    if (quitIndex > 0 && [file[quitIndex - 1] isSeparator]
-        && (quitIndex == [file count] || [file[quitIndex] isSeparator])) {
-        [file removeObjectAtIndex:quitIndex - 1];
-    }
-    bar[fileIndex] = [bar[fileIndex] nodeWithChildren:file];
+    bar[fileIndex] = file;
 
     NSMutableArray *appItems = haveAppMenu ? [first.children mutableCopy] : [NSMutableArray array];
     if ([appItems count] > 0 && ![[appItems lastObject] isSeparator]) {
@@ -212,4 +223,89 @@ MBMenuNode *MBNormalizeProgramMenu(MBMenuNode *root)
     NSMutableArray *children = [bar.children mutableCopy];
     children[0] = inlined;
     return [bar nodeWithChildren:children];
+}
+
+static BOOL HaveQuit(NSArray *menus, int depth)
+{
+    if (depth > 8) {
+        return NO;
+    }
+    for (MBMenuNode *item in menus) {
+        if (MBNodeIsQuit(item) || (item.children != nil && HaveQuit(item.children, depth + 1))) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+BOOL MBMenusHaveQuit(NSArray *menus)
+{
+    return HaveQuit(menus, 0);
+}
+
+static NSString *QuitTitle(NSString *name)
+{
+    return [NSString stringWithFormat:
+        NSLocalizedString(@"Quit %@", @"Quit item Menu adds for a program without one"), name];
+}
+
+MBMenuNode *MBAddedApplicationMenu(NSDictionary *record, NSString *name, BOOL key)
+{
+    MBMenuNode *quit = [MBMenuNode itemWithTitle:QuitTitle(name) role:MBMenuRoleQuit
+                                   keyEquivalent:key ? @"q" : nil
+                                       modifiers:key ? NSCommandKeyMask : 0
+                                         enabled:YES token:@{@"quit": record ?: @{}}];
+    return [MBMenuNode submenuWithTitle:name role:MBMenuRoleApplicationMenu
+                               children:@[ quit ] token:nil];
+}
+
+MBMenuNode *MBApplyQuitPolicy(MBMenuNode *root, NSDictionary *record, NSString *name)
+{
+    if (root == nil || [name length] == 0 || !MenuQuitAddsMenuForRecord(record)) {
+        return root;
+    }
+    NSMutableArray *bar = [root.children mutableCopy] ?: [NSMutableArray array];
+    if (!MBMenusHaveQuit(bar)) {
+        /* A terminal with menus of its own keeps Command-Q (Alt-Q) for
+           itself; one without any (xterm) gets the key (Q273). */
+        BOOL key = MenuQuitAddedQuitTakesKey(record, [bar count] > 0);
+        [bar insertObject:MBAddedApplicationMenu(record, name, key) atIndex:0];
+        return [root nodeWithChildren:bar];
+    }
+    /* Only the first menu's own Quit moves, and only when that menu is not
+       the program's application menu already; terminals keep theirs. */
+    MBMenuNode *first = [bar firstObject];
+    NSArray *names = @[ name, record[@"class"] ?: @"", record[@"instance"] ?: @"" ];
+    if (!MenuQuitAddsQuitForRecord(record) || first.children == nil
+        || MenuQuitTitleNamesApplication(first.title, names)) {
+        return root;
+    }
+    MBMenuNode *quit = nil;
+    MBMenuNode *file = TakeQuit(first, &quit);
+    if (file == nil) {
+        return root;
+    }
+    /* The moved item keeps the program's token and key. */
+    bar[0] = file;
+    [bar insertObject:[MBMenuNode submenuWithTitle:name role:MBMenuRoleApplicationMenu
+                                          children:@[ [quit nodeWithTitle:QuitTitle(name)] ]
+                                             token:nil]
+              atIndex:0];
+    return [root nodeWithChildren:bar];
+}
+
+MBMenuNode *MBNormalizeMenuForBar(MBMenuNode *root, BOOL native, NSDictionary *record,
+                                  NSString *name)
+{
+    if (root == nil) {
+        return nil;
+    }
+    if (native) {
+        root = MBNormalizeProgramMenu(root);
+    } else if ([root.title length] == 0) {
+        /* A DBusMenu layout root has no label; the bar's own menu (never
+           drawn, the inspector reports it) gets the old parser's title. */
+        root = [root nodeWithTitle:@"App Menu"];
+    }
+    return record != nil ? MBApplyQuitPolicy(root, record, name) : root;
 }

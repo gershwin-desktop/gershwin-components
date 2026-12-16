@@ -8,6 +8,11 @@
 
 @class MBMenuNode;
 
+/* Posted right before a dropdown of the bar is shown, every time; the
+   object is the node whose items it shows (a DBusMenu source asks its
+   program to fill it, Q168). */
+extern NSString *const MBDropdownWillOpenNotification;
+
 /* The titles on the bar: a horizontal NSMenuView, as the old Menu's
  * AppMenuView, inside the bar's one opaque view.  The bar view paints the
  * background first and every repaint covers the whole bar (MBBarView), so

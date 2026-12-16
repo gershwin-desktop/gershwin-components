@@ -21,16 +21,20 @@
 #import "MBSystemCommands.h"
 #import "MBSystemHost.h"
 #import "MBPowerKeyDevice.h"
+#import "MBDBus.h"
+#import "MBDBusMenuSource.h"
+#import "MBQuitAction.h"
 #import "MenuInspector.h"
-#import "MenuQuitPolicy.h"
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
+#include <math.h>
 
 /* Starts the bar, the X thread and the core, carries out what the user
    chooses on the bar, and answers the inspector of the A/B suite. */
 @interface MBAppDelegate : NSObject <NSApplicationDelegate, MenuInspectorSource,
                                      MBXThreadDelegate, MBCoreDelegate,
-                                     MBNativeSourceDelegate, MBXGrabsDelegate>
+                                     MBNativeSourceDelegate, MBXGrabsDelegate,
+                                     MBDBusMenuSourceDelegate>
 @property (nonatomic, strong) MBBarController *bar;
 @property (nonatomic, strong) MBCore *core;
 @property (nonatomic, strong) MBXThread *xThread;
@@ -38,6 +42,8 @@
 @property (nonatomic, strong) MBNativeSource *nativeSource;
 @property (nonatomic, strong) MBXGrabs *grabs;
 @property (nonatomic, strong) MBMenuKeyboard *menuKeyboard;
+@property (nonatomic, strong) MBDBus *dbus;
+@property (nonatomic, strong) MBDBusMenuSource *dbusSource;
 /* The menus on the bar as the core last gave them (the system menu
    first), and the bar menu's title. */
 @property (nonatomic, copy) NSArray *shownNodes;
@@ -49,45 +55,6 @@
 static NSArray *MBRunLoopModes(void)
 {
     return @[ NSDefaultRunLoopMode, NSEventTrackingRunLoopMode, NSModalPanelRunLoopMode ];
-}
-
-/* The added menu's Quit, on the X thread: the windows of the program in
-   front close as their close buttons would close them, if it is still the
-   program the menu was for (old MenuQuitController). */
-static void MBCloseWindowsOfProgram(Display *display, NSDictionary *armed)
-{
-    NSDictionary *front = MBXWindowRecord(display, MBXActiveWindow(display));
-    if (front == nil) {
-        front = MBXWindowRecord(display, [armed[@"window"] unsignedLongValue]);
-    }
-    long pid = [front[@"pid"] longValue];
-    BOOL same = pid > 0 && [armed[@"pid"] longValue] > 0
-        ? pid == [armed[@"pid"] longValue]
-        : (front[@"class"] != nil && [front[@"class"] isEqual:armed[@"class"]]);
-    if (!same) {
-        return;
-    }
-    NSMutableArray *records = [NSMutableArray array];
-    for (NSNumber *window in MBXClientList(display)) {
-        NSDictionary *record = MBXWindowRecord(display, (Window)[window unsignedLongValue]);
-        if (record != nil) {
-            [records addObject:record];
-        }
-    }
-    Atom protocols = XInternAtom(display, "WM_PROTOCOLS", False);
-    Atom deleteWindow = XInternAtom(display, "WM_DELETE_WINDOW", False);
-    for (NSNumber *window in MenuQuitWindowsToClose(records, front)) {
-        XEvent event;
-        memset(&event, 0, sizeof event);
-        event.xclient.type = ClientMessage;
-        event.xclient.window = (Window)[window unsignedLongValue];
-        event.xclient.message_type = protocols;
-        event.xclient.format = 32;
-        event.xclient.data.l[0] = (long)deleteWindow;
-        event.xclient.data.l[1] = CurrentTime;
-        XSendEvent(display, event.xclient.window, False, NoEventMask, &event);
-    }
-    XFlush(display);
 }
 
 @implementation MBAppDelegate
@@ -120,6 +87,8 @@ static void MBCloseWindowsOfProgram(Display *display, NSDictionary *armed)
                name:NSMenuDidBeginTrackingNotification object:nil];
     [nc addObserver:self selector:@selector(menuEndedTracking:)
                name:NSMenuDidEndTrackingNotification object:nil];
+    [nc addObserver:self selector:@selector(dropdownWillOpen:)
+               name:MBDropdownWillOpenNotification object:nil];
 
     self.xThread = [[MBXThread alloc] initWithDelegate:self];
     /* Focus changes reach the core while a menu is open too; it holds them
@@ -154,6 +123,20 @@ static void MBCloseWindowsOfProgram(Display *display, NSDictionary *armed)
     }];
     if (![self.xThread start]) {
         NSLog(@"MenuNext: no X connection of its own; the bar follows no window");
+    }
+    /* DBusMenu programs (S5), on the main run loop; without a session bus
+       there is no such source (Q146). */
+    self.dbus = [MBDBus sessionBus];
+    if (self.dbus != nil) {
+        self.dbus.runLoopModes = MBRunLoopModes();
+        [self.dbus start];
+        self.dbusSource = [[MBDBusMenuSource alloc] initWithBus:self.dbus];
+        self.dbusSource.runLoopModes = MBRunLoopModes();
+        self.dbusSource.xCommand = ^(void (^command)(Display *display)) {
+            [weakThread perform:command];
+        };
+        self.dbusSource.delegate = self;
+        [self.dbusSource start];
     }
     /* The system menu went up before the X thread was there. */
     [self grabShortcuts];
@@ -201,6 +184,7 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 
 - (void)xThreadReportedWindowGone:(unsigned long)window
 {
+    [self.dbusSource windowGone:window];
     [self.core handleWindowGone:window];
 }
 
@@ -275,6 +259,7 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 {
     (void)core;
     [self.nativeSource requestMenuForWindow:window pid:pid];
+    [self.dbusSource requestMenuForWindow:window];
 }
 
 /* The window manager's switcher lists the programs with menus of their
@@ -339,6 +324,36 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
     }
 }
 
+- (void)dbusMenuSource:(MBDBusMenuSource *)source didReceive:(MBDBusMenuEvent *)event
+{
+    (void)source;
+    switch (event.kind) {
+        case MBDBusMenuEventMenu:
+            [self.core registerMenu:event.menu forWindow:event.window client:event.client
+                                pid:event.pid source:@"dbusmenu"];
+            break;
+        case MBDBusMenuEventUnregister:
+            [self.core unregisterWindow:event.window client:event.client pid:event.pid];
+            break;
+        case MBDBusMenuEventClientGone:
+            [self.core forgetClient:event.client];
+            break;
+    }
+}
+
+/* A DBusMenu program fills some submenus only when asked (AboutToShow);
+   the refreshed menu comes back as a menu event (Q168). */
+- (void)dropdownWillOpen:(NSNotification *)notification
+{
+    MBMenuNode *node = [notification object];
+    NSDictionary *token = [node.token isKindOfClass:[NSDictionary class]] ? node.token : nil;
+    if (token[@"dbus"] != nil) {
+        unsigned long window = 0;
+        [self.core shownClient:&window];
+        [self.dbusSource aboutToShow:node forWindow:window];
+    }
+}
+
 - (void)menuBeganTracking:(NSNotification *)notification
 {
     if ([notification object] == self.bar.shownMenu) {
@@ -391,8 +406,14 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
     } else if (token[@"quit"] != nil) {
         NSDictionary *armed = token[@"quit"];
         [self.xThread perform:^(Display *display) {
-            MBCloseWindowsOfProgram(display, armed);
+            MBQuitCloseProgramWindows(display, armed);
         }];
+    } else if (token[@"dbus"] != nil) {
+        unsigned long window = 0;
+        [self.core shownClient:&window];
+        NSEvent *event = [NSApp currentEvent];
+        [self.dbusSource activate:node forWindow:window
+                        timestamp:(uint32_t)llround([event timestamp] * 1000)];
     } else if (token[@"open"] != nil) {
         [[NSWorkspace sharedWorkspace] openFile:token[@"open"]];
     } else if (token[@"pane"] != nil) {

@@ -20,6 +20,9 @@
  *                          override-redirect ones, as Chromium makes
  *   --exit-after S         end after S seconds (default: run until closed
  *                          or terminated)
+ *   --ignore-close         a program that does not answer: a close request
+ *                          (WM_DELETE_WINDOW) prints "close ignored" and
+ *                          changes nothing
  *
  * Prints "window ID" (hex) for the main window and "dialog ID" and
  * "helper ID" lines, so a check can find the windows, then "ready". */
@@ -139,6 +142,7 @@ int main(int argc, char **argv)
     int dialog = 0;
     int helpers = 0;
     int exitAfter = 0;
+    int ignoreClose = 0;
 
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
@@ -161,6 +165,8 @@ int main(int argc, char **argv)
             helpers = atoi(argv[++i]);
         } else if (strcmp(a, "--exit-after") == 0 && more) {
             exitAfter = atoi(argv[++i]);
+        } else if (strcmp(a, "--ignore-close") == 0) {
+            ignoreClose = 1;
         } else {
             fprintf(stderr, "nomenu-client: unknown or incomplete option %s\n", a);
             return 64;
@@ -239,7 +245,10 @@ int main(int argc, char **argv)
             XEvent e;
             XNextEvent(dpy, &e);
             if (e.type == ClientMessage && (Atom)e.xclient.data.l[0] == deleteAtom) {
-                if (e.xclient.window == main) {
+                if (ignoreClose) {
+                    printf("close ignored\n");
+                    fflush(stdout);
+                } else if (e.xclient.window == main) {
                     gStop = 1;
                 } else if (e.xclient.window == dlg) {
                     XDestroyWindow(dpy, dlg);

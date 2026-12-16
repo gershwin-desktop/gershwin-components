@@ -54,7 +54,7 @@
 /* The record of the window the added menu is for, nil otherwise. */
 @property (nonatomic, readonly, copy) NSDictionary *addedMenuRecord;
 /* The source of the program's menus on the bar ("gnustep",
-   "toolkitModule"), nil while only Menu's own menus show. */
+   "toolkitModule", "dbusmenu"), nil while only Menu's own menus show. */
 @property (nonatomic, readonly, copy) NSString *shownSource;
 
 /* Puts the system menu on the bar (Q425): the state before the first
@@ -74,7 +74,10 @@
 /* A program's menus (one root, MBNormalizeProgramMenu's input) for window,
    or for the program pid itself when window is 0 (one per program, Q115).
    A registration is keyed by window and client, so another client's push
-   replaces a reused window id's old menus (Q006, Q111). */
+   replaces a reused window id's old menus (Q006, Q111); a "dbusmenu"
+   registration never replaces another source's for the same window
+   (Q100).  What shows is MBNormalizeMenuForBar of it for the window's
+   record. */
 - (void)registerMenu:(MBMenuNode *)root forWindow:(unsigned long)window
               client:(NSString *)client pid:(pid_t)pid source:(NSString *)source;
 /* Changes the menus client registered for window (0: for pid) with

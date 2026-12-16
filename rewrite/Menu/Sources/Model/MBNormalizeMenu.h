@@ -13,7 +13,8 @@
  * so nothing is put back when the bar moves on (Q268, Q286).  Pure: values
  * in, a new value out; the source's value is never changed.  Slice S3
  * brings what the old Menu does to a program's first menu (GNUStepMenu-
- * Importer with MenuInfoSubmenu); the Quit rules of S6 join here.
+ * Importer with MenuInfoSubmenu); S6 the rules the old Menu applied to the
+ * whole bar for the window shown (MenuQuitController).
  *
  * A program's menus are one root node: its title is the program's own
  * name for its main menu, its children are the bar's menus. */
@@ -25,6 +26,33 @@
    the first menu (File) moves there; and the Info submenu of that menu is
    flattened into it, its info panel item named "About <Name>". */
 MBMenuNode *MBNormalizeProgramMenu(MBMenuNode *root);
+
+/* What the bar shows of one registration: a native program's menus go
+   through MBNormalizeProgramMenu as the old importer sent them through
+   MenuInfoSubmenu; a DBusMenu root without a title gets the old parser's
+   "App Menu"; then the
+   Quit rules for the window's record (MBApplyQuitPolicy).  record is nil
+   for a program's own menus without a window, which the old Menu left
+   alone. */
+MBMenuNode *MBNormalizeMenuForBar(MBMenuNode *root, BOOL native, NSDictionary *record,
+                                  NSString *name);
+
+/* The old MenuQuitController's rules for the program of a window record
+   (keys of MenuQuitPolicy.h), named name: menus with a Quit anywhere keep
+   it, except a Quit in a first menu that is not named after the program
+   (GIMP's File), which moves into an application menu made at the front
+   as "Quit <Name>" (Q285); menus without one get the added application
+   menu (Q266).  GNUstep programs, windows nothing names and, for the move,
+   terminals get neither (Q272-Q275). */
+MBMenuNode *MBApplyQuitPolicy(MBMenuNode *root, NSDictionary *record, NSString *name);
+
+/* The application menu Menu adds for a window record: named name, with
+   "Quit <Name>" whose token {"quit": record} closes the program's windows,
+   on Command-Q when key. */
+MBMenuNode *MBAddedApplicationMenu(NSDictionary *record, NSString *name, BOOL key);
+
+/* Whether an item of menus quits, at most eight submenus deep (Q271). */
+BOOL MBMenusHaveQuit(NSArray *menus);
 
 /* The single rules, for the tests (each returns its input when nothing
    changes). */

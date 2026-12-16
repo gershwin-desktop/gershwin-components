@@ -39,7 +39,8 @@ static const NSUInteger MBAskedWindowsLimit = 512;
 @interface MBCore ()
 - (MBRegistration *)registrationOfWindow:(unsigned long)window owner:(pid_t)owner;
 - (MBRegistration *)registrationOfProgram:(pid_t)pid;
-- (NSArray *)menusOf:(MBRegistration *)registration title:(NSString **)title;
+- (NSArray *)menusOf:(MBRegistration *)registration record:(NSDictionary *)record
+               title:(NSString **)title;
 - (NSArray *)withSystemMenu:(NSArray *)menus;
 @property (nonatomic, readonly) NSArray *shownMenus;
 @end
@@ -113,7 +114,8 @@ static const NSUInteger MBAskedWindowsLimit = 512;
         return NO;
     }
     NSString *title = nil;
-    NSArray *menus = [core withSystemMenu:[core menusOf:registration title:&title]];
+    NSArray *menus = [core withSystemMenu:[core menusOf:registration record:[self recordOf:window]
+                                                   title:&title]];
     return MBMenuDiff(core.shownMenus, menus) == MBMenuChangeNone;
 }
 
@@ -185,6 +187,9 @@ static const NSUInteger MBAskedWindowsLimit = 512;
     NSMutableDictionary *_windowMenus;
     NSMutableDictionary *_programMenus;
     NSMutableSet *_askedWindows;
+    /* The record of the window whose menus are shown, for the Quit rules;
+       nil for a program's own menus. */
+    NSDictionary *_shownRecord;
 }
 
 - (instancetype)init
@@ -210,15 +215,7 @@ static const NSUInteger MBAskedWindowsLimit = 512;
 
 + (MBMenuNode *)addedMenuForRecord:(NSDictionary *)record name:(NSString *)name
 {
-    BOOL key = MenuQuitAddedQuitTakesKey(record, NO);
-    NSString *title = [NSString stringWithFormat:
-        NSLocalizedString(@"Quit %@", @"Quit item Menu adds for a program without one"), name];
-    MBMenuNode *quit = [MBMenuNode itemWithTitle:title role:MBMenuRoleQuit
-                                   keyEquivalent:key ? @"q" : nil
-                                       modifiers:key ? NSCommandKeyMask : 0
-                                         enabled:YES token:@{@"quit": record}];
-    return [MBMenuNode submenuWithTitle:name role:MBMenuRoleApplicationMenu
-                               children:@[ quit ] token:nil];
+    return MBAddedApplicationMenu(record, name, MenuQuitAddedQuitTakesKey(record, NO));
 }
 
 #pragma mark - Registrations
@@ -249,9 +246,20 @@ static const NSUInteger MBAskedWindowsLimit = 512;
     return registration;
 }
 
-- (NSArray *)menusOf:(MBRegistration *)registration title:(NSString **)title
+/* The program's name as the added menu has it (the Dock's name, else
+   the tidied class), for the Quit rules and an untitled DBusMenu root. */
+- (NSString *)nameForPolicy:(NSDictionary *)record
 {
-    MBMenuNode *root = MBNormalizeProgramMenu(registration.menu);
+    NSString *name = self.nameForRecord != nil && record != nil ? self.nameForRecord(record) : nil;
+    return [name length] > 0 ? name : MenuQuitFallbackName(record) ?: _applicationName;
+}
+
+- (NSArray *)menusOf:(MBRegistration *)registration record:(NSDictionary *)record
+               title:(NSString **)title
+{
+    MBMenuNode *root = MBNormalizeMenuForBar(registration.menu,
+                                             ![registration.source isEqualToString:@"dbusmenu"],
+                                             record, [self nameForPolicy:record]);
     *title = root.title;
     return root.children ?: @[];
 }
@@ -299,7 +307,7 @@ static const NSUInteger MBAskedWindowsLimit = 512;
         return;
     }
     NSString *title = nil;
-    NSArray *menus = [self menusOf:registration title:&title];
+    NSArray *menus = [self menusOf:registration record:_shownRecord title:&title];
     _shownSource = registration.source;
     [self show:[self withSystemMenu:menus] title:title];
 }
@@ -329,6 +337,13 @@ static const NSUInteger MBAskedWindowsLimit = 512;
     registration.source = source;
     MenuInspectorNote(@"registered", @{@"window": @(window), @"pid": @((int)pid)});
     MBCoreFacts *facts = [[MBCoreFacts alloc] initWithReport:_report core:self];
+    MBRegistration *existing = window != 0 ? _windowMenus[@(window)] : nil;
+    if ([source isEqualToString:@"dbusmenu"] && existing != nil
+        && ![existing.source isEqualToString:@"dbusmenu"]) {
+        /* A program that exports its menus both ways shows the native ones
+           (Q100). */
+        return;
+    }
     if (window == 0) {
         BOOL known = _programMenus[@(pid)] != nil;
         _programMenus[@(pid)] = registration;
@@ -449,12 +464,13 @@ static const NSUInteger MBAskedWindowsLimit = 512;
 }
 
 - (void)showProgramMenus:(MBRegistration *)registration state:(MBBarState)state
-                    name:(NSString *)name
+                    name:(NSString *)name record:(NSDictionary *)record
 {
     if (registration == nil) {
         return;
     }
     _addedMenuRecord = nil;
+    _shownRecord = record;
     _applicationName = [name length] > 0 ? [name copy] : @"Unknown";
     [self enterState:state];
     [self showAgain];
@@ -493,12 +509,14 @@ static const NSUInteger MBAskedWindowsLimit = 512;
                 [self showProgramMenus:_windowMenus[@(step.window)]
                                  state:MBBarStateWindowMenus(step.window,
                                                              [facts ownerOfWindow:step.window])
-                                  name:step.name];
+                                  name:step.name
+                                record:[facts recordOf:step.window]];
                 break;
             case MBBarStepShowApplicationMenus:
                 [self showProgramMenus:[self registrationOfProgram:step.pid]
                                  state:MBBarStateApplicationMenus(step.pid)
-                                  name:MBProcessName(step.pid)];
+                                  name:MBProcessName(step.pid)
+                                record:nil];
                 break;
             case MBBarStepFollowWindow:
                 /* Once: a plan made while following cannot follow again. */

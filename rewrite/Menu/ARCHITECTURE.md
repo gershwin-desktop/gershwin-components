@@ -211,6 +211,14 @@ check on a period, because no event tells of a name server restart (Q105).
 A dead program is noticed by its window's DestroyNotify, by a failed reply
 or, before anything is asked of it, by its pid (Q110); never by a poll.
 
+Quitting one program has no timer either, as in the old Menu: its own
+Quit goes to it over its protocol (the DO bound, or the D-Bus call
+timeout, above), the Quit Menu adds asks its windows once to close
+(WM_DELETE_WINDOW) and never escalates to TERM or KILL (Q281); a program
+that does not answer stays until the user ends it with Force Quit. TERM
+after a wait is only for the power actions (Programs quitting, After
+Kill).
+
 ## 8. Modules and files
 
 ```

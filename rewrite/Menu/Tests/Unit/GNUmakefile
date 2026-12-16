@@ -169,4 +169,12 @@ t_DBusMenuSource_OBJC_FILES = t_DBusMenuSource.m $(SRC)/DBus/MBDBus.m \
 	$(SRC)/Model/MBNormalizeMenu.m $(OLD)/MenuQuitPolicy.m
 t_DBusMenuSource_TOOL_LIBS += -lgnustep-gui -ldbus-1 -lX11 $(INTL_LIBS)
 
+# Menu policies and Quit (S6).  t_QuitAction starts a private Xvfb.
+TEST_TOOL_NAME += t_QuitAction
+$(SRC)/Quit/MBQuitAction.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_QuitAction_OBJC_FILES = t_QuitAction.m $(SRC)/Quit/MBQuitAction.m $(SRC)/X/MBXFocus.m \
+	$(SRC)/X/MBXErrorTrap.m $(OLD)/MenuQuitPolicy.m
+t_QuitAction_TOOL_LIBS += -lgnustep-gui -lX11
+
 include $(GNUSTEP_MAKEFILES)/test-tool.make

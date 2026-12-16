@@ -761,3 +761,119 @@ Left:
   chromium scenario of PLAN S5 (a real program, Tests/AB belongs to
   another card).
 - The A/B scenarios dbusmenu-* against MenuNext once wired.
+
+## S6: menu policies and Quit
+
+The D-Bus source of S5 is wired into `main.m` and `MBCore`, and every rule
+the old Menu applied to a program's menus before showing them is now in
+`MBNormalizeMenu`, applied to each registration's value for the window
+shown: a native program's menus through the importer's rules of S3, a
+DBusMenu program's as they came, then the old `MenuQuitController` rules
+for the window's record. A menu without Quit gets the application menu
+named after the program with "Quit <Name>" (Q266), Command-Q unless a
+terminal has menus of its own (Q273); a Quit in a first menu that is not
+named after the program (GIMP's File) moves into such a menu as "Quit
+<Name>" with its own token and key (Q285); GNUstep programs, terminals
+for the move, and windows nothing names get neither (Q272-Q275). The
+added Quit closes the windows of the program its token names
+(`MBQuitAction`).
+
+Files: `Sources/Quit/MBQuitAction` (new: the added Quit's close requests,
+moved out of `main.m`); `Sources/Model/MBNormalizeMenu`
+(`MBNormalizeMenuForBar`, `MBApplyQuitPolicy`, `MBAddedApplicationMenu`,
+`MBMenusHaveQuit`), `Sources/Core/MBCore` (the shown window's record and
+the policy, Q100), `Sources/main.m` (D-Bus wiring),
+`Sources/BarUI/MBBarMenuView` (`MBDropdownWillOpenNotification`), the
+GNUmakefiles (changed); `Tests/Unit/t_QuitAction` (new),
+`t_NormalizeMenu` (five new sets); `Tests/Clients/nomenu-client`
+(`--ignore-close`); `Tests/AB/scenarios/gs-quit-key`,
+`nomenu-quit-unanswered`, `dbusmenu-quit-key`, `dbusmenu-no-quit-key`
+(new); ARCHITECTURE.md section 7 (why quitting has no timer).
+
+Lines (`Tools/loc.sh -f`, the S6 state of the build copy, before S7's
+search joined `main.m`):
+
+| Module | Files | Lines | Budget |
+|---|---|---|---|
+| Model | MBMenuNode 290, MBNormalizeMenu 278 | 568 (483 before) | 600 |
+| Quit and Force Quit | MBQuitAction 36, MBForceQuitPanel 393, MBRunningApplications 38, MenuQuitPolicy 479, ProcessHogMonitor 145, MenuCloseKey 9 | 1100 | 1,100 |
+| Core and wiring | MBCore 550, main.m 413 | 963 (933 before) | 1,000 |
+| Bar UI | MBBarWindow, MBBarMenuView, MBBarController | 521 (515 before) | 1,300 |
+
+Checked:
+- `gmake -j2` in `rewrite/Menu` and `gmake -j1` in `Tests/Unit`, both
+  after `gmake clean`: zero warnings.
+- Every `./obj/t_*` in `Tests/Unit` passes: t_NormalizeMenu 104 (67
+  before), t_QuitAction 10 (private Xvfb, stand-in windows), and the
+  others as before (t_AboutPanel 28, t_AppNames 23, t_BarState 58,
+  t_DBusMenuLayout 38, t_DBusMenuSource 41, t_DBusRegistry 20,
+  t_DBusShortcut 39, t_DOThread 20, t_DropdownBuild 25, t_FocusWindows 62,
+  t_ForceQuitPanel 28, t_MenuFocusReturn 15, t_MenuNode 52,
+  t_MenuTrackingKeyboard 8, t_NativeSource 31, t_PowerKeyDevice 12,
+  t_ShortcutSet 40, t_SystemCommands 48, t_XErrorTrap 9, t_XGrabs 27).
+- Installed to SYSTEM from the build copy; nothing new under `/Local`.
+- `ab.sh compare` of the installed Menu against MenuNext on every
+  scenario of `scenarios/` (all gs-*, nomenu-*, dbusmenu-*, bar-geometry
+  and the four new ones): "33 scenarios, 77 steps same, 0 differ by a
+  known bug, 0 differ unexplained, 0 failures". An earlier run had one
+  gs-crash failure on MenuNext (the bar still on the crashed program's
+  menus after 36 s); five runs since, in the full compare and alone, put
+  the bar back after 49 to 61 ms, and the cause was not found.
+- `ab.sh compare --real gimp quit-menuless xterm chromium`: every expect
+  holds on both; GIMP's tree is the same ("Quit GIMP" in the menu named
+  after it), its grab differs only where GIMP's own window lay over the
+  bar right of the titles; chromium differs only by the old Menu's bugs
+  S12 (Zoom In loses Control-plus) and S14 (no check mark), which the
+  real tier has no mark for.
+
+Decided:
+- The policies run in the order of the old Menu: the importer's rules
+  (gather, Quit out of File, Info flattened) only for native menus, the
+  bar's rules (`MenuQuitController`) for every window's menus, none for
+  a program's own menus without a window (the old Menu had no window
+  record there). Running the importer's rules on D-Bus menus as well
+  would gather loose items and move Quit without renaming it.
+- An untitled DBusMenu root keeps the old parser's title "App Menu" (the
+  bar's own menu, never drawn; the inspector reports it), so the trees
+  compare equal; S5's suggestion to name it after the program made every
+  dbusmenu tree differ in that line.
+- The program for the policies is named as the added menu names it
+  (`nameForRecord`: the Dock's name, else the tidied class), as the old
+  `MenuQuitController` did; the moved and the added Quit say "Quit
+  <Name>".
+- The added Quit closes the windows of the program in its token (Q282,
+  Q284), never re-reading `_NET_ACTIVE_WINDOW`: a key pressed while the
+  focus moves, or just after another program came forward, closes only
+  that program's windows. The old Menu read the active window and did
+  nothing when another program was in front.
+- Quitting has no escalation and no timer (ARCHITECTURE.md section 7):
+  the program's own Quit goes over its protocol (DO bound 2 s, D-Bus call
+  timeout 2 s), the added Quit asks once with WM_DELETE_WINDOW and never
+  kills (Q281); a program that does not answer stays until Force Quit
+  (`nomenu-quit-unanswered`, both Menus alike). The old Menu sends TERM
+  after a wait only during the power actions (S8).
+- A DBusMenu registration never replaces a native one for the same window
+  (Q100).
+- A dropdown about to open posts `MBDropdownWillOpenNotification` with its
+  node; for a D-Bus node `main.m` sends AboutToShow, and the refreshed
+  menu comes back as a menu event (held while the menu is open, Q219).
+- Q252 (Command-Space never taken by a program) needs nothing here: S4's
+  `MBShortcutsForMenus` collects the desktop's keys first.
+
+Old Menu bug, for a QUIRKS row (not checked against a running program):
+- The moved Quit is renamed in the program's own NSMenuItem ("Quit
+  GIMP"), and the state answer of a validation is matched by title, so a
+  toolkit-module program's later enabled or check state for its Quit
+  never reaches the moved item (`Menu/MenuQuitController.m`,
+  `applicationMenuItemMovingQuitForWindow:`, with
+  `GNUStepMenuImporter.m`, `applyEnabledStatesFromFlatArray:toMenu:`).
+  MenuNext applies states to the source's value before the policy.
+
+Left:
+- The "to write" tests of QUIRKS Q102 and Q157 are t_NormalizeMenu's sets
+  "a program without Quit gets the added menu" and "the bar of each
+  source"; Q266, Q268, Q271-Q275 and Q285 have cases there too. The rows
+  are the lead's to update.
+- The real tier's gimp grab and chromium trees above.
+- Quit and Force Quit is at its budget (1,100); Force Quit's growth or a
+  QUIRKS fix there needs a review.

@@ -7,8 +7,9 @@
 /* normalizeMenu for a program's first menu: the cases of the old Menu's
    t_MenuInfoSubmenu (gathering the application menu, Quit kept in File,
    the Info submenu flattened, menus left alone), on model values; that
-   the value a source gave is never changed (Q286); and the whole rule on
-   the menus gs-client sends.  Headless. */
+   the value a source gave is never changed (Q286); the whole rule on
+   the menus gs-client sends; and the Quit rules of the old
+   MenuQuitController for a window's record (S6).  Headless. */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
@@ -289,6 +290,133 @@ int main(void)
                    "a program without Quit gets none (Q274)");
         PASS(MBNormalizeProgramMenu(Bar(@"", @[])) != nil, "an empty bar is fine");
     END_SET("the menus gs-client sends")
+
+    START_SET("a program without Quit gets the added menu (Q266, Q031)")
+        NSDictionary *chromium = @{ @"window": @7, @"pid": @42, @"class": @"Chromium-browser",
+                                    @"instance": @"chromium-browser" };
+        MBMenuNode *bar = Bar(@"", @[ Submenu(@"File", @[ Item(@"New Tab") ]),
+                                      Submenu(@"Edit", @[ Item(@"Copy") ]) ]);
+        MBMenuNode *shown = MBApplyQuitPolicy(bar, chromium, @"Chromium");
+        PASS_EQUAL(Layout(shown), @">Chromium|>File|>Edit", "an application menu at the front");
+        MBMenuNode *quit = At(At(shown, 0), 0);
+        PASS_EQUAL(quit.title, @"Quit Chromium", "with Quit <Name>");
+        PASS([quit.keyEquivalent isEqualToString:@"q"] && quit.modifiers == NSCommandKeyMask,
+             "on Command-Q");
+        PASS_EQUAL(quit.token, @{ @"quit": chromium }, "its token names the program (Q282)");
+        PASS(At(shown, 0).role == MBMenuRoleApplicationMenu && quit.role == MBMenuRoleQuit,
+             "Menu's own menu and item carry their roles (Q011)");
+        PASS(MBApplyQuitPolicy(shown, chromium, @"Chromium") == shown,
+             "a second pass adds no second menu (Q011)");
+        PASS_EQUAL(Layout(bar), @">File|>Edit", "the source's value is not changed (Q286)");
+        MBMenuNode *empty = MBApplyQuitPolicy(Bar(@"", @[]), chromium, @"Chromium");
+        PASS_EQUAL(Layout(empty), @">Chromium",
+                   "a program whose menus could not be read gets only that menu (Q157, Q102)");
+    END_SET("a program without Quit gets the added menu (Q266, Q031)")
+
+    START_SET("Quit found anywhere in the program's menus (Q269, Q271)")
+        NSDictionary *app = @{ @"pid": @42, @"class": @"Writer" };
+        MBMenuNode *deep = Bar(@"", @[ Submenu(@"File", @[ Item(@"Open") ]),
+                                       Submenu(@"Edit", @[ Item(@"Quit") ]) ]);
+        PASS(MBApplyQuitPolicy(deep, app, @"Writer") == deep, "a Quit in a later menu stays there");
+        MBMenuNode *nested = Bar(@"", @[ Submenu(@"File", @[ Submenu(@"Session", @[
+                                                                 Item(@"Beenden") ]) ]) ]);
+        PASS(MBApplyQuitPolicy(nested, app, @"Writer") == nested,
+             "one in a submenu, in another language, counts (no second Quit)");
+        MBMenuNode *keyOnly = Bar(@"", @[ Submenu(@"Tools", @[ Key(@"Leave", @"q",
+                                                                   NSControlKeyMask) ]) ]);
+        PASS_EQUAL(Layout(At(MBApplyQuitPolicy(keyOnly, app, @"Writer"), 0)), @"Quit Writer",
+                   "Control-Q under another label is the Quit, and moves");
+        MBMenuNode *fullScreen = Bar(@"", @[ Submenu(@"View", @[ Item(@"Exit Full Screen") ]) ]);
+        PASS_EQUAL(Layout(MBApplyQuitPolicy(fullScreen, app, @"Writer")), @">Writer|>View",
+                   "Exit Full Screen is no Quit: the added menu comes (Q270)");
+        MBMenuNode *tooDeep = Item(@"Quit");
+        for (int i = 0; i < 9; i++) {
+            tooDeep = Submenu(@"More", @[ tooDeep ]);
+        }
+        MBMenuNode *far = Bar(@"", @[ Submenu(@"File", @[ tooDeep ]) ]);
+        PASS(!MBMenusHaveQuit(far.children), "past eight submenus a Quit is not looked for");
+    END_SET("Quit found anywhere in the program's menus (Q269, Q271)")
+
+    START_SET("Quit moved out of a first File menu (Q285, Q268)")
+        NSDictionary *gimp = @{ @"pid": @42, @"class": @"Gimp", @"instance": @"gimp" };
+        MBMenuNode *quit = Key(@"Quit", @"q", NSCommandKeyMask);
+        MBMenuNode *bar = Bar(@"", @[ Submenu(@"File", @[ Item(@"New..."), Sep(), quit ]),
+                                      Submenu(@"Edit", @[ Item(@"Undo") ]) ]);
+        MBMenuNode *shown = MBApplyQuitPolicy(bar, gimp, @"GIMP");
+        PASS_EQUAL(Layout(shown), @">GIMP|>File|>Edit", "a menu named after the program at the front");
+        PASS_EQUAL(Layout(At(shown, 0)), @"Quit GIMP", "holding Quit <Name>");
+        PASS_EQUAL(At(At(shown, 0), 0).token, quit.token, "with the program's own token");
+        PASS_EQUAL(At(At(shown, 0), 0).keyEquivalent, @"q", "and key");
+        PASS_EQUAL(Layout(At(shown, 1)), @"New...", "File keeps the rest, the separator goes");
+        PASS_EQUAL(Layout(At(bar, 0)), @"New...|-|Quit", "the source's value keeps it (Q286)");
+        MBMenuNode *refilled = Bar(@"", @[ Submenu(@"File", @[ Item(@"New..."), Item(@"Open..."),
+                                                                Sep(), quit ]),
+                                           Submenu(@"Edit", @[ Item(@"Undo") ]) ]);
+        PASS_EQUAL(Layout(At(MBApplyQuitPolicy(refilled, gimp, @"GIMP"), 0)), @"Quit GIMP",
+                   "a refilled File menu gives up its Quit again (Q268)");
+        MBMenuNode *named = Bar(@"", @[ Submenu(@"gimp", @[ Item(@"About"), quit ]),
+                                        Submenu(@"File", @[ Item(@"New...") ]) ]);
+        PASS(MBApplyQuitPolicy(named, gimp, @"GIMP") == named,
+             "a first menu named after the program (any case, class or instance) keeps it");
+        MBMenuNode *middle = Bar(@"", @[ Submenu(@"File", @[ quit, Sep(), Item(@"Close") ]) ]);
+        PASS_EQUAL(Layout(At(MBApplyQuitPolicy(middle, gimp, @"GIMP"), 1)), @"-|Close",
+                   "a separator between other items stays");
+    END_SET("Quit moved out of a first File menu (Q285, Q268)")
+
+    START_SET("programs that get neither (Q272-Q275)")
+        MBMenuNode *withQuit = Bar(@"", @[ Submenu(@"File", @[ Item(@"New"), Item(@"Quit") ]) ]);
+        MBMenuNode *noQuit = Bar(@"", @[ Submenu(@"File", @[ Item(@"New") ]) ]);
+        NSDictionary *gnustep = @{ @"pid": @42, @"class": @"GSClient", @"gnustep": @YES };
+        PASS(MBApplyQuitPolicy(noQuit, gnustep, @"GSClient") == noQuit,
+             "a GNUstep program without Quit gets none (Q274)");
+        PASS(MBApplyQuitPolicy(withQuit, gnustep, @"GSClient") == withQuit,
+             "nor is its Quit moved here (its importer rule did that)");
+        NSDictionary *nameless = @{ @"pid": @42 };
+        PASS(MBApplyQuitPolicy(noQuit, nameless, @"") == noQuit,
+             "a window nothing names gets nothing (Q275)");
+        PASS(MBApplyQuitPolicy(noQuit, nil, @"Writer") == noQuit, "nor a missing record");
+
+        NSDictionary *terminal = @{ @"pid": @42, @"class": @"Gnome-terminal",
+                                    @"instance": @"gnome-terminal-server" };
+        PASS(MBApplyQuitPolicy(withQuit, terminal, @"Terminal") == withQuit,
+             "a terminal's Quit in File stays (Q272)");
+        MBMenuNode *added = MBApplyQuitPolicy(noQuit, terminal, @"Terminal");
+        PASS_EQUAL(Layout(added), @">Terminal|>File", "a terminal without Quit gets the menu (Q273)");
+        PASS([At(At(added, 0), 0).keyEquivalent length] == 0,
+             "its Quit takes no key while it has menus of its own");
+        NSDictionary *xterm = @{ @"pid": @42, @"class": @"XTerm", @"instance": @"xterm" };
+        MBMenuNode *bare = MBApplyQuitPolicy(Bar(@"", @[]), xterm, @"XTerm");
+        PASS_EQUAL(At(At(bare, 0), 0).keyEquivalent, @"q",
+                   "one without any menus (xterm) gets Command-Q");
+    END_SET("programs that get neither (Q272-Q275)")
+
+    START_SET("the bar of each source")
+        NSDictionary *record = @{ @"pid": @42, @"class": @"Dbusmenu-client" };
+        MBMenuNode *dbus = Bar(@"", @[ Item(@"Loose"),
+                                       Submenu(@"File", @[ Item(@"New"), Sep(),
+                                                           Key(@"Quit", @"q", NSCommandKeyMask) ]) ]);
+        MBMenuNode *shown = MBNormalizeMenuForBar(dbus, NO, record, @"Dbusmenu Client");
+        PASS_EQUAL(shown.title, @"App Menu",
+                   "an untitled DBusMenu root has the old parser's title (the bar's menu, never drawn)");
+        PASS_EQUAL(Layout(shown), @"Loose|>File",
+                   "nothing is gathered from it, and a first item without a menu keeps the Quit"
+                   " where it is (old MenuQuitFirstApplicationMenuItem)");
+        MBMenuNode *dbusFileFirst = Bar(@"", @[ Submenu(@"File", @[ Item(@"New"), Sep(),
+                                                    Key(@"Quit", @"q", NSCommandKeyMask) ]) ]);
+        MBMenuNode *moved = MBNormalizeMenuForBar(dbusFileFirst, NO, record, @"Dbusmenu Client");
+        PASS_EQUAL(Layout(At(moved, 0)), @"Quit Dbusmenu Client", "its Quit moves as \"Quit <Name>\"");
+        PASS(MBNormalizeMenuForBar(moved, NO, record, @"Dbusmenu Client") == moved,
+             "a second pass changes nothing (Q011)");
+
+        MBMenuNode *gs = Bar(@"gs-client", @[ Submenu(@"File", @[ Item(@"New"),
+                                                                  Item(@"Quit gs-client") ]) ]);
+        NSDictionary *gsRecord = @{ @"pid": @42, @"class": @"GSClient", @"gnustep": @YES };
+        PASS_EQUAL(Layout(At(MBNormalizeMenuForBar(gs, YES, gsRecord, @"Gs Client"), 0)),
+                   @"Quit gs-client", "a GNUstep program's menus go through its own rules only");
+        PASS(MBNormalizeMenuForBar(Bar(@"", @[]), NO, nil, @"X") != nil,
+             "a program's own menus without a window are left alone");
+        PASS(MBNormalizeMenuForBar(nil, YES, gsRecord, @"X") == nil, "no menus at all is fine");
+    END_SET("the bar of each source")
 
     [pool release];
     return 0;

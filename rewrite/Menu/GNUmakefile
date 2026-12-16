@@ -69,6 +69,7 @@ MenuNext_OBJC_FILES += \
 	Sources/System/MBPowerKeyDevice.m \
 	Sources/Quit/MBForceQuitPanel.m \
 	Sources/Quit/MBRunningApplications.m \
+	Sources/Quit/MBQuitAction.m \
 	$(OLD)/AboutComputerInfo.m \
 	$(OLD)/MenuPowerKey.m \
 	$(OLD)/MenuCloseKey.m \

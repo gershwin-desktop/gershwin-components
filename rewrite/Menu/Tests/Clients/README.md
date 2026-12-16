@@ -63,6 +63,7 @@ or `--exit-after S` passes.
 | `--dialog` | second window, transient for the first, dialog type | bar for the dialog has the same added menu; focus back gives the main window |
 | `--helper-windows N` | N never-mapped and N override-redirect windows of the same program | no effect: the bar stays for the main window |
 | `--exit-after S` | ends after S seconds | - |
+| `--ignore-close` | a program that does not answer: a close request prints `close ignored` and changes nothing | Quit asks again each time and kills nothing; the program stays until Force Quit |
 
 QUIRKS: program without menu (name from desktop entry, window properties or
 executable), Quit added by Menu, dialogs, helper windows.
