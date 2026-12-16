@@ -102,6 +102,21 @@ int main(void)
              "a Latin-1 keysym name in an accelerator string is its character");
   PASS(KeysymFor(eacute) == XK_eacute, "the Latin-1 character turns back into its keysym");
 
+  /* Zoom In is Control and plus; "+" also separates the parts of a
+     combination, so the key must not be taken for a separator. */
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @"plus" ] ]];
+  PASS_EQUAL(KeyFor(combo), @"+", "a D-Bus menu's Control+plus keeps the plus key");
+  PASS(ModsFor(combo) == NSControlKeyMask, "a D-Bus menu's Control+plus keeps Control");
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @(XK_plus) ] ]];
+  PASS_EQUAL(KeyFor(combo), @"+", "Control and the plus keysym number keep the plus key");
+  PASS_EQUAL(KeyFor(@"Ctrl++"), @"+", "Ctrl++ keeps the plus key");
+  PASS(ModsFor(@"Ctrl++") == NSControlKeyMask, "Ctrl++ keeps Control");
+  PASS_EQUAL(KeyFor(@"Ctrl+Shift++"), @"+", "Ctrl+Shift++ keeps the plus key");
+  PASS(ModsFor(@"Ctrl+Shift++") == (NSControlKeyMask | NSShiftKeyMask),
+       "Ctrl+Shift++ keeps both modifiers");
+  PASS_EQUAL(KeyFor(@"+"), @"+", "a bare + is the plus key");
+  PASS_EQUAL(KeyFor(@"Ctrl+"), @"", "a combination ending in one + has no key");
+
   END_SET("gtk accelerator key names");
 
   START_SET("localized gtk accelerator labels");

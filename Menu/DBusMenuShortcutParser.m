@@ -270,11 +270,24 @@ static BOOL DBusMenuIsLatin1Keysym(unsigned long keysym)
     } else {
         // Standard '+' separated format (e.g. "Ctrl+T", "control+shift+x", "ctrl+alt+t")
         // Also handle "Control_L+Shift_L+T" etc.
-        NSArray *parts = [keyCombo componentsSeparatedByString:@"+"];
+        /* "+" separates the parts and is also a key (Zoom In is "Ctrl++"),
+         * so a trailing doubled "+" or a lone "+" is the plus key, and the
+         * separator before it is all that is left to split. */
+        NSString *body = [keyCombo stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+        BOOL plusKey = NO;
+        if ([body isEqualToString:@"+"] || [body hasSuffix:@"++"]) {
+            plusKey = YES;
+            body = [body substringToIndex:[body length] - 1];
+        }
+        NSArray *parts = [body componentsSeparatedByString:@"+"];
         
         for (NSString *part in parts) {
             NSString *cleanPart = [part stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
             NSDebugLog(@"DBusMenuShortcutParser: Processing key combo part: '%@'", cleanPart);
+            /* What is left of a separator next to the plus key, not a key */
+            if ([cleanPart length] == 0) {
+                continue;
+            }
             
             /* GTK renders x-canonical-accel with gtk_accelerator_get_label(),
              * so both the modifiers and the key arrive in the user's language
@@ -311,6 +324,9 @@ static BOOL DBusMenuIsLatin1Keysym(unsigned long keysym)
                 key = [self normalizeKeyName:cleanPart];
                 NSDebugLog(@"DBusMenuShortcutParser: Set key equivalent: '%@' (from '%@')", key, cleanPart);
             }
+        }
+        if (plusKey) {
+            key = @"+";
         }
     }
     
