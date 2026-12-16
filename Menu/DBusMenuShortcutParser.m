@@ -71,6 +71,13 @@ static char const * const gtk_text_domains[] = { "gtk40", "gtk30", "gtk20" };
 #define NUM_GTK_TEXT_DOMAINS \
     (sizeof(gtk_text_domains) / sizeof(gtk_text_domains[0]))
 
+/* The keysyms that are a printable ASCII or Latin-1 character: X11 gives
+ * them the character's own code point. */
+static BOOL DBusMenuIsLatin1Keysym(unsigned long keysym)
+{
+    return (keysym >= 0x20 && keysym <= 0x7E) || (keysym >= 0xA0 && keysym <= 0xFF);
+}
+
 @implementation DBusMenuShortcutParser
 
 + (NSString *)parseShortcutArray:(NSArray *)shortcutArray
@@ -146,17 +153,14 @@ static char const * const gtk_text_domains[] = { "gtk40", "gtk30", "gtk20" };
             }
             if (foundModifier) continue;
             
-            // 2. Check for printable ASCII / Latin-1 range (0x20-0xFF)
-            if (keysymVal >= 0x20 && keysymVal <= 0xFF) {
-                // Use the Unicode/ASCII character directly.
-                // Note: X11 keysyms in this range equal the corresponding
-                // ASCII / Latin-1 codepoint for most practical purposes.
-                unichar c = (unichar)(keysymVal & 0x7F);
-                if (c >= 0x20 && c <= 0x7E) {
-                    key = [NSString stringWithCharacters:&c length:1];
-                    NSDebugLog(@"DBusMenuShortcutParser: Numeric value %u -> ASCII '%@'", keysymVal, key);
-                    continue;
-                }
+            // 2. Printable ASCII and Latin-1: X11 keysyms there equal the
+            // character's code point, so the whole value is the character
+            // (masking it to seven bits turned e-acute into i).
+            if (DBusMenuIsLatin1Keysym(keysymVal)) {
+                unichar c = (unichar)keysymVal;
+                key = [NSString stringWithCharacters:&c length:1];
+                NSDebugLog(@"DBusMenuShortcutParser: Numeric value %u -> character '%@'", keysymVal, key);
+                continue;
             }
             
             // 3. Try X11 Keysym-to-string conversion
@@ -589,7 +593,9 @@ static char const * const gtk_text_domains[] = { "gtk40", "gtk30", "gtk20" };
         sym = XStringToKeysym([normalized UTF8String]);
     }
     if (sym != NoSymbol) {
-        if (sym >= 0x20 && sym <= 0x7E) {
+        /* A menu shows the character a Latin-1 key types ("eacute"), and
+           keysymForKeyEquivalent: turns that character back into the keysym. */
+        if (DBusMenuIsLatin1Keysym(sym)) {
             unichar c = (unichar)sym;
             return [NSString stringWithCharacters:&c length:1];
         }

@@ -88,6 +88,20 @@ int main(void)
   PASS([DBusMenuShortcutParser parseShortcutArray: @[]] == nil,
        "an empty D-Bus shortcut is none");
 
+  /* X11 keysyms of Latin-1 equal the character's code point, so a key such
+     as e-acute is that character, never the keysym cut to seven bits. */
+  unichar eacuteChar = 0x00e9;
+  NSString *eacute = [NSString stringWithCharacters: &eacuteChar length: 1];
+  combo = [DBusMenuShortcutParser parseShortcutArray:
+             @[ @[ @(XK_Control_L), @(XK_eacute) ] ]];
+  PASS_EQUAL(KeyFor(combo), eacute, "a Latin-1 keysym number is its character");
+  PASS(ModsFor(combo) == NSControlKeyMask, "a Latin-1 keysym number keeps Control");
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @"eacute" ] ]];
+  PASS_EQUAL(KeyFor(combo), eacute, "a Latin-1 keysym name is its character");
+  PASS_EQUAL(KeyFor(@"Ctrl+eacute"), eacute,
+             "a Latin-1 keysym name in an accelerator string is its character");
+  PASS(KeysymFor(eacute) == XK_eacute, "the Latin-1 character turns back into its keysym");
+
   END_SET("gtk accelerator key names");
 
   START_SET("localized gtk accelerator labels");
