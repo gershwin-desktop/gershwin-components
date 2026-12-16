@@ -347,3 +347,17 @@ t_CPUGovernorBackend_INCLUDE_DIRS += -I/System/Library/Headers/CPUGovernorBacken
 t_CPUGovernorBackend_TOOL_LIBS += -lCPUGovernorBackend
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make
+
+# The objects of the sources outside this directory land beside obj/,
+# under their relative paths (obj/t_X.obj/../../Sources is ./Sources,
+# $(OLD) and $(PROC) are rewrite/Menu/Menu and rewrite/Menu/Processes),
+# where gnustep-make's clean does not look, so a clean build would reuse
+# them.  Such a directory goes only while it holds nothing but objects and
+# their dependency files.
+OUTSIDE_OBJECT_DIRS = Sources StatusItems ../../Menu ../../Processes
+after-clean::
+	@for d in $(OUTSIDE_OBJECT_DIRS); do \
+		if [ -d "$$d" ] && [ -z "$$(find "$$d" -type f ! -name '*.o' ! -name '*.d')" ]; then \
+			rm -rf "$$d"; \
+		fi; \
+	done

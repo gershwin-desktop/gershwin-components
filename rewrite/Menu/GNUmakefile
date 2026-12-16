@@ -183,3 +183,16 @@ after-install::
 
 after-clean::
 	@for d in $(STATUS_ITEMS); do $(MAKE) -C StatusItems/$$d MAKEFLAGS= clean; done
+
+# The objects of sources outside this directory land beside it, under their
+# relative paths (obj/MenuNext.obj/../../Menu is ./Menu; the status items'
+# and Tests/Unit's go there too), where gnustep-make's clean does not look,
+# so a clean build would reuse them.  Such a directory goes only while it
+# holds nothing but objects and their dependency files.
+OUTSIDE_OBJECT_DIRS = Menu Processes
+after-clean::
+	@for d in $(OUTSIDE_OBJECT_DIRS); do \
+		if [ -d "$$d" ] && [ -z "$$(find "$$d" -type f ! -name '*.o' ! -name '*.d')" ]; then \
+			rm -rf "$$d"; \
+		fi; \
+	done
