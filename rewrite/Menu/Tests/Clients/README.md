@@ -36,6 +36,11 @@ Edit. Switches are user defaults, given as `-name VALUE`:
 5 s later, with SIGKILL, and prints a `note` line with the kept log: the
 toolkit's SIGTERM handler sometimes returns without quitting (QUIRKS S08).
 
+`check-crash-stress.sh` starts a gs-client that crashes 1.2 s after its
+start, 100 times in a row (`RUNS`, `CRASH_MS`), and checks that the Menu
+the session started still runs: a GNUstep program starts a new Menu when
+it finds none, so only the pid tells (QUIRKS S07).
+
 QUIRKS: GNUstep client, windowless application menus, Info flattening, Quit
 policy, pushed changes, slow client, program that dies.
 
