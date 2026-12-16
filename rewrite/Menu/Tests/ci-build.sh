@@ -18,7 +18,10 @@ else
 fi
 log=$(mktemp "${TMPDIR:-/tmp}/rewrite-build.XXXXXX")
 status=0
-for dir in .. AB Clients Perf Unit; do
+# The libraries MenuNext links from this tree come first: an installed copy
+# may predate them (the makefiles prefer the tree's build when it exists).
+for dir in ../../../Libraries/StatusBar ../../../Libraries/BacklightBackend \
+    .. AB Clients Perf Unit; do
   [ -f "$here/$dir/GNUmakefile" ] || continue
   echo "== rewrite/Menu/Tests/$dir"
   jobs=-j4
