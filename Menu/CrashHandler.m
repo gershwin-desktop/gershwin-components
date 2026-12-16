@@ -8,6 +8,7 @@
 
 #import <execinfo.h>
 #import <fcntl.h>
+#import <pthread.h>
 #import <signal.h>
 #import <stdarg.h>
 #import <stdbool.h>
@@ -133,7 +134,18 @@ static void menuFatalSignalHandler(int sig, siginfo_t *info, void *context)
 
     menuSafeWriteString("=== End fatal signal report ===\n");
 
-    signal(sig, SIG_DFL);
+    /* End by the signal itself, so the kernel may write a core and whoever
+       waits for Menu sees a crash: the default action back, and the signal,
+       held while its handler runs, let through before it is raised. */
+    struct sigaction defaultAction;
+    memset(&defaultAction, 0, sizeof(defaultAction));
+    defaultAction.sa_handler = SIG_DFL;
+    sigemptyset(&defaultAction.sa_mask);
+    sigaction(sig, &defaultAction, NULL);
+    sigset_t thisSignal;
+    sigemptyset(&thisSignal);
+    sigaddset(&thisSignal, sig);
+    pthread_sigmask(SIG_UNBLOCK, &thisSignal, NULL);
     raise(sig);
     _exit(128 + sig);
 }
