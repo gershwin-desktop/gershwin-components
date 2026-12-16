@@ -1,0 +1,268 @@
+# Differences between the old Menu and MenuNext (card V1)
+
+The switch readiness check of PLAN "Phase 7: switch": every scenario of
+both A/B tiers compared with status items off and on, the performance
+numbers of Tests/Perf for both Menus, and each difference sorted into
+intended (with its QUIRKS row), regression (with a guess at the module),
+flaky (with its rate) or cannot run.
+
+## What was run
+
+- Tree: `rewrite` at 404b04d2 (S1 to S13), built from a copy in the Debian
+  chroot. Installed to SYSTEM: libStatusBar, libBacklightBackend, the old
+  Menu from this tree's `Menu/` (with dev's fixes and the inspector's
+  `source` field), MenuNext and its twelve status item bundles. Nothing
+  landed in /Local. The S39 fix (04090c1a) came after this build: the
+  gs-crash rows are of a MenuNext without it.
+- `ab.sh compare` of `Menu.app/Menu` against `MenuNext.app/MenuNext` on
+  display :243, each tier with `AB_EXTRAS` unset (status items off) and
+  `AB_EXTRAS=1`: 37 stand-in scenarios, 14 real-program scenes (every
+  program the scenes need is installed). Then every scenario with a
+  difference that is not the inspector's `source` label was run three more
+  times with status items off (gedit, gimp, terminal-windowless,
+  menu-restart, dbusmenu-late-export-3000, dbusmenu-late-export-600): five
+  runs each in all.
+- `Tests/Perf/perf.sh` on display :245, old and new in turn, two runs each,
+  twice: once as the script was, once after a fix of the script (below).
+  The A/B runs on :243 ran at the same time as the first round and part of
+  the second; both Menus saw the same load, as the runs alternated.
+
+## How to read the A/B results
+
+`ab.sh compare` reports 15 (off) and 81 (on) unexplained differences in
+the stand-in tier and 13 and 42 in the real tier. Nearly all of them are
+one of two things that a user does not see:
+
+- **Inspector label.** The tree's `"source"` key names where a top-level
+  menu came from. The two inspectors label two cases differently, though
+  the menus, their items, states and the pixels are the same:
+  - the application menu that Menu builds for Quit (a D-Bus or toolkit
+    module program whose Quit was moved, and the added menu of
+    `dbusmenu-no-quit`): the old inspector says `"menu"` (Menu's own), the
+    new one names the program's source (`dbusmenu`, `toolkitModule`). The
+    new side labels every top-level menu after the first with the shown
+    source (`MBNoteSources` in `Sources/main.m`).
+  - after a pushed change (`gs-change-menu` after) the old inspector loses
+    its labels (`"menu"` for every menu of the program), the new one keeps
+    `gnustep`; in `terminal-windowless` (windowless step) the old labels the
+    system menu `gnustep`, the new `menu`.
+  These are rows "same (label)" below. Either side's labeling can be made
+  to agree with a small change in the inspector or MenuNext's
+  `MBNoteSources`; neither changes what the bar shows.
+- **Grab width with status items on.** `menu-inspect grab` leaves out the
+  status items by the widths each inspector reports. The old inspector
+  reports an item's title width, MenuNext the whole item's width, so with
+  `AB_EXTRAS=1` the grabs are 1522 and 1334 px wide (1422 and 1194 in
+  `status-items` with the player) and every step "differs: size differs".
+  Compared on the common width, every such step is equal to the pixel. A
+  screenshot of both bars with their items (CPU, RAM, build monitor, bell,
+  WLAN, sound, clock in the chroot) shows the same items in the same order
+  and spacing. The same happens in `status-items` with them off (that
+  scenario turns them on after its first step).
+
+With these two set aside, the results are:
+
+| | Stand-in tier (37) | Real tier (14) | All (51) |
+| --- | --- | --- | --- |
+| same | 32 | 10 | 42 |
+| intended | 3 | 1 | 4 |
+| regression | 2 | 0 | 2 |
+| flaky | 0 | 3 | 3 |
+| cannot run here | 0 | 0 | 0 |
+
+"same" includes the scenarios whose only differences are the inspector
+label and the grab width. Each result row below holds for status items off
+and on unless the row says otherwise. Every `expect` held on both sides in
+every run, except `gs-search-action` (S25, XFAIL on the old side as
+marked) and the old Menu's hang in `terminal-windowless` (below).
+
+## Results, stand-in tier (`Tests/AB/scenarios`)
+
+| Scenario | Steps | Status items off | Status items on | Result |
+| --- | --- | --- | --- | --- |
+| bar-geometry | (expects only) | same | same | same |
+| dbusmenu-children | start, shown | shown: label | shown: label; grab width | same (label) |
+| dbusmenu-default | start, shown | shown: label | shown: label; grab width | same (label) |
+| dbusmenu-focus-juggle | start, shown | shown: label | shown: label; grab width | same (label) |
+| dbusmenu-focus-juggle-early | start, shown | shown: label | shown: label; grab width | same (label) |
+| dbusmenu-late-export-3000 | start, shown | shown: label; menus 1.16 to 1.27 s later | the same | regression (timing), 5 of 5 runs |
+| dbusmenu-late-export-600 | start, shown | shown: label; menus 0.25 s later | the same | regression (timing, minor), 5 of 5 runs |
+| dbusmenu-layout-update | start, before, after | before, after: label | the same; grab width | same (label) |
+| dbusmenu-no-quit | start, shown | shown: label | shown: label; grab width | same (label) |
+| dbusmenu-no-quit-key | start, shown, after | shown: label | the same; grab width | same (label) |
+| dbusmenu-props-only | start, shown | shown: label | shown: label; grab width | same (label) |
+| dbusmenu-quit-key | start, shown, after | shown, after: label | the same; grab width | same (label) |
+| gs-change-menu | start, before, after | after: label | the same; grab width | same (label) |
+| gs-crash | start, before, after | same; bar back 1,204 ms old, 43 ms new | same; 1,195 ms old, 48 ms new | intended (S04) |
+| gs-default | start, shown | same | grab width | same |
+| gs-file-first | start, shown | same | grab width | same |
+| gs-info-submenu | start, shown | same | grab width | same |
+| gs-menu-keyboard | start, shown, chosen | same | grab width | same |
+| gs-no-quit | start, shown | same | grab width | same |
+| gs-quit-key | start, shown, after | same | grab width | same |
+| gs-search-action | start, shown, chosen | same; old XFAIL "the box and its results closed" | the same | intended (S25) |
+| gs-shortcut | start, shown, keys | same | grab width | same |
+| gs-slow-menu | start, shown | same | grab width | same |
+| gs-two-windows | start, first, second | same | grab width | same |
+| gs-windowless | start, shown | same | grab width | same |
+| nomenu-class | start, shown | same | grab width | same |
+| nomenu-default | start, shown | same | grab width | same |
+| nomenu-desktop-entry | start, shown | same | grab width | same |
+| nomenu-dialog | start, dialog, main | same | grab width | same |
+| nomenu-entry-removed | start, with-entry, without-entry | same | grab width | same |
+| nomenu-generic-class | start, shown | same | grab width | same |
+| nomenu-helper-windows | start, shown | same | grab width | same |
+| nomenu-quit-key | start, shown, after | same | grab width | same |
+| nomenu-quit-unanswered | start, shown, after | same | grab width | same |
+| search-launch | start, shown, launched | same; launched from the desktop entry (new) or the PATH command (old) | the same | intended (Q325, Q326) |
+| status-items | start, player | player: grab width | the same | same (all expects on both; 8 of 8 item menus opened) |
+| takeover | start, before, other, again | same | grab width | same |
+
+## Results, real-program tier (`Tests/AB/real`)
+
+| Scene | Steps | Status items off | Status items on | Result |
+| --- | --- | --- | --- | --- |
+| chromium | start, shown, firstmenu | shown, firstmenu: label | the same; grab width | same (label) |
+| chromium-again | start, first, xterm, again | first, again: label | the same; grab width | same (label) |
+| desktop | start, terminal, desktop | same | grab width | same |
+| featherpad | start, shown | shown: label | the same; grab width | same (label) |
+| gedit | start, other, early, shown | other: old showed gedit's menus while xterm was in front (1 run) | same | flaky, old side, 1 of 5 runs |
+| gimp | start, shown | shown: label; 4,660 pixels | the same | flaky, both sides: pixels differ in 3 of 4 comparable runs |
+| gimp-dialog | start, other, dialog | dialog: label | the same; grab width | same (label) |
+| menu-restart | start, before, terminal, after | before, after: label; old lost a check mark | the same | intended (S18) |
+| quit-menuless | start, shown, after | same | grab width | same |
+| switch-storm | start, before, after | before, after: label | the same; grab width | same (label) |
+| terminal | start, shown, appmenu | same | grab width | same |
+| terminal-new-window | start, first, second | same | grab width | same |
+| terminal-windowless | start, terminal, gedit, windowless | windowless: label | old Menu hung, scenario timed out | flaky, old side: hung in 1 of 5 runs |
+| xterm | start, shown, appmenu | same | grab width | same |
+
+## Intended differences
+
+| Scenario | Step | Old | New | QUIRKS | Why the new is better |
+| --- | --- | --- | --- | --- | --- |
+| gs-search-action | chosen | Return pressed right after typing chooses the result, then the box comes back with the query selected (XFAIL "the box and its results closed") | the box closes and stays closed; every expect holds | S25 | the program gets the keyboard back at once instead of a box that reopens for 16 s |
+| gs-crash | after | the bar is back to the system menu 1.2 s after the program died | 43 to 48 ms | S04 (and S07, S39) | the dead program's menus leave the bar at once. This MenuNext predates the S39 fix; gs-crash passed in all four compares |
+| search-launch | launched | the program is started as a Run result (the command on Menu's PATH), with no arguments | started from its desktop entry (`--from-entry`), the command result left out | Q325, Q326 (S27, S28) | a program with a desktop entry starts as its entry says, and is offered once |
+| menu-restart | after (note) | after Menu restarts, GIMP's View > Color Management > Black Point Compensation has lost its check mark (4 of 5 runs); the scene then waits 10 s for the menus to be as before (after step at 25 s against 11 s) | the mark is kept (5 of 5) | S18 | the program's menus come back as they were |
+
+Not differences, but noted while comparing:
+
+- nomenu-dialog (Q026), nomenu-quit-key, gs-quit-key, dbusmenu-no-quit-key,
+  nomenu-entry-removed, takeover: the same result, the new Menu 0.6 to
+  3.6 s sooner at the last step (times are reported, never compared).
+- status-items: Battery, Brightness and Bluetooth show in neither Menu (no
+  backlight, battery or bluetoothctl in the chroot).
+
+## Regressions
+
+| Scenario | What differs | Module guess |
+| --- | --- | --- |
+| dbusmenu-late-export-3000 | A program that exports its D-Bus menu 3 s after its window shows gets its menus 1.16 to 1.27 s later than with the old Menu (shown at 5.29 to 5.48 s against 4.13 to 4.24 s, all 5 runs). The retries come 0.2, 0.4, 0.8, 1.6 and 3.2 s after each failed read, so an export just after one retry waits for the next; a program that exports more than about 6 s late never gets its menus until the next registration or focus. How the old Menu gets them sooner was not traced. | DBusMenu source: `Sources/DBus/MBDBusMenuSource.m` `-refused:` / `-retry:` (Q155). Reading again on the program's `LayoutUpdated` or on its bus name appearing would remove the wait. |
+| dbusmenu-late-export-600 | The same cause with a 0.6 s export: menus 0.22 to 0.29 s later (2.04 to 2.12 s against 1.78 to 1.85 s, all 5 runs). | as above |
+| (perf) idle CPU | `idle_cpu_ticks_60s` 7 and 8 against 4 and 4 (ratio 1.88). With every status item hidden (`-GSMenuExtraEnabled '()'`, inspector: `"hidden": 1`), the WLAN item still runs nmcli every 10 s (99 calls in a 16 minute perf run, 4 in 35 s in a session of its own); a thread is started and ends in each idle minute. The old Menu loads no disabled extra. | Status items: `StatusItems/WLAN/WLANStatusItem.m` refresh, or the host (`Sources/StatusItems/MBStatusItemsHost.m`) hiding items without the `visible` change `StatusItemRefresh` follows. |
+| (perf) first menu after start | `start_to_first_menu_ms` 153 and 162 against 145 and 153 (ratio 1.06, inside one run's spread of 6 %). The bar comes 50 ms sooner, but the first menu follows the bar by 55 to 66 ms against 3 to 7 ms in every start. | Start-up path: `Sources/main.m` (the native source is started after the inspector and the D-Bus source) or Core's first focus report waiting for the X thread. |
+| (perf) memory | `rss_kb_start` 62956 and 63140 against 59232 and 59308 (+3.7 MB, ratio 1.06); after ten minutes of storm +0.7 MB against +0.2 MB. No growth that points at a leak. | Status items host (all twelve bundles are loaded whether shown or not) |
+
+Old Menu bug found here, for a QUIRKS row (suggested S44): the old Menu
+deadlocked in `terminal-windowless` with status items on (1 of 5 runs of
+the scene, never on MenuNext). Command-Space search chose Terminal, which
+`AppMenuWidget -openApplicationBundle:` launches on a detached thread
+(Q393): that thread's `-[NSWorkspace launchApplication:]` posted
+`NSWorkspaceWillLaunchApplicationNotification` through the distributed
+notification center and waited for a Distributed Objects port lock, while
+the main thread, connecting to the pasteboard server in the reply mode,
+handled an X event that posts `NSApplicationDidResignActiveNotification`
+and waited for the notification center's lock. The bar stopped answering
+for good (33 minutes until the scenario was stopped; `menu-inspect`
+waited the whole time, its 10 s limit did not apply). The backtrace is in
+the run's notes (`old-menu-hang-bt.txt`, not in the repository).
+
+## Flaky
+
+| Scenario | Side | Rate | What |
+| --- | --- | --- | --- |
+| gimp (shown) | both | a light 466x10 px band at x 818 to 1284 at the bar's bottom edge: old 4 of 5 runs, new 3 of 5; the grabs differ in 3 of 4 runs where both were comparable | a GIMP window lying at the bar's lower edge while GIMP starts (README "Stability"); `menu-inspect covered` does not see it. menu-restart's before step had it once (old, 1 of 5) |
+| gedit (other) | old | 1 of 5 | the old Menu showed gedit's added menu when the scene recorded xterm in front; the final steps were the same. Probably gedit focused late by the window manager, as in terminal-windowless before its fix |
+| terminal-windowless | old | 1 of 5 (status items on) | the deadlock above; the scenario timed out and the compare could not go on until the hung `menu-inspect` was stopped |
+
+## Cannot run here
+
+Nothing. Every program of the real tier is installed in the chroot. Not
+measurable here: the Battery, Brightness and Bluetooth items (no hardware
+or bluetoothctl), so `status-items` checks them as "not shown" on both
+sides.
+
+## Performance
+
+`Tests/Perf/perf.sh`, two runs per Menu, alternating old and new, with the
+fixed `perf-run.sh` (below). Spread is |run 1 - run 2| / mean. Lower is
+better; a ratio above 1 is worse.
+
+| Number | Old run 1 | Old run 2 | Old spread | New run 1 | New run 2 | New spread | New/old |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| start_to_bar_ms | 141.3 | 148.9 | 5.2 % | 90.5 | 96.7 | 6.6 % | 0.65 |
+| start_to_first_menu_ms | 144.6 | 152.8 | 5.5 % | 153.3 | 162.4 | 5.8 % | 1.06 |
+| switch_ms native median | 41.3 | 42.1 | 1.9 % | 6.3 | 6.9 | 9.1 % | 0.16 |
+| switch_ms native p95 | 42.9 | 44.6 | 3.9 % | 9.2 | 9.4 | 2.2 % | 0.21 |
+| switch_ms dbusmenu median | 40.8 | 42.9 | 5.0 % | 5.1 | 6.1 | 17.9 % | 0.13 |
+| switch_ms dbusmenu p95 | 42.5 | 46.0 | 7.9 % | 6.1 | 7.5 | 20.6 % | 0.15 |
+| switch_ms added median | 41.8 | 45.1 | 7.6 % | 5.1 | 6.0 | 16.2 % | 0.13 |
+| switch_ms added p95 | 44.3 | 49.6 | 11.3 % | 6.2 | 8.2 | 27.8 % | 0.15 |
+| switch_ms missed (each kind) | 0 | 0 | - | 0 | 0 | - | - |
+| dbus_messages_per_switch | 0.21 | 0.21 | 0 % | 0 | 0 | 0 % | 0.00 |
+| idle_wakeups_60s | 349 | 353 | 1.1 % | 210 | 221 | 5.1 % | 0.61 |
+| idle_cpu_ticks_60s | 4 | 4 | 0 % | 7 | 8 | 13.3 % | 1.88 |
+| idle_involuntary_60s | 0 | 0 | - | 0 | 0 | - | - |
+| storm_cpu_ticks (30 s) | 245 | 296 | 18.9 % | 186 | 241 | 25.8 % | 0.79 |
+| storm_wakeups | 50653 | 50413 | 0.5 % | 36543 | 36359 | 0.5 % | 0.72 |
+| rss_kb_start | 59232 | 59308 | 0.1 % | 62956 | 63140 | 0.3 % | 1.06 |
+| rss_kb_after_storm (10 min) | 59420 | 59452 | 0.1 % | 63636 | 63824 | 0.3 % | 1.07 |
+
+`missed_wm` (switches the window manager carried out late, left out of the
+latencies): old 0/2/4 and 0/2/6 (native/dbusmenu/added), new 0/1/0 and
+0/0/0. Every run was complete, with no notes.
+
+Against PLAN's "every perf number equal or better": switching is 6 to 8
+times faster, the bar is up a third sooner, a switch sends no D-Bus
+message, idle and storm wakeups are lower. Worse are `idle_cpu_ticks_60s`
+(1.88, 3 to 4 ticks of 10 ms a minute, the hidden WLAN item's polling is
+the likely cause), `rss_kb_*` (1.06 to 1.07, a constant 3.7 MB) and
+`start_to_first_menu_ms` (1.06, within the spread, but the bar-to-menu
+gap is consistent). See Regressions.
+
+The old Menu built from this tree no longer grows under the storm (+0.2 MB
+in ten minutes; `baseline.json` of the earlier installed Menu has +18 MB,
+QUIRKS S16) and is quieter at idle than `baseline.json` (4 ticks and 350
+wakeups against 16 to 18 and 617 to 643), so `baseline.json` is no longer
+the old Menu of this tree; compare against fresh old runs.
+
+### The perf script fix
+
+The first round (same binaries, same day) measured MenuNext with every
+status item shown and the old Menu with only the bell: `perf-run.sh`
+restarts Menu five times for the start numbers, without the
+`-GSMenuExtraEnabled '()'` that `session.sh` passes. The old Menu keeps
+the list it saved at the session's first start (QUIRKS S33), MenuNext
+applies a command line list to that run only, so it came back with its
+default items (CPU, RAM, WLAN, sound, clock and the rest). The start loop
+now passes the same setting as `session.sh` (none unless `AB_EXTRAS=1`).
+For reference, the first round's ratios with that mismatch:
+start_to_bar 0.43, start_to_first_menu 0.75, switch medians 0.13 to 0.15,
+idle_wakeups 1.23, idle_cpu_ticks 4.00 (14 and 14 ticks against 3 and 4),
+storm_cpu_ticks 0.95, rss 1.06 to 1.07.
+
+## Harness notes
+
+- `menu-inspect grab` with status items on cannot compare the two Menus
+  (the width rule above). Comparing on the common width, or both
+  inspectors reporting the same kind of width, would make
+  `AB_EXTRAS=1` usable.
+- The `source` label differences make every D-Bus and toolkit module
+  scenario "differ unexplained" against this old Menu. Agreeing on the
+  label for the menu Menu builds for Quit would make `ab.sh compare` exit
+  0 on the stand-in tier with status items off.
+- A Menu that hangs holds up `ab.sh compare`: the watchdog sends TERM to
+  the scenario shell, but the shell waits for its `menu-inspect` child,
+  which did not give up after its 10 s. The run went on once that
+  `menu-inspect` was stopped by hand.

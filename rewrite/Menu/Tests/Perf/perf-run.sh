@@ -136,8 +136,18 @@ phase_starts() {
       sleep 0.05
       k=$((k + 1))
     done
-    "$tool" exec "$sess/start.time" "$PERF_BINARY" -MenuInspectorEnabled YES \
-      > "$sess/menu.log" 2>&1 &
+    # The same status items as ../AB/session.sh starts Menu with (none
+    # unless AB_EXTRAS=1): a restart without the empty list shows the
+    # rewrite's default items, while the old Menu keeps the list it saved
+    # from the first start (QUIRKS S33), so the two would not be measured
+    # with the same bar.
+    if [ "${AB_EXTRAS:-0}" = 1 ]; then
+      "$tool" exec "$sess/start.time" "$PERF_BINARY" -MenuInspectorEnabled YES \
+        > "$sess/menu.log" 2>&1 &
+    else
+      "$tool" exec "$sess/start.time" "$PERF_BINARY" -MenuInspectorEnabled YES \
+        -GSMenuExtraEnabled '()' > "$sess/menu.log" 2>&1 &
+    fi
     echo $! > "$sess/menu.pid"
     wait "$bp"
     t0=$(cat "$sess/start.time")
