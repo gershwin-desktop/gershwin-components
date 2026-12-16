@@ -6,8 +6,11 @@
 #
 # The program renames Save and disables Revert 5 s after its start; both
 # changes reach the bar without a window switch.
-# QUIRKS: Q108, Q127 (pushed changes); check-gs-client.sh case 6.
+# QUIRKS: Q108, Q127 (pushed changes); check-gs-client.sh case 6.  S45:
+# the old Menu's inspector loses the source of pushed menus, so the trees
+# of "after" are compared without their source labels.
 . "$(dirname "$0")/../lib.sh"
+label_bug S45 after
 record start
 client gs-client -changeMenuAfter 5
 activate_until "$CLIENT_PID" windowMenus

@@ -18,7 +18,10 @@
 # `run` writes OUTDIR/SCENARIO/ (STEP.tree, STEP.ppm, STEP.time, steps,
 # notes, expects, bug, status, the logs) and prints what each `expect` of the
 # scenario came to.  `compare` runs both binaries into a scratch directory
-# and prints one line per scenario and step.  See README.md.
+# and prints one line per scenario and step: same, same but explained
+# (grabs of different widths equal on the common width, or only the source
+# labels of a step the scenario marks with `label_bug`), differs by a known
+# bug, or differs.  See README.md.
 #
 # Environment: AB_DISPLAY (default 243), AB_ROOT (session scratch directory,
 # default /tmp/ab-session), AB_TIMEOUT (seconds per scenario, default 180),
@@ -228,6 +231,13 @@ time_of() {
   cat "$1/$2.time" 2> /dev/null || echo "-"
 }
 
+# label_bug_of RESULT_OLD RESULT_NEW STEP: the QUIRKS id a scenario gave
+# with `label_bug ID STEP...` for STEP, or nothing.
+label_bug_of() {
+  cat "$1/label-bug" "$2/label-bug" 2> /dev/null \
+    | awk -v step="$3" '{ for (i = 2; i <= NF; i++) if ($i == step) { print $1; exit } }'
+}
+
 # step_list RESULT_OLD RESULT_NEW: the steps of both, old order first.
 step_list() {
   { cat "$1/steps" 2> /dev/null; cat "$2/steps" 2> /dev/null; } | awk '!seen[$0]++'
@@ -249,6 +259,7 @@ cmd_compare() {
   failures=0
   steps_same=0
   steps_known=0
+  steps_explained=0
   steps_diff=0
   count=0
   for s in $names; do
@@ -268,14 +279,36 @@ cmd_compare() {
     fi
     for step in $(step_list "$ro" "$rn"); do
       times="(old $(time_of "$ro" "$step") ms, new $(time_of "$rn" "$step") ms)"
+      known=
       detail=
       if [ ! -f "$ro/$step.tree" ] || [ ! -f "$rn/$step.tree" ]; then
         detail="tree differs: step recorded on one side only"
       else
         t=$("$inspect" same "$ro/$step.tree" "$rn/$step.tree")
+        # The old inspector names the source of a step's menus wrongly
+        # (label_bug in the scenario): the trees without their "source"
+        # lines decide.
+        labelbug=$(label_bug_of "$ro" "$rn" "$step")
+        if [ -n "$t" ] && [ -n "$labelbug" ]; then
+          grep -v '"source" *:' "$ro/$step.tree" > "$scratch/old.tree"
+          grep -v '"source" *:' "$rn/$step.tree" > "$scratch/new.tree"
+          if [ -z "$("$inspect" same "$scratch/old.tree" "$scratch/new.tree")" ]; then
+            known="${known:+$known; }source labels only (known bug $labelbug)"
+            t=
+          fi
+        fi
         # A step recorded as a tree only (an open menu) has no pixels.
         if [ -f "$ro/$step.ppm" ] && [ -f "$rn/$step.ppm" ]; then
           p=$("$inspect" same "$ro/$step.ppm" "$rn/$step.ppm")
+          # Exit 3: grabs of different widths, equal on the common width.
+          # The grab ends where the status items begin by the widths each
+          # inspector reports; the old one reports some items' title width,
+          # MenuNext the whole item's, so the old grab reaches into the
+          # items and only the common width is the bar's own part on both.
+          if [ $? -eq 3 ]; then
+            known="${known:+$known; }grab widths differ, $p"
+            p=
+          fi
         elif [ -f "$ro/$step.ppm" ] || [ -f "$rn/$step.ppm" ]; then
           p="recorded on one side only"
         else
@@ -286,7 +319,10 @@ cmd_compare() {
           detail="${detail:+$detail; }pixels differ: $p"
         fi
       fi
-      if [ -z "$detail" ]; then
+      if [ -z "$detail" ] && [ -n "$known" ]; then
+        echo "$s $step: same but explained differences: $known $times"
+        steps_explained=$((steps_explained + 1))
+      elif [ -z "$detail" ]; then
         echo "$s $step: same $times"
         steps_same=$((steps_same + 1))
       elif [ -n "$bugid" ] && [ "$new_passes" = 1 ]; then
@@ -299,8 +335,8 @@ cmd_compare() {
       fi
     done
   done
-  echo "compare: $count scenarios, $steps_same steps same, $steps_known differ by a known bug," \
-    "$steps_diff differ unexplained, $failures failures"
+  echo "compare: $count scenarios, $steps_same steps same, $steps_explained same but explained," \
+    "$steps_known differ by a known bug, $steps_diff differ unexplained, $failures failures"
   if [ "$failures" -eq 0 ] && [ "${AB_KEEP:-0}" != 1 ]; then
     rm -rf "${scratch:?}"
   else

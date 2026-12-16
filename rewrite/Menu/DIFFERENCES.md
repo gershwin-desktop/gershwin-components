@@ -60,6 +60,25 @@ one of two things that a user does not see:
   and spacing. The same happens in `status-items` with them off (that
   scenario turns them on after its first step).
 
+Since R1 neither counts as a difference:
+
+- MenuNext leaves the application menu that Menu built for Quit unnamed
+  (`MBNoteSources` skips nodes of role application menu), so its inspector
+  says `"menu"` there as the old one does.
+- The old inspector's lost labels after a pushed change are an old Menu
+  bug (QUIRKS S45). `gs-change-menu` marks its after step with
+  `label_bug S45 after`; `ab.sh compare` compares that step's trees
+  without their `"source"` lines and reports "same but explained".
+- `menu-inspect same` compares grabs of the same height on their common
+  width and exits 3 when they are equal there; `ab.sh compare` reports
+  such a step "same but explained" (grab widths differ).
+
+The stand-in tier with status items off now reads `37 scenarios, 87 steps
+same, 2 same but explained, 0 differ by a known bug, 0 differ unexplained,
+0 failures` and exits 0 (the explained steps: gs-change-menu after, S45;
+status-items player, grab widths 1422 against 1194 px). The real tier and
+`AB_EXTRAS=1` were not run again for R1.
+
 With these two set aside, the results are:
 
 | | Stand-in tier (37) | Real tier (14) | All (51) |
@@ -279,14 +298,16 @@ storm_cpu_ticks 0.95, rss 1.06 to 1.07.
 
 ## Harness notes
 
-- `menu-inspect grab` with status items on cannot compare the two Menus
-  (the width rule above). Comparing on the common width, or both
-  inspectors reporting the same kind of width, would make
-  `AB_EXTRAS=1` usable.
-- The `source` label differences make every D-Bus and toolkit module
-  scenario "differ unexplained" against this old Menu. Agreeing on the
-  label for the menu Menu builds for Quit would make `ab.sh compare` exit
-  0 on the stand-in tier with status items off.
+- `menu-inspect grab` with status items on could not compare the two
+  Menus (the width rule above). Since R1 grabs are compared on their
+  common width, which makes `AB_EXTRAS=1` usable.
+- The `source` label differences made every D-Bus and toolkit module
+  scenario "differ unexplained" against this old Menu. Since R1 MenuNext
+  labels the menu Menu builds for Quit as the old Menu does, and the
+  stand-in tier with status items off exits 0.
+- The late export scenarios note the milliseconds from the program's
+  export to its menus on the bar (`menus_after_export`), since step times
+  are rounded to the 0.2 s polling and cannot tell the Menus apart.
 - A Menu that hangs holds up `ab.sh compare`: the watchdog sends TERM to
   the scenario shell, but the shell waits for its `menu-inspect` child,
   which did not give up after its 10 s. The run went on once that

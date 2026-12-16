@@ -367,6 +367,15 @@ menus_after_export() {
   fi
 }
 
+# label_bug ID STEP...: the old Menu's inspector names the source of the
+# menus at these steps wrongly (QUIRKS ID); compare leaves the "source"
+# lines out of those steps' trees (and says so).
+label_bug() {
+  id=$1
+  shift
+  echo "$id $*" >> "$AB_RESULT/label-bug"
+}
+
 # states_after_first STATE: the bar states recorded after the first time it
 # was in STATE, one per line (what flickers when the menu is up).
 states_after_first() {

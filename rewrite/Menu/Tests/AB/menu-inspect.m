@@ -28,7 +28,9 @@
  *                                  coordinates, the system menu first
  *   menu-inspect same A B          exit 0 when two tree files or two PPM
  *                                  files are equal, else print the first
- *                                  difference and exit 1
+ *                                  difference and exit 1; two grabs of
+ *                                  different widths that are equal on the
+ *                                  common width: print that and exit 3
  *
  * Talks to the inspector of the Menu on $DISPLAY (Menu started with
  * -MenuInspectorEnabled YES).  Exits 2 when no inspector answers or a file
@@ -402,42 +404,65 @@ static int Titles(NSDictionary *snapshot)
 }
 
 /* Two PPM files as written by Grab: the header and then width * height * 3
- * bytes.  Prints the first pixel that differs. */
+ * bytes.  Prints the first pixel that differs.  Grabs of different widths
+ * and the same height are compared on their common width from the left:
+ * the grab ends where the status items begin by the widths the inspector
+ * reports, and the old Menu reports some items' title width where MenuNext
+ * reports the whole item's (R1).  Equal there, it says so and returns 3. */
+static BOOL ReadPPMHeader(NSData *data, int *width, int *height, int *headerLength)
+{
+    char header[64];
+    NSUInteger length = MIN([data length], sizeof(header) - 1);
+    memcpy(header, [data bytes], length);
+    header[length] = '\0';
+    return sscanf(header, "P6\n%d %d\n255\n%n", width, height, headerLength) >= 2
+        && *width > 0 && *height > 0 && *headerLength > 0
+        && [data length] >= (NSUInteger)*headerLength + (NSUInteger)*width * (NSUInteger)*height * 3;
+}
+
 static int SamePPM(NSData *a, NSData *b)
 {
-    if ([a length] != [b length]) {
-        printf("size differs: %lu bytes against %lu bytes\n", (unsigned long)[a length],
-               (unsigned long)[b length]);
-        return 1;
-    }
-    const unsigned char *pa = [a bytes];
-    const unsigned char *pb = [b bytes];
-    int width = 0;
-    int height = 0;
-    int headerLength = 0;
-    if (sscanf((const char *)pa, "P6\n%d %d\n255\n%n", &width, &height, &headerLength) < 2
-        || width < 1) {
+    int widthA = 0, heightA = 0, headerA = 0;
+    int widthB = 0, heightB = 0, headerB = 0;
+    if (!ReadPPMHeader(a, &widthA, &heightA, &headerA)
+        || !ReadPPMHeader(b, &widthB, &heightB, &headerB)) {
         fprintf(stderr, "menu-inspect: not a PPM file written by grab\n");
         return 2;
     }
+    if (heightA != heightB) {
+        printf("size differs: %dx%d against %dx%d\n", widthA, heightA, widthB, heightB);
+        return 1;
+    }
+    const unsigned char *pa = (const unsigned char *)[a bytes] + headerA;
+    const unsigned char *pb = (const unsigned char *)[b bytes] + headerB;
+    int width = MIN(widthA, widthB);
     NSUInteger differing = 0;
-    NSUInteger first = NSNotFound;
-    for (NSUInteger i = (NSUInteger)headerLength; i + 2 < [a length]; i += 3) {
-        if (memcmp(pa + i, pb + i, 3) != 0) {
-            if (first == NSNotFound) {
-                first = i;
+    int firstX = -1, firstY = -1;
+    for (int y = 0; y < heightA; y++) {
+        for (int x = 0; x < width; x++) {
+            const unsigned char *ca = pa + ((NSUInteger)y * (NSUInteger)widthA + (NSUInteger)x) * 3;
+            const unsigned char *cb = pb + ((NSUInteger)y * (NSUInteger)widthB + (NSUInteger)x) * 3;
+            if (memcmp(ca, cb, 3) != 0) {
+                if (firstX < 0) {
+                    firstX = x;
+                    firstY = y;
+                }
+                differing++;
             }
-            differing++;
         }
     }
     if (differing == 0) {
+        if (widthA != widthB) {
+            printf("equal on the common width (%d px wide against %d px)\n", widthA, widthB);
+            return 3;
+        }
         return 0;
     }
-    NSUInteger pixel = (first - (NSUInteger)headerLength) / 3;
-    printf("%lu pixels differ, the first at x=%lu y=%lu: %d,%d,%d against %d,%d,%d\n",
-           (unsigned long)differing, (unsigned long)(pixel % (NSUInteger)width),
-           (unsigned long)(pixel / (NSUInteger)width), pa[first], pa[first + 1], pa[first + 2],
-           pb[first], pb[first + 1], pb[first + 2]);
+    const unsigned char *ca = pa + ((NSUInteger)firstY * (NSUInteger)widthA + (NSUInteger)firstX) * 3;
+    const unsigned char *cb = pb + ((NSUInteger)firstY * (NSUInteger)widthB + (NSUInteger)firstX) * 3;
+    printf("%s%lu pixels differ, the first at x=%d y=%d: %d,%d,%d against %d,%d,%d\n",
+           widthA != widthB ? "on the common width, " : "", (unsigned long)differing, firstX,
+           firstY, ca[0], ca[1], ca[2], cb[0], cb[1], cb[2]);
     return 1;
 }
 

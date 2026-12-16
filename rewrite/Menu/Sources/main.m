@@ -250,8 +250,11 @@
 }
 
 /* The inspector of the old Menu names each top-level menu's source; the
-   one MenuNext is built with may not know sources yet. */
-static void MBNoteSources(NSMenu *bar, NSString *source)
+   one MenuNext is built with may not know sources yet.  The application
+   menu Menu made itself (the Quit it added or moved, Q266, Q285) is left
+   unnamed, so the inspector calls it Menu's own ("menu"), as the old Menu's
+   does: the program gave none of it. */
+static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
 {
     SEL note = @selector(noteSource:forItem:);
     if (source == nil || ![MenuInspector respondsToSelector:note]) {
@@ -259,6 +262,10 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
     }
     NSArray *items = [bar itemArray];
     for (NSUInteger i = 1; i < [items count]; i++) {
+        MBMenuNode *node = i < [nodes count] ? nodes[i] : nil;
+        if (node.role == MBMenuRoleApplicationMenu) {
+            continue;
+        }
         [MenuInspector performSelector:note withObject:source withObject:items[i]];
     }
 }
@@ -609,7 +616,7 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
         return nil;
     }
     NSMenu *menu = MBMenuFromNodes(self.shownTitle, self.shownNodes, nil, NULL);
-    MBNoteSources(menu, self.core.shownSource);
+    MBNoteSources(menu, self.shownNodes, self.core.shownSource);
     return menu;
 }
 

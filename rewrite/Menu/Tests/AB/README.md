@@ -45,11 +45,26 @@ per scenario and step, one of
     SCENARIO STEP: tree differs: line 12: "A" against "B" (old ..., new ...)
     SCENARIO STEP: pixels differ: 236 pixels differ, the first at x=.. (old ..., new ...)
     SCENARIO STEP: differs (known bug S03): tree differs: ... (old ..., new ...)
+    SCENARIO STEP: same but explained differences: ... (old ..., new ...)
 
 then the outcome of every `expect` on both sides, and a summary line. Times
 are reported, never compared. The tree is exact (keys sorted, no times,
 pids, window ids or status items); the pixels are the bar's own part of the
 screen (from the left edge to the status items) at device scale 1, exact.
+
+Two differences are explained, not counted as differing (R1):
+
+- Grabs of different widths and the same height are compared on their
+  common width from the left (`menu-inspect same` exits 3 and says so when
+  they are equal there). `grab` ends where the status items begin by the
+  widths the inspector reports; the old Menu reports some items' title
+  width, MenuNext each item's whole width, so with status items on the old
+  grab reaches into the items and the common width is the bar's own part
+  on both sides.
+- `label_bug ID STEP...` in a scenario: the old Menu's inspector is known
+  to name the source of that step's menus wrongly (gs-change-menu: S45, it
+  loses the labels of pushed menus). The step's trees are compared without
+  their `"source"` lines; equal there, the step is explained.
 
 The late export scenarios note how many milliseconds after the program's
 export the bar showed its menus, on the inspector's clock
@@ -115,7 +130,7 @@ stand-in shows.
   since the scenario began. Name the first step `start` (the bar with no
   program).
 - `note TEXT`: a line in the result (waits that time out add one).
-- `expect NAME COMMAND...` and `bug ID`, see above.
+- `expect NAME COMMAND...`, `bug ID` and `label_bug ID STEP...`, see above.
 - `menus_after_export` notes the time from the last dbusmenu-client's export
   to the bar's first `windowMenus` state for its window.
 - Waiting and asking: `wait_for SECONDS COMMAND...`, `wait_shows STATE`,

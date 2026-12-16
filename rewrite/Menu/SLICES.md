@@ -1944,3 +1944,79 @@ Checked:
   noise). RSS: off 61.8 MB before, 62.6 MB after; on 62.0 MB, 62.9 MB
   (single runs; the after runs map the build copy's library by
   LD_PRELOAD).
+
+## R1: regressions of V1
+
+The regressions and unexplained A/B differences of DIFFERENCES.md (V1).
+
+- Late D-Bus export (dbusmenu-late-export-3000 and -600). MenuNext read a
+  registration at once and retried after 0.2, 0.4, 0.8, 1.6 and 3.2 s,
+  then never; a focus report of the same window is no event, so a program
+  exporting later than the next retry waited for it, and one more than
+  about 6 s late never got its menus. The old Menu reads every 0.1 s for
+  1.5 s after each focus event (AppMenuWidget's wait, a GetLayout each
+  time; seen with dbus-monitor: 34 calls about 0.1 s apart). Now the
+  window in front is read every 0.05 s for at most 10 s each time it comes
+  forward (`-[MBDBusMenuSource windowCameForward:]` from each focus
+  report), others by the backoff, one retry at a time: nothing is polled
+  for ever. The stand-in exported only after dispatching, so a call in its
+  poll gap was refused and set the export moment itself, which favored a
+  Menu asking twice in a row; it now answers every call after the export
+  time and prints `exported-at`. The step times are rounded by the 0.2 s
+  polling of `lib.sh`, so the scenarios note `menus N ms after the export`
+  (`menus_after_export`).
+- First menu after start. The X thread's first focus report waited on the
+  main run loop until the rest of the start was done (status items about
+  50 ms), and the first program name read every desktop entry (about
+  23 ms). The first report is now handled right after the X thread starts
+  (`-[MBXThread deliverFirstReportWithin:]`, an NSCondition, at most
+  0.25 s); the status items, the search, the sources and the inspector
+  start after it, and menu requests the core makes before the sources exist
+  are queued (`earlyRequests`). `-[MBAppNames prepare]` reads the names on
+  a thread while AppKit starts.
+- Inspector label: MenuNext's `MBNoteSources` leaves the application menu
+  Menu built for Quit unnamed, so both inspectors say `"menu"`. The old
+  inspector loses the labels of pushed menus (QUIRKS S45, new);
+  `gs-change-menu` marks that step with `label_bug S45 after` and
+  `ab.sh compare` compares it without `"source"` lines.
+- Grab width with status items on: `menu-inspect same` compares grabs of
+  the same height on the common width (exit 3: equal there), and
+  `ab.sh compare` reports such steps "same but explained". The summary
+  counts them apart.
+- `gmake clean` removes the objects of sources outside the directory
+  (`Menu`, `Processes`, Tests/Unit's `Sources`, `StatusItems`), which
+  gnustep-make puts beside it, while they hold only objects.
+
+Files: `Sources/DBus/MBDBusMenuSource.{h,m}`, `MBDBusRegistry.h`,
+`Sources/X/MBXThread.{h,m}`, `Sources/Core/MBAppNames.{h,m}`,
+`Sources/main.m`; `GNUmakefile`, `Tests/Unit/GNUmakefile`;
+`Tests/Unit/t_DBusMenuSource.m`, `t_FocusWindows.m`;
+`Tests/Clients/dbusmenu-client.c`, `README.md`; `Tests/AB/ab.sh`,
+`lib.sh`, `menu-inspect.m`, `README.md`, scenarios
+`dbusmenu-late-export-600.sh`, `-3000.sh`, `gs-change-menu.sh`;
+`ARCHITECTURE.md` (late export timer and source rows), `QUIRKS.md` (S45),
+`DIFFERENCES.md`.
+
+Checked:
+- Zero warnings; `sh rewrite/Menu/Tests/ci-build.sh` exits 0. Unit tests:
+  39 tools, 1404 passed, 0 failed. `t_DBusMenuSource` "late export of the
+  window in front (Q155, R1)" (export in front, in the background, after
+  the backoff, coming forward again after the wait) failed 3 with the
+  reads in front turned off; `t_FocusWindows` "the first report is
+  delivered at once, without the run loop" failed with it stubbed.
+- A/B on :243, five compares of each late export scenario: every step
+  same. Menus after the export, new against old: 3000: 6, 51, 34, 2, 14
+  against 75, 67, 82, 49, 88 ms (no later in 5 of 5); 600: 44, 43, 42, 46,
+  47 against 53, 46, 23, 68, 76 ms (no later in 4 of 5). With polling on
+  both sides (0.1 s old, 0.05 s new) a single run cannot be guaranteed;
+  at 600 ms the new reads keep a fixed phase to the export (about 45 ms).
+- Stand-in tier, status items off: 87 steps same, 2 same but explained,
+  0 unexplained, 0 failures; exit 0.
+- Perf on :245 (DIFFERENCES.md "After R1"): start_to_first_menu_ms 116.7
+  and 135.8 against the old Menu's 157.0 and 171.0; start_to_bar 106.6
+  and 119.2 against 146.4 and 157.7.
+
+Not done: the real tier and `AB_EXTRAS=1` were not run again. RSS is
+1.3 MB higher with R1 than without (quick perf runs before S14, 63.0
+against 64.3 MB), probably the names read on a second thread (its own
+malloc arena); not chased here.
