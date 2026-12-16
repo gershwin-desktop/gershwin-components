@@ -32,6 +32,10 @@ Edit. Switches are user defaults, given as `-name VALUE`:
 | `-slowMenuMs N` | blocks its main loop N ms once per menu validation, which is when Menu asks for the menu | menu shows N ms later (2.4 s for 2500); the bar keeps answering |
 | `-crashAfterMs N` | exits abruptly N ms after start (no unregister) | the system menu within 3 s; the dead program's menus are not shown again (they stayed about 13 s before QUIRKS S04 was fixed) |
 
+`check-gs-client.sh` stops each program with SIGTERM and, if it still runs
+5 s later, with SIGKILL, and prints a `note` line with the kept log: the
+toolkit's SIGTERM handler sometimes returns without quitting (QUIRKS S08).
+
 QUIRKS: GNUstep client, windowless application menus, Info flattening, Quit
 policy, pushed changes, slow client, program that dies.
 
@@ -82,7 +86,7 @@ and the Edit items carry a Control shortcut. Uses the session bus of
 | `--late-export MS` | sets the properties and registers at once, answers every call with an "unknown object" error until MS ms have passed, then prints `exported` | the full menu once the program has exported (Menu retries with growing delays, 0.2 s to 3.2 s) |
 | `--children-on-about-to-show` | submenus have `children-display=submenu` and no children until AboutToShow for that item; answers AboutToShow with "no update needed" as Electron does | full tree: Menu calls AboutToShow and GetLayout for items 1, 2 and 3 itself while loading |
 | `--layout-update-after S` | after S seconds renames Open to "Open Changed", disables Copy, bumps the revision and emits `LayoutUpdated` | both changes show about half a second later, without a window switch |
-| `--focus-juggle` | when its window becomes the active one, maps a helper window ("DBusMenu Client Helper", own class), makes it the active window 100 ms later, 40 ms after that the program's window again, then unmaps it | the final state is `windowMenus` again; in about half of the runs the bar goes through `nothing`, `systemMenuOnly` and `addedMenu` in between |
+| `--focus-juggle` | when its window becomes the active one, maps a helper window ("DBusMenu Client Helper", own class), makes it the active window 100 ms later, 40 ms after that the program's window again, then unmaps it | the bar keeps `windowMenus` throughout: the helper names the same program (`_NET_WM_PID`), as every toolkit does on all its windows (QUIRKS S03) |
 | `--juggle-delay MS` | MS ms between the window becoming active and the juggling (default 150) | 150 is while Menu still loads the menu; 1500 is after it shows |
 | `--title TEXT`, `--class NAME` | window title and WM_CLASS | - |
 
@@ -92,9 +96,10 @@ program had no menu and X reuses ids) clicks File > New and the Quit of the
 application menu through `xdotool` (bar positions of the Gershwin fonts).
 Besides `ok` and `FAIL` it prints `XFAIL` for what a user needs and the old
 Menu does not do (the rewrite must), and `XPASS` for a known race that did
-not show this time. XFAIL line: the flicker of `focus-juggle`. The
-late-export cases were XFAIL until Menu stopped dropping a window whose
-retry was still on the way (QUIRKS S02); they are required now.
+not show this time. None is left: the late-export cases were XFAIL until
+Menu stopped dropping a window whose retry was still on the way (QUIRKS
+S02), and the `focus-juggle` flicker came from the helper window not
+naming its program (QUIRKS S03); both are required now.
 
 QUIRKS: DBusMenu importer (registrar, X properties, late export, lazy
 children, layout updates), Quit policy, focus changes through other

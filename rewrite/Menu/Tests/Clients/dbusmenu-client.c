@@ -513,6 +513,9 @@ static void make_windows(void)
         XClassHint hh = { (char *)"dbusmenu-client-helper", (char *)"dbusmenu-client-helper" };
         XSetClassHint(dpy, helper, &hh);
         XSetWMHints(dpy, helper, &wmh);
+        /* Toolkits name the program on every window they make. */
+        XChangeProperty(dpy, helper, XInternAtom(dpy, "_NET_WM_PID", False), XA_CARDINAL, 32,
+                        PropModeReplace, (unsigned char *)&pid, 1);
     }
     a_active = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
 }

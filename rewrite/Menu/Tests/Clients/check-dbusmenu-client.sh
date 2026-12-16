@@ -330,9 +330,8 @@ fi
 # --focus-juggle: the active window passes to a helper window (another
 # window of the program, without a menu) and back, 1.5 s after the
 # activation, when the bar already shows the menu.  The final state must be
-# the program's menu again.  Whether the bar flickers to another state in
-# between is a known problem (it does, in about half of the runs: nothing,
-# the system menu, the added menu, then the menu again).
+# the program's menu again, and the bar must not change in between: the
+# helper names the same program (_NET_WM_PID), whose menus stay.
 start_client --focus-juggle --juggle-delay 1500
 wait_tree "$full" 5 > /dev/null
 wait_client "^juggle end" 6 > /dev/null
@@ -351,9 +350,9 @@ fi
 flicker=$(sed -n 's/^ *"shows" *: *"\(.*\)",*$/\1/p' "$work/events.json" \
           | awk '/windowMenus/ { seen = 1; next } seen { print }' | tr '\n' ' ')
 if [ -z "$flicker" ]; then
-  xpass "focus-juggle: no state change while the focus is away"
+  ok "focus-juggle: no state change while the focus is away"
 else
-  xfail "focus-juggle: no state change while the focus is away" "states after windowMenus: $flicker"
+  fail "focus-juggle: no state change while the focus is away" "states after windowMenus: $flicker"
 fi
 # The same with the focus leaving 150 ms after the activation, while Menu
 # is still loading the menu.

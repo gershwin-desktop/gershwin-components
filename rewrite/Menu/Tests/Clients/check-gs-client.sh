@@ -29,8 +29,23 @@ find_window() {
   WIN=$(window_of "$PID" gs-client)
   [ -n "$WIN" ]
 }
+# stop_client NAME: SIGTERM, then SIGKILL after 5 s.  The toolkit's
+# SIGTERM handler calls -terminate: from the signal handler and now and
+# then returns without quitting (QUIRKS S08); a program left running
+# would show its menus in the next case.  Its log is kept then.
 stop_client() {
   kill "$PID" 2> /dev/null
+  n=0
+  while kill -0 "$PID" 2> /dev/null && [ "$n" -lt 50 ]; do
+    sleep 0.1
+    n=$((n + 1))
+  done
+  if kill -0 "$PID" 2> /dev/null; then
+    keep=${TMPDIR:-/tmp}/gs-client-ignored-term.$$.$1.log
+    cp "$work/client.log" "$keep" 2> /dev/null
+    echo "note  $1: gs-client ignored SIGTERM, killed (log in $keep)"
+    kill -KILL "$PID" 2> /dev/null
+  fi
   wait "$PID" 2> /dev/null
   settle || bad "after $1: back to the system menu" "$(top shows)"
 }
