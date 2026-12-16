@@ -11,15 +11,15 @@
 #import "DBusMenuShortcutParser.h"
 #import "DBusMenuLayout.h"
 #import "MenuProfiler.h"
+#import "MenuShortcutItems.h"
 
 // DBus info is stored on each NSMenuItem via -setRepresentedObject: with a
-// dictionary under the key "dbusInfo".  NSMenuItem copies retain the
+// dictionary under MenuDBusInfoKey (MenuShortcutItems.h).  NSMenuItem copies retain the
 // representedObject, so the info survives the deep copy performed by
 // MenuProtocolManager.prependGNUstepStubIfNeeded (which merges a GNUstep stub
 // menu with a DBus menu for bundled apps).  The previous scheme
 // keyed a static dict by the item's pointer, which broke as soon as the
 // menu was copied.
-static NSString *const kDBusInfoKey = @"dbusInfo";
 
 @implementation DBusMenuActionHandler
 
@@ -36,18 +36,14 @@ static NSString *const kDBusInfoKey = @"dbusInfo";
     [menuItem setTarget:[DBusMenuActionHandler class]];
     [menuItem setAction:@selector(menuItemAction:)];
 
-    // Preserve any existing representedObject (DBusMenuParser sets it to the
-    // item ID as an NSNumber) by wrapping it alongside the DBus info.
+    // Keeps the item id DBusMenuParser stored; an item set up before (every
+    // switch back to a cached menu sets it up again) keeps its details.
     id existing = [menuItem representedObject];
-    NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObjectsAndKeys:
-                                 serviceName,    @"serviceName",
-                                 objectPath,     @"objectPath",
-                                 dbusConnection, @"dbusConnection",
-                                 nil];
-    if (existing) {
-        info[@"itemId"] = existing;
+    NSDictionary *represented = MenuDBusItemRepresentedObject(existing, serviceName,
+                                                              objectPath, dbusConnection);
+    if (represented != existing) {
+        [menuItem setRepresentedObject:represented];
     }
-    [menuItem setRepresentedObject:@{ kDBusInfoKey: info }];
     
     NSDebugLLog(@"gwcomp", @"DBusMenuActionHandler: Set up action for menu item '%@' (ID=%ld, service=%@, path=%@)", 
           [menuItem title], (long)[menuItem tag], serviceName, objectPath);
@@ -121,7 +117,7 @@ static NSString *const kDBusInfoKey = @"dbusInfo";
     NSDictionary *rep = nil;
     id raw = [menuItem representedObject];
     if ([raw isKindOfClass:[NSDictionary class]]) {
-        rep = [(NSDictionary *)raw objectForKey:kDBusInfoKey];
+        rep = [(NSDictionary *)raw objectForKey:MenuDBusInfoKey];
     }
 
     NSString *serviceName = [rep objectForKey:@"serviceName"];

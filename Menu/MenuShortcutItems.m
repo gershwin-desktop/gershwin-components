@@ -28,3 +28,32 @@ NSArray *MenuItemsWithShortcutsHandledBy(NSArray *items, id handler)
     MenuShortcutItemsCollect(items, handler, found);
     return found;
 }
+
+NSString *const MenuDBusInfoKey = @"dbusInfo";
+
+NSDictionary *MenuDBusItemRepresentedObject(id existing, NSString *serviceName,
+                                            NSString *objectPath, id connection)
+{
+    id itemId = existing;
+    if ([existing isKindOfClass:[NSDictionary class]]) {
+        NSDictionary *info = [(NSDictionary *)existing objectForKey:MenuDBusInfoKey];
+        if ([info isKindOfClass:[NSDictionary class]]) {
+            if ([[info objectForKey:@"serviceName"] isEqual:serviceName]
+                && [[info objectForKey:@"objectPath"] isEqual:objectPath]
+                && [info objectForKey:@"dbusConnection"] == connection) {
+                return existing;
+            }
+            /* Set up before for another service: keep only the item id. */
+            itemId = [info objectForKey:@"itemId"];
+        }
+    }
+    NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObjectsAndKeys:
+                                 serviceName, @"serviceName",
+                                 objectPath, @"objectPath",
+                                 connection, @"dbusConnection",
+                                 nil];
+    if (itemId != nil) {
+        [info setObject:itemId forKey:@"itemId"];
+    }
+    return [NSDictionary dictionaryWithObject:info forKey:MenuDBusInfoKey];
+}
