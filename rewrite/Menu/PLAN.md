@@ -420,8 +420,9 @@ Modules and line budgets (code lines as `loc.sh` counts them):
 | Status items host | the bar's side of the status bar library: placing, ordering by dragging, preferences | 500 |
 | Media | media keys, MPRIS, native player, media control for programs | 500 |
 | Inspector | read-only interface | 200 |
+| Core and wiring | `MBCore` (events in, commands out, between the sources, the bar state and the bar) and `main.m` (starting the threads, carrying out commands); missing from the first table, added after S3 | 1,000 |
 | Toolkit modules | reused from `Menu/ToolkitModules` | outside |
-| Total |  | about 11,500 |
+| Total |  | about 12,500 |
 
 A module that goes over its budget by more than 30% is reviewed before it
 grows further: either the design is wrong or the budget was.
