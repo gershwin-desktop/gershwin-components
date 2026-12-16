@@ -1009,6 +1009,27 @@ static DBusHandlerResult MPRISMessageFilter(DBusConnection *connection,
     if (dbus_message_iter_get_arg_type(&iter) != DBUS_TYPE_ARRAY) return;
 
     [self applyChangedProperties:MPRISParseDictionary(&iter) toPlayerWithBusName:busName];
+
+    /* A player may name a property as invalidated and send no value for
+       it, so the client has to ask.  Without asking, a status or track
+       announced that way would show only at the next timed read, seconds
+       later.  The ask cannot be made from in here (see
+       -playerBusNameForUniqueName:), so the bus is read over at once. */
+    if (!dbus_message_iter_next(&iter)) return;
+    if (dbus_message_iter_get_arg_type(&iter) != DBUS_TYPE_ARRAY) return;
+    if (dbus_message_iter_get_element_type(&iter) != DBUS_TYPE_STRING) return;
+
+    DBusMessageIter names;
+    dbus_message_iter_recurse(&iter, &names);
+    while (dbus_message_iter_get_arg_type(&names) == DBUS_TYPE_STRING) {
+        const char *name = NULL;
+        dbus_message_iter_get_basic(&names, &name);
+        if (name != NULL && (strcmp(name, "PlaybackStatus") == 0 || strcmp(name, "Metadata") == 0)) {
+            [self requestRefresh];
+            return;
+        }
+        dbus_message_iter_next(&names);
+    }
 }
 
 - (void)applyChangedProperties:(NSDictionary *)changed toPlayerWithBusName:(NSString *)busName
