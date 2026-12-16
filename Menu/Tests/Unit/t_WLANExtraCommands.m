@@ -7,11 +7,16 @@
 /* The WLAN extra's menu commands: turning the radio on or off and leaving
    a network run nmcli or a helper through sudo, which can take seconds, so
    they must not run on the main thread that draws the bar.  The backend is
-   a stand-in that notes the thread it was called on.  Headless. */
+   a stand-in that notes the thread it was called on.  And a cancelled
+   password dialog is no failure to show an alert for.  Headless: the alerts
+   are counted, not made. */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #import "WLANExtra.h"
+#import "NetworkBackend.h"
+#import <AppKit/NSAlert.h>
+#import <objc/runtime.h>
 
 /* The menu items' actions. */
 @interface WLANExtra (MenuActions)
@@ -117,6 +122,17 @@ static NSUInteger CommandCount(void)
 @implementation NetworkAccessPointSettings
 @end
 
+/* Stands in for -[NSAlert init]: counts the alert and makes none, so no
+   window and no modal loop are needed. */
+static NSUInteger alertsMade = 0;
+
+static id CountAlert(id alert, SEL selector)
+{
+  alertsMade++;
+  [alert release];
+  return nil;
+}
+
 static void RunMainUntil(NSUInteger count, NSTimeInterval timeout)
 {
   NSDate *end = [NSDate dateWithTimeIntervalSinceNow: timeout];
@@ -160,6 +176,23 @@ int main(void)
   RunMainFor(0.5);
   PASS(refreshesAfterCommands > 0, "the menu reads the state again afterwards");
   END_SET("WLAN commands off the main thread")
+
+  START_SET("a cancelled password dialog")
+  method_setImplementation(class_getInstanceMethod([NSAlert class], @selector(init)),
+                           (IMP)CountAlert);
+  NSError *cancelled = [NSError errorWithDomain: @"BSDBackendError" code: 3
+    userInfo: [NSDictionary dictionaryWithObject: [NSNumber numberWithBool: YES]
+                                          forKey: NetworkBackendCancelledKey]];
+  [(id)extra networkBackend: nil didEncounterError: cancelled];
+  RunMainFor(0.3);
+  PASS(alertsMade == 0, "cancelling the password dialog shows no alert");
+  NSError *failed = [NSError errorWithDomain: @"BSDBackendError" code: 1
+    userInfo: [NSDictionary dictionaryWithObject: @"Failed to connect to 'Home'"
+                                          forKey: NSLocalizedDescriptionKey]];
+  [(id)extra networkBackend: nil didEncounterError: failed];
+  RunMainFor(0.3);
+  PASS(alertsMade == 1, "a connection that failed still shows one");
+  END_SET("a cancelled password dialog")
 
   [extra menuExtraWillUnload];
   [extra release];

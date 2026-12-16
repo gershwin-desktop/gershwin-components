@@ -697,6 +697,10 @@ static NSString *findTool(NSString *name)
 
 - (void)networkBackend:(id<NetworkBackend>)backend didEncounterError:(NSError *)error
 {
+    /* The password dialog was cancelled: nothing failed. */
+    if ([[[error userInfo] objectForKey:NetworkBackendCancelledKey] boolValue]) {
+        return;
+    }
     /* After the call that reported it has returned, and on the main thread:
        the alert runs a modal loop of its own. */
     dispatch_async(dispatch_get_main_queue(), ^{
