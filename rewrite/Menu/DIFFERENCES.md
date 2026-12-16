@@ -181,7 +181,7 @@ Not differences, but noted while comparing:
 | dbusmenu-late-export-600 | Fixed by R1: the same cause with a 0.6 s export (menus 0.22 to 0.29 s later before). | as above |
 | (perf) idle CPU | `idle_cpu_ticks_60s` 7 and 8 against 4 and 4 (ratio 1.88). With every status item hidden (`-GSMenuExtraEnabled '()'`, inspector: `"hidden": 1`), the WLAN item still runs nmcli every 10 s (99 calls in a 16 minute perf run, 4 in 35 s in a session of its own); a thread is started and ends in each idle minute. The old Menu loads no disabled extra. | Status items: `StatusItems/WLAN/WLANStatusItem.m` refresh, or the host (`Sources/StatusItems/MBStatusItemsHost.m`) hiding items without the `visible` change `StatusItemRefresh` follows. |
 | (perf) first menu after start | Fixed by R1. `start_to_first_menu_ms` was 153 and 162 against 145 and 153: the first menu followed the bar by 55 to 66 ms against 3 to 7 ms. The X thread's first focus report waited on the main run loop until the rest of the start was done (the status items' bundles alone took about 50 ms), and the first program name read the desktop entries (about 23 ms). Now the first report is handled right after the X thread starts (`-[MBXThread deliverFirstReportWithin:]`, at most 0.25 s), the rest starts after it, and the names are read on a thread while AppKit starts (`-[MBAppNames prepare]`). After R1: 116.7 and 135.8 ms against 157.0 and 171.0 (below). | `Sources/main.m`, `Sources/X/MBXThread.m`, `Sources/Core/MBAppNames.m` |
-| (perf) memory | `rss_kb_start` 62956 and 63140 against 59232 and 59308 (+3.7 MB, ratio 1.06); after ten minutes of storm +0.7 MB against +0.2 MB. No growth that points at a leak. | Status items host (all twelve bundles are loaded whether shown or not) |
+| (perf) memory | Fixed (see Memory). `rss_kb_start` 62956 and 63140 against 59232 and 59308 (+3.7 MB, ratio 1.06); after R1 +5.4 MB. Not the status item bundles: the Clock made its date formatters at load, which loads ICU's calendar data (+3.0 MB), and about 2 MB of the start's freed heap stayed resident. With both fixed, 8 s after start: 58000 and 58100 KB against 58108 and 58228. | `StatusItems/Clock/ClockStatusItem.m`, `Sources/main.m`, `Sources/System/MBLifecycle.m` |
 
 Old Menu bug found here, for a QUIRKS row (suggested S44): the old Menu
 deadlocked in `terminal-windowless` with status items on (1 of 5 runs of
@@ -295,6 +295,60 @@ For reference, the first round's ratios with that mismatch:
 start_to_bar 0.43, start_to_first_menu 0.75, switch medians 0.13 to 0.15,
 idle_wakeups 1.23, idle_cpu_ticks 4.00 (14 and 14 ticks against 3 and 4),
 storm_cpu_ticks 0.95, rss 1.06 to 1.07.
+
+## Memory
+
+Measured 8 s after start in one `Tests/AB/session.sh` session on :245
+(status items off), both Menus started one after the other with
+`/proc/PID/smaps` read at the same moment of their life, two runs each.
+To test the Clock alone, the same binary ran against a System/Library
+of symbolic links that differed only in `Clock.bundle`
+(`GNUSTEP_CONFIG_FILE`). Callers into ICU were found with gdb
+breakpoints on its entry points.
+
+Resident KB by mapping, run 1 (the second run is within 130 KB):
+
+| Mapping | Old | MenuNext before | MenuNext after | Why |
+| --- | --- | --- | --- | --- |
+| libicudata | 588 | 2108 | 588 | the Clock's `NSDateFormatter` at load (calendar and date data) |
+| libicui18n | 1588 | 2524 | 1588 | the same |
+| libicuuc | 1564 | 1752 | 1564 | the same |
+| [heap] | 15824 | 16036 | 14736 | about 1 MB of freed start allocations, now trimmed |
+| thread arenas (anonymous) | 456 | about 2200 | 1324 | the names thread's arena (1328, of it 400 live) and one other thread's |
+| other anonymous, stacks | 2536 | about 2500 | 2508 | equal |
+| executable | 1416 | 1096 | 1092 | |
+| libgnustep-base | 5180 | 5328 | 5328 | |
+| status item bundles | 672 | 784 | 784 | all twelve are loaded by both Menus |
+| VmRSS | 58108 | 62788 | 58000 | |
+
+Threads: the old Menu 8, MenuNext 6.
+
+- The Clock made its two date formatters in `-init`, and GNUstep's
+  `NSMenu` calls `menuNeedsUpdate:` while items are added, which
+  formatted the date at load as well. The old Clock extra makes its
+  formatters in `menuExtraDidLoad`, which only an enabled extra gets.
+  The formatters are now made when the menu first opens (`menuWillOpen:`,
+  which the status items host sends before the menu is shown):
+  62788 and 62824 KB went to 59860 and 59736.
+- glibc gives memory back only from the top of a heap. The old Menu
+  calls `malloc_trim` after it reads its icons. In MenuNext,
+  `malloc_trim(0)` through gdb gave back 2.0 MB (the old Menu's gave back
+  24 KB). MenuNext now trims once, 3 s after start
+  (`MBLifecycleReleaseFreedMemory`, glibc only): 59860 and 59736 KB went
+  to 58000 and 58100 (without the Clock fix: 62788 and 62824 to 61024
+  and 61132). Still 61036 and 61052 at 30 s, so nothing grows back.
+- Arenas: `MALLOC_ARENA_MAX=1` alone saved 1.2 MB, but on top of the trim
+  only about 100 KB, so there is no `mallopt`, and the names stay on
+  their thread (R1). What is left in the arenas is live data (the names
+  table) that the old Menu keeps in its main heap. MenuNext's heap plus
+  arenas (16060 KB) is now below the old Menu's (16280).
+- Status item bundles: both Menus load all twelve, and they make up
+  less than 0.8 MB in each. They were never the difference.
+
+Left: nothing worth chasing. MenuNext is within 0.1 MB of the old Menu
+(below it in both runs). The old Menu measured here was the one installed
+on 2026-12-16. The `Tests/Perf/perf.sh` numbers above predate both fixes
+and need the fixed Clock bundle installed.
 
 ## Harness notes
 
