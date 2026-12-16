@@ -99,4 +99,6 @@ out items.
   positions; new items to the left of the existing ones. When the bar runs
   out of room, items are hidden from the left (`visible` stays YES).
 - **Other programs:** a program's items are shown by Menu while the
-  program runs and disappear when it ends.
+  program runs and disappear when it ends. They reach Menu whatever theme
+  the program uses: the client is `StatusItems.bundle`, loaded through the
+  `GSAppKitUserBundles` default, never part of a theme.

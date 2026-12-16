@@ -34,6 +34,12 @@ the old Menu; phase 7 is the switch.
 - Every change to the old Menu during phases 0 and 1 is test-only or a fix
   with its own test; no refactoring there. The point of the old tree is to be
   the reference.
+- **Theme agnostic.** Menu works the same with every GNUstep theme, not
+  only Eau. Nothing Menu needs from a program (its menus, its status items)
+  may depend on the theme the program draws with: the program side lives in
+  GershwinBehaviors.bundle or in our own libraries, loaded through the
+  `GSAppKitUserBundles` default, never in a theme. The A/B suite runs its
+  GNUstep scenarios under Eau and under the plain GNUstep theme.
 - The project rules apply to every agent: AGENTS.md, `Area: summary` commit
   titles, no em dashes, US English, braces on every body, comments that say
   why, none of the forbidden vendor and product names, never DejaVu, at most two builds at once with
@@ -177,7 +183,7 @@ scale 1), and timings.
 ### R0.6 Which protocols real programs use
 A short measurement, not a guess: run the real-program tier on the old Menu
 with debug logging and record, per program, which importer served it
-(native Distributed Objects from the theme, the toolkit modules,
+(native Distributed Objects from GershwinBehaviors.bundle, the toolkit modules,
 DBusMenu, org.gtk.Menus). If org.gtk.Menus serves nothing the toolkit
 modules do not already cover, the rewrite drops that importer (2,600 lines
 today) and QUIRKS.md says so.
@@ -215,7 +221,8 @@ For each QUIRKS row, before the rewrite copies a workaround, decide whether
 the cause can be removed. Each decision is a short note in QUIRKS.md:
 cause, the fix at the cause, where it lives (which repository), what it
 costs, and whether the old Menu benefits too. A fix in another repository
-(the theme in gershwin-eau-theme, the window manager in
+(GershwinBehaviors.bundle in gershwin-eau-theme, the system defaults in
+gershwin-system, the window manager in
 gershwin-windowmanager, libs-gui or libs-back) is proposed to the user
 before work starts, since those are outside this repository; gershwin-
 workspace is never touched.
@@ -225,7 +232,7 @@ Candidate fixes at the cause, to be confirmed or rejected with evidence:
 1. **Waiting and retrying for menus that arrive late.** Today: retry
    budgets in `AppMenuWidget`, exponential backoff in `DBusMenuImporter`,
    registration retries in `GNUStepMenuImporter`. At the cause: be told
-   instead of asking. Native clients (the theme and the toolkit modules,
+   instead of asking. Native clients (GershwinBehaviors.bundle and the toolkit modules,
    both ours) push their menu, and Menu shows the basic app menu until the
    push arrives, with no timer at all. For DBusMenu, watch the registrar's
    RegisterWindow calls and NameOwnerChanged, and the interface's
@@ -290,6 +297,20 @@ Candidate fixes at the cause, to be confirmed or rejected with evidence:
     (`MenuBarGeometry`/`MenuBarLayout` are already pure and tested: port them
     as they are).
 
+12. **GNUstep menus reach Menu only under the Eau theme.** Found while
+    planning the status items: the menu client of GNUstep programs is in
+    GershwinBehaviors.bundle, which is meant to load into every program
+    through the `GSAppKitUserBundles` default, but no system default sets
+    it; only Eau's fallback (`EauEnsureBehaviorsLoaded`) loads the bundle.
+    Checked in a test session: TextEdit under Eau starts the menu client,
+    under the GNUstep theme it does not, and with
+    `-GSAppKitUserBundles '("/System/Library/Bundles/GershwinBehaviors.bundle")'`
+    it does again. At the cause: set `GSAppKitUserBundles` in the system's
+    global defaults (gershwin-system,
+    `Library/Preferences/GlobalDefaults/NSGlobalDomain.plist`); a change in
+    another repository, proposed to the user first. Theme fallbacks then
+    become a safety net only.
+
 Phase 1 is done when every row has a disposition, the fixes at the cause
 that need other repositories have the user's answer, and the ones in this
 repository (toolkit modules, protocol revision) are implemented with tests
@@ -331,7 +352,7 @@ Modules and line budgets (code lines as `loc.sh` counts them):
 |---|---|---|
 | Model | `MBMenuNode`, `normalizeMenu`, menu diff | 600 |
 | D-Bus | small typed wrapper on libdbus (calls, signals, variants) | 500 |
-| Native source | Distributed Objects protocol for the theme and toolkit modules | 900 |
+| Native source | Distributed Objects protocol for GershwinBehaviors.bundle and the toolkit modules | 900 |
 | DBusMenu source | registrar, layout, AboutToShow, activation | 1,000 |
 | GMenu source | only if R0.6 keeps it | 500 |
 | Focus | X thread: active window, pid, class, names, transients, desktop | 700 |
@@ -452,9 +473,14 @@ Parts:
 4. **Status items of other programs.** A GNUstep program's status items
    should appear in Menu as well: the same library, in a program, sends its
    items' state to Menu over Distributed Objects (the way menus already
-   travel) and gets the clicks and menu actions back. Every GNUstep program
-   loads the theme, so the theme can load the client part; that is a change
-   in the gershwin-eau-theme repository and is proposed to the user first.
+   travel) and gets the clicks and menu actions back. The client part must
+   not depend on the theme (ground rule "Theme agnostic"): it is built in
+   this repository as a small bundle, `Libraries/StatusBar/StatusItems.bundle`,
+   that completes libs-gui's placeholder `NSStatusBar` and `NSStatusItem`,
+   and every GNUstep program loads it through `GSAppKitUserBundles`, next to
+   GershwinBehaviors.bundle. A program that links the library directly gets
+   the same code. Without the bundle, `+systemStatusBar` stays nil as in
+   plain GNUstep, which programs already handle.
 5. **Later, the freedesktop tray** (StatusNotifierItem over D-Bus, used by
    GTK, Qt and Electron programs): Menu can host those items through the
    same host, so all status items look and behave alike. A separate card
