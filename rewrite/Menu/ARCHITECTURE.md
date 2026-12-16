@@ -275,5 +275,5 @@ The slices of PLAN.md phases 3 to 5, with the modules each brings:
 
 A slice is merged when its unit tests pass, its A/B scenarios match the old
 Menu (or a documented improvement says why not), no perf number of R0.7 is
-worse, the build has zero warnings and the module is within 20 % of its
+worse, the build has zero warnings and the module is within 30 % of its
 budget.

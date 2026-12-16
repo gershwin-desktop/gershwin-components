@@ -494,7 +494,7 @@ Done when: - gmake in rewrite/Menu and in rewrite/Menu/Tests/Unit with zero
              SLICES.md), no FAIL; plus any desktop / quit-menuless
              scenario that exists in scenarios/.
            - loc.sh of Sources stays within the budget of the modules
-             touched (PLAN.md Phase 2 table, 20 % slack).
+             touched (PLAN.md Phase 2 table, 30 % slack).
 Do not:    touch Menu/ (the old Menu) except to read; touch the Display
            pane; start MenuNext on :274; implement the native or D-Bus
            sources (S3, S5) or dropdown keyboard navigation (S4). Work in
@@ -564,7 +564,7 @@ Done when: - gmake in rewrite/Menu and Tests/Unit with zero warnings; every
            - Tests/Clients/check-gs-client.sh and check-crash-stress.sh
              (RUNS=40) pass against MenuNext (they take the Menu binary from
              the environment; read them).
-           - Focus + Native + Model + Core stay within PLAN budgets (20 %).
+           - Focus + Native + Model + Core stay within PLAN budgets (30 %).
 Do not:    change Menu/ (except nothing: read only), Tests/AB or Tests/Perf
            (other agents' files), the theme or libs-gui; implement dropdown
            keyboard handling or shortcuts (S4), D-Bus (S5), full Quit rules

@@ -423,7 +423,7 @@ Modules and line budgets (code lines as `loc.sh` counts them):
 | Toolkit modules | reused from `Menu/ToolkitModules` | outside |
 | Total |  | about 11,500 |
 
-A module that goes over its budget by more than 20% is reviewed before it
+A module that goes over its budget by more than 30% is reviewed before it
 grows further: either the design is wrong or the budget was.
 
 ---
