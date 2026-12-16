@@ -8,7 +8,8 @@
    the shortcuts of its items once more.  Menu's own system menu sits in that
    same menu tree; picking its items too handed Force Quit (Cmd-Shift-Esc) to
    the application's D-Bus handler, so neither the menu item nor the shortcut
-   opened the panel any more.  Headless: no display needed. */
+   opened the panel any more.  Setting an item up again must not wrap its
+   D-Bus details in the earlier ones either.  Headless: no display needed. */
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
@@ -95,6 +96,42 @@ int main(void)
        [suiteName UTF8String], (unsigned long)[found count]);
   PASS([forceQuitItem target] == forceQuit,
        "walking the menu does not change any item");
+
+  /* Every switch back to a cached D-Bus menu sets its items up again; the
+     details must be replaced, never wrapped in the earlier ones, or Menu
+     grows by a pair of dictionaries per item and switch. */
+  id connection = [[NSObject new] autorelease];
+  NSNumber *itemId = [NSNumber numberWithInt: 42];
+  NSDictionary *first = MenuDBusItemRepresentedObject(itemId, @":1.42",
+                                                      @"/MenuBar/1", connection);
+  NSDictionary *info = [first objectForKey: MenuDBusInfoKey];
+  PASS([[info objectForKey: @"itemId"] isEqual: itemId]
+       && [[info objectForKey: @"serviceName"] isEqual: @":1.42"]
+       && [[info objectForKey: @"objectPath"] isEqual: @"/MenuBar/1"]
+       && [info objectForKey: @"dbusConnection"] == connection,
+       "the first set-up keeps the parser's item id beside the details");
+
+  NSDictionary *again = MenuDBusItemRepresentedObject(first, @":1.42",
+                                                      @"/MenuBar/1", connection);
+  PASS(again == first, "setting an item up again for the same menu changes nothing");
+
+  id represented = first;
+  for (int i = 0; i < 100; i++) {
+    represented = MenuDBusItemRepresentedObject(represented, @":1.43",
+                                                (i % 2) ? @"/MenuBar/2" : @"/MenuBar/3",
+                                                connection);
+  }
+  info = [represented objectForKey: MenuDBusInfoKey];
+  PASS([represented count] == 1 && [info count] == 4,
+       "a hundred set-ups for other paths leave one level of details");
+  PASS([[info objectForKey: @"itemId"] isEqual: itemId]
+       && [[info objectForKey: @"objectPath"] isEqual: @"/MenuBar/2"],
+       "the item id survives and the latest path is kept");
+
+  NSDictionary *plain = MenuDBusItemRepresentedObject(nil, @":1.42",
+                                                      @"/MenuBar/1", connection);
+  PASS([[plain objectForKey: MenuDBusInfoKey] objectForKey: @"itemId"] == nil,
+       "an item without an id gets none");
 
   (void)suiteName;
   [arp release];
