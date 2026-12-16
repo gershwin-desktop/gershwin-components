@@ -34,6 +34,14 @@ the old Menu; phase 7 is the switch.
 - Every change to the old Menu during phases 0 and 1 is test-only or a fix
   with its own test; no refactoring there. The point of the old tree is to be
   the reference.
+- **Bugs are tested, not copied.** A bug of the old Menu (QUIRKS
+  sections 18 and later) is never reproduced in the rewrite. It gets a
+  test of the correct behavior, marked with its QUIRKS id: on the old
+  Menu its failure is expected (XFAIL; XPASS when the bug did not show),
+  on the rewrite it must pass. `ab.sh compare` reports a difference in
+  such a scenario as the known bug, not as a regression, as long as the
+  rewrite passes. Where a bug is cheap to fix in the old Menu it is fixed
+  there too, and its test becomes a plain one (S02).
 - **Theme agnostic.** Menu works the same with every GNUstep theme, not
   only Eau. Nothing Menu needs from a program (its menus, its status items)
   may depend on the theme the program draws with: the program side lives in

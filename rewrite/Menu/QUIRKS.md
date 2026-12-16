@@ -573,9 +573,11 @@ S01 is fixed in commit 5bd0150a (`gad_main_call` copies the request and skips ab
 
 ### Found by the stand-in programs (Tests/Clients)
 
-Seen while writing the stand-ins and their check scripts; each has a check
-that records it (XFAIL lines stay out of the result), so a fix shows up as
-XPASS.
+Seen while writing the stand-ins and their check scripts. Each gets a test
+of the correct behavior (PLAN.md, "Bugs are tested, not copied"): expected
+to fail on the old Menu, required on the rewrite. S02 is fixed in the old
+Menu (commit ec404e21, DBusMenuImporter keeps a window while its
+retry is on the way), and its check is required on both.
 
 | Id | Symptom | Trigger | Old code | Test today |
 |----|---------|---------|----------|-----------|
