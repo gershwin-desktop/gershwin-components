@@ -60,3 +60,85 @@
 "No Devices Connected" = "No Devices Connected";
 "Turn Bluetooth On" = "Turn Bluetooth On";
 "Turn Bluetooth Off" = "Turn Bluetooth Off";
+
+/* Clock */
+"World Clock" = "World Clock";
+"Date and Time" = "Date and Time";
+"Honolulu" = "Honolulu";
+"Anchorage" = "Anchorage";
+"Los Angeles" = "Los Angeles";
+"Denver" = "Denver";
+"Chicago" = "Chicago";
+"New York" = "New York";
+"Halifax" = "Halifax";
+"Sao Paulo" = "Sao Paulo";
+"Reykjavik" = "Reykjavik";
+"London" = "London";
+"Berlin" = "Berlin";
+"Cairo" = "Cairo";
+"Moscow" = "Moscow";
+"Dubai" = "Dubai";
+"Karachi" = "Karachi";
+"Kolkata" = "Kolkata";
+"Dhaka" = "Dhaka";
+"Bangkok" = "Bangkok";
+"Shanghai" = "Shanghai";
+"Tokyo" = "Tokyo";
+"Sydney" = "Sydney";
+"Noumea" = "Noumea";
+"Auckland" = "Auckland";
+
+/* WLAN */
+"WLAN" = "WLAN";
+"Network" = "Network";
+"WLAN: Unavailable" = "WLAN: Unavailable";
+"WLAN: Off" = "WLAN: Off";
+"Turn WLAN On" = "Turn WLAN On";
+"Network: %@" = "Network: %@";
+"Password: %@" = "Password: %@";
+"Open: no password" = "Open: no password";
+"Stop Network" = "Stop Network";
+"Connected: %@" = "Connected: %@";
+"Connected: %@ (No Internet)" = "Connected: %@ (No Internet)";
+"Signal: %d dBm" = "Signal: %d dBm";
+"Disconnect" = "Disconnect";
+"Not Connected" = "Not Connected";
+"Create Network..." = "Create Network...";
+"Turn WLAN Off" = "Turn WLAN Off";
+"Network Error" = "Network Error";
+"The operation failed." = "The operation failed.";
+"OK" = "OK";
+"Connect to \"%@\"" = "Connect to \"%@\"";
+"Enter the network password:" = "Enter the network password:";
+"Connect" = "Connect";
+"Cancel" = "Cancel";
+
+/* Media */
+"Media" = "Media";
+"No Media Player Running" = "No Media Player Running";
+"Pause" = "Pause";
+"Play" = "Play";
+"Next" = "Next";
+"Previous" = "Previous";
+"Stop" = "Stop";
+
+/* Notifications */
+"Notifications" = "Notifications";
+"Notifications Are Not Shown" = "Notifications Are Not Shown";
+"Do Not Disturb" = "Do Not Disturb";
+"Hide Automatically" = "Hide Automatically";
+"No Recent Notifications" = "No Recent Notifications";
+"Clear History" = "Clear History";
+"No session bus (%s)" = "No session bus (%s)";
+"Another notification service is already running." = "Another notification service is already running.";
+"Cannot register the notifications object path" = "Cannot register the notifications object path";
+
+/* Build monitor */
+"Choose Repositories..." = "Choose Repositories...";
+"No Repositories Watched" = "No Repositories Watched";
+"Some Repositories Could Not Be Checked" = "Some Repositories Could Not Be Checked";
+"Refresh Now" = "Refresh Now";
+"Build Monitor Repositories" = "Build Monitor Repositories";
+"Repositories to watch, one owner/name per line:" = "Repositories to watch, one owner/name per line:";
+"Access Token (needed only for private repositories):" = "Access Token (needed only for private repositories):";
+"Save" = "Save";

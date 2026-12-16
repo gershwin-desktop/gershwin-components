@@ -27,6 +27,25 @@ static NSString *const SoundVolumeChangedNotification = @"SoundVolumeChanged";
 @property (nonatomic, readonly) BOOL muted;
 @end
 
+/* The JACK line, only while JACK is on.  The library words it through the
+   program's strings, which are Menu.app's in the old Menu and none in
+   MenuNext, so its English lines are this bundle's keys: the fixed ones
+   are translated as they come, the running one is worded here again with
+   the bundle's format and the library's numbers. */
+static NSString *SoundJackLine(NSDictionary *status)
+{
+    NSString *line = [JackSupervisor menuTitleForStatus:status];
+    if (line == nil || ![status[JackStatusState] isEqualToString:JackStateRunning]) {
+        return line != nil ? NSLocalizedString(line, @"Sound extra: JACK status") : nil;
+    }
+    NSUInteger rate = [status[JackStatusSampleRate] unsignedIntegerValue];
+    NSString *khz = rate % 1000 == 0 ? [NSString stringWithFormat:@"%lu", (unsigned long)(rate / 1000)]
+                                     : [NSString stringWithFormat:@"%.1f", rate / 1000.0];
+    return [NSString stringWithFormat:NSLocalizedString(@"JACK: running, %@ kHz, %lu frames",
+                                                        @"Sound extra: JACK status"),
+                     khz, (unsigned long)[status[JackStatusBufferFrames] unsignedIntegerValue]];
+}
+
 @implementation SoundStatusItem
 {
     id<SoundBackend> _backend;
@@ -100,11 +119,9 @@ static NSString *const SoundVolumeChangedNotification = @"SoundVolumeChanged";
         StatusItemAddLine(menu, NSLocalizedString(@"Sound: Unavailable", @"Sound extra: no sound backend"),
                           NULL, nil);
     }
-    /* The JACK line exists only while JACK is on.  The library says it
-       in English; the fixed ones are the item's to translate. */
-    NSString *jack = [JackSupervisor menuTitleForStatus:[_jack statusDictionary]];
+    NSString *jack = SoundJackLine([_jack statusDictionary]);
     if (jack != nil) {
-        StatusItemAddLine(menu, NSLocalizedString(jack, @"Sound extra: JACK status"), NULL, nil);
+        StatusItemAddLine(menu, jack, NULL, nil);
     }
     if (!_available) {
         return;

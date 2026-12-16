@@ -34,7 +34,6 @@ static NSString *const TokenKey = @"BuildMonitor.token";
 @implementation BuildMonitorStatusItem
 {
     NSStatusItem *_item;
-    BOOL _filling;
     StatusItemRefresh *_refresh;
     NSString *_token;
     BOOL _checking, _checkAgain;
@@ -46,8 +45,7 @@ static NSString *const TokenKey = @"BuildMonitor.token";
 - (instancetype)init
 {
     self = [super init];
-    NSStatusBar *bar = [NSStatusBar systemStatusBar];
-    if (self == nil || bar == nil) {
+    if (self == nil || [NSStatusBar systemStatusBar] == nil) {
         return nil;
     }
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
@@ -61,13 +59,8 @@ static NSString *const TokenKey = @"BuildMonitor.token";
     _repositories = [defaults arrayForKey:RepositoriesKey] ?: @[];
     _token = [defaults stringForKey:TokenKey];
     _states = @{};
-    _item = [bar statusItemWithLength:NSVariableStatusItemLength];
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"BuildMonitor"];
-    [menu setAutoenablesItems:NO];
-    /* GNUstep declares every delegate method required; only
-       menuNeedsUpdate: is used. */
-    [menu setDelegate:(id<NSMenuDelegate>)self];
-    [_item setMenu:menu];
+    _item = StatusItemMake(self, @"BuildMonitor");
+    [_item setLength:NSVariableStatusItemLength];
     [self show];
     [self schedule];
     return self;
@@ -215,52 +208,31 @@ static NSString *const TokenKey = @"BuildMonitor.token";
 
 #pragma mark - Menu
 
-- (NSMenuItem *)addTo:(NSMenu *)menu title:(NSString *)title action:(SEL)action
-{
-    NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:title action:action keyEquivalent:@""];
-    [item setTarget:self];
-    [item setEnabled:action != NULL];
-    return item;
-}
-
-/* The toolkit asks again whenever an item of the menu changes, filling
-   it included: one filling at a time. */
-- (void)menuNeedsUpdate:(NSMenu *)menu
-{
-    if (!_filling) {
-        _filling = YES;
-        [self fillMenu:menu];
-        _filling = NO;
-    }
-}
-
 - (void)fillMenu:(NSMenu *)menu
 {
-    [menu removeAllItems];
     NSString *choose = NSLocalizedString(@"Choose Repositories...", @"Build monitor: open the settings panel");
     if ([_repositories count] == 0) {
-        [self addTo:menu title:NSLocalizedString(@"No Repositories Watched", @"Build monitor: nothing configured")
-             action:NULL];
+        StatusItemAddLine(menu, NSLocalizedString(@"No Repositories Watched",
+                                                  @"Build monitor: nothing configured"), NULL, nil);
         [menu addItem:[NSMenuItem separatorItem]];
-        [self addTo:menu title:choose action:@selector(showPanel:)];
+        StatusItemAddLine(menu, choose, @selector(showPanel:), self);
         return;
     }
     if ([[_states allValues] containsObject:@"error"]) {
-        [self addTo:menu title:NSLocalizedString(@"Some Repositories Could Not Be Checked",
-                                                 @"Build monitor: a request failed")
-             action:NULL];
+        StatusItemAddLine(menu, NSLocalizedString(@"Some Repositories Could Not Be Checked",
+                                                  @"Build monitor: a request failed"), NULL, nil);
     }
     NSDictionary *marks = @{ @"failure": @"!", @"running": @"○", @"success": @"✓",
                              @"error": @"?" };
     for (NSString *repository in _repositories) {
         NSString *mark = marks[_states[repository] ?: @""] ?: @"-";
-        [[self addTo:menu title:[NSString stringWithFormat:@"%@ %@", mark, repository]
-              action:@selector(openActions:)] setRepresentedObject:repository];
+        [StatusItemAddLine(menu, [NSString stringWithFormat:@"%@ %@", mark, repository],
+                           @selector(openActions:), self) setRepresentedObject:repository];
     }
     [menu addItem:[NSMenuItem separatorItem]];
-    [self addTo:menu title:NSLocalizedString(@"Refresh Now", @"Build monitor: check the builds now")
-         action:@selector(check:)];
-    [self addTo:menu title:choose action:@selector(showPanel:)];
+    StatusItemAddLine(menu, NSLocalizedString(@"Refresh Now", @"Build monitor: check the builds now"),
+                      @selector(check:), self);
+    StatusItemAddLine(menu, choose, @selector(showPanel:), self);
 }
 
 /* Through the running Workspace, which knows the person's browser

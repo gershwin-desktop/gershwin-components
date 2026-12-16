@@ -161,6 +161,15 @@ NSMenuItem *StatusItemPreferencesItem(NSString *pane, NSString *label)
     }
 }
 
+/* For an owner that reads afresh at each opening (WLAN), in a Menu that
+   says when a menu opens. */
+- (void)menuWillOpen:(NSMenu *)menu
+{
+    if ([_owner respondsToSelector:@selector(menuWillOpen:)]) {
+        [_owner menuWillOpen:menu];
+    }
+}
+
 @end
 
 static char StatusItemFillerKey;

@@ -141,7 +141,6 @@ static WLAN *ActiveWLANFromNMCLI(void)
 @implementation WLANStatusItem
 {
     NSStatusItem *_item;
-    BOOL _filling;
     id<NetworkBackend> _backend;
     dispatch_queue_t _queue;
     StatusItemRefresh *_refresh;
@@ -164,22 +163,16 @@ static WLAN *ActiveWLANFromNMCLI(void)
 - (instancetype)initWithBackend:(id<NetworkBackend>)backend
 {
     self = [super init];
-    NSStatusBar *bar = [NSStatusBar systemStatusBar];
-    if (self == nil || bar == nil || backend == nil) {
+    if (self == nil || [NSStatusBar systemStatusBar] == nil || backend == nil) {
         return nil;
     }
     _backend = backend;
     [_backend setDelegate:self];
     _queue = dispatch_queue_create("io.github.gershwin-desktop.statusitem.wlan", NULL);
     _networks = @[];
-    _item = [bar statusItemWithLength:NSVariableStatusItemLength];
+    _item = StatusItemMake(self, @"WLAN");
+    [_item setLength:NSVariableStatusItemLength];
     [[_item button] setToolTip:NSLocalizedString(@"WLAN", nil)];
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"WLAN"];
-    [menu setAutoenablesItems:NO];
-    /* GNUstep declares every delegate method required; only
-       menuNeedsUpdate: and menuWillOpen: are used. */
-    [menu setDelegate:(id<NSMenuDelegate>)self];
-    [_item setMenu:menu];
     [self show];
     __weak WLANStatusItem *weakSelf = self;
     _refresh = [[StatusItemRefresh alloc] initWithItem:_item interval:RefreshInterval
@@ -383,10 +376,7 @@ static WLAN *ActiveWLANFromNMCLI(void)
 
 - (NSMenuItem *)addTo:(NSMenu *)menu title:(NSString *)title action:(SEL)action
 {
-    NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:title action:action keyEquivalent:@""];
-    [item setTarget:self];
-    [item setEnabled:action != NULL];
-    return item;
+    return StatusItemAddLine(menu, title, action, self);
 }
 
 - (void)menuWillOpen:(NSMenu *)menu
@@ -394,22 +384,10 @@ static WLAN *ActiveWLANFromNMCLI(void)
     [self refresh:YES];
 }
 
-/* The toolkit asks again whenever an item of the menu changes, filling
-   it included: one filling at a time. */
-- (void)menuNeedsUpdate:(NSMenu *)menu
-{
-    if (!_filling) {
-        _filling = YES;
-        [self fillMenu:menu];
-        _filling = NO;
-    }
-}
-
 /* The last known state only, no scan: the refresh the opening starts
    updates the icon when it lands and the list at the next opening. */
 - (void)fillMenu:(NSMenu *)menu
 {
-    [menu removeAllItems];
     NSMenuItem *preferences = StatusItemPreferencesItem(@"Network",
         NSLocalizedString(@"Network", @"Menu extra: the name of the extra's pane"));
     if (!_available) {
@@ -533,14 +511,17 @@ static WLAN *ActiveWLANFromNMCLI(void)
     }];
 }
 
-/* wlanauth: in this bundle, else in the program's resources (the old
-   Menu keeps it there), else on the system. */
+/* wlanauth: at the top of this bundle, else in the program's resources
+   (the old Menu keeps it there), else on the system.  Next to the
+   bundle's executable the toolkit takes this bundle for the helper's
+   main bundle, so the helper speaks the bundle's languages. */
 - (NSString *)passwordHelper
 {
     NSMutableArray *places = [NSMutableArray array];
-    for (NSBundle *bundle in @[ [NSBundle bundleForClass:[self class]], [NSBundle mainBundle] ]) {
-        if ([bundle resourcePath] != nil) {
-            [places addObject:[bundle resourcePath]];
+    for (NSString *place in @[ [[NSBundle bundleForClass:[self class]] bundlePath] ?: @"",
+                               [[NSBundle mainBundle] resourcePath] ?: @"" ]) {
+        if ([place length] > 0) {
+            [places addObject:place];
         }
     }
     [places addObjectsFromArray:@[ @"/usr/local/bin", @"/usr/bin", @"/bin" ]];

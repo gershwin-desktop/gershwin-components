@@ -9,7 +9,8 @@
    icon for each state and signal level, the menu for each state, a scan
    that comes back empty keeping the list (WLANMenuListPolicy), the
    actions reaching the backend off the main thread, and the refresh
-   running only while the item is visible.  Starts a private Xvfb (the
+   running only while the item is visible, and the old extra's German.
+   Starts a private Xvfb (the
    toolkit needs a display for its menus); nothing touches a real
    network. */
 
@@ -18,6 +19,7 @@
 #import "StatusBarHost.h"
 #import "NetworkBackend.h"
 #import "MBTestXvfb.h"
+#import "MBTestLanguage.h"
 
 @protocol WLANItem
 - (instancetype)initWithBackend:(id)backend;
@@ -154,8 +156,11 @@ int main(void)
         PASS([bundle load] && [bundle principalClass] != Nil, "WLAN.bundle loads");
         PASS([bundle pathForImageResource:@"wlan-weak-locked"] != nil
              && [bundle pathForImageResource:@"wlan-off"] != nil, "with its icons");
+        /* At the top, where its main bundle is the item's, whose strings
+           it then reads. */
         PASS([[NSFileManager defaultManager] isExecutableFileAtPath:
-                 [bundle pathForResource:@"wlanauth" ofType:nil]], "and the password helper");
+                 [[bundle bundlePath] stringByAppendingPathComponent:@"wlanauth"]],
+             "and the password helper");
         PASS([bundle pathForResource:@"Dependencies-AccessPoint" ofType:@"plist"] != nil,
              "and the access point's package list");
         wlan = [[[bundle principalClass] alloc] initWithBackend:backend];
@@ -243,6 +248,26 @@ int main(void)
         PASS(Wait(^BOOL { return backend.disconnects == 1; }, 5), "Disconnect leaves it");
         PASS(!backend.onMainThread, "every backend call off the main thread");
     END_SET("the actions")
+
+    START_SET("in German")
+        backend.canTurnOff = YES;
+        backend.networks = @[ Network(@"Home", -55, WLANSecurityWPA2, YES) ];
+        Refreshed(wlan, backend, @"wlan-good");
+        MBTestUseLanguage(@"German", bundle);
+        NSArray *titles = Titles(item);
+        PASS([titles containsObject:@"Verbunden: Home (kein Internet)"]
+             && [titles containsObject:@"Trennen"] && [titles containsObject:@"WLAN deaktivieren"]
+             && [[titles lastObject] isEqual:@"Einstellungen für Netzwerk öffnen..."],
+             "joined: the network, Disconnect, Turn WLAN Off and the pane, as the old extra says them (%s)",
+             [[titles description] UTF8String]);
+        NSMenuItem *off = Entry(item, @"WLAN deaktivieren");
+        [NSApp sendAction:[off action] to:[off target] from:off];
+        PASS(Wait(^BOOL { return [Titles(item) isEqual:@[ @"WLAN: Aus", @"", @"WLAN aktivieren" ]]; }, 5),
+             "the radio off (%s)", [[Titles(item) description] UTF8String]);
+        PASS([[bundle localizedStringForKey:@"Connect to \"%@\"" value:nil table:nil]
+                 isEqual:@"Mit „%@“ verbinden"], "and the password helper's title");
+        MBTestUseLanguage(@"English", bundle);
+    END_SET("in German")
 
     START_SET("refresh only while shown")
         [item setVisible:NO];

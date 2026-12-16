@@ -53,7 +53,6 @@ static const CGFloat MenuIconSize = 16.0;
 @implementation MediaStatusItem
 {
     NSStatusItem *_item;
-    BOOL _filling;
     /* The program's hub class: the hub itself may start after the
        status items load (MenuNext starts it later), so it is asked for
        each time. */
@@ -67,20 +66,16 @@ static const CGFloat MenuIconSize = 16.0;
 {
     self = [super init];
     if (self) {
-        NSStatusBar *bar = [NSStatusBar systemStatusBar];
         Class hub = NSClassFromString(@"MediaHub");
-        if (bar == nil || ![hub respondsToSelector:@selector(sharedHub)]) {
+        if (![hub respondsToSelector:@selector(sharedHub)]) {
             NSLog(@"Media: no media hub in this program, the item is left out");
             return nil;
         }
         _hubClass = hub;
-        _item = [bar statusItemWithLength:0];
-        NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Media", nil)];
-        [menu setAutoenablesItems:NO];
-        /* GNUstep declares every delegate method required; only
-           menuNeedsUpdate: is used. */
-        [menu setDelegate:(id<NSMenuDelegate>)self];
-        [_item setMenu:menu];
+        _item = StatusItemMake(self, NSLocalizedString(@"Media", nil));
+        if (_item == nil) {
+            return nil;
+        }
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(hubChanged:)
                                                      name:HubChanged object:nil];
         [self show];
@@ -163,10 +158,7 @@ static const CGFloat MenuIconSize = 16.0;
 - (NSMenuItem *)addTo:(NSMenu *)menu title:(NSString *)title action:(SEL)action
                  icon:(NSString *)icon
 {
-    NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:title ?: @"" action:action
-                                              keyEquivalent:@""];
-    [item setTarget:self];
-    [item setEnabled:action != NULL];
+    NSMenuItem *item = StatusItemAddLine(menu, title ?: @"", action, self);
     NSImage *image = icon != nil ? [StatusItemImage([self class], icon) copy] : nil;
     if (image != nil) {
         [image setSize:NSMakeSize(MenuIconSize, MenuIconSize)];
@@ -175,20 +167,8 @@ static const CGFloat MenuIconSize = 16.0;
     return item;
 }
 
-/* The toolkit asks again whenever an item of the menu changes, filling
-   it included: one filling at a time. */
-- (void)menuNeedsUpdate:(NSMenu *)menu
-{
-    if (!_filling) {
-        _filling = YES;
-        [self fillMenu:menu];
-        _filling = NO;
-    }
-}
-
 - (void)fillMenu:(NSMenu *)menu
 {
-    [menu removeAllItems];
     NSArray *players = [[self hub] knownPlayers];
     id<MediaStatusPlayer> current = [[self hub] currentPlayer];
     if (current == nil) {

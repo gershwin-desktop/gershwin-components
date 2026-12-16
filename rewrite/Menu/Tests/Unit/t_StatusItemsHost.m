@@ -10,7 +10,7 @@
    widths as the items ask, hidden and zero-length items left out (Q373),
    order kept by the saved places, overflow (Q374), nothing rebuilt while
    a strip menu tracks (Q378), the session's own list, a click's action,
-   and the inspector's report.  Starts a private Xvfb (the toolkit needs a
+   the inspector's report, and the Clock in the old extra's German.  Starts a private Xvfb (the toolkit needs a
    display for its menus). */
 
 #import <AppKit/AppKit.h>
@@ -18,6 +18,7 @@
 #import "MBStatusItemsHost.h"
 #import "StatusBarHost.h"
 #import "MBTestXvfb.h"
+#import "MBTestLanguage.h"
 
 /* Lays the strip out as the bar does: the strip is asked for its width in
    a bar of barWidth with one title. */
@@ -114,6 +115,9 @@ int main(void)
     NSString *path = [[[[NSFileManager defaultManager] currentDirectoryPath]
         stringByAppendingPathComponent:@"../../StatusItems/Clock/Clock.bundle"]
         stringByStandardizingPath];
+    /* Loaded in German, as a session with that language starts it; the
+       rest of the test reads no strings of the Clock. */
+    MBTestUseLanguage(@"German", nil);
     PASS([host loadBundleAtPath:path], "the Clock bundle loads");
     PASS(![host loadBundleAtPath:path], "one bundle per identifier (Q383)");
     PASS(![host loadBundleAtPath:@"/nonexistent/None.bundle"], "a missing bundle loads nothing");
@@ -144,6 +148,20 @@ int main(void)
     PASS(!raised, "built again, its menu moves to the new strip (Q372)");
     PASS([[EntryFor(host, clock) title] isEqualToString:@"12:00"]
          && [EntryFor(host, clock) submenu] == [clock menu], "showing the change");
+    NSMenu *menu = [clock menu];
+    NSMenuItem *world = [menu itemAtIndex:2];
+    PASS([[world title] isEqualToString:@"Weltzeituhr"]
+         && [[[menu itemAtIndex:[menu numberOfItems] - 1] title]
+                isEqualToString:@"Einstellungen für Datum und Uhrzeit öffnen..."]
+         && [[[clock button] toolTip] isEqualToString:@"Datum und Uhrzeit"],
+         "in German: World Clock, the pane and the tool tip as the old extra says them");
+    [(id)[[world submenu] delegate] menuNeedsUpdate:[world submenu]];
+    BOOL tokio = NO;
+    for (NSMenuItem *row in [[world submenu] itemArray]) {
+        tokio = tokio || [[row title] hasPrefix:@"Tokio "];
+    }
+    PASS(tokio, "and the world clock's cities");
+    MBTestUseLanguage(@"English", [NSBundle bundleWithPath:path]);
     END_SET("the Clock bundle")
 
     START_SET("order, visibility and width")

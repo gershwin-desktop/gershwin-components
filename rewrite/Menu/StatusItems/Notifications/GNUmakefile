@@ -40,5 +40,8 @@ Notifications_BUNDLE_LIBS += $(DBUS_LIBS) -lX11
 # declares methods without a return type.
 $(OLD_EXTRA)/NotificationShape.m_FILE_FLAGS += -Wno-missing-method-return-type
 
+SHARED_CODE = yes
+STRINGS = yes
+
 include ../Shared/Shared.make
 include $(GNUSTEP_MAKEFILES)/bundle.make

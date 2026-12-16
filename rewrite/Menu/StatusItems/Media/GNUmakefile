@@ -20,6 +20,7 @@ BUNDLE_EXTENSION = .bundle
 Media_PRINCIPAL_CLASS = MediaStatusItem
 Media_OBJC_FILES = MediaStatusItem.m
 SHARED_CODE = yes
+STRINGS = yes
 ICONS = media-play media-pause media-stop media-next media-previous
 
 include ../Shared/Shared.make

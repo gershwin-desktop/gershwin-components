@@ -4,7 +4,8 @@
 # The clock status item.  Its principal class makes an NSStatusItem through
 # [NSStatusBar systemStatusBar] and nothing else of Menu's: it imports the
 # status bar interface's header and links no library of ours.  The world
-# clock's list is the old Clock extra's, compiled from there.
+# clock's list is the old Clock extra's, compiled from there; the shared
+# code gives it the old extra's strings in English, German and Japanese.
 
 ifeq ($(GNUSTEP_MAKEFILES),)
  export PATH := $(PATH):/System/Library/Tools
@@ -22,8 +23,11 @@ BUNDLE_EXTENSION = .bundle
 Clock_PRINCIPAL_CLASS = ClockStatusItem
 Clock_OBJC_FILES = ClockStatusItem.m ../../../../Menu/MenuExtras/ClockExtra/WorldClockList.m
 
-ADDITIONAL_INCLUDE_DIRS += -I../../../../Libraries/StatusBar -I../../../../Menu/MenuExtras/ClockExtra
-ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-arc-exceptions -fobjc-runtime=gnustep-2.0 \
-	-Wall -Wextra -Wno-unused-parameter
+ADDITIONAL_INCLUDE_DIRS += -I../../../../Menu/MenuExtras/ClockExtra
+
+SHARED_CODE = yes
+STRINGS = yes
+
+include ../Shared/Shared.make
 
 include $(GNUSTEP_MAKEFILES)/bundle.make

@@ -9,8 +9,8 @@
    and a private Xvfb.  No player: no room on the bar; a player: the
    readout of its state (play, pause, stop), the menu with what plays and
    the commands, commands reaching the player through the hub, the state
-   asked for shown at once, two players to choose from, and the item gone
-   again when the players quit.  Every name carries the test's pid; no
+   asked for shown at once, two players to choose from, the menu in the
+   old extra's German, and the item gone again when the players quit.  Every name carries the test's pid; no
    sound is made. */
 
 #import <AppKit/AppKit.h>
@@ -21,6 +21,7 @@
 #import "MBMediaHub.h"
 #import "StatusBarHost.h"
 #import "MBTestXvfb.h"
+#import "MBTestLanguage.h"
 #include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -229,11 +230,21 @@ int main(int argc, char **argv)
         PASS(Wait(^BOOL { return [second said:@"command Stop"]; }, 5), "the commands go to the picked one");
     END_SET("two players")
 
+    START_SET("in German")
+        MBTestUseLanguage(@"German", bundle);
+        NSArray *titles = Titles(item);
+        PASS(([[titles subarrayWithRange:NSMakeRange(2, 4)]
+                  isEqual:@[ @"Wiedergabe", @"Nächster Titel", @"Vorheriger Titel", @"Stopp" ]]),
+             "the commands as the old extra says them (%s)", [[titles description] UTF8String]);
+    END_SET("in German")
+
     START_SET("the players quit")
         Stop(first);
         Stop(second);
         PASS(Wait(^BOOL { return [item length] == 0 && [[item button] image] == nil; }, 5),
              "the item takes no room again");
+        PASS(([Titles(item) isEqual:@[ @"Kein Medienprogramm aktiv" ]]), "and says so in German");
+        MBTestUseLanguage(@"English", bundle);
     END_SET("the players quit")
 
     [media release];

@@ -10,8 +10,9 @@
    only when what the bar shows changes, the widths of the old extras;
    then each item against stand-ins for what it reads
    (battery files and sysctls, processor and memory counts, the backlight,
-   the saved keyboard layouts, the sound system, the Bluetooth stack), and
-   the built bundles' strings and icons.  The battery cases are those of
+   the saved keyboard layouts, the sound system, the Bluetooth stack), each
+   menu in the old extras' German, and the built bundles' strings and
+   icons.  The battery cases are those of
    Menu's t_BatteryRefresh and t_BatteryLidMenuItem, against the item.
    Starts a private Xvfb (the toolkit needs a display for its menus). */
 
@@ -27,6 +28,7 @@
 #import "JackSupervisor.h"
 #import "SoundBackend.h"
 #import "MBTestXvfb.h"
+#import "MBTestLanguage.h"
 #include <math.h>
 
 /* The items' interfaces, as their sources declare them. */
@@ -403,6 +405,8 @@ static NSArray *keyboardMenu;
 @end
 
 static FakeSound *sound;
+/* What the stand-in JACK reports; starting unless a case says else. */
+static NSDictionary *jackStatus;
 
 @interface FakeJack : JackSupervisor
 @end
@@ -415,7 +419,7 @@ static FakeSound *sound;
 }
 - (NSDictionary *)statusDictionary
 {
-    return @{JackStatusState: JackStateStarting};
+    return jackStatus ?: @{JackStatusState: JackStateStarting};
 }
 @end
 
@@ -708,6 +712,11 @@ static void TestSound(void)
     sound->volume = 0.9f;
     [[NSNotificationCenter defaultCenter] postNotificationName:@"SoundVolumeChanged" object:nil];
     PASS_EQUAL([Titles(Open(item)) firstObject], @"Volume 90%", "the volume keys' change is read");
+    jackStatus = @{JackStatusState: JackStateRunning, JackStatusSampleRate: @44100,
+                   JackStatusBufferFrames: @512};
+    PASS_EQUAL(Titles(Open(item))[1], @"JACK: running, 44.1 kHz, 512 frames",
+               "JACK running: its rate and frames, as the old extra");
+    jackStatus = nil;
     [item release];
     END_SET("Sound")
 }
@@ -737,6 +746,71 @@ static void TestBluetooth(void)
     PASS([Refresher(bluetooth) interval] == 60.0, "the stack is read once a minute");
     [bluetooth release];
     END_SET("Bluetooth")
+}
+
+/* With German as the session's language each menu says what the old
+   extra says.  In this tool the items' bundle is the tool, which carries
+   the bundles' tables (the makefile's resources). */
+static void TestGerman(void)
+{
+    START_SET("in German")
+    MBTestUseLanguage(@"German", [NSBundle mainBundle]);
+    FakeCPU *cpu = [[FakeCPU alloc] init];
+    PASS_EQUAL(Titles(Open(cpu)), @[ @"CPU: 0%" ], "CPU (the same words in German)");
+    [cpu release];
+
+    FakeRAM *ram = [[FakeRAM alloc] init];
+    ram->total = 8ULL * 1024 * 1024;
+    ram->used = 2ULL * 1024 * 1024;
+    [ram refresh];
+    PASS_EQUAL([Titles(Open(ram)) firstObject], @"Arbeitsspeicher: 25%", "RAM");
+    [ram release];
+
+    LidBattery *battery = [[LidBattery alloc] init];
+    battery->sysfs = [Battery(@"0", @"Discharging", @"70") retain];
+    [battery refresh];
+    NSArray *titles = Titles(Open(battery));
+    PASS([titles[0] isEqual:@"70% (Wird entladen)"] && [titles[1] isEqual:@"Stromquelle: Batterie"]
+         && [titles containsObject:@"Beim Zuklappen wach bleiben"]
+         && [[titles lastObject] isEqual:@"Einstellungen für Energie öffnen..."],
+         "Battery (%s)", [[titles description] UTF8String]);
+    [battery release];
+
+    backlight->current = 50;
+    FakeBrightness *brightness = [[FakeBrightness alloc] init];
+    PASS_EQUAL(Titles(Open(brightness)), (@[ @"Helligkeit 50%", @"-", @"Heller", @"Dunkler", @"-",
+                                             @"Einstellungen für Bildschirm öffnen..." ]),
+               "Brightness");
+    [brightness release];
+
+    FakeKeyboard *keyboard = [[FakeKeyboard alloc] init];
+    PASS_EQUAL([Titles(Open(keyboard)) lastObject], @"Einstellungen für Tastatur öffnen...", "Keyboard");
+    [keyboard release];
+
+    sound->volume = 0.5f;
+    sound->muted = NO;
+    jackStatus = @{JackStatusState: JackStateRunning, JackStatusSampleRate: @48000,
+                   JackStatusBufferFrames: @256};
+    FakeSoundItem *item = [[FakeSoundItem alloc] init];
+    SpinUntil(^BOOL { return [Titles(Open(item)) count] > 2; });
+    PASS_EQUAL(Titles(Open(item)), (@[ @"Lautstärke 50%", @"JACK: aktiv, 48 kHz, 256 Frames", @"-",
+                                       @"Ton aus", @"Lauter", @"Leiser", @"-",
+                                       @"Einstellungen für Ton öffnen..." ]),
+               "Sound, the JACK line too");
+    jackStatus = @{JackStatusState: JackStateFailed};
+    PASS_EQUAL(Titles(Open(item))[1], @"JACK: Fehler, siehe Protokoll", "and JACK failing");
+    jackStatus = nil;
+    [item release];
+
+    stack->on = YES;
+    FakeBluetooth *bluetooth = [[FakeBluetooth alloc] init];
+    PASS(SpinUntil(^BOOL { return [Titles(Open(bluetooth)) containsObject:@"Bluetooth deaktivieren"]; })
+         && [Titles(Open(bluetooth))[0] isEqual:@"Bluetooth: Ein"]
+         && [[Titles(Open(bluetooth)) lastObject] isEqual:@"Einstellungen für Bluetooth öffnen..."],
+         "Bluetooth (%s)", [[Titles(Open(bluetooth)) description] UTF8String]);
+    [bluetooth release];
+    MBTestUseLanguage(@"English", [NSBundle mainBundle]);
+    END_SET("in German")
 }
 
 /* What each built bundle carries: its principal class, its icons and the
@@ -797,6 +871,7 @@ int main(void)
     TestKeyboard();
     TestSound();
     TestBluetooth();
+    TestGerman();
     TestBundles();
     MBTestXvfbStop(xvfb);
     [pool release];

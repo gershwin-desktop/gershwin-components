@@ -15,6 +15,7 @@
 
 #import <AppKit/AppKit.h>
 #import "StatusBar.h"
+#import "StatusItemRefresh.h"
 #import "NotificationBus.h"
 #import "NotificationCenter.h"
 #import "NotificationPresenter.h"
@@ -107,7 +108,6 @@ static const NSUInteger TitleLength = 48;
 @implementation NotificationsStatusItem
 {
     NSStatusItem *_item;
-    BOOL _filling;
     GWNotificationCenter *_center;
     GWNotificationPresenter *_presenter;
     GWNotificationBus *_bus;
@@ -119,8 +119,7 @@ static const NSUInteger TitleLength = 48;
 {
     self = [super init];
     if (self) {
-        NSStatusBar *bar = [NSStatusBar systemStatusBar];
-        if (bar == nil) {
+        if ([NSStatusBar systemStatusBar] == nil) {
             return nil;
         }
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
@@ -142,14 +141,9 @@ static const NSUInteger TitleLength = 48;
             NSLog(@"Notifications: not serving notifications: %@", problem);
         }
 
-        _item = [bar statusItemWithLength:NSVariableStatusItemLength];
+        _item = StatusItemMake(self, NSLocalizedString(@"Notifications", nil));
+        [_item setLength:NSVariableStatusItemLength];
         [[_item button] setToolTip:NSLocalizedString(@"Notifications", nil)];
-        NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Notifications", nil)];
-        [menu setAutoenablesItems:NO];
-        /* GNUstep declares every delegate method required; only
-           menuNeedsUpdate: is used. */
-        [menu setDelegate:(id<NSMenuDelegate>)self];
-        [_item setMenu:menu];
         [self showBell];
     }
     return self;
@@ -175,51 +169,31 @@ static const NSUInteger TitleLength = 48;
     [[_item button] setImage:_bells[silenced]];
 }
 
-- (NSMenuItem *)addTo:(NSMenu *)menu title:(NSString *)title action:(SEL)action
-{
-    NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:title action:action keyEquivalent:@""];
-    [item setTarget:self];
-    [item setEnabled:action != NULL];
-    return item;
-}
-
-/* The toolkit asks again whenever an item of the menu changes, filling
-   it included: one filling at a time. */
-- (void)menuNeedsUpdate:(NSMenu *)menu
-{
-    if (!_filling) {
-        _filling = YES;
-        [self fillMenu:menu];
-        _filling = NO;
-    }
-}
-
 /* Built as it opens: the history changes with every notification. */
 - (void)fillMenu:(NSMenu *)menu
 {
-    [menu removeAllItems];
     if (_serverProblem != nil) {
-        [self addTo:menu title:NSLocalizedString(@"Notifications Are Not Shown",
-                                                 @"Notifications extra: the server could not start")
-             action:NULL];
-        [self addTo:menu title:_serverProblem action:NULL];
+        StatusItemAddLine(menu, NSLocalizedString(@"Notifications Are Not Shown",
+                                                  @"Notifications extra: the server could not start"),
+                          NULL, nil);
+        StatusItemAddLine(menu, _serverProblem, NULL, nil);
         return;
     }
-    [[self addTo:menu title:NSLocalizedString(@"Do Not Disturb",
-                                              @"Notifications extra: hold back notifications")
-          action:@selector(toggleDoNotDisturb:)]
+    [StatusItemAddLine(menu, NSLocalizedString(@"Do Not Disturb",
+                                               @"Notifications extra: hold back notifications"),
+                       @selector(toggleDoNotDisturb:), self)
         setState:[_center doNotDisturb] ? NSOnState : NSOffState];
-    [[self addTo:menu title:NSLocalizedString(@"Hide Automatically",
-                                              @"Notifications extra: notifications expire on their own")
-          action:@selector(toggleHideAutomatically:)]
+    [StatusItemAddLine(menu, NSLocalizedString(@"Hide Automatically",
+                                               @"Notifications extra: notifications expire on their own"),
+                       @selector(toggleHideAutomatically:), self)
         setState:[_center hidesAutomatically] ? NSOnState : NSOffState];
     [menu addItem:[NSMenuItem separatorItem]];
 
     NSArray *history = [_center history];
     if ([history count] == 0) {
-        [self addTo:menu title:NSLocalizedString(@"No Recent Notifications",
-                                                 @"Notifications extra: empty history")
-             action:NULL];
+        StatusItemAddLine(menu, NSLocalizedString(@"No Recent Notifications",
+                                                  @"Notifications extra: empty history"),
+                          NULL, nil);
         return;
     }
     for (NSUInteger i = 0; i < [history count] && i < HistoryInMenu; i++) {
@@ -228,12 +202,12 @@ static const NSUInteger TitleLength = 48;
         if ([title length] > TitleLength) {
             title = [[title substringToIndex:TitleLength - 1] stringByAppendingString:@"..."];
         }
-        [[self addTo:menu title:title action:NULL] setToolTip:[notification appName]];
+        [StatusItemAddLine(menu, title, NULL, nil) setToolTip:[notification appName]];
     }
     [menu addItem:[NSMenuItem separatorItem]];
-    [self addTo:menu title:NSLocalizedString(@"Clear History",
-                                             @"Notifications extra: forget the shown notifications")
-         action:@selector(clearHistory:)];
+    StatusItemAddLine(menu, NSLocalizedString(@"Clear History",
+                                              @"Notifications extra: forget the shown notifications"),
+                      @selector(clearHistory:), self);
 }
 
 - (void)toggleDoNotDisturb:(id)sender

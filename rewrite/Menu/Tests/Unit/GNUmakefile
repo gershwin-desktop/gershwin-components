@@ -316,6 +316,11 @@ $(ITEMS)/Bluetooth/BluetoothStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
 # builds them; in a tool the item's strings and the program's are one.
 $(EXTRAS)/BluetoothExtra/BluetoothMenuState.m_FILE_FLAGS += $(ARCFLAGS)
 $(EXTRAS)/BluetoothExtra/BluetoothMenuRefresher.m_FILE_FLAGS += $(ARCFLAGS)
+# The bundles' strings, so the tool (the items' bundle here) speaks German
+# as they do.
+t_StatusItems_HAS_RESOURCE_BUNDLE = yes
+t_StatusItems_RESOURCE_FILES = $(ITEMS)/Shared/English.lproj $(ITEMS)/Shared/German.lproj \
+	$(ITEMS)/Shared/Japanese.lproj
 t_StatusItems_INCLUDE_DIRS += -I$(ITEMS)/Shared -I$(STATUSBAR) -I$(EXTRAS)/RAMExtra \
 	-I$(EXTRAS)/BluetoothExtra -I../../../../Energy -I../../../../Keyboard \
 	-I../../../../Sound -I../../../../Bluetooth -I/System/Library/Headers/CPUGovernorBackend \

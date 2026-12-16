@@ -10,7 +10,8 @@
    shows its bubble and lands in the bell's menu, CloseNotification takes
    the bubble away, Do Not Disturb strikes the bell through, holds
    bubbles back and is kept in the defaults, Clear History empties the
-   menu, and a second server leaves the name to the first and says so.
+   menu, and a second server leaves the name to the first and says so;
+   the menus also in the old extra's German.
    The server's rules themselves are tested in Menu/Tests/Unit
    (t_Notification*), whose files the bundle compiles unchanged. */
 
@@ -18,6 +19,7 @@
 #import "Testing.h"
 #import "StatusBarHost.h"
 #import "MBTestXvfb.h"
+#import "MBTestLanguage.h"
 #include <signal.h>
 #include <stdlib.h>
 
@@ -176,12 +178,22 @@ int main(void)
         PASS([Titles(item) containsObject:@"No Recent Notifications"], "Clear History empties the menu");
     END_SET("Do Not Disturb")
 
+    START_SET("in German")
+        MBTestUseLanguage(@"German", bundle);
+        PASS(([Titles(item) isEqual:@[ @"Nicht stören", @"Automatisch ausblenden", @"",
+                                       @"Keine neuen Mitteilungen" ]]),
+             "the menu as the old extra says it");
+    END_SET("in German")
+
     START_SET("a second server")
         id second = [[[bundle principalClass] alloc] init];
         NSStatusItem *secondItem = [SBStatusBarItems([NSStatusBar systemStatusBar]) lastObject];
         NSArray *titles = Titles(secondItem);
-        PASS(secondItem != item && [titles count] == 2 && [titles[0] isEqual:@"Notifications Are Not Shown"],
-             "leaves the name to the first and says so");
+        PASS(secondItem != item && ([titles isEqual:@[ @"Mitteilungen werden nicht angezeigt",
+                                                       @"Ein anderer Mitteilungsdienst ist bereits aktiv." ]]),
+             "leaves the name to the first and says so, in German too (%s)",
+             [[titles description] UTF8String]);
+        MBTestUseLanguage(@"English", bundle);
         PASS([Call(@"GetServerInformation", @[]) rangeOfString:@"Gershwin"].location != NSNotFound,
              "the first still answers");
         [second release];

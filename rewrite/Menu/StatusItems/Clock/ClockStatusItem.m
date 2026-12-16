@@ -7,10 +7,11 @@
 /* The clock on the bar: the time, and a menu with the date, the world
  * clock and the Date and Time preferences.  A status item like any
  * program's: made through [NSStatusBar systemStatusBar], nothing else of
- * Menu's is used. */
+ * Menu's is used.  Its strings are the old Clock extra's (Shared). */
 
 #import <AppKit/AppKit.h>
 #import "StatusBar.h"
+#import "StatusItemRefresh.h"
 #import "WorldClockList.h"
 #include <time.h>
 
@@ -87,14 +88,8 @@
     [_menu addItem:world];
     [_menu addItem:[NSMenuItem separatorItem]];
 
-    NSString *title = [NSString stringWithFormat:
-        NSLocalizedString(@"Open %@ Preferences...", @"Status item: opens its pane"),
-        NSLocalizedString(@"Date and Time", @"Status item: the name of its pane")];
-    NSMenuItem *preferences = [[NSMenuItem alloc] initWithTitle:title
-                                                         action:@selector(openPreferences:)
-                                                  keyEquivalent:@""];
-    [preferences setTarget:self];
-    [_menu addItem:preferences];
+    [_menu addItem:StatusItemPreferencesItem(@"TimeZone",
+        NSLocalizedString(@"Date and Time", @"Menu extra: the name of the extra's pane"))];
     return _menu;
 }
 
@@ -165,25 +160,6 @@
 {
     if (menu == _worldMenu) {
         _worldOpen = NO;
-    }
-}
-
-/* A task, not NSWorkspace, which would wait on System Preferences over
-   Distributed Objects on the thread that draws the bar (Q367). */
-- (void)openPreferences:(id)sender
-{
-    (void)sender;
-    NSString *app = [[NSWorkspace sharedWorkspace] fullPathForApplication:@"SystemPreferences"];
-    NSString *executable = app != nil ? [[NSBundle bundleWithPath:app] executablePath] : nil;
-    if (executable == nil) {
-        NSBeep();
-        return;
-    }
-    @try {
-        [NSTask launchedTaskWithLaunchPath:executable arguments:@[ @"TimeZone" ]];
-    } @catch (NSException *exception) {
-        NSLog(@"Clock: System Preferences did not start: %@", exception);
-        NSBeep();
     }
 }
 

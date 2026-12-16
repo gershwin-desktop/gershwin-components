@@ -7,15 +7,17 @@
 /* The build monitor status item (S13): its rules (a repository's state
    from GitHub's answer, the rate limit, the check interval, the bar's
    icon, the settings panel's text), then the bundle as built on a private
-   Xvfb: its icons, the menu with nothing watched and with states, no
-   check without repositories, and curl's answer read back (a file URL, so
-   nothing goes to the network). */
+   Xvfb: its icons, the menu with nothing watched and with states, the
+   menu in the old extra's German, no check without repositories, and
+   curl's answer read back (a file URL, so nothing goes to the
+   network). */
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "BuildMonitorRuns.h"
 #import "StatusBarHost.h"
 #import "MBTestXvfb.h"
+#import "MBTestLanguage.h"
 
 @interface NSObject (BuildMonitorItem)
 + (NSData *)fetch:(NSString *)url token:(NSString *)token status:(NSInteger *)status;
@@ -134,6 +136,16 @@ int main(void)
         titles = Titles(item);
         PASS([titles containsObject:@"○ b/two"] && [titles containsObject:@"✓ c/three"]
              && ![titles containsObject:@"Some Repositories Could Not Be Checked"], "running and passed marks");
+        MBTestUseLanguage(@"German", bundle);
+        [monitor setValue:@{ @"b/two": @"error" } forKey:@"states"];
+        titles = Titles(item);
+        PASS([titles[0] isEqual:@"Einige Repositorys konnten nicht geprüft werden"]
+             && [titles containsObject:@"Jetzt aktualisieren"]
+             && [[titles lastObject] isEqual:@"Repositorys auswählen..."],
+             "in German as the old extra says it (%s)", [[titles description] UTF8String]);
+        [monitor setValue:@[] forKey:@"repositories"];
+        PASS([Titles(item)[0] isEqual:@"Keine Repositorys beobachtet"], "nothing watched, in German");
+        MBTestUseLanguage(@"English", bundle);
 
         NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:
                              [NSString stringWithFormat:@"t_BuildMonitor-%d.json", (int)getpid()]];

@@ -20,6 +20,7 @@ BUNDLE_EXTENSION = .bundle
 BuildMonitor_PRINCIPAL_CLASS = BuildMonitorStatusItem
 BuildMonitor_OBJC_FILES = BuildMonitorStatusItem.m BuildMonitorRuns.m
 SHARED_CODE = yes
+STRINGS = yes
 ICONS = build-failed build-unknown build-running build-passed
 
 include ../Shared/Shared.make
