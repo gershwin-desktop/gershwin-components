@@ -162,8 +162,10 @@ NSMenu panels built from `MBMenuNode` on demand; the bar closes the panel
 it opened when tracking ends (Q220) and never replaces a menu while one is
 open (Q219, Q221). Keyboard navigation of an open menu and the focus
 return after it closes are ported from `MenuTrackingKeyboard` and
-`MenuFocusReturn` (tested). The strut is set after mapping and set again on
-screen changes (Q078, Q080).
+`MenuFocusReturn` (tested). The dock type, states and strut are set before the window is
+mapped, again right after (the toolkit sets a type from the level when it
+maps), and on every layout; under gershwin-windowmanager the work area
+follows without clearing the strut first or reapplying it (Q078, Q080).
 
 Status items: the host of the status bar library (PLAN "Status items"),
 ordered by `autosaveName` keys, overflow into an item with a menu when they
@@ -176,6 +178,7 @@ a bug; a slice that needs a new one adds it here first.
 
 | Timer | Period | Why | Module |
 |---|---|---|---|
+| Slide-in | 0.016 s steps for 0.3 s, once at start | the bar comes down from above the screen in whole pixels (Q088) | Bar UI |
 | Title blink | 0.15 s, once | the title of a menu whose item a key equivalent chose is highlighted for a moment (Q231) | Bar UI |
 | Clock | to the next minute (or second when seconds show) | the clock status item | status item |
 | Status item refresh | per item, at most once a second, only while shown | battery, CPU, network values that nothing pushes | status items base |
@@ -217,6 +220,13 @@ rewrite/Menu/
   Tests/Perf     the performance baseline (R0.7)
   Tools/         loc.sh, menu-ab
 ```
+
+The pure, tested parts both Menus need stay in `Menu/` until the switch
+(phase 7) and MenuNext compiles them from there, so each exists once and
+a fix reaches both: `PrimaryMonitor` (also kept in step with
+gershwin-workspace), `MenuBarGeometry`, `MenuInspector` so far; their unit
+tests stay in `Menu/Tests/Unit`. They count against the rewrite's budget
+(SLICES.md lists them per slice).
 
 Budgets are the PLAN Phase 2 table (about 11,500 lines without status
 items and toolkit modules), counted by `Tools/loc.sh`. The toolkit modules

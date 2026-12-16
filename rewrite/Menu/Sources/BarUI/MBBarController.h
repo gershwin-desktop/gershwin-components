@@ -1,0 +1,28 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <AppKit/AppKit.h>
+
+/* The distributed notification the Display pane posts after it stored a
+   new GSScaleFactor; the bar lays itself out again on it instead of polling
+   the defaults (Q084). */
+extern NSString *const MBScaleFactorDidChangeNotification;
+
+/* Owns the bar window: places it on the primary monitor at the theme's
+   height and the toolkit's scale, reserves its strip with a strut, slides
+   it in at start and follows screen and scale changes. */
+@interface MBBarController : NSObject
+
+@property (nonatomic, readonly) NSWindow *window;
+@property (nonatomic, readonly) NSView *barView;
+
+/* Creates the window above the screen and starts the slide-in. */
+- (void)showBar;
+
+/* Reads the screen layout from the X server and places the bar again. */
+- (void)layoutBar;
+
+@end
