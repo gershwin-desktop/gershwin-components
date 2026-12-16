@@ -2,7 +2,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState t_MenuExtraEnabledPreference t_CrashHandler t_MenuTerminationSignals t_MenuKeycodes t_MediaKeyTransport
+TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState t_MenuExtraEnabledPreference t_CrashHandler t_MenuTerminationSignals t_MenuKeycodes t_MediaKeyTransport t_ExtraTick
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -276,6 +276,15 @@ t_MediaKeyTransport_OBJC_FILES = t_MediaKeyTransport.m ../../MediaKeyController.
 t_MediaKeyTransport_OBJCFLAGS += -I../../../MediaRemote -I../../../Sound -I../../../Network
 t_MediaKeyTransport_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
 t_MediaKeyTransport_TOOL_LIBS += -ldbus-1 -ldispatch -lgnustep-gui -lX11
+
+# The Sound and Brightness extras on the manager's tick, with stand-in
+# backends and a stand-in JackSupervisor defined in the test.
+t_ExtraTick_OBJC_FILES = t_ExtraTick.m ../../GSMenuExtraContext.m \
+	../../MenuExtras/SoundExtra/SoundExtra.m ../../MenuExtras/BrightnessExtra/BrightnessExtra.m
+../../MenuExtras/SoundExtra/SoundExtra.m_FILE_FLAGS += $(ARCFLAGS)
+../../MenuExtras/BrightnessExtra/BrightnessExtra.m_FILE_FLAGS += $(ARCFLAGS)
+t_ExtraTick_OBJCFLAGS += -I../../MenuExtras/SoundExtra -I../../MenuExtras/BrightnessExtra -I../../../Sound
+t_ExtraTick_TOOL_LIBS += -lgnustep-gui -ldispatch
 
 # The window scans in MenuUtils.m are ARC in Menu; the test tool itself stays
 # non-ARC.  Needs an X display to do anything (it says so when there is none).
