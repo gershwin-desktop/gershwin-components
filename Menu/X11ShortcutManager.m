@@ -7,6 +7,7 @@
 
 #import "X11ShortcutManager.h"
 #import "MenuXErrorTrap.h"
+#import "MenuKeycodes.h"
 #import "GTKActionTarget.h"
 #import "AppMenuWidget.h"
 #import "DBusMenuShortcutParser.h"
@@ -534,25 +535,32 @@ static void NoteRefusedGrab(XErrorEvent *event, void *context)
         [_xf86ReleaseActions setObject:releaseDict forKey:ksNum];
     }
 
-    KeyCode keycode = XKeysymToKeycode(_display, keysym);
-    if (keycode != 0) {
-        // Grab with AnyModifier to capture regardless of NumLock etc.
-        // The event handler filters out lock masks.
-        for (unsigned int mods = 0; mods <= 2; mods++) {
-            unsigned int mod = (mods == 0) ? AnyModifier :
-                               (mods == 1) ? 0 :
-                               _numlock_mask;
-            XGrabKey(_display, keycode, mod, DefaultRootWindow(_display), True,
-                     GrabModeAsync, GrabModeAsync);
+    /* Every key that sends the keysym, not only the one XKeysymToKeycode
+       names: a keyboard may send play, say, from any of several keycodes,
+       and a key that is not grabbed is not heard. */
+    NSArray<NSNumber *> *keycodes = MenuKeycodesForKeysym(_display, keysym);
+    if ([keycodes count] > 0) {
+        for (NSNumber *code in keycodes) {
+            KeyCode keycode = (KeyCode)[code intValue];
+            // Grab with AnyModifier to capture regardless of NumLock etc.
+            // The event handler filters out lock masks.
+            for (unsigned int mods = 0; mods <= 2; mods++) {
+                unsigned int mod = (mods == 0) ? AnyModifier :
+                                   (mods == 1) ? 0 :
+                                   _numlock_mask;
+                XGrabKey(_display, keycode, mod, DefaultRootWindow(_display), True,
+                         GrabModeAsync, GrabModeAsync);
+            }
+
+            // Store in _grabbedKeys so suspend/resumeKeyGrabs can re-grab them
+            NSString *keycodeModifierKey = [NSString stringWithFormat:@"%d_%u", keycode, AnyModifier];
+            [_grabbedKeys setObject:[kXF86GrabPrefix stringByAppendingString:[ksNum stringValue]]
+                             forKey:keycodeModifierKey];
         }
         XSync(_display, False);
 
-        // Store in _grabbedKeys so suspend/resumeKeyGrabs can re-grab them
-        NSString *keycodeModifierKey = [NSString stringWithFormat:@"%d_%u", keycode, AnyModifier];
-        [_grabbedKeys setObject:[kXF86GrabPrefix stringByAppendingString:[ksNum stringValue]]
-                         forKey:keycodeModifierKey];
-
-        NSLog(@"X11ShortcutManager: Registered XF86 key 0x%lx with keycode %d", (unsigned long)keysym, keycode);
+        NSLog(@"X11ShortcutManager: Registered XF86 key 0x%lx with keycodes %@",
+              (unsigned long)keysym, [keycodes componentsJoinedByString:@", "]);
     } else {
         NSLog(@"X11ShortcutManager: Registered XF86 key 0x%lx (keysym-only, no keycode mapping)", (unsigned long)keysym);
     }
