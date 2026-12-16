@@ -7,6 +7,7 @@
 #define _GNU_SOURCE
 #include <pthread.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 #include "gad.h"
 
@@ -20,18 +21,37 @@ void gad_main_call_init(unsigned (*idle_add)(int (*)(void *), void *))
 typedef struct
 {
   void *(*fn)(void *);
-  void *arg;
   void (*destroy)(void *);
   void *result;
   int done;
   int abandoned;
   pthread_mutex_t lock;
   pthread_cond_t cond;
+  /* The caller's argument, copied: the caller may be gone by the time the
+     main loop runs fn. */
+  unsigned char arg[];
 } MainCall;
+
+static void main_call_free(MainCall *c)
+{
+  pthread_mutex_destroy(&c->lock);
+  pthread_cond_destroy(&c->cond);
+  free(c);
+}
 
 static int main_call_idle(void *data)
 {
   MainCall *c = data;
+  /* A call the caller already gave up on is not run: nobody waits for its
+     result, and its work (reading the toolkit's widgets) would be wasted. */
+  pthread_mutex_lock(&c->lock);
+  int abandoned = c->abandoned;
+  pthread_mutex_unlock(&c->lock);
+  if (abandoned)
+    {
+      main_call_free(c);
+      return 0;
+    }
   void *result = c->fn(c->arg);
   pthread_mutex_lock(&c->lock);
   if (c->abandoned)
@@ -39,7 +59,7 @@ static int main_call_idle(void *data)
       pthread_mutex_unlock(&c->lock);
       if (c->destroy)
         c->destroy(result);
-      free(c);
+      main_call_free(c);
       return 0;
     }
   c->result = result;
@@ -49,17 +69,18 @@ static int main_call_idle(void *data)
   return 0;
 }
 
-void *gad_main_call(void *(*fn)(void *), void *arg, void (*destroy)(void *),
-                    int timeout_ms)
+void *gad_main_call(void *(*fn)(void *), const void *arg, size_t arg_size,
+                    void (*destroy)(void *), int timeout_ms)
 {
-  MainCall *c = calloc(1, sizeof *c);
+  MainCall *c = calloc(1, sizeof *c + arg_size);
   if (c == NULL || gIdleAdd == NULL)
     {
       free(c);
       return NULL;
     }
   c->fn = fn;
-  c->arg = arg;
+  if (arg_size > 0)
+    memcpy(c->arg, arg, arg_size);
   c->destroy = destroy;
   pthread_mutex_init(&c->lock, NULL);
   pthread_cond_init(&c->cond, NULL);
@@ -79,9 +100,7 @@ void *gad_main_call(void *(*fn)(void *), void *arg, void (*destroy)(void *),
     {
       result = c->result;
       pthread_mutex_unlock(&c->lock);
-      pthread_mutex_destroy(&c->lock);
-      pthread_cond_destroy(&c->cond);
-      free(c);
+      main_call_free(c);
     }
   else
     {

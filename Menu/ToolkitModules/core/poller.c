@@ -269,7 +269,7 @@ static void snapshot_destroy(void *result)
 static GadNode *run_on_main(unsigned long xid, int refresh, int *changed)
 {
   SnapshotRequest s = { xid, refresh };
-  SnapshotResult *r = gad_main_call(snapshot_call, &s, snapshot_destroy, SNAPSHOT_TIMEOUT_MS);
+  SnapshotResult *r = gad_main_call(snapshot_call, &s, sizeof s, snapshot_destroy, SNAPSHOT_TIMEOUT_MS);
   GadNode *tree = NULL;
   if (r)
     {

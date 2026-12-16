@@ -7,6 +7,8 @@
 #ifndef GAD_H
 #define GAD_H
 
+#include <stddef.h>
+
 /* Plain-C description of one menu item.  It is the only thing that crosses
  * between the GTK side (module.c, no GTK headers, everything resolved with
  * dlsym) and the Distributed Objects side (bridge.m, Foundation only). */
@@ -53,13 +55,16 @@ GadNode *gad_node_at_path(GadNode *root, const int *path, int len);
 unsigned long long gad_node_signature(const GadNode *node, int with_state,
                                       unsigned long long hash);
 
-/* Runs fn(arg) on the GLib main loop of the toolkit, from any other thread, and
-   waits up to timeout_ms for its result.  A result that arrives after the
-   timeout is handed to destroy, so nothing leaks while the loop is busy.
-   idle_add is g_idle_add, which the toolkit module resolved itself. */
+/* Runs fn on the GLib main loop of the toolkit, from any other thread, and
+   waits up to timeout_ms for its result.  fn gets a copy of the arg_size bytes
+   at arg, owned by the call: the caller may return (and its stack with it)
+   while the loop is still busy, so fn must never see the caller's memory.  A
+   call the loop reaches only after the timeout does not run fn at all; a
+   result that arrives after the timeout is handed to destroy, so nothing
+   leaks.  idle_add is g_idle_add, which the toolkit module resolved itself. */
 void gad_main_call_init(unsigned (*idle_add)(int (*)(void *), void *));
-void *gad_main_call(void *(*fn)(void *), void *arg, void (*destroy)(void *result),
-                    int timeout_ms);
+void *gad_main_call(void *(*fn)(void *), const void *arg, size_t arg_size,
+                    void (*destroy)(void *result), int timeout_ms);
 
 /* A toolkit module that finds menu bars by looking at the program on a timer
    (core/poller.c) describes the toolkit with this.  All of it runs on the main
