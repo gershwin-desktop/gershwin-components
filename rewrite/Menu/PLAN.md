@@ -310,6 +310,13 @@ Candidate fixes at the cause, to be confirmed or rejected with evidence:
     `Library/Preferences/GlobalDefaults/NSGlobalDomain.plist`); a change in
     another repository, proposed to the user first. Theme fallbacks then
     become a safety net only.
+    Tried by hand on the test system with gs-client (Tests/Clients): without
+    the default, the GNUstep theme shows no menus; with it, the menus
+    arrive, but as About, File, Edit and Quit side by side, while under Eau
+    About and Quit sit in an application menu named after the program. The
+    shape of the application menu is a second theme dependency: it has to
+    come from GershwinBehaviors.bundle or from Menu's own model, never from
+    the theme. The A/B suite checks both themes give the same bar.
 
 Phase 1 is done when every row has a disposition, the fixes at the cause
 that need other repositories have the user's answer, and the ones in this
