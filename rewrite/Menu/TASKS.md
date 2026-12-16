@@ -749,3 +749,88 @@ Do not:    edit Sources/main.m, Sources/Core, Sources/Native, Sources/X,
            may read them); edit Tests/AB runner files or Tests/Perf;
            change Menu/. Build only in /gershwin/tmp/wa/s5, with -j2 at
            most. Never start a Menu or MenuNext on :274.
+
+### S6 Menu policies and Quit
+Goal:      Every rule the old Menu applies to a program's menus before
+           showing them, and every way of quitting, behaves in MenuNext as
+           in the old Menu (or as QUIRKS decided where the old one was
+           wrong): missing Quit added, Quit moved out of a File-like first
+           menu into an added application menu (GIMP), the GNUstep Info
+           submenu flattened into the first menu (Info -> About <App>),
+           Quit of programs without menus, Command-Q, quitting a program
+           that does not answer.
+Read:      ARCHITECTURE.md, SLICES.md (S2, S3 and S4 decisions), the QUIRKS
+           rows whose Module is "Model" or "Quit and Force Quit" (check
+           which are not yet done: look for "to write" and compare with
+           Sources/Model/MBNormalizeMenu.m and Sources/Core), and in the
+           old Menu: MenuQuitPolicy (compiled into MenuNext already),
+           AppMenuWidget.m (normalizeMenu and the quit paths),
+           MenuInfoSubmenu, MenuApplicationActivation, and the tests
+           t_MenuQuitPolicy, t_MenuInfoSubmenu; Tests/AB/real/gimp.sh and
+           quit-menuless.sh.
+Produce:   in rewrite/Menu: the missing rules in MBNormalizeMenu (pure,
+           MBMenuNode values) with cases in t_NormalizeMenu; the quit
+           actions (polite quit over the program's own protocol, then the
+           window manager's close, then TERM, as the old Menu does, with
+           the old timeouts recorded in ARCHITECTURE.md's timer table) in
+           Sources/Quit or Sources/Core with a unit test using stand-ins;
+           A/B scenarios for anything not yet covered (gs-quit-key,
+           nomenu-quit-unanswered or as fits) in Tests/AB/scenarios; an
+           "S6" section in SLICES.md.
+Done when: - gmake in rewrite/Menu and Tests/Unit (-j1) zero warnings, every
+             ./obj/t_* passes.
+           - MenuNext built and installed to SYSTEM from your copy; on
+             display :246 `ab.sh compare` of the installed old Menu and
+             MenuNext on every gs-*, nomenu-* and dbusmenu-no-quit (if the
+             D-Bus source is wired by then) and your new scenarios: no tree
+             difference, no FAIL, except rows QUIRKS marks as bugs of the
+             old Menu (the runner's known-bug list).
+           - Modules within PLAN budget plus 30 %.
+Do not:    edit Sources/DBus, Sources/Search, Sources/System or the A/B
+           runner files (lib.sh, ab.sh, session.sh, menu-inspect.m); edit
+           Sources/main.m only by small in-place edits right after
+           re-reading it (another agent wires the search there); change
+           Menu/. Build only in /gershwin/tmp/wa/s6, -j2 at most. Never
+           start a Menu or MenuNext on :274.
+
+### S7 Search
+Goal:      Command-Space opens the search as in the old Menu: actions of
+           the current program's menus (D-Bus menus asked with AboutToShow
+           before they are indexed, once the D-Bus source is wired),
+           launching programs from the Applications folders and desktop
+           entries, bringing a running windowless program forward with its
+           menus shown (task 45 of the old Menu), and the focus given back
+           to the program when the search closes.
+Read:      ARCHITECTURE.md, SLICES.md (S4: the search hook, MBXFocusReturn
+           ported but not wired), the QUIRKS rows whose Module is "Search"
+           (about 35), and in the old Menu: ActionSearch.m (1,657 lines;
+           read for behavior, write anew and shorter), ActionSearchFocus,
+           the search parts of MenuController.m and AppMenuWidget.m,
+           MenuDesktopEntryNames (compiled into MenuNext already), the
+           tests t_ActionSearchFocus and any search uitest, and
+           Tests/AB/real (launch and windowless scenes).
+Produce:   in rewrite/Menu: Sources/Search/MBSearchIndex (pure: menu nodes
+           and program entries into ranked results, the old ranking rules)
+           and MBSearchPanel (the panel, keyboard, results list, drawn
+           through the theme like the old one), wired from the
+           `{command: search}` hook in main.m's -activateNode: (small
+           in-place edit after re-reading main.m), MBXFocusReturn wired for
+           the focus; launches off the main thread as QUIRKS Q393 decided;
+           unit tests t_SearchIndex (pure) and t_SearchPanel (private Xvfb:
+           layout, keyboard, choosing a result); A/B scenarios
+           gs-search-action (Command-Space, type, Return reaches the
+           stand-in) and search-launch (launch a stand-in through its
+           desktop entry); an "S7" section in SLICES.md.
+Done when: - gmake in rewrite/Menu and Tests/Unit (-j1) zero warnings, every
+             ./obj/t_* passes.
+           - A screenshot of the search panel with the same query under the
+             old Menu and MenuNext (display :247) shows the same layout;
+             differences listed with their reason.
+           - MenuNext installed to SYSTEM from your copy; `ab.sh compare`
+             on your new scenarios and every gs-* scenario: no difference,
+             no FAIL.
+           - Search module within PLAN budget (900) plus 30 %.
+Do not:    edit Sources/Model, Sources/Core, Sources/DBus, Sources/Quit,
+           Sources/System or the A/B runner files; change Menu/. Build only
+           in /gershwin/tmp/wa/s7, -j2 at most. Never start a Menu or
+           MenuNext on :274.
