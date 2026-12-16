@@ -1086,3 +1086,33 @@ Done when: every scenario has a result row (same, intended, regression,
            table next to it; perf table old/new/ratio.
 Do not:    change code (Menu/, Sources/, StatusItems/): findings only.
            Displays 243 and 245 only. Stop only processes you started.
+
+### S14 Status items: the host's remaining behavior
+Goal:      MenuNext's status items host does what the old extras host
+           does beyond showing them: Command-drag an item to move it or
+           off the bar to remove it (`NSStatusItemBehaviorRemovalAllowed`,
+           saved under its `autosaveName`, the drag rows of QUIRKS); a
+           change of the enabled items made by the Menu preference pane or
+           another process reaches the bar (Q377: the pane's distributed
+           notification, defaults synchronized first); bundles installed
+           or removed while Menu runs are picked up (Q382); a highlighted
+           item's image follows the theme's highlight (Q363); items slide
+           to new places when the group changes (Q386). Each as the QUIRKS
+           disposition says (read it: some rows were decided "drop" or
+           "change").
+Read:      SLICES.md S11 to S13, the QUIRKS rows Q360-Q395 and every row
+           naming drag, Sources/StatusItems, Libraries/StatusBar, the old
+           Menu's MenuExtraManager.m, GSExtrasMenuView.m,
+           TintedMenuItemCell.m and MenuPrefPane (what it writes and posts).
+Produce:   the code in Sources/StatusItems (and libStatusBar where the
+           documented interface needs it), unit tests, the A/B scenario
+           status-items extended where a stand-in can drive it, an "S14"
+           section in SLICES.md, ARCHITECTURE timer rows for any new timer.
+Done when: zero warnings, every test passes; on a private display: an
+           item moved by Command-drag keeps its place after a restart, one
+           dragged off is gone and comes back from the pane; ticking an
+           item in the Menu preference pane shows it within a second.
+Do not:    edit Menu/ (old Menu) or the status item bundles
+           (StatusItems/*, another agent); install to /System only from
+           your copy and say when (another agent tests the installed
+           MenuNext). Build in /gershwin/tmp/wa/s14, -j2.
