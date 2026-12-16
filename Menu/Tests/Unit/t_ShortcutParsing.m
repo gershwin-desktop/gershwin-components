@@ -117,6 +117,19 @@ int main(void)
   PASS_EQUAL(KeyFor(@"+"), @"+", "a bare + is the plus key");
   PASS_EQUAL(KeyFor(@"Ctrl+"), @"", "a combination ending in one + has no key");
 
+  /* A name Menu does not know must not grab the key of its first letter,
+     which may belong to another item of the program. */
+  PASS_EQUAL([DBusMenuShortcutParser normalizeKeyName: @"NoSuchKeyName"], @"",
+             "a name of no key is no key, not its first letter");
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @"NoSuchKeyName" ] ]];
+  PASS(combo == nil, "a D-Bus shortcut naming no key is none");
+  PASS_EQUAL(KeyFor(@"Ctrl+NoSuchKeyName"), @"",
+             "an accelerator string naming no key has no key");
+  PASS_EQUAL(KeyFor(@"<Primary>NoSuchKeyName"), @"",
+             "a GTK accelerator naming no key has no key");
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @(0x7fffff0) ] ]];
+  PASS(combo == nil, "a D-Bus shortcut with a keysym number X11 does not know is none");
+
   END_SET("gtk accelerator key names");
 
   START_SET("localized gtk accelerator labels");

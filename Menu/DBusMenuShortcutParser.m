@@ -201,6 +201,11 @@ static BOOL DBusMenuIsLatin1Keysym(unsigned long keysym)
         }
     }
     
+    /* A key Menu could not name gives no shortcut at all, not the
+       modifiers alone. */
+    if ([key length] == 0) {
+        key = nil;
+    }
     NSString *result = nil;
     if (key && [components count] > 0) {
         result = [NSString stringWithFormat:@"%@+%@", [components componentsJoinedByString:@"+"], key];
@@ -621,8 +626,10 @@ static BOOL DBusMenuIsLatin1Keysym(unsigned long keysym)
         }
     }
 
-    NSDebugLog(@"DBusMenuShortcutParser: Unknown key name '%@' - using its first character", keyName);
-    return [normalized substringToIndex:1];
+    /* Its first letter would be a shortcut the program never asked for,
+       and may be another item's. */
+    NSDebugLog(@"DBusMenuShortcutParser: Unknown key name '%@' - no key", keyName);
+    return @"";
 }
 
 + (KeySym)keysymForKeyEquivalent:(NSString *)keyEquivalent
