@@ -79,7 +79,7 @@ and the Edit items carry a Control shortcut. Uses the session bus of
 | (none) | properties and `RegisterWindow` at once, interface answering | `windowMenus`, window = the program's window, application name "dbusmenu-client"; menus: Dbusmenu Client (Quit Dbusmenu Client), File (New, Open), Edit, View. Menu moves the program's Quit into the application menu and drops the separator; a click on it sends Event for item 13 |
 | `--no-quit` | no Quit and no separator in File | same tree: Menu adds its own "Quit Dbusmenu Client", which ends the program without any Event |
 | `--props-only` | only the X properties, no `RegisterWindow` | same as the default: Menu finds the menu when the window is activated |
-| `--late-export MS` | sets the properties and registers at once, answers every call with an "unknown object" error until MS ms have passed, then prints `exported` | with 600 and the window activated after that: full menu if Menu has not asked before the export (a race: Menu asks 150 ms after `RegisterWindow`), otherwise only the Quit Menu adds (`addedMenu`). With 3000 the full menu never comes, see below |
+| `--late-export MS` | sets the properties and registers at once, answers every call with an "unknown object" error until MS ms have passed, then prints `exported` | the full menu once the program has exported (Menu retries with growing delays, 0.2 s to 3.2 s) |
 | `--children-on-about-to-show` | submenus have `children-display=submenu` and no children until AboutToShow for that item; answers AboutToShow with "no update needed" as Electron does | full tree: Menu calls AboutToShow and GetLayout for items 1, 2 and 3 itself while loading |
 | `--layout-update-after S` | after S seconds renames Open to "Open Changed", disables Copy, bumps the revision and emits `LayoutUpdated` | both changes show about half a second later, without a window switch |
 | `--focus-juggle` | when its window becomes the active one, maps a helper window ("DBusMenu Client Helper", own class), makes it the active window 100 ms later, 40 ms after that the program's window again, then unmaps it | the final state is `windowMenus` again; in about half of the runs the bar goes through `nothing`, `systemMenuOnly` and `addedMenu` in between |
@@ -92,11 +92,9 @@ program had no menu and X reuses ids) clicks File > New and the Quit of the
 application menu through `xdotool` (bar positions of the Gershwin fonts).
 Besides `ok` and `FAIL` it prints `XFAIL` for what a user needs and the old
 Menu does not do (the rewrite must), and `XPASS` for a known race that did
-not show this time. XFAIL lines: `late-export 3000` (Menu gives up on the
-first failed GetLayout and keeps the program in its "no menu" list for 30 s,
-so the retries with growing delays in `DBusMenuImporter.m` never get a
-result), `late-export 600` (the same, when Menu asks before the export) and
-the flicker of `focus-juggle`.
+not show this time. XFAIL line: the flicker of `focus-juggle`. The
+late-export cases were XFAIL until Menu stopped dropping a window whose
+retry was still on the way (QUIRKS S02); they are required now.
 
 QUIRKS: DBusMenu importer (registrar, X properties, late export, lazy
 children, layout updates), Quit policy, focus changes through other

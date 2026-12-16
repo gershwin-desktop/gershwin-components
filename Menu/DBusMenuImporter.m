@@ -35,6 +35,7 @@
         self.windowMenuPaths = [[NSMutableDictionary alloc] init];
         self.menuCache = [[NSMutableDictionary alloc] init];
         self.loadRetries = [[NSMutableDictionary alloc] init];
+        self.retryPending = [[NSMutableSet alloc] init];
         self.failedWindows = [[MenuWindowMemory alloc] initWithLifetime:30.0 capacity:256];
         self.processingMessages = NO;
         
@@ -314,7 +315,16 @@
             menu = [self loadMenuFromDBusForWindow:windowId serviceName:serviceName objectPath:objectPath];
         }
     }
+    if (!menu && [self.retryPending containsObject:windowKey]) {
+        /* The program registered its window before it exported the menu
+           (it is still starting): a retry is on its way, so the window is
+           neither unregistered nor remembered as failed, or that retry
+           would find it gone and give up. */
+        MENU_PROFILE_END(getMenuForWindow);
+        return nil;
+    }
     if (menu) {
+        [self.loadRetries removeObjectForKey:windowKey];
         NSDebugLog(@"DBusMenuImporter: Successfully loaded menu with %lu items",
               (unsigned long)[[menu itemArray] count]);
         /* Keep it: switching back to the window then costs no GetLayout and
@@ -416,6 +426,12 @@
             // before giving up. This addresses cases where applications set the X11
             // properties early but only export DBus interfaces a short time later.
             NSNumber *windowKey = [NSNumber numberWithUnsignedLong:windowId];
+            /* One retry at a time: every focus change asks again, and each
+               ask must not use up an attempt of the backoff. */
+            if ([self.retryPending containsObject:windowKey]) {
+                MENU_PROFILE_END(loadMenuFromDBusForWindow);
+                return nil;
+            }
             NSNumber *attemptNum = [self.loadRetries objectForKey:windowKey];
             NSUInteger attempts = attemptNum ? [attemptNum unsignedIntegerValue] : 0;
             const NSUInteger maxAttempts = 5;
@@ -429,6 +445,7 @@
                 NSDebugLog(@"DBusMenuImporter: Scheduling retry %lu for window %lu in %.2fs", (unsigned long)attempts, windowId, delay);
 
                 NSDictionary *userInfo = @{ @"windowId": windowKey };
+                [self.retryPending addObject:windowKey];
                 [NSTimer scheduledTimerWithTimeInterval:delay
                                                  target:self
                                                selector:@selector(retryMenuLoad:)
@@ -439,6 +456,7 @@
             } else {
                 NSDebugLog(@"DBusMenuImporter: Exceeded retries for window %lu - unregistering", windowId);
                 // Exceeded retries - unregister this window and stop waiting
+                [self.loadRetries removeObjectForKey:windowKey];
                 [self unregisterWindow:windowId];
                 MENU_PROFILE_END(loadMenuFromDBusForWindow);
                 return nil;
@@ -990,6 +1008,7 @@
     }
 
     unsigned long windowId = [windowKey unsignedLongValue];
+    [self.retryPending removeObject:windowKey];
 
     // Re-check if window is still registered
     NSString *svc = nil;

@@ -23,6 +23,7 @@
 @property (nonatomic, strong) NSMutableDictionary *windowMenuPaths;   // windowId -> object path
 @property (nonatomic, strong) NSMutableDictionary *menuCache;         // windowId -> NSMenu
 @property (nonatomic, strong) NSMutableDictionary *loadRetries;       // windowId -> retry count
+@property (nonatomic, strong) NSMutableSet *retryPending;             // windowIds with a retry timer scheduled
 /* Windows whose menus could not be loaded: not registered again from their
    X properties for a while, which would load and fail in a loop. */
 @property (nonatomic, strong) MenuWindowMemory *failedWindows;

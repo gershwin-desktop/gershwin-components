@@ -278,10 +278,12 @@ late_export() {
   shift
   start_client "$@"
   wait_client "^exported" 6 > /dev/null
+  # Required since Menu keeps the window while its retry is on the way
+  # (QUIRKS S02).
   if wait_tree "$full" 6; then
-    xpass "$name: full menu once the program has exported"
+    ok "$name: full menu once the program has exported"
   else
-    xfail "$name: full menu once the program has exported" "got: $last (shows $(shows))"
+    fail "$name: full menu once the program has exported" "got: $last (shows $(shows))"
   fi
   state=$(shows)
   if [ "$state" = "addedMenu" ] || [ "$state" = "windowMenus" ]; then
