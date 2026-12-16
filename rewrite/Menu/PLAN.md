@@ -318,9 +318,12 @@ Principles:
   for every protocol. Sources produce it, `normalizeMenu` adjusts it, the
   view renders it, search indexes it, shortcuts are grabbed from it.
   Activation goes back through the token to the source.
-- **Extras unchanged at first.** The rewrite hosts the existing extras
-  bundles through the same `GSMenuExtra` interface, so A/B comparisons are
-  fair and the extras are not rewritten at the same time as the core.
+- **Status items, not "menu extras".** The items on the right of the bar
+  use the documented status bar interface (`NSStatusBar`, `NSStatusItem`,
+  `NSStatusBarButton`) and its names, implemented clean-room from the
+  published documentation (section "Status items" below). Both Menus host
+  them through the same library, so A/B comparisons stay fair while the
+  items move over one at a time.
 
 Modules and line budgets (code lines as `loc.sh` counts them):
 
@@ -339,7 +342,7 @@ Modules and line budgets (code lines as `loc.sh` counts them):
 | Quit and Force Quit | quit policy, Force Quit panel | 1,100 |
 | Search | action search and launcher | 900 |
 | System | About This Computer, shutdown and restart, instance takeover, crash handler | 1,200 |
-| Extras host | loading, order, preferences | 600 |
+| Status items host | the bar's side of the status bar library: placing, ordering by dragging, preferences | 500 |
 | Inspector | read-only interface | 200 |
 | Total |  | about 11,000 |
 
@@ -356,9 +359,10 @@ scenarios that belong to it for the new binary, run `ab.sh compare` and
 merged only when its scenarios match the old Menu (or a documented
 improvement says why the difference is wanted) and no perf number is worse.
 
-- S1 Bar window, geometry, strut, extras host loading the existing bundles,
-  inspector. (Scenarios: bar background, extras order and widths, screen
-  change, multi-monitor, primary monitor.)
+- S1 Bar window, geometry, strut, the status items host (the library of
+  section "Status items", already used by the old Menu), inspector.
+  (Scenarios: bar background, status item order and widths, screen change,
+  multi-monitor, primary monitor.)
 - S2 Focus tracking and app names; the basic app menu for every program
   (About, Hide, Quit with Command-Q). (Menuless programs, desktop, helper
   windows, `_NET_ACTIVE_WINDOW` 0, BadWindow.)
@@ -385,15 +389,85 @@ After S10 the A/B suite runs fully on both; phase 5 is a soak: the rewrite
 is the default in the test sessions for two weeks of normal use while the
 real-program tier runs daily, and every difference found becomes a scenario.
 
-## Phase 6: the extras
+## Status items (runs alongside phases 1 to 5)
 
-With the core done, the extras get one shared base (timer, icon, menu,
-state refresh) and use the backends in `Libraries/` instead of their own
-calls. Each extra is rewritten only after its unit tests (many exist:
-battery, clock, WLAN, sound, notifications) are complete per the phase 0
-rule. Target: 7,700 lines down to about 4,000. The old Menu loads the new
-extras too during this phase, which checks that the interface stayed the
-same.
+The items on the right of the bar (clock, battery, sound, WLAN, ...) are
+today "menu extras": bundles that implement our own `GSMenuExtra`
+protocol, with our own context object, ordering keys
+(`GSMenuExtraOrder`, `GSMenuExtraEnabled`, `GSMenuExtraPriority`) and
+names. All of that was invented here. The documented interface for the
+same thing exists: `NSStatusBar`, `NSStatusItem` and `NSStatusBarButton`.
+GNUstep's libs-gui declares those classes but only as a placeholder
+(`+systemStatusBar` returns nil, and the current members `button`,
+`visible`, `behavior` and `autosaveName` are missing), so a GNUstep
+program that adds a status item today shows nothing anywhere.
+
+We implement that interface clean-room, from the published documentation
+only (never from another implementation's code or headers), keep its names
+and semantics, and drop our own protocol.
+
+How our protocol maps onto it:
+
+| Ours | Documented interface |
+|---|---|
+| `title`, `image`, `customView` | the item's `button` (title, image, subviews) |
+| `menu` | the item's `menu` |
+| `preferredWidth`, `totalWidthInMenuBar` | `length` (fixed, `NSVariableStatusItemLength`, `NSSquareStatusItemLength`) |
+| `isHiddenFromMenuBar` | `visible` |
+| `menuExtraWillOpenMenu`, `menuExtraDidCloseMenu` | the menu delegate's `menuWillOpen:`, `menuDidClose:` |
+| `GSMenuExtraOrder`, `GSMenuExtraEnabled` | `autosaveName` (keeps position and visibility), dragging items with the modifier key to reorder or remove them, `behavior` |
+| context `invalidateWidth`, `invalidatePresentation` | nothing: changing the button or the length lays the bar out again |
+| `isCompatibleWithSystem`, `enabledByDefault` | no counterpart: Info.plist keys of the bundle |
+
+The one part without a documented counterpart is how the built-in items get
+into Menu: they stay bundles, but a bundle's principal class only creates
+its `NSStatusItem` through `[NSStatusBar systemStatusBar]`, like any
+program would. Nothing else of ours remains in their interface.
+
+Names: in code, files, directories and defaults the items are status items
+(`Menu/StatusItems/`, `StatusItemHost`, the bundles `Clock.bundle` ...).
+In the interface people see, "Menu Extras" becomes "Menu Bar Items"
+(German "Menüleistensymbole", Japanese updated with it), in Menu and in the
+Menu preference pane. The old defaults keys are read once and written as
+the `autosaveName` keys, so nobody's order or choice is lost.
+
+Parts:
+1. **`Libraries/StatusBar`** (libStatusBar): the interface itself. Adds the
+   missing current members to libs-gui's classes and gives them behavior:
+   `+systemStatusBar` returns the status bar of the session, items keep
+   their state, changes notify the host. Inside Menu the host is Menu
+   itself. Unit tests cover every documented member (lengths, visibility,
+   autosave, behavior options, menu versus action on click, removal).
+2. **The host in both Menus.** The old Menu's `MenuExtraManager` gets an
+   adapter that shows status items next to its menu extras (small, tested),
+   the rewrite hosts them natively. So every item moved to the documented
+   interface runs in both Menus and the A/B suite compares the same code.
+3. **Moving the items over, one at a time** (replaces the old phase 6):
+   each extra becomes a status item bundle after its unit tests are
+   complete per the phase 0 rule, sharing one small base for refresh timers
+   and the backends in `Libraries/`. When the last one has moved, the
+   `GSMenuExtra` protocol, its context and the extras manager are deleted
+   from the old Menu too. Target: 7,700 lines of extras down to about
+   4,000, plus about 600 for the library.
+4. **Status items of other programs.** A GNUstep program's status items
+   should appear in Menu as well: the same library, in a program, sends its
+   items' state to Menu over Distributed Objects (the way menus already
+   travel) and gets the clicks and menu actions back. Every GNUstep program
+   loads the theme, so the theme can load the client part; that is a change
+   in the gershwin-eau-theme repository and is proposed to the user first.
+5. **Later, the freedesktop tray** (StatusNotifierItem over D-Bus, used by
+   GTK, Qt and Electron programs): Menu can host those items through the
+   same host, so all status items look and behave alike. A separate card
+   once parts 1 to 3 are done.
+
+Upstream: the library fills a gap libs-gui has; once it is proven here, the
+clean-room implementation can be offered to GNUstep's libs-gui, which would
+remove the library. That is the user's decision.
+
+## Phase 6: finish the status items
+
+Parts 4 and 5 of "Status items", and the deletion of the `GSMenuExtra`
+code from the old Menu once nothing uses it.
 
 ## Phase 7: switch
 
