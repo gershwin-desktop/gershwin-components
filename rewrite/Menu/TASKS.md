@@ -336,3 +336,69 @@ needs Python, jq or a new package.
 Do not: change `Menu/`; any display but 245; stop processes you did not
 start; commit.
 ### R0.8 Switch-off checks
+
+## Phase 1
+
+### R1.1 Dispositions (four cards, run in parallel, no display)
+
+Common to the four cards:
+
+Goal: a disposition for every QUIRKS row of your sections: what the
+rewrite does about it, decided from the code and the evidence, so no
+workaround is copied that a fix at the cause makes unnecessary.
+
+Read first: PLAN.md, all of "Phase 1" (the twelve candidate fixes at the
+cause) and "Phase 2" (the modules and their budgets); QUIRKS.md, the
+header and your sections; for each row the old code it names (`Menu/`,
+lines as of c885f157, so search by the symbol names) and its test.
+
+Produce: `rewrite/Menu/inventory/dispositions-<card>.md` with one table,
+one line per row of your sections, in QUIRKS order:
+
+```
+| Id | Disposition | Module | Test in the rewrite |
+```
+
+- Disposition starts with one of these words, then at most 40 words of
+  reason:
+  - `cause:` fixed at the cause. Name the fix, where it lives (this
+    repository: which component; another repository: which, and that it
+    needs the owner's answer), and whether the old Menu gains from it.
+    Point to the PLAN candidate number when it is one of the twelve.
+  - `once:` kept, in exactly one place of the rewrite (the module), with
+    what makes it necessary (a program we do not control, a protocol
+    rule).
+  - `policy:` a rule of `normalizeMenu` (PLAN candidate 7).
+  - `model:` made unnecessary by the rewrite's design (one model, explicit
+    state, one X thread, one Distributed Objects thread, push instead of
+    poll); say which part of the design.
+  - `drop:` not needed: dead code, historical, a feature nobody asked for,
+    or covered elsewhere (name the row).
+  - `bug:` a bug of the old Menu (section 18 and any row whose symptom is
+    one): the rewrite gets a test of the correct behavior, marked with the
+    id, XFAIL on the old Menu.
+  - `open:` cannot be decided from the code; say what measurement decides
+    it (R0.6 for org.gtk.Menus, R0.7 for performance, a real program).
+- Module: one of the Phase 2 table (Model, D-Bus, Native source, DBusMenu
+  source, GMenu source, Focus, Bar state, Bar UI, Shortcuts, App names,
+  Quit and Force Quit, Search, System, Status items host, Inspector), or
+  `-` for drop.
+- Test in the rewrite: the unit test (name a t_ file and set) or A/B
+  scenario (Tests/AB/scenarios name, existing or to be written) that will
+  hold the behavior; `-` for drop.
+
+At the end of the file, a short list: fixes at the cause that need another
+repository (for the owner to decide), and rows where you disagree with
+the plan, with the reason.
+
+Done when: every row of your sections has a line (count them: the number
+of `| Q` rows of your sections equals the number of lines of your table);
+no disposition is longer than 50 words.
+
+Do not: change QUIRKS.md, PLAN.md or any code; start sessions or builds;
+commit. Report the counts per disposition word.
+
+#### R1.1-A Sections 1 to 3 and 19 (bar state and focus, window scanning, bar window and drawing, timers)
+#### R1.1-B Sections 4 to 7 (native protocol, DBusMenu, org.gtk.Menus, toolkit modules; rows that depend on R0.6 are `open:`)
+#### R1.1-C Sections 8 to 11 (tracking, keyboard and shortcuts, Quit and Force Quit, search, media)
+#### R1.1-D Sections 12 to 18 (status items host, system, startup, other, historical, dead code, suspected bugs)
