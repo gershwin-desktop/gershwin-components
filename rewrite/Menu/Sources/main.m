@@ -70,6 +70,11 @@
 @property (nonatomic, copy) NSArray *earlyRequests;
 @end
 
+/* Seconds after the start until the freed memory is given back: by then
+   the names thread, the status items' first refresh and the first D-Bus
+   and Distributed Objects replies are done. */
+static const NSTimeInterval MBStartMemoryDelay = 3.0;
+
 @implementation MBAppDelegate
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
@@ -231,6 +236,17 @@
     self.mediaKeys.transport = ^(NSString *command) {
         [hub send:command];
     };
+    /* The start allocates and frees a lot (the status items' bundles, the
+       names read on their thread, the first menus and replies); about 2 MB
+       of it stayed resident as free heap pages.  Given back once that work
+       is done, as the old Menu does after its icons are read. */
+    [self performSelector:@selector(releaseStartMemory) withObject:nil
+               afterDelay:MBStartMemoryDelay inModes:MBRunLoopModes()];
+}
+
+- (void)releaseStartMemory
+{
+    MBLifecycleReleaseFreedMemory();
 }
 
 /* In order (Q427): status items (none yet), then the X thread, which

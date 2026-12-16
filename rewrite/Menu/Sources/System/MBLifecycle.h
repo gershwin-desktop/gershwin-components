@@ -39,3 +39,10 @@ void MBLifecycleBoundQuit(void);
    bound; the X thread moves the selection to its own connection when it
    starts.  Call before -[MBXThread start]. */
 void MBLifecycleWatch(MBXThread *xThread);
+
+/* Gives the pages malloc holds free back to the system.  glibc returns
+   memory only from the top of each heap, so what a burst of allocations
+   freed below a surviving object stays resident for the life of the
+   process; the allocators of the BSDs give such pages back on their own,
+   so there it does nothing. */
+void MBLifecycleReleaseFreedMemory(void);

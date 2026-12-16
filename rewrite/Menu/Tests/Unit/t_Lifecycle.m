@@ -7,8 +7,9 @@
 /* How MenuNext lives and ends: a hangup and a closed stdout do not end
    it (Q429); a quit request is handled while a menu is open, a second
    one ends it at once, and a quit that hangs ends after 3 s (Q430);
-   timers run while a menu is tracked or a panel is modal (Q435).  The
-   ways out run in copies of this tool.  Headless. */
+   timers run while a menu is tracked or a panel is modal (Q435); the
+   memory a burst freed is given back.  The ways out run in copies of
+   this tool.  Headless. */
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
@@ -19,6 +20,22 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+
+/* Resident kilobytes of this process (Linux). */
+static long ResidentKB(void)
+{
+    long pages = 0;
+    long resident = 0;
+    FILE *f = fopen("/proc/self/statm", "r");
+    if (f == NULL) {
+        return -1;
+    }
+    if (fscanf(f, "%ld %ld", &pages, &resident) != 2) {
+        resident = -1;
+    }
+    fclose(f);
+    return resident < 0 ? -1 : resident * (sysconf(_SC_PAGESIZE) / 1024);
+}
 
 static double Now(void)
 {
@@ -174,6 +191,30 @@ int main(int argc, char **argv)
     PASS(WIFEXITED(status) && WEXITSTATUS(status) == 1 && seconds > 2.5 && seconds < 5,
          "so does one another Menu asked for (%.1f s)", seconds);
     END_SET("quit requests")
+
+    START_SET("freed memory given back")
+#ifndef __GLIBC__
+    SKIP("the allocators of the BSDs give freed pages back on their own")
+#endif
+    /* A burst of small blocks with one survivor on top: glibc keeps the
+       freed pages below it resident until they are trimmed. */
+    enum { count = 8192, size = 1024 };
+    char **blocks = malloc(count * sizeof(char *));
+    for (int i = 0; i < count; i++) {
+        blocks[i] = malloc(size);
+        memset(blocks[i], i & 0xff, size);
+    }
+    for (int i = 0; i < count - 1; i++) {
+        free(blocks[i]);
+    }
+    long before = ResidentKB();
+    MBLifecycleReleaseFreedMemory();
+    long after = ResidentKB();
+    PASS(before > 0 && before - after >= 4096,
+         "the pages of a freed burst leave the resident set (%ld -> %ld KB)", before, after);
+    free(blocks[count - 1]);
+    free(blocks);
+    END_SET("freed memory given back")
 
     [pool release];
     return 0;

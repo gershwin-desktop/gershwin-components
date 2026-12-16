@@ -9,6 +9,9 @@
 #import "MBXThread.h"
 #import <AppKit/AppKit.h>
 #include <fcntl.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <pthread.h>
 #include <signal.h>
 #include <unistd.h>
@@ -148,4 +151,13 @@ void MBLifecycleWatch(MBXThread *xThread)
             taken();
         }
     }];
+}
+
+void MBLifecycleReleaseFreedMemory(void)
+{
+#ifdef __GLIBC__
+    /* Every arena, the main heap's and those of the threads (the names read
+       at start has one of its own). */
+    malloc_trim(0);
+#endif
 }
