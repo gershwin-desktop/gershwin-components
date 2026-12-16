@@ -433,3 +433,28 @@ BOOL MBXFocusFilterPasses(MBXFocusFilter *filter, unsigned long window, pid_t ap
     filter->application = application;
     return YES;
 }
+
+const NSUInteger MBXDestroyedLimit = 512;
+
+void MBXNoteDestroyed(NSMutableSet *destroyed, unsigned long window)
+{
+    if (window == 0) {
+        return;
+    }
+    if ([destroyed count] >= MBXDestroyedLimit) {
+        [destroyed removeAllObjects];
+    }
+    [destroyed addObject:@(window)];
+}
+
+BOOL MBXActiveWindowStands(NSMutableSet *destroyed, unsigned long window, BOOL readable)
+{
+    if (window == 0) {
+        return NO;
+    }
+    if (readable) {
+        [destroyed removeObject:@(window)];
+        return YES;
+    }
+    return ![destroyed containsObject:@(window)];
+}

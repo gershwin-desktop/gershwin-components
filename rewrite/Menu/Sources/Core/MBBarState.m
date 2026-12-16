@@ -375,3 +375,92 @@ BOOL MBBarTrackingEndsWith(id endedMenu, id barMenu, BOOL barTracked)
     }
     return endedMenu == barMenu;
 }
+
+const NSUInteger MBGoneWindowsLimit = 512;
+
+@implementation MBGoneWindows
+{
+    /* Oldest first, for the bound; and what is held per window. */
+    NSMutableArray *_order;
+    NSMutableSet *_gone;
+    NSMutableDictionary *_held;
+}
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _order = [NSMutableArray array];
+        _gone = [NSMutableSet set];
+        _held = [NSMutableDictionary dictionary];
+    }
+    return self;
+}
+
+- (void)forget:(NSNumber *)key
+{
+    [_gone removeObject:key];
+    [_order removeObject:key];
+    [_held removeObjectForKey:key];
+}
+
+- (void)windowGone:(unsigned long)window
+{
+    if (window == 0) {
+        return;
+    }
+    /* Gone again: anything held from before belongs to the old window. */
+    [self forget:@(window)];
+    if ([_order count] >= MBGoneWindowsLimit) {
+        [self forget:_order[0]];
+    }
+    [_gone addObject:@(window)];
+    [_order addObject:@(window)];
+}
+
+- (BOOL)isGone:(unsigned long)window
+{
+    return [_gone containsObject:@(window)];
+}
+
+- (BOOL)hold:(id)value forWindow:(unsigned long)window
+{
+    if (![self isGone:window]) {
+        return NO;
+    }
+    if (value != nil) {
+        _held[@(window)] = value;
+    }
+    return YES;
+}
+
+- (id)heldForWindow:(unsigned long)window
+{
+    return _held[@(window)];
+}
+
+- (void)dropHeldForWindow:(unsigned long)window
+{
+    [_held removeObjectForKey:@(window)];
+}
+
+- (void)dropHeldPassingTest:(BOOL (^)(id value))test
+{
+    for (NSNumber *key in [_held allKeys]) {
+        if (test(_held[key])) {
+            [_held removeObjectForKey:key];
+        }
+    }
+}
+
+- (id)windowAlive:(unsigned long)window
+{
+    if (![self isGone:window]) {
+        return nil;
+    }
+    id held = _held[@(window)];
+    [self forget:@(window)];
+    return held;
+}
+
+@end

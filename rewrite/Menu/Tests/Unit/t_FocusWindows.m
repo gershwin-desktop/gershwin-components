@@ -341,6 +341,31 @@ int main(void)
         }
         END_SET("the focus filter (Q041)");
 
+        START_SET("destroyed windows named active (S39)");
+        {
+            NSMutableSet *destroyed = [NSMutableSet set];
+            PASS(MBXActiveWindowStands(destroyed, 0x20, YES), "a readable window stands");
+            PASS(MBXActiveWindowStands(destroyed, 0x20, NO),
+                 "unreadable attributes alone are trusted (Q057)");
+            PASS(!MBXActiveWindowStands(destroyed, 0, YES), "none is no window");
+            MBXNoteDestroyed(destroyed, 0x20);
+            PASS(!MBXActiveWindowStands(destroyed, 0x20, NO),
+                 "unreadable after its DestroyNotify: not believed");
+            PASS(MBXActiveWindowStands(destroyed, 0x21, NO), "another window is not touched");
+            PASS(MBXActiveWindowStands(destroyed, 0x20, YES)
+                     && MBXActiveWindowStands(destroyed, 0x20, NO),
+                 "readable again (the id given out again): it stands, the mark goes");
+            MBXNoteDestroyed(destroyed, 0);
+            PASS([destroyed count] == 0, "window 0 is never marked");
+            for (unsigned long w = 1; w <= MBXDestroyedLimit + 1; w++) {
+                MBXNoteDestroyed(destroyed, w);
+            }
+            PASS([destroyed count] <= MBXDestroyedLimit
+                     && [destroyed containsObject:@(MBXDestroyedLimit + 1)],
+                 "bounded, the newest kept");
+        }
+        END_SET("destroyed windows named active (S39)");
+
         START_SET("the X thread");
         {
             Window first = ProgramWindow();
@@ -405,6 +430,14 @@ int main(void)
             XSync(D, False);
             PASS(Until(^{ return [reports.gone containsObject:@(gone)]; }),
                  "a reported window destroyed is reported gone (Q042)");
+            /* The window manager has not cleared _NET_ACTIVE_WINDOW yet. */
+            PASS(Until(^{ return (BOOL)([reports lastWindow] == 0); }),
+                 "a destroyed window still named active is reported as none (S39)");
+            SetCardinal(DefaultRootWindow(D), "_ACTIVE_APPLICATION", XA_CARDINAL, 4242);
+            XSync(D, False);
+            Settle();
+            PASS([reports lastWindow] == 0,
+                 "and stays none when the program in front changes");
 
             SetActive(first);
             PASS(Until(^{ return (BOOL)([reports lastWindow] == first); }), "back to the first");

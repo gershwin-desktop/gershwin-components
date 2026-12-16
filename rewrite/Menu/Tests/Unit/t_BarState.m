@@ -376,6 +376,59 @@ int main(void)
         }
         END_SET("the end of a menu's tracking");
 
+        START_SET("windows gone (S39)");
+        {
+            MBGoneWindows *gone = [[[MBGoneWindows alloc] init] autorelease];
+            PASS(![gone isGone:0x51] && ![gone hold:@"early" forWindow:0x51],
+                 "a window never reported gone takes its registrations at once");
+            [gone windowGone:0x51];
+            PASS([gone isGone:0x51], "a window reported gone is remembered");
+            PASS([gone hold:@"late" forWindow:0x51],
+                 "a registration arriving after the window was reported gone is refused");
+            PASS_EQUAL([gone heldForWindow:0x51], @"late", "and held, never shown");
+            PASS([gone hold:@"later" forWindow:0x51]
+                     && [[gone heldForWindow:0x51] isEqual:@"later"],
+                 "a newer one replaces it");
+            PASS([gone windowAlive:0x52] == nil && [gone isGone:0x51],
+                 "a focus report naming another window changes nothing");
+            PASS_EQUAL([gone windowAlive:0x51], @"later",
+                       "a focus report naming it alive accepts the held one");
+            PASS(![gone isGone:0x51] && ![gone hold:@"again" forWindow:0x51],
+                 "and its registrations are taken at once again");
+            PASS([gone windowAlive:0x51] == nil, "alive twice hands nothing over twice");
+
+            [gone windowGone:0x53];
+            [gone hold:@"old" forWindow:0x53];
+            [gone windowGone:0x53];
+            PASS([gone heldForWindow:0x53] == nil,
+                 "gone again: what was held for the old window goes");
+            [gone hold:@"dropped" forWindow:0x53];
+            [gone dropHeldForWindow:0x53];
+            PASS([gone heldForWindow:0x53] == nil && [gone isGone:0x53],
+                 "an unregister drops the held one, the window stays gone");
+            [gone hold:@"client-a" forWindow:0x53];
+            [gone windowGone:0x54];
+            [gone hold:@"client-b" forWindow:0x54];
+            [gone dropHeldPassingTest:^BOOL(id value) {
+                return [value isEqual:@"client-a"];
+            }];
+            PASS([gone heldForWindow:0x53] == nil
+                     && [[gone heldForWindow:0x54] isEqual:@"client-b"],
+                 "a client that died loses only its own held registrations");
+            PASS([gone windowAlive:0x53] == nil && ![gone isGone:0x53],
+                 "alive with nothing held: nothing to show, the mark goes");
+
+            [gone windowGone:0];
+            PASS(![gone isGone:0], "window 0 is no window");
+            for (unsigned long w = 1; w <= MBGoneWindowsLimit; w++) {
+                [gone windowGone:0x1000 + w];
+            }
+            PASS(![gone isGone:0x54] && [gone heldForWindow:0x54] == nil
+                     && [gone isGone:0x1001] && [gone isGone:0x1000 + MBGoneWindowsLimit],
+                 "past the bound the oldest are forgotten, the newest kept");
+        }
+        END_SET("windows gone (S39)");
+
         START_SET("states");
         {
             PASS(MBBarStateShowsWindow(MBBarStateWindowMenus(1, 2))

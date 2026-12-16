@@ -21,6 +21,7 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <limits.h>
+#include <unistd.h>
 
 #pragma mark - The client side (child process)
 
@@ -130,6 +131,12 @@ static int ClientMain(NSString *serverName, NSString *prefix, NSString *mode)
         [server unregisterApplication:name];
     } else if ([mode isEqualToString:@"hang"]) {
         [server updateMenuForWindow:@20 menuData:Data(@"hang", @[]) clientName:name];
+    } else if ([mode isEqualToString:@"burst-die"]) {
+        /* Crashes while the gate holds its second push (S39). */
+        [server updateMenuForWindow:@40 menuData:Data(@"burst first", @[]) clientName:name];
+        [server updateMenuForWindow:@40 menuData:Data(@"burst held", @[]) clientName:name];
+        Run(0.02);
+        _exit(0);
     } else if ([mode isEqualToString:@"die"]) {
         [server updateMenuForWindow:@30 menuData:Data(@"dying", @[]) clientName:name];
         Run(0.5);
@@ -328,6 +335,19 @@ int main(int argc, char **argv)
             PASS(Wait(^BOOL { return Find(MBNativeEventClientGone, 0, dying, nil) != nil; }, 10),
                  "ended, it is gone once anything is asked of it");
         END_SET("a dying client")
+
+        START_SET("a client that dies while a push is held (S39)")
+            NSTask *burst = StartClient(tool, server, prefix, @"burst-die");
+            NSString *bursting = [source clientForPID:[burst processIdentifier]];
+            PASS(Wait(^BOOL { return Find(MBNativeEventMenu, 40, bursting, @"burst first") != nil; },
+                      10), "its first push arrives");
+            [burst waitUntilExit];
+            PASS(Wait(^BOOL { return Find(MBNativeEventClientGone, 0, bursting, nil) != nil; }, 5),
+                 "it is gone");
+            Wait(^BOOL { return NO; }, 0.5);
+            PASS(Find(MBNativeEventMenu, 40, bursting, @"burst held") == nil,
+                 "the push the gate held is dropped, not offered after the program ended");
+        END_SET("a client that dies while a push is held (S39)")
 
     START_SET("dead clients")
         kill(pid, SIGKILL);

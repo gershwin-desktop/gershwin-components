@@ -136,6 +136,11 @@ static id Local(id value)
     }
 }
 
+@interface MBNativeSource ()
+- (void)pushHeldMenu:(NSDictionary *)data window:(unsigned long)window client:(NSString *)client
+                kind:(MBNativeEventKind)kind;
+@end
+
 @implementation MBNativeSource
 {
     MBDOThread *_thread;
@@ -271,7 +276,7 @@ static id Local(id value)
     id<NSCopying> source = window != 0 ? (id<NSCopying>)@(window) : (id<NSCopying>)client;
     __weak MBNativeSource *weakSelf = self;
     if (![self gate:gate source:source again:^{
-            [weakSelf pushMenu:data window:window client:client kind:kind];
+            [weakSelf pushHeldMenu:data window:window client:client kind:kind];
         }]) {
         return;
     }
@@ -279,6 +284,21 @@ static id Local(id value)
     [self post:[event withMenu:MBNativeMenuFromData(data, window) triples:nil
                        toolkit:[Typed(data, @"authoritative", [NSNumber class]) boolValue]]];
     [self watch:client];
+}
+
+/* On the DO thread: a push the gate held comes up to 0.1 s later, when its
+   program may have crashed and been forgotten; offered then, it would
+   register the dead program's window again and its menus could stay on
+   the bar (S39).  So the program is checked first, as before a request. */
+- (void)pushHeldMenu:(NSDictionary *)data window:(unsigned long)window client:(NSString *)client
+                kind:(MBNativeEventKind)kind
+{
+    if (!MenuProcessIsAlive(MBNativePIDOfClient(client))) {
+        [_thread dropConnectionTo:client];
+        [self clientGone:client];
+        return;
+    }
+    [self pushMenu:data window:window client:client kind:kind];
 }
 
 static unsigned long WindowOf(id windowId)

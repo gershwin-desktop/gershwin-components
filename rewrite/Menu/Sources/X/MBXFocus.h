@@ -71,3 +71,20 @@ typedef struct {
 } MBXFocusFilter;
 
 BOOL MBXFocusFilterPasses(MBXFocusFilter *filter, unsigned long window, pid_t application);
+
+/* The windows whose DestroyNotify the X thread saw, so that
+ * _NET_ACTIVE_WINDOW still naming one of them is not believed (S39): the
+ * window manager clears it a moment after the window is destroyed, and a
+ * report of the dead window in between could bring its menus back.  At
+ * most MBXDestroyedLimit are remembered; past that the memory starts
+ * again (a window destroyed that long ago is no longer named active). */
+extern const NSUInteger MBXDestroyedLimit;
+
+void MBXNoteDestroyed(NSMutableSet *destroyed, unsigned long window);
+
+/* Whether window, named by _NET_ACTIVE_WINDOW, stands.  Attributes that
+   cannot be read are trusted while the window manager reparents the window
+   (Q057), unless its DestroyNotify was seen.  Attributes that can be read
+   mean the window is there, under an id the X server gave out again, so
+   its destroyed mark goes. */
+BOOL MBXActiveWindowStands(NSMutableSet *destroyed, unsigned long window, BOOL readable);

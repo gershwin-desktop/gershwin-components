@@ -123,6 +123,37 @@ NSArray<MBBarStep *> *MBBarPlanForRegisteredWindow(MBBarState state, unsigned lo
 NSArray<MBBarStep *> *MBBarPlanForApplicationMenus(MBBarState state, pid_t pid,
                                                    id<MBBarFacts> facts);
 
+/* The windows reported gone (DestroyNotify, or unmapped while another is
+ * active), for the registrations of the sources (QUIRKS S39).  A
+ * registration for one of them that arrives afterwards was sent before the
+ * window went, or by a program that crashed meanwhile (the native push
+ * gate holds a push up to 0.1 s): shown, it would put a dead window's menus
+ * on the bar with nothing left to take them away.  So it is held, never
+ * shown, until a focus report names the window alive again (an unmapped
+ * window mapped again, or an id the X server gave to a new window); then
+ * the last one held counts, since a source that keeps its own record of a
+ * window (DBusMenu) does not send it again.  At most MBGoneWindowsLimit
+ * windows are remembered; past that the oldest are forgotten. */
+extern const NSUInteger MBGoneWindowsLimit;
+
+@interface MBGoneWindows : NSObject
+- (void)windowGone:(unsigned long)window;
+- (BOOL)isGone:(unsigned long)window;
+/* Holds value (a registration) for window when it is gone and says YES;
+   NO when it is not gone, so the caller uses value at once. */
+- (BOOL)hold:(id)value forWindow:(unsigned long)window;
+/* What is held for window, nil for nothing. */
+- (id)heldForWindow:(unsigned long)window;
+/* Drops what is held for window, the gone mark stays. */
+- (void)dropHeldForWindow:(unsigned long)window;
+/* Drops every held value test says YES to (the registrations of a client
+   whose connection died). */
+- (void)dropHeldPassingTest:(BOOL (^)(id value))test;
+/* A focus report named window: the mark goes, and what was held for it
+   is returned (nil for nothing). */
+- (id)windowAlive:(unsigned long)window;
+@end
+
 /* Whether the end of a menu's tracking (endedMenu, as GNUstep names it)
    ends the bar's: GNUstep names no menu for one put away while tracked
    (Q001). */

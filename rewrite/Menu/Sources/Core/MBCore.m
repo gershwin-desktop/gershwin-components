@@ -190,6 +190,9 @@ static const NSUInteger MBAskedWindowsLimit = 512;
     /* The record of the window whose menus are shown, for the Quit rules;
        nil for a program's own menus. */
     NSDictionary *_shownRecord;
+    /* Windows reported gone, and registrations that came for them after
+       (S39). */
+    MBGoneWindows *_goneWindows;
 }
 
 - (instancetype)init
@@ -201,6 +204,7 @@ static const NSUInteger MBAskedWindowsLimit = 512;
         _windowMenus = [NSMutableDictionary dictionary];
         _programMenus = [NSMutableDictionary dictionary];
         _askedWindows = [NSMutableSet set];
+        _goneWindows = [[MBGoneWindows alloc] init];
         _processIsAlive = ^BOOL(pid_t pid) {
             return MenuProcessIsAlive(pid);
         };
@@ -335,15 +339,22 @@ static const NSUInteger MBAskedWindowsLimit = 512;
     registration.pid = pid;
     registration.menu = root;
     registration.source = source;
-    MenuInspectorNote(@"registered", @{@"window": @(window), @"pid": @((int)pid)});
-    MBCoreFacts *facts = [[MBCoreFacts alloc] initWithReport:_report core:self];
-    MBRegistration *existing = window != 0 ? _windowMenus[@(window)] : nil;
+    MBRegistration *existing = window != 0
+        ? (_windowMenus[@(window)] ?: [_goneWindows heldForWindow:window]) : nil;
     if ([source isEqualToString:@"dbusmenu"] && existing != nil
         && ![existing.source isEqualToString:@"dbusmenu"]) {
         /* A program that exports its menus both ways shows the native ones
            (Q100). */
         return;
     }
+    if (window != 0 && [_goneWindows hold:registration forWindow:window]) {
+        /* Sent before the window went, or by a program that crashed since:
+           never shown for a window that is gone (S39). */
+        MenuInspectorNote(@"held", @{@"window": @(window), @"pid": @((int)pid)});
+        return;
+    }
+    MenuInspectorNote(@"registered", @{@"window": @(window), @"pid": @((int)pid)});
+    MBCoreFacts *facts = [[MBCoreFacts alloc] initWithReport:_report core:self];
     if (window == 0) {
         BOOL known = _programMenus[@(pid)] != nil;
         _programMenus[@(pid)] = registration;
@@ -371,6 +382,14 @@ static const NSUInteger MBAskedWindowsLimit = 512;
                       with:(MBMenuNode *(^)(MBMenuNode *menu))change
 {
     MBRegistration *registration = window != 0 ? _windowMenus[@(window)] : _programMenus[@(pid)];
+    if (registration == nil && window != 0) {
+        /* A held registration keeps up with its program's changes (S39). */
+        MBRegistration *held = [_goneWindows heldForWindow:window];
+        if ([held.client isEqualToString:client]) {
+            held.menu = change(held.menu);
+        }
+        return;
+    }
     if (registration == nil || ![registration.client isEqualToString:client]) {
         return;
     }
@@ -385,6 +404,13 @@ static const NSUInteger MBAskedWindowsLimit = 512;
     NSMutableDictionary *table = window != 0 ? _windowMenus : _programMenus;
     id key = window != 0 ? @(window) : @(pid);
     MBRegistration *registration = table[key];
+    if (registration == nil && window != 0) {
+        MBRegistration *held = [_goneWindows heldForWindow:window];
+        if (held != nil && (client == nil || [held.client isEqualToString:client])) {
+            [_goneWindows dropHeldForWindow:window];
+        }
+        return;
+    }
     if (registration == nil || (client != nil && ![registration.client isEqualToString:client])) {
         return;
     }
@@ -400,6 +426,9 @@ static const NSUInteger MBAskedWindowsLimit = 512;
 
 - (void)forgetClient:(NSString *)client
 {
+    [_goneWindows dropHeldPassingTest:^BOOL(id value) {
+        return [((MBRegistration *)value).client isEqualToString:client];
+    }];
     MBRegistration *shown = [self shownRegistration];
     BOOL wasShown = NO;
     BOOL programs = NO;
@@ -564,8 +593,29 @@ static const NSUInteger MBAskedWindowsLimit = 512;
     [self.delegate core:self requestMenuForWindow:window pid:pid];
 }
 
+/* A window a focus report names is there (the X thread never names one it
+   saw destroyed, S39): what was held for it while it was gone counts now,
+   unless its program has ended meanwhile. */
+- (void)windowAlive:(unsigned long)window
+{
+    MBRegistration *held = window != 0 ? [_goneWindows windowAlive:window] : nil;
+    if (held == nil || _windowMenus[@(window)] != nil) {
+        return;
+    }
+    if (held.pid > 0 && self.processIsAlive != nil && !self.processIsAlive(held.pid)) {
+        return;
+    }
+    MenuInspectorNote(@"registered", @{@"window": @(window), @"pid": @((int)held.pid)});
+    _windowMenus[@(window)] = held;
+    [_askedWindows removeObject:@(window)];
+}
+
 - (void)handleFocusReport:(MBFocusReport *)report
 {
+    [self windowAlive:report.window];
+    for (NSDictionary *owner in report.owners) {
+        [self windowAlive:[owner[@"window"] unsignedLongValue]];
+    }
     _report = report;
     MenuInspectorNote(@"focus", @{@"window": @(report.window)});
     MBCoreFacts *facts = [[MBCoreFacts alloc] initWithReport:report core:self];
@@ -575,6 +625,7 @@ static const NSUInteger MBAskedWindowsLimit = 512;
 
 - (void)handleWindowGone:(unsigned long)window
 {
+    [_goneWindows windowGone:window];
     [_windowMenus removeObjectForKey:@(window)];
     [_askedWindows removeObject:@(window)];
     if (_report == nil) {

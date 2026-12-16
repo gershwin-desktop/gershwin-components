@@ -84,6 +84,8 @@ static void DrainPipe(int fd)
     Window _rawActive;
     Window _unviewableActive;
     NSMutableSet *_watched;
+    /* The windows whose DestroyNotify was seen (S39). */
+    NSMutableSet *_destroyed;
     /* Further descriptors the thread waits on (the power key's input
        devices); only the X thread touches them once it runs. */
     NSMutableArray *_devices;
@@ -99,6 +101,7 @@ static void DrainPipe(int fd)
         _mainBlocks = [NSMutableArray array];
         _done = [[NSCondition alloc] init];
         _watched = [NSMutableSet set];
+        _destroyed = [NSMutableSet set];
         _wake[0] = _wake[1] = _toMain[0] = _toMain[1] = -1;
     }
     return self;
@@ -236,6 +239,7 @@ static void DrainPipe(int fd)
             break;
         case DestroyNotify: {
             Window window = event->xdestroywindow.window;
+            MBXNoteDestroyed(_destroyed, window);
             if ([_watched containsObject:@(window)]) {
                 [_watched removeObject:@(window)];
                 [self reportGone:window];
@@ -292,7 +296,22 @@ static void DrainPipe(int fd)
     _unviewableActive = None;
     if (active != None) {
         XWindowAttributes attrs;
-        if (XGetWindowAttributes(dpy, active, &attrs) != 0) {
+        BOOL readable = XGetWindowAttributes(dpy, active, &attrs) != 0;
+        if (!readable) {
+            /* The server sends an event before the reply to a later
+               request, so the window's DestroyNotify, if it was destroyed,
+               is in Xlib's queue now: handled first, it is known (S39). */
+            while (XQLength(dpy) > 0) {
+                XEvent event;
+                XNextEvent(dpy, &event);
+                [self handleEvent:&event];
+            }
+        }
+        if (!MBXActiveWindowStands(_destroyed, active, readable)) {
+            /* Destroyed, though the window manager has not said so yet:
+               no decision until it names the next one (S39). */
+            active = None;
+        } else if (readable) {
             if (attrs.map_state != IsViewable) {
                 /* Named active before it is mapped: looked at again when it
                    is (Q055). */
