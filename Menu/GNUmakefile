@@ -47,6 +47,7 @@ Menu_OBJC_FILES = \
 	MenuTerminationSignals.m \
 	MenuWindowMemory.m \
 	ActionSearchFocus.m \
+	ActionSearchBox.m \
 	MenuDBusWakeups.m \
 	MenuTrackingKeyboard.m \
 	MenuItemSubmenuSwizzle.m \
@@ -134,6 +135,7 @@ Menu_HEADER_FILES = \
 	MenuTerminationSignals.h \
 	MenuWindowMemory.h \
 	ActionSearchFocus.h \
+	ActionSearchBox.h \
 	MenuDBusWakeups.h \
 	MenuTrackingKeyboard.h \
 	GTKMenuParser.h \

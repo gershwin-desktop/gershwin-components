@@ -320,6 +320,13 @@ t_MenuDBusWakeups_OBJC_FILES = t_MenuDBusWakeups.m ../../MenuDBusWakeups.m
 t_ActionSearchFocus_OBJC_FILES = t_ActionSearchFocus.m ../../ActionSearchFocus.m
 ../../ActionSearchFocus.m_FILE_FLAGS += $(ARCFLAGS)
 
+# The search box: the query it reports while the user types; needs DISPLAY
+# (the desktop theme's search field, as in Menu).
+TEST_TOOL_NAME += t_ActionSearchBox
+t_ActionSearchBox_OBJC_FILES = t_ActionSearchBox.m ../../ActionSearchBox.m
+../../ActionSearchBox.m_FILE_FLAGS += $(ARCFLAGS)
+t_ActionSearchBox_TOOL_LIBS += -lgnustep-gui
+
 # The menu bar's widget reaches every menu protocol handler.
 t_MenuProtocolManager_OBJC_FILES = t_MenuProtocolManager.m ../../MenuProtocolManager.m ../../MenuInspector.m
 ../../MenuProtocolManager.m_FILE_FLAGS += $(ARCFLAGS)
