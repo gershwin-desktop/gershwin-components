@@ -724,29 +724,12 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
     return s_eau_cachedAppNames;
 }
 
-/* Directory entries under `dir` whose names begin with `prefix`.  Used for
-   path (Go To) completion and suggestions. */
+/* The paths a path query completes to, for Go To. */
 - (NSArray *)completionsForPathQuery:(NSString *)query
 {
-    if ([query length] == 0) return @[];
-
-    NSString *expanded = [query stringByExpandingTildeInPath];
-    NSString *parent = [expanded stringByDeletingLastPathComponent];
-    NSString *last = [expanded lastPathComponent];
-    if ([parent length] == 0) parent = @"/";
-
-    NSArray *contents = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:parent error:NULL];
-    NSMutableArray *matches = [NSMutableArray array];
-    NSString *lowerPrefix = [last lowercaseString];
-    for (NSString *name in contents)
-      {
-        if ([[name lowercaseString] hasPrefix:lowerPrefix])
-          {
-            NSString *full = [parent stringByAppendingPathComponent:name];
-            [matches addObject:full];
-          }
-      }
-    return matches;
+    return ActionSearchPathCompletions(query, ^NSArray *(NSString *folder) {
+        return [[NSFileManager defaultManager] contentsOfDirectoryAtPath:folder error:NULL] ?: @[];
+    });
 }
 
 /* Suggest Run / Go To results for a query that has no (or few) menu matches.

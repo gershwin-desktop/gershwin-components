@@ -49,6 +49,33 @@ int main(void)
     }
     END_SET("separators");
 
+    START_SET("path completions");
+    {
+        NSDictionary *tree = [NSDictionary dictionaryWithObjectsAndKeys:
+            [NSArray arrayWithObjects:@"bin", @"usr", @"Users", nil], @"/",
+            [NSArray arrayWithObjects:@"bin", @"lib", @"local", nil], @"/usr",
+            nil];
+        NSArray *(^contents)(NSString *) = ^NSArray *(NSString *folder) {
+            return [tree objectForKey:folder] ?: [NSArray array];
+        };
+        NSArray *wanted = [NSArray arrayWithObjects:@"/usr/bin", @"/usr/lib", @"/usr/local", nil];
+        PASS_EQUAL(ActionSearchPathCompletions(@"/usr/", contents), wanted,
+                   "a path ending in a slash lists that folder");
+        wanted = [NSArray arrayWithObjects:@"/usr", @"/Users", nil];
+        PASS_EQUAL(ActionSearchPathCompletions(@"/us", contents), wanted,
+                   "a path lists the entries of its folder starting with its last part, case ignored");
+        PASS_EQUAL(ActionSearchPathCompletions(@"/usr", contents), [NSArray arrayWithObject:@"/usr"],
+                   "a path naming a folder without the slash lists the folder among its neighbours");
+        wanted = [NSArray arrayWithObjects:@"/usr/lib", @"/usr/local", nil];
+        PASS_EQUAL(ActionSearchPathCompletions(@"/usr/l", contents), wanted,
+                   "a path inside a folder completes there");
+        PASS_EQUAL(ActionSearchPathCompletions(@"/", contents),
+                   ([NSArray arrayWithObjects:@"/bin", @"/usr", @"/Users", nil]),
+                   "the root folder lists its entries");
+        PASS([ActionSearchPathCompletions(@"", contents) count] == 0, "an empty query completes to nothing");
+    }
+    END_SET("path completions");
+
     [pool release];
     return 0;
 }

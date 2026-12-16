@@ -14,3 +14,9 @@
    between menu results of different top-level menus.  groups and topMenus
    hold one string per result, in the order shown. */
 NSIndexSet *ActionSearchSeparatorRows(NSArray *groups, NSArray *topMenus);
+
+/* The paths a path query (starting with "/", "~" or ".") completes to: for
+   a query ending in a slash, the entries of that folder; else the entries
+   of the folder it is in whose names start with its last part, case
+   ignored.  contents lists a folder. */
+NSArray *ActionSearchPathCompletions(NSString *query, NSArray *(^contents)(NSString *folder));

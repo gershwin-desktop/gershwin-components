@@ -20,3 +20,28 @@ NSIndexSet *ActionSearchSeparatorRows(NSArray *groups, NSArray *topMenus)
     }
     return rows;
 }
+
+NSArray *ActionSearchPathCompletions(NSString *query, NSArray *(^contents)(NSString *folder))
+{
+    NSMutableArray *matches = [NSMutableArray array];
+    if ([query length] == 0) {
+        return matches;
+    }
+    /* Expanding and standardizing drop a trailing slash, which says the
+       folder itself is meant, so it is noted first. */
+    BOOL inside = [query hasSuffix:@"/"];
+    NSString *expanded = [query stringByExpandingTildeInPath];
+    NSString *folder = [(inside ? expanded : [expanded stringByDeletingLastPathComponent])
+                           stringByStandardizingPath];
+    NSString *prefix = inside ? @"" : [[expanded lastPathComponent] lowercaseString];
+    if ([folder length] == 0) {
+        folder = @"/";
+    }
+    for (NSString *name in contents(folder)) {
+        /* hasPrefix: answers NO for an empty prefix. */
+        if ([prefix length] == 0 || [[name lowercaseString] hasPrefix:prefix]) {
+            [matches addObject:[folder stringByAppendingPathComponent:name]];
+        }
+    }
+    return matches;
+}
