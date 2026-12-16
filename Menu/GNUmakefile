@@ -43,6 +43,7 @@ Menu_OBJC_FILES = \
 	MenuFocusReturn.m \
 	MenuPowerKey.m \
 	MenuPushGate.m \
+	MenuExtraEnabledPreference.m \
 	MenuWindowMemory.m \
 	ActionSearchFocus.m \
 	MenuDBusWakeups.m \
@@ -127,6 +128,7 @@ Menu_HEADER_FILES = \
 	MenuFocusReturn.h \
 	MenuPowerKey.h \
 	MenuPushGate.h \
+	MenuExtraEnabledPreference.h \
 	MenuWindowMemory.h \
 	ActionSearchFocus.h \
 	MenuDBusWakeups.h \
