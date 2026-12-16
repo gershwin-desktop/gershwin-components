@@ -71,6 +71,7 @@ ItemFlow/Tests
 Keyboard/Tests/Unit
 Keychain/Tests/Model
 Libraries/MIDINetworkBackend/Tests
+Libraries/StatusBar/Tests x build=Libraries/StatusBar
 LoginWindow/Tests
 MIDI/Tests
 Mail/Tests/Unit x

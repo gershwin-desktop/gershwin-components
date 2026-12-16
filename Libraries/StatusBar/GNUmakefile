@@ -1,0 +1,36 @@
+# Copyright (c) 2026 Simon Peter
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# libStatusBar: the documented status bar interface (NSStatusBar,
+# NSStatusItem, NSStatusBarButton) on top of the toolkit's placeholder
+# classes, and the host side Menu shows the items with.
+
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
+include $(GNUSTEP_MAKEFILES)/common.make
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+LIBRARY_NAME = libStatusBar
+VERSION = 1.0
+
+libStatusBar_OBJC_FILES = \
+	SBStatusBar.m \
+	SBStatusItem.m
+
+libStatusBar_HEADER_FILES = \
+	StatusBar.h \
+	StatusBarHost.h
+
+libStatusBar_HEADER_FILES_INSTALL_DIR = StatusBar
+libStatusBar_LIBRARIES_DEPEND_UPON = -lgnustep-gui $(FND_LIBS) $(OBJC_LIBS)
+
+libStatusBar_OBJCFLAGS += -Wall -Wextra -Werror -fobjc-arc -fobjc-arc-exceptions
+
+include $(GNUSTEP_MAKEFILES)/library.make

@@ -16,7 +16,8 @@
    one its titles (MBBarMenuView) ask for, starts here and covers its whole
    bounds: the theme's horizontal menu background, then the titles, then
    the rounded top corners, so no partial repaint can lay the translucent
-   gradient over earlier pixels (Q095, Q096).  The titles are its only
-   subview, so no other view swallows a click (Q098). */
+   gradient over earlier pixels (Q095, Q096).  The titles and, at the
+   right end, the status items are its only subviews, side by side, so no
+   other view swallows a click (Q098). */
 @interface MBBarView : NSView
 @end

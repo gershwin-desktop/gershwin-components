@@ -1,0 +1,7 @@
+{
+    CFBundleIdentifier = "io.github.gershwin-desktop.statusitem.clock";
+    CFBundleName = Clock;
+    CFBundleVersion = "1.0";
+    NSPrincipalClass = ClockStatusItem;
+    GSMenuExtraPriority = 80;
+}

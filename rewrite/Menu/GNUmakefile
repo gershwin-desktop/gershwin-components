@@ -145,4 +145,35 @@ ADDITIONAL_INCLUDE_DIRS += -ISources/Media -I../../MediaRemote \
 ADDITIONAL_GUI_LIBS += -lSoundBackend -lNetworkBackend
 MenuNext_LDFLAGS += -Wl,--export-dynamic
 
+# Status items (S11): the host of libStatusBar's items, which links the
+# library built in this tree when there is one.  The overflow rule is
+# shared with the old Menu.  The built-in items are bundles of their own,
+# built here and installed under a temporary name and renamed into place,
+# as a running Menu has the installed copy mapped (Q436).
+STATUSBAR = ../../Libraries/StatusBar
+MenuNext_OBJC_FILES += \
+	Sources/StatusItems/MBStatusItemsLayout.m \
+	Sources/StatusItems/MBStatusItemsHost.m \
+	$(OLD)/MenuBarLayout.m
+ADDITIONAL_INCLUDE_DIRS += -ISources/StatusItems -I$(STATUSBAR)
+ADDITIONAL_LIB_DIRS += $(if $(wildcard $(STATUSBAR)/obj/libStatusBar.so),-L$(STATUSBAR)/obj)
+ADDITIONAL_GUI_LIBS += -lStatusBar
+STATUS_ITEMS = Clock
+STATUS_ITEMS_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/StatusItems
+
 include $(GNUSTEP_MAKEFILES)/application.make
+
+after-all::
+	@for d in $(STATUS_ITEMS); do $(MAKE) -C StatusItems/$$d MAKEFLAGS= all || exit 1; done
+
+after-install::
+	@mkdir -p "$(DESTDIR)$(STATUS_ITEMS_DIR)"
+	@for d in $(STATUS_ITEMS); do \
+		t="$(DESTDIR)$(STATUS_ITEMS_DIR)/$$d.bundle"; \
+		rm -rf "$$t.new" "$$t.old" && cp -R "StatusItems/$$d/$$d.bundle" "$$t.new" && \
+		{ if [ -e "$$t" ]; then mv "$$t" "$$t.old"; fi; } && \
+		mv "$$t.new" "$$t" && rm -rf "$$t.old" || exit 1; \
+	done
+
+after-clean::
+	@for d in $(STATUS_ITEMS); do $(MAKE) -C StatusItems/$$d MAKEFLAGS= clean; done

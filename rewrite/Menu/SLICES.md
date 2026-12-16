@@ -1124,3 +1124,180 @@ Left:
   it can move to the opening's idle time or keep a short cache.
 - Core and wiring is 14 lines over its 1,000 (the search hook, the
   `{open:}` and `{run:}` tokens and the AboutToShow walk in main.m).
+
+## S11: status items, the library and the host
+
+The documented status bar interface works. `Libraries/StatusBar`
+(libStatusBar) completes the toolkit's placeholder classes from the
+description in `STATUS-ITEMS.md`: at load it replaces the class method
+`+[NSStatusBar systemStatusBar]` (the toolkit's answers nil) with one that
+answers the session's bar, a private `NSStatusBar` subclass whose
+`-statusItemWithLength:` makes private `NSStatusItem` subclasses. Those
+keep every member themselves (`button`, `visible` with key-value
+observing, `behavior`, `autosaveName`, `length` with the two constants,
+`menu`, `view`, `statusBar`) and forward the deprecated ones (`title`,
+`attributedTitle`, `image`, `alternateImage`, `enabled`, `toolTip`,
+`target`, `action`) to the button, a private `NSStatusBarButton` subclass
+whose every change of look is the item's change. A change posts
+`SBStatusBarDidChangeNotification`; `StatusBarHost.h` is the host's side
+(the items, saved names and places, the click, removal by the person).
+`StatusItem Visible <name>` and `StatusItem Position <name>` are written
+together and synchronized at once (Q384); an item made or renamed under a
+saved name gets its visibility back.
+
+MenuNext hosts the items natively (`Sources/StatusItems`): the strip at
+the bar's right end is a horizontal menu view of its own (`MBBarMenuView`
+with a cell per item as wide as the item's `length`), so the theme draws
+the items exactly as it draws the bar's titles and as the old Menu drew
+its extras; built afresh on every change (Q013), never while one of its
+menus is open (Q378), an item's menu hanging off its entry while the strip
+shows it and taken off, its supermenu cleared, before the next build
+(Q372; the toolkit's `setSubmenu:nil` leaves the supermenu set). Order:
+the saved places, a new item left of the others with its place saved at
+once, so the order holds at the next start; before anything is saved the
+bundles' `GSMenuExtraPriority` gives the first order (Q392). Hidden and
+zero-length items take no room (Q373). The titles keep their room: when
+the bar is full the leftmost items fold into one overflow item whose menu
+offers them, `visible` staying YES (Q374, the old `MenuBarLayout` rule,
+compiled from `Menu/`). The strip's menus take the keyboard like the
+titles' (`MBMenuKeyboard`). Bundles come from `Library/StatusItems` of
+the System, Local and User domains (nested folders three deep, each real
+folder once, Q369; one per identifier, the first domain wins, Q383);
+loading and the principal class's `-init` run in one `@try` (Q364). Items
+made while a bundle loads are named after it (`<identifier>`, then
+`<identifier> Item-2`; a program's own items are `Item-<n>`). The old
+`GSMenuExtraOrder` and `GSMenuExtraEnabled` are read once from the old
+Menu's domain and written as the status items' keys (an empty list hides
+all, Q368; a list naming no installed item is ignored, Q371; the old
+identifier's `menuextra` becomes `statusitem`). A `GSMenuExtraEnabled` on
+the command line (the A/B suite's `'()'`) limits the items for that run
+only and is never saved.
+
+The Clock is the first item moved: `StatusItems/Clock` builds
+`Clock.bundle` (identifier `io.github.gershwin-desktop.statusitem.clock`),
+installed to `/System/Library/StatusItems` under a temporary name and
+renamed into place (Q436). Its principal class makes its item through
+`[NSStatusBar systemStatusBar]` and nothing else of Menu's: it imports
+`StatusBar.h` and links no library of ours. The time is `%H:%M` at a
+fixed width (the widest time and 16 points, as the old extra's 8 plus the
+bar's padding), changed by a timer on the next minute (ARCHITECTURE
+"Timers": Clock); the menu (date, World Clock, Open Date and Time
+Preferences...) is built once, the date and the world clock filled when
+they open (Q390). The world clock's list is the old extra's
+`WorldClockList.m`, compiled from `Menu/MenuExtras/ClockExtra`. The
+sources stay in `rewrite/Menu/StatusItems/Clock` until the old Menu's
+adapter loads the bundle; then they move to `Menu/StatusItems/Clock` and
+the old `Clock.gsmenuextra` goes.
+
+Files: `Libraries/StatusBar/` (new: `StatusBar.h`, `StatusBarHost.h`,
+`SBStatusItemPrivate.h`, `SBStatusBar.m`, `SBStatusItem.m`, `GNUmakefile`,
+`Tests/GNUmakefile`, `Tests/t_StatusBar.m`); `Sources/StatusItems/`
+(new: `MBStatusItemsLayout`, the pure rules; `MBStatusItemsHost`, strip,
+bundles, tracking, inspector); `StatusItems/Clock/` (new);
+`Sources/BarUI/MBBarController` (the trailing view: asked for its width
+with the titles' widths, placed at the old margin, the titles get the
+rest), `MBBarWindow.h` (comment); `Sources/main.m` (the host after the
+menu keyboard, the keyboard on its tracking, the inspector's `extras`);
+`GNUmakefile` (host, libStatusBar, the Clock bundle's build and
+install); `Tests/Unit/GNUmakefile`, `t_StatusItemsLayout`,
+`t_StatusItemsHost` (new); `Tests/AB/scenarios/status-items.sh` (new);
+`Tests/run-unit.sh` (suite `Libraries/StatusBar/Tests x
+build=Libraries/StatusBar`).
+
+Lines (`Tools/loc.sh -f`):
+
+| Module | Files | Lines | Budget |
+|---|---|---|---|
+| Status bar library | SBStatusBar 172, SBStatusItem 310, StatusBar.h 17, StatusBarHost.h 18, SBStatusItemPrivate.h 17 | 534 | 600 |
+| Status items host | MBStatusItemsHost 508 + 12, MBStatusItemsLayout 97 + 7 | 624 | 500 (650 with 30 %) |
+| Clock status item (part 3) | ClockStatusItem 148 | 148 | the extras' 4,000 |
+| shared, outside | MenuBarLayout 58, WorldClockList 95 | 153 | - |
+| Bar UI, wiring growth | MBBarController +35 (.m) +4 (.h), main.m +12 | 51 | their own |
+
+Checked:
+- `gmake` in `Libraries/StatusBar` and its `Tests`, `gmake -j2` in
+  `rewrite/Menu` (with the Clock bundle), `gmake -j1` in `Tests/Unit`,
+  each after `gmake clean`: zero warnings.
+- `t_StatusBar` 70 (the system bar, lengths, the button, visibility and
+  its observers, the autosave name and what it keeps, the host's name
+  scope, behavior and removal by the person, menu versus action, removal
+  by the program; on a private X server, also through
+  `Tests/run-unit.sh Libraries/StatusBar/Tests`); `t_StatusItemsLayout`
+  25 (order, overflow, moving the old keys, the session's list);
+  `t_StatusItemsHost` 39 (private Xvfb: the Clock bundle loaded once and
+  shown with its menu, rebuilt twice without the supermenu trap, widths,
+  hidden and zero-length items, order and saved places, a click, overflow,
+  no rebuild while a strip menu tracks, the session's list, the old keys
+  moved once); every other tool of `Tests/Unit` passes as before.
+- libStatusBar and MenuNext (with Clock.bundle) installed to SYSTEM from
+  the build copy; nothing under `/Local`. On `:251` (`Tests/AB/session.sh`,
+  `AB_EXTRAS=1`): the clock shows at the bar's right end; a click opens
+  its menu (date, World Clock, Open Date and Time Preferences...), a
+  second click and Escape close it; Down, Up and Right move through it and
+  open the world clock with the keyboard; the time moved from 15:51 to
+  15:54 on the minutes. Screenshots with gs-client in front, with and
+  without the status items (`-GSMenuExtraEnabled '()'`): the bar left of
+  the strip (x < 1848 of 1920) is the same to the pixel, the 229
+  differing pixels are all the clock's. The clock's 64 px against the old
+  Menu's Clock extra at the same minute: the same to the pixel.
+- `ab.sh compare` of `status-items`: every expect holds on both sides
+  (clock shown, shown again after a restart, same order after a restart);
+  the start step differs only by the tree's `"source"` key, which every
+  scenario shows against the installed old Menu (gs-quit-key too).
+
+Decided:
+- The strip is a menu view of its own, not items drawn by the bar view:
+  the theme then draws each item as a title of the bar (the rule "theme
+  agnostic"), the keyboard and the dropdown follow the titles' code, and
+  the pixels are the old extras'. Widths come from a cell per item, never
+  from the theme's width hook (Q388). This departs from the dispositions
+  of Q372 and Q385 (menus popped, the bar view drawing the items): the
+  menus are attached, but only to the strip that shows them, and taken
+  off before every build. `-popUpStatusItemMenu:` pops the menu at the
+  item (not tried on a display: no item of ours asks for it).
+- Items of a bundle are named after its identifier while it loads
+  (`SBStatusBarSetNameScope`), so several bundles in one Menu keep their
+  places apart; `STATUS-ITEMS.md` "Automatic name" holds for programs.
+- The old keys are read from the old Menu's domain
+  (`io.github.gershwin-desktop.Menu`): MenuNext's own domain is
+  `io.github.gershwin-desktop.MenuNext` (GNUstep names the domain after
+  the bundle identifier, not the process name `main.m` sets), so the
+  rewrite's settings are not the old Menu's yet (ARCHITECTURE section 9
+  says they are; to settle at the switch).
+- No timer of the host; the clock's minute timer is the one of
+  ARCHITECTURE "Timers".
+
+Old Menu bugs, for QUIRKS rows:
+- A `GSMenuExtraEnabled` list given on the command line is saved as the
+  person's choice: `loadEnabledPreference` reads the argument domain,
+  adds the extras enabled by default and writes the result to the saved
+  set (`Menu/MenuExtraManager.m`), so after one A/B run with `'()'` the
+  account shows only the notifications and media items.
+
+What the old Menu's adapter needs (part 2, on dev):
+- Link libStatusBar (`-lStatusBar`, header `StatusBar/StatusBarHost.h`)
+  and load the bundles of `Library/StatusItems` like its extras, each
+  principal class created between `SBStatusBarSetNameScope(identifier)`
+  and `SBStatusBarSetNameScope(nil)`.
+- On `SBStatusBarDidChangeNotification`, rebuild the extras view's items
+  of the status items from `SBStatusBarItems([NSStatusBar
+  systemStatusBar])`: title, image and tool tip from `item.button`,
+  enabled from `isEnabled` and `appearsDisabled`, the item's `menu` as
+  the submenu (taken off with `setSubmenu:nil` and `setSupermenu:nil`
+  before the rebuild), otherwise an action that calls
+  `SBStatusItemSendAction(item, 1)`; widths through its
+  `proposedTitleWidth` provider from `SBStatusItemRequestedWidth` (the
+  whole item); `isVisible` for hidden.
+- Order the status items with its extras by `StatusItem Position`
+  (`SBStatusItemSavedPosition`), report them in `inspectorExtras`, and
+  leave out `Clock.gsmenuextra` while the Clock status item is loaded
+  (the old identifier maps by `menuextra` -> `statusitem`).
+
+Left:
+- Ordering and removing items by dragging with Command (STATUS-ITEMS.md
+  "Reordering and removing") and the distributed notification of a
+  change from the pane (Q377, Q382 rescan) are not in this slice.
+- The highlight tint of item images (Q363) and the slide of the strip
+  (Q386) are not ported; the clock has neither image nor slide.
+- The host is 124 lines over its 500, within the 30 % margin.
+- Programs' items (part 4) and the old Menu's adapter (above).

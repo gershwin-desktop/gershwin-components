@@ -28,6 +28,7 @@
 #import "MBMediaHub.h"
 #import "MBMPRIS.h"
 #import "MBSearchPanel.h"
+#import "MBStatusItemsHost.h"
 #import "MenuApplicationActivation.h"
 #import "MBLifecycle.h"
 #import "MBTakeover.h"
@@ -55,6 +56,7 @@
 @property (nonatomic, strong) MBMediaKeys *mediaKeys;
 @property (nonatomic, strong) MBMediaHub *mediaHub;
 @property (nonatomic, strong) MBSearchPanel *search;
+@property (nonatomic, strong) MBStatusItemsHost *statusItems;
 /* The programs with menus of their own, as the core last said. */
 @property (nonatomic, copy) NSArray *applicationPIDs;
 /* The menus on the bar as the core last gave them (the system menu
@@ -124,6 +126,18 @@
             }
         }];
     }];
+    /* The status items (S11) at the bar's right end; their menus take the
+       keyboard as the titles' do. */
+    self.statusItems = [[MBStatusItemsHost alloc] initWithBar:self.bar];
+    MBMenuKeyboard *menuKeyboard = self.menuKeyboard;
+    self.statusItems.trackingChanged = ^(BOOL began) {
+        if (began) {
+            [menuKeyboard beginTracking];
+        } else {
+            [menuKeyboard endTracking];
+        }
+    };
+    [self.statusItems loadBundles];
     /* The power button of the kernel's input devices, where the X server
        does not deliver XF86PowerOff (Q396); read in the X thread's poll(). */
     __weak MBAppDelegate *weakSelf = self;
@@ -571,7 +585,7 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 
 - (NSArray *)inspectorExtras
 {
-    return @[];
+    return [self.statusItems inspectorItems];
 }
 
 - (NSRect)inspectorBarFrame

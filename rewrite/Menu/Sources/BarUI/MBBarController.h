@@ -11,6 +11,13 @@
    the defaults (Q084). */
 extern NSString *const MBScaleFactorDidChangeNotification;
 
+/* What lies at the bar's right end (the status items, S11): asked for its
+   width whenever the bar or its titles change, it decides what it shows
+   in the room the titles leave. */
+@protocol MBBarTrailingView
+- (CGFloat)trailingWidthForBarWidth:(CGFloat)barWidth titleWidths:(NSArray *)titleWidths;
+@end
+
 /* Owns the bar window: places it on the primary monitor at the theme's
    height and the toolkit's scale, reserves its strip with a strut, slides
    it in at start and follows screen and scale changes. */
@@ -43,6 +50,13 @@ extern NSString *const MBScaleFactorDidChangeNotification;
 /* Highlights the title for a moment, unless a menu is open or a title is
    highlighted (Q227). */
 - (void)blinkTitle:(NSString *)title;
+
+/* The view at the bar's right end; the titles end where it begins. */
+@property (nonatomic, strong) NSView<MBBarTrailingView> *trailingView;
+
+/* The trailing view's contents changed: it is asked for its width again
+   and the titles get the rest. */
+- (void)layoutTrailingView;
 
 /* The menu the titles show now. */
 @property (nonatomic, readonly) NSMenu *shownMenu;

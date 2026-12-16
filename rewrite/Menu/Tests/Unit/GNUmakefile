@@ -238,4 +238,26 @@ t_Lifecycle_OBJC_FILES = t_Lifecycle.m $(SRC)/System/MBLifecycle.m $(SRC)/System
 	$(SRC)/X/MBXThread.m $(SRC)/X/MBXFocus.m $(SRC)/X/MBXErrorTrap.m
 t_Lifecycle_TOOL_LIBS += -lgnustep-gui -lX11
 
+# Status items (S11).  t_StatusItemsHost starts a private Xvfb and loads
+# the Clock bundle built in ../../StatusItems/Clock (gmake in rewrite/Menu
+# first); both link the status bar library built in this tree.
+TEST_TOOL_NAME += t_StatusItemsLayout t_StatusItemsHost
+STATUSBAR = $(CURDIR)/../../../../Libraries/StatusBar
+$(SRC)/StatusItems/MBStatusItemsLayout.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/StatusItems/MBStatusItemsHost.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/MenuBarLayout.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_StatusItemsLayout_OBJC_FILES = t_StatusItemsLayout.m $(SRC)/StatusItems/MBStatusItemsLayout.m \
+	$(OLD)/MenuBarLayout.m
+t_StatusItemsLayout_INCLUDE_DIRS += -I$(SRC)/StatusItems
+
+t_StatusItemsHost_OBJC_FILES = t_StatusItemsHost.m $(SRC)/StatusItems/MBStatusItemsHost.m \
+	$(SRC)/StatusItems/MBStatusItemsLayout.m $(OLD)/MenuBarLayout.m \
+	$(SRC)/BarUI/MBBarMenuView.m $(SRC)/Model/MBMenuNode.m $(OLD)/MenuBarGeometry.m \
+	$(OLD)/PrimaryMonitor.m
+t_StatusItemsHost_INCLUDE_DIRS += -I$(SRC)/StatusItems -I$(STATUSBAR)
+t_StatusItemsHost_LIB_DIRS += -L$(STATUSBAR)/obj
+t_StatusItemsHost_TOOL_LIBS += -lStatusBar -lgnustep-gui -lX11 -lXrandr
+t_StatusItemsHost_LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj
+
 include $(GNUSTEP_MAKEFILES)/test-tool.make

@@ -1,0 +1,276 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/* The status items host (S11) against a stand-in bar: the Clock bundle
+   loaded once, its item on the strip with its menu hanging off it, the
+   strip built again without the "already has supermenu" trap (Q372),
+   widths as the items ask, hidden and zero-length items left out (Q373),
+   order kept by the saved places, overflow (Q374), nothing rebuilt while
+   a strip menu tracks (Q378), the session's own list, a click's action,
+   and the inspector's report.  Starts a private Xvfb (the toolkit needs a
+   display for its menus). */
+
+#import <AppKit/AppKit.h>
+#import "Testing.h"
+#import "MBStatusItemsHost.h"
+#import "StatusBarHost.h"
+#import "MBTestXvfb.h"
+
+/* Lays the strip out as the bar does: the strip is asked for its width in
+   a bar of barWidth with one title. */
+@interface StubBar : NSObject
+{
+@public
+    CGFloat barWidth;
+    CGFloat lastWidth;
+    NSView<MBBarTrailingView> *trailing;
+}
+@end
+
+@implementation StubBar
+- (void)setTrailingView:(NSView<MBBarTrailingView> *)view
+{
+    trailing = view;
+    [trailing setFrame:NSMakeRect(0, 0, 0, 22)];
+}
+- (void)layoutTrailingView
+{
+    lastWidth = [trailing trailingWidthForBarWidth:barWidth titleWidths:@[ @100 ]];
+    [trailing setFrame:NSMakeRect(barWidth - 8 - lastWidth, 0, lastWidth, 22)];
+}
+@end
+
+@interface Clicks : NSObject
+{
+@public
+    NSUInteger count;
+}
+@end
+
+@implementation Clicks
+- (void)clicked:(id)sender
+{
+    count++;
+}
+@end
+
+static NSMenuView *StripView(MBStatusItemsHost *host)
+{
+    for (NSView *view in [[host strip] subviews]) {
+        if ([view isKindOfClass:[NSMenuView class]]) {
+            return (NSMenuView *)view;
+        }
+    }
+    return nil;
+}
+
+static NSArray *Entries(MBStatusItemsHost *host)
+{
+    return [[StripView(host) menu] itemArray];
+}
+
+static NSMenuItem *EntryFor(MBStatusItemsHost *host, NSStatusItem *item)
+{
+    for (NSMenuItem *entry in Entries(host)) {
+        if ([entry representedObject] == item) {
+            return entry;
+        }
+    }
+    return nil;
+}
+
+static BOOL IsTime(NSString *text)
+{
+    return [text length] == 5 && [text characterAtIndex:2] == ':';
+}
+
+int main(void)
+{
+    NSAutoreleasePool *pool = [NSAutoreleasePool new];
+    pid_t xvfb = MBTestXvfbStart();
+    if (xvfb == 0) {
+        printf("SKIP: t_StatusItemsHost needs Xvfb\n");
+        [pool release];
+        return 0;
+    }
+    [NSApplication sharedApplication];
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults removePersistentDomainForName:[[NSProcessInfo processInfo] processName]];
+    StubBar *bar = [[StubBar new] autorelease];
+    bar->barWidth = 1024;
+    MBStatusItemsHost *host = [[MBStatusItemsHost alloc] initWithBar:(MBBarController *)bar];
+    NSStatusBar *statusBar = [NSStatusBar systemStatusBar];
+
+    START_SET("an empty strip")
+    [host layoutNow];
+    PASS(bar->trailing == [host strip], "the host puts its strip at the bar's end");
+    PASS(bar->lastWidth == 0.0, "with no items it takes no room");
+    END_SET("an empty strip")
+
+    START_SET("the Clock bundle")
+    NSString *path = [[[[NSFileManager defaultManager] currentDirectoryPath]
+        stringByAppendingPathComponent:@"../../StatusItems/Clock/Clock.bundle"]
+        stringByStandardizingPath];
+    PASS([host loadBundleAtPath:path], "the Clock bundle loads");
+    PASS(![host loadBundleAtPath:path], "one bundle per identifier (Q383)");
+    PASS(![host loadBundleAtPath:@"/nonexistent/None.bundle"], "a missing bundle loads nothing");
+    NSArray *items = SBStatusBarItems(statusBar);
+    NSStatusItem *clock = [items count] == 1 ? [items objectAtIndex:0] : nil;
+    PASS(clock != nil, "its principal class made one status item");
+    PASS([[clock autosaveName] isEqualToString:@"io.github.gershwin-desktop.statusitem.clock"],
+         "named after the bundle");
+    PASS(IsTime([[clock button] title]), "showing the time");
+    PASS([clock length] > 0.0, "at a fixed width, so the bar does not move each minute");
+    [host layoutNow];
+    NSMenuItem *entry = EntryFor(host, clock);
+    PASS(entry != nil && [[entry title] isEqualToString:[[clock button] title]],
+         "the strip shows the clock's time");
+    PASS([entry submenu] == [clock menu] && [clock menu] != nil,
+         "with the clock's menu as its dropdown");
+    NSRect rect = [StripView(host) rectOfItemAtIndex:[[StripView(host) menu] indexOfItem:entry]];
+    PASS(fabs(NSWidth(rect) - [clock length]) < 0.5, "as wide as the item asks");
+    PASS(bar->lastWidth >= [clock length], "the strip takes the room it needs from the bar");
+    [[clock button] setTitle:@"12:00"];
+    BOOL raised = NO;
+    @try {
+        [host layoutNow];
+        [host layoutNow];
+    } @catch (NSException *exception) {
+        raised = YES;
+    }
+    PASS(!raised, "built again, its menu moves to the new strip (Q372)");
+    PASS([[EntryFor(host, clock) title] isEqualToString:@"12:00"]
+         && [EntryFor(host, clock) submenu] == [clock menu], "showing the change");
+    END_SET("the Clock bundle")
+
+    START_SET("order, visibility and width")
+    NSStatusItem *clock = [SBStatusBarItems(statusBar) objectAtIndex:0];
+    NSStatusItem *alpha = [statusBar statusItemWithLength:60.0];
+    [alpha setAutosaveName:@"org.example.alpha"];
+    [[alpha button] setTitle:@"Alpha"];
+    [host layoutNow];
+    NSArray *entries = Entries(host);
+    PASS([entries count] == 2 && [[entries objectAtIndex:0] representedObject] == alpha,
+         "a new item appears left of the others");
+    PASS(SBStatusItemSavedPosition(alpha) != nil
+         && [SBStatusItemSavedPosition(alpha) integerValue] < [SBStatusItemSavedPosition(clock) integerValue],
+         "and its place is saved, so the order holds at the next start");
+    PASS(fabs(NSWidth([StripView(host) rectOfItemAtIndex:0]) - 60.0) < 0.5,
+         "a fixed length is the item's whole width");
+    [alpha setVisible:NO];
+    [host layoutNow];
+    PASS(EntryFor(host, alpha) == nil, "a hidden item leaves the strip");
+    NSDictionary *report = nil;
+    for (NSDictionary *one in [host inspectorItems]) {
+        if ([one[@"identifier"] isEqualToString:@"org.example.alpha"]) {
+            report = one;
+        }
+    }
+    PASS([report[@"hidden"] boolValue], "and the inspector says so");
+    [alpha setVisible:YES];
+    [host layoutNow];
+    PASS([[Entries(host) objectAtIndex:0] representedObject] == alpha,
+         "and comes back at its place (Q373)");
+    [alpha setLength:0.0];
+    [host layoutNow];
+    PASS(EntryFor(host, alpha) == nil, "an item of zero length takes no room");
+    [alpha setLength:60.0];
+    END_SET("order, visibility and width")
+
+    START_SET("a click")
+    NSStatusItem *alpha = [SBStatusBarItems(statusBar) objectAtIndex:1];
+    Clicks *clicks = [[Clicks new] autorelease];
+    [[alpha button] setTarget:clicks];
+    [[alpha button] setAction:@selector(clicked:)];
+    [host layoutNow];
+    NSMenuItem *entry = EntryFor(host, alpha);
+    PASS([entry submenu] == nil, "an item without a menu has no dropdown");
+    [[entry target] performSelector:[entry action] withObject:entry];
+    PASS(clicks->count == 1, "choosing it sends the item's action");
+    END_SET("a click")
+
+    START_SET("overflow")
+    bar->barWidth = 220;
+    [host layoutNow];
+    NSArray *entries = Entries(host);
+    NSMenuItem *overflow = [entries count] > 0 ? [entries objectAtIndex:0] : nil;
+    PASS([[overflow title] isEqualToString:@"«"], "short of room the strip starts with the overflow item");
+    PASS([[[overflow submenu] itemArray] count] == 1
+         && [[[[overflow submenu] itemArray] objectAtIndex:0] representedObject]
+                == [SBStatusBarItems(statusBar) objectAtIndex:1],
+         "offering the leftmost item");
+    PASS([[SBStatusBarItems(statusBar) objectAtIndex:1] isVisible], "which stays visible (Q374)");
+    bar->barWidth = 1024;
+    [host layoutNow];
+    PASS([Entries(host) count] == 2, "with room again everything is back on the strip");
+    END_SET("overflow")
+
+    START_SET("an open menu")
+    __block int began = 0;
+    __block int ended = 0;
+    host.trackingChanged = ^(BOOL start) {
+        if (start) {
+            began++;
+        } else {
+            ended++;
+        }
+    };
+    NSStatusItem *clock = [SBStatusBarItems(statusBar) objectAtIndex:0];
+    NSMenu *stripMenu = [StripView(host) menu];
+    [[NSNotificationCenter defaultCenter] postNotificationName:NSMenuDidBeginTrackingNotification
+                                                        object:stripMenu];
+    PASS(began == 1, "a strip menu tracking takes the keyboard");
+    [[clock button] setTitle:@"12:01"];
+    [host layoutNow];
+    PASS([[EntryFor(host, clock) title] isEqualToString:@"12:00"],
+         "while it is open the strip is not built again (Q378)");
+    [[NSNotificationCenter defaultCenter] postNotificationName:NSMenuDidEndTrackingNotification
+                                                        object:stripMenu];
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+    PASS(ended == 1, "tracking ended gives the keyboard back");
+    PASS([[EntryFor(host, clock) title] isEqualToString:@"12:01"], "and the change shows");
+    END_SET("an open menu")
+
+    START_SET("the session's own list")
+    NSDictionary *arguments = [defaults volatileDomainForName:NSArgumentDomain];
+    [defaults removeVolatileDomainForName:NSArgumentDomain];
+    [defaults setVolatileDomain:@{@"GSMenuExtraEnabled": @[]} forName:NSArgumentDomain];
+    [host layoutNow];
+    PASS([Entries(host) count] == 0, "an empty list on the command line shows no items");
+    PASS([[defaults persistentDomainForName:[[NSProcessInfo processInfo] processName]]
+             objectForKey:@"StatusItem Visible org.example.alpha"] == nil
+         || [defaults boolForKey:@"StatusItem Visible org.example.alpha"],
+         "and saves nothing");
+    [defaults removeVolatileDomainForName:NSArgumentDomain];
+    [defaults setVolatileDomain:(arguments ?: @{}) forName:NSArgumentDomain];
+    [host layoutNow];
+    PASS([Entries(host) count] == 2, "without it they are back");
+    END_SET("the session's own list")
+
+    START_SET("moving the old settings")
+    NSString *clockName = @"io.github.gershwin-desktop.statusitem.clock";
+    NSString *placeKey = [@"StatusItem Position " stringByAppendingString:clockName];
+    host.oldSettingsDomain = @"org.example.OldMenu";
+    [defaults setPersistentDomain:@{@"GSMenuExtraOrder": @[ @"io.github.gershwin-desktop.menuextra.clock" ]}
+                          forName:@"org.example.OldMenu"];
+    [host loadBundles];
+    PASS([defaults objectForKey:placeKey] != nil && [defaults integerForKey:placeKey] == 0,
+         "the old order is written as the status items' places");
+    PASS([defaults boolForKey:@"StatusItem Settings Moved"], "and noted as done");
+    [defaults setPersistentDomain:@{@"GSMenuExtraOrder": @[ @"x", @"io.github.gershwin-desktop.menuextra.clock" ]}
+                          forName:@"org.example.OldMenu"];
+    [host loadBundles];
+    PASS([defaults integerForKey:placeKey] == 0, "only once");
+    PASS([SBStatusBarItems(statusBar) count] == 2, "a bundle already loaded is not loaded again");
+    [defaults removePersistentDomainForName:@"org.example.OldMenu"];
+    END_SET("moving the old settings")
+
+    [defaults removePersistentDomainForName:[[NSProcessInfo processInfo] processName]];
+    [host release];
+    MBTestXvfbStop(xvfb);
+    [pool release];
+    return 0;
+}

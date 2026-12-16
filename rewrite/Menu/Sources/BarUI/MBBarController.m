@@ -45,6 +45,8 @@ static const CGFloat MBBarEdgeMargin = 8.0;
     NSTimer *_slideTimer;
     NSTimeInterval _slideStart;
     MBBarMenuView *_menuView;
+    NSView<MBBarTrailingView> *_trailingView;
+    CGFloat _trailingWidth;
 }
 
 - (NSMenu *)shownMenu
@@ -54,8 +56,46 @@ static const CGFloat MBBarEdgeMargin = 8.0;
 
 - (NSRect)menuViewFrame
 {
-    return NSMakeRect(0, 0, MAX(0.0, _geometry.contentSize.width - MBBarEdgeMargin),
+    return NSMakeRect(0, 0,
+                      MAX(0.0, _geometry.contentSize.width - MBBarEdgeMargin - _trailingWidth),
                       _geometry.contentSize.height);
+}
+
+- (NSView<MBBarTrailingView> *)trailingView
+{
+    return _trailingView;
+}
+
+- (void)setTrailingView:(NSView<MBBarTrailingView> *)view
+{
+    [_trailingView removeFromSuperview];
+    _trailingView = view;
+    if (view != nil) {
+        [_view addSubview:view];
+    }
+    [self layoutTrailingView];
+}
+
+/* The trailing view ends at the same margin the titles' view ended at
+   before (the old Menu's status items end there too), and chooses what it
+   shows knowing how wide the titles are: they keep their room (Q072). */
+- (void)layoutTrailingView
+{
+    if (_view == nil) {
+        return;
+    }
+    NSMutableArray *titleWidths = [NSMutableArray array];
+    NSInteger count = (NSInteger)[[[_menuView menu] itemArray] count];
+    for (NSInteger i = 0; i < count; i++) {
+        [titleWidths addObject:@(NSWidth([_menuView rectOfItemAtIndex:i]))];
+    }
+    CGFloat barWidth = _geometry.contentSize.width;
+    _trailingWidth = _trailingView == nil ? 0.0
+        : MAX(0.0, [_trailingView trailingWidthForBarWidth:barWidth titleWidths:titleWidths]);
+    [_trailingView setFrame:NSMakeRect(barWidth - MBBarEdgeMargin - _trailingWidth, 0,
+                                       _trailingWidth, _geometry.contentSize.height)];
+    [_menuView setFrame:[self menuViewFrame]];
+    [_view setNeedsDisplay:YES];
 }
 
 - (void)patchMenus:(NSArray *)nodes
@@ -84,7 +124,7 @@ static const CGFloat MBBarEdgeMargin = 8.0;
     [view sizeToFit];
     [_view addSubview:view];
     _menuView = view;
-    [_view setNeedsDisplay:YES];
+    [self layoutTrailingView];
 }
 
 - (BOOL)menuIsOpen
@@ -302,6 +342,7 @@ static CGFloat MBGlobalScale(void)
                                _geometry.contentSize.height)];
     [_menuView setFrame:[self menuViewFrame]];
     [_menuView sizeToFit];
+    [self layoutTrailingView];
     [self applyWindowProperties];
     [_view setNeedsDisplay:YES];
 }

@@ -612,6 +612,7 @@ retry is on the way), and its check is required on both.
 | S30 | A separator always follows the first menu result, and the top-level menu name is cut at its first space. Found by S7. | Results from a menu whose name has a space | ActionSearch.m `showResultsMenuWithHighlight:` about :1092-1123 | t_SearchPanel (rewrite) |
 | S31 | The box keeps its width between openings and never shrinks; at scale 2 it grows a pixel per key. Found by S7. | Long query, then a short one; scale 2 | ActionSearch.m about :1180 (1 px tolerance) | t_SearchPanel (rewrite) |
 | S32 | The path "/usr/" lists /usr itself instead of its contents. Found by S7. | Typing a folder path ending in / | ActionSearch.m `completionsForPathQuery:` | t_SearchIndex (rewrite) |
+| S33 | A `GSMenuExtraEnabled` list given on the command line is merged with the extras enabled by default and saved as the person's choice, so one start with `-GSMenuExtraEnabled '()'` leaves the account with only the notifications and media items. Found by S11. | Starting Menu with the key as an argument | MenuExtraManager.m `loadEnabledPreference` | rewrite: a list from the command line applies to that run only (t_StatusItemsLayout); old: to write on dev |
 
 ## Open questions from the inventory
 
