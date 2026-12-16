@@ -220,6 +220,19 @@ int main(void)
   NSMenu *app = [[[NSMenu alloc] initWithTitle: @"Gimp"] autorelease];
   [app addItem: quit];
   [quit setTitle: @"Quit Gimp"];
+  /* The program still reports enabled and check states for "Quit" in File. */
+  PASS(MenuQuitItemWithProgramTitle(file, @"Quit", taken) == quit,
+       "the program's Quit in File is the moved item");
+  PASS(MenuQuitItemWithProgramTitle(file, @"Close All", taken) == [file itemAtIndex: 2],
+       "the other items of File are found by their titles");
+  PASS(MenuQuitItemWithProgramTitle(app, @"Quit", taken) == nil,
+       "not in a menu the Quit was not taken from");
+  PASS(MenuQuitItemWithProgramTitle(file, @"Quit", nil) == nil,
+       "nor when nothing was taken");
+  PASS_EQUAL(MenuQuitProgramTitleOfItem(quit, taken), @"Quit",
+             "the moved item has the program's title for its states");
+  PASS_EQUAL(MenuQuitProgramTitleOfItem([file itemAtIndex: 0], taken), [[file itemAtIndex: 0] title],
+             "another item has its own");
   MenuQuitPutBack(taken);
   PASS([file numberOfItems] == 5 && [file itemAtIndex: 4] == quit
        && [[file itemAtIndex: 3] isSeparatorItem],

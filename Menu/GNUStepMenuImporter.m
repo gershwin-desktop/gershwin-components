@@ -9,6 +9,7 @@
 #import "MenuInfoSubmenu.h"
 #import "MenuProcessLiveness.h"
 #import "MenuQuitController.h"
+#import "MenuQuitPolicy.h"
 #import "MenuRunLoopModes.h"
 #import "GNUStepMenuActionHandler.h"
 #import "AppMenuWidget.h"
@@ -1665,16 +1666,10 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 
         // Find the matching NSMenuItem by title.  Menu.app-only items (⌘, etc.)
         // are not present in the serialized data and will simply not be matched.
-        NSMenuItem *matchedItem = nil;
-        for (NSMenuItem *candidate in existingItems) {
-            if (!candidate || [candidate isSeparatorItem]) {
-                continue;
-            }
-            if ([[candidate title] isEqualToString:dataTitle]) {
-                matchedItem = candidate;
-                break;
-            }
-        }
+        // A Quit moved into the application menu (GIMP's) is found under the
+        // title the program gave it, not the "Quit <Program>" it shows.
+        NSMenuItem *matchedItem = MenuQuitItemWithProgramTitle(menu, dataTitle,
+            [[MenuQuitController sharedController] takenQuit]);
 
         if (!matchedItem) {
             /* The items of Info stand in the application menu itself
@@ -1736,9 +1731,12 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 
 - (void)_applyFlatArrayMap:(NSDictionary *)map toMenu:(NSMenu *)menu
 {
+    /* The program reports a Quit moved into the application menu under its
+       own title, not the "Quit <Program>" it shows there. */
+    NSArray *takenQuit = [[MenuQuitController sharedController] takenQuit];
     for (NSMenuItem *item in [menu itemArray]) {
         if ([item isSeparatorItem]) continue;
-        NSString *title = [item title];
+        NSString *title = MenuQuitProgramTitleOfItem(item, takenQuit);
         if (!title || [title length] == 0) continue;
         NSArray *entry = map[title];
         if (entry && [entry count] >= 3) {

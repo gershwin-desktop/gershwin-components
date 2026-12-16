@@ -500,3 +500,33 @@ NSString *MenuQuitFallbackName(NSDictionary *record)
     NSString *title = [record objectForKey:@"title"];
     return [title isKindOfClass:[NSString class]] ? MenuQuitTitleProgramPart(title) : nil;
 }
+
+NSMenuItem *MenuQuitItemWithProgramTitle(NSMenu *menu, NSString *title, NSArray *taken)
+{
+    if (menu == nil || [title length] == 0) {
+        return nil;
+    }
+    for (NSMenuItem *item in [menu itemArray]) {
+        if (![item isSeparatorItem] && [[item title] isEqualToString:title]) {
+            return item;
+        }
+    }
+    for (NSDictionary *entry in taken) {
+        NSMenuItem *item = [entry objectForKey:@"item"];
+        if ([entry objectForKey:@"menu"] == menu && ![item isSeparatorItem]
+            && [[entry objectForKey:@"title"] isEqualToString:title]) {
+            return item;
+        }
+    }
+    return nil;
+}
+
+NSString *MenuQuitProgramTitleOfItem(NSMenuItem *item, NSArray *taken)
+{
+    for (NSDictionary *entry in taken) {
+        if ([entry objectForKey:@"item"] == item) {
+            return [entry objectForKey:@"title"];
+        }
+    }
+    return [item title];
+}
