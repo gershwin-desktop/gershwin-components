@@ -5,6 +5,8 @@
  */
 
 #import "StatusItemRefresh.h"
+#include <math.h>
+#import <objc/runtime.h>
 
 @implementation StatusItemRefresh
 {
@@ -81,7 +83,7 @@
 NSImage *StatusItemImage(Class owner, NSString *name)
 {
     static NSMutableDictionary *images;
-    NSString *path = [[NSBundle bundleForClass:owner] pathForImageResource:name];
+    NSString *path = name != nil ? [[NSBundle bundleForClass:owner] pathForImageResource:name] : nil;
     if (path == nil) {
         return nil;
     }
@@ -132,4 +134,95 @@ NSMenuItem *StatusItemPreferencesItem(NSString *pane, NSString *label)
     [item setTarget:[StatusItemPaneOpener class]];
     [item setRepresentedObject:pane];
     return item;
+}
+
+/* The menu's delegate, kept with the menu; the owner is not kept by it. */
+@interface StatusItemMenuFiller : NSObject
+{
+@public
+    __weak id _owner;
+    BOOL _filling;
+}
+@end
+
+@implementation StatusItemMenuFiller
+
+- (void)menuNeedsUpdate:(NSMenu *)menu
+{
+    if (_filling) {
+        return;
+    }
+    _filling = YES;
+    @try {
+        [menu removeAllItems];
+        [_owner fillMenu:menu];
+    } @finally {
+        _filling = NO;
+    }
+}
+
+@end
+
+static char StatusItemFillerKey;
+
+NSStatusItem *StatusItemMake(id owner, NSString *menuTitle)
+{
+    NSStatusItem *item = [[NSStatusBar systemStatusBar] statusItemWithLength:0];
+    if (item == nil) {
+        return nil;
+    }
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:menuTitle];
+    [menu setAutoenablesItems:NO];
+    StatusItemMenuFiller *filler = [StatusItemMenuFiller new];
+    filler->_owner = owner;
+    objc_setAssociatedObject(menu, &StatusItemFillerKey, filler, OBJC_ASSOCIATION_RETAIN);
+    /* GNUstep declares every delegate method required; only
+       -menuNeedsUpdate: is used. */
+    [menu setDelegate:(id<NSMenuDelegate>)filler];
+    [item setMenu:menu];
+    return item;
+}
+
+/* The old extras' padding around their text (8) and the bar's on both
+   sides of an item (4 each).  Images are compared as StatusItemImage
+   keeps them. */
+void StatusItemShow(NSStatusItem *item, NSString *title, NSImage *image, NSString *sample)
+{
+    NSStatusBarButton *button = [item button];
+    title = title ?: @"";
+    if ([button image] == image && [[button title] isEqualToString:title] && [item length] != 0.0) {
+        return;
+    }
+    if ([button image] != image) {
+        [button setImage:image];
+    }
+    if (![[button title] isEqualToString:title]) {
+        [button setTitle:title];
+    }
+    if ([title length] == 0 && image == nil) {
+        [item setLength:0.0];
+        return;
+    }
+    NSFont *font = [NSFont menuBarFontOfSize:0];
+    CGFloat width = ceil([sample ?: title sizeWithAttributes:@{NSFontAttributeName: font}].width) + 16.0;
+    if (image != nil) {
+        width += [image size].width + GSCellTextImageXDist;
+    }
+    [item setLength:width];
+}
+
+NSMenuItem *StatusItemAddLine(NSMenu *menu, NSString *title, SEL action, id target)
+{
+    NSMenuItem *line = [[NSMenuItem alloc] initWithTitle:title action:action keyEquivalent:@""];
+    [line setTarget:target];
+    [line setEnabled:action != NULL];
+    [menu addItem:line];
+    return line;
+}
+
+NSString *StatusItemLocalizedString(NSString *key)
+{
+    return [[NSBundle bundleForClass:[StatusItemRefresh class]] localizedStringForKey:key
+                                                                              value:@""
+                                                                              table:nil];
 }

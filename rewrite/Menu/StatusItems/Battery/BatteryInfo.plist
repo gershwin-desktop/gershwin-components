@@ -1,0 +1,7 @@
+{
+    CFBundleIdentifier = "io.github.gershwin-desktop.statusitem.battery";
+    CFBundleName = Battery;
+    CFBundleVersion = "1.0";
+    NSPrincipalClass = BatteryStatusItem;
+    GSMenuExtraPriority = 50;
+}

@@ -3,7 +3,9 @@
 #
 # Included by a status item's GNUmakefile before bundle.make, with
 # BUNDLE_NAME, ICONS (names of the old Menu's Resources/Icons/<name>.svg)
-# and, when the bundle uses StatusItemRefresh.h, SHARED_CODE = yes set.
+# and, when the bundle uses StatusItemRefresh.h, SHARED_CODE = yes set;
+# STRINGS = yes (with SHARED_CODE) gives it the old extras' strings in
+# English, German and Japanese and makes NSLocalizedString read them.
 # The shared code is compiled into the bundle under names of its own (see
 # StatusItemRefresh.h).  The icons are rendered as the old Menu renders
 # them: a two-page TIFF (18 px at 72 dpi, 36 px at 144 dpi) with
@@ -16,7 +18,13 @@ $(BUNDLE_NAME)_OBJC_FILES += $(SHARED)/StatusItemRefresh.m
 endif
 ADDITIONAL_INCLUDE_DIRS += -I$(SHARED) -I../../../../Libraries/StatusBar
 ADDITIONAL_CPPFLAGS += $(foreach n,StatusItemRefresh StatusItemPaneOpener StatusItemImage \
-	StatusItemPreferencesItem,-D$(n)=$(BUNDLE_NAME)$(n))
+	StatusItemPreferencesItem StatusItemMenuFiller StatusItemMake StatusItemShow \
+	StatusItemAddLine StatusItemLocalizedString,-D$(n)=$(BUNDLE_NAME)$(n))
+ifeq ($(STRINGS),yes)
+ADDITIONAL_CPPFLAGS += -include $(SHARED)/StatusItemStrings.h
+$(BUNDLE_NAME)_RESOURCE_FILES += $(SHARED)/English.lproj $(SHARED)/German.lproj \
+	$(SHARED)/Japanese.lproj
+endif
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-arc-exceptions -fobjc-runtime=gnustep-2.0 \
 	-Wall -Wextra -Wno-unused-parameter
 

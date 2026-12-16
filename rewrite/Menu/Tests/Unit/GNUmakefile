@@ -285,4 +285,58 @@ t_BuildMonitorStatusItem_OBJC_FILES = t_BuildMonitorStatusItem.m \
 ../../StatusItems/BuildMonitor/BuildMonitorRuns.m_FILE_FLAGS += $(ARCFLAGS)
 t_BuildMonitorStatusItem_INCLUDE_DIRS += -I../../StatusItems/BuildMonitor
 
+# The built-in status items of S12 and their base, against stand-ins;
+# t_StatusItems starts a private Xvfb and reads the bundles built in
+# ../../StatusItems (gmake in rewrite/Menu first).  Every item file finds
+# its strings as in a bundle, and its icons in the built bundles
+# (BuiltStatusItemImage in the test).
+# The old extras' tests of the files the items compile unchanged run here
+# too, against the same sources.
+TEST_TOOL_NAME += t_StatusItems t_RAMUsage t_BluetoothMenuState t_CPUGovernorBackend
+ITEMS = ../../StatusItems
+ITEMFLAGS = $(ARCFLAGS) -include $(ITEMS)/Shared/StatusItemStrings.h \
+	-DStatusItemImage=BuiltStatusItemImage
+EXTRAS = $(OLD)/MenuExtras
+t_StatusItems_OBJC_FILES = t_StatusItems.m $(ITEMS)/Shared/StatusItemRefresh.m \
+	$(ITEMS)/CPU/CPUStatusItem.m $(ITEMS)/RAM/RAMStatusItem.m \
+	$(ITEMS)/Battery/BatteryStatusItem.m $(ITEMS)/Brightness/BrightnessStatusItem.m \
+	$(ITEMS)/Keyboard/KeyboardStatusItem.m $(ITEMS)/Sound/SoundStatusItem.m \
+	$(ITEMS)/Bluetooth/BluetoothStatusItem.m $(EXTRAS)/BluetoothExtra/BluetoothMenuState.m \
+	$(EXTRAS)/BluetoothExtra/BluetoothMenuRefresher.m
+$(ITEMS)/Shared/StatusItemRefresh.m_FILE_FLAGS += $(ARCFLAGS) \
+	-include $(ITEMS)/Shared/StatusItemStrings.h
+$(ITEMS)/CPU/CPUStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
+$(ITEMS)/RAM/RAMStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
+$(ITEMS)/Battery/BatteryStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
+$(ITEMS)/Brightness/BrightnessStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
+$(ITEMS)/Keyboard/KeyboardStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
+$(ITEMS)/Sound/SoundStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
+$(ITEMS)/Bluetooth/BluetoothStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
+# Shared with t_BluetoothMenuState below, so as the old extra's test
+# builds them; in a tool the item's strings and the program's are one.
+$(EXTRAS)/BluetoothExtra/BluetoothMenuState.m_FILE_FLAGS += $(ARCFLAGS)
+$(EXTRAS)/BluetoothExtra/BluetoothMenuRefresher.m_FILE_FLAGS += $(ARCFLAGS)
+t_StatusItems_INCLUDE_DIRS += -I$(ITEMS)/Shared -I$(STATUSBAR) -I$(EXTRAS)/RAMExtra \
+	-I$(EXTRAS)/BluetoothExtra -I../../../../Energy -I../../../../Keyboard \
+	-I../../../../Sound -I../../../../Bluetooth -I/System/Library/Headers/CPUGovernorBackend \
+	-I/System/Library/Headers/EnergyBackend -I/System/Library/Headers/KeyboardBackend \
+	-I/System/Library/Headers/SoundBackend -I/System/Library/Headers/BluetoothBackend
+BACKLIGHT = $(CURDIR)/../../../../Libraries/BacklightBackend
+t_StatusItems_LIB_DIRS += -L$(STATUSBAR)/obj -L$(BACKLIGHT)/obj
+t_StatusItems_TOOL_LIBS += -lStatusBar -lBacklightBackend -lCPUGovernorBackend -lEnergyBackend \
+	-lKeyboardBackend -lSoundBackend -lBluetoothBackend -ldispatch -lgnustep-gui -lX11
+t_StatusItems_LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj \
+	-Wl,-rpath,$(BACKLIGHT)/obj
+
+OLDTESTS = $(OLD)/Tests/Unit
+t_RAMUsage_OBJC_FILES = $(OLDTESTS)/t_RAMUsage.m
+t_RAMUsage_INCLUDE_DIRS += -I$(EXTRAS)/RAMExtra
+t_BluetoothMenuState_OBJC_FILES = $(OLDTESTS)/t_BluetoothMenuState.m \
+	$(EXTRAS)/BluetoothExtra/BluetoothMenuState.m $(EXTRAS)/BluetoothExtra/BluetoothMenuRefresher.m
+t_BluetoothMenuState_INCLUDE_DIRS += -I$(EXTRAS)/BluetoothExtra -I../../../../Bluetooth
+t_BluetoothMenuState_TOOL_LIBS += -lBluetoothBackend -ldispatch
+t_CPUGovernorBackend_OBJC_FILES = $(OLDTESTS)/t_CPUGovernorBackend.m
+t_CPUGovernorBackend_INCLUDE_DIRS += -I/System/Library/Headers/CPUGovernorBackend
+t_CPUGovernorBackend_TOOL_LIBS += -lCPUGovernorBackend
+
 include $(GNUSTEP_MAKEFILES)/test-tool.make

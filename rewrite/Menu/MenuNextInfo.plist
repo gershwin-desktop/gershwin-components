@@ -1,7 +1,7 @@
 {
     ApplicationName = MenuNext;
     ApplicationDescription = "The desktop menu bar (rewrite under test)";
-    CFBundleIdentifier = "io.github.gershwin-desktop.MenuNext";
+    CFBundleIdentifier = "io.github.gershwin-desktop.Menu";
     LSUIElement = YES;
     GSSuppressAppIcon = YES;
     NSHumanReadableCopyright = "Copyright (c) 2026 Simon Peter";

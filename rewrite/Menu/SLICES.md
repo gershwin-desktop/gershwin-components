@@ -1262,7 +1262,8 @@ Decided:
   `io.github.gershwin-desktop.MenuNext` (GNUstep names the domain after
   the bundle identifier, not the process name `main.m` sets), so the
   rewrite's settings are not the old Menu's yet (ARCHITECTURE section 9
-  says they are; to settle at the switch).
+  says they are; to settle at the switch). S12 settled it: MenuNext's
+  identifier is now the old Menu's.
 - No timer of the host; the clock's minute timer is the one of
   ARCHITECTURE "Timers".
 
@@ -1495,7 +1496,8 @@ on key-value observing of `visible`), the icon lookup in the bundle, and
 the "Open %@ Preferences..." item. Written as a small base of this card's
 own because S12's base was not committed yet; `Shared.make` compiles it
 into each bundle under bundle-prefixed class names (`-D` renames), so
-two bundles never load two classes of one name. To unify with S12's.
+two bundles never load two classes of one name. Unified with S12's in
+S12 (the one base, extended there).
 Icons are the old Menu's SVGs (`Menu/Resources/Icons`), rendered by the
 bundle's build as the old Menu does (svgconvert and `Menu/Tools/tiffpages`,
 two-page TIFFs); no raster is committed.
@@ -1620,6 +1622,184 @@ What the old Menu's adapter needs (with S11's):
 
 Left:
 - MenuNext has no `Localizable.strings` yet; the items use the old keys.
-- The shared base is to be unified with S12's.
+- The shared base is to be unified with S12's (done in S12).
 - The proposed timer rows above for ARCHITECTURE.
 - `t_StatusItemsHost` counting installed bundles (above).
+
+## S12: status items Battery, CPU, RAM, Brightness, Keyboard, Sound, Bluetooth
+
+Seven more old extras run as status items in MenuNext, each a bundle in
+`StatusItems/<Name>` built and installed (to `/System/Library/StatusItems`)
+by rewrite/Menu's GNUmakefile like the Clock. Each principal class makes
+its item through `[NSStatusBar systemStatusBar]`, imports `StatusBar.h`,
+the shared base and the backend it reads from `Libraries/` (or the old
+pane's library), and nothing else of Menu's. Identifiers are the old ones
+with `menuextra` replaced by `statusitem`; `GSMenuExtraPriority`, the
+user-visible strings and their English, German and Japanese translations
+are the old extras'. An item takes no room until it has a value.
+
+- CPU: the load since the last reading (`/proc/stat`, FreeBSD
+  `kern.cp_time`), every 2 s as the old manager ticked; the first value
+  shows after 2 s (the old extra showed one after 1 s). Menu "CPU: n%".
+- RAM: memory in use without the kernel's cache (`/proc/meminfo`
+  MemAvailable; FreeBSD sysctls and the old `RAMUsage.h`), every 2 s.
+  Menu "RAM: n%" and used / total in GB or MB.
+- Battery: no item without a battery (as the old `isCompatibleWithSystem`).
+  Linux sysfs, OpenBSD apm, FreeBSD and NetBSD sysctls, EnergyBackend's
+  pmset reading where it applies; every 10 s on Linux, 30 s elsewhere, as
+  before. The bar is redrawn only when the icon changes (plugged in,
+  charging, 90 and 40 percent). Menu: charge and state, source, time left,
+  Power Mode (libCPUGovernorBackend, the governor set off the main
+  thread), Stay awake at lid close (EnergyBackend's armer), Energy pane.
+- Brightness: no item without a backlight. Reads the level when the menu
+  opens and on `BrightnessChanged` (posted by both Menus' brightness keys,
+  known by name); no timer. Increase and Decrease in seven steps, never
+  quite dark; Display pane.
+- Keyboard: libKeyboardBackend. Shows the layout's code while the
+  Keyboard pane's list has two layouts or more, otherwise a zero length
+  (no room; `visible` stays the person's choice). Layout names and the
+  X server's layout are read off the main thread; a change in the pane
+  arrives by its distributed notification. Choosing a layout applies it
+  off the main thread (setxkbmap, the ISO key swap, the saved layout).
+- Sound: libSoundBackend found off the main thread; JACK kept going by
+  the old `JackSupervisor`, started with the item as before. Icon by
+  volume and mute; `SoundVolumeChanged` (both Menus' volume keys). Menu:
+  volume or "Sound: Unavailable", the JACK line, Mute, Volume Up and Down
+  (off while muted), Sound pane.
+- Bluetooth: no item without the stack's tools. `BluetoothMenuState.m`
+  and `BluetoothMenuRefresher.m` compiled unchanged from
+  `Menu/MenuExtras/BluetoothExtra` (reading off the main thread); every
+  60 s while shown, as the old extra's own timer. The old menu.
+
+All menus show the last reading, as the old extras' did: opening a menu
+reads nothing (a fresh CPU reading would be the load of the few
+milliseconds it takes to open the menu), except Brightness, which has no
+timer and reads the level as the old extra did.
+
+The base (one, in `StatusItems/Shared`, with S13's items): S13's
+`StatusItemRefresh` (the timer that runs only while the item is shown,
+at most once a second, firing at once when it is shown again),
+`StatusItemImage` and `StatusItemPreferencesItem`, and, added here,
+`StatusItemMake` (the item with a menu its owner fills from
+`-fillMenu:` each time it opens, emptied first and filled once per
+opening: setting a submenu while filling asks again), `StatusItemShow`
+(title and image at the old extras' width: text of a sample, 8 of their
+own, 4 on each side, the image and its gap; nothing redrawn when
+unchanged), `StatusItemAddLine` and, with `STRINGS = yes`,
+`StatusItemStrings.h`, included before every file of the bundle, so that
+`NSLocalizedString` reads the bundle's own `Localizable.strings` (the old
+extras' keys in English, German and Japanese, in `Shared/*.lproj`), also
+in the old files compiled unchanged. S12 had written a base of its own
+(a superclass in `StatusItems/Common`, 210 lines); S13's was smaller and
+fits both, so the S12 items moved to it and `Common` is gone. The base
+stays outside libStatusBar: that library is the documented interface
+others build against, and these helpers are the built-in items' own.
+`Shared.make` compiles it into each bundle under bundle-prefixed names,
+as one process may not load two classes of one name.
+
+The backlight backends of the old Menu (`BacklightBackend.m`, Sysfs,
+FreeBSD, Wscons) are now built once as `Libraries/BacklightBackend`
+(libBacklightBackend, sources left in `Menu/`), linked by MenuNext (its
+brightness keys) and by `Brightness.bundle`: compiled into both, the
+bundle's load logged "Loading two versions of SysfsBacklightBackend".
+
+Defaults domain: MenuNext's `CFBundleIdentifier` is now
+`io.github.gershwin-desktop.Menu` (MenuNextInfo.plist), so it reads and
+writes the old Menu's domain (ARCHITECTURE section 9, PLAN "A/B setup");
+GNUstep names the application domain after the bundle identifier (S11).
+The smallest change that does it: no defaults code changes. Takeover
+(MBTakeover) goes by the executable's name, not the identifier, and
+`t_Takeover` passes; the old-key move (S11) now reads its own domain,
+once, as before. The theme's images for the identifier are now Menu's,
+which is what MenuNext should draw.
+
+Files: `Libraries/BacklightBackend/GNUmakefile` (new);
+`StatusItems/{Battery,CPU,RAM,Brightness,Keyboard,Sound,Bluetooth}/`
+(new: `GNUmakefile`, `<Name>Info.plist`, `<Name>StatusItem.m`);
+`StatusItems/Shared/` (`StatusItemRefresh.h/.m`, `Shared.make` extended;
+new `StatusItemStrings.h`, `English.lproj`, `German.lproj`,
+`Japanese.lproj`); `GNUmakefile` (`STATUS_ITEMS`, libBacklightBackend
+instead of the four backlight files); `MenuNextInfo.plist`
+(identifier); `Tests/Unit/GNUmakefile`, `t_StatusItems` (new), and the
+old `t_RAMUsage`, `t_BluetoothMenuState`, `t_CPUGovernorBackend` built
+here from `Menu/Tests/Unit`; `Tests/AB/scenarios/status-items.sh`.
+
+Lines (`Tools/loc.sh -f`):
+
+| Item | Files | Lines | Old |
+|---|---|---|---|
+| CPU | CPUStatusItem 82 | 82 | 161 |
+| RAM | RAMStatusItem 117 | 117 | 191 |
+| Battery | BatteryStatusItem 337 | 337 | 565 |
+| Brightness | BrightnessStatusItem 81 | 81 | 176 |
+| Keyboard | KeyboardStatusItem 146 | 146 | 174 |
+| Sound | SoundStatusItem 112 | 112 | 277 |
+| Bluetooth | BluetoothStatusItem 95 | 95 | 293 |
+| Shared base, added by S12 | StatusItemRefresh 187 + 18 (was 109 + 10), StatusItemStrings.h 4 | +90 (209) | - |
+| shared, outside (compiled unchanged from `Menu/`) | BluetoothMenuState 56, BluetoothMenuRefresher 65, RAMUsage.h 15; libBacklightBackend 248 | 384 | - |
+
+The seven: 970 lines, 1,060 with what they added to the base (under the
+card's 1,600), against the old 1,837.
+
+Checked:
+- `gmake` in `Libraries/BacklightBackend`, `Libraries/StatusBar`,
+  `gmake -j2` in `rewrite/Menu` after `gmake clean` (all twelve bundles),
+  `gmake -j1` in `Tests/Unit`: zero warnings.
+- `t_StatusItems` 97 (the refresh: at once, every interval, never under a
+  second, stopped while hidden, at once when shown; the menu from the last
+  reading; redraws only on a change; the old widths; each item against
+  stand-ins: CPU and RAM counts, battery sysfs and sysctl readings with
+  the old t_BatteryRefresh and t_BatteryLidMenuItem cases, the backlight
+  steps, keyboard layouts and the zero length, the sound system found off
+  the main thread, JACK, mute and the volume steps, the Bluetooth stack
+  read off the main thread and the radio switched; the built bundles:
+  principal classes, two-page icons, German and Japanese strings);
+  `t_RAMUsage` 10, `t_BluetoothMenuState` 40, `t_CPUGovernorBackend` 13
+  built here against the same sources; S13's `t_WLANStatusItem` 29,
+  `t_MediaStatusItem` 21, `t_NotificationsStatusItem` 18,
+  `t_BuildMonitorStatusItem` 31; every other tool of `Tests/Unit` as
+  before. In `Menu/Tests/Unit` (unchanged): `t_BatteryLidMenuItem` 8,
+  `t_BatteryRefresh` 11, `t_RAMUsage` 10, `t_CPUGovernorBackend` 13,
+  `t_BluetoothMenuState` 40, `t_SoundJackAlertPolicy` 27,
+  `t_SoundJackSettingsModel` 71 (the last two cover the Sound pane's
+  policy; the item only starts the supervisor).
+- MenuNext, libStatusBar and libBacklightBackend installed to SYSTEM from
+  the build copy; nothing new under `/Local`. MenuNext's log has no
+  "Loading two versions" line.
+- On a private display (`Tests/AB/session.sh`, :253), old Menu and
+  MenuNext one after the other in the same session: CPU, RAM, Sound,
+  Keyboard and Clock show at the same places with the same values (CPU
+  52% and 51% under the same load); each menu opens by mouse and, from
+  the clock, by Left; Keyboard's menu switches the layout (US to DE, the
+  saved layout and setxkbmap follow); CPU went 2% to 100% and RAM 5% to
+  30% under load and back. The chroot has no backlight, no
+  `/sys/class/power_supply` entries and no bluetoothctl: Battery,
+  Brightness and Bluetooth show in neither Menu.
+- `ab.sh run` of `status-items` for both Menus: 0 failed (with S13's
+  expects; the S12 part: values shown, every shown item's menu opened, 8
+  of 8, the layout switched). The notification S13's part sends is
+  closed first: a click on the bar takes the bubble away, which hid the
+  menu that opened from the count of windows.
+
+Old Menu bugs, for QUIRKS rows:
+- `SoundExtra.m` and `BrightnessExtra.m` have `refreshTimerFired:`
+  methods nothing calls (dead code).
+
+What the old Menu's adapter needs (with S11's and S13's):
+- Link libBacklightBackend instead of compiling the four backlight files
+  before it loads `Brightness.bundle` (two classes of one name
+  otherwise).
+- Skip each old `.gsmenuextra` whose status item is loaded; for Bluetooth
+  this is a must (both carry `BluetoothMenuState`).
+- The Keyboard pane's sync of the old extra's enabled state
+  (`KeyboardBackend +syncKeyboardMenuExtraWithMenuLayouts`) should also
+  write `StatusItem Visible io.github.gershwin-desktop.statusitem.keyboard`.
+
+Left:
+- The JACK line keeps English in MenuNext: `JackSupervisor` localizes
+  through the main bundle; the item translates the fixed lines it knows.
+- The Clock and S13's items read MenuNext's strings (it has none yet);
+  `STRINGS = yes` in their makefiles, with their keys added to
+  `Shared/*.lproj`, would translate them the same way.
+- S13's items could use `StatusItemMake`, `StatusItemShow` and
+  `StatusItemAddLine` and drop their own menu guard.

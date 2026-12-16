@@ -128,21 +128,21 @@ MenuNext_OBJC_FILES += \
 ADDITIONAL_INCLUDE_DIRS += -ISources/Search
 
 # Media (S9): the media keys, MPRIS and the native player, and the
-# media control service.  The backlight backends are shared with the old
-# Menu; the sound and network backends are the libraries it links.  The
-# executable exports its symbols, so the old Menu's media status item
-# finds MediaHub in it.
+# media control service.  The backlight is libBacklightBackend (the old
+# Menu's backends, S12), which the Brightness status item loads too: one
+# copy of its classes in the process.  The library built in this tree is
+# preferred.  The sound and network backends are the libraries the old
+# Menu links.  The executable exports its symbols, so the old Menu's media
+# status item finds MediaHub in it.
+BACKLIGHT = ../../Libraries/BacklightBackend
 MenuNext_OBJC_FILES += \
 	Sources/Media/MBMediaKeys.m \
 	Sources/Media/MBMPRIS.m \
-	Sources/Media/MBMediaHub.m \
-	$(OLD)/BacklightBackend.m \
-	$(OLD)/SysfsBacklightBackend.m \
-	$(OLD)/FreeBSDBacklightBackend.m \
-	$(OLD)/WsconsBacklightBackend.m
+	Sources/Media/MBMediaHub.m
 ADDITIONAL_INCLUDE_DIRS += -ISources/Media -I../../MediaRemote \
 	-I/System/Library/Headers/SoundBackend -I/System/Library/Headers/NetworkBackend
-ADDITIONAL_GUI_LIBS += -lSoundBackend -lNetworkBackend
+ADDITIONAL_LIB_DIRS += $(if $(wildcard $(BACKLIGHT)/obj/libBacklightBackend.so),-L$(BACKLIGHT)/obj)
+ADDITIONAL_GUI_LIBS += -lSoundBackend -lNetworkBackend -lBacklightBackend
 MenuNext_LDFLAGS += -Wl,--export-dynamic
 
 # Status items (S11): the host of libStatusBar's items, which links the
@@ -158,7 +158,10 @@ MenuNext_OBJC_FILES += \
 ADDITIONAL_INCLUDE_DIRS += -ISources/StatusItems -I$(STATUSBAR)
 ADDITIONAL_LIB_DIRS += $(if $(wildcard $(STATUSBAR)/obj/libStatusBar.so),-L$(STATUSBAR)/obj)
 ADDITIONAL_GUI_LIBS += -lStatusBar
-STATUS_ITEMS = Clock Notifications Media WLAN BuildMonitor
+# All but the Clock share StatusItems/Shared (Shared.make): the refresh,
+# the menu, the strings, the icons rendered as Menu's.
+STATUS_ITEMS = Clock Notifications Media WLAN BuildMonitor \
+	Battery CPU RAM Brightness Keyboard Sound Bluetooth
 STATUS_ITEMS_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/StatusItems
 
 include $(GNUSTEP_MAKEFILES)/application.make

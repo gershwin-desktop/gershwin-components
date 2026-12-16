@@ -12,6 +12,11 @@
 # S13: the bell, WLAN and build monitor items show; the bell's server
 # answers a notification sent over D-Bus; the media item shows while a
 # player (Tests/Clients/mpris-client) runs and leaves the bar when it quits.
+# S12: CPU, RAM, sound and keyboard show their values; each item shown
+# opens its menu: a click on the clock at the bar's right end, then Left
+# from item to item, as the keyboard moves between the titles' menus; the
+# keyboard item's menu switches the layout with Down and Return.
+# Battery, Brightness and Bluetooth show only where the computer has them.
 # QUIRKS: Q373, Q384, Q387, Q392 (order kept by the saved places).
 . "$(dirname "$0")/../lib.sh"
 
@@ -61,7 +66,14 @@ record start
 defaults write io.github.gershwin-desktop.Menu GSMenuExtraEnabled \
   '(io.github.gershwin-desktop.menuextra.clock, io.github.gershwin-desktop.menuextra.keyboard,
     io.github.gershwin-desktop.menuextra.notifications, io.github.gershwin-desktop.menuextra.wlan,
-    io.github.gershwin-desktop.menuextra.buildmonitor, io.github.gershwin-desktop.menuextra.media)'
+    io.github.gershwin-desktop.menuextra.buildmonitor, io.github.gershwin-desktop.menuextra.media,
+    io.github.gershwin-desktop.menuextra.cpu, io.github.gershwin-desktop.menuextra.ram,
+    io.github.gershwin-desktop.menuextra.sound, io.github.gershwin-desktop.menuextra.battery,
+    io.github.gershwin-desktop.menuextra.brightness, io.github.gershwin-desktop.menuextra.bluetooth)'
+# The keyboard item shows with two layouts to switch between.
+defaults write KeyboardPreferences menuLayouts '({layout = us;}, {layout = de;})'
+defaults write KeyboardPreferences layout us
+setxkbmap us 2> /dev/null
 AB_EXTRAS=1
 export AB_EXTRAS
 restart_menu
@@ -99,3 +111,90 @@ if [ -x "$mpris" ]; then
 else
   note "skipped the media item: build mpris-client (gmake in Tests/Clients)"
 fi
+
+# S12: the values of CPU, RAM, sound and keyboard, and every item's menu.
+# item_title KIND: the title of the shown item whose identifier ends in
+# KIND (the old Menu's menuextra.KIND, the status item's statusitem.KIND).
+item_title() {
+  "$inspect" snapshot 2> /dev/null | awk -v kind="$1" '
+    /"extras"/ { inside = 1; next }
+    inside && /^  \]/ { exit }
+    inside && /"identifier"/ { found = ($0 ~ "\\." kind "\"") }
+    inside && /"title"/ { title = $0; sub(/^[^:]*: *"/, "", title); sub(/".*/, "", title) }
+    inside && /^    }/ { if (found) print title; found = 0; title = "" }'
+}
+percent_shown() {
+  item_title "$1" | grep -q '^[0-9][0-9]*%$'
+}
+keyboard_shows() {
+  [ "$(item_title keyboard)" = "$1" ]
+}
+
+for kind in cpu ram sound keyboard battery brightness bluetooth; do
+  if shows_item "$kind"; then
+    note "$kind: shown, title '$(item_title "$kind")'"
+  else
+    note "$kind: not shown"
+  fi
+done
+expect "the CPU item shows the load" percent_shown cpu
+expect "the RAM item shows the share in use" percent_shown ram
+expect "the sound item is shown" shows_item sound
+expect "the keyboard item shows the layout" keyboard_shows US
+
+# The clock is the rightmost item; the old Menu's inspector does not answer
+# while a menu is open, so only the windows on screen are counted there.
+# The notification sent above stays on screen until it is closed, and a
+# click on the bar takes it away, which would hide the menu that opens.
+notify_id=$(echo "$notify_reply" | sed -n 's/^(uint32 \([0-9]*\),)$/\1/p')
+if [ -n "$notify_id" ]; then
+  gdbus call --session --dest org.freedesktop.Notifications \
+    --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.CloseNotification "$notify_id" > /dev/null 2>&1
+fi
+wait_for 5 menu_windows_are 1
+frame=$("$inspect" snapshot 2> /dev/null | awk '/"barFrame"/ { on = 1; next } on && /[0-9]/ { n++; gsub(/[ ,]/, ""); if (n == 3) { print; exit } }')
+where=$(xdotool getmouselocation --shell 2> /dev/null)
+px=$(echo "$where" | sed -n 's/^X=//p')
+py=$(echo "$where" | sed -n 's/^Y=//p')
+count=$(shown_items | grep -c .)
+before=$(menu_windows)
+xdotool mousemove $((${frame:-1920} - 30)) 11 click 1
+if wait_for 5 more_menu_windows "$before"; then
+  echo opened > "$AB_RESULT/clock.opened"
+fi
+# Left from each item to the next: every one keeps a menu open.
+i=1
+while [ "$i" -lt "$count" ]; do
+  xdotool key Left
+  sleep 0.5
+  if ! more_menu_windows "$before"; then
+    break
+  fi
+  i=$((i + 1))
+done
+echo "$i" > "$AB_RESULT/items.opened"
+note "menus opened with the keyboard: $i of $count"
+xdotool key Escape
+wait_for 3 menu_windows_are "$before"
+all_opened() {
+  [ "$(cat "$AB_RESULT/items.opened")" = "$count" ]
+}
+expect "a click on the clock opens its menu" menu_opened clock
+expect "Left opens each item's menu in turn" all_opened
+expect "Escape closes the item's menu" menu_windows_are "$before"
+
+# The keyboard item stands left of the clock: Left, then the second layout.
+xdotool mousemove $((${frame:-1920} - 30)) 11 click 1
+wait_for 5 more_menu_windows "$before"
+xdotool key Left
+sleep 0.5
+xdotool key Down
+sleep 0.3
+xdotool key Down
+sleep 0.3
+xdotool key Return
+wait_for 3 menu_windows_are "$before"
+xdotool mousemove "$px" "$py"
+wait_for 5 keyboard_shows DE
+expect "the keyboard item's menu switches the layout" keyboard_shows DE

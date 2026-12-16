@@ -1,0 +1,7 @@
+{
+    CFBundleIdentifier = "io.github.gershwin-desktop.statusitem.brightness";
+    CFBundleName = Brightness;
+    CFBundleVersion = "1.0";
+    NSPrincipalClass = BrightnessStatusItem;
+    GSMenuExtraPriority = 40;
+}

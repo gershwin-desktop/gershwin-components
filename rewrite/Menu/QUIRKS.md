@@ -622,6 +622,7 @@ retry is on the way), and its check is required on both.
 | S40 | Turn WLAN On or Off and Disconnect run nmcli on the main thread, so the bar stops answering while it runs. Found by S13. | WLAN menu commands | MenuExtras/WLANExtra | t_WLANStatusItem (rewrite: off the main thread); old: to write on dev |
 | S41 | Cancelling the WLAN password dialog shows an error alert. Found by S13. | Joining a protected network, Cancel | MenuExtras/WLANExtra | rewrite: no alert on cancel, not yet tested; old: to write on dev |
 | S42 | The notification bubbles' colors are fixed in the presenter, not taken from the theme. Found by S13; the rewrite compiles the presenter unchanged, so both have it. | Any notification under a dark theme | NotificationPresenter.m | open in both |
+| S43 | The sound and brightness extras have a `refreshTimerFired:` that nothing calls, so their values change only when something else redraws them. Found by S12. | Volume or brightness changed by another program | SoundExtra.m, BrightnessExtra.m `refreshTimerFired:` | rewrite: t_StatusItems (the refresh base runs the item's read while shown); old: to write on dev |
 
 ## Open questions from the inventory
 
