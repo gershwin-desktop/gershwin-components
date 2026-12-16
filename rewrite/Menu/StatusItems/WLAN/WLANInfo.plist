@@ -1,0 +1,7 @@
+{
+    CFBundleIdentifier = "io.github.gershwin-desktop.statusitem.wlan";
+    CFBundleName = WLAN;
+    CFBundleVersion = "1.0";
+    NSPrincipalClass = WLANStatusItem;
+    GSMenuExtraPriority = 60;
+}

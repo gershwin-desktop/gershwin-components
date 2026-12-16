@@ -158,7 +158,7 @@ MenuNext_OBJC_FILES += \
 ADDITIONAL_INCLUDE_DIRS += -ISources/StatusItems -I$(STATUSBAR)
 ADDITIONAL_LIB_DIRS += $(if $(wildcard $(STATUSBAR)/obj/libStatusBar.so),-L$(STATUSBAR)/obj)
 ADDITIONAL_GUI_LIBS += -lStatusBar
-STATUS_ITEMS = Clock
+STATUS_ITEMS = Clock Notifications Media WLAN BuildMonitor
 STATUS_ITEMS_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/StatusItems
 
 include $(GNUSTEP_MAKEFILES)/application.make

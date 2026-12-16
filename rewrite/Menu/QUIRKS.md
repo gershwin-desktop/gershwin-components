@@ -619,6 +619,9 @@ retry is on the way), and its check is required on both.
 | S37 | The bar selection is held on an X connection nobody reads, so Menu never notices another Menu taking it; two Menus started at once both run. Found by S10. | Two Menus started together | MenuInstanceTakeover.m `MenuTakeOverDisplay` | takeover (A/B); old: to write on dev |
 | S38 | The alternate signal stack exists on the main thread only, so a stack overflow on another thread writes no crash report. Found by S10; MenuNext has the same gap for now. | Stack overflow off the main thread | CrashHandler.m (sigaltstack) | open in both |
 | S39 | MenuNext, open: a program that crashes right after pushing a changed menu kept its menus on the bar for 35 s, once in about 40 runs of a crash variant (gs-crash itself passed 20 of 20). Suspects: a push held by the push gate registers the dead window again 0.1 s after it was forgotten, or the X thread trusts `_NET_ACTIVE_WINDOW` naming a window whose DestroyNotify was seen (Q057). Found by S10. | Client crash right after a menu push | MBCore (registration), MBXThread (active window) | to fix: refuse registrations for windows reported gone until a focus report shows them alive |
+| S40 | Turn WLAN On or Off and Disconnect run nmcli on the main thread, so the bar stops answering while it runs. Found by S13. | WLAN menu commands | MenuExtras/WLANExtra | t_WLANStatusItem (rewrite: off the main thread); old: to write on dev |
+| S41 | Cancelling the WLAN password dialog shows an error alert. Found by S13. | Joining a protected network, Cancel | MenuExtras/WLANExtra | rewrite: no alert on cancel, not yet tested; old: to write on dev |
+| S42 | The notification bubbles' colors are fixed in the presenter, not taken from the theme. Found by S13; the rewrite compiles the presenter unchanged, so both have it. | Any notification under a dark theme | NotificationPresenter.m | open in both |
 
 ## Open questions from the inventory
 

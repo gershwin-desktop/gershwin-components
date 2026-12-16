@@ -1433,3 +1433,193 @@ Left:
   restart by about 5 s; whether to cap `RLIMIT_CORE` is the session's
   call.
 - The gs-crash variant above.
+
+## S13: status items WLAN, media, notifications, build monitor
+
+The last four old extras run as status items in MenuNext, each a bundle
+in `StatusItems/<Name>` built and installed (to
+`/System/Library/StatusItems`) by rewrite/Menu's GNUmakefile like the
+Clock. Each principal class makes its item through `[NSStatusBar
+systemStatusBar]`, imports `StatusBar.h` and keeps the old extra's
+identifier with `menuextra` replaced by `statusitem`, its
+`GSMenuExtraPriority`, its user-visible strings (the old localization
+keys, so the old `.lproj` tables apply once MenuNext has them) and its
+defaults keys (`GWNotificationsDoNotDisturb`,
+`GWNotificationsHideAutomatically`, `BuildMonitor.repos`,
+`BuildMonitor.token`).
+
+- WLAN (`WLAN.bundle`): the old menu and icons on libNetworkBackend
+  (NextBSD, BSD and NetworkManager backends chosen as before), every
+  backend call on a serial queue of the item, never on the thread that
+  draws the bar. The list of networks follows `WLANMenuListPolicy.m`,
+  compiled unchanged from `Menu/MenuExtras/WLANExtra`; a read every 10 s
+  while shown and one at each opening (the menu shows the last read and
+  the opening's read lands in the icon and the next opening). Joining a
+  locked network asks `wlanauth`, built from the old extra's sources into
+  the bundle's Resources. The captive portal check and the portal page
+  opened once per network are kept.
+- Media (`Media.bundle`): no MPRIS client of its own. It finds the hub
+  of the program that loads it by name at run time (`MediaHub`
+  `+sharedHub` and `MediaHubChangedNotification`, which MenuNext's
+  `MBMediaHub` provides since S9 and the old Menu's `MediaHub` has), so
+  the same bundle works in both Menus. The hub is asked for at each use:
+  MenuNext starts its hub after the status items load. No player: a zero
+  length (no room, visibility left as the person set it). The icon is
+  what the player does (play, pause, stop symbols); a command's expected
+  state shows until the player confirms it or 2 s pass. Menu: now
+  playing, Pause or Play, Next, Previous, Stop, and the players with a
+  tick when there are two or more.
+- Notifications (`Notifications.bundle`): the D-Bus server
+  (`org.freedesktop.Notifications`) and the stack of bubbles are the old
+  extra's files compiled unchanged (`NotificationCenter`,
+  `NotificationBus`, `NotificationPresenter`, `NotificationText`,
+  `NotificationIcon`, `NotificationActivator`, `NotificationStackLayout`,
+  `NotificationShape`); the item is the bell (drawn in the theme's
+  control text color, struck through for Do Not Disturb) and its menu
+  (Do Not Disturb, Hide Automatically, the last ten summaries, Clear
+  History). When the name is taken by another server, the menu says
+  "Notifications Are Not Shown" and why.
+- Build monitor (`BuildMonitor.bundle`): the GitHub Actions state of the
+  watched repositories (curl, as before, the token through curl's
+  standard input), the icon failed > could not check > running > passed
+  as the old `iconName`, the menu with a mark per repository opening its
+  Actions page, Refresh Now and Choose Repositories... (the settings
+  panel). `BuildMonitorRuns.m` holds the pure rules (newest run per
+  workflow, the poll interval within GitHub's hourly limit, the icon,
+  the repository list), Foundation only. Polls only while the item is
+  shown and something is watched.
+
+Shared (`StatusItems/Shared`): `StatusItemRefresh` (a timer that runs
+only while the item is shown and fires at once when it is shown again,
+on key-value observing of `visible`), the icon lookup in the bundle, and
+the "Open %@ Preferences..." item. Written as a small base of this card's
+own because S12's base was not committed yet; `Shared.make` compiles it
+into each bundle under bundle-prefixed class names (`-D` renames), so
+two bundles never load two classes of one name. To unify with S12's.
+Icons are the old Menu's SVGs (`Menu/Resources/Icons`), rendered by the
+bundle's build as the old Menu does (svgconvert and `Menu/Tools/tiffpages`,
+two-page TIFFs); no raster is committed.
+
+Files: `StatusItems/Shared/` (new: `StatusItemRefresh.h`,
+`StatusItemRefresh.m`, `Shared.make`); `StatusItems/WLAN/`,
+`StatusItems/Media/`, `StatusItems/Notifications/`,
+`StatusItems/BuildMonitor/` (new: `GNUmakefile`, `<Name>Info.plist`,
+`<Name>StatusItem.m`; `BuildMonitorRuns.h/.m`); `GNUmakefile`
+(`STATUS_ITEMS`); `Tests/Unit/GNUmakefile`, `t_WLANStatusItem`,
+`t_MediaStatusItem`, `t_NotificationsStatusItem`,
+`t_BuildMonitorStatusItem` (new); `Tests/AB/scenarios/status-items.sh`
+(the four items).
+
+Lines (`Tools/loc.sh -f`):
+
+| Item | Files | Lines | Old |
+|---|---|---|---|
+| WLAN | WLANStatusItem 521 | 521 | 886 (WLANExtra 734, wlanauth 128, policy 24) |
+| Media | MediaStatusItem 209 | 209 | 255 |
+| Notifications | NotificationsStatusItem 210 | 210 | 1,877 (NotificationsExtra 243, server and bubbles 1,634) |
+| Build monitor | BuildMonitorStatusItem 327, BuildMonitorRuns 66 + 5 | 398 | 623 |
+| Shared base | StatusItemRefresh 109 + 10 | 119 | - |
+| shared, outside (compiled unchanged from `Menu/`) | notification server and bubbles 1,634, wlanauth 128, WLANMenuListPolicy 24 | 1,786 | - |
+
+The four in this tree: 1,338 (1,457 with the shared base), against the
+old 3,641; with the old files they compile unchanged, 3,243 - over the
+card's 2,700 if those count. They are the server, the bubbles and the
+password helper, kept as they are on purpose (the card's "pure old files
+compiled unchanged"); written anew they would not be shorter.
+
+Checked:
+- `gmake` in `Libraries/StatusBar` and its `Tests`, `gmake -j2` in
+  `rewrite/Menu` after `gmake clean` (the five bundles), `gmake -j1` in
+  `Tests/Unit`: zero warnings.
+- `t_WLANStatusItem` 29 (stand-in backend: bundle and icons, icon per
+  signal and lock, the old menu in each state, actions on the item's
+  queue, an empty scan keeps the list, refresh only while shown),
+  `t_MediaStatusItem` 21 (private bus, MenuNext's hub started after the
+  item, `Tests/Clients` mpris-client players: no player, one, two with
+  ticks, commands reaching the player, the players quitting),
+  `t_NotificationsStatusItem` 18 (private bus, gdbus: the server, a
+  bubble, CloseNotification, the history and its cut, Do Not Disturb
+  kept and holding bubbles back, Clear History, a second server leaving
+  the name), `t_BuildMonitorStatusItem` 31 (the rules on recorded GitHub
+  answers, rate limits, poll intervals, the menu and icons per state,
+  curl's answer read back); `t_StatusBar` 70; every other tool of
+  `Tests/Unit` as before, except `t_StatusItemsHost` "a bundle already
+  loaded is not loaded again" (37 of 38), which counts every bundle
+  installed in `/System/Library/StatusItems` and so fails once any item
+  but the Clock is installed (S12's or these): the test, not the host.
+- The old tests of the files compiled unchanged, built from `Menu/` in
+  the copy: `t_WLANMenuListPolicy` 6, `t_NotificationCenter` 29,
+  `t_NotificationBus` 7, `t_NotificationText` 6, `t_NotificationIcon` 7,
+  `t_NotificationStackLayout` 15, `t_NotificationShape` 5;
+  `t_MPRISMediaController` 24 and `t_MediaHub` 44 (the old hub the item
+  also works with), MenuNext's `t_MediaHub` 66.
+- MenuNext installed to SYSTEM from the build copy; nothing new under
+  `/Local`. On `:255` (`Tests/AB/session.sh`, `AB_EXTRAS=1`), with
+  screenshots: the build monitor (the ten default repositories checked
+  on GitHub, marks and Refresh Now), the bell (Do Not Disturb, Hide
+  Automatically, No Recent Notifications) and WLAN show and their menus
+  open on a click; a Notify sent with gdbus (no notify-send in the
+  chroot) shows its bubble below the bar's right end; the media item
+  appears with mpris-client playing (play symbol; menu "A Track - One",
+  Pause, Next, Previous, Stop) and turns to the pause symbol when the
+  client says Paused. WLAN in the chroot: NetworkManager's nmcli is
+  there but no NetworkManager runs, so the item shows WLAN off (struck
+  through) and its menu "WLAN: Off" and Turn WLAN On, as the old extra
+  does there.
+- `ab.sh run --new` and `--old` of `status-items`: every expect holds on
+  both (the three items shown, Notify answered, no media item without a
+  player, shown with one, gone after it quits).
+
+Decided:
+- The notification server belongs in the item's bundle, not the core.
+  Server, bubbles and bell are one feature and nothing else in the core
+  uses them; the host loads every installed bundle whether or not its
+  item is shown, so hiding the bell does not stop notifications (unlike
+  media keys, where the core needs the hub, S9); the server keeps its
+  own D-Bus connection and thread, so a busy bar never holds up a Notify
+  (MenuNext's `MBDBus` runs on the main thread); and the old Menu's
+  adapter can load the same bundle. Removing the bundle removes the
+  server, which is what removing the item should mean.
+- Media uses the program's hub, never a client of its own (the card);
+  found by name so that one bundle serves both Menus.
+- The old Build Monitor has no connection to Build.app: it only asks
+  GitHub with curl and opens pages through the Workspace (Distributed
+  Objects). Kept as it is; nothing to connect.
+- A menu filled in `menuNeedsUpdate:` fills once at a time: GNUstep's
+  `NSMenu` answers any change of an item already in the menu with
+  `-update`, which asks the delegate again (endless recursion otherwise).
+
+Timers (rows for ARCHITECTURE "Timers"):
+- Media expected state: 2 s, once per command; the state a command asked
+  for shows until the player confirms it (Media item).
+- WLAN own network: 5 s after Create Network..., 3 s after Stop Network,
+  once; the access point needs a moment before a read shows it (WLAN item).
+- Build monitor check: the "Status item refresh" timer at the poll
+  interval (at least 60 s, the repositories within GitHub's hourly
+  limit), only while shown and watching (Build monitor item).
+- Notification expiry (per bubble, the notification's timeout or 5 s
+  with Hide Automatically) and the bubbles' animation frames (1/60 s
+  while one moves): the old presenter's (Notifications item).
+- Settings panel focus: 0.05 s and 0.2 s, once each per opening (Build
+  monitor item).
+
+Old Menu bugs, for QUIRKS rows:
+- WLAN Turn WLAN On and Off and Disconnect run the backend (nmcli) on the
+  main thread (`WLANExtra.m` `turnWLANOn:`, `updateState`), so the bar
+  hangs while NetworkManager answers.
+- WLAN: cancelling the password dialog shows an error alert.
+- The notification bubbles' colors are fixed in `NotificationPresenter.m`
+  (compiled unchanged here), not drawn through the theme.
+
+What the old Menu's adapter needs (with S11's):
+- Skip `WLAN`, `Media`, `Notifications` and `BuildMonitor.gsmenuextra`
+  while the status item of the same name is loaded; for Notifications
+  this is a must (the second server would find the name taken).
+- The media bundle needs nothing more: the old `MediaHub` answers the
+  same names.
+
+Left:
+- MenuNext has no `Localizable.strings` yet; the items use the old keys.
+- The shared base is to be unified with S12's.
+- The proposed timer rows above for ARCHITECTURE.
+- `t_StatusItemsHost` counting installed bundles (above).

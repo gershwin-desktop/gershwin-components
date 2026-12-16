@@ -189,6 +189,11 @@ a bug; a slice that needs a new one adds it here first.
 | Title blink | 0.15 s, once | the title of a menu whose item a key equivalent chose is highlighted for a moment (Q231) | Bar UI |
 | Clock | to the next minute (or second when seconds show) | the clock status item | status item |
 | Status item refresh | per item, at most once a second, only while shown | battery, CPU, network values that nothing pushes | status items base |
+| Media expected state | 2 s, once per command | the state a command asked for shows until the player confirms it | Media status item |
+| WLAN own network | 5 s after Create Network, 3 s after Stop Network, once | the access point needs a moment before a read shows it | WLAN status item |
+| Build monitor check | the status item refresh at the poll interval, at least 60 s, only while shown and watching | the repositories are asked within the service's hourly limit | Build monitor status item |
+| Notification expiry and frames | per bubble, its timeout or 5 s with Hide Automatically; 1/60 s while a bubble moves | the old presenter's bubbles, compiled unchanged | Notifications status item |
+| Settings panel focus | 0.05 s and 0.2 s, once each per opening | the window manager settles the panel before it takes the keyboard | Build monitor status item |
 | DO request bound | 2 s per request | a hung program must not hold up the others | Native source |
 | Server name check | 30 s, on the DO thread, one per name served (the native protocol's, and the media control service's since S9) | a name server restart loses the server name and nothing announces it (Q105) | Native source, Media |
 | Server registration retry | 2, 4, 8, 16, then every 30 s, on the DO thread, per name, only while the name cannot be had | the name server may not answer yet at login (Q106) | Native source, Media |

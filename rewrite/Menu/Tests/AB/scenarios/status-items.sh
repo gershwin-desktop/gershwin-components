@@ -9,8 +9,21 @@
 # Menu is restarted with its status items (AB_EXTRAS=1) after the first
 # record, so the records of the two Menus stay the same size (the old
 # Menu has more items than the rewrite).
+# S13: the bell, WLAN and build monitor items show; the bell's server
+# answers a notification sent over D-Bus; the media item shows while a
+# player (Tests/Clients/mpris-client) runs and leaves the bar when it quits.
 # QUIRKS: Q373, Q384, Q387, Q392 (order kept by the saved places).
 . "$(dirname "$0")/../lib.sh"
+
+# shows_item NAME: an item whose identifier ends in .NAME is shown (the
+# old extras and the status items share the last part of their names).
+shows_item() {
+  shown_items | grep -q "\\.$1\$"
+}
+
+hides_item() {
+  ! shows_item "$1"
+}
 
 # shown_items: the names of the items shown, left to right, one a line.
 shown_items() {
@@ -46,7 +59,9 @@ record start
 # person's choice (SLICES.md S11 "Old Menu bugs"): the clock and the
 # keyboard are chosen in its settings, as the Menu Bar Items pane would.
 defaults write io.github.gershwin-desktop.Menu GSMenuExtraEnabled \
-  '(io.github.gershwin-desktop.menuextra.clock, io.github.gershwin-desktop.menuextra.keyboard)'
+  '(io.github.gershwin-desktop.menuextra.clock, io.github.gershwin-desktop.menuextra.keyboard,
+    io.github.gershwin-desktop.menuextra.notifications, io.github.gershwin-desktop.menuextra.wlan,
+    io.github.gershwin-desktop.menuextra.buildmonitor, io.github.gershwin-desktop.menuextra.media)'
 AB_EXTRAS=1
 export AB_EXTRAS
 restart_menu
@@ -58,3 +73,29 @@ restart_menu
 wait_for 15 clock_shows_time
 expect "after a restart the clock is there again" clock_shows_time
 expect "after a restart the items keep their order" same_order
+
+# S13: the last four items.
+expect "the notifications item shows" shows_item notifications
+expect "the WLAN item shows" shows_item wlan
+expect "the build monitor item shows" shows_item buildmonitor
+notify_reply=$(gdbus call --session --dest org.freedesktop.Notifications \
+  --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify \
+  status-items 'uint32 0' '' 'Build finished' 'All twelve tests passed' \
+  '@as []' '@a{sv} {}' 'int32 -1' 2> /dev/null)
+note "Notify answered: $notify_reply"
+expect "the bell's server answers Notify" test -n "$(echo "$notify_reply" | grep '^(uint32 ')"
+expect "no player: no media item" hides_item media
+mpris=$ab_clients/obj/mpris-client
+if [ -x "$mpris" ]; then
+  "$mpris" --identity 'Test Player' --status Playing --title 'A Track' > "$AB_RESULT/mpris.log" 2>&1 &
+  mpris_pid=$!
+  AB_PIDS="$AB_PIDS $mpris_pid"
+  wait_for 15 shows_item media
+  expect "a player: the media item shows" shows_item media
+  record player
+  stop_client "$mpris_pid"
+  wait_for 15 hides_item media
+  expect "the player quit: the media item leaves the bar" hides_item media
+else
+  note "skipped the media item: build mpris-client (gmake in Tests/Clients)"
+fi

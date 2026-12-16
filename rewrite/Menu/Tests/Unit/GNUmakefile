@@ -260,4 +260,29 @@ t_StatusItemsHost_LIB_DIRS += -L$(STATUSBAR)/obj
 t_StatusItemsHost_TOOL_LIBS += -lStatusBar -lgnustep-gui -lX11 -lXrandr
 t_StatusItemsHost_LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj
 
+# The status items of S13: each loads its bundle built in
+# ../../StatusItems/<Name> (gmake in rewrite/Menu first) on a private Xvfb;
+# t_MediaStatusItem runs it on the media hub with ../Clients' mpris-client
+# and t_NotificationsStatusItem drives the server with gdbus, each on a
+# private dbus-daemon.  They link the status bar library built in this
+# tree.
+TEST_TOOL_NAME += t_WLANStatusItem t_MediaStatusItem t_NotificationsStatusItem \
+	t_BuildMonitorStatusItem
+S13_TOOLS = t_WLANStatusItem t_MediaStatusItem t_NotificationsStatusItem t_BuildMonitorStatusItem
+$(foreach t,$(S13_TOOLS),$(eval $(t)_INCLUDE_DIRS += -I$(STATUSBAR)))
+$(foreach t,$(S13_TOOLS),$(eval $(t)_LIB_DIRS += -L$(STATUSBAR)/obj))
+$(foreach t,$(S13_TOOLS),$(eval $(t)_TOOL_LIBS += -lStatusBar -lgnustep-gui -lX11))
+$(foreach t,$(S13_TOOLS),$(eval $(t)_LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj))
+t_WLANStatusItem_OBJC_FILES = t_WLANStatusItem.m
+t_WLANStatusItem_INCLUDE_DIRS += -I../../../../Network
+t_WLANStatusItem_TOOL_LIBS += -lNetworkBackend
+t_MediaStatusItem_OBJC_FILES = t_MediaStatusItem.m $(SRC)/Media/MBMediaHub.m $(SRC)/Media/MBMPRIS.m \
+	$(SRC)/DBus/MBDBus.m $(SRC)/Native/MBDOThread.m
+t_MediaStatusItem_TOOL_LIBS += -ldbus-1
+t_NotificationsStatusItem_OBJC_FILES = t_NotificationsStatusItem.m
+t_BuildMonitorStatusItem_OBJC_FILES = t_BuildMonitorStatusItem.m \
+	../../StatusItems/BuildMonitor/BuildMonitorRuns.m
+../../StatusItems/BuildMonitor/BuildMonitorRuns.m_FILE_FLAGS += $(ARCFLAGS)
+t_BuildMonitorStatusItem_INCLUDE_DIRS += -I../../StatusItems/BuildMonitor
+
 include $(GNUSTEP_MAKEFILES)/test-tool.make

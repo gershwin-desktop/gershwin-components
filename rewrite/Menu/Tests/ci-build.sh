@@ -32,7 +32,10 @@ for dir in .. AB Clients Perf Unit; do
     status=1
     continue
   fi
-  if grep -i "warning:" "$log"; then
+  # Case kept: compilers and make say "warning:"; gnustep-make's
+  # resource rule echoes its own "Warning: ... not found" text with
+  # messages=yes, which is no warning.
+  if grep "warning:" "$log"; then
     echo "FAIL: $dir builds with warnings"
     status=1
   fi

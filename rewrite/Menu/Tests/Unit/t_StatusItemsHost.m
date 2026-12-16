@@ -262,9 +262,12 @@ int main(void)
     PASS([defaults boolForKey:@"StatusItem Settings Moved"], "and noted as done");
     [defaults setPersistentDomain:@{@"GSMenuExtraOrder": @[ @"x", @"io.github.gershwin-desktop.menuextra.clock" ]}
                           forName:@"org.example.OldMenu"];
+    /* Compared with the count before, since the installed items differ
+       from one system to the next. */
+    NSUInteger loadedBefore = [SBStatusBarItems(statusBar) count];
     [host loadBundles];
     PASS([defaults integerForKey:placeKey] == 0, "only once");
-    PASS([SBStatusBarItems(statusBar) count] == 2, "a bundle already loaded is not loaded again");
+    PASS([SBStatusBarItems(statusBar) count] == loadedBefore, "a bundle already loaded is not loaded again");
     [defaults removePersistentDomainForName:@"org.example.OldMenu"];
     END_SET("moving the old settings")
 
