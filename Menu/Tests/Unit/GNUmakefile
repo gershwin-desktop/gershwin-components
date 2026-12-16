@@ -298,7 +298,8 @@ t_MenuWindowMemory_OBJC_FILES = t_MenuWindowMemory.m ../../MenuWindowMemory.m
 ../../MenuWindowMemory.m_FILE_FLAGS += $(ARCFLAGS)
 
 # How often pushed menus are applied.
-t_MenuPushGate_OBJC_FILES = t_MenuPushGate.m ../../MenuPushGate.m
+t_MenuPushGate_OBJC_FILES = t_MenuPushGate.m ../../MenuPushGate.m ../../MenuProcessLiveness.m
+t_MenuPushGate_TOOL_LIBS += -ldispatch
 ../../MenuPushGate.m_FILE_FLAGS += $(ARCFLAGS)
 
 # The power key: a short press asks, holding it shuts down.

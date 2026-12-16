@@ -5,11 +5,34 @@
  */
 
 /* How often pushed menus are applied, per window or program, and that the
-   newest push held back is applied later; headless. */
+   newest push held back is applied later, unless the program that sent
+   it has ended meanwhile; headless. */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #import "MenuPushGate.h"
+#include <sys/wait.h>
+#include <unistd.h>
+
+/* Pushes a, then b too soon, from a program; whether b is applied once
+   its time comes, the program having ended (or not) while b waits. */
+static BOOL HeldPushApplied(MenuPushGate *gate, id source, pid_t (^program)(void),
+                            void (^meanwhile)(void))
+{
+    dispatch_queue_t queue = dispatch_queue_create("t_MenuPushGate", NULL);
+    __block volatile BOOL applied = NO;
+    BOOL first = [gate passPushFrom:source program:program queue:queue again:^{}];
+    BOOL second = [gate passPushFrom:source program:program queue:queue again:^{
+        applied = YES;
+    }];
+    if (meanwhile) {
+        meanwhile();
+    }
+    usleep((useconds_t)(gate.interval * 1e6) + 150000);
+    dispatch_sync(queue, ^{});
+    dispatch_release(queue);
+    return first && !second && applied;
+}
 
 int main(void)
 {
@@ -54,6 +77,31 @@ int main(void)
         [many release];
     }
     END_SET("MenuPushGate");
+
+    START_SET("a held push and its program");
+    {
+        MenuPushGate *gate = [[MenuPushGate alloc] initWithInterval:0.05];
+        PASS(HeldPushApplied(gate, @1, ^pid_t { return getpid(); }, nil),
+             "a held push of a running program is applied when its time comes");
+        PASS(HeldPushApplied(gate, @2, nil, nil),
+             "and one whose program is not known");
+
+        __block pid_t child = 0;
+        PASS(!HeldPushApplied(gate, @3, ^pid_t { return child; }, ^{
+                 child = fork();
+                 if (child == 0) {
+                     _exit(0);
+                 }
+                 /* Ended, not yet reaped, as a crashed program may be. */
+                 usleep(20000);
+             }),
+             "a held push of a program that ended meanwhile is dropped");
+        waitpid(child, NULL, 0);
+        PASS(!HeldPushApplied(gate, @4, ^pid_t { return child; }, nil),
+             "and one of a program that is gone");
+        [gate release];
+    }
+    END_SET("a held push and its program");
     [pool release];
     return 0;
 }
