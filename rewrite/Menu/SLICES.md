@@ -590,3 +590,174 @@ Left:
   `EnergyDisplaySleepFollower` from libEnergyBackend would be started by
   main.m as there.
 - Strings stay English until MenuNext has its Localizable.strings.
+
+## S5 (modules): D-Bus and the DBusMenu source
+
+DBusMenu programs (`com.canonical.dbusmenu` with the registrar
+`com.canonical.AppMenu.Registrar`) get their menus into MenuNext as in
+the old Menu, without polling, as modules not yet wired into `main.m`
+(lines below).
+
+Files: `Sources/DBus/MBDBus` (a typed libdbus wrapper on the main run
+loop: watch, timeout and dispatch-status callbacks; calls bound to 2 s
+with a reply block; signal matches; exported objects; values decoded to
+Foundation and encoded by signature), `MBDBusMenuSource` (the registrar,
+reading menus, signals, activation, the X properties), and its pure
+parts `MBDBusMenuLayout` (GetLayout to MBMenuNode, holes,
+ItemsPropertiesUpdated, title paths), `MBDBusShortcut` (shortcut
+properties and accelerator strings) and `MBDBusRegistry` (registrations
+by window, owner and generation). `GNUmakefile` links `-ldbus-1` on every
+system, and `-lintl` on the BSDs (the GTK key label lookup). Tests:
+`t_DBusShortcut`, `t_DBusMenuLayout`, `t_DBusRegistry`, and the live
+`t_DBusMenuSource` (a private Xvfb, a private dbus-daemon and
+`Tests/Clients/dbusmenu-client` in every mode).
+
+Lines (`Tools/loc.sh`). The old Menu's D-Bus files count 3534; these
+2105.
+
+| Module | Files | Lines | Budget |
+|---|---|---|---|
+| D-Bus | MBDBus 788 | 788 | 500 (+58%) |
+| DBusMenu source | MBDBusMenuSource 607, MBDBusMenuLayout 322, MBDBusShortcut 232, MBDBusRegistry 156 | 1317 | 1,000 (+32%) |
+
+Budget review: the wrapper is over because it encodes and decodes every
+D-Bus type by signature (containers, dictionaries, variants with type
+checks), so the source has no marshaling of its own and S8 or Media can
+call any D-Bus method with an array of Foundation values; the run loop
+side (watches, timeouts, dispatch outside dispatch, a lost bus as a
+state) is about 250 of it. Proposed: D-Bus 800, DBusMenu source 1,300; accepted by the lead, PLAN updated (total about 13,700).
+
+Checked:
+- `gmake -j2` in `rewrite/Menu` and `gmake -j1` in `Tests/Unit`: zero
+  warnings.
+- `./obj/t_DBusShortcut` 39 passed, `t_DBusMenuLayout` 38,
+  `t_DBusRegistry` 20, `t_DBusMenuSource` 41 (four runs); the other tools
+  of the directory pass as before (`t_AboutPanel` with the session's
+  `FONTCONFIG_FILE`).
+- Trees: `MB_DBUS_TREES=DIR ./obj/t_DBusMenuSource` writes each mode's
+  menus, named "Dbusmenu Client" and passed through
+  `MBNormalizeProgramMenu`, in the inspector's keys. Against the old
+  Menu's inspector trees (`ab.sh run --old` of dbusmenu-default,
+  -children, -late-export-600, -late-export-3000, -layout-update before
+  and after, -no-quit, -props-only on :247) they are equal except for
+  S6's policy: the old Menu titles the moved Quit "Quit Dbusmenu Client"
+  (Q285) and adds an application menu with Quit to a program without one
+  (no-quit, Q266).
+
+Decided:
+- No timer for LayoutUpdated: a signal during a read marks the
+  registration stale and one read follows; a signal whose revision equals
+  the one read is skipped. One timer: the late export retry (0.2, 0.4,
+  0.8, 1.6, 3.2 s, Q155), since exporting sends nothing on the bus; a
+  well-known name gaining an owner rereads its waiting windows at once.
+  Both are in ARCHITECTURE.md sections 4 and 7.
+- Holes (submenus without children) are filled when the menu is read,
+  AboutToShow then GetLayout for each once (Q156), so search and the
+  keys see whole menus; `aboutToShow:forWindow:` repeats it when a
+  submenu opens and posts the changed menu.
+- Activation sends Event "clicked" for the id held; an id the program
+  renumbered is found by the item's title path (Q162). The old Menu read
+  the whole layout again before every click; clicks while a read runs
+  wait for it (at most 4).
+- Control becomes Command in the source, as the old Menu shows D-Bus
+  keys; D-Bus leaves with a key are `shortcutViaMenu` (Menu's grab sends
+  the click).
+- A registration from another client for a window that has one posts
+  Unregister for the first (reused window ids, Q151); a late
+  UnregisterWindow of the first touches nothing. A unique name leaving
+  the bus posts ClientGone (Q161). Registrations are bounded (1024, the
+  oldest go, Q161).
+- The bus is a private connection on the main thread, as ARCHITECTURE.md
+  section 2 says; no bus (Q146) means no source, not an exit.
+- Bugs of the old Menu fixed here, each tested:
+  - A literal underscore (`__` in a label) is lost: displayLabel removes
+    every `_` (`Menu/DBusMenuLayout.m`, `displayLabel:`).
+  - Latin-1 key names in a shortcut array give the wrong key: the keysym
+    is masked with 0x7F, so `eacute` becomes `i`
+    (`Menu/DBusMenuShortcutParser.m`, `parseShortcutArray:`).
+  - Control-plus (Zoom In) loses its key: the array is joined with `+`
+    and split again (`parseShortcutArray:`, `parseKeyCombo:`); the
+    string `Ctrl++` loses it as well.
+  - An unknown key name gives a shortcut on its first letter
+    (`normalizeKeyName:`, last lines).
+  - toggle-type and toggle-state are ignored, so checkboxes and radio
+    items show no mark (`Menu/DBusMenuParser.m`,
+    `createMenuItemFromLayoutItem:`).
+  - AboutToShow is remembered by item id alone, so another program's
+    submenu with the same id is not asked once
+    (`Menu/DBusSubmenuManager.m`, `menuWillOpen:`).
+
+Wiring, for the lead, in `Sources/main.m`:
+```objc
+#import "MBDBus.h"
+#import "MBDBusMenuSource.h"
+
+@property (nonatomic, strong) MBDBus *dbus;
+@property (nonatomic, strong) MBDBusMenuSource *dbusSource;
+
+/* in -applicationDidFinishLaunching:, after [self.xThread start]: */
+    self.dbus = [MBDBus sessionBus];
+    if (self.dbus != nil) {
+        self.dbus.runLoopModes = MBRunLoopModes();
+        [self.dbus start];
+        self.dbusSource = [[MBDBusMenuSource alloc] initWithBus:self.dbus];
+        self.dbusSource.runLoopModes = MBRunLoopModes();
+        self.dbusSource.xCommand = ^(void (^command)(Display *display)) {
+            [weakThread perform:command];
+        };
+        self.dbusSource.delegate = self;
+        [self.dbusSource start];
+    }
+
+- (void)dbusMenuSource:(MBDBusMenuSource *)source didReceive:(MBDBusMenuEvent *)event
+{
+    (void)source;
+    switch (event.kind) {
+        case MBDBusMenuEventMenu:
+            [self.core registerMenu:event.menu forWindow:event.window client:event.client
+                                pid:event.pid source:@"dbusmenu"];
+            break;
+        case MBDBusMenuEventUnregister:
+            [self.core unregisterWindow:event.window client:event.client pid:event.pid];
+            break;
+        case MBDBusMenuEventClientGone:
+            [self.core forgetClient:event.client];
+            break;
+    }
+}
+
+/* in -core:requestMenuForWindow:pid:, next to the native source: */
+    [self.dbusSource requestMenuForWindow:window];
+
+/* in -xThreadReportedWindowGone:, before the core: */
+    [self.dbusSource windowGone:window];
+
+/* in -activateNode:, before the last else: */
+    } else if (token[@"dbus"] != nil) {
+        unsigned long window = 0;
+        [self.core shownClient:&window];
+        NSEvent *event = [NSApp currentEvent];
+        [self.dbusSource activate:node forWindow:window
+                        timestamp:(uint32_t)llround([event timestamp] * 1000)];
+```
+and with S4's dropdowns: when the NSMenu built for a node whose token
+has "dbus" opens (its delegate's `menuWillOpen:`), call
+`[self.dbusSource aboutToShow:node forWindow:window]`; the refreshed
+menu comes back as a Menu event and the core's diff updates the open
+menu.
+
+In `MBCore`: a DBusMenu root carries the layout root's label, normally
+empty, as its title; `-menusOf:title:` should give it the program's name
+(`step.name` of `-showProgramMenus:state:name:`, from `nameForRecord`)
+before `MBNormalizeProgramMenu`, so the application menu is gathered
+under it as in the old Menu (`[registration.menu nodeWithTitle:name]`
+when `[registration.menu.title length] == 0`). A native registration for
+the same window wins over a DBusMenu one (Q100): `registerMenu:` keeps
+an existing registration whose source is not "dbusmenu" when the new
+one's is.
+
+Left:
+- Wiring (above), the S6 Quit title and the added Quit menu, and the
+  chromium scenario of PLAN S5 (a real program, Tests/AB belongs to
+  another card).
+- The A/B scenarios dbusmenu-* against MenuNext once wired.

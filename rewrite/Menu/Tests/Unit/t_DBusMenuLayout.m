@@ -1,0 +1,184 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/* The dbusmenu layout as model values (MBDBusMenuLayout): item
+   properties, labels, the empty submenus Electron leaves (holes) and
+   filling them, ItemsPropertiesUpdated, the title path of a renumbered
+   item, shortcuts remembered across windows, and malformed answers. */
+
+#import <AppKit/AppKit.h>
+#import "Testing.h"
+#import "MBDBusMenuLayout.h"
+#import "MBMenuNode.h"
+
+static NSArray *Item(int number, NSDictionary *properties, NSArray *children)
+{
+    return @[ @(number), properties, children ?: @[] ];
+}
+
+/* What dbusmenu-client exports. */
+static NSArray *ClientLayout(BOOL holes)
+{
+    NSDictionary *sub = @{ @"children-display": @"submenu" };
+    NSArray *file = Item(1, @{ @"label": @"_File", @"children-display": @"submenu" }, holes ? @[] : @[
+        Item(10, @{ @"label": @"New", @"shortcut": @[ @[ @"Control", @"n" ] ] }, nil),
+        Item(12, @{ @"type": @"separator" }, nil),
+        Item(13, @{ @"label": @"Quit", @"shortcut": @[ @[ @"Control", @"q" ] ] }, nil)
+    ]);
+    NSArray *edit = Item(2, @{ @"label": @"Edit", @"children-display": @"submenu",
+                               @"enabled": @NO }, holes ? @[] : @[
+        Item(20, @{ @"label": @"Cut", @"enabled": @NO }, nil),
+        Item(21, @{ @"label": @"Hidden", @"visible": @NO }, nil),
+        Item(22, @{ @"label": @"Paste", @"accel": @"<Primary>v" }, nil)
+    ]);
+    NSArray *view = Item(3, @{ @"label": @"View" }, @[
+        Item(30, @{ @"label": @"Toolbar", @"toggle-type": @"checkmark", @"toggle-state": @1 }, nil),
+        Item(31, @{ @"label": @"Sidebar", @"toggle-type": @"radio", @"toggle-state": @0 }, nil),
+        Item(32, @{ @"label": @"Mixed", @"toggle-type": @"checkmark", @"toggle-state": @(-1) }, nil),
+        Item(33, sub, nil)
+    ]);
+    return Item(0, @{ @"children-display": @"submenu" }, @[ file, edit, view ]);
+}
+
+int main(void)
+{
+    NSAutoreleasePool *pool = [NSAutoreleasePool new];
+
+    START_SET("labels and properties")
+        PASS_EQUAL(MBDBusMenuLabel(@"_File"), @"File", "the mnemonic marker goes");
+        PASS_EQUAL(MBDBusMenuLabel(@"Save__As"), @"Save_As", "a doubled underscore is one");
+        PASS_EQUAL(MBDBusMenuLabel(@"a_b_c"), @"abc", "every marker goes");
+        PASS_EQUAL(MBDBusMenuLabel(@3), @"", "a label of the wrong type is empty");
+        NSArray *old = @[ @5, @[ @{ @"label": @"A" }, @{ @"enabled": @NO }, @"junk" ], @[] ];
+        NSDictionary *merged = MBDBusItemProperties(old);
+        PASS([merged[@"label"] isEqual:@"A"] && [merged[@"enabled"] isEqual:@NO],
+             "properties as an array of one-entry dictionaries");
+        PASS([MBDBusItemProperties(@"junk") count] == 0
+             && [MBDBusItemProperties(@[ @"x", @{}, @[] ]) count] == 0,
+             "not an item: no properties");
+    END_SET("labels and properties")
+
+    START_SET("layout to nodes")
+        MBDBusShortcutMemory *memory = [[MBDBusShortcutMemory new] autorelease];
+        MBMenuNode *root = MBDBusMenuFromLayout(ClientLayout(NO), @":1.5", @"/menu", memory);
+        NSArray *menus = root.children;
+        PASS([menus count] == 3, "three menus");
+        MBMenuNode *file = menus[0];
+        PASS([file.title isEqual:@"File"] && file.children != nil && file.enabled,
+             "a submenu by children-display, its label without the marker");
+        MBMenuNode *quit = file.children[2];
+        PASS([file.children[1] isSeparator], "a separator by its type");
+        PASS([quit.keyEquivalent isEqual:@"q"] && quit.modifiers == NSCommandKeyMask,
+             "Control is shown as Command (Q232)");
+        PASS(quit.shortcutViaMenu, "an item with a key is chosen through Menu's grab");
+        NSDictionary *token = quit.token;
+        PASS([token[@"dbus"] boolValue] && [token[@"service"] isEqual:@":1.5"]
+             && [token[@"path"] isEqual:@"/menu"] && [token[@"id"] isEqual:@13]
+             && [token[@"titles"] isEqual:(@[ @"File", @"Quit" ])],
+             "the token: service, path, id and title path");
+        MBMenuNode *edit = menus[1];
+        PASS(edit.enabled, "a disabled submenu is shown enabled (Q166)");
+        PASS([edit.children count] == 2, "an invisible item is left out");
+        PASS(![edit.children[0] enabled], "a disabled item");
+        PASS([[edit.children[1] keyEquivalent] isEqual:@"v"], "the accel property");
+        MBMenuNode *view = menus[2];
+        PASS(((MBMenuNode *)view.children[0]).state == MBMenuStateOn
+             && ((MBMenuNode *)view.children[1]).state == MBMenuStateOff
+             && ((MBMenuNode *)view.children[2]).state == MBMenuStateMixed, "check and radio states");
+        MBMenuNode *empty = view.children[3];
+        PASS(empty.children != nil && [empty.children count] == 0 && [empty.title isEqual:@""],
+             "a submenu still empty");
+        PASS([view.token[@"id"] isEqual:@3], "a submenu has its id for AboutToShow");
+        PASS(MBDBusMenuFromLayout(@"junk", @":1.5", @"/menu", nil) == nil
+             && MBDBusMenuFromLayout(@[ @"0", @{}, @[] ], @":1.5", @"/menu", nil) == nil,
+             "a malformed root gives no menus");
+        NSArray *bad = Item(0, @{}, @[ @"junk", @[ @1 ], Item(4, @{ @"label": @7 }, nil) ]);
+        MBMenuNode *badRoot = MBDBusMenuFromLayout(bad, @":1.5", @"/menu", nil);
+        PASS([badRoot.children count] == 1 && [[badRoot.children[0] title] isEqual:@""],
+             "malformed items are left out, a wrong label is empty (Q165)");
+    END_SET("layout to nodes")
+
+    START_SET("shortcuts remembered (Q231)")
+        MBDBusShortcutMemory *memory = [[MBDBusShortcutMemory new] autorelease];
+        MBDBusMenuFromLayout(ClientLayout(NO), @":1.5", @"/menu/1", memory);
+        NSArray *bare = Item(0, @{}, @[ Item(1, @{ @"label": @"File" }, @[
+            Item(10, @{ @"label": @"New" }, nil) ]) ]);
+        MBMenuNode *other = MBDBusMenuFromLayout(bare, @":1.5", @"/menu/2", memory);
+        MBMenuNode *item = [other.children[0] children][0];
+        PASS([item.keyEquivalent isEqual:@"n"] && item.modifiers == NSCommandKeyMask,
+             "another window of the program gets the key it left out");
+        MBMenuNode *stranger = MBDBusMenuFromLayout(bare, @":1.9", @"/menu/2", memory);
+        PASS([[[stranger.children[0] children][0] keyEquivalent] length] == 0,
+             "another program does not");
+        for (int i = 0; i < 40; i++) {
+            [memory rememberKey:@"x" modifiers:0 service:[NSString stringWithFormat:@":2.%d", i]
+                           item:@1];
+        }
+        NSString *key = nil;
+        NSUInteger mods = 0;
+        PASS(![memory recallService:@":1.5" item:@10 key:&key modifiers:&mods]
+             && [memory recallService:@":2.39" item:@1 key:&key modifiers:&mods],
+             "at most 32 programs, the oldest forgotten");
+    END_SET("shortcuts remembered (Q231)")
+
+    START_SET("holes (Q156)")
+        NSArray *layout = ClientLayout(YES);
+        NSArray *holes = MBDBusLayoutHoles(layout, MBDBusMenuMaxDepth);
+        PASS([holes isEqual:(@[ @1, @2, @33 ])], "the empty submenus, the root never");
+        PASS([MBDBusLayoutHoles(layout, 1) isEqual:(@[ @1, @2 ])], "only as deep as asked");
+        NSArray *fileItems = @[ Item(10, @{ @"label": @"New" }, nil) ];
+        id filled = MBDBusLayoutReplacingChildren(layout, @1,
+                                                  Item(1, @{ @"label": @"ignored" }, fileItems));
+        NSDictionary *fileProperties = MBDBusItemProperties(MBDBusLayoutItem(filled, @1));
+        PASS([MBDBusLayoutItem(filled, @10) count] == 3
+             && [fileProperties[@"label"] isEqual:@"_File"],
+             "children filled in, the item's own properties kept");
+        PASS([MBDBusLayoutHoles(filled, MBDBusMenuMaxDepth) isEqual:(@[ @2, @33 ])],
+             "a filled submenu is no hole");
+        PASS(MBDBusLayoutReplacingChildren(layout, @99, Item(99, @{}, fileItems)) == layout,
+             "an item not in the layout changes nothing");
+        PASS(MBDBusLayoutReplacingChildren(layout, @1, @"junk") == layout,
+             "a malformed subtree changes nothing");
+    END_SET("holes (Q156)")
+
+    START_SET("ItemsPropertiesUpdated")
+        NSArray *layout = ClientLayout(NO);
+        id changed = MBDBusLayoutWithProperties(layout,
+            @[ @[ @20, @{ @"enabled": @YES, @"label": @"Cut Now" } ], @"junk" ],
+            @[ @[ @22, @[ @"accel" ] ] ]);
+        MBMenuNode *root = MBDBusMenuFromLayout(changed, @":1.5", @"/m", nil);
+        MBMenuNode *edit = root.children[1];
+        PASS([[edit.children[0] title] isEqual:@"Cut Now"] && [edit.children[0] enabled],
+             "updated properties merged");
+        PASS([[edit.children[1] keyEquivalent] length] == 0, "removed properties taken out");
+        PASS(MBDBusLayoutWithProperties(layout, @[], @[]) == layout
+             && MBDBusLayoutWithProperties(layout, @[ @"junk" ], nil) == layout,
+             "nothing to change keeps the value");
+        MBMenuNode *before = MBDBusMenuFromLayout(layout, @":1.5", @"/m", nil);
+        id disabled = MBDBusLayoutWithProperties(layout, @[ @[ @22, @{ @"enabled": @NO } ] ], nil);
+        MBMenuNode *after = MBDBusMenuFromLayout(disabled, @":1.5", @"/m", nil);
+        PASS(MBMenuDiff(before.children, after.children) == MBMenuChangeStates,
+             "an enabled change is a change of states only");
+    END_SET("ItemsPropertiesUpdated")
+
+    START_SET("title paths (Q162)")
+        NSArray *layout = ClientLayout(NO);
+        PASS_EQUAL(MBDBusLayoutItemAtTitles(layout, @[ @"File", @"Quit" ]), @13, "File, Quit");
+        NSArray *renumbered = Item(0, @{}, @[ Item(7, @{ @"label": @"_File" }, @[
+            Item(70, @{ @"label": @"Hidden Quit", @"visible": @NO }, nil),
+            Item(71, @{ @"label": @"Quit" }, nil) ]) ]);
+        PASS_EQUAL(MBDBusLayoutItemAtTitles(renumbered, @[ @"File", @"Quit" ]), @71,
+                   "the same titles after renumbering give the new id");
+        PASS(MBDBusLayoutItemAtTitles(renumbered, @[ @"File", @"Hidden Quit" ]) == nil,
+             "an invisible item is not found");
+        PASS(MBDBusLayoutItemAtTitles(layout, @[ @"Gone" ]) == nil
+             && MBDBusLayoutItemAtTitles(nil, @[ @"File" ]) == nil
+             && MBDBusLayoutItemAtTitles(layout, @[]) == nil, "nothing found");
+    END_SET("title paths (Q162)")
+
+    [pool release];
+    return 0;
+}

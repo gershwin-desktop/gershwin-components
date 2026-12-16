@@ -137,4 +137,36 @@ t_DropdownBuild_TOOL_LIBS += -lgnustep-gui -lX11 -lXrandr
 t_XGrabs_OBJC_FILES = t_XGrabs.m $(GRABS)
 t_XGrabs_TOOL_LIBS += -lX11 -lXtst
 
+# D-Bus and the DBusMenu source (S5).  t_DBusMenuSource starts a private
+# dbus-daemon and Xvfb and runs ../Clients/obj/dbusmenu-client (built
+# there with gmake when missing).
+TEST_TOOL_NAME += t_DBusShortcut t_DBusMenuLayout t_DBusRegistry t_DBusMenuSource
+DBUS_CFLAGS := $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
+ADDITIONAL_INCLUDE_DIRS += -I$(SRC)/DBus
+ADDITIONAL_CPPFLAGS += $(DBUS_CFLAGS)
+INTL_LIBS =
+ifeq ($(findstring BSD,$(shell uname -s)),BSD)
+INTL_LIBS = -L/usr/local/lib -lintl
+endif
+$(SRC)/DBus/MBDBus.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/DBus/MBDBusShortcut.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/DBus/MBDBusMenuLayout.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/DBus/MBDBusRegistry.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/DBus/MBDBusMenuSource.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_DBusShortcut_OBJC_FILES = t_DBusShortcut.m $(SRC)/DBus/MBDBusShortcut.m
+t_DBusShortcut_TOOL_LIBS += -lX11 $(INTL_LIBS)
+
+t_DBusMenuLayout_OBJC_FILES = t_DBusMenuLayout.m $(SRC)/DBus/MBDBusMenuLayout.m \
+	$(SRC)/DBus/MBDBusShortcut.m $(SRC)/Model/MBMenuNode.m
+t_DBusMenuLayout_TOOL_LIBS += -lX11 $(INTL_LIBS)
+
+t_DBusRegistry_OBJC_FILES = t_DBusRegistry.m $(SRC)/DBus/MBDBusRegistry.m
+
+t_DBusMenuSource_OBJC_FILES = t_DBusMenuSource.m $(SRC)/DBus/MBDBus.m \
+	$(SRC)/DBus/MBDBusMenuSource.m $(SRC)/DBus/MBDBusMenuLayout.m \
+	$(SRC)/DBus/MBDBusShortcut.m $(SRC)/DBus/MBDBusRegistry.m $(SRC)/Model/MBMenuNode.m \
+	$(SRC)/Model/MBNormalizeMenu.m $(OLD)/MenuQuitPolicy.m
+t_DBusMenuSource_TOOL_LIBS += -lgnustep-gui -ldbus-1 -lX11 $(INTL_LIBS)
+
 include $(GNUSTEP_MAKEFILES)/test-tool.make

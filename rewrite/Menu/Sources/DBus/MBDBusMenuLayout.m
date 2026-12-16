@@ -1,0 +1,336 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "MBDBusMenuLayout.h"
+#import "MBDBusShortcut.h"
+#import "MBMenuNode.h"
+#import <AppKit/NSEvent.h>
+
+@implementation MBDBusShortcutMemory {
+    NSMutableDictionary *_services;
+    NSMutableArray *_order;
+}
+
+- (instancetype)init
+{
+    if ((self = [super init])) {
+        _services = [NSMutableDictionary dictionary];
+        _order = [NSMutableArray array];
+    }
+    return self;
+}
+
+- (void)rememberKey:(NSString *)key modifiers:(NSUInteger)modifiers
+            service:(NSString *)service item:(NSNumber *)item
+{
+    if (service == nil || item == nil || [key length] == 0) {
+        return;
+    }
+    NSMutableDictionary *items = _services[service];
+    if (items == nil) {
+        /* Programs come and go over a long session. */
+        if ([_order count] >= 32) {
+            [_services removeObjectForKey:_order[0]];
+            [_order removeObjectAtIndex:0];
+        }
+        items = [NSMutableDictionary dictionary];
+        _services[service] = items;
+        [_order addObject:service];
+    }
+    items[item] = @[ key, @(modifiers) ];
+}
+
+- (BOOL)recallService:(NSString *)service item:(NSNumber *)item key:(NSString **)key
+            modifiers:(NSUInteger *)modifiers
+{
+    NSArray *entry = service != nil && item != nil ? _services[service][item] : nil;
+    if (entry == nil) {
+        return NO;
+    }
+    *key = entry[0];
+    *modifiers = [entry[1] unsignedIntegerValue];
+    return YES;
+}
+
+@end
+
+static BOOL MBIsItem(id item)
+{
+    return [item isKindOfClass:[NSArray class]] && [item count] >= 3
+        && [item[0] isKindOfClass:[NSNumber class]];
+}
+
+static NSArray *MBChildren(NSArray *item)
+{
+    return [item[2] isKindOfClass:[NSArray class]] ? item[2] : @[];
+}
+
+NSDictionary *MBDBusItemProperties(id item)
+{
+    id properties = MBIsItem(item) ? item[1] : nil;
+    if ([properties isKindOfClass:[NSDictionary class]]) {
+        return properties;
+    }
+    NSMutableDictionary *merged = [NSMutableDictionary dictionary];
+    if ([properties isKindOfClass:[NSArray class]]) {
+        for (id entry in properties) {
+            if ([entry isKindOfClass:[NSDictionary class]]) {
+                [merged addEntriesFromDictionary:entry];
+            }
+        }
+    }
+    return merged;
+}
+
+NSString *MBDBusMenuLabel(id label)
+{
+    if (![label isKindOfClass:[NSString class]]) {
+        return @"";
+    }
+    NSMutableString *shown = [NSMutableString string];
+    NSUInteger length = [label length];
+    for (NSUInteger i = 0; i < length; i++) {
+        unichar c = [label characterAtIndex:i];
+        if (c == '_') {
+            if (i + 1 < length && [label characterAtIndex:i + 1] == '_') {
+                [shown appendString:@"_"];
+                i++;
+            }
+            continue;
+        }
+        [shown appendFormat:@"%C", c];
+    }
+    return shown;
+}
+
+static BOOL MBVisible(NSDictionary *properties)
+{
+    id visible = properties[@"visible"];
+    return ![visible isKindOfClass:[NSNumber class]] || [visible boolValue];
+}
+
+static BOOL MBIsSubmenu(NSArray *item, NSDictionary *properties)
+{
+    return [MBChildren(item) count] > 0
+        || [properties[@"children-display"] isEqual:@"submenu"];
+}
+
+static BOOL MBShortcutOf(NSDictionary *properties, NSString **key, NSUInteger *modifiers)
+{
+    if (MBDBusShortcutFromProperty(properties[@"shortcut"], key, modifiers)) {
+        return YES;
+    }
+    for (NSString *name in @[ @"accel", @"accelerator", @"key-binding" ]) {
+        if (MBDBusShortcutFromString(properties[name], key, modifiers)) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+static MBMenuNode *MBNodeFromItem(NSArray *item, NSArray *titles, NSString *service,
+                                  NSString *path, MBDBusShortcutMemory *memory, NSUInteger depth)
+{
+    NSDictionary *properties = MBDBusItemProperties(item);
+    if (!MBIsItem(item) || !MBVisible(properties)) {
+        return nil;
+    }
+    if ([properties[@"type"] isEqual:@"separator"]) {
+        return [MBMenuNode separator];
+    }
+    NSString *title = MBDBusMenuLabel(properties[@"label"]);
+    titles = [titles arrayByAddingObject:title];
+    NSDictionary *token = @{ @"dbus": @YES, @"service": service ?: @"", @"path": path ?: @"",
+                             @"id": item[0], @"titles": titles };
+    if (MBIsSubmenu(item, properties)) {
+        NSMutableArray *children = [NSMutableArray array];
+        if (depth < MBDBusMenuMaxDepth) {
+            for (id child in MBChildren(item)) {
+                MBMenuNode *node = MBNodeFromItem(child, titles, service, path, memory, depth + 1);
+                if (node != nil) {
+                    [children addObject:node];
+                }
+            }
+        }
+        return [MBMenuNode submenuWithTitle:title role:MBMenuRoleSubmenu children:children
+                                      token:token];
+    }
+    id enabled = properties[@"enabled"];
+    MBMenuState state = MBMenuStateOff;
+    id toggle = properties[@"toggle-state"];
+    id toggleType = properties[@"toggle-type"];
+    if ([toggleType isKindOfClass:[NSString class]] && [toggleType length] > 0
+        && [toggle isKindOfClass:[NSNumber class]]) {
+        int value = [toggle intValue];
+        state = value == 1 ? MBMenuStateOn : (value == 0 ? MBMenuStateOff : MBMenuStateMixed);
+    }
+    NSString *key = nil;
+    NSUInteger modifiers = 0;
+    if (MBShortcutOf(properties, &key, &modifiers)) {
+        [memory rememberKey:key modifiers:modifiers service:service item:item[0]];
+    } else if (![memory recallService:service item:item[0] key:&key modifiers:&modifiers]) {
+        key = nil;
+    }
+    /* A foreign program's Control shortcut is shown as Command, the key
+       that chooses it from Menu's grab (Q232, Q242). */
+    if (modifiers & NSControlKeyMask) {
+        modifiers = (modifiers & ~(NSUInteger)NSControlKeyMask) | NSCommandKeyMask;
+    }
+    BOOL isEnabled = ![enabled isKindOfClass:[NSNumber class]] || [enabled boolValue];
+    MBMenuNode *node = [[MBMenuNode alloc] initWithTitle:title role:MBMenuRoleItem
+                                           keyEquivalent:key modifiers:modifiers
+                                                 enabled:isEnabled state:state children:nil
+                                                   token:token];
+    return [key length] > 0 ? [node nodeWithSubmenuTitle:nil images:nil shortcutViaMenu:YES] : node;
+}
+
+MBMenuNode *MBDBusMenuFromLayout(id layout, NSString *service, NSString *path,
+                                 MBDBusShortcutMemory *memory)
+{
+    if (!MBIsItem(layout)) {
+        return nil;
+    }
+    NSMutableArray *menus = [NSMutableArray array];
+    for (id child in MBChildren(layout)) {
+        MBMenuNode *node = MBNodeFromItem(child, @[], service, path, memory, 1);
+        if (node != nil) {
+            [menus addObject:node];
+        }
+    }
+    NSString *title = MBDBusMenuLabel(MBDBusItemProperties(layout)[@"label"]);
+    return [MBMenuNode submenuWithTitle:title role:MBMenuRoleSubmenu children:menus token:nil];
+}
+
+static void MBCollectHoles(NSArray *item, NSUInteger depth, NSUInteger maxDepth,
+                           NSMutableArray *holes)
+{
+    for (id child in MBChildren(item)) {
+        NSDictionary *properties = MBDBusItemProperties(child);
+        if (!MBIsItem(child) || !MBVisible(properties)) {
+            continue;
+        }
+        if ([MBChildren(child) count] == 0) {
+            if ([properties[@"children-display"] isEqual:@"submenu"]) {
+                [holes addObject:child[0]];
+            }
+        } else if (depth < maxDepth) {
+            MBCollectHoles(child, depth + 1, maxDepth, holes);
+        }
+    }
+}
+
+NSArray *MBDBusLayoutHoles(id layout, NSUInteger maxDepth)
+{
+    NSMutableArray *holes = [NSMutableArray array];
+    if (MBIsItem(layout) && maxDepth > 0) {
+        MBCollectHoles(layout, 1, maxDepth, holes);
+    }
+    return holes;
+}
+
+/* layout with each item passed through change (which returns its input
+   when nothing changes); unchanged parts are kept as they are. */
+static id MBMapItems(id layout, NSArray *(^change)(NSArray *item))
+{
+    if (!MBIsItem(layout)) {
+        return layout;
+    }
+    NSArray *item = change(layout);
+    NSArray *children = MBChildren(item);
+    NSMutableArray *mapped = nil;
+    for (NSUInteger i = 0; i < [children count]; i++) {
+        id child = MBMapItems(children[i], change);
+        if (child != children[i] && mapped == nil) {
+            mapped = [children mutableCopy];
+        }
+        mapped[i] = child;
+    }
+    if (mapped == nil) {
+        return item;
+    }
+    return @[ item[0], item[1], mapped ];
+}
+
+id MBDBusLayoutReplacingChildren(id layout, NSNumber *itemId, id subtree)
+{
+    if (!MBIsItem(subtree)) {
+        return layout;
+    }
+    return MBMapItems(layout, ^NSArray *(NSArray *item) {
+        return [item[0] isEqual:itemId] ? @[ item[0], item[1], MBChildren(subtree) ] : item;
+    });
+}
+
+id MBDBusLayoutWithProperties(id layout, NSArray *updated, NSArray *removed)
+{
+    NSMutableDictionary *changes = [NSMutableDictionary dictionary];
+    for (id entry in updated) {
+        if ([entry isKindOfClass:[NSArray class]] && [entry count] >= 2
+            && [entry[0] isKindOfClass:[NSNumber class]]
+            && [entry[1] isKindOfClass:[NSDictionary class]]) {
+            changes[entry[0]] = @[ entry[1], @[] ];
+        }
+    }
+    for (id entry in removed) {
+        if ([entry isKindOfClass:[NSArray class]] && [entry count] >= 2
+            && [entry[0] isKindOfClass:[NSNumber class]]
+            && [entry[1] isKindOfClass:[NSArray class]]) {
+            NSDictionary *set = [changes[entry[0]] firstObject] ?: @{};
+            changes[entry[0]] = @[ set, entry[1] ];
+        }
+    }
+    if ([changes count] == 0) {
+        return layout;
+    }
+    return MBMapItems(layout, ^NSArray *(NSArray *item) {
+        NSArray *change = changes[item[0]];
+        if (change == nil) {
+            return item;
+        }
+        NSMutableDictionary *properties = [MBDBusItemProperties(item) mutableCopy];
+        [properties addEntriesFromDictionary:change[0]];
+        [properties removeObjectsForKeys:change[1]];
+        return @[ item[0], properties, MBChildren(item) ];
+    });
+}
+
+NSNumber *MBDBusLayoutItemAtTitles(id layout, NSArray *titles)
+{
+    NSArray *current = MBIsItem(layout) ? layout : nil;
+    for (NSString *title in titles) {
+        NSArray *match = nil;
+        for (id child in MBChildren(current)) {
+            NSDictionary *properties = MBDBusItemProperties(child);
+            if (MBIsItem(child) && MBVisible(properties)
+                && [MBDBusMenuLabel(properties[@"label"]) isEqualToString:title]) {
+                match = child;
+                break;
+            }
+        }
+        if (match == nil) {
+            return nil;
+        }
+        current = match;
+    }
+    return [titles count] > 0 ? current[0] : nil;
+}
+
+NSArray *MBDBusLayoutItem(id layout, NSNumber *itemId)
+{
+    if (!MBIsItem(layout)) {
+        return nil;
+    }
+    if ([layout[0] isEqual:itemId]) {
+        return layout;
+    }
+    for (id child in MBChildren(layout)) {
+        NSArray *found = MBDBusLayoutItem(child, itemId);
+        if (found != nil) {
+            return found;
+        }
+    }
+    return nil;
+}

@@ -1,0 +1,110 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <Foundation/Foundation.h>
+#include <X11/Xlib.h>
+#include <sys/types.h>
+
+@class MBDBus;
+@class MBMenuNode;
+@class MBDBusMenuSource;
+
+extern NSString *const MBDBusMenuRegistrarName;
+
+typedef NS_ENUM(NSInteger, MBDBusMenuEventKind) {
+    /* A program's menus for a window: a new reading, or changed items. */
+    MBDBusMenuEventMenu,
+    /* The window's registration went (UnregisterWindow, or another program
+       registered the window id). */
+    MBDBusMenuEventUnregister,
+    /* The program left the bus: every registration of the client goes. */
+    MBDBusMenuEventClientGone
+};
+
+/* One thing a program told Menu, shaped like MBNativeEvent so the core
+   treats both alike; never changed. */
+@interface MBDBusMenuEvent : NSObject
+@property (nonatomic, readonly) MBDBusMenuEventKind kind;
+@property (nonatomic, readonly) unsigned long window;
+/* The program's unique bus name (":1.42"), or the bus name of a
+   registration whose program has not answered yet. */
+@property (nonatomic, readonly, copy) NSString *client;
+/* The program's pid as the bus reports it; 0 when it does not say. */
+@property (nonatomic, readonly) pid_t pid;
+/* Menu: the program's menus as one root (its title is the layout root's
+   label, usually ""), MBNormalizeProgramMenu's input. */
+@property (nonatomic, readonly, strong) MBMenuNode *menu;
+@end
+
+@protocol MBDBusMenuSourceDelegate <NSObject>
+/* On the main thread, in the order the events happened. */
+- (void)dbusMenuSource:(MBDBusMenuSource *)source didReceive:(MBDBusMenuEvent *)event;
+@end
+
+/* The DBusMenu source (ARCHITECTURE.md section 4): programs that export
+ * their menus over com.canonical.dbusmenu (Electron, Chromium, Firefox,
+ * KDE and GTK programs with appmenu modules) register their windows with
+ * the registrar Menu serves (com.canonical.AppMenu.Registrar, taken over
+ * from another owner as the old Menu does, Q145).  Each registration is
+ * read once (GetLayout, the empty submenus filled with AboutToShow, Q156)
+ * and again only when the program says it changed (LayoutUpdated,
+ * ItemsPropertiesUpdated) or registers again; a program that leaves the
+ * bus takes its registrations along (NameOwnerChanged, Q161).  Nothing is
+ * polled.  The one fallback is for programs that register before they
+ * export (Q155): a refused reading is asked again when the bus name gets
+ * an owner, and after 0.2, 0.4, 0.8, 1.6 and 3.2 s, then no more.
+ * Everything runs on the main run loop with the bus (MBDBus). */
+@interface MBDBusMenuSource : NSObject
+
+- (instancetype)initWithBus:(MBDBus *)bus;
+
+@property (nonatomic, weak) id<MBDBusMenuSourceDelegate> delegate;
+/* The main run loop modes the retries and the X thread's answers run in
+   (default: the default mode). */
+@property (nonatomic, copy) NSArray *runLoopModes;
+/* Runs a command on the X thread (MBXThread's -perform:); nil: the source
+   reads and writes no X properties.  What a command finds comes back to
+   the main thread by itself. */
+@property (nonatomic, copy) void (^xCommand)(void (^command)(Display *display));
+/* Whether Menu owns the registrar name now (the inspector may show it). */
+@property (nonatomic, readonly) BOOL ownsRegistrar;
+
+/* Asks for the registrar name, serves it, follows the signals, and tells
+   programs on the root window that global menus are served (Q138). */
+- (void)start;
+
+/* A window without menus came forward (MBCore's request): a registration
+   not read yet is read now, and a window that never registered is read
+   from its X properties (Q152). */
+- (void)requestMenuForWindow:(unsigned long)window;
+
+/* Sends Event "clicked" for item (signature isvu, Q142) with the X server
+   time of the choice (Q164), to the program that has window's
+   registration now; the item is looked up again by its title path, since
+   programs renumber their items (Q162). */
+- (void)activate:(MBMenuNode *)item forWindow:(unsigned long)window timestamp:(uint32_t)timestamp;
+
+/* A submenu is about to open: AboutToShow, and its items read again when
+   the program says they changed or there are none (Q168); the new menus
+   come as an event. */
+- (void)aboutToShow:(MBMenuNode *)submenu forWindow:(unsigned long)window;
+
+/* The window is gone (DestroyNotify). */
+- (void)windowGone:(unsigned long)window;
+
+@end
+
+/* On the X thread.  The root window properties programs check before they
+   export a global menu (Q138): _KDE_GLOBAL_MENU_AVAILABLE,
+   _UNITY_GLOBAL_MENU, _UNITY_SUPPORTED, and the menu atoms merged into the
+   window manager's _NET_SUPPORTED (never replacing it). */
+void MBDBusMenuAnnounce(Display *display);
+
+/* On the X thread.  A window's _KDE_NET_WM_APPMENU_SERVICE_NAME and
+   _KDE_NET_WM_APPMENU_OBJECT_PATH (at most 1 KiB each); NO when one is
+   missing. */
+BOOL MBDBusMenuReadWindowProperties(Display *display, unsigned long window,
+                                    NSString **service, NSString **path);

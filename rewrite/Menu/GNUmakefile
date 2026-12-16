@@ -83,4 +83,28 @@ ADDITIONAL_INCLUDE_DIRS += -ISources/Quit -I$(PROC) -I../../Energy \
 	-I/System/Library/Headers/EnergyBackend
 ADDITIONAL_GUI_LIBS += -lEnergyBackend
 
+# D-Bus and the DBusMenu source (S5): libdbus as the old Menu links it on
+# every system; the shortcut parser reads GTK's catalogs with dgettext,
+# which the BSDs keep in libintl.
+MenuNext_OBJC_FILES += \
+	Sources/DBus/MBDBus.m \
+	Sources/DBus/MBDBusShortcut.m \
+	Sources/DBus/MBDBusMenuLayout.m \
+	Sources/DBus/MBDBusRegistry.m \
+	Sources/DBus/MBDBusMenuSource.m
+DBUS_CFLAGS := $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
+ADDITIONAL_INCLUDE_DIRS += -ISources/DBus
+ADDITIONAL_CPPFLAGS += $(DBUS_CFLAGS)
+ADDITIONAL_GUI_LIBS += -ldbus-1
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),FreeBSD)
+ADDITIONAL_GUI_LIBS += -lintl
+endif
+ifeq ($(UNAME_S),NextBSD)
+ADDITIONAL_GUI_LIBS += -lintl
+endif
+ifeq ($(UNAME_S),OpenBSD)
+ADDITIONAL_GUI_LIBS += -L/usr/local/lib -lintl
+endif
+
 include $(GNUSTEP_MAKEFILES)/application.make

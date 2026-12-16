@@ -405,9 +405,9 @@ Modules and line budgets (code lines as `loc.sh` counts them):
 | Module | Does | Budget |
 |---|---|---|
 | Model | `MBMenuNode`, `normalizeMenu`, menu diff | 600 |
-| D-Bus | small typed wrapper on libdbus (calls, signals, variants) | 500 |
+| D-Bus | small typed wrapper on libdbus (calls, signals, variants); raised from 500 after S5: one encoder and decoder for every D-Bus type keeps marshaling out of the sources | 800 |
 | Native source | Distributed Objects protocol for GershwinBehaviors.bundle and the toolkit modules | 900 |
-| DBusMenu source | registrar, layout, AboutToShow, activation | 1,000 |
+| DBusMenu source | registrar, layout, AboutToShow, activation; raised from 1,000 after S5 (with D-Bus 2,105 lines against the old Menu's 3,534) | 1,300 |
 | GMenu source | only if R0.6 keeps it | 500 |
 | Focus | X thread: active window, pid, class, names, transients, desktop | 700 |
 | Bar state | state machine and decisions (port) | 450 |
@@ -424,7 +424,7 @@ Modules and line budgets (code lines as `loc.sh` counts them):
 | Computer info | `AboutComputerInfo`, compiled from `Menu/` unchanged: model, memory, serial and system name on every supported system and board (QUIRKS Q408-Q416); split from System after S8, whose budget had no room for it | 600 |
 | Toolkit modules | reused from `Menu/ToolkitModules` | outside |
 | Process table | `ProcessSampler`, `ProcessInfo`, `ProcessHealth` from `Processes/`, shared with Processes.app; the old Menu links them too and its line count leaves them out | outside |
-| Total |  | about 13,100 |
+| Total |  | about 13,700 |
 
 A module that goes over its budget by more than 30% is reviewed before it
 grows further: either the design is wrong or the budget was.

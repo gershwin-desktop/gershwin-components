@@ -129,7 +129,7 @@ stands for it, DECISIONS.md).
 | Source | Protocol | Notes |
 |---|---|---|
 | Native (`MBNativeSource`) | `GSGNUstepMenuServer` / `GSGNUstepMenuClient` over DO (`Menu/GNUStepMenuIPC.h`, kept as is so GershwinBehaviors.bundle and the toolkit modules work unchanged) | GNUstep programs and GTK and Qt programs through the toolkit modules. Push: the program sends its menu; Menu asks once when a window comes forward (candidate 1). A dead client is noticed by its connection dying and by `MenuProcessIsAlive` (S04). |
-| DBusMenu (`MBDBusMenuSource`) | `com.canonical.dbusmenu` plus the registrar `com.canonical.AppMenu.Registrar` | Watches RegisterWindow, NameOwnerChanged and LayoutUpdated instead of polling. One documented fallback: a window whose X properties name a menu that is not exported yet is asked again when its name appears on the bus, not on a timer (S02, Q155). AboutToShow before a submenu opens and before search indexes it (candidate 6). |
+| DBusMenu (`MBDBusMenuSource`) | `com.canonical.dbusmenu` plus the registrar `com.canonical.AppMenu.Registrar` | Watches RegisterWindow, NameOwnerChanged and LayoutUpdated instead of polling. One documented fallback: a window whose menu is not exported yet is asked again when its name appears on the bus, and otherwise by the bounded late export retry of section 7, since exporting sends nothing on the bus (S02, Q155). AboutToShow before a submenu opens and before search indexes it (candidate 6). |
 | GMenu (`MBGMenuSource`) | `org.gtk.Menus` / `org.gtk.Actions` | Only if R0.6 (PROTOCOLS.md) shows a program it serves that the toolkit modules do not. Otherwise not written, and the QUIRKS rows marked `open: R0.6` become `drop:`. |
 
 Status items of other programs (PLAN "Status items" part 4) travel over the
@@ -194,6 +194,7 @@ a bug; a slice that needs a new one adds it here first.
 | Push gate | 0.1 s for menus, 0.05 s for states, once per burst and window or program, on the DO thread | programs push bursts; the newest push of a burst is shown when its interval ends (Q108) | Native source |
 | D-Bus call timeout | 2 s per call (libdbus) | the same for D-Bus programs | D-Bus |
 | libdbus timeouts | as libdbus asks | libdbus's own timeouts, through its callback | D-Bus |
+| Late export retry | 0.2, 0.4, 0.8, 1.6, 3.2 s, once each per registration, only while its menu is not exported | a program may register its window (or set its X properties) before it exports the menu, and exporting sends nothing on the bus a source could watch (Q155) | DBusMenu source |
 | Search debounce | 0.1 s, once | indexing waits until typing pauses | Search |
 | Force Quit sampling | 1 s, while the panel is open | "not responding" needs a fresh sample; the same tick asks the X thread for the programs with windows (Q290, Q291) | Quit and Force Quit |
 | Instance takeover wait | 0.1 s steps, at most 5 s | the old instance must let go of the bar and the names | System |
