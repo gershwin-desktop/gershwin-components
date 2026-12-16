@@ -8,14 +8,24 @@
  *
  *   menu-inspect snapshot          what the bar shows now, as JSON
  *   menu-inspect events [INDEX]    the events since INDEX (default 0), JSON
+ *   menu-inspect lines [INDEX]     the same, one event per line: time, kind,
+ *                                  then key=value
  *   menu-inspect now               this machine's monotonic milliseconds,
  *                                  the clock the events carry
  *   menu-inspect tree              the shown state and the menu tree only,
  *                                  in a form two runs can be compared in
+ *   menu-inspect toptree           the same with the bar's top level only
+ *   menu-inspect sources           each top-level menu and its source
+ *                                  (title, a tab, the source or "-")
  *   menu-inspect outline           the menu titles, one per line, indented by
  *                                  level, without the system menu
  *   menu-inspect grab FILE         the bar's own part of the screen (left
  *                                  edge to the status items) as a binary PPM
+ *   menu-inspect covered           exit 0 (and print it) when a window of
+ *                                  another program lies over the bar
+ *   menu-inspect titles            where the bar's titles are, from its
+ *                                  pixels: "X Y" per title, screen
+ *                                  coordinates, the system menu first
  *   menu-inspect same A B          exit 0 when two tree files or two PPM
  *                                  files are equal, else print the first
  *                                  difference and exit 1
@@ -91,6 +101,28 @@ static NSDictionary *ComparableTree(NSDictionary *snapshot)
     return tree;
 }
 
+/* The comparable tree with only the bar's top level: each top-level item
+ * keeps its keys, its submenu only its title.  For a step whose submenu
+ * contents are known to race (see real/menu-restart.sh). */
+static NSDictionary *TopLevelTree(NSDictionary *snapshot)
+{
+    NSMutableDictionary *tree = [ComparableTree(snapshot) mutableCopy];
+    NSMutableArray *items = [NSMutableArray array];
+    for (NSDictionary *item in tree[@"menu"][@"items"]) {
+        NSMutableDictionary *top = [item mutableCopy];
+        if (top[@"submenu"] != nil) {
+            top[@"submenu"] = @{@"title": top[@"submenu"][@"title"] ?: @""};
+        }
+        [items addObject:top];
+    }
+    if (tree[@"menu"] != nil) {
+        NSMutableDictionary *menu = [tree[@"menu"] mutableCopy];
+        menu[@"items"] = items;
+        tree[@"menu"] = menu;
+    }
+    return tree;
+}
+
 /* The titles of the menu tree, one per line, two spaces of indent per level,
  * separators as "-", disabled items with " (disabled)".  The system menu
  * (the first item) is left out: it is long and the same in every run.  The
@@ -115,15 +147,20 @@ static void PrintOutline(NSArray *items, int level, BOOL skipFirst)
     }
 }
 
-/* The bar's part of the screen that the status items do not touch.  The
- * bar frame and the item widths come from the inspector; X coordinates
- * grow downwards, the bar frame's origin is at the bottom. */
-static int Grab(NSDictionary *snapshot, const char *path)
+/* The bar's part of the screen that the status items do not touch, read
+ * from the root window.  The bar frame and the item widths come from the
+ * inspector; X coordinates grow downwards, the bar frame's origin is at the
+ * bottom.  Sets *top to the screen row of the image's first line.  Returns
+ * NULL (after a message) when the display or the area is not usable; the
+ * caller closes *display and destroys the image. */
+enum { GrabMinimumItemsWidth = 64 };
+
+static XImage *CaptureBar(NSDictionary *snapshot, Display **display, int *top)
 {
     NSArray *frame = snapshot[@"barFrame"];
     if ([frame count] < 4) {
         fprintf(stderr, "menu-inspect: the inspector gave no bar frame\n");
-        return 2;
+        return NULL;
     }
     double barWidth = [frame[2] doubleValue];
     double barHeight = [frame[3] doubleValue];
@@ -137,27 +174,50 @@ static int Grab(NSDictionary *snapshot, const char *path)
             itemsWidth += [extra[@"width"] doubleValue] + 32.0;
         }
     }
-    Display *display = XOpenDisplay(NULL);
-    if (display == NULL) {
-        fprintf(stderr, "menu-inspect: cannot open the display\n");
-        return 2;
+    /* The old Menu always shows the extras that ask to be on by default
+       (the notifications item; an empty -GSMenuExtraEnabled list, which
+       session.sh passes, turns off only the others), the rewrite has none
+       yet: leaving out at least this much grabs both Menus the same size. */
+    if (itemsWidth < GrabMinimumItemsWidth) {
+        itemsWidth = GrabMinimumItemsWidth;
     }
-    int screenHeight = DisplayHeight(display, DefaultScreen(display));
+    *display = XOpenDisplay(NULL);
+    if (*display == NULL) {
+        fprintf(stderr, "menu-inspect: cannot open the display\n");
+        return NULL;
+    }
+    int screenHeight = DisplayHeight(*display, DefaultScreen(*display));
     int width = (int)(barWidth - itemsWidth);
     int height = (int)barHeight;
     int y = screenHeight - (int)([frame[1] doubleValue] + barHeight);
     if (width < 1 || height < 1 || y < 0) {
         fprintf(stderr, "menu-inspect: bad grab area %dx%d at y %d\n", width, height, y);
-        XCloseDisplay(display);
-        return 2;
+        XCloseDisplay(*display);
+        *display = NULL;
+        return NULL;
     }
-    XImage *image = XGetImage(display, DefaultRootWindow(display), 0, y, (unsigned)width,
+    XImage *image = XGetImage(*display, DefaultRootWindow(*display), 0, y, (unsigned)width,
                               (unsigned)height, AllPlanes, ZPixmap);
     if (image == NULL) {
         fprintf(stderr, "menu-inspect: XGetImage failed\n");
-        XCloseDisplay(display);
+        XCloseDisplay(*display);
+        *display = NULL;
+        return NULL;
+    }
+    *top = y;
+    return image;
+}
+
+static int Grab(NSDictionary *snapshot, const char *path)
+{
+    Display *display = NULL;
+    int top = 0;
+    XImage *image = CaptureBar(snapshot, &display, &top);
+    if (image == NULL) {
         return 2;
     }
+    int width = image->width;
+    int height = image->height;
     FILE *out = fopen(path, "wb");
     if (out == NULL) {
         fprintf(stderr, "menu-inspect: cannot write %s\n", path);
@@ -195,6 +255,150 @@ static int Grab(NSDictionary *snapshot, const char *path)
     XDestroyImage(image);
     XCloseDisplay(display);
     return failed ? 2 : 0;
+}
+
+/* Whether a window of another program lies over the bar, stacked above it
+ * (a program still placing its windows maps them for a moment at the top
+ * of the screen):
+ * prints the first such window and returns 0, else returns 1.  Windows of
+ * Menu (class "Menu": the bar, its open menus) do not count. */
+static int Covered(NSDictionary *snapshot)
+{
+    NSArray *frame = snapshot[@"barFrame"];
+    if ([frame count] < 4) {
+        fprintf(stderr, "menu-inspect: the inspector gave no bar frame\n");
+        return 2;
+    }
+    Display *display = XOpenDisplay(NULL);
+    if (display == NULL) {
+        fprintf(stderr, "menu-inspect: cannot open the display\n");
+        return 2;
+    }
+    int screenHeight = DisplayHeight(display, DefaultScreen(display));
+    int barTop = screenHeight - (int)([frame[1] doubleValue] + [frame[3] doubleValue]);
+    int barBottom = barTop + (int)[frame[3] doubleValue];
+    int barRight = (int)[frame[0] doubleValue] + (int)[frame[2] doubleValue];
+    Window root = 0;
+    Window parent = 0;
+    Window *children = NULL;
+    unsigned int count = 0;
+    int found = 1;
+    BOOL barSeen = NO;
+    if (XQueryTree(display, DefaultRootWindow(display), &root, &parent, &children, &count)) {
+        for (unsigned int i = 0; i < count && found != 0; i++) {
+            XWindowAttributes attributes;
+            if (!XGetWindowAttributes(display, children[i], &attributes)
+                || attributes.map_state != IsViewable || attributes.class != InputOutput) {
+                continue;
+            }
+            if (attributes.y >= barBottom || attributes.y + attributes.height <= barTop
+                || attributes.x >= barRight || attributes.x + attributes.width <= 0) {
+                continue;
+            }
+            XClassHint hint = {NULL, NULL};
+            BOOL menu = NO;
+            if (XGetClassHint(display, children[i], &hint)) {
+                menu = hint.res_class != NULL && strcmp(hint.res_class, "Menu") == 0;
+                XFree(hint.res_name);
+                XFree(hint.res_class);
+            }
+            /* Children come bottom to top: only what is stacked above
+             * the bar hides part of it (the desktop lies below). */
+            if (menu) {
+                barSeen = YES;
+            } else if (barSeen) {
+                printf("0x%lx %dx%d+%d+%d\n", (unsigned long)children[i], attributes.width,
+                       attributes.height, attributes.x, attributes.y);
+                found = 0;
+            }
+        }
+        if (children != NULL) {
+            XFree(children);
+        }
+    }
+    XCloseDisplay(display);
+    return found;
+}
+
+/* Where the titles of the bar are, read from its pixels: the inspector
+ * gives the menu tree but no positions, and the bar's background is the
+ * same along each row (the gradient runs from top to bottom), so a column
+ * holding a pixel unlike its row's most common one is part of a title.
+ * Columns closer than TitleGap belong to one title (the space between two
+ * words is about 4 px, between two titles about 20).  Prints "X Y", the
+ * middle of each title in screen coordinates, left to right, the system
+ * menu first. */
+enum { TitleEdge = 8, TitleGap = 10, TitleContrast = 60 };
+
+static int Titles(NSDictionary *snapshot)
+{
+    Display *display = NULL;
+    int top = 0;
+    XImage *image = CaptureBar(snapshot, &display, &top);
+    if (image == NULL) {
+        return 2;
+    }
+    int width = image->width;
+    int height = image->height;
+    unsigned char *ink = calloc((size_t)width, 1);
+    unsigned long *values = calloc((size_t)width, sizeof(unsigned long));
+    if (ink == NULL || values == NULL) {
+        free(ink);
+        free(values);
+        XDestroyImage(image);
+        XCloseDisplay(display);
+        return 2;
+    }
+    for (int row = 0; row < height; row++) {
+        /* The row's background: the most common value, by a vote over the
+         * columns that leaves out the rounded corners at the left edge. */
+        unsigned long background = 0;
+        int best = 0;
+        for (int column = TitleEdge; column < width; column++) {
+            values[column] = XGetPixel(image, column, row);
+        }
+        for (int column = TitleEdge; column < width; column += 16) {
+            int count = 0;
+            for (int other = TitleEdge; other < width; other += 4) {
+                if (values[other] == values[column]) {
+                    count++;
+                }
+            }
+            if (count > best) {
+                best = count;
+                background = values[column];
+            }
+        }
+        for (int column = TitleEdge; column < width; column++) {
+            unsigned long v = values[column];
+            int d = abs((int)((v >> 16) & 0xff) - (int)((background >> 16) & 0xff))
+                + abs((int)((v >> 8) & 0xff) - (int)((background >> 8) & 0xff))
+                + abs((int)(v & 0xff) - (int)(background & 0xff));
+            if (d > TitleContrast) {
+                ink[column] = 1;
+            }
+        }
+    }
+    int start = -1;
+    int end = -1;
+    int middleY = top + height / 2;
+    for (int column = TitleEdge; column <= width; column++) {
+        BOOL inked = column < width && ink[column];
+        if (inked) {
+            if (start < 0) {
+                start = column;
+            }
+            end = column;
+        } else if (start >= 0 && (column == width || column - end > TitleGap)) {
+            printf("%d %d\n", (start + end) / 2, middleY);
+            start = -1;
+        }
+    }
+    free(ink);
+    free(values);
+    XDestroyImage(image);
+    XCloseDisplay(display);
+    return 0;
 }
 
 /* Two PPM files as written by Grab: the header and then width * height * 3
@@ -304,6 +508,12 @@ int main(int argc, const char *argv[])
             fprintf(stderr, "menu-inspect: no inspector answers as %s\n", [ServiceName() UTF8String]);
             return 2;
         }
+        /* Menu answers only from its default run loop mode: while one of
+         * its menus is open it does not, and a script waiting forever would
+         * hold the open menu too.  Give up after 10 s instead. */
+        NSConnection *connection = [proxy connectionForProxy];
+        [connection setReplyTimeout:10.0];
+        [connection setRequestTimeout:10.0];
         [proxy setProtocolForProxy:@protocol(MenuInspecting)];
         id<MenuInspecting> inspector = (id<MenuInspecting>)proxy;
         if ([command isEqualToString:@"snapshot"]) {
@@ -313,10 +523,30 @@ int main(int argc, const char *argv[])
             unsigned long since = argc > 2 ? strtoul(argv[2], NULL, 10) : 0;
             return PrintJSON([inspector eventsSince:since]);
         }
-        if ([command isEqualToString:@"tree"]) {
+        if ([command isEqualToString:@"lines"]) {
+            /* The events one per line, for awk: the time, the kind, then
+             * the other keys as key=value in sorted order. */
+            unsigned long since = argc > 2 ? strtoul(argv[2], NULL, 10) : 0;
+            for (NSDictionary *event in [inspector eventsSince:since][@"events"]) {
+                printf("%.3f %s", [event[@"time"] doubleValue],
+                       [[event[@"kind"] description] UTF8String]);
+                NSArray *keys = [[event allKeys] sortedArrayUsingSelector:@selector(compare:)];
+                for (NSString *key in keys) {
+                    if (![key isEqualToString:@"time"] && ![key isEqualToString:@"kind"]) {
+                        printf(" %s=%s", [key UTF8String], [[event[key] description] UTF8String]);
+                    }
+                }
+                printf("\n");
+            }
+            return 0;
+        }
+        if ([command isEqualToString:@"tree"] || [command isEqualToString:@"toptree"]) {
             NSError *error = nil;
+            NSDictionary *snapshot = [inspector snapshot];
+            NSDictionary *tree = [command isEqualToString:@"tree"] ? ComparableTree(snapshot)
+                                                                  : TopLevelTree(snapshot);
             NSData *data = [NSJSONSerialization
-                dataWithJSONObject:ComparableTree([inspector snapshot])
+                dataWithJSONObject:tree
                            options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys
                              error:&error];
             if (data == nil) {
@@ -325,6 +555,17 @@ int main(int argc, const char *argv[])
             }
             fwrite([data bytes], 1, [data length], stdout);
             fputc('\n', stdout);
+            return 0;
+        }
+        if ([command isEqualToString:@"sources"]) {
+            /* Each top-level menu of the bar and the source that gave it
+             * ("-" when the inspector names none). */
+            for (NSDictionary *item in [inspector snapshot][@"menu"][@"items"]) {
+                if (![item[@"separator"] boolValue]) {
+                    printf("%s\t%s\n", [(item[@"title"] ?: @"") UTF8String],
+                           [(item[@"source"] ?: @"-") UTF8String]);
+                }
+            }
             return 0;
         }
         if ([command isEqualToString:@"outline"]) {
@@ -338,8 +579,15 @@ int main(int argc, const char *argv[])
             }
             return Grab([inspector snapshot], argv[2]);
         }
+        if ([command isEqualToString:@"covered"]) {
+            return Covered([inspector snapshot]);
+        }
+        if ([command isEqualToString:@"titles"]) {
+            return Titles([inspector snapshot]);
+        }
         fprintf(stderr,
-                "usage: menu-inspect snapshot | events [INDEX] | now | tree | outline | grab FILE | same A B\n");
+                "usage: menu-inspect snapshot | events [INDEX] | lines [INDEX] | now | tree | toptree |\n"
+                "       sources | outline | grab FILE | covered | titles | same A B\n");
         return 64;
     }
 }

@@ -7,9 +7,13 @@
 # The A/B runner (rewrite/Menu/PLAN.md, R0.5): runs scenarios against a Menu
 # binary, each in a private session of its own, and compares two binaries.
 #
-#   sh ab.sh list
-#   sh ab.sh run [--old|--new] BINARY OUTDIR [scenario...]
-#   sh ab.sh compare OLD_BINARY NEW_BINARY [scenario...]
+#   sh ab.sh list [--real]
+#   sh ab.sh run [--real] [--old|--new] BINARY OUTDIR [scenario...]
+#   sh ab.sh compare [--real] OLD_BINARY NEW_BINARY [scenario...]
+#
+# Without --real the stand-in scenarios of scenarios/ run (what CI runs);
+# with --real the scenes of real/, which use the real programs installed on
+# this machine (a scene whose program is missing is skipped).
 #
 # `run` writes OUTDIR/SCENARIO/ (STEP.tree, STEP.ppm, STEP.time, steps,
 # notes, expects, bug, status, the logs) and prints what each `expect` of the
@@ -18,7 +22,8 @@
 #
 # Environment: AB_DISPLAY (default 243), AB_ROOT (session scratch directory,
 # default /tmp/ab-session), AB_TIMEOUT (seconds per scenario, default 180),
-# AB_KEEP=1 (keep the scratch directory of `compare`).
+# AB_KEEP=1 (keep the scratch directory of `compare`), AB_EXTRAS=1 (Menu with
+# its status items; session.sh reads it).
 #
 # Exit status: 0 when nothing failed.  FAIL (an expect that does not hold on
 # the new Menu, or on the old one in a scenario without a bug mark), a
@@ -33,14 +38,28 @@ limit=${AB_TIMEOUT:-180}
 export AB_ROOT=$abroot
 
 usage() {
-  echo "usage: $0 list | run [--old|--new] BINARY OUTDIR [scenario...]" >&2
-  echo "       $0 compare OLD_BINARY NEW_BINARY [scenario...]" >&2
+  echo "usage: $0 list [--real] | run [--real] [--old|--new] BINARY OUTDIR [scenario...]" >&2
+  echo "       $0 compare [--real] OLD_BINARY NEW_BINARY [scenario...]" >&2
   exit 64
 }
 
+# The tier: scenarios/ (stand-ins) or real/ (real programs, --real).
+tier=scenarios
+take_tier() {
+  if [ "${1:-}" = --real ]; then
+    tier=real
+    return 0
+  fi
+  return 1
+}
+
+# real/protocols.sh measures (R0.6) and is run by itself, not as a scene.
 all_scenarios() {
-  for f in "$here"/scenarios/*.sh; do
-    basename "$f" .sh
+  for f in "$here/$tier"/*.sh; do
+    case "$f" in
+      */real/protocols.sh) ;;
+      *) basename "$f" .sh ;;
+    esac
   done
 }
 
@@ -69,8 +88,8 @@ check_binary() {
 # check_names NAME...: every name is a scenario.
 check_names() {
   for s in "$@"; do
-    if [ ! -f "$here/scenarios/$s.sh" ]; then
-      echo "ab.sh: no scenario named $s (ab.sh list)" >&2
+    if [ ! -f "$here/$tier/$s.sh" ]; then
+      echo "ab.sh: no scenario named $s in $tier/ (ab.sh list)" >&2
       exit 64
     fi
   done
@@ -93,7 +112,9 @@ run_scenario() {
     sh "$here/session.sh" stop "$display" >> "$result/session.log" 2>&1
     return 1
   fi
-  AB_N=$display AB_RESULT=$result sh "$here/scenarios/$name.sh" > "$result/scenario.log" 2>&1 &
+  # AB_MENU_BINARY lets a scene start the same Menu again (menu-restart).
+  AB_N=$display AB_RESULT=$result AB_MENU_BINARY=$binary \
+    sh "$here/$tier/$name.sh" > "$result/scenario.log" 2>&1 &
   spid=$!
   # The watchdog is a process of this script; it ends by itself when the
   # scenario is done (a plain sleep would outlive it and hold the output
@@ -178,6 +199,7 @@ report() {
 }
 
 cmd_run() {
+  take_tier "${1:-}" && shift
   role=new
   case "${1:-}" in
     --old) role=old; shift ;;
@@ -212,6 +234,7 @@ step_list() {
 }
 
 cmd_compare() {
+  take_tier "${1:-}" && shift
   [ $# -ge 2 ] || usage
   old=$1
   new=$2
@@ -250,7 +273,14 @@ cmd_compare() {
         detail="tree differs: step recorded on one side only"
       else
         t=$("$inspect" same "$ro/$step.tree" "$rn/$step.tree")
-        p=$("$inspect" same "$ro/$step.ppm" "$rn/$step.ppm")
+        # A step recorded as a tree only (an open menu) has no pixels.
+        if [ -f "$ro/$step.ppm" ] && [ -f "$rn/$step.ppm" ]; then
+          p=$("$inspect" same "$ro/$step.ppm" "$rn/$step.ppm")
+        elif [ -f "$ro/$step.ppm" ] || [ -f "$rn/$step.ppm" ]; then
+          p="recorded on one side only"
+        else
+          p=
+        fi
         [ -z "$t" ] || detail="tree differs: $t"
         if [ -n "$p" ]; then
           detail="${detail:+$detail; }pixels differ: $p"
@@ -280,7 +310,7 @@ cmd_compare() {
 }
 
 case "${1:-}" in
-  list) all_scenarios ;;
+  list) shift; take_tier "${1:-}"; all_scenarios ;;
   run) shift; cmd_run "$@" ;;
   compare) shift; cmd_compare "$@" ;;
   *) usage ;;

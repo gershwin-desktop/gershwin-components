@@ -51,6 +51,7 @@ ab_cleanup() {
   for p in $AB_PIDS; do
     terminate "$p"
   done
+  sweep_programs
 }
 trap 'ab_cleanup' EXIT
 trap 'exit 130' INT TERM
@@ -109,6 +110,22 @@ shows_now() {
 # is_shows STATE: the bar is in that state.
 is_shows() {
   [ "$(shows_now)" = "$1" ]
+}
+
+# wait_for_quietly SECONDS COMMAND...: wait_for without the note on timeout
+# (the caller notes the outcome itself).
+wait_for_quietly() {
+  limit=$(($1 * 5))
+  shift
+  i=0
+  while [ "$i" -lt "$limit" ]; do
+    if "$@"; then
+      return 0
+    fi
+    sleep 0.2
+    i=$((i + 1))
+  done
+  return 1
 }
 
 # wait_shows STATE [SECONDS]: until the bar is in that state (default 15 s).
@@ -236,6 +253,13 @@ activate_window() {
   xdotool windowactivate "$1" 2> /dev/null
 }
 
+# active_window_is WINDOW: the window manager names WINDOW as the active
+# window (decimal or 0x...).
+active_window_is() {
+  [ "$(xprop -root _NET_ACTIVE_WINDOW 2> /dev/null | sed -n 's/.*window id # \(0x[0-9a-f]*\).*/\1/p' \
+      | xargs printf '%d' 2> /dev/null)" = "$(printf '%d' "$1")" ]
+}
+
 # bar_window_is WINDOW: the bar is for that window (decimal or 0x...).
 bar_window_is() {
   [ "$("$inspect" snapshot 2> /dev/null | sed -n 's/^  "window" *: *\([0-9]*\),*$/\1/p')" = "$(printf '%d' "$1")" ]
@@ -302,10 +326,25 @@ settle() {
   done
 }
 
+# bar_uncovered: no window of another program lies over the bar.
+bar_uncovered() {
+  ! "$inspect" covered > /dev/null 2>&1
+}
+
+# uncover: waits up to 5 s for the bar to be free of other programs'
+# windows (GIMP maps windows at the top of the screen for a moment while it
+# starts), so the grab sees only the bar; notes the window if it stays.
+uncover() {
+  if ! wait_for_quietly 5 bar_uncovered; then
+    note "a window lies over the bar: $("$inspect" covered 2> /dev/null)"
+  fi
+}
+
 # record STEP: waits for the bar to settle, then writes STEP.tree, STEP.ppm
 # and STEP.time (milliseconds since the scenario started) to the result.
 record() {
   settle
+  uncover
   "$inspect" tree > "$AB_RESULT/$1.tree" 2> /dev/null
   "$inspect" grab "$AB_RESULT/$1.ppm" 2> /dev/null
   ms_since "$AB_START" > "$AB_RESULT/$1.time"
@@ -318,4 +357,279 @@ states_after_first() {
   "$inspect" events 2> /dev/null \
     | sed -n 's/^ *"shows" *: *"\(.*\)",*$/\1/p' \
     | awk -v s="$1" '$0 == s { seen = 1; next } seen { print }'
+}
+
+# ---- The real-program tier (real/NAME.sh, `ab.sh run --real`) ----
+
+# The environment that loads the toolkit modules into GTK and Qt programs
+# (Menu/ToolkitModules), as a desktop session sets it.  `program` starts
+# programs with it unless AB_NO_TOOLKIT_MODULES=1.
+ab_modules=/System/Library/Libraries/appmenu-do
+AB_TOOLKIT_ENV="GTK_PATH=$ab_modules GTK_MODULES=gtk-appmenu-do
+GIO_EXTRA_MODULES=$ab_modules/gio/modules QT_PLUGIN_PATH=$ab_modules
+QT_QPA_PLATFORMTHEME=gad"
+# Every program a scene starts carries this mark in its environment, and so
+# do its children (Chromium's helpers, GIMP's plug-ins, Terminal's shell),
+# so the end of the scene finds them all.
+AB_MARK="AB_SCENE=$AB_N.$$"
+
+# skip TEXT: ends the scene as passed, with a note ("skipped: ...").
+skip() {
+  note "skipped: $*"
+  exit 0
+}
+
+# program_path NAME: the program's executable (a command on PATH, or a
+# GNUstep application in /System/Applications), or nothing.
+program_path() {
+  if [ -x "/System/Applications/$1.app/$1" ]; then
+    echo "/System/Applications/$1.app/$1"
+  else
+    command -v "$1" 2> /dev/null
+  fi
+}
+
+# needs NAME...: skips the scene unless every program is installed.  Call it
+# before anything is started, so a scene either runs whole or not at all.
+needs() {
+  for p in "$@"; do
+    if [ -z "$(program_path "$p")" ]; then
+      skip "$p not installed"
+    fi
+  done
+}
+
+# program NAME ARGS...: starts a real program with the toolkit module
+# environment, keeps its output in program-N.log and stops it (and its
+# children) when the scene ends.  Sets PROGRAM_PID.  The program's window is
+# found with wait_window: real programs open it when they are ready.
+program() {
+  name=$1
+  shift
+  bin=$(program_path "$name")
+  if [ -z "$bin" ]; then
+    skip "$name not installed"
+  fi
+  AB_PROGRAM_COUNT=$((${AB_PROGRAM_COUNT:-0} + 1))
+  PROGRAM_LOG=$AB_RESULT/program-$AB_PROGRAM_COUNT.log
+  if [ "${AB_NO_TOOLKIT_MODULES:-0}" = 1 ]; then
+    # shellcheck disable=SC2086
+    env "$AB_MARK" "$bin" "$@" > "$PROGRAM_LOG" 2>&1 &
+  else
+    # shellcheck disable=SC2086
+    env "$AB_MARK" $AB_TOOLKIT_ENV "$bin" "$@" > "$PROGRAM_LOG" 2>&1 &
+  fi
+  PROGRAM_PID=$!
+  AB_PIDS="$AB_PIDS $PROGRAM_PID"
+  return 0
+}
+
+# marked_pids: the processes carrying this scene's mark.
+marked_pids() {
+  for d in /proc/[0-9]*; do
+    if { tr '\0' '\n' < "$d/environ"; } 2> /dev/null | grep -qxF "$AB_MARK"; then
+      echo "${d#/proc/}"
+    fi
+  done
+}
+
+# sweep_programs: TERM to whatever of the scene's programs is left (children
+# whose parent ended first), KILL after 5 s.
+sweep_programs() {
+  left=$(marked_pids)
+  [ -n "$left" ] || return 0
+  # shellcheck disable=SC2086
+  kill $left 2> /dev/null
+  t=0
+  while [ -n "$(marked_pids)" ] && [ "$t" -lt 50 ]; do
+    sleep 0.1
+    t=$((t + 1))
+  done
+  left=$(marked_pids)
+  if [ -n "$left" ]; then
+    # shellcheck disable=SC2086
+    kill -9 $left 2> /dev/null
+  fi
+}
+
+# adopt NAME: processes named NAME that run on this scene's display but were
+# not started by the scene (Menu launched them, as search does) are stopped
+# with the scene's programs.
+adopt() {
+  for p in $(pgrep -x "$1"); do
+    if { tr '\0' '\n' < "/proc/$p/environ"; } 2> /dev/null | grep -qxF "DISPLAY=:$AB_N"; then
+      case " $AB_PIDS " in
+        *" $p "*) ;;
+        *) AB_PIDS="$AB_PIDS $p" ;;
+      esac
+    fi
+  done
+}
+
+# window_by_class CLASS [TITLE]: the program's normal window (not a dialog,
+# on screen, managed by the window manager) whose WM_CLASS names CLASS
+# exactly (either of its two strings) and whose title holds TITLE when
+# given.  Prints the newest one.
+window_by_class() {
+  for w in $(xdotool search --onlyvisible --class "$1" 2> /dev/null; xdotool search --onlyvisible --classname "$1" 2> /dev/null); do
+    props=$(xprop -id "$w" WM_CLASS WM_STATE _NET_WM_WINDOW_TYPE WM_TRANSIENT_FOR WM_NAME _NET_WM_NAME 2> /dev/null)
+    echo "$props" | grep -q "^WM_CLASS(STRING) = .*\"$1\"" || continue
+    echo "$props" | grep -q 'window state: Normal' || continue
+    echo "$props" | grep -q '_NET_WM_WINDOW_TYPE_DIALOG' && continue
+    echo "$props" | grep -q '^WM_TRANSIENT_FOR(WINDOW): window id' && continue
+    if [ -n "${2:-}" ]; then
+      echo "$props" | grep -q "NAME.*$2" || continue
+    fi
+    echo "$w"
+  done | sort -n | uniq | tail -n 1
+}
+
+# wait_window CLASS [TITLE] [SECONDS]: waits for window_by_class (default
+# 60 s: a first start of GIMP or Chromium in a new home takes long) and sets
+# WINDOW; skips nothing, a timeout is a note and an empty WINDOW.
+wait_window() {
+  WINDOW=
+  wait_for "${3:-60}" found_window "$1" "${2:-}"
+}
+found_window() {
+  WINDOW=$(window_by_class "$1" "$2")
+  [ -n "$WINDOW" ]
+}
+
+# window_named PATTERN: a mapped window whose title matches PATTERN (a
+# dialog such as GIMP's welcome).
+window_named() {
+  for w in $(xdotool search --onlyvisible --name "$1" 2> /dev/null); do
+    echo "$w"
+  done | sort -n | tail -n 1
+}
+
+# menu_windows: how many windows of Menu are on screen (the bar, an open
+# menu).  By class: GNUstep windows carry no _NET_WM_PID.
+menu_windows() {
+  xdotool search --onlyvisible --class '^Menu$' 2> /dev/null | wc -l
+}
+
+# tree_stable: two trees 300 ms apart are the same (a submenu the program
+# fills when it opens has arrived).
+tree_stable() {
+  a=$("$inspect" tree 2> /dev/null)
+  sleep 0.3
+  [ "$a" = "$("$inspect" tree 2> /dev/null)" ]
+}
+
+# record_tree STEP: like record, but the tree only (no pixels).
+record_tree() {
+  settle
+  wait_for 5 tree_stable
+  "$inspect" tree > "$AB_RESULT/$1.tree" 2> /dev/null
+  ms_since "$AB_START" > "$AB_RESULT/$1.time"
+  echo "$1" >> "$AB_RESULT/steps"
+}
+
+# record_top STEP: like record, but the tree of the bar's top level only
+# (menu-inspect toptree), for a step whose submenu contents race; the
+# scene says why.
+record_top() {
+  settle
+  uncover
+  "$inspect" toptree > "$AB_RESULT/$1.tree" 2> /dev/null
+  "$inspect" grab "$AB_RESULT/$1.ppm" 2> /dev/null
+  ms_since "$AB_START" > "$AB_RESULT/$1.time"
+  echo "$1" >> "$AB_RESULT/steps"
+}
+
+# record_now STEP: records at once, without waiting for the bar to settle
+# (what the user sees at a given moment after a switch).
+record_now() {
+  "$inspect" tree > "$AB_RESULT/$1.tree" 2> /dev/null
+  "$inspect" grab "$AB_RESULT/$1.ppm" 2> /dev/null
+  ms_since "$AB_START" > "$AB_RESULT/$1.time"
+  echo "$1" >> "$AB_RESULT/steps"
+}
+
+# top_level_count: how many titles the bar's menu has (the system menu
+# included).
+top_level_count() {
+  "$inspect" outline 2> /dev/null | grep -c '^[^ ]' | awk '{ print $1 + 1 }'
+}
+
+# open_menu INDEX STEP: clicks the INDEX-th title of the bar (0 is the
+# system menu, 1 the first menu after it), waits for the menu to open,
+# presses Escape, and records the menu tree as STEP (with what the program
+# filled in when the menu opened).  The old Menu's inspector does not answer
+# while a menu is open (it listens in the default run loop mode only), so
+# the tree is read once the menu is closed again.  The pointer goes back to
+# where it was, so later grabs of the bar see no highlight.
+open_menu() {
+  titles=$("$inspect" titles 2> /dev/null)
+  count=$(echo "$titles" | grep -c .)
+  if [ "$count" != "$(top_level_count)" ]; then
+    note "open_menu: $count titles on the bar, the menu has $(top_level_count)"
+  fi
+  pos=$(echo "$titles" | sed -n "$(($1 + 1))p")
+  if [ -z "$pos" ]; then
+    note "open_menu: no title $1 on the bar"
+    return 1
+  fi
+  where=$(xdotool getmouselocation --shell 2> /dev/null)
+  px=$(echo "$where" | sed -n 's/^X=//p')
+  py=$(echo "$where" | sed -n 's/^Y=//p')
+  before=$(menu_windows)
+  # shellcheck disable=SC2086
+  xdotool mousemove ${pos% *} ${pos#* } click 1
+  if wait_for 5 more_menu_windows "$before"; then
+    # Time for a program that fills the menu when it opens (AboutToShow).
+    sleep 1
+    echo "opened" > "$AB_RESULT/$2.opened"
+  fi
+  xdotool key Escape
+  if ! wait_for 3 menu_windows_are "$before"; then
+    # A menu that takes no key: a second click on its title closes it.
+    # shellcheck disable=SC2086
+    xdotool mousemove ${pos% *} ${pos#* } click 1
+    wait_for 3 menu_windows_are "$before"
+  fi
+  xdotool mousemove "$px" "$py"
+  record_tree "$2"
+}
+more_menu_windows() {
+  [ "$(menu_windows)" -gt "$1" ]
+}
+menu_windows_are() {
+  [ "$(menu_windows)" -le "$1" ]
+}
+
+# menu_opened STEP: open_menu saw the menu open.
+menu_opened() {
+  [ -f "$AB_RESULT/$1.opened" ]
+}
+
+# restart_menu: stops this session's Menu and starts the same binary again
+# (session.sh menu), as after a crash or an update.
+restart_menu() {
+  MENU_BINARY=${AB_MENU_BINARY:-} sh "$ab_dir/session.sh" menu "$AB_N" >> "$AB_RESULT/session.log" 2>&1
+}
+
+# shows_title_for STATE WINDOW TITLE: the bar is in STATE for WINDOW and
+# offers TITLE (the program's own menus have arrived).
+shows_title_for() {
+  shows_for "$1" "$2" && has_title "$3"
+}
+
+# chromium_program: Chromium with a profile of its own in the result
+# directory, without first-run pages and without talking to the network
+# (no updates, sync or reports), so two runs start the same.
+chromium_program() {
+  program chromium --user-data-dir="$AB_RESULT/chromium-profile" --no-first-run \
+    --no-sandbox --no-default-browser-check --disable-gpu \
+    --disable-background-networking --disable-component-update --disable-sync \
+    --no-pings --disable-domain-reliability --disable-breakpad \
+    --disable-features=Translate,MediaRouter,OptimizationHints about:blank
+}
+
+# gimp_welcome_up: GIMP's welcome dialog is on screen (GIMP opens it last
+# when it starts with a new home).
+gimp_welcome_up() {
+  [ -n "$(window_named '^Welcome to GIMP')" ]
 }

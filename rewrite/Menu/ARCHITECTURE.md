@@ -130,7 +130,7 @@ stands for it, DECISIONS.md).
 |---|---|---|
 | Native (`MBNativeSource`) | `GSGNUstepMenuServer` / `GSGNUstepMenuClient` over DO (`Menu/GNUStepMenuIPC.h`, kept as is so GershwinBehaviors.bundle and the toolkit modules work unchanged) | GNUstep programs and GTK and Qt programs through the toolkit modules. Push: the program sends its menu; Menu asks once when a window comes forward (candidate 1). A dead client is noticed by its connection dying and by `MenuProcessIsAlive` (S04). |
 | DBusMenu (`MBDBusMenuSource`) | `com.canonical.dbusmenu` plus the registrar `com.canonical.AppMenu.Registrar` | Watches RegisterWindow, NameOwnerChanged and LayoutUpdated instead of polling. One documented fallback: a window whose menu is not exported yet is asked again when its name appears on the bus, and otherwise by the bounded late export retry of section 7, since exporting sends nothing on the bus (S02, Q155). AboutToShow before a submenu opens and before search indexes it (candidate 6). |
-| GMenu (`MBGMenuSource`) | `org.gtk.Menus` / `org.gtk.Actions` | Only if R0.6 (PROTOCOLS.md) shows a program it serves that the toolkit modules do not. Otherwise not written, and the QUIRKS rows marked `open: R0.6` become `drop:`. |
+| GMenu (`MBGMenuSource`) | `org.gtk.Menus` / `org.gtk.Actions` | Not written: R0.6 (PROTOCOLS.md) found no program it serves; GTK programs come through the toolkit modules or DBusMenu. Its QUIRKS rows are `drop:`. |
 
 Status items of other programs (PLAN "Status items" part 4) travel over the
 same DO thread as a second protocol of the native source.

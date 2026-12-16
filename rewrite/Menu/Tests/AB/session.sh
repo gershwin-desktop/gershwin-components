@@ -14,7 +14,8 @@
 #   sh session.sh menu N      (re)start only Menu in that session
 #   sh session.sh stop N      stop everything this script started there
 #
-# MENU_BINARY chooses the Menu (default: the installed one).  Everything
+# MENU_BINARY chooses the Menu (default: the installed one).  Menu starts
+# without status items (-GSMenuExtraEnabled '()'); AB_EXTRAS=1 keeps them.  Everything
 # runs with a private HOME and GNUstep defaults under $AB_ROOT/N (default
 # /tmp/ab-session), with the fonts and font configuration of a Gershwin
 # session, so no setting of a real account is read or written.  Only the
@@ -70,10 +71,53 @@ stop_pid() {
   fi
 }
 
+# The daemons programs of the session start for themselves (gdnc, gpbs,
+# gmds) outlive the X server; they carry the session's HOME, which no
+# process outside the session has, except a shell that sourced env.sh and
+# runs this script: this script and its ancestors are left alone.
+ancestors() {
+  p=$$
+  while [ -n "$p" ] && [ "$p" -gt 1 ]; do
+    echo "$p"
+    p=$(awk '{ print $4 }' "/proc/$p/stat" 2> /dev/null)
+  done
+}
+session_pids() {
+  keep=" $(ancestors | tr '\n' ' ') "
+  for d in /proc/[0-9]*; do
+    case "$keep" in
+      *" ${d#/proc/} "*) continue ;;
+    esac
+    if { tr '\0' '\n' < "$d/environ"; } 2> /dev/null | grep -qxF "HOME=$root/home"; then
+      echo "${d#/proc/}"
+    fi
+  done
+}
+sweep_session() {
+  left=$(session_pids)
+  [ -n "$left" ] || return 0
+  # shellcheck disable=SC2086
+  kill $left 2> /dev/null
+  sleep 1
+  left=$(session_pids)
+  if [ -n "$left" ]; then
+    # shellcheck disable=SC2086
+    kill -9 $left 2> /dev/null
+  fi
+}
+
 start_menu() {
   stop_pid menu
   . "$root/env.sh"
-  "$menu" -MenuInspectorEnabled YES > "$root/menu.log" 2>&1 &
+  # No status items unless AB_EXTRAS=1: the rewrite has none until phase 6,
+  # and the grab of the bar ends where the status items start, so with them
+  # the two Menus' grabs would differ in size.  An empty list in the
+  # argument domain turns them all off without touching the saved order.
+  if [ "${AB_EXTRAS:-0}" = 1 ]; then
+    "$menu" -MenuInspectorEnabled YES > "$root/menu.log" 2>&1 &
+  else
+    "$menu" -MenuInspectorEnabled YES -GSMenuExtraEnabled '()' > "$root/menu.log" 2>&1 &
+  fi
   echo $! > "$root/menu.pid"
   # Wait for the inspector rather than a fixed time: it answers once the
   # bar is up.
@@ -134,6 +178,7 @@ case "$cmd" in
     stop_pid wm
     stop_pid dbus
     stop_pid x
+    sweep_session
     ;;
   *)
     echo "usage: $0 start|env|menu|stop N" >&2
