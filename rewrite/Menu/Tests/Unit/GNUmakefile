@@ -71,13 +71,15 @@ $(OLD)/MenuBarGeometry.m_FILE_FLAGS += $(ARCFLAGS)
 $(OLD)/PrimaryMonitor.m_FILE_FLAGS += $(ARCFLAGS)
 $(OLD)/MenuPushGate.m_FILE_FLAGS += $(ARCFLAGS)
 $(OLD)/MenuProcessLiveness.m_FILE_FLAGS += $(ARCFLAGS)
-t_MenuNode_TOOL_LIBS += -lgnustep-gui -lX11 -lXrandr
+t_MenuNode_TOOL_LIBS += -lgnustep-gui -lX11 -lXrandr -ldispatch
 
 t_DOThread_OBJC_FILES = t_DOThread.m $(SRC)/Native/MBDOThread.m
 
 t_NativeSource_OBJC_FILES = t_NativeSource.m $(SRC)/Native/MBNativeSource.m \
 	$(SRC)/Native/MBDOThread.m $(SRC)/Model/MBMenuNode.m $(OLD)/MenuPushGate.m \
 	$(OLD)/MenuProcessLiveness.m
+# The old MenuPushGate.m checks held pushes on a dispatch queue.
+t_NativeSource_TOOL_LIBS += -ldispatch
 
 # About This Computer, Force Quit and the system commands (S8).  The panels'
 # tests start a private Xvfb.

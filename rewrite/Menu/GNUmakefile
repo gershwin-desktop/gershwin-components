@@ -56,7 +56,8 @@ ADDITIONAL_INCLUDE_DIRS += -ISources -ISources/Model -ISources/Native -ISources/
 	-ISources/BarUI -ISources/System -I$(OLD)
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-arc-exceptions -fobjc-runtime=gnustep-2.0 \
 	-Wall -Wextra -Wno-unused-parameter
-ADDITIONAL_GUI_LIBS += -lXrandr -lX11
+# The old MenuPushGate.m checks held pushes on a dispatch queue.
+ADDITIONAL_GUI_LIBS += -lXrandr -lX11 -ldispatch
 
 # About This Computer, Force Quit and the system commands (S8).  The Force
 # Quit panel reads the process table with the Processes application's
