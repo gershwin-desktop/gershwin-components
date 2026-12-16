@@ -8,7 +8,8 @@
 
 /* A read-only view into the running Menu for tests.
  *
- * The A/B suite in rewrite/Menu/Tests/AB runs the same scenarios against
+ * The A/B suite of the rewrite (branch "rewrite", rewrite/Menu/Tests/AB)
+ * runs the same scenarios against
  * this Menu and the rewrite and compares what each one shows.  Pictures of
  * the bar cannot tell "the same menu drawn differently" from "another
  * menu", and they say nothing about timing, so both Menus answer the same
@@ -18,7 +19,8 @@
  * Off unless the default MenuInspectorEnabled is YES (for example started
  * as "Menu -MenuInspectorEnabled YES").  It changes nothing in Menu: it
  * only reads, on the main thread, when asked.  The keys of the answers are
- * described in rewrite/Menu/Tests/AB/INSPECTOR.md; both Menus must keep to
+ * described in rewrite/Menu/Tests/AB/INSPECTOR.md on that branch; both
+ * Menus must keep to
  * them. */
 
 extern NSString *const MenuInspectorServiceName;
