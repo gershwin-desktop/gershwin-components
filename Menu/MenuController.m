@@ -1177,15 +1177,7 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
             hasPower = NO;
             eventNum = -1;
         } else if (strncmp(line, "B: KEY=", 7) == 0) {
-            // Check for KEY_POWER (116) in the key bitmap
-            unsigned long bits[8] = {0};
-            char *p = line + 7;
-            for (int i = 0; i < 8 && *p; i++) {
-                bits[i] = strtoul(p, &p, 16);
-            }
-            unsigned long word = bits[116 / (sizeof(long) * 8)];
-            unsigned long bit = 1UL << (116 % (sizeof(long) * 8));
-            if (word & bit) {
+            if (MenuPowerKeyBitmapHasPowerKey(line + 7)) {
                 hasPower = YES;
             }
         } else if (strncmp(line, "H: Handlers=", 12) == 0) {

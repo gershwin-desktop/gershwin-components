@@ -38,6 +38,21 @@ int main(void)
              "the release after a long press does not ask");
         PASS(MenuPowerKeyLongPress == 5.0, "a long press is five seconds");
     }
+    {
+        /* Lines as /proc/bus/input/devices prints them (64-bit words,
+           highest first). */
+        PASS(MenuPowerKeyBitmapHasPowerKey("10000000000000 0\n"),
+             "the plain power button (KEY=10000000000000 0) has the power key");
+        PASS(!MenuPowerKeyBitmapHasPowerKey("0 10000000000000 0 0\n"),
+             "a device with key 180, not 116, is not taken for the power key");
+        PASS(MenuPowerKeyBitmapHasPowerKey(
+                 "1 0 0 0 0 0 0 0 0 10000000000000 0\n"),
+             "a keyboard's long bitmap of eleven words is read from the right");
+        PASS(!MenuPowerKeyBitmapHasPowerKey("3\n") && !MenuPowerKeyBitmapHasPowerKey(""),
+             "a bitmap of one word or none has no power key");
+        PASS(MenuPowerKeyBitmapHasPowerKey("402000000 3803078f800d001 feffffdfffefffff fffffffffffffffe\n"),
+             "a typical keyboard with the power key has it");
+    }
     END_SET("MenuPowerKey");
     [pool release];
     return 0;
