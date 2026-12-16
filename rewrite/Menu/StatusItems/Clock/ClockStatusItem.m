@@ -38,14 +38,6 @@
         if (bar == nil) {
             return nil;
         }
-        _dateFormatter = [[NSDateFormatter alloc] init];
-        [_dateFormatter setTimeStyle:NSDateFormatterNoStyle];
-        [_dateFormatter setDateStyle:NSDateFormatterFullStyle];
-        /* Fixed 24-hour time in the world clock: a dozen zones read better
-           in one format than with a morning or afternoon mark per row. */
-        _worldFormatter = [[NSDateFormatter alloc] init];
-        [_worldFormatter setDateFormat:@"HH:mm"];
-
         /* As wide as the widest time, so the bar does not move each
            minute: the digits' width and the room the bar's titles have. */
         NSFont *font = [NSFont menuBarFontOfSize:0];
@@ -61,6 +53,31 @@
 - (void)dealloc
 {
     [_tick invalidate];
+}
+
+/* The formatters are made when the menu first needs them, not at load:
+   a date formatter loads the locale's calendar and date patterns, about
+   3 MB resident, which a clock whose menu is never opened, or a hidden
+   one (every status item is loaded), does not need. */
+- (NSDateFormatter *)dateFormatter
+{
+    if (_dateFormatter == nil) {
+        _dateFormatter = [[NSDateFormatter alloc] init];
+        [_dateFormatter setTimeStyle:NSDateFormatterNoStyle];
+        [_dateFormatter setDateStyle:NSDateFormatterFullStyle];
+    }
+    return _dateFormatter;
+}
+
+- (NSDateFormatter *)worldFormatter
+{
+    if (_worldFormatter == nil) {
+        /* Fixed 24-hour time in the world clock: a dozen zones read better
+           in one format than with a morning or afternoon mark per row. */
+        _worldFormatter = [[NSDateFormatter alloc] init];
+        [_worldFormatter setDateFormat:@"HH:mm"];
+    }
+    return _worldFormatter;
 }
 
 - (NSMenu *)buildMenu
@@ -125,12 +142,13 @@
 {
     NSDate *now = [NSDate date];
     [_worldMenu removeAllItems];
+    NSDateFormatter *formatter = [self worldFormatter];
     for (WorldClockEntry *entry in [WorldClockList worldClockEntriesForDate:now
                                                                userTimeZone:[NSTimeZone localTimeZone]]) {
-        [_worldFormatter setTimeZone:[NSTimeZone timeZoneWithName:[entry timeZoneName]]];
+        [formatter setTimeZone:[NSTimeZone timeZoneWithName:[entry timeZoneName]]];
         NSString *title = [NSString stringWithFormat:@"%@ %@",
             NSLocalizedString([entry cityName], @"Clock: world clock city"),
-            [_worldFormatter stringFromDate:now]];
+            [formatter stringFromDate:now]];
         NSMenuItem *row = [[NSMenuItem alloc] initWithTitle:title action:NULL keyEquivalent:@""];
         [row setEnabled:NO];
         if ([entry isUserZone]) {
@@ -144,8 +162,10 @@
 {
     if (menu == _worldMenu) {
         [self fillWorldClock];
-    } else {
-        [_dateItem setTitle:[_dateFormatter stringFromDate:[NSDate date]]];
+    } else if (_dateFormatter != nil) {
+        /* The toolkit also asks while the menu is built and for key
+           equivalents; the date waits for the first opening (below). */
+        [self fillDate];
     }
 }
 
@@ -153,7 +173,14 @@
 {
     if (menu == _worldMenu) {
         _worldOpen = YES;
+    } else {
+        [self fillDate];
     }
+}
+
+- (void)fillDate
+{
+    [_dateItem setTitle:[[self dateFormatter] stringFromDate:[NSDate date]]];
 }
 
 - (void)menuDidClose:(NSMenu *)menu

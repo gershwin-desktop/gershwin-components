@@ -207,6 +207,18 @@ int main(void)
         tokio = tokio || [[row title] hasPrefix:@"Tokio "];
     }
     PASS(tokio, "and the world clock's cities");
+    /* A date formatter loads the locale's calendar data (about 3 MB
+       resident), so the Clock makes it when its menu first opens. */
+    NSMenuItem *date = [menu itemAtIndex:0];
+    [(id)[menu delegate] menuNeedsUpdate:menu];
+    PASS([[date title] length] == 0,
+         "no date while the menu was only built or updated, not opened");
+    [(id)[menu delegate] menuWillOpen:menu];
+    NSString *year = [NSString stringWithFormat:@"%ld",
+        (long)[[NSCalendarDate calendarDate] yearOfCommonEra]];
+    PASS([[date title] rangeOfString:year].location != NSNotFound,
+         "the full date once it opens");
+    [(id)[menu delegate] menuDidClose:menu];
     MBTestUseLanguage(@"English", [NSBundle bundleWithPath:path]);
     END_SET("the Clock bundle")
 
