@@ -168,7 +168,72 @@ start.
   focuses a helper window and back, so _NET_ACTIVE_WINDOW passes 0 or
   another window), `--no-quit` (menu without Quit). Use a session bus
   name of its own per process.
-### R0.5 A/B runner (cards follow after R0.2)
+### R0.5 A/B runner (two cards, one after the other)
+
+#### R0.5-1 The runner and the stand-in scenarios (display 243)
+
+Goal: `rewrite/Menu/Tests/AB/ab.sh`, which runs scenarios against a Menu
+binary and compares two binaries, as PLAN.md R0.5 describes. Until the
+rewrite exists both sides are the old Menu, so `compare` old against old
+must report no difference (that is the check of this card).
+
+Read first: PLAN.md sections R0.5 and "A/B setup"; `Tests/AB/session.sh`
+(the private session; use it, do not write another);
+`Tests/AB/menu-inspect.m` (the inspector client);
+`Tests/Clients/README.md` and the three `check-*.sh` there (the stand-ins
+and what they show today); QUIRKS.md section 18 (S02 to S05 are
+recorded by the stand-ins).
+
+Build:
+1. `menu-inspect` gets three commands, so no script needs Python, jq,
+   ffmpeg or ImageMagick (none is promised on CI systems):
+   - `menu-inspect tree`: the shown state and menu tree only, in a stable
+     form for comparing: keys sorted, without times, window ids, pids and
+     the status items (their titles change by themselves: clock, CPU).
+   - `menu-inspect grab FILE`: the bar's own part of the screen, from the
+     left edge to where the status items start (bar frame minus the
+     widths the inspector reports), read with XGetImage and written as a
+     binary PPM. Device scale 1.
+   - `menu-inspect same A B`: exit 0 when two `tree` files or two PPM
+     files are equal; prints the first difference otherwise.
+2. `Tests/AB/lib.sh`, sourced by scenarios after the session is up:
+   `client NAME ARGS...` (start a stand-in from Tests/Clients, remember
+   its pid, stop it at the end), `activate PID` (activate the program's
+   own window, as the check scripts' `window_of` finds it), `settle`
+   (wait until the inspector's event index stops moving for 300 ms, at
+   most 10 s), `record STEP` (write `STEP.tree`, `STEP.ppm` and the time
+   since the scenario started into the scenario's result directory),
+   `note TEXT` (a line in the result). Scenarios do nothing else with the
+   display directly except through `xdotool`.
+3. `Tests/AB/scenarios/<name>.sh`: one per case the check scripts cover
+   now (gs-client, nomenu-client and dbusmenu-client switches), each a
+   few lines using lib.sh, each with a comment naming the QUIRKS rows it
+   covers.
+4. `ab.sh run BINARY OUTDIR [scenario...]`: one session per scenario
+   (`MENU_BINARY=BINARY session.sh start 243`, the scenario, `stop`), so
+   no scenario sees state of the one before (QUIRKS S02 shows why).
+   `ab.sh compare BIN_A BIN_B [scenario...]` runs both into a scratch
+   directory and prints one line per scenario and step: `same`,
+   `tree differs: ...` or `pixels differ: ...`, plus the time of each
+   step on both sides; exit 0 only when everything is the same.
+   Timings are reported, never compared, in this card.
+5. `Tests/AB/README.md`: how to run it, how to write a scenario.
+
+Done when: zero warnings; `ab.sh compare` with the installed Menu on both
+sides reports `same` for every scenario in three runs in a row (a
+scenario that is not stable is a finding: report it, mark it in the
+README, and make its record wait for the right condition rather than
+sleep longer); every scenario names its QUIRKS rows.
+
+Do not: change `Menu/`; use display :274 or any display but 243; stop
+processes you did not start; add a dependency (Python, jq, ffmpeg,
+ImageMagick); commit.
+
+#### R0.5-2 The scenes of the bar harness (after R0.5-1)
+The 14 scenes of `/gershwin/tmp/wa/harness.sh` (GIMP, Terminal, gedit,
+xterm, FeatherPad, Chromium, ...) as scenarios of the real-program tier,
+each skipped with a note when its program is not installed. Card written
+when R0.5-1 is merged.
 ### R0.6 Protocol usage of real programs
 ### R0.7 Performance baseline
 ### R0.8 Switch-off checks
