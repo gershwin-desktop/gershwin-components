@@ -927,3 +927,52 @@ Do not:    edit Sources/Search, Sources/Media (other agents), the A/B
            Tests/Unit/GNUmakefile and SLICES.md only right after re-reading
            them. Build only in /gershwin/tmp/wa/s10, -j2 at most. Never
            start a Menu or MenuNext on :274.
+
+### S11 Status items: the library and the host (PLAN "Status items" parts 1 and 2, rewrite side)
+Goal:      The documented status bar interface works: `Libraries/StatusBar`
+           (libStatusBar) completes libs-gui's placeholder `NSStatusBar`,
+           `NSStatusItem` and `NSStatusBarButton` (current members: `button`,
+           `visible`, `behavior`, `autosaveName`, `length` with
+           `NSVariableStatusItemLength` and `NSSquareStatusItemLength`, menu
+           versus action on click, removal), and MenuNext hosts the items on
+           the right of its bar natively: placing, order kept by
+           `autosaveName`, overflow when they do not fit (Q374). The clock
+           is the first item moved: `Menu/StatusItems/Clock.bundle` whose
+           principal class creates its `NSStatusItem` through
+           `[NSStatusBar systemStatusBar]` and nothing else of ours.
+Read:      PLAN.md "Status items" (the mapping table, names, parts),
+           ARCHITECTURE.md (status items rows, timers), QUIRKS rows naming
+           extras or status items (grep "extra", "status item", Q374), the
+           old Menu's MenuExtraManager.m, GSMenuExtra*.{h,m},
+           GSExtrasMenuView.m, MenuExtras/ClockExtra, the installed
+           libs-gui headers NSStatusBar.h, NSStatusItem.h,
+           NSStatusBarButton.h (the names to keep).
+Rules:     clean-room from the published documentation of the interface
+           only; libs-gui's sources (LGPL) are read for how its placeholder
+           is built, never copied. Theme agnostic: draw with the theme's
+           menu bar item drawing and colors, never our own constants. The
+           words of the "Names" paragraph: status items in code, "Menu Bar
+           Items" in what people see. Old defaults keys (GSMenuExtraOrder,
+           GSMenuExtraEnabled) read once and written as autosaveName keys.
+Produce:   Libraries/StatusBar (GNUmakefile like the other libraries, unit
+           tests in Libraries/StatusBar/Tests for every documented member,
+           added to Tests/run-unit.sh SUITES); rewrite/Menu/Sources/StatusItems
+           (the host); the Clock status item bundle built by rewrite/Menu
+           (sources may live in Menu/StatusItems/Clock if the old Menu is
+           to load it later; say so in SLICES.md); A/B scenario
+           status-items (clock shown, order kept after restart); an "S11"
+           section in SLICES.md; budget rows in PLAN.md (library about 600,
+           host 500).
+Done when: - gmake in Libraries/StatusBar, rewrite/Menu and its Tests/Unit
+             (-j1) zero warnings, every test passes.
+           - On a private display with MenuNext installed to SYSTEM from
+             your copy: the clock shows at the right, its menu opens and
+             closes by mouse and keyboard, the time changes on the minute,
+             the bar's other menus unchanged (screenshot compare).
+           - A small GNUstep program linking libStatusBar inside MenuNext's
+             process is not required; programs' items are part 4 (later).
+Do not:    edit Menu/ (old Menu: say what its adapter would need, the lead
+           does it on dev), Sources/System, Sources/X (S10 agent), the A/B
+           runner files. Small in-place edits of main.m, GNUmakefile,
+           Tests/Unit/GNUmakefile, SLICES.md, PLAN.md only right after
+           re-reading them. Build only in /gershwin/tmp/wa/s11, -j2.
