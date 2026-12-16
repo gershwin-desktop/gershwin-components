@@ -270,7 +270,7 @@ t_ActionSearchFocus_OBJC_FILES = t_ActionSearchFocus.m ../../ActionSearchFocus.m
 ../../ActionSearchFocus.m_FILE_FLAGS += $(ARCFLAGS)
 
 # The menu bar's widget reaches every menu protocol handler.
-t_MenuProtocolManager_OBJC_FILES = t_MenuProtocolManager.m ../../MenuProtocolManager.m
+t_MenuProtocolManager_OBJC_FILES = t_MenuProtocolManager.m ../../MenuProtocolManager.m ../../MenuInspector.m
 ../../MenuProtocolManager.m_FILE_FLAGS += $(ARCFLAGS)
 t_MenuProtocolManager_TOOL_LIBS += -ldispatch -lgnustep-gui
 

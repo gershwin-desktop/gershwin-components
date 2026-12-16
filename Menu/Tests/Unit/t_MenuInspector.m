@@ -5,8 +5,9 @@
  */
 
 /* The inspector the A/B suite reads: menus described as property lists
-   without asking their delegates, the event log and its paging, the
-   snapshot of a source, and the service a test runner connects to. */
+   without asking their delegates, the source of each menu of the bar, the
+   event log and its paging, the snapshot of a source, and the service a
+   test runner connects to. */
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
@@ -146,6 +147,35 @@ int main(void)
     PASS_EQUAL([MenuInspector describeMenu: nil], (@{}), "no menu is an empty answer");
   END_SET("a menu described as property lists")
 
+  START_SET("the source of each menu of the bar")
+    if (display == NULL)
+      SKIP("no DISPLAY: menus need the application, run under xvfb-run")
+    NSMenu *bar = SampleMenu([[AskedDelegate new] autorelease]);
+    NSMenuItem *fileItem = [bar itemAtIndex: 0];
+    PASS([MenuInspector sourceOfItem: fileItem] == nil, "an item nobody noted has no source");
+    MenuInspectorNoteSource(bar, @"dbusmenu");
+    PASS_EQUAL([MenuInspector sourceOfItem: fileItem], @"dbusmenu",
+               "the protocol manager's note names the source of each top-level item");
+    NSMenuItem *added = Item(@"Stand-in Editor", @"", 0);
+    [bar insertItem: added atIndex: 0];
+    NSArray *top = [[MenuInspector describeBarMenu: bar] objectForKey: @"items"];
+    PASS_EQUAL([[top objectAtIndex: 0] objectForKey: @"source"], @"menu",
+               "a menu no importer gave is Menu's own");
+    PASS_EQUAL([[top objectAtIndex: 1] objectForKey: @"source"], @"dbusmenu",
+               "the importer's menu keeps its source in the bar");
+    NSArray *fileItems = [[[top objectAtIndex: 1] objectForKey: @"submenu"] objectForKey: @"items"];
+    PASS([[fileItems objectAtIndex: 0] objectForKey: @"source"] == nil,
+         "items inside a menu carry no source of their own");
+    NSArray *plain = [[MenuInspector describeMenu: bar] objectForKey: @"items"];
+    PASS([[plain objectAtIndex: 0] objectForKey: @"source"] == nil,
+         "describeMenu names only noted sources");
+    [MenuInspector noteSource: @"toolkitModule" forItem: fileItem];
+    PASS_EQUAL([MenuInspector sourceOfItem: fileItem], @"toolkitModule",
+               "a later note replaces the source");
+    MenuInspectorNoteSource(nil, @"gnustep");
+    PASS(YES, "no menu, nothing noted");
+  END_SET("the source of each menu of the bar")
+
   START_SET("the event log")
     MenuInspector *inspector = [[MenuInspector new] autorelease];
     NSDictionary *none = [inspector eventsSince: 0];
@@ -190,6 +220,9 @@ int main(void)
                "the shown menu, described");
     PASS_EQUAL([snap objectForKey: @"barFrame"], (@[@0, @1056, @1920, @24]), "the bar's frame");
     PASS([[snap objectForKey: @"extras"] count] == 1, "the extras");
+    NSDictionary *firstMenu = [[[snap objectForKey: @"menu"] objectForKey: @"items"] objectAtIndex: 0];
+    PASS_EQUAL([firstMenu objectForKey: @"source"], @"menu",
+               "the snapshot names the source of each menu of the bar");
 
     /* The name carries the display's letters and digits (":274" gives
        "274"), so tests on other displays never meet. */
