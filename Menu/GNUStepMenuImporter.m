@@ -5,6 +5,7 @@
  */
 
 #import "GNUStepMenuImporter.h"
+#import "MenuDOWorker.h"
 #import "MenuInfoSubmenu.h"
 #import "MenuProcessLiveness.h"
 #import "MenuQuitController.h"
@@ -188,10 +189,6 @@ static NSString *const kGershwinMenuClientNamePrefix = @"io.github.gershwin-desk
 @property (nonatomic, strong) NSConnection *menuServerConnection;
 // Workaround: retry attempts when registering DO server fails
 @property (nonatomic) NSInteger registerRetryAttempts;
-// Serial queue for per-window client probes.  A blocking DO name lookup
-// (connectionWithRegisteredName:) must never run on the main thread, or the
-// whole menu bar freezes while a window switch is being processed.
-@property (nonatomic) dispatch_queue_t menuScanQueue;
 - (void)_sendMenuBarTrackingToClient:(NSArray *)clientAndPort;
 @end
 
@@ -323,8 +320,6 @@ static GNUStepMenuImporter *sSharedImporter = nil;
             _materializationTimeByWindow = [[NSMutableDictionary alloc] init];
         });
 
-        _menuScanQueue = dispatch_queue_create("io.github.gershwin-desktop.menu.gnustep-scan", DISPATCH_QUEUE_SERIAL);
-        
         // Register the GNUstep menu server immediately so apps can connect
         // This must happen early, before any GNUstep apps try to connect
         [self registerService];
@@ -426,14 +421,12 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 
     NSTimeInterval delay = MIN(30.0, pow(2.0, attempt));
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^{
-        /* A block queued on a background queue runs on a thread of the
-           dispatch library's own, and such a thread has no autorelease pool:
-           without one here, everything autoreleased in the block is held
-           until the process ends. Asking another application for its menu
-           does that a hundred times over, once per window that appears. */
-        @autoreleasepool {
+        /* On the worker for Distributed Objects: the retry may register
+           the default connection of the thread it runs on, which must not
+           end with a thread of the dispatch library (MenuDOWorker.h). */
+        MenuDOWorkerPerform(^{
             [self attemptRegisterRetry:attempt];
-        }
+        });
     });
 }
 
@@ -798,8 +791,10 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         
         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Probing GNUstep client %@ for window %lu", clientName, windowId);
 
-        // Use background queue to avoid blocking main thread during window switch
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        /* Off the main thread, to keep a window switch from waiting on the
+           lookup, and on the worker for Distributed Objects, whose
+           connection never goes away with its thread (MenuDOWorker.h). */
+        MenuDOWorkerPerform(^{
             @autoreleasepool {
                 @try {
                     NSConnection *connection = [NSConnection connectionWithRegisteredName:clientName host:nil];
@@ -808,6 +803,10 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                            use it without a blocking name lookup (which would wedge
                            the menu bar if this client is stalled). */
                         [GNUStepMenuActionHandler cacheConnection:connection forClient:clientName];
+                        /* The probes share one thread: a stalled program
+                           must not hold up the others for long. */
+                        [connection setRequestTimeout:2.0];
+                        [connection setReplyTimeout:2.0];
                         id proxy = [connection rootProxy];
                         if (proxy) {
                             NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Connected to %@ for window %lu", clientName, windowId);
@@ -902,7 +901,10 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         }
 
         probesDispatched++;
-        dispatch_async(self.menuScanQueue, ^{
+        /* A blocking DO name lookup must never run on the main thread, or
+           the bar freezes while a window switch is processed; the worker
+           runs the probes one after another (MenuDOWorker.h). */
+        MenuDOWorkerPerform(^{
             @autoreleasepool {
                 // Try to determine PID for the window
                 pid_t pid = [MenuUtils getWindowPID:windowId];
@@ -920,6 +922,10 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                         /* Cache for the main-thread refresh path (avoids a blocking
                            DO name lookup if this client stalls later). */
                         [GNUStepMenuActionHandler cacheConnection:connection forClient:clientName];
+                        /* The probes share one thread: a stalled program
+                           must not hold up the others for long. */
+                        [connection setRequestTimeout:2.0];
+                        [connection setReplyTimeout:2.0];
                         id proxy = [connection rootProxy];
                         if (proxy) {
                             // Tell the proxy which protocol it implements so selectors are known
@@ -2039,10 +2045,9 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
     }
     /* No probe has cached this client yet, or its port went stale.  Look up
        only the port off the main thread, so the press never waits on the
-       name server.  Not a whole connection as the probes make: when that
-       worker-thread connection goes away it invalidates the shared send
-       port, and the cache is empty again by the next press. */
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+       name server.  Only the port: the main thread makes its own
+       connection from it, on its own receive port. */
+    MenuDOWorkerPerform(^{
         @autoreleasepool {
             NSPort *port = nil;
             @try {
