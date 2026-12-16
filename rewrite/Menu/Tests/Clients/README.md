@@ -25,8 +25,8 @@ Edit. Switches are user defaults, given as `-name VALUE`:
 | (none) | menu as above, one window "Stand-in one" | `windowMenus`, window = the program's window; menus gs-client (About, Quit gs-client), File, Edit |
 | `-windowless YES` | closes its only window one second after start, keeps running | `applicationMenus`, window 0, same menus |
 | `-infoSubmenu YES` | About lives in an Info submenu (Info Panel..., Preferences...) | Info is flattened: "About gs-client", separator, "Preferences..." in the gs-client menu |
-| `-noQuit YES` | no Quit item | no Quit item at all: Menu adds none for a GNUstep program |
-| `-fileFirst YES` | first menu is File and holds "Quit gs-client" (GIMP style), no About/Quit on top | Quit stays inside File; Menu adds an empty, disabled "gs-client" menu in front (it does not move Quit) |
+| `-noQuit YES` | no Quit item | no Quit item at all: Menu adds none for a GNUstep program, on purpose (the Workspace has none) |
+| `-fileFirst YES` | first menu is File and holds "Quit gs-client" (GIMP style), no About/Quit on top | Quit moves from File into the "gs-client" application menu, as for other programs (QUIRKS S05) |
 | `-changeMenuAfter S` | after S seconds renames Save to "Save As Changed" and disables Revert | both changes show a few seconds later |
 | `-twoWindows YES` | windows "Stand-in one" and "Stand-in two" | `window` follows the activated window, same menus |
 | `-slowMenuMs N` | blocks its main loop N ms once per menu validation, which is when Menu asks for the menu | menu shows N ms later (2.4 s for 2500); the bar keeps answering |

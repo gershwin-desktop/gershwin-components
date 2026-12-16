@@ -68,25 +68,32 @@ expect "infoSubmenu: no Info submenu left" sh -c "! grep -q '\"title\": \"Info\"
 expect "infoSubmenu: Quit item" has_title "Quit gs-client"
 stop_client infoSubmenu
 
-# 3. -noQuit: as seen, Menu adds no Quit to a GNUstep program (the card
-#    expected one; README.md says so).
+# 3. -noQuit: Menu adds no Quit to a GNUstep program on purpose (the
+#    Workspace has none and must keep it so; MenuQuitPolicy.h).
 run_client -noQuit YES
 wait_for 10 focused
 expect "noQuit: bar shows the window's menus" in_state windowMenus
 expect "noQuit: no Quit item" sh -c "! grep -q '\"title\": \"Quit' $work/snap.json"
 stop_client noQuit
 
-# 4. -fileFirst: Quit stays in File; Menu puts an empty, disabled menu
-#    named after the program first (as seen, not as the card expected).
+# 4. -fileFirst: Quit moves from File into the application menu named after
+#    the program, as for other programs (QUIRKS S05; before, Quit stayed in
+#    File behind an empty, disabled application menu).
 run_client -fileFirst YES
 wait_for 10 focused
 expect "fileFirst: bar shows the window's menus" in_state windowMenus
-expect "fileFirst: Quit item (in File)" has_title "Quit gs-client"
-empty_named_menu() {
-  tr -d ' \n' < "$work/snap.json" \
-    | grep -q '"title":"gs-client","submenu":{"title":"gs-client","items":\[\]},"enabled":0'
+# The part of the snapshot from one menu's items to the next menu's title.
+menu_part() {
+  tr -d ' \n' < "$work/snap.json" | sed -n "s/.*\"title\":\"$1\",\"items\":\(.*\)\"title\":\"$2\".*/\1/p"
 }
-expect "fileFirst: program-named menu is empty and disabled" empty_named_menu
+quit_in_app_menu() {
+  menu_part gs-client File | grep -q '"title":"Quitgs-client"'
+}
+expect "fileFirst: Quit in the application menu" quit_in_app_menu
+no_quit_in_file() {
+  ! menu_part File Edit | grep -q '"title":"Quitgs-client"'
+}
+expect "fileFirst: no Quit left in File" no_quit_in_file
 stop_client fileFirst
 
 # 5. -windowless: no window left, the application menus show.
