@@ -332,6 +332,139 @@ Left:
 - `MBCore` and `main.m` (813 lines) still have no row in PLAN's budget
   table; App names is 22 lines over its 350 (MBProcessName).
 
+## S4: dropdowns, keyboard, activation and shortcuts
+
+Menus open from the bar and are driven by mouse and keyboard as in the
+old Menu: a click opens a dropdown, the arrows move, Return or Space
+chooses, Escape closes, and the menu the bar opened closes when tracking
+ends. A chosen item goes back to its source through its token (native
+now, D-Bus with S5, the system commands of S8 through
+`MBSystemCommands`). The key equivalents of the shown menus and Menu's
+own shortcuts (Command-Space for the search of S7, Shift-Command-Escape
+for Force Quit) are grabbed desktop-wide on the X thread's connection,
+made again in one batch when the menus change; a key chosen that way
+blinks its bar title for 0.15 s. The power key comes from the X grab and
+from the kernel's input devices, both read in the X thread's poll().
+
+Files: `Sources/Core/MBShortcutSet` (the shortcuts of the menus, keysyms,
+X masks, lock combinations, the grab diff; pure), `Sources/X/MBXGrabs`
+(grabs, the keyboard of an open menu, the power key, key events),
+`Sources/X/MBXFocusReturn` (port of `MenuFocusReturn`),
+`Sources/BarUI/MBMenuKeyboard` (keys handed to the open menu, the
+mouse-up after Return) (new); `Sources/X/MBXThread` (key handler,
+MappingNotify, extra descriptors in poll()), `MBXErrorTrap` (refusals by
+serial), `Sources/BarUI/MBBarMenuView` (dropdowns built on demand,
+one-shot panels), `MBBarController` (closing the dropdown, the title
+blink), `Sources/Native/MBNativeSource` (`blinkMenuTitle:`),
+`Sources/main.m` (wiring, S8 wiring included) (changed); `GNUmakefile`,
+`Tests/Unit/GNUmakefile`; `Tests/Unit/t_ShortcutSet`,
+`t_MenuTrackingKeyboard`, `t_MenuFocusReturn`, `t_DropdownBuild`,
+`t_XGrabs` (new); `Tests/AB/scenarios/gs-menu-keyboard`, `gs-shortcut`,
+`nomenu-quit-key` (new); `Tests/Clients/gs-client` prints `chosen
+TITLE` for every item chosen.
+
+Lines (`Tools/loc.sh -f`):
+
+| Module | Files | Lines | Budget |
+|---|---|---|---|
+| Shortcuts | MBShortcutSet, MBXGrabs, MBMenuKeyboard, MBXFocusReturn | 661 | 650 |
+| Focus | MBXFocus, MBXThread, MBXErrorTrap | 868 (798 before S4) | 700 |
+| Bar UI | MBBarWindow, MBBarMenuView, MBBarController | 515 | 1,300 |
+| Native source | MBDOThread, MBNativeSource | 648 | 900 |
+| Core and wiring | MBCore, main.m | 933 | 1,000 |
+
+Checks: `gmake` in rewrite/Menu and Tests/Unit, zero warnings (also
+after `gmake clean`); every `./obj/t_*` passes (t_ShortcutSet 40,
+t_MenuTrackingKeyboard 8, t_MenuFocusReturn 15, t_DropdownBuild 25,
+t_XGrabs 27, and the earlier tools); `ab.sh compare` of the installed
+Menu against MenuNext on every gs-*, nomenu-* and bar-geometry scenario
+with the three new ones: 20 scenarios, 46 steps same, 0 failures;
+`check-gs-client.sh` against MenuNext: 38 passed.
+
+Decisions:
+- Shortcuts are taken from the model (`MBMenuNode`), not from NSMenu
+  items: one pure function, `MBShortcutsForMenus`, decides for every
+  source, and the X side only turns keysyms into keycodes and masks.
+- Menu's own desktop shortcuts are the key equivalents of the system
+  menu (Search... and Force Quit...), grabbed whatever program is in
+  front, and dispatched through the same path as a click on the item.
+  One table instead of the old `registerGlobalShortcut` list, and the
+  key shown in the menu is always the key that works.
+- A program's item is grabbed when it asks for it (`shortcutViaMenu`,
+  Q198), when it is the added menu's Quit (Command-Q, as the old Menu),
+  or, for a program whose application menus are shown while none of its
+  windows has the keyboard, every enabled item (Q223, Q224): its own
+  keys cannot reach it then. Disabled items are not grabbed, so a key
+  never chooses what the menu shows as unavailable; of two items on one
+  combination the first keeps it, as the old walk did.
+- A single uppercase letter as key equivalent means Shift, as the
+  toolkit draws it; bare and Shift-only keys are grabbed only for the
+  function keys (Q238, Q262).
+- Command is grabbed as Super and as Alt (Q243), under every lock
+  combination (Q251); the masks come from the server's modifier map, read
+  again after MappingNotify, when all grabs are made again.
+- Grabs are applied as a diff of (keycode, mask) pairs: the same menus
+  send no request, a change sends its ungrabs and grabs in one batch and
+  one XSync, and refusals are matched to grabs by request serial (Q247,
+  Q249, Q250). A refused combination is let go entirely (no half grab).
+- A desktop shortcut another program holds is logged once per
+  combination instead of an alert (Q228): an alert at login for a key
+  the user may never press helps nobody, and a later grab may succeed.
+- The keysym of a key equivalent is a small function of its own
+  (control characters, Latin-1, names through XStringToKeysym) instead
+  of compiling `DBusMenuShortcutParser`: native items carry characters,
+  and the D-Bus accelerator strings belong to the DBusMenu source (S5).
+- The keyboard of an open menu: the X thread grabs the keyboard on the
+  root window when tracking begins and lets go when it ends; keys are
+  turned into the characters the theme's menu tracking takes (port of
+  `MenuTrackingKeyboard`, Q240) and posted as NSKeyDown events, so the
+  toolkit's own navigation runs. Events queued before the ungrab are
+  dropped by serial. An item chosen with Return gets the synthetic mouse
+  up the old Menu sends (Q241).
+- `MenuFocusReturn` is ported (`MBXFocusReturn`, tested) but not wired:
+  the keyboard grab never moves the input focus, so closing a bar menu
+  needs no focus return. The search box of S7, which takes the focus,
+  uses it.
+- Dropdowns are built on demand: the bar's NSMenu holds its titles, each
+  submenu an `MBDropdownMenu` that makes its items from the nodes in
+  `menuNeedsUpdate:`, which GNUstep sends right before it sizes and
+  orders the panel front. A switch to a program builds only its titles.
+  States patched before a dropdown opened are kept for it; while it is
+  open they change its items in place. Menu panels are one-shot (Q097).
+  The inspector walks a separate eager copy built from the same nodes,
+  so it sees every item without opening anything.
+- Tracking's end is handled on the next run loop turn: the toolkit posts
+  it with the bar's menu view still on the stack, and closing the
+  dropdown or showing held menus there would pull the view away under
+  it. The bar closes the dropdown it opened itself (GNUstep leaves a
+  first-level dropdown mapped, Q220) and never replaces a menu while one
+  is open (Q219).
+- The title blink is for every item chosen by a key Menu grabbed and for
+  `blinkMenuTitle:` from a program; desktop shortcuts do not blink (their
+  menu is not on the bar's titles). 0.15 s, in default, tracking and
+  modal modes.
+- The power key: XF86PowerOff grabbed with AnyModifier, press and
+  release (Q255, Q256), and the input devices of `MBPowerKeyDeviceOpenAll`
+  added to the X thread's poll() (`-watchDescriptors:handler:`, at most
+  16, dropped when the device goes); both post to
+  `MBSystemCommands powerKeyPressed`/`powerKeyReleased` on the main
+  thread.
+- `nomenu-quit-key` waits for the bar to go back to the system menu
+  before it records: the old Menu gets there about a second later than
+  MenuNext, which a fixed wait would report as a difference.
+
+Left:
+- The search hook: Command-Space reaches `activateNode:` with the token
+  `{command: search}` and is logged until S7 brings the search.
+- Media keys (PLAN names them under Shortcuts) come with the Media
+  module.
+- The A/B comparison was run with MenuNext built against the committed
+  `Menu/MenuInspector`: the inspector in the working tree adds per-item
+  `source` fields, which the installed old Menu does not have yet, so
+  every tree differed in that one line otherwise.
+- Shortcuts is 11 lines over its 650 and Focus 168 over its 700 (24%,
+  MBXThread carries the key and device plumbing); both within 30%.
+
 ## S8 (modules): About This Computer, Force Quit and the system commands
 
 The system menu's commands as modules, not yet wired into `main.m`
@@ -444,7 +577,7 @@ devices, calls `[[MBSystemCommands shared] powerKeyPressed]` and
 `powerKeyReleased` on the main thread.
 
 Left:
-- Wiring (above) and the A/B scenario force-quit.sh, about-panel and
+- Wiring (above): done with S4.  The A/B scenario force-quit.sh, about-panel and
   power-dialog-after-menu (Tests/AB belongs to another card).
 - `AboutComputerInfo` (shared) reads the X server's vendor through an X
   connection it opens and closes on the main thread while the panel

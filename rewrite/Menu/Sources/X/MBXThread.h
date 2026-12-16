@@ -34,6 +34,14 @@
 - (void)xThreadReportedWindowGone:(unsigned long)window;
 @end
 
+/* The keyboard side of the X thread (MBXGrabs): called on the X thread
+   with its connection once the thread runs and again after the keyboard
+   mapping changed, and with every key event read. */
+@protocol MBXKeyHandler <NSObject>
+- (void)attachDisplay:(Display *)display;
+- (void)handleKeyEvent:(XKeyEvent *)event;
+@end
+
 /* The one X connection of Menu's own and the thread that owns it
  * (ARCHITECTURE.md section 2): it follows _NET_ACTIVE_WINDOW and
  * _ACTIVE_APPLICATION by PropertyNotify on the root (no polling, Q054),
@@ -49,6 +57,18 @@
 /* The main run loop modes in which results are delivered (default: the
    default mode); set before start. */
 @property (nonatomic, copy) NSArray *runLoopModes;
+
+/* Gets the key events (key grabs and the keyboard grab); set before
+   start. */
+@property (nonatomic, strong) id<MBXKeyHandler> keyHandler;
+
+/* Further descriptors to wait on beside the connection (the power key's
+   input devices, which need no thread of their own); handler runs on the
+   X thread with poll()'s revents for each that is ready and returns NO for
+   one that is closed and no longer to be watched.  Set before start; at
+   most 16. */
+- (void)watchDescriptors:(NSArray *)descriptors
+                 handler:(BOOL (^)(int fd, short revents))handler;
 
 /* Opens the connection (DISPLAY), installs the error handler and starts the
    thread.  Call on the main thread, after AppKit opened its own

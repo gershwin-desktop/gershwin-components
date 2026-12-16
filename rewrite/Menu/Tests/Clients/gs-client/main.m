@@ -22,6 +22,10 @@
  *   -crashAfterMs N        exits abruptly (no cleanup, no goodbye to
  *                          Menu) N ms after start, the way a crash does
  *
+ * Every item it carries out prints "chosen TITLE" on its standard output,
+ * so a scenario can tell what reached the program (a click, a key in an
+ * open menu, a key equivalent).
+ *
  * See README.md for what each one reproduces. */
 
 #import <AppKit/AppKit.h>
@@ -43,7 +47,10 @@ static NSTimeInterval gLastSlow = 0;
 
 - (void)noop:(id)sender
 {
-    (void)sender;
+    if ([sender isKindOfClass:[NSMenuItem class]]) {
+        printf("chosen %s\n", [[sender title] UTF8String]);
+        fflush(stdout);
+    }
 }
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item

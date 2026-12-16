@@ -14,6 +14,13 @@
 #import "MBXFocus.h"
 #import "MBDOThread.h"
 #import "MBNativeSource.h"
+#import "MBXGrabs.h"
+#import "MBShortcutSet.h"
+#import "MBMenuKeyboard.h"
+#import "MBBarMenuView.h"
+#import "MBSystemCommands.h"
+#import "MBSystemHost.h"
+#import "MBPowerKeyDevice.h"
 #import "MenuInspector.h"
 #import "MenuQuitPolicy.h"
 #include <X11/Xlib.h>
@@ -23,13 +30,26 @@
    chooses on the bar, and answers the inspector of the A/B suite. */
 @interface MBAppDelegate : NSObject <NSApplicationDelegate, MenuInspectorSource,
                                      MBXThreadDelegate, MBCoreDelegate,
-                                     MBNativeSourceDelegate>
+                                     MBNativeSourceDelegate, MBXGrabsDelegate>
 @property (nonatomic, strong) MBBarController *bar;
 @property (nonatomic, strong) MBCore *core;
 @property (nonatomic, strong) MBXThread *xThread;
 @property (nonatomic, strong) MBDOThread *doThread;
 @property (nonatomic, strong) MBNativeSource *nativeSource;
+@property (nonatomic, strong) MBXGrabs *grabs;
+@property (nonatomic, strong) MBMenuKeyboard *menuKeyboard;
+/* The menus on the bar as the core last gave them (the system menu
+   first), and the bar menu's title. */
+@property (nonatomic, copy) NSArray *shownNodes;
+@property (nonatomic, copy) NSString *shownTitle;
 @end
+
+/* The main run loop modes MenuNext follows its threads in: a menu or a
+   panel open does not stop the bar. */
+static NSArray *MBRunLoopModes(void)
+{
+    return @[ NSDefaultRunLoopMode, NSEventTrackingRunLoopMode, NSModalPanelRunLoopMode ];
+}
 
 /* The added menu's Quit, on the X thread: the windows of the program in
    front close as their close buttons would close them, if it is still the
@@ -89,6 +109,10 @@ static void MBCloseWindowsOfProgram(Display *display, NSDictionary *armed)
     self.core.nameForRecord = ^NSString *(NSDictionary *record) {
         return [[MBAppNames sharedNames] nameForRecord:record];
     };
+    /* Before the core starts: the system menu asks the host whether to
+       offer Sleep when it is first built (S8). */
+    MBSystemHost *systemHost = [[MBSystemHost alloc] init];
+    [MBSystemCommands shared].host = systemHost;
     [self.core start];
 
     NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
@@ -100,11 +124,39 @@ static void MBCloseWindowsOfProgram(Display *display, NSDictionary *armed)
     self.xThread = [[MBXThread alloc] initWithDelegate:self];
     /* Focus changes reach the core while a menu is open too; it holds them
        until tracking ends. */
-    self.xThread.runLoopModes = @[ NSDefaultRunLoopMode, NSEventTrackingRunLoopMode,
-                                   NSModalPanelRunLoopMode ];
+    self.xThread.runLoopModes = MBRunLoopModes();
+    __weak MBXThread *weakThread = self.xThread;
+    self.grabs = [[MBXGrabs alloc] initWithDelegate:self post:^(void (^block)(void)) {
+        [weakThread postToMain:block];
+    }];
+    self.xThread.keyHandler = self.grabs;
+    MBXGrabs *grabs = self.grabs;
+    self.menuKeyboard = [[MBMenuKeyboard alloc] initWithGrab:^(BOOL take) {
+        [weakThread perform:^(Display *display) {
+            (void)display;
+            if (take) {
+                [grabs grabKeyboard];
+            } else {
+                [grabs ungrabKeyboard];
+            }
+        }];
+    }];
+    /* The power button of the kernel's input devices, where the X server
+       does not deliver XF86PowerOff (Q396); read in the X thread's poll(). */
+    __weak MBAppDelegate *weakSelf = self;
+    [self.xThread watchDescriptors:MBPowerKeyDeviceOpenAll()
+                           handler:^BOOL(int fd, short revents) {
+        return MBPowerKeyDeviceDrain(fd, revents, ^(BOOL pressed) {
+            [weakThread postToMain:^{
+                [weakSelf grabsPowerKeyPressed:pressed];
+            }];
+        });
+    }];
     if (![self.xThread start]) {
         NSLog(@"MenuNext: no X connection of its own; the bar follows no window");
     }
+    /* The system menu went up before the X thread was there. */
+    [self grabShortcuts];
     [[MenuInspector sharedInspector] startWithSource:self];
 
     /* Started after the X thread, so a program that pushes its menus as
@@ -113,6 +165,8 @@ static void MBCloseWindowsOfProgram(Display *display, NSDictionary *armed)
     self.nativeSource = [[MBNativeSource alloc] initWithThread:self.doThread
                                                      serverName:MBNativeServerName
                                                    clientPrefix:MBNativeClientPrefix];
+    systemHost.xThread = self.xThread;
+    systemHost.doThread = self.doThread;
     self.nativeSource.delegate = self;
     self.nativeSource.runLoopModes = self.xThread.runLoopModes;
     [self.nativeSource startWithRegistered:nil];
@@ -152,14 +206,69 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 
 - (void)core:(MBCore *)core showMenus:(NSArray *)nodes title:(NSString *)title
 {
+    (void)core;
+    self.shownNodes = nodes;
+    self.shownTitle = title;
     [self.bar showMenus:nodes title:title target:self action:@selector(chooseItem:)];
-    MBNoteSources(self.bar.shownMenu, core.shownSource);
+    [self grabShortcuts];
 }
 
 - (void)core:(MBCore *)core patchMenus:(NSArray *)nodes
 {
     (void)core;
+    self.shownNodes = nodes;
     [self.bar patchMenus:nodes];
+    [self grabShortcuts];
+}
+
+/* The key grabs follow the menus on the bar, one batch per change; a
+   program without a window gives Menu all its keys (Q223, Q224). */
+- (void)grabShortcuts
+{
+    NSArray *nodes = self.shownNodes;
+    MBBarState state = self.core.state;
+    pid_t windowless = state.shows == MBBarShowsApplicationMenus ? state.pid : 0;
+    MBXGrabs *grabs = self.grabs;
+    if (nodes == nil || grabs == nil) {
+        return;
+    }
+    [self.xThread perform:^(Display *display) {
+        (void)display;
+        [grabs grabMenus:nodes windowlessPID:windowless];
+    }];
+}
+
+- (void)grabsChoseShortcut:(MBShortcut *)shortcut
+{
+    if (!shortcut.desktop) {
+        [self.bar blinkTitle:shortcut.menuTitle];
+    }
+    [self activateNode:shortcut.node];
+}
+
+/* The power key, from the X grab or an input device (S8). */
+- (void)grabsPowerKeyPressed:(BOOL)pressed
+{
+    if (pressed) {
+        [[MBSystemCommands shared] powerKeyPressed];
+    } else {
+        [[MBSystemCommands shared] powerKeyReleased];
+    }
+}
+
+- (void)grabsReadMenuKey:(unichar)character keycode:(unsigned int)keycode
+{
+    [self.menuKeyboard deliverCharacter:character keycode:keycode];
+}
+
+/* A desktop shortcut another program holds does nothing; said once
+   (Q228). */
+- (void)grabsRefusedShortcuts:(NSArray *)shortcuts
+{
+    for (MBShortcut *shortcut in shortcuts) {
+        NSLog(@"MenuNext: another program holds the shortcut of \"%@\"; it does nothing",
+              shortcut.node.title);
+    }
 }
 
 - (void)core:(MBCore *)core requestMenuForWindow:(unsigned long)window pid:(pid_t)pid
@@ -217,6 +326,16 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
         case MBNativeEventClientGone:
             [self.core forgetClient:event.client];
             break;
+        case MBNativeEventBlink: {
+            /* Only for the program whose menus are on the bar. */
+            MBBarState state = self.core.state;
+            if ((state.shows == MBBarShowsWindowMenus
+                 || state.shows == MBBarShowsApplicationMenus)
+                && state.pid == event.pid) {
+                [self.bar blinkTitle:event.title];
+            }
+            break;
+        }
     }
 }
 
@@ -224,6 +343,7 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 {
     if ([notification object] == self.bar.shownMenu) {
         [self.core barMenuBeganTracking];
+        [self.menuKeyboard beginTracking];
         unsigned long window = 0;
         NSString *client = [self.core shownClient:&window];
         if (client != nil) {
@@ -232,16 +352,38 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
     }
 }
 
+/* Posted inside the toolkit's tracking, while the bar's menu view is
+   still on the stack: the rest waits for the run loop, so neither closing
+   the dropdown nor showing held menus pulls the view away under it. */
 - (void)menuEndedTracking:(NSNotification *)notification
 {
-    [self.core menuEndedTracking:[notification object] barMenu:self.bar.shownMenu];
+    [self performSelector:@selector(trackingEnded:)
+               withObject:[notification object] ?: [NSNull null]
+               afterDelay:0
+                  inModes:MBRunLoopModes()];
+}
+
+- (void)trackingEnded:(id)menu
+{
+    menu = menu == [NSNull null] ? nil : menu;
+    if (menu == nil || menu == self.bar.shownMenu) {
+        [self.menuKeyboard endTracking];
+        [self.bar closeDropdown];
+    }
+    [self.core menuEndedTracking:menu barMenu:self.bar.shownMenu];
 }
 
 #pragma mark - What the user chooses
 
 - (void)chooseItem:(NSMenuItem *)sender
 {
-    MBMenuNode *node = [sender representedObject];
+    [self activateNode:[sender representedObject]];
+}
+
+/* An item chosen in a menu or by its key: back to the source through its
+   token (Q226). */
+- (void)activateNode:(MBMenuNode *)node
+{
     NSDictionary *token = [node.token isKindOfClass:[NSDictionary class]] ? node.token : nil;
     if (token[@"native"] != nil) {
         NSString *client = [self.core clientForWindow:[token[@"window"] unsignedLongValue]];
@@ -257,9 +399,10 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
         [self openPreferencePane:token[@"pane"]];
     } else if ([token[@"command"] isEqualToString:@"preferences"]) {
         [self openPreferencePane:nil];
+    } else if ([MBSystemCommands performCommand:token[@"command"]]) {
+        /* About, Force Quit, Sleep and the power commands (S8). */
     } else {
-        /* Search, About, Force Quit and the power commands come with the
-           slices that build them (S7, S8). */
+        /* Search comes with the slice that builds it (S7). */
         NSLog(@"MenuNext: \"%@\" is not available yet", node.title);
     }
 }
@@ -290,9 +433,17 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
     return state;
 }
 
+/* The whole tree of what the bar shows, built for the inspector: the bar
+   builds a dropdown only when it opens, and asking a menu to fill itself
+   would change what a test measures. */
 - (NSMenu *)inspectorShownMenu
 {
-    return self.bar.shownMenu;
+    if (self.shownNodes == nil) {
+        return nil;
+    }
+    NSMenu *menu = MBMenuFromNodes(self.shownTitle, self.shownNodes, nil, NULL);
+    MBNoteSources(menu, self.core.shownSource);
+    return menu;
 }
 
 - (NSArray *)inspectorExtras

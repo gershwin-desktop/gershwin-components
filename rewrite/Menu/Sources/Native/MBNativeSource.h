@@ -26,7 +26,10 @@ typedef NS_ENUM(NSInteger, MBNativeEventKind) {
     MBNativeEventFlatStates,
     MBNativeEventUnregister,
     /* The program is gone: every registration of the client goes. */
-    MBNativeEventClientGone
+    MBNativeEventClientGone,
+    /* The program chose an item by its key equivalent: the title of the
+       menu it is in blinks (Q227). */
+    MBNativeEventBlink
 };
 
 /* One thing a program told Menu, or that Menu found out about it; made on
@@ -42,6 +45,8 @@ typedef NS_ENUM(NSInteger, MBNativeEventKind) {
    for its main menu); States: the tree of states. */
 @property (nonatomic, readonly, strong) MBMenuNode *menu;
 @property (nonatomic, readonly, copy) NSArray *triples;
+/* Blink: the title of the menu. */
+@property (nonatomic, readonly, copy) NSString *title;
 /* The menus come from a toolkit module, which reads the program's whole
    menu bar (the inspector's source "toolkitModule"). */
 @property (nonatomic, readonly) BOOL toolkit;

@@ -59,7 +59,33 @@
 
 @end
 
-static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action)
+/* A dropdown built on demand (Q097, ARCHITECTURE.md section 6): it holds
+   the values of its items and makes the items only when the toolkit is
+   about to show it (menuNeedsUpdate:, sent right before the panel is
+   sized and ordered front), so a switch to a program builds only its
+   titles.  Never filled while it is tracked: it is filled before it opens
+   and the bar never changes a shown structure (Q219). */
+@interface MBDropdownMenu : NSMenu
+- (instancetype)initWithTitle:(NSString *)title nodes:(NSArray *)nodes target:(id)target
+                       action:(SEL)action;
+@property (nonatomic, readonly) BOOL filled;
+- (void)patchStates:(NSArray *)nodes;
+@end
+
+static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL lazy);
+
+static NSMenu *MenuFromNodes(NSString *title, NSArray *nodes, id target, SEL action, BOOL lazy)
+{
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:title ?: @""];
+    /* The model says what is enabled; nothing asks the targets. */
+    [menu setAutoenablesItems:NO];
+    for (MBMenuNode *node in nodes) {
+        [menu addItem:ItemFromNode(node, target, action, lazy)];
+    }
+    return menu;
+}
+
+static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL lazy)
 {
     if ([node isSeparator]) {
         return (NSMenuItem *)[NSMenuItem separatorItem];
@@ -95,20 +121,79 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action)
                           : node.submenuTitle ?: node.title;
         /* Attached after the item has its action: GNUstep's setSubmenu:
            keeps a custom action only when it is set first (Q125). */
-        [item setSubmenu:MBMenuFromNodes(title, node.children, target, action)];
+        [item setSubmenu:lazy ? [[MBDropdownMenu alloc] initWithTitle:title nodes:node.children
+                                                               target:target action:action]
+                              : MenuFromNodes(title, node.children, target, action, NO)];
     }
     return item;
 }
 
+@implementation MBDropdownMenu
+{
+    NSArray *_nodes;
+    __weak id _target;
+    SEL _action;
+}
+
+- (instancetype)initWithTitle:(NSString *)title nodes:(NSArray *)nodes target:(id)target
+                       action:(SEL)action
+{
+    self = [super initWithTitle:title];
+    if (self) {
+        _nodes = [nodes copy];
+        _target = target;
+        _action = action;
+        [self setAutoenablesItems:NO];
+        /* GNUstep declares every delegate method required; only
+           menuNeedsUpdate: is used. */
+        [self setDelegate:(id<NSMenuDelegate>)self];
+    }
+    return self;
+}
+
+- (void)menuNeedsUpdate:(NSMenu *)menu
+{
+    if (_filled) {
+        return;
+    }
+    _filled = YES;
+    for (MBMenuNode *node in _nodes) {
+        [self addItem:ItemFromNode(node, _target, _action, YES)];
+    }
+}
+
+- (void)patchStates:(NSArray *)nodes
+{
+    if (_filled) {
+        MBPatchMenuStates(self, nodes);
+    }
+    _nodes = [nodes copy];
+}
+
+@end
+
+/* Menu panels are one-shot: a closed menu gives its window back to the
+   server instead of keeping one per menu ever opened (Q097). */
+@interface NSMenuPanel : NSPanel
+@end
+
+@implementation NSMenuPanel (MBOneShot)
+
+- (BOOL)isOneShot
+{
+    return YES;
+}
+
+@end
+
 NSMenu *MBMenuFromNodes(NSString *title, NSArray *nodes, id target, SEL action)
 {
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:title ?: @""];
-    /* The model says what is enabled; nothing asks the targets. */
-    [menu setAutoenablesItems:NO];
-    for (MBMenuNode *node in nodes) {
-        [menu addItem:ItemFromNode(node, target, action)];
-    }
-    return menu;
+    return MenuFromNodes(title, nodes, target, action, NO);
+}
+
+NSMenu *MBBarMenuFromNodes(NSString *title, NSArray *nodes, id target, SEL action)
+{
+    return MenuFromNodes(title, nodes, target, action, YES);
 }
 
 void MBPatchMenuStates(NSMenu *menu, NSArray *nodes)
@@ -123,7 +208,9 @@ void MBPatchMenuStates(NSMenu *menu, NSArray *nodes)
         [item setEnabled:node.enabled];
         [item setState:MBMenuStateToAppKit(node.state)];
         [item setRepresentedObject:node];
-        if ([item hasSubmenu]) {
+        if ([[item submenu] isKindOfClass:[MBDropdownMenu class]]) {
+            [(MBDropdownMenu *)[item submenu] patchStates:node.children];
+        } else if ([item hasSubmenu]) {
             MBPatchMenuStates([item submenu], node.children);
         }
     }

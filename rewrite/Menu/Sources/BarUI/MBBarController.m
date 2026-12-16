@@ -26,6 +26,10 @@ NSString *const MBScaleFactorDidChangeNotification =
 static const NSTimeInterval MBSlideInDuration = 0.3;
 static const NSTimeInterval MBSlideInFrame = 0.016;
 
+/* How long a title stays highlighted after a key equivalent chose one of
+   its items (ARCHITECTURE "Timers", Q227). */
+static const NSTimeInterval MBTitleBlink = 0.15;
+
 /* Room the old Menu leaves at the bar's right end, after its status items;
    the titles' view ends there, so it paints the same pixels. */
 static const CGFloat MBBarEdgeMargin = 8.0;
@@ -64,13 +68,15 @@ static const CGFloat MBBarEdgeMargin = 8.0;
     if (_view == nil) {
         return;
     }
-    /* A fresh view each time: NSMenuView never forgets cells (Q013). */
+    /* A fresh view each time: NSMenuView never forgets cells (Q013).  The
+       old view's dropdown, if one is still up, goes with it (Q221). */
     if (_menuView != nil) {
+        [self closeDropdown];
         [_menuView setMenu:nil];
         [_menuView removeFromSuperview];
         _menuView = nil;
     }
-    NSMenu *menu = MBMenuFromNodes(title, nodes, target, action);
+    NSMenu *menu = MBBarMenuFromNodes(title, nodes, target, action);
     MBBarMenuView *view = [[MBBarMenuView alloc] initWithFrame:[self menuViewFrame]];
     [view setHorizontal:YES];
     [view setMenu:menu];
@@ -78,6 +84,45 @@ static const CGFloat MBBarEdgeMargin = 8.0;
     [_view addSubview:view];
     _menuView = view;
     [_view setNeedsDisplay:YES];
+}
+
+- (BOOL)menuIsOpen
+{
+    NSMenu *open = [[_menuView menu] attachedMenu];
+    return open != nil && [[open window] isVisible];
+}
+
+- (void)closeDropdown
+{
+    /* By reference, through the view that opened it (Q220, Q221). */
+    if ([self menuIsOpen]) {
+        [_menuView detachSubmenu];
+    }
+    [_menuView setHighlightedItemIndex:-1];
+}
+
+- (void)blinkTitle:(NSString *)title
+{
+    /* An open menu or a highlighted title is the user's (Q227). */
+    NSInteger index = [title length] > 0 ? [[_menuView menu] indexOfItemWithTitle:title] : -1;
+    if (index < 0 || [self menuIsOpen] || [_menuView highlightedItemIndex] >= 0) {
+        return;
+    }
+    [_menuView setHighlightedItemIndex:index];
+    [_window display];
+    /* The title blink of ARCHITECTURE.md section 7, in the modes the bar
+       follows focus in. */
+    [self performSelector:@selector(endBlink:) withObject:@(index) afterDelay:MBTitleBlink
+                  inModes:@[ NSDefaultRunLoopMode, NSEventTrackingRunLoopMode,
+                             NSModalPanelRunLoopMode ]];
+}
+
+- (void)endBlink:(NSNumber *)index
+{
+    if (![self menuIsOpen] && [_menuView highlightedItemIndex] == [index integerValue]) {
+        [_menuView setHighlightedItemIndex:-1];
+        [_window display];
+    }
 }
 
 - (NSWindow *)window

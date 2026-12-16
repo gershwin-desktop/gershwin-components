@@ -16,6 +16,9 @@
 /* How far a dialog's owners are followed (Q044). */
 static const int MBXOwnerDepth = 4;
 
+/* At most this many further descriptors are waited on. */
+enum { MBXDevicesMax = 16 };
+
 @implementation MBFocusReport
 
 - (instancetype)initWithWindow:(unsigned long)window record:(NSDictionary *)record
@@ -81,6 +84,10 @@ static void DrainPipe(int fd)
     Window _rawActive;
     Window _unviewableActive;
     NSMutableSet *_watched;
+    /* Further descriptors the thread waits on (the power key's input
+       devices); only the X thread touches them once it runs. */
+    NSMutableArray *_devices;
+    BOOL (^_deviceHandler)(int fd, short revents);
 }
 
 - (instancetype)initWithDelegate:(id<MBXThreadDelegate>)delegate
@@ -95,6 +102,13 @@ static void DrainPipe(int fd)
         _wake[0] = _wake[1] = _toMain[0] = _toMain[1] = -1;
     }
     return self;
+}
+
+- (void)watchDescriptors:(NSArray *)descriptors
+                 handler:(BOOL (^)(int fd, short revents))handler
+{
+    _devices = [descriptors mutableCopy];
+    _deviceHandler = [handler copy];
 }
 
 - (NSArray *)mainModes
@@ -247,6 +261,18 @@ static void DrainPipe(int fd)
                 _dirty = YES;
             }
             break;
+        case KeyPress:
+        case KeyRelease:
+            [_keyHandler handleKeyEvent:&event->xkey];
+            break;
+        case MappingNotify:
+            /* Every client gets it: keycodes and modifier keys moved, so
+               the grabs are made again. */
+            XRefreshKeyboardMapping(&event->xmapping);
+            if (event->xmapping.request != MappingPointer) {
+                [_keyHandler attachDisplay:_display];
+            }
+            break;
         default:
             break;
     }
@@ -340,6 +366,7 @@ static void DrainPipe(int fd)
 {
     @autoreleasepool {
         XSelectInput(_display, _root, PropertyChangeMask);
+        [_keyHandler attachDisplay:_display];
     }
     int fd = ConnectionNumber(_display);
     while (![self isStopping]) {
@@ -362,12 +389,26 @@ static void DrainPipe(int fd)
             if (XPending(_display) > 0) {
                 continue;
             }
-            struct pollfd fds[2] = { { fd, POLLIN, 0 }, { _wake[0], POLLIN, 0 } };
-            if (poll(fds, 2, -1) < 0 && errno != EINTR) {
+            struct pollfd fds[2 + MBXDevicesMax];
+            nfds_t count = 2;
+            fds[0] = (struct pollfd){ fd, POLLIN, 0 };
+            fds[1] = (struct pollfd){ _wake[0], POLLIN, 0 };
+            for (NSNumber *device in _devices) {
+                if (count < 2 + MBXDevicesMax) {
+                    fds[count++] = (struct pollfd){ [device intValue], POLLIN, 0 };
+                }
+            }
+            if (poll(fds, count, -1) < 0 && errno != EINTR) {
                 break;
             }
             if (fds[1].revents & POLLIN) {
                 DrainPipe(_wake[0]);
+            }
+            for (nfds_t i = 2; i < count; i++) {
+                /* A device that went away is dropped by its handler. */
+                if (fds[i].revents != 0 && !_deviceHandler(fds[i].fd, fds[i].revents)) {
+                    [_devices removeObject:@(fds[i].fd)];
+                }
             }
         }
     }

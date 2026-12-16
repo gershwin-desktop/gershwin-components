@@ -112,4 +112,29 @@ $(PROC)/ProcessInfo.m_FILE_FLAGS += $(ARCFLAGS) -DGS_WITH_ARC=1
 $(PROC)/ProcessHealth.m_FILE_FLAGS += $(ARCFLAGS) -DGS_WITH_ARC=1
 t_ForceQuitPanel_TOOL_LIBS += -lgnustep-gui -lX11
 
+# Dropdowns, keyboard and shortcuts (S4).  t_DropdownBuild, t_XGrabs and
+# a part of t_MenuFocusReturn start a private Xvfb.
+TEST_TOOL_NAME += t_ShortcutSet t_MenuTrackingKeyboard t_MenuFocusReturn t_DropdownBuild t_XGrabs
+GRABS = $(SRC)/X/MBXGrabs.m $(SRC)/Core/MBShortcutSet.m $(SRC)/Model/MBMenuNode.m \
+	$(SRC)/X/MBXErrorTrap.m $(SRC)/X/MBXFocus.m
+$(SRC)/Core/MBShortcutSet.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/X/MBXGrabs.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/X/MBXFocusReturn.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_ShortcutSet_OBJC_FILES = t_ShortcutSet.m $(SRC)/Core/MBShortcutSet.m $(SRC)/Model/MBMenuNode.m
+t_ShortcutSet_TOOL_LIBS += -lX11
+
+t_MenuTrackingKeyboard_OBJC_FILES = t_MenuTrackingKeyboard.m $(GRABS)
+t_MenuTrackingKeyboard_TOOL_LIBS += -lX11
+
+t_MenuFocusReturn_OBJC_FILES = t_MenuFocusReturn.m $(SRC)/X/MBXFocusReturn.m $(SRC)/X/MBXFocus.m
+t_MenuFocusReturn_TOOL_LIBS += -lX11
+
+t_DropdownBuild_OBJC_FILES = t_DropdownBuild.m $(SRC)/BarUI/MBBarMenuView.m \
+	$(SRC)/Model/MBMenuNode.m $(OLD)/MenuBarGeometry.m $(OLD)/PrimaryMonitor.m
+t_DropdownBuild_TOOL_LIBS += -lgnustep-gui -lX11 -lXrandr
+
+t_XGrabs_OBJC_FILES = t_XGrabs.m $(GRABS)
+t_XGrabs_TOOL_LIBS += -lX11 -lXtst
+
 include $(GNUSTEP_MAKEFILES)/test-tool.make

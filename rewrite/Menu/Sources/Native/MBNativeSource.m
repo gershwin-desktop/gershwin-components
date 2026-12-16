@@ -37,6 +37,12 @@ static const NSUInteger MBNativeMaxDepth = 64;
     return self;
 }
 
+- (MBNativeEvent *)withTitle:(NSString *)title
+{
+    _title = [title copy];
+    return self;
+}
+
 @end
 
 pid_t MBNativePIDOfClient(NSString *client)
@@ -334,9 +340,12 @@ static unsigned long WindowOf(id windowId)
 
 - (oneway void)blinkMenuTitle:(bycopy NSString *)title clientName:(bycopy NSString *)clientName
 {
-    /* The title blink comes with the dropdowns and key equivalents (S4). */
-    (void)title;
-    (void)clientName;
+    NSString *client = [self clientOf:clientName];
+    NSString *text = [title isKindOfClass:[NSString class]] ? Local(title) : nil;
+    if (client != nil && [text length] > 0) {
+        [self post:[[MBNativeEvent eventWithKind:MBNativeEventBlink window:0 client:client]
+                       withTitle:text]];
+    }
 }
 
 #pragma mark - Requests (queued on the DO thread)

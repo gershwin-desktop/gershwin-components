@@ -23,7 +23,12 @@
    the old Menu gives it. */
 NSMenu *MBMenuFromNodes(NSString *title, NSArray *nodes, id target, SEL action);
 
+/* The same for the bar: its titles at once, each dropdown built only when
+   it is about to open (one-shot menu panels, Q097). */
+NSMenu *MBBarMenuFromNodes(NSString *title, NSArray *nodes, id target, SEL action);
+
 /* Puts the enabled and check states of nodes (the shape of the values
    menu was built from) into menu in place, open dropdowns included
-   (Q005, Q127). */
+   (Q005, Q127); a dropdown not built yet keeps the values for when it
+   is. */
 void MBPatchMenuStates(NSMenu *menu, NSArray *nodes);

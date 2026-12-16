@@ -25,4 +25,13 @@ void MBXErrorTrapInstall(Display *own);
    0 for none; the X thread asks after a request whose failure matters. */
 int MBXErrorTrapTake(void);
 
+/* Key grabs go out as one batch without a round trip each; the server
+   refuses a key another program holds with BadAccess, matched to its grab
+   by the request's serial (Q250).  Begin forgets the serials kept so far;
+   the X thread asks after its XSync whether one of [first, last] was
+   refused.  More refusals than are kept count as a refusal of every
+   grab. */
+void MBXErrorTrapBeginRefusals(void);
+int MBXErrorTrapWasRefused(unsigned long first, unsigned long last);
+
 #endif

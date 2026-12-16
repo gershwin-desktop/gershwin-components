@@ -39,12 +39,16 @@ MenuNext_OBJC_FILES = \
 	Sources/Core/MBBarState.m \
 	Sources/Core/MBAppNames.m \
 	Sources/Core/MBCore.m \
+	Sources/Core/MBShortcutSet.m \
 	Sources/X/MBXErrorTrap.m \
 	Sources/X/MBXFocus.m \
 	Sources/X/MBXThread.m \
+	Sources/X/MBXGrabs.m \
+	Sources/X/MBXFocusReturn.m \
 	Sources/BarUI/MBBarWindow.m \
 	Sources/BarUI/MBBarMenuView.m \
 	Sources/BarUI/MBBarController.m \
+	Sources/BarUI/MBMenuKeyboard.m \
 	Sources/System/MBSystemMenu.m \
 	$(SHARED_FILES)
 

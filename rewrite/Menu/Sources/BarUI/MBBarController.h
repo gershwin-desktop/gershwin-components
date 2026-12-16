@@ -32,6 +32,18 @@ extern NSString *const MBScaleFactorDidChangeNotification;
 /* The shown menus' states as in nodes (the shape of the shown values). */
 - (void)patchMenus:(NSArray *)nodes;
 
+/* Whether a dropdown of the bar is open. */
+- (BOOL)menuIsOpen;
+
+/* Closes the dropdown the bar opened, when tracking ended (the toolkit
+   leaves a bar's first panel up under the default interface style, Q220),
+   and takes the highlight off the titles. */
+- (void)closeDropdown;
+
+/* Highlights the title for a moment, unless a menu is open or a title is
+   highlighted (Q227). */
+- (void)blinkTitle:(NSString *)title;
+
 /* The menu the titles show now. */
 @property (nonatomic, readonly) NSMenu *shownMenu;
 

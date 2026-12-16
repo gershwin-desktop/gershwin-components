@@ -18,7 +18,9 @@ its window, `xdotool windowactivate WINDOW`, then
 Exports its main menu through the desktop's behaviors bundle, like every
 GNUstep program. Menus: the top-level items About and Quit (gathered by Menu
 in a menu named after the program), File (New, Open..., Save, Revert) and
-Edit. Switches are user defaults, given as `-name VALUE`:
+Edit. An item chosen (from the bar, by its key equivalent or by Menu's key
+grab) prints `chosen TITLE` on stdout, so a test sees what reached the
+program. Switches are user defaults, given as `-name VALUE`:
 
 | Switch | What it does | What Menu shows (inspector) |
 | --- | --- | --- |
