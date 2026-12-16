@@ -13,6 +13,7 @@
 #import "CrashHandler.h"
 #import "MenuInstanceTakeover.h"
 #import "MenuXErrorTrap.h"
+#import "MenuTerminationSignals.h"
 #import <signal.h>
 #import <sys/types.h>
 #import <unistd.h>
@@ -31,6 +32,9 @@ static int menuXErrorHandler(Display *display, XErrorEvent *event)
 
 int main(int __attribute__((unused)) argc, const char * __attribute__((unused)) argv[])
 {
+    // Held until MenuApplication puts in its own handlers; the toolkit's
+    // TERM handler, in place before that, ends Menu inside a signal handler.
+    MenuHoldTerminationSignals();
     MenuInstallCrashHandlers();
 
     // Initialize X11 threading support

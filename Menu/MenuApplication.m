@@ -12,6 +12,7 @@
 #import "MenuRunLoopModes.h"
 #import "CustomMenuPanel.h"
 #import "ActionSearch.h"
+#import "MenuTerminationSignals.h"
 #import <signal.h>
 #import <fcntl.h>
 #import <unistd.h>
@@ -343,6 +344,9 @@ id menu_drawRectWithoutBottomLine(id self, SEL cmd __attribute__((unused)), NSRe
     }
     // Ignore SIGHUP - terminal hangup should not terminate the menu bar.
     signal(SIGHUP, SIG_IGN);
+    // Held since main() began; one that came while Menu started is
+    // handled now, by the handler above.
+    MenuReleaseTerminationSignals();
 }
 
 - (void)terminationSignalArrived:(NSNotification *)notification
