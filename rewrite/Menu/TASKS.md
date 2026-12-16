@@ -621,3 +621,66 @@ Do not:    edit Sources/main.m, Sources/Core, Sources/Native,
            change Menu/. Build only in /gershwin/tmp/wa/s8. Never start a
            Menu or MenuNext on :274. Never actually restart, shut down or
            log out the machine: test the actions with a stand-in.
+
+### S4 Dropdowns, keyboard, activation and shortcuts
+Goal:      Menus open from the bar, are driven by mouse and keyboard as in
+           the old Menu, choosing an item reaches the program (native
+           today, D-Bus in S5), key equivalents of the shown menus and
+           Menu's own shortcuts work desktop-wide, and the title blinks
+           when a key equivalent chooses an item.
+Read:      ARCHITECTURE.md (2, 3, 6, 7 and the Shortcuts module), SLICES.md
+           (S1-S3), the QUIRKS rows whose Module is Bar UI (dropdowns,
+           tracking), Shortcuts or Native source (activation), and in the
+           old Menu: MenuTrackingKeyboard, MenuFocusReturn, AppMenuWidget.m
+           (tracking begin and end, closeOpenMenuTracking, blinkTitle,
+           menuNeedsUpdate, the validation request when a menu opens),
+           X11ShortcutManager.m, MenuShortcutItems, ShortcutParsing and
+           MenuController.m (registerGlobalShortcut, the Command-Space and
+           Shift-Command-Escape shortcuts), CustomMenuPanel.m (one-shot
+           menu panels, Q097), MenuItemSubmenuSwizzle.
+Produce:   in rewrite/Menu:
+           - Dropdowns: NSMenu panels built from MBMenuNode on demand,
+             one-shot; the enabled states asked from the program when a
+             menu opens (DO thread, 2 s bound) and patched when they
+             arrive; the bar never replaces a menu while one is open and
+             closes the panel it opened when tracking ends.
+           - Keyboard: the menu keyboard while a menu is open, focus given
+             back to the program afterwards (port MenuTrackingKeyboard and
+             MenuFocusReturn with their tests, or compile them from Menu/
+             if they fit unchanged).
+           - Shortcuts on the X thread: key grabs made from the shown
+             menus' key equivalents and from Menu's own (Command-Space for
+             search, which only needs to call a hook S7 fills, and
+             Shift-Command-Escape for Force Quit, which calls the hook the
+             S8 modules provide or logs until they are wired), grabbed
+             again when the menus change, one batch per change; a key press
+             activates the item through its source and blinks its title
+             (the 0.15 s timer of ARCHITECTURE.md).
+           - Command-Q for the added menu, as the old Menu.
+           - Unit tests: t_ShortcutSet (pure: which grabs a set of menus
+             needs, the diff between two sets), t_MenuTrackingKeyboard and
+             t_MenuFocusReturn (ported or shared), t_DropdownBuild (nodes to
+             NSMenu panels, states patched, one-shot), t_XGrabs (live,
+             private Xvfb: grab, ungrab, a key press reported once).
+           - "S4" in SLICES.md like the others.
+Done when: - gmake in rewrite/Menu and Tests/Unit, zero warnings; every
+             ./obj/t_* passes (all tools, also those of earlier slices).
+           - MenuNext installed to SYSTEM from your copy; on display :248
+             `ab.sh compare` of the old and new Menu on every gs-*,
+             nomenu-* and bar-geometry scenario: no tree difference, no
+             FAIL; and the keyboard and shortcut scenarios that exist in
+             scenarios/ (add gs-menu-keyboard and gs-shortcut if none
+             exist: open a menu with the mouse, move with the arrow keys,
+             choose with Return; press a program's key equivalent with the
+             bar closed; both check what the stand-in program received).
+             New scenario files are yours to add; do not edit lib.sh or
+             the other runner files (another agent owns them): if a helper
+             is missing, write it inside your scenario file.
+           - Tests/Clients/check-gs-client.sh passes against MenuNext.
+           - Modules within their PLAN budget plus 30 %.
+Do not:    change Menu/, the theme or libs-gui; touch Sources/System or
+           Sources/Quit (another agent is building the S8 modules there;
+           you may read them); edit the shared makefiles and SLICES.md other
+           than by small in-place edits right after re-reading them;
+           implement D-Bus (S5) or search (S7). Build only in your own copy
+           /gershwin/tmp/wa/s4. Never start MenuNext on :274.
