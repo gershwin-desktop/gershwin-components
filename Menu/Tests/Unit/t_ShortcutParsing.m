@@ -88,6 +88,48 @@ int main(void)
   PASS([DBusMenuShortcutParser parseShortcutArray: @[]] == nil,
        "an empty D-Bus shortcut is none");
 
+  /* X11 keysyms of Latin-1 equal the character's code point, so a key such
+     as e-acute is that character, never the keysym cut to seven bits. */
+  unichar eacuteChar = 0x00e9;
+  NSString *eacute = [NSString stringWithCharacters: &eacuteChar length: 1];
+  combo = [DBusMenuShortcutParser parseShortcutArray:
+             @[ @[ @(XK_Control_L), @(XK_eacute) ] ]];
+  PASS_EQUAL(KeyFor(combo), eacute, "a Latin-1 keysym number is its character");
+  PASS(ModsFor(combo) == NSControlKeyMask, "a Latin-1 keysym number keeps Control");
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @"eacute" ] ]];
+  PASS_EQUAL(KeyFor(combo), eacute, "a Latin-1 keysym name is its character");
+  PASS_EQUAL(KeyFor(@"Ctrl+eacute"), eacute,
+             "a Latin-1 keysym name in an accelerator string is its character");
+  PASS(KeysymFor(eacute) == XK_eacute, "the Latin-1 character turns back into its keysym");
+
+  /* Zoom In is Control and plus; "+" also separates the parts of a
+     combination, so the key must not be taken for a separator. */
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @"plus" ] ]];
+  PASS_EQUAL(KeyFor(combo), @"+", "a D-Bus menu's Control+plus keeps the plus key");
+  PASS(ModsFor(combo) == NSControlKeyMask, "a D-Bus menu's Control+plus keeps Control");
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @(XK_plus) ] ]];
+  PASS_EQUAL(KeyFor(combo), @"+", "Control and the plus keysym number keep the plus key");
+  PASS_EQUAL(KeyFor(@"Ctrl++"), @"+", "Ctrl++ keeps the plus key");
+  PASS(ModsFor(@"Ctrl++") == NSControlKeyMask, "Ctrl++ keeps Control");
+  PASS_EQUAL(KeyFor(@"Ctrl+Shift++"), @"+", "Ctrl+Shift++ keeps the plus key");
+  PASS(ModsFor(@"Ctrl+Shift++") == (NSControlKeyMask | NSShiftKeyMask),
+       "Ctrl+Shift++ keeps both modifiers");
+  PASS_EQUAL(KeyFor(@"+"), @"+", "a bare + is the plus key");
+  PASS_EQUAL(KeyFor(@"Ctrl+"), @"", "a combination ending in one + has no key");
+
+  /* A name Menu does not know must not grab the key of its first letter,
+     which may belong to another item of the program. */
+  PASS_EQUAL([DBusMenuShortcutParser normalizeKeyName: @"NoSuchKeyName"], @"",
+             "a name of no key is no key, not its first letter");
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @"NoSuchKeyName" ] ]];
+  PASS(combo == nil, "a D-Bus shortcut naming no key is none");
+  PASS_EQUAL(KeyFor(@"Ctrl+NoSuchKeyName"), @"",
+             "an accelerator string naming no key has no key");
+  PASS_EQUAL(KeyFor(@"<Primary>NoSuchKeyName"), @"",
+             "a GTK accelerator naming no key has no key");
+  combo = [DBusMenuShortcutParser parseShortcutArray: @[ @[ @"Control", @(0x7fffff0) ] ]];
+  PASS(combo == nil, "a D-Bus shortcut with a keysym number X11 does not know is none");
+
   END_SET("gtk accelerator key names");
 
   START_SET("localized gtk accelerator labels");

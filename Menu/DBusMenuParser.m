@@ -573,6 +573,23 @@ static void cacheShortcut(NSString *service, NSNumber *itemId,
         NSDebugLog(@"DBusMenuParser: No enabled property, using default");
     }
     
+    /* Check and radio items say their mark in toggle-state, which counts
+       only for an item that names its toggle-type: 1 is on, 0 off and
+       anything else (the spec's -1) neither. */
+    id toggleType = [properties objectForKey:@"toggle-type"];
+    id toggleState = [properties objectForKey:@"toggle-state"];
+    if ([toggleType isKindOfClass:[NSString class]] && [toggleType length] > 0
+            && [toggleState isKindOfClass:[NSNumber class]]) {
+        int value = [toggleState intValue];
+        if (value == 1) {
+            [menuItem setState:NSOnState];
+        } else if (value == 0) {
+            [menuItem setState:NSOffState];
+        } else {
+            [menuItem setState:NSMixedState];
+        }
+    }
+
     // Now set key equivalent and modifier mask AFTER creation
     // This ensures we control the exact values without GNUstep auto-setting anything
     if ([keyEquivalent length] > 0) {

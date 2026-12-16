@@ -231,6 +231,16 @@ int main(void)
                "the shown title drops the mnemonic underscore");
     PASS_EQUAL([DBusMenuLayout displayLabel:nil], @"",
                "a missing label shows as an empty title");
+    /* The dbusmenu spec escapes a literal underscore by doubling it, so a
+       file name such as "File_Name" arrives as "File__Name". */
+    PASS_EQUAL([DBusMenuLayout displayLabel:@"File__Name"], @"File_Name",
+               "a doubled underscore shows as one");
+    PASS_EQUAL([DBusMenuLayout displayLabel:@"_Open my__file"], @"Open my_file",
+               "the mnemonic goes while a doubled underscore stays one");
+    PASS_EQUAL([DBusMenuLayout displayLabel:@"a_b_c"], @"abc",
+               "every single underscore is a marker and goes");
+    PASS_EQUAL([DBusMenuLayout displayLabel:@"____"], @"__",
+               "two doubled underscores show as two");
 
     END_SET("DBusMenuLayout");
     [pool release];
