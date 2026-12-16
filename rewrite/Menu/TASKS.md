@@ -1023,3 +1023,40 @@ Do not:    edit Menu/ (say what the old Menu would need), Sources/System or
            edits of main.m, GNUmakefile, Tests/Unit/GNUmakefile, SLICES.md
            only right after re-reading them. Build only in
            /gershwin/tmp/wa/s12, -j2.
+
+### S13 Status items: WLAN, media, notifications, build monitor
+Goal:      The last four of the old Menu's extras run as status items in
+           MenuNext, as S11 and S12 did (bundles in `StatusItems/<Name>`,
+           `NSStatusItem` through `[NSStatusBar systemStatusBar]`, the
+           refresh base of S12, pure old files compiled unchanged where
+           they fit, their unit tests completed first and run against the
+           moved code: t_WLANMenuListPolicy, t_MPRISMediaController,
+           t_MediaHub, t_Notification* in Menu/Tests/Unit). WLAN keeps its
+           wlanauth helper; media talks to MenuNext's media hub (S9,
+           Sources/Media) the way the old media extra talks to the old
+           hub, not a second MPRIS client; notifications keep their
+           D-Bus server (org.freedesktop.Notifications) and their stack of
+           bubbles: say whether the server belongs in the item's bundle or
+           in the core, and why. The build monitor keeps its Build.app
+           connection.
+Read:      SLICES.md S9, S11 and S12 (when committed; if S12 is not yet,
+           read its card and use the Clock as the pattern), the QUIRKS
+           rows naming these extras, Menu/MenuExtras/{WLAN,Media,
+           Notifications,BuildMonitor}Extra and their tests.
+Produce:   StatusItems/{WLAN,Media,Notifications,BuildMonitor}, built and
+           installed by rewrite/Menu's GNUmakefile; unit tests; the
+           status-items scenario extended; an "S13" section in SLICES.md.
+Done when: - zero warnings, every test passes (Libraries/StatusBar,
+             rewrite/Menu, Tests/Unit -j1).
+           - On a private display with MenuNext installed to SYSTEM from
+             your copy: each item shows and its menu opens; a notification
+             sent with notify-send (or a D-Bus call) shows its bubble; the
+             media item follows a player of Tests/Clients (mpris-client);
+             WLAN shows what the chroot has (say what).
+           - The four together under 2,700 lines (old: 3,641), 30 % slack.
+Do not:    edit Menu/, Sources/System, Sources/X, the A/B runner files, or
+           StatusItems of S12 (another agent; share its refresh base only
+           once committed, else write to it and say so). Small in-place
+           edits of main.m, GNUmakefile, Tests/Unit/GNUmakefile, SLICES.md
+           only right after re-reading them. Build only in
+           /gershwin/tmp/wa/s13, -j2.
