@@ -23,6 +23,13 @@ the old Menu; phase 7 is the switch.
 
 ## Ground rules for every phase
 
+- **Where the work lives.** The rewrite and everything for it (this plan,
+  QUIRKS.md, the cards, the A/B suite, the stand-ins, later the new Menu)
+  is on the branch `rewrite`, never on dev. Fixes to the current Menu go to
+  dev as before, each with its test, and dev is merged into `rewrite`
+  (a merge, never a rebase) so both Menus are compared at the same state.
+  dev dropped `rewrite/` in 425c888b; that commit is merged here with the
+  "ours" strategy, so merging dev never deletes the rewrite.
 - Both trees build in CI on Debian, Arch, FreeBSD and OpenBSD from the first
   commit of `rewrite/Menu`, so the rewrite never rots. Zero warnings in both.
 - The old `Menu/` keeps working and keeps getting bug fixes. Every fix to the
