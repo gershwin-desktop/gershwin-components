@@ -32,6 +32,7 @@
 @public
     NSString *status;
     NSUInteger plays, pauses, playPauses, stops, nexts, previouss;
+    NSUInteger subscriptions;
 }
 - (void)setStatus:(NSString *)newStatus;
 @end
@@ -102,6 +103,15 @@
 {
     (void)client;
     [self play];
+    return YES;
+}
+
+/* Counted, so the test can tell whether the hub asked this player, and not
+   only an earlier one under the same name, to push its changes. */
+- (BOOL)subscribeWatcher:(bycopy NSString *)serviceName
+{
+    (void)serviceName;
+    subscriptions++;
     return YES;
 }
 
@@ -302,9 +312,40 @@ int main(void)
              "picking the one that is there is accepted");
     }
 
+    /* --- a player that quits and starts again --- */
+    PASS(WaitFor(5.0, ^BOOL{ return player->subscriptions == 1; }),
+         "the hub asks the running player to push its changes");
+
+    /* Player quits: its name goes, and so does its port, so the hub's next
+       call to it fails and the hub drops it. */
+    [connection registerName:nil];
+    [[connection receivePort] invalidate];
+    [connection invalidate];
+    [connection release];
+    connection = nil;
+    PASS(WaitFor(8.0, ^BOOL{ return PlayerNamed(kFakeNativeName, hub) == nil; }),
+         "a player that quit leaves the list");
+
+    /* And starts again under the same name: a new program, which has never
+       been asked to push anything, so the hub must ask it again rather than
+       remember that the one before said yes. */
+    FakeNativePlayer *restarted = [[FakeNativePlayer alloc] init];
+    NSConnection *restartedConnection = [[NSConnection alloc] init];
+    [restartedConnection setRootObject:restarted];
+    PASS([restartedConnection registerName:kFakeNativeName],
+         "the restarted player registers the same name");
+    [hub refresh];
+    PASS(WaitFor(5.0, ^BOOL{ return PlayerNamed(kFakeNativeName, hub) != nil; }),
+         "the hub finds the restarted player");
+    PASS(WaitFor(5.0, ^BOOL{ return restarted->subscriptions == 1; }),
+         "and asks it to push its changes too, instead of polling it (S20)");
+
     /* --- with no player at all --- */
     [hub shutdown];
-    [connection release];
+    [restartedConnection registerName:nil];
+    [restartedConnection invalidate];
+    [restartedConnection release];
+    [restarted release];
 
     /* A hub with nothing to steer answers NO rather than raising, which is
        what a program with no media playing will ask it. */

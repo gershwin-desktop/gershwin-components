@@ -433,6 +433,9 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
            proxy is dropped so that the next poll looks it up again. */
         NSDebugLLog(@"gwcomp", @"MediaHub: the native player is gone: %@", e);
         _nativeProxy = nil;
+        /* Its subscription went with it: a Player started again is asked
+           anew, or it would be left to the slow poll for good. */
+        _subscribed = NO;
         alive = NO;
     }
     if (!alive) {
@@ -486,6 +489,10 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
            by a program that calls back into Media from its own side. */
         [connection enableMultipleThreads];
         _nativeProxy = (id<GSMediaPlayer2>)proxy;
+        /* A proxy looked up afresh may be a player started since the last
+           one went away, and that program was never asked to push; the
+           earlier player's yes does not carry over to it. */
+        _subscribed = NO;
         [self subscribeToNativePlayer:_nativeProxy];
     } @catch (NSException *e) {
         NSDebugLLog(@"gwcomp", @"MediaHub: cannot reach %@: %@", _nativePlayerServiceName, e);
@@ -494,7 +501,7 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
     return _nativeProxy;
 }
 
-/* Asks the player to push its state changes, once per player.
+/* Asks the player to push its state changes, once per running player.
  *
  * A player that answers YES is told about every change at once, and the
  * two-second poll then only has to catch what a push missed.  A player that
