@@ -32,6 +32,11 @@ typedef NS_ENUM(NSInteger, MenuQuitArming) {
    MenuQuitArmingNone. */
 @property (nonatomic, readonly) MenuQuitArming arming;
 
+/* The program's own Quit (and a separator) moved out of its first menu
+   into the added application menu, as MenuQuitTakeQuitFromMenu gives it;
+   nil when nothing was moved. */
+@property (nonatomic, readonly, copy) NSArray *takenQuit;
+
 + (instancetype)sharedController;
 
 /* The application menu to put after the system menu for the window's

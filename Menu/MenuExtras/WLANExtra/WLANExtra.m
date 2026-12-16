@@ -129,6 +129,10 @@ static id<NetworkBackend> CreateNetworkBackend(void)
        and the name of the one running, nil for none. */
     BOOL _accessPointPossible;
     NSString *_accessPointSSID;
+    /* Where the menu's commands run, one after another. */
+    dispatch_queue_t _commandQueue;
+    /* A command finished while a refresh was under way. */
+    BOOL _refreshAfterCurrent;
 }
 
 - (NSString *)_activeWLANSsidFromNMCLI
@@ -256,30 +260,71 @@ static NSString *findTool(NSString *name)
 
 #pragma mark - Actions
 
+/* Turning the radio on or off and leaving a network run nmcli or a helper
+   through sudo, which take seconds (longer while a password dialog waits):
+   on the main thread the whole bar stopped answering meanwhile.  They run
+   one after another on a queue of their own, so an Off then On keeps its
+   order, and the refresh that follows reads off the main thread too. */
+- (void)runBackendCommand:(void (^)(id<NetworkBackend> backend))command
+{
+    /* Captured on the main thread, which owns the ivar: menuExtraWillUnload
+       can nil it while the command runs. */
+    id<NetworkBackend> backend = _backend;
+    if (!backend) {
+        return;
+    }
+    if (!_commandQueue) {
+        _commandQueue = dispatch_queue_create("io.github.gershwin-desktop.menu.wlan.commands", NULL);
+    }
+    dispatch_async(_commandQueue, ^{
+        /* A block on a dispatch queue has no autorelease pool of its own. */
+        @autoreleasepool {
+            @try {
+                command(backend);
+            } @catch (NSException *e) {
+                NSLog(@"WLANExtra: exception in WLAN command: %@", e);
+            }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self->_radioKnown = NO;
+                [self refreshAfterCommand];
+            });
+        }
+    });
+}
+
+/* A refresh already under way began before the command finished, so it
+   cannot show the result: another one follows it. */
+- (void)refreshAfterCommand
+{
+    if (_refreshInFlight) {
+        _refreshAfterCurrent = YES;
+        return;
+    }
+    [self refreshAsyncForMenuOpen:NO];
+}
+
 - (void)turnWLANOn:(id)sender
 {
-    (void)sender;
     NSLog(@"WLANExtra: turnWLANOn sender=%@ backend=%@", sender, _backend);
-    [_backend setWLANEnabled:YES];
-    _radioKnown = NO;
-    [self updateState];
+    [self runBackendCommand:^(id<NetworkBackend> backend) {
+        [backend setWLANEnabled:YES];
+    }];
 }
 
 - (void)turnWLANOff:(id)sender
 {
-    (void)sender;
     NSLog(@"WLANExtra: turnWLANOff sender=%@ backend=%@", sender, _backend);
-    [_backend setWLANEnabled:NO];
-    _radioKnown = NO;
-    [self updateState];
+    [self runBackendCommand:^(id<NetworkBackend> backend) {
+        [backend setWLANEnabled:NO];
+    }];
 }
 
 - (void)disconnectNetwork:(id)sender
 {
-    (void)sender;
     NSLog(@"WLANExtra: disconnectNetwork sender=%@ backend=%@", sender, _backend);
-    [_backend disconnectFromWLAN];
-    [self updateState];
+    [self runBackendCommand:^(id<NetworkBackend> backend) {
+        [backend disconnectFromWLAN];
+    }];
 }
 
 - (void)startAccessPoint:(id)sender
@@ -652,6 +697,10 @@ static NSString *findTool(NSString *name)
 
 - (void)networkBackend:(id<NetworkBackend>)backend didEncounterError:(NSError *)error
 {
+    /* The password dialog was cancelled: nothing failed. */
+    if ([[[error userInfo] objectForKey:NetworkBackendCancelledKey] boolValue]) {
+        return;
+    }
     /* After the call that reported it has returned, and on the main thread:
        the alert runs a modal loop of its own. */
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -810,6 +859,13 @@ static NSString *findTool(NSString *name)
     BOOL forMenuOpen = _menuOpenPending;
     _refreshInFlight = NO;
     _menuOpenPending = NO;
+    if (_refreshAfterCurrent) {
+        _refreshAfterCurrent = NO;
+        /* After this refresh has been committed. */
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self refreshAsyncForMenuOpen:NO];
+        });
+    }
     return forMenuOpen;
 }
 
@@ -844,6 +900,11 @@ static NSString *findTool(NSString *name)
             _connectedWLAN = connected;
             _signalStrength = signal;
         }
+    }
+    /* Joining the same network again later checks it for a captive portal
+       anew, as updateState does. */
+    if (_connectedWLAN == nil) {
+        _previousConnectedSSID = nil;
     }
 
     [self invalidateIfIconChangedFrom:oldIcon];

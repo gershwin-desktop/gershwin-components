@@ -11,6 +11,7 @@
 #import "MenuUtils.h"
 #import "MenuFocusReturn.h"
 #import "ActionSearchFocus.h"
+#import "ActionSearchBox.h"
 #import "PrimaryMonitor.h"
 #import <X11/Xatom.h>
 #import "WindowMonitor.h"
@@ -918,8 +919,7 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
            swallow the last keystroke's delegate callback, so the newest text
            may never have reached startIndexSearchForQuery:; re-reading the
            field here makes the previous debounce search the latest query. */
-        NSString *current = [[self.searchField stringValue]
-            stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+        NSString *current = [self currentQuery];
         if ([current length] == 0) return;
         [self launchIndexSearchForQuery:current];
     });
@@ -998,8 +998,7 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
     if (![self.searchPanel isVisible]) return;
     if (![self.indexSearchQuery isEqualToString:query]) return;
 
-    NSString *current = [[self.searchField stringValue]
-        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    NSString *current = [self currentQuery];
     if (![current isEqualToString:query]) return;
 
     if ([paths count] == 0) return;
@@ -1067,7 +1066,7 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
         return;
     }
 
-    NSString *currentQuery = [[self.searchField stringValue] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    NSString *currentQuery = [self currentQuery];
     if ([currentQuery length] == 0) {
         return;
     }
@@ -1343,11 +1342,19 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
 
 #pragma mark - NSTextFieldDelegate
 
+/* What the box holds now, trimmed.  The field's own value is a key behind
+   while the user types, so the results would match the query before the
+   last key. */
+- (NSString *)currentQuery
+{
+    return [ActionSearchFieldText(self.searchPanel, self.searchField)
+               stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+}
+
 - (void)controlTextDidChange:(NSNotification *)notification
 {
     (void)notification;
-    NSString *searchString = [self.searchField stringValue];
-    [self searchWithString:searchString];
+    [self searchWithString:ActionSearchFieldText(self.searchPanel, self.searchField)];
 }
 
 #pragma mark - Focus Tracking

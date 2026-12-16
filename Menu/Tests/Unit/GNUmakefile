@@ -2,7 +2,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState t_MenuExtraEnabledPreference t_CrashHandler t_MenuTerminationSignals t_MenuKeycodes t_MediaKeyTransport t_ExtraTick
+TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState t_MenuExtraEnabledPreference t_CrashHandler t_MenuTerminationSignals t_MenuKeycodes t_MediaKeyTransport t_ExtraTick t_DBusSubmenuAboutToShow t_WLANExtraCommands
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -84,6 +84,15 @@ t_WLANMenuListPolicy_OBJC_FILES = t_WLANMenuListPolicy.m \
 	../../../Network/NetworkModels.m
 t_WLANMenuListPolicy_OBJCFLAGS += -I../../MenuExtras/WLANExtra -I../../../Network
 t_WLANMenuListPolicy_TOOL_LIBS += -lgnustep-gui
+# The WLAN extra itself (ARC, like the bundle), with a stand-in backend and
+# stand-ins for the other classes it refers to in the test.
+t_WLANExtraCommands_OBJC_FILES = t_WLANExtraCommands.m \
+	../../MenuExtras/WLANExtra/WLANExtra.m \
+	../../MenuExtras/WLANExtra/WLANMenuListPolicy.m \
+	../../../Network/NetworkModels.m
+t_WLANExtraCommands_OBJCFLAGS += -I../../MenuExtras/WLANExtra -I../../../Network
+t_WLANExtraCommands_TOOL_LIBS += -lgnustep-gui -ldispatch
+../../MenuExtras/WLANExtra/WLANExtra.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 # WLANMenuListPolicy is built ARC in its real target (the WLAN extra bundle);
 # match that here. NetworkModels.m (the WLAN model) is MRC in its own
 # library and stays that way - forcing ARC on it would conflict with its
@@ -182,6 +191,11 @@ t_DBusMenuItemState_TOOL_LIBS += -L/usr/local/lib -lintl
 endif
 ../../DBusMenuParser.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 ../../DBusMenuShortcutParser.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+# The AboutToShow bookkeeping of DBusSubmenuManager; the connection, the
+# parser and the Quit controller it talks to are stand-ins in the test.
+t_DBusSubmenuAboutToShow_OBJC_FILES = t_DBusSubmenuAboutToShow.m ../../DBusSubmenuManager.m
+t_DBusSubmenuAboutToShow_TOOL_LIBS += -lgnustep-gui
+../../DBusSubmenuManager.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 t_MenuContentsMatch_OBJC_FILES = t_MenuContentsMatch.m ../../MenuContentsMatch.m
 t_MenuContentsMatch_TOOL_LIBS += -lgnustep-gui
 ../../DBusMenuLayout.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
@@ -305,6 +319,13 @@ t_MenuDBusWakeups_OBJC_FILES = t_MenuDBusWakeups.m ../../MenuDBusWakeups.m
 # When the search box closes because the focus went elsewhere.
 t_ActionSearchFocus_OBJC_FILES = t_ActionSearchFocus.m ../../ActionSearchFocus.m
 ../../ActionSearchFocus.m_FILE_FLAGS += $(ARCFLAGS)
+
+# The search box: the query it reports while the user types; needs DISPLAY
+# (the desktop theme's search field, as in Menu).
+TEST_TOOL_NAME += t_ActionSearchBox
+t_ActionSearchBox_OBJC_FILES = t_ActionSearchBox.m ../../ActionSearchBox.m
+../../ActionSearchBox.m_FILE_FLAGS += $(ARCFLAGS)
+t_ActionSearchBox_TOOL_LIBS += -lgnustep-gui
 
 # The menu bar's widget reaches every menu protocol handler.
 t_MenuProtocolManager_OBJC_FILES = t_MenuProtocolManager.m ../../MenuProtocolManager.m ../../MenuInspector.m

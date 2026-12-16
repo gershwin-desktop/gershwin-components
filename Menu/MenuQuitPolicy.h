@@ -90,6 +90,15 @@ NSArray *MenuQuitTakeQuitFromMenu(NSMenu *menu);
    anew meanwhile). */
 void MenuQuitPutBack(NSArray *taken);
 
+/* The item of menu the program means by title when it reports enabled and
+   check states: matched by title, or the Quit taken from that menu, which
+   stands elsewhere under a title of Menu's ("Quit Gimp"). */
+NSMenuItem *MenuQuitItemWithProgramTitle(NSMenu *menu, NSString *title, NSArray *taken);
+
+/* The title the program gives item: its own, or the one it had before it
+   was taken. */
+NSString *MenuQuitProgramTitleOfItem(NSMenuItem *item, NSArray *taken);
+
 /* A window class or bundle name without case, spaces, hyphens and
    underscores, as Workspace's Dock compares them: "brave-origin" and
    "Brave Origin" fold alike. */
