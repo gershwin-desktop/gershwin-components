@@ -847,3 +847,83 @@ Do not:    edit Sources/Model, Sources/Core, Sources/DBus, Sources/Quit,
            Sources/System or the A/B runner files; change Menu/. Build only
            in /gershwin/tmp/wa/s7, -j2 at most. Never start a Menu or
            MenuNext on :274.
+
+### S9 Media
+Goal:      The media keys (volume, mute, brightness, microphone mute, play,
+           pause, next, previous, WLAN and rfkill on the BSDs) and the media
+           players (MPRIS on the session bus and the native player over
+           Distributed Objects) work in MenuNext as in the old Menu, as the
+           Media module of PLAN (its own module, not part of the media
+           status item); decide here whether MPRIS belongs in the core or in
+           the media status item and record the decision in SLICES.md.
+Read:      ARCHITECTURE.md, SLICES.md (S4: the shortcut set and the X
+           grabs; S5: MBDBus, which MPRIS uses instead of a thread of its
+           own), the QUIRKS rows Q337-Q362, and in the old Menu:
+           MediaKeyController, MediaHub, MPRISMediaController, GSMediaControl
+           (the protocol native players use), the media parts of
+           X11ShortcutManager and MenuController, and the tests t_MediaHub,
+           t_MPRISMediaController.
+Produce:   in rewrite/Menu: Sources/Media (media keys through S4's grabs,
+           the backends created off the main thread as Q339 says, MPRIS on
+           MBDBus without polling where signals suffice and with the bounded
+           full read Q347 keeps, the native player hub under the old DO
+           name so existing players work unchanged), unit tests (pure parts,
+           a live MPRIS test against a stand-in player on a private bus, a
+           native stand-in player over DO), A/B or stand-in checks for the
+           keys (xdotool key XF86AudioPlay reaches the stand-in player), and
+           an "S9" section in SLICES.md with the wiring it did in main.m.
+Done when: - gmake in rewrite/Menu and Tests/Unit (-j1) zero warnings, every
+             ./obj/t_* passes.
+           - With MenuNext installed to SYSTEM from your copy on display
+             :248: the play key reaches an MPRIS stand-in and a native
+             stand-in, volume keys change the stand-in sound backend (or
+             the real one if the chroot has none, without making noise),
+             and the media status item of the old Menu (extras) still shows
+             the players when it runs against MenuNext's hub.
+           - Media module within PLAN budget (500) plus 30 %.
+Do not:    edit Sources/Search (another agent), Sources/DBus other than
+           small additions the MPRIS client needs (say which), the A/B
+           runner files, or Menu/. Small in-place edits of main.m,
+           GNUmakefile, Tests/Unit/GNUmakefile and SLICES.md only right
+           after re-reading them. Build only in /gershwin/tmp/wa/s9, -j2 at
+           most. Never start a Menu or MenuNext on :274.
+
+### S10 Takeover, crash handler, startup and exit
+Goal:      MenuNext starts, runs and ends like the old Menu: one bar per
+           display (a new instance takes over from a running one, Menu and
+           MenuNext count as the same program during the A/B period, PLAN
+           "Status items" note), crash reports for early failures, the
+           window watchdog, startup with the window manager (bar at login
+           without a focus change), clean exit (grabs released, extras
+           closed in order), signals (hangup, lost stdout), no Dock icon,
+           timers that keep running while a menu is open.
+Read:      ARCHITECTURE.md, SLICES.md (all), the QUIRKS rows of section 14
+           (Q424-Q437) and the rows naming takeover, crash handler or
+           watchdog (Q033, Q042, Q064, Q065, Q118, Q130, Q428), and in the
+           old Menu: MenuInstanceTakeover, CrashHandler, MenuWindowWatchdog,
+           MenuApplication.m, main.m, the start and exit parts of
+           MenuController.m, and the tests t_MenuInstanceTakeover,
+           t_MenuWindowWatchdog.
+Produce:   in rewrite/Menu: the takeover (compiled from Menu/ when it fits
+           unchanged, as earlier slices did, else Sources/System), the crash
+           handler, startup and exit in main.m, unit tests for the pure
+           parts, A/B scenarios menu-restart (exists in Tests/AB/real: run
+           it) and takeover (start MenuNext while the old Menu runs and the
+           other way round: exactly one bar afterwards, menus shown), and
+           an "S10" section in SLICES.md. Remove the "MenuNext must not run
+           where Menu runs" limitation from SLICES.md once it is true.
+Done when: - gmake in rewrite/Menu and Tests/Unit (-j1) zero warnings, every
+             ./obj/t_* passes.
+           - On display :249 with MenuNext installed to SYSTEM from your
+             copy: start either Menu, then the other: one bar, the newer
+             one, menus shown; kill -SEGV MenuNext: a crash report is
+             written as the old Menu writes one and the session supervisor
+             (or the A/B session) restarts it; SIGHUP and a closed stdout do
+             not end it.
+           - System module within PLAN budget (1,200) plus 30 %.
+Do not:    edit Sources/Search, Sources/Media (other agents), the A/B
+           runner files, or Menu/ (say what Menu/ would need, the lead
+           changes it on dev). Small in-place edits of main.m, GNUmakefile,
+           Tests/Unit/GNUmakefile and SLICES.md only right after re-reading
+           them. Build only in /gershwin/tmp/wa/s10, -j2 at most. Never
+           start a Menu or MenuNext on :274.
