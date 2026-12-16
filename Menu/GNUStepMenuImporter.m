@@ -24,9 +24,12 @@
 #import <errno.h>
 
 /* The first menu of a program's bar is its application menu, named after
-   it; a GNUstep program keeps an Info submenu there, which goes. */
+   it (the title of the program's main menu); items the program's theme
+   left in the bar itself are gathered there first, and a GNUstep program
+   keeps an Info submenu there, which goes. */
 static void GNUStepInlineInfoSubmenu(NSMenu *bar)
 {
+    MenuGatherApplicationMenu(bar, [bar title]);
     if ([bar numberOfItems] == 0) {
         return;
     }
@@ -1660,6 +1663,14 @@ static GNUStepMenuImporter *sSharedImporter = nil;
             if (depth == 1 && [dataTitle isEqualToString:@"Info"]
                 && [infoData isKindOfClass:[NSDictionary class]]) {
                 [self applyEnabledStatesFromData:infoData toMenu:menu depth:depth + 1];
+            }
+            /* Items the program left in its bar were gathered into the
+               application menu (MenuGatherApplicationMenu). */
+            NSMenuItem *first = [existingItems firstObject];
+            if (depth == 0 && [first hasSubmenu]) {
+                [self applyEnabledStatesFromData:@{ @"items": @[itemData] }
+                                          toMenu:[first submenu]
+                                           depth:1];
             }
             continue;
         }

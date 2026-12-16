@@ -164,6 +164,55 @@ int main(void)
     PASS(!MenuInlineInfoSubmenu(nil, @"Ink"), "no bar at all is fine");
   END_SET("menus left alone")
 
+  START_SET("a bar laid out for a vertical menu")
+    /* What a GNUstep program sends under a theme that leaves its main
+       menu as GNUstep lays it out vertically. */
+    NSMenu *bar = Bar(@[Item(@"About"), Submenu(@"File", @[Item(@"New")]),
+                        Submenu(@"Edit", @[Item(@"Copy")]), Item(@"Quit gs-client")]);
+    NSMenuItem *quit = [bar itemAtIndex: 3];
+    PASS(MenuGatherApplicationMenu(bar, @"gs-client"), "the bar changes");
+    PASS_EQUAL(Layout(bar), @">gs-client|>File|>Edit",
+               "an application menu named after the program stands first");
+    PASS_EQUAL(Layout([[bar itemAtIndex: 0] submenu]), @"About|Quit gs-client",
+               "holding the items that stood in the bar, in their order");
+    PASS([quit menu] == [[bar itemAtIndex: 0] submenu]
+         && [[quit representedObject] isEqual: @"path of Quit gs-client"],
+         "they are the program's own items, still naming their place in its menu");
+    PASS(!MenuGatherApplicationMenu(bar, @"gs-client"), "a second pass changes nothing");
+    PASS_EQUAL(Layout(bar), @">gs-client|>File|>Edit", "and leaves the bar as it was");
+
+    bar = Bar(@[Submenu(@"Info", @[Item(@"Info Panel..."), Item(@"Preferences...")]),
+                Submenu(@"File", @[Item(@"Open")]), [NSMenuItem separatorItem],
+                Submenu(@"Services", @[Item(@"Open in Ink")]), Item(@"Hide"), Item(@"Quit")]);
+    PASS(MenuGatherApplicationMenu(bar, @"Ink"), "Info and Services go too");
+    PASS_EQUAL(Layout(bar), @">Ink|>File", "only the program's own menus stay in the bar");
+    Inline(bar);
+    PASS_EQUAL(Layout([[bar itemAtIndex: 0] submenu]),
+               @"About Ink|-|Preferences...|-|>Services|Hide|Quit",
+               "and the Info items then stand in the application menu as under any theme");
+
+    bar = Bar(@[Submenu(@"File", @[Item(@"Open")]), Submenu(@"Ink", @[Item(@"About Ink")]),
+                Item(@"Quit")]);
+    PASS(MenuGatherApplicationMenu(bar, @"Ink"), "an application menu further on is used");
+    PASS_EQUAL(Layout(bar), @">Ink|>File", "and moved to the front");
+    PASS_EQUAL(Layout([[bar itemAtIndex: 0] submenu]), @"About Ink|Quit",
+               "with the gathered items after its own");
+  END_SET("a bar laid out for a vertical menu")
+
+  START_SET("bars that need no gathering")
+    NSMenu *bar = TerminalBar();
+    PASS(!MenuGatherApplicationMenu(bar, @"Terminal"),
+         "a bar with an application menu and nothing else outside a menu stays");
+    PASS_EQUAL(Layout(bar), @">Terminal|>Shell", "as it is");
+    bar = Bar(@[Submenu(@"File", @[Item(@"Open")]), [NSMenuItem separatorItem]]);
+    PASS(!MenuGatherApplicationMenu(bar, @"Ink"), "a separator alone is nothing to gather");
+    bar = Bar(@[Item(@"Quit")]);
+    PASS(!MenuGatherApplicationMenu(bar, @""), "without a name nothing changes");
+    PASS(!MenuGatherApplicationMenu(bar, nil), "nor with no name at all");
+    PASS_EQUAL(Layout(bar), @"Quit", "the bar stays as it is");
+    PASS(!MenuGatherApplicationMenu(nil, @"Ink"), "no bar at all is fine");
+  END_SET("bars that need no gathering")
+
   [pool release];
   return 0;
 }

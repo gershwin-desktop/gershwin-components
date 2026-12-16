@@ -24,3 +24,16 @@ BOOL MenuInlineInfoSubmenu(NSMenu *applicationMenu, NSString *name);
 
 /* Whether a label names the item that opens a program's info panel. */
 BOOL MenuInfoLabelOpensInfoPanel(NSString *label);
+
+/* Under the program's own theme a GNUstep program may send its bar the
+   way GNUstep lays it out in a vertical menu: About, Info, Services, Hide
+   and Quit in the bar itself, between File and Edit.  Only some themes
+   gather them into an application menu before sending, and Menu must look
+   the same under every theme, so Menu gathers them itself: every item of
+   the bar without a submenu, and the Info and Services submenus, move in
+   their order into the application menu, the first menu of the bar, named
+   name.  An application menu already there (a menu with that name) is
+   used and moved to the front; otherwise one is made.  Returns whether the
+   bar changed; a bar with nothing to gather, or no name, stays as it is,
+   so applying it again changes nothing. */
+BOOL MenuGatherApplicationMenu(NSMenu *bar, NSString *name);

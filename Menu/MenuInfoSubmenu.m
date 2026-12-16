@@ -92,3 +92,60 @@ BOOL MenuInlineInfoSubmenu(NSMenu *applicationMenu, NSString *name)
     }
     return YES;
 }
+
+static BOOL BelongsInApplicationMenu(NSMenuItem *item)
+{
+    if (![item hasSubmenu]) {
+        return YES;
+    }
+    NSString *title = [item title];
+    return [title isEqualToString:@"Info"] || [title isEqualToString:@"Services"];
+}
+
+BOOL MenuGatherApplicationMenu(NSMenu *bar, NSString *name)
+{
+    if (bar == nil || [name length] == 0) {
+        return NO;
+    }
+    NSMenuItem *appItem = nil;
+    NSMutableArray *moving = [NSMutableArray array];
+    for (NSMenuItem *item in [bar itemArray]) {
+        if (appItem == nil && [item hasSubmenu] && [[item title] isEqualToString:name]) {
+            appItem = item;
+        } else if (BelongsInApplicationMenu(item)) {
+            [moving addObject:item];
+        }
+    }
+    /* Separators between gathered items mean nothing once they are gone. */
+    NSMutableArray *kept = [NSMutableArray array];
+    for (NSMenuItem *item in moving) {
+        if (![item isSeparatorItem]) {
+            [kept addObject:item];
+        }
+    }
+    if ([kept count] == 0) {
+        return NO;
+    }
+
+    for (NSMenuItem *item in moving) {
+        [bar removeItem:item];
+    }
+    NSMenu *appMenu;
+    if (appItem != nil) {
+        appMenu = [appItem submenu];
+        if ([bar indexOfItem:appItem] != 0) {
+            [bar removeItem:appItem];
+            [bar insertItem:appItem atIndex:0];
+        }
+    } else {
+        appItem = [[NSMenuItem alloc] initWithTitle:name action:NULL keyEquivalent:@""];
+        appMenu = [[NSMenu alloc] initWithTitle:name];
+        [appMenu setAutoenablesItems:[bar autoenablesItems]];
+        [appItem setSubmenu:appMenu];
+        [bar insertItem:appItem atIndex:0];
+    }
+    for (NSMenuItem *item in kept) {
+        [appMenu addItem:item];
+    }
+    return YES;
+}
