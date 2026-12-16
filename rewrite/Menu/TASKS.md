@@ -976,3 +976,50 @@ Do not:    edit Menu/ (old Menu: say what its adapter would need, the lead
            runner files. Small in-place edits of main.m, GNUmakefile,
            Tests/Unit/GNUmakefile, SLICES.md, PLAN.md only right after
            re-reading them. Build only in /gershwin/tmp/wa/s11, -j2.
+
+### S12 Status items: battery, CPU, RAM, brightness, keyboard, sound, Bluetooth
+Goal:      Seven more of the old Menu's extras run as status items in
+           MenuNext, each a bundle in `StatusItems/<Name>` like the Clock
+           (S11): its principal class creates its `NSStatusItem` through
+           `[NSStatusBar systemStatusBar]`, imports `StatusBar.h` and the
+           backend it needs from `Libraries/`, nothing else of Menu's. They
+           share one small base for refresh timers that run only while
+           the item is shown (ARCHITECTURE "Timers": Status item refresh),
+           at most once a second. Pure parts of the old extras
+           (`Menu/MenuExtras/<Name>Extra`) are compiled unchanged where
+           they fit, as S11 did with WorldClockList.m; their existing unit
+           tests (t_BatteryLidMenuItem, t_BatteryRefresh, t_RAMUsage,
+           t_CPUGovernorBackend, t_BluetoothMenuState,
+           t_SoundJackAlertPolicy, t_SoundJackSettingsModel in
+           Menu/Tests/Unit) are completed first where they miss
+           behavior the item has (phase 0 rule) and then run against the
+           moved code too.
+           Also: MenuNext reads and writes the old Menu's defaults domain
+           (ARCHITECTURE section 9, PLAN "A/B setup": both read the same
+           domain), which S11 found it does not (GNUstep names it after
+           the bundle identifier, MenuNext's own); the status items' keys
+           and the old-key move follow.
+Read:      SLICES.md S11, PLAN.md "Status items", ARCHITECTURE.md (timers,
+           section 9), the QUIRKS rows naming these extras (grep each
+           name), Menu/MenuExtras/{Battery,CPU,RAM,Brightness,Keyboard,
+           Sound,Bluetooth}Extra, their tests, rewrite/Menu/StatusItems/Clock.
+Produce:   StatusItems/{Battery,CPU,RAM,Brightness,Keyboard,Sound,Bluetooth}
+           and the base (StatusItems/Common or a small static part of
+           libStatusBar, say which and why), built and installed by
+           rewrite/Menu's GNUmakefile as the Clock is; unit tests;
+           the A/B scenario status-items extended (each item shown, its
+           menu opens); an "S12" section in SLICES.md with the lines of each.
+Done when: - gmake in Libraries/StatusBar, rewrite/Menu, Tests/Unit (-j1)
+             zero warnings, every test passes.
+           - On a private display with MenuNext installed to SYSTEM from
+             your copy: each item shows, its menu opens by mouse and
+             keyboard, values change (CPU, RAM; battery and brightness
+             where the chroot has none: say what shows), side by side with
+             the old Menu's extras at the same moment (screenshots).
+           - The items together under 1,600 lines (old: 1,637 plus the
+             shared extras code), 30 % slack.
+Do not:    edit Menu/ (say what the old Menu would need), Sources/System or
+           Sources/X (S10 agent), the A/B runner files. Small in-place
+           edits of main.m, GNUmakefile, Tests/Unit/GNUmakefile, SLICES.md
+           only right after re-reading them. Build only in
+           /gershwin/tmp/wa/s12, -j2.
