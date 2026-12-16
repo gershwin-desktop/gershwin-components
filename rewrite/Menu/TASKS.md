@@ -502,3 +502,71 @@ Do not:    touch Menu/ (the old Menu) except to read; touch the Display
            tree there with cp -r; build only there), so the build copy at
            /gershwin/tmp/wa/gc used by other agents is not disturbed;
            install MenuNext to SYSTEM from your copy.
+
+### S3 Native menus over Distributed Objects
+Goal:      GNUstep programs (through the theme's menu client) and the
+           toolkit modules push their menus to MenuNext over the native
+           protocol, and MenuNext shows them with the old Menu's trees and
+           pixels, its application menu normalized as the old Menu does it.
+Read:      ARCHITECTURE.md (sections 2, 3, 4 most), SLICES.md (S1, S2:
+           what exists and how it was decided), PROTOCOLS.md if it exists,
+           the QUIRKS rows whose Module is Native source or Model, and in
+           the old Menu: GNUStepMenuIPC.h (the protocol, shared as is),
+           GNUStepMenuImporter.[hm], GNUStepMenuActionHandler.[hm],
+           MenuDOWorker.[hm] (why one never-ending thread), MenuInfoSubmenu,
+           MenuShortcutItems, MenuWindowMemory, MenuPushGate,
+           MenuContentsMatch, MenuApplicationActivation, MenuProcessLiveness,
+           and the parts of AppMenuWidget.m that load a window's or an
+           application's menu; the toolkit modules in Menu/ToolkitModules
+           only for what they send.
+Produce:   in rewrite/Menu:
+           - Sources/Native/MBDOThread (the one never-ending DO thread: the
+             server's receive port registered under the old Menu's name, and
+             every request Menu sends, each with a 2 s request and reply
+             timeout) and MBNativeSource (the MBSource of ARCHITECTURE.md
+             section 4: menus per window and per application as MBMenuNode
+             trees, activation by path, the enabled-state refresh when a
+             menu opens, unregister and dead programs), events to the main
+             thread through the core.
+           - Sources/Model: MBMenuNode as far as S3 needs it, and
+             MBNormalizeMenu for the application menu (the Info submenu
+             flattened into the first menu, About <App>, what the old Menu
+             does to a GNUstep program's first menu); keep it pure.
+           - The core shows a window's pushed menus (windowMenus,
+             applicationMenus) and replaces the added menu when menus
+             arrive later (no waits, S2 decided).
+           - Unit tests in Tests/Unit: t_NormalizeMenu, t_MenuNode (the
+             protocol's menu data to nodes and back to NSMenu, every key the
+             old importer reads), t_NativeSource (an in-process client
+             against the server on a private name: push, update, unregister,
+             activation path, a client that dies or hangs never blocks or
+             crashes MenuNext), t_DOThread.
+           - Decide what to do with GershwinBehaviors loading into MenuNext
+             (it does, as the process is named Menu): make sure its menu
+             relaunch logic and its client side cannot talk to MenuNext's own
+             server in a way that blocks; record the decision.
+           - "S3" in SLICES.md like S1 and S2. Every timer you add goes
+             into the ARCHITECTURE.md timers table first.
+Done when: - gmake in rewrite/Menu and Tests/Unit with zero warnings; every
+             ./obj/t_* passes (all of them, the S2 ones too).
+           - MenuNext installed to SYSTEM from your build copy; on display
+             :248: `AB_DISPLAY=248 AB_ROOT=/tmp/s3ab sh ab.sh compare
+             /System/Library/CoreServices/Applications/Menu.app/Menu
+             /System/Library/CoreServices/Applications/MenuNext.app/MenuNext
+             gs-default gs-change-menu gs-crash gs-file-first gs-info-submenu
+             gs-no-quit gs-slow-menu gs-two-windows gs-windowless` plus the
+             nomenu ones: every tree the same and every expect passing on
+             both (gs-change-menu and gs-file-first may need S4 and S6:
+             record which steps then differ and why). The pixel grabs may
+             differ in width until the old Menu runs without status items
+             in A/B sessions (another agent is changing session.sh); compare
+             the common width then, as S2 did, and say so.
+           - Tests/Clients/check-gs-client.sh and check-crash-stress.sh
+             (RUNS=40) pass against MenuNext (they take the Menu binary from
+             the environment; read them).
+           - Focus + Native + Model + Core stay within PLAN budgets (20 %).
+Do not:    change Menu/ (except nothing: read only), Tests/AB or Tests/Perf
+           (other agents' files), the theme or libs-gui; implement dropdown
+           keyboard handling or shortcuts (S4), D-Bus (S5), full Quit rules
+           (S6). Build only in your own copy /gershwin/tmp/wa/s3. Never start
+           MenuNext on :274.
