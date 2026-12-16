@@ -11,6 +11,19 @@
 
 NSString *const MenuInspectorServiceName = @"io.github.gershwin-desktop.MenuInspector";
 
+/* Item -> source name, weak keys: an item the importer drops takes its
+   entry with it.  Guarded by @synchronized on the table. */
+static NSMapTable *MenuInspectorSources(void)
+{
+    static NSMapTable *table = nil;
+    @synchronized ([NSMapTable class]) {
+        if (table == nil) {
+            table = [NSMapTable weakToStrongObjectsMapTable];
+        }
+    }
+    return table;
+}
+
 /* Enough for the longest scenario (a storm of 200 switches notes three
    events each); older events are dropped so a long session cannot grow. */
 static const NSUInteger MenuInspectorEventLimit = 2000;
@@ -149,13 +162,44 @@ static NSArray *MenuInspectorModifierNames(NSUInteger mask)
     return names;
 }
 
-static NSDictionary *MenuInspectorDescribeItem(NSMenuItem *item)
++ (void)noteSource:(NSString *)source forItem:(NSMenuItem *)item
+{
+    if (item == nil || source == nil) {
+        return;
+    }
+    NSMapTable *table = MenuInspectorSources();
+    @synchronized (table) {
+        [table setObject:source forKey:item];
+    }
+}
+
++ (NSString *)sourceOfItem:(NSMenuItem *)item
+{
+    if (item == nil) {
+        return nil;
+    }
+    NSMapTable *table = MenuInspectorSources();
+    @synchronized (table) {
+        return [table objectForKey:item];
+    }
+}
+
+static NSDictionary *MenuInspectorDescribeMenu(NSMenu *menu, NSString *fallbackSource);
+
+static NSDictionary *MenuInspectorDescribeItem(NSMenuItem *item, NSString *fallbackSource)
 {
     if ([item isSeparatorItem]) {
         return @{@"separator": @YES};
     }
     NSMutableDictionary *d = [NSMutableDictionary dictionary];
     d[@"title"] = [item title] ? [item title] : @"";
+    NSString *source = [MenuInspector sourceOfItem:item];
+    if (source == nil) {
+        source = fallbackSource;
+    }
+    if (source != nil) {
+        d[@"source"] = source;
+    }
     NSString *key = [item keyEquivalent];
     if ([key length] > 0) {
         d[@"key"] = key;
@@ -168,12 +212,12 @@ static NSDictionary *MenuInspectorDescribeItem(NSMenuItem *item)
         d[@"state"] = @"mixed";
     }
     if ([item hasSubmenu]) {
-        d[@"submenu"] = [MenuInspector describeMenu:[item submenu]];
+        d[@"submenu"] = MenuInspectorDescribeMenu([item submenu], nil);
     }
     return d;
 }
 
-+ (NSDictionary *)describeMenu:(NSMenu *)menu
+static NSDictionary *MenuInspectorDescribeMenu(NSMenu *menu, NSString *fallbackSource)
 {
     if (menu == nil) {
         return @{};
@@ -183,9 +227,21 @@ static NSDictionary *MenuInspectorDescribeItem(NSMenuItem *item)
        be asked by a test, or the test changes what it measures. */
     NSMutableArray *items = [NSMutableArray array];
     for (NSMenuItem *item in [menu itemArray]) {
-        [items addObject:MenuInspectorDescribeItem(item)];
+        [items addObject:MenuInspectorDescribeItem(item, fallbackSource)];
     }
     return @{@"title": [menu title] ? [menu title] : @"", @"items": items};
+}
+
++ (NSDictionary *)describeMenu:(NSMenu *)menu
+{
+    return MenuInspectorDescribeMenu(menu, nil);
+}
+
++ (NSDictionary *)describeBarMenu:(NSMenu *)menu
+{
+    /* Only the top level falls back to "menu": what an importer gave is
+       noted by the protocol manager, so what is left there is Menu's own. */
+    return MenuInspectorDescribeMenu(menu, @"menu");
 }
 
 - (bycopy NSDictionary *)snapshot
@@ -201,7 +257,7 @@ static NSDictionary *MenuInspectorDescribeItem(NSMenuItem *item)
     if (state != nil) {
         [answer addEntriesFromDictionary:state];
     }
-    answer[@"menu"] = [MenuInspector describeMenu:[source inspectorShownMenu]];
+    answer[@"menu"] = [MenuInspector describeBarMenu:[source inspectorShownMenu]];
     NSArray *extras = [source inspectorExtras];
     answer[@"extras"] = extras ? extras : @[];
     NSRect frame = [source inspectorBarFrame];
@@ -216,5 +272,15 @@ void MenuInspectorNote(NSString *kind, NSDictionary *details)
 {
     if ([MenuInspector isEnabled]) {
         [[MenuInspector sharedInspector] noteEvent:kind details:details];
+    }
+}
+
+void MenuInspectorNoteSource(NSMenu *menu, NSString *source)
+{
+    if (![MenuInspector isEnabled] || menu == nil) {
+        return;
+    }
+    for (NSMenuItem *item in [menu itemArray]) {
+        [MenuInspector noteSource:source forItem:item];
     }
 }

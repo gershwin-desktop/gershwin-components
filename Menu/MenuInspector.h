@@ -62,7 +62,24 @@ extern NSString *const MenuInspectorServiceName;
 /* Milliseconds of CLOCK_MONOTONIC: the clock the test runner reads too. */
 + (double)monotonicMilliseconds;
 
+/* Which source gave a menu item: "gnustep" (a GNUstep program over
+   Distributed Objects), "toolkitModule" (a GTK or Qt program through the
+   toolkit modules), "dbusmenu" (com.canonical.dbusmenu), "gtkMenus"
+   (org.gtk.Menus).  The importers' items are noted when the protocol
+   manager hands them out; nothing is kept for an item once it is gone. */
++ (void)noteSource:(NSString *)source forItem:(NSMenuItem *)item;
++ (NSString *)sourceOfItem:(NSMenuItem *)item;
+
+/* describeMenu: for the bar: every top-level menu also says its source,
+   "menu" for those no importer gave (the system menu, the application menu
+   Menu adds).  Public for the unit test. */
++ (NSDictionary *)describeBarMenu:(NSMenu *)menu;
+
 @end
 
 /* Notes an event when the inspector is enabled; a no-op otherwise. */
 void MenuInspectorNote(NSString *kind, NSDictionary *details);
+
+/* Notes the source of every top-level item of the menu when the inspector
+   is enabled; a no-op otherwise. */
+void MenuInspectorNoteSource(NSMenu *menu, NSString *source);

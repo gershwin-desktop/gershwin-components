@@ -9,6 +9,7 @@
 #import "AppMenuWidget.h"
 #import "DBusConnection.h"
 #import "MenuProfiler.h"
+#import "MenuInspector.h"
 #import <dispatch/dispatch.h>
 
 @implementation MenuProtocolManager {
@@ -116,6 +117,20 @@
 
 #pragma mark - Unified Menu Interface
 
+/* The inspector's name for a protocol (MenuInspector.h). */
+static NSString *MenuInspectorSourceForType(MenuProtocolType type)
+{
+    switch (type) {
+    case MenuProtocolTypeCanonical:
+        return @"dbusmenu";
+    case MenuProtocolTypeGTK:
+        return @"gtkMenus";
+    case MenuProtocolTypeGNUstep:
+        return @"gnustep";
+    }
+    return @"unknown";
+}
+
 /* A window whose client pushed its complete menu over the GNUstep protocol
    (GTK and Qt programs, through the toolkit modules) uses that, whatever the
    D-Bus and GTK importers also know about it. */
@@ -199,9 +214,16 @@
 
     for (NSInteger i = 0; i < [stubMenu numberOfItems]; i++)
         [merged addItem:[[stubMenu itemAtIndex:i] copy]];
+    MenuInspectorNoteSource(merged, MenuInspectorSourceForType(MenuProtocolTypeGNUstep));
 
-    for (NSInteger i = 0; i < [dbusMenu numberOfItems]; i++)
-        [merged addItem:[[dbusMenu itemAtIndex:i] copy]];
+    NSString *primarySource = [MenuInspector sourceOfItem:[[dbusMenu itemArray] firstObject]];
+    for (NSInteger i = 0; i < [dbusMenu numberOfItems]; i++) {
+        NSMenuItem *copy = [[dbusMenu itemAtIndex:i] copy];
+        [merged addItem:copy];
+        if (primarySource != nil) {
+            [MenuInspector noteSource:primarySource forItem:copy];
+        }
+    }
 
     return merged;
 }
@@ -214,6 +236,7 @@
         if (authoritative) {
             NSMenu *menu = [authoritative getMenuForWindow:windowId];
             if (menu) {
+                MenuInspectorNoteSource(menu, @"toolkitModule");
                 MENU_PROFILE_END(protocolManagerGetMenuForWindow);
                 return menu;
             }
@@ -233,6 +256,7 @@
 
                 NSMenu *menu = [handler getMenuForWindow:windowId];
                 if (menu) {
+                    MenuInspectorNoteSource(menu, MenuInspectorSourceForType(protocolType));
                     if (protocolType != MenuProtocolTypeGNUstep)
                         menu = [self prependGNUstepStubIfNeeded:menu
                                                      forWindow:windowId
@@ -257,6 +281,7 @@
                 if (menu) {
                     // Cache which protocol handles this window
                     [self.windowToProtocolMap setObject:[NSNumber numberWithUnsignedLong:i] forKey:windowKey];
+                    MenuInspectorNoteSource(menu, MenuInspectorSourceForType((MenuProtocolType)i));
 
                     NSString *protoName = @"Unknown";
                     if (i == 0) protoName = @"Canonical/DBus";
@@ -351,7 +376,9 @@
     if (pid <= 0) return nil;
     id<MenuProtocolHandler> handler = [self handlerForType:MenuProtocolTypeGNUstep];
     if (handler && [handler respondsToSelector:@selector(getApplicationMenuForPID:)]) {
-        return [handler getApplicationMenuForPID:pid];
+        NSMenu *menu = [handler getApplicationMenuForPID:pid];
+        MenuInspectorNoteSource(menu, MenuInspectorSourceForType(MenuProtocolTypeGNUstep));
+        return menu;
     }
     return nil;
 }
