@@ -12,10 +12,10 @@ endif
 ifeq ($(GNUSTEP_MAKEFILES),)
  GNUSTEP_MAKEFILES := /System/Library/Makefiles
 endif
-# The tools share source files outside this directory, whose object
-# subdirectories two tools built at once would both create; a parallel
-# build failed now and then on that mkdir.
-GNUSTEP_MAKE_PARALLEL_BUILDING = no
+# Build with gmake -j1 (Tests/ci-build.sh does): the tools compile the
+# same sources from outside this directory, whose objects land in one
+# shared subdirectory (obj/t_X.obj/../../Sources), so tools built at once
+# race on it.
 include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
@@ -78,5 +78,38 @@ t_DOThread_OBJC_FILES = t_DOThread.m $(SRC)/Native/MBDOThread.m
 t_NativeSource_OBJC_FILES = t_NativeSource.m $(SRC)/Native/MBNativeSource.m \
 	$(SRC)/Native/MBDOThread.m $(SRC)/Model/MBMenuNode.m $(OLD)/MenuPushGate.m \
 	$(OLD)/MenuProcessLiveness.m
+
+# About This Computer, Force Quit and the system commands (S8).  The panels'
+# tests start a private Xvfb.
+TEST_TOOL_NAME += t_SystemCommands t_PowerKeyDevice t_AboutPanel t_ForceQuitPanel
+PROC = ../../../../Processes
+ADDITIONAL_INCLUDE_DIRS += -I$(SRC)/System -I$(SRC)/Quit -I$(PROC) -I../../../../Tests
+
+t_SystemCommands_OBJC_FILES = t_SystemCommands.m $(SRC)/System/MBSystemCommands.m \
+	$(OLD)/MenuPowerKey.m
+$(SRC)/System/MBSystemCommands.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/MenuPowerKey.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_PowerKeyDevice_OBJC_FILES = t_PowerKeyDevice.m $(SRC)/System/MBPowerKeyDevice.m
+$(SRC)/System/MBPowerKeyDevice.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_AboutPanel_OBJC_FILES = t_AboutPanel.m $(SRC)/System/MBAboutPanel.m \
+	$(OLD)/AboutComputerInfo.m $(OLD)/MenuCloseKey.m
+$(SRC)/System/MBAboutPanel.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/AboutComputerInfo.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/MenuCloseKey.m_FILE_FLAGS += $(ARCFLAGS)
+t_AboutPanel_TOOL_LIBS += -lgnustep-gui -lX11
+
+# The Processes sources spell ARC as GS_WITH_ARC, as in the old Menu.
+t_ForceQuitPanel_OBJC_FILES = t_ForceQuitPanel.m $(SRC)/Quit/MBForceQuitPanel.m \
+	$(SRC)/Quit/MBRunningApplications.m $(SRC)/X/MBXFocus.m $(OLD)/ProcessHogMonitor.m \
+	$(OLD)/MenuCloseKey.m $(PROC)/ProcessSampler.m $(PROC)/ProcessInfo.m $(PROC)/ProcessHealth.m
+$(SRC)/Quit/MBForceQuitPanel.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/Quit/MBRunningApplications.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/ProcessHogMonitor.m_FILE_FLAGS += $(ARCFLAGS)
+$(PROC)/ProcessSampler.m_FILE_FLAGS += $(ARCFLAGS) -DGS_WITH_ARC=1
+$(PROC)/ProcessInfo.m_FILE_FLAGS += $(ARCFLAGS) -DGS_WITH_ARC=1
+$(PROC)/ProcessHealth.m_FILE_FLAGS += $(ARCFLAGS) -DGS_WITH_ARC=1
+t_ForceQuitPanel_TOOL_LIBS += -lgnustep-gui -lX11
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

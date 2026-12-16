@@ -21,7 +21,12 @@ status=0
 for dir in .. AB Clients Perf Unit; do
   [ -f "$here/$dir/GNUmakefile" ] || continue
   echo "== rewrite/Menu/Tests/$dir"
-  if ! (cd "$here/$dir" && "$make" -j4 messages=yes) > "$log" 2>&1; then
+  jobs=-j4
+  if [ "$dir" = Unit ]; then
+    # Its tools share object directories (see its GNUmakefile).
+    jobs=-j1
+  fi
+  if ! (cd "$here/$dir" && "$make" $jobs messages=yes) > "$log" 2>&1; then
     cat "$log"
     echo "FAIL: $dir does not build"
     status=1

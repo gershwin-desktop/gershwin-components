@@ -195,8 +195,12 @@ a bug; a slice that needs a new one adds it here first.
 | D-Bus call timeout | 2 s per call (libdbus) | the same for D-Bus programs | D-Bus |
 | libdbus timeouts | as libdbus asks | libdbus's own timeouts, through its callback | D-Bus |
 | Search debounce | 0.1 s, once | indexing waits until typing pauses | Search |
-| Force Quit sampling | 1 s, while the panel is open | "not responding" needs a fresh sample | Quit and Force Quit |
+| Force Quit sampling | 1 s, while the panel is open | "not responding" needs a fresh sample; the same tick asks the X thread for the programs with windows (Q290, Q291) | Quit and Force Quit |
 | Instance takeover wait | 0.1 s steps, at most 5 s | the old instance must let go of the bar and the names | System |
+| Power key long press | 5 s, once per press | held that long the power key shuts down without asking (Q407) | System |
+| Programs quitting | 0.5 s steps, at most 30 s, during a power action | a pid's end is no event on every system; programs get the Workspace's 30 s to quit (Q404) | System |
+| After Kill | 2 s, once | programs sent TERM go before the power command runs (Q404) | System |
+| Power command bound | 8 s, once | a power command still running has the system going down with it (Q405) | System |
 
 No timer waits for menus, polls for programs, rescans windows, reloads
 defaults or watches the scale factor: each of those is an event (pushes, X

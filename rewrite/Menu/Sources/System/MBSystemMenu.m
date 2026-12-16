@@ -7,6 +7,7 @@
 #import <AppKit/AppKit.h>
 #import "MBSystemMenu.h"
 #import "MBMenuNode.h"
+#import "MBSystemCommands.h"
 
 NSString *const MBSystemMenuTitle = @"\u2318";
 
@@ -228,11 +229,17 @@ MBMenuNode *MBSystemMenuCurrent(void)
                             children:panes token:@{@"command": @"preferences"}],
         [MBMenuNode separator],
         Command(@"Force Quit...", @"forceQuit", @"\033", NSCommandKeyMask | NSShiftKeyMask),
-        [MBMenuNode separator],
+        [MBMenuNode separator]
+    ];
+    /* Sleep only where it works (Q406). */
+    if ([[MBSystemCommands shared] canSleep]) {
+        items = [items arrayByAddingObject:Command(@"Sleep", @"sleep", nil, 0)];
+    }
+    items = [items arrayByAddingObjectsFromArray:@[
         Command(@"Restart...", @"restart", nil, 0),
         Command(@"Shut Down...", @"shutDown", nil, 0),
         Command(@"Log Out...", @"logOut", nil, 0)
-    ];
+    ]];
     menu = [MBMenuNode submenuWithTitle:MBSystemMenuTitle role:MBMenuRoleSystemMenu
                                children:items token:nil];
     signature = now;

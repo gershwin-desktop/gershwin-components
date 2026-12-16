@@ -54,4 +54,29 @@ ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-arc-exceptions -fobjc-runtime=gnustep-
 	-Wall -Wextra -Wno-unused-parameter
 ADDITIONAL_GUI_LIBS += -lXrandr -lX11
 
+# About This Computer, Force Quit and the system commands (S8).  The Force
+# Quit panel reads the process table with the Processes application's
+# sampler, which spells ARC as GS_WITH_ARC; Sleep asks libEnergyBackend.
+PROC = ../../Processes
+MenuNext_OBJC_FILES += \
+	Sources/System/MBSystemCommands.m \
+	Sources/System/MBSystemHost.m \
+	Sources/System/MBAboutPanel.m \
+	Sources/System/MBPowerKeyDevice.m \
+	Sources/Quit/MBForceQuitPanel.m \
+	Sources/Quit/MBRunningApplications.m \
+	$(OLD)/AboutComputerInfo.m \
+	$(OLD)/MenuPowerKey.m \
+	$(OLD)/MenuCloseKey.m \
+	$(OLD)/ProcessHogMonitor.m \
+	$(PROC)/ProcessSampler.m \
+	$(PROC)/ProcessInfo.m \
+	$(PROC)/ProcessHealth.m
+$(PROC)/ProcessSampler.m_FILE_FLAGS += -DGS_WITH_ARC=1
+$(PROC)/ProcessInfo.m_FILE_FLAGS += -DGS_WITH_ARC=1
+$(PROC)/ProcessHealth.m_FILE_FLAGS += -DGS_WITH_ARC=1
+ADDITIONAL_INCLUDE_DIRS += -ISources/Quit -I$(PROC) -I../../Energy \
+	-I/System/Library/Headers/EnergyBackend
+ADDITIONAL_GUI_LIBS += -lEnergyBackend
+
 include $(GNUSTEP_MAKEFILES)/application.make

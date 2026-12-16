@@ -331,3 +331,122 @@ Left:
   (S10): until then MenuNext must not run where Menu runs.
 - `MBCore` and `main.m` (813 lines) still have no row in PLAN's budget
   table; App names is 22 lines over its 350 (MBProcessName).
+
+## S8 (modules): About This Computer, Force Quit and the system commands
+
+The system menu's commands as modules, not yet wired into `main.m`
+(lines below): About This Computer, Force Quit (panel; its key comes from
+the model with S4), Sleep where the old Menu offers it, Restart, Shut
+Down, Log Out, and the power key's short and long press.
+
+Files: `Sources/System/MBSystemCommands` (dispatch, confirmations, the
+power actions, the power key timing, the command per system),
+`MBSystemHost` (the real system behind it), `MBAboutPanel`,
+`MBPowerKeyDevice` (the input devices' power key, for the X thread);
+`Sources/Quit/MBForceQuitPanel`, `MBRunningApplications`;
+`MBSystemMenu` gained the Sleep item. Compiled unchanged from the old
+tree: `AboutComputerInfo`, `MenuPowerKey`, `MenuCloseKey`,
+`ProcessHogMonitor`, and `../Processes/ProcessSampler`, `ProcessInfo`,
+`ProcessHealth`, as the old Menu does. Tests: `t_SystemCommands`,
+`t_PowerKeyDevice`, `t_AboutPanel`, `t_ForceQuitPanel`.
+
+Lines (`Tools/loc.sh`):
+
+| Module | Files | Lines | Budget |
+|---|---|---|---|
+| System | MBSystemCommands 316, MBSystemHost 205, MBAboutPanel 361, MBSystemMenu 221, AboutComputerInfo (shared) 565 | 1668 | 1,200 (+39%, review; takeover and crash handler, S10, still to come) |
+| Quit and Force Quit | MBForceQuitPanel 393, MBRunningApplications 38, MenuQuitPolicy (shared, S2) 479, ProcessHogMonitor 145, MenuCloseKey 9 | 1064 | 1,100 |
+| (same, the process table) | ProcessSampler 377, ProcessInfo 202, ProcessHealth 836 (shared with Processes.app) | 1415 | counted there: 2479 of 1,100 |
+| Shortcuts | MBPowerKeyDevice 84, MenuPowerKey (shared) 46 | 130 | 650 |
+
+Checked:
+- `gmake` in `rewrite/Menu` (after removing `obj`) and in `Tests/Unit`:
+  zero warnings.
+- `./obj/t_SystemCommands` 48 passed, `t_PowerKeyDevice` 12,
+  `t_AboutPanel` 28, `t_ForceQuitPanel` 28 (both start a private Xvfb);
+  the other tools of the directory pass as before.
+- Screenshots on a private Xvfb (:249), each panel opened by a scratch
+  tool around the old controller and around the new one, with three
+  stand-in client windows (TextEdit, Terminal, Preview): under the plain
+  GNUstep theme both panels are identical to the pixel; under Eau About
+  is identical and Force Quit differs only in the face of the Force Quit
+  button (about 100x18 px), which differs as much between two runs of
+  the old panel: the theme's default button.
+- The real host in a scratch tool with a real X thread and DO thread:
+  the programs come from `_NET_CLIENT_LIST`, terminate: reaches a DO
+  stand-in and an absent name counts as not asked, a command that ends
+  well, fails or is missing, a command still running after 8 s counts as
+  done (finished once), and the confirmation runs only once the run loop
+  is back in its default mode.
+
+Decided:
+- No thread beyond ARCHITECTURE.md section 2. The power command and
+  Sleep are NSTasks whose end arrives on the main run loop (the old Menu
+  waited on dispatch threads); programs are found on the X thread and
+  asked to quit on the DO thread (its 2 s bound per request instead of
+  the old 3 s). The Force Quit panel samples the process table on the
+  main thread in its 1 s tick (about 2 ms for 60 processes) instead of a
+  dispatch queue at 0.7 s and 2 s; its first reading judges memory at
+  once, CPU follows after 1 s.
+- The input devices' power key gets no thread either: S4's X thread adds
+  the descriptors of `MBPowerKeyDeviceOpenAll()` to the poll() it waits
+  in, calls `MBPowerKeyDeviceDrain(fd, revents, report)` for each ready
+  one and stops polling one for which it returns NO; report posts
+  `powerKeyPressed` or `powerKeyReleased` to the main thread, and so does
+  its grab of XF86PowerOff (press and release, Q256). A press seen by
+  both counts once (MenuPowerKey's phase).
+- The device list reads the key bitmap of `/proc/bus/input/devices` from
+  its last word, which holds key 0. The old Menu reads it from the first,
+  so it misses a power button whose bitmap is `10000000000000 0` (key
+  116 in the second word) and in a keyboard's four words reads bit 180
+  instead: a bug of the old Menu, tested here
+  (`t_PowerKeyDevice`), not copied; it wants a QUIRKS row.
+- The confirmation opens when the run loop is back in its default mode
+  (`performSelector:afterDelay:0 inModes:` default), which a menu's
+  tracking loop and a modal panel are not: the 0.3 s and 0.15 s waits go
+  (Q395). Sleep asks nothing, as before.
+- A second power action is not started while one runs; the power key's
+  long-press check of an earlier press cannot end a later press early.
+- The four new timers (power key 5 s, programs quitting 0.5 s up to 30 s,
+  2 s after Kill, the 8 s command bound) are in ARCHITECTURE.md section 7.
+- Force Quit takes its programs from a source block (the X thread in
+  MenuNext), chooses the first row when they arrive, and keeps the
+  choice by pid; `MBRunningApplications` replaces the old
+  `RunningApplicationList`, which opened an X connection of its own.
+
+Wiring, for the lead, in `Sources/main.m`:
+```objc
+#import "MBSystemCommands.h"
+#import "MBSystemHost.h"
+
+/* in -applicationDidFinishLaunching:, before [self.core start] (the system
+   menu asks whether to offer Sleep when it is first built): */
+    MBSystemHost *systemHost = [[MBSystemHost alloc] init];
+    [MBSystemCommands shared].host = systemHost;
+
+/* after self.doThread is created: */
+    systemHost.xThread = self.xThread;
+    systemHost.doThread = self.doThread;
+
+/* in -chooseItem:, before the last else: */
+    } else if ([MBSystemCommands performCommand:token[@"command"]]) {
+        /* About, Force Quit, Sleep and the power commands (S8). */
+```
+and with S4: the X thread's power key, from the grab and from the
+devices, calls `[[MBSystemCommands shared] powerKeyPressed]` and
+`powerKeyReleased` on the main thread.
+
+Left:
+- Wiring (above) and the A/B scenario force-quit.sh, about-panel and
+  power-dialog-after-menu (Tests/AB belongs to another card).
+- `AboutComputerInfo` (shared) reads the X server's vendor through an X
+  connection it opens and closes on the main thread while the panel
+  opens; the one X connection rule would want the vendor from the X
+  thread or AppKit's connection, a change in `Menu/`.
+- `ProcessInfo` needs `ProcessHealth` (836 lines) only for
+  `ProcessStateDescription`; moving that function would take the file
+  out of both Menus (a change in `Processes/`).
+- The lid (PLAN S8 names it) is not on this card: the old Menu's
+  `EnergyDisplaySleepFollower` from libEnergyBackend would be started by
+  main.m as there.
+- Strings stay English until MenuNext has its Localizable.strings.
