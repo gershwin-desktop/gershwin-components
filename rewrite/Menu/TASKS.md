@@ -684,3 +684,68 @@ Do not:    change Menu/, the theme or libs-gui; touch Sources/System or
            than by small in-place edits right after re-reading them;
            implement D-Bus (S5) or search (S7). Build only in your own copy
            /gershwin/tmp/wa/s4. Never start MenuNext on :274.
+
+### S5 (modules) D-Bus and the DBusMenu source
+Goal:      Programs that export their menus over D-Bus (com.canonical.dbusmenu
+           with the registrar com.canonical.AppMenu.Registrar: Electron,
+           Chromium, Firefox, KDE and GTK programs with appmenu modules)
+           get their menus into MenuNext as into the old Menu, without
+           polling, as modules the lead wires into the core afterwards
+           (S4 owns main.m and Core meanwhile).
+Read:      ARCHITECTURE.md (2 threads: D-Bus runs on the main run loop
+           through libdbus's watch, timeout and dispatch callbacks; 4
+           sources; 8 timers), SLICES.md (S3 shows the shape a source has:
+           MBNativeSource, its events and delegate), the QUIRKS rows whose
+           Module is "DBusMenu source" or "D-Bus" (about 40, Q104, Q134-Q172,
+           Q231-Q237, Q344-Q353, S02), and in the old Menu: DBusConnection,
+           DBusMenuImporter, DBusMenuParser, DBusMenuLayout,
+           DBusMenuActionHandler, DBusMenuShortcutParser, DBusSubmenuManager
+           (about 4,500 lines; read for behavior, write anew), and
+           Tests/Clients/dbusmenu-client.c with check-dbusmenu-client.sh and
+           Tests/AB/scenarios/dbusmenu-*.sh.
+Produce:   in rewrite/Menu:
+           - Sources/DBus/MBDBus.[hm]: a small typed wrapper on libdbus
+             (session bus, calls with a 2 s bound and a reply block, signal
+             matches, exporting an object for the registrar, variants to
+             Foundation values), dispatched on the main run loop through
+             libdbus's callbacks; no thread, no polling timer.
+           - Sources/DBus/MBDBusMenuSource.[hm]: the registrar
+             (RegisterWindow, UnregisterWindow, GetMenuForWindow, owned
+             name taken over as the old Menu does), GetLayout into
+             MBMenuNode (the same node keys and leaf tokens of the form
+             {"dbus": YES, "service", "path", "id"} so MBCore can route
+             activation), LayoutUpdated and ItemsPropertiesUpdated,
+             NameOwnerChanged for programs that go away, AboutToShow before
+             a submenu opens, Event "clicked" for activation, shortcuts
+             parsed as the old Menu does, the late export fallback of Q155
+             (asked again when the name appears, bounded), events and a
+             delegate shaped like MBNativeSource's.
+           - Pure parts (layout to node, shortcut parsing, the registry of
+             windows keyed so a reused window id cannot touch a new
+             registration) in files of their own with unit tests in
+             Tests/Unit (hand-written GNUmakefile; never gnustep-tests):
+             t_DBusMenuLayout, t_DBusShortcut, t_DBusRegistry, and a live
+             t_DBusMenuSource against Tests/Clients/dbusmenu-client on a
+             private bus (dbus-run-session or a private dbus-daemon,
+             never the session bus of :274).
+           - An "S5 (modules)" section in SLICES.md: files, lines per module
+             against PLAN budgets (D-Bus 500, DBusMenu source 1,000, plus
+             30 %), checks, decisions, and the exact lines the lead must
+             add to main.m and MBCore to wire it (how a D-Bus menu event
+             becomes the same core event a native one does, how a leaf
+             token reaches -activate:).
+Done when: - gmake in rewrite/Menu (add your files to its GNUmakefile, link
+             -ldbus-1 the way Menu/GNUmakefile does on every UNAME_S) and
+             in Tests/Unit with zero warnings; every ./obj/t_* passes.
+           - A scratch tool (not committed, or under Tests/Unit if it is a
+             test) runs the source on a private bus against
+             dbusmenu-client in each of its modes the scenarios use
+             (default, children, late export 600 and 3000, layout update,
+             no quit, props only) and prints the node trees; they match
+             what the old Menu's inspector shows for the same scenario
+             (run the old Menu with ab.sh's session.sh on display :247).
+Do not:    edit Sources/main.m, Sources/Core, Sources/Native, Sources/X,
+           Sources/BarUI, Sources/System, Sources/Quit (other agents; you
+           may read them); edit Tests/AB runner files or Tests/Perf;
+           change Menu/. Build only in /gershwin/tmp/wa/s5, with -j2 at
+           most. Never start a Menu or MenuNext on :274.
