@@ -60,6 +60,7 @@ Menu_OBJC_FILES = \
 	MenuDesktopEntryNames.m \
 	MenuInfoSubmenu.m \
 	MenuProcessLiveness.m \
+	MenuDOWorker.m \
 	MenuApplicationActivation.m \
 	MenuTransientOwner.m \
 	MenuBarStateMachine.m \
