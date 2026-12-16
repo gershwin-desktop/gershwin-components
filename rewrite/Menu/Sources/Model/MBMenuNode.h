@@ -9,10 +9,9 @@
 /* The one menu model of MenuNext (ARCHITECTURE.md section 3): every
  * protocol's menus become these values, the bar renders them, the
  * inspector reports them.  Immutable, so a value handed from one module to
- * another can never change under the receiver; copying returns self.
- * Slice S2 needs only what the system menu and the added application menu
- * carry; images, state images and on-demand children come with the
- * sources that send them. */
+ * another can never change under the receiver; copying returns self, and
+ * the -nodeWith... methods return changed copies.  On-demand children come
+ * with the D-Bus source (S5). */
 
 typedef NS_ENUM(NSInteger, MBMenuRole) {
     MBMenuRoleItem = 0,
@@ -31,6 +30,15 @@ typedef NS_ENUM(NSInteger, MBMenuState) {
     MBMenuStateMixed
 };
 
+/* What a new value changes against the one shown (Q005, Q014). */
+typedef NS_ENUM(NSInteger, MBMenuChange) {
+    MBMenuChangeNone = 0,
+    /* Only enabled and check states: patched into the shown menu. */
+    MBMenuChangeStates,
+    /* Titles, keys, items or submenus: the menu is built again. */
+    MBMenuChangeStructure
+};
+
 @interface MBMenuNode : NSObject <NSCopying>
 
 @property (nonatomic, readonly, copy) NSString *title;
@@ -45,6 +53,14 @@ typedef NS_ENUM(NSInteger, MBMenuState) {
 /* How the item's owner finds it again when it is chosen (a source's
    token, a path, a command name); opaque to everyone else. */
 @property (nonatomic, readonly, strong) id token;
+/* The title of the submenu itself where the program gave it one of its
+   own; nil: the item's title. */
+@property (nonatomic, readonly, copy) NSString *submenuTitle;
+/* PNG data a program sent: keys "image", "onStateImage",
+   "mixedStateImage", "offStateImage" (Q129). */
+@property (nonatomic, readonly, copy) NSDictionary *images;
+/* The program wants its key equivalent handled by Menu's grab (Q198). */
+@property (nonatomic, readonly) BOOL shortcutViaMenu;
 
 + (instancetype)separator;
 + (instancetype)itemWithTitle:(NSString *)title token:(id)token;
@@ -59,6 +75,33 @@ typedef NS_ENUM(NSInteger, MBMenuState) {
                       enabled:(BOOL)enabled state:(MBMenuState)state
                      children:(NSArray *)children token:(id)token;
 
+- (instancetype)nodeWithTitle:(NSString *)title;
+- (instancetype)nodeWithChildren:(NSArray *)children;
+- (instancetype)nodeWithEnabled:(BOOL)enabled state:(MBMenuState)state;
+- (instancetype)nodeWithSubmenuTitle:(NSString *)submenuTitle images:(NSDictionary *)images
+                     shortcutViaMenu:(BOOL)shortcutViaMenu;
+
 - (BOOL)isSeparator;
 
+/* Every field equal, tokens and children too. */
+- (BOOL)isEqualToNode:(MBMenuNode *)other;
+
 @end
+
+/* What the menus `next` change against `shown` (arrays of top-level
+   nodes): none, only states, or structure. */
+MBMenuChange MBMenuDiff(NSArray *shown, NSArray *next);
+
+/* root with the enabled and check states of `states`, a tree of the same
+   shape (a program's state push, addressed by place, Q116); root itself
+   where the shapes differ, as a full push follows then. */
+MBMenuNode *MBMenuNodeWithStatesOf(MBMenuNode *root, MBMenuNode *states);
+
+/* root with the states of flat [title, enabled, state] triples, matched by
+   title at any depth: the protocol's answer to a validation
+   (validateMenuStateForWindow:); state is AppKit's (1 on, -1 mixed). */
+MBMenuNode *MBMenuNodeWithFlatStates(MBMenuNode *root, NSArray *triples);
+
+/* AppKit's item state (1, 0, -1) as a model state and back. */
+MBMenuState MBMenuStateFromAppKit(NSInteger state);
+NSInteger MBMenuStateToAppKit(MBMenuState state);

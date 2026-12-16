@@ -53,7 +53,13 @@ static const CGFloat MBBarEdgeMargin = 8.0;
                       _geometry.contentSize.height);
 }
 
-- (void)showMenus:(NSArray *)nodes target:(id)target action:(SEL)action
+- (void)patchMenus:(NSArray *)nodes
+{
+    MBPatchMenuStates([_menuView menu], nodes);
+    [_menuView setNeedsDisplay:YES];
+}
+
+- (void)showMenus:(NSArray *)nodes title:(NSString *)title target:(id)target action:(SEL)action
 {
     if (_view == nil) {
         return;
@@ -64,7 +70,7 @@ static const CGFloat MBBarEdgeMargin = 8.0;
         [_menuView removeFromSuperview];
         _menuView = nil;
     }
-    NSMenu *menu = MBMenuFromNodes(@"", nodes, target, action);
+    NSMenu *menu = MBMenuFromNodes(title, nodes, target, action);
     MBBarMenuView *view = [[MBBarMenuView alloc] initWithFrame:[self menuViewFrame]];
     [view setHorizontal:YES];
     [view setMenu:menu];

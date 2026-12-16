@@ -205,3 +205,129 @@ Left for later slices or the lead:
 - GershwinBehaviors is loaded into MenuNext (seen in its log) because it
   is named `Menu`; harmless now, to be looked at with the native source
   (S3).
+
+## S3: native menus over Distributed Objects
+
+MenuNext serves the old Menu's server name
+(`io.github.gershwin-desktop.MenuServer`) on a Distributed Objects thread
+of its own and shows the menus GNUstep programs push through
+GershwinBehaviors and the toolkit modules: per window, and per program
+for programs without windows. The menus become `MBMenuNode` values on the
+DO thread, are normalized as the old importer does (About and Quit
+gathered in the menu named after the program, Quit moved out of File, the
+Info submenu flattened with About <Program>), and reach the main thread as
+events. A program's menus replace the added menu when they arrive after
+its window came forward; nothing waits for them. Choosing an item sends
+the program its path; opening a menu asks the program for fresh states
+and for the submenus it fills when used, each request bounded at 2 s.
+
+Files: `Sources/Native/MBDOThread`, `MBNativeSource`,
+`Sources/Model/MBNormalizeMenu` (new); `Sources/Model/MBMenuNode` (images,
+submenu titles, the diff, states by place and by title),
+`Sources/Core/MBCore` (registrations, showing pushed menus, patching
+states), `MBAppNames` (`MBProcessName`), `Sources/BarUI/MBBarMenuView`
+(images, `MBPatchMenuStates`), `MBBarController`, `Sources/main.m`
+(changed); `GNUmakefile`; `Tests/Unit/t_NormalizeMenu`, `t_MenuNode`,
+`t_DOThread`, `t_NativeSource` (new); ARCHITECTURE.md section 7 (the
+timers below). Compiled from `Menu/` unchanged: `MenuPushGate`,
+`MenuProcessLiveness`; `GNUStepMenuIPC.h` shared.
+
+Lines (`Tools/loc.sh -f`, S3 state of the build copy):
+
+| Module | Files | Lines | Budget |
+|---|---|---|---|
+| Model | MBMenuNode, MBNormalizeMenu | 483 | 600 |
+| Native source | MBDOThread, MBNativeSource | 637 (+ MenuPushGate, MenuProcessLiveness shared) | 900 |
+| Focus | MBXThread, MBXFocus, MBXErrorTrap | 798 (unchanged) | 700 (+14%, within the 20% slack) |
+| Bar state | MBBarState | 360 (unchanged) | 450 |
+| App names | MBAppNames, MenuDesktopEntryNames | 372 | 350 (+6%) |
+| (none) | MBCore 539, main.m 274 | 813 | - |
+
+Checked:
+- `gmake` in `rewrite/Menu` (after `gmake clean`) and in `Tests/Unit`:
+  zero warnings.
+- Unit tests, each `./obj/t_*` in `Tests/Unit`: t_AppNames 23 passed,
+  t_BarState 58, t_DOThread 20, t_FocusWindows 62, t_MenuNode 52,
+  t_NativeSource 31, t_NormalizeMenu 67, t_XErrorTrap 9; no failures;
+  t_NativeSource, t_DOThread and t_NormalizeMenu three more runs each,
+  no failure.
+- Installed to SYSTEM from the build copy; nothing new under `/Local`.
+- `AB_DISPLAY=248 AB_ROOT=/tmp/s3ab sh ab.sh compare Menu MenuNext
+  gs-default gs-change-menu gs-crash gs-file-first gs-info-submenu
+  gs-no-quit gs-slow-menu gs-two-windows gs-windowless nomenu-default
+  nomenu-class nomenu-generic-class nomenu-dialog nomenu-desktop-entry
+  nomenu-entry-removed nomenu-helper-windows`: "16 scenarios, 37 steps
+  same, 0 differ by a known bug, 0 differ unexplained, 0 failures", every
+  expectation passing on both Menus (twice, before and after the last
+  changes). gs-change-menu and gs-file-first pass already: the renamed
+  and disabled items come as structure and state pushes, and the empty
+  disabled application menu the theme sends is kept disabled, as the old
+  Menu does. gs-crash: the bar is back at the system menu 44 to 62 ms
+  after the program ended (old Menu about 1.2 to 1.5 s).
+- `Tests/Clients/check-gs-client.sh` with `CHECK_DISPLAY=249
+  MENU_BINARY=.../MenuNext.app/MenuNext`: 38 passed, 0 failed
+  (crashAfterMs: back to the system menu after 66 ms).
+  `check-crash-stress.sh` with `RUNS=40`: 2 passed, 0 failed.
+
+Decisions:
+- One DO thread for the server and every request to programs; requests
+  and replies time out after 2 s both ways. Blocks are queued in the
+  default run loop mode only, so a block never runs inside another
+  request's wait for its reply (GNUstep's common modes include the reply
+  mode). A block that raises is logged; the thread goes on.
+- The server name is checked every 30 s and registered again on a fresh
+  connection when it no longer leads here (Q105); a failed registration
+  is retried at 2, 4, 8, 16, then 30 s (Q106). Both are in ARCHITECTURE.md
+  section 7, with the push gate, and the sentence there that no timer
+  checks the name server now names this one exception.
+- The push gate (Q108) is the old `MenuPushGate`, compiled unchanged, per
+  window or per program (0.1 s menus, 0.05 s states), on the DO thread.
+- A dead program: its window's DestroyNotify (gs-crash), a failed reply,
+  or its pid checked before anything is asked of it (`MenuProcessIsAlive`,
+  Q110). A message port does not notice a closed peer by itself (a oneway
+  send to it is lost without an error; t_NativeSource showed this), so a
+  program without windows that dies while its menus are shown is noticed
+  when focus changes (the core checks the pid, S04) or the bar's menu
+  opens, not by a poll. QUIRKS Q110 says "connection death"; in practice
+  that only comes with traffic.
+- GershwinBehaviors loads into MenuNext as into every GNUstep program: it
+  registers `MenuClient.<pid>`, starts its own server link thread and
+  pushes NSApp's main menu, which MenuNext has none of. MenuNext ignores
+  pushes from its own pid and never sends requests to it, so the bar can
+  never wait on itself. Its relaunch manager only takes a snapshot (it
+  captured another display's old Menu in the logs, as S06 says) and is
+  never asked to relaunch; its check for a running Menu looks for the
+  process name `Menu`, MenuNext's is `MenuNext`, so a program that
+  starts before MenuNext's server may show its own menu until it pushes
+  again. Not loading the bundle would need a change to the theme or to
+  how MenuNext is started; left as it is.
+- No walk from a child window to its top-level window (Q112): the theme
+  registers the managed top-level window; gs-two-windows passes.
+- The normalization is ported to `MBMenuNode` values (`MBNormalizeMenu`):
+  the old code works on NSMenu objects and cannot run on the DO thread.
+  Its rules are kept, including the Eau theme's empty disabled
+  application menu staying disabled (gs-file-first tree).
+- Shown menus are compared as values: only states changed means a patch
+  in place, also while a menu is open; a structure change while a menu is
+  open waits until it closes, so submenus a toolkit fills when used show
+  at the next open (S4 brings the dropdowns).
+- The program's own menu is the key of window 0 in the source; the
+  registrations remember for each window which client (and pid) pushed,
+  and a late unregister from another client is ignored (Q006, Q111).
+  Windows asked for their menus once are kept (at most 512) so a window
+  without menus is not asked again on every focus.
+- `_MENU_APPLICATIONS` is published on the root window, as the old Menu
+  does, with the pids of programs that pushed their own menu.
+- `blinkMenuTitle:` is accepted and ignored until the title blink (S4).
+- The inspector's per-item source note is called only when the inspector
+  has it (`respondsToSelector:`), so MenuNext builds against the
+  committed inspector and uses the newer one when it lands.
+- `nodeWithChildren:` returns the same value for the same items, so a
+  normalizing pass that changed nothing hands back what it got.
+
+Left:
+- Dropdowns, key equivalents, the title blink, and opening menus
+  refreshed by the program (S4); D-Bus menus (S5); the instance takeover
+  (S10): until then MenuNext must not run where Menu runs.
+- `MBCore` and `main.m` (813 lines) still have no row in PLAN's budget
+  table; App names is 22 lines over its 350 (MBProcessName).

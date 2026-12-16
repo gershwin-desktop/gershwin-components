@@ -26,11 +26,16 @@ SHARED_FILES = \
 	$(OLD)/MenuBarGeometry.m \
 	$(OLD)/MenuInspector.m \
 	$(OLD)/MenuQuitPolicy.m \
-	$(OLD)/MenuDesktopEntryNames.m
+	$(OLD)/MenuDesktopEntryNames.m \
+	$(OLD)/MenuPushGate.m \
+	$(OLD)/MenuProcessLiveness.m
 
 MenuNext_OBJC_FILES = \
 	Sources/main.m \
 	Sources/Model/MBMenuNode.m \
+	Sources/Model/MBNormalizeMenu.m \
+	Sources/Native/MBDOThread.m \
+	Sources/Native/MBNativeSource.m \
 	Sources/Core/MBBarState.m \
 	Sources/Core/MBAppNames.m \
 	Sources/Core/MBCore.m \
@@ -43,7 +48,7 @@ MenuNext_OBJC_FILES = \
 	Sources/System/MBSystemMenu.m \
 	$(SHARED_FILES)
 
-ADDITIONAL_INCLUDE_DIRS += -ISources -ISources/Model -ISources/Core -ISources/X \
+ADDITIONAL_INCLUDE_DIRS += -ISources -ISources/Model -ISources/Native -ISources/Core -ISources/X \
 	-ISources/BarUI -ISources/System -I$(OLD)
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-arc-exceptions -fobjc-runtime=gnustep-2.0 \
 	-Wall -Wextra -Wno-unused-parameter

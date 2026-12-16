@@ -26,8 +26,11 @@ extern NSString *const MBScaleFactorDidChangeNotification;
 - (void)layoutBar;
 
 /* Shows these menus (MBMenuNode values) as the bar's titles, in a fresh
-   menu view; chosen items send action to target. */
-- (void)showMenus:(NSArray *)nodes target:(id)target action:(SEL)action;
+   menu view whose menu has title; chosen items send action to target. */
+- (void)showMenus:(NSArray *)nodes title:(NSString *)title target:(id)target action:(SEL)action;
+
+/* The shown menus' states as in nodes (the shape of the shown values). */
+- (void)patchMenus:(NSArray *)nodes;
 
 /* The menu the titles show now. */
 @property (nonatomic, readonly) NSMenu *shownMenu;

@@ -12,17 +12,23 @@
 #import "MBSystemMenu.h"
 #import "MBXThread.h"
 #import "MBXFocus.h"
+#import "MBDOThread.h"
+#import "MBNativeSource.h"
 #import "MenuInspector.h"
 #import "MenuQuitPolicy.h"
 #include <X11/Xlib.h>
+#include <X11/Xatom.h>
 
 /* Starts the bar, the X thread and the core, carries out what the user
    chooses on the bar, and answers the inspector of the A/B suite. */
 @interface MBAppDelegate : NSObject <NSApplicationDelegate, MenuInspectorSource,
-                                     MBXThreadDelegate, MBCoreDelegate>
+                                     MBXThreadDelegate, MBCoreDelegate,
+                                     MBNativeSourceDelegate>
 @property (nonatomic, strong) MBBarController *bar;
 @property (nonatomic, strong) MBCore *core;
 @property (nonatomic, strong) MBXThread *xThread;
+@property (nonatomic, strong) MBDOThread *doThread;
+@property (nonatomic, strong) MBNativeSource *nativeSource;
 @end
 
 /* The added menu's Quit, on the X thread: the windows of the program in
@@ -100,6 +106,16 @@ static void MBCloseWindowsOfProgram(Display *display, NSDictionary *armed)
         NSLog(@"MenuNext: no X connection of its own; the bar follows no window");
     }
     [[MenuInspector sharedInspector] startWithSource:self];
+
+    /* Started after the X thread, so a program that pushes its menus as
+       soon as the server name appears finds the window it names followed. */
+    self.doThread = [[MBDOThread alloc] init];
+    self.nativeSource = [[MBNativeSource alloc] initWithThread:self.doThread
+                                                     serverName:MBNativeServerName
+                                                   clientPrefix:MBNativeClientPrefix];
+    self.nativeSource.delegate = self;
+    self.nativeSource.runLoopModes = self.xThread.runLoopModes;
+    [self.nativeSource startWithRegistered:nil];
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender
@@ -108,9 +124,18 @@ static void MBCloseWindowsOfProgram(Display *display, NSDictionary *armed)
     return NO;
 }
 
-- (void)showMenus:(NSArray *)nodes
+/* The inspector of the old Menu names each top-level menu's source; the
+   one MenuNext is built with may not know sources yet. */
+static void MBNoteSources(NSMenu *bar, NSString *source)
 {
-    [self.bar showMenus:nodes target:self action:@selector(chooseItem:)];
+    SEL note = @selector(noteSource:forItem:);
+    if (source == nil || ![MenuInspector respondsToSelector:note]) {
+        return;
+    }
+    NSArray *items = [bar itemArray];
+    for (NSUInteger i = 1; i < [items count]; i++) {
+        [MenuInspector performSelector:note withObject:source withObject:items[i]];
+    }
 }
 
 #pragma mark - Events
@@ -125,16 +150,85 @@ static void MBCloseWindowsOfProgram(Display *display, NSDictionary *armed)
     [self.core handleWindowGone:window];
 }
 
-- (void)core:(MBCore *)core showMenus:(NSArray *)nodes
+- (void)core:(MBCore *)core showMenus:(NSArray *)nodes title:(NSString *)title
+{
+    [self.bar showMenus:nodes title:title target:self action:@selector(chooseItem:)];
+    MBNoteSources(self.bar.shownMenu, core.shownSource);
+}
+
+- (void)core:(MBCore *)core patchMenus:(NSArray *)nodes
 {
     (void)core;
-    [self showMenus:nodes];
+    [self.bar patchMenus:nodes];
+}
+
+- (void)core:(MBCore *)core requestMenuForWindow:(unsigned long)window pid:(pid_t)pid
+{
+    (void)core;
+    [self.nativeSource requestMenuForWindow:window pid:pid];
+}
+
+/* The window manager's switcher lists the programs with menus of their
+   own, windowless ones included (Q115). */
+- (void)core:(MBCore *)core applicationsWithMenus:(NSArray *)pids
+{
+    (void)core;
+    [self.xThread perform:^(Display *display) {
+        NSMutableData *buffer = [NSMutableData dataWithLength:([pids count] + 1) * sizeof(long)];
+        long *values = [buffer mutableBytes];
+        for (NSUInteger i = 0; i < [pids count]; i++) {
+            values[i] = [pids[i] longValue];
+        }
+        XChangeProperty(display, DefaultRootWindow(display),
+                        XInternAtom(display, "_MENU_APPLICATIONS", False), XA_CARDINAL, 32,
+                        PropModeReplace, (unsigned char *)values, (int)[pids count]);
+        XFlush(display);
+    }];
+}
+
+- (void)nativeSource:(MBNativeSource *)source didReceive:(MBNativeEvent *)event
+{
+    (void)source;
+    MBMenuNode *states = event.menu;
+    NSArray *triples = event.triples;
+    switch (event.kind) {
+        case MBNativeEventMenu:
+            [self.core registerMenu:event.menu forWindow:event.window client:event.client
+                                pid:event.pid
+                             source:event.toolkit ? @"toolkitModule" : @"gnustep"];
+            break;
+        case MBNativeEventStates: {
+            [self.core changeMenuOfWindow:event.window client:event.client pid:event.pid
+                                     with:^MBMenuNode *(MBMenuNode *menu) {
+                                         return MBMenuNodeWithStatesOf(menu, states);
+                                     }];
+            break;
+        }
+        case MBNativeEventFlatStates: {
+            [self.core changeMenuOfWindow:event.window client:event.client pid:event.pid
+                                     with:^MBMenuNode *(MBMenuNode *menu) {
+                                         return MBMenuNodeWithFlatStates(menu, triples);
+                                     }];
+            break;
+        }
+        case MBNativeEventUnregister:
+            [self.core unregisterWindow:event.window client:event.client pid:event.pid];
+            break;
+        case MBNativeEventClientGone:
+            [self.core forgetClient:event.client];
+            break;
+    }
 }
 
 - (void)menuBeganTracking:(NSNotification *)notification
 {
     if ([notification object] == self.bar.shownMenu) {
         [self.core barMenuBeganTracking];
+        unsigned long window = 0;
+        NSString *client = [self.core shownClient:&window];
+        if (client != nil) {
+            [self.nativeSource menuBarBeganTrackingForWindow:window client:client];
+        }
     }
 }
 
@@ -149,7 +243,10 @@ static void MBCloseWindowsOfProgram(Display *display, NSDictionary *armed)
 {
     MBMenuNode *node = [sender representedObject];
     NSDictionary *token = [node.token isKindOfClass:[NSDictionary class]] ? node.token : nil;
-    if (token[@"quit"] != nil) {
+    if (token[@"native"] != nil) {
+        NSString *client = [self.core clientForWindow:[token[@"window"] unsignedLongValue]];
+        [self.nativeSource activate:node client:client];
+    } else if (token[@"quit"] != nil) {
         NSDictionary *armed = token[@"quit"];
         [self.xThread perform:^(Display *display) {
             MBCloseWindowsOfProgram(display, armed);

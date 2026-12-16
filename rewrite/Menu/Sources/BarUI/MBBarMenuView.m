@@ -68,15 +68,31 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action)
                                            keyEquivalent:node.keyEquivalent];
     [item setKeyEquivalentModifierMask:node.modifiers];
     [item setEnabled:node.enabled];
-    [item setState:node.state == MBMenuStateOn ? NSOnState
-                   : node.state == MBMenuStateMixed ? NSMixedState : NSOffState];
+    [item setState:MBMenuStateToAppKit(node.state)];
     [item setRepresentedObject:node];
     if (node.token != nil) {
         [item setTarget:target];
         [item setAction:action];
     }
+    for (NSString *key in node.images) {
+        NSImage *image = [[NSImage alloc] initWithData:node.images[key]];
+        if (image == nil) {
+            continue;
+        }
+        /* The standard check and dash stay the theme's (Q129). */
+        if ([key isEqualToString:@"image"]) {
+            [item setImage:image];
+        } else if ([key isEqualToString:@"onStateImage"]) {
+            [item setOnStateImage:image];
+        } else if ([key isEqualToString:@"mixedStateImage"]) {
+            [item setMixedStateImage:image];
+        } else if ([key isEqualToString:@"offStateImage"]) {
+            [item setOffStateImage:image];
+        }
+    }
     if (node.children != nil) {
-        NSString *title = node.role == MBMenuRoleSystemMenu ? @"System" : node.title;
+        NSString *title = node.role == MBMenuRoleSystemMenu ? @"System"
+                          : node.submenuTitle ?: node.title;
         /* Attached after the item has its action: GNUstep's setSubmenu:
            keeps a custom action only when it is set first (Q125). */
         [item setSubmenu:MBMenuFromNodes(title, node.children, target, action)];
@@ -93,4 +109,22 @@ NSMenu *MBMenuFromNodes(NSString *title, NSArray *nodes, id target, SEL action)
         [menu addItem:ItemFromNode(node, target, action)];
     }
     return menu;
+}
+
+void MBPatchMenuStates(NSMenu *menu, NSArray *nodes)
+{
+    NSArray *items = [menu itemArray];
+    for (NSUInteger i = 0; i < [items count] && i < [nodes count]; i++) {
+        NSMenuItem *item = items[i];
+        MBMenuNode *node = nodes[i];
+        if ([node isSeparator]) {
+            continue;
+        }
+        [item setEnabled:node.enabled];
+        [item setState:MBMenuStateToAppKit(node.state)];
+        [item setRepresentedObject:node];
+        if ([item hasSubmenu]) {
+            MBPatchMenuStates([item submenu], node.children);
+        }
+    }
 }

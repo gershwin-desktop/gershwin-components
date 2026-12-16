@@ -22,3 +22,8 @@
    when chosen.  The system menu's NSMenu is titled "System", the title
    the old Menu gives it. */
 NSMenu *MBMenuFromNodes(NSString *title, NSArray *nodes, id target, SEL action);
+
+/* Puts the enabled and check states of nodes (the shape of the values
+   menu was built from) into menu in place, open dropdowns included
+   (Q005, Q127). */
+void MBPatchMenuStates(NSMenu *menu, NSArray *nodes);

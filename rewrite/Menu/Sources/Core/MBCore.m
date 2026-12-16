@@ -7,16 +7,41 @@
 #import <AppKit/AppKit.h>
 #import "MBCore.h"
 #import "MBMenuNode.h"
+#import "MBNormalizeMenu.h"
 #import "MBAppNames.h"
 #import "MBXThread.h"
 #import "MenuQuitPolicy.h"
 #import "MenuInspector.h"
+#import "MenuProcessLiveness.h"
+
+/* Windows asked for their menus are remembered until they go; past this
+   many the memory starts again rather than grow. */
+static const NSUInteger MBAskedWindowsLimit = 512;
+
+/* What one source registered: a program's menus, as it sent them. */
+@interface MBRegistration : NSObject
+@property (nonatomic, copy) NSString *client;
+@property (nonatomic, assign) pid_t pid;
+@property (nonatomic, strong) MBMenuNode *menu;
+@property (nonatomic, copy) NSString *source;
+@end
+
+@implementation MBRegistration
+@end
 
 /* The facts of one event, gathered once (Q017): the focus report and what
-   the sources registered.  Slice S2 has no sources yet, so no window and
-   no program has menus of its own. */
+   the sources registered. */
 @interface MBCoreFacts : NSObject <MBBarFacts>
 - (instancetype)initWithReport:(MBFocusReport *)report core:(MBCore *)core;
+- (NSDictionary *)recordOf:(unsigned long)window;
+@end
+
+@interface MBCore ()
+- (MBRegistration *)registrationOfWindow:(unsigned long)window owner:(pid_t)owner;
+- (MBRegistration *)registrationOfProgram:(pid_t)pid;
+- (NSArray *)menusOf:(MBRegistration *)registration title:(NSString **)title;
+- (NSArray *)withSystemMenu:(NSArray *)menus;
+@property (nonatomic, readonly) NSArray *shownMenus;
 @end
 
 @implementation MBCoreFacts
@@ -34,7 +59,7 @@
         _core = core;
         _records = [NSMutableDictionary dictionary];
         for (NSDictionary *record in [@[ report.record ?: @{} ]
-                                         arrayByAddingObjectsFromArray:report.owners]) {
+                                         arrayByAddingObjectsFromArray:report.owners ?: @[]]) {
             if (record[@"window"] != nil) {
                 _records[record[@"window"]] = record;
             }
@@ -55,37 +80,41 @@
 
 - (BOOL)canShowApplicationMenusOfPID:(pid_t)pid
 {
-    (void)pid;
-    return NO;
+    return [_core registrationOfProgram:pid] != nil;
 }
 
 - (BOOL)applicationHasMenus:(pid_t)pid
 {
-    (void)pid;
-    return NO;
+    return [_core registrationOfProgram:pid] != nil;
 }
 
 - (BOOL)windowHasMenus:(unsigned long)window
 {
-    (void)window;
-    return NO;
+    return [_core registrationOfWindow:window owner:[[self recordOf:window][@"pid"] intValue]]
+        != nil;
 }
 
 - (BOOL)canShowMenusOfWindow:(unsigned long)window
 {
-    (void)window;
-    return NO;
+    return [self windowHasMenus:window];
 }
 
 - (pid_t)ownerOfWindow:(unsigned long)window
 {
-    return (pid_t)[[self recordOf:window][@"pid"] intValue];
+    pid_t pid = (pid_t)[[self recordOf:window][@"pid"] intValue];
+    return pid != 0 ? pid : [_core registrationOfWindow:window owner:0].pid;
 }
 
 - (BOOL)shownMenusMatchMenusOfWindow:(unsigned long)window
 {
-    (void)window;
-    return NO;
+    MBCore *core = _core;
+    MBRegistration *registration = [core registrationOfWindow:window owner:0];
+    if (registration == nil) {
+        return NO;
+    }
+    NSString *title = nil;
+    NSArray *menus = [core withSystemMenu:[core menusOf:registration title:&title]];
+    return MBMenuDiff(core.shownMenus, menus) == MBMenuChangeNone;
 }
 
 - (BOOL)addsApplicationMenuForWindow:(unsigned long)window
@@ -148,6 +177,14 @@
     MBFocusReport *_report;
     BOOL _tracking;
     NSArray *_heldMenus;
+    NSString *_heldTitle;
+    NSArray *_shownMenus;
+    NSString *_shownTitle;
+    /* window -> MBRegistration, and pid -> MBRegistration for the
+       programs' own menus. */
+    NSMutableDictionary *_windowMenus;
+    NSMutableDictionary *_programMenus;
+    NSMutableSet *_askedWindows;
 }
 
 - (instancetype)init
@@ -156,8 +193,19 @@
     if (self) {
         _state = MBBarStateNothing();
         _applicationName = @"";
+        _windowMenus = [NSMutableDictionary dictionary];
+        _programMenus = [NSMutableDictionary dictionary];
+        _askedWindows = [NSMutableSet set];
+        _processIsAlive = ^BOOL(pid_t pid) {
+            return MenuProcessIsAlive(pid);
+        };
     }
     return self;
+}
+
+- (NSArray *)shownMenus
+{
+    return _shownMenus ?: @[];
 }
 
 + (MBMenuNode *)addedMenuForRecord:(NSDictionary *)record name:(NSString *)name
@@ -173,15 +221,219 @@
                                children:@[ quit ] token:nil];
 }
 
-- (void)show:(NSArray *)menus
+#pragma mark - Registrations
+
+/* The window's menus, unless they belong to another program than the one
+   that owns the window now (a reused window id, Q006). */
+- (MBRegistration *)registrationOfWindow:(unsigned long)window owner:(pid_t)owner
 {
+    MBRegistration *registration = _windowMenus[@(window)];
+    if (registration != nil && owner > 0 && registration.pid > 0 && owner != registration.pid) {
+        return nil;
+    }
+    return registration;
+}
+
+/* A program that crashed never unregisters; asked when its menus would
+   be shown, so a dead program's menus never show (S04). */
+- (MBRegistration *)registrationOfProgram:(pid_t)pid
+{
+    MBRegistration *registration = pid > 0 ? _programMenus[@(pid)] : nil;
+    if (registration != nil && self.processIsAlive != nil && !self.processIsAlive(pid)) {
+        /* Dropped after this event: the planner is in the middle of a
+           decision. */
+        [self performSelector:@selector(forgetClient:) withObject:registration.client
+                   afterDelay:0];
+        return nil;
+    }
+    return registration;
+}
+
+- (NSArray *)menusOf:(MBRegistration *)registration title:(NSString **)title
+{
+    MBMenuNode *root = MBNormalizeProgramMenu(registration.menu);
+    *title = root.title;
+    return root.children ?: @[];
+}
+
+- (MBRegistration *)shownRegistration
+{
+    if (_state.shows == MBBarShowsWindowMenus) {
+        return _windowMenus[@(_state.window)];
+    }
+    if (_state.shows == MBBarShowsApplicationMenus) {
+        return _programMenus[@(_state.pid)];
+    }
+    return nil;
+}
+
+- (NSString *)shownClient:(unsigned long *)window
+{
+    MBRegistration *registration = [self shownRegistration];
+    if (window != NULL) {
+        *window = _state.shows == MBBarShowsWindowMenus ? _state.window : 0;
+    }
+    return registration.client;
+}
+
+- (NSString *)clientForWindow:(unsigned long)window
+{
+    if (window != 0) {
+        MBRegistration *registration = _windowMenus[@(window)];
+        return registration.client;
+    }
+    return [self shownRegistration].client;
+}
+
+- (void)announcePrograms
+{
+    NSArray *pids = [[_programMenus allKeys] sortedArrayUsingSelector:@selector(compare:)];
+    [self.delegate core:self applicationsWithMenus:pids];
+}
+
+/* The shown registration changed: shown again, the diff decides how. */
+- (void)showAgain
+{
+    MBRegistration *registration = [self shownRegistration];
+    if (registration == nil) {
+        return;
+    }
+    NSString *title = nil;
+    NSArray *menus = [self menusOf:registration title:&title];
+    _shownSource = registration.source;
+    [self show:[self withSystemMenu:menus] title:title];
+}
+
+/* What is shown went away: decided afresh for the window in front. */
+- (void)reconsider
+{
+    [self enterState:MBBarStateNothing()];
+    MBCoreFacts *facts = [[MBCoreFacts alloc] initWithReport:_report core:self];
+    [self decideForWindow:_report.window facts:facts depth:0];
+    if (_state.shows == MBBarShowsNothing) {
+        [self run:@[ [MBBarStep stepWithKind:MBBarStepShowSystemMenuOnly window:0 pid:0 name:nil] ]
+            facts:facts depth:0];
+    }
+}
+
+- (void)registerMenu:(MBMenuNode *)root forWindow:(unsigned long)window
+              client:(NSString *)client pid:(pid_t)pid source:(NSString *)source
+{
+    if (root == nil || client == nil) {
+        return;
+    }
+    MBRegistration *registration = [[MBRegistration alloc] init];
+    registration.client = client;
+    registration.pid = pid;
+    registration.menu = root;
+    registration.source = source;
+    MenuInspectorNote(@"registered", @{@"window": @(window), @"pid": @((int)pid)});
+    MBCoreFacts *facts = [[MBCoreFacts alloc] initWithReport:_report core:self];
+    if (window == 0) {
+        BOOL known = _programMenus[@(pid)] != nil;
+        _programMenus[@(pid)] = registration;
+        if (!known) {
+            [self announcePrograms];
+        }
+        if (_state.shows == MBBarShowsApplicationMenus && _state.pid == pid) {
+            [self showAgain];
+            return;
+        }
+        [self run:MBBarPlanForApplicationMenus(_state, pid, facts) facts:facts depth:0];
+        return;
+    }
+    _windowMenus[@(window)] = registration;
+    [_askedWindows removeObject:@(window)];
+    if (_state.shows == MBBarShowsWindowMenus && _state.window == window) {
+        [self showAgain];
+        return;
+    }
+    [self run:MBBarPlanForRegisteredWindow(_state, window, _report.window, facts)
+        facts:facts depth:0];
+}
+
+- (void)changeMenuOfWindow:(unsigned long)window client:(NSString *)client pid:(pid_t)pid
+                      with:(MBMenuNode *(^)(MBMenuNode *menu))change
+{
+    MBRegistration *registration = window != 0 ? _windowMenus[@(window)] : _programMenus[@(pid)];
+    if (registration == nil || ![registration.client isEqualToString:client]) {
+        return;
+    }
+    registration.menu = change(registration.menu);
+    if (registration == [self shownRegistration]) {
+        [self showAgain];
+    }
+}
+
+- (void)unregisterWindow:(unsigned long)window client:(NSString *)client pid:(pid_t)pid
+{
+    NSMutableDictionary *table = window != 0 ? _windowMenus : _programMenus;
+    id key = window != 0 ? @(window) : @(pid);
+    MBRegistration *registration = table[key];
+    if (registration == nil || (client != nil && ![registration.client isEqualToString:client])) {
+        return;
+    }
+    BOOL shown = registration == [self shownRegistration];
+    [table removeObjectForKey:key];
+    if (window == 0) {
+        [self announcePrograms];
+    }
+    if (shown) {
+        [self reconsider];
+    }
+}
+
+- (void)forgetClient:(NSString *)client
+{
+    MBRegistration *shown = [self shownRegistration];
+    BOOL wasShown = NO;
+    BOOL programs = NO;
+    for (NSMutableDictionary *table in @[ _windowMenus, _programMenus ]) {
+        for (id key in [table allKeys]) {
+            MBRegistration *registration = table[key];
+            if ([registration.client isEqualToString:client]) {
+                wasShown = wasShown || registration == shown;
+                programs = programs || table == _programMenus;
+                [table removeObjectForKey:key];
+            }
+        }
+    }
+    if (programs) {
+        [self announcePrograms];
+    }
+    if (wasShown) {
+        [self reconsider];
+    }
+}
+
+#pragma mark - Showing
+
+/* Puts menus on the bar, or patches the shown ones in place when only
+   states changed; a menu equal to the shown one is not built again
+   (Q005, Q028). */
+- (void)show:(NSArray *)menus title:(NSString *)title
+{
+    MBMenuChange change = _shownMenus != nil && [title isEqualToString:_shownTitle]
+        ? MBMenuDiff(_shownMenus, menus) : MBMenuChangeStructure;
+    if (change == MBMenuChangeStates) {
+        _shownMenus = menus;
+        MenuInspectorNote(@"menu", @{@"window": @(_state.window), @"states": @YES});
+        [self.delegate core:self patchMenus:menus];
+        return;
+    }
     if (_tracking) {
         _heldMenus = menus;
+        _heldTitle = title;
         return;
     }
     _heldMenus = nil;
+    if (change == MBMenuChangeNone) {
+        return;
+    }
+    _shownMenus = menus;
+    _shownTitle = [title copy];
     MenuInspectorNote(@"menu", @{@"window": @(_state.window)});
-    [self.delegate core:self showMenus:menus];
+    [self.delegate core:self showMenus:menus title:title];
 }
 
 - (void)enterState:(MBBarState)state
@@ -196,6 +448,18 @@
     return system != nil ? [@[ system ] arrayByAddingObjectsFromArray:menus] : menus;
 }
 
+- (void)showProgramMenus:(MBRegistration *)registration state:(MBBarState)state
+                    name:(NSString *)name
+{
+    if (registration == nil) {
+        return;
+    }
+    _addedMenuRecord = nil;
+    _applicationName = [name length] > 0 ? [name copy] : @"Unknown";
+    [self enterState:state];
+    [self showAgain];
+}
+
 - (void)run:(NSArray<MBBarStep *> *)plan facts:(MBCoreFacts *)facts depth:(int)depth
 {
     for (MBBarStep *step in plan) {
@@ -207,8 +471,9 @@
                 }
                 _addedMenuRecord = nil;
                 _applicationName = @"";
+                _shownSource = nil;
                 [self enterState:MBBarStateSystemMenuOnly()];
-                [self show:[self withSystemMenu:@[]]];
+                [self show:[self withSystemMenu:@[]] title:@""];
                 break;
             case MBBarStepShowAddedMenu: {
                 NSDictionary *record = [facts recordOf:step.window];
@@ -218,13 +483,22 @@
                 }
                 _addedMenuRecord = record;
                 _applicationName = @"";
+                _shownSource = nil;
                 [self enterState:MBBarStateAddedMenu(step.window, [facts ownerOfWindow:step.window])];
-                [self show:[self withSystemMenu:@[ [MBCore addedMenuForRecord:record name:name] ]]];
+                [self show:[self withSystemMenu:@[ [MBCore addedMenuForRecord:record name:name] ]]
+                     title:@""];
                 break;
             }
             case MBBarStepShowWindowMenus:
+                [self showProgramMenus:_windowMenus[@(step.window)]
+                                 state:MBBarStateWindowMenus(step.window,
+                                                             [facts ownerOfWindow:step.window])
+                                  name:step.name];
+                break;
             case MBBarStepShowApplicationMenus:
-                /* No source pushes menus before slice S3. */
+                [self showProgramMenus:[self registrationOfProgram:step.pid]
+                                 state:MBBarStateApplicationMenus(step.pid)
+                                  name:MBProcessName(step.pid)];
                 break;
             case MBBarStepFollowWindow:
                 /* Once: a plan made while following cannot follow again. */
@@ -251,7 +525,25 @@
 - (void)start
 {
     [self enterState:MBBarStateSystemMenuOnly()];
-    [self show:[self withSystemMenu:@[]]];
+    [self show:[self withSystemMenu:@[]] title:@""];
+}
+
+/* A program window without menus that comes forward is asked for them
+   once: programs push their menus, the request only covers a Menu that
+   started after them (candidate 1). */
+- (void)askForMenusOf:(NSDictionary *)record
+{
+    unsigned long window = [record[@"window"] unsignedLongValue];
+    pid_t pid = (pid_t)[record[@"pid"] intValue];
+    if (window == 0 || pid <= 0 || pid == getpid() || _windowMenus[@(window)] != nil
+        || [_askedWindows containsObject:@(window)]) {
+        return;
+    }
+    if ([_askedWindows count] >= MBAskedWindowsLimit) {
+        [_askedWindows removeAllObjects];
+    }
+    [_askedWindows addObject:@(window)];
+    [self.delegate core:self requestMenuForWindow:window pid:pid];
 }
 
 - (void)handleFocusReport:(MBFocusReport *)report
@@ -260,10 +552,13 @@
     MenuInspectorNote(@"focus", @{@"window": @(report.window)});
     MBCoreFacts *facts = [[MBCoreFacts alloc] initWithReport:report core:self];
     [self decideForWindow:report.window facts:facts depth:0];
+    [self askForMenusOf:report.record];
 }
 
 - (void)handleWindowGone:(unsigned long)window
 {
+    [_windowMenus removeObjectForKey:@(window)];
+    [_askedWindows removeObject:@(window)];
     if (_report == nil) {
         return;
     }
@@ -283,7 +578,7 @@
     }
     _tracking = NO;
     if (_heldMenus != nil) {
-        [self show:_heldMenus];
+        [self show:_heldMenus title:_heldTitle];
     }
 }
 

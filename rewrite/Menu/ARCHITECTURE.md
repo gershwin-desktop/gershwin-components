@@ -189,16 +189,22 @@ a bug; a slice that needs a new one adds it here first.
 | Clock | to the next minute (or second when seconds show) | the clock status item | status item |
 | Status item refresh | per item, at most once a second, only while shown | battery, CPU, network values that nothing pushes | status items base |
 | DO request bound | 2 s per request | a hung program must not hold up the others | Native source |
+| Server name check | 30 s, on the DO thread | a name server restart loses the server name and nothing announces it (Q105) | Native source |
+| Server registration retry | 2, 4, 8, 16, then every 30 s, on the DO thread, only while the name cannot be had | the name server may not answer yet at login (Q106) | Native source |
+| Push gate | 0.1 s for menus, 0.05 s for states, once per burst and window or program, on the DO thread | programs push bursts; the newest push of a burst is shown when its interval ends (Q108) | Native source |
 | D-Bus call timeout | 2 s per call (libdbus) | the same for D-Bus programs | D-Bus |
 | libdbus timeouts | as libdbus asks | libdbus's own timeouts, through its callback | D-Bus |
 | Search debounce | 0.1 s, once | indexing waits until typing pauses | Search |
 | Force Quit sampling | 1 s, while the panel is open | "not responding" needs a fresh sample | Quit and Force Quit |
 | Instance takeover wait | 0.1 s steps, at most 5 s | the old instance must let go of the bar and the names | System |
 
-No timer waits for menus, polls for programs, rescans windows, checks the
-name server, reloads defaults or watches the scale factor: each of those is
-an event (pushes, X events, NameOwnerChanged, a notification from the
-Display pane; DECISIONS.md "In this repository").
+No timer waits for menus, polls for programs, rescans windows, reloads
+defaults or watches the scale factor: each of those is an event (pushes, X
+events, NameOwnerChanged, a notification from the Display pane;
+DECISIONS.md "In this repository").  The server name check is the one
+check on a period, because no event tells of a name server restart (Q105).
+A dead program is noticed by its window's DestroyNotify, by a failed reply
+or, before anything is asked of it, by its pid (Q110); never by a poll.
 
 ## 8. Modules and files
 

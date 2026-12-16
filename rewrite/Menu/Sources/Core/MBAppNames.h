@@ -5,6 +5,7 @@
  */
 
 #import <Foundation/Foundation.h>
+#include <sys/types.h>
 
 /* The names of programs (Module "App names").  The pure rules both Menus
  * share stay in ../../Menu (MenuQuitPolicy, MenuDesktopEntryNames) and are
@@ -22,6 +23,11 @@
    "Editor"), GIMP and System Preferences by their titles.  nil when the
    window says nothing. */
 NSString *MBAppNameForWindow(NSString *className, NSString *title);
+
+/* The name of a program without a window in front, as the old Menu
+   reports it for its application menus: the process's command name,
+   "Unknown" when it cannot be read. */
+NSString *MBProcessName(pid_t pid);
 
 @interface MBAppNames : NSObject
 

@@ -7,6 +7,44 @@
 #import "MBAppNames.h"
 #import "MenuQuitPolicy.h"
 #import "MenuDesktopEntryNames.h"
+#if !defined(__linux__)
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#ifdef __FreeBSD__
+#include <sys/user.h>
+#endif
+#endif
+
+NSString *MBProcessName(pid_t pid)
+{
+    char name[256] = {0};
+    if (pid > 0) {
+#ifdef __linux__
+        char path[64];
+        snprintf(path, sizeof(path), "/proc/%d/comm", (int)pid);
+        FILE *file = fopen(path, "r");
+        if (file != NULL) {
+            if (fgets(name, sizeof(name), file) == NULL) {
+                name[0] = 0;
+            }
+            fclose(file);
+        }
+        name[strcspn(name, "\n")] = 0;
+#else
+        int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, (int)pid };
+        struct kinfo_proc kp;
+        size_t len = sizeof(kp);
+        if (sysctl(mib, 4, &kp, &len, NULL, 0) == 0 && len > 0) {
+#ifdef __FreeBSD__
+            strlcpy(name, kp.ki_comm, sizeof(name));
+#else
+            strlcpy(name, kp.p_comm, sizeof(name));
+#endif
+        }
+#endif
+    }
+    return name[0] != 0 ? [NSString stringWithUTF8String:name] : @"Unknown";
+}
 
 NSString *MBAppNameForWindow(NSString *className, NSString *title)
 {
