@@ -9,6 +9,7 @@
 #import <X11/Xlib.h>
 #import <X11/Xatom.h>
 #include <limits.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -78,10 +79,30 @@ pid_t MenuPreviousInstanceToTerminate(pid_t ownerPID,
     }
     // The selection owner id comes from the X server; never signal a process
     // that is not a copy of this program.
-    if (![executableForPID(ownerPID) isEqualToString:ownExecutable]) {
+    if (!MenuIsSameProgram(executableForPID(ownerPID), ownExecutable)) {
         return 0;
     }
     return ownerPID;
+}
+
+// "Menu" for Menu.app/Menu and MenuNext.app/MenuNext, nil for anything else.
+static NSString *MenuProgramFamily(NSString *path)
+{
+    NSString *name = [path lastPathComponent];
+    NSString *bundle = [[path stringByDeletingLastPathComponent] lastPathComponent];
+    if (![name isEqualToString:@"Menu"] && ![name isEqualToString:@"MenuNext"]) {
+        return nil;
+    }
+    return [bundle isEqualToString:[name stringByAppendingString:@".app"]] ? @"Menu" : nil;
+}
+
+BOOL MenuIsSameProgram(NSString *path, NSString *other)
+{
+    if (path == nil || other == nil) {
+        return NO;
+    }
+    return [path isEqualToString:other]
+        || (MenuProgramFamily(path) != nil && MenuProgramFamily(other) != nil);
 }
 
 void MenuTerminateProcess(pid_t pid)
@@ -117,6 +138,10 @@ static pid_t MenuPIDOfWindow(Display *dpy, Window window)
     }
     return pid;
 }
+
+// The connection the selection is owned on, and the owner window.
+static Display *gTakeoverDisplay;
+static Window gTakeoverOwner;
 
 BOOL MenuTakeOverDisplay(void)
 {
@@ -155,5 +180,36 @@ BOOL MenuTakeOverDisplay(void)
                     32, PropModeReplace, (unsigned char *)&ownPID, 1);
     XSetSelectionOwner(dpy, selection, ownerWindow, CurrentTime);
     MenuXErrorTrapPop(&trap);
+    gTakeoverDisplay = dpy;
+    gTakeoverOwner = ownerWindow;
     return XGetSelectionOwner(dpy, selection) == ownerWindow;
+}
+
+static void (^gTakeoverLost)(void);
+
+static void *MenuTakeoverWatch(void *unused)
+{
+    (void)unused;
+    for (;;) {
+        XEvent event;
+        XNextEvent(gTakeoverDisplay, &event);
+        if (event.type == SelectionClear && event.xselectionclear.window == gTakeoverOwner) {
+            gTakeoverLost();
+            return NULL;
+        }
+    }
+}
+
+void MenuWatchDisplayTakeover(void (^lost)(void))
+{
+    if (gTakeoverDisplay == NULL || gTakeoverLost != nil) {
+        return;
+    }
+    gTakeoverLost = [lost copy];
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, MenuTakeoverWatch, NULL) == 0) {
+        pthread_detach(thread);
+    } else {
+        NSLog(@"Menu.app: cannot watch the menu bar selection; another Menu will not end this one");
+    }
 }

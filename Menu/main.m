@@ -53,6 +53,12 @@ int main(int __attribute__((unused)) argc, const char * __attribute__((unused)) 
     if (!MenuTakeOverDisplay()) {
         return 1;
     }
+    // A Menu that takes the bar later ends this one; TERM goes through
+    // Menu's own handler, as from the session (held until it is in place).
+    MenuWatchDisplayTakeover(^{
+        NSLog(@"Menu.app: another Menu took over this display; quitting");
+        kill(getpid(), SIGTERM);
+    });
     
     @autoreleasepool {
         @try {
