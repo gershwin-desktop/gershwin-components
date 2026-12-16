@@ -101,6 +101,41 @@ static NSMenu *SampleMenu(AskedDelegate *delegate)
   return bar;
 }
 
+
+/* Asks the service from a thread of its own, as a runner in another process
+   would, while the main thread is busy in a run loop mode. */
+@interface TrackingAsker : NSObject
+{
+@public
+  NSString *name;
+  volatile BOOL answered;
+}
+- (void) ask;
+@end
+
+@implementation TrackingAsker
+- (void) ask
+{
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSConnection *connection = [NSConnection connectionWithRegisteredName: name
+                                                                   host: nil
+                                                        usingNameServer: [NSMessagePortNameServer sharedInstance]];
+  [connection setRequestTimeout: 3.0];
+  [connection setReplyTimeout: 3.0];
+  NS_DURING
+    {
+      id<MenuInspecting> proxy = (id<MenuInspecting>)[connection rootProxy];
+      answered = ([[proxy snapshot] objectForKey: @"pid"] != nil);
+    }
+  NS_HANDLER
+    {
+      answered = NO;
+    }
+  NS_ENDHANDLER
+  [pool release];
+}
+@end
+
 int main(void)
 {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
@@ -240,6 +275,19 @@ int main(void)
                                                       usingNameServer: [NSMessagePortNameServer sharedInstance]];
     PASS(proxy != nil, "a runner finds the service under the display's name");
     PASS_EQUAL([[proxy snapshot] objectForKey: @"pid"], @(77), "and reads the snapshot through it");
+
+    /* Menus open in the tracking mode: a runner asking then must still get
+       an answer, not wait until the menu closes. */
+    TrackingAsker *asker = [[TrackingAsker new] autorelease];
+    asker->name = name;
+    [NSThread detachNewThreadSelector: @selector(ask) toTarget: asker withObject: nil];
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow: 5.0];
+    while (!asker->answered && [until timeIntervalSinceNow] > 0)
+      {
+        [[NSRunLoop currentRunLoop] runMode: NSEventTrackingRunLoopMode
+                                 beforeDate: [NSDate dateWithTimeIntervalSinceNow: 0.05]];
+      }
+    PASS(asker->answered, "it answers while a menu is open (the tracking run loop mode)");
 
     MenuInspectorNote(@"focus", @{@"window": @(9)});
     NSArray *noted = [[inspector eventsSince: 0] objectForKey: @"events"];

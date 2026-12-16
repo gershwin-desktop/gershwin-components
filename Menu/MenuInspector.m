@@ -104,6 +104,11 @@ static const NSUInteger MenuInspectorEventLimit = 2000;
     NSConnection *connection =
         [NSConnection connectionWithReceivePort:[NSMessagePort port] sendPort:nil];
     [connection setRootObject:self];
+    /* Menus are tracked in their own run loop mode and panels run modal:
+       a runner asking then must get its answer, not wait for the menu to
+       close. */
+    [connection addRequestMode:NSEventTrackingRunLoopMode];
+    [connection addRequestMode:NSModalPanelRunLoopMode];
     NSString *name = [MenuInspector serviceNameForDisplay:getenv("DISPLAY")];
     if (![connection registerName:name
                    withNameServer:[NSMessagePortNameServer sharedInstance]]) {
