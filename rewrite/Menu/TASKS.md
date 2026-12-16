@@ -335,7 +335,38 @@ needs Python, jq or a new package.
 
 Do not: change `Menu/`; any display but 245; stop processes you did not
 start; commit.
-### R0.8 Switch-off checks
+### R0.8 Switch-off checks (two cards)
+
+Common: for a QUIRKS row whose special case can be switched off in the
+old code (comment out the workaround, set a retry count to 0, skip a
+filter, return early), make that one change in a scratch copy, run the
+test the row names, and record whether it turns red; then throw the copy
+away. A test that stays green with its workaround switched off is a
+finding: the row's test does not test it. Never change `Menu/` itself.
+
+Produce: `rewrite/Menu/inventory/switch-off-<card>.md`, one line per row
+tried:
+
+```
+| Id | What was switched off (file, symbol, the change) | Test run | Red? | Note |
+```
+
+and for each row not tried, one line saying why (no test named, a race
+the stand-ins cannot force, the code is not switchable without a
+rewrite of it). At the end: the rows whose tests stayed green, each with
+what a test would need to catch it.
+
+#### R0.8-1 Rows tested by unit tests (no display beyond the private Xvfb of run-unit.sh)
+Rows whose `Test today` names a `t_*` unit test. Scratch copy:
+`/gershwin/tmp/wa/r08u/Menu` (a fresh copy of `Menu/` per row, or one
+copy reset with `cp` between rows). Build only the unit test the row
+names (`gmake t_Name` in its Tests/Unit), run it, never the whole Menu.
+
+#### R0.8-2 Rows tested by A/B scenarios (display 243, after R0.5-2)
+Rows covered by a scenario of `Tests/AB` (stand-ins and real tier) or a
+`Tests/Clients/check-*.sh`. Scratch copy: `/gershwin/tmp/wa/r08a/Menu`;
+build Menu there (incremental, `-j4`), never install it, and run the
+scenario with `MENU_BINARY` set to the scratch binary.
 
 ## Phase 1
 
