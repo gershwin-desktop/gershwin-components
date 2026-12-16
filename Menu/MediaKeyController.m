@@ -9,6 +9,7 @@
 #import "BacklightBackend.h"
 #import "SoundBackendFactory.h"
 #import "BSDBackend.h"
+#import "MediaHub.h"
 
 #import <X11/XF86keysym.h>
 
@@ -53,6 +54,13 @@ static const int kMediaKeyBrightnessSteps = 16;
         [manager registerXF86Key:XF86XK_AudioMicMute target:self action:@selector(toggleMicrophoneMute)];
         [manager registerXF86Key:XF86XK_MonBrightnessUp target:self action:@selector(brightnessUp)];
         [manager registerXF86Key:XF86XK_MonBrightnessDown target:self action:@selector(brightnessDown)];
+        /* Most keyboards have one play/pause key, which sends play; it
+           presses play/pause, as the media extra's button does. */
+        [manager registerXF86Key:XF86XK_AudioPlay target:self action:@selector(mediaPlayPause)];
+        [manager registerXF86Key:XF86XK_AudioPause target:self action:@selector(mediaPause)];
+        [manager registerXF86Key:XF86XK_AudioStop target:self action:@selector(mediaStop)];
+        [manager registerXF86Key:XF86XK_AudioNext target:self action:@selector(mediaNext)];
+        [manager registerXF86Key:XF86XK_AudioPrev target:self action:@selector(mediaPrevious)];
 #ifndef __linux__
         /* On Linux the kernel's rfkill input handler already switches the
            radios on these keys; toggling here as well would undo it. */
@@ -163,6 +171,41 @@ static const int kMediaKeyBrightnessSteps = 16;
 - (void)brightnessDown
 {
     [self changeBrightnessBySteps:-1];
+}
+
+#pragma mark - Media transport
+
+/* The hub answers at once and never waits for the player, so these run on
+   the main thread, where the shortcut manager delivers the keys and where
+   the hub must be used. */
+- (id<GSMediaControl>)mediaControl
+{
+    return [MediaHub sharedHub];
+}
+
+- (void)mediaPlayPause
+{
+    [[self mediaControl] playPause];
+}
+
+- (void)mediaPause
+{
+    [[self mediaControl] pause];
+}
+
+- (void)mediaStop
+{
+    [[self mediaControl] stop];
+}
+
+- (void)mediaNext
+{
+    [[self mediaControl] next];
+}
+
+- (void)mediaPrevious
+{
+    [[self mediaControl] previous];
 }
 
 #pragma mark - Radios
