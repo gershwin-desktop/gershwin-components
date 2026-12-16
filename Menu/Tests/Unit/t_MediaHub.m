@@ -171,6 +171,67 @@ static MediaPlayerEntry *PlayerNamed(NSString *identifier, MediaHub *hub)
     return nil;
 }
 
+#pragma mark - Another program of the session
+
+/* What a program that is not Menu can do with a name Media serves: calls
+   it, on a thread of its own, while the main thread turns the run loop the
+   hub serves its names in. */
+@interface RemoteProbe : NSObject
+{
+@public
+    NSString *name;
+    volatile BOOL done;
+    BOOL reached;
+    BOOL shutdownRefused;
+    BOOL answersAfter;
+}
+@end
+
+@implementation RemoteProbe
+
+- (void)probe:(id)unused
+{
+    NSAutoreleasePool *inner = [NSAutoreleasePool new];
+    @try {
+        NSDistantObject *proxy = [NSConnection rootProxyForConnectionWithRegisteredName:name
+                                                                                 host:nil];
+        [[proxy connectionForProxy] setRequestTimeout:3.0];
+        [[proxy connectionForProxy] setReplyTimeout:3.0];
+        reached = (proxy != nil);
+        if (proxy != nil) {
+            @try {
+                [(id)proxy shutdown];
+                shutdownRefused = NO;
+            } @catch (NSException *e) {
+                shutdownRefused = YES;
+            }
+            @try {
+                [(id)proxy respondsToSelector:@selector(description)];
+                answersAfter = YES;
+            } @catch (NSException *e) {
+                answersAfter = NO;
+            }
+        }
+    } @catch (NSException *e) {
+        reached = NO;
+    }
+    done = YES;
+    [inner release];
+}
+
+@end
+
+/* Calls -shutdown on `serviceName` as another program would.  Answers the
+   probe, done or not, for the caller to read. */
+static RemoteProbe *ProbeShutdown(NSString *serviceName)
+{
+    RemoteProbe *probe = [[[RemoteProbe alloc] init] autorelease];
+    probe->name = serviceName;
+    [NSThread detachNewThreadSelector:@selector(probe:) toTarget:probe withObject:nil];
+    WaitFor(10.0, ^BOOL{ return probe->done; });
+    return probe;
+}
+
 #pragma mark - The test
 
 int main(void)
@@ -339,6 +400,27 @@ int main(void)
          "the hub finds the restarted player");
     PASS(WaitFor(5.0, ^BOOL{ return restarted->subscriptions == 1; }),
          "and asks it to push its changes too, instead of polling it (S20)");
+
+    /* --- what another program may ask of the hub --- */
+    RemoteProbe *service = ProbeShutdown(GSMediaControlServiceName);
+    PASS(service->done && service->reached, "another program reaches the hub's name");
+    PASS(service->shutdownRefused,
+         "but cannot stop the hub through it: only the media interface is served (S23)");
+    PASS(service->answersAfter, "and the name still answers afterwards");
+
+    NSString *watcherName = [NSString stringWithFormat:@"%@.Watcher.%d",
+                             GSMediaControlServiceName, (int)getpid()];
+    RemoteProbe *watcher = ProbeShutdown(watcherName);
+    PASS(watcher->done && watcher->reached, "another program reaches the hub's watcher name");
+    PASS(watcher->shutdownRefused,
+         "but cannot stop the hub through that either: it takes state changes only");
+
+    /* The hub still runs: what the player does is still found out. */
+    [restarted setStatus:GSMediaPlayer2Playing];
+    PASS(WaitFor(5.0, ^BOOL{
+        return [[PlayerNamed(kFakeNativeName, hub) playbackStatus]
+                   isEqualToString:GSMediaPlayer2Playing];
+    }), "and the hub still follows the player");
 
     /* --- with no player at all --- */
     [hub shutdown];

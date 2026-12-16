@@ -86,12 +86,109 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
 
 @end
 
+#pragma mark - What other programs reach
+
+@interface MediaHub ()
+- (oneway void)stateDidChange;
+@end
+
+/* The root object of the hub's service name.  Any program of the session
+   can look that name up and send its root any message the root answers, so
+   the root is not the hub itself, which also answers -shutdown and the
+   rest of what is meant for Menu alone: it answers GSMediaControl and
+   nothing more, and hands each call on to the hub. */
+@interface MediaHubService : NSObject <GSMediaControl>
+{
+    __weak MediaHub *_hub;
+}
+- (instancetype)initWithHub:(MediaHub *)hub;
+@end
+
+@implementation MediaHubService
+
+- (instancetype)initWithHub:(MediaHub *)hub
+{
+    self = [super init];
+    if (self) {
+        _hub = hub;
+    }
+    return self;
+}
+
+- (BOOL)play { return [_hub play]; }
+- (BOOL)pause { return [_hub pause]; }
+- (BOOL)playPause { return [_hub playPause]; }
+- (BOOL)stop { return [_hub stop]; }
+- (BOOL)next { return [_hub next]; }
+- (BOOL)previous { return [_hub previous]; }
+- (BOOL)hasPlayers { return [_hub hasPlayers]; }
+
+- (bycopy NSString *)playbackStatus
+{
+    return [_hub playbackStatus] ?: GSMediaPlayer2Stopped;
+}
+
+- (bycopy NSString *)identity
+{
+    return [_hub identity] ?: @"";
+}
+
+- (bycopy NSString *)playersPropertyList
+{
+    return [_hub playersPropertyList] ?: @"()";
+}
+
+- (BOOL)usePlayer:(bycopy NSString *)identifier
+{
+    return [_hub usePlayer:identifier];
+}
+
+- (void)refresh
+{
+    [_hub refresh];
+}
+
+@end
+
+/* The root object of the name the native player pushes its changes to.
+   That name is as public as the service name, so its root answers the one
+   message a player sends there and nothing else. */
+@interface MediaHubWatcher : NSObject
+{
+    __weak MediaHub *_hub;
+}
+- (instancetype)initWithHub:(MediaHub *)hub;
+- (oneway void)stateDidChange;
+@end
+
+@implementation MediaHubWatcher
+
+- (instancetype)initWithHub:(MediaHub *)hub
+{
+    self = [super init];
+    if (self) {
+        _hub = hub;
+    }
+    return self;
+}
+
+- (oneway void)stateDidChange
+{
+    [_hub stateDidChange];
+}
+
+@end
+
 #pragma mark - The hub
 
 @interface MediaHub ()
 {
     MPRISMediaController *_mpris;
     NSConnection *_serviceConnection;
+    /* The roots of the two names the hub serves, held here so that each
+       lives exactly as long as the hub that made it. */
+    MediaHubService *_serviceRoot;
+    MediaHubWatcher *_watcherRoot;
 
     /* MPRIS players, as the bus reported them, and the native one.  Both
        are read and written on the main thread only. */
@@ -257,7 +354,10 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
 - (void)registerService
 {
     NSConnection *connection = [[NSConnection alloc] init];
-    [connection setRootObject:self];
+    if (_serviceRoot == nil) {
+        _serviceRoot = [[MediaHubService alloc] initWithHub:self];
+    }
+    [connection setRootObject:_serviceRoot];
 
     BOOL registered = NO;
     @try {
@@ -286,8 +386,8 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
 
 /* The connection the native player pushes -stateDidChange on, made once and
    kept.  Its receive port goes in the main run loop, beside the service
-   connection's, so that the push has somewhere to land; the hub itself is
-   the root object, so the message arrives as -stateDidChange below.  The
+   connection's, so that the push has somewhere to land; its root hands the
+   message on, so it arrives as -stateDidChange below.  The
    name it is registered under is kept beside it, because that name is what
    the player is told to call. */
 - (NSString *)watcherName
@@ -303,7 +403,10 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
     if (_subscriberConnection != nil) return _subscriberConnection;
 
     NSConnection *connection = [[NSConnection alloc] init];
-    [connection setRootObject:self];
+    if (_watcherRoot == nil) {
+        _watcherRoot = [[MediaHubWatcher alloc] initWithHub:self];
+    }
+    [connection setRootObject:_watcherRoot];
     NSPort *receivePort = [connection receivePort];
     if (receivePort == nil) {
         NSDebugLLog(@"gwcomp", @"MediaHub: the watcher connection has no port");
