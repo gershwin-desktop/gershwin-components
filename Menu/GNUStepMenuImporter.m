@@ -6,6 +6,7 @@
 
 #import "GNUStepMenuImporter.h"
 #import "MenuInfoSubmenu.h"
+#import "MenuProcessLiveness.h"
 #import "MenuQuitController.h"
 #import "MenuRunLoopModes.h"
 #import "GNUStepMenuActionHandler.h"
@@ -610,10 +611,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         if (!pidNum || [pidNum unsignedIntValue] == 0) {
             continue;
         }
-        pid_t pid = [pidNum intValue];
-        /* kill(pid, 0) reports ESRCH for a dead process (and EPERM for a
-           live one owned by someone else, which still means alive). */
-        if (kill(pid, 0) == -1 && errno == ESRCH) {
+        if (!MenuProcessIsAlive([pidNum intValue])) {
             [deadClients addObject:clientName];
         }
     }
@@ -1559,6 +1557,17 @@ static GNUStepMenuImporter *sSharedImporter = nil;
     if (pid <= 0) return nil;
     for (NSString *clientName in [self.clientPidByClientName allKeys]) {
         if ([[self.clientPidByClientName objectForKey:clientName] intValue] == (int)pid) {
+            /* A program that crashed never unregisters; asked now, when its
+               menus would be shown, rather than at the next sweep, so the
+               bar does not show a dead program's menus meanwhile.  The menus
+               are dropped after this call, not inside it: the caller is in
+               the middle of deciding what the bar shows. */
+            if (!MenuProcessIsAlive(pid)) {
+                [self performSelector:@selector(reconcileApplicationMenusWithLiveProcesses)
+                           withObject:nil
+                           afterDelay:0];
+                return nil;
+            }
             return [self.menusByClient objectForKey:clientName];
         }
     }

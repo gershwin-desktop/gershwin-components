@@ -59,6 +59,7 @@ Menu_OBJC_FILES = \
 	MenuQuitPolicy.m \
 	MenuDesktopEntryNames.m \
 	MenuInfoSubmenu.m \
+	MenuProcessLiveness.m \
 	MenuApplicationActivation.m \
 	MenuTransientOwner.m \
 	MenuBarStateMachine.m \
