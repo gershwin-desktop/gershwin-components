@@ -53,10 +53,19 @@ EOF
   fi
 }
 
+# Waits until the process is gone (up to 5 s, then SIGKILL), so a session
+# started right after this one stopped never finds the display still taken.
 stop_pid() {
   f=$root/$1.pid
   if [ -f "$f" ]; then
-    kill "$(cat "$f")" 2>/dev/null
+    p=$(cat "$f")
+    kill "$p" 2>/dev/null
+    i=0
+    while kill -0 "$p" 2>/dev/null && [ $i -lt 50 ]; do
+      sleep 0.1
+      i=$((i + 1))
+    done
+    kill -9 "$p" 2>/dev/null
     rm -f "$f"
   fi
 }
