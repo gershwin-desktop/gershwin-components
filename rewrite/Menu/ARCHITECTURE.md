@@ -196,7 +196,8 @@ a bug; a slice that needs a new one adds it here first.
 | D-Bus call timeout | 2 s per call (libdbus) | the same for D-Bus programs | D-Bus |
 | libdbus timeouts | as libdbus asks | libdbus's own timeouts, through its callback | D-Bus |
 | Late export retry | 0.2, 0.4, 0.8, 1.6, 3.2 s, once each per registration, only while its menu is not exported | a program may register its window (or set its X properties) before it exports the menu, and exporting sends nothing on the bus a source could watch (Q155) | DBusMenu source |
-| Search debounce | 0.1 s, once | indexing waits until typing pauses | Search |
+| File search debounce | 0.15 s, once per pause in typing | the file search (mdfind) starts only once typing pauses; menus and programs are searched at each key (Q327) | Search |
+| Search settle | 0.05 s, once per opening | a focus loss right after the box opens is the window manager settling, not the user leaving (Q307) | Search |
 | Force Quit sampling | 1 s, while the panel is open | "not responding" needs a fresh sample; the same tick asks the X thread for the programs with windows (Q290, Q291) | Quit and Force Quit |
 | Instance takeover wait | 0.1 s steps, at most 5 s | the old instance must let go of the bar and the names | System |
 | Power key long press | 5 s, once per press | held that long the power key shuts down without asking (Q407) | System |

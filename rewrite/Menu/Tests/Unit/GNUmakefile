@@ -177,6 +177,23 @@ t_QuitAction_OBJC_FILES = t_QuitAction.m $(SRC)/Quit/MBQuitAction.m $(SRC)/X/MBX
 	$(SRC)/X/MBXErrorTrap.m $(OLD)/MenuQuitPolicy.m
 t_QuitAction_TOOL_LIBS += -lgnustep-gui -lX11
 
+# The search (S7).  t_SearchPanel starts a private Xvfb.
+TEST_TOOL_NAME += t_SearchIndex t_SearchPanel
+ADDITIONAL_INCLUDE_DIRS += -I$(SRC)/Search
+$(SRC)/Search/MBSearchIndex.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/Search/MBSearchPanel.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/ActionSearchFocus.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/MenuApplicationActivation.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_SearchIndex_OBJC_FILES = t_SearchIndex.m $(SRC)/Search/MBSearchIndex.m \
+	$(SRC)/Model/MBMenuNode.m $(OLD)/MenuDesktopEntryNames.m $(OLD)/MenuQuitPolicy.m
+
+t_SearchPanel_OBJC_FILES = t_SearchPanel.m $(SRC)/Search/MBSearchPanel.m \
+	$(SRC)/Search/MBSearchIndex.m $(SRC)/Model/MBMenuNode.m $(SRC)/X/MBXFocus.m \
+	$(SRC)/X/MBXFocusReturn.m $(OLD)/ActionSearchFocus.m $(OLD)/MenuApplicationActivation.m \
+	$(OLD)/MenuDesktopEntryNames.m $(OLD)/MenuQuitPolicy.m
+t_SearchPanel_TOOL_LIBS += -lgnustep-gui -lX11
+
 # Media (S9).  t_MediaHub starts a private dbus-daemon and runs
 # ../Clients/obj/mpris-client and native-player (built there with gmake
 # when missing); it loads the old Menu's media status item when it is

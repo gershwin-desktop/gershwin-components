@@ -108,6 +108,15 @@ ifeq ($(UNAME_S),OpenBSD)
 ADDITIONAL_GUI_LIBS += -L/usr/local/lib -lintl
 endif
 
+# The search (S7); the focus rule of its box and the windowless program
+# brought forward are shared with the old Menu.
+MenuNext_OBJC_FILES += \
+	Sources/Search/MBSearchIndex.m \
+	Sources/Search/MBSearchPanel.m \
+	$(OLD)/ActionSearchFocus.m \
+	$(OLD)/MenuApplicationActivation.m
+ADDITIONAL_INCLUDE_DIRS += -ISources/Search
+
 # Media (S9): the media keys, MPRIS and the native player, and the
 # media control service.  The backlight backends are shared with the old
 # Menu; the sound and network backends are the libraries it links.  The

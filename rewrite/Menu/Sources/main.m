@@ -27,6 +27,8 @@
 #import "MBMediaKeys.h"
 #import "MBMediaHub.h"
 #import "MBMPRIS.h"
+#import "MBSearchPanel.h"
+#import "MenuApplicationActivation.h"
 #import "MenuInspector.h"
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
@@ -49,6 +51,9 @@
 @property (nonatomic, strong) MBDBusMenuSource *dbusSource;
 @property (nonatomic, strong) MBMediaKeys *mediaKeys;
 @property (nonatomic, strong) MBMediaHub *mediaHub;
+@property (nonatomic, strong) MBSearchPanel *search;
+/* The programs with menus of their own, as the core last said. */
+@property (nonatomic, copy) NSArray *applicationPIDs;
 /* The menus on the bar as the core last gave them (the system menu
    first), and the bar menu's title. */
 @property (nonatomic, copy) NSArray *shownNodes;
@@ -126,6 +131,19 @@ static NSArray *MBRunLoopModes(void)
     /* The power button of the kernel's input devices, where the X server
        does not deliver XF86PowerOff (Q396); read in the X thread's poll(). */
     __weak MBAppDelegate *weakSelf = self;
+    /* The search of Command-Space (S7): its box takes the keyboard from
+       the programs' key grabs while it is open, and gives the keyboard
+       back on the X thread. */
+    self.search = [[MBSearchPanel alloc] init];
+    self.search.xCommand = ^(void (^command)(Display *display)) {
+        [weakThread perform:command];
+    };
+    self.search.keyboardTaken = ^(BOOL taken) {
+        [weakSelf grabShortcuts];
+    };
+    self.search.choose = ^(MBMenuNode *node) {
+        [weakSelf activateNode:node];
+    };
     [self.xThread watchDescriptors:MBPowerKeyDeviceOpenAll()
                            handler:^BOOL(int fd, short revents) {
         return MBPowerKeyDeviceDrain(fd, revents, ^(BOOL pressed) {
@@ -203,6 +221,7 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 
 - (void)xThreadReportedFocus:(MBFocusReport *)report
 {
+    [self.search activeWindowChanged:report.window pid:(pid_t)[report.record[@"pid"] intValue]];
     [self.core handleFocusReport:report];
 }
 
@@ -217,6 +236,7 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
     (void)core;
     self.shownNodes = nodes;
     self.shownTitle = title;
+    self.search.menus = nodes;
     [self.bar showMenus:nodes title:title target:self action:@selector(chooseItem:)];
     [self grabShortcuts];
 }
@@ -225,17 +245,23 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 {
     (void)core;
     self.shownNodes = nodes;
+    self.search.menus = nodes;
     [self.bar patchMenus:nodes];
     [self grabShortcuts];
 }
 
 /* The key grabs follow the menus on the bar, one batch per change; a
-   program without a window gives Menu all its keys (Q223, Q224). */
+   program without a window gives Menu all its keys (Q223, Q224).  While
+   the search box has the keyboard only Menu's own keys stay (Q254). */
 - (void)grabShortcuts
 {
     NSArray *nodes = self.shownNodes;
+    if (self.search.isOpen && [nodes count] > 0) {
+        nodes = @[ nodes[0] ];
+    }
     MBBarState state = self.core.state;
-    pid_t windowless = state.shows == MBBarShowsApplicationMenus ? state.pid : 0;
+    pid_t windowless = state.shows == MBBarShowsApplicationMenus && !self.search.isOpen
+        ? state.pid : 0;
     MBXGrabs *grabs = self.grabs;
     if (nodes == nil || grabs == nil) {
         return;
@@ -297,6 +323,7 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 - (void)core:(MBCore *)core applicationsWithMenus:(NSArray *)pids
 {
     (void)core;
+    self.applicationPIDs = pids;
     [self.xThread perform:^(Display *display) {
         NSMutableData *buffer = [NSMutableData dataWithLength:([pids count] + 1) * sizeof(long)];
         long *values = [buffer mutableBytes];
@@ -387,6 +414,7 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 - (void)menuBeganTracking:(NSNotification *)notification
 {
     if ([notification object] == self.bar.shownMenu) {
+        [self.search close];
         [self.core barMenuBeganTracking];
         [self.menuKeyboard beginTracking];
         unsigned long window = 0;
@@ -445,7 +473,12 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
         [self.dbusSource activate:node forWindow:window
                         timestamp:(uint32_t)llround([event timestamp] * 1000)];
     } else if (token[@"open"] != nil) {
-        [[NSWorkspace sharedWorkspace] openFile:token[@"open"]];
+        [self openPath:token[@"open"]];
+    } else if (token[@"run"] != nil) {
+        MBSearchLaunch(token[@"run"]);
+    } else if ([token[@"command"] isEqualToString:@"search"]) {
+        [self fillDBusSubmenus:self.shownNodes];
+        [self.search toggleBelowBar:[self.bar.window frame]];
     } else if (token[@"pane"] != nil) {
         [self openPreferencePane:token[@"pane"]];
     } else if ([token[@"command"] isEqualToString:@"preferences"]) {
@@ -453,8 +486,38 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
     } else if ([MBSystemCommands performCommand:token[@"command"]]) {
         /* About, Force Quit, Sleep and the power commands (S8). */
     } else {
-        /* Search comes with the slice that builds it (S7). */
         NSLog(@"MenuNext: \"%@\" is not available yet", node.title);
+    }
+}
+
+/* An application, folder or file opens in a process of its own (gopen),
+   so Menu never waits for the program or the Workspace (Q393); a program
+   that runs already without a window comes forward with its menus
+   (Q016). */
+- (void)openPath:(NSString *)path
+{
+    MBSearchLaunch(@[ @"gopen", path ]);
+    NSString *executable = MenuBundleExecutablePath(path);
+    NSArray *pids = self.applicationPIDs;
+    if (executable != nil && [pids count] > 0) {
+        [self.xThread perform:^(Display *display) {
+            MBSearchActivateWindowless(display, executable, pids);
+        }];
+    }
+}
+
+/* A DBusMenu program fills some submenus only when asked: they are asked
+   before the search reads them, and come back as menu events (Q156). */
+- (void)fillDBusSubmenus:(NSArray *)nodes
+{
+    unsigned long window = 0;
+    [self.core shownClient:&window];
+    for (MBMenuNode *node in nodes) {
+        NSDictionary *token = [node.token isKindOfClass:[NSDictionary class]] ? node.token : nil;
+        if (node.children != nil && [node.children count] == 0 && token[@"dbus"] != nil) {
+            [self.dbusSource aboutToShow:node forWindow:window];
+        }
+        [self fillDBusSubmenus:node.children];
     }
 }
 

@@ -1004,3 +1004,123 @@ Left:
 - The old status item in a running MenuNext waits for the status items
   host; it was checked in-process by t_MediaHub.
 - No reconnect after a lost session bus (Q350).
+
+## S7: search
+
+Command-Space opens the search box under the bar's left end, as in the
+old Menu: the actions of the shown menus (a DBusMenu program's empty
+submenus are asked with AboutToShow first), then, with fewer than three
+menu results, the programs (applications of the Applications folders,
+desktop entries, commands on PATH) or the entries of a folder for a path,
+and the files `mdfind` finds. Up and Down move, Return chooses, Escape
+closes; the box closes when another window takes the focus. A program's
+action goes back through its token and the keyboard returns to the
+window that had it (`MBXFocusReturn`, X thread); an application, folder
+or file opens with `gopen`, a desktop entry or command runs in a process
+of its own (`NSTask`, nothing waits for it, Q393), and a program that
+already runs without a window comes forward with its menus (Q016,
+`MenuRequestApplicationActivation`).
+
+Files: `Sources/Search/MBSearchIndex` (pure: the menu entries, ranking,
+programs, paths, files, the rows with their separators, Up and Down, the
+scan of the program folders), `Sources/Search/MBSearchPanel` (the box, its
+keys, the results list, focus loss, the file search, launching) (new);
+`Sources/main.m` (the `{command: search}` hook, `{open:}` and `{run:}`
+tokens, the grabs while the box is open), `GNUmakefile` (also compiles
+the old `ActionSearchFocus.m` and `MenuApplicationActivation.m`),
+`Tests/Unit/GNUmakefile` (changed); `Tests/Unit/t_SearchIndex`,
+`t_SearchPanel`, `Tests/AB/scenarios/gs-search-action`, `search-launch`
+(new); ARCHITECTURE.md section 7 (the file search's 0.15 s and the
+0.05 s settle replace the 0.1 s row).
+
+Lines (`Tools/loc.sh -f`):
+
+| Module | Files | Lines | Budget |
+|---|---|---|---|
+| Search | MBSearchIndex 26 + 321, MBSearchPanel 22 + 542; shared with the old Menu: ActionSearchFocus 27, MenuApplicationActivation 63 | 911 (1,001 with the shared files) | 900 (+30 %: 1,170) |
+| Core and wiring | MBCore 37 + 513, main.m 464 | 1,014 | 1,000 |
+
+Checked:
+- `gmake -j2` in `rewrite/Menu` after `gmake clean`, and `gmake -j1` in
+  `Tests/Unit`: zero warnings.
+- Every `./obj/t_*` passes: t_SearchIndex 49, t_SearchPanel 38 (private
+  Xvfb, scale 1 in the argument domain), the others as in S6.
+- The same query ("Open", gs-client in front) under both Menus on :247:
+  the same layout (box and list 393 wide at x 8, the list hung under the
+  box, File ▷ Open... highlighted with its key, the separator between
+  the top-level menus and between the groups, the Run results below).
+  Differences, each an old Menu bug: the old list also has
+  "⌘ ▷ Applications ▷ Developer ▷ Zeal" (it shows the results of "Ope",
+  one key behind), which moves its key column right; it lists /bin/open
+  and /bin/openssl after /usr/bin/open and /usr/bin/openssl (the same
+  files through PATH folders that are links of each other; MenuNext keeps
+  the first of a name).
+- Installed to SYSTEM from the build copy; nothing new under `/Local`.
+  `ab.sh compare` of the installed Menu against the build copy's MenuNext
+  binary (the same build, md5 8e2c2519; the installed one was replaced
+  by another build during an earlier run) on gs-search-action,
+  search-launch and every gs-* scenario: "14 scenarios, 36 steps same, 0
+  differ by a known bug, 0 differ unexplained, 0 failures"; the old Menu
+  XFAILs "the box and its results closed" in gs-search-action (S25).
+- search-launch puts its command into the first folder of Menu's PATH
+  (the GNUstep user tools folder of the account running the suite) and
+  removes it, and the folder if it made it, when it ends.
+
+Decided:
+- The results list is the theme's popped-up NSMenu, as in the old Menu;
+  the box is a borderless NSWindow at status level typed as a dock
+  window, made anew at every opening (a box kept between openings kept
+  its last width).
+- The query is read from the field editor, so the results always belong
+  to the text shown.
+- Programs are scanned when the box opens (no 30 s cache): an
+  application, then a desktop entry whose name no application has, then a
+  command that no entry runs; commands by name, the first PATH folder
+  wins. Desktop entries are new: the old Menu offered applications and
+  commands only.
+- `{run: argv}` is a new token for desktop entries and commands; Exec
+  field codes are dropped, quoting and escapes honored.
+- The box keeps only Menu's own key grabs while it is open (Q318), and
+  closes when a dropdown of the bar opens.
+
+Old Menu bugs, for QUIRKS rows (seen on :247 unless noted):
+- S25: Return pressed within about 0.3 s of the last key chooses the
+  result and closes the box, then the box comes back with the query
+  selected and stays up (16 s and more) until the focus moves. Trigger:
+  a quick typist, or `xdotool type` then Return (gs-search-action, marked
+  `bug S25`; with 0.3 s before Return it does not happen). Old code,
+  likely (not traced): the 0.15 s search timer or the deferred re-focus
+  of the field running after the box closed
+  (`Menu/ActionSearch.m`, the debounce around :889-926 and the re-focus
+  retries around :493-506).
+- The results are one key behind: "Open" shows the results of "Ope".
+  `controlTextDidChange:` reads the field's `stringValue`, which is not
+  yet updated (`Menu/ActionSearch.m` around :1345).
+- Commands found in two PATH folders that are the same (/bin and
+  /usr/bin on a merged /usr) are listed twice
+  (`addRunAndGoToResultsForQuery:`).
+- Launching a command calls `-[NSWorkspace launchApplication:]` with its
+  name first; with no Workspace running, GNUstep starts the Workspace
+  application, whose desktop then appears (search-launch records the tree
+  only for that reason), and Menu waits for it (`Menu/ActionSearch.m`
+  around :1286-1293).
+- The box never carries `_NET_WM_WINDOW_TYPE_DOCK`: it is created with
+  `defer:YES` and the type is set before an X window exists (xprop on
+  the open box: not found).
+- A separator follows the first menu result whatever its top-level menu
+  is (`previousTopLevelMenu` is not set for the first row,
+  `showResultsMenuWithHighlight:` around :1092-1123), and the top-level
+  name is cut at the first space.
+- The box keeps its width between openings and never narrows; at scale 2
+  it grows by a pixel per key (a 1 px tolerance against device pixels,
+  around :1180).
+- "/usr/" offers /usr itself instead of its entries
+  (`completionsForPathQuery:`).
+
+Left:
+- S25 has its QUIRKS row.
+- Programs are scanned on the main thread at every opening (a few
+  thousand file checks on a full PATH); if that shows in the open time
+  it can move to the opening's idle time or keep a short cache.
+- Core and wiring is 14 lines over its 1,000 (the search hook, the
+  `{open:}` and `{run:}` tokens and the AboutToShow walk in main.m).
