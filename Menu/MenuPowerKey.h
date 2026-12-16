@@ -39,3 +39,9 @@ extern const NSTimeInterval MenuPowerKeyLongPress;
 
 /* Moves *phase on event and says what to do. */
 MenuPowerKeyAction MenuPowerKeyStep(MenuPowerKeyPhase *phase, MenuPowerKeyEvent event);
+
+/* Whether the key bitmap of a "B: KEY=" line of /proc/bus/input/devices
+ * (the text after "KEY=") has KEY_POWER.  The kernel prints the bitmap as
+ * words of its long size, the highest word first and leading zero words
+ * left out, so the word holding a key is counted from the right. */
+BOOL MenuPowerKeyBitmapHasPowerKey(const char *bitmap);
