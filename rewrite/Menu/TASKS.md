@@ -570,3 +570,54 @@ Do not:    change Menu/ (except nothing: read only), Tests/AB or Tests/Perf
            keyboard handling or shortcuts (S4), D-Bus (S5), full Quit rules
            (S6). Build only in your own copy /gershwin/tmp/wa/s3. Never start
            MenuNext on :274.
+
+### S8 About This Computer, Force Quit and the system commands
+Goal:      The system menu's commands work in MenuNext as in the old Menu:
+           About This Computer, Force Quit (panel and Shift-Command-Escape
+           target), Restart, Shut Down, Log Out, Sleep where the old Menu
+           offers it, and the power key's short and long press policy.
+Read:      ARCHITECTURE.md, SLICES.md, the QUIRKS rows whose Module is
+           "Quit and Force Quit" or "System" (about, shutdown, power key),
+           and in the old Menu: AboutComputerInfo, AboutComputerPanel,
+           ForceQuitPanel, RunningApplicationList, ProcessHogMonitor (only
+           what Force Quit shows), SystemActions, MenuPowerKey,
+           MenuCloseKey, the power key parts of MenuController.m
+           (showShutdownConfirmation, showPowerActionConfirmation, the
+           evdev monitor), ../Processes/Process*.m (compiled into the old
+           Menu), and rewrite/Menu/Sources/System/MBSystemMenu.m (the
+           command names its items carry: about, forceQuit, restart,
+           shutDown, logOut, search).
+Produce:   in rewrite/Menu, as modules the lead wires in afterwards:
+           - Sources/System/MBSystemCommands.[hm]: one entry point
+             `+ (BOOL)performCommand:(NSString *)command` for about,
+             forceQuit, restart, shutDown, logOut (and sleep if the old
+             Menu has it), returning NO for names it does not know; the
+             confirmations and the actions as the old Menu does them.
+           - Sources/System/MBAboutPanel, Sources/Quit/MBForceQuitPanel,
+             the power key policy (pure, tested) and, if the old Menu's
+             evdev reading is still needed beside X key grabs, a reader
+             that runs on a thread of its own only if ARCHITECTURE.md
+             allows it; otherwise say how S4's X thread should take the
+             key, and leave the grab to S4. Pure, tested files of the old
+             Menu (AboutComputerInfo, MenuPowerKey, ../Processes/*) are
+             compiled from there unchanged when they fit, as S1 and S2 did.
+           - Unit tests in rewrite/Menu/Tests/Unit (add tools to its
+             hand-written GNUmakefile; never gnustep-tests): the panels'
+             content and layout (private Xvfb), the commands' dispatch with
+             a stand-in for the system calls, the power key policy.
+           - A short "S8 (modules)" section in SLICES.md: files, lines
+             per module against PLAN budgets, checks, decisions, and the
+             exact lines the lead must add to main.m to wire it.
+Done when: - gmake in rewrite/Menu (add your files to GNUmakefile) and in
+             Tests/Unit with zero warnings; every ./obj/t_* passes.
+           - A screenshot comparison of the About panel and the Force
+             Quit panel of the old Menu and of MenuNext (a scratch tool
+             may open the panels; no change to main.m needed for that) on
+             display :249 shows the same content and layout; differences
+             are listed with their reason.
+Do not:    edit Sources/main.m, Sources/Core, Sources/Native,
+           Sources/Model, Sources/X or Sources/BarUI (another agent is
+           working there; you may read them); edit Tests/AB or Tests/Perf;
+           change Menu/. Build only in /gershwin/tmp/wa/s8. Never start a
+           Menu or MenuNext on :274. Never actually restart, shut down or
+           log out the machine: test the actions with a stand-in.
