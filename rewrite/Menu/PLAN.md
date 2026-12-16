@@ -315,8 +315,10 @@ Candidate fixes at the cause, to be confirmed or rejected with evidence:
     arrive, but as About, File, Edit and Quit side by side, while under Eau
     About and Quit sit in an application menu named after the program. The
     shape of the application menu is a second theme dependency: it has to
-    come from GershwinBehaviors.bundle or from Menu's own model, never from
-    the theme. The A/B suite checks both themes give the same bar.
+    come from Menu's own model, never from the theme (the user's decision).
+    Done in the old Menu in commit becb6327 (`MenuGatherApplicationMenu`,
+    tested in `t_MenuInfoSubmenu`); the rewrite's model does the same. The
+    A/B suite checks both themes give the same bar.
 
 Phase 1 is done when every row has a disposition, the fixes at the cause
 that need other repositories have the user's answer, and the ones in this
