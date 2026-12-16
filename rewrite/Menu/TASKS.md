@@ -1060,3 +1060,29 @@ Do not:    edit Menu/, Sources/System, Sources/X, the A/B runner files, or
            edits of main.m, GNUmakefile, Tests/Unit/GNUmakefile, SLICES.md
            only right after re-reading them. Build only in
            /gershwin/tmp/wa/s13, -j2.
+
+### V1 Switch readiness: the whole A/B suite, the performance numbers, DIFFERENCES.md
+Goal:      Measure where MenuNext stands against PLAN "Phase 7: switch":
+           every scenario of both tiers compared, every perf number of
+           Tests/Perf against the old Menu, and each difference either an
+           intended improvement (written into DIFFERENCES.md with its
+           QUIRKS row) or a regression (listed for a fix card).
+Steps:     1. Install the old Menu from this tree's `Menu/` (it carries
+              dev's fixes, the inspector's "source" field among them) and
+              MenuNext with libStatusBar, libBacklightBackend and the
+              status items, all to SYSTEM; nothing in /Local.
+           2. `ab.sh compare` on every scenario of Tests/AB/scenarios and
+              Tests/AB/real, with status items on (AB_EXTRAS=1) and off.
+              Rerun a difference three times before calling it one;
+              record the flaky ones with their rate.
+           3. `Tests/Perf/compare.sh` (or ab.sh perf) old against new, two
+              runs each, with the spread.
+           4. Write rewrite/Menu/DIFFERENCES.md: one row per intended
+              difference (scenario, step, old, new, QUIRKS row, why it is
+              better), and a section "Regressions" with each one that is
+              not intended: scenario, what differs, a guess at the module.
+Done when: every scenario has a result row (same, intended, regression,
+           flaky, cannot run here and why) in DIFFERENCES.md or a results
+           table next to it; perf table old/new/ratio.
+Do not:    change code (Menu/, Sources/, StatusItems/): findings only.
+           Displays 243 and 245 only. Stop only processes you started.
