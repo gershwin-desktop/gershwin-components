@@ -5,6 +5,7 @@
  */
 
 #import "MenuInfoSubmenu.h"
+#import "MenuQuitPolicy.h"
 
 static NSString *TrimmedLabel(NSString *label)
 {
@@ -147,5 +148,54 @@ BOOL MenuGatherApplicationMenu(NSMenu *bar, NSString *name)
     for (NSMenuItem *item in kept) {
         [appMenu addItem:item];
     }
+    return YES;
+}
+
+static BOOL MenuHoldsQuit(NSMenu *menu)
+{
+    for (NSMenuItem *item in [menu itemArray]) {
+        if (![item hasSubmenu] && MenuQuitItemIsQuit(item)) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+BOOL MenuMoveQuitToApplicationMenu(NSMenu *bar, NSString *name)
+{
+    if (bar == nil || [name length] == 0 || [bar numberOfItems] == 0) {
+        return NO;
+    }
+    NSMenuItem *first = [bar itemAtIndex:0];
+    BOOL haveAppMenu = [first hasSubmenu] && [[first title] isEqualToString:name];
+    if (haveAppMenu && MenuHoldsQuit([first submenu])) {
+        return NO;
+    }
+    /* Only the program's first own menu: a Quit deeper in the bar is not
+       the program's Quit command. */
+    NSInteger fileIndex = haveAppMenu ? 1 : 0;
+    if (fileIndex >= [bar numberOfItems] || ![[bar itemAtIndex:fileIndex] hasSubmenu]) {
+        return NO;
+    }
+    NSArray *taken = MenuQuitTakeQuitFromMenu([[bar itemAtIndex:fileIndex] submenu]);
+    if ([taken count] == 0) {
+        return NO;
+    }
+    NSMenuItem *quit = [[taken objectAtIndex:0] objectForKey:@"item"];
+
+    NSMenu *appMenu;
+    if (haveAppMenu) {
+        appMenu = [first submenu];
+    } else {
+        NSMenuItem *appItem = [[NSMenuItem alloc] initWithTitle:name action:NULL keyEquivalent:@""];
+        appMenu = [[NSMenu alloc] initWithTitle:name];
+        [appMenu setAutoenablesItems:[bar autoenablesItems]];
+        [appItem setSubmenu:appMenu];
+        [bar insertItem:appItem atIndex:0];
+    }
+    if ([appMenu numberOfItems] > 0 && ![[[appMenu itemArray] lastObject] isSeparatorItem]) {
+        [appMenu addItem:[NSMenuItem separatorItem]];
+    }
+    [appMenu addItem:quit];
     return YES;
 }

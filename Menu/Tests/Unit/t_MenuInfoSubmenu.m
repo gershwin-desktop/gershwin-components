@@ -213,6 +213,51 @@ int main(void)
     PASS(!MenuGatherApplicationMenu(nil, @"Ink"), "no bar at all is fine");
   END_SET("bars that need no gathering")
 
+  START_SET("Quit kept in File")
+    /* Under the plain theme: no application menu, Quit at the end of File. */
+    NSMenu *bar = Bar(@[Submenu(@"File", @[Item(@"New"), [NSMenuItem separatorItem], Item(@"Quit gs-client")]),
+                        Submenu(@"Edit", @[Item(@"Copy")])]);
+    NSMenuItem *quit = [[[bar itemAtIndex: 0] submenu] itemAtIndex: 2];
+    PASS(MenuMoveQuitToApplicationMenu(bar, @"gs-client"), "the bar changes");
+    PASS_EQUAL(Layout(bar), @">gs-client|>File|>Edit", "an application menu is made at the front");
+    PASS_EQUAL(Layout([[bar itemAtIndex: 0] submenu]), @"Quit gs-client", "Quit stands in it");
+    PASS([quit menu] == [[bar itemAtIndex: 0] submenu]
+         && [[quit representedObject] isEqual: @"path of Quit gs-client"],
+         "the program's own Quit, still naming its place in the program's menu");
+    PASS_EQUAL(Layout([[bar itemAtIndex: 1] submenu]), @"New",
+               "File keeps the rest, without the separator that stood before Quit");
+    PASS(!MenuMoveQuitToApplicationMenu(bar, @"gs-client"), "a second pass changes nothing");
+
+    /* Under Eau: an empty application menu first, as that theme makes one. */
+    bar = Bar(@[Submenu(@"gs-client", @[]), Submenu(@"File", @[Item(@"Open"), Item(@"Quit")])]);
+    PASS(MenuMoveQuitToApplicationMenu(bar, @"gs-client"), "an empty application menu gets the Quit");
+    PASS_EQUAL(Layout([[bar itemAtIndex: 0] submenu]), @"Quit", "and is empty no longer");
+    PASS_EQUAL(Layout(bar), @">gs-client|>File", "no second application menu");
+
+    bar = Bar(@[Submenu(@"Ink", @[Item(@"About Ink")]), Submenu(@"File", @[Item(@"Quit")])]);
+    MenuMoveQuitToApplicationMenu(bar, @"Ink");
+    PASS_EQUAL(Layout([[bar itemAtIndex: 0] submenu]), @"About Ink|-|Quit",
+               "a separator keeps it apart from what the menu holds");
+  END_SET("Quit kept in File")
+
+  START_SET("Quit left where it is")
+    NSMenu *bar = Bar(@[Submenu(@"Ink", @[Item(@"Quit Ink")]), Submenu(@"File", @[Item(@"Quit")])]);
+    PASS(!MenuMoveQuitToApplicationMenu(bar, @"Ink"), "an application menu with Quit keeps its own");
+    PASS_EQUAL(Layout([[bar itemAtIndex: 1] submenu]), @"Quit", "and File is not touched");
+
+    bar = Bar(@[Submenu(@"Workspace", @[Item(@"About")]), Submenu(@"File", @[Item(@"Open")])]);
+    PASS(!MenuMoveQuitToApplicationMenu(bar, @"Workspace"), "a program without Quit gets none");
+    PASS_EQUAL(Layout(bar), @">Workspace|>File", "and its bar stays");
+
+    bar = Bar(@[Submenu(@"File", @[Item(@"Open")]), Submenu(@"Edit", @[Item(@"Quit")])]);
+    PASS(!MenuMoveQuitToApplicationMenu(bar, @"Ink"), "only the first menu's Quit moves");
+    bar = Bar(@[Submenu(@"File", @[Submenu(@"Recent", @[Item(@"Quit")])])]);
+    PASS(!MenuMoveQuitToApplicationMenu(bar, @"Ink"), "nor one in a submenu of it");
+    PASS(!MenuMoveQuitToApplicationMenu(Bar(@[Submenu(@"File", @[Item(@"Quit")])]), nil),
+         "nothing changes without a name");
+    PASS(!MenuMoveQuitToApplicationMenu(Bar(@[]), @"Ink"), "nor in an empty bar");
+  END_SET("Quit left where it is")
+
   [pool release];
   return 0;
 }
