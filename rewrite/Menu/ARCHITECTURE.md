@@ -1,0 +1,260 @@
+# Architecture of the rewritten Menu (MenuNext)
+
+This is phase 2 of PLAN.md. It says how the rewrite is built before slice S1
+starts, so every slice fills in a part of one design instead of growing its
+own. It rests on QUIRKS.md (every row has a disposition; the reasons are in
+`inventory/dispositions-*.md`), on the refinements in PLAN.md "Phase 1
+result", and on DECISIONS.md (fixes outside `Menu/`, each with the fallback
+used here until the owner answers).
+
+Ids in parentheses are QUIRKS rows the design answers.
+
+## 1. Shape
+
+```
+        X server            session D-Bus            GNUstep programs (DO)
+           |                     |                           |
+     +-----v------+       +------v-------+           +-------v--------+
+     |  X thread  |       |  main thread |           |   DO thread    |
+     |  (Focus,   |       |  (D-Bus via  |           |  (native       |
+     |  key grabs)|       |  libdbus     |           |  source: server|
+     +-----+------+       |  callbacks)  |           |  and requests) |
+           | events       +------+-------+           +-------+--------+
+           |                     | events                    | events
+           +-------------------> v <-------------------------+
+                         +----------------+
+                         |  Core (pure)   |  events in, commands out
+                         |  BarState,     |
+                         |  normalizeMenu,|
+                         |  Shortcuts set,|
+                         |  QuitPolicy    |
+                         +-------+--------+
+                                 | commands
+              +------------------+-------------------+
+              v                  v                   v
+          Bar UI (AppKit,     X thread (grab,     sources (activate an
+          main thread)        ungrab, activate)   item, ask for a menu)
+```
+
+Functional core, thin shell. The shell turns X, D-Bus and Distributed
+Objects into events (plain value objects), hands them to the core on the
+main thread, and performs the commands the core returns. The core never
+touches X, D-Bus, DO or AppKit, so nearly all behavior is tested without
+a display (`Tests/Unit`), and the A/B suite checks the wiring.
+
+## 2. Threads
+
+There are exactly three threads of Menu's own. A thread not listed here
+is a bug.
+
+| Thread | Owns | Talks to the others by |
+|---|---|---|
+| main | AppKit (bar window, dropdowns, panels, status items), the core, D-Bus (libdbus watch, timeout and dispatch-status callbacks added to the main run loop), every timer | posting events to itself; commands to the X and DO threads through their queues |
+| X | Menu's own X connection: window tracking (`_NET_ACTIVE_WINDOW`, `_NET_CLIENT_LIST`, properties, StructureNotify and DestroyNotify), key grabs and key events, the hardware keys, sending activation client messages | one `MBEventQueue` to main (a pipe wakes the main run loop); a command queue drained between X events |
+| DO | every NSConnection of the native protocol: the server's receive port (`updateMenuForWindow:` and the rest) and the requests Menu sends (`requestMenuUpdateForWindow:`, `activateMenuItemAtPath:`, `validateMenuStateForWindow:`, `refreshedMenuDataForWindow:`, `menuBarDidBeginTracking`) | the same event queue to main; a command queue it runs one after another |
+
+Rules that follow from it:
+- The main thread never waits on X or on a connection. A request with an
+  answer (`validateMenuStateForWindow:`) runs on the DO thread with a 2 s
+  bound (requests run one after another, so one hung program can delay the
+  others by up to 2 s; Q109, Q122, S07); the answer arrives as an event.
+  The bar opens the dropdown at once with the states it has and patches
+  them when the answer comes.
+- The DO thread never ends (the old Menu crashed when a thread with a
+  connection ended, S07; `MenuDOWorker` in the old Menu is the first step).
+- The X thread is the only one with an X connection of Menu's own. AppKit
+  has libs-back's connection on the main thread, which Menu never uses for
+  window tracking. Xlib's error handler is process-wide and shared with
+  libs-back, so the X thread installs one handler after the backend's that
+  drops errors on windows that vanished and chains the rest (Q049-Q058).
+  A window that vanishes is a normal event (DestroyNotify), not an error
+  (candidate 3).
+- D-Bus runs on the main run loop through libdbus's callbacks, never by
+  watching a descriptor by hand (that made the old Menu need its wakeup
+  back-off, Q135, Q172, Q173).
+
+## 3. The menu model
+
+One value type for every protocol, `MBMenuNode` (immutable, `NSCopying`
+returns self):
+
+| Field | Type | Notes |
+|---|---|---|
+| `title` | NSString | mnemonic markers removed by the source |
+| `role` | enum | item, separator, submenu, application menu, services, about, quit, hide, hide others, show all, preferences |
+| `keyEquivalent`, `modifiers` | NSString, NSUInteger | as AppKit has them; foreign accelerator strings are parsed by their source (Q233-Q237) |
+| `shortcutViaMenu` | BOOL | the program wants the key handled by Menu's grab (Q198) |
+| `enabled`, `state` | BOOL, NSInteger | on, off, mixed |
+| `image`, `stateImages` | NSImage, NSDictionary | from native pushes (Q118, Q129) |
+| `children` | NSArray of MBMenuNode | nil for a leaf; an empty array for a submenu not yet filled (Q160-Q166) |
+| `token` | id (opaque) | how the source finds the item again to activate it |
+| `childrenOnDemand` | BOOL | the source must fill the children before they show (AboutToShow, `refreshedMenuDataForWindow:`; candidate 6) |
+
+Everything that consumes menus uses only this: the bar renders it, search
+indexes it, shortcuts are grabbed from it, the inspector reports it.
+`MBMenuDiff(old, new)` says whether a change is only of states (patched in
+place on the open dropdown) or of structure (rebuilt when no dropdown is
+open; Q219, Q221).
+
+`normalizeMenu(node, appInfo) -> node` (PLAN candidate 7) is the only place
+for the menu policies: the application menu named after the program and
+what it gathers (becb6327), Quit added or moved (MenuQuitPolicy, edda7a2f,
+GNUstep programs without Quit get none), the Info submenu flattened, a
+menuless program's added menu, the Hide items. It is a pure function with a
+table test, one case per rule (`t_NormalizeMenu`). No source and no view
+has special cases for a program.
+
+## 4. Sources
+
+A source turns one protocol into registrations and menus:
+
+```objc
+@protocol MBSource
+// Called on the main thread by the core's commands.
+- (void)requestMenuForWindow:(MBWindowRef *)window;
+- (void)activate:(MBMenuNode *)item forWindow:(MBWindowRef *)window;
+- (void)fillChildrenOf:(MBMenuNode *)item forWindow:(MBWindowRef *)window;
+- (void)refreshStatesForWindow:(MBWindowRef *)window;
+@end
+```
+
+and posts events: `registered(window or application, generation, client)`,
+`menu(window, node)`, `states(window, node)`, `unregistered(...)`,
+`clientGone(client)`. Registrations are keyed by (window id, client,
+generation), never by window id alone, so a reused window id or a late
+unregister of an old instance cannot touch the new one (candidate 4; until
+GershwinBehaviors.bundle sends a generation, the pid of the connection
+stands for it, DECISIONS.md).
+
+| Source | Protocol | Notes |
+|---|---|---|
+| Native (`MBNativeSource`) | `GSGNUstepMenuServer` / `GSGNUstepMenuClient` over DO (`Menu/GNUStepMenuIPC.h`, kept as is so GershwinBehaviors.bundle and the toolkit modules work unchanged) | GNUstep programs and GTK and Qt programs through the toolkit modules. Push: the program sends its menu; Menu asks once when a window comes forward (candidate 1). A dead client is noticed by its connection dying and by `MenuProcessIsAlive` (S04). |
+| DBusMenu (`MBDBusMenuSource`) | `com.canonical.dbusmenu` plus the registrar `com.canonical.AppMenu.Registrar` | Watches RegisterWindow, NameOwnerChanged and LayoutUpdated instead of polling. One documented fallback: a window whose X properties name a menu that is not exported yet is asked again when its name appears on the bus, not on a timer (S02, Q155). AboutToShow before a submenu opens and before search indexes it (candidate 6). |
+| GMenu (`MBGMenuSource`) | `org.gtk.Menus` / `org.gtk.Actions` | Only if R0.6 (PROTOCOLS.md) shows a program it serves that the toolkit modules do not. Otherwise not written, and the QUIRKS rows marked `open: R0.6` become `drop:`. |
+
+Status items of other programs (PLAN "Status items" part 4) travel over the
+same DO thread as a second protocol of the native source.
+
+## 5. Focus and the bar state
+
+The X thread reports `focus(window, pid, class, names, transientFor,
+isDialog, isDesktop, isMenuWindow)` after the queued X events are drained,
+so a burst of active-window reports collapses into one without a timer
+(replaces the old 30 ms coalescing, Q002, Q048). `_NET_ACTIVE_WINDOW` 0
+means "no decision yet" until the queue is drained again (candidate 2); the
+desktop comes from the desktop window or a click on it, not from 0.
+
+The bar state machine is ported from the old Menu's `MenuBarStateMachine`
+(pure, tested by `t_MenuBarStateMachine`): states nothing, system menu
+only, window menus, added menu, application menus; one planner that takes
+a focus event and returns steps. Ported with its tests, then changed only
+where QUIRKS dispositions say (no retry ticks: a window whose menus are
+not there yet shows its added menu, and the menus replace it when they are
+pushed; Q003, Q004).
+
+## 6. Bar UI
+
+One borderless window per screen that shows the bar (primary monitor rules
+ported from `PrimaryMonitor`, `MenuBarGeometry`, `MenuBarLayout`, all pure
+and tested). The bar is one opaque view that draws background, titles and
+the status items strip in one pass (candidate 8, Q095). Dropdowns are
+NSMenu panels built from `MBMenuNode` on demand; the bar closes the panel
+it opened when tracking ends (Q220) and never replaces a menu while one is
+open (Q219, Q221). Keyboard navigation of an open menu and the focus
+return after it closes are ported from `MenuTrackingKeyboard` and
+`MenuFocusReturn` (tested). The strut is set after mapping and set again on
+screen changes (Q078, Q080).
+
+Status items: the host of the status bar library (PLAN "Status items"),
+ordered by `autosaveName` keys, overflow into an item with a menu when they
+do not fit (Q374).
+
+## 7. Timers
+
+Every timer of the rewrite, with its reason. A timer not in this table is
+a bug; a slice that needs a new one adds it here first.
+
+| Timer | Period | Why | Module |
+|---|---|---|---|
+| Title blink | 0.15 s, once | the title of a menu whose item a key equivalent chose is highlighted for a moment (Q231) | Bar UI |
+| Clock | to the next minute (or second when seconds show) | the clock status item | status item |
+| Status item refresh | per item, at most once a second, only while shown | battery, CPU, network values that nothing pushes | status items base |
+| DO request bound | 2 s per request | a hung program must not hold up the others | Native source |
+| D-Bus call timeout | 2 s per call (libdbus) | the same for D-Bus programs | D-Bus |
+| libdbus timeouts | as libdbus asks | libdbus's own timeouts, through its callback | D-Bus |
+| Search debounce | 0.1 s, once | indexing waits until typing pauses | Search |
+| Force Quit sampling | 1 s, while the panel is open | "not responding" needs a fresh sample | Quit and Force Quit |
+| Instance takeover wait | 0.1 s steps, at most 5 s | the old instance must let go of the bar and the names | System |
+
+No timer waits for menus, polls for programs, rescans windows, checks the
+name server, reloads defaults or watches the scale factor: each of those is
+an event (pushes, X events, NameOwnerChanged, a notification from the
+Display pane; DECISIONS.md "In this repository").
+
+## 8. Modules and files
+
+```
+rewrite/Menu/
+  GNUmakefile                     MenuNext.app, installed next to Menu.app
+  Sources/
+    Model/       MBMenuNode, MBMenuDiff, MBNormalizeMenu
+    Core/        MBCore (events in, commands out), MBBarState (port),
+                 MBShortcutSet, MBQuitPolicy (port), MBAppNames (port)
+    X/           MBXThread, MBXFocus, MBXGrabs, MBXErrorTrap
+    DBus/        MBDBus (typed wrapper on libdbus), MBDBusMenuSource
+    Native/      MBDOThread, MBNativeSource (GNUStepMenuIPC.h shared)
+    BarUI/       MBBarWindow, MBBarView, MBDropdown, geometry (port)
+    StatusItems/ the host side of Libraries/StatusBar
+    Search/      MBSearchIndex, MBSearchPanel
+    Quit/        MBForceQuitPanel, quit actions
+    System/      About This Computer, shutdown and restart, takeover,
+                 crash handler
+    Media/       media keys, MPRIS, native player, GSMediaControl
+    Inspector/   the read-only interface of R0.3 (same JSON as the old Menu)
+  Tests/Unit     ObjectTesting tools, one per pure part
+  Tests/AB       the A/B suite (exists)
+  Tests/Clients  the stand-ins (exist)
+  Tests/Perf     the performance baseline (R0.7)
+  Tools/         loc.sh, menu-ab
+```
+
+Budgets are the PLAN Phase 2 table (about 11,500 lines without status
+items and toolkit modules), counted by `Tools/loc.sh`. The toolkit modules
+stay in `Menu/ToolkitModules` and are shared by both Menus.
+
+The inspector answers exactly as the old Menu's does (`implementation`
+says `MenuNext`), so `menu-inspect`, the check scripts and the A/B suite
+read both without change.
+
+## 9. Coexistence with the old Menu
+
+- Installed as `MenuNext.app`; `pgrep -x Menu` still means the old one.
+- The same DO and D-Bus names and the same bar selection (`_MENU_S<n>`):
+  the two never run at once. The instance takeover treats Menu and
+  MenuNext as one program during the A/B period, so starting one ends the
+  other (Q428).
+- The same defaults domain for user settings; the rewrite writes no key
+  the old Menu does not know until the old Menu's status item adapter uses
+  the same keys (Q368, Q384).
+
+## 10. Slices
+
+The slices of PLAN.md phases 3 to 5, with the modules each brings:
+
+| Slice | Modules | First A/B scenarios |
+|---|---|---|
+| S1 | Bar UI (window, view, geometry), Inspector, status items host (empty) | bar background, geometry, primary monitor |
+| S2 | X thread, Focus, Core with BarState, App names, the added menu | nomenu-*, desktop, quit-menuless |
+| S3 | DO thread, Native source, normalizeMenu (application menu) | gs-*, the GTK and Qt programs of the real tier |
+| S4 | Dropdowns, keyboard, activation, Shortcuts | gs-change-menu, menu keyboard, shortcuts |
+| S5 | D-Bus, DBusMenu source | dbusmenu-*, chromium |
+| S6 | normalizeMenu complete, Quit | gs-file-first, gs-no-quit, gimp |
+| S7 | Search | search scenarios |
+| S8 | Force Quit, About, system actions, power keys | force-quit |
+| S9 | Media | media keys |
+| S10 | Takeover, crash handler, startup order | menu-restart, takeover |
+
+A slice is merged when its unit tests pass, its A/B scenarios match the old
+Menu (or a documented improvement says why not), no perf number of R0.7 is
+worse, the build has zero warnings and the module is within 20 % of its
+budget.
