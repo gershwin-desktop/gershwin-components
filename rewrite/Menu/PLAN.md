@@ -421,8 +421,10 @@ Modules and line budgets (code lines as `loc.sh` counts them):
 | Media | media keys, MPRIS, native player, media control for programs | 500 |
 | Inspector | read-only interface | 200 |
 | Core and wiring | `MBCore` (events in, commands out, between the sources, the bar state and the bar) and `main.m` (starting the threads, carrying out commands); missing from the first table, added after S3 | 1,000 |
+| Computer info | `AboutComputerInfo`, compiled from `Menu/` unchanged: model, memory, serial and system name on every supported system and board (QUIRKS Q408-Q416); split from System after S8, whose budget had no room for it | 600 |
 | Toolkit modules | reused from `Menu/ToolkitModules` | outside |
-| Total |  | about 12,500 |
+| Process table | `ProcessSampler`, `ProcessInfo`, `ProcessHealth` from `Processes/`, shared with Processes.app; the old Menu links them too and its line count leaves them out | outside |
+| Total |  | about 13,100 |
 
 A module that goes over its budget by more than 30% is reviewed before it
 grows further: either the design is wrong or the budget was.
