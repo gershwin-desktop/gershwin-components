@@ -373,8 +373,16 @@ int main(void)
             Reports *reports = [Reports new];
             MBXThread *thread = [[MBXThread alloc] initWithDelegate:reports];
             PASS([thread start], "the thread starts");
+            /* R1: the first report is delivered at once, before the main
+               run loop runs again, so the bar's first menus need not wait
+               for the rest of Menu's start. */
+            BOOL delivered = [thread deliverFirstReportWithin:2.0];
+            PASS(delivered && [reports.focus count] == 1 && [reports lastWindow] == first,
+                 "the first report is delivered at once, without the run loop (R1)");
             PASS(Until(^{ return (BOOL)([reports lastWindow] == first); }),
                  "it reports the active window at start");
+            Settle();
+            PASS([reports.focus count] == 1, "and only once");
             PASS([[[reports.focus lastObject] record][@"window"] unsignedLongValue] == first,
                  "with its record");
 

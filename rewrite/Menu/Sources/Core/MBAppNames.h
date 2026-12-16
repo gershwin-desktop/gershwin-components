@@ -46,4 +46,9 @@ NSString *MBProcessName(pid_t pid);
    is read again only when its files changed. */
 - (NSString *)nameForRecord:(NSDictionary *)record;
 
+/* Reads both lists now.  Menu's start calls it on a thread of its own, so
+   the first window's name does not wait for the desktop entries (about
+   20 ms, R1); this and nameForRecord: are safe from any thread. */
+- (void)prepare;
+
 @end

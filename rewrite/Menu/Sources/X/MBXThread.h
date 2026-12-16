@@ -80,6 +80,13 @@
    connection.  NO when the display cannot be opened. */
 - (BOOL)start;
 
+/* On the main thread, after start: waits at most seconds for the
+   thread's first focus report and delivers it, and what was posted before
+   it, now instead of through the run loop, so the bar's first menus need
+   not wait for the rest of Menu's start (R1).  NO when no report came in
+   time; it is then delivered through the run loop as usual. */
+- (BOOL)deliverFirstReportWithin:(NSTimeInterval)seconds;
+
 /* Ends the thread and closes its connection; returns when it is gone. */
 - (void)stop;
 

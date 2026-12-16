@@ -65,6 +65,9 @@
 @property (nonatomic, copy) NSString *shownTitle;
 /* The window the last focus report named. */
 @property (nonatomic, assign) unsigned long frontWindow;
+/* Menu requests of the core made before the sources started:
+   [window, pid] each. */
+@property (nonatomic, copy) NSArray *earlyRequests;
 @end
 
 @implementation MBAppDelegate
@@ -128,34 +131,9 @@
             }
         }];
     }];
-    /* The status items (S11) at the bar's right end; their menus take the
-       keyboard as the titles' do. */
-    self.statusItems = [[MBStatusItemsHost alloc] initWithBar:self.bar];
-    MBMenuKeyboard *menuKeyboard = self.menuKeyboard;
-    self.statusItems.trackingChanged = ^(BOOL began) {
-        if (began) {
-            [menuKeyboard beginTracking];
-        } else {
-            [menuKeyboard endTracking];
-        }
-    };
-    [self.statusItems loadBundles];
     /* The power button of the kernel's input devices, where the X server
        does not deliver XF86PowerOff (Q396); read in the X thread's poll(). */
     __weak MBAppDelegate *weakSelf = self;
-    /* The search of Command-Space (S7): its box takes the keyboard from
-       the programs' key grabs while it is open, and gives the keyboard
-       back on the X thread. */
-    self.search = [[MBSearchPanel alloc] init];
-    self.search.xCommand = ^(void (^command)(Display *display)) {
-        [weakThread perform:command];
-    };
-    self.search.keyboardTaken = ^(BOOL taken) {
-        [weakSelf grabShortcuts];
-    };
-    self.search.choose = ^(MBMenuNode *node) {
-        [weakSelf activateNode:node];
-    };
     [self.xThread watchDescriptors:MBPowerKeyDeviceOpenAll()
                            handler:^BOOL(int fd, short revents) {
         return MBPowerKeyDeviceDrain(fd, revents, ^(BOOL pressed) {
@@ -169,7 +147,41 @@
     MBLifecycleWatch(self.xThread);
     if (![self.xThread start]) {
         NSLog(@"MenuNext: no X connection of its own; the bar follows no window");
+    } else {
+        /* The first menus follow the bar at once: the X thread's first
+           focus report is handled now, not after the rest of the start
+           (status items, search, the sources), which held it up by about
+           50 ms (R1).  Bounded, so a slow X server only delays the rest. */
+        [self.xThread deliverFirstReportWithin:0.25];
     }
+
+    /* The status items (S11) at the bar's right end; their menus take the
+       keyboard as the titles' do. */
+    self.statusItems = [[MBStatusItemsHost alloc] initWithBar:self.bar];
+    MBMenuKeyboard *menuKeyboard = self.menuKeyboard;
+    self.statusItems.trackingChanged = ^(BOOL began) {
+        if (began) {
+            [menuKeyboard beginTracking];
+        } else {
+            [menuKeyboard endTracking];
+        }
+    };
+    [self.statusItems loadBundles];
+    /* The search of Command-Space (S7): its box takes the keyboard from
+       the programs' key grabs while it is open, and gives the keyboard
+       back on the X thread. */
+    self.search = [[MBSearchPanel alloc] init];
+    self.search.xCommand = ^(void (^command)(Display *display)) {
+        [weakThread perform:command];
+    };
+    self.search.keyboardTaken = ^(BOOL taken) {
+        [weakSelf grabShortcuts];
+    };
+    self.search.choose = ^(MBMenuNode *node) {
+        [weakSelf activateNode:node];
+    };
+    /* The first menus were shown before the search was there. */
+    self.search.menus = self.shownNodes;
     /* DBusMenu programs (S5), on the main run loop; without a session bus
        there is no such source (Q146). */
     self.dbus = [MBDBus sessionBus];
@@ -200,6 +212,14 @@
     self.nativeSource.delegate = self;
     self.nativeSource.runLoopModes = self.xThread.runLoopModes;
     [self.nativeSource startWithRegistered:nil];
+    /* What the core asked for while the first report was handled, before
+       the sources were there. */
+    NSArray *early = self.earlyRequests;
+    self.earlyRequests = nil;
+    for (NSArray *request in early) {
+        [self core:self.core requestMenuForWindow:[request[0] unsignedLongValue]
+               pid:(pid_t)[request[1] intValue]];
+    }
     /* The media hub (S9): MPRIS on the D-Bus connection, the native
        player and the media control service on the DO thread. */
     MBMPRIS *mpris = self.dbus != nil ? [[MBMPRIS alloc] initWithBus:self.dbus] : nil;
@@ -342,6 +362,11 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 - (void)core:(MBCore *)core requestMenuForWindow:(unsigned long)window pid:(pid_t)pid
 {
     (void)core;
+    if (self.nativeSource == nil) {
+        /* The first focus report comes before the sources start. */
+        self.earlyRequests = [(self.earlyRequests ?: @[]) arrayByAddingObject:@[ @(window), @(pid) ]];
+        return;
+    }
     [self.nativeSource requestMenuForWindow:window pid:pid];
     [self.dbusSource requestMenuForWindow:window];
 }
@@ -623,6 +648,9 @@ int main(int argc, const char *argv[])
            user's settings are read from the same defaults domain as the old
            Menu's.  Set before anything reads the defaults or loads bundles. */
         [[NSProcessInfo processInfo] setProcessName:@"Menu"];
+        /* The program names of the desktop entries are read while AppKit
+           starts, so the first window's menus do not wait for them (R1). */
+        [[MBAppNames sharedNames] performSelectorInBackground:@selector(prepare) withObject:nil];
         NSApplication *app = [NSApplication sharedApplication];
         MBAppDelegate *delegate = [[MBAppDelegate alloc] init];
         [app setDelegate:delegate];

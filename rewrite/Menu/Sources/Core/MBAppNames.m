@@ -111,7 +111,10 @@ static NSString *FilesSignature(NSArray *paths)
 + (instancetype)sharedNames
 {
     static MBAppNames *names = nil;
-    if (names == nil) {
+    @synchronized ([MBAppNames class]) {
+        if (names != nil) {
+            return names;
+        }
         NSArray *library = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,
                                                                NSUserDomainMask, YES);
         NSString *list = [library count] > 0
@@ -121,8 +124,8 @@ static NSString *FilesSignature(NSArray *paths)
         NSArray *dirs = MenuDesktopEntryDirectories([[NSProcessInfo processInfo] environment],
                                                     NSHomeDirectory());
         names = [[MBAppNames alloc] initWithAppListPath:list desktopEntryDirectories:dirs];
+        return names;
     }
-    return names;
 }
 
 - (instancetype)initWithAppListPath:(NSString *)appListPath
@@ -209,15 +212,31 @@ static NSString *FilesSignature(NSArray *paths)
 {
     NSString *instance = record[@"instance"];
     NSString *class = record[@"class"];
-    NSString *bundle = MenuQuitBundleNameForWindow(instance, class, [self bundleNames]);
-    if ([bundle length] > 0) {
-        return bundle;
+    NSArray *entries;
+    /* While prepare reads the lists on its thread, the caller waits for
+       them instead of reading them a second time. */
+    @synchronized (self) {
+        NSString *bundle = MenuQuitBundleNameForWindow(instance, class, [self bundleNames]);
+        if ([bundle length] > 0) {
+            return bundle;
+        }
+        entries = [self desktopEntries];
     }
-    NSDictionary *entry = MenuDesktopEntryForWindow(instance, class, [self desktopEntries]);
+    NSDictionary *entry = MenuDesktopEntryForWindow(instance, class, entries);
     if (entry != nil) {
         return MenuDesktopEntryShortName(entry[@"Name"], @[ class ?: @"", instance ?: @"" ]);
     }
     return MenuQuitFallbackName(record);
+}
+
+- (void)prepare
+{
+    @autoreleasepool {
+        @synchronized (self) {
+            (void)[self bundleNames];
+            (void)[self desktopEntries];
+        }
+    }
 }
 
 @end

@@ -76,6 +76,9 @@ static void DrainPipe(int fd)
     NSCondition *_done;
     BOOL _stopping;
     BOOL _finished;
+    /* A focus report was posted; signalled through _firstReport. */
+    NSCondition *_firstReport;
+    BOOL _reported;
     /* Only the X thread touches these. */
     BOOL _dirty;
     MBXFocusFilter _filter;
@@ -100,6 +103,7 @@ static void DrainPipe(int fd)
         _commands = [NSMutableArray array];
         _mainBlocks = [NSMutableArray array];
         _done = [[NSCondition alloc] init];
+        _firstReport = [[NSCondition alloc] init];
         _watched = [NSMutableSet set];
         _destroyed = [NSMutableSet set];
         _wake[0] = _wake[1] = _toMain[0] = _toMain[1] = -1;
@@ -189,14 +193,8 @@ static void DrainPipe(int fd)
     }
 }
 
-/* The main run loop found the pipe readable. */
-- (void)receivedEvent:(void *)data type:(RunLoopEventType)type extra:(void *)extra
-              forMode:(NSString *)mode
+- (void)runMainBlocks
 {
-    (void)data;
-    (void)type;
-    (void)extra;
-    (void)mode;
     DrainPipe(_toMain[0]);
     NSArray *blocks;
     @synchronized (_mainBlocks) {
@@ -206,6 +204,35 @@ static void DrainPipe(int fd)
     for (void (^block)(void) in blocks) {
         block();
     }
+}
+
+/* The main run loop found the pipe readable. */
+- (void)receivedEvent:(void *)data type:(RunLoopEventType)type extra:(void *)extra
+              forMode:(NSString *)mode
+{
+    (void)data;
+    (void)type;
+    (void)extra;
+    (void)mode;
+    [self runMainBlocks];
+}
+
+- (BOOL)deliverFirstReportWithin:(NSTimeInterval)seconds
+{
+    if (_display == NULL) {
+        return NO;
+    }
+    NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    [_firstReport lock];
+    while (!_reported && [_firstReport waitUntilDate:end]) {
+    }
+    BOOL reported = _reported;
+    [_firstReport unlock];
+    if (reported) {
+        /* The report is queued before the flag is set. */
+        [self runMainBlocks];
+    }
+    return reported;
 }
 
 #pragma mark - The X thread
@@ -362,6 +389,10 @@ static void DrainPipe(int fd)
     [self postToMain:^{
         [delegate xThreadReportedFocus:report];
     }];
+    [_firstReport lock];
+    _reported = YES;
+    [_firstReport broadcast];
+    [_firstReport unlock];
 }
 
 - (void)runCommands

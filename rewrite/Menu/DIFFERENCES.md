@@ -161,7 +161,7 @@ Not differences, but noted while comparing:
 | dbusmenu-late-export-3000 | Fixed by R1. A program that exports its D-Bus menu 3 s after its window shows got its menus 1.16 to 1.27 s later than with the old Menu: MenuNext read at registration and retried 0.2, 0.4, 0.8, 1.6 and 3.2 s later, then never again, and a focus report of the same window is no event, so it never asked on its own. The old Menu reads every 0.1 s for 1.5 s after each focus event (AppMenuWidget's wait for a window's menus, `getMenuForWindow` with a GetLayout each time), and the scenario activates the window again every 2 s while no menus show. MenuNext now reads every 0.05 s while the window is in front, for at most 10 s each time it comes forward (`-windowCameForward:`), and by the backoff otherwise. | DBusMenu source: `Sources/DBus/MBDBusMenuSource.m` `-refused:`, `-windowCameForward:` (Q155) |
 | dbusmenu-late-export-600 | Fixed by R1: the same cause with a 0.6 s export (menus 0.22 to 0.29 s later before). | as above |
 | (perf) idle CPU | `idle_cpu_ticks_60s` 7 and 8 against 4 and 4 (ratio 1.88). With every status item hidden (`-GSMenuExtraEnabled '()'`, inspector: `"hidden": 1`), the WLAN item still runs nmcli every 10 s (99 calls in a 16 minute perf run, 4 in 35 s in a session of its own); a thread is started and ends in each idle minute. The old Menu loads no disabled extra. | Status items: `StatusItems/WLAN/WLANStatusItem.m` refresh, or the host (`Sources/StatusItems/MBStatusItemsHost.m`) hiding items without the `visible` change `StatusItemRefresh` follows. |
-| (perf) first menu after start | `start_to_first_menu_ms` 153 and 162 against 145 and 153 (ratio 1.06, inside one run's spread of 6 %). The bar comes 50 ms sooner, but the first menu follows the bar by 55 to 66 ms against 3 to 7 ms in every start. | Start-up path: `Sources/main.m` (the native source is started after the inspector and the D-Bus source) or Core's first focus report waiting for the X thread. |
+| (perf) first menu after start | Fixed by R1. `start_to_first_menu_ms` was 153 and 162 against 145 and 153: the first menu followed the bar by 55 to 66 ms against 3 to 7 ms. The X thread's first focus report waited on the main run loop until the rest of the start was done (the status items' bundles alone took about 50 ms), and the first program name read the desktop entries (about 23 ms). Now the first report is handled right after the X thread starts (`-[MBXThread deliverFirstReportWithin:]`, at most 0.25 s), the rest starts after it, and the names are read on a thread while AppKit starts (`-[MBAppNames prepare]`). After R1: 116.7 and 135.8 ms against 157.0 and 171.0 (below). | `Sources/main.m`, `Sources/X/MBXThread.m`, `Sources/Core/MBAppNames.m` |
 | (perf) memory | `rss_kb_start` 62956 and 63140 against 59232 and 59308 (+3.7 MB, ratio 1.06); after ten minutes of storm +0.7 MB against +0.2 MB. No growth that points at a leak. | Status items host (all twelve bundles are loaded whether shown or not) |
 
 Old Menu bug found here, for a QUIRKS row (suggested S44): the old Menu
@@ -236,6 +236,31 @@ in ten minutes; `baseline.json` of the earlier installed Menu has +18 MB,
 QUIRKS S16) and is quieter at idle than `baseline.json` (4 ticks and 350
 wakeups against 16 to 18 and 617 to 643), so `baseline.json` is no longer
 the old Menu of this tree; compare against fresh old runs.
+
+### After R1
+
+`Tests/Perf/perf.sh` on :245, two full runs each, nothing building
+meanwhile: the old Menu as installed, MenuNext built from 57e6d45f with
+R1's start order (S14's libStatusBar through the binary's RPATH; a shell
+wrapper with LD_PRELOAD added about 100 ms to every start, so it was not
+used).
+
+| Number | Old run 1 | Old run 2 | New run 1 | New run 2 | New/old (means) |
+| --- | --- | --- | --- | --- | --- |
+| start_to_bar_ms | 146.4 | 157.7 | 106.6 | 119.2 | 0.74 |
+| start_to_first_menu_ms | 157.0 | 171.0 | 116.7 | 135.8 | 0.77 |
+| switch_ms median (native, dbusmenu, added) | 43.5, 43.6, 45.3 | 44.1, 44.1, 45.9 | 7.5, 6.7, 6.9 | 8.1, 6.9, 6.3 | 0.18, 0.16, 0.15 |
+| idle_wakeups_60s | 346 | 358 | 127 | 120 | 0.35 |
+| idle_cpu_ticks_60s | 5 | 4 | 3 | 2 | 0.56 |
+| storm_cpu_ticks (30 s) | 370 | 347 | 267 | 249 | 0.72 |
+| storm_wakeups | 50370 | 50322 | 36090 | 36278 | 0.72 |
+| rss_kb_start | 59000 | 59196 | 64408 | 64672 | 1.09 |
+| rss_kb_after_storm (10 min) | 59160 | 59344 | 64440 | 64688 | 1.09 |
+
+The first menu now follows the bar by 10 to 17 ms (old 11 to 13). Idle
+CPU is below the old Menu's since S14 stopped the refreshes of hidden
+status items. Memory is still higher (all twelve status item bundles are
+loaded, as the old Menu loads every extra).
 
 ### The perf script fix
 
