@@ -229,11 +229,110 @@ Do not: change `Menu/`; use display :274 or any display but 243; stop
 processes you did not start; add a dependency (Python, jq, ffmpeg,
 ImageMagick); commit.
 
-#### R0.5-2 The scenes of the bar harness (after R0.5-1)
-The 14 scenes of `/gershwin/tmp/wa/harness.sh` (GIMP, Terminal, gedit,
-xterm, FeatherPad, Chromium, ...) as scenarios of the real-program tier,
-each skipped with a note when its program is not installed. Card written
-when R0.5-1 is merged.
-### R0.6 Protocol usage of real programs
-### R0.7 Performance baseline
+#### R0.5-2 The scenes of the bar harness (display 243)
+
+Goal: the 14 scenes of the old bar harness as scenarios of the
+real-program tier of `Tests/AB`, so `ab.sh compare` checks real programs
+the same way it checks the stand-ins.
+
+Read first: `Tests/AB/README.md`, `ab.sh`, `lib.sh` and two scenarios
+(the runner, R0.5-1); `/gershwin/tmp/wa/harness.sh` (the old harness: what
+each scene does and the environment the programs need: `GTK_PATH`,
+`GTK_MODULES`, `GIO_EXTRA_MODULES`, `QT_PLUGIN_PATH`,
+`QT_QPA_PLATFORMTHEME` for the toolkit modules); QUIRKS.md sections on
+focus, helper windows, dialogs, Quit of menuless programs, desktop,
+windowless programs and Menu restart.
+
+Build:
+1. `Tests/AB/real/<name>.sh`, one per scene: gimp, terminal (and its
+   application menu opened), gedit-early (recorded 0.3 s after
+   activation) and gedit, xterm (and its added menu opened), featherpad,
+   chromium (and its first menu opened), gimp-dialog, switch-storm (eight
+   rounds over six programs, 70 ms apart, the bar must end on the last
+   one), menu-restart (Menu stopped and started again in the session,
+   then GIMP's menus come back), quit-menuless (xlogo, Command-Q from
+   the added menu quits it), desktop (a click on the empty desktop),
+   terminal-windowless (Terminal's last window closed, Terminal chosen in
+   Command-Space search: its menus show without a window),
+   terminal-new-window (Command-N, the new window has the menus),
+   chromium-again. Each scene needs only the programs it uses, starts
+   them in its own session, and records with `record`. A scene whose
+   program is missing records `skipped: PROGRAM not installed` and
+   passes.
+2. lib.sh gains what the scenes need, in the style of what is there:
+   `program NAME ARGS...` (a real program, started with the toolkit
+   module environment, stopped at the end like `client`), `window_by_class
+   CLASS [TITLE]` (its normal, non-dialog window), `open_menu INDEX`
+   (clicks the INDEX-th title of the bar by the inspector's positions,
+   records, presses Escape). Opened menus are recorded as trees, not
+   pixels.
+3. `ab.sh` runs the real tier with `ab.sh run --real ...` and
+   `ab.sh compare --real ...`; without `--real` only the stand-ins run,
+   as today (CI runs those).
+4. README: the real tier, which programs each scene needs.
+
+Done when: zero warnings; `ab.sh compare --real` with the installed Menu
+on both sides is clean in three runs in a row; each scene names its
+QUIRKS rows; a scene with a missing program is skipped, not failed.
+
+Do not: change `Menu/`; use any display but 243; stop processes you did
+not start; add a dependency; commit.
+
+### R0.6 Protocol usage of real programs (display 243, after R0.5-2)
+
+Goal: a measured table of which importer of the old Menu serves each real
+program, so the rewrite keeps only the sources that serve something.
+
+Read first: PLAN.md R0.6; `Menu/MenuProtocolManager.m` and the importers
+(`GNUStepMenuImporter`, `DBusMenuImporter`, `GTKMenuImporter`, the toolkit
+modules in `Menu/ToolkitModules`); the real tier of `Tests/AB` (R0.5-2).
+
+Build: `Tests/AB/real/protocols.sh`: starts each real program the chroot
+has (GIMP, gedit, FeatherPad, qterminal, Chromium, xterm, Terminal,
+TextEdit, Workspace if not running), once with the toolkit module
+environment and once without, activates its window and asks the
+inspector which source served it (the inspector's `source` per menu; if
+it does not report one, add that to the inspector in `Menu/MenuInspector.m`
+with a unit test in `t_MenuInspector`, the only change to `Menu/` this
+card allows). Writes `rewrite/Menu/PROTOCOLS.md`: one row per program and
+environment: program, toolkit, source that served it, time to menu, and
+whether org.gtk.Menus served anything the toolkit modules do not.
+
+Done when: PROTOCOLS.md lists every program above with measured values
+(two runs agree); if `t_MenuInspector` changed, it passes and Menu builds
+with zero warnings.
+
+Do not: change `Menu/` beyond the inspector; any display but 243; commit.
+### R0.7 Performance baseline (display 245)
+
+Goal: `rewrite/Menu/Tests/Perf/`, numbers for the old Menu that the rewrite
+must clear, measured the same way for any `MENU_BINARY`.
+
+Read first: PLAN.md R0.7; `Tests/AB/session.sh`, `Tests/AB/lib.sh`,
+`Tests/AB/menu-inspect.m` (`events` carries times); the stand-ins in
+`Tests/Clients`.
+
+Build: `Tests/Perf/perf.sh BINARY OUTDIR` writing `OUTDIR/perf.json` with
+- `start_to_bar_ms`, `start_to_first_menu_ms` (median of 5 starts);
+- `switch_ms` per protocol (gs-client for native, dbusmenu-client for
+  DBusMenu, nomenu-client for added menus): median and 95th percentile
+  over 200 focus changes between two windows, measured from the
+  `xdotool windowactivate` to the inspector event of the new menu;
+- `idle_wakeups_60s` and `idle_cpu_ticks_60s` with 8 stand-ins open
+  (from /proc/PID/stat and /proc/PID/status voluntary context switches);
+- `storm_cpu_ticks` over a 30 s switch storm;
+- `rss_kb_start`, `rss_kb_after_storm` (10 minutes of storm; the hour of
+  the plan as `PERF_LONG=1`);
+- `dbus_messages_per_switch` for the DBusMenu case (dbus-monitor on the
+  session's bus, if installed; else omitted with a note).
+`ab.sh perf OLD NEW` (or `Tests/Perf/compare.sh`) prints old, new and the
+ratio per number. `Tests/Perf/README.md`, and `Tests/Perf/baseline.json`:
+the installed old Menu's numbers, two runs, with their spread.
+
+Done when: two runs on the installed Menu give numbers within 20 % of
+each other for every median (say which are noisier and why); no script
+needs Python, jq or a new package.
+
+Do not: change `Menu/`; any display but 245; stop processes you did not
+start; commit.
 ### R0.8 Switch-off checks
