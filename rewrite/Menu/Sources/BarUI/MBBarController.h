@@ -25,4 +25,11 @@ extern NSString *const MBScaleFactorDidChangeNotification;
 /* Reads the screen layout from the X server and places the bar again. */
 - (void)layoutBar;
 
+/* Shows these menus (MBMenuNode values) as the bar's titles, in a fresh
+   menu view; chosen items send action to target. */
+- (void)showMenus:(NSArray *)nodes target:(id)target action:(SEL)action;
+
+/* The menu the titles show now. */
+@property (nonatomic, readonly) NSMenu *shownMenu;
+
 @end

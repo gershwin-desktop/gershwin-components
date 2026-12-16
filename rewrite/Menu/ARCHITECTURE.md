@@ -156,16 +156,22 @@ pushed; Q003, Q004).
 
 One borderless window per screen that shows the bar (primary monitor rules
 ported from `PrimaryMonitor`, `MenuBarGeometry`, `MenuBarLayout`, all pure
-and tested). The bar is one opaque view that draws background, titles and
-the status items strip in one pass (candidate 8, Q095). Dropdowns are
-NSMenu panels built from `MBMenuNode` on demand; the bar closes the panel
-it opened when tracking ends (Q220) and never replaces a menu while one is
-open (Q219, Q221). Keyboard navigation of an open menu and the focus
-return after it closes are ported from `MenuTrackingKeyboard` and
-`MenuFocusReturn` (tested). The dock type, states and strut are set before the window is
-mapped, again right after (the toolkit sets a type from the level when it
-maps), and on every layout; under gershwin-windowmanager the work area
-follows without clearing the strut first or reapplying it (Q078, Q080).
+and tested). The bar is one opaque view (`MBBarView`) that draws the
+background; the titles are a horizontal `NSMenuView` subclass
+(`MBBarMenuView`) inside it, transparent, so the theme draws them exactly
+as for the old Menu's titles and the bar's pixels stay the same; the
+rounded corners are drawn after the subviews, on top, as the old Menu's
+corner view lay on top. The status items strip joins the bar view in phase
+6 (candidate 8, Q095: one opaque bar, no stacked opaque views). Dropdowns
+are NSMenu panels built from `MBMenuNode` on demand; the bar closes the
+panel it opened when tracking ends (Q220) and never replaces a menu while
+one is open (Q219, Q221). Keyboard navigation of an open menu and the
+focus return after it closes are ported from `MenuTrackingKeyboard` and
+`MenuFocusReturn` (tested). The dock type, states and strut are set before
+the window is mapped, again right after (the toolkit sets a type from the
+level when it maps), and on every layout; under gershwin-windowmanager the
+work area follows without clearing the strut first or reapplying it (Q078,
+Q080).
 
 Status items: the host of the status bar library (PLAN "Status items"),
 ordered by `autosaveName` keys, overflow into an item with a menu when they
@@ -202,16 +208,17 @@ rewrite/Menu/
   Sources/
     Model/       MBMenuNode, MBMenuDiff, MBNormalizeMenu
     Core/        MBCore (events in, commands out), MBBarState (port),
-                 MBShortcutSet, MBQuitPolicy (port), MBAppNames (port)
+                 MBShortcutSet, MBAppNames (quit and name rules shared)
     X/           MBXThread, MBXFocus, MBXGrabs, MBXErrorTrap
     DBus/        MBDBus (typed wrapper on libdbus), MBDBusMenuSource
     Native/      MBDOThread, MBNativeSource (GNUStepMenuIPC.h shared)
-    BarUI/       MBBarWindow, MBBarView, MBDropdown, geometry (port)
+    BarUI/       MBBarWindow, MBBarView, MBBarMenuView, MBBarController,
+                 MBDropdown, geometry (shared)
     StatusItems/ the host side of Libraries/StatusBar
     Search/      MBSearchIndex, MBSearchPanel
     Quit/        MBForceQuitPanel, quit actions
-    System/      About This Computer, shutdown and restart, takeover,
-                 crash handler
+    System/      MBSystemMenu, About This Computer, shutdown and restart,
+                 takeover, crash handler
     Media/       media keys, MPRIS, native player, GSMediaControl
     Inspector/   the read-only interface of R0.3 (same JSON as the old Menu)
   Tests/Unit     ObjectTesting tools, one per pure part
@@ -224,7 +231,9 @@ rewrite/Menu/
 The pure, tested parts both Menus need stay in `Menu/` until the switch
 (phase 7) and MenuNext compiles them from there, so each exists once and
 a fix reaches both: `PrimaryMonitor` (also kept in step with
-gershwin-workspace), `MenuBarGeometry`, `MenuInspector` so far; their unit
+gershwin-workspace), `MenuBarGeometry`, `MenuInspector`, and from S2
+`MenuQuitPolicy` and `MenuDesktopEntryNames` (the naming and quit rules;
+`MBAppNames` only reads the files they decide on); their unit
 tests stay in `Menu/Tests/Unit`. They count against the rewrite's budget
 (SLICES.md lists them per slice).
 

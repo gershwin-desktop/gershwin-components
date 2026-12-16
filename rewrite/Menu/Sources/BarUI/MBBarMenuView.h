@@ -1,0 +1,24 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <AppKit/AppKit.h>
+
+@class MBMenuNode;
+
+/* The titles on the bar: a horizontal NSMenuView, as the old Menu's
+ * AppMenuView, inside the bar's one opaque view.  The bar view paints the
+ * background first and every repaint covers the whole bar (MBBarView), so
+ * this view draws over the same pixels the old bar's did.  A fresh view is
+ * made for every menu shown, since NSMenuView only ever appends cells and
+ * keeps observing the menu it was given (Q013). */
+@interface MBBarMenuView : NSMenuView
+@end
+
+/* A menu built afresh from model values, never one used before (Q010):
+   items carry their node as representedObject and send action to target
+   when chosen.  The system menu's NSMenu is titled "System", the title
+   the old Menu gives it. */
+NSMenu *MBMenuFromNodes(NSString *title, NSArray *nodes, id target, SEL action);

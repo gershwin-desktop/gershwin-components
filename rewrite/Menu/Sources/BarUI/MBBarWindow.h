@@ -12,10 +12,11 @@
 @interface MBBarWindow : NSWindow
 @end
 
-/* The bar's one view, its window's content view: it paints the theme's
-   horizontal menu background and the rounded top corners over its whole
-   bounds in one pass, so no partial repaint can lay the translucent
-   gradient over earlier pixels (Q095, Q096), and it takes every hit of its
-   bounds, so no view above it swallows a click (Q098). */
+/* The bar's opaque view, its window's content view: every repaint, also
+   one its titles (MBBarMenuView) ask for, starts here and covers its whole
+   bounds: the theme's horizontal menu background, then the titles, then
+   the rounded top corners, so no partial repaint can lay the translucent
+   gradient over earlier pixels (Q095, Q096).  The titles are its only
+   subview, so no other view swallows a click (Q098). */
 @interface MBBarView : NSView
 @end

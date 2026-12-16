@@ -6,6 +6,7 @@
 
 #import "MBBarController.h"
 #import "MBBarWindow.h"
+#import "MBBarMenuView.h"
 #import "MenuBarGeometry.h"
 #import "PrimaryMonitor.h"
 #import <GNUstepGUI/GSTheme.h>
@@ -25,6 +26,10 @@ NSString *const MBScaleFactorDidChangeNotification =
 static const NSTimeInterval MBSlideInDuration = 0.3;
 static const NSTimeInterval MBSlideInFrame = 0.016;
 
+/* Room the old Menu leaves at the bar's right end, after its status items;
+   the titles' view ends there, so it paints the same pixels. */
+static const CGFloat MBBarEdgeMargin = 8.0;
+
 @implementation MBBarController
 {
     MBBarWindow *_window;
@@ -34,6 +39,39 @@ static const NSTimeInterval MBSlideInFrame = 0.016;
     CGFloat _screenTop;
     NSTimer *_slideTimer;
     NSTimeInterval _slideStart;
+    MBBarMenuView *_menuView;
+}
+
+- (NSMenu *)shownMenu
+{
+    return [_menuView menu];
+}
+
+- (NSRect)menuViewFrame
+{
+    return NSMakeRect(0, 0, MAX(0.0, _geometry.contentSize.width - MBBarEdgeMargin),
+                      _geometry.contentSize.height);
+}
+
+- (void)showMenus:(NSArray *)nodes target:(id)target action:(SEL)action
+{
+    if (_view == nil) {
+        return;
+    }
+    /* A fresh view each time: NSMenuView never forgets cells (Q013). */
+    if (_menuView != nil) {
+        [_menuView setMenu:nil];
+        [_menuView removeFromSuperview];
+        _menuView = nil;
+    }
+    NSMenu *menu = MBMenuFromNodes(@"", nodes, target, action);
+    MBBarMenuView *view = [[MBBarMenuView alloc] initWithFrame:[self menuViewFrame]];
+    [view setHorizontal:YES];
+    [view setMenu:menu];
+    [view sizeToFit];
+    [_view addSubview:view];
+    _menuView = view;
+    [_view setNeedsDisplay:YES];
 }
 
 - (NSWindow *)window
@@ -207,6 +245,8 @@ static CGFloat MBGlobalScale(void)
     }
     [_view setFrame:NSMakeRect(0, 0, _geometry.contentSize.width,
                                _geometry.contentSize.height)];
+    [_menuView setFrame:[self menuViewFrame]];
+    [_menuView sizeToFit];
     [self applyWindowProperties];
     [_view setNeedsDisplay:YES];
 }

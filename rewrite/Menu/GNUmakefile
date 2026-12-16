@@ -24,15 +24,27 @@ OLD = ../../Menu
 SHARED_FILES = \
 	$(OLD)/PrimaryMonitor.m \
 	$(OLD)/MenuBarGeometry.m \
-	$(OLD)/MenuInspector.m
+	$(OLD)/MenuInspector.m \
+	$(OLD)/MenuQuitPolicy.m \
+	$(OLD)/MenuDesktopEntryNames.m
 
 MenuNext_OBJC_FILES = \
 	Sources/main.m \
+	Sources/Model/MBMenuNode.m \
+	Sources/Core/MBBarState.m \
+	Sources/Core/MBAppNames.m \
+	Sources/Core/MBCore.m \
+	Sources/X/MBXErrorTrap.m \
+	Sources/X/MBXFocus.m \
+	Sources/X/MBXThread.m \
 	Sources/BarUI/MBBarWindow.m \
+	Sources/BarUI/MBBarMenuView.m \
 	Sources/BarUI/MBBarController.m \
+	Sources/System/MBSystemMenu.m \
 	$(SHARED_FILES)
 
-ADDITIONAL_INCLUDE_DIRS += -ISources -ISources/BarUI -I$(OLD)
+ADDITIONAL_INCLUDE_DIRS += -ISources -ISources/Model -ISources/Core -ISources/X \
+	-ISources/BarUI -ISources/System -I$(OLD)
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-arc-exceptions -fobjc-runtime=gnustep-2.0 \
 	-Wall -Wextra -Wno-unused-parameter
 ADDITIONAL_GUI_LIBS += -lXrandr -lX11

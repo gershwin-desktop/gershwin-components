@@ -48,9 +48,14 @@ static const CGFloat MBBarCornerRadius = 5.0;
 - (void)drawRect:(NSRect)dirtyRect
 {
     (void)dirtyRect;
-    NSRect bounds = [self bounds];
-    [[GSTheme theme] drawMenuRect:bounds inView:self isHorizontal:YES itemCells:@[]];
+    [[GSTheme theme] drawMenuRect:[self bounds] inView:self isHorizontal:YES itemCells:@[]];
+}
 
+/* The black rounded corners at the bar's top ends, over the titles as the
+   old Menu's corner view lies over them. */
+- (void)drawCorners
+{
+    NSRect bounds = [self bounds];
     CGFloat r = MBBarCornerRadius;
     CGFloat w = NSWidth(bounds);
     CGFloat h = NSHeight(bounds);
@@ -80,6 +85,11 @@ static const CGFloat MBBarCornerRadius = 5.0;
 {
     (void)rect;
     [super displayRectIgnoringOpacity:[self bounds] inContext:context];
+    if ([self window] != nil && [[self window] windowNumber] > 0) {
+        [self lockFocus];
+        [self drawCorners];
+        [self unlockFocus];
+    }
 }
 
 - (void)displayIfNeededInRectIgnoringOpacity:(NSRect)rect
