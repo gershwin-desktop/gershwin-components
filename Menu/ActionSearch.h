@@ -32,6 +32,11 @@
    separator between different groups. */
 @property (nonatomic, copy) NSString *group;
 
+/* For a menu result, the title of the top-level menu it is in: menu
+   results of different top-level menus are separated.  Read from the menu,
+   not the path, as a menu's title may hold spaces. */
+@property (nonatomic, copy) NSString *topMenu;
+
 - (id)initWithMenuItem:(NSMenuItem *)item path:(NSString *)path;
 
 /* Convenience: build a Run or Go To result.  kind is "run" or "goto". */

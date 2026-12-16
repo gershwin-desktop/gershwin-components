@@ -12,6 +12,7 @@
 #import "MenuFocusReturn.h"
 #import "ActionSearchFocus.h"
 #import "ActionSearchBox.h"
+#import "ActionSearchRules.h"
 #import "PrimaryMonitor.h"
 #import <X11/Xatom.h>
 #import "WindowMonitor.h"
@@ -638,11 +639,11 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     }
 
     NSDebugLLog(@"gwcomp", @"ActionSearchController: Collecting items from: %@", [currentMenu title]);
-    [self collectItemsFromMenu:currentMenu withPath:@""];
+    [self collectItemsFromMenu:currentMenu withPath:@"" topMenu:nil];
     NSDebugLLog(@"gwcomp", @"ActionSearchController: Collected %lu menu items", (unsigned long)[self.allMenuItems count]);
 }
 
-- (void)collectItemsFromMenu:(NSMenu *)menu withPath:(NSString *)path
+- (void)collectItemsFromMenu:(NSMenu *)menu withPath:(NSString *)path topMenu:(NSString *)topMenu
 {
     if (!menu) return;
 
@@ -668,10 +669,13 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
             itemPath = itemTitle;
         }
 
+        /* An item of the bar itself is its own top-level menu. */
+        NSString *itemTopMenu = topMenu ?: ([item title] ?: @"");
         if ([item hasSubmenu]) {
-            [self collectItemsFromMenu:[item submenu] withPath:itemPath];
+            [self collectItemsFromMenu:[item submenu] withPath:itemPath topMenu:itemTopMenu];
         } else if ([item action] != nil) {
             ActionSearchResult *result = [[ActionSearchResult alloc] initWithMenuItem:item path:itemPath];
+            result.topMenu = itemTopMenu;
             [self.allMenuItems addObject:result];
         }
     }
@@ -1088,38 +1092,24 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
             NSMakeRange(rowsThatFit, [self.filteredResults count] - rowsThatFit)];
     }
 
-    NSString *previousTopLevelMenu = @"";
-    NSString *previousGroup = nil;
-    for (NSUInteger i = 0; i < [self.filteredResults count]; i++) {
-        ActionSearchResult *result = [self.filteredResults objectAtIndex:i];
-
-        /* Separators go between result GROUPS (menu entries, app bundles,
-           PATH commands, filesystem paths) - never between individual items
-           of the same group (e.g. each PATH command). */
+    /* Separators go between result groups (menu entries, app bundles,
+       PATH commands, filesystem paths) and between the top-level menus of
+       menu entries - never between the items of one group. */
+    NSMutableArray *groups = [NSMutableArray array];
+    NSMutableArray *topMenus = [NSMutableArray array];
+    for (ActionSearchResult *result in self.filteredResults) {
         NSString *group = [result.group length] ? result.group
                            : (([result.kind length] == 0
                                || [result.kind isEqualToString:@"menu"]) ? @"menu" : @"other");
-        BOOL addSeparator = NO;
-        if (previousGroup != nil && ![group isEqualToString:previousGroup]) {
-            addSeparator = YES;
-        } else if ([group isEqualToString:@"menu"] && i > 0) {
-            /* Within the menu group, separate different top-level menus. */
-            NSString *topLevelMenu = result.path;
-            NSRange firstSpace = [topLevelMenu rangeOfString:@" "];
-            if (firstSpace.location != NSNotFound) {
-                topLevelMenu = [topLevelMenu substringToIndex:firstSpace.location];
-            }
-            topLevelMenu = [topLevelMenu stringByReplacingOccurrencesOfString:@" \u25B7" withString:@""];
-            if (![topLevelMenu isEqual:previousTopLevelMenu]) {
-                addSeparator = YES;
-            }
-            previousTopLevelMenu = topLevelMenu;
-        }
-
-        if (addSeparator) {
+        [groups addObject:group];
+        [topMenus addObject:result.topMenu ?: @""];
+    }
+    NSIndexSet *separatorRows = ActionSearchSeparatorRows(groups, topMenus);
+    for (NSUInteger i = 0; i < [self.filteredResults count]; i++) {
+        ActionSearchResult *result = [self.filteredResults objectAtIndex:i];
+        if ([separatorRows containsIndex:i]) {
             [self.resultsMenu addItem:[NSMenuItem separatorItem]];
         }
-        previousGroup = group;
 
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:[result path]
                                                        action:@selector(resultMenuItemClicked:)
