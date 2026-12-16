@@ -30,7 +30,7 @@ Edit. Switches are user defaults, given as `-name VALUE`:
 | `-changeMenuAfter S` | after S seconds renames Save to "Save As Changed" and disables Revert | both changes show a few seconds later |
 | `-twoWindows YES` | windows "Stand-in one" and "Stand-in two" | `window` follows the activated window, same menus |
 | `-slowMenuMs N` | blocks its main loop N ms once per menu validation, which is when Menu asks for the menu | menu shows N ms later (2.4 s for 2500); the bar keeps answering |
-| `-crashAfterMs N` | exits abruptly N ms after start (no unregister) | menus of the dead program stay about 13 s (name "Unknown"), then the system menu |
+| `-crashAfterMs N` | exits abruptly N ms after start (no unregister) | the system menu within 3 s; the dead program's menus are not shown again (they stayed about 13 s before QUIRKS S04 was fixed) |
 
 QUIRKS: GNUstep client, windowless application menus, Info flattening, Quit
 policy, pushed changes, slow client, program that dies.

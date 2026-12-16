@@ -152,7 +152,8 @@ expect "slowMenuMs: menu shows in the end" in_state windowMenus
 stop_client slowMenuMs
 
 # 9. -crashAfterMs: the program ends abruptly; the bar goes back to the
-#    system menu (how long it takes is printed).
+#    system menu within 3 s and never shows the dead program's menus
+#    (QUIRKS S04: they stayed until a sweep, about 13 s).
 run_client -crashAfterMs 3000
 wait_for 10 focused
 expect "crashAfterMs: menus show before the crash" in_state windowMenus
@@ -162,11 +163,17 @@ gone() {
 wait_for 10 gone
 expect "crashAfterMs: the program ended" gone
 t0=$("$inspect" now)
-if settle; then
+if wait_for 3 shows_is systemMenuOnly; then
   t1=$("$inspect" now)
   ok "crashAfterMs: bar back to the system menu after $(awk "BEGIN { printf \"%d\", $t1 - $t0 }") ms"
 else
-  bad "crashAfterMs: bar back to the system menu" "$(top shows)"
+  menu_pid=$(cat "$abroot/$N/menu.pid" 2> /dev/null)
+  if kill -0 "${menu_pid:-0}" 2> /dev/null; then
+    bad "crashAfterMs: bar back to the system menu within 3 s" "shows $(top shows)"
+  else
+    bad "crashAfterMs: bar back to the system menu within 3 s" \
+      "Menu itself is gone; last lines of its log: $(tail -3 "$abroot/$N/menu.log" | tr '\n' ' ')"
+  fi
 fi
 wait "$PID" 2> /dev/null
 
