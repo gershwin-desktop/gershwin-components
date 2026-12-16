@@ -768,6 +768,19 @@ Read:      ARCHITECTURE.md, SLICES.md (S2, S3 and S4 decisions), the QUIRKS
            MenuInfoSubmenu, MenuApplicationActivation, and the tests
            t_MenuQuitPolicy, t_MenuInfoSubmenu; Tests/AB/real/gimp.sh and
            quit-menuless.sh.
+Also:      wire the D-Bus source (S5) into Sources/main.m and MBCore first:
+           the exact lines are in SLICES.md, section "S5 (modules)",
+           "Wiring" (MBDBus and MBDBusMenuSource started after the X
+           thread, the delegate turning its events into the core's
+           register/unregister/forget calls, requestMenuForWindow and
+           windowGone forwarded, activation of leaves whose token has
+           "dbus", aboutToShow when a dropdown of a D-Bus node opens, the
+           empty root title given the program's name in -menusOf:title:,
+           a native registration kept over a dbusmenu one for the same
+           window, Q100). Then the D-Bus differences left by S5 are yours:
+           the moved Quit titled "Quit <Program>" (Q285) and the added
+           menu with Quit for a D-Bus program without one (Q266); the
+           dbusmenu-* scenarios join the Done-when compare.
 Produce:   in rewrite/Menu: the missing rules in MBNormalizeMenu (pure,
            MBMenuNode values) with cases in t_NormalizeMenu; the quit
            actions (polite quit over the program's own protocol, then the
