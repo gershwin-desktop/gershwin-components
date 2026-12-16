@@ -13,6 +13,7 @@
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #import "CrashHandler.h"
+#include <fcntl.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -39,6 +40,24 @@ static int Recurse(int depth)
     return Recurse(depth + 1) + frame[0];
 }
 
+/* Whether the log's descriptor is closed when Menu starts a program:
+   0 when it is, 4 when it is left open, 5 when no descriptor is the log. */
+static int LogDescriptorState(void)
+{
+    struct stat logInfo;
+    if (stat(getenv("MENU_CRASH_LOG"), &logInfo) != 0) {
+        return 5;
+    }
+    for (int fd = 3; fd < 1024; fd++) {
+        struct stat info;
+        if (fstat(fd, &info) == 0 && info.st_dev == logInfo.st_dev
+            && info.st_ino == logInfo.st_ino) {
+            return (fcntl(fd, F_GETFD) & FD_CLOEXEC) ? 0 : 4;
+        }
+    }
+    return 5;
+}
+
 /* The crashes, in a copy of this tool. */
 static int Child(const char *mode)
 {
@@ -63,6 +82,8 @@ static int Child(const char *mode)
         [NSException raise:NSInternalInconsistencyException format:@"a test of the crash log"];
     } else if (strcmp(mode, "quiet") == 0) {
         return 0;
+    } else if (strcmp(mode, "descriptor") == 0) {
+        return LogDescriptorState();
     }
     sleep(5);
     return 3;
@@ -161,6 +182,36 @@ int main(int argc, char **argv)
     PASS(WIFEXITED(status) && WEXITSTATUS(status) == 0 && !Has(Read(log), @"fatal"),
          "a process that does not crash logs only its start");
     END_SET("a crash ends by its signal")
+
+    START_SET("the log file")
+    NSString *target = [dir stringByAppendingPathComponent:@"target"];
+    [@"keep\n" writeToFile:target atomically:NO encoding:NSUTF8StringEncoding error:NULL];
+    log = [dir stringByAppendingPathComponent:@"planted.log"];
+    symlink([target fileSystemRepresentation], [log fileSystemRepresentation]);
+    status = Run(self, "kill", log);
+    PASS_EQUAL(Read(target), @"keep\n", "a link planted where the log goes is not followed");
+    PASS(EndedBy(status, SIGSEGV), "the crash still ends the process");
+
+    log = [dir stringByAppendingPathComponent:@"descriptor.log"];
+    status = Run(self, "descriptor", log);
+    PASS(WIFEXITED(status) && WEXITSTATUS(status) == 0,
+         "the log is closed in the programs Menu starts");
+
+    struct stat info;
+    log = [dir stringByAppendingPathComponent:@"quiet.log"];
+    PASS(stat([log fileSystemRepresentation], &info) == 0 && info.st_uid == geteuid(),
+         "the log is the user's");
+
+    /* Only root can give a file to another user. */
+    if (geteuid() == 0) {
+        log = [dir stringByAppendingPathComponent:@"others.log"];
+        [@"theirs\n" writeToFile:log atomically:NO encoding:NSUTF8StringEncoding error:NULL];
+        PASS(chown([log fileSystemRepresentation], 65534, 65534) == 0, "a log of another user");
+        status = Run(self, "kill", log);
+        PASS_EQUAL(Read(log), @"theirs\n", "is not written to");
+        PASS(EndedBy(status, SIGSEGV), "and the crash still ends the process");
+    }
+    END_SET("the log file")
 
     [[NSFileManager defaultManager] removeItemAtPath:dir error:NULL];
     [pool release];
