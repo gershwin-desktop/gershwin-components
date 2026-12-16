@@ -143,7 +143,20 @@ withLazySubmenusFilledFromService:(NSString *)serviceName
     if (![label isKindOfClass:[NSString class]]) {
         return @"";
     }
-    return [label stringByReplacingOccurrencesOfString:@"_" withString:@""];
+    /* dbusmenu marks the mnemonic with a single underscore and escapes a
+       literal one by doubling it, so only a lone underscore may go. */
+    NSUInteger length = [label length];
+    NSMutableString *shown = [NSMutableString stringWithCapacity:length];
+    for (NSUInteger i = 0; i < length; i++) {
+        unichar c = [label characterAtIndex:i];
+        if (c != '_') {
+            [shown appendFormat:@"%C", c];
+        } else if (i + 1 < length && [label characterAtIndex:i + 1] == '_') {
+            [shown appendString:@"_"];
+            i++;
+        }
+    }
+    return shown;
 }
 
 + (BOOL)layoutItemIsVisible:(NSArray *)item
