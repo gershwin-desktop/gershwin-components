@@ -792,8 +792,16 @@ static NSString *MBRuleString(NSDictionary *rule)
     [_matches addObject:match];
     /* Local signals come from libdbus itself; the bus has no rule for them. */
     if (_connection != NULL && ![rule[@"path"] isEqual:@DBUS_PATH_LOCAL]) {
-        /* Without an error to fill, libdbus does not wait for the answer. */
-        dbus_bus_add_match(_connection, [MBRuleString(rule) UTF8String], NULL);
+        /* Not waited for; a refusal is said, since without its rule no
+           such signal ever comes (Q347, Q348). */
+        NSString *text = MBRuleString(rule);
+        [self call:@DBUS_SERVICE_DBUS path:@DBUS_PATH_DBUS interface:@DBUS_INTERFACE_DBUS
+            method:@"AddMatch" signature:@"s" arguments:@[ text ]
+             reply:^(MBDBusMessage *reply, NSString *error) {
+                 if (error != nil) {
+                     NSLog(@"MenuNext: the bus refused the signal rule %@: %@", text, error);
+                 }
+             }];
     }
     return match;
 }

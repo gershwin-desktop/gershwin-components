@@ -24,6 +24,9 @@
 #import "MBDBus.h"
 #import "MBDBusMenuSource.h"
 #import "MBQuitAction.h"
+#import "MBMediaKeys.h"
+#import "MBMediaHub.h"
+#import "MBMPRIS.h"
 #import "MenuInspector.h"
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
@@ -44,6 +47,8 @@
 @property (nonatomic, strong) MBMenuKeyboard *menuKeyboard;
 @property (nonatomic, strong) MBDBus *dbus;
 @property (nonatomic, strong) MBDBusMenuSource *dbusSource;
+@property (nonatomic, strong) MBMediaKeys *mediaKeys;
+@property (nonatomic, strong) MBMediaHub *mediaHub;
 /* The menus on the bar as the core last gave them (the system menu
    first), and the bar menu's title. */
 @property (nonatomic, copy) NSArray *shownNodes;
@@ -100,6 +105,14 @@ static NSArray *MBRunLoopModes(void)
     }];
     self.xThread.keyHandler = self.grabs;
     MBXGrabs *grabs = self.grabs;
+    /* The media keys (S9), grabbed whatever the bar shows (Q337); their
+       backends are probed off the main thread from now on (Q339). */
+    self.mediaKeys = [[MBMediaKeys alloc] init];
+    NSArray *mediaKeysyms = self.mediaKeys.keysyms;
+    [self.xThread perform:^(Display *display) {
+        (void)display;
+        [grabs grabHardwareKeys:mediaKeysyms];
+    }];
     self.menuKeyboard = [[MBMenuKeyboard alloc] initWithGrab:^(BOOL take) {
         [weakThread perform:^(Display *display) {
             (void)display;
@@ -153,6 +166,17 @@ static NSArray *MBRunLoopModes(void)
     self.nativeSource.delegate = self;
     self.nativeSource.runLoopModes = self.xThread.runLoopModes;
     [self.nativeSource startWithRegistered:nil];
+    /* The media hub (S9): MPRIS on the D-Bus connection, the native
+       player and the media control service on the DO thread. */
+    MBMPRIS *mpris = self.dbus != nil ? [[MBMPRIS alloc] initWithBus:self.dbus] : nil;
+    self.mediaHub = [[MBMediaHub alloc] initWithMPRIS:mpris thread:self.doThread
+                                           nativeName:GSMediaPlayer2PlayerServiceName];
+    self.mediaHub.runLoopModes = MBRunLoopModes();
+    [self.mediaHub startServing:GSMediaControlServiceName];
+    MBMediaHub *hub = self.mediaHub;
+    self.mediaKeys.transport = ^(NSString *command) {
+        [hub send:command];
+    };
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender
@@ -238,6 +262,12 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
     } else {
         [[MBSystemCommands shared] powerKeyReleased];
     }
+}
+
+/* A media key (S9). */
+- (void)grabsPressedHardwareKey:(unsigned long)keysym
+{
+    [self.mediaKeys pressKeysym:keysym];
 }
 
 - (void)grabsReadMenuKey:(unichar)character keycode:(unsigned int)keycode

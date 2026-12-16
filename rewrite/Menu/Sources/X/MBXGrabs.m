@@ -95,6 +95,10 @@ static MBModifierMap ReadModifierMap(Display *display)
     /* The power key's keycode, grabbed by keysym with any modifier (Q255,
        Q256); 0 where the keyboard has none. */
     KeyCode _powerKey;
+    /* The hardware keys asked for, and the keycodes grabbed for them
+       (keycode -> keysym). */
+    NSArray *_hardware;
+    NSDictionary *_hardwareCodes;
 }
 
 - (instancetype)initWithDelegate:(id<MBXGrabsDelegate>)delegate
@@ -135,9 +139,44 @@ static MBModifierMap ReadModifierMap(Display *display)
         XSync(display, False);
         (void)MBXErrorTrapTake();
     }
+    [self regrabHardwareKeys];
     if (again && _menus != nil) {
         [self grabMenus:_menus windowlessPID:_windowlessPID];
     }
+}
+
+- (void)grabHardwareKeys:(NSArray *)keysyms
+{
+    _hardware = [keysyms copy];
+    [self regrabHardwareKeys];
+}
+
+/* Every keycode whose first keysym is asked for: a keyboard may carry one
+   on several keys (play is on three in the evdev map), and the server
+   names only one of them for a keysym. */
+- (void)regrabHardwareKeys
+{
+    if (_display == NULL) {
+        return;
+    }
+    for (NSNumber *code in _hardwareCodes) {
+        XUngrabKey(_display, [code intValue], AnyModifier, _root);
+    }
+    NSMutableDictionary *codes = [NSMutableDictionary dictionary];
+    int min = 0;
+    int max = 0;
+    XDisplayKeycodes(_display, &min, &max);
+    for (int code = min; code <= max && [_hardware count] > 0; code++) {
+        NSNumber *keysym = @(XkbKeycodeToKeysym(_display, (KeyCode)code, 0, 0));
+        if ([_hardware containsObject:keysym]) {
+            XGrabKey(_display, code, AnyModifier, _root, False, GrabModeAsync, GrabModeAsync);
+            codes[@(code)] = keysym;
+        }
+    }
+    /* A key another program holds stays that program's. */
+    XSync(_display, False);
+    (void)MBXErrorTrapTake();
+    _hardwareCodes = codes;
 }
 
 /* The X grabs (grab key -> shortcut) of these shortcuts on this keyboard;
@@ -275,6 +314,22 @@ static MBModifierMap ReadModifierMap(Display *display)
         _post(^{
             [delegate grabsPowerKeyPressed:pressed];
         });
+        return;
+    }
+    NSNumber *hardware = _hardwareCodes[@(event->keycode)];
+    if (hardware != nil) {
+        /* The key's symbol at the pressed level when that is asked for
+           too: play and pause share one key on some keyboards. */
+        KeySym shifted = NoSymbol;
+        unsigned int consumed = 0;
+        XkbLookupKeySym(_display, (KeyCode)event->keycode, event->state, &consumed, &shifted);
+        unsigned long keysym = [_hardware containsObject:@(shifted)] ? shifted
+                                                                    : [hardware unsignedLongValue];
+        if (event->type == KeyPress) {
+            _post(^{
+                [delegate grabsPressedHardwareKey:keysym];
+            });
+        }
         return;
     }
     if (event->type != KeyPress || event->serial < _ungrabSerial) {

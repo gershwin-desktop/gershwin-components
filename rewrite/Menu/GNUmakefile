@@ -108,4 +108,22 @@ ifeq ($(UNAME_S),OpenBSD)
 ADDITIONAL_GUI_LIBS += -L/usr/local/lib -lintl
 endif
 
+# Media (S9): the media keys, MPRIS and the native player, and the
+# media control service.  The backlight backends are shared with the old
+# Menu; the sound and network backends are the libraries it links.  The
+# executable exports its symbols, so the old Menu's media status item
+# finds MediaHub in it.
+MenuNext_OBJC_FILES += \
+	Sources/Media/MBMediaKeys.m \
+	Sources/Media/MBMPRIS.m \
+	Sources/Media/MBMediaHub.m \
+	$(OLD)/BacklightBackend.m \
+	$(OLD)/SysfsBacklightBackend.m \
+	$(OLD)/FreeBSDBacklightBackend.m \
+	$(OLD)/WsconsBacklightBackend.m
+ADDITIONAL_INCLUDE_DIRS += -ISources/Media -I../../MediaRemote \
+	-I/System/Library/Headers/SoundBackend -I/System/Library/Headers/NetworkBackend
+ADDITIONAL_GUI_LIBS += -lSoundBackend -lNetworkBackend
+MenuNext_LDFLAGS += -Wl,--export-dynamic
+
 include $(GNUSTEP_MAKEFILES)/application.make

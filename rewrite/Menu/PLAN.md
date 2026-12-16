@@ -418,13 +418,13 @@ Modules and line budgets (code lines as `loc.sh` counts them):
 | Search | action search and launcher | 900 |
 | System | About This Computer, shutdown and restart, instance takeover, crash handler | 1,200 |
 | Status items host | the bar's side of the status bar library: placing, ordering by dragging, preferences | 500 |
-| Media | media keys, MPRIS, native player, media control for programs | 500 |
+| Media | media keys, MPRIS, native player, media control for programs; raised from 500 after S9: about 120 lines are interface programs and the old media status item call (GSMediaControl, MediaHub), the old Menu needs 1,453 lines for it | 750 |
 | Inspector | read-only interface | 200 |
 | Core and wiring | `MBCore` (events in, commands out, between the sources, the bar state and the bar) and `main.m` (starting the threads, carrying out commands); missing from the first table, added after S3 | 1,000 |
 | Computer info | `AboutComputerInfo`, compiled from `Menu/` unchanged: model, memory, serial and system name on every supported system and board (QUIRKS Q408-Q416); split from System after S8, whose budget had no room for it | 600 |
 | Toolkit modules | reused from `Menu/ToolkitModules` | outside |
 | Process table | `ProcessSampler`, `ProcessInfo`, `ProcessHealth` from `Processes/`, shared with Processes.app; the old Menu links them too and its line count leaves them out | outside |
-| Total |  | about 13,200 |
+| Total |  | about 13,450 |
 
 A module that goes over its budget by more than 30% is reviewed before it
 grows further: either the design is wrong or the budget was.

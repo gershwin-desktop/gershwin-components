@@ -38,14 +38,16 @@ extern const NSTimeInterval MBDOThreadTimeout;
    failed registration at 2, 4, 8, 16 and then every 30 s (Q106), and
    checks every 30 s that the name still leads here, registering again when
    a name server restart lost it (Q105).  registered, if given, runs on the
-   main thread after each successful registration.  Call once. */
+   main thread after each successful registration.  Once per name: the
+   native protocol's server and the media control service (S9) are both
+   served here (Q355). */
 - (void)serve:(id)root name:(NSString *)name registered:(void (^)(void))registered;
 
-/* Runs the name check of serve: now instead of when its timer is due (for
-   the tests). */
+/* Runs the name checks of serve: now instead of when their timers are due
+   (for the tests). */
 - (void)checkNameNow;
 
-/* Whether the name is registered for this thread's server now. */
+/* Whether every name served is registered here now. */
 @property (atomic, readonly) BOOL serving;
 
 /* On the thread only: a connection to the program registered as name,

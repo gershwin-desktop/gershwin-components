@@ -15,11 +15,17 @@ gs-client_PRINCIPAL_CLASS = NSApplication
 gs-client_RESOURCE_FILES =
 gs-client_APPLICATION_ICON =
 
-TOOL_NAME = nomenu-client dbusmenu-client
+TOOL_NAME = nomenu-client dbusmenu-client mpris-client native-player
 nomenu-client_C_FILES = nomenu-client.c
 nomenu-client_TOOL_LIBS = -lX11
 dbusmenu-client_C_FILES = dbusmenu-client.c
 dbusmenu-client_TOOL_LIBS = -lX11 -ldbus-1
+# The media players of S9: one on the session bus, one over Distributed
+# Objects with the interface Player serves.
+mpris-client_C_FILES = mpris-client.c
+mpris-client_TOOL_LIBS = -ldbus-1
+native-player_OBJC_FILES = native-player/main.m
+native-player_INCLUDE_DIRS = -I../../../../MediaRemote
 # As in Menu/GNUmakefile: pkg-config where it exists, else the usual place.
 DBUS_CFLAGS := $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
 ADDITIONAL_CFLAGS += $(DBUS_CFLAGS)

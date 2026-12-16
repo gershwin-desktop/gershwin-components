@@ -177,4 +177,29 @@ t_QuitAction_OBJC_FILES = t_QuitAction.m $(SRC)/Quit/MBQuitAction.m $(SRC)/X/MBX
 	$(SRC)/X/MBXErrorTrap.m $(OLD)/MenuQuitPolicy.m
 t_QuitAction_TOOL_LIBS += -lgnustep-gui -lX11
 
+# Media (S9).  t_MediaHub starts a private dbus-daemon and runs
+# ../Clients/obj/mpris-client and native-player (built there with gmake
+# when missing); it loads the old Menu's media status item when it is
+# installed, which finds MediaHub in the tool.
+TEST_TOOL_NAME += t_MediaKeys t_MediaHub
+ADDITIONAL_INCLUDE_DIRS += -I$(SRC)/Media -I../../../../MediaRemote \
+	-I/System/Library/Headers/SoundBackend -I/System/Library/Headers/NetworkBackend
+$(SRC)/Media/MBMediaKeys.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/Media/MBMPRIS.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/Media/MBMediaHub.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/BacklightBackend.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/SysfsBacklightBackend.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/FreeBSDBacklightBackend.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/WsconsBacklightBackend.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_MediaKeys_OBJC_FILES = t_MediaKeys.m $(SRC)/Media/MBMediaKeys.m $(OLD)/BacklightBackend.m \
+	$(OLD)/SysfsBacklightBackend.m $(OLD)/FreeBSDBacklightBackend.m \
+	$(OLD)/WsconsBacklightBackend.m
+t_MediaKeys_TOOL_LIBS += -lSoundBackend -lNetworkBackend -lgnustep-gui
+
+t_MediaHub_OBJC_FILES = t_MediaHub.m $(SRC)/Media/MBMediaHub.m $(SRC)/Media/MBMPRIS.m \
+	$(SRC)/DBus/MBDBus.m $(SRC)/Native/MBDOThread.m
+t_MediaHub_TOOL_LIBS += -lgnustep-gui -ldbus-1
+t_MediaHub_LDFLAGS += -Wl,--export-dynamic
+
 include $(GNUSTEP_MAKEFILES)/test-tool.make

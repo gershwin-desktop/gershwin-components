@@ -16,6 +16,7 @@
 #import <AppKit/NSEvent.h>
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
+#include <X11/XKBlib.h>
 #include <X11/XF86keysym.h>
 #include <X11/extensions/XTest.h>
 #import "Testing.h"
@@ -32,6 +33,7 @@
     NSMutableArray *menuKeys;
     NSMutableArray *power;
     NSMutableArray *refused;
+    NSMutableArray *hardware;
 }
 - (void)reset;
 @end
@@ -46,6 +48,7 @@
         menuKeys = [NSMutableArray new];
         power = [NSMutableArray new];
         refused = [NSMutableArray new];
+        hardware = [NSMutableArray new];
     }
     return self;
 }
@@ -56,6 +59,7 @@
     [menuKeys release];
     [power release];
     [refused release];
+    [hardware release];
     [super dealloc];
 }
 
@@ -65,6 +69,7 @@
     [menuKeys removeAllObjects];
     [power removeAllObjects];
     [refused removeAllObjects];
+    [hardware removeAllObjects];
 }
 
 - (void)grabsChoseShortcut:(MBShortcut *)shortcut
@@ -85,6 +90,11 @@
 - (void)grabsRefusedShortcuts:(NSArray *)shortcuts
 {
     [refused addObjectsFromArray:shortcuts];
+}
+
+- (void)grabsPressedHardwareKey:(unsigned long)keysym
+{
+    [hardware addObject:@(keysym)];
 }
 
 @end
@@ -316,6 +326,56 @@ int main(void)
             PASS([recorder->power count] == 2, "with any modifier held (Q255)");
         }
     END_SET("the power key")
+
+    START_SET("the media keys")
+        [Grabs grabHardwareKeys:@[ @(XF86XK_AudioPlay), @(XF86XK_AudioRaiseVolume) ]];
+        /* Every key whose first keysym is play: the evdev map has three. */
+        int min = 0;
+        int max = 0;
+        XDisplayKeycodes(Typist, &min, &max);
+        int plays = 0;
+        for (int code = min; code <= max; code++) {
+            if (XkbKeycodeToKeysym(Typist, (KeyCode)code, 0, 0) == XF86XK_AudioPlay) {
+                XTestFakeKeyEvent(Typist, (unsigned int)code, True, CurrentTime);
+                XTestFakeKeyEvent(Typist, (unsigned int)code, False, CurrentTime);
+                plays++;
+            }
+        }
+        Pump();
+        PASS(plays > 0 && (int)[recorder->hardware count] == plays,
+             "play is reported from every key that carries it, once per press");
+        PASS([[recorder->hardware lastObject] unsignedLongValue] == XF86XK_AudioPlay,
+             "by its keysym");
+        [recorder reset];
+        [Grabs grabHardwareKeys:@[ @(XF86XK_AudioPlay), @(XF86XK_AudioPause),
+                                   @(XF86XK_AudioRaiseVolume) ]];
+        KeyCode play = XKeysymToKeycode(Typist, XF86XK_AudioPlay);
+        if (XkbKeycodeToKeysym(Typist, play, 0, 1) == XF86XK_AudioPause) {
+            Type(XK_Shift_L, XF86XK_AudioPlay);
+            PASS([[recorder->hardware lastObject] unsignedLongValue] == XF86XK_AudioPause,
+                 "pause where it shares the key with play, at its level");
+            [recorder reset];
+        }
+        Type(XK_Control_L, XF86XK_AudioRaiseVolume);
+        PASS([recorder->hardware count] == 1, "with a modifier held");
+        [recorder reset];
+        [Grabs grabKeyboard];
+        Type(NoSymbol, XF86XK_AudioRaiseVolume);
+        [Grabs ungrabKeyboard];
+        PASS([recorder->hardware count] == 1 && [recorder->menuKeys count] == 0,
+             "and while a menu is open, not as a menu key");
+        [recorder reset];
+        Type(NoSymbol, XF86XK_AudioLowerVolume);
+        PASS([recorder->hardware count] == 0, "a key not asked for is not grabbed");
+        [Grabs attachDisplay:Own];
+        Type(NoSymbol, XF86XK_AudioRaiseVolume);
+        PASS([recorder->hardware count] == 1, "after a new keyboard as well");
+        [Grabs grabHardwareKeys:@[]];
+        [recorder reset];
+        Type(NoSymbol, XF86XK_AudioRaiseVolume);
+        PASS([recorder->hardware count] == 0, "and let go when no longer asked for");
+        [recorder reset];
+    END_SET("the media keys")
 
     START_SET("a new keyboard")
         [Grabs grabMenus:ProgramMenus() windowlessPID:0];

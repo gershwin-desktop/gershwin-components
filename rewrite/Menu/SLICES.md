@@ -877,3 +877,130 @@ Left:
 - The real tier's gimp grab and chromium trees above.
 - Quit and Force Quit is at its budget (1,100); Force Quit's growth or a
   QUIRKS fix there needs a review.
+
+## S9 (module): Media
+
+The media keys and the media players work in MenuNext as the Media
+module. Volume up and down (unmuting first), mute, microphone mute,
+brightness up and down, and on the BSDs the WLAN and RFKill keys go to
+the old Menu's backends (SoundBackend, the backlight backends, the BSD
+network backend), created and used one at a time on a queue of their own,
+never on the main, X or DO thread (Q338, Q339); a key pressed while the
+sound devices are still probed waits for the probe. Play, Pause, Stop,
+Next and Previous (new: the old Menu grabs none of them; Play sends
+PlayPause) go to the current player of the hub. The hub lists the MPRIS
+players of the session bus (on `MBDBus`, no thread, no poll: ListNames in
+full at start and when a signal comes from a sender no read has seen,
+NameOwnerChanged and PropertiesChanged in between, Q344-Q353) and the
+native player over Distributed Objects (asked on the DO thread at start,
+on GSMediaControl's `refresh`, which Player sends at start, and on the
+player's `stateDidChange` push; gone when its connection dies, Q355-Q358),
+and serves GSMediaControl under `io.github.gershwin-desktop.MediaControl`.
+The executable exports `MediaHub`, `MediaPlayerEntry` and
+`MediaHubChangedNotification`, so the old Menu's `Media.gsmenuextra`
+shows MenuNext's players unchanged once the status items host loads it.
+
+Files: `Sources/Media/MBMediaKeys`, `MBMPRIS`, `MBMediaHub` (new);
+`Sources/X/MBXGrabs` (the hardware keys: every keycode whose first
+keysym is asked for, with any modifier, ahead of the menu key handling;
+the keysym at the pressed level when that is asked for too, so a
+play/pause key gives Pause with Shift); `Sources/Native/MBDOThread`
+(serves several names: the native protocol's and GSMediaControl's, each
+with its own registration and name check); `Sources/DBus/MBDBus.m` (small
+addition for MPRIS: AddMatch is a bounded call whose refusal is logged,
+Q347, Q348, instead of `dbus_bus_add_match` without an error);
+`Sources/main.m`, `GNUmakefile`, `Tests/Unit/GNUmakefile`,
+`Tests/Clients/GNUmakefile` (wiring); `Tests/Unit/t_MediaKeys`,
+`t_MediaHub` (new), `t_XGrabs` (set "the media keys");
+`Tests/Clients/mpris-client.c`, `native-player/` (new stand-ins, in its
+README); ARCHITECTURE.md section 2 (the fourth thread, the DO thread's
+media connections). The backlight backends are compiled from `Menu/`.
+
+Wiring in `main.m`: after the X thread's key handler is set, `MBMediaKeys`
+is created (its queue starts probing) and the X thread grabs its keysyms;
+after the native source starts, `MBMPRIS` on the session bus (when there
+is one) and `MBMediaHub` with Player's service name start, and the media
+keys' transport block sends to the hub; `grabsPressedHardwareKey:` hands
+each key to `MBMediaKeys`.
+
+Lines (`Tools/loc.sh -f`):
+
+| Module | Files | Lines | Budget |
+|---|---|---|---|
+| Media | MBMediaKeys 160, MBMPRIS 240, MBMediaHub 329 | 729 | 500 (650 with 30 %) |
+| shared, outside | BacklightBackend 27, SysfsBacklightBackend 104, FreeBSDBacklightBackend 59, WsconsBacklightBackend 78 | 268 | - |
+| X, Native, D-Bus growth | MBXGrabs +47, MBDOThread +16, MBDBus +7 | 70 | their own |
+
+Media is 79 lines over the budget with its margin. About 120 lines are the
+interface others hold Menu to: GSMediaControl's twelve methods for
+programs, and `MediaHub`/`MediaPlayerEntry` for the old status item. The
+old Menu needs 1,453 for the same (MediaKeyController 142, MediaHub 532,
+MPRISMediaController 779).
+
+Checked:
+- `gmake -j2` in `rewrite/Menu`, `gmake -j1` in `Tests/Unit` and in
+  `Tests/Clients`, after `gmake clean`: zero warnings.
+- `Tests/Unit`: t_MediaKeys 33 (the rules; volume, mute, microphone,
+  brightness and radio keys against stand-in backends; a slow probe; no
+  devices), t_MediaHub 66 (the rules; on a private dbus-daemon:
+  mpris-client players appearing, changing, odd types, invalidated
+  properties, commands, picking; native-player over DO: subscription,
+  push, death, a player without `subscribeWatcher:`; a GSMediaControl
+  client through `GSMediaControlProxy`; the installed `Media.gsmenuextra`
+  loaded against the hub on a private Xvfb, its menu naming the player and
+  its Next reaching it; a lost bus), t_XGrabs 35, and the others as before.
+- Installed to SYSTEM from the build copy (S9 state, without S7's
+  search); nothing new under `/Local`; `nm -D` shows the exported
+  `MediaHub` symbols. On `:248` (`Tests/AB/session.sh`, MenuNext with a
+  stand-in `SoundBackendCreateDefault` preloaded that logs and makes no
+  sound): `xdotool key XF86AudioPlay` and `XF86AudioNext` reached
+  mpris-client (`command PlayPause`, `command Next`); with native-player
+  running (`-announce YES`, as Player asks for a refresh) Play and Pause
+  reached it (`command playPause`, `command pause`) and it was subscribed
+  to the media control name; volume up, up, down, mute and microphone
+  mute gave 0.5625, 0.625, 0.5625, muted, input muted.
+
+Decided:
+- MPRIS lives in Menu's core as the Media module, not in the media status
+  item: GSMediaControl must be served to programs (Whisper, Player's
+  remote, scripts) whether a status item shows (Q337), and the keys work
+  without the item.
+- The native player is told to push to GSMediaControl's name (by name,
+  Q357), so a subscription survives a Menu restart and no second name is
+  registered.
+- The hub's DO methods only read atomic snapshots or queue work: the
+  connection serves requests while it waits for a reply, so nothing
+  blocks the DO thread or reenters the main thread's state.
+- A lost session bus empties the MPRIS list; there is no reconnect (the
+  old Menu retried every second, Q350), as for the DBusMenu source.
+- The hub posts `MediaHubChangedNotification` only when the list or the
+  current player changed (Q361).
+
+Old Menu bugs, for QUIRKS rows:
+- A restarted Player is never subscribed again: `_subscribed` is reset
+  only on shutdown, so after Player quits and starts the old Menu falls
+  back to its 2 s poll (`Menu/MediaHub.m`, `subscribeToNativePlayer:`,
+  `pollNativePlayer`).
+- Only one keycode per XF86 keysym is grabbed (`XKeysymToKeycode`), so a
+  keyboard with the key on another keycode (play is on three in the evdev
+  map) is not heard (`Menu/X11ShortcutManager.m`, `registerXF86Key`).
+- PropertiesChanged's invalidated list is ignored, so a player that names
+  a change without its value shows the old state until the 5 s poll
+  (`Menu/MPRISMediaController.m`, `handlePropertiesChanged`).
+- The hub is the DO root of its name and answers every method, `-shutdown`
+  too, so any program of the session can stop it (`Menu/MediaHub.m`,
+  `registerService`).
+- Play, Pause, Stop, Next and Previous keys do nothing although the media
+  status item says a media key presses play/pause (`MediaExtra.m`).
+- Q339's disposition says a key before the probe ends does nothing; the
+  old serial queue keeps it until the probe ends
+  (`Menu/MediaKeyController.m`), which MenuNext keeps.
+
+Left:
+- The budget (above): the lead decides whether Media's budget grows or
+  the old status item's names move to the status items host.
+- The live volume check used a preloaded stand-in kept outside the tree;
+  a stand-in sound backend in `Tests/Clients` would make it repeatable.
+- The old status item in a running MenuNext waits for the status items
+  host; it was checked in-process by t_MediaHub.
+- No reconnect after a lost session bus (Q350).

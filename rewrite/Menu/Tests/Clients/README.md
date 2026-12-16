@@ -113,6 +113,36 @@ QUIRKS: DBusMenu importer (registrar, X properties, late export, lazy
 children, layout updates), Quit policy, focus changes through other
 windows of one program.
 
+## mpris-client (C with libdbus, `obj/mpris-client`)
+
+A media player on the session bus as VLC, mpv or a browser show one: it
+owns `org.mpris.MediaPlayer2.NAME`, answers Get and GetAll of the root and
+Player interfaces, takes the six transport methods and sends
+PropertiesChanged on every change. It makes no sound. stdout: `service
+NAME`, `ready`, `command METHOD`; stdin: `status S`, `title T`, `quit`.
+
+| Switch | What it does | What MenuNext's hub shows |
+| --- | --- | --- |
+| `--name NAME` | the end of its bus name (default `mprisclient`) | one player, identifier `org.mpris.MediaPlayer2.NAME` |
+| `--identity TEXT`, `--status S`, `--title T`, `--artist A` | what it answers (`--artist` again for more artists) | the same; artists joined with ", " |
+| `--odd` | answers with wrong types (a number as Identity, a struct as PlaybackStatus, numbers as artists) | named after its bus name, Stopped, no artist (QUIRKS Q353) |
+| `--invalidate` | names changed properties without their values | the new state, read again (the old Menu waits for its 5 s poll) |
+
+## native-player (GNUstep tool, `obj/native-player`)
+
+A native player as Player is one: GSMediaPlayer2 over Distributed Objects
+under a name, the transport commands, and a push to the watcher a hub
+subscribed by name. It makes no sound. Switches are user defaults
+(`-serviceName NAME`, default Player's; `-identity TEXT`; `-status S`;
+`-old YES`, a player without `subscribeWatcher:`; `-announce YES`, asks the
+media control service for a refresh once it serves, as Player does).
+stdout: `ready`, `command METHOD`, `subscribed NAME`, `told NAME`; stdin:
+`status S`, `quit`.
+
+`../Unit/t_MediaHub` runs both against MenuNext's hub on a private bus;
+in a session, `xdotool key XF86AudioPlay` with either running prints
+`command PlayPause` (`command playPause` for the native one).
+
 ## Notes for the other cards
 
 `GNUmakefile` builds every stand-in; add a program to `APP_NAME` or

@@ -44,14 +44,15 @@ a display (`Tests/Unit`), and the A/B suite checks the wiring.
 
 ## 2. Threads
 
-There are exactly three threads of Menu's own. A thread not listed here
+There are exactly four threads of Menu's own. A thread not listed here
 is a bug.
 
 | Thread | Owns | Talks to the others by |
 |---|---|---|
 | main | AppKit (bar window, dropdowns, panels, status items), the core, D-Bus (libdbus watch, timeout and dispatch-status callbacks added to the main run loop), every timer | posting events to itself; commands to the X and DO threads through their queues |
 | X | Menu's own X connection: window tracking (`_NET_ACTIVE_WINDOW`, `_NET_CLIENT_LIST`, properties, StructureNotify and DestroyNotify), key grabs and key events, the hardware keys, sending activation client messages | one `MBEventQueue` to main (a pipe wakes the main run loop); a command queue drained between X events |
-| DO | every NSConnection of the native protocol: the server's receive port (`updateMenuForWindow:` and the rest) and the requests Menu sends (`requestMenuUpdateForWindow:`, `activateMenuItemAtPath:`, `validateMenuStateForWindow:`, `refreshedMenuDataForWindow:`, `menuBarDidBeginTracking`) | the same event queue to main; a command queue it runs one after another |
+| DO | every NSConnection of the native protocol: the server's receive port (`updateMenuForWindow:` and the rest) and the requests Menu sends (`requestMenuUpdateForWindow:`, `activateMenuItemAtPath:`, `validateMenuStateForWindow:`, `refreshedMenuDataForWindow:`, `menuBarDidBeginTracking`), and the media hub's (GSMediaControl served, the native player asked and told, S9) | the same event queue to main; a command queue it runs one after another |
+| media hardware | the sound, backlight and radio backends of the media keys (`MBMediaKeys`, an `NSOperationQueue` of width 1): probing the sound devices takes seconds and the mixer tools are not thread safe, so they run one at a time and never on main, X or DO (Q338, Q339; added by S9) | its own queue; the change notifications go to main with `performSelectorOnMainThread:` |
 
 Rules that follow from it:
 - The main thread never waits on X or on a connection. A request with an
@@ -189,8 +190,8 @@ a bug; a slice that needs a new one adds it here first.
 | Clock | to the next minute (or second when seconds show) | the clock status item | status item |
 | Status item refresh | per item, at most once a second, only while shown | battery, CPU, network values that nothing pushes | status items base |
 | DO request bound | 2 s per request | a hung program must not hold up the others | Native source |
-| Server name check | 30 s, on the DO thread | a name server restart loses the server name and nothing announces it (Q105) | Native source |
-| Server registration retry | 2, 4, 8, 16, then every 30 s, on the DO thread, only while the name cannot be had | the name server may not answer yet at login (Q106) | Native source |
+| Server name check | 30 s, on the DO thread, one per name served (the native protocol's, and the media control service's since S9) | a name server restart loses the server name and nothing announces it (Q105) | Native source, Media |
+| Server registration retry | 2, 4, 8, 16, then every 30 s, on the DO thread, per name, only while the name cannot be had | the name server may not answer yet at login (Q106) | Native source, Media |
 | Push gate | 0.1 s for menus, 0.05 s for states, once per burst and window or program, on the DO thread | programs push bursts; the newest push of a burst is shown when its interval ends (Q108) | Native source |
 | D-Bus call timeout | 2 s per call (libdbus) | the same for D-Bus programs | D-Bus |
 | libdbus timeouts | as libdbus asks | libdbus's own timeouts, through its callback | D-Bus |

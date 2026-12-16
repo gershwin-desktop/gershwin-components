@@ -17,6 +17,19 @@ static const NSTimeInterval MBNameCheckPeriod = 30.0;
 + (void)runBlock:(void (^)(void))block;
 @end
 
+/* One name the thread serves, with its registration state. */
+@interface MBDOServed : NSObject
+@property (nonatomic, strong) id root;
+@property (nonatomic, copy) NSString *name;
+@property (nonatomic, copy) void (^registered)(void);
+@property (nonatomic, strong) NSConnection *server;
+@property (nonatomic, assign) int attempt;
+@property (nonatomic, assign) BOOL ok;
+@end
+
+@implementation MBDOServed
+@end
+
 @implementation MBDOThreadRunner
 + (void)runBlock:(void (^)(void))block
 {
@@ -40,11 +53,7 @@ static const NSTimeInterval MBNameCheckPeriod = 30.0;
     BOOL _ready;
     /* Only touched on the thread. */
     NSPort *_keepAlive;
-    NSConnection *_server;
-    id _root;
-    NSString *_name;
-    void (^_registered)(void);
-    int _attempt;
+    NSMutableArray *_served;
     NSMutableDictionary *_connections;
     NSMutableDictionary *_observers;
 }
@@ -55,6 +64,7 @@ static const NSTimeInterval MBNameCheckPeriod = 30.0;
     if (self) {
         pthread_mutex_init(&_lock, NULL);
         pthread_cond_init(&_started, NULL);
+        _served = [NSMutableArray array];
         _connections = [NSMutableDictionary dictionary];
         _observers = [NSMutableDictionary dictionary];
         _thread = [[NSThread alloc] initWithTarget:self selector:@selector(threadMain:)
@@ -116,30 +126,30 @@ static const NSTimeInterval MBNameCheckPeriod = 30.0;
 
 #pragma mark - The server
 
-- (BOOL)nameLeadsHere
+- (BOOL)nameLeadsHere:(MBDOServed *)served
 {
     NSPort *port = nil;
     @try {
-        port = [[NSPortNameServer systemDefaultPortNameServer] portForName:_name];
+        port = [[NSPortNameServer systemDefaultPortNameServer] portForName:served.name];
     } @catch (NSException *e) {
         port = nil;
     }
-    return port != nil && _server != nil && [port isEqual:[_server receivePort]];
+    return port != nil && served.server != nil && [port isEqual:[served.server receivePort]];
 }
 
 /* A fresh connection each time: once a name is registered on a
    connection, registering it again there does nothing even when a name
    server restart lost it. */
-- (BOOL)registerServer
+- (BOOL)registerServer:(MBDOServed *)served
 {
-    [_server invalidate];
-    _server = nil;
+    [served.server invalidate];
+    served.server = nil;
     NSConnection *connection = [[NSConnection alloc] initWithReceivePort:[NSPort port]
                                                                 sendPort:nil];
-    [connection setRootObject:_root];
+    [connection setRootObject:served.root];
     BOOL registered = NO;
     @try {
-        registered = [connection registerName:_name];
+        registered = [connection registerName:served.name];
     } @catch (NSException *e) {
         registered = NO;
     }
@@ -147,56 +157,65 @@ static const NSTimeInterval MBNameCheckPeriod = 30.0;
         [connection invalidate];
         return NO;
     }
-    _server = connection;
-    if (_registered != nil) {
+    served.server = connection;
+    if (served.registered != nil) {
         /* Not the main dispatch queue, which the run loop does not drain
            on every system (Q087). */
         [MBDOThreadRunner performSelectorOnMainThread:@selector(runBlock:)
-                                           withObject:[_registered copy] waitUntilDone:NO];
+                                           withObject:[served.registered copy]
+                                        waitUntilDone:NO];
     }
     return YES;
 }
 
-- (BOOL)checkName
+- (BOOL)checkName:(MBDOServed *)served
 {
-    BOOL ok = [self nameLeadsHere] || [self registerServer];
-    _serving = ok;
-    return ok;
+    served.ok = [self nameLeadsHere:served] || [self registerServer:served];
+    BOOL all = YES;
+    for (MBDOServed *each in _served) {
+        all = all && each.ok;
+    }
+    _serving = all;
+    return served.ok;
 }
 
 - (void)checkNameNow
 {
     [self perform:^{
-        [self checkName];
+        for (MBDOServed *served in self->_served) {
+            [self checkName:served];
+        }
     }];
 }
 
-/* One chain of timers: the backoff while the name cannot be had, then the
-   periodic check. */
-- (void)keepServing
+/* One chain of timers per name: the backoff while the name cannot be had,
+   then the periodic check. */
+- (void)keepServing:(MBDOServed *)served
 {
-    BOOL ok = [self checkName];
+    BOOL ok = [self checkName:served];
     NSTimeInterval next = MBNameCheckPeriod;
     if (!ok) {
-        _attempt++;
-        next = MIN(MBNameCheckPeriod, pow(2.0, _attempt));
-        NSLog(@"MenuNext: cannot register %@; trying again in %.0f s", _name, next);
+        served.attempt++;
+        next = MIN(MBNameCheckPeriod, pow(2.0, served.attempt));
+        NSLog(@"MenuNext: cannot register %@; trying again in %.0f s", served.name, next);
     } else {
-        _attempt = 0;
+        served.attempt = 0;
     }
     __weak MBDOThread *weakSelf = self;
     [MBDOThreadRunner performSelector:@selector(runBlock:)
-                           withObject:^{ [weakSelf keepServing]; }
+                           withObject:^{ [weakSelf keepServing:served]; }
                            afterDelay:next inModes:@[ NSDefaultRunLoopMode ]];
 }
 
 - (void)serve:(id)root name:(NSString *)name registered:(void (^)(void))registered
 {
+    MBDOServed *served = [[MBDOServed alloc] init];
+    served.root = root;
+    served.name = name;
+    served.registered = registered;
     [self perform:^{
-        self->_root = root;
-        self->_name = [name copy];
-        self->_registered = [registered copy];
-        [self keepServing];
+        [self->_served addObject:served];
+        [self keepServing:served];
     }];
 }
 

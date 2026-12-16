@@ -25,6 +25,8 @@ unichar MBTrackingCharacterForKey(unsigned long keysym, unsigned int state);
 - (void)grabsPowerKeyPressed:(BOOL)pressed;
 /* On the main thread: desktop shortcuts another program holds (Q228). */
 - (void)grabsRefusedShortcuts:(NSArray *)shortcuts;
+/* On the main thread: a hardware key (grabHardwareKeys:) went down. */
+- (void)grabsPressedHardwareKey:(unsigned long)keysym;
 @end
 
 /* The keyboard on the X thread's connection (ARCHITECTURE.md section 2,
@@ -54,6 +56,12 @@ unichar MBTrackingCharacterForKey(unsigned long keysym, unsigned int state);
    menu working by mouse. */
 - (void)grabKeyboard;
 - (void)ungrabKeyboard;
+
+/* The media keys (S9, Q337): each keysym (NSNumber) is grabbed with any
+   modifier on every key that carries it, as long as Menu runs and again
+   after the keyboard changed, whatever menus are shown; a press is
+   reported by its keysym, also while a menu is open. */
+- (void)grabHardwareKeys:(NSArray *)keysyms;
 
 /* A KeyPress or KeyRelease the X thread read. */
 - (void)handleKeyEvent:(XKeyEvent *)event;
