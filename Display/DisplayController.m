@@ -616,6 +616,19 @@ static NSString * const DisplayOffItemTitle = @"Off";
     }
 }
 
+/* Tells the menu bar, which draws at the stored factor (or at the
+ * primary's own with mixed scales), that it changed: the defaults reach
+ * another process only when it reads them again, so without this it had
+ * to poll them every second. */
+static void DisplayPostScaleChange(void)
+{
+    [[NSDistributedNotificationCenter defaultCenter]
+        postNotificationName:@"io.github.gershwin-desktop.ScaleFactorDidChange"
+                      object:nil
+                    userInfo:nil
+          deliverImmediately:YES];
+}
+
 /* Stores `factor` as GSScaleFactor for the user, and for LoginWindow and
  * users without an own factor in the system-wide file.  Returns NO, with
  * the problem shown, when the system-wide file could not be written. */
@@ -627,6 +640,7 @@ static NSString * const DisplayOffItemTitle = @"Off";
     [domain setObject:[NSNumber numberWithDouble:factor] forKey:@"GSScaleFactor"];
     [defaults setPersistentDomain:domain forName:NSGlobalDomain];
     [defaults synchronize];
+    DisplayPostScaleChange();
 
     NSString *problem = nil;
     if (![self writeSystemScale:factor problem:&problem]) {
@@ -681,6 +695,8 @@ static NSString * const DisplayOffItemTitle = @"Off";
         }
         [self saveCurrentLayout];
     }
+    /* A monitor's own scale changed the primary's, perhaps. */
+    DisplayPostScaleChange();
     if (!stored) return;
     /* Running applications switch live only while the monitors' scales
      * differ; with all equal they draw at the GSScaleFactor they started
