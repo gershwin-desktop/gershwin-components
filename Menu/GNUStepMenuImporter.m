@@ -26,11 +26,13 @@
 
 /* The first menu of a program's bar is its application menu, named after
    it (the title of the program's main menu); items the program's theme
-   left in the bar itself are gathered there first, and a GNUstep program
-   keeps an Info submenu there, which goes. */
+   left in the bar itself are gathered there first, a Quit kept in File
+   moves there, and a GNUstep program keeps an Info submenu there, which
+   goes. */
 static void GNUStepInlineInfoSubmenu(NSMenu *bar)
 {
     MenuGatherApplicationMenu(bar, [bar title]);
+    MenuMoveQuitToApplicationMenu(bar, [bar title]);
     if ([bar numberOfItems] == 0) {
         return;
     }

@@ -37,3 +37,12 @@ BOOL MenuInfoLabelOpensInfoPanel(NSString *label);
    bar changed; a bar with nothing to gather, or no name, stays as it is,
    so applying it again changes nothing. */
 BOOL MenuGatherApplicationMenu(NSMenu *bar, NSString *name);
+
+/* A GNUstep program whose Quit stands in its first menu (File) rather than
+   in an application menu: Quit, with the separator above it, moves to the
+   end of the application menu named name, which is made at the front when
+   there is none, so Quit is where it is for every other program.  Nothing
+   changes when the application menu has a Quit already, when the program
+   has no Quit (the Workspace has none on purpose), or without a name.
+   Returns whether the bar changed. */
+BOOL MenuMoveQuitToApplicationMenu(NSMenu *bar, NSString *name);

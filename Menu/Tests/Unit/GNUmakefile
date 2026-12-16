@@ -102,7 +102,7 @@ t_MenuQuitPolicy_TOOL_LIBS += -lgnustep-gui
 t_MenuProcessLiveness_OBJC_FILES = t_MenuProcessLiveness.m ../../MenuProcessLiveness.m
 ../../MenuQuitPolicy.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-t_MenuInfoSubmenu_OBJC_FILES = t_MenuInfoSubmenu.m ../../MenuInfoSubmenu.m
+t_MenuInfoSubmenu_OBJC_FILES = t_MenuInfoSubmenu.m ../../MenuInfoSubmenu.m ../../MenuQuitPolicy.m
 t_MenuInfoSubmenu_TOOL_LIBS += -lgnustep-gui
 ../../MenuInfoSubmenu.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
