@@ -51,8 +51,8 @@ Decided:
 
 Left for later slices:
 - Status items host: the inspector reports no extras until phase 6.
-- Signals and the instance takeover are S10; until then MenuNext must
-  not be started on a display where Menu runs.
+- Signals and the instance takeover are S10 (done there: starting one
+  Menu ends the other, Q428).
 
 ## S2: focus, bar state and the added menu
 
@@ -200,8 +200,7 @@ Left for later slices or the lead:
 - Command-Q for the added menu is in the model (`MenuQuitAddedQuitTakesKey`)
   but not grabbed globally (S4); sources of real menus (S3, S5); the Sleep
   item, the Menu Items folder, icons and localized strings of the system
-  menu (S8); the instance takeover (S10): until then MenuNext must not be
-  started where Menu runs.
+  menu (S8); the instance takeover (S10, done there).
 - GershwinBehaviors is loaded into MenuNext (seen in its log) because it
   is named `Menu`; harmless now, to be looked at with the native source
   (S3).
@@ -328,7 +327,7 @@ Decisions:
 Left:
 - Dropdowns, key equivalents, the title blink, and opening menus
   refreshed by the program (S4); D-Bus menus (S5); the instance takeover
-  (S10): until then MenuNext must not run where Menu runs.
+  (S10, done there).
 - `MBCore` and `main.m` (813 lines) still have no row in PLAN's budget
   table; App names is 22 lines over its 350 (MBProcessName).
 
@@ -1301,3 +1300,136 @@ Left:
   (Q386) are not ported; the clock has neither image nor slide.
 - The host is 124 lines over its 500, within the 30 % margin.
 - Programs' items (part 4) and the old Menu's adapter (above).
+
+## S10: takeover, crash handler, start and exit
+
+One bar per display. A starting MenuNext ends the Menu that holds the
+display's bar selection (`_MENU_S<screen>`) when it is the same program:
+the same executable, or `Menu.app/Menu` and `MenuNext.app/MenuNext` in
+any folder, both ways, so the A/B period never shows two bars (Q428). An
+executable whose file was replaced by an install (`(deleted)`) still
+counts. The old one gets TERM, then 0.1 s steps up to 5 s until it is
+gone, then KILL; a program of another name that holds the selection is
+never signalled. MenuNext takes the selection on an early connection in
+`main()`, the X thread moves it to its own connection (which it reads) and
+closes the early one; when another Menu takes the selection, the
+SelectionClear makes MenuNext quit (ICCCM), within 3 s.
+
+TERM and INT reach the run loop through a pipe watched in the default,
+event tracking and modal panel modes, so a quit does not wait for an open
+menu (Q430); a quit has 3 s (alarm), a second signal ends at once. Both
+signals are blocked from the start of `main()` until that handler is in
+place: the toolkit's backend installs a TERM handler that runs
+`terminate:` inside the signal handler, and a TERM while starting (the
+session's restarted copy taking over) aborted with a corrupt heap. HUP
+and PIPE are ignored (Q429). The exit closes in order (Q427, Q431): in
+`applicationWillTerminate:` the X thread stops, which ends the power
+key's reading, and its closed connection releases the key grabs and the
+selection; the status items, which have nothing to close yet, would go
+before it. Timers run in all three modes
+(`MBRunLoopModes`, Q435; the slide-in timer and the system host's timers
+use it now). No Dock icon (`GSSuppressAppIcon`, Q437).
+
+The crash handler is the first thing `main()` does (Q434): SEGV, BUS,
+FPE, ILL, ABRT and TRAP on an alternate stack write the signal, code,
+pid and a backtrace with async-signal-safe calls to `MENU_CRASH_LOG` or
+`/tmp/Menu.app.crash.log` (the old Menu's file and format of lines), then
+the signal is raised again so the process dies by it and the core limit,
+raised to the hard limit, gives a core. The log is opened without
+following a link and only when it belongs to the user. Uncaught
+exceptions are logged with their stack and abort.
+
+Files: `Sources/System/MBLifecycle` (signals, run loop modes, the quit
+bound, the watch on the X thread), `Sources/System/MBTakeover` (whether
+and whom to end, the selection, its move to the X thread, its loss),
+`Sources/System/MBCrashHandler` (new); `Sources/main.m` (crash handler,
+signals and takeover before anything, `MBLifecycleWatch` before the X
+thread starts, `applicationWillTerminate:`), `Sources/X/MBXThread`
+(`otherEvents`, the events no one else handles, for SelectionClear),
+`Sources/BarUI/MBBarController.m`, `Sources/System/MBSystemHost.m` (the
+shared modes), `GNUmakefile` (`-lexecinfo` on the BSDs),
+`Tests/Unit/GNUmakefile` (changed); `Tests/Unit/t_Takeover`,
+`t_CrashHandler`, `t_Lifecycle`, `Tests/AB/scenarios/takeover` (new);
+ARCHITECTURE.md section 7 (the 3 s quit bound).
+
+Lines (`Tools/loc.sh -f`, header and implementation):
+
+| Module | Files | Lines | Budget |
+|---|---|---|---|
+| System | MBSystemCommands 316, MBSystemHost 202, MBAboutPanel 361, MBSystemMenu 227, MBLifecycle 128, MBCrashHandler 147, MBTakeover 166 | 1,547 | 1,200 (+30 %: 1,560) |
+
+Checked:
+- `gmake -j2` in `rewrite/Menu` and `gmake -j1` in `Tests/Unit` in a
+  fresh copy: zero warnings. Every `./obj/t_*` passes: t_Takeover 30
+  (stand-in Menus that are copies of the tool on a private Xvfb: Menu and
+  MenuNext both ways, a foreign owner, another program never signalled, a
+  program that ignores TERM killed after 5 s), t_CrashHandler 16 (signals,
+  a null pointer, a stack overflow, an exception, the planted link),
+  t_Lifecycle 11 (timers in the tracking and modal modes, TERM in tracking
+  mode, a second TERM, TERM held while starting, the 3 s bound).
+- Installed to SYSTEM (md5 8cc4cb3a), nothing under `/Local`, on :249
+  with gs-client: the old Menu started while MenuNext runs, MenuNext
+  quits ("another Menu took over this display") and the old Menu shows
+  gs-client's menus without a focus change; MenuNext started while the
+  old Menu runs ends it in about 0.7 s and shows the menus; MenuNext over
+  MenuNext, and over a MenuNext whose binary was reinstalled meanwhile,
+  the same. One bar each time. HUP and a closed stdout (`| true`) leave it
+  running; TERM with a dropdown open ends it in 14 ms.
+- `kill -SEGV` of MenuNext under gershwin-session: the report is in
+  `/tmp/Menu.app.crash.log` with the backtrace, and the session restarts
+  it after about 5 s (the kernel writing a 65 MB core in the session's
+  folder).
+- `ab.sh compare` of the installed Menu against the installed MenuNext:
+  takeover 4 of 4 expects on both sides; gs-crash on both sides (bar back
+  in 1,442 ms old, 48 ms new); menu-restart (real) both expects on both
+  sides, GIMP's menus back without a focus change on both. In one of two
+  menu-restart runs MenuNext's "before" step (ahead of the restart) was
+  recorded with Terminal in front after 42 s; the run after was clean.
+  Every step "differs" at the inspector's `source` line, which the
+  installed old Menu does not report.
+- gs-crash 20 times through `ab.sh run` on :249: 20 pass (bar back in
+  41-54 ms). A variant that crashes the client 10 ms after it pushes a
+  changed menu once left the dead window's menus on the bar for 35 s
+  (about 40 more runs of variants passed). Not settled; the suspects, both
+  in Core and the X thread rather than here: a push held by the push gate
+  and offered 0.1 s after the client was forgotten registers the dead
+  window again, or the window manager's `_NET_ACTIVE_WINDOW` still naming
+  the destroyed window is trusted after its DestroyNotify (Q057).
+
+Old Menu bugs, for QUIRKS rows:
+- A crash never ends by its signal: `menuFatalSignalHandler`
+  (`Menu/CrashHandler.m`) raises the signal while it is blocked
+  (SA_RESETHAND without SA_NODEFER) and then calls `_exit(128 + sig)`, so
+  the status is exit 139 and there is never a core, though the log says
+  core dumps are enabled.
+- `/tmp/Menu.app.crash.log` is opened with `O_CREAT | O_APPEND`, following
+  links and without an owner check (`MenuInstallCrashHandlers`): another
+  user can plant a link and Menu appends to its target at each start. The
+  descriptor is not close-on-exec and goes into every program Menu starts.
+- TERM while starting (after the backend is loaded, before
+  `MenuApplication finishLaunching` installs Menu's handlers) runs the
+  backend's handler, which calls `terminate:` in signal context: a heap
+  corruption abort or a quit from inside the handler.
+- The bar selection is held on a connection nobody reads
+  (`MenuTakeOverDisplay`, `main.m`), so Menu never sees SelectionClear: two
+  Menus started at once both run.
+- The alternate signal stack is set on the main thread only (MenuNext
+  too, for now): a stack overflow on another thread writes no report.
+
+What the old Menu needs (on dev):
+- `MenuPreviousInstanceToTerminate` (`Menu/MenuInstanceTakeover.m`)
+  compares the executable path with its own; it should also take
+  `Menu.app/Menu` and `MenuNext.app/MenuNext` in any folder as the same
+  program (as `MBTakeoverSameProgram`), with `t_MenuInstanceTakeover`
+  cases. Without it MenuNext still gives one bar both ways, because
+  MenuNext quits on SelectionClear; with it the old Menu ends MenuNext
+  instead of waiting for it to go.
+- Quitting on SelectionClear would make the old Menu safe against two
+  starts at once.
+
+Left:
+- Alternate signal stacks for the other threads.
+- The core of a crash is the size of the process (65 MB) and delays the
+  restart by about 5 s; whether to cap `RLIMIT_CORE` is the session's
+  call.
+- The gs-crash variant above.

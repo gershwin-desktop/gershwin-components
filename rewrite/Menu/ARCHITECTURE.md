@@ -200,6 +200,7 @@ a bug; a slice that needs a new one adds it here first.
 | Search settle | 0.05 s, once per opening | a focus loss right after the box opens is the window manager settling, not the user leaving (Q307) | Search |
 | Force Quit sampling | 1 s, while the panel is open | "not responding" needs a fresh sample; the same tick asks the X thread for the programs with windows (Q290, Q291) | Quit and Force Quit |
 | Instance takeover wait | 0.1 s steps, at most 5 s | the old instance must let go of the bar and the names | System |
+| Quit bound | 3 s, once, from a quit signal or a lost bar selection | a quit that hangs (a program or the X server not answering) must not keep the display's bar from the new Menu; a second signal ends at once (Q430) | System |
 | Power key long press | 5 s, once per press | held that long the power key shuts down without asking (Q407) | System |
 | Programs quitting | 0.5 s steps, at most 30 s, during a power action | a pid's end is no event on every system; programs get the Workspace's 30 s to quit (Q404) | System |
 | After Kill | 2 s, once | programs sent TERM go before the power command runs (Q404) | System |
